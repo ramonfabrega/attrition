@@ -745,6 +745,113 @@ fn a_camp_with_no_city_is_outside_the_city_loop() {
     assert_eq!(outside[0].resource, Resource::Timber);
 }
 
+/// **A camp pays at most its live slots** (item 4615,
+/// `calc_gather@00639e40:516`–`546`, `min(min(slots, gatherers), 2 ×
+/// access)`): three arrived gatherers on a camp whose own list is worth
+/// more pay three; the list re-found to two cells' worth pays two, the
+/// third gatherer still in the chain (run1848's 7176: camp 2059's
+/// `gather_max` 5 → 3 under four arrived, timber 5120 / 4960).
+#[test]
+fn a_camp_pays_no_more_gatherers_than_its_list_has_slots() {
+    let mut sim = world_sim();
+    let t = install(&mut sim);
+    build(&mut sim, 0, t.village, 4, 4);
+    sim.plant_camp_forest(tile_pos(56, 56));
+    let camp = build(&mut sim, 0, t.camp, 56, 56);
+    for k in 0..3 {
+        let u = spawn(&mut sim, 0, t.citizen, tile_pos(50 + 2 * k, 50));
+        gather_until_arrived(&mut sim, u, camp);
+    }
+    let mut guard = 0;
+    while sim.num_gatherers(camp, true, true) < 3 {
+        sim.tick();
+        guard += 1;
+        assert!(guard < 400, "three never arrived");
+    }
+    let paid = |sim: &Sim| sim.gather_sites_outside_cities(0)[0].gatherers;
+    let slots = |sim: &Sim| {
+        let bd = &sim.buildings[camp];
+        let ty = bd.ty.unwrap();
+        sim.site_gather_count(ty, 0, sim.tile_corner(ty, bd.pos), Some(camp))
+    };
+    assert!(slots(&sim) > 3, "the planted list is worth more than three");
+    assert_eq!(paid(&sim), 3, "every arrived gatherer, under the slots");
+
+    // The list re-found short: two cells' centre tiles, two slots.
+    let centres: Vec<Pos> = sim.buildings[camp]
+        .gather_from
+        .iter()
+        .copied()
+        .filter(|&p| p == crate::world::World::cell_of_tile(p).centre_tile())
+        .take(2)
+        .collect();
+    assert_eq!(centres.len(), 2);
+    sim.buildings[camp].gather_from = centres;
+    assert_eq!(slots(&sim), 2);
+    assert_eq!(sim.num_gatherers(camp, true, true), 3, "the chain stands");
+    assert_eq!(paid(&sim), 2, "the camp pays its slots, not its chain");
+}
+
+/// **The worker arm of `Unit::process_attrition@005e11a0`** (item 4615,
+/// `docs/ATTRITION.md` "Eligibility" 8): a Citizen whose action — found
+/// past a transit move, as on a walk back to its camp — is a GATHER on its
+/// own player's Woodcutter is exempt on an enemy's ground at war; the same
+/// Citizen gathering at its own Farm (flat), or at another player's camp,
+/// takes the war period (run1848's 5940: who=2's Citizen 2/173, `attrition`
+/// 48 / 0, `unit_masks` `0x40088` / `0x40008`).
+#[test]
+fn a_citizen_walking_back_to_its_own_camp_takes_no_attrition() {
+    use crate::territory::attrition::{Exempt, Outcome};
+    let mut sim = world_sim();
+    let t = install(&mut sim);
+    build(&mut sim, 0, t.village, 32, 32);
+    let farm = build(&mut sim, 0, t.farm, 40, 32);
+    sim.plant_camp_forest(tile_pos(56, 56));
+    let camp = build(&mut sim, 0, t.camp, 56, 56);
+    sim.plant_camp_forest(tile_pos(12, 56));
+    let theirs = build(&mut sim, 1, t.camp, 12, 56);
+    let u = spawn(&mut sim, 0, t.citizen, tile_pos(20, 20));
+    sim.units[u].type_index = 0x32;
+    sim.leaders.at_war = vec![vec![true; 2]; 2];
+    let ground = tile_pos(20, 20).cell();
+    sim.world.set_owner(
+        ground,
+        crate::world::Owner::Player(1),
+        crate::world::Owner::None,
+    );
+    let walking_back_to = |sim: &mut Sim, b: usize| {
+        sim.units[u].orders.clear();
+        sim.add_gather_order(u, b, QueuePos::New, false);
+        sim.units[u]
+            .orders
+            .push_front(crate::orders::new_move_order(
+                1,
+                crate::movement::Angle(0),
+                None,
+                None,
+                None,
+            ));
+        assert!(sim.units[u].orders[0].is_transit());
+    };
+
+    walking_back_to(&mut sim, camp);
+    assert!(sim.gathering_non_flat(u));
+    assert_eq!(sim.attrition_for(u), Outcome::Exempt(Exempt::UnitKind));
+
+    walking_back_to(&mut sim, farm);
+    assert!(!sim.gathering_non_flat(u), "a Farm is flat");
+    assert!(matches!(sim.attrition_for(u), Outcome::Period { .. }));
+
+    walking_back_to(&mut sim, theirs);
+    assert!(!sim.gathering_non_flat(u), "another player's camp");
+    assert!(matches!(sim.attrition_for(u), Outcome::Period { .. }));
+
+    // Not a worker: the arm is never entered.
+    walking_back_to(&mut sim, camp);
+    sim.units[u].type_index = 0x10;
+    assert!(!sim.gathering_non_flat(u));
+}
+
 /// A tree carrying the five `TECHBONUSES` ladders, nothing else: the
 /// rows in level order, so `roles.*_preq[i]` is the `i+1`-th rung.
 fn with_the_ladders(sim: &mut Sim) {
