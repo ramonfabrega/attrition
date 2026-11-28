@@ -17917,9 +17917,10 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 4,894, leaders 4,583 -> 4,945, cities 4,776 -> 5,028, items 5,987
         // -> 6,030, world 4,583 -> 4,895. The first parting is units on
         // 4892: range 4793, record 171 (who=1, slot 343, TI 273),
-        // `orders.count` ours 1, theirs 0. Item 4787's `find_new_target`
-        // moves it past that parting alone: ammo 4,898 -> 4,895, items
-        // 6,030 -> 6,006, ours' end none -> 5830.
+        // `orders.count` ours 1, theirs 0. Re-pinned by item 4787 past that
+        // parting alone, a stale base pin and not its rule (the fix mutated
+        // away prints no drift here): ammo 4,898 -> 4,895, items 6,030 ->
+        // 6,006, ours' end none -> 5830.
         moved: Some(Score {
             states: 6085,
             agreed: [
