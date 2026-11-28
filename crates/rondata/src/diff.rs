@@ -163,6 +163,8 @@ mod harness;
 mod held_out;
 #[cfg(test)]
 mod held_probe;
+#[cfg(test)]
+mod probe_4810;
 #[cfg(all(test, feature = "seam-count"))]
 mod held_seams;
 #[cfg(test)]
