@@ -2235,7 +2235,18 @@ impl Sim {
                 }),
                 None,
             ),
-            Some(crate::orders::Body::Attack(_)) => (None, self.units[u].combat.target),
+            // **An attack's pair is the head order's own** (item 4804,
+            // `docs/COMBAT.md` §93): the `+0xdc` arm loads the order
+            // list's head into `UnitData +0xcc` and reads vslot `+0x3c`'s
+            // `+8`/`+0xc`/`+0x10` — never the unit's copy, which a
+            // `QUEUE_LAST` append behind the head rewrites. Row 93's
+            // `1/107` (TI 219, `ARMOREDSCOUTCAR2`) on 4838: head `ATTACK
+            // 2/96`, copy the gone `2/88`; theirs fires at `2/96`.
+            Some(crate::orders::Body::Attack(a)) => (
+                None,
+                a.target
+                    .and_then(|(ox, whom, _)| self.object_holding(whom, ox)),
+            ),
             Some(crate::orders::Body::Strafe(s)) => (None, s.target),
             // **No attack in front: the fire on the move's own pair.**
             // `Guy::execute_events@005d99c0`'s `LAB_005d9c14` — no order

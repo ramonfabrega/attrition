@@ -1927,7 +1927,7 @@ Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579
 
 ### 13.3 Row 93
 
-2686 → 2965 by 4590, 4606 → 3058 by 4657 → 3089 by 4681 → 3269 by 4685 → 3524 by 4688 → 4130 by 4692 → 4154 by 4718 → 4219 by 4720 → 4235 by 4725 → 4288 by 4730 → 4645 by 4733 → 4806 by 4763 → 4812 by 4767, open; ammo 4814 by 4779 (COMBAT §68.1, §47.2, §7.2; COLLISION §3.2, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
+2686 → 2965 by 4590 → … → 4812 by 4767 → 4817 by 4785 → 4819 by 4787 → 4839 by 4793 → 6058 by 4804 (units), open (COMBAT §93, §92, §68.1, §47.2; COLLISION §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
 
 ### 13.4 Row 113
 
@@ -2056,7 +2056,7 @@ On 4167 ammo range 1, record 0 is who=2's `2/50`, an Infantry (TI 102, land) on 
 
 ### 14.3 Row 48
 
-Open: units 9846 (~~8641~~, 4794; ~~8417~~, 4791; ~~5940~~, 4615; ~~ammo 5607~~, 4759).
+Open: builds 10399 (~~units 9846~~, 4802; ~~8641~~, 4794; older: 4791, 4615, 4759).
 
 ### 14.4 Row 88
 
