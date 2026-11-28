@@ -1,0 +1,626 @@
+//! What the window's recording lends from a donor, built from the install
+//! instead (`docs/RECGAME.md` §16).
+//!
+//! `recgame::from_lobby` copies the engine bytes and the whole rules section
+//! from the first finished recording it finds. Item 4798 classed every lent
+//! field over the recordings on disk and found each one constant but the
+//! Types stretch. This module builds those classes from the user's own
+//! install, one at a time, and [`RULES_FROM_INSTALL`] counts the wire bytes
+//! of the classes whose build equals **every** recording on disk, byte for
+//! byte. Nothing here holds a recording's bytes: each class is composed at
+//! run time from the install's files.
+
+use crate::load::Loaded;
+
+/// What a donor lends, on the wire: the three section markers (3), `Game`'s
+/// run-state stretch (400), the semaphore's `bits` and mask (36), and the rules section
+/// (1,024,221: its marker, the Types stretch, `Constants` and its re-walk,
+/// the combat table, the 24 tribes with their markers).
+pub const LENT_BYTES: usize = 3 + 400 + 36 + RULES_SECTION_BYTES;
+
+/// The rules section on the wire, `Game::walk_rules_data` (§4.2).
+pub const RULES_SECTION_BYTES: usize =
+    1 + TYPES_BYTES + CONSTANTS_BYTES + BALANCE_BYTES + TRIBES_BYTES;
+
+/// The Types stretch: 806 loaded type records (§16).
+pub const TYPES_BYTES: usize = 500_334;
+/// `Constants` +0x00..+0xd40 and the 4-byte re-walk of +0x804..+0x808.
+pub const CONSTANTS_BYTES: usize = 0xd40 + 4;
+/// The composed 493 × 493 combat table, u16 cells.
+pub const BALANCE_BYTES: usize = 493 * 493 * 2;
+/// The 24 `Tribe` records, each its marker and 0x598 walked bytes.
+pub const TRIBES_BYTES: usize = 24 * (1 + 0x598);
+
+/// **`rules bytes from the install`**: the lent wire bytes whose class the
+/// install builds equal to every finished recording on disk, of
+/// [`LENT_BYTES`]. A class counts whole or not at all.
+///
+/// 486,098 (item 4800's first act, 2026-11-28): the combat table alone.
+/// 489,494 (+3,396): `Constants`, from `rules.xml` through the PDB.
+/// 523,886 (+34,392): the 24 tribes.
+/// 524,326 (+440): the markers, `Game`'s run state and the semaphore.
+pub const RULES_FROM_INSTALL: usize = 524_326;
+
+/// One lent class: its name, its wire bytes, and the install's build of it
+/// (`Err` says why the install does not build it).
+pub struct Class {
+    pub name: &'static str,
+    pub wire: usize,
+    pub built: Result<Vec<u8>, String>,
+}
+
+/// The combat table as the recording writes it: row-major, units then
+/// buildings, each cell the u16 `Balance::walk_rules_data` writes
+/// (`docs/COMBAT.md` §5).
+pub fn balance(loaded: &Loaded) -> Vec<u8> {
+    let n = loaded.unit_types.len();
+    let side = 493;
+    let at = |i: usize| {
+        if i < n {
+            sim::combat::TypeRef::Unit(i)
+        } else {
+            sim::combat::TypeRef::Build(i - n)
+        }
+    };
+    let mut out = Vec::with_capacity(side * side * 2);
+    for a in 0..side {
+        for b in 0..side {
+            out.extend((loaded.table.pct_of(at(a), at(b)) as u16).to_le_bytes());
+        }
+    }
+    out
+}
+
+/// How `Constants::init` turns a `rules.xml` tag into a field, for every
+/// field that is not the plain `get_item` (the written integer, or a
+/// rational's numerator) or, for an array, the plain `convert_int` of each
+/// `entryN`. Read off the loader (`Constants::init@00569a90`), one call at
+/// a time; `docs/RECGAME.md` §16.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Load {
+    /// `get_fraction(tag, d)` (an array's `String::fraction(entry, d)`):
+    /// `num * d / den`.
+    Fraction(i32),
+    /// `get_item(tag) * k`.
+    Times(i32),
+    /// `americans_marine_entrench = v - v / 15 + 2`: seconds of idling
+    /// written, frames-ish held.
+    MarineEntrench,
+    /// No writer at all (`aztec_move_speed`, read by `Unit::update_speed`
+    /// alone): the global's zero.
+    Unwritten,
+}
+
+/// The fields whose load is not plain, by field name ([`Load`]).
+pub const LOADS: [(&str, Load); 45] = [
+    ("unit_formation_spacing", Load::Fraction(192)),
+    ("unit_move_speed", Load::Fraction(192)),
+    ("unit_turn_speed", Load::Fraction(256)),
+    ("unit_block_radius", Load::Times(48)),
+    ("unit_guy_spacing", Load::Fraction(192)),
+    ("target_radius", Load::Fraction(192)),
+    ("range_inaccuracy", Load::Fraction(256)),
+    ("rocky_modifier", Load::Fraction(256)),
+    ("overkill_damage", Load::Fraction(256)),
+    ("entrenchment_modifier", Load::Fraction(256)),
+    ("river_modifier", Load::Fraction(256)),
+    ("recapture_city_modifier", Load::Fraction(256)),
+    ("unit_train_distance", Load::Fraction(192)),
+    ("unit_train_max_distance", Load::Fraction(192)),
+    ("boat_train_distance", Load::Fraction(192)),
+    ("boat_train_max_distance", Load::Fraction(192)),
+    ("boat_garrison_max_distance", Load::Fraction(192)),
+    ("unit_board_distance", Load::Fraction(192)),
+    ("unit_disembark_distance", Load::Fraction(192)),
+    ("unit_rate_base", Load::Fraction(100)),
+    ("unit_rate_progression", Load::Fraction(100)),
+    ("accel_train", Load::Fraction(100)),
+    ("accel_construct", Load::Fraction(100)),
+    ("accel_research", Load::Fraction(100)),
+    ("peasant_rate", Load::Fraction(256)),
+    ("scholar_rate", Load::Fraction(256)),
+    ("oil_rate", Load::Fraction(256)),
+    ("research_premium", Load::Fraction(256)),
+    ("research_tick_premium", Load::Fraction(256)),
+    ("lakota_cav_dmg_bonus", Load::Fraction(256)),
+    ("alexander_forced_march_speed", Load::Fraction(256)),
+    ("parmenio_radius_adjust", Load::Fraction(256)),
+    ("parmenio_ambush_time", Load::Fraction(256)),
+    ("parmenio_ambush_cost", Load::Fraction(256)),
+    ("spitamenes_cav_speed", Load::Fraction(256)),
+    ("porus_elephant_speed", Load::Fraction(256)),
+    ("porus_decoys", Load::Fraction(256)),
+    ("memnon_regen_rate", Load::Fraction(256)),
+    ("antipater_entrench_bonus", Load::Fraction(256)),
+    ("antipater_entrench_rate", Load::Fraction(256)),
+    ("siege_out_of_supply_reload", Load::Fraction(256)),
+    ("artillery_out_of_supply_reload", Load::Fraction(256)),
+    ("caravan_attack_bonus", Load::Times(10)),
+    ("americans_marine_entrench", Load::MarineEntrench),
+    ("aztec_move_speed", Load::Unwritten),
+];
+
+/// The walked end of `Constants` (`Constants::walk_data`: +0x00 up to
+/// `curr_element`, then the re-walk of `mongol_three_mil_cavalry`).
+const CONSTANTS_WALKED: usize = 0xd40;
+const CONSTANTS_REWALK: std::ops::Range<usize> = 0x804..0x808;
+
+/// `Constants` as the recording writes it, from the install's `rules.xml`
+/// through the install's own `rise.pdb` layout: every member of
+/// +0x00..+0xd40 loaded as [`LOADS`] says, then the 4-byte re-walk.
+///
+/// A scalar whose tag the file does not have takes `get_item`'s `-1`
+/// (`taj_caravan`, `kremlin_spy_instant`, `german_light_cavalry`,
+/// `russian_uber_spies`, `ally_to_war_delay`, `ally_to_war_grace`). `Err`
+/// names a member this does not know how to load.
+pub fn constants(rules: &crate::Rules, types: &crate::pdb::Types) -> Result<Vec<u8>, String> {
+    let members = types
+        .members("Constants")
+        .ok_or("no Constants in rise.pdb")?;
+    let mut out = vec![0u8; CONSTANTS_WALKED];
+    for m in members.iter().filter(|m| m.offset < CONSTANTS_WALKED) {
+        if m.width != 4 || m.offset + m.size > CONSTANTS_WALKED {
+            return Err(format!(
+                "{} at {:#x} is not an int or int[N]",
+                m.name, m.offset
+            ));
+        }
+        let load = LOADS.iter().find(|(f, _)| *f == m.name).map(|l| l.1);
+        let tag = rules
+            .constants
+            .records
+            .iter()
+            .map(|r| r.tag.as_str())
+            .find(|t| crate::dump::field_of(t) == m.name);
+        let written: Vec<crate::Scalar> = match tag {
+            None => Vec::new(),
+            Some(t) if m.count > 1 => rules.constant_entries(t).unwrap_or_default(),
+            Some(t) => rules.constant(t).into_iter().collect(),
+        };
+        let value = |s: crate::Scalar| match load {
+            None => s.written_int(),
+            Some(Load::Fraction(d)) => s.fraction(d),
+            Some(Load::Times(k)) => s.written_int().wrapping_mul(k),
+            Some(Load::MarineEntrench) => {
+                let v = s.written_int();
+                v - v / 15 + 2
+            }
+            Some(Load::Unwritten) => 0,
+        };
+        for k in 0..m.count {
+            let v = match (load, written.get(k)) {
+                (Some(Load::Unwritten), _) => 0,
+                (_, Some(&s)) => value(s),
+                (None, None) if m.count == 1 => -1,
+                (_, None) => {
+                    return Err(format!("{}[{k}] has no value in rules.xml", m.name));
+                }
+            };
+            let at = m.offset + 4 * k;
+            out[at..at + 4].copy_from_slice(&v.to_le_bytes());
+        }
+    }
+    let rewalk = out[CONSTANTS_REWALK].to_vec();
+    out.extend(rewalk);
+    Ok(out)
+}
+
+/// `primes`, the 50-entry table `String::generate_hash@00a1b6b0`
+/// multiplies by: `rise.pdb`'s `S_LDATA32` at `0002:324864`, which is this
+/// virtual address in `riseofnations.exe`.
+pub const PRIMES_VA: u32 = 0x00B1_4500;
+
+/// The case-insensitive half of `String::generate_hash@00a1b6b0`, walked
+/// from the last character to the first: each step adds
+/// `primes[lower(c) % 50] * k + lower(c) * primes[i % 50]` with `k` the
+/// count of characters still unwalked. (The case-sensitive half, the same
+/// shape on `c` with the two primes' roles swapped, is the `hash` attribute
+/// `internal_strings.xml` writes beside every string.)
+pub fn hash_insensitive(primes: &[u32], s: &str) -> u32 {
+    let chars: Vec<u32> = s.encode_utf16().map(u32::from).collect();
+    let mut k = chars.len() as u32;
+    let mut h = 0u32;
+    for (i, &c) in chars.iter().enumerate().rev() {
+        let w = if (u32::from(b'A')..=u32::from(b'Z')).contains(&c) {
+            c + 32
+        } else {
+            c
+        };
+        h = h
+            .wrapping_add(primes[(w % 50) as usize].wrapping_mul(k))
+            .wrapping_add(w.wrapping_mul(primes[i % 50]));
+        k -= 1;
+    }
+    h
+}
+
+/// The case-sensitive half, which `internal_strings.xml` writes as each
+/// string's `hash`: the check that [`hash_insensitive`]'s table and walk are
+/// the program's.
+pub fn hash_sensitive(primes: &[u32], s: &str) -> u32 {
+    let chars: Vec<u32> = s.encode_utf16().map(u32::from).collect();
+    let mut k = chars.len() as u32;
+    let mut h = 0u32;
+    for (i, &c) in chars.iter().enumerate().rev() {
+        h = primes[i % 50]
+            .wrapping_mul(c)
+            .wrapping_add(h)
+            .wrapping_add(primes[(c % 50) as usize].wrapping_mul(k));
+        k -= 1;
+    }
+    h
+}
+
+/// The strings `SaveGame::walk_test@0043d840` marks a section with: it
+/// writes the low byte of the string's case-insensitive hash. Named by
+/// their walkers' internal-string offsets (`Game::walk_data` `0xd980`,
+/// `GameInfo::walk_data` `0xdde0`, `Player::walk_data` `0x17a48`,
+/// `Game::walk_rules_data` `0xd994` and `0x21d68`) and the strings at
+/// those places in `internal_strings.xml`, beside `frame`, `playing` and
+/// `loading` (the table's index runs five to eight ahead of the file's
+/// element order there; §16).
+pub const MARKER_STRINGS: [&str; 5] = ["Game", "GameInfo", "Player", "Game Rules", "Tribe rules"];
+
+/// The executable's `primes` table, 50 ascending primes or `Err`.
+pub fn primes(pe: &crate::pe::Pe) -> Result<Vec<u32>, String> {
+    let p: Vec<u32> = pe
+        .i32s(PRIMES_VA, 50)
+        .ok_or("primes is not in the image")?
+        .into_iter()
+        .map(|v| v as u32)
+        .collect();
+    let prime = |n: u32| {
+        n > 1
+            && (2..)
+                .take_while(|d| d * d <= n)
+                .all(|d| !n.is_multiple_of(d))
+    };
+    if !p.windows(2).all(|w| w[0] < w[1]) || !p.iter().all(|&n| prime(n)) {
+        return Err(format!("{PRIMES_VA:#x} does not hold 50 ascending primes"));
+    }
+    Ok(p)
+}
+
+/// The five section markers, [`MARKER_STRINGS`] through the hash.
+pub fn markers(primes: &[u32]) -> [u8; 5] {
+    MARKER_STRINGS.map(|s| hash_insensitive(primes, s) as u8)
+}
+
+/// `Game` +0x554..+0x6e4 as the header carries it: `frame_to_break` up to
+/// `balance` (`Game::walk_data`'s `frame..balance` less `frame`, which the
+/// recording keeps as its own field), in the state `Game::clear@005950b0`
+/// leaves it: `frame_to_break` `-1`, and every other member zero (its two
+/// `memset`s cover `market` through `flux_length` and `start_list` with
+/// `start_index`). The header is written before the game's first frame.
+pub fn run_state(types: &crate::pdb::Types) -> Result<Vec<u8>, String> {
+    let members = types.members("Game").ok_or("no Game in rise.pdb")?;
+    let at = |name: &str| {
+        members
+            .iter()
+            .find(|m| m.name == name)
+            .map(|m| m.offset)
+            .ok_or(format!("no Game::{name}"))
+    };
+    let (lo, hi) = (at("frame_to_break")?, at("balance")?);
+    let mut out = vec![0u8; hi - lo];
+    out[..4].copy_from_slice(&(-1i32).to_le_bytes());
+    Ok(out)
+}
+
+/// `Game::semaphore`, a `BitMask<256>`, as the header carries it: `bits`
+/// and the 32 mask bytes. `Game::Game@00435d20` sets `bits` 0x100, `size`
+/// 0x20 and every byte zero; `Game::run@00584590` sets bit 3 (recording)
+/// just before it calls `RecordGame::init_record`, which writes the header.
+pub fn semaphore() -> Vec<u8> {
+    let mut out = 256u32.to_le_bytes().to_vec();
+    let mut mask = [0u8; 32];
+    mask[0] |= 1 << 3;
+    out.extend(mask);
+    out
+}
+
+/// The 24 `Tribe` records as the recording writes them, through the
+/// install's own `rise.pdb` layout: the marker, then `Tribe::walk_rules_data`'s
+/// two ranges, `tribe` up to `text_substitute` and `graft` to the end.
+///
+/// `Tribes::init@006ef430` reads each nation's own file (`tribes/<FILE>`)
+/// and stores, per the listing (`llvm-objdump`, 0x6ef838..0x6ef8b0):
+/// `UNIT_CONTINENT` at +0x68, `BUILD_CONTINENT` at +0x64,
+/// `BACKUP_BUILD_CONTINENT` at +0x60 (each the text's leading integer),
+/// zero at +0x58 (`barbarian`), the nation's index at +0x54 (`tribe`) and a
+/// third of it at +0x5c (`people`); then lays `graft` down as the identity
+/// from `BASE_UNITTYPES`, which `UnitType::init`'s passes fill
+/// ([`crate::load::Loaded::tree`]'s tribes, diffed against run3's
+/// `DUMP_ALL`). The PDB names the fields; the nation files come from
+/// [`crate::Install::tribe_defs`].
+pub fn tribes(
+    loaded: &Loaded,
+    defs: &[crate::TribeDef],
+    types: &crate::pdb::Types,
+    marker: u8,
+) -> Result<Vec<u8>, String> {
+    let members = types.members("Tribe").ok_or("no Tribe in rise.pdb")?;
+    let size = types.size_of("Tribe").ok_or("no sizeof(Tribe)")?;
+    let at = |name: &str| {
+        members
+            .iter()
+            .find(|m| m.name == name)
+            .map(|m| m.offset)
+            .ok_or(format!("no Tribe::{name}"))
+    };
+    let (head, head_end, graft) = (at("tribe")?, at("text_substitute")?, at("graft")?);
+    let people = at("people")?;
+    let continents = [
+        at("unit_continent")?,
+        at("build_continent")?,
+        at("backup_build_continent")?,
+    ];
+    if loaded.tree.tribes.len() != 24 || defs.len() != 24 {
+        return Err(format!(
+            "{} tribes loaded, {} nation files",
+            loaded.tree.tribes.len(),
+            defs.len()
+        ));
+    }
+    let mut out = Vec::with_capacity(TRIBES_BYTES);
+    for (i, tribe) in loaded.tree.tribes.iter().enumerate() {
+        let mut t = vec![0u8; size];
+        t[head..head + 4].copy_from_slice(&(i as i32).to_le_bytes());
+        t[people..people + 4].copy_from_slice(&(i as i32 / 3).to_le_bytes());
+        let d = &defs[i];
+        for (o, v) in continents.iter().zip([
+            d.unit_continent,
+            d.build_continent,
+            d.backup_build_continent,
+        ]) {
+            t[*o..*o + 4].copy_from_slice(&v.to_le_bytes());
+        }
+        for (k, slot) in t[graft..size].as_chunks_mut::<4>().0.iter_mut().enumerate() {
+            let r = *loaded
+                .unit_tree
+                .get(k)
+                .ok_or(format!("no unit record {k}"))?;
+            let v = tribe.graft.get(r).copied().flatten().unwrap_or(r);
+            slot.copy_from_slice(&(v as u32).to_le_bytes());
+        }
+        out.push(marker);
+        out.extend(&t[head..head_end]);
+        out.extend(&t[graft..size]);
+    }
+    Ok(out)
+}
+
+/// Every lent class, in wire order, with what the install builds of it.
+pub fn classes(inst: &crate::Install, loaded: &Loaded) -> Vec<Class> {
+    let types = inst.pdb().and_then(|p| crate::pdb::Types::open(&p));
+    let rules = inst.rules().map_err(|e| e.to_string());
+    let exe = inst.root().join("riseofnations.exe");
+    let primes = crate::pe::Pe::open(&exe.display().to_string())
+        .ok_or("riseofnations.exe is not a PE file".to_string())
+        .and_then(|pe| primes(&pe));
+    let marks: Result<[u8; 5], String> = primes.as_ref().map(|p| markers(p)).map_err(|e| e.clone());
+    let tribe_marker = *marks.as_ref().map(|m| &m[4]).unwrap_or(&0);
+    let engine = |f: &dyn Fn(&crate::pdb::Types) -> Result<Vec<u8>, String>| match &types {
+        Some(t) => f(t),
+        None => Err("no sbl/rise.pdb".to_string()),
+    };
+    let (constants, tribes) = match (&rules, &types) {
+        (Ok(rules), Some(types)) => (
+            constants(rules, types),
+            inst.tribe_defs(rules)
+                .map_err(|e| e.to_string())
+                .and_then(|defs| tribes(loaded, &defs, types, tribe_marker)),
+        ),
+        (Err(e), _) => (Err(e.clone()), Err(e.clone())),
+        (_, None) => (Err("no sbl/rise.pdb".into()), Err("no sbl/rise.pdb".into())),
+    };
+    vec![
+        Class {
+            name: "markers",
+            wire: 3 + 1,
+            built: marks.clone().map(|m| m[..4].to_vec()),
+        },
+        Class {
+            name: "run_state",
+            wire: 400,
+            built: engine(&run_state),
+        },
+        Class {
+            name: "semaphore",
+            wire: 36,
+            built: Ok(semaphore()),
+        },
+        Class {
+            name: "rules.types",
+            wire: TYPES_BYTES,
+            built: Err("not built".into()),
+        },
+        Class {
+            name: "rules.constants",
+            wire: CONSTANTS_BYTES,
+            built: constants,
+        },
+        Class {
+            name: "rules.balance",
+            wire: BALANCE_BYTES,
+            built: Ok(balance(loaded)),
+        },
+        Class {
+            name: "rules.tribes",
+            wire: TRIBES_BYTES,
+            built: tribes,
+        },
+    ]
+}
+
+/// A recording's bytes for one class, as it lent them.
+pub fn lent(rec: &crate::recgame::RecGame, class: &str) -> Vec<u8> {
+    let Some(r) = rec.rules.as_ref() else {
+        return Vec::new();
+    };
+    match class {
+        "markers" => vec![
+            rec.markers.game,
+            rec.markers.info,
+            rec.markers.player,
+            r.marker,
+        ],
+        "run_state" => rec.run_state.clone(),
+        "semaphore" => {
+            // `bits` and the mask; the walked size between them is the
+            // mask's own length, so it is not lent (§16 counts 4 + 32).
+            let mut v = rec.semaphore_bits.to_le_bytes().to_vec();
+            v.extend(&rec.semaphore);
+            v
+        }
+        "rules.types" => r.types.clone(),
+        "rules.constants" => {
+            let mut v = r.constants.clone();
+            v.extend(r.constants.get(0x804..0x808).unwrap_or(&[0; 4]));
+            v
+        }
+        "rules.balance" => r.balance.iter().flat_map(|c| c.to_le_bytes()).collect(),
+        "rules.tribes" => {
+            let mut v = Vec::with_capacity(TRIBES_BYTES);
+            for t in &r.tribes {
+                v.push(r.tribe_marker);
+                v.extend(t);
+            }
+            v
+        }
+        _ => Vec::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::recgame::{RecGame, read};
+
+    /// The finished recordings on disk that carry a rules section.
+    fn finished() -> Vec<(String, RecGame)> {
+        crate::recgame::tests::recordings_on_disk()
+            .into_iter()
+            .filter_map(|f| read(&f).ok().map(|r| (f, r)))
+            .filter(|(_, r)| r.truncated.is_empty() && r.rules.is_some())
+            .collect()
+    }
+
+    /// **`rules bytes from the install` is the pinned count** (item 4800):
+    /// each lent class the install builds is compared with every finished
+    /// recording on disk, byte for byte, and counts whole when none parts.
+    /// A class that parts prints its first differing bytes, both sides.
+    /// Seen red: one cell of the combat table bent.
+    #[test]
+    fn the_rules_bytes_from_the_install_are_counted() {
+        assert_eq!(classes_wire(), LENT_BYTES);
+        assert_eq!(RULES_SECTION_BYTES, 1_024_221);
+        let recs = finished();
+        let Some(inst) = crate::testenv::install() else {
+            eprintln!("skipping: no install (set RON_INSTALL)");
+            return;
+        };
+        if recs.is_empty() {
+            eprintln!("skipping: no finished .rcx on disk");
+            return;
+        }
+        let loaded = crate::load::load(&inst).unwrap();
+        let mut counted = 0;
+        for class in classes(&inst, &loaded) {
+            let ours = match &class.built {
+                Ok(b) => b,
+                Err(why) => {
+                    eprintln!("{}: {} bytes, not built: {why}", class.name, class.wire);
+                    continue;
+                }
+            };
+            assert_eq!(
+                ours.len(),
+                class.wire,
+                "{} builds the wrong length",
+                class.name
+            );
+            let mut parted = 0;
+            let mut first = Vec::new();
+            for (path, rec) in &recs {
+                let theirs = lent(rec, class.name);
+                let off: Vec<usize> = (0..class.wire).filter(|&i| ours[i] != theirs[i]).collect();
+                if !off.is_empty() {
+                    parted += 1;
+                    if first.is_empty() {
+                        let name = path.rsplit('/').next().unwrap_or(path);
+                        first = off
+                            .iter()
+                            .take(8)
+                            .map(|&i| {
+                                format!("+{i:#x} ours {:#04x} theirs {:#04x}", ours[i], theirs[i])
+                            })
+                            .collect();
+                        first.insert(0, format!("{name}: {} bytes part", off.len()));
+                    }
+                }
+            }
+            eprintln!(
+                "{}: {} bytes, built, {} of {} recordings equal {first:?}",
+                class.name,
+                class.wire,
+                recs.len() - parted,
+                recs.len()
+            );
+            if parted == 0 {
+                counted += class.wire;
+            }
+        }
+        eprintln!("rules bytes from the install: {counted} of {LENT_BYTES}");
+        assert_eq!(
+            counted, RULES_FROM_INSTALL,
+            "re-pin `rules_section::RULES_FROM_INSTALL` to {counted}"
+        );
+    }
+
+    /// **The hash is the program's**: the case-sensitive half reproduces
+    /// the `hash` `internal_strings.xml` writes beside each marker string,
+    /// so the table at [`PRIMES_VA`] and the walk are `generate_hash`'s.
+    /// Seen red with the walk run forwards.
+    #[test]
+    fn the_marker_strings_hash_as_internal_strings_says() {
+        let Some(inst) = crate::testenv::install() else {
+            eprintln!("skipping: no install (set RON_INSTALL)");
+            return;
+        };
+        let exe = inst.root().join("riseofnations.exe");
+        let pe = crate::pe::Pe::open(&exe.display().to_string()).expect("a PE file");
+        let p = primes(&pe).expect("primes");
+        let text = std::fs::read_to_string(inst.root().join("Data/internal_strings.xml")).unwrap();
+        for name in MARKER_STRINGS {
+            let close = format!(">{name}</STRING>");
+            let at = text
+                .find(&close)
+                .unwrap_or_else(|| panic!("{name} is not in the file"));
+            let open = text[..at].rfind("<STRING").unwrap();
+            let attr = &text[open..at];
+            let h: u32 = attr
+                .split("hash=\"")
+                .nth(1)
+                .and_then(|r| r.split('"').next())
+                .and_then(|v| v.parse().ok())
+                .unwrap();
+            assert_eq!(hash_sensitive(&p, name), h, "{name}");
+        }
+        assert_eq!(markers(&p), [0x16, 0x42, 0x50, 0x92, 0x8f]);
+    }
+
+    fn classes_wire() -> usize {
+        [
+            4,
+            400,
+            36,
+            TYPES_BYTES,
+            CONSTANTS_BYTES,
+            BALANCE_BYTES,
+            TRIBES_BYTES,
+        ]
+        .iter()
+        .sum()
+    }
+}

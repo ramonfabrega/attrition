@@ -119,8 +119,9 @@ pub struct Markers {
     pub game: u8,
     /// The GameInfo section (`0x42`).
     pub info: u8,
-    /// The player section, shared by all eight slots (`0x50`; the 2017
-    /// sample's reads `0x0f`).
+    /// The player section, shared by all eight slots (`0x50` on every
+    /// recording on disk, the 2017 sample's too: the low byte of
+    /// "Player"'s case-insensitive hash, `rules_section::markers`).
     pub player: u8,
 }
 
