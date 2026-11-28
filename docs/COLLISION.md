@@ -734,7 +734,7 @@ scanning:
 |---|---|
 | my action is `TRADE_ROUTE` and its action is `0xf`, and both are moving | yes — **built** (item 1127, §19): `0xf` *is* `TRADE_ROUTE`, and "moving" is the front order's `is_moving`. East Indies' 6151 is the frame: `1/15` walks through `1/33` and takes the half step on block 6152 |
 | its action is `0xc` and that order's target is me | yes — **built** (item 696, `Sim::soft_collision`): run190's wagon passes through its walking guard on tick 726, and the original's scan there reaches `is_here` on the guard and never `is_corner` (run191's third take). ~~The first row, the caravan pair, is still not carried~~ — it is, since item 1127 (§19) |
-| its action is `ATTACK`, mine is too, same player, both `coll_size 1`, both moving, and my target is more than `0x300` beyond my range | yes |
+| its action is `ATTACK`, mine is too, same player, both `coll_size 1`, both moving, and my target is more than `0x300` beyond my range | yes — and **"my target" is my action order's** (item 4793): `get_action`'s `TargetOrder` (vslot `+0xcc`), `objects[whom][ox]` once `TargetOrder::target_exists@0072ff10` answers (`:103-119`), never `combat.target`. run1799's 4818: `1/45` marches on `2/101` with a nearer unit in its copy, and theirs walks soft past `1/119`. Diff-backed (`row_93_s_marchers_measure_their_overreach_to_their_order_s_target_on_run1799_s_ranges`) |
 | we share a `group` (≠ −1), I am not attacking, it has no suspended search (`+0x104 == 0`), and either it has no order or its order is a spell in `{0x28b, 0x28d, 0x28f, 0x291}` or a passable kind — `0` and `0xc` unconditionally, `1, 2, 3, 4, 0x12, 0x13, 0x15` also needing its action ≠ `ATTACK` | yes |
 
 The passable-kind split is **not** "the last four", which is what this

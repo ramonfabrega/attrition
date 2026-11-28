@@ -1055,26 +1055,16 @@ impl DetectCollisionView for SimDetect<'_> {
         self.acting(self.u).map_or(-1, |i| i as i32)
     }
     fn attack_target_exists(&mut self) -> bool {
-        let u = self.u;
-        let Some(a) = self.sim.action_of(u) else {
-            return false;
-        };
-        let Body::Attack(_) = self.sim.units[u].orders[a].body else {
-            return false;
-        };
-        self.sim.units[u]
-            .combat
-            .target
-            .is_some_and(|t| self.sim.obj_alive(t))
+        self.sim.action_target_standing(self.u).is_some()
     }
     fn max_range(&mut self) -> i32 {
         self.sim.max_range_of(Obj::Unit(self.u))
     }
     fn attack_dist(&mut self, x: i32, y: i32) -> i32 {
         let u = self.u;
-        let t = self.sim.units[u]
-            .combat
-            .target
+        let t = self
+            .sim
+            .action_target_standing(u)
             .expect("`attack_target_exists` held");
         let ext = crate::combat::extent(&self.sim.profile(t), matches!(t, Obj::Building(_)));
         let mine = crate::combat::extent(&self.sim.profile(Obj::Unit(u)), false);
@@ -2801,22 +2791,37 @@ impl Sim {
     /// marching on it collide **hard** with their group-mates in the
     /// original, where this crate still measured to the dead Scout, passed
     /// `0x300` and called them soft.
+    ///
+    /// **The target is the action order's, never `combat.target`** (item
+    /// 4793, `docs/COLLISION.md` §4.3; [`Self::action_target_standing`]):
+    /// run1799's 4818, `1/45` on `2/101` with a nearer unit in its copy,
+    /// walks soft past its group-mate `1/119` in theirs.
     fn attack_overreach(&self, u: usize, at: Pos) -> i32 {
-        let Some(a) = self.action_of(u) else { return 0 };
-        let Body::Attack(_) = self.units[u].orders[a].body else {
+        let Some(t) = self.action_target_standing(u) else {
             return 0;
         };
-        let Some(t) = self.units[u].combat.target else {
-            return 0;
-        };
-        if !self.obj_alive(t) {
-            return 0;
-        }
         let range = self.max_range_of(Obj::Unit(u));
         let ext = crate::combat::extent(&self.profile(t), matches!(t, Obj::Building(_)));
         let mine = crate::combat::extent(&self.profile(Obj::Unit(u)), false);
         let d = crate::combat::attack_dist(at, self.pos_of(t), mine, ext, false);
         (d - range * 0xc0).max(0)
+    }
+
+    /// The unit's action, when it is an `ATTACK`, asked its
+    /// `TargetOrder::target_exists@0072ff10`: `ox` and `whom` both
+    /// non-negative, `objects[whom][ox]` in use (`flags & 1`), and its
+    /// `uid` the order's. The object, when it answers (item 4793).
+    pub(crate) fn action_target_standing(&self, u: usize) -> Option<crate::combat::Obj> {
+        let a = self.action_of(u)?;
+        let Body::Attack(order) = self.units[u].orders[a].body else {
+            return None;
+        };
+        let (ox, whom, uid) = order.target?;
+        if ox < 0 {
+            return None;
+        }
+        let t = self.object_holding(whom, ox)?;
+        (self.obj_alive(t) && self.object_uid(t) == uid).then_some(t)
     }
 
     /// §4.3's table: the ways another unit in the way is a nudge rather

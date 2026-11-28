@@ -6036,6 +6036,83 @@ pub(crate) mod tests {
         assert!(seen > 60, "records 93, 98, 106's ranges on 4817: {seen}");
     }
 
+    /// **Row 93's marchers measure their overreach to their order's
+    /// target** (item 4793, `docs/RECGAME.md` §13.3, `docs/COLLISION.md`
+    /// §4.3): run1799, the ranges take of row 93's file. On 4818 who=1's
+    /// `1/45` (TI 109, land, group 66) steps to (23838, 7140), and its
+    /// sweep reaches its group-mate `1/119`, both on an `ATTACK 2/101`
+    /// action under a `MOVE` head. `detect_unit_collision@00617060`'s
+    /// attackers' row measures from the step to the action's
+    /// `TargetOrder` (`2/101`, far beyond range), not to the unit's
+    /// `combat.target`, so theirs walks on soft (`unit_masks & 0x100000`)
+    /// where ours, measuring to a nearer unit, stood on `collide_o` 119.
+    /// Every units range of records 45, 110 and 119 on 4819, ours against
+    /// theirs at the same index.
+    #[test]
+    fn row_93_s_marchers_measure_their_overreach_to_their_order_s_target_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run1799/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        while built.sim.frame < 4818 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        for o in [45, 119] {
+            let u = built.sim.unit_by_o(1, o).expect("the marcher");
+            let ty = built.sim.units[u].ty.expect("a type");
+            assert_eq!(
+                (
+                    built.sim.tables.unit_types[ty].type_index,
+                    built.sim.units[u].kind.domain,
+                ),
+                (109, sim::territory::attrition::Domain::Land),
+                "1/{o} on 4818"
+            );
+        }
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        let set = record.first_of(4818).expect("the state's set").clone();
+        let all = record.ranges(&set).expect("the set's ranges");
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let ours = lines[0].as_ref().expect("units");
+        let theirs: Vec<_> = all.iter().filter(|r| r.line == 0).collect();
+        assert_eq!(ours.ranges.len(), theirs.len(), "units ranges on 4819");
+        let mut seen = 0;
+        for (j, a) in ours
+            .ranges
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| [45, 110, 119].contains(&a.record))
+        {
+            assert_eq!(
+                a.bytes, theirs[j].bytes,
+                "units range {j} on 4819, record {} {}",
+                a.record, a.field
+            );
+            seen += 1;
+        }
+        assert!(seen > 60, "records 45, 110, 119's ranges on 4819: {seen}");
+    }
+
     #[test]
     fn row_83_s_artillery_keeps_its_group_s_attack_move_under_a_re_search_on_run1784_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
@@ -17742,25 +17819,35 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 5,151 (first 4958 -> 5151), leaders 4,837 -> 4,836, ours' end
         // 11118 -> 10753; past the first parting ammo 5,425 -> 5,823,
         // deaths 5,127 -> 4,943, items 6,688 -> 6,560, goods 6,299 -> 5,667.
+        // Item 4793: `detect_unit_collision`'s attackers' soft row measures
+        // to the action order's target, not `combat.target`, so `1/45` (TI
+        // 109) walks soft past its group-mate `1/119` on 4818 (units record
+        // 45, `collide_o` ours 119 -> -1, `x` 23788 -> 23838, `unit_masks`
+        // 262220 -> 1310732, theirs). The first parting 4819 -> 4839
+        // (ammo); units 4,819 -> 4,840, guys and world 4,819 -> 4,840 and
+        // 4,842, builds 4,848 -> 4,918, leaders 4,836 -> 4,844, ours' end
+        // 10753 -> none; past the first parting deaths 4,943 -> 5,590,
+        // groups 4,920 -> 4,872, cities 5,151 -> 4,961, items 6,560 ->
+        // 6,735, goods 5,667 -> 5,718, ammo 5,823 -> 5,854.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4819, 4848, 12001, 5823, 4943, 4920, 4819, 4836, 5151, 6560, 5667, 4819,
+                4840, 4918, 12001, 5854, 5590, 4872, 4840, 4844, 4961, 6735, 5718, 4842,
             ],
             first: &[
-                ("units", (4819, Some(2418551085), 870919182)),
-                ("builds", (4848, Some(4049578251), 906996485)),
-                ("ammo", (4819, Some(3190609999), 2548488105)),
-                ("deaths", (4820, Some(1345075163), 1457600476)),
-                ("groups", (4905, Some(3056032425), 3909442213)),
-                ("guys", (4819, Some(3702103023), 2716834464)),
-                ("leaders", (4835, Some(3087538603), 1971722665)),
-                ("cities", (5151, Some(1893878535), 1957251849)),
+                ("units", (4840, Some(1535743853), 3790712831)),
+                ("builds", (4885, Some(3211437453), 4046038767)),
+                ("ammo", (4839, Some(301686194), 263678599)),
+                ("deaths", (4901, Some(2837379613), 3246786601)),
+                ("groups", (4872, Some(3733692569), 1500815659)),
+                ("guys", (4840, Some(4141854334), 1339993606)),
+                ("leaders", (4844, Some(355670667), 1471486605)),
+                ("cities", (4961, Some(3379776849), 3426897235)),
                 ("items", (6187, Some(1365126693), 1373777447)),
-                ("goods", (5651, Some(3373176107), 3459683631)),
-                ("world", (4819, Some(1672263794), 4284332089)),
+                ("goods", (5604, Some(3459683631), 3373176107)),
+                ("world", (4842, Some(1386744244), 1819805964)),
             ],
-            over: Some(10753),
+            over: None,
         }),
     }),
     // run1793
