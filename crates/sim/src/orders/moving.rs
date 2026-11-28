@@ -2409,6 +2409,22 @@ impl Sim {
         // goes to `resolve_unit_collision`.
         let top = self.units[u].path.last().copied();
         let mut target = step.pos;
+        // **The four world-bounds tests come before the probe** (item
+        // 4805, `docs/COLLISION.md` §5.5). `Unit::move_step@005faf30:251`–
+        // `:262` returns 1 on a partial step's point left of, above,
+        // right of or below the world (`world +0x18`/`+0x1c` × `0xc0`),
+        // and only then calls `detect_unit_collision` at `:264`; the snap
+        // arm (`:338`) probes the waypoint with no bounds test. So a step
+        // off the map never sweeps: no soft one-shot, no collider
+        // bookkeeping. Row 93's Armored Scout Car `2/159` (TI 218, land)
+        // at the west edge proposed (-11, 21989) on sim-frame 6057, and
+        // this crate's sweep there took `2/147` as a soft hit and set
+        // `unit_masks & 0x100000`, which the original's never reached.
+        // The return is the bounds arm below, unchanged.
+        if !step.snapped && !self.world.accepts(target) {
+            self.units[u].movement.dest = None;
+            return Did::Something;
+        }
         // `move_step`'s probe is `(x, y, 0, 1, 0, 0, 0)`: a ship takes the
         // second arm, and a push that handles the point answers no
         // collision before the land scan (`docs/COLLISION.md` §13.2).

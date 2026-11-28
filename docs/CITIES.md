@@ -1287,6 +1287,25 @@ building 3/2037 holds 59 → 118 → 119. The two followers link back to
 occupants for the recorded links.
 [Three-figure entry](journal/2026-11-25-item-4700.md)
 
+#### 6.1.1 A unit that dies inside leaves the chain (item 4806, 2026-11-28)
+
+`Object::close@00647160`, at the foot of `Unit::close`, tests the slot's
+`+8 & 1` and vslot `+0xbc` (`is_on_map`). For a unit inside something it
+answers 0, and that arm calls `remove_from_inside` before
+`remove_from_world`. So a unit killed in a building is spliced out of its
+chain, and a captain takes the garrison counters down with it. This
+crate's list held the dead captain until then. `Sim::close_garrison_seat`
+is called from `close_supply_in`, every death path's tail, after
+`relink_squad`. A dead captain whose squad lives hands its seat to the
+heir. The last of a squad leaves the list and moves the counter.
+
+**Diff-backed** (run1848, row 48): who=2's Catapults `2/306` and `2/307`
+(TI 265, land) die inside the Capital `2/2068` (TI 414) on 10301. On
+10399 every live rider comes out. Builds record 2068 `inside_down` ours
+306 | theirs −1 before, −1 on both after. The heir arm and the counter
+on a death are a reading, held by
+`cities_tests::a_unit_that_dies_in_a_building_leaves_its_garrison`.
+
 ### 6.2 Counting — `num_inside`, `count_inside`
 
 `num_inside(mode)`: 0 unless on the map (a building always is); over the
@@ -2377,6 +2396,11 @@ heal, ejection), then the sites' `construct_hits` refresh.
 
 ## 12. What is not established
 
+- **A dead figure's retained-point disc and chain on a building death**
+  (item 4806, §6.1.1): `remove_from_inside` ends in `add_to_world`, and
+  `remove_from_world` clears it again. The boat's arm models that pair
+  (`close_inside_disc`); a death in a building splices the list alone.
+  No row parts on it yet.
 - **`Wall::close@0063f6e0:79` runs `start_me(0)` on a started building
   too** (item 4778, parked 4778a): ours runs it in the unstarted arm alone,
   and `mask_building(false)` clears both placement bits on a started one.

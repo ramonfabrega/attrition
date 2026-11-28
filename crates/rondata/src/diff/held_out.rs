@@ -8789,6 +8789,81 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 93's Armored Scout Car at the west edge sweeps no point past
+    /// it** (item 4805, `docs/COLLISION.md` §5.5): `2/159` (TI 218, land)
+    /// stands at `(3, 21945)` from state 6056 and proposes steps at `x <
+    /// 0`; `Unit::move_step`'s bounds tests return before the probe, so
+    /// its `unit_masks & 0x100000` stays clear on 6058 as theirs. Every
+    /// units range on 6056..6060 matches theirs byte for byte.
+    #[test]
+    fn row_93_s_scout_car_at_the_map_s_edge_takes_no_soft_one_shot_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let map = home.join("ron-golden/run1799/map-14");
+        let Some(ranges) = crate::testenv::experiment(&map, "rontrace.ranges") else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 6056i64..=6060 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let car = built
+                .sim
+                .units
+                .iter()
+                .rposition(|u| u.owner == 2 && u.index == 159)
+                .expect("2/159's slot");
+            let ty = built.sim.units[car].ty.expect("a type");
+            assert_eq!(
+                built.sim.tables.unit_types[ty].type_index, 218,
+                "2/159's TI"
+            );
+            assert_eq!(
+                built.sim.units[car].kind.domain,
+                sim::territory::attrition::Domain::Land
+            );
+            assert_eq!(
+                built.sim.units[car].pos,
+                sim::world::Pos::new(3, 21945),
+                "pressed against the west edge on {state}"
+            );
+            if state == 6058 {
+                assert!(
+                    !built.sim.units[car].half_step,
+                    "no soft one-shot from the point past the edge"
+                );
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            let ours = lines[0].as_ref().expect("the units line");
+            let theirs: Vec<_> = all.iter().filter(|r| r.line == 0).collect();
+            assert_eq!(ours.ranges.len(), theirs.len(), "units' ranges on {state}");
+            for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(
+                    a.bytes, b.bytes,
+                    "units range {k} on {state}, record {} {}",
+                    a.record, a.field
+                );
+            }
+        }
+    }
     #[test]
     fn row_93_s_decoy_tiger_tank_leaves_the_chain_at_its_death_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
@@ -17925,25 +18000,34 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // guys 4,840 -> 6,916, leaders 4,844 -> 6,976, cities 4,961 ->
         // 7,176, items 6,735 -> 7,097, goods 5,718 -> 7,194, world 4,842 ->
         // 6,955, ours' end none -> 10978.
+        // Item 4805: `Unit::move_step`'s four bounds tests come before the
+        // probe. The Armored Scout Car `2/159` (TI 218) at the west edge
+        // proposes (-11, 21989) on sim-frame 6057 and no longer sweeps it
+        // (units record 159 on 6058, `unit_masks` ours 0x14000a -> theirs
+        // 0x4000a). The first parting 6058 -> 6651 (units); units 6,911 ->
+        // 7,814, builds 6,983 -> 7,443, ammo 7,703 -> 8,023, deaths 7,605 ->
+        // 7,898, groups 6,965 -> 7,963, guys 6,916 -> 7,856, leaders 6,976
+        // -> 7,809, cities 7,176 -> 7,865, items 7,097 -> 8,205, goods 7,194
+        // -> 8,561, world 6,955 -> 7,812, ours' end 10978 -> none.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                6911, 6983, 12001, 7703, 7605, 6965, 6916, 6976, 7176, 7097, 7194, 6955,
+                7814, 7443, 12001, 8023, 7898, 7963, 7856, 7809, 7865, 8205, 8561, 7812,
             ],
             first: &[
-                ("units", (6058, Some(2562688696), 3564471976)),
-                ("builds", (6983, Some(2807706817), 3612619874)),
-                ("ammo", (7528, Some(289807152), 1)),
-                ("deaths", (7605, Some(1), 3229945407)),
-                ("groups", (6061, Some(2077307552), 449197052)),
-                ("guys", (6061, Some(1026595258), 3947469314)),
-                ("leaders", (6976, Some(1455950280), 2301627294)),
-                ("cities", (7176, Some(2122275536), 2204523218)),
-                ("items", (7097, Some(4036961736), 4008125892)),
-                ("goods", (7194, Some(128816471), 146117977)),
-                ("world", (6061, Some(877904177), 2911617345)),
+                ("units", (6651, Some(892875391), 2526556816)),
+                ("builds", (7443, Some(3223883457), 2358416357)),
+                ("ammo", (7877, Some(84547226), 1651971925)),
+                ("deaths", (7898, Some(1705542960), 1709933873)),
+                ("groups", (7963, Some(3154922032), 2399554129)),
+                ("guys", (7856, Some(4245474089), 3209350347)),
+                ("leaders", (7809, Some(3647347815), 2022841463)),
+                ("cities", (7810, Some(235429429), 3940376087)),
+                ("items", (8205, Some(3742308729), 3725007221)),
+                ("goods", (8183, Some(1467192699), 2049676678)),
+                ("world", (7812, Some(1858021518), 3855952021)),
             ],
-            over: Some(10978),
+            over: None,
         }),
     }),
     // run1793
@@ -18919,14 +19003,21 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // record 55 `safe` at 1 ours 0 -> 1, as theirs. Units 10,437 ->
         // 10,438 (first 9846 -> 10438). The row's first parting is builds
         // on 10399, record 2068 `inside_down` ours 306, theirs -1.
+        // Item 4806: a unit that dies in a building leaves its chain
+        // (`Object::close`'s `remove_from_inside`): who=2's Catapults
+        // `2/306`, `2/307` (TI 265, land) die inside the Capital `2/2068`
+        // (TI 414) on 10301, and on 10399, every live rider out, builds
+        // record 2068 `inside_down` ours 306 -> -1, as theirs. Builds
+        // 10,399 -> 10,439 (first 10399 -> 10439). The row's first
+        // parting is units on 10438, record 219.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10438, 10399, 12001, 10440, 10448, 10449, 10439, 10445, 10503, 11245, 10891, 10439,
+                10438, 10439, 12001, 10440, 10448, 10449, 10439, 10445, 10503, 11245, 10891, 10439,
             ],
             first: &[
                 ("units", (10438, Some(527506651), 3505518870)),
-                ("builds", (10399, Some(2831740476), 1375793159)),
+                ("builds", (10439, Some(125101953), 3361138562)),
                 ("ammo", (10440, Some(569548366), 311270773)),
                 ("deaths", (10448, Some(3720287092), 2998211592)),
                 ("groups", (10449, Some(399904272), 634719777)),
