@@ -297,6 +297,7 @@ fn attack_to(dest: crate::world::Pos) -> crate::orders::Order {
             timer: 0,
             coll: None,
             orig: None,
+            off: (0, 0),
             group: None,
         }),
     }

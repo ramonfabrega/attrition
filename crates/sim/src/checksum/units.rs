@@ -702,10 +702,10 @@ impl Sim {
                 p(0x40, 4, i64::from(coll.y));
                 p(0x44, 4, i64::from(orig.x));
                 p(0x48, 4, i64::from(orig.y));
-                // `off_x`/`off_y`: the destination's offset in its 0x300
-                // block (`diff::order`'s own reading).
-                p(0x4c, 2, i64::from(m.dest.x.rem_euclid(0x300)));
-                p(0x4e, 2, i64::from(m.dest.y.rem_euclid(0x300)));
+                // `off_x`/`off_y`: the point's offset in its 0x300 block,
+                // as the order was made (item 4809, [`crate::orders::MoveOrder::off`]).
+                p(0x4c, 2, i64::from(m.off.0));
+                p(0x4e, 2, i64::from(m.off.1));
                 put("order.move", b);
                 // `GroupMoveOrder::walk_data@004855c0` (item 4243), which
                 // `GroupAttackToOrder::walk_data@00482510` is whole: after

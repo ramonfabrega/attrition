@@ -368,6 +368,7 @@ fn a_rider_is_an_xport_peasant_where_its_boat_is_going() {
             timer: 0,
             coll: None,
             orig: None,
+            off: (0, 0),
             group: None,
         }),
     };
@@ -473,6 +474,7 @@ fn a_citizen_casting_the_transport_is_an_xport_peasant() {
             timer: 0,
             coll: None,
             orig: None,
+            off: (0, 0),
             group: None,
         }),
     });
@@ -526,6 +528,7 @@ fn the_free_busy_split_follows_the_action_kind() {
             timer: 0,
             coll: None,
             orig: None,
+            off: (0, 0),
             group: None,
         }),
     });
