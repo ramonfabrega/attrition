@@ -514,7 +514,10 @@ pub(in crate::diff) mod tests {
     /// 15951, +42; ours spends `Unit::find_attack_pos+0xea9 <
     /// Group::action_attack+0x41a` at draw 32 where theirs has none.
     /// Item 4801 (piece 1196's release rows): the word stands on 15951.
-    const SAMPLE_WALKED: (i64, i64) = (15951, 21044);
+    /// Item 4803: the leader `3/107` of the person's group at the Large Town
+    /// `0/2008` (health 0) is in range by the slot alone, so no ring walk:
+    /// 15951 -> 15972, +21.
+    const SAMPLE_WALKED: (i64, i64) = (15972, 21044);
 
     /// run1662: the sample played whole under the `RON_CHECKSUMS` hook
     /// (`docs/RUNS.md` run1662), the fifteen sums on every frame.
@@ -867,19 +870,28 @@ pub(in crate::diff) mod tests {
     /// 34325) at 784 as theirs; the first parting 15950 -> 15953, units):
     /// ammo 15950 -> 15962, leaders 15953 -> 15954, items 16948 -> 21044
     /// (the fall closes).
+    /// Item 4803 (`Group::action_attack`'s range reads ask the slot, not
+    /// the health: the person's twenty captains at the Large Town `0/2008`
+    /// on 15952, its health 0, take no ring draw; the first parting 15953
+    /// -> 15968, world): units and guys 15953 -> 15974 (`4694 104 guy`
+    /// `end_time` 55|32 and `cur_anim` 1|0 on 15953 agree), builds 15955 ->
+    /// 15984, ammo 15962 -> 15979, groups 15954 -> 15997, leaders 15954 ->
+    /// 15992, cities 15961 -> 16001, world 15953 -> 15968. **Deaths 16005
+    /// -> 15998, a named fall past the first parting** (journal
+    /// 2026-11-28-item-4803).
     const SAMPLE_LINES: &[(&str, i64)] = &[
-        ("units", 15953),
-        ("builds", 15955),
+        ("units", 15974),
+        ("builds", 15984),
         ("walls", 21044),
-        ("ammo", 15962),
-        ("deaths", 16005),
-        ("groups", 15954),
-        ("guys", 15953),
-        ("leaders", 15954),
-        ("cities", 15961),
+        ("ammo", 15979),
+        ("deaths", 15998),
+        ("groups", 15997),
+        ("guys", 15974),
+        ("leaders", 15992),
+        ("cities", 16001),
         ("items", 21044),
         ("goods", 16841),
-        ("world", 15953),
+        ("world", 15968),
     ];
 
     /// The headline's other games, each whole on the twelve lines over
@@ -2305,68 +2317,69 @@ pub(in crate::diff) mod tests {
     const SAMPLE_RANGES_1844: &[PinnedRange] = &[
         (
             "units",
-            15953,
-            9047,
-            9061,
-            663,
-            "4694 104 guy: end_time 55|32, cur_anim 1|0",
+            15974,
+            8997,
+            9001,
+            118,
+            // Item 4803: 4694 104's idle pick agrees on 15953; the person's group takes no ring draw on 15952.
+            "839 35 order.move: pause 5|2",
         ),
         (
             "builds",
-            15955,
-            6935,
-            6935,
-            1,
-            "265 2008 myhits..launch_frames: up 132|-1, up_who 3|0",
+            15984,
+            6909,
+            6909,
+            162,
+            "149 2003 myhits..launch_frames: up 4|-1",
         ),
         (
             "ammo",
-            15962,
-            3,
-            3,
-            1,
-            // Item 4801: 15950's round leaves 3/101's muzzle as theirs.
-            "1 0 rolling..start_roll_angle: launch_x 18331|18226, launch_y 34378|34421, land_x 19919|19963, land_y 33597|33595, total_time 7|8, angle 722010112|727973888, v1z 1105494485|1108036813, dx 1132252949|1131441309",
+            15979,
+            6,
+            6,
+            2,
+            "1 0 rolling..start_roll_angle: land_x 18170|18207, land_y 34461|34366, dx 1130441949|1130040334",
         ),
         (
             "deaths",
-            16005,
+            15998,
+            26,
             32,
-            32,
-            3,
-            "11 5 first_frame..unit_crew: +0x8 of 71|71: fd500000|444e0000",
+            14,
+            // Item 4803: a named fall past the first parting (15968, world).
+            "11 5 first_frame..unit_crew: +0x0 of 71|71: 7d3e0000|a53c0000",
         ),
         (
             "groups",
-            15954,
-            622,
-            622,
+            15997,
+            616,
+            616,
             1,
-            "285 201 id..march: think_frame 0|15953, new_speed 63|42",
+            "279 201 id..march: think_frame 15996|15974",
         ),
         (
             "guys",
-            15953,
+            15974,
             2674,
             2674,
-            4,
-            "1393 104 guy: end_time 55|32, cur_anim 1|0",
+            5,
+            "1060 59 guy: end_time 96|15, cur_anim 2|0",
         ),
         (
             "leaders",
-            15954,
+            15992,
             675,
             675,
-            5,
-            "311 2 make_list[k]: +0x0 of 40|40: 56020000|72020000",
+            2,
+            "1 0 who..ally_mask: +0xa56 of 26914|26914: 07002f00|08002f00",
         ),
         (
             "cities",
-            15961,
+            16001,
             96,
             96,
             1,
-            "40 14 city..ter: gatherers 9|8, filled 50|51, space[0] 90|89, space[1] 89|88, space[2] 72|71",
+            "9 15 city..ter: peasant_dist 2|1",
         ),
         (
             "goods",
@@ -2378,11 +2391,11 @@ pub(in crate::diff) mod tests {
         ),
         (
             "world",
-            15953,
-            7995,
-            7997,
-            478,
-            "6498 2487 block.body: +0x17 of 96|96: 00000000|70007000",
+            15968,
+            8009,
+            8009,
+            1,
+            "3624 -1 mask: +0x15418 of 115200|115200: 13211321|03210321",
         ),
     ];
 }
