@@ -2018,7 +2018,20 @@ On 4167 ammo range 1, record 0 is who=2's `2/50`, an Infantry (TI 102, land) on 
 
 ### 14.3 Row 48
 
-Open: units 8641 (~~8417~~, 4791; ~~5940~~, 4615; ~~ammo 5607~~, 4759).
+Open: units 9846 (~~8641~~, 4794; ~~8417~~, 4791; ~~5940~~, 4615; ~~ammo 5607~~, 4759).
+
+**Item 4794, the Merchant's piece and the muster's nearest attacker: 8641 → 9846.** Two rules.
+*The Merchant's piece*: `Object::fire_ammo@0064c8b0:70`–`:79` gives an unpacked Merchant, Dutch Merchant or Fur Trapper
+(`TypeData +4` exactly `0x3d`, `0x3e`, 400; `unit_masks & 0x80000` clear) `FIRST_AMMO_PIECE`, plus 1 past its owner's
+second age (`LeaderDataEncrypt::ages`, `+0xdc`). It is built in place of the `merchant_fire_proj` seam, and it moved no
+column. *The muster*: on 8641 who=2's four armies retarget onto building 2/2068 with `hurry` 1. `find_muster_spot`'s
+chase finds no combat unit within 0x900 of building 147. Its `FILTER_TARGET` search out to 0x1200 is `find_unit`'s walk:
+nearest by `vector_dist`, the last of a tie (`Sim::find_unit_walk`), over units whose action targets the building.
+Ours took the first such unit stored, `1/79` (3399 off, cell (22, 9)); theirs took `1/80` (3025, cell (23, 11)).
+*Diff-backed* (run1848's ranges), ours before | theirs, on 8641: groups records 128, 130, 132, 135 `ox`, `oy` 17095,
+7350 | 17856, 8832; units record 32 `orders_x`, `orders_y` 17064, 7176 | 17880, 8664. `print_ranges` over 8640..8700:
+0 ranges. `SCORES_SEVENTH[2].moved`: units 8,641 → 10,437 (first 9846), groups 8,641 → 10,449
+(`docs/journal/2026-11-28-item-4794.md`).
 
 ### 14.4 Row 88
 
