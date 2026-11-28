@@ -161,6 +161,89 @@ fn a_ring_started_on_an_edge_stands_level_with_the_target() {
     );
 }
 
+/// **A group sent at a building at its ceiling finds its leader in range**
+/// (item 4803, `docs/RECGAME.md` §7.1): `Group::action_attack@00712490`
+/// asks the leader `is_in_range@006486b0` from its own point before any
+/// `find_attack_pos`, and that head tests the slot, never the health. The
+/// 2017 sample's person sends twenty captains at the Large Town `0/2008`
+/// on 15952 with its health 0; the leader `3/107`, a melee type at distance
+/// 0, is in range in theirs and the frame spends no ring draw. With the
+/// health term the leader walked the ring for four.
+#[test]
+fn a_group_at_a_building_at_its_ceiling_takes_no_ring_draw() {
+    use crate::combat::Profile;
+    use crate::world::World;
+    let mut sim = crate::Sim::new(crate::core::tuning::Tuning::RON, World::new(60, 60), 2);
+    sim.leaders.at_war[0][1] = true;
+    sim.leaders.at_war[1][0] = true;
+    sim.trace.trace_phases = true;
+    let ty = sim.add_unit_type(crate::UnitType {
+        hits: 70,
+        combat: Profile {
+            attack: 15,
+            max_range: 0,
+            uber_size: 1,
+            block_radius: 48,
+            big_radius: 48,
+            combat_role: true,
+            ..Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let t = Pos::new(20 * 0x300, 20 * 0x300);
+    let b = sim.add_building(0, t, 0);
+    sim.buildings[b].hits = 1200;
+    sim.buildings[b].health = 0;
+    sim.buildings[b].combat = Some(Profile {
+        x_size: 7,
+        y_size: 7,
+        ..Profile::default()
+    });
+    let target = Obj::Building(b);
+    let put = |sim: &mut crate::Sim, index: i16, at: Pos| {
+        let mut u = crate::Unit::new(1, index, at, 70);
+        u.ty = Some(ty);
+        u.on_map = true;
+        sim.add_unit(u)
+    };
+    // The last point due east a melee type still reaches the face from,
+    // measured with a twin parked far off.
+    let twin = put(&mut sim, 0, Pos::new(0x600, 0x600));
+    let at = (0..0x100)
+        .map(|k| Pos::new(t.x + k * 24, t.y))
+        .filter(|&p| sim.attack_dist_from(Obj::Unit(twin), p, target) <= 0x66)
+        .last()
+        .expect("a point in reach of the face");
+    let me = put(&mut sim, 1, at);
+    assert!(
+        !sim.is_in_range(Obj::Unit(me), target),
+        "the health term refuses it"
+    );
+    assert!(
+        sim.is_in_range_struck(Obj::Unit(me), target),
+        "the slot keeps it"
+    );
+    let group_draws = |sim: &crate::Sim| {
+        sim.trace
+            .phase_marks
+            .iter()
+            .filter(|(s, _)| s == crate::combat::fight::SITE_ATTACK_POS_GROUP)
+            .count()
+    };
+    // What the leader would spend if it asked for a spot: the ring draws.
+    let mut asked = sim.clone();
+    let _ = asked.find_attack_pos(me, target, at, crate::combat::fight::SITE_ATTACK_POS_GROUP);
+    assert!(group_draws(&asked) > 0, "the ring draws from the face");
+    let g = crate::groups::group::Group {
+        who: 1,
+        army: None,
+        pushed: None,
+        list: vec![me],
+    };
+    sim.group_action_attack(&g, target, true, crate::orders::QueuePos::New, 0);
+    assert_eq!(group_draws(&sim), 0, "the leader is in range: no ring draw");
+}
+
 /// **The asker cannot ride while it searches** (§17.7, item 2845): a
 /// land unit carrying `unit_masks & 0x800000` may stand on water as
 /// far as `invalid_loc` is concerned, but `find_attack_pos` clears the

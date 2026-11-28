@@ -5150,66 +5150,6 @@ fn a_packed_engine_unpacks_on_a_city_at_its_ceiling() {
     );
 }
 
-/// **A group sent at a city at its ceiling finds its leader in range**
-/// (item 4803, `docs/RECGAME.md` §7.1): `Group::action_attack@00712490`
-/// asks the leader `is_in_range@006486b0` from its own point before any
-/// `find_attack_pos`, and that head tests the slot, never the health. The
-/// 2017 sample's person sends twenty captains at the Large Town `0/2008`
-/// on 15952 with its health 0; the leader `3/107`, a melee type at distance
-/// 0, is in range in theirs and the frame spends no ring draw. With the
-/// health term the leader walked the ring for four.
-#[test]
-fn a_group_at_a_city_at_its_ceiling_takes_no_ring_draw() {
-    let mut sim = world_sim();
-    let t = install_types(&mut sim);
-    let (b, _) = city_at(&mut sim, &t, 1, 32, 32);
-    let bd = &mut sim.buildings[b];
-    bd.damage = bd.hits;
-    bd.sync_health();
-    sim.frame = 1000;
-    let melee = sim.add_unit_type(UnitType {
-        hits: 100,
-        combat: combat::Profile {
-            attack: 10,
-            max_range: 0,
-            combat_role: true,
-            uber_size: 1,
-            ..combat::Profile::default()
-        },
-        ..UnitType::default()
-    });
-    let city = Obj::Building(b);
-    let centre = sim.buildings[b].pos;
-    // The first point due east of the centre a melee type reaches from,
-    // measured with a twin parked far off.
-    let twin = spawn(&mut sim, 0, melee, tile_pos(8, 56));
-    let at = (0..40)
-        .map(|k| Pos::new(centre.x + k * 24, centre.y))
-        .find(|&p| sim.attack_dist_from(Obj::Unit(twin), p, city) <= 0x66)
-        .expect("a point in reach of the city's face");
-    let u = spawn(&mut sim, 0, melee, at);
-    assert!(
-        !sim.is_in_range(Obj::Unit(u), city),
-        "the health term refuses it"
-    );
-    assert!(
-        sim.is_in_range_struck(Obj::Unit(u), city),
-        "the slot keeps it"
-    );
-    let g = crate::groups::group::Group {
-        who: 0,
-        army: None,
-        pushed: None,
-        list: vec![u],
-    };
-    let seed = sim.rng.seed;
-    sim.group_action_attack(&g, city, true, crate::orders::QueuePos::New, 0);
-    assert_eq!(
-        sim.rng.seed, seed,
-        "the leader is in range: no find_attack_pos, no ring draw"
-    );
-}
-
 /// **A computer's unit walks to capture a city at its ceiling** (item 3528,
 /// `docs/ORDERS.md` §7.2): `Unit::fight@005fd4d0`'s capture approach. The
 /// refused target's out-word says the city is capturable; a computer's land
