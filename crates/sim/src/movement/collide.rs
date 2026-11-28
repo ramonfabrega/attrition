@@ -2625,10 +2625,6 @@ impl Sim {
             },
         );
         let hit = hit.map(|n| view.unit_of(n));
-        if std::env::var("RON_PROBE_4793").is_ok() && (4816..=4819).contains(&self.frame) && self.units[u].owner == 1 && [45, 119, 110].contains(&self.units[u].index) {
-            eprintln!("PROBE4793 detect f{} u=1/{} pos={:?} at={:?} hit={:?} half={} v={:?}", self.frame, self.units[u].index, self.units[u].pos, at,
-                hit.map(|o| (self.units[o].owner, self.units[o].index)), self.units[u].half_step, self.sweep_verdict(u, at));
-        }
         #[cfg(test)]
         {
             let named = hit.map(|o| {
@@ -2838,13 +2834,6 @@ impl Sim {
     fn soft_collision(&self, u: usize, o: usize, extra: i32) -> bool {
         let moving = |v: usize| self.current_order(v).is_some_and(Order::is_move);
         let acting = |v: usize| self.action_of(v).map(|a| self.units[v].orders[a].index());
-        if std::env::var("RON_PROBE_4793").is_ok() && (4816..=4819).contains(&self.frame) && self.units[u].owner == 1 && [45, 119, 110].contains(&self.units[u].index) {
-            let at = self.action_of(u).map(|a| self.units[u].orders[a].body.clone());
-            eprintln!("PROBE4793 f{} u=1/{} o={}/{} extra={} act_u={:?} act_o={:?} mov_u={} mov_o={} grp_u={:?} grp_o={:?} search_o={} cs=({},{}) combat_target={:?} action_body={:?} soft_grp={}",
-                self.frame, self.units[u].index, self.units[o].owner, self.units[o].index, extra, acting(u), acting(o), moving(u), moving(o),
-                self.units[u].group_ptr, self.units[o].group_ptr, self.units[o].search.is_some(), self.coll_size(u), self.coll_size(o),
-                self.units[u].combat.target, at, self.same_group_soft(u, o));
-        }
         // §4.3's first row (`docs/COLLISION.md` §19): **a caravan pair**.
         // My `action_type` is `TRADE_ROUTE` (`sete` into `-0x40(%ebp)` at
         // `617214`), its action's type is `0xf` (`6173f2`-`617402`), and

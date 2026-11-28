@@ -5971,29 +5971,6 @@ pub(crate) mod tests {
     /// theirs at the same index: red on the tree before the fix on the
     /// range count, ours 10113, theirs 10068.
     #[test]
-    fn probe_4793_row_93_to_4819() {
-        if std::env::var("RON_PROBE_4793").is_err() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(&SIXTH, 4) else {
-            return;
-        };
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        eprintln!("PROBE4793 replay starts");
-        while built.sim.frame < 4820 {
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-        eprintln!("PROBE4793 replay ends {}", built.sim.frame);
-    }
-
-    #[test]
     fn row_93_s_flamethrowers_hold_the_one_attack_their_search_finds_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
             return;
