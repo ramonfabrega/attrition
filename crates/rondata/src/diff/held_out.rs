@@ -8703,6 +8703,92 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 93's second shot** (item 4804, `docs/COMBAT.md` §93): the
+    /// Armored Scout Car `1/107` (TI 219, land) releases its
+    /// `CHAR_ATTACKWALK` round on 4838 at its head order's `2/96`, its copy
+    /// on the gone `2/88`. Every ammo and units range on 4838..4840 is
+    /// theirs, and theirs' record 5 on 4839 is `1/107`'s.
+    #[test]
+    fn row_93_s_scout_car_fires_at_its_head_order_s_target_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let map = home.join("ron-golden/run1799/map-14");
+        let Some(ranges) = crate::testenv::experiment(&map, "rontrace.ranges") else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 4838i64..=4840 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let car = built
+                .sim
+                .units
+                .iter()
+                .rposition(|u| u.owner == 1 && u.index == 107)
+                .expect("1/107's slot");
+            let ty = built.sim.units[car].ty.expect("a type");
+            assert_eq!(
+                built.sim.tables.unit_types[ty].type_index, 219,
+                "1/107's TI"
+            );
+            assert_eq!(
+                built.sim.units[car].kind.domain,
+                sim::territory::attrition::Domain::Land
+            );
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for (line, name) in [(0usize, "units"), (3, "ammo")] {
+                let ours = lines[line].as_ref().expect("the line");
+                let theirs: Vec<_> = all.iter().filter(|r| r.line as usize == line).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {k} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+            if state == 4839 {
+                let shot = built
+                    .sim
+                    .combat
+                    .projectiles
+                    .iter()
+                    .find(|p| p.shooter == sim::combat::Obj::Unit(car))
+                    .expect("1/107's round in the air on 4839");
+                let head = built
+                    .sim
+                    .units
+                    .iter()
+                    .rposition(|u| u.owner == 2 && u.index == 96)
+                    .expect("2/96's slot");
+                assert_eq!(
+                    shot.target,
+                    Some(sim::combat::Obj::Unit(head)),
+                    "aimed at the head order's 2/96"
+                );
+            }
+        }
+    }
+
     #[test]
     fn row_93_s_decoy_tiger_tank_leaves_the_chain_at_its_death_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
@@ -17829,25 +17915,35 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 10753 -> none; past the first parting deaths 4,943 -> 5,590,
         // groups 4,920 -> 4,872, cities 5,151 -> 4,961, items 6,560 ->
         // 6,735, goods 5,667 -> 5,718, ammo 5,823 -> 5,854.
+        // Item 4804: `Guy::execute_events`' attack arm aims a release at the
+        // head order's pair, not the copy. The Armored Scout Car `1/107`
+        // (TI 219) releases at time 3 on 4838 under head `ATTACK 2/96` with
+        // the copy on the gone `2/88` (ammo record 5 on 4839: ours a who=2
+        // round, `o` 55 -> theirs' `o` 107, `ox` 96, launch (18544, 16109)).
+        // The first parting 4839 -> 6058 (units); builds 4,918 -> 6,983,
+        // ammo 5,854 -> 7,703, deaths 5,590 -> 7,605, groups 4,872 -> 6,965,
+        // guys 4,840 -> 6,916, leaders 4,844 -> 6,976, cities 4,961 ->
+        // 7,176, items 6,735 -> 7,097, goods 5,718 -> 7,194, world 4,842 ->
+        // 6,955, ours' end none -> 10978.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4840, 4918, 12001, 5854, 5590, 4872, 4840, 4844, 4961, 6735, 5718, 4842,
+                6911, 6983, 12001, 7703, 7605, 6965, 6916, 6976, 7176, 7097, 7194, 6955,
             ],
             first: &[
-                ("units", (4840, Some(1535743853), 3790712831)),
-                ("builds", (4885, Some(3211437453), 4046038767)),
-                ("ammo", (4839, Some(301686194), 263678599)),
-                ("deaths", (4901, Some(2837379613), 3246786601)),
-                ("groups", (4872, Some(3733692569), 1500815659)),
-                ("guys", (4840, Some(4141854334), 1339993606)),
-                ("leaders", (4844, Some(355670667), 1471486605)),
-                ("cities", (4961, Some(3379776849), 3426897235)),
-                ("items", (6187, Some(1365126693), 1373777447)),
-                ("goods", (5604, Some(3459683631), 3373176107)),
-                ("world", (4842, Some(1386744244), 1819805964)),
+                ("units", (6058, Some(2562688696), 3564471976)),
+                ("builds", (6983, Some(2807706817), 3612619874)),
+                ("ammo", (7528, Some(289807152), 1)),
+                ("deaths", (7605, Some(1), 3229945407)),
+                ("groups", (6061, Some(2077307552), 449197052)),
+                ("guys", (6061, Some(1026595258), 3947469314)),
+                ("leaders", (6976, Some(1455950280), 2301627294)),
+                ("cities", (7176, Some(2122275536), 2204523218)),
+                ("items", (7097, Some(4036961736), 4008125892)),
+                ("goods", (7194, Some(128816471), 146117977)),
+                ("world", (6061, Some(877904177), 2911617345)),
             ],
-            over: None,
+            over: Some(10978),
         }),
     }),
     // run1793
