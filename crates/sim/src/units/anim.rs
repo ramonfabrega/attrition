@@ -2279,6 +2279,23 @@ impl Sim {
         // a unit target is refused when its slot is gone, and nothing else.
         // run1842's Caravel `2/111` (TI 325, sea), moving, fires on 3440 at
         // the Explorer `1/0` (TI 71) that boards `1/141` that tick.
+        if std::env::var_os("RON_PROBE_4804").is_some()
+            && self.units[u].owner == 1
+            && self.units[u].index == 107
+            && (4836..=4840).contains(&self.frame)
+        {
+            let g0 = self.units[u].guys.first().copied();
+            eprintln!(
+                "PROBE4804 frame {} order {:?} copy {:?} target {:?} ground {} guy {:?} rel {:?}",
+                self.frame,
+                self.current_order(u).map(|o| o.body),
+                self.units[u].combat.target,
+                target,
+                ground.is_some(),
+                g0.map(|g| (g.gpiece, g.anim, g.last_time, g.cur_time, g.turret.node_flags)),
+                g0.and_then(|g| self.roster.art.releases.get(&g.gpiece).and_then(|m| m.get(&g.anim)).cloned()),
+            );
+        }
         let refused = target.is_some_and(|t| match t {
             crate::combat::Obj::Unit(_) => !self.slot_live(t),
             crate::combat::Obj::Building(_) => !self.struck(t),
