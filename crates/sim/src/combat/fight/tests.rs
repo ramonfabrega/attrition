@@ -8248,3 +8248,60 @@ fn a_dropped_attack_s_search_clears_the_queue_unless_defensive() {
         );
     }
 }
+
+/// **`fight`'s latch and the stance gate read the head order, not the
+/// unit's copy** (item 4797, `docs/RECGAME.md` §13.3). A `QUEUE_LAST`
+/// append behind the head rewrites the copy (`combat.target`,
+/// `combat.mandatory`); `do_attack@005f1b80:52`/`:226`/`:243` and
+/// `fight@005fd4d0:81`–`:100` read the dispatched order's `+8`/`+0xc`
+/// and `+0x1c`. An emplaced unit whose head attack's target is dead
+/// drops it while recharging though the appended attack names a live
+/// one; a HOLD_FIRE unit whose head is mandatory fights though the
+/// appended attack is not.
+#[test]
+fn fight_reads_the_head_order_s_target_and_mandatory_byte_not_the_copy() {
+    use crate::orders::{Body, QueuePos};
+    // The latch: the head's target dead, the copy's alive.
+    let (mut sim, ty) = at_war();
+    sim.tables.unit_types[ty].cols.unit_flags2 |= crate::ai::ai_load::uflags2::EMPLACED;
+    let me = put(&mut sim, 0, ty, Pos::new(0x1000, 0x1000));
+    let foe = put(&mut sim, 1, ty, Pos::new(0x1100, 0x1000));
+    let other = put(&mut sim, 1, ty, Pos::new(0x1400, 0x1000));
+    sim.add_attack_order(me, Obj::Unit(foe), QueuePos::First, false, false);
+    sim.add_attack_order(me, Obj::Unit(other), QueuePos::Last, false, false);
+    assert_eq!(
+        sim.units[me].combat.target,
+        Some(Obj::Unit(other)),
+        "the copy names the append"
+    );
+    sim.units[me].combat.recharging = 12;
+    sim.units[foe].health = 0;
+    sim.forget(Obj::Unit(foe));
+    sim.units[me].combat.recharging -= 1;
+    sim.work(me, 0);
+    let foe_id = sim.attack_target_id(Obj::Unit(foe));
+    assert!(
+        !matches!(
+            sim.units[me].orders.front().map(|o| o.body),
+            Some(Body::Attack(a)) if a.target == Some(foe_id)
+        ),
+        "the dead head's order is dropped: {:?}",
+        sim.units[me].orders
+    );
+
+    // The stance gate: the head mandatory, the copy not.
+    let (mut sim, ty) = at_war();
+    let me = put(&mut sim, 0, ty, Pos::new(0x1000, 0x1000));
+    let foe = put(&mut sim, 1, ty, Pos::new(0x1100, 0x1000));
+    let other = put(&mut sim, 1, ty, Pos::new(0x1400, 0x1000));
+    sim.units[me].combat.stance = Stance::HoldFire;
+    sim.add_attack_order(me, Obj::Unit(foe), QueuePos::First, true, false);
+    sim.add_attack_order(me, Obj::Unit(other), QueuePos::Last, false, false);
+    assert!(!sim.units[me].combat.mandatory, "the copy is the append's");
+    let before = sim.units[me].orders.clone();
+    sim.work(me, 0);
+    assert_ne!(
+        sim.units[me].orders, before,
+        "the mandatory head fights under HOLD_FIRE"
+    );
+}
