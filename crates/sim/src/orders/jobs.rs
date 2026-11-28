@@ -1114,7 +1114,7 @@ impl Sim {
     /// `whom` is read as the building's owner, the value the checksum
     /// prints for the order's target. SEAM: the original's `TargetOrder`
     /// keeps the `whom` it was laid with; a camp captured under a gather
-    /// order would part here, and no capture on file has one.
+    /// order would part here.
     pub(crate) fn gathering_non_flat(&self, u: usize) -> bool {
         if !self.is_worker(u) {
             return false;

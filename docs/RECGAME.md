@@ -2018,20 +2018,7 @@ On 4167 ammo range 1, record 0 is who=2's `2/50`, an Infantry (TI 102, land) on 
 
 ### 14.3 Row 48
 
-Open: groups and units part on 8417 (~~units 5940~~, 4615; ~~ammo 5607~~, 4759). run1806 holds sums.
-
-**Item 4615, two terms: 5940 → 8417.** run1848 is row 48's file to 12,000 with the ranges. **The worker arm**: on
-5940 units record 173 is who=2's Citizen `2/173` (TI 50, land), its list `[MOVE (transit), GATHER 2053]` on its own
-Woodcutter, on ground ours reads as hostile at its refresh of 5939. `Unit::process_attrition@005e11a0`'s worker arm
-(`:136`–`:145`) returns 0 for a worker whose `is_gathering@006089b0` action is a GATHER on its own player's building
-with `non_flat_gather` set; ours carried the loader's `false`. *Diff-backed*, ours before | theirs: `attrition` 48 | 0,
-`unit_masks` `0x40088` | `0x40008`; agree now. **The camp's slot cap**: on 7176 leaders record 1 (who=1)
-`resources[1]` and `income[1]` 5120 | 4960. Camp 2059's list re-found on 7170 (`gather_from` 61 → 33, `gather_max`
-5 → 3, both sides) under four arrived gatherers; `calc_gather@00639e40` pays `min(min(slots, gatherers), 2 × access)`,
-ours paid the chain. A probe of `site_of` at 7175 read 4 gatherers on 3 slots; `print_ranges` 7174..7177 now shows
-none differing. The 7183 Farm theirs places (builds 2068, cities 4, world 643, guys 216) and groups 7186 followed
-from the timber rate and close with it. `SCORES_SEVENTH[2].moved`: units 7,151 → 8,417, builds 7,183 → 8,441,
-leaders 7,176 → 8,420, goods 7,542 → 9,248, items 7,947 → 9,161 (`docs/journal/2026-11-28-item-4615.md`).
+Open: units 8417 (~~5940~~, 4615; ~~ammo 5607~~, 4759). run1806 holds sums.
 
 ### 14.4 Row 88
 
