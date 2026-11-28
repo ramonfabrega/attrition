@@ -229,6 +229,90 @@ fn a_self_destructing_shooter_splashes_from_the_shot_s_middle() {
     }
 }
 
+/// **A defensive unit's yield keeps the orders under its attack**
+/// (item 4757, `docs/RECGAME.md` §13.2; `Unit::target_opportunity
+/// @005fffc0`'s tail at `LAB_00600877`): the `QUEUE_NEW` arm is taken
+/// only when `order_type()` reads `NONE` after the yield's
+/// `kill_current_order`, and any other list takes `QUEUE_FIRST`, which
+/// keeps the rest. run1847's 5499: who=1's defensive `1/121` and `1/163`
+/// yield their attacks to the barge `2/209` and keep their `ATTACK_TO`s
+/// under the new attack. With the `ATTACK_TO` gone, the yield takes
+/// `New` and the old post (item 4714's run1844 arm). Made to fail with
+/// the `NONE` test dropped.
+#[test]
+fn a_defensive_yield_with_an_order_left_queues_its_attack_first() {
+    use crate::orders::{Body, MoveKind, QueuePos, index};
+    for attack_to in [true, false] {
+        let (mut sim, ty) = at_war();
+        sim.cities.nation[0].human = false;
+        let mut t = sim.tables.unit_types[ty].clone();
+        t.combat.combat_role = true;
+        let soldier = sim.add_unit_type(t);
+        let mut t = sim.tables.unit_types[ty].clone();
+        t.combat.combat_role = false;
+        let barge = sim.add_unit_type(t);
+        let me = put(&mut sim, 0, soldier, Pos::new(0x2000, 0x2000));
+        let held = put(&mut sim, 1, barge, Pos::new(0x6000, 0x2000));
+        let foe = put(&mut sim, 1, soldier, Pos::new(0x2100, 0x2000));
+        sim.units[me].combat.stance = Stance::Defensive;
+        if attack_to {
+            sim.add_move_order(
+                me,
+                Pos::new(0x2000, 0x4000),
+                MoveKind::AttackTo,
+                QueuePos::New,
+                false,
+            );
+        }
+        sim.add_attack_order(me, Obj::Unit(held), QueuePos::First, false, false);
+        sim.units[me].combat.target = Some(Obj::Unit(held));
+        sim.target_opportunity(me, Obj::Unit(foe), 5498);
+        let kinds: Vec<u8> = sim.units[me].orders.iter().map(|o| o.index()).collect();
+        let want: &[u8] = if attack_to {
+            &[index::ATTACK, index::ATTACK_TO]
+        } else {
+            &[index::ATTACK]
+        };
+        assert_eq!(kinds, want, "attack_to {attack_to}");
+        assert!(
+            matches!(sim.units[me].orders[0].body, Body::Attack(a)
+                if a.target.map(|t| (t.0, t.1)) == Some((sim.units[foe].index, 1))),
+            "attack_to {attack_to}: the new attacker at the head"
+        );
+    }
+}
+
+/// **A splash strikes a cell's objects in its chain's order, not by
+/// slot** (item 4757, `docs/RECGAME.md` §13.2; `Ammo::do_damage@00678060`
+/// `678730`..`678b50`): the walk takes each spiral cell's head and then
+/// every object's `down`. run1847's 5274: who=1's Fire Raft `1/139`
+/// sinks who=2's barges `2/192` and `2/180` in one cell, `2/192` at the
+/// head, and theirs strikes (and pools the death of) `2/192` first. Here
+/// two enemies share a cell, the later slot threaded last and so at the
+/// head, and a third two cells off is met after the centre's cell. Made
+/// to fail with the index walk restored.
+#[test]
+fn a_splash_strikes_a_cell_s_chain_head_first() {
+    let (mut sim, ty) = at_war();
+    let me = put(&mut sim, 0, ty, Pos::new(1000, 1000));
+    let far = put(&mut sim, 1, ty, Pos::new(3000 + 768, 3000));
+    let low = put(&mut sim, 1, ty, Pos::new(3000, 3000));
+    let high = put(&mut sim, 1, ty, Pos::new(3010, 3010));
+    assert_eq!(
+        sim.object_chain(Pos::new(3000, 3000).cell()),
+        vec![Obj::Unit(high), Obj::Unit(low)],
+        "the later threaded heads the cell"
+    );
+    let p = round(&sim, me, None, Pos::new(3000, 3000), 4);
+    sim.land(p, 5274);
+    let struck: Vec<Obj> = sim.combat.hits.iter().map(|h| h.target).collect();
+    assert_eq!(
+        struck,
+        vec![Obj::Unit(high), Obj::Unit(low), Obj::Unit(far)],
+        "the centre's chain head first, then the spiral's next cell"
+    );
+}
+
 /// **A round whose target is gone lands as a ground round** (item
 /// 3829, `Ammo::do_damage@00678060`'s first test, `docs/GOLDEN.md`
 /// §152.12): an air round on a plane that died in flight splashes no

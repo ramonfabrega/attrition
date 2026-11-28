@@ -371,7 +371,14 @@ only the first one reached is the reason.
    `GatherOrder::non_flat_gather` is set — a property of the building type
    being gathered from (set in `Unit::add_gather_order` when the type's
    vslot `0x94` returns 0 and the type is not the University), not a scenario
-   flag. **Merchants, heroes and supply units** skip the rest of the block
+   flag. "Gathering" is `UnitData::is_gathering@006089b0`: the worker's
+   action, found by `get_action` past every transit move (so it holds on
+   the walk-out and walk-back legs), is a GATHER whose target's `whom` is
+   the unit's own player; then that order's `+0x25` is read. Until item
+   4615 the port carried the loader's `false` and never computed it.
+   *Diff-backed*: run1848's 5940 (`docs/RECGAME.md` §14.3), who=2's Citizen
+   `2/173` walking back to its own Woodcutter took `attrition` 48 and
+   `unit_masks | 0x80` in ours alone. **Merchants, heroes and supply units** skip the rest of the block
    and are **not** exempt here. **"Hero" is the General** (item 4679):
    the test is vslot `0xc4`, `UnitData::is_hero@0046ce60`, the type's
    `unit_flags2 & 0x20`, which `UnitType::init_final_flags@0061dc70` sets

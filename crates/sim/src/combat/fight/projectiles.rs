@@ -856,87 +856,134 @@ impl Sim {
             p.landing
         };
         let landing_cell = centre.cell();
-        let candidates: Vec<Obj> = (0..self.units.len())
-            .map(Obj::Unit)
-            .chain((0..self.buildings.len()).map(Obj::Building))
-            // The round's own target is struck while it stands, hit points
-            // or none (`struck`): a second siege shot lands on a city the
-            // first has taken to its ceiling (item 1528).
-            .filter(|&o| self.struck(o))
-            .filter(|&o| {
-                let c = self.pos_of(o).cell();
-                let (dx, dy) = (c.x - landing_cell.x, c.y - landing_cell.y);
-                // The square, and the spiral's next entry the inclusive
-                // walk reads (item 3636): run1296b's Bombard round on 5047
-                // lands in cell (8, 9) and wounds the Library `0/2005`,
-                // chained in (7, 7).
-                (dx.abs() <= k && dy.abs() <= k) || extra == Some((dx, dy))
-            })
-            .filter(|&o| {
-                // **The round's own target skips the team test**
-                // (`6787d9`..`6787e1`, item 1200): the shooter itself is
-                // left out and a player past seven, and then only an
-                // object that is not the round's target is asked whether
-                // it is the shooter's own or its mutual ally. So a round
-                // that `check_hit` put on one of its own side's buildings
-                // strikes it: chapter forty-one's Biplane on who=1's
-                // `1/2003`, 858 (`docs/GOLDEN.md` §50). SEAM: a neutral
-                // object, neither allied nor at war, is struck there and
-                // left out here.
-                let owner = self.owner_of(o);
-                if o == p.shooter || owner >= crate::world::PLAYER_SLOTS {
-                    return false;
+        // **The walk: cells in spiral order, each cell's chain from its
+        // head** (item 4757, `docs/RECGAME.md` §13.2). `do_damage@00678060`
+        // at `678730`..`678b50` walks `move_x/move_y[i]` for `i` in `0 ..=
+        // radius[k]` round the centre's cell, skips a cell off the map, and
+        // for each cell takes the head pair off `WData +8`/`+10` and then
+        // every object's `down`/`down_who` (`+0x2c`/`+0x2e`), loaded at
+        // `0067877a` **before** the object's tests and strike, so a victim
+        // that leaves the chain in its death does not cut the walk. The
+        // cells are the square and the one entry past it
+        // ([`combat::splash_extra_cell`]); the order is the spiral's, then
+        // the chain's — never the units vector's. run1847's 5274: who=1's
+        // Fire Raft `1/139` (TI 334, sea) sinks who=2's Transport Barges `2/192`
+        // and `2/180` (TI 320, sea), both in cell (19, 14), chained `2/192`
+        // first, and theirs pools `2/192`'s death in slot 1 (deaths record 1
+        // on 5275, anim 18), where the index walk struck `2/180` first. A
+        // splash wider than the crate's spiral (`k >= 8`, no shipped type)
+        // keeps the square by index.
+        let spiral = ((2 * k + 1) * (2 * k + 1)) as usize;
+        if spiral < crate::world::MOVE_289.len() {
+            for &(dx, dy) in &crate::world::MOVE_289[..=spiral] {
+                let cell = crate::Cell::new(landing_cell.x + dx, landing_cell.y + dy);
+                let mut next = self.object_head(cell);
+                while let Some(o) = next {
+                    next = self.chain_words(o).below;
+                    if self.splash_enters(&p, target, o) {
+                        self.splash_strike(&p, target, centre, o, frame);
+                    }
                 }
-                target == Some(o)
-                    || (owner != p.owner
-                        && (self.at_war_with(p.owner, owner) || self.at_war_with(owner, p.owner)))
-            })
-            .collect();
-        for o in candidates {
-            let op = self.profile(o);
-            let pos = self.pos_of(o);
-            let count = match o {
-                Obj::Unit(_) => {
-                    if matches!(op.domain, Domain::Air) != p.air || op.has(mask::MISSILE) {
-                        continue;
-                    }
-                    let d = vector_dist(centre.x - pos.x, centre.y - pos.y) - 0xc0 - op.guy_radius;
-                    let c = combat::splash_count(d, p.splash_area);
-                    if c <= 0 {
-                        continue;
-                    }
-                    c
-                }
-                Obj::Building(_) => {
-                    if p.air {
-                        continue;
-                    }
-                    // The x term is explicit in the decompile and the y term
-                    // is a lost register; by symmetry both axes less the
-                    // footprint, then the hypotenuse.
-                    let dx = ((centre.x - pos.x).abs() - op.x_size * 0xc0).max(0);
-                    let dy = ((centre.y - pos.y).abs() - op.y_size * 0xc0).max(0);
-                    let d = vector_dist(dx, dy);
-                    let c = combat::splash_count(d, p.splash_area);
-                    if c < 0 {
-                        continue;
-                    }
-                    c
-                }
-            };
-            let splash = target != Some(o);
-            let angle = p.bearing();
-            self.do_damage_round(
-                p.shooter,
-                o,
-                angle,
-                HitSource::Round(Some(&p)),
-                count,
-                splash,
-                false,
-                frame,
-            );
+            }
+        } else {
+            let candidates: Vec<Obj> = (0..self.units.len())
+                .map(Obj::Unit)
+                .chain((0..self.buildings.len()).map(Obj::Building))
+                .filter(|&o| {
+                    let c = self.pos_of(o).cell();
+                    let (dx, dy) = (c.x - landing_cell.x, c.y - landing_cell.y);
+                    (dx.abs() <= k && dy.abs() <= k) || extra == Some((dx, dy))
+                })
+                .filter(|&o| self.splash_enters(&p, target, o))
+                .collect();
+            for o in candidates {
+                self.splash_strike(&p, target, centre, o, frame);
+            }
         }
+    }
+
+    /// **Whether the splash's walk strikes `o`** (`do_damage@00678060`'s
+    /// per-object tests, `6787be`..`678800`), asked of each object the
+    /// walk meets, when it meets it.
+    fn splash_enters(&self, p: &combat::Projectile, target: Option<Obj>, o: Obj) -> bool {
+        // The round's own target is struck while it stands, hit points
+        // or none (`struck`): a second siege shot lands on a city the
+        // first has taken to its ceiling (item 1528).
+        if !self.struck(o) {
+            return false;
+        }
+        // **The round's own target skips the team test**
+        // (`6787d9`..`6787e1`, item 1200): the shooter itself is
+        // left out and a player past seven, and then only an
+        // object that is not the round's target is asked whether
+        // it is the shooter's own or its mutual ally. So a round
+        // that `check_hit` put on one of its own side's buildings
+        // strikes it: chapter forty-one's Biplane on who=1's
+        // `1/2003`, 858 (`docs/GOLDEN.md` §50). SEAM: a neutral
+        // object, neither allied nor at war, is struck there and
+        // left out here.
+        let owner = self.owner_of(o);
+        if o == p.shooter || owner >= crate::world::PLAYER_SLOTS {
+            return false;
+        }
+        target == Some(o)
+            || (owner != p.owner
+                && (self.at_war_with(p.owner, owner) || self.at_war_with(owner, p.owner)))
+    }
+
+    /// One object of the splash: its count from the centre, and the
+    /// strike (`do_damage@00678060`'s unit and building arms).
+    fn splash_strike(
+        &mut self,
+        p: &combat::Projectile,
+        target: Option<Obj>,
+        centre: Pos,
+        o: Obj,
+        frame: i64,
+    ) {
+        let op = self.profile(o);
+        let pos = self.pos_of(o);
+        let count = match o {
+            Obj::Unit(_) => {
+                if matches!(op.domain, Domain::Air) != p.air || op.has(mask::MISSILE) {
+                    return;
+                }
+                let d = vector_dist(centre.x - pos.x, centre.y - pos.y) - 0xc0 - op.guy_radius;
+                let c = combat::splash_count(d, p.splash_area);
+                if c <= 0 {
+                    return;
+                }
+                c
+            }
+            Obj::Building(_) => {
+                if p.air {
+                    return;
+                }
+                // The x term is explicit in the decompile and the y term
+                // is a lost register; by symmetry both axes less the
+                // footprint, then the hypotenuse.
+                let dx = ((centre.x - pos.x).abs() - op.x_size * 0xc0).max(0);
+                let dy = ((centre.y - pos.y).abs() - op.y_size * 0xc0).max(0);
+                let d = vector_dist(dx, dy);
+                let c = combat::splash_count(d, p.splash_area);
+                if c < 0 {
+                    return;
+                }
+                c
+            }
+        };
+        let splash = target != Some(o);
+        let angle = p.bearing();
+        self.do_damage_round(
+            p.shooter,
+            o,
+            angle,
+            HitSource::Round(Some(p)),
+            count,
+            splash,
+            false,
+            frame,
+        );
     }
 
     /// `Ammo::check_hit` (§9.4): a unit within two tiles of the landing point
