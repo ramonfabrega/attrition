@@ -3899,6 +3899,70 @@ fn a_dead_target_is_re_aimed_at_on_the_review_s_phase() {
     }
 }
 
+/// **A barge's corpse is still on the map to the chase review: it was
+/// inside nothing** (item 4789, `docs/RECGAME.md` §13.2).
+/// `Unit::check_target_path@005e22d0` asks the target's vslot `+0xbc`,
+/// `UnitData::is_on_map@0046ce30`, which is `inside_up >> 15`; the barge
+/// that put its rider ashore died through `Object::close`'s on-map arm,
+/// which leaves `+0x82` −1. Row 53's `1/122` (TI 133) re-aims at who=2's
+/// dead Transport Barge `2/209` (TI 320) on 5511, where ours, asking the
+/// `on_map` [`Sim::transport_dies`] clears, repathed and retargeted.
+///
+/// Two arms on the review's phase, the target dead in both: off the map
+/// by `on_map` alone, inside nothing, it re-aims; inside a host, the
+/// move goes. Made to fail on purpose by answering `on_map` again: the
+/// first arm loses its move.
+#[test]
+fn a_dead_barge_inside_nothing_is_re_aimed_at_on_the_review_s_phase() {
+    let (mut sim, ty) = at_war();
+    let at = Pos::new(30 * 0x300 + 0x198, 30 * 0x300 + 0x198);
+    let foe = put(&mut sim, 0, ty, at);
+    let host = put(&mut sim, 0, ty, Pos::new(at.x, at.y + 4 * 0xc0));
+    let me = put(&mut sim, 1, ty, Pos::new(at.x + 16 * 0xc0, at.y));
+    let stale = Pos::new(at.x + 6 * 0xc0, at.y + 3 * 0xc0);
+    let on = 16 - i64::from(sim.units[me].index);
+    let chase = |inside: bool| {
+        let mut s = sim.clone();
+        s.add_attack_order(
+            me,
+            Obj::Unit(foe),
+            crate::orders::QueuePos::First,
+            false,
+            true,
+        );
+        s.add_move_order(
+            me,
+            stale,
+            crate::orders::MoveKind::MoveTo,
+            crate::orders::QueuePos::First,
+            false,
+        );
+        s.units[foe].health = 0;
+        // What `transport_dies` leaves on a barge put ashore.
+        s.units[foe].on_map = false;
+        if inside {
+            s.units[foe].inside_unit = Some(host);
+        }
+        s.work(me, on);
+        s.units[me].orders.iter().find_map(|o| match o.body {
+            crate::orders::Body::Move(m) => Some(m.dest),
+            _ => None,
+        })
+    };
+    let after = chase(false).expect("the corpse's chase lost its move");
+    assert_ne!(after, stale, "the corpse's chase kept its stale spot");
+    assert!(
+        crate::world::vector_dist((after.x - at.x).abs(), (after.y - at.y).abs())
+            < crate::world::vector_dist((stale.x - at.x).abs(), (stale.y - at.y).abs()),
+        "the new spot is not aimed at the corpse: {after:?}"
+    );
+    assert_ne!(
+        chase(true),
+        Some(after),
+        "a target inside a host was re-aimed at"
+    );
+}
+
 /// **An unpacked packer takes only what it can reach, and a hit from
 /// inside its minimum is dropped without a chase**
 /// (`Object::find_nearby_target@00648da0`'s `local_24`, the listing
@@ -8063,4 +8127,124 @@ fn a_chaser_stands_off_its_head_order_s_target_not_its_copy() {
             && off(sim.units[ordered].pos) < off(sim.units[stale].pos),
         "the chase stands off the ordered foe, {dest:?}"
     );
+}
+
+/// **`poor_target`'s floor is the type's `role & 0x400`, not its reach**
+/// (item 4791, `docs/RECGAME.md` §14.3): `UnitType::determine_roles@0061c320`
+/// sets the ranged bit on its military arm alone, so an armed type whose
+/// `CAT` is civilian — the Armed Merchant, TI 62, role `0x40100` — chases
+/// against the one-tile floor. run1848's 8416: who=2's Armed Merchant
+/// `2/128` passes over who=1's faster, departing Scout `1/178` 1296 off,
+/// where this crate took it on the reach its `max_range` gave.
+///
+/// The same searcher, the same candidate walking across it three tiles off,
+/// inside a reach of four: a ranged military word answers *not futile*, a
+/// civilian word with the same `max_range` answers *futile*.
+#[test]
+fn an_armed_civilian_s_chase_floor_is_one_tile_whatever_its_reach() {
+    use crate::ai::ai_load::role;
+    let (mut sim, ty) = at_war();
+    let at = Pos::new(30 * 0x300 + 0x198, 30 * 0x300 + 0x198);
+    let me = put(&mut sim, 0, ty, at);
+    let foe = put(&mut sim, 1, ty, Pos::new(at.x + 3 * 0xc0, at.y));
+    sim.add_move_order(
+        foe,
+        Pos::new(at.x + 20 * 0xc0, at.y),
+        crate::orders::MoveKind::MoveTo,
+        crate::orders::QueuePos::New,
+        false,
+    );
+    // Across the bearing, a quarter turn off it: `flanking` answers 2
+    // there, the window `poor_target` reads (1/178's was 71°).
+    let bearing = crate::movement::find_angle(3 * 0xc0, 0);
+    sim.units[foe].movement.heading = crate::movement::Angle(bearing.0.wrapping_add(0x4000_0000));
+    sim.units[me].movement.speed = 23;
+    sim.units[foe].movement.speed = 34;
+    assert!(
+        sim.get_speed(me, 0) < sim.get_speed(foe, 0),
+        "the scene: the foe is faster"
+    );
+    let d = sim.attack_dist(Obj::Unit(me), Obj::Unit(foe));
+    assert!(
+        0xc0 < d && d <= sim.max_range_of(Obj::Unit(me)) * 0xc0,
+        "the scene: {d}"
+    );
+    sim.tables.unit_types[ty].cols.role = role::ROLE_LAND | role::ROLE_MILITARY | role::ROLE_RANGED;
+    assert!(
+        !sim.poor_target(Obj::Unit(me), Obj::Unit(foe)),
+        "a ranged military searcher chases inside its reach"
+    );
+    sim.tables.unit_types[ty].cols.role = role::ROLE_LAND | role::ROLE_CIVILIAN;
+    assert!(
+        sim.poor_target(Obj::Unit(me), Obj::Unit(foe)),
+        "an armed civilian's floor is the tile"
+    );
+}
+
+/// **`fight`'s invalid-target arm is `find_new_target` whole** (item 4787,
+/// `Unit::fight@005fd4d0:213`), so its search's add is
+/// `Object::find_nearby_target@00648da0:551`–`611`'s: `QUEUE_NEW` for a unit
+/// whose stance is not `DEFENSIVE` and whose head is no attack-move, and
+/// `QUEUE_FIRST` for a `DEFENSIVE` one. A unit whose head `ATTACK` names an
+/// invalid target, over a second `ATTACK` and a `MOVE`, finds the foe beside
+/// it: Aggressive, it holds that one attack; Defensive, the two beneath stay.
+/// Row 93's Flamethrowers `1/93`, `1/98` and `1/106` (TI 131, Aggressive) on
+/// run1799's 4816 drop `ATTACK 2/88` and hold one `ATTACK` on 4817, as theirs.
+#[test]
+fn a_dropped_attack_s_search_clears_the_queue_unless_defensive() {
+    for (stance, kept) in [
+        (combat::Stance::Aggressive, 1),
+        (combat::Stance::Defensive, 3),
+    ] {
+        let (mut sim, _) = at_war();
+        let rifle = sim.add_unit_type(crate::UnitType {
+            hits: 100,
+            combat: Profile {
+                attack: 15,
+                max_range: 4,
+                uber_size: 1,
+                ..Profile::default()
+            },
+            ..crate::UnitType::default()
+        });
+        sim.cities.nation[0].human = true;
+        sim.cities.nation[1].human = false;
+        let at = Pos::new(30 * 0x300 + 0x180, 30 * 0x300 + 0x180);
+        let me = put(&mut sim, 0, rifle, at);
+        let friend = put(&mut sim, 0, rifle, Pos::new(at.x - 0x600, at.y));
+        let near = put(&mut sim, 1, rifle, Pos::new(at.x + 0x300, at.y));
+        let far = put(&mut sim, 1, rifle, Pos::new(at.x, at.y + 0x3000));
+        sim.units[me].combat.stance = stance;
+        sim.add_move_order(
+            me,
+            Pos::new(at.x, at.y - 0x3000),
+            crate::orders::MoveKind::MoveTo,
+            crate::orders::QueuePos::New,
+            false,
+        );
+        sim.add_attack_order(
+            me,
+            Obj::Unit(far),
+            crate::orders::QueuePos::First,
+            false,
+            false,
+        );
+        // A head attack on its own side: `valid_target` refuses it.
+        sim.add_attack_order(
+            me,
+            Obj::Unit(friend),
+            crate::orders::QueuePos::First,
+            false,
+            false,
+        );
+        assert_eq!(sim.units[me].orders.len(), 3, "{stance:?}: the queue laid");
+        sim.do_attack(me, 16);
+        let head = sim.action_attack_target(me).and_then(|(t, _)| t);
+        assert_eq!(
+            (head, sim.units[me].orders.len()),
+            (Some(Obj::Unit(near)), kept),
+            "{stance:?}: {:?}",
+            sim.units[me].orders
+        );
+    }
 }

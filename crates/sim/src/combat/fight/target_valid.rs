@@ -191,9 +191,14 @@ impl Sim {
     /// `Guy::clear` and `init_real`'s own reset write the word otherwise.
     /// So the bit is the type's, and `Sim::is_plane` reads it there.
     ///
-    /// SEAM: `role & 0x400` is unloaded. This crate's [`combat::role`]
-    /// word is its own synthesis and not the original's, so the floor is
-    /// always the tile.
+    /// **The floor reads the type's `role` word, not `max_range`** (item
+    /// 4791, `docs/RECGAME.md` §14.3): `determine_roles` sets `0x400` only
+    /// on its military arm, so a type with a reach whose `CAT` is civilian
+    /// or command — the Armed Merchant, TI 62, role `0x40100` — takes the
+    /// tile. run1848's 8416: who=2's Armed Merchant `2/128` refuses who=1's
+    /// Scout `1/178` (TI 70, faster, walking away, 1296 off) where ours
+    /// attacked it, and theirs' `near_o` falls to the next candidate,
+    /// `1/0`.
     pub(crate) fn poor_target(&self, me: Obj, cand: Obj) -> bool {
         let (Obj::Unit(u), Obj::Unit(c)) = (me, cand) else {
             return false;
@@ -217,11 +222,14 @@ impl Sim {
             return false;
         }
         // The distance floor: `type +0x2c8 & 0x400` — `determine_roles`'s
-        // ranged bit, `+0x1fc max_range != 0` — takes the searcher's own
-        // reach, anything else the tile (`64a42c`; item 1711: the packet of
-        // run773 reads a Dragoon's role as 0x5040c with max_range 9, and
+        // ranged bit, set on its military arm alone — takes the searcher's
+        // own reach, anything else the tile (`64a42c`; item 1711: the packet
+        // of run773 reads a Dragoon's role as 0x5040c with max_range 9, and
         // `poor_target` answers 0 on a Scout 1162 away).
-        let floor = if self.profile(me).max_range != 0 {
+        let ranged = self.units[u].ty.is_some_and(|rec| {
+            self.role_word_of_rec(rec) & crate::ai::ai_load::role::ROLE_RANGED != 0
+        });
+        let floor = if ranged {
             self.max_range_of(me) * 0xc0
         } else {
             0xc0

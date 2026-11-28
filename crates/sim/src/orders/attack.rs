@@ -619,29 +619,29 @@ impl Sim {
                 self.units[u].waiting += 2;
                 return false;
             }
-            // `find_new_target`: the order dropped, then
+            // `find_new_target(this, NULL, 0)` whole (`fight@005fd4d0:213`,
+            // [`Self::find_new_target`]): `repath`, the order dropped, then
             // `find_melee_target(−1, NULL, 0, 1, 0)`, **whose head is the
             // squad's** (item 1089, `docs/COMBAT.md` §79). A follower takes
             // its captain's `ATTACK` target with no search, and finds
             // nothing when its captain is not attacking; a captain, or a
             // follower whose captain's target it may not take, searches.
             //
+            // **The search's add is `find_nearby_target`'s**
+            // ([`Self::nearby_add`], item 4787, `docs/COMBAT.md` §21.10):
+            // `QUEUE_FIRST` under an attack-move or for a `DEFENSIVE`
+            // unit, `QUEUE_NEW` for every other stance. Row 93's
+            // Flamethrowers `1/93`, `1/98` and `1/106` (TI 131, Aggressive)
+            // drop `ATTACK 2/88` on 4816 under two more and a `MOVE`; theirs
+            // hold the one `ATTACK` they find on 4817, where a `QUEUE_FIRST`
+            // add here kept the three beneath it.
+            //
             // **And its defensive-post arm** (`bVar3`, item 3784,
-            // `docs/GOLDEN.md` §149.10): `LAB_005fdb9e` calls
-            // `find_new_target` whole, so a `DEFENSIVE` unit whose dead
+            // `docs/GOLDEN.md` §149.10): a `DEFENSIVE` unit whose dead
             // target ends its attack keeps its post in what it finds or
             // walks home to it ([`Self::keep_def_post`]). run1413's Dragoon
             // `2/20` stands back on its post (14808, 16968) on block 1001.
-            let post = if state.stance == combat::Stance::Defensive {
-                self.def_post(u)
-            } else {
-                None
-            };
-            self.kill_current_order(u);
-            let found = self.find_melee_target_added(u);
-            if let Some(p) = post {
-                self.keep_def_post(u, found.is_some(), p);
-            }
+            self.find_new_target(u, false);
             // **The frozen frame's mark** (item 502, `docs/COMBAT.md`
             // §43.2). `Unit::fight@005fd4d0`'s invalid-target branch ends
             // at `LAB_005fdb9e`, and its tail is
@@ -2115,9 +2115,21 @@ impl CheckTargetView for SimCheckTarget<'_> {
     fn in_range_plain(&mut self) -> bool {
         self.s.is_in_range(self.me(), self.t())
     }
+    /// **`UnitData::is_on_map@0046ce30` is `inside_up >> 15`: inside
+    /// nothing** (item 4789, `docs/RECGAME.md` §13.2), never this crate's
+    /// `on_map`. `Object::close@00647160`'s on-map arm leaves `+0x82`
+    /// alone, so a corpse that was inside nothing still answers 1, and
+    /// [`Sim::transport_dies`] is the one close here that clears `on_map`.
+    /// Row 53's who=1 `1/122` (TI 133) chases who=2's Transport Barge
+    /// `2/209` (TI 320), which puts `2/19` ashore and dies on 5500; on
+    /// 5511's review theirs re-aims at the corpse (`[MOVE_TO (14280,
+    /// 10680), ATTACK]`, path 4) where ours, reading `on_map` 0, repathed
+    /// and retargeted `2/19` (`targeted` 5/4, `retargets` 2/1).
     fn target_on_map(&mut self) -> bool {
         match self.t() {
-            Obj::Unit(tu) => self.s.units[tu].on_map,
+            Obj::Unit(tu) => {
+                self.s.units[tu].inside.is_none() && self.s.units[tu].inside_unit.is_none()
+            }
             Obj::Building(_) => true,
         }
     }
