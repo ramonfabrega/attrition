@@ -580,7 +580,11 @@ impl Sim {
             // names" is against `fight`'s own `(ox, whom)` arguments
             // (`5fd5a0`: `local_14 != param_1 || local_18 != param_2`),
             // the order's pair at entry (item 4771).
+            let skip = std::env::var("RON_PROBE_4810_SKIP").is_ok_and(|v| {
+                v == format!("{}/{}@{}", self.units[u].owner, self.units[u].index, self.frame)
+            });
             if cap != u
+                && !skip
                 && let Some((Some(t), _)) = self.action_attack_target(cap)
                 && Some({
                     let (ox, whom, _) = self.attack_target_id(t);
