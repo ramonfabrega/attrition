@@ -18000,25 +18000,34 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // guys 4,840 -> 6,916, leaders 4,844 -> 6,976, cities 4,961 ->
         // 7,176, items 6,735 -> 7,097, goods 5,718 -> 7,194, world 4,842 ->
         // 6,955, ours' end none -> 10978.
+        // Item 4805: `Unit::move_step`'s four bounds tests come before the
+        // probe. The Armored Scout Car `2/159` (TI 218) at the west edge
+        // proposes (-11, 21989) on sim-frame 6057 and no longer sweeps it
+        // (units record 159 on 6058, `unit_masks` ours 0x14000a -> theirs
+        // 0x4000a). The first parting 6058 -> 6651 (units); units 6,911 ->
+        // 7,814, builds 6,983 -> 7,443, ammo 7,703 -> 8,023, deaths 7,605 ->
+        // 7,898, groups 6,965 -> 7,963, guys 6,916 -> 7,856, leaders 6,976
+        // -> 7,809, cities 7,176 -> 7,865, items 7,097 -> 8,205, goods 7,194
+        // -> 8,561, world 6,955 -> 7,812, ours' end 10978 -> none.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                6911, 6983, 12001, 7703, 7605, 6965, 6916, 6976, 7176, 7097, 7194, 6955,
+                7814, 7443, 12001, 8023, 7898, 7963, 7856, 7809, 7865, 8205, 8561, 7812,
             ],
             first: &[
-                ("units", (6058, Some(2562688696), 3564471976)),
-                ("builds", (6983, Some(2807706817), 3612619874)),
-                ("ammo", (7528, Some(289807152), 1)),
-                ("deaths", (7605, Some(1), 3229945407)),
-                ("groups", (6061, Some(2077307552), 449197052)),
-                ("guys", (6061, Some(1026595258), 3947469314)),
-                ("leaders", (6976, Some(1455950280), 2301627294)),
-                ("cities", (7176, Some(2122275536), 2204523218)),
-                ("items", (7097, Some(4036961736), 4008125892)),
-                ("goods", (7194, Some(128816471), 146117977)),
-                ("world", (6061, Some(877904177), 2911617345)),
+                ("units", (6651, Some(892875391), 2526556816)),
+                ("builds", (7443, Some(3223883457), 2358416357)),
+                ("ammo", (7877, Some(84547226), 1651971925)),
+                ("deaths", (7898, Some(1705542960), 1709933873)),
+                ("groups", (7963, Some(3154922032), 2399554129)),
+                ("guys", (7856, Some(4245474089), 3209350347)),
+                ("leaders", (7809, Some(3647347815), 2022841463)),
+                ("cities", (7810, Some(235429429), 3940376087)),
+                ("items", (8205, Some(3742308729), 3725007221)),
+                ("goods", (8183, Some(1467192699), 2049676678)),
+                ("world", (7812, Some(1858021518), 3855952021)),
             ],
-            over: Some(10978),
+            over: None,
         }),
     }),
     // run1793
