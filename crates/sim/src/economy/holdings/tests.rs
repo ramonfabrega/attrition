@@ -808,8 +808,6 @@ fn a_citizen_walking_back_to_its_own_camp_takes_no_attrition() {
     let farm = build(&mut sim, 0, t.farm, 40, 32);
     sim.plant_camp_forest(tile_pos(56, 56));
     let camp = build(&mut sim, 0, t.camp, 56, 56);
-    sim.plant_camp_forest(tile_pos(12, 56));
-    let theirs = build(&mut sim, 1, t.camp, 12, 56);
     let u = spawn(&mut sim, 0, t.citizen, tile_pos(20, 20));
     sim.units[u].type_index = 0x32;
     sim.leaders.at_war = vec![vec![true; 2]; 2];
@@ -842,9 +840,12 @@ fn a_citizen_walking_back_to_its_own_camp_takes_no_attrition() {
     assert!(!sim.gathering_non_flat(u), "a Farm is flat");
     assert!(matches!(sim.attrition_for(u), Outcome::Period { .. }));
 
-    walking_back_to(&mut sim, theirs);
+    // The same camp in another player's hands: `is_gathering`'s `whom`.
+    walking_back_to(&mut sim, camp);
+    sim.buildings[camp].owner = 1;
     assert!(!sim.gathering_non_flat(u), "another player's camp");
     assert!(matches!(sim.attrition_for(u), Outcome::Period { .. }));
+    sim.buildings[camp].owner = 0;
 
     // Not a worker: the arm is never entered.
     walking_back_to(&mut sim, camp);
