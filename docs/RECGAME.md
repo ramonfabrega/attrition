@@ -771,6 +771,21 @@ the fall closes. Draws hold at 15951. *Diff-backed* by the sample's lines
 and by `the_original_s_release_agrees_on_every_cell_for_item_4801`.
 [Muzzle](journal/2026-11-28-item-4801.md)
 
+The draws of 15951 are the person's: player 3 sends twenty captains
+(31 units) at the city `0/2008`, whose health is 0 (damage 4500 of
+4500). Its leader, the Cuirassier `3/107` (TI 230, melee), stands at
+attack distance 0. Ours asked `is_in_range` with a health term and
+walked `find_attack_pos`'s ring for four draws. Theirs spent none.
+`Group::action_attack@00712490`'s range reads go to `006486b0`, which
+tests only the target's `flags & 1`. With the slot form, the leader is
+in range and the group takes the capture arm's move. On 15953 the
+Pikemen `2/104`'s idle pick agrees (`end_time` 55|32 and `cur_anim`
+1|0 before). The first parting moves 15953 → 15968 (world range 3624,
+`mask` 0x13|0x03), units → 15974 and draws → 15972. Deaths 16005 →
+15998 is a named fall. *Diff-backed* by the sample's lines and draws,
+and by `a_group_at_a_building_at_its_ceiling_takes_no_ring_draw`.
+[Slot](journal/2026-11-28-item-4803.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte
@@ -2193,14 +2208,14 @@ it, *neither* otherwise.
 
 | field | wire bytes | values | class | from the install today |
 | --- | --- | --- | --- | --- |
-| Game, GameInfo and player markers | 3 | 1 (`16 42 50`) | constant | no (observed, §2) |
-| `Game` +0x554..+0x6e4 run state | 400 | 1 | constant | no (unparsed) |
-| semaphore (`bits` and mask) | 4 + 32 | 1 | constant | no |
-| rules marker | 1 | 1 (`92`) | constant | no |
+| Game, GameInfo and player markers | 3 | 1 (`16 42 50`) | constant | **yes** (§16.1, item 4800) |
+| `Game` +0x554..+0x6e4 run state | 400 | 1 | constant | **yes** (§16.1) |
+| semaphore (`bits` and mask) | 4 + 32 | 1 | constant | **yes** (§16.1) |
+| rules marker | 1 | 1 (`92`) | constant | **yes** (§16.1) |
 | Types stretch | 500,334 | 2 | a function of `STARTING_TECHNOLOGY` (option 16): 3 at 3, 45 at 0 | no |
-| `Constants` +0x00..+0xd40 (and its 4-byte re-walk) | 3,396 | 1 | constant | no |
+| `Constants` +0x00..+0xd40 (and its 4-byte re-walk) | 3,396 | 1 | constant | **yes** (§16.1) |
 | combat table, 493 × 493 | 486,098 | 1 | constant | **yes, 243,049 of 243,049 cells** (`Loaded::table`) |
-| 24 tribes with their markers | 34,392 | 1 | constant | no |
+| 24 tribes with their markers | 34,392 | 1 | constant | **yes** (§16.1) |
 
 **No field is neither, so the item's first act does not stop it.** The 2017
 build lends the same bytes as the 2024 one in every field, so they come from
@@ -2234,3 +2249,70 @@ nothing pinned.
 is ours and wrong. Playback trusts the embedded tables, not the XML (§4.2),
 so a wrong byte is expected to part the game, not to refuse the file. The
 original has never been given one.
+
+### 16.1 The small classes from the install (item 4800, 2026-11-28)
+
+`rondata::rules_section` builds every lent class but Types from the user's
+install, and `the_rules_bytes_from_the_install_are_counted` compares each
+with every finished recording on disk, byte for byte. A class counts whole
+or not at all. **`rules bytes from the install`: 524,326 of 1,024,660
+lent** (`RULES_FROM_INSTALL`; the denominator is the rules section's
+1,024,221 plus the 439 engine bytes outside it). Every built class equals
+48 of 48 recordings. Only the Types stretch is left (500,334).
+
+How each class is built. Nothing is copied from a recording, and no layout
+is typed in: `rondata::pdb` reads `rise.pdb`'s TPI stream at run time
+(MSF, `LF_STRUCTURE`, `LF_FIELDLIST`, `LF_MEMBER`, `LF_ARRAY`).
+
+- **`Constants`** (3,396): every member of +0x00..+0xd40 from `rules.xml`
+  (the tag is the field upper-cased, plus `dump::ALIASES`), at the scale
+  `Constants::init@00569a90` loads it with. Most fields are plain
+  `get_item` (the written integer, or a rational's numerator), and the
+  arrays are plain `convert_int` of each `entryN`. `rules_section::LOADS`
+  lists the 45 that are not: 11 `get_fraction(…, 0xc0)`, 24 at 0x100 plus
+  `scholar_rate`'s per-entry `String::fraction(…, 0x100)`, five at 100,
+  `unit_block_radius` ×0x30, `caravan_attack_bonus` ×10,
+  `americans_marine_entrench` = `v − v/15 + 2` (5 written, 7 held), and
+  `aztec_move_speed`, which nothing writes (only `Unit::update_speed`
+  reads it), so it keeps the global's zero. Six tags the file lacks take
+  `get_item`'s −1. Then the 4-byte re-walk of +0x804.
+- **The 24 tribes** (34,392): `Tribes::init@006ef430` per the listing
+  (0x6ef838..0x6ef8b0): `UNIT_CONTINENT` at +0x68, `BUILD_CONTINENT`
+  +0x64, `BACKUP_BUILD_CONTINENT` +0x60 (the nation file's leading
+  integer; `Install::tribe_defs`), `barbarian` 0, `tribe` the index,
+  `people` a third of it. Then `graft[352]` from `UnitType::init`'s passes
+  (`load::tribe_grafts`, already diffed against run3's `DUMP_ALL`). The
+  decompile prints the three continent stores at one mangled offset, so
+  the listing settles them. `set_barbarian` and `set_substitute_tribe`
+  are Conquer the World's only.
+- **The markers** (4, and the tribe marker inside the tribes):
+  `SaveGame::walk_test@0043d840` writes the low byte of the section
+  string's case-insensitive hash (`String::generate_hash@00a1b6b0`), and
+  the hash multiplies by the executable's 50-entry `primes` table
+  (`rise.pdb` `S_LDATA32` `0002:324864`, VA 0xb14500). The strings are
+  "Game", "GameInfo", "Player", "Game Rules" and "Tribe rules", which
+  give `16 42 50 92 8f`. The case-sensitive half reproduces the `hash`
+  that `internal_strings.xml` writes beside each one
+  (`the_marker_strings_hash_as_internal_strings_says`), so the table and
+  the walk are the program's. The walkers' internal-string offsets
+  (`0xd980`, `0xdde0`, `0x17a48`, `0xd994`, `0x21d68`, at stride 0x14)
+  land five to eight elements past these strings in the file's own
+  order, so the table is not the file's element order. The strings are
+  named by the hash and by their neighbours (`frame`, `playing`,
+  `loading`).
+- **`Game` +0x554..+0x6e4** (400): named whole by the PDB, `frame_to_break`
+  through `armageddon`. They hold `Game::clear@005950b0`'s state:
+  `frame_to_break` −1 and every other field zero.
+- **The semaphore** (36): `Game::Game@00435d20` sets `bits` 0x100 and
+  zeroes the 32 bytes. `Game::run@00584590` sets bit 3 (recording) just
+  before `RecordGame::init_record`.
+
+**Diff-backed**: all seven classes, against every finished recording on
+disk. The scales, the continents' offsets and the engine bytes' state
+each rest on one reading, and the diff confirms each one.
+
+**Not established**: a missing `get_fraction` tag (none today) and an array
+shorter than its field (none today) refuse the build rather than guess.
+`Install::tribe_defs` gives 0 for a continent its file lacks, where
+`get_text_num` gives −1. No file in the install lacks one. The take, a
+window recording with no donor, waits on the Types stretch.
