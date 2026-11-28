@@ -9222,7 +9222,7 @@ pub(crate) mod tests {
                     );
                 }
                 let bt = &s.tables.build_types[bd.ty.unwrap()];
-                eprintln!("P   b2014 type {:?} garrison_max {} level {}", bt.ident, bt.garrison_max, s.cities.nation[2].fort_garrison_level);
+                eprintln!("P   b2014 type {:?} garrison_max {} limit {}", bt.ident, bt.garrison_max, s.garrison_limit(b));
                 let mut c = built.sim.clone();
                 eprintln!("P f{} garrison() on a clone: {:?}", s.frame, c.garrison(u, b));
             }
