@@ -1675,7 +1675,7 @@ fourth read 5 of 8, 90 of 96 and 91 % on two seats and no team. The original sea
 |---|---|---|---|---|---|---|
 | 3 | run1773 | Great Sahara, difficulty 3 | human + added | 6,001 | **12** | ~~3857, 4777, world 4990~~ whole (MAPGEN §35) |
 | 23 | run1774 | Atlantic Sea Power | the computers | 6,001 | 10 | **leaders 0**, units 5695 |
-| 43 | run1775 | Great Sahara, Ancient | human + added | 6,001 | 1 | ~~3192, 3223, 3299, 3442, 3833, 3899~~ 3995 |
+| 43 | run1775 | Great Sahara, Ancient | human + added | 6,001 | **12** | ~~3192, 3223, 3299, 3442, 3833, 3899, 3995, 4341~~ whole |
 | 63 | run1776 | East Indies, Enlightenment | the computers | 4,223, to 4222 | **12** | ~~1582, 1789, 3683, 3986~~ whole |
 | 83 | run1777 | Great Lakes, Industrial | human + added | 6,001 | **12** | ~~4007, 4154, 4470, 4624, 4698, 5657, 5996~~ whole ([COMBAT §7.4](journal/2026-11-28-item-4784.md)) |
 | 103 | run1778 | East Indies, Modern | the computers | 3,295, to 3294 | **12** | ~~1750, 1757, 1790, 2557 (GROUPS §3.4), ammo 2860, world 2983~~ whole (COLLISION §2) |
@@ -1908,7 +1908,7 @@ leaves standing because its end has closed (theirs keeps it; ours drops it).
 
 ### 13.5 Row 133
 
-Open: six lines on 4583. run1797, *diff-backed*.
+Open: groups and units on 5189. run1797, *diff-backed*.
 
 **Items 4597 to 4620**: units → 2376, builds → 2432, ammo → 2408, leaders → 2413, cities → 2448 (GROUPS, COMBAT
 §84, a Temple's close, two walks by `o`).
@@ -1917,9 +1917,9 @@ Open: six lines on 4583. run1797, *diff-backed*.
 
 **Item 4632**: units → 2543, `Unit::fight`'s emplaced latch takes the head order's `0x10`.
 
-**Items 4691 to 4766**: units → 3628 → 3633 → 3690 → 3739 → 3790 → 4087 → 4089 → 4387 → 4583, deaths → 4103, ammo
-→ 4103 (`FILTER_COMBAT`, ARMY §13, MERCHANT §2.2; air refusal, COMBAT §66.8; Bribe, §90, §91; `local_20`, ORDERS
-§34.6; scorch, COMBAT §42.1; `z`, §46.1; pivots, §55.3; wonder clock, AI §69.7).
+**Items 4691 to 4786**: units → 3628 → … → 4583 → 4892 → 5189, deaths → 4103, ammo → 4103 (`FILTER_COMBAT`, ARMY
+§13, MERCHANT §2.2; air refusal, COMBAT §66.8; Bribe, §90, §91; `local_20`, ORDERS §34.6; scorch, COMBAT §42.1; `z`,
+§46.1; pivots, §55.3; wonder clock, AI §69.7; COSTS; COMBAT §60.7).
 
 ## 14. Parity held out, seventh: rows 8 to 148, the human ordering through the game, to 12,000 (item 4600)
 
@@ -2106,7 +2106,7 @@ lowest live slot, not `inside_down`'s ring head (no capture kills a mixed cargo)
 
 ### 14.5 Row 108
 
-Open: units, builds, groups and guys part on 7421. run1809 holds sums.
+Whole, row 13 too: the probe marks the Farm seen (item 4616's journal).
 
 ### 14.6 Rows 128 and 148
 
