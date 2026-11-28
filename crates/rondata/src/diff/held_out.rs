@@ -18962,3 +18962,31 @@ pub(crate) const SEVENTH: Battery = Battery {
     line: HELD_OUT_SEVENTH_LINE,
     frames: SEVENTH_FRAMES,
 };
+
+/// PROBE 4791, reverted whole: row 48 walked to 8418 under the harness's
+/// frame probes.
+#[cfg(test)]
+mod probe_4791 {
+    #[test]
+    fn probe_4791_row_48_to_8418() {
+        if std::env::var("RON_PROBE_4791").is_err() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = super::tests::paths(&super::SEVENTH, 2) else {
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 48's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 8418 {
+            crate::diff::harness::debug_watch(&built, built.sim.frame);
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        crate::diff::harness::debug_watch(&built, built.sim.frame);
+    }
+}
