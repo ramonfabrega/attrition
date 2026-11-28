@@ -444,6 +444,30 @@ fn a_splash_walks_one_spiral_cell_past_its_square() {
     assert_eq!(splash_extra_cell(8), None, "past the crate's table");
 }
 
+/// **The splash's spiral prefix is its square** (item 4757): the walk
+/// `Sim::land` takes, `MOVE_289[0 ..= (2k+1)²]`, visits each cell of the
+/// square within `k` exactly once and then [`splash_extra_cell`] — the
+/// cell set the index walk filtered, in the original's order.
+#[test]
+fn a_splash_s_spiral_prefix_is_its_square_and_one_past() {
+    for k in 1..=7 {
+        let n = ((2 * k + 1) * (2 * k + 1)) as usize;
+        let mut got = crate::world::MOVE_289[..n].to_vec();
+        got.sort_unstable();
+        got.dedup();
+        assert_eq!(got.len(), n, "k {k}: each cell once");
+        assert!(
+            got.iter().all(|&(dx, dy)| dx.abs() <= k && dy.abs() <= k),
+            "k {k}: inside the square"
+        );
+        assert_eq!(
+            Some(crate::world::MOVE_289[n]),
+            splash_extra_cell(k),
+            "k {k}"
+        );
+    }
+}
+
 /// **A missile flies thirteen frames once its polygon reaches twelve
 /// speeds** (item 1625, `docs/AI.md` §174): run717's first round of
 /// the Advanced Battleship `1/49`, launched on 3124 and landing on
