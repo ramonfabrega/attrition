@@ -605,9 +605,14 @@ impl AttackView for SimAttack<'_> {
         let p = self.sim.group_loc_to(self.g).unwrap_or(Pos::new(x, y));
         (p.x, p.y)
     }
+    // **The four range reads ask the slot, never the health** (item 4803,
+    // `docs/RECGAME.md` §7.1): `006486b0`, and `00648d70` which hands it
+    // the member's own point, test the target's `flags & 1` and nothing of
+    // its hit points, so a city at zero health that still stands is in
+    // range of a group sent at it.
     fn lead_in_range(&mut self, h: usize, _whom: i32, _wwho: i32, x: i32, y: i32) -> bool {
         self.sim
-            .is_in_range_at(Obj::Unit(h), Pos::new(x, y), self.target)
+            .is_in_range_at_struck(Obj::Unit(h), Pos::new(x, y), self.target)
     }
     fn find_attack_pos(&mut self, h: usize, _whom: i32, _wwho: i32, x: i32, y: i32) -> bool {
         self.sim
@@ -707,7 +712,7 @@ impl AttackView for SimAttack<'_> {
         self.sim.units[h].orders.len() as i32
     }
     fn in_range4(&mut self, h: usize, _whom: i32, _wwho: i32) -> bool {
-        self.sim.is_in_range(Obj::Unit(h), self.target)
+        self.sim.is_in_range_struck(Obj::Unit(h), self.target)
     }
     fn get_order(&mut self, h: usize) -> Option<usize> {
         self.sim.current_order(h).map(|_| h)
@@ -725,7 +730,7 @@ impl AttackView for SimAttack<'_> {
     }
     fn approach_in_range(&mut self, h: usize, _whom: i32, _wwho: i32, a: i32, b: i32) -> bool {
         self.sim
-            .is_in_range_at(Obj::Unit(h), Pos::new(a, b), self.target)
+            .is_in_range_at_struck(Obj::Unit(h), Pos::new(a, b), self.target)
     }
     fn u_packing_or_unpacking(&mut self, h: usize) -> bool {
         self.sim.is_packing(h) || self.sim.is_unpacking(h)
@@ -738,7 +743,8 @@ impl AttackView for SimAttack<'_> {
     }
     fn self_in_range(&mut self, h: usize, _whom: i32, _wwho: i32) -> bool {
         let at = self.sim.units[h].pos;
-        self.sim.is_in_range_at(Obj::Unit(h), at, self.target)
+        self.sim
+            .is_in_range_at_struck(Obj::Unit(h), at, self.target)
     }
     fn add_cast_order(&mut self, h: usize, id: i32) {
         self.sim.add_cast_order_at(h, id, QueuePos::New);

@@ -771,6 +771,21 @@ the fall closes. Draws hold at 15951. *Diff-backed* by the sample's lines
 and by `the_original_s_release_agrees_on_every_cell_for_item_4801`.
 [Muzzle](journal/2026-11-28-item-4801.md)
 
+The draws of 15951 are the person's: player 3 sends twenty captains
+(31 units) at the city `0/2008`, whose health is 0 (damage 4500 of
+4500). Its leader, the Cuirassier `3/107` (TI 230, melee), stands at
+attack distance 0. Ours asked `is_in_range` with a health term and
+walked `find_attack_pos`'s ring for four draws. Theirs spent none.
+`Group::action_attack@00712490`'s range reads go to `006486b0`, which
+tests only the target's `flags & 1`. With the slot form, the leader is
+in range and the group takes the capture arm's move. On 15953 the
+Pikemen `2/104`'s idle pick agrees (`end_time` 55|32 and `cur_anim`
+1|0 before). The first parting moves 15953 → 15968 (world range 3624,
+`mask` 0x13|0x03), units → 15974 and draws → 15972. Deaths 16005 →
+15998 is a named fall. *Diff-backed* by the sample's lines and draws,
+and by `a_group_at_a_building_at_its_ceiling_takes_no_ring_draw`.
+[Slot](journal/2026-11-28-item-4803.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte
