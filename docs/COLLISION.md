@@ -1108,6 +1108,25 @@ everything else a frame later. This crate ran §5's give-up chain instead,
 snapped the unit back to `(42792, 22824)` and ungrouped it on 9134 rather
 than 9135. §8.9.
 
+### 5.5 The bounds come **before** the probe (2026-11-28, item 4805)
+
+`Unit::move_step@005faf30`'s partial-step arm builds the proposed point
+(`:249`–`:250`) and tests it four times, each a bare `return 1`: `x < 0`,
+`y < 0`, `x >= world +0x18 × 0xc0`, `y >= world +0x1c × 0xc0` (`:251`–`:262`).
+Only a point inside the world reaches `detect_unit_collision` at `:264`. The
+snap arm (`:338`–`:345`) probes the waypoint and tests no bounds.
+
+This crate probed first and tested `world.accepts` after. The probe is not
+free: §4.1's walk sets `unit_masks |= 0x100000` on a soft hit and runs its
+bookkeeping on every exit. Now it sits behind the four tests, partial arm
+only (`orders/moving.rs`).
+
+**The diff** (run1799, row 93): the Armored Scout Car `2/159` (TI 218, land)
+stands at `(3, 21945)` on the west edge from state 6056 and on sim-frame
+6057 proposes `(-11, 21989)`, whose sweep took its group-mate `2/147` as
+soft. Units record 159 on 6058, `unit_masks`: ours `0x14000a`, theirs
+`0x4000a`; with the bounds first, ours `0x4000a`.
+
 ## 6. `Unit::resolve_unit_collision`
 
 In order, with the first that fires winning:

@@ -3293,3 +3293,60 @@ fn a_building_on_the_chain_keeps_the_owner_of_the_unit_that_left_it() {
     );
     assert_eq!(words(&ObjectChain::reinit(None)), (-1, -1, -1, -1));
 }
+
+/// **§5.5: the four world-bounds tests come before the probe** (item
+/// 4805). `Unit::move_step@005faf30:251`–`:262` returns on a partial
+/// step's point outside the world before `detect_unit_collision` at
+/// `:264`, so a unit pressed against the map's edge never sweeps the
+/// point past it: no soft one-shot, no collider bookkeeping. Row 93's
+/// Armored Scout Car `2/159` on run1799 proposed `(-11, 21989)` beside
+/// its group-mate `2/147` on sim-frame 6057 and the original left
+/// `unit_masks & 0x100000` clear.
+///
+/// Here the unit stands two units in from the west edge, facing twenty
+/// degrees west of north, ordered ten degrees east of north with a ten
+/// degree turn a frame: the turn leaves ten owed, under forty-five, so
+/// it steps along a facing still west of north, to `x < 0`. Its
+/// group-mate stands where that point's sweep reaches.
+#[test]
+fn a_step_off_the_map_is_never_probed_and_leaves_no_soft_one_shot() {
+    let a = Pos::new(2, 30 * 0x30 + 8);
+    let b = Pos::new(a.x + 30, a.y - 30);
+    let (mut sim, x, y) = pair(a, b);
+    let slot = sim.init_army(0, None);
+    sim.army_add_unit(0, slot, x);
+    sim.army_add_unit(0, slot, y);
+    let turning = &mut sim.units[x].movement.turning;
+    turning.instant_from_stop = false;
+    turning.type_turn_speed = crate::movement::degrees_to_angle(10).0;
+    sim.units[x].movement.facing = crate::movement::degrees_to_angle(340);
+    sim.order_move(x, Pos::new(a.x + 175, a.y - 1000));
+    sim.trace.sweep_watch = Some(SweepWatch::new(sim.frame, 0, 0));
+    sim.tick();
+    let w = sim.trace.sweep_watch.take().expect("the watch");
+    assert!(
+        w.seen.iter().all(|(p, _)| sim.world.accepts(*p)),
+        "no point outside the world was swept: {:?}",
+        w.seen.iter().map(|(p, _)| p).collect::<Vec<_>>()
+    );
+    assert_eq!(
+        sim.units[x].pos.x, a.x,
+        "the step past the edge was not taken"
+    );
+    assert!(
+        !sim.units[x].half_step,
+        "and the mate the point's sweep would reach left no one-shot"
+    );
+    // The mate is soft and in reach: the sweep the original skips
+    // would have taken it.
+    let mut probe = sim.clone();
+    let past = Pos::new(-3, 1424);
+    assert!(!probe.world.accepts(past));
+    let v = probe.sweep_verdict(x, past);
+    assert!(
+        v.soft && v.hard.is_none(),
+        "the point past the edge is soft: {v:?}"
+    );
+    assert_eq!(probe.detect_unit_collision(x, past), None);
+    assert!(probe.units[x].half_step, "so a probe there would raise it");
+}

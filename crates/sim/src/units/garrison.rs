@@ -286,6 +286,50 @@ impl Sim {
         Ok(())
     }
 
+    /// **A unit that dies in a building leaves its chain** (item 4806,
+    /// `docs/RECGAME.md` §14.3). `Object::close@00647160`, at the foot of
+    /// `Unit::close`, tests the slot's `+8 & 1` and vslot `+0xbc`
+    /// (`UnitData::is_on_map`), which answers 0 for a unit inside
+    /// something; that arm calls `Object::remove_from_inside@006480f0`
+    /// (the splice, and the garrison counters' tail) before
+    /// `remove_from_world`. Every death path's tail reaches it here,
+    /// through [`Sim::close_supply_in`], after `relink_squad`.
+    ///
+    /// The crate holds captains, not figures: a dead captain whose squad
+    /// lives on hands its seat to the heir `relink_squad` made (the top
+    /// of its `o_up` chain), and the counters stand, since the original's
+    /// dead figure is no longer `is_captain`. The last of a squad leaves
+    /// the list and takes the counter down. A dead member was never in
+    /// the list. run1848's 10301: who=2's Catapults `2/306` and `2/307`
+    /// (TI 265, land) die inside the Capital `2/2068` (TI 414); on 10399
+    /// every live rider comes out, and theirs' `inside_down` reads −1
+    /// where this crate's head was the dead `2/306`.
+    pub(crate) fn close_garrison_seat(&mut self, u: usize) {
+        let Some(b) = self.units[u].inside else {
+            return;
+        };
+        let Some(k) = self.buildings[b].garrison.iter().position(|&c| c == u) else {
+            return;
+        };
+        let mut heir = u;
+        for _ in 0..self.units.len() {
+            let Some(a) = self.units[heir].o_up else {
+                break;
+            };
+            heir = a;
+        }
+        if heir != u
+            && self.units[heir].alive()
+            && self.units[heir].inside == Some(b)
+            && !self.buildings[b].garrison.contains(&heir)
+        {
+            self.buildings[b].garrison[k] = heir;
+        } else {
+            self.buildings[b].garrison.remove(k);
+            self.track_garrison(u, -1);
+        }
+    }
+
     /// Gives a unit a garrison order, as the player issues it: it walks to
     /// the building and tries to enter each frame; the order dies on any
     /// refusal but adjacency (`docs/ORDERS.md` §5.7).
