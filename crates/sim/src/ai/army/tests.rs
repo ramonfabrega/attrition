@@ -1969,6 +1969,51 @@ fn a_gaia_unit_is_never_the_muster_point_even_at_war() {
     );
 }
 
+/// **The chase over a damaged building's attackers takes the nearest**
+/// (item 4794, `docs/RECGAME.md` §14.3). `find_muster_spot`'s second
+/// search is `find_unit(…, 0x1200, FILTER_TARGET, …)`, the walk
+/// [`Sim::find_unit_walk`] ports: nearest by `vector_dist`, the last of a
+/// tie. run1848's 8640 tick: who=2's armies chasing the attackers of
+/// building 147 muster at the nearer `1/80`'s cell (23, 11) in the
+/// original, where this crate took the first unit it stored, `1/79`, at
+/// (22, 9). Only a unit whose action targets the building is kept.
+///
+/// Made to fail by taking the first match in storage order, or by
+/// dropping the action test (the nearer idle unit is kept).
+#[test]
+fn the_chase_over_a_damaged_building_s_attackers_takes_the_nearest() {
+    let (mut sim, c) = sim_with_city();
+    let t = soldier_type(&mut sim);
+    let b = sim.cities.cities[c].building;
+    sim.buildings[b].hits = 100;
+    sim.buildings[b].damage = 50;
+    sim.buildings[b].sync_health();
+    sim.buildings[b].under_attack = 2;
+    let slot = sim.init_army(1, Some(c));
+    sim.leaders.at_war[1][0] = true;
+    sim.leaders.at_war[0][1] = true;
+    let at = sim.buildings[b].pos;
+    // Both outside FILTER_COMBAT's 0x900, inside FILTER_TARGET's 0x1200.
+    let far = put(&mut sim, 0, t, Pos::new(at.x + 0xd00, at.y + 0x600));
+    let near = put(&mut sim, 0, t, Pos::new(at.x - 0xa00, at.y - 0x500));
+    let idle = put(&mut sim, 0, t, Pos::new(at.x, at.y - 0x980));
+    for u in [far, near, idle] {
+        sim.units[u].kind.domain = crate::territory::attrition::Domain::Land;
+    }
+    sim.order_attack(far, Obj::Building(b));
+    sim.order_attack(near, Obj::Building(b));
+    // `idle` carries the target but no action naming it.
+    sim.units[idle].combat.target = Some(Obj::Building(b));
+    assert!(far < near, "the farther attacker is stored first");
+    assert!(sim.find_muster_spot(1, slot, Obj::Building(b), false));
+    assert_eq!(sim.ai.armies[1].list[slot].hurry, 1);
+    assert_eq!(
+        sim.ai.armies[1].list[slot].muster,
+        sim.units[near].pos.cell(),
+        "the nearer attacker's cell"
+    );
+}
+
 /// **The chase over the damaged buildings looks for land units only**
 /// (item 4159's sixth residue). Both of `find_muster_spot`'s searches,
 /// `find_unit(…, 0x900, FILTER_COMBAT, …, FILTER_DOMAIN, 0)` and
@@ -2002,7 +2047,8 @@ fn an_enemy_ship_beside_a_damaged_building_is_never_the_muster_point() {
     assert_ne!(sim.ai.armies[1].list[slot].muster, ship_cell);
     // The second search, the attackers of the building out to 0x1200:
     // still the ship's domain that refuses it.
-    sim.units[ship].combat.target = Some(Obj::Building(b));
+    sim.order_attack(ship, Obj::Building(b));
+    assert_eq!(sim.units[ship].combat.target, Some(Obj::Building(b)));
     sim.find_muster_spot(1, slot, Obj::Building(b), false);
     assert_eq!(
         sim.ai.armies[1].list[slot].hurry, 0,

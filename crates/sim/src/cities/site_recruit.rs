@@ -169,7 +169,7 @@ impl Sim {
     /// building `b`. The `TargetOrder` classes whose target can be a
     /// building in this crate — build, repair, garrison, gather, attack and
     /// a cast; a follow or a guard names a unit.
-    fn action_targets_building(&self, u: usize, b: usize) -> bool {
+    pub(crate) fn action_targets_building(&self, u: usize, b: usize) -> bool {
         let unit = &self.units[u];
         let Some(i) = self.action_of(u) else {
             return false;

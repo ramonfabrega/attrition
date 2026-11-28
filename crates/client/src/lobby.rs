@@ -834,4 +834,211 @@ mod tests {
             assert!(crate::overlay::has_glyph(ch), "no glyph for {ch:?}");
         }
     }
+
+    /// **A whole game from the page, on each map** (item 4799,
+    /// `docs/START.md` §5; `rondata::lobby::LOBBY_WHOLE_GAMES`): for each
+    /// of `WHOLE_GAME_STYLES`, the first lobby on disk of that `MAP_STYLE`
+    /// (the test's read), its events on `Choices::blank`, opened as the
+    /// window's Start opens it (`World::open_game` of `Game::Page`) with the
+    /// logs directory empty, and walked `WHOLE_GAME_WALK` frames or to the
+    /// game's end (`Sim::game_over`), no input; a walk that ends ends on the
+    /// frame `WHOLE_GAME_ENDS` pins, the original's own. A panic is caught with the
+    /// frame it stopped on and its message (the default hook prints its
+    /// place on stderr): the walk's finding, parked; the count pins what
+    /// walks. Four threads.
+    #[test]
+    fn a_whole_game_from_the_page_on_each_map() {
+        use rondata::lobby::{LOBBY_WHOLE_GAMES, WHOLE_GAME_STYLES, WHOLE_GAME_WALK};
+        use std::sync::atomic::{AtomicI64, Ordering};
+        let Some(root) = install() else {
+            eprintln!("skipping: no install (set RON_INSTALL)");
+            return;
+        };
+        let dir = crate::world::gamelog_dir();
+        let Ok(lobbies) = lobbies_on_disk(&dir, rondata::corpus::Ledger::of_tree()) else {
+            eprintln!("skipping: no gamelog directory (set RON_GAMELOG_DIR)");
+            return;
+        };
+        if lobbies.is_empty() {
+            eprintln!("skipping: no lobbies under {}", dir.display());
+            return;
+        }
+        let roster = Roster::read(&root).unwrap();
+        let style_of = |l: &rondata::lobby::OnDisk| -> Option<i32> {
+            Lobby::parse(&l.block)?
+                .get("MAP_STYLE")?
+                .trim()
+                .parse()
+                .ok()
+        };
+        let picks: Vec<(i32, &rondata::lobby::OnDisk)> = WHOLE_GAME_STYLES
+            .iter()
+            .map(|&id| {
+                let l = lobbies
+                    .iter()
+                    .find(|l| style_of(l) == Some(id))
+                    .unwrap_or_else(|| panic!("no lobby of MAP_STYLE {id} on disk"));
+                (id, l)
+            })
+            .collect();
+        let empty = std::env::temp_dir().join(format!("attrition-4799-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&empty);
+        std::fs::create_dir_all(&empty).unwrap();
+        let last = WHOLE_GAME_WALK as i64;
+        let chunks: Vec<&[(i32, &rondata::lobby::OnDisk)]> =
+            picks.chunks(picks.len().div_ceil(4)).collect();
+        type Walked = Result<(i64, bool, usize, f64), String>;
+        let results: Vec<(i32, String, Walked)> = std::thread::scope(|s| {
+            let handles: Vec<_> = chunks
+                .iter()
+                .map(|chunk| {
+                    let (root, empty, roster) = (&root, &empty, &roster);
+                    s.spawn(move || {
+                        chunk
+                            .iter()
+                            .map(|&(id, l)| {
+                                let name = l.captures[0].clone();
+                                let theirs = Lobby::parse(&l.block).unwrap();
+                                let mut choices = Choices::blank();
+                                for e in events_for(&theirs, roster) {
+                                    choices.apply(&e, roster).unwrap();
+                                }
+                                let t0 = std::time::Instant::now();
+                                let at = AtomicI64::new(0);
+                                let walk =
+                                    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                                        let mut w = crate::world::World::open_game(
+                                            root,
+                                            empty,
+                                            crate::world::Game::Page(Box::new(choices)),
+                                        )?;
+                                        while w.runner.frame() < last && !w.runner.sim().game_over()
+                                        {
+                                            let f = w.runner.frame() + 1;
+                                            at.store(f, Ordering::Relaxed);
+                                            w.run_to(f);
+                                        }
+                                        Ok::<_, String>((
+                                            w.runner.frame(),
+                                            w.runner.sim().game_over(),
+                                            w.runner.scene(None).units.len(),
+                                        ))
+                                    }));
+                                let secs = t0.elapsed().as_secs_f64();
+                                let r = match walk {
+                                    Ok(Ok((f, over, units))) => Ok((f, over, units, secs)),
+                                    Ok(Err(e)) => Err(format!("refused to open: {e}")),
+                                    Err(p) => {
+                                        let msg = p
+                                            .downcast_ref::<String>()
+                                            .cloned()
+                                            .or_else(|| {
+                                                p.downcast_ref::<&str>().map(|s| s.to_string())
+                                            })
+                                            .unwrap_or_default();
+                                        Err(format!(
+                                            "panicked on frame {}: {msg}",
+                                            at.load(Ordering::Relaxed)
+                                        ))
+                                    }
+                                };
+                                (id, name, r)
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                })
+                .collect();
+            handles
+                .into_iter()
+                .flat_map(|h| h.join().unwrap())
+                .collect()
+        });
+        let left: Vec<_> = std::fs::read_dir(&empty).unwrap().collect();
+        assert!(left.is_empty(), "the walk wrote into the logs directory");
+        let _ = std::fs::remove_dir_all(&empty);
+        for (id, name, r) in &results {
+            let style = rondata::mapgen::lakes::Style::of(i64::from(*id));
+            match r {
+                Ok((f, over, units, secs)) => println!(
+                    "{style:?} ({id}) {name}: frame {f}, over {over}, {units} units, {secs:.1} s"
+                ),
+                Err(e) => println!("{style:?} ({id}) {name}: {e}"),
+            }
+        }
+        let whole = results
+            .iter()
+            .filter(|(_, _, r)| r.as_ref().is_ok_and(|(f, over, _, _)| *f == last || *over))
+            .count();
+        println!(
+            "a whole game on {whole} of {} maps, walked {last} frames or to the game's end",
+            WHOLE_GAME_STYLES.len()
+        );
+        assert_eq!(whole, LOBBY_WHOLE_GAMES);
+        let ends: Vec<(i32, i64)> = results
+            .iter()
+            .filter_map(|(id, _, r)| match r {
+                Ok((f, true, _, _)) => Some((*id, *f)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(ends, rondata::lobby::WHOLE_GAME_ENDS, "the walks that end");
+    }
+
+    /// **The harness lobby's page start walked a whole game** (item 4799's
+    /// first act, `docs/START.md` §5): `Choices::harness` opened as the
+    /// window's Start opens it (`World::open_game` of `Game::Page`) with the
+    /// logs directory empty, and walked to `RON_WHOLE_FRAMES` (24,000) or
+    /// the game's end (`Sim::game_over`), timed. Ignored: the walk is
+    /// minutes, not a gate's seconds. Run it under `zsh tools/check.sh
+    /// test` for the host budget's peak.
+    #[test]
+    #[ignore]
+    fn the_harness_lobby_s_page_start_walked_a_whole_game() {
+        let Some(root) = install() else {
+            eprintln!("skipping: no install (set RON_INSTALL)");
+            return;
+        };
+        let last: i64 = std::env::var("RON_WHOLE_FRAMES")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(24_000);
+        let empty = std::env::temp_dir().join(format!("attrition-4799-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&empty);
+        std::fs::create_dir_all(&empty).unwrap();
+        let roster = Roster::read(&root).unwrap();
+        let choices = Choices::harness(&roster).unwrap();
+        let t0 = std::time::Instant::now();
+        let mut w = crate::world::World::open_game(
+            &root,
+            &empty,
+            crate::world::Game::Page(Box::new(choices)),
+        )
+        .unwrap();
+        println!("opened in {:.2} s", t0.elapsed().as_secs_f64());
+        let mut lap = std::time::Instant::now();
+        while w.runner.frame() < last && !w.runner.sim().game_over() {
+            let next = (w.runner.frame() + 1000).min(last);
+            while w.runner.frame() < next && !w.runner.sim().game_over() {
+                let f = w.runner.frame() + 1;
+                w.run_to(f);
+            }
+            println!(
+                "frame {}: {} units, {:.2} s this lap, {:.1} s in all",
+                w.runner.frame(),
+                w.runner.scene(None).units.len(),
+                lap.elapsed().as_secs_f64(),
+                t0.elapsed().as_secs_f64()
+            );
+            lap = std::time::Instant::now();
+        }
+        let left: Vec<_> = std::fs::read_dir(&empty).unwrap().collect();
+        let _ = std::fs::remove_dir_all(&empty);
+        assert!(left.is_empty(), "the walk wrote into the logs directory");
+        println!(
+            "whole game: frame {} of {last}, over {}, {:.1} s",
+            w.runner.frame(),
+            w.runner.sim().game_over(),
+            t0.elapsed().as_secs_f64()
+        );
+    }
 }
