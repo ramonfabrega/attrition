@@ -509,7 +509,11 @@ pub(in crate::diff) mod tests {
     /// Item 4697: the ordered chase places the same four path nodes on 11487.
     /// Item 4698: a new garrison order keeps the catapult packing.
     /// Item 4699: Agriculture gets its Bison discount.
-    const SAMPLE_WALKED: (i64, i64) = (15909, 21044);
+    /// Item 4716: decoy `2/110` is detected against its owner's stored ally
+    /// byte (5, not diplomacy's 23) on 15665 and bleeds as theirs: 15909 ->
+    /// 15951, +42; ours spends `Unit::find_attack_pos+0xea9 <
+    /// Group::action_attack+0x41a` at draw 32 where theirs has none.
+    const SAMPLE_WALKED: (i64, i64) = (15951, 21044);
 
     /// run1662: the sample played whole under the `RON_CHECKSUMS` hook
     /// (`docs/RUNS.md` run1662), the fifteen sums on every frame.
@@ -847,19 +851,29 @@ pub(in crate::diff) mod tests {
     /// Item 4697: the Crossbowman rebuilds its chase on 11486; units agree through 11687.
     /// Item 4698: the two siege units take their recorded orders on 11687.
     /// Item 4699: player 2's research list now matches on 12354.
+    /// Item 4716 (the decoy reads the stored ally byte, `610cf8`..`610d14`;
+    /// the first parting 15666 -> 15950, ammo): units and leaders 15666 ->
+    /// 15953, guys and world 15831 -> 15953,
+    /// groups 15842 -> 15954, builds 15926 -> 15955, ammo 15912 -> 15950,
+    /// deaths 15932 -> 16005, cities 15948 -> 15961; goods 16841 stands.
+    /// **Items 21044 -> 16948, a named fall past the first parting**: item
+    /// 16's `ever_seen` ours 0x0c, theirs 0x08 — player 2's scout lights its
+    /// cell early on a sight of 16 that player 2's Science 4 gives on 16584
+    /// in ours; leader 2's record parts on 15954 (`make_list`) and 15958
+    /// (its resources), after units' 15953 (journal 2026-11-28-item-4716).
     const SAMPLE_LINES: &[(&str, i64)] = &[
-        ("units", 15666),
-        ("builds", 15926),
+        ("units", 15953),
+        ("builds", 15955),
         ("walls", 21044),
-        ("ammo", 15912),
-        ("deaths", 15932),
-        ("groups", 15842),
-        ("guys", 15831),
-        ("leaders", 15666),
-        ("cities", 15948),
-        ("items", 21044),
+        ("ammo", 15950),
+        ("deaths", 16005),
+        ("groups", 15954),
+        ("guys", 15953),
+        ("leaders", 15953),
+        ("cities", 15961),
+        ("items", 16948),
         ("goods", 16841),
-        ("world", 15831),
+        ("world", 15953),
     ];
 
     /// The headline's other games, each whole on the twelve lines over
@@ -1649,6 +1663,16 @@ pub(in crate::diff) mod tests {
         assert_sample_window(run1844(), 15589, 15597, None);
     }
 
+    /// Item 4716 (`docs/RECGAME.md` §7.1): decoy `2/110` steps into player
+    /// 4's detector cell on 15665 and is detected against player 2's stored
+    /// ally byte (5), not diplomacy's (23): damage 0 -> 1 on 15666, one a
+    /// state after, and leader 2's `attrition_stamp2` 15665, every line
+    /// whole over the window.
+    #[test]
+    fn the_sample_s_decoy_uses_the_stored_ally_mask_at_the_detector_boundary() {
+        assert_sample_window(run1844(), 15662, 15675, Some((15674, 2)));
+    }
+
     #[test]
     fn the_sample_s_scout_order_and_city_marks_match_both_recorded_lines() {
         let (Some(inst), Some(rcx), Some(mut ranges)) = (install(), sample(), run1786()) else {
@@ -2275,63 +2299,77 @@ pub(in crate::diff) mod tests {
     const SAMPLE_RANGES_1844: &[PinnedRange] = &[
         (
             "units",
-            15666,
-            8879,
-            8879,
-            1,
-            "4634 110 myhits..launch_frames: damage 0|1",
+            15953,
+            9047,
+            9061,
+            665,
+            "262 13 myhits..launch_frames: damage 19|49",
         ),
         (
             "builds",
-            15926,
+            15955,
             6935,
             6935,
             1,
-            "265 2008 myhits..launch_frames: damage 4186|4199, damage_frac 11|15",
+            "265 2008 myhits..launch_frames: up 132|-1, up_who 3|0",
         ),
         (
             "ammo",
-            15912,
-            9,
-            9,
+            15950,
+            15,
+            15,
             1,
-            // Named by `sim::checksum::AMMO_WORDS` since the pass of
-            // 2026-11-27 (DECISIONS 160 §3); as bytes, +0x13 of 99,
-            // 9f4e0000|b94e0000.
-            "1 0 rolling..start_roll_angle: land_x 20127|20153, land_y 34347|34365, dx 1135764054|1135817278",
+            "1 0 rolling..start_roll_angle: launch_x 22872|22797, launch_y 34296|34325, sz 509|784, land_x 21756|21766, land_y 35698|35707, total_time 5|4, angle -1712717824|-1730281472, v1z 1108507034|-1039459942, dx 1135817150|1138198164",
         ),
         (
             "deaths",
-            15932,
-            30,
-            26,
-            17,
-            "1 1 first_frame..unit_crew: +0x0 of 71|71: 223c0000|3b3e0000",
+            16005,
+            32,
+            32,
+            3,
+            "11 5 first_frame..unit_crew: +0x8 of 71|71: fd500000|444e0000",
         ),
-        ("groups", 15842, 622, 622, 7, "152 128 id..march: num 39|38"),
+        (
+            "groups",
+            15954,
+            622,
+            622,
+            1,
+            "285 201 id..march: think_frame 0|15953, new_speed 63|42",
+        ),
         (
             "guys",
-            15831,
-            2644,
-            2651,
-            507,
-            "1419 110 guy: type 189|52, x 8232|4320, y 18372|30432, z 388|578, angle -36962304|0, last_angle -36962304|0, des_x 8232|4320, des_y 18372|30432, des_angle -36962304|0, last_x 8235|4320, last_y 18408|30432, last_z 389|578, end_time 11|80, last_speed 36|0, avg_speed 33|0, gpiece 139|9154, o 110|111, node_flags 15|0, guy_flags 272|144, cur_anim 8|31, stopped 0|1",
+            15953,
+            2674,
+            2674,
+            4,
+            "1393 104 guy: end_time 55|32, cur_anim 1|0",
         ),
         (
             "leaders",
-            15666,
+            15953,
             675,
             675,
-            1,
-            "271 2 who..ally_mask: +0x1f0 of 26914|26914: 00000000|313d0000",
+            2,
+            "1 0 who..ally_mask: +0xa56 of 26914|26914: 01002f00|02002f00",
         ),
         (
             "cities",
-            15948,
+            15961,
             96,
             96,
             1,
-            "9 7 city..ter: reduce_stamp 15947|0",
+            "40 14 city..ter: gatherers 9|8, filled 50|51, space[0] 90|89, space[1] 89|88, space[2] 72|71",
+        ),
+        (
+            "items",
+            16948,
+            5,
+            5,
+            1,
+            // Item 4716: a named fall past the first parting (15953), from
+            // player 2's Science 4 sight in a game parted since 15954.
+            "0 16 ever_seen: +0x0 of 1|1: 0c|08",
         ),
         (
             "goods",
@@ -2343,11 +2381,11 @@ pub(in crate::diff) mod tests {
         ),
         (
             "world",
-            15831,
-            7921,
-            7921,
-            2,
-            "1414 1390 cell: +0x8 of 21|21: 6e000200|34000200",
+            15953,
+            7995,
+            7997,
+            478,
+            "6498 2487 block.body: +0x17 of 96|96: 00000000|70007000",
         ),
     ];
 }
