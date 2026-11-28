@@ -1714,10 +1714,13 @@ fn a_unit_struck_while_moving_in_contact_takes_the_blow_doubled() {
         let me = put(&mut sim, 0, ty, Pos::new(0x4000, 0x4000));
         let foe = put(&mut sim, 1, ty, Pos::new(0x4000 + gap, 0x4000));
         if attacking {
+            // The target is the order's: `target_opportunity` reads
+            // `update_action`'s `+8`/`+0xc` (item 4797).
+            let id = sim.attack_target_id(Obj::Unit(foe));
             sim.units[me].orders.push_front(crate::orders::Order {
                 flags: 0x10,
                 body: crate::orders::Body::Attack(crate::orders::AttackOrder {
-                    target: None,
+                    target: Some(id),
                     mandatory: false,
                     defensive: false,
                     def: None,
