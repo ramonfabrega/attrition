@@ -17158,23 +17158,35 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 180, theirs 192, x 14976 / 15216, anim 18 both; record 2 the
         // other way). Deaths 5,457 -> 5,531, first 5275 -> 5517; the row's
         // first parting moves 5275 -> 5499 (units).
+        // Then item 4757's second rule (`Unit::target_opportunity
+        // @005fffc0`'s `QUEUE_NEW` arm only when the yield left no order):
+        // on 5499 who=1's defensive `1/121` (TI 209) and `1/163` (TI 171)
+        // yield their attacks to the barge `2/209` and keep their
+        // `ATTACK_TO`s under `QUEUE_FIRST` as theirs (run1847: units record
+        // 121 `unit_masks` ours 8720398, theirs 8720396; `path.length` 0 /
+        // 18; record 163 8654860 / 8654862). The row's first parting moves
+        // 5499 -> 5511 (units, guys, leaders): units 5,499 -> 5,511, builds
+        // 5,514 -> 5,527, guys 5,501 -> 5,511, world 5,501 -> 5,512, goods
+        // 5,693 -> 5,703; ammo 5,630 -> 5,512, deaths 5,531 -> 5,517,
+        // cities 5,629 -> 5,601 and items 10,946 -> 10,057, named falls past
+        // the parting.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                5499, 5514, 12001, 5630, 5531, 5513, 5501, 5523, 5629, 10946, 5693, 5501,
+                5511, 5527, 12001, 5512, 5517, 5513, 5511, 5523, 5601, 10057, 5703, 5512,
             ],
             first: &[
-                ("units", (5499, Some(4053032274), 3307776702)),
-                ("builds", (5507, Some(140029691), 1669115254)),
+                ("units", (5511, Some(2419081336), 2708237270)),
+                ("builds", (5527, Some(706848525), 3329467699)),
                 ("ammo", (5512, Some(2120340522), 450876583)),
                 ("deaths", (5517, Some(1782577205), 1831204918)),
                 ("groups", (5513, Some(3842449435), 4008779876)),
-                ("guys", (5501, Some(3952932943), 788265010)),
+                ("guys", (5511, Some(1337996521), 2084321897)),
                 ("leaders", (5511, Some(2652146910), 3271396573)),
-                ("cities", (5629, Some(2142530975), 3712314751)),
+                ("cities", (5601, Some(3693440264), 3585764615)),
                 ("items", (6609, Some(3313306780), 3319073952)),
-                ("goods", (5645, Some(3066360523), 2785211078)),
-                ("world", (5501, Some(572189871), 561179823)),
+                ("goods", (5655, Some(3010130634), 2785211078)),
+                ("world", (5512, Some(419752140), 290973888)),
             ],
             over: None,
         }),
@@ -17500,10 +17512,15 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 11118; past the first parting ammo 5,208 -> 5,422, deaths 4,814
         // -> 5,127, groups 4,859 -> 4,870, cities 4,961 -> 5,015, items
         // 6,089 -> 6,688, goods 5,953 -> 6,299.
+        // Then item 4757 (the splash walks spiral cells and each cell's
+        // chain from its head, row 53's word): ammo 5,423 -> 5,428 past the
+        // row's first parting 4817, which stands (5,423 with the index walk
+        // restored by mutation; the base's 5,422 -> 5,423 is not this
+        // item's).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4817, 4854, 12001, 5422, 5127, 4870, 4819, 4837, 5015, 6688, 6299, 4819,
+                4817, 4854, 12001, 5428, 5127, 4870, 4819, 4837, 5015, 6688, 6299, 4819,
             ],
             first: &[
                 ("units", (4817, Some(2202588630), 484537388)),
