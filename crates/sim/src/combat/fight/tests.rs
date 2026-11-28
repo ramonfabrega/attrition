@@ -3899,6 +3899,70 @@ fn a_dead_target_is_re_aimed_at_on_the_review_s_phase() {
     }
 }
 
+/// **A barge's corpse is still on the map to the chase review: it was
+/// inside nothing** (item 4789, `docs/RECGAME.md` §13.2).
+/// `Unit::check_target_path@005e22d0` asks the target's vslot `+0xbc`,
+/// `UnitData::is_on_map@0046ce30`, which is `inside_up >> 15`; the barge
+/// that put its rider ashore died through `Object::close`'s on-map arm,
+/// which leaves `+0x82` −1. Row 53's `1/122` (TI 133) re-aims at who=2's
+/// dead Transport Barge `2/209` (TI 320) on 5511, where ours, asking the
+/// `on_map` [`Sim::transport_dies`] clears, repathed and retargeted.
+///
+/// Two arms on the review's phase, the target dead in both: off the map
+/// by `on_map` alone, inside nothing, it re-aims; inside a host, the
+/// move goes. Made to fail on purpose by answering `on_map` again: the
+/// first arm loses its move.
+#[test]
+fn a_dead_barge_inside_nothing_is_re_aimed_at_on_the_review_s_phase() {
+    let (mut sim, ty) = at_war();
+    let at = Pos::new(30 * 0x300 + 0x198, 30 * 0x300 + 0x198);
+    let foe = put(&mut sim, 0, ty, at);
+    let host = put(&mut sim, 0, ty, Pos::new(at.x, at.y + 4 * 0xc0));
+    let me = put(&mut sim, 1, ty, Pos::new(at.x + 16 * 0xc0, at.y));
+    let stale = Pos::new(at.x + 6 * 0xc0, at.y + 3 * 0xc0);
+    let on = 16 - i64::from(sim.units[me].index);
+    let chase = |inside: bool| {
+        let mut s = sim.clone();
+        s.add_attack_order(
+            me,
+            Obj::Unit(foe),
+            crate::orders::QueuePos::First,
+            false,
+            true,
+        );
+        s.add_move_order(
+            me,
+            stale,
+            crate::orders::MoveKind::MoveTo,
+            crate::orders::QueuePos::First,
+            false,
+        );
+        s.units[foe].health = 0;
+        // What `transport_dies` leaves on a barge put ashore.
+        s.units[foe].on_map = false;
+        if inside {
+            s.units[foe].inside_unit = Some(host);
+        }
+        s.work(me, on);
+        s.units[me].orders.iter().find_map(|o| match o.body {
+            crate::orders::Body::Move(m) => Some(m.dest),
+            _ => None,
+        })
+    };
+    let after = chase(false).expect("the corpse's chase lost its move");
+    assert_ne!(after, stale, "the corpse's chase kept its stale spot");
+    assert!(
+        crate::world::vector_dist((after.x - at.x).abs(), (after.y - at.y).abs())
+            < crate::world::vector_dist((stale.x - at.x).abs(), (stale.y - at.y).abs()),
+        "the new spot is not aimed at the corpse: {after:?}"
+    );
+    assert_ne!(
+        chase(true),
+        Some(after),
+        "a target inside a host was re-aimed at"
+    );
+}
+
 /// **An unpacked packer takes only what it can reach, and a hit from
 /// inside its minimum is dropped without a chase**
 /// (`Object::find_nearby_target@00648da0`'s `local_24`, the listing

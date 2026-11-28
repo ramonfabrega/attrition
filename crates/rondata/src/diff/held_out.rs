@@ -17294,23 +17294,32 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 5,693 -> 5,703; ammo 5,630 -> 5,512, deaths 5,531 -> 5,517,
         // cities 5,629 -> 5,601 and items 10,946 -> 10,057, named falls past
         // the parting.
+        // Item 4789 (the chase review's `is_on_map` is "inside nothing"):
+        // `1/122` re-aims at the dead barge `2/209` on 5511 as theirs
+        // (`2/19.targeted` ours 5, theirs 4; who=1 `retargets` 2 / 1;
+        // `near_o` 106 / 127; `unit_masks2` 16 / 0). The first parting moves
+        // 5511 -> 5646 (leaders): units 5,511 -> 6,332, builds 5,527 ->
+        // 6,347, ammo 5,512 -> 7,558, deaths 5,517 -> 6,334, groups 5,513 ->
+        // 6,332, guys 5,511 -> 6,333, leaders 5,523 -> 5,739, cities 5,601
+        // -> 6,553, items 10,057 -> 11,996, goods 5,703 -> 10,303, world
+        // 5,512 -> 6,333.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                5511, 5527, 12001, 5512, 5517, 5513, 5511, 5523, 5601, 10057, 5703, 5512,
+                6332, 6347, 12001, 7558, 6334, 6332, 6333, 5739, 6553, 11996, 10303, 6333,
             ],
             first: &[
-                ("units", (5511, Some(2419081336), 2708237270)),
-                ("builds", (5527, Some(706848525), 3329467699)),
-                ("ammo", (5512, Some(2120340522), 450876583)),
-                ("deaths", (5517, Some(1782577205), 1831204918)),
-                ("groups", (5513, Some(3842449435), 4008779876)),
-                ("guys", (5511, Some(1337996521), 2084321897)),
-                ("leaders", (5511, Some(2652146910), 3271396573)),
-                ("cities", (5601, Some(3693440264), 3585764615)),
+                ("units", (6332, Some(2160293672), 3098518530)),
+                ("builds", (6333, Some(3463284894), 367036573)),
+                ("ammo", (6335, Some(1673539598), 834416784)),
+                ("deaths", (6334, Some(1678821550), 1605617837)),
+                ("groups", (6332, Some(17664317), 2427680479)),
+                ("guys", (6333, Some(3210370265), 4037042945)),
+                ("leaders", (5646, Some(3609757306), 772048442)),
+                ("cities", (6553, Some(2928111865), 2869653538)),
                 ("items", (6609, Some(3313306780), 3319073952)),
-                ("goods", (5655, Some(3010130634), 2785211078)),
-                ("world", (5512, Some(419752140), 290973888)),
+                ("goods", (6481, Some(3960271589), 3677680353)),
+                ("world", (6333, Some(3881314505), 1077619425)),
             ],
             over: None,
         }),
@@ -18893,10 +18902,13 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // past the first parting, which stays 4568, items 5,616 -> 7,924
         // (the base's tree, the fix mutated away, prints 7,498 and goods
         // 6,716; with the fix goods holds 4,746).
+        // Item 4789 (the chase review's `is_on_map`): past the first
+        // parting, which stays 4568, items 7,430 -> 7,303 (the rule mutated
+        // away prints 7,430).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4568, 4568, 12001, 4569, 4574, 4581, 4568, 4568, 4644, 7430, 4746, 4568,
+                4568, 4568, 12001, 4569, 4574, 4581, 4568, 4568, 4644, 7303, 4746, 4568,
             ],
             first: &[
                 ("units", (4568, Some(516811716), 223209531)),
