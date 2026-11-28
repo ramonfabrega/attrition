@@ -17648,12 +17648,12 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 4817 -> 4819 (units); builds 4,854 -> 4,848 (first 4854 -> 4848),
         // groups 4,870 -> 4,920 (first 4849 -> 4905), cities 5,015 ->
         // 5,151 (first 4958 -> 5151), leaders 4,837 -> 4,836, ours' end
-        // 11118 -> 10753; past the first parting ammo 5,422 -> 5,884,
+        // 11118 -> 10753; past the first parting ammo 5,425 -> 5,823,
         // deaths 5,127 -> 4,943, items 6,688 -> 6,560, goods 6,299 -> 5,667.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4819, 4848, 12001, 5884, 4943, 4920, 4819, 4836, 5151, 6560, 5667, 4819,
+                4819, 4848, 12001, 5823, 4943, 4920, 4819, 4836, 5151, 6560, 5667, 4819,
             ],
             first: &[
                 ("units", (4819, Some(2418551085), 870919182)),
