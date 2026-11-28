@@ -17727,25 +17727,35 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 5,151 (first 4958 -> 5151), leaders 4,837 -> 4,836, ours' end
         // 11118 -> 10753; past the first parting ammo 5,425 -> 5,823,
         // deaths 5,127 -> 4,943, items 6,688 -> 6,560, goods 6,299 -> 5,667.
+        // Item 4793: `detect_unit_collision`'s attackers' soft row measures
+        // to the action order's target, not `combat.target`, so `1/45` (TI
+        // 109) walks soft past its group-mate `1/119` on 4818 (units record
+        // 45, `collide_o` ours 119 -> -1, `x` 23788 -> 23838, `unit_masks`
+        // 262220 -> 1310732, theirs). The first parting 4819 -> 4839
+        // (ammo); units 4,819 -> 4,840, guys and world 4,819 -> 4,840 and
+        // 4,842, builds 4,848 -> 4,918, leaders 4,836 -> 4,844, ours' end
+        // 10753 -> none; past the first parting deaths 4,943 -> 5,590,
+        // groups 4,920 -> 4,872, cities 5,151 -> 4,961, items 6,560 ->
+        // 6,735, goods 5,667 -> 5,718, ammo 5,823 -> 5,854.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4819, 4848, 12001, 5823, 4943, 4920, 4819, 4836, 5151, 6560, 5667, 4819,
+                4840, 4918, 12001, 5854, 5590, 4872, 4840, 4844, 4961, 6735, 5718, 4842,
             ],
             first: &[
-                ("units", (4819, Some(2418551085), 870919182)),
-                ("builds", (4848, Some(4049578251), 906996485)),
-                ("ammo", (4819, Some(3190609999), 2548488105)),
-                ("deaths", (4820, Some(1345075163), 1457600476)),
-                ("groups", (4905, Some(3056032425), 3909442213)),
-                ("guys", (4819, Some(3702103023), 2716834464)),
-                ("leaders", (4835, Some(3087538603), 1971722665)),
-                ("cities", (5151, Some(1893878535), 1957251849)),
+                ("units", (4840, Some(1535743853), 3790712831)),
+                ("builds", (4885, Some(3211437453), 4046038767)),
+                ("ammo", (4839, Some(301686194), 263678599)),
+                ("deaths", (4901, Some(2837379613), 3246786601)),
+                ("groups", (4872, Some(3733692569), 1500815659)),
+                ("guys", (4840, Some(4141854334), 1339993606)),
+                ("leaders", (4844, Some(355670667), 1471486605)),
+                ("cities", (4961, Some(3379776849), 3426897235)),
                 ("items", (6187, Some(1365126693), 1373777447)),
-                ("goods", (5651, Some(3373176107), 3459683631)),
-                ("world", (4819, Some(1672263794), 4284332089)),
+                ("goods", (5604, Some(3459683631), 3373176107)),
+                ("world", (4842, Some(1386744244), 1819805964)),
             ],
-            over: Some(10753),
+            over: None,
         }),
     }),
     // run1793
