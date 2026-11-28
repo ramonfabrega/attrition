@@ -18998,7 +18998,7 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // -> 2009; `2/2014` `up` 38 -> -1, as theirs. Units 4,568 -> 4,921,
         // builds 4,568 -> 4,921, ammo 4,569 -> 4,891, deaths 4,574 ->
         // 4,937, groups 4,581 -> 4,920, guys 4,568 -> 4,921, leaders 4,568 ->
-        // 4,920, cities 4,644 -> 4,920, items 7,430 -> 9,971, goods 4,746 ->
+        // 4,920, cities 4,644 -> 4,920, items 7,303 -> 9,971, goods 4,746 ->
         // 5,191, world 4,568 -> 4,916. The first parting moves 4568 -> 4885,
         // on world.
         moved: Some(Score {
