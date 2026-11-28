@@ -2115,9 +2115,21 @@ impl CheckTargetView for SimCheckTarget<'_> {
     fn in_range_plain(&mut self) -> bool {
         self.s.is_in_range(self.me(), self.t())
     }
+    /// **`UnitData::is_on_map@0046ce30` is `inside_up >> 15`: inside
+    /// nothing** (item 4789, `docs/RECGAME.md` §13.2), never this crate's
+    /// `on_map`. `Object::close@00647160`'s on-map arm leaves `+0x82`
+    /// alone, so a corpse that was inside nothing still answers 1, and
+    /// [`Sim::transport_dies`] is the one close here that clears `on_map`.
+    /// Row 53's who=1 `1/122` (TI 133) chases who=2's Transport Barge
+    /// `2/209` (TI 320), which puts `2/19` ashore and dies on 5500; on
+    /// 5511's review theirs re-aims at the corpse (`[MOVE_TO (14280,
+    /// 10680), ATTACK]`, path 4) where ours, reading `on_map` 0, repathed
+    /// and retargeted `2/19` (`targeted` 5/4, `retargets` 2/1).
     fn target_on_map(&mut self) -> bool {
         match self.t() {
-            Obj::Unit(tu) => self.s.units[tu].on_map,
+            Obj::Unit(tu) => {
+                self.s.units[tu].inside.is_none() && self.s.units[tu].inside_unit.is_none()
+            }
             Obj::Building(_) => true,
         }
     }
