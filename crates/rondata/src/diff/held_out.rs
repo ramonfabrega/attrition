@@ -16320,24 +16320,18 @@ pub(crate) const SCORES_FIFTH: [Option<FirstScore>; 8] = [
         // row's first parting moves 3995 -> 4341, on units, groups, guys,
         // leaders, cities and world. Measured by the scoring test alone; no
         // range of row 43 was read.
+        // Then item 4571 (an attrition blow rings a Citizen's city bell,
+        // `Object::take_damage@00652020:176`–`:214` reading no `param_5`;
+        // run1787's 4340: who=1's Citizen `1/84` bleeds inside its own
+        // city 10): on 4341 groups record 71 `num` 0 -> 1, `stamp` 4196 ->
+        // 4340, `buildings` 0 -> 1, leaders record 1 `flags` byte 3 0x00 ->
+        // 0x02, cities record 10 `city_flags` 0x01 -> 0x41, `1/84`
+        // `orders.count` 2 -> 4, each as theirs: every line 6,001 of 6,001,
+        // the row whole (`print_ranges` over 4341..4345: 25 ranges -> 0).
         moved: Some(Score {
             states: 6001,
-            agreed: [
-                4341, 4353, 6001, 4356, 4416, 4341, 4341, 4341, 4351, 5298, 4413, 4341,
-            ],
-            first: &[
-                ("units", (4341, Some(630316088), 571078055)),
-                ("builds", (4350, Some(4014773854), 1772852329)),
-                ("ammo", (4356, Some(1671400503), 4115106818)),
-                ("deaths", (4416, Some(1680720123), 2417413765)),
-                ("groups", (4341, Some(3090802498), 1869277035)),
-                ("guys", (4341, Some(3154895219), 3388006762)),
-                ("leaders", (4341, Some(3434555180), 2510759726)),
-                ("cities", (4341, Some(2806731487), 1671058207)),
-                ("items", (4887, Some(2284009543), 2246522949)),
-                ("goods", (4413, Some(3243865884), 3324606240)),
-                ("world", (4341, Some(234423208), 3308913912)),
-            ],
+            agreed: [6001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -16796,8 +16790,9 @@ pub(crate) const SCORES_FIFTH: [Option<FirstScore>; 8] = [
 /// Item 4538 made row 23 whole: 1 -> 2. Item 4546 made row 123 whole: 2 -> 3.
 /// Item 4563 made row 63 whole: 3 -> 4. Item 4567 made row 103 whole: 4 -> 5.
 /// Item 4572 made row 3 whole: 5 -> 6. Item 4784 made row 83 whole: 6 -> 7.
+/// Item 4571 made row 43 whole: 7 -> 8.
 #[cfg(test)]
-pub(crate) const HELD_OUT_FIFTH_LINE: (usize, usize) = (7, 8);
+pub(crate) const HELD_OUT_FIFTH_LINE: (usize, usize) = (8, 8);
 
 /// The fifth battery (item 4527): three seats and one team of two a row.
 #[cfg(test)]
@@ -17201,23 +17196,44 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // the tree that carries both: ammo 5,368 -> 5,630 (first 5039 ->
         // 5512; the record on 5039 is not read); no other line moves. The
         // first parting moves 5039 -> 5275 (deaths).
+        // Then item 4757 (`Ammo::do_damage@00678060`'s splash walks spiral
+        // cells and each cell's chain from its head, not the units vector):
+        // on 5274 who=1's Fire Raft `1/139` (TI 334, sea) sinks who=2's
+        // Transport Barges `2/192` and `2/180` (TI 320, sea), both in cell
+        // (19, 14) and chained `2/192` first, and ours pools `2/192`'s death
+        // in slot 1 as theirs (run1847: deaths record 1 on 5275, `o` ours
+        // 180, theirs 192, x 14976 / 15216, anim 18 both; record 2 the
+        // other way). Deaths 5,457 -> 5,531, first 5275 -> 5517; the row's
+        // first parting moves 5275 -> 5499 (units).
+        // Then item 4757's second rule (`Unit::target_opportunity
+        // @005fffc0`'s `QUEUE_NEW` arm only when the yield left no order):
+        // on 5499 who=1's defensive `1/121` (TI 209) and `1/163` (TI 171)
+        // yield their attacks to the barge `2/209` and keep their
+        // `ATTACK_TO`s under `QUEUE_FIRST` as theirs (run1847: units record
+        // 121 `unit_masks` ours 8720398, theirs 8720396; `path.length` 0 /
+        // 18; record 163 8654860 / 8654862). The row's first parting moves
+        // 5499 -> 5511 (units, guys, leaders): units 5,499 -> 5,511, builds
+        // 5,514 -> 5,527, guys 5,501 -> 5,511, world 5,501 -> 5,512, goods
+        // 5,693 -> 5,703; ammo 5,630 -> 5,512, deaths 5,531 -> 5,517,
+        // cities 5,629 -> 5,601 and items 10,946 -> 10,057, named falls past
+        // the parting.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                5499, 5514, 12001, 5630, 5457, 5513, 5501, 5523, 5629, 10946, 5693, 5501,
+                5511, 5527, 12001, 5512, 5517, 5513, 5511, 5523, 5601, 10057, 5703, 5512,
             ],
             first: &[
-                ("units", (5499, Some(4053032274), 3307776702)),
-                ("builds", (5507, Some(140029691), 1669115254)),
+                ("units", (5511, Some(2419081336), 2708237270)),
+                ("builds", (5527, Some(706848525), 3329467699)),
                 ("ammo", (5512, Some(2120340522), 450876583)),
-                ("deaths", (5275, Some(2141760897), 2623450497)),
+                ("deaths", (5517, Some(1782577205), 1831204918)),
                 ("groups", (5513, Some(3842449435), 4008779876)),
-                ("guys", (5501, Some(3952932943), 788265010)),
+                ("guys", (5511, Some(1337996521), 2084321897)),
                 ("leaders", (5511, Some(2652146910), 3271396573)),
-                ("cities", (5629, Some(2142530975), 3712314751)),
+                ("cities", (5601, Some(3693440264), 3585764615)),
                 ("items", (6609, Some(3313306780), 3319073952)),
-                ("goods", (5645, Some(3066360523), 2785211078)),
-                ("world", (5501, Some(572189871), 561179823)),
+                ("goods", (5655, Some(3010130634), 2785211078)),
+                ("world", (5512, Some(419752140), 290973888)),
             ],
             over: None,
         }),
@@ -17543,10 +17559,14 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 11118; past the first parting ammo 5,208 -> 5,422, deaths 4,814
         // -> 5,127, groups 4,859 -> 4,870, cities 4,961 -> 5,015, items
         // 6,089 -> 6,688, goods 5,953 -> 6,299.
+        // Then item 4757 (the splash walks spiral cells and each cell's
+        // chain from its head, row 53's word): ammo 5,423 -> 5,428 past the
+        // row's first parting 4817, which stands (5,423 with the index walk
+        // restored by mutation).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4817, 4854, 12001, 5422, 5127, 4870, 4819, 4837, 5015, 6688, 6299, 4819,
+                4817, 4854, 12001, 5425, 5127, 4870, 4819, 4837, 5015, 6688, 6299, 4819,
             ],
             first: &[
                 ("units", (4817, Some(2202588630), 484537388)),
@@ -17998,7 +18018,7 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         moved: Some(Score {
             states: 6085,
             agreed: [
-                5189, 5216, 6085, 5192, 5231, 5189, 5190, 5221, 5280, 5954, 5361, 5194,
+                5189, 5216, 6085, 5192, 5231, 5189, 5190, 5221, 5280, 6008, 5361, 5194,
             ],
             first: &[
                 ("units", (5189, Some(1987036567), 3926701370)),
@@ -18013,7 +18033,7 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
                 ("goods", (5361, Some(713652352), 497121394)),
                 ("world", (5194, Some(1863866128), 1349277076)),
             ],
-            over: Some(5815),
+            over: Some(5883),
         }),
     }),
     // run1795
@@ -18508,13 +18528,13 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         moved: Some(Score {
             states: 12001,
             agreed: [
-                7151, 7183, 12001, 8398, 8721, 7186, 7183, 7176, 7183, 7947, 7542, 7183,
+                7151, 7183, 12001, 8323, 8370, 7186, 7183, 7176, 7183, 7947, 7542, 7183,
             ],
             first: &[
                 ("units", (5940, Some(506938227), 3241886403)),
                 ("builds", (7183, Some(821938490), 3534088889)),
-                ("ammo", (8300, Some(1346178528), 1)),
-                ("deaths", (8721, Some(1), 2503022540)),
+                ("ammo", (8309, Some(2540571676), 1)),
+                ("deaths", (8370, Some(3367570948), 1)),
                 ("groups", (7186, Some(621207000), 1310973398)),
                 ("guys", (7183, Some(2673485387), 3411157871)),
                 ("leaders", (7176, Some(405918586), 1583338567)),
@@ -18770,7 +18790,7 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4568, 4568, 12001, 4569, 4574, 4581, 4568, 4568, 4644, 7924, 4746, 4568,
+                4568, 4568, 12001, 4569, 4574, 4581, 4568, 4568, 4644, 7430, 4746, 4568,
             ],
             first: &[
                 ("units", (4568, Some(516811716), 223209531)),
