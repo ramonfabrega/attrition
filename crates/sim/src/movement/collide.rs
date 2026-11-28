@@ -2130,6 +2130,17 @@ impl Sim {
         out
     }
 
+    /// **The world cell's head object**, or `None` off the map or on a
+    /// cell with nothing threaded: the first link of [`Sim::object_chain`],
+    /// for a walker that reads each `below` live, as the original's do
+    /// (`Ammo::do_damage@00678060`'s splash, item 4757).
+    pub(crate) fn object_head(&self, c: crate::Cell) -> Option<Obj> {
+        if c.x < 0 || c.y < 0 || c.x >= self.world.width() || c.y >= self.world.height() {
+            return None;
+        }
+        self.terrain.object_heads[(c.y as usize) * (self.world.width() as usize) + (c.x as usize)]
+    }
+
     /// The four words of a unit, `(up, down, down_who, up_who)`.
     pub fn unit_chain_words(&self, u: usize) -> (i16, i16, i16, i8) {
         let w = &self.units[u].chain;

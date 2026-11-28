@@ -1885,7 +1885,7 @@ Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579
 
 ### 13.2 Row 53
 
-Open: deaths on 5275. → 3713 by 4660, 3716 by 4667, 3935 by 4671, 4092 by 4741, 4742 by 4749, 4758 by 4746, 5039 by 4753, 5275 by 4755 (COLLISION §3.3; AI §259.1; COMBAT §17.8, §39.4, §22.7, §46.1).
+→ 3713 by 4660, 3716 by 4667, 3935 by 4671, 4092 by 4741, 4742 by 4749, 4758 by 4746, 5039 by 4753, 5275 by 4755, 5511 by 4757, open (COLLISION §3.3; AI §259.1; COMBAT §17.8, §39.4, §22.7, §46.1).
 
 ### 13.3 Row 93
 

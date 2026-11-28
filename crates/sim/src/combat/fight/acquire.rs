@@ -198,8 +198,18 @@ impl Sim {
             }
         }
         // A defensive responder replaces its yielded attack and copies the
-        // old defensive post to the new order (COMBAT §63.4, run1844).
+        // old defensive post to the new order (COMBAT §63.4, run1844) —
+        // **only when the yield left no order** (item 4757, `docs/RECGAME.md`
+        // §13.2): `LAB_00600877` asks `UnitData::order_type() == NONE` before
+        // the `QUEUE_NEW` arm, and a list with an order left takes
+        // `QUEUE_FIRST` (stance not HoldFire), which keeps the rest and its
+        // path. run1847's 5499: who=1's `1/121` (TI 209) and `1/163` (TI
+        // 171), defensive, yield their attacks to the barge `2/209` and keep
+        // their `ATTACK_TO`s under the new attack in theirs, where `New`'s
+        // `close_orders` killed them and their mirror hand-back flipped
+        // `unit_masks & 2` (8720398 ours, 8720396 theirs).
         if st.stance == Stance::Defensive
+            && self.order_type(responder) == crate::orders::index::NONE
             && let Some(old) = displaced
         {
             self.add_attack_order(
