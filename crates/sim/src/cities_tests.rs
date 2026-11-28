@@ -13340,3 +13340,59 @@ fn a_terraform_leaves_an_unchained_unit_s_height_where_it_stood() {
     let (z, last) = sim.guy_stored_z(loose, 0);
     assert_eq!((z, last), (sim.guy_z(loose, 0, pos, false), z), "seated");
 }
+
+/// **A tower's and a fort's garrison limit read the owner's
+/// `FORTGARRISON2..4`** (item 4756, `docs/CITIES.md` §6.3):
+/// `BuildTypeData::get_garrison_limit@00633f50` adds `(level − 1)` steps of
+/// `TOWER_GARRISON_UPGRADE` (2) to a tower and of `FORT_GARRISON_UPGRADE`
+/// (5) to a fort, the level `1` plus the highest held, and nothing to
+/// another type. run1846's who=2 seats a sixth Citizen in its tower
+/// `2/2014` on 4567, where the bare five refused it.
+#[test]
+fn a_towers_garrison_limit_takes_its_owners_fort_garrison_level() {
+    use crate::tech::{TechTree, TypeDef};
+    let mut world = crate::world::World::new(40, 40);
+    world.fill_region(
+        crate::world::Terrain::Land,
+        crate::world::Cell::new(0, 0),
+        crate::world::Cell::new(39, 39),
+    );
+    let mut s = crate::Sim::new(crate::Tuning::RON, world, 2);
+    let t = s.add_build_type(BuildType {
+        ident: Ident::Tower,
+        garrison_max: 5,
+        x_size: 1,
+        y_size: 1,
+        ..BuildType::default()
+    });
+    let at = Pos::new(20 * 0x300 + 0x180, 20 * 0x300 + 0x180);
+    let b = s.add_building(1, at, 0);
+    s.buildings[b].ty = Some(t);
+    let mut tree = TechTree::new().with_tuning(&crate::Tuning::RON);
+    let levels = ["Fort Garrison 2", "Fort Garrison 3", "Fort Garrison 4"]
+        .map(|n| tree.add(TypeDef::plain(n, 0)));
+    tree.roles.fort_garrison_preq = levels.map(Some);
+    s.set_tech_tree(tree);
+    assert_eq!(s.garrison_limit(b), 5, "level 1: the column");
+    for (k, want) in [(0, 7), (1, 9), (2, 11)] {
+        s.tech[1].tech[levels[k]] = true;
+        assert_eq!(s.garrison_limit(b), want, "level {}", k + 2);
+    }
+    s.tech[1].tech[levels[2]] = false;
+    s.tech[1].tech[levels[1]] = false;
+    assert_eq!(
+        s.garrison_limit(b),
+        7,
+        "run1846's who=2: a sixth Citizen fits"
+    );
+    s.tech[0].tech[levels[2]] = true;
+    assert_eq!(
+        s.garrison_limit(b),
+        7,
+        "another player's level is not the owner's"
+    );
+    s.tables.build_types[t].ident = Ident::Fort;
+    assert_eq!(s.garrison_limit(b), 10, "a fort steps by five");
+    s.tables.build_types[t].ident = Ident::Barracks;
+    assert_eq!(s.garrison_limit(b), 5, "a barracks takes no step");
+}

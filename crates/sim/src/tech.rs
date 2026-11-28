@@ -486,6 +486,12 @@ pub struct Roles {
     /// `Wall::update_los` adds `FORT_UPGRADE_LOS` at it to a finished fort's
     /// sight (`crate::Sim::build_los`, item 3631).
     pub fort_los_preq: [Option<TypeId>; 3],
+    /// `FORTGARRISON2..4`, bonuses 43–45 (`0x2d7..0x2d9`):
+    /// `BuildTypeData::get_garrison_limit@00633f50` asks `has_preq` from
+    /// the top down, and the tower and fort lines add `(level − 1)` steps
+    /// of `TOWER_GARRISON_UPGRADE` and `FORT_GARRISON_UPGRADE` at `1` plus
+    /// the highest held (item 4756, `crate::Sim::garrison_limit`).
+    pub fort_garrison_preq: [Option<TypeId>; 3],
     /// `FORTRANGE2..4`, bonuses 40–42 (`0x2d4..0x2d6`):
     /// `BuildTypeData::get_building_range@00639990` asks `has_preq` from
     /// the top down and indexes `FORT_UPGRADE_RANGE` at `1` plus the

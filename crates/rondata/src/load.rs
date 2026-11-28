@@ -2152,6 +2152,9 @@ pub fn load_tables(
     tree.roles.fort_borders_preq = [bonus_at(37), bonus_at(38), bonus_at(39)];
     // `FORTLOS2..4` (`0x2da`): the levels `get_fort_los` reads (item 3631).
     tree.roles.fort_los_preq = [bonus_at(46), bonus_at(47), bonus_at(48)];
+    // `FORTGARRISON2..4` (`0x2d7`): the levels `get_garrison_limit` reads
+    // (item 4756).
+    tree.roles.fort_garrison_preq = [bonus_at(43), bonus_at(44), bonus_at(45)];
     // `FORTRANGE2..4` (`0x2d4`) and `TEMPLERANGE2..4` (`0x2ce`): the levels
     // `get_building_range` and `get_temple_range` read (item 3970).
     tree.roles.fort_range_preq = [bonus_at(40), bonus_at(41), bonus_at(42)];
