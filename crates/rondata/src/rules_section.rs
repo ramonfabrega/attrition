@@ -39,7 +39,8 @@ pub const TRIBES_BYTES: usize = 24 * (1 + 0x598);
 /// 489,494 (+3,396): `Constants`, from `rules.xml` through the PDB.
 /// 523,886 (+34,392): the 24 tribes.
 /// 524,326 (+440): the markers, `Game`'s run state and the semaphore.
-pub const RULES_FROM_INSTALL: usize = 524_326;
+/// 535,794 (+11,468, item 4807): the 122 bonuses of the Types stretch.
+pub const RULES_FROM_INSTALL: usize = 535_794;
 
 /// One lent class: its name, its wire bytes, and the install's build of it
 /// (`Err` says why the install does not build it).
@@ -431,9 +432,39 @@ pub fn classes(inst: &crate::Install, loaded: &Loaded) -> Vec<Class> {
             built: Ok(semaphore()),
         },
         Class {
-            name: "rules.types",
-            wire: TYPES_BYTES,
+            name: "rules.types.goods",
+            wire: TYPE_CLASS_BYTES[0],
             built: Err("not built".into()),
+        },
+        Class {
+            name: "rules.types.units",
+            wire: TYPE_CLASS_BYTES[1],
+            built: Err("not built".into()),
+        },
+        Class {
+            name: "rules.types.builds",
+            wire: TYPE_CLASS_BYTES[2],
+            built: Err("not built".into()),
+        },
+        Class {
+            name: "rules.types.item",
+            wire: TYPE_CLASS_BYTES[3],
+            built: Err("not built".into()),
+        },
+        Class {
+            name: "rules.types.techs",
+            wire: TYPE_CLASS_BYTES[4],
+            built: Err("not built".into()),
+        },
+        Class {
+            name: "rules.types.spells",
+            wire: TYPE_CLASS_BYTES[5],
+            built: Err("not built".into()),
+        },
+        Class {
+            name: "rules.types.bonuses",
+            wire: TYPE_CLASS_BYTES[6],
+            built: engine(&|t| bonuses(inst, t)),
         },
         Class {
             name: "rules.constants",
@@ -473,7 +504,19 @@ pub fn lent(rec: &crate::recgame::RecGame, class: &str) -> Vec<u8> {
             v.extend(&rec.semaphore);
             v
         }
-        "rules.types" => r.types.clone(),
+        c if c.starts_with("rules.types.") => {
+            let Ok(spans) = type_spans(&r.types) else {
+                return Vec::new();
+            };
+            let mine: Vec<&TypeSpan> = spans
+                .iter()
+                .filter(|s| format!("rules.types.{}", s.class.name()) == c)
+                .collect();
+            match (mine.first(), mine.last()) {
+                (Some(a), Some(z)) => r.types[a.bytes.start..z.bytes.end].to_vec(),
+                _ => Vec::new(),
+            }
+        }
         "rules.constants" => {
             let mut v = r.constants.clone();
             v.extend(r.constants.get(0x804..0x808).unwrap_or(&[0; 4]));
@@ -490,6 +533,138 @@ pub fn lent(rec: &crate::recgame::RecGame, class: &str) -> Vec<u8> {
         }
         _ => Vec::new(),
     }
+}
+
+/// The wire bytes of each class of the Types stretch, as every finished
+/// recording on disk spans them (`the_types_stretch_walks_by_index`): goods,
+/// units, builds, the item, techs, spells, bonuses.
+pub const TYPE_CLASS_BYTES: [usize; 7] = [16_692, 398_434, 43_799, 272, 20_773, 8_896, 11_468];
+
+/// One type's walked head, `TypeData` +0x04..+0x5e (`type` through
+/// `grid_y`), laid out by `rise.pdb` and holding what `Type::Type@00663010`
+/// leaves: `tribe_mask`, the three `preq`, `from`, `where`, `upgrade` and
+/// `jump` `-1`, `obs` and both `show` `-2`, every other member zero.
+pub struct TypeHead {
+    members: Vec<crate::pdb::Member>,
+    image: Vec<u8>,
+}
+
+impl TypeHead {
+    pub fn new(types: &crate::pdb::Types) -> Result<TypeHead, String> {
+        let members = types.members("TypeData").ok_or("no TypeData in rise.pdb")?;
+        let size = types.size_of("TypeData").ok_or("no sizeof(TypeData)")?;
+        let mut head = TypeHead {
+            members,
+            image: vec![0; size],
+        };
+        for name in ["tribe_mask", "from", "where", "upgrade", "jump"] {
+            head.set(name, 0, -1)?;
+        }
+        for i in 0..3 {
+            head.set("preq", i, -1)?;
+        }
+        head.set("obs", 0, -2)?;
+        head.set("show", 0, -2)?;
+        head.set("show", 1, -2)?;
+        Ok(head)
+    }
+
+    /// Writes element `i` of member `name`, at the member's own width.
+    pub fn set(&mut self, name: &str, i: usize, v: i32) -> Result<(), String> {
+        let m = self
+            .members
+            .iter()
+            .find(|m| m.name == name)
+            .ok_or(format!("no TypeData::{name}"))?;
+        if i >= m.count.max(1) {
+            return Err(format!("TypeData::{name}[{i}] is past its {}", m.count));
+        }
+        let at = m.offset + i * m.width;
+        self.image[at..at + m.width].copy_from_slice(&v.to_le_bytes()[..m.width]);
+        Ok(())
+    }
+
+    /// The walked bytes, `type` through `grid_y`.
+    pub fn wire(&self) -> Result<&[u8], String> {
+        let at = |name: &str| {
+            self.members
+                .iter()
+                .find(|m| m.name == name)
+                .map(|m| (m.offset, m.offset + m.size))
+                .ok_or(format!("no TypeData::{name}"))
+        };
+        Ok(&self.image[at("type")?.0..at("grid_y")?.1])
+    }
+}
+
+/// `String::walk_data`'s wire form: a u32 count of UTF-16 units, then the
+/// units.
+fn walk_string(out: &mut Vec<u8>, s: &str) {
+    let units: Vec<u16> = s.encode_utf16().collect();
+    out.extend((units.len() as u32).to_le_bytes());
+    for u in units {
+        out.extend(u.to_le_bytes());
+    }
+}
+
+/// The first bonus's `TypeIndex` (`0x2ac`, `Types::init`'s last range).
+pub const BASE_BONUSTYPES: i32 = 0x2ac;
+
+/// The six government bonuses whose second prerequisite
+/// `BonusType::init@00670280` sets to the index before them: `DESPOTISM_2`,
+/// `DESPOTISM_3`, `REPUBLIC_2`, `REPUBLIC_3`, `MONARCHY_2`, `DEMOCRACY_2`.
+pub const GOVERNMENT_BONUSES: [i32; 6] = [0x31b, 0x31c, 0x31e, 0x31f, 0x321, 0x323];
+
+/// The 122 bonuses, `TypeIndex` `0x2ac..0x326`, as `Type::walk_rules_data`
+/// writes them (§16.2). `BonusType::init@00670280` reads `rules.xml`'s
+/// `TECHBONUSES` in order: `type` the index, `preq[0]` the `PREQ` element's
+/// `preq0` through `Types::tech_key` (a tech's `NAME` in `techrules.xml`
+/// order from `0x220`; `none` is `TYPE_NONE`), and `preq[1]` the index less
+/// `NUM_ITEMTYPES` for [`GOVERNMENT_BONUSES`]. It sets `desc` and nothing
+/// the walk writes, so the walked `display_name` stays empty.
+pub fn bonuses(inst: &crate::Install, types: &crate::pdb::Types) -> Result<Vec<u8>, String> {
+    let bonuses = inst
+        .records_in("rules.xml", Some("TECHBONUSES"), "BONUS")
+        .map_err(|e| e.to_string())?;
+    let techs = inst.techs().map_err(|e| e.to_string())?;
+    let count = TYPE_CLASSES[6].1;
+    if bonuses.len() != count {
+        return Err(format!("{} BONUS elements, not {count}", bonuses.len()));
+    }
+    let mut out = Vec::new();
+    for (i, b) in bonuses.iter() {
+        let index = BASE_BONUSTYPES + i as i32;
+        let mut head = TypeHead::new(types)?;
+        head.set("type", 0, index)?;
+        let preq = b.field("PREQ").and_then(|f| f.attr("preq0")).unwrap_or("");
+        head.set("preq", 0, tech_key(&techs, preq)?)?;
+        if GOVERNMENT_BONUSES.contains(&index) {
+            head.set("preq", 1, index - 1)?;
+        }
+        out.extend(head.wire()?);
+        walk_string(&mut out, "");
+    }
+    Ok(out)
+}
+
+/// `Types::tech_key@00669610`: a tech's `TypeIndex` by its name, `none` is
+/// `TYPE_NONE` and `disable` `TYPE_ANY_BUILDING`; anything else is the loader's error, so it refuses here.
+/// Each comparison is `String::operator==@00a1cbb0`'s `_wcsicmp`, so case
+/// does not count (`rules.xml` writes `None`).
+fn tech_key(techs: &crate::Table, name: &str) -> Result<i32, String> {
+    let same = |t: &str| t.eq_ignore_ascii_case(name);
+    if let Some((i, _)) = techs.iter().find(|(_, t)| t.text("NAME").is_some_and(same)) {
+        return Ok(crate::load::BASE_TECHTYPES + i as i32);
+    }
+    if same("none") {
+        return Ok(-1);
+    }
+    // Its second key, `TYPE_ANY_BUILDING` (`TYPE_NOT_AVAIL`, -2): the
+    // string `techrules.xml` writes for a prerequisite never met.
+    if same("disable") {
+        return Ok(-2);
+    }
+    Err(format!("no tech named {name:?}"))
 }
 
 /// The classes of the Types stretch, in wire order. `Types::walk_rules_data@00669800`
@@ -747,6 +922,7 @@ mod tests {
             return;
         }
         assert_eq!(TYPE_CLASSES.iter().map(|c| c.1).sum::<usize>(), 806);
+        assert_eq!(TYPE_CLASS_BYTES.iter().sum::<usize>(), TYPES_BYTES);
         let walks: Vec<(u8, &[u8], Vec<TypeSpan>)> = recs
             .iter()
             .map(|(path, r)| {
@@ -796,7 +972,7 @@ mod tests {
             4,
             400,
             36,
-            TYPES_BYTES,
+            TYPE_CLASS_BYTES.iter().sum::<usize>(),
             CONSTANTS_BYTES,
             BALANCE_BYTES,
             TRIBES_BYTES,
