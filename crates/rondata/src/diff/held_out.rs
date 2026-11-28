@@ -17467,26 +17467,35 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // leaders first 4813 -> 4835 (4,839 -> 4,837), ours' end none ->
         // 11118; past the first parting ammo 5,208 -> 5,422, deaths 4,814
         // -> 5,127, groups 4,859 -> 4,870, cities 4,961 -> 5,015, items
-        // 6,089 -> 6,688, goods 5,953 -> 6,299.
+        // 6,089 -> 6,688, goods 5,953 -> 6,299. Item 4787: `fight`'s
+        // dropped attack calls `find_new_target` whole, so the Aggressive
+        // Flamethrowers `1/93`, `1/98` and `1/106` (TI 131) take their find
+        // `QUEUE_NEW` on 4817 (units records 93, 98, 106, `orders.count`
+        // ours 4 -> 1, `path.length` 1 -> 0, theirs). The first parting
+        // 4817 -> 4819 (units); builds 4,854 -> 4,848 (first 4854 -> 4848),
+        // groups 4,870 -> 4,920 (first 4849 -> 4905), cities 5,015 ->
+        // 5,151 (first 4958 -> 5151), leaders 4,837 -> 4,836, ours' end
+        // 11118 -> 10753; past the first parting ammo 5,422 -> 5,884,
+        // deaths 5,127 -> 4,943, items 6,688 -> 6,560, goods 6,299 -> 5,667.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4817, 4854, 12001, 5422, 5127, 4870, 4819, 4837, 5015, 6688, 6299, 4819,
+                4819, 4848, 12001, 5884, 4943, 4920, 4819, 4836, 5151, 6560, 5667, 4819,
             ],
             first: &[
-                ("units", (4817, Some(2202588630), 484537388)),
-                ("builds", (4854, Some(3845761012), 2612766708)),
+                ("units", (4819, Some(2418551085), 870919182)),
+                ("builds", (4848, Some(4049578251), 906996485)),
                 ("ammo", (4819, Some(3190609999), 2548488105)),
                 ("deaths", (4820, Some(1345075163), 1457600476)),
-                ("groups", (4849, Some(2230706991), 4256949038)),
+                ("groups", (4905, Some(3056032425), 3909442213)),
                 ("guys", (4819, Some(3702103023), 2716834464)),
-                ("leaders", (4835, Some(855906727), 1971722665)),
-                ("cities", (4958, Some(3100658780), 3170913375)),
-                ("items", (6169, Some(1373777447), 1365126693)),
-                ("goods", (5590, Some(3459683631), 3373176107)),
+                ("leaders", (4835, Some(3087538603), 1971722665)),
+                ("cities", (5151, Some(1893878535), 1957251849)),
+                ("items", (6187, Some(1365126693), 1373777447)),
+                ("goods", (5651, Some(3373176107), 3459683631)),
                 ("world", (4819, Some(1672263794), 4284332089)),
             ],
-            over: Some(11118),
+            over: Some(10753),
         }),
     }),
     // run1793
@@ -17908,11 +17917,13 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 4,894, leaders 4,583 -> 4,945, cities 4,776 -> 5,028, items 5,987
         // -> 6,030, world 4,583 -> 4,895. The first parting is units on
         // 4892: range 4793, record 171 (who=1, slot 343, TI 273),
-        // `orders.count` ours 1, theirs 0.
+        // `orders.count` ours 1, theirs 0. Item 4787's `find_new_target`
+        // moves it past that parting alone: ammo 4,898 -> 4,895, items
+        // 6,030 -> 6,006, ours' end none -> 5830.
         moved: Some(Score {
             states: 6085,
             agreed: [
-                4892, 4936, 6085, 4898, 5205, 4964, 4894, 4945, 5028, 6030, 5361, 4895,
+                4892, 4936, 6085, 4895, 5205, 4964, 4894, 4945, 5028, 6006, 5361, 4895,
             ],
             first: &[
                 ("units", (4892, Some(2708082632), 2554332937)),
@@ -17927,7 +17938,7 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
                 ("goods", (5361, Some(713652352), 497121394)),
                 ("world", (4895, Some(2960476869), 3380365964)),
             ],
-            over: None,
+            over: Some(5830),
         }),
     }),
     // run1795
