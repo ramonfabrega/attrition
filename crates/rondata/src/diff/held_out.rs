@@ -5818,6 +5818,83 @@ pub(crate) mod tests {
         assert!(seen > 60, "records 92, 100, 116's ranges on 4812: {seen}");
     }
 
+    /// **Row 93's Flamethrowers hold the one attack their search finds**
+    /// (item 4787, `docs/RECGAME.md` §13.3): run1799, the ranges take of
+    /// row 93's file. On 4816 who=1's `1/93`, `1/98` and `1/106` (TI 131,
+    /// Flamethrower, land, Aggressive) drop their head `ATTACK 2/88` in
+    /// `Unit::fight@005fd4d0`'s invalid-target arm over two more and a
+    /// `MOVE`. The arm is `find_new_target` whole, and
+    /// `find_nearby_target`'s add is `QUEUE_NEW` for a stance that is not
+    /// `DEFENSIVE`, so theirs hold one `ATTACK` on 4817 and path length 0.
+    /// Every units range of records 93, 98 and 106 on 4817, ours against
+    /// theirs at the same index: red on the tree before the fix on the
+    /// range count, ours 10113, theirs 10068.
+    #[test]
+    fn row_93_s_flamethrowers_hold_the_one_attack_their_search_finds_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run1799/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        while built.sim.frame < 4816 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        for o in [93, 98, 106] {
+            let u = built.sim.unit_by_o(1, o).expect("the Flamethrower");
+            let ty = built.sim.units[u].ty.expect("a type");
+            assert_eq!(
+                (
+                    built.sim.tables.unit_types[ty].type_index,
+                    built.sim.units[u].kind.domain,
+                    built.sim.tables.unit_types[ty].combat.attack != 0,
+                ),
+                (131, sim::territory::attrition::Domain::Land, true),
+                "1/{o} on 4816"
+            );
+        }
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        let set = record.first_of(4816).expect("the state's set").clone();
+        let all = record.ranges(&set).expect("the set's ranges");
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let ours = lines[0].as_ref().expect("units");
+        let theirs: Vec<_> = all.iter().filter(|r| r.line == 0).collect();
+        assert_eq!(ours.ranges.len(), theirs.len(), "units ranges on 4817");
+        let mut seen = 0;
+        for (j, a) in ours
+            .ranges
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| [93, 98, 106].contains(&a.record))
+        {
+            assert_eq!(
+                a.bytes, theirs[j].bytes,
+                "units range {j} on 4817, record {} {}",
+                a.record, a.field
+            );
+            seen += 1;
+        }
+        assert!(seen > 60, "records 93, 98, 106's ranges on 4817: {seen}");
+    }
+
     #[test]
     fn row_83_s_artillery_keeps_its_group_s_attack_move_under_a_re_search_on_run1784_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
