@@ -140,6 +140,15 @@ pub fn find_muster_spot_steps<V: MusterView>(v: &mut V) -> bool {
                             f = v.find_building(i);
                         }
                     }
+                    if std::env::var_os("RON_PROBE_4794").is_some() {
+                        eprintln!(
+                            "PROBE4794 muster who {who} tw {tw} slot {} elem {i} cell {:?} f {f} found {:?} siege {}",
+                            v.slot(),
+                            v.elem_cell(i),
+                            if f >= 0 { Some(v.found_cell(f)) } else { None },
+                            v.siege()
+                        );
+                    }
                     if f >= 0 && v.found_row_ok() {
                         let (fx, fy) = v.found_cell(f);
                         v.set_muster(fx, fy);
@@ -513,6 +522,9 @@ impl MusterView for SimMuster<'_> {
     }
     fn find_combat(&mut self, i: i32) -> i32 {
         let p = self.elems[i as usize].pos;
+        if std::env::var_os("RON_PROBE_4794").is_some() {
+            eprintln!("PROBE4794 find_combat elem {i} b {:?} at {:?} frame {}", self.elems[i as usize].b, p, self.sim.frame);
+        }
         // `FILTER_DOMAIN, 0` (item 4159's sixth residue): run1075's staged
         // ship `0/20` beside a damaged building of who=1's capital hurried
         // army 0 on its 2300 tick in this crate alone.
@@ -531,6 +543,21 @@ impl MusterView for SimMuster<'_> {
         let Some(b) = e.b else {
             return -1;
         };
+        if std::env::var_os("RON_PROBE_4794").is_some() {
+            for (k, u) in self.sim.units.iter().enumerate() {
+                if u.alive() && u.combat.target == Some(Obj::Building(b)) {
+                    eprintln!(
+                        "PROBE4794 find_target cand {}/{} slot {k} at {:?} dist {} land {} enemy {}",
+                        u.owner,
+                        u.index,
+                        u.pos,
+                        vector_dist((u.pos.x - p.x).abs(), (u.pos.y - p.y).abs()),
+                        u.kind.domain == crate::territory::attrition::Domain::Land,
+                        self.sim.is_enemy(who, u.owner)
+                    );
+                }
+            }
+        }
         let found = self.sim.units.iter().position(|u| {
             u.alive()
                 && u.on_map
