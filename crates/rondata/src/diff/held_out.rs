@@ -19197,10 +19197,16 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // 4,920, cities 4,644 -> 4,920, items 7,303 -> 9,971, goods 4,746 ->
         // 5,191, world 4,568 -> 4,916. The first parting moves 4568 -> 4885,
         // on world.
+        // Moved by item 4808 (`capture_city`'s `local_98` pass: every swapped
+        // building `Wall::mask_me(1, REGEN_SIMPLE)`, its ring laid again and
+        // a gatherer's footprint cleared of road): world range 3624's mask on
+        // 4885, bytes 52216..52222 ours 0x00, theirs 0x10, agrees. World
+        // 4,916 -> 4,922 (first 4885 -> 4922). The first parting moves 4885
+        // -> 4890, on ammo; the base's tree prints 4885.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4921, 4921, 12001, 4891, 4937, 4920, 4921, 4920, 4920, 9971, 5191, 4916,
+                4921, 4921, 12001, 4891, 4937, 4920, 4921, 4920, 4920, 9971, 5191, 4922,
             ],
             first: &[
                 ("units", (4921, Some(801788224), 3823659861)),
@@ -19213,7 +19219,7 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
                 ("cities", (4920, Some(1992580013), 2116377622)),
                 ("items", (6208, Some(3506767995), 3512535165)),
                 ("goods", (5088, Some(2145514060), 2226254414)),
-                ("world", (4885, Some(1464129287), 92919623)),
+                ("world", (4922, Some(2593587608), 2599092632)),
             ],
             over: None,
         }),
