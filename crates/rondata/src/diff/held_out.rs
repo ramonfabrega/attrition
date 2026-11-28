@@ -17149,16 +17149,25 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // the tree that carries both: ammo 5,368 -> 5,630 (first 5039 ->
         // 5512; the record on 5039 is not read); no other line moves. The
         // first parting moves 5039 -> 5275 (deaths).
+        // Then item 4757 (`Ammo::do_damage@00678060`'s splash walks spiral
+        // cells and each cell's chain from its head, not the units vector):
+        // on 5274 who=1's Fire Raft `1/139` (TI 334, sea) sinks who=2's
+        // Transport Barges `2/192` and `2/180` (TI 320, sea), both in cell
+        // (19, 14) and chained `2/192` first, and ours pools `2/192`'s death
+        // in slot 1 as theirs (run1847: deaths record 1 on 5275, `o` ours
+        // 180, theirs 192, x 14976 / 15216, anim 18 both; record 2 the
+        // other way). Deaths 5,457 -> 5,531, first 5275 -> 5517; the row's
+        // first parting moves 5275 -> 5499 (units).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                5499, 5514, 12001, 5630, 5457, 5513, 5501, 5523, 5629, 10946, 5693, 5501,
+                5499, 5514, 12001, 5630, 5531, 5513, 5501, 5523, 5629, 10946, 5693, 5501,
             ],
             first: &[
                 ("units", (5499, Some(4053032274), 3307776702)),
                 ("builds", (5507, Some(140029691), 1669115254)),
                 ("ammo", (5512, Some(2120340522), 450876583)),
-                ("deaths", (5275, Some(2141760897), 2623450497)),
+                ("deaths", (5517, Some(1782577205), 1831204918)),
                 ("groups", (5513, Some(3842449435), 4008779876)),
                 ("guys", (5501, Some(3952932943), 788265010)),
                 ("leaders", (5511, Some(2652146910), 3271396573)),

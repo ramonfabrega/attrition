@@ -229,6 +229,37 @@ fn a_self_destructing_shooter_splashes_from_the_shot_s_middle() {
     }
 }
 
+/// **A splash strikes a cell's objects in its chain's order, not by
+/// slot** (item 4757, `docs/RECGAME.md` §13.2; `Ammo::do_damage@00678060`
+/// `678730`..`678b50`): the walk takes each spiral cell's head and then
+/// every object's `down`. run1847's 5274: who=1's Fire Raft `1/139`
+/// sinks who=2's barges `2/192` and `2/180` in one cell, `2/192` at the
+/// head, and theirs strikes (and pools the death of) `2/192` first. Here
+/// two enemies share a cell, the later slot threaded last and so at the
+/// head, and a third two cells off is met after the centre's cell. Made
+/// to fail with the index walk restored.
+#[test]
+fn a_splash_strikes_a_cell_s_chain_head_first() {
+    let (mut sim, ty) = at_war();
+    let me = put(&mut sim, 0, ty, Pos::new(1000, 1000));
+    let far = put(&mut sim, 1, ty, Pos::new(3000 + 768, 3000));
+    let low = put(&mut sim, 1, ty, Pos::new(3000, 3000));
+    let high = put(&mut sim, 1, ty, Pos::new(3010, 3010));
+    assert_eq!(
+        sim.object_chain(Pos::new(3000, 3000).cell()),
+        vec![Obj::Unit(high), Obj::Unit(low)],
+        "the later threaded heads the cell"
+    );
+    let p = round(&sim, me, None, Pos::new(3000, 3000), 4);
+    sim.land(p, 5274);
+    let struck: Vec<Obj> = sim.combat.hits.iter().map(|h| h.target).collect();
+    assert_eq!(
+        struck,
+        vec![Obj::Unit(high), Obj::Unit(low), Obj::Unit(far)],
+        "the centre's chain head first, then the spiral's next cell"
+    );
+}
+
 /// **A round whose target is gone lands as a ground round** (item
 /// 3829, `Ammo::do_damage@00678060`'s first test, `docs/GOLDEN.md`
 /// §152.12): an air round on a plane that died in flight splashes no
