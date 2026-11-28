@@ -542,49 +542,12 @@ impl Sim {
         // time its captain retargets.
         if !self.units[u].captain && self.units[u].collide_frame < frame - 1 {
             let cap = self.squad_captain(u);
-            if std::env::var("RON_PROBE_4810_BT").is_ok_and(|v| {
-                v == format!("{}/{}@{}", self.units[u].owner, self.units[u].index, self.frame)
-            }) {
-                let ct = self.action_attack_target(cap);
-                let vt = ct.and_then(|(t, _)| t).map(|t| {
-                    let tb = match t {
-                        Obj::Building(b) => format!(
-                            "building TI {} owner {} o {} health {} pos {:?}",
-                            self.buildings[b].ty.map_or(-1, |t| self.tables.build_types[t].ident as i64),
-                            self.buildings[b].owner,
-                            self.buildings[b].index,
-                            self.buildings[b].health,
-                            self.buildings[b].pos
-                        ),
-                        Obj::Unit(v) => format!("unit {}/{}", self.units[v].owner, self.units[v].index),
-                    };
-                    (tb, self.valid_target(me, t), self.is_in_range(me, t))
-                });
-                eprintln!(
-                    "MIRROR f{} u {}/{} cap {}/{} captain {} cf {} entry {:?} cap_target {:?} valid/in_range {:?} stance {:?}",
-                    self.frame,
-                    self.units[u].owner,
-                    self.units[u].index,
-                    self.units[cap].owner,
-                    self.units[cap].index,
-                    self.units[u].captain,
-                    self.units[u].collide_frame,
-                    entry,
-                    ct,
-                    vt,
-                    state.stance
-                );
-            }
             // The captain's pair is its action order's (`get_action`'s
             // `+0xcc`, [`Self::action_attack_target`]), and "not the one this unit
             // names" is against `fight`'s own `(ox, whom)` arguments
             // (`5fd5a0`: `local_14 != param_1 || local_18 != param_2`),
             // the order's pair at entry (item 4771).
-            let skip = std::env::var("RON_PROBE_4810_SKIP").is_ok_and(|v| {
-                v == format!("{}/{}@{}", self.units[u].owner, self.units[u].index, self.frame)
-            });
             if cap != u
-                && !skip
                 && let Some((Some(t), _)) = self.action_attack_target(cap)
                 && Some({
                     let (ox, whom, _) = self.attack_target_id(t);

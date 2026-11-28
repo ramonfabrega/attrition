@@ -292,7 +292,6 @@ impl Sim {
     /// `param_1 == 0`); the gather arm's `remove_gatherer` is gated on
     /// nothing but the building (§3.2, `docs/GOLDEN.md` §52).
     pub(super) fn kill_order(&mut self, u: usize, closing: bool) {
-        self.probe_4810_bt(u, "kill_order");
         let Some(order) = self.units[u].orders.front().copied() else {
             return;
         };
@@ -731,7 +730,6 @@ impl Sim {
 
     /// Retarget the current attack without rewriting other orders in the queue.
     pub(crate) fn set_attack_target(&mut self, u: usize, target: Option<Obj>) {
-        self.probe_4810_bt(u, "set_attack_target");
         let id = target.map(|t| self.attack_target_id(t));
         if let Some(k) = self.action_of(u)
             && let Body::Attack(a) = &mut self.units[u].orders[k].body
@@ -740,24 +738,6 @@ impl Sim {
             a.cleared_uid = None;
         }
         self.units[u].combat.target = target;
-    }
-
-    /// Item 4810's probe: a backtrace for one unit on one frame.
-    pub(crate) fn probe_4810_bt(&self, u: usize, what: &str) {
-        let Ok(spec) = std::env::var("RON_PROBE_4810_BT") else {
-            return;
-        };
-        let x = &self.units[u];
-        if spec == format!("{}/{}@{}", x.owner, x.index, self.frame) {
-            eprintln!(
-                "BT {what} f{} {}/{} orders {:?}\n{}",
-                self.frame,
-                x.owner,
-                x.index,
-                x.orders,
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
     }
 
     pub(crate) fn set_attack_mandatory(&mut self, u: usize, mandatory: bool) {
@@ -778,7 +758,6 @@ impl Sim {
         mandatory: bool,
         action: bool,
     ) {
-        self.probe_4810_bt(u, "add_attack_order");
         if pos == QueuePos::New {
             self.units[u].path.clear();
             self.close_orders(u);
