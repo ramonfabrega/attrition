@@ -292,6 +292,20 @@ impl Sim {
     /// `param_1 == 0`); the gather arm's `remove_gatherer` is gated on
     /// nothing but the building (§3.2, `docs/GOLDEN.md` §52).
     pub(super) fn kill_order(&mut self, u: usize, closing: bool) {
+        if std::env::var_os("RON_PROBE_4787").is_some()
+            && (4815..=4817).contains(&self.frame)
+            && self.units[u].owner == 1
+            && [93, 98, 106].contains(&self.units[u].index)
+        {
+            eprintln!(
+                "PROBE4787 f{} {} 1/{} orders {}\n{}",
+                self.frame,
+                format!("kill closing {closing} head {:?}", self.units[u].orders.front().map(|o| o.body)),
+                self.units[u].index,
+                self.units[u].orders.len(),
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         let Some(order) = self.units[u].orders.front().copied() else {
             return;
         };
@@ -748,6 +762,20 @@ impl Sim {
         mandatory: bool,
         action: bool,
     ) {
+        if std::env::var_os("RON_PROBE_4787").is_some()
+            && (4815..=4817).contains(&self.frame)
+            && self.units[u].owner == 1
+            && [93, 98, 106].contains(&self.units[u].index)
+        {
+            eprintln!(
+                "PROBE4787 f{} {} 1/{} orders {}\n{}",
+                self.frame,
+                format!("attack {target:?} {pos:?} mand {mandatory} action {action}"),
+                self.units[u].index,
+                self.units[u].orders.len(),
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         if pos == QueuePos::New {
             self.units[u].path.clear();
             self.close_orders(u);

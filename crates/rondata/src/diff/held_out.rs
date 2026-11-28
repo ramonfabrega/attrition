@@ -5819,6 +5819,34 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn probe_4787_row_93_on_4817() {
+        if std::env::var_os("RON_PROBE_4787").is_none() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            return;
+        };
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 4818 {
+            if built.sim.frame >= 4814 {
+                for o in [93, 98, 106] {
+                    if let Some(u) = built.sim.unit_by_o(1, o) {
+                        crate::diff::harness::debug_unit(&built, &built.sim.units[u], built.sim.frame);
+                    }
+                }
+            }
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+    }
+
+    #[test]
     fn row_83_s_artillery_keeps_its_group_s_attack_move_under_a_re_search_on_run1784_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
             return;
