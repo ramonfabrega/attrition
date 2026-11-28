@@ -2295,6 +2295,15 @@ impl Sim {
                 g0.map(|g| (g.gpiece, g.anim, g.last_time, g.cur_time, g.turret.node_flags)),
                 g0.and_then(|g| self.roster.art.releases.get(&g.gpiece).and_then(|m| m.get(&g.anim)).cloned()),
             );
+            if let Some(crate::combat::Obj::Unit(t)) = target {
+                eprintln!(
+                    "PROBE4804 copy slot {t}: {}/{} uid {} live {}",
+                    self.units[t].owner,
+                    self.units[t].index,
+                    self.obj_uid(crate::combat::Obj::Unit(t)),
+                    self.slot_live(crate::combat::Obj::Unit(t))
+                );
+            }
         }
         let refused = target.is_some_and(|t| match t {
             crate::combat::Obj::Unit(_) => !self.slot_live(t),
