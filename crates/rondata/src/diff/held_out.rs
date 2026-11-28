@@ -9183,54 +9183,6 @@ pub(crate) mod tests {
         }
     }
 
-    #[test]
-    fn probe_4756() {
-        if std::env::var("RON_PROBE_4756").is_err() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(&SEVENTH, 4) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 88's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame < 4569 {
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
-            if built.sim.frame >= 4565 {
-                let s = &built.sim;
-                let u = s.units.iter().rposition(|u| u.owner == 2 && u.index == 38).unwrap();
-                let b = s.buildings.iter().rposition(|b| b.owner == 2 && b.index == 2014).unwrap();
-                let un = &s.units[u];
-                let bd = &s.buildings[b];
-                eprintln!(
-                    "P f{} u38 pos {:?} on_map {} inside {:?} orders {:?} | b2014 ty {:?} pos {:?} alive {} active {} garrison {:?} limit {} inside {} adj {} hits {} dmg {}",
-                    s.frame, un.pos, un.on_map, un.inside, un.orders, bd.ty, bd.pos, bd.alive, bd.active,
-                    bd.garrison, s.garrison_limit(b), s.num_inside(b), s.adjacent_to(u, b), bd.hits_now(), bd.damage
-                );
-                for &g in &bd.garrison {
-                    let x = &s.units[g];
-                    let t = x.ty.map(|t| &s.tables.unit_types[t]);
-                    eprintln!(
-                        "P   occ #{g} {}/{} alive {} decoy {} inside {:?} ty {:?} name {:?} pop {:?} gov {:?} captain {} squad {:?}",
-                        x.owner, x.index, x.alive(), x.decoy, x.inside, x.ty,
-                        t.map(|t| t.type_index), t.map(|t| t.price.pop), t.map(|t| t.garrison.gov_hero),
-                        x.combat.captain, ()
-                    );
-                }
-                let bt = &s.tables.build_types[bd.ty.unwrap()];
-                eprintln!("P   b2014 type {:?} garrison_max {} limit {}", bt.ident, bt.garrison_max, s.garrison_limit(b));
-                let mut c = built.sim.clone();
-                eprintln!("P f{} garrison() on a clone: {:?}", s.frame, c.garrison(u, b));
-            }
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-    }
-
     /// **Row 43's Slinger stones leave from piece 736's sockets** (item
     /// 4547, `docs/RECGAME.md` §12.3): run1787, the ranges take of row 43's
     /// file. who=2's Slingers `2/30` and `2/29` (TI 82, land, piece 736,
