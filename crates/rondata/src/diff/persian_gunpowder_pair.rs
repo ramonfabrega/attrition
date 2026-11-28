@@ -453,7 +453,8 @@ fn persian_gunpowder_pair_run1387_s_word_frame_is_widened_whole() {
     // `cur_time` 17 against 18, parked 3713a), and `SITE[2..4].reg` on 4976.
     // Item 4435: 143 -> 118, a transport's birth `form` 0, `Unit::init`'s (`transport_boat`).
     // Item 4448: 118 -> 117, a bumped guard's `update_action` (`detect_unit_collision`'s `0xc` arm).
-    pin_eq!(w.firsts.len(), 117, "run1387 baseline");
+    // Item 4787: 117 -> 114, `fight`'s dropped attack is `find_new_target` whole (`QUEUE_NEW` unless `DEFENSIVE`).
+    pin_eq!(w.firsts.len(), 114, "run1387 baseline");
     pin_eq!(w.rounds_read, (5, 5), "the rounds read");
     pin_eq!(w.rounds.len(), 0, "the rounds that part");
 }
@@ -515,7 +516,8 @@ fn persian_gunpowder_pair_run1390_s_closing_frame_is_widened_whole() {
     // `order:group.id` 5658907 against 5658909 from 5652.
     // Item 4435: 152 -> 137, a transport's birth `form` 0, `Unit::init`'s (`transport_boat`).
     // Item 4448: 137 -> 131, a bumped guard's `update_action` (`detect_unit_collision`'s `0xc` arm).
-    pin_eq!(w.firsts.len(), 131, "run1390 baseline");
+    // Item 4787: 131 -> 100, `fight`'s dropped attack is `find_new_target` whole (`QUEUE_NEW` unless `DEFENSIVE`).
+    pin_eq!(w.firsts.len(), 100, "run1390 baseline");
     pin_eq!(w.rounds_read, (219, 219), "the rounds read");
     // Every round, both directions: 219 a side, 40 parting — the six
     // Bombards' (TI 267, piece 1977) launches from `1/73`, `1/76`, `1/86`,

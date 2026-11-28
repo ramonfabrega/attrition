@@ -1053,16 +1053,6 @@ impl Sim {
             _ => {}
         }
     }
-
-    /// `GatherOrder::non_flat_gather` as `Unit::add_gather_order` lays it on
-    /// building `b`: a gather type (`build_flags & 0x40`) that is not flat
-    /// and not a University — the same test that gives `dist_mod` its 4 or
-    /// 10 (`docs/ORDERS.md` §6.2).
-    fn gather_is_non_flat(&self, b: usize) -> bool {
-        self.is_gather_type(b)
-            && !self.is_flat(b)
-            && self.building_ident(b) != crate::cities::build::Ident::University
-    }
 }
 
 /// **An `AirPatrolOrder` array's `size`** (`SimpleArray<Coord>`, `+0xc` and

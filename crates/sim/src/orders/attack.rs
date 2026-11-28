@@ -619,29 +619,29 @@ impl Sim {
                 self.units[u].waiting += 2;
                 return false;
             }
-            // `find_new_target`: the order dropped, then
+            // `find_new_target(this, NULL, 0)` whole (`fight@005fd4d0:213`,
+            // [`Self::find_new_target`]): `repath`, the order dropped, then
             // `find_melee_target(−1, NULL, 0, 1, 0)`, **whose head is the
             // squad's** (item 1089, `docs/COMBAT.md` §79). A follower takes
             // its captain's `ATTACK` target with no search, and finds
             // nothing when its captain is not attacking; a captain, or a
             // follower whose captain's target it may not take, searches.
             //
+            // **The search's add is `find_nearby_target`'s**
+            // ([`Self::nearby_add`], item 4787, `docs/COMBAT.md` §21.10):
+            // `QUEUE_FIRST` under an attack-move or for a `DEFENSIVE`
+            // unit, `QUEUE_NEW` for every other stance. Row 93's
+            // Flamethrowers `1/93`, `1/98` and `1/106` (TI 131, Aggressive)
+            // drop `ATTACK 2/88` on 4816 under two more and a `MOVE`; theirs
+            // hold the one `ATTACK` they find on 4817, where a `QUEUE_FIRST`
+            // add here kept the three beneath it.
+            //
             // **And its defensive-post arm** (`bVar3`, item 3784,
-            // `docs/GOLDEN.md` §149.10): `LAB_005fdb9e` calls
-            // `find_new_target` whole, so a `DEFENSIVE` unit whose dead
+            // `docs/GOLDEN.md` §149.10): a `DEFENSIVE` unit whose dead
             // target ends its attack keeps its post in what it finds or
             // walks home to it ([`Self::keep_def_post`]). run1413's Dragoon
             // `2/20` stands back on its post (14808, 16968) on block 1001.
-            let post = if state.stance == combat::Stance::Defensive {
-                self.def_post(u)
-            } else {
-                None
-            };
-            self.kill_current_order(u);
-            let found = self.find_melee_target_added(u);
-            if let Some(p) = post {
-                self.keep_def_post(u, found.is_some(), p);
-            }
+            self.find_new_target(u, false);
             // **The frozen frame's mark** (item 502, `docs/COMBAT.md`
             // §43.2). `Unit::fight@005fd4d0`'s invalid-target branch ends
             // at `LAB_005fdb9e`, and its tail is

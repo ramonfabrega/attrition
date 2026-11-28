@@ -2018,7 +2018,7 @@ On 4167 ammo range 1, record 0 is who=2's `2/50`, an Infantry (TI 102, land) on 
 
 ### 14.3 Row 48
 
-Open: units part on 5940 (~~ammo 5607~~, 4759). run1806 holds sums.
+Open: units 8417 (~~5940~~, 4615; ~~ammo 5607~~, 4759). run1806 holds sums.
 
 ### 14.4 Row 88
 
