@@ -802,6 +802,18 @@ and the general shape of the contribution is `per-gatherer rate × gatherers`,
 with the per-gatherer rate scaled by the city's enhancer for that resource
 before the multiply.
 
+**A camp pays at most its live slots** (item 4615). `calc_gather@00639e40`'s
+circle arm re-walks the building's own `gather_from` with the cell-owner
+test, rounds to slots, adds the French term, and pays
+`min(min(slots, gatherers), 2 × total_gather_access) × per_gatherer`
+(`:516`–`:546`). A chain is normally filled to `gather_max`, so the cap
+bites only when a list re-finds short under a full chain. Ours caps the
+Woodcutter in `Sim::site_of`. *Diff-backed*: run1848's 7176
+(`docs/RECGAME.md` §14.3), who=1's camp 2059 with four arrived gatherers on
+three slots, timber `income` 5120 in ours against 4960. The mine arm caps
+the same way (`:830`–`:846`) but is left uncapped here: `mine_slots`
+carries no `german_miners`, `taj_farms` or `kremlin_farms`.
+
 Where the per-gatherer rate comes from depends on which of four branches the
 building takes, and **only three of them are the land-independent constant this
 document originally described**:
@@ -1697,6 +1709,8 @@ far as anything read goes they are as dead as `calc_support`.
 ---
 
 ## What is not established
+
+- **The mine's slot cap** (item 4615): `calc_gather`'s mine arm pays `min(max(slots, 0), gatherers)`, the Inca wealth on the capped count; ours pays every arrived miner, since `mine_slots` lacks the nation and wonder terms the cap would need. No capture has a mine with more arrived miners than its range's size.
 
 - ~~**How many gatherers a building has, and how many it may have.**~~ **The
   slot count is read and implemented, 2026-08-24** — `crates/sim/src/economy/gather.rs`,
