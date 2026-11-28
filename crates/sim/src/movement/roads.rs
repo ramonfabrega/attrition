@@ -292,8 +292,8 @@ impl Sim {
     }
 
     /// **`place_roads(…, 1, REGEN_SIMPLE)`: the ring laid, and nothing
-    /// searched** (item 4808, `docs/RECGAME.md` §7.1). `Cities::capture_city@
-    /// 00733380:1117`–`:1131` remasks every building it swapped with
+    /// searched** (item 4808, `docs/RECGAME.md` §7.1). `Cities::capture_city`'s
+    /// lines 1117–1131 remask every building it swapped with
     /// `Wall::mask_me(1, REGEN_SIMPLE)`, and `BuildType::mask_me@006312a0`'s
     /// tail hands `REGEN_SIMPLE` on: the same three arms and ring as
     /// [`Sim::unplace_roads`], each tile given `set_road_at(…, 1, 0, 0)`;

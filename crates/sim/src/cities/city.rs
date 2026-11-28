@@ -2156,7 +2156,7 @@ impl Sim {
 
     /// `Wall::mask_me` → `BuildType::mask_me`: the footprint marked (or
     /// unmarked) and, for a city, its radius.
-    fn mask_building(&mut self, b: usize, on: bool) {
+    pub(crate) fn mask_building(&mut self, b: usize, on: bool) {
         let Some(ty) = self.buildings[b].ty else {
             return;
         };
@@ -3327,8 +3327,7 @@ impl Sim {
             let head = capture_city_steps(&mut view, a, c, o);
             (head, view.to_close, view.masks)
         };
-        let newcity = head.newcity;
-        let mut base = head.base;
+        let (newcity, mut base) = (head.newcity, head.base);
         let mut to_close: Vec<usize> = to_close;
         if newcity.is_none() {
             base = 0;
@@ -3374,23 +3373,7 @@ impl Sim {
         // frame 3644, and theirs' state 3645 has it at the tail of who=2's
         // city 1, `2/2029`'s `city_down` 2036, where a cleared list left it
         // on the dead slot 2.
-        // **`capture_city@00733380:1117`–`:1131`, `local_98`: every swapped
-        // building remasked, `Wall::mask_me(1, REGEN_SIMPLE)`** (item 4808,
-        // `docs/RECGAME.md` §7.1), after the closes and before
-        // `City::close`. A transfer's close is reason 5, which skips
-        // `Wall::close`'s unmask (`0063f6e0:86`), so the footprint was never
-        // cleared — but `BuildType::mask_me@006312a0`'s arms run again on
-        // the copy: a gatherer's footprint loses the road a neighbour's
-        // ring laid over it (`set_road_at(…, 0, 0, 0)`), and the ring is
-        // laid again. The sample's Farm `3/2066`, taken with city `0/2008`
-        // on 15968, clears the road on tiles (92, 181) and (93, 181), as
-        // theirs.
-        for n in masks {
-            if self.buildings[n].alive {
-                self.mask_building(n, true);
-                self.place_ring_roads(n);
-            }
-        }
+        self.remask_swapped(masks);
         if self.cities.cities[c].alive {
             self.close_city(c, Some(a));
         }
