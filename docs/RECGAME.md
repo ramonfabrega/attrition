@@ -757,6 +757,20 @@ byte itself (`610cf8`..`610d14`). The first parting moves 15666 →
 game parted since 15954.
 [Decoy](journal/2026-11-28-item-4716.md)
 
+The ammo round of 15950 is player 3's Asian Carabineer `3/101` (TI 190,
+piece 1196, `CARBINEER-ASIAN-AGE0`) at (22872, 34296) firing on `0/13`.
+That piece had no release row (parked 4656a), so ours launched from the
+hull's square at z 509, while the original launched from the muzzle at
+(22797, 34325), z 784. `init_position` on run1579's packet writes the
+piece's three attack keys: the pivot rows are 844's and the muzzle rows
+are its own. `get_position`'s pivot arm agrees on all 3 × 361 × 256
+cells, with 15 `float_lands`. On 15953 `0/13`'s `damage_frame` is 15952
+and its `damage_o` 101 on both sides. The first parting moves 15950 →
+15953 (units, guys, world) and ammo moves to 15962. Items 16948 → 21044:
+the fall closes. Draws hold at 15951. *Diff-backed* by the sample's lines
+and by `the_original_s_release_agrees_on_every_cell_for_item_4801`.
+[Muzzle](journal/2026-11-28-item-4801.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte
