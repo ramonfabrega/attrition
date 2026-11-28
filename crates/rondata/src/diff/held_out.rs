@@ -9211,6 +9211,18 @@ pub(crate) mod tests {
                     s.frame, un.pos, un.on_map, un.inside, un.orders, bd.ty, bd.pos, bd.alive, bd.active,
                     bd.garrison, s.garrison_limit(b), s.num_inside(b), s.adjacent_to(u, b), bd.hits_now(), bd.damage
                 );
+                for &g in &bd.garrison {
+                    let x = &s.units[g];
+                    let t = x.ty.map(|t| &s.tables.unit_types[t]);
+                    eprintln!(
+                        "P   occ #{g} {}/{} alive {} decoy {} inside {:?} ty {:?} name {:?} pop {:?} gov {:?} captain {} squad {:?}",
+                        x.owner, x.index, x.alive(), x.decoy, x.inside, x.ty,
+                        t.map(|t| t.name.clone()), t.map(|t| t.price.pop), t.map(|t| t.garrison.gov_hero),
+                        x.combat.captain, s.squad_of(g)
+                    );
+                }
+                let bt = &s.tables.build_types[bd.ty.unwrap()];
+                eprintln!("P   b2014 type {:?} garrison_max {} level {}", bt.name, bt.garrison_max, s.cities.nation[2].fort_garrison_level);
                 let mut c = built.sim.clone();
                 eprintln!("P f{} garrison() on a clone: {:?}", s.frame, c.garrison(u, b));
             }
