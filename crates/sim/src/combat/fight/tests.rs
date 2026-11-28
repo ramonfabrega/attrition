@@ -8064,3 +8064,71 @@ fn a_chaser_stands_off_its_head_order_s_target_not_its_copy() {
         "the chase stands off the ordered foe, {dest:?}"
     );
 }
+
+/// **`fight`'s invalid-target arm is `find_new_target` whole** (item 4787,
+/// `Unit::fight@005fd4d0:213`), so its search's add is
+/// `Object::find_nearby_target@00648da0:551`–`611`'s: `QUEUE_NEW` for a unit
+/// whose stance is not `DEFENSIVE` and whose head is no attack-move, and
+/// `QUEUE_FIRST` for a `DEFENSIVE` one. A unit whose head `ATTACK` names an
+/// invalid target, over a second `ATTACK` and a `MOVE`, finds the foe beside
+/// it: Aggressive, it holds that one attack; Defensive, the two beneath stay.
+/// Row 93's Flamethrowers `1/93`, `1/98` and `1/106` (TI 131, Aggressive) on
+/// run1799's 4816 drop `ATTACK 2/88` and hold one `ATTACK` on 4817, as theirs.
+#[test]
+fn a_dropped_attack_s_search_clears_the_queue_unless_defensive() {
+    for (stance, kept) in [
+        (combat::Stance::Aggressive, 1),
+        (combat::Stance::Defensive, 3),
+    ] {
+        let (mut sim, _) = at_war();
+        let rifle = sim.add_unit_type(crate::UnitType {
+            hits: 100,
+            combat: Profile {
+                attack: 15,
+                max_range: 4,
+                uber_size: 1,
+                ..Profile::default()
+            },
+            ..crate::UnitType::default()
+        });
+        sim.cities.nation[0].human = true;
+        sim.cities.nation[1].human = false;
+        let at = Pos::new(30 * 0x300 + 0x180, 30 * 0x300 + 0x180);
+        let me = put(&mut sim, 0, rifle, at);
+        let friend = put(&mut sim, 0, rifle, Pos::new(at.x - 0x600, at.y));
+        let near = put(&mut sim, 1, rifle, Pos::new(at.x + 0x300, at.y));
+        let far = put(&mut sim, 1, rifle, Pos::new(at.x, at.y + 0x3000));
+        sim.units[me].combat.stance = stance;
+        sim.add_move_order(
+            me,
+            Pos::new(at.x, at.y - 0x3000),
+            crate::orders::MoveKind::MoveTo,
+            crate::orders::QueuePos::New,
+            false,
+        );
+        sim.add_attack_order(
+            me,
+            Obj::Unit(far),
+            crate::orders::QueuePos::First,
+            false,
+            false,
+        );
+        // A head attack on its own side: `valid_target` refuses it.
+        sim.add_attack_order(
+            me,
+            Obj::Unit(friend),
+            crate::orders::QueuePos::First,
+            false,
+            false,
+        );
+        assert_eq!(sim.units[me].orders.len(), 3, "{stance:?}: the queue laid");
+        sim.do_attack(me, 16);
+        let head = sim.action_attack_target(me).and_then(|(t, _)| t);
+        assert_eq!(
+            (head, sim.units[me].orders.len()),
+            (Some(Obj::Unit(near)), kept),
+            "{stance:?}: {:?}",
+            sim.units[me].orders
+        );
+    }
+}

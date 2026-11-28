@@ -3469,6 +3469,23 @@ and the killer `a_chaser_stands_off_its_head_order_s_target_not_its_copy`.
 **Not established**: the emplaced latch (`fight:81`–`94`) reads the entry
 pair too, and still reads the copy here; no capture on file parts on it.
 
+### 21.10 `fight`'s dropped attack is `find_new_target` whole (item 4787, 2026-11-28)
+
+`Unit::fight@005fd4d0:213` calls `find_new_target(this, NULL, 0)`, which
+repaths, kills the head and searches. The search's add is
+`find_nearby_target@00648da0:551`–`611`'s: `QUEUE_FIRST` under a guard, an
+attack-move head or a `DEFENSIVE` stance, **`QUEUE_NEW`** otherwise.
+`do_attack_fight` spelled it out by hand, with a `QUEUE_FIRST` add and no
+`repath`; it now calls `Sim::find_new_target`. On run1799's 4816 the
+Aggressive Flamethrowers `1/93`, `1/98` and `1/106` (TI 131, land) drop
+`ATTACK 2/88` over two more and a `MOVE`. Units records 93, 98, 106 on
+4817: `orders.count` 4 → 1 and `path.length` 1 → 0, as theirs.
+
+**Diff-backed**: `row_93_s_flamethrowers_hold_the_one_attack_their_search_finds_on_run1799_s_ranges`
+and the killer `a_dropped_attack_s_search_clears_the_queue_unless_defensive`.
+**Not established**: `find_new_target`'s `kill_group_order` arm for a group
+head, which `Sim::find_new_target` answers with `kill_current_order`.
+
 ## 22. Where an arrow starts, measured (item 396, 2026-09-19)
 
 §20.3 left the launch offset open and bounded above, and named the capture
