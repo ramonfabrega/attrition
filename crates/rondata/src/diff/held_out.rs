@@ -8709,66 +8709,6 @@ pub(crate) mod tests {
     /// on the gone `2/88`. Every ammo and units range on 4838..4840 is
     /// theirs, and theirs' record 5 on 4839 is `1/107`'s.
     #[test]
-    fn probe_4805() {
-        if std::env::var_os("RON_PROBE_4805").is_none() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(&SIXTH, 4) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        for sf in 6054i64..=6057 {
-            while built.sim.frame < sf {
-                stream.apply(built.sim.frame as i32, &mut built);
-                built.sim.command().tick();
-            }
-            let car = built
-                .sim
-                .units
-                .iter()
-                .rposition(|u| u.owner == 2 && u.index == 159)
-                .expect("2/159");
-            let un = &built.sim.units[car];
-            eprintln!(
-                "P4805 sf {sf} pos {:?} half {} path {:?} orders {:?} group {:?}",
-                un.pos, un.half_step, un.path, un.orders, un.group_ptr
-            );
-            built.sim.trace.sweep_watch = Some(sim::movement::collide::SweepWatch::new(sf, 2, 159));
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-            let w = built.sim.trace.sweep_watch.take().unwrap();
-            for (at, v) in &w.seen {
-                eprintln!("P4805 sf {sf} at {at:?} verdict {v:?}");
-            }
-            for c in w.seen.iter().flat_map(|(_, v)| v.candidates.iter()) {
-                if let Some(o) = built
-                    .sim
-                    .units
-                    .iter()
-                    .rposition(|u| i32::from(u.owner) == c.who && i32::from(u.index) == c.o)
-                {
-                    let x = &built.sim.units[o];
-                    eprintln!(
-                        "P4805   cand {}/{} TI {:?} pos {:?} group {:?} orders {:?}",
-                        c.who,
-                        c.o,
-                        x.ty.map(|t| built.sim.tables.unit_types[t].type_index),
-                        x.pos,
-                        x.group_ptr,
-                        x.orders
-                    );
-                }
-            }
-        }
-    }
-
-    #[test]
     fn row_93_s_scout_car_fires_at_its_head_order_s_target_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
             return;
