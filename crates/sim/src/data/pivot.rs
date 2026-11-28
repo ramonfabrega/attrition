@@ -4928,6 +4928,70 @@ const RELEASES: &[(i32, i8, u32, Release)] = &[
             float_lands: &[],
         },
     ),
+    // **Piece 1196, the Asian set's Carabineer** (`CARBINEER-ASIAN-AGE0`,
+    // unit type 190; item 4801, parked 4656a, `docs/RECGAME.md` §7.1): its
+    // own `carabineer_asian.bh3`, so its muzzle is not 844's though its
+    // pivot node is. `init_position` on run1579's packet, once per
+    // `<RELEASEEVENT>` (node 4 and node 0 at each attack key), writes the
+    // six entries below; the pivot rows are 844's bit for bit. The 2017
+    // sample's `3/101` loosed its `CHAR_ATTACK2` round of 15950 at `0/13`
+    // from the hull's square (22872, 34296) at 509 here, where run1844's
+    // left the muzzle at (22797, 34325) at 784. `float_lands` from
+    // `get_position`'s pivot arm under unicorn on the same packet at every
+    // cell (`tests::the_original_s_release_agrees_on_every_cell_for_item_4801`).
+    // Its `CHAR_ATTACKWALK` key is not resident on run1579 (4656a).
+    (
+        1196,
+        crate::units::anim::ATTACK1,
+        12,
+        Release {
+            piece: 1196,
+            node: 0,
+            pivot: [4_308_261, -1_638_021, 31_049_999],
+            at: [-3_073_978, -31_664_675, 16_528_938],
+            float_lands: &[
+                (57, 269, 78, 158),
+                (145, 190, 30, 152),
+                (156, 145, 102, 93),
+                (212, 27, 126, -84),
+                (237, 269, -78, -158),
+                (336, 145, -102, -93),
+            ],
+        },
+    ),
+    (
+        1196,
+        crate::units::anim::ATTACK2,
+        13,
+        Release {
+            piece: 1196,
+            node: 0,
+            pivot: [0, 6_483_696, 34_750_904],
+            at: [-8_580_922, -20_044_357, 21_493_877],
+            float_lands: &[(321, 25, -37, 80)],
+        },
+    ),
+    (
+        1196,
+        crate::units::anim::ATTACK3,
+        18,
+        Release {
+            piece: 1196,
+            node: 0,
+            pivot: [0, -1_480_000, 31_049_999],
+            at: [-4_956_824, -31_270_405, 13_000_477],
+            float_lands: &[
+                (45, 278, 67, 142),
+                (92, 309, -126, 99),
+                (135, 8, -77, -142),
+                (155, 145, 117, 90),
+                (182, 309, -99, -126),
+                (225, 278, -67, -142),
+                (272, 309, 126, -99),
+                (315, 8, 77, 142),
+            ],
+        },
+    ),
     // **Item 4559's pivot pieces** (`docs/RECGAME.md` §12.3; DECISIONS 152
     // §3): node-0 rounds the held-out games and the 2017 sample loosed from
     // the figure's own square. The Tank `T34` (198, `T34-DEFAULT-AGE0`,
