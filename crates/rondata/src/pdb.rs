@@ -180,7 +180,7 @@ impl Types {
                 let (size, _) = numeric(b, 8)?;
                 let (_, w, _) = self.shape(u32_at(b, 0)?)?;
                 let size = size as usize;
-                Some((size, w, if w == 0 { 0 } else { size / w }))
+                Some((size, w, size.checked_div(w).unwrap_or(0)))
             }
             LF_STRUCTURE | LF_CLASS => {
                 let (size, _) = numeric(b, 16)?;

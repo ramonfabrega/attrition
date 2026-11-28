@@ -269,7 +269,12 @@ pub fn primes(pe: &crate::pe::Pe) -> Result<Vec<u32>, String> {
         .into_iter()
         .map(|v| v as u32)
         .collect();
-    let prime = |n: u32| n > 1 && (2..).take_while(|d| d * d <= n).all(|d| n % d != 0);
+    let prime = |n: u32| {
+        n > 1
+            && (2..)
+                .take_while(|d| d * d <= n)
+                .all(|d| !n.is_multiple_of(d))
+    };
     if !p.windows(2).all(|w| w[0] < w[1]) || !p.iter().all(|&n| prime(n)) {
         return Err(format!("{PRIMES_VA:#x} does not hold 50 ascending primes"));
     }
@@ -370,7 +375,7 @@ pub fn tribes(
         ]) {
             t[*o..*o + 4].copy_from_slice(&v.to_le_bytes());
         }
-        for (k, slot) in t[graft..size].chunks_exact_mut(4).enumerate() {
+        for (k, slot) in t[graft..size].as_chunks_mut::<4>().0.iter_mut().enumerate() {
             let r = *loaded
                 .unit_tree
                 .get(k)
