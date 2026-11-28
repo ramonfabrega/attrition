@@ -1336,66 +1336,6 @@ parting.~~ Moved by 4497.
 `accuracy` its pool slot's last round left, the Strategic Bomber `1/83`'s
 260 in slot 2 (CHECKSUM §18.2).
 
-### 10.4 What a donor lends, classed (item 4798, 2026-11-28)
-
-The window's `--record` (`crates/client/src/recording.rs`, `Recording::open`)
-takes its header from `from_lobby` (§8.2) with the first finished `.rcx`
-under `--logs` that `donor_serves` accepts. What the donor lends is §8.2's
-"borrowed" column; everything else is computed from the page's choices or
-chosen. The frame-0 `leader_options` is not lent: the window passes its own
-(`Input::leader_options`).
-
-**Classed across the recordings on disk**
-(`what_a_donor_lends_is_classed_across_the_recordings_on_disk`): 48 finished
-with a rules section, the bottle's 47 (two of its 49 are cut, §8.1) and the
-2017 sample. A field is *constant* when it takes one value over all 48, *a
-function of the choices* when one version and one set of option bytes fix
-it, *neither* otherwise.
-
-| field | wire bytes | values | class | from the install today |
-| --- | --- | --- | --- | --- |
-| Game, GameInfo and player markers | 3 | 1 (`16 42 50`) | constant | no (observed, §2) |
-| `Game` +0x554..+0x6e4 run state | 400 | 1 | constant | no (unparsed) |
-| semaphore (`bits` and mask) | 4 + 32 | 1 | constant | no |
-| rules marker | 1 | 1 (`92`) | constant | no |
-| Types stretch | 500,334 | 2 | a function of `STARTING_TECHNOLOGY` (option 16): 3 at 3, 45 at 0 | no |
-| `Constants` +0x00..+0xd40 (and its 4-byte re-walk) | 3,396 | 1 | constant | no |
-| combat table, 493 × 493 | 486,098 | 1 | constant | **yes, 243,049 of 243,049 cells** (`Loaded::table`) |
-| 24 tribes with their markers | 34,392 | 1 | constant | no |
-
-**No field is neither, so the item's first act does not stop it.** The 2017
-build lends the same bytes as the 2024 one in every field, so they come from
-data both builds load, not from the build. The combat table half is
-diff-backed today: the install's composition (`docs/COMBAT.md` §5) equals
-the recordings' cell for cell, seen red with one cell bent.
-
-**What the build costs.** The rules section is 1,024,221 bytes on the wire,
-and the install builds 486,098 of them (47 %) today. What is left:
-
-- the 440 engine bytes (markers, run state, semaphore): constant on two
-  builds, but the run state is still opaque, and naming its fields is a
-  reading of `Game` +0x554..+0x6e4;
-- `Constants`: the loaded `Tuning` block, 848 dwords, from `rules.xml`
-  through the PDB's layout (each field's scale is the loader's, §4.2 step 3);
-- the 24 `Tribe` bodies, 0x598 bytes each, from the tribe data;
-- **the Types stretch, 49 % of the section on its own**: 806 records of
-  loaded type objects, one per class's own `walk_rules_data`, with no class
-  discriminator on the wire (§4.2 step 2). Writing it means rebuilding
-  every loaded field of every type in the loader's construction order.
-
-`rules.dat` at the install root (`docs/FORMATS.md`, unidentified until now)
-is not a way round it. It opens with the rules marker `92` and aligns with
-the recordings' rules section once their name strings are skipped, but its
-`TypeIndex` words sit 193 lower (`0x15f` where the recordings hold `0x220`,
-`0x163` against `0x224`): it is an earlier type set's rules section, written
-without names. The alignment loses sync at its byte 0x2dfb. A scratch probe,
-nothing pinned.
-
-**Not established**: whether the original plays a file whose rules section
-is ours and wrong. Playback trusts the embedded tables, not the XML (§4.2),
-so a wrong byte is expected to part the game, not to refuse the file. The
-original has never been given one.
-
 ## 11. Parity held out, second: eight more lobbies named before the original plays them (item 4462)
 
 DECISIONS 145 §2, 2026-11-20. Rows 10, 30, 50, 70, 90, 110, 130 and 150 of the same order, declared
@@ -2211,3 +2151,63 @@ cherry-picked from the one before and reverted before its gate.
 **A row's `moved` score** is written by `tools/repin_held.py <log> --row N
 --write` from the line the score test prints under `--nocapture`; the
 sentence above the literal stays the landing's to write.
+
+## 16. What a donor lends, classed (item 4798, 2026-11-28)
+
+The window's `--record` (`crates/client/src/recording.rs`, `Recording::open`)
+takes its header from `from_lobby` (§8.2) with the first finished `.rcx`
+under `--logs` that `donor_serves` accepts. What the donor lends is §8.2's
+"borrowed" column; everything else is computed from the page's choices or
+chosen. The frame-0 `leader_options` is not lent: the window passes its own
+(`Input::leader_options`).
+
+**Classed across the recordings on disk**
+(`what_a_donor_lends_is_classed_across_the_recordings_on_disk`): 48 finished
+with a rules section, the bottle's 47 (two of its 49 are cut, §8.1) and the
+2017 sample. A field is *constant* when it takes one value over all 48, *a
+function of the choices* when one version and one set of option bytes fix
+it, *neither* otherwise.
+
+| field | wire bytes | values | class | from the install today |
+| --- | --- | --- | --- | --- |
+| Game, GameInfo and player markers | 3 | 1 (`16 42 50`) | constant | no (observed, §2) |
+| `Game` +0x554..+0x6e4 run state | 400 | 1 | constant | no (unparsed) |
+| semaphore (`bits` and mask) | 4 + 32 | 1 | constant | no |
+| rules marker | 1 | 1 (`92`) | constant | no |
+| Types stretch | 500,334 | 2 | a function of `STARTING_TECHNOLOGY` (option 16): 3 at 3, 45 at 0 | no |
+| `Constants` +0x00..+0xd40 (and its 4-byte re-walk) | 3,396 | 1 | constant | no |
+| combat table, 493 × 493 | 486,098 | 1 | constant | **yes, 243,049 of 243,049 cells** (`Loaded::table`) |
+| 24 tribes with their markers | 34,392 | 1 | constant | no |
+
+**No field is neither, so the item's first act does not stop it.** The 2017
+build lends the same bytes as the 2024 one in every field, so they come from
+data both builds load, not from the build. The combat table half is
+diff-backed today: the install's composition (`docs/COMBAT.md` §5) equals
+the recordings' cell for cell, seen red with one cell bent.
+
+**What the build costs.** The rules section is 1,024,221 bytes on the wire,
+and the install builds 486,098 of them (47 %) today. What is left:
+
+- the 440 engine bytes (markers, run state, semaphore): constant on two
+  builds, but the run state is still opaque, and naming its fields is a
+  reading of `Game` +0x554..+0x6e4;
+- `Constants`: the loaded `Tuning` block, 848 dwords, from `rules.xml`
+  through the PDB's layout (each field's scale is the loader's, §4.2 step 3);
+- the 24 `Tribe` bodies, 0x598 bytes each, from the tribe data;
+- **the Types stretch, 49 % of the section on its own**: 806 records of
+  loaded type objects, one per class's own `walk_rules_data`, with no class
+  discriminator on the wire (§4.2 step 2). Writing it means rebuilding
+  every loaded field of every type in the loader's construction order.
+
+`rules.dat` at the install root (`docs/FORMATS.md`, unidentified until now)
+is not a way round it. It opens with the rules marker `92` and aligns with
+the recordings' rules section once their name strings are skipped, but its
+`TypeIndex` words sit 193 lower (`0x15f` where the recordings hold `0x220`,
+`0x163` against `0x224`): it is an earlier type set's rules section, written
+without names. The alignment loses sync at its byte 0x2dfb. A scratch probe,
+nothing pinned.
+
+**Not established**: whether the original plays a file whose rules section
+is ours and wrong. Playback trusts the embedded tables, not the XML (§4.2),
+so a wrong byte is expected to part the game, not to refuse the file. The
+original has never been given one.

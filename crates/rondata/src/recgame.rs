@@ -1369,10 +1369,10 @@ pub(crate) mod tests {
     }
 
     /// **What a donor lends, classed across the recordings on disk** (item
-    /// 4798, `docs/RECGAME.md` §10.4): every field [`from_lobby`] borrows,
+    /// 4798, `docs/RECGAME.md` §16): every field [`from_lobby`] borrows,
     /// as the number of values it takes over the finished recordings with a
     /// rules section, and whether one version and one set of option bytes
-    /// fix it. Printed as the table §10.4 quotes. Nothing is "neither"
+    /// fix it. Printed as the table §16 quotes. Nothing is "neither"
     /// (48 finished, 2026-11-28): every field is constant but the Types
     /// stretch, which takes two values split by `STARTING_TECHNOLOGY`. And
     /// the one section the install already builds — the 493 × 493 combat
