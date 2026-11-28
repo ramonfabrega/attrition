@@ -8064,3 +8064,55 @@ fn a_chaser_stands_off_its_head_order_s_target_not_its_copy() {
         "the chase stands off the ordered foe, {dest:?}"
     );
 }
+
+/// **`poor_target`'s floor is the type's `role & 0x400`, not its reach**
+/// (item 4791, `docs/RECGAME.md` §14.3): `UnitType::determine_roles@0061c320`
+/// sets the ranged bit on its military arm alone, so an armed type whose
+/// `CAT` is civilian — the Armed Merchant, TI 62, role `0x40100` — chases
+/// against the one-tile floor. run1848's 8416: who=2's Armed Merchant
+/// `2/128` passes over who=1's faster, departing Scout `1/178` 1296 off,
+/// where this crate took it on the reach its `max_range` gave.
+///
+/// The same searcher, the same candidate walking across it three tiles off,
+/// inside a reach of four: a ranged military word answers *not futile*, a
+/// civilian word with the same `max_range` answers *futile*.
+#[test]
+fn an_armed_civilian_s_chase_floor_is_one_tile_whatever_its_reach() {
+    use crate::ai::ai_load::role;
+    let (mut sim, ty) = at_war();
+    let at = Pos::new(30 * 0x300 + 0x198, 30 * 0x300 + 0x198);
+    let me = put(&mut sim, 0, ty, at);
+    let foe = put(&mut sim, 1, ty, Pos::new(at.x + 3 * 0xc0, at.y));
+    sim.add_move_order(
+        foe,
+        Pos::new(at.x + 20 * 0xc0, at.y),
+        crate::orders::MoveKind::MoveTo,
+        crate::orders::QueuePos::New,
+        false,
+    );
+    // Across the bearing, a quarter turn off it: `flanking` answers 2
+    // there, the window `poor_target` reads (1/178's was 71°).
+    let bearing = crate::movement::find_angle(3 * 0xc0, 0);
+    sim.units[foe].movement.heading = crate::movement::Angle(bearing.0.wrapping_add(0x4000_0000));
+    sim.units[me].movement.speed = 23;
+    sim.units[foe].movement.speed = 34;
+    assert!(
+        sim.get_speed(me, 0) < sim.get_speed(foe, 0),
+        "the scene: the foe is faster"
+    );
+    let d = sim.attack_dist(Obj::Unit(me), Obj::Unit(foe));
+    assert!(
+        0xc0 < d && d <= sim.max_range_of(Obj::Unit(me)) * 0xc0,
+        "the scene: {d}"
+    );
+    sim.tables.unit_types[ty].cols.role = role::ROLE_LAND | role::ROLE_MILITARY | role::ROLE_RANGED;
+    assert!(
+        !sim.poor_target(Obj::Unit(me), Obj::Unit(foe)),
+        "a ranged military searcher chases inside its reach"
+    );
+    sim.tables.unit_types[ty].cols.role = role::ROLE_LAND | role::ROLE_CIVILIAN;
+    assert!(
+        sim.poor_target(Obj::Unit(me), Obj::Unit(foe)),
+        "an armed civilian's floor is the tile"
+    );
+}
