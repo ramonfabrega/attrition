@@ -3148,6 +3148,66 @@ fn a_decoy_moves_no_garrison_count_in_or_out() {
     );
 }
 
+/// **A unit that dies in a building leaves its chain** (item 4806,
+/// `docs/RECGAME.md` §14.3): `Object::close@00647160`'s off-map arm runs
+/// `remove_from_inside` before `remove_from_world`. A dead captain whose
+/// squad lives hands its seat to the heir; the last of a squad leaves the
+/// list, and a citizen takes `peasants_garr` down with it. run1848's
+/// 10301: who=2's Catapults `2/306`, `2/307` die inside the Capital
+/// `2/2068`, and on 10399, every live rider out, the city's `inside_down`
+/// reads −1 in theirs where this crate's head was the dead `2/306`.
+#[test]
+fn a_unit_that_dies_in_a_building_leaves_its_garrison() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (city, _) = city_at(&mut sim, &t, 0, 32, 32);
+    let citizen = sim.add_unit_type(UnitType {
+        worker: crate::orders::Worker::Citizen,
+        ..citizen_type(t.village)
+    });
+    let c = spawn(&mut sim, 0, citizen, tile_pos(32, 32));
+    let d = spawn(&mut sim, 0, citizen, tile_pos(32, 32));
+    for u in [c, d] {
+        sim.units[u].captain = true;
+        sim.go_inside(u, city);
+    }
+    assert_eq!(sim.ai.ai[0].census.peasants_garr, 2);
+    let head = |sim: &Sim| {
+        let v = sim.object_bytes(city);
+        i16::from_le_bytes([v[8], v[9]])
+    };
+    assert_eq!(head(&sim), sim.units[c].index);
+    sim.die_quietly(c);
+    assert_eq!(sim.buildings[city].garrison, vec![d], "the dead head leaves");
+    assert_eq!(sim.ai.ai[0].census.peasants_garr, 1, "and its count with it");
+    assert_eq!(sim.num_inside(city), 1);
+    assert_eq!(head(&sim), sim.units[d].index);
+    sim.die_quietly(d);
+    assert!(sim.buildings[city].garrison.is_empty());
+    assert_eq!(head(&sim), -1, "an empty chain reads -1");
+    assert_eq!(sim.ai.ai[0].census.peasants_garr, 0);
+
+    // A squad: the captain dies and the heir takes its seat.
+    let mut squad = hoplite_type(t.barracks);
+    squad.combat.uber_size = 3;
+    squad.combat.block_radius = 48;
+    let squad = sim.add_unit_type(squad);
+    let b = sim.place_building(0, t.barracks, tile_pos(40, 40)).unwrap();
+    finish(&mut sim, b);
+    let cap = sim.build_train(b, squad).unit;
+    let members = sim.squad_members(cap);
+    assert_eq!(members.len(), 3);
+    sim.go_inside(cap, b);
+    assert_eq!(sim.buildings[b].garrison, vec![cap]);
+    sim.die_quietly(cap);
+    let heir = sim.units[cap].o_up.map(|_| sim.captain_of(members[1]));
+    assert_eq!(heir, Some(members[1]), "the next figure is the captain");
+    assert_eq!(sim.buildings[b].garrison, vec![members[1]], "and holds the seat");
+    sim.die_quietly(members[1]);
+    sim.die_quietly(members[2]);
+    assert!(sim.buildings[b].garrison.is_empty(), "the last figure leaves");
+}
+
 #[test]
 fn a_full_town_admits_a_decoy_and_a_zero_cost_patriot() {
     let mut sim = world_sim();
