@@ -177,7 +177,9 @@ pub struct UnitKind {
     pub supply_unit: bool,
     /// A worker actively gathering from a site whose `GatherOrder` is
     /// `non_flat_gather` — a property of the building type being gathered
-    /// from, not a scenario flag. Exempt while it lasts.
+    /// from, not a scenario flag. Exempt while it lasts. Computed from the
+    /// unit's orders at each refresh (`Sim::gathering_non_flat`); the
+    /// loader's `false` is a type's placeholder only.
     pub gathering_non_flat: bool,
     /// Whether the unit is standing still, for the Foraging tier 1 exemption.
     pub idle: bool,
