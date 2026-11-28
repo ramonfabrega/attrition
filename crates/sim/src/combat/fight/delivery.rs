@@ -450,6 +450,16 @@ impl Sim {
             _ => false,
         };
         let mut alarm = false;
+        if std::env::var_os("RON_PROBE_4788").is_some() && (5100..=5184).contains(&frame) {
+            if let Obj::Building(b) = target {
+                let bd = &self.buildings[b];
+                eprintln!("PROBE4788 f{frame} alarm att {:?} ({att}) tgt {}/{} ty {:?} active {} city {:?} cap {:?} heavy {heavy} siege {siege} whole {whole} dmg {} hits {} capstamp {:?} attstamp {:?}",
+                    attacker, bd.owner, bd.index, bd.ty, bd.active, bd.city,
+                    bd.city.map(|c| self.cities.cities[c].capital), bd.damage, bd.hits_now(),
+                    self.ai.ai.get(vic as usize).map(|a| a.capital_stamp[att as usize]),
+                    bd.city.map(|c| self.cities.cities[c].attack_stamp));
+            }
+        }
         match target {
             Obj::Building(b) if self.buildings[b].active => {
                 if let Some(c) = self.buildings[b].city {

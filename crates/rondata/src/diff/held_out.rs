@@ -2157,6 +2157,25 @@ pub(crate) mod tests {
         let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
         let mut stream = crate::input::Stream::pump(&rec);
         let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        if std::env::var_os("RON_PROBE_4788").is_some() {
+            let log = home.join("ron-golden/run1797/map-7/rontrace.log");
+            let trace = crate::trace::Trace::read(&log).expect("reads").expect("parses");
+            while built.sim.frame < 5182 {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            eprintln!("PROBE4788 seed ours {} theirs {:?}", built.sim.rng.seed, trace.frame_draws(5182).first().map(|d| d.seed));
+            stream.apply(5182, &mut built);
+            built.sim.trace.trace_phases = true;
+            built.sim.command().tick();
+            built.sim.trace.trace_phases = false;
+            let ours = crate::diff::report::mark_sites(&built.sim.trace.phase_marks, built.sim.rng.seed).expect("sites");
+            let theirs = trace.labels(5182);
+            eprintln!("PROBE4788 ours {} theirs {}", ours.len(), theirs.len());
+            for k in 0..ours.len().max(theirs.len()) {
+                eprintln!("PROBE4788 {k} {:?} | {:?}", ours.get(k), theirs.get(k));
+            }
+        }
         for state in 5188..=5190 {
             while built.sim.frame < state {
                 crate::diff::harness::debug_watch(&built, built.sim.frame);

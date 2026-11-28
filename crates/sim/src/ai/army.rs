@@ -1141,10 +1141,24 @@ impl Sim {
     /// `Army::process@006f93d0` (§5–§6): the walk of
     /// [`crate::ai::army::army_process_view::army_process`] over this army's slot.
     pub fn army_process(&mut self, who: Player, slot: usize, bypass: bool) {
+        if std::env::var_os("RON_PROBE_4788").is_some() && (5180..=5184).contains(&self.frame) {
+            let a = &self.ai.armies[who as usize].list[slot];
+            eprintln!("PROBE4788 f{} {} {}/{} bypass {} status {} target {:?} pos ({},{})", self.frame, "process<", who, slot, bypass, a.status, a.target, a.pos.x, a.pos.y);
+        }
         crate::ai::army::army_process_view::army_process(
             &mut SimProcess { s: self, who, slot },
             bypass,
         );
+        if std::env::var_os("RON_PROBE_4788").is_some() && (5180..=5184).contains(&self.frame) {
+            let a = &self.ai.armies[who as usize].list[slot];
+            eprintln!("PROBE4788 f{} {} {}/{} bypass {} status {} target {:?} pos ({},{})", self.frame, "process>", who, slot, bypass, a.status, a.target, a.pos.x, a.pos.y);
+        }
+        if false {
+        crate::ai::army::army_process_view::army_process(
+            &mut SimProcess { s: self, who, slot },
+            bypass,
+        );
+        }
     } // twin of Army::process
 
     /// `Army::use_generals@006f4c30`: every member of the army's groups,
@@ -1352,6 +1366,10 @@ impl Sim {
     /// `find_target`'s coin once and its per-candidate score twice
     /// there and this crate spent nothing (item 317).
     fn do_marching(&mut self, who: Player, slot: usize) {
+        if std::env::var_os("RON_PROBE_4788").is_some() && (5180..=5184).contains(&self.frame) {
+            let a = &self.ai.armies[who as usize].list[slot];
+            eprintln!("PROBE4788 f{} {} {}/{} bypass {} status {} target {:?} pos ({},{})", self.frame, "marching", who, slot, 0, a.status, a.target, a.pos.x, a.pos.y);
+        }
         let t = self.ai.armies[who as usize].list[slot].target;
         do_marching_steps(&mut MarchSim {
             sim: self,
@@ -1435,6 +1453,10 @@ impl Sim {
     // ---- defending (§10) ----
 
     fn do_defending(&mut self, who: Player, slot: usize) {
+        if std::env::var_os("RON_PROBE_4788").is_some() && (5180..=5184).contains(&self.frame) {
+            let a = &self.ai.armies[who as usize].list[slot];
+            eprintln!("PROBE4788 f{} {} {}/{} bypass {} status {} target {:?} pos ({},{})", self.frame, "defending", who, slot, 0, a.status, a.target, a.pos.x, a.pos.y);
+        }
         let w = who as usize;
         if self.army_count_attack(who, slot) < 5 {
             self.close_army(who, slot);
@@ -1792,6 +1814,12 @@ impl Sim {
                     ) else {
                         continue;
                     };
+                    if std::env::var_os("RON_PROBE_4788").is_some() && self.frame == 5182 {
+                        let bb = self.cities.cities[c].building;
+                        eprintln!("PROBE4788 score {}/{} pass {pass} leader {i} k {k} city {c} b {}/{} at ({},{}) draw {draw} v {v} about {about:?} strong {:?} cap {:?} ours {:?} theirs {:?} supply {:?}",
+                            who, slot, self.buildings[bb].owner, self.buildings[bb].index, self.buildings[bb].pos.x, self.buildings[bb].pos.y,
+                            head.strong, head.cap, head.ours, head.theirs, head.supply);
+                    }
                     if best.is_none_or(|(bv, _, _)| bv <= v) {
                         best = Some((v, self.cities.cities[c].building, ip));
                     }
@@ -2227,6 +2255,9 @@ impl Sim {
     /// `Armies::update_city`: a captured city's targeters follow it; the
     /// new owner's own armies are hurried.
     pub fn armies_update_city(&mut self, old: Obj, new: Obj, new_who: Player) {
+        if std::env::var_os("RON_PROBE_4788").is_some() && (5180..=5184).contains(&self.frame) {
+            eprintln!("PROBE4788 f{} update_city {:?} {:?} {}", self.frame, old, new, new_who);
+        }
         for w in 0..self.territory.players.len() {
             if self.cities.nation[w].human {
                 continue;
@@ -2246,6 +2277,9 @@ impl Sim {
     /// `Armies::emergency(who)`: every army drops its target and ticks at
     /// once. From `do_damage` on an AI leader's object.
     pub fn armies_emergency(&mut self, who: Player) {
+        if std::env::var_os("RON_PROBE_4788").is_some() && (5180..=5184).contains(&self.frame) {
+            eprintln!("PROBE4788 f{} emergency {} bt {}", self.frame, who, std::backtrace::Backtrace::force_capture());
+        }
         let w = who as usize;
         if self.cities.nation[w].human || self.leaders.defeated[w] {
             return;
