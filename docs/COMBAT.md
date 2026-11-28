@@ -3468,8 +3468,9 @@ records' head moves on 4812, ours before → now = theirs:
 
 **Diff-backed**: `row_93_s_volksgrenadiers_chase_their_head_order_s_target_on_run1799_s_ranges`
 and the killer `a_chaser_stands_off_its_head_order_s_target_not_its_copy`.
-**Not established**: the emplaced latch (`fight:81`–`94`) reads the entry
-pair too, and still reads the copy here; no capture on file parts on it.
+~~**Not established**: the emplaced latch (`fight:81`–`94`) reads the entry
+pair too, and still reads the copy here; no capture on file parts on it.~~
+Built by item 4797: §21.11.
 
 ### 21.10 `fight`'s dropped attack is `find_new_target` whole (item 4787, 2026-11-28)
 
@@ -3487,6 +3488,36 @@ Aggressive Flamethrowers `1/93`, `1/98` and `1/106` (TI 131, land) drop
 and the killer `a_dropped_attack_s_search_clears_the_queue_unless_defensive`.
 **Not established**: `find_new_target`'s `kill_group_order` arm for a group
 head, which `Sim::find_new_target` answers with `kill_current_order`.
+
+### 21.11 Every read of the copy in the attack step is the order's (item 4797, 2026-11-28)
+
+The unit's copy (`combat::State::target`, `::mandatory`) is this crate's
+own: `add_attack_order` writes it for every queue position, so a
+`QUEUE_LAST` append behind the head rewrites it. The original keeps no copy.
+Item 4797 listed every read of it under `orders/attack.rs`,
+`orders/do_attack/` and `combat/fight/` (the table is the item's journal),
+and moved the thirteen that were open to the original's own read:
+
+- `do_attack_fight`'s mandatory tests (HOLD_FIRE, the capture approach,
+  the mandatory substitute, the 1/5 re-search, the packer's re-search, the
+  STAND_GROUND gate, the post leash) read the dispatched order's `+0x1c`,
+  which `do_attack@005f1b80:254` passes as `fight`'s `param_3`;
+- the emplaced latch reads `fight`'s pair after the entry `uid` test
+  (`fight:81`–`:100`);
+- `chase_refused` compares the head order's `+8`/`+0xc` (`5fe3f8`–);
+- `check_target`'s `site_mandatory` reads the action order's `+0x1c`;
+- `target_opportunity`'s yield, its seam and `mark_contact` read
+  `update_action`'s order (`005fffc0:121`–`:150`);
+- `valid_target`'s war-machine arm reads the head's `+8`/`+0xc`/`+0x1c`
+  (`00648ba0:52`–`:58`).
+
+**Diff-backed**: none moved a column of the sixth battery (row 93 stands
+at 4839). **Killer**: `fight_reads_the_head_order_s_target_and_mandatory_byte_not_the_copy`
+(the latch and the HOLD_FIRE gate; each mutated back to the copy, red).
+**Not established**: the other twelve sites have no killer of their own,
+and the copy's readers outside these three places (`orders/think.rs`,
+`orders/moving.rs`, `movement/collide.rs`, `groups/`, `ai/army.rs`) are
+not listed.
 
 ## 22. Where an arrow starts, measured (item 396, 2026-09-19)
 
