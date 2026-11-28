@@ -241,6 +241,13 @@ impl Types {
                 let (_, n) = numeric(list, i + 8)?;
                 i + 8 + n
             }
+            // LF_VBCLASS, LF_IVBCLASS: attr, base type, vbptr type, then
+            // two numerics (the vbptr's offset and the base's index).
+            0x1401 | 0x1402 => {
+                let (_, n) = numeric(list, i + 12)?;
+                let (_, m) = numeric(list, i + 12 + n)?;
+                i + 12 + n + m
+            }
             // LF_VFUNCTAB: pad, type.
             0x1409 => i + 8,
             // LF_STMEMBER, LF_NESTTYPE: attr/pad, type, name.
