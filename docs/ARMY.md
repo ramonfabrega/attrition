@@ -1265,8 +1265,11 @@ chain after it (`BuildData +0x74 city_down`, the next building of the
 city) — for each that is **damaged** (`+0x24`) and has `build_masks &
 0x20`: the nearest enemy combat unit within `0x900` of it
 (`find_unit(SEARCH_ENEMY, who = me, 0x900, 0x200, FILTER_COMBAT,
-FILTER_DOMAIN)`), else an enemy unit within `0x1200` **targeting it**
-(`FILTER_TARGET o, who`), else with siege an enemy combat building within
+FILTER_DOMAIN)`), else the **nearest** enemy land unit within `0x1200`
+**targeting it** (`FILTER_TARGET o, who`: its action's target order names
+the building; `find_unit`'s walk, the last of a tie — item 4794, which
+replaced the first such unit in this crate's storage order, run1848's
+8640), else with siege an enemy combat building within
 `0x1200`; **found** → `muster = its cell`, `muster_angle = find_angle(muster
 − cell(target))` — from the **target**, not the army (listing `6f602d`,
 audit B.15) — **`hurry = 1`**, return 1. Not found: `muster` = the
