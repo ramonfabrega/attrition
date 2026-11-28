@@ -1089,6 +1089,50 @@ impl Sim {
         ) != 0
     }
 
+    /// `GatherOrder::non_flat_gather` as `Unit::add_gather_order` lays it on
+    /// building `b`: a gather type (`build_flags & 0x40`) that is not flat
+    /// and not a University — the same test that gives `dist_mod` its 4 or
+    /// 10 (`docs/ORDERS.md` §6.2). The checksum prints it as the order's
+    /// `+0x25`, and [`Sim::gathering_non_flat`] exempts by it: one
+    /// definition for both.
+    pub(crate) fn gather_is_non_flat(&self, b: usize) -> bool {
+        self.is_gather_type(b)
+            && !self.is_flat(b)
+            && self.building_ident(b) != crate::cities::build::Ident::University
+    }
+
+    /// **The worker arm of `Unit::process_attrition@005e11a0`** (item 4615,
+    /// `docs/ATTRITION.md` "Eligibility" 8, `docs/RECGAME.md` §14.3): a
+    /// worker (`ObjectData::is_worker`, types `0x32..0x35`) for which
+    /// `UnitData::is_gathering@006089b0` holds — its action
+    /// (`get_action`, the first order past the transit moves, so it holds
+    /// on the walk-out and walk-back legs) is a GATHER whose target's
+    /// `whom` (`TargetOrder +0xc`) is the unit's own player — and whose
+    /// gather order's `non_flat_gather` (`GatherOrder +0x25`) is set.
+    /// `process_attrition` returns 0 there, the entry's clear standing.
+    ///
+    /// `whom` is read as the building's owner, the value the checksum
+    /// prints for the order's target. SEAM: the original's `TargetOrder`
+    /// keeps the `whom` it was laid with; a camp captured under a gather
+    /// order would part here, and no capture on file has one.
+    pub(crate) fn gathering_non_flat(&self, u: usize) -> bool {
+        if !self.is_worker(u) {
+            return false;
+        }
+        let unit = &self.units[u];
+        match self
+            .action_of(u)
+            .and_then(|i| unit.orders.get(i))
+            .map(|o| o.body)
+        {
+            Some(Body::Gather(g)) => {
+                self.buildings[g.building].owner == unit.owner
+                    && self.gather_is_non_flat(g.building)
+            }
+            _ => false,
+        }
+    }
+
     /// `BuildData::num_gatherers(arrived, skip_decoys)`: the garrisoned
     /// gatherers of a university or platform, plus the chain members that
     /// are gathering here. `calc_gather` calls it `(1, 1)`. `skip_decoys`

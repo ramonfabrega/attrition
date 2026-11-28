@@ -375,9 +375,13 @@ impl Sim {
         };
         let victim = &aged(unit.owner);
         // `get_attrition`'s Foraging arm asks `UnitData::is_idle@0046fa40`:
-        // an empty order list (item 4159's third residue).
+        // an empty order list (item 4159's third residue). The worker arm's
+        // `is_gathering` and `non_flat_gather` are the unit's orders of the
+        // moment, never its type's (item 4615: run1848's 5940, who=2's
+        // Citizen walking back to its own Woodcutter, exempt in theirs).
         let kind = crate::territory::attrition::UnitKind {
             idle: unit.orders.is_empty(),
+            gathering_non_flat: self.gathering_non_flat(i),
             ..unit.kind
         };
         let at_war = ground

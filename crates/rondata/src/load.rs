@@ -1513,6 +1513,8 @@ pub fn load_tables(
                 caravan: is_caravan,
             }),
             supply_unit: is_supply,
+            // Both are the unit's orders of the moment, which
+            // `Sim::attrition_for` fills at each refresh; a type has none.
             gathering_non_flat: false,
             idle: false,
         };
