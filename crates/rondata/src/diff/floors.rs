@@ -538,13 +538,15 @@ pub const MAPGEN: Mapgen = Mapgen {
 // `cities/place.rs`' `start_me_release`, beside `other_building_placed_at`.
 // Item 4783: `largest` 3,755 -> 3,741 (-14): `cities/city.rs`' `korean_tower_discount` moves whole
 // to `economy/pricing.rs`, beside the new `liberty_air_defense_discount` and `liberty_discount`.
+// Item 4756: `largest` 3,741 -> 3,738 (-3): `cities/city.rs`' `Nation::fort_garrison_level`, which
+// nothing wrote, is gone; `garrison_limit` reads `Roles::fort_garrison_preq`.
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 11),
     ("test-tails", 0),
     ("sweep-lines", 17_287),
     ("names", 15),
     ("fields", 22),
-    ("largest", 3_741),
+    ("largest", 3_738),
 ];
 
 /// **The queue's line as the seventy-fourth pass wrote it, before
