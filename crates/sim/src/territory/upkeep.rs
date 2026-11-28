@@ -106,6 +106,9 @@ impl Sim {
                 self.merchant_footprint(unit, false);
             }
         }
+        // `Object::close@00647160`'s off-map arm: `remove_from_inside`
+        // ahead of `remove_from_world` (item 4806).
+        self.close_garrison_seat(unit);
         if keep_disc {
             self.units[unit].coll_at = None;
             // The wreck stays on the whole chain of objects until

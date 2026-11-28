@@ -19003,14 +19003,21 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // record 55 `safe` at 1 ours 0 -> 1, as theirs. Units 10,437 ->
         // 10,438 (first 9846 -> 10438). The row's first parting is builds
         // on 10399, record 2068 `inside_down` ours 306, theirs -1.
+        // Item 4806: a unit that dies in a building leaves its chain
+        // (`Object::close`'s `remove_from_inside`): who=2's Catapults
+        // `2/306`, `2/307` (TI 265, land) die inside the Capital `2/2068`
+        // (TI 414) on 10301, and on 10399, every live rider out, builds
+        // record 2068 `inside_down` ours 306 -> -1, as theirs. Builds
+        // 10,399 -> 10,439 (first 10399 -> 10439). The row's first
+        // parting is units on 10438, record 219.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10438, 10399, 12001, 10440, 10448, 10449, 10439, 10445, 10503, 11245, 10891, 10439,
+                10438, 10439, 12001, 10440, 10448, 10449, 10439, 10445, 10503, 11245, 10891, 10439,
             ],
             first: &[
                 ("units", (10438, Some(527506651), 3505518870)),
-                ("builds", (10399, Some(2831740476), 1375793159)),
+                ("builds", (10439, Some(125101953), 3361138562)),
                 ("ammo", (10440, Some(569548366), 311270773)),
                 ("deaths", (10448, Some(3720287092), 2998211592)),
                 ("groups", (10449, Some(399904272), 634719777)),
