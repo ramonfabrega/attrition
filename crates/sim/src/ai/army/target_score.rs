@@ -124,23 +124,6 @@ pub(crate) fn target_score<V: TargetScoreView>(
     let wid = v.lid(who);
     let ii = i as i32;
     let mut s = (draw % 200).wrapping_add(900);
-    let probe = std::env::var_os("RON_PROBE_4790").is_some() && v.frame() == 5182 && who == 2;
-    macro_rules! pr {
-        ($t:expr) => {
-            if probe {
-                eprintln!(
-                    "PROBE4790 slot {} i {} k {} city {} {} s {}",
-                    v.slot(),
-                    i,
-                    k,
-                    v.city_id(i, k),
-                    $t,
-                    s
-                );
-            }
-        };
-    }
-    pr!("draw");
 
     // The capital's distance, against an enemy.
     if let Some((cx, cy)) = c.cap
@@ -170,7 +153,6 @@ pub(crate) fn target_score<V: TargetScoreView>(
         s = s.wrapping_mul(10);
     }
 
-    pr!("pre-branch");
     let bits = v.city_bits(i, k);
     let navy = v.navy();
     let captains = v.captains();
@@ -259,7 +241,6 @@ pub(crate) fn target_score<V: TargetScoreView>(
         }
     }
 
-    pr!("branch");
     // Another region, on land.
     if v.city_reg(i, k) != v.region() && !navy {
         s = div(s, 2);
@@ -275,7 +256,6 @@ pub(crate) fn target_score<V: TargetScoreView>(
         }
     }
 
-    pr!("region");
     // My own city, or an ally's, that nobody attacks: a third.
     let diff = diff_of(v, who);
     if (c.pass == 0 || diff >= 3) && (ii == wid || allied(v, who, i)) && bits & 2 == 0 {
@@ -296,7 +276,6 @@ pub(crate) fn target_score<V: TargetScoreView>(
         }
     }
 
-    pr!("own-x10");
     // The city's own `bordering` mask.
     if v.city_bordering(i, k) & (1u32.wrapping_shl(who as u32) as i32) != 0 {
         let base = (if v.raid(who) <= 0 { 4i32 } else { 2 }).wrapping_mul(s);
@@ -312,7 +291,6 @@ pub(crate) fn target_score<V: TargetScoreView>(
         }
     }
 
-    pr!("bordering");
     // An ally's city is worth three quarters, half again if untroubled.
     if ii != who as i32 && (ii == wid || allied(v, who, i)) {
         let t = s.wrapping_mul(3);
@@ -325,7 +303,6 @@ pub(crate) fn target_score<V: TargetScoreView>(
         s = s.wrapping_mul(100);
     }
 
-    pr!("ally-about");
     // Damage: mine twice, another's five quarters (three halves, bordering).
     if ii == who as i32 {
         if v.building_damage(i, k) != 0 {
@@ -371,24 +348,12 @@ pub(crate) fn target_score<V: TargetScoreView>(
         }
     }
 
-    pr!("damage-capital-mil");
     // The other armies already after the city.
     let cid = v.city_id(i, k);
     for j in 0..16 {
         let Some((tc, tl)) = v.army_open(j) else {
             continue;
         };
-        if probe {
-            eprintln!(
-                "PROBE4790   army {} open ({}, {}) bits {} dmg {} hits {}",
-                j,
-                tc,
-                tl,
-                bits,
-                v.building_damage(i, k),
-                v.building_hits(i, k)
-            );
-        }
         if tc != cid || tl != ii {
             continue;
         }
@@ -417,7 +382,6 @@ pub(crate) fn target_score<V: TargetScoreView>(
             s = div(s, 4);
         }
     }
-    pr!("armies");
     Some(if s < 0 { 1_000_000 } else { s })
 }
 
