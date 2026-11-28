@@ -372,6 +372,12 @@ impl Sim {
             return false;
         }
         let state = self.units[u].combat;
+        // **The mandatory byte is the order's** (item 4797, `docs/RECGAME.md`
+        // §13.3): `do_attack@005f1b80:52`, `:226` and `:243` read the
+        // dispatched order's `+0x1c`, and `:254` passes it to `fight` as
+        // `param_3`, which every mandatory test below reads (`fight:201`,
+        // `:299`, `:368`, `5fe108`, `5fe135`), never the unit's copy.
+        let mandatory = a.mandatory;
         // **A mandatory order ignores the stance.** `Unit::do_attack@
         // 005f1b80:225`-`244`: the order's `+0x1c` (mandatory) jumps
         // straight to `LAB_005f2224`, which is the unconditional
@@ -380,7 +386,7 @@ impl Sim {
         // `action_stance(5)` — HOLD_FIRE — on the six units it then
         // gives a **mandatory** attack order to, and run19's block 8187
         // has all six chasing, so this arm is what lets them.
-        if state.stance == combat::Stance::HoldFire && !state.mandatory {
+        if state.stance == combat::Stance::HoldFire && !mandatory {
             return false;
         }
         // **The cell-centre snap at `fight`'s own entry** (§7.11).
@@ -414,8 +420,16 @@ impl Sim {
         let emplaced = self.units[u]
             .ty
             .is_some_and(|t| self.tables.unit_types[t].cols.flag2(uflags2::EMPLACED));
+        //
+        // **The latch tests `fight`'s arguments** (item 4797, parked
+        // 4785a): `fight:81`–`:94` test the order's pair, set −1 at entry
+        // when the object's `uid` is not the order's `+0x10`, never the
+        // unit's copy.
         let latch = emplaced
-            && (match self.units[u].combat.target {
+            && (match a.target.and_then(|(ox, whom, uid)| {
+                self.object_holding(whom, ox)
+                    .filter(|&t| self.object_uid(t) == uid)
+            }) {
                 Some(t) => !self.valid_target(me, t),
                 None => true,
             } || self.units[u]
@@ -598,10 +612,10 @@ impl Sim {
             // `Unit::fight@005fd4d0`, `005fd8d1`–`005fda9b`, the first arm
             // under the refused target, ahead of `find_new_target`.
             if let Some(target) = target {
-                if capturable != 0 && self.capture_approach(u, target, state.mandatory) {
+                if capturable != 0 && self.capture_approach(u, target, mandatory) {
                     return false;
                 }
-                if let Some(done) = self.mandatory_substitute(u, target, state.mandatory, frame) {
+                if let Some(done) = self.mandatory_substitute(u, target, mandatory, frame) {
                     return done;
                 }
             }
@@ -777,10 +791,7 @@ impl Sim {
         // `find_new_target`.
         // The arm is `recharging == 0`'s alone (`fight@005fd4d0:368`): a
         // recharging melee-and-ranged unit past the gate skips it.
-        if !state.mandatory
-            && state.recharging == 0
-            && state.captain == i32::from(self.units[u].index)
-        {
+        if !mandatory && state.recharging == 0 && state.captain == i32::from(self.units[u].index) {
             let research = match target {
                 Obj::Building(_) => true,
                 Obj::Unit(t) => {
@@ -892,7 +903,7 @@ impl Sim {
         // theirs `[MOVE_TO, ATTACK 2/2022, GROUP_ATTACK_TO]`, path 7,
         // where this crate's own `QUEUE_NEW` add closed the group order
         // and the STAND_GROUND gate below stopped it.
-        let target = if packs && !state.mandatory {
+        let target = if packs && !mandatory {
             let Some(t) = self.find_new_target(u, false) else {
                 return false;
             };
@@ -920,7 +931,7 @@ impl Sim {
         // with no order: row 133's MLRS `1/171` (TI 273) on 4892, its
         // chase of the Armored Cavalry `2/21` out of reach, finds `2/41`
         // twice (`targeted` 0 → 2) and holds nothing, as theirs (run1797).
-        if !state.mandatory
+        if !mandatory
             && ((state.stance == combat::Stance::StandGround && !self.on_duty(u))
                 || self.hard_trench(u))
         {
@@ -942,7 +953,7 @@ impl Sim {
             here,
             crate::combat::fight::SITE_ATTACK_POS_FIGHT,
         ) {
-            Some(_) if self.fight_post_leash(u, entry, state.mandatory) => return false,
+            Some(_) if self.fight_post_leash(u, entry, mandatory) => return false,
             Some(p) => p,
             None if self.attack_pos_refused(u, target) => {
                 self.chase_refused(u, target);
@@ -1096,7 +1107,12 @@ impl Sim {
             body: Body::Attack(a),
             ..
         }) = self.current_order(u).copied()
-            && self.units[u].combat.target == Some(target)
+            && a.target.map(|(ox, whom, _)| (ox, whom))
+                == Some({
+                    // The head order's `+8`/`+0xc` (item 4797), not the copy.
+                    let (ox, whom, _) = self.attack_target_id(target);
+                    (ox, whom)
+                })
         {
             let post = if a.defensive { a.def } else { None };
             self.kill_current_order(u);
@@ -2189,7 +2205,7 @@ impl CheckTargetView for SimCheckTarget<'_> {
         })
     }
     fn site_mandatory(&mut self) -> bool {
-        self.s.units[self.u].combat.mandatory
+        matches!(self.action(), Some(Order { body: Body::Attack(a), .. }) if a.mandatory)
     }
     fn site_defensive(&mut self) -> bool {
         matches!(self.action(), Some(Order { body: Body::Attack(a), .. }) if a.defensive)

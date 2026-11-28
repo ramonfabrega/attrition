@@ -3468,8 +3468,7 @@ records' head moves on 4812, ours before → now = theirs:
 
 **Diff-backed**: `row_93_s_volksgrenadiers_chase_their_head_order_s_target_on_run1799_s_ranges`
 and the killer `a_chaser_stands_off_its_head_order_s_target_not_its_copy`.
-**Not established**: the emplaced latch (`fight:81`–`94`) reads the entry
-pair too, and still reads the copy here; no capture on file parts on it.
+~~**Not established**: the emplaced latch reads the copy~~ (built, §92).
 
 ### 21.10 `fight`'s dropped attack is `find_new_target` whole (item 4787, 2026-11-28)
 
@@ -15137,3 +15136,31 @@ figure (`:63`):
 - **Not established**: the arm for a live figure that is off the map. Ours still marks the
   copy off the map, while the original's `set_new_location` runs for any figure whose
   `flags & 1` is set. No capture has bribed a unit that is inside something.
+
+## 92. Every read of the copy in the attack step is the order's (item 4797, 2026-11-28)
+
+`add_attack_order` writes the unit's copy (`combat.target`, `.mandatory`)
+for any queue position; the original keeps none. Thirteen reads under
+`orders/attack.rs`, `orders/do_attack/` and `combat/fight/` now take the
+order the original reads (`fight`'s `param_3`, the latch's entry pair,
+`update_action`'s and `get_order`'s data); the table is item 4797's journal.
+No column moved. **Killer**:
+`fight_reads_the_head_order_s_target_and_mandatory_byte_not_the_copy`.
+**Not established**: eleven sites have no killer; readers elsewhere (4797a).
+
+## 93. A release's attack target is the head order's (item 4804, 2026-11-28)
+
+`Guy::execute_events@005d99c0`'s `+0xdc` arm loads the order list's head
+into `UnitData +0xcc` and, for an attack-like order (vslot `+0x18`) that is
+no strafe (`+0x2c` 0), reads vslot `+0x3c`'s `+8`/`+0xc`/`+0x10` — the head
+order's own pair. Ours read the copy, which a `QUEUE_LAST` append behind the
+head rewrites. **Diff-backed** on row 93 (run1799): the Armored Scout Car
+`1/107` (TI 219, land, piece 169) crosses its `CHAR_ATTACKWALK` release at
+time 3 on 4838 under head `ATTACK 2/96`, its copy on the gone `2/88`. Ours
+took the gone arm (a count, no round); theirs' ammo record 5 on 4839 is
+`1/107`'s round at `2/96` (`o` 107, `ox` 96, launch (18544, 16109)). Ammo
+4839 → whole; row 93's first parting 4839 → 6058. **Killer**:
+`an_attack_s_release_is_aimed_at_the_head_order_s_target_not_the_copy`;
+**widening**: `row_93_s_scout_car_fires_at_its_head_order_s_target_on_run1799_s_ranges`.
+**Not established**: the copy's other readers outside the attack step
+(parked 4797a) are unlisted against the original still.

@@ -2110,13 +2110,13 @@ impl Built {
     /// What a simulation order targets, in the log's ids — `TargetOrder`'s
     /// `whom` and `ox`.
     ///
-    /// An attack order is the awkward one: the original's `AttackOrder` is a
-    /// `TargetOrder` and carries the target itself, while here the order is
-    /// the wrapper and the target lives in `combat::State` (`docs/ORDERS.md`
-    /// §13). So the attack case reads the unit's combat target, which is the
-    /// same object as long as the order is the current one — and is why the
-    /// comparison below only checks a target it can name on both sides.
-    pub(crate) fn target_ids(&self, unit: usize, order: &sim::orders::Order) -> Option<(i64, i64)> {
+    /// An attack order names its own `(ox, whom)`, as the original's
+    /// `TargetOrder` does (item 4797).
+    pub(crate) fn target_ids(
+        &self,
+        _unit: usize,
+        order: &sim::orders::Order,
+    ) -> Option<(i64, i64)> {
         use sim::orders::Body;
         match order.body {
             Body::Build(b) | Body::Repair(b) | Body::Garrison { building: b, .. } => {
@@ -2131,13 +2131,13 @@ impl Built {
             // target was that city (item 1502). `find_free` numbers a
             // building as the original does, which `start_of_game`'s
             // note checks for every pre-placed one.
-            Body::Attack(_) => match self.sim.units[unit].combat.target? {
-                sim::combat::Obj::Unit(u) => self.unit_ids_dead_or_alive(u),
-                sim::combat::Obj::Building(b) => self.build_ids(b).or_else(|| {
-                    let x = self.sim.buildings.get(b)?;
-                    Some((i64::from(x.owner), i64::from(x.index)))
-                }),
-            },
+            // **The order's own `+8`/`+0xc`** (item 4797): every
+            // `AttackOrder` carries its pair, which the dump prints per
+            // order; the unit's copy names the last attack added and
+            // read a `QUEUE_LAST` append's target onto the head.
+            Body::Attack(a) => a
+                .target
+                .map(|(ox, whom, _)| (i64::from(whom), i64::from(ox))),
             // A `TradeOrder`'s `(o, who)` at `+0x8` name a **city**, not
             // an object of the unit lists this compares — and the dump
             // prints the city's own centre object there, which

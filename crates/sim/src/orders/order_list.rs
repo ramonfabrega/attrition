@@ -718,6 +718,16 @@ impl Sim {
         Some((held, a.mandatory))
     }
 
+    /// The action order's raw `(ox, whom)` when it is an `ATTACK` with a
+    /// target, `None` for none or a cleared `(−1, −1)` (item 4797).
+    pub(crate) fn action_attack_pair(&self, u: usize) -> Option<(i16, crate::Player)> {
+        let k = self.action_of(u)?;
+        let Body::Attack(a) = self.units[u].orders[k].body else {
+            return None;
+        };
+        a.target.map(|(ox, whom, _)| (ox, whom))
+    }
+
     /// Retarget the current attack without rewriting other orders in the queue.
     pub(crate) fn set_attack_target(&mut self, u: usize, target: Option<Obj>) {
         let id = target.map(|t| self.attack_target_id(t));

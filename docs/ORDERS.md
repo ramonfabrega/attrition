@@ -6231,6 +6231,11 @@ spends a draw in the capture.
 
 ### 22.5 What is not established
 
+- **The build and gather orders' reuse test's place in `Unit::work`.** The
+  original's is the one uid test at `:319`, below the caravan, explore and
+  review blocks; this crate's sits at the head of `Sim::work`, above them.
+  No row parts on it (parked 4802a; the countdown below it moved, item
+  4802).
 - ~~**`do_group_attack_to@005e74e0`'s own look.** Neither is
   implemented, and a marching army group still never looks.~~ Built by
   item 1012 (`docs/COMBAT.md` §66), on Great Lakes 4605 at Toughest.

@@ -184,7 +184,7 @@ fn french_enlightenment_pair_the_long_s_stride_walks_back_from_4505() {
     // on 4401, ours `0/4` against theirs `0/12`**, an army's attack.
     // Item 4435: 171 -> 142, a transport's birth `form` 0, `Unit::init`'s (`transport_boat`).
     // Item 4448: 142 -> 141, a bumped guard's `update_action` (`detect_unit_collision`'s `0xc` arm).
-    pin_eq!(w.firsts.len(), 141, "the stride's baseline");
+    pin_eq!(w.firsts.len(), 140, "the stride's baseline");
 }
 
 /// **The closing state** (item 3691): run1344's closing block 4941, the
@@ -424,7 +424,7 @@ fn french_enlightenment_pair_run1344b_s_word_frame_is_widened_whole() {
     // Item 4177: 118 -> 120, +2 firsts, the combat rates' own: who=0 `damage_current_frame` 4642 ours 23 theirs 24; who=1 `hits_current_frame` 4642 ours 23 theirs 24 (docs/LEADERS.md §3.5).
     // Item 4159's third residue: 120 -> 116, the default Fusiliers' piece 86 takes piece 790's launch rows, its rounds no longer a frame long.
     // Item 4435: 116 -> 95, a transport's birth `form` 0, `Unit::init`'s (`transport_boat`).
-    pin_eq!(w.firsts.len(), 95, "run1344b baseline");
+    pin_eq!(w.firsts.len(), 94, "run1344b baseline");
     // Every round, both directions: 421 round-blocks theirs, 446 ours, 255
     // parting, the first on the window's first block 4495. Item 3691: 428
     // ours, 139 parting — 129 rows on six Fusiliers' (TY 136) rounds;

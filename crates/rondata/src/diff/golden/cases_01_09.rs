@@ -5302,8 +5302,8 @@ pub(super) fn chapter_three_s_catapult_after_its_reload() {
                         ],
                         Body::Attack(a) => [
                             i64::from(o.index()),
-                            tw,
-                            to,
+                            a.target.map_or(tw, |(_, whom, _)| i64::from(whom)),
+                            a.target.map_or(to, |(ox, _, _)| i64::from(ox)),
                             i64::from(a.in_range),
                             i64::from(a.new_ord),
                             flags,

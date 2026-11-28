@@ -757,6 +757,20 @@ byte itself (`610cf8`..`610d14`). The first parting moves 15666 →
 game parted since 15954.
 [Decoy](journal/2026-11-28-item-4716.md)
 
+The ammo round of 15950 is player 3's Asian Carabineer `3/101` (TI 190,
+piece 1196, `CARBINEER-ASIAN-AGE0`) at (22872, 34296) firing on `0/13`.
+That piece had no release row (parked 4656a), so ours launched from the
+hull's square at z 509, while the original launched from the muzzle at
+(22797, 34325), z 784. `init_position` on run1579's packet writes the
+piece's three attack keys: the pivot rows are 844's and the muzzle rows
+are its own. `get_position`'s pivot arm agrees on all 3 × 361 × 256
+cells, with 15 `float_lands`. On 15953 `0/13`'s `damage_frame` is 15952
+and its `damage_o` 101 on both sides. The first parting moves 15950 →
+15953 (units, guys, world) and ammo moves to 15962. Items 16948 → 21044:
+the fall closes. Draws hold at 15951. *Diff-backed* by the sample's lines
+and by `the_original_s_release_agrees_on_every_cell_for_item_4801`.
+[Muzzle](journal/2026-11-28-item-4801.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte
@@ -1898,7 +1912,7 @@ Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579
 
 ### 13.3 Row 93
 
-2686 → 2965 by 4590, 4606 → 3058 by 4657 → 3089 by 4681 → 3269 by 4685 → 3524 by 4688 → 4130 by 4692 → 4154 by 4718 → 4219 by 4720 → 4235 by 4725 → 4288 by 4730 → 4645 by 4733 → 4806 by 4763 → 4812 by 4767, open; ammo 4814 by 4779 (COMBAT §68.1, §47.2, §7.2; COLLISION §3.2, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
+2686 → 2965 by 4590 → … → 4812 by 4767 → 4817 by 4785 → 4819 by 4787 → 4839 by 4793 → 6058 by 4804 (units), open (COMBAT §93, §92, §68.1, §47.2; COLLISION §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
 
 ### 13.4 Row 113
 
@@ -2027,7 +2041,7 @@ On 4167 ammo range 1, record 0 is who=2's `2/50`, an Infantry (TI 102, land) on 
 
 ### 14.3 Row 48
 
-Open: units 9846 (~~8641~~, 4794; ~~8417~~, 4791; ~~5940~~, 4615; ~~ammo 5607~~, 4759).
+Open: builds 10399 (~~units 9846~~, 4802; ~~8641~~, 4794; older: 4791, 4615, 4759).
 
 ### 14.4 Row 88
 
