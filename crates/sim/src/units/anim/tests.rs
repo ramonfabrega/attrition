@@ -1335,6 +1335,68 @@ fn a_release_at_a_gone_target_takes_a_graph_index_and_leaves_no_round() {
     }
 }
 
+/// **An attack's release is aimed at the head order's target, not the
+/// unit's copy** (item 4804, `docs/COMBAT.md` §93).
+/// `Guy::execute_events@005d99c0`'s `+0xdc` arm loads the order list's head
+/// into `UnitData +0xcc` and reads its vslot `+0x3c` part's `+8`/`+0xc`/`+0x10`.
+/// A `QUEUE_LAST` attack appended behind the head rewrites the copy and not
+/// the head. Row 93's Armored Scout Car `1/107` (TI 219, land, piece 169) on
+/// 4838: head `ATTACK 2/96`, copy `2/88`, gone. Its `CHAR_ATTACKWALK` release
+/// at time 3 crosses (`last_time` 2, `cur_time` 3), and theirs' round leaves
+/// for `2/96` (run1799's ammo record 5 on 4839, `o` 107, `ox` 96).
+///
+/// Written to fail first: read off the copy, the release takes the gone arm,
+/// with a count and no round.
+#[test]
+fn an_attack_s_release_is_aimed_at_the_head_order_s_target_not_the_copy() {
+    let mut s = sim_at(12345);
+    let mut t = crate::UnitType::default();
+    t.cols.unit_flags |= crate::ai::ai_load::uflags::FIRES_ON_MOVE;
+    let ty = s.add_unit_type(t);
+    let head = animal(&mut s, 2, 96, -1, DEFAULT, 0, 20);
+    s.units[head].pos = Pos::new(16344, 17157);
+    s.units[head].on_map = true;
+    let behind = animal(&mut s, 2, 88, -1, DEFAULT, 0, 20);
+    s.units[behind].pos = Pos::new(12000, 15000);
+    s.units[behind].on_map = true;
+    let piece = 169;
+    let u = animal(&mut s, 1, 107, piece, ATTACKWALK, 3, 30);
+    s.units[u].ty = Some(ty);
+    s.units[u].on_map = true;
+    s.units[u].pos = Pos::new(18648, 16056);
+    s.units[u].movement.body.pos = Pos::new(18648, 16056);
+    s.units[u].guys[0].last_time = 2;
+    let (head_obj, behind_obj) = (
+        crate::combat::Obj::Unit(head),
+        crate::combat::Obj::Unit(behind),
+    );
+    s.add_attack_order(u, head_obj, crate::orders::QueuePos::New, false, true);
+    s.add_attack_order(u, behind_obj, crate::orders::QueuePos::Last, false, false);
+    assert_eq!(
+        s.units[u].combat.target,
+        Some(behind_obj),
+        "the append rewrote the copy"
+    );
+    s.units[behind].health = 0;
+    s.roster.art.releases.insert(
+        piece,
+        [(ATTACKWALK, vec![(3, 0, false, false, false, false, -1)])]
+            .into_iter()
+            .collect(),
+    );
+    s.guy_release_events(u);
+    assert_eq!(
+        (s.combat.next_ammo_graph_index, s.combat.projectiles.len()),
+        (1, 1),
+        "one round and its count"
+    );
+    assert_eq!(
+        s.combat.projectiles[0].target,
+        Some(head_obj),
+        "the round is aimed at the head order's 2/96"
+    );
+}
+
 /// **A round leaves from its figure's own point, not the unit's** (item
 /// 4753, `docs/COMBAT.md` §22.7). `Guy::execute_events@005d99c0` fills the
 /// package's `x, y` from the guy's `+0xc, +0x10` (`GuyData` `x`, `y`) and
