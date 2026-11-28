@@ -936,10 +936,13 @@ run240's world pin.
   search — writes to `World +0x160` and to `ObjectData +0x40` — rather than
   another grep by name, which is what missed `infiltrated` being the tail's
   mask in the first place.
-- **Two `seen3` readers still recompute the ally byte** (parked 4552a):
-  `Sim::decoy_detected` and `Sim::unit_stealth_hides` mask `seen3` with
-  `seen_ally_mask`, not the stored `+0x6929`; the original's reads there
-  are not checked against the listing. `UnitData::is_detected@0060a630`,
+- **One `seen3` reader still recomputes the ally byte** (parked 4552a):
+  `Sim::unit_stealth_hides` masks `seen3` with `seen_ally_mask`, not the
+  stored `+0x6929`; the original's read there is not checked against the
+  listing. ~~`Sim::decoy_detected`~~ reads the stored byte since item 4716
+  (the listing at `610cf8`..`610d14`; run1844's 15665, diff-backed by
+  `the_sample_s_decoy_uses_the_stored_ally_mask_at_the_detector_boundary`;
+  `docs/RECGAME.md` §7.1). `UnitData::is_detected@0060a630`,
   the stealth arm's callee, reads `leaders.list[who] +0x6929` itself, which
   is the stored byte; `Sim::unit_detected` (item 4717) is that read, and
   `unit_stealth_hides` does not call it yet.
