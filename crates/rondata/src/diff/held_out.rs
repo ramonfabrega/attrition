@@ -9183,6 +9183,89 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 88's tower seats a sixth Citizen at its owner's
+    /// `FORTGARRISON` level** (item 4756, `docs/RECGAME.md` §14.4): run1846,
+    /// row 88's whole file with ranges. who=2's Citizen `2/38` (TI 50,
+    /// land) ends its walk to its tower `2/2014` on 4567 and goes in on
+    /// tick 4567 behind five Citizens: `get_garrison_limit@00633f50`'s
+    /// tower arm adds `TOWER_GARRISON_UPGRADE` at who=2's level 2, so the
+    /// limit is 7. Every units, builds, guys, leaders and world range on
+    /// states 4566 to 4569, byte for byte.
+    #[test]
+    fn row_88_s_tower_seats_a_sixth_citizen_at_its_owners_garrison_level_on_run1846_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SEVENTH, 4) else {
+            eprintln!("skipping: row 88's recording is missing");
+            return;
+        };
+        let map = home.join("ron-golden/run1846/map-18");
+        let Some(ranges) = crate::testenv::experiment(&map, "rontrace.ranges") else {
+            eprintln!("skipping: run1846's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 88's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 4566i64..=4569 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let s = &built.sim;
+            let u = s
+                .units
+                .iter()
+                .rposition(|u| u.owner == 2 && u.index == 38)
+                .expect("the Citizen's slot");
+            let ty = s.units[u].ty.expect("a type");
+            assert_eq!(s.tables.unit_types[ty].type_index, 50, "2/38's TI");
+            assert_eq!(
+                s.units[u].kind.domain,
+                sim::territory::attrition::Domain::Land
+            );
+            let b = s
+                .buildings
+                .iter()
+                .rposition(|b| b.owner == 2 && b.index == 2014)
+                .expect("the tower's slot");
+            assert_eq!(s.garrison_limit(b), 7, "2/2014's limit on {state}");
+            assert_eq!(
+                s.units[u].inside == Some(b),
+                state >= 4568,
+                "2/38 inside 2/2014 on {state}"
+            );
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(s, &look, &tribes);
+            for (li, name) in [
+                (0usize, "units"),
+                (1, "builds"),
+                (6, "guys"),
+                (7, "leaders"),
+                (11, "world"),
+            ] {
+                let ours = lines[li].as_ref().expect("the line");
+                let theirs: Vec<_> = all.iter().filter(|r| r.line as usize == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {k} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+        }
+    }
+
     /// **Row 43's Slinger stones leave from piece 736's sockets** (item
     /// 4547, `docs/RECGAME.md` §12.3): run1787, the ranges take of row 43's
     /// file. who=2's Slingers `2/30` and `2/29` (TI 82, land, piece 736,
@@ -18800,23 +18883,36 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // past the first parting, which stays 4568, items 5,616 -> 7,924
         // (the base's tree, the fix mutated away, prints 7,498 and goods
         // 6,716; with the fix goods holds 4,746).
+        // Moved by item 4756 (run1846's ranges): a tower's garrison limit
+        // is `garrison_max` plus `(level − 1)` steps at 1 plus the owner's
+        // highest `FORTGARRISON2..4` (`get_garrison_limit@00633f50`); the
+        // nation level ours read was never written. who=2's tower `2/2014`
+        // (five Citizens, limit 5 -> 7) seats the Citizen `2/38` (TI 50,
+        // land) on 4568: its `down` 2014 -> -1, `inside_up` -1 -> 43,
+        // `orders.count` 2 -> 1, `order.type` 26 -> 7, the order's `ox` 2000
+        // -> 2009; `2/2014` `up` 38 -> -1, as theirs. Units 4,568 -> 4,921,
+        // builds 4,568 -> 4,921, ammo 4,569 -> 4,891, deaths 4,574 ->
+        // 4,937, groups 4,581 -> 4,920, guys 4,568 -> 4,921, leaders 4,568 ->
+        // 4,920, cities 4,644 -> 4,920, items 7,430 -> 9,971, goods 4,746 ->
+        // 5,191, world 4,568 -> 4,916. The first parting moves 4568 -> 4885,
+        // on world.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4568, 4568, 12001, 4569, 4574, 4581, 4568, 4568, 4644, 7430, 4746, 4568,
+                4921, 4921, 12001, 4891, 4937, 4920, 4921, 4920, 4920, 9971, 5191, 4916,
             ],
             first: &[
-                ("units", (4568, Some(516811716), 223209531)),
-                ("builds", (4568, Some(2215694334), 1272959446)),
-                ("ammo", (4569, Some(1709369836), 271706844)),
-                ("deaths", (4574, Some(301612922), 306003835)),
-                ("groups", (4581, Some(724062805), 4151857789)),
-                ("guys", (4568, Some(2105001469), 260490747)),
-                ("leaders", (4568, Some(3514547515), 970833212)),
-                ("cities", (4587, Some(3215809956), 3582287292)),
-                ("items", (5195, Some(3301772439), 3313306779)),
-                ("goods", (4746, Some(2096362049), 2246308419)),
-                ("world", (4568, Some(2955641907), 1385858248)),
+                ("units", (4921, Some(801788224), 3823659861)),
+                ("builds", (4920, Some(3611469112), 1756538290)),
+                ("ammo", (4890, Some(368055112), 3415872728)),
+                ("deaths", (4937, Some(3106460450), 3346780963)),
+                ("groups", (4920, Some(1231430443), 3955041164)),
+                ("guys", (4921, Some(1786445130), 54394141)),
+                ("leaders", (4920, Some(3190130763), 2410055833)),
+                ("cities", (4920, Some(1992580013), 2116377622)),
+                ("items", (6208, Some(3506767995), 3512535165)),
+                ("goods", (5088, Some(2145514060), 2226254414)),
+                ("world", (4885, Some(1464129287), 92919623)),
             ],
             over: None,
         }),
