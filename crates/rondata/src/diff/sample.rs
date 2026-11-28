@@ -513,6 +513,7 @@ pub(in crate::diff) mod tests {
     /// byte (5, not diplomacy's 23) on 15665 and bleeds as theirs: 15909 ->
     /// 15951, +42; ours spends `Unit::find_attack_pos+0xea9 <
     /// Group::action_attack+0x41a` at draw 32 where theirs has none.
+    /// Item 4801 (piece 1196's release rows): the word stands on 15951.
     const SAMPLE_WALKED: (i64, i64) = (15951, 21044);
 
     /// run1662: the sample played whole under the `RON_CHECKSUMS` hook
@@ -861,17 +862,22 @@ pub(in crate::diff) mod tests {
     /// cell early on a sight of 16 that player 2's Science 4 gives on 16584
     /// in ours; leader 2's record parts on 15954 (`make_list`) and 15958
     /// (its resources), after units' 15953 (journal 2026-11-28-item-4716).
+    /// Item 4801 (piece 1196's release rows: the Asian Carabineer `3/101`
+    /// looses its `CHAR_ATTACK2` round of 15950 from its muzzle, (22797,
+    /// 34325) at 784 as theirs; the first parting 15950 -> 15953, units):
+    /// ammo 15950 -> 15962, leaders 15953 -> 15954, items 16948 -> 21044
+    /// (the fall closes).
     const SAMPLE_LINES: &[(&str, i64)] = &[
         ("units", 15953),
         ("builds", 15955),
         ("walls", 21044),
-        ("ammo", 15950),
+        ("ammo", 15962),
         ("deaths", 16005),
         ("groups", 15954),
         ("guys", 15953),
-        ("leaders", 15953),
+        ("leaders", 15954),
         ("cities", 15961),
-        ("items", 16948),
+        ("items", 21044),
         ("goods", 16841),
         ("world", 15953),
     ];
@@ -2302,8 +2308,8 @@ pub(in crate::diff) mod tests {
             15953,
             9047,
             9061,
-            665,
-            "262 13 myhits..launch_frames: damage 19|49",
+            663,
+            "4694 104 guy: end_time 55|32, cur_anim 1|0",
         ),
         (
             "builds",
@@ -2315,11 +2321,12 @@ pub(in crate::diff) mod tests {
         ),
         (
             "ammo",
-            15950,
-            15,
-            15,
+            15962,
+            3,
+            3,
             1,
-            "1 0 rolling..start_roll_angle: launch_x 22872|22797, launch_y 34296|34325, sz 509|784, land_x 21756|21766, land_y 35698|35707, total_time 5|4, angle -1712717824|-1730281472, v1z 1108507034|-1039459942, dx 1135817150|1138198164",
+            // Item 4801: 15950's round leaves 3/101's muzzle as theirs.
+            "1 0 rolling..start_roll_angle: launch_x 18331|18226, launch_y 34378|34421, land_x 19919|19963, land_y 33597|33595, total_time 7|8, angle 722010112|727973888, v1z 1105494485|1108036813, dx 1132252949|1131441309",
         ),
         (
             "deaths",
@@ -2347,11 +2354,11 @@ pub(in crate::diff) mod tests {
         ),
         (
             "leaders",
-            15953,
+            15954,
             675,
             675,
-            2,
-            "1 0 who..ally_mask: +0xa56 of 26914|26914: 01002f00|02002f00",
+            5,
+            "311 2 make_list[k]: +0x0 of 40|40: 56020000|72020000",
         ),
         (
             "cities",
@@ -2360,16 +2367,6 @@ pub(in crate::diff) mod tests {
             96,
             1,
             "40 14 city..ter: gatherers 9|8, filled 50|51, space[0] 90|89, space[1] 89|88, space[2] 72|71",
-        ),
-        (
-            "items",
-            16948,
-            5,
-            5,
-            1,
-            // Item 4716: a named fall past the first parting (15953), from
-            // player 2's Science 4 sight in a game parted since 15954.
-            "0 16 ever_seen: +0x0 of 1|1: 0c|08",
         ),
         (
             "goods",
