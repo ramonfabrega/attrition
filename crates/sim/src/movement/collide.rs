@@ -2792,14 +2792,10 @@ impl Sim {
     /// original, where this crate still measured to the dead Scout, passed
     /// `0x300` and called them soft.
     ///
-    /// **The target is the action order's, not `combat.target`** (item
-    /// 4793, `docs/COLLISION.md` §4.3): the original reads the action's
-    /// `TargetOrder` (`get_action`, vslot `+0xcc`) and measures to
-    /// `objects[whom][ox]` (`+8`/`+0xc`), so a unit whose fight still
-    /// aims at an earlier target measures to the one its order names.
-    /// run1799's 4818: `1/45` marching on `2/101` far beyond its range
-    /// while `combat.target` held a nearer unit, so ours read 0 and
-    /// called its group-mate `1/119` hard where theirs walked on soft.
+    /// **The target is the action order's, never `combat.target`** (item
+    /// 4793, `docs/COLLISION.md` §4.3; [`Self::action_target_standing`]):
+    /// run1799's 4818, `1/45` on `2/101` with a nearer unit in its copy,
+    /// walks soft past its group-mate `1/119` in theirs.
     fn attack_overreach(&self, u: usize, at: Pos) -> i32 {
         let Some(t) = self.action_target_standing(u) else {
             return 0;
