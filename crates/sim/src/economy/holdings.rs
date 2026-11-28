@@ -628,6 +628,13 @@ impl Sim {
         {
             let corner = self.tile_corner(ty, bd.pos);
             let slots = self.site_gather_count(ty, bd.owner, corner, Some(b));
+            if std::env::var("RON_PROBE_4615").is_ok() && (7100..7200).contains(&self.frame) {
+                eprintln!(
+                    "PROBE4615 frame {} who {} b {} o {} gatherers {} slots {} list {} gmax {:?} city {:?}",
+                    self.frame, bd.owner, b, bd.index, gatherers, slots,
+                    bd.gather_from.len(), bd.gather_max, bd.city
+                );
+            }
             gatherers = gatherers.min(slots.max(0));
         }
         // `calc_gather:978`–`985`: the flat branch's food, for a Japanese
