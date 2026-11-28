@@ -1368,6 +1368,143 @@ pub(crate) mod tests {
         assert_eq!((ruled.len(), distinct.len()), (50, 2));
     }
 
+    /// **What a donor lends, classed across the recordings on disk** (item
+    /// 4798, `docs/RECGAME.md` §16): every field [`from_lobby`] borrows,
+    /// as the number of values it takes over the finished recordings with a
+    /// rules section, and whether one version and one set of option bytes
+    /// fix it. Printed as the table §16 quotes. Nothing is "neither"
+    /// (48 finished, 2026-11-28): every field is constant but the Types
+    /// stretch, which takes two values split by `STARTING_TECHNOLOGY`. And
+    /// the one section the install already builds — the 493 × 493 combat
+    /// table, [`crate::load::Loaded::table`] — equals the recordings' cell
+    /// for cell, so it is the first a header from the install alone takes.
+    #[test]
+    fn what_a_donor_lends_is_classed_across_the_recordings_on_disk() {
+        use std::collections::BTreeMap;
+        let recs: Vec<(String, RecGame)> = recordings_on_disk()
+            .into_iter()
+            .filter_map(|f| read(&f).ok().map(|r| (f, r)))
+            .filter(|(_, r)| r.truncated.is_empty() && r.rules.is_some())
+            .collect();
+        if recs.is_empty() {
+            eprintln!("skipping: no finished .rcx on disk");
+            return;
+        }
+        let digest = |b: &[u8]| -> String {
+            let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+            for &x in b {
+                h = (h ^ u64::from(x)).wrapping_mul(0x100_0000_01b3);
+            }
+            format!("{} bytes fnv {h:016x}", b.len())
+        };
+        type Field = (&'static str, fn(&RecGame) -> Vec<u8>);
+        let fields: [Field; 10] = [
+            ("markers.game", |r| vec![r.markers.game]),
+            ("markers.info", |r| vec![r.markers.info]),
+            ("markers.player", |r| vec![r.markers.player]),
+            ("run_state", |r| r.run_state.clone()),
+            ("semaphore", |r| {
+                let mut v = r.semaphore_bits.to_le_bytes().to_vec();
+                v.extend(&r.semaphore);
+                v
+            }),
+            ("rules.marker", |r| vec![r.rules.as_ref().unwrap().marker]),
+            ("rules.types", |r| r.rules.as_ref().unwrap().types.clone()),
+            ("rules.constants", |r| {
+                r.rules.as_ref().unwrap().constants.clone()
+            }),
+            ("rules.balance", |r| {
+                r.rules
+                    .as_ref()
+                    .unwrap()
+                    .balance
+                    .iter()
+                    .flat_map(|c| c.to_le_bytes())
+                    .collect()
+            }),
+            ("rules.tribes", |r| {
+                let rules = r.rules.as_ref().unwrap();
+                let mut v = vec![rules.tribe_marker];
+                v.extend(rules.tribes.concat());
+                v
+            }),
+        ];
+        let mut classes = Vec::new();
+        for (name, get) in fields {
+            let mut values: BTreeMap<Vec<u8>, Vec<(String, u8)>> = BTreeMap::new();
+            let mut by_key: BTreeMap<(String, [u8; 30]), Vec<u8>> = BTreeMap::new();
+            let mut fixed = true;
+            for (_, r) in &recs {
+                let v = get(r);
+                values
+                    .entry(v.clone())
+                    .or_default()
+                    .push((r.version.clone(), r.options[16]));
+                if let Some(w) = by_key.insert((r.version.clone(), r.options), v.clone()) {
+                    fixed &= w == v;
+                }
+            }
+            let class = match (values.len(), fixed) {
+                (1, _) => "constant",
+                (_, true) => "a function of the version and the options",
+                _ => "neither",
+            };
+            eprintln!("{name}: {} value(s), {class}", values.len());
+            for (v, who) in &values {
+                let mut keys: Vec<_> = who
+                    .iter()
+                    .map(|(ver, st)| format!("{ver} ST{st}"))
+                    .collect();
+                keys.sort();
+                keys.dedup();
+                let shown = if v.len() <= 4 {
+                    format!("{v:02x?}")
+                } else {
+                    digest(v)
+                };
+                eprintln!("    {shown}: {} recordings, {}", who.len(), keys.join(", "));
+            }
+            classes.push((name, values.len(), class));
+        }
+        eprintln!("{} finished recordings with rules", recs.len());
+        assert!(classes.iter().all(|c| c.2 != "neither"), "{classes:?}");
+        if let Some(inst) = crate::testenv::install() {
+            let loaded = crate::load::load(&inst).unwrap();
+            let n = loaded.unit_types.len();
+            let side = 493;
+            let at = |i: usize| {
+                if i < n {
+                    sim::combat::TypeRef::Unit(i)
+                } else {
+                    sim::combat::TypeRef::Build(i - n)
+                }
+            };
+            let theirs = &recs[0].1.rules.as_ref().unwrap().balance;
+            let mut off = 0;
+            let mut first = Vec::new();
+            for a in 0..side {
+                for b in 0..side {
+                    let ours = loaded.table.pct_of(at(a), at(b));
+                    let t = i32::from(theirs[a * side + b]);
+                    if ours != t {
+                        off += 1;
+                        if first.len() < 5 {
+                            first.push(format!("[{a}][{b}] ours {ours} theirs {t}"));
+                        }
+                    }
+                }
+            }
+            eprintln!(
+                "rules.balance from the install: {} of {} cells {first:?}",
+                side * side - off,
+                side * side
+            );
+            assert_eq!(off, 0, "the install's combat table parts: {first:?}");
+        } else {
+            eprintln!("skipping the balance half: no install");
+        }
+    }
+
     /// The two recordings whose games died before `finalize` (uncompressed,
     /// cut mid-record) parse, and say where they stop.
     #[test]

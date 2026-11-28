@@ -536,14 +536,18 @@ archive: `balancerules.txt`, `counterchart.txt`, `game.txt`, `graphics.txt`,
 
 **`rules.dat`** is a gzip stream (502,699 bytes decompressed) containing a
 binary record array with no strings. Not read by name from either executable.
-Purpose unidentified.
+~~Purpose unidentified.~~ Partly identified (item 4798, `docs/RECGAME.md`
+§16): a rules section of an earlier type set, written without names. It
+opens with the rules marker `92` and aligns with the recordings' once their
+name strings are skipped, its `TypeIndex` words 193 lower. A scratch probe,
+nothing pinned.
 
 **No BIG archives are present** anywhere in the depot. Assets are in loose
 directories: `art/`, `terrain art/`, `sounds/`, `tribes/`, `mapstyles/`,
 `conquest/`, `scenario/`, `bond/`. This removes the BIG reader from the
 critical path entirely — the Extended Edition appears to ship unpacked.
 
-**Not yet identified:** `rules.dat`, `Ron.s14`, `rise xml.spp`, and the `bond`
+**Not yet identified:** ~~`rules.dat`~~ (RECGAME §16), `Ron.s14`, `rise xml.spp`, and the `bond`
 directory.
 
 **Localisation noise:** many `Data/` files have `.xml.4`, `.xml.7`, `.xml.9`
@@ -1188,8 +1192,9 @@ clock to a frame pair, and the vertex alpha.
   *inferred* oracle — but the executable ships a switchable per-frame,
   per-category sync tracer that is an *exact* one, and it is independent of
   recordings.
-- What is `rules.dat`? Gzipped binary records, not referenced by filename from
-  either executable.
+- ~~What is `rules.dat`? Gzipped binary records, not referenced by filename from
+  either executable.~~ An earlier type set's rules section without names
+  (`docs/RECGAME.md` §16).
 - Is the map stored in the recording, or referenced by name and hash?
 - What is the `bond/` directory?
 - Does `gamemath.cpp` imply the original sim is fixed-point, and if so at what
