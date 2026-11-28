@@ -609,6 +609,27 @@ impl Sim {
                 0
             },
         );
+        // **A camp pays at most its live slots** (item 4615,
+        // `docs/ECONOMY.md` "What a city gives", `docs/RECGAME.md` §14.3):
+        // `calc_gather@00639e40`'s circle arm re-walks the building's own
+        // `gather_from` with the cell-owner test, rounds to slots, adds the
+        // French term, and pays `min(min(slots, gatherers), 2 × access)`
+        // (`:516`–`:546`); a walk that finds nothing and skipped a taken
+        // cell (`-1`) breaks before the pay. So a camp whose list
+        // re-found short under a full chain pays its slots (run1848's
+        // 7176: who=1's camp 2059, `gather_max` 5 → 3 under four arrived
+        // gatherers). [`Sim::site_gather_count`] is that walk, the access
+        // cap inside it. SEAM: the mine arm caps the same way
+        // (`:830`–`:846`), but `mine_slots` carries no `german_miners`,
+        // `taj_farms` or `kremlin_farms`, so it is left uncapped; oil's
+        // `local_14 == 5` arm is its own.
+        if resource == Resource::Timber
+            && let Some(ty) = bd.ty
+        {
+            let corner = self.tile_corner(ty, bd.pos);
+            let slots = self.site_gather_count(ty, bd.owner, corner, Some(b));
+            gatherers = gatherers.min(slots.max(0));
+        }
         // `calc_gather:978`–`985`: the flat branch's food, for a Japanese
         // leader (item 3331).
         let nation_pct = if resource == Resource::Food
