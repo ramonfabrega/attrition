@@ -2076,6 +2076,58 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 133's MLRS drops its chase** (item 4786, `docs/RECGAME.md`
+    /// §13.5): run1797's ranges, the row's units parting on 4892 (range
+    /// 4793, record 171, `orders.count` ours 1, theirs 0). who=1's MLRS
+    /// `1/171` (TI 273) holds an `ATTACK` on who=2's Armored Cavalry `2/21`
+    /// (TI 220, uid 53). Every units range on 4891 to 4894, byte for byte.
+    #[test]
+    fn row_133_s_mlrs_drops_its_chase_on_run1797_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 6) else {
+            eprintln!("skipping: row 133's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run1797/map-7"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run1797's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 133's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 4891..=4894 {
+            while built.sim.frame < state {
+                crate::diff::harness::debug_watch(&built, built.sim.frame);
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            crate::diff::harness::debug_watch(&built, built.sim.frame);
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            let ours = lines[0].as_ref().expect("the units line");
+            let theirs: Vec<_> = all.iter().filter(|r| r.line == 0).collect();
+            assert_eq!(ours.ranges.len(), theirs.len(), "units' ranges on {state}");
+            for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(
+                    a.bytes, b.bytes,
+                    "units range {k} on {state}, record {} {}",
+                    a.record, a.field
+                );
+            }
+        }
+    }
+
     /// **Row 133's Spy bribes from its army's turn** (item 4675,
     /// `docs/RECGAME.md` §13.5): run1797's ranges, the row's units parting
     /// on 3479 at units range 8883, record 84 — who=2's Spy `2/84` (TI 58),
@@ -16268,24 +16320,18 @@ pub(crate) const SCORES_FIFTH: [Option<FirstScore>; 8] = [
         // row's first parting moves 3995 -> 4341, on units, groups, guys,
         // leaders, cities and world. Measured by the scoring test alone; no
         // range of row 43 was read.
+        // Then item 4571 (an attrition blow rings a Citizen's city bell,
+        // `Object::take_damage@00652020:176`–`:214` reading no `param_5`;
+        // run1787's 4340: who=1's Citizen `1/84` bleeds inside its own
+        // city 10): on 4341 groups record 71 `num` 0 -> 1, `stamp` 4196 ->
+        // 4340, `buildings` 0 -> 1, leaders record 1 `flags` byte 3 0x00 ->
+        // 0x02, cities record 10 `city_flags` 0x01 -> 0x41, `1/84`
+        // `orders.count` 2 -> 4, each as theirs: every line 6,001 of 6,001,
+        // the row whole (`print_ranges` over 4341..4345: 25 ranges -> 0).
         moved: Some(Score {
             states: 6001,
-            agreed: [
-                4341, 4353, 6001, 4356, 4416, 4341, 4341, 4341, 4351, 5298, 4413, 4341,
-            ],
-            first: &[
-                ("units", (4341, Some(630316088), 571078055)),
-                ("builds", (4350, Some(4014773854), 1772852329)),
-                ("ammo", (4356, Some(1671400503), 4115106818)),
-                ("deaths", (4416, Some(1680720123), 2417413765)),
-                ("groups", (4341, Some(3090802498), 1869277035)),
-                ("guys", (4341, Some(3154895219), 3388006762)),
-                ("leaders", (4341, Some(3434555180), 2510759726)),
-                ("cities", (4341, Some(2806731487), 1671058207)),
-                ("items", (4887, Some(2284009543), 2246522949)),
-                ("goods", (4413, Some(3243865884), 3324606240)),
-                ("world", (4341, Some(234423208), 3308913912)),
-            ],
+            agreed: [6001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -16744,8 +16790,9 @@ pub(crate) const SCORES_FIFTH: [Option<FirstScore>; 8] = [
 /// Item 4538 made row 23 whole: 1 -> 2. Item 4546 made row 123 whole: 2 -> 3.
 /// Item 4563 made row 63 whole: 3 -> 4. Item 4567 made row 103 whole: 4 -> 5.
 /// Item 4572 made row 3 whole: 5 -> 6. Item 4784 made row 83 whole: 6 -> 7.
+/// Item 4571 made row 43 whole: 7 -> 8.
 #[cfg(test)]
-pub(crate) const HELD_OUT_FIFTH_LINE: (usize, usize) = (7, 8);
+pub(crate) const HELD_OUT_FIFTH_LINE: (usize, usize) = (8, 8);
 
 /// The fifth battery (item 4527): three seats and one team of two a row.
 #[cfg(test)]
@@ -17515,8 +17562,7 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // Then item 4757 (the splash walks spiral cells and each cell's
         // chain from its head, row 53's word): ammo 5,423 -> 5,428 past the
         // row's first parting 4817, which stands (5,423 with the index walk
-        // restored by mutation; the base's 5,422 -> 5,423 is not this
-        // item's).
+        // restored by mutation).
         moved: Some(Score {
             states: 12001,
             agreed: [
@@ -17958,25 +18004,36 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // -> 6,030, world 4,583 -> 4,895. The first parting is units on
         // 4892: range 4793, record 171 (who=1, slot 343, TI 273),
         // `orders.count` ours 1, theirs 0.
+        // Item 4786 (`fight`'s STAND_GROUND and trench gates take the
+        // refused chase, `5fe151`/`5fe167` -> `5fe3f8`: the MLRS `1/171`
+        // re-finds the Armored Cavalry `2/41` twice and kills it twice;
+        // on 4892 `orders.count` ours 1 -> 0, theirs 0, `2/41`'s
+        // `targeted` 1 -> 2, theirs 2): units 4,892 -> 5,189 (first 4892
+        // -> 5189), builds 4,936 -> 5,216, ammo 4,898 -> 5,192, deaths
+        // 5,205 -> 5,231, groups 4,964 -> 5,189, guys 4,894 -> 5,190,
+        // leaders 4,945 -> 5,221, cities 5,028 -> 5,280, items 6,030 ->
+        // 5,954, world 4,895 -> 5,194; ours holds `game_over` from 5815
+        // (over None -> 5815), past the parting. The first parting is groups
+        // and units on 5189.
         moved: Some(Score {
             states: 6085,
             agreed: [
-                4892, 4936, 6085, 4898, 5205, 4964, 4894, 4945, 5028, 6030, 5361, 4895,
+                5189, 5216, 6085, 5192, 5231, 5189, 5190, 5221, 5280, 5954, 5361, 5194,
             ],
             first: &[
-                ("units", (4892, Some(2708082632), 2554332937)),
-                ("builds", (4936, Some(2033553222), 1272877347)),
-                ("ammo", (4893, Some(2928989778), 1794627228)),
-                ("deaths", (5205, Some(647462726), 3328143730)),
-                ("groups", (4949, Some(1595277640), 1031471427)),
-                ("guys", (4894, Some(526304238), 3007891013)),
-                ("leaders", (4918, Some(3901580459), 733635757)),
-                ("cities", (4991, Some(130905217), 3940643923)),
+                ("units", (5189, Some(1987036567), 3926701370)),
+                ("builds", (5215, Some(2522205958), 595971544)),
+                ("ammo", (5192, Some(281959207), 1456429703)),
+                ("deaths", (5231, Some(398884303), 1141207108)),
+                ("groups", (5189, Some(2379693245), 4251860514)),
+                ("guys", (5190, Some(3896961155), 2269833216)),
+                ("leaders", (5205, Some(2007976130), 3135064260)),
+                ("cities", (5272, Some(2558950728), 2419883334)),
                 ("items", (5741, Some(1281298895), 1298600403)),
                 ("goods", (5361, Some(713652352), 497121394)),
-                ("world", (4895, Some(2960476869), 3380365964)),
+                ("world", (5194, Some(1863866128), 1349277076)),
             ],
-            over: None,
+            over: Some(5815),
         }),
     }),
     // run1795
@@ -18471,13 +18528,13 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         moved: Some(Score {
             states: 12001,
             agreed: [
-                7151, 7183, 12001, 8398, 8721, 7186, 7183, 7176, 7183, 7947, 7542, 7183,
+                7151, 7183, 12001, 8323, 8370, 7186, 7183, 7176, 7183, 7947, 7542, 7183,
             ],
             first: &[
                 ("units", (5940, Some(506938227), 3241886403)),
                 ("builds", (7183, Some(821938490), 3534088889)),
-                ("ammo", (8300, Some(1346178528), 1)),
-                ("deaths", (8721, Some(1), 2503022540)),
+                ("ammo", (8309, Some(2540571676), 1)),
+                ("deaths", (8370, Some(3367570948), 1)),
                 ("groups", (7186, Some(621207000), 1310973398)),
                 ("guys", (7183, Some(2673485387), 3411157871)),
                 ("leaders", (7176, Some(405918586), 1583338567)),
@@ -18733,7 +18790,7 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4568, 4568, 12001, 4569, 4574, 4581, 4568, 4568, 4644, 7924, 4746, 4568,
+                4568, 4568, 12001, 4569, 4574, 4581, 4568, 4568, 4644, 5736, 4746, 4568,
             ],
             first: &[
                 ("units", (4568, Some(516811716), 223209531)),
