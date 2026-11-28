@@ -3163,3 +3163,88 @@ fn the_sample_s_asian_carabineer_bears_its_turret_from_its_saddle() {
     assert_eq!(bear(1196), 0x052c_0000, "run1844's angle on 15938");
     assert_eq!(bear(-1), 0x0527_0000, "ours with no row");
 }
+
+/// **The sample's Asian Carabineer looses from its muzzle** (item 4801,
+/// parked 4656a): on 15950 of the 2017 sample, who=3's `3/101` (piece
+/// 1196) at (22872, 34296), z 509, facing −1,812,594,688 with its turret
+/// at 86,769,664, looses its `CHAR_ATTACK2` round (frame 13) at `0/13`.
+/// run1844's ammo record 0 launches from (22797, 34325) at 784: the
+/// muzzle's (−75, 29) and 275 over the figure. Ours with no row left from
+/// the hull's square at 509. Made to fail with 1196's rows out of
+/// `RELEASES`.
+#[test]
+fn the_sample_s_asian_carabineer_looses_from_its_muzzle() {
+    let r = release_node(1196, crate::units::anim::ATTACK2, 13, 0).expect("1196's row");
+    assert_eq!(
+        release_point(&r, Angle(-1_812_594_688), &[86_769_664, 0, 0, 0], 1),
+        (-75, 29, 275),
+        "run1844's (22797, 34325, 784) less the figure's (22872, 34296, 509)"
+    );
+    assert_ne!(
+        r.at,
+        release_node(844, crate::units::anim::ATTACK2, 13, 0)
+            .expect("844")
+            .at
+    );
+    assert_eq!(
+        r.pivot,
+        release_node(844, crate::units::anim::ATTACK2, 13, 0)
+            .expect("844")
+            .pivot
+    );
+}
+
+/// **Item 4801's pivot rows agree with the original on every cell**:
+/// `$RON_RELEASE_TABLE_4801` is the directory holding
+/// `pivot-1196-n0-a<anim>-t<time>.txt` (`deg i t x y z`, 361 facings × 256
+/// turret steps), outside git
+/// (`~/ron-data/lab-experiments/2026-11-28-item-4801/pivots/`), written by
+/// `get_position.py … --init 4,<anim>,<time>,3 --init 0,<anim>,<time>,3
+/// pivot 1196 0 <anim> <time> 1` on run1579's packet.
+#[test]
+fn the_original_s_release_agrees_on_every_cell_for_item_4801() {
+    let Ok(dir) = std::env::var("RON_RELEASE_TABLE_4801") else {
+        eprintln!("skipping: set RON_RELEASE_TABLE_4801 (item 4801's oracle)");
+        return;
+    };
+    let mut names: Vec<_> = std::fs::read_dir(&dir)
+        .expect("RON_RELEASE_TABLE_4801")
+        .map(|e| e.expect("entry").file_name().into_string().expect("utf-8"))
+        .filter(|n| n.starts_with("pivot-") && n.ends_with(".txt"))
+        .collect();
+    names.sort();
+    let (mut files, mut rows, mut off) = (0, 0, Vec::new());
+    for name in names {
+        let f: Vec<&str> = name[..name.len() - ".txt".len()].split('-').collect();
+        let piece: i32 = f[1].parse().expect("piece");
+        let node: i8 = f[2][1..].parse().expect("node");
+        let anim: i8 = f[3][1..].parse().expect("anim");
+        let time: u32 = f[4][1..].parse().expect("time");
+        let r =
+            release_node(piece, anim, time, node).unwrap_or_else(|| panic!("no row for {name}"));
+        assert_eq!(r.piece, piece, "{name}: the piece's own row");
+        let table = std::fs::read_to_string(format!("{dir}/{name}")).expect("table");
+        for line in table.lines() {
+            let c: Vec<i32> = line
+                .split_whitespace()
+                .take(6)
+                .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+                .collect();
+            let got = release_offset_at(&r, c[0], c[2]);
+            if got != (c[3], c[4], c[5]) {
+                off.push(format!(
+                    "{piece} a{anim} t{time} ({}, {}, {}, {}) ours {got:?} z {}",
+                    c[0], c[2], c[3], c[4], c[5]
+                ));
+            }
+            rows += 1;
+        }
+        files += 1;
+    }
+    for o in &off {
+        eprintln!("LAND {o}");
+    }
+    assert_eq!(files, 3, "{dir}");
+    assert_eq!(rows, 3 * 256 * 361, "{dir}");
+    assert!(off.is_empty(), "{} cells disagree", off.len());
+}
