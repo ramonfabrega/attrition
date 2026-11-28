@@ -735,8 +735,8 @@ impl Sim {
     /// [`Self::is_in_range_struck`] asked from a **given** point: the
     /// eight-argument overload `006486b0` as `Group::action_attack@00712490`
     /// calls it, with no health term (item 4803, `docs/RECGAME.md` §7.1).
-    /// The 2017 sample's person sends twenty captains at the Large Town
-    /// `0/2008` on 15952, its health 0: the leader `3/107` stands at
+    /// The 2017 sample's person sends twenty captains at the city
+    /// `0/2008` on 15952, its health 0: the leader `3/107` (a Cuirassier, TI 230) stands at
     /// distance 0 and is in range in theirs, so no `find_attack_pos` and no
     /// ring draw; the health-gated form sent it round the ring for four.
     pub(crate) fn is_in_range_at_struck(&self, attacker: Obj, at: Pos, target: Obj) -> bool {

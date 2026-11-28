@@ -514,7 +514,7 @@ pub(in crate::diff) mod tests {
     /// 15951, +42; ours spends `Unit::find_attack_pos+0xea9 <
     /// Group::action_attack+0x41a` at draw 32 where theirs has none.
     /// Item 4801 (piece 1196's release rows): the word stands on 15951.
-    /// Item 4803: the leader `3/107` of the person's group at the Large Town
+    /// Item 4803: the leader `3/107` of the person's group at the city
     /// `0/2008` (health 0) is in range by the slot alone, so no ring walk:
     /// 15951 -> 15972, +21.
     const SAMPLE_WALKED: (i64, i64) = (15972, 21044);
@@ -871,7 +871,7 @@ pub(in crate::diff) mod tests {
     /// ammo 15950 -> 15962, leaders 15953 -> 15954, items 16948 -> 21044
     /// (the fall closes).
     /// Item 4803 (`Group::action_attack`'s range reads ask the slot, not
-    /// the health: the person's twenty captains at the Large Town `0/2008`
+    /// the health: the person's twenty captains at the city `0/2008`
     /// on 15952, its health 0, take no ring draw; the first parting 15953
     /// -> 15968, world): units and guys 15953 -> 15974 (`4694 104 guy`
     /// `end_time` 55|32 and `cur_anim` 1|0 on 15953 agree), builds 15955 ->

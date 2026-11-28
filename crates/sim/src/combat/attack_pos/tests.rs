@@ -165,7 +165,7 @@ fn a_ring_started_on_an_edge_stands_level_with_the_target() {
 /// (item 4803, `docs/RECGAME.md` §7.1): `Group::action_attack@00712490`
 /// asks the leader `is_in_range@006486b0` from its own point before any
 /// `find_attack_pos`, and that head tests the slot, never the health. The
-/// 2017 sample's person sends twenty captains at the Large Town `0/2008`
+/// 2017 sample's person sends twenty captains at the city `0/2008`
 /// on 15952 with its health 0; the leader `3/107`, a melee type at distance
 /// 0, is in range in theirs and the frame spends no ring draw. With the
 /// health term the leader walked the ring for four.
