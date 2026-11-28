@@ -525,23 +525,31 @@ impl MusterView for SimMuster<'_> {
             None => -1,
         }
     }
+    /// `find_unit(point of i, SEARCH_ENEMY, who, 0x1200, 0x200, FILTER_TARGET,
+    /// i, tw, FILTER_DOMAIN, 0, 0)` as [`Sim::find_unit_walk`] walks it
+    /// (item 4794, `docs/RECGAME.md` §14.3): the **nearest** enemy land unit
+    /// whose action targets the building, the last of a tie. This crate took
+    /// the first such unit in its storage order: run1848's 8640 tick, who=2's
+    /// four armies chasing the attackers of building 147 mustered at `1/79`'s
+    /// cell (22, 9), 3399 off, where the original's took `1/80`'s (23, 11),
+    /// 3025 off. `FILTER_TARGET` is [`Sim::action_targets_building`].
     fn find_target(&mut self, i: i32) -> i32 {
         let e = &self.elems[i as usize];
         let (who, p) = (self.who, e.pos);
         let Some(b) = e.b else {
             return -1;
         };
-        let found = self.sim.units.iter().position(|u| {
+        let sim = &*self.sim;
+        let found = sim.find_unit_walk(p, 0x1200, |k| {
+            let u = &sim.units[k];
             u.alive()
                 && u.on_map
-                && !u.is_gaia()
+                && sim.valid_search(3, who, u.owner)
+                && sim.action_targets_building(k, b)
                 && u.kind.domain == crate::territory::attrition::Domain::Land
-                && self.sim.is_enemy(who, u.owner)
-                && u.combat.target == Some(Obj::Building(b))
-                && vector_dist((u.pos.x - p.x).abs(), (u.pos.y - p.y).abs()) <= 0x1200
         });
         match found {
-            Some(u) => {
+            Some((_, u)) => {
                 let c = self.sim.units[u].pos.cell();
                 self.found_at(c)
             }

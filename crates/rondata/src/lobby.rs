@@ -940,6 +940,36 @@ pub const LOBBY_WALK: usize = 600;
 /// item 4780.
 pub const LOBBY_FROM_INSTALL: usize = 161;
 
+/// **The map scripts a whole game is walked on** (item 4799,
+/// `docs/START.md` §5): the fifteen styles the `Mapgen:` line composes,
+/// by `MAP_STYLE` — Great Lakes, East Indies, Great Sahara, Southwest
+/// Mesa, Old World, Amazon Basin, Himalayas, African Watering Hole,
+/// Mediterranean, Australian Outback, New World, Colonial Powers, East
+/// Meets West, Sea Power, Nile Delta. British Isles (22) and Warring
+/// States (15), the mask ports, are not on the line.
+pub const WHOLE_GAME_STYLES: [i32; 15] = [14, 18, 7, 10, 6, 8, 9, 11, 12, 13, 16, 17, 19, 20, 21];
+
+/// The frames a whole game is walked: the long captures' 24,000, past
+/// which no recorded game of the corpus runs (`Endpoint 24001`).
+pub const WHOLE_GAME_WALK: usize = 24_000;
+
+/// **A whole game from the page, on each map** (item 4799, `docs/START.md`
+/// §5): of [`WHOLE_GAME_STYLES`], the maps whose first lobby on disk the
+/// client opens from its page choices (`World::open_game` of `Game::Page`,
+/// the logs directory empty) and walks [`WHOLE_GAME_WALK`] frames, or to
+/// the game's end, with no panic. Counted by the client crate's
+/// `lobby::tests::a_whole_game_from_the_page_on_each_map`; 0 -> 15 at item
+/// 4799.
+pub const LOBBY_WHOLE_GAMES: usize = 15;
+
+/// **The walks that end, and on what frame** (item 4799), `(MAP_STYLE,
+/// frame)`: every map of [`LOBBY_WHOLE_GAMES`] whose walk stops on
+/// `Sim::game_over` before [`WHOLE_GAME_WALK`]. Great Sahara's lobby (run1000,
+/// `GreatSaharaGermanTier3`) ends on 19,484, the frame the original's own
+/// game of that lobby closes after (`gamelog-run1000b-…-24k-trace.txt`: its
+/// last `BEGIN FRAME 19484`, then `GameInfo closing`).
+pub const WHOLE_GAME_ENDS: [(i32, i64); 1] = [(7, 19_484)];
+
 #[cfg(test)]
 mod tests {
     use super::*;

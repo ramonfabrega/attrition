@@ -675,12 +675,14 @@ pub fn start_line() -> String {
 /// page's choices build whole, on frame 0 and after
 /// [`crate::lobby::LOBBY_WALK`] frames ([`crate::lobby::LOBBY_STARTS`],
 /// item 4215), and those the client starts and walks as far with its logs
-/// directory empty ([`crate::lobby::LOBBY_FROM_INSTALL`], item 4780).
+/// directory empty ([`crate::lobby::LOBBY_FROM_INSTALL`], item 4780); and
+/// the maps whose page start walks a whole game
+/// ([`crate::lobby::LOBBY_WHOLE_GAMES`], item 4799).
 #[cfg(test)]
 pub fn lobby_line() -> String {
     format!(
         "Lobby: the page sets {} of {} lobbies \u{b7} starts {} of {}, walked {} frames \u{b7} \
-         from the install alone {} of {}",
+         from the install alone {} of {} \u{b7} a whole game on {} of {} maps",
         crate::lobby::LOBBY_PAGE,
         crate::diff::START_LOBBIES,
         crate::lobby::LOBBY_STARTS,
@@ -688,6 +690,8 @@ pub fn lobby_line() -> String {
         crate::lobby::LOBBY_WALK,
         crate::lobby::LOBBY_FROM_INSTALL,
         crate::diff::START_LOBBIES,
+        crate::lobby::LOBBY_WHOLE_GAMES,
+        crate::lobby::WHOLE_GAME_STYLES.len(),
     )
 }
 

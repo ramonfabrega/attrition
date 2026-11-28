@@ -938,19 +938,27 @@ impl Sim {
     /// carries an `<INSTANTHIT ammo>`, to that `<AMMO>`'s piece (`:447`) —
     /// [`crate::units::anim::Art::fire_proj`]; a building's
     /// `FIRST_AMMO_PIECE + get_shot` for a shot of 0 to 5, and `-1` (the
-    /// package's word unwritten, so not read) past them. SEAM: the
-    /// Merchant arm (`0x3d`, `0x3e`, 400: `FIRST_AMMO_PIECE`, `+1` past
-    /// the leader's third `+0xdc`) is not taken; no such type shoots here.
+    /// package's word unwritten, so not read) past them.
+    ///
+    /// **The Merchant arm** (item 4794, `docs/RECGAME.md` §14.3):
+    /// `fire_ammo:70`–`:79` tests the type's `TypeData +4` for exactly
+    /// `0x3d`, `0x3e` or 400 (Merchant, Dutch Merchant, Fur Trapper) and,
+    /// when the unit is unpacked (`UnitData::unit_masks +0x68 & 0x80000`
+    /// clear), puts `FIRST_AMMO_PIECE` in the package, `+1` when its
+    /// owner's `LeaderDataEncrypt::ages` (`+0xdc`) is past 2. A packed one
+    /// keeps the type's word. The arm's `play_sound` draws nothing.
     pub(crate) fn fire_proj(&self, shooter: Obj) -> i32 {
         match shooter {
-            Obj::Unit(u) => self.units[u]
-                .ty
-                .and_then(|t| {
-                    let ti = self.tables.unit_types[t].type_index;
-                    crate::seam!("merchant_fire_proj", matches!(ti, 0x3d | 0x3e | 400));
-                    self.roster.art.fire_proj.get(&ti).copied()
-                })
-                .unwrap_or(combat::FIRST_AMMO_PIECE),
+            Obj::Unit(u) => {
+                let unit = &self.units[u];
+                let ti = unit.ty.map(|t| self.tables.unit_types[t].type_index);
+                if matches!(ti, Some(0x3d | 0x3e | 400)) && !unit.combat.packed {
+                    let past = self.tech[unit.owner as usize].ages > 2;
+                    return combat::FIRST_AMMO_PIECE + i32::from(past);
+                }
+                ti.and_then(|ti| self.roster.art.fire_proj.get(&ti).copied())
+                    .unwrap_or(combat::FIRST_AMMO_PIECE)
+            }
             Obj::Building(b) => match self.building_shot(b) {
                 n @ 0..=5 => combat::FIRST_AMMO_PIECE + n,
                 _ => -1,
