@@ -110,14 +110,20 @@ impl Sim {
     /// `Unit::process@00610bc0`'s decoy test: on the map, and some bit of
     /// `seen3` (`World +0x164`, the inner disc of a `DETECT` object) at the
     /// decoy's fog cell outside its owner's ally mask (`LeaderData
-    /// +0x6929`) — an enemy detector has it in its disc.
+    /// +0x6929`) — a detector outside the owner's **stored** byte has it
+    /// in its disc. The byte is read as stored, never recomputed from
+    /// diplomacy (`610cf8`..`610d14`: `movzbl 0x6929(...)`, `not`, `testb`
+    /// against `seen3`; item 4716, `docs/RECGAME.md` §7.1): it is the
+    /// shared-vision byte, so an ally outside it detects. Run1844's 15665:
+    /// player 4's bit 16 at decoy `2/110`'s cell, player 2's stored byte 5,
+    /// its diplomacy 23.
     pub(crate) fn decoy_detected(&self, u: usize) -> bool {
         let un = &self.units[u];
         if !un.on_map {
             return false;
         }
         let fog = crate::vision::UNITS_PER_FOG;
-        self.world.seen3(un.pos.x / fog, un.pos.y / fog) & !self.seen_ally_mask(un.owner) != 0
+        self.world.seen3(un.pos.x / fog, un.pos.y / fog) & !self.stored_ally_mask(un.owner) != 0
     }
 
     /// `UnitData::mana_left@00609a30`: `max(0, mana − mana_burn)`.

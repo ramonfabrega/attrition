@@ -748,6 +748,15 @@ with its queued-exploration flag clear. Units reach 15666, where
 player 2's decoy 110 starts taking damage in the original and its
 owner receives the first attrition stamp. [Scout](journal/2026-11-26-item-4715.md)
 
+On 15665 the decoy steps into player 4's detector cell. The original
+tests `seen3` against the complement of player 2's **stored** ally
+byte (`+0x6929`, 5), not its diplomacy (23); the listing reads the
+byte itself (`610cf8`..`610d14`). The first parting moves 15666 →
+15950 (ammo; units 15953) and draws 15909 → 15951. Items 21044 →
+16948 is a named fall: player 2's scout lights item 16 early in a
+game parted since 15954.
+[Decoy](journal/2026-11-28-item-4716.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte
