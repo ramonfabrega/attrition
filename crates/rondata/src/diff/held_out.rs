@@ -6036,6 +6036,83 @@ pub(crate) mod tests {
         assert!(seen > 60, "records 93, 98, 106's ranges on 4817: {seen}");
     }
 
+    /// **Row 93's marchers measure their overreach to their order's
+    /// target** (item 4793, `docs/RECGAME.md` §13.3, `docs/COLLISION.md`
+    /// §4.3): run1799, the ranges take of row 93's file. On 4818 who=1's
+    /// `1/45` (TI 109, land, group 66) steps to (23838, 7140), and its
+    /// sweep reaches its group-mate `1/119`, both on an `ATTACK 2/101`
+    /// action under a `MOVE` head. `detect_unit_collision@00617060`'s
+    /// attackers' row measures from the step to the action's
+    /// `TargetOrder` (`2/101`, far beyond range), not to the unit's
+    /// `combat.target`, so theirs walks on soft (`unit_masks & 0x100000`)
+    /// where ours, measuring to a nearer unit, stood on `collide_o` 119.
+    /// Every units range of records 45, 110 and 119 on 4819, ours against
+    /// theirs at the same index.
+    #[test]
+    fn row_93_s_marchers_measure_their_overreach_to_their_order_s_target_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run1799/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        while built.sim.frame < 4818 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        for o in [45, 119] {
+            let u = built.sim.unit_by_o(1, o).expect("the marcher");
+            let ty = built.sim.units[u].ty.expect("a type");
+            assert_eq!(
+                (
+                    built.sim.tables.unit_types[ty].type_index,
+                    built.sim.units[u].kind.domain,
+                ),
+                (109, sim::territory::attrition::Domain::Land),
+                "1/{o} on 4818"
+            );
+        }
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        let set = record.first_of(4818).expect("the state's set").clone();
+        let all = record.ranges(&set).expect("the set's ranges");
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let ours = lines[0].as_ref().expect("units");
+        let theirs: Vec<_> = all.iter().filter(|r| r.line == 0).collect();
+        assert_eq!(ours.ranges.len(), theirs.len(), "units ranges on 4819");
+        let mut seen = 0;
+        for (j, a) in ours
+            .ranges
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| [45, 110, 119].contains(&a.record))
+        {
+            assert_eq!(
+                a.bytes, theirs[j].bytes,
+                "units range {j} on 4819, record {} {}",
+                a.record, a.field
+            );
+            seen += 1;
+        }
+        assert!(seen > 60, "records 45, 110, 119's ranges on 4819: {seen}");
+    }
+
     #[test]
     fn row_83_s_artillery_keeps_its_group_s_attack_move_under_a_re_search_on_run1784_s_ranges() {
         let Some(inst) = crate::testenv::install() else {

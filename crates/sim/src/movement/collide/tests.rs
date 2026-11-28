@@ -2398,11 +2398,12 @@ fn attackers_on_a_dead_target_are_hard_to_each_other() {
     e.index = 0;
     e.pos = Pos::new(4 * 0x30 + 0x18, 4 * 0x30 + 0x18);
     let t = sim.add_unit(e);
+    let named = Some((sim.units[t].index, sim.units[t].owner, sim.units[t].uid));
     for (u, to) in [(x, b), (y, a)] {
         let order = Order {
             flags: 0,
             body: Body::Attack(crate::orders::AttackOrder {
-                target: None,
+                target: named,
                 mandatory: false,
                 defensive: false,
                 def: None,
@@ -2435,6 +2436,80 @@ fn attackers_on_a_dead_target_are_hard_to_each_other() {
         "and the pair is hard"
     );
     assert!(!sim2.units[x2].half_step);
+}
+
+/// §4.3's attackers' row measures to **the action order's target**, not
+/// to `combat.target` (item 4793): `detect_unit_collision@00617060:
+/// 103-119` reads `get_action`'s `TargetOrder` (vslot `+0xcc`) and
+/// `attack_dist`s to `objects[whom][ox]`. run1799's 4818, where `1/45`
+/// marches on `2/101` far beyond its range with a nearer unit still in
+/// `combat.target`: theirs walks through its group-mate `1/119` soft
+/// (`unit_masks & 0x100000` on 4819), and ours, measuring to the near
+/// one, called it hard. Here the order names the far unit and
+/// `combat.target` a near one; the pair is soft.
+#[test]
+fn attackers_measure_their_overreach_to_the_order_s_target() {
+    let a = Pos::new(30 * 0x30 + 0x18, 30 * 0x30 + 0x18);
+    let b = Pos::new(28 * 0x30 + 0x18, 30 * 0x30 + 0x18);
+    let (mut sim, x, y) = pair(a, b);
+    let mut far = sim.units[y].clone();
+    far.owner = 1;
+    far.index = 0;
+    far.pos = Pos::new(4 * 0x30 + 0x18, 4 * 0x30 + 0x18);
+    let t = sim.add_unit(far);
+    let mut near = sim.units[y].clone();
+    near.owner = 1;
+    near.index = 1;
+    near.pos = Pos::new(28 * 0x30 + 0x18, 20 * 0x30 + 0x18);
+    let n = sim.add_unit(near);
+    let named = Some((sim.units[t].index, sim.units[t].owner, sim.units[t].uid));
+    for (u, to) in [(x, b), (y, a)] {
+        let order = Order {
+            flags: 0,
+            body: Body::Attack(crate::orders::AttackOrder {
+                target: named,
+                mandatory: false,
+                defensive: false,
+                def: None,
+                in_range: false,
+                ever_in_range: false,
+                new_ord: true,
+                cleared_uid: None,
+            }),
+        };
+        sim.enqueue_order(u, order, QueuePos::New);
+        sim.add_move_order(
+            u,
+            to,
+            crate::orders::MoveKind::MoveTo,
+            QueuePos::First,
+            false,
+        );
+        sim.units[u].combat.target = Some(crate::combat::Obj::Unit(n));
+    }
+    let mut aimed = sim.clone();
+    let near_named = Some((
+        aimed.units[n].index,
+        aimed.units[n].owner,
+        aimed.units[n].uid,
+    ));
+    for u in [x, y] {
+        if let Some(a) = aimed.action_of(u)
+            && let Body::Attack(o) = &mut aimed.units[u].orders[a].body
+        {
+            o.target = near_named;
+        }
+    }
+    assert!(
+        aimed.attack_overreach(x, b) <= 0x300,
+        "combat.target's unit is near"
+    );
+    assert!(
+        sim.attack_overreach(x, b) > 0x300,
+        "the order's target is far"
+    );
+    assert_eq!(sim.detect_unit_collision(x, b), None, "so the pair is soft");
+    assert!(sim.units[x].half_step);
 }
 
 #[test]
