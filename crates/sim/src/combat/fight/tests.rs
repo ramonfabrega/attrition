@@ -5976,6 +5976,51 @@ fn only_an_unpacked_merchant_dies_without_a_death_draw() {
     );
 }
 
+/// **An unpacked Merchant's shot is the first ammo piece, plus one past
+/// the owner's second age** (item 4794, `Object::fire_ammo@0064c8b0:70`–
+/// `:79`). The arm tests the type's `TypeData +4` for exactly `0x3d`,
+/// `0x3e` or 400 and `unit_masks & 0x80000` clear, and it replaces the
+/// type's own `fire_proj` word. A packed Merchant keeps the type's word,
+/// and so does any other type.
+///
+/// Made to fail by dropping the arm (the type's word comes back), the
+/// packed clause, or the `ages > 2` step.
+#[test]
+fn an_unpacked_merchant_s_shot_is_the_first_piece_past_the_second_age() {
+    let (mut sim, ty) = at_war();
+    let merchant = sim.add_unit_type(crate::UnitType {
+        type_index: 0x3d,
+        hits: 90,
+        ..crate::UnitType::default()
+    });
+    let own = combat::FIRST_AMMO_PIECE + 40;
+    sim.roster.art.fire_proj.insert(0x3d, own);
+    let other_ti = sim.tables.unit_types[ty].type_index;
+    sim.roster.art.fire_proj.insert(other_ti, own + 1);
+    let m = put(&mut sim, 1, merchant, Pos::new(0x1000, 0x1000));
+    let o = put(&mut sim, 1, ty, Pos::new(0x2000, 0x1000));
+    let who = sim.units[m].owner as usize;
+    sim.tech[who].ages = 2;
+    assert_eq!(
+        sim.fire_proj(Obj::Unit(m)),
+        combat::FIRST_AMMO_PIECE,
+        "the second age: the first piece"
+    );
+    sim.tech[who].ages = 3;
+    assert_eq!(
+        sim.fire_proj(Obj::Unit(m)),
+        combat::FIRST_AMMO_PIECE + 1,
+        "past it: the next"
+    );
+    sim.units[m].combat.packed = true;
+    assert_eq!(sim.fire_proj(Obj::Unit(m)), own, "packed: the type's word");
+    assert_eq!(
+        sim.fire_proj(Obj::Unit(o)),
+        own + 1,
+        "any other type: its own word"
+    );
+}
+
 /// **A dead unit's number is held while its death object lives**
 /// (`docs/COMBAT.md` §59). `DeathObj::inc_time` bumps the dead slot's
 /// `hold_frames` every frame, `Objects::process_all` takes one off, and
