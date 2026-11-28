@@ -2128,6 +2128,62 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 133's new Heavy Tank joins the army theirs joins** (item 4788,
+    /// `docs/RECGAME.md` §13.5): run1797's ranges, the row's units and
+    /// groups parting on 5189. who=2's Heavy Tank `2/51` (TI 251), born on
+    /// 5188, joins group 133 (army 2) in ours and group 129 (army 1) in
+    /// theirs. Every units and groups range on 5188 to 5190, byte for byte.
+    #[test]
+    fn row_133_s_new_heavy_tank_joins_army_1_on_run1797_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 6) else {
+            eprintln!("skipping: row 133's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run1797/map-7"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run1797's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 133's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 5188..=5190 {
+            while built.sim.frame < state {
+                crate::diff::harness::debug_watch(&built, built.sim.frame);
+                crate::diff::harness::debug_armies(&built, built.sim.frame);
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            crate::diff::harness::debug_watch(&built, built.sim.frame);
+            crate::diff::harness::debug_armies(&built, built.sim.frame);
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for (line, name) in [(0u8, "units"), (5, "groups")] {
+                let ours = lines[usize::from(line)].as_ref().expect("the line");
+                let theirs: Vec<_> = all.iter().filter(|r| r.line == line).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {k} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+        }
+    }
+
     /// **Row 133's Spy bribes from its army's turn** (item 4675,
     /// `docs/RECGAME.md` §13.5): run1797's ranges, the row's units parting
     /// on 3479 at units range 8883, record 84 — who=2's Spy `2/84` (TI 58),
