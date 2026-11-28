@@ -60,15 +60,21 @@ pub enum GarrisonRefused {
 }
 
 impl Sim {
-    /// `BuildTypeData::get_garrison_limit(who)`: the column, plus the
-    /// tower and fort garrison techs.
+    /// `BuildTypeData::get_garrison_limit(who)@00633f50`: the column, plus
+    /// the tower and fort garrison techs.
+    ///
+    /// **The level is the owner's `FORTGARRISON2..4`** (item 4756,
+    /// `docs/RECGAME.md` §14.4): `1` plus the highest held, asked from the
+    /// top down. The nation field this read before was never written, so
+    /// every tower held its bare five; run1846's who=2 seats a sixth
+    /// Citizen in its tower `2/2014` on 4567.
     pub fn garrison_limit(&self, b: usize) -> i32 {
         let Some(ty) = self.buildings[b].ty else {
             return 0;
         };
-        let level = self.cities.nation[self.buildings[b].owner as usize]
-            .fort_garrison_level
-            .clamp(1, 4);
+        let owner = self.buildings[b].owner;
+        let level =
+            1 + self.bonus_level(owner, &self.tables.tech_tree.roles.fort_garrison_preq) as i32;
         let mut limit = self.tables.build_types[ty].garrison_max;
         if build::is_tower(&self.tables.build_types, ty) {
             limit += (level - 1) * self.tables.tuning.tower_garrison_upgrade;

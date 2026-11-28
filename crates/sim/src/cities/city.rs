@@ -63,8 +63,6 @@ pub struct Nation {
     /// field, and the clock reads [`crate::Sim::has_rare`] now.
     pub created_faster: bool,
     pub global_government: bool,
-    /// `FORTGARRISON2..4`: 1..4.
-    pub fort_garrison_level: i32,
     /// `disable_building_attrition`.
     pub disable_building_attrition: bool,
     /// Whether the player has a Despot or Spitamenes patriot standing by the
@@ -105,7 +103,6 @@ impl Default for Nation {
             tikal: false,
             created_faster: false,
             global_government: false,
-            fort_garrison_level: 1,
             disable_building_attrition: false,
             plunder_hero: false,
         }
