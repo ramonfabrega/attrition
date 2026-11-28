@@ -280,8 +280,15 @@ impl Sim {
                     && ap.has(mask::VEHICLE)
                     && ap.has(mask::WAR_MACHINE)
                     && s.order_type(u) == crate::orders::index::ATTACK
-                    && s.units[u].combat.target == Some(target)
-                    && s.units[u].combat.mandatory
+                    // `get_order`'s (the head's) `+8`/`+0xc` and `+0x1c`
+                    // (`valid_target@00648ba0:52`–`:58`; item 4797).
+                    && matches!(s.current_order(u).map(|o| o.body),
+                        Some(crate::orders::Body::Attack(a))
+                            if a.mandatory
+                                && a.target.map(|(ox, whom, _)| (ox, whom)) == Some({
+                                    let (ox, whom, _) = s.attack_target_id(target);
+                                    (ox, whom)
+                                }))
             },
         )
     }
