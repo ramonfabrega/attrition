@@ -811,6 +811,15 @@ fn a_citizen_walking_back_to_its_own_camp_takes_no_attrition() {
     let u = spawn(&mut sim, 0, t.citizen, tile_pos(20, 20));
     sim.units[u].type_index = 0x32;
     sim.leaders.at_war = vec![vec![true; 2]; 2];
+    // Player 1's ground bleeds: a strength, as `harness_tests`' skirmish.
+    sim.territory.players[1] = crate::territory::attrition::PlayerState {
+        strength: crate::territory::attrition::strength(
+            &Tuning::RON,
+            1,
+            &crate::territory::attrition::StrengthMods::default(),
+        ),
+        ..crate::territory::attrition::PlayerState::default()
+    };
     let ground = tile_pos(20, 20).cell();
     sim.world.set_owner(
         ground,
