@@ -574,6 +574,23 @@ pub fn group_attack(
                     .map(sim::combat::Obj::Building)
             })
     });
+    if std::env::var_os("RON_PROBE_4803").is_some() {
+        let desc = match target {
+            Some(sim::combat::Obj::Building(b)) => {
+                let bb = &built.sim.buildings[b];
+                format!("building owner {} index {} type {:?} alive {} active {} pos {:?} hp {:?}", bb.owner, bb.index, bb.ty, bb.alive, bb.active, bb.pos, (bb.hits, bb.health, bb.started, bb.activated))
+            }
+            Some(sim::combat::Obj::Unit(u)) => {
+                let uu = &built.sim.units[u];
+                format!("unit {}/{}", uu.owner, uu.index)
+            }
+            _ => "none".to_string(),
+        };
+        eprintln!(
+            "PROBE4803 f{} group_attack who {who} objects {objects:?} ox {ox} whom {whom} ignore {ignore} queued {queued} target {desc}",
+            built.sim.frame
+        );
+    }
     if let Some(t) = target {
         built
             .sim
