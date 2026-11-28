@@ -130,7 +130,11 @@ impl Sim {
         // gate below: a decoy with no post, whose attack on a building
         // `Group::target_opportunity` overrides, takes the new target
         // (run954's `1/77` on 12155, item 3306).
-        let displaced = if st.target.is_some() {
+        // The pair tested is `update_action`'s order's `+8`/`+0xc`
+        // (`target_opportunity:138`–`:148`), never the unit's copy (item
+        // 4797, `docs/RECGAME.md` §13.3).
+        let held = self.action_attack_pair(responder);
+        let displaced = if held.is_some() {
             let Some(attack) = self.take_yielding_attack(responder, attacker) else {
                 return;
             };
@@ -162,7 +166,7 @@ impl Sim {
         // with no target keeps the old path (SEAM).
         crate::seam!(
             "attack_action_no_target",
-            st.target.is_none() && self.action_is_attack(responder)
+            held.is_none() && self.action_is_attack(responder)
         );
         if !yielded
             && front.is_some()
@@ -329,10 +333,13 @@ impl Sim {
         let crate::orders::Body::Attack(attack) = self.units[u].orders[k].body else {
             return None;
         };
-        let held = self.units[u].combat.target?;
-        if held == attacker || self.units[u].combat.mandatory {
+        // The action order's pair and `+0x1c` (`:145`, `:149`; item 4797).
+        let (ox, whom, _) = attack.target?;
+        let (ao, aw, _) = self.attack_target_id(attacker);
+        if (ox, whom) == (ao, aw) || attack.mandatory {
             return None;
         }
+        let held = self.object_holding(whom, ox)?;
         let me = Obj::Unit(u);
         // **The anti-siege shield** (`005fffc0:150`–`:166`, the listing's
         // `600340`..`6003c4`; item 4619, `docs/RECGAME.md` §14.2): a unit
@@ -463,7 +470,7 @@ impl Sim {
         }
         if let Some(k) = self.action_of(u)
             && self.units[u].orders[k].index() == crate::orders::index::ATTACK
-            && let Some(t) = self.units[u].combat.target
+            && let Some(t) = self.action_attack_target(u).and_then(|(t, _)| t)
             && reach(self.pos_of(t)) <= r.wrapping_mul(2)
         {
             return;

@@ -267,7 +267,7 @@ fn egyptian_industrial_pair_run1374b_s_word_frame_is_widened_whole() {
     // Item 4159's residue: 120 -> 119, `score` agrees (the units and combat parts, docs/LEADERS.md §18.5).
     // Item 4159's twelfth residue: 119 -> 115, the CEO's tile step marks the economy dirty.
     // Item 4435: 115 -> 95, a transport's birth `form` 0, `Unit::init`'s (`transport_boat`).
-    pin_eq!(w.firsts.len(), 95, "run1374b baseline");
+    pin_eq!(w.firsts.len(), 89, "run1374b baseline");
     pin_eq!(w.rounds_read, (46, 46), "the rounds read");
     // Every round, both directions: 46 round-blocks ours, 54 theirs; 13
     // rows part, the first `1/54`'s launch on 4940 (`total_time` 6 against
