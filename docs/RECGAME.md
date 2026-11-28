@@ -1885,7 +1885,7 @@ Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579
 
 ### 13.2 Row 53
 
-Open: deaths on 5275. → 3713 by 4660, 3716 by 4667, 3935 by 4671, 4092 by 4741, 4742 by 4749, 4758 by 4746, 5039 by 4753, 5275 by 4755 (COLLISION §3.3; AI §259.1; COMBAT §17.8, §39.4, §22.7, §46.1).
+Open: units, guys and leaders on 5511. → 3713 by 4660, 3716 by 4667, 3935 by 4671, 4092 by 4741, 4742 by 4749, 4758 by 4746, 5039 by 4753, 5275 by 4755 (COLLISION §3.3; AI §259.1; COMBAT §17.8, §39.4, §22.7, §46.1), 5499 by 4757's splash walk (`Ammo::do_damage@00678060`: spiral cells, each cell's chain from its head; run1847's barges `2/192`, `2/180` on 5274), 5511 by 4757's yield (`Unit::target_opportunity@005fffc0`: `QUEUE_NEW` only on `order_type() == NONE`; `1/121`, `1/163` keep their `ATTACK_TO`s on 5499). *Diff-backed* by the deaths and units lines. Next: 5511's chase review on the dead barge `2/209`, `target_on_map` as `is_on_map@0046ce30`'s `inside_up >> 15` (`docs/journal/2026-11-28-item-4757.md`).
 
 ### 13.3 Row 93
 
