@@ -3316,7 +3316,7 @@ impl Sim {
         // The head — entry to `City::find_buildings` — is
         // `capture_view::capture_city_steps`, swept against the original
         // (item 3362); the failed-swap arm below is not.
-        let (head, to_close) = {
+        let (head, to_close, masks) = {
             let members = self.cities.cities[c].members.clone();
             let mut view = SimCapture {
                 sim: self,
@@ -3325,7 +3325,7 @@ impl Sim {
                 masks: Vec::new(),
             };
             let head = capture_city_steps(&mut view, a, c, o);
-            (head, view.to_close)
+            (head, view.to_close, view.masks)
         };
         let newcity = head.newcity;
         let mut base = head.base;
@@ -3374,6 +3374,23 @@ impl Sim {
         // frame 3644, and theirs' state 3645 has it at the tail of who=2's
         // city 1, `2/2029`'s `city_down` 2036, where a cleared list left it
         // on the dead slot 2.
+        // **`capture_city@00733380:1117`–`:1131`, `local_98`: every swapped
+        // building remasked, `Wall::mask_me(1, REGEN_SIMPLE)`** (item 4808,
+        // `docs/RECGAME.md` §7.1), after the closes and before
+        // `City::close`. A transfer's close is reason 5, which skips
+        // `Wall::close`'s unmask (`0063f6e0:86`), so the footprint was never
+        // cleared — but `BuildType::mask_me@006312a0`'s arms run again on
+        // the copy: a gatherer's footprint loses the road a neighbour's
+        // ring laid over it (`set_road_at(…, 0, 0, 0)`), and the ring is
+        // laid again. The sample's Farm `3/2066`, taken with city `0/2008`
+        // on 15968, clears the road on tiles (92, 181) and (93, 181), as
+        // theirs.
+        for n in masks {
+            if self.buildings[n].alive {
+                self.mask_building(n, true);
+                self.place_ring_roads(n);
+            }
+        }
         if self.cities.cities[c].alive {
             self.close_city(c, Some(a));
         }
