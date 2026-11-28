@@ -8789,6 +8789,81 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 93's Armored Scout Car at the west edge sweeps no point past
+    /// it** (item 4805, `docs/COLLISION.md` §5.5): `2/159` (TI 218, land)
+    /// stands at `(3, 21945)` from state 6056 and proposes steps at `x <
+    /// 0`; `Unit::move_step`'s bounds tests return before the probe, so
+    /// its `unit_masks & 0x100000` stays clear on 6058 as theirs. Every
+    /// units range on 6056..6060 matches theirs byte for byte.
+    #[test]
+    fn row_93_s_scout_car_at_the_map_s_edge_takes_no_soft_one_shot_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let map = home.join("ron-golden/run1799/map-14");
+        let Some(ranges) = crate::testenv::experiment(&map, "rontrace.ranges") else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 6056i64..=6060 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let car = built
+                .sim
+                .units
+                .iter()
+                .rposition(|u| u.owner == 2 && u.index == 159)
+                .expect("2/159's slot");
+            let ty = built.sim.units[car].ty.expect("a type");
+            assert_eq!(
+                built.sim.tables.unit_types[ty].type_index, 218,
+                "2/159's TI"
+            );
+            assert_eq!(
+                built.sim.units[car].kind.domain,
+                sim::territory::attrition::Domain::Land
+            );
+            assert_eq!(
+                built.sim.units[car].pos,
+                sim::world::Pos::new(3, 21945),
+                "pressed against the west edge on {state}"
+            );
+            if state == 6058 {
+                assert!(
+                    !built.sim.units[car].half_step,
+                    "no soft one-shot from the point past the edge"
+                );
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            let ours = lines[0].as_ref().expect("the units line");
+            let theirs: Vec<_> = all.iter().filter(|r| r.line == 0).collect();
+            assert_eq!(ours.ranges.len(), theirs.len(), "units' ranges on {state}");
+            for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(
+                    a.bytes, b.bytes,
+                    "units range {k} on {state}, record {} {}",
+                    a.record, a.field
+                );
+            }
+        }
+    }
     #[test]
     fn row_93_s_decoy_tiger_tank_leaves_the_chain_at_its_death_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {

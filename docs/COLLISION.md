@@ -1108,6 +1108,38 @@ everything else a frame later. This crate ran §5's give-up chain instead,
 snapped the unit back to `(42792, 22824)` and ungrouped it on 9134 rather
 than 9135. §8.9.
 
+### 5.5 The bounds come **before** the probe (2026-11-28, item 4805)
+
+`Unit::move_step@005faf30`'s partial-step arm builds the proposed point
+(`:249`–`:250`) and then tests it four times, each a bare `return 1`: `x <
+0`, `y < 0`, `x >= world +0x18 × 0xc0`, `y >= world +0x1c × 0xc0`
+(`:251`–`:262`). Only a point inside the world reaches
+`detect_unit_collision(this, x, y, 0, 1, 0, 0, 0)` at `:264`. The snap arm
+(`:338`–`:345`) probes `dest_x`/`dest_y`, the waypoint, and tests no bounds.
+
+This crate probed first and tested the bounds after (`world.accepts`, the
+arm that keeps the line verified and returns `Did::Something`). The probe is
+not free: §4.1's walk sets `unit_masks |= 0x100000` on a soft hit and runs
+its bookkeeping (`collide_o`, `collide_who`, the aged `collide`, `& ~0x40`)
+on every exit. So a unit pressed against the map's edge took a soft
+one-shot the original never computes. The probe now sits behind the four
+tests, on the partial arm only (`orders/moving.rs`, the step's collision
+block).
+
+**The diff that says so** (run1799, row 93 of the sixth): the Armored Scout
+Car `2/159` (TI 218, land), marching in a group move (order type 21) to a
+waypoint at `x = 72`, stands at `(3, 21945)` on the west edge from state
+6056. On sim-frame 6056 it proposes `(-5, 21966)`, whose sweep found nobody;
+on 6057 it proposes `(-11, 21989)`, and this crate's sweep took `2/147`
+(TI 139, same group) as soft. Units record 159 on state 6058, `unit_masks`:
+ours `0x14000a` (1310730), theirs `0x4000a` (262154); with the bounds first,
+ours is `0x4000a`. Both sides agree on every earlier state of the bit,
+including the half step spent on sim-frame 6056.
+
+**Not established**: whether a hard hit at an off-map point ever reached
+§5's give-up chain or `resolve_unit_collision` here before this change. It
+would have, and no row parted on it.
+
 ## 6. `Unit::resolve_unit_collision`
 
 In order, with the first that fires winning:
