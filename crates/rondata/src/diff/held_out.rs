@@ -9337,6 +9337,89 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 88's tower seats a sixth Citizen at its owner's
+    /// `FORTGARRISON` level** (item 4756, `docs/RECGAME.md` §14.4): run1846,
+    /// row 88's whole file with ranges. who=2's Citizen `2/38` (TI 50,
+    /// land) ends its walk to its tower `2/2014` on 4567 and goes in on
+    /// tick 4567 behind five Citizens: `get_garrison_limit@00633f50`'s
+    /// tower arm adds `TOWER_GARRISON_UPGRADE` at who=2's level 2, so the
+    /// limit is 7. Every units, builds, guys, leaders and world range on
+    /// states 4566 to 4569, byte for byte.
+    #[test]
+    fn row_88_s_tower_seats_a_sixth_citizen_at_its_owners_garrison_level_on_run1846_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SEVENTH, 4) else {
+            eprintln!("skipping: row 88's recording is missing");
+            return;
+        };
+        let map = home.join("ron-golden/run1846/map-18");
+        let Some(ranges) = crate::testenv::experiment(&map, "rontrace.ranges") else {
+            eprintln!("skipping: run1846's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 88's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 4566i64..=4569 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let s = &built.sim;
+            let u = s
+                .units
+                .iter()
+                .rposition(|u| u.owner == 2 && u.index == 38)
+                .expect("the Citizen's slot");
+            let ty = s.units[u].ty.expect("a type");
+            assert_eq!(s.tables.unit_types[ty].type_index, 50, "2/38's TI");
+            assert_eq!(
+                s.units[u].kind.domain,
+                sim::territory::attrition::Domain::Land
+            );
+            let b = s
+                .buildings
+                .iter()
+                .rposition(|b| b.owner == 2 && b.index == 2014)
+                .expect("the tower's slot");
+            assert_eq!(s.garrison_limit(b), 7, "2/2014's limit on {state}");
+            assert_eq!(
+                s.units[u].inside == Some(b),
+                state >= 4568,
+                "2/38 inside 2/2014 on {state}"
+            );
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(s, &look, &tribes);
+            for (li, name) in [
+                (0usize, "units"),
+                (1, "builds"),
+                (6, "guys"),
+                (7, "leaders"),
+                (11, "world"),
+            ] {
+                let ours = lines[li].as_ref().expect("the line");
+                let theirs: Vec<_> = all.iter().filter(|r| r.line as usize == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {k} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+        }
+    }
+
     /// **Row 43's Slinger stones leave from piece 736's sockets** (item
     /// 4547, `docs/RECGAME.md` §12.3): run1787, the ranges take of row 43's
     /// file. who=2's Slingers `2/30` and `2/29` (TI 82, land, piece 736,
@@ -17371,23 +17454,32 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 5,693 -> 5,703; ammo 5,630 -> 5,512, deaths 5,531 -> 5,517,
         // cities 5,629 -> 5,601 and items 10,946 -> 10,057, named falls past
         // the parting.
+        // Item 4789 (the chase review's `is_on_map` is "inside nothing"):
+        // `1/122` re-aims at the dead barge `2/209` on 5511 as theirs
+        // (`2/19.targeted` ours 5, theirs 4; who=1 `retargets` 2 / 1;
+        // `near_o` 106 / 127; `unit_masks2` 16 / 0). The first parting moves
+        // 5511 -> 5646 (leaders): units 5,511 -> 6,332, builds 5,527 ->
+        // 6,347, ammo 5,512 -> 7,558, deaths 5,517 -> 6,334, groups 5,513 ->
+        // 6,332, guys 5,511 -> 6,333, leaders 5,523 -> 5,739, cities 5,601
+        // -> 6,553, items 10,057 -> 11,996, goods 5,703 -> 10,303, world
+        // 5,512 -> 6,333.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                5511, 5527, 12001, 5512, 5517, 5513, 5511, 5523, 5601, 10057, 5703, 5512,
+                6332, 6347, 12001, 7558, 6334, 6332, 6333, 5739, 6553, 11996, 10303, 6333,
             ],
             first: &[
-                ("units", (5511, Some(2419081336), 2708237270)),
-                ("builds", (5527, Some(706848525), 3329467699)),
-                ("ammo", (5512, Some(2120340522), 450876583)),
-                ("deaths", (5517, Some(1782577205), 1831204918)),
-                ("groups", (5513, Some(3842449435), 4008779876)),
-                ("guys", (5511, Some(1337996521), 2084321897)),
-                ("leaders", (5511, Some(2652146910), 3271396573)),
-                ("cities", (5601, Some(3693440264), 3585764615)),
+                ("units", (6332, Some(2160293672), 3098518530)),
+                ("builds", (6333, Some(3463284894), 367036573)),
+                ("ammo", (6335, Some(1673539598), 834416784)),
+                ("deaths", (6334, Some(1678821550), 1605617837)),
+                ("groups", (6332, Some(17664317), 2427680479)),
+                ("guys", (6333, Some(3210370265), 4037042945)),
+                ("leaders", (5646, Some(3609757306), 772048442)),
+                ("cities", (6553, Some(2928111865), 2869653538)),
                 ("items", (6609, Some(3313306780), 3319073952)),
-                ("goods", (5655, Some(3010130634), 2785211078)),
-                ("world", (5512, Some(419752140), 290973888)),
+                ("goods", (6481, Some(3960271589), 3677680353)),
+                ("world", (6333, Some(3881314505), 1077619425)),
             ],
             over: None,
         }),
@@ -18710,25 +18802,31 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // follows. Every line moves: units 7,151 -> 8,417 (first 5940 ->
         // 8417), builds 7,183 -> 8,441, leaders 7,176 -> 8,420 (first
         // 7176 -> 8418), goods 7,542 -> 9,248, items 7,947 -> 9,161 (first
-        // 7947 -> 9039). The row's first parting is groups and units on
-        // 8417.
+        // 7947 -> 9039). Item 4791: `poor_target`'s floor reads the type's
+        // role word, so who=2's Armed Merchant `2/128` (TI 62, role
+        // 0x40100) refuses who=1's fleeing Scout `1/178` on 8416, as theirs:
+        // units record 128 `orders.count` ours 1 -> 0 and `near_o` 178 -> 0,
+        // groups record 134 `think_frame` 8416 -> 0, as theirs. Every line
+        // moves: units 8,417 -> 8,641, builds 8,441 -> 8,660, leaders 8,420
+        // -> 8,724, cities 8,551 -> 8,761, items 9,161 -> 9,459, goods 9,248
+        // -> 9,356. The row's first parting is groups and units on 8641.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                8417, 8441, 12001, 8570, 8721, 8417, 8418, 8420, 8551, 9161, 9248, 8424,
+                8641, 8660, 12001, 8686, 8721, 8641, 8642, 8724, 8761, 9459, 9356, 8642,
             ],
             first: &[
-                ("units", (8417, Some(205930769), 78853814)),
-                ("builds", (8441, Some(360509210), 3117870875)),
-                ("ammo", (8418, Some(2693925938), 1)),
-                ("deaths", (8721, Some(1), 2503022540)),
-                ("groups", (8417, Some(883100896), 1349454816)),
-                ("guys", (8418, Some(2790086573), 1559190073)),
-                ("leaders", (8418, Some(1522197513), 1974723591)),
-                ("cities", (8551, Some(572356362), 545486601)),
-                ("items", (9039, Some(3964409356), 3970176528)),
-                ("goods", (9248, Some(3862394692), 3816257346)),
-                ("world", (8424, Some(2092767485), 1148525040)),
+                ("units", (8641, Some(2362354028), 1774994548)),
+                ("builds", (8646, Some(2687580430), 2520135473)),
+                ("ammo", (8657, Some(971442784), 674564577)),
+                ("deaths", (8721, Some(2373654448), 2503022540)),
+                ("groups", (8641, Some(4215885166), 317737557)),
+                ("guys", (8642, Some(3892464848), 2024947729)),
+                ("leaders", (8713, Some(801971943), 3977912037)),
+                ("cities", (8761, Some(3696197457), 4162945102)),
+                ("items", (9327, Some(778965438), 790499778)),
+                ("goods", (9356, Some(3862394692), 3816257346)),
+                ("world", (8642, Some(3540247471), 250603513)),
             ],
             over: None,
         }),
@@ -18974,23 +19072,39 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // past the first parting, which stays 4568, items 5,616 -> 7,924
         // (the base's tree, the fix mutated away, prints 7,498 and goods
         // 6,716; with the fix goods holds 4,746).
+        // Item 4789 (the chase review's `is_on_map`): past the first
+        // parting, which stays 4568, items 7,430 -> 7,303 (the rule mutated
+        // away prints 7,430).
+        // Moved by item 4756 (run1846's ranges): a tower's garrison limit
+        // is `garrison_max` plus `(level − 1)` steps at 1 plus the owner's
+        // highest `FORTGARRISON2..4` (`get_garrison_limit@00633f50`); the
+        // nation level ours read was never written. who=2's tower `2/2014`
+        // (five Citizens, limit 5 -> 7) seats the Citizen `2/38` (TI 50,
+        // land) on 4568: its `down` 2014 -> -1, `inside_up` -1 -> 43,
+        // `orders.count` 2 -> 1, `order.type` 26 -> 7, the order's `ox` 2000
+        // -> 2009; `2/2014` `up` 38 -> -1, as theirs. Units 4,568 -> 4,921,
+        // builds 4,568 -> 4,921, ammo 4,569 -> 4,891, deaths 4,574 ->
+        // 4,937, groups 4,581 -> 4,920, guys 4,568 -> 4,921, leaders 4,568 ->
+        // 4,920, cities 4,644 -> 4,920, items 7,303 -> 9,971, goods 4,746 ->
+        // 5,191, world 4,568 -> 4,916. The first parting moves 4568 -> 4885,
+        // on world.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4568, 4568, 12001, 4569, 4574, 4581, 4568, 4568, 4644, 7430, 4746, 4568,
+                4921, 4921, 12001, 4891, 4937, 4920, 4921, 4920, 4920, 9971, 5191, 4916,
             ],
             first: &[
-                ("units", (4568, Some(516811716), 223209531)),
-                ("builds", (4568, Some(2215694334), 1272959446)),
-                ("ammo", (4569, Some(1709369836), 271706844)),
-                ("deaths", (4574, Some(301612922), 306003835)),
-                ("groups", (4581, Some(724062805), 4151857789)),
-                ("guys", (4568, Some(2105001469), 260490747)),
-                ("leaders", (4568, Some(3514547515), 970833212)),
-                ("cities", (4587, Some(3215809956), 3582287292)),
-                ("items", (5195, Some(3301772439), 3313306779)),
-                ("goods", (4746, Some(2096362049), 2246308419)),
-                ("world", (4568, Some(2955641907), 1385858248)),
+                ("units", (4921, Some(801788224), 3823659861)),
+                ("builds", (4920, Some(3611469112), 1756538290)),
+                ("ammo", (4890, Some(368055112), 3415872728)),
+                ("deaths", (4937, Some(3106460450), 3346780963)),
+                ("groups", (4920, Some(1231430443), 3955041164)),
+                ("guys", (4921, Some(1786445130), 54394141)),
+                ("leaders", (4920, Some(3190130763), 2410055833)),
+                ("cities", (4920, Some(1992580013), 2116377622)),
+                ("items", (6208, Some(3506767995), 3512535165)),
+                ("goods", (5088, Some(2145514060), 2226254414)),
+                ("world", (4885, Some(1464129287), 92919623)),
             ],
             over: None,
         }),

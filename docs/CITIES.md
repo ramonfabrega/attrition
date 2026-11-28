@@ -1308,7 +1308,8 @@ is(TOWER, 0): level = has_preq(FORTGARRISON4) ? 4 : …3 ? 3 : …2 ? 2 : 1;  li
 is_fort:      same;                                                       limit += (level − 1) × FORT_GARRISON_UPGRADE (5)
 ```
 
-No nation, wonder, age or city-level term. Shipped: Small/Large/Major City
+No nation, wonder, age or city-level term. The level is the building owner's techs (`Roles::fort_garrison_preq`,
+bonuses 43–45; item 4756, diff-backed by run1846's tower `2/2014` on 4568). Shipped: Small/Large/Major City
 10/15/20; Barracks, Stable, Auto Plant, Market 10; Siege Factory, Factory,
 Dock, Anchorage, Shipyard 20; the tower line 5 (+2 per level), the fort line
 10 (+5); Forbidden City, Red Fort 20; **University, Temple, Library, Senate,

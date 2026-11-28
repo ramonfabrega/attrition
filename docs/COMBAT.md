@@ -1790,8 +1790,10 @@ must be buildable outside a city (`build_flags & 0x10`) or stand on an owned
 cell; and, with `use_poor`, not `poor_target`. **`poor_target`** (unit vs
 unit): an airborne figure unless I am ANTI_AIR within range; else a target
 on a move order that is faster than me, heading away (the `flanking` test
-says its back is to me), and more than a tile off (a cavalry archer: more
-than `max_range` tiles).
+says its back is to me), and more than a tile off (a type whose `role`
+carries `0x400`: more than `max_range` tiles). `determine_roles` sets that
+bit on its military arm alone, so an armed civilian — the Armed Merchant,
+role `0x40100` — takes the tile (item 4791, run1848's 8416).
 
 ## 12.3 Ranking — `Object::compare_target(o, who, in_range, ai)`
 
