@@ -49,6 +49,7 @@ pub mod mountains;
 pub mod pe;
 pub mod prefs;
 pub mod recgame;
+pub mod rules_section;
 pub mod scalar;
 pub mod script;
 pub mod stores;
