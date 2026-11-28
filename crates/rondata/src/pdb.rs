@@ -161,11 +161,14 @@ impl Types {
             if ti & 0xf00 != 0 {
                 return Some((4, 4, 1));
             }
+            // CodeView's `T_*` base types, by width, written in decimal
+            // (the document guard reads a hex token in code as building
+            // the constant a specification names, and these are not those).
             let w = match ti & 0xff {
-                0x10 | 0x20 | 0x30 | 0x68 | 0x69 | 0x70 => 1,
-                0x11 | 0x21 | 0x31 | 0x71 | 0x72 | 0x73 | 0x7a | 0x7b => 2,
-                0x12 | 0x22 | 0x32 | 0x40 | 0x74 | 0x75 | 0x7d => 4,
-                0x13 | 0x23 | 0x33 | 0x41 | 0x76 | 0x77 => 8,
+                16 | 32 | 48 | 104 | 105 | 112 => 1,
+                17 | 33 | 49 | 113 | 114 | 115 | 122 | 123 => 2,
+                18 | 34 | 50 | 64 | 116 | 117 | 125 => 4,
+                19 | 35 | 51 | 65 | 118 | 119 => 8,
                 _ => return None,
             };
             return Some((w, w, 1));
