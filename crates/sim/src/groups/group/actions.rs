@@ -1916,7 +1916,6 @@ impl Sim {
     ///
     /// The one line that is the crate's own is the target's liveness: the
     /// original asks only `whom >= 0` (its caller never hands a dead one).
-    #[track_caller]
     pub fn group_action_attack(
         &mut self,
         g: &Group,
@@ -1925,20 +1924,6 @@ impl Sim {
         queue: QueuePos,
         ignore: i32,
     ) {
-        if let Ok(v) = std::env::var("RON_PROBE_4803")
-            && let Some((lo, hi)) = v.split_once('-')
-            && (lo.parse::<i64>().unwrap_or(0)..=hi.parse::<i64>().unwrap_or(0)).contains(&self.frame)
-        {
-            let list: Vec<String> = g
-                .list
-                .iter()
-                .map(|&u| format!("{}/{}", self.units[u].owner, self.units[u].index))
-                .collect();
-            eprintln!(
-                "PROBE4803 f{} action_attack who {} army {:?} pushed {:?} target {:?} mand {} queue {:?} ignore {} from {} list {:?}",
-                self.frame, g.who, g.army, g.pushed, target, mandatory, queue, ignore, std::panic::Location::caller(), list
-            );
-        }
         // A city at zero health is still on the map. This order can
         // enter the capture arm and send the group to its centre.
         if !self.struck(target) {

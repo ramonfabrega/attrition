@@ -606,32 +606,18 @@ impl AttackView for SimAttack<'_> {
         (p.x, p.y)
     }
     fn lead_in_range(&mut self, h: usize, _whom: i32, _wwho: i32, x: i32, y: i32) -> bool {
-        let r = self
-            .sim
-            .is_in_range_at(Obj::Unit(h), Pos::new(x, y), self.target);
-        if std::env::var_os("RON_PROBE_4803").is_some() {
-            let u = &self.sim.units[h];
-            eprintln!(
-                "PROBE4803 f{} lead {}/{} TI {:?} pos {:?} from ({x},{y}) in_range {r} target_pos {:?} dist {} range {} guard {:?} orders {:?}",
-                self.sim.frame, u.owner, u.index, u.type_index, u.pos, self.sim.pos_of(self.target),
-                self.sim.attack_dist(Obj::Unit(h), self.target), self.sim.max_range_of(Obj::Unit(h)),
-                self.sim.guard_activity(h).is_some(), u.orders
-            );
-        }
-        r
+        self.sim
+            .is_in_range_at(Obj::Unit(h), Pos::new(x, y), self.target)
     }
     fn find_attack_pos(&mut self, h: usize, _whom: i32, _wwho: i32, x: i32, y: i32) -> bool {
-        let r = self.sim
+        self.sim
             .find_attack_pos(
                 h,
                 self.target,
                 Pos::new(x, y),
                 crate::combat::fight::SITE_ATTACK_POS_GROUP,
-            );
-        if std::env::var_os("RON_PROBE_4803").is_some() {
-            eprintln!("PROBE4803 f{} find_attack_pos -> {r:?}", self.sim.frame);
-        }
-        r.is_some()
+            )
+            .is_some()
     }
     fn t_slot10(&mut self) -> bool {
         false
