@@ -2041,7 +2041,7 @@ On 4167 ammo range 1, record 0 is who=2's `2/50`, an Infantry (TI 102, land) on 
 
 ### 14.3 Row 48
 
-Open: units 9846 (~~8641~~, 4794; ~~8417~~, 4791; ~~5940~~, 4615; ~~ammo 5607~~, 4759).
+Open: builds 10399 (~~units 9846~~, 4802; ~~8641~~, 4794; older: 4791, 4615, 4759).
 
 ### 14.4 Row 88
 

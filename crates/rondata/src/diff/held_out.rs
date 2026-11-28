@@ -18913,13 +18913,19 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // Every line moves: units 8,641 -> 10,437 (first 9846), groups 8,641
         // -> 10,449, builds 8,660 -> 10,399, ammo 8,686 -> 10,440, items
         // 9,459 -> 11,245. The row's first parting is units on 9846.
+        // Item 4802: `Unit::work`'s `safe` countdown runs after the uid
+        // test's return (`:377`), so who=1's Light Horse `1/55` (209,
+        // `HORSE`), its Attack's target `2/183` gone on 9846, holds units
+        // record 55 `safe` at 1 ours 0 -> 1, as theirs. Units 10,437 ->
+        // 10,438 (first 9846 -> 10438). The row's first parting is builds
+        // on 10399, record 2068 `inside_down` ours 306, theirs -1.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10437, 10399, 12001, 10440, 10448, 10449, 10439, 10445, 10503, 11245, 10891, 10439,
+                10438, 10399, 12001, 10440, 10448, 10449, 10439, 10445, 10503, 11245, 10891, 10439,
             ],
             first: &[
-                ("units", (9846, Some(426509167), 131662704)),
+                ("units", (10438, Some(527506651), 3505518870)),
                 ("builds", (10399, Some(2831740476), 1375793159)),
                 ("ammo", (10440, Some(569548366), 311270773)),
                 ("deaths", (10448, Some(3720287092), 2998211592)),

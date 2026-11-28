@@ -62,22 +62,6 @@ impl Sim {
                 return;
             }
         }
-        // `Unit::work@0060d180:378`, before the dispatch: the collision
-        // cooldown a failed 48-grid search bought counts down
-        // (`docs/COLLISION.md` §4.1).
-        if self.units[u].safe != 0 {
-            self.units[u].safe -= 1;
-        }
-        if !self.units[u].orders.is_empty() {
-            self.units[u].idle = 0;
-        }
-        // `Unit::work@0060d180:380`: an order of any type blows a stealth
-        // unit (`CVar15 != NONE`, a `0x40000` type without `0x4000`, and
-        // neither `unit_masks & 0x800` — not carried — nor
-        // `unit_masks2 & 0x8000`), item 2785.
-        if self.order_type(u) != index::NONE && self.unit_stealth_type(u) {
-            self.units[u].blown = true;
-        }
         // `Unit::work@0060d180:268`: a unit that has an order and is still
         // carrying the idle latch drops it, and a **fisherman or merchant**
         // marks its owner's economy dirty on the way — it has just left
@@ -200,6 +184,25 @@ impl Sim {
             }
             self.units[u].combat.target = None;
             return;
+        }
+        // `Unit::work@0060d180:377`–`:386`, **after the uid test's return**
+        // and before the boat arm: the collision cooldown a failed 48-grid
+        // search bought counts down (`docs/COLLISION.md` §4.1), an order
+        // zeroes `idle`, and an order of any type blows a stealth unit
+        // (`CVar15 != NONE`, a `0x40000` type without `0x4000`, and neither
+        // `unit_masks & 0x800` — not carried — nor `unit_masks2 & 0x8000`),
+        // item 2785. A frame the uid test returns on keeps all three, and a
+        // `+= 30` from the review's search is counted down the same frame
+        // (item 4802, `docs/RECGAME.md` §14.3: row 48's Light Horse `1/55` (209, `HORSE`, land) on
+        // 9846, its target `2/183` gone, theirs holds `safe` at 1).
+        if self.units[u].safe != 0 {
+            self.units[u].safe -= 1;
+        }
+        if !self.units[u].orders.is_empty() {
+            self.units[u].idle = 0;
+        }
+        if self.order_type(u) != index::NONE && self.unit_stealth_type(u) {
+            self.units[u].blown = true;
         }
         // `Unit::work@0060d180`, the last block before `do_job` (`docs/
         // COLLISION.md` §24, item 1452): a unit that takes the boat arm

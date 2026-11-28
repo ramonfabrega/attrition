@@ -157,3 +157,64 @@ fn the_chase_review_asks_the_object_now_holding_the_number() {
         "the newcomer out of reach: the review returns 0 and the leg stands"
     );
 }
+
+/// **The frame the uid test returns on keeps the collision cooldown, the
+/// idle count and the stealth blow** (`Unit::work@0060d180:344`, the return,
+/// above `:377`–`:386`; item 4802, `docs/RECGAME.md` §14.3). Row 48's Light
+/// Horse `1/55` (209, `HORSE`, land) on run1848's 9846: `safe` counts 3, 2,
+/// 1 over 9843..9845, its Attack's target `2/183` (uid 400) is gone on 9846,
+/// and theirs prints `safe` 1 with `(−1, −1, 400)`. On the next frame, with
+/// the pair cleared, the count runs again.
+///
+/// Made to fail by counting down ahead of the uid test: `safe` reads 1.
+#[test]
+fn the_frame_a_reused_number_is_cleared_keeps_the_cooldown_and_idle() {
+    let mut sim = Sim::new(crate::core::tuning::Tuning::RON, World::new(60, 60), 2);
+    sim.leaders.at_war[0][1] = true;
+    sim.leaders.at_war[1][0] = true;
+    let ty = sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        combat: Profile {
+            attack: 15,
+            max_range: 4,
+            uber_size: 1,
+            ..Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let put = |sim: &mut Sim, who: Player, index: i16, p: Pos| {
+        let mut u = crate::Unit::new(who, index, p, 100);
+        u.ty = Some(ty);
+        u.on_map = true;
+        u.kind = sim.tables.unit_types[ty].kind;
+        sim.add_unit(u)
+    };
+    let c = 30 * 0x300 + 0x198;
+    let me = put(&mut sim, 1, 1, Pos::new(c, c));
+    let old = put(&mut sim, 0, 5, Pos::new(c, c + 6 * 0xc0));
+    sim.units[old].uid = 400;
+    sim.add_attack_order(me, Obj::Unit(old), QueuePos::First, false, true);
+    sim.units[old].health = 0;
+    let fresh = put(&mut sim, 0, 5, Pos::new(c - 20 * 0xc0, c));
+    sim.units[fresh].uid = 449;
+    sim.units[me].safe = 2;
+    sim.units[me].idle = 7;
+    let frame = 17 - i64::from(sim.units[me].index);
+    sim.work(me, frame);
+    assert_eq!(
+        sim.current_order(me).map(|o| o.body).and_then(|b| match b {
+            Body::Attack(a) => Some((a.target, a.cleared_uid)),
+            _ => None,
+        }),
+        Some((None, Some(400))),
+        "the uid test cleared the pair and returned"
+    );
+    assert_eq!(
+        (sim.units[me].safe, sim.units[me].idle),
+        (2, 7),
+        "nothing below the return ran"
+    );
+    sim.work(me, frame + 1);
+    assert_eq!(sim.units[me].safe, 1, "and the next frame counts down");
+    assert_eq!(sim.units[me].idle, 0, "and zeroes idle under an order");
+}
