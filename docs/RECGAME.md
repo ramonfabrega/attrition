@@ -234,11 +234,13 @@ reading.~~ Read the same day: `docs/COMMANDS.md`, decoded by
   the logs directory for the version and options, so a recording does not
   start from the install alone where the game itself does.
 
-- **The Types section's class sequence** (§4.2 step 2): the per-class
+- ~~**The Types section's class sequence** (§4.2 step 2): the per-class
   grammar is now derived (second reading), but which of the 806 indices is
   which class is the loader's knowledge, not the file's — provably, the
   bytes alone are ambiguous. Until the `types.list` construction order is
-  read, the reader locates the tribes train by the landmark of §4.2 step 5.
+  read, the reader locates the tribes train by the landmark of §4.2 step 5.~~
+  Read: each class fills a fixed index range of `Types::init`, and the walk
+  by index is exact on every recording (§16.2, item 4807).
 - **`GameInfo.version`'s packing.** The sample holds `0x06740124`, which
   does not decode under the `Version` struct's milestone/month/day/build
   bytes (day 116). `get_patch_version` compares it lexicographically and the
@@ -2212,7 +2214,7 @@ it, *neither* otherwise.
 | `Game` +0x554..+0x6e4 run state | 400 | 1 | constant | **yes** (§16.1) |
 | semaphore (`bits` and mask) | 4 + 32 | 1 | constant | **yes** (§16.1) |
 | rules marker | 1 | 1 (`92`) | constant | **yes** (§16.1) |
-| Types stretch | 500,334 | 2 | a function of `STARTING_TECHNOLOGY` (option 16): 3 at 3, 45 at 0 | no |
+| Types stretch | 500,334 | 2 | a function of `STARTING_TECHNOLOGY` (option 16): 3 at 3, 45 at 0 | the bonuses, 11,468 (§16.2) |
 | `Constants` +0x00..+0xd40 (and its 4-byte re-walk) | 3,396 | 1 | constant | **yes** (§16.1) |
 | combat table, 493 × 493 | 486,098 | 1 | constant | **yes, 243,049 of 243,049 cells** (`Loaded::table`) |
 | 24 tribes with their markers | 34,392 | 1 | constant | **yes** (§16.1) |
@@ -2316,3 +2318,73 @@ shorter than its field (none today) refuse the build rather than guess.
 `Install::tribe_defs` gives 0 for a continent its file lacks, where
 `get_text_num` gives −1. No file in the install lacks one. The take, a
 window recording with no donor, waits on the Types stretch.
+
+### 16.2 The Types stretch by index, and the bonuses (item 4807, 2026-11-28)
+
+**The class is the index.** `Types::walk_rules_data@00669800` walks
+`types.list` from 0 to 0x325, and `Types::init@00669cc0` fills each class
+into one fixed range, checking the count against its XML first:
+
+| `TypeIndex` | class | records | wire bytes | walker |
+| --- | --- | --- | --- | --- |
+| `0x000..0x032` | goods | 50 | 16,692 | `GoodType` |
+| `0x032..0x19e` | units | 364 | 398,434 | `UnitType` |
+| `0x19e..0x21f` | builds | 129 | 43,799 | `BuildType` |
+| `0x21f` | the item | 1 | 272 | `ObjectType` |
+| `0x220..0x275` | techs | 85 | 20,773 | `TechType` |
+| `0x275..0x2ac` | spells | 55 | 8,896 | `SpellType` |
+| `0x2ac..0x326` | bonuses | 122 | 11,468 | `Type` |
+
+`rules_section::type_spans` walks each index with its class's grammar
+(§4.2 step 2). On every finished recording on disk, the 806 records end
+exactly at the stretch's end (`the_types_stretch_walks_by_index`). The
+spans are the same on both `STARTING_TECHNOLOGY` values, and only the
+units differ between them: 274 of the 364 unit records take two values.
+Every other class is one value over all 48 recordings. The walk counts
+each class whole (`TYPE_CLASS_BYTES`).
+
+**The head.** Every record opens with `TypeData` +0x04..+0x5e (`type`
+through `grid_y`), and then the walked String is +0x74, `display_name`.
+`rules_section::TypeHead` lays the head out from the PDB's `TypeData` at
+`Type::Type@00663010`'s defaults: `tribe_mask`, `preq[3]`, `from`,
+`where`, `upgrade` and `jump` all −1, `obs` and both `show` −2, everything
+else zero.
+
+**The bonuses** (11,468, 48 of 48). `BonusType::init@00670280` reads
+`rules.xml`'s `TECHBONUSES` in order. It sets `type` to the index, and
+`preq[0]` to the `PREQ` element's `preq0` through `Types::tech_key@00669610`.
+`preq[1]` becomes the index less one for the six government bonuses
+(`DESPOTISM_2`/`_3`, `REPUBLIC_2`/`_3`, `MONARCHY_2`, `DEMOCRACY_2`). It
+also sets `desc`, which the walk does not write, so `display_name` stays
+empty. `tech_key` matches a tech's `NAME` in `techrules.xml` order from
+0x220. Then come its two keys, `none` (`TYPE_NONE`, −1) and `disable`
+(`TYPE_ANY_BUILDING`, −2). Every comparison is `_wcsicmp`
+(`String::operator==@00a1cbb0`), and `rules.xml` writes `None`. Seen red:
+with `disable` at −1, 0 of 48 recordings are equal, the first parting at
++0x31c, ours `0xff` and theirs `0xfe`.
+
+**The spells, next** (read, not built). The walked tail is
+`SpellTypeData` +0x1c8..+0x1f8: `spell_flags`, `spell_range`, `mana`,
+`duration`, `duration_upgrade`, `from2`, `use[6]`. `SpellType::init@00674a80`
+loads `craftrules.xml`:
+- `JOB_TIME` and `RES_TIME` plain.
+- `DURATION` and `DURATION_UPGRADE` ×15, and `MANA` plain, each defaulting to −1.
+- `SPELL_RANGE` ×0xc0.
+- `FLAGS` lower-cased, `a`..`z` to bits 0..25 and `1`..`9` to bits 26 on.
+- `TRIBE_MASK` as a binary string.
+- `COST` and `COST2` (into `use`) through `Type::load_cost@00663ba0`.
+- `FROM` and `FROM2` through `object_key`.
+- `PREQ0` through `tech_key`, and `GRID_X`/`GRID_Y` as chars.
+- `where` is the caster's own `where` when `FROM` is a unit, and `jump` is −1.
+- `display_name` is a virtual lookup of `NAME`, which the recordings show
+  equal to `NAME` on the three spells looked at.
+
+So the spells need the units' `where` and the cost parse, which `load.rs`
+holds only in its own types.
+
+**Diff-backed**: the index map (every recording's walk ends exactly at the
+stretch's end), and the bonuses' bytes. **Not established**: the spells
+recipe above is one reading. Whether `display_name` is `NAME` for every
+spell is unchecked, and so is whether `where` is set for a building caster.
+The internal-string offsets the loader reads its tags by are not mapped to
+tag names (4800a). The tags above are named by order and by value.
