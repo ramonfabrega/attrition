@@ -444,6 +444,28 @@ None is the simulation's: nothing the walk reads after frame 0 comes from
 the directory. The tests keep their reads (`gamelog_dir`, `LOBBY_DUMP`,
 `START_DUMP`) as comparisons.
 
+**A whole game from the page, on each map** (item 4799; the `Lobby:`
+line's clause, `rondata::lobby::LOBBY_WHOLE_GAMES`, 0 -> 15 of 15): for
+each of the fifteen styles the `Mapgen:` line composes
+(`WHOLE_GAME_STYLES`), the first lobby on disk of that `MAP_STYLE`, opened
+from its page choices as the 600-frame walk above opens it, with the logs
+directory empty, and walked `WHOLE_GAME_WALK` = 24,000 frames or to
+`Sim::game_over`, no input (`client`
+`lobby::tests::a_whole_game_from_the_page_on_each_map`, 22.6 s on four
+threads, sampled peak 1,408 MiB). A panic is caught, with the frame it
+stopped on and its message, and the count pins what walks. Fourteen run
+to 24,000; Great Sahara's (run1000's lobby) ends on **19,484**, the frame
+the original's own game of that lobby closes after (run1000b's last
+`BEGIN FRAME 19484`, then `GameInfo closing`), pinned in
+`WHOLE_GAME_ENDS`. The first act: the harness lobby (`Choices::harness`)
+walked 24,000 frames in 4.5 s, opened in 0.66 s, the game not over
+(`the_harness_lobby_s_page_start_walked_a_whole_game`, ignored). None of
+the fifteen panicked, hit an `unreachable!` or stalled a frame. What the
+count does not reach: the other 146 lobbies past frame 600, British Isles
+and Warring States, a person's orders, and any comparison past the end
+frame — a walk that agrees with no capture on its way is only a walk that
+did not stop.
+
 ## 6. Confidence, and what is not established
 
 - **Diff-backed** (the comparison above): the extent on Small, the
