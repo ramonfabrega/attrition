@@ -620,7 +620,11 @@ verdicts accumulate, and a pass takes the accrued set. How large a batch and
 how often is deliberately not fixed yet; what is fixed is that a mechanic is
 not blocked waiting for one, and that nothing marked is quietly dropped.
 
-**A ratification pass is not a subagent: it is the session.** Its brief
+**A ratification pass is not a subagent: it is the session.** A fork of
+the pass's own row, which inherits its context and runs on its model,
+may carry the reading at the addresses, its rows appended to a file
+outside the repo as each is settled and its model read from its
+transcript (DECISIONS 162 §4). Its brief
 is a **charter, not a checklist** — the verdicts and markers are the floor,
 the mandate is what the earlier passes missed, and a pass fenced to the
 floor can only ever agree with the framing that fenced it.
@@ -702,7 +706,14 @@ the tree is removed, DECISIONS 151 §7).
    that name the same fields take one seat, and a leaf whose fix is a
    table row is booked as every row the games on disk ask of that table
    (the sample and row 43 named one pair of fields in two items; three
-   landings each found one piece with no bay where a lister found eight).
+   landings each found one piece with no bay where a lister found eight);
+   **a leaf whose fix moves one read from a cache to its source is
+   booked with a lister of every such read on the path** (DECISIONS 162
+   §3: row 93 took five landings and 27 states for one read at four
+   sites), **and an item whose term a reading has named on disk with
+   both sides' values seats ahead of the order** (162 §2: four such
+   landings bought 11,754 of a tranche's 15,891 states, and the fourth
+   term waited the tranche out at the order's end).
    **A new battery's walks get the print on `launch_point`'s fallback**
    (DECISIONS 153 §5: the sixth's fired eleven such pieces; the patch
    is `~/ron-data/lab-experiments/2026-11-22-pass-third/bay-probe.patch`,

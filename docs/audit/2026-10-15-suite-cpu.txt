@@ -1,6 +1,6 @@
-# Every rondata release test's CPU alone, 2026-11-27, tools/suite_timings.py (tree 3dd59d14).
+# Every rondata release test's CPU alone, 2026-11-28, tools/suite_timings.py (tree 2cc16a15).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 8,332 CPU-seconds and 169.40e12 instructions over 2787 tests; the host's load 10.6 at the start and 7.4 at the end.
+# Sum 8,368 CPU-seconds and 170.17e12 instructions over 2799 tests; the host's load 3.1 at the start and 2.8 at the end.
 678.60	11859.81	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 340.78	6474.38	free::ages::the_draw_list_across_the_ages_resolves
 211.18	4446.25	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
@@ -270,6 +270,7 @@
 4.89	94.91	diff::egyptian_classical_pair::egyptian_classical_pair_run1241b_s_word_frame_is_widened_whole
 4.87	96.48	diff::lakota_pair::run883_lakota_pair_closing_state
 4.86	104.22	diff::checksum_lines::packets::lakota_pair_packets
+4.86	102.79	diff::held_out::tests::row_83_s_flamethrower_burns_citizens_out_of_a_garrisoned_city_on_run1784_s_ranges
 4.81	101.11	diff::audit::mongol_classical_pair_corrections_change_nothing
 4.80	83.78	diff::audit::egyptian_classical_pair_corrections_change_nothing
 4.79	99.73	diff::checksum_lines::packets::mongol_classical_pair_packets
@@ -285,6 +286,7 @@
 4.61	94.48	diff::checksum_lines::packets::korean_classical_pair_packets
 4.60	78.14	diff::audit::russian_modern_pair_corrections_change_nothing
 4.60	104.26	diff::sample::tests::the_sample_s_horse_archer_drops_its_chase_on_contact_with_the_animal
+4.56	95.78	diff::held_out::tests::row_83_s_artillery_seats_its_crew_with_last_on_the_seat_on_run1784_s_ranges
 4.54	96.70	diff::audit::bantu_word_corrections_change_nothing
 4.54	97.16	diff::second::tests::run346_is_east_indies_at_toughest_and_its_word_holds
 4.53	83.31	diff::egyptian_classical_pair::egyptian_classical_pair_run1242_walks_the_scout_back
@@ -346,6 +348,7 @@
 3.82	78.08	diff::roman_medieval_pair::roman_medieval_pair_first_parting
 3.81	89.65	diff::build::tests::run56_s_mining_lists_reach_past_the_word
 3.79	77.19	diff::lakota_pair::run866_s_word_frame_is_widened_whole
+3.79	85.03	diff::held_out::tests::row_133_s_mlrs_drops_its_chase_on_run1797_s_ranges
 3.77	79.97	diff::third_pair::run639_s_word_frame_is_widened_whole
 3.76	85.60	diff::sample::tests::the_sample_s_mixed_selection_sends_the_field_group_and_its_building_separately
 3.76	78.50	diff::roman_medieval_pair::roman_medieval_pair_run1275_s_closing_state
@@ -409,6 +412,7 @@
 3.33	57.56	diff::audit::sahara_coverage_corrections_change_nothing
 3.33	58.92	diff::greek_classical_pair::greek_classical_pair_run1212_s_word_frame_is_widened_whole
 3.33	69.77	diff::mongol_pair::run775_mongol_pair_closing_state
+3.33	68.01	diff::held_out::tests::row_88_s_tower_seats_a_sixth_citizen_at_its_owners_garrison_level_on_run1846_s_ranges
 3.30	61.19	diff::audit::egyptian_word_corrections_change_nothing
 3.30	67.25	diff::mongol_pair::run820_s_word_frame_is_widened_whole
 3.30	64.24	diff::roman_classical_pair::roman_classical_pair_run1210_s_closing_frame_is_widened_whole
@@ -442,6 +446,7 @@
 3.11	56.25	diff::british_medieval_pair::british_medieval_pair_run1376b_s_closing_frame_is_widened_whole
 3.09	63.49	diff::russian_information_pair::russian_information_pair_run1423b_s_gap_is_widened_whole
 3.08	61.48	diff::persian_gunpowder_pair::persian_gunpowder_pair_first_parting
+3.08	66.49	diff::held_out::tests::row_93_s_flak_rolls_the_reload_idle_on_its_order_s_target_on_run1799_s_ranges
 3.07	59.04	diff::chinese_gunpowder_pair::chinese_gunpowder_pair_run1283b_s_word_frame_is_widened_whole
 3.07	54.06	diff::egyptian_industrial_pair::egyptian_industrial_pair_run1384_s_closing_frame_is_widened_whole
 3.06	68.82	diff::american_word::run955b_american_closing_state
@@ -463,6 +468,7 @@
 2.96	63.29	diff::spanish_word::run958f_s_word_frame_is_widened_whole
 2.96	55.50	diff::held_out::tests::row_88_s_despot_pushed_onto_army_3_s_emptied_slot_moves_that_record_on_run1846_s_ranges
 2.94	60.23	diff::roman_medieval_pair::roman_medieval_pair_the_long_s_stride_walks_back_from_5582
+2.94	62.88	diff::held_out::tests::row_83_s_site_that_goes_back_keeps_the_village_s_shared_tiles_on_run1784_s_ranges
 2.93	50.29	diff::german_modern_pair::german_modern_pair_run1422_s_closing_frame_is_widened_whole
 2.93	57.31	diff::minted::the_pump_moves_our_walk_in_exactly_the_script_s_places
 2.92	61.57	diff::checksum_lines::packets::roman_word_packets
@@ -501,6 +507,7 @@
 2.81	54.15	diff::british_enlightenment_pair::british_enlightenment_pair_run1185b_s_closing_frame_is_widened_whole
 2.79	58.98	diff::audit::spanish_word_corrections_change_nothing
 2.79	47.00	diff::german_modern_pair::german_modern_pair_run1418_s_word_frame_is_widened_whole
+2.79	60.57	diff::held_out::tests::row_93_s_volksgrenadiers_chase_their_head_order_s_target_on_run1799_s_ranges
 2.78	46.82	diff::french_medieval_pair::french_medieval_pair_run1414_s_closing_frame_is_widened_whole
 2.77	55.97	diff::inca_classical_pair::inca_classical_pair_run1270b_s_closing_frame_is_widened_whole
 2.77	55.84	diff::sample::tests::the_sample_s_shortened_gather_list_keeps_its_recorded_allocation
@@ -511,6 +518,7 @@
 2.73	52.03	diff::audit::mongol_gunpowder_pair_corrections_change_nothing
 2.71	53.63	diff::sahara_toughest::tests::run668_s_word_frame_is_widened_whole
 2.71	59.00	diff::harness::tests::run54_s_24000_frames_are_where_the_second_map_s_word_now_parts
+2.71	60.31	diff::held_out::tests::row_93_s_supply_wagon_stands_off_its_head_order_s_target_on_run1799_s_ranges
 2.70	51.35	diff::coverage_pair::run716_s_word_frame_is_widened_whole
 2.70	51.66	diff::german_alltech_pair::german_alltech_pair_first_parting
 2.70	53.98	diff::mongol_pair::run809_s_word_frame_is_widened_whole
@@ -530,6 +538,8 @@
 2.66	50.67	diff::mongol_gunpowder_pair::mongol_gunpowder_pair_run1292b_s_word_frame_is_widened_whole
 2.65	51.22	diff::mongol_medieval_pair::mongol_medieval_pair_first_parting
 2.65	53.06	diff::held_out::tests::row_133_s_bribed_bmp_keeps_its_own_node_flags_on_run1797
+2.65	60.58	diff::held_out::tests::row_93_s_flamethrowers_hold_the_one_attack_their_search_finds_on_run1799_s_ranges
+2.65	60.69	diff::held_out::tests::row_93_s_marchers_measure_their_overreach_to_their_order_s_target_on_run1799_s_ranges
 2.63	42.93	diff::german_industrial_moderate_pair::german_industrial_moderate_pair_run1491b_s_closing_frame_is_widened_whole
 2.63	47.23	diff::greek_enlightenment_pair::greek_enlightenment_pair_run1348b_s_closing_frame_is_widened_whole
 2.63	52.78	diff::spanish_east_word::run993c_s_word_frame_is_widened_whole
@@ -1345,6 +1355,7 @@
 1.24	25.49	diff::sahara_toughest::tests::run511_s_word_frame_is_widened_whole
 1.24	27.23	diff::world::tests::run64_s_danger_map_is_the_original_s
 1.24	26.35	diff::minted::the_army_s_forming_claims_the_adopted_record_on_both_sides
+1.24	25.34	diff::held_out::tests::row_108_s_probe_marks_the_farm_seen_before_it_attacks_on_run1849
 1.23	25.48	diff::audit::american_information_pair_corrections_change_nothing
 1.23	21.43	diff::audit::egyptian_modern_pair_corrections_change_nothing
 1.23	25.36	diff::checksum_lines::packets::japanese_modern_pair_packets
@@ -1364,6 +1375,7 @@
 1.21	20.51	diff::golden::chapter_twenty_four_s_word_frame_is_widened_whole
 1.21	24.81	diff::japanese_modern_pair::japanese_modern_pair_run1424b_s_closing_frame_is_widened_whole
 1.21	24.17	diff::second::tests::run414_s_word_frame_is_widened_whole
+1.21	24.77	diff::held_out::tests::row_13_s_probe_marks_the_farm_seen_before_it_attacks_on_run1850
 1.20	31.62	diff::sample::tests::the_sample_s_ranges_name_each_first_parting
 1.20	23.98	diff::checksum_lines::packets::russian_medieval_pair_packets
 1.20	23.93	diff::chinese_medieval_pair::chinese_medieval_pair_run1202b_s_word_frame_is_widened_whole

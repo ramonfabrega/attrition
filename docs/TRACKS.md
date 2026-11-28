@@ -73,30 +73,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **save and replay** | a game saved as seed plus orders, replayable here and written back into the original's recorded-game container | a saved game replays to the same hash; the original replays one of ours | the diff suite; the original on the capture lane | **step 3 stands** (`Recording:`): every recording on disk round-trips, and the original plays our order-free file for 24,000 of 24,000 frames (4058, run1560) |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-**At the pass of 2026-11-22, second** (entry 152): **checksum** — parity 41 of 47 (rows 110 and 123 whole); the sample parts first on
-units 7055 of 21,044, draws 7105, 158 states a landing over six and slowing; parity held out 8, 8, 8, 8 and 3 of 8 now, the fifth's
-reach 81 %; five rows scored: row 63 is one field from whole (item 4563), the sample and row 43 name one pair of fields and take one
-seat (items 4565, 4564), row 103's first shot is a piece with no bay and the games on disk field eight such, built in one act (item
-4559); the sixth battery keeps its trigger and is recorded to 12,000, because every held-out game ends on 6,000 and the sample parts
-past it, its human scripted on Ramon's word (item 4566); the packets' lines 950 of 1,053; **orders** — whole by its counters; **renderer** — as it stood, no landing.
-
-**At the pass of 2026-11-22, third** (entry 153): **checksum** — parity 43 of 47 (rows 63 and 103 whole); the sample parts first on
-leaders 7407 of 21,044, draws 7410; parity held out 8, 8, 8, 8 and 5 of 8 now, the fifth's reach 87 %; the sixth, to 12,000 with a
-scripted human, read 1 of 8 and 20 of 96 lines as found, 49 % by reach and 59 % inside its first 6,001 states: six rows part before
-3,400, one on 7675, one runs whole; a landing on a row that parts early bought 732 states and one deep in a game about 190, so the
-seats go by first parting and the sample holds none of its own; row 3 is one line from whole (item 4572), rows 73, 33 and 113 part
-units and cities on one state and take one seat (item 4576), and the sixth's walks fire eleven pieces with no bay, built in one act
-(item 4574); a seventh battery is named; the packets' lines 950 of 1,053; **orders** — whole by its counters; **renderer** — no
-landing; Ramon gives the fourth seat to the client, and it draws the minimap, which the window lacks (item 4581); item 4580
-counts the sim's `SEAM`s the held-out games enter.
-
-**At the pass of 2026-11-23, second** (entry 155): **checksum** — parity 48 of 55 (row 113 whole); the sample as it stood, leaders
-7502, draws 7613; parity held out 8, 8, 8, 8, 6 and 4 of 8 now, the sixth's reach 61 %; the seventh, its human ordering through the
-game, read 1 of 8 and 20 of 72 lines as found on six rows taken, 59 % by reach and 87 % inside its first 6,001 states, and folds at
-its first leaf; eight row landings bought 163 states each on late-age rows; a row within 600 states of its end ranks with the
-near-whole, and the seventh's row 28 takes the first seat (item 4613); rows 133 and 43 name one shape (item 4610); the packets'
-lines 951 of 1,053; **orders** — whole by its counters; **renderer** — the minimap 3,213 of 3,600 cells (items 4596 to 4605); the
-client's seat takes the fog, which no capture on file shows (item 4612); a capture is filed once.
+Earlier passes' paragraphs, 2026-11-22 to 2026-11-23, second, are in their records under `docs/audit/` (entries 152 to 155).
 
 **At the pass of 2026-11-23, third** (entry 156): **checksum** — parity 50 of 63 (the seventh folded on its eight rows; its row 28
 whole, item 4630); the sample as it stood, leaders 7502, draws 7613; parity held out 8, 8, 8, 8, 6, 4 and 2 of 8 now, the seventh's
@@ -151,6 +128,15 @@ is the lane's to pin and a refusal holds no seat; the leaves read against each o
 3,934 states past its first parting; the packets' lines 960 of 1,053; **orders** — whole by its counters; **renderer** — the tally, the
 two buttons and the hoist drawn on run1814b (items 4761 to 4768), the capital's ring at 481 pieces (items 4722 to 4774); the client's
 seat takes the ring's clear order, then the start from the install alone (items 4776, 4780).
+
+**At the pass of 2026-11-28** (entry 162): **checksum** — parity 57 of 63, the fifth's rows 83 and 43, the seventh's row 108 and the
+sixth's row 13 whole (items 4784, 4571, 4616) and the fifth battery closed; the sample as it stood; parity held out 8, 8, 8, 8, 8, 5 and
+6 of 8 now; twenty row landings bought 15,891 states, 11,754 of them on four landings that built terms a reading had named on disk, and
+the six open games stand 30,267 states short; such an item seats ahead of the order (item 4716), a read named at one site is listed at
+every site (item 4797, row 93's five landings for 27 states), and row 48's Merchant seam is in reach (item 4794); nine second readings
+ratified, twenty code-changing rows open on a ledger; the packets' lines 960 of 1,053; **orders** — whole by its counters; **renderer**
+— the ring at 483 pieces (item 4781); **start** — every lobby starts from the install alone (item 4780); the client's seat takes the
+recording from the install alone, then a whole game from the page on each map (items 4798, 4799).
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

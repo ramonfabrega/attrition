@@ -23060,3 +23060,38 @@ first answer, it is on the finish line as written, and it is the
 client seat's item after the capital's ring. The rest of a release is
 his to call for.
 **DECISIONS 161.** `docs/audit/2026-11-27-fable-pass-leaves.md`.
+
+## 2026-11-28 — the pass: the readings had named the terms before the seats sat down (Fable 5.2, steering)
+
+The driver handed over at the backstop with nothing out: twenty-three
+landings in ten hours and four more games whole, 57 of 63, the fifth
+battery closed. Twenty landings sat on a held-out game and bought
+15,891 states, four times the tranche before.
+
+Most of that was read before it was built. Ramon ran an Opus
+orchestrator beside the tranche that took four waiting items' first
+acts from the takes on disk and wrote down each term and the rule. The
+lanes that built those terms bought 11,754 states on four landings,
+two games on one line of code. The fourth term, a single token on the
+2017 sample, waited the whole tranche at the end of the order, because
+the order ranks a game by how early it parts. It has the first seat
+now, and a term read on disk seats ahead of the order from here on.
+
+The other lesson is row 93: five landings, 39 USD, 27 states. Four of
+the five moved one read from a unit's cache to its head order, each at
+a different place, each found by walking to the next parting. The
+second reading of that function had the whole sentence that morning.
+Its item now opens by listing every such read and builds them at once.
+
+The nine second readings owed since the settlement are ratified, on a
+fork of this row so the decompile stayed out of it: twenty differences
+from the original stand open on a ledger, none overturned. No game on
+disk is known to reach them, so none is an item; two are written into
+the items of games whose leaves may name them.
+
+The client's seat takes the recording from the install alone, then a
+whole game walked from the page on each map. A game a person plays
+here still borrows its recording's header from an old file, and no
+start has been walked past 600 frames.
+
+**DECISIONS 162.** `docs/audit/2026-11-28-fable-pass-readings.md`.

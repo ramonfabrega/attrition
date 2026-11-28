@@ -205,14 +205,20 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// landings walked rows 83, 93 and 133. The sixth's row 93 fires one round
 /// with no row from state 8746, 3,934 past its first parting on 4812; the
 /// two hooks stand, row 88's now from 6266, 1,698 past its own.
+/// **None on the sixth and (48, 4) on `2cc16a155`** (the pass of
+/// 2026-11-28): twenty landings walked eight rows. Row 93 fires no such
+/// round, and the seventh's row 48 fires four from state 9633, 992 past
+/// its first parting on 8641. `merchant_fire_proj` on row 48 is entered
+/// seven times from 8434, 207 states before that parting, by no whole
+/// row (item 4794); row 88's hook stands from 10703, 5,818 past its own.
 const FALLBACK: [(&str, &[(usize, u64)]); 7] = [
     ("first", &[]),
     ("second", &[]),
     ("third", &[]),
     ("fourth", &[]),
     ("fifth", &[]),
-    ("sixth", &[(93, 1)]),
-    ("seventh", &[]),
+    ("sixth", &[]),
+    ("seventh", &[(48, 4)]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {

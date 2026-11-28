@@ -178,7 +178,8 @@ is append-only and amended in place, as it always was.
 - 158 extended by 159 — The pass of 2026-11-25, second: sixteen row landings bought 3,308 states, every one a build that moved its row's first parting, and row 148 came whole (52 of 63); a row's take runs to its last state by the scorer's own line and is taken once, row 88 having taken six windows for six words where rows 93 and 133 landed nine on one take each; the pivot's seam is 65 states past row 133's parting and is seated (item 4656) beside rows 93 and 133; `waitrun.sh` reads the log for a start before it asks for the process (a red gate was a runner called dead through a narrow window); `archive_compress.py` refuses a run whose output is a file under its trees, the pass having lost its own logs to it; `mutate.py` refuses a tree another cargo is compiling (item 4674); the client's seat stays on item 4690 and the city's name plate is minted behind it (item 4694)
 - 159 extended by 160 — The pass of 2026-11-26: thirteen row landings bought 959 states on three rows that part between 3500 and 4300 and no game came whole (52 of 63); a ranges take is refused by `unattended_capture.py` on its raw peak above the disk tool's low mark (45 GB to 12,000), the clause of 60 and the figure of 14 GB until a pass withdrawn, filing having compressed a record for five days; a booking's queue edit is `tools/book.py`, a driver's own script having deleted the item after the one it booked; rows 53, 88 and 133 take the seats in the guard's order (items 4671, 4693, 4735) and row 43's leaf is row 83's bell again; the client's seat takes the top bar and then the selected panel (items 4737, 4738)
 - 160 extended by 161 — The pass of 2026-11-27: thirteen row landings bought 2,945 states, 433 of them on a row other than the landing's own, and no game came whole (52 of 63); the range printer each landing cherry-picked from the one before is kept as `print_ranges`, an ammo leaf is named by the sim's own table, a row's `moved` is written by `tools/repin_held.py` and a pass re-pins the drift at its tip; the pass took the whole takes of the four rows that held sums (run1848 to run1851) and no item opens on a take; the fifth's row 83 and the seventh's row 48 part on one word, a round launched one unit off, and take one seat (item 4759) beside rows 133 and 93; the launch fallback fires in no walk; the client's seat takes the military tally (item 4761)
-- 161 standing — The pass of 2026-11-27, second: twelve row landings bought 4,177 states, 2,438 of them on a row other than the landing's own, and the seventh's row 8 came whole (53 of 63); a row a lane's rule moved is the lane's to pin and a refusal holds no seat (a lane waited 256 minutes on one); the name guard takes `Sim` as ours, the ledger takes a count an arrow follows as no item, and `gate_run.sh` names its commit in the caller's tree; the ammo's land point parts rows 83, 93 and 53 and takes a seat (item 4779), and rows 108 and 13 part on one first sight (item 4616); the client's seat takes the start from the install alone (item 4780)
+- 161 extended by 162 — The pass of 2026-11-27, second: twelve row landings bought 4,177 states, 2,438 of them on a row other than the landing's own, and the seventh's row 8 came whole (53 of 63); a row a lane's rule moved is the lane's to pin and a refusal holds no seat (a lane waited 256 minutes on one); the name guard takes `Sim` as ours, the ledger takes a count an arrow follows as no item, and `gate_run.sh` names its commit in the caller's tree; the ammo's land point parts rows 83, 93 and 53 and takes a seat (item 4779), and rows 108 and 13 part on one first sight (item 4616); the client's seat takes the start from the install alone (item 4780)
+- 162 standing — The pass of 2026-11-28: twenty row landings bought 15,891 states and four games came whole (57 of 63, the fifth battery closed); four landings on terms a reading had named on disk bought 11,754 of them, so such an item seats ahead of the order (4716); row 93 took five landings for 27 states on one read at four sites, so a read is listed at every site first (4797); readings-1128's nine second readings ratified, 20 code-changing rows open on a ledger, the reading on a fork; row 48's seam is in reach (4794); the client's seat takes the recording from the install alone, then a whole game from the page (4798, 4799)
 
 ## 1. Fidelity before divergence
 
@@ -17329,3 +17330,191 @@ ran 28.1 minutes to say so and `gate-pass-1127c` was green half an
 hour later. This pass gates its own commit. The week read 87 % at 17:01
 −05:00, with the reset at 06:00 −05:00 on the 28th and the stop at
 99; Fable's read 59 % at 17:30. The disk read 83 GB.
+
+## 162. A term a reading named on disk takes a seat ahead of the order, a read named at one site is listed at every site, twenty ratified rows stand on a ledger, and the client's seat takes the recording from the install alone (2026-11-28)
+
+**What happened.** `commander` (Opus 5.5) ran twenty-three landings
+off the pass of 2026-11-27, second (`660cf319c`), between 01:50 and
+11:41 −05:00, reached the backstop and handed over at `2cc16a155`,
+gated whole (`gate-backstop-1128.log`, exit 0), with no lane out. The
+pass ran on the `steer` row from 12:10 −05:00. The headline is 57 of
+63: the fifth's rows 83 and 43, the seventh's row 108 and the sixth's
+row 13 came whole, and the fifth battery is closed. One fork, the
+ratification's (§4), and no capture. Its tables are in
+`docs/audit/2026-11-28-fable-pass-readings.md`.
+
+**§1. What the seats bought.** Twenty landings sat on a held-out row.
+
+| where | landings | states gained before a first parting | a landing | games whole |
+|---|---|---|---|---|
+| the tranche of 2026-11-26 | 13 | 959 | 74 | 0 |
+| the tranche of 2026-11-27 | 13 | 2,945 | 227 | 0 |
+| the tranche of 2026-11-27, second | 12 | 4,177 | 348 | 1 (row 8) |
+| this tranche | 20 | 15,891 | 795 | 4 (rows 83, 43, 108, 13) |
+
+| row | landings | first parting | states | each |
+|---|---|---|---|---|
+| the seventh's row 108 and the sixth's row 13 (4616) | 1 | 7421 and 7675 → whole | 8,906 | |
+| the seventh's row 48 (4615, 4791) | 2 | 5940 → 8641 | 2,701 | 2,477, 224 |
+| the fifth's row 43 (4571) | 1 | 4341 → whole | 1,660 | |
+| the fifth's row 83 (4778, 4782, 4784) | 3 | 4698 → whole | 1,303 | 959, 339, 5 |
+| the sixth's row 133 (4777, 4783, 4786, 4788, 4790) | 5 | 4583 → 5189 | 606 | 0, 309, 297, 0, 0 |
+| the sixth's row 53 (4757, 4789) | 2 | 5275 → 5646 | 371 | 236, 135 |
+| the seventh's row 88 (4756) | 1 | 4568 → 4885 | 317 | |
+| the sixth's row 93 (4779, 4775, 4785, 4787, 4793) | 5 | 4812 → 4839 | 27 | 0, 0, 5, 2, 20 |
+
+The six games not whole stand 30,267 states short of their ends, from
+46,158: row 93 7,162, row 88 7,116, row 53 6,355, the sample 5,378,
+row 48 3,360 and row 133 896 (its game ends on 6084). The twenty
+sessions cost 132.59 USD at list (`tables-1128-tranche.txt`), 0.8
+cents a state against two. No landing moved a first parting on a row
+its item did not name. The count is still no forecast (entry 159 §1).
+
+**§2. A term a reading named on disk is seated ahead of the order.**
+Ramon ran an Opus orchestrator beside the tranche, reading-only
+(readings-1128, `~/ron-data/lab-experiments/2026-11-28-readings/`).
+Its Work B took four unseated items' first acts from the takes on disk
+and named each term with both sides' values and the rule to build.
+The driver pasted them into the items (`6be4b564b`).
+
+| item | the reading's term | built | states | USD |
+|---|---|---|---|---|
+| 4616 | the AI probe's farm arm writes `ever_seen` before the attack | one line | 8,906, two games whole | 4.47 |
+| 4615 | a Citizen moving to gather at its own camp is exempt from attrition; a camp pays min(live slots, gatherers) | two rules | 2,477 | 6.26 |
+| 4757, 4789 | the splash's cell walk; `target_opportunity`'s NEW; the chase review's `target_on_map` | three rules, two landings | 371 | 9.14 |
+| 4716 | the decoy's detection reads the stored ally byte | not seated | | |
+
+**Four landings of twenty bought 11,754 of the 15,891 states, 2,939
+each; the other sixteen bought 4,137, 259 each.** Every term the
+reading named and a lane built moved its row as predicted. The fourth
+stood last in the order through the whole tranche, a one-token build,
+because the order ranks by first parting and the sample's is the
+latest.
+
+- **An item whose term a reading has named on disk with both sides'
+  values takes a seat ahead of the order**, as an instrument's item
+  does (entry 157 §5). Item 4716 takes the chain's seat.
+- **The reading is not the pass's to staff.** A fifth worker that
+  reads the unseated rows' leaves while they wait is the roster, and
+  the roster is Ramon's (entry 116); it is the record's first line
+  for him.
+
+**§3. A read named at one site is listed at every site.** Row 93 took
+five landings and 38.94 USD for 27 states. Four of the five built one
+sentence at four sites: the fight reads the head order's target where
+ours read the unit's cache (`Unit::fight`'s reload idle, item 4779;
+`do_attack`, 4775; the chase, 4785; the collision's soft row, 4793).
+The second reading of the ordered fight had the sentence whole on the
+morning of the tranche (A-1's fifth code-changing row), and two more
+sites of it stand open on the tip: the mandatory half, which
+`do_attack_fight` reads from the cache at seven lines
+(`orders/attack.rs:375`), and the emplaced latch (parked 4785a).
+Entry 152 §3 ruled this for a table's rows; it holds for a read's
+sites. **A leaf whose fix moves one read from a cache to its source is
+booked with a lister first: every read of that cache on the path, each
+beside the original's read at the same site, built in one landing.**
+Item 4797 opens on it.
+
+**§4. The ratification of readings-1128's Work A.** Nine second
+readings, blind, on Opus, settle the six readings and three predicates
+the settlement of 2026-11-26 left standing alone: each now stands
+doubly read, the selection split for its pass 1 alone. The pass
+ratified every `FABLE:` marker and code-changing verdict at its
+address, 27 rows (`docs/audit/2026-11-28-readings-1128.md`): **20
+ratified, code-changing and open on the tip; 2 built in the tranche
+against a dump (items 4775, 4779, 4785 and 4786), which outranks a
+reading; 1 settled with nothing to build (a bare wall as a target
+would fault the original); 2 ratified as readings with their reach
+unscanned; 1 a document's line; none overturned.**
+
+- **No score rests on an open row, so none is an item** (entry 125).
+  Two are written into the item of a game whose leaf may name them:
+  `role & 0x400` at the attack position (parked 4791a) into item 4794,
+  and the AI's two readers of a city's `0x100` where the original
+  asks `race != who` into item 4792, whose packet prints both for
+  cities 8 and 11.
+- **The ratification's reading rode a fork of the pass's own row.**
+  A fork inherits the row's context and runs on its model
+  (`claude-fable-5-2` on all 104 of its requests, from its
+  transcript); it is the session and not a reader (`docs/LOOP.md`).
+  It kept 235 k tokens of decompile out of a row that ran past its
+  gate's ceiling a pass ago (entry 160 §9).
+
+**§5. The leaves.** `score_recording` on the six games at the tip
+(`pass-1128/score-*.txt`): each first parting equals its pin. The
+pass printed the four unread (`print_ranges`, `pass-1128/print-*.txt`)
+and pasted them into their items.
+
+- **Row 88, 4885**: one range, world range 3624, the mask on four
+  tiles (bytes 52216, 52218, 52220 and 52222), ours 0x00, theirs 0x10.
+- **Row 53, 5646**: one range, leaders record 2, flags byte 1, ours
+  0x47, theirs 0x07.
+- **Row 48, 8641**: who=2's groups 128, 130, 132 and 135 take `ox`,
+  `oy` 17095, 7350 in ours and 17856, 8832 in theirs, and their
+  members' orders and paths follow.
+- **Row 93, 4839**: theirs holds a round ours has not, `1/107` at
+  `2/96` from (18544, 16109).
+
+Read against each other they name no shared word. On five of the six
+the ammo line first parts on a land point with its launch and target
+equal (rows 133, 53, 48 and 88 and the sample, each past its game's
+first parting); item 4779 and the reading found that shape a draw's
+echo on rows 93 and 53, and it is booked nowhere.
+
+**§6. The seam table, the drift, the rubric and the blind list.** The
+batteries' score tests printed no drift line at the tip. The seam
+table (`held_seams`, 262 s, 56 walks, five open): **the seventh's row
+48 enters `merchant_fire_proj` seven times from state 8434, 207 before
+its first parting, and no whole row enters it**; entry 157 §5 seats
+its item, 4794, ahead of the order, and the arm is its first build.
+The launch fallback's pin is re-pinned: none on the sixth (row 93
+fires no such round now) and four rounds on row 48 from 9633, 992 past
+its parting. Row 88's hook stands from 10703, 5,818 past its own. The
+rubric reads as the pass before's on every row. The blind list's one
+open row was not scanned again (alive on 2026-11-27, entry 160 §6).
+Twelve stale tests re-timed: 2,799 tests, 7,120 s one at a time. The
+archives' compression: 0 damaged, 0 standing.
+
+**§7. The tranche's parked findings.** Twenty across twenty-three
+journals; no `FABLE:` marker. Four are in items: 4791a in 4794, 4785a
+and 4775a in 4797's lister, 4780a is item 4798. The sixteen others
+name no score and stay in their journals.
+
+**§8. The client's seat, after a look.** The pass drew the still at
+run1814b's camera beside the photograph, and the binary's own still
+from the install alone, the logs directory empty, on frames 0, 3294
+and 12000 of the harness's lobby
+(`https://cdn.ramonfabrega.com/attrition/pass-1128/`). The pair reads
+as it did two passes ago, the same three differences. From the install
+alone the capital, its Farm, the groves, the mountain, the lake and
+the name plate stand as on the capture's start; the binary's `--still`
+draws the world without the HUD the window composes, so the pass has
+not seen what a person sees. **The client's seat takes item 4798, the
+window's recording from the install alone (parked 4780a), then item
+4799, a whole game walked from the page on each map.** The finish line
+says a game is saved and replayed by the original; `--record` takes
+its header from a finished recording under the logs directory, so a
+game a person plays here cannot be handed to the only oracle a
+person's game has. And every page start is walked 600 frames, where a
+game runs past 20,000: the branches no capture entered are the AI
+track's remainder (`docs/TRACKS.md`), and a walk finds a panic before
+a person does.
+
+**§9. The tranche, measured.** Twenty-three landings, 01:50 to 11:41
+−05:00. Fourteen booking gates, 507.7 minutes, 36 each against 25: all
+scoped, thirteen widened, one red in two minutes (`gate-4785`).
+Admission 38,673.9 s summed, the longest 1,280.9 s; nine ended past
+the cores. Twenty-three lane sessions cost 144.35 USD, 6.28 a landing
+against 6.08; the driver's own 15.95. **A lane's clock read 93.3
+minutes, 15.5 working and 77.8 waiting**, 40.7 on its own gate and
+21.6 on a suite run, against 84.6, 16.1 and 68.6: the host's sixteen
+cores bound the tranche, not its seats, and the wait was measured and
+not changed. One went deep (4784 at 329 k). One capture. The week read
+2 % at 12:13 −05:00, six hours after its reset; Fable's read 0. The
+disk read 75 GB.
+
+**§10. The lane rows.** Twenty-three merged lane rows stood idle at
+the pass's start, four of them reading `working`. The classifier
+refused the pass's `ccc rm` over them. Every branch is merged and a
+tree is under 1 GiB, so nothing waits on them; they are Ramon's to
+reap or to allow, with the 88 merged lane branches on origin.

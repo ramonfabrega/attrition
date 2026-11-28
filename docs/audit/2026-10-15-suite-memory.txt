@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-11-27, tools/suite_timings.py (tree 3dd59d14).
+# Every rondata release test's peak resident set alone, 2026-11-28, tools/suite_timings.py (tree 2cc16a15).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5304	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 3662	diff::start::tests::every_lobby_s_start_built_from_its_choices
@@ -2081,8 +2081,11 @@
 75	recgame::tests::what_our_file_borrows_is_constant_for_one_lobby_s_options
 73	checksum::playback::tests::the_short_window_game_agrees_through_its_closing_state
 73	diff::held_out::tests::row_53_s_dromon_looses_from_its_figure_s_own_point_on_run1847_s_ranges
+72	diff::held_out::tests::row_83_s_site_that_goes_back_keeps_the_village_s_shared_tiles_on_run1784_s_ranges
 72	diff::shutdown::tests::the_closing_dump_lags_one_tick_on_one_unit
 72	diff::held_out::tests::row_88_s_carrack_round_forgets_its_dead_target_where_it_sticks_on_run1846_s_ranges
+71	diff::held_out::tests::row_83_s_artillery_seats_its_crew_with_last_on_the_seat_on_run1784_s_ranges
+71	diff::held_out::tests::row_83_s_flamethrower_burns_citizens_out_of_a_garrisoned_city_on_run1784_s_ranges
 71	diff::held_out::tests::row_28_s_bazookas_drop_their_chase_of_a_citizen_on_run1813_s_ranges
 71	diff::held_out::tests::row_63_s_fort_pick_walks_the_fort_records_on_run1782
 71	diff::held_out::tests::row_28_s_round_at_the_capital_on_run1820_s_ranges
@@ -2100,6 +2103,9 @@
 70	diff::held_out::tests::row_53_s_rammed_fire_raft_plunders_nothing_on_run1835_s_ranges
 70	diff::held_out::tests::row_83_s_biplane_and_row_48_s_javelins_leave_where_theirs_do_on_their_ranges
 70	diff::held_out::tests::row_93_s_bazooka_collides_with_a_wreck_at_its_corner_on_run1799_s_ranges
+70	diff::held_out::tests::row_133_s_mlrs_drops_its_chase_on_run1797_s_ranges
+69	diff::held_out::tests::row_88_s_tower_seats_a_sixth_citizen_at_its_owners_garrison_level_on_run1846_s_ranges
+69	diff::held_out::tests::row_93_s_supply_wagon_stands_off_its_head_order_s_target_on_run1799_s_ranges
 69	diff::held_out::tests::row_83_s_commando_keeps_its_sniper_on_the_dead_riflemen_s_captain_on_run1784_s_ranges
 69	diff::held_out::tests::row_83_s_bribed_riflemen_drop_their_dead_figure_from_the_world_on_run1784_s_ranges
 69	diff::held_out::tests::row_83_s_artillery_keeps_its_group_s_attack_move_under_a_re_search_on_run1784_s_ranges
@@ -2110,6 +2116,9 @@
 69	diff::held_out::tests::row_53_s_village_keeps_the_round_that_came_down_on_itself_on_run1847_s_ranges
 69	diff::held_out::tests::row_133_s_jet_fighter_banks_away_from_the_helicopter_under_its_nose_on_run1797
 69	diff::held_out::tests::row_133_s_aa_gun_bears_on_a_target_slot_off_the_map_on_run1797
+69	diff::held_out::tests::row_93_s_volksgrenadiers_chase_their_head_order_s_target_on_run1799_s_ranges
+68	diff::held_out::tests::row_93_s_flamethrowers_hold_the_one_attack_their_search_finds_on_run1799_s_ranges
+68	diff::held_out::tests::row_93_s_flak_rolls_the_reload_idle_on_its_order_s_target_on_run1799_s_ranges
 68	diff::held_out::tests::row_133_s_burned_assault_infantry_lies_on_its_scorched_body_on_run1797
 68	diff::held_out::tests::row_83_s_airbase_does_not_count_an_air_defense_site_on_run1784_s_ranges
 68	diff::held_out::tests::row_133_s_merchant_is_not_kept_off_a_good_by_citizens_on_run1797
@@ -2118,6 +2127,7 @@
 68	diff::held_out::tests::row_93_s_siege_order_walks_its_point_on_run1799_s_ranges
 68	diff::held_out::tests::row_28_s_round_on_run1821_s_ranges
 68	diff::held_out::tests::row_133_s_building_fires_from_its_own_height_on_run1797
+67	diff::held_out::tests::row_93_s_marchers_measure_their_overreach_to_their_order_s_target_on_run1799_s_ranges
 67	diff::held_out::tests::row_93_s_army_slides_by_the_taker_s_form_id_on_run1799_s_ranges
 67	diff::held_out::tests::row_93_s_howitzer_takes_the_unbuilt_city_mandatory_on_run1799_s_ranges
 67	diff::held_out::tests::row_83_rebuilds_the_trade_road_before_choosing_the_caravan_death_animation
@@ -2159,6 +2169,7 @@
 65	diff::held_out::tests::row_83_s_taj_mahal_site_keeps_its_hits_through_a_blow_on_run1784_s_ranges
 65	diff::held_out::tests::row_43_s_slinger_stones_leave_from_piece_736_s_sockets_on_run1787_s_ranges
 65	diff::held_out::tests::row_133_s_aa_unit_marks_the_special_forces_jamming_it_on_run1797_s_ranges
+64	diff::held_out::tests::row_108_s_probe_marks_the_farm_seen_before_it_attacks_on_run1849
 64	diff::held_out::tests::row_113_s_city_walks_its_caravan_links_in_the_order_they_were_made_on_run1802_s_ranges
 64	diff::held_out::tests::row_133_s_temple_site_close_fixes_the_borders_on_run1797_s_ranges
 64	diff::held_out::tests::row_133_s_computer_lists_no_bunker_in_its_attacked_capital_on_run1797_s_ranges
@@ -2181,6 +2192,7 @@
 64	diff::held_out::tests::row_133_s_computer_calls_a_citizen_to_repair_its_capital_on_run1797_s_ranges
 64	diff::held_out::tests::row_133_s_orphan_check_walks_its_sites_by_object_number_on_run1797_s_ranges
 64	diff::held_out::tests::row_128_s_russian_age_fixes_the_borders_on_run1828_s_ranges
+64	diff::held_out::tests::row_13_s_probe_marks_the_farm_seen_before_it_attacks_on_run1850
 63	diff::held_out::tests::the_sixth_held_out_eight_are_the_rows_the_rule_names_seated_and_scripted
 63	diff::held_out::tests::row_43_s_unbuilt_village_close_fixes_the_borders_on_run1787_s_ranges
 63	diff::held_out::tests::row_110_s_rider_leaves_an_empty_block_where_it_boarded_on_run1742_s_ranges
