@@ -3178,8 +3178,15 @@ fn a_unit_that_dies_in_a_building_leaves_its_garrison() {
     };
     assert_eq!(head(&sim), sim.units[c].index);
     sim.die_quietly(c);
-    assert_eq!(sim.buildings[city].garrison, vec![d], "the dead head leaves");
-    assert_eq!(sim.ai.ai[0].census.peasants_garr, 1, "and its count with it");
+    assert_eq!(
+        sim.buildings[city].garrison,
+        vec![d],
+        "the dead head leaves"
+    );
+    assert_eq!(
+        sim.ai.ai[0].census.peasants_garr, 1,
+        "and its count with it"
+    );
     assert_eq!(sim.num_inside(city), 1);
     assert_eq!(head(&sim), sim.units[d].index);
     sim.die_quietly(d);
@@ -3202,10 +3209,17 @@ fn a_unit_that_dies_in_a_building_leaves_its_garrison() {
     sim.die_quietly(cap);
     let heir = sim.units[cap].o_up.map(|_| sim.captain_of(members[1]));
     assert_eq!(heir, Some(members[1]), "the next figure is the captain");
-    assert_eq!(sim.buildings[b].garrison, vec![members[1]], "and holds the seat");
+    assert_eq!(
+        sim.buildings[b].garrison,
+        vec![members[1]],
+        "and holds the seat"
+    );
     sim.die_quietly(members[1]);
     sim.die_quietly(members[2]);
-    assert!(sim.buildings[b].garrison.is_empty(), "the last figure leaves");
+    assert!(
+        sim.buildings[b].garrison.is_empty(),
+        "the last figure leaves"
+    );
 }
 
 #[test]
