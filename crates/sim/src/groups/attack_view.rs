@@ -743,7 +743,8 @@ impl AttackView for SimAttack<'_> {
     }
     fn self_in_range(&mut self, h: usize, _whom: i32, _wwho: i32) -> bool {
         let at = self.sim.units[h].pos;
-        self.sim.is_in_range_at_struck(Obj::Unit(h), at, self.target)
+        self.sim
+            .is_in_range_at_struck(Obj::Unit(h), at, self.target)
     }
     fn add_cast_order(&mut self, h: usize, id: i32) {
         self.sim.add_cast_order_at(h, id, QueuePos::New);
