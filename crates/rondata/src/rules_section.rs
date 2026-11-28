@@ -38,7 +38,8 @@ pub const TRIBES_BYTES: usize = 24 * (1 + 0x598);
 /// 486,098 (item 4800's first act, 2026-11-28): the combat table alone.
 /// 489,494 (+3,396): `Constants`, from `rules.xml` through the PDB.
 /// 523,886 (+34,392): the 24 tribes.
-pub const RULES_FROM_INSTALL: usize = 523_886;
+/// 524,326 (+440): the markers, `Game`'s run state and the semaphore.
+pub const RULES_FROM_INSTALL: usize = 524_326;
 
 /// One lent class: its name, its wire bytes, and the install's build of it
 /// (`Err` says why the install does not build it).
@@ -204,10 +205,114 @@ pub fn constants(rules: &crate::Rules, types: &crate::pdb::Types) -> Result<Vec<
     Ok(out)
 }
 
-/// The tribe-record marker (`DataWalk::walk_test` in
-/// `Tribe::walk_rules_data`), the same byte before each of the 24: observed
-/// on every recording on disk, like the other section markers (§2).
-pub const TRIBE_MARKER: u8 = 0x8f;
+/// `primes`, the 50-entry table `String::generate_hash@00a1b6b0`
+/// multiplies by: `rise.pdb`'s `S_LDATA32` at `0002:324864`, which is this
+/// virtual address in `riseofnations.exe`.
+pub const PRIMES_VA: u32 = 0x00B1_4500;
+
+/// The case-insensitive half of `String::generate_hash@00a1b6b0`, walked
+/// from the last character to the first: each step adds
+/// `primes[lower(c) % 50] * k + lower(c) * primes[i % 50]` with `k` the
+/// count of characters still unwalked. (The case-sensitive half, the same
+/// shape on `c` with the two primes' roles swapped, is the `hash` attribute
+/// `internal_strings.xml` writes beside every string.)
+pub fn hash_insensitive(primes: &[u32], s: &str) -> u32 {
+    let chars: Vec<u32> = s.encode_utf16().map(u32::from).collect();
+    let mut k = chars.len() as u32;
+    let mut h = 0u32;
+    for (i, &c) in chars.iter().enumerate().rev() {
+        let w = if (u32::from(b'A')..=u32::from(b'Z')).contains(&c) {
+            c + 32
+        } else {
+            c
+        };
+        h = h
+            .wrapping_add(primes[(w % 50) as usize].wrapping_mul(k))
+            .wrapping_add(w.wrapping_mul(primes[i % 50]));
+        k -= 1;
+    }
+    h
+}
+
+/// The case-sensitive half, which `internal_strings.xml` writes as each
+/// string's `hash`: the check that [`hash_insensitive`]'s table and walk are
+/// the program's.
+pub fn hash_sensitive(primes: &[u32], s: &str) -> u32 {
+    let chars: Vec<u32> = s.encode_utf16().map(u32::from).collect();
+    let mut k = chars.len() as u32;
+    let mut h = 0u32;
+    for (i, &c) in chars.iter().enumerate().rev() {
+        h = primes[i % 50]
+            .wrapping_mul(c)
+            .wrapping_add(h)
+            .wrapping_add(primes[(c % 50) as usize].wrapping_mul(k));
+        k -= 1;
+    }
+    h
+}
+
+/// The strings `SaveGame::walk_test@0043d840` marks a section with: it
+/// writes the low byte of the string's case-insensitive hash. Named by
+/// their walkers' internal-string offsets (`Game::walk_data` `0xd980`,
+/// `GameInfo::walk_data` `0xdde0`, `Player::walk_data` `0x17a48`,
+/// `Game::walk_rules_data` `0xd994` and `0x21d68`) and the strings at
+/// those places in `internal_strings.xml`, beside `frame`, `playing` and
+/// `loading` (the table's index runs five to eight ahead of the file's
+/// element order there; §16).
+pub const MARKER_STRINGS: [&str; 5] = ["Game", "GameInfo", "Player", "Game Rules", "Tribe rules"];
+
+/// The executable's `primes` table, 50 ascending primes or `Err`.
+pub fn primes(pe: &crate::pe::Pe) -> Result<Vec<u32>, String> {
+    let p: Vec<u32> = pe
+        .i32s(PRIMES_VA, 50)
+        .ok_or("primes is not in the image")?
+        .into_iter()
+        .map(|v| v as u32)
+        .collect();
+    let prime = |n: u32| n > 1 && (2..).take_while(|d| d * d <= n).all(|d| n % d != 0);
+    if !p.windows(2).all(|w| w[0] < w[1]) || !p.iter().all(|&n| prime(n)) {
+        return Err(format!("{PRIMES_VA:#x} does not hold 50 ascending primes"));
+    }
+    Ok(p)
+}
+
+/// The five section markers, [`MARKER_STRINGS`] through the hash.
+pub fn markers(primes: &[u32]) -> [u8; 5] {
+    MARKER_STRINGS.map(|s| hash_insensitive(primes, s) as u8)
+}
+
+/// `Game` +0x554..+0x6e4 as the header carries it: `frame_to_break` up to
+/// `balance` (`Game::walk_data`'s `frame..balance` less `frame`, which the
+/// recording keeps as its own field), in the state `Game::clear@005950b0`
+/// leaves it: `frame_to_break` `-1`, and every other member zero (its two
+/// `memset`s cover `market` through `flux_length` and `start_list` with
+/// `start_index`). The header is written before the game's first frame.
+pub fn run_state(types: &crate::pdb::Types) -> Result<Vec<u8>, String> {
+    let members = types.members("Game").ok_or("no Game in rise.pdb")?;
+    let at = |name: &str| {
+        members
+            .iter()
+            .find(|m| m.name == name)
+            .map(|m| m.offset)
+            .ok_or(format!("no Game::{name}"))
+    };
+    let (lo, hi) = (at("frame_to_break")?, at("balance")?);
+    let mut out = vec![0u8; hi - lo];
+    out[..4].copy_from_slice(&(-1i32).to_le_bytes());
+    Ok(out)
+}
+
+/// `Game::semaphore`, a `BitMask<256>`, as the header carries it: `bits`
+/// and the 32 mask bytes. `Game::Game@00435d20` sets `bits` 0x100, `size`
+/// 0x20 and every byte zero; `Game::run@00584590` sets bit 3 (recording)
+/// just before it calls `RecordGame::init_record`, which writes the header.
+pub fn semaphore() -> Vec<u8> {
+    let mut out = 256u32.to_le_bytes().to_vec();
+    let mut mask = [0u8; 32];
+    mask[0] |= 1 << 3;
+    out.extend(mask);
+    out
+}
 
 /// The 24 `Tribe` records as the recording writes them, through the
 /// install's own `rise.pdb` layout: the marker, then `Tribe::walk_rules_data`'s
@@ -227,6 +332,7 @@ pub fn tribes(
     loaded: &Loaded,
     defs: &[crate::TribeDef],
     types: &crate::pdb::Types,
+    marker: u8,
 ) -> Result<Vec<u8>, String> {
     let members = types.members("Tribe").ok_or("no Tribe in rise.pdb")?;
     let size = types.size_of("Tribe").ok_or("no sizeof(Tribe)")?;
@@ -272,7 +378,7 @@ pub fn tribes(
             let v = tribe.graft.get(r).copied().flatten().unwrap_or(r);
             slot.copy_from_slice(&(v as u32).to_le_bytes());
         }
-        out.push(TRIBE_MARKER);
+        out.push(marker);
         out.extend(&t[head..head_end]);
         out.extend(&t[graft..size]);
     }
@@ -283,12 +389,22 @@ pub fn tribes(
 pub fn classes(inst: &crate::Install, loaded: &Loaded) -> Vec<Class> {
     let types = inst.pdb().and_then(|p| crate::pdb::Types::open(&p));
     let rules = inst.rules().map_err(|e| e.to_string());
+    let exe = inst.root().join("riseofnations.exe");
+    let primes = crate::pe::Pe::open(&exe.display().to_string())
+        .ok_or("riseofnations.exe is not a PE file".to_string())
+        .and_then(|pe| primes(&pe));
+    let marks: Result<[u8; 5], String> = primes.as_ref().map(|p| markers(p)).map_err(|e| e.clone());
+    let tribe_marker = *marks.as_ref().map(|m| &m[4]).unwrap_or(&0);
+    let engine = |f: &dyn Fn(&crate::pdb::Types) -> Result<Vec<u8>, String>| match &types {
+        Some(t) => f(t),
+        None => Err("no sbl/rise.pdb".to_string()),
+    };
     let (constants, tribes) = match (&rules, &types) {
         (Ok(rules), Some(types)) => (
             constants(rules, types),
             inst.tribe_defs(rules)
                 .map_err(|e| e.to_string())
-                .and_then(|defs| tribes(loaded, &defs, types)),
+                .and_then(|defs| tribes(loaded, &defs, types, tribe_marker)),
         ),
         (Err(e), _) => (Err(e.clone()), Err(e.clone())),
         (_, None) => (Err("no sbl/rise.pdb".into()), Err("no sbl/rise.pdb".into())),
@@ -297,17 +413,17 @@ pub fn classes(inst: &crate::Install, loaded: &Loaded) -> Vec<Class> {
         Class {
             name: "markers",
             wire: 3 + 1,
-            built: Err("not built".into()),
+            built: marks.clone().map(|m| m[..4].to_vec()),
         },
         Class {
             name: "run_state",
             wire: 400,
-            built: Err("not built".into()),
+            built: engine(&run_state),
         },
         Class {
             name: "semaphore",
             wire: 36,
-            built: Err("not built".into()),
+            built: Ok(semaphore()),
         },
         Class {
             name: "rules.types",
@@ -455,6 +571,38 @@ mod tests {
             counted, RULES_FROM_INSTALL,
             "re-pin `rules_section::RULES_FROM_INSTALL` to {counted}"
         );
+    }
+
+    /// **The hash is the program's**: the case-sensitive half reproduces
+    /// the `hash` `internal_strings.xml` writes beside each marker string,
+    /// so the table at [`PRIMES_VA`] and the walk are `generate_hash`'s.
+    /// Seen red with the walk run forwards.
+    #[test]
+    fn the_marker_strings_hash_as_internal_strings_says() {
+        let Some(inst) = crate::testenv::install() else {
+            eprintln!("skipping: no install (set RON_INSTALL)");
+            return;
+        };
+        let exe = inst.root().join("riseofnations.exe");
+        let pe = crate::pe::Pe::open(&exe.display().to_string()).expect("a PE file");
+        let p = primes(&pe).expect("primes");
+        let text = std::fs::read_to_string(inst.root().join("Data/internal_strings.xml")).unwrap();
+        for name in MARKER_STRINGS {
+            let close = format!(">{name}</STRING>");
+            let at = text
+                .find(&close)
+                .unwrap_or_else(|| panic!("{name} is not in the file"));
+            let open = text[..at].rfind("<STRING").unwrap();
+            let attr = &text[open..at];
+            let h: u32 = attr
+                .split("hash=\"")
+                .nth(1)
+                .and_then(|r| r.split('"').next())
+                .and_then(|v| v.parse().ok())
+                .unwrap();
+            assert_eq!(hash_sensitive(&p, name), h, "{name}");
+        }
+        assert_eq!(markers(&p), [0x16, 0x42, 0x50, 0x92, 0x8f]);
     }
 
     fn classes_wire() -> usize {
