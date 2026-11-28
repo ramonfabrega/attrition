@@ -1089,12 +1089,6 @@ impl Sim {
     /// pass it 1 so that a tile it lays does not re-enter `add_roads`.
     pub(crate) fn world_set_road_at(&mut self, t: Pos, set: bool, p4: i32, p5: i32) {
         let m = self.world.tile_mask(t);
-        if std::env::var_os("RON_PROBE_4808").is_some() && t.y == 181 && (90..=95).contains(&t.x) {
-            eprintln!(
-                "PROBE4808 f{} set_road_at ({}, {}) set {set} p4 {p4} p5 {p5} mask {m:#06x}\n{}",
-                self.frame, t.x, t.y, std::backtrace::Backtrace::force_capture()
-            );
-        }
         let c = Cell::new(t.x.div_euclid(4), t.y.div_euclid(4));
         if !set {
             if m & tile::SURFACE == tile::SURFACE_ROAD {

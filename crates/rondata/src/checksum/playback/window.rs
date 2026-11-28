@@ -133,38 +133,6 @@ pub fn print_ranges(
         }
         let all = record.ranges(&set).map_err(|e| e.to_string())?;
         let lines = state::ranges(&built.sim, &look, &tribes);
-        if std::env::var_os("RON_PROBE_4808").is_some() {
-            let sim = &built.sim;
-            let tw = sim.world.width() * 4;
-            let wl = CHECKSUM_LINES.iter().position(|(n, ..)| *n == "world").unwrap();
-            let theirs: Vec<_> = all.iter().filter(|r| usize::from(r.line) == wl).collect();
-            let tmask = theirs.get(3624).map(|r| r.bytes.clone()).unwrap_or_default();
-            out(format!("PROBE4808 state {state} sim.frame {} width {} tw {tw} theirs3624 len {}", sim.frame, sim.world.width(), tmask.len()));
-            for idx in [43532i32, 43533] {
-                let t = sim::Pos::new(idx % tw, idx / tw);
-                let mut row = Vec::new();
-                for dy in -2..=2 {
-                    let mut cells = Vec::new();
-                    for dx in -3..=3 {
-                        let q = sim::Pos::new(t.x + dx, t.y + dy);
-                        let k = (q.y * tw + q.x) as usize * 2;
-                        let th = tmask.get(k..k + 2).map_or(0, |b| u16::from_le_bytes([b[0], b[1]]));
-                        cells.push(format!("{:04x}|{:04x}", sim.world.tile_mask(q), th));
-                    }
-                    row.push(cells.join(" "));
-                }
-                out(format!("PROBE4808 tile {idx} = ({}, {}) cell ({}, {}) masks ours|theirs rows y-2..y+2, x-3..x+3:\n    {}", t.x, t.y, t.x / 4, t.y / 4, row.join("\n    ")));
-                for (bi, b) in sim.buildings.iter().enumerate() {
-                    let Some(ty) = b.ty else { continue };
-                    let corner = sim.tile_corner(ty, b.pos);
-                    let bt = &sim.tables.build_types[ty];
-                    if t.x >= corner.x - 1 && t.x <= corner.x + bt.x_size && t.y >= corner.y - 1 && t.y <= corner.y + bt.y_size {
-                        out(format!("PROBE4808   building slot {bi} {}/{} ty {ty} {:?} alive {} started {} active {} pos ({}, {}) corner ({}, {}) size {}x{} city {:?} hits {:?} damage {:?}",
-                            b.owner, b.index, bt.ident, b.alive, b.started, b.active, b.pos.x, b.pos.y, corner.x, corner.y, bt.x_size, bt.y_size, b.city, b.hits, b.damage));
-                    }
-                }
-            }
-        }
         for (li, (name, ..)) in CHECKSUM_LINES.iter().take(12).enumerate() {
             let unread = match (&lines[li], record.keeps(li)) {
                 (None, _) => Some("ours emits no line"),
