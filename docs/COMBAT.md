@@ -3470,42 +3470,20 @@ pair too, and still reads the copy here; no capture on file parts on it.
 
 ### 21.10 `fight`'s dropped attack is `find_new_target` whole (item 4787, 2026-11-28)
 
-`Unit::fight@005fd4d0:213`, in the invalid-target branch at
-`LAB_005fdb9e`, calls `find_new_target(this, NULL, 0)`. `do_attack_fight`
-spelled that out by hand: it killed the head and called
-`find_melee_target_added`, whose search arm adds at `QUEUE_FIRST` always
-and skips `repath`. `find_new_target@005ff6a0` repaths, kills the head, and
-runs `find_melee_target(-1, NULL, 0, 1, 0)`. That search's add is
-`Object::find_nearby_target@00648da0:551`–`611`'s:
-
-- a guard (`local_2c`) kills an `ATTACK_TO` head and adds `QUEUE_FIRST`;
-- an `ATTACK_TO` or `GROUP_ATTACK_TO` head keeps its place under a
-  `QUEUE_FIRST` add (or the group takes the find);
-- otherwise `QUEUE_FIRST` for a `DEFENSIVE` stance (vslot `+0xf4 == 1`),
-  and **`QUEUE_NEW`** for every other stance.
-
-The branch now calls `Sim::find_new_target(u, false)`, whose search adds
-through `nearby_add`. On run1799's 4816 the Flamethrowers `1/93`, `1/98`
-and `1/106` (TI 131, land, Aggressive) drop `ATTACK 2/88` over two more
-and a `MOVE`. On 4817 the units records read, ours before → now = theirs:
-
-| record | field | before | now and theirs |
-|---|---|---|---|
-| 93 | `orders.count` | 4 | 1 |
-| 93 | head | `ATTACK 2/120` | `ATTACK 2/120` |
-| 93 | `path.length` | 1 | 0 |
-| 98, 106 | `orders.count` | 4 | 1 |
-| 98, 106 | `path.length` | 1 | 0 |
-
-`print_ranges` read theirs as `orders.count` 10 and a head `MOVE` (1).
-That is a slide, not a value: theirs has no `path[k]` range, so each range
-after it sits one index earlier. Theirs' range 2715 holds the count, 1.
+`Unit::fight@005fd4d0:213` calls `find_new_target(this, NULL, 0)`, which
+repaths, kills the head and searches. The search's add is
+`find_nearby_target@00648da0:551`–`611`'s: `QUEUE_FIRST` under a guard, an
+attack-move head or a `DEFENSIVE` stance, **`QUEUE_NEW`** otherwise.
+`do_attack_fight` spelled it out by hand, with a `QUEUE_FIRST` add and no
+`repath`; it now calls `Sim::find_new_target`. On run1799's 4816 the
+Aggressive Flamethrowers `1/93`, `1/98` and `1/106` (TI 131, land) drop
+`ATTACK 2/88` over two more and a `MOVE`. Units records 93, 98, 106 on
+4817: `orders.count` 4 → 1 and `path.length` 1 → 0, as theirs.
 
 **Diff-backed**: `row_93_s_flamethrowers_hold_the_one_attack_their_search_finds_on_run1799_s_ranges`
 and the killer `a_dropped_attack_s_search_clears_the_queue_unless_defensive`.
 **Not established**: `find_new_target`'s `kill_group_order` arm for a group
-head (`005ff6a0`, the `vt+0x2c` and `+0x80` test), which
-`Sim::find_new_target` still answers with `kill_current_order`.
+head, which `Sim::find_new_target` answers with `kill_current_order`.
 
 ## 22. Where an arrow starts, measured (item 396, 2026-09-19)
 
