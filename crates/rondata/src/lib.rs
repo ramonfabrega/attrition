@@ -46,6 +46,7 @@ pub mod load;
 pub mod lobby;
 pub mod mapgen;
 pub mod mountains;
+pub mod pdb;
 pub mod pe;
 pub mod prefs;
 pub mod recgame;
