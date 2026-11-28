@@ -18536,25 +18536,31 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // follows. Every line moves: units 7,151 -> 8,417 (first 5940 ->
         // 8417), builds 7,183 -> 8,441, leaders 7,176 -> 8,420 (first
         // 7176 -> 8418), goods 7,542 -> 9,248, items 7,947 -> 9,161 (first
-        // 7947 -> 9039). The row's first parting is groups and units on
-        // 8417.
+        // 7947 -> 9039). Item 4791: `poor_target`'s floor reads the type's
+        // role word, so who=2's Armed Merchant `2/128` (TI 62, role
+        // 0x40100) refuses who=1's fleeing Scout `1/178` on 8416, as theirs:
+        // units record 128 `orders.count` ours 1 -> 0 and `near_o` 178 -> 0,
+        // groups record 134 `think_frame` 8416 -> 0, as theirs. Every line
+        // moves: units 8,417 -> 8,641, builds 8,441 -> 8,660, leaders 8,420
+        // -> 8,724, cities 8,551 -> 8,761, items 9,161 -> 9,459, goods 9,248
+        // -> 9,356. The row's first parting is groups and units on 8641.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                8417, 8441, 12001, 8570, 8721, 8417, 8418, 8420, 8551, 9161, 9248, 8424,
+                8641, 8660, 12001, 8686, 8721, 8641, 8642, 8724, 8761, 9459, 9356, 8642,
             ],
             first: &[
-                ("units", (8417, Some(205930769), 78853814)),
-                ("builds", (8441, Some(360509210), 3117870875)),
-                ("ammo", (8418, Some(2693925938), 1)),
-                ("deaths", (8721, Some(1), 2503022540)),
-                ("groups", (8417, Some(883100896), 1349454816)),
-                ("guys", (8418, Some(2790086573), 1559190073)),
-                ("leaders", (8418, Some(1522197513), 1974723591)),
-                ("cities", (8551, Some(572356362), 545486601)),
-                ("items", (9039, Some(3964409356), 3970176528)),
-                ("goods", (9248, Some(3862394692), 3816257346)),
-                ("world", (8424, Some(2092767485), 1148525040)),
+                ("units", (8641, Some(2362354028), 1774994548)),
+                ("builds", (8646, Some(2687580430), 2520135473)),
+                ("ammo", (8657, Some(971442784), 674564577)),
+                ("deaths", (8721, Some(2373654448), 2503022540)),
+                ("groups", (8641, Some(4215885166), 317737557)),
+                ("guys", (8642, Some(3892464848), 2024947729)),
+                ("leaders", (8713, Some(801971943), 3977912037)),
+                ("cities", (8761, Some(3696197457), 4162945102)),
+                ("items", (9327, Some(778965438), 790499778)),
+                ("goods", (9356, Some(3862394692), 3816257346)),
+                ("world", (8642, Some(3540247471), 250603513)),
             ],
             over: None,
         }),
