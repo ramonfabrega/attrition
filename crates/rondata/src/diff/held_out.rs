@@ -18500,23 +18500,36 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // javelin, record 4, `sz` ours 588 -> 585 and `v1z` with it, as
         // theirs. Ammo 8,374 -> 8,398 (first 5607 -> 8300); nothing else
         // moved. The row's first parting is units on 5940.
+        // Item 4615, two rules. `process_attrition`'s worker arm: on 5940
+        // who=2's Citizen `2/173` (`TI` 50, land), walking back to its own
+        // Woodcutter 2053 behind a transit move, is exempt; units record
+        // 173's `attrition` ours 48 -> 0 and `unit_masks` 0x40088 ->
+        // 0x40008, as theirs. And a camp pays at most its live slots: on
+        // 7176 who=1's camp 2059 (four arrived gatherers, `gather_max` 3)
+        // pays three, leaders record 1's `resources[1]` and `income[1]`
+        // ours 5120 -> 4960, as theirs, and the 7183 Farm theirs places
+        // follows. Every line moves: units 7,151 -> 8,417 (first 5940 ->
+        // 8417), builds 7,183 -> 8,441, leaders 7,176 -> 8,420 (first
+        // 7176 -> 8418), goods 7,542 -> 9,248, items 7,947 -> 9,161 (first
+        // 7947 -> 9039). The row's first parting is groups and units on
+        // 8417.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                7151, 7183, 12001, 8323, 8370, 7186, 7183, 7176, 7183, 7947, 7542, 7183,
+                8417, 8441, 12001, 8570, 8721, 8417, 8418, 8420, 8551, 9161, 9248, 8424,
             ],
             first: &[
-                ("units", (5940, Some(506938227), 3241886403)),
-                ("builds", (7183, Some(821938490), 3534088889)),
-                ("ammo", (8309, Some(2540571676), 1)),
-                ("deaths", (8370, Some(3367570948), 1)),
-                ("groups", (7186, Some(621207000), 1310973398)),
-                ("guys", (7183, Some(2673485387), 3411157871)),
-                ("leaders", (7176, Some(405918586), 1583338567)),
-                ("cities", (7183, Some(2785309316), 2502718081)),
-                ("items", (7947, Some(3978827278), 3964409356)),
-                ("goods", (7430, Some(3608639283), 3559618353)),
-                ("world", (7183, Some(2594571357), 1902774908)),
+                ("units", (8417, Some(205930769), 78853814)),
+                ("builds", (8441, Some(360509210), 3117870875)),
+                ("ammo", (8418, Some(2693925938), 1)),
+                ("deaths", (8721, Some(1), 2503022540)),
+                ("groups", (8417, Some(883100896), 1349454816)),
+                ("guys", (8418, Some(2790086573), 1559190073)),
+                ("leaders", (8418, Some(1522197513), 1974723591)),
+                ("cities", (8551, Some(572356362), 545486601)),
+                ("items", (9039, Some(3964409356), 3970176528)),
+                ("goods", (9248, Some(3862394692), 3816257346)),
+                ("world", (8424, Some(2092767485), 1148525040)),
             ],
             over: None,
         }),
