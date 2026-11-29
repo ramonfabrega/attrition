@@ -2234,9 +2234,10 @@ sentence above the literal stays the landing's to write.
 
 ## 16. What a donor lends, classed (item 4798, 2026-11-28)
 
-The window's `--record` (`crates/client/src/recording.rs`, `Recording::open`)
+~~The window's `--record` (`crates/client/src/recording.rs`, `Recording::open`)
 takes its header from `from_lobby` (§8.2) with the first finished `.rcx`
-under `--logs` that `donor_serves` accepts. What the donor lends is §8.2's
+under `--logs` that `donor_serves` accepts.~~ It takes no donor since item
+4834 (§16.8). What the donor lends is §8.2's
 "borrowed" column; everything else is computed from the page's choices or
 chosen. The frame-0 `leader_options` is not lent: the window passes its own
 (`Input::leader_options`).
@@ -2338,8 +2339,8 @@ each rest on one reading, and the diff confirms each one.
 **Not established**: a missing `get_fraction` tag (none today) and an array
 shorter than its field (none today) refuse the build rather than guess.
 `Install::tribe_defs` gives 0 for a continent its file lacks, where
-`get_text_num` gives −1. No file in the install lacks one. The take, a
-window recording with no donor, waits on no class (§16.7).
+`get_text_num` gives −1. No file in the install lacks one. ~~The take, a
+window recording with no donor, waits on no class (§16.7).~~ Taken (§16.8).
 
 ### 16.2 The Types stretch by index, and the bonuses (item 4807, 2026-11-28)
 
@@ -2398,8 +2399,8 @@ named by order and by value.
 
 **`rules bytes from the install`: 535,794 → 544,962 of 1,024,660**
 (`RULES_FROM_INSTALL`). The 55 spells (8,896 bytes) and the item (272) are
-each equal on 48 of 48 finished recordings. Left in the Types stretch:
-goods, units, builds and techs, 479,698 bytes.
+each equal on 48 of 48 finished recordings. ~~Left in the Types stretch:
+goods, units, builds and techs, 479,698 bytes.~~ None is (§16.7).
 
 **The spells** (`rules_section::spells`, whose doc is the recipe) follow
 `SpellType::init@00674a80` over `craftrules.xml`, with three points the
@@ -2512,3 +2513,21 @@ red: one build for all, 3 of 48 part.
 `Arqimmortal`'s is the second `Arquebus Immortal`'s. Red with `NAME`:
 `0xa5` is 12 bytes short, 0 of 48. **Diff-backed**: every byte.
 **Not established**: `tribe_mask` under "No Unique Units" (none on disk).
+
+## 16.8 The window's header with no donor (item 4834, 2026-11-29)
+
+`Recording::open` reads no `.rcx`. `recgame::from_install` lays
+`rules_section::lent_from_install`'s classes where `from_lobby` copies a
+donor's, in the lobby `setup_from` reads off the block. **`window headers
+from the install`: 12 of 12** lobbies a finished recording serves, of the
+161 on disk (`WINDOW_HEADERS`): every byte `recgame::write` gives equals
+the donor-built header, in both lobby builds on disk (start 0 and 3).
+Seen red: one tribe byte bent, 0 of 12, +0xf1d9a ours 1 theirs 0. The
+window's `window-short.rcx` rebuilds byte for byte with no donor (59,249
+bytes). **Diff-backed**: the 12 headers.
+
+**Not established**: whether the original plays such a file in a lobby no
+recording serves. In the harness lobby it has: item 4362's
+`window-short.rcx`, replayed to 427 (`docs/RUNS.md`), is these bytes. A
+lobby whose `Setup` no recording carries (start 1, 2 or 4+, an earlier
+end, "No Unique Units") has its units unproven (§16.7).

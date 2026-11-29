@@ -66,7 +66,7 @@ fn the_window_recording_rebuilds_byte_for_byte() {
     let mut r = Recording::open(
         &file.with_extension("test-only-unused"),
         &choices,
-        &logs,
+        Path::new(&root),
         empty().leader,
     )
     .unwrap();
@@ -122,4 +122,32 @@ fn the_window_recording_rebuilds_byte_for_byte() {
             "every byte of the original-played window file"
         );
     }
+}
+
+/// **The window records with no donor** (item 4834, `docs/RECGAME.md`
+/// §16.8): an empty logs directory, no `.rcx` anywhere, and the header is
+/// the install's. Seen red on `30972eb6`: "no finished donor recording".
+#[test]
+fn the_window_records_from_the_install_alone() {
+    let Some(root) = std::env::var_os("RON_INSTALL") else {
+        eprintln!("skipping: set RON_INSTALL");
+        return;
+    };
+    let tmp = std::env::temp_dir().join(format!("attrition-4834-{}", std::process::id()));
+    let logs = tmp.join("empty-logs");
+    std::fs::create_dir_all(&logs).unwrap();
+    let roster = rondata::lobby::Roster::read(Path::new(&root)).unwrap();
+    let choices = Choices::harness(&roster).unwrap();
+    // The donor scan read `RON_RECGAME_DIR` before `--logs`; neither is read.
+    let opened = Recording::open(
+        &tmp.join("ours.rcx"),
+        &choices,
+        Path::new(&root),
+        empty().leader,
+    );
+    let _ = std::fs::remove_dir_all(&tmp);
+    let r = opened.expect("the window records with no donor");
+    let rules = r.header.rules.as_ref().expect("a rules section");
+    assert!(rondata::recgame::write(&r.header).len() > rondata::rules_section::RULES_SECTION_BYTES);
+    assert_eq!(rules.marker, 0x92);
 }

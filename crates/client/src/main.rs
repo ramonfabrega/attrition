@@ -883,7 +883,7 @@ impl App {
                     match recording::Recording::open(
                         path,
                         &page.choices,
-                        &self.args.logs,
+                        &self.args.install,
                         leader.clone(),
                     ) {
                         Ok(recording) => self.recording = Some(recording),
@@ -1391,7 +1391,7 @@ fn main() {
             ..input::Input::new(0)
         };
         let leader = input.leader_options(0);
-        let rec = recording::Recording::open(path, choices, &args.logs, leader.clone())
+        let rec = recording::Recording::open(path, choices, &args.install, leader.clone())
             .unwrap_or_else(|e| {
                 eprintln!("recording: {e}");
                 std::process::exit(1);
