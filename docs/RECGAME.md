@@ -1981,7 +1981,7 @@ Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579
 
 ### 13.2 Row 53
 
-→ 3713 by 4660 → … → 6751 by 4836 → 10758 by 4842 → 11773 by 4846 → whole by 4848, 12,001 of 12,001 on every line (COLLISION §3.3, §27; AI §259.1, §138.7; COMBAT §17.8, §39.4, §22.7, §46.1; MOVEMENT, the crew; ARMY §4.2, the heal clock).
+→ 3713 by 4660 → … → 6751 by 4836 → 10758 by 4842 → 11773 by 4846 → whole by 4848 (COLLISION §3.3, §27; AI §259.1, §138.7; COMBAT §17.8, §39.4, §22.7, §46.1; MOVEMENT, the crew; ARMY §4.2).
 
 ### 13.3 Row 93
 
