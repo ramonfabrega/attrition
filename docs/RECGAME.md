@@ -1987,7 +1987,7 @@ Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579
 
 ### 13.3 Row 93
 
-2686 → 2965 by 4590 → … → 8488 by 4833 (units) → 9235 by 4837 (world) → 9578 by 4836's merge (deaths) → 10819 by 4843 (units, guys, world) → 11158 by 4847 and its merge (units, builds, ammo, guys, leaders) → 11454 by 4854 (units: `get_cost`'s Versailles term, who=2's Nation State 450 → 225 food on 11158, builds 2041 `cost[0]` and leaders 2 food 56 → 173 theirs' values; next, units record 142, who=2's slot 973, `unit_masks` ours 333834, theirs 333962, bit `0x80`), open (COSTS "Rare resources"; ORDERS §6.9.2; COMBAT §96, §59.2, §95, §94, §93, §92, §68.1, §47.2; COLLISION §25.1, §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
+2686 → 2965 by 4590 → … → 8488 by 4833 (units) → 9235 by 4837 (world) → 9578 by 4836's merge (deaths) → 10819 by 4843 (units, guys, world) → 11158 by 4847 and its merge (units, builds, ammo, guys, leaders) → 11454 by 4854 (units), open (ORDERS §6.9.2; COMBAT §96, §59.2, §95, §94, §93, §92, §68.1, §47.2; COLLISION §25.1, §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
 
 ### 13.4 Row 113
 
