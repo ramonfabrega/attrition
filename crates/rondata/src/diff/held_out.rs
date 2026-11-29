@@ -5871,8 +5871,9 @@ pub(crate) mod tests {
     /// → 225 with 500 knowledge whole. Ours paid 450, could not pay slot 5's
     /// two Citizens, and spent 72 draws to theirs' 73 (a seventh
     /// `make_stuff+0x63d`). Every builds, leaders and units range on 11158
-    /// and 11159, ours against theirs, byte for byte: red on the tree
-    /// before the term at builds 2041's `cost[0]`, ours 450, theirs 225.
+    /// and 11159, ours against theirs, byte for byte. Red with the term
+    /// off (`tools/mutate.py`) at who=2's Nation State price, `(450, 500)`
+    /// against `(225, 500)`: builds 2041's `cost[0]`.
     #[test]
     fn row_93_s_nation_state_costs_half_the_food_under_versailles_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
