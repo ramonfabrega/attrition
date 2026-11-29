@@ -45,7 +45,7 @@ pub const TRIBES_BYTES: usize = 24 * (1 + 0x598);
 /// `sim::ai::ai_load::compute_ai_values` (§16.4).
 /// 582,427 (+16,692, item 4825): the 50 goods (§16.5).
 /// 626,226 (+43,799, item 4826): the 129 buildings (§16.6).
-pub const RULES_FROM_INSTALL: usize = 626_226;
+pub const RULES_FROM_INSTALL: usize = 1_024_660;
 
 /// One lent class: its name, its wire bytes, and the install's build of it
 /// (`Err` says why the install does not build it).
@@ -397,7 +397,10 @@ pub fn tribes(
 }
 
 /// Every lent class, in wire order, with what the install builds of it.
-pub fn classes(inst: &crate::Install, loaded: &Loaded) -> Vec<Class> {
+/// Every lent class as the install builds it, in the lobby `setup`: only the
+/// units read it (§16.7, `Types::finalize_grafting@00669840`'s
+/// `military_level`, `age` and `tribe_mask`).
+pub fn classes(inst: &crate::Install, loaded: &Loaded, setup: &sim::tech::Setup) -> Vec<Class> {
     let types = inst.pdb().and_then(|p| crate::pdb::Types::open(&p));
     let rules = inst.rules().map_err(|e| e.to_string());
     let exe = inst.root().join("riseofnations.exe");
@@ -444,7 +447,11 @@ pub fn classes(inst: &crate::Install, loaded: &Loaded) -> Vec<Class> {
         Class {
             name: "rules.types.units",
             wire: TYPE_CLASS_BYTES[1],
-            built: Err("not built".into()),
+            built: match (&types, &primes) {
+                (Some(t), Ok(p)) => units(inst, loaded, t, p, setup),
+                (None, _) => Err("no sbl/rise.pdb".into()),
+                (_, Err(e)) => Err(e.clone()),
+            },
         },
         Class {
             name: "rules.types.builds",
@@ -1129,6 +1136,459 @@ pub fn builds(
     Ok(out)
 }
 
+// The first unit's `TypeIndex` (`0x32`, `Types::init`'s second range).
+use crate::load::BASE_UNITTYPES;
+
+/// The first of the twelve gaia animals (`0x192`): `init_is_list` and
+/// `Types::finalize_grafting@00669840` stop short of them, so their lists
+/// stay empty and their `age` and `military_level` keep −1.
+const BASE_GAIATYPES: i32 = 0x192;
+
+/// `ObjectType::load_support@00661160`'s fold of a `SUPPORT` text: up to
+/// two `/`-separated segments, each a leading integer and the letter after
+/// its digits (`t` slot 1, `g` 2, `k` 3, `m` 4, `o` 5, any other 0); a zero
+/// amount is skipped. The pairs start at −1 and 0.
+fn load_support(text: &str) -> ([i32; 2], [i32; 2]) {
+    let (mut good, mut cost) = ([-1; 2], [0; 2]);
+    let mut n = 0;
+    for seg in text.split('/') {
+        let amount = leading_int(seg);
+        if amount != 0 {
+            let rest = seg.trim_start();
+            let rest = rest.trim_start_matches(['-', '+']);
+            let letter = rest
+                .trim_start_matches(|c: char| c.is_ascii_digit())
+                .chars()
+                .next();
+            good[n] = match letter {
+                Some('t') => 1,
+                Some('g') => 2,
+                Some('k') => 3,
+                Some('m') => 4,
+                Some('o') => 5,
+                _ => 0,
+            };
+            cost[n] = amount;
+            n += 1;
+        }
+        if n > 1 {
+            break;
+        }
+    }
+    (good, cost)
+}
+
+/// `OBJ_MASK` as `UnitType::init@0061ab50` folds it: upper-cased, `A`..`Z`
+/// bits 0..25, `1`..`9` bits 26 on, anything else skipped.
+fn unit_mask_letters(s: &str) -> u32 {
+    s.to_uppercase().chars().fold(0, |m, c| match c {
+        'A'..='Z' => m | 1 << (c as u32 - 'A' as u32),
+        '1'..='9' => m | 1 << (c as u32 - 0x17),
+        _ => m,
+    })
+}
+
+/// `JOB_EXTRA_TIME` as `UnitType::init` reads it: `_wtoi` of the text
+/// times 100, over `_wtoi` of what follows its first `/` (1 without one, and
+/// 0 when that is 0); an empty text is 0.
+fn job_extra_time(text: &str) -> i32 {
+    if text.is_empty() {
+        return 0;
+    }
+    let num = leading_int(text);
+    let den = match text.find('/') {
+        None => 1,
+        Some(at) => leading_int(&text[at + 1..]),
+    };
+    if den == 0 {
+        0
+    } else {
+        num.wrapping_mul(100) / den
+    }
+}
+
+/// `Type::lookup_display_name@006677f0`, which `Type::set_name` stores
+/// into `display_name` (+0x74): the `STRING` under the class's element of
+/// `typenames.xml` whose `hash` is the name's case-sensitive
+/// `String::generate_hash`, when its text is not empty; else the name
+/// itself (the original then appends the name to the file, which this
+/// does not). The one unit it renames on the shipped files is
+/// `Arqimmortal`, whose hash is the second `Arquebus Immortal`'s.
+pub fn lookup_display_name(
+    typenames: &str,
+    primes: &[u32],
+    section: &str,
+    name: &str,
+) -> Result<String, String> {
+    let doc = roxmltree::Document::parse(typenames).map_err(|e| format!("typenames.xml: {e}"))?;
+    let want = hash_sensitive(primes, name).to_string();
+    let found = doc
+        .root_element()
+        .children()
+        .find(|n| n.has_tag_name(section))
+        .and_then(|sec| {
+            sec.children()
+                .find(|n| n.has_tag_name("STRING") && n.attribute("hash") == Some(want.as_str()))
+        })
+        .and_then(|n| n.text())
+        .filter(|t| !t.is_empty());
+    Ok(found.unwrap_or(name).to_string())
+}
+
+/// The lobby a recording was played in, as the tech tree reads it: its
+/// `STARTING_TECHNOLOGY`, `STARTING_TECHNOLOGY2` and `ENDING_TECHNOLOGY`
+/// (options 16, 17, 18), and "No Unique Units" (`info.flags & 8`).
+pub fn setup_of(rec: &crate::recgame::RecGame) -> sim::tech::Setup {
+    sim::tech::Setup {
+        starting_age: i32::from(rec.options[16]),
+        starting_age2: i32::from(rec.options[17]),
+        ending: i32::from(rec.options[18]),
+        no_unique_units: rec.flags & 8 != 0,
+        ..sim::tech::Setup::STANDARD
+    }
+}
+
+/// **The 364 units**, `TypeIndex` `0x32..0x19e`, as `UnitType::walk_rules_data@0061d190`
+/// writes them (§16.7): `ObjectType::walk_rules_data`'s head, name, object
+/// block and two lists, then `UnitTypeData` `unit_flags..=role`
+/// (+0x2b4..+0x2cc), `carry..=military_level` (+0x2d4..+0x2e0) and
+/// `research_premium_cost` through `relative_value[352]` (+0x2e0..+0x5d4).
+/// `fire_proj` and `second_max_range` are not walked.
+///
+/// `UnitType::init@0061ab50`'s first passes read each record's own `NAME`,
+/// `WHERE`, `FROM`, `JUMP`, `TRIBE_MASK` and `GRAFT`; the second reads every
+/// other column from the record's name-group leader (`load::name_group_leaders`).
+/// `Types::finalize_grafting@00669840` then writes `tribe_mask`, `age` and
+/// `military_level` **in the game's lobby**, so the class is built for a
+/// [`sim::tech::Setup`]: `military_level` is the field 274 records take two
+/// values of across the recordings on disk, by `STARTING_TECHNOLOGY`.
+pub fn units(
+    inst: &crate::Install,
+    loaded: &Loaded,
+    types: &crate::pdb::Types,
+    primes: &[u32],
+    setup: &sim::tech::Setup,
+) -> Result<Vec<u8>, String> {
+    use crate::load::{UNIT_BLOCK_RADIUS, UNIT_FORMATION_SPACING, UNIT_GUY_SPACING};
+    let typenames = std::fs::read_to_string(inst.root().join("Data/typenames.xml"))
+        .map_err(|e| format!("Data/typenames.xml: {e}"))?;
+    let units = inst.units().map_err(|e| e.to_string())?;
+    let techs = inst.techs().map_err(|e| e.to_string())?;
+    let count = TYPE_CLASSES[1].1;
+    if units.len() != count || loaded.unit_types.len() != count {
+        return Err(format!("{} UNIT elements, not {count}", units.len()));
+    }
+    let object = types
+        .members("ObjectTypeData")
+        .ok_or("no ObjectTypeData in rise.pdb")?;
+    let obj_from = object
+        .iter()
+        .find(|m| m.name == "obj_masks")
+        .ok_or("no ObjectTypeData::obj_masks")?
+        .offset;
+    let members = types
+        .members("UnitTypeData")
+        .ok_or("no UnitTypeData in rise.pdb")?;
+    let member = |name: &str| {
+        members
+            .iter()
+            .find(|m| m.name == name)
+            .ok_or(format!("no UnitTypeData::{name}"))
+    };
+    let size = types
+        .size_of("UnitTypeData")
+        .ok_or("no sizeof(UnitTypeData)")?;
+    let records: Vec<&crate::Record> = units.iter().map(|(_, r)| r).collect();
+    let leader = crate::load::name_group_leaders(&loaded.unit_names);
+    let own = |i: usize, tag: &str| records[i].text(tag).map(str::trim).unwrap_or("");
+    let lead = |i: usize, tag: &str| records[leader[i]].text(tag).map(str::trim).unwrap_or("");
+    let num = |i: usize, tag: &str| text_num(records[leader[i]], tag);
+    let ukey = |t: &str| {
+        crate::load::unit_key(&loaded.unit_type_names, t).ok_or(format!("no unit named {t:?}"))
+    };
+    let bkey = |t: &str| {
+        crate::load::build_key(&loaded.build_type_names, t)
+            .ok_or(format!("no building named {t:?}"))
+    };
+    let from: Vec<i32> = (0..count)
+        .map(|i| ukey(own(i, "FROM")))
+        .collect::<Result<_, _>>()?;
+    let graft: Vec<i32> = (0..count)
+        .map(|i| ukey(own(i, "GRAFT")))
+        .collect::<Result<_, _>>()?;
+    let masks: Vec<u32> = (0..count)
+        .map(|i| unit_mask_letters(lead(i, "OBJ_MASK")))
+        .collect();
+    let letters: Vec<u32> = (0..count)
+        .map(|i| crate::load::unit_flags(&lead(i, "FLAGS").to_lowercase()))
+        .collect();
+    let at = |t: i32| (t - BASE_UNITTYPES) as usize;
+    // The second pass's cross-record stores, in record order: the `FROM`'s
+    // `upgrade` is this unit unless it is a hero, when it has no graft, its
+    // `FROM` has one, or its letters carry `h`; then a grafted unit takes its
+    // graft's grid cell and, lacking an `upgrade`, its graft's. The fourth
+    // pass stores the `FROM`'s `upgrade` again, by the same test.
+    let mut upgrade = vec![-1i32; count];
+    let mut grid: Vec<(i32, i32)> = vec![(0, 0); count];
+    let feeds_from = |i: usize| -> bool {
+        let f = from[i];
+        f >= 0
+            && masks[i] & 0x0400_0000 == 0
+            && (graft[i] < 0 || graft[at(f)] >= 0 || letters[i] & 0x80 != 0)
+    };
+    for i in 0..count {
+        grid[i] = (num(i, "GRID_X") as i8 as i32, num(i, "GRID_Y") as i8 as i32);
+        if feeds_from(i) {
+            upgrade[at(from[i])] = BASE_UNITTYPES + i as i32;
+        }
+        if graft[i] >= 0 {
+            grid[i] = grid[at(graft[i])];
+            if upgrade[i] < 0 {
+                upgrade[i] = upgrade[at(graft[i])];
+            }
+        }
+    }
+    for i in 0..count {
+        if feeds_from(i) {
+            upgrade[at(from[i])] = BASE_UNITTYPES + i as i32;
+        }
+    }
+    // `ObjectTypeData::is_slow@00661ae0`, unlenient: `is(x, 0)` is the type,
+    // its graft, or what its `FROM` is; `is(x, 1)` the type, or its graft
+    // when that graft's `unit_flags` lack `0x1000000`.
+    fn is_of(t: usize, from: &[i32], graft: &[i32], out: &mut std::collections::BTreeSet<i32>) {
+        out.insert(BASE_UNITTYPES + t as i32);
+        if graft[t] >= 0 {
+            out.insert(graft[t]);
+        }
+        if from[t] >= 0 && out.len() <= from.len() {
+            is_of((from[t] - BASE_UNITTYPES) as usize, from, graft, out);
+        }
+    }
+    let mut out = Vec::new();
+    for i in 0..count {
+        let index = BASE_UNITTYPES + i as i32;
+        let u = &loaded.unit_types[i];
+        if u.type_index != index {
+            return Err(format!("unit {i} is TypeIndex {:#x}", u.type_index));
+        }
+        let gaia = index >= BASE_GAIATYPES;
+        let attack = num(i, "ATTACK").wrapping_mul(10);
+        let mut head = TypeHead::new(types)?;
+        head.set("type", 0, index)?;
+        head.set("job_time", 0, num(i, "JOB_TIME"))?;
+        head.set("res_time", 0, num(i, "JOB_TIME"))?;
+        let mask = match u.tree {
+            Some(t) => loaded.tree.live_tribe_mask(setup, t) as i32,
+            None => binary(own(i, "TRIBE_MASK")),
+        };
+        head.set("tribe_mask", 0, mask)?;
+        head.set("cat", 0, u.cols.cat)?;
+        let mut costs = [0; 6];
+        crate::load::load_cost(lead(i, "COST"), &mut costs);
+        for (k, c) in costs.iter().enumerate() {
+            head.set("costs", k, *c)?;
+        }
+        let preq0 = tech_key(&techs, lead(i, "PREQ0"))?;
+        let mut preq1 = tech_key(&techs, lead(i, "PREQ1"))?;
+        if preq0 >= 0 && preq1 == -1 && (0x220..0x227).contains(&preq0) && attack != 0 {
+            preq1 = preq0 + 0x1c;
+        }
+        head.set("preq", 0, preq0)?;
+        head.set("preq", 1, preq1)?;
+        head.set("from", 0, from[i])?;
+        head.set("where", 0, bkey(own(i, "WHERE"))?)?;
+        head.set("upgrade", 0, upgrade[i])?;
+        head.set("jump", 0, ukey(own(i, "JUMP"))?)?;
+        head.set("grid_x", 0, grid[i].0)?;
+        head.set("grid_y", 0, grid[i].1)?;
+        out.extend(head.wire()?);
+        walk_string(
+            &mut out,
+            &lookup_display_name(&typenames, primes, "UNITS", own(i, "NAME"))?,
+        );
+
+        let mut block = object_defaults(types)?;
+        let mut set = |name: &str, k: usize, v: i32| -> Result<(), String> {
+            let m = object
+                .iter()
+                .find(|m| m.name == name)
+                .ok_or(format!("no ObjectTypeData::{name}"))?;
+            let at = m.offset - obj_from + k * m.width;
+            block[at..at + m.width].copy_from_slice(&v.to_le_bytes()[..m.width]);
+            Ok(())
+        };
+        let range = lead(i, "RANGE");
+        let min_range = leading_int(range);
+        let mut max_range = match range.find('-') {
+            Some(at) => leading_int(&range[at + 1..]),
+            None => min_range,
+        };
+        if letters[i] & 0x400 != 0 {
+            max_range = 0;
+        }
+        let mut proj_speed = num(i, "PROJ_SPEED");
+        if attack != 0 && max_range != 0 && proj_speed == 0 {
+            proj_speed = 200;
+        }
+        let domain = {
+            let d = lead(i, "DOMAIN").to_lowercase();
+            if d.contains("sea") || d.contains("water") {
+                1
+            } else if d.contains("air") {
+                2
+            } else {
+                0
+            }
+        };
+        let circle = num(i, "CIRCLE_RADIUS").min(10);
+        let block_raw = num(i, "BLOCK_RADIUS");
+        let guy_spacing = num(i, "GUY_SPACING").wrapping_mul(UNIT_GUY_SPACING);
+        let squad = 1;
+        let guy_radius = block_raw.wrapping_mul(UNIT_BLOCK_RADIUS);
+        let big_radius = (squad - 1) * guy_spacing / 2 + guy_radius;
+        set("obj_masks", 0, masks[i] as i32)?;
+        set("attack", 0, attack)?;
+        set("to_hit", 0, num(i, "TO_HIT"))?;
+        set("attenuate", 0, num(i, "ATTENUATE").wrapping_abs())?;
+        set("recharge", 0, num(i, "RECHARGE"))?;
+        set("min_range", 0, min_range)?;
+        set("max_range", 0, max_range)?;
+        set("splash_area", 0, num(i, "SPLASH"))?;
+        set("splash_percent", 0, num(i, "SPLASH_PERCENT"))?;
+        set("ammo_per_att", 0, num(i, "AMMO_PER_ATT"))?;
+        set("proj_speed", 0, proj_speed)?;
+        set("hits", 0, num(i, "HITS"))?;
+        set("armor", 0, num(i, "ARMOR"))?;
+        set("domain", 0, domain)?;
+        set("los", 0, num(i, "LOS"))?;
+        set("science_los", 0, num(i, "SCIENCE_LOS"))?;
+        set("guy_spacing", 0, guy_spacing)?;
+        set(
+            "x_spacing",
+            0,
+            num(i, "X_SPACING").wrapping_mul(UNIT_FORMATION_SPACING),
+        )?;
+        set(
+            "y_spacing",
+            0,
+            num(i, "Y_SPACING").wrapping_mul(UNIT_FORMATION_SPACING),
+        )?;
+        set("x_size", 0, circle)?;
+        set("y_size", 0, circle)?;
+        set("guy_radius", 0, guy_radius)?;
+        set("block_radius", 0, guy_radius)?;
+        set("big_radius", 0, big_radius)?;
+        set("new_block_radius", 0, block_raw)?;
+        set("new_big_radius", 0, big_radius / UNIT_BLOCK_RADIUS)?;
+        set("fly_high", 0, num(i, "FLY_HIGH"))?;
+        set("fly_low", 0, num(i, "FLY_LOW"))?;
+        set("block_points", 0, if block_raw > 1 { 12 } else { 8 })?;
+        set("graft", 0, graft[i])?;
+        let (good, cost) = load_support(lead(i, "SUPPORT"));
+        for k in 0..2 {
+            set("support", k, good[k])?;
+            set("support_cost", k, cost[k])?;
+        }
+        let age = match (gaia, u.tree) {
+            (false, Some(t)) => loaded.tree.age_in(setup, t),
+            _ => -1,
+        };
+        set("age", 0, age)?;
+        out.extend(block);
+
+        if gaia {
+            out.extend([0u8; 8]);
+        } else {
+            let mut is = std::collections::BTreeSet::new();
+            is_of(i, &from, &graft, &mut is);
+            let is: Vec<i32> = is.into_iter().collect();
+            walk_list(&mut out, &is);
+            let mut strict = vec![index];
+            let g = graft[i];
+            if g >= 0 && loaded.unit_types[at(g)].cols.unit_flags & 0x0100_0000 == 0 {
+                strict.push(g);
+                strict.sort_unstable();
+            }
+            walk_list(&mut out, &strict);
+        }
+
+        let mut tail = vec![0u8; size];
+        let mut put = |name: &str, k: usize, v: i32| -> Result<(), String> {
+            let m = member(name)?;
+            let at = m.offset + k * m.width;
+            tail[at..at + m.width].copy_from_slice(&v.to_le_bytes()[..m.width]);
+            Ok(())
+        };
+        put("unit_flags", 0, u.cols.unit_flags as i32)?;
+        put("unit_flags2", 0, u.cols.unit_flags2 as i32)?;
+        put("mode", 0, 0)?;
+        put("moves", 0, num(i, "MOVES"))?;
+        put(
+            "turn_speed",
+            0,
+            sim::movement::degrees_to_angle(num(i, "TURN_SPEED")).0,
+        )?;
+        put("role", 0, u.cols.role as i32)?;
+        put("carry", 0, num(i, "CARRY"))?;
+        put("carry_size", 0, num(i, "CARRY_SIZE"))?;
+        let level = match (gaia, u.tree) {
+            (false, Some(t)) => loaded.tree.military_level_in(setup, t),
+            _ => -1,
+        };
+        put("military_level", 0, level)?;
+        let fraction =
+            |tag: &str| crate::Scalar::parse(lead(i, tag)).map_or(0, |s| s.fraction(0x100));
+        put(
+            "research_premium_cost",
+            0,
+            fraction("RESEARCH_PREMIUM_COST"),
+        )?;
+        put(
+            "research_premium_time",
+            0,
+            fraction("RESEARCH_PREMIUM_TIME"),
+        )?;
+        put(
+            "job_extra_time",
+            0,
+            job_extra_time(lead(i, "JOB_EXTRA_TIME")),
+        )?;
+        put("mana", 0, num(i, "MANA"))?;
+        put("control_cost", 0, num(i, "POP"))?;
+        put("progression", 0, num(i, "PROGRESSION"))?;
+        let circles = num(i, "PUSH_CIRCLES").clamp(1, 100);
+        let push = if circles == 1 {
+            block_raw
+        } else {
+            num(i, "PUSH_SIZE").clamp(1, 100)
+        };
+        put("push_size", 0, push.wrapping_mul(UNIT_BLOCK_RADIUS))?;
+        put("push_circles", 0, circles)?;
+        put(
+            "target_size",
+            0,
+            num(i, "TARGET_SIZE").wrapping_mul(UNIT_BLOCK_RADIUS),
+        )?;
+        put("squad_size", 0, squad)?;
+        put("uber_size", 0, num(i, "UBER_SIZE"))?;
+        put("crew_size", 0, num(i, "CREW_SIZE"))?;
+        put("base_form", 0, 0)?;
+        for k in 0..(BASE_GAIATYPES - BASE_UNITTYPES) as usize {
+            let v = sim::ai::relative_value::relative_value(&u.rel, &loaded.unit_types[k].rel);
+            put("relative_value", k, v)?;
+        }
+        let span = |a: &str, z: &str| -> Result<std::ops::Range<usize>, String> {
+            let z = member(z)?;
+            Ok(member(a)?.offset..z.offset + z.size)
+        };
+        out.extend(&tail[span("unit_flags", "role")?]);
+        out.extend(&tail[span("carry", "military_level")?]);
+        out.extend(&tail[span("research_premium_cost", "relative_value")?]);
+    }
+    Ok(out)
+}
+
 /// The first spell's `TypeIndex` (`0x275`, `Types::init`'s sixth range).
 pub const BASE_SPELLTYPES: i32 = 0x275;
 
@@ -1667,8 +2127,21 @@ mod tests {
             return;
         }
         let loaded = crate::load::load(&inst).unwrap();
+        // One build per lobby the recordings were played in (§16.7).
+        let mut lobbies: Vec<(sim::tech::Setup, Vec<Class>)> = Vec::new();
+        for (_, rec) in &recs {
+            let setup = setup_of(rec);
+            if !lobbies.iter().any(|(s, _)| *s == setup) {
+                let built = classes(&inst, &loaded, &setup);
+                lobbies.push((setup, built));
+            }
+        }
+        let built_for = |rec: &RecGame, k: usize| -> &Class {
+            let setup = setup_of(rec);
+            &lobbies.iter().find(|(s, _)| *s == setup).unwrap().1[k]
+        };
         let mut counted = 0;
-        for class in classes(&inst, &loaded) {
+        for (k, class) in lobbies[0].1.iter().enumerate() {
             let ours = match &class.built {
                 Ok(b) => b,
                 Err(why) => {
@@ -1685,6 +2158,9 @@ mod tests {
             let mut parted = 0;
             let mut first = Vec::new();
             for (path, rec) in &recs {
+                let Ok(ours) = &built_for(rec, k).built else {
+                    panic!("{} builds in one lobby and not another", class.name);
+                };
                 let theirs = lent(rec, class.name);
                 let off: Vec<usize> = (0..class.wire).filter(|&i| ours[i] != theirs[i]).collect();
                 if !off.is_empty() {
@@ -1719,6 +2195,69 @@ mod tests {
             "re-pin `rules_section::RULES_FROM_INSTALL` to {counted}"
         );
     }
+
+    /// **The units take their lobby** (item 4830, §16.7): built in the full
+    /// game's lobby, they part from a recording played from a later
+    /// `STARTING_TECHNOLOGY` on [`UNITS_TWO_VALUED`] records, each on its
+    /// `military_level` word alone, and built in that recording's own lobby
+    /// they equal it. Seen red: the counter with every recording compared
+    /// to the full game's build counts 626,226 (3 of 48 part).
+    #[test]
+    fn the_units_take_their_lobby() {
+        let recs = finished();
+        let Some(inst) = crate::testenv::install() else {
+            eprintln!("skipping: no install (set RON_INSTALL)");
+            return;
+        };
+        let Some((path, late)) = recs.iter().find(|(_, r)| r.options[16] != 0) else {
+            eprintln!("skipping: no recording from a later start on disk");
+            return;
+        };
+        let loaded = crate::load::load(&inst).unwrap();
+        let pdb = crate::pdb::Types::open(&inst.pdb().unwrap()).unwrap();
+        let p = primes_of(&inst);
+        let full = units(&inst, &loaded, &pdb, &p, &sim::tech::Setup::STANDARD).unwrap();
+        let own = units(&inst, &loaded, &pdb, &p, &setup_of(late)).unwrap();
+        let theirs = lent(late, "rules.types.units");
+        assert_eq!(own, theirs, "{path}: the units in its own lobby");
+        assert_eq!(full.len(), own.len());
+        // `military_level` is the tail's word at wire offset 24 + 8, so a
+        // record's last 792 bytes hold it at 32..36.
+        let spans = type_spans(&late.rules.as_ref().unwrap().types).unwrap();
+        let base = spans[BASE_UNITTYPES as usize].bytes.start;
+        let mut two = 0;
+        for s in &spans[BASE_UNITTYPES as usize..BASE_BUILDTYPES as usize] {
+            let r = s.bytes.start - base..s.bytes.end - base;
+            if full[r.clone()] == own[r.clone()] {
+                continue;
+            }
+            two += 1;
+            let level = r.end - 792 + 32..r.end - 792 + 36;
+            let off: Vec<usize> = r.clone().filter(|&i| full[i] != own[i]).collect();
+            assert!(
+                off.iter().all(|i| level.contains(i)),
+                "{:#x} parts outside military_level: {:?}",
+                s.index,
+                off.iter().map(|i| i - r.start).collect::<Vec<_>>()
+            );
+            if two == 1 {
+                let word = |b: &[u8]| i32::from_le_bytes(b[level.clone()].try_into().unwrap());
+                eprintln!(
+                    "{:#x} military_level: full game {}, start {} {}",
+                    s.index,
+                    word(&full),
+                    late.options[16],
+                    word(&own)
+                );
+            }
+        }
+        eprintln!("unit records with two values: {two} of 364");
+        assert_eq!(two, UNITS_TWO_VALUED, "re-pin UNITS_TWO_VALUED");
+    }
+
+    /// The unit records whose bytes the lobby moves between the recordings
+    /// on disk (§16.2, item 4807's census; §16.7).
+    const UNITS_TWO_VALUED: usize = 274;
 
     /// **The hash is the program's**: the case-sensitive half reproduces
     /// the `hash` `internal_strings.xml` writes beside each marker string,
@@ -1808,6 +2347,12 @@ mod tests {
                 class.name()
             );
         }
+    }
+
+    fn primes_of(inst: &crate::Install) -> Vec<u32> {
+        let exe = inst.root().join("riseofnations.exe");
+        primes(&crate::pe::Pe::open(&exe.display().to_string()).expect("a PE file"))
+            .expect("primes")
     }
 
     fn classes_wire() -> usize {

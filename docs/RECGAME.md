@@ -2268,31 +2268,24 @@ it, *neither* otherwise.
 | `Game` +0x554..+0x6e4 run state | 400 | 1 | constant | **yes** (§16.1) |
 | semaphore (`bits` and mask) | 4 + 32 | 1 | constant | **yes** (§16.1) |
 | rules marker | 1 | 1 (`92`) | constant | **yes** (§16.1) |
-| Types stretch | 500,334 | 2 | a function of `STARTING_TECHNOLOGY` (option 16): 3 at 3, 45 at 0 | all but the units, 101,900 (§16.2–§16.6) |
+| Types stretch | 500,334 | 2 | a function of `STARTING_TECHNOLOGY` (option 16): 3 at 3, 45 at 0 | **yes**, per lobby (§16.2–§16.7) |
 | `Constants` +0x00..+0xd40 (and its 4-byte re-walk) | 3,396 | 1 | constant | **yes** (§16.1) |
 | combat table, 493 × 493 | 486,098 | 1 | constant | **yes, 243,049 of 243,049 cells** (`Loaded::table`) |
 | 24 tribes with their markers | 34,392 | 1 | constant | **yes** (§16.1) |
 
-**No field is neither, so the item's first act does not stop it.** The 2017
-build lends the same bytes as the 2024 one in every field, so they come from
-data both builds load, not from the build. The combat table half is
-diff-backed today: the install's composition (`docs/COMBAT.md` §5) equals
-the recordings' cell for cell, seen red with one cell bent.
+**No field is neither.** The 2017 build lends the same bytes as the 2024
+one in every field: they come from data both builds load. The combat table
+is the install's composition (`docs/COMBAT.md` §5), seen red with one cell
+bent.
 
-**What the build costs.** The rules section is 1,024,221 bytes on the wire,
-and the install builds all but the units (item 4826: 626,226 of the
-1,024,660 lent, §16.1–§16.6; the struck list of what was left is in item
-4825's journal and git). The Types stretch is 49 % of the section: 806
-records, one per class's own `walk_rules_data`, with no class
-discriminator on the wire (§4.2 step 2). Left: the units (398,434).
+**What the build costs.** The install builds every lent byte (item 4830:
+1,024,660 of 1,024,660, §16.1–§16.7). The Types stretch is 49 % of the
+section: 806 records, one per class's own `walk_rules_data`, with no class
+discriminator on the wire (§4.2 step 2).
 
-`rules.dat` at the install root (`docs/FORMATS.md`, unidentified until now)
-is not a way round it. It opens with the rules marker `92` and aligns with
-the recordings' rules section once their name strings are skipped, but its
-`TypeIndex` words sit 193 lower (`0x15f` where the recordings hold `0x220`,
-`0x163` against `0x224`): it is an earlier type set's rules section, written
-without names. The alignment loses sync at its byte 0x2dfb. A scratch probe,
-nothing pinned.
+`rules.dat` at the install root is an earlier type set's rules section,
+written without names: marker `92`, `TypeIndex` words 193 lower (`0x15f`
+for `0x220`), out of sync at byte 0x2dfb. A scratch probe, nothing pinned.
 
 **Not established**: whether the original plays a file whose rules section
 is ours and wrong. Playback trusts the embedded tables, not the XML (§4.2),
@@ -2307,7 +2300,7 @@ with every finished recording on disk, byte for byte. A class counts whole
 or not at all. **`rules bytes from the install`: 524,326 of 1,024,660
 lent** (`RULES_FROM_INSTALL`; the denominator is the rules section's
 1,024,221 plus the 439 engine bytes outside it). Every built class equals
-48 of 48 recordings. Only the Types stretch is left (500,334).
+48 of 48 recordings. ~~Only the Types stretch is left (500,334).~~ None is (§16.7).
 
 How each class is built. Nothing is copied from a recording, and no layout
 is typed in: `rondata::pdb` reads `rise.pdb`'s TPI stream at run time
@@ -2343,12 +2336,8 @@ is typed in: `rondata::pdb` reads `rise.pdb`'s TPI stream at run time
   give `16 42 50 92 8f`. The case-sensitive half reproduces the `hash`
   that `internal_strings.xml` writes beside each one
   (`the_marker_strings_hash_as_internal_strings_says`), so the table and
-  the walk are the program's. The walkers' internal-string offsets
-  (`0xd980`, `0xdde0`, `0x17a48`, `0xd994`, `0x21d68`, at stride 0x14)
-  land five to eight elements past these strings in the file's own
-  order, so the table is not the file's element order. The strings are
-  named by the hash and by their neighbours (`frame`, `playing`,
-  `loading`).
+  the walk are the program's. The walkers' internal-string offsets do not
+  follow the file's element order; the strings are named by the hash.
 - **`Game` +0x554..+0x6e4** (400): named whole by the PDB, `frame_to_break`
   through `armageddon`. They hold `Game::clear@005950b0`'s state:
   `frame_to_break` −1 and every other field zero.
@@ -2364,7 +2353,7 @@ each rest on one reading, and the diff confirms each one.
 shorter than its field (none today) refuse the build rather than guess.
 `Install::tribe_defs` gives 0 for a continent its file lacks, where
 `get_text_num` gives −1. No file in the install lacks one. The take, a
-window recording with no donor, waits on the Types stretch.
+window recording with no donor, waits on no class (§16.7).
 
 ### 16.2 The Types stretch by index, and the bonuses (item 4807, 2026-11-28)
 
@@ -2386,7 +2375,8 @@ into one fixed range, checking the count against its XML first:
 (§4.2 step 2). On every finished recording on disk, the 806 records end
 exactly at the stretch's end (`the_types_stretch_walks_by_index`). The
 spans are the same on both `STARTING_TECHNOLOGY` values, and only the
-units differ between them: 274 of the 364 unit records take two values.
+units differ between them: 274 of the 364 unit records take two values
+(§16.7).
 Every other class is one value over all 48 recordings. The walk counts
 each class whole (`TYPE_CLASS_BYTES`).
 
@@ -2432,9 +2422,8 @@ first reading left open, each settled by the diff:
 - **`Type::load_cost` is not `Cost::parse`.** After a segment's leading
   integer, `t` is slot 1, `g` 2, `k` 3, `m` 4, `o` 5, and *any other
   letter is slot 0*. A zero amount is skipped, and the six slots are
-  zeroed only when the text is non-empty. `craftrules.xml` writes `w`,
-  `s` and `c` (the six `20g/20w` crafts, `50t/50s/50g/50w`,
-  `2w/2m/2c/2o/2f`), so those amounts are food. `load::load_cost` reads it
+  zeroed only when the text is non-empty. `craftrules.xml`'s `w`, `s`
+  and `c` amounts are therefore food. `load::load_cost` reads it
   that way. `Cost::parse` refuses those letters, so `load::cost_slots`
   reads each such field as free (4811a). Seen red: with the unnamed
   letters skipped, 0 of 48, the first at +0xac, ours `0x00` and theirs
@@ -2463,7 +2452,6 @@ prints the constructor's members as `_padding_`, so the listing settles
 them. Seen red: with `support_cost` at −1 too, 0 of 48, +0xfc ours `0xff`
 and theirs `0x00`.
 
-The techs are §16.4, the goods §16.5.
 
 **Diff-backed**: the spells' and the item's bytes, on 48 of 48.
 **Not established**: the decompile prints `unit_key`'s loop bound as
@@ -2518,3 +2506,23 @@ Each walks as count, capacity (equal to the count), grow step 1, flags
 `get_age_slow`. `build_flags` is the loader's word. Seen red: the lists
 empty, every record short (`0x19e` 323 bytes, theirs 341); `age` −1, 129
 of 129 records part (+0x278 ours −1, theirs 0). **Diff-backed**: every byte.
+
+### 16.7 The units (item 4830, 2026-11-29)
+
+**Equal on 48 of 48: `rules bytes from the install` 626,226 → 1,024,660 of
+1,024,660** (+398,434). `rules_section::units` is the recipe:
+`UnitType::init@0061ab50`'s passes, the loader's derived words, and
+`ObjectTypeData::is_slow@00661ae0` for the lists.
+
+**The two values are the lobby's.** `Types::finalize_grafting@00669840`
+runs after the lobby and caches `military_level` (+0x2dc) through
+`get_preq(1, −1)`, which reads `STARTING_TECHNOLOGY`: the only word of the
+274 records that parts (`the_units_take_their_lobby`: `0x41` 2 in the full
+game, 0 at start 3), so the class is built per lobby (`setup_of`). Seen
+red: one build for all, 3 of 48 part.
+
+**`display_name` is `Type::lookup_display_name@006677f0`'s**: the `UNITS`
+`STRING` of `typenames.xml` whose `hash` is the name's case-sensitive hash.
+`Arqimmortal`'s is the second `Arquebus Immortal`'s. Red with `NAME`:
+`0xa5` is 12 bytes short, 0 of 48. **Diff-backed**: every byte.
+**Not established**: `tribe_mask` under "No Unique Units" (none on disk).
