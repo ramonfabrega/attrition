@@ -842,6 +842,21 @@ parting moves 16626 → 17073 (units, groups), draws 16625 → 17263.
 `a_leader_with_no_senate_has_its_hero_reborn_at_its_first_city`.
 [Reborn](journal/2026-11-29-item-4827.md)
 
+**The person's shift-move of 17072 lays its formation out from a cast's
+target** (item 4831). The Spies `3/135`, `3/153` and `3/156` (TI 58, land)
+each hold a move with a queued `CastOrder` on an object beneath it. The
+package is `MoveTo` (12145, 16622) with `set_angle 0` and `queued 1`, so
+`compute_form` takes `find_angle` from `get_loc_to`, which is the leader's
+`get_final_loc`. A `CastOrder` is a `TargetOrder`: its `UnitOrder` vtable
+`0xb4976c` answers `+0x20` with 1 and `+0xb4` with
+`TargetOrder::get_target_order`. Ours walked past it to the move.
+Group 203's `o_angle` and `3/135`'s `order.move` `angle` were
+1730871296|806027264 and are now 806027264|806027264 on 17073. Units
+move 17073 → 17342, groups 17073 → 17344, draws 17263 → 17342, and the
+first parting is builds 17192. *Diff-backed* by the sample's lines and
+draws, and by `get_final_loc_reads_a_cast_s_target`.
+[Cast](journal/2026-11-29-item-4831.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte
