@@ -1565,13 +1565,6 @@ impl Sim {
         if ambushed {
             self.units[u].cloak = false;
         }
-        if std::env::var_os("RON_PROBE_4812").is_some() {
-            let x = &self.units[u];
-            eprintln!(
-                "PROBE4812 close_hero frame {} {}/{} TI {} domain {:?} marching {:?} ambushing {:?} health {}",
-                self.frame, x.owner, x.index, x.type_index, x.kind.domain, x.marching, x.ambushing, x.health
-            );
-        }
         let marched = self.units[u].marching.take().is_some();
         if ambushed || marched {
             self.verify_spell_flags(self.units[u].owner);
