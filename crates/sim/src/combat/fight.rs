@@ -228,6 +228,14 @@ pub const SITE_FIRST_WOUND_FLOCK: &str = "Object::take_damage+0x18b";
 pub const SITE_ATTACK_POS_REVIEW: &str =
     "Unit::find_attack_pos+0xea9 < Unit::check_target_path+0x445";
 
+/// `find_attack_pos`'s ring draw under `Unit::target_opportunity`'s
+/// step-away from a sea attacker (`600979`, the seven-argument thunk,
+/// returning to `+0x9be`; item 4832, `docs/RECGAME.md` §13.2). Named and
+/// never spent: the arm asks only for a unit target, whose sweep draws
+/// nothing.
+pub const SITE_ATTACK_POS_OPPORTUNITY: &str =
+    "Unit::find_attack_pos+0xea9 < Unit::target_opportunity+0x9be";
+
 /// The ring draw of the computer's siege arm — `Unit::fight@005fd4d0`'s
 /// packed branch asking for a better spot against an armed building
 /// (`fight:533`, returning to `+0x115e`, item 1937).

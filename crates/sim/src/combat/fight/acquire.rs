@@ -201,6 +201,11 @@ impl Sim {
                 return;
             }
         }
+        if self.order_type(responder) == crate::orders::index::NONE
+            && self.step_away_from_sea(responder, attacker)
+        {
+            return;
+        }
         // A defensive responder replaces its yielded attack and copies the
         // old defensive post to the new order (COMBAT §63.4, run1844) —
         // **only when the yield left no order** (item 4757, `docs/RECGAME.md`
@@ -235,6 +240,71 @@ impl Sim {
         } else {
             self.retarget(me, Some(attacker), false);
         }
+    }
+
+    /// **The step-away from a sea attacker** (`Unit::target_opportunity@005fffc0`,
+    /// `LAB_00600877`, the listing `6008d3`..`600a8f`; item 4832,
+    /// `docs/RECGAME.md` §13.2). Past the tail's two gates, a responder with
+    /// no order (the caller's `order_type() == NONE`) that cannot hit back
+    /// walks away instead of attacking when all four hold:
+    ///
+    /// 1. its `max_range()` (vslot `+0x130`) is below the attacker's;
+    /// 2. the attacker's type is sea (`+0x218 == 1`);
+    /// 3. its own type is land (`+0x218 == 0`);
+    /// 4. `find_attack_pos(this, o, who, 1, &x, &y, 1)` returns 0 — asked
+    ///    first, because a melee asker's `find_melee_pos` writes the `+5`
+    ///    to the target's `full` on its way out.
+    ///
+    /// Then `UnitType::find_nearby_spot(x, y, 0x600, −1, 0, find_angle(away
+    /// from the attacker), FILTER_NOT_ME, o, who, 0, …)` round its own point
+    /// (the return unread, so a failed sweep keeps the point), the squad
+    /// `Group::add`ed and `push_group(who, g, 1)`, and the group's
+    /// `action_move_to(x, y, QUEUE_FIRST, 0, 0, MOVE_TO, 0, −1, −1, 0)`.
+    /// run1790's 6332: who=2's Phalanx squad `120`/`168`/`169` (TI 133,
+    /// land), struck on the shore by the Dromon `1/154` (TI 324, sea), is
+    /// group 131 on a `MOVE_TO`, where this crate added an `ATTACK`.
+    ///
+    /// A building attacker is not taken: what a `BuildData` holds at
+    /// `+0x218` is not read (SEAM, no capture strikes a land unit from a
+    /// sea building).
+    pub(super) fn step_away_from_sea(&mut self, r: usize, attacker: Obj) -> bool {
+        use crate::territory::attrition::Domain;
+        let Obj::Unit(a) = attacker else {
+            return false;
+        };
+        if self.max_range_of(Obj::Unit(r)) >= self.max_range_of(attacker)
+            || self.units[a].kind.domain != Domain::Sea
+            || self.units[r].kind.domain != Domain::Land
+        {
+            return false;
+        }
+        let here = self.units[r].pos;
+        if self
+            .find_attack_pos(r, attacker, here, super::SITE_ATTACK_POS_OPPORTUNITY)
+            .is_some()
+            || !self.attack_pos_refused(r, attacker)
+        {
+            return false;
+        }
+        let there = self.units[a].pos;
+        let away = crate::movement::find_angle(here.x - there.x, here.y - there.y);
+        let spot = self.units[r]
+            .ty
+            .and_then(|ty| self.find_nearby_spot_type_for(ty, r, here, 0x600, -1, away))
+            .unwrap_or(here);
+        let mut g = crate::groups::group::Group::stack(self.units[r].owner);
+        self.group_add(&mut g, r);
+        self.push_group(&mut g, true);
+        self.group_action_move_to(
+            &g,
+            spot,
+            crate::orders::QueuePos::First,
+            false,
+            crate::movement::Angle(0),
+            crate::orders::MoveKind::MoveTo,
+            false,
+        );
+        true
     }
 
     /// `Group::target_opportunity@007107d0` for a hit its member `asker`
