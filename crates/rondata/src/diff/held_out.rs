@@ -14645,8 +14645,8 @@ pub(crate) mod tests {
         let trace = crate::trace::Trace::read(&log)
             .expect("the trace reads")
             .expect("the trace parses");
-        let lo: i64 = std::env::var("RON_PROBE_LO").ok().and_then(|v| v.parse().ok()).unwrap_or(11622);
-        let hi: i64 = std::env::var("RON_PROBE_HI").ok().and_then(|v| v.parse().ok()).unwrap_or(11623);
+        let lo: u32 = std::env::var("RON_PROBE_LO").ok().and_then(|v| v.parse().ok()).unwrap_or(11622);
+        let hi: u32 = std::env::var("RON_PROBE_HI").ok().and_then(|v| v.parse().ok()).unwrap_or(11623);
         while built.sim.frame < lo {
             stream.apply(built.sim.frame as i32, &mut built);
             built.sim.command().tick();
@@ -14655,7 +14655,7 @@ pub(crate) mod tests {
             eprintln!(
                 "PROBE frame {f}: seed ours {:08x} theirs {:?}",
                 built.sim.rng.seed,
-                trace.frame_draws(f).first().map(|d| format!("{:08x}", d.seed))
+                trace.frame_draws(i64::from(f)).first().map(|d| format!("{:08x}", d.seed))
             );
             stream.apply(f as i32, &mut built);
             built.sim.trace.trace_phases = true;
@@ -14664,7 +14664,7 @@ pub(crate) mod tests {
             built.sim.trace.trace_phases = false;
             let ours = crate::diff::report::mark_sites(&built.sim.trace.phase_marks, built.sim.rng.seed)
                 .unwrap_or_default();
-            let theirs = trace.labels(f);
+            let theirs = trace.labels(i64::from(f));
             let n = ours.len().max(theirs.len());
             for i in 0..n {
                 let a = ours.get(i).map_or("-", String::as_str);
