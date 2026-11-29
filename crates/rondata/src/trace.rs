@@ -576,6 +576,15 @@ pub const SITES: &[(u32, Option<u32>, &str)] = &[
         Some(0x005e_2715), // `Unit::check_target_path+0x445`
         sim::combat::fight::SITE_ATTACK_POS_REVIEW,
     ),
+    // `Unit::target_opportunity`'s step-away from a sea attacker (item
+    // 4832, `docs/RECGAME.md` §13.2): the seven-argument thunk at
+    // `600979`, returning to `+0x9be`. Named and never spent — a unit
+    // target's sweep draws nothing.
+    (
+        0x0060_2129,
+        Some(0x0060_097e), // `Unit::target_opportunity+0x9be`
+        sim::combat::fight::SITE_ATTACK_POS_OPPORTUNITY,
+    ),
     // `Unit::fight@005fd4d0+0x9b0` — the one-in-five re-search's roll,
     // spent before either suppression is read (`docs/COMBAT.md` §8.2
     // step 0). One caller, so no chain is needed.
