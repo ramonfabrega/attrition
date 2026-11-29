@@ -78,40 +78,7 @@ impl Sim {
                 ..crate::economy::cost::Modifiers::default()
             },
         };
-        let out = self.price_with(who, ty, &m);
-        if std::env::var_os("RON_PROBE_4855").is_some()
-            && self.tables.unit_types[ty].type_index == 131
-        {
-            eprintln!(
-                "PROBE4855 frame {} who {who} ty {ty} out {out:?} price {:?} by_type {} queued {} m {m:?}",
-                self.frame,
-                self.tables.unit_types[ty].price,
-                self.roster.muster[who as usize].by_type[ty],
-                self.roster.muster[who as usize].queued_by_type[ty],
-            );
-            if self.frame == 5757 && who == 2 {
-                let mut c = self.clone();
-                let t = c.tables.unit_types[ty].tree.unwrap();
-                c.tech[2].tech[t] = false;
-                let r = c.research_modifiers(2, ty);
-                let m2 = crate::economy::cost::Modifiers { research: r, ..m };
-                eprintln!("PROBE4855R research {:?} price {:?}", r, c.price_with(2, ty, &m2));
-            }
-            let pt = &self.tech[who as usize];
-            let held: Vec<usize> = pt.tech.iter().enumerate().filter(|(_, b)| **b).map(|(i, _)| i).collect();
-            eprintln!(
-                "PROBE4855X frame {} who {who} epoch {:?} ages {} gov {:?} wonders {:?} rare {:#x} held {:?} group {:?}",
-                self.frame,
-                pt.epoch,
-                pt.ages,
-                pt.gov,
-                pt.wonders,
-                self.economy.ledgers[who as usize].rare,
-                held,
-                self.tables.unit_types[ty].group.map(|g| (self.roster.muster[who as usize].by_group[g], self.roster.muster[who as usize].queued_by_group[g])),
-            );
-        }
-        out
+        self.price_with(who, ty, &m)
     }
 
     /// `TypeData::get_cost@00664090`'s **Salt arm** (`:208`–`213`, the head
