@@ -19250,9 +19250,11 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
 /// whole (a release at a gone target takes a `graph_index`): 2 -> 3.
 /// Item 4592 made row 113 whole (a city's `vans` in the order the links
 /// were made): 3 -> 4. Item 4616 made row 13 whole to 12,000 (the
-/// probe marks the Farm seen before it attacks): 4 -> 5.
+/// probe marks the Farm seen before it attacks): 4 -> 5. Item 4848 made
+/// row 53 whole to 12,000 (a damaged unit at home with its heal clock
+/// running stays out of the army): 5 -> 6.
 #[cfg(test)]
-pub(crate) const HELD_OUT_SIXTH_LINE: (usize, usize) = (5, 8);
+pub(crate) const HELD_OUT_SIXTH_LINE: (usize, usize) = (6, 8);
 
 /// The sixth battery (item 4566): three seats, a team and a scripted human
 /// a row, recorded to [`SIXTH_FRAMES`].
