@@ -375,6 +375,41 @@ fn an_egyptian_wonder_costs_a_quarter_less() {
     assert_eq!(price(T.egyptian_wonders), (100 - 25) * 402 / 100);
 }
 
+/// `get_cost`'s wonder tail (`00665ced`, item 4849): a Marble holder's
+/// wonder takes `MARBLE_WONDER_COST` off, its own truncating step, before
+/// the Egyptian term. run1797's who=1 site: a wonder of 50 timber and 180
+/// support, seven held (three standing, four sites), 2210 → 1989.
+#[test]
+fn a_marble_holder_s_wonder_costs_a_tenth_less_before_the_egyptian_term() {
+    let wonder = Price {
+        kind: Kind::Building,
+        class: RampClass::Building,
+        ..Price::free()
+            .with_base(Resource::Timber, 50)
+            .with_support(Resource::Timber, 180)
+    };
+    let price = |marble: i32, egyptian_wonders: i32| {
+        let m = Modifiers {
+            wonder: true,
+            marble,
+            egyptian_wonders,
+            ..Modifiers::default()
+        };
+        let counts = Counts {
+            of_type: wonder_count(7, 0, SpaceRace::None),
+            of_group: 0,
+        };
+        cost_of(&T, &wonder, Resource::Timber, counts, &m)
+    };
+    assert_eq!(T.marble_wonder_cost, 10, "rules.xml's 10%");
+    assert_eq!(price(0, 0), 2210);
+    assert_eq!(price(T.marble_wonder_cost, 0), 1989);
+    assert_eq!(
+        price(T.marble_wonder_cost, T.egyptian_wonders),
+        (100 - 25) * 1989 / 100
+    );
+}
+
 /// `get_cost`'s fort arm (`00665e0f`..`00665e8a`, item 3314): the
 /// Colosseum's 20 % and then the Romans' 25 % off a fort or a Tower,
 /// each its own truncating step after the ramp.

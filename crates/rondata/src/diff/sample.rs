@@ -943,11 +943,15 @@ pub(in crate::diff) mod tests {
     /// copy `3/184` lights its disc at (24, 52), where it is set down; range
     /// 3625 `seen` +0x1693 `0c0c0c0c`|`0c0c0c0c` on 17237): world 17237 ->
     /// 17344.
+    /// Item 4841 (the Mortar `2/90`, TI 274, fires from piece 224's bay:
+    /// range 7 record 3 `launch_x/y` (14363, 39450)|(14363, 39450), `sz`
+    /// 414|414 on 17281; the first parting 17281 -> 17342, units): ammo
+    /// 17281 -> 17343.
     const SAMPLE_LINES: &[(&str, i64)] = &[
         ("units", 17342),
         ("builds", 17359),
         ("walls", 21044),
-        ("ammo", 17281),
+        ("ammo", 17343),
         ("deaths", 17360),
         ("groups", 17344),
         ("guys", 17343),
@@ -2413,9 +2417,9 @@ pub(in crate::diff) mod tests {
         ),
         (
             "ammo",
-            17281,
-            9,
-            9,
+            17343,
+            6,
+            6,
             1,
             // Item 4818: 16265 -> 16334, the sample's first parting.
             // Item 4822: 16334 -> 16627; a building's round at a building is
@@ -2423,7 +2427,10 @@ pub(in crate::diff) mod tests {
             // 19708|19708, `total_time` 7|7).
             // Item 4827: 16627 -> 17267.
             // Item 4831: 17267 -> 17281.
-            "7 3 rolling..start_roll_angle: launch_x 14376|14363, launch_y 39480|39450, sz 323|414, angle -219414528|-218497024, v1z 1127604273|1127428868, dx 1114860567|1114609526",
+            // Item 4841: 17281 -> 17343; the Mortar `2/90` (TI 274)'s round
+            // of 17280 leaves piece 224's bay: range 7 record 3 `launch_x`
+            // 14363|14363, `launch_y` 39450|39450, `sz` 414|414 on 17281.
+            "1 0 rolling..start_roll_angle: launch_x 13351|13356, launch_y 36646|36583, land_x 15753|15762, land_y 36201|36192, angle 951517184|969080832, dx 1129026208|1128997212",
         ),
         (
             "deaths",
