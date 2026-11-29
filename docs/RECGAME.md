@@ -2006,18 +2006,16 @@ leaves standing because its end has closed (theirs keeps it; ours drops it).
 
 ### 13.5 Row 133
 
-Open: units on 5757. run1797, *diff-backed*.
+Open: builds and leaders on 5758. run1797, *diff-backed*.
 
 **Items 4597 to 4620**: units → 2376, builds → 2432, ammo → 2408, leaders → 2413, cities → 2448 (GROUPS, COMBAT
 §84, a Temple's close, two walks by `o`).
 
-**Item 4628** (run1819's packet): units → 2440, `get_damage`'s rocky step.
+**Items 4628, 4632**: units → 2440 → 2543 (run1819's packet, `get_damage`'s rocky step; `fight`'s emplaced latch).
 
-**Item 4632**: units → 2543, `Unit::fight`'s emplaced latch takes head order's 0x10.
-
-**Items 4691 to 4849**: units → 3628 → … → 5189 → 5757, leaders → 5603 (`FILTER_COMBAT`, ARMY §13, MERCHANT
+**Items 4691 to 4851**: units → 3628 → … → whole, leaders → 5603 → 5758 (`FILTER_COMBAT`, ARMY §13, MERCHANT
 §2.2; air refusal, COMBAT §66.8; Bribe, §90, §91; `local_20`, ORDERS §34.6; scorch, COMBAT §42.1; `z`, §46.1;
-pivots, §55.3; wonder clock, AI §69.7; COSTS; COMBAT §60.7; siege retarget, ARMY §18; Marble).
+pivots, §55.3; wonder clock, AI §69.7; COSTS; COMBAT §60.7; siege retarget, ARMY §18; Marble; its reset).
 
 ## 14. Parity held out, seventh: rows 8 to 148, the human ordering through the game, to 12,000 (item 4600)
 

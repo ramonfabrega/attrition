@@ -825,13 +825,26 @@ impl Sim {
         };
         let flags = self.melee_search_flags_with(i, word);
         let found = self.find_nearby_target_as(me, radius, flags, cavarch);
-        if found.is_none() && self.fires_on_move(i) {
-            let n = self.units[i].guys.len().min(crate::units::anim::SQUAD_SIZE);
-            for g in 0..n {
-                self.reset_pivots(i, g);
-            }
+        if found.is_none() {
+            self.reset_pivots_on_no_find(i);
         }
         found
+    }
+
+    /// **`find_melee_target@005ff9c0:245`–`262`, the arm on a search's
+    /// −1**: a type that fires on the move (`unit_flags & 0x200000`) puts
+    /// every figure's pivots back to rest ([`Sim::reset_pivots`]). The
+    /// −1 is `find_nearby_target`'s, and its add refuses a find with one
+    /// too ([`Sim::nearby_add_refuses_air`]), so that refusal runs this
+    /// as well (item 4851, `docs/RECGAME.md` §13.5).
+    pub(crate) fn reset_pivots_on_no_find(&mut self, i: usize) {
+        if !self.fires_on_move(i) {
+            return;
+        }
+        let n = self.units[i].guys.len().min(crate::units::anim::SQUAD_SIZE);
+        for g in 0..n {
+            self.reset_pivots(i, g);
+        }
     }
 
     /// **`Guy::reset_pivots@005d8a80(0)`**: every node's `des` angle is
