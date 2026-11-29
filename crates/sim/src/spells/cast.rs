@@ -1022,12 +1022,9 @@ impl Sim {
     /// the Informer, `cast_double_agent@00673a80` — the target's
     /// `infiltrated |= 1 << who` and its `update_seen(0)`.
     ///
-    /// The infiltrator's plane is built in every sweep the target makes
-    /// afterwards (item 4838, `docs/VISION.md` §5.1).
-    ///
-    /// SEAM: the cast's own `update_seen(0)` on the target (vslot `+0x174`,
-    /// `00673b1a`), which lights that plane at once; the captain re-read
-    /// of a squad target; the selection hand-over. No capture casts it.
+    /// SEAM: the infiltrator's plane (`update_seen`'s `set_seen2` over the
+    /// target's line of sight for every leader in `infiltrated`); the
+    /// captain re-read of a squad target; the selection hand-over.
     fn cast_on(&mut self, u: usize, s: i32, t: Obj) {
         if s == spell::BRIBE
             && let Obj::Unit(v) = t
