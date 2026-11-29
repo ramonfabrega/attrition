@@ -78,7 +78,19 @@ impl Sim {
                 ..crate::economy::cost::Modifiers::default()
             },
         };
-        self.price_with(who, ty, &m)
+        let out = self.price_with(who, ty, &m);
+        if std::env::var_os("RON_PROBE_4855").is_some()
+            && self.tables.unit_types[ty].type_index == 131
+        {
+            eprintln!(
+                "PROBE4855 frame {} who {who} ty {ty} out {out:?} price {:?} by_type {} queued {} m {m:?}",
+                self.frame,
+                self.tables.unit_types[ty].price,
+                self.roster.muster[who as usize].by_type[ty],
+                self.roster.muster[who as usize].queued_by_type[ty],
+            );
+        }
+        out
     }
 
     /// `TypeData::get_cost@00664090`'s **Salt arm** (`:208`–`213`, the head
