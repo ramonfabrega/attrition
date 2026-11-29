@@ -1304,17 +1304,6 @@ impl Sim {
                         if score == 0 && value != 0 {
                             score = 1;
                         }
-                        if let Obj::Unit(me) = attacker
-                            && self.probe4851(me)
-                        {
-                            eprintln!(
-                                "P4851 cand {:?} ty={:?}/{:?} dist={dist} in_range={in_range} must={must_reach} value={value} score={score} ai={ai} me_ty={:?}",
-                                (self.owner_of(o), self.obj_number(o)),
-                                match o { Obj::Unit(x) => self.units[x].type_index, Obj::Building(_) => -1 },
-                                match o { Obj::Unit(x) => self.units[x].kind.domain, Obj::Building(_) => crate::territory::attrition::Domain::Land },
-                                self.units[me].kind.domain,
-                            );
-                        }
                         // `local_70`, seeded at 0 (`find_nearby_target@00648da0:232`) and taken past
                         // `jle` (`64987d`): a score of 0 — a candidate
                         // `compare_target` answered 0 for — is never the
