@@ -1076,16 +1076,6 @@ impl Sim {
             return;
         }
         let bit = Self::who_bit(self.units[u].owner);
-        if std::env::var_os("RON_PROBE_4838").is_some() {
-            let (who, o) = match t {
-                Obj::Unit(v) => (self.units[v].owner, i32::from(self.units[v].index)),
-                Obj::Building(b) => (self.buildings[b].owner, i32::from(self.buildings[b].index)),
-            };
-            eprintln!(
-                "PROBE4838 informer f{} caster {}/{} target {:?} {}/{}",
-                self.frame, self.units[u].owner, self.units[u].index, t, who, o
-            );
-        }
         match t {
             Obj::Unit(v) => self.units[v].infiltrated |= bit,
             Obj::Building(b) => self.buildings[b].infiltrated |= bit,
