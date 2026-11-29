@@ -250,7 +250,21 @@ impl Sim {
     /// which `Unit::do_cast`'s turn to its target is (item 3920,
     /// [`Sim::unit_set_angle_as`]). Every other `Unit::set_angle` call this
     /// crate makes, and `Guy::move`'s, pass zero.
+    #[track_caller]
     pub(crate) fn crew_des(&mut self, u: usize, from: Pos, angle: movement::Angle, snap: bool) {
+        if let Ok(spec) = std::env::var("RON_PROBE_CREW") {
+            let tag = format!("{}/{}@{}", self.units[u].owner, self.units[u].index, self.frame);
+            if spec.split(',').any(|s| s == tag) {
+                eprintln!(
+                    "PROBE crew_des {tag} from {:?} angle {} snap {snap} facing {} heading {} at {}",
+                    from,
+                    angle.0,
+                    self.units[u].movement.facing.0,
+                    self.units[u].movement.heading.0,
+                    std::panic::Location::caller()
+                );
+            }
+        }
         let bound = Pos::new(
             self.world.width() * world::UNITS_PER_CELL,
             self.world.height() * world::UNITS_PER_CELL,
