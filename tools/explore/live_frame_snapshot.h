@@ -12,7 +12,11 @@ IMPORT(u32, GetTickCount, (void));
 #endif
 #define FS_CHUNK (1024u*1024u)
 #define FS_MAX 8192u
+/* The copy budget; `--tracer-def FS_MS=30000u` widens it for a take on a loaded
+ * host (run1855, run1857: status 8, half the payload in 5,000 ms beside a gate). */
+#ifndef FS_MS
 #define FS_MS 5000u
+#endif
 #define FS_ANCHOR_CAP 524288u
 /* header: magic/version/phase/frame/trace_frame/thread/game/logger/main/observer,
  * stack low/high/begin/end/page/ranges/spans/bytes/anchors/anchor bytes,
