@@ -1016,7 +1016,6 @@ impl Sim {
     /// takes it, and it does not roll. That was East Indies 6571 — the
     /// crew's second `Unit::move_step+0x823` draw, and the difference is
     /// 720,896 of a turn, one unit on each axis of a (−48, −192) track.
-    #[track_caller]
     pub fn unit_set_angle(&mut self, u: usize, angle: Angle) {
         self.unit_set_angle_as(u, angle, false);
     }
@@ -1029,7 +1028,6 @@ impl Sim {
     /// `set_new_location(crew, des, 1)`) rather than telling it the point:
     /// run1514c's Scout crew stands on its rotated track the cast's first
     /// frame, `stopped` 1, and plays the cast's `ATTACK2` with guy 0.
-    #[track_caller]
     pub(crate) fn unit_set_angle_as(&mut self, u: usize, angle: Angle, snap: bool) {
         let turned = reversing(Angle(
             angle.0.wrapping_sub(self.units[u].movement.heading.0),
@@ -1085,7 +1083,6 @@ impl Sim {
     /// facing). The crew's own `set_angle(crew, des_angle, 1)` is
     /// [`Sim::crew_des`]'s snap, which writes the facing and not the
     /// crew's `last_angle` (item 4253, parked 4253a: no walk parts on it).
-    #[track_caller]
     pub(crate) fn guy_set_angle(&mut self, u: usize, angle: Angle, snap: bool) {
         if snap {
             let m = &mut self.units[u].movement;
