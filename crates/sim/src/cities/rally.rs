@@ -379,18 +379,21 @@ impl Sim {
     /// the dying unit's owner whose object's captain (vslot `0xe4`,
     /// `get_captain`: `o_up` to the top, a building its own number) is the
     /// dying unit's becomes **action 0 at the dying unit's position**
-    /// (`+0x10`/`+0x14`, decoded).
-    ///
-    /// SEAM: the other arm — the point renamed to the captain of the
-    /// hotkey group's new leader (`find_leader`, or `list[0]` for a group
-    /// of buildings), with `y` the owner — needs a hotkey group holding the
-    /// unit, and this crate keeps none: no command makes one, so the
-    /// successor is always −1.
+    /// (`+0x10`/`+0x14`, decoded) when `HotKeyGroups::kill` found no
+    /// successor, and otherwise stays action 3 and names the successor's
+    /// captain (vslot `0xe4`) with `y` the owner (item 4835,
+    /// [`Sim::hotkeys_kill`]): run1844's who=3 Barracks `3/2047` held
+    /// `(139, 3, 3)`, and when `3/139` (TI 230) closed on 17191 hot key 1's
+    /// slot 55 named `107`, theirs' `(107, 3, 3)` on 17192.
     pub(crate) fn replace_gather(&mut self, dying: usize) {
+        let successor = self.hotkeys_kill(dying);
         let who = self.units[dying].owner;
         let o = self.units[dying].index;
         let at = self.units[dying].pos;
         let captain = self.units[self.top_captain(dying)].index;
+        let renamed = successor
+            .and_then(|s| self.unit_by_o(who, s))
+            .map(|s| self.units[self.top_captain(s)].index);
         for b in 0..self.buildings.len() {
             if self.buildings[b].owner != who || self.buildings[b].gather.is_empty() {
                 continue;
@@ -412,7 +415,13 @@ impl Sim {
                 if self.units[self.top_captain(t)].index != captain {
                     continue;
                 }
-                self.buildings[b].gather[k] = GatherPoint { pos: at, action: 0 };
+                self.buildings[b].gather[k] = match renamed {
+                    Some(c) => GatherPoint {
+                        pos: crate::Pos::new(i32::from(c), i32::from(who)),
+                        action: 3,
+                    },
+                    None => GatherPoint { pos: at, action: 0 },
+                };
             }
         }
     }

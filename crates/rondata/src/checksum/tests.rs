@@ -263,7 +263,7 @@ fn range_values_require_matching_shapes_and_a_known_field() {
     let b = [5, 0, 0, 0, 7, 0, 0, 0, 0];
     assert_eq!(
         differing_fields("builds", "gather[k]", &a, &b),
-        [("gather[k]".into(), 4, 5)]
+        [("x".into(), 4, 5)]
     );
     assert!(differing_fields("builds", "gather[k]", &a, &b[..1]).is_empty());
     assert!(differing_fields("cities", "city_flags", &a[..2], &b[..2]).is_empty());

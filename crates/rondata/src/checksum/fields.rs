@@ -165,6 +165,18 @@ pub(crate) fn build_range_fields(field: &str, b: &[u8]) -> Vec<(String, i64)> {
             ("mtn".into(), i64::from(b[0] as i8)),
             ("cliff".into(), i64::from(b[1] as i8)),
         ],
+        // `GatherPoint`: `x`, `y`, `action` (item 4835).
+        "gather[k]" if b.len() == 9 => vec![
+            (
+                "x".into(),
+                i64::from(i32::from_le_bytes(b[0..4].try_into().unwrap())),
+            ),
+            (
+                "y".into(),
+                i64::from(i32::from_le_bytes(b[4..8].try_into().unwrap())),
+            ),
+            ("action".into(), i64::from(b[8])),
+        ],
         "gather_from[k]" => vec![
             (
                 "tx".into(),
