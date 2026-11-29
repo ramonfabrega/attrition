@@ -5142,6 +5142,85 @@ fn the_space_program_halves_an_aircraft_and_angkor_wat_takes_a_quarter_off_a_shi
     );
 }
 
+/// `TypeData::get_cost@00664090`'s trainer arm (`:313`–`319`, item 4857,
+/// `docs/RECGAME.md` §13.5): Angkor Wat takes `ANGKOR_SHIPS` off a unit
+/// trained at the Barracks, the Stable or the Auto Plant — by equality,
+/// so the Siege Factory's (`0x1ae`) takes nothing — and `TERRA_COTTA_COST`
+/// stands with no wonder test, 0 % as shipped. Iroquois `2/2003`'s
+/// Flamethrower on run1797's 5758 is the case: 80 food carried into the
+/// ramp as 60 on run1859's packet.
+///
+/// Made to fail once with the Angkor test removed (`tools/mutate.py`).
+#[test]
+fn angkor_wat_takes_a_quarter_off_a_barracks_stable_or_auto_plant_unit() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let mut tree = tech::TechTree::new();
+    let line: Vec<tech::TypeId> = (0..17)
+        .map(|i| tree.add(tech::TypeDef::building(&format!("WONDER{i}"))))
+        .collect();
+    while tree.types.len() < 0x1ab {
+        tree.add(tech::TypeDef::building("pad"));
+    }
+    let trainers: Vec<tech::TypeId> = ["BARRACKS", "STABLE", "AUTOPLANT", "SIEGEFACTORY"]
+        .iter()
+        .map(|n| tree.add(tech::TypeDef::building(n)))
+        .collect();
+    assert_eq!(trainers, [0x1ab, 0x1ac, 0x1ad, 0x1ae]);
+    let lines: Vec<tech::TypeId> = trainers
+        .iter()
+        .map(|&w| tree.add(tech::TypeDef::unit("u", tech::UnitTraits::default()).at(w)))
+        .collect();
+    tree.roles.wonder_line = line.clone();
+    sim.set_tech_tree(tree);
+    let mut w = bt(Ident::Temple, None, "jam", 4, 4, 420, 1200, 0);
+    w.ident = Ident::default();
+    w.wonder = true;
+    w.tree = Some(line[tech::wonder::ANGKOR_WAT]);
+    let angkor = sim.add_build_type(w);
+    let food = economy::Resource::Food;
+    let tys: Vec<usize> = lines
+        .iter()
+        .map(|&l| {
+            let mut u = citizen_type(t.village);
+            u.tree = Some(l);
+            u.price = crate::economy::cost::Price {
+                class: crate::economy::cost::RampClass::Military,
+                pop: 1,
+                ..crate::economy::cost::Price::free().with_base(food, 8)
+            };
+            sim.add_unit_type(u)
+        })
+        .collect();
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let arms = |sim: &Sim| -> Vec<[i32; 2]> {
+        tys.iter()
+            .map(|&ty| sim.trainer_wonder_discounts(0, ty))
+            .collect()
+    };
+    assert_eq!(arms(&sim), [[0, 0]; 4], "no Angkor held");
+    let b = sim.place_building(0, angkor, tile_pos(32, 25)).unwrap();
+    finish(&mut sim, b);
+    assert_eq!(
+        arms(&sim),
+        [[0, 25], [0, 25], [0, 25], [0, 0]],
+        "the Barracks, Stable and Auto Plant, not the Siege Factory"
+    );
+    assert_eq!(
+        sim.trainer_wonder_discounts(1, tys[0]),
+        [0, 0],
+        "who=1 holds none"
+    );
+    for &l in &lines {
+        sim.tech[0].tech[l] = true;
+    }
+    let paid: Vec<i32> = tys
+        .iter()
+        .map(|&ty| sim.price_of(0, ty)[food.index()])
+        .collect();
+    assert_eq!(paid, [60, 60, 60, 80], "80 less a quarter, the train arm");
+}
+
 #[test]
 fn a_garrisoned_city_is_emptied_rather_than_captured() {
     let mut sim = world_sim();

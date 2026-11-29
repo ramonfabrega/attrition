@@ -114,6 +114,38 @@ fn salt_cuts_a_tenth_before_the_ramp() {
     assert_eq!(both(4, true), [52, 35]);
 }
 
+/// **Angkor Wat takes a quarter off a Barracks unit before the ramp, and
+/// the ramp's ceiling stays the undiscounted base's** (item 4857,
+/// `docs/RECGAME.md` §13.5): Iroquois `2/2003` queues the Flamethrower
+/// (`8f/6m`, `1m/1f support`, `PROGRESSION 3`) on run1797's 5758 at
+/// 158/118, `(60 + 100, 45 + 75) × 99/100`; this crate without the arm
+/// charged 178/133. run1859's packet at 5757 carries 60 into the ramp and
+/// a cap of 100. The quarter taken after the ramp would make 133/99 and a
+/// cap off the discounted base 133/99 too; neither is the original's.
+#[test]
+fn angkor_cuts_a_quarter_before_the_ramp_under_the_undiscounted_cap() {
+    let flame = Price {
+        progression: Progression::PROGRESSIVE_BY_GROUP,
+        class: RampClass::Military,
+        pop: 1,
+        ..Price::free()
+            .with_base(Resource::Food, 8)
+            .with_base(Resource::Metal, 6)
+            .with_support(Resource::Metal, 1)
+            .with_support(Resource::Food, 1)
+    };
+    let m = |angkor| Modifiers {
+        trainer_wonders: [T.terra_cotta_cost, angkor],
+        late_discount: 1,
+        ..Modifiers::default()
+    };
+    let both = |angkor| {
+        [Resource::Food, Resource::Metal].map(|r| cost_of(&T, &flame, r, owned(23), &m(angkor)))
+    };
+    assert_eq!(both(0), [178, 133], "ours on 5758 before the arm");
+    assert_eq!(both(T.angkor_ships), [158, 118], "theirs on 5758");
+}
+
 /// **The rares' tail** (item 3343): `get_cost`'s shared tail takes
 /// Sugar's tenth off the food alone, after every other term (run978f's
 /// Enlightenment Age: 425 food after Science, 382 with Sugar, its 850
