@@ -3387,6 +3387,32 @@ mod tests {
     /// Red before item 4651's rows: 683 keys, 676 on the bay arm (528 of a
     /// held type, 148 of a held `GRAPH`) and 7 on the pivot arm. Keys outside
     /// every held family are printed as a census, not asserted.
+    /// Probe, item 4841: every release key of piece 224's `GRAPH` family.
+    #[test]
+    fn probe_4841_family_keys() {
+        let Ok(want) = std::env::var("RON_PROBE_4841") else { return };
+        let want: i32 = want.parse().unwrap();
+        let Some(inst) = crate::testenv::install() else { return };
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let units = inst.units().expect("unitrules.xml");
+        let graphs: Vec<String> = units.records.iter()
+            .map(|r| r.text("GRAPH").unwrap_or_default().trim().to_ascii_uppercase()).collect();
+        let g = graphs[(want % NUM_PIECES) as usize].clone();
+        for (&piece, slots) in &loaded.piece_releases {
+            if !(0..TOTAL_UNIT_PIECES - 6).contains(&piece) { continue; }
+            let b = piece % NUM_PIECES;
+            if graphs[b as usize] != g { continue; }
+            let plays = |anim: i8| loaded.piece_lengths.get(&piece).is_some_and(|l| l.contains_key(&anim));
+            let pivots = loaded.pivot_restrictions.get(&(b + 0x32)).map_or(0, |m| m.len() as i32);
+            for (&anim, rows) in slots {
+                for &(t, node, ..) in rows {
+                    let held = sim::data::launch::bay(piece, anim, t, node).is_some();
+                    eprintln!("KEY {piece} {node} {anim} {t} type {} graph {g} plays {} pivots {pivots} held {held}", b + 0x32, plays(anim));
+                }
+            }
+        }
+    }
+
     #[test]
     fn every_release_of_a_bay_piece_s_family_has_its_row() {
         let Some(inst) = crate::testenv::install() else {
