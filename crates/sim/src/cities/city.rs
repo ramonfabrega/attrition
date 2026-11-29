@@ -2785,40 +2785,11 @@ impl Sim {
     }
 
     /// `Object::die` on a building: close it and keep the slot while the
-    /// garrison streams out.
-    ///
-    /// **And while its rounds fly** (item 4839, `docs/RECGAME.md` §14.4):
-    /// `Object::die@00647080`'s tail is the same walk for every object it
-    /// closes — `hold_frames = max(hold_frames, 1, nuke_effect[0x108] + 1
-    /// + total_time − cur_time)` over the live rounds whose `+0x3c`/`+0x40`
-    /// name it — and a tower or a garrisoned city has rounds. The type's
-    /// `+0x1fc` gate is read as set, as for a unit
-    /// ([`Sim::hold_dead_slot`]).
+    /// garrison streams out, and while its rounds fly
+    /// ([`Sim::hold_dead_building`]).
     pub fn die_building(&mut self, b: usize) {
         self.close_building(b, false);
-        let (who, idx) = (self.buildings[b].owner, self.buildings[b].index);
-        let ammo: Vec<crate::combat::fight::DieAmmo> = self
-            .combat
-            .projectiles
-            .iter()
-            .filter(|p| p.shooter == Obj::Building(b))
-            .map(|p| crate::combat::fight::DieAmmo {
-                flags: 1,
-                who: i32::from(who),
-                idx: i32::from(idx),
-                total: p.total_time,
-                cur: p.cur_time,
-            })
-            .collect();
-        let hold = crate::combat::fight::die_hold_steps(
-            u16::try_from(self.buildings[b].hold_frames.clamp(0, 0xffff)).expect("clamped"),
-            who,
-            idx,
-            true,
-            Self::NUKE_SPREAD,
-            &ammo,
-        );
-        self.buildings[b].hold_frames = i32::from(hold);
+        self.hold_dead_building(b);
     } // twin of Wall::die
 
     /// `Build::close@00628980:183-187`: for any reason but 5 the cell under

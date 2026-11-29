@@ -2192,6 +2192,33 @@ impl Sim {
         self.units[i].hold_frames = i32::from(hold);
     }
 
+    /// **`Object::die@00647080`'s tail on a building** (item 4839,
+    /// `docs/RECGAME.md` §14.4): the same walk as [`Sim::hold_dead_slot`]'s
+    /// for every object `die` closes — `hold_frames = max(hold_frames, 1,
+    /// nuke_effect[0x108] + 1 + total_time − cur_time)` over the live rounds
+    /// whose `+0x3c`/`+0x40` name it — and a tower or a garrisoned city has
+    /// rounds. The type's `+0x1fc` gate is read as set, as for a unit. No
+    /// capture is known to reach it: built from the reading.
+    pub(crate) fn hold_dead_building(&mut self, b: usize) {
+        let (who, idx) = (self.buildings[b].owner, self.buildings[b].index);
+        let ammo: Vec<DieAmmo> = self
+            .combat
+            .projectiles
+            .iter()
+            .filter(|p| p.shooter == Obj::Building(b))
+            .map(|p| DieAmmo {
+                flags: 1,
+                who: i32::from(who),
+                idx: i32::from(idx),
+                total: p.total_time,
+                cur: p.cur_time,
+            })
+            .collect();
+        let held = u16::try_from(self.buildings[b].hold_frames.clamp(0, 0xffff)).expect("clamped");
+        let hold = die_hold_steps(held, who, idx, true, Self::NUKE_SPREAD, &ammo);
+        self.buildings[b].hold_frames = i32::from(hold);
+    }
+
     /// **`Object::close@00647160`'s hold**: the last write it makes to an
     /// object that was active, after `Objects::remove`, is
     /// `hold_frames = 0x1e` — on both of its arms, so on every close
