@@ -2060,9 +2060,16 @@ back to the camp for a 32-frame dump animation; a miner walks out once and
 stays; `all_gathering` staggers the return trips. **Three sync-stream
 draws** — `% 100 + 300` at `+0xcc3`, `% 50 + 100` at `+0xdad`, `% 200 + 400`
 at `+0x54b`. `WorldData::has_gather_access@
-006b4e50(tx, ty, who, 1, 0)`: the tile has `mask & 0x8000`, its `wdata` owner
-is −1/`who`/an ally, and at least one orthogonal neighbour is neither terrain
-class `(mask & 0x30) == 0x20` nor itself a resource tile (`& 0x4000`).
+006b4e50(tx, ty, who, 1, 0)`: the tile has `mask & 0x8000`, and at least one
+orthogonal neighbour is neither terrain class `(mask & 0x30) == 0x20` nor
+itself a resource tile (`& 0x4000`) **and stands in a cell whose `wdata`
+owner is −1/`who`/an ally**. ~~its `wdata` owner is −1/`who`/an ally~~ — that
+is the `param_4 = 0` arm (`total_gather_access`'s); with `param_4 = 1` the
+tile's own cell is never asked (`006b4e50`'s `param_4 != 0 ||` short-circuits
+it) and the owner test moves to each neighbour (item 4824, run1848: row 48's
+Citizen `0/6` on 11623 held (183, 176), whose one open neighbour (183, 175)
+lay in who=1's cell; theirs gave it up and took (186, 177), as ours now does,
+`Sim::has_gather_access_to_stand`). Diff-backed by row 48, whole to 12,001.
 
 **Five lines the implementation has drifted from, each caught by a
 differential check and never by a reading** (`docs/JOURNAL.md`, 2026-08-26,
