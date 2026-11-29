@@ -295,6 +295,15 @@ impl Sim {
         let Some(order) = self.units[u].orders.front().copied() else {
             return;
         };
+        if crate::orders::PROBE_4837.load(std::sync::atomic::Ordering::Relaxed)
+            && (self.units[u].owner, self.units[u].index) == (2, 117)
+        {
+            eprintln!(
+                "PROBE4837 kill_order {order:?} path {:?}\n{}",
+                &*self.units[u].path,
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         // Before the teardown: a dying **move** carries the mirror its
         // formation was laid out with, and the group's leader hands it back
         // (`docs/GROUPS.md` §6.3). This is the write that makes a group's
