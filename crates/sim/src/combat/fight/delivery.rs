@@ -2192,6 +2192,33 @@ impl Sim {
         self.units[i].hold_frames = i32::from(hold);
     }
 
+    /// **`Object::die@00647080`'s tail on a building** (item 4839,
+    /// `docs/RECGAME.md` §14.4): the same walk as [`Sim::hold_dead_slot`]'s
+    /// for every object `die` closes — `hold_frames = max(hold_frames, 1,
+    /// nuke_effect[0x108] + 1 + total_time − cur_time)` over the live rounds
+    /// whose `+0x3c`/`+0x40` name it — and a tower or a garrisoned city has
+    /// rounds. The type's `+0x1fc` gate is read as set, as for a unit. No
+    /// capture is known to reach it: built from the reading.
+    pub(crate) fn hold_dead_building(&mut self, b: usize) {
+        let (who, idx) = (self.buildings[b].owner, self.buildings[b].index);
+        let ammo: Vec<DieAmmo> = self
+            .combat
+            .projectiles
+            .iter()
+            .filter(|p| p.shooter == Obj::Building(b))
+            .map(|p| DieAmmo {
+                flags: 1,
+                who: i32::from(who),
+                idx: i32::from(idx),
+                total: p.total_time,
+                cur: p.cur_time,
+            })
+            .collect();
+        let held = u16::try_from(self.buildings[b].hold_frames.clamp(0, 0xffff)).expect("clamped");
+        let hold = die_hold_steps(held, who, idx, true, Self::NUKE_SPREAD, &ammo);
+        self.buildings[b].hold_frames = i32::from(hold);
+    }
+
     /// **`Object::close@00647160`'s hold**: the last write it makes to an
     /// object that was active, after `Objects::remove`, is
     /// `hold_frames = 0x1e` — on both of its arms, so on every close
@@ -2222,6 +2249,17 @@ impl Sim {
     /// its round in the air is live and off the map, and is not bumped:
     /// on run1840's 3112 who=1's Elite Javelineers `1/72` and `1/73` board
     /// `1/112` with rounds in flight, `hold_frames` theirs 0.
+    ///
+    /// **A building's slot too, and a landed round's** (item 4839,
+    /// `docs/RECGAME.md` §14.4): the bump reads `objects[+0x3c][+0x40]`,
+    /// whatever kind sits there, and it runs ahead of the `flags & 2` test,
+    /// so a round that has landed bumps its shooter until its `+0x24`
+    /// reaches 200 and the record is dropped. Row 88's city `2/2032`
+    /// (Village, uid 148), closed on 4884, has one of its arrows on the
+    /// list at `+0x24` 137 on run1858's packet at 4950 and `+0x32` 93,
+    /// where `2/2037` (type 113), closed on the same frame, reads 0. So
+    /// theirs' who=2 Village placed on 4952 takes 2037, and ours, with
+    /// no bump on a building, took 2032.
     pub(crate) fn hold_frames_tick(&mut self) {
         for k in 0..self.combat.projectiles.len() {
             // A crash round bumps its own plane's slot in its step
@@ -2229,12 +2267,19 @@ impl Sim {
             if self.combat.projectiles[k].crash.is_some() {
                 continue;
             }
-            let Obj::Unit(s) = self.combat.projectiles[k].shooter else {
-                continue;
-            };
-            if !self.slot_live(Obj::Unit(s)) {
-                self.units[s].hold_frames += 1;
-            }
+            self.bump_dead_shooter(self.combat.projectiles[k].shooter);
+        }
+    }
+
+    /// `Ammo::inc_time`'s `incw 0x32` on its shooter's slot when the
+    /// slot's `flags & 1` is clear — a unit's or a building's.
+    pub(crate) fn bump_dead_shooter(&mut self, shooter: Obj) {
+        if self.slot_live(shooter) {
+            return;
+        }
+        match shooter {
+            Obj::Unit(s) => self.units[s].hold_frames += 1,
+            Obj::Building(b) => self.buildings[b].hold_frames += 1,
         }
     }
 

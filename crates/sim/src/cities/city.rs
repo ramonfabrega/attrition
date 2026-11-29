@@ -2785,11 +2785,11 @@ impl Sim {
     }
 
     /// `Object::die` on a building: close it and keep the slot while the
-    /// garrison streams out.
+    /// garrison streams out, and while its rounds fly
+    /// ([`Sim::hold_dead_building`]).
     pub fn die_building(&mut self, b: usize) {
         self.close_building(b, false);
-        let bd = &mut self.buildings[b];
-        bd.hold_frames = bd.hold_frames.max(1);
+        self.hold_dead_building(b);
     } // twin of Wall::die
 
     /// `Build::close@00628980:183-187`: for any reason but 5 the cell under
