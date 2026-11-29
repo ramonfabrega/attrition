@@ -274,7 +274,7 @@ impl crate::Sim {
 
         // `local_34 == 0xc` (`6015ea`): an asker whose activity is a
         // GUARD order is not moved at all — [`Sim::attack_pos_refused`].
-        if self.attack_pos_refused(u, target) {
+        if self.guard_activity(u).is_some() {
             return None;
         }
 
@@ -300,9 +300,29 @@ impl crate::Sim {
     /// guard's head mid-attack is the `ATTACK`: French East Indies' Elite
     /// Pikeman `1/115` on 17318 chased the Village `0/2000` from 1,948
     /// units off, where the original's dropped it and stood on its post.
+    ///
+    /// **A ring walk that finds no spot is the same `return 0`** (item
+    /// 4815, `docs/COMBAT.md` §17.9): the building half's loop ends at
+    /// `6027af`, and a best index still negative (`-0x30`) jumps to
+    /// `602ba2`, the unit tail's own block — the target's point in the
+    /// out-parameters and **0** unless the current attack is mandatory
+    /// (`602be5`) and the target stands at least [`melee_far`] off
+    /// (`602c1e`). It is not the `return 1` at the target's point this
+    /// crate read it as. run1854's packet (logger frame 10437) runs
+    /// Objects::process_all to the Phalanx `2/219` (TI 133, land) mirroring
+    /// its captain's Capital `1/2044` on row 48: `find_attack_pos(2044, 1,
+    /// 0)` walks no clear candidate, makes no draw and leaves at `601604`
+    /// with 0, and `fight` takes `find_new_target(NULL, 0)`, which kills
+    /// the attack: `[ATTACK_TO]` on 10438, where ours walked at the
+    /// Capital. SEAM: the mandatory far arm's `find_nearby_spot` round the
+    /// footprint (`602c24`) and its domain returns; such an attack walks at
+    /// the target's point here.
     pub(crate) fn attack_pos_refused(&mut self, u: usize, target: Obj) -> bool {
         match target {
-            Obj::Building(_) => self.guard_activity(u).is_some(),
+            Obj::Building(_) => {
+                self.guard_activity(u).is_some()
+                    || !self.ordered_attack_is_far(u, self.pos_of(target))
+            }
             Obj::Unit(t) => self.melee_slots_refused(u, t) || self.chase_tail_refused(u, t),
         }
     }
@@ -335,11 +355,16 @@ impl crate::Sim {
     }
 
     fn ordered_chase_is_far(&self, u: usize, t: usize) -> bool {
+        self.ordered_attack_is_far(u, self.units[t].pos)
+    }
+
+    /// `602bdf`–`602c1e`: the current order a mandatory `ATTACK`
+    /// (`local_38`) and the target's point `at` at least [`melee_far`]
+    /// from the asker.
+    fn ordered_attack_is_far(&self, u: usize, at: Pos) -> bool {
         matches!(self.current_order(u).map(|o| &o.body), Some(crate::orders::Body::Attack(a)) if a.mandatory)
-            && vector_dist(
-                self.units[t].pos.x - self.units[u].pos.x,
-                self.units[t].pos.y - self.units[u].pos.y,
-            ) >= melee_far(self.max_range_of(Obj::Unit(u)))
+            && vector_dist(at.x - self.units[u].pos.x, at.y - self.units[u].pos.y)
+                >= melee_far(self.max_range_of(Obj::Unit(u)))
     }
 
     /// **`find_attack_pos`'s melee `return 0`** (`601803`–`601938`, item

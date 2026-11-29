@@ -2698,6 +2698,50 @@ Not established:
 - The `-1` when `get_tregion` itself answers none: ours then passes no
   region, which is the original's only if its lookup answers `-1` there.
 
+## 17.9 A building's ring that holds no spot is a refusal (item 4815)
+
+The building half's loop ends at `6027af`: `-0x30`, the best candidate's
+index, still negative means the ring walk found no clear spot, and `js`
+goes to `602ba2`. That is the unit tail's own block (`602b9f`–`602c1e`,
+`docs/AI.md` §304): the target's point goes into the out-parameters, and
+the function returns **0** at `601604` unless `local_38` (`-0x34`, the
+head `ATTACK`'s `mandatory` byte) is set (`602be5`) and the target stands
+at least `local_48` (`-0x44`, `melee_far`) from the asker (`602c1e`). This
+crate read a ring walk that finds nothing as `return 1` at the target's
+point, and `fight`'s chase walked there. Now `Sim::attack_pos_refused`'s
+building arm is the guard's refusal (§17's `6015ea`) or this tail.
+`fight` then takes `5fe3f8`, `find_new_target(NULL, 0)`, which kills an
+`ATTACK` on the same target again (`Sim::chase_refused`).
+
+The group callers already read `None` as 0 (`find_attack_pos(..).is_some()`
+in `groups/attack_view.rs`). The only callers that walked at the target's
+point were `fight`'s chase and the siege unpack's spot (`orders/attack.rs`).
+
+**Established on a packet.** run1854 (`RON_STATE_FRAME=10437`, row 48's
+file) runs `Objects::process_all` under `step4.py`. The draws come out in
+the order of theirs' trace on that tick. The Phalanx `2/219` (TI 133,
+land), follower of `2/218`, mirrors its captain's Capital `1/2044` (both
+`valid_target` calls answer 1). `find_attack_pos(2044, 1, 0)` passes
+`60194a` (not a guard), finds no candidate, makes no draw, and leaves
+through `602ba2` and `602bdf` to `601604` with 0. `fight+0xf33` calls
+`find_new_target(NULL, 0)`, whose `kill_current_order` (`+0xff`) drops
+the `ATTACK`, and `fight+0xfd7` drops the order after it. The queue ends
+`[ATTACK_TO]`, as theirs' dump prints on 10438. **Diff-backed** on row 48
+(`docs/RECGAME.md` §14.3).
+
+Not established:
+
+- **The mandatory far arm for a building** (`602c24`):
+  `UnitType::find_nearby_spot` round the footprint at the target type's
+  `+0x234`, the snap to the asker's cell offset, and the three domain
+  returns. A mandatory attack whose building ring holds no spot still
+  walks at the target's point here.
+- **Why the ring holds no spot for `2/219` on the whole tick when it does
+  on the unit alone.** Run alone on the packet, `2/219`'s tick finds
+  (17736, 13416) with one draw. The units ahead of it in the loop change
+  what its ring sees. Ours finds none on the tick, as theirs does, and
+  no row parts on it.
+
 ---
 
 ## 18. The engagement frame, read off the golden record (item 384, 2026-09-18)
