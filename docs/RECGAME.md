@@ -844,6 +844,12 @@ on 17342. *Diff-backed* by the lines and
 world 17237 → 17344; first parting ammo 17281, draws stand.
 [Bribe](journal/2026-11-29-item-4838.md)
 
+**The Mortar fires from its bay** (item 4841): `2/90` (TI 274, piece
+224) had no row and left its square. Two keys swept on run1579: range 7
+`launch` (14376, 39480)|(14363, 39450) → as theirs on 17281, `sz` 414.
+Ammo 17281 → 17343; first parting units 17342, draws stand.
+[Mortar](journal/2026-11-29-item-4841.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte
