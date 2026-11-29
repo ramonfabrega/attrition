@@ -1001,12 +1001,18 @@ impl Sim {
     /// `ObjectData::damage` and `+0x38` its `healing`; `role & 0x10` is
     /// the scout bit the think tail reads too. So **a damaged foot or
     /// mounted unit standing inside one of its own cities' radius stays
-    /// there** and everything else joins.
+    /// there**, and so does **any damaged unit there whose heal clock is
+    /// running** (`healing != 0`, `5f5d1c`..`5f5d3f`), and everything else
+    /// joins. The clock is read after this frame's own count-down and heal
+    /// (`Unit::process@00610bc0:69`–`71`, then `process_healing`, both
+    /// ahead of the think), so a unit a city healed this frame stays.
+    /// Row 53's damaged Catapult `1/68` (TI 265, land, neither foot nor
+    /// mounted) at home, `healing` 20, stayed on 11772's tick in theirs
+    /// and searched (`near_o` 323); ours, reading the masks alone, joined
+    /// army 1 (item 4848, `docs/RECGAME.md` §13.2).
     ///
-    /// Three things in the head are seams: `leader_flags2 & 8`, which no
-    /// capture sets; `ObjectData::healing`, which this crate does not
-    /// carry (it only widens the stay-and-heal arm, and only for a
-    /// damaged unit that is neither foot nor mounted); and the
+    /// Two things in the head are seams: `leader_flags2 & 8`, which no
+    /// capture sets; and the
     /// `find_city` whose answer the original **discards** — `local_10` is
     /// written 1 before the call, and the only reader of the call would
     /// be that variable. The tail's `go_to_city` walk, which that
@@ -1038,7 +1044,8 @@ impl Sim {
         let home = self.think_attack_home(u);
         if home
             && self.units[u].health < self.units[u].max_health
-            && self.tables.unit_types[t].combat.obj_masks & (mask::FOOT | mask::MOUNTED) != 0
+            && (self.tables.unit_types[t].combat.obj_masks & (mask::FOOT | mask::MOUNTED) != 0
+                || self.units[u].healing != 0)
         {
             return None;
         }

@@ -1291,6 +1291,46 @@ fn think_attack_s_head_joins_a_military_unit_and_leaves_an_armed_citizen() {
         sim.think_attack_join_army(c).is_some(),
         "the stay-and-heal arm is the city radius', not the damage's alone"
     );
+
+    // **The heal clock's leg** (item 4848, `5f5d1c`..`5f5d3f`): a
+    // damaged unit that is neither foot nor mounted — row 53's Catapult
+    // `1/68` — joins at home with its clock stopped, and stays while a
+    // heal has it running.
+    let engine = sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        combat: crate::combat::Profile {
+            attack: 15,
+            uber_size: 1,
+            ..crate::combat::Profile::default()
+        },
+        cols: crate::ai::ai_load::UnitCols {
+            role: role::ROLE_MILITARY,
+            ..crate::ai::ai_load::UnitCols::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let q = Pos::new(0x1800, 0x1800);
+    sim.world.set_owner(
+        q.cell(),
+        crate::world::Owner::Player(1),
+        crate::world::Owner::None,
+    );
+    sim.world
+        .set_tile_mask(q.tile(), crate::world::tile::CITY_RADIUS);
+    let healing = put(&mut sim, 1, engine, q);
+    sim.units[healing].health -= 1;
+    sim.units[healing].healing = 20;
+    assert_eq!(
+        sim.think_attack_join_army(healing),
+        None,
+        "a damaged engine at home with its heal clock running stays"
+    );
+    let idle = put(&mut sim, 1, engine, q);
+    sim.units[idle].health -= 1;
+    assert!(
+        sim.think_attack_join_army(idle).is_some(),
+        "the same engine with its clock stopped joins: the masks alone do not hold it"
+    );
 }
 
 /// `think_attack`'s tail, each arm made to fail: the nearer city wins
