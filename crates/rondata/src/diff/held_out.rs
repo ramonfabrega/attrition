@@ -18777,21 +18777,28 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // record 0 `cur_anim` ours 17 -> theirs 19 on 9578). The first
         // parting 9578 -> 10819 (units, guys, world); deaths 10,684 ->
         // 10,833, first 9578 -> 10833.
+        // Item 4847: `Objects::find_free@0065ad60` reads a number's one
+        // object, ours its latest occupant. who=1's Volksgrenadier `1/16`
+        // (TI 109, land), regrown into 16 on 9218 and dead again, frees
+        // it; who=1's Infantry (TI 102, land) is born into it on 10819
+        // (units record `o` ours 38 -> theirs 16, at (19458, 26741)). The
+        // first parting 10819 -> 11054 (units, groups); every line
+        // further, units 10,819 -> 11,054, deaths 10,833 -> 11,150.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10819, 10900, 12001, 10868, 10833, 10834, 10819, 10885, 10966, 12001, 12001, 10858,
+                11054, 11128, 12001, 11143, 11150, 11054, 11055, 11151, 11176, 12001, 12001, 11056,
             ],
             first: &[
-                ("units", (10819, Some(1856865340), 4113400840)),
-                ("builds", (10878, Some(1987938097), 731874630)),
-                ("ammo", (10826, Some(4198638851), 4156826861)),
-                ("deaths", (10833, Some(3209906091), 3142141845)),
-                ("groups", (10820, Some(4019891585), 4222791019)),
-                ("guys", (10819, Some(1222476162), 51806592)),
-                ("leaders", (10885, Some(312932694), 3482188116)),
-                ("cities", (10923, Some(3464393333), 4197348005)),
-                ("world", (10819, Some(1534839511), 2793458369)),
+                ("units", (11054, Some(2033057176), 1643716817)),
+                ("builds", (11070, Some(2007140971), 3851455082)),
+                ("ammo", (11143, Some(613298785), 2886284200)),
+                ("deaths", (11150, Some(2089857331), 2094248244)),
+                ("groups", (11054, Some(912245032), 2944123505)),
+                ("guys", (11055, Some(3908206256), 342195649)),
+                ("leaders", (11151, Some(1957357519), 4119782741)),
+                ("cities", (11176, Some(639529533), 638874173)),
+                ("world", (11055, Some(1260605588), 2127188186)),
             ],
             over: None,
         }),
