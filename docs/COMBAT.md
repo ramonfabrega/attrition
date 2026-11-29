@@ -5770,8 +5770,8 @@ pair (the same test, over 909 blocks).
 which is read off the dump rather than the code~~ — struck by item 465;
 the `oxx` pair is group-wide and its reading is `docs/ORDERS.md` §16's.
 
-**Not established.** The packing latch `local_8` and the `unit_flags & 4`
-packer arm are unmodelled. ~~and so are the hero and supply rings — the
+**Not established.** ~~The packing latch `local_8` and the `unit_flags & 4`
+packer arm are unmodelled.~~ Built by item 4860. ~~and so are the hero and supply rings — the
 latter need `is_hero`/`is_supply` and the attacker's vslot `+0x130`, and
 no capture on disk has either unit taking a hit.~~ Built by item 4005
 (§34.6). The group arm at the head
