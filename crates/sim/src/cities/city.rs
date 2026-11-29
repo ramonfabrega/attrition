@@ -3583,6 +3583,9 @@ impl Sim {
         } else {
             0
         };
+        if std::env::var_os("RON_PROBE_4849").is_some() {
+            eprintln!("PROBE4849 kill frame={} b={b} killer={killer} owner={owner} g={g} v={v} hero={hero}", self.frame);
+        }
         if no.russians && self.tables.tuning.russian_plunder_steal != 0 && killer != owner {
             self.economy.ledgers[owner as usize].bucket[g] += v;
             self.economy.ledgers[killer as usize].bucket[g] += hero;
