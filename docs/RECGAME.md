@@ -2465,19 +2465,29 @@ prints the constructor's members as `_padding_`, so the listing settles
 them. Seen red: with `support_cost` at −1 too, 0 of 48, +0xfc ours `0xff`
 and theirs `0x00`.
 
-**The techs, next** (looked at, not built). `TechType::init@0066c7b0`
-writes `type`, the name, `grid_x`/`grid_y`, `preq[0..3]` and `show[2]`
-through `tech_key`, `age`, `job_time` = `res_time` = `JOB_TIME`, `COST`
-and `TRIBE_MASK` (by `String::binary`). It zeroes `ai` (`short[11]`) and
-`leader_off`, and sets `where` to −1. But the recordings hold `where`
-`0x1b3` and `cat` 3 on every age, non-zero `ai` and `leader_off`, and, on
-the library techs, eight `alternate_name`s, the line's per-age names
-(`Written Word`, `Education`, … `Nuclear Physics`). So every one of those
-has a writer outside `TechType::init`, and finding those writers is the
-techs' first reading. **The goods** go through `GoodType` over the same
+~~**The techs, next** (looked at, not built).~~ Read and built: §16.4. **The goods** go through `GoodType` over the same
 `ObjectType` defaults the item takes, plus a 68-byte tail.
 
 **Diff-backed**: the spells' and the item's bytes, on 48 of 48.
 **Not established**: the decompile prints `unit_key`'s loop bound as
 `0x192`, not `0x19e`. No spell names one of the twelve units in between,
 so the diff cannot tell, and the listing was not read.
+
+### 16.4 The techs, all but `ai` (item 4816, 2026-11-28)
+
+**Equal on 48 of 48 outside `ai[11]`**, which parts on all 85
+(`the_techs_part_only_on_ai`). The counter is unmoved: a class counts whole.
+`rules_section::techs` follows `Types::init@00669cc0`'s writers:
+`TechType::init@0066c7b0` over `techrules.xml` (it zeroes `ai` and
+`leader_off`; `display_name` is `NAME`); then `alternatenames.xml`'s 28
+`EPOCHTYPE`s, in file order, give techs `0x227..0x243` their eight `STRING`s;
+then `TechType::set_research@0066cba0` sets `where` to `WHERE` by `build_key`
+and `cat` to 3, or for an epoch tech its line `(index − 0x227) / 7` mapped
+0, 1, 2, 3 → 3, 2, 1, 0. Seen red: with `cat` 3 on line 1, 0 of 48, techs +3826
+ours 3 and theirs 2. `leader_off`'s only other writer is
+`TechType::set_disabled@0066c310`, reached from scenarios alone.
+
+**Not built**: `TechType::compute_ai_values@0066cdc0`'s sums over units,
+buildings, techs, goods, spells and bonuses, carried into the preqs by
+`add_preq_ai`. Its terms and the value diff are in the item's journal.
+**Diff-backed**: every byte but `ai`.
