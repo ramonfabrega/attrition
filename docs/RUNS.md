@@ -42827,3 +42827,31 @@ trace tick 4582, which makes state 4583 (`docs/EMULATOR.md` §8; item 4654's cor
   45 food sells, 50 timber and 2 metal buys; `need` food 120, timber 5130, wealth 175, knowledge 6740, metal 260.
 - Filed with `filerun.py run1852 heldout6-row133-packet4582`: `gamelog-run1852-heldout6-row133-packet4582.txt`,
   7,541,643 bytes; `rontrace-run1852.log`, 257,548,256 bytes.
+
+## run1854 — parity held out, seventh battery, row 48's file to 10,444, a packet at logger frame 10437 (2026-11-28, item 4815, `att-4815`)
+
+`docs/RECGAME.md` §14.3; `docs/COMBAT.md` §17.9 (the leaf is `docs/journal/2026-11-28-item-4815.md`). **What the disk
+could not answer**: run1848's ranges print `2/219`'s queue on 10438, never `valid_target`'s answer, `find_attack_pos`'s
+return or which of `fight`'s kills ran. The take: `TMPDIR=<fresh> RON_LANE_WAIT=7200 zsh tools/gamelog/viadriver.sh
+tools/explore/golden_capture.sh ~/ron-golden/run1854 --recording ~/ron-golden/recordings/item4600-row048-12000.rcx
+--end-frame 10444 --allow-early-end --cover cover=1 --log-window 10432 10442 --detail end:MISC --timeout 1800
+--stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=10437 --tracer-def
+"RON_STATE_PLAN=\"$P/plan.h\""`, `P=~/ron-data/lab-experiments/2026-09-23-item-597/plan` exported. Pool lane 1,
+launched 19:22:13 −05:00, exited 19:35:02: **769.4 s**, exit 0, `success`, no page fault, no relaunch, `last_frame`
+10444, seed 12345, map 7; the recording's SHA-256 is run1806's (`494d1441…`). `df -g ~` read 40 GB free before it and
+57 after filing. The lane was free.
+- **The packet**: `frame_snapshot.py ~/ron-golden/run1854/map-7 $P/plan.json` verified frame 10437 (trace frame
+  10436), the logger return and the completion receipt. `frame-snapshot.bin`, 881,663,708 bytes, SHA-256
+  `45aca3be57337c73a7562ad87896c1129644e0aa9338be2ff82dabe6fe0db35d`. `units.lists` at `0xc0aec0`, `objects` at
+  `*0xc0618c + 0x14`. `2/219` at `0x3497b174`, `2/218` at `0x3497b004`, the Capital `1/2044` at `0x1619d294`, the
+  corpse `1/119` at `0x164831fc` (flags 0, `+0x30` still 155).
+- **`step4.py <exe> <packet> --entry 65dce0`** (`Objects::process_all`, 6.9 M instructions): its draws come out in
+  the trace's order (`report.py draws 10437`). In `2/219`'s `Unit::process` (#389): `repath+0x1ea` kills the leg; the
+  mirror's `valid_target(2044, 1)` and `:196`'s answer 1; `find_attack_pos(2044, 1, 0)` returns **0** at `5fe184`
+  through `60194a`, `6027b4`, `602ba2`, `602bdf` and `601604`, with no draw; `find_new_target(NULL, 0)` from
+  `fight+0xf33` kills the `ATTACK` (`+0xff`), and `fight+0xfd7` kills the order after it. The queue ends `[ATTACK_TO]`
+  at (10680, 12888). `2/219`'s tick entered alone (`--entry 610bc0 --this 3497b174`) walks a ring and draws once,
+  which the real tick does not. `Armies::process_all` does nothing on the tick (734 instructions). Scratch:
+  `~/ron-data/lab-experiments/2026-11-28-item-4815/`.
+- Filed with `filerun.py run1854 heldout7-row048-packet10437`: `gamelog-run1854-heldout7-row048-packet10437.txt`,
+  2,889 bytes; `rontrace-run1854.log`, 690,527,232 bytes.
