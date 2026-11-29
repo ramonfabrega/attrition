@@ -349,11 +349,11 @@ fn iroquois_enlightenment_pair_run1320_s_closing_window_is_widened_whole() {
             .collect::<std::collections::BTreeSet<_>>()
             .into_iter()
             .collect::<Vec<_>>(),
-        [
-            "4983 1/2005 queue:queue[2].cost[0]",
-            "5064 1/2005 queue:queue[1].cost[0]",
-        ],
-        "the only object rows: a price"
+        // Item 4854: none. TypeIndex 555 is an epoch and who=1 holds
+        // Versailles: `get_cost`'s Versailles term (`0x666a2b`) halves its
+        // wealth, 500 -> 250, theirs' price on both blocks.
+        Vec::<String>::new(),
+        "no object row parts: the price was Versailles'"
     );
     // Item 3958: the cloak's rows of `docs/AI.md` §402 part nothing here
     // once ported — 27 `land_cloak` rows on units leaving a building or a
@@ -361,7 +361,9 @@ fn iroquois_enlightenment_pair_run1320_s_closing_window_is_widened_whole() {
     // `1/15`'s Ambush on 4889 and seven Transport Galleons in its aura from
     // 4895 (the hero arm), all agree; 131 stands.
     // Item 4435: 131 -> 91, a transport's birth `form` 0, `Unit::init`'s (`transport_boat`).
-    pin_eq!(w.firsts.len(), 91, "run1320 baseline");
+    // Item 4854: 91 -> 88, the two `1/2005` prices and who=1's wealth
+    // agreeing under the Versailles term.
+    pin_eq!(w.firsts.len(), 88, "run1320 baseline");
     // **Every round, both directions**: 940 round-blocks a side, and none
     // parts — the Musketeers' (`1/73`..`1/75`, piece 1457) among them,
     // which left the figure's own point before item 3655's bays.
