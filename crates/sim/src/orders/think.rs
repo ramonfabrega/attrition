@@ -1794,9 +1794,19 @@ impl Sim {
         if matches!(self.units[u].type_index, 0x34 | 0x35) {
             return false;
         }
-        // A **human's** arm here is `(was_builder or stance ∈ {1, 2}) and
-        // find_repair_spot()`; the function is built (item 3187) but this
-        // human call is left unwired (`docs/ORDERS.md` §5.9).
+        // **A human's repair arm** (`think_peasant@005f5760:112`–`:117`):
+        // `(was_builder or stance ∈ {1, 2}) and find_repair_spot()` returns
+        // 1 *ahead of* the `& 0xfffffbff` below, so a human builder that
+        // finds a damaged building keeps "has been a builder" (item 4859,
+        // `docs/RECGAME.md` §7.1: the 2017 sample's Citizen `3/178`, TI 50,
+        // land, on 17679 takes `MOVE_TO` (21240, 34728) and `REPAIR` on
+        // `3/2073` in theirs, `unit_masks` 1034, where ours cleared it to 10).
+        if !ai
+            && (self.units[u].was_builder || stance == 1 || stance == 2)
+            && self.find_repair_spot(u)
+        {
+            return true;
+        }
         self.units[u].was_builder = false;
         if !ai {
             return false;
