@@ -225,3 +225,61 @@ fn a_living_target_out_of_sight_keeps_the_chase() {
     assert!(chase(false), "a living target out of sight ended the chase");
     assert!(!chase(true), "a dead target kept the chase");
 }
+
+/// **A refused chase's walk home is no action** (`Unit::fight@005fd4d0`
+/// `:1088`, `add_move_order(post, 1, 0, QUEUE_NEW, …)`: `param_3` the mode,
+/// `param_4` the action bit; item 4842, `docs/RECGAME.md` §13.2). A
+/// `DEFENSIVE` melee unit on its post whose search re-finds the target
+/// the refused chase was on kills the attack and, with nothing left,
+/// walks to the post with `flags` 8 — `POST` alone. run1847's Inti
+/// Clubmen `1/132` (TI 91, land) on 6751: theirs 8, ours 12 before.
+///
+/// Made to fail with the walk's action bit set: `flags` 12.
+#[test]
+fn a_refused_chase_walks_home_with_no_action_bit() {
+    let mut sim = Sim::new(crate::core::tuning::Tuning::RON, World::new(60, 60), 2);
+    sim.leaders.at_war[0][1] = true;
+    sim.leaders.at_war[1][0] = true;
+    let ty = sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        combat: Profile {
+            attack: 15,
+            max_range: 0,
+            uber_size: 1,
+            ..Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let put = |sim: &mut Sim, who: Player, index: i16, p: Pos| {
+        let mut u = crate::Unit::new(who, index, p, 100);
+        u.ty = Some(ty);
+        u.on_map = true;
+        u.kind = sim.tables.unit_types[ty].kind;
+        sim.add_unit(u)
+    };
+    let c = 30 * 0x300 + 0x198;
+    let post = Pos::new(c, c);
+    let me = put(&mut sim, 1, 1, post);
+    let foe = put(&mut sim, 0, 5, Pos::new(c + 3 * 0xc0, c));
+    sim.units[me].combat.stance = crate::combat::Stance::Defensive;
+    sim.add_attack_order(me, Obj::Unit(foe), QueuePos::First, false, false);
+    if let Some(Order {
+        body: Body::Attack(a),
+        ..
+    }) = sim.units[me].orders.front_mut()
+    {
+        a.defensive = true;
+        a.def = Some(post);
+    }
+    sim.chase_refused(me, Obj::Unit(foe));
+    let orders: Vec<(u8, u8)> = sim.units[me]
+        .orders
+        .iter()
+        .map(|o| (o.index(), o.flags))
+        .collect();
+    assert_eq!(
+        orders,
+        [(index::MOVE_TO, flag::POST)],
+        "the walk home, flagged POST and not ACTION"
+    );
+}

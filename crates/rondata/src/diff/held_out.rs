@@ -9356,6 +9356,90 @@ pub(crate) mod tests {
             }
         }
     }
+    /// **Row 93's Flak dies by a Sniper with the sabotage's death** (item
+    /// 4843, `docs/RECGAME.md` §13.3): run1799, the ranges take of row
+    /// 93's file. who=1's Flak `1/94` (TI 283, land, objmask `VEHICLE`)
+    /// is shot by a Sniper's cast in the tick to 9578 (`first_frame` 9577); `cast_sabotage@006720e0`'s unit
+    /// arm reads the target's `has_objmask(0x200000)` and calls
+    /// `Unit::die(3, −1, 0)`, so its `DEATH_OBJS` record's `cur_anim` is
+    /// 19 on the even roll. Every line's ranges on 9577 to 9579, ours
+    /// against theirs, byte for byte: red on the tree before the fix at
+    /// deaths range 1, record 0, on 9578 (`cur_anim` ours 17, theirs 19).
+    #[test]
+    fn row_93_s_flak_dies_by_a_sniper_with_the_sabotage_s_death_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let map = home.join("ron-golden/run1799/map-14");
+        let Some(ranges) = crate::testenv::experiment(&map, "rontrace.ranges") else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 9577i64..=9579 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for (li, line) in lines.iter().enumerate() {
+                let name = crate::checksum::CHECKSUM_LINES[li].0;
+                let Some(ours) = line.as_ref() else {
+                    continue;
+                };
+                let theirs: Vec<_> = all.iter().filter(|r| usize::from(r.line) == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (j, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {j} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+            let s = &built.sim;
+            if state == 9577 {
+                let u = s.unit_by_o(1, 94).expect("1/94");
+                let ty = s.units[u].ty.expect("a type");
+                assert_eq!(
+                    (
+                        s.tables.unit_types[ty].type_index,
+                        s.units[u].kind.domain,
+                        s.tables.unit_types[ty].combat.obj_masks & sim::combat::mask::VEHICLE != 0,
+                    ),
+                    (283, sim::territory::attrition::Domain::Land, true),
+                    "1/94 is a Flak, a vehicle"
+                );
+            }
+            if state >= 9578 {
+                let d = s
+                    .combat
+                    .deaths
+                    .iter()
+                    .rfind(|d| (d.who, d.o) == (1, 94))
+                    .expect("1/94's death");
+                assert_eq!(
+                    (d.first_frame, d.cur_anim),
+                    (9577, 19),
+                    "1/94 dies on 9577 with the sabotage's death"
+                );
+            }
+        }
+    }
     #[test]
     fn row_93_s_decoy_tiger_tank_leaves_the_chain_at_its_death_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
@@ -18156,13 +18240,20 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // world record 1452's collision block, `block.present` ours 1,
         // theirs 0 on 6398, agrees. World 10,659 -> 10,761, first 6398 ->
         // 10761; the first parting moves 6398 -> 6751 (units).
+        // Item 4842 (a refused chase's walk home is no action:
+        // `fight:1088`'s `add_move_order(post, 1, 0, QUEUE_NEW)` is mode 1,
+        // action 0): on 6751 who=1's Inti Clubmen `1/132` (TI 91, land),
+        // its `DEFENSIVE` attack on the Phalanx `2/168` killed, walks to its
+        // post (6744, 13224) with `order.flags` 8 as theirs (ours 12
+        // before). Units 10,757 -> 10,758, first 6751 -> 10758; the first
+        // parting moves 6751 -> 10758 (units, guys).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10757, 10767, 12001, 11595, 11620, 10759, 10758, 10761, 10976, 12001, 12001, 10761,
+                10758, 10767, 12001, 11595, 11620, 10759, 10758, 10761, 10976, 12001, 12001, 10761,
             ],
             first: &[
-                ("units", (6751, Some(3167316674), 3424938686)),
+                ("units", (10758, Some(3571911988), 4050192838)),
                 ("builds", (10765, Some(752913576), 4145384587)),
                 ("ammo", (11532, Some(3838905373), 1089473870)),
                 ("deaths", (11620, Some(1), 1101797461)),
@@ -18582,16 +18673,22 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // with item 4836's sim files reverted, scores world 10,728 -> 10,858,
         // first 9235 -> 10819, and the first parting 9235 -> 9578 (deaths);
         // `print_ranges` 9230..9245 on run1799 prints no differing range.
+        // Item 4843: `cast_sabotage@006720e0`'s unit arm picks `die(3)` by
+        // the target's `has_objmask(0x200000)`, for the Sniper too. who=1's
+        // Flak `1/94` (TI 283, land, `VEHICLE`) is shot on 9577 (deaths
+        // record 0 `cur_anim` ours 17 -> theirs 19 on 9578). The first
+        // parting 9578 -> 10819 (units, guys, world); deaths 10,684 ->
+        // 10,833, first 9578 -> 10833.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10819, 10900, 12001, 10868, 10684, 10834, 10819, 10885, 10966, 12001, 12001, 10858,
+                10819, 10900, 12001, 10868, 10833, 10834, 10819, 10885, 10966, 12001, 12001, 10858,
             ],
             first: &[
                 ("units", (10819, Some(1856865340), 4113400840)),
                 ("builds", (10878, Some(1987938097), 731874630)),
                 ("ammo", (10826, Some(4198638851), 4156826861)),
-                ("deaths", (9578, Some(3507075032), 3800938458)),
+                ("deaths", (10833, Some(3209906091), 3142141845)),
                 ("groups", (10820, Some(4019891585), 4222791019)),
                 ("guys", (10819, Some(1222476162), 51806592)),
                 ("leaders", (10885, Some(312932694), 3482188116)),

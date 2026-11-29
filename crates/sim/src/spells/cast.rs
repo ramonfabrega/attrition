@@ -1018,6 +1018,26 @@ impl Sim {
         }
     }
 
+    /// **`cast_sabotage@006720e0`'s unit arm picks the death by the
+    /// target, not the craft** (item 4843, `docs/RECGAME.md` §13.3).
+    /// `SpellType::cast@00676ce0` sends Sabotage (`0x280`) and the Sniper
+    /// (`0x281`) to the one function, whose unit arm ends at `6723ed`..
+    /// `672466`: `push 0x200000`, the target's vslot `+0x148`
+    /// (`ObjectData::has_objmask`, the type's mask for every unit), and
+    /// `Unit::die(3, −1, 0)` with the boom when it answers, `die(2, −1, 0)`
+    /// with the shot when it does not. So a Sniper's kill of a vehicle is
+    /// `dtype` 3 (`cur_anim` 19 on an even roll): row 93's who=1 Flak `1/94`
+    /// (TI 283) on 9577 of run1799. Sabotage's unit target is a vehicle
+    /// unless its craft carries `b` (`is_valid_target`, `docs/GOLDEN.md`
+    /// §116), so for it the answer is 3 on every staged arm.
+    pub(crate) fn sabotage_unit_dtype(&self, v: usize) -> i32 {
+        if self.profile(Obj::Unit(v)).obj_masks & crate::combat::mask::VEHICLE != 0 {
+            3
+        } else {
+            2
+        }
+    }
+
     /// `SpellType::cast@00676ce0`'s targeted cases this crate carries:
     /// the Informer, `cast_double_agent@00673a80` — the target's
     /// `infiltrated |= 1 << who` and its `update_seen(0)`.
@@ -1046,7 +1066,7 @@ impl Sim {
             && self.spell_castable(s, u)
         {
             let caster = self.units[u].owner;
-            self.cast_sniper_unit(v, 2, caster);
+            self.cast_sniper_unit(v, self.sabotage_unit_dtype(v), caster);
             return;
         }
         if s == spell::COUNTERINTEL
@@ -1064,7 +1084,7 @@ impl Sim {
         if s == 0x280 && self.spell_castable(s, u) {
             let caster = self.units[u].owner;
             match t {
-                Obj::Unit(v) => self.cast_sniper_unit(v, 3, caster),
+                Obj::Unit(v) => self.cast_sniper_unit(v, self.sabotage_unit_dtype(v), caster),
                 Obj::Building(b) => self.cast_sabotage_building(b, caster),
             }
             return;

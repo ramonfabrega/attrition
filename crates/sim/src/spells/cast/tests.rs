@@ -931,3 +931,52 @@ fn a_dead_target_hands_the_sniper_to_its_squad_s_captain() {
         "a dead head is its own captain: the order goes"
     );
 }
+
+/// **`cast_sabotage`'s unit arm picks the death by the target** (item
+/// 4843, `docs/RECGAME.md` §13.3; `cast_sabotage@006720e0` at `6723ed`..
+/// `672466`): the target's `has_objmask(0x200000)` answers `Unit::die(3,
+/// −1, 0)`, otherwise `die(2, −1, 0)`, whichever of Sabotage (`0x280`)
+/// and the Sniper (`0x281`) cast it. So the Sniper on a vehicle rolls
+/// `cur_anim` 19 or 20, and on a soldier 17 or 18; row 93's Flak `1/94`
+/// on 9577. Made to fail with the craft deciding (the Sniper's 2, the
+/// Sabotage's 3).
+#[test]
+fn the_sniper_s_kill_of_a_vehicle_is_the_sabotage_s_death() {
+    use crate::combat::{Obj, mask};
+    use crate::orders::{SpellType, spell};
+    let (mut s, [_, spy, _, _]) = casters(Tuning::RON);
+    s.orders.spells =
+        vec![SpellType::default(); usize::try_from(spell::LAST - spell::FIRST + 1).unwrap()];
+    for c in [0x280, 0x281] {
+        s.orders.spells[usize::try_from(c - spell::FIRST).unwrap()].from = [Some(super::SPY), None];
+    }
+    s.declare_war(0, 1);
+    let target = |s: &mut Sim, obj_masks: u32| {
+        let mut ty = UnitType {
+            type_index: 0x40,
+            ..UnitType::default()
+        };
+        ty.combat.obj_masks = obj_masks;
+        let ty = s.add_unit_type(ty);
+        let mut u = Unit::new(0, 0, Pos::new(4 * 768, 3 * 768), 20);
+        u.ty = Some(ty);
+        s.add_unit(u)
+    };
+    let anim = |s: &mut Sim, craft: i32, obj_masks: u32| {
+        let v = target(s, obj_masks);
+        let deaths = s.combat.deaths.len();
+        s.cast_on(spy, craft, Obj::Unit(v));
+        assert!(!s.units[v].alive(), "{craft:#x}: dead");
+        assert_eq!(s.combat.deaths.len(), deaths + 1, "{craft:#x}: a record");
+        s.combat.deaths.last().unwrap().cur_anim
+    };
+    for craft in [0x280, 0x281] {
+        let plain = anim(&mut s, craft, 0);
+        assert!(matches!(plain, 17 | 18), "{craft:#x} on a soldier: {plain}");
+        let vehicle = anim(&mut s, craft, mask::VEHICLE);
+        assert!(
+            matches!(vehicle, 19 | 20),
+            "{craft:#x} on a vehicle: {vehicle}"
+        );
+    }
+}
