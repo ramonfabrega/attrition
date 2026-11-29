@@ -1289,6 +1289,32 @@ fn a_fire_ship_or_a_submarine_takes_only_a_ship() {
     assert_eq!(takes(&sim, askers[2]), [true, true, true], "the frigate");
 }
 
+/// **A standing building is a target whatever its hit points** (item 4833,
+/// `docs/COMBAT.md` §94): `valid_target_const@006472c0` reads the slot's
+/// `flags & 1` and none. Row 93's Howitzer `2/78` fires on at who=1's site
+/// `1/2061` at `construct_hits` 86, `damage` 189, on run1799's 8432. A
+/// closed slot is still refused.
+#[test]
+fn a_standing_building_past_its_hit_points_is_still_a_target() {
+    let (mut sim, land) = at_war();
+    let me = put(&mut sim, 1, land, Pos::new(0x1000, 0x1000));
+    let site = sim.add_building(0, Pos::new(0x1100, 0x1000), 1);
+    sim.buildings[site].hits = 86;
+    sim.buildings[site].damage = 189;
+    sim.buildings[site].health = 86 - 189;
+    sim.buildings[site].combat = Some(Profile::default());
+    assert!(sim.buildings[site].alive, "the fixture's site stands");
+    assert!(
+        sim.valid_target_const(Obj::Unit(me), Obj::Building(site)),
+        "a site past its hit points is a target"
+    );
+    sim.buildings[site].alive = false;
+    assert!(
+        !sim.valid_target_const(Obj::Unit(me), Obj::Building(site)),
+        "a closed slot is not"
+    );
+}
+
 /// **A unit killed on the map takes what it carries with it** (item
 /// 3862, `docs/GOLDEN.md` §153.6): `Object::close@00647160`'s contents
 /// arm is `kill_contents` for every `Unit` (vslot `+0x18` answers 1),
@@ -8403,4 +8429,72 @@ fn fight_reads_the_head_order_s_target_and_mandatory_byte_not_the_copy() {
         sim.units[me].orders, before,
         "the mandatory head fights under HOLD_FIRE"
     );
+}
+
+/// **A land unit with no order steps away from a sea attacker it cannot
+/// reach** (item 4832, `Unit::target_opportunity@005fffc0`'s
+/// `LAB_00600877` arm, `6008d3`..`600a8f`, `docs/RECGAME.md` §13.2):
+/// run1790's 6332 has who=2's Phalanx squad, struck on the shore by the
+/// Dromon `1/154`, pushed as group 131 on a `QUEUE_FIRST` `MOVE_TO` at
+/// least `0x600` away from the ship, and the Dromon's `full` 5 from the
+/// melee ring it found no slot on. The same hit from a land attacker is
+/// answered with an `ATTACK`.
+///
+/// **Made to fail on purpose**: with the arm's call taken out of
+/// `target_opportunity_in`, the Phalanx takes the attack on the Dromon.
+#[test]
+fn a_land_unit_struck_by_a_ship_it_cannot_reach_steps_away_from_it() {
+    use crate::orders::{Body, MoveKind};
+    let hit = |sea: bool| {
+        let (mut sim, shooter) = at_war();
+        let mut melee = sim.tables.unit_types[shooter].clone();
+        melee.combat.max_range = 0;
+        melee.combat.domain = Domain::Land;
+        melee.kind.domain = Domain::Land;
+        let melee = sim.add_unit_type(melee);
+        let mut ship = sim.tables.unit_types[shooter].clone();
+        let d = if sea { Domain::Sea } else { Domain::Land };
+        ship.combat.domain = d;
+        ship.kind.domain = d;
+        let ship = sim.add_unit_type(ship);
+        let at = Pos::new(0x3000, 0x3000);
+        // Every tile within four of the ship's is water (`tile_mask & 0x30
+        // == 0x20`), so the land unit's melee ring has no open slot.
+        let t = at.tile();
+        for dx in -4..=4 {
+            for dy in -4..=4 {
+                sim.world.set_tile_mask(Pos::new(t.x + dx, t.y + dy), 0x20);
+            }
+        }
+        let foe = put(&mut sim, 1, ship, at);
+        let me = put(&mut sim, 0, melee, Pos::new(0x3000, 0x3000 - 0x500));
+        sim.frame = 6331;
+        sim.target_opportunity(me, Obj::Unit(foe), 6331);
+        (sim, me, foe, at)
+    };
+    let (sim, me, foe, at) = hit(true);
+    let front = sim.units[me].orders.front().expect("an order");
+    let Body::Move(m) = front.body else {
+        panic!("a move, not {:?}", front.body);
+    };
+    assert_eq!(m.kind, MoveKind::MoveTo, "a MOVE_TO");
+    let here = Pos::new(0x3000, 0x3000 - 0x500);
+    let off = crate::world::vector_dist((m.dest.x - here.x).abs(), (m.dest.y - here.y).abs());
+    assert!(off >= 0x600 - 0x60, "0x600 from its own point: {off:#x}");
+    assert!(
+        m.dest.y < here.y,
+        "away from the ship at {at:?}: {:?}",
+        m.dest
+    );
+    assert!(sim.units[me].group_ptr.is_some(), "pushed as a group");
+    assert_eq!(sim.units[foe].full, 5, "find_melee_pos's +5");
+    let (sim, me, foe, _) = hit(false);
+    assert!(
+        matches!(
+            sim.units[me].orders.front().map(|o| o.body),
+            Some(Body::Attack(_))
+        ),
+        "a land attacker is attacked"
+    );
+    let _ = foe;
 }

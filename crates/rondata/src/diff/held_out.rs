@@ -9179,6 +9179,94 @@ pub(crate) mod tests {
             assert_eq!(host, want, "1/109 inside the University on {state}");
         }
     }
+    /// **Row 93's Howitzer fires on at a site past its hit points** (item
+    /// 4833, `docs/COMBAT.md` §94): run1799, the ranges take of row 93's
+    /// file. who=2's Howitzer `2/78` (TI 271, land) holds an `ATTACK` on
+    /// who=1's unfinished site `1/2061` over its attack-move; on 8431 its
+    /// reload ends, and `fight`'s captain arm re-searches on a building.
+    /// `valid_target_const@006472c0` and the ring's range gate read the
+    /// slot and no hit points, so the search re-finds the site at
+    /// `construct_hits` 86, `damage` 189, and the Howitzer fires
+    /// (`recharging` 55). Every units, builds, guys and leaders range on
+    /// 8431 to 8433, ours against theirs, byte for byte: red on the tree
+    /// before the fix at units range 6523, record 78, on 8432 (`near_o`
+    /// ours −1, theirs 2061).
+    #[test]
+    fn row_93_s_howitzer_fires_on_at_a_site_past_its_hit_points_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let map = home.join("ron-golden/run1799/map-14");
+        let Some(ranges) = crate::testenv::experiment(&map, "rontrace.ranges") else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        let line = |n: &str| {
+            crate::checksum::CHECKSUM_LINES
+                .iter()
+                .position(|l| l.0 == n)
+                .expect(n)
+        };
+        for state in 8431i64..=8433 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for name in ["units", "builds", "guys", "leaders"] {
+                let li = line(name);
+                let ours = lines[li].as_ref().expect(name);
+                let theirs: Vec<_> = all.iter().filter(|r| usize::from(r.line) == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (j, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {j} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+            if state == 8432 {
+                let s = &built.sim;
+                let u = s.unit_by_o(2, 78).expect("2/78");
+                let ty = s.units[u].ty.expect("a type");
+                assert_eq!(
+                    (s.tables.unit_types[ty].type_index, s.units[u].kind.domain),
+                    (271, sim::territory::attrition::Domain::Land),
+                    "2/78 is a Howitzer"
+                );
+                let b = s.building_by_o(1, 2061).expect("1/2061");
+                assert!(
+                    s.buildings[b].alive && !s.buildings[b].active && s.buildings[b].health < 0,
+                    "1/2061 is a standing site past its hit points"
+                );
+                assert_eq!(
+                    (
+                        s.order_type(u),
+                        s.units[u].combat.recharging,
+                        s.buildings[b].targeted
+                    ),
+                    (sim::orders::index::ATTACK, 55, 1),
+                    "2/78 fires on at 1/2061 on 8432"
+                );
+            }
+        }
+    }
     #[test]
     fn row_93_s_decoy_tiger_tank_leaves_the_chain_at_its_death_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
@@ -17959,23 +18047,32 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // `process_spells(o, who, 1)` and `verify_spell_flags`): leaders
         // 5,739 -> 6,351, first 5646 -> 6351; the first parting moves 5646
         // -> 6332 (groups, units).
+        // Item 4832 (`Unit::target_opportunity`'s step-away from a sea
+        // attacker, `LAB_00600877`): on 6332 who=2's Phalanx squad
+        // `120`/`168`/`169` (TI 133, land), struck by the Dromon `1/154`
+        // (TI 324, sea), is group 131 on a `QUEUE_FIRST` `MOVE_TO` as theirs
+        // (`120.group` ours 146, theirs 131; `order.type` 10 / 1; groups 131
+        // `num` 0 / 3, `stamp` 6224 / 6331; `1/154.full` 0 / 5 before).
+        // The first parting moves 6332 -> 6398 (world): units 6,332 ->
+        // 10,757 (first 6751), builds 6,347 -> 10,767, ammo 7,558 -> 11,595,
+        // deaths 6,334 -> 11,620, groups 6,332 -> 10,759, guys 6,333 ->
+        // 10,758, leaders 6,351 -> 10,761, cities 6,553 -> 10,976, items
+        // 11,996 -> 12,001, goods 10,303 -> 12,001, world 6,333 -> 10,659.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                6332, 6347, 12001, 7558, 6334, 6332, 6333, 6351, 6553, 11996, 10303, 6333,
+                10757, 10767, 12001, 11595, 11620, 10759, 10758, 10761, 10976, 12001, 12001, 10659,
             ],
             first: &[
-                ("units", (6332, Some(2160293672), 3098518530)),
-                ("builds", (6333, Some(3463284894), 367036573)),
-                ("ammo", (6335, Some(1673539598), 834416784)),
-                ("deaths", (6334, Some(1678821550), 1605617837)),
-                ("groups", (6332, Some(17664317), 2427680479)),
-                ("guys", (6333, Some(3210370265), 4037042945)),
-                ("leaders", (6351, Some(2348388383), 4139290656)),
-                ("cities", (6553, Some(2928111865), 2869653538)),
-                ("items", (6609, Some(3313306780), 3319073952)),
-                ("goods", (6481, Some(3960271589), 3677680353)),
-                ("world", (6333, Some(3881314505), 1077619425)),
+                ("units", (6751, Some(3167316674), 3424938686)),
+                ("builds", (10765, Some(752913576), 4145384587)),
+                ("ammo", (11532, Some(3838905373), 1089473870)),
+                ("deaths", (11620, Some(1), 1101797461)),
+                ("groups", (10759, Some(3085737864), 3675037744)),
+                ("guys", (10758, Some(531834374), 900473496)),
+                ("leaders", (10761, Some(3019282590), 533239838)),
+                ("cities", (10976, Some(1862637350), 1872467750)),
+                ("world", (6398, Some(908585083), 1969743895)),
             ],
             over: None,
         }),
@@ -18370,23 +18467,28 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 23 ours 0x00 -> theirs 0x0e). The first parting 8180 -> 8432
         // (units, builds, guys, leaders); world 8,367 -> 8,442, first 8180
         // -> 8442.
+        // Item 4833: `valid_target_const@006472c0` reads the slot's
+        // `flags & 1` and no hit points. who=2's Howitzer `2/78` (TI 271,
+        // land) re-searches on 8431 and re-finds who=1's site `1/2061`
+        // (`construct_hits` 86, `damage` 189): units record 78
+        // `order.type` ours 2 -> theirs 10, `recharging` 0 -> 55. The
+        // first parting 8432 -> 8488 (units); units 8,432 -> 10,721,
+        // world 8,442 -> 10,728, items and goods whole.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                8432, 8481, 12001, 8466, 8464, 8465, 8432, 8446, 8728, 8629, 8716, 8442,
+                10721, 10900, 12001, 10868, 10684, 10834, 10819, 10885, 10966, 12001, 12001, 10728,
             ],
             first: &[
-                ("units", (8432, Some(1498679615), 4087549234)),
-                ("builds", (8432, Some(1800156867), 3450484420)),
-                ("ammo", (8433, Some(1135043014), 443706296)),
-                ("deaths", (8464, Some(3339677790), 3519574083)),
-                ("groups", (8465, Some(1353741917), 1992191816)),
-                ("guys", (8432, Some(2502629927), 3517389375)),
-                ("leaders", (8432, Some(4242730079), 2485906526)),
-                ("cities", (8728, Some(4113852786), 257256254)),
-                ("items", (8629, Some(3753843065), 3725007221)),
-                ("goods", (8716, Some(1467192699), 1553700224)),
-                ("world", (8442, Some(1738618999), 3082106833)),
+                ("units", (8488, Some(1233319701), 3111319050)),
+                ("builds", (10878, Some(1987938097), 731874630)),
+                ("ammo", (10826, Some(4198638851), 4156826861)),
+                ("deaths", (9578, Some(3507075032), 3800938458)),
+                ("groups", (10820, Some(4019891585), 4222791019)),
+                ("guys", (10819, Some(1222476162), 51806592)),
+                ("leaders", (10885, Some(312932694), 3482188116)),
+                ("cities", (10923, Some(3464393333), 4197348005)),
+                ("world", (9235, Some(596274483), 3152375135)),
             ],
             over: None,
         }),

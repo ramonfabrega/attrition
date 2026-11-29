@@ -547,6 +547,102 @@ pub fn lent(rec: &crate::recgame::RecGame, class: &str) -> Vec<u8> {
     }
 }
 
+/// **What a donor lends, built from the install** (item 4834,
+/// `docs/RECGAME.md` §16.8): the three section markers, `Game`'s run-state
+/// stretch, the semaphore and the whole rules section, assembled from
+/// [`classes`] in the lobby `setup`. The fields
+/// [`crate::recgame::from_install`] fills where [`crate::recgame::from_lobby`]
+/// copies a donor's.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Lent {
+    pub markers: crate::recgame::Markers,
+    pub run_state: Vec<u8>,
+    pub semaphore_bits: u32,
+    pub semaphore: Vec<u8>,
+    pub rules: crate::recgame::Rules,
+}
+
+impl Lent {
+    /// A recording's lent sections, as it carries them; `None` when it
+    /// carries no rules section.
+    pub fn of(rec: &crate::recgame::RecGame) -> Option<Lent> {
+        Some(Lent {
+            markers: rec.markers,
+            run_state: rec.run_state.clone(),
+            semaphore_bits: rec.semaphore_bits,
+            semaphore: rec.semaphore.clone(),
+            rules: rec.rules.clone()?,
+        })
+    }
+}
+
+/// [`Lent`] from the install, in the lobby `setup`: every class of
+/// [`classes`] laid into the header's fields, the Types stretch the seven
+/// type classes in `TypeIndex` order (§16.2). A class the install does not
+/// build refuses, naming it.
+pub fn lent_from_install(
+    inst: &crate::Install,
+    loaded: &Loaded,
+    setup: &sim::tech::Setup,
+) -> Result<Lent, String> {
+    let mut by_name = std::collections::HashMap::new();
+    for c in classes(inst, loaded, setup) {
+        let built = c.built.map_err(|e| format!("{}: {e}", c.name))?;
+        if built.len() != c.wire {
+            return Err(format!(
+                "{} builds {} bytes of {}",
+                c.name,
+                built.len(),
+                c.wire
+            ));
+        }
+        by_name.insert(c.name, built);
+    }
+    let mut take = |name: &str| by_name.remove(name).ok_or(format!("no class {name}"));
+    let marks = take("markers")?;
+    let run_state = take("run_state")?;
+    let sem = take("semaphore")?;
+    let mut types = Vec::with_capacity(TYPES_BYTES);
+    for class in [
+        "goods", "units", "builds", "item", "techs", "spells", "bonuses",
+    ] {
+        types.extend(take(&format!("rules.types.{class}"))?);
+    }
+    let mut constants = take("rules.constants")?;
+    constants.truncate(0xd40);
+    let balance = take("rules.balance")?
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|c| u16::from_le_bytes(*c))
+        .collect();
+    let tribe_bytes = take("rules.tribes")?;
+    let tribes: Vec<Vec<u8>> = tribe_bytes
+        .as_chunks::<{ 1 + 0x598 }>()
+        .0
+        .iter()
+        .map(|t| t[1..].to_vec())
+        .collect();
+    Ok(Lent {
+        markers: crate::recgame::Markers {
+            game: marks[0],
+            info: marks[1],
+            player: marks[2],
+        },
+        run_state,
+        semaphore_bits: u32::from_le_bytes(sem[..4].try_into().unwrap()),
+        semaphore: sem[4..].to_vec(),
+        rules: crate::recgame::Rules {
+            marker: marks[3],
+            types,
+            constants,
+            balance,
+            tribe_marker: tribe_bytes[0],
+            tribes,
+        },
+    })
+}
+
 /// The wire bytes of each class of the Types stretch, as every finished
 /// recording on disk spans them (`the_types_stretch_walks_by_index`): goods,
 /// units, builds, the item, techs, spells, bonuses.
@@ -1239,11 +1335,16 @@ pub fn lookup_display_name(
 /// `STARTING_TECHNOLOGY`, `STARTING_TECHNOLOGY2` and `ENDING_TECHNOLOGY`
 /// (options 16, 17, 18), and "No Unique Units" (`info.flags & 8`).
 pub fn setup_of(rec: &crate::recgame::RecGame) -> sim::tech::Setup {
+    setup_from(&rec.options, rec.flags)
+}
+
+/// [`setup_of`] from the header's option bytes and `GameInfo.flags`.
+pub fn setup_from(options: &[u8; 30], flags: u32) -> sim::tech::Setup {
     sim::tech::Setup {
-        starting_age: i32::from(rec.options[16]),
-        starting_age2: i32::from(rec.options[17]),
-        ending: i32::from(rec.options[18]),
-        no_unique_units: rec.flags & 8 != 0,
+        starting_age: i32::from(options[16]),
+        starting_age2: i32::from(options[17]),
+        ending: i32::from(options[18]),
+        no_unique_units: flags & 8 != 0,
         ..sim::tech::Setup::STANDARD
     }
 }
@@ -2193,6 +2294,103 @@ mod tests {
         assert_eq!(
             counted, RULES_FROM_INSTALL,
             "re-pin `rules_section::RULES_FROM_INSTALL` to {counted}"
+        );
+    }
+
+    /// **Window headers from the install**: `(equal, served)` — the lobbies
+    /// on disk (`lobby::lobbies_on_disk`, the start track's 161) that a
+    /// finished recording serves as a donor ([`crate::recgame::from_lobby`]
+    /// accepts it), and of those, the ones whose donor-free header
+    /// ([`crate::recgame::from_install`]'s path) writes every byte the
+    /// donor-built one writes. Item 4834, §16.8.
+    const WINDOW_HEADERS: (usize, usize) = (12, 12);
+
+    /// **The window's header from the install equals the donor's** (item
+    /// 4834, §16.8): every lobby a finished recording on disk serves, its
+    /// header built twice, once with the first donor that serves it and
+    /// once with no donor, each written whole (`recgame::write`, no
+    /// packages). The first lobby that parts prints its first byte, both
+    /// sides. Seen red: one tribe byte bent in the install's build.
+    #[test]
+    fn the_window_header_from_the_install_equals_the_donor_s() {
+        let Some(inst) = crate::testenv::install() else {
+            eprintln!("skipping: no install (set RON_INSTALL)");
+            return;
+        };
+        let Some(dir) = crate::testenv::gamelog_dir() else {
+            eprintln!("skipping: no gamelog directory (set RON_GAMELOG_DIR)");
+            return;
+        };
+        let recs = finished();
+        if recs.is_empty() {
+            eprintln!("skipping: no finished .rcx on disk");
+            return;
+        }
+        let loaded = crate::load::load(&inst).unwrap();
+        let lobbies = crate::lobby::lobbies_on_disk(&dir, crate::corpus::Ledger::of_tree())
+            .expect("the logs");
+        let bend = std::env::var_os("RON_4834_BEND").is_some();
+        let mut built: Vec<(sim::tech::Setup, Lent)> = Vec::new();
+        let (mut served, mut equal) = (0, 0);
+        let mut first: Option<String> = None;
+        for (n, on) in lobbies.iter().enumerate() {
+            let lobby = crate::lobby::Lobby::parse(&on.block).expect("the dump's block parses");
+            let (info, players) = lobby.borrowed();
+            let Some((donor, theirs)) = recs.iter().find_map(|(p, r)| {
+                crate::recgame::from_lobby(&info, &players, r, Vec::new())
+                    .ok()
+                    .map(|h| (p, h))
+            }) else {
+                continue;
+            };
+            served += 1;
+            let ours = crate::recgame::from_built(
+                &info,
+                &players,
+                &mut |setup| {
+                    if let Some((_, l)) = built.iter().find(|(s, _)| s == setup) {
+                        return Ok(l.clone());
+                    }
+                    let mut l = lent_from_install(&inst, &loaded, setup)?;
+                    if bend {
+                        l.rules.tribes[0][0] ^= 1;
+                    }
+                    built.push((*setup, l.clone()));
+                    Ok(l)
+                },
+                Vec::new(),
+            )
+            .unwrap_or_else(|e| panic!("lobby {n}: {e}"));
+            let (a, b) = (crate::recgame::write(&ours), crate::recgame::write(&theirs));
+            if a == b {
+                equal += 1;
+            } else if first.is_none() {
+                let at = (0..a.len().min(b.len()))
+                    .find(|&i| a[i] != b[i])
+                    .unwrap_or(a.len().min(b.len()));
+                first = Some(format!(
+                    "lobby {n} ({}), donor {}: {} bytes ours, {} theirs; first at +{at:#x}: ours {:?} theirs {:?}",
+                    on.captures[0],
+                    donor.rsplit('/').next().unwrap_or(donor),
+                    a.len(),
+                    b.len(),
+                    a.get(at),
+                    b.get(at),
+                ));
+            }
+        }
+        eprintln!(
+            "window headers from the install: {equal} of {served} lobbies served, of {}; builds (start, start2, end, no uniques) {:?}; first parting {first:?}",
+            lobbies.len(),
+            built
+                .iter()
+                .map(|(s, _)| (s.starting_age, s.starting_age2, s.ending, s.no_unique_units))
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(
+            (equal, served),
+            WINDOW_HEADERS,
+            "re-pin WINDOW_HEADERS; first parting {first:?}"
         );
     }
 
