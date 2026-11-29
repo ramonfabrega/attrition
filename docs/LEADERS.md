@@ -2053,6 +2053,10 @@ the leaders line, ours equal (`packets::run1629_take_packet`).
 
 ## 7.6 Not established
 
+- **`cost2` letters outside `ftgkmo`.** `Type::load_cost` puts them in slot 0
+  (food), and `load::cost_slots` reads such a field as free. Two crafts write
+  them (`2w/2m/2c/2o/2f`, `50t/50s/50g/50w`; `docs/RECGAME.md` §16.3, parked
+  4811a).
 - **Declare on a locked teammate.** Whether the interface offers it under
   style 1 (then it becomes level 1, counts `dow` once and stamps
   `broke_alliance`). `IFaceDiplo*`'s Declare enabling, or a capture.

@@ -100,6 +100,11 @@ pub struct Loaded {
     /// `Continental Marines`, `Arqimmortal` and `Elite Conquistador`.
     pub unit_type_names: Vec<String>,
     pub build_type_names: Vec<String>,
+    /// **Each unit record's `where`, as a `TypeIndex`** (item 4811,
+    /// `docs/RECGAME.md` §16.2): `UnitType::init`'s pass-1 `WHERE` through
+    /// [`build_key`], from the record's own element. `SpellType::init@00674a80`
+    /// copies a unit caster's into the craft's `where`.
+    pub unit_where: Vec<i32>,
     /// Tree id of each unit record, building record, tech record, good.
     pub unit_tree: Vec<TypeId>,
     pub build_tree: Vec<TypeId>,
@@ -707,6 +712,11 @@ pub fn load_tables(
     };
     let unit_type_names: Vec<String> = units.records.iter().map(type_name_of).collect();
     let build_type_names: Vec<String> = buildings.records.iter().map(type_name_of).collect();
+    let unit_where: Vec<i32> = units
+        .records
+        .iter()
+        .map(|r| build_key(&build_type_names, r.text("WHERE").unwrap_or("")).unwrap_or(-1))
+        .collect();
 
     // ---- tree ids ----
     let g = good_names.len();
@@ -2310,6 +2320,7 @@ pub fn load_tables(
         good_types,
         unit_type_names,
         build_type_names,
+        unit_where,
         unit_tree,
         build_tree,
         tech_tree,
@@ -2660,6 +2671,68 @@ pub fn resource_word(s: &str) -> Option<Resource> {
         "metal" => Some(Resource::Metal),
         "oil" => Some(Resource::Oil),
         _ => None,
+    }
+}
+
+/// **`Types::build_key@00669330`**: a building's `TypeIndex` by its
+/// `type_name` (`TYPENAME`, else `NAME`), compared case-insensitively from
+/// `0x19e`; then `none` (`TYPE_NONE`, −1) and `disable` (`TYPE_ANY_BUILDING`,
+/// −2). `None` is the loader's not-found, `TYPE_ANY_UNIT`.
+pub fn build_key(build_type_names: &[String], text: &str) -> Option<i32> {
+    named_key(build_type_names, BASE_BUILDTYPES, text)
+}
+
+/// **`Types::unit_key@006694a0`**, the same over the units' `type_name`s
+/// from `0x32`.
+pub fn unit_key(unit_type_names: &[String], text: &str) -> Option<i32> {
+    named_key(unit_type_names, BASE_UNITTYPES, text)
+}
+
+fn named_key(type_names: &[String], base: i32, text: &str) -> Option<i32> {
+    let t = text.trim();
+    if let Some(i) = type_names.iter().position(|n| n.eq_ignore_ascii_case(t)) {
+        return Some(base + i as i32);
+    }
+    if t.eq_ignore_ascii_case("none") {
+        return Some(-1);
+    }
+    if t.eq_ignore_ascii_case("disable") {
+        return Some(-2);
+    }
+    None
+}
+
+/// **`Type::load_cost@00663ba0`, as the original reads it** (item 4811): an
+/// empty text leaves the slots alone; otherwise all six are zeroed, and each
+/// `/`-separated segment's leading integer, when not zero, lands in the slot
+/// its first letter after the digits names — `t` 1, `g` 2, `k` 3, `m` 4,
+/// `o` 5, and **any other letter slot 0**, so `craftrules.xml`'s `w`, `s`
+/// and `c` are food. [`Cost::parse`] refuses those letters, so
+/// [`cost_slots`] reads such a field as free; this one does not.
+pub fn load_cost(text: &str, slots: &mut [i32; RESOURCES]) {
+    if text.is_empty() {
+        return;
+    }
+    *slots = [0; RESOURCES];
+    for seg in text.split('/') {
+        // `String::convert_int`'s leading integer, then the first letter
+        // past the digits.
+        let seg = seg.trim_start();
+        let sign = usize::from(seg.starts_with(['-', '+']));
+        let end = sign + seg[sign..].bytes().take_while(u8::is_ascii_digit).count();
+        let n: i32 = seg[..end].parse().unwrap_or(0);
+        if n == 0 {
+            continue;
+        }
+        let slot = match seg[end..].chars().next() {
+            Some('t') => 1,
+            Some('g') => 2,
+            Some('k') => 3,
+            Some('m') => 4,
+            Some('o') => 5,
+            _ => 0,
+        };
+        slots[slot] = n;
     }
 }
 
@@ -3160,6 +3233,7 @@ mod tests {
             good_names: vec![],
             good_types: vec![],
             unit_type_names: vec![],
+            unit_where: vec![],
             build_type_names: vec![],
             unit_tree: vec![6, 7, 8],
             build_tree: vec![9, 10],
