@@ -3413,7 +3413,7 @@ impl Sim {
                 );
                 if let Obj::Building(b) = t {
                     let bb = &self.buildings[b];
-                    eprintln!("PROBE4856   building {} owner {} index {} ty {:?} pos {:?} alive {} active {} health {} combat {} struck {} in_range_struck {} uid {}", b, bb.owner, bb.index, bb.ty, bb.pos, bb.alive, bb.active, bb.health, bb.combat.is_some(), self.struck(t), self.is_in_range_struck(Obj::Unit(u), t), bb.uid);
+                    eprintln!("PROBE4856   building {} owner {} index {} ty {:?} pos {:?} alive {} active {}", b, bb.owner, bb.index, bb.ty, bb.pos, bb.alive, bb.active);
                 }
             }
         }
