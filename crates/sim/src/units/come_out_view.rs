@@ -544,6 +544,13 @@ impl ComeOutView for SimComeOut<'_> {
         let spot = self
             .sim
             .find_nearby_spot_coll(self.unit, at, f.min, f.max, 0, angle, None, coll);
+        if std::env::var_os("RON_PROBE_COMEOUT").is_some() && (6396..=6398).contains(&self.sim.frame) {
+            eprintln!(
+                "PROBE come_out frame {} unit {} idx {} at ({}, {}) min {} max {} angle {:#x} filter {} a12 {} -> {:?}",
+                self.sim.frame, self.unit, self.sim.units[self.unit].index, f.x, f.y, f.min, f.max,
+                f.angle as u32, f.filter, f.a12, spot
+            );
+        }
         if f.gather {
             // Kept for the routing, which is handed the gather block's spot.
             self.gather = spot.map(|s| (s, angle));
