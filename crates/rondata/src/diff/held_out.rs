@@ -10314,6 +10314,30 @@ pub(crate) mod tests {
     /// `last_angle` and `des_angle` all 2110717952 on both sides. Every
     /// units and guys range on states 4383 to 4386, byte for byte.
     #[test]
+    fn probe_4856_row_88_to_4954() {
+        if std::env::var_os("RON_PROBE_4856").is_none() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&SEVENTH, 4) else {
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 88's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let hi: i64 = std::env::var("RON_PROBE_HI").ok().and_then(|v| v.parse().ok()).unwrap_or(4954);
+        while built.sim.frame < hi {
+            crate::diff::harness::debug_watch(&built, built.sim.frame);
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        crate::diff::harness::debug_watch(&built, built.sim.frame);
+    }
+
+    #[test]
     fn row_88_s_general_comes_out_facing_its_heading_on_run1846_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
             return;
