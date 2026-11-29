@@ -9440,6 +9440,104 @@ pub(crate) mod tests {
             }
         }
     }
+    /// **Row 93's Infantry takes the number a regrown Volksgrenadier
+    /// freed** (item 4847, `docs/RECGAME.md` §13.3): run1799, the ranges
+    /// take of row 93's file. who=1's Volksgrenadier `1/16` (TI 109,
+    /// land) dies on 8623, is regrown into 16 by its squad's heal on 9218
+    /// (`Unit::repair_damage@0060de10` → `find_free`'s `param_5 >= 0`
+    /// arm), and dies again. On 10819 who=1's next unit, an Infantry (TI
+    /// 102, land), is born at (19458, 26741) into 16, the number's latest
+    /// occupant dead, its hold spent and unlinked. Every line's ranges on
+    /// 10818 to 10820, ours against theirs, byte for byte: red on the tree
+    /// before the fix at the units' range count on 10819 (ours numbered it
+    /// 38, reading the first body's close hold of 31).
+    #[test]
+    fn row_93_s_infantry_takes_the_number_a_regrown_figure_freed_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let map = home.join("ron-golden/run1799/map-14");
+        let Some(ranges) = crate::testenv::experiment(&map, "rontrace.ranges") else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 10818i64..=10820 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for (li, line) in lines.iter().enumerate() {
+                let name = crate::checksum::CHECKSUM_LINES[li].0;
+                let Some(ours) = line.as_ref() else {
+                    continue;
+                };
+                let theirs: Vec<_> = all.iter().filter(|r| usize::from(r.line) == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (j, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {j} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+            let s = &built.sim;
+            let sixteen: Vec<&sim::Unit> = s
+                .units
+                .iter()
+                .filter(|u| (u.owner, u.index) == (1, 16))
+                .collect();
+            let ti = |u: &sim::Unit| u.ty.map(|t| s.tables.unit_types[t].type_index);
+            if state == 10818 {
+                let n = sixteen.len();
+                assert!(n >= 3, "1/16 has had three bodies");
+                let (first, latest) = (sixteen[n - 2], sixteen[n - 1]);
+                assert_eq!(
+                    (ti(first), first.alive(), first.hold_frames != 0),
+                    (Some(109), false, true),
+                    "the replaced Volksgrenadier keeps its close's hold"
+                );
+                assert_eq!(
+                    (ti(latest), latest.alive(), latest.hold_frames, latest.o_up),
+                    (Some(109), false, 0, None),
+                    "the regrown one is dead, its hold spent, unlinked"
+                );
+            } else {
+                let u = s.unit_by_o(1, 16).expect("1/16 alive");
+                assert_eq!(
+                    (
+                        ti(&s.units[u]),
+                        s.units[u].kind.domain,
+                        s.units[u].pos.x,
+                        s.units[u].pos.y
+                    ),
+                    (
+                        Some(102),
+                        sim::territory::attrition::Domain::Land,
+                        19458,
+                        26741
+                    ),
+                    "an Infantry born into 16"
+                );
+            }
+        }
+    }
     #[test]
     fn row_93_s_decoy_tiger_tank_leaves_the_chain_at_its_death_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
