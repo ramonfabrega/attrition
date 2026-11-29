@@ -13172,7 +13172,7 @@ the target must be `is_seen` by the caster's player, then own: infiltrated by an
 **What the original does** (run894, 1,201 frames, seed 12345): the premise of the booking is **false** — the Commando's `mylos` prints **12**, not the 8 of
 `unitrules.xml`, so the Sniper's 12 tiles do not exceed its sight, the target is seen on arrival (746) and **the cast lands**: Hoplite `1/6` dies alone on
 **807** (`death:direct`, `dtype` 2), its two squad-mates standing. `SpellType::cast@00676ce0` sends both `0x280` and `0x281` to `cast_sabotage@006720e0`, whose unit
-arm ends in `Unit::die(2, -1, 0)` (vslot `+0x158`). Counterintelligence on the Spy is **refused on issue** (a Spy is `CLOAKED`, never seen by its enemy): `0/7`
+arm ends in `Unit::die(2, -1, 0)` (vslot `+0x158`; `die(3, …)` on a `VEHICLE` target, whichever craft cast it: `docs/COMBAT.md` §96, item 4843). Counterintelligence on the Spy is **refused on issue** (a Spy is `CLOAKED`, never seen by its enemy): `0/7`
 spends nothing.
 
 **What was built, and what the diff found.** `Sim::cast_sniper_unit` (the combat death's tail without a wound, `close_unit` with `dtype` 2); and
