@@ -30,9 +30,9 @@ Endpoint 24001: EastIndies 0 off, 0 unlinked · GreatLakes 0 off, 0 unlinked · 
 Blind: never 338 · residue 337 · open 1
 Rubric: ported 739 · replaced by design 331 · open 570 of 3611 · lockstep bytes 78.1 % · ages held 8 of 8 · unit types seen 296 of 302
 Held-out: 8 of 9 whole · shortest 6147
-Parity: 58 of 63 whole · held out 52 of 56 · the sample parts first on units 16626 of 21044 · draws 16625
+Parity: 58 of 63 whole · held out 52 of 56 · the sample parts first on units 17073 of 21044 · draws 17263
 Parity held out, closed: first, second, third, fourth, fifth · 40 of 40 whole · lines 339 of 480 as found, 480 now · reach 63 % of states as found, 100 % now
-Parity held out, sixth: 5 of 8 whole · 8 taken · lines 20 of 96 as found, 63 now · first partings 7675 2411 3358 1563 2342 2259 956 whole as found, whole whole 6332 whole 8180 whole 5189 whole now · reach 49 % of states as found, 84 % now · reach in the first 6,001 states 59 % as found, 98 % now
+Parity held out, sixth: 5 of 8 whole · 8 taken · lines 20 of 96 as found, 63 now · first partings 7675 2411 3358 1563 2342 2259 956 whole as found, whole whole 6332 whole 8432 whole 5189 whole now · reach 49 % of states as found, 84 % now · reach in the first 6,001 states 59 % as found, 98 % now
 Parity held out, seventh: 7 of 8 whole · 8 taken · lines 32 of 96 as found, 85 now · first partings 9896 3956 5607 whole 2741 7421 3338 10879 as found, whole whole whole whole 4953 whole whole whole now · reach 59 % of states as found, 91 % now · reach in the first 6,001 states 85 % as found, 97 % now
 Structure: flat 11 · test-tails 0k · sweep-lines 17.3k · names 15 · fields 22 · largest 3738
 Renderer: K 59 of M 60 · frames 35 of 35 · pieces 1471 of 1484 · resolved 1,237,714 of 1,237,729 objects over 110 lobbies
@@ -51,16 +51,15 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (DECISIONS 132 §9, 134 §2, §10, §11, 138 §1 to §4, 139 §1 to §3, 140 §1, §2, 141, 142 §3 to §7, 143 §3 to §6, 144 §2 to §5, 145 §3 to §5, 146 §3, 147 §3, 148 §3, 149 §2, 151 §5, 152 §1 to §4, 153 §2 to §10, 154 §1 to §10, 155 §1 to §8, 156 §1 to §8, 157 §1 to §9, 158 §1 to §9, 159 §1 to §8, 160 §1 to §9, 161 §2, §4, §5, §8, 162 §2, §3, §6, §8, 163 §2 to §5): four seats, none out, seated by the pass (163 §2): the chain's on 4827 (the sample's hero on 16625; 4822 moved it 16334 → 16626), parity seats on 4819 (the sixth's row 53; row 48 came whole on 4824) and 4829 (the sixth's row 93, from 8180; row 133's line ended at 4792, 157 §3, as 4823), and the client's on 4830 (the units), broad before fine (158 §10, 160 §8); a freed parity seat takes 4828. **An item whose term a reading or an instrument named on disk seats ahead of the order** (157 §5, 162 §2), and a leaf whose fix moves one read from a cache to its source opens on a lister of every such read, crate-wide (162 §3, 163 §3). **The unseated stand below in the order a freed seat takes them, a game one line from whole first and then the fewest states short of its end, and a guard holds the file to it** (`the_handoff_s_unseated_rows_stand_in_the_seats_order`; 157 §2, 163 §2): a booking that moves a row's first parting, or leaves it one line from whole, moves its paragraph. A row's seat is refilled with the row's next word while its column moves. **A row a lane's rule moved is the lane's to pin** (161 §2): `tools/repin_held.py <log> --row N --write` for each row its score test prints as moved; a lane refused that lands on that red alone and names it, and the driver re-pins on the merged tree before the booking gate. **A row's take runs to its last state and is taken once** (158 §2): no item books a take for a row that holds one, and every open row holds its own: rows 93 and 133 theirs, rows 53 and 88 run1847 and run1846, and row 48 the pass's, run1848 (160 §4); the sample holds run1844 to 19,001. A row that holds sums at a pass is taken by the pass. **The stop counts builds** (157 §3): a landing that ends at its first act under 134 §9 and names a term with both sides' values is not one of the two, the item after it builds before it reads, and three landings running with no build end the line. An item an instrument names later is minted ahead of the order when a row enters its hook before its first parting or within 100 states past it (157 §5). Every take waits its turn, one game at a time; a script of several waits on each with `waitrun.sh` (153 §7). `docs/RECGAME.md` §12 stands at its ceiling: a fifth row's landing changes its row's cell there and writes its leaf in `docs/RUNS.md` and its journal; a sixth row's goes under its own row's heading in §13 (13.1 to 13.5) and touches nothing above them (154 §6). The driver's note names `seams.py --field` with the leaf's own field (153 §9); the states round a leaf are `print_ranges`' and no probe test is carried from another landing (160 §3). The sample's stop reads the `Parity:` line's first parting and its draw word, never the games' count (151 §1). The disk read 75 GB at the pass; the runner refuses a ranges take whose raw peak would leave under 30 GB (159 §2).
+**The lanes** (DECISIONS 132 §9, 134 §2, §10, §11, 138 §1 to §4, 139 §1 to §3, 140 §1, §2, 141, 142 §3 to §7, 143 §3 to §6, 144 §2 to §5, 145 §3 to §5, 146 §3, 147 §3, 148 §3, 149 §2, 151 §5, 152 §1 to §4, 153 §2 to §10, 154 §1 to §10, 155 §1 to §8, 156 §1 to §8, 157 §1 to §9, 158 §1 to §9, 159 §1 to §8, 160 §1 to §9, 161 §2, §4, §5, §8, 162 §2, §3, §6, §8, 163 §2 to §5): four seats, none out, seated by the pass (163 §2): the chain's on 4831 (the sample's units on 17073; 4827 moved it 16626 → 17073), parity seats on 4832 (the sixth's row 53, the step-away) and 4833 (the sixth's row 93, from 8432; row 133's line ended at 4792, 157 §3, as 4823), and the client's on 4830 (the units), broad before fine (158 §10, 160 §8); a freed parity seat takes 4828. **An item whose term a reading or an instrument named on disk seats ahead of the order** (157 §5, 162 §2), and a leaf whose fix moves one read from a cache to its source opens on a lister of every such read, crate-wide (162 §3, 163 §3). **The unseated stand below in the order a freed seat takes them, a game one line from whole first and then the fewest states short of its end, and a guard holds the file to it** (`the_handoff_s_unseated_rows_stand_in_the_seats_order`; 157 §2, 163 §2): a booking that moves a row's first parting, or leaves it one line from whole, moves its paragraph. A row's seat is refilled with the row's next word while its column moves. **A row a lane's rule moved is the lane's to pin** (161 §2): `tools/repin_held.py <log> --row N --write` for each row its score test prints as moved; a lane refused that lands on that red alone and names it, and the driver re-pins on the merged tree before the booking gate. **A row's take runs to its last state and is taken once** (158 §2): no item books a take for a row that holds one, and every open row holds its own: rows 93 and 133 theirs, rows 53 and 88 run1847 and run1846, and row 48 the pass's, run1848 (160 §4); the sample holds run1844 to 19,001. A row that holds sums at a pass is taken by the pass. **The stop counts builds** (157 §3): a landing that ends at its first act under 134 §9 and names a term with both sides' values is not one of the two, the item after it builds before it reads, and three landings running with no build end the line. An item an instrument names later is minted ahead of the order when a row enters its hook before its first parting or within 100 states past it (157 §5). Every take waits its turn, one game at a time; a script of several waits on each with `waitrun.sh` (153 §7). `docs/RECGAME.md` §12 stands at its ceiling: a fifth row's landing changes its row's cell there and writes its leaf in `docs/RUNS.md` and its journal; a sixth row's goes under its own row's heading in §13 (13.1 to 13.5) and touches nothing above them (154 §6). The driver's note names `seams.py --field` with the leaf's own field (153 §9); the states round a leaf are `print_ranges`' and no probe test is carried from another landing (160 §3). The sample's stop reads the `Parity:` line's first parting and its draw word, never the games' count (151 §1). The disk read 75 GB at the pass; the runner refuses a ranges take whose raw peak would leave under 30 GB (159 §2).
 
-4827. **The 2017 sample from a hero on 16625** (a rules item, whole; the chain's; `docs/RECGAME.md` §7.1). Item 4822 made
-a building's round at a building aim at its near face (`Ammo::init@0067bbf0`): the Keep `0/2038`'s round on 16334 at the
-Large City `3/2063` lands at (19708, 34694) in 7, as theirs; the first parting 16334 → 16626 (units, builds, guys,
-leaders, world), ammo → 16627, cities → 16741, draws stand at 16625; it moved row 88 too (4890 → 4953). On 16625 theirs
-spends three `Guy::init_real` at draw 14; on 16626 theirs' units record 94 is a unit ours lacks: `type 355` (the hero type
-whose `0/74` died on 16176, item 4812), `uid 234`, `up_who 3`, three figures, at (23928, 43320), every later record
-shifted by one. First act: who trains or makes that hero in theirs on 16625 and why, by `TypeIndex` and its caller (run1844,
-no take; no dump block covers 16624–16625), then build. Stop after two landings move neither word (DECISIONS 157 §3).
+4831. **The 2017 sample from units on 17073** (a rules item, whole; the chain's; `docs/RECGAME.md` §7.1). Item 4827 built
+`Build::process`'s city arm (parked 3786a): who=0's patriot `0/74` (TI 355), dead on 16176 with no Senate standing, is
+trained again at its first city on 16625, as theirs (units record 94 `type 355|355`, `guys.length 3|3`); the first
+parting 16626 → 17073 (units, groups), draws 16625 → 17263. On 17073: unit 135's `order.move` angle and group 203's
+`o_angle`. Draws part on 17263 at draw 5: theirs `Unit::fight+0x9b0`, ours a `do_idle` swing first. First act: the group's
+angle writer and the unit's order, both sides (run1844, no take), then the draw. Stop after two landings move neither
+word (DECISIONS 157 §3).
 
 4830. **The window's recording: the units from the install** (a start item, scoped, touching `crates/client` and
 `crates/rondata`'s recording alone; the client's; `docs/RECGAME.md` §16). Items 4821, 4825 and 4826 made the techs, goods
@@ -71,23 +70,22 @@ port of each `UnitType` writer, and name which of the two values each recording 
 Score: the counter, 626,226 → 1,024,660 with the units whole. It stops at the first field whose bytes cannot be named,
 with both sides' values.
 
-4829. **Parity held out, sixth: row 93 from 8180, world** (a rules item, whole; a parity seat's; `docs/RECGAME.md` §13.3).
-Item 4817 opened `Unit::come_out`'s University and Oil Platform raise (`617f0e..6180ea`, stubbed dead in `SimComeOut`):
-row 93's Scholar `1/109` (TI 52) leaves University `1/2010` on 7887 after who=1's reassembly, and leaders record 1's flags
-byte 3 goes 0x00 → 0x02 as theirs on 7888; row 93 7888 → 8180 (world), leaders → 8,446, units and builds → 8432. The
-leaf: world record 1416, `block.body` bytes 19, 21 and 23, ours 0x00, theirs 0x0e; not a `combat.target` read (4797a's
-reads stay unread). First act: that cell's writer, both sides, by `print_ranges` 8178..8180 and its call site (run1799,
-no take), then build. 4817a parked (a land unit leaving an Oil Platform). Re-pin each row it moves with
+4833. **Parity held out, sixth: row 93 from 8432, a unit's order at building 2061** (a rules item, whole; a parity seat's;
+`docs/RECGAME.md` §13.3). Item 4829 made a Scholar's `go_inside` seating paint its disc at its host (`Unit::go_inside@0061a2e0`
+→ `Guy::set_new_location`'s `move_unit`, no on-map gate): `1/109` (TI 52) into University `1/2050` on 8180, world record
+1416's `block.body` 0x00 → 0x0e as theirs; row 93 8180 → 8432, world → 8,442. The leaf on 8432: units record 78,
+`order.type` ours 2, theirs 10, against who=1's building 2061 (builds 2061 `targeted` 0|1). First act: what gives the
+unit order 10 in theirs on tick 8431, by its call site (run1799, no take), then build. Re-pin each row it moves with
 `tools/repin_held.py`. It stops when two landings running move no column.
 
-4819. **Parity held out, sixth: row 53 from 6332, groups and units** (a rules item, whole; a parity seat's; `docs/RECGAME.md`
-§13.2). Item 4812's hero close closed row 53's leaders word on 5646 (the flags byte's 0x40, ours alone): the row 5646 →
-6332 (groups, units), leaders agreeing to 6,351. The leaf (the pass, `print_ranges` 6330..6332, 46 ranges): who=2's
-Phalanxes, records 120, 168 and 169 (type 133), leave group 146 for a new group 131 under a `MOVE_TO` to (9336, 16584)
-in theirs (group 131: `num` 3, `stamp` 6331, `form_num` 3; group 146 `num` 11), where ours keep their `ATTACK` in group
-146 (`num` 14); and who=1's record 154 (type 324) `full` ours 0, theirs 5. First act: what formed group 131 on tick
-6331, by its call site on run1847 (no take). Re-pin each row it moves with `tools/repin_held.py`, never `found`. It
-stops when two landings running move no column.
+4832. **Parity held out, sixth: row 53 from 6332, `target_opportunity`'s step-away** (a rules item, whole; a parity
+seat's; `docs/RECGAME.md` §13.2). Item 4819's first act named the term on both sides (no build, context 232 k; not one of
+157 §3's three): on 6332 theirs' who=2 Phalanx squad 120/168/169 (TI 133, land), just out of the barge `2/231` and struck
+with no order by the Dromon `1/154` (TI 324, sea), takes `Unit::target_opportunity`'s arm at `LAB_00600877` (listing
+`6008d3..600a8f`): `max_range` below the attacker's, a sea attacker, a land unit, `find_attack_pos` 0 (`find_melee_pos`'s
++5, which is `1/154`'s `full` 0|5); then `find_nearby_spot` 0x600 away from the attacker, the squad pushed as group 131,
+and a `QUEUE_FIRST` `MOVE_TO`. Ours' retarget adds an `ATTACK`. Build that one rule (its journal), then the next leaf.
+Re-pin each row it moves with `tools/repin_held.py`, never `found`. It stops when two landings running move no column.
 
 4828. **Parity held out, seventh: row 88 from 4953** (a rules item, whole; unseated; `docs/RECGAME.md` §14.4). Item 4822's
 near-face rule (a building's round at a building, `Ammo::init@0067bbf0`) moved row 88 4890 → 4953: ammo → 4954; units,
