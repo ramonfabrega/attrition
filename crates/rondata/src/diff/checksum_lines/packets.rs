@@ -1259,6 +1259,20 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          stepped on it, who=2's Phalanx 2/219 mirrors its captain's Capital 1/2044 and \
          find_attack_pos returns 0 through 602ba2 with no draw; no word walks it",
     ),
+    (
+        "run1855",
+        6397,
+        "the sixth battery's row 53 with a dead packet at 6397 (item 4836): the tracer's \
+         5,000 ms copy budget landed 477 of 855 MB under a loaded host; run1855b is its \
+         twin; nothing reads it",
+    ),
+    (
+        "run1855b",
+        6397,
+        "the sixth battery's row 53 with a packet at 6397 (item 4836): Objects::process_all \
+         then Objects::inc_time, kill_contents brings 2/188 out of the barge 2/144 and \
+         find_ordered_collision refuses (9240, 18408) on the barge itself; no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1304,7 +1318,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4777: run1852's packet at 4582 named, not held, (139, …, 29).
 // Item 4815: run1854's packet at 10437 named, not held, (140, …, 30).
 // Item 4792: run1853's packet at 5182 named, not held, (141, …, 31).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (141, 87, 7, 12, 1, 3, 31);
+// Item 4836: run1855's dead packet and run1855b's at 6397 named, not held, (143, …, 33).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (143, 87, 7, 12, 1, 3, 33);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.

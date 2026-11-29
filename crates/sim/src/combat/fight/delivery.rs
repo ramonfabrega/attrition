@@ -814,9 +814,14 @@ impl Sim {
                     self.relink_squad(i);
                     let keep = self.keeps_disc(i, dtype);
                     self.close_unit(i, dtype, _frame, pose);
+                    // **`close_orders` is `Unit::close`'s last call before `Object::close`**
+                    // (`0060ee50:601`–`602`, item 4836, `docs/COLLISION.md` §27), and
+                    // `kill_contents` is inside `Object::close` (`006471bc`): the host's
+                    // orders are killed first, and the last kill's `update_action` puts its
+                    // `orders_x/y` on its own point before its riders come out.
+                    self.close_dead_orders(i);
                     self.kill_contents(i);
                     self.kremlin_spy_closed(i);
-                    self.close_dead_orders(i);
                     self.hold_dead_slot(i);
                     self.close_supply_in(i, keep);
                     self.forget(Obj::Unit(i));
@@ -1148,9 +1153,9 @@ impl Sim {
         self.relink_squad(v);
         let keep = self.keeps_disc(v, dtype);
         self.close_unit(v, dtype, frame, Some(CasualtyPose::Unarmed));
+        self.close_dead_orders(v);
         self.kill_contents(v);
         self.kremlin_spy_closed(v);
-        self.close_dead_orders(v);
         self.hold_dead_slot(v);
         self.close_supply_in(v, keep);
         self.forget(Obj::Unit(v));
@@ -1170,9 +1175,9 @@ impl Sim {
         self.relink_squad(v);
         let keep = self.keeps_disc(v, dtype);
         self.close_unit(v, dtype, frame, Some(CasualtyPose::Unarmed));
+        self.close_dead_orders(v);
         self.kill_contents(v);
         self.kremlin_spy_closed(v);
-        self.close_dead_orders(v);
         self.hold_dead_slot(v);
         self.close_supply_in(v, keep);
         self.forget(Obj::Unit(v));
@@ -1199,9 +1204,9 @@ impl Sim {
         self.relink_squad(i);
         let keep = self.keeps_disc(i, ATTRITION_DTYPE);
         self.close_unit(i, ATTRITION_DTYPE, frame, Some(CasualtyPose::Unarmed));
+        self.close_dead_orders(i);
         self.kill_contents(i);
         self.kremlin_spy_closed(i);
-        self.close_dead_orders(i);
         self.hold_dead_slot(i);
         self.close_supply_in(i, keep);
         self.forget(Obj::Unit(i));
@@ -1938,6 +1943,15 @@ impl Sim {
             .filter(|&r| self.units[r].inside_unit == Some(boat) && self.units[r].alive())
             .collect();
         let bearing = self.units[boat].movement.heading;
+        // **The host is still on the map while they come out** (item 4836,
+        // `docs/COLLISION.md` §27): `Object::close` reaches here before
+        // its `remove_from_world` and before the slot's `flags & 1` clears,
+        // so `find_ordered_collision`'s chain walk still sees the boat and
+        // its `orders_x/y`. run1855b's packet on 6397: who=2's Transport
+        // Barge `2/144` (TI 320) refuses its captain `2/188`'s first
+        // candidate (9240, 18408), its ordered unit cell three rows off,
+        // and the Phalanx comes out at (9240, 18312).
+        let outer = self.movement.closing_host.replace(boat);
         for r in riders {
             // The loop re-reads `inside_down`'s head after each squad: a
             // rider an earlier pass took out, or killed, is not a head.
@@ -1947,6 +1961,7 @@ impl Sim {
             self.rider_come_out(r, boat, bearing);
             self.die_uber_quietly(r, boat);
         }
+        self.movement.closing_host = outer;
     }
 
     /// `Unit::die_uber(p, 0)@00606460`: the captain's `o_down` chain in

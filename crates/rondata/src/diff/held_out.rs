@@ -18147,10 +18147,19 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // deaths 6,334 -> 11,620, groups 6,332 -> 10,759, guys 6,333 ->
         // 10,758, leaders 6,351 -> 10,761, cities 6,553 -> 10,976, items
         // 11,996 -> 12,001, goods 10,303 -> 12,001, world 6,333 -> 10,659.
+        // Item 4836 (`Unit::close` kills the orders before `Object::close`
+        // runs `kill_contents`, and the dying host stays in the chain walk):
+        // on 6397 who=2's Phalanx `2/188` (TI 133) comes out of its sunk
+        // Transport Barge `2/144` (TI 320) at (9240, 18312) as theirs, not
+        // (9240, 18408) (run1855b's packet: `find_ordered_collision` refuses
+        // the first candidate on the barge's ordered unit cell, y 386);
+        // world record 1452's collision block, `block.present` ours 1,
+        // theirs 0 on 6398, agrees. World 10,659 -> 10,761, first 6398 ->
+        // 10761; the first parting moves 6398 -> 6751 (units).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10757, 10767, 12001, 11595, 11620, 10759, 10758, 10761, 10976, 12001, 12001, 10659,
+                10757, 10767, 12001, 11595, 11620, 10759, 10758, 10761, 10976, 12001, 12001, 10761,
             ],
             first: &[
                 ("units", (6751, Some(3167316674), 3424938686)),
@@ -18161,7 +18170,7 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
                 ("guys", (10758, Some(531834374), 900473496)),
                 ("leaders", (10761, Some(3019282590), 533239838)),
                 ("cities", (10976, Some(1862637350), 1872467750)),
-                ("world", (6398, Some(908585083), 1969743895)),
+                ("world", (10761, Some(2363316558), 1457412350)),
             ],
             over: None,
         }),
@@ -18569,10 +18578,14 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // `Group::target_opportunity` hands it `1/104` `QUEUE_NEW` (units
         // record 117 `path.length` ours 1 -> theirs 0). The first parting
         // 8488 -> 9235 (world); units 10,721 -> 10,819, first 8488 -> 10819.
+        // Re-pinned on item 4836's merge of `85306a0d0`: the base itself,
+        // with item 4836's sim files reverted, scores world 10,728 -> 10,858,
+        // first 9235 -> 10819, and the first parting 9235 -> 9578 (deaths);
+        // `print_ranges` 9230..9245 on run1799 prints no differing range.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10819, 10900, 12001, 10868, 10684, 10834, 10819, 10885, 10966, 12001, 12001, 10728,
+                10819, 10900, 12001, 10868, 10684, 10834, 10819, 10885, 10966, 12001, 12001, 10858,
             ],
             first: &[
                 ("units", (10819, Some(1856865340), 4113400840)),
@@ -18583,7 +18596,7 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
                 ("guys", (10819, Some(1222476162), 51806592)),
                 ("leaders", (10885, Some(312932694), 3482188116)),
                 ("cities", (10923, Some(3464393333), 4197348005)),
-                ("world", (9235, Some(596274483), 3152375135)),
+                ("world", (10819, Some(1534839511), 2793458369)),
             ],
             over: None,
         }),

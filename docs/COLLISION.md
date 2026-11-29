@@ -4396,3 +4396,53 @@ by the saved presence and stores state 2); a game built from a dump, whose
 grid has no history (presence is what its setup's sets leave); the
 one-block form's null return (§2.4, ~~not established~~ diff-backed by item
 4504); a frame where the sweep meets a state 1 block (allocated with no set, which none of the three allocators leaves).
+
+## 27. A dying host's riders come out clear of its ordered point (2026-11-29, item 4836)
+
+**The rule.** `Unit::close@0060ee50` ends with `close_orders(this, flags & 1)`
+(`:601`) and then `Object::close` (`:602`), which calls
+`Object::kill_contents@00645550` at `006471bc`, ahead of `remove_from_world`
+(`006471d6`). So when a boat dies with riders aboard:
+
+1. Its orders are killed first. The last `kill_current_order(1)`
+   (`005e2cb0:+0x4cc`) calls `update_action`, and with no order left that
+   writes `orders_x/y` to the boat's own point.
+2. Each rider's `come_out` then rings the boat (`find_nearby_spot`,
+   `FILTER_NOT_ME`). Its `find_ordered_collision@0065b440` chain walk still
+   finds the boat: vslots `8` and `0xbc` answer 1, and the boat still heads
+   its cell's chain. Any candidate within the boat's `+0x248` plus the
+   rider's, Chebyshev in unit cells, of that point is refused.
+
+This crate zeroes the boat's hit points before `kill_contents`, and it ran
+`close_dead_orders` after `kill_contents`. Now `close_dead_orders` comes
+first at all four death sites (`combat/fight/delivery.rs`), and
+`MovementState::closing_host` names the boat for `chain_hit_size` while its
+riders come out.
+
+**How it was established.** run1855b's packet at logger frame 6397, row
+53's recording (`docs/RUNS.md`). `step4.py --entry 65dce0 --then 65db70`
+(`process_all`, then `inc_time`) took who=2's Transport Barge `2/144` (TI
+320) through its death:
+
+- `find_nearby_spot` for the Phalanx `2/188` (TI 133) took centre (9078,
+  18552), ring [144, 720] and bearing `0xf7e10000`, the same inputs as ours.
+- Its first collision candidate was (9240, 18408). `find_collision` answered
+  0 and `find_ordered_collision` answered 1, hitting at `65b643` on the
+  barge itself. The barge's ordered unit row was 386, three rows from the
+  candidate's 383.
+- The next candidate, (9240, 18312), was taken. The members followed at
+  (9096, 18168) and (9240, 18120).
+- A `--watch` on the barge's `+0x70` found `close_orders` → `kill_current_order`
+  → `update_action` writing (9078, 18552) before `kill_contents`.
+
+**Diff-backed**: row 53's world line on 6398. World record 1452's collision
+block, `block.present` ours 1 and theirs 0, is no longer allocated in ours
+alone. No range differs over 6396..6460, world 10,659 → 10,761
+(`docs/RECGAME.md` §13.2). Killer:
+`a_dying_boats_riders_come_out_clear_of_its_own_point`.
+
+**Not established.** `kremlin_spy_closed` (`Unit::close:80`) still runs
+after `kill_contents` here; no capture has a tagged spy die aboard. The
+other chain walks (`chain_hit`'s standing and walking forms) see the
+closing host too, as the original's vslot tests would, but no capture reads
+them inside a `kill_contents`.

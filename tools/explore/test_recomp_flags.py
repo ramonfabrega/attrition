@@ -45,6 +45,13 @@ class Flags(unittest.TestCase):
         f, _ = flags.parse(['e', 's', '--hook', '005b4a10', '--hook', '5b4a20:3'])
         self.assertEqual(f.hook, [(0x5b4a10, 20), (0x5b4a20, 3)])
 
+    def test_then_chains_entries_in_order(self):
+        # Item 4836: `Game::do_frame`'s two halves on one machine, so a
+        # round lands on the units the frame has already moved.
+        f, rest = flags.parse(['e', 's', '--entry', '65dce0', '--then', '65db70', '--then', '0x1'])
+        self.assertEqual((f.entry, f.then, rest), (0x65dce0, [0x65db70, 0x1], ['e', 's']))
+        self.assertEqual(flags.parse(['e', 's'])[0].then, [])
+
     def test_a_hook_line_names_the_registers(self):
         line = flags.hook_line(0x5b4a10, 'Unit::think_carry', 0x12, 7,
                                {'eax': 1, 'ecx': 0x10, 'edx': 2, 'ebx': 3, 'esi': 4, 'edi': 5, 'esp': 0x7d0ffff0},
