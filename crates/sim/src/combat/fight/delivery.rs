@@ -1106,8 +1106,9 @@ impl Sim {
 
     /// `SpellType::cast_sabotage@006720e0`'s unit arm for the Sniper
     /// (`0x281`, item 2971, `docs/GOLDEN.md` §115): the target figure
-    /// `die`s with `dtype` 2 — `Unit::die@0060eda0` through vslot `+0x158`,
-    /// the combat death's tail without a wound.
+    /// `die`s with `dtype` 2, or 3 on a vehicle
+    /// ([`Sim::sabotage_unit_dtype`], item 4843) — `Unit::die@0060eda0`
+    /// through vslot `+0x158`, the combat death's tail without a wound.
     ///
     /// **`units_killed[caster] += 1`** when the target is a countable unit
     /// (the captain, alone, no decoy), read before the death; the victim's

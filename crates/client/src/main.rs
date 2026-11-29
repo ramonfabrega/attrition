@@ -426,6 +426,8 @@ fn build(
             let a = render::camera::world_to_screen(&m, &pinned_screen(), x, y, z, Some(screen));
             (!a.off_screen).then_some((a.x, a.y))
         };
+        // Item 4845: the boxes whose order the bar's cells take are not drawn.
+        let cells = frame::bar_cells(world, input.player, &input.selection, screen);
         hud::paint(
             &mut p,
             input,
@@ -435,6 +437,7 @@ fn build(
             screen,
             &project,
             world.debug_lines,
+            &cells,
         );
         // The placement's ghost (item 4695), under the cursor while a
         // build is armed.
@@ -446,6 +449,7 @@ fn build(
             scene: &scene,
             terrain: &terrain,
             sim: Some(world.runner.sim()),
+            cells: &[],
         };
         if let Some(g) = input.ghost(&view) {
             hud::paint_ghost(&mut p, &g, input.player, &project);
@@ -1063,6 +1067,15 @@ impl App {
         // 4202, `docs/CLIENT_INPUT.md` §10).
         let viewer = Some(self.input.player);
         let (scene, terrain) = (self.world.runner.scene(viewer), self.world.runner.terrain());
+        // The HUD first (item 4197): a press on a button is its key; item
+        // 4845, a press on the bar's cells is the option each lays.
+        let screen = size.unwrap_or((pinned_screen().scaled_xs, pinned_screen().scaled_ys));
+        let cells = frame::bar_cells(
+            &self.world,
+            self.input.player,
+            &self.input.selection,
+            screen,
+        );
         let view = input::View {
             matrix: self.camera.to_screen_matrix(),
             screen: pinned_screen(),
@@ -1070,9 +1083,8 @@ impl App {
             scene: &scene,
             terrain: &terrain,
             sim: Some(self.world.runner.sim()),
+            cells: &cells,
         };
-        // The HUD first (item 4197): a press on a button is its key.
-        let screen = size.unwrap_or((pinned_screen().scaled_xs, pinned_screen().scaled_ys));
         let order = match &mut self.recording {
             Some(rec) => match rec.event(&mut self.input, screen, frame, ev, &view) {
                 Ok(order) => order,

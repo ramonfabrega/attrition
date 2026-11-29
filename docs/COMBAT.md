@@ -15247,3 +15247,22 @@ for it. Theirs reads `path.length` 0 (units record 117); ours kept the node (1).
 fixed `QUEUE_FIRST` turns both red. **Not established**: the `GROUP_ATTACK_TO` hand-off on this caller is the
 reading's, and no capture has reached it here. Why a `SIDESTEP` node lies under the `FINAL` leg on 8478..8487
 (ours' sidestep writer pushes on top) is also not established. Both sides agree on that stack.
+
+## 96. A Sniper's kill of a vehicle is the sabotage's death (item 4843, 2026-11-29)
+
+`SpellType::cast@00676ce0` sends Sabotage (`0x280`) and the Sniper (`0x281`) to one function,
+`cast_sabotage@006720e0`. Its unit arm decides the death by the **target**, not the craft. At `6723ed`..`672466`
+it pushes `0x200000` and calls the target's vslot `+0x148`. That slot is `ObjectData::has_objmask` on every unit,
+which asks the type (vslot `0xf0`). When the answer is set (`VEHICLE`) it plays the boom and calls
+`Unit::die(3, −1, 0)`. Otherwise it plays the shot and calls `die(2, −1, 0)` (`6724b6`..`6724c4`). The `dtype`
+feeds §42.1's death draw, `2 × dtype + 0xd + roll % 2`. Ours passed 2 for the Sniper and 3 for Sabotage, whatever
+the target. `Sim::sabotage_unit_dtype` (`crates/sim/src/spells/cast.rs`) now answers both arms. Sabotage's unit
+target passes `is_valid_target` only as a vehicle unless its craft carries `b` (`docs/GOLDEN.md` §116), so every
+staged Sabotage arm still dies at 3. **Diff-backed** on row 93 (run1799): a Sniper's cast kills who=1's Flak
+`1/94` (TI 283, land, objmask `VEHICLE`) with `first_frame` 9577. Theirs prints deaths record 0 `cur_anim` 19 on
+9578; ours printed 17 on the same even roll. Row 93's first parting 9578 → 10819 (units, guys, world); deaths
+10,684 → 10,833. **Killer**: `the_sniper_s_kill_of_a_vehicle_is_the_sabotage_s_death`; **widening**:
+`row_93_s_flak_dies_by_a_sniper_with_the_sabotage_s_death_on_run1799_s_ranges`. Putting back the Sniper's fixed 2
+turns both red, and Sabotage's fixed 3 turns the killer red. **Not established**: Sabotage on a non-vehicle (a
+craft carrying `b`) is the listing's alone, since no capture has staged one. The `dtype` passed to `die` is the
+only part of the arm read here; the message and sounds stay SEAMs.

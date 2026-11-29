@@ -157,6 +157,98 @@ pub struct Button {
     pub rect: Rect,
 }
 
+/// **One of the bar's cells** (item 4845, `docs/RENDERER.md` §6.28): the
+/// slot [`crate::frame::bar_slots`] lays and the screen rectangle its
+/// button stands in ([`crate::frame::bar_cells`]). The art draws it; a
+/// press inside it is [`Cell::event`], before any of the plain boxes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cell {
+    pub slot: crate::frame::slots::Slot,
+    pub rect: Rect,
+}
+
+impl Cell {
+    /// **The event a press on it sends**, by the option `Options::exec
+    /// @007188c0` runs for it: `OPTION_RENAME_CITY` (`0x117`) opens the
+    /// name ([`Event::Rename`]); `OPTION_ALARM_PEASANT`, `OPTION_ALARM`
+    /// and `OPTION_ALL_CLEAR` (`0x1b` to `0x1d`) are one case,
+    /// `do_alarm@0071c3f0` ([`Event::Alarm`]); `OPTION_GATHER` (`0x33`)
+    /// arms the gather pick ([`Event::Pick`]); a slot with a type is its
+    /// train or research ([`Event::Train`], the panel's own, cases `0x2f`,
+    /// `0x30` and `0x32` sharing one arm). `None` for a greyed slot (the
+    /// original's `disable`) and an option none of these names: a press on
+    /// it orders nothing and never reaches the world.
+    pub fn event(&self) -> Option<Event> {
+        use crate::frame::slots::{OPTION_ALARM, OPTION_ALL_CLEAR, OPTION_RENAME_CITY};
+        use crate::input::{OPTION_ALARM_PEASANT, OPTION_GATHER};
+        let s = self.slot;
+        if s.disable != 0 {
+            return None;
+        }
+        Some(match s.option {
+            OPTION_RENAME_CITY => Event::Rename,
+            OPTION_ALARM_PEASANT | OPTION_ALARM | OPTION_ALL_CLEAR => Event::Alarm,
+            OPTION_GATHER => Event::Pick(OPTION_GATHER),
+            _ if s.ty >= 0 => Event::Train(s.ty),
+            _ => return None,
+        })
+    }
+}
+
+/// Whether `cells` take the order of a train button for type `ty` with
+/// `option` (item 4845): a cell laying the same, not greyed.
+fn cell_trains(cells: &[Cell], ty: i32, option: Option<i32>) -> bool {
+    cells.iter().any(|c| {
+        c.slot.disable == 0 && c.slot.ty == ty && option.is_none_or(|o| o == c.slot.option)
+    })
+}
+
+/// Whether `cells` take the rename box's order (item 4845).
+fn cell_renames(cells: &[Cell]) -> bool {
+    cells
+        .iter()
+        .any(|c| c.slot.option == crate::frame::slots::OPTION_RENAME_CITY)
+}
+
+/// **The menu beside the bar's cells** (item 4845): [`menu`] less the
+/// rows whose type a cell trains.
+pub fn menu_beside(input: &Input, size: (i32, i32), cells: &[Cell]) -> Vec<Button> {
+    let mut v = menu(input, size);
+    if input.building {
+        v.retain(|b| !cell_trains(cells, b.ty, None));
+    }
+    v
+}
+
+/// **The roster beside the bar's cells** (item 4845): [`roster_menu`]
+/// less the buttons a cell lays, type and option.
+pub fn roster_beside(
+    input: &Input,
+    scene: &Scene,
+    sim: Option<&sim::Sim>,
+    size: (i32, i32),
+    cells: &[Cell],
+) -> Vec<RosterButton> {
+    let mut v = roster_menu(input, scene, sim, size);
+    v.retain(|b| {
+        !cells
+            .iter()
+            .any(|c| c.slot.ty == b.ty() && c.slot.option == b.button.option)
+    });
+    v
+}
+
+/// **The rename box beside the bar's cells** (item 4845): [`rename_button`]
+/// unless a cell lays the rename.
+pub fn rename_beside(
+    input: &Input,
+    scene: &Scene,
+    size: (i32, i32),
+    cells: &[Cell],
+) -> Option<Rect> {
+    rename_button(input, scene, size).filter(|_| !cell_renames(cells))
+}
+
 /// **The menu** for the session's state on a `size` window: a building
 /// selected, a button each [`TRAIN_KEYS`] row; units selected, each
 /// [`BUILD_KEYS`] row; nothing selected, none. In one row along the
@@ -188,9 +280,19 @@ pub fn menu(input: &Input, size: (i32, i32)) -> Vec<Button> {
 
 /// **The window asks the HUD first**: a press inside a button is that
 /// button's key; every other event is the layer's, unchanged.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the window routes beside the bar's cells")
+)]
 pub fn route(input: &Input, size: (i32, i32), ev: Event) -> Event {
+    route_beside(input, size, ev, &[])
+}
+
+/// [`route`] with the bar's `cells` drawn (item 4845): the rows they
+/// take are not there to press ([`menu_beside`]).
+fn route_beside(input: &Input, size: (i32, i32), ev: Event, cells: &[Cell]) -> Event {
     match ev {
-        Event::Press { x, y } => menu(input, size)
+        Event::Press { x, y } => menu_beside(input, size, cells)
             .into_iter()
             .find(|b| b.rect.contains(x, y))
             .map_or(ev, |b| Event::Key(b.key)),
@@ -703,6 +805,16 @@ pub fn event(
     ev: Event,
     view: &View,
 ) -> Option<Order> {
+    // Item 4845: a press on the bar's cells is the option the cell lays,
+    // or nothing for a greyed one; either way never the world's.
+    let cell = match ev {
+        Event::Press { x, y } => view.cells.iter().find(|c| c.rect.contains(x, y)),
+        _ => None,
+    };
+    if let Some(c) = cell {
+        return c.event().and_then(|ev| input.event(frame, ev, view));
+    }
+    let cells = view.cells;
     let market = match ev {
         Event::Press { x, y } => market_menu(input, view.scene, size)
             .into_iter()
@@ -727,7 +839,7 @@ pub fn event(
                     .map(|b| Event::Unqueue(b.slot))
             })
             .or_else(|| {
-                rename_button(input, view.scene, size)
+                rename_beside(input, view.scene, size, cells)
                     .filter(|r| r.contains(x, y))
                     .map(|_| Event::Rename)
             })
@@ -763,7 +875,7 @@ pub fn event(
                     .map(|(k, _)| Event::ComeOut(k))
             })
             .or_else(|| {
-                roster_menu(input, view.scene, view.sim, size)
+                roster_beside(input, view.scene, view.sim, size, cells)
                     .into_iter()
                     .find(|b| b.rect.contains(x, y) && !b.greyed())
                     .map(|b| b.ev)
@@ -773,13 +885,13 @@ pub fn event(
     // A press on a greyed button of the roster orders nothing (item 4334):
     // the clear ones were taken above.
     if let (None, Event::Press { x, y }) = (market, ev)
-        && roster_menu(input, view.scene, view.sim, size)
+        && roster_beside(input, view.scene, view.sim, size, cells)
             .iter()
             .any(|b| b.rect.contains(x, y))
     {
         return None;
     }
-    let ev = market.unwrap_or_else(|| route(input, size, ev));
+    let ev = market.unwrap_or_else(|| route_beside(input, size, ev, cells));
     input.event(frame, ev, view)
 }
 
@@ -1168,6 +1280,7 @@ pub fn paint(
     size: (i32, i32),
     project: &dyn Fn(i32, i32, i32) -> Option<(i32, i32)>,
     debug_lines: bool,
+    cells: &[Cell],
 ) {
     for ring in rings(input, scene, names) {
         let c = render::silhouette::team_unit(ring.owner);
@@ -1269,7 +1382,7 @@ pub fn paint(
         let ty = r.y + (r.h - 7 * SCALE) / 2;
         p.text(r.x + 3 * SCALE, ty, &b.label(), SCALE, overlay::INK);
     }
-    if let Some(r) = rename_button(input, scene, size) {
+    if let Some(r) = rename_beside(input, scene, size, cells) {
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
         let ty = r.y + (r.h - 7 * SCALE) / 2;
@@ -1313,7 +1426,7 @@ pub fn paint(
         let label = format!("OUT {}", inside[k].o);
         p.text(r.x + 3 * SCALE, ty, &label, SCALE, overlay::INK);
     }
-    for b in roster_menu(input, scene, sim, size) {
+    for b in roster_beside(input, scene, sim, size, cells) {
         let r = b.rect;
         // A greyed button (the original's `disable`): its ink dimmed.
         let ink = if b.greyed() { GREYED } else { overlay::INK };
@@ -1325,7 +1438,7 @@ pub fn paint(
         };
         p.text(r.x + 2, r.y + (r.h - 7) / 2, &name, 1, ink);
     }
-    for b in menu(input, size) {
+    for b in menu_beside(input, size, cells) {
         let r = b.rect;
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
