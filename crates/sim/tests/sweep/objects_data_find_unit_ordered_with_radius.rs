@@ -102,6 +102,7 @@ fn the_emulated_original_agrees_on_every_row() {
                                 timer: 0,
                                 coll: None,
                                 orig: None,
+                                off: (0, 0),
                                 group,
                             }),
                         };

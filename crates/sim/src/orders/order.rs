@@ -280,6 +280,16 @@ pub struct MoveOrder {
     /// an explorer's walk behind its goody-box leg). A group move's is
     /// [`GroupMove::orig`].
     pub orig: Option<Pos>,
+    /// **`MoveOrder +0x4c`/`+0x4e off_x`/`off_y`** — the point's offset in
+    /// its 0x300 block, **written once, with the point**: every writer
+    /// (`add_move_facing_order@005e55c0:99`–`:100`, and the fourteen other
+    /// order builders that inline it) computes it from `x`/`y` beside the
+    /// store, and nothing writes it after. `Unit::work@0060d180`'s pack arm
+    /// moves the point onto the unit (`0060d4e1`–`0060d519`, `+0x4`..`+0x38`)
+    /// and leaves this standing (item 4809, `docs/ORDERS.md` §6.9.2): run1799's
+    /// MG42 `1/29` on 6651 keeps its cell centre's (216, 408) under the point
+    /// (19396, 4251). `astar_path`'s `toff` is this pair.
+    pub off: (i16, i16),
     /// `Some` when this is a **`GroupMoveOrder`** rather than a plain
     /// `MoveOrder` — the order `Group::action_move_near`'s step 6 hands a
     /// land formation of two or more, and the one `Unit::do_group_move`
@@ -1000,9 +1010,16 @@ pub(crate) fn new_move_order(
             timer: 0,
             coll: None,
             orig,
+            off: (0, 0),
             group,
         }),
     }
+}
+
+/// `MoveOrder +0x4c`/`+0x4e`: `x - (x / 0x300) · 0x300` as a `short`, both
+/// axes — the original's truncating remainder ([`MoveOrder::off`]).
+pub fn block_offset(p: Pos) -> (i16, i16) {
+    ((p.x % 0x300) as i16, (p.y % 0x300) as i16)
 }
 
 /// `add_move_facing_order`'s writes into the made order: `x`/`y` and
@@ -1012,6 +1029,7 @@ pub(crate) fn fill_move_order(o: &mut Order, f: &MoveFields) {
     if let Body::Move(m) = &mut o.body {
         m.dest = f.at;
         m.waypoint = f.at;
+        m.off = block_offset(f.at);
     }
     for (on, bit) in [
         (f.bits.pathed, flag::PATHED),

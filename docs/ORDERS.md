@@ -2599,6 +2599,14 @@ runs, in this order:
    stack is not empty, legs are popped down to the first `FINAL`
    (`flags & 1`), which is popped too and replaced by the unit's
    position carrying that leg's tolerance and flags. The move then runs.
+   **The offset stays** (item 4809, diff-backed by run1799): the arm's
+   stores are `+0x4`, `+0x8`, `+0x2c`, `+0x30`, `+0x34`, `+0x38`
+   (`0060d4e1`–`0060d519`) and none at `+0x4c`/`+0x4e`, so `off_x`/`off_y`
+   keep the cell centre's offset `add_move_facing_order` wrote with the
+   point. Row 93's MG42 `1/29` on 6651: point (19396, 4251), `off`
+   (216, 408). Every writer of the pair writes it beside `x`/`y` when the
+   order is made, so this crate stores it then (`MoveOrder::off`), and
+   `astar_path`'s `toff` reads the stored pair.
 2. **Killed** (`0060d5a8`–`0060d5fa` → `0060d94d`): the unit stands in
    the point's 48-unit cell (`div_3_table[x >> 4]`, both axes):
    `kill_current_order(0)` and `work` returns.

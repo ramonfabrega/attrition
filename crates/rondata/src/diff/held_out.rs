@@ -8864,6 +8864,80 @@ pub(crate) mod tests {
             }
         }
     }
+    /// **Row 93's MG42 keeps its held move's made offset** (item 4809,
+    /// `docs/RECGAME.md` §13.3, `docs/ORDERS.md` §6.9.2): `1/29` (TI 130,
+    /// `HVYMACHINEGUNMG42`, land) takes an `ATTACK_TO` on 6651 whose point the
+    /// pack arm of `Unit::work` moves onto the unit, (19396, 4251), and whose
+    /// `off_x`/`off_y` stay its cell centre's (216, 408), not the point's
+    /// (196, 411). Every units range on 6649..6653 matches theirs byte for
+    /// byte.
+    #[test]
+    fn row_93_s_mg42_keeps_its_held_move_s_made_offset_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let map = home.join("ron-golden/run1799/map-14");
+        let Some(ranges) = crate::testenv::experiment(&map, "rontrace.ranges") else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 6649i64..=6653 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let mg = built
+                .sim
+                .units
+                .iter()
+                .rposition(|u| u.owner == 1 && u.index == 29)
+                .expect("1/29's slot");
+            let ty = built.sim.units[mg].ty.expect("a type");
+            assert_eq!(built.sim.tables.unit_types[ty].type_index, 130, "1/29's TI");
+            assert_eq!(
+                built.sim.units[mg].kind.domain,
+                sim::territory::attrition::Domain::Land
+            );
+            if state == 6651 {
+                let head = built.sim.units[mg].orders.front().map(|o| o.body);
+                let Some(sim::orders::Body::Move(m)) = head else {
+                    panic!("1/29's head on 6651 is no move: {head:?}");
+                };
+                assert_eq!(
+                    m.dest,
+                    sim::world::Pos::new(19396, 4251),
+                    "held on the unit"
+                );
+                assert_eq!(m.off, (216, 408), "its cell centre's offset, as made");
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            let ours = lines[0].as_ref().expect("the units line");
+            let theirs: Vec<_> = all.iter().filter(|r| r.line == 0).collect();
+            assert_eq!(ours.ranges.len(), theirs.len(), "units' ranges on {state}");
+            for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(
+                    a.bytes, b.bytes,
+                    "units range {k} on {state}, record {} {}",
+                    a.record, a.field
+                );
+            }
+        }
+    }
     #[test]
     fn row_93_s_decoy_tiger_tank_leaves_the_chain_at_its_death_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
@@ -18009,13 +18083,19 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 7,898, groups 6,965 -> 7,963, guys 6,916 -> 7,856, leaders 6,976
         // -> 7,809, cities 7,176 -> 7,865, items 7,097 -> 8,205, goods 7,194
         // -> 8,561, world 6,955 -> 7,812, ours' end 10978 -> none.
+        // Item 4809: `MoveOrder +0x4c/+0x4e` are written once, with the
+        // point; the pack arm of `Unit::work` moves the point onto the unit
+        // and leaves them. The MG42 `1/29` (TI 130) on 6651 (units record
+        // 29, `order.move` `off_x`/`off_y` ours 196/411 -> theirs 216/408,
+        // its cell centre's). The first parting 6651 -> 7443 (builds);
+        // units 7,814 -> 7,816, first 6651 -> 7816.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                7814, 7443, 12001, 8023, 7898, 7963, 7856, 7809, 7865, 8205, 8561, 7812,
+                7816, 7443, 12001, 8023, 7898, 7963, 7856, 7809, 7865, 8205, 8561, 7812,
             ],
             first: &[
-                ("units", (6651, Some(892875391), 2526556816)),
+                ("units", (7816, Some(2328875906), 3790263030)),
                 ("builds", (7443, Some(3223883457), 2358416357)),
                 ("ammo", (7877, Some(84547226), 1651971925)),
                 ("deaths", (7898, Some(1705542960), 1709933873)),

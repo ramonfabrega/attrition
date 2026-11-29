@@ -446,6 +446,13 @@ mod tests {
                     (Some(x), Some(y)) if x >= 0 && y >= 0 => Some(Pos::new(x as i32, y as i32)),
                     _ => None,
                 },
+                // `off_x`/`off_y` as the dump stores them (item 4809): the
+                // pair is the point's as the order was made, which a later
+                // move of the point leaves standing.
+                off: match (od.off_x, od.off_y) {
+                    (Some(x), Some(y)) => (x as i16, y as i16),
+                    _ => sim::orders::block_offset(dest),
+                },
                 // The `GROUPORDER` base is not read back into the order:
                 // the comparison this builds is over the `MOVEORDER`
                 // block, and a `GroupMoveOrder`'s own five fields are
