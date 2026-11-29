@@ -2184,6 +2184,92 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 133's rival wonder site comes back a tenth cheaper for a Marble
+    /// holder** (item 4849, `docs/RECGAME.md` §13.5): run1797's ranges, the
+    /// row's leaders parting on 5603 at record 1's `encrypt` `bucket[1]` and
+    /// `bucket[2]`. On tick 5602 who=2's Citizen `2/24` (TI 50) finishes a
+    /// wonder, and `Build::activate`'s rival arm disbands who=1's started site
+    /// `1/2060` of the same type with `Object::disband(o, 1)`, a full refund
+    /// priced by `get_cost` after the close. Who=1 holds three wonders and
+    /// four sites (ramp 19, `50 + 2160` timber and wealth), and holds Marble,
+    /// so the wonder tail's first term takes `MARBLE_WONDER_COST` off: theirs
+    /// pays 1989 a good where ours paid 2210 (timber 5410 against 5189,
+    /// wealth 2777 against 2556). Every leaders range on 5603 and 5604, byte
+    /// for byte.
+    #[test]
+    fn row_133_s_rival_wonder_refund_takes_marble_s_tenth_on_run1797_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 6) else {
+            eprintln!("skipping: row 133's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run1797/map-7"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run1797's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 133's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        while built.sim.frame < 5602 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        // The premise on state 5602: who=1 holds Marble, and its site
+        // `1/2060` stands unfinished, a wonder.
+        assert!(
+            built.sim.has_rare(1, sim::economy::MARBLE),
+            "who=1's Marble"
+        );
+        let site = built
+            .sim
+            .buildings
+            .iter()
+            .find(|b| b.alive && b.owner == 1 && b.index == 2060)
+            .expect("1/2060 on 5602");
+        assert!(!site.active, "1/2060 unfinished on 5602");
+        let ty = site.ty.expect("its type");
+        assert!(built.sim.tables.build_types[ty].wonder, "1/2060 a wonder");
+        for state in 5603..=5604 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let ours = built.sim.checksum_leaders();
+            let theirs: Vec<_> = all.iter().filter(|r| r.line == 7).collect();
+            assert_eq!(
+                ours.ranges.len(),
+                theirs.len(),
+                "leaders' ranges on {state}"
+            );
+            for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(
+                    a.bytes, b.bytes,
+                    "leaders range {k} on {state}, record {} {}",
+                    a.record, a.field
+                );
+            }
+            // Who=1's timber: 3200 after the gather, 1989 back.
+            assert_eq!(built.sim.economy.ledgers[1].bucket[1], 5189, "on {state}");
+            assert!(
+                !built
+                    .sim
+                    .buildings
+                    .iter()
+                    .any(|b| b.alive && b.owner == 1 && b.index == 2060),
+                "1/2060 gone on {state}"
+            );
+        }
+    }
+
     /// **Row 133's Spy bribes from its army's turn** (item 4675,
     /// `docs/RECGAME.md` §13.5): run1797's ranges, the row's units parting
     /// on 3479 at units range 8883, record 84 — who=2's Spy `2/84` (TI 58),
