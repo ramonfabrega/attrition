@@ -15277,6 +15277,73 @@ pub(crate) mod tests {
             out.join("\n")
         );
     }
+
+    /// PROBE 4852 (reverted whole): row 93's draws over a window, both sides,
+    /// with `RON_DEBUG_UNIT` after each tick and four slots' air orders.
+    #[test]
+    fn probe_4852_row_93_draws() {
+        if std::env::var_os("RON_PROBE_4852").is_none() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            return;
+        };
+        let log = home.join("ron-golden/run1799/map-14/rontrace.log");
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let trace = crate::trace::Trace::read(&log)
+            .expect("the trace reads")
+            .expect("the trace parses");
+        let lo: i64 = std::env::var("RON_PROBE_LO").ok().and_then(|v| v.parse().ok()).unwrap_or(11150);
+        let hi: i64 = std::env::var("RON_PROBE_HI").ok().and_then(|v| v.parse().ok()).unwrap_or(11158);
+        let slots: Vec<usize> = std::env::var("RON_PROBE_SLOTS")
+            .unwrap_or_else(|_| "684,738,784,824".into())
+            .split(',')
+            .filter_map(|v| v.parse().ok())
+            .collect();
+        while built.sim.frame < lo {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        for f in lo..=hi {
+            eprintln!(
+                "PROBE frame {f}: seed ours {:08x} theirs {:?}",
+                built.sim.rng.seed,
+                trace.frame_draws(f).first().map(|d| format!("{:08x}", d.seed))
+            );
+            stream.apply(f as i32, &mut built);
+            built.sim.trace.trace_phases = true;
+            built.sim.trace.phase_marks.clear();
+            built.sim.command().tick();
+            built.sim.trace.trace_phases = false;
+            let ours = crate::diff::report::mark_sites(&built.sim.trace.phase_marks, built.sim.rng.seed)
+                .unwrap_or_default();
+            let theirs = trace.labels(f);
+            let n = ours.len().max(theirs.len());
+            for i in 0..n {
+                let a = ours.get(i).map_or("-", String::as_str);
+                let b = theirs.get(i).map_or("-", String::as_str);
+                eprintln!("PROBE {f} {i:>3} {} {a:<50} {b}", if a == b { " " } else { "*" });
+            }
+            eprintln!("PROBE {f} counts: draws ours {} theirs {}", ours.len(), theirs.len());
+            crate::diff::harness::debug_watch(&built, built.sim.frame);
+            for &k in &slots {
+                if let Some(u) = built.sim.units.get(k) {
+                    let front = u.orders.front().map(|o| format!("{:?}", o.body));
+                    eprintln!(
+                        "PROBE {f} slot {k}: {}/{} ty {:?} alive {} at ({}, {}) front {:?}",
+                        u.owner, u.index, u.ty, u.alive(), u.pos.x, u.pos.y, front
+                    );
+                }
+            }
+        }
+    }
 }
 
 /// **The eight, as declared** (item 4413, before any take): rows 0, 20, …,
