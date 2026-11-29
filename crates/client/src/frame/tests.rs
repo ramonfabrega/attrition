@@ -171,6 +171,23 @@ pub(crate) const RUN1814B_3294_TALLY: [usize; 6] = [7_560, 4_937, 6_129, 914, 77
 /// 1133, toward theirs and past it, a darker boom (4768a).
 pub(crate) const RUN1814B_3294_HOIST: [usize; 6] = [677, 356, 545, 1182, 1309, 1133];
 
+/// **`RUN1814B_3295_WINDOW_HUD`** (item 4844; `docs/RENDERER.md` §6.28): on
+/// run1814b's frame 3294 (the world on 3295), the capital selected, the
+/// pixels of the HUD's mask (the union of the windows' masks above and the
+/// tally's box), `[pixels, the rows' still within two levels of the
+/// photograph, the window's own frame within two levels, the lumas ×10 of
+/// the photograph, the rows' still and the window's]`. Item 4845: the
+/// window's 283,379 → 298,797 and its luma 619 → 613, the boxes the bar's
+/// cells take not drawn (the rename, the Citizen's menu row and roster
+/// button).
+pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [370_292, 367_470, 298_797, 598, 597, 613];
+
+/// **`RUN1814B_3295_WINDOW_WORLD`** (item 4844): the same over the rest of
+/// the frame: the world's pixels, and the minimap's map inside the frame's
+/// transparent diamond.
+pub(crate) const RUN1814B_3295_WINDOW_WORLD: [usize; 6] =
+    [1_703_308, 830_380, 826_705, 1_212, 1_216, 1_215];
+
 /// **`RUN1814B_3294_HOIST_WRONG`** (item 4768): the made-to-fail, the
 /// hoist at 8000 ms over its own pixels: 193 agree with none drawn, 118
 /// with it.
@@ -728,6 +745,55 @@ fn the_minimap_frame_on_run1814b() {
         luma(&framed),
     ];
     println!("RUN1814B_3294_MINIMAP_FRAME: {row:?}");
+    // Item 4844 (§6.28): the window's own frame, the draw `--still` and the
+    // window share, the capital selected, with the binary's defaults; on the
+    // HUD's mask (every window's opaque texels above and the tally's box)
+    // and on the rest of the frame.
+    let mut on_hud = vec![false; (size.0 * size.1) as usize];
+    for &(x, y) in mask
+        .iter()
+        .chain(&left_mask)
+        .chain(&banner_mask)
+        .chain(&caps_mask)
+        .chain(&res_mask)
+        .chain(&right_mask)
+        .chain(&tally_mask)
+    {
+        on_hud[(y * size.0 + x) as usize] = true;
+    }
+    let hud_mask: Vec<(i32, i32)> = (0..size.1)
+        .flat_map(|y| (0..size.0).map(move |x| (x, y)))
+        .filter(|&(x, y)| on_hud[(y * size.0 + x) as usize])
+        .collect();
+    let world_mask: Vec<(i32, i32)> = (0..size.1)
+        .flat_map(|y| (0..size.0).map(move |x| (x, y)))
+        .filter(|&(x, y)| !on_hud[(y * size.0 + x) as usize])
+        .collect();
+    let mut input = crate::input::Input::new(crate::world::CONSOLE);
+    input.roster = world.names.roster.clone();
+    input.selection = sel.clone();
+    input.building = true;
+    let fog = std::mem::replace(&mut world.fog, crate::fog_default(true, false));
+    let window = crate::still_window(&mut world, &camera, wh, &input);
+    world.fog = fog;
+    if let Some(dir) = std::env::var_os("RON_STILL_DIR") {
+        let out = std::path::PathBuf::from(dir).join("still-run1814b-3295-window.bmp");
+        std::fs::write(&out, crate::gpu::bmp(&window, wh)).expect("the still writes");
+    }
+    let window_row = |m: &[(i32, i32)]| {
+        [
+            m.len(),
+            on(m, &framed, &photo.rgba),
+            on(m, &window, &photo.rgba),
+            lum(m, &photo.rgba),
+            lum(m, &framed),
+            lum(m, &window),
+        ]
+    };
+    let window_hud = window_row(&hud_mask);
+    let window_world = window_row(&world_mask);
+    println!("RUN1814B_3295_WINDOW_HUD: {window_hud:?}");
+    println!("RUN1814B_3295_WINDOW_WORLD: {window_world:?}");
     assert_eq!(row, RUN1814B_3294_MINIMAP_FRAME);
     assert_eq!(left_row, RUN1814B_3294_LEFT_WINDOW);
     assert_eq!(banner_row, RUN1814B_3294_BANNER);
@@ -737,6 +803,8 @@ fn the_minimap_frame_on_run1814b() {
     assert_eq!(tally_row, RUN1814B_3294_TALLY);
     assert_eq!(hoist_row, RUN1814B_3294_HOIST);
     assert_eq!(wrong_row, RUN1814B_3294_HOIST_WRONG);
+    assert_eq!(window_hud, RUN1814B_3295_WINDOW_HUD);
+    assert_eq!(window_world, RUN1814B_3295_WINDOW_WORLD);
 }
 
 /// **The hoist's row's pixels** (item 4768, §6.27): around the
@@ -797,3 +865,219 @@ const HOIST_TOLERANCE: u8 = 48;
 
 /// The made-to-fail's pose (item 4768): the boom swung in over the tower.
 const HOIST_WRONG_MS: u32 = 8000;
+
+/// The cells [`super::bar_cells`] lays for the capital `0/2000` on
+/// run1814b's 3295 (item 4845, §6.28), as `(option, type, disable, grid)`.
+/// Seen red pinned empty.
+const RUN1814B_3295_CELLS: [(i32, i32, i32, (i32, i32)); 5] = [
+    (279, -1, 0, (3, 0)),
+    (47, 50, 0, (0, 0)),
+    (51, -1, 0, (3, 3)),
+    (28, -1, 0, (4, 0)),
+    (50, 415, 1, (0, 3)),
+];
+
+/// **The bar's cells take the press** (item 4845, `docs/RENDERER.md`
+/// §6.28), on run1814b's 3295 with the capital `0/2000` selected at the
+/// photograph's size: a press on each cell the art lays, through the
+/// window's own routing ([`crate::hud::event`]), mints what the plain box
+/// for the same order mints, command for command and byte for byte
+/// ([`rondata::commands::encode`]). The rename (3, 0) and the Citizen
+/// (0, 0) against their boxes; the alarm (4, 0) against its event; the
+/// gather point (3, 3), a pick, against the right press's gather on the
+/// same ground pixel; the upgrade (0, 3), greyed, orders nothing and
+/// leaves the selection. Made to fail: the same pixels with no cells
+/// drawn (the window before this item) open no name, train nothing,
+/// arm no pick, and the upgrade's pixel is the Citizen's box. Then the
+/// boxes the cells retire: the rename, the Citizen's row of the menu and
+/// its roster button; `DISBAND`, `STANCE`, `INFINITE`, the menu's other
+/// rows and the city's four gathers stand, no cell laying their orders.
+#[test]
+fn the_cells_take_the_boxes_press_on_run1814b() {
+    use crate::hud::{self, Cell};
+    use crate::input::{Event, Input, OPTION_GATHER, View};
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let mut world = match crate::world::World::open_game(
+        &root,
+        &crate::world::gamelog_dir(),
+        crate::world::Game::Lobby,
+    ) {
+        Ok(w) => w,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    world.run_to(3295);
+    let frame = 3295;
+    let sel = crate::minimap::blips::tests::capital_selected(&world);
+    let size = crate::minimap::QUAD_FRAME;
+    let cells = super::bar_cells(&world, crate::world::CONSOLE, &sel, size);
+    let laid: Vec<_> = cells
+        .iter()
+        .map(|c| (c.slot.option, c.slot.ty, c.slot.disable, c.slot.grid))
+        .collect();
+    let rects: Vec<_> = cells.iter().map(|c| c.rect).collect();
+    println!("RUN1814B_3295_CELLS: {laid:?} at {rects:?}");
+    assert_eq!(laid, RUN1814B_3295_CELLS);
+    let at = |grid: (i32, i32)| {
+        let c: &Cell = cells.iter().find(|c| c.slot.grid == grid).expect("a cell");
+        (c.rect.x + c.rect.w / 2, c.rect.y + c.rect.h / 2)
+    };
+
+    let mut camera = crate::pinned_camera();
+    (camera.loc_x, camera.loc_y) = crate::minimap::fog::tests::RUN1814B_LOC;
+    let viewer = Some(crate::world::CONSOLE);
+    let (scene, terrain) = (world.runner.scene(viewer), world.runner.terrain());
+    let sim = world.runner.sim();
+    let view = |cells| View {
+        matrix: camera.to_screen_matrix(),
+        screen: crate::pinned_screen(),
+        size: Some(size),
+        scene: &scene,
+        terrain: &terrain,
+        sim: Some(sim),
+        cells,
+    };
+    let (boxes, art) = (view(&[]), view(&cells));
+    let fresh = || {
+        let mut i = Input::new(crate::world::CONSOLE);
+        i.roster = world.names.roster.clone();
+        i.selection = sel.clone();
+        i.building = true;
+        i
+    };
+    let press = |i: &mut Input, v: &View, (x, y): (i32, i32)| {
+        hud::event(i, size, frame, Event::Press { x, y }, v)
+    };
+    let bytes = |o: &rondata::recgame::Order| rondata::commands::encode(&o.2);
+
+    // The rename: the box, then the cell, each then "Meroe" and Return.
+    let named = |i: &mut Input, v: &View| {
+        let mut got = None;
+        for ev in "Meroe".chars().map(Event::Key).chain([Event::Enter]) {
+            got = got.or(hud::event(i, size, frame, ev, v));
+        }
+        got
+    };
+    let mut by_box = fresh();
+    let r = hud::rename_button(&by_box, &scene, size).expect("the rename box");
+    assert_eq!(
+        press(&mut by_box, &boxes, (r.x + r.w / 2, r.y + r.h / 2)),
+        None
+    );
+    let renamed = named(&mut by_box, &boxes).expect("the box renames");
+    let mut by_cell = fresh();
+    assert_eq!(press(&mut by_cell, &art, at((3, 0))), None);
+    assert_eq!(by_cell.renaming, Some(2000), "the cell opens the name");
+    let got = named(&mut by_cell, &art).expect("the cell renames");
+    println!("rename: {got:?}");
+    assert_eq!(got, renamed);
+    assert_eq!(bytes(&got), bytes(&renamed));
+    let mut before = fresh();
+    press(&mut before, &boxes, at((3, 0)));
+    assert_eq!(before.renaming, None, "no cell: the press opens no name");
+
+    // The Citizen: the menu's `C` row and the roster's button, then (0, 0).
+    let citizen = laid
+        .iter()
+        .find(|s| s.3 == (0, 0))
+        .map(|s| s.1)
+        .expect("the Citizen's cell");
+    let mut by_key = fresh();
+    let b = hud::menu(&by_key, size)
+        .into_iter()
+        .find(|b| b.ty == citizen)
+        .expect("the menu's Citizen row");
+    let keyed = press(&mut by_key, &boxes, (b.rect.x + 4, b.rect.y + 4)).expect("the row trains");
+    let mut by_roster = fresh();
+    let b = hud::roster_menu(&by_roster, &scene, Some(sim), size)
+        .into_iter()
+        .find(|b| b.ty() == citizen)
+        .expect("the roster's Citizen");
+    let rostered =
+        press(&mut by_roster, &boxes, (b.rect.x + 4, b.rect.y + 4)).expect("the button trains");
+    let mut by_cell = fresh();
+    let got = press(&mut by_cell, &art, at((0, 0))).expect("the cell trains");
+    println!("citizen: {got:?}");
+    assert_eq!((&got, &got), (&keyed, &rostered));
+    assert_eq!(bytes(&got), bytes(&keyed));
+    assert_eq!(press(&mut fresh(), &boxes, at((0, 0))), None, "no cell");
+
+    // The alarm (4, 0): `do_alarm`, the event the citizen's button sends.
+    let alarm = fresh()
+        .event(frame, Event::Alarm, &boxes)
+        .expect("the alarm");
+    let got = press(&mut fresh(), &art, at((4, 0))).expect("the cell alarms");
+    println!("alarm: {got:?}");
+    assert_eq!(bytes(&got), bytes(&alarm));
+    assert_eq!(press(&mut fresh(), &boxes, at((4, 0))), None, "no cell");
+
+    // The gather point (3, 3): a pick, then the ground, against the right
+    // press's gather on the same pixel.
+    let ground = (960, 700);
+    let mut by_cell = fresh();
+    assert_eq!(press(&mut by_cell, &art, at((3, 3))), None);
+    assert_eq!(
+        by_cell.picking,
+        Some(OPTION_GATHER),
+        "the cell arms the pick"
+    );
+    let got = press(&mut by_cell, &art, ground).expect("the pick gathers");
+    assert_eq!(by_cell.picking, None, "the pick is spent");
+    let right = hud::event(
+        &mut fresh(),
+        size,
+        frame,
+        Event::RightPress {
+            x: ground.0,
+            y: ground.1,
+        },
+        &boxes,
+    )
+    .expect("the right press gathers");
+    println!("gather: {got:?}");
+    assert_eq!(bytes(&got), bytes(&right));
+    let mut before = fresh();
+    press(&mut before, &boxes, at((3, 3)));
+    assert_eq!(before.picking, None, "no cell: no pick");
+
+    // The upgrade (0, 3), greyed: nothing, and the selection stands. With
+    // no cells its pixel is under the Citizen's row.
+    let mut by_cell = fresh();
+    assert_eq!(press(&mut by_cell, &art, at((0, 3))), None);
+    assert_eq!(
+        (&by_cell.selection, by_cell.picking, &by_cell.line),
+        (&sel, None, &None)
+    );
+    let under = press(&mut fresh(), &boxes, at((0, 3)));
+    assert_eq!(under, Some(keyed.clone()), "the box over the greyed cell");
+
+    // The boxes beside the cells.
+    let input = fresh();
+    let keys: Vec<char> = hud::menu_beside(&input, size, &cells)
+        .iter()
+        .map(|b| b.key)
+        .collect();
+    let menu: Vec<char> = hud::menu(&input, size).iter().map(|b| b.key).collect();
+    println!("menu: {menu:?} beside the cells {keys:?}");
+    assert_eq!(
+        keys,
+        menu.iter()
+            .copied()
+            .filter(|&k| k != 'c')
+            .collect::<Vec<_>>()
+    );
+    assert!(
+        hud::roster_beside(&input, &scene, Some(sim), size, &cells)
+            .iter()
+            .all(|b| b.ty() != citizen)
+    );
+    assert_eq!(hud::rename_beside(&input, &scene, size, &cells), None);
+    assert!(hud::disband_button(&input, &scene, size).is_some());
+    assert!(hud::stance_button(&input, &scene, size).is_some());
+    assert!(hud::infinite_button(&input, &scene, size).is_some());
+    assert_eq!(hud::city_menu(&input, &scene, size).len(), 4);
+}

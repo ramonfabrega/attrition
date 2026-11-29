@@ -1106,9 +1106,17 @@ fn the_selection_s_rings() {
     // Item 4401: a building's outline is the underlay's band, not a ring.
     assert!(rings(&input, &scene, &names).is_empty());
     let mut p = Painter::new(SIZE);
-    paint(&mut p, &input, &scene, None, &names, SIZE, &|x, y, _| {
-        Some((x / 20, y / 40))
-    });
+    paint(
+        &mut p,
+        &input,
+        &scene,
+        None,
+        &names,
+        SIZE,
+        &|x, y, _| Some((x / 20, y / 40)),
+        true,
+        &[],
+    );
     let red = [1.0, 0.0, 0.0];
     assert_eq!(
         p.col.iter().filter(|c| **c == red).count(),
