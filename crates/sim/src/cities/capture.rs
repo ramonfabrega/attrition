@@ -782,9 +782,6 @@ impl Sim {
         let russian = self.cities.nation[o as usize].russians
             && self.tables.tuning.russian_plunder_steal != 0;
         let first_capital = was_capital && !self.cities.city_tally[o as usize].capital_plundered;
-        if std::env::var_os("RON_PROBE_4849").is_some() {
-            eprintln!("PROBE4849 capture frame={} a={a} o={o} c={c} base={base} was_capital={was_capital} first_capital={first_capital} hero={hero} russian={russian} cap_plunder={}", self.frame, self.tables.tuning.capital_plunder);
-        }
         // Every arm walks the six goods (`BASE_GOODTYPES` while `< 6`) that
         // both leaders can use, **Knowledge skipped** (`capture_city@00733380`
         // lines 672-688, 754-772, 898-910, 982-995; item 4533).

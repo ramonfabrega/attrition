@@ -442,10 +442,6 @@ impl PlunderView for SimPlunder<'_> {
         self.sim.tech[who as usize].ages
     }
     fn add_good(&mut self, who: i32, good: i32, n: i32) {
-        if std::env::var_os("RON_PROBE_4849").is_some() {
-            let u = &self.sim.units[self.v];
-            eprintln!("PROBE4849 unitplunder frame={} who={who} good={good} n={n} victim=slot{} owner={} o={:?} ty={:?} r={} inca={}", self.sim.frame, self.v, u.owner, u.index, u.ty, self.r, self.sim.tables.tuning.inca_refund);
-        }
         let b = &mut self.sim.economy.ledgers[who as usize].bucket[good as usize];
         *b = b.wrapping_add(n);
     }

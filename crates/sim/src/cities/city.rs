@@ -1454,9 +1454,6 @@ impl Sim {
     /// active wonders instead. With teams locked (`Game::teams_locked`: a
     /// `team_style` other than 0, 8 and 11) the mutual allies' two counts
     /// are the team term (item 4542, run1782: who=1's Colosseum).
-    pub(crate) fn wonder_ramp_count_probe(&self, who: Player, ty: usize) -> i32 {
-        self.wonder_ramp_count(who, ty)
-    }
     fn wonder_ramp_count(&self, who: Player, ty: usize) -> i32 {
         let is_wonder = |b: &crate::Building, p: Player| {
             b.alive && b.owner == p && b.ty.is_some_and(|t| self.tables.build_types[t].wonder)
@@ -3586,9 +3583,6 @@ impl Sim {
         } else {
             0
         };
-        if std::env::var_os("RON_PROBE_4849").is_some() {
-            eprintln!("PROBE4849 kill frame={} b={b} killer={killer} owner={owner} g={g} v={v} hero={hero}", self.frame);
-        }
         if no.russians && self.tables.tuning.russian_plunder_steal != 0 && killer != owner {
             self.economy.ledgers[owner as usize].bucket[g] += v;
             self.economy.ledgers[killer as usize].bucket[g] += hero;

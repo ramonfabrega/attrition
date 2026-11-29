@@ -297,12 +297,6 @@ impl Queue {
 /// The recorded amount, not a recomputed one. A discount that arrived while
 /// the item sat in the queue cannot be harvested by cancelling.
 pub fn unpay(item: &Item, ledger: &mut Ledger) {
-    if std::env::var_os("RON_PROBE_4849").is_some() {
-        let p: Vec<_> = item.paid().collect();
-        if p.iter().any(|(_, a)| *a > 1000) {
-            eprintln!("PROBE4849 unpay paid={p:?} item={item:?}\n{}", std::backtrace::Backtrace::force_capture());
-        }
-    }
     for (r, amount) in item.paid() {
         ledger.bucket[r.index()] += amount;
     }

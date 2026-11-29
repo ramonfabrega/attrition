@@ -379,18 +379,6 @@ impl DisbandView for SimDisband<'_> {
         })
     }
     fn add_good(&mut self, who: i32, good: i32, amount: i32) {
-        if std::env::var_os("RON_PROBE_4849").is_some() {
-            let bd = &self.sim.buildings[self.b];
-            let name = bd.ty.map(|t| self.sim.tables.build_types[t].ident);
-            eprintln!("PROBE4849 disband frame={} b={} who={who} o={} ty={:?} {name:?} pos={:?} alive={} started={} good={good} amount={amount}", self.sim.frame, self.b, bd.index, bd.ty, bd.pos, bd.alive, bd.started);
-            if good == 1 && amount > 1000 {
-                let ty = bd.ty.unwrap();
-                let a = &self.sim.ai.ai[who as usize].census;
-                let sites: Vec<_> = self.sim.buildings.iter().filter(|b| b.alive && b.owner == who as u8 && !b.active && b.ty.is_some_and(|t| self.sim.tables.build_types[t].wonder)).map(|b| (b.index, b.ty)).collect();
-                let act: Vec<_> = self.sim.buildings.iter().filter(|b| b.alive && b.owner == who as u8 && b.active && b.ty.is_some_and(|t| self.sim.tables.build_types[t].wonder)).map(|b| (b.index, b.ty)).collect();
-                eprintln!("PROBE4849 ramp={} mark={} slots={:?} sites={sites:?} active={act:?} price={:?} egypt={} wonders_held={:#x} type_price={:?} bsf={}", self.sim.wonder_ramp_count_probe(who as u8, ty), a.wonder_mark, a.wonder_slots, self.sim.building_price(who as u8, ty), self.sim.cities.nation[who as usize].egyptians, self.sim.wonders_held(who as u8), self.sim.tables.build_types[ty].price, self.sim.tables.tuning.build_support_factor);
-            }
-        }
         self.sim.economy.ledgers[who as usize].bucket[good as usize] += amount;
     }
     fn message_good(&mut self, _good: i32, _amount: i32, _first: bool) {}
