@@ -764,15 +764,6 @@ impl Sim {
             self.clear_partial_path(u);
             self.update_action(u);
         }
-        if std::env::var_os("RON_PROBE_4850").is_some()
-            && (17330..=17342).contains(&self.frame)
-            && self.units[u].owner == 2
-        {
-            eprintln!(
-                "PROBE4850 add f{} {}/{} -> {:?} pos {:?} mand {mandatory}",
-                self.frame, self.units[u].owner, self.units[u].index, target, pos
-            );
-        }
         let unit = &self.units[u];
         let defensive = unit.combat.stance == combat::Stance::Defensive && !action;
         let def = if defensive {
