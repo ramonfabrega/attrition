@@ -1281,6 +1281,19 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          army 2's (2044, 1) at fight+0x1f36, so the Heavy Tank 2/51 joins army 1; no word walks it",
     ),
     (
+        "run1857",
+        17341,
+        "the 2017 sample with a dead packet at 17341 (item 4853): the tracer's 5,000 ms copy \
+         budget landed 399 of 993 MB beside two gates; run1857b is its twin; nothing reads it",
+    ),
+    (
+        "run1857b",
+        17341,
+        "the 2017 sample with a packet at 17341 (item 4853): Objects::process_all then \
+         Objects::inc_time, 2/42's find prunes the dead 2/103 from group 128 and 2/87 slides \
+         under Group::target_opportunity's index; no word walks it",
+    ),
+    (
         "run1858",
         4950,
         "the seventh battery's row 88 with a packet at 4950 (item 4839): read, not stepped, the \
@@ -1335,7 +1348,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4836: run1855's dead packet and run1855b's at 6397 named, not held, (143, …, 33).
 // Item 4823: run1856's packet at 5188 named, not held, (144, …, 34).
 // Item 4839: run1858's packet at 4950 named, not held, (145, …, 35).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (145, 87, 7, 12, 1, 3, 35);
+// Item 4853: run1857's dead packet and run1857b's at 17341 named, not held, (147, …, 37).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (147, 87, 7, 12, 1, 3, 37);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.

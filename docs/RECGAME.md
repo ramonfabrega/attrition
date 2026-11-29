@@ -588,14 +588,10 @@ units to 7612 and cities to 7825. Units, guys and world now first part
 at the birth of Merchant 3/23. Draws first part at 7613.
 [Scout comparison](journal/2026-11-24-item-4639.md)
 
-**Merchant 3/23 on state 7612 (item 4641).** The Market's rally point
-overlaps Merchant 4/16. On run1822's state 7611, the original's lookup
-at that point finds 4/16 with all units eligible and returns no unit when
-it uses player 3's visibility. Applying that filter removes an extra
-placement at (11880,9912). The final placement (12552,10584), move target
-(14952,7608) and destination angle 465764352 match run1786. Units, figures
-and world agree through 7934. Group 2's order first differs on 7935, draws
-on 7949. Goods first differs on 8548, four frames earlier downstream.
+**Merchant 3/23 on state 7612 (item 4641).** The Market's rally lookup
+uses player 3's visibility, so it finds no unit where 4/16 stands
+(run1822, 7611): placement (12552,10584) as run1786. Units, figures and
+world agree through 7934; group 2's order parts on 7935, draws on 7949.
 [Merchant comparison](journal/2026-11-24-item-4641.md)
 
 **Group 2 on state 7935 (item 4642).** Player 0 sends the same fifteen
@@ -845,6 +841,13 @@ world 17237 → 17344; first parting ammo 17281, draws stand.
 `launch` (14376, 39480)|(14363, 39450) → as theirs on 17281, `sz` 414.
 Ammo 17281 → 17343; first parting units 17342, draws stand.
 [Mortar](journal/2026-11-29-item-4841.md)
+
+**The member walk is over the live array** (item 4853):
+`Group::target_opportunity@007107d0` re-reads `+0x8cc[i]` and `+0xc`
+each pass. On 17341 `2/42`'s find prunes the dead `2/103`, `2/87`
+slides under the index and is not asked (run1857b). Record 87
+`orders.count` 0|0 on 17342: units 17342 → 17679, draws → 17749.
+[Member walk](journal/2026-11-29-item-4853.md)
 
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
@@ -2118,7 +2121,7 @@ Whole, 12,001 states (4824; older: 4820, 4815, 4806, 4802, 4794, 4791, 4615, 475
 
 ### 14.4 Row 88
 
-Open: 4954 (items 4828, 4839). run1846 is the row's whole take, every line but walls to 12,000; run1808
+Open: 5770 (items 4839, 4856). run1846 is the row's whole take, every line but walls to 12,000; run1808
 holds sums. Stories: journals.
 
 **Item 4614**, diff-backed by run1815's ranges:
