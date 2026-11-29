@@ -5261,6 +5261,41 @@ pub(crate) mod tests {
     /// 4093, ours against theirs, byte for byte: red on the tree before the
     /// fix at ammo on 4092, ours 6 ranges, theirs 9 (slot 1's `flags` 0x01
     /// first), then units and guys on 4093.
+    /// PROBE 4848 (reverted whole).
+    #[test]
+    fn probe_4848() {
+        if std::env::var_os("RON_PROBE_4848").is_none() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&SIXTH, 2) else {
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 53's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let lo: i64 = std::env::var("RON_PROBE_4848").unwrap().parse().unwrap_or(11772);
+        while built.sim.frame < 11773 {
+            if built.sim.frame >= lo {
+                let u = built.sim.unit_by_o(1, 68).expect("1/68");
+                let x = &built.sim.units[u];
+                eprintln!(
+                    "PROBE4848 state {} 1/68 group {:?} orders {} near {:?} pos {:?}",
+                    built.sim.frame, x.group_ptr, x.orders.len(), x.near, x.pos
+                );
+            }
+            crate::diff::harness::debug_watch(&built, built.sim.frame);
+            crate::diff::harness::debug_armies(&built, built.sim.frame);
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        crate::diff::harness::debug_watch(&built, built.sim.frame);
+        crate::diff::harness::debug_armies(&built, built.sim.frame);
+    }
+
     #[test]
     fn row_53_s_village_keeps_the_round_that_came_down_on_itself_on_run1847_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
