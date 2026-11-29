@@ -9356,6 +9356,90 @@ pub(crate) mod tests {
             }
         }
     }
+    /// **Row 93's Flak dies by a Sniper with the sabotage's death** (item
+    /// 4843, `docs/RECGAME.md` §13.3): run1799, the ranges take of row
+    /// 93's file. who=1's Flak `1/94` (TI 283, land, objmask `VEHICLE`)
+    /// is shot by a Sniper's cast in the tick to 9578 (`first_frame` 9577); `cast_sabotage@006720e0`'s unit
+    /// arm reads the target's `has_objmask(0x200000)` and calls
+    /// `Unit::die(3, −1, 0)`, so its `DEATH_OBJS` record's `cur_anim` is
+    /// 19 on the even roll. Every line's ranges on 9577 to 9579, ours
+    /// against theirs, byte for byte: red on the tree before the fix at
+    /// deaths range 1, record 0, on 9578 (`cur_anim` ours 17, theirs 19).
+    #[test]
+    fn row_93_s_flak_dies_by_a_sniper_with_the_sabotage_s_death_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let map = home.join("ron-golden/run1799/map-14");
+        let Some(ranges) = crate::testenv::experiment(&map, "rontrace.ranges") else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 9577i64..=9579 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for (li, line) in lines.iter().enumerate() {
+                let name = crate::checksum::CHECKSUM_LINES[li].0;
+                let Some(ours) = line.as_ref() else {
+                    continue;
+                };
+                let theirs: Vec<_> = all.iter().filter(|r| usize::from(r.line) == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (j, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {j} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+            let s = &built.sim;
+            if state == 9577 {
+                let u = s.unit_by_o(1, 94).expect("1/94");
+                let ty = s.units[u].ty.expect("a type");
+                assert_eq!(
+                    (
+                        s.tables.unit_types[ty].type_index,
+                        s.units[u].kind.domain,
+                        s.tables.unit_types[ty].combat.obj_masks & sim::combat::mask::VEHICLE != 0,
+                    ),
+                    (283, sim::territory::attrition::Domain::Land, true),
+                    "1/94 is a Flak, a vehicle"
+                );
+            }
+            if state >= 9578 {
+                let d = s
+                    .combat
+                    .deaths
+                    .iter()
+                    .rfind(|d| (d.who, d.o) == (1, 94))
+                    .expect("1/94's death");
+                assert_eq!(
+                    (d.first_frame, d.cur_anim),
+                    (9577, 19),
+                    "1/94 dies on 9577 with the sabotage's death"
+                );
+            }
+        }
+    }
     #[test]
     fn row_93_s_decoy_tiger_tank_leaves_the_chain_at_its_death_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
