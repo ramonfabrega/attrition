@@ -742,3 +742,50 @@ fn a_player_s_mine_out_of_reach_snaps_to_the_first_tile_in_reach() {
         "a type outside the lineages"
     );
 }
+
+/// **`do_non_flat_gather`'s access asks the neighbour's cell, not the
+/// tile's** (item 4824, `docs/ORDERS.md` §6.4): `has_gather_access` with
+/// `param_4 = 1` skips the tile's own owner test and passes over a
+/// neighbour whose cell is a non-ally's. Row 48's Citizen held (183, 176),
+/// whose one open neighbour stood in who=1's cell: theirs gave the tile up.
+#[test]
+fn the_tile_choice_s_access_asks_each_neighbour_s_cell() {
+    let mut s = sim();
+    // Tile (20, 20) is cell (5, 5)'s corner; its north neighbour (20, 19)
+    // is cell (5, 4)'s, the other three are cell (5, 5)'s and (4, 5)'s.
+    let t = Pos::new(20, 20);
+    s.world.set_tile_bits(t, GATHERABLE);
+    for n in [Pos::new(21, 20), Pos::new(20, 21), Pos::new(19, 20)] {
+        s.world.set_tile_bits(n, tile::BLOCKED);
+    }
+    s.world
+        .set_owner(Cell::new(5, 4), Owner::Player(1), Owner::None);
+    assert!(
+        s.has_gather_access(t, 0),
+        "param_4 = 0 asks no neighbour's cell"
+    );
+    assert!(
+        !s.has_gather_access_to_stand(t, 0),
+        "the one open neighbour is an enemy's"
+    );
+    s.leaders.allied[0][1] = true;
+    s.leaders.allied[1][0] = true;
+    assert!(
+        s.has_gather_access_to_stand(t, 0),
+        "an ally's neighbour counts"
+    );
+    s.leaders.allied[0][1] = false;
+    s.leaders.allied[1][0] = false;
+    // The other arm: the tile's own cell an enemy's, its neighbour free.
+    s.world.set_owner(Cell::new(5, 4), Owner::None, Owner::None);
+    s.world
+        .set_owner(Cell::new(5, 5), Owner::Player(1), Owner::None);
+    assert!(
+        !s.has_gather_access(t, 0),
+        "param_4 = 0 refuses the tile's cell"
+    );
+    assert!(
+        s.has_gather_access_to_stand(t, 0),
+        "param_4 = 1 never asks the tile's own cell"
+    );
+}

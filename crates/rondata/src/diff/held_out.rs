@@ -19220,22 +19220,18 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // -> 11,632, units 11,526 -> 11,624, builds 11,540 -> 11,624, guys
         // 11,527 -> 11,626, world 11,528 -> 11,627; the row's first parting
         // moves 11517 -> 11624, on units and builds.
+        // Item 4824: `Unit::do_non_flat_gather`'s `has_gather_access` is
+        // `param_4 = 1` (`Sim::has_gather_access_to_stand`, `docs/ORDERS.md`
+        // §6.4): who=0's Citizen `0/6` (type 50) holds tile (183, 176),
+        // whose one open neighbour (183, 175) is in who=1's cell, so theirs
+        // drops it on 11623 and takes (186, 177), moved to the end of
+        // Lumber Camp 2001's `gather_from`. Units record 6 `order.gather`
+        // ours (183, 176) -> (186, 177), `u86` 5 -> -1, as theirs. **The
+        // row is whole**: 12,001 of 12,001 states on all twelve lines.
         moved: Some(Score {
             states: 12001,
-            agreed: [
-                11624, 11624, 12001, 11632, 11677, 11664, 11626, 11648, 11703, 12001, 12001, 11627,
-            ],
-            first: &[
-                ("units", (11624, Some(383213149), 1391222874)),
-                ("builds", (11624, Some(766833429), 756871957)),
-                ("ammo", (11632, Some(1458995062), 256540399)),
-                ("deaths", (11677, Some(303059940), 1863934259)),
-                ("groups", (11643, Some(2029169639), 2977213403)),
-                ("guys", (11626, Some(884324551), 1258862320)),
-                ("leaders", (11637, Some(1097126289), 4271231375)),
-                ("cities", (11637, Some(46439501), 4284521548)),
-                ("world", (11627, Some(1183829406), 1616432500)),
-            ],
+            agreed: [12001; 12],
+            first: &[],
             over: None,
         }),
     }),

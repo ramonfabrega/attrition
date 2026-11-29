@@ -2104,7 +2104,8 @@ On 4167 ammo range 1, record 0 is who=2's `2/50`, an Infantry (TI 102, land) on 
 
 ### 14.3 Row 48
 
-Open: units 11624 (~~11517~~ 4820; older: 4815, 4806, 4802, 4794, 4791, 4615, 4759).
+**Whole: 12,001 of 12,001 states on all twelve lines** (item 4824: `do_non_flat_gather`'s `has_gather_access` is
+`param_4 = 1`, `docs/ORDERS.md` §6.4; ~~units 11624~~; older: 4820, 4815, 4806, 4802, 4794, 4791, 4615, 4759).
 
 ### 14.4 Row 88
 
