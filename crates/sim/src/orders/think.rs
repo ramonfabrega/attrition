@@ -577,7 +577,16 @@ impl Sim {
     /// Between the siege-city arm and the hand-off, **the air refusal**
     /// ([`Sim::nearby_add_refuses_air`], item 4723): an aircraft found by a
     /// searcher without `ANTI_AIR` adds nothing, and `false` is the
-    /// original's `return -1` — the find is not one.
+    /// original's `return -1` — the find is not one. **And that −1 is
+    /// `find_melee_target`'s no-find** (item 4851, `docs/RECGAME.md`
+    /// §13.5): every caller that passes the add flag reaches the search
+    /// through `find_melee_target@005ff9c0`, whose `:245`–`262` reset a
+    /// fire-on-the-move type's pivots on it
+    /// ([`Sim::reset_pivots_on_no_find`]). Row 133's `2/64` (TI 220,
+    /// land) on tick 5756: its attack-move look wins the Attack Helicopter
+    /// `1/50` (TI 311, air) at score 1, the add refuses it, and theirs'
+    /// turret walks to its rest (`des_turret_angles[0]` 0) where ours kept
+    /// it on the helicopter.
     ///
     /// SEAM: the siege arm (`local_2c`: an AI siege unit on a building
     /// whose `+8 & 0x20` is set takes it `mandatory` and writes the army's
@@ -587,6 +596,7 @@ impl Sim {
         self.nearby_normalize(u);
         let mandatory = self.nearby_siege_city(u, t);
         if self.nearby_add_refuses_air(u, t) {
+            self.reset_pivots_on_no_find(u);
             return false;
         }
         // `local_2c` first: a guard's leg is killed under the attack, and
