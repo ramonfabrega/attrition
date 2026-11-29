@@ -43,7 +43,8 @@ pub const TRIBES_BYTES: usize = 24 * (1 + 0x598);
 /// 544,962 (+9,168, item 4811): the 55 spells and the item.
 /// 565,735 (+20,773, item 4821): the 85 techs, `ai` summed by
 /// `sim::ai::ai_load::compute_ai_values` (§16.4).
-pub const RULES_FROM_INSTALL: usize = 565_735;
+/// 582,427 (+16,692, item 4825): the 50 goods (§16.5).
+pub const RULES_FROM_INSTALL: usize = 582_427;
 
 /// One lent class: its name, its wire bytes, and the install's build of it
 /// (`Err` says why the install does not build it).
@@ -437,7 +438,7 @@ pub fn classes(inst: &crate::Install, loaded: &Loaded) -> Vec<Class> {
         Class {
             name: "rules.types.goods",
             wire: TYPE_CLASS_BYTES[0],
-            built: Err("not built".into()),
+            built: engine(&|t| goods(inst, t)),
         },
         Class {
             name: "rules.types.units",
@@ -711,6 +712,151 @@ pub fn item(inst: &crate::Install, types: &crate::pdb::Types) -> Result<Vec<u8>,
     out.extend(object_defaults(types)?);
     // Two empty `SimpleArray<u16>`: a zero count each.
     out.extend([0u8; 8]);
+    Ok(out)
+}
+
+/// The six basic resources, `TypeIndex` `0..6`: `GoodType::init@0066ea20`'s
+/// second pass reads their five conversion pairs, and the 44 rare goods'
+/// two bonus pairs instead.
+pub const NUM_RESOURCES: i32 = 6;
+
+/// `Types::good_key@006691c0`: a good's `TypeIndex` by its `type_name`
+/// (which `GoodType::init`'s first pass sets to the name), `none` is
+/// `TYPE_NONE` and `disable` `TYPE_ANY_BUILDING`; anything else is the
+/// loader's error, so it refuses here. `String::operator==` ignores case.
+fn good_key(goods: &crate::Table, name: &str) -> Result<i32, String> {
+    let same = |t: &str| t.trim().eq_ignore_ascii_case(name);
+    if let Some((i, _)) = goods.iter().find(|(_, g)| g.text("NAME").is_some_and(same)) {
+        return Ok(i as i32);
+    }
+    if same("none") {
+        return Ok(-1);
+    }
+    if same("disable") {
+        return Ok(-2);
+    }
+    Err(format!("no good named {name:?}"))
+}
+
+/// **The 50 goods**, `TypeIndex` `0x000..0x032`, as `GoodType::walk_rules_data@0066fab0`
+/// writes them (§16.5): `ObjectType::walk_rules_data`'s head, name, object
+/// block and two lists, then `GoodTypeData` `undiscovered_cost_good`
+/// through `exclude_ctw` (+0x2b4..+0x2f8). `GoodType::GoodType@0066ff80`
+/// zeroes that tail over `ObjectType::ObjectType`'s defaults, and
+/// `GoodType::init@0066ea20` reads `resourcerules.xml`'s `RESOURCE` twice:
+/// - the first pass: `type` the index, the name from `NAME`, `X_SIZE` and
+///   `Y_SIZE` (at least 1) into the object block's `x_size`/`y_size`,
+///   `BLOCK` and `EXCLUDE_CTW` (at least 0), and `PREQ0`, `PREQ1` and `OBS`
+///   by `tech_key`;
+/// - the second: a basic resource's five `*_GOOD` by [`good_key`] and five
+///   `*_RATE` by `String::fraction(…, 0x100)`, its `bonus_type` −1 and
+///   `bonus_num` 0; a rare good's `BONUS_TYPEk` by `good_key` and
+///   `BONUS_NUMk` by `get_text_num(…, -1)`; and `largest_gather` 0.
+///
+/// Then `Lands::init` runs `GoodType::compute_largest_gather@0066e920` on
+/// the six basic resources alone (its loop ends at `0x18`, six pointers), so
+/// theirs is `sim::world::largest_gather`'s 1 and the rares' stays 0.
+pub fn goods(inst: &crate::Install, types: &crate::pdb::Types) -> Result<Vec<u8>, String> {
+    let goods = inst.resources().map_err(|e| e.to_string())?;
+    let techs = inst.techs().map_err(|e| e.to_string())?;
+    let count = TYPE_CLASSES[0].1;
+    if goods.len() != count {
+        return Err(format!("{} RESOURCE elements, not {count}", goods.len()));
+    }
+    let object = types
+        .members("ObjectTypeData")
+        .ok_or("no ObjectTypeData in rise.pdb")?;
+    let obj_from = object
+        .iter()
+        .find(|m| m.name == "obj_masks")
+        .ok_or("no ObjectTypeData::obj_masks")?
+        .offset;
+    let members = types
+        .members("GoodTypeData")
+        .ok_or("no GoodTypeData in rise.pdb")?;
+    let member = |name: &str| {
+        members
+            .iter()
+            .find(|m| m.name == name)
+            .ok_or(format!("no GoodTypeData::{name}"))
+    };
+    let (tail_from, ctw) = (
+        member("undiscovered_cost_good")?.offset,
+        member("exclude_ctw")?,
+    );
+    let tail_to = ctw.offset + ctw.size;
+    let size = types
+        .size_of("GoodTypeData")
+        .ok_or("no sizeof(GoodTypeData)")?;
+    let mut out = Vec::new();
+    for (i, r) in goods.iter() {
+        let index = i as i32;
+        let text = |tag: &str| r.text(tag).map(str::trim).unwrap_or("");
+        let mut head = TypeHead::new(types)?;
+        head.set("type", 0, index)?;
+        head.set("preq", 0, tech_key(&techs, text("PREQ0"))?)?;
+        head.set("preq", 1, tech_key(&techs, text("PREQ1"))?)?;
+        head.set("obs", 0, tech_key(&techs, text("OBS"))?)?;
+        out.extend(head.wire()?);
+        walk_string(&mut out, text("NAME"));
+        let mut block = object_defaults(types)?;
+        for (name, tag) in [("x_size", "X_SIZE"), ("y_size", "Y_SIZE")] {
+            let m = object
+                .iter()
+                .find(|m| m.name == name)
+                .ok_or(format!("no ObjectTypeData::{name}"))?;
+            let at = m.offset - obj_from;
+            block[at..at + 4].copy_from_slice(&text_num(r, tag).max(1).to_le_bytes());
+        }
+        out.extend(block);
+        // `is_list` and `is_strict_list`: two empty `SimpleArray<u16>`.
+        out.extend([0u8; 8]);
+        let mut tail = vec![0u8; size];
+        let mut put = |name: &str, k: usize, v: i32| -> Result<(), String> {
+            let m = member(name)?;
+            if k >= m.count.max(1) {
+                return Err(format!("GoodTypeData::{name}[{k}] is past its {}", m.count));
+            }
+            let at = m.offset + k * m.width;
+            tail[at..at + m.width].copy_from_slice(&v.to_le_bytes()[..m.width]);
+            Ok(())
+        };
+        put("block", 0, text_num(r, "BLOCK").max(0))?;
+        put("exclude_ctw", 0, text_num(r, "EXCLUDE_CTW").max(0))?;
+        if index < NUM_RESOURCES {
+            for (field, tag) in [
+                ("undiscovered_cost", "UNDISC_COST"),
+                ("obsolete_cost", "OBS_COST"),
+                ("undiscovered_support", "UNDISC_SUPPORT"),
+                ("obsolete_support", "OBS_SUPPORT"),
+                ("obsolete_production", "OBS_PROD"),
+            ] {
+                put(
+                    &format!("{field}_good"),
+                    0,
+                    good_key(&goods, text(&format!("{tag}_GOOD")))?,
+                )?;
+                let rate = text(&format!("{tag}_RATE"));
+                let rate = crate::Scalar::parse(rate)
+                    .ok_or(format!("{tag}_RATE {rate:?} is not a fraction"))?
+                    .fraction(0x100);
+                put(&format!("{field}_rate"), 0, rate)?;
+            }
+            put("bonus_type", 0, -1)?;
+            put("bonus_type", 1, -1)?;
+            put("largest_gather", 0, sim::world::largest_gather(i))?;
+        } else {
+            for k in 0..2 {
+                put(
+                    "bonus_type",
+                    k,
+                    good_key(&goods, text(&format!("BONUS_TYPE{k}")))?,
+                )?;
+                put("bonus_num", k, text_num(r, &format!("BONUS_NUM{k}")))?;
+            }
+        }
+        out.extend(&tail[tail_from..tail_to]);
+    }
     Ok(out)
 }
 
