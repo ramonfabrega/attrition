@@ -197,6 +197,66 @@ fn the_original_s_release_agrees_at_every_heading_for_merchantdutch() {
     assert!(off.is_empty(), "{} headings disagree: {off:?}", off.len());
 }
 
+/// **The Mortar's bays agree with the original at every heading** (item
+/// 4841, `docs/RECGAME.md` §7.1): piece 224's two keys that play,
+/// `CHAR_ATTACK1` and `CHAR_ATTACK2` at frame 49 on node 0, swept on
+/// run1579's packet after `init_position`. `$RON_BAY_SWEEPS_224` is the
+/// directory holding `sweep-224-n0-a<anim>-t49.txt`, outside git
+/// (`~/ron-data/lab-experiments/2026-11-29-item-4841/sweeps/`).
+#[test]
+fn the_original_s_release_agrees_at_every_heading_for_the_mortar() {
+    let Ok(dir) = std::env::var("RON_BAY_SWEEPS_224") else {
+        eprintln!("skipping: set RON_BAY_SWEEPS_224 (item 4841's oracle, run1579)");
+        return;
+    };
+    let (mut rows, mut off) = (0, Vec::new());
+    for a in [11, 12] {
+        let b = bay(224, a, 49, 0).unwrap_or_else(|| panic!("224 a{a}: no row"));
+        let path = format!("{dir}/sweep-224-n0-a{a}-t49.txt");
+        let table = std::fs::read_to_string(&path).expect("RON_BAY_SWEEPS_224");
+        for line in table.lines() {
+            let f: Vec<i64> = line
+                .split_whitespace()
+                .take(5)
+                .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+                .collect();
+            let (x, y) = b.offset((f[0] + 180) % 360);
+            if (x, y, i64::from(b.dz)) != (f[2], f[3], f[4]) {
+                off.push(format!(
+                    "a{a} deg {}: {x},{y} against {},{}",
+                    f[0], f[2], f[3]
+                ));
+            }
+            rows += 1;
+        }
+    }
+    assert_eq!(rows, 2 * 361, "{dir}");
+    assert!(off.is_empty(), "{} headings disagree: {off:?}", off.len());
+}
+
+/// **The 2017 sample's Mortar round of 17280 leaves the original's point**
+/// (item 4841): `2/90` (`TypeIndex` 274, `MORTAR`, land) stands at
+/// (14376, 39480) facing −216530944 and fires `CHAR_ATTACK2` at frame 49;
+/// run1844's ammo record 3 on 17281 has `launch_x/y` (14363, 39450) and
+/// `sz` 414 over the figure's 323. Seen red with no row: the round left
+/// the figure's square.
+#[test]
+fn the_sample_s_mortar_round_leaves_piece_224_s_bay() {
+    let p = launch_point(
+        Pos::new(14376, 39480),
+        Angle(-216_530_944),
+        224,
+        crate::units::anim::ATTACK2,
+        49,
+        0,
+    );
+    assert_eq!((p.x, p.y), (14363, 39450));
+    assert_eq!(
+        release_dz(224, crate::units::anim::ATTACK2, 49, 0),
+        Some(91)
+    );
+}
+
 /// **The Slingers' stones leave from piece 384's bays** (item 4277): the
 /// three rounds two packets hold, each beside its unit's point and facing
 /// on the frame it was loosed — run1615b's `0/8` (`CHAR_ATTACK2`, born
