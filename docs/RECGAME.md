@@ -783,16 +783,12 @@ parting moves 15968 → 16177 (leaders), draws 15972 → 16263; deaths 15998 →
 `a_capture_remasks_the_swapped_farm_and_takes_the_road_off_its_footprint`.
 [Remask](journal/2026-11-28-item-4808.md)
 
-Leader 0's `+0x1` bit is `0x8000`, Forced March. Both sides set it on
-16029 (`cast_march@00671500`). Theirs clears it on 16177, two frames
-before the march's end, because its hero `0/74` (TI 355, `0x163`,
-land) dies on 16176 with `marching` to 16178. `Unit::close@0060ee50`
-calls `Heroes::close_hero@0073a480`, and its `Caster::process_spells(o,
-who, 1)` takes every spell off the hero and runs
-`Leader::verify_spell_flags`. Ours gave the hero slot back and nothing
-more, so the bit stood. With that arm, leaders 16177 → 16178 (leader
-3's `supply_mark`, `+0x434`, 0|1, beside units' `supply -1|0`). Draws
-hold at 16263. *Diff-backed* by the sample's lines and by
+Leader 0's Forced March bit (`+0x1` `0x8000`) clears on 16177 in
+theirs: its hero `0/74` (TI 355, land) dies on 16176, and
+`Unit::close@0060ee50` → `Heroes::close_hero@0073a480`'s
+`Caster::process_spells(o, who, 1)` takes its spells and runs
+`Leader::verify_spell_flags`. Ours gave the slot back and nothing more.
+Leaders 16177 → 16178. Draws hold at 16263. *Diff-backed* by the sample's lines and by
 `a_marching_hero_s_close_takes_the_leader_s_march_bit_with_it`.
 [Close](journal/2026-11-28-item-4812.md)
 
@@ -843,6 +839,12 @@ on 17342. *Diff-backed* by the lines and
 (24, 52). Range 3625 `seen` `04040c0c`|`0c0c0c0c` → `0c0c0c0c` on 17237:
 world 17237 → 17344; first parting ammo 17281, draws stand.
 [Bribe](journal/2026-11-29-item-4838.md)
+
+**The Mortar fires from its bay** (item 4841): `2/90` (TI 274, piece
+224) had no row and left its square. Two keys swept on run1579: range 7
+`launch` (14376, 39480)|(14363, 39450) → as theirs on 17281, `sz` 414.
+Ammo 17281 → 17343; first parting units 17342, draws stand.
+[Mortar](journal/2026-11-29-item-4841.md)
 
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
@@ -1985,7 +1987,7 @@ Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579
 
 ### 13.3 Row 93
 
-2686 → 2965 by 4590 → … → 8180 by 4817 (world) → 8432 by 4829 → 8488 by 4833 (units) → 9235 by 4837 (world) → 9578 by 4836's merge (deaths) → 10819 by 4843 (units, guys, world), open (ORDERS §6.9.2; COMBAT §96, §95, §94, §93, §92, §68.1, §47.2; COLLISION §25.1, §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
+2686 → 2965 by 4590 → … → 8488 by 4833 (units) → 9235 by 4837 (world) → 9578 by 4836's merge (deaths) → 10819 by 4843 (units, guys, world) → 11158 by 4847 and its merge (units, builds, ammo, guys, leaders), open (ORDERS §6.9.2; COMBAT §96, §59.2, §95, §94, §93, §92, §68.1, §47.2; COLLISION §25.1, §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
 
 ### 13.4 Row 113
 
@@ -2004,18 +2006,18 @@ leaves standing because its end has closed (theirs keeps it; ours drops it).
 
 ### 13.5 Row 133
 
-Open: leaders on 5603. run1797, *diff-backed*.
+Open: units on 5757. run1797, *diff-backed*.
 
 **Items 4597 to 4620**: units → 2376, builds → 2432, ammo → 2408, leaders → 2413, cities → 2448 (GROUPS, COMBAT
 §84, a Temple's close, two walks by `o`).
 
 **Item 4628** (run1819's packet): units → 2440, `get_damage`'s rocky step.
 
-**Item 4632**: units → 2543, `Unit::fight`'s emplaced latch takes the head order's `0x10`.
+**Item 4632**: units → 2543, `Unit::fight`'s emplaced latch takes head order's 0x10.
 
-**Items 4691 to 4823**: units → 3628 → … → 5189 → 5757, leaders → 5603 (`FILTER_COMBAT`, ARMY §13, MERCHANT
+**Items 4691 to 4849**: units → 3628 → … → 5189 → 5757, leaders → 5603 (`FILTER_COMBAT`, ARMY §13, MERCHANT
 §2.2; air refusal, COMBAT §66.8; Bribe, §90, §91; `local_20`, ORDERS §34.6; scorch, COMBAT §42.1; `z`, §46.1;
-pivots, §55.3; wonder clock, AI §69.7; COSTS; COMBAT §60.7; siege retarget, ARMY §18).
+pivots, §55.3; wonder clock, AI §69.7; COSTS; COMBAT §60.7; siege retarget, ARMY §18; Marble).
 
 ## 14. Parity held out, seventh: rows 8 to 148, the human ordering through the game, to 12,000 (item 4600)
 

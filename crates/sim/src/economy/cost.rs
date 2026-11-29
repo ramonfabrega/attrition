@@ -429,10 +429,17 @@ pub struct Modifiers {
     /// (`docs/COSTS.md`, "The Pyramids take a third off a city"). Zero is
     /// the identity.
     pub city: [i32; 2],
+    /// `get_cost`'s wonder tail (`00665ced`..), its first term:
+    /// `MARBLE_WONDER_COST` off a wonder (`0x20d < type < 0x21f`) for a
+    /// leader whose `rare` or `rare_conquest` holds Marble (`ptr[1] & 0x40`),
+    /// after the city tail and before the Egyptian term (item 4849, run1797:
+    /// who=1's full refund of its rival wonder site, 2210 → 1989 a good).
+    /// Zero is the identity.
+    pub marble: i32,
     /// `get_cost`'s wonder tail (`00665ced`..): `EGYPTIAN_WONDERS` off a wonder
     /// (`0x20d < type < 0x21f`) for a leader with the Egyptian bonus
-    /// (`has_tribe_bonus(7)`), after the city tail and the (uncarried) marble
-    /// term. Zero is the identity.
+    /// (`has_tribe_bonus(7)`), after the city tail and the marble term. Zero
+    /// is the identity.
     pub egyptian_wonders: i32,
     /// `get_cost`'s **Korean tower step** (`:916`–`922`, after the wonder
     /// tail and before the fort arm): a building of the Tower's line
@@ -788,6 +795,9 @@ pub fn cost_of(t: &Tuning, price: &Price, r: Resource, counts: Counts, m: &Modif
 
     for pct in m.city {
         cost = (100 - pct) * cost / 100;
+    }
+    if m.marble != 0 {
+        cost = (100 - m.marble) * cost / 100;
     }
     if m.egyptian_wonders != 0 {
         cost = (100 - m.egyptian_wonders) * cost / 100;

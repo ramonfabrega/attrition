@@ -3805,6 +3805,54 @@ fn a_squad_short_a_figure_regrows_it_under_the_garrison_heal() {
     assert!(sim.units[cap].healing > 0);
 }
 
+/// **A regrown figure's number is its own: the body it replaced holds
+/// nothing** (item 4847, `docs/RECGAME.md` §13.3). `Unit::repair_damage`
+/// re-inits the dead tail's number in place, so the original has one
+/// object there and `Objects::find_free@0065ad60` reads that one. This
+/// crate keeps the replaced body as its own entry, dead at its close's
+/// hold, and nothing counts that hold down again; the reuse test reads the
+/// latest occupant. Row 93's Volksgrenadier `1/16` (TI 109), dead on 8623
+/// and regrown on 9218, died again and theirs gave 16 to an Infantry on
+/// 10819, where ours, reading the first body's 31, gave 38 (run1799).
+#[test]
+fn a_regrown_figure_s_number_is_freed_by_its_own_death_alone() {
+    let mut sim = world_sim();
+    let mut ty = hoplite_type(0);
+    ty.combat.uber_size = 3;
+    let ty = sim.add_unit_type(ty);
+    let cap = sim.init_unit(0, ty, tile_pos(32, 32));
+    let members = sim.squad_members(cap);
+    let (dead, tail) = (members[1], members[2]);
+    let number = sim.units[dead].index;
+    sim.units[dead].health = 0;
+    sim.relink_squad(dead);
+    sim.hold_dead_slot(dead);
+    let n = sim.units.len();
+    sim.repair_unit_damage(cap, 1);
+    assert_eq!(
+        sim.units[n].index, number,
+        "regrown into the dead tail's number"
+    );
+    // The whole squad dies; the three newest bodies close with a hold,
+    // and the regrown one's is spent.
+    for f in [n, tail, cap] {
+        sim.units[f].health = 0;
+        sim.relink_squad(f);
+        sim.hold_dead_slot(f);
+    }
+    sim.units[n].hold_frames = 0;
+    assert_ne!(
+        sim.units[dead].hold_frames, 0,
+        "the replaced body keeps its close's hold"
+    );
+    assert_eq!(sim.units[n].o_up, None, "the squad's last death unlinks it");
+    assert_eq!(
+        sim.find_free(0, crate::UNIT_BASE, crate::BUILD_BASE),
+        Some(number),
+        "the number's latest occupant is the one the reuse test reads"
+    );
+}
+
 /// The recorded regrowth's centre was open. Block the tail's tile so a
 /// move to the birth point alone cannot satisfy the outdoor repair.
 #[test]
