@@ -9267,6 +9267,95 @@ pub(crate) mod tests {
             }
         }
     }
+    /// **Row 93's Howitzer takes its new attack with an empty path** (item
+    /// 4837, `docs/COMBAT.md` §95): run1799, the ranges take of row 93's
+    /// file. who=2's Howitzer `2/117` (TI 271, land) walks its attack-move
+    /// onto its sidestep node on 8488 and pops the `FINAL` leg above it,
+    /// and the move dies with the `SIDESTEP` node still beneath. A round
+    /// lands on a member of its group, `Group::target_opportunity`'s member
+    /// arm finds who=1's `1/104`, and `find_nearby_target`'s add puts the
+    /// attack `QUEUE_NEW` on the empty list, which clears the path. Every
+    /// line's ranges on 8487 to 8489, ours against theirs, byte for byte:
+    /// red on the tree before the fix at units range 7389, record 117, on
+    /// 8488 (`path.length` ours 1, theirs 0).
+    #[test]
+    fn row_93_s_howitzer_takes_its_new_attack_with_an_empty_path_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let map = home.join("ron-golden/run1799/map-14");
+        let Some(ranges) = crate::testenv::experiment(&map, "rontrace.ranges") else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 8487i64..=8489 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for (li, line) in lines.iter().enumerate() {
+                let name = crate::checksum::CHECKSUM_LINES[li].0;
+                let Some(ours) = line.as_ref() else {
+                    continue;
+                };
+                let theirs: Vec<_> = all.iter().filter(|r| usize::from(r.line) == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (j, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {j} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+            let s = &built.sim;
+            let u = s.unit_by_o(2, 117).expect("2/117");
+            if state == 8487 {
+                let ty = s.units[u].ty.expect("a type");
+                assert_eq!(
+                    (s.tables.unit_types[ty].type_index, s.units[u].kind.domain),
+                    (271, sim::territory::attrition::Domain::Land),
+                    "2/117 is a Howitzer"
+                );
+                assert_eq!(
+                    (s.order_type(u), s.units[u].path.len()),
+                    (sim::orders::index::ATTACK_TO, 2),
+                    "2/117 walks its attack-move on two nodes on 8487"
+                );
+            }
+            if state == 8488 {
+                let target = s
+                    .building_by_o(1, 104)
+                    .map(sim::combat::Obj::Building)
+                    .or_else(|| s.unit_by_o(1, 104).map(sim::combat::Obj::Unit));
+                assert_eq!(
+                    (
+                        s.order_type(u),
+                        s.units[u].combat.target,
+                        s.units[u].path.len()
+                    ),
+                    (sim::orders::index::ATTACK, target, 0),
+                    "2/117 holds ATTACK 1/104 on an empty path on 8488"
+                );
+            }
+        }
+    }
     #[test]
     fn row_93_s_decoy_tiger_tank_leaves_the_chain_at_its_death_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
@@ -18483,13 +18572,19 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // `order.type` ours 2 -> theirs 10, `recharging` 0 -> 55. The
         // first parting 8432 -> 8488 (units); units 8,432 -> 10,721,
         // world 8,442 -> 10,728, items and goods whole.
+        // Item 4837: `find_nearby_target@00648da0:545`–`606`'s queue choice
+        // is the member search's add too. who=2's Howitzer `2/117` (TI 271,
+        // land) dies off its attack-move at its last node on 8488, and
+        // `Group::target_opportunity` hands it `1/104` `QUEUE_NEW` (units
+        // record 117 `path.length` ours 1 -> theirs 0). The first parting
+        // 8488 -> 9235 (world); units 10,721 -> 10,819, first 8488 -> 10819.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10721, 10900, 12001, 10868, 10684, 10834, 10819, 10885, 10966, 12001, 12001, 10728,
+                10819, 10900, 12001, 10868, 10684, 10834, 10819, 10885, 10966, 12001, 12001, 10728,
             ],
             first: &[
-                ("units", (8488, Some(1233319701), 3111319050)),
+                ("units", (10819, Some(1856865340), 4113400840)),
                 ("builds", (10878, Some(1987938097), 731874630)),
                 ("ammo", (10826, Some(4198638851), 4156826861)),
                 ("deaths", (9578, Some(3507075032), 3800938458)),

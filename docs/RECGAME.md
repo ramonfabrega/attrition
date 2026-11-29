@@ -828,6 +828,22 @@ each hold one beneath a move. Group 203's `o_angle` 1730871296|806027264 →
 lines, the draws and `get_final_loc_reads_a_cast_s_target`.
 [Cast](journal/2026-11-29-item-4831.md)
 
+**A gather point on a dead unit names its hot key's new leader** (item
+4835): `HotKeyGroups::kill` takes the closing unit out of its owner's slots
+(`docs/CLIENT_INPUT.md` §22.5). The Barracks `3/2047` held `(139, 3, 3)`;
+`3/139` (TI 230) closed on 17191 in hot key 1's slot, and range 5532
+`gather[k]` (13704, 36360, 0)|(107, 3, 3) → (107, 3, 3)|(107, 3, 3) on
+17192: builds 17192 → 17359; the first parting is world 17237, draws stand
+on 17342. *Diff-backed* by the lines and
+`a_gather_point_on_a_unit_that_dies_names_its_hot_key_s_new_leader`.
+[Hot key](journal/2026-11-29-item-4835.md)
+
+**A bribed copy lights its disc where it is set down** (item 4838,
+`docs/VISION.md` §6): `2/85`'s copy `3/184`, bribed on 17236, at fog
+(24, 52). Range 3625 `seen` `04040c0c`|`0c0c0c0c` → `0c0c0c0c` on 17237:
+world 17237 → 17344; first parting ammo 17281, draws stand.
+[Bribe](journal/2026-11-29-item-4838.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte
@@ -1969,7 +1985,7 @@ Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579
 
 ### 13.3 Row 93
 
-2686 → 2965 by 4590 → … → 4839 by 4793 → 6058 by 4804 → 6651 by 4805 → 7443 by 4809 (builds) → 7888 by 4814 (leaders) → 8180 by 4817 (world) → 8432 by 4829 → 8488 by 4833 (units), open (ORDERS §6.9.2; COMBAT §94, §93, §92, §68.1, §47.2; COLLISION §25.1, §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
+2686 → 2965 by 4590 → … → 6651 by 4805 → 7443 by 4809 (builds) → 7888 by 4814 (leaders) → 8180 by 4817 (world) → 8432 by 4829 → 8488 by 4833 (units) → 9235 by 4837 (world), open (ORDERS §6.9.2; COMBAT §95, §94, §93, §92, §68.1, §47.2; COLLISION §25.1, §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
 
 ### 13.4 Row 113
 
@@ -2102,7 +2118,7 @@ Whole, 12,001 states (4824; older: 4820, 4815, 4806, 4802, 4794, 4791, 4615, 475
 
 ### 14.4 Row 88
 
-Open: world, 4885 (item 4756). run1846 is the row's whole take, every line but walls to 12,000; run1808
+Open: 4953 (items 4822, 4828). run1846 is the row's whole take, every line but walls to 12,000; run1808
 holds sums. Stories: journals.
 
 **Item 4614**, diff-backed by run1815's ranges:

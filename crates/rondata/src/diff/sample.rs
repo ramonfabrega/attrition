@@ -934,9 +934,18 @@ pub(in crate::diff) mod tests {
     /// guys 17223 -> 17343, leaders 17270 -> 17344, cities 17326 -> 17526,
     /// goods 19207 -> 20252, world 17224 -> 17237; builds stand on 17192;
     /// draws 17263 -> 17342.
+    /// Item 4835 (`HotKeyGroups::kill@00714e30`: the Barracks `3/2047`'s
+    /// gather point on `3/139`, dead on 17191, is renamed to hot key 1's
+    /// new leader, range 5532 `gather[k]` (107, 3, 3)|(107, 3, 3) on 17192;
+    /// the first parting 17192 -> 17237, world): builds 17192 -> 17359.
+    /// Item 4838 (`Unit::set_new_location`'s `update_seen` on a bribed
+    /// figure's copy: who=3 bribes who=2's Fusiliers on 17236, and `2/85`'s
+    /// copy `3/184` lights its disc at (24, 52), where it is set down; range
+    /// 3625 `seen` +0x1693 `0c0c0c0c`|`0c0c0c0c` on 17237): world 17237 ->
+    /// 17344.
     const SAMPLE_LINES: &[(&str, i64)] = &[
         ("units", 17342),
-        ("builds", 17192),
+        ("builds", 17359),
         ("walls", 21044),
         ("ammo", 17281),
         ("deaths", 17360),
@@ -946,7 +955,7 @@ pub(in crate::diff) mod tests {
         ("cities", 17526),
         ("items", 21044),
         ("goods", 20252),
-        ("world", 17237),
+        ("world", 17344),
     ];
 
     /// The headline's other games, each whole on the twelve lines over
@@ -2388,7 +2397,7 @@ pub(in crate::diff) mod tests {
         ),
         (
             "builds",
-            17192,
+            17359,
             7113,
             7113,
             1,
@@ -2397,7 +2406,10 @@ pub(in crate::diff) mod tests {
             // the City `3/2063`'s near face and takes its last 10 hits.
             // Item 4827: 16626 -> 17192.
             // Item 4831: stands on 17192.
-            "5532 2047 gather[k]: gather[k] 13704|107",
+            // Item 4835: 17192 -> 17359; `3/139` leaves hot key 1's slot
+            // on 17191 and `3/2047`'s point names its new leader: range 5532
+            // `gather[k]` (107, 3, 3)|(107, 3, 3) on 17192.
+            "323 2011 myhits..launch_frames: up 12|-1",
         ),
         (
             "ammo",
@@ -2478,15 +2490,17 @@ pub(in crate::diff) mod tests {
         // Item 4831: 20252 on the hook.
         (
             "world",
-            17237,
-            7995,
-            7995,
+            17344,
+            8065,
+            8065,
             2,
             // Item 4808: 15968 -> 16270; world range 3624's mask agrees on 15968.
             // Item 4818: 16270 -> 16626.
             // Item 4827: 16626 -> 17224.
             // Item 4831: 17224 -> 17237.
-            "3625 -1 seen: +0x1693 of 14400|14400: 04040c0c|0c0c0c0c",
+            // Item 4838: 17237 -> 17344; `2/85`'s bribed copy `3/184` lights its
+            // disc at (24, 52) on 17236, range 3625 `seen` 0c0c0c0c|0c0c0c0c.
+            "6863 2650 block.body: +0x1 of 96|96: 00008000|80008000",
         ),
     ];
 }
