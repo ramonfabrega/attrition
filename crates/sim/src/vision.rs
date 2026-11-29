@@ -726,6 +726,15 @@ impl Sim {
                 self.reveal_fog(x, y, who, revealer);
             }
             if infiltrated != 0 {
+                if std::env::var_os("RON_PROBE_4838").is_some()
+                    && (17230..=17237).contains(&self.frame)
+                    && i == sw.start
+                {
+                    eprintln!(
+                        "PROBE4838 infiltrated f{} who{} rev{} inf{:#x} centre{:?} r{} ring{}",
+                        self.frame, who, revealer, infiltrated, sw.centre, sw.radius, sw.ring
+                    );
+                }
                 self.world.set_seen(x, y, infiltrated);
             }
         }
