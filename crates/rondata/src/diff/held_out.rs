@@ -19042,22 +19042,25 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // Re-pinned on the merge of `c8960418a` (item 4823's items fall
         // with it): the merged tree's first parting is 11158 (units,
         // builds, ammo, guys, leaders), units 10,819 -> 11,158, items
-        // 11,772 -> 12,001 whole.
+        // 11,772 -> 12,001 whole. Item 4854 built `get_cost`'s Versailles
+        // term (who=2's Nation State, builds 2041 `cost[0]` 450 -> 225 on
+        // 11158, theirs' value; leaders 2 food 56 -> 173): the first
+        // parting 11158 -> 11454 (units), leaders 11,158 -> 11,501.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                11158, 11158, 12001, 11158, 11162, 11165, 11158, 11158, 11201, 12001, 12001, 11162,
+                11563, 11583, 12001, 11583, 11595, 11595, 11584, 11501, 11618, 12001, 12001, 11587,
             ],
             first: &[
-                ("units", (11158, Some(348650620), 2130376386)),
-                ("builds", (11158, Some(1885898520), 2284160834)),
-                ("ammo", (11158, Some(1949176007), 802755041)),
-                ("deaths", (11162, Some(1827856963), 1786376304)),
-                ("groups", (11159, Some(2500090480), 2995542627)),
-                ("guys", (11158, Some(2481179515), 149341630)),
-                ("leaders", (11158, Some(1583672945), 4256166428)),
-                ("cities", (11176, Some(639529533), 638874173)),
-                ("world", (11162, Some(3296144041), 3057593095)),
+                ("units", (11454, Some(3273391169), 4217961665)),
+                ("builds", (11583, Some(1766522215), 2768633377)),
+                ("ammo", (11583, Some(4268042166), 2509579789)),
+                ("deaths", (11595, Some(2818304549), 1579727588)),
+                ("groups", (11595, Some(2874051164), 3282275084)),
+                ("guys", (11584, Some(1841806026), 4070292263)),
+                ("leaders", (11501, Some(1820591407), 1214580016)),
+                ("cities", (11613, Some(1480946167), 1240297967)),
+                ("world", (11587, Some(1768829547), 193671788)),
             ],
             over: None,
         }),
