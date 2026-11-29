@@ -814,9 +814,14 @@ impl Sim {
                     self.relink_squad(i);
                     let keep = self.keeps_disc(i, dtype);
                     self.close_unit(i, dtype, _frame, pose);
+                    // **`close_orders` is `Unit::close`'s last call before `Object::close`**
+                    // (`0060ee50:601`–`602`, item 4836, `docs/COLLISION.md` §9.1), and
+                    // `kill_contents` is inside `Object::close` (`006471bc`): the host's
+                    // orders are killed first, and the last kill's `update_action` puts its
+                    // `orders_x/y` on its own point before its riders come out.
+                    self.close_dead_orders(i);
                     self.kill_contents(i);
                     self.kremlin_spy_closed(i);
-                    self.close_dead_orders(i);
                     self.hold_dead_slot(i);
                     self.close_supply_in(i, keep);
                     self.forget(Obj::Unit(i));
@@ -1148,9 +1153,9 @@ impl Sim {
         self.relink_squad(v);
         let keep = self.keeps_disc(v, dtype);
         self.close_unit(v, dtype, frame, Some(CasualtyPose::Unarmed));
+        self.close_dead_orders(v);
         self.kill_contents(v);
         self.kremlin_spy_closed(v);
-        self.close_dead_orders(v);
         self.hold_dead_slot(v);
         self.close_supply_in(v, keep);
         self.forget(Obj::Unit(v));
@@ -1170,9 +1175,9 @@ impl Sim {
         self.relink_squad(v);
         let keep = self.keeps_disc(v, dtype);
         self.close_unit(v, dtype, frame, Some(CasualtyPose::Unarmed));
+        self.close_dead_orders(v);
         self.kill_contents(v);
         self.kremlin_spy_closed(v);
-        self.close_dead_orders(v);
         self.hold_dead_slot(v);
         self.close_supply_in(v, keep);
         self.forget(Obj::Unit(v));
@@ -1199,9 +1204,9 @@ impl Sim {
         self.relink_squad(i);
         let keep = self.keeps_disc(i, ATTRITION_DTYPE);
         self.close_unit(i, ATTRITION_DTYPE, frame, Some(CasualtyPose::Unarmed));
+        self.close_dead_orders(i);
         self.kill_contents(i);
         self.kremlin_spy_closed(i);
-        self.close_dead_orders(i);
         self.hold_dead_slot(i);
         self.close_supply_in(i, keep);
         self.forget(Obj::Unit(i));
