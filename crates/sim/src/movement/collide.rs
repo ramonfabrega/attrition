@@ -3396,15 +3396,6 @@ impl Sim {
             if let Some(t) = x.combat.target {
                 eprintln!("PROBE4856   in_range {} ", self.is_in_range(Obj::Unit(u), t));
             }
-            let cap = self.squad_captain(u);
-            let ca = self.action_of(cap);
-            eprintln!(
-                "PROBE4856   captain {} squad_captain {}/{} cap_action {:?} cap_target {:?} retargets {:?} enemy {} mandatory {}",
-                x.captain, self.units[cap].owner, self.units[cap].index,
-                ca.map(|k| format!("{:?}", self.units[cap].orders[k].body).chars().take(100).collect::<String>()),
-                self.units[cap].combat.target, self.combat.retargets,
-                u8::try_from(x.collide_who).is_ok_and(|t| self.is_enemy(x.owner, t)), x.combat.mandatory
-            );
         }
 
         // Step 3: **the enemy ladder** (`docs/COMBAT.md` §48). Taken when
