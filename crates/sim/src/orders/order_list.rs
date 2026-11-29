@@ -295,13 +295,6 @@ impl Sim {
         let Some(order) = self.units[u].orders.front().copied() else {
             return;
         };
-        if std::env::var_os("S4833").is_some()
-            && self.units[u].owner == 2
-            && self.units[u].index == 78
-            && self.frame >= 8430
-        {
-            eprintln!("S4833 kill on {}: {:?}\n{}", self.frame, order, std::backtrace::Backtrace::force_capture());
-        }
         // Before the teardown: a dying **move** carries the mirror its
         // formation was laid out with, and the group's leader hands it back
         // (`docs/GROUPS.md` §6.3). This is the write that makes a group's
