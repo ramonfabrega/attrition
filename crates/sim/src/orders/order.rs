@@ -355,7 +355,20 @@ pub struct PathStack {
     size: i32,
 }
 
+/// Probe (item 4837, reverted whole).
+pub static PROBE_4837: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 impl PathStack {
+    fn probe(&self, what: &str) {
+        if !PROBE_4837.load(std::sync::atomic::Ordering::Relaxed) {
+            return;
+        }
+        if !self.nodes.iter().any(|n| (n.to.x, n.to.y) == (21240, 17880)) {
+            return;
+        }
+        eprintln!("PROBE4837 {what} on {:?}\n{}", self.nodes, std::backtrace::Backtrace::force_capture());
+    }
+
     /// `Stack<PathData>::init(10)`'s block, and its growth step on a unit.
     pub const INCREMENT: i32 = 10;
 
@@ -387,14 +400,17 @@ impl PathStack {
     }
 
     pub fn pop(&mut self) -> Option<PathData> {
+        self.probe("pop");
         self.nodes.pop()
     }
 
     pub fn clear(&mut self) {
+        self.probe("clear");
         self.nodes.clear();
     }
 
     pub fn truncate(&mut self, len: usize) {
+        self.probe("truncate");
         self.nodes.truncate(len);
     }
 
@@ -404,10 +420,12 @@ impl PathStack {
     }
 
     pub fn remove(&mut self, at: usize) -> PathData {
+        self.probe("remove");
         self.nodes.remove(at)
     }
 
     pub fn retain(&mut self, f: impl FnMut(&PathData) -> bool) {
+        self.probe("retain");
         self.nodes.retain(f);
     }
 
@@ -420,12 +438,14 @@ impl PathStack {
         &mut self,
         range: impl std::ops::RangeBounds<usize>,
     ) -> std::vec::Drain<'_, PathData> {
+        self.probe("drain");
         self.nodes.drain(range)
     }
 
     /// The nodes replaced by `nodes`, as the original's writers lay a fresh
     /// path: a clear, then pushes, so `size` keeps its high water.
     pub fn set(&mut self, nodes: Vec<PathData>) {
+        self.probe("set");
         self.nodes = nodes;
         self.grow();
     }

@@ -204,6 +204,7 @@ mod attack;
 mod jobs;
 mod moving;
 mod order;
+pub use order::PROBE_4837;
 mod order_list;
 mod think;
 pub use self::attack::*;

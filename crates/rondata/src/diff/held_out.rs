@@ -9198,7 +9198,10 @@ pub(crate) mod tests {
         for state in 8484i64..=8488 {
             while built.sim.frame < state {
                 stream.apply(built.sim.frame as i32, &mut built);
+                sim::orders::PROBE_4837
+                    .store(state == 8488, std::sync::atomic::Ordering::Relaxed);
                 built.sim.command().tick();
+                sim::orders::PROBE_4837.store(false, std::sync::atomic::Ordering::Relaxed);
             }
             for w in [2u8] {
                 if let Some(u) = built.sim.unit_by_o(w, 117) {
