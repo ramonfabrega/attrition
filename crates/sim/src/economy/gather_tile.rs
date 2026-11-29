@@ -220,11 +220,11 @@ impl GatherTileView for SimGatherTile<'_> {
     }
     fn order_tile_gatherable(&mut self, tx: i32, ty: i32) -> bool {
         let who = self.sim.units[self.u].owner;
-        self.sim.has_gather_access(Pos::new(tx, ty), who)
+        self.sim.has_gather_access_to_stand(Pos::new(tx, ty), who)
     }
     fn list_tile_gatherable(&mut self, x: i32, y: i32) -> bool {
         let who = self.sim.units[self.u].owner;
-        self.sim.has_gather_access(Pos::new(x, y), who)
+        self.sim.has_gather_access_to_stand(Pos::new(x, y), who)
     }
     fn site_enter(&mut self) {}
     fn unit_type_index(&mut self) -> i32 {

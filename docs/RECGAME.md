@@ -2112,7 +2112,7 @@ On 4167 ammo range 1, record 0 is who=2's `2/50`, an Infantry (TI 102, land) on 
 
 ### 14.3 Row 48
 
-Open: units 11624 (~~11517~~ 4820; older: 4815, 4806, 4802, 4794, 4791, 4615, 4759).
+Whole, 12,001 states (4824; older: 4820, 4815, 4806, 4802, 4794, 4791, 4615, 4759).
 
 ### 14.4 Row 88
 
@@ -2268,7 +2268,7 @@ it, *neither* otherwise.
 | `Game` +0x554..+0x6e4 run state | 400 | 1 | constant | **yes** (§16.1) |
 | semaphore (`bits` and mask) | 4 + 32 | 1 | constant | **yes** (§16.1) |
 | rules marker | 1 | 1 (`92`) | constant | **yes** (§16.1) |
-| Types stretch | 500,334 | 2 | a function of `STARTING_TECHNOLOGY` (option 16): 3 at 3, 45 at 0 | ~~the bonuses, the spells and the item, 20,636~~ all but units and builds, 58,101 (§16.2–§16.5) |
+| Types stretch | 500,334 | 2 | a function of `STARTING_TECHNOLOGY` (option 16): 3 at 3, 45 at 0 | all but the units, 101,900 (§16.2–§16.6) |
 | `Constants` +0x00..+0xd40 (and its 4-byte re-walk) | 3,396 | 1 | constant | **yes** (§16.1) |
 | combat table, 493 × 493 | 486,098 | 1 | constant | **yes, 243,049 of 243,049 cells** (`Loaded::table`) |
 | 24 tribes with their markers | 34,392 | 1 | constant | **yes** (§16.1) |
@@ -2280,16 +2280,11 @@ diff-backed today: the install's composition (`docs/COMBAT.md` §5) equals
 the recordings' cell for cell, seen red with one cell bent.
 
 **What the build costs.** The rules section is 1,024,221 bytes on the wire,
-~~and the install builds 486,098 of them (47 %) today. What is left:~~
-and the install builds all but the units and builds (item 4825: 582,427 of
-the 1,024,660 lent, §16.1–§16.5).
-
-- ~~the 440 engine bytes (markers, run state, semaphore): constant on two builds, but the run state is still opaque, and naming its fields is a reading of `Game` +0x554..+0x6e4;~~ §16.1
-- ~~`Constants`: the loaded `Tuning` block, 848 dwords, from `rules.xml` through the PDB's layout (each field's scale is the loader's, §4.2 step 3);~~ §16.1
-- ~~the 24 `Tribe` bodies, 0x598 bytes each, from the tribe data;~~ §16.1
-- **the Types stretch, 49 % of the section on its own**: 806 records of
-  loaded type objects, one per class's own `walk_rules_data`, with no class
-  discriminator on the wire (§4.2 step 2). ~~Writing it means rebuilding every loaded field of every type in the loader's construction order.~~ Left: the units (398,434) and builds (43,799).
+and the install builds all but the units (item 4826: 626,226 of the
+1,024,660 lent, §16.1–§16.6; the struck list of what was left is in item
+4825's journal and git). The Types stretch is 49 % of the section: 806
+records, one per class's own `walk_rules_data`, with no class
+discriminator on the wire (§4.2 step 2). Left: the units (398,434).
 
 `rules.dat` at the install root (`docs/FORMATS.md`, unidentified until now)
 is not a way round it. It opens with the rules marker `92` and aligns with
@@ -2415,31 +2410,12 @@ empty. `tech_key` matches a tech's `NAME` in `techrules.xml` order from
 with `disable` at −1, 0 of 48 recordings are equal, the first parting at
 +0x31c, ours `0xff` and theirs `0xfe`.
 
-**The spells** (built by item 4811, §16.3). The walked tail is
-`SpellTypeData` +0x1c8..+0x1f8: `spell_flags`, `spell_range`, `mana`,
-`duration`, `duration_upgrade`, `from2`, `use[6]`. `SpellType::init@00674a80`
-loads `craftrules.xml`:
-- `JOB_TIME` and `RES_TIME` plain.
-- `DURATION` and `DURATION_UPGRADE` ×15, and `MANA` plain, each defaulting to −1.
-- `SPELL_RANGE` ×0xc0.
-- `FLAGS` lower-cased, `a`..`z` to bits 0..25 and `1`..`9` to bits 26 on.
-- `TRIBE_MASK` as a binary string.
-- `COST` and `COST2` (into `use`) through `Type::load_cost@00663ba0`.
-- `FROM` and `FROM2` through `object_key`.
-- `PREQ0` through `tech_key`, and `GRID_X`/`GRID_Y` as chars.
-- `where` is the caster's own `where` when `FROM` is a unit, and `jump` is −1.
-- `display_name` is a virtual lookup of `NAME`, which the recordings show
-  equal to `NAME` on the three spells looked at.
-
-So the spells need the units' `where` and the cost parse, which `load.rs`
-holds only in its own types.
+**The spells**: the recipe first read here is §16.3's, where the diff
+settled it, and `rules_section::spells` documents it field by field.
 
 **Diff-backed**: the index map (every recording's walk ends exactly at the
-stretch's end), and the bonuses' bytes. ~~**Not established**: the spells
-recipe above is one reading. Whether `display_name` is `NAME` for every
-spell is unchecked, and so is whether `where` is set for a building caster.~~
-All three are diff-backed now: §16.3. The internal-string offsets the loader
-reads its tags by are not mapped to tag names (4800a). The tags above are
+stretch's end), and the bonuses' bytes. The internal-string offsets the
+loader reads its tags by are not mapped to tag names (4800a); the tags are
 named by order and by value.
 
 ### 16.3 The spells and the item (item 4811, 2026-11-28)
@@ -2449,8 +2425,9 @@ named by order and by value.
 each equal on 48 of 48 finished recordings. Left in the Types stretch:
 goods, units, builds and techs, 479,698 bytes.
 
-**The spells** (`rules_section::spells`) follow §16.2's recipe with three
-points the reading left open, each settled by the diff:
+**The spells** (`rules_section::spells`, whose doc is the recipe) follow
+`SpellType::init@00674a80` over `craftrules.xml`, with three points the
+first reading left open, each settled by the diff:
 
 - **`Type::load_cost` is not `Cost::parse`.** After a segment's leading
   integer, `t` is slot 1, `g` 2, `k` 3, `m` 4, `o` 5, and *any other
@@ -2486,7 +2463,7 @@ prints the constructor's members as `_padding_`, so the listing settles
 them. Seen red: with `support_cost` at −1 too, 0 of 48, +0xfc ours `0xff`
 and theirs `0x00`.
 
-~~**The techs, next** (looked at, not built).~~ Read and built: §16.4. ~~**The goods** go through `GoodType` over the same `ObjectType` defaults the item takes, plus a 68-byte tail.~~ Built: §16.5.
+The techs are §16.4, the goods §16.5.
 
 **Diff-backed**: the spells' and the item's bytes, on 48 of 48.
 **Not established**: the decompile prints `unit_key`'s loop bound as
@@ -2509,7 +2486,7 @@ and `cat` to 3, or for an epoch tech its line `(index − 0x227) / 7` mapped
 ours 3 and theirs 2. `leader_off`'s only other writer is
 `TechType::set_disabled`, reached from scenarios alone.
 
-~~**Not built**: `compute_ai_values`' sums.~~ **Built (item 4821)**:
+**Built (item 4821)**:
 `ai` is `Loaded::tree`'s, from the loader's
 `sim::ai::ai_load::compute_ai_values` (`docs/AI.md` §2.14), on
 `Setup::STANDARD`. Seen red: `0x227`'s `ai[10]` +1 parts 1 of 85. The PDB's
@@ -2526,3 +2503,18 @@ rates are `String::fraction(…, 0x100)`. `largest_gather` is
 `Lands::init`'s, on goods 0..6 alone: `sim::world::largest_gather`'s 1
 there, 0 on the rares. Seen red: 0 there parts 0 of 48, tail +0x38 ours 0
 theirs 1. **Diff-backed**: every byte.
+
+### 16.6 The builds (item 4826, 2026-11-29)
+
+**Equal on 48 of 48: `rules bytes from the install` 582,427 → 626,226**
+(+43,799). `rules_section::builds` reads `buildingrules.xml` through
+`BuildType::init@00632340`'s two passes (the fields by tag are in the
+item's journal), over §16.3's object defaults. The tail is `BuildTypeData`
++0x2b4..+0x2e5, named by the PDB. Unlike the goods, the two lists are
+`ObjectType::init_is_list@00661dd0`'s: `is_list` holds the building and
+its `FROM` chain, ascending, and `is_strict_list` the building alone.
+Each walks as count, capacity (equal to the count), grow step 1, flags
+0, then the entries. `age` is `Types::finalize_grafting@00669840`'s
+`get_age_slow`. `build_flags` is the loader's word. Seen red: the lists
+empty, every record short (`0x19e` 323 bytes, theirs 341); `age` −1, 129
+of 129 records part (+0x278 ours −1, theirs 0). **Diff-backed**: every byte.
