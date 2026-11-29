@@ -1710,6 +1710,8 @@ far as anything read goes they are as dead as `calc_support`.
 
 ## What is not established
 
+- **A land unit leaving an Oil Platform** (item 4817, parked 4817a): `Unit::come_out@00617c10`'s `617e35` arm gives it a Transport Barge, whose own exit raises the owner's `0x2000000`; `SimComeOut` models no barge and answers `host_is(0x1a6)` no for a land unit, so neither the barge nor that raise is built. The University and a ship's exit from a platform raise (`617f0e`..`6180ea`).
+
 - **The mine's slot cap** (item 4615): `calc_gather`'s mine arm pays `min(max(slots, 0), gatherers)`, the Inca wealth on the capped count; ours pays every arrived miner, since `mine_slots` lacks the nation and wonder terms the cap would need. No capture has a mine with more arrived miners than its range's size.
 
 - ~~**How many gatherers a building has, and how many it may have.**~~ **The
