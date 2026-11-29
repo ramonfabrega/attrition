@@ -1290,7 +1290,7 @@ fn a_fire_ship_or_a_submarine_takes_only_a_ship() {
 }
 
 /// **A standing building is a target whatever its hit points** (item 4833,
-/// `docs/COMBAT.md` §21.10): `valid_target_const@006472c0` reads the slot's
+/// `docs/COMBAT.md` §94): `valid_target_const@006472c0` reads the slot's
 /// `flags & 1` and none. Row 93's Howitzer `2/78` fires on at who=1's site
 /// `1/2061` at `construct_hits` 86, `damage` 189, on run1799's 8432. A
 /// closed slot is still refused.

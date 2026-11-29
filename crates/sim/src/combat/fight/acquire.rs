@@ -1015,7 +1015,7 @@ impl Sim {
                 // ring search's `valid_target` call is a capture attempt
                 // (`docs/CITIES.md` §7.1's fourth caller, item 1535). **And
                 // no building leaves the chain for its hit points** (item
-                // 4833, `docs/COMBAT.md` §21.10): the walk asks
+                // 4833, `docs/COMBAT.md` §94): the walk asks
                 // `valid_target`, which reads the slot's `flags & 1` and
                 // none, so a site whose `damage` passed its
                 // `construct_hits` is still found ([`Sim::struck`]).

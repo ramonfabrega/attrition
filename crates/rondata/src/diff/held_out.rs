@@ -9180,7 +9180,7 @@ pub(crate) mod tests {
         }
     }
     /// **Row 93's Howitzer fires on at a site past its hit points** (item
-    /// 4833, `docs/COMBAT.md` §21.10): run1799, the ranges take of row 93's
+    /// 4833, `docs/COMBAT.md` §94): run1799, the ranges take of row 93's
     /// file. who=2's Howitzer `2/78` (TI 271, land) holds an `ATTACK` on
     /// who=1's unfinished site `1/2061` over its attack-move; on 8431 its
     /// reload ends, and `fight`'s captain arm re-searches on a building.

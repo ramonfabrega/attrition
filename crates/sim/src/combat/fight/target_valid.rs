@@ -318,7 +318,7 @@ impl Sim {
             return false;
         }
         // **The slot's `flags & 1`, and no hit points** (`006472c0`'s
-        // third test; item 4833, `docs/COMBAT.md` §21.10): this crate's
+        // third test; item 4833, `docs/COMBAT.md` §94): this crate's
         // [`Sim::active`] also asks a building for health left, the target
         // *search's* question, and nothing in `valid_target_const` or
         // `Object::valid_target@00648ba0` reads one. A building is
