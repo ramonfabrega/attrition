@@ -46,6 +46,27 @@ impl Sim {
     /// prefer it over pushing onto `units` directly: a supply wagon that never
     /// registered supplies nobody, silently.
     pub fn add_unit(&mut self, unit: Unit) -> usize {
+        if std::env::var("RON_PROBE_4847_ADD").is_ok_and(|v| {
+            v.split_once('/').is_some_and(|(w, o)| {
+                w.parse::<i64>().ok() == Some(i64::from(unit.owner))
+                    && o.parse::<i64>().ok() == Some(i64::from(unit.index))
+            })
+        }) {
+            eprintln!(
+                "probe4847 add f{} {}/{} alive {} holders {:?}\n{}",
+                self.frame,
+                unit.owner,
+                unit.index,
+                unit.alive(),
+                self.units
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, o)| o.owner == unit.owner && o.index == unit.index)
+                    .map(|(k, o)| (k, o.alive(), o.hold_frames, o.o_up))
+                    .collect::<Vec<_>>(),
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         // `Unit::init@00612100:578` (`612d83`), for an owner below 8:
         // `leader_flags |= 0x800000`, the score's units bit
         // (`docs/LEADERS.md` §18.2).
