@@ -20640,28 +20640,3 @@ pub(crate) const SEVENTH: Battery = Battery {
     line: HELD_OUT_SEVENTH_LINE,
     frames: SEVENTH_FRAMES,
 };
-
-#[cfg(test)]
-mod probe_4860 {
-    use super::tests::*;
-    use super::*;
-    #[test]
-    fn probe_4860_row_88_to_5770() {
-        if std::env::var("RON_PROBE_4860").is_err() {
-            return;
-        }
-        let inst = crate::testenv::install().expect("install");
-        let (Some(rcx), _) = paths(&SEVENTH, 4) else {
-            panic!("row 88's recording is missing");
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 88's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame < 5771 {
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-    }
-}

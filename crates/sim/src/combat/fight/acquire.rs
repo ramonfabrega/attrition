@@ -80,19 +80,6 @@ impl Sim {
     /// when `Group::target_opportunity` is the caller, which skips the
     /// group arm below (`005fffc0`'s `param_3 == 0` test).
     pub(crate) fn target_opportunity_in(&mut self, victim: usize, attacker: Obj, from_group: bool) {
-        if std::env::var("RON_PROBE_4860").is_ok()
-            && self.units[victim].owner == 1
-            && self.units[victim].index == 63
-        {
-            eprintln!(
-                "PROBE4860 topp frame {} attacker {:?} from_group {} orders {:?} action {:?}",
-                self.frame,
-                attacker,
-                from_group,
-                self.units[victim].orders.iter().map(|o| o.index()).collect::<Vec<_>>(),
-                self.action_of(victim)
-            );
-        }
         // **The head** (`5fffe1`..`60010b`): the diplomacy gate, the group arm
         // and the captain walk, `valid_target` and the hold-fire return, as
         // [`crate::orders::topp::target_opportunity_head`] over [`crate::orders::topp::SimTopp`]
