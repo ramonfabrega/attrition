@@ -9368,6 +9368,135 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
             dz: 164,
         },
     ),
+    // **The rest of `MERCHANTDUTCH`'s family** (item 4820, the bays'
+    // lister): the Armed Merchant (record 12) and the Fur Trapper (record
+    // 350) share the graph. `sweep_keys.py` on run1579's packet
+    // (`init_position`, 361 headings each): the Fur Trapper's packed 6686
+    // is 6348 integer for integer on 6348's own keys ([`SAME_AS`]); the
+    // style-24 pieces 8460 and 8798 share one geometry and the style-30
+    // pieces 10572 and 10910 another, each pair integer for integer, which
+    // `fit_bay.py` fits to regions of 4,323, 115 and 65 points and of 138,
+    // 766 and 372.
+    (
+        8460,
+        crate::units::anim::ATTACK1,
+        1,
+        Bay {
+            right: 44_755,
+            fwd: 124_707,
+            dz: 207,
+        },
+    ),
+    (
+        8460,
+        crate::units::anim::ATTACK2,
+        7,
+        Bay {
+            right: 24_562,
+            fwd: 153_361,
+            dz: 171,
+        },
+    ),
+    (
+        8460,
+        crate::units::anim::ATTACK3,
+        4,
+        Bay {
+            right: 25_606,
+            fwd: 149_311,
+            dz: 173,
+        },
+    ),
+    (
+        8798,
+        crate::units::anim::ATTACK1,
+        1,
+        Bay {
+            right: 44_755,
+            fwd: 124_707,
+            dz: 207,
+        },
+    ),
+    (
+        8798,
+        crate::units::anim::ATTACK2,
+        7,
+        Bay {
+            right: 24_562,
+            fwd: 153_361,
+            dz: 171,
+        },
+    ),
+    (
+        8798,
+        crate::units::anim::ATTACK3,
+        4,
+        Bay {
+            right: 25_606,
+            fwd: 149_311,
+            dz: 173,
+        },
+    ),
+    (
+        10572,
+        crate::units::anim::ATTACK1,
+        12,
+        Bay {
+            right: 94_954,
+            fwd: -49_809,
+            dz: 169,
+        },
+    ),
+    (
+        10572,
+        crate::units::anim::ATTACK2,
+        14,
+        Bay {
+            right: 50_293,
+            fwd: -86_087,
+            dz: 270,
+        },
+    ),
+    (
+        10572,
+        crate::units::anim::ATTACK3,
+        12,
+        Bay {
+            right: 56_479,
+            fwd: -54_466,
+            dz: 179,
+        },
+    ),
+    (
+        10910,
+        crate::units::anim::ATTACK1,
+        12,
+        Bay {
+            right: 94_954,
+            fwd: -49_809,
+            dz: 169,
+        },
+    ),
+    (
+        10910,
+        crate::units::anim::ATTACK2,
+        14,
+        Bay {
+            right: 50_293,
+            fwd: -86_087,
+            dz: 270,
+        },
+    ),
+    (
+        10910,
+        crate::units::anim::ATTACK3,
+        12,
+        Bay {
+            right: 56_479,
+            fwd: -54_466,
+            dz: 179,
+        },
+    ),
 ];
 
 /// `(piece, animation slot, node)` → bay, for a piece whose every event
@@ -9928,6 +10057,7 @@ const SAME_AS: &[(i32, i32)] = &[
     (2092, 52),   // type 382 INFANTRY INDIA as type 102 INFANTRY DEFAULT
     (2093, 52),   // type 383 INFANTRY INDIA as type 102 INFANTRY DEFAULT
     (2096, 1809), // type 386 MUSKETEERS INDIA as type 99 MUSKETEERS INDIA
+    (6686, 6348), // type 400 MERCHANTDUTCH gender as type 62 MERCHANTDUTCH gender
     (8114, 1074), // type 68 PARTISANS INDIA gender as type 68 PARTISANS ASIAN
 ];
 

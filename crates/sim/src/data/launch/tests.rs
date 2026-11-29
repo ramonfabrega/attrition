@@ -144,22 +144,38 @@ fn the_original_s_release_agrees_at_every_heading_for_piece_384() {
     assert!(off.is_empty(), "{} headings disagree: {off:?}", off.len());
 }
 
-/// **Piece 6348's bays agree with the original at every heading** (item
-/// 4820, `docs/RECGAME.md` §14.3): the Armed Merchant's packed figure,
-/// `sweep_keys.py` on run1854's packet (its three stored `AttachPos` rows;
-/// run1579's `init_position` gives the same sweeps byte for byte), one
-/// file a row. `$RON_BAY_SWEEPS_6348` is the directory holding
-/// `sweep-6348-n0-a<anim>-t<time>.txt`, outside git
+/// **`MERCHANTDUTCH`'s bays agree with the original at every heading**
+/// (item 4820, `docs/RECGAME.md` §14.3): the Armed Merchant's packed piece
+/// 6348 (`sweep_keys.py` on run1854's packet, its three stored rows; run1579's
+/// `init_position` gives the same sweeps byte for byte) and the family's
+/// five others on run1579's packet, 6686 through [`SAME_AS`], one file a key.
+/// `$RON_BAY_SWEEPS_6348` is the directory holding
+/// `sweep-<piece>-n0-a<anim>-t<time>.txt`, outside git
 /// (`~/ron-data/lab-experiments/2026-11-28-item-4820/sweeps/`).
 #[test]
-fn the_original_s_release_agrees_at_every_heading_for_piece_6348() {
+fn the_original_s_release_agrees_at_every_heading_for_merchantdutch() {
     let Ok(dir) = std::env::var("RON_BAY_SWEEPS_6348") else {
         eprintln!("skipping: set RON_BAY_SWEEPS_6348 (item 4820's oracle, run1854)");
         return;
     };
+    let keys: Vec<(i32, i8, u32)> = [6348, 6686]
+        .iter()
+        .flat_map(|&p| [(p, 11, 12), (p, 12, 9), (p, 13, 15)])
+        .chain(
+            [8460, 8798]
+                .iter()
+                .flat_map(|&p| [(p, 11, 1), (p, 12, 7), (p, 13, 4)]),
+        )
+        .chain(
+            [10572, 10910]
+                .iter()
+                .flat_map(|&p| [(p, 11, 12), (p, 12, 14), (p, 13, 12)]),
+        )
+        .collect();
     let (mut rows, mut off) = (0, Vec::new());
-    for &(_, a, t, b) in BAYS.iter().filter(|r| r.0 == 6348) {
-        let path = format!("{dir}/sweep-6348-n0-a{a}-t{t}.txt");
+    for &(p, a, t) in &keys {
+        let b = bay(p, a, t, 0).unwrap_or_else(|| panic!("{p} a{a} t{t}: no row"));
+        let path = format!("{dir}/sweep-{p}-n0-a{a}-t{t}.txt");
         let table = std::fs::read_to_string(&path).expect("RON_BAY_SWEEPS_6348");
         for line in table.lines() {
             let f: Vec<i64> = line
@@ -170,14 +186,14 @@ fn the_original_s_release_agrees_at_every_heading_for_piece_6348() {
             let (x, y) = b.offset((f[0] + 180) % 360);
             if (x, y, i64::from(b.dz)) != (f[2], f[3], f[4]) {
                 off.push(format!(
-                    "a{a} t{t} deg {}: {x},{y} against {},{}",
+                    "{p} a{a} t{t} deg {}: {x},{y} against {},{}",
                     f[0], f[2], f[3]
                 ));
             }
             rows += 1;
         }
     }
-    assert_eq!(rows, 3 * 361, "{dir}");
+    assert_eq!(rows, 18 * 361, "{dir}");
     assert!(off.is_empty(), "{} headings disagree: {off:?}", off.len());
 }
 
