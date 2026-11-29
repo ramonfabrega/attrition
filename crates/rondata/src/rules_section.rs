@@ -40,7 +40,7 @@ pub const TRIBES_BYTES: usize = 24 * (1 + 0x598);
 /// 523,886 (+34,392): the 24 tribes.
 /// 524,326 (+440): the markers, `Game`'s run state and the semaphore.
 /// 535,794 (+11,468, item 4807): the 122 bonuses of the Types stretch.
-pub const RULES_FROM_INSTALL: usize = 544_690;
+pub const RULES_FROM_INSTALL: usize = 544_962;
 
 /// One lent class: its name, its wire bytes, and the install's build of it
 /// (`Err` says why the install does not build it).
@@ -449,7 +449,7 @@ pub fn classes(inst: &crate::Install, loaded: &Loaded) -> Vec<Class> {
         Class {
             name: "rules.types.item",
             wire: TYPE_CLASS_BYTES[3],
-            built: Err("not built".into()),
+            built: engine(&|t| item(inst, t)),
         },
         Class {
             name: "rules.types.techs",
@@ -644,6 +644,70 @@ pub fn bonuses(inst: &crate::Install, types: &crate::pdb::Types) -> Result<Vec<u
         out.extend(head.wire()?);
         walk_string(&mut out, "");
     }
+    Ok(out)
+}
+
+/// The item's `TypeIndex` (`0x21f`, `Types::init`'s fourth range).
+pub const ITEM_TYPE: i32 = 0x21f;
+
+/// The `ObjectTypeData` members `ObjectType::ObjectType@0065f880` sets to
+/// −1 (the listing's stores, 0x65f8d3..0x65fa3b); every other member of the
+/// walked `obj_masks..=age` it zeroes.
+pub const OBJECT_MINUS_ONE: [&str; 10] = [
+    "hits",
+    "armor",
+    "domain",
+    "x_spacing",
+    "y_spacing",
+    "abil",
+    "graft",
+    "special_upgrade",
+    // Both words of the pair, 0x268 and 0x26c; `support_cost` after it
+    // is zeroed (0x65fa31, 0x65fa45).
+    "support",
+    "age",
+];
+
+/// `ObjectTypeData` `obj_masks` through `age` (+0x1e4..+0x27c) as
+/// `ObjectType::ObjectType` leaves them, laid out by `rise.pdb`.
+pub fn object_defaults(types: &crate::pdb::Types) -> Result<Vec<u8>, String> {
+    let members = types
+        .members("ObjectTypeData")
+        .ok_or("no ObjectTypeData in rise.pdb")?;
+    let member = |name: &str| {
+        members
+            .iter()
+            .find(|m| m.name == name)
+            .ok_or(format!("no ObjectTypeData::{name}"))
+    };
+    let (from, age) = (member("obj_masks")?.offset, member("age")?);
+    let mut image = vec![0u8; age.offset + age.size - from];
+    for name in OBJECT_MINUS_ONE {
+        let m = member(name)?;
+        image[m.offset - from..m.offset - from + m.size].fill(0xff);
+    }
+    Ok(image)
+}
+
+/// **The item**, `TypeIndex` `0x21f`, as `ObjectType::walk_rules_data@0065fba0`
+/// writes it (§16.2): `ItemType::init@00677bc0` sets `type` and, by
+/// `Type::set_name`, the name from `itemrules.xml`'s one `ITEM`, and writes
+/// nothing else the walk reaches. So the head is `Type::Type`'s, the object
+/// block `ObjectType::ObjectType`'s, and `is_list` and `is_strict_list` empty.
+pub fn item(inst: &crate::Install, types: &crate::pdb::Types) -> Result<Vec<u8>, String> {
+    let items = inst
+        .records_in("itemrules.xml", Some("ITEMS"), "ITEM")
+        .map_err(|e| e.to_string())?;
+    let [(_, r)] = items.iter().collect::<Vec<_>>()[..] else {
+        return Err(format!("{} ITEM elements, not 1", items.records.len()));
+    };
+    let mut head = TypeHead::new(types)?;
+    head.set("type", 0, ITEM_TYPE)?;
+    let mut out = head.wire()?.to_vec();
+    walk_string(&mut out, r.text("NAME").map(str::trim).unwrap_or(""));
+    out.extend(object_defaults(types)?);
+    // Two empty `SimpleArray<u16>`: a zero count each.
+    out.extend([0u8; 8]);
     Ok(out)
 }
 
