@@ -268,6 +268,11 @@ pub struct World {
     /// Draw the ground in its land kind's debug colour, the row's floor
     /// (item 4127); off by default, `--debug-ground` turns it on.
     pub debug_ground: bool,
+    /// **The debug lines** (item 4844, §6.28): the frame, clock and camera
+    /// lines and the plain resources line over the top of the screen; off
+    /// by default, where the original's top bar is its art alone;
+    /// `--debug-lines` turns them on.
+    pub debug_lines: bool,
     /// **Light each land corner by its own normal** (item 4217, §3.22):
     /// `calculate_norms`' N·L and `light_vert`'s vertex colour, as the
     /// packet holds them. On by default since item 4292 (the photographs'
@@ -1443,6 +1448,7 @@ impl World {
             tree_art,
             ground,
             debug_ground: false,
+            debug_lines: false,
             land_light: true,
             deep_corners: true,
             faded_hdr: true,
