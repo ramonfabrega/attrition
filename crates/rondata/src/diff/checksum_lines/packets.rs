@@ -1246,6 +1246,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          260 where ours prices the SAM at 270/270 against 180/180; no word walks it",
     ),
     (
+        "run1853",
+        5182,
+        "the sixth battery's row 133 with a packet at 5182 (item 4792): Objects::inc_time \
+         stepped on it, Armies::emergency(2) once, both who=2 armies take (2001, 2) at \
+         (10848, 33120) as ours does on 5183; no word walks it",
+    ),
+    (
         "run1854",
         10437,
         "the seventh battery's row 48 with a packet at 10437 (item 4815): Objects::process_all \
@@ -1296,7 +1303,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4717: run1845's packet at 3715 named, not held, (138, …, 28).
 // Item 4777: run1852's packet at 4582 named, not held, (139, …, 29).
 // Item 4815: run1854's packet at 10437 named, not held, (140, …, 30).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (140, 87, 7, 12, 1, 3, 30);
+// Item 4792: run1853's packet at 5182 named, not held, (141, …, 31).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (141, 87, 7, 12, 1, 3, 31);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.

@@ -42828,6 +42828,29 @@ trace tick 4582, which makes state 4583 (`docs/EMULATOR.md` §8; item 4654's cor
 - Filed with `filerun.py run1852 heldout6-row133-packet4582`: `gamelog-run1852-heldout6-row133-packet4582.txt`,
   7,541,643 bytes; `rontrace-run1852.log`, 257,548,256 bytes.
 
+## run1853 — parity held out, sixth battery, row 133's file to 5,188, a packet at logger frame 5182 (2026-11-28, item 4792, `att-4792`)
+
+`docs/RECGAME.md` §13.5 (the leaf is `docs/journal/2026-11-28-item-4792.md`). **What the disk could not answer**: run1797's
+ranges print no `ArmyData`, so army 1's and army 2's `+0x30`/`+0x34` and points after `Armies::emergency(2)` were unread.
+The take: run1797's line with `--end-frame 5188 --log-window 5176 5186 --timeout 1800 --stall-seconds 120 --tracer-def
+RON_CHECKSUMS --tracer-def RON_STATE_FRAME=5182 --tracer-def "RON_STATE_PLAN=\"$P/plan.h\""` (`P` run1803's plan).
+**5182, not the brief's 5181**: city 8's `attack_stamp` first reads 5182 on state 5183, so the alarm is trace tick 5182
+(`docs/EMULATOR.md` §8; 4777's correction again). Pool lane 1, launched 22:54:56 −05:00, exited 23:06:32: **695.9 s**,
+exit 0, `success`, no page fault, no relaunch, `last_frame` 5188, seed 12345, map 7; the recording's SHA-256 is run1794's
+(`ca4af2d6…`). `df -g ~` read 72 GB free before it. The lane was free.
+- **The packet**: `frame_snapshot.py` verified frame 5182, the logger return and the receipt; `frame-snapshot.bin`,
+  948,978,308 bytes, SHA-256 `4fedf0407afa208f8af340fa1aed0a33a7a52c558a381718403d746ffbcc01c5`. `armies` at
+  `0xc09700`, `cities` at `0xc09960` (the PDB's `0003:14080` and `0003:14688`); who=2's army 1 at `0x1623fdf4`, army 2 at
+  `0x1623fea4`, city 8 (`2/2001`) at `0x13fd4b5c` with `attack_stamp` 0.
+- **`step4.py <exe> <packet> --entry 65dce0`** (`Objects::process_all`, 5.6 M instructions) reaches no `do_damage`: the
+  blow lands in **`Objects::inc_time@0065db70`** (`Ammo::inc_time`). `--entry 65db70 --poke 97fb30=31C0C3` (`SoundRef::play`
+  reads an unmapped device) `--poke 704990=31C0C22C00` (`Group::action_move_near` reads a null `fs:0x2c`; it moves the
+  groups only): `do_damage+0xbd4` stamps 5182, `emergency(2)` once, and **both armies take `(2001, 2)`**
+  (`find_target+0x1bd4`/`+0x1bdd`) and the point (10848, 33120) (`+0x1d01`/`+0x1d1d`), 9 and 33 units: ours' 5183, field
+  for field. Scratch: `~/ron-data/lab-experiments/2026-11-28-item-4792/`.
+- Filed with `filerun.py run1853 heldout6-row133-packet5182`: `gamelog-run1853-heldout6-row133-packet5182.txt`,
+  2,864 bytes; `rontrace-run1853.log`, 328,904,096 bytes.
+
 ## run1854 — parity held out, seventh battery, row 48's file to 10,444, a packet at logger frame 10437 (2026-11-28, item 4815, `att-4815`)
 
 `docs/RECGAME.md` §14.3; `docs/COMBAT.md` §17.9 (the leaf is `docs/journal/2026-11-28-item-4815.md`). **What the disk
