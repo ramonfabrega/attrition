@@ -40,7 +40,7 @@ pub const TRIBES_BYTES: usize = 24 * (1 + 0x598);
 /// 523,886 (+34,392): the 24 tribes.
 /// 524,326 (+440): the markers, `Game`'s run state and the semaphore.
 /// 535,794 (+11,468, item 4807): the 122 bonuses of the Types stretch.
-pub const RULES_FROM_INSTALL: usize = 535_794;
+pub const RULES_FROM_INSTALL: usize = 544_690;
 
 /// One lent class: its name, its wire bytes, and the install's build of it
 /// (`Err` says why the install does not build it).
@@ -459,7 +459,7 @@ pub fn classes(inst: &crate::Install, loaded: &Loaded) -> Vec<Class> {
         Class {
             name: "rules.types.spells",
             wire: TYPE_CLASS_BYTES[5],
-            built: Err("not built".into()),
+            built: engine(&|t| spells(inst, loaded, t)),
         },
         Class {
             name: "rules.types.bonuses",
@@ -643,6 +643,133 @@ pub fn bonuses(inst: &crate::Install, types: &crate::pdb::Types) -> Result<Vec<u
         }
         out.extend(head.wire()?);
         walk_string(&mut out, "");
+    }
+    Ok(out)
+}
+
+/// The first spell's `TypeIndex` (`0x275`, `Types::init`'s sixth range).
+pub const BASE_SPELLTYPES: i32 = 0x275;
+
+/// `XMLElement::get_text_num(tag, -1)`: the element's leading integer, the
+/// default when it is missing or empty.
+fn text_num(r: &crate::Record, tag: &str) -> i32 {
+    match r.text(tag).map(str::trim) {
+        None | Some("") => -1,
+        Some(t) => crate::Scalar::parse(t).map_or(-1, crate::Scalar::written_int),
+    }
+}
+
+/// `Types::object_key@00668ae0`: `unit_key`, then `build_key`; anything else
+/// is the loader's error, so it refuses here.
+fn object_key(loaded: &Loaded, text: &str) -> Result<i32, String> {
+    crate::load::unit_key(&loaded.unit_type_names, text)
+        .or_else(|| crate::load::build_key(&loaded.build_type_names, text))
+        .ok_or(format!("no object named {text:?}"))
+}
+
+/// **The 55 spells**, `TypeIndex` `0x275..0x2ac`, as `SpellType::walk_rules_data@00675400`
+/// writes them (§16.2): the `TypeData` head, `display_name`, and
+/// `SpellTypeData` `spell_flags` through `use[6]`. `SpellType::init@00674a80`
+/// reads `craftrules.xml`'s `CRAFT` records in order: `JOB_TIME`,
+/// `RES_TIME`, `GRID_X`, `GRID_Y` and `MANA` by `get_text_num(…, -1)`,
+/// `DURATION` and `DURATION_UPGRADE` ×15, `SPELL_RANGE` ×0xc0, `FLAGS`
+/// lower-cased into `UnitType`'s letter fold, `TRIBE_MASK` as binary, `COST`
+/// and `COST2` (into `use`) by `Type::load_cost`, `FROM` and `FROM2` by
+/// `object_key`, `PREQ0` by `tech_key`. `where` is a unit caster's own
+/// `where`, a building caster itself, and −1 with no caster.
+pub fn spells(
+    inst: &crate::Install,
+    loaded: &Loaded,
+    types: &crate::pdb::Types,
+) -> Result<Vec<u8>, String> {
+    let crafts = inst
+        .records_in("craftrules.xml", None, "CRAFT")
+        .map_err(|e| e.to_string())?;
+    let techs = inst.techs().map_err(|e| e.to_string())?;
+    let count = TYPE_CLASSES[5].1;
+    if crafts.len() != count {
+        return Err(format!("{} CRAFT elements, not {count}", crafts.len()));
+    }
+    let members = types
+        .members("SpellTypeData")
+        .ok_or("no SpellTypeData in rise.pdb")?;
+    let member = |name: &str| {
+        members
+            .iter()
+            .find(|m| m.name == name)
+            .ok_or(format!("no SpellTypeData::{name}"))
+    };
+    let (tail_from, use_at) = (member("spell_flags")?.offset, member("use")?);
+    let tail_to = use_at.offset + use_at.size;
+    let mut out = Vec::new();
+    for (i, r) in crafts.iter() {
+        let index = BASE_SPELLTYPES + i as i32;
+        let text = |tag: &str| r.text(tag).map(str::trim).unwrap_or("");
+        let mut head = TypeHead::new(types)?;
+        head.set("type", 0, index)?;
+        head.set("job_time", 0, text_num(r, "JOB_TIME"))?;
+        head.set("res_time", 0, text_num(r, "RES_TIME"))?;
+        head.set("grid_x", 0, text_num(r, "GRID_X"))?;
+        head.set("grid_y", 0, text_num(r, "GRID_Y"))?;
+        let from = object_key(loaded, text("FROM"))?;
+        head.set("from", 0, from)?;
+        head.set("preq", 0, tech_key(&techs, text("PREQ0"))?)?;
+        let mut costs = [0; 6];
+        crate::load::load_cost(text("COST"), &mut costs);
+        for (k, c) in costs.iter().enumerate() {
+            head.set("costs", k, *c)?;
+        }
+        // `TRIBE_MASK`: the leading run of `0`/`1`, most significant first.
+        let mask = text("TRIBE_MASK")
+            .bytes()
+            .take_while(|c| matches!(c, b'0' | b'1'))
+            .fold(0i32, |m, c| m.wrapping_mul(2) + i32::from(c - b'0'));
+        head.set("tribe_mask", 0, mask)?;
+        let unit = loaded.unit_of_type_index(from);
+        let where_ = match (unit, loaded.build_of_type_index(from)) {
+            (Some(u), _) => *loaded.unit_where.get(u).ok_or("no unit where")?,
+            (None, Some(_)) => from,
+            (None, None) => -1,
+        };
+        head.set("where", 0, where_)?;
+        out.extend(head.wire()?);
+        walk_string(&mut out, text("NAME"));
+        let mut tail = vec![
+            0u8;
+            types
+                .size_of("SpellTypeData")
+                .ok_or("no sizeof(SpellTypeData)")?
+        ];
+        let mut put = |name: &str, k: usize, v: i32| -> Result<(), String> {
+            let m = member(name)?;
+            let at = m.offset + k * m.width;
+            tail[at..at + m.width].copy_from_slice(&v.to_le_bytes()[..m.width]);
+            Ok(())
+        };
+        put(
+            "spell_flags",
+            0,
+            crate::load::unit_flags(&text("FLAGS").to_lowercase()) as i32,
+        )?;
+        put(
+            "spell_range",
+            0,
+            text_num(r, "SPELL_RANGE").wrapping_mul(0xc0),
+        )?;
+        put("mana", 0, text_num(r, "MANA"))?;
+        put("duration", 0, text_num(r, "DURATION").wrapping_mul(15))?;
+        put(
+            "duration_upgrade",
+            0,
+            text_num(r, "DURATION_UPGRADE").wrapping_mul(15),
+        )?;
+        put("from2", 0, object_key(loaded, text("FROM2"))?)?;
+        let mut uses = [0; 6];
+        crate::load::load_cost(text("COST2"), &mut uses);
+        for (k, c) in uses.iter().enumerate() {
+            put("use", k, *c)?;
+        }
+        out.extend(&tail[tail_from..tail_to]);
     }
     Ok(out)
 }
