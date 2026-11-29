@@ -9550,9 +9550,11 @@ Taxation now costs the British half.
   the age-behind terms (`TECH_AGE_BEHIND_*`, and the colour pair),
   Incense on Temple research, ~~Democracy's research discount~~
   (built and diff-backed in §109), the Greek terms, the lobby's `tech_cost`, the Hanging Gardens or German industry
-  discounts, or Versailles. Where two of them apply to one tech, the
-  order truncates. Of these, only Versailles comes after the British term
-  in the original. None is measured. The age-behind term is live on
+  discounts, or ~~Versailles~~ (built by item 4854, `get_cost`
+  `0x666a2b`..`0x666aee`, `Modifiers::versailles`; diff-backed by
+  run1799's 11158, `docs/RECGAME.md` §13.3). Where two of them apply to
+  one tech, the order truncates. Of these, only Versailles comes after the
+  British term in the original. None is measured. The age-behind term is live on
   run227: the human holds no age where who=1 holds one, so any tech the
   human prices there costs it 10% less (20% of knowledge) in the original.
 - **Coverage**: the term is diff-backed by run227's `MAKE[1].val` and by
