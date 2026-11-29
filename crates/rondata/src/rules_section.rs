@@ -44,7 +44,8 @@ pub const TRIBES_BYTES: usize = 24 * (1 + 0x598);
 /// 565,735 (+20,773, item 4821): the 85 techs, `ai` summed by
 /// `sim::ai::ai_load::compute_ai_values` (§16.4).
 /// 582,427 (+16,692, item 4825): the 50 goods (§16.5).
-pub const RULES_FROM_INSTALL: usize = 582_427;
+/// 626,226 (+43,799, item 4826): the 129 buildings (§16.6).
+pub const RULES_FROM_INSTALL: usize = 626_226;
 
 /// One lent class: its name, its wire bytes, and the install's build of it
 /// (`Err` says why the install does not build it).
@@ -448,7 +449,7 @@ pub fn classes(inst: &crate::Install, loaded: &Loaded) -> Vec<Class> {
         Class {
             name: "rules.types.builds",
             wire: TYPE_CLASS_BYTES[2],
-            built: Err("not built".into()),
+            built: engine(&|t| builds(inst, loaded, t)),
         },
         Class {
             name: "rules.types.item",
@@ -855,6 +856,274 @@ pub fn goods(inst: &crate::Install, types: &crate::pdb::Types) -> Result<Vec<u8>
                 put("bonus_num", k, text_num(r, &format!("BONUS_NUM{k}")))?;
             }
         }
+        out.extend(&tail[tail_from..tail_to]);
+    }
+    Ok(out)
+}
+
+/// `SimpleArray<u16>::walk_data@00476610`'s wire form as
+/// `ObjectType::init_is_list@00661dd0` leaves a list: the count, then (when
+/// it is not zero) the capacity, which grows by one per push and so equals
+/// the count, the grow step 1, the flags byte 0, and the entries.
+fn walk_list(out: &mut Vec<u8>, list: &[i32]) {
+    out.extend((list.len() as u32).to_le_bytes());
+    if list.is_empty() {
+        return;
+    }
+    out.extend((list.len() as u32).to_le_bytes());
+    out.extend(1u16.to_le_bytes());
+    out.push(0);
+    for t in list {
+        out.extend((*t as u16).to_le_bytes());
+    }
+}
+
+/// The first building's `TypeIndex` (`0x19e`, `Types::init`'s third range).
+pub const BASE_BUILDTYPES: i32 = 0x19e;
+
+/// `String::number`: the leading integer of `s` (an optional sign, then
+/// digits), 0 when there is none.
+fn leading_int(s: &str) -> i32 {
+    let s = s.trim_start();
+    let sign = usize::from(s.starts_with(['-', '+']));
+    let end = sign + s[sign..].bytes().take_while(u8::is_ascii_digit).count();
+    s[..end].parse().unwrap_or(0)
+}
+
+/// `String::convert_int` of a tag's text, or −1 when the text is empty:
+/// `BuildType::init`'s inline read of `SUPPORTVALUEk`, `PLUNDER` and
+/// `BEHIND_HEIGHT`.
+fn convert_or_minus_one(r: &crate::Record, tag: &str) -> i32 {
+    match r.text(tag) {
+        None | Some("") => -1,
+        Some(t) => leading_int(t),
+    }
+}
+
+/// A `0`/`1` string read most significant first, as `BuildType::init`
+/// reads `TRIBE_MASK`: the leading run of binary digits.
+fn binary(s: &str) -> i32 {
+    s.bytes()
+        .take_while(|c| matches!(c, b'0' | b'1'))
+        .fold(0i32, |m, c| m.wrapping_mul(2) + i32::from(c - b'0'))
+}
+
+/// `OBJ_MASKS` as `BuildType::init` folds it: upper-cased, `A`..`Z` bits
+/// 0..25, `1`..`9` bits 26 on; any other character takes `c − 'A'`'s low
+/// five bits.
+fn obj_mask_letters(s: &str) -> i32 {
+    let mut m = 0u32;
+    for c in s.to_uppercase().encode_utf16() {
+        let bit = if (0x31..=0x39).contains(&c) {
+            u32::from(c) - 0x17
+        } else {
+            u32::from(c).wrapping_sub(0x41)
+        };
+        m |= 1 << (bit & 0x1f);
+    }
+    m as i32
+}
+
+/// **The 129 buildings**, `TypeIndex` `0x19e..0x21f`, as `BuildType::walk_rules_data@00631f50`
+/// writes them (§16.6): `ObjectType::walk_rules_data`'s head, name, object
+/// block and two lists, then `BuildTypeData` `town_hits` through
+/// `civ_graph_mask` (+0x2b4..+0x2e5). `Types::init@00669cc0` runs
+/// `BuildType::init@00632340` over `buildingrules.xml`'s `BUILDING`s twice
+/// (the first pass the names, `upgrade` and `to` −1; the second every
+/// other field), then each building's `domain` by `set_domain` and the
+/// upgrade-line bit on both ends of a `FROM`.
+pub fn builds(
+    inst: &crate::Install,
+    loaded: &Loaded,
+    types: &crate::pdb::Types,
+) -> Result<Vec<u8>, String> {
+    let builds = inst.buildings().map_err(|e| e.to_string())?;
+    let techs = inst.techs().map_err(|e| e.to_string())?;
+    let goods = inst.resources().map_err(|e| e.to_string())?;
+    let count = TYPE_CLASSES[2].1;
+    if builds.len() != count || loaded.build_types.len() != count {
+        return Err(format!("{} BUILDING elements, not {count}", builds.len()));
+    }
+    let object = types
+        .members("ObjectTypeData")
+        .ok_or("no ObjectTypeData in rise.pdb")?;
+    let obj_from = object
+        .iter()
+        .find(|m| m.name == "obj_masks")
+        .ok_or("no ObjectTypeData::obj_masks")?
+        .offset;
+    let members = types
+        .members("BuildTypeData")
+        .ok_or("no BuildTypeData in rise.pdb")?;
+    let member = |name: &str| {
+        members
+            .iter()
+            .find(|m| m.name == name)
+            .ok_or(format!("no BuildTypeData::{name}"))
+    };
+    let (tail_from, civ) = (member("town_hits")?.offset, member("civ_graph_mask")?);
+    let tail_to = civ.offset + civ.size;
+    let size = types
+        .size_of("BuildTypeData")
+        .ok_or("no sizeof(BuildTypeData)")?;
+    let records: Vec<&crate::Record> = builds.iter().map(|(_, r)| r).collect();
+    let text = |i: usize, tag: &str| records[i].text(tag).map(str::trim).unwrap_or("");
+    let key = |t: &str| {
+        crate::load::build_key(&loaded.build_type_names, t)
+            .ok_or(format!("no building named {t:?}"))
+    };
+    // The second pass's cross-record stores, in record order: `B[from].to`
+    // unless this record is a hero (`OBJ_MASKS` bit 0x4000000), and
+    // `B[from].upgrade` when this record's written `BUILD_FLAGS` carries
+    // `c` (bit 2, the value 4); then this record's own `upgrade` is its `JUMP` when one
+    // is named.
+    let mut to = vec![-1i32; count];
+    let mut upgrade = vec![-1i32; count];
+    for i in 0..count {
+        let index = BASE_BUILDTYPES + i as i32;
+        let from = key(text(i, "FROM"))?;
+        let hero = obj_mask_letters(text(i, "OBJ_MASKS")) & 0x0400_0000 != 0;
+        if !hero && from >= 0 {
+            let f = (from - BASE_BUILDTYPES) as usize;
+            to[f] = index;
+            if sim::cities::build::flags::parse(text(i, "BUILD_FLAGS").to_lowercase().as_str()) & 4
+                != 0
+            {
+                upgrade[f] = index;
+            }
+        }
+        let jump = key(text(i, "JUMP"))?;
+        if jump >= 0 {
+            upgrade[i] = jump;
+        }
+    }
+    let mut out = Vec::new();
+    for i in 0..count {
+        let r = records[i];
+        let index = BASE_BUILDTYPES + i as i32;
+        let num = |tag: &str| text_num(r, tag);
+        let mut head = TypeHead::new(types)?;
+        head.set("type", 0, index)?;
+        head.set("job_time", 0, num("JOB_TIME"))?;
+        head.set("res_time", 0, num("JOB_TIME"))?;
+        head.set("tribe_mask", 0, binary(text(i, "TRIBE_MASK")))?;
+        head.set("cat", 0, *loaded.build_cat.get(i).ok_or("no build_cat")?)?;
+        let mut costs = [0; 6];
+        crate::load::load_cost(text(i, "COST"), &mut costs);
+        for (k, c) in costs.iter().enumerate() {
+            head.set("costs", k, *c)?;
+        }
+        for k in 0..3 {
+            head.set("preq", k, tech_key(&techs, text(i, &format!("PREQ{k}")))?)?;
+        }
+        let from = key(text(i, "FROM"))?;
+        head.set("from", 0, from)?;
+        head.set("where", 0, if from >= 0 { from } else { -1 })?;
+        head.set("upgrade", 0, upgrade[i])?;
+        head.set("jump", 0, key(text(i, "JUMP"))?)?;
+        head.set("obs", 0, tech_key(&techs, text(i, "OBSOLETE"))?)?;
+        head.set("grid_x", 0, num("GRID_X"))?;
+        head.set("grid_y", 0, num("GRID_Y"))?;
+        out.extend(head.wire()?);
+        walk_string(&mut out, text(i, "NAME"));
+        let mut block = object_defaults(types)?;
+        let flags = loaded.build_types[i].flags as i32;
+        let range = text(i, "RANGE");
+        let min_range = leading_int(range);
+        let max_range = match range.find('-') {
+            Some(at) => leading_int(&range[at + 1..]),
+            None => min_range,
+        };
+        let mut set = |name: &str, k: usize, v: i32| -> Result<(), String> {
+            let m = object
+                .iter()
+                .find(|m| m.name == name)
+                .ok_or(format!("no ObjectTypeData::{name}"))?;
+            let at = m.offset - obj_from + k * m.width;
+            block[at..at + m.width].copy_from_slice(&v.to_le_bytes()[..m.width]);
+            Ok(())
+        };
+        set("obj_masks", 0, obj_mask_letters(text(i, "OBJ_MASKS")))?;
+        set("attack", 0, num("ATTACK").wrapping_mul(10))?;
+        for (name, tag) in [
+            ("to_hit", "TO_HIT"),
+            ("attenuate", "ATTENUATE"),
+            ("recharge", "RECHARGE"),
+            ("splash_area", "SPLASH_AREA"),
+            ("splash_percent", "SPLASH_PERCENT"),
+            ("ammo_per_att", "AMMO_PER_ATT"),
+            ("proj_speed", "PROJ_SPEED"),
+            ("hits", "HITS"),
+            ("armor", "ARMOR"),
+            ("los", "LOS"),
+            ("science_los", "SCIENCE_LOS"),
+            ("x_size", "X_SIZE"),
+            ("y_size", "Y_SIZE"),
+            ("fly_high", "FLY_HIGH"),
+            ("fly_low", "FLY_LOW"),
+        ] {
+            set(name, 0, num(tag))?;
+        }
+        // `Types::finalize_grafting@00669840`: every building's `age` is its
+        // `ObjectTypeData::get_age_slow@00661a00`, the loader's `age_of_tree`.
+        let age = loaded.build_types[i]
+            .combat
+            .as_ref()
+            .ok_or("no combat profile")?
+            .age;
+        set("age", 0, age)?;
+        set("min_range", 0, min_range)?;
+        set("max_range", 0, max_range)?;
+        // `BuildType::set_domain@00633390`, from the written `b` and `a`.
+        set(
+            "domain",
+            0,
+            if flags & 2 != 0 { (flags & 1) + 1 } else { 0 },
+        )?;
+        for k in 0..2 {
+            set(
+                "support",
+                k,
+                good_key(&goods, text(i, &format!("SUPPORT{k}")))?,
+            )?;
+            set(
+                "support_cost",
+                k,
+                convert_or_minus_one(r, &format!("SUPPORTVALUE{k}")),
+            )?;
+        }
+        out.extend(block);
+        // `ObjectType::init_is_list@00661dd0`: every `TypeIndex` this
+        // building `is` (itself and its `FROM` chain), ascending, and the
+        // strict list, itself alone.
+        let mut is_list = vec![index];
+        let mut cur = from;
+        while cur >= 0 && is_list.len() <= count {
+            is_list.push(cur);
+            cur = key(text((cur - BASE_BUILDTYPES) as usize, "FROM"))?;
+        }
+        is_list.sort_unstable();
+        walk_list(&mut out, &is_list);
+        walk_list(&mut out, &[index]);
+        let mut tail = vec![0u8; size];
+        let mut put = |name: &str, v: i32| -> Result<(), String> {
+            let m = member(name)?;
+            tail[m.offset..m.offset + m.width].copy_from_slice(&v.to_le_bytes()[..m.width]);
+            Ok(())
+        };
+        put("town_hits", num("TOWN_HITS"))?;
+        put("min_city_size", 0)?;
+        put("misery_rate", num("MISERY"))?;
+        put("build_flags", flags)?;
+        put("most_shots", num("MOST_SHOTS"))?;
+        put("garrison_max", num("GARRISON_MAX"))?;
+        put("base_arrows", num("BASE_ARROWS"))?;
+        put("wonder_val", num("WONDER_VAL"))?;
+        put("plunder_value", convert_or_minus_one(r, "PLUNDER"))?;
+        put("plunder_good", good_key(&goods, text(i, "PLUNDER_GOOD"))?)?;
+        put("behind_height", convert_or_minus_one(r, "BEHIND_HEIGHT"))?;
+        put("to", to[i])?;
+        put("civ_graph_mask", 0)?;
         out.extend(&tail[tail_from..tail_to]);
     }
     Ok(out)
