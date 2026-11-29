@@ -4296,6 +4296,51 @@ capture read for it. Nor has a passenger landed in the same unit cell it boarded
 `move_unit` is not called at all and `add_to_world`'s paint is the whole
 of it — `coll_come_out` reaches the same end there.
 
+### 25.1 A scholar going in paints its disc at its host (2026-11-29, item 4829)
+
+**The rule.** `Unit::go_inside@0061a2e0` calls `Object::insert_inside`
+first, whose `remove_from_world` clears the unit's disc at guy 0's point.
+For a scholar (type `+0x4` is `0x34` or `0x35`) the tail at `:79`–`:88`
+then calls `set_new_location(host's x, host's y, 1, 1)`. Its snap flag
+reaches `Guy::set_new_location@005d86f0`, and that function gates
+`CollCheck::move_unit(old, host, coll_size)` on three things only: the
+type is not air (`+0x218 != 2`), `guy_num < squad_size` (`+0x304`), and
+the unit cell changes. **It does not ask whether the unit is on the map.**
+The clear pass finds the old disc already clear. The set pass paints the
+host's disc, and those bits stay in the grid with no unit owning them,
+until `come_out`'s `add_to_world` paints them again at the retained point
+and moves them off (§25).
+
+**How it was established.** Row 93's world line on run1799's 8180, record
+1416, `block.body`: bytes 19, 21 and 23 are 0x0e in theirs and 0x00 in
+ours. Those bytes are unit cells (585..587, 377..379), the 3×3 round
+(586, 378). On 8180 who=1's Scholar `1/109` (TI 52, land) goes from (588,
+367) into the University `1/2050`, whose point is that cell. Both sides
+clear the old disc's corner in the same cell (bytes 22, 24 and 26, bit 0).
+No other line parts on that frame. Then the listings of `go_inside` and
+`Guy::set_new_location` were read.
+
+**Ported.** `Sim::go_inside` keeps guy 0's point before `coll_remove` and,
+in the scholar arm, runs `coll_move(figure, host)` after the seating's
+`set_new_location`. `coll_follow` still returns for an off-map unit. Every
+other off-map `set_new_location(·, ·, 1)` this crate makes still moves no
+bits, and no capture has diffed one (what is not established, below).
+
+**What it moved.** Row 93's first parting 8180 → 8432; world 8,367 →
+8,442 agreeing. Tests:
+`cities_tests::a_scholar_seated_on_its_host_paints_its_disc_there` (the
+killer) and
+`diff::held_out::tests::row_93_s_scholar_seated_on_its_university_paints_its_disc_on_run1799_s_ranges`
+(every world range on 8178..8181).
+
+**What this has *not* established.** Only the scholar arm is built. The
+same `move_unit` runs for any off-map unit that `Unit::set_new_location`
+moves with `param_3` set: a passenger carried by its boat, say, if
+anything moves it that way. This crate's `coll_follow` answers nothing
+for those, and no capture has been read for one. **Diff-backed:** the
+scholar arm, on run1799's 8180. **Reading alone:** the gate's three
+conditions (no score rests on the air and `squad_size` arms).
+
 ## 26. A block is allocated by a set and freed by the daemon's sweep (2026-11-11, item 4150)
 
 **The rule.** `WData.block` (`+0x18` of a cell) is a lazily allocated

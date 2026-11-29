@@ -9097,6 +9097,88 @@ pub(crate) mod tests {
             assert_eq!(host, want, "1/109 inside the University on {state}");
         }
     }
+    /// **Row 93's Scholar seated on its University paints its disc there**
+    /// (item 4829, `docs/RECGAME.md` §13.3, `docs/COLLISION.md` §25.1):
+    /// `Unit::go_inside@0061a2e0:84`'s `set_new_location(host, 1, 1)`
+    /// reaches `Guy::set_new_location@005d86f0`'s `move_unit(old, host)`,
+    /// which asks no on-map test. who=1's Scholar `1/109` (TI 52, land) goes
+    /// into the University `1/2050` on 8180 (it left `1/2010` on 7887), and theirs' world record
+    /// 1416 (`block.body`) holds the 3×3 round unit cell (586, 378), bytes
+    /// 19, 21 and 23 at 0x0e, where this crate's held zeros. Every world
+    /// range on 8178..8181 matches theirs byte for byte.
+    #[test]
+    fn row_93_s_scholar_seated_on_its_university_paints_its_disc_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let map = home.join("ron-golden/run1799/map-14");
+        let Some(ranges) = crate::testenv::experiment(&map, "rontrace.ranges") else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        let world = crate::checksum::CHECKSUM_LINES
+            .iter()
+            .position(|l| l.0 == "world")
+            .expect("the world line");
+        for state in 8178i64..=8181 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            let ours = lines[world].as_ref().expect("the world line");
+            let theirs: Vec<_> = all.iter().filter(|r| r.line == world as u8).collect();
+            assert_eq!(ours.ranges.len(), theirs.len(), "world's ranges on {state}");
+            for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(
+                    a.bytes, b.bytes,
+                    "world range {k} on {state}, record {} {}",
+                    a.record, a.field
+                );
+            }
+            // The cell's body: the old disc's corner on 8178 and 8179, the
+            // host's 3×3 from 8180.
+            let body = ours
+                .ranges
+                .iter()
+                .find(|r| r.record == 1416 && r.field == "block.body")
+                .expect("record 1416's block");
+            let seated = state >= 8180;
+            assert_eq!(
+                [body.bytes[19], body.bytes[21], body.bytes[23]],
+                if seated { [0x0e; 3] } else { [0; 3] },
+                "record 1416's host disc on {state}"
+            );
+            let s = &built.sim;
+            let scholar = s
+                .units
+                .iter()
+                .find(|u| u.alive() && u.owner == 1 && u.index == 109)
+                .expect("1/109");
+            assert_eq!(scholar.type_index, 52, "1/109 is a Scholar");
+            assert_eq!(scholar.kind.domain, sim::territory::attrition::Domain::Land);
+            let host = scholar
+                .inside
+                .map(|b| (s.buildings[b].index, s.building_ident(b)));
+            let want = seated.then_some((2050, sim::cities::build::Ident::University));
+            assert_eq!(host, want, "1/109 inside the University on {state}");
+        }
+    }
     #[test]
     fn row_93_s_decoy_tiger_tank_leaves_the_chain_at_its_death_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
@@ -18281,10 +18363,17 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // ORs its owner's `0x2000000` (leaders record 1 `flags` byte 3
         // ours 0x00 -> theirs 0x02 on 7888). The first parting 7888 ->
         // 8180 (world); leaders 8,443 -> 8,446, first 7888 -> 8432.
+        // Item 4829: `Unit::go_inside@0061a2e0:84`'s scholar seating moves
+        // the figure with `move_unit(old, host)`, on the map or not.
+        // who=1's Scholar `1/109` (TI 52, land) goes into the University
+        // `1/2050` on 8180 (world record 1416 `block.body` bytes 19, 21 and
+        // 23 ours 0x00 -> theirs 0x0e). The first parting 8180 -> 8432
+        // (units, builds, guys, leaders); world 8,367 -> 8,442, first 8180
+        // -> 8442.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                8432, 8481, 12001, 8466, 8464, 8465, 8432, 8446, 8728, 8629, 8716, 8367,
+                8432, 8481, 12001, 8466, 8464, 8465, 8432, 8446, 8728, 8629, 8716, 8442,
             ],
             first: &[
                 ("units", (8432, Some(1498679615), 4087549234)),
@@ -18297,7 +18386,7 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
                 ("cities", (8728, Some(4113852786), 257256254)),
                 ("items", (8629, Some(3753843065), 3725007221)),
                 ("goods", (8716, Some(1467192699), 1553700224)),
-                ("world", (8180, Some(567415516), 180425478)),
+                ("world", (8442, Some(1738618999), 3082106833)),
             ],
             over: None,
         }),
