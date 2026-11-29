@@ -575,6 +575,69 @@ fn columns(lines: &[String]) -> (String, Vec<String>, u64) {
 
 #[cfg(test)]
 pub(crate) mod tests {
+    /// Probe, item 4847: who=1's number 16 on row 93 over 10700..10819.
+    #[test]
+    fn probe_4847() {
+        let Ok(spec) = std::env::var("RON_PROBE_4847") else {
+            return;
+        };
+        let (lo, hi): (i64, i64) = {
+            let (a, b) = spec.split_once('-').unwrap();
+            (a.parse().unwrap(), b.parse().unwrap())
+        };
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            return;
+        };
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut last = String::new();
+        while built.sim.frame <= hi {
+            if built.sim.frame >= lo {
+                let s = &built.sim;
+                let mut line = format!("mark {} |", s.roster.marks[1].unit);
+                for (k, u) in s.units.iter().enumerate() {
+                    if u.owner == 1 && u.index == 16 {
+                        let ti = u.ty.map(|t| s.tables.unit_types[t].type_index);
+                        line += &format!(
+                            " slot {k} ti {ti:?} alive {} hp {} hold {} o_up {:?} o_down {:?} uid {}",
+                            u.alive(), u.health, u.hold_frames, u.o_up, u.o_down, u.uid
+                        );
+                        if let Some(up) = u.o_up {
+                            let v = &s.units[up];
+                            line += &format!(" [up {}/{} alive {}]", v.owner, v.index, v.alive());
+                        }
+                    }
+                }
+                let mut free = Vec::new();
+                for o in 0..s.roster.marks[1].unit {
+                    let holders: Vec<_> = s.units.iter().filter(|u| u.owner == 1 && u.index == o).collect();
+                    let ok = holders.iter().all(|u| {
+                        !u.alive() && u.hold_frames == 0 && u.o_up.is_none()
+                    });
+                    if ok { free.push(o); }
+                }
+                line += &format!(" free {free:?}");
+                if line != last {
+                    eprintln!("f{} {line}", built.sim.frame);
+                    last = line;
+                }
+            }
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        // The births on the last tick.
+        for (k, u) in built.sim.units.iter().enumerate() {
+            if u.owner == 1 && (u.index == 38 || u.index == 16) {
+                let ti = u.ty.map(|t| built.sim.tables.unit_types[t].type_index);
+                eprintln!("end slot {k} 1/{} ti {ti:?} alive {} uid {} at ({}, {})", u.index, u.alive(), u.uid, u.pos.x, u.pos.y);
+            }
+        }
+    }
     use super::*;
 
     /// **The declaration** (item 4413's first act): the eight lobbies, named
