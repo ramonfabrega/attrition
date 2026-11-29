@@ -806,14 +806,21 @@ The last writer before the crew's own `Guy::move` is the one that counts, and
   facing.
 - **guy 0 stood and was still owed a turn**: `Guy::do_turn`'s, from the same
   position and the facing it has just reached. `turn_towards` calls `do_turn`
-  whether or not the angle actually moved, so this fires every such frame.
+  whether or not the angle actually moved, so this fires every such frame —
+  **unless the body already turned this frame**: the at-des branch calls
+  `turn_towards` only with `guy_flags & 2` clear (`LAB_005d9362`), and
+  `do_turn` sets the bit on any turn that moves the angle, `move_step`'s own
+  among them. Then the crew keeps the frame's last loop, which on an arrival
+  is `arrive`'s `Unit::set_angle(mo->angle)` (item 4846: row 53's Senator
+  `1/14` on 10758, its crew laid at angle 0 and walking there).
 - **guy 0 stood and was settled**: *nothing*. `Guy::move:55`'s `des_angle ==
   angle` arm jumps straight to the average, past the turn — so the crew keeps
   the point it was last given and walks on toward it.
 
 That third row is the whole of item 128. Guy 0's position is the unit's own in
 both live cases, so `crates/sim` writes it as one expression gated on
-`!was_at_des || !facing_settled`.
+`!was_at_des || (!facing_settled && !turned)`, `turned` standing for
+`guy_flags & 2` (item 4846; the `&& !turned` was missing to then).
 
 ~~`Unit::set_angle`'s row is the residue: it rewrites the crew's point with
 the *heading* rather than the facing, and on the frames that matter one of
