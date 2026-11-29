@@ -10055,6 +10055,36 @@ fn a_set_type_to_its_own_type_reinitialises_its_guys() {
     assert_ne!(sim.rng.seed, before, "init_real's draw");
 }
 
+/// **A type change into a supply type takes a supply slot, and one out of it
+/// gives the slot back** (item 4818, `docs/RECGAME.md` §7.1):
+/// `Unit::set_type@00612fa0`'s `NORMAL` tail, past `game.version >
+/// xpack_rtm_version`, closes `+0x84` for a type that is not `is_supply` and
+/// opens it by `Supplies::init_supply` for one that is. The 2017 sample's
+/// who=3 finishes Monarchy on 16177 and its Senate `set_type`s The Senator
+/// `3/27` (TI 353, land) to The Monarch (354, a supply type): theirs' leader
+/// 3 `supply_mark` 1 and the unit's `supply` 0 on 16178, ours 0 and −1.
+///
+/// Made to fail with the adapter's `version_newer` answering false.
+#[test]
+fn a_set_type_into_a_supply_type_takes_a_supply_slot() {
+    let (mut sim, [_, militia, _, foot], _) = untargeted_sim();
+    sim.tables.unit_types[foot].kind.supply_unit = true;
+    let wagon = sim.init_unit(0, foot, tile_pos(34, 30));
+    let u = sim.init_unit(0, militia, tile_pos(30, 30));
+    assert_eq!(sim.units[wagon].supply_slot, Some(0));
+    assert_eq!(sim.units[u].supply_slot, None);
+    sim.unit_set_type(u, foot);
+    assert_eq!(sim.units[u].supply_slot, Some(1), "init_supply's slot");
+    assert_eq!(sim.leader_supply_mark(0), 2);
+    // Out of the flag: `close_supply` walks the mark down past the free top.
+    sim.unit_set_type(u, militia);
+    assert_eq!(sim.units[u].supply_slot, None);
+    assert_eq!(sim.leader_supply_mark(0), 1);
+    // A wagon that stays one keeps its slot.
+    sim.unit_set_type(wagon, foot);
+    assert_eq!(sim.units[wagon].supply_slot, Some(0));
+}
+
 /// **A type change writes each figure's `last` on its point** (item 4263,
 /// `docs/CHECKSUM.md` §16): `Unit::set_type@00612fa0`'s `NORMAL` tail is
 /// `Guy::set_new_location(guy i, x, y, 1)`, whose `param_3` copies the point
