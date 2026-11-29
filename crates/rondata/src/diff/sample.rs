@@ -533,7 +533,13 @@ pub(in crate::diff) mod tests {
     /// `UnitData::get_final_loc`, so the person's shift-move of three Spies
     /// on 17072 lays its formation out from the cast's target (group 203's
     /// `o_angle` 806027264 as theirs, not 1730871296): 17263 -> 17342, +79.
-    const SAMPLE_WALKED: (i64, i64) = (17342, 21044);
+    /// Item 4853: `Group::target_opportunity@007107d0` walks the live member
+    /// array, so on 17341 `2/42`'s find prunes the dead `2/103` and `2/87`,
+    /// sliding under the index, is never asked (run1857b's packet): units
+    /// record 87 `orders.count` 0|0 on 17342; 17342 -> 17749, +407; at draw
+    /// 16 theirs spends `Guy::set_anim+0x97a < Unit::do_idle+0x7d` where ours
+    /// spends `PathFinder::calc_road_cost+0x46`.
+    const SAMPLE_WALKED: (i64, i64) = (17749, 21044);
 
     /// run1662: the sample played whole under the `RON_CHECKSUMS` hook
     /// (`docs/RUNS.md` run1662), the fifteen sums on every frame.
@@ -947,19 +953,27 @@ pub(in crate::diff) mod tests {
     /// range 7 record 3 `launch_x/y` (14363, 39450)|(14363, 39450), `sz`
     /// 414|414 on 17281; the first parting 17281 -> 17342, units): ammo
     /// 17281 -> 17343.
+    /// Item 4853 (`Group::target_opportunity` walks the live member array:
+    /// `2/42`'s find prunes the dead `2/103` from group 128 on 17341 and
+    /// `2/87` is skipped; units record 87 `orders.count` 0|0 and record 155
+    /// `targeted` 2|2 on 17342; the first parting 17342 -> 17679, units):
+    /// units 17342 -> 17679, builds 17359 -> 17686, ammo 17343 -> 17753,
+    /// deaths 17360 -> 17757, groups 17344 -> 17760, guys 17343 -> 17680,
+    /// leaders 17344 -> 17680, cities 17526 -> 17726, world 17344 -> 17680;
+    /// goods 20252 -> 19504, downstream of the units parting at 17679.
     const SAMPLE_LINES: &[(&str, i64)] = &[
-        ("units", 17342),
-        ("builds", 17359),
+        ("units", 17679),
+        ("builds", 17686),
         ("walls", 21044),
-        ("ammo", 17343),
-        ("deaths", 17360),
-        ("groups", 17344),
-        ("guys", 17343),
-        ("leaders", 17344),
-        ("cities", 17526),
+        ("ammo", 17753),
+        ("deaths", 17757),
+        ("groups", 17760),
+        ("guys", 17680),
+        ("leaders", 17680),
+        ("cities", 17726),
         ("items", 21044),
-        ("goods", 20252),
-        ("world", 17344),
+        ("goods", 19504),
+        ("world", 17680),
     ];
 
     /// The headline's other games, each whole on the twelve lines over
@@ -2386,10 +2400,10 @@ pub(in crate::diff) mod tests {
     const SAMPLE_RANGES_1844: &[PinnedRange] = &[
         (
             "units",
-            17342,
-            9265,
-            9270,
-            5439,
+            17679,
+            9876,
+            9868,
+            1001,
             // Item 4808: 15974 -> 16178; the capture's mask pass on 15968.
             // Item 4818: 16178 -> 16626; The Senator `3/27` (353) becomes The Monarch
             // (354) on 16177 and `set_type`'s tail gives it supply slot 0.
@@ -2397,13 +2411,15 @@ pub(in crate::diff) mod tests {
             // first city on 16625 (record 94: `type` 355|355, `o` 89|89).
             // Item 4831: 17073 -> 17342; a queued cast names its target to
             // `get_final_loc`: group 203's `o_angle` 806027264|806027264 on 17073.
-            "3726 87 orders.count: orders.count 1|0",
+            // Item 4853: 17342 -> 17679; `Group::target_opportunity` walks the live member array,
+            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
+            "8799 178 collide_frame..play: dest_angle -2147483648|-2117795840, unit_masks 10|1034, orders_x 21336|21240, orders_y 33960|34728",
         ),
         (
             "builds",
-            17359,
-            7113,
-            7113,
+            17686,
+            7151,
+            7151,
             1,
             // Item 4818: 16271 -> 16340.
             // Item 4822: 16340 -> 16626; `0/2038`'s round of 16334 lands on
@@ -2413,14 +2429,16 @@ pub(in crate::diff) mod tests {
             // Item 4835: 17192 -> 17359; `3/139` leaves hot key 1's slot
             // on 17191 and `3/2047`'s point names its new leader: range 5532
             // `gather[k]` (107, 3, 3)|(107, 3, 3) on 17192.
-            "323 2011 myhits..launch_frames: up 12|-1",
+            // Item 4853: 17359 -> 17686; `Group::target_opportunity` walks the live member array,
+            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
+            "7026 2069 myhits..launch_frames: up 178|-1",
         ),
         (
             "ammo",
-            17343,
-            6,
-            6,
-            1,
+            17753,
+            9,
+            9,
+            2,
             // Item 4818: 16265 -> 16334, the sample's first parting.
             // Item 4822: 16334 -> 16627; a building's round at a building is
             // aimed at its near face (`0/2038` on `3/2063`, 16334: `land_x`
@@ -2430,48 +2448,56 @@ pub(in crate::diff) mod tests {
             // Item 4841: 17281 -> 17343; the Mortar `2/90` (TI 274)'s round
             // of 17280 leaves piece 224's bay: range 7 record 3 `launch_x`
             // 14363|14363, `launch_y` 39450|39450, `sz` 414|414 on 17281.
-            "1 0 rolling..start_roll_angle: launch_x 13351|13356, launch_y 36646|36583, land_x 15753|15762, land_y 36201|36192, angle 951517184|969080832, dx 1129026208|1128997212",
+            // Item 4853: 17343 -> 17753; `Group::target_opportunity` walks the live member array,
+            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
+            "1 0 rolling..start_roll_angle: land_x 15428|15429, land_y 38521|38524, dx 1122228528|1122224724",
         ),
         (
             "deaths",
-            17360,
-            68,
-            68,
+            17757,
+            148,
+            148,
             3,
             // Item 4808: 15998 -> 16269, the fall past the first parting closes.
             // Item 4818: 16269 -> 16640.
             // Item 4827: 16640 -> 17275.
             // Item 4831: 17275 -> 17360.
-            "31 15 first_frame..unit_crew: +0x26 of 71|71: 7c420000|80420000",
+            // Item 4853: 17360 -> 17757; `Group::target_opportunity` walks the live member array,
+            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
+            "143 71 first_frame..unit_crew: +0x4 of 71|71: 12000000|11000000",
         ),
         (
             "groups",
-            17344,
-            640,
-            640,
-            1,
+            17760,
+            604,
+            610,
+            610,
             // Item 4818: 16335 -> 16627.
             // Item 4827: 16627 -> 17073.
             // Item 4831: 17073 -> 17344; group 203's `o_angle` agrees on 17073.
-            "152 128 id..march: facing 1|0",
+            // Item 4853: 17344 -> 17760; `Group::target_opportunity` walks the live member array,
+            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
+            "0 0 id..march: army 1|-1, num 1|0, role 328704|0, new_speed 19|0, speed 19|0",
         ),
         (
             "guys",
-            17343,
-            2744,
-            2744,
-            3,
+            17680,
+            2673,
+            2673,
+            1,
             // Item 4818: 16264 -> 16626.
             // Item 4827: 16626 -> 17223; record 94's `guys.length` 3|3 on 16626.
             // Item 4831: 17223 -> 17343.
-            "1066 87 guy: angle 860225536|-538509312, last_angle 860225536|-538509312, des_angle 860225536|-538509312, guy_flags 48|16",
+            // Item 4853: 17343 -> 17680; `Group::target_opportunity` walks the live member array,
+            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
+            "2363 178 guy: x 21336|21360, y 33960|33957, angle -2147483648|990314496, last_angle -2147483648|990314496, des_x 21336|21360, des_y 33960|33957, des_angle -2147483648|990314496, cur_time 95|1, end_time 232|15, last_time 94|0, last_speed 0|24, avg_speed 0|6, cur_anim 1|8, stopped 1|0",
         ),
         (
             "leaders",
-            17344,
+            17680,
             675,
             675,
-            2,
+            1,
             // Item 4808: the first parting, 15968 (world) -> 16177.
             // Item 4812: 16177 -> 16178; leader 0's `0x8000` falls with its
             // marching hero's close. Leader 3's `supply_mark` (+0x434).
@@ -2479,11 +2505,13 @@ pub(in crate::diff) mod tests {
             // Item 4822: 16340 -> 16626.
             // Item 4827: 16626 -> 17270; leader 0's flags agree on 16626.
             // Item 4831: 17270 -> 17344.
-            "271 2 who..ally_mask: +0xa54 of 26914|26914: 10001f00|11001f00",
+            // Item 4853: 17344 -> 17680; `Group::target_opportunity` walks the live member array,
+            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
+            "407 3 flags: +0x2 of 8|8: 08000000|00000000",
         ),
         (
             "cities",
-            17526,
+            17726,
             89,
             89,
             1,
@@ -2491,23 +2519,27 @@ pub(in crate::diff) mod tests {
             // Item 4822: 16340 -> 16741.
             // Item 4827: 16741 -> 17326.
             // Item 4831: 17326 -> 17526.
-            "66 10 city..ter: peasant_dist 0|1",
+            // Item 4853: 17526 -> 17726; `Group::target_opportunity` walks the live member array,
+            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
+            "87 19 city..ter: free 1|0, busy 1|2",
         ),
         // Item 4827: goods 16841 leaves the record's window (19207 on the hook).
         // Item 4831: 20252 on the hook.
         (
             "world",
-            17344,
-            8065,
-            8065,
-            2,
+            17680,
+            7985,
+            7985,
+            1,
             // Item 4808: 15968 -> 16270; world range 3624's mask agrees on 15968.
             // Item 4818: 16270 -> 16626.
             // Item 4827: 16626 -> 17224.
             // Item 4831: 17224 -> 17237.
             // Item 4838: 17237 -> 17344; `2/85`'s bribed copy `3/184` lights its
             // disc at (24, 52) on 17236, range 3625 `seen` 0c0c0c0c|0c0c0c0c.
-            "6863 2650 block.body: +0x1 of 96|96: 00008000|80008000",
+            // Item 4853: 17344 -> 17680; `Group::target_opportunity` walks the live member array,
+            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
+            "6766 2667 block.body: +0x16 of 96|96: 1c001c00|00001c00",
         ),
     ];
 }

@@ -1218,6 +1218,13 @@ pub fn load_tables(
             .filter(|&i| i < tech_tree.len())
             .map(|i| tech_tree[i])
             .collect();
+        // Literacy through Supercomputers, `0x267..=0x26b`: the University
+        // window of `get_cost`'s Versailles term (item 4854).
+        r.university_line = (0x267..=0x26b)
+            .map(|t| (t - BASE_TECHTYPES) as usize)
+            .filter(|&i| i < tech_tree.len())
+            .map(|i| tech_tree[i])
+            .collect();
         // `PYRAMIDS` through `SPACEPROGRAM`, `0x20e..=0x21e`: what
         // `LeaderData::has_wonder`'s argument names (`docs/ECONOMY.md` §15).
         r.wonder_line = (0x20e..=0x21e)

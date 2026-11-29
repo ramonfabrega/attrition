@@ -279,6 +279,7 @@ impl Sim {
                     0
                 },
                 line_discounts: self.line_discounts(who, t),
+                versailles: self.versailles_tech_discount(who, t),
                 silver: self.silver_age_discount(who, t),
                 rare_goods,
                 gypsum,
@@ -512,6 +513,34 @@ impl Sim {
             0
         };
         (marble, egyptian)
+    }
+
+    /// `TypeData::get_cost`'s **Versailles term** (`0x666a2b`..`0x666aee`),
+    /// [`cost::Modifiers::versailles`]: with `has_wonder(0x218)`, an age
+    /// (vslot `+0x34`), an epoch (`+0x38`) or a final (`+0x3c`) takes
+    /// `VERSAILLES_KNOWLEDGE_COSTS`; any other type reads
+    /// `VERSAILLES_AFFECTS_UNIVERSITY_UPGRADES` for the University line
+    /// (`t − 0x267 <= 4`) and `VERSAILLES_AFFECTS_MISC_UPGRADES` otherwise,
+    /// and a zero skips the term. The knowledge test is the cost's own
+    /// (item 4854: run1799's who=2 queues Nation State on 11157 at 225 food
+    /// and 500 knowledge).
+    pub(crate) fn versailles_tech_discount(&self, who: Player, t: tech::TypeId) -> i32 {
+        if self.wonders_held(who) & (1 << tech::wonder::VERSAILLES) == 0 {
+            return 0;
+        }
+        let tune = &self.tables.tuning;
+        let applies = match self.tables.tech_tree.kind(t) {
+            tech::Kind::Age(_) | tech::Kind::Epoch { .. } | tech::Kind::Final => true,
+            _ if self.tables.tech_tree.roles.university_line.contains(&t) => {
+                tune.versailles_affects_university_upgrades != 0
+            }
+            _ => tune.versailles_affects_misc_upgrades != 0,
+        };
+        if applies {
+            tune.versailles_knowledge_costs
+        } else {
+            0
+        }
     }
 
     pub(crate) fn silver_age_discount(&self, who: Player, t: tech::TypeId) -> i32 {

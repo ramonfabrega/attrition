@@ -5952,6 +5952,108 @@ pub(crate) mod tests {
     /// range on 4623 to 4626, ours against theirs, byte for byte: red on the
     /// tree before the fix at units range 2582, record 103, `z` ours 7,
     /// theirs 14, on 4624.
+    /// **Row 93's who=2 queues Nation State at half the food under
+    /// Versailles** (item 4854, `docs/RECGAME.md` §13.3): run1799, the
+    /// ranges take of row 93's file. On 11157 who=2 holds Versailles
+    /// (`has_wonder(0x218)`) and its make list buys `NATION_STATE`, an
+    /// epoch; `TypeData::get_cost`'s Versailles term (`0x666a2b`..
+    /// `0x666aee`, after the British term and before Silver) takes
+    /// `VERSAILLES_KNOWLEDGE_COSTS` off every good but knowledge, 450 food
+    /// → 225 with 500 knowledge whole. Ours paid 450, could not pay slot 5's
+    /// two Citizens, and spent 72 draws to theirs' 73 (a seventh
+    /// `make_stuff+0x63d`). Every builds, leaders and units range on 11158
+    /// and 11159, ours against theirs, byte for byte. Red with the term
+    /// off (`tools/mutate.py`) at who=2's Nation State price, `(450, 500)`
+    /// against `(225, 500)`: builds 2041's `cost[0]`.
+    #[test]
+    fn row_93_s_nation_state_costs_half_the_food_under_versailles_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run1799/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        let line = |n: &str| {
+            crate::checksum::CHECKSUM_LINES
+                .iter()
+                .position(|l| l.0 == n)
+                .expect(n)
+        };
+        while built.sim.frame < 11157 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        // The premise on 11157: who=2 holds Versailles.
+        assert_ne!(
+            built.sim.wonders_held(2) & (1 << sim::tech::wonder::VERSAILLES),
+            0,
+            "who=2's Versailles on 11157"
+        );
+        for state in 11158..=11159 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            if state == 11158 {
+                // Builds 2041's queued Nation State (dump type 569), an
+                // epoch: 225 food and 500 knowledge, theirs' queue to the unit.
+                let b = built
+                    .sim
+                    .buildings
+                    .iter()
+                    .find(|b| b.alive && b.owner == 2 && b.index == 2041)
+                    .expect("2/2041 on 11158");
+                let ns = b
+                    .queue
+                    .items
+                    .iter()
+                    .find_map(|i| i.tech)
+                    .expect("2041's queued tech");
+                assert!(matches!(
+                    built.sim.tables.tech_tree.kind(ns),
+                    sim::tech::Kind::Epoch { .. }
+                ));
+                let price = built.sim.tech_price(2, ns);
+                assert_eq!((price[0], price[3]), (225, 500), "who=2's Nation State");
+            }
+            for name in ["builds", "leaders", "units"] {
+                let li = line(name);
+                let ours = lines[li].as_ref().expect(name);
+                let theirs: Vec<_> = all.iter().filter(|r| usize::from(r.line) == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (j, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {j} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+        }
+        // who=2's food: 281 after the four buys, 173 after slot 5's two
+        // Citizens.
+        assert_eq!(built.sim.economy.ledgers[2].bucket[0], 173, "on 11159");
+    }
+
     /// **Row 93's flak rolls the reload idle on its order's target**
     /// (item 4779, `docs/RECGAME.md` §13.3): run1799, the ranges take of
     /// row 93's file. On 4811 who=1's `1/109` (TI 283, `FLAKGUNGERMAN`,
@@ -19031,22 +19133,25 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // Re-pinned on the merge of `c8960418a` (item 4823's items fall
         // with it): the merged tree's first parting is 11158 (units,
         // builds, ammo, guys, leaders), units 10,819 -> 11,158, items
-        // 11,772 -> 12,001 whole.
+        // 11,772 -> 12,001 whole. Item 4854 built `get_cost`'s Versailles
+        // term (who=2's Nation State, builds 2041 `cost[0]` 450 -> 225 on
+        // 11158, theirs' value; leaders 2 food 56 -> 173): the first
+        // parting 11158 -> 11454 (units), leaders 11,158 -> 11,501.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                11158, 11158, 12001, 11158, 11162, 11165, 11158, 11158, 11201, 12001, 12001, 11162,
+                11563, 11583, 12001, 11583, 11595, 11595, 11584, 11501, 11618, 12001, 12001, 11587,
             ],
             first: &[
-                ("units", (11158, Some(348650620), 2130376386)),
-                ("builds", (11158, Some(1885898520), 2284160834)),
-                ("ammo", (11158, Some(1949176007), 802755041)),
-                ("deaths", (11162, Some(1827856963), 1786376304)),
-                ("groups", (11159, Some(2500090480), 2995542627)),
-                ("guys", (11158, Some(2481179515), 149341630)),
-                ("leaders", (11158, Some(1583672945), 4256166428)),
-                ("cities", (11176, Some(639529533), 638874173)),
-                ("world", (11162, Some(3296144041), 3057593095)),
+                ("units", (11454, Some(3273391169), 4217961665)),
+                ("builds", (11583, Some(1766522215), 2768633377)),
+                ("ammo", (11583, Some(4268042166), 2509579789)),
+                ("deaths", (11595, Some(2818304549), 1579727588)),
+                ("groups", (11595, Some(2874051164), 3282275084)),
+                ("guys", (11584, Some(1841806026), 4070292263)),
+                ("leaders", (11501, Some(1820591407), 1214580016)),
+                ("cities", (11613, Some(1480946167), 1240297967)),
+                ("world", (11587, Some(1768829547), 193671788)),
             ],
             over: None,
         }),
