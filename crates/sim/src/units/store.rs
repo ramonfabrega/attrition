@@ -231,9 +231,27 @@ impl Sim {
                 }
             }
         } else {
+            // **The number's latest occupant is its one object** (item 4847,
+            // `docs/RECGAME.md` §13.3): the original's array (`Objects +0x14
+            // + who * 0x1c`) holds one pointer per number, so the reuse test
+            // reads one object. This crate keeps every occupant as its own
+            // entry, and the latest is the one the slot holds — as
+            // `process_all`'s dead arm and `death_objs_inc_time` read it. An
+            // earlier one is a body the slot no longer holds:
+            // [`Sim::regrow_figure`] re-inits the dead tail's number in place
+            // (`find_free`'s `param_5 >= 0` arm), leaving the old entry dead
+            // at the 31 its close took, which `process_all` never counts down
+            // again. Row 93's Volksgrenadier `1/16` (TI 109), dead on 8623
+            // and regrown on 9218, held 16 so for good, and who=1's Infantry (TI 102)
+            // on 10819 took 38 where theirs took 16 (run1799).
+            let mut latest: Vec<Option<&Unit>> = vec![None; free.len()];
             for u in &self.units {
-                let i = u.index - base;
                 if u.owner == who && (base..mark).contains(&u.index) {
+                    latest[(u.index - base) as usize] = Some(u);
+                }
+            }
+            for (slot, u) in free.iter_mut().zip(&latest) {
+                if let Some(u) = u {
                     // The reuse test's captain term, `UnitData +0x8e`
                     // (`o_up`) negative (`0065adde`): a dead tail still
                     // linked under a live squad is held. 2400 read it so and
@@ -241,7 +259,7 @@ impl Sim {
                     // last death left its dead tail linked here;
                     // [`Sim::relink_squad`]'s whole-squad arm clears it, as
                     // `Unit::close` does (`docs/AI.md` §324.2).
-                    free[i as usize] &= find_free_reusable(
+                    *slot = find_free_reusable(
                         u.alive(),
                         i16::from(u.hold_frames != 0),
                         true,

@@ -10989,6 +10989,20 @@ it takes the mark. A number is reusable when all of these hold:
 
 This crate's `Sim::find_free` tested the first condition only.
 
+**The test reads one object a number** (item 4847, `docs/RECGAME.md`
+§13.3): the array at `Objects +0x14 + who * 0x1c` holds one pointer per
+number. This crate keeps each occupant of a number as its own entry, and
+the reuse test reads the latest, as `process_all`'s dead arm (§59.3) and
+`death_objs_inc_time` do. An earlier entry can still read a hold: a
+squad's heal regrows a dead figure into its own number
+(`Unit::repair_damage@0060de10`, `find_free`'s `param_5 >= 0` arm), and
+the body it replaced stays dead at its close's 31, which nothing counts
+down again. Testing every entry held such a number for good. Row 93's
+Volksgrenadier `1/16` (TI 109) was regrown on 9218 and died again, and
+who=1's Infantry (TI 102) on 10819 took 38 in ours and 16 in theirs
+(run1799). The building arm still tests every entry, since no building is
+reborn into its number.
+
 ### 59.3 Who holds it: `DeathObj::inc_time@008d5240` and `process_all`
 
 Two writers keep a dead number's `hold_frames` above zero for as long as

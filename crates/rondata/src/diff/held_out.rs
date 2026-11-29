@@ -9582,6 +9582,105 @@ pub(crate) mod tests {
             }
         }
     }
+    /// **Row 93's Infantry takes the number a regrown Volksgrenadier
+    /// freed** (item 4847, `docs/RECGAME.md` §13.3): run1799, the ranges
+    /// take of row 93's file. who=1's Volksgrenadier `1/16` (TI 109,
+    /// land) dies on 8623, is regrown into 16 by its squad's heal on 9218
+    /// (`Unit::repair_damage@0060de10` → `find_free`'s `param_5 >= 0`
+    /// arm), and dies again. On 10819 who=1's next unit, an Infantry (TI
+    /// 102, land), is born at (19458, 26741) into 16, the number's latest
+    /// occupant dead, its hold spent and unlinked. Every line's ranges on
+    /// 10818 to 10820, ours against theirs, byte for byte: red on the tree
+    /// before the fix at units range 829 on 10819, record 17 `flags`
+    /// (theirs' newborn 16 sorts there; ours numbered it 38, reading the
+    /// first body's close hold of 31).
+    #[test]
+    fn row_93_s_infantry_takes_the_number_a_regrown_figure_freed_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let map = home.join("ron-golden/run1799/map-14");
+        let Some(ranges) = crate::testenv::experiment(&map, "rontrace.ranges") else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 10818i64..=10820 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for (li, line) in lines.iter().enumerate() {
+                let name = crate::checksum::CHECKSUM_LINES[li].0;
+                let Some(ours) = line.as_ref() else {
+                    continue;
+                };
+                let theirs: Vec<_> = all.iter().filter(|r| usize::from(r.line) == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (j, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {j} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+            let s = &built.sim;
+            let sixteen: Vec<&sim::Unit> = s
+                .units
+                .iter()
+                .filter(|u| (u.owner, u.index) == (1, 16))
+                .collect();
+            let ti = |u: &sim::Unit| u.ty.map(|t| s.tables.unit_types[t].type_index);
+            if state == 10818 {
+                let n = sixteen.len();
+                assert!(n >= 3, "1/16 has had three bodies");
+                let (first, latest) = (sixteen[n - 2], sixteen[n - 1]);
+                assert_eq!(
+                    (ti(first), first.alive(), first.hold_frames != 0),
+                    (Some(109), false, true),
+                    "the replaced Volksgrenadier keeps its close's hold"
+                );
+                assert_eq!(
+                    (ti(latest), latest.alive(), latest.hold_frames, latest.o_up),
+                    (Some(109), false, 0, None),
+                    "the regrown one is dead, its hold spent, unlinked"
+                );
+            } else {
+                let u = s.unit_by_o(1, 16).expect("1/16 alive");
+                assert_eq!(
+                    (
+                        ti(&s.units[u]),
+                        s.units[u].kind.domain,
+                        s.units[u].pos.x,
+                        s.units[u].pos.y
+                    ),
+                    (
+                        Some(102),
+                        sim::territory::attrition::Domain::Land,
+                        19458,
+                        26741
+                    ),
+                    "an Infantry born into 16"
+                );
+            }
+        }
+    }
     #[test]
     fn row_93_s_decoy_tiger_tank_leaves_the_chain_at_its_death_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
@@ -18834,22 +18933,31 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // Item 4823 (`fight`'s siege army retarget, row 133's rule): items
         // 12,001 -> 11,772, past the first parting. On 11772 items record
         // 27 `ever_seen` ours 0x04, theirs 0x00.
+        // Item 4847: `Objects::find_free@0065ad60` reads a number's one
+        // object, ours its latest occupant. who=1's Volksgrenadier `1/16`
+        // (TI 109, land), regrown into 16 on 9218 and dead again, frees
+        // it; who=1's Infantry (TI 102, land) is born into it on 10819
+        // (units record `o` ours 38 -> theirs 16, at (19458, 26741)). The
+        // first parting 10819 -> 11054 (units, groups) on the lane's base.
+        // Re-pinned on the merge of `c8960418a` (item 4823's items fall
+        // with it): the merged tree's first parting is 11158 (units,
+        // builds, ammo, guys, leaders), units 10,819 -> 11,158, items
+        // 11,772 -> 12,001 whole.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10819, 10900, 12001, 10868, 10833, 10834, 10819, 10885, 10966, 11772, 12001, 10858,
+                11158, 11158, 12001, 11158, 11162, 11165, 11158, 11158, 11201, 12001, 12001, 11162,
             ],
             first: &[
-                ("units", (10819, Some(1856865340), 4113400840)),
-                ("builds", (10878, Some(1987938097), 731874630)),
-                ("ammo", (10826, Some(4198638851), 4156826861)),
-                ("deaths", (10833, Some(3209906091), 3142141845)),
-                ("groups", (10820, Some(4019891585), 4222791019)),
-                ("guys", (10819, Some(1222476162), 51806592)),
-                ("leaders", (10885, Some(312932694), 3482188116)),
-                ("cities", (10923, Some(3464393333), 4197348005)),
-                ("items", (11772, Some(412422338), 400887998)),
-                ("world", (10819, Some(1534839511), 2793458369)),
+                ("units", (11158, Some(348650620), 2130376386)),
+                ("builds", (11158, Some(1885898520), 2284160834)),
+                ("ammo", (11158, Some(1949176007), 802755041)),
+                ("deaths", (11162, Some(1827856963), 1786376304)),
+                ("groups", (11159, Some(2500090480), 2995542627)),
+                ("guys", (11158, Some(2481179515), 149341630)),
+                ("leaders", (11158, Some(1583672945), 4256166428)),
+                ("cities", (11176, Some(639529533), 638874173)),
+                ("world", (11162, Some(3296144041), 3057593095)),
             ],
             over: None,
         }),
