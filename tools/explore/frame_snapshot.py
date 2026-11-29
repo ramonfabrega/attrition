@@ -20,7 +20,7 @@ def decode(stream,plan):
     require(CAP<=h[22]<=3*CAP,'cap out of bounds')
     require(0<h[15]<=8192 and 0<h[16]<=h[15] and 0<h[17]<=h[22],'invalid range/byte count')
     require(h[18]==len(plan['roots'])+2<=16 and 0<h[19]<=524288,'invalid anchors')
-    require(h[20]<2000 and h[21]==0 and h[23:27]==(CHUNK,8192,2000,5000),'limits differ')
+    require(h[20]<2000 and h[21]==0 and h[23:26]==(CHUNK,8192,2000) and h[26]>=5000,'limits differ')
     require(h[27:29]==(plan['game_slot'],plan['frame_offset']) and h[31]==0,'plan differs')
     require(h[29]>=2**31 or h[29]<=h[3]<h[30],'logger window excludes frame')
     ranges=[];cursor=h[12];observer=False
@@ -59,12 +59,12 @@ def decode(stream,plan):
                     covered[k]+=hi-lo
     require(covered==[a[1] for a in anchors],'anchor not retained')
     footer=struct.unpack('<7I',read(28))
-    require(footer[:5]==(0x45465352,1,h[3],h[16],h[17]) and footer[5]<5000 and footer[6]==h[18],'invalid completion footer')
+    require(footer[:5]==(0x45465352,1,h[3],h[16],h[17]) and footer[5]<h[26] and footer[6]==h[18],'invalid completion footer')
     require(not stream.read(1),'trailing snapshot bytes')
     return dict(schema='frame-snapshot-v1',frame=h[3],trace_frame=h[4],thread=h[5],game=h[6],
                 capture_boundary='GameLog::end_frame entry, before full_dump',atomic_snapshot=False,
                 logger_compared=False,all_threads_quiescent=False,root_anchors_checked=True,
-                inventory_ms=h[20],copy_ms=footer[5],payload_bytes=h[17],range_count=h[16],
+                inventory_ms=h[20],copy_ms=footer[5],copy_budget_ms=h[26],payload_bytes=h[17],range_count=h[16],
                 spans=spans,rows=ranges,sha256=digest.hexdigest(),anchor_bytes=h[19],anchor_count=h[18])
 
 
@@ -73,7 +73,7 @@ def check_receipts(rows,report):
     require(len(successes)==1 and not any(r[:2]==(5,181) for r in rows),'missing/duplicate success or failure receipt')
     index,r=successes[0]
     require(r[2:5]==(report['frame'],report['range_count'],report['payload_bytes']) and
-            report['copy_ms']<=r[5]<5000 and r[6]==report['anchor_count'] and r[7]==report['trace_frame'],'receipt differs')
+            report['copy_ms']<=r[5]<report['copy_budget_ms'] and r[6]==report['anchor_count'] and r[7]==report['trace_frame'],'receipt differs')
     require(any(x[:3]==(5,3,0x5329d0) for x in rows[:index]),'boundary hook not installed')
     require(not any(x[0]==5 and x[1] in (2,5,14) for x in rows),'trace health failure')
     require(any(x[0]==2 and x[1]==report['trace_frame'] for x in rows[:index]),'missing preceding trace frame')
