@@ -1454,6 +1454,9 @@ impl Sim {
     /// active wonders instead. With teams locked (`Game::teams_locked`: a
     /// `team_style` other than 0, 8 and 11) the mutual allies' two counts
     /// are the team term (item 4542, run1782: who=1's Colosseum).
+    pub(crate) fn wonder_ramp_count_probe(&self, who: Player, ty: usize) -> i32 {
+        self.wonder_ramp_count(who, ty)
+    }
     fn wonder_ramp_count(&self, who: Player, ty: usize) -> i32 {
         let is_wonder = |b: &crate::Building, p: Player| {
             b.alive && b.owner == p && b.ty.is_some_and(|t| self.tables.build_types[t].wonder)
