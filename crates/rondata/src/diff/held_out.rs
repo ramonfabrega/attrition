@@ -14651,24 +14651,6 @@ pub(crate) mod tests {
             stream.apply(built.sim.frame as i32, &mut built);
             built.sim.command().tick();
         }
-        {
-            let t = sim::Pos::new(183, 176);
-            for (dx, dy) in [(0, 0), (0, -1), (1, 0), (0, 1), (-1, 0)] {
-                let n = sim::Pos::new(t.x + dx, t.y + dy);
-                eprintln!(
-                    "PROBE tile ({}, {}) mask {:#06x} cell owner {:?}",
-                    n.x,
-                    n.y,
-                    built.sim.world.tile_mask(n),
-                    built.sim.world.owner(sim::world::World::cell_of_tile(n)).player()
-                );
-            }
-            eprintln!(
-                "PROBE access p4=0 {} p4=1 {}",
-                built.sim.has_gather_access(t, 0),
-                built.sim.has_gather_access_to_stand(t, 0)
-            );
-        }
         for f in lo..=hi {
             eprintln!(
                 "PROBE frame {f}: seed ours {:08x} theirs {:?}",
