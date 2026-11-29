@@ -611,12 +611,16 @@ pub fn lent_from_install(
     let mut constants = take("rules.constants")?;
     constants.truncate(0xd40);
     let balance = take("rules.balance")?
-        .chunks_exact(2)
-        .map(|c| u16::from_le_bytes([c[0], c[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|c| u16::from_le_bytes(*c))
         .collect();
     let tribe_bytes = take("rules.tribes")?;
     let tribes: Vec<Vec<u8>> = tribe_bytes
-        .chunks_exact(1 + 0x598)
+        .as_chunks::<{ 1 + 0x598 }>()
+        .0
+        .iter()
         .map(|t| t[1..].to_vec())
         .collect();
     Ok(Lent {
