@@ -340,8 +340,19 @@ impl Sim {
             st.opportunity = frame;
         }
         let asker_captain = self.squad_captain(asker);
-        let members = self.seat_list(seat).clone();
-        for m in members {
+        // **The walk is over the live array, by index** (item 4853,
+        // `docs/RECGAME.md` §7.1): `710880` reads `+0x8cc[local_18]` and
+        // `710a69` re-reads the count `+0xc` on every pass, so a member's
+        // own search that prunes the group (`find_nearby_target`'s
+        // `Group::normalize`, [`Sim::nearby_normalize`]) slides the later
+        // members under the index, and the one that slides onto the
+        // current slot is never asked. The 2017 sample's tick 17341
+        // (run1857b's packet): `2/42`'s find prunes the dead `2/103` from
+        // slot 10 of group 128, `2/87` slides from slot 18 to 17, and
+        // theirs asks `2/99` next; a snapshot asked `2/87` too.
+        let mut i = 0;
+        while let Some(&m) = self.seat_list(seat).get(i) {
+            i += 1;
             if self.units[m].alive()
                 && self.units[m].on_map
                 && self.units[m].captain

@@ -7321,6 +7321,57 @@ fn the_member_search_adds_new_on_an_empty_list_and_clears_the_path() {
     }
 }
 
+/// **The member walk is over the live array** (item 4853,
+/// `docs/RECGAME.md` §7.1): `Group::target_opportunity@007107d0` reads
+/// member `local_18` off `+0x8cc` and the count `+0xc` afresh on every
+/// pass (`710880`, `710a69`), so when a member's search prunes the group
+/// (`find_nearby_target`'s `Group::normalize`) the members after the
+/// dropped one slide down a slot, and the one that slides onto the
+/// current slot is never asked. Group `[dead, a, b, c]`: `a`'s find drops
+/// the dead member, `b` lands on slot 1, where the walk stands, and the
+/// walk goes on to `c`. The 2017 sample on 17341 (run1857b's packet):
+/// `2/42`'s find drops the dead `2/103`, and `2/87` is skipped.
+#[test]
+fn a_prune_inside_the_member_walk_skips_the_member_that_slides_under_it() {
+    let (mut sim, ty) = at_war();
+    sim.tables.unit_types[ty].combat.combat_role = true;
+    sim.frame = 100;
+    let at = Pos::new(0x1200, 0x1200);
+    let foe = put(&mut sim, 1, ty, Pos::new(at.x + 300, at.y));
+    let mut ids = Vec::new();
+    for k in 0..4 {
+        let u = put(&mut sim, 0, ty, Pos::new(at.x, at.y + 48 * k));
+        sim.units[u].captain = true;
+        ids.push(u);
+    }
+    let [dead, a, b, c] = ids[..] else {
+        unreachable!()
+    };
+    let mut g = crate::groups::group::Group {
+        who: 0,
+        army: None,
+        pushed: None,
+        list: ids.clone(),
+    };
+    assert!(sim.push_group(&mut g, true));
+    let seat = crate::groups::group::Seat::Pushed(sim.orders.pushed.len() - 1);
+    sim.units[dead].health = 0;
+    sim.group_target_opportunity(seat, Obj::Unit(foe), dead, false);
+    assert_eq!(
+        sim.seat_list(seat),
+        &vec![a, b, c],
+        "a's find pruned the dead"
+    );
+    for (u, want) in [(a, true), (b, false), (c, true)] {
+        assert_eq!(
+            sim.order_type(u) == crate::orders::index::ATTACK,
+            want,
+            "member {u}: {:?}",
+            sim.units[u].orders
+        );
+    }
+}
+
 /// **`Group::action_attack`'s member search takes the shortcut too**
 /// (item 3690, `docs/AI.md` §348.2): its `find_melee_target(maxd,
 /// &ww, 0, 0, word)` reaches `find_nearby_target`'s head, whose add
