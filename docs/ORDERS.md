@@ -1655,7 +1655,14 @@ the table's answer, not its index** (494, §21): option 2 selects **12**;
 has no gate. An AI-controlled citizen (`unit_masks &
 0x40000`) uses `T = 1` and an unlimited gather range; both landed
 2026-08-30, `docs/SYNC.md` §3.16. The colonist line landed
-2026-09-01, word 3978 (`docs/TRANSPORT.md` §7, SYNC §3.23).
+2026-09-01, word 3978 (`docs/TRANSPORT.md` §7, SYNC §3.23). **The
+human's repair line returns ahead of the clear**, so a human builder that
+finds a damaged building keeps `0x400`; it landed with item 4859, the 2017
+sample's Citizen `3/178` on 17679 (`docs/RECGAME.md` §7.1). *Diff-backed*
+on run1844's ranges. **Not established**: every split here is the unit's
+`0x40000`, and ours' `think_peasant` asks the leader's `ai_driven`; the two
+part only for a defeated computer's citizens, which no capture has shown
+idle (4859a).
 
 `Wall::process@00640450`: every 32 frames phased by `o` an unfinished AI
 ~~site~~ **wonder or undamaged fort** wants `max(4, helpers)` builders and
