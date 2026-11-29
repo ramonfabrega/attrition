@@ -18666,16 +18666,22 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // with item 4836's sim files reverted, scores world 10,728 -> 10,858,
         // first 9235 -> 10819, and the first parting 9235 -> 9578 (deaths);
         // `print_ranges` 9230..9245 on run1799 prints no differing range.
+        // Item 4843: `cast_sabotage@006720e0`'s unit arm picks `die(3)` by
+        // the target's `has_objmask(0x200000)`, for the Sniper too. who=1's
+        // Flak `1/94` (TI 283, land, `VEHICLE`) is shot on 9577 (deaths
+        // record 0 `cur_anim` ours 17 -> theirs 19 on 9578). The first
+        // parting 9578 -> 10819 (units, guys, world); deaths 10,684 ->
+        // 10,833, first 9578 -> 10833.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10819, 10900, 12001, 10868, 10684, 10834, 10819, 10885, 10966, 12001, 12001, 10858,
+                10819, 10900, 12001, 10868, 10833, 10834, 10819, 10885, 10966, 12001, 12001, 10858,
             ],
             first: &[
                 ("units", (10819, Some(1856865340), 4113400840)),
                 ("builds", (10878, Some(1987938097), 731874630)),
                 ("ammo", (10826, Some(4198638851), 4156826861)),
-                ("deaths", (9578, Some(3507075032), 3800938458)),
+                ("deaths", (10833, Some(3209906091), 3142141845)),
                 ("groups", (10820, Some(4019891585), 4222791019)),
                 ("guys", (10819, Some(1222476162), 51806592)),
                 ("leaders", (10885, Some(312932694), 3482188116)),
