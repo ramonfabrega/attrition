@@ -5861,6 +5861,100 @@ pub(crate) mod tests {
     /// range on 4623 to 4626, ours against theirs, byte for byte: red on the
     /// tree before the fix at units range 2582, record 103, `z` ours 7,
     /// theirs 14, on 4624.
+    /// **Row 93's who=2 queues Nation State at half the food under
+    /// Versailles** (item 4854, `docs/RECGAME.md` §13.3): run1799, the
+    /// ranges take of row 93's file. On 11157 who=2 holds Versailles
+    /// (`has_wonder(0x218)`) and its make list buys `NATION_STATE`, an
+    /// epoch; `TypeData::get_cost`'s Versailles term (`0x666a2b`..
+    /// `0x666aee`, after the British term and before Silver) takes
+    /// `VERSAILLES_KNOWLEDGE_COSTS` off every good but knowledge, 450 food
+    /// → 225 with 500 knowledge whole. Ours paid 450, could not pay slot 5's
+    /// two Citizens, and spent 72 draws to theirs' 73 (a seventh
+    /// `make_stuff+0x63d`). Every builds, leaders and units range on 11158
+    /// and 11159, ours against theirs, byte for byte: red on the tree
+    /// before the term at builds 2041's `cost[0]`, ours 450, theirs 225.
+    #[test]
+    fn row_93_s_nation_state_costs_half_the_food_under_versailles_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run1799/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        let line = |n: &str| {
+            crate::checksum::CHECKSUM_LINES
+                .iter()
+                .position(|l| l.0 == n)
+                .expect(n)
+        };
+        while built.sim.frame < 11157 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        // The premise on 11157: who=2 holds Versailles, and Nation State
+        // is an epoch priced 450 food and 500 knowledge at 225 and 500.
+        assert_ne!(
+            built.sim.wonders_held(2) & (1 << sim::tech::wonder::VERSAILLES),
+            0,
+            "who=2's Versailles on 11157"
+        );
+        let ns = built
+            .sim
+            .tables
+            .tech_tree
+            .types
+            .iter()
+            .position(|t| t.name == "Nation State")
+            .expect("Nation State");
+        assert!(matches!(
+            built.sim.tables.tech_tree.kind(ns),
+            sim::tech::Kind::Epoch { .. }
+        ));
+        let price = built.sim.tech_price(2, ns);
+        assert_eq!((price[0], price[3]), (225, 500), "who=2's Nation State");
+        for state in 11158..=11159 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for name in ["builds", "leaders", "units"] {
+                let li = line(name);
+                let ours = lines[li].as_ref().expect(name);
+                let theirs: Vec<_> = all.iter().filter(|r| usize::from(r.line) == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (j, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {j} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+        }
+        // who=2's food: 281 after the four buys, 173 after slot 5's two
+        // Citizens.
+        assert_eq!(built.sim.economy.ledgers[2].bucket[0], 173, "on 11159");
+    }
+
     /// **Row 93's flak rolls the reload idle on its order's target**
     /// (item 4779, `docs/RECGAME.md` §13.3): run1799, the ranges take of
     /// row 93's file. On 4811 who=1's `1/109` (TI 283, `FLAKGUNGERMAN`,

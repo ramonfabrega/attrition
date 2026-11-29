@@ -614,6 +614,11 @@ pub struct Roles {
     /// `get_cost`'s British discount and `research_techs`' Temple ×100
     /// test as `t − TAXATION < 4`.
     pub taxation_line: Vec<TypeId>,
+    /// Literacy through Supercomputers, the University's five
+    /// (`0x267..=0x26b`) — the window `get_cost`'s Versailles term tests as
+    /// `t − 0x267 <= 4` to read `VERSAILLES_AFFECTS_UNIVERSITY_UPGRADES`
+    /// (item 4854).
+    pub university_line: Vec<TypeId>,
     /// The seventeen wonders, `PYRAMIDS` through `SPACEPROGRAM`
     /// (`0x20e..=0x21e`), indexed by `TypeIndex − 0x20e` — what
     /// `LeaderData::has_wonder`'s argument names ([`wonder`]).
