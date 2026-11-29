@@ -2089,13 +2089,7 @@ On 4167 ammo range 1, record 0 is who=2's `2/50`, an Infantry (TI 102, land) on 
 
 ### 14.3 Row 48
 
-Open: units and builds 11624 (~~11517~~ 4820, ~~10438~~ 4815, ~~10399~~ 4806, ~~9846~~ 4802, ~~8641~~ 4794; older:
-4791, 4615, 4759). **11517 was a launch row** (item 4820): who=2's Armed Merchant `2/289` (`MERCHANTDUTCH`, `TypeIndex`
-62, land) fires off piece 6348, its `-PACKED` figure (`0x18c0 + 12`), on node 0 of `CHAR_ATTACK1`/12, `CHAR_ATTACK2`/9
-and `CHAR_ATTACK3`/15, and no `launch::BAYS` row held a key; three rows fitted at 361 of 361 headings (`docs/COMBAT.md`
-§55.6) put ammo record 0's `launch_x/y` at (10574, 16306) and `sz` at 680, as theirs. The leaf on 11624: who=0's Citizen
-(units slot 26, type 50, land) at (35496, 33528) takes its gather tile (183, 176) against theirs' (186, 177), `u86` 5
-against −1, and building 2001's `gather_from` list from range 70 to 91 is theirs' shifted by one entry.
+Open: units 11624 (~~11517~~ 4820; older: 4815, 4806, 4802, 4794, 4791, 4615, 4759).
 
 ### 14.4 Row 88
 
