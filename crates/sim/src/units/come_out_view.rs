@@ -393,6 +393,7 @@ pub fn come_out_steps<V: ComeOutView>(v: &mut V, param1: i32) -> Exit {
 // ---------------------------------------------------------------------------
 
 use crate::Sim;
+use crate::cities::build::Ident;
 use crate::combat::Obj;
 use crate::movement::{Angle, find_angle};
 use crate::orders::Coll;
@@ -409,9 +410,9 @@ const UNIT_HOST: i32 = 1 << 30;
 /// listing's arm after the captain redirect.
 ///
 /// Not modelled, each a leaf the port has no state for: the figures' `+0xd0` word,
-/// the leader's `0x2000000` flag, the figure's `+0x40` 90.0 for a missile,
-/// the barge a land unit leaving an Oil Platform gets (`host_is(0x1a6)` is
-/// false here). The placement itself — `set_pos`, `find_tcoord_z`,
+/// the figure's `+0x40` 90.0 for a missile, the barge a land unit leaving an
+/// Oil Platform gets (`host_is(0x1a6)` is false for a land unit here). The
+/// leader's `0x2000000` flag is (item 4817). The placement itself — `set_pos`, `find_tcoord_z`,
 /// `remove_from_inside` — is [`Sim::come_out_place`]'s, after the walk.
 pub(crate) struct SimComeOut<'a> {
     pub(crate) sim: &'a mut Sim,
@@ -560,8 +561,25 @@ impl ComeOutView for SimComeOut<'_> {
             },
         }
     }
-    fn host_is(&mut self, _player: i32, _h: i32, _id: i32) -> bool {
-        false
+    /// **`ObjectData::is(id, 0)` on a building host, by lineage** (item
+    /// 4817, `docs/RECGAME.md` §13.3): the University (`0x1a4`) and the
+    /// Oil Platform (`0x1a6`) are the two the walk asks, and their answer
+    /// gates `come_out`'s raise of the owner's `0x2000000` (`617f0e`..
+    /// `6180ea`). A unit host is never either. **A land unit leaving an
+    /// Oil Platform is still answered no**: the original's `617e35` arm
+    /// gives it a Transport Barge to come out in (and the barge's own
+    /// `come_out` raises the flag), and [`ComeOutView::barge`] is not
+    /// modelled here, so a yes would keep the unit inside.
+    fn host_is(&mut self, _player: i32, h: i32, id: i32) -> bool {
+        if h < 0 || h & UNIT_HOST != 0 {
+            return false;
+        }
+        let ident = match id {
+            IS_A4 => Ident::University,
+            IS_A6 if self.domain() != 0 => Ident::OilPlatform,
+            _ => return false,
+        };
+        self.sim.building_is(self.building_of(h), ident)
     }
     fn barge(&mut self, _player: i32, _h: i32) -> i32 {
         -1
@@ -601,7 +619,12 @@ impl ComeOutView for SimComeOut<'_> {
     fn get_captain(&mut self) -> i32 {
         UNIT_HOST | self.sim.captain_of(self.unit) as i32
     }
-    fn set_leader_flag(&mut self) {}
+    /// `come_out`'s raise (`6180db`..`6180ea`): the unit's own owner's
+    /// `0x2000000`, the economy's dirty bit ([`Sim::economy_changed`]).
+    fn set_leader_flag(&mut self) {
+        let who = self.sim.units[self.unit].owner;
+        self.sim.economy_changed(who);
+    }
     fn build_data(&mut self, _player: i32, h: i32) -> i32 {
         h
     }
