@@ -2543,6 +2543,54 @@ fn get_final_loc_reads_a_follow_s_leader() {
     assert_eq!(s.unit_final_loc(u), s.units[leader].pos);
 }
 
+/// **A cast on an object names its target's position** (item 4831,
+/// `docs/RECGAME.md` §7.1): `CastOrder` is a `TargetOrder`, so
+/// `get_final_loc` stops at a queued cast at the bottom of the list and
+/// reads the target object's point, never the move above it. The 2017
+/// sample's Spy `3/135` holds a move and then a queued cast on 17072, and
+/// the person's shift-move takes its angle from the cast's target. A cast
+/// with no object is walked past.
+#[test]
+fn get_final_loc_reads_a_cast_s_target() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let u = spawn(&mut s, 1, t, Pos::new(0x8000, 0x4000));
+    let mark = spawn(&mut s, 2, t, Pos::new(0x1000, 0x6000));
+    s.add_move_order(
+        u,
+        Pos::new(0x7000, 0x2000),
+        MoveKind::MoveTo,
+        QueuePos::New,
+        false,
+    );
+    let cast = |target| Order {
+        flags: 0,
+        body: Body::Cast(crate::orders::CastOrder {
+            spell: 629,
+            paid: true,
+            target,
+            at: Pos::new(0, 0),
+        }),
+    };
+    let dest = s.units[u]
+        .orders
+        .front()
+        .and_then(Order::move_dest)
+        .expect("the move");
+    s.enqueue(u, cast(None), QueuePos::Last);
+    assert_eq!(
+        s.unit_final_loc(u),
+        dest,
+        "an untargeted cast is walked past to the move"
+    );
+    s.enqueue(u, cast(Some(combat::Obj::Unit(mark))), QueuePos::Last);
+    assert_eq!(
+        s.unit_final_loc(u),
+        s.units[mark].pos,
+        "a cast on a unit names the unit's point"
+    );
+}
+
 /// **The follower tracks the leader's current position, not the
 /// destination** (§8.3) — and the leader tracks its own path. That
 /// difference is the whole mechanic: one `do_move` a frame, not N.
