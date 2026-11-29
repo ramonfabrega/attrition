@@ -181,7 +181,18 @@ impl Sim {
             // back, but not `last_angle` (`+0x1c`). run1784's 4470: the
             // copy `2/40`'s `last_angle`, ours 0x55555555 (init's), theirs
             // −1191444480, the unit's `angle`.
+            let from = self.units[m].pos;
             self.set_new_location_turning(m, at, true);
+            // **The step lights the copy's whole disc where it lands** (item
+            // 4838, `docs/VISION.md` §6): `Unit::set_new_location@005f8d20`
+            // calls `update_seen(param_3 == 0)` itself on a half-cell
+            // change, and `param_3` is 1 here, so the copy's sight is lit
+            // under its new owner at the old figure's point, not at
+            // `init_unit`'s. The sample's 17236: who=3 bribes who=2's
+            // Fusiliers; `2/85`'s copy `3/184` (TI 136) is born at (27, 48)
+            // and set down at (24, 52), and theirs lights who=3's bit on the
+            // disc's west edge there (`seen` +0x1693 `04`|`0c` on 17237).
+            self.moved_to(m, from, false);
             let mv = &mut self.units[m].movement;
             mv.facing = facing;
             mv.frame_facing = facing;

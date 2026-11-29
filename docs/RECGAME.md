@@ -838,6 +838,12 @@ on 17342. *Diff-backed* by the lines and
 `a_gather_point_on_a_unit_that_dies_names_its_hot_key_s_new_leader`.
 [Hot key](journal/2026-11-29-item-4835.md)
 
+**A bribed copy lights its disc where it is set down** (item 4838,
+`docs/VISION.md` §6): `2/85`'s copy `3/184`, bribed on 17236, at fog
+(24, 52). Range 3625 `seen` `04040c0c`|`0c0c0c0c` → `0c0c0c0c` on 17237:
+world 17237 → 17344; first parting ammo 17281, draws stand.
+[Bribe](journal/2026-11-29-item-4838.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte

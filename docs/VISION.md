@@ -423,6 +423,20 @@ round (74, 39) in ours alone (run1710; `SAMPLE_LINES` world 1716 → 2921).
 The re-seat's light is a reading: no capture holds a lone re-seat that
 moves the half-cell (`a_lone_captain_s_gather_re_seat_lights_the_disc_where_it_stands`).
 
+**A bribed figure's copy lights its disc where it is set down** (item
+4838). `Unit::swap_team@006118d0` births the copy at the captain's point
+(`init_unit`, whose own disc is lit there). It then moves each live copy
+to its old figure's point with `set_new_location(·, 1, 1)`, and the
+half-cell test inside that call lights the copy's whole disc there under
+the new owner. This crate keeps the reveal with the caller
+(`Sim::moved_to`), and the bribe's copy did not call it. *Diff-backed*: on
+the sample's 17236 who=3 bribes who=2's Fusiliers. `2/85`'s copy `3/184`
+(TI 136, land) is born at fog (27, 48) and set down at (24, 52), and
+theirs lights who=3's bit along that disc's west edge. On 17237, range
+3625 `seen` +0x1693 reads `04040c0c`|`0c0c0c0c` before and
+`0c0c0c0c`|`0c0c0c0c` after (`SAMPLE_LINES` world 17237 → 17344;
+`a_bribed_figure_s_copy_lights_its_disc_where_it_is_set_down`).
+
 **Every hundredth frame.** `GameDaemon::process_all@00732700` calls
 `update_all_seen` when `frame % 100 == 0x21` — frames 33, 133, 233 — and
 it is the fourth thing that function does, after `process_victory` and
@@ -946,6 +960,10 @@ run240's world pin.
   the stealth arm's callee, reads `leaders.list[who] +0x6929` itself, which
   is the stored byte; `Sim::unit_detected` (item 4717) is that read, and
   `unit_stealth_hides` does not call it yet.
+- **The `infiltrated` plane** (parked 4838a). §5's `set_seen2(X, Y,
+  infiltrated, 0)` is not in `write_sweep`, and the Informer's own
+  `update_seen(0)` is not built either. No capture holds an infiltrated
+  object's sweep.
 
 ## 8. What the simulation carries, and what checks it
 
