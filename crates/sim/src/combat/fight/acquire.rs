@@ -1146,6 +1146,33 @@ impl Sim {
                         )
                         .collect();
                     for o in here {
+                        if std::env::var_os("RON_PROBE_4850").is_some()
+                            && self.frame == 17341
+                            && o == Obj::Unit(729)
+                            && let Obj::Unit(i) = attacker
+                            && self.units[i].owner == 2
+                        {
+                            let c = 729usize;
+                            let mv = crate::orders::index::is_move_family(self.order_type(c));
+                            let (mp, cp) = (self.units[i].pos, self.units[c].pos);
+                            let bearing = crate::movement::find_angle(cp.x - mp.x, cp.y - mp.y);
+                            let e = (self.units[c].movement.heading.0 as u32)
+                                .wrapping_sub(bearing.0 as u32)
+                                .wrapping_add(0x8000_0000);
+                            eprintln!(
+                                "PROBE4850 cand f{} 2/{} admits {} reaches {} poor {} mv {mv} ot {} spd {}|{} e {e:#x} fl {} dist {} max {max_dist} rings {rings} duty {duty} cav {cavarch}",
+                                self.frame,
+                                self.units[i].index,
+                                self.search_admits(o, flags),
+                                self.check_target_reaches(i, o, duty),
+                                self.poor_target(attacker, o),
+                                self.order_type(c),
+                                self.get_speed(i, 0),
+                                self.get_speed(c, 0),
+                                combat::flanking(e),
+                                self.attack_dist(attacker, o),
+                            );
+                        }
                         if !self.valid_target(attacker, o) {
                             continue;
                         }
