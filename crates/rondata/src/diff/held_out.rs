@@ -19137,21 +19137,18 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // term (who=2's Nation State, builds 2041 `cost[0]` 450 -> 225 on
         // 11158, theirs' value; leaders 2 food 56 -> 173): the first
         // parting 11158 -> 11454 (units), leaders 11,158 -> 11,501.
+        // Item 4857 (`get_cost`'s trainer arm, Angkor Wat a quarter off a
+        // Barracks, Stable or Auto Plant unit; row 133's rule), past the
+        // first parting: units 11,563 -> 11,980; builds, ammo, deaths,
+        // groups, guys, cities and world whole. The first parting stands.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                11563, 11583, 12001, 11583, 11595, 11595, 11584, 11501, 11618, 12001, 12001, 11587,
+                11980, 12001, 12001, 12001, 12001, 12001, 12001, 11501, 12001, 12001, 12001, 12001,
             ],
             first: &[
                 ("units", (11454, Some(3273391169), 4217961665)),
-                ("builds", (11583, Some(1766522215), 2768633377)),
-                ("ammo", (11583, Some(4268042166), 2509579789)),
-                ("deaths", (11595, Some(2818304549), 1579727588)),
-                ("groups", (11595, Some(2874051164), 3282275084)),
-                ("guys", (11584, Some(1841806026), 4070292263)),
                 ("leaders", (11501, Some(1820591407), 1214580016)),
-                ("cities", (11613, Some(1480946167), 1240297967)),
-                ("world", (11587, Some(1768829547), 193671788)),
             ],
             over: None,
         }),
