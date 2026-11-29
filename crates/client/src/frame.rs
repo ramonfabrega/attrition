@@ -644,6 +644,42 @@ pub fn bar_slots(
     slots::selected(world.runner.sim(), &world.names.roster, &art, who, sel)
 }
 
+/// **The bar's cells on a `size` window** (item 4845, `docs/RENDERER.md`
+/// §6.28): each slot [`bar_slots`] lays, at the screen rectangle its
+/// button stands in, the console frame's `bar_origin` plus the left
+/// window's span for its grid cell ([`slots::draw`]'s). Empty without the
+/// frame's art, where the window draws no bar.
+pub fn bar_cells(
+    world: &crate::world::World,
+    who: sim::Player,
+    sel: &[sim::observe::ObjId],
+    size: (i32, i32),
+) -> Vec<crate::hud::Cell> {
+    let Some(frame) = console_frame(world, who) else {
+        return Vec::new();
+    };
+    let Some(art) = &frame.slot_art else {
+        return Vec::new();
+    };
+    let (bx, by) = frame.bar_origin(size);
+    bar_slots(world, who, sel)
+        .into_iter()
+        .filter_map(|slot| {
+            let i = usize::try_from(slot.grid.1 * art.cells.0 + slot.grid.0).ok()?;
+            let &(x0, y0, x1, y1) = frame.slot_spans.get(i)?;
+            Some(crate::hud::Cell {
+                slot,
+                rect: crate::hud::Rect {
+                    x: bx + x0,
+                    y: by + y0,
+                    w: x1 - x0,
+                    h: y1 - y0,
+                },
+            })
+        })
+        .collect()
+}
+
 /// **The selected panel in `world`** for `who`'s selection `sel` (item
 /// 4748, [`selected`]): one object, its owner's `TeamColor::get_unit`, and
 /// whether it is a city's capital. `None` for none or a group, which

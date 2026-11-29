@@ -1115,6 +1115,7 @@ fn the_selection_s_rings() {
         SIZE,
         &|x, y, _| Some((x / 20, y / 40)),
         true,
+        &[],
     );
     let red = [1.0, 0.0, 0.0];
     assert_eq!(
