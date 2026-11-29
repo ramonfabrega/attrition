@@ -379,6 +379,11 @@ impl DisbandView for SimDisband<'_> {
         })
     }
     fn add_good(&mut self, who: i32, good: i32, amount: i32) {
+        if std::env::var_os("RON_PROBE_4849").is_some() {
+            let bd = &self.sim.buildings[self.b];
+            let name = bd.ty.map(|t| self.sim.tables.build_types[t].ident);
+            eprintln!("PROBE4849 disband frame={} b={} who={who} o={} ty={:?} {name:?} pos={:?} alive={} started={} good={good} amount={amount}", self.sim.frame, self.b, bd.index, bd.ty, bd.pos, bd.alive, bd.started);
+        }
         self.sim.economy.ledgers[who as usize].bucket[good as usize] += amount;
     }
     fn message_good(&mut self, _good: i32, _amount: i32, _first: bool) {}
