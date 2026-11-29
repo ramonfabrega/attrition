@@ -925,19 +925,28 @@ pub(in crate::diff) mod tests {
     /// 16640 -> 17275, groups 16627 -> 17073, guys 16626 -> 17223, leaders
     /// 16626 -> 17270, cities 16741 -> 17326, goods 16841 -> 19207, world
     /// 16626 -> 17224; draws 16625 -> 17263.
+    /// Item 4831 (a queued cast on an object is a `TargetOrder` to
+    /// `UnitData::get_final_loc`: the person's shift-move of the Spies
+    /// `3/135`, `3/153` and `3/156` on 17072 takes its angle from the
+    /// cast's target, group 203's `o_angle` 806027264|806027264 on 17073;
+    /// the first parting 17073 -> 17192, builds): units 17073 -> 17342,
+    /// ammo 17267 -> 17281, deaths 17275 -> 17360, groups 17073 -> 17344,
+    /// guys 17223 -> 17343, leaders 17270 -> 17344, cities 17326 -> 17526,
+    /// goods 19207 -> 20252, world 17224 -> 17237; builds stand on 17192;
+    /// draws 17263 -> 17342.
     const SAMPLE_LINES: &[(&str, i64)] = &[
-        ("units", 17073),
+        ("units", 17342),
         ("builds", 17192),
         ("walls", 21044),
-        ("ammo", 17267),
-        ("deaths", 17275),
-        ("groups", 17073),
-        ("guys", 17223),
-        ("leaders", 17270),
-        ("cities", 17326),
+        ("ammo", 17281),
+        ("deaths", 17360),
+        ("groups", 17344),
+        ("guys", 17343),
+        ("leaders", 17344),
+        ("cities", 17526),
         ("items", 21044),
-        ("goods", 19207),
-        ("world", 17224),
+        ("goods", 20252),
+        ("world", 17237),
     ];
 
     /// The headline's other games, each whole on the twelve lines over
@@ -2466,6 +2475,7 @@ pub(in crate::diff) mod tests {
             "66 10 city..ter: peasant_dist 0|1",
         ),
         // Item 4827: goods 16841 leaves the record's window (19207 on the hook).
+        // Item 4831: 20252 on the hook.
         (
             "world",
             17237,
