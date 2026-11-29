@@ -19648,9 +19648,10 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
 /// 12,000 (the Aztec slayer's mark): 3 -> 4. Item 4770 made row 8 whole
 /// to 12,000 (a packer's re-search is `find_new_target` whole): 4 -> 5.
 /// Item 4616 made row 108 whole to 12,000 (the probe marks the Farm seen
-/// before it attacks): 5 -> 6.
+/// before it attacks): 5 -> 6. Item 4824 made row 48 whole to 12,000
+/// (`do_non_flat_gather`'s access asks each neighbour's cell): 6 -> 7.
 #[cfg(test)]
-pub(crate) const HELD_OUT_SEVENTH_LINE: (usize, usize) = (6, 8);
+pub(crate) const HELD_OUT_SEVENTH_LINE: (usize, usize) = (7, 8);
 
 /// The seventh battery (item 4600): the sixth's recipe, the human ordering
 /// every 600 frames to 11,400.
