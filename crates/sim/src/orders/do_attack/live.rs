@@ -118,7 +118,8 @@ impl DoAttackView for SimDoAttack<'_> {
         self.s.units[self.u].group_ptr.map_or(-1, i32::from)
     }
     fn set_group(&mut self, group: i32) {
-        self.s.probe4848(self.u, u8::try_from(group).ok(), "do_attack");
+        self.s
+            .probe4848(self.u, u8::try_from(group).ok(), "do_attack");
         self.s.units[self.u].group_ptr = u8::try_from(group).ok();
     }
     fn is_worker(&mut self) -> bool {

@@ -5277,14 +5277,21 @@ pub(crate) mod tests {
         let loaded = crate::load::load(&inst).expect("the install loads");
         let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
         let mut stream = crate::input::Stream::pump(&rec);
-        let lo: i64 = std::env::var("RON_PROBE_4848").unwrap().parse().unwrap_or(11772);
+        let lo: i64 = std::env::var("RON_PROBE_4848")
+            .unwrap()
+            .parse()
+            .unwrap_or(11772);
         while built.sim.frame < 11773 {
             if built.sim.frame >= lo {
                 let u = built.sim.unit_by_o(1, 68).expect("1/68");
                 let x = &built.sim.units[u];
                 eprintln!(
                     "PROBE4848 state {} 1/68 group {:?} orders {} near {:?} pos {:?}",
-                    built.sim.frame, x.group_ptr, x.orders.len(), x.near, x.pos
+                    built.sim.frame,
+                    x.group_ptr,
+                    x.orders.len(),
+                    x.near,
+                    x.pos
                 );
             }
             crate::diff::harness::debug_watch(&built, built.sim.frame);
