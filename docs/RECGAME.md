@@ -1981,7 +1981,14 @@ Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579
 
 ### 13.2 Row 53
 
-→ 3713 by 4660 → … → 5511 by 4757 → 5646 by 4789 → 6332 by 4812 → 6398 by 4832 → 6751 by 4836, open (COLLISION §3.3, §27; AI §259.1; COMBAT §17.8, §39.4, §22.7, §46.1).
+→ 3713 by 4660 → … → 5511 by 4757 → 5646 by 4789 → 6332 by 4812 → 6398 by 4832 → 6751 by 4836 → 10758 by 4842, open (COLLISION §3.3, §27; AI §259.1, §138.7; COMBAT §17.8, §39.4, §22.7, §46.1).
+
+**Item 4842**: on 6751 units range 4113, record 132, `order.flags` ours 12, theirs 8: who=1's Inti Clubmen `1/132`
+(TI 91, land) at its post (6744, 13224), its `DEFENSIVE` attack on the Phalanx `2/168` (TI 133) killed by the
+refused chase, walks home on a one-frame `MOVE_TO` (type 1). `fight:1088`'s `add_move_order(post, 1, 0, QUEUE_NEW)`
+is mode 1 and action 0 (`Unit::add_move_order@00616ed0`); ours set the action bit (`0x4`). Held by
+`orders::chase_tests::a_refused_chase_walks_home_with_no_action_bit`; *diff-backed* by row 53's pin (units 10,757 →
+10,758, the next parting 10758, units and guys).
 
 ### 13.3 Row 93
 

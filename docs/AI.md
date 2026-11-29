@@ -16337,9 +16337,13 @@ The unit test fails under M1 as well (`[MoveTo, Attack, Guard]`).
 
 ### 138.7 Not established
 
-- **The defensive-post walk of step 2.** It takes this crate's `action`
+- ~~**The defensive-post walk of step 2.** It takes this crate's `action`
   for the call's `1`. No capture has a refused guard whose attack carried
-  a post.
+  a post.~~ Answered by item 4842 (`docs/RECGAME.md` §13.2): the call is
+  `add_move_order(post, 1, 0, QUEUE_NEW, …)`, and `Unit::add_move_order@00616ed0`
+  takes `1` as the mode and `0` as the action bit, so the walk is born with
+  `flags` 8. run1847's Inti Clubmen `1/132` (TI 91, land) on 6751 is the
+  capture: `order.flags` theirs 8, ours 12 before. *Diff-backed* (row 53).
 - **The other callers.** Reading the activity also changes
   `Group::action_attack`'s and `check_target_path`'s calls for a guard at a
   building. Their own handling of the 0 is not read here; the suite holds.
