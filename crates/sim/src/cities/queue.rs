@@ -37,6 +37,46 @@ impl Sim {
         self.first_library(self.buildings[at].owner).unwrap_or(at)
     }
 
+    /// **`Build::new_library@00627fe0`: a library earlier in the object
+    /// table than the owner's first one takes that one's research queue**
+    /// (item 4814, `docs/RECGAME.md` §13.3). The caller asks it of a
+    /// Library before the library counts as active (`Build::activate`'s
+    /// head, `City::find_buildings` before `add_to_city`, `City::assimilate`
+    /// with the member's active bit dropped), so `get_first_library` names
+    /// the library that held the queue until now. When that one is later in
+    /// the table and its `queued` is not zero, its entries are copied onto
+    /// this library's slots `0..queued` (`+0x8c`, 0x14 bytes each, progress
+    /// and price as they stood), this library's count byte (`+0x82`) takes
+    /// the count, and the source's count byte is cleared — its slots keep
+    /// their bytes ([`crate::cities::production::Queue::vacated`]). Row 93's who=2 Library `2/2041`
+    /// finishes on 7443 below `2/2045`, and theirs' research runs on from
+    /// `2/2041` the same frame.
+    pub(crate) fn new_library(&mut self, b: usize) {
+        if !self.building_is(b, crate::cities::build::Ident::Library) {
+            return;
+        }
+        let who = self.buildings[b].owner;
+        let Some(first) = self.first_library(who) else {
+            return;
+        };
+        if b >= first || self.buildings[first].queue.items.is_empty() {
+            return;
+        }
+        let items = std::mem::take(&mut self.buildings[first].queue.items);
+        let n = items.len();
+        {
+            let src = &mut self.buildings[first].queue;
+            let mut raw = items.clone();
+            raw.append(&mut src.vacated);
+            src.vacated = raw;
+        }
+        let q = &mut self.buildings[b].queue;
+        let mut raw = std::mem::take(&mut q.items);
+        raw.append(&mut q.vacated);
+        q.vacated = raw.into_iter().skip(n).collect();
+        q.items = items;
+    }
+
     /// [`Sim::queue_home`] for a cancel of `slot` at `at`:
     /// `Build::unqueue@006207c0` and `Build::action_unqueue@00620280` each
     /// forward to the first library **unless the slot they name, at the

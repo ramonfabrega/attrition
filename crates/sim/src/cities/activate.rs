@@ -8,9 +8,8 @@
 //! original's windows and ends the call where `Wall::activate` is first
 //! entered (`--stop-stub`).
 //!
-//! **Not established.** `Build::new_library` has no counterpart here (the
-//! crate reads a library's queue from the first library where it is used,
-//! `docs/CITIES.md` §4); of the two `last_build_built` tables the head
+//! **Not established.** `Build::new_library` is [`Sim::new_library`]
+//! (item 4814); of the two `last_build_built` tables the head
 //! writes, the leader's (`leaders +0x59f8`, `last_building_finished`) is held
 //! since item 4187 (`docs/LEADERS.md` §19) and
 //! `ScenarioData::last_build_built_o` is not; `Wall::mask_me(1)` on the
@@ -96,8 +95,11 @@ impl ActivateHeadView for SimHead<'_> {
         };
         self.sim.building_is(self.b, ident)
     }
-    /// SEAM: see the module's "not established".
-    fn new_library(&mut self) {}
+    /// [`Sim::new_library`], ahead of `Wall::activate`: the library is
+    /// not yet active, so the owner's first library is still the old one.
+    fn new_library(&mut self) {
+        self.sim.new_library(self.b);
+    }
     /// `Sim::activate` clears it with the rest of the economy's reset
     /// ahead of the head (the order is unobserved: nothing between reads it).
     fn clear_recharging(&mut self) {
