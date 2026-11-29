@@ -1979,7 +1979,7 @@ above is the found column and is not edited again; `SCORES_SIXTH` and the queue'
 
 ### 13.1 Row 13
 
-Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579).
+Whole by 4616 (parted on 7675). run1788 holds sums (item 4579).
 
 ### 13.2 Row 53
 
@@ -2006,22 +2006,16 @@ leaves standing because its end has closed (theirs keeps it; ours drops it).
 
 ### 13.5 Row 133
 
-Whole to the original's end 6,084 (item 4857). run1797, *diff-backed*.
+Whole to 6,084 by 4857. run1797, *diff-backed*.
 
 **Items 4597 to 4620**: units → 2376, builds → 2432, ammo → 2408, leaders → 2413, cities → 2448 (GROUPS, COMBAT
 §84, a Temple's close, two walks by `o`).
 
 **Items 4628, 4632**: units → 2440 → 2543 (run1819's packet, `get_damage`'s rocky step; `fight`'s emplaced latch).
 
-**Items 4691 to 4851**: units → 3628 → … → whole, leaders → 5603 → 5758 (`FILTER_COMBAT`, ARMY §13, MERCHANT
+**Items 4691 to 4857**: units → 3628 → … → whole, leaders → 5603 → 5758 → whole (`FILTER_COMBAT`, ARMY §13, MERCHANT
 §2.2; air refusal, COMBAT §66.8; Bribe, §90, §91; `local_20`, ORDERS §34.6; scorch, COMBAT §42.1; `z`, §46.1;
-pivots, §55.3; wonder clock, AI §69.7; COSTS; COMBAT §60.7; siege retarget, ARMY §18; Marble; its reset).
-
-**Item 4857**: builds and leaders 5758 → whole. `get_cost:313`–`:319`'s trainer arm: Angkor Wat
-(`has_wonder(0x217)`) takes `ANGKOR_SHIPS` off a Barracks, Stable or Auto Plant unit before the ramp, the cap still
-the undiscounted base's (COSTS, "Wonders"). who=2's Angkor `2/2014` completes on 5603; on 5758 record 2003's
-Flamethrower `queue[k].cost` was ours 178/133, theirs 158/118, and run1859's packet at 5757 carries its food base into
-the ramp as 60 where run1856's at 5188 carried 80.
+pivots, §55.3; wonder clock, AI §69.7; COSTS; COMBAT §60.7; siege retarget, ARMY §18; Marble; its reset; Angkor).
 
 ## 14. Parity held out, seventh: rows 8 to 148, the human ordering through the game, to 12,000 (item 4600)
 
