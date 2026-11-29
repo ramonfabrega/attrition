@@ -593,7 +593,8 @@ impl Sim {
                 .as_ref()
                 .is_some_and(|c| c.obj_masks & crate::combat::mask::DETECT != 0)
         });
-        self.write_sweep(&sw, who, detect, -1)
+        let infiltrated = self.buildings[b].infiltrated;
+        self.write_sweep(&sw, who, detect, -1, infiltrated)
     }
 
     /// `ObjectData::is_visible_wonder@00471130`: a wonder without the city
@@ -651,17 +652,36 @@ impl Sim {
         if detect && sw.ring && sw.radius >= RING_LAST {
             return 0;
         }
-        self.write_sweep(&sw, who, detect, i32::from(self.units[u].index))
+        let infiltrated = self.units[u].infiltrated;
+        self.write_sweep(
+            &sw,
+            who,
+            detect,
+            i32::from(self.units[u].index),
+            infiltrated,
+        )
     }
 
     /// §5's loop, shared by the unit's disc and the building's. `detect`
     /// is `World::set_seen`'s `param_4` for the whole range.
+    ///
+    /// **An infiltrated object lights its infiltrators' fog as well as its
+    /// owner's** (item 4838, `docs/VISION.md` §5.1): every point that
+    /// passes the bounds test, after the owner's `set_seen` and its
+    /// `reveal_fog`, takes `World::set_seen2(x, y, infiltrated, 0)` when
+    /// the sweeping object's `ObjectData::infiltrated` (`+0x3a`) is nonzero
+    /// (`Object::update_seen@00651b80`, the loop's last test). Its
+    /// `param_4 = 0` writes `seen`, `seen2`, `+0x168` and `WData +0x14`,
+    /// the four [`World::set_seen`] writes, and reveals nothing. A ring
+    /// pass writes it too: the test is inside the loop, whichever table it
+    /// walks.
     fn write_sweep(
         &mut self,
         sw: &Sweep,
         who: crate::Player,
         detect: bool,
         revealer: i32,
+        infiltrated: u8,
     ) -> usize {
         let mask = 1u8 << who;
         let (cx, cy) = sw.centre;
@@ -704,6 +724,9 @@ impl Sim {
                 // answered true for, which is how a good is offered to a
                 // leader once and only once ([`Sim::reveal_fog`]).
                 self.reveal_fog(x, y, who, revealer);
+            }
+            if infiltrated != 0 {
+                self.world.set_seen(x, y, infiltrated);
             }
         }
         revealed
