@@ -490,6 +490,30 @@ impl Sim {
         (by, pct(economy::GYPSUM, t.gypsum_cost))
     }
 
+    /// `get_cost`'s **wonder tail** (`LAB_00665ced`, `0x20d < type <
+    /// 0x21f`): `(marble, egyptian)`, the percentages
+    /// [`cost::Modifiers::marble`] and [`cost::Modifiers::egyptian_wonders`]
+    /// take off a wonder's price. Marble is `rare` or `rare_conquest` bit 14
+    /// (`ptr[1] & 0x40`, item 4849); the Egyptians are `has_tribe_bonus(7)`
+    /// (item 3096). Anything that is not a wonder takes neither.
+    pub(crate) fn wonder_tail_discounts(&self, who: Player, wonder: bool) -> (i32, i32) {
+        if !wonder {
+            return (0, 0);
+        }
+        let t = &self.tables.tuning;
+        let marble = if self.has_rare(who, economy::MARBLE) {
+            t.marble_wonder_cost
+        } else {
+            0
+        };
+        let egyptian = if self.cities.nation[who as usize].egyptians {
+            t.egyptian_wonders
+        } else {
+            0
+        };
+        (marble, egyptian)
+    }
+
     pub(crate) fn silver_age_discount(&self, who: Player, t: tech::TypeId) -> i32 {
         if matches!(self.tables.tech_tree.kind(t), tech::Kind::Age(_))
             && self.has_rare(who, economy::SILVER)

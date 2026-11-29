@@ -1217,6 +1217,7 @@ impl Sim {
         };
         let holdings = &self.economy.holdings[who as usize];
         let (rare_goods, gypsum) = self.rare_goods_discounts(who);
+        let (marble, egyptian_wonders) = self.wonder_tail_discounts(who, wonder);
         cost::charges(
             &self.tables.tuning,
             &self.tables.build_types[ty].price,
@@ -1226,16 +1227,8 @@ impl Sim {
             },
             &cost::Modifiers {
                 wonder,
-                marble: if wonder && self.has_rare(who, crate::economy::MARBLE) {
-                    self.tables.tuning.marble_wonder_cost
-                } else {
-                    0
-                },
-                egyptian_wonders: if wonder && self.cities.nation[who as usize].egyptians {
-                    self.tables.tuning.egyptian_wonders
-                } else {
-                    0
-                },
+                marble,
+                egyptian_wonders,
                 city: if is_city {
                     self.city_discounts(who)
                 } else {
