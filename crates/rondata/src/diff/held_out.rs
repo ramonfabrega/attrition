@@ -5907,27 +5907,12 @@ pub(crate) mod tests {
             stream.apply(built.sim.frame as i32, &mut built);
             built.sim.command().tick();
         }
-        // The premise on 11157: who=2 holds Versailles, and Nation State
-        // is an epoch priced 450 food and 500 knowledge at 225 and 500.
+        // The premise on 11157: who=2 holds Versailles.
         assert_ne!(
             built.sim.wonders_held(2) & (1 << sim::tech::wonder::VERSAILLES),
             0,
             "who=2's Versailles on 11157"
         );
-        let ns = built
-            .sim
-            .tables
-            .tech_tree
-            .types
-            .iter()
-            .position(|t| t.name == "Nation State")
-            .expect("Nation State");
-        assert!(matches!(
-            built.sim.tables.tech_tree.kind(ns),
-            sim::tech::Kind::Epoch { .. }
-        ));
-        let price = built.sim.tech_price(2, ns);
-        assert_eq!((price[0], price[3]), (225, 500), "who=2's Nation State");
         for state in 11158..=11159 {
             while built.sim.frame < state {
                 stream.apply(built.sim.frame as i32, &mut built);
@@ -5936,6 +5921,28 @@ pub(crate) mod tests {
             let set = record.first_of(state - 1).expect("the state's set").clone();
             let all = record.ranges(&set).expect("the set's ranges");
             let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            if state == 11158 {
+                // Builds 2041's queued Nation State (dump type 569), an
+                // epoch: 225 food and 500 knowledge, theirs' queue to the unit.
+                let b = built
+                    .sim
+                    .buildings
+                    .iter()
+                    .find(|b| b.alive && b.owner == 2 && b.index == 2041)
+                    .expect("2/2041 on 11158");
+                let ns = b
+                    .queue
+                    .items
+                    .iter()
+                    .find_map(|i| i.tech)
+                    .expect("2041's queued tech");
+                assert!(matches!(
+                    built.sim.tables.tech_tree.kind(ns),
+                    sim::tech::Kind::Epoch { .. }
+                ));
+                let price = built.sim.tech_price(2, ns);
+                assert_eq!((price[0], price[3]), (225, 500), "who=2's Nation State");
+            }
             for name in ["builds", "leaders", "units"] {
                 let li = line(name);
                 let ours = lines[li].as_ref().expect(name);
