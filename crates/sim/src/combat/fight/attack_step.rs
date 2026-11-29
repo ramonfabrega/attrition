@@ -676,6 +676,23 @@ impl Sim {
         project(side, 0x30, at)
     }
 
+    /// **A building target's near face** (`Ammo::init@0067bbf0:388`–`:416`,
+    /// `0067c1c0`): with a non-zero spread, a target whose vslot `+0x1c`
+    /// answers yes (a building), and a shooter type whose vslots `+0x10c`
+    /// (`is_siege`) and `+0x110` (`is_tank`) both answer no, the aim point
+    /// is `project`ed back along the round's angle plus 180° by the target
+    /// type's `x_size × 0x30`, half its footprint, before the scatter. The
+    /// unit arm asks the two shooter vslots; a building shooter answers no
+    /// to both (item 4822, `docs/RECGAME.md` §7.1: the sample's `0/2038`
+    /// on the City `3/2063`, 16334).
+    pub(super) fn near_face(aim: Pos, angle: Angle, x_size: i32) -> Pos {
+        let back = Angle(angle.0.wrapping_add(Angle::SOUTH.0));
+        Pos::new(
+            aim.x + crate::movement::sin_component(back, x_size * 0x30),
+            aim.y - crate::movement::cos_component(back, x_size * 0x30),
+        )
+    }
+
     /// The landing scatter's two draws, under the original's own site
     /// names — `Ammo::init+0xcd9` and `+0xd0b` (§9.1).
     ///
@@ -1214,11 +1231,7 @@ impl Sim {
         };
         let mut aim = target_pos;
         if matches!(target, Some(Obj::Building(_))) && !p.siege && !tank && s != 0 {
-            let back = Angle(angle.0.wrapping_add(Angle::SOUTH.0));
-            aim = Pos::new(
-                aim.x + crate::movement::sin_component(back, tp.x_size * 0x30),
-                aim.y - crate::movement::cos_component(back, tp.x_size * 0x30),
-            );
+            aim = Self::near_face(aim, angle, tp.x_size);
         }
         let sites = if ground.is_some() {
             (SITE_AMMO_GROUND_SCATTER_X, SITE_AMMO_GROUND_SCATTER_Y)

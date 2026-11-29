@@ -9026,6 +9026,77 @@ pub(crate) mod tests {
             }
         }
     }
+    /// **Row 93's Scholar leaving a University dirties who=1's economy**
+    /// (item 4817, `docs/RECGAME.md` §13.3): `Unit::come_out@00617c10`
+    /// ORs the leaver's owner's `0x2000000` when its host is a University
+    /// or an Oil Platform (`617f0e`..`6180ea`). who=1's Scholar `1/109`
+    /// (TI 52, `SCHOLARS`, land) leaves the University `1/2010` on 7887,
+    /// after who=1's reassembly that frame ((1 + 7887) % 8 == 0) has
+    /// cleared the bit, so it stands again on 7888 and 7889, where this
+    /// crate's had read clear. Every leaders range on 7886..7889 matches
+    /// theirs byte for byte.
+    #[test]
+    fn row_93_s_scholar_leaving_a_university_dirties_its_economy_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let map = home.join("ron-golden/run1799/map-14");
+        let Some(ranges) = crate::testenv::experiment(&map, "rontrace.ranges") else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 7886i64..=7889 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let ours = built.sim.checksum_leaders();
+            let theirs: Vec<_> = all.iter().filter(|r| r.line == 7).collect();
+            assert_eq!(
+                ours.ranges.len(),
+                theirs.len(),
+                "leaders' ranges on {state}"
+            );
+            for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(
+                    a.bytes, b.bytes,
+                    "leaders range {k} on {state}, record {} {}",
+                    a.record, a.field
+                );
+            }
+            // Who=1's flags: the dirty bit is byte 3's `0x02`.
+            assert_eq!(ours.ranges[128].field, "flags");
+            assert_eq!(ours.ranges[128].record, 1);
+            let dirty = theirs[128].bytes[3] & 0x02 != 0;
+            // Raised before the window, cleared by 7887's reassembly and
+            // raised again by the exit: no state boundary sees it clear.
+            assert!(dirty, "who=1's 0x2000000 on {state}");
+            let s = &built.sim;
+            let scholar = s
+                .units
+                .iter()
+                .find(|u| u.alive() && u.owner == 1 && u.index == 109)
+                .expect("1/109");
+            assert_eq!(scholar.type_index, 52, "1/109 is a Scholar");
+            let host = scholar
+                .inside
+                .map(|b| (s.buildings[b].index, s.building_ident(b)));
+            let want = (state <= 7887).then_some((2010, sim::cities::build::Ident::University));
+            assert_eq!(host, want, "1/109 inside the University on {state}");
+        }
+    }
     #[test]
     fn row_93_s_decoy_tiger_tank_leaves_the_chain_at_its_death_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
@@ -18204,10 +18275,16 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // record 2045 `queued` ours 2 -> theirs 0). The first parting 7443
         // -> 7888 (leaders); builds 7,443 -> 8,481, first 7443 -> 8432;
         // units 7,816 -> 8,432; every line forward.
+        // Item 4817: `Unit::come_out@00617c10`'s raise (`617f0e`..
+        // `6180ea`). who=1's Scholar `1/109` (TI 52, land) leaves the
+        // University `1/2010` on 7887, after who=1's reassembly, and
+        // ORs its owner's `0x2000000` (leaders record 1 `flags` byte 3
+        // ours 0x00 -> theirs 0x02 on 7888). The first parting 7888 ->
+        // 8180 (world); leaders 8,443 -> 8,446, first 7888 -> 8432.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                8432, 8481, 12001, 8466, 8464, 8465, 8432, 8443, 8728, 8629, 8716, 8367,
+                8432, 8481, 12001, 8466, 8464, 8465, 8432, 8446, 8728, 8629, 8716, 8367,
             ],
             first: &[
                 ("units", (8432, Some(1498679615), 4087549234)),
@@ -18216,7 +18293,7 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
                 ("deaths", (8464, Some(3339677790), 3519574083)),
                 ("groups", (8465, Some(1353741917), 1992191816)),
                 ("guys", (8432, Some(2502629927), 3517389375)),
-                ("leaders", (7888, Some(1749491566), 847454064)),
+                ("leaders", (8432, Some(4242730079), 2485906526)),
                 ("cities", (8728, Some(4113852786), 257256254)),
                 ("items", (8629, Some(3753843065), 3725007221)),
                 ("goods", (8716, Some(1467192699), 1553700224)),
@@ -19507,23 +19584,31 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // parting, items 9,971 -> 6,208, items record 2 `ever_seen` ours
         // 0x04, theirs 0x06 on 6208 (run1846; 60,863 ranges part on
         // 6207..6208). The first parting stands at 4890.
+        // Item 4822, the sample's rule (a building's round at a building
+        // is aimed at its near face, `Ammo::init@0067bbf0:388`; the round
+        // on 4890 is not named here): units 4,921 -> 4,953, builds 4,921 ->
+        // 4,953, ammo 4,891 -> 4,968, deaths 4,937 -> 4,954, groups 4,920
+        // -> 4,954, guys 4,921 -> 4,953, leaders 4,920 -> 4,957, cities
+        // 4,920 -> 5,020, items 6,208 -> 10,994 (its first 6208 -> 5673, a
+        // named fall past the parting), world 4,922 -> 4,953. The first
+        // parting moves 4890 -> 4953, on units, builds, guys and world.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4921, 4921, 12001, 4891, 4937, 4920, 4921, 4920, 4920, 6208, 5191, 4922,
+                4953, 4953, 12001, 4968, 4954, 4954, 4953, 4957, 5020, 10994, 5191, 4953,
             ],
             first: &[
-                ("units", (4921, Some(801788224), 3823659861)),
-                ("builds", (4920, Some(3611469112), 1756538290)),
-                ("ammo", (4890, Some(368055112), 3415872728)),
-                ("deaths", (4937, Some(3106460450), 3346780963)),
-                ("groups", (4920, Some(1231430443), 3955041164)),
-                ("guys", (4921, Some(1786445130), 54394141)),
-                ("leaders", (4920, Some(3190130763), 2410055833)),
-                ("cities", (4920, Some(1992580013), 2116377622)),
-                ("items", (6208, Some(3506767995), 3512535165)),
-                ("goods", (5088, Some(2145514060), 2226254414)),
-                ("world", (4922, Some(2593587608), 2599092632)),
+                ("units", (4953, Some(4045877893), 3725795338)),
+                ("builds", (4953, Some(2320154939), 1099219265)),
+                ("ammo", (4954, Some(2690451857), 3069250231)),
+                ("deaths", (4954, Some(1769393663), 1568394750)),
+                ("groups", (4954, Some(194450431), 350622812)),
+                ("guys", (4953, Some(1967571248), 1138077072)),
+                ("leaders", (4955, Some(1318170561), 3072372674)),
+                ("cities", (5020, Some(2418105590), 2255707935)),
+                ("items", (5673, Some(3506767995), 3503884409)),
+                ("goods", (5191, Some(2593911387), 2504520281)),
+                ("world", (4953, Some(4072127051), 4088117741)),
             ],
             over: None,
         }),
