@@ -341,6 +341,16 @@ impl Sim {
         }
         let asker_captain = self.squad_captain(asker);
         let members = self.seat_list(seat).clone();
+        if std::env::var_os("RON_PROBE_4850").is_some() && (17330..=17342).contains(&frame) {
+            let ids: Vec<(u8, i16, i32)> = members
+                .iter()
+                .map(|&m| (self.units[m].owner, self.units[m].index as i16, self.units[m].pos.x))
+                .collect();
+            eprintln!(
+                "PROBE4850 gto f{frame} asker {}/{} attacker {:?} think {from_think} members {ids:?}",
+                self.units[asker].owner, self.units[asker].index, attacker
+            );
+        }
         for m in members {
             if self.units[m].alive()
                 && self.units[m].on_map
