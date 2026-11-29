@@ -783,16 +783,12 @@ parting moves 15968 → 16177 (leaders), draws 15972 → 16263; deaths 15998 →
 `a_capture_remasks_the_swapped_farm_and_takes_the_road_off_its_footprint`.
 [Remask](journal/2026-11-28-item-4808.md)
 
-Leader 0's `+0x1` bit is `0x8000`, Forced March. Both sides set it on
-16029 (`cast_march@00671500`). Theirs clears it on 16177, two frames
-before the march's end, because its hero `0/74` (TI 355, `0x163`,
-land) dies on 16176 with `marching` to 16178. `Unit::close@0060ee50`
-calls `Heroes::close_hero@0073a480`, and its `Caster::process_spells(o,
-who, 1)` takes every spell off the hero and runs
-`Leader::verify_spell_flags`. Ours gave the hero slot back and nothing
-more, so the bit stood. With that arm, leaders 16177 → 16178 (leader
-3's `supply_mark`, `+0x434`, 0|1, beside units' `supply -1|0`). Draws
-hold at 16263. *Diff-backed* by the sample's lines and by
+Leader 0's Forced March bit (`+0x1` `0x8000`) clears on 16177 in
+theirs: its hero `0/74` (TI 355, land) dies on 16176, and
+`Unit::close@0060ee50` → `Heroes::close_hero@0073a480`'s
+`Caster::process_spells(o, who, 1)` takes its spells and runs
+`Leader::verify_spell_flags`. Ours gave the slot back and nothing more.
+Leaders 16177 → 16178. Draws hold at 16263. *Diff-backed* by the sample's lines and by
 `a_marching_hero_s_close_takes_the_leader_s_march_bit_with_it`.
 [Close](journal/2026-11-28-item-4812.md)
 
