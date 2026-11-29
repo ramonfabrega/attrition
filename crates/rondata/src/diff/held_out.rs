@@ -19414,10 +19414,15 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // 4885, bytes 52216..52222 ours 0x00, theirs 0x10, agrees. World
         // 4,916 -> 4,922 (first 4885 -> 4922). The first parting moves 4885
         // -> 4890, on ammo; the base's tree prints 4885.
+        // Item 4815, row 48's rule (a building's ring that holds no spot is
+        // `find_attack_pos`'s return 0): a named fall 1,318 states past the
+        // parting, items 9,971 -> 6,208, items record 2 `ever_seen` ours
+        // 0x04, theirs 0x06 on 6208 (run1846; 60,863 ranges part on
+        // 6207..6208). The first parting stands at 4890.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4921, 4921, 12001, 4891, 4937, 4920, 4921, 4920, 4920, 9971, 5191, 4922,
+                4921, 4921, 12001, 4891, 4937, 4920, 4921, 4920, 4920, 6208, 5191, 4922,
             ],
             first: &[
                 ("units", (4921, Some(801788224), 3823659861)),
