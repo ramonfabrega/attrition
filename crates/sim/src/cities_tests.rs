@@ -5309,6 +5309,7 @@ fn a_follower_bumped_by_an_enemy_takes_its_captains_city_at_its_ceiling() {
     sim.units[cap].captain = true;
     sim.add_attack_order(cap, city, crate::orders::QueuePos::New, false, false);
     let f = spawn(&mut sim, 0, ty, tile_pos(38, 33));
+    sim.units[f].captain = false;
     sim.units[f].o_up = Some(cap);
     let far = spawn(&mut sim, 1, ty, tile_pos(60, 60));
     let bump = spawn(&mut sim, 1, ty, tile_pos(39, 33));

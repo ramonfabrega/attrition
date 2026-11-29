@@ -20361,25 +20361,36 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // -> 10,312 (first 5673 -> 5383, a named fall past the parting),
         // world 4,953 -> 4,955; ours holds `game_over` from 9344 (`over`). The
         // first parting moves 4953 -> 4954, on units and guys.
+        // Moved by item 4856 (the enemy ladder asks `is_in_range@00648d70`
+        // in its slot form, `resolve_unit_collision@005f9d30:205`–`:212`):
+        // who=2's Elite Javelineers `2/140` (TI 84), a follower of `2/84`,
+        // bumped by the Pikemen `1/36` on 4953, queues its captain's city
+        // `1/2054` (health 0) first, as theirs: orders 3 -> 2, path 9 -> 2,
+        // (38232, 20472) -> (38237, 20469). Units 4,954 -> 5,770, builds
+        // 4,958 -> 5,786, ammo 4,957 -> 5,784, deaths 4,962 -> 5,813,
+        // groups 4,958 -> 5,772, guys 4,954 -> 5,771, leaders 4,958 ->
+        // 5,777, cities 5,020 -> 5,928, items 10,312 -> 10,827, goods 5,191
+        // -> 5,912, world 4,955 -> 5,771; ours' `game_over` 9344 -> none.
+        // The first parting moves 4954 -> 5770, on units.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4954, 4958, 12001, 4957, 4962, 4958, 4954, 4958, 5020, 10312, 5191, 4955,
+                5770, 5786, 12001, 5784, 5813, 5772, 5771, 5777, 5928, 10827, 5912, 5771,
             ],
             first: &[
-                ("units", (4954, Some(781332868), 3161392537)),
-                ("builds", (4958, Some(2943740468), 1213983027)),
-                ("ammo", (4957, Some(84228827), 44317382)),
-                ("deaths", (4962, Some(1174450858), 1922481573)),
-                ("groups", (4958, Some(2933520597), 3907516574)),
-                ("guys", (4954, Some(3551811091), 3555022361)),
-                ("leaders", (4955, Some(1318170561), 3072372674)),
-                ("cities", (5020, Some(2418105590), 2255707935)),
-                ("items", (5383, Some(3506767995), 3503884409)),
-                ("goods", (5191, Some(2593911387), 2504520281)),
-                ("world", (4955, Some(1707125660), 1712630684)),
+                ("units", (5770, Some(1439840335), 2921287407)),
+                ("builds", (5786, Some(877164210), 1488940108)),
+                ("ammo", (5771, Some(635026383), 4169710263)),
+                ("deaths", (5812, Some(4275746905), 3899042595)),
+                ("groups", (5772, Some(477621748), 109047341)),
+                ("guys", (5771, Some(901620414), 1157735802)),
+                ("leaders", (5777, Some(4142120458), 2082520714)),
+                ("cities", (5811, Some(4100745984), 4271663874)),
+                ("items", (6208, Some(3506767995), 3512535165)),
+                ("goods", (5912, Some(1623257771), 1654977197)),
+                ("world", (5771, Some(3309825463), 2652302919)),
             ],
-            over: Some(9344),
+            over: None,
         }),
     }),
     // run1809
