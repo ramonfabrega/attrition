@@ -148,9 +148,6 @@ fn the_window_records_from_the_install_alone() {
     let _ = std::fs::remove_dir_all(&tmp);
     let r = opened.expect("the window records with no donor");
     let rules = r.header.rules.as_ref().expect("a rules section");
-    assert_eq!(
-        rondata::recgame::write(&r.header).len() > rondata::rules_section::RULES_SECTION_BYTES,
-        true
-    );
+    assert!(rondata::recgame::write(&r.header).len() > rondata::rules_section::RULES_SECTION_BYTES);
     assert_eq!(rules.marker, 0x92);
 }
