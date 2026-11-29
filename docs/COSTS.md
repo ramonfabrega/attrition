@@ -516,7 +516,9 @@ shape carries no information and the predicates do:
   (`get_cost`, `00666b13`, `rare`/`rare_conquest` bit 12), built and
   diff-backed by item 1346 (`docs/AI.md` §99.16); Sugar, Coal, Gold and
   Iron each cheapen one *resource* across every category; Gypsum cheapens
-  everything (built and diff-backed by item 3343; see "The rares' tail").
+  everything (built and diff-backed by item 3343; see "The rares' tail");
+  Marble takes `MARBLE_WONDER_COST`, 10 %, off every wonder (built and
+  diff-backed by item 4849; see "The Pyramids take a third off a city").
 - **Wonders.** The Terra Cotta Army on barracks and stables, Angkor Wat on
   ships, the Pyramids on cities, the Colosseum on forts, the Space Program on
   aircraft, the Statue of Liberty on missiles and bombers. The Supercollider is
@@ -1102,7 +1104,14 @@ the Colosseum and Roman forts, Tikal's temples, Nubian markets, Greek
 libraries, Maya timber) is not carried. ~~Maya timber~~: carried since item
 3338 (`cost::Modifiers::maya_timber`, `docs/AI.md` §273) — a quarter off the
 timber of every building but a wonder and the military, naval, tower, fort
-and lookout types, `get_cost:973`–`987`.
+and lookout types, `get_cost:973`–`987`. ~~Marble~~: carried since item
+4849 (`cost::Modifiers::marble`) — `MARBLE_WONDER_COST`, 10 %, off every
+wonder (`0x20d < type < 0x21f`) for a leader whose `rare` or
+`rare_conquest` holds Marble (`ptr[1] & 0x40`, bit 14), its own `(100 −
+x) × cost / 100` at `00665ced`, before the Egyptian term. **Diff-backed**
+by run1797 on 5603: who=1's rival wonder site `1/2060`, refunded in full
+when who=2 finishes the same wonder, comes back 1989 timber and 1989
+wealth, not 2210 (`row_133_s_rival_wonder_refund_takes_marble_s_tenth_on_run1797_s_ranges`).
 
 ## A Citizen is ramped by the Militia too
 

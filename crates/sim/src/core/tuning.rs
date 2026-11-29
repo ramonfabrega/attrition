@@ -1017,6 +1017,11 @@ pub struct Tuning {
     pub pyramids_city_discount: i32,
     /// Percentage off a wonder's price for an Egyptian leader (`get_cost`).
     pub egyptian_wonders: i32,
+    /// `MARBLE_WONDER_COST` — percentage off a wonder's price for a leader
+    /// holding Marble: `get_cost`'s wonder tail (`00665ced`), `rare` or
+    /// `rare_conquest` bit 14, one `(100 − x) × cost / 100` before the
+    /// Egyptian term (item 4849).
+    pub marble_wonder_cost: i32,
     /// Whether a Dutch fort may stand on unowned ground anywhere. Ships off.
     pub dutch_fort_placement: i32,
     /// Radius in tiles within which units and buildings are counted for a city capture.
@@ -1841,6 +1846,7 @@ impl Tuning {
         bantu_city_cost: 75,
         pyramids_city_discount: 33,
         egyptian_wonders: 25,
+        marble_wonder_cost: 10,
         dutch_fort_placement: 0,
         city_capture_radius: 10,
         city_plunder_per_level: 100,
@@ -2734,6 +2740,7 @@ impl Tuning {
             ("PYRAMIDS_CITY_LIMIT", Slot::Value(T.pyramids_city_limit)),
             ("BANTU_CITY_COST", Slot::Value(T.bantu_city_cost)),
             ("EGYPTIAN_WONDERS", Slot::Value(T.egyptian_wonders)),
+            ("MARBLE_WONDER_COST", Slot::Value(T.marble_wonder_cost)),
             (
                 "PYRAMIDS_CITY_DISCOUNT",
                 Slot::Value(T.pyramids_city_discount),

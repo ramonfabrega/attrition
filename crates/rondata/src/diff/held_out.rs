@@ -2184,6 +2184,92 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 133's rival wonder site comes back a tenth cheaper for a Marble
+    /// holder** (item 4849, `docs/RECGAME.md` §13.5): run1797's ranges, the
+    /// row's leaders parting on 5603 at record 1's `encrypt` `bucket[1]` and
+    /// `bucket[2]`. On tick 5602 who=2's Citizen `2/24` (TI 50) finishes a
+    /// wonder, and `Build::activate`'s rival arm disbands who=1's started site
+    /// `1/2060` of the same type with `Object::disband(o, 1)`, a full refund
+    /// priced by `get_cost` after the close. Who=1 holds three wonders and
+    /// four sites (ramp 19, `50 + 2160` timber and wealth), and holds Marble,
+    /// so the wonder tail's first term takes `MARBLE_WONDER_COST` off: theirs
+    /// pays 1989 a good where ours paid 2210 (timber 5410 against 5189,
+    /// wealth 2777 against 2556). Every leaders range on 5603 and 5604, byte
+    /// for byte.
+    #[test]
+    fn row_133_s_rival_wonder_refund_takes_marble_s_tenth_on_run1797_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 6) else {
+            eprintln!("skipping: row 133's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run1797/map-7"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run1797's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 133's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        while built.sim.frame < 5602 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        // The premise on state 5602: who=1 holds Marble, and its site
+        // `1/2060` stands unfinished, a wonder.
+        assert!(
+            built.sim.has_rare(1, sim::economy::MARBLE),
+            "who=1's Marble"
+        );
+        let site = built
+            .sim
+            .buildings
+            .iter()
+            .find(|b| b.alive && b.owner == 1 && b.index == 2060)
+            .expect("1/2060 on 5602");
+        assert!(!site.active, "1/2060 unfinished on 5602");
+        let ty = site.ty.expect("its type");
+        assert!(built.sim.tables.build_types[ty].wonder, "1/2060 a wonder");
+        for state in 5603..=5604 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let ours = built.sim.checksum_leaders();
+            let theirs: Vec<_> = all.iter().filter(|r| r.line == 7).collect();
+            assert_eq!(
+                ours.ranges.len(),
+                theirs.len(),
+                "leaders' ranges on {state}"
+            );
+            for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(
+                    a.bytes, b.bytes,
+                    "leaders range {k} on {state}, record {} {}",
+                    a.record, a.field
+                );
+            }
+            // Who=1's timber: 3200 after the gather, 1989 back.
+            assert_eq!(built.sim.economy.ledgers[1].bucket[1], 5189, "on {state}");
+            assert!(
+                !built
+                    .sim
+                    .buildings
+                    .iter()
+                    .any(|b| b.alive && b.owner == 1 && b.index == 2060),
+                "1/2060 gone on {state}"
+            );
+        }
+    }
+
     /// **Row 133's Spy bribes from its army's turn** (item 4675,
     /// `docs/RECGAME.md` §13.5): run1797's ranges, the row's units parting
     /// on 3479 at units range 8883, record 84 — who=2's Spy `2/84` (TI 58),
@@ -9492,6 +9578,105 @@ pub(crate) mod tests {
                     (d.first_frame, d.cur_anim),
                     (9577, 19),
                     "1/94 dies on 9577 with the sabotage's death"
+                );
+            }
+        }
+    }
+    /// **Row 93's Infantry takes the number a regrown Volksgrenadier
+    /// freed** (item 4847, `docs/RECGAME.md` §13.3): run1799, the ranges
+    /// take of row 93's file. who=1's Volksgrenadier `1/16` (TI 109,
+    /// land) dies on 8623, is regrown into 16 by its squad's heal on 9218
+    /// (`Unit::repair_damage@0060de10` → `find_free`'s `param_5 >= 0`
+    /// arm), and dies again. On 10819 who=1's next unit, an Infantry (TI
+    /// 102, land), is born at (19458, 26741) into 16, the number's latest
+    /// occupant dead, its hold spent and unlinked. Every line's ranges on
+    /// 10818 to 10820, ours against theirs, byte for byte: red on the tree
+    /// before the fix at units range 829 on 10819, record 17 `flags`
+    /// (theirs' newborn 16 sorts there; ours numbered it 38, reading the
+    /// first body's close hold of 31).
+    #[test]
+    fn row_93_s_infantry_takes_the_number_a_regrown_figure_freed_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let map = home.join("ron-golden/run1799/map-14");
+        let Some(ranges) = crate::testenv::experiment(&map, "rontrace.ranges") else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 10818i64..=10820 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for (li, line) in lines.iter().enumerate() {
+                let name = crate::checksum::CHECKSUM_LINES[li].0;
+                let Some(ours) = line.as_ref() else {
+                    continue;
+                };
+                let theirs: Vec<_> = all.iter().filter(|r| usize::from(r.line) == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (j, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {j} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+            let s = &built.sim;
+            let sixteen: Vec<&sim::Unit> = s
+                .units
+                .iter()
+                .filter(|u| (u.owner, u.index) == (1, 16))
+                .collect();
+            let ti = |u: &sim::Unit| u.ty.map(|t| s.tables.unit_types[t].type_index);
+            if state == 10818 {
+                let n = sixteen.len();
+                assert!(n >= 3, "1/16 has had three bodies");
+                let (first, latest) = (sixteen[n - 2], sixteen[n - 1]);
+                assert_eq!(
+                    (ti(first), first.alive(), first.hold_frames != 0),
+                    (Some(109), false, true),
+                    "the replaced Volksgrenadier keeps its close's hold"
+                );
+                assert_eq!(
+                    (ti(latest), latest.alive(), latest.hold_frames, latest.o_up),
+                    (Some(109), false, 0, None),
+                    "the regrown one is dead, its hold spent, unlinked"
+                );
+            } else {
+                let u = s.unit_by_o(1, 16).expect("1/16 alive");
+                assert_eq!(
+                    (
+                        ti(&s.units[u]),
+                        s.units[u].kind.domain,
+                        s.units[u].pos.x,
+                        s.units[u].pos.y
+                    ),
+                    (
+                        Some(102),
+                        sim::territory::attrition::Domain::Land,
+                        19458,
+                        26741
+                    ),
+                    "an Infantry born into 16"
                 );
             }
         }
@@ -18314,21 +18499,19 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 11,773, guys 10,758 -> 11,773, leaders 10,761 -> 11,776, cities
         // 10,976 -> 12,001, world 10,761 -> 11,773; the first parting moves
         // 10758 -> 11773 (units, groups, guys, world).
+        // Item 4848 (`think_attack`'s stay-and-heal arm reads the heal
+        // clock, `5f5d1c`..`5f5d3f`): on 11772's tick who=1's damaged
+        // Catapult `1/68` (TI 265, land, `damage` 26, `healing` 20) at home
+        // stays in group 78 and searches, `near_o` 323 / `near_who` 2, as
+        // theirs (ours joined army 1's group 70 with a walk: group 70 `num`
+        // 72 / 71, `orders_x` 7368 / 14136). Every line 12,001 of 12,001:
+        // units 11,773, builds 11,785, ammo 11,829, deaths 11,900, groups
+        // 11,773, guys 11,773, leaders 11,776, world 11,773 -> 12,001; the
+        // row is whole.
         moved: Some(Score {
             states: 12001,
-            agreed: [
-                11773, 11785, 12001, 11829, 11900, 11773, 11773, 11776, 12001, 12001, 12001, 11773,
-            ],
-            first: &[
-                ("units", (11773, Some(1038475968), 2013427080)),
-                ("builds", (11785, Some(2436807073), 1412544423)),
-                ("ammo", (11813, Some(1), 3243576236)),
-                ("deaths", (11900, Some(1939868690), 3403229582)),
-                ("groups", (11773, Some(3710770378), 771022094)),
-                ("guys", (11773, Some(2446043121), 2645269709)),
-                ("leaders", (11776, Some(1006296501), 424009142)),
-                ("world", (11773, Some(2874017052), 856753072)),
-            ],
+            agreed: [12001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -18748,22 +18931,31 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // Item 4823 (`fight`'s siege army retarget, row 133's rule): items
         // 12,001 -> 11,772, past the first parting. On 11772 items record
         // 27 `ever_seen` ours 0x04, theirs 0x00.
+        // Item 4847: `Objects::find_free@0065ad60` reads a number's one
+        // object, ours its latest occupant. who=1's Volksgrenadier `1/16`
+        // (TI 109, land), regrown into 16 on 9218 and dead again, frees
+        // it; who=1's Infantry (TI 102, land) is born into it on 10819
+        // (units record `o` ours 38 -> theirs 16, at (19458, 26741)). The
+        // first parting 10819 -> 11054 (units, groups) on the lane's base.
+        // Re-pinned on the merge of `c8960418a` (item 4823's items fall
+        // with it): the merged tree's first parting is 11158 (units,
+        // builds, ammo, guys, leaders), units 10,819 -> 11,158, items
+        // 11,772 -> 12,001 whole.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10819, 10900, 12001, 10868, 10833, 10834, 10819, 10885, 10966, 11772, 12001, 10858,
+                11158, 11158, 12001, 11158, 11162, 11165, 11158, 11158, 11201, 12001, 12001, 11162,
             ],
             first: &[
-                ("units", (10819, Some(1856865340), 4113400840)),
-                ("builds", (10878, Some(1987938097), 731874630)),
-                ("ammo", (10826, Some(4198638851), 4156826861)),
-                ("deaths", (10833, Some(3209906091), 3142141845)),
-                ("groups", (10820, Some(4019891585), 4222791019)),
-                ("guys", (10819, Some(1222476162), 51806592)),
-                ("leaders", (10885, Some(312932694), 3482188116)),
-                ("cities", (10923, Some(3464393333), 4197348005)),
-                ("items", (11772, Some(412422338), 400887998)),
-                ("world", (10819, Some(1534839511), 2793458369)),
+                ("units", (11158, Some(348650620), 2130376386)),
+                ("builds", (11158, Some(1885898520), 2284160834)),
+                ("ammo", (11158, Some(1949176007), 802755041)),
+                ("deaths", (11162, Some(1827856963), 1786376304)),
+                ("groups", (11159, Some(2500090480), 2995542627)),
+                ("guys", (11158, Some(2481179515), 149341630)),
+                ("leaders", (11158, Some(1583672945), 4256166428)),
+                ("cities", (11176, Some(639529533), 638874173)),
+                ("world", (11162, Some(3296144041), 3057593095)),
             ],
             over: None,
         }),
@@ -19208,23 +19400,23 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 5,192 -> 5,783, deaths 5,231 -> 5,857, groups 5,189 -> 5,822,
         // guys 5,190 -> 5,782, leaders 5,221 -> 5,603, cities 5,280 ->
         // 5,786, items and goods whole, world 5,194 -> 5,783; ours' end on
-        // 5883 goes (over Some(5883) -> None). The first parting is leaders on 5603:
-        // record 1, `encrypt` ranges 212 and 221.
+        // 5883 goes (over Some(5883) -> None). Item 4849 (`get_cost`'s
+        // Marble term: who=1's rival wonder site `1/2060`, refunded in full
+        // on tick 5602, comes back 1989 timber and wealth, ours 2210 ->
+        // 1989): units 5,782 -> 6,084, ammo, deaths, groups, cities and
+        // world whole, guys 5,782 -> 6,084, leaders 5,603 -> 5,758 (first
+        // 5603 -> 5758). The first parting is units on 5757: record 64,
+        // `turret_angles[0]`.
         moved: Some(Score {
             states: 6085,
             agreed: [
-                5782, 5758, 6085, 5783, 5857, 5822, 5782, 5603, 5786, 6085, 6085, 5783,
+                6084, 5758, 6085, 6085, 6085, 6085, 6084, 5758, 6085, 6085, 6085, 6085,
             ],
             first: &[
                 ("units", (5757, Some(2997642348), 1738760976)),
                 ("builds", (5758, Some(1645743039), 3890088685)),
-                ("ammo", (5783, Some(150925469), 389279905)),
-                ("deaths", (5857, Some(1014866453), 430871140)),
-                ("groups", (5822, Some(2390369344), 904406063)),
                 ("guys", (5757, Some(781855928), 4143983452)),
-                ("leaders", (5603, Some(4084944986), 2646233246)),
-                ("cities", (5786, Some(2320012473), 2523370684)),
-                ("world", (5783, Some(114672816), 383108272)),
+                ("leaders", (5758, Some(3913694632), 2733981306)),
             ],
             over: None,
         }),
@@ -19252,9 +19444,11 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
 /// whole (a release at a gone target takes a `graph_index`): 2 -> 3.
 /// Item 4592 made row 113 whole (a city's `vans` in the order the links
 /// were made): 3 -> 4. Item 4616 made row 13 whole to 12,000 (the
-/// probe marks the Farm seen before it attacks): 4 -> 5.
+/// probe marks the Farm seen before it attacks): 4 -> 5. Item 4848 made
+/// row 53 whole to 12,000 (a damaged unit at home with its heal clock
+/// running stays out of the army): 5 -> 6.
 #[cfg(test)]
-pub(crate) const HELD_OUT_SIXTH_LINE: (usize, usize) = (5, 8);
+pub(crate) const HELD_OUT_SIXTH_LINE: (usize, usize) = (6, 8);
 
 /// The sixth battery (item 4566): three seats, a team and a scripted human
 /// a row, recorded to [`SIXTH_FRAMES`].

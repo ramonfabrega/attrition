@@ -36,6 +36,11 @@ const BY_NUMBER_ALONE: &[(&str, &str, &str)] = &[
         "build:unlinked asks whether any holder exists, which is link_building's Some",
     ),
     (
+        "held_out.rs",
+        ".filter(|u| (u.owner, u.index) == (1, 16))",
+        "item 4847's widening lists every occupant of 1/16 to assert the dead ones' holds",
+    ),
+    (
         "setup.rs",
         ".position(|bd| i64::from(bd.owner) == f.who && i64::from(bd.index) == f.o)",
         "the farms' list at frame 0: nothing has closed and no number is reused",

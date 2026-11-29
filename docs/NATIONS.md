@@ -573,8 +573,8 @@ a pass books against a word, not a fix for the lobby that exposed it.
    **Built, item 3096** (`city.rs` `building_price` → `cost::Modifiers::egyptian_wonders`,
    applied once after the city tail as `(100 - 25) * cost / 100`). The
    decompile's wonder tail (`LAB_00665ced`, `0x20d < type < 0x21f`) takes
-   the marble term first (`marble_wonder_cost`, **not carried**: no marble
-   holder has been priced) and then this one; the Korean tower term follows.
+   the marble term first (`marble_wonder_cost`, ~~not carried~~ **built,
+   item 4849**: run1797's Marble holder, `docs/COSTS.md`) and then this one; the Korean tower term follows.
    Not diff-backed; the cost test `an_egyptian_wonder_costs_a_quarter_less`
    carries it. Lobby `GreatSaharaEgyptianTier4`: see the journal.
    `Wall::do_construct@006434d0`'s second enforcement of the two-wonders

@@ -497,9 +497,16 @@ Two readings the listing settles and the decompiler does not:
 
 **What this crate carries** (`Sim::think_attack_join_army`, called from
 `Unit::think`'s step 3 in `crates/sim/src/orders.rs`): the whole gate but
-`leader_flags2 & 8` (no capture sets it) and `ObjectData::healing` (not a
+`leader_flags2 & 8` (no capture sets it). ~~`ObjectData::healing` (not a
 field here — it only widens the stay-and-heal arm, and only for a damaged
-unit that is neither foot nor mounted). ~~The merchant-lineage entry
+unit that is neither foot nor mounted)~~ was in that list until item 4848
+read it: the unit carries the clock (`Unit::healing`, item 3961), and the
+arm's second leg is `healing != 0` (`5f5d1c`..`5f5d3f`), read after the
+frame's count-down and `process_healing`, both ahead of the think. Row 53's
+damaged Catapult `1/68` (TI 265) at home, `healing` 20, stays on 11772's
+tick and searches (`near_o` 323), where ours joined army 1; *diff-backed*
+by row 53's whole score (`docs/RECGAME.md` §13.2), and the unit test's
+heal-clock leg fails without it. ~~The merchant-lineage entry
 arm and the tail's `go_to_city`~~ were in that list until item 3369
 built both: `Sim::think_attack_merchant` (the lineage's leg, the melee
 search and then the tail) and `Sim::think_attack_tail`.

@@ -266,6 +266,13 @@ pub const COAL: usize = 34;
 pub const GYPSUM: usize = 40;
 /// See [`SUGAR`].
 pub const GOLD: usize = 42;
+
+/// `TypeIndex::MARBLE` — the rare `TypeData::get_cost@00664090`'s **wonder
+/// tail** reads: `rare.ptr[1] & 0x40`, else `rare_conquest`'s
+/// (`00665ced`), byte 1 bit 6, which is bit `20 - `[`BASE_RARE`]` = 14`.
+/// Holding it takes `MARBLE_WONDER_COST` off a wonder's price (item 4849,
+/// `docs/COSTS.md`, "The discounts").
+pub const MARBLE: usize = 20;
 /// See [`SUGAR`]: `TypeIndex::IRONORE`.
 pub const IRON: usize = 47;
 
