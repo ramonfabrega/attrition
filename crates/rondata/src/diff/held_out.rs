@@ -19223,13 +19223,19 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // term (who=2's Nation State, builds 2041 `cost[0]` 450 -> 225 on
         // 11158, theirs' value; leaders 2 food 56 -> 173): the first
         // parting 11158 -> 11454 (units), leaders 11,158 -> 11,501.
+        // Item 4858: `Unit::repair_damage@0060de10:154` copies the
+        // captain's whole `unit_masks` onto a regrown figure. who=2's
+        // Infantry `2/142` (TI 102, land), regrown under `2/107` on 11454,
+        // takes its attrition mark (units record 142 `unit_masks` ours
+        // 333834 -> theirs 333962, `attrition` 0 both). The first parting
+        // 11454 -> 11501 (leaders), units 11,563 -> 11,584.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                11563, 11583, 12001, 11583, 11595, 11595, 11584, 11501, 11618, 12001, 12001, 11587,
+                11584, 11583, 12001, 11583, 11595, 11595, 11584, 11501, 11618, 12001, 12001, 11587,
             ],
             first: &[
-                ("units", (11454, Some(3273391169), 4217961665)),
+                ("units", (11584, Some(3414101229), 2284844749)),
                 ("builds", (11583, Some(1766522215), 2768633377)),
                 ("ammo", (11583, Some(4268042166), 2509579789)),
                 ("deaths", (11595, Some(2818304549), 1579727588)),

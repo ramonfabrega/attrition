@@ -469,6 +469,20 @@ observable in play:
 Because the two moduli share the phase, a unit with a 48-frame period lands a
 tick and a refresh on the same frame every 96.
 
+**The mark can stand without the period** (item 4858, diff-backed by
+run1799's ranges on 11454..11456). `process_attrition` is the only writer of
+both the period (`+0x9e`) and the mark (`unit_masks & 0x80`) on a live unit,
+but two other functions copy the mask word: `Unit::swap_team`'s Bribe copy and
+`Unit::repair_damage@0060de10`'s regrown figure (`:154`, `n.unit_masks =
+this->unit_masks`, the whole word). Neither copies `+0x9e`, so a figure regrown
+under a bleeding captain carries `0x80` (and `0x400000`, if the captain took
+the peace or assassin arm) with a period of 0 until its own first refresh.
+Row 93's who=2 Infantry `2/142`, regrown under `2/107` (period 6) over who=1's
+ground on 11454, prints `unit_masks` 333962 and `attrition` 0. Not established: whether
+anything but the CEO's heal (`crates/sim/src/units/heal.rs`) reads the mark on
+such a figure before its refresh; the heal reads it, and no capture has put a
+CEO beside one.
+
 ## Supply is the counter to attrition, and this is where that happens
 
 `Unit::process_supply` gets first refusal on every tick that comes due. It
