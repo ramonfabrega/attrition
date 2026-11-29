@@ -4463,7 +4463,10 @@ fn a_body_turned_this_frame_keeps_the_arrival_s_crew_point() {
     sim.roster.art.tracks.insert(2, track);
     make_mobile(&mut sim, unit, movement::Angle::EAST);
     sim.seat_guys(unit);
-    assert_eq!(sim.units[unit].movement.body.pos, start, "guy 0 stands on its unit");
+    assert_eq!(
+        sim.units[unit].movement.body.pos, start,
+        "guy 0 stands on its unit"
+    );
     // The walk's last step: `move_step`'s `do_turn` moved the body's facing
     // off the frame's opening one (`guy_flags | 2`) ...
     sim.units[unit].movement.facing = movement::Angle::NORTH;
@@ -4501,7 +4504,11 @@ fn a_body_turned_this_frame_keeps_the_arrival_s_crew_point() {
     sim2.process_movement(unit);
     let f = sim2.units[unit].guys[1].follow.unwrap();
     let facing = sim2.units[unit].movement.facing;
-    assert_ne!(facing, movement::Angle::WEST, "a half turn takes more than a frame");
+    assert_ne!(
+        facing,
+        movement::Angle::WEST,
+        "a half turn takes more than a frame"
+    );
     assert_eq!(
         (f.des, f.des_angle),
         (movement::follower_des(start, facing, track, bound), facing),
