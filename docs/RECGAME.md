@@ -1947,7 +1947,17 @@ Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579
 
 ### 13.3 Row 93
 
-2686 → 2965 by 4590 → … → 4812 by 4767 → 4817 by 4785 → 4819 by 4787 → 4839 by 4793 → 6058 by 4804 → 6651 by 4805 → 7443 by 4809 (builds), open (ORDERS §6.9.2; COMBAT §93, §92, §68.1, §47.2; COLLISION §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
+2686 → 2965 by 4590 → … → 4812 by 4767 → 4817 by 4785 → 4819 by 4787 → 4839 by 4793 → 6058 by 4804 → 6651 by 4805 → 7443 by 4809 (builds) → 7888 by 4814 (leaders), open (ORDERS §6.9.2; COMBAT §93, §92, §68.1, §47.2; COLLISION §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
+
+**Item 4814, `Build::new_library@00627fe0`** (*diff-backed*, run1799's builds ranges on 7441..7445). On 7443 who=2's
+Library `2/2041` (TI 435, `0x1b3`) finishes below `2/2045`, the owner's first library until then, which holds two
+research entries (568 at 5900, 561 at 0). `Build::activate`'s head calls `new_library` on a Library before
+`Wall::activate` sets it active, so `get_first_library` still names `2/2045`; the lower index copies its `queued`
+entries onto its own slots, takes the count, and clears the source's count byte, leaving its slots' bytes. Theirs'
+`2/2041` then runs both slots that frame (6000, 100). Ours had stubbed the call at all three callers
+(`Build::activate`, `City::find_buildings`, `City::assimilate`) and kept the entries on `2/2045`, which, no longer
+first, returned from `do_queue`'s first gate: research stood still. Builds record 2041 `queued` ours 0, theirs 2;
+record 2045 ours 2, theirs 0 → equal. `Wall::swap_team@00640c00:55`'s own call, on a converted Library, is not built here (parked 4814a).
 
 ### 13.4 Row 113
 

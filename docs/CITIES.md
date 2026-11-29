@@ -2399,6 +2399,11 @@ heal, ejection), then the sites' `construct_hits` refresh.
 
 ## 12. What is not established
 
+- **`Wall::swap_team@00640c00:55`'s `Build::new_library` on a converted
+  Library** (item 4814, parked 4814a): the other three callers
+  (`Build::activate`'s head, `City::find_buildings`, `City::assimilate`)
+  run [`Sim::new_library`]; the converted copy's call is not built here.
+  No row parts on it yet.
 - **A dead figure's retained-point disc and chain on a building death**
   (item 4806, §6.1.1): `remove_from_inside` ends in `add_to_world`, and
   `remove_from_world` clears it again. The boat's arm models that pair
