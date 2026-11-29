@@ -743,6 +743,22 @@ impl Sim {
         // The steps are `unit_set_type_view::set_type_steps`, the walk the
         // sweep `unit_set_type_normal` holds to the original's bytes; the
         // adapter says what this crate keeps of each.
+        if std::env::var_os("RON_PROBE_4818").is_some() {
+            let old_ti = self.units[u].ty.map(|t| self.tables.unit_types[t].type_index);
+            let new_t = &self.tables.unit_types[rec];
+            eprintln!(
+                "PROBE4818 frame {} set_type {}/{} TI {:?} -> {} supply_unit {} flag2 {} slot {:?} domain {:?}",
+                self.frame,
+                self.units[u].owner,
+                self.units[u].index,
+                old_ti,
+                new_t.type_index,
+                new_t.kind.supply_unit,
+                new_t.cols.flag2(crate::ai::ai_load::uflags2::SUPPLY_OR_HERO),
+                self.units[u].supply_slot,
+                new_t.combat.domain,
+            );
+        }
         let mut view = set_type_adapter::SimSetType::new(self, u, rec);
         crate::units::unit_set_type_view::set_type_steps(
             &mut view,
