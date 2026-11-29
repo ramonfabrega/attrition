@@ -18247,21 +18247,31 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // post (6744, 13224) with `order.flags` 8 as theirs (ours 12
         // before). Units 10,757 -> 10,758, first 6751 -> 10758; the first
         // parting moves 6751 -> 10758 (units, guys).
+        // Item 4846 (`Guy::move`'s standing arm reaches the crew only behind
+        // `guy_flags & 2` clear, and `move_step`'s `do_turn` set it): on
+        // 10758 who=1's Senator `1/14` (TI 353, land) arrives on its
+        // `ATTACK_TO` and `arrive`'s `set_angle(0)` lays its two crew at
+        // (12744, 14893) and (12552, 14897), des_angle 0, as theirs (ours
+        // laid them back on the step's bearing 734461952 and they stood,
+        // speed 1 / 57). Units 10,758 -> 11,773, builds 10,767 -> 11,785,
+        // ammo 11,595 -> 11,829, deaths 11,620 -> 11,900, groups 10,759 ->
+        // 11,773, guys 10,758 -> 11,773, leaders 10,761 -> 11,776, cities
+        // 10,976 -> 12,001, world 10,761 -> 11,773; the first parting moves
+        // 10758 -> 11773 (units, groups, guys, world).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10758, 10767, 12001, 11595, 11620, 10759, 10758, 10761, 10976, 12001, 12001, 10761,
+                11773, 11785, 12001, 11829, 11900, 11773, 11773, 11776, 12001, 12001, 12001, 11773,
             ],
             first: &[
-                ("units", (10758, Some(3571911988), 4050192838)),
-                ("builds", (10765, Some(752913576), 4145384587)),
-                ("ammo", (11532, Some(3838905373), 1089473870)),
-                ("deaths", (11620, Some(1), 1101797461)),
-                ("groups", (10759, Some(3085737864), 3675037744)),
-                ("guys", (10758, Some(531834374), 900473496)),
-                ("leaders", (10761, Some(3019282590), 533239838)),
-                ("cities", (10976, Some(1862637350), 1872467750)),
-                ("world", (10761, Some(2363316558), 1457412350)),
+                ("units", (11773, Some(1038475968), 2013427080)),
+                ("builds", (11785, Some(2436807073), 1412544423)),
+                ("ammo", (11813, Some(1), 3243576236)),
+                ("deaths", (11900, Some(1939868690), 3403229582)),
+                ("groups", (11773, Some(3710770378), 771022094)),
+                ("guys", (11773, Some(2446043121), 2645269709)),
+                ("leaders", (11776, Some(1006296501), 424009142)),
+                ("world", (11773, Some(2874017052), 856753072)),
             ],
             over: None,
         }),
