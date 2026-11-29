@@ -3222,7 +3222,10 @@ impl Sim {
                 if Some(o) == me || self.units[o].owner >= 8 {
                     return None;
                 }
-                if !self.units[o].alive() || !self.units[o].on_map {
+                // The dying host of a `kill_contents` is still active and
+                // on the map ([`MovementState::closing_host`], item 4836).
+                let live = self.units[o].alive() || self.movement.closing_host == Some(o);
+                if !live || !self.units[o].on_map {
                     return None;
                 }
                 let r = self.coll_size(o);

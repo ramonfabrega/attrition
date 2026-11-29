@@ -1938,6 +1938,15 @@ impl Sim {
             .filter(|&r| self.units[r].inside_unit == Some(boat) && self.units[r].alive())
             .collect();
         let bearing = self.units[boat].movement.heading;
+        // **The host is still on the map while they come out** (item 4836,
+        // `docs/COLLISION.md` §9.1): `Object::close` reaches here before
+        // its `remove_from_world` and before the slot's `flags & 1` clears,
+        // so `find_ordered_collision`'s chain walk still sees the boat and
+        // its `orders_x/y`. run1855b's packet on 6397: who=2's Transport
+        // Barge `2/144` (TI 320) refuses its captain `2/188`'s first
+        // candidate (9240, 18408), its ordered unit cell three rows off,
+        // and the Phalanx comes out at (9240, 18312).
+        let outer = self.movement.closing_host.replace(boat);
         for r in riders {
             // The loop re-reads `inside_down`'s head after each squad: a
             // rider an earlier pass took out, or killed, is not a head.
@@ -1947,6 +1956,7 @@ impl Sim {
             self.rider_come_out(r, boat, bearing);
             self.die_uber_quietly(r, boat);
         }
+        self.movement.closing_host = outer;
     }
 
     /// `Unit::die_uber(p, 0)@00606460`: the captain's `o_down` chain in
