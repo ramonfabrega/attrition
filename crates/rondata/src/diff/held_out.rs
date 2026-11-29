@@ -18499,21 +18499,19 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 11,773, guys 10,758 -> 11,773, leaders 10,761 -> 11,776, cities
         // 10,976 -> 12,001, world 10,761 -> 11,773; the first parting moves
         // 10758 -> 11773 (units, groups, guys, world).
+        // Item 4848 (`think_attack`'s stay-and-heal arm reads the heal
+        // clock, `5f5d1c`..`5f5d3f`): on 11772's tick who=1's damaged
+        // Catapult `1/68` (TI 265, land, `damage` 26, `healing` 20) at home
+        // stays in group 78 and searches, `near_o` 323 / `near_who` 2, as
+        // theirs (ours joined army 1's group 70 with a walk: group 70 `num`
+        // 72 / 71, `orders_x` 7368 / 14136). Every line 12,001 of 12,001:
+        // units 11,773, builds 11,785, ammo 11,829, deaths 11,900, groups
+        // 11,773, guys 11,773, leaders 11,776, world 11,773 -> 12,001; the
+        // row is whole.
         moved: Some(Score {
             states: 12001,
-            agreed: [
-                11773, 11785, 12001, 11829, 11900, 11773, 11773, 11776, 12001, 12001, 12001, 11773,
-            ],
-            first: &[
-                ("units", (11773, Some(1038475968), 2013427080)),
-                ("builds", (11785, Some(2436807073), 1412544423)),
-                ("ammo", (11813, Some(1), 3243576236)),
-                ("deaths", (11900, Some(1939868690), 3403229582)),
-                ("groups", (11773, Some(3710770378), 771022094)),
-                ("guys", (11773, Some(2446043121), 2645269709)),
-                ("leaders", (11776, Some(1006296501), 424009142)),
-                ("world", (11773, Some(2874017052), 856753072)),
-            ],
+            agreed: [12001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -19446,9 +19444,11 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
 /// whole (a release at a gone target takes a `graph_index`): 2 -> 3.
 /// Item 4592 made row 113 whole (a city's `vans` in the order the links
 /// were made): 3 -> 4. Item 4616 made row 13 whole to 12,000 (the
-/// probe marks the Farm seen before it attacks): 4 -> 5.
+/// probe marks the Farm seen before it attacks): 4 -> 5. Item 4848 made
+/// row 53 whole to 12,000 (a damaged unit at home with its heal clock
+/// running stays out of the army): 5 -> 6.
 #[cfg(test)]
-pub(crate) const HELD_OUT_SIXTH_LINE: (usize, usize) = (5, 8);
+pub(crate) const HELD_OUT_SIXTH_LINE: (usize, usize) = (6, 8);
 
 /// The sixth battery (item 4566): three seats, a team and a scripted human
 /// a row, recorded to [`SIXTH_FRAMES`].
