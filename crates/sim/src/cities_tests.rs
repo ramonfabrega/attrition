@@ -12934,6 +12934,63 @@ fn a_closing_first_library_hands_its_queue_to_the_next() {
     assert_eq!(sim.roster.muster[0].queued_by_type[0], 1);
 }
 
+/// **A library that finishes earlier in the table than the first takes
+/// its research queue** (`Build::new_library@00627fe0` at
+/// `Build::activate`'s head; item 4814, `docs/RECGAME.md` §13.3). Row 93's
+/// who=2 Library `2/2041` finishes on 7443 below `2/2045`: theirs' `queued`
+/// moves 0 -> 2 on 2041 and 2 -> 0 on 2045, the slots carried with their
+/// progress, and the source's slots left as they stood.
+#[test]
+fn a_library_finished_below_the_first_takes_its_queue() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    sim.tech[0].epoch[tech::Line::Civic as usize] = 2;
+    let (_, c0) = city_at(&mut sim, &t, 0, 6, 6);
+    let (_, c1) = city_at(&mut sim, &t, 0, 32, 32);
+    let early = sim.place_building(0, t.library, tile_pos(14, 6)).unwrap();
+    let late = sim.place_building(0, t.library, tile_pos(40, 32)).unwrap();
+    assert!(early < late, "placed in table order");
+    assert_eq!(sim.buildings[early].city, Some(c0));
+    assert_eq!(sim.buildings[late].city, Some(c1));
+    finish(&mut sim, late);
+    assert_eq!(
+        sim.first_library(0),
+        Some(late),
+        "the unbuilt one is not first"
+    );
+    let tech = sim.tech[0].queued.len().max(9);
+    sim.tech[0].queued.resize(tech + 2, 0);
+    let mut a = crate::cities::production::Item::tech_queued(tech, &[0; economy::RESOURCES]);
+    a.job_counter = 5900;
+    let b = crate::cities::production::Item::tech_queued(tech + 1, &[0; economy::RESOURCES]);
+    sim.buildings[late].queue.items.push(a);
+    sim.buildings[late].queue.items.push(b);
+    sim.tech[0].queued[tech] = 1;
+    sim.tech[0].queued[tech + 1] = 1;
+
+    finish(&mut sim, early);
+    assert_eq!(
+        sim.first_library(0),
+        Some(early),
+        "the earlier one is first now"
+    );
+    let q = &sim.buildings[early].queue.items;
+    assert_eq!(q.len(), 2, "the queue came to the new first library");
+    assert_eq!(
+        (q[0].tech, q[0].job_counter, q[1].tech),
+        (Some(tech), 5900, Some(tech + 1)),
+        "in order, progress kept"
+    );
+    let src = &sim.buildings[late].queue;
+    assert!(src.items.is_empty(), "the old first's count cleared");
+    assert_eq!(
+        src.vacated.iter().map(|i| i.tech).collect::<Vec<_>>()[..2],
+        [Some(tech), Some(tech + 1)],
+        "its slots keep their bytes"
+    );
+    assert_eq!(sim.tech[0].queued[tech], 1, "a hand-down moves no count");
+}
+
 /// **An unassimilated city's library adds no slot** (item 4489,
 /// `docs/AI.md` §102.2): `LeaderData::get_building_cities@006e06f0` counts
 /// a city only when it is live **and** `race == who`, then asks for an
