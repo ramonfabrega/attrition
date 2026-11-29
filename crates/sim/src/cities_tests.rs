@@ -8889,6 +8889,61 @@ fn a_gather_point_on_a_unit_that_dies_falls_to_the_ground_where_it_stood() {
     );
 }
 
+/// **A gather point on a unit that dies names its hot key's new leader**
+/// (item 4835, `docs/CLIENT_INPUT.md` §22.5): `HotKeyGroups::kill@00714e30`
+/// takes the dying unit out of each of its owner's slots that holds it, and
+/// the first slot left with members names the successor `find_leader`
+/// picks, so `Build::replace_gather@00622d10` keeps the point at action 3
+/// on that unit's number. run1844's `3/2047` on `3/139`, 17191.
+///
+/// Made to fail by `replace_gather`'s successor dropped (the point falls
+/// to the ground), or by the slot's `Group::kill` left out (the list keeps
+/// the dead number).
+#[test]
+fn a_gather_point_on_a_unit_that_dies_names_its_hot_key_s_new_leader() {
+    use crate::groups::hotkey::HotKeySlot;
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let citizen = sim.add_unit_type(citizen_type(t.village));
+    let b = sim.place_building(0, t.barracks, tile_pos(40, 40)).unwrap();
+    finish(&mut sim, b);
+    let a = spawn(&mut sim, 0, citizen, tile_pos(36, 36));
+    let other = spawn(&mut sim, 0, citizen, tile_pos(30, 36));
+    let at = |x, y, action| crate::cities::rally::GatherPoint {
+        pos: Pos::new(x, y),
+        action,
+    };
+    let (ao, oo) = (sim.units[a].index, sim.units[other].index);
+    sim.orders.hotkeys.insert(
+        1,
+        HotKeySlot {
+            who: 0,
+            num: 2,
+            list: vec![ao, oo],
+            off: vec![(5, 6), (7, 8)],
+            curr: vec![(0, 0), (1, 1)],
+            angles: vec![3, 4],
+            stamp: -1,
+            ..HotKeySlot::default()
+        },
+    );
+    sim.buildings[b].gather = vec![at(i32::from(ao), 0, 3)];
+    sim.die_with(a, 1);
+    assert_eq!(
+        sim.buildings[b].gather,
+        vec![at(i32::from(oo), 0, 3)],
+        "the point names the slot's new leader"
+    );
+    let s = sim.hotkey_slot(1).unwrap();
+    assert_eq!(
+        (s.num, s.list.clone(), s.off.clone(), s.angles.clone()),
+        (1, vec![oo], vec![(7, 8)], vec![4]),
+        "the dead number leaves the slot and the arrays shift down with it"
+    );
+    assert_eq!(s.stamp, sim.frame, "stamped with the frame");
+}
+
 /// **The gather point's command** (item 928, `docs/GOLDEN.md` §39,
 /// run312): `Group::action_gather_point` gives a training building one
 /// point, replaced by the next press and appended under `add_to_end`; the

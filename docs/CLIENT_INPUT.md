@@ -2190,9 +2190,17 @@ the slot the command names (§22.4).
   joining the target’s slot. Run1827 controls show that a retired member keeps its place and offsets. An append
   preserves the existing role bits. A duplicate or a full slot leaves the stamp and stored speeds alone.
   [Slot captures and controls](journal/2026-11-24-item-4646.md)
-- **The slot's remaining writers** include `HotKeyGroups::kill`, `find_group` (a
-  rename, `docs/GROUPS.md`), and whatever puts the capital in F1 before the first frame. A slot no hot key wrote reads
-  as `HotKeyGroups::clear` left it.
+- **A closing unit leaves its owner's slots** (item 4835, `Sim::hotkeys_kill`; *diff-backed* on run1844's 17192):
+  `HotKeyGroups::kill@00714e30`, from `Unit::close@0060ee50:288` for an owner below 8, runs each holding slot's
+  `Group::kill(o, who, 0, 1)@00714110`: a figure hands the call to its captain, the `o_down` chain goes first, the six
+  arrays shift down, `num` drops, the stamp is the frame (`Group::clear(-1)` at 0), and `speed`/`new_speed` are the new
+  leader's. A member whose `+0x80` equals the slot's id `k` (`HotKeyGroups::clear`'s) is cleared. The first slot left
+  with members names a successor (`list[0]` for buildings, else `find_leader`), and `Build::replace_gather` renames an
+  action-3 point on the dying unit's captain to the successor's captain rather than dropping it to the ground. Who=3's
+  Barracks `3/2047` held `(139, 3, 3)`; `3/139` (TI 230) closed on 17191 in hot key 1's slot 55, and theirs' 17192
+  reads `(107, 3, 3)`. Not carried: `disband` (`+0x28`) zeroed, and `update_name`, which is the interface's.
+- **The slot's remaining writers** include `find_group` (a rename, `docs/GROUPS.md`), and whatever puts the capital in
+  F1 before the first frame. A slot no hot key wrote reads as `HotKeyGroups::clear` left it.
 - **The screen group** (ctrl and a key with nothing selected) is not minted: its `x` and `y` are the camera's floats.
 - **The ctrl-and-shift arm** (`Group::action_hotkey`) and the plain key's recall of a group are the interface's and
   issue nothing; they are not built.

@@ -2836,7 +2836,12 @@ pub(crate) fn debug_builds(built: &Built, frame: i64) {
                 .iter()
                 .map(|p| format!("({},{},{})", p.pos.x, p.pos.y, p.action))
                 .collect();
-            eprintln!("  f{frame} B {}/{} gather {}", b.owner, b.index, g.join(" "));
+            eprintln!(
+                "  f{frame} B {}/{} gather {}",
+                b.owner,
+                b.index,
+                g.join(" ")
+            );
         }
     }
 }
