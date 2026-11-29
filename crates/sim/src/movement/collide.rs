@@ -3405,6 +3405,17 @@ impl Sim {
                 self.units[cap].combat.target, self.combat.retargets,
                 u8::try_from(x.collide_who).is_ok_and(|t| self.is_enemy(x.owner, t)), x.combat.mandatory
             );
+            if let Some(t) = self.units[cap].combat.target {
+                eprintln!(
+                    "PROBE4856   cap target active {} in_range {} in_range_margin {} pos {:?}",
+                    self.active(t), self.is_in_range(Obj::Unit(u), t),
+                    self.is_in_range_at_margin(Obj::Unit(u), x.pos, t, true), 0
+                );
+                if let Obj::Building(b) = t {
+                    let bb = &self.buildings[b];
+                    eprintln!("PROBE4856   building {} owner {} index {} ty {:?} pos {:?} alive {} active {}", b, bb.owner, bb.index, bb.ty, bb.pos, bb.alive, bb.active);
+                }
+            }
         }
 
         // Step 3: **the enemy ladder** (`docs/COMBAT.md` §48). Taken when
