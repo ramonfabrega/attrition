@@ -1,7 +1,7 @@
-# Every rondata release test timed alone, 2026-11-28, tools/suite_timings.py (tree 2cc16a15).
+# Every rondata release test timed alone, 2026-11-28, tools/suite_timings.py (tree 6d5bab4b).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 7,120 s over 2799 tests; --stale-only merged. Top 10 = 1489 s, top 30 = 2295, top 100 = 2938; 1169 tests under 1 s.
-# By module: held_out 1286 s / 196 tests, mapgen 687 s / 133 tests, sample 503 s / 48 tests, golden 363 s / 346 tests, audit 321 s / 124 tests.
+# Sum 7,151 s over 2809 tests; --stale-only merged. Top 10 = 1489 s, top 30 = 2295, top 100 = 2941; 1174 tests under 1 s.
+# By module: held_out 1307 s / 200 tests, mapgen 687 s / 133 tests, sample 512 s / 49 tests, golden 363 s / 346 tests, audit 321 s / 124 tests.
 216.02	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 211.47	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
 199.71	diff::held_out::tests::the_held_out_games_score_as_pinned
@@ -58,6 +58,7 @@
 9.41	mapgen::tests::great_lakes_s_values_are_the_traced_stream_and_7937_and_7945
 9.23	diff::persian_classical_pair::persian_classical_pair_first_parting
 9.07	diff::second::tests::run588_s_word_frame_is_widened_whole
+8.99	diff::sample::tests::the_sample_s_decoy_uses_the_stored_ally_mask_at_the_detector_boundary
 8.97	diff::dutch_word::run963c_s_word_frame_is_widened_whole
 8.92	diff::dutch_word::run917_dutch_closing_state
 8.88	diff::dutch_word::dutch_word_first_parting
@@ -82,6 +83,7 @@
 7.65	mapgen::tests::great_lakes_s_halfland_is_720_to_5012
 7.62	mapgen::tests::great_lakes_s_mask_is_the_traced_stream
 7.60	diff::roman_medieval_pair::roman_medieval_pair_s_road_search_on_3607_holds_node_for_node
+7.52	diff::held_out::tests::row_93_s_mg42_keeps_its_held_move_s_made_offset_on_run1799_s_ranges
 7.49	diff::golden::refusing_the_borrowed_frame_stream_does_not_move_great_lakes_word
 7.37	diff::audit::greek_classical_pair_corrections_change_nothing
 7.34	diff::british_classical_pair::british_classical_pair_run1316_s_closing_state
@@ -111,6 +113,7 @@
 6.21	diff::third_pair::run600_s_closing_frame_is_widened_whole
 6.20	diff::audit::dutch_medieval_pair_corrections_change_nothing
 6.19	diff::inca_word::inca_word_first_parting
+6.16	diff::held_out::tests::row_93_s_new_library_takes_the_first_s_queue_on_run1799_s_ranges
 6.09	diff::lakota_pair::run882_s_word_frame_is_widened_whole
 6.09	diff::inca_word::run969b_inca_closing_state
 6.08	diff::diplomacy_take::run1629_s_word_is_pinned_as_found
@@ -208,6 +211,7 @@
 4.79	diff::held_out::tests::row_93_s_flak_rolls_the_reload_idle_on_its_order_s_target_on_run1799_s_ranges
 4.77	diff::coverage_pair::run1075_s_garrison_counts_part_by_the_record
 4.77	mapgen::tests::himalayas_s_troughs_are_894_and_the_start_dump_s_grid
+4.71	diff::held_out::tests::row_93_s_scout_car_at_the_map_s_edge_takes_no_soft_one_shot_on_run1799_s_ranges
 4.71	diff::lakota_pair::run883_s_closing_frame_is_widened_whole
 4.69	diff::lakota_pair::lakota_pair_first_parting
 4.68	diff::checksum_lines::packets::korean_classical_pair_packets
@@ -519,6 +523,7 @@
 2.97	diff::roman_medieval_pair::roman_medieval_pair_the_long_s_stride_walks_back_from_5582
 2.97	diff::second::tests::run523_s_word_frame_is_widened_whole
 2.96	diff::spanish_east_word::run993c_s_word_frame_is_widened_whole
+2.96	diff::held_out::tests::row_93_s_scout_car_fires_at_its_head_order_s_target_on_run1799_s_ranges
 2.95	diff::german_industrial_pair::german_industrial_pair_run1354_s_closing_window_is_widened_whole
 2.95	diff::held_out::tests::row_83_s_site_that_goes_back_keeps_the_village_s_shared_tiles_on_run1784_s_ranges
 2.94	diff::coverage_pair::run716_s_word_frame_is_widened_whole
@@ -2125,6 +2130,8 @@
 0.44	diff::american_modern_pair::american_modern_pair_an_american_airbase_pays_a_bomber_in_the_modern_age
 0.44	diff::spanish_modern_pair::spanish_modern_pair_captures_say_their_lobby
 0.44	diff::inca_classical_pair::inca_classical_pair_captures_say_their_lobby
+0.43	rules_section::tests::the_rules_bytes_from_the_install_are_counted
+0.43	recgame::tests::what_a_donor_lends_is_classed_across_the_recordings_on_disk
 0.43	diff::french_enlightenment_pair::french_enlightenment_pair_captures_say_their_lobby
 0.42	diff::russian_gunpowder_pair::russian_gunpowder_pair_captures_say_their_lobby
 0.42	diff::army::tests::run29_s_navy_slot_table_is_reproduced_from_the_install_s_own_spacing
@@ -2312,6 +2319,7 @@
 0.13	diff::army::tests::run22_s_two_armies_are_init_s_records_with_the_ring_search_s_muster_cells
 0.13	diff::japanese_gunpowder_pair::japanese_gunpowder_pair_is_no_other_lobby
 0.13	artdata::tests::the_pieces_decode
+0.12	rules_section::tests::the_types_stretch_walks_by_index
 0.12	input::tests::every_recorded_pause_holds_its_frame
 0.12	diff::floors::tests::the_widening_behind_each_pinned_word_exists
 0.12	diff::roman_classical_pair::roman_classical_pair_is_no_other_lobby
@@ -2365,6 +2373,7 @@
 0.04	diff::harness::tests::great_lakes_s_word_draws_are_a_road_search_and_8186_spends_none
 0.04	diff::spanish_gunpowder_pair::spanish_gunpowder_pair_is_no_other_lobby
 0.04	diff::held_out::tests::the_sixth_s_files_carry_the_declared_seats_team_and_orders
+0.04	pdb::tests::the_constants_layout_reads_from_the_install_s_pdb
 0.03	capture::archive::tests::excessive_expansion_is_bounded_and_wrong_logical_length_is_rejected
 0.03	ledger::tests::a_comparison_gated_on_both_sides_says_which_side_is_quiet
 0.03	diff::floors::tests::a_golden_widening_s_window_reaches_its_trace_s_end
@@ -2718,9 +2727,10 @@
 0.01	gamelog::tests::figure_angles_keep_the_first_valid_tag_and_require_all_four_slots
 0.01	trace::card::tests::a_draw_s_stream_reads_back
 0.01	diff::held_out::tests::the_handoff_s_unseated_rows_stand_in_the_seats_order
-0.01	diff::held_out::tests::a_row_one_line_from_whole_is_read_first_and_the_rest_by_first_parting
+0.01	diff::held_out::tests::a_row_one_line_from_whole_is_read_first_and_the_rest_by_states_short
 0.01	checksum::fields::tests::an_ammo_range_parts_on_its_named_word
 0.01	checksum::playback::window::tests::the_pairing_names_a_side_s_own_range_and_a_parted_one
+0.01	rules_section::tests::the_marker_strings_hash_as_internal_strings_says
 0.00	gamelog::tests::scalar_reads_keep_first_values_and_record_the_requested_names
 0.00	diff::held_out::tests::the_seventh_s_files_are_minted
 0.00	diff::held_out::tests::the_handoff_s_open_parity_held_out_lines_are_the_pinned_scores

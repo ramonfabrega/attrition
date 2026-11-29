@@ -1509,8 +1509,11 @@ record below.
 **2026-11-28, Fable — readings-1128's Work A, 27 rows.** Nine second
 readings settle the settlement's six readings and three predicates;
 twenty code-changing rows are ratified and open, in
-`2026-11-28-readings-1128.md` (DECISIONS 162 §4). A lane that builds
-one strikes its row there with the commit and the value diff.
+`2026-11-28-readings-1128.md` (DECISIONS 162 §4). ~~A lane that builds
+one strikes its row there with the commit and the value diff.~~ No lane
+reads a ledger: item 4797 built one of the twenty and its journal did
+not name it. The pass strikes a built row, by a grep of each open
+row's site on the tip (DECISIONS 163 §5); 19 stand open.
 
 What is owed a Fable pass, as of 2026-08-26. Ratification runs in batches
 over this list rather than gating each mechanic on a pass of its own

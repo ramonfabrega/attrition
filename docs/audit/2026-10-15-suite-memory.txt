@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-11-28, tools/suite_timings.py (tree 2cc16a15).
+# Every rondata release test's peak resident set alone, 2026-11-28, tools/suite_timings.py (tree 6d5bab4b).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5304	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 3662	diff::start::tests::every_lobby_s_start_built_from_its_choices
@@ -1858,6 +1858,7 @@
 254	diff::checksum_lines::packets::korean_word_packets
 254	diff::japanese_word::japanese_word_is_no_other_lobby
 253	diff::maya_word::maya_word_is_no_other_lobby
+252	rules_section::tests::the_rules_bytes_from_the_install_are_counted
 252	diff::audit::russian_word_corrections_change_nothing
 249	diff::build::tests::the_templates_give_the_packet_s_solid_cells
 248	diff::checksum_lines::packets::every_packet_is_wired_to_its_game_or_named
@@ -1961,6 +1962,7 @@
 156	diff::minted::what_the_toggle_does_on_our_walk
 155	diff::minted::the_right_pressed_script_against_the_boxed_playback_parts
 155	diff::checksum_lines::the_cities_line_is_the_original_s_range_by_range
+154	pdb::tests::the_constants_layout_reads_from_the_install_s_pdb
 154	diff::minted::what_the_come_out_does_on_our_walk
 154	diff::minted::the_buildmasked_game_s_round_in_flight_is_the_packet_s
 153	diff::minted::the_rallied_game_s_round_in_flight_is_the_packet_s
@@ -1974,6 +1976,7 @@
 147	lobby::tests::a_bent_page_parts_the_east_indies_start
 143	diff::unit::tests::the_suspend_s_stamp_is_a_48_grid_manhattan_on_every_capture
 142	diff::checksum_frames::the_hook_s_values_are_the_printed_record_s
+141	diff::sample::tests::the_sample_s_decoy_uses_the_stored_ally_mask_at_the_detector_boundary
 139	diff::sample::tests::the_sample_s_new_scout_keeps_the_rally_order_with_the_queue_flag_clear
 139	diff::sample::tests::the_sample_s_chariot_reuses_the_merchants_figure_slots
 138	diff::sample::tests::the_sample_s_defensive_unit_keeps_its_post_when_it_returns_fire
@@ -2021,6 +2024,7 @@
 118	diff::sample::tests::the_sample_s_shortened_gather_list_keeps_its_recorded_allocation
 118	checksum::tests::run1100_s_records_are_read_whole
 118	diff::sample::tests::the_sample_s_senator_and_crew_match_the_recorded_city_exit
+117	recgame::tests::what_a_donor_lends_is_classed_across_the_recordings_on_disk
 117	lobby::tests::the_page_s_harness_lobby_builds_the_built_start
 117	diff::minted::the_followed_minted_packages_round_trip
 117	diff::diplomacy_take::run1645_s_word_is_pinned_as_found
@@ -2079,6 +2083,7 @@
 76	diff::setup::tests::a_leader_s_opening_units_are_its_own_nation_s
 75	input::tests::the_order_kinds_on_disk
 75	recgame::tests::what_our_file_borrows_is_constant_for_one_lobby_s_options
+74	rules_section::tests::the_types_stretch_walks_by_index
 73	checksum::playback::tests::the_short_window_game_agrees_through_its_closing_state
 73	diff::held_out::tests::row_53_s_dromon_looses_from_its_figure_s_own_point_on_run1847_s_ranges
 72	diff::held_out::tests::row_83_s_site_that_goes_back_keeps_the_village_s_shared_tiles_on_run1784_s_ranges
@@ -2090,6 +2095,7 @@
 71	diff::held_out::tests::row_63_s_fort_pick_walks_the_fort_records_on_run1782
 71	diff::held_out::tests::row_28_s_round_at_the_capital_on_run1820_s_ranges
 71	diff::held_out::tests::row_133_s_general_bleeds_on_hostile_ground_on_run1797
+70	diff::held_out::tests::row_93_s_new_library_takes_the_first_s_queue_on_run1799_s_ranges
 70	diff::held_out::tests::row_133_s_wonder_site_counts_a_rival_s_running_clock_on_run1797
 70	diff::held_out::tests::row_93_s_followers_take_their_captain_s_head_attack_on_run1799_s_ranges
 70	diff::held_out::tests::row_53_s_archers_drop_the_dromon_off_their_shore_on_run1847_s_ranges
@@ -2104,6 +2110,7 @@
 70	diff::held_out::tests::row_83_s_biplane_and_row_48_s_javelins_leave_where_theirs_do_on_their_ranges
 70	diff::held_out::tests::row_93_s_bazooka_collides_with_a_wreck_at_its_corner_on_run1799_s_ranges
 70	diff::held_out::tests::row_133_s_mlrs_drops_its_chase_on_run1797_s_ranges
+70	diff::held_out::tests::row_93_s_mg42_keeps_its_held_move_s_made_offset_on_run1799_s_ranges
 69	diff::held_out::tests::row_88_s_tower_seats_a_sixth_citizen_at_its_owners_garrison_level_on_run1846_s_ranges
 69	diff::held_out::tests::row_93_s_supply_wagon_stands_off_its_head_order_s_target_on_run1799_s_ranges
 69	diff::held_out::tests::row_83_s_commando_keeps_its_sniper_on_the_dead_riflemen_s_captain_on_run1784_s_ranges
@@ -2117,6 +2124,7 @@
 69	diff::held_out::tests::row_133_s_jet_fighter_banks_away_from_the_helicopter_under_its_nose_on_run1797
 69	diff::held_out::tests::row_133_s_aa_gun_bears_on_a_target_slot_off_the_map_on_run1797
 69	diff::held_out::tests::row_93_s_volksgrenadiers_chase_their_head_order_s_target_on_run1799_s_ranges
+69	diff::held_out::tests::row_93_s_scout_car_at_the_map_s_edge_takes_no_soft_one_shot_on_run1799_s_ranges
 68	diff::held_out::tests::row_93_s_flamethrowers_hold_the_one_attack_their_search_finds_on_run1799_s_ranges
 68	diff::held_out::tests::row_93_s_flak_rolls_the_reload_idle_on_its_order_s_target_on_run1799_s_ranges
 68	diff::held_out::tests::row_133_s_burned_assault_infantry_lies_on_its_scorched_body_on_run1797
@@ -2127,6 +2135,7 @@
 68	diff::held_out::tests::row_93_s_siege_order_walks_its_point_on_run1799_s_ranges
 68	diff::held_out::tests::row_28_s_round_on_run1821_s_ranges
 68	diff::held_out::tests::row_133_s_building_fires_from_its_own_height_on_run1797
+68	diff::held_out::tests::row_93_s_scout_car_fires_at_its_head_order_s_target_on_run1799_s_ranges
 67	diff::held_out::tests::row_93_s_marchers_measure_their_overreach_to_their_order_s_target_on_run1799_s_ranges
 67	diff::held_out::tests::row_93_s_army_slides_by_the_taker_s_form_id_on_run1799_s_ranges
 67	diff::held_out::tests::row_93_s_howitzer_takes_the_unbuilt_city_mandatory_on_run1799_s_ranges
@@ -2327,6 +2336,7 @@
 15	capture::indexed::tests::replay_setup_preserves_late_lookups_fields_and_roots
 15	diff::order::tests::an_animal_more_than_0x180_from_its_order_hurries_by_three_halves
 15	gamelog::tests::initial_dump_seed_fills_only_an_absent_preamble
+15	rules_section::tests::the_marker_strings_hash_as_internal_strings_says
 14	typesdump::tests::reads_types_and_the_table_from_a_small_dump
 14	diff::floors::tests::the_widening_behind_each_pinned_word_exists
 14	diff::floors::tests::a_closed_ai_word_names_its_endpoint_and_an_open_one_its_window
@@ -2435,7 +2445,7 @@
 6	golden::tests::an_issuer_line_naming_a_missing_object_is_refused_whole
 6	artdata::tests::the_minimap_colours_are_read
 5	diff::held_out::tests::the_handoff_s_unseated_rows_stand_in_the_seats_order
-5	diff::held_out::tests::a_row_one_line_from_whole_is_read_first_and_the_rest_by_first_parting
+5	diff::held_out::tests::a_row_one_line_from_whole_is_read_first_and_the_rest_by_states_short
 5	diff::held_out::tests::a_held_pin_fails_on_its_whole_lines_and_first_parting_alone
 5	diff::audit::the_closed_form_owes_the_same_audits
 5	diff::floors::tests::the_closed_form_is_every_row_whole

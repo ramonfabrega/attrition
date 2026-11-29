@@ -1,6 +1,6 @@
-# Every rondata release test's CPU alone, 2026-11-28, tools/suite_timings.py (tree 2cc16a15).
+# Every rondata release test's CPU alone, 2026-11-28, tools/suite_timings.py (tree 6d5bab4b).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 8,368 CPU-seconds and 170.17e12 instructions over 2799 tests; the host's load 3.1 at the start and 2.8 at the end.
+# Sum 8,395 CPU-seconds and 170.72e12 instructions over 2809 tests; the host's load 4.8 at the start and 8.2 at the end.
 678.60	11859.81	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 340.78	6474.38	free::ages::the_draw_list_across_the_ages_resolves
 211.18	4446.25	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
@@ -206,10 +206,12 @@
 6.66	157.79	diff::harness::tests::run58_s_five_thousand_frames_stand_where_the_original_s_do
 6.64	170.73	diff::diplomacy_take::run1628_s_good_deeds_part_without_the_tributes
 6.63	151.39	diff::harness::tests::run123_s_word_frame_is_widened_whole
+6.51	128.93	diff::sample::tests::the_sample_s_decoy_uses_the_stored_ally_mask_at_the_detector_boundary
 6.43	129.53	diff::audit::british_classical_pair_corrections_change_nothing
 6.42	135.28	diff::aztec_ancient_pair::aztec_ancient_pair_the_long_s_stride_walks_back_from_8716
 6.26	170.64	diff::diplomacy_take::run1628_s_good_deeds_are_the_french_answer
 6.14	128.34	diff::inca_word::inca_word_first_parting
+6.08	126.91	diff::held_out::tests::row_93_s_new_library_takes_the_first_s_queue_on_run1799_s_ranges
 6.05	128.82	diff::inca_word::run969b_inca_closing_state
 6.04	131.00	diff::harness::tests::run136_s_word_frame_is_widened_whole
 6.03	124.41	diff::third_pair::run600_s_closing_frame_is_widened_whole
@@ -225,6 +227,7 @@
 5.65	119.52	diff::third_pair::run662_s_word_frame_is_widened_whole
 5.59	101.14	diff::lakota_pair::run882_s_word_frame_is_widened_whole
 5.58	117.67	diff::third_pair::run658_dates_the_gap_before_17171
+5.57	114.43	diff::held_out::tests::row_93_s_mg42_keeps_its_held_move_s_made_offset_on_run1799_s_ranges
 5.52	103.01	diff::greek_medieval_pair::greek_medieval_pair_run1380b_s_word_frame_is_widened_whole
 5.51	101.17	diff::audit::dutch_medieval_pair_corrections_change_nothing
 5.50	106.18	diff::lakota_pair::run881_s_word_frame_is_widened_whole
@@ -278,6 +281,7 @@
 4.75	100.15	diff::bantu_word::bantu_word_first_parting
 4.74	105.38	diff::coverage_pair::run1075_s_garrison_counts_part_by_the_record
 4.69	98.20	diff::second::tests::run585_s_word_frame_is_widened_whole
+4.69	94.93	diff::held_out::tests::row_93_s_scout_car_at_the_map_s_edge_takes_no_soft_one_shot_on_run1799_s_ranges
 4.68	99.07	diff::lakota_pair::run883_s_closing_frame_is_widened_whole
 4.68	109.62	diff::diplomacy_take::run1646_walks_to_its_word_at_difficulty_4
 4.66	97.01	diff::lakota_pair::lakota_pair_first_parting
@@ -467,6 +471,7 @@
 2.96	53.25	diff::coverage_pair::run1075_s_garrison_window_is_widened_whole
 2.96	63.29	diff::spanish_word::run958f_s_word_frame_is_widened_whole
 2.96	55.50	diff::held_out::tests::row_88_s_despot_pushed_onto_army_3_s_emptied_slot_moves_that_record_on_run1846_s_ranges
+2.95	61.39	diff::held_out::tests::row_93_s_scout_car_fires_at_its_head_order_s_target_on_run1799_s_ranges
 2.94	60.23	diff::roman_medieval_pair::roman_medieval_pair_the_long_s_stride_walks_back_from_5582
 2.94	62.88	diff::held_out::tests::row_83_s_site_that_goes_back_keeps_the_village_s_shared_tiles_on_run1784_s_ranges
 2.93	50.29	diff::german_modern_pair::german_modern_pair_run1422_s_closing_frame_is_widened_whole
@@ -2103,6 +2108,7 @@
 0.43	9.99	diff::maya_ancient_pair::maya_ancient_pair_captures_say_their_lobby
 0.43	9.86	diff::persian_medieval_pair::persian_medieval_pair_captures_say_their_lobby
 0.43	8.41	diff::held_out::tests::row_23_s_setup_claims_oil_under_the_colonized_limit_on_run1781_s_ranges
+0.42	7.76	rules_section::tests::the_rules_bytes_from_the_install_are_counted
 0.42	9.09	diff::american_modern_pair::american_modern_pair_an_american_airbase_pays_a_bomber_in_the_modern_age
 0.42	9.96	diff::inca_classical_pair::inca_classical_pair_captures_say_their_lobby
 0.42	8.98	diff::build::tests::run80_s_gem_widens_the_ai_s_border_by_forty_three_cells
@@ -2118,6 +2124,7 @@
 0.40	8.92	diff::held_out::tests::row_133_s_computer_offers_no_nuke_at_an_enemy_researching_the_shield_on_run1797_s_ranges
 0.39	9.11	diff::american_information_pair::american_information_pair_an_american_aircraft_costs_a_fifth_less
 0.39	8.16	diff::german_modern_pair::german_modern_pair_captures_say_their_lobby
+0.39	7.21	recgame::tests::what_a_donor_lends_is_classed_across_the_recordings_on_disk
 0.38	8.67	diff::american_industrial_pair::american_industrial_pair_captures_say_their_lobby
 0.38	9.33	diff::army::tests::run31_s_anchor_marches_to_a_point_its_own_offset_says_is_the_click
 0.38	9.33	diff::army::tests::run31_s_human_group_move_is_thirty_six_figures_of_two_categories
@@ -2307,6 +2314,7 @@
 0.11	2.66	diff::roman_classical_pair::roman_classical_pair_is_no_other_lobby
 0.11	1.79	recgame::tests::a_recording_cut_before_finalize_keeps_its_partial_record
 0.11	2.05	input::tests::every_recorded_pause_holds_its_frame
+0.11	1.84	rules_section::tests::the_types_stretch_walks_by_index
 0.10	2.58	diff::chinese_medieval_pair::chinese_medieval_pair_is_no_other_lobby
 0.10	1.33	diff::floors::tests::a_closed_ai_word_names_its_endpoint_and_an_open_one_its_window
 0.10	1.29	diff::floors::tests::the_widening_behind_each_pinned_word_exists
@@ -2360,6 +2368,7 @@
 0.02	0.66	diff::leader::tests::run111_s_block_9381_list_is_make_me_s_from_four_offers
 0.02	0.26	diff::slots::no_dumped_record_is_linked_by_its_number_alone
 0.02	0.36	ledger::tests::a_comparison_gated_on_both_sides_says_which_side_is_quiet
+0.02	0.35	pdb::tests::the_constants_layout_reads_from_the_install_s_pdb
 0.01	0.26	artdata::tests::a_building_s_addon_subject_matches_without_case
 0.01	0.35	artdata::tests::a_pivot_restriction_binds_by_graph_whatever_its_case
 0.01	0.34	artdata::tests::every_turn_slot_names_a_looping_file
@@ -2796,7 +2805,8 @@
 0.00	0.03	gamelog::tests::figure_angles_keep_the_first_valid_tag_and_require_all_four_slots
 0.00	0.03	gamelog::tests::scalar_reads_keep_first_values_and_record_the_requested_names
 0.00	0.03	trace::card::tests::a_draw_s_stream_reads_back
-0.00	0.03	diff::held_out::tests::a_row_one_line_from_whole_is_read_first_and_the_rest_by_first_parting
+0.00	0.03	diff::held_out::tests::a_row_one_line_from_whole_is_read_first_and_the_rest_by_states_short
 0.00	0.03	diff::held_out::tests::the_handoff_s_unseated_rows_stand_in_the_seats_order
 0.00	0.03	checksum::fields::tests::an_ammo_range_parts_on_its_named_word
 0.00	0.03	checksum::playback::window::tests::the_pairing_names_a_side_s_own_range_and_a_parted_one
+0.00	0.04	rules_section::tests::the_marker_strings_hash_as_internal_strings_says

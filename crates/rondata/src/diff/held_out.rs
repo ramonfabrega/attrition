@@ -14458,7 +14458,7 @@ pub(crate) mod tests {
 
     /// An open row as the seats read it: its battery's ordinal, its row,
     /// the lines it parts on now and its first parting.
-    type OpenRow = (&'static str, usize, usize, i32);
+    type OpenRow = (&'static str, usize, usize, i32, i32);
 
     /// Every row of an open battery that is not whole, off the pins.
     fn open_rows() -> Vec<OpenRow> {
@@ -14470,7 +14470,7 @@ pub(crate) mod tests {
                 let s = p.moved.unwrap_or(p.found);
                 let parted = s.agreed.iter().filter(|&&a| a != s.states).count();
                 if let Some(first) = s.first.iter().map(|f| f.1.0).min() {
-                    rows.push((ordinal, h.row, parted, first));
+                    rows.push((ordinal, h.row, parted, first, s.states as i32 - first));
                 }
             }
         }
@@ -14511,14 +14511,18 @@ pub(crate) mod tests {
     }
 
     /// Where the queue's unseated row items stand out of the seats' order
-    /// (DECISIONS 147, 152 §1, 153 §2, 157 §2): a game one line from whole
-    /// first, then the lowest first parting. Each answer names the item to
-    /// move and the one it goes before.
+    /// (DECISIONS 147, 152 §1, 153 §2, 157 §2, 163 §2): a game one line
+    /// from whole first, then the game with the fewest states between its
+    /// first parting and its last state. Until the pass of 2026-11-28,
+    /// second, the rest stood by lowest first parting, which seats the
+    /// game furthest from whole: fifteen row landings bought 7,128 states
+    /// and no game, with row 48 left 484 states short and listed last.
+    /// Each answer names the item to move and the one it goes before.
     fn out_of_seat_order(queue: &str, rows: &[OpenRow]) -> Vec<String> {
         let key = |ordinal: &str, row: usize| {
             rows.iter()
                 .find(|r| r.0 == ordinal && r.1 == row)
-                .map(|r| (r.2 != 1, r.3))
+                .map(|r| (r.2 != 1, r.4))
         };
         let items: Vec<(String, (bool, i32))> = unseated_row_items(queue)
             .into_iter()
@@ -14530,7 +14534,7 @@ pub(crate) mod tests {
                 let why = if !k.0 && kb.0 {
                     "one line from whole".to_string()
                 } else {
-                    format!("parting first on {}, before {}", k.1, kb.1)
+                    format!("{} states short of its end, fewer than {}", k.1, kb.1)
                 };
                 out.push(format!("item {name}, {why}, goes before item {before}"));
             }
@@ -14539,12 +14543,12 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_row_one_line_from_whole_is_read_first_and_the_rest_by_first_parting() {
+    fn a_row_one_line_from_whole_is_read_first_and_the_rest_by_states_short() {
         let rows: &[OpenRow] = &[
-            ("sixth", 133, 11, 2677),
-            ("sixth", 93, 11, 2965),
-            ("seventh", 88, 11, 3033),
-            ("seventh", 148, 1, 10879),
+            ("sixth", 133, 11, 2677, 3408),
+            ("sixth", 93, 11, 2965, 9036),
+            ("seventh", 88, 11, 3033, 8968),
+            ("seventh", 148, 1, 10879, 1122),
         ];
         // The handoff of 2026-11-25 as found: row 148 last, by first parting.
         let found = "4669. **Parity held out, sixth: row 133's units from 2677** (a rules item, \
@@ -14565,17 +14569,28 @@ pub(crate) mod tests {
             "row 148 from units 10879** (a rules item, whole; the chain's)",
         );
         assert!(out_of_seat_order(&seated, rows).is_empty());
-        // A lower first parting behind a higher one is named too.
-        let swapped = "4668. **Parity held out, seventh: row 88's units from 3033** (a rules \
-                       item, whole; unseated)\n\
-                       4657. **Parity held out, sixth: row 93's units from 2965, one term** (a \
-                       rules item, whole; unseated)\n";
+        // A game nearer its end behind one further from it is named too:
+        // row 88 parts later than row 93 and stands 68 states nearer whole.
+        let swapped = "4657. **Parity held out, sixth: row 93's units from 2965, one term** (a \
+                       rules item, whole; unseated)\n\
+                       4668. **Parity held out, seventh: row 88's units from 3033** (a rules \
+                       item, whole; unseated)\n";
         assert_eq!(
             out_of_seat_order(swapped, rows),
             [
-                "item 4657 (sixth, row 93), parting first on 2965, before 3033, goes before item 4668 (seventh, row 88)"
+                "item 4668 (seventh, row 88), 8968 states short of its end, fewer than 9036, goes before item 4657 (sixth, row 93)"
             ]
         );
+        // The order is not the first parting's: row 133 parts first and
+        // stands nearest its end, so the two orders agree on it, and the
+        // file as the old rule had it (133, 93, 88) is red on row 88 alone.
+        let by_parting = "4669. **Parity held out, sixth: row 133's units from 2677** (a rules \
+                          item, whole; unseated)\n\
+                          4657. **Parity held out, sixth: row 93's units from 2965** (a rules \
+                          item, whole; unseated)\n\
+                          4668. **Parity held out, seventh: row 88's units from 3033** (a rules \
+                          item, whole; unseated)\n";
+        assert_eq!(out_of_seat_order(by_parting, rows).len(), 1);
         // A seam's item and the sample's are no row's, and are not ordered.
         let other = "4656. **The seam `pivot::offset_at_unpinned` on row 133** (a rules item, \
                      whole; unseated)\n";
@@ -14601,7 +14616,8 @@ pub(crate) mod tests {
         assert!(
             out.is_empty(),
             "docs/QUEUE.md lists its unseated `Parity held out` items in the order a freed seat \
-             takes them, a game one line from whole first and then by first parting \
+             takes them, a game one line from whole first and then the fewest states short \
+             of its end \
              (`diff::held_out::open_rows`); move the paragraph:\n{}",
             out.join("\n")
         );

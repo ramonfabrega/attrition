@@ -211,6 +211,12 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// its first parting on 8641. `merchant_fire_proj` on row 48 is entered
 /// seven times from 8434, 207 states before that parting, by no whole
 /// row (item 4794); row 88's hook stands from 10703, 5,818 past its own.
+/// **(48, 9) on `6d5bab4b3`** (the pass of 2026-11-28, second): fifteen
+/// landings walked five rows. Row 48 fires nine such rounds, the first on
+/// state 11517, which is its first parting (ammo: `launch_x`, `launch_y`
+/// and `sz` apart), so the row's leaf is a piece with no launch row (item
+/// 4820). Row 88 enters `dead_zone_projection` once, on 11660, 6,770 past
+/// its own parting on 4890.
 const FALLBACK: [(&str, &[(usize, u64)]); 7] = [
     ("first", &[]),
     ("second", &[]),
@@ -218,7 +224,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 7] = [
     ("fourth", &[]),
     ("fifth", &[]),
     ("sixth", &[]),
-    ("seventh", &[(48, 4)]),
+    ("seventh", &[(48, 9)]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {

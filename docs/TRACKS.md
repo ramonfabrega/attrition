@@ -73,17 +73,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **save and replay** | a game saved as seed plus orders, replayable here and written back into the original's recorded-game container | a saved game replays to the same hash; the original replays one of ours | the diff suite; the original on the capture lane | **step 3 stands** (`Recording:`): every recording on disk round-trips, and the original plays our order-free file for 24,000 of 24,000 frames (4058, run1560) |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-11-23, second, are in their records under `docs/audit/` (entries 152 to 155).
-
-**At the pass of 2026-11-23, third** (entry 156): **checksum** — parity 50 of 63 (the seventh folded on its eight rows; its row 28
-whole, item 4630); the sample as it stood, leaders 7502, draws 7613; parity held out 8, 8, 8, 8, 6, 4 and 2 of 8 now, the seventh's
-reach 60 % and 86 % inside its first 6,001 states; thirteen row landings bought 43 states each, 313 of the 553 on three that built
-launch points a probe had already listed, so an item an instrument has named is seated before a row's next word: the seam
-`attack_ground_aim`, entered by five open rows and no whole one (item 4608), and the pieces with no bay, 1,796 rounds on four rows
-(item 4618); the near-end rank goes on its own bet; row 128 stands one line from whole (item 4635); a take in flight is not scored;
-the packets' lines 951 of 1,053; **orders** — whole by its counters; **renderer** — the fog, its blips and the selection ring drawn
-on run1814b (items 4612 to 4629); the client's seat takes the capital's ground, the Farm's plots and the buildings' plates (item
-4636); the archives are compressed one tree at a time.
+Earlier passes' paragraphs, 2026-11-22 to 2026-11-23, third, are in their records under `docs/audit/` and in entries 152 to 156.
 
 **At the pass of 2026-11-25** (entry 157): **checksum** — parity 51 of 63 (the seventh's row 128 whole, item 4635); the sample
 parts first on units 10653, draws 11488 (the settlement of 2026-11-24, Astra's branch); parity held out 8, 8, 8, 8, 6, 4 and 3 of 8
@@ -137,6 +127,15 @@ every site (item 4797, row 93's five landings for 27 states), and row 48's Merch
 ratified, twenty code-changing rows open on a ledger; the packets' lines 960 of 1,053; **orders** — whole by its counters; **renderer**
 — the ring at 483 pieces (item 4781); **start** — every lobby starts from the install alone (item 4780); the client's seat takes the
 recording from the install alone, then a whole game from the page on each map (items 4798, 4799).
+
+**At the pass of 2026-11-28, second** (entry 163): **checksum** — parity 57 of 63, unmoved; the sample parts first on units and leaders
+16178, draws 16263; parity held out 8, 8, 8, 8, 8, 5 and 6 of 8 now; fifteen row landings bought 7,128 states and no game (rows 93, 48, 53
+and 88 to 7888, 11517, 6332 and 4890), and the six open games stand 23,139 states short; the seats' order is the fewest states short of
+the end, held by the guard, and rows 48 and 133 take the parity seats, 484 and 896 short (items 4820, 4792); a lister lists the crate
+(item 4797's was fenced to three directories and the next landing found the read in a fourth); rows 93 and 88 part on one bit, the
+economy's dirty flag (item 4817); the readings' ledger stands at 19 open, struck by the pass; the packets' lines 960 of 1,053;
+**orders** — whole by its counters; **start** — a whole game walks from the page on 15 of 15 maps (item 4799), and the recording's rules
+section is built from the install for 544,962 of 1,024,660 bytes (items 4798 to 4811); the client's seat takes the techs (item 4816).
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

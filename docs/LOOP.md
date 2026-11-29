@@ -572,12 +572,15 @@ five before stop on 6,000, its human scripted (DECISIONS 152 §4: the
 sample parts past the end of every held-out game; Ramon, 2026-11-22);
 the seventh (rows 8 to 148) when the sixth reads 4 of 8 (DECISIONS 153
 §6), its human ordering through the game (154 §7; item 4600); the
-eighth (rows 18 to 158) when the seventh reads 4 of 8 (DECISIONS 155 §2). **The seats go by first parting** (DECISIONS 153 §2): a game one
-line or one field from whole first, then the lowest first
-parting, the sample sorted with the rows and holding no seat of its own; a landing
-on a row that parted early bought 732 states and one deep in a game
-about 190, whoever's game it was (the rank entry 155 §4 gave a row
-near its end went on its own bet, 156 §4). **The queue's unseated row items
+eighth (rows 18 to 158) when the seventh reads 4 of 8 (DECISIONS 155 §2). **The seats go by states short of the end** (DECISIONS 163 §2; by first parting before it, 153 §2): a game one
+line or one field from whole first, then the game with the fewest states
+between its first parting and its last state, the sample on the chain's seat and outside the order. The
+first-parting order seats the game furthest from whole: fifteen row landings
+on 2026-11-28 bought 7,128 states and no game, a row that parted deep buying
+as much a landing as one that parted early (575 against 610, where 153 §2
+had read 190 against 732), and the headline counts games (the rank entry
+155 §4 gave a row near its end went on a two-landing bet, 156 §4; this
+order is scored at the next pass by the games that came whole). **The queue's unseated row items
 stand in that order, and a guard holds the file to it**
 (`the_handoff_s_unseated_rows_stand_in_the_seats_order`, DECISIONS 157 §2:
 item 4618 left the seventh's row 148 parting on one line, and five
@@ -630,7 +633,9 @@ the mandate is what the earlier passes missed, and a pass fenced to the
 floor can only ever agree with the framing that fenced it.
 
 **An unattended pass has a fence.** It measures the tranche, ratifies the
-marked rows, rules what the tranche's journals and its own record raise,
+marked rows, rules what the tranche's journals and its own record raise, strikes on its ledger each
+ratified row the tranche built (a grep of each open row's site on the tip:
+no lane's journal names a ledger, DECISIONS 163 §5),
 builds the loop's tools and guards, and rewrites the queue and the loop's
 own clauses in this file — one commit a person can revert. Its first acts (the figures earlier passes
 read are in `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired
@@ -710,7 +715,10 @@ the tree is removed, DECISIONS 151 §7).
    **a leaf whose fix moves one read from a cache to its source is
    booked with a lister of every such read on the path** (DECISIONS 162
    §3: row 93 took five landings and 27 states for one read at four
-   sites), **and an item whose term a reading has named on disk with
+   sites), **over the whole crate and never the directories its item
+   names** (163 §3: item 4797's lister was booked on three directories,
+   the next landing found the same read in a fourth for 1,219 states,
+   and sixteen reads stand unlisted, parked 4797a), **and an item whose term a reading has named on disk with
    both sides' values seats ahead of the order** (162 §2: four such
    landings bought 11,754 of a tranche's 15,891 states, and the fourth
    term waited the tranche out at the order's end).

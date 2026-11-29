@@ -23095,3 +23095,40 @@ here still borrows its recording's header from an old file, and no
 start has been walked past 600 frames.
 
 **DECISIONS 162.** `docs/audit/2026-11-28-fable-pass-readings.md`.
+
+## 2026-11-28, second — the pass: the seats went to the games furthest from whole (Fable 5.2, steering)
+
+The driver handed over at the backstop again, eight hours after the
+last pass: twenty landings, nothing red, nothing out. Fifteen of them
+sat on a game that is not whole and bought 7,128 states. No game came
+whole. The headline stands at 57 of 63.
+
+The reason is in the order, and the order was the passes' own. A freed
+seat took the game that parts earliest, which is the game with the
+most left to walk. Rows 93 and 48 held the two parity seats all day
+and moved every time but twice; rows 88, 133 and 53 never sat. At the
+drain the handoff listed row 48 last of five, 484 states from its end,
+and row 133 second, 896 from its. The count that matters is games, so
+the order is now the fewest states short of the end, the guard reads
+it off the pins, and those two rows have the seats. The old order's
+own evidence, that an early parting buys four times a late one, did
+not hold today: row 48, deep in its game, bought as much a landing as
+row 93.
+
+The lister the last pass booked for row 93 worked and was fenced too
+tightly, by the pass. It was told three directories. It built thirteen
+reads there and the row did not move; the next landing found the same
+read in a fourth directory and bought 1,219 states. Sixteen more reads
+of that cache stand unlisted. A lister lists the crate.
+
+The leaves were printed for every open row. Row 93 now parts on one
+bit and nothing else: the flag that marks a leader's economy dirty,
+raised in the original and not here. Row 88 parts on the same bit
+thirty states after its own first parting. That bit has many writers,
+so its item opens on a lister too.
+
+One of the twenty ratified rows on the readings' ledger was built this
+tranche and nobody said so, because no lane reads a ledger. The pass
+found it by grep and struck it; that is the pass's act from here on.
+
+**DECISIONS 163.** `docs/audit/2026-11-28-fable-pass-seats.md`.

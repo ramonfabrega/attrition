@@ -115,12 +115,13 @@ lane gate carries every lobby's `first_parting`** (1910, 2000).
   783).
 - **A value no dump prints takes a packet, not a capture**, at
   `RON_STATE_FRAME=N−1` for a decision block N prints (2303, EMULATOR
-  §8), the entered function named, never `Game::do_frame` (1026, 685);
-  **the unit's whole `process` first** (1526), `step4.py
-  --poke`/`--hook` (1869), **hooked at the caller's return** (2903), the
-  address off `unitaddr.py <packet> <x> <y>` (1953); **a bit's writer at
-  a known offset is grepped in the executable before any packet** (two
-  greps named `check_idle`'s `| 0x18` where a packet was booked, 4001).
+  §8), its function named, never `Game::do_frame` (1026, 685);
+  **the unit's whole `process` first** (1526), **inside
+  `Objects::process_all` when a unit ahead writes its inputs** (4815),
+  `step4.py --poke`/`--hook` (1869), **hooked at the caller's return**
+  (2903), the address off `unitaddr.py <packet> <x> <y>` (1953); **a
+  bit's writer at a known offset: grep the executable before any
+  packet** (4001).
 - **The window is sized to the word**: six blocks before for
   `samegame.py`, 250 after (799), **from the last dumped block when a
   gap leaves it near** (3155); a `check:` wraps its count in `(… ||
