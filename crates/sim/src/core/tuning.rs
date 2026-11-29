@@ -654,8 +654,15 @@ pub struct Tuning {
     pub uranium_nuke_cost: i32,
     /// Percentage off a sea unit's price while the player holds Angkor
     /// Wat — `get_cost`'s domain arm (`+0x218 == 1`, the pre-ramp tail
-    /// after the Citizen arms; `docs/AI.md` §301). Ships as `25%`.
+    /// after the Citizen arms; `docs/AI.md` §301). Ships as `25%`. Read a
+    /// second time by the trainer arm (`get_cost:313`–`319`), on a Barracks,
+    /// Stable or Auto Plant unit (item 4857, `docs/RECGAME.md` §13.5).
     pub angkor_ships: i32,
+    /// Percentage off a Barracks, Stable or Auto Plant unit's price —
+    /// `get_cost:313`–`314`'s trainer arm, applied with **no** wonder test
+    /// (`0x664a18`..`0x664a48`, `constants +0x460`). Ships as `0%
+    /// reduction` (item 4857, `docs/COSTS.md` "Wonders").
+    pub terra_cotta_cost: i32,
     /// Percentage off an air unit's price when the player holds Aluminium
     /// — the same arm's air branch (`+0x218 == 2`), ahead of the Space
     /// Program's. Ships as `15%`.
@@ -1716,6 +1723,7 @@ impl Tuning {
         wine_unit_upgrades: 20,
         uranium_nuke_cost: 5,
         angkor_ships: 25,
+        terra_cotta_cost: 0,
         aluminum_air_cost: 15,
         aluminum_air_speed: 25,
         space_air_cost: 50,
@@ -2469,6 +2477,7 @@ impl Tuning {
             ("WINE_UNIT_UPGRADES", Slot::Value(T.wine_unit_upgrades)),
             ("URANIUM_NUKE_COST", Slot::Value(T.uranium_nuke_cost)),
             ("ANGKOR_SHIPS", Slot::Value(T.angkor_ships)),
+            ("TERRA_COTTA_COST", Slot::Value(T.terra_cotta_cost)),
             ("ALUMINUM_AIR_COST", Slot::Value(T.aluminum_air_cost)),
             ("ALUMINUM_AIR_SPEED", Slot::Value(T.aluminum_air_speed)),
             ("SPACE_AIR_COST", Slot::Value(T.space_air_cost)),

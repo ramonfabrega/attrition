@@ -19229,22 +19229,17 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // takes its attrition mark (units record 142 `unit_masks` ours
         // 333834 -> theirs 333962, `attrition` 0 both). The first parting
         // 11454 -> 11501 (leaders), units 11,563 -> 11,584.
+        // Item 4857 (`get_cost`'s trainer arm, Angkor Wat a quarter off a
+        // Barracks, Stable or Auto Plant unit; row 133's rule), past the
+        // first parting, re-pinned on the merge of `485f0d6ca`: units
+        // 11,584 -> 12,001; builds, ammo, deaths, groups, guys, cities and
+        // world whole. Leaders alone part, on 11501.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                11584, 11583, 12001, 11583, 11595, 11595, 11584, 11501, 11618, 12001, 12001, 11587,
+                12001, 12001, 12001, 12001, 12001, 12001, 12001, 11501, 12001, 12001, 12001, 12001,
             ],
-            first: &[
-                ("units", (11584, Some(3414101229), 2284844749)),
-                ("builds", (11583, Some(1766522215), 2768633377)),
-                ("ammo", (11583, Some(4268042166), 2509579789)),
-                ("deaths", (11595, Some(2818304549), 1579727588)),
-                ("groups", (11595, Some(2874051164), 3282275084)),
-                ("guys", (11584, Some(1841806026), 4070292263)),
-                ("leaders", (11501, Some(1820591407), 1214580016)),
-                ("cities", (11613, Some(1480946167), 1240297967)),
-                ("world", (11587, Some(1768829547), 193671788)),
-            ],
+            first: &[("leaders", (11501, Some(1820591407), 1214580016))],
             over: None,
         }),
     }),
@@ -19697,17 +19692,18 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // `find_melee_target`'s no-find, and a fire-on-the-move type's
         // pivots reset on it: `2/64` drops the helicopter `1/50` on tick
         // 5756, `des_turret_angles[0]` ours 602756353 -> 0, theirs 0):
-        // units and guys 6,084 -> 6,085 (whole). The first parting is
-        // builds and leaders on 5758: record 2003's queue `cost`.
+        // units and guys 6,084 -> 6,085 (whole). Item 4857 (`get_cost`'s
+        // trainer arm, `:313`-`:319`: Angkor Wat takes `ANGKOR_SHIPS` off a
+        // Barracks, Stable or Auto Plant unit before the ramp; who=2's
+        // Angkor `2/2014` completes on 5603, and on 5758 record 2003's
+        // Flamethrower `queue[k].cost` ours 178/133 -> 158/118, theirs
+        // 158/118, run1859's packet carrying 60 into the ramp): builds and
+        // leaders 5,758 -> 6,085 (first 5758 -> none). **Whole**, twelve
+        // lines to the original's end 6,084.
         moved: Some(Score {
             states: 6085,
-            agreed: [
-                6085, 5758, 6085, 6085, 6085, 6085, 6085, 5758, 6085, 6085, 6085, 6085,
-            ],
-            first: &[
-                ("builds", (5758, Some(1645743039), 3890088685)),
-                ("leaders", (5758, Some(3913694632), 2733981306)),
-            ],
+            agreed: [6085; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -19736,9 +19732,11 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
 /// were made): 3 -> 4. Item 4616 made row 13 whole to 12,000 (the
 /// probe marks the Farm seen before it attacks): 4 -> 5. Item 4848 made
 /// row 53 whole to 12,000 (a damaged unit at home with its heal clock
-/// running stays out of the army): 5 -> 6.
+/// running stays out of the army): 5 -> 6. Item 4857 made row 133 whole
+/// to the original's end 6,084 (Angkor Wat's quarter off a Barracks
+/// unit): 6 -> 7.
 #[cfg(test)]
-pub(crate) const HELD_OUT_SIXTH_LINE: (usize, usize) = (6, 8);
+pub(crate) const HELD_OUT_SIXTH_LINE: (usize, usize) = (7, 8);
 
 /// The sixth battery (item 4566): three seats, a team and a scripted human
 /// a row, recorded to [`SIXTH_FRAMES`].

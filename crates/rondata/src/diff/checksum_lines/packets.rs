@@ -1300,6 +1300,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          dead city 2/2032's +0x32 93 held by its landed arrow (ammo slot 6, +0x24 137), so \
          who=2's Village on 4952 takes 2037; no word walks it",
     ),
+    (
+        "run1859",
+        5757,
+        "the sixth battery's row 133 with a packet at 5757 (item 4857): get_cost prices who=2's \
+         Flamethrower at 158/118, has_wonder(2, 0x217) 1 off 2/2014 carrying its food base into \
+         the ramp as 60; no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1349,7 +1356,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4823: run1856's packet at 5188 named, not held, (144, …, 34).
 // Item 4839: run1858's packet at 4950 named, not held, (145, …, 35).
 // Item 4853: run1857's dead packet and run1857b's at 17341 named, not held, (147, …, 37).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (147, 87, 7, 12, 1, 3, 37);
+// Item 4857: run1859's packet at 5757 named, not held, (148, …, 38).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (148, 87, 7, 12, 1, 3, 38);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
@@ -1672,7 +1680,10 @@ fn every_packet_is_wired_to_its_game_or_named() {
 /// round leaves from its figure's own point (`docs/COMBAT.md` §22.7).
 /// Item 4854: 960 -> 962, builds and leaders whole on run1320b (two ranges
 /// and one before): `get_cost`'s Versailles term halves `1/2005`'s epoch.
-pub(crate) const PACKETS_SCORE: (usize, usize, usize) = (107, 962, 1053);
+/// Item 4857: 962 -> 968, builds and leaders whole on run1359, run1359b and
+/// run1359c (twelve ranges and two before each): Angkor Wat's quarter off
+/// who=1's Barracks, Stable and Auto Plant units (`get_cost:313`–`:319`).
+pub(crate) const PACKETS_SCORE: (usize, usize, usize) = (107, 968, 1053);
 
 /// The packets on disk, the census's first count: the `Checksum:` line's
 /// `of` (`diff::floors::checksum_line`).
@@ -3824,18 +3835,19 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4480, a `DETECT` building lights `seen3` over its disc: world (8007, 8007, 1) -> (8007, 8007, 0).
     // Item 4483, an AIRDEFENSE-line building finishes with `job_counter` `0x40000000` (`Wall::activate`): builds (2974, 2974, 13) -> (2974, 2974, 12).
     // Item 4502, the CEO bit, unit_masks2 & 0x10000, at birth and in set_type: units (6464, 6464, 1) -> (6464, 6464, 0).
+    // Item 4857, Angkor Wat's quarter off who=1's Barracks, Stable and Auto Plant units (`get_cost:313`–`:319`): builds (2974, 2974, 12) -> (2974, 2974, 0), leaders (271, 271, 2) -> (271, 271, 0).
     (
         "run1359",
         5619,
         [
             (6464, 6464, 0),
-            (2974, 2974, 12),
+            (2974, 2974, 0),
             (0, 0, 0),
             (0, 0, 0),
             (0, 0, 0),
             (568, 568, 0),
             (1584, 1584, 0),
-            (271, 271, 2),
+            (271, 271, 0),
             (48, 48, 0),
             (60, 60, 0),
             (120, 120, 0),
@@ -3874,18 +3886,19 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4480, a `DETECT` building lights `seen3` over its disc: world (7717, 7717, 1) -> (7717, 7717, 0).
     // Item 4483, an AIRDEFENSE-line building finishes with `job_counter` `0x40000000` (`Wall::activate`): builds (2974, 2974, 13) -> (2974, 2974, 12).
     // Item 4502, the CEO bit, unit_masks2 & 0x10000, at birth and in set_type: units (6408, 6408, 1) -> (6408, 6408, 0).
+    // Item 4857, Angkor Wat's quarter off who=1's Barracks, Stable and Auto Plant units (`get_cost:313`–`:319`): builds (2974, 2974, 12) -> (2974, 2974, 0), leaders (271, 271, 2) -> (271, 271, 0).
     (
         "run1359b",
         5677,
         [
             (6408, 6408, 0),
-            (2974, 2974, 12),
+            (2974, 2974, 0),
             (0, 0, 0),
             (0, 0, 0),
             (0, 0, 0),
             (556, 556, 0),
             (1598, 1598, 0),
-            (271, 271, 2),
+            (271, 271, 0),
             (48, 48, 0),
             (55, 55, 0),
             (120, 120, 0),
@@ -3924,18 +3937,19 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4480, a `DETECT` building lights `seen3` over its disc: world (7715, 7715, 1) -> (7715, 7715, 0).
     // Item 4483, an AIRDEFENSE-line building finishes with `job_counter` `0x40000000` (`Wall::activate`): builds (2974, 2974, 13) -> (2974, 2974, 12).
     // Item 4502, the CEO bit, unit_masks2 & 0x10000, at birth and in set_type: units (6407, 6407, 1) -> (6407, 6407, 0).
+    // Item 4857, Angkor Wat's quarter off who=1's Barracks, Stable and Auto Plant units (`get_cost:313`–`:319`): builds (2974, 2974, 12) -> (2974, 2974, 0), leaders (271, 271, 2) -> (271, 271, 0).
     (
         "run1359c",
         5678,
         [
             (6407, 6407, 0),
-            (2974, 2974, 12),
+            (2974, 2974, 0),
             (0, 0, 0),
             (0, 0, 0),
             (0, 0, 0),
             (556, 556, 0),
             (1598, 1598, 0),
-            (271, 271, 2),
+            (271, 271, 0),
             (48, 48, 0),
             (55, 55, 0),
             (120, 120, 0),
@@ -6189,9 +6203,9 @@ pub(super) const PACKET_LEAF_PARTINGS: &[(&str, &str)] = &[
     ("run1164", "encrypt.bucket[2] encrypt.bucket[5]"),
     // Item 4854: run1320b's `encrypt.bucket[2]` agrees, `1/2005`'s epoch at
     // Versailles' half price (`get_cost` `0x666a2b`).
-    ("run1359", "encrypt.bucket[0] encrypt.bucket[1]"),
-    ("run1359b", "encrypt.bucket[0] encrypt.bucket[1]"),
-    ("run1359c", "encrypt.bucket[0] encrypt.bucket[1]"),
+    // Item 4857: run1359, run1359b and run1359c's `encrypt.bucket[0]` and
+    // `[1]` agree, who=1's Angkor quarter off its Barracks, Stable and Auto
+    // Plant queues (`get_cost:313`–`:319`).
     ("run1437", "encrypt.bucket[2] encrypt.bucket[5]"),
     ("run1438", "aggression cities_built flags.leader_flags"),
     ("run1440", "aggression cities_built flags.leader_flags"),
