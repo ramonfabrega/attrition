@@ -6054,6 +6054,92 @@ pub(crate) mod tests {
         assert_eq!(built.sim.economy.ledgers[2].bucket[0], 173, "on 11159");
     }
 
+    /// **Row 93's regrown Infantry takes the captain's attrition mark**
+    /// (item 4858, `docs/RECGAME.md` §13.3): run1799, the ranges take of
+    /// row 93's file. On 11454 `Unit::repair_damage@0060de10`'s regrow
+    /// numbers who=2's `2/142` (`INFANTRY`, dump type 102, land) into the
+    /// dead tail's slot under `2/107`, over who=1's ground, and copies the
+    /// captain's `unit_masks` whole (`:154`). `2/107` bleeds on a period
+    /// of 6 and carries `0x80`, so the new figure prints 333962 with
+    /// `attrition` 0: the mark without the period, which only
+    /// `process_attrition`'s refresh writes. Ours copied the fields one by
+    /// one and left the mark behind, 333834. Every units range on 11454
+    /// to 11456, ours against theirs, byte for byte. Red with the mark's
+    /// copy off (`tools/mutate.py`) at `unit_masks` on 11454.
+    #[test]
+    fn row_93_s_regrown_infantry_takes_the_captain_s_attrition_mark_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run1799/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        let li = crate::checksum::CHECKSUM_LINES
+            .iter()
+            .position(|l| l.0 == "units")
+            .expect("units");
+        let find = |s: &sim::Sim, o: i16| {
+            s.units
+                .iter()
+                .position(|u| u.alive() && u.owner == 2 && u.index == o)
+        };
+        while built.sim.frame < 11453 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        // The premise on 11453: no live `2/142`, and its captain `2/107`
+        // bleeds on a period of 6 with the mark.
+        assert_eq!(find(&built.sim, 142), None, "2/142 before 11454");
+        let cap = find(&built.sim, 107).expect("2/107 on 11453");
+        let c = &built.sim.units[cap];
+        assert_eq!((c.attrition, c.attrition_mark), (6, true), "2/107's bleed");
+        for state in 11454..=11456 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            if state == 11454 {
+                let n = find(&built.sim, 142).expect("2/142 on 11454");
+                let u = &built.sim.units[n];
+                assert_eq!(u.o_up, Some(cap), "2/142 under 2/107");
+                assert_eq!(
+                    (u.attrition, u.attrition_mark),
+                    (0, true),
+                    "2/142's mark without a period"
+                );
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            let ours = lines[li].as_ref().expect("units");
+            let theirs: Vec<_> = all.iter().filter(|r| usize::from(r.line) == li).collect();
+            assert_eq!(ours.ranges.len(), theirs.len(), "units' ranges on {state}");
+            for (j, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(
+                    a.bytes, b.bytes,
+                    "units range {j} on {state}, record {} {}",
+                    a.record, a.field
+                );
+            }
+        }
+    }
+
     /// **Row 93's flak rolls the reload idle on its order's target**
     /// (item 4779, `docs/RECGAME.md` §13.3): run1799, the ranges take of
     /// row 93's file. On 4811 who=1's `1/109` (TI 283, `FLAKGUNGERMAN`,
@@ -19137,17 +19223,27 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // term (who=2's Nation State, builds 2041 `cost[0]` 450 -> 225 on
         // 11158, theirs' value; leaders 2 food 56 -> 173): the first
         // parting 11158 -> 11454 (units), leaders 11,158 -> 11,501.
+        // Item 4858: `Unit::repair_damage@0060de10:154` copies the
+        // captain's whole `unit_masks` onto a regrown figure. who=2's
+        // Infantry `2/142` (TI 102, land), regrown under `2/107` on 11454,
+        // takes its attrition mark (units record 142 `unit_masks` ours
+        // 333834 -> theirs 333962, `attrition` 0 both). The first parting
+        // 11454 -> 11501 (leaders), units 11,563 -> 11,584.
         // Item 4857 (`get_cost`'s trainer arm, Angkor Wat a quarter off a
         // Barracks, Stable or Auto Plant unit; row 133's rule), past the
-        // first parting: units 11,563 -> 11,980; builds, ammo, deaths,
-        // groups, guys, cities and world whole. The first parting stands.
+        // first parting: re-pinned on the merge of `485f0d6ca`.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                11980, 12001, 12001, 12001, 12001, 12001, 12001, 11501, 12001, 12001, 12001, 12001,
+                11584, 11583, 12001, 11583, 11595, 11595, 11584, 11501, 11618, 12001, 12001, 11587,
             ],
             first: &[
-                ("units", (11454, Some(3273391169), 4217961665)),
+                ("units", (11584, Some(3414101229), 2284844749)),
+                ("builds", (11583, Some(1766522215), 2768633377)),
+                ("ammo", (11583, Some(4268042166), 2509579789)),
+                ("deaths", (11595, Some(2818304549), 1579727588)),
+                ("groups", (11595, Some(2874051164), 3282275084)),
+                ("guys", (11584, Some(1841806026), 4070292263)),
                 ("leaders", (11501, Some(1820591407), 1214580016)),
             ],
             over: None,

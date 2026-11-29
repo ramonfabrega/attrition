@@ -575,6 +575,18 @@ impl Sim {
     /// `n.unit_masks = tail.unit_masks` — the word `repair_damage` copies
     /// whole onto a regrown figure (`0060de10:154`), over the bits this
     /// crate keeps as fields.
+    ///
+    /// **Every bit the word assembles, not a hand-picked few** (item 4858,
+    /// `docs/RECGAME.md` §13.3): the attrition mark (`0x80`) and its
+    /// peace-arm twin (`0x400000`) ride the word onto the new figure while
+    /// its period (`+0x9e`, outside the word) starts at `init`'s zero. Row
+    /// 93's who=2 Infantry `2/142`, regrown under `2/107` on 11454 over
+    /// who=1's ground, prints `unit_masks` 333962 with `attrition` 0 in
+    /// theirs, the captain's `0x80` on a figure no refresh has reached.
+    /// The two Option-backed hero bits, `0x2000` (Ambush) and `0x8000`
+    /// (Forced March), are not copied: their state is the craft's end
+    /// frame on the hero record, and a hero (`uber_size` 1) never regrows.
+    /// `0x40000` is the owner's AI bit, derived and never stored.
     fn copy_unit_masks(&mut self, from: usize, to: usize) {
         let f = self.units[from].clone();
         let t = &mut self.units[to];
@@ -594,6 +606,14 @@ impl Sim {
         t.carry = f.carry;
         t.combat.packed = f.combat.packed;
         t.slay_marked = f.slay_marked;
+        t.gather_here = f.gather_here;
+        t.attrition_mark = f.attrition_mark;
+        t.auto_explore = f.auto_explore;
+        t.trade_unloaded = f.trade_unloaded;
+        t.ignores_supply = f.ignores_supply;
+        t.combat.entrenched = f.combat.entrenched;
+        t.explore_queued = f.explore_queued;
+        t.jam_shown = f.jam_shown;
     }
 
     /// The `unit_masks &= ~0x4000` that follows the repair in six of
