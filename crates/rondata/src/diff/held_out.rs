@@ -19231,21 +19231,15 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 11454 -> 11501 (leaders), units 11,563 -> 11,584.
         // Item 4857 (`get_cost`'s trainer arm, Angkor Wat a quarter off a
         // Barracks, Stable or Auto Plant unit; row 133's rule), past the
-        // first parting: re-pinned on the merge of `485f0d6ca`.
+        // first parting, re-pinned on the merge of `485f0d6ca`: units
+        // 11,584 -> 12,001; builds, ammo, deaths, groups, guys, cities and
+        // world whole. Leaders alone part, on 11501.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                11584, 11583, 12001, 11583, 11595, 11595, 11584, 11501, 11618, 12001, 12001, 11587,
+                12001, 12001, 12001, 12001, 12001, 12001, 12001, 11501, 12001, 12001, 12001, 12001,
             ],
-            first: &[
-                ("units", (11584, Some(3414101229), 2284844749)),
-                ("builds", (11583, Some(1766522215), 2768633377)),
-                ("ammo", (11583, Some(4268042166), 2509579789)),
-                ("deaths", (11595, Some(2818304549), 1579727588)),
-                ("groups", (11595, Some(2874051164), 3282275084)),
-                ("guys", (11584, Some(1841806026), 4070292263)),
-                ("leaders", (11501, Some(1820591407), 1214580016)),
-            ],
+            first: &[("leaders", (11501, Some(1820591407), 1214580016))],
             over: None,
         }),
     }),
