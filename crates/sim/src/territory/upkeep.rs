@@ -364,7 +364,7 @@ impl Sim {
         }
     }
 
-    pub fn attrition_for(&self, i: usize) -> crate::territory::attrition::Outcome {
+    pub(crate) fn attrition_for(&self, i: usize) -> crate::territory::attrition::Outcome {
         let unit = &self.units[i];
         let ground = self.world.owner_at(unit.pos);
         // **The aged-up arm's two ages** (item 4543; `docs/ATTRITION.md`
