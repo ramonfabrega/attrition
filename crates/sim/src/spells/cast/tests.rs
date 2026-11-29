@@ -626,6 +626,51 @@ fn a_bribed_squad_s_dead_figure_leaves_the_world_and_a_live_one_turns() {
     assert_eq!(last, Some(heading), "`+0x1c` snapped to the unit's angle");
 }
 
+/// **A bribed figure's copy lights its disc where it is set down**
+/// (`Unit::set_new_location@005f8d20`'s `update_seen(param_3 == 0)`, item
+/// 4838, `docs/VISION.md` §6). `Unit::swap_team` moves each live copy from
+/// `init_unit`'s point to the old figure's with `(…, 1, 1)`, and the
+/// half-cell change inside the call lights the copy's whole disc under the
+/// caster's owner. The sample's 17236: who=3 bribes who=2's Fusiliers, and
+/// `2/85`'s copy `3/184` lights who=3's bit round fog (24, 52), where it
+/// was set down, not round (27, 48), where it was born.
+///
+/// Made to fail with the `moved_to` call dropped from the live arm.
+#[test]
+fn a_bribed_figure_s_copy_lights_its_disc_where_it_is_set_down() {
+    let (mut s, [_, spy, _, filler]) = casters(Tuning::RON);
+    let ty = s.units[filler].ty.expect("a type");
+    s.tables.unit_types[ty].combat.uber_size = 2;
+    s.tables.unit_types[ty].hits = 20;
+    s.tables.unit_types[ty].los = 4;
+    let (w, h) = (s.world.width() as usize, s.world.height() as usize);
+    assert!(s.world.set_fog(vec![0; w * h * 4]), "a fogged world");
+    let at = Pos::new(3 * 768 + 24, 3 * 768 + 24);
+    let captain = s.init_unit(0, ty, at);
+    let tail = s.units[captain].o_down.expect("the squad's second figure");
+    // The tail stands, alive, far from where its copy will be born.
+    let far = Pos::new(6 * 768 + 24, 6 * 768 + 24);
+    s.set_new_location(tail, far, true);
+    let (fx, fy) = (far.x.div_euclid(384), far.y.div_euclid(384));
+    assert_eq!(
+        s.world.seen(fx, fy).unwrap_or(0) & 2,
+        0,
+        "who=1 sees nothing there yet"
+    );
+    s.units[spy].owner = 1;
+    let n = s.cast_bribe_unit(spy, captain).expect("a copy is born");
+    let m = s.units[n].o_down.expect("the copy's second figure");
+    assert_eq!(
+        s.units[m].pos, far,
+        "the copy is set down at the old figure's point"
+    );
+    assert_eq!(
+        s.world.seen(fx, fy).unwrap_or(0) & 2,
+        2,
+        "the copy's disc is lit for who=1 where it stands"
+    );
+}
+
 /// What one frame of each parity takes back from a `mana_burn` of 100.
 fn steps(s: &mut Sim, u: usize) -> [i16; 2] {
     [10, 11].map(|frame| {
