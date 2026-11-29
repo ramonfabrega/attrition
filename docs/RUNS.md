@@ -42891,7 +42891,7 @@ recording (`item4566-row053-12000.rcx`), `--end-frame 6403 --log-window 6391 640
 - **The packet failed**: receipt `(5, 181)`, status 8, the tracer's 5,000 ms copy budget (`FS_MS`). 477,429,760 of
   854,921,216 bytes landed in 5,019 ms (`frame-snapshot.bin`, 478,817,424 bytes). The booking gate in
   `worktrees/gate` was running eight `rondata` release test processes at the time, and `df -g ~` read 25 GB after.
-  Not filed; nothing reads it.
+  Kept on disk and named, not held, in `checksum_lines::packets`; nothing reads it.
 
 ## run1855b — run1855's line again, with the gate idle: the packet at logger frame 6397 (2026-11-29, item 4836, `att-4836`)
 
