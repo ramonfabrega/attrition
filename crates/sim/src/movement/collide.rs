@@ -3385,18 +3385,6 @@ impl Sim {
         let action = self.update_action(u);
         let attacking =
             action.is_some_and(|a| matches!(self.units[u].orders[a].body, Body::Attack(_)));
-        if std::env::var_os("RON_PROBE_4856").is_some() {
-            let x = &self.units[u];
-            eprintln!(
-                "PROBE4856 f{} {}/{} action {:?} attacking {} target {:?} collide_o {} collide_who {} order_type {} orders {:?}",
-                self.frame, x.owner, x.index, action, attacking, x.combat.target, x.collide_o, x.collide_who,
-                self.order_type(u),
-                x.orders.iter().map(|o| (o.index(), format!("{:?}", o.body).chars().take(120).collect::<String>())).collect::<Vec<_>>()
-            );
-            if let Some(t) = x.combat.target {
-                eprintln!("PROBE4856   in_range {} ", self.is_in_range(Obj::Unit(u), t));
-            }
-        }
 
         // Step 3: **the enemy ladder** (`docs/COMBAT.md` §48). Taken when
         // the collider is another player's (`005f9d30:98`, `collide_who`
