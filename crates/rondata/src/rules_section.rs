@@ -40,7 +40,10 @@ pub const TRIBES_BYTES: usize = 24 * (1 + 0x598);
 /// 523,886 (+34,392): the 24 tribes.
 /// 524,326 (+440): the markers, `Game`'s run state and the semaphore.
 /// 535,794 (+11,468, item 4807): the 122 bonuses of the Types stretch.
-pub const RULES_FROM_INSTALL: usize = 544_962;
+/// 544,962 (+9,168, item 4811): the 55 spells and the item.
+/// 565,735 (+20,773, item 4821): the 85 techs, `ai` summed by
+/// `sim::ai::ai_load::compute_ai_values` (§16.4).
+pub const RULES_FROM_INSTALL: usize = 565_735;
 
 /// One lent class: its name, its wire bytes, and the install's build of it
 /// (`Err` says why the install does not build it).
@@ -873,8 +876,10 @@ pub fn tech_cat(index: i32) -> i32 {
 /// - `TechType::set_research@0066cba0`, over the same `TECH` records, sets
 ///   `where` to `WHERE` by `build_key` and `cat` by [`tech_cat`].
 ///
-/// `TechType::compute_ai_values@0066cdc0` then adds to `ai`; this builds
-/// none of it (§16.4).
+/// `TechType::compute_ai_values@0066cdc0` then adds to `ai`: those sums are
+/// the loader's own, `sim::ai::ai_load::compute_ai_values` run over the
+/// install's units, buildings, techs, goods, spells and bonuses
+/// (`Loaded::tree`), written as they stand (§16.4).
 pub fn techs(
     inst: &crate::Install,
     loaded: &Loaded,
@@ -943,6 +948,21 @@ pub fn techs(
         ];
         let age = member("age")?;
         tail[age.offset..age.offset + 4].copy_from_slice(&text_num(r, "AGE").to_le_bytes());
+        let ai = member("ai")?;
+        let sums = loaded
+            .tech_tree
+            .get(i)
+            .map(|&t| loaded.tree.types[t].ai)
+            .ok_or(format!("tech record {i} has no tree id"))?;
+        if ai.count != sums.len() || ai.width != 2 {
+            return Err(format!(
+                "TechTypeData::ai is {}×{}, not 11 shorts",
+                ai.count, ai.width
+            ));
+        }
+        for (k, v) in sums.iter().enumerate() {
+            tail[ai.offset + 2 * k..ai.offset + 2 * k + 2].copy_from_slice(&v.to_le_bytes());
+        }
         out.extend(&tail[tail_from..tail_to]);
         let epoch = index - FIRST_EPOCH_TECH;
         let names: Vec<&str> = match alternates.records.get(epoch as usize) {
@@ -1211,9 +1231,10 @@ mod tests {
         assert_eq!(parted_ai, TECHS_AI_PARTED, "re-pin TECHS_AI_PARTED");
     }
 
-    /// The techs whose `ai[11]` parts from the recordings: every one, since
-    /// `compute_ai_values` is not built (§16.4).
-    const TECHS_AI_PARTED: usize = 85;
+    /// The techs whose `ai[11]` parts from the recordings: none since item
+    /// 4821, whose sums are `sim::ai::ai_load::compute_ai_values` over the
+    /// install (§16.4); 85 before it.
+    const TECHS_AI_PARTED: usize = 0;
 
     /// A class that parts prints its first differing bytes, both sides.
     /// Seen red: one cell of the combat table bent.

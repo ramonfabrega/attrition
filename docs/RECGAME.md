@@ -2473,10 +2473,12 @@ and theirs `0x00`.
 `0x192`, not `0x19e`. No spell names one of the twelve units in between,
 so the diff cannot tell, and the listing was not read.
 
-### 16.4 The techs, all but `ai` (item 4816, 2026-11-28)
+### 16.4 The techs (items 4816 and 4821, 2026-11-28)
 
-**Equal on 48 of 48 outside `ai[11]`**, which parts on all 85
-(`the_techs_part_only_on_ai`). The counter is unmoved: a class counts whole.
+**Equal on 48 of 48, `ai[11]` included** (item 4821): `ai` parts on 0 of 85
+techs (`the_techs_part_only_on_ai`, `TECHS_AI_PARTED` 85 → 0), so the class
+counts whole and **`rules bytes from the install` moves 544,962 → 565,735 of
+1,024,660** (+20,773). Item 4816 built everything but `ai`.
 `rules_section::techs` follows `Types::init@00669cc0`'s writers:
 `TechType::init@0066c7b0` over `techrules.xml` (it zeroes `ai` and
 `leader_off`; `display_name` is `NAME`); then `alternatenames.xml`'s 28
@@ -2487,7 +2489,19 @@ and `cat` to 3, or for an epoch tech its line `(index − 0x227) / 7` mapped
 ours 3 and theirs 2. `leader_off`'s only other writer is
 `TechType::set_disabled`, reached from scenarios alone.
 
-**Not built**: `TechType::compute_ai_values@0066cdc0`'s sums over units,
+~~**Not built**: `TechType::compute_ai_values@0066cdc0`'s sums over units,
 buildings, techs, goods, spells and bonuses, carried into the preqs by
-`add_preq_ai`. Its terms and the value diff are in the item's journal.
-**Diff-backed**: every byte but `ai`.
+`add_preq_ai`.~~ **Built (item 4821)**: no new port was needed. The loader
+has run `sim::ai::ai_load::compute_ai_values` since 2026-08-25
+(`docs/AI.md` §2.14, `docs/DATALAYER.md` field 4). It was checked there
+against a `DUMP_ALL` type dump's `ai[scan]` lines, and its two callees are
+held by the emulator sweeps `tech_type_compute_ai_values` and
+`tech_type_add_preq_ai`. `rules_section::techs` writes `Loaded::tree`'s `ai`
+for each tech record. The PDB names the fields it reads: on `UnitType`,
+`domain` +0x218, `role` +0x2c8 and `carry` +0x2d4; on `BuildType`, `attack`
++0x1e8 and `build_flags` +0x2c0 (`llvm-pdbutil dump --types`, the bases
+walked). The sums use `Setup::STANDARD`: `find_preq` and `get_preq` read the
+game's starting and ending tech, and at `Types::init` those hold the
+defaults. The 48 recordings bear this out, since none parts. Seen red: one
+sum bent, `0x227`'s `ai[10]` +1, parts 1 of 85, ours 2 and theirs 1.
+**Diff-backed**: every byte of the class, on every finished recording.
