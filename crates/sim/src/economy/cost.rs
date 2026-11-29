@@ -337,6 +337,15 @@ pub struct Modifiers {
     /// before [`Modifiers::line_discounts`] — which an age never takes, so
     /// the two never meet.
     pub silver: i32,
+    /// `get_cost`'s **Versailles term** (`0x666a2b`..`0x666aee`, right after
+    /// the British taxation term and before Silver): for a leader holding
+    /// Versailles (`has_wonder(0x218)`), an age, an epoch or a final — or a
+    /// University upgrade or any other type when its
+    /// `VERSAILLES_AFFECTS_*` flag is set — takes
+    /// `VERSAILLES_KNOWLEDGE_COSTS` off **every good but knowledge**
+    /// (`local_c != 3`), its own `(100 − x) × cost / 100` (item 4854,
+    /// run1799: who=2's Nation State, 450 food → 225). Zero is the identity.
+    pub versailles: i32,
     /// How many Science levels the player is **ahead of the technology's
     /// own** — the only term of `LeaderData::calc_science_discount@006da630`,
     /// and signed: a player whose Science line is behind the tech's age pays a
@@ -844,6 +853,9 @@ pub fn cost_of(t: &Tuning, price: &Price, r: Resource, counts: Counts, m: &Modif
     }
     if m.salmon != 0 {
         cost = (100 - m.salmon) * cost / 100;
+    }
+    if m.versailles != 0 && r != Resource::Knowledge {
+        cost = (100 - m.versailles) * cost / 100;
     }
     if m.silver != 0 {
         cost = (100 - m.silver) * cost / 100;

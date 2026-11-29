@@ -398,7 +398,10 @@ fn indian_enlightenment_pair_run1324b_s_word_frame_is_widened_whole() {
     // and the building `1/2005`'s `queue[2].cost[0]` on 4983 (250 against
     // 125) — parked 3660a and 3660b; rounds 320 a side, none parting.
     // Item 4435: 133 -> 101, a transport's birth `form` 0, `Unit::init`'s (`transport_boat`).
-    pin_eq!(w.firsts.len(), 100, "run1324b baseline");
+    // Item 4854: 100 -> 98, who=1's timber and `1/2005`'s
+    // `queue[2].cost[0]` on 4983 (250 against 125, parked 3660b) agreeing:
+    // `get_cost`'s Versailles term.
+    pin_eq!(w.firsts.len(), 98, "run1324b baseline");
     pin_eq!(w.rounds_read, (320, 320), "the rounds read");
     pin_eq!(w.rounds.len(), 0, "the rounds that part");
 }
