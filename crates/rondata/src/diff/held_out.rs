@@ -5987,9 +5987,9 @@ pub(crate) mod tests {
                     let ground = s.world.owner_at(u.pos);
                     let out = s.attrition_for(i);
                     eprintln!(
-                        "f{} ty {:?} pos {:?} ground {:?} kind {:?} attr {} mark {} phase {} out {:?} masks {:#x}",
+                        "f{} ty {:?} pos {:?} ground {:?} kind {:?} attr {} mark {} phase {} out {:?}",
                         s.frame, u.ty, u.pos, ground, u.kind, u.attrition, u.attrition_mark,
-                        u.phase(s.frame), out, u.unit_masks
+                        u.phase(s.frame), out
                     );
                 }
             }
