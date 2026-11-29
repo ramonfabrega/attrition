@@ -1029,6 +1029,20 @@ pub struct Tuning {
     /// `rare_conquest` bit 14, one `(100 − x) × cost / 100` before the
     /// Egyptian term (item 4849).
     pub marble_wonder_cost: i32,
+    /// `VERSAILLES_KNOWLEDGE_COSTS` — percentage off every good but
+    /// knowledge of an age, an epoch or a final for a leader holding
+    /// Versailles: `get_cost`'s Versailles term (`0x666a2b`..`0x666aee`,
+    /// `Constants +0x4dc`), one `(100 − x) × cost / 100` after the British
+    /// taxation term and before Silver (item 4854). Ships as 50.
+    pub versailles_knowledge_costs: i32,
+    /// `VERSAILLES_AFFECTS_UNIVERSITY_UPGRADES` (`Constants +0x4f0`): a
+    /// nonzero value lets the Versailles term reach the University line
+    /// (`t − 0x267 <= 4`, Literacy through Supercomputers). Ships as 0.
+    pub versailles_affects_university_upgrades: i32,
+    /// `VERSAILLES_AFFECTS_MISC_UPGRADES` (`Constants +0x4f4`): a nonzero
+    /// value lets the Versailles term reach any other type that is not an
+    /// age, an epoch or a final. Ships as 0.
+    pub versailles_affects_misc_upgrades: i32,
     /// Whether a Dutch fort may stand on unowned ground anywhere. Ships off.
     pub dutch_fort_placement: i32,
     /// Radius in tiles within which units and buildings are counted for a city capture.
@@ -1855,6 +1869,9 @@ impl Tuning {
         pyramids_city_discount: 33,
         egyptian_wonders: 25,
         marble_wonder_cost: 10,
+        versailles_knowledge_costs: 50,
+        versailles_affects_university_upgrades: 0,
+        versailles_affects_misc_upgrades: 0,
         dutch_fort_placement: 0,
         city_capture_radius: 10,
         city_plunder_per_level: 100,
@@ -2750,6 +2767,18 @@ impl Tuning {
             ("BANTU_CITY_COST", Slot::Value(T.bantu_city_cost)),
             ("EGYPTIAN_WONDERS", Slot::Value(T.egyptian_wonders)),
             ("MARBLE_WONDER_COST", Slot::Value(T.marble_wonder_cost)),
+            (
+                "VERSAILLES_KNOWLEDGE_COSTS",
+                Slot::Value(T.versailles_knowledge_costs),
+            ),
+            (
+                "VERSAILLES_AFFECTS_UNIVERSITY_UPGRADES",
+                Slot::Value(T.versailles_affects_university_upgrades),
+            ),
+            (
+                "VERSAILLES_AFFECTS_MISC_UPGRADES",
+                Slot::Value(T.versailles_affects_misc_upgrades),
+            ),
             (
                 "PYRAMIDS_CITY_DISCOUNT",
                 Slot::Value(T.pyramids_city_discount),

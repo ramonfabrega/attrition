@@ -517,6 +517,15 @@ shape carries no information and the predicates do:
   diff-backed by item 1346 (`docs/AI.md` §99.16); Sugar, Coal, Gold and
   Iron each cheapen one *resource* across every category; Gypsum cheapens
   everything (built and diff-backed by item 3343; see "The rares' tail");
+  **Versailles** (`get_cost` `0x666a2b`..`0x666aee`, after the British
+  taxation term and before Silver): a `has_wonder(0x218)` leader's age,
+  epoch or final takes `VERSAILLES_KNOWLEDGE_COSTS`, 50 %, off every good
+  but knowledge, its own truncation; a University upgrade (`0x267..0x26b`)
+  or any other tech takes it only when `VERSAILLES_AFFECTS_UNIVERSITY_UPGRADES`
+  or `VERSAILLES_AFFECTS_MISC_UPGRADES` is set, and both ship 0. Built and
+  diff-backed by item 4854 (run1799's who=2 Nation State, 450 → 225 food
+  with 500 knowledge whole, `docs/RECGAME.md` §13.3); the flags' arms are
+  a reading of the listing, no capture having set one.
   Marble takes `MARBLE_WONDER_COST`, 10 %, off every wonder (built and
   diff-backed by item 4849; see "The Pyramids take a third off a city").
 - **Wonders.** The Terra Cotta Army on barracks and stables, Angkor Wat on

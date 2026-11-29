@@ -442,6 +442,39 @@ fn a_marble_holder_s_wonder_costs_a_tenth_less_before_the_egyptian_term() {
     );
 }
 
+/// `get_cost`'s Versailles term (`0x666a2b`..`0x666aee`, item 4854): half
+/// off every good but knowledge, its own truncating step after the British
+/// taxation term and before Silver. run1799's who=2 queues Nation State, 450
+/// food and 500 knowledge, at 225 food and 500 knowledge.
+#[test]
+fn versailles_halves_an_epoch_s_goods_but_not_its_knowledge_between_britain_and_silver() {
+    let epoch = Price {
+        kind: Kind::Tech,
+        ..Price::free()
+            .with_base(Resource::Food, 450 / Kind::Tech.factor(&T))
+            .with_base(Resource::Knowledge, 500 / Kind::Tech.factor(&T))
+    };
+    let price = |r, late_discount, versailles, silver| {
+        let m = Modifiers {
+            late_discount,
+            versailles,
+            silver,
+            ..Modifiers::default()
+        };
+        cost_of(&T, &epoch, r, Counts::default(), &m)
+    };
+    assert_eq!(T.versailles_knowledge_costs, 50, "rules.xml's 50% decrease");
+    assert_eq!(T.versailles_affects_university_upgrades, 0);
+    assert_eq!(T.versailles_affects_misc_upgrades, 0);
+    let v = T.versailles_knowledge_costs;
+    assert_eq!(price(Resource::Food, 0, 0, 0), 450);
+    assert_eq!(price(Resource::Food, 0, v, 0), 225);
+    assert_eq!(price(Resource::Knowledge, 0, v, 0), 500, "knowledge whole");
+    // Each its own truncation, in the listing's order: 450 · 3/4 = 337,
+    // halved to 168, less 15 % to 142 (a fold would answer 143).
+    assert_eq!(price(Resource::Food, 25, v, 15), (100 - 15) * 168 / 100);
+}
+
 /// `get_cost`'s fort arm (`00665e0f`..`00665e8a`, item 3314): the
 /// Colosseum's 20 % and then the Romans' 25 % off a fort or a Tower,
 /// each its own truncating step after the ramp.

@@ -1656,7 +1656,9 @@ fn every_packet_is_wired_to_its_game_or_named() {
 /// `unit_masks & 0x4000` (`take_damage@00652020`, `0x6529da`).
 /// Item 4753: 959 -> 960, ammo whole on run1416 (one range before): a
 /// round leaves from its figure's own point (`docs/COMBAT.md` §22.7).
-pub(crate) const PACKETS_SCORE: (usize, usize, usize) = (107, 960, 1053);
+/// Item 4854: 960 -> 962, builds and leaders whole on run1320b (two ranges
+/// and one before): `get_cost`'s Versailles term halves `1/2005`'s epoch.
+pub(crate) const PACKETS_SCORE: (usize, usize, usize) = (107, 962, 1053);
 
 /// The packets on disk, the census's first count: the `Checksum:` line's
 /// `of` (`diff::floors::checksum_line`).
@@ -3315,18 +3317,20 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4511, a unit host's chain is the order of entry: units (8490, 8490, 42) -> (8490, 8490, 2).
     // Item 4660, the stored heights (`Wall::init`'s `update_z` walk on the chained units alone):
     // units (8490, 8490, 2) -> (8490, 8490, 0); guys (2197, 2197, 1) -> (2197, 2197, 0).
+    // Item 4854, `get_cost`'s Versailles term (who=1's `1/2005` epoch at half its wealth):
+    // builds (2140, 2140, 2) -> (2140, 2140, 0); leaders (271, 271, 1) -> (271, 271, 0).
     (
         "run1320b",
         5066,
         [
             (8490, 8490, 0),
-            (2140, 2140, 2),
+            (2140, 2140, 0),
             (0, 0, 0),
             (9, 9, 0),
             (2, 2, 0),
             (652, 652, 0),
             (2197, 2197, 0),
-            (271, 271, 1),
+            (271, 271, 0),
             (39, 39, 0),
             (5, 5, 0),
             (330, 330, 0),
@@ -6169,7 +6173,8 @@ pub(super) const PACKET_LEAF_PARTINGS: &[(&str, &str)] = &[
     // Item 4465: `explored` agrees on run1164, run1166 and run1426b once a nuke's
     // launch relights its silo's fog (`update_local_seen_build` with `visible` 0xff).
     ("run1164", "encrypt.bucket[2] encrypt.bucket[5]"),
-    ("run1320b", "encrypt.bucket[2]"),
+    // Item 4854: run1320b's `encrypt.bucket[2]` agrees, `1/2005`'s epoch at
+    // Versailles' half price (`get_cost` `0x666a2b`).
     ("run1359", "encrypt.bucket[0] encrypt.bucket[1]"),
     ("run1359b", "encrypt.bucket[0] encrypt.bucket[1]"),
     ("run1359c", "encrypt.bucket[0] encrypt.bucket[1]"),
