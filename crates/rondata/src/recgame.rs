@@ -743,6 +743,69 @@ pub fn from_lobby(
     donor: &RecGame,
     packages: Vec<Package>,
 ) -> Result<RecGame, String> {
+    header(
+        game_info,
+        players,
+        &mut |version, options, _| {
+            if !donor_serves(donor, version, options) {
+                return Err(format!(
+                    "the donor is another lobby: {:?} {:02x?} against ours {version:?} {options:02x?}",
+                    donor.version, donor.options
+                ));
+            }
+            crate::rules_section::Lent::of(donor).ok_or("the donor carries no rules section".into())
+        },
+        packages,
+    )
+}
+
+/// **[`from_lobby`] with no donor** (item 4834, `docs/RECGAME.md` §16.8):
+/// every section a donor lends built from the install instead
+/// ([`crate::rules_section::lent_from_install`]), in the lobby the block's
+/// `STARTING_TECHNOLOGY`, `STARTING_TECHNOLOGY2`, `ENDING_TECHNOLOGY` and
+/// `flags` name. No `.rcx` is read.
+pub fn from_install(
+    game_info: &[(&str, &str)],
+    players: &[Vec<(&str, &str)>],
+    inst: &crate::Install,
+    loaded: &crate::load::Loaded,
+    packages: Vec<Package>,
+) -> Result<RecGame, String> {
+    from_built(
+        game_info,
+        players,
+        &mut |setup| crate::rules_section::lent_from_install(inst, loaded, setup),
+        packages,
+    )
+}
+
+/// [`from_install`] with the lent sections from `lent_for`, called once
+/// with the lobby's [`sim::tech::Setup`] (`rules_section::setup_from`): a
+/// caller building many lobbies keeps one build per setup.
+pub fn from_built(
+    game_info: &[(&str, &str)],
+    players: &[Vec<(&str, &str)>],
+    lent_for: &mut dyn FnMut(&sim::tech::Setup) -> Result<crate::rules_section::Lent, String>,
+    packages: Vec<Package>,
+) -> Result<RecGame, String> {
+    header(
+        game_info,
+        players,
+        &mut |_, options, flags| lent_for(&crate::rules_section::setup_from(options, flags)),
+        packages,
+    )
+}
+
+/// The lent sections for a lobby of this version, option bytes and flags.
+type LentFor<'a> =
+    dyn FnMut(&str, &[u8; 30], u32) -> Result<crate::rules_section::Lent, String> + 'a;
+
+fn header(
+    game_info: &[(&str, &str)],
+    players: &[Vec<(&str, &str)>],
+    lent_for: &mut LentFor<'_>,
+    packages: Vec<Package>,
+) -> Result<RecGame, String> {
     let get = |key: &str| game_info.iter().find(|(k, _)| *k == key).map(|(_, v)| *v);
     let int = |key: &str| -> Result<i64, String> {
         get(key)
@@ -803,18 +866,10 @@ pub fn from_lobby(
             }
         }
     }
-    if !donor_serves(donor, &version, &options) {
-        return Err(format!(
-            "the donor is another lobby: {:?} {:02x?} against ours {version:?} {options:02x?}",
-            donor.version, donor.options
-        ));
-    }
-    let rules = donor
-        .rules
-        .clone()
-        .ok_or("the donor carries no rules section")?;
+    let flags = int("flags")? as u32;
+    let lent = lent_for(&version, &options, flags)?;
     Ok(RecGame {
-        markers: donor.markers,
+        markers: lent.markers,
         version,
         info_version,
         seed: int("(int)seed")? as u32,
@@ -823,19 +878,19 @@ pub fn from_lobby(
             int("checksum_window_size")? as u32,
             int("checksum_failure_threshold")? as u32,
         ],
-        flags: int("flags")? as u32,
+        flags,
         options,
         slots,
         tail: InfoTail::default(),
         start_frame: 0,
-        run_state: donor.run_state.clone(),
-        semaphore_bits: donor.semaphore_bits,
-        semaphore: donor.semaphore.clone(),
+        run_state: lent.run_state,
+        semaphore_bits: lent.semaphore_bits,
+        semaphore: lent.semaphore,
         graphic_tick: 0,
         save_name: String::new(),
         random_info,
         world_style: int("MAP_STYLE")? as u32,
-        rules: Some(rules),
+        rules: Some(lent.rules),
         spans: Spans::default(),
         packages,
         truncated: Vec::new(),

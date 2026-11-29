@@ -39,10 +39,14 @@ pub struct Recording {
 }
 
 impl Recording {
+    /// Open a recording of the page's game. The header is the install's
+    /// (item 4834, `docs/RECGAME.md` §16.8): every section a donor once
+    /// lent is built from `install` in the page's lobby, and no `.rcx` is
+    /// read.
     pub fn open(
         path: &Path,
         choices: &Choices,
-        logs: &Path,
+        install: &Path,
         leader: Command,
     ) -> Result<Self, String> {
         if path.try_exists().map_err(|e| e.to_string())? {
@@ -51,38 +55,18 @@ impl Recording {
         if !choices.seats.first().is_some_and(|seat| seat.human) {
             return Err("the window records the human in slot 0".into());
         }
-        let dir =
-            std::env::var_os("RON_RECGAME_DIR").map_or_else(|| logs.to_owned(), PathBuf::from);
-        let mut donors = Vec::new();
-        for entry in std::fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))? {
-            let donor = entry.map_err(|e| e.to_string())?.path();
-            if donor.extension().is_some_and(|ext| ext == "rcx") {
-                donors.push(donor);
-            }
-        }
-        donors.sort();
+        let inst = rondata::Install::new(install);
+        let loaded = rondata::load::load(&inst).map_err(|e| e.to_string())?;
         let lobby = choices.lobby();
         let (info, players) = lobby.borrowed();
-        for donor in donors {
-            let Ok(donor) = recgame::read(&donor.to_string_lossy()) else {
-                continue;
-            };
-            if donor.truncated.is_empty()
-                && let Ok(header) = recgame::from_lobby(&info, &players, &donor, Vec::new())
-            {
-                return Ok(Self {
-                    path: path.to_owned(),
-                    header,
-                    leader,
-                    orders: Vec::new(),
-                    paused: false,
-                });
-            }
-        }
-        Err(format!(
-            "no finished donor recording with this lobby's version and options in {}",
-            dir.display()
-        ))
+        let header = recgame::from_install(&info, &players, &inst, &loaded, Vec::new())?;
+        Ok(Self {
+            path: path.to_owned(),
+            header,
+            leader,
+            orders: Vec::new(),
+            paused: false,
+        })
     }
 
     /// Apply an input event transactionally. A refused package must leave
