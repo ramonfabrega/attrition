@@ -810,18 +810,38 @@ impl Sim {
     /// least one orthogonal neighbour is on the map, not ocean and not
     /// blocked.
     pub fn has_gather_access(&self, t: Pos, who: Player) -> bool {
+        self.gather_access(t, who, false)
+    }
+
+    /// `WorldData::has_gather_access@006b4e50` with `param_4 = 1`,
+    /// `param_5 = 0`: `Unit::do_non_flat_gather`'s two calls, the held
+    /// tile's (`5f0655`) and the list scan's (`5f0575`). The tile carries
+    /// [`GATHERABLE`] and **its own cell is not asked** (`param_4 != 0`
+    /// short-circuits the owner test); a neighbour counts only if, besides
+    /// being on the map, not ocean and not blocked, **its own cell** is
+    /// unowned, `who`'s or an ally's (item 4824, `docs/ORDERS.md` §6.4).
+    pub fn has_gather_access_to_stand(&self, t: Pos, who: Player) -> bool {
+        self.gather_access(t, who, true)
+    }
+
+    /// The two arms of `has_gather_access` for a player (`param_3 >= 0`):
+    /// `stand` is `param_4`.
+    fn gather_access(&self, t: Pos, who: Player, stand: bool) -> bool {
         if !self.world.tile_in_bounds(t) || self.world.tile_mask(t) & GATHERABLE == 0 {
             return false;
         }
-        if let Some(o) = self.world.owner(World::cell_of_tile(t)).player()
-            && o != who
-            && !self.is_ally(who, o)
-        {
+        let foreign = |c: Pos| {
+            self.world
+                .owner(World::cell_of_tile(c))
+                .player()
+                .is_some_and(|o| o != who && !self.is_ally(who, o))
+        };
+        if !stand && foreign(t) {
             return false;
         }
         ORTHOG.iter().any(|&(dx, dy)| {
             let n = Pos::new(t.x + dx, t.y + dy);
-            if !self.world.tile_in_bounds(n) {
+            if !self.world.tile_in_bounds(n) || (stand && foreign(n)) {
                 return false;
             }
             let m = self.world.tile_mask(n);
