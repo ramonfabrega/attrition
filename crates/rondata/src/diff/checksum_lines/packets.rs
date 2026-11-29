@@ -1280,6 +1280,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          then Objects::process_all, who=2's Rocket Artillery 2/19 fires on 1/2044 and writes \
          army 2's (2044, 1) at fight+0x1f36, so the Heavy Tank 2/51 joins army 1; no word walks it",
     ),
+    (
+        "run1858",
+        4950,
+        "the seventh battery's row 88 with a packet at 4950 (item 4839): read, not stepped, the \
+         dead city 2/2032's +0x32 93 held by its landed arrow (ammo slot 6, +0x24 137), so \
+         who=2's Village on 4952 takes 2037; no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1327,7 +1334,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4792: run1853's packet at 5182 named, not held, (141, …, 31).
 // Item 4836: run1855's dead packet and run1855b's at 6397 named, not held, (143, …, 33).
 // Item 4823: run1856's packet at 5188 named, not held, (144, …, 34).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (144, 87, 7, 12, 1, 3, 34);
+// Item 4839: run1858's packet at 4950 named, not held, (145, …, 35).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (145, 87, 7, 12, 1, 3, 35);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.

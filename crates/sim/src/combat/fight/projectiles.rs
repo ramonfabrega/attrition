@@ -380,11 +380,7 @@ impl Sim {
                 // `inc_time`'s first statement, here rather than in
                 // [`Sim::hold_frames_tick`]: a crash is laid inside this walk,
                 // and the frame it is laid on bumps its plane's slot too.
-                if let Obj::Unit(s) = p.shooter
-                    && !self.slot_live(p.shooter)
-                {
-                    self.units[s].hold_frames += 1;
-                }
+                self.bump_dead_shooter(p.shooter);
                 if p.in_flight() {
                     if !self.crash_comes_down(i) {
                         i += 1;
@@ -395,11 +391,7 @@ impl Sim {
                     // shooter's `hold_frames` are bumped a second time,
                     // and `cur_time >= total_time` ends it.
                     self.combat.projectiles[i].cur_time += 1;
-                    if let Obj::Unit(s) = p.shooter
-                        && !self.slot_live(p.shooter)
-                    {
-                        self.units[s].hold_frames += 1;
-                    }
+                    self.bump_dead_shooter(p.shooter);
                 }
                 // **And it strikes there** (item 2677, `docs/AI.md` §230):
                 // `inc_time`'s tail restricts the point and runs
@@ -585,11 +577,7 @@ impl Sim {
             q.ez = pt[2];
             q.total_time = q.cur_time - 1;
             q.cur_time += 1;
-            if let Obj::Unit(s) = p.shooter
-                && !self.slot_live(p.shooter)
-            {
-                self.units[s].hold_frames += 1;
-            }
+            self.bump_dead_shooter(p.shooter);
             return true;
         }
         if cur != 0 && cur % 4 == 0 && matches!(t, Obj::Unit(_)) {
