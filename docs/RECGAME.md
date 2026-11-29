@@ -846,6 +846,22 @@ world 17237 → 17344; first parting ammo 17281, draws stand.
 Ammo 17281 → 17343; first parting units 17342, draws stand.
 [Mortar](journal/2026-11-29-item-4841.md)
 
+**The group's member walk is over the live array** (item 4853):
+`Group::target_opportunity@007107d0` reads member `local_18` off `+0x8cc`
+and the count `+0xc` afresh on every pass, so a member's own search that
+prunes the group slides the later members under the index. On 17341
+`2/93` is struck and group 128 asks its idle captains; `2/42`'s find
+(`find_nearby_target`'s `Group::normalize`) drops the dead `2/103` from
+slot 10, `2/87` slides from slot 18 to 17, and the walk asks `2/99` next.
+run1857b's packet: `find_melee_target` on `2/87` alone returns `3/155`
+(`compare_target` 106,988), and the tick's walk visits 20 of 21 members,
+never `2/87`. Ours walked a clone. Units record 87 `orders.count` 0|0,
+record 155 `targeted` 2|2 on 17342: units 17342 → 17679, draws 17342 →
+17749; goods 20252 → 19504, downstream. **Diff-backed**: the twelve
+lines and the ranges through 17678. **Not established**: the same shift
+in `Unit::target_opportunity`'s own callees, which no capture has shown.
+[Member walk](journal/2026-11-29-item-4853.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte

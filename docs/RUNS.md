@@ -42947,3 +42947,43 @@ on another lane. `df -g ~` read 67 GB free before it.
 
 **What it holds**: why row 133's units and groups part on 5189. The writer is built (item 4823, `Sim::siege_points_its_army`);
 no test reads the packet.
+
+## run1857 — the 2017 sample to 17,346, a packet at logger frame 17341: a dead packet (2026-11-29, item 4853, `att-4853`)
+
+`docs/RECGAME.md` §7.1 (the leaf is `docs/journal/2026-11-29-item-4853.md`). **What the disk could not answer**: on
+state 17342 ours' `2/87` takes `3/155` from `Group::target_opportunity`'s member search and theirs takes nothing, and no
+dump prints the search's answer; run1844's directory holds no packet near it. **17341, not the brief's 17340**: the
+order is first printed on block 17342, so the decision is tick 17341 (`docs/EMULATOR.md` §8). The take: `TMPDIR=<fresh>
+RON_LANE_WAIT=7200 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1857 --recording
+"game/external-recgames/seifer008 - Toughest AI 4 v 1.rcx" --end-frame 17346 --allow-early-end --cover cover=1
+--log-window 17336 17346 --detail end:MISC --timeout 3600 --stall-seconds 180 --tracer-def RON_CHECKSUMS --tracer-def
+RON_STATE_FRAME=17341 --tracer-def "RON_STATE_PLAN=\"$P/plan.h\""`, `P` item 597's plan. Pool lane 2, launched 13:29:05
+−05:00, 2,166.7 s, exit 0, `success`, `last_frame` 17346, seed 340513920, map 7; the recording's SHA-256 is run1844's
+(`df7830d7…`). `df -g ~` read 36 GB free before it.
+- **The packet failed**: `frame_snapshot.py` refused `truncated snapshot`, 399,126,960 bytes of about 993 MB, the
+  tracer's 5,000 ms copy budget (`FS_MS`), as run1855's; two lanes' release gates (`att-4851`, `att-4839`) held eight
+  `rondata` processes at the time. `cover=1` armed no window (`window -1..-2`), so its coverage is first entries only.
+- Filed with `filerun.py run1857 sample2017-packet17341-deadcopy`: the gamelog, 3,776 bytes; `rontrace-run1857.log`,
+  370,844,224 bytes. Nothing reads it.
+
+## run1857b — run1857's line with the copy budget widened: the packet at logger frame 17341 (2026-11-29, item 4853, `att-4853`)
+
+The take: run1857's line with `--cover cover=0 --timeout 5400 --tracer-def FS_MS=30000u` (`FS_MS` is overridable since
+this item, `tools/explore/live_frame_snapshot.h`; `frame_snapshot.py` reads the header's own budget). Pool lane 1,
+launched 14:07:19 −05:00, 2,052.4 s, exit 0, `success`, `last_frame` 17346.
+- **The packet**: `frame_snapshot.py` checked frame 17341 (trace frame 17340), the logger return and the completion
+  receipt; 3,092 ms copy against 30,000. `frame-snapshot.bin`, 993,354,852 bytes, 221 ranges, SHA-256
+  `5a824a861cb83da144b81f25b0bcc2e919909cf32b902fe87343f18919c62456`. `2/87` at `0x1592d50c`, `2/42` at `0x1592942c`,
+  `2/113` at `0x1592fa84`, `3/155` at `0x1632e5ec`, group 128 at `0x0accea20` (21 members).
+- **`step4.py --entry 5ff9c0 --this 1592d50c --args 6912,0,0,1,0`**: `find_melee_target` on `2/87` returns 155;
+  `compare_target(155, 3, 1, 0)` returns 106,988 (`64f338`). So theirs' search would take `3/155`.
+- **`step4.py --entry 65dce0 --then 65db70`** with item 4836's three pokes, hooking the member loop's gates
+  (`7108ae`..`7109b7`): `Group::target_opportunity` is reached from `Objects::inc_time` (`2/93` struck by who=3's
+  `177`), walks 20 members and searches `2/113` and `2/42`, never `2/87`. `--watch accea20+8cc:42`: inside `2/42`'s
+  search `find_nearby_target+0xbdd` calls `Group::normalize`, which drops the dead `2/103` from slot 10 and slides
+  slots 11..20 down one (count 21 → 20); `2/87` lands on slot 17, where the walk stands.
+- Filed with `filerun.py run1857b sample2017-packet17341`: the gamelog, 3,777 bytes; `rontrace-run1857b.log`,
+  369,485,792 bytes.
+
+**What it holds**: why the 2017 sample's units line parts on 17342. The walk is built (item 4853,
+`Sim::group_target_opportunity`); no test reads the packet.
