@@ -962,7 +962,7 @@ fn the_sniper_s_kill_of_a_vehicle_is_the_sabotage_s_death() {
         u.ty = Some(ty);
         s.add_unit(u)
     };
-    let mut anim = |s: &mut Sim, craft: i32, obj_masks: u32| {
+    let anim = |s: &mut Sim, craft: i32, obj_masks: u32| {
         let v = target(s, obj_masks);
         let deaths = s.combat.deaths.len();
         s.cast_on(spy, craft, Obj::Unit(v));
