@@ -5178,7 +5178,13 @@ leader's own trailing move order gives 897122304, `1/27`'s 910229504,
   `+0xb4`'s `(o, who)` — the target **object's** position — provided that
   object is still `flags & 1`. Note the test: `flags & 1` alone, with
   nothing asked about the map or about combat, which is weaker than every
-  other liveness test in the family;
+  other liveness test in the family. **A `CastOrder` is one** (item 4831,
+  `docs/RECGAME.md` §7.1): `CastOrder@00486390` installs the `UnitOrder`
+  vtable `0xb4976c`, whose `+0x14` is `xor eax, eax`, whose `+0x20` is the
+  folded `return 1` (`0x41e0e0` through the thunk `0x47ef96`) and whose
+  `+0xb4` is `TargetOrder::get_target_order@0047ff40`, read off the PE. A
+  cast on an object answers that object's point; one with `oxx` −1 is
+  walked past. *Diff-backed*: the 2017 sample's shift-move of 17072;
 - an order naming neither is walked past, and the loop is bounded by the
   list's own length.
 

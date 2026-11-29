@@ -529,7 +529,11 @@ pub(in crate::diff) mod tests {
     /// first city with no Senate standing (`Build::process`'s second arm):
     /// 16625 -> 17263, +638; at draw 5 theirs spends `Unit::fight+0x9b0`
     /// where ours spends `Guy::set_anim+0x97a < Unit::do_idle+0x7d`.
-    const SAMPLE_WALKED: (i64, i64) = (17263, 21044);
+    /// Item 4831: a queued cast on an object is a `TargetOrder` to
+    /// `UnitData::get_final_loc`, so the person's shift-move of three Spies
+    /// on 17072 lays its formation out from the cast's target (group 203's
+    /// `o_angle` 806027264 as theirs, not 1730871296): 17263 -> 17342, +79.
+    const SAMPLE_WALKED: (i64, i64) = (17342, 21044);
 
     /// run1662: the sample played whole under the `RON_CHECKSUMS` hook
     /// (`docs/RUNS.md` run1662), the fifteen sums on every frame.
@@ -921,19 +925,28 @@ pub(in crate::diff) mod tests {
     /// 16640 -> 17275, groups 16627 -> 17073, guys 16626 -> 17223, leaders
     /// 16626 -> 17270, cities 16741 -> 17326, goods 16841 -> 19207, world
     /// 16626 -> 17224; draws 16625 -> 17263.
+    /// Item 4831 (a queued cast on an object is a `TargetOrder` to
+    /// `UnitData::get_final_loc`: the person's shift-move of the Spies
+    /// `3/135`, `3/153` and `3/156` on 17072 takes its angle from the
+    /// cast's target, group 203's `o_angle` 806027264|806027264 on 17073;
+    /// the first parting 17073 -> 17192, builds): units 17073 -> 17342,
+    /// ammo 17267 -> 17281, deaths 17275 -> 17360, groups 17073 -> 17344,
+    /// guys 17223 -> 17343, leaders 17270 -> 17344, cities 17326 -> 17526,
+    /// goods 19207 -> 20252, world 17224 -> 17237; builds stand on 17192;
+    /// draws 17263 -> 17342.
     const SAMPLE_LINES: &[(&str, i64)] = &[
-        ("units", 17073),
+        ("units", 17342),
         ("builds", 17192),
         ("walls", 21044),
-        ("ammo", 17267),
-        ("deaths", 17275),
-        ("groups", 17073),
-        ("guys", 17223),
-        ("leaders", 17270),
-        ("cities", 17326),
+        ("ammo", 17281),
+        ("deaths", 17360),
+        ("groups", 17344),
+        ("guys", 17343),
+        ("leaders", 17344),
+        ("cities", 17526),
         ("items", 21044),
-        ("goods", 19207),
-        ("world", 17224),
+        ("goods", 20252),
+        ("world", 17237),
     ];
 
     /// The headline's other games, each whole on the twelve lines over
@@ -2360,16 +2373,18 @@ pub(in crate::diff) mod tests {
     const SAMPLE_RANGES_1844: &[PinnedRange] = &[
         (
             "units",
-            17073,
-            9687,
-            9687,
-            8,
+            17342,
+            9265,
+            9270,
+            5439,
             // Item 4808: 15974 -> 16178; the capture's mask pass on 15968.
             // Item 4818: 16178 -> 16626; The Senator `3/27` (353) becomes The Monarch
             // (354) on 16177 and `set_type`'s tail gives it supply slot 0.
             // Item 4827: 16626 -> 17073; who=0's patriot (355) is reborn at its
             // first city on 16625 (record 94: `type` 355|355, `o` 89|89).
-            "7965 135 order.move: angle 1730871296|806027264, facing 1|0",
+            // Item 4831: 17073 -> 17342; a queued cast names its target to
+            // `get_final_loc`: group 203's `o_angle` 806027264|806027264 on 17073.
+            "3726 87 orders.count: orders.count 1|0",
         ),
         (
             "builds",
@@ -2381,11 +2396,12 @@ pub(in crate::diff) mod tests {
             // Item 4822: 16340 -> 16626; `0/2038`'s round of 16334 lands on
             // the City `3/2063`'s near face and takes its last 10 hits.
             // Item 4827: 16626 -> 17192.
+            // Item 4831: stands on 17192.
             "5532 2047 gather[k]: gather[k] 13704|107",
         ),
         (
             "ammo",
-            17267,
+            17281,
             9,
             9,
             1,
@@ -2394,42 +2410,46 @@ pub(in crate::diff) mod tests {
             // aimed at its near face (`0/2038` on `3/2063`, 16334: `land_x`
             // 19708|19708, `total_time` 7|7).
             // Item 4827: 16627 -> 17267.
-            "4 2 rolling..start_roll_angle: land_x 17531|17671, land_y 34490|34518, total_time 5|4, v1z -1058262221|-1045941453, dx 1136177334|1138272252",
+            // Item 4831: 17267 -> 17281.
+            "7 3 rolling..start_roll_angle: launch_x 14376|14363, launch_y 39480|39450, sz 323|414, angle -219414528|-218497024, v1z 1127604273|1127428868, dx 1114860567|1114609526",
         ),
         (
             "deaths",
-            17275,
-            66,
-            66,
-            1,
+            17360,
+            68,
+            68,
+            3,
             // Item 4808: 15998 -> 16269, the fall past the first parting closes.
             // Item 4818: 16269 -> 16640.
             // Item 4827: 16640 -> 17275.
-            "1 0 first_frame..unit_crew: +0x4 of 71|71: 11000000|12000000",
+            // Item 4831: 17275 -> 17360.
+            "31 15 first_frame..unit_crew: +0x26 of 71|71: 7c420000|80420000",
         ),
         (
             "groups",
-            17073,
+            17344,
             640,
             640,
-            4,
+            1,
             // Item 4818: 16335 -> 16627.
             // Item 4827: 16627 -> 17073.
-            "305 203 id..march: o_angle 1730871296|806027264",
+            // Item 4831: 17073 -> 17344; group 203's `o_angle` agrees on 17073.
+            "152 128 id..march: facing 1|0",
         ),
         (
             "guys",
-            17223,
-            2796,
-            2796,
-            1,
+            17343,
+            2744,
+            2744,
+            3,
             // Item 4818: 16264 -> 16626.
             // Item 4827: 16626 -> 17223; record 94's `guys.length` 3|3 on 16626.
-            "2402 153 guy: x 13194|13196, y 17056|17051, z 354|355, angle -886898688|-756678656, last_angle -886898688|-756678656, des_x 13194|13196, des_y 17056|17051, des_angle -886898688|-756678656",
+            // Item 4831: 17223 -> 17343.
+            "1066 87 guy: angle 860225536|-538509312, last_angle 860225536|-538509312, des_angle 860225536|-538509312, guy_flags 48|16",
         ),
         (
             "leaders",
-            17270,
+            17344,
             675,
             675,
             2,
@@ -2439,30 +2459,34 @@ pub(in crate::diff) mod tests {
             // Item 4818: 16178 -> 16340; leader 3's `supply_mark` 1|1 on 16178.
             // Item 4822: 16340 -> 16626.
             // Item 4827: 16626 -> 17270; leader 0's flags agree on 16626.
-            "1 0 who..ally_mask: +0xa56 of 26914|26914: 04005500|05005500",
+            // Item 4831: 17270 -> 17344.
+            "271 2 who..ally_mask: +0xa54 of 26914|26914: 10001f00|11001f00",
         ),
         (
             "cities",
-            17326,
+            17526,
             89,
             89,
-            2,
+            1,
             // Item 4818: 16326 -> 16340.
             // Item 4822: 16340 -> 16741.
             // Item 4827: 16741 -> 17326.
+            // Item 4831: 17326 -> 17526.
             "66 10 city..ter: peasant_dist 0|1",
         ),
         // Item 4827: goods 16841 leaves the record's window (19207 on the hook).
+        // Item 4831: 20252 on the hook.
         (
             "world",
-            17224,
-            7997,
-            7997,
-            1,
+            17237,
+            7995,
+            7995,
+            2,
             // Item 4808: 15968 -> 16270; world range 3624's mask agrees on 15968.
             // Item 4818: 16270 -> 16626.
             // Item 4827: 16626 -> 17224.
-            "5118 1337 block.body: +0x2 of 96|96: 1c001c00|0e000e00",
+            // Item 4831: 17224 -> 17237.
+            "3625 -1 seen: +0x1693 of 14400|14400: 04040c0c|0c0c0c0c",
         ),
     ];
 }
