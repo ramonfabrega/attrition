@@ -2829,6 +2829,20 @@ pub(crate) fn debug_builds(built: &Built, frame: i64) {
             b.gather_from.len(),
             q.join(" ")
         );
+        // The gather points, head first, as `(x,y,action)` (item 4835).
+        if !b.gather.is_empty() {
+            let g: Vec<String> = b
+                .gather
+                .iter()
+                .map(|p| format!("({},{},{})", p.pos.x, p.pos.y, p.action))
+                .collect();
+            eprintln!(
+                "  f{frame} B {}/{} gather {}",
+                b.owner,
+                b.index,
+                g.join(" ")
+            );
+        }
     }
 }
 
