@@ -4451,7 +4451,7 @@ fn a_crew_guy_walks_on_after_its_unit_has_arrived() {
 #[test]
 fn a_body_turned_this_frame_keeps_the_arrival_s_crew_point() {
     let mut sim = skirmish(0);
-    let start = Pos::new(4000, 4000);
+    let start = Pos::new(4000, 400);
     let mut u = Unit::new(0, 0, start, 100);
     u.guys = vec![
         crate::units::anim::Guy::fresh(1),
@@ -4478,6 +4478,11 @@ fn a_body_turned_this_frame_keeps_the_arrival_s_crew_point() {
         sim.world.height() * crate::world::UNITS_PER_CELL,
     );
     let laid = movement::follower_des(start, movement::Angle::WEST, track, bound);
+    assert_ne!(
+        laid,
+        movement::follower_des(start, movement::Angle::NORTH, track, bound),
+        "the two angles lay the crew on two points"
+    );
     assert_eq!(sim.units[unit].guys[1].follow.unwrap().des, laid);
     sim.process_movement(unit);
     let f = sim.units[unit].guys[1].follow.unwrap();
