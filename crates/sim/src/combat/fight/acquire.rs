@@ -1325,6 +1325,17 @@ impl Sim {
                         if score == 0 && value != 0 {
                             score = 1;
                         }
+                        if std::env::var_os("RON_PROBE_4850").is_some()
+                            && self.frame == 17341
+                            && let Obj::Unit(i) = attacker
+                            && self.units[i].owner == 2
+                            && [87, 42, 113].contains(&self.units[i].index)
+                        {
+                            eprintln!(
+                                "PROBE4850 score 2/{} o {:?} in_range {in_range} must {must_reach} value {value} dist {dist} score {score} best {best:?}",
+                                self.units[i].index, o
+                            );
+                        }
                         // `local_70`, seeded at 0 (`find_nearby_target@00648da0:232`) and taken past
                         // `jle` (`64987d`): a score of 0 — a candidate
                         // `compare_target` answered 0 for — is never the
