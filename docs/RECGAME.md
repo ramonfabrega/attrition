@@ -2015,13 +2015,9 @@ Open: builds and leaders on 5758. run1797, *diff-backed*.
 
 **Item 4632**: units → 2543, `Unit::fight`'s emplaced latch takes head order's 0x10.
 
-**Items 4691 to 4849**: units → 3628 → … → 5189 → 5757, leaders → 5603 (`FILTER_COMBAT`, ARMY §13, MERCHANT
+**Items 4691 to 4851**: units → 3628 → … → 5757 → whole, leaders → 5603 → 5758 (`FILTER_COMBAT`, ARMY §13, MERCHANT
 §2.2; air refusal, COMBAT §66.8; Bribe, §90, §91; `local_20`, ORDERS §34.6; scorch, COMBAT §42.1; `z`, §46.1;
-pivots, §55.3; wonder clock, AI §69.7; COSTS; COMBAT §60.7; siege retarget, ARMY §18; Marble).
-
-**Item 4851**: units and guys 5757 → whole. The attack-move add's air refusal is `find_nearby_target`'s −1, so
-`find_melee_target` resets a fire-on-the-move type's pivots on it (COMBAT §66.8): `2/64` (TI 220) drops the Attack
-Helicopter `1/50` on tick 5756 and its turret walks to rest, `des_turret_angles[0]` 0.
+pivots, §55.3; wonder clock, AI §69.7; COSTS; COMBAT §60.7; siege retarget, ARMY §18; Marble; the refusal's reset).
 
 ## 14. Parity held out, seventh: rows 8 to 148, the human ordering through the game, to 12,000 (item 4600)
 
