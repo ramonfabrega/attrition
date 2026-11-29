@@ -1139,8 +1139,10 @@ impl Sim {
                             && (self.attack_of(o) == 0
                                 || (self.ai_driven(self.owner_of(attacker))
                                     && self.profile(o).has(mask::ANTI_AIR)));
+                        // The slot, never the health (item 4833, as
+                        // `fight`'s own test; [`Sim::is_in_range_struck`]).
                         let in_range = if must_reach || guard_reach {
-                            if !self.is_in_range(attacker, o) {
+                            if !self.is_in_range_struck(attacker, o) {
                                 let wonder = matches!(o, Obj::Building(b)
                                     if self.buildings[b].ty.is_some_and(|t| self.tables.build_types[t].wonder));
                                 if !(packed_ai_siege
