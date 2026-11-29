@@ -14775,6 +14775,34 @@ pub(crate) mod tests {
             out.join("\n")
         );
     }
+    #[test]
+    fn scratch_4833() {
+        let Some(inst) = crate::testenv::install() else { return; };
+        let (Some(rcx), _) = paths(&SIXTH, 4) else { return; };
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let lo: i64 = std::env::var("S4833_LO").ok().and_then(|v| v.parse().ok()).unwrap_or(8425);
+        for state in lo..=8432i64 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let s = &built.sim;
+            let u = s.unit_by_o(2, 78).expect("2/78");
+            let un = &s.units[u];
+            let ty = un.ty.expect("ty");
+            let b = s.building_by_o(1, 2061).expect("1/2061");
+            let bd = &s.buildings[b];
+            eprintln!("S{state} 2/78 TI {} pos {:?} rech {} target {:?} orders {:?} orders_pos {:?} stance {} idle {}",
+                s.tables.unit_types[ty].type_index, un.pos, un.combat.recharging, un.combat.target,
+                un.orders, un.orders_pos, un.stance, un.idle);
+            eprintln!("S{state} 1/2061 ident {:?} pos {:?} alive {} active {} health {} targeted {} dist {}",
+                s.building_ident(b), bd.pos, bd.alive, bd.active, bd.health, bd.targeted,
+                sim::world::vector_dist(bd.pos.x - un.pos.x, bd.pos.y - un.pos.y));
+        }
+    }
 }
 
 /// **The eight, as declared** (item 4413, before any take): rows 0, 20, …,
