@@ -1507,9 +1507,10 @@ aircraft): `s = 0xc0` — one tile, fixed. A **missile** (MISSILE flag)
 doubles `s`, a `NUCLEARMISSILE` zeroes it.
 
 **Landing point.** `angle = find_angle(T − launch)`; `(ex, ey) = T.pos`; for
-a building target, shot by a non-siege, non-tank unit, `ex, ey` are
-projected `x_size × 0x30` back along `angle + 180°` (it aims at the near
-face). Then `ex += Random::get(0, 0xffff) % s − s / 2`, `ey += Random::get(0,
+a building target, shot by a non-siege, non-tank unit **or by a
+building** (whose type answers no to both vslots; item 4822,
+`docs/RECGAME.md` §7.1), `ex, ey` are projected `x_size × 0x30` back
+along `angle + 180°` (it aims at the near face). Then `ex += Random::get(0, 0xffff) % s − s / 2`, `ey += Random::get(0,
 0xffff) % s − s / 2` — **two draws when `s > 1`, none otherwise**; `ez = T.z`
 (a plane's: its first guy's), floored at 0. A `CHAR_ATTACK2` foot archer
 firing `unit_flags & 0x400000` gets a small per-figure offset (float, so

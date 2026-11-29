@@ -904,16 +904,22 @@ pub(in crate::diff) mod tests {
     /// 16340, ammo 16265 -> 16334, deaths 16269 -> 16640, groups 16335 ->
     /// 16627, guys 16264 -> 16626, leaders 16178 -> 16340, cities 16326 ->
     /// 16340, world 16270 -> 16626.
+    /// Item 4822 (a building's round at a building is aimed at its near
+    /// face, `Ammo::init@0067bbf0:388`–`:416`: the Keep `0/2038`'s round of
+    /// 16334 at the Large City `3/2063` lands at (19708, 34694) with
+    /// `total_time` 7, as theirs; the first parting 16334 -> 16626, units):
+    /// builds 16340 -> 16626, ammo 16334 -> 16627, leaders 16340 -> 16626,
+    /// cities 16340 -> 16741; draws stand at 16625.
     const SAMPLE_LINES: &[(&str, i64)] = &[
         ("units", 16626),
-        ("builds", 16340),
+        ("builds", 16626),
         ("walls", 21044),
-        ("ammo", 16334),
+        ("ammo", 16627),
         ("deaths", 16640),
         ("groups", 16627),
         ("guys", 16626),
-        ("leaders", 16340),
-        ("cities", 16340),
+        ("leaders", 16626),
+        ("cities", 16741),
         ("items", 21044),
         ("goods", 16841),
         ("world", 16626),
@@ -2354,21 +2360,26 @@ pub(in crate::diff) mod tests {
         ),
         (
             "builds",
-            16340,
-            6967,
-            6967,
-            2,
+            16626,
+            7005,
+            7005,
+            1,
             // Item 4818: 16271 -> 16340.
-            "6598 2063 myhits..launch_frames: damage 4490|4500",
+            // Item 4822: 16340 -> 16626; `0/2038`'s round of 16334 lands on
+            // the City `3/2063`'s near face and takes its last 10 hits.
+            "189 2005 myhits..launch_frames: up -1|89",
         ),
         (
             "ammo",
-            16334,
-            21,
-            21,
+            16627,
+            6,
+            6,
             1,
             // Item 4818: 16265 -> 16334, the sample's first parting.
-            "13 4 rolling..start_roll_angle: land_x 20042|19708, land_y 34733|34694, total_time 9|7, v1z 1108949038|1103771824, dx 1128879622|1129506823",
+            // Item 4822: 16334 -> 16627; a building's round at a building is
+            // aimed at its near face (`0/2038` on `3/2063`, 16334: `land_x`
+            // 19708|19708, `total_time` 7|7).
+            "4 1 rolling..start_roll_angle: land_x 9509|9507, land_y 15884|15892, dx 1136210215|1136187624",
         ),
         (
             "deaths",
@@ -2400,7 +2411,7 @@ pub(in crate::diff) mod tests {
         ),
         (
             "leaders",
-            16340,
+            16626,
             675,
             675,
             2,
@@ -2408,16 +2419,18 @@ pub(in crate::diff) mod tests {
             // Item 4812: 16177 -> 16178; leader 0's `0x8000` falls with its
             // marching hero's close. Leader 3's `supply_mark` (+0x434).
             // Item 4818: 16178 -> 16340; leader 3's `supply_mark` 1|1 on 16178.
-            "1 0 who..ally_mask: +0xa54 of 26914|26914: 02000a00|03000a00",
+            // Item 4822: 16340 -> 16626.
+            "0 0 flags: +0x2 of 8|8: 48000000|c8000000",
         ),
         (
             "cities",
-            16340,
+            16741,
             94,
             94,
-            2,
+            1,
             // Item 4818: 16326 -> 16340.
-            "91 19 city_flags: +0x0 of 2|2: 8901|8f01",
+            // Item 4822: 16340 -> 16741.
+            "82 12 city..ter: attack_stamp 16740|16683, raid_stamp 16740|16683",
         ),
         (
             "goods",

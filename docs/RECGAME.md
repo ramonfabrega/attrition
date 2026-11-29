@@ -834,6 +834,29 @@ leaders → 16340, and draws 16263 → 16625. *Diff-backed* by the sample's
 lines and draws, and by `a_set_type_into_a_supply_type_takes_a_supply_slot`.
 [Monarch](journal/2026-11-28-item-4818.md)
 
+Ammo range 13's record 4 on 16334 is the Keep `0/2038` (build type 26,
+2×2) shooting at the Large City `3/2063` (type 1, 7×7, 4490 of 4500
+hits). Both sides launch from (18256, 34427) with the same target, angle
+and accuracy. Ours landed at (20042, 34733) in 9 frames; theirs at
+(19708, 34694) in 7. The difference is 336 back toward the Keep, which is
+half the City's footprint, `7 × 0x30`. `Ammo::init@0067bbf0:388`–`:416`
+projects a building target's aim point back along `angle + 180°` by the
+target type's `x_size × 0x30` before the scatter. It does so when the
+spread is not zero, the target answers vslot `+0x1c`, and the shooter's
+type answers no to `+0x10c` (`is_siege`) and `+0x110` (`is_tank`). This
+crate's unit arm carried that projection. The building arm
+(`building_do_attack`) aimed at the centre. Both now share `Sim::near_face`,
+and a building shooter answers no to both vslots. With the projection, the
+round lands at (19708, 34694) with `total_time` 7, as theirs, and takes the
+City's last 10 hits. The first parting moves 16334 → 16626 (units, builds,
+guys, leaders, world), ammo → 16627, cities → 16741. Draws hold at 16625.
+*Diff-backed* by the sample's lines, and by
+`a_building_s_round_at_a_building_lands_on_its_near_face`. **Not
+established**: the building type's vslots `+0x10c` and `+0x110` were not
+read in the PE; the Keep's round is the evidence that they answer no for
+that type.
+[Near face](journal/2026-11-29-item-4822.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte
