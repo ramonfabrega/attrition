@@ -218,7 +218,13 @@ impl Sim {
         // Then the order step — `Unit::work` → `do_job` on the front
         // order (`docs/ORDERS.md` §2.3): a move steps the unit, a build
         // runs the clock, an attack runs `fight`, an idle unit thinks.
+        if std::env::var("RON_PROBE_4860").is_ok() && self.units[i].owner == 1 && self.units[i].index == 63 {
+            eprintln!("PROBE4860 work< frame {frame} orders {:?}", self.units[i].orders.iter().map(|o| o.index()).collect::<Vec<_>>());
+        }
         self.work(i, frame);
+        if std::env::var("RON_PROBE_4860").is_ok() && self.units[i].owner == 1 && self.units[i].index == 63 {
+            eprintln!("PROBE4860 work> frame {frame} orders {:?}", self.units[i].orders.iter().map(|o| o.index()).collect::<Vec<_>>());
+        }
         if !self.units[i].alive() {
             // **A boat that stepped ashore in its own work still takes its
             // figures' `Guy::move`** (item 1191, `docs/TRANSPORT.md` §6.4).
