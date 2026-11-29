@@ -391,6 +391,20 @@ impl Sim {
         let o = self.units[dying].index;
         let at = self.units[dying].pos;
         let captain = self.units[self.top_captain(dying)].index;
+        if std::env::var_os("RON_PROBE_4835").is_some() && who == 3 {
+            let ti = self.units[dying].ty.map(|t| self.tables.unit_types[t].type_index);
+            eprintln!("PROBE4835 f{} dying {}/{} ti{:?} at ({},{}) captain {} up {:?}", self.frame, who, o, ti, at.x, at.y, captain, self.units[dying].up);
+            for (k, s) in &self.orders.hotkeys {
+                if s.who == who && s.num > 0 {
+                    eprintln!("PROBE4835   slot {k} num {} bld {} list {:?}", s.num, s.buildings, s.list);
+                }
+            }
+            for b in 0..self.buildings.len() {
+                if self.buildings[b].owner == who && !self.buildings[b].gather.is_empty() {
+                    eprintln!("PROBE4835   B {} gather {:?}", self.buildings[b].index, self.buildings[b].gather);
+                }
+            }
+        }
         for b in 0..self.buildings.len() {
             if self.buildings[b].owner != who || self.buildings[b].gather.is_empty() {
                 continue;
