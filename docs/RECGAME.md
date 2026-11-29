@@ -788,6 +788,24 @@ Pikemen `2/104`'s idle pick agrees (`end_time` 55|32 and `cur_anim`
 and by `a_group_at_a_building_at_its_ceiling_takes_no_ring_draw`.
 [Slot](journal/2026-11-28-item-4803.md)
 
+World range 3624 is the tile mask. Its bytes 87064 and 87066 are tiles
+(92, 181) and (93, 181), and bit `0x10` is the road surface. On 15968
+player 3 takes the city `0/2008`. Farm `3/2066` (TI 3) replaces Farm
+`0/2019` on its footprint, corner (92, 181). Before this item those two
+tiles carried a road that the Siege Factory `0/2023`'s ring laid on 5769.
+`Cities::capture_city@00733380:1117`–`:1131` calls `Wall::mask_me(n, 1,
+REGEN_SIMPLE)` on every swapped building after the reason-5 closes. That
+call goes through `BuildType::mask_me@006312a0`, which runs
+`set_road_at(…, 0, 0, 0)` on each tile of a gatherer's footprint. Ours
+dropped that list, behind a SEAM. With the pass built, the mask that
+read 0x2113|0x2103 agrees, and `print_ranges` finds no range apart on
+15966..15990. The first parting moves 15968 → 16177 (leaders: leader
+0's `flags` byte `+0x1`, 0x80|0x00), units → 16178 and draws 15972 →
+16263. Deaths 15998 → 16269 closes the fall. *Diff-backed* by the
+sample's lines and draws, and by
+`a_capture_remasks_the_swapped_farm_and_takes_the_road_off_its_footprint`.
+[Remask](journal/2026-11-28-item-4808.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte

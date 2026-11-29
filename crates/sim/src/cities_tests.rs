@@ -4226,6 +4226,65 @@ fn a_capture_cleans_the_captured_library_s_queue_and_marks_the_capital_plundered
     );
 }
 
+/// **A capture remasks the buildings it swaps** (item 4808,
+/// `docs/RECGAME.md` §7.1; `Cities::capture_city@00733380:1117`–`:1131`,
+/// `Wall::mask_me(1, REGEN_SIMPLE)` over `local_98`). The swap closes the
+/// old farm with reason 5, which leaves the footprint as it stood, and the
+/// copy's `BuildType::mask_me@006312a0` takes the road off every tile of a
+/// gatherer's footprint (`set_road_at(…, 0, 0, 0)`). The sample's Farm
+/// `3/2066` on 15968: the road a Siege Factory's ring laid over the top row
+/// of Farm `0/2019`'s footprint goes, as theirs (world range 3624, mask
+/// `0x2113` → `0x2103`).
+#[test]
+fn a_capture_remasks_the_swapped_farm_and_takes_the_road_off_its_footprint() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    sim.tables.build_types[t.farm].flags |= flags::GATHERER;
+    let (b, _) = city_at(&mut sim, &t, 1, 32, 32);
+    sim.tech[1].epoch[crate::tech::Line::Civic as usize] = 1;
+    let _ = city_at(&mut sim, &t, 1, 8, 8);
+    let farm = sim.init_build(1, t.farm, tile_pos(38, 32), false);
+    finish(&mut sim, farm);
+    assert_eq!(sim.buildings[farm].city, sim.buildings[b].city);
+    let corner = sim.tile_corner(t.farm, sim.buildings[farm].pos);
+    let row: Vec<Pos> = (0..4).map(|u| Pos::new(corner.x + u, corner.y)).collect();
+    // A neighbour's ring over the farm's top row, as the sample's Siege
+    // Factory laid it on 5769.
+    for &p in &row {
+        sim.world_set_road_at(p, true, 0, 0);
+    }
+    let road = |sim: &Sim, p: Pos| sim.world.tile_mask(p) & tile::SURFACE == tile::SURFACE_ROAD;
+    assert!(
+        row.iter().all(|&p| road(&sim, p)),
+        "the ring's road is down"
+    );
+    let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+    let bd = &mut sim.buildings[b];
+    bd.damage = bd.hits;
+    bd.sync_health();
+    sim.frame = 1000;
+    let hs: Vec<usize> = (0..3)
+        .map(|i| spawn(&mut sim, 0, hoplite, tile_pos(36, 28 + i)))
+        .collect();
+    assert!(sim.check_capture(b, hs[2]));
+    assert!(!sim.buildings[farm].alive, "the old farm closed");
+    let copy = (0..sim.buildings.len())
+        .find(|&n| {
+            let x = &sim.buildings[n];
+            x.alive && x.owner == 0 && x.ty == Some(t.farm)
+        })
+        .expect("the farm swapped to the captor");
+    assert_eq!(sim.buildings[copy].pos, sim.buildings[farm].pos);
+    for &p in &row {
+        assert!(!road(&sim, p), "{p:?}: the copy's mask_me took the road");
+        assert_eq!(
+            sim.world.tile_mask(p) & tile::OBJECT,
+            tile::OBJECT_BUILDING,
+            "{p:?}: still the farm's footprint"
+        );
+    }
+}
+
 /// **A capture's spoils skip Knowledge and reach Oil** (item 4533, the 2017
 /// sample's 5485: the person took who 4's city, base 75, and the original
 /// paid Metal where the crate paid Knowledge). `capture_city@00733380`

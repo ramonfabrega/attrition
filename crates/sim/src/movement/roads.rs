@@ -288,6 +288,24 @@ impl Sim {
     /// `remove_from_city` in `Build::close@00628980` (lines 144 and 165),
     /// so the third arm's `city >= 0` still holds.
     pub(crate) fn unplace_roads(&mut self, b: usize) {
+        self.ring_roads(b, false);
+    }
+
+    /// **`place_roads(…, 1, REGEN_SIMPLE)`: the ring laid, and nothing
+    /// searched** (item 4808, `docs/RECGAME.md` §7.1). `Cities::capture_city`'s
+    /// lines 1117–1131 remask every building it swapped with
+    /// `Wall::mask_me(1, REGEN_SIMPLE)`, and `BuildType::mask_me@006312a0`'s
+    /// tail hands `REGEN_SIMPLE` on: the same three arms and ring as
+    /// [`Sim::unplace_roads`], each tile given `set_road_at(…, 1, 0, 0)`;
+    /// the road to the centre is `param_6 == REGEN_FORCE`'s alone and
+    /// `REGEN_TOTAL`'s flag is not reached.
+    pub(crate) fn place_ring_roads(&mut self, b: usize) {
+        self.ring_roads(b, true);
+    }
+
+    /// The ring arms both `place_roads(…, param_5, REGEN_SIMPLE)` calls
+    /// share; `set` is `param_5`.
+    fn ring_roads(&mut self, b: usize, set: bool) {
         let Some(ty) = self.buildings[b].ty else {
             return;
         };
@@ -299,11 +317,11 @@ impl Sim {
         if build::is_city(&self.tables.build_types, ty)
             || connects_to_roads(&self.tables.build_types, ty)
         {
-            self.road_ring(corner, w, h, 0, false);
+            self.road_ring(corner, w, h, 0, set);
         } else if !self.tables.build_types[ty].has(flags::GATHERER)
             && self.buildings[b].city.is_some()
         {
-            self.road_ring(corner, w, h, 1, false);
+            self.road_ring(corner, w, h, 1, set);
         }
     }
 

@@ -850,6 +850,26 @@ impl Sim {
 }
 
 impl Sim {
+    /// **`Cities::capture_city`'s lines 1117–1131, `local_98`: every swapped
+    /// building remasked, `Wall::mask_me(1, REGEN_SIMPLE)`** (item 4808,
+    /// `docs/RECGAME.md` §7.1), after the closes and before `City::close`.
+    /// A transfer's close is reason 5, which skips `Wall::close`'s unmask
+    /// (`0063f6e0:86`), so the footprint was never cleared; but
+    /// `BuildType::mask_me@006312a0`'s arms run again on the copy: a
+    /// gatherer's footprint loses the road a neighbour's ring laid over it
+    /// (`set_road_at(…, 0, 0, 0)`), and the ring is laid again
+    /// ([`Sim::place_ring_roads`]). The sample's Farm `3/2066`, taken with
+    /// city `0/2008` on 15968, clears the road on tiles (92, 181) and
+    /// (93, 181), as theirs.
+    pub(crate) fn remask_swapped(&mut self, masks: Vec<usize>) {
+        for n in masks {
+            if self.buildings[n].alive {
+                self.mask_building(n, true);
+                self.place_ring_roads(n);
+            }
+        }
+    }
+
     /// `City::capture@00736c40:86`–`:88`: the new record's `city_flags` are
     /// the old one's `& 0xf13f`. Of what this crate holds, that carries the
     /// attack bits (`0x2`, `0x4`, `0x8`), `0x2000` (the army's no-muster

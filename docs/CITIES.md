@@ -1883,7 +1883,10 @@ with an animal inside the radius, `CITIES=5` and `UNITS=3` over the window.
    friendly city is the new one are `swap_team`ed too.
 5. **Plunder** (§8.3).
 6. The close list: inactive → `disband(0)`; active → `close(5)` (silent
-   transfer); the new ones `mask_me(1, REGEN_SIMPLE)`. **The loop skips a
+   transfer); the new ones `mask_me(1, REGEN_SIMPLE)` (`capture_city:1117`–`:1131`,
+   built by item 4808 as `Sim::remask_swapped`: a swapped gatherer's footprint
+   loses any road on it, and the ring is laid with no search; `docs/RECGAME.md`
+   §7.1). **The loop skips a
    city centre** (`flags & 0x20`): the members close while the old city is
    open, so a library still its city's closes as its owner's first library
    and `Build::close@00628980:468` hands its queue on or cleans it with a

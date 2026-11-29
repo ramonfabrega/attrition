@@ -2156,7 +2156,7 @@ impl Sim {
 
     /// `Wall::mask_me` → `BuildType::mask_me`: the footprint marked (or
     /// unmarked) and, for a city, its radius.
-    fn mask_building(&mut self, b: usize, on: bool) {
+    pub(crate) fn mask_building(&mut self, b: usize, on: bool) {
         let Some(ty) = self.buildings[b].ty else {
             return;
         };
@@ -3316,7 +3316,7 @@ impl Sim {
         // The head — entry to `City::find_buildings` — is
         // `capture_view::capture_city_steps`, swept against the original
         // (item 3362); the failed-swap arm below is not.
-        let (head, to_close) = {
+        let (head, to_close, masks) = {
             let members = self.cities.cities[c].members.clone();
             let mut view = SimCapture {
                 sim: self,
@@ -3325,10 +3325,9 @@ impl Sim {
                 masks: Vec::new(),
             };
             let head = capture_city_steps(&mut view, a, c, o);
-            (head, view.to_close)
+            (head, view.to_close, view.masks)
         };
-        let newcity = head.newcity;
-        let mut base = head.base;
+        let (newcity, mut base) = (head.newcity, head.base);
         let mut to_close: Vec<usize> = to_close;
         if newcity.is_none() {
             base = 0;
@@ -3374,6 +3373,7 @@ impl Sim {
         // frame 3644, and theirs' state 3645 has it at the tail of who=2's
         // city 1, `2/2029`'s `city_down` 2036, where a cleared list left it
         // on the dead slot 2.
+        self.remask_swapped(masks);
         if self.cities.cities[c].alive {
             self.close_city(c, Some(a));
         }
