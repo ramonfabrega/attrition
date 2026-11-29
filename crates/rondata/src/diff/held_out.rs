@@ -3834,6 +3834,38 @@ pub(crate) mod tests {
     /// since item 4619 every range of the four lines on 3956 too: the
     /// actor is a third member of their group, `1/25`, whose find of `0/0`
     /// goes to `Group::target_opportunity` (run1816's packet at 3955).
+    /// PROBE 4815 (reverted whole): row 48's draw sites on tick 10437.
+    #[test]
+    fn probe_4815_row_48_sites() {
+        if std::env::var("RON_PROBE_4815").is_err() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&SEVENTH, 2) else {
+            eprintln!("skipping: row 48's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 48's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let lo: i64 = std::env::var("RON_PROBE_4815").unwrap().parse().unwrap_or(10437);
+        while built.sim.frame < 10439 {
+            crate::diff::harness::debug_watch(&built, built.sim.frame);
+            let f = built.sim.frame;
+            stream.apply(f as i32, &mut built);
+            built.sim.command().tick();
+            if f >= lo {
+                for (site, who) in crate::diff::harness::attributed_sites(&built) {
+                    eprintln!("ours t{f} {who} {site}");
+                }
+            }
+        }
+        crate::diff::harness::debug_watch(&built, built.sim.frame);
+    }
+
     #[test]
     fn row_28_s_bazookas_drop_their_chase_of_a_citizen_on_run1813_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
