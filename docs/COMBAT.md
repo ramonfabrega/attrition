@@ -12312,6 +12312,17 @@ helicopter wins it, and then drops it here.
 - **Diff-backed**: run1797's 3633 and 3634, every range of every line
   (`row_133_s_flamethrower_drops_the_helicopter_its_attack_move_found_on_run1797`).
   The mutation that answers false held, exit 101.
+- **The −1 is `find_melee_target`'s no-find** (item 4851, run1797, row 133,
+  units and guys on 5757). Every caller that passes the add flag reaches
+  the search through `find_melee_target@005ff9c0`, whose `:245`–`262` reset
+  a fire-on-the-move type's pivots (`Guy::reset_pivots(0)`) when the search
+  answers −1. So the refusal resets them too
+  (`Sim::reset_pivots_on_no_find`, at the refusal in `attack_move_add`).
+  who=2's `2/64` (TI 220) holds the Attack Helicopter `1/50` on tick 5756.
+  Its look wins `1/50`, and the add drops it. Theirs' `des_turret_angles[0]`
+  goes to 0, and the turret steps 15° toward it (670832193 → 491875223).
+  Ours re-aimed (602756353). *Diff-backed* by
+  `row_133_s_turret_rests_when_its_attack_move_drops_a_helicopter_on_run1797_s_ranges`.
 - **Unit-backed**: `an_attack_move_drops_an_aircraft_it_cannot_bring_down`
   covers the bump either way, and the find with and without `ANTI_AIR`.
 - **Not established**: the arm under a `GROUP_ATTACK_TO` and the
