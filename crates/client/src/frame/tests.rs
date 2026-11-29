@@ -180,9 +180,10 @@ pub(crate) const RUN1814B_3294_HOIST: [usize; 6] = [677, 356, 545, 1182, 1309, 1
 pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [370_292, 367_470, 283_379, 598, 597, 619];
 
 /// **`RUN1814B_3295_WINDOW_WORLD`** (item 4844): the same over the rest of
-/// the frame, the world's pixels.
+/// the frame: the world's pixels, and the minimap's map inside the frame's
+/// transparent diamond.
 pub(crate) const RUN1814B_3295_WINDOW_WORLD: [usize; 6] =
-    [1_703_308, 830_380, 808_041, 1_212, 1_216, 1_226];
+    [1_703_308, 830_380, 826_705, 1_212, 1_216, 1_215];
 
 /// **`RUN1814B_3294_HOIST_WRONG`** (item 4768): the made-to-fail, the
 /// hoist at 8000 ms over its own pixels: 193 agree with none drawn, 118

@@ -744,6 +744,13 @@ fn fog_default(lobby: bool, asked: bool) -> Option<sim::Player> {
     (lobby || asked).then_some(0)
 }
 
+/// **The minimap's background, drawn once** (item 4581), as
+/// `WorldMapBackground::render` draws it: at the window's start, for a game
+/// the page starts, and for a `--still` with a HUD (item 4844).
+fn lay_minimap(world: &mut World, gpu: &gpu::Gpu) {
+    world.minimap = Some(minimap::background(world, gpu));
+}
+
 /// **The window's own frame, read back** (item 4844; `docs/RENDERER.md`
 /// §6.28): the draw the window and `--still` share — [`draw`] with the HUD's
 /// `input` — on its own device, as the binary's `--still` makes it.
@@ -758,8 +765,11 @@ pub(crate) fn still_window(
     let gpu = gpu::Gpu::new(&instance, None, wgpu::TextureFormat::Rgba8Unorm)
         .unwrap_or_else(|e| panic!("the still needs a GPU: {e}"));
     let session = Session::start();
+    let laid = world.minimap.take();
+    lay_minimap(world, &gpu);
     let rgba = draw(&session, &gpu, world, None, camera, size, 0.0, Some(input))
         .expect("the still reads back");
+    world.minimap = laid;
     assert_eq!(
         rgba.len(),
         (size.0 * size.1 * 4) as usize,
@@ -913,6 +923,10 @@ impl App {
                             w.debug_ground = self.world.debug_ground;
                             w.debug_lines = self.world.debug_lines;
                             w.fog = fog_default(true, self.args.fog);
+                            // Item 4844: the new game's own minimap.
+                            if let Some((_, _, gpu)) = &self.window {
+                                lay_minimap(&mut w, gpu);
+                            }
                             w.set_land_light(self.args.land_light);
                             w.set_mountain_light(!self.args.mountain_flat);
                             let opening =
@@ -1145,9 +1159,7 @@ impl ApplicationHandler for App {
         match made {
             Ok((surface, gpu)) => {
                 let s = window.inner_size();
-                // Item 4581: the minimap's background, drawn once, as
-                // `WorldMapBackground::render` draws it.
-                self.world.minimap = Some(minimap::background(&mut self.world, &gpu));
+                lay_minimap(&mut self.world, &gpu);
                 self.configure(&surface, &gpu, (s.width, s.height));
                 window.request_redraw();
                 self.window = Some((window, surface, gpu));
@@ -1534,6 +1546,9 @@ fn main() {
                 eprintln!("client: {e}");
                 std::process::exit(1);
             });
+        if select.is_some() {
+            session.phase("minimap", || lay_minimap(&mut world, &gpu));
+        }
         let t = Instant::now();
         let rgba = draw(
             &session,
