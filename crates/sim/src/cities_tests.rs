@@ -8137,6 +8137,92 @@ fn a_dead_government_hero_is_reborn_at_its_senate_on_the_stamped_frame() {
     assert_eq!(sim.tech[0].gov_hero_frame, due - 1, "and stamps its birth");
 }
 
+/// **A leader with no Senate has its government hero reborn at its first
+/// city** (item 4827, `docs/RECGAME.md` §7.1): `Build::process@0061edf0:345`
+/// trains `get_gov_hero`'s type at a city centre (`flags & 0x20`) when the
+/// leader's Senate count is under 1, and the trainer's `Unit::init` stamps
+/// the frame, so a second city trains nobody. The 2017 sample's who=0 lost
+/// its patriot `0/74` on 16176 with no Senate standing, and theirs trains
+/// it again at the Large City on 16625.
+#[test]
+fn a_leader_with_no_senate_has_its_hero_reborn_at_its_first_city() {
+    use crate::tech::{Preq, TechTree, TypeDef, UnitTraits as Traits};
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let mut tree = TechTree::new();
+    let senate_t = tree.add(TypeDef::building("Senate"));
+    let despotism = tree.add(TypeDef::gov("Despotism", 0, 0).at(senate_t));
+    let patriot = Traits {
+        patriot: true,
+        hero: true,
+        ..Traits::default()
+    };
+    let despot_t = tree.add(TypeDef::unit("The Despot", patriot).needs(0, despotism));
+    tree.roles.gov_bonuses = vec![([Preq::Of(despotism), Preq::None, Preq::None], despotism)];
+    sim.set_tech_tree(tree);
+    sim.tables.build_types[t.senate].tree = Some(senate_t);
+    let despot = sim.add_unit_type(UnitType {
+        tree: Some(despot_t),
+        hits: 109,
+        ..UnitType::default()
+    });
+    sim.tech[0].epoch[tech::Line::Civic as usize] = 1;
+    let (first, _) = city_at(&mut sim, &t, 0, 32, 32);
+    let (second, _) = city_at(&mut sim, &t, 0, 57, 32);
+    assert!(first < second, "the pass walks the first city first");
+    for _ in 0..5 {
+        sim.tick();
+    }
+    sim.tech[0].tech[despotism] = true;
+    assert_eq!(sim.senates_counted(0), 0, "no Senate stands");
+    let despots = |sim: &Sim| {
+        (0..sim.units.len())
+            .filter(|&u| sim.units[u].alive() && sim.units[u].ty == Some(despot))
+            .collect::<Vec<_>>()
+    };
+    let due = sim.frame + 3;
+    sim.tech[0].gov_hero_frame = due;
+    while sim.frame + 1 < due {
+        sim.tick();
+        assert!(despots(&sim).is_empty(), "nobody before the frame");
+    }
+    sim.tick();
+    let born = despots(&sim);
+    assert_eq!(born.len(), 1, "one city trains the Despot, not two");
+    let p = sim.units[born[0]].pos;
+    let d = |sim: &Sim, p: crate::Pos, b: usize| {
+        let q = sim.buildings[b].pos;
+        (i64::from(p.x) - i64::from(q.x)).abs() + (i64::from(p.y) - i64::from(q.y)).abs()
+    };
+    assert!(
+        d(&sim, p, first) < d(&sim, p, second),
+        "at the first city: {p:?}"
+    );
+    assert_eq!(sim.tech[0].gov_hero_frame, due - 1, "and stamps its birth");
+
+    // A finished Senate shuts the city arm: the next stamp is the Senate's.
+    let senate = sim.init_build(0, t.senate, tile_pos(32, 38), false);
+    finish(&mut sim, senate);
+    assert_eq!(sim.senates_counted(0), 1);
+    sim.units[born[0]].health = 0;
+    sim.die_by_attrition(born[0], sim.frame);
+    let due = sim.frame + 3;
+    sim.tech[0].gov_hero_frame = due;
+    while sim.frame < due {
+        sim.tick();
+    }
+    let born = despots(&sim);
+    assert_eq!(born.len(), 1, "one Despot again");
+    let p = sim.units[born[0]].pos;
+    let q = sim.buildings[senate].pos;
+    let at_senate =
+        (i64::from(p.x) - i64::from(q.x)).abs() + (i64::from(p.y) - i64::from(q.y)).abs();
+    assert!(
+        at_senate < d(&sim, p, first).min(d(&sim, p, second)),
+        "at the Senate: {p:?}"
+    );
+}
+
 #[test]
 fn a_senate_that_finishes_a_government_trains_its_patriot_once() {
     use crate::tech::{Preq, TechTree, TypeDef, UnitTraits as Traits};
