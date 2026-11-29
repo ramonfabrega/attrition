@@ -759,50 +759,27 @@ byte itself (`610cf8`..`610d14`). The first parting moves 15666 →
 game parted since 15954.
 [Decoy](journal/2026-11-28-item-4716.md)
 
-The ammo round of 15950 is player 3's Asian Carabineer `3/101` (TI 190,
-piece 1196, `CARBINEER-ASIAN-AGE0`) at (22872, 34296) firing on `0/13`.
-That piece had no release row (parked 4656a), so ours launched from the
-hull's square at z 509, while the original launched from the muzzle at
-(22797, 34325), z 784. `init_position` on run1579's packet writes the
-piece's three attack keys: the pivot rows are 844's and the muzzle rows
-are its own. `get_position`'s pivot arm agrees on all 3 × 361 × 256
-cells, with 15 `float_lands`. On 15953 `0/13`'s `damage_frame` is 15952
-and its `damage_o` 101 on both sides. The first parting moves 15950 →
-15953 (units, guys, world) and ammo moves to 15962. Items 16948 → 21044:
-the fall closes. Draws hold at 15951. *Diff-backed* by the sample's lines
-and by `the_original_s_release_agrees_on_every_cell_for_item_4801`.
+The ammo round of 15950: the Asian Carabineer `3/101` (TI 190, piece
+1196) launches from its muzzle, (22797, 34325) at z 784, as theirs (item
+4801, parked 4656a built). The first parting moves 15950 → 15953; items
+16948 → 21044, the fall closes. *Diff-backed* by the lines and by
+`the_original_s_release_agrees_on_every_cell_for_item_4801`.
 [Muzzle](journal/2026-11-28-item-4801.md)
 
-The draws of 15951 are the person's: player 3 sends twenty captains
-(31 units) at the city `0/2008`, whose health is 0 (damage 4500 of
-4500). Its leader, the Cuirassier `3/107` (TI 230, melee), stands at
-attack distance 0. Ours asked `is_in_range` with a health term and
-walked `find_attack_pos`'s ring for four draws. Theirs spent none.
-`Group::action_attack@00712490`'s range reads go to `006486b0`, which
-tests only the target's `flags & 1`. With the slot form, the leader is
-in range and the group takes the capture arm's move. On 15953 the
-Pikemen `2/104`'s idle pick agrees (`end_time` 55|32 and `cur_anim`
-1|0 before). The first parting moves 15953 → 15968 (world range 3624,
-`mask` 0x13|0x03), units → 15974 and draws → 15972. Deaths 16005 →
-15998 is a named fall. *Diff-backed* by the sample's lines and draws,
-and by `a_group_at_a_building_at_its_ceiling_takes_no_ring_draw`.
+The draws of 15951: the person's twenty captains at the city `0/2008`
+(health 0) are in range by the slot alone, `Group::action_attack@00712490`
+asking `006486b0`'s `flags & 1`, so no ring walk (item 4803). The first
+parting moves 15953 → 15968, draws → 15972; deaths 16005 → 15998, a named
+fall. *Diff-backed* by the lines, the draws and
+`a_group_at_a_building_at_its_ceiling_takes_no_ring_draw`.
 [Slot](journal/2026-11-28-item-4803.md)
 
-World range 3624 is the tile mask. Its bytes 87064 and 87066 are tiles
-(92, 181) and (93, 181), and bit `0x10` is the road surface. On 15968
-player 3 takes the city `0/2008`. Farm `3/2066` (TI 3) replaces Farm
-`0/2019` on its footprint, corner (92, 181). Before this item those two
-tiles carried a road that the Siege Factory `0/2023`'s ring laid on 5769.
-`Cities::capture_city@00733380:1117`–`:1131` calls `Wall::mask_me(n, 1,
-REGEN_SIMPLE)` on every swapped building after the reason-5 closes. That
-call goes through `BuildType::mask_me@006312a0`, which runs
-`set_road_at(…, 0, 0, 0)` on each tile of a gatherer's footprint. Ours
-dropped that list, behind a SEAM. With the pass built, the mask that
-read 0x2113|0x2103 agrees, and `print_ranges` finds no range apart on
-15966..15990. The first parting moves 15968 → 16177 (leaders: leader
-0's `flags` byte `+0x1`, 0x80|0x00), units → 16178 and draws 15972 →
-16263. Deaths 15998 → 16269 closes the fall. *Diff-backed* by the
-sample's lines and draws, and by
+World range 3624 is the tile mask: on 15968's capture of `0/2008`,
+`Cities::capture_city@00733380:1117`–`:1131` remasks every swapped
+building (`Wall::mask_me(n, 1, REGEN_SIMPLE)`), taking the road off Farm
+`3/2066`'s footprint (item 4808): `mask` 0x2113|0x2103 agrees. The first
+parting moves 15968 → 16177 (leaders), draws 15972 → 16263; deaths 15998 →
+16269 closes the fall. *Diff-backed* by the lines, the draws and
 `a_capture_remasks_the_swapped_farm_and_takes_the_road_off_its_footprint`.
 [Remask](journal/2026-11-28-item-4808.md)
 
@@ -841,6 +818,15 @@ parting moves 16626 → 17073 (units, groups), draws 16625 → 17263.
 *Diff-backed* by the sample's lines and draws, and by
 `a_leader_with_no_senate_has_its_hero_reborn_at_its_first_city`.
 [Reborn](journal/2026-11-29-item-4827.md)
+
+**The person's shift-move of 17072 takes its angle from a cast's target**
+(item 4831): a `CastOrder` is a `TargetOrder` to `UnitData::get_final_loc`
+(`docs/ORDERS.md` §17.3), and the Spies `3/135`, `3/153`, `3/156` (TI 58)
+each hold one beneath a move. Group 203's `o_angle` 1730871296|806027264 →
+806027264|806027264 on 17073: units 17073 → 17342, groups → 17344, draws
+17263 → 17342; the first parting is builds 17192. *Diff-backed* by the
+lines, the draws and `get_final_loc_reads_a_cast_s_target`.
+[Cast](journal/2026-11-29-item-4831.md)
 
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 

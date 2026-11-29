@@ -532,7 +532,10 @@ impl Sim {
     /// `is_targeted` and `get_target_order` thunks, and run827's two
     /// shift-moves on following squads lay their formation out from the
     /// leader's point — under a leg, too, since the walk starts at the
-    /// bottom.
+    /// bottom. **And so is a cast on an object** (item 4831): the 2017
+    /// sample's three Spies, each with a queued `CastOrder` on a unit, are
+    /// shift-moved on 17072, and the queued `GroupMoveOrder`'s angle is the
+    /// bearing from the cast's target.
     pub(crate) fn unit_final_loc(&self, u: usize) -> Pos {
         let here = self.units[u].pos;
         let found = self.units[u]
@@ -554,6 +557,15 @@ impl Sim {
                 Body::Gather(gt) => self.obj_alive_pos(crate::combat::Obj::Building(gt.building)),
                 Body::Guard(gd) => self.obj_alive_pos(crate::combat::Obj::Unit(gd.target)),
                 Body::Follow(f) => self.obj_alive_pos(crate::combat::Obj::Unit(f.target)),
+                // **A cast is a `TargetOrder`** (item 4831, `docs/RECGAME.md`
+                // §7.1): `CastOrder@00486390` builds on `TargetOrder`, and
+                // its `UnitOrder` vtable (`0xb4976c`) answers vslot `+0x14`
+                // with `xor eax, eax` (not a move), `+0x20` with the folded
+                // `return 1` (targeted) and `+0xb4` with
+                // `TargetOrder::get_target_order@0047ff40`. So a queued
+                // cast names its target's point; an untargeted one
+                // (`oxx` −1) is walked past.
+                Body::Cast(c) => c.target.and_then(|t| self.obj_alive_pos(t)),
                 _ => None,
             });
         let Some(p) = found else { return here };
