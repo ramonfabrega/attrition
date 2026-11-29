@@ -3302,7 +3302,17 @@ impl Sim {
             let Some(t) = self.units[cap].combat.target else {
                 return false;
             };
-            if !self.active(t) || !self.is_in_range(Obj::Unit(u), t) {
+            // **The slot, never the health** (item 4856, `docs/COLLISION.md`
+            // §6, `docs/RECGAME.md` §14.4): `:205`–`:212` ask the captain's
+            // target order `target_exists` (vslot `+4`: `ox`/`whom`
+            // non-negative, the slot's `flags & 1`, the uid) and then
+            // `ObjectData::is_in_range@00648d70`, whose head is the slot
+            // test alone. A city at its ceiling (health 0) is still taken:
+            // row 88's 4953 (run1846), who=2's Elite Javelineers `2/140`
+            // (TI 84, land), a follower of `2/84`, bumps the Pikemen `1/36`
+            // and queues its captain's `1/2054` (health 0) first in theirs,
+            // where [`Sim::active`]'s health term refused it here.
+            if !self.slot_live(t) || !self.is_in_range_struck(Obj::Unit(u), t) {
                 return false;
             }
             self.repath(u);
@@ -3429,8 +3439,11 @@ impl Sim {
                 self.kill_current_order(u);
                 return;
             }
+            // `is_in_range@00648d70`, the slot form, as arm C's follower
+            // asks it (item 4856): no health term.
             if let Some(t) = target
-                && self.is_in_range(Obj::Unit(u), t)
+                && self.slot_live(t)
+                && self.is_in_range_struck(Obj::Unit(u), t)
             {
                 self.kill_current_order(u);
                 return;
