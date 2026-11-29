@@ -4438,6 +4438,77 @@ fn a_crew_guy_walks_on_after_its_unit_has_arrived() {
     );
 }
 
+/// **A body that turned this frame leaves the crew where the arrival laid
+/// it** (item 4846, `docs/RECGAME.md` §13.2). `Guy::move@005d9240`'s
+/// standing arm reaches the crew only through `turn_towards → do_turn →
+/// Guy::set_angle`, and only with `guy_flags & 2` clear; `move_step`'s
+/// own `do_turn` sets the bit when it moves the body. So on the frame a
+/// walk's last step turns guy 0 and `arrive`'s `set_angle(mo->angle)`
+/// lays the crew about the order's angle, the crew walks to that point.
+/// Row 53's Senator `1/14` (TI 353) on 10758: the arrival's angle 0 put
+/// its crew at (12744, 14893) and (12552, 14897), and this crate laid
+/// them back on the step's bearing, where they already stood.
+#[test]
+fn a_body_turned_this_frame_keeps_the_arrival_s_crew_point() {
+    let mut sim = skirmish(0);
+    let start = Pos::new(4000, 4000);
+    let mut u = Unit::new(0, 0, start, 100);
+    u.guys = vec![
+        crate::units::anim::Guy::fresh(1),
+        crate::units::anim::Guy::fresh(2),
+    ];
+    let unit = sim.add_unit(u);
+    // The Senator's first crew figure's track.
+    let track = (96, 96);
+    sim.roster.art.tracks.insert(2, track);
+    make_mobile(&mut sim, unit, movement::Angle::EAST);
+    sim.seat_guys(unit);
+    assert_eq!(sim.units[unit].movement.body.pos, start, "guy 0 stands on its unit");
+    // The walk's last step: `move_step`'s `do_turn` moved the body's facing
+    // off the frame's opening one (`guy_flags | 2`) ...
+    sim.units[unit].movement.facing = movement::Angle::NORTH;
+    // ... and the arrival turned the unit to the order's angle, whose
+    // `Guy::set_angle` crew loop lays the crew about it.
+    sim.unit_set_angle(unit, movement::Angle::WEST);
+    let bound = Pos::new(
+        sim.world.width() * crate::world::UNITS_PER_CELL,
+        sim.world.height() * crate::world::UNITS_PER_CELL,
+    );
+    let laid = movement::follower_des(start, movement::Angle::WEST, track, bound);
+    assert_eq!(sim.units[unit].guys[1].follow.unwrap().des, laid);
+    sim.process_movement(unit);
+    let f = sim.units[unit].guys[1].follow.unwrap();
+    assert_eq!(
+        (f.des, f.des_angle),
+        (laid, movement::Angle::WEST),
+        "the turned body's frame leaves the arrival's crew point"
+    );
+    // And without the turn the standing arm's own loop rewrites it, from
+    // the facing the body turns to.
+    let mut sim2 = skirmish(0);
+    let mut u = Unit::new(0, 0, start, 100);
+    u.guys = vec![
+        crate::units::anim::Guy::fresh(1),
+        crate::units::anim::Guy::fresh(2),
+    ];
+    let unit = sim2.add_unit(u);
+    sim2.roster.art.tracks.insert(2, track);
+    make_mobile(&mut sim2, unit, movement::Angle::EAST);
+    // At the type's rate, so the frame's turn stops short of the heading.
+    sim2.units[unit].movement.turning.instant_from_stop = false;
+    sim2.seat_guys(unit);
+    sim2.unit_set_angle(unit, movement::Angle::WEST);
+    sim2.process_movement(unit);
+    let f = sim2.units[unit].guys[1].follow.unwrap();
+    let facing = sim2.units[unit].movement.facing;
+    assert_ne!(facing, movement::Angle::WEST, "a half turn takes more than a frame");
+    assert_eq!(
+        (f.des, f.des_angle),
+        (movement::follower_des(start, facing, track, bound), facing),
+        "an untouched body's turn tells the crew its new facing"
+    );
+}
+
 /// **A tracked crew figure steps on its unit's order speed** (item 1461,
 /// `docs/MOVEMENT.md`, "The crew's speed"). `Guy::move`'s tracked branch
 /// asks `GuyData::get_speed@005de410`, which is the unit's own

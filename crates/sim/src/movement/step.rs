@@ -118,7 +118,18 @@ impl Sim {
         // rewritten (item 1510). The write is the one below, moved up; it
         // reads the unit's position and the frame's new facing, neither of
         // which a figure's animation touches.
-        if !was_at_des || !facing_settled {
+        //
+        // **The standing arm's write is the turn's, and the turn is gated**
+        // (item 4846, `docs/RECGAME.md` §13.2): `Guy::move@005d9240`'s
+        // at-des branch reaches the crew only through `turn_towards →
+        // do_turn → Guy::set_angle`, behind `guy_flags & 2` clear
+        // (`LAB_005d9362`), which is `turned` here. A body `move_step`'s
+        // own `do_turn` already moved this frame keeps the crew where the
+        // last loop of the frame left it: an arrival's `set_angle(mo->angle)`.
+        // Row 53's Senator `1/14` (TI 353, land) on 10758: the arrival lays
+        // its two crew at angle 0, theirs walk there; this write laid them
+        // back on the step's bearing and they stood.
+        if !was_at_des || (!facing_settled && !turned) {
             let pos = self.units[i].pos;
             self.crew_des(i, pos, follow.facing, false);
         }
