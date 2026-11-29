@@ -1734,6 +1734,10 @@ valid_target` is "any captain in the group passes". `LeaderData::get_target`
 is the diplomatic target (the next in-play leader in start order), not a
 combat one.
 
+**Not established** (item 4810, parked 4810a): the live `Sim::valid_target_const` carries neither the forest arm
+(`006472c0:61`–`:69`, which reads the *target's* tile whatever its class) nor the domain-0/1 closing test
+(`0064748e`); `valid_target_const_steps` and its sweep carry both. No row has parted on either.
+
 ## 12.2 The search — `Object::find_nearby_target(max_dist, &who, add_order, cavarch, flags)`
 
 Returns the best `o` or −1. An attacker with `ObjectData::attack() == 0`

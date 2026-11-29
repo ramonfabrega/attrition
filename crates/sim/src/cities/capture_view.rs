@@ -180,7 +180,8 @@ pub struct SimCapture<'a> {
     pub members: Vec<usize>,
     /// `local_74`.
     pub to_close: Vec<usize>,
-    /// `local_98` (SEAM: the port has no mask pass to hand them to).
+    /// `local_98`: the swapped buildings [`Sim::capture_city`] remasks
+    /// after the closes (item 4808).
     pub masks: Vec<usize>,
 }
 

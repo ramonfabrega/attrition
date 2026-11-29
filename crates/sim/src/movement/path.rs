@@ -543,12 +543,14 @@ impl Sim {
     /// `0` on the base — and `update_move_order` hands back the order's own
     /// `MoveOrder` sub-object, so `toff` is **that order's** `off_x/off_y`
     /// (`MoveOrder +0x4c/+0x4e`), which
-    /// `Unit::add_move_facing_order@005e55c0` writes as `dest % 0x300`.
+    /// `Unit::add_move_facing_order@005e55c0` writes as `dest % 0x300`
+    /// when it makes the order and nothing moves after ([`crate::orders::MoveOrder::off`]:
+    /// the pack arm moves the point and leaves the pair, item 4809).
     /// Nothing about it is conditional on a *target*: a plain move fills it
     /// too (`docs/PATHFINDER.md` §12, run20).
     pub(crate) fn toff(&self, u: usize) -> Option<(i32, i32)> {
         match self.current_order(u)?.body {
-            Body::Move(mo) => Some((mo.dest.x % 0x300, mo.dest.y % 0x300)),
+            Body::Move(mo) => Some((i32::from(mo.off.0), i32::from(mo.off.1))),
             _ => None,
         }
     }

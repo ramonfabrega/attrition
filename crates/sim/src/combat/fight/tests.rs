@@ -2677,6 +2677,57 @@ fn an_unpacked_packer_s_short_move_dies_or_holds() {
     assert_eq!(sim.pack_before_move(me), PackArm::Packing);
 }
 
+/// **The held move keeps the offset it was made with** (item 4809,
+/// `docs/ORDERS.md` §6.9.2). `add_move_facing_order@005e55c0:99`–`:100`
+/// writes `MoveOrder +0x4c`/`+0x4e` from the cell centre it stores, and the
+/// pack arm (`0060d4e1`–`0060d519`) moves `x`..`last` onto the unit and
+/// leaves the pair: run1799's MG42 `1/29` on 6651, point (19396, 4251),
+/// `off` (216, 408) — its cell centre's, not the point's (196, 411). The
+/// order, the planner's `toff` and the checksum's `order.move` all carry the
+/// made pair.
+#[test]
+fn a_held_short_move_keeps_the_offset_it_was_made_with() {
+    use crate::orders::{Body, MoveKind, PackArm, QueuePos, block_offset};
+    let (mut sim, me) = unpacked_packer(192);
+    let at = sim.units[me].pos;
+    sim.add_move_order(
+        me,
+        Pos::new(at.x + 100, at.y),
+        MoveKind::AttackTo,
+        QueuePos::New,
+        true,
+    );
+    let Some(Body::Move(made)) = sim.units[me].orders.front().map(|o| o.body) else {
+        panic!("no move at the head");
+    };
+    let off = block_offset(made.dest);
+    assert_eq!(made.off, off, "the order is made with its point's offset");
+    assert_ne!(off, block_offset(at), "the staging needs two offsets");
+    assert_eq!(sim.pack_before_move(me), PackArm::Held);
+    let Some(Body::Move(held)) = sim.units[me].orders.front().map(|o| o.body) else {
+        panic!("no move at the head");
+    };
+    assert_eq!(held.dest, at, "the arm moves the point onto the unit");
+    assert_eq!(held.off, off, "and leaves the offset standing");
+    assert_eq!(
+        sim.toff(me),
+        Some((i32::from(off.0), i32::from(off.1))),
+        "the planner's toff is the made pair"
+    );
+    let record = sim.units[me].index;
+    let ranges = sim.checksum_units().ranges;
+    let mv = ranges
+        .iter()
+        .find(|r| r.record == record && r.field == "order.move")
+        .expect("the move's range");
+    let word = |k: usize| i16::from_le_bytes([mv.bytes[k], mv.bytes[k + 1]]);
+    assert_eq!(
+        (word(0x48), word(0x4a)),
+        off,
+        "the checksum prints off_x/off_y as made"
+    );
+}
+
 /// A packed packer of lineage `tree` on its guard post, guarding a
 /// standing unit of its own side from `(0, 372)` — the post the
 /// guard's own arithmetic puts at (3768, 12072) for this target —
