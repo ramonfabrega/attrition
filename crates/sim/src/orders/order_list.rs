@@ -758,6 +758,16 @@ impl Sim {
         mandatory: bool,
         action: bool,
     ) {
+        if crate::orders::PROBE_4837.load(std::sync::atomic::Ordering::Relaxed)
+            && (self.units[u].owner, self.units[u].index) == (2, 117)
+        {
+            eprintln!(
+                "PROBE4837 add_attack_order pos {pos:?} orders {:?} path {:?}\n{}",
+                self.units[u].orders,
+                &*self.units[u].path,
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         if pos == QueuePos::New {
             self.units[u].path.clear();
             self.close_orders(u);
