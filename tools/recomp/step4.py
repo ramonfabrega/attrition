@@ -6,7 +6,7 @@
 """step4.py — how far a frame runs on the snapshot, and whether what it ran lifts.
 
     uv run tools/recomp/step4.py <exe> <frame-snapshot.bin> [--max-insns N] [--out DIR]
-        [--entry HEX --this HEX --args A,B] [--dump VA+N] [--watch VA+N|VA+OFF:LEN] [--find V]
+        [--entry HEX --this HEX --args A,B] [--then HEX] [--dump VA+N] [--watch VA+N|VA+OFF:LEN] [--find V]
         [--poke ADDR=HEXBYTES] [--hook ADDR[:CAP]]          (tools/recomp/flags.py)
 
 The charter's step 4, measured with unicorn as the explorer: the lab's
@@ -321,21 +321,31 @@ def main(argv):
     for va, _cap in fl.hook:
         uc.hook_add(UC_HOOK_CODE, on_hook, begin=va, end=va)
 
-    esp = FRAME_STACK + FRAME_STACK_SIZE - 0x100
-    uc.mem_write(esp, struct.pack("<I", SENTINEL) + b"".join(struct.pack("<I", a & 0xFFFFFFFF) for a in call_args))
-    uc.reg_write(UC_X86_REG_ESP, esp)
-    uc.reg_write(UC_X86_REG_ECX, snap.game if this is None else this)
     before = [(va, n, bytes(uc.mem_read(va, n))) for va, n in dump]
-    print(f"entering {funcs.name(entry)}@{entry:08x} with this={uc.reg_read(UC_X86_REG_ECX):08x}")
     t0 = time.perf_counter()
-    try:
-        uc.emu_start(entry, SENTINEL, count=max_insns)
-        eip = uc.reg_read(UC_X86_REG_EIP)
-        if state["stop"] is None:
-            state["stop"] = "the frame returned" if eip == SENTINEL else f"instruction cap at eip {eip:08x}"
-    except UcError as e:
-        f = m.fault
-        state["stop"] = f"{e}; fault {f}" if f is None else f"{e}: access {f[0]} at {f[1]:08x} from eip {f[3]:08x}"
+    # --then (item 4836): each further entry runs on the machine the one
+    # before it left, with a fresh stack and the same `this`, only once
+    # that one has returned.
+    for k, at in enumerate([entry] + fl.then):
+        esp = FRAME_STACK + FRAME_STACK_SIZE - 0x100
+        uc.mem_write(esp, struct.pack("<I", SENTINEL) + b"".join(struct.pack("<I", a & 0xFFFFFFFF) for a in call_args))
+        uc.reg_write(UC_X86_REG_ESP, esp)
+        uc.reg_write(UC_X86_REG_ECX, snap.game if this is None else this)
+        print(f"entering {funcs.name(at)}@{at:08x} with this={uc.reg_read(UC_X86_REG_ECX):08x}", flush=True)
+        state["stop"], state["pending"] = None, False
+        state["entries"].add(at)
+        try:
+            uc.emu_start(at, SENTINEL, count=max(1, max_insns - state["insns"]))
+            eip = uc.reg_read(UC_X86_REG_EIP)
+            if state["stop"] is None:
+                state["stop"] = "the frame returned" if eip == SENTINEL else f"instruction cap at eip {eip:08x}"
+        except UcError as e:
+            f = m.fault
+            state["stop"] = f"{e}; fault {f}" if f is None else f"{e}: access {f[0]} at {f[1]:08x} from eip {f[3]:08x}"
+        if state["stop"] != "the frame returned":
+            break
+        if k < len(fl.then):
+            print(f"returned from {funcs.name(at)}@{at:08x} after {state['insns']} instructions", flush=True)
     t1 = time.perf_counter()
 
     entered = sorted(e for e in state["entries"] if text_lo <= e < text_hi)

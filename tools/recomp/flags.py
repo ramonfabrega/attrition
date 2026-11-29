@@ -17,10 +17,16 @@ the thirtieth pass), so the flags are testable without unicorn.
     --hook ADDR[:CAP]    print the registers and the top of the stack each
                          time ADDR is reached, CAP times (default 20;
                          1738's `s4h.py`, hand-written)
+    --then HEX           a further entry, run on the same machine once the
+                         one before it returns (repeatable; item 4836:
+                         `Objects::process_all` then `Objects::inc_time`,
+                         `Game::do_frame`'s two halves, so a round lands
+                         on the units the frame has already moved)
 """
 from types import SimpleNamespace
 
-VALUED = ("--max-insns", "--out", "--entry", "--this", "--dump", "--watch", "--find", "--args", "--poke", "--hook")
+VALUED = ("--max-insns", "--out", "--entry", "--this", "--dump", "--watch", "--find", "--args", "--poke", "--hook",
+          "--then")
 
 
 def parse(argv):
@@ -28,7 +34,7 @@ def parse(argv):
     arguments (`exe`, `snapshot`)."""
     args = list(argv)
     f = SimpleNamespace(max_insns=20_000_000, out=None, entry=None, this=None, dump=[], watch=[],
-                        find=set(), args=[], poke=[], hook=[])
+                        find=set(), args=[], poke=[], hook=[], then=[])
     for flag in VALUED:
         while flag in args:
             k = args.index(flag)
@@ -39,6 +45,8 @@ def parse(argv):
                 f.out = v
             elif flag == "--entry":
                 f.entry = int(v, 16)
+            elif flag == "--then":
+                f.then.append(int(v, 16))
             elif flag == "--this":
                 f.this = int(v, 16)
             elif flag == "--args":
