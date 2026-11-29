@@ -1067,16 +1067,6 @@ impl Sim {
                         )
                         .collect();
                     for o in here {
-                        if std::env::var_os("S4833").is_some()
-                            && self.frame >= 8431
-                            && matches!(attacker, Obj::Unit(i) if self.units[i].owner == 2 && self.units[i].index == 78)
-                            && matches!(o, Obj::Building(b) if self.buildings[b].index == 2061)
-                        {
-                            let reach = if let Obj::Unit(i) = attacker { self.check_target_reaches(i, o, duty) } else { true };
-                            eprintln!("S4833 cand 2061: valid {} admits {} reaches {} poor {} dist {} max_dist {} must_reach {} in_range {}",
-                                self.valid_target(attacker, o), self.search_admits(o, flags), reach,
-                                self.poor_target(attacker, o), self.attack_dist(attacker, o), max_dist, must_reach, self.is_in_range(attacker, o));
-                        }
                         if !self.valid_target(attacker, o) {
                             continue;
                         }
