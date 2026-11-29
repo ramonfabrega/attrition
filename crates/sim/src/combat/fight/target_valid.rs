@@ -317,12 +317,21 @@ impl Sim {
         if !self.at_war_with(me, them) && !self.at_war_with(them, me) {
             return false;
         }
-        // A city building at its ceiling is `active` here (its flags still
-        // say so): this crate's [`Sim::active`] also asks a building for
-        // health left, the target *search's* question, which a city at zero
-        // fails and which would refuse it before the capture arm of
-        // [`Sim::valid_target`] is reached.
-        if !self.active(target) && !matches!(target, Obj::Building(b) if self.capture_eligible(b)) {
+        // **The slot's `flags & 1`, and no hit points** (`006472c0`'s
+        // third test; item 4833, `docs/COMBAT.md` §21.10): this crate's
+        // [`Sim::active`] also asks a building for health left, the target
+        // *search's* question, and nothing in `valid_target_const` or
+        // `Object::valid_target@00648ba0` reads one. A building is
+        // [`Sim::struck`]'s here, so a city at its ceiling reaches the
+        // capture arm of [`Sim::valid_target`], and an unfinished site
+        // whose `damage` passed its `construct_hits` stays a target: row
+        // 93's Howitzer `2/78` (TI 271) fires again at who=1's site
+        // `1/2061` (86 − 189) on run1799's 8432 (`recharging` 55).
+        let open = match target {
+            Obj::Unit(_) => self.active(target),
+            Obj::Building(_) => self.struck(target),
+        };
+        if !open {
             return false;
         }
         // **`ObjectData::valid_target_const@006472c0`'s fifth test, and the

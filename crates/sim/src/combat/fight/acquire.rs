@@ -1013,9 +1013,14 @@ impl Sim {
             .filter(|&o| {
                 // A city at its ceiling is still on the chain, and the
                 // ring search's `valid_target` call is a capture attempt
-                // (`docs/CITIES.md` §7.1's fourth caller, item 1535).
+                // (`docs/CITIES.md` §7.1's fourth caller, item 1535). **And
+                // no building leaves the chain for its hit points** (item
+                // 4833, `docs/COMBAT.md` §21.10): the walk asks
+                // `valid_target`, which reads the slot's `flags & 1` and
+                // none, so a site whose `damage` passed its
+                // `construct_hits` is still found ([`Sim::struck`]).
                 o != attacker
-                    && (self.active(o) || matches!(o, Obj::Building(b) if self.capture_eligible(b)))
+                    && (self.struck(o) || matches!(o, Obj::Building(b) if self.capture_eligible(b)))
             })
             .collect();
         let mut best: Option<(i32, Obj)> = None;
