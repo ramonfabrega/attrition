@@ -197,16 +197,27 @@ impl Ceilings {
 /// pair's runner only to drop it: 1,474 ms to frame zero on the still,
 /// 427 MiB. A ceiling falls when the client gets faster and rises only on
 /// a named regression.
+///
+/// **Raised by item 4844: a lobby draws its fog** (`client::fog_default`,
+/// `docs/RENDERER.md` §6.28), as the original does with the page's
+/// `NORMAL` reveal. The fog costs one `Sim::observe_fog` a frame, about
+/// 3 ms (`scene` 2.9 → 6.1 ms mean), and its mesh. Before the plane was
+/// cached a frame it was read twice and the clock's p99 broke at 33.6 and
+/// 29.1 ms beside load, 23.3 and 23.8 ms alone. Four pairs back to back
+/// on the clock's own command at load 10.6 to 12.0 on 16 cores, cached:
+/// p99 with the fog 27.62, 23.51, 21.41, 22.86 ms; the fog forced off
+/// 22.70, 19.06, 23.31, 18.23 ms. Peak 292 to 321 MiB against 277 to
+/// 289. p99 20 → 30 ms, peak 320 → 352 MiB.
 pub const CLOCK: Ceilings = Ceilings {
     game: "GreatLakes lobby",
     from_frame: 0,
     frames: 600,
     frame_zero_ms: 1500,
-    p99_frame_us: 20_000,
+    p99_frame_us: 30_000,
     slowest_frame_us: 400_000,
     slowest_at: 1,
     slowest_cause: "first sight",
-    peak_rss_mib: 320,
+    peak_rss_mib: 352,
 };
 
 #[cfg(test)]

@@ -560,7 +560,7 @@ fn draw(
     let border_hdr = world.border_hdr;
     let objects_before_water = world.objects_under_water;
     // Item 4624: the viewer's fog, when it is drawn.
-    let fog = world.fog_mesh();
+    let fog = session.phase("fog", || world.fog_mesh());
     let (t, ground, patch) = world.drawn_terrain();
     let frame = gpu::Frame {
         terrain_version: version,
