@@ -1969,7 +1969,7 @@ Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579
 
 ### 13.3 Row 93
 
-2686 → 2965 by 4590 → … → 4839 by 4793 → 6058 by 4804 → 6651 by 4805 → 7443 by 4809 (builds) → 7888 by 4814 (leaders) → 8180 by 4817 (world) → 8432 by 4829 → 8488 by 4833 (units), open (ORDERS §6.9.2; COMBAT §94, §93, §92, §68.1, §47.2; COLLISION §25.1, §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
+2686 → 2965 by 4590 → … → 6651 by 4805 → 7443 by 4809 (builds) → 7888 by 4814 (leaders) → 8180 by 4817 (world) → 8432 by 4829 → 8488 by 4833 (units) → 9235 by 4837 (world), open (ORDERS §6.9.2; COMBAT §95, §94, §93, §92, §68.1, §47.2; COLLISION §25.1, §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
 
 ### 13.4 Row 113
 
