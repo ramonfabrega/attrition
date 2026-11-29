@@ -14622,57 +14622,6 @@ pub(crate) mod tests {
             out.join("\n")
         );
     }
-
-    /// PROBE 4824 (reverted whole): row 48's draws on 11622..11623, both sides.
-    #[test]
-    fn probe_4824_row_48_draws() {
-        if std::env::var_os("RON_PROBE_4824").is_none() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
-        let (Some(rcx), _) = paths(&SEVENTH, 2) else {
-            return;
-        };
-        let dir = home.join("ron-golden/run1848/map-7");
-        let log = dir.join("rontrace.log");
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 48's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        let trace = crate::trace::Trace::read(&log)
-            .expect("the trace reads")
-            .expect("the trace parses");
-        let lo: u32 = std::env::var("RON_PROBE_LO").ok().and_then(|v| v.parse().ok()).unwrap_or(11622);
-        let hi: u32 = std::env::var("RON_PROBE_HI").ok().and_then(|v| v.parse().ok()).unwrap_or(11623);
-        while built.sim.frame < lo {
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-        for f in lo..=hi {
-            eprintln!(
-                "PROBE frame {f}: seed ours {:08x} theirs {:?}",
-                built.sim.rng.seed,
-                trace.frame_draws(i64::from(f)).first().map(|d| format!("{:08x}", d.seed))
-            );
-            stream.apply(f as i32, &mut built);
-            built.sim.trace.trace_phases = true;
-            built.sim.trace.phase_marks.clear();
-            built.sim.command().tick();
-            built.sim.trace.trace_phases = false;
-            let ours = crate::diff::report::mark_sites(&built.sim.trace.phase_marks, built.sim.rng.seed)
-                .unwrap_or_default();
-            let theirs = trace.labels(i64::from(f));
-            let n = ours.len().max(theirs.len());
-            for i in 0..n {
-                let a = ours.get(i).map_or("-", String::as_str);
-                let b = theirs.get(i).map_or("-", String::as_str);
-                eprintln!("PROBE {f} {i:>3} {} {a:<50} {b}", if a == b { " " } else { "*" });
-            }
-        }
-    }
 }
 
 /// **The eight, as declared** (item 4413, before any take): rows 0, 20, …,
