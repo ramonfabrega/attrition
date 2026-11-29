@@ -19212,21 +19212,29 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // packet): units record 219 `orders.count` ours 3 -> 1, head
         // `ATTACK_TO` (10680, 12888), as theirs. Units 10,438 -> 11,526;
         // the row's first parting is ammo on 11517.
+        // Item 4820: piece 6348's three launch rows (`launch::BAYS`, the
+        // Armed Merchant's packed figure, `docs/RECGAME.md` §14.3): who=2's
+        // `2/289` (TI 62, land) fires `CHAR_ATTACK2`'s round on 11516 from
+        // its node, not its square: ammo record 0 `launch_x/y` ours (10584,
+        // 16392) -> (10574, 16306), `sz` 516 -> 680, as theirs. Ammo 11,517
+        // -> 11,632, units 11,526 -> 11,624, builds 11,540 -> 11,624, guys
+        // 11,527 -> 11,626, world 11,528 -> 11,627; the row's first parting
+        // moves 11517 -> 11624, on units and builds.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                11526, 11540, 12001, 11517, 11644, 11539, 11527, 11536, 11688, 12001, 12001, 11528,
+                11624, 11624, 12001, 11632, 11677, 11664, 11626, 11648, 11703, 12001, 12001, 11627,
             ],
             first: &[
-                ("units", (11526, Some(161847011), 394239505)),
-                ("builds", (11540, Some(1344186735), 757377875)),
-                ("ammo", (11517, Some(3599389848), 1400132914)),
-                ("deaths", (11644, Some(620385265), 4249313177)),
-                ("groups", (11539, Some(3780355270), 1851106501)),
-                ("guys", (11527, Some(1346209288), 1555072324)),
-                ("leaders", (11526, Some(2341983298), 3461862468)),
-                ("cities", (11599, Some(2216139815), 310221829)),
-                ("world", (11528, Some(1063719782), 4215477262)),
+                ("units", (11624, Some(383213149), 1391222874)),
+                ("builds", (11624, Some(766833429), 756871957)),
+                ("ammo", (11632, Some(1458995062), 256540399)),
+                ("deaths", (11677, Some(303059940), 1863934259)),
+                ("groups", (11643, Some(2029169639), 2977213403)),
+                ("guys", (11626, Some(884324551), 1258862320)),
+                ("leaders", (11637, Some(1097126289), 4271231375)),
+                ("cities", (11637, Some(46439501), 4284521548)),
+                ("world", (11627, Some(1183829406), 1616432500)),
             ],
             over: None,
         }),

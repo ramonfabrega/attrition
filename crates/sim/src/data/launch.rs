@@ -9325,6 +9325,178 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
             dz: 161,
         },
     ),
+    // **Piece 6348, the Armed Merchant's packed figure** (`MERCHANTDUTCH`,
+    // unitrules record 12, `TypeIndex` 62, land; `0x18c0 + 12`, the
+    // `-PACKED` piece; item 4820, `docs/RECGAME.md` §14.3): row 48 (the
+    // seventh). who=2's `2/289` fires nine rounds from tick 11516 to
+    // 11850 on node 0 of `CHAR_ATTACK1` at 12, `CHAR_ATTACK2` at 9 and
+    // `CHAR_ATTACK3` at 15, and no row held a key, so each left from the
+    // figure's square (`launch_x/y` (10584, 16392) against the original's
+    // (10574, 16306), `sz` 516 against 680, on state 11517). run1854's
+    // packet stores the piece's three `AttachPos` rows (`pos_start` 85,
+    // scale 1.0) and run1579's `init_position` writes the same three:
+    // `sweep_keys.py` gives one sweep on both, byte for byte. `fit_bay.py`
+    // fits each at 361 of 361 headings (regions of 221, 277 and 124
+    // points); the centroid is kept.
+    (
+        6348,
+        crate::units::anim::ATTACK1,
+        12,
+        Bay {
+            right: -1_826,
+            fwd: 88_749,
+            dz: 163,
+        },
+    ),
+    (
+        6348,
+        crate::units::anim::ATTACK2,
+        9,
+        Bay {
+            right: 336,
+            fwd: 87_408,
+            dz: 164,
+        },
+    ),
+    (
+        6348,
+        crate::units::anim::ATTACK3,
+        15,
+        Bay {
+            right: 9_711,
+            fwd: 66_508,
+            dz: 164,
+        },
+    ),
+    // **The rest of `MERCHANTDUTCH`'s family** (item 4820, the bays'
+    // lister): the Armed Merchant (record 12) and the Fur Trapper (record
+    // 350) share the graph. `sweep_keys.py` on run1579's packet
+    // (`init_position`, 361 headings each): the Fur Trapper's packed 6686
+    // is 6348 integer for integer on 6348's own keys ([`SAME_AS`]); the
+    // style-24 pieces 8460 and 8798 share one geometry and the style-30
+    // pieces 10572 and 10910 another, each pair integer for integer, which
+    // `fit_bay.py` fits to regions of 4,323, 115 and 65 points and of 138,
+    // 766 and 372.
+    (
+        8460,
+        crate::units::anim::ATTACK1,
+        1,
+        Bay {
+            right: 44_755,
+            fwd: 124_707,
+            dz: 207,
+        },
+    ),
+    (
+        8460,
+        crate::units::anim::ATTACK2,
+        7,
+        Bay {
+            right: 24_562,
+            fwd: 153_361,
+            dz: 171,
+        },
+    ),
+    (
+        8460,
+        crate::units::anim::ATTACK3,
+        4,
+        Bay {
+            right: 25_606,
+            fwd: 149_311,
+            dz: 173,
+        },
+    ),
+    (
+        8798,
+        crate::units::anim::ATTACK1,
+        1,
+        Bay {
+            right: 44_755,
+            fwd: 124_707,
+            dz: 207,
+        },
+    ),
+    (
+        8798,
+        crate::units::anim::ATTACK2,
+        7,
+        Bay {
+            right: 24_562,
+            fwd: 153_361,
+            dz: 171,
+        },
+    ),
+    (
+        8798,
+        crate::units::anim::ATTACK3,
+        4,
+        Bay {
+            right: 25_606,
+            fwd: 149_311,
+            dz: 173,
+        },
+    ),
+    (
+        10572,
+        crate::units::anim::ATTACK1,
+        12,
+        Bay {
+            right: 94_954,
+            fwd: -49_809,
+            dz: 169,
+        },
+    ),
+    (
+        10572,
+        crate::units::anim::ATTACK2,
+        14,
+        Bay {
+            right: 50_293,
+            fwd: -86_087,
+            dz: 270,
+        },
+    ),
+    (
+        10572,
+        crate::units::anim::ATTACK3,
+        12,
+        Bay {
+            right: 56_479,
+            fwd: -54_466,
+            dz: 179,
+        },
+    ),
+    (
+        10910,
+        crate::units::anim::ATTACK1,
+        12,
+        Bay {
+            right: 94_954,
+            fwd: -49_809,
+            dz: 169,
+        },
+    ),
+    (
+        10910,
+        crate::units::anim::ATTACK2,
+        14,
+        Bay {
+            right: 50_293,
+            fwd: -86_087,
+            dz: 270,
+        },
+    ),
+    (
+        10910,
+        crate::units::anim::ATTACK3,
+        12,
+        Bay {
+            right: 56_479,
+            fwd: -54_466,
+            dz: 179,
+        },
+    ),
 ];
 
 /// `(piece, animation slot, node)` → bay, for a piece whose every event
@@ -9885,6 +10057,7 @@ const SAME_AS: &[(i32, i32)] = &[
     (2092, 52),   // type 382 INFANTRY INDIA as type 102 INFANTRY DEFAULT
     (2093, 52),   // type 383 INFANTRY INDIA as type 102 INFANTRY DEFAULT
     (2096, 1809), // type 386 MUSKETEERS INDIA as type 99 MUSKETEERS INDIA
+    (6686, 6348), // type 400 MERCHANTDUTCH gender as type 62 MERCHANTDUTCH gender
     (8114, 1074), // type 68 PARTISANS INDIA gender as type 68 PARTISANS ASIAN
 ];
 

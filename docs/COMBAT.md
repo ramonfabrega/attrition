@@ -10414,14 +10414,8 @@ stays idle. Nothing is named for it.
 
 ### 55.5 What is not established
 
-- ~~**The turned chariot's turret.** After `0/8` turns to 61.7° on 711,
-  both of its rounds (729, 753) need a turret step of 1°. The bearing
-  from the node gives `des` 0.06°, step 0, and this crate's is that. Only
-  a turret between 1.4° and 2.8° reproduces the dump, and no reading so
-  far gives one: the target stands still from 700, and the node, the
-  facing and `fast_angle_to_degrees`' table are all measured. `GUYS=2`
-  prints no turret. A `GUYS=4` capture over 705–760 on chapter three's
-  staging answers it in one run.~~ **Answered by item 1257 without a
+- ~~**The turned chariot's turret**: `0/8`'s rounds of 729 and 753 at
+  61.7° needed a 1° step no reading gave.~~ **Answered by item 1257 without a
   capture** (`docs/GOLDEN.md` §53): the release's `d₁` is `fast_angle_to_degrees`', 240
   at 61.7° less a half turn where `angle_to_degrees` gives 242, and with
   it both rounds leave from the dump's point at the turret this crate
@@ -10488,7 +10482,9 @@ stays idle. Nothing is named for it.
   Helicopter's (piece 261) two `CHAR_ATTACK2` keys, refitted by
   `fit_bay.py` to 361 of 361 headings each (regions of 360 and 914
   points), and diff-backed by row 133's ammo line on 2546–2548
-  (run1797's ranges, `1/14`'s node-0 rocket at 319°).
+  (run1797's ranges, `1/14`'s node-0 rocket at 319°). **Item 4820**: the
+  Armed Merchant's packed piece 6348, three keys on run1854's packet, 361
+  of 361 headings each; diff-backed by row 48's ammo on 11517.
 - **Listing-backed**: the release call's arguments, the pivot branch's
   nested call and rotation, `set_all_pivots`' writes, `Guy::process`'
   step, the gate.
