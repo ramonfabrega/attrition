@@ -195,7 +195,6 @@ impl Sim {
             // is already done (and on the equal arm, none is owed).
             |_, _, _| {},
             |(s, g), k, slot| {
-                s.probe4848(g.list[k], u8::try_from(slot).ok(), "pool198");
                 s.units[g.list[k]].group_ptr = u8::try_from(slot).ok();
             },
         );
@@ -817,7 +816,6 @@ impl Sim {
     ) {
         for &f in chain {
             if self.units[f].alive() {
-                self.probe4848(f, Some(s), "pool819");
                 self.units[f].group_ptr = Some(s);
             }
         }
@@ -1022,7 +1020,6 @@ impl Sim {
             |i| units[i].o_down.filter(|&d| units[d].alive()),
         );
         for f in walked {
-            self.probe4848(f, s, "set_group");
             self.units[f].group_ptr = s;
         }
     }

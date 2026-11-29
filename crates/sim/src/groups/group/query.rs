@@ -826,7 +826,6 @@ impl Sim {
     /// group. A group with no seat has no id to write.
     pub(super) fn repoint_member(&mut self, g: &Group, u: usize) {
         if let Some(pool) = self.gstate(g).and_then(|st| st.pool) {
-            self.probe4848(u, Some(pool), "repoint_member");
             self.units[u].group_ptr = Some(pool);
         }
     }

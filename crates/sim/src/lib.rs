@@ -468,23 +468,3 @@ mod sweep;
 #[cfg(test)]
 #[path = "test_support/install.rs"]
 pub(crate) mod testenv;
-
-impl Sim {
-    /// PROBE 4848 (reverted whole): a write of `1/68`'s group pointer.
-    #[doc(hidden)]
-    pub fn probe4848(&self, u: usize, new: Option<u8>, site: &str) {
-        if std::env::var_os("RON_PROBE_4848").is_none() {
-            return;
-        }
-        let x = &self.units[u];
-        if x.owner == 1 && x.index == 68 {
-            eprintln!(
-                "PROBE4848 frame {} {site}: group {:?} -> {:?}\n{}",
-                self.frame,
-                x.group_ptr,
-                new,
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
-    }
-}
