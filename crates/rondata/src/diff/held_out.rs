@@ -5981,8 +5981,17 @@ pub(crate) mod tests {
         let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
         let mut stream = crate::input::Stream::pump(&rec);
         while built.sim.frame < 11456 {
-            if built.sim.frame >= 11420 {
+            if built.sim.frame >= 11450 {
                 let s = &built.sim;
+                for (i, u) in s.units.iter().enumerate() {
+                    if u.pos.x.abs_diff(20537) < 200 && u.pos.y.abs_diff(27060) < 200 {
+                        eprintln!(
+                            "g{} slot {} {}/{} alive {} ty {:?} pos {:?} attr {} mark {} phase {} out {:?}",
+                            s.frame, i, u.owner, u.index, u.alive(), u.ty, u.pos, u.attrition,
+                            u.attrition_mark, u.phase(s.frame), s.attrition_for(i)
+                        );
+                    }
+                }
                 if let Some((i, u)) = s.units.iter().enumerate().find(|(_, u)| u.alive() && u.owner == 2 && u.index == 142) {
                     let ground = s.world.owner_at(u.pos);
                     let out = s.attrition_for(i);
