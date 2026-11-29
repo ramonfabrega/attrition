@@ -1757,17 +1757,6 @@ impl Sim {
             return;
         }
         self.mark(SITE_DEATH_ANIM);
-        if std::env::var_os("RON_PROBE_4843").is_some() && (9570..=9580).contains(&self.frame) {
-            let u = &self.units[i];
-            eprintln!(
-                "PROBE4843 frame {} close {}/{} ti {:?} dtype {dtype}\n{}",
-                self.frame,
-                u.owner,
-                u.index,
-                u.ty.map(|t| self.tables.unit_types[t].type_index),
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
         let roll = self.rng.roll() % 2;
         let mut cur_anim = combat::death_anim(dtype, roll);
         let mut scorched = None;
