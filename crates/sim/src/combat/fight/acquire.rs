@@ -1082,9 +1082,14 @@ impl Sim {
             .filter(|&o| {
                 // A city at its ceiling is still on the chain, and the
                 // ring search's `valid_target` call is a capture attempt
-                // (`docs/CITIES.md` §7.1's fourth caller, item 1535).
+                // (`docs/CITIES.md` §7.1's fourth caller, item 1535). **And
+                // no building leaves the chain for its hit points** (item
+                // 4833, `docs/COMBAT.md` §94): the walk asks
+                // `valid_target`, which reads the slot's `flags & 1` and
+                // none, so a site whose `damage` passed its
+                // `construct_hits` is still found ([`Sim::struck`]).
                 o != attacker
-                    && (self.active(o) || matches!(o, Obj::Building(b) if self.capture_eligible(b)))
+                    && (self.struck(o) || matches!(o, Obj::Building(b) if self.capture_eligible(b)))
             })
             .collect();
         let mut best: Option<(i32, Obj)> = None;
@@ -1193,8 +1198,10 @@ impl Sim {
                             && (self.attack_of(o) == 0
                                 || (self.ai_driven(self.owner_of(attacker))
                                     && self.profile(o).has(mask::ANTI_AIR)));
+                        // The slot, never the health (item 4833, as
+                        // `fight`'s own test; [`Sim::is_in_range_struck`]).
                         let in_range = if must_reach || guard_reach {
-                            if !self.is_in_range(attacker, o) {
+                            if !self.is_in_range_struck(attacker, o) {
                                 let wonder = matches!(o, Obj::Building(b)
                                     if self.buildings[b].ty.is_some_and(|t| self.tables.build_types[t].wonder));
                                 if !(packed_ai_siege

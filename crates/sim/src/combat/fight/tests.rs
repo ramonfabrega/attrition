@@ -1289,6 +1289,32 @@ fn a_fire_ship_or_a_submarine_takes_only_a_ship() {
     assert_eq!(takes(&sim, askers[2]), [true, true, true], "the frigate");
 }
 
+/// **A standing building is a target whatever its hit points** (item 4833,
+/// `docs/COMBAT.md` §94): `valid_target_const@006472c0` reads the slot's
+/// `flags & 1` and none. Row 93's Howitzer `2/78` fires on at who=1's site
+/// `1/2061` at `construct_hits` 86, `damage` 189, on run1799's 8432. A
+/// closed slot is still refused.
+#[test]
+fn a_standing_building_past_its_hit_points_is_still_a_target() {
+    let (mut sim, land) = at_war();
+    let me = put(&mut sim, 1, land, Pos::new(0x1000, 0x1000));
+    let site = sim.add_building(0, Pos::new(0x1100, 0x1000), 1);
+    sim.buildings[site].hits = 86;
+    sim.buildings[site].damage = 189;
+    sim.buildings[site].health = 86 - 189;
+    sim.buildings[site].combat = Some(Profile::default());
+    assert!(sim.buildings[site].alive, "the fixture's site stands");
+    assert!(
+        sim.valid_target_const(Obj::Unit(me), Obj::Building(site)),
+        "a site past its hit points is a target"
+    );
+    sim.buildings[site].alive = false;
+    assert!(
+        !sim.valid_target_const(Obj::Unit(me), Obj::Building(site)),
+        "a closed slot is not"
+    );
+}
+
 /// **A unit killed on the map takes what it carries with it** (item
 /// 3862, `docs/GOLDEN.md` §153.6): `Object::close@00647160`'s contents
 /// arm is `kill_contents` for every `Unit` (vslot `+0x18` answers 1),

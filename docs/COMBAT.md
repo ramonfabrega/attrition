@@ -15209,3 +15209,21 @@ took the gone arm (a count, no round); theirs' ammo record 5 on 4839 is
 **widening**: `row_93_s_scout_car_fires_at_its_head_order_s_target_on_run1799_s_ranges`.
 **Not established**: the copy's other readers outside the attack step
 (parked 4797a) are unlisted against the original still.
+
+## 94. A standing building is a target whatever its hit points (item 4833, 2026-11-29)
+
+`ObjectData::valid_target_const@006472c0` asks the target's slot for `flags & 1`, `is_seen` (vslot `+0x48`) and,
+for a unit, `is_on_map`. It reads no hit points, and neither does `Object::valid_target@00648ba0` above it (vslot
+`+0x138` on a `Unit` is `valid_target_const`). Ours asked a building target for `health > 0` through
+`Sim::active` in three places on one path. They were `valid_target_const`, the ring search's building filter and
+the ring's range gate (`is_in_range`, parked 2051's health term). Each now asks `Sim::struck` (the slot and a
+combat profile). **Diff-backed** on row 93 (run1799): who=2's Howitzer `2/78` (TI 271, land) holds an `ATTACK`
+on who=1's unfinished site `1/2061` over its attack-move. Its reload ends on 8431, and `fight`'s captain arm
+re-searches on a building (§21.10). Theirs re-finds the site at `construct_hits` 86, `damage` 189 (units record
+78: `near_o` 2061, `order.type` 10, `recharging` 55; builds record 2061 `targeted` 1). Ours refused it, killed
+the attack and walked on its `ATTACK_TO` (`order.type` 2). Row 93's first parting 8432 → 8488. **Killer**:
+`a_standing_building_past_its_hit_points_is_still_a_target`; **widening**:
+`row_93_s_howitzer_fires_on_at_a_site_past_its_hit_points_on_run1799_s_ranges`, which three mutations turn red,
+one per term. **Not established**: `Sim::active`'s other readers (§13.2's `is_in_range` for every caller but
+these, the projectile and air arms) still ask a building for health left, and none is checked against the
+original here.
