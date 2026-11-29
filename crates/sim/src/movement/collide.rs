@@ -1640,24 +1640,6 @@ impl Sim {
             return;
         }
         let to = self.units[u].pos;
-        if std::env::var("RON_PROBE_BLOCK").is_ok()
-            && PROBE_FRAME.load(std::sync::atomic::Ordering::Relaxed) == 6397
-        {
-            let n = UCELLS_PER_CELL;
-            eprintln!(
-                "PROBE_COMEOUT u {u} who {} o {} ty {:?} from {from:?} to {to:?} size {} ra {:?} rb {:?} ucell {:?} -> {:?} cell1452 region {:?} inside {:?}",
-                self.units[u].owner,
-                self.units[u].index,
-                self.units[u].ty,
-                self.coll_size(u),
-                self.world.tregion_alt(from.tile()),
-                self.world.tregion_alt(to.tile()),
-                ucell(from),
-                ucell(to),
-                self.world.region_of(Cell::new(193 / n, 384 / n)),
-                (193 / n, 384 / n),
-            );
-        }
         self.coll_paint(u, from, true);
         self.coll_move(u, from, to);
         self.units[u].coll_at = Some(to);
