@@ -5315,9 +5315,21 @@ fn a_follower_bumped_by_an_enemy_takes_its_captains_city_at_its_ceiling() {
     for u in [cap, f, far, bump] {
         sim.units[u].on_map = true;
     }
-    assert!(!sim.is_in_range(Obj::Unit(f), city), "the health term refuses it");
-    assert!(sim.is_in_range_struck(Obj::Unit(f), city), "the slot keeps it");
-    sim.add_attack_order(f, Obj::Unit(far), crate::orders::QueuePos::New, false, false);
+    assert!(
+        !sim.is_in_range(Obj::Unit(f), city),
+        "the health term refuses it"
+    );
+    assert!(
+        sim.is_in_range_struck(Obj::Unit(f), city),
+        "the slot keeps it"
+    );
+    sim.add_attack_order(
+        f,
+        Obj::Unit(far),
+        crate::orders::QueuePos::New,
+        false,
+        false,
+    );
     sim.add_move_order(
         f,
         tile_pos(50, 50),
@@ -5329,7 +5341,12 @@ fn a_follower_bumped_by_an_enemy_takes_its_captains_city_at_its_ceiling() {
     sim.units[f].collide_o = sim.units[bump].index;
     sim.units[f].collide_who = 1;
     sim.resolve_unit_collision(f);
-    assert_eq!(sim.units[f].combat.target, Some(city), "{:?}", sim.units[f].orders);
+    assert_eq!(
+        sim.units[f].combat.target,
+        Some(city),
+        "{:?}",
+        sim.units[f].orders
+    );
     assert_eq!(sim.units[f].orders.len(), 1, "{:?}", sim.units[f].orders);
     assert_eq!(sim.units[f].collide, 0, "no count");
 }
