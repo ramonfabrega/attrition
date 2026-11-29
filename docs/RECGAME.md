@@ -2489,19 +2489,8 @@ and `cat` to 3, or for an epoch tech its line `(index − 0x227) / 7` mapped
 ours 3 and theirs 2. `leader_off`'s only other writer is
 `TechType::set_disabled`, reached from scenarios alone.
 
-~~**Not built**: `TechType::compute_ai_values@0066cdc0`'s sums over units,
-buildings, techs, goods, spells and bonuses, carried into the preqs by
-`add_preq_ai`.~~ **Built (item 4821)**: no new port was needed. The loader
-has run `sim::ai::ai_load::compute_ai_values` since 2026-08-25
-(`docs/AI.md` §2.14, `docs/DATALAYER.md` field 4). It was checked there
-against a `DUMP_ALL` type dump's `ai[scan]` lines, and its two callees are
-held by the emulator sweeps `tech_type_compute_ai_values` and
-`tech_type_add_preq_ai`. `rules_section::techs` writes `Loaded::tree`'s `ai`
-for each tech record. The PDB names the fields it reads: on `UnitType`,
-`domain` +0x218, `role` +0x2c8 and `carry` +0x2d4; on `BuildType`, `attack`
-+0x1e8 and `build_flags` +0x2c0 (`llvm-pdbutil dump --types`, the bases
-walked). The sums use `Setup::STANDARD`: `find_preq` and `get_preq` read the
-game's starting and ending tech, and at `Types::init` those hold the
-defaults. The 48 recordings bear this out, since none parts. Seen red: one
-sum bent, `0x227`'s `ai[10]` +1, parts 1 of 85, ours 2 and theirs 1.
-**Diff-backed**: every byte of the class, on every finished recording.
+~~**Not built**: `compute_ai_values`' sums.~~ **Built (item 4821)**:
+`ai` is `Loaded::tree`'s, from the loader's
+`sim::ai::ai_load::compute_ai_values` (`docs/AI.md` §2.14), on
+`Setup::STANDARD`. Seen red: `0x227`'s `ai[10]` +1 parts 1 of 85. The PDB's
+field names are in the item's journal. **Diff-backed**: every byte.
