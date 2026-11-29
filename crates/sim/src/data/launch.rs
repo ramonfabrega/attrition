@@ -6708,6 +6708,32 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
             dz: 262,
         },
     ),
+    // Piece 224, the Mortar (`TypeIndex` 274, `MORTAR`), item 4841: the
+    // family's two keys that play, both node 0 at frame 49, swept at 361
+    // headings on run1579's packet after `init_position` (the two files
+    // are byte for byte one). Region 482 points; the 2017 sample's `2/90`
+    // round of 17280 left (14363, 39450) at z 414, the figure's square
+    // plus this row, where the fallback left (14376, 39480) at 323.
+    (
+        224,
+        crate::units::anim::ATTACK1,
+        49,
+        Bay {
+            right: -3_860,
+            fwd: 33_108,
+            dz: 91,
+        },
+    ),
+    (
+        224,
+        crate::units::anim::ATTACK2,
+        49,
+        Bay {
+            right: -3_860,
+            fwd: 33_108,
+            dz: 91,
+        },
+    ),
     // Piece 225, the Siege Mortar, `SIEGEMORTAR-DEFAULT-AGE0`: lattice 449, 449 (7 launches).
     (
         225,
