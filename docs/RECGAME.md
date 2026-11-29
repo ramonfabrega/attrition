@@ -2004,7 +2004,7 @@ leaves standing because its end has closed (theirs keeps it; ours drops it).
 
 ### 13.5 Row 133
 
-Open: leaders on 5603 (record 1, `encrypt` ranges 212 and 221). run1797, *diff-backed*.
+Open: leaders on 5603. run1797, *diff-backed*.
 
 **Items 4597 to 4620**: units → 2376, builds → 2432, ammo → 2408, leaders → 2413, cities → 2448 (GROUPS, COMBAT
 §84, a Temple's close, two walks by `o`).
@@ -2013,18 +2013,9 @@ Open: leaders on 5603 (record 1, `encrypt` ranges 212 and 221). run1797, *diff-b
 
 **Item 4632**: units → 2543, `Unit::fight`'s emplaced latch takes the head order's `0x10`.
 
-**Items 4691 to 4786**: units → 3628 → … → 4583 → 4892 → 5189, deaths → 4103, ammo → 4103 (`FILTER_COMBAT`, ARMY
-§13, MERCHANT §2.2; air refusal, COMBAT §66.8; Bribe, §90, §91; `local_20`, ORDERS §34.6; scorch, COMBAT §42.1; `z`,
-§46.1; pivots, §55.3; wonder clock, AI §69.7; COSTS; COMBAT §60.7).
-
-**Item 4823** (run1856's packet at 5188): units → 5757, groups → 5822, leaders → 5603 (the first parting), ours' end on
-5883 gone. `Unit::fight@005fd4d0`'s tail (`5ff38c`..`5ff423`, after the reload) points the firer's army at a city or
-fort it fires on. It needs `recharge`'s out-argument `>= 0` (a land siege type on ground its owner does not hold, with
-`find_supply >= 0` and no `artillery_under_attack_fires_slowly` veto), a computer owner, and an army. who=2's Rocket
-Artillery `2/19` (TI 273) fires on `1/2044` inside `Objects::process_all` and writes army 2's `+0x30`/`+0x34 = (2044,
-1)`. The Heavy Tank `2/51` comes out later in the pass, and `find_local_army` refuses army 2, so it joins army 1. On
-state 5189 `2/51`'s `group` is ours 133 → 129, theirs 129. `Sim::siege_points_its_army`; the killer is
-`row_133_s_new_heavy_tank_joins_army_1_on_run1797_s_ranges` (item 4788's, held under the arm's removal).
+**Items 4691 to 4823**: units → 3628 → … → 5189 → 5757, leaders → 5603 (`FILTER_COMBAT`, ARMY §13, MERCHANT
+§2.2; air refusal, COMBAT §66.8; Bribe, §90, §91; `local_20`, ORDERS §34.6; scorch, COMBAT §42.1; `z`, §46.1;
+pivots, §55.3; wonder clock, AI §69.7; COSTS; COMBAT §60.7; siege retarget, ARMY §18).
 
 ## 14. Parity held out, seventh: rows 8 to 148, the human ordering through the game, to 12,000 (item 4600)
 
