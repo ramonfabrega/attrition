@@ -18578,10 +18578,14 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // `Group::target_opportunity` hands it `1/104` `QUEUE_NEW` (units
         // record 117 `path.length` ours 1 -> theirs 0). The first parting
         // 8488 -> 9235 (world); units 10,721 -> 10,819, first 8488 -> 10819.
+        // Re-pinned on item 4836's merge of `85306a0d0`: the base itself,
+        // with item 4836's sim files reverted, scores world 10,728 -> 10,858,
+        // first 9235 -> 10819, and the first parting 9235 -> 9578 (deaths);
+        // `print_ranges` 9230..9245 on run1799 prints no differing range.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10819, 10900, 12001, 10868, 10684, 10834, 10819, 10885, 10966, 12001, 12001, 10728,
+                10819, 10900, 12001, 10868, 10684, 10834, 10819, 10885, 10966, 12001, 12001, 10858,
             ],
             first: &[
                 ("units", (10819, Some(1856865340), 4113400840)),
@@ -18592,7 +18596,7 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
                 ("guys", (10819, Some(1222476162), 51806592)),
                 ("leaders", (10885, Some(312932694), 3482188116)),
                 ("cities", (10923, Some(3464393333), 4197348005)),
-                ("world", (9235, Some(596274483), 3152375135)),
+                ("world", (10819, Some(1534839511), 2793458369)),
             ],
             over: None,
         }),
