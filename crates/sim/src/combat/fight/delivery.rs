@@ -815,7 +815,7 @@ impl Sim {
                     let keep = self.keeps_disc(i, dtype);
                     self.close_unit(i, dtype, _frame, pose);
                     // **`close_orders` is `Unit::close`'s last call before `Object::close`**
-                    // (`0060ee50:601`–`602`, item 4836, `docs/COLLISION.md` §9.1), and
+                    // (`0060ee50:601`–`602`, item 4836, `docs/COLLISION.md` §27), and
                     // `kill_contents` is inside `Object::close` (`006471bc`): the host's
                     // orders are killed first, and the last kill's `update_action` puts its
                     // `orders_x/y` on its own point before its riders come out.
@@ -1944,7 +1944,7 @@ impl Sim {
             .collect();
         let bearing = self.units[boat].movement.heading;
         // **The host is still on the map while they come out** (item 4836,
-        // `docs/COLLISION.md` §9.1): `Object::close` reaches here before
+        // `docs/COLLISION.md` §27): `Object::close` reaches here before
         // its `remove_from_world` and before the slot's `flags & 1` clears,
         // so `find_ordered_collision`'s chain walk still sees the boat and
         // its `orders_x/y`. run1855b's packet on 6397: who=2's Transport

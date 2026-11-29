@@ -2072,6 +2072,83 @@ fn a_rider_closed_aboard_at_sea_leaves_its_owner_above_what_heads_its_boarding_c
     assert_eq!((r_up, r_down), (-1, -1));
 }
 
+/// **A dying boat's riders come out clear of its own point** (item 4836,
+/// `docs/COLLISION.md` §27): `Unit::close@0060ee50` kills the boat's
+/// orders (`close_orders`, `:601`) before `Object::close` (`:602`) runs
+/// `kill_contents`, so the last kill's `update_action` has put its
+/// `orders_x/y` on its own point; and inside `Object::close`, ahead of
+/// `remove_from_world`, the boat is still active and on the map, so
+/// `find_ordered_collision`'s chain walk refuses a spot within its
+/// `coll_size` plus the rider's of that point. run1855b's packet on 6397:
+/// who=2's Transport Barge `2/144` refuses its Phalanx `2/188`'s first
+/// candidate (9240, 18408), three unit rows off, and takes (9240, 18312).
+///
+/// Made to fail by either half: `kill_contents` ahead of
+/// `close_dead_orders` (the boat's ordered point stays out at sea), or
+/// the chain walk blind to `closing_host` (the boat has no hit points).
+#[test]
+fn a_dying_boats_riders_come_out_clear_of_its_own_point() {
+    use crate::orders::{MoveKind, QueuePos};
+    let mut f = fix();
+    let ship = f.sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        combat: crate::combat::Profile {
+            domain: Domain::Sea,
+            // A Transport Barge's: `coll_size` 3.
+            block_radius: 144,
+            ..crate::combat::Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let soldier = f.sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        combat: crate::combat::Profile {
+            attack: 10,
+            uber_size: 1,
+            block_radius: 48,
+            ..crate::combat::Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    // Just off the shore (the sea starts at cell x 8), facing the land.
+    let at = Pos::new(8 * 0x300 + 72, 4 * 0x300 + 24);
+    let boat = unit(&mut f.sim, 1, ship, at);
+    f.sim.units[boat].on_map = true;
+    f.sim.units[boat].movement.heading = crate::movement::find_angle(-1, 0);
+    assert_eq!(f.sim.cell_chain(at.cell()), vec![boat], "threaded at birth");
+    // Sailing for a point far out at sea.
+    f.sim.add_move_order(
+        boat,
+        Pos::new(11 * 0x300, 7 * 0x300),
+        MoveKind::MoveTo,
+        QueuePos::Last,
+        false,
+    );
+    f.sim.update_action(boat);
+    assert_ne!(f.sim.units[boat].orders_pos, at, "ordered out to sea");
+    let index = f.sim.find_free(1, UNIT_BASE, BUILD_BASE).unwrap();
+    let mut u = Unit::new(1, index, tile_pos(10, 10), 100);
+    u.ty = Some(soldier);
+    u.kind.domain = f.sim.tables.unit_types[soldier].combat.domain;
+    u.captain = true;
+    u.inside_unit = Some(boat);
+    u.on_map = false;
+    let rider = f.sim.add_unit(u);
+    f.sim.die_with(boat, 0);
+    assert_eq!(
+        f.sim.units[boat].orders_pos, at,
+        "its orders closed on its own point"
+    );
+    assert_eq!(f.sim.units[rider].inside_unit, None, "the rider came out");
+    let (spot, c) = (f.sim.units[rider].pos, |p: Pos| (p.x / 48, p.y / 48));
+    let ((sx, sy), (bx, by)) = (c(spot), c(at));
+    let reach = (sx - bx).abs().max((sy - by).abs());
+    assert!(
+        reach > 3 + 1,
+        "the rider stands {reach} unit cells from the boat's ordered point at {spot:?}, within 3 + 1"
+    );
+}
+
 /// `think_carry_military`'s no-army arm (item 3995, `docs/GOLDEN.md`
 /// §188; run1553's barge `1/10`): out at sea `eject_contents` puts no
 /// one ashore, the boat lives, and it sails for its owner's **nearest**

@@ -1011,7 +1011,7 @@ pub struct MovementState {
     /// row 28).
     pub(crate) pf_start: crate::Pos,
     /// **The host whose `kill_contents` is running** (item 4836,
-    /// `docs/COLLISION.md` §9.1): `Object::close@00647160` calls
+    /// `docs/COLLISION.md` §27): `Object::close@00647160` calls
     /// `kill_contents` at `006471bc`, before `remove_from_world`
     /// (`006471d6`) and before the slot's `flags & 1` clears, so while its
     /// riders come out the dying host still answers vslots `8` and `0xbc`

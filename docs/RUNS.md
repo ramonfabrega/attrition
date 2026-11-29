@@ -42878,3 +42878,39 @@ launched 19:22:13 −05:00, exited 19:35:02: **769.4 s**, exit 0, `success`, no 
   `~/ron-data/lab-experiments/2026-11-28-item-4815/`.
 - Filed with `filerun.py run1854 heldout7-row048-packet10437`: `gamelog-run1854-heldout7-row048-packet10437.txt`,
   2,889 bytes; `rontrace-run1854.log`, 690,527,232 bytes.
+
+## run1855 — parity held out, sixth battery, row 53's file to 6,403, a packet at logger frame 6397: a dead packet (2026-11-29, item 4836, `att-4836`)
+
+`docs/RECGAME.md` §13.2; `docs/COLLISION.md` §27. **What the disk could not answer**: who=2's Phalanx `2/188` comes out
+of its sunk Transport Barge `2/144` on tick 6397 and dies in the same tick, so no dump prints its come-out point or
+`CollCheck::move_unit`'s arguments. **6397, not the brief's 6396**: `2/144` and `2/188` are both last printed on 6397
+and gone on 6398 on both sides, so the death is tick 6397 (`docs/EMULATOR.md` §8). The take: run1854's line on row 53's
+recording (`item4566-row053-12000.rcx`), `--end-frame 6403 --log-window 6391 6401 --tracer-def RON_STATE_FRAME=6397`,
+`P` run1803's plan. Pool lane 1, launched 04:52:51 −05:00, exited 05:05:29: 758.2 s, exit 0, `success`, `last_frame`
+6403, seed 12345, map 18; the recording's SHA-256 is run1790's (`e4b6a2d6…`). `df -g ~` read 34 GB free before it.
+- **The packet failed**: receipt `(5, 181)`, status 8, the tracer's 5,000 ms copy budget (`FS_MS`). 477,429,760 of
+  854,921,216 bytes landed in 5,019 ms (`frame-snapshot.bin`, 478,817,424 bytes). The booking gate in
+  `worktrees/gate` was running eight `rondata` release test processes at the time, and `df -g ~` read 25 GB after.
+  Not filed; nothing reads it.
+
+## run1855b — run1855's line again, with the gate idle: the packet at logger frame 6397 (2026-11-29, item 4836, `att-4836`)
+
+The take: run1855's line, launched once the gate's tests had exited (`df -g ~` 49 GB, the lane free). Pool lane 1,
+launched 05:11:01 −05:00, exit 0, `success`, `last_frame` 6403, seed 12345, map 18; the recording's SHA-256 is run1790's.
+- **The packet**: `frame_snapshot.py` checked frame 6397 (trace frame 6396), the logger return and the completion
+  receipt (789 ms copy). `frame-snapshot.bin`, 854,343,048 bytes, SHA-256
+  `1970df87cb8cf42035718c489627a0d054ba6e93b8fb43d2fa661796409b7036`. The barge `2/144` at `0x1698ab2c`, its
+  captain `2/188` at `0x1698ea84`.
+- **`step4.py --entry 65dce0 --then 65db70`** (`Objects::process_all`, then `Objects::inc_time`, on one machine;
+  `--then` is item 4836's) `--poke 97fb30=31C0C3 --poke 704990=31C0C22C00 --poke 63c580=31C0C21800`
+  (`BuildType::place_roads` reads a null `fs:0x2c`, as `action_move_near` does; it lays roads only). 2.87 M
+  instructions, 2.7 s, to its return. `kill_contents` (called from `Object::close+0x61`) → `come_out(0)` on `2/188`:
+  `find_nearby_spot` centred on (9078, 18552), ring [144, 720], bearing `0xf7e10000`, `FILTER_NOT_ME`, ours' inputs
+  exactly. Its first candidate (9240, 18408) is refused by `find_ordered_collision` on the barge itself (`65b643`:
+  ordered unit row 386 against 383, radius sum 3), and (9240, 18312) is taken. The members land at (9096, 18168) and
+  (9240, 18120), with `move_unit` from (771, 428) to (192, 381). A `--watch 1698ab2c+70:8` names the writer: `close_orders`
+  → `kill_current_order+0x4cc` → `update_action` puts (9078, 18552) before `kill_contents`.
+- Filed with `filerun.py run1855b heldout6-row053-packet6397`: `gamelog-run1855b-heldout6-row053-packet6397.txt`,
+  2,891 bytes; `rontrace-run1855b.log`, 449,617,632 bytes.
+
+**What it holds**: why row 53's world line parts on 6398 (`docs/journal/2026-11-29-item-4836.md`). No test reads it.
