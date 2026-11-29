@@ -454,7 +454,7 @@ pub fn classes(inst: &crate::Install, loaded: &Loaded) -> Vec<Class> {
         Class {
             name: "rules.types.techs",
             wire: TYPE_CLASS_BYTES[4],
-            built: Err("not built".into()),
+            built: engine(&|t| techs(inst, loaded, t)),
         },
         Class {
             name: "rules.types.spells",
@@ -838,6 +838,135 @@ pub fn spells(
     Ok(out)
 }
 
+/// The first library tech's `TypeIndex`: `0x227..0x243` are the 28 epoch
+/// techs (`TypeData::is_epoch_type`), four lines of seven; `0x220..0x227`
+/// are the seven ages.
+pub const FIRST_EPOCH_TECH: i32 = 0x227;
+
+/// A tech's `cat` as `TechType::set_research@0066cba0` writes it: an epoch
+/// tech's line, `(index - 0x227) / 7`, the first line 3, the second 2, the
+/// third 1, the fourth 0; every other tech 3.
+pub fn tech_cat(index: i32) -> i32 {
+    if !(FIRST_EPOCH_TECH..FIRST_EPOCH_TECH + 28).contains(&index) {
+        return 3;
+    }
+    match (index - FIRST_EPOCH_TECH) / 7 {
+        0 => 3,
+        1 => 2,
+        2 => 1,
+        _ => 0,
+    }
+}
+
+/// **The 85 techs**, `TypeIndex` `0x220..0x275`, as `TechType::walk_rules_data@0066d5c0`
+/// writes them (§16.4): the `TypeData` head, `display_name`, `TechTypeData`
+/// `age`, `ai[11]` and `leader_off` (+0x1c8..+0x1e3), and the eight
+/// `alternate_name`s. Three writers fill them, in `Types::init@00669cc0`'s
+/// order:
+/// - `TechType::init@0066c7b0` reads `techrules.xml`'s `TECH`: `type`, the
+///   name, `GRID_X`/`GRID_Y`, `PREQ0..2` and `SHOW0`/`SHOW1` by `tech_key`,
+///   `AGE`, `job_time` = `res_time` = `JOB_TIME`, `COST` by
+///   `Type::load_cost`, `TRIBE_MASK` by `String::binary`; it zeroes `ai` and
+///   `leader_off`.
+/// - `Types::init`'s `alternatenames.xml` pass gives each epoch tech, in file
+///   order, its `EPOCHTYPE`'s eight `STRING`s.
+/// - `TechType::set_research@0066cba0`, over the same `TECH` records, sets
+///   `where` to `WHERE` by `build_key` and `cat` by [`tech_cat`].
+///
+/// `TechType::compute_ai_values@0066cdc0` then adds to `ai`; this builds
+/// none of it (§16.4).
+pub fn techs(
+    inst: &crate::Install,
+    loaded: &Loaded,
+    types: &crate::pdb::Types,
+) -> Result<Vec<u8>, String> {
+    let techs = inst.techs().map_err(|e| e.to_string())?;
+    let count = TYPE_CLASSES[4].1;
+    if techs.len() != count {
+        return Err(format!("{} TECH elements, not {count}", techs.len()));
+    }
+    let alternates = inst
+        .records_in("alternatenames.xml", Some("ALTERNATENAMES"), "EPOCHTYPE")
+        .map_err(|e| e.to_string())?;
+    if alternates.len() != 28 {
+        return Err(format!("{} EPOCHTYPE elements, not 28", alternates.len()));
+    }
+    let members = types
+        .members("TechTypeData")
+        .ok_or("no TechTypeData in rise.pdb")?;
+    let member = |name: &str| {
+        members
+            .iter()
+            .find(|m| m.name == name)
+            .ok_or(format!("no TechTypeData::{name}"))
+    };
+    let (tail_from, off) = (member("age")?.offset, member("leader_off")?);
+    let tail_to = off.offset + off.size;
+    let mut out = Vec::new();
+    for (i, r) in techs.iter() {
+        let index = crate::load::BASE_TECHTYPES + i as i32;
+        let text = |tag: &str| r.text(tag).map(str::trim).unwrap_or("");
+        let mut head = TypeHead::new(types)?;
+        head.set("type", 0, index)?;
+        head.set("grid_x", 0, text_num(r, "GRID_X"))?;
+        head.set("grid_y", 0, text_num(r, "GRID_Y"))?;
+        for k in 0..3 {
+            head.set("preq", k, tech_key(&techs, text(&format!("PREQ{k}")))?)?;
+        }
+        for k in 0..2 {
+            head.set("show", k, tech_key(&techs, text(&format!("SHOW{k}")))?)?;
+        }
+        let job = text_num(r, "JOB_TIME");
+        head.set("job_time", 0, job)?;
+        head.set("res_time", 0, job)?;
+        let mut costs = [0; 6];
+        crate::load::load_cost(text("COST"), &mut costs);
+        for (k, c) in costs.iter().enumerate() {
+            head.set("costs", k, *c)?;
+        }
+        let mask = text("TRIBE_MASK")
+            .bytes()
+            .take_while(|c| matches!(c, b'0' | b'1'))
+            .fold(0i32, |m, c| m.wrapping_mul(2) + i32::from(c - b'0'));
+        head.set("tribe_mask", 0, mask)?;
+        let where_ = crate::load::build_key(&loaded.build_type_names, text("WHERE"))
+            .ok_or(format!("no building named {:?}", text("WHERE")))?;
+        head.set("where", 0, where_)?;
+        head.set("cat", 0, tech_cat(index))?;
+        out.extend(head.wire()?);
+        walk_string(&mut out, text("NAME"));
+        let mut tail = vec![
+            0u8;
+            types
+                .size_of("TechTypeData")
+                .ok_or("no sizeof(TechTypeData)")?
+        ];
+        let age = member("age")?;
+        tail[age.offset..age.offset + 4].copy_from_slice(&text_num(r, "AGE").to_le_bytes());
+        out.extend(&tail[tail_from..tail_to]);
+        let epoch = index - FIRST_EPOCH_TECH;
+        let names: Vec<&str> = match alternates.records.get(epoch as usize) {
+            Some(e) if (0..28).contains(&epoch) => e
+                .fields
+                .iter()
+                .filter(|f| f.tag == "STRING")
+                .map(|f| f.text.as_str())
+                .collect(),
+            _ => Vec::new(),
+        };
+        if !names.is_empty() && names.len() != 8 {
+            return Err(format!(
+                "EPOCHTYPE {epoch} holds {} STRINGs, not 8",
+                names.len()
+            ));
+        }
+        for k in 0..8 {
+            walk_string(&mut out, names.get(k).copied().unwrap_or(""));
+        }
+    }
+    Ok(out)
+}
+
 /// `Types::tech_key@00669610`: a tech's `TypeIndex` by its name, `none` is
 /// `TYPE_NONE` and `disable` `TYPE_ANY_BUILDING`; anything else is the loader's error, so it refuses here.
 /// Each comparison is `String::operator==@00a1cbb0`'s `_wcsicmp`, so case
@@ -999,6 +1128,93 @@ mod tests {
     /// **`rules bytes from the install` is the pinned count** (item 4800):
     /// each lent class the install builds is compared with every finished
     /// recording on disk, byte for byte, and counts whole when none parts.
+    /// Each tech record's `ai[11]` byte range in the techs' wire bytes: the
+    /// 90-byte head, the walked `display_name`, `age`, then the 22 bytes.
+    fn tech_ai_ranges(b: &[u8]) -> Vec<std::ops::Range<usize>> {
+        let word = |at: usize| u32::from_le_bytes(b[at..at + 4].try_into().unwrap()) as usize;
+        let mut at = 0;
+        let mut out = Vec::new();
+        while at < b.len() {
+            at += 90;
+            at += 4 + 2 * word(at);
+            out.push(at + 4..at + 4 + 22);
+            at += 27;
+            for _ in 0..8 {
+                at += 4 + 2 * word(at);
+            }
+        }
+        out
+    }
+
+    /// **The techs equal every finished recording outside `ai[11]`**
+    /// (item 4816, §16.4): `TechType::init`, the `alternatenames.xml` pass
+    /// and `TechType::set_research` are whole, and only
+    /// `TechType::compute_ai_values@0066cdc0`'s sums are not built. Prints
+    /// each tech whose `ai` parts, ours and theirs. Seen red: `cat` 3 on
+    /// every tech parts the second, third and fourth lines' 21.
+    #[test]
+    fn the_techs_part_only_on_ai() {
+        let recs = finished();
+        let Some(inst) = crate::testenv::install() else {
+            eprintln!("skipping: no install (set RON_INSTALL)");
+            return;
+        };
+        if recs.is_empty() {
+            eprintln!("skipping: no finished .rcx on disk");
+            return;
+        }
+        let loaded = crate::load::load(&inst).unwrap();
+        let pdb = crate::pdb::Types::open(&inst.pdb().unwrap()).unwrap();
+        let ours = techs(&inst, &loaded, &pdb).unwrap();
+        let ai = tech_ai_ranges(&ours);
+        assert_eq!(ai.len(), TYPE_CLASSES[4].1);
+        let masked = |b: &[u8]| {
+            let mut v = b.to_vec();
+            for r in &ai {
+                v[r.clone()].fill(0);
+            }
+            v
+        };
+        let mut parted_ai = 0;
+        for (path, rec) in &recs {
+            let theirs = lent(rec, "rules.types.techs");
+            assert_eq!(theirs.len(), ours.len(), "{path}");
+            let (a, b) = (masked(&ours), masked(&theirs));
+            let off = (0..a.len()).find(|&i| a[i] != b[i]);
+            assert_eq!(
+                off.map(|i| (i, a[i], b[i])),
+                None,
+                "{path}: a tech parts outside ai"
+            );
+            parted_ai = ai
+                .iter()
+                .filter(|r| ours[(*r).clone()] != theirs[(*r).clone()])
+                .count();
+        }
+        let theirs = lent(&recs[0].1, "rules.types.techs");
+        let shorts = |b: &[u8]| -> Vec<i16> {
+            b.chunks(2)
+                .map(|c| i16::from_le_bytes([c[0], c[1]]))
+                .collect()
+        };
+        for (i, r) in ai.iter().enumerate() {
+            if ours[r.clone()] != theirs[r.clone()] {
+                eprintln!(
+                    "tech {:#x}: ai ours {:?} theirs {:?}",
+                    crate::load::BASE_TECHTYPES + i as i32,
+                    shorts(&ours[r.clone()]),
+                    shorts(&theirs[r.clone()])
+                );
+            }
+        }
+        eprintln!("techs whose ai parts: {parted_ai} of {}", ai.len());
+        assert_eq!(parted_ai, TECHS_AI_PARTED, "re-pin TECHS_AI_PARTED");
+    }
+
+    /// The techs whose `ai[11]` parts from the recordings: every one, since
+    /// `compute_ai_values` is not built (§16.4).
+    const TECHS_AI_PARTED: usize = 85;
+
     /// A class that parts prints its first differing bytes, both sides.
     /// Seen red: one cell of the combat table bent.
     #[test]
