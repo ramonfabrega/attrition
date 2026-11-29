@@ -1647,13 +1647,8 @@ impl Sim {
 
     /// `Guy::set_new_location`'s `CollCheck::move_unit(from, to)`: the
     /// disc moves from where the occupancy last saw guy 0 to where guy 0
-    /// now stands (`docs/COLLISION.md` §16). A unit that is not painted
-    /// has nothing to move.
-    ///
-    /// SEAM: the original's `move_unit` asks no on-map test
-    /// (`docs/COLLISION.md` §25.1), so an off-map unit moved with the snap
-    /// flag moves bits there. Only `Sim::go_inside`'s scholar seating is
-    /// built (item 4829); no capture has diffed another off-map move.
+    /// now stands (`docs/COLLISION.md` §16). SEAM: an off-map unit moves no
+    /// bits here; the original's does (§25.1, built for the scholar seating).
     pub(crate) fn coll_follow(&mut self, u: usize) {
         let Some(from) = self.units[u].coll_at else {
             return;
