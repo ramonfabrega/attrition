@@ -313,6 +313,7 @@ fn the_emulated_original_agrees_on_every_row() {
     let mut n = 0;
     let (mut skipped_dup, mut parted_dead_up, mut changed, mut with_t, mut with_f, mut multi) =
         (0, 0, 0, 0, 0, 0);
+    let mut skipped_handoff = 0;
     for line in rows.lines().filter(|l| !l.trim().is_empty()) {
         let (line, calls) = line.split_once(" # ").expect("`<row> # <calls>`");
         let want_log: Vec<&str> = calls.split_whitespace().collect();
@@ -331,7 +332,7 @@ fn the_emulated_original_agrees_on_every_row() {
         let mut c: Vec<Vec<u8>> = wins;
         let want_eax: i64 = eax.trim().parse().expect("an integer");
         let mut log: Vec<String> = Vec::new();
-        let got: i64 = {
+        let got: i64 = 'row: {
             let (a, m, c, p) = (&a[..], &mut m[..], &mut c[..], &mut p[..]);
             let _ = (&a, &m, &c, &p);
             // Windows: m the group (`+0xc` count, `+0x38` the cooldown stamp, `+0x4a` owner, `+0x8cc` the
@@ -387,12 +388,19 @@ fn the_emulated_original_agrees_on_every_row() {
                 wr(m, 0x38, rd(&after_m, 0x38));
             } else {
                 let attacker = Obj::Unit(sc.attacker);
-                let mut s1 = build(&sc, &held);
-                let before = s1.units.clone();
-                s1.group_target_opportunity(Seat::Pushed(0), attacker, sc.asker, sc.from_think);
+                // The replay first, noting the members each callee changed
+                // besides its own: a `GROUP_ATTACK_TO` member's find goes to
+                // `Group::action_attack` (item 4837, `docs/COMBAT.md` §95),
+                // which orders the group, so a later visit to one of them
+                // reads an action in the crate where the original's stub
+                // left none — the visited-twice skip, across members.
                 let mut s2 = build(&sc, &held);
+                let mut touched: Vec<usize> = Vec::new();
+                let mut handoff = false;
                 for v in &visits {
                     let id = crate_id(v.win);
+                    handoff |= touched.contains(&id);
+                    let was: Vec<_> = s2.units.iter().map(|x| x.orders.clone()).collect();
                     match v.end {
                         Some(None) => s2.target_opportunity_in(id, attacker, true),
                         Some(Some(range)) => {
@@ -400,7 +408,21 @@ fn the_emulated_original_agrees_on_every_row() {
                         }
                         None => panic!("a visit with no callee"),
                     }
+                    touched.extend(
+                        (0..s2.units.len()).filter(|&k| k != id && s2.units[k].orders != was[k]),
+                    );
                 }
+                if handoff {
+                    skipped_handoff += 1;
+                    wr(m, 0x38, rd(&after_m, 0x38));
+                    for l in &want_log {
+                        log.push((*l).to_string());
+                    }
+                    break 'row 0;
+                }
+                let mut s1 = build(&sc, &held);
+                let before = s1.units.clone();
+                s1.group_target_opportunity(Seat::Pushed(0), attacker, sc.asker, sc.from_think);
                 s2.orders.pushed[0].state.opportunity = want_stamp;
                 assert_eq!(
                     s1.orders.pushed[0].state.opportunity, want_stamp,
@@ -470,11 +492,12 @@ fn the_emulated_original_agrees_on_every_row() {
         changed >= 100 && with_t >= 100 && with_f >= 50 && multi >= 50,
         "a starved draw"
     );
-    assert!(skipped_dup > 0 && parted_dead_up > 0);
+    assert!(skipped_dup > 0 && skipped_handoff > 0 && parted_dead_up > 0);
     eprintln!(
         "rows: {n}; compared {} (changed {changed}, T calls {with_t}, F calls {with_f}, multi {multi}); \
-         skipped, a unit visited twice: {skipped_dup}; known parting, dead o_up: {parted_dead_up}",
-        n - skipped_dup - parted_dead_up
+         skipped, a unit visited twice: {skipped_dup}; skipped, a member a hand-off ordered: \
+         {skipped_handoff}; known parting, dead o_up: {parted_dead_up}",
+        n - skipped_dup - skipped_handoff - parted_dead_up
     );
     eprintln!("Group::target_opportunity@007107d0: {n} rows agree");
 }
