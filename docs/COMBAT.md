@@ -10488,7 +10488,12 @@ stays idle. Nothing is named for it.
   Helicopter's (piece 261) two `CHAR_ATTACK2` keys, refitted by
   `fit_bay.py` to 361 of 361 headings each (regions of 360 and 914
   points), and diff-backed by row 133's ammo line on 2546–2548
-  (run1797's ranges, `1/14`'s node-0 rocket at 319°).
+  (run1797's ranges, `1/14`'s node-0 rocket at 319°). **Item 4820**: the
+  Armed Merchant's packed piece 6348, its three node-0 keys (`CHAR_ATTACK1`
+  at 12, `CHAR_ATTACK2` at 9, `CHAR_ATTACK3` at 15), stored on run1854's
+  packet and written alike by run1579's `init_position`, fitted to 361 of
+  361 headings each (regions of 221, 277 and 124 points); diff-backed by
+  row 48's ammo line on 11517 (run1848's ranges).
 - **Listing-backed**: the release call's arguments, the pivot branch's
   nested call and rotation, `set_all_pivots`' writes, `Guy::process`'
   step, the gate.
