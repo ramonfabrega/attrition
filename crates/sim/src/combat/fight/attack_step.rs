@@ -451,6 +451,16 @@ impl Sim {
     /// Bomb Vessel's only (`pivot::NODES`); any other piece bears from the
     /// unit's point.
     pub(crate) fn set_all_pivots(&mut self, i: usize, g: usize, target: Option<Obj>) -> bool {
+        if self.probe4851(i) {
+            eprintln!(
+                "P4851 {} set_all_pivots g={g} t={:?} des={:?} ang={:?} bt={}",
+                self.frame,
+                target.map(|o| (self.owner_of(o), self.obj_number(o))),
+                self.units[i].guys.get(g).map(|x| x.turret.des),
+                self.units[i].guys.get(g).map(|x| x.turret.angles),
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         let ground = match self.current_order(i).map(|o| &o.body) {
             Some(crate::orders::Body::AttackGround(o)) => Some(o.at),
             _ => None,

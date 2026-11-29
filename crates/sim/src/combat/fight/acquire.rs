@@ -825,6 +825,15 @@ impl Sim {
         };
         let flags = self.melee_search_flags_with(i, word);
         let found = self.find_nearby_target_as(me, radius, flags, cavarch);
+        if self.probe4851(i) {
+            eprintln!(
+                "P4851 {} find_melee_target r={radius} flags={flags:#x} cav={cavarch} -> {:?} fom={} bt={}",
+                self.frame,
+                found.map(|o| (self.owner_of(o), self.obj_number(o))),
+                self.fires_on_move(i),
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         if found.is_none() && self.fires_on_move(i) {
             let n = self.units[i].guys.len().min(crate::units::anim::SQUAD_SIZE);
             for g in 0..n {
@@ -840,6 +849,13 @@ impl Sim {
     /// `hi < lo` — the wrapped arc. `param_1 == 0` leaves the turret's own
     /// angle and both node-flag words alone; the turret walks back by
     /// [`crate::units::anim::Turret::step`].
+    pub(crate) fn probe4851(&self, i: usize) -> bool {
+        std::env::var_os("RON_PROBE_4851").is_some()
+            && (5755..=5757).contains(&self.frame)
+            && self.units[i].owner == 2
+            && self.units[i].index == 64
+    }
+
     pub(crate) fn reset_pivots(&mut self, i: usize, g: usize) {
         let Some(ty) = self.units[i].ty else {
             return;
@@ -1322,6 +1338,17 @@ impl Sim {
         // `Build::process` reads it ([`Sim::process_building_combat`],
         // item 1415).
         let near = near.filter(|&(d, _)| d <= 0xf00).map(|(_, o)| o);
+        if let Obj::Unit(me) = attacker
+            && self.probe4851(me)
+        {
+            eprintln!(
+                "P4851 {} find_nearby_target max={max_dist} flags={flags:#x} cav={cavarch} best={:?} near={:?} bt={}",
+                self.frame,
+                best.map(|(s, o)| (s, self.owner_of(o), self.obj_number(o))),
+                near.map(|o| (self.owner_of(o), self.obj_number(o))),
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         match attacker {
             Obj::Unit(me) => self.units[me].near = near,
             Obj::Building(b) => self.buildings[b].near = near,
