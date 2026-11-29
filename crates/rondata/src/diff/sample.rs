@@ -2488,7 +2488,19 @@ pub(in crate::diff) mod tests {
         ),
         // Item 4827: goods 16841 leaves the record's window (19207 on the hook).
         // Item 4831: 20252 on the hook.
-        // Item 4838: world 17237 leaves the record's window: the range walk
-        // agrees on every ordinal-0 set to 19001 (17344 on the hook).
+        (
+            "world",
+            17344,
+            8065,
+            8065,
+            2,
+            // Item 4808: 15968 -> 16270; world range 3624's mask agrees on 15968.
+            // Item 4818: 16270 -> 16626.
+            // Item 4827: 16626 -> 17224.
+            // Item 4831: 17224 -> 17237.
+            // Item 4838: 17237 -> 17344; `2/85`'s bribed copy `3/184` lights its
+            // disc at (24, 52) on 17236, range 3625 `seen` 0c0c0c0c|0c0c0c0c.
+            "6863 2650 block.body: +0x1 of 96|96: 00008000|80008000",
+        ),
     ];
 }
