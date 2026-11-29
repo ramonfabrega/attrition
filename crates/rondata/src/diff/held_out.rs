@@ -8938,6 +8938,94 @@ pub(crate) mod tests {
             }
         }
     }
+    /// **Row 93's new Library takes the first's research queue** (item
+    /// 4814, `docs/RECGAME.md` §13.3): who=2's Library `2/2041` (TI 435)
+    /// finishes on 7443 below `2/2045`, which held the queue; at
+    /// `Build::activate`'s head `Build::new_library@00627fe0` copies its two
+    /// entries over and clears its count. Every builds range on 7441..7445
+    /// matches theirs byte for byte.
+    #[test]
+    fn row_93_s_new_library_takes_the_first_s_queue_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let map = home.join("ron-golden/run1799/map-14");
+        let Some(ranges) = crate::testenv::experiment(&map, "rontrace.ranges") else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 7441i64..=7445 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let lib = |o: i16| {
+                built
+                    .sim
+                    .buildings
+                    .iter()
+                    .rposition(|b| b.owner == 2 && b.index == o)
+                    .expect("the library's slot")
+            };
+            let (new, old) = (lib(2041), lib(2045));
+            for b in [new, old] {
+                let ty = built.sim.buildings[b].ty.expect("a type");
+                assert_eq!(
+                    built.sim.tables.build_types[ty].ident,
+                    sim::cities::build::Ident::Library,
+                    "a Library (the record's `type` 435 is in the ranges)"
+                );
+            }
+            let queued = |b: usize| built.sim.buildings[b].queue.items.len();
+            if state == 7442 {
+                assert_eq!(
+                    (queued(new), queued(old)),
+                    (0, 2),
+                    "2045 holds it while 2041 builds"
+                );
+            }
+            if state == 7443 {
+                assert_eq!(
+                    (queued(new), queued(old)),
+                    (2, 0),
+                    "2041 took it as it finished"
+                );
+                let jobs: Vec<_> = built.sim.buildings[new]
+                    .queue
+                    .items
+                    .iter()
+                    .map(|i| i.job_counter)
+                    .collect();
+                assert_eq!(jobs, [6000, 100], "and ran both slots on the same frame");
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            let ours = lines[1].as_ref().expect("the builds line");
+            let theirs: Vec<_> = all.iter().filter(|r| r.line == 1).collect();
+            assert_eq!(ours.ranges.len(), theirs.len(), "builds' ranges on {state}");
+            for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(
+                    a.bytes, b.bytes,
+                    "builds range {k} on {state}, record {} {}",
+                    a.record, a.field
+                );
+            }
+        }
+    }
     #[test]
     fn row_93_s_decoy_tiger_tank_leaves_the_chain_at_its_death_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
@@ -17698,10 +17786,14 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 6,332, guys 5,511 -> 6,333, leaders 5,523 -> 5,739, cities 5,601
         // -> 6,553, items 10,057 -> 11,996, goods 5,703 -> 10,303, world
         // 5,512 -> 6,333.
+        // Item 4812 (a hero's close runs `Heroes::close_hero`'s
+        // `process_spells(o, who, 1)` and `verify_spell_flags`): leaders
+        // 5,739 -> 6,351, first 5646 -> 6351; the first parting moves 5646
+        // -> 6332 (groups, units).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                6332, 6347, 12001, 7558, 6334, 6332, 6333, 5739, 6553, 11996, 10303, 6333,
+                6332, 6347, 12001, 7558, 6334, 6332, 6333, 6351, 6553, 11996, 10303, 6333,
             ],
             first: &[
                 ("units", (6332, Some(2160293672), 3098518530)),
@@ -17710,7 +17802,7 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
                 ("deaths", (6334, Some(1678821550), 1605617837)),
                 ("groups", (6332, Some(17664317), 2427680479)),
                 ("guys", (6333, Some(3210370265), 4037042945)),
-                ("leaders", (5646, Some(3609757306), 772048442)),
+                ("leaders", (6351, Some(2348388383), 4139290656)),
                 ("cities", (6553, Some(2928111865), 2869653538)),
                 ("items", (6609, Some(3313306780), 3319073952)),
                 ("goods", (6481, Some(3960271589), 3677680353)),
@@ -18089,23 +18181,30 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 29, `order.move` `off_x`/`off_y` ours 196/411 -> theirs 216/408,
         // its cell centre's). The first parting 6651 -> 7443 (builds);
         // units 7,814 -> 7,816, first 6651 -> 7816.
+        // Item 4814: `Build::new_library@00627fe0` at `Build::activate`'s
+        // head. who=2's Library `2/2041` (TI 435) finishes on 7443 below
+        // `2/2045` and takes its research queue (builds record 2041,
+        // `queued` ours 0 -> theirs 2, slots 568 at 6000 and 561 at 100;
+        // record 2045 `queued` ours 2 -> theirs 0). The first parting 7443
+        // -> 7888 (leaders); builds 7,443 -> 8,481, first 7443 -> 8432;
+        // units 7,816 -> 8,432; every line forward.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                7816, 7443, 12001, 8023, 7898, 7963, 7856, 7809, 7865, 8205, 8561, 7812,
+                8432, 8481, 12001, 8466, 8464, 8465, 8432, 8443, 8728, 8629, 8716, 8367,
             ],
             first: &[
-                ("units", (7816, Some(2328875906), 3790263030)),
-                ("builds", (7443, Some(3223883457), 2358416357)),
-                ("ammo", (7877, Some(84547226), 1651971925)),
-                ("deaths", (7898, Some(1705542960), 1709933873)),
-                ("groups", (7963, Some(3154922032), 2399554129)),
-                ("guys", (7856, Some(4245474089), 3209350347)),
-                ("leaders", (7809, Some(3647347815), 2022841463)),
-                ("cities", (7810, Some(235429429), 3940376087)),
-                ("items", (8205, Some(3742308729), 3725007221)),
-                ("goods", (8183, Some(1467192699), 2049676678)),
-                ("world", (7812, Some(1858021518), 3855952021)),
+                ("units", (8432, Some(1498679615), 4087549234)),
+                ("builds", (8432, Some(1800156867), 3450484420)),
+                ("ammo", (8433, Some(1135043014), 443706296)),
+                ("deaths", (8464, Some(3339677790), 3519574083)),
+                ("groups", (8465, Some(1353741917), 1992191816)),
+                ("guys", (8432, Some(2502629927), 3517389375)),
+                ("leaders", (7888, Some(1749491566), 847454064)),
+                ("cities", (8728, Some(4113852786), 257256254)),
+                ("items", (8629, Some(3753843065), 3725007221)),
+                ("goods", (8716, Some(1467192699), 1553700224)),
+                ("world", (8180, Some(567415516), 180425478)),
             ],
             over: None,
         }),

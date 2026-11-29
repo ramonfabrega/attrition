@@ -172,6 +172,41 @@ fn a_forced_march_holds_the_coin_until_it_runs_out() {
     assert!(!sim.leaders.forced_march[1] && sim.units[g].marching.is_none());
 }
 
+/// The 2017 sample's 16177 (item 4812, `docs/RECGAME.md` §7.1): leader
+/// 0's `0x8000` falls on the frame its marching hero closes, 148 frames
+/// into a 150-frame march. `Unit::close@0060ee50` runs
+/// `Heroes::close_hero@0073a480`, whose `Caster::process_spells(o, who,
+/// 1)` takes every spell off the hero and then runs
+/// `Leader::verify_spell_flags`: the bit holds while another hero of the
+/// leader still marches, and falls with the last.
+#[test]
+fn a_marching_hero_s_close_takes_the_leader_s_march_bit_with_it() {
+    let (mut sim, g, _) = ai_general();
+    let row = (crate::orders::spell::FORCED_MARCH - crate::orders::spell::FIRST) as usize;
+    sim.orders.spells[row].duration = 150;
+    let ty = sim.units[g].ty;
+    let mut u = crate::Unit::new(1, 2, sim.units[g].pos, 20);
+    u.ty = ty;
+    let h = sim.add_unit(u);
+    assert!(sim.units[g].hero.is_some() && sim.units[h].hero.is_some());
+    sim.cast_march(g);
+    sim.cast_march(h);
+    assert!(sim.leaders.forced_march[1]);
+    sim.units[g].health = 0;
+    sim.close_supply(g);
+    assert!(
+        sim.units[g].marching.is_none(),
+        "the closed hero's march is off"
+    );
+    assert!(sim.leaders.forced_march[1], "another hero still marches");
+    sim.units[h].health = 0;
+    sim.close_supply(h);
+    assert!(
+        !sim.leaders.forced_march[1],
+        "the last marching hero's close drops the leader's 0x8000"
+    );
+}
+
 /// run511's block 9318 (`docs/AI.md` §99.15): under a Forced March
 /// every land unit of the hero's leader within the hero's radius —
 /// `GENERAL_RADIUS × 3 / 2` tiles at no upgrade, an economic patriot's

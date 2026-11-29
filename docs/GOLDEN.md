@@ -18684,8 +18684,10 @@ windows' compared counts each rose by 85 keys a block, and nothing parted.
   reaches either.
 - `get_first_library`'s `alive` term. It is built and held by nothing: a closed building has left its city before
   anything asks.
-- `Build::new_library`'s queue move, when a lower-index Library becomes the first. It is a `SEAM` (`city.rs`,
-  `new_library`), and the faithful predicate makes it reachable when a slot is reused (parked 3969b).
+- ~~`Build::new_library`'s queue move, when a lower-index Library becomes the first. It is a `SEAM` (`city.rs`,
+  `new_library`), and the faithful predicate makes it reachable when a slot is reused (parked 3969b).~~ Built by
+  item 4814 (`Sim::new_library`, `docs/RECGAME.md` §13.3): row 93's who=2 Library `2/2041` finishes below `2/2045`
+  on 7443 and takes its queue, diff-backed on run1799's builds ranges.
 - `clean_queue`'s refund flag is the semaphore's bit 3 in the original and `!silent` here. No capture separates
   them.
 

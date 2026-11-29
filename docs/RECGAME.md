@@ -806,6 +806,19 @@ sample's lines and draws, and by
 `a_capture_remasks_the_swapped_farm_and_takes_the_road_off_its_footprint`.
 [Remask](journal/2026-11-28-item-4808.md)
 
+Leader 0's `+0x1` bit is `0x8000`, Forced March. Both sides set it on
+16029 (`cast_march@00671500`). Theirs clears it on 16177, two frames
+before the march's end, because its hero `0/74` (TI 355, `0x163`,
+land) dies on 16176 with `marching` to 16178. `Unit::close@0060ee50`
+calls `Heroes::close_hero@0073a480`, and its `Caster::process_spells(o,
+who, 1)` takes every spell off the hero and runs
+`Leader::verify_spell_flags`. Ours gave the hero slot back and nothing
+more, so the bit stood. With that arm, leaders 16177 → 16178 (leader
+3's `supply_mark`, `+0x434`, 0|1, beside units' `supply -1|0`). Draws
+hold at 16263. *Diff-backed* by the sample's lines and by
+`a_marching_hero_s_close_takes_the_leader_s_march_bit_with_it`.
+[Close](journal/2026-11-28-item-4812.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte
@@ -1947,7 +1960,7 @@ Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579
 
 ### 13.3 Row 93
 
-2686 → 2965 by 4590 → … → 4812 by 4767 → 4817 by 4785 → 4819 by 4787 → 4839 by 4793 → 6058 by 4804 → 6651 by 4805 → 7443 by 4809 (builds), open (ORDERS §6.9.2; COMBAT §93, §92, §68.1, §47.2; COLLISION §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
+2686 → 2965 by 4590 → … → 4812 by 4767 → 4817 by 4785 → 4819 by 4787 → 4839 by 4793 → 6058 by 4804 → 6651 by 4805 → 7443 by 4809 (builds) → 7888 by 4814 (leaders), open (ORDERS §6.9.2; COMBAT §93, §92, §68.1, §47.2; COLLISION §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
 
 ### 13.4 Row 113
 
@@ -2232,7 +2245,7 @@ it, *neither* otherwise.
 | `Game` +0x554..+0x6e4 run state | 400 | 1 | constant | **yes** (§16.1) |
 | semaphore (`bits` and mask) | 4 + 32 | 1 | constant | **yes** (§16.1) |
 | rules marker | 1 | 1 (`92`) | constant | **yes** (§16.1) |
-| Types stretch | 500,334 | 2 | a function of `STARTING_TECHNOLOGY` (option 16): 3 at 3, 45 at 0 | the bonuses, 11,468 (§16.2) |
+| Types stretch | 500,334 | 2 | a function of `STARTING_TECHNOLOGY` (option 16): 3 at 3, 45 at 0 | the bonuses, the spells and the item, 20,636 (§16.2, §16.3) |
 | `Constants` +0x00..+0xd40 (and its 4-byte re-walk) | 3,396 | 1 | constant | **yes** (§16.1) |
 | combat table, 493 × 493 | 486,098 | 1 | constant | **yes, 243,049 of 243,049 cells** (`Loaded::table`) |
 | 24 tribes with their markers | 34,392 | 1 | constant | **yes** (§16.1) |
@@ -2381,7 +2394,7 @@ empty. `tech_key` matches a tech's `NAME` in `techrules.xml` order from
 with `disable` at −1, 0 of 48 recordings are equal, the first parting at
 +0x31c, ours `0xff` and theirs `0xfe`.
 
-**The spells, next** (read, not built). The walked tail is
+**The spells** (built by item 4811, §16.3). The walked tail is
 `SpellTypeData` +0x1c8..+0x1f8: `spell_flags`, `spell_range`, `mana`,
 `duration`, `duration_upgrade`, `from2`, `use[6]`. `SpellType::init@00674a80`
 loads `craftrules.xml`:
@@ -2401,8 +2414,70 @@ So the spells need the units' `where` and the cost parse, which `load.rs`
 holds only in its own types.
 
 **Diff-backed**: the index map (every recording's walk ends exactly at the
-stretch's end), and the bonuses' bytes. **Not established**: the spells
+stretch's end), and the bonuses' bytes. ~~**Not established**: the spells
 recipe above is one reading. Whether `display_name` is `NAME` for every
-spell is unchecked, and so is whether `where` is set for a building caster.
-The internal-string offsets the loader reads its tags by are not mapped to
-tag names (4800a). The tags above are named by order and by value.
+spell is unchecked, and so is whether `where` is set for a building caster.~~
+All three are diff-backed now: §16.3. The internal-string offsets the loader
+reads its tags by are not mapped to tag names (4800a). The tags above are
+named by order and by value.
+
+### 16.3 The spells and the item (item 4811, 2026-11-28)
+
+**`rules bytes from the install`: 535,794 → 544,962 of 1,024,660**
+(`RULES_FROM_INSTALL`). The 55 spells (8,896 bytes) and the item (272) are
+each equal on 48 of 48 finished recordings. Left in the Types stretch:
+goods, units, builds and techs, 479,698 bytes.
+
+**The spells** (`rules_section::spells`) follow §16.2's recipe with three
+points the reading left open, each settled by the diff:
+
+- **`Type::load_cost` is not `Cost::parse`.** After a segment's leading
+  integer, `t` is slot 1, `g` 2, `k` 3, `m` 4, `o` 5, and *any other
+  letter is slot 0*. A zero amount is skipped, and the six slots are
+  zeroed only when the text is non-empty. `craftrules.xml` writes `w`,
+  `s` and `c` (the six `20g/20w` crafts, `50t/50s/50g/50w`,
+  `2w/2m/2c/2o/2f`), so those amounts are food. `load::load_cost` reads it
+  that way. `Cost::parse` refuses those letters, so `load::cost_slots`
+  reads each such field as free (4811a). Seen red: with the unnamed
+  letters skipped, 0 of 48, the first at +0xac, ours `0x00` and theirs
+  `0x14`.
+- **A building caster's `where` is the building itself** (the listing's
+  `is_build_type` arm stores `from`). Only `Small City` is one. Seen red:
+  with −1 there, 0 of 48, +0xb0a ours `ff ff ff ff` and theirs
+  `9e 01 00 00`. A unit caster's is the unit's own pass-1 `WHERE`, through
+  `build_key` (`Loaded::unit_where`).
+- **`display_name` is `NAME`** for all 55.
+
+`FROM` and `FROM2` go through `object_key`: `unit_key`, then `build_key`.
+Each matches the `type_name` (`TYPENAME`, else `NAME`) case-insensitively,
+then takes `none` −1 and `disable` −2 (`load::unit_key`, `load::build_key`).
+The tail is laid out from the PDB's `SpellTypeData` by member name.
+
+**The item** (`rules_section::item`). `ItemType::init@00677bc0` writes
+`type` and, through `Type::set_name`, the name, which is `itemrules.xml`'s
+one `ITEM`, `Goody Box`. It writes nothing else the walk reaches. So the
+record is `Type::Type`'s head, then `ObjectType::ObjectType@0065f880`'s
+`obj_masks..=age`, then two empty `SimpleArray<u16>`. The listing's stores
+(0x65f8d3..0x65fa3b) set −1 at `hits`, `armor`, `domain`, `x_spacing`,
+`y_spacing`, `abil`, `graft`, `special_upgrade`, both words of `support`,
+and `age`, and zero everywhere else (`OBJECT_MINUS_ONE`). The decompile
+prints the constructor's members as `_padding_`, so the listing settles
+them. Seen red: with `support_cost` at −1 too, 0 of 48, +0xfc ours `0xff`
+and theirs `0x00`.
+
+**The techs, next** (looked at, not built). `TechType::init@0066c7b0`
+writes `type`, the name, `grid_x`/`grid_y`, `preq[0..3]` and `show[2]`
+through `tech_key`, `age`, `job_time` = `res_time` = `JOB_TIME`, `COST`
+and `TRIBE_MASK` (by `String::binary`). It zeroes `ai` (`short[11]`) and
+`leader_off`, and sets `where` to −1. But the recordings hold `where`
+`0x1b3` and `cat` 3 on every age, non-zero `ai` and `leader_off`, and, on
+the library techs, eight `alternate_name`s, the line's per-age names
+(`Written Word`, `Education`, … `Nuclear Physics`). So every one of those
+has a writer outside `TechType::init`, and finding those writers is the
+techs' first reading. **The goods** go through `GoodType` over the same
+`ObjectType` defaults the item takes, plus a 68-byte tail.
+
+**Diff-backed**: the spells' and the item's bytes, on 48 of 48.
+**Not established**: the decompile prints `unit_key`'s loop bound as
+`0x192`, not `0x19e`. No spell names one of the twelve units in between,
+so the diff cannot tell, and the listing was not read.
