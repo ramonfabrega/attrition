@@ -17,6 +17,9 @@ impl Sim {
     /// turns the fold from a count into a sequence comparable with
     /// `rondata::trace`'s.
     pub(crate) fn mark(&mut self, phase: &str) {
+        if std::env::var_os("RON_PROBE_4849").is_some() && (5602..=5603).contains(&self.frame) {
+            eprintln!("PROBE4849 mark frame={} {phase} who1 bucket={:?}", self.frame, self.economy.ledgers[1].bucket);
+        }
         if self.trace.trace_phases {
             self.trace
                 .phase_marks
