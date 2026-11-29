@@ -520,7 +520,12 @@ pub(in crate::diff) mod tests {
     /// Item 4808: the capture of `0/2008` on 15968 remasks the swapped
     /// buildings (`capture_city`'s `local_98`, `Wall::mask_me(1,
     /// REGEN_SIMPLE)`): 15972 -> 16263, +291.
-    const SAMPLE_WALKED: (i64, i64) = (16263, 21044);
+    /// Item 4818: The Senator `3/27` (353) becomes The Monarch (354, a
+    /// supply type) on 16177 and `Unit::set_type`'s tail gives it supply
+    /// slot 0: 16263 -> 16625, +362; at draw 14 theirs spends three
+    /// `Guy::init_real+0x52` where ours spends `Guy::set_anim+0x97a <
+    /// Guy::inc_time+0x271`.
+    const SAMPLE_WALKED: (i64, i64) = (16625, 21044);
 
     /// run1662: the sample played whole under the `RON_CHECKSUMS` hook
     /// (`docs/RUNS.md` run1662), the fifteen sums on every frame.
@@ -892,19 +897,26 @@ pub(in crate::diff) mod tests {
     /// Item 4812 (a marching hero's close runs `Heroes::close_hero`'s
     /// `process_spells(o, who, 1)` and `verify_spell_flags`: leader 0's
     /// `0x8000` falls on 16177 with theirs): leaders 16177 -> 16178.
+    /// Item 4818 (`Unit::set_type`'s supply tail: The Senator `3/27` becomes
+    /// The Monarch on 16177 and takes supply slot 0, leader 3's
+    /// `supply_mark` 1|1 and the unit's `supply` 0|0 on 16178; the first
+    /// parting 16178 -> 16334, ammo): units 16178 -> 16626, builds 16271 ->
+    /// 16340, ammo 16265 -> 16334, deaths 16269 -> 16640, groups 16335 ->
+    /// 16627, guys 16264 -> 16626, leaders 16178 -> 16340, cities 16326 ->
+    /// 16340, world 16270 -> 16626.
     const SAMPLE_LINES: &[(&str, i64)] = &[
-        ("units", 16178),
-        ("builds", 16271),
+        ("units", 16626),
+        ("builds", 16340),
         ("walls", 21044),
-        ("ammo", 16265),
-        ("deaths", 16269),
-        ("groups", 16335),
-        ("guys", 16264),
-        ("leaders", 16178),
-        ("cities", 16326),
+        ("ammo", 16334),
+        ("deaths", 16640),
+        ("groups", 16627),
+        ("guys", 16626),
+        ("leaders", 16340),
+        ("cities", 16340),
         ("items", 21044),
         ("goods", 16841),
-        ("world", 16270),
+        ("world", 16626),
     ];
 
     /// The headline's other games, each whole on the twelve lines over
@@ -2330,72 +2342,81 @@ pub(in crate::diff) mod tests {
     const SAMPLE_RANGES_1844: &[PinnedRange] = &[
         (
             "units",
-            16178,
-            9365,
-            9365,
-            1,
+            16626,
+            9584,
+            9562,
+            7399,
             // Item 4808: 15974 -> 16178; the capture's mask pass on 15968.
-            "6055 27 collide_frame..play: supply -1|0",
+            // Item 4818: 16178 -> 16626; The Senator `3/27` (353) becomes The Monarch
+            // (354) on 16177 and `set_type`'s tail gives it supply slot 0.
+            "1665 94 who..y_internal: o 94|89, z 131|143, x 15864|23928, y 41976|43320",
         ),
         (
             "builds",
-            16271,
+            16340,
             6967,
             6967,
             2,
-            "901 2038 myhits..launch_frames: damage 604|599, damage_frac 5|0",
+            // Item 4818: 16271 -> 16340.
+            "6598 2063 myhits..launch_frames: damage 4490|4500",
         ),
         (
             "ammo",
-            16265,
-            9,
-            9,
+            16334,
+            21,
+            21,
             1,
-            "1 0 rolling..start_roll_angle: land_x 21861|21859, land_y 35932|35933, dx 1137334986|1137333180",
+            // Item 4818: 16265 -> 16334, the sample's first parting.
+            "13 4 rolling..start_roll_angle: land_x 20042|19708, land_y 34733|34694, total_time 9|7, v1z 1108949038|1103771824, dx 1128879622|1129506823",
         ),
         (
             "deaths",
-            16269,
-            70,
-            70,
-            1,
+            16640,
+            90,
+            88,
+            2,
             // Item 4808: 15998 -> 16269, the fall past the first parting closes.
-            "69 34 first_frame..unit_crew: +0x4 of 71|71: 11000000|12000000",
+            // Item 4818: 16269 -> 16640.
+            "88 -1 00936bff: +0x0 of 0|4: |01000000",
         ),
         (
             "groups",
-            16335,
-            628,
-            628,
-            1,
-            "146 128 id..march: facing 1|0",
+            16627,
+            622,
+            616,
+            611,
+            // Item 4818: 16335 -> 16627.
+            "0 0 id..march: ox 21000|0, oy 44760|0",
         ),
         (
             "guys",
-            16264,
-            2635,
-            2635,
-            5,
-            "120 22 guy: end_time 30|70, cur_anim 29|30",
+            16626,
+            2725,
+            2714,
+            2242,
+            // Item 4818: 16264 -> 16626.
+            "426 94 guys.length: guys.length 1|3",
         ),
         (
             "leaders",
-            16178,
+            16340,
             675,
             675,
-            1,
+            2,
             // Item 4808: the first parting, 15968 (world) -> 16177.
             // Item 4812: 16177 -> 16178; leader 0's `0x8000` falls with its
             // marching hero's close. Leader 3's `supply_mark` (+0x434).
-            "408 3 who..ally_mask: +0x42c of 26914|26914: 00000000|01000000",
+            // Item 4818: 16178 -> 16340; leader 3's `supply_mark` 1|1 on 16178.
+            "1 0 who..ally_mask: +0xa54 of 26914|26914: 02000a00|03000a00",
         ),
         (
             "cities",
-            16326,
+            16340,
             94,
             94,
-            1,
-            "67 10 city..ter: peasant_dist 0|1",
+            2,
+            // Item 4818: 16326 -> 16340.
+            "91 19 city_flags: +0x0 of 2|2: 8901|8f01",
         ),
         (
             "goods",
@@ -2407,12 +2428,13 @@ pub(in crate::diff) mod tests {
         ),
         (
             "world",
-            16270,
-            7973,
-            7973,
-            1,
+            16626,
+            8025,
+            8021,
+            137,
             // Item 4808: 15968 -> 16270; world range 3624's mask agrees on 15968.
-            "7737 3414 block.body: +0xc of 96|96: 3800b803|b803b803",
+            // Item 4818: 16270 -> 16626.
+            "3415 3391 cell: +0x8 of 21|21: d5070000|59000000",
         ),
     ];
 }
