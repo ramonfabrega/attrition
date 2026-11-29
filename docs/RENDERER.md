@@ -8111,6 +8111,82 @@ the tone map's white: 28,836 pixels by 3 or less across the still. One other row
 - The other addons the install names (the metro's, the Age 3 and 5
   camps'): drawn by the same path, no row reaches them.
 
+## 6.28 The window's own frame (item 4844)
+
+*2026-11-29, Opus 5.5. The ledger: `docs/journal/2026-11-29-item-4844.md`.
+`client` (`main.rs`, `hud.rs`, `world.rs`); the rows
+`RUN1814B_3295_WINDOW_HUD` and `_WORLD`. No `crates/sim` change.*
+
+**Why.** The client has three compositions (DECISIONS 164 §3). The
+window and `--still` share one, `build` with the HUD's input. The rows
+from item 4694 on score another, `still_minimap`, which calls `build`
+with no HUD. No row scored the draw a person gets.
+
+**The row.** `still_window` calls the window's own `draw` with the HUD's
+`Input` (the capital `0/2000` selected) and reads it back, on run1814b's
+camera, the world on 3295. Two masks split the frame. The HUD's mask is
+the union of the windows' masks the run1814b test already holds (the
+minimap's frame, the left window, the banner, the population and
+resources boxes, the right side) and the tally's box. The rest is the
+world, with the minimap's map inside the frame's transparent diamond.
+Each row is `[pixels, the rows' still within two levels of the
+photograph, the window's frame within two levels, the lumas ×10 of the
+photograph, the rows' still and the window's]`.
+
+| step | the HUD's mask, of 370,292 | the rest, of 1,703,308 | lumas, HUD and rest |
+|---|---|---|---|
+| the rows' still | 367,470 | 830,380 | 597, 1,216 |
+| the window, as found | 261,088 | 9,958 | 625, 1,276 |
+| 1. the debug lines and the resources bar off unless `--debug-lines` | 277,904 | 10,102 | 632, 1,294 |
+| 2. a lobby's fog by default (`fog_default`) | **283,379** | 808,041 | 619, 1,226 |
+| 3. the minimap laid for a `--still` with a HUD (`lay_minimap`) | 283,379 | **826,705** | 619, 1,215 |
+| the plain boxes off (measured, not built) | 367,470 | 832,665 | 597, 1,215 |
+| the photograph | | | 598, 1,212 |
+
+- *The fog.* `TerrainOut::render_fow` is skipped under `semaphore &
+  0x42`, the display's reveal (§3.32.1). A lobby never sets it; the
+  page's `REVEAL_MAP` is `NORMAL`. So a lobby's game draws slot 0's fog
+  without asking. The harness's pair keeps none (its pool lanes set
+  `StartReveal=1`) unless `--fog`.
+- *The minimap.* `lay_minimap` is now the one place the background is
+  drawn: the window's start, a `--still` with `--select`, and a game the
+  page starts. That last one drew none before: its new `World` came with
+  no background and was never given one. It also lost `--fog`.
+
+**The stop.** With the plain boxes off, the HUD's mask equals the rows'
+still pixel for pixel. Every remaining difference on it is the plain
+HUD's boxes (item 4197). They are not taken off, because the art's cells
+take no press: `input` routes a press to the plain rectangles only, and
+no code reads `frame::bar_slots`' grid back from a click. So every order
+those boxes give would be lost to the mouse. Run1814b's packet gives the
+capital five cells (§6.13): rename (3, 0), train a Citizen (0, 0), the
+gather point (3, 3), the alarm (4, 0) and the upgrade, greyed (0, 3).
+Against the boxes drawn on 3295:
+
+| box | order | a cell in the art at 3295 |
+|---|---|---|
+| `C CITIZEN` | train a Citizen | (0, 0), takes no press |
+| `A THE ART OF WAR`, `S SLINGERS` | `TRAIN_KEYS`' fixed rows | none; the capital's options name neither |
+| `CITIZEN 200/1200` | the queue's line (the panel) | the slot's own progress, drawn by the art |
+| `RENAME` | rename the city | (3, 0), takes no press |
+| `DISBAND`, `STANCE`, `INFINITE` | delete, stance, the endless queue | **none** |
+| `GATHER FARM`, `WOOD`, `MINE`, `ALL` | `OPTION_CITY_*_GATHER` (`BuildOut::make_options`) | **none** on the packet's five |
+
+The keys still reach the menu's orders (`hud::route` maps a press to its
+key, and the key works with no box). The panel's buttons are the
+mouse's only way in.
+
+**Diff-backed**: the five rows above, against run1814b's photograph.
+**Read alone**: that a lobby's reveal is never the display's (from the
+skip condition, §3.32.1; no lobby capture has set it).
+
+**Not established.**
+- Where the original puts `DISBAND`, `STANCE`, `INFINITE` and the
+  city's four gathers when they are offered. They are not among the
+  packet's five options for the capital on 3295.
+- Whether the fog's transition (`inc_fog_time`) differs on the window's
+  first frames. The row is drawn once, on a settled sight.
+
 ## 7. What is not established, and what needs Ramon's word
 
 ### 7.1 Not established
