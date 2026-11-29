@@ -171,6 +171,19 @@ pub(crate) const RUN1814B_3294_TALLY: [usize; 6] = [7_560, 4_937, 6_129, 914, 77
 /// 1133, toward theirs and past it, a darker boom (4768a).
 pub(crate) const RUN1814B_3294_HOIST: [usize; 6] = [677, 356, 545, 1182, 1309, 1133];
 
+/// **`RUN1814B_3295_WINDOW_HUD`** (item 4844; `docs/RENDERER.md` §6.28): on
+/// run1814b's frame 3294 (the world on 3295), the capital selected, the
+/// pixels of the HUD's mask (the union of the windows' masks above and the
+/// tally's box), `[pixels, the rows' still within two levels of the
+/// photograph, the window's own frame within two levels, the lumas ×10 of
+/// the photograph, the rows' still and the window's]`.
+pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [370_292, 367_470, 261_088, 598, 597, 625];
+
+/// **`RUN1814B_3295_WINDOW_WORLD`** (item 4844): the same over the rest of
+/// the frame, the world's pixels.
+pub(crate) const RUN1814B_3295_WINDOW_WORLD: [usize; 6] =
+    [1_703_308, 830_380, 9_958, 1_212, 1_216, 1_276];
+
 /// **`RUN1814B_3294_HOIST_WRONG`** (item 4768): the made-to-fail, the
 /// hoist at 8000 ms over its own pixels: 193 agree with none drawn, 118
 /// with it.
@@ -728,6 +741,55 @@ fn the_minimap_frame_on_run1814b() {
         luma(&framed),
     ];
     println!("RUN1814B_3294_MINIMAP_FRAME: {row:?}");
+    // Item 4844 (§6.28): the window's own frame, the draw `--still` and the
+    // window share, the capital selected, with the binary's defaults; on the
+    // HUD's mask (every window's opaque texels above and the tally's box)
+    // and on the rest of the frame.
+    let mut on_hud = vec![false; (size.0 * size.1) as usize];
+    for &(x, y) in mask
+        .iter()
+        .chain(&left_mask)
+        .chain(&banner_mask)
+        .chain(&caps_mask)
+        .chain(&res_mask)
+        .chain(&right_mask)
+        .chain(&tally_mask)
+    {
+        on_hud[(y * size.0 + x) as usize] = true;
+    }
+    let hud_mask: Vec<(i32, i32)> = (0..size.1)
+        .flat_map(|y| (0..size.0).map(move |x| (x, y)))
+        .filter(|&(x, y)| on_hud[(y * size.0 + x) as usize])
+        .collect();
+    let world_mask: Vec<(i32, i32)> = (0..size.1)
+        .flat_map(|y| (0..size.0).map(move |x| (x, y)))
+        .filter(|&(x, y)| !on_hud[(y * size.0 + x) as usize])
+        .collect();
+    let mut input = crate::input::Input::new(crate::world::CONSOLE);
+    input.roster = world.names.roster.clone();
+    input.selection = sel.clone();
+    input.building = true;
+    let fog = world.fog.take();
+    let window = crate::still_window(&mut world, &camera, wh, &input);
+    world.fog = fog;
+    if let Some(dir) = std::env::var_os("RON_STILL_DIR") {
+        let out = std::path::PathBuf::from(dir).join("still-run1814b-3295-window.bmp");
+        std::fs::write(&out, crate::gpu::bmp(&window, wh)).expect("the still writes");
+    }
+    let window_row = |m: &[(i32, i32)]| {
+        [
+            m.len(),
+            on(m, &framed, &photo.rgba),
+            on(m, &window, &photo.rgba),
+            lum(m, &photo.rgba),
+            lum(m, &framed),
+            lum(m, &window),
+        ]
+    };
+    let window_hud = window_row(&hud_mask);
+    let window_world = window_row(&world_mask);
+    println!("RUN1814B_3295_WINDOW_HUD: {window_hud:?}");
+    println!("RUN1814B_3295_WINDOW_WORLD: {window_world:?}");
     assert_eq!(row, RUN1814B_3294_MINIMAP_FRAME);
     assert_eq!(left_row, RUN1814B_3294_LEFT_WINDOW);
     assert_eq!(banner_row, RUN1814B_3294_BANNER);
@@ -737,6 +799,8 @@ fn the_minimap_frame_on_run1814b() {
     assert_eq!(tally_row, RUN1814B_3294_TALLY);
     assert_eq!(hoist_row, RUN1814B_3294_HOIST);
     assert_eq!(wrong_row, RUN1814B_3294_HOIST_WRONG);
+    assert_eq!(window_hud, RUN1814B_3295_WINDOW_HUD);
+    assert_eq!(window_world, RUN1814B_3295_WINDOW_WORLD);
 }
 
 /// **The hoist's row's pixels** (item 4768, §6.27): around the

@@ -720,6 +720,30 @@ pub(crate) fn still_minimap(
     rgba
 }
 
+/// **The window's own frame, read back** (item 4844; `docs/RENDERER.md`
+/// §6.28): the draw the window and `--still` share — [`draw`] with the HUD's
+/// `input` — on its own device, as the binary's `--still` makes it.
+#[cfg(test)]
+pub(crate) fn still_window(
+    world: &mut World,
+    camera: &render::Camera,
+    size: (u32, u32),
+    input: &input::Input,
+) -> Vec<u8> {
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let gpu = gpu::Gpu::new(&instance, None, wgpu::TextureFormat::Rgba8Unorm)
+        .unwrap_or_else(|e| panic!("the still needs a GPU: {e}"));
+    let session = Session::start();
+    let rgba = draw(&session, &gpu, world, None, camera, size, 0.0, Some(input))
+        .expect("the still reads back");
+    assert_eq!(
+        rgba.len(),
+        (size.0 * size.1 * 4) as usize,
+        "the still reads back"
+    );
+    rgba
+}
+
 /// **The lobby page drawn** (item 4184): its lines in the overlay's font
 /// on an empty frame — no terrain, no figure — into `target`, or read back
 /// when there is none.
