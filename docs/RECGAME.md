@@ -1979,7 +1979,29 @@ Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579
 
 ### 13.2 Row 53
 
-→ 3713 by 4660, 3716 by 4667, 3935 by 4671, 4092 by 4741, 4742 by 4749, 4758 by 4746, 5039 by 4753, 5275 by 4755, 5511 by 4757, 5646 by 4789, open (COLLISION §3.3; AI §259.1; COMBAT §17.8, §39.4, §22.7, §46.1).
+→ 3713 by 4660, 3716 by 4667, 3935 by 4671, 4092 by 4741, 4742 by 4749, 4758 by 4746, 5039 by 4753, 5275 by 4755, 5511 by 4757, 5646 by 4789, 6332 by 4812, 6398 by 4832, open (COLLISION §3.3; AI §259.1; COMBAT §17.8, §39.4, §22.7, §46.1).
+
+**6332, built by item 4832: `Unit::target_opportunity@005fffc0`'s step-away from a sea attacker** (`LAB_00600877`,
+listing `6008d3`..`600a8f`, read by item 4819). A responder with no order (`order_type() == NONE`) steps away when all
+four tests hold: its `max_range()` is below its attacker's, the attacker is a sea unit, it is a land unit, and
+`find_attack_pos(this, o, who, 1, …, 1)` answers 0. It then takes `find_nearby_spot` `0x600` away from the attacker
+(`FILTER_NOT_ME`, no `uber_unit`), pushes its squad as a new group, and takes a `QUEUE_FIRST` `MOVE_TO` there. It
+takes no `ATTACK`. On 6332, who=2's Phalanx squad `120`/`168`/`169` (TI 133, land) is group 131 on that `MOVE_TO` in
+both sides. Before this item, ours retargeted with an `ATTACK` (`group` 146 / 131, `order.type` 10 / 1, `1/154.full`
+0 / 5). This crate: `Sim::step_away_from_sea` (`combat/fight/acquire.rs`); test
+`a_land_unit_struck_by_a_ship_it_cannot_reach_steps_away_from_it`. **Diff-backed**: row 53 agrees on every line
+through 6397. **Not established**: a building attacker, because what a `BuildData` holds at `+0x218` was not read.
+
+**6398, open (world)**: record 1452 is world cell (12, 24) on the 60-wide map. Its collision block exists in ours
+alone from 6398 on (`block.present` 1 / 0), and every other block body agrees. On 6397 a carrier dies, and
+`kill_contents` brings out who=2's riders `188`/`189`/`190` (TI 83, `coll_size` 1). Ours' `coll_come_out` →
+`coll_move` sets `188`'s disc around ucell (192, 383), from `from` (37013, 20570). Its row y = 384 lies in cell
+(12, 24) and allocates that cell's block. Theirs set the same disc's cells in (12, 23) but nothing in (12, 24).
+`CollCheck::move_unit@00682ad0`'s set pass gates each cell by `wdata.region == get_tregion(new tile)`, and
+`get_tregion@006b52e0` is ours' `tregion_alt` exactly. Ours read 4 on both sides of that test (printed region 3 in
+the dump, both sides). So with ours' inputs the gate admits the cell, and the parting is in an input, not in the
+gate: the `to`, the `from`, or the call itself. Next: a packet at 6396 that runs the carrier's death and watches
+`move_unit`'s arguments for `2/188`.
 
 ### 13.3 Row 93
 
