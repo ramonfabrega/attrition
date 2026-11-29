@@ -759,50 +759,27 @@ byte itself (`610cf8`..`610d14`). The first parting moves 15666 →
 game parted since 15954.
 [Decoy](journal/2026-11-28-item-4716.md)
 
-The ammo round of 15950 is player 3's Asian Carabineer `3/101` (TI 190,
-piece 1196, `CARBINEER-ASIAN-AGE0`) at (22872, 34296) firing on `0/13`.
-That piece had no release row (parked 4656a), so ours launched from the
-hull's square at z 509, while the original launched from the muzzle at
-(22797, 34325), z 784. `init_position` on run1579's packet writes the
-piece's three attack keys: the pivot rows are 844's and the muzzle rows
-are its own. `get_position`'s pivot arm agrees on all 3 × 361 × 256
-cells, with 15 `float_lands`. On 15953 `0/13`'s `damage_frame` is 15952
-and its `damage_o` 101 on both sides. The first parting moves 15950 →
-15953 (units, guys, world) and ammo moves to 15962. Items 16948 → 21044:
-the fall closes. Draws hold at 15951. *Diff-backed* by the sample's lines
-and by `the_original_s_release_agrees_on_every_cell_for_item_4801`.
+The ammo round of 15950: the Asian Carabineer `3/101` (TI 190, piece
+1196) launches from its muzzle, (22797, 34325) at z 784, as theirs (item
+4801, parked 4656a built). The first parting moves 15950 → 15953; items
+16948 → 21044, the fall closes. *Diff-backed* by the lines and by
+`the_original_s_release_agrees_on_every_cell_for_item_4801`.
 [Muzzle](journal/2026-11-28-item-4801.md)
 
-The draws of 15951 are the person's: player 3 sends twenty captains
-(31 units) at the city `0/2008`, whose health is 0 (damage 4500 of
-4500). Its leader, the Cuirassier `3/107` (TI 230, melee), stands at
-attack distance 0. Ours asked `is_in_range` with a health term and
-walked `find_attack_pos`'s ring for four draws. Theirs spent none.
-`Group::action_attack@00712490`'s range reads go to `006486b0`, which
-tests only the target's `flags & 1`. With the slot form, the leader is
-in range and the group takes the capture arm's move. On 15953 the
-Pikemen `2/104`'s idle pick agrees (`end_time` 55|32 and `cur_anim`
-1|0 before). The first parting moves 15953 → 15968 (world range 3624,
-`mask` 0x13|0x03), units → 15974 and draws → 15972. Deaths 16005 →
-15998 is a named fall. *Diff-backed* by the sample's lines and draws,
-and by `a_group_at_a_building_at_its_ceiling_takes_no_ring_draw`.
+The draws of 15951: the person's twenty captains at the city `0/2008`
+(health 0) are in range by the slot alone, `Group::action_attack@00712490`
+asking `006486b0`'s `flags & 1`, so no ring walk (item 4803). The first
+parting moves 15953 → 15968, draws → 15972; deaths 16005 → 15998, a named
+fall. *Diff-backed* by the lines, the draws and
+`a_group_at_a_building_at_its_ceiling_takes_no_ring_draw`.
 [Slot](journal/2026-11-28-item-4803.md)
 
-World range 3624 is the tile mask. Its bytes 87064 and 87066 are tiles
-(92, 181) and (93, 181), and bit `0x10` is the road surface. On 15968
-player 3 takes the city `0/2008`. Farm `3/2066` (TI 3) replaces Farm
-`0/2019` on its footprint, corner (92, 181). Before this item those two
-tiles carried a road that the Siege Factory `0/2023`'s ring laid on 5769.
-`Cities::capture_city@00733380:1117`–`:1131` calls `Wall::mask_me(n, 1,
-REGEN_SIMPLE)` on every swapped building after the reason-5 closes. That
-call goes through `BuildType::mask_me@006312a0`, which runs
-`set_road_at(…, 0, 0, 0)` on each tile of a gatherer's footprint. Ours
-dropped that list, behind a SEAM. With the pass built, the mask that
-read 0x2113|0x2103 agrees, and `print_ranges` finds no range apart on
-15966..15990. The first parting moves 15968 → 16177 (leaders: leader
-0's `flags` byte `+0x1`, 0x80|0x00), units → 16178 and draws 15972 →
-16263. Deaths 15998 → 16269 closes the fall. *Diff-backed* by the
-sample's lines and draws, and by
+World range 3624 is the tile mask: on 15968's capture of `0/2008`,
+`Cities::capture_city@00733380:1117`–`:1131` remasks every swapped
+building (`Wall::mask_me(n, 1, REGEN_SIMPLE)`), taking the road off Farm
+`3/2066`'s footprint (item 4808): `mask` 0x2113|0x2103 agrees. The first
+parting moves 15968 → 16177 (leaders), draws 15972 → 16263; deaths 15998 →
+16269 closes the fall. *Diff-backed* by the lines, the draws and
 `a_capture_remasks_the_swapped_farm_and_takes_the_road_off_its_footprint`.
 [Remask](journal/2026-11-28-item-4808.md)
 
@@ -841,6 +818,15 @@ parting moves 16626 → 17073 (units, groups), draws 16625 → 17263.
 *Diff-backed* by the sample's lines and draws, and by
 `a_leader_with_no_senate_has_its_hero_reborn_at_its_first_city`.
 [Reborn](journal/2026-11-29-item-4827.md)
+
+**The person's shift-move of 17072 takes its angle from a cast's target**
+(item 4831): a `CastOrder` is a `TargetOrder` to `UnitData::get_final_loc`
+(`docs/ORDERS.md` §17.3), and the Spies `3/135`, `3/153`, `3/156` (TI 58)
+each hold one beneath a move. Group 203's `o_angle` 1730871296|806027264 →
+806027264|806027264 on 17073: units 17073 → 17342, groups → 17344, draws
+17263 → 17342; the first parting is builds 17192. *Diff-backed* by the
+lines, the draws and `get_final_loc_reads_a_cast_s_target`.
+[Cast](journal/2026-11-29-item-4831.md)
 
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
@@ -2268,31 +2254,24 @@ it, *neither* otherwise.
 | `Game` +0x554..+0x6e4 run state | 400 | 1 | constant | **yes** (§16.1) |
 | semaphore (`bits` and mask) | 4 + 32 | 1 | constant | **yes** (§16.1) |
 | rules marker | 1 | 1 (`92`) | constant | **yes** (§16.1) |
-| Types stretch | 500,334 | 2 | a function of `STARTING_TECHNOLOGY` (option 16): 3 at 3, 45 at 0 | all but the units, 101,900 (§16.2–§16.6) |
+| Types stretch | 500,334 | 2 | a function of `STARTING_TECHNOLOGY` (option 16): 3 at 3, 45 at 0 | **yes**, per lobby (§16.2–§16.7) |
 | `Constants` +0x00..+0xd40 (and its 4-byte re-walk) | 3,396 | 1 | constant | **yes** (§16.1) |
 | combat table, 493 × 493 | 486,098 | 1 | constant | **yes, 243,049 of 243,049 cells** (`Loaded::table`) |
 | 24 tribes with their markers | 34,392 | 1 | constant | **yes** (§16.1) |
 
-**No field is neither, so the item's first act does not stop it.** The 2017
-build lends the same bytes as the 2024 one in every field, so they come from
-data both builds load, not from the build. The combat table half is
-diff-backed today: the install's composition (`docs/COMBAT.md` §5) equals
-the recordings' cell for cell, seen red with one cell bent.
+**No field is neither.** The 2017 build lends the same bytes as the 2024
+one in every field: they come from data both builds load. The combat table
+is the install's composition (`docs/COMBAT.md` §5), seen red with one cell
+bent.
 
-**What the build costs.** The rules section is 1,024,221 bytes on the wire,
-and the install builds all but the units (item 4826: 626,226 of the
-1,024,660 lent, §16.1–§16.6; the struck list of what was left is in item
-4825's journal and git). The Types stretch is 49 % of the section: 806
-records, one per class's own `walk_rules_data`, with no class
-discriminator on the wire (§4.2 step 2). Left: the units (398,434).
+**What the build costs.** The install builds every lent byte (item 4830:
+1,024,660 of 1,024,660, §16.1–§16.7). The Types stretch is 49 % of the
+section: 806 records, one per class's own `walk_rules_data`, with no class
+discriminator on the wire (§4.2 step 2).
 
-`rules.dat` at the install root (`docs/FORMATS.md`, unidentified until now)
-is not a way round it. It opens with the rules marker `92` and aligns with
-the recordings' rules section once their name strings are skipped, but its
-`TypeIndex` words sit 193 lower (`0x15f` where the recordings hold `0x220`,
-`0x163` against `0x224`): it is an earlier type set's rules section, written
-without names. The alignment loses sync at its byte 0x2dfb. A scratch probe,
-nothing pinned.
+`rules.dat` at the install root is an earlier type set's rules section,
+written without names: marker `92`, `TypeIndex` words 193 lower (`0x15f`
+for `0x220`), out of sync at byte 0x2dfb. A scratch probe, nothing pinned.
 
 **Not established**: whether the original plays a file whose rules section
 is ours and wrong. Playback trusts the embedded tables, not the XML (§4.2),
@@ -2307,7 +2286,7 @@ with every finished recording on disk, byte for byte. A class counts whole
 or not at all. **`rules bytes from the install`: 524,326 of 1,024,660
 lent** (`RULES_FROM_INSTALL`; the denominator is the rules section's
 1,024,221 plus the 439 engine bytes outside it). Every built class equals
-48 of 48 recordings. Only the Types stretch is left (500,334).
+48 of 48 recordings. ~~Only the Types stretch is left (500,334).~~ None is (§16.7).
 
 How each class is built. Nothing is copied from a recording, and no layout
 is typed in: `rondata::pdb` reads `rise.pdb`'s TPI stream at run time
@@ -2343,12 +2322,8 @@ is typed in: `rondata::pdb` reads `rise.pdb`'s TPI stream at run time
   give `16 42 50 92 8f`. The case-sensitive half reproduces the `hash`
   that `internal_strings.xml` writes beside each one
   (`the_marker_strings_hash_as_internal_strings_says`), so the table and
-  the walk are the program's. The walkers' internal-string offsets
-  (`0xd980`, `0xdde0`, `0x17a48`, `0xd994`, `0x21d68`, at stride 0x14)
-  land five to eight elements past these strings in the file's own
-  order, so the table is not the file's element order. The strings are
-  named by the hash and by their neighbours (`frame`, `playing`,
-  `loading`).
+  the walk are the program's. The walkers' internal-string offsets do not
+  follow the file's element order; the strings are named by the hash.
 - **`Game` +0x554..+0x6e4** (400): named whole by the PDB, `frame_to_break`
   through `armageddon`. They hold `Game::clear@005950b0`'s state:
   `frame_to_break` −1 and every other field zero.
@@ -2364,7 +2339,7 @@ each rest on one reading, and the diff confirms each one.
 shorter than its field (none today) refuse the build rather than guess.
 `Install::tribe_defs` gives 0 for a continent its file lacks, where
 `get_text_num` gives −1. No file in the install lacks one. The take, a
-window recording with no donor, waits on the Types stretch.
+window recording with no donor, waits on no class (§16.7).
 
 ### 16.2 The Types stretch by index, and the bonuses (item 4807, 2026-11-28)
 
@@ -2386,7 +2361,8 @@ into one fixed range, checking the count against its XML first:
 (§4.2 step 2). On every finished recording on disk, the 806 records end
 exactly at the stretch's end (`the_types_stretch_walks_by_index`). The
 spans are the same on both `STARTING_TECHNOLOGY` values, and only the
-units differ between them: 274 of the 364 unit records take two values.
+units differ between them: 274 of the 364 unit records take two values
+(§16.7).
 Every other class is one value over all 48 recordings. The walk counts
 each class whole (`TYPE_CLASS_BYTES`).
 
@@ -2432,9 +2408,8 @@ first reading left open, each settled by the diff:
 - **`Type::load_cost` is not `Cost::parse`.** After a segment's leading
   integer, `t` is slot 1, `g` 2, `k` 3, `m` 4, `o` 5, and *any other
   letter is slot 0*. A zero amount is skipped, and the six slots are
-  zeroed only when the text is non-empty. `craftrules.xml` writes `w`,
-  `s` and `c` (the six `20g/20w` crafts, `50t/50s/50g/50w`,
-  `2w/2m/2c/2o/2f`), so those amounts are food. `load::load_cost` reads it
+  zeroed only when the text is non-empty. `craftrules.xml`'s `w`, `s`
+  and `c` amounts are therefore food. `load::load_cost` reads it
   that way. `Cost::parse` refuses those letters, so `load::cost_slots`
   reads each such field as free (4811a). Seen red: with the unnamed
   letters skipped, 0 of 48, the first at +0xac, ours `0x00` and theirs
@@ -2463,7 +2438,6 @@ prints the constructor's members as `_padding_`, so the listing settles
 them. Seen red: with `support_cost` at −1 too, 0 of 48, +0xfc ours `0xff`
 and theirs `0x00`.
 
-The techs are §16.4, the goods §16.5.
 
 **Diff-backed**: the spells' and the item's bytes, on 48 of 48.
 **Not established**: the decompile prints `unit_key`'s loop bound as
@@ -2518,3 +2492,23 @@ Each walks as count, capacity (equal to the count), grow step 1, flags
 `get_age_slow`. `build_flags` is the loader's word. Seen red: the lists
 empty, every record short (`0x19e` 323 bytes, theirs 341); `age` −1, 129
 of 129 records part (+0x278 ours −1, theirs 0). **Diff-backed**: every byte.
+
+### 16.7 The units (item 4830, 2026-11-29)
+
+**Equal on 48 of 48: `rules bytes from the install` 626,226 → 1,024,660 of
+1,024,660** (+398,434). `rules_section::units` is the recipe:
+`UnitType::init@0061ab50`'s passes, the loader's derived words, and
+`ObjectTypeData::is_slow@00661ae0` for the lists.
+
+**The two values are the lobby's.** `Types::finalize_grafting@00669840`
+runs after the lobby and caches `military_level` (+0x2dc) through
+`get_preq(1, −1)`, which reads `STARTING_TECHNOLOGY`: the only word of the
+274 records that parts (`the_units_take_their_lobby`: `0x41` 2 in the full
+game, 0 at start 3), so the class is built per lobby (`setup_of`). Seen
+red: one build for all, 3 of 48 part.
+
+**`display_name` is `Type::lookup_display_name@006677f0`'s**: the `UNITS`
+`STRING` of `typenames.xml` whose `hash` is the name's case-sensitive hash.
+`Arqimmortal`'s is the second `Arquebus Immortal`'s. Red with `NAME`:
+`0xa5` is 12 bytes short, 0 of 48. **Diff-backed**: every byte.
+**Not established**: `tribe_mask` under "No Unique Units" (none on disk).
