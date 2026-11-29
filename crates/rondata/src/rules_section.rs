@@ -878,8 +878,8 @@ fn walk_list(out: &mut Vec<u8>, list: &[i32]) {
     }
 }
 
-/// The first building's `TypeIndex` (`0x19e`, `Types::init`'s third range).
-pub const BASE_BUILDTYPES: i32 = 0x19e;
+// The first building's `TypeIndex` (`0x19e`, `Types::init`'s third range).
+use crate::load::BASE_BUILDTYPES;
 
 /// `String::number`: the leading integer of `s` (an optional sign, then
 /// digits), 0 when there is none.
