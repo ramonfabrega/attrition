@@ -9325,6 +9325,49 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
             dz: 161,
         },
     ),
+    // **Piece 6348, the Armed Merchant's packed figure** (`MERCHANTDUTCH`,
+    // unitrules record 12, `TypeIndex` 62, land; `0x18c0 + 12`, the
+    // `-PACKED` piece; item 4820, `docs/RECGAME.md` §14.3): row 48 (the
+    // seventh). who=2's `2/289` fires nine rounds from tick 11516 to
+    // 11850 on node 0 of `CHAR_ATTACK1` at 12, `CHAR_ATTACK2` at 9 and
+    // `CHAR_ATTACK3` at 15, and no row held a key, so each left from the
+    // figure's square (`launch_x/y` (10584, 16392) against the original's
+    // (10574, 16306), `sz` 516 against 680, on state 11517). run1854's
+    // packet stores the piece's three `AttachPos` rows (`pos_start` 85,
+    // scale 1.0) and run1579's `init_position` writes the same three:
+    // `sweep_keys.py` gives one sweep on both, byte for byte. `fit_bay.py`
+    // fits each at 361 of 361 headings (regions of 221, 277 and 124
+    // points); the centroid is kept.
+    (
+        6348,
+        crate::units::anim::ATTACK1,
+        12,
+        Bay {
+            right: -1_826,
+            fwd: 88_749,
+            dz: 163,
+        },
+    ),
+    (
+        6348,
+        crate::units::anim::ATTACK2,
+        9,
+        Bay {
+            right: 336,
+            fwd: 87_408,
+            dz: 164,
+        },
+    ),
+    (
+        6348,
+        crate::units::anim::ATTACK3,
+        15,
+        Bay {
+            right: 9_711,
+            fwd: 66_508,
+            dz: 164,
+        },
+    ),
 ];
 
 /// `(piece, animation slot, node)` → bay, for a piece whose every event
