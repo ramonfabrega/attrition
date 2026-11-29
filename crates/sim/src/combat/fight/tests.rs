@@ -7276,6 +7276,51 @@ fn find_new_target_and_target_opportunity_take_the_army_target_mandatory() {
     }
 }
 
+/// **The member search's add is `find_nearby_target`'s queue choice**
+/// (item 4837, `docs/COMBAT.md` §95): `Group::target_opportunity`'s
+/// member arm calls `find_melee_target(…, 0, 1, 0)`, whose fourth argument
+/// is the search's add flag, so a captain with **nothing in front** and no
+/// `DEFENSIVE` stance takes the attack `QUEUE_NEW`, which clears the path;
+/// a `DEFENSIVE` one takes it `QUEUE_FIRST` and keeps the node. Row 93's
+/// Howitzer `2/117` on 8488: its attack-move had died at its last node
+/// that frame, leaving the sidestep node beneath, and theirs' path reads 0.
+#[test]
+fn the_member_search_adds_new_on_an_empty_list_and_clears_the_path() {
+    for stance in [
+        crate::combat::Stance::Aggressive,
+        crate::combat::Stance::Defensive,
+    ] {
+        let (mut sim, ty) = at_war();
+        sim.tables.unit_types[ty].combat.combat_role = true;
+        let at = Pos::new(0x1200, 0x1200);
+        let me = put(&mut sim, 0, ty, at);
+        let foe = put(&mut sim, 1, ty, Pos::new(at.x + 300, at.y));
+        sim.units[me].captain = true;
+        sim.units[me].combat.stance = stance;
+        sim.units[me].path.push(crate::orders::PathData {
+            to: at,
+            tolerance: 0,
+            flags: crate::orders::path_flag::SIDESTEP,
+        });
+        assert!(sim.units[me].orders.is_empty());
+        let found = sim.find_melee_target_added_in(me, 0x600);
+        assert_eq!(
+            found,
+            Some(Obj::Unit(foe)),
+            "{stance:?}: the search finds the foe"
+        );
+        assert_eq!(
+            sim.order_type(me),
+            crate::orders::index::ATTACK,
+            "{stance:?}: {:?}",
+            sim.units[me].orders
+        );
+        let kept = sim.units[me].path.len();
+        let want = usize::from(stance == crate::combat::Stance::Defensive);
+        assert_eq!(kept, want, "{stance:?}: the path's nodes after the add");
+    }
+}
+
 /// **`Group::action_attack`'s member search takes the shortcut too**
 /// (item 3690, `docs/AI.md` §348.2): its `find_melee_target(maxd,
 /// &ww, 0, 0, word)` reaches `find_nearby_target`'s head, whose add

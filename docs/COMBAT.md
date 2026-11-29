@@ -15227,3 +15227,23 @@ the attack and walked on its `ATTACK_TO` (`order.type` 2). Row 93's first partin
 one per term. **Not established**: `Sim::active`'s other readers (§13.2's `is_in_range` for every caller but
 these, the projectile and air arms) still ask a building for health left, and none is checked against the
 original here.
+
+## 95. The member search adds through the search's own queue choice (item 4837, 2026-11-29)
+
+`Group::target_opportunity@007107d0`'s member arm (§61 of `docs/GOLDEN.md`) calls `find_melee_target(member,
+range, NULL, 0, 1, 0)`. `find_melee_target@005ff9c0` passes its fourth argument as `find_nearby_target`'s third,
+the add flag, so the order is `find_nearby_target@00648da0:545`–`606`'s own. Its queue choice is the one
+`nearby_add_order` carries. A guard (`local_2c`) kills an `ATTACK_TO` in front and adds `QUEUE_FIRST`. Under an
+`ATTACK_TO` or `GROUP_ATTACK_TO` the add is `QUEUE_FIRST`, after the air refusal and the group hand-off. A stance
+whose vslot `+0xf4` reads 1 (`DEFENSIVE`) is `QUEUE_FIRST`. **Every other unit gets `QUEUE_NEW`**, which clears the
+path. Ours added the member search's find `QUEUE_FIRST` whatever was in front. `find_melee_target_added_in` now
+ends in `nearby_add`, as the attack-move look does. Its other caller, `do_guard`'s look, takes the guard arm and is
+unchanged. **Diff-backed** on row 93 (run1799): who=2's Howitzer `2/117` (TI 271, land) walks its attack-move onto
+its sidestep point on 8488. It pops the `FINAL` leg above the `SIDESTEP` node, and `arrive` kills the move with
+the node still on the stack. A round then lands on a member of its group, and the member arm finds who=1's `1/104`
+for it. Theirs reads `path.length` 0 (units record 117); ours kept the node (1). Row 93's first parting 8488 →
+9235 (world); units 10,721 → 10,819. **Killer**: `the_member_search_adds_new_on_an_empty_list_and_clears_the_path`;
+**widening**: `row_93_s_howitzer_takes_its_new_attack_with_an_empty_path_on_run1799_s_ranges`. Putting back the
+fixed `QUEUE_FIRST` turns both red. **Not established**: the `GROUP_ATTACK_TO` hand-off on this caller is the
+reading's, and no capture has reached it here. Why a `SIDESTEP` node lies under the `FINAL` leg on 8478..8487
+(ours' sidestep writer pushes on top) is also not established. Both sides agree on that stack.

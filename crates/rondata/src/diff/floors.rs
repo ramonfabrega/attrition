@@ -540,10 +540,12 @@ pub const MAPGEN: Mapgen = Mapgen {
 // to `economy/pricing.rs`, beside the new `liberty_air_defense_discount` and `liberty_discount`.
 // Item 4756: `largest` 3,741 -> 3,738 (-3): `cities/city.rs`' `Nation::fort_garrison_level`, which
 // nothing wrote, is gone; `garrison_limit` reads `Roles::fort_garrison_preq`.
+// Item 4837: `sweep-lines` 17,287 -> 17,310 (+23), a named rise: `sweep/group_target_opportunity.rs`
+// replays first and skips a row whose hand-off (`Group::action_attack`) ordered a later visit's member.
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 11),
     ("test-tails", 0),
-    ("sweep-lines", 17_287),
+    ("sweep-lines", 17_310),
     ("names", 15),
     ("fields", 22),
     ("largest", 3_738),
