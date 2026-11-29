@@ -819,24 +819,28 @@ hold at 16263. *Diff-backed* by the sample's lines and by
 `a_marching_hero_s_close_takes_the_leader_s_march_bit_with_it`.
 [Close](journal/2026-11-28-item-4812.md)
 
-Leader 3's `supply_mark` is its supply list's length, and units range
-6055's record 27 is the unit `3/27`. On 16177 who=3's Senate finishes a
-government and `set_type`s its standing patriot, The Senator `3/27` (TI 353,
-`0x161`, land), to The Monarch (354, `0x162`), which carries `unit_flags2 &
-0x40`. `Unit::set_type@00612fa0`'s `NORMAL` tail, when `game.version` is
-past `xpack_rtm_version` (`03.02.03.2905`), closes `+0x84` for a type that
-is not `is_supply` and opens it by `Supplies::init_supply@0073ad40` for one
-that is. Theirs opened slot 0. Ours' adapter answered the version test no
-and kept no supply state there. Theirs acted; ours made no record. With the
-tail carried, leader 3's `supply_mark` 1|1 and `3/27`'s `supply` 0|0 on
-16178. The first parting moves 16178 → 16334 (ammo), units → 16626,
-leaders → 16340, and draws 16263 → 16625. *Diff-backed* by the sample's
-lines and draws, and by `a_set_type_into_a_supply_type_takes_a_supply_slot`.
+On 16177 The Senator `3/27` (TI 353) becomes The Monarch (354), and
+`Unit::set_type@00612fa0`'s `NORMAL` tail, past
+`xpack_rtm_version`, opens a supply slot by
+`Supplies::init_supply@0073ad40` for an `is_supply` type. Ours' adapter
+answered no. With the tail carried, leader 3's
+`supply_mark` 1|1 and `3/27`'s `supply` 0|0 on 16178: 16178 → 16334
+(ammo), draws 16263 → 16625. *Diff-backed* by the sample's lines and draws,
+and by `a_set_type_into_a_supply_type_takes_a_supply_slot`.
 [Monarch](journal/2026-11-28-item-4818.md)
 
 The Keep `0/2038`'s round of 16334 lands on the Large City `3/2063`'s
 near face, as theirs (`Ammo::init@0067bbf0:388`): 16334 → 16626.
 [Near face](journal/2026-11-29-item-4822.md)
+
+**who=0's patriot `0/74` (TI 355), dead on 16176, is reborn on 16625**
+(item 4827). who=0 holds no Senate, so `Build::process@0061edf0:345`'s
+city arm trains it at its first city, (23928, 43320) as theirs: units
+record 94 `type` 50|355 → 355|355, `guys.length` 1|3 → 3|3. The first
+parting moves 16626 → 17073 (units, groups), draws 16625 → 17263.
+*Diff-backed* by the sample's lines and draws, and by
+`a_leader_with_no_senate_has_its_hero_reborn_at_its_first_city`.
+[Reborn](journal/2026-11-29-item-4827.md)
 
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
@@ -1979,7 +1983,7 @@ Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579
 
 ### 13.3 Row 93
 
-2686 → 2965 by 4590 → … → 4812 by 4767 → 4817 by 4785 → 4819 by 4787 → 4839 by 4793 → 6058 by 4804 → 6651 by 4805 → 7443 by 4809 (builds) → 7888 by 4814 (leaders) → 8180 by 4817 (world), open (ORDERS §6.9.2; COMBAT §93, §92, §68.1, §47.2; COLLISION §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
+2686 → 2965 by 4590 → … → 4812 by 4767 → 4817 by 4785 → 4819 by 4787 → 4839 by 4793 → 6058 by 4804 → 6651 by 4805 → 7443 by 4809 (builds) → 7888 by 4814 (leaders) → 8180 by 4817 (world) → 8432 by 4829, open (ORDERS §6.9.2; COMBAT §93, §92, §68.1, §47.2; COLLISION §25.1, §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
 
 ### 13.4 Row 113
 

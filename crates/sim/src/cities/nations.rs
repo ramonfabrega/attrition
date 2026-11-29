@@ -578,7 +578,7 @@ impl Sim {
         }
     }
 
-    /// **`Build::process@0061edf0:332`..`343`, the government hero's
+    /// **`Build::process@0061edf0:332`..`362`, the government hero's
     /// respawn** (item 3786, `docs/GOLDEN.md` §149.11), between the
     /// Kremlin's spy and the Persian caravan: when the owner's
     /// `gov_hero_frame` is `frame + 1`, a Senate (`0x1b6`) trains
@@ -588,26 +588,32 @@ impl Sim {
     /// `Guy::init_real` — with `gov_hero_frame` 1912 at the closing block
     /// (`Unit::init`'s own stamp, [`Sim::init_unit`]).
     ///
-    /// SEAM: the arm after it, a city centre (`flags & 0x20`) of a leader
-    /// with no Senate (`+0x558e` plus `get_buildings(SENATE)` under 1)
-    /// training the hero itself (parked 3786a).
+    /// **The second arm, a city centre of a leader with no Senate** (item
+    /// 4827, `docs/RECGAME.md` §7.1): a building of the `VILLAGE` lineage
+    /// (`flags & 0x20`) trains the same type when the leader's Senate
+    /// count, `+0x558e` plus `get_buildings` over the Senate's upgrade
+    /// chain, is under 1 ([`Sim::senates_counted`]). The two arms are
+    /// apart (a Senate is no city), and the first trainer's `Unit::init`
+    /// stamps `gov_hero_frame` to the frame, so one hero is born whatever
+    /// the number of cities: the first city the building pass walks.
+    /// The 2017 sample's who=0 loses its patriot `0/74` (TI 355) on 16176,
+    /// holds no Senate, and its Large City at (23904, 42336) trains it
+    /// again on 16625, as theirs' three `init_real` at draw 14.
     pub(crate) fn gov_hero_respawn(&mut self, b: usize, frame: i64) {
         let who = self.buildings[b].owner as usize;
         if who >= self.tech.len() || self.tech[who].gov_hero_frame != frame + 1 {
             return;
         }
-        crate::seam!(
-            "city_trains_hero",
-            self.building_is_city(b)
-                && !(0..self.buildings.len()).any(|x| {
-                    self.buildings[x].alive
-                        && self.buildings[x].owner == self.buildings[b].owner
-                        && self.building_is(x, crate::cities::build::Ident::Senate)
-                })
-        );
-        if !self.building_is(b, crate::cities::build::Ident::Senate) {
-            return;
+        if self.building_is(b, crate::cities::build::Ident::Senate) {
+            self.train_gov_hero(b, who);
         }
+        if self.building_is_city(b) && self.senates_counted(self.buildings[b].owner) < 1 {
+            self.train_gov_hero(b, who);
+        }
+    }
+
+    /// `train(get_gov_hero)` at `b`, when the leader's government has a hero.
+    fn train_gov_hero(&mut self, b: usize, who: usize) {
         let Some(hero) = self
             .tables
             .tech_tree
@@ -619,6 +625,32 @@ impl Sim {
             return;
         };
         self.build_train(b, rec);
+    }
+
+    /// The respawn's city arm's count (`Build::process@0061edf0:345`..`353`):
+    /// `num_buildings[SENATE]` (`LeaderData +0x558e`) plus
+    /// `LeaderData::get_buildings@006e0680`, which adds the count of each
+    /// type on the Senate's upgrade chain (`BuildTypeData +0x2e0`, `to`).
+    /// Finished, counted buildings only ([`Sim::num_buildings_of`]). The
+    /// chain starts at the record whose ident is the Senate (`0x1b6`), the
+    /// root [`crate::cities::build::is`]'s lineage walk ends on.
+    pub(crate) fn senates_counted(&self, who: crate::Player) -> i32 {
+        let mut n = 0;
+        let mut cur = self
+            .tables
+            .build_types
+            .iter()
+            .position(|t| t.ident == crate::cities::build::Ident::Senate);
+        let mut guard = 0;
+        while let Some(r) = cur {
+            n += self.num_buildings_of(who, r);
+            cur = self.tables.build_types[r].to;
+            guard += 1;
+            if guard > self.tables.build_types.len() {
+                break;
+            }
+        }
+        n
     }
 
     /// `Unit::close@0060ee50:80`..: a tagged spy that dies, its owner

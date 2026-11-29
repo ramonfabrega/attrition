@@ -8137,6 +8137,92 @@ fn a_dead_government_hero_is_reborn_at_its_senate_on_the_stamped_frame() {
     assert_eq!(sim.tech[0].gov_hero_frame, due - 1, "and stamps its birth");
 }
 
+/// **A leader with no Senate has its government hero reborn at its first
+/// city** (item 4827, `docs/RECGAME.md` §7.1): `Build::process@0061edf0:345`
+/// trains `get_gov_hero`'s type at a city centre (`flags & 0x20`) when the
+/// leader's Senate count is under 1, and the trainer's `Unit::init` stamps
+/// the frame, so a second city trains nobody. The 2017 sample's who=0 lost
+/// its patriot `0/74` on 16176 with no Senate standing, and theirs trains
+/// it again at the Large City on 16625.
+#[test]
+fn a_leader_with_no_senate_has_its_hero_reborn_at_its_first_city() {
+    use crate::tech::{Preq, TechTree, TypeDef, UnitTraits as Traits};
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let mut tree = TechTree::new();
+    let senate_t = tree.add(TypeDef::building("Senate"));
+    let despotism = tree.add(TypeDef::gov("Despotism", 0, 0).at(senate_t));
+    let patriot = Traits {
+        patriot: true,
+        hero: true,
+        ..Traits::default()
+    };
+    let despot_t = tree.add(TypeDef::unit("The Despot", patriot).needs(0, despotism));
+    tree.roles.gov_bonuses = vec![([Preq::Of(despotism), Preq::None, Preq::None], despotism)];
+    sim.set_tech_tree(tree);
+    sim.tables.build_types[t.senate].tree = Some(senate_t);
+    let despot = sim.add_unit_type(UnitType {
+        tree: Some(despot_t),
+        hits: 109,
+        ..UnitType::default()
+    });
+    sim.tech[0].epoch[tech::Line::Civic as usize] = 1;
+    let (first, _) = city_at(&mut sim, &t, 0, 32, 32);
+    let (second, _) = city_at(&mut sim, &t, 0, 57, 32);
+    assert!(first < second, "the pass walks the first city first");
+    for _ in 0..5 {
+        sim.tick();
+    }
+    sim.tech[0].tech[despotism] = true;
+    assert_eq!(sim.senates_counted(0), 0, "no Senate stands");
+    let despots = |sim: &Sim| {
+        (0..sim.units.len())
+            .filter(|&u| sim.units[u].alive() && sim.units[u].ty == Some(despot))
+            .collect::<Vec<_>>()
+    };
+    let due = sim.frame + 3;
+    sim.tech[0].gov_hero_frame = due;
+    while sim.frame + 1 < due {
+        sim.tick();
+        assert!(despots(&sim).is_empty(), "nobody before the frame");
+    }
+    sim.tick();
+    let born = despots(&sim);
+    assert_eq!(born.len(), 1, "one city trains the Despot, not two");
+    let p = sim.units[born[0]].pos;
+    let d = |sim: &Sim, p: crate::Pos, b: usize| {
+        let q = sim.buildings[b].pos;
+        (i64::from(p.x) - i64::from(q.x)).abs() + (i64::from(p.y) - i64::from(q.y)).abs()
+    };
+    assert!(
+        d(&sim, p, first) < d(&sim, p, second),
+        "at the first city: {p:?}"
+    );
+    assert_eq!(sim.tech[0].gov_hero_frame, due - 1, "and stamps its birth");
+
+    // A finished Senate shuts the city arm: the next stamp is the Senate's.
+    let senate = sim.init_build(0, t.senate, tile_pos(32, 38), false);
+    finish(&mut sim, senate);
+    assert_eq!(sim.senates_counted(0), 1);
+    sim.units[born[0]].health = 0;
+    sim.die_by_attrition(born[0], sim.frame);
+    let due = sim.frame + 3;
+    sim.tech[0].gov_hero_frame = due;
+    while sim.frame < due {
+        sim.tick();
+    }
+    let born = despots(&sim);
+    assert_eq!(born.len(), 1, "one Despot again");
+    let p = sim.units[born[0]].pos;
+    let q = sim.buildings[senate].pos;
+    let at_senate =
+        (i64::from(p.x) - i64::from(q.x)).abs() + (i64::from(p.y) - i64::from(q.y)).abs();
+    assert!(
+        at_senate < d(&sim, p, first).min(d(&sim, p, second)),
+        "at the Senate: {p:?}"
+    );
+}
+
 #[test]
 fn a_senate_that_finishes_a_government_trains_its_patriot_once() {
     use crate::tech::{Preq, TechTree, TypeDef, UnitTraits as Traits};
@@ -10954,6 +11040,54 @@ fn a_scholar_is_seated_facing_north_on_its_frame() {
         Some(Angle(0)),
         "last_angle"
     );
+}
+
+/// **A scholar's seating paints its disc at its host** (item 4829,
+/// `docs/COLLISION.md` §25.1): `Unit::go_inside@0061a2e0:84`'s
+/// `set_new_location(host, 1, 1)` reaches `Guy::set_new_location@005d86f0`,
+/// whose `CollCheck::move_unit(old, host)` asks no on-map test, so the bits
+/// `remove_from_world` cleared at the old point stay clear and the host's
+/// disc is set. Row 93's Scholar `1/109` (TI 52) into University `1/2050` on
+/// run1799's 8180: theirs' world record 1416 holds the 3×3 round unit cell
+/// (586, 378), ours held nothing. Any other unit going in paints nothing.
+///
+/// Made to fail with the seating's `coll_move` dropped from `Sim::go_inside`.
+#[test]
+fn a_scholar_seated_on_its_host_paints_its_disc_there() {
+    use crate::movement::collide::ucell;
+    let seat = |scholar: bool| {
+        let (mut sim, t, _, militia) = alarm_sim();
+        let (b, _) = city_at(&mut sim, &t, 0, 32, 32);
+        if scholar {
+            sim.tables.unit_types[militia].worker = crate::orders::Worker::Scholar;
+        }
+        sim.tables.unit_types[militia].combat.block_radius = 48;
+        let m = sim.init_unit(0, militia, tile_pos(36, 36));
+        let size = sim.coll_size(m);
+        assert!(size > 0, "the fixture's unit occupies the grid");
+        let old = ucell(sim.units[m].pos);
+        assert!(
+            sim.movement.coll.get(old.x, old.y),
+            "painted where it stands"
+        );
+        sim.go_inside(m, b);
+        let host = ucell(sim.buildings[b].pos);
+        let disc = |c: crate::Pos| {
+            let mut n = 0;
+            for dy in -size..=size {
+                for dx in -size..=size {
+                    n += i32::from(sim.movement.coll.get(c.x + dx, c.y + dy));
+                }
+            }
+            n
+        };
+        (disc(old), disc(host), (2 * size + 1) * (2 * size + 1))
+    };
+    let (old, host, full) = seat(true);
+    assert_eq!(old, 0, "the old disc is cleared");
+    assert_eq!(host, full, "the scholar's disc stands whole at its host");
+    let (old, host, _) = seat(false);
+    assert_eq!((old, host), (0, 0), "a militia going in paints nothing");
 }
 
 /// **A unit comes out facing its heading** (item 4751, `docs/RECGAME.md`
