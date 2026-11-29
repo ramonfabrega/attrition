@@ -608,6 +608,9 @@ impl PaintView for SimPaint<'_> {
 /// (`0x300`) and `size` (`0x60`, the body's bytes). Every block has it.
 pub const BLOCK_HEAD: (i32, i32) = (768, 96);
 
+/// Probe (item 4832): the frame the sim is stepping.
+pub static PROBE_FRAME: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+
 /// `CollBlock`, flattened: one bit per unit cell over the whole map, and
 /// beside the bits each world cell's block **presence** — `WData.block`,
 /// which the original allocates lazily and frees by the daemon's sweep
@@ -743,6 +746,15 @@ impl CollGrid {
                 if let Some(c) = self.cell_index(x.div_euclid(n), y.div_euclid(n))
                     && let Some(b) = self.blocks.get_mut(c)
                 {
+                    if !*b
+                        && std::env::var("RON_PROBE_BLOCK").ok().and_then(|v| v.parse().ok()) == Some(c)
+                    {
+                        eprintln!(
+                            "PROBE_BLOCK frame {} cell {c} ucell ({x}, {y})\n{}",
+                            PROBE_FRAME.load(std::sync::atomic::Ordering::Relaxed),
+                            std::backtrace::Backtrace::force_capture()
+                        );
+                    }
                     *b = true;
                 }
             } else {
