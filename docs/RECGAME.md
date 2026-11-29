@@ -2488,10 +2488,12 @@ and theirs `0x00`.
 `0x192`, not `0x19e`. No spell names one of the twelve units in between,
 so the diff cannot tell, and the listing was not read.
 
-### 16.4 The techs, all but `ai` (item 4816, 2026-11-28)
+### 16.4 The techs (items 4816 and 4821, 2026-11-28)
 
-**Equal on 48 of 48 outside `ai[11]`**, which parts on all 85
-(`the_techs_part_only_on_ai`). The counter is unmoved: a class counts whole.
+**Equal on 48 of 48, `ai[11]` included** (item 4821): `ai` parts on 0 of 85
+techs (`the_techs_part_only_on_ai`, `TECHS_AI_PARTED` 85 → 0), so the class
+counts whole and **`rules bytes from the install` moves 544,962 → 565,735 of
+1,024,660** (+20,773). Item 4816 built everything but `ai`.
 `rules_section::techs` follows `Types::init@00669cc0`'s writers:
 `TechType::init@0066c7b0` over `techrules.xml` (it zeroes `ai` and
 `leader_off`; `display_name` is `NAME`); then `alternatenames.xml`'s 28
@@ -2502,7 +2504,8 @@ and `cat` to 3, or for an epoch tech its line `(index − 0x227) / 7` mapped
 ours 3 and theirs 2. `leader_off`'s only other writer is
 `TechType::set_disabled`, reached from scenarios alone.
 
-**Not built**: `TechType::compute_ai_values@0066cdc0`'s sums over units,
-buildings, techs, goods, spells and bonuses, carried into the preqs by
-`add_preq_ai`. Its terms and the value diff are in the item's journal.
-**Diff-backed**: every byte but `ai`.
+~~**Not built**: `compute_ai_values`' sums.~~ **Built (item 4821)**:
+`ai` is `Loaded::tree`'s, from the loader's
+`sim::ai::ai_load::compute_ai_values` (`docs/AI.md` §2.14), on
+`Setup::STANDARD`. Seen red: `0x227`'s `ai[10]` +1 parts 1 of 85. The PDB's
+field names are in the item's journal. **Diff-backed**: every byte.
