@@ -1955,6 +1955,11 @@ Checks, cheapest first (`rondata::diff`, `army_tests`):
 
 ## 18. What is not established
 
+- **`fight`'s army retarget on a unit target** (item 4823, `docs/RECGAME.md` §13.5): `Unit::fight`'s tail writes the
+  firer's army `target_o`/`target_who` for a city (`+0x8 & 0x20`) or for a target whose type answers vslot `+0xfc`
+  (`ObjectTypeData::is_fort`). `Sim::siege_points_its_army` takes a unit's type to answer 0 there, unread for unit types.
+  Bit 0 of `unit_masks2` (the under-attack veto) has no setter in this crate, so the veto never fires here.
+
 - **The siege muster's building search, its found branch** (item 4672, §27): built from the reading and a
   killer test; no held-out walk reaches it, and a cell's chain order on a tie is taken as the building index.
 - **§8 step 3's `0x300` building search lacks `FILTER_COMBAT`'s city refusal and `hits_left`** (4672a, item 4672's

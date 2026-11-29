@@ -42914,3 +42914,36 @@ launched 05:11:01 −05:00, exit 0, `success`, `last_frame` 6403, seed 12345, ma
   2,891 bytes; `rontrace-run1855b.log`, 449,617,632 bytes.
 
 **What it holds**: why row 53's world line parts on 6398 (`docs/journal/2026-11-29-item-4836.md`). No test reads it.
+
+## run1856 — parity held out, sixth battery, row 133's file to 5,194, a packet at logger frame 5188 (2026-11-29, item 4823, `att-4823`)
+
+`docs/RECGAME.md` §13.5 (the leaf is `docs/journal/2026-11-29-item-4823.md`). **What the disk could not answer**: run1797's
+ranges print no `ArmyData`, and run1853's packet stops at 5182; on state 5189 theirs' Heavy Tank `2/51` is in group 129
+(army 1), ours' in group 133 (army 2), and neither side's dump says why. The take: `TMPDIR=<fresh> RON_LANE_WAIT=7200 zsh
+tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1856 --recording
+~/ron-golden/recordings/item4566-row133-12000.rcx --end-frame 5194 --allow-early-end --cover cover=1 --log-window 5182
+5192 --detail end:MISC --timeout 1800 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=5188
+--tracer-def "RON_STATE_PLAN=\"$P/plan.h\""` with `P=~/ron-data/lab-experiments/2026-09-23-item-597/plan` exported,
+waited on with `waitrun.sh` in the background. **5188**: the join is on state 5189 (`print_ranges`, group 129's stamp
+5188), so the tick is 5188 and the packet holds state 5188 before it. The lane was free; no minutes were spent waiting
+on another lane. `df -g ~` read 67 GB free before it.
+- **The run**: pool lane 1, launched 09:34:23 −05:00, exited 09:46:13: **709.5 s**, exit 0, `success`, no page fault,
+  no relaunch, `last_frame` 5194, seed 12345, map 7; the recording's SHA-256 is run1794's (`ca4af2d6…`).
+- **The packet**: `frame_snapshot.py ~/ron-golden/run1856/map-7 $P/plan.json` verified frame 5188 (trace frame 5187),
+  the logger return and the completion receipt. `frame-snapshot.bin`, 967,255,020 bytes, SHA-256
+  `c4bfeb9efcd49e62ee128367bed4645e072dbdcfcfff05dca4f2e1c0ac4470b1`. who=2's army 1 at `0x14e53a34`, army 2 at
+  `0x14e53ae4`: both `status 0x12`, `reg 1`, 9 and 33 units, target `(2001, 2)`, point (10848, 33120) — ours'
+  `RON_DEBUG_ARMIES` on 5188, field for field.
+- **`step4.py --entry 6f3b00 --then 65dce0 --then 65db70`** (`Armies::process_all`, `Objects::process_all`,
+  `Objects::inc_time`, `Game::do_frame`'s order) with item 4836's three pokes and `--watch` on both armies' `+0x4`,
+  `+0x8`, `+0x10`, `+0x30:8` and `+0x38:8`: 6.31 M instructions. `Armies::process_all` writes neither army (658
+  instructions). Inside `Objects::process_all`, **`Unit::fight+0x1f36`/`+0x1f53` writes army 2's `+0x30 = 2044`,
+  `+0x34 = 1`**. Later in the same pass `add_to_army` on `2/51` calls `find_local_army`, which refuses army 2 (`+0x34`
+  is not who=2), and `normalize` and `add_unit` take army 1's count from 9 to 10. `--hook 5ff3aa` (the arm's
+  `recharge` out-argument `>= 0`) is reached once on the tick, with `ebx` `0x1502550c`: who=2's Rocket Artillery `2/19`
+  at (9432, 21192), firing on `1/2044` (`flags 0x27`, a city). Scratch: `~/ron-data/lab-experiments/2026-11-29-item-4823/`.
+- Filed with `filerun.py run1856 heldout6-row133-packet5188`: `gamelog-run1856-heldout6-row133-packet5188.txt`,
+  2,863 bytes; `rontrace-run1856.log`, 329,124,992 bytes.
+
+**What it holds**: why row 133's units and groups part on 5189. The writer is built (item 4823, `Sim::siege_points_its_army`);
+no test reads the packet.
