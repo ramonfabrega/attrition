@@ -522,8 +522,9 @@ pub(in crate::diff) mod tests {
     /// REGEN_SIMPLE)`): 15972 -> 16263, +291.
     /// Item 4818: The Senator `3/27` (353) becomes The Monarch (354, a
     /// supply type) on 16177 and `Unit::set_type`'s tail gives it supply
-    /// slot 0: 16263 -> 16625, +362; both sides spend `Guy::set_anim+0x97a <
-    /// Unit::do_guard+0x7f4` at draw 11 and part at draw 14.
+    /// slot 0: 16263 -> 16625, +362; at draw 14 theirs spends three
+    /// `Guy::init_real+0x52` where ours spends `Guy::set_anim+0x97a <
+    /// Guy::inc_time+0x271`.
     const SAMPLE_WALKED: (i64, i64) = (16625, 21044);
 
     /// run1662: the sample played whole under the `RON_CHECKSUMS` hook
