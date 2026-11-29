@@ -2352,7 +2352,11 @@ pub(crate) mod tests {
             }
             if state == 5757 {
                 let t = built.sim.units[gun].guys[0].turret;
-                assert_eq!((t.des[0], t.angles[0]), (0, 491875223), "2/64's turret on 5757");
+                assert_eq!(
+                    (t.des[0], t.angles[0]),
+                    (0, 491875223),
+                    "2/64's turret on 5757"
+                );
             }
         }
     }
@@ -19386,17 +19390,19 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // on tick 5602, comes back 1989 timber and wealth, ours 2210 ->
         // 1989): units 5,782 -> 6,084, ammo, deaths, groups, cities and
         // world whole, guys 5,782 -> 6,084, leaders 5,603 -> 5,758 (first
-        // 5603 -> 5758). The first parting is units on 5757: record 64,
-        // `turret_angles[0]`.
+        // 5603 -> 5758). Item 4851 (`find_nearby_target`'s air refusal is
+        // `find_melee_target`'s no-find, and a fire-on-the-move type's
+        // pivots reset on it: `2/64` drops the helicopter `1/50` on tick
+        // 5756, `des_turret_angles[0]` ours 602756353 -> 0, theirs 0):
+        // units and guys 6,084 -> 6,085 (whole). The first parting is
+        // builds and leaders on 5758: record 2003's queue `cost`.
         moved: Some(Score {
             states: 6085,
             agreed: [
-                6084, 5758, 6085, 6085, 6085, 6085, 6084, 5758, 6085, 6085, 6085, 6085,
+                6085, 5758, 6085, 6085, 6085, 6085, 6085, 5758, 6085, 6085, 6085, 6085,
             ],
             first: &[
-                ("units", (5757, Some(2997642348), 1738760976)),
                 ("builds", (5758, Some(1645743039), 3890088685)),
-                ("guys", (5757, Some(781855928), 4143983452)),
                 ("leaders", (5758, Some(3913694632), 2733981306)),
             ],
             over: None,
