@@ -828,6 +828,16 @@ each hold one beneath a move. Group 203's `o_angle` 1730871296|806027264 →
 lines, the draws and `get_final_loc_reads_a_cast_s_target`.
 [Cast](journal/2026-11-29-item-4831.md)
 
+**A gather point on a dead unit names its hot key's new leader** (item
+4835): `HotKeyGroups::kill` takes the closing unit out of its owner's slots
+(`docs/CLIENT_INPUT.md` §22.5). The Barracks `3/2047` held `(139, 3, 3)`;
+`3/139` (TI 230) closed on 17191 in hot key 1's slot, and range 5532
+`gather[k]` (13704, 36360, 0)|(107, 3, 3) → (107, 3, 3)|(107, 3, 3) on
+17192: builds 17192 → 17359; the first parting is world 17237, draws stand
+on 17342. *Diff-backed* by the lines and
+`a_gather_point_on_a_unit_that_dies_names_its_hot_key_s_new_leader`.
+[Hot key](journal/2026-11-29-item-4835.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte
