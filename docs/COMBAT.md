@@ -9269,7 +9269,13 @@ byte (`:98`):
     unit that would take this arm falls through to step 4 as before.~~
     **Built by item 668**: `+0x9f4` is `LeaderData::retargets` and
     `+0x10c` is `is_siege`, and run171's `1/6` reaches the captain's
-    arm on 658 (`docs/COLLISION.md` §14).
+    arm on 658 (`docs/COLLISION.md` §14). **The follower's test is the
+    slot, never the health** (item 4856, `:205`–`:212`): the captain's
+    target order's `target_exists`, then `is_in_range@00648d70`, so a
+    city at its ceiling is queued. Diff-backed by row 88's 4953
+    (run1846): who=2's Elite Javelineers `2/140` (TI 84), a follower of
+    `2/84`, bumped by `1/36`, takes `1/2054` (health 0) first. Arm B
+    makes the same call and takes the same slot form (reading alone).
   - Anything the ladder does not return from falls through to step 4
     (`:255`), never to step 2.
 
