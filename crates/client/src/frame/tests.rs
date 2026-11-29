@@ -177,12 +177,12 @@ pub(crate) const RUN1814B_3294_HOIST: [usize; 6] = [677, 356, 545, 1182, 1309, 1
 /// tally's box), `[pixels, the rows' still within two levels of the
 /// photograph, the window's own frame within two levels, the lumas ×10 of
 /// the photograph, the rows' still and the window's]`.
-pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [370_292, 367_470, 261_088, 598, 597, 625];
+pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [370_292, 367_470, 283_379, 598, 597, 619];
 
 /// **`RUN1814B_3295_WINDOW_WORLD`** (item 4844): the same over the rest of
 /// the frame, the world's pixels.
 pub(crate) const RUN1814B_3295_WINDOW_WORLD: [usize; 6] =
-    [1_703_308, 830_380, 9_958, 1_212, 1_216, 1_276];
+    [1_703_308, 830_380, 808_041, 1_212, 1_216, 1_226];
 
 /// **`RUN1814B_3294_HOIST_WRONG`** (item 4768): the made-to-fail, the
 /// hoist at 8000 ms over its own pixels: 193 agree with none drawn, 118
@@ -769,7 +769,7 @@ fn the_minimap_frame_on_run1814b() {
     input.roster = world.names.roster.clone();
     input.selection = sel.clone();
     input.building = true;
-    let fog = world.fog.take();
+    let fog = std::mem::replace(&mut world.fog, crate::fog_default(true, false));
     let window = crate::still_window(&mut world, &camera, wh, &input);
     world.fog = fog;
     if let Some(dir) = std::env::var_os("RON_STILL_DIR") {

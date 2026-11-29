@@ -10,6 +10,7 @@
 //!        [--still OUT.bmp] [--frames N] [--play] [--trace OUT.json] [--record OUT.rcx]
 //!        [--look X,Y] [--zoom F] [--silhouette OUT.bmp] [--rest]
 //!        [--lobby] [--headless] [--page-still OUT.bmp] [--select O[,O…]] [--fog]
+//!        [--debug-lines]
 //!        [--page-of CAPTURE] [--seat TRIBE]… [--team SEAT=TEAM]…
 //! client --read-trace SESSION.json
 //! ```
@@ -45,7 +46,9 @@
 //! trace (`trace`), and `--read-trace` prints the clock it holds.
 //! `--fog` draws slot 0's fog on the main view and the minimap
 //! (`minimap::fog`, item 4624), as the original does with the display's
-//! reveal off.
+//! reveal off; a lobby's game draws it without asking (item 4844,
+//! [`fog_default`]). `--debug-lines` draws the frame, clock and camera lines
+//! and the plain resources line over the top bar (item 4844).
 //!
 //! The simulation stays headless: this crate depends on `sim`, `rondata`
 //! and `render`, and none of them on it (`tests::the_sim_takes_no_graphics`).
@@ -181,6 +184,9 @@ struct Args {
     /// Draw the ground in its land kind's debug colour
     /// (`world::World::debug_ground`, item 4127), not its texture.
     debug_ground: bool,
+    /// The debug lines over the top of the screen (item 4844):
+    /// `--debug-lines`.
+    debug_lines: bool,
     /// Light each land corner by its own normal and vertex colour
     /// (`world::World::set_land_light`, item 4217); on by default since
     /// item 4292, `--land-flat` turns it off.
@@ -233,6 +239,7 @@ fn parse() -> Result<Args, String> {
         trees: true,
         textured: true,
         debug_ground: false,
+        debug_lines: false,
         land_light: true,
         mountain_flat: false,
         lobby: false,
@@ -273,6 +280,7 @@ fn parse() -> Result<Args, String> {
             "--no-trees" => a.trees = false,
             "--tint" => a.textured = false,
             "--debug-ground" => a.debug_ground = true,
+            "--debug-lines" => a.debug_lines = true,
             "--land-light" => a.land_light = true,
             "--land-flat" => a.land_light = false,
             "--mountain-flat" => a.mountain_flat = true,
@@ -396,13 +404,18 @@ fn build(
     let (mut figures, textured) = world.figure_meshes(&figures, &buildings, &list);
     let trees = world.tree_textured(&mut figures);
     let wheat = world.wheat_mesh();
-    let lines = overlay::Lines {
-        frame: world.runner.frame(),
-        frame_ms,
-        camera: *camera,
-    }
-    .text();
-    let mut overlay = overlay::triangles(&lines, (size.0 as i32, size.1 as i32), 2);
+    // Item 4844: the debug lines only when asked for.
+    let mut overlay = if world.debug_lines {
+        let lines = overlay::Lines {
+            frame: world.runner.frame(),
+            frame_ms,
+            camera: *camera,
+        }
+        .text();
+        overlay::triangles(&lines, (size.0 as i32, size.1 as i32), 2)
+    } else {
+        Default::default()
+    };
     // The HUD (item 4197), over the debug overlay's quads.
     if let Some(input) = hud {
         let screen = (size.0 as i32, size.1 as i32);
@@ -421,6 +434,7 @@ fn build(
             &world.names,
             screen,
             &project,
+            world.debug_lines,
         );
         // The placement's ghost (item 4695), under the cursor while a
         // build is armed.
@@ -720,6 +734,16 @@ pub(crate) fn still_minimap(
     rgba
 }
 
+/// **Whose fog the main view and the minimap draw** (item 4844;
+/// `docs/RENDERER.md` §6.28): slot 0's in a lobby's game, whose reveal is
+/// the page's (`NORMAL` on every lobby so far) and never the display's
+/// (`semaphore & 0x42`, which skips `TerrainOut::render_fow`); none in the
+/// harness's pair, whose pool lanes all set `StartReveal=1`, unless
+/// `--fog` asks.
+fn fog_default(lobby: bool, asked: bool) -> Option<sim::Player> {
+    (lobby || asked).then_some(0)
+}
+
 /// **The window's own frame, read back** (item 4844; `docs/RENDERER.md`
 /// §6.28): the draw the window and `--still` share — [`draw`] with the HUD's
 /// `input` — on its own device, as the binary's `--still` makes it.
@@ -887,6 +911,8 @@ impl App {
                             w.trees = self.world.trees;
                             w.textured = self.world.textured;
                             w.debug_ground = self.world.debug_ground;
+                            w.debug_lines = self.world.debug_lines;
+                            w.fog = fog_default(true, self.args.fog);
                             w.set_land_light(self.args.land_light);
                             w.set_mountain_light(!self.args.mountain_flat);
                             let opening =
@@ -1395,6 +1421,7 @@ fn main() {
     world.trees = args.trees;
     world.textured = args.textured;
     world.debug_ground = args.debug_ground;
+    world.debug_lines = args.debug_lines;
     world.speed = pace::speed_of(
         from_page
             .as_ref()
@@ -1437,9 +1464,7 @@ fn main() {
     if page.is_none() {
         session.phase("run to the frame", || world.run_to(args.frame));
     }
-    if args.fog {
-        world.fog = Some(0);
-    }
+    world.fog = fog_default(a_lobby, args.fog);
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
     let mut camera = opening.unwrap_or_else(pinned_camera);
     if let Some((x, y)) = args.look {
