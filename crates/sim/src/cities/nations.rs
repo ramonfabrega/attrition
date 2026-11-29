@@ -572,6 +572,9 @@ impl Sim {
         let hero = self
             .unit_tree(u)
             .is_some_and(|t| self.tables.tech_tree.kind(t).unit().is_some_and(|x| x.hero));
+        if std::env::var_os("RON_PROBE_4827").is_some() {
+            eprintln!("PROBE4827 closed frame {} u {u} who {who} tree {:?} hero {hero}", self.frame, self.unit_tree(u));
+        }
         if hero {
             self.tech[who].gov_hero_frame =
                 i64::from(self.tables.tuning.gov_hero_respawn) * 15 + self.frame;
@@ -593,6 +596,23 @@ impl Sim {
     /// training the hero itself (parked 3786a).
     pub(crate) fn gov_hero_respawn(&mut self, b: usize, frame: i64) {
         let who = self.buildings[b].owner as usize;
+        if std::env::var_os("RON_PROBE_4827").is_some()
+            && (16600..16640).contains(&frame)
+            && who < self.tech.len()
+            && (self.building_is_city(b) || self.building_is(b, crate::cities::build::Ident::Senate))
+        {
+            eprintln!(
+                "PROBE4827 frame {frame} b {b} who {who} ty {:?} city {} senate {} ghf {} pos {:?} anysenate {}",
+                self.buildings[b].ty,
+                self.building_is_city(b),
+                self.building_is(b, crate::cities::build::Ident::Senate),
+                self.tech[who].gov_hero_frame,
+                self.buildings[b].pos,
+                (0..self.buildings.len()).any(|x| self.buildings[x].alive
+                    && self.buildings[x].owner == self.buildings[b].owner
+                    && self.building_is(x, crate::cities::build::Ident::Senate))
+            );
+        }
         if who >= self.tech.len() || self.tech[who].gov_hero_frame != frame + 1 {
             return;
         }
