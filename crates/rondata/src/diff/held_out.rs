@@ -20567,23 +20567,35 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // 5,777, cities 5,020 -> 5,928, items 10,312 -> 10,827, goods 5,191
         // -> 5,912, world 4,955 -> 5,771; ours' `game_over` 9344 -> none.
         // The first parting moves 4954 -> 5770, on units.
+        // Moved by item 4860 (the flee arm's packer conjunct and latch,
+        // `Unit::target_opportunity@005fffc0`, `60072c`..`600745`): who=1's
+        // fishing boat `1/63` (TI 317, packed, its unpack refused), hit
+        // orderless on 5769, takes `FLEE_TO (15960, 3912)` as theirs:
+        // orders 0 -> 1, `orders_x/y` (14990, 2722) -> (15960, 3912).
+        // Units 5,770 -> 6,125, builds 5,786 -> 6,138, ammo 5,784 -> 6,173,
+        // deaths 5,813 -> 6,177, groups 5,772 -> 6,125, guys 5,771 ->
+        // 6,125, leaders 5,777 -> 6,133, cities 5,928 -> 6,183, items
+        // 10,827 -> 10,084 (first 6208 -> 6390, a named fall past the
+        // parting), goods 5,912 -> 6,604, world 5,771 -> 6,125. The first
+        // parting moves 5770 -> 6125, on units, groups, guys, leaders,
+        // cities and world.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                5770, 5786, 12001, 5784, 5813, 5772, 5771, 5777, 5928, 10827, 5912, 5771,
+                6125, 6138, 12001, 6173, 6177, 6125, 6125, 6133, 6183, 10084, 6604, 6125,
             ],
             first: &[
-                ("units", (5770, Some(1439840335), 2921287407)),
-                ("builds", (5786, Some(877164210), 1488940108)),
-                ("ammo", (5771, Some(635026383), 4169710263)),
-                ("deaths", (5812, Some(4275746905), 3899042595)),
-                ("groups", (5772, Some(477621748), 109047341)),
-                ("guys", (5771, Some(901620414), 1157735802)),
-                ("leaders", (5777, Some(4142120458), 2082520714)),
-                ("cities", (5811, Some(4100745984), 4271663874)),
-                ("items", (6208, Some(3506767995), 3512535165)),
-                ("goods", (5912, Some(1623257771), 1654977197)),
-                ("world", (5771, Some(3309825463), 2652302919)),
+                ("units", (6125, Some(1685910672), 1633771954)),
+                ("builds", (6127, Some(3587946786), 3842095408)),
+                ("ammo", (6126, Some(2067544304), 2932160610)),
+                ("deaths", (6177, Some(407080001), 450792514)),
+                ("groups", (6125, Some(3958833698), 2770589294)),
+                ("guys", (6125, Some(143383305), 878437436)),
+                ("leaders", (6125, Some(1259500972), 3797448107)),
+                ("cities", (6125, Some(353072828), 2248898268)),
+                ("items", (6390, Some(988480693), 3512535165)),
+                ("goods", (6419, Some(3507679964), 3574002398)),
+                ("world", (6125, Some(2085443200), 1548375265)),
             ],
             over: None,
         }),
