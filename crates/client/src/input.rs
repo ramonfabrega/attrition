@@ -346,7 +346,9 @@ pub enum Event {
     /// `OPTION_REPAIR` (`Options::do_repair@0071ccb0`) set
     /// `selecting_spot`, and the next left press is
     /// `Options::picked_spot@00721c40`'s arm of the option
-    /// ([`Input::picking`]). The HUD's alone.
+    /// ([`Input::picking`]). The HUD's alone. Item 4845: the bar's gather
+    /// cell, `OPTION_GATHER` (`do_gather@0071cf20`), for a building
+    /// selection that takes a gather point ([`Input::picked_gather`]).
     Pick(i32),
     /// A press on one of a building's train or research buttons, by the
     /// `TypeIndex` it queues (item 4290, `docs/CLIENT_INPUT.md` §32): the
@@ -631,6 +633,11 @@ pub struct View<'a> {
     /// asks of the leader ([`Roster::offered`], item 4334). `None` in a
     /// scene built by hand, whose panel is the static roster.
     pub sim: Option<&'a sim::Sim>,
+    /// The bar's cells where the window draws them (item 4845,
+    /// [`crate::frame::bar_cells`]): a press inside one is the option it
+    /// lays ([`crate::hud::Cell::event`]). Empty where no frame is drawn,
+    /// and the plain HUD's boxes stand alone.
+    pub cells: &'a [crate::hud::Cell],
 }
 
 impl View<'_> {
@@ -861,7 +868,9 @@ pub enum GatherHit {
         university: bool,
     },
     /// The second look's unit: the point is `(captain, who)`, `action` 3.
-    Unit { captain: i16, who: u8 },
+    /// `o` is its object, the point the gather pick writes instead (item
+    /// 4845).
+    Unit { captain: i16, who: u8, o: i16 },
 }
 
 impl View<'_> {
@@ -1054,6 +1063,7 @@ impl View<'_> {
             .map(|(_, u)| GatherHit::Unit {
                 captain: u.captain,
                 who: u.id.who,
+                o: u.id.o,
             })
     }
 
@@ -1319,8 +1329,15 @@ pub struct Input {
     pub garrisoning: bool,
     /// The pick a standard-panel button armed (item 4349, §32.10):
     /// `OPTION_MOVE_TO`, `OPTION_ATTACK_TO` or `OPTION_REPAIR`, whose spot
-    /// the next left press names (`Options::selecting_spot`).
+    /// the next left press names (`Options::selecting_spot`). Item 4845:
+    /// also the bar's gather cell, `OPTION_GATHER`.
     pub picking: Option<i32>,
+    /// `Console::placing_gather_points` (item 4845): the gather pick's
+    /// `add_to_end`. `Options::do_gather@0071cf20` clears it as it arms
+    /// the pick, and `picked_spot`'s `OPTION_GATHER` arm sets it to
+    /// whether ctrl or shift was held, so a pick that stands writes the
+    /// next point after this one.
+    pub placing_gather_points: bool,
     /// `Console::drag_form` and `drag_form_mod` (item 4349, §32.10): written
     /// only by a main-view right press (`Console::down@007cd8f0` with
     /// `param_3` 1, the selection's `get_form`, at least 0, and
@@ -1431,6 +1448,9 @@ pub const OPTION_CANCEL: i32 = 67;
 pub const OPTION_REPAIR: i32 = 3;
 pub const OPTION_SPELL: i32 = 4;
 pub const OPTION_MOVE_TO: i32 = 9;
+/// `OPTION_GATHER`, the rally point: the bar's cell (3, 3) for a city
+/// (item 4845), which arms a pick ([`Event::Pick`]).
+pub use crate::frame::slots::OPTION_GATHER;
 pub const OPTION_ATTACK_TO: i32 = 10;
 pub const OPTION_TRANSPORT: i32 = 14;
 pub const OPTION_HALT: i32 = 25;
@@ -2637,6 +2657,53 @@ impl Input {
         Some(Some((frame, play, vec![self.group(view.scene), cmd])))
     }
 
+    /// **The gather cell's spot** (item 4845, `docs/RENDERER.md` §6.28):
+    /// `Options::picked_spot@00721c40`'s `OPTION_GATHER` arm, at the
+    /// release's point. It `reset`s the pick unless ctrl or shift is held,
+    /// then looks as the right press's gather arm looks
+    /// ([`View::gather_target`]): a seen building of any slot, its
+    /// position with `action` 2 on an enemy's and 1 otherwise; else one of
+    /// the slot's own units, whose point is the object `find_target`
+    /// returned and its owner, `(o, who)`, with `action` 3 (the right
+    /// press's arm asks the unit's vtable `+0xe4` instead; this one does
+    /// not); else the ground, `action` 0. `add_to_end` is
+    /// `placing_gather_points`, which the arm then sets to whether ctrl or
+    /// shift was held. None of the right press's refusals (a University,
+    /// a selected building under the profile's `prefs & 0x202`) is in
+    /// this arm.
+    fn picked_gather(&mut self, frame: i32, view: &View, (x, y): (i32, i32)) -> Option<Order> {
+        let play = i32::from(self.player);
+        let held = self.mods.ctrl || self.mods.shift;
+        if !held {
+            self.picking = None;
+        }
+        let add_to_end = i32::from(std::mem::replace(&mut self.placing_gather_points, held));
+        let cmd = match view.gather_target(self.player, x, y) {
+            Some(GatherHit::Building { pos, enemy, .. }) => Command::GatherPoint {
+                x: pos.x,
+                y: pos.y,
+                action: 1 + i32::from(enemy),
+                add_to_end,
+            },
+            Some(GatherHit::Unit { o, who, .. }) => Command::GatherPoint {
+                x: i32::from(o),
+                y: i32::from(who),
+                action: 3,
+                add_to_end,
+            },
+            None => {
+                let at = ground_at(view, x, y)?;
+                Command::GatherPoint {
+                    x: at.x,
+                    y: at.y,
+                    action: 0,
+                    add_to_end,
+                }
+            }
+        };
+        Some((frame, play, vec![self.group(view.scene), cmd]))
+    }
+
     /// **The pick buttons' spot** (item 4349, `docs/CLIENT_INPUT.md`
     /// §32.10): `Options::picked_spot@00721c40`'s `OPTION_MOVE_TO`,
     /// `OPTION_ATTACK_TO` and `OPTION_REPAIR` arms, at the release's point.
@@ -2666,6 +2733,9 @@ impl Input {
         option: i32,
     ) -> Option<Order> {
         let play = i32::from(self.player);
+        if option == OPTION_GATHER {
+            return self.picked_gather(frame, view, (x, y));
+        }
         if option == OPTION_REPAIR {
             if !(self.mods.ctrl || self.mods.shift) {
                 self.picking = None;
@@ -2989,7 +3059,26 @@ impl Input {
                 // the Attack pick's all-plane arm (`do_airstrike`) and its
                 // all-`0x136` cursor are not read; the scene carries no
                 // domain.
-                if self.building || self.selection.is_empty() {
+                if self.selection.is_empty() {
+                    return None;
+                }
+                // Item 4845: the bar's gather cell, `Options::exec` case
+                // `0x33`, `do_gather@0071cf20(0)`: a selection that
+                // `can_activate`, holds buildings and counts
+                // `COUNT_GATHER_POINT` sets `selecting_spot` and clears
+                // `placing_gather_points`.
+                if option == OPTION_GATHER {
+                    if !self.building || !view.takes_gather_point(&self.selection) {
+                        return None;
+                    }
+                    self.placing = None;
+                    self.casting = None;
+                    self.garrisoning = false;
+                    self.placing_gather_points = false;
+                    self.picking = Some(option);
+                    return None;
+                }
+                if self.building {
                     return None;
                 }
                 let arms = match option {
@@ -3142,7 +3231,7 @@ impl Input {
                                 add_to_end,
                             }
                         }
-                        Some(GatherHit::Unit { captain, who }) => Command::GatherPoint {
+                        Some(GatherHit::Unit { captain, who, .. }) => Command::GatherPoint {
                             x: i32::from(captain),
                             y: i32::from(who),
                             action: 3,
@@ -3394,6 +3483,7 @@ pub(crate) mod tests {
             scene,
             terrain,
             sim: None,
+            cells: &[],
         }
     }
 
@@ -3693,6 +3783,7 @@ pub(crate) mod tests {
             let c = camera(at);
             let v = View {
                 sim: with_sim.then(|| r.sim()),
+                cells: &[],
                 ..view(&c, &scene, &terrain)
             };
             if let Some(order) = through(&mut input, frame, ev, &v) {
@@ -12171,6 +12262,7 @@ pub(crate) mod tests {
             let c = crate::pinned_camera();
             let v = View {
                 sim: Some(sim),
+                cells: &[],
                 ..view(&c, &scene, &terrain)
             };
             for b in &row {
@@ -12496,6 +12588,7 @@ pub(crate) mod tests {
             let c = crate::pinned_camera();
             let v = View {
                 sim: Some(sim),
+                cells: &[],
                 ..view(&c, &scene, &terrain)
             };
             for k in 0..3 {
@@ -13294,6 +13387,7 @@ pub(crate) mod tests {
             }
             let v = View {
                 sim: Some(&sim),
+                cells: &[],
                 ..view(&c, &scene, &terrain)
             };
             let mut input = Input::new(0);
@@ -13669,6 +13763,7 @@ pub(crate) mod tests {
         let (scene, terrain) = (r.scene(Some(0)), r.terrain());
         let v = View {
             sim: Some(r.sim()),
+            cells: &[],
             ..view(&c, &scene, &terrain)
         };
         let uid = ObjId {
