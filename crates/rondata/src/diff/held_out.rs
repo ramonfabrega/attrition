@@ -18852,24 +18852,26 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // (TI 109, land), regrown into 16 on 9218 and dead again, frees
         // it; who=1's Infantry (TI 102, land) is born into it on 10819
         // (units record `o` ours 38 -> theirs 16, at (19458, 26741)). The
-        // first parting 10819 -> 11054 (units, groups); every line
-        // further, units 10,819 -> 11,054, deaths 10,833 -> 11,150.
+        // first parting 10819 -> 11054 (units, groups) on the lane's base.
+        // Re-pinned on the merge of `c8960418a` (item 4823's items fall
+        // with it): the merged tree's first parting is 11158 (units,
+        // builds, ammo, guys, leaders), units 10,819 -> 11,158, items
+        // 11,772 -> 12,001 whole.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10819, 10900, 12001, 10868, 10833, 10834, 10819, 10885, 10966, 11772, 12001, 10858,
+                11158, 11158, 12001, 11158, 11162, 11165, 11158, 11158, 11201, 12001, 12001, 11162,
             ],
             first: &[
-                ("units", (10819, Some(1856865340), 4113400840)),
-                ("builds", (10878, Some(1987938097), 731874630)),
-                ("ammo", (10826, Some(4198638851), 4156826861)),
-                ("deaths", (10833, Some(3209906091), 3142141845)),
-                ("groups", (10820, Some(4019891585), 4222791019)),
-                ("guys", (10819, Some(1222476162), 51806592)),
-                ("leaders", (10885, Some(312932694), 3482188116)),
-                ("cities", (10923, Some(3464393333), 4197348005)),
-                ("items", (11772, Some(412422338), 400887998)),
-                ("world", (10819, Some(1534839511), 2793458369)),
+                ("units", (11158, Some(348650620), 2130376386)),
+                ("builds", (11158, Some(1885898520), 2284160834)),
+                ("ammo", (11158, Some(1949176007), 802755041)),
+                ("deaths", (11162, Some(1827856963), 1786376304)),
+                ("groups", (11159, Some(2500090480), 2995542627)),
+                ("guys", (11158, Some(2481179515), 149341630)),
+                ("leaders", (11158, Some(1583672945), 4256166428)),
+                ("cities", (11176, Some(639529533), 638874173)),
+                ("world", (11162, Some(3296144041), 3057593095)),
             ],
             over: None,
         }),
