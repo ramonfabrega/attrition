@@ -19294,23 +19294,23 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 5,192 -> 5,783, deaths 5,231 -> 5,857, groups 5,189 -> 5,822,
         // guys 5,190 -> 5,782, leaders 5,221 -> 5,603, cities 5,280 ->
         // 5,786, items and goods whole, world 5,194 -> 5,783; ours' end on
-        // 5883 goes (over Some(5883) -> None). The first parting is leaders on 5603:
-        // record 1, `encrypt` ranges 212 and 221.
+        // 5883 goes (over Some(5883) -> None). Item 4849 (`get_cost`'s
+        // Marble term: who=1's rival wonder site `1/2060`, refunded in full
+        // on tick 5602, comes back 1989 timber and wealth, ours 2210 ->
+        // 1989): units 5,782 -> 6,084, ammo, deaths, groups, cities and
+        // world whole, guys 5,782 -> 6,084, leaders 5,603 -> 5,758 (first
+        // 5603 -> 5758). The first parting is units on 5757: record 64,
+        // `turret_angles[0]`.
         moved: Some(Score {
             states: 6085,
             agreed: [
-                5782, 5758, 6085, 5783, 5857, 5822, 5782, 5603, 5786, 6085, 6085, 5783,
+                6084, 5758, 6085, 6085, 6085, 6085, 6084, 5758, 6085, 6085, 6085, 6085,
             ],
             first: &[
                 ("units", (5757, Some(2997642348), 1738760976)),
                 ("builds", (5758, Some(1645743039), 3890088685)),
-                ("ammo", (5783, Some(150925469), 389279905)),
-                ("deaths", (5857, Some(1014866453), 430871140)),
-                ("groups", (5822, Some(2390369344), 904406063)),
                 ("guys", (5757, Some(781855928), 4143983452)),
-                ("leaders", (5603, Some(4084944986), 2646233246)),
-                ("cities", (5786, Some(2320012473), 2523370684)),
-                ("world", (5783, Some(114672816), 383108272)),
+                ("leaders", (5758, Some(3913694632), 2733981306)),
             ],
             over: None,
         }),
