@@ -18156,13 +18156,20 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // world record 1452's collision block, `block.present` ours 1,
         // theirs 0 on 6398, agrees. World 10,659 -> 10,761, first 6398 ->
         // 10761; the first parting moves 6398 -> 6751 (units).
+        // Item 4842 (a refused chase's walk home is no action:
+        // `fight:1088`'s `add_move_order(post, 1, 0, QUEUE_NEW)` is mode 1,
+        // action 0): on 6751 who=1's Inti Clubmen `1/132` (TI 91, land),
+        // its `DEFENSIVE` attack on the Phalanx `2/168` killed, walks to its
+        // post (6744, 13224) with `order.flags` 8 as theirs (ours 12
+        // before). Units 10,757 -> 10,758, first 6751 -> 10758; the first
+        // parting moves 6751 -> 10758 (units, guys).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10757, 10767, 12001, 11595, 11620, 10759, 10758, 10761, 10976, 12001, 12001, 10761,
+                10758, 10767, 12001, 11595, 11620, 10759, 10758, 10761, 10976, 12001, 12001, 10761,
             ],
             first: &[
-                ("units", (6751, Some(3167316674), 3424938686)),
+                ("units", (10758, Some(3571911988), 4050192838)),
                 ("builds", (10765, Some(752913576), 4145384587)),
                 ("ammo", (11532, Some(3838905373), 1089473870)),
                 ("deaths", (11620, Some(1), 1101797461)),
