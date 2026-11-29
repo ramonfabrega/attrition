@@ -89,6 +89,14 @@ impl Sim {
                 self.roster.muster[who as usize].by_type[ty],
                 self.roster.muster[who as usize].queued_by_type[ty],
             );
+            if self.frame == 5757 && who == 2 {
+                let mut c = self.clone();
+                let t = c.tables.unit_types[ty].tree.unwrap();
+                c.tech[2].tech[t] = false;
+                let r = c.research_modifiers(2, ty);
+                let m2 = crate::economy::cost::Modifiers { research: r, ..m };
+                eprintln!("PROBE4855R research {:?} price {:?}", r, c.price_with(2, ty, &m2));
+            }
             let pt = &self.tech[who as usize];
             let held: Vec<usize> = pt.tech.iter().enumerate().filter(|(_, b)| **b).map(|(i, _)| i).collect();
             eprintln!(
