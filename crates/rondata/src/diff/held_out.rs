@@ -17959,23 +17959,32 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // `process_spells(o, who, 1)` and `verify_spell_flags`): leaders
         // 5,739 -> 6,351, first 5646 -> 6351; the first parting moves 5646
         // -> 6332 (groups, units).
+        // Item 4832 (`Unit::target_opportunity`'s step-away from a sea
+        // attacker, `LAB_00600877`): on 6332 who=2's Phalanx squad
+        // `120`/`168`/`169` (TI 133, land), struck by the Dromon `1/154`
+        // (TI 324, sea), is group 131 on a `QUEUE_FIRST` `MOVE_TO` as theirs
+        // (`120.group` ours 146, theirs 131; `order.type` 10 / 1; groups 131
+        // `num` 0 / 3, `stamp` 6224 / 6331; `1/154.full` 0 / 5 before).
+        // The first parting moves 6332 -> 6398 (world): units 6,332 ->
+        // 10,757 (first 6751), builds 6,347 -> 10,767, ammo 7,558 -> 11,595,
+        // deaths 6,334 -> 11,620, groups 6,332 -> 10,759, guys 6,333 ->
+        // 10,758, leaders 6,351 -> 10,761, cities 6,553 -> 10,976, items
+        // 11,996 -> 12,001, goods 10,303 -> 12,001, world 6,333 -> 10,659.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                6332, 6347, 12001, 7558, 6334, 6332, 6333, 6351, 6553, 11996, 10303, 6333,
+                10757, 10767, 12001, 11595, 11620, 10759, 10758, 10761, 10976, 12001, 12001, 10659,
             ],
             first: &[
-                ("units", (6332, Some(2160293672), 3098518530)),
-                ("builds", (6333, Some(3463284894), 367036573)),
-                ("ammo", (6335, Some(1673539598), 834416784)),
-                ("deaths", (6334, Some(1678821550), 1605617837)),
-                ("groups", (6332, Some(17664317), 2427680479)),
-                ("guys", (6333, Some(3210370265), 4037042945)),
-                ("leaders", (6351, Some(2348388383), 4139290656)),
-                ("cities", (6553, Some(2928111865), 2869653538)),
-                ("items", (6609, Some(3313306780), 3319073952)),
-                ("goods", (6481, Some(3960271589), 3677680353)),
-                ("world", (6333, Some(3881314505), 1077619425)),
+                ("units", (6751, Some(3167316674), 3424938686)),
+                ("builds", (10765, Some(752913576), 4145384587)),
+                ("ammo", (11532, Some(3838905373), 1089473870)),
+                ("deaths", (11620, Some(1), 1101797461)),
+                ("groups", (10759, Some(3085737864), 3675037744)),
+                ("guys", (10758, Some(531834374), 900473496)),
+                ("leaders", (10761, Some(3019282590), 533239838)),
+                ("cities", (10976, Some(1862637350), 1872467750)),
+                ("world", (6398, Some(908585083), 1969743895)),
             ],
             over: None,
         }),
