@@ -819,6 +819,21 @@ hold at 16263. *Diff-backed* by the sample's lines and by
 `a_marching_hero_s_close_takes_the_leader_s_march_bit_with_it`.
 [Close](journal/2026-11-28-item-4812.md)
 
+Leader 3's `supply_mark` is its supply list's length, and units range
+6055's record 27 is the unit `3/27`. On 16177 who=3's Senate finishes a
+government and `set_type`s its standing patriot, The Senator `3/27` (TI 353,
+`0x161`, land), to The Monarch (354, `0x162`), which carries `unit_flags2 &
+0x40`. `Unit::set_type@00612fa0`'s `NORMAL` tail, when `game.version` is
+past `xpack_rtm_version` (`03.02.03.2905`), closes `+0x84` for a type that
+is not `is_supply` and opens it by `Supplies::init_supply@0073ad40` for one
+that is. Theirs opened slot 0. Ours' adapter answered the version test no
+and kept no supply state there. Theirs acted; ours made no record. With the
+tail carried, leader 3's `supply_mark` 1|1 and `3/27`'s `supply` 0|0 on
+16178. The first parting moves 16178 → 16334 (ammo), units → 16626,
+leaders → 16340, and draws 16263 → 16625. *Diff-backed* by the sample's
+lines and draws, and by `a_set_type_into_a_supply_type_takes_a_supply_slot`.
+[Monarch](journal/2026-11-28-item-4818.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte
