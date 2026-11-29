@@ -5966,6 +5966,39 @@ pub(crate) mod tests {
     /// off (`tools/mutate.py`) at who=2's Nation State price, `(450, 500)`
     /// against `(225, 500)`: builds 2041's `cost[0]`.
     #[test]
+    fn probe_4858() {
+        if std::env::var("RON_PROBE_4858").is_err() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            return;
+        };
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 11456 {
+            if built.sim.frame >= 11420 {
+                let s = &built.sim;
+                if let Some((i, u)) = s.units.iter().enumerate().find(|(_, u)| u.alive() && u.owner == 2 && u.index == 142) {
+                    let ground = s.world.owner_at(u.pos);
+                    let out = s.attrition_for(i);
+                    eprintln!(
+                        "f{} ty {:?} pos {:?} ground {:?} kind {:?} attr {} mark {} phase {} out {:?} masks {:#x}",
+                        s.frame, u.ty, u.pos, ground, u.kind, u.attrition, u.attrition_mark,
+                        u.phase(s.frame), out, u.unit_masks
+                    );
+                }
+            }
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+    }
+
+    #[test]
     fn row_93_s_nation_state_costs_half_the_food_under_versailles_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
             return;
