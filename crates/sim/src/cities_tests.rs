@@ -11046,6 +11046,38 @@ fn a_scholar_rises_from_its_host_with_the_forced_idle_roll() {
     assert_eq!(before, after, "and no draw");
 }
 
+/// **A captain leaving a University dirties its owner's economy** (item
+/// 4817, `docs/RECGAME.md` §13.3): `Unit::come_out@00617c10` at
+/// `617f0e`..`6180ea` ORs the unit's owner's `0x2000000` when the host it
+/// leaves is a building (vslot `0x20`) and `is(0x1a4)` or `is(0x1a6)` —
+/// whatever the unit is. Row 93's Scholar `1/109` (TI 52) leaves who=1's University `1/2010` on 7887, after who=1's reassembly
+/// that frame, and theirs holds the bit to 7895.
+///
+/// Made to fail with `SimComeOut::set_leader_flag` empty again.
+#[test]
+fn a_captain_leaving_a_university_dirties_its_owner_s_economy() {
+    let leave = |ident: Option<Ident>| {
+        let (mut sim, t, _, militia) = alarm_sim();
+        let _ = city_at(&mut sim, &t, 0, 32, 32);
+        let b = sim.place_building(0, t.barracks, tile_pos(40, 40)).unwrap();
+        finish(&mut sim, b);
+        let m = sim.init_unit(0, militia, tile_pos(40, 52));
+        sim.go_inside(m, b);
+        if let Some(ident) = ident {
+            let ty = sim.add_build_type(bt(ident, None, "", 2, 2, 2000, 2000, 0));
+            sim.buildings[b].ty = Some(ty);
+        }
+        sim.economy.ledgers[0].dirty = false;
+        assert!(sim.come_out(m), "the militia comes out");
+        sim.economy.ledgers[0].dirty
+    };
+    assert!(
+        leave(Some(Ident::University)),
+        "a University's leaver raises 0x2000000"
+    );
+    assert!(!leave(None), "a Barracks' does not");
+}
+
 /// **The garrison chain's words are the original's order** (item 4257,
 /// `Object::insert_inside@00647e90`, which appends at the bottom, and
 /// `Object::remove_from_inside@006480f0`, which unlinks in place):

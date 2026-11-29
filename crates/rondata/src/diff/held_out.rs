@@ -9026,6 +9026,77 @@ pub(crate) mod tests {
             }
         }
     }
+    /// **Row 93's Scholar leaving a University dirties who=1's economy**
+    /// (item 4817, `docs/RECGAME.md` §13.3): `Unit::come_out@00617c10`
+    /// ORs the leaver's owner's `0x2000000` when its host is a University
+    /// or an Oil Platform (`617f0e`..`6180ea`). who=1's Scholar `1/109`
+    /// (TI 52, `SCHOLARS`, land) leaves the University `1/2010` on 7887,
+    /// after who=1's reassembly that frame ((1 + 7887) % 8 == 0) has
+    /// cleared the bit, so it stands again on 7888 and 7889, where this
+    /// crate's had read clear. Every leaders range on 7886..7889 matches
+    /// theirs byte for byte.
+    #[test]
+    fn row_93_s_scholar_leaving_a_university_dirties_its_economy_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let map = home.join("ron-golden/run1799/map-14");
+        let Some(ranges) = crate::testenv::experiment(&map, "rontrace.ranges") else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 7886i64..=7889 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let ours = built.sim.checksum_leaders();
+            let theirs: Vec<_> = all.iter().filter(|r| r.line == 7).collect();
+            assert_eq!(
+                ours.ranges.len(),
+                theirs.len(),
+                "leaders' ranges on {state}"
+            );
+            for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(
+                    a.bytes, b.bytes,
+                    "leaders range {k} on {state}, record {} {}",
+                    a.record, a.field
+                );
+            }
+            // Who=1's flags: the dirty bit is byte 3's `0x02`.
+            assert_eq!(ours.ranges[128].field, "flags");
+            assert_eq!(ours.ranges[128].record, 1);
+            let dirty = theirs[128].bytes[3] & 0x02 != 0;
+            // Raised before the window, cleared by 7887's reassembly and
+            // raised again by the exit: no state boundary sees it clear.
+            assert!(dirty, "who=1's 0x2000000 on {state}");
+            let s = &built.sim;
+            let scholar = s
+                .units
+                .iter()
+                .find(|u| u.alive() && u.owner == 1 && u.index == 109)
+                .expect("1/109");
+            assert_eq!(scholar.type_index, 52, "1/109 is a Scholar");
+            let host = scholar
+                .inside
+                .map(|b| (s.buildings[b].index, s.building_ident(b)));
+            let want = (state <= 7887).then_some((2010, sim::cities::build::Ident::University));
+            assert_eq!(host, want, "1/109 inside the University on {state}");
+        }
+    }
     #[test]
     fn row_93_s_decoy_tiger_tank_leaves_the_chain_at_its_death_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
@@ -18204,10 +18275,16 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // record 2045 `queued` ours 2 -> theirs 0). The first parting 7443
         // -> 7888 (leaders); builds 7,443 -> 8,481, first 7443 -> 8432;
         // units 7,816 -> 8,432; every line forward.
+        // Item 4817: `Unit::come_out@00617c10`'s raise (`617f0e`..
+        // `6180ea`). who=1's Scholar `1/109` (TI 52, land) leaves the
+        // University `1/2010` on 7887, after who=1's reassembly, and
+        // ORs its owner's `0x2000000` (leaders record 1 `flags` byte 3
+        // ours 0x00 -> theirs 0x02 on 7888). The first parting 7888 ->
+        // 8180 (world); leaders 8,443 -> 8,446, first 7888 -> 8432.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                8432, 8481, 12001, 8466, 8464, 8465, 8432, 8443, 8728, 8629, 8716, 8367,
+                8432, 8481, 12001, 8466, 8464, 8465, 8432, 8446, 8728, 8629, 8716, 8367,
             ],
             first: &[
                 ("units", (8432, Some(1498679615), 4087549234)),
@@ -18216,7 +18293,7 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
                 ("deaths", (8464, Some(3339677790), 3519574083)),
                 ("groups", (8465, Some(1353741917), 1992191816)),
                 ("guys", (8432, Some(2502629927), 3517389375)),
-                ("leaders", (7888, Some(1749491566), 847454064)),
+                ("leaders", (8432, Some(4242730079), 2485906526)),
                 ("cities", (8728, Some(4113852786), 257256254)),
                 ("items", (8629, Some(3753843065), 3725007221)),
                 ("goods", (8716, Some(1467192699), 1553700224)),
