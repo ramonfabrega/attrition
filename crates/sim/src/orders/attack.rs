@@ -1095,12 +1095,15 @@ impl Sim {
     /// `GUARD` on block 17319 with no draw (run665's packet runs this
     /// arm: `find_attack_pos` 0, then `find_new_target` twice).
     ///
-    /// SEAM: the post walk of step 2 — `add_move_order(x, y, 1, 0,
-    /// QUEUE_NEW, …)` — takes this crate's `action` for the call's `1`. No
-    /// dump on disk holds a guard with an attack that carries a post (scan:
-    /// `grep -alE '^ *defensive 1' gamelog*.txt`, 5 of the 338 dumps, runs 16,
-    /// 17, 320, 324 and 405; then per `UNITDATA` block a `defensive 1` beside
-    /// a `BEGIN GUARDORDER`: none in any of the five).
+    /// **The post walk is no action** (item 4842, `docs/RECGAME.md` §13.2):
+    /// the call at `fight:1088` is `add_move_order(x, y, 1, 0, QUEUE_NEW,
+    /// …)`, and `Unit::add_move_order@00616ed0`'s `param_3` is the mode
+    /// (`1`, `MOVE_TO`) and `param_4` the action bit (`0`), passed on to
+    /// `add_move_facing_order` as they stand. So the move is born with
+    /// `flags` 8 (`POST`) and not 12. run1847's Inti Clubmen `1/132` (TI 91,
+    /// land) on 6751: a `DEFENSIVE` attack on `2/168` with its post at
+    /// (6744, 13224) is killed and the walk home goes in, `order.flags`
+    /// theirs 8, ours 12 before this.
     pub(super) fn chase_refused(&mut self, u: usize, target: Obj) {
         self.find_new_target(u, false);
         if let Some(Order {
@@ -1119,7 +1122,7 @@ impl Sim {
             if let Some(p) = post
                 && self.units[u].orders.is_empty()
             {
-                self.add_move_order(u, p, MoveKind::MoveTo, QueuePos::New, true);
+                self.add_move_order(u, p, MoveKind::MoveTo, QueuePos::New, false);
                 if let Some(o) = self.units[u].orders.front_mut() {
                     o.flags |= flag::POST;
                 }
