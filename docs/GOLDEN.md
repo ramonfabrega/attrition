@@ -14859,7 +14859,8 @@ Guy::inc_time+0x271`. No capture was taken (run 1458 unused).
 - So 1463 + 450 = **1913**, and the Senate trains on 1912. `Unit::init`'s own stamp (line 467) then writes 1912,
   which is the closing block's value.
 - The arm after it trains at a city centre (`flags & 0x20`) when the leader has no Senate (`+0x558e` plus
-  `get_buildings(SENATE)` under 1). It is not built (parked 3786a): who=1 holds the Senate `1/2007`.
+  `get_buildings(SENATE)` under 1). ~~It is not built (parked 3786a)~~ **Built by item 4827** (`docs/RECGAME.md` §7.1).
+  Here who=1 holds the Senate `1/2007`.
 
 **The build.**
 - `Sim::gov_hero_closed` (`crates/sim/src/cities/nations.rs`) is the stamp. `close_count`, the head of this crate's
@@ -14895,7 +14896,7 @@ reads **532** keys over four blocks, rounds read (0, 0). Block 2101 carries the 
 - Re-pinned: `GUNPOWDER_MELEE` (2160, 2160); the widening at 2101..2410 (532 keys).
 
 **What is not established.**
-- The city-centre arm (parked 3786a).
+- ~~The city-centre arm (parked 3786a).~~ Built by item 4827 (`docs/RECGAME.md` §7.1).
 - `is_gov_hero` is the hero bit, so a scenario hero's death would stamp the respawn too. No word reaches one.
 
 **Coverage.** The birth is diff-backed by run1413's draw stream on 1912 and its block 2001. The stamp's arithmetic
