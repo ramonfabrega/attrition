@@ -1,6 +1,6 @@
-# Every rondata release test's CPU alone, 2026-11-28, tools/suite_timings.py (tree 6d5bab4b).
+# Every rondata release test's CPU alone, 2026-11-29, tools/suite_timings.py (tree 968484fd).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 8,395 CPU-seconds and 170.72e12 instructions over 2809 tests; the host's load 4.8 at the start and 8.2 at the end.
+# Sum 8,425 CPU-seconds and 171.36e12 instructions over 2816 tests; the host's load 3.8 at the start and 4.8 at the end.
 678.60	11859.81	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 340.78	6474.38	free::ages::the_draw_list_across_the_ages_resolves
 211.18	4446.25	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
@@ -188,21 +188,25 @@
 7.81	159.91	diff::aztec_ancient_pair::aztec_ancient_pair_run1256b_s_word_frame_is_widened_whole
 7.77	134.30	diff::greek_classical_pair::greek_classical_pair_the_long_s_stride_walks_back_from_7865
 7.75	172.82	diff::harness::tests::run99_s_word_frame_is_widened_whole
+7.75	161.16	diff::held_out::tests::row_93_s_howitzer_fires_on_at_a_site_past_its_hit_points_on_run1799_s_ranges
 7.73	161.55	diff::aztec_ancient_pair::aztec_ancient_pair_run1256_s_closing_state
 7.69	157.95	diff::audit::aztec_ancient_pair_corrections_change_nothing
 7.69	149.31	diff::british_classical_pair::british_classical_pair_run1326b_s_closing_window_is_widened_whole
 7.67	159.30	diff::aztec_ancient_pair::aztec_ancient_pair_first_parting
 7.65	154.13	diff::persian_classical_pair::persian_classical_pair_the_long_s_stride_walks_back_from_10937
 7.62	162.45	diff::third_pair::third_pair_windows_check_groups_and_projectiles_on_both_sides
+7.62	157.16	diff::held_out::tests::row_93_s_howitzer_takes_its_new_attack_with_an_empty_path_on_run1799_s_ranges
 7.57	95.08	diff::roman_medieval_pair::roman_medieval_pair_s_road_search_on_3607_holds_node_for_node
 7.34	146.33	diff::audit::greek_classical_pair_corrections_change_nothing
 7.15	149.09	diff::aztec_ancient_pair::aztec_ancient_pair_run1266_s_gap_is_widened_whole
 7.05	132.96	diff::british_classical_pair::british_classical_pair_run1316_s_closing_state
+7.05	148.12	diff::held_out::tests::row_93_s_scholar_seated_on_its_university_paints_its_disc_on_run1799_s_ranges
 7.03	147.08	diff::checksum_lines::packets::aztec_ancient_pair_packets
 7.00	142.43	diff::checksum_lines::packets::greek_classical_pair_packets
 6.80	130.71	diff::british_classical_pair::british_classical_pair_first_parting
 6.75	113.76	diff::harness::tests::great_lakes_run163_through_run226_are_widened_whole
 6.72	131.89	diff::transfer::the_bent_steps_part_on_a_named_pair
+6.67	138.82	diff::held_out::tests::row_93_s_scholar_leaving_a_university_dirties_its_economy_on_run1799_s_ranges
 6.66	157.79	diff::harness::tests::run58_s_five_thousand_frames_stand_where_the_original_s_do
 6.64	170.73	diff::diplomacy_take::run1628_s_good_deeds_part_without_the_tributes
 6.63	151.39	diff::harness::tests::run123_s_word_frame_is_widened_whole
@@ -1750,6 +1754,7 @@
 0.78	15.25	diff::held_out::tests::row_103_s_caravan_road_is_laid_the_frame_after_the_budget_on_run1783_s_ranges
 0.78	15.13	diff::held_out::tests::row_83_s_computer_lists_a_caravan_by_its_ally_s_city_on_run1784_s_ranges
 0.78	17.21	diff::held_out::tests::row_43_s_follower_keeps_its_captain_s_target_past_the_leash_on_run1787_s_ranges
+0.78	15.46	rules_section::tests::the_window_header_from_the_install_equals_the_donor_s
 0.77	15.76	diff::checksum_lines::packets::chapter100_packets
 0.77	15.87	diff::checksum_lines::packets::chapter94_packets
 0.77	14.43	diff::checksum_lines::the_goods_line_is_the_original_s_range_by_range
@@ -2100,6 +2105,7 @@
 0.44	9.81	diff::mongol_medieval_pair::mongol_medieval_pair_captures_say_their_lobby
 0.44	9.30	diff::british_industrial_pair::british_industrial_pair_a_british_aa_gun_costs_a_quarter_less
 0.44	9.18	diff::gunpowder_melee::gunpowder_melee_s_farms_stand_in_the_dump_s_order
+0.44	9.59	rules_section::tests::the_units_take_their_lobby
 0.43	9.00	diff::iroquois_word::run897_s_word_frame_is_widened_whole
 0.43	9.33	diff::leader::tests::the_marks_follow_activation_and_close
 0.43	7.31	artdata::tests::every_image_the_install_ships_decodes
@@ -2137,6 +2143,7 @@
 0.37	8.39	diff::greek_enlightenment_pair::greek_enlightenment_pair_captures_say_their_lobby
 0.37	8.63	diff::japanese_industrial_pair::japanese_industrial_pair_captures_say_their_lobby
 0.37	6.46	artdata::tests::a_military_type_s_female_entry_is_no_piece_of_its
+0.36	7.48	rules_section::tests::the_techs_part_only_on_ai
 0.36	8.40	diff::aztec_alltech_pair::aztec_alltech_pair_captures_say_their_lobby
 0.36	8.48	diff::british_medieval_pair::british_medieval_pair_captures_say_their_lobby
 0.36	4.98	diff::floors::tests::a_widening_s_test_holds_its_pins_under_the_guard

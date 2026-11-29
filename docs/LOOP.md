@@ -385,7 +385,12 @@ the gated build's **and those a process read within twelve hours** leaves
 both archives (DECISIONS 129 §2: for a tranche the sweep removed the
 generations in-flight workers were reading, 130 to 239 a gate, and they
 rebuilt cold), and a builder's tree whose tip is
-merged and whose tree is clean is removed with its branch. The log's
+merged and whose tree is clean is removed with its branch. **Before any
+gate, `disk.py --lanes` removes the `target/` of every merged, clean lane
+tree** (DECISIONS 164 §6: a lane's `att-*` tree is `ccc rm`'s at the
+chain's end, its build output stood through its booking gate, and the
+tranche of 2026-11-29 read under 30 GB twice); the tree and its branch
+stay. The log's
 `Disk:` lines say what went and what is free, `LOW` under 30 GB; the driver
 reads them beside `gate exit 0`, **and `Host top:` beside `Host load:`**:
 the five commands with the most CPU at the gate's end and start, which is
@@ -574,13 +579,18 @@ the seventh (rows 8 to 148) when the sixth reads 4 of 8 (DECISIONS 153
 §6), its human ordering through the game (154 §7; item 4600); the
 eighth (rows 18 to 158) when the seventh reads 4 of 8 (DECISIONS 155 §2). **The seats go by states short of the end** (DECISIONS 163 §2; by first parting before it, 153 §2): a game one
 line or one field from whole first, then the game with the fewest states
-between its first parting and its last state, the sample on the chain's seat and outside the order. The
+between its first parting and its last state, the sample outside the order and seated by a pass (on the chain's seat
+to 2026-11-29; DECISIONS 164 §2 gave that seat to a third row and the sample the first seat a row frees). **A pass
+reads each open game's lines beside its first parting** (164 §2: rows 53 and 93 parted on one leaf each, their lines
+agreeing for 4,006 and 1,241 states past it, and the games read 19,380 states short by first parting where their
+worst lines disagree on 14,239). The
 first-parting order seats the game furthest from whole: fifteen row landings
 on 2026-11-28 bought 7,128 states and no game, a row that parted deep buying
 as much a landing as one that parted early (575 against 610, where 153 §2
 had read 190 against 732), and the headline counts games (the rank entry
 155 §4 gave a row near its end went on a two-landing bet, 156 §4; this
-order is scored at the next pass by the games that came whole). **The queue's unseated row items
+order was scored at the next pass by the games that came whole: one of
+its two rows, in two landings, 164 §1). **The queue's unseated row items
 stand in that order, and a guard holds the file to it**
 (`the_handoff_s_unseated_rows_stand_in_the_seats_order`, DECISIONS 157 §2:
 item 4618 left the seventh's row 148 parting on one line, and five
@@ -701,7 +711,9 @@ the tree is removed, DECISIONS 151 §7).
    stands idle through a pass, and a row that opened on its take cost a
    lane a quarter of an hour of game before its first reading), **with
    the lines whole beside each first parting** (DECISIONS
-   157 §2), and both are pasted into the items it books (DECISIONS 146 §2:
+   157 §2) **and the states each line agrees on** (164 §2: a first
+   parting that is one leaf, its line agreeing again for thousands of
+   states, is written into the item as that), and both are pasted into the items it books (DECISIONS 146 §2:
    two rows parted on one bit no item had named; 148 §3: five of eight
    leaves on disk had no item) — **and each battery's reach read off its
    line**, the states its games run before their first parting, which
@@ -769,7 +781,13 @@ found washed figures, untextured trees and a mountain a third as bright
 under rows that read whole (DECISIONS 127). **It uploads the pairs it
 drew** (DECISIONS 140 §6): one folder, `share <dir> attrition/pass-<date>/`,
 the same cameras and file names each pass, the link in the record's "For
-Ramon". No lane uploads, and nothing of it enters the repo.
+Ramon". No lane uploads, and nothing of it enters the repo. **A pass that
+names the client's word draws the binary's own still with a selection**
+(`client --lobby --headless --frame N --select 2000 --still`, `--logs`
+empty), which carries the HUD the window's draw composes, beside the
+still the rows score (DECISIONS 164 §3: three passes wrote that `--still`
+drew no HUD, and the draw a person gets had the debug lines and the plain
+HUD's text boxes over the art under rows that read whole).
 
 Launch a fan-out in waves, not whole; readers write to durable storage from
 their first finding; verify which model actually ran from the transcript,

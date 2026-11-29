@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-11-28, tools/suite_timings.py (tree 6d5bab4b).
+# Every rondata release test's peak resident set alone, 2026-11-29, tools/suite_timings.py (tree 968484fd).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5304	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 3662	diff::start::tests::every_lobby_s_start_built_from_its_choices
@@ -1798,6 +1798,7 @@
 267	diff::audit::east_indies_long_word_corrections_change_nothing
 267	diff::coverage_pair::coverage_pair_captures_say_their_lobby
 267	diff::harness::tests::run299_s_word_frame_is_widened_whole
+266	rules_section::tests::the_window_header_from_the_install_equals_the_donor_s
 265	diff::german_alltech_pair::german_alltech_pair_captures_say_their_lobby
 265	diff::german_word::german_word_is_no_other_lobby
 265	diff::second::tests::run349_s_word_frame_is_widened_whole
@@ -1857,11 +1858,13 @@
 254	diff::audit::american_lakes_word_corrections_change_nothing
 254	diff::checksum_lines::packets::korean_word_packets
 254	diff::japanese_word::japanese_word_is_no_other_lobby
+254	rules_section::tests::the_units_take_their_lobby
 253	diff::maya_word::maya_word_is_no_other_lobby
 252	rules_section::tests::the_rules_bytes_from_the_install_are_counted
 252	diff::audit::russian_word_corrections_change_nothing
 249	diff::build::tests::the_templates_give_the_packet_s_solid_cells
 248	diff::checksum_lines::packets::every_packet_is_wired_to_its_game_or_named
+248	rules_section::tests::the_techs_part_only_on_ai
 246	diff::checksum_lines::packets::inca_sahara_word_packets
 245	diff::spanish_information_pair::spanish_information_pair_s_start_stands_the_spanish_elite_special_forces
 243	diff::checksum_lines::packets::lakota_gunpowder_pair_packets
@@ -2089,12 +2092,14 @@
 72	diff::held_out::tests::row_83_s_site_that_goes_back_keeps_the_village_s_shared_tiles_on_run1784_s_ranges
 72	diff::shutdown::tests::the_closing_dump_lags_one_tick_on_one_unit
 72	diff::held_out::tests::row_88_s_carrack_round_forgets_its_dead_target_where_it_sticks_on_run1846_s_ranges
+71	diff::held_out::tests::row_93_s_scholar_seated_on_its_university_paints_its_disc_on_run1799_s_ranges
 71	diff::held_out::tests::row_83_s_artillery_seats_its_crew_with_last_on_the_seat_on_run1784_s_ranges
 71	diff::held_out::tests::row_83_s_flamethrower_burns_citizens_out_of_a_garrisoned_city_on_run1784_s_ranges
 71	diff::held_out::tests::row_28_s_bazookas_drop_their_chase_of_a_citizen_on_run1813_s_ranges
 71	diff::held_out::tests::row_63_s_fort_pick_walks_the_fort_records_on_run1782
 71	diff::held_out::tests::row_28_s_round_at_the_capital_on_run1820_s_ranges
 71	diff::held_out::tests::row_133_s_general_bleeds_on_hostile_ground_on_run1797
+71	diff::held_out::tests::row_93_s_howitzer_takes_its_new_attack_with_an_empty_path_on_run1799_s_ranges
 70	diff::held_out::tests::row_93_s_new_library_takes_the_first_s_queue_on_run1799_s_ranges
 70	diff::held_out::tests::row_133_s_wonder_site_counts_a_rival_s_running_clock_on_run1797
 70	diff::held_out::tests::row_93_s_followers_take_their_captain_s_head_attack_on_run1799_s_ranges
@@ -2111,6 +2116,7 @@
 70	diff::held_out::tests::row_93_s_bazooka_collides_with_a_wreck_at_its_corner_on_run1799_s_ranges
 70	diff::held_out::tests::row_133_s_mlrs_drops_its_chase_on_run1797_s_ranges
 70	diff::held_out::tests::row_93_s_mg42_keeps_its_held_move_s_made_offset_on_run1799_s_ranges
+70	diff::held_out::tests::row_93_s_howitzer_fires_on_at_a_site_past_its_hit_points_on_run1799_s_ranges
 69	diff::held_out::tests::row_88_s_tower_seats_a_sixth_citizen_at_its_owners_garrison_level_on_run1846_s_ranges
 69	diff::held_out::tests::row_93_s_supply_wagon_stands_off_its_head_order_s_target_on_run1799_s_ranges
 69	diff::held_out::tests::row_83_s_commando_keeps_its_sniper_on_the_dead_riflemen_s_captain_on_run1784_s_ranges
@@ -2153,6 +2159,7 @@
 67	diff::held_out::tests::row_133_s_spy_marks_itself_as_it_bribes_on_run1797
 67	diff::held_out::tests::row_93_s_hanging_gardens_close_walks_the_wonder_mark_down_on_run1799_s_ranges
 67	diff::held_out::tests::row_93_s_blocked_follower_hands_its_enemy_to_the_group_on_run1799_s_ranges
+67	diff::held_out::tests::row_93_s_scholar_leaving_a_university_dirties_its_economy_on_run1799_s_ranges
 66	diff::held_out::tests::row_133_s_bribed_bmp_keeps_its_own_node_flags_on_run1797
 66	diff::held_out::tests::row_133_s_citizen_comes_out_at_the_ground_under_its_spot_on_run1797
 66	diff::held_out::tests::row_133_s_new_city_sweeps_its_buildings_by_object_number_on_run1797_s_ranges

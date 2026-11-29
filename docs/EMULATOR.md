@@ -294,7 +294,17 @@ registers and the stack top each time an address is reached (1738's
 hand-written `s4h.py`; parked 1869, the thirtieth pass;
 `tools/recomp/flags.py` holds the flags). A float argument in an xmm
 register goes in through `callfn.Machine.call(…, xmm={1:
-sweeplib.xmm_bits(0.5)})` (parked 1867). That is how item 327's formula was read: `create_units`
+sweeplib.xmm_bits(0.5)})` (parked 1867). **A projectile's blow is
+`Objects::inc_time`'s, never `Objects::process_all`'s** (item 4792,
+run1853): `--entry 65dce0` ran 5.6 M instructions and reached no
+`do_damage`; `--entry 65db70` delivers it through `Ammo::inc_time`, and
+`--entry 65dce0 --then 65db70` runs the tick's two halves on one machine
+(item 4836). That entry wants `--poke 97fb30=31C0C3` (`SoundRef::play`
+reads an unmapped device), `--poke 704990=31C0C22C00`
+(`Group::action_move_near` reads a null `fs:0x2c`; it moves the groups
+only) and, where a building closes, `--poke 63c580=31C0C21800`
+(`BuildType::place_roads`, the same read). An item that books a packet
+for an alarm or a hit reads `do_damage`'s caller first. That is how item 327's formula was read: `create_units`
 to its return, 438k instructions, the `idiv` and the `sar` named, forty
 minutes from brief to formula. It is the move that earns the rung a
 booking, inside a booked item (571 first), never a frame.

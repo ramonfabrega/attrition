@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""disk.py — the booking gate's two disk steps, run after a green gate: the
-merged builders' trees, and the decoded-oracle caches no build reads any more.
+"""disk.py — the booking gate's disk steps: after a green gate, the merged
+builders' trees and the decoded-oracle caches no build reads any more; before
+any gate, the merged lanes' build output.
 
     python3 tools/disk.py --sha <sha> [--repo DIR] [--worktrees DIR] [--dry-run]   # the builders step
+    python3 tools/disk.py --lanes <sha> [--repo DIR] [--worktrees DIR] [--dry-run] # the lanes step
     python3 tools/disk.py --gc <install> [--dir DIR …]                              # the oracle step
 
 On 2026-11-12 the disk filled to 0 GB during a builder's test run. Two
@@ -50,6 +52,21 @@ outside its tree, is refused, and the tree is left whole. Nothing inside a
 tree is followed: the sizes are summed with `lstat`, `shutil.rmtree` and
 `git worktree remove` unlink a symlink rather than entering it. The freed
 figure is allocated blocks (`st_blocks * 512`), not apparent size.
+
+**The lanes step** (the pass of 2026-11-29, DECISIONS 164 §6). A ccc
+lane's tree, `att-<item>`, is ccc's to remove (`ccc rm`, the chain's last
+act), and it stands through its booking gate: the tranche of 2026-11-29
+read under 30 GB twice with merged lanes' build output on the disk beside
+the gate's and the refilled lanes', and the driver cleared it by hand both
+times. `tools/gate_run.sh` runs this step **before** the gate, whatever
+the gate then says. For each `att-*` worktree under `--worktrees` that the
+builders' rule would act on (HEAD an ancestor of `<sha>`, off its
+first-parent line) and whose `git status --porcelain` is empty, `target/`
+goes and nothing else does: the tree and its branch stay, so a lane sent
+its failing test after a red gate rebuilds and loses no work. A dirty
+merged lane is somebody working, and keeps its `target/`. The same refusals
+hold for a `target` that is a symlink or resolves outside its tree. It
+ends `Lanes: N cleaned, X GiB`.
 
 **The oracle step.** `cargo run -q -p rondata -- <install> --gc-oracle
 <dir> …` from this checkout (`rondata::diff::oracle::gc_tree`): every
@@ -222,6 +239,47 @@ def builders(sha, wt_dir, repo, dry_run=False, out=None):
         raise RuntimeError(f'{len(failed)} FAILED: {", ".join(failed)}')
 
 
+def lanes(sha, wt_dir, repo, dry_run=False, out=None):
+    """Clean the `target/` of every merged, clean `att-*` tree under
+    `wt_dir`; the tree and its branch stay for `ccc rm`."""
+    out = out or sys.stdout
+    wt_dir = Path(wt_dir).resolve()
+    sha = git(repo, 'rev-parse', '--verify', f'{sha}^{{commit}}').stdout.strip()
+    line = set(git(repo, 'rev-list', '--first-parent', sha).stdout.split())
+    freed = cleaned = 0
+    for tree, head, _branch in worktrees(repo):
+        if not tree.name.startswith('att-'):
+            continue
+        try:
+            Path(os.path.realpath(tree)).relative_to(wt_dir)
+        except ValueError:
+            continue
+        h = (head or '-')[:10]
+        why = verdict(tree, head, sha, line, repo)
+        if why is not None:
+            print(f'kept          {tree.name}  {h}  {why}', file=out)
+            continue
+        status = git(tree, 'status', '--porcelain').stdout.splitlines()
+        if status:
+            print(f'kept          {tree.name}  {h}  merged and dirty ({len(status)} path(s)): '
+                  'a lane at work keeps its target/', file=out)
+            continue
+        target = tree / 'target'
+        size = allocated(target) if os.path.isdir(target) else 0
+        if not size:
+            print(f'kept          {tree.name}  {h}  no target/', file=out)
+            continue
+        if not dry_run:
+            shutil.rmtree(target)
+        freed += size
+        cleaned += 1
+        print(f'{"would clean " if dry_run else "cleaned     "}  {tree.name}  {h}  target/ {gib(size)} '
+              f'{"to free" if dry_run else "freed"}; the tree and its branch stay (merged into {sha[:10]})',
+              file=out)
+    w = 'would be ' if dry_run else ''
+    print(f'Lanes: {cleaned} {w}cleaned, {gib(freed)}', file=out)
+
+
 def oracle_dirs():
     """The golden archive, the data root, and the lane's logs where they are under neither."""
     sys.path.insert(0, str(HERE))
@@ -270,6 +328,7 @@ def main(argv=None):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     step = ap.add_mutually_exclusive_group(required=True)
     step.add_argument('--sha', help='the builders step: the gated commit')
+    step.add_argument('--lanes', metavar='SHA', help="the lanes step: the commit a gate is about to run on")
     step.add_argument('--gc', metavar='INSTALL', help='the oracle step: the install rondata reads')
     ap.add_argument('--repo', default='.', help='the builders step: the checkout git runs in, at <sha> '
                     '(`git branch -d` measures against its HEAD; default the current directory)')
@@ -280,12 +339,15 @@ def main(argv=None):
     a = ap.parse_args(argv)
     code = 0
     try:
-        if a.sha:
+        if a.sha or a.lanes:
             wt = a.worktrees
             if wt is None:
                 common = git(a.repo, 'rev-parse', '--path-format=absolute', '--git-common-dir').stdout.strip()
                 wt = Path(common).parent / '.claude' / 'worktrees'
-            builders(a.sha, wt, a.repo, a.dry_run)
+            if a.sha:
+                builders(a.sha, wt, a.repo, a.dry_run)
+            else:
+                lanes(a.lanes, wt, a.repo, a.dry_run)
         else:
             oracle(a.gc, a.dir or oracle_dirs())
     except Exception as e:  # noqa: BLE001 — a disk step never takes the gate down with it

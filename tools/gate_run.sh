@@ -50,6 +50,9 @@ echo "Gate tree: $(pwd) at $(git rev-parse HEAD)" > "$log"
 # When it began, for `tools/gates.py`: `>` keeps the birth time of a log
 # name written before, and two such read 443 and 481 minutes (2026-11-16).
 echo "Gate start: $(date +%s) $(date '+%F %T %z')" >> "$log"
+# The lanes step (DECISIONS 164 §6): a merged lane's build output goes before
+# this gate builds beside it. Only `target/`; the tree is `ccc rm`'s.
+python3 tools/disk.py --lanes "$sha" >> "$log" 2>&1 || echo "Disk: step failed: the lanes step exited $?" >> "$log"
 export ATTRITION_GATE_RUN=1
 python3 tools/release_gate.py "$install" --test-threads 8 "$@" >> "$log" 2>&1
 code=$?

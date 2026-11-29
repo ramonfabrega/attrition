@@ -128,6 +128,74 @@ def verdicts(out):
     return rows
 
 
+class Lanes(unittest.TestCase):
+    """The lanes step (the pass of 2026-11-29, DECISIONS 164 §6): before a
+    gate, a merged, clean `att-*` tree loses its `target/` and nothing else.
+    Red first: with the `att-` test turned to `agent-`, (a) keeps its
+    `target/` and the builders lose theirs; with the dirt test left out, (c)
+    a lane at work loses its build; with the first-parent test left out of
+    `verdict`, (b) the freshly cut lane does."""
+
+    def setUp(self):
+        self.f = Fixture()
+        self.addCleanup(self.f.tmp.cleanup)
+        # (b) a lane cut on the booked tip, and (d) one in flight.
+        self.f.tree('att-2')
+        flight = self.f.tree('att-3')
+        commit(flight, 'lane3', 'in flight\n')
+        for name in ('att-2', 'att-3'):
+            self.f.targets[name] = built(self.f.trees[name])
+
+    def run_lanes(self, *extra):
+        out = StringIO()
+        with redirect_stdout(out):
+            code = disk.main(['--lanes', self.f.tip, '--repo', str(self.f.root),
+                              '--worktrees', str(self.f.wt), *extra])
+        return code, out.getvalue()
+
+    def test_a_merged_clean_lane_loses_its_target_and_keeps_its_tree(self):
+        before = (self.f.registered(), self.f.branches())
+        code, out = self.run_lanes()
+        self.assertEqual(code, 0, out)
+        standing = self.f.standing()
+        self.assertFalse(standing.pop('att-1'))       # (a) merged and clean
+        self.assertTrue(all(standing.values()), standing)  # every builder, the gate, (b) and (d)
+        self.assertTrue((self.f.trees['att-1'] / 'lane.txt').is_file())
+        self.assertEqual((self.f.registered(), self.f.branches()), before)
+        rows = verdicts(out)
+        self.assertEqual(sorted(rows), ['att-1', 'att-2', 'att-3'])
+        self.assertRegex(rows['att-1'], r'^cleaned .*target/ .*freed; the tree and its branch stay')
+        self.assertIn('first-parent', rows['att-2'])
+        self.assertIn('not merged', rows['att-3'])
+        self.assertRegex(out, r'(?m)^Lanes: 1 cleaned, \d+\.\d\d GiB$')
+        self.assertRegex(out, r'(?m)^Disk: \d+ GB free$')
+
+    def test_a_dirty_merged_lane_is_at_work_and_keeps_its_target(self):
+        (self.f.trees['att-1'] / 'scratch.txt').write_text('uncommitted\n')
+        code, out = self.run_lanes()
+        self.assertEqual(code, 0, out)
+        self.assertTrue(self.f.targets['att-1'].is_dir())
+        self.assertIn('merged and dirty', verdicts(out)['att-1'])
+        self.assertRegex(out, r'(?m)^Lanes: 0 cleaned, 0\.00 GiB$')
+
+    def test_a_dry_run_cleans_nothing(self):
+        code, out = self.run_lanes('--dry-run')
+        self.assertEqual(code, 0, out)
+        self.assertTrue(all(self.f.standing().values()))
+        self.assertRegex(verdicts(out)['att-1'], r'^would clean .*to free')
+        self.assertRegex(out, r'(?m)^Lanes: 1 would be cleaned, ')
+
+    def test_a_target_that_is_a_symlink_is_refused(self):
+        target = self.f.targets['att-1']
+        elsewhere = Path(self.f.tmp.name) / 'elsewhere'
+        target.rename(elsewhere)
+        target.symlink_to(elsewhere)
+        code, out = self.run_lanes()
+        self.assertEqual(code, 0, out)
+        self.assertTrue((elsewhere / 'release' / 'rondata').is_file())
+        self.assertIn('symlink', verdicts(out)['att-1'])
+
+
 class Builders(unittest.TestCase):
     def setUp(self):
         self.f = Fixture()
@@ -390,10 +458,11 @@ sys.exit(int(os.environ.get('STUB_GATE_EXIT', '0')))
 
 class GateRun(unittest.TestCase):
     """`tools/gate_run.sh` itself, on a fixture repository with its own `gate`
-    tree, a stub `release_gate.py` and a fake `cargo`: nothing runs before
-    the gate; after a green one the builders step and the oracle step; after
-    a red one neither, so a just-merged builder keeps its tree to be sent the
-    failing test; neither step moves the exit code or the log's last line."""
+    tree, a stub `release_gate.py` and a fake `cargo`: before the gate the
+    lanes step alone (a merged lane's `target/`, DECISIONS 164 §6); after a
+    green one the builders step and the oracle step; after a red one neither,
+    so a just-merged builder keeps its tree to be sent the failing test; no
+    step moves the exit code or the log's last line."""
 
     def setUp(self):
         self.f = Fixture()
@@ -438,7 +507,13 @@ class GateRun(unittest.TestCase):
         self.assertEqual(lines[-1], 'gate exit 0')
         self.assertTrue(lines[0].startswith('Gate tree: '))
         self.assertRegex(lines[1], r'^Gate start: \d+ \d{4}-\d\d-\d\d \d\d:\d\d:\d\d [+-]\d{4}$')
-        self.assertEqual(lines[2], 'Gate pid: 1 — kill this gate by its pid')
+        # The lanes step, between the start line and the gate's own first.
+        self.assertRegex(lines[2], r'^cleaned +att-1 ')
+        self.assertEqual(lines[3:5], ['Lanes: 1 cleaned, 0.00 GiB', lines[4]])
+        self.assertRegex(lines[4], r'^Disk: \d+ GB free$')
+        self.assertEqual(lines[5], 'Gate pid: 1 — kill this gate by its pid')
+        self.assertFalse(self.f.targets['att-1'].exists())
+        self.assertTrue((self.f.trees['att-1'] / 'lane.txt').is_file())
         self.assertRegex(log, r'(?m)^reaped +agent-merged ')
         self.assertGreater(log.index('reaped '), log.index('Gate steps: '))
         self.assertIn('gc-oracle fake: 2 cache(s)', log)
@@ -467,7 +542,12 @@ class GateRun(unittest.TestCase):
         self.assertEqual(code, 3, log)
         self.assertEqual(log.splitlines()[-1], 'gate exit 3')
         self.assertNotIn('gc-oracle', log)
-        self.assertNotIn('Disk:', log)
+        self.assertNotIn('Builders:', log)
+        # The lanes step ran before the gate and is the log's only disk line.
+        self.assertEqual(log.count('Disk:'), 1)
+        self.assertLess(log.index('Lanes: 1 cleaned'), log.index('Gate pid'))
+        self.assertFalse(self.f.targets['att-1'].exists())
+        self.assertTrue(self.f.trees['att-1'].is_dir())
         self.assertFalse(self.cargo_log.exists())
         self.assertTrue(self.f.targets['agent-merged'].is_dir())
         self.assertIn('worktree-agent-merged', self.f.branches())

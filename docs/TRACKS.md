@@ -137,6 +137,17 @@ economy's dirty flag (item 4817); the readings' ledger stands at 19 open, struck
 **orders** — whole by its counters; **start** — a whole game walks from the page on 15 of 15 maps (item 4799), and the recording's rules
 section is built from the install for 544,962 of 1,024,660 bytes (items 4798 to 4811); the client's seat takes the techs (item 4816).
 
+**At the pass of 2026-11-29** (entry 164): **checksum** — parity 58 of 63, the seventh's row 48 whole in two landings on the new
+order (item 4824); the sample parts first on ammo 17281, draws 17342; parity held out 8, 8, 8, 8, 8, 5 and 7 of 8 now; seventeen row
+landings bought 3,759 states (rows 93, 53 and 88 to 9578, 6751 and 4953), and the five open games stand 19,380 states short by first
+parting; by their lines rows 53 and 93 part on one leaf each and then agree to 10758 and 10819, so the five disagree on 14,239 states
+on their worst lines; rows 133, 93 and 53 take three seats (items 4823, 4843, 4842) and the sample waits for the first a row frees
+(item 4841); the readings' ledger stands at 19 open; the packets' lines 960 of 1,053; **orders** — whole by its counters; **start** —
+the recording's rules section is built from the install whole, 1,024,660 of 1,024,660 bytes, and the window records with no donor
+(items 4816 to 4834); **renderer** — the pass drew the binary's still with a selection: the draw a person gets has the debug lines
+and the plain HUD's text boxes over the art and no fog, where the rows score a third composition; the client's seat takes the
+window's own frame (item 4844).
+
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it
 on one lane, taking textures and team colours next; then the lobby screen

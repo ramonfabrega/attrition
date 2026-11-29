@@ -23132,3 +23132,40 @@ tranche and nobody said so, because no lane reads a ledger. The pass
 found it by grep and struck it; that is the pass's act from here on.
 
 **DECISIONS 163.** `docs/audit/2026-11-28-fable-pass-seats.md`.
+
+## 2026-11-29 — the pass: a first parting is not a game's distance, and the window is not the frame the rows score (Fable 5.2, steering)
+
+The driver handed over at the backstop after twenty-three landings,
+nothing red and nothing out. One game came whole, the seventh's row
+48, in the two landings the last pass's order gave it. The headline is
+58 of 63. The other row that order seated, row 133, spent its one
+landing killing its own item's mechanism with a packet and built
+nothing.
+
+Seventeen landings sat on the open games and bought 3,759 states, half
+of what a landing bought a tranche ago. That number reads worse than
+the games are. The scorer prints how many states each line agrees on,
+and nobody had set it beside the first partings. Row 53 parts on 6751
+for one state, on one order's flags, and its units line then agrees to
+10758. Row 93 parts on one byte of a death record and every other line
+runs to 10819. By first parting the five open games stand 19,380
+states short; on their worst lines they disagree on 14,239, and three
+of them, rows 133, 53 and 93, on about a thousand each. So those three
+have three seats, and the sample, which bought 184 states a landing
+and stands 3,700 from whole, waits for the first seat a row frees.
+
+Three passes had written that no pass had seen what a person sees,
+because the binary's still drew no HUD. It draws one when something is
+selected. The pass drew it, and the draw a person gets is not the
+frame the renderer's rows have been scoring since the HUD's art
+landed: the debug lines lie across the top bar, the milestone's text
+buttons across the art's grid and the panel, and there is no fog
+unless a flag asks. The rows score a third composition that a test
+calls. The client's seat takes the window's own frame.
+
+The disk fell under 30 GB twice in the tranche and the driver cleared
+merged lanes' build output by hand. The gate's disk step never touched
+a lane's tree. It now clears a merged lane's `target/` before the gate
+starts and leaves the tree.
+
+**DECISIONS 164.** `docs/audit/2026-11-29-fable-pass-distance.md`.
