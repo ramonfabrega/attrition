@@ -19088,25 +19088,34 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 5,954, world 4,895 -> 5,194; ours holds `game_over` from 5815
         // (over None -> 5815), past the parting. The first parting is groups
         // and units on 5189.
+        // Item 4823 (`fight`'s tail points a supplied siege unit's army at
+        // the city or fort it fires on, `5ff38c`..`5ff423`: run1856's
+        // packet at 5188 has who=2's Rocket Artillery `2/19` write army 2's
+        // `(2044, 1)` before the Heavy Tank `2/51` comes out, so on 5189
+        // `2/51`'s group is 129 (army 1) in both, ours 133 -> 129): units
+        // 5,189 -> 5,782 (first 5189 -> 5757), builds 5,216 -> 5,758, ammo
+        // 5,192 -> 5,783, deaths 5,231 -> 5,857, groups 5,189 -> 5,822,
+        // guys 5,190 -> 5,782, leaders 5,221 -> 5,603, cities 5,280 ->
+        // 5,786, items and goods whole, world 5,194 -> 5,783; ours' end on
+        // 5883 goes (over Some(5883) -> None). The first parting is leaders on 5603:
+        // record 1, `encrypt` ranges 212 and 221.
         moved: Some(Score {
             states: 6085,
             agreed: [
-                5189, 5216, 6085, 5192, 5231, 5189, 5190, 5221, 5280, 6008, 5361, 5194,
+                5782, 5758, 6085, 5783, 5857, 5822, 5782, 5603, 5786, 6085, 6085, 5783,
             ],
             first: &[
-                ("units", (5189, Some(1987036567), 3926701370)),
-                ("builds", (5215, Some(2522205958), 595971544)),
-                ("ammo", (5192, Some(281959207), 1456429703)),
-                ("deaths", (5231, Some(398884303), 1141207108)),
-                ("groups", (5189, Some(2379693245), 4251860514)),
-                ("guys", (5190, Some(3896961155), 2269833216)),
-                ("leaders", (5205, Some(2007976130), 3135064260)),
-                ("cities", (5272, Some(2558950728), 2419883334)),
-                ("items", (5741, Some(1281298895), 1298600403)),
-                ("goods", (5361, Some(713652352), 497121394)),
-                ("world", (5194, Some(1863866128), 1349277076)),
+                ("units", (5757, Some(2997642348), 1738760976)),
+                ("builds", (5758, Some(1645743039), 3890088685)),
+                ("ammo", (5783, Some(150925469), 389279905)),
+                ("deaths", (5857, Some(1014866453), 430871140)),
+                ("groups", (5822, Some(2390369344), 904406063)),
+                ("guys", (5757, Some(781855928), 4143983452)),
+                ("leaders", (5603, Some(4084944986), 2646233246)),
+                ("cities", (5786, Some(2320012473), 2523370684)),
+                ("world", (5783, Some(114672816), 383108272)),
             ],
-            over: Some(5883),
+            over: None,
         }),
     }),
     // run1795
