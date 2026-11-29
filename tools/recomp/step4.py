@@ -309,9 +309,10 @@ def main(argv):
             return
         regs = {name: uc.reg_read(reg) for name, reg in REGS}
         regs["esp"] = uc.reg_read(UC_X86_REG_ESP)
-        # Six words (item 4305): `Options::add` takes six arguments, and its
-        # fifth, `disable`, is what greys a panel's button.
-        stack = list(struct.unpack("<6I", uc.mem_read(regs["esp"] + 4, 24)))
+        # Ten words (item 4305's six: `Options::add` takes six arguments, and
+        # its fifth, `disable`, is what greys a panel's button; item 4836's
+        # ten: `find_nearby_spot`'s bearing is its eighth).
+        stack = list(struct.unpack("<10I", uc.mem_read(regs["esp"] + 4, 40)))
         fn = funcs.sorted[bisect.bisect_right(funcs.sorted, address) - 1]
         ret = struct.unpack("<I", uc.mem_read(regs["esp"], 4))[0]
         rf = funcs.sorted[bisect.bisect_right(funcs.sorted, ret) - 1]
