@@ -9449,8 +9449,9 @@ pub(crate) mod tests {
     /// 102, land), is born at (19458, 26741) into 16, the number's latest
     /// occupant dead, its hold spent and unlinked. Every line's ranges on
     /// 10818 to 10820, ours against theirs, byte for byte: red on the tree
-    /// before the fix at the units' range count on 10819 (ours numbered it
-    /// 38, reading the first body's close hold of 31).
+    /// before the fix at units range 829 on 10819, record 17 `flags`
+    /// (theirs' newborn 16 sorts there; ours numbered it 38, reading the
+    /// first body's close hold of 31).
     #[test]
     fn row_93_s_infantry_takes_the_number_a_regrown_figure_freed_on_run1799_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
