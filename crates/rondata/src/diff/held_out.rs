@@ -9179,6 +9179,35 @@ pub(crate) mod tests {
             assert_eq!(host, want, "1/109 inside the University on {state}");
         }
     }
+    /// Probe (item 4837, reverted whole): `2/117` over 8484..8488.
+    #[test]
+    fn probe_4837_row_93_howitzer_path() {
+        if std::env::var_os("RON_PROBE_4837").is_none() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 93's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        for state in 8484i64..=8488 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            for w in [2u8] {
+                if let Some(u) = built.sim.unit_by_o(w, 117) {
+                    let u = &built.sim.units[u];
+                    crate::diff::harness::debug_unit(&built, u, state);
+                }
+            }
+        }
+    }
     /// **Row 93's Howitzer fires on at a site past its hit points** (item
     /// 4833, `docs/COMBAT.md` §94): run1799, the ranges take of row 93's
     /// file. who=2's Howitzer `2/78` (TI 271, land) holds an `ATTACK` on
