@@ -289,9 +289,11 @@ impl FindBuildingsView for SimFind<'_> {
     fn is_library(&mut self) -> bool {
         self.sim.building_is(self.at, Ident::Library)
     }
-    /// SEAM: a library's queue is the owner's first library's
-    /// (`get_first_library`), read where it is used and never copied.
-    fn new_library(&mut self) {}
+    /// [`Sim::new_library`], before `add_to_city`: the building is not
+    /// yet in a city, so it is not the owner's first library.
+    fn new_library(&mut self) {
+        self.sim.new_library(self.at);
+    }
     fn add_to_city(&mut self) {
         self.sim.add_to_city(self.at, self.c);
     }
@@ -468,9 +470,8 @@ pub trait NewLibraryView {
 
 /// `Build::new_library@00627fe0`: a library that sits earlier in the object
 /// table than the owner's first one takes that one's research queue and leaves
-/// it empty. (The crate keeps the queue on the first library and resolves
-/// `queue_home` on read, so `SimAssimilate` does not call this; the sweep
-/// holds the arithmetic.)
+/// it empty. The live port is [`Sim::new_library`] (item 4814); the sweep
+/// holds these steps' arithmetic against the emulated original.
 pub fn new_library_steps<V: NewLibraryView>(v: &mut V) {
     if !v.is_library() {
         return;
@@ -598,9 +599,11 @@ impl AssimilateView for SimAssimilate<'_> {
     fn member_set_active(&mut self, m: i32, on: bool) {
         self.sim.buildings[self.chain[m as usize]].active = on;
     }
-    /// SEAM: a library's queue is the owner's first library's
-    /// (`get_first_library`), read where it is used and never copied.
-    fn new_library(&mut self, _m: i32) {}
+    /// [`Sim::new_library`], with the member's active bit dropped around
+    /// it by the caller.
+    fn new_library(&mut self, m: i32) {
+        self.sim.new_library(self.chain[m as usize]);
+    }
     fn member_is_senate(&mut self, m: i32) -> bool {
         self.sim.building_is(self.chain[m as usize], Ident::Senate)
     }
