@@ -1779,8 +1779,13 @@ fn a_dead_listed_address_is_cited_only_where_pinned() {
 /// off a reading item that builds no arm; `tools/gamelog/plant.py` models
 /// them, and a port of the transitions banks them — **banked by item
 /// 4134** (`crates/client/src/patch.rs`, the checks), the row deleted.
+///
+/// **Item 4807 banked AI.md's `0x31f`** (14 → 13): `TECHBONUSES` row 115,
+/// `REPUBLIC_3`, the bonus `rondata::rules_section::GOVERNMENT_BONUSES`
+/// names and `bonuses` builds for the window's recording (`docs/RECGAME.md`
+/// §16.2), equal on every finished recording on disk.
 const UNBUILT: &[(&str, usize)] = &[
-    ("AI.md", 14),
+    ("AI.md", 13),
     ("ANIM.md", 2),
     ("ARMY.md", 5),
     ("ATTRITION.md", 1),
