@@ -19,6 +19,14 @@ impl Sim {
     pub(crate) fn mark(&mut self, phase: &str) {
         if std::env::var_os("RON_PROBE_4849").is_some() && (5602..=5603).contains(&self.frame) {
             eprintln!("PROBE4849 mark frame={} {phase} who1 bucket={:?}", self.frame, self.economy.ledgers[1].bucket);
+            if phase == "unit 2/24" || phase == "unit 2/25" {
+                for (i, u) in self.units.iter().enumerate() {
+                    if u.owner == 2 && u.index == 24 {
+                        let name = u.ty.and_then(|t| self.tables.unit_types[t].tree).map(|x| self.tables.tech_tree.types[x].name.clone());
+                        eprintln!("PROBE4849 slot{i} {name:?} {u:?}");
+                    }
+                }
+            }
         }
         if self.trace.trace_phases {
             self.trace
