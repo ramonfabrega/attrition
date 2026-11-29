@@ -1,4 +1,4 @@
-//! `TechType::set_disabled@0066c310` under the emulator against the port (item 1954; tools/sweep_gen.py, obj).
+//! `TechType::set_disabled` under the emulator against the port (item 1954; tools/sweep_gen.py, obj).
 
 #[allow(dead_code)]
 fn rd(m: &[u8], off: usize) -> i32 {
@@ -16,7 +16,7 @@ fn unhex(s: &str) -> Vec<u8> {
         .collect()
 }
 
-/// `TechType::set_disabled@0066c310`, run by `tools/emu/sweep_tech_type_set_disabled.py` under unicorn
+/// `TechType::set_disabled`, run by `tools/emu/sweep_tech_type_set_disabled.py` under unicorn
 /// (tools/emu): 512 random bytes of object, 2 argument(s) over the edges and random words, `eax` and every byte after held to the port.
 #[test]
 fn the_emulated_original_agrees_on_every_row() {
@@ -54,5 +54,5 @@ fn the_emulated_original_agrees_on_every_row() {
         n += 1;
     }
     assert!(n >= 200, "only {n} rows");
-    eprintln!("TechType::set_disabled@0066c310: {n} rows agree");
+    eprintln!("TechType::set_disabled: {n} rows agree");
 }

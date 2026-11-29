@@ -2485,7 +2485,7 @@ then `TechType::set_research@0066cba0` sets `where` to `WHERE` by `build_key`
 and `cat` to 3, or for an epoch tech its line `(index − 0x227) / 7` mapped
 0, 1, 2, 3 → 3, 2, 1, 0. Seen red: with `cat` 3 on line 1, 0 of 48, techs +3826
 ours 3 and theirs 2. `leader_off`'s only other writer is
-`TechType::set_disabled@0066c310`, reached from scenarios alone.
+`TechType::set_disabled`, reached from scenarios alone.
 
 **Not built**: `TechType::compute_ai_values@0066cdc0`'s sums over units,
 buildings, techs, goods, spells and bonuses, carried into the preqs by
