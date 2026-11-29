@@ -26,6 +26,7 @@ impl Sim {
         let uranium = self.uranium_discount(who, ty);
         let citizens = self.citizen_discounts(who, ty);
         let domain = self.domain_cost_discounts(who, ty);
+        let trainer_wonders = self.trainer_wonder_discounts(who, ty);
         let liberty = self.liberty_discount(who, ty);
         let despotism = self.despotism_unit_discount(who, ty);
         let salt = self.salt_barracks_discount(who, ty);
@@ -49,6 +50,7 @@ impl Sim {
                 uranium,
                 citizens,
                 domain,
+                trainer_wonders,
                 rare_goods,
                 gypsum,
                 ..crate::economy::cost::Modifiers::default()
@@ -73,6 +75,7 @@ impl Sim {
                 uranium,
                 citizens,
                 domain,
+                trainer_wonders,
                 rare_goods,
                 gypsum,
                 ..crate::economy::cost::Modifiers::default()
@@ -226,6 +229,33 @@ impl Sim {
             ],
             _ => [0, 0],
         }
+    }
+
+    /// `TypeData::get_cost@00664090`'s **trainer arm** (`:313`–`319`,
+    /// listing `0x664a00`..`0x664a77`): a unit whose trainer (`UnitTypeData
+    /// +0x40`) is, by equality, the Barracks, the Stable or the Auto Plant
+    /// takes `TERRA_COTTA_COST` whoever holds what, then Angkor Wat's
+    /// `ANGKOR_SHIPS` when the leader holds it — a quarter off a land
+    /// unit, the same constant the sea arm reads ([`Sim::domain_cost_discounts`]).
+    /// run1859's packet at 5757: `has_wonder(2, 0x217)` answers 1 off
+    /// `2/2014`'s wonder-list entry, and `get_cost` carries a Flamethrower's
+    /// food base into the ramp as 60 where run1856's at 5188, before the
+    /// wonder completed on 5603, carried 80 (item 4857, `docs/RECGAME.md`
+    /// §13.5).
+    pub fn trainer_wonder_discounts(&self, who: Player, ty: usize) -> [i32; 2] {
+        use crate::cities::nations::ty::{BARRACKS, STABLES};
+        let Some(w) = self.trainer_where(ty) else {
+            return [0, 0];
+        };
+        if w != BARRACKS && !STABLES.contains(&w) {
+            return [0, 0];
+        }
+        let angkor = if self.wonders_held(who) & (1 << tech::wonder::ANGKOR_WAT) != 0 {
+            self.tables.tuning.angkor_ships
+        } else {
+            0
+        };
+        [self.tables.tuning.terra_cotta_cost, angkor]
     }
 
     /// `SALMON_NAVAL_COST` — `TypeData::get_cost@00664090:673`–`677`, the

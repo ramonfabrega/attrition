@@ -575,32 +575,14 @@ CHECKSUM §17).
 
 ## 7.1 The 2017 sample's first parting
 
-**Diamonds on state 7502 (item 4569).** On run1786, player 3 gains rare bit
-22. Its five capped goods and its spare cap now agree at 3440, up from 3200.
-Leaders agree through 7649. At that landing the first disagreement moved
-to units and cities on 7539. [Diamonds comparison](journal/2026-11-24-item-4569.md)
-
-**Scout 3/0 on state 7538 (item 4639).** The recorded package sets its
-auto-explore bit. At the second checksum of that state the Scout's mask
-is 258 and both city marks are still zero. By the next state cities 1
-and 2 both carry player 3's bit, 8. Emitting those live fields moves
-units to 7612 and cities to 7825. Units, guys and world now first part
-at the birth of Merchant 3/23. Draws first part at 7613.
-[Scout comparison](journal/2026-11-24-item-4639.md)
-
-**Merchant 3/23 on state 7612 (item 4641).** The Market's rally lookup
-uses player 3's visibility, so it finds no unit where 4/16 stands
-(run1822, 7611): placement (12552,10584) as run1786. Units, figures and
-world agree through 7934; group 2's order parts on 7935, draws on 7949.
-[Merchant comparison](journal/2026-11-24-item-4641.md)
-
-**Group 2 on state 7935 (item 4642).** Player 0 sends the same fifteen
-members to (2860,30423), as in run1786. Farm 2/2006 has nine points of
-old damage. Setting its current alert in the original changes the muster
-cell from (3,39) to (6,45), the destination our previous walk chose.
-Run1786 now agrees on all eleven recorded lines through state 8000.
-Run1662 first differs at 8523. Run1651’s draws agree through 8533.
-[Recorded group destinations](journal/2026-11-24-item-4642.md)
+**7502 to 8000 (items 4569 to 4642).** Player 3's rare bit 22 caps its
+goods at 3440 [(Diamonds)](journal/2026-11-24-item-4569.md); the Scout
+`3/0`'s auto-explore bit and the cities' marks emit live on 7538
+[(Scout)](journal/2026-11-24-item-4639.md); the Market's rally lookup
+reads player 3's visibility on 7611
+[(Merchant)](journal/2026-11-24-item-4641.md); Farm `2/2006`'s alert moves
+group 2's muster cell to (6,45) on 7935, and run1786 agrees on all eleven
+lines through 8000 [(muster)](journal/2026-11-24-item-4642.md).
 
 **Forced March on frame 8522 (item 4643).** Player 3 repeats the preceding
 selection of unit 27 and issues spell 636. Before ticking, run1824 records
@@ -848,6 +830,16 @@ each pass. On 17341 `2/42`'s find prunes the dead `2/103`, `2/87`
 slides under the index and is not asked (run1857b). Record 87
 `orders.count` 0|0 on 17342: units 17342 → 17679, draws → 17749.
 [Member walk](journal/2026-11-29-item-4853.md)
+
+**A human builder's repair keeps its mark** (item 4859):
+`think_peasant@005f5760:112`–`:117` asks a human's `find_repair_spot`
+ahead of the `0x400` clear (`docs/ORDERS.md` §5.9). The Citizen `3/178`
+(TI 50, land) takes `MOVE_TO` (21240, 34728) and `REPAIR` on `3/2073`:
+`unit_masks` 10|1034, `orders.count` 0|2 → as theirs on 17679. The first
+parting 17679 → 18138 (builds, leaders, cities, world), draws 17749 →
+18144. *Diff-backed* by the lines, the draws and
+`a_human_builder_with_nothing_to_build_repairs_and_keeps_its_mark`.
+[Repair](journal/2026-11-29-item-4859.md)
 
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
@@ -1982,7 +1974,7 @@ above is the found column and is not edited again; `SCORES_SIXTH` and the queue'
 
 ### 13.1 Row 13
 
-Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579).
+Whole by 4616 (parted on 7675). run1788 holds sums (item 4579).
 
 ### 13.2 Row 53
 
@@ -1990,7 +1982,7 @@ Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579
 
 ### 13.3 Row 93
 
-2686 → 2965 by 4590 → … → 10819 by 4843 (units, guys, world) → 11158 by 4847 and its merge (units, builds, ammo, guys, leaders) → 11454 by 4854 (units), open (ORDERS §6.9.2; COMBAT §96, §59.2, §95, §94, §93, §92, §68.1, §47.2; COLLISION §25.1, §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
+2686 → 2965 by 4590 → … → 10819 by 4843 (units, guys, world) → 11158 by 4847 and its merge (units, builds, ammo, guys, leaders) → 11454 by 4854 (units) → 11501 by 4858 (leaders; ATTRITION "The cadence"), open (ORDERS §6.9.2; COMBAT §96, §59.2, §95, §94, §93, §92, §68.1, §47.2; COLLISION §25.1, §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
 
 ### 13.4 Row 113
 
@@ -2009,16 +2001,16 @@ leaves standing because its end has closed (theirs keeps it; ours drops it).
 
 ### 13.5 Row 133
 
-Open: builds and leaders on 5758. run1797, *diff-backed*.
+Whole to 6,084 by 4857. run1797, *diff-backed*.
 
 **Items 4597 to 4620**: units → 2376, builds → 2432, ammo → 2408, leaders → 2413, cities → 2448 (GROUPS, COMBAT
 §84, a Temple's close, two walks by `o`).
 
 **Items 4628, 4632**: units → 2440 → 2543 (run1819's packet, `get_damage`'s rocky step; `fight`'s emplaced latch).
 
-**Items 4691 to 4851**: units → 3628 → … → whole, leaders → 5603 → 5758 (`FILTER_COMBAT`, ARMY §13, MERCHANT
+**Items 4691 to 4857**: units → 3628 → … → whole, leaders → 5603 → 5758 → whole (`FILTER_COMBAT`, ARMY §13, MERCHANT
 §2.2; air refusal, COMBAT §66.8; Bribe, §90, §91; `local_20`, ORDERS §34.6; scorch, COMBAT §42.1; `z`, §46.1;
-pivots, §55.3; wonder clock, AI §69.7; COSTS; COMBAT §60.7; siege retarget, ARMY §18; Marble; its reset).
+pivots, §55.3; wonder clock, AI §69.7; COSTS; COMBAT §60.7; siege retarget, ARMY §18; Marble; its reset; Angkor).
 
 ## 14. Parity held out, seventh: rows 8 to 148, the human ordering through the game, to 12,000 (item 4600)
 

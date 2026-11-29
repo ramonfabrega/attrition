@@ -43013,3 +43013,33 @@ after filing.
 
 **What it holds**: why who=2's number 2032 is still held on 4952. The bump is built (item 4839,
 `Sim::bump_dead_shooter`); no test reads the packet.
+
+## run1859 — parity held out, sixth battery, row 133's file to 5,763, a packet at logger frame 5757 (2026-11-29, item 4857, `att-4857`)
+
+`docs/RECGAME.md` §13.5 (the leaf is `docs/journal/2026-11-29-item-4857.md`). **What the disk could not answer**: no
+dump prints a price, the leaders line agrees to 5758, and run1856's packet (5188) prices who=2's Flamethrower as ours
+does, 178/133, where run1797's 5758 queues it at 158/118. The take: `TMPDIR=<fresh> RON_LANE_WAIT=7200 zsh
+tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1859 --recording
+~/ron-golden/recordings/item4566-row133-12000.rcx --end-frame 5763 --allow-early-end --cover cover=1 --log-window 5751
+5761 --detail end:MISC --timeout 1800 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=5757
+--tracer-def "RON_STATE_PLAN=\"$P/plan.h\""` with `P=~/ron-data/lab-experiments/2026-09-23-item-597/plan` exported
+(run1856's recipe), waited on with `waitrun.sh` in the background. **5757**: the entries first print on state 5758, so
+tick 5757 decides and the packet holds state 5757 before it. The lane was free; no minutes were spent waiting on
+another lane. `df -g ~` read 31 GB free before it.
+- **The run**: pool lane 1, launched 15:13:08 −05:00, exited 15:25:09: **721.1 s**, exit 0, `success`, no page fault,
+  no relaunch, `last_frame` 5763, seed 12345, map 7; the recording's SHA-256 is run1794's (`ca4af2d6…`).
+- **The packet**: `frame_snapshot.py ~/ron-golden/run1859/map-7 $P/plan.json` verified frame 5757 (trace frame 5756),
+  the logger return and the completion receipt. `frame-snapshot.bin`, 952,239,112 bytes, SHA-256
+  `e788c924b189fbb25783ef510d79f584c590074d3f79acfd3105716914730ad2`. `types` list at `0xE85DDC`; type 131 at
+  `0x1493940c`; who=2's leader at `0xe48168`.
+- **`step4.py --entry 664090 --this 1493940c --args <good>,2,2003,0,0,1,0xffffffff`** (`Type::pay_cost`'s shape):
+  **158** food, **118** metal (run1856's packet: 178, 133). `--hook 66544b` (the support add): the count `edi` 276, the
+  cap `esi` 100, the base `ebx` **60** (run1856's: 210, 100, **80**). Hooks on every write to `ebx` from `0x6645b4`
+  put 80 → 60 at `0x664a53`..`0x664a77`, the `has_wonder(0x217)` step of `get_cost:313`–`:319`. `--entry 6ebc10 --this
+  e48168 --args 0x217` (`LeaderData::has_wonder`): **1** here, 0 on run1856's; the wonder list's one entry is `o` 2014.
+  Run under `uv run --project tools/emu` (no `capstone`: the lift report fails after the return prints).
+- Filed with `filerun.py run1859 heldout6-row133-packet5757`: `gamelog-run1859-heldout6-row133-packet5757.txt`,
+  2,864 bytes; `rontrace-run1859.log`, 401,117,792 bytes.
+
+**What it holds**: why row 133's builds and leaders part on 5758. The arm is built (item 4857,
+`Sim::trainer_wonder_discounts`); no test reads the packet.

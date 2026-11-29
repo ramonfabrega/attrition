@@ -102,6 +102,52 @@ fn find_repair_spot_is_a_tier_arm_and_takes_the_nearest_damaged_building() {
     );
 }
 
+/// **A human builder's failed searches end in a repair, and keep the mark**
+/// (item 4859, `think_peasant@005f5760:112`–`:117`, `docs/RECGAME.md`
+/// §7.1): for a unit without `unit_masks & 0x40000`, `(0x400 or stance
+/// ∈ {1, 2}) and find_repair_spot()` returns 1 ahead of the `& 0xfffffbff`,
+/// so the 2017 sample's Citizen `3/178` (a human's) takes `MOVE_TO` and
+/// `REPAIR` on 17679 with `unit_masks` 1034. Made to fail by taking the arm
+/// out: the mark clears and no repair is queued.
+#[test]
+fn a_human_builder_with_nothing_to_build_repairs_and_keeps_its_mark() {
+    let mut world = World::new(60, 60);
+    world.fill_region(
+        crate::world::Terrain::Land,
+        crate::world::Cell::new(0, 0),
+        crate::world::Cell::new(59, 59),
+    );
+    let mut sim = Sim::new(crate::core::tuning::Tuning::RON, world, 2);
+    let citizen = sim.add_unit_type(crate::UnitType {
+        hits: 10,
+        worker: Worker::Citizen,
+        ..crate::UnitType::default()
+    });
+    let hurt = sim.add_building(1, Pos::new(0x1000, 0x1000), 1);
+    sim.buildings[hurt].active = true;
+    sim.buildings[hurt].damage = 5;
+    let mut u = crate::Unit::new(1, 0, Pos::new(0x1400, 0x1000), 10);
+    u.ty = Some(citizen);
+    u.on_map = true;
+    let u = sim.add_unit(u);
+    sim.cities.nation[1].human = true;
+    sim.units[u].was_builder = true;
+    assert!(sim.think_peasant(u, true), "the repair arm answers");
+    assert!(sim.units[u].was_builder, "and keeps 0x400");
+    assert!(
+        sim.units[u]
+            .orders
+            .iter()
+            .any(|o| matches!(o.body, Body::Repair(b) if b == hurt)),
+        "a repair order on the damaged building"
+    );
+    // Nothing to repair: the tail clears the mark and answers 0.
+    sim.units[u].orders.clear();
+    sim.buildings[hurt].damage = 0;
+    assert!(!sim.think_peasant(u, true));
+    assert!(!sim.units[u].was_builder, "the clear below the arm");
+}
+
 /// **`Build::all_gathering` prunes the chain before it walks it**
 /// (`62f573`: `check_gatherers` first; item 1248, `docs/GOLDEN.md`
 /// §52). A dead member still on the chain, its walk still at the front

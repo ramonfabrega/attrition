@@ -267,6 +267,19 @@ pub struct Modifiers {
     pub domain: [i32; 2],
     /// Percentage off the scaled base, before the ramp.
     pub discount: i32,
+    /// `get_cost`'s **trainer arm** (`TypeData::get_cost@00664090:313`–`319`,
+    /// listing `0x664a00`..`0x664a77`): a unit whose trainer (`+0x40`) is,
+    /// by equality, the Barracks, the Stable or the Auto Plant (`0x1ab`,
+    /// `0x1ac`, `0x1ad`) takes `TERRA_COTTA_COST` with no wonder test, then
+    /// `ANGKOR_SHIPS` when its leader holds Angkor Wat (`has_wonder(0x217)`),
+    /// each its own `(100 − x) × cost / 100` after the nation arms of
+    /// [`Modifiers::discount`] and before [`Modifiers::stable_rares`], ahead
+    /// of the research fork, so the ramp's ceiling stays the undiscounted
+    /// base's. Iroquois `2/2003` queues a Flamethrower at 158/118 on
+    /// run1797's 5758, `(60 + 100, 45 + 75) × 99/100`, where this crate
+    /// without the arm charged 178/133 (item 4857, `docs/RECGAME.md` §13.5).
+    /// Zero is the identity.
+    pub trainer_wonders: [i32; 2],
     /// Horses', Rubber's and then Sulphur's (a Siege Factory unit's) percentage off a Stable or Auto Plant
     /// unit, each applied as its own `(100 − x) × cost / 100` right after
     /// [`Modifiers::discount`], so each truncates where the original's does
@@ -717,6 +730,9 @@ pub fn cost_of(t: &Tuning, price: &Price, r: Resource, counts: Counts, m: &Modif
         cost = (100 - m.roman_legion) * cost / 100;
     }
     cost = cost * (100 - m.discount) / 100;
+    for pct in m.trainer_wonders {
+        cost = (100 - pct) * cost / 100;
+    }
     for pct in m.stable_rares {
         cost = (100 - pct) * cost / 100;
     }

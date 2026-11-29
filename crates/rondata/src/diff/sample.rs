@@ -539,7 +539,13 @@ pub(in crate::diff) mod tests {
     /// record 87 `orders.count` 0|0 on 17342; 17342 -> 17749, +407; at draw
     /// 16 theirs spends `Guy::set_anim+0x97a < Unit::do_idle+0x7d` where ours
     /// spends `PathFinder::calc_road_cost+0x46`.
-    const SAMPLE_WALKED: (i64, i64) = (17749, 21044);
+    /// Item 4859: a human's `think_peasant` asks `find_repair_spot` ahead of
+    /// the `0x400` clear, so the Citizen `3/178` takes `MOVE_TO` and `REPAIR`
+    /// on `3/2073` on 17679 (units record 178 `unit_masks` 1034|1034,
+    /// `orders.count` 2|2): 17749 -> 18144, +395; at draw 96 theirs spends
+    /// `Object::fire_ammo+0x3d5` where ours spends `Guy::set_anim+0x97a <
+    /// Guy::inc_time+0x271`.
+    const SAMPLE_WALKED: (i64, i64) = (18144, 21044);
 
     /// run1662: the sample played whole under the `RON_CHECKSUMS` hook
     /// (`docs/RUNS.md` run1662), the fifteen sums on every frame.
@@ -961,19 +967,27 @@ pub(in crate::diff) mod tests {
     /// deaths 17360 -> 17757, groups 17344 -> 17760, guys 17343 -> 17680,
     /// leaders 17344 -> 17680, cities 17526 -> 17726, world 17344 -> 17680;
     /// goods 20252 -> 19504, downstream of the units parting at 17679.
+    /// Item 4859 (a human's `think_peasant` asks `find_repair_spot` ahead of
+    /// the `0x400` clear: the Citizen `3/178` repairs `3/2073`, units record
+    /// 178 `unit_masks` 1034|1034 and `orders.count` 2|2 on 17679; the first
+    /// parting 17679 -> 18138, builds, leaders, cities and world): units
+    /// 17679 -> 18145, builds 17686 -> 18138, ammo 17753 -> 18145, deaths
+    /// 17757 -> 18148, groups 17760 -> 18168, guys 17680 -> 18145, leaders
+    /// 17680 -> 18138, cities 17726 -> 18138, world 17680 -> 18138; goods
+    /// 19504 -> 20252, downstream of the parting at 18138.
     const SAMPLE_LINES: &[(&str, i64)] = &[
-        ("units", 17679),
-        ("builds", 17686),
+        ("units", 18145),
+        ("builds", 18138),
         ("walls", 21044),
-        ("ammo", 17753),
-        ("deaths", 17757),
-        ("groups", 17760),
-        ("guys", 17680),
-        ("leaders", 17680),
-        ("cities", 17726),
+        ("ammo", 18145),
+        ("deaths", 18148),
+        ("groups", 18168),
+        ("guys", 18145),
+        ("leaders", 18138),
+        ("cities", 18138),
         ("items", 21044),
-        ("goods", 19504),
-        ("world", 17680),
+        ("goods", 20252),
+        ("world", 18138),
     ];
 
     /// The headline's other games, each whole on the twelve lines over
@@ -2400,10 +2414,10 @@ pub(in crate::diff) mod tests {
     const SAMPLE_RANGES_1844: &[PinnedRange] = &[
         (
             "units",
-            17679,
-            9876,
-            9868,
-            1001,
+            18145,
+            8714,
+            8714,
+            1,
             // Item 4808: 15974 -> 16178; the capture's mask pass on 15968.
             // Item 4818: 16178 -> 16626; The Senator `3/27` (353) becomes The Monarch
             // (354) on 16177 and `set_type`'s tail gives it supply slot 0.
@@ -2413,14 +2427,16 @@ pub(in crate::diff) mod tests {
             // `get_final_loc`: group 203's `o_angle` 806027264|806027264 on 17073.
             // Item 4853: 17342 -> 17679; `Group::target_opportunity` walks the live member array,
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            "8799 178 collide_frame..play: dest_angle -2147483648|-2117795840, unit_masks 10|1034, orders_x 21336|21240, orders_y 33960|34728",
+            // Item 4859: 17679 -> 18145; a human's `think_peasant` asks `find_repair_spot`
+            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
+            "7921 184 guy: end_time 31|30, cur_anim 0|1",
         ),
         (
             "builds",
-            17686,
-            7151,
-            7151,
-            1,
+            18138,
+            7088,
+            6836,
+            6601,
             // Item 4818: 16271 -> 16340.
             // Item 4822: 16340 -> 16626; `0/2038`'s round of 16334 lands on
             // the City `3/2063`'s near face and takes its last 10 hits.
@@ -2431,14 +2447,16 @@ pub(in crate::diff) mod tests {
             // `gather[k]` (107, 3, 3)|(107, 3, 3) on 17192.
             // Item 4853: 17359 -> 17686; `Group::target_opportunity` walks the live member array,
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            "7026 2069 myhits..launch_frames: up 178|-1",
+            // Item 4859: 17686 -> 18138; a human's `think_peasant` asks `find_repair_spot`
+            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
+            "0 2000 founder: founder 2|0",
         ),
         (
             "ammo",
-            17753,
-            9,
-            9,
-            2,
+            18145,
+            15,
+            12,
+            3,
             // Item 4818: 16265 -> 16334, the sample's first parting.
             // Item 4822: 16334 -> 16627; a building's round at a building is
             // aimed at its near face (`0/2038` on `3/2063`, 16334: `land_x`
@@ -2450,54 +2468,62 @@ pub(in crate::diff) mod tests {
             // 14363|14363, `launch_y` 39450|39450, `sz` 414|414 on 17281.
             // Item 4853: 17343 -> 17753; `Group::target_opportunity` walks the live member array,
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            "1 0 rolling..start_roll_angle: land_x 15428|15429, land_y 38521|38524, dx 1122228528|1122224724",
+            // Item 4859: 17753 -> 18145; a human's `think_peasant` asks `find_repair_spot`
+            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
+            "12 -1 0067ab7e: +0x0 of 0|1: |02",
         ),
         (
             "deaths",
-            17757,
-            148,
-            148,
-            3,
+            18148,
+            128,
+            128,
+            1,
             // Item 4808: 15998 -> 16269, the fall past the first parting closes.
             // Item 4818: 16269 -> 16640.
             // Item 4827: 16640 -> 17275.
             // Item 4831: 17275 -> 17360.
             // Item 4853: 17360 -> 17757; `Group::target_opportunity` walks the live member array,
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            "143 71 first_frame..unit_crew: +0x4 of 71|71: 12000000|11000000",
+            // Item 4859: 17757 -> 18148; a human's `think_peasant` asks `find_repair_spot`
+            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
+            "19 9 first_frame..unit_crew: +0x4 of 71|71: 11000000|12000000",
         ),
         (
             "groups",
-            17760,
-            604,
+            18168,
             610,
             610,
+            1,
             // Item 4818: 16335 -> 16627.
             // Item 4827: 16627 -> 17073.
             // Item 4831: 17073 -> 17344; group 203's `o_angle` agrees on 17073.
             // Item 4853: 17344 -> 17760; `Group::target_opportunity` walks the live member array,
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            "0 0 id..march: army 1|-1, num 1|0, role 328704|0, new_speed 19|0, speed 19|0",
+            // Item 4859: 17760 -> 18168; a human's `think_peasant` asks `find_repair_spot`
+            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
+            "236 194 id..march: facing 0|1",
         ),
         (
             "guys",
-            17680,
-            2673,
-            2673,
+            18145,
+            2701,
+            2701,
             1,
             // Item 4818: 16264 -> 16626.
             // Item 4827: 16626 -> 17223; record 94's `guys.length` 3|3 on 16626.
             // Item 4831: 17223 -> 17343.
             // Item 4853: 17343 -> 17680; `Group::target_opportunity` walks the live member array,
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            "2363 178 guy: x 21336|21360, y 33960|33957, angle -2147483648|990314496, last_angle -2147483648|990314496, des_x 21336|21360, des_y 33960|33957, des_angle -2147483648|990314496, cur_time 95|1, end_time 232|15, last_time 94|0, last_speed 0|24, avg_speed 0|6, cur_anim 1|8, stopped 1|0",
+            // Item 4859: 17680 -> 18145; a human's `think_peasant` asks `find_repair_spot`
+            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
+            "2426 184 guy: end_time 31|30, cur_anim 0|1",
         ),
         (
             "leaders",
-            17680,
-            675,
-            675,
-            1,
+            18138,
+            671,
+            671,
+            8,
             // Item 4808: the first parting, 15968 (world) -> 16177.
             // Item 4812: 16177 -> 16178; leader 0's `0x8000` falls with its
             // marching hero's close. Leader 3's `supply_mark` (+0x434).
@@ -2507,13 +2533,15 @@ pub(in crate::diff) mod tests {
             // Item 4831: 17270 -> 17344.
             // Item 4853: 17344 -> 17680; `Group::target_opportunity` walks the live member array,
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            "407 3 flags: +0x2 of 8|8: 08000000|00000000",
+            // Item 4859: 17680 -> 18138; a human's `think_peasant` asks `find_repair_spot`
+            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
+            "1 0 who..ally_mask: +0x420 of 26914|26914: 00000000|01000000",
         ),
         (
             "cities",
-            17726,
-            89,
-            89,
+            18138,
+            77,
+            77,
             1,
             // Item 4818: 16326 -> 16340.
             // Item 4822: 16340 -> 16741.
@@ -2521,16 +2549,18 @@ pub(in crate::diff) mod tests {
             // Item 4831: 17326 -> 17526.
             // Item 4853: 17526 -> 17726; `Group::target_opportunity` walks the live member array,
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            "87 19 city..ter: free 1|0, busy 1|2",
+            // Item 4859: 17726 -> 18138; a human's `think_peasant` asks `find_repair_spot`
+            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
+            "72 20 city..ter: granary 100|0, lumber_mill 100|0",
         ),
         // Item 4827: goods 16841 leaves the record's window (19207 on the hook).
         // Item 4831: 20252 on the hook.
         (
             "world",
-            17680,
-            7985,
-            7985,
-            1,
+            18138,
+            7989,
+            7989,
+            31,
             // Item 4808: 15968 -> 16270; world range 3624's mask agrees on 15968.
             // Item 4818: 16270 -> 16626.
             // Item 4827: 16626 -> 17224.
@@ -2539,7 +2569,9 @@ pub(in crate::diff) mod tests {
             // disc at (24, 52) on 17236, range 3625 `seen` 0c0c0c0c|0c0c0c0c.
             // Item 4853: 17344 -> 17680; `Group::target_opportunity` walks the live member array,
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            "6766 2667 block.body: +0x16 of 96|96: 1c001c00|00001c00",
+            // Item 4859: 17680 -> 18138; a human's `think_peasant` asks `find_repair_spot`
+            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
+            "2387 2363 cell: +0x1 of 21|21: 02000301|42000301",
         ),
     ];
 }
