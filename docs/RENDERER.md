@@ -8115,7 +8115,9 @@ the tone map's white: 28,836 pixels by 3 or less across the still. One other row
 
 *2026-11-29, Opus 5.5. The ledger: `docs/journal/2026-11-29-item-4844.md`.
 `client` (`main.rs`, `hud.rs`, `world.rs`); the rows
-`RUN1814B_3295_WINDOW_HUD` and `_WORLD`. No `crates/sim` change.*
+`RUN1814B_3295_WINDOW_HUD` and `_WORLD`. No `crates/sim` change. Amended
+by item 4845 (`docs/journal/2026-11-29-item-4845.md`): the cells take the
+press, below.*
 
 **Why.** The client has three compositions (DECISIONS 164 §3). The
 window and `--still` share one, `build` with the HUD's input. The rows
@@ -8140,6 +8142,7 @@ photograph, the rows' still and the window's]`.
 | 1. the debug lines and the resources bar off unless `--debug-lines` | 277,904 | 10,102 | 632, 1,294 |
 | 2. a lobby's fog by default (`fog_default`) | **283,379** | 808,041 | 619, 1,226 |
 | 3. the minimap laid for a `--still` with a HUD (`lay_minimap`) | 283,379 | **826,705** | 619, 1,215 |
+| 4. the boxes the cells take off (item 4845) | **298,797** | 826,705 | 613, 1,215 |
 | the plain boxes off (measured, not built) | 367,470 | 832,665 | 597, 1,215 |
 | the photograph | | | 598, 1,212 |
 
@@ -8165,10 +8168,10 @@ Against the boxes drawn on 3295:
 
 | box | order | a cell in the art at 3295 |
 |---|---|---|
-| `C CITIZEN` | train a Citizen | (0, 0), takes no press |
+| `C CITIZEN` | train a Citizen | (0, 0); since item 4845 the cell's, the box off |
 | `A THE ART OF WAR`, `S SLINGERS` | `TRAIN_KEYS`' fixed rows | none; the capital's options name neither |
 | `CITIZEN 200/1200` | the queue's line (the panel) | the slot's own progress, drawn by the art |
-| `RENAME` | rename the city | (3, 0), takes no press |
+| `RENAME` | rename the city | (3, 0); since item 4845 the cell's, the box off |
 | `DISBAND`, `STANCE`, `INFINITE` | delete, stance, the endless queue | **none** |
 | `GATHER FARM`, `WOOD`, `MINE`, `ALL` | `OPTION_CITY_*_GATHER` (`BuildOut::make_options`) | **none** on the packet's five |
 
@@ -8176,9 +8179,41 @@ The keys still reach the menu's orders (`hud::route` maps a press to its
 key, and the key works with no box). The panel's buttons are the
 mouse's only way in.
 
-**Diff-backed**: the five rows above, against run1814b's photograph.
+**The cells take the press (item 4845).** `frame::bar_cells` places each
+slot `bar_slots` lays at its screen rectangle (the frame's `bar_origin`
+plus the left window's span for the cell), and the window hands them to
+the layer on `View::cells`. `hud::event` asks them before any box: a
+press inside one is `hud::Cell::event`, by the option
+`Options::exec@007188c0` runs. `0x117` is `Rename`; `0x1b` to `0x1d` are
+one case, `do_alarm@0071c3f0` (`Alarm`); `0x33` is `do_gather@0071cf20`,
+which arms a pick whose next press is `picked_spot@00721c40`'s
+`OPTION_GATHER` arm (`Input::picked_gather`); a typed slot is the panel's
+`Train` (cases `0x2f`, `0x30` and `0x32` share one arm). A greyed cell
+orders nothing and does not reach the world. On run1814b's 3295 each of
+the capital's five mints what its box mints, command for command and
+byte for byte (`frame::tests::the_cells_take_the_boxes_press_on_run1814b`):
+
+| cell | the press | against |
+|---|---|---|
+| (3, 0) rename | `RenameCity { o: 2000, name }` after the line | the `RENAME` box |
+| (0, 0) Citizen | `Group [2000]`, `QueueUp { unit: 50, num: 1 }` | the `C` row and the roster's button |
+| (4, 0) alarm | `Group [2000]`, `Alarm` | `Event::Alarm` (no box gave it) |
+| (3, 3) gather | a pick; then `GatherPoint { 4393, 32041, action 0 }` at (960, 700) | the right press on the same pixel |
+| (0, 3) upgrade, greyed | nothing; the selection stands | with no cells, the `C` box covered it |
+
+The boxes whose order a cell lays are then not drawn and not pressed
+(`hud::menu_beside`, `roster_beside`, `rename_beside`). `DISBAND`,
+`STANCE`, `INFINITE`, the menu's `A` and `S` rows and the city's four
+gathers stay: no cell among the capital's five lays their orders. The
+panel's `CITIZEN 200/1200` line is no press and stays too.
+
+**Diff-backed**: the six rows above, against run1814b's photograph.
 **Read alone**: that a lobby's reveal is never the display's (from the
-skip condition, §3.32.1; no lobby capture has set it).
+skip condition, §3.32.1; no lobby capture has set it). The gather pick's
+arm (item 4845): its unit arm writes the object `find_target` returned,
+`(o, who)`, where the right press's arm writes vtable `+0xe4`'s
+`(captain, who)`; and its `add_to_end` is `placing_gather_points`. No
+capture has pressed the cell.
 
 **Not established.**
 - Where the original puts `DISBAND`, `STANCE`, `INFINITE` and the
@@ -8186,6 +8221,10 @@ skip condition, §3.32.1; no lobby capture has set it).
   packet's five options for the capital on 3295.
 - Whether the fog's transition (`inc_fog_time`) differs on the window's
   first frames. The row is drawn once, on a settled sight.
+- What `do_gather`'s `param_1 != 0` arm is (item 4845): it picks the
+  spot at once at the mouse's stroke. A cell's press is taken as 0.
+- Whether a press on the bar's art outside a laid cell reaches the world
+  in the original (item 4845). Ours still does (4845a).
 
 ## 7. What is not established, and what needs Ramon's word
 

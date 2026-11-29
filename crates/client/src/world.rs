@@ -437,6 +437,10 @@ pub struct World {
     fog_ramp: Option<std::sync::Arc<render::silhouette::Mips>>,
     /// The fog mesh as laid: the terrain's version, the plane, the mesh.
     fog_laid: Option<(u32, Vec<u8>, std::sync::Arc<TexturedMesh>)>,
+    /// [`World::fog_plane`] as last read: the frame, the viewer, the plane
+    /// (item 4844). The trees' greys and the fog's mesh both read it each
+    /// frame, and `Sim::observe_fog` tests three predicates on every cell.
+    fog_read: std::sync::Mutex<Option<(i64, sim::Player, Vec<u8>)>>,
     /// Moves each time the fog mesh is laid again.
     pub fog_version: u32,
     /// The switch the edge was laid at, `None` until laid on this terrain.
@@ -1503,6 +1507,7 @@ impl World {
             fog: None,
             fog_ramp,
             fog_laid: None,
+            fog_read: std::sync::Mutex::new(None),
             fog_version: 0,
             edge_laid: None,
             surf: true,
@@ -1515,7 +1520,17 @@ impl World {
     /// [`World::fog`]'s plane this frame ([`sim::Sim::observe_fog`]), or
     /// `None` with no fog drawn.
     pub fn fog_plane(&self) -> Option<Vec<u8>> {
-        self.runner.sim().observe_fog(self.fog?)
+        let who = self.fog?;
+        let frame = self.runner.frame();
+        let mut read = self.fog_read.lock().unwrap();
+        if let Some((f, p, plane)) = read.as_ref()
+            && (*f, *p) == (frame, who)
+        {
+            return Some(plane.clone());
+        }
+        let plane = self.runner.sim().observe_fog(who)?;
+        *read = Some((frame, who, plane.clone()));
+        Some(plane)
     }
 
     /// **The main view's fog mesh** (item 4624, [`crate::minimap::fog::mesh`])

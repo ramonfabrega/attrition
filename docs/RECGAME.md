@@ -1981,7 +1981,7 @@ Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579
 
 ### 13.2 Row 53
 
-→ 3713 by 4660 → … → 5511 by 4757 → 5646 by 4789 → 6332 by 4812 → 6398 by 4832 → 6751 by 4836 → 10758 by 4842, open (COLLISION §3.3, §27; AI §259.1, §138.7; COMBAT §17.8, §39.4, §22.7, §46.1).
+→ 3713 by 4660 → … → 6751 by 4836 → 10758 by 4842 → 11773 by 4846, open (COLLISION §3.3, §27; AI §259.1, §138.7; COMBAT §17.8, §39.4, §22.7, §46.1; MOVEMENT, the crew).
 
 ### 13.3 Row 93
 
@@ -2004,7 +2004,7 @@ leaves standing because its end has closed (theirs keeps it; ours drops it).
 
 ### 13.5 Row 133
 
-Open: groups and units on 5189. run1797, *diff-backed*.
+Open: leaders on 5603. run1797, *diff-backed*.
 
 **Items 4597 to 4620**: units → 2376, builds → 2432, ammo → 2408, leaders → 2413, cities → 2448 (GROUPS, COMBAT
 §84, a Temple's close, two walks by `o`).
@@ -2013,9 +2013,9 @@ Open: groups and units on 5189. run1797, *diff-backed*.
 
 **Item 4632**: units → 2543, `Unit::fight`'s emplaced latch takes the head order's `0x10`.
 
-**Items 4691 to 4786**: units → 3628 → … → 4583 → 4892 → 5189, deaths → 4103, ammo → 4103 (`FILTER_COMBAT`, ARMY
-§13, MERCHANT §2.2; air refusal, COMBAT §66.8; Bribe, §90, §91; `local_20`, ORDERS §34.6; scorch, COMBAT §42.1; `z`,
-§46.1; pivots, §55.3; wonder clock, AI §69.7; COSTS; COMBAT §60.7).
+**Items 4691 to 4823**: units → 3628 → … → 5189 → 5757, leaders → 5603 (`FILTER_COMBAT`, ARMY §13, MERCHANT
+§2.2; air refusal, COMBAT §66.8; Bribe, §90, §91; `local_20`, ORDERS §34.6; scorch, COMBAT §42.1; `z`, §46.1;
+pivots, §55.3; wonder clock, AI §69.7; COSTS; COMBAT §60.7; siege retarget, ARMY §18).
 
 ## 14. Parity held out, seventh: rows 8 to 148, the human ordering through the game, to 12,000 (item 4600)
 
