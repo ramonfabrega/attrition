@@ -356,6 +356,11 @@ impl Sim {
             // CEO arm, `update_ceo_position(its tile, -1)`, as `board`'s.
             let here = self.units[f].pos.tile();
             self.update_ceo_position(f, Some(here), None);
+            // Guy 0's point, where its disc stood: the scholar seating's
+            // `move_unit` below starts from it.
+            let figure = self.units[f]
+                .coll_at
+                .unwrap_or(self.units[f].movement.body.pos);
             // `Object::remove_from_world`: off the map is out of both
             // collision indices (`docs/COLLISION.md` §2, §3).
             self.coll_remove(f);
@@ -387,6 +392,19 @@ impl Sim {
                 let host = self.buildings[b].pos;
                 self.mark(crate::units::anim::SITE_GO_INSIDE);
                 self.set_new_location(f, host, true);
+                // **The seating paints the scholar's disc at its host**
+                // (item 4829, `docs/COLLISION.md` §25.1): the snap reaches
+                // `Guy::set_new_location@005d86f0`, whose `move_unit(old,
+                // host)` is gated on the domain, `guy_num < squad_size` and
+                // a unit-cell change, never on the unit being on the map.
+                // `remove_from_world` has just cleared the old disc, so the
+                // clear pass finds nothing and the set pass leaves the host
+                // disc in the grid, owned by no one, until `come_out`'s
+                // `add_to_world` paints it again and moves it off. Row 93's
+                // Scholar `1/109` (TI 52, land) goes into University
+                // `1/2050` on run1799's 8180, and theirs' world record 1416
+                // holds the 3×3 at unit cells (585..587, 377..379).
+                self.coll_move(f, figure, host);
                 self.unit_set_angle_as(f, crate::movement::Angle(0), true);
                 self.set_anim(f, crate::units::anim::DEFAULT, true, true);
             }

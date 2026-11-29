@@ -11042,6 +11042,54 @@ fn a_scholar_is_seated_facing_north_on_its_frame() {
     );
 }
 
+/// **A scholar's seating paints its disc at its host** (item 4829,
+/// `docs/COLLISION.md` §25.1): `Unit::go_inside@0061a2e0:84`'s
+/// `set_new_location(host, 1, 1)` reaches `Guy::set_new_location@005d86f0`,
+/// whose `CollCheck::move_unit(old, host)` asks no on-map test, so the bits
+/// `remove_from_world` cleared at the old point stay clear and the host's
+/// disc is set. Row 93's Scholar `1/109` (TI 52) into University `1/2050` on
+/// run1799's 8180: theirs' world record 1416 holds the 3×3 round unit cell
+/// (586, 378), ours held nothing. Any other unit going in paints nothing.
+///
+/// Made to fail with the seating's `coll_move` dropped from `Sim::go_inside`.
+#[test]
+fn a_scholar_seated_on_its_host_paints_its_disc_there() {
+    use crate::movement::collide::ucell;
+    let seat = |scholar: bool| {
+        let (mut sim, t, _, militia) = alarm_sim();
+        let (b, _) = city_at(&mut sim, &t, 0, 32, 32);
+        if scholar {
+            sim.tables.unit_types[militia].worker = crate::orders::Worker::Scholar;
+        }
+        sim.tables.unit_types[militia].combat.block_radius = 48;
+        let m = sim.init_unit(0, militia, tile_pos(36, 36));
+        let size = sim.coll_size(m);
+        assert!(size > 0, "the fixture's unit occupies the grid");
+        let old = ucell(sim.units[m].pos);
+        assert!(
+            sim.movement.coll.get(old.x, old.y),
+            "painted where it stands"
+        );
+        sim.go_inside(m, b);
+        let host = ucell(sim.buildings[b].pos);
+        let disc = |c: crate::Pos| {
+            let mut n = 0;
+            for dy in -size..=size {
+                for dx in -size..=size {
+                    n += i32::from(sim.movement.coll.get(c.x + dx, c.y + dy));
+                }
+            }
+            n
+        };
+        (disc(old), disc(host), (2 * size + 1) * (2 * size + 1))
+    };
+    let (old, host, full) = seat(true);
+    assert_eq!(old, 0, "the old disc is cleared");
+    assert_eq!(host, full, "the scholar's disc stands whole at its host");
+    let (old, host, _) = seat(false);
+    assert_eq!((old, host), (0, 0), "a militia going in paints nothing");
+}
+
 /// **A unit comes out facing its heading** (item 4751, `docs/RECGAME.md`
 /// §14.4): `Unit::come_out@00617c10:518`'s `set_new_location(spot, 1, 1)`
 /// hands `param_4` to `Guy::set_angle(guy, +0x50, 1)@005d9010` on each
