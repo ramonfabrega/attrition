@@ -265,8 +265,7 @@ impl Sim {
     /// group 131 on a `MOVE_TO`, where this crate added an `ATTACK`.
     ///
     /// A building attacker is not taken: what a `BuildData` holds at
-    /// `+0x218` is not read (SEAM, no capture strikes a land unit from a
-    /// sea building).
+    /// `+0x218` is not read (SEAM).
     pub(super) fn step_away_from_sea(&mut self, r: usize, attacker: Obj) -> bool {
         use crate::territory::attrition::Domain;
         let Obj::Unit(a) = attacker else {
