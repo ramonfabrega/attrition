@@ -260,7 +260,7 @@ impl Sim {
         for slot in 1..MAKE_SLOTS {
             let m = self.ai.ai[w].make_list.list[slot];
             if probe {
-                eprintln!("PROBEMAKE f{} who={who} at slot {slot}: t {} val {} city {} can_pay {}", self.frame, m.t, m.val, m.city, self.can_pay_slot(who, &m));
+                eprintln!("PROBEMAKE f{} who={who} at slot {slot}: t {} val {} city {} can_pay {} bucket {:?} escrow {:?} cost {:?}", self.frame, m.t, m.val, m.city, self.can_pay_slot(who, &m), self.economy.ledgers[w].bucket, self.economy.ledgers[w].escrow, self.make_cost(who, m.t));
             }
             if m.t < 0 || m.val == 0 {
                 continue;
