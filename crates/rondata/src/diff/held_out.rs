@@ -19500,17 +19500,18 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // `find_melee_target`'s no-find, and a fire-on-the-move type's
         // pivots reset on it: `2/64` drops the helicopter `1/50` on tick
         // 5756, `des_turret_angles[0]` ours 602756353 -> 0, theirs 0):
-        // units and guys 6,084 -> 6,085 (whole). The first parting is
-        // builds and leaders on 5758: record 2003's queue `cost`.
+        // units and guys 6,084 -> 6,085 (whole). Item 4857 (`get_cost`'s
+        // trainer arm, `:313`-`:319`: Angkor Wat takes `ANGKOR_SHIPS` off a
+        // Barracks, Stable or Auto Plant unit before the ramp; who=2's
+        // Angkor `2/2014` completes on 5603, and on 5758 record 2003's
+        // Flamethrower `queue[k].cost` ours 178/133 -> 158/118, theirs
+        // 158/118, run1859's packet carrying 60 into the ramp): builds and
+        // leaders 5,758 -> 6,085 (first 5758 -> none). **Whole**, twelve
+        // lines to the original's end 6,084.
         moved: Some(Score {
             states: 6085,
-            agreed: [
-                6085, 5758, 6085, 6085, 6085, 6085, 6085, 5758, 6085, 6085, 6085, 6085,
-            ],
-            first: &[
-                ("builds", (5758, Some(1645743039), 3890088685)),
-                ("leaders", (5758, Some(3913694632), 2733981306)),
-            ],
+            agreed: [6085; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -19539,9 +19540,11 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
 /// were made): 3 -> 4. Item 4616 made row 13 whole to 12,000 (the
 /// probe marks the Farm seen before it attacks): 4 -> 5. Item 4848 made
 /// row 53 whole to 12,000 (a damaged unit at home with its heal clock
-/// running stays out of the army): 5 -> 6.
+/// running stays out of the army): 5 -> 6. Item 4857 made row 133 whole
+/// to the original's end 6,084 (Angkor Wat's quarter off a Barracks
+/// unit): 6 -> 7.
 #[cfg(test)]
-pub(crate) const HELD_OUT_SIXTH_LINE: (usize, usize) = (6, 8);
+pub(crate) const HELD_OUT_SIXTH_LINE: (usize, usize) = (7, 8);
 
 /// The sixth battery (item 4566): three seats, a team and a scripted human
 /// a row, recorded to [`SIXTH_FRAMES`].

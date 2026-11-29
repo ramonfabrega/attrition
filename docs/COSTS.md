@@ -542,8 +542,18 @@ shape carries no information and the predicates do:
   Only the Space Program is diff-backed: the Aztecs' Silo queues an ICBM on
   run1147b's 4383 at 872 knowledge and 942 oil, `(750 × 50 % × 95 % + 525)
   × 99 %`. The sea and Aluminium steps rest on the reading and a unit test.
-  The nested land-unit `ANGKOR_SHIPS` inside Terra Cotta's clause is not
-  built.
+  **The nested land-unit `ANGKOR_SHIPS` inside Terra Cotta's clause is built
+  and diff-backed, item 4857** (`Sim::trainer_wonder_discounts`,
+  `Modifiers::trainer_wonders`; `docs/RECGAME.md` §13.5): listing
+  `0x664a00`..`0x664a77`, a trainer (`+0x40`) equal to `0x1ab`, `0x1ac` or
+  `0x1ad` takes `TERRA_COTTA_COST` (`constants +0x460`, no wonder test) and
+  then `ANGKOR_SHIPS` (`+0x4d8`) on `has_wonder(0x217)`, each its own
+  truncating step after the nation arms and before Horses and Rubber, ahead
+  of the research fork. run1859's packet at 5757 carries Iroquois `2/2003`'s
+  Flamethrower food base into the ramp as 60 under a cap of 100, so run1797's
+  5758 prices it 158/118, `(60 + 100, 45 + 75) × 99/100`, where this crate
+  charged 178/133. Ours' Terra Cotta step is held as 0 and is not diff-backed
+  at any other value.
 - **Rare resources that are not.** Salt on barracks units does not read
   `SALT_BARRACKS_COST`, which ships as 15%. The code multiplies by a literal
   nine tenths, so Salt is worth 10% and the constant is decoration. **Built
@@ -1202,7 +1212,7 @@ bucket rows, and by the word (11582 → 12794). The tail's other nations'
 arms (~~Mongol stable~~ (built, item 4159r14; see "A Mongol Stable unit costs a tenth less"), Japanese barracks and ships, ~~German submarines~~
 (built, item 2974, `docs/AI.md` §242),
 American aircraft, British anti-air, Nubian merchants, Russian spies,
-Roman legions, Terra Cotta, Angkor ships) are read but not carried.
+Roman legions, ~~Terra Cotta, Angkor ships~~ (built, item 4857; see "Wonders")) are read but not carried.
 
 ## A Mongol Stable unit costs a tenth less
 
@@ -1531,11 +1541,12 @@ a capture has one.
   held or researching (the priced one itself when queued) and scales by `((RAMP_FINAL × 8n) / 8 + 100) / 100`. run1797's
   who=1 holds the Missile Shield on 4582 and now prices Artificial Intelligence at 4950 timber, as theirs; row 133's
   leaders still part on 4583 (51 sell passes against 45). Not diff-backed alone: no dumped field prints a price.
-- **A Barracks line priced below its capped ramp** (item 4855): run1797's who=2 (Iroquois) queues the Flamethrower
+- ~~**A Barracks line priced below its capped ramp** (item 4855): run1797's who=2 (Iroquois) queues the Flamethrower
   (131) and the Anti-Tank Missile (141) at 158f/118m on 5758 and 5958, where its earlier queues (5161) and this
   crate's price are 178/133, `(80 + 100) × 99/100` and `(60 + 75) × 99/100` under the 125 % military cap. The
   Assault Infantry (104) agrees at the capped 178/155 on the same state. Theirs fits `(160, 120) × 99/100`. The
-  term is unread: run1856's packet (5188) prices 131 at 178/133.
+  term is unread: run1856's packet (5188) prices 131 at 178/133.~~ **Closed by item 4857**: Angkor Wat's trainer
+  arm (see "Wonders"). who=2's Angkor `2/2014` completes on 5603; the 104 entries were queued before it.
 
 ---
 
