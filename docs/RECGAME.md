@@ -1985,7 +1985,7 @@ Open: units, builds, groups and guys part on 7675. run1788 holds sums (item 4579
 
 ### 13.3 Row 93
 
-2686 → 2965 by 4590 → … → 4839 by 4793 → 6058 by 4804 → 6651 by 4805 → 7443 by 4809 (builds) → 7888 by 4814 (leaders) → 8180 by 4817 (world) → 8432 by 4829 → 8488 by 4833 (units), open (ORDERS §6.9.2; COMBAT §94, §93, §92, §68.1, §47.2; COLLISION §25.1, §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
+2686 → 2965 by 4590 → … → 6651 by 4805 → 7443 by 4809 (builds) → 7888 by 4814 (leaders) → 8180 by 4817 (world) → 8432 by 4829 → 8488 by 4833 (units) → 9235 by 4837 (world), open (ORDERS §6.9.2; COMBAT §95, §94, §93, §92, §68.1, §47.2; COLLISION §25.1, §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
 
 ### 13.4 Row 113
 
@@ -2118,7 +2118,7 @@ Whole, 12,001 states (4824; older: 4820, 4815, 4806, 4802, 4794, 4791, 4615, 475
 
 ### 14.4 Row 88
 
-Open: world, 4885 (item 4756). run1846 is the row's whole take, every line but walls to 12,000; run1808
+Open: 4953 (items 4822, 4828). run1846 is the row's whole take, every line but walls to 12,000; run1808
 holds sums. Stories: journals.
 
 **Item 4614**, diff-backed by run1815's ranges:

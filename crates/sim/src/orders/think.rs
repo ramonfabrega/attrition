@@ -445,7 +445,9 @@ impl Sim {
     /// packet, entered directly: `add_attack_order(4, 0, …)` from
     /// `find_melee_target+0x1c5`, and no `find_nearby_target` at all).
     ///
-    /// The search's own add is the one this arm always had, `QUEUE_FIRST`.
+    /// The search's own add is `find_nearby_target`'s queue choice
+    /// ([`Self::nearby_add`]; item 4837, `docs/COMBAT.md` §95), not the
+    /// fixed `QUEUE_FIRST` this arm carried until then.
     pub(crate) fn find_melee_target_added(&mut self, u: usize) -> Option<Obj> {
         self.find_melee_target_added_in(u, -1)
     }
@@ -468,19 +470,20 @@ impl Sim {
                     return Some(t);
                 }
                 let t = self.find_melee_target(u, range)?;
-                self.nearby_normalize(u);
-                let mandatory = self.nearby_siege_city(u, t);
-                if self.nearby_add_refuses_air(u, t) {
-                    return None;
-                }
-                // A guard's attack-move leg goes under the find
-                // ([`Self::nearby_add`]'s `local_2c`); every other head
-                // keeps the `QUEUE_FIRST` this arm always had.
-                if self.guard_activity(u).is_some() && self.order_type(u) == index::ATTACK_TO {
-                    self.kill_current_order(u);
-                }
-                self.add_attack_order(u, t, QueuePos::First, mandatory, false);
-                Some(t)
+                // **`find_nearby_target`'s own add** (`00648da0:545`–`606`,
+                // item 4837, `docs/COMBAT.md` §95): both callers pass the
+                // add flag (`find_melee_target(…, 0, 1, 0)`'s fourth
+                // argument is the search's third), so the queue is
+                // [`Self::nearby_add`]'s choice — a guard's `ATTACK_TO`
+                // killed under `QUEUE_FIRST`; `QUEUE_FIRST` under an
+                // attack-move or a `DEFENSIVE` stance; **`QUEUE_NEW`, which
+                // clears the path, for every other** — and a
+                // `GROUP_ATTACK_TO` head hands the find to its group. Row
+                // 93's Howitzer `2/117` (TI 271, land) on 8488: its
+                // attack-move died at its last node that frame, a round
+                // landing on a member hands it `1/104`, and theirs' path
+                // reads 0 where a `QUEUE_FIRST` add kept the sidestep node.
+                self.nearby_add(u, t).then_some(t)
             }
         }
     }
