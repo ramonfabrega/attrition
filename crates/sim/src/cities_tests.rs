@@ -5273,6 +5273,67 @@ fn valid_target_on_a_city_at_its_ceiling_is_a_capture_attempt() {
     );
 }
 
+/// **A follower bumped by an enemy takes its captain's city at its
+/// ceiling** (item 4856, `docs/COLLISION.md` §6 step 3, `docs/RECGAME.md`
+/// §14.4): the enemy ladder's arm C asks the captain's target order
+/// `target_exists` and `ObjectData::is_in_range@00648d70`
+/// (`resolve_unit_collision@005f9d30:205`–`:212`), the slot and never the
+/// health, so a city with `damage` at `hits` is still the target the
+/// follower queues first, with its walk and its own attack dropped. Row
+/// 88's 4953 (run1846): who=2's Elite Javelineers `2/140` (TI 84), a
+/// follower of `2/84`, bumps the Pikemen `1/36` on its way to the
+/// Trebuchet `1/61` and attacks `1/2054` (health 0) on 4954 in theirs.
+#[test]
+fn a_follower_bumped_by_an_enemy_takes_its_captains_city_at_its_ceiling() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (b, _) = city_at(&mut sim, &t, 1, 32, 32);
+    let bd = &mut sim.buildings[b];
+    bd.damage = bd.hits;
+    bd.sync_health();
+    let ty = sim.add_unit_type(UnitType {
+        hits: 100,
+        combat: combat::Profile {
+            attack: 15,
+            max_range: 6,
+            uber_size: 1,
+            block_radius: 48,
+            big_radius: 48,
+            combat_role: true,
+            ..combat::Profile::default()
+        },
+        ..UnitType::default()
+    });
+    let city = Obj::Building(b);
+    let cap = spawn(&mut sim, 0, ty, tile_pos(38, 31));
+    sim.units[cap].captain = true;
+    sim.add_attack_order(cap, city, crate::orders::QueuePos::New, false, false);
+    let f = spawn(&mut sim, 0, ty, tile_pos(38, 33));
+    sim.units[f].o_up = Some(cap);
+    let far = spawn(&mut sim, 1, ty, tile_pos(60, 60));
+    let bump = spawn(&mut sim, 1, ty, tile_pos(39, 33));
+    for u in [cap, f, far, bump] {
+        sim.units[u].on_map = true;
+    }
+    assert!(!sim.is_in_range(Obj::Unit(f), city), "the health term refuses it");
+    assert!(sim.is_in_range_struck(Obj::Unit(f), city), "the slot keeps it");
+    sim.add_attack_order(f, Obj::Unit(far), crate::orders::QueuePos::New, false, false);
+    sim.add_move_order(
+        f,
+        tile_pos(50, 50),
+        crate::orders::MoveKind::MoveTo,
+        crate::orders::QueuePos::First,
+        false,
+    );
+    assert_eq!(sim.units[f].orders.len(), 2);
+    sim.units[f].collide_o = sim.units[bump].index;
+    sim.units[f].collide_who = 1;
+    sim.resolve_unit_collision(f);
+    assert_eq!(sim.units[f].combat.target, Some(city), "{:?}", sim.units[f].orders);
+    assert_eq!(sim.units[f].orders.len(), 1, "{:?}", sim.units[f].orders);
+    assert_eq!(sim.units[f].collide, 0, "no count");
+}
+
 /// **A packed engine unpacks on a city at its ceiling** (item 2864,
 /// `docs/AI.md` §238): `do_attack`'s in-range test is
 /// `fight@005fd4d0:482`'s eight-argument `is_in_range@006486b0`, whose

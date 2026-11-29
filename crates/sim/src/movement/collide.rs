@@ -3302,17 +3302,7 @@ impl Sim {
             let Some(t) = self.units[cap].combat.target else {
                 return false;
             };
-            // **The slot, never the health** (item 4856, `docs/COLLISION.md`
-            // §6, `docs/RECGAME.md` §14.4): `:205`–`:212` ask the captain's
-            // target order `target_exists` (vslot `+4`: `ox`/`whom`
-            // non-negative, the slot's `flags & 1`, the uid) and then
-            // `ObjectData::is_in_range@00648d70`, whose head is the slot
-            // test alone. A city at its ceiling (health 0) is still taken:
-            // row 88's 4953 (run1846), who=2's Elite Javelineers `2/140`
-            // (TI 84, land), a follower of `2/84`, bumps the Pikemen `1/36`
-            // and queues its captain's `1/2054` (health 0) first in theirs,
-            // where [`Sim::active`]'s health term refused it here.
-            if !self.slot_live(t) || !self.is_in_range_struck(Obj::Unit(u), t) {
+            if !self.is_in_range_struck(Obj::Unit(u), t) {
                 return false;
             }
             self.repath(u);
@@ -3405,16 +3395,16 @@ impl Sim {
         //   group order sets `collide = 1` and stops; anything else forgets
         //   the collider and kills the current order.
         // - **B** (`:176-187`): my attack's target exists and is in range
-        //   from where I stand (the listing at `005f9eb2` pushes the
-        //   `get_target_order`'s `ox`/`whom` and a zero, so the margin arm
-        //   is off). The current order is killed, so the move under the
-        //   attack is dropped where the unit stands and the attack fights
-        //   next frame. `collide_o`/`collide_who` keep the collider.
+        //   from here by `is_in_range@00648d70`, the slot and never the
+        //   health (item 4856: a city at its ceiling is in range; `005f9eb2`
+        //   pushes `ox`/`whom` and a zero, so the margin arm is off). The
+        //   current order is killed; the attack fights next frame.
+        //   `collide_o`/`collide_who` keep the collider.
         //
         // - **C** (`:189-252`, `docs/COLLISION.md` §14): the attack is
         //   not mandatory, the current order is not a group's, and the
-        //   collider's player is an enemy. A follower takes its
-        //   captain's attack target when it can strike it from here; a
+        //   collider's player is an enemy. A follower takes its captain's
+        //   target when it can strike it from here (the slot, as B); a
         //   captain re-searches from where it stands while its leader's
         //   `retargets` is under ten, and past that takes the collider
         //   unless it is siege.
@@ -3439,10 +3429,7 @@ impl Sim {
                 self.kill_current_order(u);
                 return;
             }
-            // `is_in_range@00648d70`, the slot form, as arm C's follower
-            // asks it (item 4856): no health term.
             if let Some(t) = target
-                && self.slot_live(t)
                 && self.is_in_range_struck(Obj::Unit(u), t)
             {
                 self.kill_current_order(u);
