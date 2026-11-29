@@ -217,6 +217,11 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// and `sz` apart), so the row's leaf is a piece with no launch row (item
 /// 4820). Row 88 enters `dead_zone_projection` once, on 11660, 6,770 past
 /// its own parting on 4890.
+/// **None on any battery** (item 4820): piece 6348's three launch rows,
+/// the Armed Merchant's packed figure, take row 48's nine rounds, and its
+/// first parting moves 11517 -> 11624 (units and builds, who=0's Citizen
+/// and its building's `gather_from`). Row 48 enters seven hooks, all
+/// before 11624, none on it.
 const FALLBACK: [(&str, &[(usize, u64)]); 7] = [
     ("first", &[]),
     ("second", &[]),
@@ -224,7 +229,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 7] = [
     ("fourth", &[]),
     ("fifth", &[]),
     ("sixth", &[]),
-    ("seventh", &[(48, 9)]),
+    ("seventh", &[]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {

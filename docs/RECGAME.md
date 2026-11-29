@@ -2108,7 +2108,7 @@ On 4167 ammo range 1, record 0 is who=2's `2/50`, an Infantry (TI 102, land) on 
 
 ### 14.3 Row 48
 
-Open: ammo 11517 (~~10438~~ 4815, ~~10399~~ 4806, ~~9846~~ 4802, ~~8641~~ 4794; older: 4791, 4615, 4759).
+Open: units 11624 (~~11517~~ 4820; older: 4815, 4806, 4802, 4794, 4791, 4615, 4759).
 
 ### 14.4 Row 88
 
@@ -2264,7 +2264,7 @@ it, *neither* otherwise.
 | `Game` +0x554..+0x6e4 run state | 400 | 1 | constant | **yes** (§16.1) |
 | semaphore (`bits` and mask) | 4 + 32 | 1 | constant | **yes** (§16.1) |
 | rules marker | 1 | 1 (`92`) | constant | **yes** (§16.1) |
-| Types stretch | 500,334 | 2 | a function of `STARTING_TECHNOLOGY` (option 16): 3 at 3, 45 at 0 | the bonuses, the spells and the item, 20,636 (§16.2, §16.3) |
+| Types stretch | 500,334 | 2 | a function of `STARTING_TECHNOLOGY` (option 16): 3 at 3, 45 at 0 | ~~the bonuses, the spells and the item, 20,636~~ all but units and builds, 58,101 (§16.2–§16.5) |
 | `Constants` +0x00..+0xd40 (and its 4-byte re-walk) | 3,396 | 1 | constant | **yes** (§16.1) |
 | combat table, 493 × 493 | 486,098 | 1 | constant | **yes, 243,049 of 243,049 cells** (`Loaded::table`) |
 | 24 tribes with their markers | 34,392 | 1 | constant | **yes** (§16.1) |
@@ -2276,18 +2276,16 @@ diff-backed today: the install's composition (`docs/COMBAT.md` §5) equals
 the recordings' cell for cell, seen red with one cell bent.
 
 **What the build costs.** The rules section is 1,024,221 bytes on the wire,
-and the install builds 486,098 of them (47 %) today. What is left:
+~~and the install builds 486,098 of them (47 %) today. What is left:~~
+and the install builds all but the units and builds (item 4825: 582,427 of
+the 1,024,660 lent, §16.1–§16.5).
 
-- the 440 engine bytes (markers, run state, semaphore): constant on two
-  builds, but the run state is still opaque, and naming its fields is a
-  reading of `Game` +0x554..+0x6e4;
-- `Constants`: the loaded `Tuning` block, 848 dwords, from `rules.xml`
-  through the PDB's layout (each field's scale is the loader's, §4.2 step 3);
-- the 24 `Tribe` bodies, 0x598 bytes each, from the tribe data;
+- ~~the 440 engine bytes (markers, run state, semaphore): constant on two builds, but the run state is still opaque, and naming its fields is a reading of `Game` +0x554..+0x6e4;~~ §16.1
+- ~~`Constants`: the loaded `Tuning` block, 848 dwords, from `rules.xml` through the PDB's layout (each field's scale is the loader's, §4.2 step 3);~~ §16.1
+- ~~the 24 `Tribe` bodies, 0x598 bytes each, from the tribe data;~~ §16.1
 - **the Types stretch, 49 % of the section on its own**: 806 records of
   loaded type objects, one per class's own `walk_rules_data`, with no class
-  discriminator on the wire (§4.2 step 2). Writing it means rebuilding
-  every loaded field of every type in the loader's construction order.
+  discriminator on the wire (§4.2 step 2). ~~Writing it means rebuilding every loaded field of every type in the loader's construction order.~~ Left: the units (398,434) and builds (43,799).
 
 `rules.dat` at the install root (`docs/FORMATS.md`, unidentified until now)
 is not a way round it. It opens with the rules marker `92` and aligns with
@@ -2484,18 +2482,19 @@ prints the constructor's members as `_padding_`, so the listing settles
 them. Seen red: with `support_cost` at −1 too, 0 of 48, +0xfc ours `0xff`
 and theirs `0x00`.
 
-~~**The techs, next** (looked at, not built).~~ Read and built: §16.4. **The goods** go through `GoodType` over the same
-`ObjectType` defaults the item takes, plus a 68-byte tail.
+~~**The techs, next** (looked at, not built).~~ Read and built: §16.4. ~~**The goods** go through `GoodType` over the same `ObjectType` defaults the item takes, plus a 68-byte tail.~~ Built: §16.5.
 
 **Diff-backed**: the spells' and the item's bytes, on 48 of 48.
 **Not established**: the decompile prints `unit_key`'s loop bound as
 `0x192`, not `0x19e`. No spell names one of the twelve units in between,
 so the diff cannot tell, and the listing was not read.
 
-### 16.4 The techs, all but `ai` (item 4816, 2026-11-28)
+### 16.4 The techs (items 4816 and 4821, 2026-11-28)
 
-**Equal on 48 of 48 outside `ai[11]`**, which parts on all 85
-(`the_techs_part_only_on_ai`). The counter is unmoved: a class counts whole.
+**Equal on 48 of 48, `ai[11]` included** (item 4821): `ai` parts on 0 of 85
+techs (`the_techs_part_only_on_ai`, `TECHS_AI_PARTED` 85 → 0), so the class
+counts whole and **`rules bytes from the install` moves 544,962 → 565,735 of
+1,024,660** (+20,773). Item 4816 built everything but `ai`.
 `rules_section::techs` follows `Types::init@00669cc0`'s writers:
 `TechType::init@0066c7b0` over `techrules.xml` (it zeroes `ai` and
 `leader_off`; `display_name` is `NAME`); then `alternatenames.xml`'s 28
@@ -2506,7 +2505,20 @@ and `cat` to 3, or for an epoch tech its line `(index − 0x227) / 7` mapped
 ours 3 and theirs 2. `leader_off`'s only other writer is
 `TechType::set_disabled`, reached from scenarios alone.
 
-**Not built**: `TechType::compute_ai_values@0066cdc0`'s sums over units,
-buildings, techs, goods, spells and bonuses, carried into the preqs by
-`add_preq_ai`. Its terms and the value diff are in the item's journal.
-**Diff-backed**: every byte but `ai`.
+~~**Not built**: `compute_ai_values`' sums.~~ **Built (item 4821)**:
+`ai` is `Loaded::tree`'s, from the loader's
+`sim::ai::ai_load::compute_ai_values` (`docs/AI.md` §2.14), on
+`Setup::STANDARD`. Seen red: `0x227`'s `ai[10]` +1 parts 1 of 85. The PDB's
+field names are in the item's journal. **Diff-backed**: every byte.
+
+### 16.5 The goods (item 4825, 2026-11-29)
+
+**Equal on 48 of 48: `rules bytes from the install` 565,735 → 582,427**
+(+16,692). `rules_section::goods`: `GoodType::GoodType@0066ff80` zeroes the
+tail over §16.3's object defaults, and `GoodType::init@0066ea20` reads
+`resourcerules.xml` twice (the fields, by tag, in the item's journal). The
+tail is `GoodTypeData` +0x2b4..+0x2f8, named by the PDB. A basic resource's
+rates are `String::fraction(…, 0x100)`. `largest_gather` is
+`Lands::init`'s, on goods 0..6 alone: `sim::world::largest_gather`'s 1
+there, 0 on the rares. Seen red: 0 there parts 0 of 48, tail +0x38 ours 0
+theirs 1. **Diff-backed**: every byte.
