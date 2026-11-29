@@ -170,6 +170,13 @@ impl Sim {
         // run1784's 4469: who=2 bribes a Riflemen squad whose third figure
         // is dead, and the copy `2/41` stood threaded on its birth cell above
         // `2/39`, `up` ours 41, theirs −1 on 4470.
+        if std::env::var_os("RON_PROBE_4838").is_some() {
+            eprintln!(
+                "PROBE4838 copy f{} old {}/{} -> new {}/{} at {:?} new_pos {:?} active {} on_map {}",
+                self.frame, self.units[o].owner, self.units[o].index, self.units[m].owner,
+                self.units[m].index, at, self.units[m].pos, active, on_map
+            );
+        }
         if !active {
             self.chain_remove(m);
             self.units[m].movement.body.pos = body;
