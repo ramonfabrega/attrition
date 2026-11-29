@@ -21,8 +21,9 @@
 //! Not carried by this adapter: the table unit's `is(0x134)` (read yes, the
 //! crate's old count) and governor-hero answers (no, as the muster count's gap), the `+0x6c`
 //! flags but the marine mark and the CEO bit (item 4502), the vslots `+0x15c`/`+0x160`, the armor and
-//! speed refreshes the original runs here, and the supply tail
-//! (`game.version` is not modelled): the crate keeps no state for them.
+//! speed refreshes the original runs here: the crate keeps no state for them.
+//! **The supply tail is carried** (item 4818): a unit that becomes a supply
+//! type takes a slot and one that stops being one gives it back.
 
 use crate::units::anim::SQUAD_SIZE;
 use crate::units::unit_set_type_view::UnitSetTypeView;
@@ -245,17 +246,36 @@ impl UnitSetTypeView for SimSetType<'_> {
             }
         }
     }
+    /// `game.version > xpack_rtm_version` (`03.02.03.2905`, Thrones and
+    /// Patriots' release): every game this crate plays is the Extended
+    /// Edition's, as [`crate::combat::plunder`]'s `patch_version` answers 9
+    /// (item 4818, `docs/RECGAME.md` §7.1).
     fn version_newer(&mut self) -> bool {
-        false
+        true
     }
+    /// `UnitData::is_supply` (vslot `0xcc`): the type's `+0x2b8 & 0x40`, read
+    /// after the swap, so the **new** type's — the flag `Unit::init`
+    /// registers by ([`crate::territory::attrition::UnitKind::supply_unit`]).
     fn is_supply(&mut self) -> bool {
-        false
+        self.sim.units[self.u].kind.supply_unit
     }
     fn supply_id(&mut self) -> i32 {
-        -1
+        self.sim.units[self.u].supply_slot.map_or(-1, |s| s as i32)
     }
-    fn close_supply(&mut self, _id: i32) {}
-    fn open_supply(&mut self) {}
+    /// `Supplies::close_supply(who, +0x84)`, then `+0x84 = -1`.
+    fn close_supply(&mut self, _id: i32) {
+        let who = usize::from(self.who());
+        if let Some(slot) = self.sim.units[self.u].supply_slot.take() {
+            self.sim.territory.supply[who].list.close(slot);
+        }
+    }
+    /// `+0x84 = Supplies::init_supply(who, +0xa)`: the first free slot, as
+    /// `Unit::init`'s registration takes it.
+    fn open_supply(&mut self) {
+        let who = usize::from(self.who());
+        let slot = self.sim.territory.supply[who].list.register(self.u);
+        self.sim.units[self.u].supply_slot = Some(slot);
+    }
 }
 
 impl SimSetType<'_> {

@@ -3753,8 +3753,9 @@ construction (`Wall::do_construct`, `(0, 1, 1)`) and by capturing a city that
 holds a finished wonder or is a Forbidden City; `senates_built` and
 `forts_built` by construction. `Leaders::clear` runs at game close and in
 multiplayer out-of-sync recovery. `LeaderData::walk_data (006d6750)`
-overwrites all seven on a save load, outside a plain game. Whether the
-`set_type` supply pair or a `(0, 1, 0)` Senate transfer is reached is open
+overwrites all seven on a save load, outside a plain game. The `set_type`
+supply pair is reached (item 4818, a government patriot re-typed into a
+supply patriot); whether a `(0, 1, 0)` Senate transfer is reached is open
 (13.6).
 
 ### 13.5 How established, and how confident
@@ -3809,9 +3810,14 @@ hits outside a leader are named in the verdicts.
   the tech tree's `wonder` kind; a test that the tree files exactly those 17
   types settles it.~~ Settled by item 4167: the tree files exactly the 17
   `wonder_line` holds (`the_marks_follow_activation_and_close`).
-- **Whether a plain game retypes a unit across `unit_flags2 & 0x40`**, which
+- ~~**Whether a plain game retypes a unit across `unit_flags2 & 0x40`**, which
   is what reaches `supply_mark`'s `set_type` pair. A capture with a supply
-  unit retyped, or a reading of every `set_type` caller, settles it.
+  unit retyped, or a reading of every `set_type` caller, settles it.~~
+  Settled by item 4818 (`docs/RECGAME.md` §7.1): it does. The 2017 sample's
+  Senate re-types The Senator `3/27` (`0x161`) to The Monarch (`0x162`, a
+  supply type) on 16177, and run1844 prints leader 3's `supply_mark` 1 and the
+  unit's `supply` 0 on 16178. The tail is carried
+  (`a_set_type_into_a_supply_type_takes_a_supply_slot`).
 - **Whether a Senate travels a `(0, 1, 0)` transfer** (a cityless foreign
   Senate adopted by `City::find_buildings`). The predicate is settled; the
   route is not.
