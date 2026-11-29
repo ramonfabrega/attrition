@@ -5852,6 +5852,44 @@ fn a_shooter_that_boards_with_its_round_in_the_air_is_not_held() {
     assert_eq!(sim.units[me].hold_frames, held + 1, "dead: held");
 }
 
+/// **A dead building's landed round holds its number** (item 4839,
+/// `docs/RECGAME.md` §14.4). `Ammo::inc_time@0067d380`'s first statement
+/// bumps `objects[+0x3c][+0x40]`'s `+0x32` whatever kind the slot holds,
+/// and ahead of the `flags & 2` test, so a spent arrow bumps its dead
+/// shooter every frame until its `+0x24` reaches 200. run1858's packet at
+/// 4950: row 88's city `2/2032`, closed on 4884, `+0x32` 93, with one of
+/// its arrows on the list at `+0x24` 137. Against the dead band's one a
+/// frame, the hold stands while the arrow lies there and drains after.
+#[test]
+fn a_dead_building_s_landed_round_holds_its_number() {
+    let (mut sim, ty) = at_war();
+    let me = put(&mut sim, 0, ty, Pos::new(0x1000, 0x1000));
+    let b = sim.add_building(1, Pos::new(9000, 9000), 0);
+    let mut p = shot(me, Pos::new(9000, 9000), Pos::new(9000, 9400), 14, 0, 0);
+    p.shooter = Obj::Building(b);
+    p.spent = true;
+    p.cur_time = 137;
+    sim.combat.projectiles.push(p);
+    sim.hold_frames_tick();
+    assert_eq!(sim.buildings[b].hold_frames, 0, "alive: no bump");
+    sim.buildings[b].alive = false;
+    sim.buildings[b].hold_frames = 93;
+    for frame in 4950..4950 + 62 {
+        sim.process_building(b, frame);
+        sim.hold_frames_tick();
+        sim.process_projectiles(frame);
+        assert_eq!(sim.buildings[b].hold_frames, 93, "held on {frame}");
+    }
+    assert_eq!(sim.combat.projectiles.len(), 1, "the arrow lies at 199");
+    sim.process_building(b, 5012);
+    sim.hold_frames_tick();
+    sim.process_projectiles(5012);
+    assert!(sim.combat.projectiles.is_empty(), "closed at 200");
+    assert_eq!(sim.buildings[b].hold_frames, 93, "its last bump");
+    sim.process_building(b, 5013);
+    assert_eq!(sim.buildings[b].hold_frames, 92, "then it drains");
+}
+
 /// **The death pool holds 100 records and evicts the oldest that does
 /// not block** (item 3971, `Objects::add_death@00653b60`,
 /// `docs/GOLDEN.md` §177). A hundred deaths fill it; the hundred-and-

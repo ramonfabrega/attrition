@@ -20350,25 +20350,36 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // 4,920 -> 5,020, items 6,208 -> 10,994 (its first 6208 -> 5673, a
         // named fall past the parting), world 4,922 -> 4,953. The first
         // parting moves 4890 -> 4953, on units, builds, guys and world.
+        // Moved by item 4839 (run1858's packet at 4950: `Ammo::inc_time`
+        // bumps a dead building shooter's `+0x32`, a landed round's until
+        // `+0x24` reaches 200): who=2's city `2/2032`, closed on 4884,
+        // `+0x32` 93 there, one of its arrows at `+0x24` 137; the Village
+        // placed on 4952 (type 414, (40800, 4704)) is o 2032 -> 2037 on
+        // 4953, as theirs. Units 4,953 -> 4,954, builds 4,953 -> 4,958,
+        // ammo 4,968 -> 4,957, deaths 4,954 -> 4,962, groups 4,954 ->
+        // 4,958, guys 4,953 -> 4,954, leaders 4,957 -> 4,958, items 10,994
+        // -> 10,312 (first 5673 -> 5383, a named fall past the parting),
+        // world 4,953 -> 4,955; ours holds `game_over` from 9344 (`over`). The
+        // first parting moves 4953 -> 4954, on units and guys.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4953, 4953, 12001, 4968, 4954, 4954, 4953, 4957, 5020, 10994, 5191, 4953,
+                4954, 4958, 12001, 4957, 4962, 4958, 4954, 4958, 5020, 10312, 5191, 4955,
             ],
             first: &[
-                ("units", (4953, Some(4045877893), 3725795338)),
-                ("builds", (4953, Some(2320154939), 1099219265)),
-                ("ammo", (4954, Some(2690451857), 3069250231)),
-                ("deaths", (4954, Some(1769393663), 1568394750)),
-                ("groups", (4954, Some(194450431), 350622812)),
-                ("guys", (4953, Some(1967571248), 1138077072)),
+                ("units", (4954, Some(781332868), 3161392537)),
+                ("builds", (4958, Some(2943740468), 1213983027)),
+                ("ammo", (4957, Some(84228827), 44317382)),
+                ("deaths", (4962, Some(1174450858), 1922481573)),
+                ("groups", (4958, Some(2933520597), 3907516574)),
+                ("guys", (4954, Some(3551811091), 3555022361)),
                 ("leaders", (4955, Some(1318170561), 3072372674)),
                 ("cities", (5020, Some(2418105590), 2255707935)),
-                ("items", (5673, Some(3506767995), 3503884409)),
+                ("items", (5383, Some(3506767995), 3503884409)),
                 ("goods", (5191, Some(2593911387), 2504520281)),
-                ("world", (4953, Some(4072127051), 4088117741)),
+                ("world", (4955, Some(1707125660), 1712630684)),
             ],
-            over: None,
+            over: Some(9344),
         }),
     }),
     // run1809

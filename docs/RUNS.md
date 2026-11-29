@@ -42987,3 +42987,29 @@ launched 14:07:19 −05:00, 2,052.4 s, exit 0, `success`, `last_frame` 17346.
 
 **What it holds**: why the 2017 sample's units line parts on 17342. The walk is built (item 4853,
 `Sim::group_target_opportunity`); no test reads the packet.
+## run1858 — parity held out, seventh battery, row 88's file to 4,956, a packet at logger frame 4950 (2026-11-29, item 4839, `att-4839`)
+
+`docs/RECGAME.md` §14.4 (the leaf is `docs/journal/2026-11-29-item-4839.md`). **What the disk could not answer**: run1846's
+ranges print who=2's new Village as o 2037 on 4953 and never the dead city `2/2032`'s `+0x32`, `+0x28` or `+0x60`, and no
+packet of row 88 stood past run1843's 3590. The take: `TMPDIR=<fresh> RON_LANE_WAIT=7200 zsh tools/gamelog/viadriver.sh
+tools/explore/golden_capture.sh ~/ron-golden/run1858 --recording ~/ron-golden/recordings/item4600-row088-12000.rcx
+--end-frame 4956 --allow-early-end --cover cover=1 --log-window 4944 4954 --detail end:MISC --timeout 1800
+--stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=4950 --tracer-def
+"RON_STATE_PLAN=\"$P/plan.h\""` with `P=~/ron-data/lab-experiments/2026-09-23-item-597/plan` exported, waited on with
+`waitrun.sh` in the background. No minutes were spent waiting on another lane. `df -g ~` read 60 GB free before it, 44
+after filing.
+- **The run**: pool lane 1, launched 13:29:05 −05:00, exited 13:40:13: **668.4 s**, exit 0, `success`, no page fault,
+  no relaunch, `last_frame` 4956, seed 12345, map 18; the recording's SHA-256 is run1808's (`02dced92…`). Players:
+  tribe 4 (who 0, flags 7), tribe 17 (who 1), tribe 11 (who 2).
+- **The packet**: `frame_snapshot.py ~/ron-golden/run1858/map-18 $P/plan.json` verified frame 4950, the logger return
+  and the completion receipt. `frame-snapshot.bin`, 892,026,716 bytes, SHA-256
+  `b4070c6a5321f9234a82b826ce5133970933efc738c4e56c6a78dabb4ce5c791`.
+- **Read, not stepped** (objects `*0xc0618c`, a player's list at `+0x14 + who × 0x1c`; ammo count `+0x120`, list
+  `+0x12c`): `2/2032` at `0x14f558ec`, (36960, 21600), flags byte 0, `+0x28` −1, `+0x32` **93**, `+0x60` 0x1120;
+  `2/2037` at `0x14f55d9c`, (37440, 23040), flags byte 0, `+0x28` −1, `+0x32` 0, `+0x60` 0x0400. Ammo slot 6 at
+  `0x14e75a3c`: flags 0x01, shooter (2, 2032), `+0x24` 137, `+0x28` 14. `nuke_effect +0x108` 30.
+- Filed with `filerun.py run1858 heldout7-row088-packet4950`: `gamelog-run1858-heldout7-row088-packet4950.txt`,
+  2,879 bytes; `rontrace-run1858.log`, 355,448,288 bytes.
+
+**What it holds**: why who=2's number 2032 is still held on 4952. The bump is built (item 4839,
+`Sim::bump_dead_shooter`); no test reads the packet.

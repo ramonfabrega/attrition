@@ -1531,6 +1531,11 @@ a capture has one.
   held or researching (the priced one itself when queued) and scales by `((RAMP_FINAL × 8n) / 8 + 100) / 100`. run1797's
   who=1 holds the Missile Shield on 4582 and now prices Artificial Intelligence at 4950 timber, as theirs; row 133's
   leaders still part on 4583 (51 sell passes against 45). Not diff-backed alone: no dumped field prints a price.
+- **A Barracks line priced below its capped ramp** (item 4855): run1797's who=2 (Iroquois) queues the Flamethrower
+  (131) and the Anti-Tank Missile (141) at 158f/118m on 5758 and 5958, where its earlier queues (5161) and this
+  crate's price are 178/133, `(80 + 100) × 99/100` and `(60 + 75) × 99/100` under the 125 % military cap. The
+  Assault Infantry (104) agrees at the capped 178/155 on the same state. Theirs fits `(160, 120) × 99/100`. The
+  term is unread: run1856's packet (5188) prices 131 at 178/133.
 
 ---
 
