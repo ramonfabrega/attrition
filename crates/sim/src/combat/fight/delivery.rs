@@ -1947,6 +1947,13 @@ impl Sim {
         // candidate (9240, 18408), its ordered unit cell three rows off,
         // and the Phalanx comes out at (9240, 18312).
         let outer = self.movement.closing_host.replace(boat);
+        if std::env::var_os("RON_PROBE_COMEOUT").is_some() {
+            let u = &self.units[boat];
+            eprintln!(
+                "PROBE kill_contents frame {} boat {} idx {} owner {} pos {:?} orders_pos {:?} on_map {} coll_size {} health {}",
+                self.frame, boat, u.index, u.owner, u.pos, u.orders_pos, u.on_map, self.coll_size(boat), u.health
+            );
+        }
         for r in riders {
             // The loop re-reads `inside_down`'s head after each squad: a
             // rider an earlier pass took out, or killed, is not a head.
