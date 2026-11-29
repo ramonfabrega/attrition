@@ -169,10 +169,12 @@ impl Sim {
     /// hold-doober removal at `:133`–`:139` for a citizen type.
     pub(crate) fn close_caster_slot(&mut self, u: usize) {
         let who = self.units[u].owner as usize;
-        if let Some(slot) = self.units[u].hero.take()
-            && let Some(list) = self.roster.heroes.get_mut(who)
-        {
-            list.give_back(slot);
+        if let Some(slot) = self.units[u].hero.take() {
+            // `Heroes::close_hero@0073a480`: the caster's spells first.
+            self.close_hero_spells(u);
+            if let Some(list) = self.roster.heroes.get_mut(who) {
+                list.give_back(slot);
+            }
         }
         if let Some(slot) = self.units[u].special.take()
             && let Some(list) = self.roster.specials.get_mut(who)

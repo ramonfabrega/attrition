@@ -17786,10 +17786,14 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 6,332, guys 5,511 -> 6,333, leaders 5,523 -> 5,739, cities 5,601
         // -> 6,553, items 10,057 -> 11,996, goods 5,703 -> 10,303, world
         // 5,512 -> 6,333.
+        // Item 4812 (a hero's close runs `Heroes::close_hero`'s
+        // `process_spells(o, who, 1)` and `verify_spell_flags`): leaders
+        // 5,739 -> 6,351, first 5646 -> 6351; the first parting moves 5646
+        // -> 6332 (groups, units).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                6332, 6347, 12001, 7558, 6334, 6332, 6333, 5739, 6553, 11996, 10303, 6333,
+                6332, 6347, 12001, 7558, 6334, 6332, 6333, 6351, 6553, 11996, 10303, 6333,
             ],
             first: &[
                 ("units", (6332, Some(2160293672), 3098518530)),
@@ -17798,7 +17802,7 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
                 ("deaths", (6334, Some(1678821550), 1605617837)),
                 ("groups", (6332, Some(17664317), 2427680479)),
                 ("guys", (6333, Some(3210370265), 4037042945)),
-                ("leaders", (5646, Some(3609757306), 772048442)),
+                ("leaders", (6351, Some(2348388383), 4139290656)),
                 ("cities", (6553, Some(2928111865), 2869653538)),
                 ("items", (6609, Some(3313306780), 3319073952)),
                 ("goods", (6481, Some(3960271589), 3677680353)),

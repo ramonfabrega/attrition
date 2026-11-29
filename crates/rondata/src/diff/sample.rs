@@ -889,6 +889,9 @@ pub(in crate::diff) mod tests {
     /// 16178, builds 15984 -> 16271, ammo 15979 -> 16265, deaths 15998 ->
     /// 16269 (the fall closes), groups 15997 -> 16335, guys 15974 -> 16264,
     /// leaders 15992 -> 16177, cities 16001 -> 16326, world 15968 -> 16270.
+    /// Item 4812 (a marching hero's close runs `Heroes::close_hero`'s
+    /// `process_spells(o, who, 1)` and `verify_spell_flags`: leader 0's
+    /// `0x8000` falls on 16177 with theirs): leaders 16177 -> 16178.
     const SAMPLE_LINES: &[(&str, i64)] = &[
         ("units", 16178),
         ("builds", 16271),
@@ -897,7 +900,7 @@ pub(in crate::diff) mod tests {
         ("deaths", 16269),
         ("groups", 16335),
         ("guys", 16264),
-        ("leaders", 16177),
+        ("leaders", 16178),
         ("cities", 16326),
         ("items", 21044),
         ("goods", 16841),
@@ -2377,12 +2380,14 @@ pub(in crate::diff) mod tests {
         ),
         (
             "leaders",
-            16177,
+            16178,
             675,
             675,
             1,
             // Item 4808: the first parting, 15968 (world) -> 16177.
-            "0 0 flags: +0x1 of 8|8: 80c80000|00c80000",
+            // Item 4812: 16177 -> 16178; leader 0's `0x8000` falls with its
+            // marching hero's close. Leader 3's `supply_mark` (+0x434).
+            "408 3 who..ally_mask: +0x42c of 26914|26914: 00000000|01000000",
         ),
         (
             "cities",

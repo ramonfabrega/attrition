@@ -13133,7 +13133,9 @@ March and Rally (`0x279`) on `CHAR_ATTACK1..3` — no idle roll, where
 0x8000`; `Caster::process_spells@00739ad0` expires it and
 `Leader::verify_spell_flags@006ce190` drops the leader's bit when no hero
 marches (and the Ambush's `0x4000`: §296). The unit bit holds mana recovery (`& 0x2a000`).
-`sim::cast::Sim::cast_march`, `process_spells`.
+`sim::cast::Sim::cast_march`, `process_spells`. A hero's close runs the same strip with
+`param_3` 1 (`Heroes::close_hero@0073a480`, from `Unit::close`): every spell off, then
+`verify_spell_flags` (item 4812, `docs/RECGAME.md` §7.1; `Sim::close_hero_spells`).
 
 **What moved**: 8856 → 9323 (the constant's comment has the value diff;
 run500 737 keys → 149). **The word 9323**: ours 7 draws against 5 at index

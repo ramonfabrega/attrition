@@ -1547,10 +1547,34 @@ impl Sim {
         // Either arm runs `Leader::verify_spell_flags@006ce190` (`:81–82`),
         // which drops the leader's `0x4000` when no hero still ambushes
         // and its `0x8000` when none still marches (item 4400).
-        if !expired {
-            return;
+        if expired {
+            self.verify_spell_flags(self.units[u].owner);
         }
-        let who = self.units[u].owner;
+    }
+
+    /// `Heroes::close_hero@0073a480`'s head, from `Unit::close@0060ee50`
+    /// for a hero holding its slot: `Caster::process_spells(o, who, 1)`,
+    /// whose `param_3` takes every spell off whatever its end frame, an
+    /// Ambush's and a Forced March's with their `unit_masks` bits, and
+    /// then `verify_spell_flags` when either was there (item 4812,
+    /// `docs/RECGAME.md` §7.1). A hero that dies marching takes the
+    /// leader's `0x8000` with it on its own frame, not on another hero's
+    /// expiry.
+    pub(crate) fn close_hero_spells(&mut self, u: usize) {
+        let ambushed = self.units[u].ambushing.take().is_some();
+        if ambushed {
+            self.units[u].cloak = false;
+        }
+        let marched = self.units[u].marching.take().is_some();
+        if ambushed || marched {
+            self.verify_spell_flags(self.units[u].owner);
+        }
+    }
+
+    /// `Leader::verify_spell_flags@006ce190`: the leader's `0x4000` drops
+    /// when none of its heroes still ambushes, its `0x8000` when none
+    /// still marches.
+    fn verify_spell_flags(&mut self, who: crate::Player) {
         let mine = |x: &crate::Unit| x.owner == who && x.alive();
         if !self.units.iter().any(|x| mine(x) && x.ambushing.is_some()) {
             self.leaders.ambush[who as usize] = false;
