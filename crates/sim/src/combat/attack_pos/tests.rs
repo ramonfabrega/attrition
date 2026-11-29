@@ -633,6 +633,96 @@ fn a_unit_target_with_no_spot_is_refused_unless_the_attack_is_mandatory_and_far(
     assert!(sim.units[me].auto_transport);
 }
 
+/// **A building whose ring holds no spot is refused unless the attack
+/// is mandatory and far** (`Unit::find_attack_pos@00601280`, `6027af`
+/// into `602ba2`, the unit tail's block; item 4815, `docs/COMBAT.md`
+/// §17.9). A land archer against a building whose whole ring is open
+/// sea: the walk finds no clear candidate and makes no draw. A plain
+/// attack is refused (`602be5`), a mandatory one inside [`melee_far`]
+/// too (`602c1e`); a mandatory one from further off is not, and walks
+/// at the target's point. Row 48's Phalanx `2/219` on 10437 (run1854's
+/// packet) is the case: it dropped its captain's Capital where ours
+/// walked at it.
+///
+/// Made to fail first with the building arm reading the guard alone:
+/// the plain attack was not refused.
+#[test]
+fn a_building_whose_ring_holds_no_spot_is_refused_unless_mandatory_and_far() {
+    use crate::combat::Profile;
+    use crate::orders::QueuePos;
+    use crate::world::World;
+    let mut sim = crate::Sim::new(crate::core::tuning::Tuning::RON, World::new(60, 60), 2);
+    sim.leaders.at_war[0][1] = true;
+    sim.leaders.at_war[1][0] = true;
+    let ty = sim.add_unit_type(crate::UnitType {
+        hits: 85,
+        combat: Profile {
+            attack: 15,
+            max_range: 6,
+            uber_size: 1,
+            block_radius: 48,
+            big_radius: 48,
+            combat_role: true,
+            ..Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let t = Pos::new(20 * 0x300, 20 * 0x300);
+    let b = sim.add_building(1, t, 0);
+    sim.buildings[b].hits = 1200;
+    sim.buildings[b].health = 1200;
+    sim.buildings[b].combat = Some(Profile {
+        x_size: 3,
+        y_size: 3,
+        ..Profile::default()
+    });
+    let c = t.tile();
+    for y in c.y - 16..=c.y + 16 {
+        for x in c.x - 16..=c.x + 16 {
+            sim.world
+                .set_tile_field(Pos::new(x, y), tile::SURFACE, tile::SURFACE_OCEAN);
+        }
+    }
+    let put = |sim: &mut crate::Sim, p: Pos| {
+        let index = i16::try_from(sim.units.len()).unwrap();
+        let mut u = crate::Unit::new(0, index, p, 85);
+        u.ty = Some(ty);
+        u.on_map = true;
+        sim.add_unit(u)
+    };
+    // `melee_far(6)` is 1920: one asker 1800 off, one 4000.
+    let near = put(&mut sim, Pos::new(t.x + 1800, t.y));
+    let far = put(&mut sim, Pos::new(t.x + 4000, t.y));
+    for (me, mandatory, refused) in [
+        (near, false, true),
+        (far, false, true),
+        (near, true, true),
+        (far, true, false),
+    ] {
+        sim.units[me].orders.clear();
+        sim.add_attack_order(me, Obj::Building(b), QueuePos::New, mandatory, false);
+        sim.units[me].combat.mandatory = mandatory;
+        let seed = sim.rng.seed;
+        let here = sim.units[me].pos;
+        assert_eq!(
+            sim.find_attack_pos(
+                me,
+                Obj::Building(b),
+                here,
+                crate::combat::fight::SITE_ATTACK_POS_FIGHT
+            ),
+            None,
+            "asker {me}: the ring holds no spot"
+        );
+        assert_eq!(sim.rng.seed, seed, "asker {me}: no candidate, no draw");
+        assert_eq!(
+            sim.attack_pos_refused(me, Obj::Building(b)),
+            refused,
+            "asker {me}, mandatory {mandatory}"
+        );
+    }
+}
+
 /// **A land asker on an `ATTACK` sweeps only its own region against a
 /// sea target** (`Unit::find_attack_pos@00601280:123`–`:143`, `local_3c`;
 /// `find_nearby_spot@0061de70:125`–`:141`; item 4741, `docs/COMBAT.md`

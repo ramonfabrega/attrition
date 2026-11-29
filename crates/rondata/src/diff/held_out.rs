@@ -19189,23 +19189,28 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // record 2068 `inside_down` ours 306 -> -1, as theirs. Builds
         // 10,399 -> 10,439 (first 10399 -> 10439). The row's first
         // parting is units on 10438, record 219.
+        // Item 4815: a building's ring that holds no spot is
+        // `find_attack_pos`'s return 0 (`602ba2`, `docs/COMBAT.md` §17.9),
+        // so who=2's Phalanx `2/219` (TI 133, land), mirroring its
+        // captain's Capital `1/2044`, drops the attack on 10437 (run1854's
+        // packet): units record 219 `orders.count` ours 3 -> 1, head
+        // `ATTACK_TO` (10680, 12888), as theirs. Units 10,438 -> 11,526;
+        // the row's first parting is ammo on 11517.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10438, 10439, 12001, 10440, 10448, 10449, 10439, 10445, 10503, 11245, 10891, 10439,
+                11526, 11540, 12001, 11517, 11644, 11539, 11527, 11536, 11688, 12001, 12001, 11528,
             ],
             first: &[
-                ("units", (10438, Some(527506651), 3505518870)),
-                ("builds", (10439, Some(125101953), 3361138562)),
-                ("ammo", (10440, Some(569548366), 311270773)),
-                ("deaths", (10448, Some(3720287092), 2998211592)),
-                ("groups", (10449, Some(399904272), 634719777)),
-                ("guys", (10439, Some(926781978), 3955725890)),
-                ("leaders", (10445, Some(1479394483), 2598487221)),
-                ("cities", (10503, Some(3638726742), 3412365303)),
-                ("items", (11096, Some(3451129118), 3445361948)),
-                ("goods", (10891, Some(3816257346), 3836442436)),
-                ("world", (10439, Some(3758841213), 3846921597)),
+                ("units", (11526, Some(161847011), 394239505)),
+                ("builds", (11540, Some(1344186735), 757377875)),
+                ("ammo", (11517, Some(3599389848), 1400132914)),
+                ("deaths", (11644, Some(620385265), 4249313177)),
+                ("groups", (11539, Some(3780355270), 1851106501)),
+                ("guys", (11527, Some(1346209288), 1555072324)),
+                ("leaders", (11526, Some(2341983298), 3461862468)),
+                ("cities", (11599, Some(2216139815), 310221829)),
+                ("world", (11528, Some(1063719782), 4215477262)),
             ],
             over: None,
         }),
@@ -19473,10 +19478,15 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // 4885, bytes 52216..52222 ours 0x00, theirs 0x10, agrees. World
         // 4,916 -> 4,922 (first 4885 -> 4922). The first parting moves 4885
         // -> 4890, on ammo; the base's tree prints 4885.
+        // Item 4815, row 48's rule (a building's ring that holds no spot is
+        // `find_attack_pos`'s return 0): a named fall 1,318 states past the
+        // parting, items 9,971 -> 6,208, items record 2 `ever_seen` ours
+        // 0x04, theirs 0x06 on 6208 (run1846; 60,863 ranges part on
+        // 6207..6208). The first parting stands at 4890.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4921, 4921, 12001, 4891, 4937, 4920, 4921, 4920, 4920, 9971, 5191, 4922,
+                4921, 4921, 12001, 4891, 4937, 4920, 4921, 4920, 4920, 6208, 5191, 4922,
             ],
             first: &[
                 ("units", (4921, Some(801788224), 3823659861)),

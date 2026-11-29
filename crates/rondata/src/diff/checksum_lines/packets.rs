@@ -1245,6 +1245,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          stepped on it for who=1, 45 food sells as theirs' trace, need timber 5130 and metal \
          260 where ours prices the SAM at 270/270 against 180/180; no word walks it",
     ),
+    (
+        "run1854",
+        10437,
+        "the seventh battery's row 48 with a packet at 10437 (item 4815): Objects::process_all \
+         stepped on it, who=2's Phalanx 2/219 mirrors its captain's Capital 1/2044 and \
+         find_attack_pos returns 0 through 602ba2 with no draw; no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1288,7 +1295,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4609: run1832's at 3357 named, not held, (136, …, 26).
 // Item 4717: run1845's packet at 3715 named, not held, (138, …, 28).
 // Item 4777: run1852's packet at 4582 named, not held, (139, …, 29).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (139, 87, 7, 12, 1, 3, 29);
+// Item 4815: run1854's packet at 10437 named, not held, (140, …, 30).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (140, 87, 7, 12, 1, 3, 30);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
