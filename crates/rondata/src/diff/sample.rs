@@ -934,9 +934,13 @@ pub(in crate::diff) mod tests {
     /// guys 17223 -> 17343, leaders 17270 -> 17344, cities 17326 -> 17526,
     /// goods 19207 -> 20252, world 17224 -> 17237; builds stand on 17192;
     /// draws 17263 -> 17342.
+    /// Item 4835 (`HotKeyGroups::kill@00714e30`: the Barracks `3/2047`'s
+    /// gather point on `3/139`, dead on 17191, is renamed to hot key 1's
+    /// new leader, range 5532 `gather[k]` (107, 3, 3)|(107, 3, 3) on 17192;
+    /// the first parting 17192 -> 17237, world): builds 17192 -> 17359.
     const SAMPLE_LINES: &[(&str, i64)] = &[
         ("units", 17342),
-        ("builds", 17192),
+        ("builds", 17359),
         ("walls", 21044),
         ("ammo", 17281),
         ("deaths", 17360),
@@ -2388,7 +2392,7 @@ pub(in crate::diff) mod tests {
         ),
         (
             "builds",
-            17192,
+            17359,
             7113,
             7113,
             1,
@@ -2397,7 +2401,10 @@ pub(in crate::diff) mod tests {
             // the City `3/2063`'s near face and takes its last 10 hits.
             // Item 4827: 16626 -> 17192.
             // Item 4831: stands on 17192.
-            "5532 2047 gather[k]: gather[k] 13704|107",
+            // Item 4835: 17192 -> 17359; `3/139` leaves hot key 1's slot
+            // on 17191 and `3/2047`'s point names its new leader: range 5532
+            // `gather[k]` (107, 3, 3)|(107, 3, 3) on 17192.
+            "323 2011 myhits..launch_frames: up 12|-1",
         ),
         (
             "ammo",

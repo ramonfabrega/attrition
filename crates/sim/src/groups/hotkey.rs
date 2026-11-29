@@ -18,10 +18,11 @@
 //!   point and zoom. The floats are carried as their bits.
 //!
 //! A building's object rally also adds its trainee to the target's hot
-//! keys (`HotKeyGroups::copy`, item 4646).
-//! SEAM: a slot's other writers (`HotKeyGroups::kill`,
-//! `find_group`; the capital the original holds in its F1 slot from the
-//! first frame) are not carried. A slot no hot key wrote reads `None`.
+//! keys (`HotKeyGroups::copy`, item 4646), and a closing unit leaves every
+//! one of its owner's slots (`HotKeyGroups::kill`, item 4835).
+//! SEAM: a slot's other writers (`find_group`; the capital the original
+//! holds in its F1 slot from the first frame) are not carried. A slot no
+//! hot key wrote reads `None`.
 
 use crate::groups::group::{Group, GroupState};
 use crate::{Player, Sim};
@@ -153,6 +154,145 @@ impl Sim {
         copy_group(s, who, &state, list, buildings, frame);
         s.valid = 0;
         true
+    }
+
+    /// **`HotKeyGroups::kill(o, who)@00714e30`**, from `Unit::close@
+    /// 0060ee50:288` for an owner below 8 (item 4835, `docs/CLIENT_INPUT.md`
+    /// §22.5): each of `who`'s eighteen slots whose `who` is the owner and
+    /// whose list holds the dying unit's number has it taken out by the
+    /// slot's own `Group::kill(o, who, 0, 1)` (vslot `+0x10`,
+    /// [`Self::hotkey_slot_kill`]). The first such slot that is left with
+    /// members names the **successor**: its first entry for a group of
+    /// buildings, else `GroupData::find_leader`'s object number. The
+    /// successor is what `Build::replace_gather` renames a gather point
+    /// to; `None` is the original's −1.
+    pub(crate) fn hotkeys_kill(&mut self, dying: usize) -> Option<i16> {
+        let who = self.units[dying].owner;
+        let o = self.units[dying].index;
+        let mut successor: Option<i16> = None;
+        let first = u16::from(who) * 18;
+        for k in first..first + 18 {
+            let holds = self.orders.hotkeys.get(&k).is_some_and(|s| {
+                s.who == who && s.list.iter().take(s.num.max(0) as usize).any(|&m| m == o)
+            });
+            if !holds {
+                continue;
+            }
+            self.hotkey_slot_kill(k, dying, true);
+            if successor.is_none() {
+                successor = self.hotkey_slot_leader(k);
+            }
+        }
+        successor
+    }
+
+    /// The successor `HotKeyGroups::kill` reads off a slot: −1 for an
+    /// empty one, `list[0]` for a group of buildings, else
+    /// `GroupData::find_leader`'s object number.
+    fn hotkey_slot_leader(&self, k: u16) -> Option<i16> {
+        let s = self.orders.hotkeys.get(&k)?;
+        if s.num < 1 {
+            return None;
+        }
+        if s.buildings {
+            return s.list.first().copied();
+        }
+        let g = self.hotkey_slot_group(s);
+        self.group_find_leader(&g).map(|u| self.units[u].index)
+    }
+
+    /// A slot's members as a [`Group`] of unit indices, in list order: the
+    /// objects `find_leader` asks by number. A number with no live unit
+    /// behind it answers vslot `8` with 0 and drops out.
+    fn hotkey_slot_group(&self, s: &HotKeySlot) -> Group {
+        let mut g = Group::stack(s.who);
+        g.list.extend(
+            s.list
+                .iter()
+                .take(s.num.max(0) as usize)
+                .filter_map(|&id| self.unit_by_o(s.who, id)),
+        );
+        g
+    }
+
+    /// **`Group::kill(o, who, captain_known == false, 1)@00714110` on a
+    /// hot-key slot**: a figure that is not a captain hands the call to its
+    /// captain (`o_up`), and a captain's `o_down` goes first, unconditionally
+    /// under `param_4 = 1`. Then the number leaves the list: the four
+    /// offset arrays and `angles` shift down with it, `num` drops, and the
+    /// slot is `Group::clear(-1)` when it empties or stamped with the frame
+    /// when it does not; a slot of units left with a leader takes that
+    /// leader's `UnitData::speed` as `speed` and `new_speed`, else 0. A unit
+    /// whose `+0x80` is the slot's `id` — `HotKeyGroups::clear` gives slot
+    /// `k` the id `k`, against the unit's `who·64 + s` — is cleared.
+    /// `disband` (`+0x28`) is zeroed in the original and not carried here.
+    fn hotkey_slot_kill(&mut self, k: u16, u: usize, redirect: bool) {
+        if redirect
+            && !self.units[u].captain
+            && let Some(up) = self.units[u].o_up
+        {
+            self.hotkey_slot_kill(k, up, true);
+            return;
+        }
+        if let Some(d) = self.units[u].o_down {
+            self.hotkey_slot_kill(k, d, false);
+        }
+        let who = self.units[u].owner;
+        let o = self.units[u].index;
+        let Some(s) = self.orders.hotkeys.get(&k) else {
+            return;
+        };
+        if s.who != who {
+            return;
+        }
+        let num = s.num.max(0) as usize;
+        let Some(i) = s.list.iter().take(num).position(|&m| m == o) else {
+            return;
+        };
+        if self.units[u]
+            .group_ptr
+            .is_some_and(|p| u16::from(who) * 64 + u16::from(p) == k)
+        {
+            self.units[u].group_ptr = None;
+        }
+        let frame = self.frame;
+        let s = self.orders.hotkeys.get_mut(&k).unwrap();
+        s.list.truncate(num);
+        s.list.remove(i);
+        for v in [&mut s.off, &mut s.curr] {
+            if i < v.len() {
+                v.remove(i);
+            }
+        }
+        if i < s.angles.len() {
+            s.angles.remove(i);
+        }
+        s.num -= 1;
+        if s.num == 0 {
+            // `Group::clear(-1)`: the id stands; the arrays are not touched.
+            s.who = 0;
+            s.ox = 0;
+            s.oy = 0;
+            s.o_dist = 0;
+            s.o_angle = 0;
+            s.buildings = false;
+            s.role = 0;
+            s.new_speed = 0;
+            s.speed = 0;
+            s.stamp = frame;
+            return;
+        }
+        s.stamp = frame;
+        let speed = if s.buildings {
+            0
+        } else {
+            let s = &self.orders.hotkeys[&k];
+            let g = self.hotkey_slot_group(s);
+            self.group_find_leader(&g).map_or(0, |l| self.unit_speed(l))
+        };
+        let s = self.orders.hotkeys.get_mut(&k).unwrap();
+        s.speed = speed;
+        s.new_speed = speed;
     }
 
     /// Hot-key group `g` as a hot key last wrote it; `None` for a slot no
