@@ -50,18 +50,18 @@ pub const PATRIOTS: std::ops::RangeInclusive<usize> = 302..=307;
 /// The seventeen wonders, `0x20e–0x21e`, as building-record indices.
 pub const WONDERS: std::ops::RangeInclusive<usize> = 112..=128;
 /// `UNIT_BLOCK_RADIUS` as loaded: one `UCoord`, 48 position units.
-const UNIT_BLOCK_RADIUS: i32 = 48;
+pub(crate) const UNIT_BLOCK_RADIUS: i32 = 48;
 /// `UNIT_FORMATION_SPACING` as loaded: `rules.xml`'s `1/16 tile` through
 /// `Constants::init`'s `get_fraction(s, 0xc0)`, so **12** position units —
 /// and `GroupData::log_data` prints `unit_formation_spacing 12` beside every
 /// dumped group, which is the confirmation. `UnitType::init` multiplies the
 /// `X_SPACING`/`Y_SPACING` columns by it (`docs/GROUPS.md` §6.4).
-const UNIT_FORMATION_SPACING: i32 = 12;
+pub(crate) const UNIT_FORMATION_SPACING: i32 = 12;
 /// `UNIT_GUY_SPACING` as loaded: `rules.xml` gives it the same `1/16 tile`
 /// as `UNIT_FORMATION_SPACING`, so **12** position units.
 /// `UnitType::init@0061ab50` multiplies the `GUY_SPACING` column by it, and
 /// `Form::compute_dests`' follower arm is its only reader.
-const UNIT_GUY_SPACING: i32 = 12;
+pub(crate) const UNIT_GUY_SPACING: i32 = 12;
 
 /// Everything the tables load into, plus the maps between the index spaces.
 #[derive(Clone, Debug)]
@@ -345,7 +345,7 @@ fn find_name(names: &[String], name: &str) -> Option<usize> {
 ///
 /// Returns each record's leader index. The building and technology tables get
 /// two passes with no such comparison, so this applies to units alone.
-fn name_group_leaders(names: &[String]) -> Vec<usize> {
+pub(crate) fn name_group_leaders(names: &[String]) -> Vec<usize> {
     let mut leader: Vec<usize> = (0..names.len()).collect();
     let mut cur = 0;
     for i in 1..names.len() {
