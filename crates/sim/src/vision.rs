@@ -700,15 +700,6 @@ impl Sim {
             (&c.x, &c.y)
         };
         let mut revealed = 0;
-        if std::env::var_os("RON_PROBE_4838").is_some()
-            && (17230..=17237).contains(&self.frame)
-            && who == 3
-        {
-            eprintln!(
-                "PROBE4838 f{} who{} rev{} centre{:?} r{} ring{} {}..{}",
-                self.frame, who, revealer, sw.centre, sw.radius, sw.ring, sw.start, sw.end
-            );
-        }
         for i in sw.start..sw.end {
             let (x, y) = (xs[i] + cx, ys[i] + cy);
             if !(whole || (x >= 0 && y >= 0 && x < fw && y < fh)) {
@@ -1000,12 +991,6 @@ impl Sim {
             self.units[u].pos.y.div_euclid(UNITS_PER_FOG),
         );
         let mut lit = 0;
-        if std::env::var_os("RON_PROBE_4838").is_some() && (17230..=17237).contains(&self.frame) {
-            eprintln!(
-                "PROBE4838 local f{} u{}/{} mask{:#x} at({},{}) n{}",
-                self.frame, self.units[u].owner, self.units[u].index, mask, fx, fy, n
-            );
-        }
         for i in 0..n {
             if self.world.set_seen(fx + c.x[i], fy + c.y[i], mask) {
                 lit += 1;
