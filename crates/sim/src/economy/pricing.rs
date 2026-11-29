@@ -89,6 +89,19 @@ impl Sim {
                 self.roster.muster[who as usize].by_type[ty],
                 self.roster.muster[who as usize].queued_by_type[ty],
             );
+            let pt = &self.tech[who as usize];
+            let held: Vec<usize> = pt.tech.iter().enumerate().filter(|(_, b)| **b).map(|(i, _)| i).collect();
+            eprintln!(
+                "PROBE4855X frame {} who {who} epoch {:?} ages {} gov {:?} wonders {:?} rare {:#x} held {:?} group {:?}",
+                self.frame,
+                pt.epoch,
+                pt.ages,
+                pt.gov,
+                pt.wonders,
+                self.economy.ledgers[who as usize].rare,
+                held,
+                self.tables.unit_types[ty].group.map(|g| (self.roster.muster[who as usize].by_group[g], self.roster.muster[who as usize].queued_by_group[g])),
+            );
         }
         out
     }
