@@ -1974,6 +1974,73 @@ fn a_hit_citizen_flees_away_from_whoever_hit_it() {
     );
 }
 
+/// **A packed packer flees; an unpacked one does not** (item 4860,
+/// `docs/RECGAME.md` §14.4, `docs/COMBAT.md` §34): the flee arm's third
+/// conjunct is `(type->unit_flags & 4) == 0 || (!is_packing() &&
+/// (unit_masks & 0x80000))` (`60072c`..`600745`), and its latch `local_8`
+/// (`600110`..`600130`: the type packs, `get_packer_stance()` is
+/// `PACKER_NEVER`, the unit packed or packing) stands in for `attack == 0`.
+/// Row 88's fishing boat `1/63` (TI 317, packed, orderless after its
+/// unpack is refused) is hit on 5769 and takes a `FLEE_TO` in theirs.
+///
+/// Made to fail on the base, which refused every packer: the packed
+/// boat took no order.
+#[test]
+fn a_packed_packer_flees_and_an_unpacked_one_does_not() {
+    let (mut sim, soldier) = at_war();
+    let packer = |sim: &mut Sim, attack: i32| {
+        let mut t = crate::UnitType {
+            hits: 100,
+            combat: Profile {
+                attack,
+                max_range: 0,
+                uber_size: 1,
+                packs: true,
+                ..Profile::default()
+            },
+            ..crate::UnitType::default()
+        };
+        t.cols.role = crate::ai::ai_load::role::ROLE_MILITARY;
+        sim.add_unit_type(t)
+    };
+    let boat = packer(&mut sim, 0);
+    let gun = packer(&mut sim, 15);
+    let hit = |sim: &mut Sim, ty: usize, y: i32, packed: bool, stance: u8| {
+        let me = put(sim, 0, ty, Pos::new(0x4000, y));
+        sim.units[me].combat.packed = packed;
+        sim.units[me].stance = stance;
+        let foe = put(sim, 1, soldier, Pos::new(0x4600, y));
+        sim.do_damage(
+            Obj::Unit(foe),
+            Obj::Unit(me),
+            crate::movement::Angle(0),
+            false,
+            1,
+            false,
+            false,
+            10,
+        );
+        sim.units[me].orders.front().map(|o| o.body)
+    };
+    let flees = |b: Option<crate::orders::Body>| matches!(b, Some(crate::orders::Body::Move(m)) if m.kind == crate::orders::MoveKind::FleeTo);
+    assert!(
+        flees(hit(&mut sim, boat, 0x2000, true, 0)),
+        "a packed unarmed packer flees"
+    );
+    assert!(
+        !flees(hit(&mut sim, boat, 0x3000, false, 0)),
+        "an unpacked packer does not flee"
+    );
+    assert!(
+        flees(hit(&mut sim, gun, 0x4000, true, 1)),
+        "an armed packer at PACKER_NEVER, packed, flees on the latch"
+    );
+    assert!(
+        !flees(hit(&mut sim, gun, 0x5000, true, 0)),
+        "an armed packer at PACKER_AUTO does not"
+    );
+}
+
 /// **A hit group member of a non-combat type neither flees nor
 /// retaliates** (item 1403, `docs/GOLDEN.md` §58):
 /// `Unit::target_opportunity@005fffc0`'s group arm hands the hit to

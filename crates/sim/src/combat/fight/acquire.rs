@@ -613,9 +613,18 @@ impl Sim {
     /// building or a unit that does not. A hero in an Ambush or on a
     /// Forced March (`unit_masks & 0xa000`) does not flee at all.
     ///
-    /// SEAMS, each a clause this crate cannot yet ask and no capture on
-    /// disk reaches: the packing latch `local_8` (a packer mid-pack, set
-    /// at `600130`); and the `unit_flags & 4` packer arm.
+    /// **The packer arm and its latch** (item 4860, `docs/RECGAME.md`
+    /// §14.4; `600110`..`600130`, `60072c`..`600745`). A type that packs
+    /// (`+0x2b8 & 4`) flees only when it is not packing (`is_packing`, the
+    /// current order a pack cast) and is packed (`unit_masks & 0x80000`).
+    /// The latch `local_8`, set at the head when the type packs,
+    /// `get_packer_stance()` (vslot `+0x100`) is `PACKER_NEVER` and the
+    /// unit is packed or packing, stands in for the `attack == 0` term, so
+    /// an armed packer that will not unpack runs like a civilian. row 88's
+    /// 5769 (run1808): who=1's fishing boat `1/63` (TI 317, `FISHERMEN`,
+    /// sea, packed, its unpack refused that frame) is hit orderless and
+    /// takes `FLEE_TO (15960, 3912)` in theirs, where this crate refused
+    /// every packer.
     /// **The counter-craft arms** — `Unit::target_opportunity@005fffc0`,
     /// `60051b`..`60061e`, between the action block and the flee arm
     /// (`docs/AI.md` §366.2, item 3739). Returns whether the hit was
@@ -696,6 +705,19 @@ impl Sim {
         false
     }
 
+    /// `UnitData::get_packer_stance@00610970() == PACKER_NEVER` (1): the
+    /// unit's `stance` byte, sign-extended, when its stance type is
+    /// `STANCE_PACKER`, and `PACKER_NEVER` otherwise
+    /// ([`crate::units::stance::get_stance`]).
+    fn packer_never(&self, u: usize) -> bool {
+        let holds = self.unit_stance_type(u) == crate::groups::group::StanceType::Packer;
+        crate::units::stance::get_stance(
+            holds,
+            self.units[u].stance,
+            crate::units::stance::StanceType::Packer,
+        ) == 1
+    }
+
     /// The object's own number, `o`: a unit's index, a building's.
     pub(crate) fn obj_number(&self, o: Obj) -> i16 {
         match o {
@@ -708,13 +730,15 @@ impl Sim {
         let me = Obj::Unit(u);
         let p = self.profile(me);
         let civilian = p.has(mask::CIVILIAN) && self.max_range_of(me) == 0;
-        if !civilian && p.attack != 0 {
+        let packed = self.units[u].combat.packed;
+        let packing = self.is_packing(u);
+        if !civilian && p.attack != 0 && !(p.packs && self.packer_never(u) && (packed || packing)) {
             return false;
         }
         if self.worker_of(u) == crate::orders::Worker::None && !self.is_idle(u) {
             return false;
         }
-        if p.packs {
+        if p.packs && (packing || !packed) {
             return false;
         }
         let hero = self.is_hero_unit(u);
