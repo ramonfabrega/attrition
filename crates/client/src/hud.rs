@@ -1156,7 +1156,9 @@ pub fn label(b: &Button, names: &Names) -> String {
 /// **The HUD drawn**: the selection's rings, then the bar, the panel and
 /// the menu, as quads on `p`. `project` takes a world point to its pixel,
 /// `None` off the camera; a ring is drawn two pixels wide in the owner's
-/// unit colour.
+/// unit colour. The plain resources bar is drawn only with `debug_lines`
+/// (item 4844): the frame's art draws the original's own boxes.
+#[allow(clippy::too_many_arguments)]
 pub fn paint(
     p: &mut Painter,
     input: &Input,
@@ -1165,6 +1167,7 @@ pub fn paint(
     names: &Names,
     size: (i32, i32),
     project: &dyn Fn(i32, i32, i32) -> Option<(i32, i32)>,
+    debug_lines: bool,
 ) {
     for ring in rings(input, scene, names) {
         let c = render::silhouette::team_unit(ring.owner);
@@ -1180,7 +1183,7 @@ pub fn paint(
             }
         }
     }
-    if let Some(bar) = Bar::of(scene, input.player) {
+    if let Some(bar) = Bar::of(scene, input.player).filter(|_| debug_lines) {
         let text = bar.text();
         let r = bar_rect(&text, size);
         p.rect(r.x, r.y, r.w, r.h, overlay::PANEL);
