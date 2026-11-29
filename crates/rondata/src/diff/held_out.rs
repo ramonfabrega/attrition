@@ -18638,10 +18638,13 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // with item 4836's sim files reverted, scores world 10,728 -> 10,858,
         // first 9235 -> 10819, and the first parting 9235 -> 9578 (deaths);
         // `print_ranges` 9230..9245 on run1799 prints no differing range.
+        // Item 4823 (`fight`'s siege army retarget, row 133's rule): items
+        // 12,001 -> 11,772, past the first parting on 9578. On 11772 items
+        // record 27 `ever_seen` ours 0x04, theirs 0x00.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                10819, 10900, 12001, 10868, 10684, 10834, 10819, 10885, 10966, 12001, 12001, 10858,
+                10819, 10900, 12001, 10868, 10684, 10834, 10819, 10885, 10966, 11772, 12001, 10858,
             ],
             first: &[
                 ("units", (10819, Some(1856865340), 4113400840)),
@@ -18652,6 +18655,7 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
                 ("guys", (10819, Some(1222476162), 51806592)),
                 ("leaders", (10885, Some(312932694), 3482188116)),
                 ("cities", (10923, Some(3464393333), 4197348005)),
+                ("items", (11772, Some(412422338), 400887998)),
                 ("world", (10819, Some(1534839511), 2793458369)),
             ],
             over: None,
