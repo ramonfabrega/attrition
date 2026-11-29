@@ -240,7 +240,73 @@ impl Sim {
         }
         // Reload.
         self.units[i].combat.recharging = self.reload_frames(i);
+        self.siege_points_its_army(i, target);
         true
+    }
+
+    /// **A supplied siege unit points its army at the city or fort it
+    /// fires on** (item 4823, `docs/RECGAME.md` §13.5): `Unit::fight@005fd4d0`
+    /// at `5ff38c`..`5ff423`, straight after the reload. `recharge`
+    /// (vslot `+0x134`) hands back an out-argument, and the arm runs when
+    /// it is `>= 0`, the owner is not human (`leader_flags & 4`), the unit
+    /// is in an army (`Object::get_army`), and the target is a city
+    /// (`ObjectData +0x8 & 0x20`) or a fort (its type's vslot `+0xfc`,
+    /// `ObjectTypeData::is_fort`). It writes the army's `target_o`
+    /// (`+0x30`) and `target_who` (`+0x34`), nothing else.
+    ///
+    /// The out-argument is `UnitData::recharge@0060fdf0`'s `param_1`: −1
+    /// unless the type is a siege type (`+0x10c`) and `in_supply@00609ef0`
+    /// runs and finds a supply. That needs no
+    /// `artillery_under_attack_fires_slowly` veto (the constant and
+    /// `unit_masks2 & 1`), a land type (`+0x218 == 0`; any other domain
+    /// returns 1 with −1), a cell its owner does not hold (on its own land
+    /// `in_supply` returns 1 with −1), and `Supplies::find_supply >= 0`.
+    ///
+    /// run1856's packet at 5188 (row 133): who=2's Rocket Artillery
+    /// `2/19` (TI 273), army 2's, at (9432, 21192) fires on who=1's city
+    /// `1/2044` and writes army 2's `(2044, 1)` inside
+    /// `Objects::process_all`. The Heavy Tank `2/51` comes out later in
+    /// the same pass, and `find_local_army` refuses army 2 (`+0x34` is not
+    /// who=2), so the tank joins army 1.
+    pub(crate) fn siege_points_its_army(&mut self, i: usize, target: Obj) {
+        let Obj::Building(b) = target else {
+            // A unit's `+0x8 & 0x20` is clear, and a unit type's vslot
+            // `+0xfc` is taken to answer 0 (`docs/RECGAME.md` §13.5).
+            return;
+        };
+        let u = &self.units[i];
+        let (owner, at) = (u.owner, u.pos);
+        let Some(t) = u.ty else {
+            return;
+        };
+        if !self.profile(Obj::Unit(i)).siege
+            || self.tables.unit_types[t].combat.domain != Domain::Land
+        {
+            return;
+        }
+        if self.tables.tuning.artillery_under_attack_fires_slowly != 0
+            && u.unit_masks2 & crate::units::heal::STRUCK != 0
+        {
+            return;
+        }
+        if matches!(self.world.owner_at(at), crate::Owner::Player(o) if o == owner)
+            || !self.supplied_at(owner, at)
+        {
+            return;
+        }
+        if self.cities.nation[owner as usize].human {
+            return;
+        }
+        let Some(slot) = self.army_of(i) else {
+            return;
+        };
+        let fort = self.buildings[b]
+            .ty
+            .is_some_and(|bt| crate::cities::build::is_fort(&self.tables.build_types, bt));
+        if !(self.building_is_city(b) || fort) {
+            return;
+        }
+        self.ai.armies[owner as usize].list[slot].target = Some(target);
     }
 
     /// **A self-destructing unit's ram** (item 4667,
