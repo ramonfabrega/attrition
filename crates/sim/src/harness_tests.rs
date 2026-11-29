@@ -3828,6 +3828,63 @@ fn a_towers_arrow_flies_at_ninety_until_the_fourth_age() {
     assert!(t0 > 2 * t3, "{t0} against {t3}");
 }
 
+/// **A building's round at a building is aimed at its near face** (item
+/// 4822, `docs/RECGAME.md` §7.1): `Ammo::init@0067bbf0:388`–`:416`
+/// projects a building target's aim point back toward the shooter by the
+/// target type's `x_size × 0x30` before the scatter, and a building
+/// shooter answers no to `is_siege` and `is_tank`. The same tower, ordered
+/// onto an enemy building due east of it, lands 96 nearer when the target
+/// is three tiles wide than when it is one, on the same draws (the
+/// mutation that drops the projection leaves the two landings equal).
+#[test]
+fn a_building_s_round_at_a_building_lands_on_its_near_face() {
+    let shot = |x_size: i32| {
+        let mut sim = arena();
+        let tower = sim.add_building(0, Pos::new(1000, 1000), 0);
+        sim.buildings[tower].combat = Some(combat::Profile {
+            attack: 80,
+            armor: 2,
+            recharge: 60,
+            max_range: 8,
+            to_hit: 400,
+            proj_speed: 200,
+            ammo_per_att: 1,
+            base_arrows: 1,
+            x_size: 1,
+            y_size: 1,
+            big_radius: 96,
+            ..combat::Profile::default()
+        });
+        sim.buildings[tower].hits = 400;
+        sim.buildings[tower].health = 400;
+        let target = sim.add_building(1, Pos::new(1000 + 5 * 192, 1000), 0);
+        sim.buildings[target].combat = Some(combat::Profile {
+            armor: 2,
+            x_size,
+            y_size: x_size,
+            big_radius: 96 * x_size,
+            ..combat::Profile::default()
+        });
+        sim.buildings[target].hits = 4000;
+        sim.buildings[target].health = 4000;
+        sim.buildings[tower].target = Some(Obj::Building(target));
+        sim.buildings[tower].ordered = true;
+        run(&mut sim, 1);
+        let p = sim.combat.projectiles[0];
+        assert_eq!(p.target, Some(Obj::Building(target)));
+        (p.landing, p.total_time)
+    };
+    let (one, three) = (shot(1), shot(3));
+    // Due west toward the tower; the launch's footprint draw tilts the
+    // bearing by a degree or so, which is the `y` a few units.
+    assert_eq!(three.0.x - one.0.x, -2 * 0x30, "{one:?} against {three:?}");
+    assert!(
+        (three.0.y - one.0.y).abs() <= 4,
+        "{one:?} against {three:?}"
+    );
+    assert!(three.1 <= one.1, "a nearer landing flies no longer");
+}
+
 /// **A building's shot leads a moving target** (item 1380): the lead
 /// `Ammo::init` shares between a unit shooter and a building pushes the
 /// landing along the target's heading, so a Hoplite walking away is

@@ -248,8 +248,15 @@ impl Sim {
             };
             let launch = Pos::new(centre.x - xs / 2 + ox, centre.y - ys / 2 + oy);
             let angle = find_angle(target_pos.x - launch.x, target_pos.y - launch.y);
-            let landing =
-                self.scatter_landing(target_pos, s, (SITE_AMMO_SCATTER_X, SITE_AMMO_SCATTER_Y));
+            // A building target is aimed at its near face, as a unit's
+            // round is ([`Sim::near_face`]): a building shooter answers no
+            // to `is_siege` and `is_tank` (item 4822).
+            let aim = if matches!(target, Obj::Building(_)) && s != 0 {
+                Self::near_face(target_pos, angle, tp.x_size)
+            } else {
+                target_pos
+            };
+            let landing = self.scatter_landing(aim, s, (SITE_AMMO_SCATTER_X, SITE_AMMO_SCATTER_Y));
             // **A building's arrow flies at 90, not at its type's
             // `PROJ_SPEED`** (`Ammo::init@0067bbf0`'s building arm,
             // `0067d1e0`): `get_shot() == 0` divides by

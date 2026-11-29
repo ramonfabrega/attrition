@@ -834,6 +834,10 @@ leaders → 16340, and draws 16263 → 16625. *Diff-backed* by the sample's
 lines and draws, and by `a_set_type_into_a_supply_type_takes_a_supply_slot`.
 [Monarch](journal/2026-11-28-item-4818.md)
 
+The Keep `0/2038`'s round of 16334 lands on the Large City `3/2063`'s
+near face, as theirs (`Ammo::init@0067bbf0:388`): 16334 → 16626.
+[Near face](journal/2026-11-29-item-4822.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte

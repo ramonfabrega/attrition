@@ -19507,23 +19507,31 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // parting, items 9,971 -> 6,208, items record 2 `ever_seen` ours
         // 0x04, theirs 0x06 on 6208 (run1846; 60,863 ranges part on
         // 6207..6208). The first parting stands at 4890.
+        // Item 4822, the sample's rule (a building's round at a building
+        // is aimed at its near face, `Ammo::init@0067bbf0:388`; the round
+        // on 4890 is not named here): units 4,921 -> 4,953, builds 4,921 ->
+        // 4,953, ammo 4,891 -> 4,968, deaths 4,937 -> 4,954, groups 4,920
+        // -> 4,954, guys 4,921 -> 4,953, leaders 4,920 -> 4,957, cities
+        // 4,920 -> 5,020, items 6,208 -> 10,994 (its first 6208 -> 5673, a
+        // named fall past the parting), world 4,922 -> 4,953. The first
+        // parting moves 4890 -> 4953, on units, builds, guys and world.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4921, 4921, 12001, 4891, 4937, 4920, 4921, 4920, 4920, 6208, 5191, 4922,
+                4953, 4953, 12001, 4968, 4954, 4954, 4953, 4957, 5020, 10994, 5191, 4953,
             ],
             first: &[
-                ("units", (4921, Some(801788224), 3823659861)),
-                ("builds", (4920, Some(3611469112), 1756538290)),
-                ("ammo", (4890, Some(368055112), 3415872728)),
-                ("deaths", (4937, Some(3106460450), 3346780963)),
-                ("groups", (4920, Some(1231430443), 3955041164)),
-                ("guys", (4921, Some(1786445130), 54394141)),
-                ("leaders", (4920, Some(3190130763), 2410055833)),
-                ("cities", (4920, Some(1992580013), 2116377622)),
-                ("items", (6208, Some(3506767995), 3512535165)),
-                ("goods", (5088, Some(2145514060), 2226254414)),
-                ("world", (4922, Some(2593587608), 2599092632)),
+                ("units", (4953, Some(4045877893), 3725795338)),
+                ("builds", (4953, Some(2320154939), 1099219265)),
+                ("ammo", (4954, Some(2690451857), 3069250231)),
+                ("deaths", (4954, Some(1769393663), 1568394750)),
+                ("groups", (4954, Some(194450431), 350622812)),
+                ("guys", (4953, Some(1967571248), 1138077072)),
+                ("leaders", (4955, Some(1318170561), 3072372674)),
+                ("cities", (5020, Some(2418105590), 2255707935)),
+                ("items", (5673, Some(3506767995), 3503884409)),
+                ("goods", (5191, Some(2593911387), 2504520281)),
+                ("world", (4953, Some(4072127051), 4088117741)),
             ],
             over: None,
         }),
