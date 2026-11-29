@@ -2102,8 +2102,13 @@ Whole, 12,001 states (4824; older: 4820, 4815, 4806, 4802, 4794, 4791, 4615, 475
 
 ### 14.4 Row 88
 
-Open: world, 4885 (item 4756). run1846 is the row's whole take, every line but walls to 12,000; run1808
-holds sums. Stories: journals.
+Open: 4953, units, builds, guys and world (item 4822). run1846 is the row's whole take, every line but walls
+to 12,000; run1808 holds sums. Stories: journals.
+
+**Item 4828, the leaf, no build**: on 4952 both sides place who=2's Village (type 414) at (40800, 4704); ours
+numbers it 2032, theirs 2037. 2032 was the city `2/2032` (uid 148), captured and closed on frame 4884 beside
+`2/2037`; theirs reuses 2037 and still refuses 2032 68 frames on, and on 4952 sends `2/554` and `2/661` to
+`GARRISON` into `(2032, uid 148)`. Draws agree on every frame 4900..4952. What holds 2032 is not named.
 
 **Item 4614**, diff-backed by run1815's ranges:
 
