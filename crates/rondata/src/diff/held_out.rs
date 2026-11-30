@@ -20808,23 +20808,28 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // 7,276, cities 6,183 -> 7,300, items 10,084 -> 11,995, goods 6,604
         // -> 11,958, world 6,125 -> 7,237. The first parting moves 6125 ->
         // 7236, on units.
+        // Moved by item 4872 (`Unit::find_attack_pos@00601280`'s first
+        // statement: a sea asker with a first passenger asks for the
+        // passenger): who=1's Transport Barge `1/237` (TI 320, sea) chasing
+        // the Citizen `2/251` (TI 50, land) on 7235 takes its passenger's
+        // spot (21336, 9672) in `check_target_path`, and `do_move` plans it:
+        // record 237's `path.length` 14 -> 22 and the new `MOVE_TO`'s
+        // `order.flags` 4 -> 1 on 7236, theirs 22 and 1 (run1846's ranges,
+        // 7230..7240: 0 differ). Units 7,236 -> 11,992, builds 7,268 ->
+        // 12,001, ammo 7,240 -> 11,524, deaths 7,255 -> 12,001, groups 7,251
+        // -> 11,969, guys 7,237 -> 12,001, leaders 7,276 -> 12,001, cities
+        // 7,300 -> 12,001, items 11,995 -> 12,001, goods 11,958 -> 12,001,
+        // world 7,237 -> 12,001. The first parting moves 7236 -> 8941, on
+        // groups.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                7236, 7268, 12001, 7240, 7255, 7251, 7237, 7276, 7300, 11995, 11958, 7237,
+                11992, 12001, 12001, 11524, 12001, 11969, 12001, 12001, 12001, 12001, 12001, 12001,
             ],
             first: &[
-                ("units", (7236, Some(3554217006), 50273203)),
-                ("builds", (7261, Some(3267141768), 3035603449)),
-                ("ammo", (7240, Some(2698756583), 2033304458)),
-                ("deaths", (7244, Some(1022113709), 1041250222)),
-                ("groups", (7251, Some(2706102050), 475715268)),
-                ("guys", (7237, Some(192926054), 2812400164)),
-                ("leaders", (7259, Some(4141124147), 975276597)),
-                ("cities", (7300, Some(3295117408), 486506419)),
-                ("items", (8289, Some(988480693), 1)),
-                ("goods", (9234, Some(1526330125), 1370616587)),
-                ("world", (7237, Some(3331205911), 2934975478)),
+                ("units", (11992, Some(1854292292), 930431301)),
+                ("ammo", (9393, Some(2428494164), 3557089623)),
+                ("groups", (8941, Some(1780069766), 1559082374)),
             ],
             over: None,
         }),

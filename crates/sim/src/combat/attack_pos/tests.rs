@@ -829,3 +829,100 @@ fn a_land_asker_sweeps_only_its_own_region_for_a_sea_target() {
         "an asker with no attack order sweeps every region"
     );
 }
+
+/// **A boat asks for its first passenger** (`Unit::find_attack_pos@
+/// 00601280:63`–`:69`; item 4872, `docs/COMBAT.md` §17.10): a sea asker
+/// carrying a passenger answers the passenger's spot and refusal, with
+/// the caller's `from`. Row 88's Transport Barge `1/237` (TI 320, sea)
+/// chasing the Citizen `2/251` (TI 50, land) on 7235 is the diff: theirs'
+/// `check_target_path` pushes the passenger's (21336, 9672) and plans it.
+///
+/// Three arms: the sea boat with a rider takes the rider's answer; the
+/// same boat empty takes its own; a land carrier with the same rider
+/// takes its own. Made to fail on purpose by answering `None` from
+/// [`crate::Sim::attack_pos_delegate`] (the first arm asks the boat's
+/// own sweep) and by dropping its domain gate (the third arm takes the
+/// rider's).
+#[test]
+fn a_boat_asks_for_its_first_passenger_s_spot() {
+    use crate::combat::Profile;
+    use crate::territory::attrition::Domain;
+    use crate::world::World;
+    let mut sim = crate::Sim::new(crate::core::tuning::Tuning::RON, World::new(60, 60), 2);
+    sim.leaders.at_war[0][1] = true;
+    sim.leaders.at_war[1][0] = true;
+    let mut kind = |max_range: i32, big_radius: i32, domain: Domain| {
+        sim.add_unit_type(crate::UnitType {
+            hits: 100,
+            combat: Profile {
+                attack: 15,
+                max_range,
+                uber_size: 1,
+                block_radius: big_radius,
+                big_radius,
+                combat_role: true,
+                domain,
+                ..Profile::default()
+            },
+            kind: crate::territory::attrition::UnitKind {
+                domain,
+                ..Default::default()
+            },
+            ..crate::UnitType::default()
+        })
+    };
+    let slinger = kind(6, 48, Domain::Land);
+    let hoplite = kind(0, 48, Domain::Land);
+    let barge = kind(1, 192, Domain::Sea);
+    let wagon = kind(1, 192, Domain::Land);
+    let put = |sim: &mut crate::Sim, who: crate::Player, ty: usize, p: Pos| {
+        let index = i16::try_from(sim.units.len()).unwrap();
+        let mut u = crate::Unit::new(who, index, p, 100);
+        u.ty = Some(ty);
+        u.on_map = true;
+        u.kind = sim.tables.unit_types[ty].kind;
+        let h = sim.add_unit(u);
+        sim.units[h].orders_pos = p;
+        h
+    };
+    let foe = put(&mut sim, 1, hoplite, Pos::new(2472, 7944));
+    let at = Pos::new(888, 16_000);
+    let boat = put(&mut sim, 0, barge, at);
+    let rider = put(&mut sim, 0, slinger, at);
+    sim.units[rider].on_map = false;
+    sim.units[rider].inside_unit = Some(boat);
+    let ask = |s: &mut crate::Sim, u: usize| {
+        s.find_attack_pos(
+            u,
+            Obj::Unit(foe),
+            at,
+            crate::combat::fight::SITE_ATTACK_POS_REVIEW,
+        )
+    };
+    let theirs = ask(&mut sim.clone(), rider).expect("the rider's far sweep finds a spot");
+    assert_eq!(
+        ask(&mut sim.clone(), boat),
+        Some(theirs),
+        "the boat answers its passenger's spot"
+    );
+    assert_eq!(
+        sim.clone().attack_pos_refused(boat, Obj::Unit(foe)),
+        sim.clone().attack_pos_refused(rider, Obj::Unit(foe)),
+        "and its passenger's refusal"
+    );
+    let mut empty = sim.clone();
+    empty.units[rider].inside_unit = None;
+    assert_ne!(
+        ask(&mut empty, boat),
+        Some(theirs),
+        "an empty boat asks its own sweep"
+    );
+    let mut cart = sim.clone();
+    cart.units[boat].ty = Some(wagon);
+    cart.units[boat].kind = cart.tables.unit_types[wagon].kind;
+    assert_ne!(
+        ask(&mut cart, boat),
+        Some(theirs),
+        "a land carrier asks its own sweep"
+    );
+}
