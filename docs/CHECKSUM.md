@@ -3351,10 +3351,12 @@ theirs −1, and its `uid` ours 1 → 7, theirs 7; world `start_x.num` ours 0 �
 `init_rules_and_teams` on `game_random` freshly seeded from `info.seed`, walks the eight slots in order: an active
 slot whose tribe is past 23 takes `leader_flags |= 0x10` (`:44`), and the default arm (24, or past 28) rolls
 `Random::get(0, 0xffff) % 24` (`:208`), re-drawn while an active `0x10` slot rolled before it holds the same tribe
-(`:213`–`:224`: at most 999 re-draws, none past 24 nations). The rolled tribe is written back to
+(`:213`–`:224`: at most 999 re-draws, none past 24 nations; never reached with eight seats, since eight
+consecutive rolls hold eight distinct tribes on every one of the 65,536 low words a roll reads,
+`random_tribe::tests`). The rolled tribe is written back to
 `info.player[].tribe` (`:229`–`:252`), so `GAMEINFO` prints the roll; `build_game` re-seeds the stream next, so no
 draw reaches frame 0. `Leader::random_personality@006cfd00:40` passes over a marked rival. In the crate:
-`sim::cities::random_tribe::roll`, `Sim::init_tribes` (each seat's tribe, `Nation::random`), the leaders line's
+`sim::cities::random_tribe::roll`, `Sim::init_tribes` (each seat's tribe, `LeadersState::random_tribe`), the leaders line's
 `0x10` (`leader_flag_words`) and the rivals' filter (`init_leader_ai`); `from_lobby` rolls a seat past 23. A
 harness that builds from a dump's `GAMEINFO` puts 24 back first (`start::unrolled_rows`, `from_lobby_traced`, on
 `golden::walk_script_built_to` and `third::stand_up_built`): the trace's setup draws at `init_tribes`' sites, the

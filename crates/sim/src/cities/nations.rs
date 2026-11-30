@@ -116,11 +116,11 @@ impl Sim {
         let (rolled, _) = super::random_tribe::roll(seed, seats, nations)?;
         for (w, seat) in rolled.iter().enumerate() {
             let Some(seat) = seat else { continue };
-            if w >= self.cities.nation.len() {
+            if w >= self.leaders.random_tribe.len() {
                 continue;
             }
             self.set_tribe_inner(w as Player, seat.tribe);
-            self.cities.nation[w].random = seat.random;
+            self.leaders.random_tribe[w] = seat.random;
         }
         Ok(rolled)
     }

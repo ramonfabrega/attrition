@@ -676,7 +676,7 @@ impl Sim {
         }
         // `Game::init_tribes@0058a600:44`'s mark on a rolled seat (item
         // 4894); nothing in a running game clears it.
-        if self.cities.nation.get(w).is_some_and(|n| n.random) {
+        if self.leaders.random_tribe.get(w).copied().unwrap_or(false) {
             f |= RANDOM_TRIBE;
         }
         if self.economy.ledgers[w].dirty {

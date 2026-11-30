@@ -33,7 +33,7 @@ impl Sim {
                 i != w
                     && !self.leaders.defeated[i]
                     && !(self.leaders.allied[w][i] && self.leaders.allied[i][w])
-                    && !self.cities.nation.get(i).is_some_and(|n| n.random)
+                    && !self.leaders.random_tribe.get(i).copied().unwrap_or(false)
             })
             .map(|i| ai::Rival {
                 tribe: self.tech[i].tribe,
