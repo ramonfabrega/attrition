@@ -50,10 +50,13 @@ def main():
     ap.add_argument('line', help='one of ' + ' '.join(LINES))
     ap.add_argument('state', type=int, help="our state (sim.frame); the hook's frame is one less")
     ap.add_argument('--cap', type=int, default=40, help='fits printed per kind')
+    ap.add_argument('--record', type=int, help="print each line's short ranges of records with this o")
     ap.add_argument('--install', type=Path, help='exported as RON_INSTALL (needed in a worktree)')
     a = ap.parse_args()
     cmd, extra = command(a.line, a.state)
     env = dict(os.environ, **extra, RON_ADLER_SOLVE_CAP=str(a.cap))
+    if a.record is not None:
+        env['RON_ADLER_SOLVE_RECORD'] = str(a.record)
     if a.install:
         env['RON_INSTALL'] = str(a.install.expanduser())
     p = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

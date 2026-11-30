@@ -613,6 +613,22 @@ pub(in crate::diff) mod tests {
             eprintln!("SOLVE {name} on state {at} (run1662 frame {})", at - 1);
             eprint!("{}", solve::solve(Some(before), now, *theirs).report(cap));
         }
+        // `RON_ADLER_SOLVE_RECORD=<o>`: every short range of each record
+        // with that `o`, on each line, now — a unit's owner and type.
+        if let Some(o) = std::env::var("RON_ADLER_SOLVE_RECORD")
+            .ok()
+            .and_then(|v| v.parse::<i16>().ok())
+        {
+            for (name, (_, now, _)) in names.iter().zip(&walked) {
+                for r in now
+                    .ranges
+                    .iter()
+                    .filter(|r| r.record == o && r.bytes.len() <= 16)
+                {
+                    eprintln!("SOLVE record {o} on {name}: {} {:?}", r.field, r.bytes);
+                }
+            }
+        }
         if let [(_, outer, to), (_, inner, ti)] = &walked[..] {
             let placed = solve::joint(outer, *to, inner, *ti);
             eprintln!(
