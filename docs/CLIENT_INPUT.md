@@ -2442,7 +2442,8 @@ items 877, 2443 and 3200. The playback backs the command's bytes, the bit and th
 
 - **Which buttons send `OPTION_INFINITE`.** `on_button_clicked` tells four of its buttons apart by name, through
   `int_str_array`; which panel draws them, and when, is not read. The HUD shows INFINITE for a training building.
-- **The key** bound to `OPTION_INFINITE` (`keymap_strings[0xc1]`) is not minted.
+- ~~**The key** bound to `OPTION_INFINITE` (`keymap_strings[0xc1]`) is not minted.~~ Q by default, minted by item 4868
+  (`docs/RENDERER.md` §6.28, "The keymap's keys").
 - **The airbase's repeat**, `Options::set_air_repeat`'s `buildmask(0x80, 1)`, is not minted. No recording carries
   it.
 - ~~**The Slinger's stone on 6863** (4273a): the garrisoned and buildmasked playbacks part on it. The stone leaves on
@@ -2837,6 +2838,9 @@ queue trains after the press (§24.4) take 1 from it. Their walk on stance 1 agr
   is inferred from the recordings, which carry only −1. The panel's per-option buttons (an option ≥ 0) are not minted.
 - **A unit selection** mints the same order and the walk takes it through `group_stance` (item 2165). No take of
   ours has played one minted from the button.
+- **The key** (item 4868, `docs/RENDERER.md` §6.28): `KEYMAP_OPTION_STANCE` is shift T, `default_types` −3, a unit
+  selection only. Under the fresh profile (`prefs & 2` clear) the original reaches a building's stance by neither
+  cell nor key. The window's STANCE box goes beside the bar's cells, and a building's stance has no way in there.
 - **`process_leader_options` and `set_auto_peasant_level`**, the other writers of `+0x7e`, are not ported
   (§26.1; parked 4280b).
 - **Entered by a capture** (item 4378, run1671b; `rondata::blind::TRACES`): KEYMAP_STANCE_AGGRESSIVE (`keymap_options[177]` is OPTION_STANCE with 0) over the
@@ -2996,7 +3000,8 @@ This branch does not touch `crates/sim`.*
   with 1. `OPTION_DISBAND` reaches `exec` from:
   - the command panel, which `UnitOut::make_options@00615fc0` offers for a unit only under a profile preference
     (`prefs & 2`), and `BuildOut::make_options@00629ed0` for a building;
-  - the key map's `OPTION_DISBAND` and `OPTION_DISBAND_ALL` (`KeyMap::keymap_strings`);
+  - the key map's `OPTION_DISBAND` and `OPTION_DISBAND_ALL` (`KeyMap::keymap_strings`), by default Delete and ctrl
+    Delete; Delete is minted since item 4868 (`docs/RENDERER.md` §6.28);
   - the selected panel (`IFaceSelected::on_button_clicked@00826e00`);
   - a popup's confirmation (`Popup::on_modal_end@007c13f0` case 2), whose opener was not found in the export.
 
