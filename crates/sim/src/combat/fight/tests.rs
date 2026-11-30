@@ -1457,6 +1457,74 @@ fn a_closed_killer_plunders_nothing() {
     );
 }
 
+/// **A building's kill plunders too** (item 4889, `docs/RECGAME.md` §7.1):
+/// `do_damage@0064a480:931`–`:939` calls `Build::plunder` on a raze whose
+/// attacker type's `domain` (`ObjectTypeData +0x218`) is not air, which is
+/// not splash and not an ally's, and never asks whether the attacker is a
+/// unit. The 2017 sample's 19733: leader 0's building `0/70` razes the
+/// person's Farm `3/236` (plunder 20 food) and theirs' leader 0 takes the
+/// 20 in `bucket[0]`, 277 → 297.
+///
+/// Made to fail by restoring the `Obj::Unit` test on the attacker: the
+/// building's raze pays nothing.
+#[test]
+fn a_building_s_raze_plunders_the_razed_building() {
+    let raze = |splash: bool| {
+        let (mut sim, _) = at_war();
+        sim.economy.holdings[0].available = [true; 6];
+        let tower = sim.add_building(0, Pos::new(0x1000, 0x1000), 0);
+        sim.buildings[tower].started = true;
+        sim.buildings[tower].active = true;
+        sim.buildings[tower].health = 1000;
+        sim.buildings[tower].combat = Some(Profile {
+            attack: 15,
+            max_range: 4,
+            x_size: 2,
+            y_size: 2,
+            ..Profile::default()
+        });
+        let farm_ty = sim.add_build_type(crate::cities::build::BuildType {
+            ident: crate::cities::build::Ident::Farm,
+            x_size: 2,
+            y_size: 2,
+            plunder_value: 20,
+            plunder_good: Some(0),
+            ..crate::cities::build::BuildType::default()
+        });
+        let farm = sim.add_building(1, Pos::new(0x1400, 0x1000), 0);
+        sim.buildings[farm].ty = Some(farm_ty);
+        sim.buildings[farm].started = true;
+        sim.buildings[farm].active = true;
+        sim.buildings[farm].activated = true;
+        // At its last point: any blow, a sixteenth, razes it.
+        sim.buildings[farm].health = 0;
+        sim.buildings[farm].combat = Some(Profile {
+            x_size: 2,
+            y_size: 2,
+            ..Profile::default()
+        });
+        let before = sim.economy.ledgers[0].bucket[0];
+        let taken = sim.do_damage(
+            Obj::Building(tower),
+            Obj::Building(farm),
+            crate::movement::Angle(0),
+            true,
+            0x100,
+            splash,
+            false,
+            10,
+        );
+        assert!(
+            matches!(taken, Some(Taken::Died { .. })),
+            "the Farm falls: {taken:?}, health {}",
+            sim.buildings[farm].health
+        );
+        sim.economy.ledgers[0].bucket[0] - before
+    };
+    assert_eq!(raze(false), 20, "PLUNDER 100 % of the Farm's 20 food");
+    assert_eq!(raze(true), 0, "a splash raze plunders nothing");
+}
+
 /// **A rider closed aboard its sunk boat leaves an empty block where it
 /// boarded** (item 4485, `docs/COLLISION.md` §3.2): the rider's
 /// `Object::close@00647160` takes the off-map arm, whose
