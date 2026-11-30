@@ -728,9 +728,41 @@ impl Sim {
         a.target.map(|(ox, whom, _)| (ox, whom))
     }
 
+    /// The action order's raw `(ox, whom, uid)` when it is an `ATTACK`
+    /// with a target: the triple as the order holds it, a stale `uid`
+    /// included (item 4877).
+    pub(crate) fn action_attack_id(&self, u: usize) -> Option<(i16, crate::Player, u16)> {
+        let k = self.action_of(u)?;
+        let Body::Attack(a) = self.units[u].orders[k].body else {
+            return None;
+        };
+        a.target
+    }
+
     /// Retarget the current attack without rewriting other orders in the queue.
     pub(crate) fn set_attack_target(&mut self, u: usize, target: Option<Obj>) {
         let id = target.map(|t| self.attack_target_id(t));
+        self.write_attack_target(u, target, id);
+    }
+
+    /// [`Self::set_attack_target`] with the order's triple given, not read
+    /// off `target`: `fight@005fd4d0:187`–`:189`'s mirror writes the
+    /// captain's order's `(ox, whom, uid)` verbatim (item 4877).
+    pub(crate) fn set_attack_target_as(
+        &mut self,
+        u: usize,
+        target: Obj,
+        id: (i16, crate::Player, u16),
+    ) {
+        self.write_attack_target(u, Some(target), Some(id));
+    }
+
+    fn write_attack_target(
+        &mut self,
+        u: usize,
+        target: Option<Obj>,
+        id: Option<(i16, crate::Player, u16)>,
+    ) {
         if let Some(k) = self.action_of(u)
             && let Body::Attack(a) = &mut self.units[u].orders[k].body
         {

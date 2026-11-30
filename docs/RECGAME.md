@@ -635,6 +635,11 @@ The second target is unit 0/82, uid 114. All eleven captured lines agree
 through 11486. On 11487 Crossbowman 3/98 stops here while the original
 continues its move. Draws still agree through 11487.
 [Target comparison](journal/2026-11-25-item-4649.md)
+Item 4877 removed one condition from the number re-read. It no longer waits
+for bit 256. `cavarch_fight` hands the pair to `fight` as a number whether
+or not it is marked, and `valid_target` asks whatever holds that number now.
+On run1857b's packet, the TI 58 unit `3/91` holds `(44, 2)` unmarked. `2/44`
+is now a younger Citizen, and the original asks it.
 
 **The Crossbowman's second search (item 4697).** On 11486 unit 3/98
 rejects its first chase position. The mandatory attack still names unit

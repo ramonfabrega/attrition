@@ -5054,6 +5054,87 @@ fn a_squad_member_mirrors_its_captain_s_attack_order() {
     assert_eq!(sim.units[cap].combat.target, Some(Obj::Unit(friend)));
 }
 
+/// **The member's mirror takes the captain's `uid` as the captain's order
+/// holds it** (item 4877, the ledger's A-1 "the S4 uid comes from the
+/// object"): `Unit::fight@005fd4d0:187`–`:189` writes the order's `+8`
+/// and `+0xc` from the captain's pair and `+0x10` from the captain's
+/// order (`local_28.value + 0x10`), never from the object now holding the
+/// number. run1857b's packet: `fight` on the follower `3/122` (TI 99)
+/// under its captain `3/121`'s `ATTACK 0/33` writes uid 247, and with the
+/// captain's `+0x10` poked to `0x1234` it writes `0x1234` while `0/33`'s
+/// own `+0x30` still reads 247.
+#[test]
+fn a_squad_member_mirrors_its_captain_s_attack_uid_verbatim() {
+    use crate::orders::{Body, QueuePos};
+    let (mut sim, ty) = at_war();
+    let cap = put(&mut sim, 0, ty, Pos::new(0x1000, 0x1000));
+    let sub = put(&mut sim, 0, ty, Pos::new(0x1030, 0x1000));
+    let foe = put(&mut sim, 1, ty, Pos::new(0x1060, 0x1000));
+    let other = put(&mut sim, 1, ty, Pos::new(0x1000, 0x1060));
+    sim.units[sub].captain = false;
+    sim.units[sub].o_up = Some(cap);
+    sim.units[cap].o_down = Some(sub);
+    sim.units[sub].combat.captain = i32::from(sim.units[cap].index);
+    sim.add_attack_order(cap, Obj::Unit(foe), QueuePos::New, false, false);
+    const STALE: u16 = 0x1234;
+    assert_ne!(sim.units[foe].uid, STALE);
+    for o in &mut sim.units[cap].orders {
+        if let Body::Attack(a) = &mut o.body {
+            a.target = a.target.map(|(ox, whom, _)| (ox, whom, STALE));
+        }
+    }
+    sim.add_attack_order(sub, Obj::Unit(other), QueuePos::New, false, true);
+    sim.do_attack_fight(sub, 100);
+    let held = sim.units[sub].orders.iter().find_map(|o| match o.body {
+        Body::Attack(a) => a.target,
+        _ => None,
+    });
+    assert_eq!(
+        held,
+        Some((sim.units[foe].index, 1, STALE)),
+        "the member's order takes the captain's uid, not the object's"
+    );
+}
+
+/// **A reloading two-mode attacker takes no lost-target mark** (item
+/// 4877, the ledger's A-1 "the lost-target mark ignores `recharging`"):
+/// `Unit::fight@005fd4d0`'s `LAB_005fdb9e` tail is `order_type() ==
+/// ATTACK`, then `recharging != 0 && !latch` returns before `unit_masks2
+/// |= 0x10`. A melee-and-ranged type (`unit_flags & 0x400`) walks past
+/// the reload gate while it reloads, so it reaches that tail with
+/// `recharging` standing. run1857b's packet, the follower `3/122` (TI 99)
+/// with its type's `0x400` poked on, its order's uid poked stale and its
+/// `collide_frame` past the mirror: `recharging` 22 leaves `+0x6c` at 0
+/// under the `ATTACK` its search adds, and `recharging` 0 sets `0x10`.
+#[test]
+fn a_reloading_two_mode_attacker_takes_no_lost_target_mark() {
+    use crate::orders::{Body, QueuePos};
+    for recharging in [0u8, 20] {
+        let (mut sim, ty) = at_war();
+        sim.tables.unit_types[ty].cols.unit_flags |= crate::ai::ai_load::uflags::MELEE_AND_RANGED;
+        let me = put(&mut sim, 1, ty, Pos::new(0x4000, 0x4000));
+        let dead = put(&mut sim, 0, ty, Pos::new(0x4000 + 0xc0, 0x4000));
+        let foe = put(&mut sim, 0, ty, Pos::new(0x4000, 0x4000 + 0x180));
+        sim.add_attack_order(me, Obj::Unit(dead), QueuePos::New, false, true);
+        sim.units[dead].health = 0;
+        sim.units[me].combat.recharging = recharging;
+        sim.units[me].unit_masks2 = 0;
+        sim.do_attack_fight(me, 100);
+        assert!(
+            sim.units[me]
+                .orders
+                .iter()
+                .any(|o| matches!(o.body, Body::Attack(a) if a.target.map(|t| t.0) == Some(sim.units[foe].index))),
+            "recharging {recharging}: the search puts an ATTACK back"
+        );
+        assert_eq!(
+            sim.units[me].unit_masks2 & combat::umask2::NOT_FIRING != 0,
+            recharging == 0,
+            "recharging {recharging}: the mark"
+        );
+    }
+}
+
 /// And with the table the size a real lobby gives it — two — asking the
 /// question at all is what took the first fuzzed seed down. Both
 /// accessors are total now (`Sim::is_ally`).
