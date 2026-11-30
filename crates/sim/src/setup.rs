@@ -81,9 +81,10 @@ impl Setup<'_> {
         self.sim.add_building(owner, pos, capacity)
     }
 
-    /// [`Sim::init_build`] (`cities/city.rs`).
+    /// [`Sim::stand_build`] (`cities/city.rs`): a building stood up where
+    /// the caller says, with the plain snap and not the owner's.
     pub fn init_build(&mut self, who: Player, ty: usize, pos: Pos, restore: bool) -> usize {
-        self.sim.init_build(who, ty, pos, restore)
+        self.sim.stand_build(who, ty, pos, restore)
     }
 
     /// [`Sim::activate`] (`cities/city.rs`).

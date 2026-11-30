@@ -221,10 +221,12 @@ impl Sim {
     /// 00708620` both snap with the group's `who` before `blocked_site`
     /// ([`Sim::group_action_build`]).
     ///
+    /// `Objects::init_build@0065d190` snaps with the owner too, and so does
+    /// [`Sim::init_build`] (item 4881): a captured camp steps off its own
+    /// footprint.
+    ///
     /// SEAM: the Oil Well's and Oil Platform's (`0x1a5`, `0x1a6`) snap to
-    /// a seen cell flagged `0x800`. `Objects::init_build@0065d190` snaps
-    /// with the owner too, and `Sim::init_build` keeps the plain snap
-    /// (`docs/CITIES.md` §2.2, "Not established").
+    /// a seen cell flagged `0x800` (`docs/CITIES.md` §2.2, "Not established").
     pub fn snap_center_placed(&self, ty: usize, pos: Pos, who: Option<Player>) -> Pos {
         let types = &self.tables.build_types;
         let gatherer = who.is_some()
@@ -253,6 +255,21 @@ impl Sim {
             }
         }
         self.snap_center(ty, pos)
+    }
+
+    /// `Objects::init_build@0065d190`: the position **snapped with the
+    /// owner** ([`Sim::snap_center_placed`]), then [`Sim::stand_build`].
+    /// `Wall::swap_team@00640c00` re-creates a captured building while the
+    /// old one still stands on its footprint, so a camp, a mine or a dock
+    /// steps off its own site (item 4881, `docs/RECGAME.md` §7.1): the 2017
+    /// sample's Woodcutter `3/2090`, at (14976, 43584), is `2/2058` at
+    /// (15360, 43968) on 18784. A building stood up where a dump prints it
+    /// is restored, not created, and takes [`Sim::stand_build`] alone
+    /// ([`crate::setup::Setup::init_build`]): its ground is already marked,
+    /// so this snap would walk it off its printed site.
+    pub fn init_build(&mut self, who: Player, ty: usize, pos: Pos, restore: bool) -> usize {
+        let pos = self.snap_center_placed(ty, pos, Some(who));
+        self.stand_build(who, ty, pos, restore)
     }
 
     /// `BuildTypeData::tile_corner`: the top-left tile of the footprint of a

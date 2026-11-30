@@ -43094,3 +43094,23 @@ after.
 **What it named**: from 6705 the original's unit 0, slot 0's Scout, holds a follow order its units line walks, and
 ours' line walks none there. Whether ours holds the order and does not walk it, or does not hold it, is not read;
 item 4884 opens on it.
+
+## run1892 — run1814b's line with the console's `select 1 who=0` on 3292: the selection did not take (2026-11-30, item 4883, `att-4883`)
+
+`docs/RENDERER.md` §6.28. **What the disk could not answer**: no photograph on disk holds a unit selected. The line is
+run1814b's (Great Lakes, seed 12345, two players, `--rise2 StartReveal=0`, packet on 3294) with the command file
+`~/ron-data/lab-experiments/2026-11-30-item-4883/select1-3294.cmd`: `3292 select 1 who=0`, `3294 pause 1`, and
+`poolshot.py ~/ron-golden/run1892 3294 --map 14 --out …/run1892-3294.png` beside it. Lane 1, no wait; the paused
+take ran to its 420 s timeout as run1814b's did.
+
+Packet `~/ron-golden/run1892/map-14/frame-snapshot.bin`, 798,767,820 bytes, SHA-256
+`8604f6f5d568475a67a9a4713192a07ee5f75fb00d8b95a175b8e8481345dd7f`. Gamelog `…/map-14/gamelog.txt`, 13,392,492
+bytes, SHA-256 `6740f4a83361411053dc4ed9139597ed111b25dd057f6ff2957b2e843bd61b87`, run1814b's line for line past the
+header's sync counters. Photograph `~/ron-data/lab-experiments/2026-11-30-item-4883/run1892-3294.png`, window 25959,
+1920×1080, SHA-256 `ac8c5e43b4571ca46968965d126cf8454185b716a05ef028965589a2b533e420`. Not filed.
+
+**What it holds**: the capital `0/2000` selected, as on run1814b; unit 1 was not selected. The clock reads 00:03:35
+and the camera sits about 80 pixels lower on the map than run1814b's, so the photograph is not run1814b's frame
+either; neither is read. `ConsoleWin::run_cmd@007d6a70`'s `select` arm tries `parse_type` on the first token
+before `String::number`, and reads the next token through `parse_who`; `filter_object@007e5140` passes `o` 1 for
+slot 0. Which of the first two refused the line is not read (4883a).
