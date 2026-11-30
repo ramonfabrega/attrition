@@ -225,6 +225,9 @@ pub const COTTON: usize = 22;
 
 /// Resource 23 discounts research at the Granary.
 pub const BISON: usize = 23;
+/// `INCENSE`: `TypeData::get_cost`'s Temple research discount
+/// (`INCENSE_TEMPLE_RESEARCH`, item 4865).
+pub const INCENSE: usize = 49;
 
 /// `TypeIndex::TOBACCO` — the rare `Wall::update_construct_time` reads.
 ///

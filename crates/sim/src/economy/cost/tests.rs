@@ -1369,3 +1369,149 @@ fn a_queued_tech_is_repriced_by_reconstruction_not_by_memory() {
         "120 was 100 at a 20% surcharge; three levels behind it is 110"
     );
 }
+
+/// `get_cost`'s **Incense arm** (listing `66634d`..`666390`, ledger A-3,
+/// item 4865): a technology researched at the Temple (`where == 0x1b5`)
+/// for a leader holding Incense takes `INCENSE_TEMPLE_RESEARCH` off, its
+/// own truncating step after `TECH_COST_FACTOR` and **before** the science
+/// discount. On run1859's packet (logger frame 5757) who=2's Temple tech
+/// `0x24d` prices 40 food; with Incense's bit poked on (`+0x6da9 |= 8`),
+/// 30.
+#[test]
+fn incense_takes_a_quarter_off_temple_research_before_the_science_discount() {
+    let temple = Price {
+        kind: Kind::Tech,
+        ..Price::free().with_base(Resource::Food, 4)
+    };
+    let price = |incense, science_ahead| {
+        let m = Modifiers {
+            incense,
+            science_ahead,
+            ..Modifiers::default()
+        };
+        cost_of(&T, &temple, Resource::Food, Counts::default(), &m)
+    };
+    assert_eq!(T.incense_temple_research, 25, "rules.xml's 25%");
+    assert_eq!(price(0, 0), 40);
+    assert_eq!(
+        price(T.incense_temple_research, 0),
+        30,
+        "the packet's 40 -> 30"
+    );
+    // Before the science discount, so the discount reads the 30.
+    assert_eq!(
+        price(T.incense_temple_research, 1),
+        science_discount(&T, 1, 30)
+    );
+}
+
+/// `get_cost`'s **lobby Tech Cost** bands (listing `66673e`..`666799`,
+/// ledger A-3, item 4865), after the final-tech ramp: a setting of 0 or 1
+/// takes a third off; 2..4 is the identity (every header on file holds 3);
+/// 5 or 6 adds a half to an age or to knowledge and a quarter to anything
+/// else; 7 or more doubles an age or knowledge and adds a half to anything
+/// else. On run1859's packet, who=2's Temple tech `0x24d` (40 food) prices
+/// 26, 40, 50 and 60 under the byte poked to 1, 3, 5 and 7, and the
+/// Enlightenment Age (300 food, 600 knowledge) 200, 300, 450 and 600 (and
+/// 400, 600, 900 and 1200 knowledge).
+#[test]
+fn the_lobby_s_tech_cost_scales_a_tech_in_four_bands_an_age_and_knowledge_harder() {
+    let temple = Price {
+        kind: Kind::Tech,
+        ..Price::free()
+            .with_base(Resource::Food, 4)
+            .with_base(Resource::Knowledge, 4)
+    };
+    let age = Price {
+        kind: Kind::Tech,
+        ..Price::free()
+            .with_base(Resource::Food, 30)
+            .with_base(Resource::Knowledge, 60)
+    };
+    let price = |p: &Price, is_age, r, setting| {
+        let m = Modifiers {
+            tech_cost: Some(TechCost {
+                setting,
+                age: is_age,
+            }),
+            ..Modifiers::default()
+        };
+        cost_of(&T, p, r, Counts::default(), &m)
+    };
+    let bands = |p, is_age, r| [1, 3, 5, 7].map(|s| price(p, is_age, r, s));
+    assert_eq!(bands(&temple, false, Resource::Food), [26, 40, 50, 60]);
+    assert_eq!(bands(&age, true, Resource::Food), [200, 300, 450, 600]);
+    assert_eq!(
+        bands(&age, true, Resource::Knowledge),
+        [400, 600, 900, 1200]
+    );
+    // Knowledge on a plain tech takes the age's bands.
+    assert_eq!(bands(&temple, false, Resource::Knowledge), [26, 40, 60, 80]);
+    // 0 is the lowest band too, 2 and 4 the identity.
+    assert_eq!(price(&temple, false, Resource::Food, 0), 26);
+    assert_eq!(price(&temple, false, Resource::Food, 2), 40);
+    assert_eq!(price(&temple, false, Resource::Food, 4), 40);
+}
+
+/// `get_cost:290`–`297`, the **Nubian merchant arm** (item 4865): for a
+/// leader with `has_tribe_bonus(4)`, a unit of the Caravan's line
+/// (`is(0x3b, 0)`) or a Merchant, a Dutch Merchant or a Fur Trapper (`0x3d`,
+/// `0x3e`, `0x190`) takes `NUBIAN_MERCHANTS` off the scaled base, its own
+/// truncating step after the British AA's and before the Russian spy's,
+/// ahead of the ramp. On run1859's packet who=2's Merchant prices 60 timber
+/// and 40 wealth; with the bonus poked on (`conquest_racial_powers` bit 4),
+/// 57 and 39 — the 30 timber of base less 3, the ramp's 30 whole.
+#[test]
+fn a_nubian_merchant_costs_a_tenth_less_before_the_ramp() {
+    let merchant = Price {
+        kind: Kind::Unit,
+        ..Price::free()
+            .with_base(Resource::Timber, 3)
+            .with_base(Resource::Wealth, 1)
+    };
+    let price = |r, nubian_merchants, russian_spy| {
+        let m = Modifiers {
+            nubian_merchants,
+            russian_spy,
+            ..Modifiers::default()
+        };
+        cost_of(&T, &merchant, r, owned(0), &m)
+    };
+    assert_eq!(T.nubian_merchants, 10, "rules.xml's 10% cheaper");
+    assert_eq!(price(Resource::Timber, 0, 0), 30);
+    assert_eq!(
+        price(Resource::Timber, 10, 0),
+        27,
+        "the packet's 60 -> 57, ramp aside"
+    );
+    assert_eq!(price(Resource::Wealth, 10, 0), 9);
+    // Its own truncation, ahead of the next nation's step.
+    assert_eq!(price(Resource::Timber, 10, 50), 27 * 50 / 100);
+}
+
+/// `get_cost:958`–`963`, the **Nubian Market arm** (item 4865): a Market
+/// (`0x1b4`, by equality) for a leader with `has_tribe_bonus(4)` takes
+/// `NUBIAN_MERCHANTS` off the whole price, ramp included, in the building
+/// tail's chain after Tikal's temple term and in place of the Greek
+/// Library arm. On run1859's packet who=2's Market prices 110 timber; with
+/// the bonus poked on, 99.
+#[test]
+fn a_nubian_market_costs_a_tenth_less_after_the_ramp() {
+    let market = Price {
+        kind: Kind::Building,
+        progression: Progression::PROGRESSIVE_BY_TYPE,
+        ..Price::free()
+            .with_base(Resource::Timber, 8)
+            .with_support(Resource::Timber, 3)
+    };
+    let price = |nubian_market| {
+        let m = Modifiers {
+            nubian_market,
+            ..Modifiers::default()
+        };
+        cost_of(&T, &market, Resource::Timber, owned(1), &m)
+    };
+    let whole = price(0);
+    assert!(whole > 80, "the ramp's term is in the whole: {whole}");
+    assert_eq!(price(T.nubian_merchants), (100 - 10) * whole / 100);
+}

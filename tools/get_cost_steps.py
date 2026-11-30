@@ -3,7 +3,7 @@
 
     python3 tools/get_cost_steps.py [--install <game dir>] [--export <decomp dir>] [--count] [--open]
 
-Item 4865 (`docs/COSTS.md`, "Listed whole"). Three items built one term each of
+Item 4865 (`docs/COSTS.md`, "The discounts", its closing table). Three items built one term each of
 this function for rows 133 and 93, each after its own first act read the same
 listing; the readings' ledger held two more, and nothing said how much of the
 function was left. This lists it.

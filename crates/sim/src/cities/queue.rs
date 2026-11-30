@@ -212,11 +212,9 @@ impl Sim {
     /// and the redirect for a good the player does not have
     /// (`docs/COSTS.md` §"The redirect"), and being behind in ages
     /// ([`Sim::ages_behind`], item 4513), and the final-tech ramp
-    /// ([`Sim::finals_held`], item 4777). The rest of the discount tail —
-    /// the lobby's tech-cost setting, Incense — is
-    /// [`cost::Modifiers`]'s
-    /// and arrives as the undiscounted price until the layers that produce
-    /// it exist, as [`Sim::price_of`] does for a unit.
+    /// ([`Sim::finals_held`], item 4777), and Incense at the Temple and the
+    /// lobby's Tech Cost (item 4865; `tools/get_cost_steps.py` lists what
+    /// of `get_cost` this crate carries).
     ///
     /// The British term is `get_cost`'s `TVar21 − TAXATION < 4 &&
     /// has_tribe_bonus(0xb)` → `(100 − BRITISH_TAXATION_DISCOUNT) × p /
@@ -242,6 +240,18 @@ impl Sim {
         let holdings = &self.economy.holdings[who as usize];
         let (rare_goods, gypsum) = self.rare_goods_discounts(who);
         let tech = &self.tables.tech_tree.types[t];
+        // `66634d`..`666390`: a tech whose static `where` is the Temple, for
+        // a leader holding Incense (`rare.ptr[5] & 8`, or `rare_conquest`'s,
+        // Conquer the World's and always empty here). No plain-tech test:
+        // the original's is on `where` alone.
+        let incense = if tech.where_.is_some()
+            && tech.where_ == self.tables.tech_tree.roles.temple
+            && self.has_rare(who, economy::INCENSE)
+        {
+            self.tables.tuning.incense_temple_research
+        } else {
+            0
+        };
         let at_granary = tech.kind.is_plain_tech()
             && tech.where_.is_some()
             && tech.where_ == self.tables.tech_tree.roles.granary;
@@ -264,6 +274,11 @@ impl Sim {
                 science_ahead: self.science_ahead(who, t),
                 ages_behind: self.ages_behind(who, t),
                 final_ramp: self.finals_held(who, t),
+                incense,
+                tech_cost: Some(crate::economy::cost::TechCost {
+                    setting: self.ai.lobby.tech_cost,
+                    age: matches!(tech.kind, tech::Kind::Age(_)),
+                }),
                 bison_granary: if at_granary && self.has_rare(who, economy::BISON) {
                     self.tables.tuning.bison_granary_cost
                 } else {

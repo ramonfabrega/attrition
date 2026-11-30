@@ -680,6 +680,32 @@ which is the other half of the knowledge adjustment `docs/ECONOMY.md` found in
 `do_gather`. One lobby setting, pulling income down and prices up at the same
 time.
 
+**Built by item 4865, with Incense and the two Nubian arms; `get_cost`
+listed whole.** `tools/get_cost_steps.py` lists every tuning row the function
+reads, in the listing's order, the reads of one constant within a dozen lines
+one step, plus the lobby's `tech_cost` byte: **113 steps, of which ours
+carried 100 before the item and 104 after**; six ship as zero
+(`EGYPTIAN_SCHOLARS_FOOD`, `FRENCH_SPECIAL_COST`, `COLOSSEUM_BARRACKS_COST`,
+`GREEK_CLASSICAL`, `GREEK_AGE_KNOWLEDGE`, `SUPER_MISSILES`) and three are cut
+(`CTW_AGE_COST` under the game's semaphore bit 17, `CTW_GREAT_THINKER_DISCOUNT`,
+and `CHARLES_UNIT_COST`, whose `num_units[0x13f]` counts unit ordinal 319,
+Archduke Charles, a hero no nation's `TRIBE_MASK` allows). The four built, each
+red first against `get_cost` itself on run1859's packet (logger frame 5757,
+`step4.py --entry 664090`, who=2, the predicate poked on):
+
+| step | listing | ours | the packet, off → on |
+|---|---|---|---|
+| Tech Cost | `66673e`..`666799`, after the final ramp | `cost::Modifiers::tech_cost`, `cost::tech_cost_band` | Temple tech `0x24d` 40 food → 26 / 40 / 50 / 60 under the byte at 1 / 3 / 5 / 7; the Enlightenment Age 300 food → 200 / 300 / 450 / 600, 600 knowledge → 400 / 600 / 900 / 1200 |
+| Incense | `66634d`..`666390`, before the science discount | `cost::Modifiers::incense`, `Sim::tech_price` | Temple tech `0x24d` 40 → 30 food (`+0x6da9 \|= 8`) |
+| Nubian merchants | `get_cost:290`–`297`, after the British AA, before the ramp | `cost::Modifiers::nubian_merchants`, `Sim::nubian_merchant_discount` | Caravan 70 → 67 timber; Merchant 60 → 57 timber, 40 → 39 wealth; Fur Trapper 50 → 45, 20 → 18 (`conquest_racial_powers` bit 4) |
+| Nubian Market | `get_cost:958`–`963`, the building tail after Tikal | `cost::Modifiers::nubian_market` | Market 110 → 99 timber |
+
+The Merchant's 57 is the base's 30 less 3 with the ramp's 30 whole, so the
+merchant arm sits before the ramp; the Market's 99 is the whole price less a
+tenth, so the Market arm sits after it. Incense is keyed on the tech's static
+`where` alone: run1859's Temple techs are `0x24a`..`0x250`. `0x24d` is 8 food
+and 8 timber written; only the food was priced on the packet.
+
 ## Researching an upgrade is not building a unit
 
 `get_cost` takes the same fork everywhere: is this type already available to
@@ -1119,7 +1145,8 @@ draw stream to 10131
 (`rondata::diff`, `french_east_indies_buys_its_fifth_city_at_a_third_off`).
 The Bantu term is read alone; no capture holds a Bantu leader. The rest of
 the building tail after it (marble, the Egyptian wonders, Korean towers,
-the Colosseum and Roman forts, Tikal's temples, Nubian markets, Greek
+the Colosseum and Roman forts, Tikal's temples, ~~Nubian markets~~ (built,
+item 4865; see "The discounts"), Greek
 libraries, Maya timber) is not carried. ~~Maya timber~~: carried since item
 3338 (`cost::Modifiers::maya_timber`, `docs/AI.md` §273) — a quarter off the
 timber of every building but a wonder and the military, naval, tower, fort
@@ -1220,7 +1247,7 @@ the original offered it.
 bucket rows, and by the word (11582 → 12794). The tail's other nations'
 arms (~~Mongol stable~~ (built, item 4159r14; see "A Mongol Stable unit costs a tenth less"), Japanese barracks and ships, ~~German submarines~~
 (built, item 2974, `docs/AI.md` §242),
-American aircraft, British anti-air, Nubian merchants, Russian spies,
+American aircraft, British anti-air, ~~Nubian merchants~~ (built, item 4865; see "The discounts"), Russian spies,
 Roman legions, ~~Terra Cotta, Angkor ships~~ (built, item 4857; see "Wonders")) are read but not carried.
 
 ## A Mongol Stable unit costs a tenth less
@@ -1459,6 +1486,14 @@ researching any building tech (`0x247..0x26e`) with `LEADERS=9` and
 `cost[0..2]` in `BUILDQUEUE` is the answer, and
 `run39_s_build_queues_are_the_original_s_clock` would compare it the moment
 a capture has one.
+
+- **Item 4865's four steps, against the function rather than a dump**: the
+  lobby's Tech Cost bands, Incense at the Temple and the two Nubian arms each
+  price on run1859's packet as `cost::tests` asserts (the table in "The
+  discounts"), with the step's predicate poked on in the original's own
+  state. No dump prints a price, and no capture on file holds a Nubian
+  leader's merchant or Market, Incense with a Temple tech queued, or a header
+  whose `TECH_COST` is not 3; the packet is the only check.
 
 ## What is not established
 
