@@ -2271,6 +2271,11 @@ impl Sim {
         if num < 1 {
             return false;
         }
+        let probe = std::env::var("RON_DEBUG_MAKE")
+            .is_ok_and(|s| crate::ai::ai_make::debug_make_wanted(&s, self.frame));
+        if probe {
+            eprintln!("PROBE produce_unit who={who} t={t} rec={rec} kind={:?} num={num} trainers={:?} bucket={:?} escrow={:?}", self.tables.unit_types[rec].kind, self.ai.ai[who as usize].mil_trainers, self.economy.ledgers[who as usize].bucket, self.economy.ledgers[who as usize].escrow);
+        }
         let mut first = None;
         for round in 0..num {
             let mut best = None;
@@ -2299,6 +2304,9 @@ impl Sim {
             };
             // `Build::queue_up(b, t, escrow)` (`produce_unit:407`).
             let ok = self.queue_up_with(b, rec, escrow != 0).is_ok();
+            if probe {
+                eprintln!("PROBE round {round} at {b} ok={ok} queue={} bucket={:?}", self.buildings[b].queue.items.len(), self.economy.ledgers[who as usize].bucket);
+            }
             if round == 0 {
                 first = Some(ok);
             }
