@@ -143,6 +143,10 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "parity held out's eight lobbies (item 4413): the pinned table of rows the rule names, and each client-recorded game scored by checksum::playback's twelve state checksums; it reads no dumped record's fields",
     ),
     (
+        "diff/mesa_game.rs",
+        "the Mesa game on state (item 4905): the draws battery's ninth lobby declared, its file row 115's re-closed on 24,000, scored by checksum::playback's twelve state checksums; it reads no dumped record's fields",
+    ),
+    (
         "diff/held_probe.rs",
         "the held-leaf probe (item 4159's eighteenth residue): off unless switched on by name, it reports the cells the leader-record sites already compare; it compares no field itself",
     ),
