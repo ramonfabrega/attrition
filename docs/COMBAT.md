@@ -10534,7 +10534,8 @@ stays idle. Nothing is named for it.
   points), and diff-backed by row 133's ammo line on 2546–2548
   (run1797's ranges, `1/14`'s node-0 rocket at 319°). **Item 4820**: the
   Armed Merchant's packed piece 6348, three keys on run1854's packet, 361
-  of 361 headings each; diff-backed by row 48's ammo on 11517.
+  of 361 headings each; diff-backed by row 48's ammo on 11517. **4878**: the
+  Explorer's dagger, 6 × 361; row 88's ammo on 9393.
 - **Listing-backed**: the release call's arguments, the pivot branch's
   nested call and rotation, `set_all_pivots`' writes, `Guy::process`'
   step, the gate.

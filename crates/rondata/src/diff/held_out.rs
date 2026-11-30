@@ -20831,15 +20831,21 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // 240/−241, −417/416 (run1846's ranges, 8939..8945: 0 differ).
         // Groups 11,969 -> 12,001. The first parting moves 8941 -> 9393, on
         // ammo.
+        // Moved by item 4878 (`sim::data::launch`'s Explorer rows: type
+        // 71's `CHAR_ATTACK2` node-0 dagger at frame 23, swept on run1579's
+        // packet): who=1's Explorer `1/106` (TI 71, land, piece 1077)
+        // throws at the Spy `2/114` (TI 58) on 9392 facing 72°. Ammo record
+        // 3 on 9393: `sx, sy, sz` ours (23697, 11733, 27) -> (23776, 11719,
+        // 187), `ey` 11278 -> 11272, `total_time` 19 -> 18, theirs (23776,
+        // 11719, 187), 11272, 18 (run1846's ranges, 9391..9420: 0 differ).
+        // Ammo 11,524 -> 12,001. The first parting moves 9393 -> 11992, on
+        // units.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                11992, 12001, 12001, 11524, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001,
+                11992, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001,
             ],
-            first: &[
-                ("units", (11992, Some(1854292292), 930431301)),
-                ("ammo", (9393, Some(2428494164), 3557089623)),
-            ],
+            first: &[("units", (11992, Some(1854292292), 930431301))],
             over: None,
         }),
     }),
