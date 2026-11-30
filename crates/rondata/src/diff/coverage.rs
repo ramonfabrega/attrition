@@ -169,7 +169,7 @@ const UNREAD: &[(&str, &str)] = &[
     ("GAME/FRAME/ANIMALDATA", "aid ox whom"),
     (
         "GAME/FRAME/ANIMALDATA/UNITDATA",
-        "air_alt cavarch_uid guy_mark hero increment inside_up_who length los_x los_y myarmor play size special supply",
+        "air_alt cavarch_uid guy_mark hero increment inside_up_who length los_x los_y myarmor size special supply",
     ),
     (
         "GAME/FRAME/ANIMALDATA/UNITDATA/GUY",
@@ -321,7 +321,7 @@ const UNREAD: &[(&str, &str)] = &[
     ),
     (
         "GAME/FRAME/UNITDATA",
-        "air_alt cavarch_uid guy_mark hero increment inside_up_who length los_x los_y myarmor play size special supply",
+        "air_alt cavarch_uid guy_mark hero increment inside_up_who length los_x los_y myarmor size special supply",
     ),
     (
         "GAME/FRAME/UNITDATA/GUY",
@@ -638,7 +638,6 @@ const UNREAD_UNIT_FIELDS_OWED: &[(&str, u32)] = &[
     ("cavarch_uid", 4476),
     ("hero", 4118),
     ("myarmor", 4464),
-    ("play", 4118),
     ("special", 4118),
 ];
 
