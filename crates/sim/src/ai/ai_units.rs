@@ -2273,8 +2273,13 @@ impl Sim {
         }
         let mut first = None;
         for round in 0..num {
+            // **The best starts at −1 every round** (item 4888,
+            // `docs/AI.md` §29.5): `0x6cba7b`..`0x6cba80` sets `-0x1c` to
+            // −1 and `0x6cbd25` replaces it on a greater score, so a
+            // trainer the damage and the danger divide down to 0 still
+            // takes the order when no other has room.
             let mut best = None;
-            let mut best_score = 0;
+            let mut best_score = -1;
             for &b in &self.ai.ai[who as usize].mil_trainers.clone() {
                 let Some(bd) = self.buildings.get(b) else {
                     continue;
