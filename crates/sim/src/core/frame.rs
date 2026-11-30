@@ -71,13 +71,6 @@ impl Sim {
     ///   more tick up to 32 frames after walking out — and, symmetrically,
     ///   takes nothing for up to 32 frames after walking in.
     pub fn tick(&mut self) -> Vec<Tick> {
-        if std::env::var("RON_PROBE_4906").is_ok() && self.frame > 5000 && self.frame < 6921 {
-            let a = self.ai.armies.get(1).and_then(|x| x.list.get(1)).map(|a| (a.valid, a.group.pool, a.group.unlinked, a.group.stamp, a.units.clone()));
-            let p: Vec<_> = self.orders.pushed.iter().filter(|x| x.who == 1 && x.state.pool == Some(1)).map(|x| (x.state.stamp, x.state.unlinked, x.list.clone())).collect();
-            let line = format!("army1 {a:?} pushed {p:?}");
-            thread_local!(static LAST: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) });
-            LAST.with(|l| { if *l.borrow() != line { eprintln!("probe4906 tick{} {line}", self.frame); *l.borrow_mut() = line; } });
-        }
         self.in_play = true;
         let frame = self.frame;
         let mut events = Vec::new();
