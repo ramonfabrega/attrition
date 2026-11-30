@@ -397,7 +397,9 @@ pub(crate) mod tests {
     /// Item 4678: 32 → 31, a named fall: tile (14, 168), ours Y 171.4
     /// against theirs 142.8 on both sides of the change, tips over the
     /// luma reader's edge as the frame's white moves with the plates.
-    const RUN1814B_3294_FARM_UNDERLAY: [(usize, usize); 2] = [(9, 48), (31, 48)];
+    /// Item 4898: 31 → 32 on `RUN1814B_DRAWN` (3280), the frame the
+    /// photograph holds; the drawn row holds 48 of 48.
+    const RUN1814B_3294_FARM_UNDERLAY: [(usize, usize); 2] = [(9, 48), (32, 48)];
     const RUN1814B_3294_FARM_BOXES: [(usize, usize); 2] = [(48, 48), (48, 48)];
 
     /// **The frame `FarmsOut::draw` last built run1814b's mesh on**: the
@@ -440,7 +442,8 @@ pub(crate) mod tests {
     }
 
     /// run1814b's frame drawn as the fog's and the ring's rows draw it: the
-    /// harness's lobby at 3294, blended last at 3295, slot 0's fog, the
+    /// harness's lobby blended last at `RUN1814B_DRAWN` (3280, the frame
+    /// the photograph holds; item 4898, from 3295), slot 0's fog, the
     /// pinned camera at the packet's `loc`.
     pub(crate) fn probe() -> Option<Probe> {
         let path = photo_path();
@@ -450,9 +453,10 @@ pub(crate) mod tests {
         };
         let photo = render::tga::decode(&bytes).expect("the photograph decodes");
         let mut world = lobby()?;
-        world.run_to(3294);
+        // Item 4898: the frame the photograph holds (crate::frame::tests::RUN1814B_DRAWN).
+        world.run_to(crate::frame::tests::RUN1814B_DRAWN - 1);
         world.blend = crate::world::Blend::Last;
-        world.run_to(3295);
+        world.run_to(crate::frame::tests::RUN1814B_DRAWN);
         world.fog = Some(0);
         let mut camera = crate::pinned_camera();
         (camera.loc_x, camera.loc_y) = crate::minimap::fog::tests::RUN1814B_LOC;
