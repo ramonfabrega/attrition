@@ -679,8 +679,13 @@ impl Sim {
             };
             self.capture_city(taker, c, who);
         }
-        // `defeat_by@006d1c80`'s walk, captor arm only; an active centre is the capture's (§10.3).
-        for b in 0..self.buildings.len() {
+        // `defeat_by@006d1c80`'s walk, captor arm only, over the loser's
+        // objects by number from 2000; an active centre is the capture's (§10.3).
+        let mut order: Vec<usize> = (0..self.buildings.len())
+            .filter(|&b| self.buildings[b].alive && self.buildings[b].owner == who)
+            .collect();
+        order.sort_by_key(|&b| self.buildings[b].index);
+        for b in order {
             if !self.buildings[b].alive || self.buildings[b].owner != who {
                 continue;
             }
@@ -700,24 +705,21 @@ impl Sim {
             if stands {
                 continue;
             }
-            let trainer = self.buildings[b].ty.is_some_and(|t| {
-                matches!(
-                    self.tables.build_types[t].ident,
-                    Ident::Barracks
-                        | Ident::Stable
-                        | Ident::AutoPlant
-                        | Ident::SiegeFactory
-                        | Ident::Factory
-                        | Ident::Dock
-                        | Ident::Airbase
-                )
-            });
+            // `:186`–`:205`: a military trainer (the root type's `0x40000000`)
+            // outside the captor's cities dies; anything else, trainer or
+            // not, is handed over, and dies only when the swap fails.
+            let trainer = self.buildings[b]
+                .ty
+                .is_some_and(|t| build::is_military_trainer(&self.tables.build_types, t));
             if trainer
                 && self
                     .find_city_at_masked(by, self.buildings[b].pos)
-                    .is_some()
-                && let Some(n) = self.swap_team(b, by)
+                    .is_none()
             {
+                self.die_building(b);
+                continue;
+            }
+            if let Some(n) = self.swap_team(b, by) {
                 self.activate(n, false, false);
                 // `Leader::defeat_by@006d1c80:195` closes the old half with
                 // reason 0, which flags its cell.
