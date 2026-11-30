@@ -2925,7 +2925,9 @@ the packet's frame, theirs | ours before → ours after:
 
 **Not established.** `0x10` is `Game::init_tribes@0058a600:44`, a seated slot whose nation was drawn at
 random (`+0xc` above 0x17). It sits on 13 slots of 10 chapter and melee packets, with ours 0. Those
-starts are seated from a dump. Alone it turns no line (parked 4400a). `0x800` is read live, so a Space
+starts are seated from a dump. Alone it turns no line (parked 4400a). The built starts hold the draws now
+(item 4891), and the bit is the leaders line's last parting on the five built chapters' packets. `GAMEINFO` prints
+the rolled tribe, and the roll is the trace's f-1 `Game::init_tribes+0x387` draw (parked 4891a). `0x800` is read live, so a Space
 Program built between two technology gains raises ours a gain early. No packet holds one. The jammer
 arm of `is_jammed` still finds no enemy special over the unit (`air.rs`, its SEAM). After the build,
 the commonest first leaf is the guys line's `guy` range: 50 of the 402 lines that still part.
