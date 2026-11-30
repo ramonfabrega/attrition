@@ -526,8 +526,10 @@ impl TargetScoreView for SimGate<'_> {
             _ => 0x100,
         }
     }
+    // `BuildData::is_unassimilated@0062d470` on a city centre: the city's
+    // `race` against its owner, not the `0x100` bit (ledger A-9, item 4863).
     fn unassimilated(&mut self, a: usize, k: usize) -> bool {
-        self.sim.cities.cities[self.c(a, k)].unassimilated
+        self.sim.city_unassimilated(self.c(a, k))
     }
     fn city_level(&mut self, a: usize, k: usize) -> i32 {
         self.sim.city_level_of(self.c(a, k))

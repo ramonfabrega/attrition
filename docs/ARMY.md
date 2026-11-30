@@ -841,7 +841,8 @@ With `target_o >= 0`, `t = objects[target_who][target_o].data()` (vslot
   **retarget**;
 - a city centre with a city (`+0x72 >= 0`): the city must be active; a
   **navy** targeting a non-enemy's city needs it attacked (`flags & 2`);
-  and a non-enemy, non-attacked, assimilated city whose building is
+  and a non-enemy, non-attacked, assimilated city (`CityData::is_unassimilated`: the city's `race`
+  against its owner, never the `0x100` bit; item 4863, ledger A-9) whose building is
   damaged less than three quarters (`damage < hits() × 3 / 4`) is kept
   only if I am not its ally, `weak[target_who] == 0`,
   `strong[target_who] != 0` and not `is_tribute_period(target_who)` —
@@ -1962,6 +1963,9 @@ Checks, cheapest first (`rondata::diff`, `army_tests`):
 
 ## 18. What is not established
 
+- **§9's `OBJECT_CITY` arm** (4863a, item 4863's journal): `do_marching` takes the city arm only on a city centre
+  (`flags & 0x20`) and asks any other non-enemy building its `build_masks & 0x20`; `MarchSim` reads every building
+  as a centre and answers "not under attack" always. No walk is known to hold an army on a non-centre building.
 - **`fight`'s army retarget on a unit target** (item 4823, `docs/RECGAME.md` §13.5): `Unit::fight`'s tail writes the
   firer's army `target_o`/`target_who` for a city (`+0x8 & 0x20`) or for a target whose type answers vslot `+0xfc`
   (`ObjectTypeData::is_fort`). `Sim::siege_points_its_army` takes a unit's type to answer 0 there, unread for unit types.
