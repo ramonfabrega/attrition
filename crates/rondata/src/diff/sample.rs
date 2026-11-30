@@ -545,7 +545,10 @@ pub(in crate::diff) mod tests {
     /// `orders.count` 2|2): 17749 -> 18144, +395; at draw 96 theirs spends
     /// `Object::fire_ammo+0x3d5` where ours spends `Guy::set_anim+0x97a <
     /// Guy::inc_time+0x271`.
-    const SAMPLE_WALKED: (i64, i64) = (18144, 21044);
+    /// Item 4867: `Leader::defeat` runs `defeat_by`'s captor arm ahead of its
+    /// guard and its walk hands leader 0's buildings to 3 on 18137 (leader 0
+    /// `defeat_type` 0|0, `3/2092` is `0/2008`): 18144 -> 18783, +639; at draw 188 theirs spends `Guy::set_anim+0x97a < Guy::inc_time+0x271` where ours spends `Build::find_gather_tiles+0x10a`.
+    const SAMPLE_WALKED: (i64, i64) = (18783, 21044);
 
     /// run1662: the sample played whole under the `RON_CHECKSUMS` hook
     /// (`docs/RUNS.md` run1662), the fifteen sums on every frame.
@@ -975,19 +978,27 @@ pub(in crate::diff) mod tests {
     /// 17757 -> 18148, groups 17760 -> 18168, guys 17680 -> 18145, leaders
     /// 17680 -> 18138, cities 17726 -> 18138, world 17680 -> 18138; goods
     /// 19504 -> 20252, downstream of the parting at 18138.
+    /// Item 4867 (`Leader::defeat` runs `defeat_by`'s captor arm ahead of its
+    /// guard, and the walk spares a fort, a Tower and a Lookout and hands the
+    /// rest to the captor but a military trainer outside the captor's
+    /// cities: leader 0's `defeat_type` 0|0, who=0's Keep `2016` stands and
+    /// `3/2092` is `0/2008` on 18138; builds, leaders and cities stand on
+    /// 18138): units 18145 -> 18784, ammo 18145 -> 18784, deaths 18148 ->
+    /// 18786, groups 18168 -> 18837, guys 18145 -> 18785, world 18138 ->
+    /// 18784.
     const SAMPLE_LINES: &[(&str, i64)] = &[
-        ("units", 18145),
+        ("units", 18784),
         ("builds", 18138),
         ("walls", 21044),
-        ("ammo", 18145),
-        ("deaths", 18148),
-        ("groups", 18168),
-        ("guys", 18145),
+        ("ammo", 18784),
+        ("deaths", 18786),
+        ("groups", 18837),
+        ("guys", 18785),
         ("leaders", 18138),
         ("cities", 18138),
         ("items", 21044),
         ("goods", 20252),
-        ("world", 18138),
+        ("world", 18784),
     ];
 
     /// The headline's other games, each whole on the twelve lines over
@@ -2414,9 +2425,9 @@ pub(in crate::diff) mod tests {
     const SAMPLE_RANGES_1844: &[PinnedRange] = &[
         (
             "units",
-            18145,
-            8714,
-            8714,
+            18784,
+            9602,
+            9602,
             1,
             // Item 4808: 15974 -> 16178; the capture's mask pass on 15968.
             // Item 4818: 16178 -> 16626; The Senator `3/27` (353) becomes The Monarch
@@ -2429,14 +2440,16 @@ pub(in crate::diff) mod tests {
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
             // Item 4859: 17679 -> 18145; a human's `think_peasant` asks `find_repair_spot`
             // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
-            "7921 184 guy: end_time 31|30, cur_anim 0|1",
+            // Item 4867: 18145 -> 18784; defeat's captor arm runs ahead of its guard and its walk hands
+            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
+            "313 28 myhits..launch_frames: up 2058|-1, up_who 2|3",
         ),
         (
             "builds",
             18138,
             7088,
-            6836,
-            6601,
+            7088,
+            3,
             // Item 4818: 16271 -> 16340.
             // Item 4822: 16340 -> 16626; `0/2038`'s round of 16334 lands on
             // the City `3/2063`'s near face and takes its last 10 hits.
@@ -2449,14 +2462,16 @@ pub(in crate::diff) mod tests {
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
             // Item 4859: 17686 -> 18138; a human's `think_peasant` asks `find_repair_spot`
             // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
-            "0 2000 founder: founder 2|0",
+            // Item 4867: stands on 18138; defeat's captor arm runs ahead of its guard and its walk hands
+            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
+            "6874 2092 job_counter..demolition: build_masks 4096|4352",
         ),
         (
             "ammo",
-            18145,
+            18784,
             15,
-            12,
-            3,
+            15,
+            1,
             // Item 4818: 16265 -> 16334, the sample's first parting.
             // Item 4822: 16334 -> 16627; a building's round at a building is
             // aimed at its near face (`0/2038` on `3/2063`, 16334: `land_x`
@@ -2470,13 +2485,15 @@ pub(in crate::diff) mod tests {
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
             // Item 4859: 17753 -> 18145; a human's `think_peasant` asks `find_repair_spot`
             // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
-            "12 -1 0067ab7e: +0x0 of 0|1: |02",
+            // Item 4867: 18145 -> 18784; defeat's captor arm runs ahead of its guard and its walk hands
+            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
+            "7 2 rolling..start_roll_angle: land_x 13523|13525, land_y 32850|32848, dx 1136763897|1136773458",
         ),
         (
             "deaths",
-            18148,
-            128,
-            128,
+            18786,
+            78,
+            78,
             1,
             // Item 4808: 15998 -> 16269, the fall past the first parting closes.
             // Item 4818: 16269 -> 16640.
@@ -2486,14 +2503,16 @@ pub(in crate::diff) mod tests {
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
             // Item 4859: 17757 -> 18148; a human's `think_peasant` asks `find_repair_spot`
             // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
-            "19 9 first_frame..unit_crew: +0x4 of 71|71: 11000000|12000000",
+            // Item 4867: 18148 -> 18786; defeat's captor arm runs ahead of its guard and its walk hands
+            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
+            "77 38 first_frame..unit_crew: +0x4 of 71|71: 11000000|12000000",
         ),
         (
             "groups",
-            18168,
-            610,
-            610,
-            1,
+            18837,
+            622,
+            622,
+            7,
             // Item 4818: 16335 -> 16627.
             // Item 4827: 16627 -> 17073.
             // Item 4831: 17073 -> 17344; group 203's `o_angle` agrees on 17073.
@@ -2501,14 +2520,16 @@ pub(in crate::diff) mod tests {
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
             // Item 4859: 17760 -> 18168; a human's `think_peasant` asks `find_repair_spot`
             // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
-            "236 194 id..march: facing 0|1",
+            // Item 4867: 18168 -> 18837; defeat's captor arm runs ahead of its guard and its walk hands
+            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
+            "160 130 id..march: num 5|6",
         ),
         (
             "guys",
-            18145,
-            2701,
-            2701,
-            1,
+            18785,
+            2700,
+            2700,
+            3,
             // Item 4818: 16264 -> 16626.
             // Item 4827: 16626 -> 17223; record 94's `guys.length` 3|3 on 16626.
             // Item 4831: 17223 -> 17343.
@@ -2516,14 +2537,16 @@ pub(in crate::diff) mod tests {
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
             // Item 4859: 17680 -> 18145; a human's `think_peasant` asks `find_repair_spot`
             // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
-            "2426 184 guy: end_time 31|30, cur_anim 0|1",
+            // Item 4867: 18145 -> 18785; defeat's captor arm runs ahead of its guard and its walk hands
+            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
+            "27 6 guy: end_time 86|33, cur_anim 2|0",
         ),
         (
             "leaders",
             18138,
             671,
             671,
-            8,
+            4,
             // Item 4808: the first parting, 15968 (world) -> 16177.
             // Item 4812: 16177 -> 16178; leader 0's `0x8000` falls with its
             // marching hero's close. Leader 3's `supply_mark` (+0x434).
@@ -2535,7 +2558,9 @@ pub(in crate::diff) mod tests {
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
             // Item 4859: 17680 -> 18138; a human's `think_peasant` asks `find_repair_spot`
             // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
-            "1 0 who..ally_mask: +0x420 of 26914|26914: 00000000|01000000",
+            // Item 4867: stands on 18138; defeat's captor arm runs ahead of its guard and its walk hands
+            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
+            "71 0 encrypt: +0x0 of 4|4: 4f010000|15010000",
         ),
         (
             "cities",
@@ -2551,16 +2576,18 @@ pub(in crate::diff) mod tests {
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
             // Item 4859: 17726 -> 18138; a human's `think_peasant` asks `find_repair_spot`
             // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
+            // Item 4867: stands on 18138; defeat's captor arm runs ahead of its guard and its walk hands
+            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
             "72 20 city..ter: granary 100|0, lumber_mill 100|0",
         ),
         // Item 4827: goods 16841 leaves the record's window (19207 on the hook).
         // Item 4831: 20252 on the hook.
         (
             "world",
-            18138,
-            7989,
-            7989,
-            31,
+            18784,
+            8025,
+            8025,
+            3,
             // Item 4808: 15968 -> 16270; world range 3624's mask agrees on 15968.
             // Item 4818: 16270 -> 16626.
             // Item 4827: 16626 -> 17224.
@@ -2571,7 +2598,9 @@ pub(in crate::diff) mod tests {
             // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
             // Item 4859: 17680 -> 18138; a human's `think_peasant` asks `find_repair_spot`
             // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
-            "2387 2363 cell: +0x1 of 21|21: 02000301|42000301",
+            // Item 4867: 18138 -> 18784; defeat's captor arm runs ahead of its guard and its walk hands
+            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
+            "3403 3379 cell: +0x8 of 21|21: 0a080200|1c000000",
         ),
     ];
 }

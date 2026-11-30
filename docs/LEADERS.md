@@ -2990,8 +2990,13 @@ landed:
   of their defeated guard; `defeat_type` is written past the guard
   (`note_defeat_type`). `lost_a_city` passes type 0. The captor arm (the
   cities and the building walk) runs only with a captor, as `defeat_by`'s
-  does: with none the loser's buildings stand. SEAM: the arm still waits
-  behind the guard, where the original's runs before it, and a captor that
+  does: with none the loser's buildings stand. ~~SEAM: the arm still waits
+  behind the guard, where the original's runs before it~~ — **the arm runs
+  ahead of the guard** (item 4867, the 2017 sample's 18138, leader 0's
+  capital countdown `defeat(1, 3)`): the last city's capture re-enters
+  through `lost_a_city`, whose `defeat(0, 3)` passes the guard and writes
+  `defeat_type` 0 and the tail, and the outer call returns at the guard
+  after its walk. Under elimination 3 there is no arm. SEAM: a captor that
   is the loser itself takes none.
 - **The captor reaches the defeat.** `Sim::capture_city` closes the old
   city building through `close_building`, whose `close_city` carried no
@@ -3005,6 +3010,11 @@ landed:
   caller, so `0x200` is never set). `Leaders::process_all`'s slot step
   sits behind `leader_flags & 2` whole, so `Sim::tick`'s income loop runs
   `gather`, `calc_wall_stats` and `calc_unit_stats` for a live slot only.
+- **The walk spares a fort, a Tower and a Lookout** (item 4867, parked
+  4521a; `defeat_by@006d1c80` at `6d1f95`): an active building whose type
+  answers `ObjectTypeData::is_fort` (type vslot `0xfc`, `build::is_fort`),
+  or `is(TOWER)` (the Keep's lineage) or `is(LOOKOUT)`, takes neither the
+  trainer's hand-over nor the death. The sample's who=0 Keep `2016` stands.
 - **The captor arm's building walk skips an active city centre**
   (`Object +0x8 & 0x20`, tested ahead of `is_military_trainer`; item
   4521, diff-backed by run1771's 5256): a last city's capture reaches the
@@ -3109,11 +3119,9 @@ run1113/1114. `wonderwin_timer` 1 in 30 captures (run652 … run1423c).
   `wonder_timer`'s `M` and `world[0]`~~ — read by item 4185 (§10.3's
   `scaled_timer`); a capture that runs the clock out would back it.
 - **A re-stamp.** No file shows two `defeat_stamp` values.
-- **The captor walk's other two skips** (parked 4521a): a live, active
-  building whose type answers vslot `+0xfc`, or whose vslot `+0xb8` test
-  answers for 0x1b7 or 0x209, takes neither arm in
-  `defeat_by@006d1c80`. Ours kills it (or hands over a trainer). Neither
-  is named, and no capture's defeat has held one.
+- ~~**The captor walk's other two skips** (parked 4521a)~~: built by item
+  4867 (§10.3), on the 2017 sample's 18138, where who=0's Keep `2016`
+  stands in theirs.
 - **Resign under a capital timer.** No `defeat_type` 1 in the archive; it
   would show `defeated_by` = the quitter's own slot.
 - ~~**The territory expiry's frame**~~: ported by item 4185, diffed on
