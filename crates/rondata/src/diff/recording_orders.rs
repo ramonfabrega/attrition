@@ -239,8 +239,17 @@ pub(crate) const ORDERS: [Orders; 27] = [
 /// column is pinned once and never re-pinned.
 #[cfg(test)]
 pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
-    // clicked
-    None,
+    // clicked, run1862, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(24000),
+        found: Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // right-pressed, run1863, as found 2026-11-30: 12 lines whole.
     Some(FirstScore {
         last: Some(300),
@@ -566,7 +575,7 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
 /// **Orders parity: whole of taken** — the files whole on every line and
 /// state of their window, and the files taken with the sums hook.
 #[cfg(test)]
-pub(crate) const ORDERS_LINE: (usize, usize) = (23, 26);
+pub(crate) const ORDERS_LINE: (usize, usize) = (24, 27);
 
 #[cfg(test)]
 use super::held_out::{First, FirstScore, Score, held_verdict, whole_now};

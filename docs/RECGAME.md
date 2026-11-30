@@ -1177,6 +1177,7 @@ against `SCORES_ORDERS`, the found column pinned once (from the gather on, on th
 
 | file | sums | states | as found | now |
 | --- | --- | --- | --- | --- |
+| clicked | run1862 | 24,001 | whole | whole |
 | right-pressed | run1863 | 301 | whole | whole |
 | boxed | run1864 | 301 | whole | whole |
 | clicked-main-view | run1865 | 301 | whole | whole |
@@ -1215,6 +1216,11 @@ the same ten — and the emitter walked no range for a follow.
 guard's. Built (`checksum::units`, `FOLLOW_FIELDS`); 0 ranges differ on
 6703..=6706; the two files whole (`a_follow_walks_its_own_ten_bytes_then_its_flags_then_its_target`;
 the arm removed, both pins red).
+
+**The line: 24 of 27 whole, all taken** (`ORDERS_LINE`). The three that part share the arms
+prefix and its sums on groups at 6861. On 6860 the Move pick's ground order sends Citizen `0/1` to (5148, 30423)
+with `form` 0 and `width` 50 (`script::ARM_MOVE_FRAME`). run1888 holds that file's groups ranges to 7,500, and they name the leaf: on 6861, groups
+range 21, record 3, `form` is 9 on ours and 0 on theirs. It is open.
 
 **Not established**: `oxx`, `whose`, `uid2` are the leader again here, as
 `Unit::add_follow_order@005e3f60` writes them; `do_follow`'s swap onto a
