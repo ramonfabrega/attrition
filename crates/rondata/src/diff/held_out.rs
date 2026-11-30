@@ -21935,14 +21935,37 @@ pub(crate) const SEVENTH: Battery = Battery {
     frames: SEVENTH_FRAMES,
 };
 
-/// **The eighth's scores as found** (item 4886): none taken.
+/// **The eighth's scores as found** (item 4886), row for row with
+/// [`HELD_OUT_EIGHTH`], each pinned once from its take (`run1901 + k`).
 #[cfg(test)]
-pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] =
-    [None, None, None, None, None, None, None, None];
+pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
+    // run1901
+    // row 18, as found 2026-11-30: 12 lines whole; 12,001 of 12,001 states.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 12001,
+            agreed: [
+                12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+];
 
 /// The eighth battery's line: games whole of the eight, and games taken.
+/// As found: row 18 whole to 12,000, one taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (0, 0);
+pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (1, 1);
 
 /// The eighth battery (item 4886): the seventh's rows shifted by ten, its
 /// seats, team and length, the human ordering every 600 frames to 11,400
