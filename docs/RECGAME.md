@@ -2113,7 +2113,7 @@ Whole, 12,001 states (4824; older: 4820, 4815, 4806, 4802, 4794, 4791, 4615, 475
 
 ### 14.4 Row 88
 
-Open: 6125 (items 4856, 4860). run1846 is the row's whole take, every line but walls to 12,000; run1808
+Open: 7236 (item 4863). run1846 is the row's whole take, every line but walls to 12,000; run1808
 holds sums. Stories: journals.
 
 **Item 4614**, diff-backed by run1815's ranges:
