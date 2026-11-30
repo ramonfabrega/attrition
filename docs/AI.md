@@ -34485,7 +34485,7 @@ musket. `get_position.py … sweep 213 1 <anim> <time>` on run1385p, fitted by `
 at index 43. **The value diff on the word**, run1387: `1/99`'s round of 4907 leaves (6929, 8608, 699) and lands on
 4947, and `0/11` closes on 4948 on both sides; the rounds read 5 against 5, none parting (9 before), and the window
 drops **1933 → 143** keys. Those are block 4795's standing families, the formation rows above (parked 3713b), and
-`1/99`'s next order on 4951, ours `kind` 21 against theirs 2 (parked 3713a).
+~~`1/99`'s next order on 4951, ours `kind` 21 against theirs 2 (parked 3713a)~~. Its last row, `g.cur_time` 17 against 18, went with item 4877: reloading after its kill, the Gun Mahout (`0x400`) takes no lost-target mark (COMBAT §43.2), and the window reads 111.
 
 - **The closing state** (run1370's block 5674): 257 units, none off, torn, unlinked or extra; `Closing fields: none`.
 - **run1390**, the closing window (5416..5674; `docs/RUNS.md`): 258 blocks, **152 keys**, no unit position, building

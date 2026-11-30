@@ -454,7 +454,10 @@ fn persian_gunpowder_pair_run1387_s_word_frame_is_widened_whole() {
     // Item 4435: 143 -> 118, a transport's birth `form` 0, `Unit::init`'s (`transport_boat`).
     // Item 4448: 118 -> 117, a bumped guard's `update_action` (`detect_unit_collision`'s `0xc` arm).
     // Item 4787: 117 -> 114, `fight`'s dropped attack is `find_new_target` whole (`QUEUE_NEW` unless `DEFENSIVE`).
-    pin_eq!(w.firsts.len(), 114, "run1387 baseline");
+    // Item 4877: 114 -> 111, the lost-target mark waits on `recharging == 0 || latch` (`5fdc61`): the Gun
+    // Mahout `1/99` (TI 263, `unit_flags & 0x400`) reloading after its kill on 4951 takes no mark, and its
+    // `g.cur_time[0..3]` reads 18, theirs 18, ours 17 before (parked 3713a's `cur_time`).
+    pin_eq!(w.firsts.len(), 111, "run1387 baseline");
     pin_eq!(w.rounds_read, (5, 5), "the rounds read");
     pin_eq!(w.rounds.len(), 0, "the rounds that part");
 }
