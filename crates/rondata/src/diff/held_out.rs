@@ -19947,9 +19947,10 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
 /// row 53 whole to 12,000 (a damaged unit at home with its heal clock
 /// running stays out of the army): 5 -> 6. Item 4857 made row 133 whole
 /// to the original's end 6,084 (Angkor Wat's quarter off a Barracks
-/// unit): 6 -> 7.
+/// unit): 6 -> 7. Item 4869 made row 93 whole to 12,000 (a fort's close
+/// never steps `reg_forts` down): 7 -> 8.
 #[cfg(test)]
-pub(crate) const HELD_OUT_SIXTH_LINE: (usize, usize) = (7, 8);
+pub(crate) const HELD_OUT_SIXTH_LINE: (usize, usize) = (8, 8);
 
 /// The sixth battery (item 4566): three seats, a team and a scripted human
 /// a row, recorded to [`SIXTH_FRAMES`].
