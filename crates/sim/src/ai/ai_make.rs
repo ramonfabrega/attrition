@@ -310,10 +310,6 @@ impl Sim {
             self.expire(who, m.t, slot, unc);
         }
 
-        if std::env::var("RON_DEBUG_MAKE").is_ok_and(|s| debug_make_wanted(&s, self.frame)) {
-            let q: Vec<(usize, usize)> = self.ai.ai[w].mil_trainers.iter().map(|&b| (b, self.buildings[b].queue.items.len())).collect();
-            eprintln!("PROBE after f{} who={who} bucket={:?} queues={q:?} list_t={:?}", self.frame, self.economy.ledgers[w].bucket, self.ai.ai[w].make_list.list.iter().map(|m| m.t).collect::<Vec<_>>());
-        }
         if !any_city_kind {
             self.ai.ai[w].site_mark = self.ai.ai[w].site_mark.wrapping_add(1);
         }
