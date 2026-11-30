@@ -409,19 +409,19 @@ pub(super) fn walk_packets_with(
 /// from the dump's seat, and its parting is asserted where the row names
 /// it, so the row leaves when the parting does.
 pub(super) fn hold_chapter(golden: &str, stem: &str, length: i64, packets: &[(&'static str, i64)]) {
-    if let Some((_, at, site)) = SEATED_CHAPTERS.iter().find(|(n, ..)| *n == stem).or(std::env::var_os("RON_CHAPTER_SEATED").map(|_| &("", 0, ""))) {
+    if let Some((_, at, site)) = SEATED_CHAPTERS.iter().find(|(n, ..)| *n == stem) {
         let Some(parts) =
             crate::diff::golden::walk_script_built_to(golden, stem, &[*at + 1], &mut |_, _| {})
         else {
             return;
         };
         let parts = parts.map(|p| (p.0, p.5));
-        if *at != 0 { assert_eq!(
+        assert_eq!(
             parts,
             Some((*at, site.to_string())),
             "{stem}: a seated chapter's built start parts where SEATED_CHAPTERS names it \
              (None: it holds, and the row leaves)"
-        ); }
+        );
         eprintln!("{stem}: dump-seated (the built start parts on {at}, theirs {site})");
         let Some(walked) = walk_packets_with(stem, length, packets, &mut |frames, probe| {
             crate::diff::golden::walk_script_to(golden, stem, frames, probe)
