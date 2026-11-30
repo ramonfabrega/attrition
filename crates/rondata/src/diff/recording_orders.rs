@@ -542,7 +542,17 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
             first: &[("groups", (6861, Some(3113745966), 2877554213))],
             over: None,
         },
-        moved: None,
+        // Item 4904: the Move pick's ground order on 6860 names `form` 0
+        // and `width` 50, and `action_move_near:346`–`357` takes them
+        // (run1888, groups range 21, record 3 on 6861: `form` ours 9,
+        // original 0; now 0 ranges differ on 6858..=7500): groups 6,861 ->
+        // 7,501, whole; the file is whole.
+        moved: Some(Score {
+            states: 7501,
+            agreed: [7501; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // transport, run1886, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 11 lines whole; groups 6,861 of 7,501, first 6861.
     Some(FirstScore {
@@ -555,7 +565,17 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
             first: &[("groups", (6861, Some(3113745966), 2877554213))],
             over: None,
         },
-        moved: None,
+        // Item 4904: the Move pick's ground order on 6860 names `form` 0
+        // and `width` 50, and `action_move_near:346`–`357` takes them
+        // (run1888, groups range 21, record 3 on 6861: `form` ours 9,
+        // original 0; now 0 ranges differ on 6858..=7500): groups 6,861 ->
+        // 7,501, whole; the file is whole.
+        moved: Some(Score {
+            states: 7501,
+            agreed: [7501; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // repair, run1887, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 11 lines whole; groups 6,861 of 8,501, first 6861.
     Some(FirstScore {
@@ -568,14 +588,26 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
             first: &[("groups", (6861, Some(3113745966), 2877554213))],
             over: None,
         },
-        moved: None,
+        // Item 4904: the arms prefix's `form` leaf built (above), groups
+        // 6,861 -> 6,922; next parting groups on 6921, the frame after
+        // `WOUND_FRAME`'s `play` 1 attack on the Capital, ours 1691220820
+        // against 2342517245. No ranges take holds it; `adler_solve.py
+        // --rcx` names no one-byte or revert fit.
+        moved: Some(Score {
+            states: 8501,
+            agreed: [
+                8501, 8501, 8501, 8501, 8501, 6922, 8501, 8501, 8501, 8501, 8501, 8501,
+            ],
+            first: &[("groups", (6921, Some(1691220820), 2342517245))],
+            over: None,
+        }),
     }),
 ];
 
 /// **Orders parity: whole of taken** — the files whole on every line and
 /// state of their window, and the files taken with the sums hook.
 #[cfg(test)]
-pub(crate) const ORDERS_LINE: (usize, usize) = (24, 27);
+pub(crate) const ORDERS_LINE: (usize, usize) = (26, 27);
 
 #[cfg(test)]
 use super::held_out::{First, FirstScore, Score, held_verdict, whole_now};
