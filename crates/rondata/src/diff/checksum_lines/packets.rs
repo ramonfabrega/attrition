@@ -1327,6 +1327,24 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          take either, the capital stands selected; no word walks it",
     ),
     (
+        "run1899",
+        3294,
+        "run1814b's line with the DLL's own click at (1080, 515) on 3292 (item 4903): bare \
+         ground, the capital deselected; no word walks it",
+    ),
+    (
+        "run1900",
+        3294,
+        "run1899's line clicking (839, 530) on pool lane 2 (item 4903): another game, \
+         its Market selected (4903a); no word walks it",
+    ),
+    (
+        "run1913",
+        3294,
+        "run1900's line pinned to lane 1 (item 4903): the Scout selected; the packet is \
+         truncated, the photograph is the product; no word walks it",
+    ),
+    (
         "run1816",
         3955,
         "the seventh battery's row 28 with a packet at 3955 (item 4619): Objects::process_all \
@@ -1498,7 +1516,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4857: run1859's packet at 5757 named, not held, (148, …, 38).
 // Item 4883: run1892's packet at 3294 named, not held, (149, …, 39).
 // Item 4887: run1893's packet at 3294 named, not held, (150, …, 40).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (150, 87, 7, 12, 1, 3, 40);
+// Item 4903: run1899's, run1900's and run1913's at 3294 named, not held, (153, …, 43).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (153, 87, 7, 12, 1, 3, 43);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
