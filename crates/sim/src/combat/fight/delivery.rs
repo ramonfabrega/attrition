@@ -310,7 +310,7 @@ impl Sim {
             self.flame_garrison(attacker, b);
         }
         // Step 8 and 9 on a building: a kill by a non-air, non-splash,
-        // non-allied unit plunders it; a hit that did not kill a capturable
+        // non-allied attacker, unit or building, plunders it; a hit that did not kill a capturable
         // building by another player's unit is a capture attempt
         // (`docs/CITIES.md` §7.1, §8.3).
         if let Obj::Building(b) = target {
@@ -345,11 +345,13 @@ impl Sim {
                 // unit, splash, air or ally gate: `k` 5 for a building
                 // active before the take, else 2 (`docs/LEADERS.md` §3.2).
                 self.note_rate_kill(who, hit_who, if raze_active { 5 } else { 2 });
-                if matches!(attacker, Obj::Unit(_))
-                    && !splash
-                    && !matches!(ap.domain, Domain::Air)
-                    && !self.is_ally(who, bowner)
-                {
+                // **The attacker's kind is not asked** (item 4889,
+                // `docs/RECGAME.md` §7.1): `do_damage@0064a480:931`–`:939`
+                // gates on the attacker type's `domain` (`+0x218`, an
+                // `ObjectTypeData` word a building's type carries too),
+                // `param_7` (splash), the alliance and the target's vslot
+                // `0x20`, so a building's arrow that razes plunders too.
+                if !splash && !matches!(ap.domain, Domain::Air) && !self.is_ally(who, bowner) {
                     self.plunder_kill(b, who);
                 }
             } else {
