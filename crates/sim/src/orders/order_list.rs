@@ -276,6 +276,9 @@ impl Sim {
     /// `Unit::kill_current_order(0)` (§3.2): the per-kind teardown, then the
     /// pop, the path segment, `update_action`.
     pub fn kill_current_order(&mut self, u: usize) {
+        if std::env::var_os("RON_PROBE_4870").is_some() && self.units[u].owner == 1 && self.units[u].index == 237 && (7230..7237).contains(&self.frame) {
+            eprintln!("P4870 f{} kill_current_order head {:?}\n{}", self.frame, self.units[u].orders.front().map(|o| (o.flags, o.index())), std::backtrace::Backtrace::force_capture());
+        }
         self.kill_order(u, false);
     }
 
