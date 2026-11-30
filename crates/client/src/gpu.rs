@@ -382,6 +382,9 @@ pub struct Frame<'a> {
     /// Item 4379: the national borders blended on the HDR target
     /// ([`crate::world::World::border_hdr`]).
     pub border_hdr: bool,
+    /// Item 4898: the selected buildings' bands blended on the HDR target
+    /// ([`crate::world::World::band_hdr`]).
+    pub band_hdr: bool,
     /// Item 4344: the objects before the water and the surf
     /// ([`crate::world::World::objects_under_water`]).
     pub objects_before_water: bool,
@@ -628,6 +631,10 @@ pub struct Gpu {
     /// as on the HDR target (`fs_border_over`), the depth test off as
     /// `border`'s.
     border_over: wgpu::RenderPipeline,
+    /// Item 4898: the selected buildings' bands over a copy of the frame,
+    /// blended as on the HDR target (`fs_band_over`), the depth test off
+    /// as `underlay`'s.
+    band_over: wgpu::RenderPipeline,
     untone: wgpu::RenderPipeline,
     retone: wgpu::RenderPipeline,
     /// The ocean floor, lit per pixel, depth written; the water, blended in
@@ -1464,6 +1471,53 @@ impl Gpu {
             format,
             wgpu::CompareFunction::Always,
         );
+        // Item 4898: the bands through `TL_FAKE_LIGHT` over a copy of the
+        // frame: the world's uniform and the copy, each vertex its place,
+        // the owner's colour and the layer's alpha.
+        let band_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("band"),
+            bind_group_layouts: &[Some(&bgl), None, None, Some(&lake_layout)],
+            immediate_size: 0,
+        });
+        let band_attributes = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x4];
+        let band_over = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("band_over"),
+            layout: Some(&band_layout),
+            vertex: wgpu::VertexState {
+                module: &patch_module,
+                entry_point: Some("vs_band"),
+                compilation_options: Default::default(),
+                buffers: &[Some(wgpu::VertexBufferLayout {
+                    array_stride: 28,
+                    step_mode: wgpu::VertexStepMode::Vertex,
+                    attributes: &band_attributes,
+                })],
+            },
+            primitive: wgpu::PrimitiveState {
+                cull_mode: None,
+                ..Default::default()
+            },
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: DEPTH_FORMAT,
+                depth_write_enabled: Some(false),
+                depth_compare: Some(wgpu::CompareFunction::Always),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
+            multisample: Default::default(),
+            fragment: Some(wgpu::FragmentState {
+                module: &patch_module,
+                entry_point: Some("fs_band_over"),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: None,
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            multiview_mask: None,
+            cache: None,
+        });
         let full_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("full"),
             bind_group_layouts: &[None, None, None, Some(&lake_layout)],
@@ -1686,6 +1740,7 @@ impl Gpu {
             hdr_floor,
             hdr_surf,
             border_over,
+            band_over,
             untone,
             retone,
             floor,
@@ -2327,6 +2382,28 @@ impl Gpu {
         let under_pos: Vec<[f32; 3]> = frame.underlay.iter().flat_map(|l| l.pos.clone()).collect();
         let under_col: Vec<[f32; 3]> = frame.underlay.iter().flat_map(|l| l.col.clone()).collect();
         let underlay = self.vertices((&under_pos, &under_col));
+        // Item 4898: the bands' vertices for `band_over`, each the owner's
+        // colour and its layer's alpha (the texel's times `UNDERLAY_ALPHA`).
+        let band = (frame.band_hdr && !under_pos.is_empty()).then(|| {
+            let mut bytes = Vec::with_capacity(under_pos.len() * 28);
+            for l in frame.underlay {
+                let a = (f64::from(l.alpha) / 255.0 * f64::from(UNDERLAY_ALPHA) / 255.0) as f32;
+                for (p, c) in l.pos.iter().zip(&l.col) {
+                    for v in p.iter().chain(c).chain([&a]) {
+                        bytes.extend_from_slice(&v.to_le_bytes());
+                    }
+                }
+            }
+            let b = self.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("band"),
+                size: bytes.len() as u64,
+                usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+            self.queue.write_buffer(&b, 0, &bytes);
+            (b, under_pos.len() as u32)
+        });
+        let underlay = if band.is_some() { None } else { underlay };
         let screen_pos: Vec<[f32; 3]> = frame.screen.iter().flat_map(|l| l.pos.clone()).collect();
         let screen_col: Vec<[f32; 3]> = frame.screen.iter().flat_map(|l| l.col.clone()).collect();
         let screen = self.vertices((&screen_pos, &screen_col));
@@ -2513,6 +2590,46 @@ impl Gpu {
         // taken into the frame through the tone map, as the shadows' is.
         if let Some((_, fog)) = fow_mesh.as_ref().filter(|(_, m)| !m.is_empty()) {
             self.fow_passes(&mut enc, &exposed, &depth_view, size, fog);
+        }
+        // Item 4898 (`docs/HUD.md` §3, "In HDR"): the bands over a copy of
+        // the frame, as on the HDR target, before the objects.
+        if let Some((b, n)) = &band {
+            let extent = wgpu::Extent3d {
+                width: size.0,
+                height: size.1,
+                depth_or_array_layers: 1,
+            };
+            let lake = self.device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("band_under"),
+                size: extent,
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: self.format,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                view_formats: &[],
+            });
+            enc.copy_texture_to_texture(
+                exposed.scene.as_image_copy(),
+                lake.as_image_copy(),
+                extent,
+            );
+            let under = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("band_under"),
+                layout: &self.lake_layout,
+                entries: &[wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(
+                        &lake.create_view(&Default::default()),
+                    ),
+                }],
+            });
+            let mut pass = begin(&mut enc, &scene_view, &depth_view, false);
+            pass.set_bind_group(0, &self.bind, &[]);
+            pass.set_bind_group(3, &under, &[]);
+            pass.set_pipeline(&self.band_over);
+            pass.set_vertex_buffer(0, b.slice(..));
+            pass.draw(0..*n, 0..1);
         }
         {
             let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {

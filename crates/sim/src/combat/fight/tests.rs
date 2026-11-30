@@ -1245,6 +1245,41 @@ fn a_building_target_is_aimed_at_its_stored_height() {
     assert_eq!(sim.aim_z(Obj::Building(b), true), stored + 0x4b, "rolled");
 }
 
+/// **`get_damage`'s height step reads each side's stored height** (item
+/// 4882, `get_damage@00644130:405`–`:407`: `this +0xc` and the target's
+/// `+0xc`, `docs/RECGAME.md` §14.4). A building's is
+/// [`crate::Building::z`], fixed at placement; a unit's is its held height
+/// where a terraform left one. Row 88's tower `2/2014` stands at 130 on
+/// tile ground 98: its arrow on the Supply Wagon `1/181` (z 35) takes the
+/// bonus's point, `(130 − 35) · 10 · 30 / (200 · 100) = 1`, where the
+/// ground's 63 gave none. Made to fail on purpose with the tile read back.
+#[test]
+fn the_height_bonus_reads_each_side_s_stored_height() {
+    let (mut sim, land) = at_war();
+    let at = Pos::new(0x1000, 0x1000);
+    let b = sim.add_building(1, at, 0);
+    let stored = sim.world.object_z(at.tile()) + 37;
+    sim.buildings[b].z = stored;
+    let u = put(&mut sim, 0, land, Pos::new(0x1400, 0x1000));
+    assert_eq!(
+        sim.attacker_side(Obj::Building(b)).z,
+        stored,
+        "the attacker"
+    );
+    assert_eq!(
+        sim.target_side(Obj::Building(b), Obj::Unit(u)).z,
+        stored,
+        "the target"
+    );
+    sim.units[u].z_held = Some(stored + 5);
+    assert_eq!(sim.attacker_side(Obj::Unit(u)).z, stored + 5, "a held unit");
+    assert_eq!(
+        sim.target_side(Obj::Unit(u), Obj::Building(b)).z,
+        stored + 5,
+        "a held unit, struck"
+    );
+}
+
 #[test]
 fn a_fire_ship_or_a_submarine_takes_only_a_ship() {
     let (mut sim, land) = at_war();
@@ -1420,6 +1455,74 @@ fn a_closed_killer_plunders_nothing() {
         [500, 500, 600, 0, 44, 0],
         "a live killer's takes GENERAL_PLUNDER 100 in wealth"
     );
+}
+
+/// **A building's kill plunders too** (item 4889, `docs/RECGAME.md` §7.1):
+/// `do_damage@0064a480:931`–`:939` calls `Build::plunder` on a raze whose
+/// attacker type's `domain` (`ObjectTypeData +0x218`) is not air, which is
+/// not splash and not an ally's, and never asks whether the attacker is a
+/// unit. The 2017 sample's 19733: leader 0's building `0/70` razes the
+/// person's Farm `3/236` (plunder 20 food) and theirs' leader 0 takes the
+/// 20 in `bucket[0]`, 277 → 297.
+///
+/// Made to fail by restoring the `Obj::Unit` test on the attacker: the
+/// building's raze pays nothing.
+#[test]
+fn a_building_s_raze_plunders_the_razed_building() {
+    let raze = |splash: bool| {
+        let (mut sim, _) = at_war();
+        sim.economy.holdings[0].available = [true; 6];
+        let tower = sim.add_building(0, Pos::new(0x1000, 0x1000), 0);
+        sim.buildings[tower].started = true;
+        sim.buildings[tower].active = true;
+        sim.buildings[tower].health = 1000;
+        sim.buildings[tower].combat = Some(Profile {
+            attack: 15,
+            max_range: 4,
+            x_size: 2,
+            y_size: 2,
+            ..Profile::default()
+        });
+        let farm_ty = sim.add_build_type(crate::cities::build::BuildType {
+            ident: crate::cities::build::Ident::Farm,
+            x_size: 2,
+            y_size: 2,
+            plunder_value: 20,
+            plunder_good: Some(0),
+            ..crate::cities::build::BuildType::default()
+        });
+        let farm = sim.add_building(1, Pos::new(0x1400, 0x1000), 0);
+        sim.buildings[farm].ty = Some(farm_ty);
+        sim.buildings[farm].started = true;
+        sim.buildings[farm].active = true;
+        sim.buildings[farm].activated = true;
+        // At its last point: any blow, a sixteenth, razes it.
+        sim.buildings[farm].health = 0;
+        sim.buildings[farm].combat = Some(Profile {
+            x_size: 2,
+            y_size: 2,
+            ..Profile::default()
+        });
+        let before = sim.economy.ledgers[0].bucket[0];
+        let taken = sim.do_damage(
+            Obj::Building(tower),
+            Obj::Building(farm),
+            crate::movement::Angle(0),
+            true,
+            0x100,
+            splash,
+            false,
+            10,
+        );
+        assert!(
+            matches!(taken, Some(Taken::Died { .. })),
+            "the Farm falls: {taken:?}, health {}",
+            sim.buildings[farm].health
+        );
+        sim.economy.ledgers[0].bucket[0] - before
+    };
+    assert_eq!(raze(false), 20, "PLUNDER 100 % of the Farm's 20 food");
+    assert_eq!(raze(true), 0, "a splash raze plunders nothing");
 }
 
 /// **A rider closed aboard its sunk boat leaves an empty block where it

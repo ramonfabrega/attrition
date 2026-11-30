@@ -11,7 +11,9 @@
 //! ([`crate::input::Roster::offered`], at each type's `grid_x`/`grid_y`,
 //! `TypeData` `+0x5c`/`+0x5d`, the rules' `GRID_X`/`GRID_Y`), the rally
 //! point (`OPTION_GATHER`, line 898), the alarm (line 982) and the
-//! upgrades (line 1354). Any other selection gets no slots.
+//! upgrades (line 1354). One of the slot's citizens selected alone gets
+//! [`unit_arm`], `UnitOut::make_options@00615fc0`'s standard adds at their
+//! cells (item 4887). Any other selection gets no slots.
 //!
 //! **The pictures** (`IFaceButton::on_redraw@007fc730`). An option slot
 //! takes `IFACEBUTTON_OPTION`'s `tex` (`TEX_ORDERS_0`, 61 × 39), moved by
@@ -113,6 +115,10 @@ pub fn selected(
     let [id] = sel else {
         return Vec::new();
     };
+    let units = unit_arm(sim, who, sel);
+    if !units.is_empty() {
+        return place(&units, art.cells);
+    }
     let Some((gi, b)) = sim
         .buildings
         .iter()
@@ -192,6 +198,48 @@ pub fn selected(
     place(&adds, art.cells)
 }
 
+/// **The unit arm** (item 4887, `docs/RENDERER.md` §6.28): for one of
+/// `who`'s citizens selected alone, `UnitOut::make_options@00615fc0`'s
+/// standard adds ([`crate::input::standard_adds`], the add order of the
+/// roster's plain panel), each at the cell the export passes
+/// `Options::add` ([`crate::input::standard_cell`]), not yet placed.
+/// Any other land unit of `who`'s gets its own standard cells (item 4901,
+/// [`crate::input::other_unit_adds`]). Empty for any other selection: a
+/// group, a unit of the sea or the air (whose arms are not built), or a
+/// citizen's build page (the caller passes no selection while one is
+/// open). A spell's add has no cell
+/// here and stays a row of the roster.
+pub fn unit_arm(sim: &sim::Sim, who: sim::Player, sel: &[sim::observe::ObjId]) -> Vec<Slot> {
+    let [id] = sel else {
+        return Vec::new();
+    };
+    let Some(u) = crate::input::citizen_of(sim, who, *id) else {
+        // Item 4901: any other land unit's standard cells.
+        return crate::input::other_unit_adds(sim, who, *id)
+            .into_iter()
+            .map(|(b, grid)| Slot {
+                option: b.option,
+                ty: -1,
+                disable: b.disable,
+                grid,
+            })
+            .collect();
+    };
+    let two = crate::input::two_pages(sim);
+    crate::input::standard_adds(sim, u)
+        .into_iter()
+        .filter(|(_, b)| b.ty < 0)
+        .filter_map(|(_, b)| {
+            Some(Slot {
+                option: b.option,
+                ty: -1,
+                disable: b.disable,
+                grid: crate::input::standard_cell(b.option, two)?,
+            })
+        })
+        .collect()
+}
+
 /// A texture page's id and a cell on its grid.
 type PageCell = (String, i32, i32);
 
@@ -206,6 +254,9 @@ pub struct SlotArt {
     units: Vec<((i32, i32), Option<PageCell>)>,
     /// Per building record: its picture (`TEX_ID`, `TEX_COL`, `TEX_ROW`).
     builds: Vec<Option<PageCell>>,
+    /// Item 4890: per unit record, its `object` button's picture for each
+    /// age tier, `{GRAPH}-DEFAULT-AGE0`, `-AGE3` and `-AGE5`.
+    unit_faces: Vec<[Option<PageCell>; 3]>,
     /// Per technology record: its cell and picture.
     techs: Vec<((i32, i32), Option<PageCell>)>,
     /// `IFACEBUTTONDATA`'s `tex` rectangle (the cell (0, 0) of every page):
@@ -215,6 +266,9 @@ pub struct SlotArt {
     /// (`TEX_BUILDINGS_0`), the cell (0, 0) a building's picture is moved
     /// from.
     building_base: Crop,
+    /// Item 4890: `IFACEBUTTON_UNIT`'s own `tex` rectangle
+    /// (`TEX_UNITS_0`).
+    unit_base: Crop,
     /// `def_overlay_texs0` and `def_overlay_texs1` on `TEX_COMMON`.
     overlays: [Crop; 2],
     /// The grid's columns and rows (`num_x_slots`, `num_y_slots`).
@@ -306,13 +360,30 @@ impl SlotArt {
                 Some((attr(t, "name")?, cell))
             })
             .collect();
-        let units = records(&read("unitrules.xml")?, "UNIT")
+        let unit_records = records(&read("unitrules.xml")?, "UNIT");
+        let units = unit_records
             .iter()
             .map(|r| {
                 let pic = tag_text(r, "GRAPH")
                     .and_then(|g| pictures.get(format!("{g}-DEFAULT-AGE0").as_str()))
                     .cloned();
                 (grid_of(r), pic)
+            })
+            .collect();
+        // Item 4890: a tier with no entry of its own keeps the tier below's.
+        let unit_faces = unit_records
+            .iter()
+            .map(|r| {
+                let mut faces: [Option<PageCell>; 3] = Default::default();
+                if let Some(g) = tag_text(r, "GRAPH") {
+                    for (k, age) in [0, 3, 5].into_iter().enumerate() {
+                        faces[k] = pictures
+                            .get(format!("{g}-DEFAULT-AGE{age}").as_str())
+                            .cloned()
+                            .or_else(|| k.checked_sub(1).and_then(|j| faces[j].clone()));
+                    }
+                }
+                faces
             })
             .collect();
         let rules_pic = |r: &str| {
@@ -363,6 +434,16 @@ impl SlotArt {
             })
             .and_then(crop_attrs)
             .ok_or("IFACEBUTTONCLASS: no IFACEBUTTON_BUILDING tex")?;
+        let unit_base = class
+            .split("<IFACEBUTTONDATA name=\"IFACEBUTTON_UNIT\">")
+            .nth(1)
+            .and_then(|s| s.split("</IFACEBUTTONDATA>").next())
+            .and_then(|s| {
+                s.split('<')
+                    .find(|t| t.starts_with("IFACETEX ") && attr(t, "name") == Some("tex"))
+            })
+            .and_then(crop_attrs)
+            .ok_or("IFACEBUTTONCLASS: no IFACEBUTTON_UNIT tex")?;
         let head = iface
             .split("<IFACEOPTIONS name=\"main\"")
             .nth(1)
@@ -377,9 +458,11 @@ impl SlotArt {
             options,
             units,
             builds,
+            unit_faces,
             techs,
             base,
             building_base,
+            unit_base,
             overlays,
             cells,
             pages: Default::default(),
@@ -391,6 +474,7 @@ impl SlotArt {
             .chain(art.builds.iter())
             .chain(art.units.iter().map(|(_, p)| p))
             .chain(art.techs.iter().map(|(_, p)| p))
+            .chain(art.unit_faces.iter().flatten())
             .flatten()
             .map(|(id, _, _)| id.clone())
             .collect();
@@ -463,6 +547,18 @@ impl SlotArt {
         let (id, col, row) = self.builds.get(record)?.as_ref()?;
         let page = self.pages.get(id)?;
         let (l, t, w, h) = self.building_base;
+        let x = l + (w + 1) * usize::try_from(*col).ok()?;
+        let y = t + (h + 1) * usize::try_from(*row).ok()?;
+        (x + w <= page.width && y + h <= page.height).then_some((page, (x, y, w, h)))
+    }
+
+    /// **A unit record's picture for an age tier** (item 4890): its page
+    /// and its cell on `IFACEBUTTON_UNIT`'s `tex` grid, unmoved; `None` for
+    /// a record with no picture or a cell off its page.
+    pub fn unit(&self, record: usize, tier: usize) -> Option<(&render::tga::Image, Crop)> {
+        let (id, col, row) = self.unit_faces.get(record)?.get(tier)?.as_ref()?;
+        let page = self.pages.get(id)?;
+        let (l, t, w, h) = self.unit_base;
         let x = l + (w + 1) * usize::try_from(*col).ok()?;
         let y = t + (h + 1) * usize::try_from(*row).ok()?;
         (x + w <= page.width && y + h <= page.height).then_some((page, (x, y, w, h)))

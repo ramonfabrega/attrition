@@ -779,6 +779,22 @@ impl Sim {
         crate::groups::update_positions_view::update_positions_steps(&mut v);
     }
 
+    /// **`update_positions`' `θ` alone** (`713844`–`71390f`): the leader's
+    /// heading, or `find_angle(waypoint − leader)` where its head order is a
+    /// move with a waypoint — what [`Sim::group_update_positions`] turns
+    /// the table by.
+    pub(crate) fn group_positions_angle(&mut self, leader: usize) -> Angle {
+        let heading = self.units[leader].movement.heading;
+        let p = self.units[leader].pos;
+        match self.current_move(leader) {
+            Some(m) if m.has_waypoint => crate::movement::find_angle(
+                m.waypoint.x.wrapping_sub(p.x),
+                m.waypoint.y.wrapping_sub(p.y),
+            ),
+            _ => heading,
+        }
+    }
+
     /// A follower's target point this frame: the leader's **current**
     /// position plus slot `i`'s rotated offset.
     pub(crate) fn group_slot_point(&self, g: &Group, leader: usize, i: usize) -> Option<Pos> {
@@ -1206,6 +1222,7 @@ impl Sim {
         g: &Group,
         f: &crate::groups::form::Form,
         leader_offset: (Angle, i32),
+        theta: Option<Angle>,
     ) {
         if self.gstate(g).is_none() {
             return;
@@ -1243,7 +1260,9 @@ impl Sim {
                 if f.flipped { (-ox, -oy) } else { (ox, oy) }
             })
             .collect();
-        let theta = f.o.map_or(Angle(0), |u| self.units[u].movement.heading);
+        let theta = theta
+            .or_else(|| f.o.map(|u| self.units[u].movement.heading))
+            .unwrap_or(Angle(0));
         let curr = Sim::form_update_positions(&off, theta);
         let (o_angle, o_dist) = leader_offset;
         let num = g.num();

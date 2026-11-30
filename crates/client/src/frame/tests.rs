@@ -50,8 +50,10 @@ fn the_layout_reads_the_window() {
 /// photograph's, ours 968 → 938. Seen red on the old code at a prediction
 /// of 32,483, exit 101. What parts is 38 pixels at x 366..400, y 954..975,
 /// white in the photograph, none on the button.
+/// Item 4895: every row on [`RUN1814B_DRAWN`], the frame the photograph
+/// drew; here the bare still's luma ×10 1,020 → 1,021, the rest as found.
 pub(crate) const RUN1814B_3294_MINIMAP_FRAME: [usize; 7] =
-    [32_975, 32_937, 24, 32_937, 940, 1_020, 938];
+    [32_975, 32_937, 24, 32_937, 940, 1_021, 938];
 
 /// **`RUN1814B_3294_LEFT_WINDOW`** (item 4724; `docs/RENDERER.md`
 /// §6.11): on the same frame, the bar's left window's opaque pixels on the
@@ -68,7 +70,9 @@ pub(crate) const RUN1814B_3294_MINIMAP_FRAME: [usize; 7] =
 /// Item 4731: 49,547 → 61,397, the five slots' pictures and overlays
 /// ([`super::slots`]), 11,850 pixels; luma ×10 418 → 516, the
 /// photograph's. What parts is the clock's 217.
-pub(crate) const RUN1814B_3294_LEFT_WINDOW: [usize; 7] = [61_614, 61_397, 0, 61_397, 516, 820, 516];
+/// Item 4895: on [`RUN1814B_DRAWN`] the clock reads `00:03:38`, the
+/// photograph's: 61,397 → 61,431, the composition and the still.
+pub(crate) const RUN1814B_3294_LEFT_WINDOW: [usize; 7] = [61_614, 61_431, 0, 61_431, 516, 820, 516];
 
 /// **`RUN1814B_3294_BANNER`** (item 4737; `docs/RENDERER.md` §6.14): on
 /// the same frame, the banner's opaque pixels at the screen's top, the
@@ -91,7 +95,13 @@ pub(crate) const RUN1814B_3294_BANNER: [usize; 7] = [9_610, 9_483, 0, 9_483, 615
 /// with the backs. What parts is seven pixels on the figures' top row,
 /// y 5, olive in theirs where ours is the back (4739a). The border around
 /// the box is not drawn (4739b).
-pub(crate) const RUN1814B_3294_CAPS: [usize; 7] = [2_847, 2_840, 2, 2_840, 649, 812, 648];
+/// Item 4895: on [`RUN1814B_DRAWN`], `draw_cap_area`'s chrome (`borders[3]`
+/// round `cap_area` and round the help and menu buttons, the divider
+/// between them) and the two buttons ([`super::caps`]): the box 2,847 →
+/// 5,575 pixels, the composition and ours 2,840 → 5,568, every new pixel
+/// within two levels; luma ×10 649 → 641 the photograph's, ours 648 →
+/// 641. What parts is 4739a's seven. Seen red at the old pin, exit 101.
+pub(crate) const RUN1814B_3294_CAPS: [usize; 7] = [5_575, 5_568, 2, 5_568, 641, 799, 641];
 
 /// **`RUN1814B_3294_RESOURCES`** (item 4742; `docs/RENDERER.md` §6.16):
 /// on the same frame, the resources box's opaque pixels at the screen's
@@ -106,7 +116,13 @@ pub(crate) const RUN1814B_3294_CAPS: [usize; 7] = [2_847, 2_840, 2, 2_840, 649, 
 /// dividers and the dark runs over the figures (4742c). The still parts
 /// on 150 more: the live client writes 3295's record, 492/419/173, whose
 /// last digits are not the photograph's (4742a).
-pub(crate) const RUN1814B_3294_RESOURCES: [usize; 7] = [11_986, 11_827, 0, 11_677, 642, 646, 649];
+/// Item 4895: the world on [`RUN1814B_DRAWN`], whose own record is
+/// 491/418/172; the still 11,677 → 11,827, the composition's, luma ×10
+/// 649 → 648. Item 4895: the closed areas' buttons' arrows
+/// (`right_arrow_tex`, three stacked and centred; 4742b, 4892e): 11,827 →
+/// 11,917 both, the 90 in columns 6..9 and 136..139; luma ×10 648 → 643.
+/// What parts is 4742c's.
+pub(crate) const RUN1814B_3294_RESOURCES: [usize; 7] = [11_986, 11_917, 0, 11_917, 642, 646, 643];
 
 /// **`RUN1814B_3294_SELECTED`** (item 4738; `docs/RENDERER.md` §6.17): on
 /// the same frame, the bar's right side's opaque pixels, x 648 to the
@@ -169,7 +185,10 @@ pub(crate) const RUN1814B_3294_TALLY: [usize; 6] = [7_560, 4_937, 6_129, 914, 77
 /// drawn. Seen red at the build: none drawn, the photograph agrees on 356
 /// of 677 within 48; drawn, 545. The lumas ×10: theirs 1182, ours 1309 →
 /// 1133, toward theirs and past it, a darker boom (4768a).
-pub(crate) const RUN1814B_3294_HOIST: [usize; 6] = [677, 356, 545, 1182, 1309, 1133];
+/// Item 4898, the capital's band in HDR: the frame's mean, so its white,
+/// moves the mask 677 → 674 and the counts 356 → 354, 545 → 543, the
+/// lumas 1182 → 1181, 1309 → 1308, 1133 → 1131.
+pub(crate) const RUN1814B_3294_HOIST: [usize; 6] = [674, 354, 543, 1181, 1308, 1131];
 
 /// **`RUN1814B_3295_WINDOW_HUD`** (item 4844; `docs/RENDERER.md` §6.28): on
 /// run1814b's frame 3294 (the world on 3295), the capital selected, the
@@ -184,20 +203,46 @@ pub(crate) const RUN1814B_3294_HOIST: [usize; 6] = [677, 356, 545, 1182, 1309, 1
 /// (312,774) and the plain panel's line off under the art's (322,110).
 /// Item 4868: 322,110 → 367,470 and 620 → 597, the rows' still pixel for
 /// pixel: the city's four gathers, `DISBAND`, `STANCE` and `INFINITE`
-/// off beside the cells, their orders the keymap's default keys.
-pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [370_292, 367_470, 367_470, 598, 597, 597];
+/// off beside the cells, their orders the keymap's default keys. Item
+/// 4892: 367,470 → 367,654, the window on the frame the photograph drew
+/// ([`RUN1814B_DRAWN`]): its clock's tick and its goods' digits; the rows'
+/// still column stays 3295's. Item 4895: the rows' still on
+/// [`RUN1814B_DRAWN`] too, 367,470 → 367,654. Item 4895: the caps box's
+/// chrome and buttons, 2,728 pixels into the mask: 370,292 → 373,020,
+/// both columns 367,654 → 370,382; luma ×10 ours 597 → 598. Then the
+/// resources box's rails' arrows, 370,382 → 370,472, luma ×10 598 → 597.
+pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [373_020, 370_472, 370_472, 598, 597, 597];
+
+/// **`RUN1814B_DRAWN`** (item 4892; `docs/RENDERER.md` §6.28): the frame
+/// run1814b's photograph holds. Its line ran under `!ffwd 4`, where
+/// `Game::loop_render@005917e0` draws only the frames with `frame & 0xf ==
+/// 0`, and was paused on 3294: the last draw is 3280's. Ours on 3280 reads
+/// the photograph's clock (`00:03:38`) and goods (491, 418, 172), which
+/// 3295's do not; swept over 3264 to 3295, the window's world row peaks
+/// there (833,126; 3279 833,103, 3281 833,096, 3295 832,665).
+pub(crate) const RUN1814B_DRAWN: i64 = 3280;
 
 /// **`RUN1814B_3295_WINDOW_WORLD`** (item 4844): the same over the rest of
 /// the frame: the world's pixels, and the minimap's map inside the frame's
 /// transparent diamond. Item 4864: 826,705 → 832,665, the plain panel's
 /// line, which reached past the HUD's mask, off under the art's panel.
+/// Item 4892: 832,665 → 833,126, the world on [`RUN1814B_DRAWN`].
+/// Item 4895: the rows' still there too, 830,380 → 830,841; the caps
+/// box's chrome out of the rest, 1,703,308 → 1,700,580 pixels, none of
+/// which agreed (lumas ×10 1,212 → 1,213, 1,216 → 1,217).
+/// Item 4898: the capital's band blended as on the HDR target (draw 115's
+/// `TL_FAKE_LIGHT`, `docs/HUD.md` §3, "In HDR"): 830,841 → 831,405 and
+/// 833,126 → 833,809.
 pub(crate) const RUN1814B_3295_WINDOW_WORLD: [usize; 6] =
-    [1_703_308, 830_380, 832_665, 1_212, 1_216, 1_215];
+    [1_700_580, 831_405, 833_809, 1_213, 1_217, 1_215];
 
 /// **`RUN1814B_3294_HOIST_WRONG`** (item 4768): the made-to-fail, the
 /// hoist at 8000 ms over its own pixels: 193 agree with none drawn, 118
-/// with it.
-pub(crate) const RUN1814B_3294_HOIST_WRONG: [usize; 6] = [385, 193, 118, 1283, 1170, 916];
+/// with it. Item 4895: on [`RUN1814B_DRAWN`], `[385, 193, 118, 1283,
+/// 1170, 916]` → these; the hoist's own row as found. Item 4898, the
+/// capital's band in HDR, the frame's white: `[360, 244, 104, 1281, 1288,
+/// 918]` → these.
+pub(crate) const RUN1814B_3294_HOIST_WRONG: [usize; 6] = [361, 244, 103, 1280, 1286, 917];
 
 /// The banner as interface.xml writes it, on a cut of its own text.
 #[test]
@@ -216,6 +261,62 @@ fn the_banner_lays_out() {
     );
     assert_eq!(b.origin(1920), (750, 0));
     assert_eq!(b.origin(1919), (749, 0));
+}
+
+/// **`draw_cap_area`'s chrome** off the install's interface.xml (item
+/// 4895): on the 1,920 frame `borders[3]` round `cap_area` and round the
+/// help and menu buttons grown by 4, the divider at the menu's left less
+/// one for the buttons' 17 rows, and the buttons first.
+#[test]
+fn the_cap_chrome_lays_out() {
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let (Ok(xml), Ok(txt)) = (
+        std::fs::read_to_string(root.join("Data/interface.xml")),
+        std::fs::read_to_string(root.join("interface.txt")),
+    ) else {
+        println!("skipping: no interface.xml under {}", root.display());
+        return;
+    };
+    let l = caps::CapLayout::parse(&xml, &txt).expect("the box parses");
+    let size = (1920, 1080);
+    assert_eq!(
+        l.buttons(size),
+        Some([(1873, 4, 1894, 21), (1894, 4, 1916, 21)]),
+        "help_button and menu_button"
+    );
+    assert_eq!(
+        (l.help_tex, l.menu_tex),
+        ((338, 0, 23, 19), (361, 0, 22, 19))
+    );
+    assert_eq!(l.border.0[0], (10, 10, 6, 6), "border3's corner0");
+    let chrome = l.chrome(size).expect("the chrome");
+    let first = |k: usize| chrome[k].pieces[0].span;
+    assert_eq!(first(0), (1697, 0, 1703, 6), "round cap_area");
+    assert_eq!(first(1), (1869, 0, 1875, 6), "round the buttons");
+    assert_eq!(first(2), (1893, 4, 1896, 21), "the divider's bar");
+    let layers = l
+        .layers(
+            size,
+            caps::Figures {
+                pop: 6,
+                pop_cap: 25,
+                cities: 1,
+                city_limit: 1,
+                goods: resources::Goods {
+                    shown: [None; 6],
+                    cap: 0,
+                },
+            },
+        )
+        .expect("the layers");
+    assert_eq!(
+        layers[0],
+        l.button_layer(size).expect("the buttons"),
+        "first"
+    );
+    assert_eq!(l.span(size), Some((1689, 0, 1920, 33)));
 }
 
 /// The rectangles as interface.xml writes them, each form once.
@@ -387,16 +488,13 @@ fn the_minimap_frame_on_run1814b() {
             return;
         }
     };
-    // Item 4742: the resources box prints the leader record of an earlier
-    // frame than its world: food 491, timber 418 and wealth 172 are ours
-    // on 3280 to 3284 alone (food 492 from 3291, wealth 173 from 3285).
-    // 3285 is a second's boundary (219 × 15); what redraws the box is not
-    // read (4742a). The row takes the record at 3284.
-    world.run_to(3284);
-    let goods_3284 = super::cap_figures(&world, crate::world::CONSOLE).map(|f| f.goods);
-    world.run_to(3294);
+    // Item 4895: every row on the frame the photograph drew
+    // ([`RUN1814B_DRAWN`], item 4892): the capture ran under `!ffwd 4`, so
+    // `Game::loop_render@005917e0` drew only the frames with `frame & 0xf
+    // == 0`, and the screen paused on 3294 holds 3280's draw.
+    world.run_to(RUN1814B_DRAWN - 1);
     world.blend = crate::world::Blend::Last;
-    world.run_to(3295);
+    world.run_to(RUN1814B_DRAWN);
     world.fog = Some(crate::world::CONSOLE);
     let frame = console_frame(&world, crate::world::CONSOLE).expect("the console's frame");
     let size = (photo.width as i32, photo.height as i32);
@@ -406,7 +504,7 @@ fn the_minimap_frame_on_run1814b() {
     // The mask: opaque, its eight neighbours opaque, on the frame.
     // Item 4764: the console's `leader_flags & 0x80000` on 3295.
     let idle = super::idle_lit(&world, crate::world::CONSOLE);
-    assert!(!idle, "no citizen of the console idled on 3295");
+    assert!(!idle, "no citizen of the console idled on 3280");
     let opaque = |x: i32, y: i32| frame.texel(o, x, y, idle).is_some_and(|t| t[3] == 255);
     let mask: Vec<(i32, i32)> = (o.1..size.1)
         .flat_map(|y| (o.0..o.0 + frame.back.w as i32).map(move |x| (x, y)))
@@ -471,7 +569,7 @@ fn the_minimap_frame_on_run1814b() {
     assert_eq!(b, (0, 883), "the bar's origin");
     // Item 4727: the window with the clock's line of the still's frame.
     let line = super::clock_line(&world).expect("the clock's line");
-    assert_eq!(line, "Normal: 00:03:39", "the clock's line on 3295");
+    assert_eq!(line, "Normal: 00:03:38", "the clock's line on 3280");
     // Item 4731: the slots of the selected capital, as run1814b's packet
     // holds them (`MiscAccess::options`, item 4729): the rename at (3, 0),
     // the Citizen's training at (0, 0), the rally point at (3, 3), the
@@ -539,7 +637,7 @@ fn the_minimap_frame_on_run1814b() {
     assert_eq!(c, (750, 0), "the banner's corner");
     // Item 4745: the caption, the Nubians' name and the Ancient Age's.
     let caption = super::caption(&world, crate::world::CONSOLE).expect("the caption");
-    assert_eq!(caption, "Nubians: Ancient Age", "the caption on 3295");
+    assert_eq!(caption, "Nubians: Ancient Age", "the caption on 3280");
     assert!(frame.caption_face.is_some(), "the caption's face loads");
     let banner = frame.banner_with(Some(&caption));
     let banner_texel = |x: i32, y: i32| super::texel_of(&banner, c, x, y);
@@ -575,7 +673,7 @@ fn the_minimap_frame_on_run1814b() {
             figures.city_limit
         ),
         (6, 25, 1, 1),
-        "the console's figures on 3295"
+        "the console's figures on 3280"
     );
     let (caps, cc) = frame
         .cap_box(size, Some(figures))
@@ -605,18 +703,17 @@ fn the_minimap_frame_on_run1814b() {
     // Item 4742: the resources box, the goods the leader record holds:
     // food 491 at +40, timber 418 at +30, wealth 172 at +10, the rest not
     // available; the least commerce cap +70.
-    println!("the goods on 3295: {:?}", figures.goods);
-    let goods = goods_3284.expect("the goods on 3284");
-    println!("the goods on 3284: {goods:?}");
+    let goods = figures.goods;
+    println!("the goods on 3280: {goods:?}");
     let shown: Vec<(usize, i32, i32)> = (0..6)
         .filter_map(|g| goods.shown[g].map(|(s, i)| (g, s, crate::hud::shown_rate(i))))
         .collect();
     assert_eq!(
         shown,
         vec![(0, 491, 40), (1, 418, 30), (2, 172, 10)],
-        "the console's goods on 3284"
+        "the console's goods on 3280"
     );
-    assert_eq!(goods.cap_line(), "+70", "the commerce cap on 3284");
+    assert_eq!(goods.cap_line(), "+70", "the commerce cap on 3280");
     let (res, rc) = frame
         .resource_box(Some(super::caps::Figures { goods, ..figures }))
         .expect("the box composes");
@@ -655,7 +752,7 @@ fn the_minimap_frame_on_run1814b() {
     // Item 4738: the bar's right side.
     // Item 4748: the selected panel's frame over it, the capital's.
     let panel = super::selected_panel(&world, &sel);
-    println!("the panel on 3295: {panel:?}");
+    println!("the panel on 3280: {panel:?}");
     assert_eq!(
         panel,
         Some(super::selected::Panel {
@@ -679,7 +776,7 @@ fn the_minimap_frame_on_run1814b() {
             // Item 4754: the profile's `prefs & 2` is clear, so no line.
             hits: None,
             // Item 4754: the Small City's record, and its bar.
-            picture: Some(0),
+            picture: Some(super::selected::Face::Building(0)),
             health: Some((1200, 1200)),
         }),
         "the capital's panel, in the photograph's red"
@@ -715,7 +812,7 @@ fn the_minimap_frame_on_run1814b() {
     assert_eq!(
         tally,
         vec!["MILITARY", "Scout: 1", "Cities: 1"],
-        "the console's military page on 3295"
+        "the console's military page on 3280"
     );
     let tally_mask: Vec<(i32, i32)> = (830..size.1.min(884))
         .flat_map(|y| (1780..size.0).map(move |x| (x, y)))
@@ -779,12 +876,24 @@ fn the_minimap_frame_on_run1814b() {
     input.roster = world.names.roster.clone();
     input.selection = sel.clone();
     input.building = true;
-    let fog = std::mem::replace(&mut world.fog, crate::fog_default(true, false));
+    // Item 4892: the window on the frame the photograph drew, the bar's
+    // clock and goods with it; item 4895: the rows' world is that frame's,
+    // so the window composes on it with the window's default fog.
+    world.fog = crate::fog_default(true, false);
     let window = crate::still_window(&mut world, &camera, wh, &input);
-    world.fog = fog;
     if let Some(dir) = std::env::var_os("RON_STILL_DIR") {
-        let out = std::path::PathBuf::from(dir).join("still-run1814b-3295-window.bmp");
+        let out = std::path::PathBuf::from(&dir).join("still-run1814b-3295-window.bmp");
         std::fs::write(&out, crate::gpu::bmp(&window, wh)).expect("the still writes");
+        // Item 4892: the HUD's mask, white, beside the still, so the
+        // pixels that part on it can be found by place.
+        let mut m = vec![0u8; window.len()];
+        for (i, &on) in on_hud.iter().enumerate() {
+            if on {
+                m[i * 4..i * 4 + 4].copy_from_slice(&[255; 4]);
+            }
+        }
+        let out = std::path::PathBuf::from(dir).join("mask-run1814b-3295-hud.bmp");
+        std::fs::write(&out, crate::gpu::bmp(&m, wh)).expect("the mask writes");
     }
     let window_row = |m: &[(i32, i32)]| {
         [
@@ -1158,4 +1267,263 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
     assert_eq!(hud::event(&mut i, size, frame, Event::Key('T'), &art), None);
     let r = hud::stance_button(&input, &scene, size).unwrap();
     assert_eq!(press(&mut fresh(), &art, centre(r)), None, "no stance box");
+}
+
+/// **A citizen's cells in the window** (item 4887, `docs/RENDERER.md`
+/// §6.28), on the lobby's frame 1 at the photograph's size: one of the
+/// console's citizens selected alone lays `make_options`' eleven standard
+/// adds as cells, each its roster row taken off and each clear cell's
+/// press sending its row's event; the menu's `F` and `B` rows stand for
+/// it until item 4890, which takes them off beside the page cells and
+/// draws the art's panel for the citizen. A unit that is no citizen lays no cells and, with the walk, is
+/// offered no `F` or `B` row; with a build page open the bar lays none.
+/// Made to fail: with no cells drawn, every standard row stands.
+#[test]
+fn a_citizen_lays_its_standard_cells() {
+    use crate::hud;
+    use crate::input::{Input, OPTION_BUILD, OPTION_BUILD_WONDER};
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let mut world = match crate::world::World::open_game(
+        &root,
+        &crate::world::gamelog_dir(),
+        crate::world::Game::Lobby,
+    ) {
+        Ok(w) => w,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    world.run_to(1);
+    let size = crate::minimap::QUAD_FRAME;
+    let who = crate::world::CONSOLE;
+    let sim = world.runner.sim();
+    let citizen = |t: i32| [0x32, 0x33].contains(&(t + rondata::load::BASE_UNITTYPES));
+    let pick = |want: bool| {
+        sim.units
+            .iter()
+            .find(|u| {
+                u.alive() && u.owner == who && u.ty.is_some_and(|t| citizen(t as i32) == want)
+            })
+            .map(|u| sim::observe::ObjId {
+                who: u.owner,
+                o: u.index,
+            })
+            .expect("a unit of the console's")
+    };
+    let (c, other) = (pick(true), pick(false));
+    let scene = world.runner.scene(Some(who));
+    let input_of = |id| {
+        let mut i = Input::new(who);
+        i.roster = world.names.roster.clone();
+        i.selection = vec![id];
+        i
+    };
+
+    let input = input_of(c);
+    let cells = super::bar_cells(&world, who, input.bar_selection(), size);
+    let mut laid: Vec<_> = cells.iter().map(|x| (x.slot.option, x.slot.grid)).collect();
+    laid.sort_unstable();
+    println!("CITIZEN_CELLS {laid:?}");
+    assert_eq!(
+        laid,
+        [
+            (0, (0, 1)),
+            (1, (1, 1)),
+            (2, (2, 1)),
+            (3, (3, 1)),
+            (9, (0, 0)),
+            (10, (1, 0)),
+            (14, (1, 2)),
+            (25, (0, 3)),
+            (26, (1, 3)),
+            (27, (4, 0)),
+            (33, (0, 2)),
+        ]
+    );
+    let rows = hud::roster_beside(&input, &scene, Some(sim), size, &cells);
+    assert!(
+        rows.iter().all(|b| b.ty() >= 0),
+        "every typeless row is a cell's: {rows:?}"
+    );
+    let standing = hud::roster_beside(&input, &scene, Some(sim), size, &[]);
+    assert_eq!(
+        standing.iter().filter(|b| b.ty() < 0).count(),
+        11,
+        "made to fail"
+    );
+    for cell in &cells {
+        let row = standing
+            .iter()
+            .find(|b| b.ty() < 0 && b.button.option == cell.slot.option)
+            .expect("its row");
+        let want = (!row.greyed()).then_some(row.ev);
+        assert_eq!(cell.event(), want, "{:?}", cell.slot);
+    }
+    let keys = |i: &Input| -> Vec<char> {
+        hud::menu_beside(i, &scene, Some(sim), size, &cells)
+            .iter()
+            .map(|b| b.key)
+            .collect()
+    };
+    // Item 4890: the page cells are the farm's and the barracks' way in,
+    // so the menu's `F` and `B` boxes stand down beside them; with no
+    // cells they stand (made to fail), and each type is a page's row.
+    assert_eq!(
+        keys(&input),
+        Vec::<char>::new(),
+        "the page cells lay F and B"
+    );
+    let bare: Vec<char> = hud::menu_beside(&input, &scene, Some(sim), size, &[])
+        .iter()
+        .map(|b| b.key)
+        .collect();
+    assert_eq!(
+        bare,
+        vec!['f', 'b'],
+        "made to fail: no cells, the boxes stand"
+    );
+    let mut paged_types: Vec<i32> = Vec::new();
+    for page in [
+        OPTION_BUILD,
+        crate::input::OPTION_BUILD_MILITARY,
+        crate::input::OPTION_BUILD_WONDER,
+    ] {
+        assert!(
+            cells
+                .iter()
+                .any(|c| c.slot.option == page && c.slot.disable == 0)
+        );
+        let open = Input {
+            page: Some(page),
+            ..input_of(c)
+        };
+        paged_types.extend(
+            hud::roster_menu(&open, &scene, Some(sim), size)
+                .iter()
+                .map(|b| b.ty()),
+        );
+    }
+    for (key, ty) in crate::input::BUILD_KEYS {
+        assert!(
+            paged_types.contains(ty),
+            "{key}'s type {ty} is a page's row"
+        );
+    }
+    // Item 4890: the art's selected panel draws the citizen: its type's
+    // name, the age tier's picture and the bar.
+    let panel = super::selected_panel(&world, &[c]).expect("one unit");
+    println!("CITIZEN_PANEL {panel:?}");
+    let u = sim
+        .units
+        .iter()
+        .find(|u| u.alive() && u.owner == c.who && u.index == c.o)
+        .expect("the citizen");
+    let ty = u.ty.expect("typed");
+    assert_eq!(panel.title, world.names.units[ty]);
+    assert_eq!(panel.title, "Citizen");
+    assert_eq!(panel.hits, None, "prefs & 2 clear");
+    // `draw_stat`'s two for a Citizen (ATTACK 4, ARMOR 0, RANGE 0-0): the
+    // attack, then the armor.
+    let figures: Vec<(usize, &str)> = panel
+        .stats
+        .iter()
+        .map(|s| (s.case, s.line.as_str()))
+        .collect();
+    assert_eq!(figures, [(1, "4"), (0, "0")]);
+    assert_eq!(panel.picture, Some(super::selected::Face::Unit(ty, 0)));
+    assert_eq!(panel.health, Some((u.health, u.max_health)));
+    assert!(!panel.capital);
+    // The plain panel's line then stands down (`main.rs`'s `art_panel`).
+    assert!(super::console_frame(&world, who).is_some() && !panel.title.is_empty());
+    // The face is on the install: `CITIZENS-DEFAULT-AGE0`, `TEX_UNITS_0`
+    // (4, 0) on `IFACEBUTTON_UNIT`'s 61 × 39 grid.
+    let frame = super::console_frame(&world, who).expect("the frame");
+    let slot = frame.slot_art.as_ref().expect("the slots' art");
+    let (_, crop) = slot.unit(ty, 0).expect("the citizen's face");
+    assert_eq!(crop, (4 * 62, 0, 61, 39));
+    // The plain boxes for the orders the cells lay stand down (seen on
+    // the still): GARRISON and EXPLORE; a press where each stood is not
+    // theirs.
+    for (b, option) in [
+        (
+            hud::garrison_button(&input, &scene, size),
+            crate::input::OPTION_GARRISON,
+        ),
+        (
+            hud::auto_explore_button(&input, &scene, size),
+            crate::input::OPTION_AUTO_EXPLORE,
+        ),
+    ] {
+        let r = b.expect("the box stands for a citizen");
+        assert!(cells.iter().any(|c| c.slot.option == option));
+        let (x, y) = r.centre();
+        let mut i = input.clone();
+        let terrain = world.runner.terrain();
+        let camera = crate::pinned_camera();
+        let v = |cells| crate::input::View {
+            matrix: camera.to_screen_matrix(),
+            screen: crate::pinned_screen(),
+            size: Some(size),
+            scene: &scene,
+            terrain: &terrain,
+            sim: Some(sim),
+            cells,
+        };
+        let mut j = input.clone();
+        let bare = hud::event(
+            &mut j,
+            size,
+            1,
+            crate::input::Event::Press { x, y },
+            &v(&[]),
+        );
+        let laid = hud::event(
+            &mut i,
+            size,
+            1,
+            crate::input::Event::Press { x, y },
+            &v(&cells),
+        );
+        assert!(
+            bare.is_some() || j.garrisoning,
+            "made to fail: with no cells the {option} box takes the press"
+        );
+        assert!(laid.is_none() && !i.garrisoning, "the {option} box is off");
+    }
+
+    let input = input_of(other);
+    // Item 4901: a unit that is no citizen lays its own standard cells
+    // (`input::other_unit_adds`), and no build page among them.
+    let laid = super::bar_cells(&world, who, input.bar_selection(), size);
+    let options: Vec<i32> = laid.iter().map(|c| c.slot.option).collect();
+    let mut want: Vec<i32> = crate::input::other_unit_adds(sim, who, other)
+        .iter()
+        .map(|(b, _)| b.option)
+        .collect();
+    let mut got = options.clone();
+    want.sort_unstable();
+    got.sort_unstable();
+    assert!(!want.is_empty(), "the other unit's arm lays cells");
+    assert_eq!(got, want, "the other unit's cells are its own arm's");
+    assert!(
+        !options
+            .iter()
+            .any(|o| (OPTION_BUILD..=OPTION_BUILD_WONDER).contains(o)),
+        "no build page for a unit that is no citizen"
+    );
+    assert_eq!(keys(&input), Vec::<char>::new(), "no citizen, no build row");
+    let without: Vec<char> = hud::menu_beside(&input, &scene, None, size, &[])
+        .iter()
+        .map(|b| b.key)
+        .collect();
+    assert_eq!(without, vec!['f', 'b'], "without the walk, any unit");
+
+    let paged = Input {
+        page: Some(OPTION_BUILD),
+        ..input_of(c)
+    };
+    assert!(super::bar_cells(&world, who, paged.bar_selection(), size).is_empty());
 }

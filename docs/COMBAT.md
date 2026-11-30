@@ -801,7 +801,9 @@ tmask  = T.type.obj_masks
     rocky_modifier) >> 8`.
 23. **Height**: neither domain is air, A's type is not siege, and `T.z <
     A.z`: `dmg += (A.z − T.z) * height_bonus * dmg / (height_increment *
-    100)`.
+    100)`. Each `z` is the object's stored `+0xc` (`:405`–`:407`): a
+    building's placement height, never the ground under it now (item 4882,
+    diff-backed: row 88's tower at 130 on ground 98, 11992).
 24. **Entrenchment**: T is a unit with `unit_masks & 0x2000000` and
     `!A.is(FLAMETHROWER)`: `d = T.trench_angle − angle`; `c = 0` if `|d| >
     120°` (as `d + 0x55555556 ≥ 0xaaaaaaac`), else `1 + (d + 0x20000000 >

@@ -127,6 +127,10 @@ fn diff_sources() -> Vec<String> {
 #[cfg(test)]
 const NOT_A_DIFFER: &[(&str, &str)] = &[
     (
+        "diff/adler_solve.rs",
+        "the Adler solve (item 4899): a reading tool that names which bytes would turn ours' line into the hook's sum; it pins no record and compares no field",
+    ),
+    (
         "diff/sample.rs",
         "the 2017 sample's two rows (item 4336): the start's records are start.rs's start_block and compare_start, the walk's draws start_walk's walk_with; it adds only the header's GAMEINFO keys against the playback's print, no field of the simulation",
     ),

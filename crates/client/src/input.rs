@@ -1547,6 +1547,157 @@ fn standard_panel(sim: &sim::Sim, scene: &Scene, u: usize) -> Vec<(Event, Button
     out
 }
 
+/// **The cell of a standard add** (item 4887, `docs/RENDERER.md` §6.28):
+/// the grid `UnitOut::make_options@00615fc0` passes `Options::add` for
+/// each of [`standard_panel`]'s typeless adds. `OPTION_REPAIR` stands at
+/// `~(semaphore[2] >> 1) & 1 | 2`: (3, 1), or (2, 1) in a game of two
+/// pages, where no `OPTION_BUILD_WONDER` takes it. `None` for an option
+/// the standard arm does not add typeless: a spell's column comes off the
+/// spell's own table entry and is not built, so its button stays a row of
+/// the roster.
+pub(crate) fn standard_cell(option: i32, conquest: bool) -> Option<(i32, i32)> {
+    Some(match option {
+        OPTION_BUILD => (0, 1),
+        OPTION_BUILD_MILITARY => (1, 1),
+        OPTION_BUILD_WONDER => (2, 1),
+        OPTION_REPAIR => (if conquest { 2 } else { 3 }, 1),
+        OPTION_ALARM_PEASANT => (4, 0),
+        OPTION_GARRISON => (1, 3),
+        OPTION_HALT => (0, 3),
+        OPTION_TRANSPORT => (1, 2),
+        OPTION_MOVE_TO => (0, 0),
+        OPTION_ATTACK_TO => (1, 0),
+        OPTION_AUTO_EXPLORE => (0, 2),
+        _ => return None,
+    })
+}
+
+/// **The event a standard add's cell sends** (item 4887): the one
+/// [`standard_panel`] pairs its button with, for a typeless option it
+/// adds. `None` for any other.
+pub(crate) fn standard_event(option: i32) -> Option<Event> {
+    Some(match option {
+        OPTION_BUILD..=OPTION_BUILD_WONDER => Event::Page(option),
+        OPTION_REPAIR | OPTION_MOVE_TO | OPTION_ATTACK_TO => Event::Pick(option),
+        OPTION_ALARM_PEASANT => Event::Alarm,
+        OPTION_GARRISON => Event::Garrison,
+        OPTION_HALT => Event::Halt,
+        OPTION_TRANSPORT => Event::Transport,
+        OPTION_AUTO_EXPLORE => Event::AutoExplore,
+        _ => return None,
+    })
+}
+
+/// **Unit `id` as one of `who`'s living citizens** (item 4887): its index
+/// in `sim.units`, as [`Input::citizen`] finds one in a selection.
+pub(crate) fn citizen_of(sim: &sim::Sim, who: sim::Player, id: ObjId) -> Option<usize> {
+    if id.who != who {
+        return None;
+    }
+    sim.units.iter().position(|u| {
+        u.alive()
+            && u.owner == who
+            && u.index == id.o
+            && u.ty
+                .is_some_and(|t| CITIZENS.contains(&(t as i32 + rondata::load::BASE_UNITTYPES)))
+    })
+}
+
+/// **Any other land unit's standard cells** (item 4901,
+/// `docs/RENDERER.md` §6.28): `UnitOut::make_options@00615fc0` in
+/// `STANDARD_OPTIONS` mode for unit `u`, one of `who`'s, alive, on land
+/// and no citizen, each typeless add with the cell the export passes
+/// `Options::add`, in the add order:
+/// - `OPTION_GARRISON` (1, 3): the type's `unit_flags & 0x1800`
+///   ([`sim::units::garrison::UnitTraits::fortify`]), or its trained-at
+///   building (`+0x40`) a Barracks, a Stable or a Siege Factory by
+///   `is`;
+/// - `OPTION_HALT` (0, 3), any unit not of the air;
+/// - `OPTION_TRANSPORT` (1, 2), where `ObjectData::is_cargo@00653600`
+///   holds (on the map, a land unit), greyed under the leader's level as
+///   the citizen's ([`standard_panel`]);
+/// - `OPTION_MOVE_TO` (0, 0); `OPTION_ATTACK_TO` (1, 0) under the type's
+///   attack (`+0x1e8`);
+/// - `OPTION_AUTO_EXPLORE` (0, 2), unless the type is a caravan (type
+///   vtable `+0x130`, `unit_flags2 & 8`).
+///
+/// The profile's `prefs & 2` is clear (the fresh profile's), so its arms
+/// (DISBAND, PATROL, FORM, STANCE, GUARD, ADVANCE, ATTACK_GROUND) add
+/// nothing. A spell's add has no cell here and stays a row of the roster.
+/// Not built, and empty: a unit of the sea or the air, one carrying
+/// others (`num_inside`), an aircraft carrier's `REPEAT`/`RECALL`, and the
+/// type's `+0x1e4 & 0x8000000`, which returns before any add (unread).
+/// Checked against the original's adds on every held packet
+/// (`panels.py --units`, `HUD_UNIT_CELLS`).
+pub(crate) fn other_unit_adds(
+    sim: &sim::Sim,
+    who: sim::Player,
+    id: ObjId,
+) -> Vec<(Button, (i32, i32))> {
+    use sim::cities::build::{Ident, is};
+    if id.who != who {
+        return Vec::new();
+    }
+    let Some(u) = sim
+        .units
+        .iter()
+        .position(|u| u.alive() && u.owner == who && u.index == id.o)
+    else {
+        return Vec::new();
+    };
+    let unit = &sim.units[u];
+    let Some(t) = unit.ty else {
+        return Vec::new();
+    };
+    if CITIZENS.contains(&(t as i32 + rondata::load::BASE_UNITTYPES)) {
+        return Vec::new();
+    }
+    let ut = &sim.tables.unit_types[t];
+    if !matches!(ut.kind.domain, sim::territory::attrition::Domain::Land) {
+        return Vec::new();
+    }
+    let typeless = |option, disable| Button {
+        ty: -1,
+        option,
+        disable,
+    };
+    let types = &sim.tables.build_types;
+    let trained = ut.garrison.trained_at.is_some_and(|w| {
+        [Ident::Barracks, Ident::Stable, Ident::SiegeFactory]
+            .into_iter()
+            .any(|i| is(types, w, i))
+    });
+    let mut out = Vec::new();
+    if ut.garrison.fortify || trained {
+        out.push((typeless(OPTION_GARRISON, 0), (1, 3)));
+    }
+    out.push((typeless(OPTION_HALT, 0), (0, 3)));
+    if unit.on_map {
+        let low = sim.transport_level(who) < sim.unit_transport_type(u);
+        out.push((typeless(OPTION_TRANSPORT, i32::from(low)), (1, 2)));
+    }
+    out.push((typeless(OPTION_MOVE_TO, 0), (0, 0)));
+    let me = sim::combat::Obj::Unit(u);
+    if sim.profile(me).attack != 0 {
+        out.push((typeless(OPTION_ATTACK_TO, 0), (1, 0)));
+    }
+    if !ut.cols.flag2(sim::ai::ai_load::uflags2::FLAG2_CARAVAN) {
+        out.push((typeless(OPTION_AUTO_EXPLORE, 0), (0, 2)));
+    }
+    out
+}
+
+/// **A citizen's standard adds with no scene** (item 4887): [`standard_panel`]
+/// for unit `u`, the crafts' spells aside (a scene's alone).
+pub(crate) fn standard_adds(sim: &sim::Sim, u: usize) -> Vec<(Event, Button)> {
+    standard_panel(sim, &Scene::default(), u)
+}
+
+/// Whether `sim`'s game turns two pages, not three ([`pages_of`]).
+pub(crate) fn two_pages(sim: &sim::Sim) -> bool {
+    pages_of(sim) == 2
+}
+
 /// `GroupData::can_transport@0070b5b0` (item 4357, `docs/CLIENT_INPUT.md`
 /// §32.12): each member that is active and on the map, or a plane
 /// (`UnitData::is_plane`, vslot `+0xc0`), must `UnitData::can_transport`
@@ -2122,23 +2273,24 @@ impl Input {
         }
     }
 
+    /// **The selection the bar lays cells for** (item 4887): the
+    /// selection, or none while a citizen's build page is open, whose
+    /// cells are not built (its rows stand in the roster).
+    pub fn bar_selection(&self) -> &[ObjId] {
+        if self.page.is_some() {
+            &[]
+        } else {
+            &self.selection
+        }
+    }
+
     /// The first of the slot's own live citizens in the selection, by its
     /// index in the walk's units: the selection a citizen's panel is made
     /// for (item 4337).
-    fn citizen(&self, sim: &sim::Sim) -> Option<usize> {
-        self.selection.iter().find_map(|id| {
-            if id.who != self.player {
-                return None;
-            }
-            sim.units.iter().position(|u| {
-                u.alive()
-                    && u.owner == self.player
-                    && u.index == id.o
-                    && u.ty.is_some_and(|t| {
-                        CITIZENS.contains(&(t as i32 + rondata::load::BASE_UNITTYPES))
-                    })
-            })
-        })
+    pub(crate) fn citizen(&self, sim: &sim::Sim) -> Option<usize> {
+        self.selection
+            .iter()
+            .find_map(|&id| citizen_of(sim, self.player, id))
     }
 
     /// **The placement's ghost** (item 4695, `docs/CLIENT_INPUT.md` §39):
@@ -12511,6 +12663,58 @@ pub(crate) mod tests {
 
     /// One citizen's adds, each with the page its run poked (item 4339).
     type PageAdds = Vec<(i32, Button)>;
+    /// One standard add with its cell: (option, type, `disable`, grid).
+    type CellAdd = (i32, i32, i32, (i32, i32));
+
+    /// **The standard adds with their cells** (item 4887): the rows of
+    /// `RON_PAGES_STANDARD_DIR` (default `~/ron-data/pages-standard`) on
+    /// the standard panel (page −1), each `(option, type, disable, grid)`
+    /// sorted, its spells aside, keyed by (frame, slot, object).
+    fn standard_cells_on_disk() -> std::collections::BTreeMap<(i64, i32, i32), Vec<CellAdd>> {
+        cells_on_disk("RON_PAGES_STANDARD_DIR", "ron-data/pages-standard")
+    }
+
+    /// **Every other unit's standard adds with their cells** (item 4901):
+    /// `panels.py --units`' rows under `RON_PAGES_UNITS_DIR` (default
+    /// `~/ron-data/pages-units`), as [`standard_cells_on_disk`].
+    fn unit_cells_on_disk() -> std::collections::BTreeMap<(i64, i32, i32), Vec<CellAdd>> {
+        cells_on_disk("RON_PAGES_UNITS_DIR", "ron-data/pages-units")
+    }
+
+    fn cells_on_disk(
+        var: &str,
+        default: &str,
+    ) -> std::collections::BTreeMap<(i64, i32, i32), Vec<CellAdd>> {
+        let dir = std::env::var_os(var)
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::Path::new(&std::env::var_os("HOME").unwrap_or_default()).join(default)
+            });
+        let mut out: std::collections::BTreeMap<_, Vec<_>> = std::collections::BTreeMap::new();
+        for f in tsvs_in_tree(&dir).unwrap_or_default() {
+            for line in std::fs::read_to_string(&f).unwrap().lines() {
+                if line.starts_with('#') || line.is_empty() {
+                    continue;
+                }
+                let c: Vec<i64> = line
+                    .split('\t')
+                    .take(11)
+                    .map(|v| v.parse().expect("a panels.py --citizens row"))
+                    .collect();
+                let (page, option) = (c[4] as i32, c[5] as i32);
+                if page != -1 || option == OPTION_SPELL {
+                    continue;
+                }
+                out.entry((c[0], c[1] as i32, c[2] as i32))
+                    .or_default()
+                    .push((option, c[8] as i32, c[9] as i32, (c[6] as i32, c[7] as i32)));
+            }
+        }
+        for v in out.values_mut() {
+            v.sort_unstable();
+        }
+        out
+    }
 
     /// Every row of `panels.py --citizens` TSVs under `var` (or
     /// `~/<default>`), per (file, frame, slot, citizen): each add whole
@@ -12613,6 +12817,27 @@ pub(crate) mod tests {
     /// `OPTION_GARRISON` the armed pick and no order; a greyed one (the
     /// transport button on all 36), nothing.
     const HUD_STANDARD_PRESSED: (usize, usize) = (290, 290);
+    /// **`HUD_STANDARD_CELLS`** (item 4887, `docs/RENDERER.md` §6.28): each
+    /// held citizen's bar cells ([`crate::frame::slots::unit_arm`], placed
+    /// on the 5 × 4 grid) against the original's standard adds with their
+    /// grid (`panels.py --citizens --standard`'s `grid_x`, `grid_y`; option,
+    /// type, `disable`, cell), its spells aside: (citizens whole, citizens,
+    /// cells both, theirs, ours). Seen red pinned as found, no arm:
+    /// (0, 36, 0, 0, 0) → whole; the two spell adds on disk stay rows.
+    const HUD_STANDARD_CELLS: (usize, usize, usize, usize, usize) = (36, 36, 396, 396, 396);
+    /// **`HUD_STANDARD_CELLS_ROUTED`** (item 4887): of those cells, each
+    /// one's [`crate::hud::Cell::event`] against the event the roster's
+    /// button for the same option sends (a greyed one, none): (equal,
+    /// cells). (0, 0) → (396, 396).
+    const HUD_STANDARD_CELLS_ROUTED: (usize, usize) = (396, 396);
+    /// **`HUD_UNIT_CELLS`** (item 4901, `docs/RENDERER.md` §6.28): each
+    /// held unit that is no citizen, the first of its type a slot
+    /// (`panels.py --units`), its bar cells ([`crate::frame::slots::unit_arm`],
+    /// placed on the 5 × 4 grid) against the original's standard adds with
+    /// their grid, its spells aside: (units whole, units, cells both,
+    /// theirs, ours). Seen red pinned as found, the citizen's arm alone:
+    /// (0, 67, 0, 334, 0).
+    const HUD_UNIT_CELLS: (usize, usize, usize, usize, usize) = (67, 67, 334, 334, 334);
 
     /// **The citizen's build pages, on our walk** (item 4337): every held
     /// packet's citizens, the original's pages (`UnitOut::make_options@00615fc0`
@@ -12656,6 +12881,12 @@ pub(crate) mod tests {
             };
         let all = keyed("RON_PAGES_DIR", "ron-data/pages");
         let standard = keyed("RON_PAGES_STANDARD_DIR", "ron-data/pages-standard");
+        let standard_cells = standard_cells_on_disk();
+        let unit_cells = unit_cells_on_disk();
+        let mut units_row = (0, 0, 0, 0, 0);
+        let mut units_frame = None;
+        let mut cells_row = (0, 0, 0, 0, 0);
+        let mut cells_routed = (0, 0);
         let tally =
             |row: &mut (usize, usize, usize, usize, usize), theirs: &[Button], ours: &[Button]| {
                 row.1 += 1;
@@ -12675,6 +12906,45 @@ pub(crate) mod tests {
                 r.step();
             }
             let sim = r.sim();
+            // Item 4901: every other unit the packet's frame holds, once a
+            // frame, its bar cells against the original's adds.
+            if units_frame != Some(*frame) {
+                units_frame = Some(*frame);
+                for ((_, uw, uo), theirs) in
+                    unit_cells.range((*frame, i32::MIN, i32::MIN)..=(*frame, i32::MAX, i32::MAX))
+                {
+                    let id = ObjId {
+                        who: *uw as sim::Player,
+                        o: *uo as i16,
+                    };
+                    let laid = crate::frame::slots::place(
+                        &crate::frame::slots::unit_arm(sim, *uw as sim::Player, &[id]),
+                        (5, 4),
+                    );
+                    let mut ours: Vec<_> = laid
+                        .iter()
+                        .map(|c| (c.option, c.ty, c.disable, c.grid))
+                        .collect();
+                    ours.sort_unstable();
+                    units_row.1 += 1;
+                    units_row.0 += usize::from(*theirs == ours);
+                    units_row.2 += theirs.iter().filter(|x| ours.contains(x)).count();
+                    units_row.3 += theirs.len();
+                    units_row.4 += ours.len();
+                    if *theirs != ours {
+                        println!(
+                            "UNIT CELLS {file} frame {frame} who {uw} unit {uo}: theirs not laid {:?}, laid not theirs {:?}",
+                            theirs
+                                .iter()
+                                .filter(|x| !ours.contains(x))
+                                .collect::<Vec<_>>(),
+                            ours.iter()
+                                .filter(|x| !theirs.contains(x))
+                                .collect::<Vec<_>>()
+                        );
+                    }
+                }
+            }
             let u = sim
                 .units
                 .iter()
@@ -12779,6 +13049,72 @@ pub(crate) mod tests {
             let ours = drawn(&input, Some(sim));
             let theirs = rows(-1);
             tally(&mut standard_row, &theirs, &ours);
+            // The bar's cells (item 4887): the unit arm placed, against
+            // the original's adds with their grid.
+            let id = ObjId {
+                who: *who as sim::Player,
+                o: *object as i16,
+            };
+            let laid = crate::frame::slots::place(
+                &crate::frame::slots::unit_arm(sim, *who as sim::Player, &[id]),
+                (5, 4),
+            );
+            let mut ours_cells: Vec<_> = laid
+                .iter()
+                .map(|c| (c.option, c.ty, c.disable, c.grid))
+                .collect();
+            ours_cells.sort_unstable();
+            let theirs_cells = standard_cells
+                .get(&(*frame, *who, *object))
+                .cloned()
+                .unwrap_or_default();
+            cells_row.1 += 1;
+            cells_row.0 += usize::from(theirs_cells == ours_cells);
+            cells_row.2 += theirs_cells
+                .iter()
+                .filter(|x| ours_cells.contains(x))
+                .count();
+            cells_row.3 += theirs_cells.len();
+            cells_row.4 += ours_cells.len();
+            if theirs_cells != ours_cells {
+                println!(
+                    "CELLS {file} frame {frame} who {who} citizen {object}: \
+                     theirs not laid {:?}, laid not theirs {:?}",
+                    theirs_cells
+                        .iter()
+                        .filter(|x| !ours_cells.contains(x))
+                        .collect::<Vec<_>>(),
+                    ours_cells
+                        .iter()
+                        .filter(|x| !theirs_cells.contains(x))
+                        .collect::<Vec<_>>()
+                );
+            }
+            let u = citizen_of(sim, *who as sim::Player, id).expect("a citizen");
+            for slot in &laid {
+                cells_routed.1 += 1;
+                let cell = crate::hud::Cell {
+                    slot: *slot,
+                    rect: crate::hud::Rect {
+                        x: 0,
+                        y: 0,
+                        w: 1,
+                        h: 1,
+                    },
+                };
+                let want = standard_panel(sim, &scene, u)
+                    .into_iter()
+                    .find(|(_, b)| b.ty < 0 && b.option == slot.option)
+                    .and_then(|(ev, b)| (b.disable == 0).then_some(ev));
+                if cell.event() == want {
+                    cells_routed.0 += 1;
+                } else {
+                    println!(
+                        "CELL EVENT {file} frame {frame}: {slot:?} {:?} {want:?}",
+                        cell.event()
+                    );
+                }
+            }
             if theirs != ours {
                 println!(
                     "STANDARD {file} frame {frame} who {who} citizen {object}: \
@@ -12890,6 +13226,12 @@ pub(crate) mod tests {
         assert_eq!(paged, HUD_PAGES_PAGED);
         assert_eq!(standard_row, HUD_STANDARD_WALKED);
         assert_eq!(standard_pressed, HUD_STANDARD_PRESSED);
+        println!("HUD_STANDARD_CELLS {cells_row:?}");
+        println!("HUD_UNIT_CELLS {units_row:?}");
+        assert_eq!(units_row, HUD_UNIT_CELLS);
+        println!("HUD_STANDARD_CELLS_ROUTED {cells_routed:?}");
+        assert_eq!(cells_row, HUD_STANDARD_CELLS);
+        assert_eq!(cells_routed, HUD_STANDARD_CELLS_ROUTED);
     }
 
     /// **`PAGE_TURNS_RUN`** (item 4343, `docs/CLIENT_INPUT.md` §32.8):

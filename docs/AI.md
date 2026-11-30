@@ -3677,9 +3677,10 @@ Four call sites, all in the building lifecycle:
 | `Build::remove_from_city@00622030:124` | decrement | the same |
 | `Wall::set_type@00640da0` | both | an upgrade in place: out, then in again |
 
-The first two are what this crate implements —
-[`sim::Sim::mil_trainer_open`] from `Sim::activate` and
-[`sim::Sim::mil_trainer_close`] from `Sim::close_building`, each beside the
+The first two and the last are what this crate implements —
+[`sim::Sim::mil_trainer_open`] from `Sim::activate`,
+[`sim::Sim::mil_trainer_close`] from `Sim::close_building` and both from
+`Sim::set_type` (item 4893), the first two each beside the
 dock registry's own call, which is the same shape one field over
 (`docs/TRANSPORT.md` §5.2–§5.3).
 
@@ -3718,10 +3719,14 @@ before the test was kept.
   unimplemented, so a trainer that changes city here keeps its position in
   the list where the original's would move to the end. No capture has a
   building change city.
-- **`Wall::set_type`'s pair.** A trainer upgraded in place is removed and
+- ~~**`Wall::set_type`'s pair.** A trainer upgraded in place is removed and
   re-appended by the original, moving it to the end; this crate leaves it
-  where it is. A Barracks does not upgrade in the shipped tree, but a
-  Stable → Auto Plant line does.
+  where it is.~~ **Built by item 4893** (`docs/RECGAME.md` §7.1):
+  `Sim::set_type` removes an active trainer and appends it again, with no
+  city guard (the guard is `Wall::activate`'s). The 2017 sample's person
+  upgrades five Stables and two Siege Factories on 19962, and leader 3's
+  list agrees by the leaders line's Adler on 19963, the Stables' event
+  first.
 - **Capture.** `Wall::swap_team@00640c00` copies the flag byte straight
   across and calls neither `activate` nor `increment_stats`, so the new
   owner's list does **not** gain the building until it joins a city — and
@@ -3774,10 +3779,30 @@ on every state the builds line agrees. *Reading alone*: the missing room
 test and the −1 start; no capture has a full fort queue or a zero-score
 fort.
 
+**The military arm's best starts at −1 too** (item 4888, 2026-11-30).
+Each round sets the best to −1 (`0x6cba7b`..`0x6cba80`, `-0x1c`) and takes
+a trainer on a greater score (`0x6cbd25`, `jle` past it), so a trainer the
+damage and the danger divide down to 0 still takes the order. Ours started
+at 0. The 2017 sample's 19557: who=2's head, TI 173 at `num` 3 (widened to
+`affordable` 3), queues at `153` (score 250000), which fills at four; the
+second round's only candidate is `120` (damage 625, danger 930, score 0).
+Theirs queues there; ours queued nothing, kept wood 155 and metal 161, and
+bought slot 3's TI 211 (five at food 57, wood 38: `can_pay_cost` takes the
+maximum, food's 7), one `make_stuff+0x63d` theirs does not spend. Now
+wood 74 and metal 67 after the head, and slot 3 is refused on wood (74 <
+76 + 38). *Diff-backed*: the draws through 19959 and the sample's leaders
+line on 19558, which holds `bucket` and the make list
+(`diff::sample::tests`); the killer is
+`a_zero_score_military_trainer_takes_the_batch_when_the_best_is_full`.
+
 **Not established.** The city arm carries the same two differences from
 its original (ours asks `unit_queue_has_room` and starts at 0; the original
-does neither, `produce_unit@006cb9e0` lines 54–170). No capture reaches
-them, so they are left as they stand (parked 4563a).
+does neither, `produce_unit@006cb9e0` lines 54–170, `local_10 = -1` at its
+head). No capture reaches them, so they are left as they stand (parked
+4563a). The military arm's later rounds continue past a round with no
+candidate where ours returns; with the −1 start a round finds none only
+when no trainer passes the predicates, and a round that queues nothing changes
+them, so the two agree.
 
 ---
 

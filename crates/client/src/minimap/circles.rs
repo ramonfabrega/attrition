@@ -314,9 +314,10 @@ mod tests {
                 return;
             }
         };
-        world.run_to(3294);
+        // Item 4898: the frame the photograph holds (crate::frame::tests::RUN1814B_DRAWN).
+        world.run_to(crate::frame::tests::RUN1814B_DRAWN - 1);
         world.blend = crate::world::Blend::Last;
-        world.run_to(3295);
+        world.run_to(crate::frame::tests::RUN1814B_DRAWN);
         world.fog = Some(crate::world::CONSOLE);
         let sel = super::super::blips::tests::capital_selected(&world);
         let size = super::super::QUAD_FRAME;

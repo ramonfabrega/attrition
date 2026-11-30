@@ -560,6 +560,53 @@ fn a_transferred_camp_keeps_its_tiles_in_order_when_the_old_site_closes() {
     assert!(!s.buildings[new].eject_pending);
 }
 
+/// **A captured camp steps off its own footprint** (item 4881,
+/// `docs/RECGAME.md` §7.1): `Wall::swap_team@00640c00` re-creates the
+/// building through `Objects::init_build@0065d190`, which snaps with the
+/// new owner while the old camp still stands, so `blocked_site` refuses
+/// the old centre and the spiral moves the new camp to its first clear
+/// tile. The 2017 sample's Woodcutter `3/2090`, at (14976, 43584), is
+/// `2/2058` at (15360, 43968) on 18784 in the original.
+#[test]
+fn a_swapped_camp_is_snapped_with_its_new_owner_off_its_own_footprint() {
+    use crate::cities::place::Blocked;
+    let mut s = sim();
+    // No town to belong to (`blocked_site` §2.6.4): the claim is the snap.
+    let mut c = bt(Ident::Woodcutter, 2, 2);
+    c.flags |= flags::NO_CITY;
+    let ty = s.add_build_type(c);
+    woods(&mut s);
+    for cy in 0..16 {
+        for cx in 0..16 {
+            s.world
+                .set_owner(Cell::new(cx, cy), Owner::Player(0), Owner::None);
+        }
+    }
+    // The ground inside a city's radius (`blocked_site`'s `OutsideRadius`).
+    for ty in 0..16 * TILES_PER_CELL {
+        for tx in 0..16 * TILES_PER_CELL {
+            s.world.set_tile_bits(Pos::new(tx, ty), tile::CITY_RADIUS);
+        }
+    }
+    let old = s.init_build(1, ty, tile_pos(5, 5), false);
+    // Stood: its footprint carries `OBJECT_BUILDING`, which any owner's
+    // `blocked_site` refuses.
+    s.activate(old, false, false);
+    let at = s.buildings[old].pos;
+    assert_ne!(
+        s.blocked_site(Some(0), ty, at, None),
+        Blocked::Clear,
+        "the old camp stands on its own site"
+    );
+    let want = s.snap_center_placed(ty, at, Some(0));
+    assert_ne!(want, at, "the spiral clears a tile off the footprint");
+    let new = s.swap_team(old, 0).unwrap();
+    assert_eq!(
+        s.buildings[new].pos, want,
+        "the new camp stands where the snap put it"
+    );
+}
+
 /// A building that walks no ground — a farm is flat — flags nothing.
 #[test]
 fn a_flat_building_s_close_flags_no_region() {
@@ -740,6 +787,74 @@ fn a_player_s_mine_out_of_reach_snaps_to_the_first_tile_in_reach() {
         s.snap_center_placed(market, asked, Some(0)),
         s.snap_center(market, asked),
         "a type outside the lineages"
+    );
+}
+
+/// **`snap_center`'s oil arm** (item 4896, `docs/CITIES.md` §2.2,
+/// `docs/RECGAME.md` §7.1): an Oil Well moves to the centre of the oil cell
+/// under it, else of the first oil cell among its eight neighbours in
+/// `move_x/move_y` order that the player has really seen; the 2017
+/// sample's person clicks a cell south of the patch on 20251 and theirs
+/// stands the well on the patch.
+#[test]
+fn an_oil_well_snaps_to_the_oil_cell_under_it_or_a_seen_one_beside_it() {
+    use crate::world::{UNITS_PER_CELL, cell};
+    let mut s = sim();
+    assert!(s.world.set_fog(vec![0; 16 * 16 * 4]), "the fog grid");
+    let well = s.add_build_type(bt(Ident::OilWell, 2, 2));
+    let farm = s.add_build_type(bt(Ident::Farm, 2, 2));
+    let asked = Pos::new(5 * UNITS_PER_CELL + 100, 5 * UNITS_PER_CELL + 500);
+    let at_cell = |s: &Sim, x: i32, y: i32| {
+        s.snap_center(
+            well,
+            Pos::new(
+                x * UNITS_PER_CELL + UNITS_PER_CELL / 2,
+                y * UNITS_PER_CELL + UNITS_PER_CELL / 2,
+            ),
+        )
+    };
+    let oil = |s: &mut Sim, x: i32, y: i32| {
+        let c = Cell::new(x, y);
+        let mut d = s.world.cell_data(c);
+        d.flags |= cell::OIL;
+        s.world.set_cell_data(c, d);
+    };
+    let see = |s: &mut Sim, x: i32, y: i32| {
+        s.world.set_seen2_only(2 * x + 1, 2 * y + 1, 1);
+    };
+    let plain = s.snap_center(well, asked);
+    assert_eq!(s.snap_center_placed(well, asked, Some(0)), plain, "no oil");
+    // North (`move_x/y[2]`) and north-west (`[1]`) hold oil, unseen.
+    oil(&mut s, 5, 4);
+    oil(&mut s, 4, 4);
+    assert_eq!(
+        s.snap_center_placed(well, asked, Some(0)),
+        plain,
+        "unseen oil"
+    );
+    see(&mut s, 5, 4);
+    assert_eq!(
+        s.snap_center_placed(well, asked, Some(0)),
+        at_cell(&s, 5, 4),
+        "the seen neighbour"
+    );
+    see(&mut s, 4, 4);
+    assert_eq!(
+        s.snap_center_placed(well, asked, Some(0)),
+        at_cell(&s, 4, 4),
+        "the first seen in spiral order"
+    );
+    assert_eq!(
+        s.snap_center_placed(farm, asked, Some(0)),
+        s.snap_center(farm, asked),
+        "a type outside the lineage"
+    );
+    // The cell under it, seen or not, comes first.
+    oil(&mut s, 5, 5);
+    assert_eq!(
+        s.snap_center_placed(well, asked, Some(0)),
+        at_cell(&s, 5, 5),
+        "the oil cell under it"
     );
 }
 

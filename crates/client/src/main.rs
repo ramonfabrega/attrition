@@ -427,7 +427,7 @@ fn build(
             (!a.off_screen).then_some((a.x, a.y))
         };
         // Item 4845: the boxes whose order the bar's cells take are not drawn.
-        let cells = frame::bar_cells(world, input.player, &input.selection, screen);
+        let cells = frame::bar_cells(world, input.player, input.bar_selection(), screen);
         // Item 4864: the art's selected panel, where the frame is drawn,
         // writes a building's title; the plain panel then stands down.
         let art_panel = frame::console_frame(world, input.player).is_some()
@@ -495,7 +495,7 @@ fn build(
     if let Some(f) = &framed {
         let line = frame::clock_line(world);
         let slots = hud.map_or_else(Vec::new, |input| {
-            frame::bar_slots(world, input.player, &input.selection)
+            frame::bar_slots(world, input.player, input.bar_selection())
         });
         let figures = hud.and_then(|input| frame::cap_figures(world, input.player));
         let panel = hud.and_then(|input| frame::selected_panel(world, &input.selection));
@@ -564,6 +564,7 @@ fn draw(
     let land_hdr = world.land_hdr();
     let surf_hdr = world.surf_hdr;
     let border_hdr = world.border_hdr;
+    let band_hdr = world.band_hdr;
     let objects_before_water = world.objects_under_water;
     // Item 4624: the viewer's fog, when it is drawn.
     let fog = session.phase("fog", || world.fog_mesh());
@@ -578,6 +579,7 @@ fn draw(
         land_hdr,
         surf_hdr,
         border_hdr,
+        band_hdr,
         objects_before_water,
         figures: (&b.figures.positions, &b.figures.colours),
         textured: &b.textured,
@@ -707,6 +709,7 @@ pub(crate) fn still_minimap(
     let land_hdr = world.land_hdr();
     let surf_hdr = world.surf_hdr;
     let border_hdr = world.border_hdr;
+    let band_hdr = world.band_hdr;
     let objects_before_water = world.objects_under_water;
     // Item 4624: the viewer's fog, when it is drawn.
     let fog = world.fog_mesh();
@@ -721,6 +724,7 @@ pub(crate) fn still_minimap(
         land_hdr,
         surf_hdr,
         border_hdr,
+        band_hdr,
         objects_before_water,
         figures: (&b.figures.positions, &b.figures.colours),
         textured: &b.textured,
@@ -808,6 +812,7 @@ fn draw_page(
         land_hdr: true,
         surf_hdr: true,
         border_hdr: true,
+        band_hdr: true,
         objects_before_water: true,
         terrain: (&[], &[]),
         ground: &[],
@@ -1083,7 +1088,7 @@ impl App {
         let cells = frame::bar_cells(
             &self.world,
             self.input.player,
-            &self.input.selection,
+            self.input.bar_selection(),
             screen,
         );
         let view = input::View {

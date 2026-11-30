@@ -548,11 +548,105 @@ pub(in crate::diff) mod tests {
     /// Item 4867: `Leader::defeat` runs `defeat_by`'s captor arm ahead of its
     /// guard and its walk hands leader 0's buildings to 3 on 18137 (leader 0
     /// `defeat_type` 0|0, `3/2092` is `0/2008`): 18144 -> 18783, +639; at draw 188 theirs spends `Guy::set_anim+0x97a < Guy::inc_time+0x271` where ours spends `Build::find_gather_tiles+0x10a`.
-    const SAMPLE_WALKED: (i64, i64) = (18783, 21044);
+    /// Item 4881: `Objects::init_build` snaps with the owner, so the captured
+    /// Woodcutter `3/2090` becomes `2/2058` off its own footprint (45 tiles,
+    /// 180 shuffle draws, as theirs): 18783 -> 19557, +774.
+    /// Item 4888: `produce_unit`'s military arm starts its best at −1, so
+    /// who=2's second TI 173 queues at the zero-score trainer `120` and
+    /// slot 3 is refused (no `make_stuff+0x63d`): 19557 -> 19960, +403; at
+    /// draw 0 theirs spends `Leader::use_market+0x1ed` where ours spends
+    /// `Guy::set_anim+0x97a < Unit::do_idle+0x7d`.
+    /// Item 4889: a building's raze plunders (`do_damage@0064a480:931`–
+    /// `:939` asks no unit), so leader 0 takes the Farm `3/236`'s 20 food
+    /// on 19732: 19960 -> 20362, +402; at draw 22 theirs spends
+    /// `Guy::set_anim+0x97a < Guy::inc_time+0x1ed` where ours spends
+    /// `Guy::set_anim+0x97a < Guy::inc_time+0x271`.
+    /// Item 4896: `snap_center`'s oil arm stands the person's Oil Well of
+    /// 20251, clicked at (23626, 24639), on the patch's cell at (23424,
+    /// 24192), where ours refused it `NoOil`: 20362 -> 21044, +682, the
+    /// draws whole to the game's last frame.
+    const SAMPLE_WALKED: (i64, i64) = (21044, 21044);
 
     /// run1662: the sample played whole under the `RON_CHECKSUMS` hook
     /// (`docs/RUNS.md` run1662), the fifteen sums on every frame.
     const RUN1662_TRACE: &str = "rontrace-run1662.log";
+
+    /// **The Adler solve on the sample** (item 4899,
+    /// [`super::super::adler_solve`]): `RON_ADLER_SOLVE=<line>[,<line>]:<state>`
+    /// walks the sample to our state `<state>` (run1662's hook frame
+    /// `<state> − 1`) and prints each line's solve, and for two lines the
+    /// joint solve with the first the outer (`units,guys`);
+    /// `tools/adler_solve.py` runs it. Silent without the variable.
+    #[test]
+    fn the_sample_s_line_solved_on_a_frame() {
+        use super::super::adler_solve as solve;
+        let Some(arg) = std::env::var("RON_ADLER_SOLVE").ok() else {
+            return;
+        };
+        let (names, at) = arg
+            .split_once(':')
+            .and_then(|(n, f)| Some((n, f.parse::<i64>().ok()?)))
+            .expect("RON_ADLER_SOLVE=<line>[,<line>]:<state>");
+        let names: Vec<&str> = names.split(',').collect();
+        let lines: Vec<usize> = names
+            .iter()
+            .map(|n| solve::line_index(n).expect("one of the twelve state lines"))
+            .collect();
+        let (Some(inst), Some(rcx)) = (install(), sample()) else {
+            eprintln!("skipping: no install or no sample");
+            return;
+        };
+        let Some(trace) = super::super::checksum_frames::hook(RUN1662_TRACE) else {
+            eprintln!("skipping: {RUN1662_TRACE} not filed (set RON_GAMELOG_DIR)");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx).expect("the sample parses");
+        let (built, _) = sample_start(&inst, &rec);
+        let stream = crate::input::Stream::pump(&rec);
+        let cap = std::env::var("RON_ADLER_SOLVE_CAP")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(40);
+        let walked = solve::walk(built, stream, &trace, &lines, at)
+            .expect("the hook holds the frame and the pieces read");
+        for (name, (before, now, theirs)) in names.iter().zip(&walked) {
+            eprintln!("SOLVE {name} on state {at} (run1662 frame {})", at - 1);
+            eprint!("{}", solve::solve(Some(before), now, *theirs).report(cap));
+        }
+        // `RON_ADLER_SOLVE_RECORD=<o>`: every short range of each record
+        // with that `o`, on each line, now — a unit's owner and type.
+        if let Some(o) = std::env::var("RON_ADLER_SOLVE_RECORD")
+            .ok()
+            .and_then(|v| v.parse::<i16>().ok())
+        {
+            for (name, (_, now, _)) in names.iter().zip(&walked) {
+                for r in now
+                    .ranges
+                    .iter()
+                    .filter(|r| r.record == o && r.bytes.len() <= 16)
+                {
+                    eprintln!("SOLVE record {o} on {name}: {} {:?}", r.field, r.bytes);
+                }
+            }
+        }
+        if let [(_, outer, to), (_, inner, ti)] = &walked[..] {
+            let placed = solve::joint(outer, *to, inner, *ti);
+            eprintln!(
+                "SOLVE joint {} outer, {} inner: {placed:?}",
+                names[0], names[1]
+            );
+            for p in placed.iter().flatten() {
+                let mut off = p.inner_at;
+                for r in inner.ranges.iter().filter(|r| r.record == p.key.0) {
+                    eprintln!(
+                        "SOLVE   placed {:?} inner byte {off}: {} {:?}",
+                        p.key, r.field, r.bytes
+                    );
+                    off += r.bytes.len();
+                }
+            }
+        }
+    }
 
     /// **The sample by state, parity's second game** (item 4359,
     /// `docs/RECGAME.md` §7; `docs/DECISIONS.md` entry 140 §2): the walk
@@ -996,19 +1090,61 @@ pub(in crate::diff) mod tests {
     /// Item 4879 (`get_team_terr` counts a defeated ally: leader 2's
     /// `my_team_terr` 1137|1137 on 18151, ally 0's 338 inside it): leaders
     /// 18151 -> 18784.
+    /// Item 4881 (`Objects::init_build` snaps with the owner: the captured
+    /// Woodcutter `2/2058` stands at (15360, 43968) on 18784, both sides):
+    /// units 18784 -> 19558, builds 18784 -> 19558, ammo 18784 -> 19569,
+    /// deaths 18786 -> 19600, groups 18837 -> 19601, guys 18785 -> 19558,
+    /// leaders 18784 -> 19558, cities 18804 -> 19573, world 18784 -> 19561;
+    /// goods stands on 20252.
+    /// Item 4888 (`produce_unit`'s military arm starts its best at −1: on
+    /// 19557 who=2's head, TI 173 `num` 3, queues its second unit at the
+    /// zero-score trainer `120`, and wood 155 -> 79 refuses slot 3's TI
+    /// 211): units 19558 -> 19961, builds 19558 -> 19961, ammo 19569 ->
+    /// 19965, deaths 19600 -> 19979, groups 19601 -> 20014, guys 19558 ->
+    /// 19961, leaders 19558 -> 19733, cities 19573 -> 19961, world 19561 ->
+    /// 19961; goods stands on 20252.
+    /// Item 4889 (a building's raze plunders: leader 0's building `0/70`
+    /// razes the person's Farm `3/236` on 19732 and leader 0's `bucket[0]`
+    /// takes its 20 food, 277 -> 297, theirs' Adler 2630016013 on 19733):
+    /// units 19961 -> 20252, builds 19961 -> 20252, ammo 19965 -> 20363,
+    /// deaths 19979 -> 20363, groups 20014 -> 20252, guys 19961 -> 20252,
+    /// leaders 19733 -> 19963, cities 19961 -> 20326, world 19961 ->
+    /// 20252; goods stands on 20252.
+    /// Item 4893 (`Wall::set_type` moves a military trainer to the tail
+    /// of `mil_trainers`: the person's age (`ages` 4 -> 5) on 19962 upgrades five
+    /// Stables and two Siege Factories, and leader 3's list is `2008 2041
+    /// 2095 2042 2048 2056 2094 2096 2045 2092` on 19963 where ours kept
+    /// `2008 2041 2042 2045 2048 2056 2092 2094 2095 2096`, theirs' Adler
+    /// 888783871): leaders 19963 -> 20252; every other line stands.
+    /// Item 4896 (`snap_center`'s oil arm: the person's Oil Well of 20251
+    /// stands on good 13's cell at (23424, 24192), and the terraform moves
+    /// the oil's `z` 126 -> 125, goods record 13 `who..y_internal` byte 3
+    /// 73|74 on 20252 before, theirs' Adler 3028339204): units 20252 ->
+    /// 20268, builds 20252 -> 21044, ammo 20363 -> 21044, deaths 20363 ->
+    /// 21044, groups 20252 -> 20908, guys 20252 -> 20268, leaders 20252 ->
+    /// 21044, cities 20326 -> 21044, goods 20252 -> 21044, world 20252 ->
+    /// 21044.
+    /// Item 4899 (the Adler solve, graduated: a `set_type`'s kept figure
+    /// takes the new type's turret rest, the person's Carabineer `3/131`
+    /// (TI 190) to the Armored Car (216) on 20267, `turret_angles[0]` and
+    /// `des_turret_angles[0]` `0xf7150000|0` on 20268; and
+    /// `action_move_near`'s `curr` turns by the leader's waypoint, group
+    /// 199's leader `3/136` on 20907, member 6 `3/150`'s `curr_y` low byte
+    /// 187|188 on 20908): units 20268 -> 21044, groups 20908 -> 21044,
+    /// guys 20268 -> 21044. The sample is whole on the twelve lines.
     const SAMPLE_LINES: &[(&str, i64)] = &[
-        ("units", 18784),
-        ("builds", 18784),
+        ("units", 21044),
+        ("builds", 21044),
         ("walls", 21044),
-        ("ammo", 18784),
-        ("deaths", 18786),
-        ("groups", 18837),
-        ("guys", 18785),
-        ("leaders", 18784),
-        ("cities", 18804),
+        ("ammo", 21044),
+        ("deaths", 21044),
+        ("groups", 21044),
+        ("guys", 21044),
+        ("leaders", 21044),
+        ("cities", 21044),
         ("items", 21044),
-        ("goods", 20252),
-        ("world", 18784),
+        ("goods", 21044),
+        ("world", 21044),
     ];
 
     /// The headline's other games, each whole on the twelve lines over
@@ -2432,193 +2568,10 @@ pub(in crate::diff) mod tests {
 
     const SAMPLE_RANGES_1824: &[PinnedRange] = &[];
     const SAMPLE_RANGES_1827: &[PinnedRange] = &[];
-    const SAMPLE_RANGES_1844: &[PinnedRange] = &[
-        (
-            "units",
-            18784,
-            9602,
-            9602,
-            1,
-            // Item 4808: 15974 -> 16178; the capture's mask pass on 15968.
-            // Item 4818: 16178 -> 16626; The Senator `3/27` (353) becomes The Monarch
-            // (354) on 16177 and `set_type`'s tail gives it supply slot 0.
-            // Item 4827: 16626 -> 17073; who=0's patriot (355) is reborn at its
-            // first city on 16625 (record 94: `type` 355|355, `o` 89|89).
-            // Item 4831: 17073 -> 17342; a queued cast names its target to
-            // `get_final_loc`: group 203's `o_angle` 806027264|806027264 on 17073.
-            // Item 4853: 17342 -> 17679; `Group::target_opportunity` walks the live member array,
-            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            // Item 4859: 17679 -> 18145; a human's `think_peasant` asks `find_repair_spot`
-            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
-            // Item 4867: 18145 -> 18784; defeat's captor arm runs ahead of its guard and its walk hands
-            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
-            "313 28 myhits..launch_frames: up 2058|-1, up_who 2|3",
-        ),
-        (
-            "builds",
-            18784,
-            7150,
-            7178,
-            4206,
-            // Item 4818: 16271 -> 16340.
-            // Item 4822: 16340 -> 16626; `0/2038`'s round of 16334 lands on
-            // the City `3/2063`'s near face and takes its last 10 hits.
-            // Item 4827: 16626 -> 17192.
-            // Item 4831: stands on 17192.
-            // Item 4835: 17192 -> 17359; `3/139` leaves hot key 1's slot
-            // on 17191 and `3/2047`'s point names its new leader: range 5532
-            // `gather[k]` (107, 3, 3)|(107, 3, 3) on 17192.
-            // Item 4853: 17359 -> 17686; `Group::target_opportunity` walks the live member array,
-            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            // Item 4859: 17686 -> 18138; a human's `think_peasant` asks `find_repair_spot`
-            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
-            // Item 4867: stands on 18138; defeat's captor arm runs ahead of its guard and its walk hands
-            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
-            // Item 4871: 18138 -> 18784; `Wall::swap_team` carries `build_masks` whole, so the
-            // handed-over trainers keep the `regen_roads` city 0's capture gave them.
-            "2445 2058 who..y_internal: z 98|77, x 14976|15360, y 43584|43968",
-        ),
-        (
-            "ammo",
-            18784,
-            15,
-            15,
-            1,
-            // Item 4818: 16265 -> 16334, the sample's first parting.
-            // Item 4822: 16334 -> 16627; a building's round at a building is
-            // aimed at its near face (`0/2038` on `3/2063`, 16334: `land_x`
-            // 19708|19708, `total_time` 7|7).
-            // Item 4827: 16627 -> 17267.
-            // Item 4831: 17267 -> 17281.
-            // Item 4841: 17281 -> 17343; the Mortar `2/90` (TI 274)'s round
-            // of 17280 leaves piece 224's bay: range 7 record 3 `launch_x`
-            // 14363|14363, `launch_y` 39450|39450, `sz` 414|414 on 17281.
-            // Item 4853: 17343 -> 17753; `Group::target_opportunity` walks the live member array,
-            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            // Item 4859: 17753 -> 18145; a human's `think_peasant` asks `find_repair_spot`
-            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
-            // Item 4867: 18145 -> 18784; defeat's captor arm runs ahead of its guard and its walk hands
-            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
-            "7 2 rolling..start_roll_angle: land_x 13523|13525, land_y 32850|32848, dx 1136763897|1136773458",
-        ),
-        (
-            "deaths",
-            18786,
-            78,
-            78,
-            1,
-            // Item 4808: 15998 -> 16269, the fall past the first parting closes.
-            // Item 4818: 16269 -> 16640.
-            // Item 4827: 16640 -> 17275.
-            // Item 4831: 17275 -> 17360.
-            // Item 4853: 17360 -> 17757; `Group::target_opportunity` walks the live member array,
-            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            // Item 4859: 17757 -> 18148; a human's `think_peasant` asks `find_repair_spot`
-            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
-            // Item 4867: 18148 -> 18786; defeat's captor arm runs ahead of its guard and its walk hands
-            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
-            "77 38 first_frame..unit_crew: +0x4 of 71|71: 11000000|12000000",
-        ),
-        (
-            "groups",
-            18837,
-            622,
-            622,
-            7,
-            // Item 4818: 16335 -> 16627.
-            // Item 4827: 16627 -> 17073.
-            // Item 4831: 17073 -> 17344; group 203's `o_angle` agrees on 17073.
-            // Item 4853: 17344 -> 17760; `Group::target_opportunity` walks the live member array,
-            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            // Item 4859: 17760 -> 18168; a human's `think_peasant` asks `find_repair_spot`
-            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
-            // Item 4867: 18168 -> 18837; defeat's captor arm runs ahead of its guard and its walk hands
-            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
-            "160 130 id..march: num 5|6",
-        ),
-        (
-            "guys",
-            18785,
-            2700,
-            2700,
-            3,
-            // Item 4818: 16264 -> 16626.
-            // Item 4827: 16626 -> 17223; record 94's `guys.length` 3|3 on 16626.
-            // Item 4831: 17223 -> 17343.
-            // Item 4853: 17343 -> 17680; `Group::target_opportunity` walks the live member array,
-            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            // Item 4859: 17680 -> 18145; a human's `think_peasant` asks `find_repair_spot`
-            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
-            // Item 4867: 18145 -> 18785; defeat's captor arm runs ahead of its guard and its walk hands
-            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
-            "27 6 guy: end_time 86|33, cur_anim 2|0",
-        ),
-        (
-            "leaders",
-            18784,
-            671,
-            671,
-            1,
-            // Item 4808: the first parting, 15968 (world) -> 16177.
-            // Item 4812: 16177 -> 16178; leader 0's `0x8000` falls with its
-            // marching hero's close. Leader 3's `supply_mark` (+0x434).
-            // Item 4818: 16178 -> 16340; leader 3's `supply_mark` 1|1 on 16178.
-            // Item 4822: 16340 -> 16626.
-            // Item 4827: 16626 -> 17270; leader 0's flags agree on 16626.
-            // Item 4831: 17270 -> 17344.
-            // Item 4853: 17344 -> 17680; `Group::target_opportunity` walks the live member array,
-            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            // Item 4859: 17680 -> 18138; a human's `think_peasant` asks `find_repair_spot`
-            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
-            // Item 4867: stands on 18138; defeat's captor arm runs ahead of its guard and its walk hands
-            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
-            // Item 4875: 18138 -> 18151; the defeat's walk cleans leader 0's queues with no
-            // refund ahead of the hand-over: `bucket[0]` 277|277 on 18138.
-            // Item 4879: 18151 -> 18784; `get_team_terr` counts a defeated ally: leader 2's
-            // `my_team_terr` 1137|1137 on 18151. Now `gather_slots[1]` (+0x8a8) 17|15.
-            "267 2 who..ally_mask: +0x8a0 of 26914|26914: 11000000|0f000000",
-        ),
-        (
-            "cities",
-            18804,
-            87,
-            87,
-            2,
-            // Item 4818: 16326 -> 16340.
-            // Item 4822: 16340 -> 16741.
-            // Item 4827: 16741 -> 17326.
-            // Item 4831: 17326 -> 17526.
-            // Item 4853: 17526 -> 17726; `Group::target_opportunity` walks the live member array,
-            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            // Item 4859: 17726 -> 18138; a human's `think_peasant` asks `find_repair_spot`
-            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
-            // Item 4867: stands on 18138; defeat's captor arm runs ahead of its guard and its walk hands
-            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
-            // Item 4875: 18138 -> 18804; `City::init` zeroes the enhancer bytes, so the
-            // captured city 20 reads `granary` 0|0 on 18138.
-            "30 22 city_flags: +0x0 of 2|2: 0b01|0f01",
-        ),
-        // Item 4827: goods 16841 leaves the record's window (19207 on the hook).
-        // Item 4831: 20252 on the hook.
-        (
-            "world",
-            18784,
-            8025,
-            8025,
-            3,
-            // Item 4808: 15968 -> 16270; world range 3624's mask agrees on 15968.
-            // Item 4818: 16270 -> 16626.
-            // Item 4827: 16626 -> 17224.
-            // Item 4831: 17224 -> 17237.
-            // Item 4838: 17237 -> 17344; `2/85`'s bribed copy `3/184` lights its
-            // disc at (24, 52) on 17236, range 3625 `seen` 0c0c0c0c|0c0c0c0c.
-            // Item 4853: 17344 -> 17680; `Group::target_opportunity` walks the live member array,
-            // so `2/42`'s prune of the dead `2/103` skips `2/87` on 17341.
-            // Item 4859: 17680 -> 18138; a human's `think_peasant` asks `find_repair_spot`
-            // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
-            // Item 4867: 18138 -> 18784; defeat's captor arm runs ahead of its guard and its walk hands
-            // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
-            "3403 3379 cell: +0x8 of 21|21: 0a080200|1c000000",
-        ),
-    ];
+    /// Item 4881 (`Objects::init_build` snaps with the owner, so the captured
+    /// Woodcutter `3/2090` steps off its own footprint: builds record 2058 `x`
+    /// 15360|15360, `y` 43968|43968, `gather_from.length` 45|45 on 18784):
+    /// run1844 agrees on every kept line through 19001, its window's end; the
+    /// rows it held, items 4808 to 4879, are in git and the journals.
+    const SAMPLE_RANGES_1844: &[PinnedRange] = &[];
 }

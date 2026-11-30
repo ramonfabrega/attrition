@@ -20897,12 +20897,17 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // 11719, 187), 11272, 18 (run1846's ranges, 9391..9420: 0 differ).
         // Ammo 11,524 -> 12,001. The first parting moves 9393 -> 11992, on
         // units.
+        // Moved by item 4882 (`get_damage@00644130:405`–`:407`: the height
+        // step reads each side's stored `+0xc`, not the tile): who=2's
+        // tower `2/2014` (type 440, stored z 130 on ground 98) lands its
+        // arrow on the Supply Wagon `1/181` (TI 63, land, z 35) on 11991.
+        // Units record 181 on 11992: `damage` ours 97 -> 98, theirs 98
+        // (run1846's ranges, 11985..12000: 0 differ). Units 11,992 ->
+        // 12,001. Whole.
         moved: Some(Score {
             states: 12001,
-            agreed: [
-                11992, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001,
-            ],
-            first: &[("units", (11992, Some(1854292292), 930431301))],
+            agreed: [12001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -21032,8 +21037,10 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
 /// Item 4616 made row 108 whole to 12,000 (the probe marks the Farm seen
 /// before it attacks): 5 -> 6. Item 4824 made row 48 whole to 12,000
 /// (`do_non_flat_gather`'s access asks each neighbour's cell): 6 -> 7.
+/// Item 4882 made row 88 whole to 12,000 (`get_damage`'s height step
+/// reads each side's stored `z`): 7 -> 8, the battery whole.
 #[cfg(test)]
-pub(crate) const HELD_OUT_SEVENTH_LINE: (usize, usize) = (7, 8);
+pub(crate) const HELD_OUT_SEVENTH_LINE: (usize, usize) = (8, 8);
 
 /// The seventh battery (item 4600): the sixth's recipe, the human ordering
 /// every 600 frames to 11,400.

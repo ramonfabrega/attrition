@@ -584,48 +584,26 @@ reads player 3's visibility on 7611
 group 2's muster cell to (6,45) on 7935, and run1786 agrees on all eleven
 lines through 8000 [(muster)](journal/2026-11-24-item-4642.md).
 
-**Forced March on frame 8522 (item 4643).** Player 3 repeats the preceding
-selection of unit 27 and issues spell 636. Before ticking, run1824 records
-a second checksum with ordinal 2. Its group 198 now has formation −1. The
-recorded cast and all eleven kept lines agree on both sides of the package
-and through 8535. Units and groups next differ at 9234, following the
-assignment of hot key 55. The first unequal draw is on 9507.
-[Forced March comparison](journal/2026-11-24-item-4643.md)
-
-**Hot key 55 on frame 9233 (item 4644).** Five selected objects expand to
-seven squad members. Copying their new pool slot restores all seven
-members' group pointers. The original and the simulation agree on every
-recorded line before the package, after it, and through state 9240.
-Units next differ on 9506, groups on 9671. Draws first differ on 9507.
-[Unit hot-key comparison](journal/2026-11-24-item-4644.md)
-
-**Outdoor squad repair on 9505 (item 4645).** The regrown figure receives a
-move to its own position. Its desired angle, order and next animation now match
-the original. Units, guys, world and the draw stream next part on 9602,
-when factory 3/2045 finishes unit 3/34 with an object as its rally point.
-[Outdoor repair comparison](journal/2026-11-24-item-4645.md)
+**8522 to 9505 (items 4643 to 4645).** Forced March holds group 198 at
+formation −1 [(4643)](journal/2026-11-24-item-4643.md); hot key 55
+expands to seven squad members [(4644)](journal/2026-11-24-item-4644.md);
+a regrown figure moves to its own position
+[(4645)](journal/2026-11-24-item-4645.md).
 
 **The factory's object rally (item 4646).** Trainee 3/34 takes a move to
-(8952,21240), leaving from (10872,20760). It previously left from
-(11544,21624) and had no order. The entire 8001–10000 extension now
-agrees on its eleven field lines. Both the first state difference and the
-first unequal draw advance from 9602 to 10207.
+(8952,21240) from (10872,20760); 8001–10000 agrees on its eleven lines,
+state and draws 9602 → 10207.
 [Factory rally comparison](journal/2026-11-24-item-4646.md)
 
 **Leaving a city on the player's phase (item 4647).** Run1827's Senator
-2/78 leaves Village 2/2022 on tick 10206. Once per 32 frames, phased by
-owner, a computer-controlled occupant checks the city centre's alarm
-and under-attack flags. When both are clear it takes the usual exit.
-The two companions snap their previous facing to the captain's angle.
-All eleven recorded lines agree over the exit. Buildings next differ on
-10261 and the draw sequence on 11488.
+2/78 leaves Village 2/2022 on 10206: once per 32 frames, phased by owner,
+a computer occupant leaves when the centre's alarm and under-attack flags
+are clear; the companions snap to the captain's angle.
 [City exit, original predicate controls and tile-list boundary](journal/2026-11-24-item-4647.md)
 
-**The retained gathering list (item 4648).** Building 2/2017 has 218 tiles
-on 10260, 108 on 10261 and 68 on 10653. In each state the original list
-has 320 allocated slots. Carrying the allocation as the list shrinks
-moves buildings to 11487. The first state difference is now unit 16 on
-10653. Draws hold to 11488.
+**The retained gathering list (item 4648).** Building 2/2017's list keeps
+320 allocated slots as it shrinks (218, 108, 68 tiles); buildings move to
+11487.
 [Gathering list comparison](journal/2026-11-24-item-4648.md)
 
 **The Horse Archer's ordered target (item 4649).** Seven units get the same
@@ -657,18 +635,15 @@ and on the following ticks. The next unequal state is 12354 on leaders,
 when player 2 puts Agriculture in its fourth research slot. Draws agree
 through 12356. [Order and peer comparison](journal/2026-11-25-item-4698.md)
 
-**Bison and Granary research (item 4699).** On 12353 player 2 has 148
-timber. Agriculture's full price is 150 timber and 150 metal. With Bison
-it costs 100 of each. The offer rises to 447360, taking the fourth
-slot from Carpentry at 279600 exactly as in run1844. All eleven slots
-agree. Units next differ on 12520 and draws on 12668.
+**Bison and Granary research (item 4699).** On 12353 Bison prices
+Agriculture at 100 timber and 100 metal; its offer, 447360, takes the
+fourth slot from Carpentry as in run1844. Units next part on 12520.
 [Price, affordability and production-list checks](journal/2026-11-25-item-4699.md)
 
 **Squad garrison (item 4700).** Player 3 orders unit 59 into building 2037
-on 12519. All unit ranges agree after the package. On 12520 the original
-links the building to 59, then 118, then 119. Emitting the two followers
-in squad order brings all 8035 ranges into agreement. Units first part
-again on 12583. [Garrison links and controls](journal/2026-11-25-item-4700.md)
+on 12519. On 12520 the original links the building to 59, then 118,
+then 119; the followers in squad order bring all 8035 ranges into
+agreement. Units part again on 12583. [Garrison links and controls](journal/2026-11-25-item-4700.md)
 
 **A razed site and its builder (item 4701).** A shot from 3/110 destroys
 building 0/2035 on tick 12582. Unit 0/1, still ordered to build there,
@@ -676,17 +651,13 @@ keeps its 20 remaining health. A surviving building can pass some damage
 to its builders. The first mismatch moves to the Scout's order on 12663.
 [Event log, earlier controls and held-out effects](journal/2026-11-25-item-4701.md)
 
-**The revealing Scout (item 4702).** On 12662 a Scout with auto-explore
-set crosses into a new fog cell and reveals goody 19. Group 198's order
-and all its members match after replacing the earlier move. The first
-state mismatch moves to 12872, and draws to 12928.
+**The revealing Scout (item 4702).** On 12662 an auto-exploring Scout
+reveals goody 19; group 198 matches. First mismatch 12872, draws 12928.
 [Recorded fields and the two controls](journal/2026-11-25-item-4702.md)
 
 **The mixed selection (item 4703).** On 12871 player 3 moves seventeen
-figures on the map along with three figures still inside building 2037.
-The building gets a single group entry. Separating that selection
-recovers all eleven incomplete state prefixes. The earliest differences
-move to state 13610 and draw frame 13608.
+figures and three inside building 2037, which gets one group entry.
+The earliest differences move to 13610, draws 13608.
 [Groups before and after the command](journal/2026-11-25-item-4703.md)
 
 **The city transfer (items 4704–4706).** The city at zero health accepts
@@ -838,13 +809,49 @@ slides under the index and is not asked (run1857b). Record 87
 
 **A human builder's repair keeps its mark** (item 4859):
 `think_peasant@005f5760:112`–`:117` asks a human's `find_repair_spot`
-ahead of the `0x400` clear (`docs/ORDERS.md` §5.9). The Citizen `3/178`
-(TI 50, land) takes `MOVE_TO` (21240, 34728) and `REPAIR` on `3/2073`:
-`unit_masks` 10|1034, `orders.count` 0|2 → as theirs on 17679. The first
-parting 17679 → 18138 (builds, leaders, cities, world), draws 17749 →
-18144. *Diff-backed* by the lines, the draws and
-`a_human_builder_with_nothing_to_build_repairs_and_keeps_its_mark`.
+ahead of the `0x400` clear (`docs/ORDERS.md` §5.9): `3/178` repairs
+`3/2073` on 17679. First parting 17679 → 18138, draws 17749 → 18144.
+*Diff-backed*.
 [Repair](journal/2026-11-29-item-4859.md)
+
+**A captured camp steps off its own footprint** (item 4881):
+`Objects::init_build@0065d190` snaps with the owner, and `Wall::swap_team`
+calls it while the old camp stands: the captured Woodcutter `2/2058`
+moves to (15360, 43968) on 18784, as theirs. First parting 18784 →
+19558, draws 18783 → 19557. *Diff-backed*.
+[Captured camp](journal/2026-11-30-item-4881.md)
+
+**A zero-score trainer takes the batch** (item 4888, `docs/AI.md`
+§29.5): `produce_unit@006cb9e0`'s military arm starts its best at −1.
+On 19557 who=2's second TI 173 queues at the zero-score `120`. First parting 19558 → 19733 (leaders), draws 19557
+→ 19960. [Zero-score trainer](journal/2026-11-30-item-4888.md)
+
+**A building's raze plunders** (item 4889, `docs/CITIES.md` §8.3):
+`do_damage@0064a480:931`–`:939` asks the attacker's `domain`, never its
+kind; leader 0's `0/70` razes the Farm `3/236` on 19732, `bucket[0]` 277
+→ 297. Parting 19733 → 19963, draws 19960 → 20362. *Diff-backed*.
+[Raze plunder](journal/2026-11-30-item-4889.md)
+
+**An upgraded trainer goes to the tail** (item 4893, `docs/AI.md`
+§29.4): `Wall::set_type@00640da0`'s stats pair re-appends an active
+trainer to `mil_trainers`; the person's age on 19962 reorders leader 3's
+list. Parting 19963 → 20252. *Diff-backed*.
+[Trainer tail](journal/2026-11-30-item-4893.md)
+
+**An Oil Well snaps to its oil** (item 4896, `docs/CITIES.md` §2.2):
+`snap_center@00636190`'s oil arm stands the person's Oil Well of 20251 on
+good 13's cell (23424, 24192), where ours refused it `NoOil`. Parting
+20252 → 20268, draws whole to 21044. *Diff-backed*.
+[Oil snap](journal/2026-11-30-item-4896.md)
+
+**The sample is whole** (item 4899): no ranges record reaches 20268, so
+`tools/adler_solve.py` solved the hook's sums. A kept figure's
+`Guy::init_real@005db6b0(g, 1)` zeroes the turrets and `reset_pivots(1)`
+rests them: the Carabineer `3/131` → Armored Car on 20267,
+`turret_angles[0]` `0xf7150000|0`. `action_move_near@00704990:897` turns
+`curr` by the leader's waypoint: group 199 (`3/136`) on 20907, `3/150`'s
+`curr_y` low byte 187|188. Units, guys, groups → 21044. *Diff-backed* by
+sum. [Whole](journal/2026-11-30-item-4899.md)
 
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
@@ -2193,7 +2200,7 @@ Whole, 12,001 states (4824; older: 4820, 4815, 4806, 4802, 4794, 4791, 4615, 475
 
 ### 14.4 Row 88
 
-Open: 11992 (item 4878). run1846 is the row's whole take, every line but walls to 12,000; run1808
+Whole (item 4882). run1846 is the row's whole take, every line but walls to 12,000; run1808
 holds sums. Stories: journals.
 
 **Item 4614**, diff-backed by run1815's ranges:

@@ -43094,3 +43094,48 @@ after.
 **What it named**: from 6705 the original's unit 0, slot 0's Scout, holds a follow order its units line walks, and
 ours' line walks none there. Whether ours holds the order and does not walk it, or does not hold it, is not read;
 item 4884 opens on it.
+
+## run1892 — run1814b's line with the console's `select 1 who=0` on 3292: the selection did not take (2026-11-30, item 4883, `att-4883`)
+
+`docs/RENDERER.md` §6.28. **What the disk could not answer**: no photograph on disk holds a unit selected. The line is
+run1814b's (Great Lakes, seed 12345, two players, `--rise2 StartReveal=0`, packet on 3294) with the command file
+`~/ron-data/lab-experiments/2026-11-30-item-4883/select1-3294.cmd`: `3292 select 1 who=0`, `3294 pause 1`, and
+`poolshot.py ~/ron-golden/run1892 3294 --map 14 --out …/run1892-3294.png` beside it. Lane 1, no wait; the paused
+take ran to its 420 s timeout as run1814b's did.
+
+Packet `~/ron-golden/run1892/map-14/frame-snapshot.bin`, 798,767,820 bytes, SHA-256
+`8604f6f5d568475a67a9a4713192a07ee5f75fb00d8b95a175b8e8481345dd7f`. Gamelog `…/map-14/gamelog.txt`, 13,392,492
+bytes, SHA-256 `6740f4a83361411053dc4ed9139597ed111b25dd057f6ff2957b2e843bd61b87`, run1814b's line for line past the
+header's sync counters. Photograph `~/ron-data/lab-experiments/2026-11-30-item-4883/run1892-3294.png`, window 25959,
+1920×1080, SHA-256 `ac8c5e43b4571ca46968965d126cf8454185b716a05ef028965589a2b533e420`. Not filed.
+
+**What it holds**: the capital `0/2000` selected, as on run1814b; unit 1 was not selected. The clock reads 00:03:35
+and the camera sits about 80 pixels lower on the map than run1814b's, so the photograph is not run1814b's frame
+either; neither is read. `ConsoleWin::run_cmd@007d6a70`'s `select` arm tries `parse_type` on the first token
+before `String::number`, and reads the next token through `parse_who`; `filter_object@007e5140` passes `o` 1 for
+slot 0. Which of the first two refused the line is not read (4883a).
+
+## run1893 — run1892 with the select bare, `3292 select 1`: the selection did not take either (2026-11-30, item 4887, `att-4887`)
+
+`docs/RENDERER.md` §6.28. **What the disk could not answer**: no photograph on disk holds a unit selected, and run1892's
+`select 1 who=0` left the capital selected (4883a). The line is run1892's with the command file
+`~/ron-data/lab-experiments/2026-11-30-item-4887/select1-bare-3294.cmd` (4883's booked file, copied): `3292 select 1`,
+`3294 pause 1`. Launched 06:15:30 −05:00 through `viadriver.sh` with `RON_LANE_WAIT=3600`, after a pool take that held the lane at 06:13; the game started within eight seconds.
+`poolshot.py ~/ron-golden/run1893 3294 --map 14 --appear 3700` beside it took the photograph at 06:17:03. The paused
+take ran to its 420 s timeout as run1892's did (`TimeoutExpired`, 428.7 s; settings restored).
+
+Packet `~/ron-golden/run1893/map-14/frame-snapshot.bin`, 888,102,760 bytes, SHA-256
+`9799d61579656ffb4e9da4f4a6fd0f6ac47f166612b1296c2bc8ccd4e79da47d`. Gamelog `…/map-14/gamelog.txt`, 14,834,916
+bytes, SHA-256 `e3140bf8867669d27136e01465cd30d49d10a90988e7885c49a2a2793494ec6f`. Photograph
+`~/ron-data/lab-experiments/2026-11-30-item-4887/run1893-3294.png`, window 25993, 1920×1080 at the desktop's origin,
+SHA-256 `fc1b8299a3f36e28f09d59dabbef28e015ef1174f5b6b1234e27f7544a51244f`. Not filed.
+
+**What it holds**: the capital `0/2000` (Small City, Napata) selected, as on run1814b and run1892; unit 1 was not
+selected. The clock reads 00:03:38, run1814b's. So neither form of the console's `select` takes unit 1 on this line.
+Read in `run_cmd@007d6a70` alone, both forms reach `filter_object@007e5140` and the selection's add, so the refusal
+is past what was read (4887a).
+
+A click on the red figure at (1080, 515), the desktop's pixel, was sent through `viadriver.sh tools/gamelog/click.sh`
+at 06:17:43 while the take stood paused. Its driver log is empty and no `cliclick` ran that could be seen, so the
+click is not known to have landed; no second photograph was taken, and the lane passed to lane-4884's take at
+06:20:31. No click is retried into a shared lane.

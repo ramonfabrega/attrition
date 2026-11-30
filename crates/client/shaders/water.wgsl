@@ -113,6 +113,41 @@ fn fs_border_over(i: VOut) -> @location(0) vec4<f32> {
     return vec4<f32>(land_tone(o.x), land_tone(o.y), land_tone(o.z), 1.0);
 }
 
+// Item 4898 (`docs/HUD.md` §3, "In HDR"): a selected building's band as
+// the card's draw 115 lays it (run1566b, the pass after 3279):
+// `city_radius.tga`'s white texel `MODULATE`d by the owner's `get_unit`,
+// through `TL_FAKE_LIGHT` with no `NO_HDR`, so the colour is `5 · c^1.9` and
+// the blend source alpha over on the HDR target before the tone map, the
+// borders' arithmetic. The vertex carries the owner's colour and the
+// layer's alpha (the texel's times `0x7f`); drawn over a copy of the frame
+// (`lake`), `T(T⁻¹(d) · (1 − a) + L · a)`. The band's quads do not overlap.
+struct BandOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) c: vec4<f32>,
+};
+
+@vertex
+fn vs_band(@location(0) p: vec3<f32>, @location(1) c: vec4<f32>) -> BandOut {
+    let v = vec4<f32>(p, 1.0);
+    let clip = u.m * v;
+    let depth = dot(v, u.d);
+    let z = clamp((depth - u.range.x) / (u.range.y - u.range.x), 0.0, 1.0);
+    var o: BandOut;
+    o.pos = vec4<f32>(clip.xy, z * clip.w, clip.w);
+    o.c = c;
+    return o;
+}
+
+@fragment
+fn fs_band_over(i: BandOut) -> @location(0) vec4<f32> {
+    let a = i.c.a;
+    let s = surf_light(i.c.rgb);
+    let d = textureLoad(lake, vec2<i32>(i.pos.xy), 0).rgb;
+    let under = vec3<f32>(water_untone(d.r), water_untone(d.g), water_untone(d.b));
+    let o = under * (1.0 - a) + s * a;
+    return vec4<f32>(land_tone(o.x), land_tone(o.y), land_tone(o.z), 1.0);
+}
+
 // Item 4327 (`docs/RENDERER.md` §3.27, "The patches over the faded land in
 // HDR"): `fs_floor` before the curve, on the land pass's HDR target.
 @fragment

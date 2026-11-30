@@ -7182,7 +7182,8 @@ the rectangle `draw_button_row_area` resolves (its strings are table
 offsets); the pixels pick `timer_area2`.
 
 **Not established.**
-- Why run1814b's bar shows tick 218 where the packet holds 219 (4727a).
+- ~~Why run1814b's bar shows tick 218 where the packet holds 219 (4727a).~~
+  The photograph is frame 3280's draw, not 3294's: §6.28, item 4892.
 - The glyph edges' 146.
 - The ranked game's short timer and the paused and cannon branches of the
   line.
@@ -7363,14 +7364,32 @@ modulate, the digits' crops and advance, the divider's bar and tees, against
 the photograph's pixels. **Read alone**: the red back while the cap is
 reached; `tile_random`'s start row in general (one photograph, one start).
 
+**The chrome** (item 4895). Before the caps, `draw_cap_area` draws the
+render manager's `borders[3]` (`<IFACEBORDER name="border3">`, `TEX_CIV`,
+the same crops as the resources box's `corner_tex`/`side_tex`) by
+`draw_border@0051d260` around `cap_area` (1697..1870, 0..25), then around
+`help_button` ∪ `menu_button` grown by 4 (1869..1920, 0..25), then the thin
+divider at `menu_button`'s left less one, (1893, 4), for 17 rows. The two
+rectangles are the buttons', not `pop_cap` and `city_cap`: `init@00812360`
+inits `menu_button` and `help_button` by the strings at `0x14f50` and
+`0x14f64`, the two `draw_cap_area` reads. The divider's height is `y1 −
+y0`: the listing at `00810583` subtracts the words at `[esp+0x20]` and
+`[esp+0x22]` after restoring them, and the decompile's negative figure
+is its misprint. The buttons are `IFACEBUTTON_EXPLICIT`, `help_button`
+(23 × 19) and `menu_button` (22 × 19) off `TEX_CIV` stretched bilinear to
+21 × 17 and 22 × 17 (`IFaceButton::on_redraw@007fc730`'s `add_smooth` at
+the window's size). The photograph registers them at their rectangles, 339
+of 357 and 339 of 374 opaque texels before the divider. The divider lies
+over the help's last column and the menu's first two, so the buttons draw
+first. The row on 3280 (§6.28): the box 2,847 → 5,575 pixels, ours 2,840
+→ 5,568 within two levels; the 7 apart are 4739a's.
+
 **Not established.**
 - The olive runs on the figures' top row (4739a).
-- The stone border around `cap_area` (4739b): `draw_cap_area` draws the render
-  manager's `borders` entry 3 (`<IFACEBORDER name="border3">`, `TEX_CIV`)
-  around `cap_area` and around `pop_cap` ∪ `city_cap` grown by 4, which is
-  the same rectangle on this frame, then a divider at `city_cap`'s left less
-  one whose height reads negative.
-- The help and menu buttons at (1873..1916, 4..21) and their frames (4739c).
+- ~~The stone border around `cap_area` (4739b).~~ Drawn, item 4895, above.
+- ~~The help and menu buttons and their frames (4739c).~~ Drawn, item 4895.
+- Whether the explicit buttons draw an overlay or highlight while pressed
+  or hovered; the photograph holds neither.
 
 ## 6.16 The top of the screen: the resources box (item 4742)
 
@@ -7469,8 +7488,14 @@ the arms not on the photograph (an open market or infra area, the
 flashing backs, a closed resource area).
 
 **Not established.**
-- What redraws the box, and so which frame's record it prints (4742a).
-- `tile_random`'s start row in the closed areas' buttons (4742b).
+- ~~What redraws the box, and so which frame's record it prints (4742a).~~
+  The whole screen is frame 3280's draw under the capture's `!ffwd 4`:
+  §6.28, item 4892.
+- ~~`tile_random`'s start row in the closed areas' buttons (4742b).~~ Not
+  the start row: `on_button_redraw@0081af70` draws `right_arrow_tex` (4 × 7,
+  `left_arrow_tex` while the area is open) three times, stacked and
+  centred as the display button's (§6.24). Item 4895: 11,827 → 11,917 of
+  11,986, the 90.
 - The pictures' edge rows against the dividers, and the dark runs over
   the figures (4742c).
 
@@ -8116,11 +8141,9 @@ the tone map's white: 28,836 pixels by 3 or less across the still. One other row
 *2026-11-29, Opus 5.5. The ledger: `docs/journal/2026-11-29-item-4844.md`.
 `client` (`main.rs`, `hud.rs`, `world.rs`); the rows
 `RUN1814B_3295_WINDOW_HUD` and `_WORLD`. No `crates/sim` change. Amended
-by item 4845 (`docs/journal/2026-11-29-item-4845.md`): the cells take the
-press, below. Amended by item 4864
-(`docs/journal/2026-11-29-item-4864.md`): the boxes take the original's
-predicates, below. Amended by item 4868
-(`docs/journal/2026-11-29-item-4868.md`): the keymap's keys, below.*
+below by items 4845 (the cells take the press), 4864 (the boxes'
+predicates), 4868 (the keymap's keys), 4890 (a unit's panel), 4892 (the
+frame drawn) and 4901 (any land unit's cells), each its own journal.*
 
 **Why.** The client has three compositions (DECISIONS 164 §3). The
 window and `--still` share one, `build` with the HUD's input. The rows
@@ -8267,19 +8290,73 @@ capital's `STANCE` box goes with no way in, as theirs.
 `RUN1814B_3295_WINDOW_HUD`: 322,110 → **367,470**, the rows' still
 pixel for pixel, luma ×10 620 → 597 (the photograph 598).
 
-**The fog's plane reads the viewer once (item 4866).** In `Sim::observe_fog`,
-the arms that belong to the viewer are now read once a frame instead of on
-every cell: `who > 7`, `reveal_map`, `sees_every_unit` (a walk of every
-unit), the explore bit, the territory bonus and both ally masks.
-`was_seen`'s two building walks are taken once per `(owner, region)`. The
-cell's own tests keep the three predicates' order, and
-`observe_fog_per_cell` keeps the old loop as the reference.
-`minimap::fog::tests::the_hoisted_plane_is_the_per_cell_loop_s` checks the
-two equal for every leader's slot and gaia, on the lobby's frame 0 and
-3294. A read fell from 3,180 to 50 µs, and the clock's `scene` from 5.80
-to 2.93 ms mean (2.69 with the fog off). `CLOCK`'s p99 went 30 → 22 ms.
+**A citizen's cells (item 4887).** One of the slot's citizens selected
+alone, `frame::slots::unit_arm` lays `UnitOut::make_options@00615fc0`'s
+standard adds at the cells the export passes `Options::add`: `MOVE_TO`
+(0, 0), `ATTACK_TO` (1, 0), `ALARM_PEASANT` (4, 0), the three pages (0..2,
+1), `REPAIR` (3, 1; (2, 1) in a game of two pages), `AUTO_EXPLORE` (0, 2),
+`TRANSPORT` (1, 2), `HALT` (0, 3), `GARRISON` (1, 3). Each cell sends what
+its roster button sends (`input::standard_event`); `roster_beside`
+takes the rows the cells lay, and the plain `GARRISON` and `EXPLORE`
+boxes stand down. A spell's column comes off the spell's
+table entry and is not built, so it stays a row. The menu's `F FARM` and
+`B BARRACKS` show, with the walk, for a citizen only. A build page open,
+the window lays no cells and the page's rows stand. Diffed against the
+original's adds with their grid on every held citizen
+(`HUD_STANDARD_CELLS`: 36 of 36 citizens whole, 396 of 396 cells,
+pinned as found at none; 396 of 396 routed). Made to fail: `REPAIR` at
+(2, 1) collides with the wonders' page and lays 0 of 36 whole. No photograph holds a unit
+selected: the console's `select` took no unit in either form (run1892,
+run1893; 4887a).
 
-**Diff-backed**: the six rows above, against run1814b's photograph.
+**A unit's panel (item 4890).** One unit selected alone takes
+`frame::selected_panel`'s unit arm (`unit_panel`); the plain line stands
+down (`main.rs`'s `art_panel`). It draws:
+- **The title.** `draw_unit_name@00820ff0` writes the unit's
+  `say_name@006108a0`: the type's `display_name` (`+0x74`). It uses
+  `draw_build_name`'s font, ink and shadow, byte for byte.
+- **The figures.** `frame::unit_stats` is `draw_stat@008214d0`'s unit
+  arms for attack (1), armor (0), range (3) and splash (13); a decoy draws
+  none. A Citizen draws `4` and `0`.
+- **The face.** `IFaceButton::on_redraw@007fc730`'s `IFACEBUTTON_UNIT`
+  arm takes the type's picture for the owner's age tier (`ages / 3`, 2 from
+  five; `selected::unit_tier`) on that class's `tex` grid (`TEX_UNITS_0`,
+  61 × 39). The tiers are `unit_graphics.xml`'s `{GRAPH}-DEFAULT-AGE0`,
+  `-AGE3` and `-AGE5` (`SlotArt::unit`). The button's bar is the hits left
+  of the full figure.
+
+The menu's `F FARM` and `B BARRACKS` are build-page cells in the original,
+not boxes: where the bar lays a citizen's page cells they stand down
+(`hud::cell_pages`), the keys staying
+(`frame::tests::a_citizen_lays_its_standard_cells`).
+
+**Any land unit's cells (item 4901).** `frame::slots::unit_arm` lays what
+`UnitOut::make_options@00615fc0` adds a non-citizen land unit under the
+fresh profile (`input::other_unit_adds`): GARRISON (1, 3) under
+`unit_flags & 0x1800` or a Barracks, Stable or Siege Factory trainer;
+HALT (0, 3); TRANSPORT (1, 2) on the map, greyed as a citizen's; MOVE_TO
+(0, 0); ATTACK_TO (1, 0) under an attack; AUTO_EXPLORE (0, 2) but for a
+caravan. `HUD_UNIT_CELLS`: 67 of 67 units whole, 334 of 334 cells, against
+`panels.py --units` on every held packet, pinned as found at none.
+
+**The frame the photograph drew (item 4892).** Under the capture's
+`!ffwd 4`, `Game::loop_render@005917e0` draws only `frame & 0xf == 0`
+(item 4358): paused on 3294, the photograph is 3280's draw, clock
+`00:03:38`, goods 491, 418, 172. Every run1814b test composes
+`RUN1814B_DRAWN` (4892, 4895, 4898).
+
+**The fog's plane reads the viewer once (item 4866).** `Sim::observe_fog`
+reads the viewer's arms once a frame, not per cell: `who > 7`,
+`reveal_map`, `sees_every_unit`, the explore bit, the territory bonus and
+both ally masks; `was_seen`'s building walks once per `(owner, region)`.
+The cell's tests keep the predicates' order; `observe_fog_per_cell` is the
+old loop, and `minimap::fog::tests::the_hoisted_plane_is_the_per_cell_loop_s`
+checks the two equal for every slot and gaia on the lobby's frames 0 and
+3294. A read fell from 3,180 to 50 µs, `scene` from 5.80 to 2.93 ms mean
+(2.69 fog off), `CLOCK`'s p99 30 → 22 ms.
+
+**Diff-backed**: the six rows above, against run1814b's photograph;
+`HUD_UNIT_CELLS`, against the original's adds.
 **Read alone**: that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
 arm (item 4845): its unit arm writes the object `find_target` returned,
@@ -8288,8 +8365,7 @@ arm (item 4845): its unit arm writes the object `find_target` returned,
 capture has pressed the cell.
 
 **Not established.**
-- ~~The keymap's default keys for the seven orders (item 4864).~~ Read
-  and bound by item 4868, above.
+- ~~The keymap's default keys (item 4864).~~ Item 4868, above.
 - The art's infinite button: its rectangle and picture are not read. Q
   is its order's way in (item 4868).
 - That the Library test in `Input::keymapped` (Q, W) asks the type
@@ -8305,6 +8381,19 @@ capture has pressed the cell.
   spot at once at the mouse's stroke. A cell's press is taken as 0.
 - Whether a press on the bar's art outside a laid cell reaches the world
   in the original (item 4845). Ours still does (4845a).
+- What refuses the console's `select 1`, bare or with `who=0`: both
+  forms read through to `filter_object` (4887a).
+- ~~The plain line and `F`, `B` over a citizen's cells (4887b).~~ Item
+  4890, above.
+- A unit's panel against a photograph (item 4890): the figures, the title
+  and the face are read, not counted.
+- A spell's cell (the Scout's at (0, 1)), a sea or air unit's arm, a
+  group's panel, a building's but a city centre's (4901a to 4901c).
+- Not built (item 4890): `draw_stat`'s second range under FLAGS `k`,
+  cloak (4, 5), entrench (6), craft (9), decoy (11), airbase (12),
+  infiltrated (14), supply (16, 17; siege) and attrition (18); `say_name`'s
+  merchants over a rare good and its `unit_masks & 0x80000` test; the
+  face by nation (26 of 373 `(GRAPH, age)` keys differ, no Citizen's).
 
 ## 7. What is not established, and what needs Ramon's word
 

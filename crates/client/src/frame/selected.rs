@@ -50,10 +50,37 @@ pub struct Panel {
     /// where the object has any.
     pub title: String,
     pub hits: Option<String>,
-    /// Item 4754: the `object` button's building record (its picture), and
-    /// its hits left and full figure for the button's bar.
-    pub picture: Option<usize>,
+    /// Item 4754: the `object` button's picture, and its hits left and
+    /// full figure for the button's bar. Item 4890: a unit's too.
+    pub picture: Option<Face>,
     pub health: Option<(i32, i32)>,
+}
+
+/// **The `object` button's picture** (items 4754, 4890):
+/// `update_selected@00823790` gives the button `type` 4
+/// (`IFACEBUTTON_BUILDING`) for a building and 3 (`IFACEBUTTON_UNIT`) for a
+/// unit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Face {
+    /// A building record: its `TEX_ID`, `TEX_COL` and `TEX_ROW`.
+    Building(usize),
+    /// A unit record and the age's tier, `IFaceButton::on_redraw`'s
+    /// `IFACEBUTTON_UNIT` arm: the type's picture for the owner and the
+    /// tier ([`unit_tier`]).
+    Unit(usize, usize),
+}
+
+/// **The tier a unit's picture is taken for** (item 4890):
+/// `IFaceButton::on_redraw@007fc730`'s `IFACEBUTTON_UNIT` arm takes
+/// `ages / 3` under five ages and 2 from five on, where the owner's leader
+/// has its `+0` bit 1 set; otherwise 0. The three tiers are
+/// `unit_graphics.xml`'s `AGE0`, `AGE3` and `AGE5` entries.
+pub fn unit_tier(ages: i32) -> usize {
+    if ages < 5 {
+        (ages.max(0) / 3) as usize
+    } else {
+        2
+    }
 }
 
 /// **The player profile's `prefs & 2`** (item 4754): `draw_hitpoints`

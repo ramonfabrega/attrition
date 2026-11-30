@@ -163,6 +163,86 @@ pub(crate) fn walk_script_to(
     Some(())
 }
 
+/// Where a built start's draw count first parts from the golden trace:
+/// `(frame, ours, theirs, the draw, our site, theirs)`.
+pub(crate) type ChapterParting = (i64, usize, usize, usize, String, String);
+
+/// **A chapter walked from its lobby's built start** (item 4891,
+/// `docs/CHECKSUM.md` §23.16): [`walk_script_to`]'s walk, the script
+/// pumped and staged before each tick, but stood up by
+/// [`crate::diff::start::from_lobby`] and
+/// [`crate::diff::start::built_from_lobby`] on the golden capture's own
+/// `GAMEINFO` and players, in place of the dump's `[Start Game]` seat — the
+/// seat no dump prints whole (the world's start arrays, every object's
+/// `uid` and cell chain). The draw count is held against the golden trace
+/// on every frame, and the first frame it parts is returned (`None`: it
+/// holds to the last of `frames`). `None` on a machine without the
+/// capture.
+///
+/// **A frame's draws are whole only after the next frame's pump** (item
+/// 4897): an issuer line's call is walked by the turn pump after
+/// `do_frame` and before the next one's, so the draws it spends carry the
+/// earlier frame's tag in the trace, and [`Script::pump`] folds them into
+/// that frame's `frame_sites` entry. So each frame is compared after the
+/// pump that follows it, and the walk's last tick after one more pump,
+/// once every probe has read the state. Compared at the tick, chapter
+/// 65's `@attack` on 620 (the Hoplites `0/6`–`0/8` on the Tower `1/2007`,
+/// the leader's ring walk `Unit::find_attack_pos+0xea9 <
+/// Group::action_attack+0x41a` four times) read as ours 9 theirs 13 and
+/// held the chapter dump-seated, where [`walk_script`] holds it whole.
+pub(crate) fn walk_script_built_to(
+    run: &str,
+    stem: &str,
+    frames: &[i64],
+    probe: &mut dyn FnMut(i64, &Built),
+) -> Option<Option<ChapterParting>> {
+    let (_, mut script, loaded, trace) = stand_up_script(run, stem)?;
+    let (dump, _) = golden(run)?;
+    let mut ix = crate::capture::indexed::IndexedCapture::open(&dump).unwrap();
+    let mut built = ix
+        .with_replay_initial(|init| {
+            let ours = crate::diff::start::from_lobby_traced(
+                &loaded,
+                &init.game_info,
+                &init.players,
+                &trace,
+                sim::Tuning::RON,
+            );
+            crate::diff::start::built_from_lobby(&loaded, ours).0
+        })
+        .unwrap();
+    built.sim.trace.trace_phases = true;
+    let mut parted = None;
+    // The frame before `built.sim.frame`, made whole by the pump just run.
+    let hold = |built: &mut Built, parted: &mut Option<ChapterParting>| {
+        let before = built.sim.frame - 1;
+        let Some((at, ours)) = built.frame_sites.pop_if(|(at, _)| *at == before) else {
+            return;
+        };
+        let theirs = trace.labels(at);
+        if parted.is_none() && ours.len() != theirs.len() {
+            let i = (0..ours.len().max(theirs.len()))
+                .find(|&i| ours.get(i) != theirs.get(i))
+                .unwrap_or(0);
+            let name = |v: &[String]| v.get(i).cloned().unwrap_or_default();
+            *parted = Some((at, ours.len(), theirs.len(), i, name(&ours), name(&theirs)));
+        }
+    };
+    for &f in frames {
+        assert!(built.sim.frame <= f, "the frames ascend");
+        while built.sim.frame < f {
+            script.pump(built.sim.frame, &mut built);
+            hold(&mut built, &mut parted);
+            script.stage(built.sim.frame, &mut built, &loaded);
+            built.tick();
+        }
+        probe(f, &built);
+    }
+    script.pump(built.sim.frame, &mut built);
+    hold(&mut built, &mut parted);
+    Some(parted)
+}
+
 /// [`walk_chapter`] on a script named by its stem: chapter seven's control
 /// (`chapter7_control`, item 578) walks through here.
 fn walk_script(run: &str, stem: &str, n: u32, staged: usize, length: i64) -> Option<Walk> {

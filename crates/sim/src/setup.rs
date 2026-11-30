@@ -81,9 +81,10 @@ impl Setup<'_> {
         self.sim.add_building(owner, pos, capacity)
     }
 
-    /// [`Sim::init_build`] (`cities/city.rs`).
+    /// [`Sim::stand_build`] (`cities/city.rs`): a building stood up where
+    /// the caller says, with the plain snap and not the owner's.
     pub fn init_build(&mut self, who: Player, ty: usize, pos: Pos, restore: bool) -> usize {
-        self.sim.init_build(who, ty, pos, restore)
+        self.sim.stand_build(who, ty, pos, restore)
     }
 
     /// [`Sim::activate`] (`cities/city.rs`).
@@ -268,6 +269,16 @@ impl Setup<'_> {
     /// [`Sim::set_tribe`] (`cities/nations.rs`).
     pub fn set_tribe(&mut self, who: Player, tribe: i64) {
         self.sim.set_tribe(who, tribe)
+    }
+
+    /// [`Sim::init_tribes`] (`cities/nations.rs`).
+    pub fn init_tribes(
+        &mut self,
+        seed: u32,
+        seats: &[Option<i64>],
+    ) -> Result<Vec<Option<crate::cities::random_tribe::Seat>>, crate::cities::random_tribe::GroupArm>
+    {
+        self.sim.init_tribes(seed, seats)
     }
 
     /// [`Sim::init_leader_ai`] (`ai/ai_drive.rs`).

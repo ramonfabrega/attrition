@@ -165,7 +165,13 @@ pub(crate) fn stand_up_built(
     let mut source = crate::capture::indexed::IndexedCapture::open(&path).unwrap();
     let built = source
         .with_replay_initial(|init| {
-            let ours = from_lobby(&loaded, &init.game_info, &init.players, Tuning::RON);
+            let ours = crate::diff::start::from_lobby_traced(
+                &loaded,
+                &init.game_info,
+                &init.players,
+                &tr,
+                Tuning::RON,
+            );
             built_from_lobby(&loaded, ours).0
         })
         .unwrap();
