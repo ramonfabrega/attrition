@@ -238,13 +238,6 @@ impl Sim {
             ap.ammo_per_att,
             ap.uber_size,
         );
-        if std::env::var("RON_PROBE_4882").is_ok_and(|v| v.parse::<i64>().ok() == Some(frame)) {
-            eprintln!(
-                "PROBE4882 f{frame} {:?} -> {:?} attack {} armor {} pct {} angle {} splash {} dmg {} count {} ammo {} apa {} uber {} dealt {:?} at {:?} tt {:?} ap {:?} tp {:?}",
-                attacker, target, self.attack_of(attacker), self.armor_of(target), pct, angle.0, splash, dmg, count, ammo,
-                ap.ammo_per_att, ap.uber_size, dealt, at, tt, ap, tp
-            );
-        }
         // Step 6: `dtype`, which is the death animation's gate (§42.1).
         // `get_damage` leaves 2, or 3 for an EXPLOSIVE/BOMBARD attacker;
         // `do_damage` then overrides it to **4** for an ammo whose graphic
