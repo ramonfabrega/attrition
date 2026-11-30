@@ -155,6 +155,11 @@ const UNREAD: &[(&str, &str)] = &[
     // `widen_block` beside `good_obj` against this crate's 0 (`docs/AI.md`
     // §404). Two keys leave each; no path does.
     //
+    // **Item 4909 took `play` off both `UNITDATA` paths**: the seat a
+    // `group` last came from, compared in `widen_block` beside
+    // `recharging` (`docs/ORDERS.md` §8.1). One key leaves each; no path
+    // does.
+    //
     // **Item 3306 took `good_obj`, `mana_burn` and `rare` off both
     // `UNITDATA` paths** (Loop 3310): fields `sim::Unit` carries, compared
     // beside `spell_time` in `widen_block`. Three keys leave each; no path
@@ -627,7 +632,9 @@ fn drive(text: &str, out: &mut Paths) {
 /// units line, on rules held against one frame of one game; the whole gate
 /// on its booking named them here. Item 4118 measured them on every
 /// widening: the union parts on 7 tests and `play` on 93, so all three
-/// stay owed (`docs/CHECKSUM.md` §18; parked 4118a, 4118b).
+/// stayed owed (`docs/CHECKSUM.md` §18; parked 4118a, 4118b). Item 4900
+/// made the golden pump write `play`, and item 4909 compared it in
+/// `widen_block`: no test parts, and it left this list.
 ///
 /// Item 4464 gave the unit `myarmor`, `Unit::update_armor`'s cache, for
 /// the units line (run1725's 3937). The dump's reader beside `diff::unit`
