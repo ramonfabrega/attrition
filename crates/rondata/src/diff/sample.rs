@@ -551,7 +551,12 @@ pub(in crate::diff) mod tests {
     /// Item 4881: `Objects::init_build` snaps with the owner, so the captured
     /// Woodcutter `3/2090` becomes `2/2058` off its own footprint (45 tiles,
     /// 180 shuffle draws, as theirs): 18783 -> 19557, +774.
-    const SAMPLE_WALKED: (i64, i64) = (19557, 21044);
+    /// Item 4888: `produce_unit`'s military arm starts its best at −1, so
+    /// who=2's second TI 173 queues at the zero-score trainer `120` and
+    /// slot 3 is refused (no `make_stuff+0x63d`): 19557 -> 19960, +403; at
+    /// draw 0 theirs spends `Leader::use_market+0x1ed` where ours spends
+    /// `Guy::set_anim+0x97a < Unit::do_idle+0x7d`.
+    const SAMPLE_WALKED: (i64, i64) = (19960, 21044);
 
     /// run1662: the sample played whole under the `RON_CHECKSUMS` hook
     /// (`docs/RUNS.md` run1662), the fifteen sums on every frame.
@@ -1005,19 +1010,26 @@ pub(in crate::diff) mod tests {
     /// deaths 18786 -> 19600, groups 18837 -> 19601, guys 18785 -> 19558,
     /// leaders 18784 -> 19558, cities 18804 -> 19573, world 18784 -> 19561;
     /// goods stands on 20252.
+    /// Item 4888 (`produce_unit`'s military arm starts its best at −1: on
+    /// 19557 who=2's head, TI 173 `num` 3, queues its second unit at the
+    /// zero-score trainer `120`, and wood 155 -> 79 refuses slot 3's TI
+    /// 211): units 19558 -> 19961, builds 19558 -> 19961, ammo 19569 ->
+    /// 19965, deaths 19600 -> 19979, groups 19601 -> 20014, guys 19558 ->
+    /// 19961, leaders 19558 -> 19733, cities 19573 -> 19961, world 19561 ->
+    /// 19961; goods stands on 20252.
     const SAMPLE_LINES: &[(&str, i64)] = &[
-        ("units", 19558),
-        ("builds", 19558),
+        ("units", 19961),
+        ("builds", 19961),
         ("walls", 21044),
-        ("ammo", 19569),
-        ("deaths", 19600),
-        ("groups", 19601),
-        ("guys", 19558),
-        ("leaders", 19558),
-        ("cities", 19573),
+        ("ammo", 19965),
+        ("deaths", 19979),
+        ("groups", 20014),
+        ("guys", 19961),
+        ("leaders", 19733),
+        ("cities", 19961),
         ("items", 21044),
         ("goods", 20252),
-        ("world", 19561),
+        ("world", 19961),
     ];
 
     /// The headline's other games, each whole on the twelve lines over

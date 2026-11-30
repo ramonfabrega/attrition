@@ -954,6 +954,42 @@ fn produce_unit_queues_at_the_military_trainer_with_the_shallowest_queue() {
     assert_eq!(sim.buildings[b2].queue.items.len(), 4);
 }
 
+/// **A trainer whose score divides down to 0 still takes the order**
+/// (item 4888, `docs/AI.md` §29.5): the military arm's best starts at −1
+/// each round, so once the scoring trainer is four deep the batch's next
+/// unit queues at the zero-score one. The 2017 sample's 19557: who=2's
+/// head (TI 173, `num` 3) queues one unit at `153`, which fills, and the
+/// second at `120` (damage 625, danger 930: score 0); ours, starting at
+/// 0, queued one and bought slot 3 with the wood the second would have
+/// paid.
+#[test]
+fn a_zero_score_military_trainer_takes_the_batch_when_the_best_is_full() {
+    let (mut sim, ids) = barracks_sim(false);
+    let b2 = sim.add_building(0, crate::Pos::new(8 * 256, 8 * 256), 8);
+    sim.buildings[b2].ty = Some(ids.brec);
+    // `1,000,000 / 1 / (damage + 1)` is 0.
+    sim.buildings[ids.b].damage = 1_000_000;
+    sim.ai.ai[0].mil_trainers = vec![ids.b, b2];
+    for _ in 0..3 {
+        sim.queue_up(b2, ids.rec).expect("queued");
+    }
+    assert!(sim.produce_unit(0, ids.unit, None, 2, 0));
+    assert_eq!(
+        sim.buildings[b2].queue.items.len(),
+        4,
+        "the scoring trainer first"
+    );
+    assert_eq!(
+        sim.buildings[ids.b].queue.items.len(),
+        1,
+        "then the zero-score one, not nothing"
+    );
+    // Alone, the zero-score trainer is still a candidate.
+    sim.ai.ai[0].mil_trainers = vec![ids.b];
+    assert!(sim.produce_unit(0, ids.unit, None, 1, 0));
+    assert_eq!(sim.buildings[ids.b].queue.items.len(), 2);
+}
+
 /// **A batch goes in whole, in one call, down the city walk** — item
 /// 362. The military trainer's batch has been pinned since the
 /// barracks tests above; the *city-chain* walk, which is the one a

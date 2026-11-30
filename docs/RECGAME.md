@@ -657,18 +657,15 @@ and on the following ticks. The next unequal state is 12354 on leaders,
 when player 2 puts Agriculture in its fourth research slot. Draws agree
 through 12356. [Order and peer comparison](journal/2026-11-25-item-4698.md)
 
-**Bison and Granary research (item 4699).** On 12353 player 2 has 148
-timber. Agriculture's full price is 150 timber and 150 metal. With Bison
-it costs 100 of each. The offer rises to 447360, taking the fourth
-slot from Carpentry at 279600 exactly as in run1844. All eleven slots
-agree. Units next differ on 12520 and draws on 12668.
+**Bison and Granary research (item 4699).** On 12353 Bison prices
+Agriculture at 100 timber and 100 metal; its offer, 447360, takes the
+fourth slot from Carpentry as in run1844. Units next part on 12520.
 [Price, affordability and production-list checks](journal/2026-11-25-item-4699.md)
 
 **Squad garrison (item 4700).** Player 3 orders unit 59 into building 2037
-on 12519. All unit ranges agree after the package. On 12520 the original
-links the building to 59, then 118, then 119. Emitting the two followers
-in squad order brings all 8035 ranges into agreement. Units first part
-again on 12583. [Garrison links and controls](journal/2026-11-25-item-4700.md)
+on 12519. On 12520 the original links the building to 59, then 118,
+then 119; the followers in squad order bring all 8035 ranges into
+agreement. Units part again on 12583. [Garrison links and controls](journal/2026-11-25-item-4700.md)
 
 **A razed site and its builder (item 4701).** A shot from 3/110 destroys
 building 0/2035 on tick 12582. Unit 0/1, still ordered to build there,
@@ -676,17 +673,13 @@ keeps its 20 remaining health. A surviving building can pass some damage
 to its builders. The first mismatch moves to the Scout's order on 12663.
 [Event log, earlier controls and held-out effects](journal/2026-11-25-item-4701.md)
 
-**The revealing Scout (item 4702).** On 12662 a Scout with auto-explore
-set crosses into a new fog cell and reveals goody 19. Group 198's order
-and all its members match after replacing the earlier move. The first
-state mismatch moves to 12872, and draws to 12928.
+**The revealing Scout (item 4702).** On 12662 an auto-exploring Scout
+reveals goody 19; group 198 matches. First mismatch 12872, draws 12928.
 [Recorded fields and the two controls](journal/2026-11-25-item-4702.md)
 
 **The mixed selection (item 4703).** On 12871 player 3 moves seventeen
-figures on the map along with three figures still inside building 2037.
-The building gets a single group entry. Separating that selection
-recovers all eleven incomplete state prefixes. The earliest differences
-move to state 13610 and draw frame 13608.
+figures and three inside building 2037, which gets one group entry.
+The earliest differences move to 13610, draws 13608.
 [Groups before and after the command](journal/2026-11-25-item-4703.md)
 
 **The city transfer (items 4704–4706).** The city at zero health accepts
@@ -849,6 +842,13 @@ calls it while the old camp stands: the captured Woodcutter `2/2058`
 moves to (15360, 43968) on 18784, as theirs. First parting 18784 →
 19558, draws 18783 → 19557. *Diff-backed*.
 [Captured camp](journal/2026-11-30-item-4881.md)
+
+**A zero-score trainer takes the batch** (item 4888, `docs/AI.md`
+§29.5): `produce_unit@006cb9e0`'s military arm starts its best at −1.
+On 19557 who=2's head (TI 173, `num` 3) queues at `153`, which fills,
+then at `120` (score 0); wood 155 → 74 refuses slot 3's TI 211, no
+`make_stuff+0x63d`. First parting 19558 → 19733 (leaders), draws 19557
+→ 19960. [Zero-score trainer](journal/2026-11-30-item-4888.md)
 
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
@@ -2122,7 +2122,7 @@ Whole, 12,001 states (4824; older: 4820, 4815, 4806, 4802, 4794, 4791, 4615, 475
 
 ### 14.4 Row 88
 
-Open: 11992 (item 4878). run1846 is the row's whole take, every line but walls to 12,000; run1808
+Whole (item 4882). run1846 is the row's whole take, every line but walls to 12,000; run1808
 holds sums. Stories: journals.
 
 **Item 4614**, diff-backed by run1815's ranges:
