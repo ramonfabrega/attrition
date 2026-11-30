@@ -322,6 +322,13 @@ impl Sim {
                 // gate: an ally's or one's own building counts
                 // (`docs/LEADERS.md` §2.2).
                 self.note_raze(who);
+                if std::env::var_os("RON_PROBE_4889").is_some() {
+                    eprintln!(
+                        "P4889 RAZE f{} b {} ty {:?} owner {} who {} attacker {:?} splash {} domain {:?} ally {}",
+                        self.frame, b, self.buildings[b].ty, bowner, who, attacker, splash, ap.domain,
+                        self.is_ally(who, bowner)
+                    );
+                }
                 // **`score_combat`** (`do_damage@0064a480:917`–`:929`): the
                 // attacker's player takes a fifth of the razed building's
                 // kill value, its owner's count already without it; an
