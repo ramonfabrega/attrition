@@ -745,6 +745,10 @@ fn a_fort_s_close_fixes_the_borders_only_once_it_is_built() {
 /// **`was_seen`'s allied-owner arm tests forts as well as cities** (group 12;
 /// A8 row 38, `WorldData::was_seen@006b53f0`: `reg_cities[region]` **or**
 /// `reg_forts[region]`), and a cell with no region is not ruins (row 40).
+/// **A closed fort keeps counting** (item 4869, `docs/LEADERS.md` §13.2):
+/// `Build::close@00628980` clears `ObjectData +0x8` through `Wall::close`
+/// (`628b5e`) before `Forts::close_fort` (`628ce7`), so `Fort::close`'s step
+/// down, under `+0x8 & 1` (`73ea79`), never runs. The region stays seen.
 #[test]
 fn an_owner_s_fort_makes_its_region_seen_and_a_regionless_cell_is_no_ruin() {
     let mut sim = world_sim();
@@ -763,10 +767,24 @@ fn an_owner_s_fort_makes_its_region_seen_and_a_regionless_cell_is_no_ruin() {
         sim.was_seen_fog(at.x >> 1, at.y >> 1, 0),
         "an ally's (here its own) fort in the region shows its ground"
     );
+    let reg = sim
+        .world
+        .region_of(sim.buildings[fort].pos.cell())
+        .expect("the fort's region");
+    assert_eq!(sim.reg_forts(0, reg), 1, "the activation steps reg_forts");
     sim.close_building(fort, false);
+    assert!(!sim.buildings[fort].alive);
+    assert_eq!(
+        sim.reg_forts(0, reg),
+        1,
+        "a fort's close never steps reg_forts down"
+    );
+    // The close fixes the borders; the cell is given back to the owner so
+    // the territory arm is the one asked.
+    sim.world.set_owner(c, Owner::Player(0), Owner::None);
     assert!(
-        !sim.was_seen_fog(at.x >> 1, at.y >> 1, 0),
-        "and not without"
+        sim.was_seen_fog(at.x >> 1, at.y >> 1, 0),
+        "so its region stays seen after it is gone"
     );
 
     // Row 40: no region, no ruins.

@@ -57,6 +57,15 @@ pub struct Marks {
     pub senates_built: i32,
     /// `forts_built` (`+0x8f0`): fort activations.
     pub forts_built: i32,
+    /// `reg_forts` (`+0x12de`, 2-byte slots), by this crate's region
+    /// index: `Fort::init@0073eac0`'s step at activation, by the region of
+    /// the fort's tile. **Never stepped down**: `Fort::close@0073ea50`
+    /// decrements only while `ObjectData +0x8 & 1` is set, and
+    /// `Build::close@00628980` clears that byte through `Wall::close` →
+    /// `Object::close` (`628b5e`) before it calls `Forts::close_fort`
+    /// (`628ce7`), so the test at `73ea79` always fails (item 4869,
+    /// `docs/LEADERS.md` §13.2).
+    pub reg_forts: Vec<i32>,
     /// `+0xa10..=+0xa24`, in [`ARMED_QUEUED`]'s order.
     pub queued: [i32; 6],
 }
@@ -135,6 +144,17 @@ impl Sim {
         self.marks(who).forts_built
     }
 
+    /// `reg_forts[reg]` (`+0x12de`): the forts `who` has activated in a
+    /// region, a dead one still counted ([`Marks::reg_forts`]).
+    pub fn reg_forts(&self, who: Player, reg: u16) -> i32 {
+        self.leaders
+            .marks
+            .get(usize::from(who))
+            .and_then(|m| m.reg_forts.get(usize::from(reg)))
+            .copied()
+            .unwrap_or(0)
+    }
+
     /// One of the six `*_queued` counters by its record name.
     pub fn leader_armed_queued(&self, who: Player, name: &str) -> Option<i32> {
         let i = ARMED_QUEUED.iter().position(|n| *n == name)?;
@@ -185,6 +205,19 @@ impl Sim {
             let m = &mut self.leaders.marks[w];
             self.buildings[b].fort_slot = Some(m.forts.take());
             m.forts_built += 1;
+            // `Fort::init`'s `reg_forts[region] += 1`, under its
+            // `region < 0x40` test on the tile's region.
+            let cell = self.buildings[b].pos.cell();
+            if let Some(r) = self.world.region_of(cell)
+                && self.world.region_number(r) < 0x40
+            {
+                let m = &mut self.leaders.marks[w];
+                let r = usize::from(r);
+                if m.reg_forts.len() <= r {
+                    m.reg_forts.resize(r + 1, 0);
+                }
+                m.reg_forts[r] += 1;
+            }
         }
         if crate::cities::build::is(types, ty, crate::cities::build::Ident::OilWell)
             || crate::cities::build::is(types, ty, crate::cities::build::Ident::OilPlatform)
