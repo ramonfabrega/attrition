@@ -150,47 +150,13 @@ pub(crate) fn walk_script_to(
     frames: &[i64],
     probe: &mut dyn FnMut(i64, &Built),
 ) -> Option<()> {
-    let (mut built, mut script, loaded, trace) = stand_up_script(run, stem)?;
-    if std::env::var_os("RON_CHAPTER_BUILT").is_some() {
-        let (dump, _) = golden(run)?;
-        let mut ix = crate::capture::indexed::IndexedCapture::open(&dump).unwrap();
-        built = ix
-            .with_replay_initial(|init| {
-                let ours = crate::diff::start::from_lobby(
-                    &loaded,
-                    &init.game_info,
-                    &init.players,
-                    sim::Tuning::RON,
-                );
-                crate::diff::start::built_from_lobby(&loaded, ours).0
-            })
-            .unwrap();
-        built.sim.trace.trace_phases = true;
-    }
-    let mut parted = false;
+    let (mut built, mut script, loaded, _) = stand_up_script(run, stem)?;
     for &f in frames {
         assert!(built.sim.frame <= f, "the frames ascend");
         while built.sim.frame < f {
             script.pump(built.sim.frame, &mut built);
             script.stage(built.sim.frame, &mut built, &loaded);
             built.tick();
-            if let Some((at, ours)) = built.frame_sites.pop()
-                && !parted
-                && ours.len() != trace.labels(at).len()
-            {
-                let theirs = trace.labels(at);
-                let i = (0..ours.len().max(theirs.len()))
-                    .find(|&i| ours.get(i) != theirs.get(i))
-                    .unwrap_or(0);
-                eprintln!(
-                    "CHAPTER-BUILT-PARTS\t{stem}\tframe {at}: ours {} theirs {} at {i}, ours {:?} theirs {:?}",
-                    ours.len(),
-                    theirs.len(),
-                    ours.get(i),
-                    theirs.get(i)
-                );
-                parted = true;
-            }
         }
         probe(f, &built);
     }
