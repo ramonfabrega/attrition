@@ -67,6 +67,9 @@ pub(in crate::diff) struct LineOutcome {
     pub ours: usize,
     pub parted: usize,
     pub first: Option<FirstDifference>,
+    /// The parted ranges by field, most first (ties by name): the lister's
+    /// `FIELDS` row (item 4885, `tools/packet_leaves.py`).
+    pub fields: Vec<(String, usize)>,
 }
 
 impl LineOutcome {
@@ -174,13 +177,24 @@ pub(in crate::diff) fn compare(
         .zip(ours)
         .map(|(name, o)| {
             let t = theirs.get(*name).unwrap_or(&empty);
-            let mut differences = differing_ranges(o, t);
-            let first = differences.next().map(|i| FirstDifference::at(o, t, i));
+            let parted: Vec<usize> = differing_ranges(o, t).collect();
+            let first = parted.first().map(|&i| FirstDifference::at(o, t, i));
+            let mut fields = std::collections::BTreeMap::<String, usize>::new();
+            for &i in &parted {
+                let field = o.ranges.get(i).map_or_else(
+                    || t.get(i).map_or("-".to_owned(), |r| r.0.clone()),
+                    |r| r.field.to_owned(),
+                );
+                *fields.entry(field).or_default() += 1;
+            }
+            let mut fields: Vec<(String, usize)> = fields.into_iter().collect();
+            fields.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
             LineOutcome {
                 theirs: t.len(),
                 ours: o.ranges.len(),
-                parted: usize::from(first.is_some()) + differences.count(),
+                parted: parted.len(),
                 first,
+                fields,
             }
         })
         .collect()
@@ -359,6 +373,17 @@ pub(super) fn walk_packets_with(
         }
         let lines = compare(&ours, theirs);
         let empty = StreamRows::new();
+        // `RON_PACKETS_RANGES=<run>`: every parted range of that packet,
+        // `RANGE <run> <line> <index> <record> <field> <ours> <theirs>` in
+        // hex (item 4885, the lister's detail).
+        if std::env::var("RON_PACKETS_RANGES").is_ok_and(|r| r == *run) {
+            for (n, o) in STATE_LINES.iter().zip(&ours) {
+                let t = theirs.get(*n).unwrap_or(&empty);
+                for (i, rec, field, a, b) in super::parting(o, t) {
+                    eprintln!("RANGE\t{run}\t{n}\t{i}\t{rec}\t{field}\t{a}\t{b}");
+                }
+            }
+        }
         let leaves = leader_leaf_rows(&built.sim, theirs.get("leaders").unwrap_or(&empty));
         let names = names
             .as_deref()
@@ -638,6 +663,7 @@ pub(super) fn check(name: &str, walked: &[Walked]) {
         }
         if print {
             eprintln!("PIN\t(\"{}\", {}, {:?}),", w.run, w.frame, pin_of(&w.lines));
+            print_fields(w);
             for (slot, field, leaf, ours, t, _) in &w.leaves {
                 let verdict = match ours {
                     None => "unheld",
@@ -708,6 +734,43 @@ pub(super) fn check(name: &str, walked: &[Walked]) {
             );
         }
         hold_released(w, &held);
+    }
+}
+
+/// **The lister's rows** (item 4885, `tools/packet_leaves.py`): per parted
+/// line, `FIRST` — the first parted range's record, field, byte offset and
+/// the aligned word round it on each side, little-endian hex — and
+/// `FIELDS`, the parted ranges by field.
+fn print_fields(w: &Walked) {
+    for (n, l) in STATE_LINES.iter().zip(&w.lines) {
+        let Some(f) = &l.first else { continue };
+        let word = |b: Option<&[u8]>| match b {
+            None => "absent".to_owned(),
+            Some(b) => {
+                let at = f.offset & !3;
+                let w: String = b
+                    .iter()
+                    .skip(at)
+                    .take(4)
+                    .rev()
+                    .map(|x| format!("{x:02x}"))
+                    .collect();
+                if w.is_empty() { "end".to_owned() } else { w }
+            }
+        };
+        eprintln!(
+            "FIRST\t{}\t{}\t{n}\t{}\t{}\t{}\t{}\t{}\t{}",
+            w.run,
+            w.frame,
+            f.record,
+            f.field,
+            f.offset,
+            word(f.ours.as_deref()),
+            word(f.theirs.as_deref()),
+            l.parted
+        );
+        let fields: Vec<String> = l.fields.iter().map(|(k, v)| format!("{k}={v}")).collect();
+        eprintln!("FIELDS\t{}\t{}\t{n}\t{}", w.run, w.frame, fields.join(" "));
     }
 }
 
