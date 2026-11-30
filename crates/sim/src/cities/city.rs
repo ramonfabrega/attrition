@@ -713,7 +713,9 @@ impl Sim {
                 )
             });
             if trainer
-                && self.find_city_at(by, self.buildings[b].pos, None).is_some()
+                && self
+                    .find_city_at_masked(by, self.buildings[b].pos)
+                    .is_some()
                 && let Some(n) = self.swap_team(b, by)
             {
                 self.activate(n, false, false);
