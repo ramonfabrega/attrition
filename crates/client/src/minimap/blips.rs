@@ -701,9 +701,10 @@ pub(crate) mod tests {
             }
         };
         // The world as the fog's rows read it (item 4624).
-        world.run_to(3294);
+        // Item 4898: the frame the photograph holds (crate::frame::tests::RUN1814B_DRAWN).
+        world.run_to(crate::frame::tests::RUN1814B_DRAWN - 1);
         world.blend = crate::world::Blend::Last;
-        world.run_to(3295);
+        world.run_to(crate::frame::tests::RUN1814B_DRAWN);
         let sel = capital_selected(&world);
         let mut camera = crate::pinned_camera();
         (camera.loc_x, camera.loc_y) = super::super::fog::tests::RUN1814B_LOC;

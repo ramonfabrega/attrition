@@ -1229,11 +1229,28 @@ mod tests {
     /// Item 4690: selected `[1442, 1326]` → `[1438, 1322]`, a named fall of four: the candidate picked on the mesh's own lines (item 4690, `docs/RENDERER.md` §6.9) lays eleven more of the packet's pieces at the crossroads and leaves the T at (17–19, 163) on the mesh's yellow (4690a), so the frame's mean and its white.
     /// Item 4772: selected `[1438, 1322]` → `[1437, 1321]`, a named fall of one: the redo walks one list in push order (item 4772, `docs/RENDERER.md` §6.9): (19, 163) lays the packet's piece and (18, 163) is left bare, so the frame's mean and its white.
     /// Item 4781: selected `[1437, 1321]` → `[1442, 1326]`: every tile on a redo list takes the four passes (item 4781, `docs/RENDERER.md` §6.9): (17, 163) and (18, 163) lay the packet's pieces, element 17 at orientations 0 and 4, so the frame's mean and its white.
+    /// Item 4898: selected `[1442, 1326]` → `[1400, 1289]`, a named fall on
+    /// this reader: the band blended as on the HDR target (draw 115's
+    /// `TL_FAKE_LIGHT`) is orange-red, as theirs is, and fewer of its
+    /// pixels clear `r − g > 40`; by value it is nearer
+    /// ([`RUN1559B_3279_BAND_VALUE`]).
     pub const RUN1559B_3279_SELECTED: ([[usize; 2]; 3], [usize; 2], [usize; 2]) = (
         [[4551, 1477], [4157, 721], [5398, 312]],
         [100, 35],
-        [1442, 1326],
+        [1400, 1289],
     );
+
+    /// **`RUN1559B_3279_BAND_VALUE`** (item 4898; `docs/HUD.md` §3, "In
+    /// HDR"): [`band_value`] on the first arm's footprint, the stills with
+    /// nothing selected, with the band over the tone-mapped frame (item
+    /// 4421's), and with it blended as on the HDR target (draw 115's
+    /// `TL_FAKE_LIGHT`): `(theirs red, [near], [mean distance ×10])`.
+    /// Minted at the build: near 20, 764 → 1,101 of 1,477; the mean
+    /// distance 94.3, 38.2 → 25.3. At the band's peak on run1814b's
+    /// photograph, row 548 at x 1060: theirs (243, 131, 41), item 4421's
+    /// blend (242, 104, 39), ours now (244, 132, 42).
+    pub const RUN1559B_3279_BAND_VALUE: (usize, [usize; 3], [usize; 3]) =
+        (1477, [20, 764, 1101], [943, 382, 253]);
 
     /// **The band's texture is one tent** (item 4421): the install's first
     /// `<SELECTIONCIRCLE>`, 32 rows, alpha 0 at the top row and 255 at row
@@ -1359,7 +1376,57 @@ mod tests {
         };
         let got = (got, count(&ours), count(&selected));
         println!("RUN1559B_3279_SELECTED: {got:?}");
+        // Item 4898: the band as item 4421 blended it, over the tone-mapped
+        // frame, the value row's made-to-fail.
+        p.world.band_hdr = false;
+        let ldr = crate::still_selected(
+            &mut p.world,
+            &camera,
+            size,
+            crate::gpu::SilhouetteOrder::Before,
+            wgpu::TextureFormat::Rgba8Unorm,
+            &[sim::observe::ObjId {
+                who: CITY.0,
+                o: CITY.1,
+            }],
+        );
+        p.world.band_hdr = true;
+        let value = band_value(&p.photo.rgba, &first, [&ours, &ldr, &selected]);
+        println!("RUN1559B_3279_BAND_VALUE: {value:?}");
         assert_eq!(got, RUN1559B_3279_SELECTED);
+        assert_eq!(value, RUN1559B_3279_BAND_VALUE);
+    }
+
+    /// **The band by value** (item 4898): on `foot`'s pixels where the
+    /// photograph's are red (the band theirs shows, [`red`]), `[pixels,
+    /// near on each still]`, near the borders' `|Δr| + |Δg| + |Δb| ≤ 30`
+    /// (`crate::borders::tests::NEAR`); then each still's mean of that
+    /// distance there, ×10 and rounded.
+    pub(crate) fn band_value<const N: usize>(
+        photo: &[u8],
+        foot: &[bool],
+        stills: [&[u8]; N],
+    ) -> (usize, [usize; N], [usize; N]) {
+        let dist = |a: &[u8], i: usize| -> usize {
+            (0..3)
+                .map(|c| {
+                    (i32::from(a[i * 4 + c]) - i32::from(photo[i * 4 + c])).unsigned_abs() as usize
+                })
+                .sum()
+        };
+        let at: Vec<usize> = (0..foot.len())
+            .filter(|&i| foot[i] && red(photo, i))
+            .collect();
+        let near = stills.map(|s| {
+            at.iter()
+                .filter(|&&i| dist(s, i) <= crate::borders::tests::NEAR)
+                .count()
+        });
+        let mean = stills.map(|s| {
+            let sum: usize = at.iter().map(|&i| dist(s, i)).sum();
+            (sum * 10 + at.len() / 2) / at.len().max(1)
+        });
+        (at.len(), near, mean)
     }
 
     /// **The name's width on run1559b**: `Napata`'s advances in the
@@ -1438,11 +1505,13 @@ mod tests {
     /// light 47 (and the dark half `[1742, 1251]` → `[1537, 1233]`);
     /// hinted as the DLL's FreeType hints them (item 4427), 47 → 53 of 53,
     /// ours light 192 → 209, the dark half → `[1541, 1238]`. Made to fail:
-    /// the same path drawn unhinted reads `[53, 193, 47]`.
+    /// the same path drawn unhinted reads `[53, 193, 47]`. Item 4898: the
+    /// band beside the plate blended as on the HDR target moves the frame's
+    /// white: `[1541, 1238]` → `[1540, 1237]`, ours light 209 → 210.
     pub const RUN1559B_3279_PLATE: ([[usize; 2]; 3], [usize; 2], [usize; 3]) = (
         [[2670, 1285], [2670, 0], [1608, 1018]],
-        [1541, 1238],
-        [53, 209, 53],
+        [1540, 1237],
+        [53, 210, 53],
     );
 
     #[test]

@@ -226,6 +226,23 @@ GPU's pass blends each at its alpha times `UNDERLAY_ALPHA`. **Ours red
 red off theirs 728 → 95, theirs' red ours misses 73 → 177. Untextured, the
 pin reads the solid band's `[2132, 1404]` and fails.
 
+**In HDR (item 4898).** Draw 115's options on run1566b's card
+(`tools/render/card_pass.py`) are `ENABLE_ALPHA_TEST`,
+`ENABLE_VERTEX_COLOR_DIFFUSE`, `TL_FAKE_LIGHT`, no `NO_HDR`: the borders'
+(RENDERER.md §3.29). So the texel times the vertex, `get_unit`'s (255, 0, 0)
+(`team_colors.list[0].unit` on run1559b's and run1814b's packets, alpha
+`0xff`, so `0x7f` drawn), is taken to `5 · c^1.9` and blended source alpha
+over on the HDR target before the tone map. `selection::underlay`'s layers
+are drawn so (`fs_band_over`, `World::band_hdr`) over a copy of the frame,
+`T(T⁻¹(d) · (1 − a) + L · a)`, before the objects. At the band's peak on
+run1814b (x 1060, row 548) theirs is (243, 131, 41), the old blend (242,
+104, 39), ours (244, 132, 42). **`RUN1559B_3279_BAND_VALUE`**, on the 1,477
+pixels of the footprint theirs holds red, within 30 (`borders::tests::NEAR`):
+unselected 20, the old blend 764, HDR **1,101**; mean distance ×10 943, 382,
+**253**. The hue reader falls `[1442, 1326]` → `[1400, 1289]`, as theirs'
+orange-red clears `r − g > 40` less. `RUN1814B_3295_WINDOW_WORLD` 830,841 →
+831,405.
+
 **The city's plate, placed (item 4403).** `BuildOut::draw_overlays@0062cb30`
 draws it for any active city centre (`flags & 4` and `& 0x20`), selected or
 not, under `player_profile.prefs & 0x40000` and the visibility branch; it
@@ -570,8 +587,10 @@ Not established:
   stream the probe did not keep (no vertex is compared). Not established:
   `render_states[17]`'s depth test (`+0x2c(3)` is `set_prim_type`, not a
   mode; ours tests nothing), and why theirs reads a shade stronger than
-  ours by eye (177 of theirs' red pixels ours misses: the blend's place in
-  HDR, or the tone map, is not read, parked 4421a); `get_unit`'s alpha being `0xff`; the listing's alpha
+  ours by eye ~~(177 of theirs' red pixels ours misses: the blend's place in
+  HDR, or the tone map, is not read, parked 4421a)~~ (the HDR blend, item
+  4898, §3); ~~`get_unit`'s alpha being `0xff`~~ (read off the packets,
+  4898); the listing's alpha
   0 for a vertex off the map (ours carries one alpha a pass); and the
   draw's place among the other underlays. The name plate is
   `BuildOut::draw_overlays@0062cb30`'s (`CityData +0x90`'s name on

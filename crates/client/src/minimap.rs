@@ -602,6 +602,7 @@ pub fn background(world: &mut crate::world::World, gpu: &crate::gpu::Gpu) -> Bac
         land_hdr,
         surf_hdr,
         border_hdr,
+        band_hdr: false,
         objects_before_water,
         figures: (&[], &[]),
         textured: &[],

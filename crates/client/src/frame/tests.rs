@@ -185,7 +185,10 @@ pub(crate) const RUN1814B_3294_TALLY: [usize; 6] = [7_560, 4_937, 6_129, 914, 77
 /// drawn. Seen red at the build: none drawn, the photograph agrees on 356
 /// of 677 within 48; drawn, 545. The lumas ×10: theirs 1182, ours 1309 →
 /// 1133, toward theirs and past it, a darker boom (4768a).
-pub(crate) const RUN1814B_3294_HOIST: [usize; 6] = [677, 356, 545, 1182, 1309, 1133];
+/// Item 4898, the capital's band in HDR: the frame's mean, so its white,
+/// moves the mask 677 → 674 and the counts 356 → 354, 545 → 543, the
+/// lumas 1182 → 1181, 1309 → 1308, 1133 → 1131.
+pub(crate) const RUN1814B_3294_HOIST: [usize; 6] = [674, 354, 543, 1181, 1308, 1131];
 
 /// **`RUN1814B_3295_WINDOW_HUD`** (item 4844; `docs/RENDERER.md` §6.28): on
 /// run1814b's frame 3294 (the world on 3295), the capital selected, the
@@ -227,14 +230,19 @@ pub(crate) const RUN1814B_DRAWN: i64 = 3280;
 /// Item 4895: the rows' still there too, 830,380 → 830,841; the caps
 /// box's chrome out of the rest, 1,703,308 → 1,700,580 pixels, none of
 /// which agreed (lumas ×10 1,212 → 1,213, 1,216 → 1,217).
+/// Item 4898: the capital's band blended as on the HDR target (draw 115's
+/// `TL_FAKE_LIGHT`, `docs/HUD.md` §3, "In HDR"): 830,841 → 831,405 and
+/// 833,126 → 833,809.
 pub(crate) const RUN1814B_3295_WINDOW_WORLD: [usize; 6] =
-    [1_700_580, 830_841, 833_126, 1_213, 1_217, 1_215];
+    [1_700_580, 831_405, 833_809, 1_213, 1_217, 1_215];
 
 /// **`RUN1814B_3294_HOIST_WRONG`** (item 4768): the made-to-fail, the
 /// hoist at 8000 ms over its own pixels: 193 agree with none drawn, 118
 /// with it. Item 4895: on [`RUN1814B_DRAWN`], `[385, 193, 118, 1283,
-/// 1170, 916]` → these; the hoist's own row as found.
-pub(crate) const RUN1814B_3294_HOIST_WRONG: [usize; 6] = [360, 244, 104, 1281, 1288, 918];
+/// 1170, 916]` → these; the hoist's own row as found. Item 4898, the
+/// capital's band in HDR, the frame's white: `[360, 244, 104, 1281, 1288,
+/// 918]` → these.
+pub(crate) const RUN1814B_3294_HOIST_WRONG: [usize; 6] = [361, 244, 103, 1280, 1286, 917];
 
 /// The banner as interface.xml writes it, on a cut of its own text.
 #[test]
