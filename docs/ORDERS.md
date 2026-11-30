@@ -3473,9 +3473,18 @@ is chapter fifty-three's 608, `1/8`; corpse melee run1542 parts at 614
 (`0/14`) and run1075 at 1114 (`0/6`). The rule is applied only where
 `rondata::input::Stream` plays a `group` command. A golden line is issued
 by `golden::Script::pump` without it, so these partings are the harness's
-wiring, not this rule. Which golden line sends the original a `group`
-package, and with which list, is not read. The compare was reverted and
-the key stays owed (`diff::coverage`).
+wiring, not this rule. ~~Which golden line sends the original a `group`
+package, and with which list, is not read.~~ **Read (item 4900)**: every
+manager issuer the DLL's verbs reach calls `CommandPackage::add_group
+@0094bb60` ahead of its command, but `issue_come_out@00942c90` and the two
+`issue_unqueue` overloads (`@00942c40`, `@00942ce0`); `add_group` lists the
+live captains the line names, which the DLL's refusal 3 has already
+required. `golden::issue` now makes the write on those names, with the
+seat's `play` (`console->play`, which `be` moves with `->who`), before the
+command acts (`golden::group_play`). Diff-backed on four packets' units
+lines (`docs/CHECKSUM.md` §23.16): `0/6`'s `play` ours −1 → 0, theirs 0.
+The `widen_block` compare was reverted at item 4118 and the key stays owed
+(`diff::coverage`); the chapters it turned red are not re-run with it.
 
 **This is where an order stream enters**: a recorded game is a sequence of
 these packets, and the `GLOG_COMMANDMANAGER` lines of a gamelog (detail 1:
