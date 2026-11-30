@@ -594,33 +594,24 @@ seven squad members, whose group pointers the new pool slot restores;
 every line agrees through 9240.
 [Unit hot-key comparison](journal/2026-11-24-item-4644.md)
 
-**Outdoor squad repair on 9505 (item 4645).** The regrown figure receives a
-move to its own position. Its desired angle, order and next animation now match
-the original. Units, guys, world and the draw stream next part on 9602,
-when factory 3/2045 finishes unit 3/34 with an object as its rally point.
+**Outdoor squad repair on 9505 (item 4645).** The regrown figure takes a
+move to its own position; its angle, order and next animation match.
 [Outdoor repair comparison](journal/2026-11-24-item-4645.md)
 
 **The factory's object rally (item 4646).** Trainee 3/34 takes a move to
-(8952,21240), leaving from (10872,20760). It previously left from
-(11544,21624) and had no order. The entire 8001–10000 extension now
-agrees on its eleven field lines. Both the first state difference and the
-first unequal draw advance from 9602 to 10207.
+(8952,21240) from (10872,20760); 8001–10000 agrees on its eleven lines,
+state and draws 9602 → 10207.
 [Factory rally comparison](journal/2026-11-24-item-4646.md)
 
 **Leaving a city on the player's phase (item 4647).** Run1827's Senator
-2/78 leaves Village 2/2022 on tick 10206. Once per 32 frames, phased by
-owner, a computer-controlled occupant checks the city centre's alarm
-and under-attack flags. When both are clear it takes the usual exit.
-The two companions snap their previous facing to the captain's angle.
-All eleven recorded lines agree over the exit. Buildings next differ on
-10261 and the draw sequence on 11488.
+2/78 leaves Village 2/2022 on 10206: once per 32 frames, phased by owner,
+a computer occupant leaves when the centre's alarm and under-attack flags
+are clear; the companions snap to the captain's angle.
 [City exit, original predicate controls and tile-list boundary](journal/2026-11-24-item-4647.md)
 
-**The retained gathering list (item 4648).** Building 2/2017 has 218 tiles
-on 10260, 108 on 10261 and 68 on 10653. In each state the original list
-has 320 allocated slots. Carrying the allocation as the list shrinks
-moves buildings to 11487. The first state difference is now unit 16 on
-10653. Draws hold to 11488.
+**The retained gathering list (item 4648).** Building 2/2017's list keeps
+320 allocated slots as it shrinks (218, 108, 68 tiles); buildings move to
+11487.
 [Gathering list comparison](journal/2026-11-24-item-4648.md)
 
 **The Horse Archer's ordered target (item 4649).** Seven units get the same
