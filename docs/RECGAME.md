@@ -1259,9 +1259,8 @@ army's emptied. The record then takes three more writes, each read off run1914 a
 - **7163**: `Army::send_here@006f98a0:48` writes the army's id into every populated record before its move (as
   `do_forming@006f43c0:39` does). Ours' `army_claim_record` cleared `adopted` alone. It now writes the link back
   (`army` 1 on 7163).
-- **The pathfinder's `army` mode** reads the same link (`action_move_near`'s `706178`..`70619f`, the record's `army`
-  `>= 0`), not the seat: golden chapter 62's Scout, pushed on 846 onto an army slot recounted to 0, keeps the plain
-  search, and chapters 128 and 129 lose their `1/0` rows of 1021 (parked 4000a, 4005a; GOLDEN §119).
+- **The pathfinder's `army` mode** reads the link too (`706178`..`70619f`), not the seat: chapter 62's Scout keeps
+  the plain search; chapters 128 and 129 lose their `1/0` rows of 1021 (4000a, 4005a).
 
 0 ranges differ on 6000..=8500; repair whole, 8,501 of 8,501 states on all twelve lines
 (`an_army_s_slot_is_one_record_through_a_kill_a_push_and_a_claim`).
