@@ -214,7 +214,7 @@ pub(crate) fn walk_script_built_to(
     built.sim.trace.trace_phases = true;
     let mut parted = None;
     // The frame before `built.sim.frame`, made whole by the pump just run.
-    let mut hold = |built: &mut Built, parted: &mut Option<ChapterParting>| {
+    let hold = |built: &mut Built, parted: &mut Option<ChapterParting>| {
         let before = built.sim.frame - 1;
         let Some((at, ours)) = built.frame_sites.pop_if(|(at, _)| *at == before) else {
             return;
