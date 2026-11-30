@@ -2406,6 +2406,11 @@ heal, ejection), then the sites' `construct_hits` refresh.
 
 ## 12. What is not established
 
+- **A hangar's transfer: the plane's strafe order and a refused exit**
+  (item 4873, §6.6): the emulator on run1853's packet shows the chain walk
+  reach `come_out`; the strafe order (`0064cd20:196`) and the dead squad's
+  leaving the list where `come_out` refuses are built from the reading. No
+  packet on disk holds an occupied silo.
 - **`Wall::swap_team@00640c00:55`'s `Build::new_library` on a converted
   Library** (item 4814, parked 4814a): the other three callers
   (`Build::activate`'s head, `City::find_buildings`, `City::assimilate`)
