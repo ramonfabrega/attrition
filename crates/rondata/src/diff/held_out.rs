@@ -10241,30 +10241,6 @@ pub(crate) mod tests {
         }
     }
 
-    #[test]
-    fn probe_4870_row_88() {
-        if std::env::var_os("RON_PROBE_4870").is_none() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(&SEVENTH, 4) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 88's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        let hi: i64 = std::env::var("RON_PROBE_4870").unwrap().parse().unwrap_or(7236);
-        while built.sim.frame < hi {
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-        crate::diff::harness::debug_watch(&built, built.sim.frame);
-    }
-
     /// **Row 88's riders closed aboard leave their owner above the
     /// Market** (item 4693, `docs/RECGAME.md` §14.4): run1846, row 88's
     /// whole ranges take. On tick 3716 who=2's Transport Barges `2/24` and
