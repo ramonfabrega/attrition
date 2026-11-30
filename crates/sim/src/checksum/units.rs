@@ -188,6 +188,11 @@ pub const GUARD_FIELDS: &[(&str, usize, usize)] = &[
     ("retry", 0x28, 4),
 ];
 
+/// **`FollowOrder`'s own walked 10 bytes** (`+0x14..+0x1e`, `oxx`..`uid2`,
+/// the PDB's field list; `FollowOrder::walk_data@00486b50`, item 4884).
+pub const FOLLOW_FIELDS: &[(&str, usize, usize)] =
+    &[("oxx", 0x14, 4), ("whose", 0x18, 4), ("uid2", 0x1c, 2)];
+
 /// **`GroupOrder`'s walked 20 bytes on a `GroupMoveOrder`** (`+0x54..+0x68`,
 /// `oxx`..`group_angle`, the PDB's field list: `MoveOrder`'s non-virtual
 /// part is `+0x0..+0x50`, `GroupOrder`'s `+0x50..+0x68`, its vbptr first;
@@ -896,6 +901,27 @@ impl Sim {
                 p(0x24, 4, i64::from(g.idle));
                 p(0x28, 4, i64::from(g.retry));
                 put("order.guard", b);
+            }
+            Body::Follow(f) => {
+                // `FollowOrder::walk_data@00486b50` (item 4884, run1861's
+                // units on 6705, slot 0's Scout `0/0` following `1/0`):
+                // its own `oxx`, `whose`, `uid2` first (`+0x14..+0x1e`,
+                // `486b5c`–`486b66`), then the flags byte through the
+                // vbptr (`486b68`–`486b7e`), then `TargetOrder`'s `ox`,
+                // `whom`, `uid` (`+0x8..+0x12`, `486b80`–`486b8c`): the
+                // reverse of the guard's. SEAM: `oxx/whose/uid2` are the
+                // leader again here, as `Unit::add_follow_order@005e3f60`
+                // writes them; `do_follow`'s swap onto a container is not
+                // carried ([`crate::orders::FollowOrder`]).
+                let t = &self.units[f.target];
+                let mut tb = vec![0u8; 10];
+                put_raw(&mut tb, 0, 4, i64::from(t.index));
+                put_raw(&mut tb, 4, 4, i64::from(t.owner));
+                put_raw(&mut tb, 8, 2, i64::from(t.uid));
+                debug_assert_eq!(FOLLOW_FIELDS.len(), 3);
+                put("order.follow", tb.clone());
+                put("order.flags", vec![o.flags]);
+                put("order.target", tb);
             }
             Body::AttackGround(g) => {
                 // `AttackGroundOrder::walk_data@00487a60` (item 4606,

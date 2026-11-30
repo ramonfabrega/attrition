@@ -264,6 +264,7 @@ pub(crate) fn unit_range_fields(field: &str, b: &[u8]) -> Vec<(String, i64)> {
         "order.trade" => table(TRADE_FIELDS, 0x14),
         "order.cast" => table(CAST_FIELDS, 0x14),
         "order.guard" => table(GUARD_FIELDS, 0x14),
+        "order.follow" => table(sim::checksum::units::FOLLOW_FIELDS, 0x14),
         "order.attack_ground" => table(sim::checksum::units::ATTACK_GROUND_FIELDS, 0x4),
         "order.air" => table(sim::checksum::units::AIR_FIELDS, 0x4),
         "order.air_attack_ground" => table(sim::checksum::units::AIR_ATTACK_GROUND_FIELDS, 0x30),

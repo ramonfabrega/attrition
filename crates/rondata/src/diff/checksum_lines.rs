@@ -1133,9 +1133,9 @@ fn unit_site_field(site: &str) -> &'static str {
         "007303be" => "order.node",
         "0047f243" | "00482e93" | "00486e83" | "00483283" | "004860c3" | "004855e3"
         | "0048560c" | "00486573" | "0047f283" | "004846ba" | "004875c3" | "004875e9"
-        | "00487a83" => "order.flags",
+        | "00487a83" | "00486b80" => "order.flags",
         "0047f251" | "00486e91" | "00483291" | "004860d1" | "00486581" | "0047f291"
-        | "004846c8" => "order.target",
+        | "004846c8" | "00486b8e" => "order.target",
         "004846d6" => "order.search",
         "00482ea1" | "004855f1" => "order.move",
         "0048561a" => "order.group",
@@ -1145,6 +1145,7 @@ fn unit_site_field(site: &str) -> &'static str {
         "0048329f" => "order.trade",
         "004860df" => "order.cast",
         "0048658f" => "order.guard",
+        "00486b68" => "order.follow",
         "004875d1" | "00487a91" => "order.attack_ground",
         "004875f7" => "order.air",
         "00487605" => "order.air_attack_ground",

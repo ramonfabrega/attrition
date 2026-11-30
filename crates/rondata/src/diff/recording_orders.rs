@@ -241,16 +241,74 @@ pub(crate) const ORDERS: [Orders; 27] = [
 pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
     // clicked
     None,
-    // right-pressed
-    None,
-    // boxed
-    None,
-    // clicked-main-view
-    None,
-    // attacked
-    None,
-    // followed
-    None,
+    // right-pressed, run1863, as found 2026-11-30: 12 lines whole.
+    Some(FirstScore {
+        last: Some(300),
+        found: Score {
+            states: 301,
+            agreed: [301; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // boxed, run1864, as found 2026-11-30: 12 lines whole.
+    Some(FirstScore {
+        last: Some(300),
+        found: Score {
+            states: 301,
+            agreed: [301; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // clicked-main-view, run1865, as found 2026-11-30: 12 lines whole.
+    Some(FirstScore {
+        last: Some(300),
+        found: Score {
+            states: 301,
+            agreed: [301; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // attacked, run1866, as found 2026-11-30: 12 lines whole.
+    Some(FirstScore {
+        last: Some(6900),
+        found: Score {
+            states: 6901,
+            agreed: [6901; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // followed, run1867, as found 2026-11-30: 11 lines whole; units 6,705 of 6,901, first 6705.
+    Some(FirstScore {
+        last: Some(6900),
+        found: Score {
+            states: 6901,
+            agreed: [
+                6705, 6901, 6901, 6901, 6901, 6901, 6901, 6901, 6901, 6901, 6901, 6901,
+            ],
+            first: &[("units", (6705, Some(1028969065), 3742880379))],
+            over: None,
+        },
+        // Moved by item 4884 (`FollowOrder::walk_data@00486b50`'s three
+        // ranges, own `oxx/whose/uid2`, the flags byte, then the target:
+        // run1861 on 6705, units record 0, slot 0's Scout `0/0` following
+        // `1/0`, theirs `00 00 00 00 01 00 00 00 06 00`, `04`, the same
+        // ten, ours none; now 0 ranges differ on 6703..=6706): units
+        // 6,705 -> 6901, whole; the file is whole.
+        moved: Some(Score {
+            states: 6901,
+            agreed: [6901; 12],
+            first: &[],
+            over: None,
+        }),
+    }),
     // gathered
     None,
     // chatted
@@ -276,7 +334,18 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
             first: &[("units", (6705, Some(1028969065), 3742880379))],
             over: None,
         },
-        moved: None,
+        // Moved by item 4884 (`FollowOrder::walk_data@00486b50`'s three
+        // ranges, own `oxx/whose/uid2`, the flags byte, then the target:
+        // run1861 on 6705, units record 0, slot 0's Scout `0/0` following
+        // `1/0`, theirs `00 00 00 00 01 00 00 00 06 00`, `04`, the same
+        // ten, ours none; now 0 ranges differ on 6703..=6706): units
+        // 6,705 -> 7001, whole; the file is whole.
+        moved: Some(Score {
+            states: 7001,
+            agreed: [7001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // repeated
     None,
@@ -311,7 +380,7 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
 /// **Orders parity: whole of taken** — the files whole on every line and
 /// state of their window, and the files taken with the sums hook.
 #[cfg(test)]
-pub(crate) const ORDERS_LINE: (usize, usize) = (0, 1);
+pub(crate) const ORDERS_LINE: (usize, usize) = (6, 6);
 
 #[cfg(test)]
 use super::held_out::{First, FirstScore, Score, held_verdict, whole_now};
@@ -429,8 +498,18 @@ mod tests {
         for (k, o) in ORDERS.iter().enumerate() {
             let pin = &SCORES_ORDERS[k];
             let map = map_dir(o.sums);
-            if pin.is_none() && map.as_ref().and_then(|m| receipt(m)).is_none() {
-                eprintln!("skipping: {} has no sums take (run{})", o.name, o.sums);
+            // A take is its map's receipt with `success`: run1863's first
+            // try played its 300 frames and its restore refused on its own
+            // game still closing, `success: false` beside a 9 MB trace.
+            let done = map
+                .as_ref()
+                .and_then(|m| receipt(m))
+                .is_some_and(|r| r["success"] == true);
+            if pin.is_none() && !done {
+                eprintln!(
+                    "skipping: {} has no finished sums take (run{})",
+                    o.name, o.sums
+                );
                 continue;
             }
             let map = map.unwrap_or_else(|| home().join(format!("ron-golden/run{}/map-0", o.sums)));
