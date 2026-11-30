@@ -629,6 +629,16 @@ impl Sim {
             .valid()
             .find(|(_, a)| a.group.pool == Some(s) && a.units.contains(&u))
             .filter(|(_, a)| !a.adopted)
+            // **The record must name the army** (item 4906,
+            // `docs/RECGAME.md` §9.5): `get_army` answers the record's
+            // `army` (`+0x8`) only when it is `>= 0`, and `Group::kill`'s
+            // `clear(-1)` wrote −1 into a group it emptied, which no later
+            // `Group::add` or `copy_group` writes back. The repair file's
+            // who=1 army 1 holds `1/30`–`1/32` on its slot 1 from 6993 so,
+            // and on 6994 their `add_to_army` normalizes the army (record
+            // 65's `role` 1379328, `speed` 26 on run1914) where this
+            // answered army 1 and returned.
+            .filter(|(_, a)| !a.group.unlinked)
             .map(|(s, _)| s)
     } // absorbs Army::member
 
