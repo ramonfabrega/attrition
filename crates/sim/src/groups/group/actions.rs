@@ -644,13 +644,6 @@ impl Sim {
             }
         }
 
-        if std::env::var("RON_PROBE_4874").is_ok() {
-            eprintln!(
-                "PROBE4874 f{} who{} army{:?} list{:?} facing{} away{} set_angle{} from{:?} to{:?} angle{} q{:?} flipped{} off{:?} lead{:?} bearing{:?}",
-                self.frame, g.who, g.army, g.list, facing, away, set_angle, from, to, angle.0, queue, slots.flipped, slots.off,
-                self.group_find_leader_slot(g), self.group_leader_bearing(g).map(|a| a.0)
-            );
-        }
         // The layout records its leader's slot before the member walk
         // replaces any destination that would be inside an obstacle.
         let leader_offset = Self::form_leader_offset(&slots, to);
