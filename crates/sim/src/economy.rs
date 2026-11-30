@@ -1499,9 +1499,6 @@ pub fn pay(t: &Tuning, ledger: &mut Ledger, h: &Holdings, frame: i64) {
 pub(crate) fn probe_dirty(who: usize) {
     if std::env::var_os("RON_PROBE_DIRTY").is_some() {
         eprintln!("PROBE_DIRTY who={who} at {}", std::panic::Location::caller());
-        if std::env::var("RON_PROBE_BT").is_ok_and(|w| w == who.to_string()) {
-            eprintln!("{}", std::backtrace::Backtrace::force_capture());
-        }
     }
 }
 
