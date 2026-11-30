@@ -993,6 +993,9 @@ pub(in crate::diff) mod tests {
     /// refund, and `City::init` zeroes the enhancer bytes: leader 0's
     /// `bucket[0]` 277|277 and city 20's `granary` 0|0 on 18138): leaders
     /// 18138 -> 18151, cities 18138 -> 18804.
+    /// Item 4879 (`get_team_terr` counts a defeated ally: leader 2's
+    /// `my_team_terr` 1137|1137 on 18151, ally 0's 338 inside it): leaders
+    /// 18151 -> 18784.
     const SAMPLE_LINES: &[(&str, i64)] = &[
         ("units", 18784),
         ("builds", 18784),
@@ -1001,7 +1004,7 @@ pub(in crate::diff) mod tests {
         ("deaths", 18786),
         ("groups", 18837),
         ("guys", 18785),
-        ("leaders", 18151),
+        ("leaders", 18784),
         ("cities", 18804),
         ("items", 21044),
         ("goods", 20252),
@@ -2552,7 +2555,7 @@ pub(in crate::diff) mod tests {
         ),
         (
             "leaders",
-            18151,
+            18784,
             671,
             671,
             1,
@@ -2571,7 +2574,9 @@ pub(in crate::diff) mod tests {
             // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
             // Item 4875: 18138 -> 18151; the defeat's walk cleans leader 0's queues with no
             // refund ahead of the hand-over: `bucket[0]` 277|277 on 18138.
-            "267 2 who..ally_mask: +0x9e4 of 26914|26914: 1f030000|71040000",
+            // Item 4879: 18151 -> 18784; `get_team_terr` counts a defeated ally: leader 2's
+            // `my_team_terr` 1137|1137 on 18151. Now `gather_slots[1]` (+0x8a8) 17|15.
+            "267 2 who..ally_mask: +0x8a0 of 26914|26914: 11000000|0f000000",
         ),
         (
             "cities",

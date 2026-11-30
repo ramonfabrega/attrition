@@ -137,6 +137,28 @@ fn the_census_territory_is_the_land_count_not_the_owned_cells() {
     assert_eq!(sim.team_terr(1), 1);
 }
 
+/// **A defeated ally's land still counts in the team** (item 4879,
+/// `get_team_terr@006d62e0`): the walk gates another slot on
+/// `leader_flags & 1`, which the defeat leaves set, and on `is_ally`,
+/// `diplos` 2 both ways. The 2017 sample's leader 2 reads 1137 on 18151,
+/// its defeated ally 0's 338 inside it, where a live-only sum read 799.
+/// A one-way ally is no team.
+#[test]
+fn a_defeated_ally_s_territory_stays_in_the_team() {
+    let mut sim = Sim::new(Tuning::RON, World::new(16, 16), 4);
+    for (w, t) in [(0, 799), (1, 338), (2, 50), (3, 7)] {
+        sim.economy.holdings[w].territory = t;
+    }
+    sim.make_allies(0, 1);
+    sim.leaders.allied[0][3] = true;
+    assert_eq!(sim.team_terr(0), 1137);
+    sim.defeat(1, crate::leaders::endgame::DEFEAT_CONQUEST, Some(2));
+    assert!(sim.leaders.defeated[1]);
+    assert_eq!(sim.team_terr(0), 1137, "the defeated ally still counts");
+    assert_eq!(sim.team_terr(1), 1137, "and counts its own and its ally's");
+    assert_eq!(sim.team_terr(3), 7, "a one-way ally is no team");
+}
+
 #[test]
 fn step_9_counts_the_seen_rares_a_merchant_may_reach() {
     let mut f = fix();
