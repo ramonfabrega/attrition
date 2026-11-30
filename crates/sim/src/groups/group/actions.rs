@@ -545,7 +545,7 @@ impl Sim {
         // the rest cleared, and the cast put back
         // ([`Self::clear_keeping_pack`]).
         if std::env::var("RON_PROBE_4874").is_ok() && self.frame == 8940 {
-            eprintln!("PROBE4874 preclear list{:?} facing{} orders{:?}", g.list, self.group_facing(g), g.list.iter().map(|&u| self.units[u].orders.iter().map(|o| format!("{:?}", o)).collect::<Vec<_>>()).collect::<Vec<_>>());
+            eprintln!("PROBE4874 preclear plan{:?} hurry{} ai{} list{:?} facing{} orders{:?}", plan, hurry, ai, g.list, self.group_facing(g), g.list.iter().map(|&u| self.units[u].orders.iter().map(|o| format!("{:?}", o)).collect::<Vec<_>>()).collect::<Vec<_>>());
         }
         if queue == QueuePos::New {
             for (&u, p) in g.list.iter().zip(&plan) {
