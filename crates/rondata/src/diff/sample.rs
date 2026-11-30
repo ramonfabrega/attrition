@@ -2481,6 +2481,7 @@ pub(in crate::diff) mod tests {
         let (mut built, _) = sample_start(&inst, &rec);
         let mut stream = crate::input::Stream::pump(&rec);
         let mut prev: Option<sim::checksum::Line> = None;
+        let mut prev_img: Option<Vec<sim::checksum::leaders::LeaderRange>> = None;
         while built.sim.frame <= at {
             let f = built.sim.frame;
             if f >= at - 1 {
@@ -2496,11 +2497,82 @@ pub(in crate::diff) mod tests {
                     let theirs = theirs.unwrap();
                     let old = prev.take().unwrap();
                     solve(&old, &line, theirs);
+                    let now: Vec<_> = (0..8u8).flat_map(|w| built.sim.leader_image(w)).collect();
+                    let before = prev_img.take().unwrap();
+                    leaves(&before, &now, theirs);
                 }
+                prev_img = Some((0..8u8).flat_map(|w| built.sim.leader_image(w)).collect::<Vec<_>>());
                 prev = Some(line);
             }
             stream.apply(f as i32, &mut built);
             built.tick();
+        }
+
+        fn leaves(
+            old: &[sim::checksum::leaders::LeaderRange],
+            new: &[sim::checksum::leaders::LeaderRange],
+            theirs: u32,
+        ) {
+            // flat (range, leaf, elem) per element, values
+            type El = (usize, usize, usize);
+            let mut els: Vec<(El, i64, i64)> = Vec::new();
+            let mut pos: Vec<(usize, El, usize)> = Vec::new(); // byte -> elem
+            let mut at = 0usize;
+            for (ri, (a, b)) in old.iter().zip(new).enumerate() {
+                for (li, (x, y)) in a.leaves.iter().zip(&b.leaves).enumerate() {
+                    for e in 0..y.count {
+                        let vx = x.values.as_ref().map_or(0, |v| v[e]);
+                        let vy = y.values.as_ref().map_or(0, |v| v[e]);
+                        els.push(((ri, li, e), vx, vy));
+                        for bb in 0..y.width {
+                            pos.push((at, (ri, li, e), bb));
+                            at += 1;
+                        }
+                    }
+                }
+            }
+            let name = |(ri, li, e): El| {
+                let r = &new[ri];
+                format!("rec {} {} {}[{e}]", r.record, r.field, r.leaves[li].name)
+            };
+            let changed: Vec<&(El, i64, i64)> = els.iter().filter(|(_, x, y)| x != y).collect();
+            for (el, x, y) in &changed {
+                eprintln!("P4889 LEAF {}: {x} -> {y}", name(*el));
+            }
+            // the image's bytes with a set of elements reverted
+            let image = |rev: &[El]| -> u32 {
+                let mut bytes = Vec::new();
+                for (ri, r) in new.iter().enumerate() {
+                    for (li, l) in r.leaves.iter().enumerate() {
+                        for e in 0..l.count {
+                            let v = if rev.contains(&(ri, li, e)) {
+                                old[ri].leaves[li].values.as_ref().map_or(0, |v| v[e])
+                            } else {
+                                l.values.as_ref().map_or(0, |v| v[e])
+                            };
+                            bytes.extend_from_slice(&v.to_le_bytes()[..l.width]);
+                        }
+                    }
+                }
+                sim::checksum::adler32(1, &bytes)
+            };
+            eprintln!("P4889 image none reverted {} ; bytes {at}", image(&[]));
+            let els_c: Vec<El> = changed.iter().map(|(e, ..)| *e).collect();
+            for (x, &k) in els_c.iter().enumerate() {
+                if image(&[k]) == theirs {
+                    eprintln!("P4889 LEAF REVERT ONE matches {}", name(k));
+                }
+                for &j in &els_c[x + 1..] {
+                    if image(&[k, j]) == theirs {
+                        eprintln!("P4889 LEAF REVERT PAIR matches {} + {}", name(k), name(j));
+                    }
+                }
+            }
+            for &(i, el, bb) in &pos {
+                if [29068usize, 94589].contains(&i) {
+                    eprintln!("P4889 BYTE {i} is {} byte {bb}", name(el));
+                }
+            }
         }
 
         fn solve(old: &sim::checksum::Line, new: &sim::checksum::Line, theirs: u32) {
