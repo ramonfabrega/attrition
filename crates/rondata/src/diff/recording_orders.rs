@@ -364,8 +364,17 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
         },
         moved: None,
     }),
-    // city-gathered
-    None,
+    // city-gathered, run1873, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(7000),
+        found: Score {
+            states: 7001,
+            agreed: [7001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // unqueued, run1860 (the pass of 2026-11-30), as found: 11 lines whole;
     // units 6,705 of 7,001, first 6705 (run1861's ranges: theirs' unit
     // record 0 holds three ranges of `FollowOrder::walk_data@00486b50`).
@@ -392,14 +401,50 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
             over: None,
         }),
     }),
-    // repeated
-    None,
-    // renamed
-    None,
-    // hotkeyed
-    None,
-    // garrisoned
-    None,
+    // repeated, run1874, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(7000),
+        found: Score {
+            states: 7001,
+            agreed: [7001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // renamed, run1875, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(7000),
+        found: Score {
+            states: 7001,
+            agreed: [7001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // hotkeyed, run1876, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(7000),
+        found: Score {
+            states: 7001,
+            agreed: [7001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // garrisoned, run1877, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(7000),
+        found: Score {
+            states: 7001,
+            agreed: [7001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // buildmasked
     None,
     // came-out
@@ -425,7 +470,7 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
 /// **Orders parity: whole of taken** — the files whole on every line and
 /// state of their window, and the files taken with the sums hook.
 #[cfg(test)]
-pub(crate) const ORDERS_LINE: (usize, usize) = (11, 11);
+pub(crate) const ORDERS_LINE: (usize, usize) = (16, 16);
 
 #[cfg(test)]
 use super::held_out::{First, FirstScore, Score, held_verdict, whole_now};
