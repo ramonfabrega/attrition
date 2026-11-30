@@ -2614,7 +2614,7 @@ journal (`docs/journal/2026-11-12-item-4188.md`) has the table.
 |---|---|---|---|
 | a word on the scoreboard | 87 | 59 late-age pairs and battery words | `third::stand_up_from`, the frame zero `walk_from` ticks |
 | a golden chapter | 7 | chapters 64, 65, 75, 94, 95, 100 | `golden::walk_script_to`, the chapter's own walk with its script |
-| a melee | 12 | the gunpowder, classical, information, sea and airbase melees | the word's stand-up inside the melee's staged script (`seat_walk`'s) |
+| a melee | 12 | the gunpowder, classical, information, sea and airbase melees | ~~the word's stand-up inside the melee's staged script (`seat_walk`'s)~~ the lobby's built start with the script staged (item 4885, §23.16) |
 | the minted walk | 1 | run 1562's frame 91 | `ours_at_packet`, the frame-91 pair's own |
 | **not held** | 1 | run1100 | run1090's lobby with `100 ally 1` and `5404 explore all`; no word walks it |
 
@@ -2873,8 +2873,8 @@ start's pins, walked seated, part on four lines. The whales' piece (item
 clocks (anim 0, end 387), and by the draw stream: run1149 to its end, and
 24 words to their last packets. **Not established**: ~~4205b's cause~~ (item 4210);
 ~~4205a's~~ (item 4208, above); whether the built start holds a
-seated word past where its draws part; the chapters' and melees' packets,
-which stand up as before; ~~the cell `down` copy (4205c, `docs/START.md`
+seated word past where its draws part; the chapters' ~~and melees'~~ packets,
+which stand up as before (the melees' walk built since item 4885, §23.16); ~~the cell `down` copy (4205c, `docs/START.md`
 §7.1 names it dump-only)~~ (item 4209, below).
 
 **4205c's cause (item 4209): the taken box's `Item::close`.** It was the
@@ -3289,6 +3289,49 @@ run1472 f707 record 65: `order_num` theirs 3, ours 5 → 3.
 and recursed) run ahead of this test in the original. No arm of that shape was found in
 `group_action_move_to`, so a mixed group with a plane leader is not established here. The jet fighter's and the attack helicopter's joins bump nothing on either side (the
 helicopter is no plane), and why the fighter skips `go_to` was not read.
+
+## 23.16 The melees' packets from the lobby's built start (item 4885)
+
+**The lister.** `RON_PACKETS_PRINT` prints, beside each packet's `PIN`, a `FIRST` row per parted line (the first
+parted range's record, field, byte offset and the aligned little-endian word round it, both sides) and a `FIELDS`
+row (the parted ranges by field); `RON_PACKETS_RANGES=<run>` prints every parted range of one packet in hex.
+`tools/packet_leaves.py <log>` joins them: the open lines by leaf (`--by-packet`, `--fields`), the score over
+`PINNED`'s runs, the unpinned runs named and left out. On the base (lines 968 of 1,053) the 85 open lines sat on 22
+packets, and **19 of them — the 12 melee packets and the 7 chapter packets, every walk still stood up from a dump —
+shared four leaves**: units and builds `myhits..launch_frames` byte 12 (`chain.down`, `+0x2c`; ours the object's
+own number, building 2000 → `0x07d0`, unit 0 → 0; theirs −1), the leaders' `who..ally_mask` byte 524 (ours 0
+theirs 1) and the world's `start_x.num` (ours 0 theirs 2 or 3). The other leaves: goods `ever_seen` (4 packets),
+builds `queue[k]` and leaders `encrypt` (run1437, run1164), units `collide_frame..play` (run1325c).
+
+**The leaf is the seat.** On run1457 (frame 700) the world line's 4,362 parted ranges are an index shift: ours
+walks 16 fewer ranges, `start_x`…`oil_y` empty where the setup filled them, and our range `i` equals theirs `i +
+16` on 3,428 of 3,520 parted cells. The units' are the creation order: unit 0's `uid` ours 1 theirs 7, unit 1's
+`down` ours unit 7 theirs building 2001. No dump prints either; a start built in the original's order writes both,
+as the words' did at §23.7.
+
+**The rule.** A melee's packets walk from its lobby's built start (`third::stand_up_built` on the melee's long
+capture), with the melee's script handed to `Built::tick` as `with_staged_script` hands it to a seat
+(`packets::walk_built`, its `staged` argument), and the draw count held against the long trace on every frame to
+the last packet (`hold_melee` asserts it). Unstaged, the built start parts on frame 610 (603 on the airbase
+melee): theirs `Guy::init_real+0x52`, the script's first spawn. **Staged, all five melees hold the draws to every
+packet.**
+
+**The score: lines 968 → 1,012 of 1,053**, 44 turned and 7 shrunk on the 12 packets (each row's pair in its
+comment in `packets.rs`). Value diffs on run1457 f700: units range 5 (unit 0) `chain.down` ours 0 → −1, theirs
+−1; builds range 7 (building 2000) ours 2000 → −1; world `start_x.num` ours 0 → 3, theirs 3, and the line
+(7525, 7509, 4362) → (7525, 7525, 0). `aggression` and `cities_built` leave `PACKET_LEAF_PARTINGS` on all 12. What parts
+there now: the leaders' `flags` on the gunpowder melee's who 1 (ours `0x3` theirs `0x13`: §23.8's `leader_flags &
+0x10`, parked 4400a), `gather_stamp` and one `who..ally_mask` word on the information melee's run1469 and run1469b
+(byte 1956 of who 2, the word ours 606 theirs 566), and one unit's `collide_frame..play` byte 34 on run1484 and
+run1496 (record 18, ours `0x00040004` theirs `0x00240004`).
+
+**Made to fail.** With the staging dropped (`tools/mutate.py`), `classical_melee_packets` goes red on the lockstep
+assertion.
+
+**How it was established**: diff-backed, every number a range-by-range comparison against the instrument's
+stream; the lockstep by the long traces' draws per frame. **Not established**: the chapters' packets, which still
+stand up from their golden dumps (item 4885's journal: built, six of seven chapters hold the draws and the lines
+rise 1,012 → 1,030; chapter 65 parts on frame 620); the three residues above.
 
 ## 24. Step H: the fifteen, every frame (item 4214)
 

@@ -573,7 +573,10 @@ impl MinimapFrame {
                     &mut t,
                     c,
                     moved(l.object),
-                    p.picture.and_then(|r| slot.building(r)),
+                    p.picture.and_then(|f| match f {
+                        selected::Face::Building(r) => slot.building(r),
+                        selected::Face::Unit(r, tier) => slot.unit(r, tier),
+                    }),
                     slot.overlay(false),
                     p.health,
                 );
@@ -705,6 +708,11 @@ pub fn selected_panel(
         .buildings
         .iter()
         .find(|b| b.owner == o.who && b.index == o.o && b.health > 0);
+    if b.is_none()
+        && let Some(panel) = unit_panel(world, o)
+    {
+        return Some(panel);
+    }
     Some(selected::Panel {
         team: render::silhouette::team_unit(o.who),
         capital,
@@ -716,9 +724,111 @@ pub fn selected_panel(
             .filter(|_| selected::PROFILE_PREFS_2)
             .map(|b| format!("{}/{}", b.health, b.hits)),
         // Item 4754: the `object` button's picture and bar.
-        picture: b.and_then(|b| b.ty),
+        picture: b.and_then(|b| b.ty).map(selected::Face::Building),
         health: b.map(|b| (b.health, b.hits)),
     })
+}
+
+/// **The selected panel's unit arm** (item 4890, `docs/RENDERER.md`
+/// §6.28): one unit of `o`'s, alive.
+/// - the title, `draw_unit_name@00820ff0`: the unit's vtable `+0x10c`,
+///   `UnitData::say_name@006108a0`, which for any type but a merchant's
+///   three is the type's `display_name` (`+0x74`); in `draw_build_name`'s
+///   face and ink (`FontFamily::get(fonts, 12, 1)`, white over black);
+/// - the figures, [`unit_stats`];
+/// - the `object` button, `IFACEBUTTON_UNIT`: the type's picture for the
+///   owner's age tier ([`selected::unit_tier`]), and its bar, the hits
+///   left (`+0x11c` less `UnitData::total_damage`) of `+0x11c`.
+fn unit_panel(world: &crate::world::World, o: &sim::observe::ObjId) -> Option<selected::Panel> {
+    let sim = world.runner.sim();
+    let ui = sim
+        .units
+        .iter()
+        .position(|u| u.alive() && u.owner == o.who && u.index == o.o)?;
+    let u = &sim.units[ui];
+    let ty = u.ty?;
+    let ages = sim.tech.get(o.who as usize).map_or(0, |p| p.ages);
+    Some(selected::Panel {
+        team: render::silhouette::team_unit(o.who),
+        capital: false,
+        stats: unit_stats(sim, ui),
+        title: world.names.units.get(ty).cloned().unwrap_or_default(),
+        hits: None,
+        picture: Some(selected::Face::Unit(ty, selected::unit_tier(ages))),
+        health: Some((u.health.clamp(0, u.max_health), u.max_health)),
+    })
+}
+
+/// **`draw_stat@008214d0`'s figures for a unit** (item 4890), in
+/// [`selected::STAT_ORDER`]: the cases a unit's own figures decide, each
+/// under its case's test; none for a decoy (`unit_masks & 1`).
+/// - 1, the attack: the type's (`+0x1e8`) over ten, a bonus
+///   `(attack + 5 − type's) / 10` after a `+` where it is not zero; none
+///   with no attack;
+/// - 0, the armor: `armor()` under the type's (`+0x214`), else the type's
+///   and the difference after a `+` where there is one;
+/// - 3, the range: with an attack and a type `max_range`, `max_range()`,
+///   or `min_range()` `->` it where there is a least range;
+/// - 13, the splash: the type's `splash_area` where it and the attack are
+///   not zero.
+///
+/// The cases a building's arm or a state no door gives decides are not
+/// built (`docs/RENDERER.md` §6.28): the second range under FLAGS `k`,
+/// cloak (4, 5), entrench (6), craft (9), decoy (11), airbase (12),
+/// infiltrated (14), supply (16, 17, siege only) and attrition (18, while
+/// the mark stands). Garrison (7), power (8), supplies (10) and radius
+/// (19) never draw for a unit.
+pub fn unit_stats(sim: &sim::Sim, ui: usize) -> Vec<selected::Stat> {
+    use sim::combat::Obj;
+    if sim.units.get(ui).is_none_or(|u| u.decoy) {
+        return Vec::new();
+    }
+    let me = Obj::Unit(ui);
+    let p = sim.profile(me);
+    let with_bonus = |base: String, bonus: i32| {
+        if bonus == 0 {
+            base
+        } else {
+            format!("{base}+{bonus}")
+        }
+    };
+    let line = |case: usize| -> Option<String> {
+        match case {
+            1 => (p.attack != 0).then(|| {
+                with_bonus(
+                    (p.attack / 10).to_string(),
+                    (5 - p.attack + sim.attack_of(me)) / 10,
+                )
+            }),
+            0 => {
+                let armor = sim.armor_of(me);
+                Some(if armor < p.armor {
+                    armor.to_string()
+                } else {
+                    with_bonus(p.armor.to_string(), armor - p.armor)
+                })
+            }
+            3 => (p.attack != 0 && p.max_range != 0).then(|| {
+                let r = sim.max_range_of(me);
+                if p.min_range != 0 {
+                    format!("{}->{r}", p.min_range)
+                } else {
+                    r.to_string()
+                }
+            }),
+            13 => (p.attack != 0 && p.splash_area != 0).then(|| p.splash_area.to_string()),
+            _ => None,
+        }
+    };
+    selected::STAT_ORDER
+        .iter()
+        .filter_map(|&case| {
+            Some(selected::Stat {
+                case,
+                line: line(case)?,
+            })
+        })
+        .collect()
 }
 
 /// **`draw_build_name@00820c30`'s line** for building `b` (item 4752):
