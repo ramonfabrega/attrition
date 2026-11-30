@@ -474,7 +474,8 @@ impl crate::Sim {
     /// asked only after it answered `None`.
     fn melee_slots_refused(&mut self, u: usize, t: usize) -> bool {
         let me = Obj::Unit(u);
-        if self.profile(me).max_range != 0 || self.is_moving(t) {
+        // The melee arm is the role word's ([`Self::ranged_role`]).
+        if self.ranged_role(u) || self.is_moving(t) {
             return false;
         }
         let target = Obj::Unit(t);
