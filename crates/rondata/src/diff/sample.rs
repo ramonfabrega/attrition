@@ -1124,14 +1124,22 @@ pub(in crate::diff) mod tests {
     /// 21044, groups 20252 -> 20908, guys 20252 -> 20268, leaders 20252 ->
     /// 21044, cities 20326 -> 21044, goods 20252 -> 21044, world 20252 ->
     /// 21044.
+    /// Item 4899 (the Adler solve, graduated: a `set_type`'s kept figure
+    /// takes the new type's turret rest, the person's Carabineer `3/131`
+    /// (TI 190) to the Armored Car (216) on 20267, `turret_angles[0]` and
+    /// `des_turret_angles[0]` `0xf7150000|0` on 20268; and
+    /// `action_move_near`'s `curr` turns by the leader's waypoint, group
+    /// 199's leader `3/136` on 20907, member 6 `3/150`'s `curr_y` low byte
+    /// 187|188 on 20908): units 20268 -> 21044, groups 20908 -> 21044,
+    /// guys 20268 -> 21044. The sample is whole on the twelve lines.
     const SAMPLE_LINES: &[(&str, i64)] = &[
-        ("units", 20268),
+        ("units", 21044),
         ("builds", 21044),
         ("walls", 21044),
         ("ammo", 21044),
         ("deaths", 21044),
-        ("groups", 20908),
-        ("guys", 20268),
+        ("groups", 21044),
+        ("guys", 21044),
         ("leaders", 21044),
         ("cities", 21044),
         ("items", 21044),

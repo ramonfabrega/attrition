@@ -875,12 +875,17 @@ impl Sim {
                 g.who,
                 self.units[u].owner,
                 self.units[u].index,
-                self.units[u].ty.map_or(-1, |t| self.tables.unit_types[t].type_index as i64),
+                self.units[u]
+                    .ty
+                    .map_or(-1, |t| self.tables.unit_types[t].type_index as i64),
                 self.units[u].movement.heading.0,
                 theta.map(|a| a.0),
                 self.current_move(u).map(|m| (m.has_waypoint, m.waypoint)),
                 self.units[u].pos,
-                g.list.iter().map(|&m| self.units[m].index).collect::<Vec<_>>(),
+                g.list
+                    .iter()
+                    .map(|&m| self.units[m].index)
+                    .collect::<Vec<_>>(),
                 st
             );
         }

@@ -5502,3 +5502,63 @@ fn a_hurrying_army_clears_its_stabled_members_before_the_layout() {
         "the move's own clear hands the mirror back before the layout"
     );
 }
+
+/// **A group move's `curr` is turned by the leader's waypoint, not its
+/// heading** (item 4899, `docs/RECGAME.md` §7.1): `action_move_near@00704990`
+/// calls `update_positions` off the Form's leader at `:897`, after the order
+/// loop, and `713844`–`71390f` take `find_angle(waypoint − leader)` when the
+/// leader's head order is a move with a waypoint. The 2017 sample's person
+/// moves group 199 (leader `3/136`, heading −593231872, waypoint angle
+/// −592248832) on 20907, and theirs' `curr_y` of member 6 (`3/150`) is one
+/// above the heading's.
+///
+/// Made to fail with `record_form` handed no angle (the heading).
+#[test]
+fn a_group_move_s_curr_turns_by_the_leader_s_waypoint() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    s.tables.unit_types[t].combat.x_spacing = 0x120;
+    s.tables.unit_types[t].combat.y_spacing = 0x120;
+    let us: Vec<usize> = (0..3)
+        .map(|i| spawn(&mut s, 1, t, Pos::new(0x3000 + 0x100 * i, 0x3000)))
+        .collect();
+    let mut g = group_of(1, &us);
+    assert!(s.push_group(&mut g, true));
+    let mv = |s: &mut Sim, to: Pos, q: QueuePos| {
+        s.group_action_move_to(&g, to, q, false, Angle(0), MoveKind::MoveTo, false);
+    };
+    mv(&mut s, Pos::new(0x8000, 0x3000), QueuePos::New);
+    // Every member walking east, its head move steering on a waypoint
+    // at one bearing from itself, whichever leads: the two angles part.
+    let (dx, dy) = (0x300, 0x700);
+    for &u in &us {
+        s.units[u].movement.heading = Angle(0);
+        let p = s.units[u].pos;
+        let wp = Pos::new(p.x + dx, p.y + dy);
+        for o in &mut s.units[u].orders {
+            if let Some(m) = o.move_mut() {
+                m.has_waypoint = true;
+                m.waypoint = wp;
+            }
+        }
+    }
+    mv(&mut s, Pos::new(0x8000, 0x6000), QueuePos::Last);
+    let st = s.gstate(&g).expect("the pushed record");
+    let theta = crate::movement::find_angle(dx, dy);
+    assert_ne!(theta, Angle(0));
+    assert!(
+        st.off.iter().any(|&o| o != (0, 0)),
+        "a laid-out block: {:?}",
+        st.off
+    );
+    assert_eq!(
+        st.curr,
+        Sim::form_update_positions(&st.off, theta),
+        "the waypoint's turn"
+    );
+    assert_ne!(
+        st.curr,
+        Sim::form_update_positions(&st.off, Angle(0)),
+        "not the heading's"
+    );
+}
