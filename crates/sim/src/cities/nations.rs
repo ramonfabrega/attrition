@@ -92,6 +92,40 @@ impl Sim {
     /// the tree built by a unit test has one placeholder tribe in it, and a
     /// power is not a table lookup.
     pub fn set_tribe(&mut self, who: Player, tribe: i64) {
+        self.set_tribe_inner(who, tribe);
+    }
+
+    /// **`Game::init_tribes@0058a600`** over the lobby's seats (slot order,
+    /// `None` an inactive slot), on `game_random` seeded from `info.seed`
+    /// ([`super::random_tribe::roll`], item 4894): every seat takes its
+    /// tribe through [`Sim::set_tribe`], a rolled one marked `leader_flags &
+    /// 0x10`. The stream is the one `Setup::build_game` re-seeds next, so
+    /// `self.rng` is not touched. A group arm (tribes 25–28) is refused
+    /// whole, with no seat set.
+    pub fn init_tribes(
+        &mut self,
+        seed: u32,
+        seats: &[Option<i64>],
+    ) -> Result<Vec<Option<super::random_tribe::Seat>>, super::random_tribe::GroupArm> {
+        let nations = self
+            .tables
+            .tech_tree
+            .tribes
+            .len()
+            .max(super::random_tribe::ROLLED as usize);
+        let (rolled, _) = super::random_tribe::roll(seed, seats, nations)?;
+        for (w, seat) in rolled.iter().enumerate() {
+            let Some(seat) = seat else { continue };
+            if w >= self.cities.nation.len() {
+                continue;
+            }
+            self.set_tribe_inner(w as Player, seat.tribe);
+            self.cities.nation[w].random = seat.random;
+        }
+        Ok(rolled)
+    }
+
+    fn set_tribe_inner(&mut self, who: Player, tribe: i64) {
         let w = who as usize;
         let power = usize::try_from(tribe).ok();
         self.tech[w].power = power;

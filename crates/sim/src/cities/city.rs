@@ -31,6 +31,11 @@ pub struct Nation {
     /// `leader_flags & 4`: a human player. The 75-frame lost-city grace on
     /// city placement applies to humans only.
     pub human: bool,
+    /// `leader_flags & 0x10`: **the seat's nation was rolled** —
+    /// `Game::init_tribes@0058a600:44` marks every active slot whose tribe
+    /// is past 23 before it rolls it ([`super::random_tribe`], item 4894).
+    /// `Leader::random_personality` passes over a marked rival.
+    pub random: bool,
     pub lakota: bool,
     pub dutch: bool,
     pub egyptians: bool,
@@ -78,6 +83,7 @@ impl Default for Nation {
     fn default() -> Nation {
         Nation {
             human: true,
+            random: false,
             lakota: false,
             dutch: false,
             egyptians: false,

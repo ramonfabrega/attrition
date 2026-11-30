@@ -25,12 +25,15 @@ impl Sim {
         // `random_personality`'s pass is over every other leader with
         // `leader_flags & 3 == 3` that is not an ally and not `& 0x10` — the
         // human included (corrected 2026-08-24 against the decompile; the
-        // first reading said "computer leader").
+        // first reading said "computer leader"). The `0x10` test is
+        // `random_personality@006cfd00:40`, the mark `init_tribes` sets on a
+        // rolled seat (item 4894).
         let rivals: Vec<ai::Rival> = (0..self.territory.players.len())
             .filter(|&i| {
                 i != w
                     && !self.leaders.defeated[i]
                     && !(self.leaders.allied[w][i] && self.leaders.allied[i][w])
+                    && !self.cities.nation.get(i).is_some_and(|n| n.random)
             })
             .map(|i| ai::Rival {
                 tribe: self.tech[i].tribe,

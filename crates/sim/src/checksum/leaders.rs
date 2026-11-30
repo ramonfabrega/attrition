@@ -505,6 +505,9 @@ const PLUNDER_SCALE_BITS: i32 = 0xbf80_0000_u32 as i32;
 
 /// `LeaderData`'s `0x2000000`, the economy's dirty bit ([`crate::economy::Ledger::dirty`]).
 const DIRTY: i64 = 0x200_0000;
+/// `leader_flags & 0x10`: the seat's nation was rolled
+/// ([`crate::cities::random_tribe`]).
+const RANDOM_TRIBE: i64 = 0x10;
 /// `leader_flags & 0x800000`, the score's units bit ([`crate::leaders::score::Score::dirty_units`]).
 const SCORE_UNITS_DIRTY: i64 = 0x80_0000;
 /// `leader_flags & 0x1000000`, the score's tech bit ([`crate::tech::PlayerTech::score_dirty`]).
@@ -670,6 +673,11 @@ impl Sim {
         }
         if self.cities.nation.get(w).is_some_and(|n| n.human) {
             f |= 4;
+        }
+        // `Game::init_tribes@0058a600:44`'s mark on a rolled seat (item
+        // 4894); nothing in a running game clears it.
+        if self.cities.nation.get(w).is_some_and(|n| n.random) {
+            f |= RANDOM_TRIBE;
         }
         if self.economy.ledgers[w].dirty {
             f |= DIRTY;
