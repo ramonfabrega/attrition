@@ -1421,6 +1421,13 @@ impl Sim {
         let unit = &self.units[u];
         let (who, o) = (unit.owner, unit.index);
         let packed = unit.combat.packed;
+        // **A kept figure's turret goes back to the new type's rest**
+        // (item 4899, `docs/RECGAME.md` §7.1): `init_real(g, 1)` zeroes
+        // `+0x20..+0x3c` (`005db6b0:140`–`147`) and `reset_pivots(this, 1)`
+        // (`:148`) writes each restricted node's rest into both arrays, as
+        // [`Sim::init_guys`] does for a newborn. The sample's person's unit
+        // `3/131`, TypeIndex 190 → 216 on 20267, kept its old turret.
+        let rests = self.pivot_rests(ty);
         {
             let piece = self.piece_of(who, ty, o, n as u8, packed).unwrap_or(-1);
             self.mark(SITE_INIT_REAL);
@@ -1442,6 +1449,12 @@ impl Sim {
                     g.stopped = true;
                     g.pending_attack = 0;
                     g.queued_attack = 0;
+                    g.turret.angles = [0; 4];
+                    g.turret.des = [0; 4];
+                    for &(k, a) in &rests {
+                        g.turret.angles[k] = a;
+                        g.turret.des[k] = a;
+                    }
                     if let Some(f) = g.follow.as_mut() {
                         f.body.last_speed = 0;
                         f.body.avg_speed = 0;

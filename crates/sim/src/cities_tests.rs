@@ -10686,6 +10686,52 @@ fn a_set_type_writes_each_figure_s_last_on_its_point() {
     );
 }
 
+/// **A type change puts each kept figure's turret at the new type's rest**
+/// (item 4899, `docs/RECGAME.md` §7.1): `Guy::init_real@005db6b0(g, 1)`
+/// zeroes `turret_angles` and `des_turret_angles` (`:140`–`147`) and its
+/// `reset_pivots(this, 1)` (`:148`) writes each restricted node's rest into
+/// both. The 2017 sample's unit 131 upgraded from TypeIndex 190 to 216 on
+/// 20267: the Adler solve of the units and guys lines on 20268 reads
+/// theirs' `turret_angles[0]` and `des_turret_angles[0]` 0, ours
+/// `0xf7150000` both, the old type's.
+///
+/// Made to fail with the re-init's turret writes dropped.
+#[test]
+fn a_set_type_puts_each_kept_figure_s_turret_at_the_new_rest() {
+    let (mut sim, [_, militia, _, foot], _) = untargeted_sim();
+    let d = sim.init_unit(0, foot, tile_pos(30, 30));
+    for g in &mut sim.units[d].guys {
+        g.turret.angles = [0xf715_0000_u32 as i32, 7, 0, 0];
+        g.turret.des = [0xf715_0000_u32 as i32, 0, 9, 0];
+    }
+    // A type with no restriction: every node at zero.
+    sim.unit_set_type(d, militia);
+    assert_eq!(
+        (
+            sim.units[d].guys[0].turret.angles,
+            sim.units[d].guys[0].turret.des
+        ),
+        ([0; 4], [0; 4]),
+        "init_real's zeroes"
+    );
+    // A wrapped arc rests half a turn round, in both arrays.
+    sim.roster.art.pivots.insert(
+        sim.tables.unit_types[foot].type_index,
+        [(4, (90, -90))].into_iter().collect(),
+    );
+    sim.units[d].guys[0].turret.angles[1] = 5;
+    sim.unit_set_type(d, foot);
+    let rest = i32::MIN;
+    assert_eq!(
+        (
+            sim.units[d].guys[0].turret.angles,
+            sim.units[d].guys[0].turret.des
+        ),
+        ([rest, 0, 0, 0], [rest, 0, 0, 0]),
+        "reset_pivots(1)'s rest"
+    );
+}
+
 /// **A paid cast that dies before its craft hands the craft back; one
 /// that ran its course does not, and the cast clock restarts under any
 /// other order** (item 1302; run346's `1/98`: the army's `ATTACK_TO`
