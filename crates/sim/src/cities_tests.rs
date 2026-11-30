@@ -4287,6 +4287,44 @@ fn a_countdown_s_captor_arm_runs_before_the_guard_and_spares_the_keep() {
     );
 }
 
+/// **A hand-over carries `build_masks` whole** (item 4871, `docs/CITIES.md`
+/// §7.5): `Wall::swap_team@00640c00:27` copies the old half's `+0x60` short
+/// onto the new one. The sample's trainers `0/2008`, `0/2017` and `0/2025`,
+/// flagged `regen_roads` by city 0's capture on 18137, print 0x1100 as
+/// `3/2092`, `3/2094` and `3/2095` on 18138.
+#[test]
+fn a_hand_over_carries_the_old_half_s_build_masks() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let barracks = sim.init_build(1, t.barracks, tile_pos(6, 14), false);
+    finish(&mut sim, barracks);
+    {
+        let bd = &mut sim.buildings[barracks];
+        bd.regen_roads = true;
+        bd.repeat_air = true;
+        bd.had_helpers = true;
+        bd.gather_bumped = true;
+        bd.no_builder = true;
+        bd.jammed = true;
+    }
+    let n = sim.swap_team(barracks, 0).expect("the swap");
+    let bd = &sim.buildings[n];
+    assert_eq!(
+        (
+            bd.regen_roads,
+            bd.repeat_air,
+            bd.had_helpers,
+            bd.gather_bumped,
+            bd.no_builder,
+            bd.jammed,
+        ),
+        (true, true, true, true, true, true),
+        "the new half takes the old half's mask"
+    );
+    // The queue was emptied first: `Build::clean_queue`'s `0x40` clear.
+    assert!(!bd.queue.infinite);
+}
+
 /// **A capture closes the members before the old city** (item 4466,
 /// run1724's 3887: the Inca capital's library held an epoch). The close
 /// loop of `Cities::capture_city@00733380` skips the city centre, so the
