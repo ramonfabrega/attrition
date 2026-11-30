@@ -8141,13 +8141,9 @@ the tone map's white: 28,836 pixels by 3 or less across the still. One other row
 *2026-11-29, Opus 5.5. The ledger: `docs/journal/2026-11-29-item-4844.md`.
 `client` (`main.rs`, `hud.rs`, `world.rs`); the rows
 `RUN1814B_3295_WINDOW_HUD` and `_WORLD`. No `crates/sim` change. Amended
-by item 4845 (`docs/journal/2026-11-29-item-4845.md`): the cells take the
-press, below. Amended by item 4864
-(`docs/journal/2026-11-29-item-4864.md`): the boxes take the original's
-predicates, below. Amended by item 4868
-(`docs/journal/2026-11-29-item-4868.md`): the keymap's keys, below.
-Amended by item 4890 (`docs/journal/2026-11-30-item-4890.md`): a unit's
-panel, below. Amended by item 4892: the frame drawn, below.*
+below by items 4845 (the cells take the press), 4864 (the boxes'
+predicates), 4868 (the keymap's keys), 4890 (a unit's panel), 4892 (the
+frame drawn) and 4901 (any land unit's cells), each its own journal.*
 
 **Why.** The client has three compositions (DECISIONS 164 §3). The
 window and `--still` share one, `build` with the HUD's input. The rows
@@ -8313,9 +8309,9 @@ pinned as found at none; 396 of 396 routed). Made to fail: `REPAIR` at
 selected: the console's `select` took no unit in either form (run1892,
 run1893; 4887a).
 
-**A unit's panel (item 4890).** For one unit selected alone,
-`frame::selected_panel` takes a unit arm (`unit_panel`), and the plain
-panel's line stands down (`main.rs`'s `art_panel`). It draws three things:
+**A unit's panel (item 4890).** One unit selected alone takes
+`frame::selected_panel`'s unit arm (`unit_panel`); the plain line stands
+down (`main.rs`'s `art_panel`). It draws:
 - **The title.** `draw_unit_name@00820ff0` writes the unit's
   `say_name@006108a0`: the type's `display_name` (`+0x74`). It uses
   `draw_build_name`'s font, ink and shadow, byte for byte.
@@ -8330,12 +8326,18 @@ panel's line stands down (`main.rs`'s `art_panel`). It draws three things:
   of the full figure.
 
 The menu's `F FARM` and `B BARRACKS` are build-page cells in the original,
-not boxes. Where the bar lays a citizen's clear page cells, the two boxes
-stand down (`hud::cell_pages`), and the keys stay. Each type is a row of
-one of the three pages. On the still the eleven cells are clear, under the
-title, the face and the bar
-(`frame::tests::a_citizen_lays_its_standard_cells`). No photograph holds a
-unit's panel yet (4887a).
+not boxes: where the bar lays a citizen's page cells they stand down
+(`hud::cell_pages`), the keys staying
+(`frame::tests::a_citizen_lays_its_standard_cells`).
+
+**Any land unit's cells (item 4901).** `frame::slots::unit_arm` lays what
+`UnitOut::make_options@00615fc0` adds a non-citizen land unit under the
+fresh profile (`input::other_unit_adds`): GARRISON (1, 3) under
+`unit_flags & 0x1800` or a Barracks, Stable or Siege Factory trainer;
+HALT (0, 3); TRANSPORT (1, 2) on the map, greyed as a citizen's; MOVE_TO
+(0, 0); ATTACK_TO (1, 0) under an attack; AUTO_EXPLORE (0, 2) but for a
+caravan. `HUD_UNIT_CELLS`: 67 of 67 units whole, 334 of 334 cells, against
+`panels.py --units` on every held packet, pinned as found at none.
 
 **The frame the photograph drew (item 4892).** Under the capture's
 `!ffwd 4`, `Game::loop_render@005917e0` draws only `frame & 0xf == 0`
@@ -8343,19 +8345,18 @@ unit's panel yet (4887a).
 `00:03:38`, goods 491, 418, 172. Every run1814b test composes
 `RUN1814B_DRAWN` (4892, 4895, 4898).
 
-**The fog's plane reads the viewer once (item 4866).** In `Sim::observe_fog`,
-the arms that belong to the viewer are now read once a frame instead of on
-every cell: `who > 7`, `reveal_map`, `sees_every_unit` (a walk of every
-unit), the explore bit, the territory bonus and both ally masks.
-`was_seen`'s two building walks are taken once per `(owner, region)`. The
-cell's own tests keep the three predicates' order, and
-`observe_fog_per_cell` keeps the old loop as the reference.
-`minimap::fog::tests::the_hoisted_plane_is_the_per_cell_loop_s` checks the
-two equal for every leader's slot and gaia, on the lobby's frame 0 and
-3294. A read fell from 3,180 to 50 µs, and the clock's `scene` from 5.80
-to 2.93 ms mean (2.69 with the fog off). `CLOCK`'s p99 went 30 → 22 ms.
+**The fog's plane reads the viewer once (item 4866).** `Sim::observe_fog`
+reads the viewer's arms once a frame, not per cell: `who > 7`,
+`reveal_map`, `sees_every_unit`, the explore bit, the territory bonus and
+both ally masks; `was_seen`'s building walks once per `(owner, region)`.
+The cell's tests keep the predicates' order; `observe_fog_per_cell` is the
+old loop, and `minimap::fog::tests::the_hoisted_plane_is_the_per_cell_loop_s`
+checks the two equal for every slot and gaia on the lobby's frames 0 and
+3294. A read fell from 3,180 to 50 µs, `scene` from 5.80 to 2.93 ms mean
+(2.69 fog off), `CLOCK`'s p99 30 → 22 ms.
 
-**Diff-backed**: the six rows above, against run1814b's photograph.
+**Diff-backed**: the six rows above, against run1814b's photograph;
+`HUD_UNIT_CELLS`, against the original's adds.
 **Read alone**: that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
 arm (item 4845): its unit arm writes the object `find_target` returned,
@@ -8386,13 +8387,13 @@ capture has pressed the cell.
   4890, above.
 - A unit's panel against a photograph (item 4890): the figures, the title
   and the face are read, not counted.
-- The unit arms of `draw_stat` that are not built (item 4890): the second
-  range under FLAGS `k`, cloak (4, 5), entrench (6), craft (9), decoy
-  (11), airbase (12), infiltrated (14), supply (16, 17; siege only) and
-  attrition (18, while the mark stands). `say_name`'s merchants'
-  `$STR0 $STR1` over a rare good, and its `unit_masks & 0x80000` test,
-  are not built either. Neither is the face's per-nation picture: no
-  Citizen entry differs by style, but 26 of 373 `(GRAPH, age)` keys do.
+- A spell's cell (the Scout's at (0, 1)), a sea or air unit's arm, a
+  group's panel, a building's but a city centre's (4901a to 4901c).
+- Not built (item 4890): `draw_stat`'s second range under FLAGS `k`,
+  cloak (4, 5), entrench (6), craft (9), decoy (11), airbase (12),
+  infiltrated (14), supply (16, 17; siege) and attrition (18); `say_name`'s
+  merchants over a rare good and its `unit_masks & 0x80000` test; the
+  face by nation (26 of 373 `(GRAPH, age)` keys differ, no Citizen's).
 
 ## 7. What is not established, and what needs Ramon's word
 
