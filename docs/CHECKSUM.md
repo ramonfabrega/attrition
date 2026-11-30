@@ -2613,7 +2613,7 @@ journal (`docs/journal/2026-11-12-item-4188.md`) has the table.
 | held by | packets | games | the walk |
 |---|---|---|---|
 | a word on the scoreboard | 87 | 59 late-age pairs and battery words | `third::stand_up_from`, the frame zero `walk_from` ticks |
-| a golden chapter | 7 | chapters 64, 65, 75, 94, 95, 100 | `golden::walk_script_to`, the chapter's own walk with its script |
+| a golden chapter | 7 | chapters 64, 65, 75, 94, 95, 100 | ~~`golden::walk_script_to`, the chapter's own walk with its script~~ the lobby's built start with the script staged (`golden::walk_script_built_to`, item 4891, §23.16); chapter 65 dump-seated and named (`SEATED_CHAPTERS`) |
 | a melee | 12 | the gunpowder, classical, information, sea and airbase melees | ~~the word's stand-up inside the melee's staged script (`seat_walk`'s)~~ the lobby's built start with the script staged (item 4885, §23.16) |
 | the minted walk | 1 | run 1562's frame 91 | `ours_at_packet`, the frame-91 pair's own |
 | **not held** | 1 | run1100 | run1090's lobby with `100 ally 1` and `5404 explore all`; no word walks it |
@@ -2873,8 +2873,8 @@ start's pins, walked seated, part on four lines. The whales' piece (item
 clocks (anim 0, end 387), and by the draw stream: run1149 to its end, and
 24 words to their last packets. **Not established**: ~~4205b's cause~~ (item 4210);
 ~~4205a's~~ (item 4208, above); whether the built start holds a
-seated word past where its draws part; the chapters' ~~and melees'~~ packets,
-which stand up as before (the melees' walk built since item 4885, §23.16); ~~the cell `down` copy (4205c, `docs/START.md`
+seated word past where its draws part; ~~the chapters' and melees' packets,
+which stand up as before~~ (the melees' walk built since item 4885, the chapters' but chapter 65's since item 4891, §23.16); ~~the cell `down` copy (4205c, `docs/START.md`
 §7.1 names it dump-only)~~ (item 4209, below).
 
 **4205c's cause (item 4209): the taken box's `Item::close`.** It was the
@@ -3290,7 +3290,7 @@ and recursed) run ahead of this test in the original. No arm of that shape was f
 `group_action_move_to`, so a mixed group with a plane leader is not established here. The jet fighter's and the attack helicopter's joins bump nothing on either side (the
 helicopter is no plane), and why the fighter skips `go_to` was not read.
 
-## 23.16 The melees' packets from the lobby's built start (item 4885)
+## 23.16 The melees' and the chapters' packets from the lobby's built start (items 4885, 4891)
 
 **The lister.** `RON_PACKETS_PRINT` prints, beside each packet's `PIN`, a `FIRST` row per parted line (the first
 parted range's record, field, byte offset and the aligned little-endian word round it, both sides) and a `FIELDS`
@@ -3328,10 +3328,25 @@ run1496 (record 18, ours `0x00040004` theirs `0x00240004`).
 **Made to fail.** With the staging dropped (`tools/mutate.py`), `classical_melee_packets` goes red on the lockstep
 assertion.
 
+**The chapters (item 4891).** A chapter's packets walk from its lobby's built start too: `from_lobby` and
+`built_from_lobby` on the golden capture's own `GAMEINFO` and players, the script pumped and staged before each tick
+as the dump-seated walk did, the draw count held against the golden trace to the last packet
+(`golden::walk_script_built_to`; `hold_chapter` asserts it). Chapters 64, 75, 94, 95 and 100 hold the draws to
+their packets. **Chapter 65 parts on frame 620**, ours 9 draws theirs 13, at draw 9 theirs `Unit::find_attack_pos+0xea9
+< Group::action_attack+0x41a`, before its packets at 776 and 777; it stays dump-seated as a `SEATED_CHAPTERS` row,
+whose parting `hold_chapter` asserts where the row names it, so the row leaves when the parting does. **The score:
+lines 1,012 → 1,026 of 1,053**, 14 turned and 7 shrunk on the five chapters' packets. Value diff on run839 f634
+(chapter 64), seated → built: units range 5 (unit 0) `myhits..launch_frames` byte 12 (`chain.down`) ours 0 → −1,
+theirs −1, and its `uid` ours 1 → 7, theirs 7; world `start_x.num` ours 0 → 2, theirs 2, the line (8020, 7301, 4558)
+→ (8020, 8020, 0). `aggression` and `cities_built` leave `PACKET_LEAF_PARTINGS` on all five; what parts there now is
+`flags.leader_flags` (who 1, ours `0x3` theirs `0x13`, §23.8) on every one, and on ch94p and ch95pkt units record 6's
+`collide_frame..play` byte 110 (ours `0xff` theirs `0x00`). Made to fail: with chapter 65 taken off
+`SEATED_CHAPTERS` (`tools/mutate.py`), `chapter65_packets` goes red on the lockstep assertion,
+`Some((620, 9, 13, 9, "", "Unit::find_attack_pos+0xea9 < Group::action_attack+0x41a"))`.
+
 **How it was established**: diff-backed, every number a range-by-range comparison against the instrument's
-stream; the lockstep by the long traces' draws per frame. **Not established**: the chapters' packets, which still
-stand up from their golden dumps (item 4885's journal: built, six of seven chapters hold the draws and the lines
-rise 1,012 → 1,030; chapter 65 parts on frame 620); the three residues above.
+stream; the lockstep by the long and golden traces' draws per frame. **Not established**: why chapter 65's built
+start spends four draws fewer on frame 620 (theirs' group attack's ring walk); the residues above.
 
 ## 24. Step H: the fifteen, every frame (item 4214)
 
