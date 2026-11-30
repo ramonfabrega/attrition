@@ -309,16 +309,61 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
             over: None,
         }),
     }),
-    // gathered
-    None,
-    // chatted
-    None,
-    // paused
-    None,
-    // rallied
-    None,
-    // marketed
-    None,
+    // gathered, run1868, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(7000),
+        found: Score {
+            states: 7001,
+            agreed: [7001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // chatted, run1869, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(7000),
+        found: Score {
+            states: 7001,
+            agreed: [7001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // paused, run1870, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(7000),
+        found: Score {
+            states: 7001,
+            agreed: [7001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // rallied, run1871, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(7000),
+        found: Score {
+            states: 7001,
+            agreed: [7001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // marketed, run1872, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(7000),
+        found: Score {
+            states: 7001,
+            agreed: [7001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // city-gathered
     None,
     // unqueued, run1860 (the pass of 2026-11-30), as found: 11 lines whole;
@@ -380,7 +425,7 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
 /// **Orders parity: whole of taken** — the files whole on every line and
 /// state of their window, and the files taken with the sums hook.
 #[cfg(test)]
-pub(crate) const ORDERS_LINE: (usize, usize) = (6, 6);
+pub(crate) const ORDERS_LINE: (usize, usize) = (11, 11);
 
 #[cfg(test)]
 use super::held_out::{First, FirstScore, Score, held_verdict, whole_now};

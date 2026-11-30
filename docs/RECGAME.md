@@ -1172,7 +1172,7 @@ packet's window only and are no file's take.
 
 **The takes** are §9.3's line with `--tracer-def RON_CHECKSUMS`, one a
 file, each scored by `checksum::playback` on every state of its window
-against `SCORES_ORDERS`, the found column pinned once. The line is
+against `SCORES_ORDERS`, the found column pinned once (from the gather on, on the follow's tree, `25d9e4e76`). The line is
 `ORDERS_LINE`, files whole of files taken:
 
 | file | sums | states | as found | now |
@@ -1183,6 +1183,11 @@ against `SCORES_ORDERS`, the found column pinned once. The line is
 | attacked | run1866 | 6,901 | whole | whole |
 | followed | run1867 | 6,901 | units 6,705, first 6705 | whole |
 | unqueued | run1860 | 7,001 | units 6,705, first 6705 | whole |
+| gathered | run1868 | 7,001 | whole | whole |
+| chatted | run1869 | 7,001 | whole | whole |
+| paused | run1870 | 7,001 | whole | whole |
+| rallied | run1871 | 7,001 | whole | whole |
+| marketed | run1872 | 7,001 | whole | whole |
 
 **The follow's leaf** (6705, both files): the follow consumed on 6704
 gives slot 0's Scout `0/0` a `FOLLOW` of `1/0`. run1861's ranges on 6705:
