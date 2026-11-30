@@ -1523,7 +1523,9 @@ impl Sim {
         Ok(self.init_build(who, ty, pos, false))
     }
 
-    /// `Objects::init_build` → `Build::init` → `Wall::init`: the building
+    /// `Build::init` → `Wall::init` at a final position, the plain snap:
+    /// [`Sim::init_build`] less `Objects::init_build`'s owner snap, and the
+    /// harness's door for a dumped building (item 4881). The building
     /// exists, placed and unstarted; its footprint is reserved, its
     /// construction time frozen, its hit points at the site's first frame,
     /// and — if it is not a city — its city chosen. `restore` is the
@@ -1531,26 +1533,6 @@ impl Sim {
     /// build particle and the `buildings_built` tally the original skips, it
     /// is the gate on [`Sim::farms_add`] (`Build::init` line 247), so a farm
     /// changing hands keeps the record it already had.
-    ///
-    /// **The position is snapped with the owner** (item 4881, `docs/RECGAME.md`
-    /// §7.1): `Objects::init_build@0065d190` calls `BuildTypeData::snap_center
-    /// (x, y, &x, &y, who)` on every call, so a Woodcutter's Camp, a Mine or a
-    /// Dock whose centred tile `blocked_site` refuses walks the spiral
-    /// ([`Sim::snap_center_placed`]). `Wall::swap_team@00640c00` re-creates a
-    /// captured building while the old one still stands on its footprint, so
-    /// such a building steps off its own site: the 2017 sample's Woodcutter
-    /// `3/2090`, at (14976, 43584), is `2/2058` at (15360, 43968) on 18784.
-    pub fn init_build(&mut self, who: Player, ty: usize, pos: Pos, restore: bool) -> usize {
-        let pos = self.snap_center_placed(ty, pos, Some(who));
-        self.stand_build(who, ty, pos, restore)
-    }
-
-    /// [`Sim::init_build`] at a position already final: the plain snap and
-    /// no `blocked_site` walk. A building stood up where a dump prints it
-    /// is restored, not created — the ground round it is already marked,
-    /// so the owner's snap would walk it off its own printed site (item
-    /// 4881: the 2017 sample's start, Woodcutter `0/2001`). The harness's
-    /// door, [`crate::setup::Setup::init_build`], is this one.
     pub fn stand_build(&mut self, who: Player, ty: usize, pos: Pos, restore: bool) -> usize {
         let pos = self.snap_center(ty, pos);
         let bt = self.tables.build_types[ty].clone();

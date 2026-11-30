@@ -257,6 +257,21 @@ impl Sim {
         self.snap_center(ty, pos)
     }
 
+    /// `Objects::init_build@0065d190`: the position **snapped with the
+    /// owner** ([`Sim::snap_center_placed`]), then [`Sim::stand_build`].
+    /// `Wall::swap_team@00640c00` re-creates a captured building while the
+    /// old one still stands on its footprint, so a camp, a mine or a dock
+    /// steps off its own site (item 4881, `docs/RECGAME.md` §7.1): the 2017
+    /// sample's Woodcutter `3/2090`, at (14976, 43584), is `2/2058` at
+    /// (15360, 43968) on 18784. A building stood up where a dump prints it
+    /// is restored, not created, and takes [`Sim::stand_build`] alone
+    /// ([`crate::setup::Setup::init_build`]): its ground is already marked,
+    /// so this snap would walk it off its printed site.
+    pub fn init_build(&mut self, who: Player, ty: usize, pos: Pos, restore: bool) -> usize {
+        let pos = self.snap_center_placed(ty, pos, Some(who));
+        self.stand_build(who, ty, pos, restore)
+    }
+
     /// `BuildTypeData::tile_corner`: the top-left tile of the footprint of a
     /// building centred at `pos` ([`tile_corner_of`] over its sizes).
     pub fn tile_corner(&self, ty: usize, pos: Pos) -> Pos {
