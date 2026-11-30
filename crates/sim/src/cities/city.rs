@@ -1542,6 +1542,17 @@ impl Sim {
     /// `3/2090`, at (14976, 43584), is `2/2058` at (15360, 43968) on 18784.
     pub fn init_build(&mut self, who: Player, ty: usize, pos: Pos, restore: bool) -> usize {
         let pos = self.snap_center_placed(ty, pos, Some(who));
+        self.stand_build(who, ty, pos, restore)
+    }
+
+    /// [`Sim::init_build`] at a position already final: the plain snap and
+    /// no `blocked_site` walk. A building stood up where a dump prints it
+    /// is restored, not created — the ground round it is already marked,
+    /// so the owner's snap would walk it off its own printed site (item
+    /// 4881: the 2017 sample's start, Woodcutter `0/2001`). The harness's
+    /// door, [`crate::setup::Setup::init_build`], is this one.
+    pub fn stand_build(&mut self, who: Player, ty: usize, pos: Pos, restore: bool) -> usize {
+        let pos = self.snap_center(ty, pos);
         let bt = self.tables.build_types[ty].clone();
         let capacity = crate::cities::build::queue_capacity(&self.tables.build_types, ty);
         let b = self.buildings.len();
