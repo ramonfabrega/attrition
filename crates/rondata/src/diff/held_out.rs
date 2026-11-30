@@ -16333,7 +16333,7 @@ pub(crate) const HELD_OUT_FIFTH: [HeldOut; 8] = [
 /// A line's first parting: `(line, (state, ours, theirs))`, ours `None`
 /// where the record is unemitted.
 #[cfg(test)]
-type First = (&'static str, (i32, Option<u32>, u32));
+pub(crate) type First = (&'static str, (i32, Option<u32>, u32));
 
 /// One score: the states compared, each line's agreeing states in
 /// `CHECKSUM_LINES`' order, and the lines' first partings.
