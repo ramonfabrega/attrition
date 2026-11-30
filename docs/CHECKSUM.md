@@ -3394,7 +3394,9 @@ line: chapter 65's Hoplite (`@attack 0 2007 1 6`, `TI` 132), and chapters 94 and
 0), ch95pkt ((1284, 1284, 1) → 0), run842 ((1149, 1149, 2) → 0) and run842b ((1154, 1154, 2) → 0). Value diff on
 run842 f777, ch94p f846, ch95pkt f1117 and run842b f776: units record 6 `collide_frame..play` byte 110 (`play`,
 `+0xb6`) ours `0xff` → `0x00`, theirs `0x00`. Made to fail (`tools/mutate.py`): the write dropped,
-MUTATION_VERDICT.
+`chapter94_packets` and `chapter95_packets` red on the pin, units (1116, 1116, 0) against (1116, 1116, 2). Not
+established: the `@key` options' list (the selection as named; the `Options::*` bodies not re-read), and `play` on a
+reseated lobby, which no packet walks.
 
 **How it was established**: diff-backed, every number a range-by-range comparison against the instrument's
 stream; the lockstep by the long and golden traces' draws per frame. **Not established**: ~~why chapter 65's built

@@ -1529,10 +1529,11 @@ fn issue(line: &Staged, play: i32, built: &mut Built, done: &mut Applied) {
             .and_then(|t| t.parse().ok())
             .unwrap_or(CONSOLE_WHO);
         let objects: Vec<i16> = tok.filter_map(|t| t.parse().ok()).collect();
-        // Every bound option here reaches a manager issuer that calls
-        // `CommandPackage::add_group` on the selection (`issue_recall`,
-        // `issue_scramble`, `issue_stop_spell`, `issue_alarm`,
-        // `issue_disband`, `issue_city_gather`).
+        // Every bound option here sends a `group` of the selection ahead of
+        // its command, as each `input::group_*` entry below reads it: a
+        // building group is recorded and takes no write. SEAM: the
+        // `Options::*` bodies are not re-read for the list they hand
+        // `add_group` (item 4900, parked 4900a).
         if matches!(
             action,
             "OPTION_AIRBASE_RECALL"
