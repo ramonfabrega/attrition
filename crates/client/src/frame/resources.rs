@@ -84,6 +84,10 @@ pub struct ResourceLayout {
     pub resource_button_tex: Crop,
     pub up_arrow_tex: Crop,
     pub down_arrow_tex: Crop,
+    /// Item 4895: the closed areas' buttons' arrows, `left_arrow_tex`
+    /// while the area is open and `right_arrow_tex` while it is closed.
+    pub left_arrow_tex: Crop,
+    pub right_arrow_tex: Crop,
     pub cap_tex: Crop,
     pub first_good_tex: Crop,
     /// `top_vert_button_tex0`, `mid_vert_button_tex0`,
@@ -176,6 +180,8 @@ impl ResourceLayout {
             resource_button_tex: civ("resource_button_tex")?,
             up_arrow_tex: civ("up_arrow_tex")?,
             down_arrow_tex: civ("down_arrow_tex")?,
+            left_arrow_tex: civ("left_arrow_tex")?,
+            right_arrow_tex: civ("right_arrow_tex")?,
             cap_tex: common("cap_tex")?,
             first_good_tex: common("first_good_tex")?,
             vert_button: [
@@ -345,13 +351,17 @@ impl ResourceLayout {
         ]
     }
 
-    /// **A closed area's button** (`on_button_redraw`'s vertical arm) in
-    /// `r`: the top piece at its top, the bottom piece at its foot, the
-    /// middle tiled between from its first row.
-    pub fn vert_button(&self, r: Span) -> Vec<Piece> {
+    /// **A closed area's button** (`on_button_redraw@0081af70`'s vertical
+    /// arm) in `r`: the top piece at its top, the bottom piece at its foot,
+    /// the middle tiled between from its first row; then (item 4895) the
+    /// arrow three times, stacked one under the other and centred in the
+    /// button, truncated, as the display button's (§6.24):
+    /// `left_arrow_tex` while the area is `open` (`flags & 3 == 3` for the
+    /// market's, `flags & 6 == 6` for the infra's), else `right_arrow_tex`.
+    pub fn vert_button(&self, r: Span, open: bool) -> Vec<Piece> {
         let [top, mid, bottom] = self.vert_button;
-        let (l, t, _, b) = r;
-        vec![
+        let (l, t, rt, b) = r;
+        let mut v = vec![
             one(top, l, t),
             Piece {
                 crop: mid,
@@ -359,7 +369,17 @@ impl ResourceLayout {
                 fill: Fill::Tile,
             },
             one(bottom, l, b - bottom.3 as i32),
-        ]
+        ];
+        let arrow = if open {
+            self.left_arrow_tex
+        } else {
+            self.right_arrow_tex
+        };
+        let (aw, ah) = (arrow.2 as i32, arrow.3 as i32);
+        let ax = l + (rt - l - aw) / 2;
+        let ay = t + (b - t - 3 * ah) / 2;
+        v.extend((0..3).map(|k| one(arrow, ax, ay + k * ah)));
+        v
     }
 
     /// **The box's layers** for `goods` under `flags`, in the box's
@@ -468,7 +488,7 @@ impl ResourceLayout {
         }
         // The button windows, over their parent: the market's, the
         // fold's, the infra's.
-        v.push(civ(self.vert_button(r.market_button)));
+        v.push(civ(self.vert_button(r.market_button, flags & 3 == 3)));
         let rbt = self.resource_button_tex;
         let arrow = if flags & 2 != 0 {
             self.up_arrow_tex
@@ -482,7 +502,7 @@ impl ResourceLayout {
         fold.extend((0..3).map(|i| one(arrow, ax + i * aw, ay)));
         v.push(civ(fold));
         if flags & 2 != 0 {
-            v.push(civ(self.vert_button(r.infra_button)));
+            v.push(civ(self.vert_button(r.infra_button, flags & 6 == 6)));
         }
         (r.main, v)
     }

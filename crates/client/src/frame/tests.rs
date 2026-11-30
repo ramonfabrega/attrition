@@ -118,8 +118,11 @@ pub(crate) const RUN1814B_3294_CAPS: [usize; 7] = [5_575, 5_568, 2, 5_568, 641, 
 /// last digits are not the photograph's (4742a).
 /// Item 4895: the world on [`RUN1814B_DRAWN`], whose own record is
 /// 491/418/172; the still 11,677 → 11,827, the composition's, luma ×10
-/// 649 → 648.
-pub(crate) const RUN1814B_3294_RESOURCES: [usize; 7] = [11_986, 11_827, 0, 11_827, 642, 646, 648];
+/// 649 → 648. Item 4895: the closed areas' buttons' arrows
+/// (`right_arrow_tex`, three stacked and centred; 4742b, 4892e): 11,827 →
+/// 11,917 both, the 90 in columns 6..9 and 136..139; luma ×10 648 → 643.
+/// What parts is 4742c's.
+pub(crate) const RUN1814B_3294_RESOURCES: [usize; 7] = [11_986, 11_917, 0, 11_917, 642, 646, 643];
 
 /// **`RUN1814B_3294_SELECTED`** (item 4738; `docs/RENDERER.md` §6.17): on
 /// the same frame, the bar's right side's opaque pixels, x 648 to the
@@ -203,8 +206,9 @@ pub(crate) const RUN1814B_3294_HOIST: [usize; 6] = [677, 356, 545, 1182, 1309, 1
 /// still column stays 3295's. Item 4895: the rows' still on
 /// [`RUN1814B_DRAWN`] too, 367,470 → 367,654. Item 4895: the caps box's
 /// chrome and buttons, 2,728 pixels into the mask: 370,292 → 373,020,
-/// both columns 367,654 → 370,382; luma ×10 ours 597 → 598.
-pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [373_020, 370_382, 370_382, 598, 598, 598];
+/// both columns 367,654 → 370,382; luma ×10 ours 597 → 598. Then the
+/// resources box's rails' arrows, 370,382 → 370,472, luma ×10 598 → 597.
+pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [373_020, 370_472, 370_472, 598, 597, 597];
 
 /// **`RUN1814B_DRAWN`** (item 4892; `docs/RENDERER.md` §6.28): the frame
 /// run1814b's photograph holds. Its line ran under `!ffwd 4`, where
