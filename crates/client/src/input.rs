@@ -167,6 +167,44 @@ pub const STANCE_CYCLE: i32 = -1;
 /// `docs/CLIENT_INPUT.md` §24).
 pub const INFINITE_MASK: i32 = 0x40;
 
+/// **The Delete key** as the layer's [`Event::Key`]: ASCII's DEL, which no
+/// typed character is. The window sends it for its named Delete key, the
+/// virtual key `0x2e` `KeyMap::default_keys` binds to `OPTION_DISBAND`.
+pub const DELETE: char = '\u{7f}';
+
+/// **The keymap's defaults the HUD's seven boxes give** (item 4868,
+/// `docs/RENDERER.md` §6.28): `(key, shift, kind)`, read off the
+/// executable. `KeyMap::close@007d5de0` sets each entry from the static
+/// `default_keys`, `default_modes` and `default_types` (`.rdata` `0002:169200`,
+/// `:171104`, `:167328`, 461 entries each), and `KeyMap::load@007d39a0` lays
+/// the profile's bindings over them only where `load_entry@007d43d0` finds
+/// one; the shipped `playerprofile.xml` binds none. The key's bit `0x10000`
+/// is shift (`KeyMap::get_key_string@007d5430` maps it to `VK_SHIFT`).
+/// `kind` is `default_types`: −1 any selection, −3 units, −4 buildings, and
+/// a type the selection must hold (`0x19e`, the city).
+///
+/// | entry | option | key | kind |
+/// |---|---|---|---|
+/// | 147 `KEYMAP_OPTION_DISBAND` | `0xf` (−1) | Delete | −1 |
+/// | 176 `KEYMAP_OPTION_STANCE` | `0x11` (−1) | shift T | −3 |
+/// | 193 `KEYMAP_OPTION_INFINITE` | `0x40` (−1) | Q | −4 |
+/// | 277..280 `KEYMAP_OPTION_VILLAGE_GATHER_FARM`, `_WOOD`, `_MINE`, `_ALL` | `0x35`..`0x38` | F, W, M, A | `0x19e` |
+///
+/// `KeyMap::lookup@007d4780` takes the first entry in the enum's order whose
+/// key matches and whose kind the selection passes. Before these, Q is
+/// `KEYMAP_OPTION_LIBRARY_AGE` (183) and W `_LIBRARY_MILITARY` (184) for a
+/// selection holding a Library; F, M and A's earlier entries are units'
+/// (−3, −5, −6). So Q and W yield to a Library.
+pub const KEYMAP_DEFAULTS: [(char, bool, i32); 7] = [
+    (DELETE, false, -1),
+    ('t', true, -3),
+    ('q', false, -4),
+    ('f', false, 0x19e),
+    ('w', false, 0x19e),
+    ('m', false, 0x19e),
+    ('a', false, 0x19e),
+];
+
 /// **A player's hot-key slots**: `Console::on_key_down@007cc210` numbers a
 /// group `who × 0x12` plus the key's, `0`..`9` and F1..F8 (item 4270,
 /// `docs/CLIENT_INPUT.md` §22).
@@ -2800,6 +2838,47 @@ impl Input {
 
     /// One event on `frame` (the recording frame the package is consumed
     /// on): the order it makes, if any.
+    /// **The keymap's arm of a key** (item 4868, [`KEYMAP_DEFAULTS`]): the
+    /// event one of the seven defaults gives the selection, as
+    /// `KeyMap::lookup@007d4780` chooses it, or none. Ctrl and alt match no
+    /// entry. A selection with none of the slot's own members gives none
+    /// (`Options::exec`'s orders ask `can_activate`).
+    pub fn keymapped(&self, k: char, scene: &Scene) -> Option<Event> {
+        let Mods { shift, ctrl, alt } = self.mods;
+        if ctrl || alt || !self.selection.iter().any(|id| id.who == self.player) {
+            return None;
+        }
+        let k = k.to_ascii_lowercase();
+        let &(_, _, kind) = KEYMAP_DEFAULTS
+            .iter()
+            .find(|&&(key, sh, _)| key == k && sh == shift)?;
+        let library = self.building
+            && self.selection.iter().any(|id| {
+                scene.buildings.iter().any(|b| {
+                    b.id == *id
+                        && b.ty.map(|t| t as i32 + rondata::load::BASE_BUILDTYPES) == Some(LIBRARY)
+                })
+            });
+        let passes = match kind {
+            -1 => true,
+            -3 => !self.building,
+            -4 => self.building && !library,
+            _ => self.building && city_gathers(scene, &self.selection) && !(k == 'w' && library),
+        };
+        if !passes {
+            return None;
+        }
+        Some(match k {
+            DELETE => Event::Disband,
+            't' => Event::Stance,
+            'q' => Event::Infinite,
+            'f' => Event::CityGather(CITY_GATHER_TYPES[0]),
+            'w' => Event::CityGather(CITY_GATHER_TYPES[1]),
+            'm' => Event::CityGather(CITY_GATHER_TYPES[2]),
+            _ => Event::CityGather(CITY_GATHER_TYPES[3]),
+        })
+    }
+
     pub fn event(&mut self, frame: i32, ev: Event, view: &View) -> Option<Order> {
         let play = i32::from(self.player);
         match ev {
@@ -3411,6 +3490,12 @@ impl Input {
             Event::Key(k) => {
                 if self.selection.is_empty() {
                     return None;
+                }
+                // The keymap's defaults first (item 4868): `KeyMap::lookup`
+                // walks the enum, whose seven entries come before any key
+                // of ours they share.
+                if let Some(ev) = self.keymapped(k, view.scene) {
+                    return self.event(frame, ev, view);
                 }
                 if self.building {
                     let &(_, unit) = TRAIN_KEYS.iter().find(|(c, _)| *c == k)?;
@@ -7200,6 +7285,43 @@ pub(crate) mod tests {
         let soldiers = scene(vec![unit(0, 3, 69, 0, -1, -1), unit(0, 4, 69, 0, -1, -1)]);
         let v = view(&c, &soldiers, &terrain);
         assert_eq!(v.formation(&[id(3), id(4)]), (0, 50), "−1 clamped to 0");
+    }
+
+    /// **The keymap's arm** (item 4868, [`KEYMAP_DEFAULTS`]) on a unit
+    /// selection, no scene needed: Delete disbands and shift T cycles the
+    /// stance; T unshifted, ctrl or alt, and a selection of none of the
+    /// slot's own give none; the buildings' Q and the city's four do not
+    /// reach units. Made to fail: the table's stance row unshifted would
+    /// give `t` the stance.
+    #[test]
+    fn the_keymap_s_defaults_on_units() {
+        let scene = Scene::default();
+        let mut i = Input::new(0);
+        i.selection = vec![ObjId { who: 0, o: 7 }];
+        let got = |i: &Input, k| i.keymapped(k, &scene);
+        assert_eq!(got(&i, DELETE), Some(Event::Disband));
+        assert_eq!(got(&i, 't'), None, "T unshifted");
+        for k in ['q', 'f', 'w', 'm', 'a'] {
+            assert_eq!(got(&i, k), None, "{k:?} is the buildings'");
+        }
+        i.mods.shift = true;
+        assert_eq!(got(&i, 'T'), Some(Event::Stance));
+        assert_eq!(got(&i, DELETE), None, "shift Delete is no entry");
+        i.mods = Mods {
+            ctrl: true,
+            ..Mods::default()
+        };
+        assert_eq!(got(&i, DELETE), None, "ctrl Delete is disband-all, unbound");
+        i.mods = Mods::default();
+        i.selection = vec![ObjId { who: 1, o: 7 }];
+        assert_eq!(got(&i, DELETE), None, "not the slot's own");
+        i.building = true;
+        i.selection = vec![ObjId { who: 0, o: 9 }];
+        assert_eq!(got(&i, DELETE), Some(Event::Disband), "any selection");
+        assert_eq!(got(&i, 'q'), Some(Event::Infinite), "buildings, no Library");
+        assert_eq!(got(&i, 'f'), None, "no city in the scene");
+        i.mods.shift = true;
+        assert_eq!(got(&i, 'T'), None, "the stance is the units'");
     }
 
     /// At the closer camera a pixel is finer than the integer grid: a
