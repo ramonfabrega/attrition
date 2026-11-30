@@ -3293,7 +3293,7 @@ and recursed) run ahead of this test in the original. No arm of that shape was f
 `group_action_move_to`, so a mixed group with a plane leader is not established here. The jet fighter's and the attack helicopter's joins bump nothing on either side (the
 helicopter is no plane), and why the fighter skips `go_to` was not read.
 
-## 23.16 The melees' and the chapters' packets from the lobby's built start (items 4885, 4891, 4894, 4897)
+## 23.16 The melees' and the chapters' packets from the lobby's built start (items 4885, 4891, 4894, 4897, 4900)
 
 **The lister.** `RON_PACKETS_PRINT` prints, beside each packet's `PIN`, a `FIRST` row per parted line (the first
 parted range's record, field, byte offset and the aligned little-endian word round it, both sides) and a `FIELDS`
@@ -3382,6 +3382,21 @@ and world turned and units shrunk (88 → 2) on run842 and run842b. Value diff o
 record 6's `play` (byte 110, ours `0xff` theirs `0x00`), ch94p's and ch95pkt's leaf. Made to fail
 (`tools/mutate.py`): the hold put back ahead of the pump, `chapter65_packets` red on the lockstep assertion,
 `Some((620, 9, 13, 9, "", "Unit::find_attack_pos+0xea9 < Group::action_attack+0x41a"))`.
+
+**A golden line's `group` writes `play` (item 4900).** The four packets' leaf was the harness's: an issuer line
+reaches the turn pump as a `group` and the command behind it (`CommandPackage::add_group@0094bb60`, called by every
+manager issuer a DLL verb reaches but `issue_come_out` and the two `issue_unqueue`s), and `process_group@0094a0c0`
+writes the package's player on each listed live unit and down its `o_down` chain (`docs/ORDERS.md` §8.1).
+`golden::Script::pump` issued the command without that write. `golden::issue` makes it now, with the seat's `play`
+(`golden::group_play`, through `Sim::process_group_play`). The unit is `0/6`, named by the chapter's first issuer
+line: chapter 65's Hoplite (`@attack 0 2007 1 6`, `TI` 132), and chapters 94 and 95's Commando (`@spell 0 640 6
+…`, added on 608). **The score: lines 1,040 → 1,044 of 1,053**, the units line turned on ch94p ((1116, 1116, 2) →
+0), ch95pkt ((1284, 1284, 1) → 0), run842 ((1149, 1149, 2) → 0) and run842b ((1154, 1154, 2) → 0). Value diff on
+run842 f777, ch94p f846, ch95pkt f1117 and run842b f776: units record 6 `collide_frame..play` byte 110 (`play`,
+`+0xb6`) ours `0xff` → `0x00`, theirs `0x00`. Made to fail (`tools/mutate.py`): the write dropped,
+`chapter94_packets` and `chapter95_packets` red on the pin, units (1116, 1116, 0) against (1116, 1116, 2). Not
+established: the `@key` options' list (the selection as named; the `Options::*` bodies not re-read), and `play` on a
+reseated lobby, which no packet walks.
 
 **How it was established**: diff-backed, every number a range-by-range comparison against the instrument's
 stream; the lockstep by the long and golden traces' draws per frame. **Not established**: ~~why chapter 65's built

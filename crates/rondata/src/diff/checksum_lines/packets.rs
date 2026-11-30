@@ -1824,7 +1824,7 @@ fn every_packet_is_wired_to_its_game_or_named() {
 /// Item 4857: 962 -> 968, builds and leaders whole on run1359, run1359b and
 /// run1359c (twelve ranges and two before each): Angkor Wat's quarter off
 /// who=1's Barracks, Stable and Auto Plant units (`get_cost:313`–`:319`).
-pub(crate) const PACKETS_SCORE: (usize, usize, usize) = (107, 1040, 1053);
+pub(crate) const PACKETS_SCORE: (usize, usize, usize) = (107, 1044, 1053);
 
 /// The packets on disk, the census's first count: the `Checksum:` line's
 /// `of` (`diff::floors::checksum_line`).
@@ -1926,11 +1926,12 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4728, a caster in range on an enemy holds `flags & 0x80`, which holds off the 32-frame `visible` clear: units (1116, 1116, 89) -> (1116, 1116, 88); range 163, record 7, `visible` (`myhits..launch_frames` byte 32) ours 0x00, theirs 0x02, as theirs now.
     // Item 4891, the chapter walked from its lobby's built start: units (1116, 1116, 88) -> (1116, 1116, 2), builds (517, 517, 13) -> (517, 517, 0), leaders (271, 271, 3) -> (271, 271, 1), world (7996, 7277, 4488) -> (7996, 7996, 0).
     // Item 4894, a random seat's leader_flags & 0x10: leaders (271, 271, 1) -> (271, 271, 0).
+    // Item 4900, a golden line's group writes play: units (1116, 1116, 2) -> (1116, 1116, 0).
     (
         "ch94p",
         846,
         [
-            (1116, 1116, 2),
+            (1116, 1116, 0),
             (517, 517, 0),
             (0, 0, 0),
             (0, 0, 0),
@@ -1951,11 +1952,12 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4396, the captain mirror's retarget kept in the order: units (1284, 1284, 90) -> (1284, 1284, 87).
     // Item 4891, the chapter walked from its lobby's built start: units (1284, 1284, 87) -> (1284, 1284, 1), builds (517, 517, 13) -> (517, 517, 0), leaders (271, 271, 3) -> (271, 271, 1), world (7994, 7275, 4482) -> (7994, 7994, 0).
     // Item 4894, a random seat's leader_flags & 0x10: leaders (271, 271, 1) -> (271, 271, 0).
+    // Item 4900, a golden line's group writes play: units (1284, 1284, 1) -> (1284, 1284, 0).
     (
         "ch95pkt",
         1117,
         [
-            (1284, 1284, 1),
+            (1284, 1284, 0),
             (517, 517, 0),
             (0, 0, 0),
             (0, 0, 0),
@@ -5597,11 +5599,12 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4320, the score's dirty bits (`0x800000`, `0x1000000`) emitted, leader 0's 0x800007 agreeing: leaders (271, 271, 4) -> (271, 271, 3).
     // Item 4348, gaia's angles from the start dump: guys (393, 393, 36) -> (393, 393, 0).
     // Item 4897, the built walk holds a frame after its issuer's pump (chapter 65 off SEATED_CHAPTERS): units (1149, 1149, 88) -> (1149, 1149, 2), builds (583, 583, 13) -> (583, 583, 0), leaders (271, 271, 3) -> (271, 271, 0), world (8004, 7285, 4510) -> (8004, 8004, 0).
+    // Item 4900, a golden line's group writes play: units (1149, 1149, 2) -> (1149, 1149, 0).
     (
         "run842",
         777,
         [
-            (1149, 1149, 2),
+            (1149, 1149, 0),
             (583, 583, 0),
             (0, 0, 0),
             (0, 0, 0),
@@ -5620,11 +5623,12 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4320, the score's dirty bits (`0x800000`, `0x1000000`) emitted, leader 0's 0x800007 agreeing: leaders (271, 271, 4) -> (271, 271, 3).
     // Item 4348, gaia's angles from the start dump: guys (393, 393, 36) -> (393, 393, 0).
     // Item 4897, the built walk holds a frame after its issuer's pump (chapter 65 off SEATED_CHAPTERS): units (1154, 1154, 88) -> (1154, 1154, 2), builds (583, 583, 13) -> (583, 583, 0), leaders (271, 271, 3) -> (271, 271, 0), world (8004, 7285, 4510) -> (8004, 8004, 0).
+    // Item 4900, a golden line's group writes play: units (1154, 1154, 2) -> (1154, 1154, 0).
     (
         "run842b",
         776,
         [
-            (1154, 1154, 2),
+            (1154, 1154, 0),
             (583, 583, 0),
             (0, 0, 0),
             (0, 0, 0),
