@@ -1245,6 +1245,41 @@ fn a_building_target_is_aimed_at_its_stored_height() {
     assert_eq!(sim.aim_z(Obj::Building(b), true), stored + 0x4b, "rolled");
 }
 
+/// **`get_damage`'s height step reads each side's stored height** (item
+/// 4882, `get_damage@00644130:405`–`:407`: `this +0xc` and the target's
+/// `+0xc`, `docs/RECGAME.md` §14.4). A building's is
+/// [`crate::Building::z`], fixed at placement; a unit's is its held height
+/// where a terraform left one. Row 88's tower `2/2014` stands at 130 on
+/// tile ground 98: its arrow on the Supply Wagon `1/181` (z 35) takes the
+/// bonus's point, `(130 − 35) · 10 · 30 / (200 · 100) = 1`, where the
+/// ground's 63 gave none. Made to fail on purpose with the tile read back.
+#[test]
+fn the_height_bonus_reads_each_side_s_stored_height() {
+    let (mut sim, land) = at_war();
+    let at = Pos::new(0x1000, 0x1000);
+    let b = sim.add_building(1, at, 0);
+    let stored = sim.world.object_z(at.tile()) + 37;
+    sim.buildings[b].z = stored;
+    let u = put(&mut sim, 0, land, Pos::new(0x1400, 0x1000));
+    assert_eq!(
+        sim.attacker_side(Obj::Building(b)).z,
+        stored,
+        "the attacker"
+    );
+    assert_eq!(
+        sim.target_side(Obj::Building(b), Obj::Unit(u)).z,
+        stored,
+        "the target"
+    );
+    sim.units[u].z_held = Some(stored + 5);
+    assert_eq!(sim.attacker_side(Obj::Unit(u)).z, stored + 5, "a held unit");
+    assert_eq!(
+        sim.target_side(Obj::Unit(u), Obj::Building(b)).z,
+        stored + 5,
+        "a held unit, struck"
+    );
+}
+
 #[test]
 fn a_fire_ship_or_a_submarine_takes_only_a_ship() {
     let (mut sim, land) = at_war();
