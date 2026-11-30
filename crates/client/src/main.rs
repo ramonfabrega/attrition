@@ -1033,7 +1033,11 @@ impl App {
             Key::Named(NamedKey::Pause | NamedKey::F3) => self.input(input::Event::Pause),
             // Escape cancels, or opens the menu (item 4696, §40); Q quits.
             Key::Named(NamedKey::Escape) => self.input(input::Event::Escape),
-            Key::Character(c) if c.as_str() == "q" => el.exit(),
+            // Q is the keymap's `OPTION_INFINITE` for a building selection
+            // (item 4868); otherwise it quits.
+            Key::Character(c) if c.as_str() == "q" && !self.input.building => el.exit(),
+            // Delete is the keymap's `OPTION_DISBAND` (item 4868).
+            Key::Named(NamedKey::Delete) => self.input(input::Event::Key(input::DELETE)),
             Key::Named(NamedKey::Space) => self.playing = !self.playing,
             // The view's own right and up, with `dir` 45: a screen axis is
             // a world diagonal.
