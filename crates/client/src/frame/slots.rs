@@ -116,12 +116,12 @@ pub fn selected(
 ) -> Vec<Slot> {
     // Item 4908: a group's cells, `SelectGroup::make_options@00716320`.
     if sel.len() > 1 {
-        return place(&group_arm(sim, who, sel), art.cells);
+        return place(&group_arm(sim, art, who, sel), art.cells);
     }
     let [id] = sel else {
         return Vec::new();
     };
-    let units = unit_arm(sim, who, sel);
+    let units = unit_arm(sim, art, who, sel);
     if !units.is_empty() {
         return place(&units, art.cells);
     }
@@ -215,32 +215,109 @@ pub fn selected(
 /// citizen's build page (the caller passes no selection while one is
 /// open). A spell's add has no cell
 /// here and stays a row of the roster.
-pub fn unit_arm(sim: &sim::Sim, who: sim::Player, sel: &[sim::observe::ObjId]) -> Vec<Slot> {
+pub fn unit_arm(
+    sim: &sim::Sim,
+    art: &SlotArt,
+    who: sim::Player,
+    sel: &[sim::observe::ObjId],
+) -> Vec<Slot> {
     let [id] = sel else {
         return Vec::new();
     };
     let Some(u) = crate::input::citizen_of(sim, who, *id) else {
-        // Item 4901: any other land unit's standard cells.
-        return crate::input::other_unit_adds(sim, who, *id)
-            .into_iter()
-            .map(|(b, grid)| Slot {
+        // Item 4901: any other land unit's standard cells, after its
+        // spells (item 4911): `make_options`' spell loop comes first for a
+        // unit that is no citizen.
+        let adds = crate::input::other_unit_adds(sim, who, *id);
+        if adds.is_empty() {
+            return Vec::new();
+        }
+        let mut out = sim
+            .units
+            .iter()
+            .position(|x| x.alive() && x.owner == who && x.index == id.o)
+            .map(|u| spell_adds(sim, art, u))
+            .unwrap_or_default();
+        out.extend(adds.into_iter().map(|(b, grid)| Slot {
+            option: b.option,
+            ty: -1,
+            disable: b.disable,
+            grid,
+        }));
+        return out;
+    };
+    let two = crate::input::two_pages(sim);
+    let mut out: Vec<Slot> = Vec::new();
+    for (_, b) in crate::input::standard_adds(sim, u) {
+        if b.ty >= 0 {
+            continue;
+        }
+        // Item 4911: the spell loop sits between the citizen's alarm and
+        // its garrison (`standard_panel`'s order).
+        if b.option == crate::input::OPTION_GARRISON {
+            out.extend(spell_adds(sim, art, u));
+        }
+        if let Some(grid) = crate::input::standard_cell(b.option, two) {
+            out.push(Slot {
                 option: b.option,
                 ty: -1,
                 disable: b.disable,
                 grid,
-            })
-            .collect();
-    };
-    let two = crate::input::two_pages(sim);
-    crate::input::standard_adds(sim, u)
+            });
+        }
+    }
+    out
+}
+
+/// `MORPH`, the craft the spell loop skips by row (`0x296`).
+const MORPH: i32 = 0x296;
+/// `THESENATOR` (`0x161`): a caster of this lineage lays its Bribe at
+/// column 4, not the row's own.
+const THESENATOR: usize = 0x161;
+
+/// **A unit's spells as cells** (item 4911, `docs/RENDERER.md` §6.28):
+/// `UnitOut::make_options@00615fc0`'s spell loop over the rows
+/// `0x275..0x2ac`, for unit `u`: each craft it can be handed
+/// ([`sim::Sim::unit_crafts`], `is_castable`), not `MORPH` and not
+/// `TRANSPORT`, is `Options::add(OPTION_SPELL, grid_x, 1, row, ·)`: the
+/// row's own `TypeData::grid_x` (`+0x5c`, `craftrules.xml`'s `GRID_X`),
+/// on row 1. The Bribe (`BASE_SPELLTYPES`) of a Senator takes column 4.
+///
+/// The loop's pack test, the profile's `prefs & 2` clear (the fresh
+/// profile's) and `semaphore[1] & 8` taken clear: a pack (`TypeData::
+/// is_pack`, vtable `+0x50`) only for a unit that `is_rare_collector` and
+/// is not packed (`unit_masks & 0x80000`); an unpack (`+0x54`) never, as
+/// its arm wants `semaphore[1] & 8`, or `prefs & 2` with an attack.
+///
+/// Not built: `disable` is 0 (`LeaderData::has_spell`'s research and
+/// `type_avail`, `is_busy` and `is_casting` grey it; no held add is
+/// greyed); `BUILDAIR`'s row (a carrier's, at sea). Checked against the
+/// original's adds on every held packet (`HUD_SPELL_CELLS`).
+pub fn spell_adds(sim: &sim::Sim, art: &SlotArt, u: usize) -> Vec<Slot> {
+    use sim::ids::spell::{FIRST, TRANSPORT};
+    let senator = sim.units[u].ty.is_some_and(|t| {
+        sim.tables.unit_types[t]
+            .tree
+            .is_some_and(|tr| sim.tables.tech_tree.is(tr, THESENATOR, false))
+    });
+    let unit = &sim.units[u];
+    let pack = sim.is_rare_collector(u) && !unit.combat.packed;
+    sim.unit_crafts(u)
         .into_iter()
-        .filter(|(_, b)| b.ty < 0)
-        .filter_map(|(_, b)| {
+        .filter(|c| c.t != MORPH && c.t != TRANSPORT)
+        .filter(|c| !sim::orders::spell::is_unpack(c.t))
+        .filter(|c| pack || !sim::orders::spell::is_pack(c.t))
+        .filter_map(|c| {
+            let x = if c.t == FIRST && senator {
+                4
+            } else {
+                art.craft_column(c.t)?
+            };
             Some(Slot {
-                option: b.option,
-                ty: -1,
-                disable: b.disable,
-                grid: crate::input::standard_cell(b.option, two)?,
+                option: crate::input::OPTION_SPELL,
+                ty: c.t,
+                disable: 0,
+                grid: (x, 1),
             })
         })
         .collect()
@@ -269,7 +346,12 @@ const SPY: usize = 0x3a;
 /// as one list. Empty where a member is another player's (the original
 /// returns for a foreign group of more than one) or a building (a building
 /// group's arm, `Options::purge`, is not built).
-pub fn group_arm(sim: &sim::Sim, who: sim::Player, sel: &[sim::observe::ObjId]) -> Vec<Slot> {
+pub fn group_arm(
+    sim: &sim::Sim,
+    art: &SlotArt,
+    who: sim::Player,
+    sel: &[sim::observe::ObjId],
+) -> Vec<Slot> {
     use sim::ai::ai_load::uflags2::FLAG2_GENERAL;
     let base = rondata::load::BASE_UNITTYPES;
     let mut members: Vec<(u8, sim::observe::ObjId)> = Vec::new();
@@ -317,7 +399,7 @@ pub fn group_arm(sim: &sim::Sim, who: sim::Player, sel: &[sim::observe::ObjId]) 
     members.sort_by_key(|&(pass, _)| pass);
     let mut out: Vec<Slot> = Vec::new();
     for (_, id) in members {
-        for s in unit_arm(sim, who, &[id]) {
+        for s in unit_arm(sim, art, who, &[id]) {
             match out
                 .iter_mut()
                 .find(|o| o.option == s.option && o.ty == s.ty)
@@ -355,6 +437,9 @@ pub struct SlotArt {
     unit_faces: Vec<[Option<PageCell>; 3]>,
     /// Per technology record: its cell and picture.
     techs: Vec<((i32, i32), Option<PageCell>)>,
+    /// Item 4911: per craft record (`craftrules.xml`, rows `0x275..`), its
+    /// `GRID_X` and its picture.
+    crafts: Vec<(i32, Option<PageCell>)>,
     /// `IFACEBUTTONDATA`'s `tex` rectangle (the cell (0, 0) of every page):
     /// left, top, width, height.
     base: Crop,
@@ -497,6 +582,10 @@ impl SlotArt {
             .iter()
             .map(|r| (grid_of(r), rules_pic(r)))
             .collect();
+        let crafts = records(&read("craftrules.xml")?, "CRAFT")
+            .iter()
+            .map(|r| (grid_of(r).0, rules_pic(r)))
+            .collect();
         let iface = read("interface.xml")?;
         let class = iface
             .split("<IFACEBUTTONCLASS>")
@@ -556,6 +645,7 @@ impl SlotArt {
             builds,
             unit_faces,
             techs,
+            crafts,
             base,
             building_base,
             unit_base,
@@ -570,6 +660,7 @@ impl SlotArt {
             .chain(art.builds.iter())
             .chain(art.units.iter().map(|(_, p)| p))
             .chain(art.techs.iter().map(|(_, p)| p))
+            .chain(art.crafts.iter().map(|(_, p)| p))
             .chain(art.unit_faces.iter().flatten())
             .flatten()
             .map(|(id, _, _)| id.clone())
@@ -613,6 +704,13 @@ impl SlotArt {
         (g.0 >= 0 && g.1 >= 0).then_some(g)
     }
 
+    /// **A craft's column** (item 4911): its row's `GRID_X`, `None` for a
+    /// type that is no craft.
+    pub fn craft_column(&self, ty: i32) -> Option<i32> {
+        let i = usize::try_from(ty - sim::ids::spell::FIRST).ok()?;
+        self.crafts.get(i).map(|c| c.0).filter(|&x| x >= 0)
+    }
+
     /// **A slot's picture**: its page, and the crop on it, moved by
     /// (−1, −1) when disabled. A typed slot shows its type's; a typeless
     /// one its option's.
@@ -620,6 +718,8 @@ impl SlotArt {
         let at = |base: i32| usize::try_from(s.ty - base).ok();
         let cell = if s.ty < 0 {
             self.options.get(usize::try_from(s.option).ok()?)?.as_ref()
+        } else if s.ty >= sim::ids::spell::FIRST {
+            self.crafts.get(at(sim::ids::spell::FIRST)?)?.1.as_ref()
         } else if s.ty >= BASE_TECHTYPES {
             self.techs.get(at(BASE_TECHTYPES)?)?.1.as_ref()
         } else if s.ty >= BASE_BUILDTYPES {

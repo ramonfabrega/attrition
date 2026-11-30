@@ -1557,8 +1557,8 @@ fn standard_panel(sim: &sim::Sim, scene: &Scene, u: usize) -> Vec<(Event, Button
 /// `~(semaphore[2] >> 1) & 1 | 2`: (3, 1), or (2, 1) in a game of two
 /// pages, where no `OPTION_BUILD_WONDER` takes it. `None` for an option
 /// the standard arm does not add typeless: a spell's column comes off the
-/// spell's own table entry and is not built, so its button stays a row of
-/// the roster.
+/// spell's own table entry ([`crate::frame::slots::spell_adds`], item
+/// 4911).
 pub(crate) fn standard_cell(option: i32, conquest: bool) -> Option<(i32, i32)> {
     Some(match option {
         OPTION_BUILD => (0, 1),
@@ -1627,7 +1627,8 @@ pub(crate) fn citizen_of(sim: &sim::Sim, who: sim::Player, id: ObjId) -> Option<
 ///
 /// The profile's `prefs & 2` is clear (the fresh profile's), so its arms
 /// (DISBAND, PATROL, FORM, STANCE, GUARD, ADVANCE, ATTACK_GROUND) add
-/// nothing. A spell's add has no cell here and stays a row of the roster.
+/// nothing. A spell's add is [`crate::frame::slots::spell_adds`]' (item
+/// 4911).
 /// Not built, and empty: a unit of the sea or the air, one carrying
 /// others (`num_inside`), an aircraft carrier's `REPEAT`/`RECALL`, and the
 /// type's `+0x1e4 & 0x8000000`, which returns before any add (unread).
@@ -12851,6 +12852,21 @@ pub(crate) mod tests {
         cells_on_disk("RON_PAGES_UNITS_DIR", "ron-data/pages-units")
     }
 
+    /// **The spell adds with their cells** (item 4911): the `OPTION_SPELL`
+    /// rows on the standard panel (page −1) of both `panels.py --citizens
+    /// --standard`'s and `--units`' TSVs, as [`cells_on_disk`] keys the
+    /// rest.
+    fn spell_cells_on_disk() -> std::collections::BTreeMap<(i64, i32, i32), Vec<CellAdd>> {
+        let mut out = std::collections::BTreeMap::new();
+        for (var, default) in [
+            ("RON_PAGES_STANDARD_DIR", "ron-data/pages-standard"),
+            ("RON_PAGES_UNITS_DIR", "ron-data/pages-units"),
+        ] {
+            out.extend(adds_on_disk(var, default, true));
+        }
+        out
+    }
+
     /// One group's merged options, as the original leaves them: its
     /// members' object ids and each entry `(option, type, disable, grid)`
     /// in the list's order, the spells aside.
@@ -12901,6 +12917,16 @@ pub(crate) mod tests {
         var: &str,
         default: &str,
     ) -> std::collections::BTreeMap<(i64, i32, i32), Vec<CellAdd>> {
+        adds_on_disk(var, default, false)
+    }
+
+    /// The standard panel's adds under `var` with their cells: the spells
+    /// alone when `spells`, else every add but the spells.
+    fn adds_on_disk(
+        var: &str,
+        default: &str,
+        spells: bool,
+    ) -> std::collections::BTreeMap<(i64, i32, i32), Vec<CellAdd>> {
         let dir = std::env::var_os(var)
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| {
@@ -12918,7 +12944,7 @@ pub(crate) mod tests {
                     .map(|v| v.parse().expect("a panels.py --citizens row"))
                     .collect();
                 let (page, option) = (c[4] as i32, c[5] as i32);
-                if page != -1 || option == OPTION_SPELL {
+                if page != -1 || (option == OPTION_SPELL) != spells {
                     continue;
                 }
                 out.entry((c[0], c[1] as i32, c[2] as i32))
@@ -13066,6 +13092,17 @@ pub(crate) mod tests {
     /// one member's add and not another's, so `Options::add`'s `disable`
     /// merge is not reached by it.
     const HUD_GROUP_CELLS: (usize, usize, usize, usize, usize) = (36, 36, 396, 396, 396);
+    /// **`HUD_SPELL_CELLS`** (item 4911, `docs/RENDERER.md` §6.28): each
+    /// held citizen and each other held unit of the two counts above, the
+    /// spells its bar lays ([`crate::frame::slots::spell_adds`] through
+    /// [`crate::frame::slots::unit_arm`], placed on the 5 × 4 grid)
+    /// against the original's `OPTION_SPELL` adds with their grid (type,
+    /// `disable`, cell): (objects whole, objects, cells both, theirs,
+    /// ours). As found no spell was a cell (a row of buttons):
+    /// (56, 103, 0, 53, 0). Made to fail: the column one past the row's
+    /// `GRID_X`, (56, 103, 0, 53, 51); without the pack test, a packed
+    /// Merchant's Pack on run1590's 3596, (102, 103, 53, 53, 54).
+    const HUD_SPELL_CELLS: (usize, usize, usize, usize, usize) = (103, 103, 53, 53, 53);
 
     /// **The citizen's build pages, on our walk** (item 4337): every held
     /// packet's citizens, the original's pages (`UnitOut::make_options@00615fc0`
@@ -13112,6 +13149,32 @@ pub(crate) mod tests {
         let standard_cells = standard_cells_on_disk();
         let unit_cells = unit_cells_on_disk();
         let group_cells = group_cells_on_disk();
+        let spell_cells = spell_cells_on_disk();
+        let root = std::env::var_os("RON_INSTALL")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| "../../game".into());
+        let art = crate::frame::slots::SlotArt::load(&root).expect("the slots' art");
+        let mut spell_row = (0, 0, 0, 0, 0);
+        // Item 4911: one object's spells, as laid, against the original's.
+        let spell_tally = |row: &mut (usize, usize, usize, usize, usize),
+                           key: (i64, i32, i32),
+                           laid: &[crate::frame::slots::Slot]| {
+            let mut ours: Vec<CellAdd> = laid
+                .iter()
+                .filter(|c| c.option == OPTION_SPELL)
+                .map(|c| (c.option, c.ty, c.disable, c.grid))
+                .collect();
+            ours.sort_unstable();
+            let theirs = spell_cells.get(&key).cloned().unwrap_or_default();
+            row.1 += 1;
+            row.0 += usize::from(theirs == ours);
+            row.2 += theirs.iter().filter(|x| ours.contains(x)).count();
+            row.3 += theirs.len();
+            row.4 += ours.len();
+            if theirs != ours {
+                println!("SPELL CELLS {key:?}: theirs {theirs:?}, ours {ours:?}");
+            }
+        };
         let mut group_row = (0, 0, 0, 0, 0);
         let mut units_row = (0, 0, 0, 0, 0);
         let mut units_frame = None;
@@ -13152,8 +13215,9 @@ pub(crate) mod tests {
                         })
                         .collect();
                     let ours: Vec<CellAdd> =
-                        crate::frame::slots::group_arm(sim, *gw as sim::Player, &ids)
+                        crate::frame::slots::group_arm(sim, &art, *gw as sim::Player, &ids)
                             .iter()
+                            .filter(|c| c.option != OPTION_SPELL)
                             .map(|c| (c.option, c.ty, c.disable, c.grid))
                             .collect();
                     group_row.1 += 1;
@@ -13175,11 +13239,13 @@ pub(crate) mod tests {
                         o: *uo as i16,
                     };
                     let laid = crate::frame::slots::place(
-                        &crate::frame::slots::unit_arm(sim, *uw as sim::Player, &[id]),
+                        &crate::frame::slots::unit_arm(sim, &art, *uw as sim::Player, &[id]),
                         (5, 4),
                     );
+                    spell_tally(&mut spell_row, (*frame, *uw, *uo), &laid);
                     let mut ours: Vec<_> = laid
                         .iter()
+                        .filter(|c| c.option != OPTION_SPELL)
                         .map(|c| (c.option, c.ty, c.disable, c.grid))
                         .collect();
                     ours.sort_unstable();
@@ -13313,11 +13379,13 @@ pub(crate) mod tests {
                 o: *object as i16,
             };
             let laid = crate::frame::slots::place(
-                &crate::frame::slots::unit_arm(sim, *who as sim::Player, &[id]),
+                &crate::frame::slots::unit_arm(sim, &art, *who as sim::Player, &[id]),
                 (5, 4),
             );
+            spell_tally(&mut spell_row, (*frame, *who, *object), &laid);
             let mut ours_cells: Vec<_> = laid
                 .iter()
+                .filter(|c| c.option != OPTION_SPELL)
                 .map(|c| (c.option, c.ty, c.disable, c.grid))
                 .collect();
             ours_cells.sort_unstable();
@@ -13488,6 +13556,8 @@ pub(crate) mod tests {
         assert_eq!(units_row, HUD_UNIT_CELLS);
         println!("HUD_GROUP_CELLS {group_row:?}");
         assert_eq!(group_row, HUD_GROUP_CELLS);
+        println!("HUD_SPELL_CELLS {spell_row:?}");
+        assert_eq!(spell_row, HUD_SPELL_CELLS);
         println!("HUD_STANDARD_CELLS_ROUTED {cells_routed:?}");
         assert_eq!(cells_row, HUD_STANDARD_CELLS);
         assert_eq!(cells_routed, HUD_STANDARD_CELLS_ROUTED);
