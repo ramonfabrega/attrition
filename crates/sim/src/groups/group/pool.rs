@@ -299,9 +299,23 @@ impl Sim {
         // where a second copy in a `Pushed` entry left the army's at 6, 2
         // and (0, 0). So no entry names the slot, and the group's handle is
         // the army's seat.
+        //
+        // **An army's group `Group::kill` emptied is the same record**
+        // (item 4906, `docs/RECGAME.md` §9.5): `clear(-1)` writes its `army`
+        // −1, so `Army::normalize@006f9b50`'s `remove_group` (which asks the
+        // record to name the army) leaves it on the army's list with the
+        // recount at 0, and `get_open_slot` hands the slot out. The repair
+        // file's who=1 army 1 loses its Bowmen to `WOUND_FRAME`'s push on
+        // 6920; on 6993 `1/30`–`1/32` are pushed onto its slot 1, and the
+        // army's join on 6994 finds them listed and writes nothing:
+        // run1914's record 65 keeps `stamp` 6993, where a second copy here
+        // took the join's `Group::add` and read 6994.
         let w = g.who as usize;
         if let Some(i) = self.ai.armies[w].list.iter().position(|a| {
-            a.valid && a.num_units != 0 && a.group.pool == Some(pool) && a.units.is_empty()
+            a.valid
+                && (a.num_units != 0 || a.group.unlinked)
+                && a.group.pool == Some(pool)
+                && a.units.is_empty()
         }) {
             if let Some(e) = slot {
                 let x = &mut self.orders.pushed[e];
