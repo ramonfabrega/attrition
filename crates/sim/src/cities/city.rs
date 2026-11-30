@@ -619,84 +619,26 @@ impl Sim {
         }
     }
 
-    /// `Leader::defeat(type, by, 0)@006ecb00` → `defeat_by`: the captor stamp
-    /// ([`Sim::defeat_by_stamp`], §10.2), then for a live leader the type and
-    /// the captor arm (cities to the captor or a live allied founder, its
-    /// trainers in the captor's cities too, the rest die). SEAM: the arm waits
-    /// behind the guard, and a captor that is the loser takes none.
+    /// `Leader::defeat(type, by, 0)@006ecb00` → `defeat_by@006d1c80`: the
+    /// captor stamp ([`Sim::defeat_by_stamp`], §10.2) and, when it stamped with
+    /// a captor under any elimination but 3, the captor arm (cities to the
+    /// captor or a live allied founder, then the building walk: a fort, a
+    /// Tower, a Lookout and a city centre stand, a trainer in the captor's
+    /// cities is handed over, the rest die) — **all ahead of the defeated
+    /// guard** (item 4867, `docs/LEADERS.md` §10.3). So the last city's
+    /// capture re-enters through `lost_a_city` and its `defeat(0)` writes the
+    /// type and the tail; the outer call then returns at the guard. SEAM: a
+    /// captor that is the loser takes none.
     pub fn defeat(&mut self, who: Player, ty: i32, by: Option<Player>) {
         let fresh = self.defeat_by_stamp(who, by);
+        let by = by.filter(|&b| fresh && b != who && self.ai.lobby.elimination != 3);
+        self.defeat_captor_arm(who, by);
         if self.leaders.defeated[who as usize] {
             return;
         }
         self.leaders.defeated[who as usize] = true;
         self.note_defeat_type(who, ty);
         self.armies_leader_defeated(who);
-        let by = by.filter(|&b| fresh && b != who);
-        if let Some(by) = by {
-            for c in 0..self.cities.cities.len() {
-                if !self.cities.cities[c].alive || self.cities.cities[c].owner != who {
-                    continue;
-                }
-                let founder = self.cities.cities[c].founder;
-                let race = self.cities.cities[c].race;
-                let taker = if founder != who
-                    && founder != by
-                    && self.is_ally(by, founder)
-                    && !self.leaders.defeated[founder as usize]
-                {
-                    founder
-                } else if let Some(r) = race
-                    && r != who
-                    && r != by
-                    && self.is_ally(by, r)
-                    && !self.leaders.defeated[r as usize]
-                {
-                    r
-                } else {
-                    by
-                };
-                self.capture_city(taker, c, who);
-            }
-        }
-        // `defeat_by@006d1c80`'s walk, captor arm only; an active centre is the capture's (§10.3).
-        for b in (0..self.buildings.len()).take_while(|_| by.is_some()) {
-            if !self.buildings[b].alive || self.buildings[b].owner != who {
-                continue;
-            }
-            if !self.buildings[b].active {
-                self.die_building(b);
-                continue;
-            }
-            if self.building_is_city(b) {
-                continue;
-            }
-            let trainer = self.buildings[b].ty.is_some_and(|t| {
-                matches!(
-                    self.tables.build_types[t].ident,
-                    Ident::Barracks
-                        | Ident::Stable
-                        | Ident::AutoPlant
-                        | Ident::SiegeFactory
-                        | Ident::Factory
-                        | Ident::Dock
-                        | Ident::Airbase
-                )
-            });
-            if let Some(by) = by
-                && trainer
-                && self.find_city_at(by, self.buildings[b].pos, None).is_some()
-                && let Some(n) = self.swap_team(b, by)
-            {
-                self.activate(n, false, false);
-                // `Leader::defeat_by@006d1c80:195` closes the old half with
-                // reason 0, which flags its cell.
-                self.mark_closed_cell(b);
-                self.close_building(b, true);
-                continue;
-            }
-            self.die_building(b);
-        }
         for u in 0..self.units.len() {
             if self.units[u].owner == who {
                 self.clear_orders(u);
