@@ -32,9 +32,10 @@
 //! both sides: their closing blocks lose the held orders and the walker's
 //! step (2601's `0/1`..`0/7`, run80's 24001, run82's shutdown tear).
 //!
-//! SEAM: the building loop's `Build::clean_queue` on each active building
-//! (a refund; no closing dump on disk holds a quitter's queue), the
-//! achievement event, the messages and the tribute arm for allies
+//! The building loop's `Build::clean_queue(0)` on each building, no
+//! refund, is carried since item 4875 ([`Sim::defeat_clean_queues`]).
+//!
+//! SEAM: the achievement event, the messages and the tribute arm for allies
 //! (`semaphore & 0x44 == 4`). `Game::check_victory` is carried since item
 //! 4189 ([`Sim::check_victory`]).
 
@@ -75,6 +76,8 @@ impl Sim {
         self.leaders.defeated[who as usize] = true;
         self.note_defeat_type(who, ty);
         self.armies_leader_defeated(who);
+        // The building walk: every queue cleaned with no refund (item 4875).
+        self.defeat_clean_queues(who);
         for u in 0..self.units.len() {
             if self.units[u].owner != who || !self.units[u].alive() {
                 continue;
