@@ -544,9 +544,17 @@ impl Sim {
         // a pack cast (`is_packing`) has that order lifted off the list,
         // the rest cleared, and the cast put back
         // ([`Self::clear_keeping_pack`]).
+        //
+        // **A stabled member is cleared too** (item 4874, `docs/GROUPS.md`
+        // §6.5): the test at `00704990:395`–`405` clears whenever the army
+        // hurries (`local_44`), city or none, so a siege, supply or hero
+        // member a hurrying army stables has its orders killed here, ahead
+        // of `compute_form` at `:460` — and its leader's dying group move
+        // hands its mirror back before the layout reads it, not inside
+        // `stable_in_city`'s add after it. Only `Skip` is left alone.
         if queue == QueuePos::New {
             for (&u, p) in g.list.iter().zip(&plan) {
-                if *p == Member::Move && !self.clear_keeping_pack(u) {
+                if *p != Member::Skip && !self.clear_keeping_pack(u) {
                     self.clear_orders(u);
                 }
             }
