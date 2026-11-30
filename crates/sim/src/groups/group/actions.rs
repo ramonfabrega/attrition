@@ -529,6 +529,12 @@ impl Sim {
             }
         };
         let plan: Vec<Member> = g.list.iter().map(|&u| decide(self, u)).collect();
+        if std::env::var("RON_PROBE_4874").is_ok() && self.frame == 8940 && g.who == 2 {
+            for &u in &g.list {
+                let t = self.units[u].ty.map(|t| &self.tables.unit_types[t]);
+                eprintln!("PROBE4874 member {}/{} TI {:?} kind {:?} siege {} supply {} hero {}", self.units[u].owner, self.units[u].index, t.map(|t| t.type_index), t.map(|t| t.kind), self.is_siege_unit(u), self.is_supply_unit(u), self.is_hero_unit(u));
+            }
+        }
 
         // §6.6's `QUEUE_NEW` clear, and **it runs before the layout**: the
         // loop at `70524f` clears every member's orders, and its
