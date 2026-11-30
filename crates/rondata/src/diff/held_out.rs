@@ -21937,6 +21937,9 @@ pub(crate) const SEVENTH: Battery = Battery {
 
 /// **The eighth's scores as found** (item 4886), row for row with
 /// [`HELD_OUT_EIGHTH`], each pinned once from its take (`run1901 + k`).
+/// The original ended rows 38, 78 and 158 early (on 4,770, 4,276 and
+/// 5,632). Runs 1902 and 1903 played on the pool's lane 2, the rest on
+/// lane 1; every take's logged lobby is the declared one.
 #[cfg(test)]
 pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
     // run1901
@@ -21953,19 +21956,190 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         },
         moved: None,
     }),
-    None,
-    None,
-    None,
-    None,
-    None,
-    None,
-    None,
+    // run1902
+    // row 38, as found 2026-11-30: 1 line whole; units 3,181 of 4,771, first 3181; builds 3,243 of
+    // 4,771, first 3243; ammo 3,708 of 4,771, first 3708; deaths 3,991 of 4,771, first 3991; groups
+    // 3,190 of 4,771, first 3190; guys 3,181 of 4,771, first 3181; leaders 3,297 of 4,771, first
+    // 3290; cities 3,361 of 4,771, first 3361; items 4,769 of 4,771, first 3654; goods 3,303 of
+    // 4,771, first 3276; world 3,181 of 4,771, first 3181; first parting 3181; ours ends on 4671.
+    Some(FirstScore {
+        last: Some(4770),
+        found: Score {
+            states: 4771,
+            agreed: [
+                3181, 3243, 4771, 3708, 3991, 3190, 3181, 3297, 3361, 4769, 3303, 3181,
+            ],
+            first: &[
+                ("units", (3181, Some(2136162290), 1634287424)),
+                ("builds", (3243, Some(381959511), 3429187359)),
+                ("ammo", (3708, Some(3646688337), 1)),
+                ("deaths", (3991, Some(2586447202), 1)),
+                ("groups", (3190, Some(1071638048), 785770236)),
+                ("guys", (3181, Some(3505128936), 3195602577)),
+                ("leaders", (3290, Some(4070034027), 1799473831)),
+                ("cities", (3361, Some(832063277), 890390320)),
+                ("items", (3654, Some(2649622211), 707658547)),
+                ("goods", (3276, Some(4122407436), 278262290)),
+                ("world", (3181, Some(2623624377), 3903804627)),
+            ],
+            over: Some(4671),
+        },
+        moved: None,
+    }),
+    // run1903
+    // row 58, as found 2026-11-30: 1 line whole; units 4,178 of 12,001, first 4178; builds 4,177 of
+    // 12,001, first 4177; ammo 4,183 of 12,001, first 4183; deaths 4,375 of 12,001, first 4375;
+    // groups 4,216 of 12,001, first 4195; guys 4,178 of 12,001, first 4178; leaders 4,177 of
+    // 12,001, first 4177; cities 4,336 of 12,001, first 4257; items 4,698 of 12,001, first 4285;
+    // goods 5,058 of 12,001, first 4848; world 4,177 of 12,001, first 4177; first parting 4177.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 12001,
+            agreed: [
+                4178, 4177, 12001, 4183, 4375, 4216, 4178, 4177, 4336, 4698, 5058, 4177,
+            ],
+            first: &[
+                ("units", (4178, Some(2235582081), 3703452934)),
+                ("builds", (4177, Some(3711928662), 3801112303)),
+                ("ammo", (4183, Some(4091418500), 1112673031)),
+                ("deaths", (4375, Some(4016179784), 1559172815)),
+                ("groups", (4195, Some(1403614820), 3296425573)),
+                ("guys", (4178, Some(2424571485), 4181394836)),
+                ("leaders", (4177, Some(3242333152), 560993516)),
+                ("cities", (4257, Some(2603699632), 1694518768)),
+                ("items", (4285, Some(3080601355), 649804376)),
+                ("goods", (4848, Some(3315955490), 3295770400)),
+                ("world", (4177, Some(3114691357), 190996028)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1904
+    // row 78, as found 2026-11-30: 1 line whole; units 3,601 of 4,277, first 3601; builds 3,609 of
+    // 4,277, first 3605; ammo 3,607 of 4,277, first 3604; deaths 3,630 of 4,277, first 3630; groups
+    // 3,601 of 4,277, first 3601; guys 3,601 of 4,277, first 3601; leaders 3,601 of 4,277, first
+    // 3601; cities 3,601 of 4,277, first 3601; items 3,937 of 4,277, first 3937; goods 3,952 of
+    // 4,277, first 3952; world 3,602 of 4,277, first 3602; first parting 3601; ours ends on 4259.
+    Some(FirstScore {
+        last: Some(4276),
+        found: Score {
+            states: 4277,
+            agreed: [
+                3601, 3609, 4277, 3607, 3630, 3601, 3601, 3601, 3601, 3937, 3952, 3602,
+            ],
+            first: &[
+                ("units", (3601, Some(2646617223), 957896823)),
+                ("builds", (3605, Some(186387219), 1919552274)),
+                ("ammo", (3604, Some(256970328), 3311406227)),
+                ("deaths", (3630, Some(3913095562), 3917486475)),
+                ("groups", (3601, Some(644511339), 2875618514)),
+                ("guys", (3601, Some(1079130590), 590428000)),
+                ("leaders", (3601, Some(2022196082), 3851764592)),
+                ("cities", (3601, Some(1624588955), 1624523419)),
+                ("items", (3937, Some(1803495933), 1826564609)),
+                ("goods", (3952, Some(2086573344), 2207683876)),
+                ("world", (3602, Some(1055260432), 2530409904)),
+            ],
+            over: Some(4259),
+        },
+        moved: None,
+    }),
+    // run1905
+    // row 98, as found 2026-11-30: 1 line whole; units 3,106 of 12,001, first 3106; builds 3,545 of
+    // 12,001, first 3538; ammo 4,734 of 12,001, first 3052; deaths 3,617 of 12,001, first 3522;
+    // groups 3,552 of 12,001, first 3552; guys 3,502 of 12,001, first 3244; leaders 3,520 of
+    // 12,001, first 3106; cities 3,941 of 12,001, first 3801; items 4,199 of 12,001, first 4088;
+    // goods 4,450 of 12,001, first 4066; world 3,504 of 12,001, first 3503; first parting 3052.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 12001,
+            agreed: [
+                3106, 3545, 12001, 4734, 3617, 3552, 3502, 3520, 3941, 4199, 4450, 3504,
+            ],
+            first: &[
+                ("units", (3106, Some(2902524507), 1774190505)),
+                ("builds", (3538, Some(2356404285), 2722357721)),
+                ("ammo", (3052, Some(933441605), 2748002407)),
+                ("deaths", (3522, Some(627506752), 683802135)),
+                ("groups", (3552, Some(4037993646), 888068189)),
+                ("guys", (3244, Some(2821212102), 1505380326)),
+                ("leaders", (3106, Some(2240835241), 1295871663)),
+                ("cities", (3801, Some(736209), 247675875)),
+                ("items", (4088, Some(496121340), 519190016)),
+                ("goods", (4066, Some(3847918911), 3746993466)),
+                ("world", (3503, Some(4119941164), 4157558828)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1906
+    // row 118, as found 2026-11-30: 12 lines whole; 12,001 of 12,001 states.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 12001,
+            agreed: [
+                12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1907
+    // row 138, as found 2026-11-30: 2 lines whole; units 10,235 of 12,001, first 10235; builds 10,240
+    // of 12,001, first 10240; ammo 10,369 of 12,001, first 10237; deaths 10,287 of 12,001, first
+    // 10287; groups 10,235 of 12,001, first 10235; guys 10,235 of 12,001, first 10235; leaders
+    // 10,240 of 12,001, first 10236; cities 10,632 of 12,001, first 10632; goods 10,918 of 12,001,
+    // first 10918; world 10,235 of 12,001, first 10235; first parting 10235.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 12001,
+            agreed: [
+                10235, 10240, 12001, 10369, 10287, 10235, 10235, 10240, 10632, 12001, 10918, 10235,
+            ],
+            first: &[
+                ("units", (10235, Some(3193448190), 984911507)),
+                ("builds", (10240, Some(3040101008), 2180202683)),
+                ("ammo", (10237, Some(983271332), 1713735606)),
+                ("deaths", (10287, Some(65929189), 231737970)),
+                ("groups", (10235, Some(169358357), 2584754193)),
+                ("guys", (10235, Some(1367256684), 2481302743)),
+                ("leaders", (10236, Some(1537839729), 2645267059)),
+                ("cities", (10632, Some(3084467677), 2716417440)),
+                ("goods", (10918, Some(1244566770), 1140757742)),
+                ("world", (10235, Some(1215457879), 35286064)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1908
+    // row 158, as found 2026-11-30: 12 lines whole to the original's end; 5,633 of 5,633 states.
+    Some(FirstScore {
+        last: Some(5632),
+        found: Score {
+            states: 5633,
+            agreed: [
+                5633, 5633, 5633, 5633, 5633, 5633, 5633, 5633, 5633, 5633, 5633, 5633,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
 ];
 
 /// The eighth battery's line: games whole of the eight, and games taken.
-/// As found: row 18 whole to 12,000, one taken.
+/// As found: rows 18 and 118 whole to 12,000 and row 158 to the
+/// original's end 5,632, eight taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (1, 1);
+pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (3, 8);
 
 /// The eighth battery (item 4886): the seventh's rows shifted by ten, its
 /// seats, team and length, the human ordering every 600 frames to 11,400
