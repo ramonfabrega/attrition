@@ -238,12 +238,12 @@ impl Sim {
     /// oil, and theirs stands it on the patch's cell north of it.
     pub fn snap_center_placed(&self, ty: usize, pos: Pos, who: Option<Player>) -> Pos {
         let types = &self.tables.build_types;
-        let pos = if build::is(types, ty, Ident::OilWell) || build::is(types, ty, Ident::OilPlatform)
-        {
-            self.snap_to_oil(pos, who)
-        } else {
-            pos
-        };
+        let pos =
+            if build::is(types, ty, Ident::OilWell) || build::is(types, ty, Ident::OilPlatform) {
+                self.snap_to_oil(pos, who)
+            } else {
+                pos
+            };
         let gatherer = who.is_some()
             && (build::is(types, ty, Ident::Mine) || build::is(types, ty, Ident::Woodcutter));
         if build::is_dock(types, ty) || gatherer {

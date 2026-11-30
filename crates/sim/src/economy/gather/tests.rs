@@ -827,7 +827,11 @@ fn an_oil_well_snaps_to_the_oil_cell_under_it_or_a_seen_one_beside_it() {
     // North (`move_x/y[2]`) and north-west (`[1]`) hold oil, unseen.
     oil(&mut s, 5, 4);
     oil(&mut s, 4, 4);
-    assert_eq!(s.snap_center_placed(well, asked, Some(0)), plain, "unseen oil");
+    assert_eq!(
+        s.snap_center_placed(well, asked, Some(0)),
+        plain,
+        "unseen oil"
+    );
     see(&mut s, 5, 4);
     assert_eq!(
         s.snap_center_placed(well, asked, Some(0)),
