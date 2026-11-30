@@ -5422,6 +5422,44 @@ fn the_marines_boat_takes_its_hits_and_its_speed() {
     assert_eq!(sim.type_speed(0, hop), speed, "the type's own is unmoved");
 }
 
+/// **A reused number keeps its dead occupant's `trench_angle`** (item 4907,
+/// `docs/CHECKSUM.md` §23.16): `UnitData +0x5c` is zeroed by the
+/// constructor alone, so the Transport Galleon that took run1325c's `1/48`
+/// reads the angle its Marines predecessor dug in at. A fresh number reads 0.
+#[test]
+fn a_reused_number_keeps_its_dead_occupants_trench_angle() {
+    let mut sim = skirmish(4);
+    let citizen = sim.add_unit_type(citizen_type());
+    let a = sim.init_unit(0, citizen, centre_of(Cell::new(5, 5)));
+    let o = sim.units[a].index;
+    sim.units[a].combat.trench_angle = crate::movement::Angle(0x6f77_0000);
+    sim.units[a].health = 0;
+    let b = sim.init_unit(0, citizen, centre_of(Cell::new(9, 9)));
+    assert_eq!(sim.units[b].index, o, "the next unit takes the dead number");
+    assert_eq!(sim.units[b].combat.trench_angle.0, 0x6f77_0000);
+    let c = sim.init_unit(0, citizen, centre_of(Cell::new(12, 12)));
+    assert_ne!(sim.units[c].index, o);
+    assert_eq!(sim.units[c].combat.trench_angle.0, 0, "a fresh number");
+}
+
+/// **The `resource` cheat raises no economy flag** (item 4907,
+/// `docs/CHECKSUM.md` §23.16): `ConsoleWin::run_cmd`'s case writes the
+/// buckets and prints, and `calc_gather`'s `gather_stamp` waits for the
+/// grid. run1469's who 2, given its goods on 602, reads 566 on 627.
+#[test]
+fn the_resource_cheat_raises_no_economy_flag() {
+    let mut sim = skirmish(4);
+    sim.economy.ledgers[1].dirty = false;
+    let before = sim.economy.ledgers[1].bucket[0];
+    sim.cheat_resource(1, Some(0), 100);
+    assert_eq!(
+        sim.economy.ledgers[1].bucket[0],
+        before + 100,
+        "the bucket moves"
+    );
+    assert!(!sim.economy.ledgers[1].dirty, "and nothing else");
+}
+
 /// **A reused number walks its dead occupant's figure allocation** (item
 /// 4451, `docs/CHECKSUM.md` §23.10): `Unit::init@00612100:472`–`484` grows
 /// `UnitData::guys.size` to the new crew only when the crew is larger, and
