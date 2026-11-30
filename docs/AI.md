@@ -37037,7 +37037,8 @@ read 110 in ours and 126 in theirs, 55 parting. The disk could not answer this: 
 and the stride's 3501 and 3601 bracket the first unit parting. The window's first parted rows, in order:
 - **Standing from 3495**: the families §372 names; who=1's wealth and oil buckets (16428 against 16481 and 15334
   against 15387); the Airbase `1/2030`'s **Strategic Bombers (305)** at `queue[0..1].cost` 110 and 120 against 100
-  and 110 (parked 3755a).
+  and 110 (parked 3755a; answered by item 4902: an American Bomber line's ramp count takes one off per Airbase,
+  `LeaderData::get_support_count`'s tail, `docs/COSTS.md` "The ramp").
 - **3587, the first parted round**: who=1's **Armored Cavalry `1/16`** (TI 220, `ARMOREDCAVALRY`, land; on an
   `ATTACKTOORDER`) launches `ammo[0]` from its own square, (6418, 32805) at `sz` 171, in ours. In theirs it launches
   from (6307, 32645) at 309. `total_time` reads 6 against 5.
@@ -37061,7 +37062,7 @@ shrink, and nothing new parts in them:
 - **Great Sahara American Industrial**: run1338b 76 → 59, run1356 78 → 76. §348's Biplanes now agree. Theirs' 90 is
   20 % before the ramp, as §372 read it, so **parked 3669a is answered**.
 - **Great Sahara American Modern**: run1151b 72 → 57, run1151c 76 → 59, run1163 79 → 62. The fighters agree; the
-  Bomber (304) does not (3755a).
+  Bomber (304) does not (3755a; answered by item 4902, above).
 
 **The booking for the next item**: the word **3653**, ours 10 draws against theirs' 11, index 2, ours'
 `Guy::inc_time+0x271` against theirs' `Unit::do_idle+0x7d`. The state parts first on **3587**, `1/16`'s round launch
