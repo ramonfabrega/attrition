@@ -704,6 +704,10 @@ impl Sim {
     /// `Unit::add_to_army`: pick an army, or seed one at the nearest
     /// friendly city, and join it. Returns the slot.
     pub fn add_to_army(&mut self, u: usize) -> Option<usize> {
+        if std::env::var("RON_PROBE_4906").is_ok() && self.units[u].owner == 1 && (6985..=6998).contains(&self.frame) {
+            let a = &self.ai.armies[1].list[1];
+            eprintln!("probe4906 add_to_army f{} u{} gp{:?} army_of{:?} a1 pool{:?} unl{} units{:?} nu{} rec{:?}", self.frame, u, self.units[u].group_ptr, self.army_of(u), a.group.pool, a.group.unlinked, a.units, a.num_units, self.army_pool_record(1, 1));
+        }
         if let Some(s) = self.army_of(u) {
             return Some(s);
         }
