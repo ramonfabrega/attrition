@@ -619,7 +619,9 @@ impl Sim {
                         && bd.city.is_some_and(|c| {
                             self.cities.cities[c].race == Some(self.owner_of(attacker))
                         }),
-                    z: self.world.object_z(bd.pos.tile()),
+                    // The building's own stored `z` (`+0xc`), see
+                    // [`Self::attacker_side`].
+                    z: bd.z,
                     tile_owned_by_attacker: self
                         .world
                         .owner_at(bd.pos)
@@ -634,10 +636,20 @@ impl Sim {
     /// The side an object presents as an **attacker**.
     pub(super) fn attacker_side(&self, o: Obj) -> Side {
         match o {
+            // **Step 23 reads each object's stored `z`** (`ObjectData
+            // +0xc`): `get_damage@00644130:405`–`:407` takes `this +0xc`
+            // and the target's `+0xc`, never the ground under either. A
+            // building keeps the height it was placed at
+            // ([`crate::Building::z`]), so a later terraform under
+            // it leaves its height bonus where it was (item 4882,
+            // `docs/RECGAME.md` §14.4): row 88's tower `2/2014` stands at
+            // 130 on tile ground 98, and its arrow on the Supply Wagon
+            // `1/181` (z 35) on 11991 takes the bonus's one point, 31
+            // where the ground's 63 gave 30.
             Obj::Unit(i) => Side {
                 unit: true,
                 captain: self.units[i].combat.captain,
-                z: self.world.object_z(self.units[i].pos.tile()),
+                z: self.unit_stored_z(i),
                 object_attack: Some(self.object_attack(o)),
                 ..Side::default()
             },
@@ -649,7 +661,7 @@ impl Sim {
                 building: true,
                 build_proper: true,
                 captain: crate::core::flag_reads::object_get_captain(self.buildings[b].index),
-                z: self.world.object_z(self.buildings[b].pos.tile()),
+                z: self.buildings[b].z,
                 object_attack: Some(self.object_attack(o)),
                 ..Side::default()
             },
