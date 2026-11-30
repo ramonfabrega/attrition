@@ -546,6 +546,8 @@ impl Sim {
                     self.army_normalize(who, a);
                 }
             }
+            // The slot is one record, the army's (item 4906).
+            self.retire_pushed_on(who, s);
             // `Army::add_group` writes the record's `army` back.
             self.ai.armies[w].list[slot].adopted = false;
             self.ai.armies[w].list[slot].group = if equal {
@@ -607,6 +609,9 @@ impl Sim {
             .valid()
             .find(|(_, a)| a.group.pool == Some(s) && a.units.contains(&u))
             .filter(|(_, a)| !a.adopted)
+            // `get_army` reads the record's `army` only when `>= 0` (item
+            // 4906, `docs/RECGAME.md` §9.5): a `kill`-emptied link is none.
+            .filter(|(_, a)| !a.group.unlinked)
             .map(|(s, _)| s)
     } // absorbs Army::member
 

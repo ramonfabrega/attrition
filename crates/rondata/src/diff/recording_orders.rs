@@ -591,14 +591,22 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
         // Item 4904: the arms prefix's `form` leaf built (above), groups
         // 6,861 -> 6,922; next parting groups on 6921, the frame after
         // `WOUND_FRAME`'s `play` 1 attack on the Capital, ours 1691220820
-        // against 2342517245. No ranges take holds it; `adler_solve.py
-        // --rcx` names no one-byte or revert fit.
+        // against 2342517245.
+        //
+        // Item 4906 (run1914, the repair file's groups ranges to 8,500):
+        // record 65, who=1 army 1's slot, read `num` 3, `stamp` 6079 on
+        // 6921 where the original's reads `num` 0, `stamp` 6920 — a second
+        // copy of the slot (a `Pushed` entry beside the army's group) kept
+        // the three Bowmen the attack's push killed out of the army's. Built
+        // as one record per slot through the join, the kill, the push onto
+        // the emptied slot (6994: `stamp` 6993), `get_army`'s link test
+        // (6995: `role` 1379328, `speed` 26) and `send_here`'s relink
+        // (7163: `army` 1); 0 ranges differ on 6000..=8500. Groups 6,922 ->
+        // 8,501, whole; the file is whole.
         moved: Some(Score {
             states: 8501,
-            agreed: [
-                8501, 8501, 8501, 8501, 8501, 6922, 8501, 8501, 8501, 8501, 8501, 8501,
-            ],
-            first: &[("groups", (6921, Some(1691220820), 2342517245))],
+            agreed: [8501; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -607,7 +615,7 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
 /// **Orders parity: whole of taken** — the files whole on every line and
 /// state of their window, and the files taken with the sums hook.
 #[cfg(test)]
-pub(crate) const ORDERS_LINE: (usize, usize) = (26, 27);
+pub(crate) const ORDERS_LINE: (usize, usize) = (27, 27);
 
 #[cfg(test)]
 use super::held_out::{First, FirstScore, Score, held_verdict, whole_now};
