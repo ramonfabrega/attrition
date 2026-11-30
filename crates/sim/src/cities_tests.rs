@@ -5448,6 +5448,95 @@ fn angkor_wat_takes_a_quarter_off_a_barracks_stable_or_auto_plant_unit() {
     assert_eq!(paid, [60, 60, 60, 80], "80 less a quarter, the train arm");
 }
 
+/// **An American leader's Bomber line counts one fewer per Airbase**
+/// (`LeaderData::get_support_count@006da110:40`–`:55`, item 4902,
+/// `docs/COSTS.md` "The ramp"): a type of the Bomber's lineage
+/// (`is(0x130, 0)`) takes `AMERICANS_FREE_BOMBER` off its by-type count for
+/// each Airbase, floored at 0, and only for an American. run1164's who=1
+/// queues a Bomber at each of three Airbases for 100, 105 and 110 wealth
+/// and oil; counting all three, this crate charged 115, 120 and 125.
+///
+/// Made to fail once with the subtraction removed (`tools/mutate.py`).
+#[test]
+fn an_american_bomber_counts_one_fewer_per_airbase() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let mut tree = tech::TechTree::new();
+    while tree.types.len() < 0x130 {
+        tree.add(tech::TypeDef::building("pad"));
+    }
+    let bomber_t = tree.add(tech::TypeDef::unit("BOMBER", tech::UnitTraits::default()));
+    let strategic_t = tree.add(tech::TypeDef::unit(
+        "STRATEGIC",
+        tech::UnitTraits::default(),
+    ));
+    tree.types[strategic_t].from = Some(bomber_t);
+    let fighter_t = tree.add(tech::TypeDef::unit("FIGHTER", tech::UnitTraits::default()));
+    while tree.types.len() < 0x1bf {
+        tree.add(tech::TypeDef::building("pad"));
+    }
+    let airbase_t = tree.add(tech::TypeDef::building("AIRBASE"));
+    assert_eq!(
+        (bomber_t, strategic_t, airbase_t),
+        (0x130, 0x131, crate::ids::ty::AIRBASE)
+    );
+    sim.set_tech_tree(tree);
+    let mut a = bt(Ident::Barracks, None, "ean", 4, 4, 420, 1200, 0);
+    a.ident = Ident::default();
+    a.tree = Some(airbase_t);
+    let airbase = sim.add_build_type(a);
+    let (wealth, oil) = (economy::Resource::Wealth, economy::Resource::Oil);
+    let unit = |sim: &mut Sim, tree: tech::TypeId| {
+        let mut u = citizen_type(t.village);
+        u.tree = Some(tree);
+        u.price = crate::economy::cost::Price {
+            class: crate::economy::cost::RampClass::Military,
+            pop: 1,
+            ..crate::economy::cost::Price::free()
+                .with_base(wealth, 11)
+                .with_base(oil, 11)
+                .with_support(wealth, 5)
+                .with_support(oil, 5)
+        };
+        sim.add_unit_type(u)
+    };
+    let tys = [
+        unit(&mut sim, bomber_t),
+        unit(&mut sim, strategic_t),
+        unit(&mut sim, fighter_t),
+    ];
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    for &l in &[bomber_t, strategic_t, fighter_t] {
+        sim.tech[0].tech[l] = true;
+    }
+    for &ty in &tys {
+        sim.roster.muster[0].queued_by_type[ty] = 3;
+    }
+    let paid = |sim: &Sim| -> Vec<i32> {
+        tys.iter()
+            .map(|&ty| sim.price_of(0, ty)[wealth.index()])
+            .collect()
+    };
+    // 110 and three counted at 5 each; no Airbase, so nothing comes off.
+    sim.tech[0].power = Some(crate::cities::nations::power::AMERICANS);
+    assert_eq!(paid(&sim), [125, 125, 125], "no Airbase stands");
+    for x in [25, 40] {
+        let b = sim.place_building(0, airbase, tile_pos(x, 25)).unwrap();
+        finish(&mut sim, b);
+    }
+    assert_eq!(sim.american_free_bombers(0, tys[0]), Some(2));
+    assert_eq!(sim.american_free_bombers(0, tys[2]), None, "not a bomber");
+    assert_eq!(
+        paid(&sim),
+        [115, 115, 125],
+        "two Airbases: the Bomber's line counts one, the fighter three"
+    );
+    sim.roster.muster[0].queued_by_type[tys[0]] = 1;
+    assert_eq!(paid(&sim)[0], 110, "floored at 0, never below");
+    sim.tech[0].power = None;
+    assert_eq!(paid(&sim)[1], 125, "not American");
+}
+
 #[test]
 fn a_garrisoned_city_is_emptied_rather_than_captured() {
     let mut sim = world_sim();

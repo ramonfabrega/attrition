@@ -1208,9 +1208,9 @@ against `SCORES_ORDERS`, the found column pinned once (from the gather on, on th
 | disbanded | run1882 | 7,001 | whole | whole |
 | auto-explored | run1883 | 7,501 | whole | whole |
 | picked | run1884 | 7,501 | whole | whole |
-| arms | run1885 | 7,501 | groups 6,861, first 6861 | the same |
-| transport | run1886 | 7,501 | groups 6,861, first 6861 | the same |
-| repair | run1887 | 8,501 | groups 6,861, first 6861 | the same |
+| arms | run1885 | 7,501 | groups 6,861, first 6861 | whole (4904) |
+| transport | run1886 | 7,501 | groups 6,861, first 6861 | whole (4904) |
+| repair | run1887 | 8,501 | groups 6,861, first 6861 | groups 6,922, first 6921 (4904) |
 
 **The follow's leaf** (6705, both files): the follow consumed on 6704
 gives slot 0's Scout `0/0` a `FOLLOW` of `1/0`. run1861's ranges on 6705:
@@ -1224,10 +1224,21 @@ guard's. Built (`checksum::units`, `FOLLOW_FIELDS`); 0 ranges differ on
 6703..=6706; the two files whole (`a_follow_walks_its_own_ten_bytes_then_its_flags_then_its_target`;
 the arm removed, both pins red).
 
-**The line: 24 of 27 whole, all taken** (`ORDERS_LINE`). The three that part share the arms
-prefix and its sums on groups at 6861. On 6860 the Move pick's ground order sends Citizen `0/1` to (5148, 30423)
-with `form` 0 and `width` 50 (`script::ARM_MOVE_FRAME`). run1888 holds that file's groups ranges to 7,500, and they name the leaf: on 6861, groups
-range 21, record 3, `form` is 9 on ours and 0 on theirs. It is open.
+**The Move pick's leaf** (6861, item 4904): on 6860 the Move pick's ground order sends Citizen `0/1` (`+0xaa` 9, a
+Citizen's `init_form`) to (5148, 30423) with `form` 0 and `width` 50 (`script::ARM_MOVE_FRAME`). run1888 holds the arms
+file's groups ranges to 7,500: on 6861, groups range 21, record 3, `form` ours 9, original 0, every other field
+agreeing. `CommandPackage::process_move_to@009497c0` hands the command's `form` and `width` bytes, sign extended, to
+`Group::action_move_to@0070fba0` and on to `action_move_near@00704990`, and `:346`–`357` take them unless `form` is 9
+or −1 (then `GroupData::get_form`, clamped up to 0) and `width` −1 (then `get_form_mod_option`). Ours took the −1 arm on
+every call. Built (`Sim::group_action_move_formed`, through the split and `QUEUE_FIRST` recursions as `:197`, `:201`
+and `:281` pass them; the replay's `input::group_move_to` passes the command's two bytes, the golden issuer lines −1);
+0 ranges differ on 6858..=7500; arms and transport whole
+(`a_move_s_own_form_and_width_stand_and_only_9_or_minus_1_take_the_group_s`).
+
+**The line: 26 of 27 whole, all taken** (`ORDERS_LINE`). Repair parts next on groups at 6921, ours 1691220820 against
+2342517245: the frame after `WOUND_FRAME`'s `play` 1 package, slot 1's three Bowmen `attack` on slot 0's Capital, which
+fills slot 1's record 64 (`list` 1 → 3). No ranges take holds the repair file, and `adler_solve.py --rcx` on run1887
+names no one-byte, drop or revert fit (its ten two-byte fits are −1 words of records the frame leaves alone).
 
 **Not established**: `oxx`, `whose`, `uid2` are the leader again here, as
 `Unit::add_follow_order@005e3f60` writes them; `do_follow`'s swap onto a

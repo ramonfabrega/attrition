@@ -449,7 +449,7 @@ start builder (`Setup::`), whose state the harness takes from the dump.
 | `LeaderData::can_see_borders@006d5f60` | 19 | not modelled | `006d5f60` |
 | `LeaderData::get_city_limit@006d6130` | 3 | carried at place.rs | `006d6130` |
 | `LeaderData::special_preq@006d7030` | 3 6 7 12 | modelled at tech.rs | `egyptian_wonders_early` |
-| `LeaderData::get_support_count@006da110` | 20 | carried at ai_units.rs | `006da110` |
+| `LeaderData::get_support_count@006da110` | 20 | carried at pricing.rs | `006da110` |
 | `LeaderData::get_ships_speed_upgrade@006da800` | 4 | carried at queue.rs | `006da800` |
 | `LeaderData::get_troops_speed_upgrade@006da850` | 4 | carried at tech.rs | `006da850` |
 | `LeaderData::get_vehicle_speed_upgrade@006da8a0` | 4 | carried at tech.rs | `006da8a0` |

@@ -981,11 +981,15 @@ impl Sim {
         // pay a ramp step for the ones ahead of them in the queue. The time
         // ramp reads only the first of the two arrays; see
         // `docs/PRODUCTION.md`.
+        let mut of_type = muster.by_type[ty]
+            + muster.queued_by_type[ty]
+            + self.worker_support(who, ty)
+            + self.nuke_ramp_extra(who, ty);
+        if let Some(free) = self.american_free_bombers(who, ty) {
+            of_type = (of_type - free).max(0);
+        }
         let counts = crate::economy::cost::Counts {
-            of_type: muster.by_type[ty]
-                + muster.queued_by_type[ty]
-                + self.worker_support(who, ty)
-                + self.nuke_ramp_extra(who, ty),
+            of_type,
             of_group: unit
                 .group
                 .map_or(0, |g| muster.by_group[g] + muster.queued_by_group[g]),
@@ -1011,6 +1015,40 @@ impl Sim {
             &holdings.discovered,
             &self.economy.redirects,
         )
+    }
+
+    /// **The American bomber's free count** (`LeaderData::get_support_count@006da110`'s
+    /// tail, the one caller `get_cost:543`'s by-type ramp): an American
+    /// leader (`has_tribe_bonus(0x14)`) counts a type of the Bomber's
+    /// lineage (`is(0x130, 0)`, the loose test) less `AMERICANS_FREE_BOMBER`
+    /// for each Airbase — `num_buildings[0x21]` plus `get_buildings` down
+    /// the Airbase's `to` line, so [`Sim::buildings_of_line`] — and never
+    /// below 0 (`None` off the arm, which floors nothing). The by-group arm returns ahead of it, so it sits on
+    /// `of_type` alone. run1164's three Airbases queue their Bombers at 100,
+    /// 105 and 110 wealth and oil in theirs where this crate, counting them
+    /// all, charged 115, 120 and 125 (item 4902, `docs/CHECKSUM.md` §23.16).
+    pub(crate) fn american_free_bombers(&self, who: Player, ty: usize) -> Option<i32> {
+        let free = self.tables.tuning.americans_free_bomber;
+        let bomber = self.tables.unit_types[ty].tree.is_some_and(|t| {
+            t == crate::ids::ty::BOMBER
+                || (t < self.tables.tech_tree.types.len()
+                    && self.tables.tech_tree.is(t, crate::ids::ty::BOMBER, false))
+        });
+        if !bomber
+            || !self.tech.get(who as usize).is_some_and(|p| {
+                self.tables.tech_tree.has_tribe_bonus(
+                    &self.tables.setup,
+                    p,
+                    crate::ai::tribe::AMERICANS,
+                )
+            })
+        {
+            return None;
+        }
+        let airbases = self
+            .build_record(crate::ids::ty::AIRBASE)
+            .map_or(0, |rec| self.buildings_of_line(who, rec));
+        Some(free * airbases)
     }
 
     /// The worker lines' extra term in `LeaderData::get_support_count`'s
