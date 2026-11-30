@@ -184,15 +184,28 @@ pub(crate) const RUN1814B_3294_HOIST: [usize; 6] = [677, 356, 545, 1182, 1309, 1
 /// (312,774) and the plain panel's line off under the art's (322,110).
 /// Item 4868: 322,110 → 367,470 and 620 → 597, the rows' still pixel for
 /// pixel: the city's four gathers, `DISBAND`, `STANCE` and `INFINITE`
-/// off beside the cells, their orders the keymap's default keys.
-pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [370_292, 367_470, 367_470, 598, 597, 597];
+/// off beside the cells, their orders the keymap's default keys. Item
+/// 4892: 367,470 → 367,654, the window on the frame the photograph drew
+/// ([`RUN1814B_DRAWN`]): its clock's tick and its goods' digits; the rows'
+/// still column stays 3295's.
+pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [370_292, 367_470, 367_654, 598, 597, 597];
+
+/// **`RUN1814B_DRAWN`** (item 4892; `docs/RENDERER.md` §6.28): the frame
+/// run1814b's photograph holds. Its line ran under `!ffwd 4`, where
+/// `Game::loop_render@005917e0` draws only the frames with `frame & 0xf ==
+/// 0`, and was paused on 3294: the last draw is 3280's. Ours on 3280 reads
+/// the photograph's clock (`00:03:38`) and goods (491, 418, 172), which
+/// 3295's do not; swept over 3264 to 3295, the window's world row peaks
+/// there (833,126; 3279 833,103, 3281 833,096, 3295 832,665).
+pub(crate) const RUN1814B_DRAWN: i64 = 3280;
 
 /// **`RUN1814B_3295_WINDOW_WORLD`** (item 4844): the same over the rest of
 /// the frame: the world's pixels, and the minimap's map inside the frame's
 /// transparent diamond. Item 4864: 826,705 → 832,665, the plain panel's
 /// line, which reached past the HUD's mask, off under the art's panel.
+/// Item 4892: 832,665 → 833,126, the world on [`RUN1814B_DRAWN`].
 pub(crate) const RUN1814B_3295_WINDOW_WORLD: [usize; 6] =
-    [1_703_308, 830_380, 832_665, 1_212, 1_216, 1_215];
+    [1_703_308, 830_380, 833_126, 1_212, 1_216, 1_215];
 
 /// **`RUN1814B_3294_HOIST_WRONG`** (item 4768): the made-to-fail, the
 /// hoist at 8000 ms over its own pixels: 193 agree with none drawn, 118
@@ -779,12 +792,49 @@ fn the_minimap_frame_on_run1814b() {
     input.roster = world.names.roster.clone();
     input.selection = sel.clone();
     input.building = true;
-    let fog = std::mem::replace(&mut world.fog, crate::fog_default(true, false));
-    let window = crate::still_window(&mut world, &camera, wh, &input);
-    world.fog = fog;
+    // Item 4892: the window on the frame the photograph drew. The capture
+    // ran under `!ffwd 4`, so `Game::loop_render@005917e0` drew only the
+    // frames with `frame & 0xf == 0`; paused on 3294, the screen holds
+    // 3280's draw (RUN1814B_DRAWN), the bar's clock and goods with it.
+    let mut drawn = crate::world::World::open_game(
+        &root,
+        &crate::world::gamelog_dir(),
+        crate::world::Game::Lobby,
+    )
+    .expect("the lobby opens");
+    drawn.run_to(RUN1814B_DRAWN - 1);
+    drawn.blend = crate::world::Blend::Last;
+    drawn.run_to(RUN1814B_DRAWN);
+    assert_eq!(
+        super::clock_line(&drawn).as_deref(),
+        Some("Normal: 00:03:38"),
+        "the clock's line on the drawn frame, the photograph's"
+    );
+    let drawn_goods = super::cap_figures(&drawn, crate::world::CONSOLE)
+        .expect("the drawn frame's figures")
+        .goods;
+    assert_eq!(
+        (0..3)
+            .map(|g| drawn_goods.shown[g].map(|(s, _)| s))
+            .collect::<Vec<_>>(),
+        vec![Some(491), Some(418), Some(172)],
+        "the goods on the drawn frame, the photograph's"
+    );
+    drawn.fog = crate::fog_default(true, false);
+    let window = crate::still_window(&mut drawn, &camera, wh, &input);
     if let Some(dir) = std::env::var_os("RON_STILL_DIR") {
-        let out = std::path::PathBuf::from(dir).join("still-run1814b-3295-window.bmp");
+        let out = std::path::PathBuf::from(&dir).join("still-run1814b-3295-window.bmp");
         std::fs::write(&out, crate::gpu::bmp(&window, wh)).expect("the still writes");
+        // Item 4892: the HUD's mask, white, beside the still, so the
+        // pixels that part on it can be found by place.
+        let mut m = vec![0u8; window.len()];
+        for (i, &on) in on_hud.iter().enumerate() {
+            if on {
+                m[i * 4..i * 4 + 4].copy_from_slice(&[255; 4]);
+            }
+        }
+        let out = std::path::PathBuf::from(dir).join("mask-run1814b-3295-hud.bmp");
+        std::fs::write(&out, crate::gpu::bmp(&m, wh)).expect("the mask writes");
     }
     let window_row = |m: &[(i32, i32)]| {
         [
