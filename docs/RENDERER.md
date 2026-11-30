@@ -7364,14 +7364,32 @@ modulate, the digits' crops and advance, the divider's bar and tees, against
 the photograph's pixels. **Read alone**: the red back while the cap is
 reached; `tile_random`'s start row in general (one photograph, one start).
 
+**The chrome** (item 4895). Before the caps, `draw_cap_area` draws the
+render manager's `borders[3]` (`<IFACEBORDER name="border3">`, `TEX_CIV`,
+the same crops as the resources box's `corner_tex`/`side_tex`) by
+`draw_border@0051d260` around `cap_area` (1697..1870, 0..25), then around
+`help_button` ∪ `menu_button` grown by 4 (1869..1920, 0..25), then the thin
+divider at `menu_button`'s left less one, (1893, 4), for 17 rows. The two
+rectangles are the buttons', not `pop_cap` and `city_cap`: `init@00812360`
+inits `menu_button` and `help_button` by the strings at `0x14f50` and
+`0x14f64`, the two `draw_cap_area` reads. The divider's height is `y1 −
+y0`: the listing at `00810583` subtracts the words at `[esp+0x20]` and
+`[esp+0x22]` after restoring them, and the decompile's negative figure
+is its misprint. The buttons are `IFACEBUTTON_EXPLICIT`, `help_button`
+(23 × 19) and `menu_button` (22 × 19) off `TEX_CIV` stretched bilinear to
+21 × 17 and 22 × 17 (`IFaceButton::on_redraw@007fc730`'s `add_smooth` at
+the window's size). The photograph registers them at their rectangles, 339
+of 357 and 339 of 374 opaque texels before the divider. The divider lies
+over the help's last column and the menu's first two, so the buttons draw
+first. The row on 3280 (§6.28): the box 2,847 → 5,575 pixels, ours 2,840
+→ 5,568 within two levels; the 7 apart are 4739a's.
+
 **Not established.**
 - The olive runs on the figures' top row (4739a).
-- The stone border around `cap_area` (4739b): `draw_cap_area` draws the render
-  manager's `borders` entry 3 (`<IFACEBORDER name="border3">`, `TEX_CIV`)
-  around `cap_area` and around `pop_cap` ∪ `city_cap` grown by 4, which is
-  the same rectangle on this frame, then a divider at `city_cap`'s left less
-  one whose height reads negative.
-- The help and menu buttons at (1873..1916, 4..21) and their frames (4739c).
+- ~~The stone border around `cap_area` (4739b).~~ Drawn, item 4895, above.
+- ~~The help and menu buttons and their frames (4739c).~~ Drawn, item 4895.
+- Whether the explicit buttons draw an overlay or highlight while pressed
+  or hovered; the photograph holds neither.
 
 ## 6.16 The top of the screen: the resources box (item 4742)
 
@@ -7473,7 +7491,11 @@ flashing backs, a closed resource area).
 - ~~What redraws the box, and so which frame's record it prints (4742a).~~
   The whole screen is frame 3280's draw under the capture's `!ffwd 4`:
   §6.28, item 4892.
-- `tile_random`'s start row in the closed areas' buttons (4742b).
+- ~~`tile_random`'s start row in the closed areas' buttons (4742b).~~ Not
+  the start row: `on_button_redraw@0081af70` draws `right_arrow_tex` (4 × 7,
+  `left_arrow_tex` while the area is open) three times, stacked and
+  centred as the display button's (§6.24). Item 4895: 11,827 → 11,917 of
+  11,986, the 90.
 - The pictures' edge rows against the dividers, and the dark runs over
   the figures (4742c).
 

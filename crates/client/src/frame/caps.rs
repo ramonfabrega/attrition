@@ -21,6 +21,18 @@
 //! On run1814b's photograph the digits of `6/25` and `1/1` register where
 //! that puts them, (1748, 5) and (1835, 5), every opaque texel within two
 //! levels.
+//!
+//! **The chrome** (item 4895): before them `draw_cap_area` draws the render
+//! manager's `borders[3]` (`<IFACEBORDER name="border3">`, `TEX_CIV`)
+//! around `cap_area`, then around the help and menu buttons' rectangles
+//! (`init@00812360` names them by `0x14f64` and `0x14f50`, the strings
+//! `draw_cap_area` reads) united and grown by 4, then a thin divider at
+//! `menu_button`'s left less one, from their top for their height (the
+//! listing at `00810583`: `y1 − y0`, 17). The two buttons are
+//! `IFACEBUTTON_EXPLICIT`, their `IFACETEX` of the same name off `TEX_CIV`
+//! `add_smooth`ed to the button's rectangle (`IFaceButton::on_redraw@007fc730`).
+//! On run1814b's photograph the divider lies over the help button's last
+//! column and the menu button's first two, so the buttons are drawn first.
 
 use super::left::{Crop, Fill, Piece, Span, block, num, over, paint, resolve, tags};
 use crate::selection::{Texels, attr};
@@ -57,6 +69,53 @@ pub struct CapLayout {
     /// `THIN_TEE[0]` and `THIN_TEE[2]`, its top and its foot.
     pub thin_vert_bar: Crop,
     pub thin_tee: [Crop; 2],
+    /// Item 4895: `help_button` and `menu_button`'s rectangles' tags.
+    pub help_button: String,
+    pub menu_button: String,
+    /// Item 4895: their pictures, the `IFACETEX` of each name off `TEX_CIV`.
+    pub help_tex: Crop,
+    pub menu_tex: Crop,
+    /// Item 4895: `<IFACEBORDER name="border3">`'s corners and edges off
+    /// `TEX_CIV`, the render manager's `borders[3]`.
+    pub border: ([Crop; 4], [Crop; 4]),
+}
+
+/// An `IFACETEX` off `TEX_CIV`, its figures read through interface.xml's
+/// padding (`width=" 6"`).
+fn civ_crop(tag: &str) -> Option<Crop> {
+    (attr(tag, "texture")?.trim() == "TEX_CIV").then_some(())?;
+    let n = |k| attr(tag, k)?.trim().parse::<usize>().ok();
+    Some((n("left")?, n("top")?, n("width")?, n("height")?))
+}
+
+/// **`draw_border@0051d260`** around `r` with `corner` and `side`: the four
+/// corners at the rectangle's corners, then the top and bottom sides tiled
+/// between them (`tile_horiz`), then the left and right sides
+/// (`tile_vert`), each from its first texel.
+pub fn border_pieces(corner: [Crop; 4], side: [Crop; 4], r: Span) -> Vec<Piece> {
+    let (l, t, rt, b) = r;
+    let [c0, c1, c2, c3] = corner.map(|c| (c.2 as i32, c.3 as i32, c));
+    let [s0, s1, s2, s3] = side;
+    let one = |crop: Crop, x: i32, y: i32| Piece {
+        crop,
+        span: (x, y, x + crop.2 as i32, y + crop.3 as i32),
+        fill: Fill::Tile,
+    };
+    let tile = |crop: Crop, span: Span| Piece {
+        crop,
+        span,
+        fill: Fill::Tile,
+    };
+    vec![
+        one(c0.2, l, t),
+        one(c1.2, rt - c1.0, t),
+        one(c2.2, rt - c2.0, b - c2.1),
+        one(c3.2, l, b - c3.1),
+        tile(s0, (l + c0.0, t, rt - c1.0, t + s0.3 as i32)),
+        tile(s2, (l + c3.0, b - s2.3 as i32, rt - c2.0, b)),
+        tile(s3, (l, t + c0.1, l + s3.2 as i32, b - c3.1)),
+        tile(s1, (rt - s1.2 as i32, t + c1.1, rt, b - c2.1)),
+    ]
 }
 
 /// Which atlas a layer is cut from.
@@ -173,6 +232,38 @@ impl CapLayout {
             };
             *d = txt_crop(txt, &key, "TEX_COMMON")?;
         }
+        let civ = |name: &str| {
+            base.iter()
+                .find(|t| t.starts_with("IFACETEX ") && attr(t, "name") == Some(name))
+                .and_then(|t| civ_crop(t))
+                .ok_or(format!("interface.xml: no texture {name} off TEX_CIV"))
+        };
+        let border3 = tags(block(
+            xml,
+            "<IFACEBORDER name=\"border3\">",
+            "</IFACEBORDER>",
+        )?);
+        let edge = |name: &str| {
+            border3
+                .iter()
+                .find(|t| t.starts_with("IFACETEX ") && attr(t, "name") == Some(name))
+                .and_then(|t| civ_crop(t))
+                .ok_or(format!("interface.xml: border3 has no {name} off TEX_CIV"))
+        };
+        let border = (
+            [
+                edge("corner0")?,
+                edge("corner1")?,
+                edge("corner2")?,
+                edge("corner3")?,
+            ],
+            [
+                edge("edge0")?,
+                edge("edge1")?,
+                edge("edge2")?,
+                edge("edge3")?,
+            ],
+        );
         let res = tags(block(xml, "<IFACERESOURCES ", "</IFACERESOURCES>")?);
         let item = |name: &str| {
             res.iter()
@@ -197,6 +288,61 @@ impl CapLayout {
             pop_tex: tex("pop_cap")?,
             city_tex: tex("city_cap")?,
             digits,
+            help_button: rect("help_button")?,
+            menu_button: rect("menu_button")?,
+            help_tex: civ("help_button")?,
+            menu_tex: civ("menu_button")?,
+            border,
+        })
+    }
+
+    /// Item 4895: `help_button` and `menu_button` on a `size` frame.
+    pub fn buttons(&self, size: (i32, i32)) -> Option<[Span; 2]> {
+        Some([
+            resolve(&self.help_button, size)?,
+            resolve(&self.menu_button, size)?,
+        ])
+    }
+
+    /// **`draw_cap_area`'s chrome** on a `size` frame (item 4895):
+    /// `borders[3]` around `cap_area`, then around the two buttons united
+    /// and grown by 4, then the thin divider at `menu_button`'s left less
+    /// one from their top for their height.
+    pub fn chrome(&self, size: (i32, i32)) -> Option<Vec<Layer>> {
+        let [area, ..] = self.rects(size)?;
+        let [help, menu] = self.buttons(size)?;
+        let (x0, y0, x1, y1) = (
+            help.0.min(menu.0),
+            help.1.min(menu.1),
+            help.2.max(menu.2),
+            help.3.max(menu.3),
+        );
+        let (corner, side) = self.border;
+        let border = |r: Span| Layer {
+            atlas: Atlas::Civ,
+            tint: Tint::White,
+            pieces: border_pieces(corner, side, r),
+        };
+        Some(vec![
+            border(area),
+            border((x0 - 4, y0 - 4, x1 + 4, y1 + 4)),
+            self.divider(menu.0 - 1, y0, y1 - y0),
+        ])
+    }
+
+    /// **The two buttons' pictures** on a `size` frame (item 4895), each
+    /// stretched to its rectangle.
+    pub fn button_layer(&self, size: (i32, i32)) -> Option<Layer> {
+        let [help, menu] = self.buttons(size)?;
+        let piece = |crop: Crop, span: Span| Piece {
+            crop,
+            span,
+            fill: Fill::Stretch,
+        };
+        Some(Layer {
+            atlas: Atlas::Civ,
+            tint: Tint::White,
+            pieces: vec![piece(self.help_tex, help), piece(self.menu_tex, menu)],
         })
     }
 
@@ -319,14 +465,15 @@ impl CapLayout {
     }
 
     /// **The box's layers** on a `size` frame, in screen coordinates, in
-    /// drawing order: `draw_pop_cap`'s back, picture and figure and its
+    /// drawing order: the two buttons ([`CapLayout::button_layer`]),
+    /// `draw_cap_area`'s chrome ([`CapLayout::chrome`]), `draw_pop_cap`'s back, picture and figure and its
     /// divider at the rectangle's right less one, then `draw_city_cap`'s,
     /// which draws no divider.
     pub fn layers(&self, size: (i32, i32), f: Figures) -> Option<Vec<Layer>> {
         let [_, pop, city] = self.rects(size)?;
-        let mut v: Vec<Layer> = self
-            .cap(pop, self.pop_tex, &format!("{}/{}", f.pop, f.pop_cap))
-            .into();
+        let mut v = vec![self.button_layer(size)?];
+        v.extend(self.chrome(size)?);
+        v.extend(self.cap(pop, self.pop_tex, &format!("{}/{}", f.pop, f.pop_cap)));
         v.push(self.divider(pop.2 - 1, pop.1, pop.3 - pop.1));
         v.extend(self.cap(
             city,
@@ -336,10 +483,17 @@ impl CapLayout {
         Some(v)
     }
 
-    /// The composed box's span on a `size` frame: `cap_area` grown by
-    /// the border's reach, held to the frame.
+    /// The composed box's span on a `size` frame: `cap_area` and the
+    /// buttons grown by the border's reach, held to the frame.
     pub fn span(&self, size: (i32, i32)) -> Option<Span> {
-        let [(x0, y0, x1, y1), ..] = self.rects(size)?;
+        let [a, ..] = self.rects(size)?;
+        let [h, m] = self.buttons(size)?;
+        let (x0, y0, x1, y1) = (
+            a.0.min(h.0).min(m.0),
+            a.1.min(h.1).min(m.1),
+            a.2.max(h.2).max(m.2),
+            a.3.max(h.3).max(m.3),
+        );
         Some((
             (x0 - 8).max(0),
             (y0 - 8).max(0),
