@@ -46,14 +46,7 @@ impl Sim {
         // its reassembly frames ([`crate::economy::holdings`]), not the live map: a
         // live scan starts French East Indies' timer on 14288, five frames
         // before the original's 14293 (item 1487).
-        let terr: Vec<i32> = (0..n)
-            .map(|i| {
-                (0..n)
-                    .filter(|&j| j == i || (!self.leaders.defeated[j] && self.leaders.allied[i][j]))
-                    .map(|j| self.economy.holdings[j].territory)
-                    .sum()
-            })
-            .collect();
+        let terr: Vec<i32> = (0..n).map(|i| self.team_terr(i as crate::Player)).collect();
         let frame = self.frame;
         for i in 0..n {
             // `leader_flags & 3 == 3`: seated and not defeated.

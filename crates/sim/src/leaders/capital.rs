@@ -31,15 +31,10 @@ pub const MODIFIER_CAP: i64 = 512;
 pub const MODIFIER_CITY_CAP: i64 = 768;
 
 impl Sim {
-    /// `LeaderData::get_team_terr@006d62e0`: `who`'s `territory` (`+0x9d8`,
-    /// the border pass's count, [`crate::economy::Holdings::territory`])
-    /// plus every live ally's — the sum `ai_census`'s `team_terr` makes.
+    /// `LeaderData::get_team_terr@006d62e0`: `ai_census`'s `team_terr`,
+    /// a defeated ally counted.
     fn team_terr_of(&self, who: Player) -> i64 {
-        let w = usize::from(who);
-        (0..self.territory.players.len())
-            .filter(|&i| i == w || (!self.leaders.defeated[i] && self.leaders.allied[w][i]))
-            .map(|i| i64::from(self.economy.holdings[i].territory))
-            .sum()
+        i64::from(self.team_terr(who))
     }
 
     /// Whether `who` holds a live city flagged capital (`0x10`) other than
