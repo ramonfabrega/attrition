@@ -163,6 +163,66 @@ pub(crate) fn walk_script_to(
     Some(())
 }
 
+/// Where a built start's draw count first parts from the golden trace:
+/// `(frame, ours, theirs, the draw, our site, theirs)`.
+pub(crate) type ChapterParting = (i64, usize, usize, usize, String, String);
+
+/// **A chapter walked from its lobby's built start** (item 4891,
+/// `docs/CHECKSUM.md` §23.16): [`walk_script_to`]'s walk, the script
+/// pumped and staged before each tick, but stood up by
+/// [`crate::diff::start::from_lobby`] and
+/// [`crate::diff::start::built_from_lobby`] on the golden capture's own
+/// `GAMEINFO` and players, in place of the dump's `[Start Game]` seat — the
+/// seat no dump prints whole (the world's start arrays, every object's
+/// `uid` and cell chain). The draw count is held against the golden trace
+/// on every frame, and the first frame it parts is returned (`None`: it
+/// holds to the last of `frames`). `None` on a machine without the
+/// capture.
+pub(crate) fn walk_script_built_to(
+    run: &str,
+    stem: &str,
+    frames: &[i64],
+    probe: &mut dyn FnMut(i64, &Built),
+) -> Option<Option<ChapterParting>> {
+    let (_, mut script, loaded, trace) = stand_up_script(run, stem)?;
+    let (dump, _) = golden(run)?;
+    let mut ix = crate::capture::indexed::IndexedCapture::open(&dump).unwrap();
+    let mut built = ix
+        .with_replay_initial(|init| {
+            let ours = crate::diff::start::from_lobby(
+                &loaded,
+                &init.game_info,
+                &init.players,
+                sim::Tuning::RON,
+            );
+            crate::diff::start::built_from_lobby(&loaded, ours).0
+        })
+        .unwrap();
+    built.sim.trace.trace_phases = true;
+    let mut parted = None;
+    for &f in frames {
+        assert!(built.sim.frame <= f, "the frames ascend");
+        while built.sim.frame < f {
+            script.pump(built.sim.frame, &mut built);
+            script.stage(built.sim.frame, &mut built, &loaded);
+            built.tick();
+            if let Some((at, ours)) = built.frame_sites.pop()
+                && parted.is_none()
+                && ours.len() != trace.labels(at).len()
+            {
+                let theirs = trace.labels(at);
+                let i = (0..ours.len().max(theirs.len()))
+                    .find(|&i| ours.get(i) != theirs.get(i))
+                    .unwrap_or(0);
+                let name = |v: &[String]| v.get(i).cloned().unwrap_or_default();
+                parted = Some((at, ours.len(), theirs.len(), i, name(&ours), name(&theirs)));
+            }
+        }
+        probe(f, &built);
+    }
+    Some(parted)
+}
+
 /// [`walk_chapter`] on a script named by its stem: chapter seven's control
 /// (`chapter7_control`, item 578) walks through here.
 fn walk_script(run: &str, stem: &str, n: u32, staged: usize, length: i64) -> Option<Walk> {
