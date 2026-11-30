@@ -790,6 +790,70 @@ fn a_player_s_mine_out_of_reach_snaps_to_the_first_tile_in_reach() {
     );
 }
 
+/// **`snap_center`'s oil arm** (item 4896, `docs/CITIES.md` §2.2,
+/// `docs/RECGAME.md` §7.1): an Oil Well moves to the centre of the oil cell
+/// under it, else of the first oil cell among its eight neighbours in
+/// `move_x/move_y` order that the player has really seen; the 2017
+/// sample's person clicks a cell south of the patch on 20251 and theirs
+/// stands the well on the patch.
+#[test]
+fn an_oil_well_snaps_to_the_oil_cell_under_it_or_a_seen_one_beside_it() {
+    use crate::world::{UNITS_PER_CELL, cell};
+    let mut s = sim();
+    assert!(s.world.set_fog(vec![0; 16 * 16 * 4]), "the fog grid");
+    let well = s.add_build_type(bt(Ident::OilWell, 2, 2));
+    let farm = s.add_build_type(bt(Ident::Farm, 2, 2));
+    let asked = Pos::new(5 * UNITS_PER_CELL + 100, 5 * UNITS_PER_CELL + 500);
+    let at_cell = |s: &Sim, x: i32, y: i32| {
+        s.snap_center(
+            well,
+            Pos::new(
+                x * UNITS_PER_CELL + UNITS_PER_CELL / 2,
+                y * UNITS_PER_CELL + UNITS_PER_CELL / 2,
+            ),
+        )
+    };
+    let oil = |s: &mut Sim, x: i32, y: i32| {
+        let c = Cell::new(x, y);
+        let mut d = s.world.cell_data(c);
+        d.flags |= cell::OIL;
+        s.world.set_cell_data(c, d);
+    };
+    let see = |s: &mut Sim, x: i32, y: i32| {
+        s.world.set_seen2_only(2 * x + 1, 2 * y + 1, 1);
+    };
+    let plain = s.snap_center(well, asked);
+    assert_eq!(s.snap_center_placed(well, asked, Some(0)), plain, "no oil");
+    // North (`move_x/y[2]`) and north-west (`[1]`) hold oil, unseen.
+    oil(&mut s, 5, 4);
+    oil(&mut s, 4, 4);
+    assert_eq!(s.snap_center_placed(well, asked, Some(0)), plain, "unseen oil");
+    see(&mut s, 5, 4);
+    assert_eq!(
+        s.snap_center_placed(well, asked, Some(0)),
+        at_cell(&s, 5, 4),
+        "the seen neighbour"
+    );
+    see(&mut s, 4, 4);
+    assert_eq!(
+        s.snap_center_placed(well, asked, Some(0)),
+        at_cell(&s, 4, 4),
+        "the first seen in spiral order"
+    );
+    assert_eq!(
+        s.snap_center_placed(farm, asked, Some(0)),
+        s.snap_center(farm, asked),
+        "a type outside the lineage"
+    );
+    // The cell under it, seen or not, comes first.
+    oil(&mut s, 5, 5);
+    assert_eq!(
+        s.snap_center_placed(well, asked, Some(0)),
+        at_cell(&s, 5, 5),
+        "the oil cell under it"
+    );
+}
+
 /// **`do_non_flat_gather`'s access asks the neighbour's cell, not the
 /// tile's** (item 4824, `docs/ORDERS.md` §6.4): `has_gather_access` with
 /// `param_4 = 1` skips the tile's own owner test and passes over a
