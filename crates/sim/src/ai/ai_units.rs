@@ -2188,6 +2188,31 @@ impl Sim {
         }
     }
 
+    /// `Wall::set_type@00640da0`'s pair, around the type's own set (item
+    /// 4893, `docs/AI.md` §29.4): with `SET_TYPE_NORMAL` the set is
+    /// bracketed by `decrement_stats@00642da0` and `increment_stats@00643270`,
+    /// whose active arm removes an `is_military_trainer` building from the
+    /// leader's list and appends it again, so **an upgraded trainer goes to
+    /// the tail**. Neither arm asks for a city (the guard is `Wall::activate`'s,
+    /// the open's caller), and a site touches no list. The 2017 sample's
+    /// person upgrades five Stables, then two Siege Factories, on 19962, and
+    /// theirs' list holds them last on 19963. Every caller of
+    /// [`Sim::set_type`] is the normal kind.
+    pub(crate) fn mil_trainer_set_type(&mut self, b: usize, ty: usize) {
+        let active = self.buildings[b].alive && self.buildings[b].active;
+        let trainer = |s: &Self, t: Option<usize>| {
+            t.is_some_and(|t| build::is_military_trainer(&s.tables.build_types, t))
+        };
+        if active && trainer(self, self.buildings[b].ty) {
+            self.mil_trainer_close(b);
+        }
+        self.buildings[b].ty = Some(ty);
+        let w = self.buildings[b].owner as usize;
+        if active && trainer(self, Some(ty)) && w < self.ai.ai.len() {
+            self.ai.ai[w].mil_trainers.push(b);
+        }
+    }
+
     /// `produce_unit(t, city, num, escrow)`: `true` when queued (the
     /// original's 0). `city` is a sim city index, `None` for −1.
     pub fn produce_unit(

@@ -829,30 +829,8 @@ impl Sim {
     /// calls `update_hits`; the new figure arrives through the caller's
     /// wall-stats flag on the next `calc_wall_stats` (item 3336: run967g's
     /// who=1 cities on block 20036, ours 12000 a frame early).
-    ///
-    /// **A trainer's set goes to the tail of `mil_trainers`** (item 4893,
-    /// `docs/RECGAME.md` §7.1): with `SET_TYPE_NORMAL` the set is bracketed
-    /// by `Wall::decrement_stats@00642da0` and `increment_stats@00643270`,
-    /// whose active arm removes an `is_military_trainer` building from the
-    /// leader's list (`SimpleArray<int>::remove`, the tail shifting down)
-    /// and appends it again. Neither arm asks for a city: the city guard is
-    /// `Wall::activate`'s, the caller of the open. Every caller here is the
-    /// normal kind. The 2017 sample's person completes an age (`ages` 4 -> 5) on 19962
-    /// and the five Stables and two Siege Factories that become Auto Plants
-    /// and Factories stand last in theirs' list on 19963.
     pub(crate) fn set_type(&mut self, b: usize, ty: usize) {
-        let active = self.buildings[b].alive && self.buildings[b].active;
-        let trainer = |s: &Self, t: Option<usize>| {
-            t.is_some_and(|t| build::is_military_trainer(&s.tables.build_types, t))
-        };
-        if active && trainer(self, self.buildings[b].ty) {
-            self.mil_trainer_close(b);
-        }
-        self.buildings[b].ty = Some(ty);
-        let w = self.buildings[b].owner as usize;
-        if active && trainer(self, Some(ty)) && w < self.ai.ai.len() {
-            self.ai.ai[w].mil_trainers.push(b);
-        }
+        self.mil_trainer_set_type(b, ty);
         self.buildings[b].combat = Some(self.tables.build_types[ty].combat.unwrap_or_default());
     }
 
