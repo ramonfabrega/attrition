@@ -49,10 +49,145 @@ pub(crate) const MESA: Declared = Declared {
     run: 1915,
 };
 
+/// **The game's score on state, as found** (item 4905): `None` until the
+/// original has played the file. Pinned once and never re-pinned in place;
+/// a fix moves [`MESA_MOVED`].
+#[cfg(test)]
+pub(crate) const MESA_FOUND: Option<crate::diff::held_out::Score> = None;
+
+/// The second column a later fix moves; `None` while the found one stands.
+#[cfg(test)]
+pub(crate) const MESA_MOVED: Option<crate::diff::held_out::Score> = None;
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diff::held_out::{FOURTH, HELD_OUT_FOURTH};
+    use crate::diff::held_out::tests::{in_flight, paths};
+    use crate::diff::held_out::{FOURTH, First, HELD_OUT_FOURTH, held_verdict};
+
+    fn home() -> std::path::PathBuf {
+        std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default())
+    }
+
+    /// The Mesa file and the run's take, each asked of the fixture audit.
+    fn mesa_paths() -> (Option<std::path::PathBuf>, Option<std::path::PathBuf>) {
+        let rcx = crate::testenv::experiment(&home().join("ron-golden/recordings"), MESA.file);
+        let run = home().join(format!("ron-golden/run{}", MESA.run));
+        let map = std::fs::read_dir(&run)
+            .ok()
+            .and_then(|d| {
+                d.filter_map(Result::ok).map(|e| e.path()).find(|p| {
+                    p.file_name()
+                        .is_some_and(|n| n.to_string_lossy().starts_with("map-"))
+                })
+            })
+            .unwrap_or_else(|| run.join("map-0"));
+        (rcx, crate::testenv::experiment(&map, "rontrace.log"))
+    }
+
+    /// Row 115's file re-closed on `frames`: its frame-0 package kept, no
+    /// order, the closing package moved. Refuses a row file that carries an
+    /// order or does not close on the battery's 6,000.
+    fn reclosed(row: &crate::recgame::RecGame, frames: i32) -> crate::recgame::RecGame {
+        assert_eq!(row.packages.len(), 2, "row 115's file is order-free");
+        let last = row.packages.last().unwrap();
+        assert_eq!((last.frame, last.data.len()), (FOURTH.frames, 0));
+        let leader = crate::commands::decode(&row.packages[0].data).expect("frame 0")[0].clone();
+        let mut rec = row.clone();
+        rec.packages = crate::recgame::no_input_packages(leader, frames);
+        rec
+    }
+
+    /// **The Mesa file is minted** (item 4905): opt-in by
+    /// `RON_MESA_OUT=<dir>`. Row 115's file (`item4510-row115-6000.rcx`),
+    /// its header checked against the declaration, re-closed on
+    /// [`MESA`]`.frames` with no order, written to `<dir>/`[`MESA`]`.file`,
+    /// never over a file.
+    #[test]
+    fn the_mesa_file_is_minted() {
+        let Some(out) = std::env::var_os("RON_MESA_OUT") else {
+            eprintln!("skipping: RON_MESA_OUT names no directory");
+            return;
+        };
+        let (k, held) = row();
+        let (Some(rcx), _) = paths(&FOURTH, k) else {
+            panic!("row {}'s file is missing", held.row);
+        };
+        let row = crate::recgame::read(&rcx.to_string_lossy()).expect("row 115's file");
+        assert_eq!(i64::from(row.seed), MESA.seed);
+        let rec = reclosed(&row, MESA.frames);
+        let path = std::path::Path::new(&out).join(MESA.file);
+        let mut f = std::fs::File::create_new(&path).expect("an unused path");
+        std::io::Write::write_all(&mut f, &crate::recgame::write_gz(&rec)).unwrap();
+        eprintln!("wrote {}", path.display());
+    }
+
+    /// **The Mesa file is row 115's, re-closed** (item 4905): header, slots,
+    /// rules and frame-0 package equal to the row's file, and its packages
+    /// that file's re-closed on 24,000, nothing else. Seen red with the
+    /// closing frame bent to 23,999.
+    #[test]
+    fn the_mesa_file_is_row_115_s_reclosed_on_24000() {
+        let (k, _) = row();
+        let (Some(mesa), _) = mesa_paths() else {
+            eprintln!("skipping: {} is not minted", MESA.file);
+            return;
+        };
+        let (Some(rcx), _) = paths(&FOURTH, k) else {
+            eprintln!("skipping: row 115's file is missing");
+            return;
+        };
+        let row = crate::recgame::read(&rcx.to_string_lossy()).expect("row 115's file");
+        let rec = crate::recgame::read(&mesa.to_string_lossy()).expect("the Mesa file");
+        assert_eq!(
+            crate::recgame::write(&rec),
+            crate::recgame::write(&reclosed(&row, MESA.frames))
+        );
+    }
+
+    /// **The Mesa game scores as pinned** (item 4905): the original's sums
+    /// of the file (run1915), scored by `checksum::playback` on every state
+    /// to the take's last, against [`MESA_MOVED`] where a fix has moved it,
+    /// else [`MESA_FOUND`]; held as a battery's row is (`held_verdict`).
+    #[test]
+    fn the_mesa_game_scores_as_pinned() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), Some(take)) = mesa_paths() else {
+            eprintln!("skipping: no {} or no run{} take", MESA.file, MESA.run);
+            return;
+        };
+        if MESA_FOUND.is_none() && in_flight(&take) {
+            eprintln!("skipping: run{} has no receipt, a take in flight", MESA.run);
+            return;
+        }
+        let score = crate::checksum::playback::compare_until(inst.root(), &rcx, &take, None)
+            .expect("the Mesa game scores");
+        let first: Vec<First> = crate::checksum::CHECKSUM_LINES
+            .iter()
+            .zip(&score.first)
+            .filter_map(|(l, f)| f.map(|f| (l.0, f)))
+            .collect();
+        eprintln!(
+            "MESA run{}: states {} agreed {:?} first {first:?} over {:?}",
+            MESA.run, score.states, score.agreed, score.over
+        );
+        for (line, d) in crate::checksum::CHECKSUM_LINES.iter().zip(&score.details) {
+            if let Some(d) = d {
+                eprintln!("  {}: {d}", line.0);
+            }
+        }
+        let want = MESA_MOVED
+            .or(MESA_FOUND)
+            .unwrap_or_else(|| panic!("run{} is taken and MESA_FOUND is unpinned", MESA.run));
+        let got = (score.states, score.agreed, first, score.over);
+        let (fails, drift) = held_verdict(&want, &got);
+        for d in &drift {
+            eprintln!("MESA DRIFT run{}: {d} (printed, not held)", MESA.run);
+        }
+        assert!(fails.is_empty(), "{}; got {got:?}", fails.join("; "));
+    }
 
     /// The fourth battery's row the declaration re-closes.
     fn row() -> (usize, &'static crate::diff::held_out::HeldOut) {
