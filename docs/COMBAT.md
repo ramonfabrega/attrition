@@ -2508,8 +2508,10 @@ distance; it is `is_unit(target)`**, and only then the distance
   on run19's own `(4344, 29736)`.
 
 Two more returns precede all of this: an asker `is_on_map` already in range
-returns its own position, and a unit inside a carrier (`+0x28 ≥ 0` with the
-carrier's `+0x218 == 1`) tail-calls the carrier's own `find_attack_pos` —
+returns its own position, and ~~a unit inside a carrier (`+0x28 ≥ 0` with the
+carrier's `+0x218 == 1`) tail-calls the carrier's own `find_attack_pos`~~
+**a sea asker whose own `+0x28` (its first passenger) is non-negative
+tail-calls `find_attack_pos` for that passenger** (§17.10) —
 that is the recursion at `+0x2d` of the **nine**-argument form, not the
 thunk. And a third, missed by the first reading: **an asker whose
 activity order is index 12, `GUARD`, is not moved at all** (~~`601616`~~
@@ -2625,7 +2627,7 @@ of this section or the implementation) re-derived the scoring formula,
 the minimum with strict `<` and its tie to the earlier candidate, the two
 counter-rotating walkers alternating one candidate each, the snap, and
 the budget's `100` / `4` / `+11`. Its three least-confident claims — a
-**Wall** target, the sea-domain guard on the carrier delegation, and the
+**Wall** target, ~~the sea-domain guard on the carrier delegation~~ (§17.10), and the
 flanking block at `602800`-`602a1a` — are all outside the ring.
 
 **Reading-only still**, and nothing here has executed in any traced game:
@@ -2638,7 +2640,7 @@ flanking block at `602800`-`602a1a` — are all outside the ring.
 - The `project`-away arm of a minimum-range asker inside its own dead
   zone: nothing modelled has a minimum range, so the stand-off is taken
   and the projection is not.
-- The carrier delegation, and `local_28` (`vtable+0x10c && unit_masks &
+- ~~The carrier delegation, and~~ `local_28` (the delegation is §17.10, diff-backed) (`vtable+0x10c && unit_masks &
   0x40000 && is_build(target)`), whose middle term is a per-unit mask bit
   this crate does not model and is taken as clear.
 
@@ -2744,6 +2746,42 @@ Not established:
   no row parts on it.
 
 ---
+
+## 17.10 A boat asks for its first passenger (item 4872)
+
+The function's first statement (`:63`–`:69`, `6012ce`–`601304`) reads the
+**asker's own** `+0x28` short and its own type's `+0x218`: non-negative and
+domain 1, **sea**, and the function tail-calls itself on
+`units[this+0x3e][this+0x28]`, the boat's first passenger (the same short
+`think_carry_mil` reads, `docs/AI.md`), with all nine arguments unchanged,
+`from` included. The spot, the draws and the return are the passenger's;
+nothing of the boat is read past that test. §17 read this, until this item,
+as "a unit inside a carrier tail-calls the carrier's" and carried it as a
+SEAM. `Sim::attack_pos_delegate` is the test; `find_attack_pos` and
+`attack_pos_refused` both follow it, since `fight`'s refusal is the same
+return. The first passenger is the lowest-numbered living unit inside, as
+`Sim::boat_same_damage` takes it.
+
+**Diff-backed** on row 88 (`docs/RECGAME.md` §14.4). On 7235 the Transport
+Barge `1/237` (TI 320, sea) chases the Citizen `2/251` (TI 50, land) from
+past `(range + 8)` tiles. `check_target_path` repaths, then asks. Theirs'
+answer is the passenger's spot (21336, 9672), pushed with `ACTION` clear,
+and `do_move` plans eight nodes. Ours asked the boat's own far sweep, which
+found nothing on land for a sea asker, and left the push to `do_attack`'s
+barge arm (`ACTION`, unplanned). On 7236, record 237's `path.length` goes
+14 → 22 and the new `MOVE_TO`'s `order.flags` 4 → 1 (theirs: 22 and 1).
+run1846's ranges over 7230..7240 then differ on nothing. Row 88's units
+first parting goes 7236 → 11992, and the row's first parting is now groups
+on 8941.
+
+Not established:
+
+- **The passenger's order.** The ask is made with the passenger's own
+  current order (its `local_38`, its region `local_3c`), which on row 88
+  is whatever the rider holds inside the boat. No capture has parted on it.
+- **Which passenger is first** when a boat carries more than one. The
+  `+0x28` short is the head of the boat's cargo chain; the lowest number is
+  this crate's reading of that head, and row 88's barge carries one.
 
 ## 18. The engagement frame, read off the golden record (item 384, 2026-09-18)
 

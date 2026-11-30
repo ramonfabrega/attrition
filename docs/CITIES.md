@@ -1960,7 +1960,9 @@ carried none of `max_age`, the farm's slot, `flags & 0x10`/`0x80` or
 read as the larger of it and the owner's ages, which is what `init` and
 `gain_tech` leave on a building that never changed hands). The farm keeps its
 `Farms` slot and record (`swap_team:75`–`81`). The flags byte and `visible`
-come across. Three neighbours moved with it, each from its own function:
+come across. Item 4871 brought the rest of `build_masks` across (it had carried
+`0x10`/`0x20`, `0x1000` and `0x4000`): `regen_roads` came first, on the sample's
+18138. Three neighbours moved with it, each from its own function:
 `City::capture` copies the eight `traded_with` words (`:77`–`:84`); a city's
 `city` is its slot in the owner's list with dead slots counted
 (`City::close@00737550`, which `capture_city:1157` calls directly, leaves the slot); and `City::close@00737550:202`
