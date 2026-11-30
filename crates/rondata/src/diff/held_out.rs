@@ -577,6 +577,29 @@ fn columns(lines: &[String]) -> (String, Vec<String>, u64) {
 pub(crate) mod tests {
     use super::*;
 
+    /// PROBE 4878, reverted whole: row 88 walked to `RON_PROBE_4878`'s state with `RON_DEBUG_UNIT`.
+    #[test]
+    fn probe_4878() {
+        let Ok(to) = std::env::var("RON_PROBE_4878") else {
+            return;
+        };
+        let to: i64 = to.parse().unwrap();
+        let inst = crate::testenv::install().unwrap();
+        let (Some(rcx), _) = paths(&SEVENTH, 4) else {
+            panic!("no rcx")
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).unwrap();
+        let loaded = crate::load::load(&inst).unwrap();
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < to {
+            crate::diff::harness::debug_watch(&built, built.sim.frame);
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        crate::diff::harness::debug_watch(&built, built.sim.frame);
+    }
+
     /// **The declaration** (item 4413's first act): the eight lobbies, named
     /// and written out before any take, against what `lobbies_on_disk`
     /// yields today, so the set cannot drift silently. `RON_HELD_OUT_PRINT=1`
