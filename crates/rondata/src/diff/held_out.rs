@@ -19337,12 +19337,18 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // first parting, re-pinned on the merge of `485f0d6ca`: units
         // 11,584 -> 12,001; builds, ammo, deaths, groups, guys, cities and
         // world whole. Leaders alone part, on 11501.
+        // Item 4861: `Unit::close@0060ee50:80`..`:96` gives a Kremlin spy's
+        // population back before the general count takes it. who=1's spy
+        // (`SPY` 0x3a, `unit_masks2 & 0x400`) dies on 11501: leaders record
+        // 1 `control` ours 125 -> theirs 126, `active` 118 both. The first
+        // parting 11501 -> 11712 (leaders, record 1 `reg_forts[1]` ours 2,
+        // theirs 3), leaders 11,501 -> 11,712.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                12001, 12001, 12001, 12001, 12001, 12001, 12001, 11501, 12001, 12001, 12001, 12001,
+                12001, 12001, 12001, 12001, 12001, 12001, 12001, 11712, 12001, 12001, 12001, 12001,
             ],
-            first: &[("leaders", (11501, Some(1820591407), 1214580016))],
+            first: &[("leaders", (11712, Some(4054439289), 3286947194))],
             over: None,
         }),
     }),
