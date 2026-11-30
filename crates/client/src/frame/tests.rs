@@ -1159,3 +1159,168 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
     let r = hud::stance_button(&input, &scene, size).unwrap();
     assert_eq!(press(&mut fresh(), &art, centre(r)), None, "no stance box");
 }
+
+/// **A citizen's cells in the window** (item 4887, `docs/RENDERER.md`
+/// §6.28), on the lobby's frame 1 at the photograph's size: one of the
+/// console's citizens selected alone lays `make_options`' eleven standard
+/// adds as cells, each its roster row taken off and each clear cell's
+/// press sending its row's event; the menu's `F` and `B` rows stand for
+/// it. A unit that is no citizen lays no cells and, with the walk, is
+/// offered no `F` or `B` row; with a build page open the bar lays none.
+/// Made to fail: with no cells drawn, every standard row stands.
+#[test]
+fn a_citizen_lays_its_standard_cells() {
+    use crate::hud;
+    use crate::input::{Input, OPTION_BUILD};
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let mut world = match crate::world::World::open_game(
+        &root,
+        &crate::world::gamelog_dir(),
+        crate::world::Game::Lobby,
+    ) {
+        Ok(w) => w,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    world.run_to(1);
+    let size = crate::minimap::QUAD_FRAME;
+    let who = crate::world::CONSOLE;
+    let sim = world.runner.sim();
+    let citizen = |t: i32| [0x32, 0x33].contains(&(t + rondata::load::BASE_UNITTYPES));
+    let pick = |want: bool| {
+        sim.units
+            .iter()
+            .find(|u| {
+                u.alive() && u.owner == who && u.ty.is_some_and(|t| citizen(t as i32) == want)
+            })
+            .map(|u| sim::observe::ObjId {
+                who: u.owner,
+                o: u.index,
+            })
+            .expect("a unit of the console's")
+    };
+    let (c, other) = (pick(true), pick(false));
+    let scene = world.runner.scene(Some(who));
+    let input_of = |id| {
+        let mut i = Input::new(who);
+        i.roster = world.names.roster.clone();
+        i.selection = vec![id];
+        i
+    };
+
+    let input = input_of(c);
+    let cells = super::bar_cells(&world, who, input.bar_selection(), size);
+    let mut laid: Vec<_> = cells.iter().map(|x| (x.slot.option, x.slot.grid)).collect();
+    laid.sort_unstable();
+    println!("CITIZEN_CELLS {laid:?}");
+    assert_eq!(
+        laid,
+        [
+            (0, (0, 1)),
+            (1, (1, 1)),
+            (2, (2, 1)),
+            (3, (3, 1)),
+            (9, (0, 0)),
+            (10, (1, 0)),
+            (14, (1, 2)),
+            (25, (0, 3)),
+            (26, (1, 3)),
+            (27, (4, 0)),
+            (33, (0, 2)),
+        ]
+    );
+    let rows = hud::roster_beside(&input, &scene, Some(sim), size, &cells);
+    assert!(
+        rows.iter().all(|b| b.ty() >= 0),
+        "every typeless row is a cell's: {rows:?}"
+    );
+    let standing = hud::roster_beside(&input, &scene, Some(sim), size, &[]);
+    assert_eq!(
+        standing.iter().filter(|b| b.ty() < 0).count(),
+        11,
+        "made to fail"
+    );
+    for cell in &cells {
+        let row = standing
+            .iter()
+            .find(|b| b.ty() < 0 && b.button.option == cell.slot.option)
+            .expect("its row");
+        let want = (!row.greyed()).then_some(row.ev);
+        assert_eq!(cell.event(), want, "{:?}", cell.slot);
+    }
+    let keys = |i: &Input| -> Vec<char> {
+        hud::menu_beside(i, &scene, Some(sim), size, &cells)
+            .iter()
+            .map(|b| b.key)
+            .collect()
+    };
+    assert_eq!(keys(&input), vec!['f', 'b']);
+    // The plain boxes for the orders the cells lay stand down (seen on
+    // the still): GARRISON and EXPLORE; a press where each stood is not
+    // theirs.
+    for (b, option) in [
+        (
+            hud::garrison_button(&input, &scene, size),
+            crate::input::OPTION_GARRISON,
+        ),
+        (
+            hud::auto_explore_button(&input, &scene, size),
+            crate::input::OPTION_AUTO_EXPLORE,
+        ),
+    ] {
+        let r = b.expect("the box stands for a citizen");
+        assert!(cells.iter().any(|c| c.slot.option == option));
+        let (x, y) = r.centre();
+        let mut i = input.clone();
+        let terrain = world.runner.terrain();
+        let camera = crate::pinned_camera();
+        let v = |cells| crate::input::View {
+            matrix: camera.to_screen_matrix(),
+            screen: crate::pinned_screen(),
+            size: Some(size),
+            scene: &scene,
+            terrain: &terrain,
+            sim: Some(sim),
+            cells,
+        };
+        let mut j = input.clone();
+        let bare = hud::event(
+            &mut j,
+            size,
+            1,
+            crate::input::Event::Press { x, y },
+            &v(&[]),
+        );
+        let laid = hud::event(
+            &mut i,
+            size,
+            1,
+            crate::input::Event::Press { x, y },
+            &v(&cells),
+        );
+        assert!(
+            bare.is_some() || j.garrisoning,
+            "made to fail: with no cells the {option} box takes the press"
+        );
+        assert!(laid.is_none() && !i.garrisoning, "the {option} box is off");
+    }
+
+    let input = input_of(other);
+    assert!(super::bar_cells(&world, who, input.bar_selection(), size).is_empty());
+    assert_eq!(keys(&input), Vec::<char>::new(), "no citizen, no build row");
+    let without: Vec<char> = hud::menu_beside(&input, &scene, None, size, &[])
+        .iter()
+        .map(|b| b.key)
+        .collect();
+    assert_eq!(without, vec!['f', 'b'], "without the walk, any unit");
+
+    let paged = Input {
+        page: Some(OPTION_BUILD),
+        ..input_of(c)
+    };
+    assert!(super::bar_cells(&world, who, paged.bar_selection(), size).is_empty());
+}

@@ -1275,6 +1275,12 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          take, the capital stands selected; no word walks it",
     ),
     (
+        "run1893",
+        3294,
+        "run1892's line with the select bare, `select 1` (item 4887): the select did not \
+         take either, the capital stands selected; no word walks it",
+    ),
+    (
         "run1816",
         3955,
         "the seventh battery's row 28 with a packet at 3955 (item 4619): Objects::process_all \
@@ -1445,7 +1451,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4853: run1857's dead packet and run1857b's at 17341 named, not held, (147, …, 37).
 // Item 4857: run1859's packet at 5757 named, not held, (148, …, 38).
 // Item 4883: run1892's packet at 3294 named, not held, (149, …, 39).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (149, 87, 7, 12, 1, 3, 39);
+// Item 4887: run1893's packet at 3294 named, not held, (150, …, 40).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (150, 87, 7, 12, 1, 3, 40);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.

@@ -8267,6 +8267,25 @@ capital's `STANCE` box goes with no way in, as theirs.
 `RUN1814B_3295_WINDOW_HUD`: 322,110 → **367,470**, the rows' still
 pixel for pixel, luma ×10 620 → 597 (the photograph 598).
 
+**A citizen's cells (item 4887).** One of the slot's citizens selected
+alone, `frame::slots::unit_arm` lays `UnitOut::make_options@00615fc0`'s
+standard adds at the cells the export passes `Options::add`: `MOVE_TO`
+(0, 0), `ATTACK_TO` (1, 0), `ALARM_PEASANT` (4, 0), the three pages (0..2,
+1), `REPAIR` (3, 1; (2, 1) in a game of two pages), `AUTO_EXPLORE` (0, 2),
+`TRANSPORT` (1, 2), `HALT` (0, 3), `GARRISON` (1, 3). Each cell sends what
+its roster button sends (`input::standard_event`); `roster_beside`
+takes the rows the cells lay, and the plain `GARRISON` and `EXPLORE`
+boxes stand down. A spell's column comes off the spell's
+table entry and is not built, so it stays a row. The menu's `F FARM` and
+`B BARRACKS` show, with the walk, for a citizen only. A build page open,
+the window lays no cells and the page's rows stand. Diffed against the
+original's adds with their grid on every held citizen
+(`HUD_STANDARD_CELLS`: 36 of 36 citizens whole, 396 of 396 cells,
+pinned as found at none; 396 of 396 routed). Made to fail: `REPAIR` at
+(2, 1) collides with the wonders' page and lays 0 of 36 whole. No photograph holds a unit
+selected: the console's `select` took no unit in either form (run1892,
+run1893; 4887a).
+
 **The fog's plane reads the viewer once (item 4866).** In `Sim::observe_fog`,
 the arms that belong to the viewer are now read once a frame instead of on
 every cell: `who > 7`, `reveal_map`, `sees_every_unit` (a walk of every
@@ -8305,6 +8324,10 @@ capture has pressed the cell.
   spot at once at the mouse's stroke. A cell's press is taken as 0.
 - Whether a press on the bar's art outside a laid cell reaches the world
   in the original (item 4845). Ours still does (4845a).
+- What refuses the console's `select 1`, bare or with `who=0`: both
+  forms read through to `filter_object` (4887a).
+- The plain panel's `CITIZEN` line and the menu's `F`, `B` boxes lie over
+  a citizen's cells on rows 2 and 3 (4887b).
 
 ## 7. What is not established, and what needs Ramon's word
 
