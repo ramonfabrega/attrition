@@ -186,7 +186,12 @@ pub fn print_ranges(
                         if r.field == "who..y_internal" {
                             who = r.bytes[0];
                         }
-                        let wanted = w.record == Some((*name, r.record));
+                        let wanted = w.record == Some((*name, r.record))
+                            || std::env::var("RON_PROBE_4867").is_ok_and(|v| {
+                                *name == "builds"
+                                    && v.parse::<u8>().ok() == Some(who)
+                                    && matches!(r.field, "who..y_internal" | "type" | "flags" | "gather_down..infiltrate2")
+                            });
                         let parted = r.bytes != t.bytes;
                         if wanted || (parted && w.all) {
                             for (side, bytes) in [("ours", &r.bytes), ("original", &t.bytes)] {
