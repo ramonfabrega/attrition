@@ -5029,3 +5029,77 @@ fn the_original_s_release_agrees_at_every_heading_for_item_4651() {
         &off[..off.len().min(20)]
     );
 }
+
+/// **The Explorer throws its dagger from its hand** (item 4878,
+/// `docs/RECGAME.md` §14.4): row 88's who=1 Explorer `1/106` (unit type
+/// 71, piece 1077, the Asian set) at (23697, 11733), facing 867,827,712
+/// (whole degree 72), fires `CHAR_ATTACK2`'s node-0 event at frame 23 on
+/// 9392 at the Spy `2/114`, and run1846's ammo record 3 on 9393 prints
+/// the round's `sx, sy, sz` as (23776, 11719, 187): the ground's 27 and
+/// the node's 160. Red without the rows: the round leaves the figure's
+/// own point at 27, and ours' `total_time` was 19 where theirs is 18.
+#[test]
+fn the_explorer_s_dagger_leaves_its_hand() {
+    let at = Pos::new(23697, 11733);
+    let facing = Angle(867_827_712);
+    assert_eq!(
+        launch_point(at, facing, 1077, crate::units::anim::ATTACK2, 23, 0),
+        Pos::new(23776, 11719)
+    );
+    assert_eq!(
+        release_dz(1077, crate::units::anim::ATTACK2, 23, 0),
+        Some(160)
+    );
+}
+
+/// **Every Explorer art set's dagger agrees with the original at every
+/// heading** (item 4878): `sweep_keys.py` on run1579's packet, type 71's
+/// six sets (21, 373, 725, 1077, 1429, 1781) at the one key `(0,
+/// CHAR_ATTACK2, 23)`, under `$RON_BAY_SWEEPS_4878`
+/// (`~/ron-data/lab-experiments/2026-11-30-item-4878/sweeps/`, outside
+/// git): 6 × 361 headings, none off.
+#[test]
+fn every_explorer_s_dagger_agrees_at_every_heading() {
+    let Ok(dir) = std::env::var("RON_BAY_SWEEPS_4878") else {
+        eprintln!("skipping: set RON_BAY_SWEEPS_4878 (item 4878's oracle)");
+        return;
+    };
+    let mut names: Vec<_> = std::fs::read_dir(&dir)
+        .expect("RON_BAY_SWEEPS_4878")
+        .map(|e| e.expect("entry").file_name().into_string().expect("utf-8"))
+        .filter(|n| n.starts_with("sweep-") && n.ends_with(".txt"))
+        .collect();
+    names.sort();
+    let (mut rows, mut off) = (0, Vec::new());
+    for name in &names {
+        let f: Vec<&str> = name[..name.len() - ".txt".len()].split('-').collect();
+        let (piece, node, anim, time): (i32, i8, i8, u32) = (
+            f[1].parse().expect("piece"),
+            f[2].parse().expect("node"),
+            f[3].parse().expect("anim"),
+            f[4].parse().expect("time"),
+        );
+        let b = bay(piece, anim, time, node).unwrap_or_else(|| panic!("no bay for {name}"));
+        let table = std::fs::read_to_string(format!("{dir}/{name}")).expect("sweep");
+        for line in table.lines() {
+            let c: Vec<i64> = line
+                .split_whitespace()
+                .take(5)
+                .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+                .collect();
+            let (x, y) = b.offset((c[0] + 180) % 360);
+            if (x, y, i64::from(b.dz)) != (c[2], c[3], c[4]) {
+                off.push(format!("{name} deg {}", c[0]));
+            }
+            rows += 1;
+        }
+    }
+    assert_eq!(names.len(), 6, "the six sets' sweeps");
+    assert_eq!(rows, 6 * 361);
+    assert!(
+        off.is_empty(),
+        "{} headings disagree: {:?}",
+        off.len(),
+        &off[..off.len().min(20)]
+    );
+}

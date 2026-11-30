@@ -9523,6 +9523,45 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
             dz: 179,
         },
     ),
+    // **The Explorer's thrown dagger** (item 4878, `docs/COMBAT.md` §55.5):
+    // type 71's one `<RELEASEEVENT>`, `CHAR_ATTACK2` node 0 at 1598 ms
+    // (frame 23), swept with `init_position` and `get_position` on
+    // run1579's packet at 361 headings and fitted by `fit_bay.py`. Row
+    // 88's who=1 Explorer `1/106` (piece 1077, Asian, [`SAME_AS`] 21)
+    // throws at the Spy `2/114` on 9392 facing whole degree 72 and the
+    // dump's `sx, sy, sz` sit (79, −14, 160) off its figure; the figure's
+    // square was ours'. The default set's region is 133 points, the Arab
+    // set's 89, the American's (scale 0.80) 72.
+    (
+        21,
+        crate::units::anim::ATTACK2,
+        23,
+        Bay {
+            right: 10_650,
+            fwd: 80_505,
+            dz: 160,
+        },
+    ),
+    (
+        373,
+        crate::units::anim::ATTACK2,
+        23,
+        Bay {
+            right: 11_250,
+            fwd: 76_750,
+            dz: 159,
+        },
+    ),
+    (
+        725,
+        crate::units::anim::ATTACK2,
+        23,
+        Bay {
+            right: 8_966,
+            fwd: 67_796,
+            dz: 135,
+        },
+    ),
 ];
 
 /// `(piece, animation slot, node)` → bay, for a piece whose every event
@@ -10042,6 +10081,7 @@ const SAME_AS: &[(i32, i32)] = &[
     (781, 1133),  // type 127 ADVMACHINEGUN AMERICAN as type 127 ADVMACHINEGUN ASIAN
     (922, 218),   // type 268 CANNON AMERICAN as type 268 CANNON DEFAULT
     (1040, 753),  // type 386 MUSKETEERS AMERICAN as type 99 MUSKETEERS AMERICAN
+    (1077, 21),   // type 71 EXPLORER ASIAN as type 71 EXPLORER DEFAULT (item 4878)
     (1106, 67),   // type 100 RIFLEMEN ASIAN as type 117 MANCHURIFLEMEN DEFAULT
     (1129, 73),   // type 123 MACHINEGUN ASIAN as type 123 MACHINEGUN DEFAULT
     (1329, 273),  // type 323 BARK ASIAN as type 323 BARK DEFAULT
@@ -10057,6 +10097,7 @@ const SAME_AS: &[(i32, i32)] = &[
     (1392, 49),   // type 386 MUSKETEERS ASIAN as type 99 MUSKETEERS DEFAULT
     (1402, 293),  // type 396 FRIGATE ASIAN as type 343 FRIGATE DEFAULT
     (1426, 18),   // type 68 PARTISANS NA as type 68 PARTISANS DEFAULT
+    (1429, 21),   // type 71 EXPLORER NA as type 71 EXPLORER DEFAULT (item 4878)
     (1460, 52),   // type 102 INFANTRY NA as type 102 INFANTRY DEFAULT
     (1481, 73),   // type 123 MACHINEGUN NA as type 123 MACHINEGUN DEFAULT
     (1483, 73),   // type 125 HVYMACHINEGUN NA as type 123 MACHINEGUN DEFAULT
@@ -10070,6 +10111,7 @@ const SAME_AS: &[(i32, i32)] = &[
     (1741, 52),   // type 383 INFANTRY NA as type 102 INFANTRY DEFAULT
     (1744, 1457), // type 386 MUSKETEERS NA as type 99 MUSKETEERS NA
     (1778, 18),   // type 68 PARTISANS INDIA as type 68 PARTISANS DEFAULT
+    (1781, 21),   // type 71 EXPLORER INDIA as type 71 EXPLORER DEFAULT (item 4878)
     (1810, 1458), // type 100 RIFLEMEN INDIA as type 100 RIFLEMEN NA
     (1833, 73),   // type 123 MACHINEGUN INDIA as type 123 MACHINEGUN DEFAULT
     (1835, 73),   // type 125 HVYMACHINEGUN INDIA as type 123 MACHINEGUN DEFAULT
