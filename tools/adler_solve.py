@@ -86,6 +86,11 @@ def main():
     p = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                        text=True)
     out = [l for l in p.stdout.splitlines() if l.startswith(('SOLVE', 'skipping', 'test result'))]
+    if not any(l.startswith('SOLVE') for l in out):
+        # No solve printed: the panic says why (a missing take, a frame the hook lacks).
+        lines = p.stdout.splitlines()
+        out = [l for i, l in enumerate(lines)
+               if 'panicked' in l or (i and 'panicked' in lines[i - 1])] + out
     print('\n'.join(out) if out else p.stdout[-4000:])
     if p.returncode or not any(l.startswith('SOLVE') for l in out):
         sys.exit(p.returncode or 1)
