@@ -255,6 +255,8 @@ mod persian_gunpowder_pair;
 mod persian_medieval_pair;
 #[cfg(test)]
 mod persian_word;
+#[cfg(test)]
+mod recording_orders;
 mod report;
 #[cfg(test)]
 mod roman_classical_pair;
