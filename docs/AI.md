@@ -18920,9 +18920,11 @@ count and sequence, for its whole length, and **the pair closes**. run762's keys
 ours does not link — a residue of the closing, not a parity claim. `run763_s_closing_frame_is_widened_whole`
 widens the last blocks (4677..4730 and the closing block).
 
-**Not established.** `control`: the spy's offset is modelled on the birth; this crate's deaths move
-no `control`, so the `+= control_cost` of a tagged spy's close is not written (a SEAM, `nations.rs`),
-and a `set_type` of the tagged spy is not either. `Build::activate:617`'s "first of its type"
+**Not established.** `control`: the spy's offset is modelled on the birth; ~~this crate's deaths move
+no `control`, so the `+= control_cost` of a tagged spy's close is not written (a SEAM, `nations.rs`)~~
+— written by item 4861 (`Sim::kremlin_spy_pop_returned`, `Unit::close@0060ee50:80`..`:96`, ungated by
+`has_wonder`; diff-backed by row 93's 11501, `docs/RECGAME.md` §13.3); a `set_type` of the tagged spy is
+not written. `Build::activate:617`'s "first of its type"
 condition is approximated as "uncaptured". No capture holds a second spy (the game ends at 4730, the
 second slot is 450 frames on, 5032); the death re-arm is reading-only. `MAKE[2,3].val` 1294
 against 1353 on 4585 (1714's second row) is still in run762's 250 keys: a value, with no draw behind it.

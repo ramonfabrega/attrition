@@ -6140,6 +6140,109 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 93's Kremlin spy gives its population back on its close**
+    /// (item 4861, `docs/RECGAME.md` §13.3): run1799, the ranges take of
+    /// row 93's file. who=1's Kremlin trained its spy with no population
+    /// (`control -= pop` beside the train), and on 11501 the spy dies.
+    /// `Unit::close@0060ee50:80`..`:96` adds a `SPY` (`0x3a`) carrying
+    /// `unit_masks2 & 0x400` back to `control` before the general count at
+    /// `0060f3db` takes it off, so theirs' `control` holds at 126 while
+    /// `active` falls 119 → 118. Ours took the pop off alone, 125. Every
+    /// leaders and units range on 11501 and 11502, ours against theirs,
+    /// byte for byte. Red with the return off (`tools/mutate.py`) at leaders
+    /// range 129 (record 1, `who..ally_mask`) on 11501.
+    #[test]
+    fn row_93_s_kremlin_spy_gives_its_population_back_on_its_close_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run1799/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        let line = |n: &str| {
+            crate::checksum::CHECKSUM_LINES
+                .iter()
+                .position(|l| l.0 == n)
+                .expect(n)
+        };
+        let spies = |s: &sim::Sim| -> Vec<i16> {
+            s.units
+                .iter()
+                .filter(|u| {
+                    u.alive()
+                        && u.owner == 1
+                        && u.unit_masks2 & sim::combat::umask2::KREMLIN_SPY != 0
+                        && u.ty
+                            .is_some_and(|t| s.tables.unit_types[t].tree == Some(0x3a))
+                })
+                .map(|u| u.index)
+                .collect()
+        };
+        while built.sim.frame < 11500 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        // The premise on 11500: who=1 holds one live Kremlin spy, with
+        // `active` 119 and `control` 126.
+        let before = spies(&built.sim);
+        assert_eq!(
+            before.len(),
+            1,
+            "who=1's Kremlin spies on 11500: {before:?}"
+        );
+        let m = &built.sim.roster.muster[1];
+        assert_eq!(m.control, 126, "who=1's control on 11500");
+        for state in 11501..=11502 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            if state == 11501 {
+                assert_eq!(
+                    spies(&built.sim),
+                    Vec::<i16>::new(),
+                    "the spy closes on 11501"
+                );
+                assert_eq!(
+                    built.sim.roster.muster[1].control, 126,
+                    "who=1's control on 11501"
+                );
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for name in ["leaders", "units"] {
+                let li = line(name);
+                let ours = lines[li].as_ref().expect(name);
+                let theirs: Vec<_> = all.iter().filter(|r| usize::from(r.line) == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (j, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {j} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+        }
+    }
+
     /// **Row 93's flak rolls the reload idle on its order's target**
     /// (item 4779, `docs/RECGAME.md` §13.3): run1799, the ranges take of
     /// row 93's file. On 4811 who=1's `1/109` (TI 283, `FLAKGUNGERMAN`,
@@ -19234,12 +19337,18 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // first parting, re-pinned on the merge of `485f0d6ca`: units
         // 11,584 -> 12,001; builds, ammo, deaths, groups, guys, cities and
         // world whole. Leaders alone part, on 11501.
+        // Item 4861: `Unit::close@0060ee50:80`..`:96` gives a Kremlin spy's
+        // population back before the general count takes it. who=1's spy
+        // (`SPY` 0x3a, `unit_masks2 & 0x400`) dies on 11501: leaders record
+        // 1 `control` ours 125 -> theirs 126, `active` 118 both. The first
+        // parting 11501 -> 11712 (leaders, record 1 `reg_forts[1]` ours 2,
+        // theirs 3), leaders 11,501 -> 11,712.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                12001, 12001, 12001, 12001, 12001, 12001, 12001, 11501, 12001, 12001, 12001, 12001,
+                12001, 12001, 12001, 12001, 12001, 12001, 12001, 11712, 12001, 12001, 12001, 12001,
             ],
-            first: &[("leaders", (11501, Some(1820591407), 1214580016))],
+            first: &[("leaders", (11712, Some(4054439289), 3286947194))],
             over: None,
         }),
     }),
