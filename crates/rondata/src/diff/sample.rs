@@ -986,9 +986,12 @@ pub(in crate::diff) mod tests {
     /// 18138): units 18145 -> 18784, ammo 18145 -> 18784, deaths 18148 ->
     /// 18786, groups 18168 -> 18837, guys 18145 -> 18785, world 18138 ->
     /// 18784.
+    /// Item 4871 (`Wall::swap_team` carries `build_masks` whole: the
+    /// handed-over trainers `3/2092`, `3/2094`, `3/2095` print `build_masks`
+    /// 0x1100|0x1100 on 18138): builds 18138 -> 18784.
     const SAMPLE_LINES: &[(&str, i64)] = &[
         ("units", 18784),
-        ("builds", 18138),
+        ("builds", 18784),
         ("walls", 21044),
         ("ammo", 18784),
         ("deaths", 18786),
@@ -2446,10 +2449,10 @@ pub(in crate::diff) mod tests {
         ),
         (
             "builds",
-            18138,
-            7088,
-            7088,
-            3,
+            18784,
+            7150,
+            7178,
+            4206,
             // Item 4818: 16271 -> 16340.
             // Item 4822: 16340 -> 16626; `0/2038`'s round of 16334 lands on
             // the City `3/2063`'s near face and takes its last 10 hits.
@@ -2464,7 +2467,9 @@ pub(in crate::diff) mod tests {
             // ahead of the 0x400 clear: `3/178` repairs `3/2073` on 17679.
             // Item 4867: stands on 18138; defeat's captor arm runs ahead of its guard and its walk hands
             // leader 0's buildings to 3 (`3/2092` is `0/2008`, the Siege Factory).
-            "6874 2092 job_counter..demolition: build_masks 4096|4352",
+            // Item 4871: 18138 -> 18784; `Wall::swap_team` carries `build_masks` whole, so the
+            // handed-over trainers keep the `regen_roads` city 0's capture gave them.
+            "2445 2058 who..y_internal: z 98|77, x 14976|15360, y 43584|43968",
         ),
         (
             "ammo",

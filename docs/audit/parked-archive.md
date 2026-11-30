@@ -1339,7 +1339,7 @@ of the item that found it, under `## Parked`, as `- **<item><letter>. title**`
 - (3703a) Launch points a unit or two off, before the word.
 - (3704a) One Manchu Musketeer round's target stamp
 - (3704b) Every piece's `AttachPos` rows from the art files, not one packet per piece
-- (3705a) Three of who=1's foundations carry `regen_roads` 1 in theirs and 0 in ours at the close.
+- ~~(3705a) Three of who=1's foundations carry `regen_roads` 1 in theirs and 0 in ours at the close.~~ Closed by item 4871 (`swap_team` carries `build_masks` whole).
 - (3706a) The barbarian term of `finalize_grafting`'s rewrite is carried and never exercised.
 - (3706b) 3698b and 3698a are now read on another game.
 - (3707a) Group 71's Riflemen read `order:target` `0/10` in ours against the human's building `0/2003` in theirs

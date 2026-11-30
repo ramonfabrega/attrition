@@ -701,7 +701,21 @@ impl Sim {
         bd.started = old.started;
         bd.active = old.active;
         bd.activated = old.activated;
+        // `Wall::swap_team@00640c00:27` copies `build_masks` (`+0x60`) whole,
+        // after `Build::clean_queue` has cleared `0x40` on an emptied queue:
+        // every bit this crate keeps of it comes across (item 4871: the
+        // sample's trainers `0/2008`, `0/2017`, `0/2025`, flagged
+        // `regen_roads` by city 0's capture on 18137 and handed to who=3 by
+        // the defeat walk, print 0x1100 as `3/2092`, `3/2094`, `3/2095` on
+        // 18138 in the original and printed 0x1000 here).
         bd.under_attack = old.under_attack;
+        bd.queue.infinite = old.queue.infinite;
+        bd.repeat_air = old.repeat_air;
+        bd.regen_roads = old.regen_roads;
+        bd.had_helpers = old.had_helpers;
+        bd.gather_bumped = old.gather_bumped;
+        bd.no_builder = old.no_builder;
+        bd.jammed = old.jammed;
         bd.eject_pending = old.eject_pending;
         bd.job_counter = old.job_counter;
         bd.job_counter_2 = old.job_counter_2;

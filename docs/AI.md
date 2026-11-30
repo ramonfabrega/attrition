@@ -34146,8 +34146,9 @@ against 3188, 3697a) was a Rifleman round too, and agrees.
   and groups 69, 70 and 71 as each is minted.
 - **run1368's stride** (101..3201): 99 → **93 keys**, no unit row.
 - **The closing state**: run1368's block 4201 compares 176 units, none off, torn, unlinked or extra (3697b's
-  `myhits` gone with the word). Three building rows stand: who=1's foundations `1/2056..2058` carry `regen_roads` 0
-  in ours against 1 (parked 3705a). The game ends on 4200, so no road search follows and no draw parts.
+  `myhits` gone with the word). ~~Three building rows stand: who=1's foundations `1/2056..2058` carry `regen_roads` 0
+  in ours against 1 (parked 3705a).~~ Whole since item 4871: `Wall::swap_team` copies `build_masks` whole
+  (`docs/CITIES.md` §7.5). The game ends on 4200, so no road search follows and no draw parts.
 - **run1382b**, the closing window (3944..4201, 257 blocks): **70 keys**, every one a standing family on 3944 or a
   group minted after it, plus the Albatrosses' `myspeed` (TY 288, 55 against 68; 3677a's family, parked 3705b).
   The rounds read 458 against 458, none parting. It is the word's widening in `WIDENINGS` and sits in the coverage
