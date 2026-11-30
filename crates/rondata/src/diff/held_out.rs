@@ -21037,8 +21037,10 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
 /// Item 4616 made row 108 whole to 12,000 (the probe marks the Farm seen
 /// before it attacks): 5 -> 6. Item 4824 made row 48 whole to 12,000
 /// (`do_non_flat_gather`'s access asks each neighbour's cell): 6 -> 7.
+/// Item 4882 made row 88 whole to 12,000 (`get_damage`'s height step
+/// reads each side's stored `z`): 7 -> 8, the battery whole.
 #[cfg(test)]
-pub(crate) const HELD_OUT_SEVENTH_LINE: (usize, usize) = (7, 8);
+pub(crate) const HELD_OUT_SEVENTH_LINE: (usize, usize) = (8, 8);
 
 /// The seventh battery (item 4600): the sixth's recipe, the human ordering
 /// every 600 frames to 11,400.
