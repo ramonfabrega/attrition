@@ -6870,20 +6870,10 @@ const WANT_CH128G: &[&str] = &[
 /// 1020 since item 4000 closed the 765 group (354 → 23 rows). From 1021
 /// who=1's `1/0` alone: theirs' order is kind 2 to (38646, 13305), slot
 /// 64's own `ox`/`oy`, ours kind 3 to (38136, 11256); it spends no draw,
-/// so the word stands at 1100 (parked 4000a).
+/// so the word stands at 1100 (parked 4000a). Item 4906 (an army's slot is
+/// one record, its link `Group::kill`'s, `docs/RECGAME.md` §9.5) closes
+/// those twelve rows: the window is the eleven `form` rows (23 → 11).
 const WANT_CH128: &[&str] = &[
-    "1021 1/0 dest_angle",
-    "1021 1/0 heading",
-    "1021 1/0 order:kind",
-    "1021 1/0 orders_x",
-    "1021 1/0 orders_y",
-    "1021 1/0 path:length",
-    "1021 1/0 path[0].to",
-    "1021 1/0 path[1].to",
-    "1021 1/0 path[2].to",
-    "1021 1/0 path[3].to",
-    "1021 1/0 path[4].to",
-    "1021 1/0 pos",
     "605 0/0 form",
     "605 0/1 form",
     "605 0/2 form",
@@ -7270,20 +7260,10 @@ const WANT_CH130: &[&str] = &[
 /// on 1009, `1/12` on 1012, `1/4` on 1056, `0/4` on 1064, `1/13` on 1086,
 /// `1/3` on 1095. Left: who=1's scout `1/0` taking an `ATTACKTOORDER` on
 /// 1021 where ours keeps its explore (parked 4005a), standing since 3987.
+/// Item 4906 (an army's slot is one record, its link `Group::kill`'s,
+/// `docs/RECGAME.md` §9.5) closes them and `1/0`'s `tolerance` on 1096:
+/// the window is the eleven `form` rows (24 → 11).
 const WANT_CH129: &[&str] = &[
-    "1021 1/0 dest_angle",
-    "1021 1/0 heading",
-    "1021 1/0 mirror",
-    "1021 1/0 order:kind",
-    "1021 1/0 orders_x",
-    "1021 1/0 orders_y",
-    "1021 1/0 path:length",
-    "1021 1/0 path[0].to",
-    "1021 1/0 path[1].to",
-    "1021 1/0 path[2].to",
-    "1021 1/0 path[3].to",
-    "1021 1/0 pos",
-    "1096 1/0 tolerance",
     "605 0/0 form",
     "605 0/1 form",
     "605 0/2 form",
