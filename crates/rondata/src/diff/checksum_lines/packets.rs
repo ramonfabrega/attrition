@@ -401,15 +401,63 @@ pub(super) fn walk_packets_with(
 
 /// One chapter's packets held: `golden` the chapter's capture under
 /// `RON_GOLDEN_DIR`, `stem` its script, `length` the frame its word is
-/// closed to.
+/// closed to. **Walked from the lobby's built start** with the script
+/// staged (item 4891, `docs/CHECKSUM.md` §23.16;
+/// [`crate::diff::golden::walk_script_built_to`]), the draw count held
+/// against the golden trace to the last packet; a chapter whose built
+/// start parts before its packets is a [`SEATED_CHAPTERS`] row, walked
+/// from the dump's seat, and its parting is asserted where the row names
+/// it, so the row leaves when the parting does.
 pub(super) fn hold_chapter(golden: &str, stem: &str, length: i64, packets: &[(&'static str, i64)]) {
+    if let Some((_, at, site)) = SEATED_CHAPTERS.iter().find(|(n, ..)| *n == stem) {
+        let Some(parts) =
+            crate::diff::golden::walk_script_built_to(golden, stem, &[*at + 1], &mut |_, _| {})
+        else {
+            return;
+        };
+        let parts = parts.map(|p| (p.0, p.5));
+        assert_eq!(
+            parts,
+            Some((*at, site.to_string())),
+            "{stem}: a seated chapter's built start parts where SEATED_CHAPTERS names it \
+             (None: it holds, and the row leaves)"
+        );
+        eprintln!("{stem}: dump-seated (the built start parts on {at}, theirs {site})");
+        let Some(walked) = walk_packets_with(stem, length, packets, &mut |frames, probe| {
+            crate::diff::golden::walk_script_to(golden, stem, frames, probe)
+        }) else {
+            return;
+        };
+        check(stem, &walked);
+        return;
+    }
+    let mut parts = None;
     let Some(walked) = walk_packets_with(stem, length, packets, &mut |frames, probe| {
-        crate::diff::golden::walk_script_to(golden, stem, frames, probe)
+        parts = crate::diff::golden::walk_script_built_to(golden, stem, frames, probe)?;
+        Some(())
     }) else {
         return;
     };
+    assert_eq!(
+        parts, None,
+        "{stem}: the built start's draws part from the golden trace before the last packet \
+         (a chapter that does not hold lockstep from the built start is named in SEATED_CHAPTERS)"
+    );
     check(stem, &walked);
 }
+
+/// **The chapters whose packets stay dump-seated** (item 4891,
+/// `docs/CHECKSUM.md` §23.16): walked from the lobby's built start their
+/// draw count parts from the golden trace before their first packet.
+/// `(the script, the frame it parts, theirs' site at the first parted
+/// draw)`. Chapter 65 parts on 620, ours 9 draws theirs 13, at draw 9
+/// theirs `Unit::find_attack_pos+0xea9 < Group::action_attack+0x41a`,
+/// before its packets at 776 and 777 (parked 4885a).
+pub(super) const SEATED_CHAPTERS: &[(&str, i64, &str)] = &[(
+    "chapter65",
+    620,
+    "Unit::find_attack_pos+0xea9 < Group::action_attack+0x41a",
+)];
 
 /// The twelve outcomes as a pin's array.
 fn pin_of(lines: &[LineOutcome]) -> [(usize, usize, usize); 12] {
@@ -1778,7 +1826,7 @@ fn every_packet_is_wired_to_its_game_or_named() {
 /// Item 4857: 962 -> 968, builds and leaders whole on run1359, run1359b and
 /// run1359c (twelve ranges and two before each): Angkor Wat's quarter off
 /// who=1's Barracks, Stable and Auto Plant units (`get_cost:313`–`:319`).
-pub(crate) const PACKETS_SCORE: (usize, usize, usize) = (107, 1012, 1053);
+pub(crate) const PACKETS_SCORE: (usize, usize, usize) = (107, 1026, 1053);
 
 /// The packets on disk, the census's first count: the `Checksum:` line's
 /// `of` (`diff::floors::checksum_line`).
@@ -1878,22 +1926,23 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4228, a path stack's `size` its high water: units (1116, 1116, 126) -> (1116, 1116, 125).
     // Item 4348, gaia's angles from the start dump: units (1116, 1116, 125) -> (1116, 1116, 89), guys (382, 382, 36) -> (382, 382, 0).
     // Item 4728, a caster in range on an enemy holds `flags & 0x80`, which holds off the 32-frame `visible` clear: units (1116, 1116, 89) -> (1116, 1116, 88); range 163, record 7, `visible` (`myhits..launch_frames` byte 32) ours 0x00, theirs 0x02, as theirs now.
+    // Item 4891, the chapter walked from its lobby's built start: units (1116, 1116, 88) -> (1116, 1116, 2), builds (517, 517, 13) -> (517, 517, 0), leaders (271, 271, 3) -> (271, 271, 1), world (7996, 7277, 4488) -> (7996, 7996, 0).
     (
         "ch94p",
         846,
         [
-            (1116, 1116, 88),
-            (517, 517, 13),
+            (1116, 1116, 2),
+            (517, 517, 0),
             (0, 0, 0),
             (0, 0, 0),
             (16, 16, 0),
             (538, 538, 0),
             (382, 382, 0),
-            (271, 271, 3),
+            (271, 271, 1),
             (6, 6, 0),
             (110, 110, 0),
             (180, 180, 0),
-            (7996, 7277, 4488),
+            (7996, 7996, 0),
         ],
     ),
     // Item 4218, the idle latch (`flags & 0x08`): units (1284, 1426, 1224) -> (1284, 1426, 1222).
@@ -1901,22 +1950,23 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4251, `unit_masks` 0x4 (`in_danger`) emitted: units (1284, 1266, 1080) -> (1284, 1266, 1079).
     // Item 4348, gaia's angles from the start dump: guys (417, 417, 36) -> (417, 417, 0).
     // Item 4396, the captain mirror's retarget kept in the order: units (1284, 1284, 90) -> (1284, 1284, 87).
+    // Item 4891, the chapter walked from its lobby's built start: units (1284, 1284, 87) -> (1284, 1284, 1), builds (517, 517, 13) -> (517, 517, 0), leaders (271, 271, 3) -> (271, 271, 1), world (7994, 7275, 4482) -> (7994, 7994, 0).
     (
         "ch95pkt",
         1117,
         [
-            (1284, 1284, 87),
-            (517, 517, 13),
+            (1284, 1284, 1),
+            (517, 517, 0),
             (0, 0, 0),
             (0, 0, 0),
             (10, 10, 0),
             (538, 538, 0),
             (417, 417, 0),
-            (271, 271, 3),
+            (271, 271, 1),
             (6, 6, 0),
             (110, 110, 0),
             (180, 180, 0),
-            (7994, 7275, 4482),
+            (7994, 7994, 0),
         ],
     ),
     // Item 4205, the built start: units (2445, 2672, 1998) -> (2445, 2672, 1966); builds (2028,
@@ -5519,22 +5569,23 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4229, the herd arm and the caravan's per-leader bit: goods (180, 180, 0) -> (180, 180, 1).
     // Item 4251, `unit_masks` 0x4 (`in_danger`) emitted: units (1201, 1192, 944) -> (1201, 1192, 942).
     // Item 4348, gaia's angles from the start dump: guys (403, 403, 36) -> (403, 403, 0).
+    // Item 4891, the chapter walked from its lobby's built start: units (1201, 1201, 86) -> (1201, 1201, 0), builds (479, 479, 13) -> (479, 479, 0), leaders (267, 267, 3) -> (267, 267, 1), goods (180, 180, 1) -> (180, 180, 0), world (8020, 7301, 4558) -> (8020, 8020, 0).
     (
         "run839",
         634,
         [
-            (1201, 1201, 86),
-            (479, 479, 13),
+            (1201, 1201, 0),
+            (479, 479, 0),
             (0, 0, 0),
             (9, 9, 0),
             (0, 0, 0),
             (526, 526, 0),
             (403, 403, 0),
-            (267, 267, 3),
+            (267, 267, 1),
             (6, 6, 0),
             (110, 110, 0),
-            (180, 180, 1),
-            (8020, 7301, 4558),
+            (180, 180, 0),
+            (8020, 8020, 0),
         ],
     ),
     // Item 4218, the idle latch (`flags & 0x08`): units (1149, 1303, 1028) -> (1149, 1303, 1027).
@@ -5686,22 +5737,23 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4228, a path stack's `size` its high water: units (1636, 1636, 123) -> (1636, 1636, 122).
     // Item 4332, `Unit::think`'s citizen bit `0x80000` emitted: leaders (271, 271, 4) -> (271, 271, 3).
     // Item 4348, gaia's angles from the start dump: units (1636, 1636, 122) -> (1636, 1636, 86), guys (578, 578, 36) -> (578, 578, 0).
+    // Item 4891, the chapter walked from its lobby's built start: units (1636, 1636, 86) -> (1636, 1636, 0), builds (517, 517, 13) -> (517, 517, 0), leaders (271, 271, 3) -> (271, 271, 1), world (8004, 7285, 4510) -> (8004, 8004, 0).
     (
         "run870",
         901,
         [
-            (1636, 1636, 86),
-            (517, 517, 13),
+            (1636, 1636, 0),
+            (517, 517, 0),
             (0, 0, 0),
             (0, 0, 0),
             (0, 0, 0),
             (532, 532, 0),
             (578, 578, 0),
-            (271, 271, 3),
+            (271, 271, 1),
             (6, 6, 0),
             (110, 110, 0),
             (180, 180, 0),
-            (8004, 7285, 4510),
+            (8004, 8004, 0),
         ],
     ),
     // Item 4208, the whales' piece: units (11125, 10562, 9845) -> (11125, 10562, 9821); builds (2737,
@@ -5905,22 +5957,23 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4226, a bird walked on neither line: units (1118, 1235, 924) -> (1118, 1115, 808), guys (375, 417, 78) -> (375, 375, 36).
     // Item 4251, `unit_masks` 0x4 (`in_danger`) emitted: units (1118, 1115, 808) -> (1118, 1115, 807).
     // Item 4348, gaia's angles from the start dump: guys (375, 375, 36) -> (375, 375, 0).
+    // Item 4891, the chapter walked from its lobby's built start: units (1118, 1118, 87) -> (1118, 1118, 0), builds (479, 479, 13) -> (479, 479, 0), leaders (267, 267, 3) -> (267, 267, 1), world (7994, 7275, 4481) -> (7994, 7994, 0).
     (
         "run938b",
         630,
         [
-            (1118, 1118, 87),
-            (479, 479, 13),
+            (1118, 1118, 0),
+            (479, 479, 0),
             (0, 0, 0),
             (0, 0, 0),
             (0, 0, 0),
             (526, 526, 0),
             (375, 375, 0),
-            (267, 267, 3),
+            (267, 267, 1),
             (6, 6, 0),
             (110, 110, 0),
             (180, 180, 0),
-            (7994, 7275, 4481),
+            (7994, 7994, 0),
         ],
     ),
     // Item 4205, the built start: units (2726, 3048, 2294) -> (2726, 3048, 2260); builds (1580,
@@ -6300,11 +6353,14 @@ pub(super) const PINNED: &[Pinned] = &[
 /// [`LEADERS_HELD_OUT`], on any slot: `(run, the leaves)`, a packet with
 /// none absent. Each is a finding (`docs/CHECKSUM.md` §23.4).
 pub(super) const PACKET_LEAF_PARTINGS: &[(&str, &str)] = &[
-    ("ch94p", "aggression cities_built flags.leader_flags"),
+    // Item 4891: `aggression` and `cities_built` agree on every chapter
+    // packet but chapter 65's, walked from its lobby's built start
+    // (`docs/CHECKSUM.md` §23.16; chapter 65 is a `SEATED_CHAPTERS` row).
+    ("ch94p", "flags.leader_flags"),
     // Item 4509: `explored` agrees on ch95pkt once a seated squad member
     // lights its disc on a fog-cell crossing (`Unit::set_new_location`'s
     // `+0x174` arm, `docs/GOLDEN.md` §72).
-    ("ch95pkt", "aggression cities_built flags.leader_flags"),
+    ("ch95pkt", "flags.leader_flags"),
     // Item 4465: `explored` agrees on run1164, run1166 and run1426b once a nuke's
     // launch relights its silo's fog (`update_local_seen_build` with `visible` 0xff).
     ("run1164", "encrypt.bucket[2] encrypt.bucket[5]"),
@@ -6325,14 +6381,14 @@ pub(super) const PACKET_LEAF_PARTINGS: &[(&str, &str)] = &[
     // Item 4159's residue: `active` and `num_units` agree on run1484, and
     // `num_units` on run1487 and run1496: the scripted Transport Freighter
     // is in neither count (`num_units[272]` ours 1 theirs 0, each computer).
-    ("run839", "aggression cities_built flags.leader_flags"),
+    ("run839", "flags.leader_flags"),
     ("run842", "aggression cities_built flags.leader_flags"),
     ("run842b", "aggression cities_built flags.leader_flags"),
     // Item 4397: `oil_patches.elements` agrees on every pair packet (the
     // start's walk leaves the oil to `compute_all_territory`), and run854's
     // leaders line is whole (with 4388's `diplos` and 4400's bits).
-    ("run870", "aggression cities_built flags.leader_flags"),
-    ("run938b", "aggression cities_built flags.leader_flags"),
+    ("run870", "flags.leader_flags"),
+    ("run938b", "flags.leader_flags"),
 ];
 
 /// **Probe**: walks one word (`RON_PACKET_START`, `_LONG`, `_TRACE`) to a

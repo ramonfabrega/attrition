@@ -584,19 +584,14 @@ reads player 3's visibility on 7611
 group 2's muster cell to (6,45) on 7935, and run1786 agrees on all eleven
 lines through 8000 [(muster)](journal/2026-11-24-item-4642.md).
 
-**Forced March on frame 8522 (item 4643).** Player 3 repeats the preceding
-selection of unit 27 and issues spell 636. Before ticking, run1824 records
-a second checksum with ordinal 2. Its group 198 now has formation −1. The
-recorded cast and all eleven kept lines agree on both sides of the package
-and through 8535. Units and groups next differ at 9234, following the
-assignment of hot key 55. The first unequal draw is on 9507.
+**Forced March on 8522 (item 4643).** Player 3 casts spell 636 on unit
+27's selection; run1824's second set (ordinal 2) holds group 198 at
+formation −1, and all eleven lines agree through 8535.
 [Forced March comparison](journal/2026-11-24-item-4643.md)
 
-**Hot key 55 on frame 9233 (item 4644).** Five selected objects expand to
-seven squad members. Copying their new pool slot restores all seven
-members' group pointers. The original and the simulation agree on every
-recorded line before the package, after it, and through state 9240.
-Units next differ on 9506, groups on 9671. Draws first differ on 9507.
+**Hot key 55 on 9233 (item 4644).** Five selected objects expand to
+seven squad members, whose group pointers the new pool slot restores;
+every line agrees through 9240.
 [Unit hot-key comparison](journal/2026-11-24-item-4644.md)
 
 **Outdoor squad repair on 9505 (item 4645).** The regrown figure receives a
@@ -849,6 +844,13 @@ On 19557 who=2's head (TI 173, `num` 3) queues at `153`, which fills,
 then at `120` (score 0); wood 155 → 74 refuses slot 3's TI 211, no
 `make_stuff+0x63d`. First parting 19558 → 19733 (leaders), draws 19557
 → 19960. [Zero-score trainer](journal/2026-11-30-item-4888.md)
+
+**A building's raze plunders** (item 4889, `docs/CITIES.md` §8.3):
+`do_damage@0064a480:931`–`:939` asks the attacker's `domain`, never
+its kind. On 19732 leader 0's building `0/70` razes the Farm `3/236`
+and takes its 20 food, `bucket[0]` 277 → 297. First parting 19733 →
+19963 (leaders), draws 19960 → 20362. *Diff-backed*.
+[Raze plunder](journal/2026-11-30-item-4889.md)
 
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
