@@ -3684,9 +3684,23 @@ is in the SENATE `0x1b6` lineage, the building's city index `+0x72 ≥ 0`, and
 caller is `init_fort`, whose one caller is `Build::activate`, so the rule is
 +1 per activation of an `is(FORTX)` type, Fort line and Red Fort (which is
 also a wonder and steps `wonders_built` too). An upgrade in place does not
-count. Never decremented. `Fort::init` also steps another family's
-per-region short at `+0x12de + region·2` when `region < 0x40`. Reset:
-`reset_score`, `Leaders::clear`. Reader: `set_chart_data` (UI), checksum.
+count. Never decremented. `Fort::init` also steps `reg_forts`, the
+per-region short at `+0x12de + region·2`, when the fort's tile's region is
+below `0x40`. Reset: `reset_score`, `Leaders::clear`. Reader:
+`set_chart_data` (UI), checksum.
+
+**`reg_forts` is never stepped down either** (item 4869, diff-backed by
+run1799 on 11712, `docs/RECGAME.md` §13.3). `Fort::close (0073ea50)`
+decrements only while `objects[who][fort.obj] +0x8 & 1` is set (`73ea79`).
+Its one caller, `close_fort`, is reached only from `Build::close`, which
+calls `Wall::close` → `Object::close` at `628b5e`, ahead of `close_fort` at
+`628ce7`. `Object::close` ends with `ObjectData +0x8 = 0` on every path, and
+`Objects::remove` leaves the slot pointing at the closed building, so the
+test always fails. The counter is every fort the leader has activated in the
+region, dead ones included. Its readers (`was_seen`, `blocked_tcoord`,
+`blocked_location`) see a dead fort's region as held. The crate's
+`Marks::reg_forts` is stepped in `note_activation_marks` and read by
+`Sim::reg_forts`.
 
 ### 13.3 In the crate
 
@@ -3821,6 +3835,10 @@ hits outside a leader are named in the verdicts.
 - **Whether a Senate travels a `(0, 1, 0)` transfer** (a cityless foreign
   Senate adopted by `City::find_buildings`). The predicate is settled; the
   route is not.
+- **A fort on a tile of no region** (item 4869). `Fort::init`'s test is a
+  signed `region < 0x40`, so a region of `-1` would step the short before the
+  array, `reg_cities[63]` (`+0x12dc`). The crate steps nothing. No capture has
+  placed a fort off a region.
 
 ## 14. The six `*_queued` counters and `scholar_militia`
 

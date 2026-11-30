@@ -6140,6 +6140,107 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 93's dead fort keeps its region's count** (item 4869,
+    /// `docs/RECGAME.md` §13.3): run1799, the ranges take of row 93's file.
+    /// who=1's Fort `2062` at cell (31, 30) dies on 11712. `Build::close@00628980`
+    /// clears its `ObjectData +0x8` through `Wall::close` → `Object::close`
+    /// (`628b5e`) before `Forts::close_fort` (`628ce7`), so `Fort::close`'s
+    /// step down, under `+0x8 & 1` (`73ea79`), never runs: theirs'
+    /// `reg_forts[1]` (`LeaderData +0x12e0`) holds 3 while ours, recounting
+    /// the live forts, fell to 2. Every leaders and builds range on 11712
+    /// and 11713, ours against theirs, byte for byte.
+    #[test]
+    fn row_93_s_dead_fort_keeps_its_region_s_count_on_run1799_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&SIXTH, 4) else {
+            eprintln!("skipping: row 93's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run1799/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run1799's ranges record is missing");
+            return;
+        };
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        let line = |n: &str| {
+            crate::checksum::CHECKSUM_LINES
+                .iter()
+                .position(|l| l.0 == n)
+                .expect(n)
+        };
+        let fort = |s: &sim::Sim| {
+            s.buildings
+                .iter()
+                .find(|b| b.index == 2062 && b.owner == 1)
+                .map(|b| {
+                    let fortx =
+                        b.ty.is_some_and(|t| sim::cities::build::is_fort(&s.tables.build_types, t));
+                    (fortx, b.alive, b.active, b.pos.cell())
+                })
+        };
+        while built.sim.frame < 11711 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        // The premise on 11711: who=1's Fort 2062 stands, built, and is one
+        // of three in its region.
+        let (fortx, alive, active, cell) = fort(&built.sim).expect("who=1's building 2062");
+        assert!(fortx && alive && active, "Fort 2062 stands on 11711");
+        let reg = built.sim.world.region_of(cell).expect("the fort's region");
+        assert_eq!(
+            built.sim.world.region_number(reg),
+            1,
+            "the region is slot 1"
+        );
+        assert_eq!(
+            built.sim.reg_forts(1, reg),
+            3,
+            "who=1's reg_forts[1] on 11711"
+        );
+        for state in 11712..=11713 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            if state == 11712 {
+                let (_, alive, _, _) = fort(&built.sim).expect("building 2062");
+                assert!(!alive, "Fort 2062 dies on 11712");
+                assert_eq!(
+                    built.sim.reg_forts(1, reg),
+                    3,
+                    "who=1's reg_forts[1] on 11712"
+                );
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for name in ["leaders", "builds"] {
+                let li = line(name);
+                let ours = lines[li].as_ref().expect(name);
+                let theirs: Vec<_> = all.iter().filter(|r| usize::from(r.line) == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (j, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {j} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+        }
+    }
+
     /// **Row 93's Kremlin spy gives its population back on its close**
     /// (item 4861, `docs/RECGAME.md` §13.3): run1799, the ranges take of
     /// row 93's file. who=1's Kremlin trained its spy with no population
@@ -19343,12 +19444,15 @@ pub(crate) const SCORES_SIXTH: [Option<FirstScore>; 8] = [
         // 1 `control` ours 125 -> theirs 126, `active` 118 both. The first
         // parting 11501 -> 11712 (leaders, record 1 `reg_forts[1]` ours 2,
         // theirs 3), leaders 11,501 -> 11,712.
+        // Item 4869: `Fort::close@0073ea50`'s step down never runs, since
+        // `Build::close` clears `ObjectData +0x8` through `Wall::close`
+        // (`628b5e`) before `close_fort` (`628ce7`). who=1's Fort 2062 dies
+        // on 11712: leaders record 1 `reg_forts[1]` ours 2 -> theirs 3.
+        // Leaders 11,712 -> 12,001; row 93 whole, 12 of 12 lines.
         moved: Some(Score {
             states: 12001,
-            agreed: [
-                12001, 12001, 12001, 12001, 12001, 12001, 12001, 11712, 12001, 12001, 12001, 12001,
-            ],
-            first: &[("leaders", (11712, Some(4054439289), 3286947194))],
+            agreed: [12001; 12],
+            first: &[],
             over: None,
         }),
     }),

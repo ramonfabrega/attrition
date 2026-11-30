@@ -334,24 +334,6 @@ impl Sim {
             .count() as i32
     }
 
-    /// `reg_forts[reg]`: the player's active forts in a region.
-    pub fn reg_forts(&self, who: Player, reg: u16) -> i32 {
-        if reg >= REGION_COUNTERS {
-            return 0;
-        }
-        self.buildings
-            .iter()
-            .filter(|b| {
-                b.alive
-                    && b.active
-                    && b.owner == who
-                    && b.ty
-                        .is_some_and(|t| build::is_fort(&self.tables.build_types, t))
-                    && self.world.region_of(b.pos.cell()) == Some(reg)
-            })
-            .count() as i32
-    }
-
     /// `reg_terr[reg]` (`LeaderData +0x145e`): the tiles of a region the
     /// border pass has given the player, as the pass keeps it
     /// ([`crate::territory::TerritoryState::reg_terr`], `docs/LEADERS.md`
