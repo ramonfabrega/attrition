@@ -680,31 +680,17 @@ which is the other half of the knowledge adjustment `docs/ECONOMY.md` found in
 `do_gather`. One lobby setting, pulling income down and prices up at the same
 time.
 
-**Built by item 4865, with Incense and the two Nubian arms; `get_cost`
-listed whole.** `tools/get_cost_steps.py` lists every tuning row the function
-reads, in the listing's order, the reads of one constant within a dozen lines
-one step, plus the lobby's `tech_cost` byte: **113 steps, of which ours
-carried 100 before the item and 104 after**; six ship as zero
-(`EGYPTIAN_SCHOLARS_FOOD`, `FRENCH_SPECIAL_COST`, `COLOSSEUM_BARRACKS_COST`,
-`GREEK_CLASSICAL`, `GREEK_AGE_KNOWLEDGE`, `SUPER_MISSILES`) and three are cut
-(`CTW_AGE_COST` under the game's semaphore bit 17, `CTW_GREAT_THINKER_DISCOUNT`,
-and `CHARLES_UNIT_COST`, whose `num_units[0x13f]` counts unit ordinal 319,
-Archduke Charles, a hero no nation's `TRIBE_MASK` allows). The four built, each
-red first against `get_cost` itself on run1859's packet (logger frame 5757,
-`step4.py --entry 664090`, who=2, the predicate poked on):
-
-| step | listing | ours | the packet, off → on |
-|---|---|---|---|
-| Tech Cost | `66673e`..`666799`, after the final ramp | `cost::Modifiers::tech_cost`, `cost::tech_cost_band` | Temple tech `0x24d` 40 food → 26 / 40 / 50 / 60 under the byte at 1 / 3 / 5 / 7; the Enlightenment Age 300 food → 200 / 300 / 450 / 600, 600 knowledge → 400 / 600 / 900 / 1200 |
-| Incense | `66634d`..`666390`, before the science discount | `cost::Modifiers::incense`, `Sim::tech_price` | Temple tech `0x24d` 40 → 30 food (`+0x6da9 \|= 8`) |
-| Nubian merchants | `get_cost:290`–`297`, after the British AA, before the ramp | `cost::Modifiers::nubian_merchants`, `Sim::nubian_merchant_discount` | Caravan 70 → 67 timber; Merchant 60 → 57 timber, 40 → 39 wealth; Fur Trapper 50 → 45, 20 → 18 (`conquest_racial_powers` bit 4) |
-| Nubian Market | `get_cost:958`–`963`, the building tail after Tikal | `cost::Modifiers::nubian_market` | Market 110 → 99 timber |
-
-The Merchant's 57 is the base's 30 less 3 with the ramp's 30 whole, so the
-merchant arm sits before the ramp; the Market's 99 is the whole price less a
-tenth, so the Market arm sits after it. Incense is keyed on the tech's static
-`where` alone: run1859's Temple techs are `0x24a`..`0x250`. `0x24d` is 8 food
-and 8 timber written; only the food was priced on the packet.
+**Built by item 4865** (`cost::tech_cost_band`), with Incense at the Temple
+(`Modifiers::incense`, before the science discount) and the Nubians'
+`NUBIAN_MERCHANTS` on the merchant line (before the ramp, after the British
+AA) and on the Market (after the ramp, before the Greek Library), each red
+first against `get_cost` on run1859's packet with its predicate poked on:
+a Temple tech 40 food → 26 / 50 / 60 under the byte at 1 / 5 / 7, an age 300
+→ 200 / 450 / 600; Incense 40 → 30; a Merchant 60 → 57; a Market 110 → 99
+(the table: `docs/journal/2026-11-29-item-4865.md`).
+`tools/get_cost_steps.py` lists every tuning row the function reads, in the
+listing's order: 113 steps, 104 carried, six shipping zero, three cut
+(Conquer the World's two, and `CHARLES_UNIT_COST`, a scenario hero's).
 
 ## Researching an upgrade is not building a unit
 
