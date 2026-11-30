@@ -43139,3 +43139,23 @@ A click on the red figure at (1080, 515), the desktop's pixel, was sent through 
 at 06:17:43 while the take stood paused. Its driver log is empty and no `cliclick` ran that could be seen, so the
 click is not known to have landed; no second photograph was taken, and the lane passed to lane-4884's take at
 06:20:31. No click is retried into a shared lane.
+
+## run1914 — the repair file's groups ranges to 8,500 (2026-11-30, item 4906, `att-4906`)
+
+`docs/RECGAME.md` §9.5. **What the disk could not answer**: run1887 holds the repair file's sums to 8,500 and no
+ranges, and `adler_solve.py --rcx` on its groups line at 6921 names no fit (item 4904). The line is 4884's `take.sh`
+line (§9.3 with `--tracer-def RON_CHECKSUMS`) with `--tracer-def RON_RANGES --tracer-def RNG_MASK=0x20u`, the recording
+`~/ron-golden/recordings/item4383-repair-greatlakes-24000.rcx`, `--end-frame 8500`, `--timeout 3600`, pinned to the
+pool's lane 1 (`RON_CAPTURE_LANE=1`, parked 4903a). The first launch, 15:23:38 −05:00, was refused at once on lane 1,
+which run1901 held (the pinned `flock` takes no wait, `RON_LANE_WAIT` being the pool's; 4903c): a traceback, no
+receipt, no directory. A waiter polled `ron_lane_state` and launched again at 15:40:48 once lane 1 read free; the
+game ran to 8,500 and the wait exited 0 at 16:00:13. Receipt `success` true, `lane` 1, `ended_early` false, callwin
+0..8500. Filed by `filerun.py run1914 minted-repair-groups-ranges-8500`.
+
+`~/ron-golden/run1914/map-14/rontrace.ranges`, 392,683,944 bytes, SHA-256
+`80d3c825c501baf0e47e871f013ad285f58cc400e808953e6e0da5967760941c`; `rontrace.log`, 38,475,040 bytes.
+
+**What it holds**: every groups range on every state 0..8,500. On 6921 record 65 (who=1 army 1's slot) reads `num`
+0, `stamp` 6920, `who` 0, where ours read the Bowmen `1/24`–`1/26` still listed; then `stamp` 6993 on 6994, `role`
+1379328 and `speed` 26 on 6995, `army` 1 on 7163. With item 4906's four writes built, `print_ranges` finds 0 ranges
+differing on 6000..=8500, and the repair file is whole on run1887's sums.
