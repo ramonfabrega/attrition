@@ -7182,7 +7182,8 @@ the rectangle `draw_button_row_area` resolves (its strings are table
 offsets); the pixels pick `timer_area2`.
 
 **Not established.**
-- Why run1814b's bar shows tick 218 where the packet holds 219 (4727a).
+- ~~Why run1814b's bar shows tick 218 where the packet holds 219 (4727a).~~
+  The photograph is frame 3280's draw, not 3294's: §6.28, item 4892.
 - The glyph edges' 146.
 - The ranked game's short timer and the paused and cannon branches of the
   line.
@@ -7469,7 +7470,9 @@ the arms not on the photograph (an open market or infra area, the
 flashing backs, a closed resource area).
 
 **Not established.**
-- What redraws the box, and so which frame's record it prints (4742a).
+- ~~What redraws the box, and so which frame's record it prints (4742a).~~
+  The whole screen is frame 3280's draw under the capture's `!ffwd 4`:
+  §6.28, item 4892.
 - `tile_random`'s start row in the closed areas' buttons (4742b).
 - The pictures' edge rows against the dividers, and the dark runs over
   the figures (4742c).
@@ -8122,7 +8125,7 @@ press, below. Amended by item 4864
 predicates, below. Amended by item 4868
 (`docs/journal/2026-11-29-item-4868.md`): the keymap's keys, below.
 Amended by item 4890 (`docs/journal/2026-11-30-item-4890.md`): a unit's
-panel, below.*
+panel, below. Amended by item 4892: the frame drawn, below.*
 
 **Why.** The client has three compositions (DECISIONS 164 §3). The
 window and `--still` share one, `build` with the HUD's input. The rows
@@ -8312,6 +8315,12 @@ title, the face and the bar
 (`frame::tests::a_citizen_lays_its_standard_cells`). No photograph holds a
 unit's panel yet (4887a).
 
+**The frame the photograph drew (item 4892).** Under the capture's
+`!ffwd 4`, `Game::loop_render@005917e0` draws only `frame & 0xf == 0`
+(item 4358): paused on 3294, the photograph is 3280's draw, clock
+`00:03:38`, goods 491, 418, 172. The row composes `RUN1814B_DRAWN`: HUD
+367,470 → **367,654**, the rest 832,665 → **833,126**.
+
 **The fog's plane reads the viewer once (item 4866).** In `Sim::observe_fog`,
 the arms that belong to the viewer are now read once a frame instead of on
 every cell: `who > 7`, `reveal_map`, `sees_every_unit` (a walk of every
@@ -8333,8 +8342,7 @@ arm (item 4845): its unit arm writes the object `find_target` returned,
 capture has pressed the cell.
 
 **Not established.**
-- ~~The keymap's default keys for the seven orders (item 4864).~~ Read
-  and bound by item 4868, above.
+- ~~The keymap's default keys (item 4864).~~ Item 4868, above.
 - The art's infinite button: its rectangle and picture are not read. Q
   is its order's way in (item 4868).
 - That the Library test in `Input::keymapped` (Q, W) asks the type
@@ -8352,8 +8360,8 @@ capture has pressed the cell.
   in the original (item 4845). Ours still does (4845a).
 - What refuses the console's `select 1`, bare or with `who=0`: both
   forms read through to `filter_object` (4887a).
-- ~~The plain panel's `CITIZEN` line and the menu's `F`, `B` boxes lie over
-  a citizen's cells on rows 2 and 3 (4887b).~~ Off by item 4890, above.
+- ~~The plain line and `F`, `B` over a citizen's cells (4887b).~~ Item
+  4890, above.
 - A unit's panel against a photograph (item 4890): the figures, the title
   and the face are read, not counted.
 - The unit arms of `draw_stat` that are not built (item 4890): the second
