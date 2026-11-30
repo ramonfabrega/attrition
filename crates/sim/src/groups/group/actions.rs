@@ -865,6 +865,25 @@ impl Sim {
         // (`713810`, [`Sim::group_update_positions`]). The record's `curr`
         // takes it at [`Sim::record_form`].
         let theta = slots.o.map(|u| self.group_positions_angle(u));
+        if std::env::var("RON_PROBE_4899").is_ok()
+            && let Some(u) = slots.o
+        {
+            let st = self.gstate(g).map(|st| (st.pool, st.off.clone()));
+            eprintln!(
+                "P4899 frame {} who {} leader {}/{} ti {} heading {} theta {:?} wp {:?} pos {:?} list {:?} pool+off {:?}",
+                self.frame,
+                g.who,
+                self.units[u].owner,
+                self.units[u].index,
+                self.units[u].ty.map_or(-1, |t| self.tables.unit_types[t].type_index as i64),
+                self.units[u].movement.heading.0,
+                theta.map(|a| a.0),
+                self.current_move(u).map(|m| (m.has_waypoint, m.waypoint)),
+                self.units[u].pos,
+                g.list.iter().map(|&m| self.units[m].index).collect::<Vec<_>>(),
+                st
+            );
+        }
         self.group_plan_path(g, &slots, &plan, kind, form, from.unwrap_or(to));
         self.bump_order_num(g);
         // The order matters and run31 settles it: `Form::compute`'s tail
