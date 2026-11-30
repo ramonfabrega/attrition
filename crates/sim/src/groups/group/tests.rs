@@ -5562,3 +5562,45 @@ fn a_group_move_s_curr_turns_by_the_leader_s_waypoint() {
         "not the heading's"
     );
 }
+
+/// **A player's move names its own formation** (item 4904,
+/// `docs/RECGAME.md` §9.5): `action_move_near@00704990:346`–`357` takes
+/// the caller's `form` unless it is 9 or −1 and the caller's `width`
+/// unless it is −1. The arms file's Move pick on 6860 sends Citizen `0/1`
+/// (`+0xaa` 9) with `form` 0 and `width` 50, and run1888's groups record 3
+/// reads `form` 0 on 6861 where the group's own would be 9. Red with the
+/// command's `form` dropped for `get_form` (the base's −1 arm on every
+/// call): the first case reads 9.
+#[test]
+fn a_move_s_own_form_and_width_stand_and_only_9_or_minus_1_take_the_group_s() {
+    use crate::combat::mask;
+    for (form, width, want_form, want_width) in [(0, 30, 0, 30), (9, -1, 9, 50), (-1, -1, 9, 50)] {
+        let mut s = sim();
+        let ty = typed(&mut s, mask::FOOT, 0);
+        let u = spawn(&mut s, 0, ty, Pos::new(0x1000, 0x1000));
+        s.units[u].form = 9;
+        s.units[u].form_width = 50;
+        let mut g = group_of(0, &[u]);
+        assert!(s.push_group(&mut g, true));
+        s.group_action_move_formed(
+            &g,
+            Pos::new(0x2000, 0x1000),
+            QueuePos::New,
+            false,
+            Angle(0),
+            MoveKind::MoveTo,
+            true,
+            form,
+            width,
+        );
+        assert_eq!(
+            s.gstate(&g).map(|st| st.form),
+            Some(want_form),
+            "the record's `form` for a command's {form}"
+        );
+        assert_eq!(
+            s.units[u].form_width, want_width as i8,
+            "the member's width for a command's {width}"
+        );
+    }
+}
