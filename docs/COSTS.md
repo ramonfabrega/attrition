@@ -111,7 +111,12 @@ count = num_queued[type] + num_units[type]
 
 plus, for nukes and missiles, the number already *used* — a spent nuke goes on
 making the next one more expensive forever. The Americans subtract their free
-bombers. For the Nuclear Missile specifically, `nukes_used` is added **twice** —
+bombers: an American leader's type of the Bomber's lineage (`is(0x130, 0)`)
+counts `AMERICANS_FREE_BOMBER` (1) less per Airbase down the Airbase's line,
+floored at 0, on the by-type arm alone (`get_support_count:40`–`:55`; built
+by item 4902 as `Sim::american_free_bombers`, which the read named and no
+item had built: run1164's three Airbases queued their Bombers at 100, 105
+and 110 in theirs and 115, 120 and 125 here). For the Nuclear Missile specifically, `nukes_used` is added **twice** —
 once by `get_support_count` and once again by `get_cost` itself, which repeats
 the test for that one type. Nothing in the data suggests that is deliberate.
 

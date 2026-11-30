@@ -1824,7 +1824,7 @@ fn every_packet_is_wired_to_its_game_or_named() {
 /// Item 4857: 962 -> 968, builds and leaders whole on run1359, run1359b and
 /// run1359c (twelve ranges and two before each): Angkor Wat's quarter off
 /// who=1's Barracks, Stable and Auto Plant units (`get_cost:313`–`:319`).
-pub(crate) const PACKETS_SCORE: (usize, usize, usize) = (107, 1044, 1053);
+pub(crate) const PACKETS_SCORE: (usize, usize, usize) = (107, 1048, 1053);
 
 /// The packets on disk, the census's first count: the `Checksum:` line's
 /// `of` (`diff::floors::checksum_line`).
@@ -2326,18 +2326,19 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4474, the units line walks AirPatrolOrder's own ranges; an airbase exit turns through Unit::set_angle; every units count nearer the stream's: units (6053, 5923, 4240) -> (6053, 6035, 1632).
     // Item 4491, the strafe's ranges walked: units (6053, 6035, 1632) -> (6053, 6053, 1).
     // Item 4502, the CEO bit, unit_masks2 & 0x10000, at birth and in set_type: units (6053, 6053, 1) -> (6053, 6053, 0).
+    // Item 4902, an American Bomber line's count less one per Airbase (get_support_count's tail): builds (2140, 2140, 3) -> (2140, 2140, 0), leaders (271, 271, 2) -> (271, 271, 0).
     (
         "run1164",
         4528,
         [
             (6053, 6053, 0),
-            (2140, 2140, 3),
+            (2140, 2140, 0),
             (0, 0, 0),
             (3, 3, 0),
             (0, 0, 0),
             (550, 550, 0),
             (1321, 1321, 0),
-            (271, 271, 2),
+            (271, 271, 0),
             (30, 30, 0),
             (75, 75, 0),
             (120, 120, 0),
@@ -4650,18 +4651,19 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4474, the units line walks AirPatrolOrder's own ranges; an airbase exit turns through Unit::set_angle; every units count nearer the stream's: units (4789, 4529, 2796) -> (4789, 4711, 3186).
     // Item 4476, `cavarch_uid` kept past a dropped target: units (4789, 4711, 3186) -> (4789, 4711, 3185) (on 4474's tree).
     // Item 4491, the strafe's ranges walked: units (4789, 4711, 3185) -> (4789, 4789, 0).
+    // Item 4902, an American Bomber line's count less one per Airbase (get_support_count's tail): builds (2154, 2154, 8) -> (2154, 2154, 0), leaders (271, 271, 2) -> (271, 271, 0).
     (
         "run1437",
         3894,
         [
             (4789, 4789, 0),
-            (2154, 2154, 8),
+            (2154, 2154, 0),
             (0, 0, 0),
             (3, 3, 0),
             (4, 4, 0),
             (538, 538, 0),
             (1208, 1208, 0),
-            (271, 271, 2),
+            (271, 271, 0),
             (30, 30, 0),
             (85, 85, 0),
             (180, 180, 0),
@@ -6376,13 +6378,14 @@ pub(super) const PACKET_LEAF_PARTINGS: &[(&str, &str)] = &[
     // `+0x174` arm, `docs/GOLDEN.md` §72).
     // Item 4465: `explored` agrees on run1164, run1166 and run1426b once a nuke's
     // launch relights its silo's fog (`update_local_seen_build` with `visible` 0xff).
-    ("run1164", "encrypt.bucket[2] encrypt.bucket[5]"),
+    // Item 4902: run1164's and run1437's `encrypt.bucket[2]` and `[5]`
+    // agree, who=1's Bombers queued at the Airbases priced with one free a
+    // base (`LeaderData::get_support_count`'s American tail).
     // Item 4854: run1320b's `encrypt.bucket[2]` agrees, `1/2005`'s epoch at
     // Versailles' half price (`get_cost` `0x666a2b`).
     // Item 4857: run1359, run1359b and run1359c's `encrypt.bucket[0]` and
     // `[1]` agree, who=1's Angkor quarter off its Barracks, Stable and Auto
     // Plant queues (`get_cost:313`–`:319`).
-    ("run1437", "encrypt.bucket[2] encrypt.bucket[5]"),
     // Item 4885: `aggression` and `cities_built` agree on every melee
     // packet, walked from its lobby's built start (as on the words' at item
     // 4205, `docs/CHECKSUM.md` §23.7).
