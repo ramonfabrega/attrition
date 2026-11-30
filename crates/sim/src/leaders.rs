@@ -53,6 +53,12 @@ pub struct LeadersState {
     pub ambush: Vec<bool>,
     /// Whether each player has been defeated — `leader_flags & 2` clear.
     pub defeated: Vec<bool>,
+    /// `leader_flags & 0x10` per player: **the seat's nation was rolled** —
+    /// `Game::init_tribes@0058a600:44` marks every active slot whose tribe
+    /// is past 23 before it rolls it ([`crate::cities::random_tribe`], item
+    /// 4894); nothing in a running game clears it.
+    /// `Leader::random_personality@006cfd00:40` passes over a marked rival.
+    pub random_tribe: Vec<bool>,
     /// Each slot's lobby team (`GameInfo::player[k].team` of the seat
     /// `LeaderData::get_player` finds; 0..3 a team, 8 none), as
     /// [`Sim::init_diplos`] reads it. `LeaderData::is_team@006ebd30` and

@@ -370,9 +370,10 @@ pub(crate) mod tests {
     /// laid: 1581 → 1580, toward theirs. Item 4737, the banner at the
     /// screen's top over level 1's cells there: 767 → 760, toward theirs.
     /// Item 4739, the population box at the screen's top right: 760 →
-    /// 755, toward theirs.
+    /// 755, toward theirs. Item 4895, its stone frame and the help and
+    /// menu buttons: 755 → 745, as far from theirs on the other side.
     pub const RUN1814B_3294_FOG: [[i64; 3]; 3] =
-        [[80, 750, 755], [93, 1252, 1258], [209, 1564, 1580]];
+        [[80, 750, 745], [93, 1252, 1258], [209, 1564, 1580]];
     /// The same cells on the client's still with no fog drawn, the row as
     /// it stood before item 4624. Each row: the main view's cells at that
     /// fog level, the photograph's median luma, ours (×10). Item 4650's
@@ -389,9 +390,11 @@ pub(crate) mod tests {
     /// Item 4673, element 1's four plates laid: 1434 → 1433, a named fall
     /// (a tenth away from 156.4). Item 4737, the banner at the screen's
     /// top over level 1's cells there: 1430 → 1413, toward theirs. Item
-    /// 4739, the population box: 1413 → 1398, toward theirs.
+    /// 4739, the population box: 1413 → 1398, toward theirs. Item 4895,
+    /// the box's stone frame and the help and menu buttons over level 1's
+    /// cells at the top right: 1398 → 1378, toward theirs.
     pub const RUN1814B_3294_UNFOGGED: [[i64; 3]; 3] =
-        [[80, 750, 1398], [93, 1252, 1436], [209, 1564, 1433]];
+        [[80, 750, 1378], [93, 1252, 1436], [209, 1564, 1433]];
     /// **`RUN1814B_3294_FOG_MINIMAP`**: the minimap's fog cells, each at its
     /// centre's pixel through [`super::super::to_screen`], by level 0 to 3:
     /// `[cells, the photograph's median luma, ours]`, ×10 and rounded.
