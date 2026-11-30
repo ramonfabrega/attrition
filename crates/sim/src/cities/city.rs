@@ -506,17 +506,11 @@ impl Sim {
             }
         };
         self.cities.cities[c].pop = 1;
-        // `City::init@00737050:104` zeroes `+0x56..=+0x59`, the enhancer
-        // bytes, and only the next `calc_gather` reassembly fills them
-        // (item 4875): a city captured in play reads 0 on its capture frame
-        // (the 2017 sample's city 20 on 18138, Granary and Lumber Mill
-        // standing). A start stood up from a packet or a dump keeps reading
-        // the live levels ([`crate::cities::CitiesState::enhancers`]).
+        // `City::init@00737050:104` zeroes the enhancer bytes (item 4875,
+        // `docs/CITIES.md` §7.4); a start from a packet reads the live levels.
         if self.in_play {
             let e = &mut self.cities.enhancers;
-            if e.len() <= c {
-                e.resize(c + 1, None);
-            }
+            e.resize(e.len().max(c + 1), None);
             e[c] = Some([0; 3]);
         }
         self.sync_has_city(self.cities.cities[c].owner);
@@ -661,26 +655,6 @@ impl Sim {
         // `Leader::defeat@006ecb00`'s tail: `Game::check_victory` while
         // `semaphore[0] & 0x40` is clear (`docs/LEADERS.md` §10.2).
         self.check_victory();
-    }
-
-    /// **`Leader::defeat@006ecb00`'s building walk** (item 4875,
-    /// `docs/LEADERS.md` §10.2): ahead of the units, every live object of the
-    /// loser's from 2000 whose vslot `+0x20` answers (a `Build` 1, a `Wall`
-    /// 0) has its queue cleaned through `Build::clean_queue(this, 0)` —
-    /// **no refund** (`iVar6 = 0` at the call). The walk runs inside the
-    /// last capture's re-entered `defeat`, so the outer captor arm's
-    /// `Build::swap_team` finds the handed-over trainers' queues already
-    /// empty and its own `clean_queue(1)` repays nothing: the 2017 sample's
-    /// Stable `0/2017` and Barracks `0/2025` on 18138 keep leader 0's
-    /// `bucket` where a refund put 58 food, 130 timber, 94 metal and 40
-    /// knowledge back. A wall holds no queue, so every live building of
-    /// `who`'s is taken, as [`Sim::victory`]'s walk does.
-    pub(crate) fn defeat_clean_queues(&mut self, who: Player) {
-        for b in 0..self.buildings.len() {
-            if self.buildings[b].alive && self.buildings[b].owner == who {
-                self.clean_queue(b, false);
-            }
-        }
     }
 
     // ------------------------------------------------------------------
