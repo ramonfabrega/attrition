@@ -305,6 +305,123 @@ pub fn compare_start(ours: &[Field], theirs: &[Field]) -> Vec<Parting> {
     out
 }
 
+/// `Game::init_tribes@0058a600`'s span in the executable, `[lo, hi)`:
+/// `Game::init_handicaps` follows it at `0058abf0`.
+pub const INIT_TRIBES: (u32, u32) = (0x0058_a600, 0x0058_abf0);
+
+/// **The lobby's seats as `init_tribes` found them, read back off a
+/// capture** (item 4894, `docs/CHECKSUM.md` §23.16). A dump's `GAMEINFO`
+/// prints each seat's tribe *after* the roll (`init_tribes:229`–`:252`
+/// writes it back), so a built start from it would neither roll nor mark a
+/// random seat. The trace keeps the roll: its setup draws at
+/// [`INIT_TRIBES`]'s sites, on the stream `info.seed` seeds. Every subset of
+/// the seated slots is tried with 24 on its seats; the one whose roll
+/// ([`sim::cities::random_tribe::roll`]) spends exactly the trace's draws
+/// and lands each seat on its printed tribe is the lobby's, and its seats
+/// go back to 24. A trace with no setup draws (a windowed capture) leaves
+/// the rows as printed; a trace whose roll no subset — or more than one —
+/// explains is an `Err`.
+pub fn unrolled_rows<'a>(
+    game_info: &[(&str, &str)],
+    player_rows: &[Vec<(&'a str, &'a str)>],
+    trace: &crate::trace::Trace,
+) -> Result<Vec<Vec<(&'a str, &'a str)>>, String> {
+    use sim::cities::random_tribe::{ROLLED, roll};
+    let setup = trace.frame_draws(-1);
+    let rolls: Vec<_> = setup
+        .iter()
+        .filter(|d| (INIT_TRIBES.0..INIT_TRIBES.1).contains(&d.site))
+        .collect();
+    if rolls.is_empty() {
+        return Ok(player_rows.to_vec());
+    }
+    let seed = game_info
+        .iter()
+        .find(|(k, _)| *k == "(int)seed")
+        .and_then(|(_, v)| v.trim().parse::<i64>().ok())
+        .ok_or("no (int)seed")? as u32;
+    if rolls[0].seed != seed {
+        return Err(format!(
+            "init_tribes' first draw is on seed {:#010x}, not info.seed {seed:#010x}",
+            rolls[0].seed
+        ));
+    }
+    let field = |p: &Vec<(&str, &str)>, key: &str| -> Option<i64> {
+        p.iter()
+            .find(|(k, _)| *k == key)
+            .and_then(|(_, v)| v.trim().parse().ok())
+    };
+    let mut printed: Vec<Option<i64>> = vec![None; 8];
+    for p in player_rows {
+        if let Some(w) = field(p, "who").filter(|w| (0..8).contains(w)) {
+            printed[w as usize] = Some(field(p, "tribe").unwrap_or(-1));
+        }
+    }
+    let seated: Vec<usize> = (0..8).filter(|&w| printed[w].is_some()).collect();
+    let mut fits = Vec::new();
+    for mask in 1u32..(1 << seated.len()) {
+        let mut seats = printed.clone();
+        for (k, &w) in seated.iter().enumerate() {
+            if mask & (1 << k) != 0 {
+                seats[w] = Some(24);
+            }
+        }
+        let Ok((out, draws)) = roll(seed, &seats, ROLLED as usize) else {
+            continue;
+        };
+        if draws as usize == rolls.len()
+            && seated
+                .iter()
+                .all(|&w| out[w].map(|s| s.tribe) == printed[w])
+        {
+            fits.push(mask);
+        }
+    }
+    let [mask] = fits[..] else {
+        return Err(format!(
+            "init_tribes' {} draw(s) on seed {seed:#010x} fit {} subsets of the seats {seated:?}",
+            rolls.len(),
+            fits.len()
+        ));
+    };
+    let random: Vec<usize> = seated
+        .iter()
+        .enumerate()
+        .filter(|(k, _)| mask & (1 << k) != 0)
+        .map(|(_, &w)| w)
+        .collect();
+    Ok(player_rows
+        .iter()
+        .map(|p| {
+            let rolled = field(p, "who").is_some_and(|w| random.contains(&(w as usize)));
+            p.iter()
+                .map(|&(k, v)| {
+                    if rolled && k == "tribe" {
+                        (k, "24")
+                    } else {
+                        (k, v)
+                    }
+                })
+                .collect()
+        })
+        .collect())
+}
+
+/// [`from_lobby`] on a capture's lobby with its random seats put back
+/// ([`unrolled_rows`], item 4894): the built start a harness stands up
+/// beside the capture's trace. A roll the trace cannot place panics.
+pub fn from_lobby_traced(
+    loaded: &Loaded,
+    game_info: &[(&str, &str)],
+    player_rows: &[Vec<(&str, &str)>],
+    trace: &crate::trace::Trace,
+    tuning: Tuning,
+) -> FromLobby {
+    let rows = unrolled_rows(game_info, player_rows, trace)
+        .unwrap_or_else(|e| panic!("the lobby's random seats: {e}"));
+    from_lobby(loaded, game_info, &rows, tuning)
+}
+
 /// What [`from_lobby`] built and where the walk stopped.
 pub struct FromLobby {
     pub sim: Sim,
@@ -1143,24 +1260,41 @@ pub fn from_lobby(
             "init_starting_resources: the row ({lo}, {hi}) has a spread, whose draws are not walked"
         ));
     }
+    // `init_tribes` (item 4894): a seat whose tribe is past 23 is rolled on
+    // the stream `info.seed` seeds — the one `build_game` re-seeds next, so
+    // its draws reach nothing at frame 0 — and marked `leader_flags &
+    // 0x10`. A dump's `GAMEINFO` prints the rolled nation (`init_tribes`
+    // writes it back), so a harness that builds from one puts 24 back on
+    // the seats its trace's setup draws name ([`unrolled_seats`]) first.
+    let mut seats: Vec<Option<i64>> = vec![None; players];
     for p in player_rows {
         let Some(w) = row_int(p, "who").filter(|w| (0..players as i64).contains(w)) else {
             continue;
         };
         let who = w as usize;
-        let tribe = row_int(p, "tribe").unwrap_or(-1);
-        sim.setup().set_tribe(who as sim::Player, tribe);
+        seats[who] = Some(row_int(p, "tribe").unwrap_or(-1));
         let human = row_int(p, "flags").unwrap_or(0) & 4 != 0;
         sim.cities.nation[who].human = human;
     }
+    let tribes_rolled = match sim.setup().init_tribes(seed, &seats) {
+        Ok(_) => true,
+        Err(g) => {
+            notes.push(format!(
+                "init_tribes: slot {} asks group arm {} (tribes 25 to 28), which is not built",
+                g.slot, g.tribe
+            ));
+            for (w, t) in seats.iter().enumerate() {
+                if let Some(t) = t {
+                    sim.setup().set_tribe(w as sim::Player, *t);
+                }
+            }
+            false
+        }
+    };
     for who in 0..players {
         sim.setup().start_techs(who as sim::Player);
     }
-    // The AI's random nation (`init_tribes`, `rand % 24`, one draw on the
-    // harness lobby) is spent on the stream `build_game` re-seeds next, so
-    // it is not walked: `GAMEINFO` prints the rolled nation, which is what
-    // `set_tribe` took above.
-    steps.push(("init_rules_and_teams", !spread));
+    steps.push(("init_rules_and_teams", !spread && tribes_rolled));
     // 3. `build_game`'s re-seed and the world seed (computed above).
     sim.game_seed = game_seed;
     sim.rng = rng;

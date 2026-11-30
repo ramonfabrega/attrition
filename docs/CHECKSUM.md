@@ -2923,11 +2923,12 @@ the packet's frame, theirs | ours before → ours after:
 | run1359b, 5677, 1 | Ambush, Forced March | `0x8c003` \| `0x80003` | `0x8c003` |
 | run882b, 6808, 1 | transport, `0x800`, `0x1000`, `0x2000` | `0x8a3f03` \| `0x880003` | `0x8a3f03` |
 
-**Not established.** `0x10` is `Game::init_tribes@0058a600:44`, a seated slot whose nation was drawn at
+**Not established.** ~~`0x10` is `Game::init_tribes@0058a600:44`, a seated slot whose nation was drawn at
 random (`+0xc` above 0x17). It sits on 13 slots of 10 chapter and melee packets, with ours 0. Those
 starts are seated from a dump. Alone it turns no line (parked 4400a). The built starts hold the draws now
 (item 4891), and the bit is the leaders line's last parting on the five built chapters' packets. `GAMEINFO` prints
-the rolled tribe, and the roll is the trace's f-1 `Game::init_tribes+0x387` draw (parked 4891a). `0x800` is read live, so a Space
+the rolled tribe, and the roll is the trace's f-1 `Game::init_tribes+0x387` draw (parked 4891a).~~ Built by item
+4894, §23.16: 8 leaders lines turn. `0x800` is read live, so a Space
 Program built between two technology gains raises ours a gain early. No packet holds one. The jammer
 arm of `is_jammed` still finds no enemy special over the unit (`air.rs`, its SEAM). After the build,
 the commonest first leaf is the guys line's `guy` range: 50 of the 402 lines that still part.
@@ -3292,7 +3293,7 @@ and recursed) run ahead of this test in the original. No arm of that shape was f
 `group_action_move_to`, so a mixed group with a plane leader is not established here. The jet fighter's and the attack helicopter's joins bump nothing on either side (the
 helicopter is no plane), and why the fighter skips `go_to` was not read.
 
-## 23.16 The melees' and the chapters' packets from the lobby's built start (items 4885, 4891)
+## 23.16 The melees' and the chapters' packets from the lobby's built start (items 4885, 4891, 4894)
 
 **The lister.** `RON_PACKETS_PRINT` prints, beside each packet's `PIN`, a `FIRST` row per parted line (the first
 parted range's record, field, byte offset and the aligned little-endian word round it, both sides) and a `FIELDS`
@@ -3346,9 +3347,33 @@ theirs −1, and its `uid` ours 1 → 7, theirs 7; world `start_x.num` ours 0 �
 `SEATED_CHAPTERS` (`tools/mutate.py`), `chapter65_packets` goes red on the lockstep assertion,
 `Some((620, 9, 13, 9, "", "Unit::find_attack_pos+0xea9 < Group::action_attack+0x41a"))`.
 
+**A random seat's nation, rolled and marked (item 4894).** `Game::init_tribes@0058a600`, called by
+`init_rules_and_teams` on `game_random` freshly seeded from `info.seed`, walks the eight slots in order: an active
+slot whose tribe is past 23 takes `leader_flags |= 0x10` (`:44`), and the default arm (24, or past 28) rolls
+`Random::get(0, 0xffff) % 24` (`:208`), re-drawn while an active `0x10` slot rolled before it holds the same tribe
+(`:213`–`:224`: at most 999 re-draws, none past 24 nations; never reached with eight seats, since eight
+consecutive rolls hold eight distinct tribes on every one of the 65,536 low words a roll reads,
+`random_tribe::tests`). The rolled tribe is written back to
+`info.player[].tribe` (`:229`–`:252`), so `GAMEINFO` prints the roll; `build_game` re-seeds the stream next, so no
+draw reaches frame 0. `Leader::random_personality@006cfd00:40` passes over a marked rival. In the crate:
+`sim::cities::random_tribe::roll`, `Sim::init_tribes` (each seat's tribe, `LeadersState::random_tribe`), the leaders line's
+`0x10` (`leader_flag_words`) and the rivals' filter (`init_leader_ai`); `from_lobby` rolls a seat past 23. A
+harness that builds from a dump's `GAMEINFO` puts 24 back first (`start::unrolled_rows`, `from_lobby_traced`, on
+`golden::walk_script_built_to` and `third::stand_up_built`): the trace's setup draws at `init_tribes`' sites, the
+first on `info.seed`, and the one subset of the seats whose roll spends that many draws and lands each on its
+printed tribe. ch64: seed 12345, one draw of 7235, `7235 % 24` = 11, who 1's printed tribe. **The score: lines
+1,026 → 1,034 of 1,053**, the leaders line turned on run839, run870, run938b, ch94p, ch95pkt (each (·,·,1) → 0) and
+the gunpowder melee's run1438, run1440, run1451 ((399, 399, 2) → 0). Value diff on run839 f634: leaders who 1
+`flags.leader_flags` ours `0x3` → `0x13`, theirs `0x13`. Made to fail (`tools/mutate.py`): the emission dropped,
+`chapter64_packets` red on the pin, leaders (267, 267, 0) against (267, 267, 1); the roll's modulus 23, red on the
+roll no subset of the seats explains.
+
 **How it was established**: diff-backed, every number a range-by-range comparison against the instrument's
 stream; the lockstep by the long and golden traces' draws per frame. **Not established**: why chapter 65's built
-start spends four draws fewer on frame 620 (theirs' group attack's ring walk); the residues above.
+start spends four draws fewer on frame 620 (theirs' group attack's ring walk); the residues above; `init_tribes`'
+group arms (tribes 25 to 28, their `0x20000000`, `0x40000000`, `0x80000000` and `leader_flags2 | 0x400`), which no
+lobby on disk plays and `random_tribe::roll` refuses; `Game::num_nations`, taken as the loaded tribes (24), not read;
+a built start from `GAMEINFO` with no setup trace (the lobby walks, the client) marks no seat, the roll being spent.
 
 ## 24. Step H: the fifteen, every frame (item 4214)
 

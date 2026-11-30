@@ -271,6 +271,16 @@ impl Setup<'_> {
         self.sim.set_tribe(who, tribe)
     }
 
+    /// [`Sim::init_tribes`] (`cities/nations.rs`).
+    pub fn init_tribes(
+        &mut self,
+        seed: u32,
+        seats: &[Option<i64>],
+    ) -> Result<Vec<Option<crate::cities::random_tribe::Seat>>, crate::cities::random_tribe::GroupArm>
+    {
+        self.sim.init_tribes(seed, seats)
+    }
+
     /// [`Sim::init_leader_ai`] (`ai/ai_drive.rs`).
     pub fn init_leader_ai(&mut self, who: Player, player_flags: u32) {
         self.sim.init_leader_ai(who, player_flags)

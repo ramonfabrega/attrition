@@ -189,10 +189,11 @@ pub(crate) fn walk_script_built_to(
     let mut ix = crate::capture::indexed::IndexedCapture::open(&dump).unwrap();
     let mut built = ix
         .with_replay_initial(|init| {
-            let ours = crate::diff::start::from_lobby(
+            let ours = crate::diff::start::from_lobby_traced(
                 &loaded,
                 &init.game_info,
                 &init.players,
+                &trace,
                 sim::Tuning::RON,
             );
             crate::diff::start::built_from_lobby(&loaded, ours).0
