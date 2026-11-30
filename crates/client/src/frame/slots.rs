@@ -203,16 +203,27 @@ pub fn selected(
 /// standard adds ([`crate::input::standard_adds`], the add order of the
 /// roster's plain panel), each at the cell the export passes
 /// `Options::add` ([`crate::input::standard_cell`]), not yet placed.
-/// Empty for any other selection: a group, a unit that is no citizen
-/// (whose arms are not built), or a citizen's build page (the caller
-/// passes no selection while one is open). A spell's add has no cell
+/// Any other land unit of `who`'s gets its own standard cells (item 4901,
+/// [`crate::input::other_unit_adds`]). Empty for any other selection: a
+/// group, a unit of the sea or the air (whose arms are not built), or a
+/// citizen's build page (the caller passes no selection while one is
+/// open). A spell's add has no cell
 /// here and stays a row of the roster.
 pub fn unit_arm(sim: &sim::Sim, who: sim::Player, sel: &[sim::observe::ObjId]) -> Vec<Slot> {
     let [id] = sel else {
         return Vec::new();
     };
     let Some(u) = crate::input::citizen_of(sim, who, *id) else {
-        return Vec::new();
+        // Item 4901: any other land unit's standard cells.
+        return crate::input::other_unit_adds(sim, who, *id)
+            .into_iter()
+            .map(|(b, grid)| Slot {
+                option: b.option,
+                ty: -1,
+                disable: b.disable,
+                grid,
+            })
+            .collect();
     };
     let two = crate::input::two_pages(sim);
     crate::input::standard_adds(sim, u)

@@ -1281,7 +1281,7 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
 #[test]
 fn a_citizen_lays_its_standard_cells() {
     use crate::hud;
-    use crate::input::{Input, OPTION_BUILD};
+    use crate::input::{Input, OPTION_BUILD, OPTION_BUILD_WONDER};
     let root = std::env::var_os("RON_INSTALL")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
@@ -1495,7 +1495,25 @@ fn a_citizen_lays_its_standard_cells() {
     }
 
     let input = input_of(other);
-    assert!(super::bar_cells(&world, who, input.bar_selection(), size).is_empty());
+    // Item 4901: a unit that is no citizen lays its own standard cells
+    // (`input::other_unit_adds`), and no build page among them.
+    let laid = super::bar_cells(&world, who, input.bar_selection(), size);
+    let options: Vec<i32> = laid.iter().map(|c| c.slot.option).collect();
+    let mut want: Vec<i32> = crate::input::other_unit_adds(sim, who, other)
+        .iter()
+        .map(|(b, _)| b.option)
+        .collect();
+    let mut got = options.clone();
+    want.sort_unstable();
+    got.sort_unstable();
+    assert!(!want.is_empty(), "the other unit's arm lays cells");
+    assert_eq!(got, want, "the other unit's cells are its own arm's");
+    assert!(
+        !options
+            .iter()
+            .any(|o| (OPTION_BUILD..=OPTION_BUILD_WONDER).contains(o)),
+        "no build page for a unit that is no citizen"
+    );
     assert_eq!(keys(&input), Vec::<char>::new(), "no citizen, no build row");
     let without: Vec<char> = hud::menu_beside(&input, &scene, None, size, &[])
         .iter()

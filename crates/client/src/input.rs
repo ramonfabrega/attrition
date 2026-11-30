@@ -1603,6 +1603,90 @@ pub(crate) fn citizen_of(sim: &sim::Sim, who: sim::Player, id: ObjId) -> Option<
     })
 }
 
+/// **Any other land unit's standard cells** (item 4901,
+/// `docs/RENDERER.md` §6.28): `UnitOut::make_options@00615fc0` in
+/// `STANDARD_OPTIONS` mode for unit `u`, one of `who`'s, alive, on land
+/// and no citizen, each typeless add with the cell the export passes
+/// `Options::add`, in the add order:
+/// - `OPTION_GARRISON` (1, 3): the type's `unit_flags & 0x1800`
+///   ([`sim::units::garrison::UnitTraits::fortify`]), or its trained-at
+///   building (`+0x40`) a Barracks, a Stable or a Siege Factory by
+///   `is`;
+/// - `OPTION_HALT` (0, 3), any unit not of the air;
+/// - `OPTION_TRANSPORT` (1, 2), where `ObjectData::is_cargo@00653600`
+///   holds (on the map, a land unit), greyed under the leader's level as
+///   the citizen's ([`standard_panel`]);
+/// - `OPTION_MOVE_TO` (0, 0); `OPTION_ATTACK_TO` (1, 0) under the type's
+///   attack (`+0x1e8`);
+/// - `OPTION_AUTO_EXPLORE` (0, 2), unless the type is a caravan (type
+///   vtable `+0x130`, `unit_flags2 & 8`).
+///
+/// The profile's `prefs & 2` is clear (the fresh profile's), so its arms
+/// (DISBAND, PATROL, FORM, STANCE, GUARD, ADVANCE, ATTACK_GROUND) add
+/// nothing. A spell's add has no cell here and stays a row of the roster.
+/// Not built, and empty: a unit of the sea or the air, one carrying
+/// others (`num_inside`), an aircraft carrier's `REPEAT`/`RECALL`, and the
+/// type's `+0x1e4 & 0x8000000`, which returns before any add (unread).
+/// Checked against the original's adds on every held packet
+/// (`panels.py --units`, `HUD_UNIT_CELLS`).
+pub(crate) fn other_unit_adds(
+    sim: &sim::Sim,
+    who: sim::Player,
+    id: ObjId,
+) -> Vec<(Button, (i32, i32))> {
+    use sim::cities::build::{Ident, is};
+    if id.who != who {
+        return Vec::new();
+    }
+    let Some(u) = sim
+        .units
+        .iter()
+        .position(|u| u.alive() && u.owner == who && u.index == id.o)
+    else {
+        return Vec::new();
+    };
+    let unit = &sim.units[u];
+    let Some(t) = unit.ty else {
+        return Vec::new();
+    };
+    if CITIZENS.contains(&(t as i32 + rondata::load::BASE_UNITTYPES)) {
+        return Vec::new();
+    }
+    let ut = &sim.tables.unit_types[t];
+    if !matches!(ut.kind.domain, sim::territory::attrition::Domain::Land) {
+        return Vec::new();
+    }
+    let typeless = |option, disable| Button {
+        ty: -1,
+        option,
+        disable,
+    };
+    let types = &sim.tables.build_types;
+    let trained = ut.garrison.trained_at.is_some_and(|w| {
+        [Ident::Barracks, Ident::Stable, Ident::SiegeFactory]
+            .into_iter()
+            .any(|i| is(types, w, i))
+    });
+    let mut out = Vec::new();
+    if ut.garrison.fortify || trained {
+        out.push((typeless(OPTION_GARRISON, 0), (1, 3)));
+    }
+    out.push((typeless(OPTION_HALT, 0), (0, 3)));
+    if unit.on_map {
+        let low = sim.transport_level(who) < sim.unit_transport_type(u);
+        out.push((typeless(OPTION_TRANSPORT, i32::from(low)), (1, 2)));
+    }
+    out.push((typeless(OPTION_MOVE_TO, 0), (0, 0)));
+    let me = sim::combat::Obj::Unit(u);
+    if sim.profile(me).attack != 0 {
+        out.push((typeless(OPTION_ATTACK_TO, 0), (1, 0)));
+    }
+    if !ut.cols.flag2(sim::ai::ai_load::uflags2::FLAG2_CARAVAN) {
+        out.push((typeless(OPTION_AUTO_EXPLORE, 0), (0, 2)));
+    }
+    out
+}
+
 /// **A citizen's standard adds with no scene** (item 4887): [`standard_panel`]
 /// for unit `u`, the crafts' spells aside (a scene's alone).
 pub(crate) fn standard_adds(sim: &sim::Sim, u: usize) -> Vec<(Event, Button)> {
@@ -12587,11 +12671,24 @@ pub(crate) mod tests {
     /// the standard panel (page −1), each `(option, type, disable, grid)`
     /// sorted, its spells aside, keyed by (frame, slot, object).
     fn standard_cells_on_disk() -> std::collections::BTreeMap<(i64, i32, i32), Vec<CellAdd>> {
-        let dir = std::env::var_os("RON_PAGES_STANDARD_DIR")
+        cells_on_disk("RON_PAGES_STANDARD_DIR", "ron-data/pages-standard")
+    }
+
+    /// **Every other unit's standard adds with their cells** (item 4901):
+    /// `panels.py --units`' rows under `RON_PAGES_UNITS_DIR` (default
+    /// `~/ron-data/pages-units`), as [`standard_cells_on_disk`].
+    fn unit_cells_on_disk() -> std::collections::BTreeMap<(i64, i32, i32), Vec<CellAdd>> {
+        cells_on_disk("RON_PAGES_UNITS_DIR", "ron-data/pages-units")
+    }
+
+    fn cells_on_disk(
+        var: &str,
+        default: &str,
+    ) -> std::collections::BTreeMap<(i64, i32, i32), Vec<CellAdd>> {
+        let dir = std::env::var_os(var)
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| {
-                std::path::Path::new(&std::env::var_os("HOME").unwrap_or_default())
-                    .join("ron-data/pages-standard")
+                std::path::Path::new(&std::env::var_os("HOME").unwrap_or_default()).join(default)
             });
         let mut out: std::collections::BTreeMap<_, Vec<_>> = std::collections::BTreeMap::new();
         for f in tsvs_in_tree(&dir).unwrap_or_default() {
@@ -12733,6 +12830,14 @@ pub(crate) mod tests {
     /// button for the same option sends (a greyed one, none): (equal,
     /// cells). (0, 0) → (396, 396).
     const HUD_STANDARD_CELLS_ROUTED: (usize, usize) = (396, 396);
+    /// **`HUD_UNIT_CELLS`** (item 4901, `docs/RENDERER.md` §6.28): each
+    /// held unit that is no citizen, the first of its type a slot
+    /// (`panels.py --units`), its bar cells ([`crate::frame::slots::unit_arm`],
+    /// placed on the 5 × 4 grid) against the original's standard adds with
+    /// their grid, its spells aside: (units whole, units, cells both,
+    /// theirs, ours). Seen red pinned as found, the citizen's arm alone:
+    /// (0, 67, 0, 334, 0).
+    const HUD_UNIT_CELLS: (usize, usize, usize, usize, usize) = (67, 67, 334, 334, 334);
 
     /// **The citizen's build pages, on our walk** (item 4337): every held
     /// packet's citizens, the original's pages (`UnitOut::make_options@00615fc0`
@@ -12777,6 +12882,9 @@ pub(crate) mod tests {
         let all = keyed("RON_PAGES_DIR", "ron-data/pages");
         let standard = keyed("RON_PAGES_STANDARD_DIR", "ron-data/pages-standard");
         let standard_cells = standard_cells_on_disk();
+        let unit_cells = unit_cells_on_disk();
+        let mut units_row = (0, 0, 0, 0, 0);
+        let mut units_frame = None;
         let mut cells_row = (0, 0, 0, 0, 0);
         let mut cells_routed = (0, 0);
         let tally =
@@ -12798,6 +12906,45 @@ pub(crate) mod tests {
                 r.step();
             }
             let sim = r.sim();
+            // Item 4901: every other unit the packet's frame holds, once a
+            // frame, its bar cells against the original's adds.
+            if units_frame != Some(*frame) {
+                units_frame = Some(*frame);
+                for ((_, uw, uo), theirs) in
+                    unit_cells.range((*frame, i32::MIN, i32::MIN)..=(*frame, i32::MAX, i32::MAX))
+                {
+                    let id = ObjId {
+                        who: *uw as sim::Player,
+                        o: *uo as i16,
+                    };
+                    let laid = crate::frame::slots::place(
+                        &crate::frame::slots::unit_arm(sim, *uw as sim::Player, &[id]),
+                        (5, 4),
+                    );
+                    let mut ours: Vec<_> = laid
+                        .iter()
+                        .map(|c| (c.option, c.ty, c.disable, c.grid))
+                        .collect();
+                    ours.sort_unstable();
+                    units_row.1 += 1;
+                    units_row.0 += usize::from(*theirs == ours);
+                    units_row.2 += theirs.iter().filter(|x| ours.contains(x)).count();
+                    units_row.3 += theirs.len();
+                    units_row.4 += ours.len();
+                    if *theirs != ours {
+                        println!(
+                            "UNIT CELLS {file} frame {frame} who {uw} unit {uo}: theirs not laid {:?}, laid not theirs {:?}",
+                            theirs
+                                .iter()
+                                .filter(|x| !ours.contains(x))
+                                .collect::<Vec<_>>(),
+                            ours.iter()
+                                .filter(|x| !theirs.contains(x))
+                                .collect::<Vec<_>>()
+                        );
+                    }
+                }
+            }
             let u = sim
                 .units
                 .iter()
@@ -13080,6 +13227,8 @@ pub(crate) mod tests {
         assert_eq!(standard_row, HUD_STANDARD_WALKED);
         assert_eq!(standard_pressed, HUD_STANDARD_PRESSED);
         println!("HUD_STANDARD_CELLS {cells_row:?}");
+        println!("HUD_UNIT_CELLS {units_row:?}");
+        assert_eq!(units_row, HUD_UNIT_CELLS);
         println!("HUD_STANDARD_CELLS_ROUTED {cells_routed:?}");
         assert_eq!(cells_row, HUD_STANDARD_CELLS);
         assert_eq!(cells_routed, HUD_STANDARD_CELLS_ROUTED);

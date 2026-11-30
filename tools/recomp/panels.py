@@ -87,6 +87,15 @@ on four selections of its slot's first two citizens, each member's
 back. Each row:
 
     frame  who  objects  bits  size  data
+
+**Any unit's standard panel** (item 4901, `docs/RENDERER.md` §6.28):
+
+    python3 tools/recomp/panels.py <install> <packet> <out.tsv> --units [--every] [--who N ...]
+
+is `--citizens --standard`'s run on every unit that is no citizen (type
+`0x34` to `0x19d`, the range `ObjectData::is_cargo@00653600` calls a unit
+type), the first of each (slot, type) unless `--every`. Its rows are
+`--citizens --standard`'s, page −1.
 """
 import os
 import re
@@ -157,9 +166,11 @@ class Mem:
         return None if lo is None or hi is None else struct.unpack("<h", bytes([lo, hi]))[0]
 
 
-def citizens(mem, objects, whos, every):
+def citizens(mem, objects, whos, every, wanted=None):
     """(who, object id, unit type, address): each slot's citizens, the first
-    alone unless `every`."""
+    alone unless `every`; with `wanted`, the units of the types it takes,
+    the first of each type alone unless `every`."""
+    wanted = wanted or citizen_types
     seen = []
     for who in whos:
         rec = objects + who * 0x1C
@@ -173,11 +184,25 @@ def citizens(mem, objects, whos, every):
                 continue
             tp = mem.u32(p + 0x18)
             t = mem.u32(tp + 4) if tp else None
-            if t in CITIZENS:
+            if t is not None and wanted(t):
                 mine.append((who, mem.s16(p + 0xA), t, p))
         mine.sort()
-        seen += mine if every else mine[:1]
+        if every:
+            seen += mine
+        else:
+            firsts = {}
+            for m in mine:
+                firsts.setdefault(m[2] if wanted is not citizen_types else None, m)
+            seen += sorted(firsts.values())
     return seen
+
+
+def citizen_types(t):
+    return t in CITIZENS
+
+
+def other_units(t):
+    return 0x34 <= t <= 0x19D
 
 
 def buildings(mem, objects, whos):
@@ -234,6 +259,9 @@ def main(argv):
         return main_turns(install, packet, out, g, snap, mem, console)
     if "--transport" in argv:
         return main_transport(install, packet, out, whos, g, snap, mem, console)
+    if "--units" in argv:
+        return main_citizens(install, packet, out, whos, "--every" in argv, g, snap, mem, console, True,
+                             other_units)
     if "--citizens" in argv:
         return main_citizens(install, packet, out, whos, "--every" in argv, g, snap, mem, console,
                              "--standard" in argv)
@@ -254,12 +282,13 @@ def main(argv):
     return 1 if bad else 0
 
 
-def main_citizens(install, packet, out, whos, every, g, snap, mem, console, standard=False):
+def main_citizens(install, packet, out, whos, every, g, snap, mem, console, standard=False, wanted=None):
     """The citizen's three build pages, one run a page (item 4337); with
-    `standard`, its standard panel, one run (item 4339), page -1."""
+    `standard`, its standard panel, one run (item 4339), page -1; with
+    `wanted`, the standard panel of the units it takes (item 4901)."""
     options = mem.u32(g["options"])
     rows, bad = [], 0
-    for who, oid, t, addr in citizens(mem, g["objects"], whos, every):
+    for who, oid, t, addr in citizens(mem, g["objects"], whos, every, wanted):
         for page in ((-1,) if standard else (0, 1, 2)):
             if page < 0:
                 pokes = [(options + MODE_AT, STANDARD_OPTIONS)]
