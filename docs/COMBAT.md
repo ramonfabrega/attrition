@@ -3506,6 +3506,19 @@ captain whose head and appended attacks differ in either. **Not
 established**: whether any other reader of `combat.target` should read the
 action order as well; only the captain reads were changed.
 
+**The mirror's uid is the captain's order's** (item 4877, the ledger's
+A-1). `fight:187`–`:189` writes the member's `+8` and `+0xc` from the
+captain's pair, and `+0x10` from the captain's order (`local_28.value +
+0x10`). It is never re-read from the object, so a stale uid goes down with
+the pair, and the member's next `fight` clears it at `:81`. The source is
+run1857b's packet under `step4.py`. `fight` on the follower `3/122` (TI 99)
+writes 247 from captain `3/121`'s `ATTACK 0/33`. With the captain's `+0x10`
+poked to `0x1234`, it writes `0x1234`. Ours copies the triple through
+`Sim::action_attack_id` (killer:
+`a_squad_member_mirrors_its_captain_s_attack_uid_verbatim`). **Packet-backed,
+not diff-backed**: no capture on file holds a captain whose order uid is
+stale.
+
 ### 21.8 `do_attack`'s target is its dispatched order's (item 4775, 2026-11-28)
 
 `do_attack` takes the order `think` dispatched on as `param_1` and reads its
@@ -7967,6 +7980,15 @@ arms —
 `field_0xae` is `recharging` (`UnitData +0xae`, from the type record, not
 from the surrounding code), so the pair reads: *the unit is still ordered
 to attack, its reload is open, and it is not going to fire this frame.*
+At `LAB_005fdb9e`'s tail the reload test is `recharging == 0 || latch`
+(`5fdc61`, the emplaced latch of ORDERS §7.12). A melee-and-ranged type
+(`unit_flags & 0x400`) passes the reload gate while it reloads, so it can
+reach that tail with `recharging` still standing. It then takes no mark
+(item 4877, the ledger's A-1). The evidence is run1857b's packet, with the
+follower `3/122` and its type's `0x400` poked on. With `recharging` 22,
+`+0x6c` stays 0 under the `ATTACK` its search adds. With `recharging` 0 it
+takes `0x10`. **Packet-backed**: no capture on file fields such a unit
+reloading when its target dies.
 `Unit::process@00610bc0` clears it (`& 0xffffffef`) immediately after
 `process_healing`, under the same `inside_up < 0` guard §33.1's
 `targeted` decay sits in. So it is a **one-frame** mark, set inside the

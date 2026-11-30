@@ -168,8 +168,13 @@ impl crate::Sim {
         let old_who = self.units[u].cavarch_who;
         let ordered =
             self.units[u].unit_masks2 & crate::combat::umask2::ORDERED_CAVARCH_TARGET != 0;
+        // **The pair is a number, marked or not** (item 4877, the ledger's
+        // A-1): `cavarch_fight@005ff4b0` hands `cavarch_o`/`cavarch_who` raw
+        // to `fight(…, masks2 & 0x100, 0, 1)`, whose `param_5` skips the uid
+        // block at `fight:81`, so `valid_target` at `:196` asks whatever
+        // holds the number now. run1857b's TI 58 `3/91` holds `(44, 2)`,
+        // unmarked, with `2/44` a younger Citizen, and theirs asks it.
         if let Some(t) = self.units[u].cast_target
-            && ordered
             && old_who >= 0
             && !self.slot_live(t)
         {

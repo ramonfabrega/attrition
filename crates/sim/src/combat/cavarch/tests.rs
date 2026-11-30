@@ -184,6 +184,31 @@ fn an_ordered_moving_target_uses_the_current_occupant_of_its_number() {
     assert_eq!(sim.combat.retargets[1], 0);
 }
 
+/// **An unmarked pair is re-read by number too** (item 4877, the ledger's
+/// A-1 "the cav pair is re-read by number only when marked"):
+/// `cavarch_fight@005ff4b0` hands `cavarch_o`/`cavarch_who` raw to
+/// `fight(…, masks2 & 0x100, 0, 1)`, and with `param_5` set the uid block
+/// at `fight:81` is skipped, so `valid_target` runs on whatever holds the
+/// number, marked or not. run1857b's packet: the TI 58 `3/91` holds
+/// `(44, 2)` with `cavarch_uid` 156 and `unit_masks2` `0x20` (no `0x100`),
+/// while `2/44` is a Citizen of uid 233, and its `cavarch_fight` calls
+/// `valid_target(44, 2)` on that Citizen before any other test.
+#[test]
+fn an_unmarked_moving_target_uses_the_current_occupant_of_its_number() {
+    let (mut sim, ty) = field(true);
+    let me = put(&mut sim, 1, ty, Pos::new(3000, 3000));
+    let old = put(&mut sim, 0, ty, Pos::new(3000, 3900));
+    sim.units[old].health = 0;
+    let new = put(&mut sim, 0, ty, Pos::new(3000, 3900));
+    sim.units[new].index = sim.units[old].index;
+    sim.units[me].cast_target = Some(Obj::Unit(old));
+    sim.units[me].cavarch_who = 0;
+    sim.cavarch_fight(me, 100);
+    assert_eq!(sim.units[me].cast_target, Some(Obj::Unit(new)));
+    assert_eq!(sim.units[me].cavarch_uid, sim.units[new].uid);
+    assert_eq!(sim.combat.retargets[1], 0, "no search: the newcomer held");
+}
+
 /// **A city at its ceiling is still borne on** (item 3635, `docs/AI.md`
 /// §330): `Guy::set_all_pivots@005d8bc0`'s gone test is the target
 /// slot's `flags & 1` (`005d8c69`), never its hit points, so a walking

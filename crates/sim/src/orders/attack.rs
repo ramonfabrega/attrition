@@ -547,19 +547,24 @@ impl Sim {
             // names" is against `fight`'s own `(ox, whom)` arguments
             // (`5fd5a0`: `local_14 != param_1 || local_18 != param_2`),
             // the order's pair at entry (item 4771).
+            //
+            // **The uid is the captain's order's** (item 4877, the ledger's
+            // A-1): `fight:187`–`:189` copies `+0x10` from the captain's
+            // order (`local_28.value + 0x10`), never from the object now
+            // holding the number, so a stale uid goes down with the pair.
+            // run1857b's packet: the follower `3/122` takes `0x1234` from
+            // its captain `3/121`'s poked order while `0/33` reads 247.
             if cap != u
                 && let Some((Some(t), _)) = self.action_attack_target(cap)
-                && Some({
-                    let (ox, whom, _) = self.attack_target_id(t);
-                    (ox, whom)
-                }) != entry
+                && let Some(id) = self.action_attack_id(cap)
+                && Some((id.0, id.1)) != entry
                 && self.valid_target(me, t)
                 && (matches!(
                     state.stance,
                     combat::Stance::Aggressive | combat::Stance::Defensive
                 ) || self.is_in_range(me, t))
             {
-                self.set_attack_target(u, Some(t));
+                self.set_attack_target_as(u, t, id);
                 // The pair is written into the order itself, and the
                 // function's copy `a` is stored back below
                 // ([`Self::store_attack`]), so the copy takes it too: run1695's
@@ -669,11 +674,15 @@ impl Sim {
             // — so a unit whose target went invalid does **not** strike
             // this frame, and it carries [`combat::umask2::NOT_FIRING`]
             // out of the order step, which stops its figures' animation
-            // clocks in phase 7 (`docs/ANIM.md` §5). `recharging` is
-            // zero here by the reload gate above, so the only condition
-            // left is that the search put an attack order back in front:
-            // a unit that finds nothing has no order to be "still
-            // ordered" under and takes no mark.
+            // clocks in phase 7 (`docs/ANIM.md` §5). A unit that finds
+            // nothing has no order to be "still ordered" under and takes
+            // no mark. ~~`recharging` is zero here by the reload gate
+            // above~~ — false for a melee-and-ranged type (`walks_on`),
+            // which passes the gate while it reloads (item 4877, the
+            // ledger's A-1): `5fdc61` tests `recharging` against the
+            // latch, and run1857b's follower `3/122`, its type's `0x400`
+            // poked on, keeps `+0x6c` at 0 with `recharging` 22 under the
+            // `ATTACK` its search adds, and takes `0x10` with 0.
             //
             // run112's chapter-two word is this arm: `0/6` retargets to
             // `1/6`, freezes, and spends **no** attack-end wrap on 695
@@ -692,7 +701,8 @@ impl Sim {
             if matches!(
                 self.current_order(u).map(|o| &o.body),
                 Some(Body::Attack(_))
-            ) {
+            ) && (self.units[u].combat.recharging == 0 || latch)
+            {
                 self.units[u].unit_masks2 |= combat::umask2::NOT_FIRING;
             }
             return false;
