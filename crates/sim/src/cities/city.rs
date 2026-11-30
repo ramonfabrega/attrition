@@ -837,7 +837,7 @@ impl Sim {
     /// leader's list (`SimpleArray<int>::remove`, the tail shifting down)
     /// and appends it again. Neither arm asks for a city: the city guard is
     /// `Wall::activate`'s, the caller of the open. Every caller here is the
-    /// normal kind. The 2017 sample's person enters the Modern age on 19962
+    /// normal kind. The 2017 sample's person completes an age (`ages` 4 -> 5) on 19962
     /// and the five Stables and two Siege Factories that become Auto Plants
     /// and Factories stand last in theirs' list on 19963.
     pub(crate) fn set_type(&mut self, b: usize, ty: usize) {

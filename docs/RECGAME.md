@@ -852,6 +852,14 @@ and takes its 20 food, `bucket[0]` 277 → 297. First parting 19733 →
 19963 (leaders), draws 19960 → 20362. *Diff-backed*.
 [Raze plunder](journal/2026-11-30-item-4889.md)
 
+**An upgraded trainer goes to the tail** (item 4893, `docs/AI.md`
+§29.4): `Wall::set_type@00640da0`'s `decrement_stats` and
+`increment_stats` take an active trainer out of `mil_trainers` and
+append it. On 19962 the person's age upgrades five Stables, then two
+Siege Factories; leader 3's list on 19963 is `2008 2041 2095`, then
+those seven. First parting 19963 → 20252 (seven lines), draws 20362
+stand. *Diff-backed*. [Trainer tail](journal/2026-11-30-item-4893.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte
