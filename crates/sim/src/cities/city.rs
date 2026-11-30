@@ -1531,8 +1531,17 @@ impl Sim {
     /// build particle and the `buildings_built` tally the original skips, it
     /// is the gate on [`Sim::farms_add`] (`Build::init` line 247), so a farm
     /// changing hands keeps the record it already had.
+    ///
+    /// **The position is snapped with the owner** (item 4881, `docs/RECGAME.md`
+    /// §7.1): `Objects::init_build@0065d190` calls `BuildTypeData::snap_center
+    /// (x, y, &x, &y, who)` on every call, so a Woodcutter's Camp, a Mine or a
+    /// Dock whose centred tile `blocked_site` refuses walks the spiral
+    /// ([`Sim::snap_center_placed`]). `Wall::swap_team@00640c00` re-creates a
+    /// captured building while the old one still stands on its footprint, so
+    /// such a building steps off its own site: the 2017 sample's Woodcutter
+    /// `3/2090`, at (14976, 43584), is `2/2058` at (15360, 43968) on 18784.
     pub fn init_build(&mut self, who: Player, ty: usize, pos: Pos, restore: bool) -> usize {
-        let pos = self.snap_center(ty, pos);
+        let pos = self.snap_center_placed(ty, pos, Some(who));
         let bt = self.tables.build_types[ty].clone();
         let capacity = crate::cities::build::queue_capacity(&self.tables.build_types, ty);
         let b = self.buildings.len();
