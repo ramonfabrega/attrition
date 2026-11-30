@@ -355,6 +355,29 @@ impl Sim {
         pool
     }
 
+    /// **A pool slot an army's group takes is one record, the army's**
+    /// (item 4906, `docs/RECGAME.md` §9.5): `Army::add_group` writes the
+    /// army's number into the record `push_group` handed back, so a
+    /// [`crate::groups::group::Pushed`] entry on `s` is no seat from here,
+    /// as `push_group_slot`'s army arm retires its own (item 4746). The
+    /// repair file's who=1 Bowmen `1/24`–`1/26`, pushed onto slot 1 and
+    /// joined to army 1 there on 6079, left a second copy the groups line
+    /// printed once `WOUND_FRAME`'s push killed the army's three on 6920:
+    /// record 65 `num` 3, `stamp` 6079, where run1914 reads 0 and 6920.
+    pub(crate) fn retire_pushed_on(&mut self, who: Player, s: u8) {
+        if let Some(e) = self
+            .orders
+            .pushed
+            .iter()
+            .position(|x| x.who == who && x.state.pool == Some(s))
+        {
+            let x = &mut self.orders.pushed[e];
+            x.state.pool = None;
+            x.list.clear();
+            x.builds.clear();
+        }
+    }
+
     /// `push_group`'s second walk (`0070f9e0`), which the first reading
     /// left out: before a member's `+0x80` is pointed at the new slot,
     /// **the group it was in is asked to kill it** — `(*old->vtbl+0x10)

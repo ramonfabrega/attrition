@@ -546,28 +546,8 @@ impl Sim {
                     self.army_normalize(who, a);
                 }
             }
-            // **The slot is one record, the army's** (item 4906,
-            // `docs/RECGAME.md` §9.5): `push_group` hands back slot `s`, and
-            // `Army::add_group` writes the army's number into that record.
-            // A `Pushed` entry on `s` is no seat from here, as
-            // `push_group_slot`'s army arm retires its own (item 4746). On
-            // the equal arm it lists the very members the army now holds:
-            // the repair file's who=1 Bowmen `1/24`–`1/26`, pushed onto
-            // slot 1 and joined to army 1 on 6079, left a second copy that
-            // the checksum printed once `WOUND_FRAME`'s push killed the
-            // army's three on 6920 — record 65 `num` 3, `stamp` 6079 where
-            // the original's reads `num` 0, `stamp` 6920.
-            if let Some(e) = self
-                .orders
-                .pushed
-                .iter()
-                .position(|x| x.who == who && x.state.pool == Some(s))
-            {
-                let x = &mut self.orders.pushed[e];
-                x.state.pool = None;
-                x.list.clear();
-                x.builds.clear();
-            }
+            // The slot is one record, the army's (item 4906).
+            self.retire_pushed_on(who, s);
             // `Army::add_group` writes the record's `army` back.
             self.ai.armies[w].list[slot].adopted = false;
             self.ai.armies[w].list[slot].group = if equal {
@@ -629,15 +609,8 @@ impl Sim {
             .valid()
             .find(|(_, a)| a.group.pool == Some(s) && a.units.contains(&u))
             .filter(|(_, a)| !a.adopted)
-            // **The record must name the army** (item 4906,
-            // `docs/RECGAME.md` §9.5): `get_army` answers the record's
-            // `army` (`+0x8`) only when it is `>= 0`, and `Group::kill`'s
-            // `clear(-1)` wrote −1 into a group it emptied, which no later
-            // `Group::add` or `copy_group` writes back. The repair file's
-            // who=1 army 1 holds `1/30`–`1/32` on its slot 1 from 6993 so,
-            // and on 6994 their `add_to_army` normalizes the army (record
-            // 65's `role` 1379328, `speed` 26 on run1914) where this
-            // answered army 1 and returned.
+            // `get_army` reads the record's `army` only when `>= 0` (item
+            // 4906, `docs/RECGAME.md` §9.5): a `kill`-emptied link is none.
             .filter(|(_, a)| !a.group.unlinked)
             .map(|(s, _)| s)
     } // absorbs Army::member
