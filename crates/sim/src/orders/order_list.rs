@@ -547,9 +547,6 @@ impl Sim {
         group: Option<GroupMove>,
         orig: Option<Pos>,
     ) {
-        if std::env::var_os("RON_PROBE_4870").is_some() && self.units[u].owner == 1 && self.units[u].index == 237 && (7230..7237).contains(&self.frame) {
-            eprintln!("P4870 f{} add_move to {:?} kind {:?} action {} pathed {} pos {:?}\n{}", self.frame, to, kind, action, pathed, pos, std::backtrace::Backtrace::force_capture());
-        }
         let mode = i32::from(match kind {
             MoveKind::MoveTo => index::MOVE_TO,
             MoveKind::AttackTo => index::ATTACK_TO,
