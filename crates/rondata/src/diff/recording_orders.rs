@@ -445,16 +445,61 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
         },
         moved: None,
     }),
-    // buildmasked
-    None,
-    // came-out
-    None,
-    // stanced
-    None,
-    // toggled
-    None,
-    // disbanded
-    None,
+    // buildmasked, run1878, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(7000),
+        found: Score {
+            states: 7001,
+            agreed: [7001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // came-out, run1879, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(7000),
+        found: Score {
+            states: 7001,
+            agreed: [7001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // stanced, run1880, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(7000),
+        found: Score {
+            states: 7001,
+            agreed: [7001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // toggled, run1881, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(7000),
+        found: Score {
+            states: 7001,
+            agreed: [7001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // disbanded, run1882, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(7000),
+        found: Score {
+            states: 7001,
+            agreed: [7001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // auto-explored
     None,
     // picked
@@ -470,7 +515,7 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
 /// **Orders parity: whole of taken** — the files whole on every line and
 /// state of their window, and the files taken with the sums hook.
 #[cfg(test)]
-pub(crate) const ORDERS_LINE: (usize, usize) = (16, 16);
+pub(crate) const ORDERS_LINE: (usize, usize) = (21, 21);
 
 #[cfg(test)]
 use super::held_out::{First, FirstScore, Score, held_verdict, whole_now};

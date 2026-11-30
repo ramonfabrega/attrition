@@ -1193,6 +1193,11 @@ against `SCORES_ORDERS`, the found column pinned once (from the gather on, on th
 | renamed | run1875 | 7,001 | whole | whole |
 | hotkeyed | run1876 | 7,001 | whole | whole |
 | garrisoned | run1877 | 7,001 | whole | whole |
+| buildmasked | run1878 | 7,001 | whole | whole |
+| came-out | run1879 | 7,001 | whole | whole |
+| stanced | run1880 | 7,001 | whole | whole |
+| toggled | run1881 | 7,001 | whole | whole |
+| disbanded | run1882 | 7,001 | whole | whole |
 
 **The follow's leaf** (6705, both files): the follow consumed on 6704
 gives slot 0's Scout `0/0` a `FOLLOW` of `1/0`. run1861's ranges on 6705:
