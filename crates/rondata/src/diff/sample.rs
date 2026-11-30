@@ -2496,6 +2496,19 @@ pub(in crate::diff) mod tests {
         let mut prev_img: Option<Vec<sim::checksum::leaders::LeaderRange>> = None;
         while built.sim.frame <= at {
             let f = built.sim.frame;
+            if f >= at - 2 {
+                for (b, bd) in built.sim.buildings.iter().enumerate() {
+                    if bd.owner == 3 && bd.alive && bd.ty.is_some_and(|r| [1usize, 2, 14, 15, 16, 17, 108, 109].contains(&r)) {
+                        let r = bd.ty.unwrap();
+                        eprintln!(
+                            "P4893 B f{f} b {b} rec {r} {:?} active {} city {:?} counts {} region {:?}",
+                            built.sim.tables.build_types[r].ident, bd.active, bd.city,
+                            built.sim.leader_counts_building(b),
+                            built.sim.world.region_of(bd.pos.cell()).map(|x| built.sim.world.region_number(x))
+                        );
+                    }
+                }
+            }
             if f >= at - 1 {
                 let line = built.sim.checksum_leaders();
                 let theirs = first.get(&(f - 1)).map(|s| s.lines[7]);
@@ -2514,6 +2527,19 @@ pub(in crate::diff) mod tests {
                     leaves(&before, &now, theirs);
                 }
                 prev_img = Some((0..8u8).flat_map(|w| built.sim.leader_image(w)).collect::<Vec<_>>());
+                if let Ok(dir) = std::env::var("RON_PROBE_4893_DUMP") {
+                    use std::io::Write;
+                    let mut out = std::fs::File::create(format!("{dir}/img-{f}.tsv")).unwrap();
+                    writeln!(out, "# theirs {}", theirs.unwrap_or(0)).unwrap();
+                    for r in prev_img.as_ref().unwrap() {
+                        for l in &r.leaves {
+                            for e in 0..l.count {
+                                let v = l.values.as_ref().map_or(0, |v| v[e]);
+                                writeln!(out, "{}\t{}\t{}\t{e}\t{}\t{v}", r.record, r.field, l.name, l.width).unwrap();
+                            }
+                        }
+                    }
+                }
                 prev = Some(line);
             }
             stream.apply(f as i32, &mut built);
@@ -2585,6 +2611,109 @@ pub(in crate::diff) mod tests {
                     eprintln!("P4889 BYTE {i} is {} byte {bb}", name(el));
                 }
             }
+        }
+
+        /// theirs = ours with `v` moved from element i to element j
+        fn pairs(new: &[sim::checksum::leaders::LeaderRange], theirs: u32) {
+            struct E {
+                at: usize,
+                width: usize,
+                val: i64,
+                name: String,
+            }
+            let mut els: Vec<E> = Vec::new();
+            let mut at = 0usize;
+            for r in new {
+                for l in &r.leaves {
+                    for e in 0..l.count {
+                        let val = l.values.as_ref().map_or(0, |v| v[e]);
+                        els.push(E { at, width: l.width, val, name: format!("rec {} {} {}[{e}]", r.record, r.field, l.name) });
+                        at += l.width;
+                    }
+                }
+            }
+            let n = at;
+            let mut start = std::collections::HashMap::new();
+            for (k, e) in els.iter().enumerate() {
+                start.insert(e.at, k);
+            }
+            let bytes_of = |mods: &[(usize, i64)]| -> u32 {
+                let mut b = Vec::with_capacity(n);
+                for (k, e) in els.iter().enumerate() {
+                    let mut v = e.val;
+                    for &(m, d) in mods {
+                        if m == k {
+                            v += d;
+                        }
+                    }
+                    b.extend_from_slice(&v.to_le_bytes()[..e.width]);
+                }
+                sim::checksum::adler32(1, &b)
+            };
+            const M: i64 = 65521;
+            let inv = |x: i64| {
+                let (mut r, mut b, mut e) = (1i64, x.rem_euclid(M), M - 2);
+                while e > 0 {
+                    if e & 1 == 1 {
+                        r = r * b % M;
+                    }
+                    b = b * b % M;
+                    e >>= 1;
+                }
+                r
+            };
+            let ours = bytes_of(&[]);
+            let db = ((theirs >> 16) as i64 - (ours >> 16) as i64).rem_euclid(M);
+            let da = ((theirs & 0xffff) as i64 - (ours & 0xffff) as i64).rem_euclid(M);
+            let mut hits = 0;
+            for v in 1..=300i64 {
+                // v * (p_j - p_i) == db (mod M)
+                let d0 = db * inv(v) % M;
+                for d in [d0, d0 - M, d0 + M, d0 - 2 * M, d0 + 2 * M, d0 - 3 * M] {
+                    if d == 0 || d.unsigned_abs() as usize >= n {
+                        continue;
+                    }
+                    for (i, e) in els.iter().enumerate() {
+                        let pj = e.at as i64 + d;
+                        if pj < 0 {
+                            continue;
+                        }
+                        let Some(&j) = start.get(&(pj as usize)) else { continue };
+                        for (vi, vj) in [(-v, v), (v, -v)] {
+                            let dd = |k: usize, dv: i64| -> (i64, i64) {
+                                let e = &els[k];
+                                let (o, w) = (e.val.to_le_bytes(), (e.val + dv).to_le_bytes());
+                                let (mut a, mut b) = (0i64, 0i64);
+                                for x in 0..e.width {
+                                    let d = w[x] as i64 - o[x] as i64;
+                                    a += d;
+                                    b += d * (n - e.at - x) as i64;
+                                }
+                                (a, b)
+                            };
+                            let (a1, b1) = dd(i, vi);
+                            let (a2, b2) = dd(j, vj);
+                            if (a1 + a2).rem_euclid(M) != da || (b1 + b2).rem_euclid(M) != db {
+                                continue;
+                            }
+                            if !(e.name.starts_with("rec 3 ") && els[j].name.starts_with("rec 3 ")) {
+                                continue;
+                            }
+                            if bytes_of(&[(i, vi), (j, vj)]) == theirs {
+                                hits += 1;
+                                eprintln!(
+                                    "P4893 PAIR {} ({}) {:+} and {} ({}) {:+}",
+                                    e.name, e.val, vi, els[j].name, els[j].val, vj
+                                );
+                            }
+                        }
+                        if hits > 2000 {
+                            return;
+                        }
+                    }
+                }
+            }
+            eprintln!("P4893 pairs done, {hits} hits");
         }
 
         fn solve(old: &sim::checksum::Line, new: &sim::checksum::Line, theirs: u32) {
