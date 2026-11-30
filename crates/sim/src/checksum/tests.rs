@@ -410,6 +410,44 @@ fn the_in_danger_latch_is_unit_masks_bit_4() {
     assert_eq!(u32::from_le_bytes(masks_word.try_into().unwrap()) & 4, 0);
 }
 
+/// **`unit_masks & 0x200000` is walked** (item 4907, `docs/CHECKSUM.md`
+/// §23.16): `Unit::init@00612100:572`'s `can_carry(AIR)`, which a unit
+/// answers as an Aircraft Carrier. The sea melee's carriers `1/18` and
+/// `2/18` carried it on run1484 and the emitter dropped it; a Destroyer
+/// (328) does not take it.
+#[test]
+fn a_carrier_is_unit_masks_bit_0x200000() {
+    use crate::world::Pos;
+    let mut sim = crate::Sim::new(crate::Tuning::RON, crate::world::World::new(60, 60), 2);
+    let t = sim.add_unit_type(crate::UnitType {
+        type_index: 0x15f,
+        ..crate::UnitType::default()
+    });
+    let mut unit = crate::Unit::new(1, 18, Pos::new(480, 480), 10);
+    unit.ty = Some(t);
+    sim.add_unit(unit);
+    let carrier = sim.checksum_units().ranges;
+    sim.tables.unit_types[t].type_index = 328;
+    let destroyer = sim.checksum_units().ranges;
+    assert_eq!(carrier.len(), destroyer.len(), "no range is added");
+    let parted: Vec<usize> = (0..carrier.len())
+        .filter(|&i| carrier[i].bytes != destroyer[i].bytes)
+        .collect();
+    assert_eq!(parted.len(), 1, "one range moves");
+    let (c, d) = (&carrier[parted[0]].bytes, &destroyer[parted[0]].bytes);
+    let xor: Vec<(usize, u8)> = c
+        .iter()
+        .zip(d)
+        .enumerate()
+        .filter(|(_, (x, y))| x != y)
+        .map(|(k, (x, y))| (k, x ^ y))
+        .collect();
+    assert_eq!(xor.len(), 1, "one byte moves");
+    assert_eq!(xor[0].1, 0x20, "by bit 0x20 of the word's third byte");
+    assert_eq!(xor[0].0 % 4, 2, "the word's third byte");
+    assert_eq!(c[xor[0].0] & 0x20, 0x20, "the carrier holds it");
+}
+
 /// **`unit_masks & 0x4000000` is walked** (item 4405): the queued explore
 /// `add_move_facing_order@005e55c0:24` sets ([`crate::Unit::explore_queued`],
 /// item 4351) moves the unit's range by that one bit. The 2017 sample's

@@ -275,10 +275,9 @@ impl Sim {
         }
     }
 
-    /// `Group::action_move_to` → `action_move_near` (§6). `set_angle` and
-    /// `disembark` are the caller's; `form`/`width` are −1 on every army
-    /// call and the formation is a seam, so every member is given the
-    /// group's own destination.
+    /// `Group::action_move_to` → `action_move_near` (§6) with `form` and
+    /// `width` −1, which every simulation caller passes: the group's own
+    /// formation and width ([`Self::group_action_move_formed`]).
     #[allow(clippy::too_many_arguments)]
     pub fn group_action_move_to(
         &mut self,
@@ -289,6 +288,32 @@ impl Sim {
         angle: Angle,
         kind: MoveKind,
         action: bool,
+    ) {
+        self.group_action_move_formed(g, to, queue, set_angle, angle, kind, action, -1, -1);
+    }
+
+    /// `Group::action_move_to@0070fba0` → `action_move_near@00704990` (§6),
+    /// the caller's `form` and `width` whole. `set_angle` and `disembark`
+    /// are the caller's. **A player's move names its own formation**
+    /// (item 4904, `docs/RECGAME.md` §9.5): `CommandPackage::process_move_to
+    /// @009497c0` passes the command's `form` and `width` bytes, sign
+    /// extended, and `action_move_near:346`–`357` takes them unless `form`
+    /// is 9 or −1 (then `get_form`, clamped up to 0) and `width` −1 (then
+    /// `get_form_mod_option`). The arms file's Move pick on 6860 sends
+    /// Citizen `0/1` with `form` 0, and the group writes 0 where the
+    /// Citizen's own `+0xaa` would give 9 (run1888, groups record 3).
+    #[allow(clippy::too_many_arguments)]
+    pub fn group_action_move_formed(
+        &mut self,
+        g: &Group,
+        to: Pos,
+        queue: QueuePos,
+        set_angle: bool,
+        angle: Angle,
+        kind: MoveKind,
+        action: bool,
+        form: i32,
+        width: i32,
     ) {
         if !self.group_is_on_map(g) || g.list.is_empty() {
             return;
@@ -301,7 +326,9 @@ impl Sim {
             // Both pushes take the parent's own `who` (`movzbl 0x4a(%esi)`
             // at `704c76` and `704ccd`), not a member's (GROUPS §6.1).
             for part in [first, second] {
-                self.push_move_part(g, part, to, queue, set_angle, angle, kind, action);
+                self.push_move_part(
+                    g, part, to, queue, set_angle, angle, kind, action, form, width,
+                );
             }
             if let Some(p) = g.pushed {
                 let parent = &mut self.orders.pushed[p];
@@ -362,7 +389,17 @@ impl Sim {
                 _ => g,
             };
             self.group_action_halt(g, 0);
-            self.group_action_move_to(g, to, QueuePos::New, set_angle, angle, kind, action);
+            self.group_action_move_formed(
+                g,
+                to,
+                QueuePos::New,
+                set_angle,
+                angle,
+                kind,
+                action,
+                form,
+                width,
+            );
             let now = match Self::seat_of_group(g) {
                 Some(seat) if !stack => Group {
                     list: self.seat_list(seat).clone(),
@@ -436,11 +473,21 @@ impl Sim {
         // §6.3: the formation index. Every simulation caller passes −1,
         // which takes the group's own (`get_form`), clamped up to 0 — so
         // an army's first move settles on form 0 and writes it to every
-        // member, which is what `get_form` reads back next time.
-        let form = self.group_get_form(g).max(0);
+        // member, which is what `get_form` reads back next time. A 9 takes
+        // the same arm (`:347`); any other value a player's command names
+        // stands (item 4904).
+        let form = if form == 9 || form == -1 {
+            self.group_get_form(g).max(0)
+        } else {
+            form
+        };
         // …and the same for the width: `param_10 == −1` takes
         // `get_form_mod_option`, which is 50 for an army and stays 50.
-        let width = self.group_form_mod_option(g);
+        let width = if width == -1 {
+            self.group_form_mod_option(g)
+        } else {
+            width
+        };
         // `action_move_near` writes `form` to the record here, ahead of
         // `compute_form` (`00704990:354` against `:460`), so a sort that
         // kills the list whole and `Group::clear`s the record leaves it −1
@@ -919,6 +966,8 @@ impl Sim {
         angle: Angle,
         kind: MoveKind,
         action: bool,
+        form: i32,
+        width: i32,
     ) {
         let facing = self.gstate(g).is_some_and(|state| state.facing);
         match part.first() {
@@ -953,7 +1002,9 @@ impl Sim {
                 if let Some(state) = self.gstate_mut(&units) {
                     state.facing = facing;
                 }
-                self.group_action_move_to(&units, to, queue, set_angle, angle, kind, action);
+                self.group_action_move_formed(
+                    &units, to, queue, set_angle, angle, kind, action, form, width,
+                );
             }
             None => {}
         }

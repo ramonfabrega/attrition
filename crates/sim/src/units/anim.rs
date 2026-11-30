@@ -1318,17 +1318,31 @@ impl Sim {
         // A reused slot keeps its first figure. The new crew is appended
         // at the old length before init writes the final count (CHECKSUM
         // §23.10). The temporary length can grow the retained allocation.
-        let capacity = self
+        let dead = self
             .units
             .iter()
             .enumerate()
             .rev()
             .find(|(i, old)| *i != u && old.owner == who && old.index == o && !old.alive())
-            .map_or(0, |(_, old)| {
-                let peak_len = old.guys.len() + count.saturating_sub(SQUAD_SIZE);
-                old.guys_alloc.max(peak_len as i32)
-            });
+            .map(|(i, _)| i);
+        let capacity = dead.map_or(0, |i| {
+            let old = &self.units[i];
+            let peak_len = old.guys.len() + count.saturating_sub(SQUAD_SIZE);
+            old.guys_alloc.max(peak_len as i32)
+        });
         self.units[u].guys_alloc = capacity.max(count as i32);
+        // **And the trench's facing** (item 4907, `docs/CHECKSUM.md`
+        // §23.16): `UnitData +0x5c` is zeroed by the constructor alone
+        // (`UnitData::UnitData@00606670:41`) and written by
+        // `check_idle@006032c0:42` and `cast_entrench@00672820:160`;
+        // neither `Unit::init`, `Objects::init_unit` nor `Unit::set_type`
+        // touches it, and breaking a trench leaves it. So a reused number
+        // holds the last angle any occupant dug in at. run1325c's Transport
+        // Galleon `1/48` (TI 321) reads `0x6f770000` on 5578, the angle the
+        // Marines `1/48` (TI 119) held from 3178 on.
+        if let Some(i) = dead {
+            self.units[u].combat.trench_angle = self.units[i].combat.trench_angle;
+        }
         self.units[u].guys = guys;
         // `Unit::init@00612100:548`-`549`, which follow the guy loop:
         // `update_gpiece`, then `set_new_location(x, y, 1, 1)`. The

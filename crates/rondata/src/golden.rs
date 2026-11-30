@@ -1531,9 +1531,11 @@ fn issue(line: &Staged, play: i32, built: &mut Built, done: &mut Applied) {
         let objects: Vec<i16> = tok.filter_map(|t| t.parse().ok()).collect();
         // Every bound option here sends a `group` of the selection ahead of
         // its command, as each `input::group_*` entry below reads it: a
-        // building group is recorded and takes no write. SEAM: the
-        // `Options::*` bodies are not re-read for the list they hand
-        // `add_group` (item 4900, parked 4900a).
+        // building group is recorded and takes no write. Diff-backed for
+        // `OPTION_PEASANT_ALARM` (chapter one hundred and thirteen, item
+        // 4909). SEAM: the other options' `Options::*` bodies are not
+        // re-read for the list they hand `add_group`, and no widening
+        // parts without their write (item 4900, parked 4900a).
         if matches!(
             action,
             "OPTION_AIRBASE_RECALL"
@@ -1590,11 +1592,11 @@ fn issue(line: &Staged, play: i32, built: &mut Built, done: &mut Applied) {
     // a `patrol`, whose entry is [`crate::input::group_patrol`] (item 693).
     let n = match parse_issuer(&line.text) {
         Some(Issued::Move { who, to, objects }) => {
-            crate::input::group_move_to(built, who, &objects, to, 2, false, 0, 1)
+            crate::input::group_move_to(built, who, &objects, to, 2, false, 0, 1, -1, -1)
         }
         // `@moveadd` is the same issuer at `QUEUE_LAST` (item 2131).
         Some(Issued::MoveAdd { who, to, objects }) => {
-            crate::input::group_move_to(built, who, &objects, to, 1, false, 0, 1)
+            crate::input::group_move_to(built, who, &objects, to, 1, false, 0, 1, -1, -1)
         }
         Some(Issued::Patrol { who, to, objects }) => {
             crate::input::group_patrol(built, who, &objects, to, 2)
@@ -1644,17 +1646,17 @@ fn issue(line: &Staged, play: i32, built: &mut Built, done: &mut Applied) {
         // entry is [`crate::input::group_move_to`] with `orders` 2 (item
         // 731, `docs/GOLDEN.md` §23).
         Some(Issued::AttackMove { who, to, objects }) => {
-            crate::input::group_move_to(built, who, &objects, to, 2, false, 0, 2)
+            crate::input::group_move_to(built, who, &objects, to, 2, false, 0, 2, -1, -1)
         }
         // `@explore` and `@flee` are `issue_move_to@00941720` with
         // `EXPLORE_TO` (3) and `FLEE_TO` (4), whose entry is
         // [`crate::input::group_move_to`] with that `orders` byte (item
         // 738, `docs/GOLDEN.md` §24).
         Some(Issued::Explore { who, to, objects }) => {
-            crate::input::group_move_to(built, who, &objects, to, 2, false, 0, 3)
+            crate::input::group_move_to(built, who, &objects, to, 2, false, 0, 3, -1, -1)
         }
         Some(Issued::Flee { who, to, objects }) => {
-            crate::input::group_move_to(built, who, &objects, to, 2, false, 0, 4)
+            crate::input::group_move_to(built, who, &objects, to, 2, false, 0, 4, -1, -1)
         }
         // `@attack` is `issue_attack@009415e0` with `ignore` 0 and
         // `QUEUE_NEW`, a `group` and an `attack`, whose entry is

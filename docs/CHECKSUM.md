@@ -1647,7 +1647,7 @@ that diff on this frame: `los_x`'s one writer, the animal's overrides,
   `TRADE_ROUTE`'s walker and every order kind but a move, a `BUILD_AT` and a
   `GATHER` (their type and node byte alone are emitted; the trade, the cast, the
   grouped moves and the guard walk since items 4230, 4234, 4243 and 4266, §24.3); `flags & 0x8`
-  (run1100's); `unit_masks & 0x200000` (`Unit::init`'s `can_carry(AIR)`)
+  (run1100's); ~~`unit_masks & 0x200000` (`Unit::init`'s `can_carry(AIR)`)~~ (item 4907, §23.16)
   and the bits not listed (§18 names which agree by rule); ~~`myarmor`'s cache timing~~ (item 4464:
   run1725's 3937, the Dutch `ages` moves mid-frame and the cache on 3938's `calc_unit_stats`), the cattle
   citizens' term, and combat's `armor_of`, which still reads the live armour, not the cache (parked 4464a,
@@ -1744,7 +1744,10 @@ red was these keys:
 | `play` | 93 (91 golden chapters) | 526 | −1 \| 0 (seat 0) or 1 (seat 1) | chapter fifty-three's 608, `1/8` −1 \| 1 | 4118b |
 
 So the three stay owed (`diff::coverage`'s `UNREAD_UNIT_FIELDS_OWED`),
-and no compare stands. Frame 91 agreeing is consistent with what was
+and no compare stands. ~~`play`'s row~~ **`play` is compared since item
+4909**: item 4900 made the golden pump write it, and with the key in
+`widen_block` the golden chapters and the `widen` tests agree
+(`docs/ORDERS.md` §8.1). The union stays owed. Frame 91 agreeing is consistent with what was
 found: its `group` commands go through `input::Stream`, where `play` is
 written, and a golden line is staged without that write. Whether any of
 its citizens has left a doober is not read.
@@ -3293,7 +3296,7 @@ and recursed) run ahead of this test in the original. No arm of that shape was f
 `group_action_move_to`, so a mixed group with a plane leader is not established here. The jet fighter's and the attack helicopter's joins bump nothing on either side (the
 helicopter is no plane), and why the fighter skips `go_to` was not read.
 
-## 23.16 The melees' and the chapters' packets from the lobby's built start (items 4885, 4891, 4894, 4897, 4900)
+## 23.16 The melees' and the chapters' packets from the lobby's built start (items 4885, 4891, 4894, 4897, 4900, 4902, 4907)
 
 **The lister.** `RON_PACKETS_PRINT` prints, beside each packet's `PIN`, a `FIRST` row per parted line (the first
 parted range's record, field, byte offset and the aligned little-endian word round it, both sides) and a `FIELDS`
@@ -3398,12 +3401,47 @@ run842 f777, ch94p f846, ch95pkt f1117 and run842b f776: units record 6 `collide
 established: the `@key` options' list (the selection as named; the `Options::*` bodies not re-read), and `play` on a
 reseated lobby, which no packet walks.
 
+**An American Bomber is ramped one fewer per Airbase (item 4902).** run1164's and run1437's builds leaf was three
+and two Airbases' queued Bombers (`TypeIndex` `0x130` and `0x131`, 11g/11o, support 5g/5o) at 15 and 10 above
+theirs: one support step per Airbase. `LeaderData::get_support_count@006da110:40`–`:55`, the count `get_cost`'s
+by-type ramp reads, takes `AMERICANS_FREE_BOMBER` (1) per Airbase off an American leader's type of the Bomber's
+lineage (`is(0x130, 0)`), floored at 0; `docs/COSTS.md` named it and nothing built it. `Sim::american_free_bombers`
+is it, in `price_with`. **The score: lines 1,044 → 1,048 of 1,053**, builds and leaders turned on both packets
+((2140, 2140, 3) and (271, 271, 2) → 0 on run1164; (2154, 2154, 8) and (271, 271, 2) → 0 on run1437). Value diff,
+who=1's `queue[k]` `cost[0]`/`cost[1]` (`+0xc`): run1164 f4528 records 2022, 2025, 2031 ours 115, 120, 125 → 100,
+105, 110, theirs the same; run1437 f3894 records 2021 (four ranges) and 2030 ours 115, 120 → 105, 110; leaders who 1
+`encrypt.bucket[2]` and `[5]` agree, leaving `PACKET_LEAF_PARTINGS`. Made to fail (`tools/mutate.py`, the
+subtraction × 0): `american_modern_pair_packets` red on the pin, builds (2140, 2140, 3) and leaders (271, 271, 2).
+
+**The last three leaves (item 4907): a carrier's mask, a cheat that raises nothing, a reused number's trench.**
+Three rules, each the original's and each missing here. (1) `Unit::init@00612100:572`–`575` sets `unit_masks |=
+0x200000` when `ObjectData::can_carry@00646c40(this, AIR)` answers, which is `is(AIRBASE, 1)`, `is(AIRCRAFTCARRIER,
+1)` or `is(MISSILESILO, 1)`. On a unit that is the Aircraft Carrier and its grafts. Nothing clears it.
+`Sim::unit_can_carry_air` emits it. (2) The `resource` cheat (`ConsoleWin::run_cmd`, `7dd7d8`..`7dd8b2`) is
+`bucket_get`, `bucket_set` (`0043ecf0`, the encrypted store alone) and `tell_resource` per good, then the strings'
+destructors. It raises no `leader_flags | 0x2000000`, and `Sim::cheat_resource` no longer calls
+`economy_changed`. (3) `trench_angle` (`+0x5c`) is zeroed by `UnitData::UnitData@00606670:41` alone and written
+by `check_idle@006032c0:42` and `cast_entrench@00672820:160`. `Unit::init`, `Objects::init_unit` and
+`Unit::set_type` leave it, so a reused number keeps the angle its last trench was dug at. `Sim::init_guys` copies
+it from the number's dead occupant, beside `guys_alloc` (§23.10). **The score: lines 1,048 → 1,053 of 1,053**, every
+packet line agrees. Value diffs: run1484 f676 units records 18 (`1/18` and `2/18`, the sea melee's carriers, two
+ranges) `collide_frame..play` byte 34, `unit_masks` ours `0x00040004` → `0x00240004`, theirs `0x00240004`, units
+(4145, 4145, 2) → 0; run1496 f1539 the same word, (5026, 5026, 1) → 0. run1469 f627 and run1469b f628 leaders who 2
+`gather_stamp` (`+0x7ac`) ours 606 → 566, theirs 566, leaders (399, 399, 1) → 0. Who 2 is on the dirty grid `(2 +
+f) % 8`. Ours raised the flag between the 601 and 602 economy passes from `golden::Script::apply`, the script's
+`602 resource who=2 all +100000`, a probe's backtrace. run1325c f5578 units record 48 `trench_angle` ours 0 →
+`0x6f770000`, theirs `0x6f770000`, units (10367, 10367, 3) → 0. Record 48 is the Transport Galleon `1/48` (TI 321).
+run1325's window shows the number as the Marines `1/48` (TI 119) holding that angle on every block from 3178 on.
+
 **How it was established**: diff-backed, every number a range-by-range comparison against the instrument's
 stream; the lockstep by the long and golden traces' draws per frame. **Not established**: ~~why chapter 65's built
 start spends four draws fewer on frame 620~~ (item 4897: it does not; above); the residues above; `init_tribes`'
 group arms (tribes 25 to 28, their `0x20000000`, `0x40000000`, `0x80000000` and `leader_flags2 | 0x400`), which no
 lobby on disk plays and `random_tribe::roll` refuses; `Game::num_nations`, taken as the loaded tribes (24), not read;
-a built start from `GAMEINFO` with no setup trace (the lobby walks, the client) marks no seat, the roll being spent.
+a built start from `GAMEINFO` with no setup trace (the lobby walks, the client) marks no seat, the roll being spent. Item 4907's: the carrier
+bit is read off the unit's type now rather than the type it was made as, which differs only for a unit whose line
+leaves or enters the carrier's (none shipped); a dump-seated unit's `trench_angle` is its printed one, and a number
+whose dead occupant this crate never held reads 0.
 
 ## 24. Step H: the fifteen, every frame (item 4214)
 

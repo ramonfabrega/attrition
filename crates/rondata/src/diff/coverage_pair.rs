@@ -2268,7 +2268,9 @@ fn run1066_s_carrier_window_is_widened_whole() {
     pin_eq!(w.blocks, 237, "every captured block");
     pin_eq!(queue.len(), 0, "the carrier's queue parts nowhere");
     // Item 4435: 72 -> 70, a transport's birth `form` 0, `Unit::init`'s (`transport_boat`).
-    pin_eq!(w.firsts.len(), 70, "initial run1066 baseline");
+    // Item 4907: 70 -> 69, the `resource` cheat raises no economy flag: who 0's
+    // `gather_stamp` on 601 ours 600 -> 496, theirs 496.
+    pin_eq!(w.firsts.len(), 69, "initial run1066 baseline");
 }
 
 /// run1075, item 3455: the coverage pair's lobby with eleven human

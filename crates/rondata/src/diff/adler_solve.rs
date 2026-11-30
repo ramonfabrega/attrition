@@ -579,6 +579,54 @@ pub fn joint(outer: &Line, t_outer: u32, inner: &Line, t_inner: u32) -> Option<V
 mod tests {
     use super::*;
 
+    /// **Any recording's line solved against its take's hook** (item
+    /// 4904): `RON_ADLER_SOLVE=<line>:<state>` with `RON_ADLER_SOLVE_RCX`
+    /// (the file) and `RON_ADLER_SOLVE_TAKE` (its `RON_CHECKSUMS` take's
+    /// `rontrace.log`), walked from `checksum::playback`'s own start and
+    /// pump, so an orders' file's sums take names its leaf before a ranges
+    /// take is booked (DECISIONS 167 §6). Nothing without the three.
+    #[test]
+    fn a_recording_s_line_solved_on_a_frame() {
+        let (Ok(arg), Ok(rcx), Ok(take)) = (
+            std::env::var("RON_ADLER_SOLVE"),
+            std::env::var("RON_ADLER_SOLVE_RCX"),
+            std::env::var("RON_ADLER_SOLVE_TAKE"),
+        ) else {
+            return;
+        };
+        let (name, at) = arg
+            .split_once(':')
+            .and_then(|(n, f)| Some((n, f.parse::<i64>().ok()?)))
+            .expect("RON_ADLER_SOLVE=<line>:<state>");
+        let i = line_index(name).expect("one of the twelve state lines");
+        let Some(inst) = crate::testenv::install() else {
+            eprintln!("skipping: no install");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx).expect("the recording parses");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let stream = crate::input::Stream::pump(&rec);
+        let bytes = std::fs::read(&take).expect("the take reads");
+        let sets = crate::trace::checksums::complete_sets(&bytes, None).expect("the hook's sets");
+        let cap = std::env::var("RON_ADLER_SOLVE_CAP")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(40);
+        let walked = walk(built, stream, &sets, &[i], at).expect("the hook holds the frame");
+        let (before, now, theirs) = &walked[0];
+        eprintln!("SOLVE {name} on state {at} ({take} frame {})", at - 1);
+        eprint!("{}", solve(Some(before), now, *theirs).report(cap));
+        if let Some(o) = std::env::var("RON_ADLER_SOLVE_RECORD")
+            .ok()
+            .and_then(|v| v.parse::<i16>().ok())
+        {
+            for r in now.ranges.iter().filter(|r| r.record == o) {
+                eprintln!("SOLVE record {o} on {name}: {} {:?}", r.field, r.bytes);
+            }
+        }
+    }
+
     fn range(record: i16, field: &'static str, bytes: &[u8]) -> Range {
         Range {
             record,

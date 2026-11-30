@@ -19874,7 +19874,8 @@ record is linked.
 **The word** `GOLDEN_WORD_CHAPTER_ONE_HUNDRED_AND_TWENTY_EIGHT` 765 → **1100**, the trace's end, `values None`.
 The value diff on 765: run1544's widening carries no `group` row and none of `1/6..1/8`'s `facing`, `off`, dest or
 path rows. `WANT_CH128` 354 → 23: the eleven standing `form` rows, and from 1021 who=1's `1/0` alone (theirs' order
-kind 2 to slot 64's `ox/oy`, ours kind 3; it spends no draw; parked 4000a).
+kind 2 to slot 64's `ox/oy`, ours kind 3; it spends no draw; ~~parked 4000a~~ — closed by item 4906, `docs/RECGAME.md`
+§9.5: `WANT_CH128` 23 → 11, the `form` rows alone).
 
 **The widening.** `chapter_one_hundred_and_twenty_eight_s_group_pool_is_widened_whole` walks run1555's 150 blocks
 both directions, 641 slot records and 11,395 pool rows, with **no pool row parting**. `WANT_CH128G` holds the eleven
@@ -20053,7 +20054,8 @@ on 1086, `1/2` on 1087 and `1/3` on 1095. The `cant_reach` tally goes from 1 to 
 
 **What stays**: the eleven `form` rows, and who=1's scout `1/0` (uid 6, group 64). Theirs swaps its `EXPLORETOORDER`
 for an `ATTACKTOORDER` to (38664, 13320) on 1021, and ours keeps the explore (`order:kind` 3 to theirs' 2). That is
-13 rows on 1021 and 1096 with no draw beside them, standing since 3987's first pin (parked 4005a).
+13 rows on 1021 and 1096 with no draw beside them, standing since 3987's first pin (~~parked 4005a~~ — closed by
+item 4906, `docs/RECGAME.md` §9.5: `WANT_CH129` 24 → 11, the `form` rows alone).
 
 **Mutations** (`tools/mutate.py --edit`, each held): the ring `0x600` for everyone fails ch129's word, back to 997,
 and its widening, and the unit test; the `0x180` arm turned to `0x300` fails the unit test; the Ambush refusal

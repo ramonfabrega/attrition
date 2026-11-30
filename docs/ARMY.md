@@ -1963,6 +1963,9 @@ Checks, cheapest first (`rondata::diff`, `army_tests`):
 
 ## 18. What is not established
 
+- **The pushers on an army's emptied record** (4906a, item 4906's journal; `docs/RECGAME.md` §9.5): a push onto
+  the slot of an army's group `Group::kill` emptied writes that record, and the army's list becomes the pushers. No
+  capture yet shows the army's next order to them (run1914 agrees to 8,500).
 - **§9's `OBJECT_CITY` arm** (4863a, item 4863's journal): `do_marching` takes the city arm only on a city centre
   (`flags & 0x20`) and asks any other non-enemy building its `build_masks & 0x20`; `MarchSim` reads every building
   as a centre and answers "not under attack" always. No walk is known to hold an army on a non-centre building.

@@ -5562,3 +5562,125 @@ fn a_group_move_s_curr_turns_by_the_leader_s_waypoint() {
         "not the heading's"
     );
 }
+
+/// **A player's move names its own formation** (item 4904,
+/// `docs/RECGAME.md` §9.5): `action_move_near@00704990:346`–`357` takes
+/// the caller's `form` unless it is 9 or −1 and the caller's `width`
+/// unless it is −1. The arms file's Move pick on 6860 sends Citizen `0/1`
+/// (`+0xaa` 9) with `form` 0 and `width` 50, and run1888's groups record 3
+/// reads `form` 0 on 6861 where the group's own would be 9. Red with the
+/// command's `form` dropped for `get_form` (the base's −1 arm on every
+/// call): the first case reads 9.
+#[test]
+fn a_move_s_own_form_and_width_stand_and_only_9_or_minus_1_take_the_group_s() {
+    use crate::combat::mask;
+    for (form, width, want_form, want_width) in [(0, 30, 0, 30), (9, -1, 9, 50), (-1, -1, 9, 50)] {
+        let mut s = sim();
+        let ty = typed(&mut s, mask::FOOT, 0);
+        let u = spawn(&mut s, 0, ty, Pos::new(0x1000, 0x1000));
+        s.units[u].form = 9;
+        s.units[u].form_width = 50;
+        let mut g = group_of(0, &[u]);
+        assert!(s.push_group(&mut g, true));
+        s.group_action_move_formed(
+            &g,
+            Pos::new(0x2000, 0x1000),
+            QueuePos::New,
+            false,
+            Angle(0),
+            MoveKind::MoveTo,
+            true,
+            form,
+            width,
+        );
+        assert_eq!(
+            s.gstate(&g).map(|st| st.form),
+            Some(want_form),
+            "the record's `form` for a command's {form}"
+        );
+        assert_eq!(
+            s.units[u].form_width, want_width as i8,
+            "the member's width for a command's {width}"
+        );
+    }
+}
+
+/// **The repair file's slot 1, one record from the join to the claim**
+/// (item 4906, `docs/RECGAME.md` §9.5). who=1's Bowmen are pushed onto a
+/// slot and army 1 joins them there; `WOUND_FRAME`'s push takes all three
+/// to another slot, which empties the army's group (`clear(-1)`, `army`
+/// −1); three more are pushed onto the emptied slot; and `send_here`'s
+/// `+8` write links the record again. On run1914 the original's record 65
+/// reads `num` 0, `stamp` 6920 on 6921, `stamp` 6993 on 6995 and `army` 1
+/// on 7163. Each step is one record: no `Pushed` entry beside the army's,
+/// `get_army` (`army_of`) none while the link is −1, the army's after.
+#[test]
+fn an_army_s_slot_is_one_record_through_a_kill_a_push_and_a_claim() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let bow: Vec<usize> = (0..3)
+        .map(|k| spawn(&mut s, 1, t, Pos::new(0x1000 + 0x100 * k, 0x1000)))
+        .collect();
+    // One squad, as the Bowmen are: the join's stack group is all three,
+    // so it is `equals_group` with the slot they were pushed onto.
+    for &f in &bow[1..] {
+        s.units[f].captain = false;
+        s.units[f].o_up = Some(bow[0]);
+    }
+    s.units[bow[0]].o_down = Some(bow[1]);
+    s.units[bow[1]].o_down = Some(bow[2]);
+    let slot = s.init_army(1, None);
+    // The AI's push, then the army's join of each.
+    s.frame = 6079;
+    let mut g = group_of(1, &bow);
+    assert!(s.push_group(&mut g, true));
+    for &u in &bow {
+        s.army_add_unit(1, slot, u);
+    }
+    let pool = s.ai.armies[1].list[slot].group.pool.expect("seated");
+    assert_eq!(s.units[bow[0]].group_ptr, Some(pool));
+    let seats = |s: &Sim| s.pool_records(1, pool).len();
+    assert_eq!(seats(&s), 1, "the join leaves one record on the slot");
+    let record = |s: &Sim| {
+        let line = s.checksum_groups();
+        let r = line
+            .ranges
+            .iter()
+            .find(|r| r.record == 64 + i16::from(pool) && r.field == "id..march")
+            .expect("the slot's record")
+            .bytes
+            .clone();
+        let word = |off: usize| i32::from_le_bytes(r[off - 4..off].try_into().unwrap());
+        (word(0x8), word(0xc), word(0x14))
+    };
+    let id = i32::from(s.ai.armies[1].list[slot].army);
+    assert_eq!(record(&s).0, id, "linked");
+    // `WOUND_FRAME`'s push takes the three elsewhere.
+    s.frame = 6920;
+    s.orders.last_group[1] = 5;
+    let mut g = group_of(1, &bow);
+    assert!(s.push_group(&mut g, true));
+    assert_ne!(s.units[bow[0]].group_ptr, Some(pool));
+    assert_eq!(
+        (record(&s).0, record(&s).1, record(&s).2),
+        (-1, 0, 6920),
+        "the army's record is killed empty and cleared"
+    );
+    // Three more pushed onto the emptied slot: the army's record.
+    let wound = s.orders.last_group[1];
+    assert_ne!(wound, pool);
+    s.frame = 6993;
+    let more: Vec<usize> = (0..3)
+        .map(|k| spawn(&mut s, 1, t, Pos::new(0x2000 + 0x100 * k, 0x1000)))
+        .collect();
+    let mut g = group_of(1, &more);
+    assert!(s.push_group(&mut g, true));
+    assert_eq!(s.units[more[0]].group_ptr, Some(pool), "the emptied slot");
+    assert_eq!(seats(&s), 1, "the push writes the army's record");
+    assert_eq!(record(&s), (-1, 3, 6993));
+    assert_eq!(s.army_of(more[0]), None, "the link is -1: no army");
+    // `send_here`'s claim writes the army's id back.
+    s.army_claim_record(1, slot);
+    assert_eq!(record(&s).0, id, "linked again");
+    assert_eq!(s.army_of(more[0]), Some(slot));
+}

@@ -432,7 +432,7 @@ fn build(
         // writes a building's title; the plain panel then stands down.
         let art_panel = frame::console_frame(world, input.player).is_some()
             && frame::selected_panel(world, &input.selection)
-                .is_some_and(|panel| !panel.title.is_empty());
+                .is_some_and(|panel| !panel.title.is_empty() || !panel.group.is_empty());
         hud::paint(
             &mut p,
             input,
@@ -443,6 +443,7 @@ fn build(
             &project,
             world.debug_lines,
             &cells,
+            frame::bar_laid(world, input.player),
             art_panel,
         );
         // The placement's ghost (item 4695), under the cursor while a
@@ -456,6 +457,7 @@ fn build(
             terrain: &terrain,
             sim: Some(world.runner.sim()),
             cells: &[],
+            bar: false,
         };
         if let Some(g) = input.ghost(&view) {
             hud::paint_ghost(&mut p, &g, input.player, &project);
@@ -1099,6 +1101,7 @@ impl App {
             terrain: &terrain,
             sim: Some(self.world.runner.sim()),
             cells: &cells,
+            bar: frame::bar_laid(&self.world, self.input.player),
         };
         let order = match &mut self.recording {
             Some(rec) => match rec.event(&mut self.input, screen, frame, ev, &view) {

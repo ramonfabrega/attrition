@@ -40,8 +40,18 @@ impl Sim {
     /// (`+2`) into a populated group record's `army` (`+8`), so an
     /// adopted record ([`Army::adopted`]) is the army's again and
     /// `Object::get_army@00649d70` answers it.
+    ///
+    /// **The write is the link too** (item 4906, `docs/RECGAME.md` §9.5):
+    /// a record `Group::kill`'s `clear(-1)` left at −1 ([`GroupState::unlinked`])
+    /// names the army again from here. The repair file's who=1 army 1 holds
+    /// `1/30`–`1/32` on record 65 at `army` −1 from 6993, and its
+    /// `send_here` on 7162 writes 1: run1914 prints `army` 1 on 7163.
+    ///
+    /// [`GroupState::unlinked`]: crate::groups::group::GroupState::unlinked
     pub(crate) fn army_claim_record(&mut self, who: Player, slot: usize) {
-        self.ai.armies[who as usize].list[slot].adopted = false;
+        let a = &mut self.ai.armies[who as usize].list[slot];
+        a.adopted = false;
+        a.group.unlinked = false;
     }
 
     /// `Army::charge(o, who)`: a siege unit under attack drags its army

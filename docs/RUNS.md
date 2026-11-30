@@ -43283,3 +43283,75 @@ The take: §14's line (`--recording <file> --end-frame 12000 --allow-early-end -
 - Filed with `filerun.py run1908 heldout8-row158-12000` (linked). In place, `~/ron-golden/run1908/map-7/`: `rontrace.log`, 42,113,184 bytes, SHA-256 `94d2aa1961821f20c3c8c1768835e27360026d65dbd5e82153729e878c675e7a`.
 
 **What it holds**: `diff::held_out::tests::the_eighth_held_out_games_score_as_pinned`.
+## run1914 — the repair file's groups ranges to 8,500 (2026-11-30, item 4906, `att-4906`)
+
+`docs/RECGAME.md` §9.5. **What the disk could not answer**: run1887 holds the repair file's sums to 8,500 and no
+ranges, and `adler_solve.py --rcx` on its groups line at 6921 names no fit (item 4904). The line is 4884's `take.sh`
+line (§9.3 with `--tracer-def RON_CHECKSUMS`) with `--tracer-def RON_RANGES --tracer-def RNG_MASK=0x20u`, the recording
+`~/ron-golden/recordings/item4383-repair-greatlakes-24000.rcx`, `--end-frame 8500`, `--timeout 3600`, pinned to the
+pool's lane 1 (`RON_CAPTURE_LANE=1`, parked 4903a). The first launch, 15:23:38 −05:00, was refused at once on lane 1,
+which run1901 held (the pinned `flock` takes no wait, `RON_LANE_WAIT` being the pool's; 4903c): a traceback, no
+receipt, no directory. A waiter polled `ron_lane_state` and launched again at 15:40:48 once lane 1 read free; the
+game ran to 8,500 and the wait exited 0 at 16:00:13. Receipt `success` true, `lane` 1, `ended_early` false, callwin
+0..8500. Filed by `filerun.py run1914 minted-repair-groups-ranges-8500`.
+
+`~/ron-golden/run1914/map-14/rontrace.ranges`, 392,683,944 bytes, SHA-256
+`80d3c825c501baf0e47e871f013ad285f58cc400e808953e6e0da5967760941c`; `rontrace.log`, 38,475,040 bytes.
+
+**What it holds**: every groups range on every state 0..8,500. On 6921 record 65 (who=1 army 1's slot) reads `num`
+0, `stamp` 6920, `who` 0, where ours read the Bowmen `1/24`–`1/26` still listed; then `stamp` 6993 on 6994, `role`
+1379328 and `speed` 26 on 6995, `army` 1 on 7163. With item 4906's four writes built, `print_ranges` finds 0 ranges
+differing on 6000..=8500, and the repair file is whole on run1887's sums.
+## run1899 — run1814b's line with the DLL's own click at (1080, 515) on 3292: bare ground, the capital deselected (2026-11-30, item 4903, `att-4903`)
+
+`docs/RENDERER.md` §6.28. **What the disk could not answer**: no photograph holds a unit selected (4887a). The line
+is run1892's with the console's `select` replaced by `tools/trace/click.h`'s lines, in
+`~/ron-data/lab-experiments/2026-11-30-item-4903/click1080-3294.cmd`: `3290 @cursor 1080 515`, `3292 @click 1080
+515`, `3294 pause 1`. Launched 14:44:15 −05:00 through `viadriver.sh golden_capture.sh … --ffwd-minute 3` (the
+native fast-forward ends at 2,700, where run1892's and run1893's `!ffwd 4` ran to 3,600 through their selects),
+`RON_LANE_WAIT=3600`; pool lane 1, no wait; the paused take ran to its 600 s timeout (`waitrun.sh` exit 2).
+`poolshot.py` beside it.
+
+- The DLL's records: `I_PIN` installed at (1400, 1000), scale 1.0; `I_CLICK` 3290 the cursor and 3292 the left
+  button, both at (1080, 515), refusal 0.
+- The photograph is frame 3294's own draw (Ancient Age, goods 492, 419, 173; not the 16-frame cadence's): the panel
+  empty, the capital no longer selected. (1080, 515) is bare ground on lane 1. It was read off run1893's
+  photograph, which is lane 2's game (run1900, 4903a).
+
+Packet `~/ron-golden/run1899/map-14/frame-snapshot.bin`, 816,339,852 bytes, SHA-256
+`2b49966be2840088c2b29aa895d4b4bed01b43c2da18a41c1a9bea9fbd2157d7`; `frame_snapshot.py` validates it. Photograph
+`~/ron-data/lab-experiments/2026-11-30-item-4903/run1899-3294.png`, window 26082, SHA-256
+`a32b6b52496d03ad9a54ca3c9c5b49b3e7f70317b71ec958d1ece76ebe63bc2a`. Filed with `filerun.py run1899
+photo3294-click-ground` (gamelog 13,392,492 bytes, rontrace 76,708,704 bytes).
+
+## run1900 — run1899 with the click at (839, 530): pool lane 2, another game, its Market selected (2026-11-30, item 4903, `att-4903`)
+
+The line is run1899's with `click840-3294.cmd` (the Scout's pixel on run1899's photograph), launched 14:47:19.
+The pool gave it lane 2 (`~/wine-ron-2`). `I_CLICK` 3290 and 3292 at (839, 530), refusal 0. The photograph
+(window 26085) is a game run1814b's line never names: Enlightenment Age, food 20,292, wood 20,511, metal 20,000,
+wealth 20,073, knowledge 10,000, population 14/25, the Inca's Pyramids done; `Market -- Napata` selected, the
+building under the click. Its gamelog's game block against run1899's: `DIFFICULTY 5` (0), `STARTING_RESOURCES 7`
+(1), `STARTING_TECHNOLOGY 4` (0), `ENDING_TECHNOLOGY 4` (7). run1893 ran on lane 2 too (4903a).
+
+Packet `~/ron-golden/run1900/map-14/frame-snapshot.bin`, 888,495,824 bytes, SHA-256
+`4ad4c414d3a4c9c4882d8b9c0e6ac517c8fd500c0aa4485f3bf1032b8b88b0f4`. Photograph `…/run1900-3294.png`, SHA-256
+`82102117a4f9bbef399ecd59e4ddf2d3b0f39a5f2eb45b9a7bfd6b7bea180f60`. Filed with `filerun.py run1900
+photo3294-lane2-market`.
+
+## run1913 — run1900's line pinned to lane 1: the Scout selected, the first photograph of a unit's panel (2026-11-30, item 4903, `att-4903`)
+
+The run number is the driver's (run1899 and run1900 spent). `RON_CAPTURE_LANE=1`; the first launch at 14:50:07
+refused at once (`BlockingIOError` on the lane's `flock`: a pinned lane does not wait, and run1899's take held it),
+the second at 14:54:49 took it. `poolshot.py --lane 1` found no window (exit 1); without `--lane` it found the
+take's own (window 26093, pid 17503). `I_CLICK` 3290 and 3292 at (839, 530), refusal 0.
+
+**What it holds**: lane 1's game (Ancient Age, 492, 419, 173, `PAUSED: 00:03:39`), the Scout selected: the title
+`Scout`, the face, armor `0`, a `500/500` line under a figure's icon, and six cells in the left window: (0, 0)
+MOVE_TO, (0, 1) the spell, (0, 2) AUTO_EXPLORE, (0, 3) HALT, (1, 2) TRANSPORT greyed, (1, 3) GARRISON.
+
+Packet `~/ron-golden/run1913/map-14/frame-snapshot.bin`, 176,568,144 bytes, **truncated** (`frame_snapshot.py`:
+`truncated snapshot` inside a range record); the photograph alone is the product. Photograph
+`~/ron-data/lab-experiments/2026-11-30-item-4903/run1913-3294.png`, SHA-256
+`a414901ac794c249f8aa18457af3c19f04094a41fe79a38dbcbe9475dddc80f3`. Gamelog SHA-256
+`0165031a1afa7cb0273c0c617290bc6f28c4dbdd185b04ed163169856b83f7a5`, run1899's size. Filed with `filerun.py
+run1913 photo3294-click-scout`.

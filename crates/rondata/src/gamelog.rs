@@ -2306,6 +2306,11 @@ pub struct UnitDump {
     /// `UnitData::good_obj` (`+0x94`) — the spiral index `calc_gather` found
     /// that good at, `-1` from `Unit::init` (item 3306).
     pub good_obj: Option<i64>,
+    /// `UnitData::play` (`+0xb6`) — the seat whose console last sent this
+    /// unit a `group`, written by `CommandPackage::process_group@0094a0c0`
+    /// on each listed unit and down its `o_down` chain; `-1` from
+    /// `Unit::init`. Read since item 4909 (`docs/ORDERS.md` §8.1).
+    pub play: Option<i64>,
     /// `UnitData::num_queued` (`+0xa0`) — the craft a unit's own queue
     /// holds: an Aircraft Carrier's planes, ordered by `Group::action_spell`'s
     /// carrier arm and cancelled by `Unit::action_unqueue(1)`. Read since
@@ -3684,7 +3689,8 @@ fn unit_of(b: Block<'_>) -> Option<UnitDump> {
         good_obj,
         num_queued,
         queue_time,
-        healing
+        healing,
+        play
     );
     if let Some(object) = b.find("OBJECT") {
         read_scalar_ints!(

@@ -1208,9 +1208,9 @@ against `SCORES_ORDERS`, the found column pinned once (from the gather on, on th
 | disbanded | run1882 | 7,001 | whole | whole |
 | auto-explored | run1883 | 7,501 | whole | whole |
 | picked | run1884 | 7,501 | whole | whole |
-| arms | run1885 | 7,501 | groups 6,861, first 6861 | the same |
-| transport | run1886 | 7,501 | groups 6,861, first 6861 | the same |
-| repair | run1887 | 8,501 | groups 6,861, first 6861 | the same |
+| arms | run1885 | 7,501 | groups 6,861, first 6861 | whole (4904) |
+| transport | run1886 | 7,501 | groups 6,861, first 6861 | whole (4904) |
+| repair | run1887 | 8,501 | groups 6,861, first 6861 | whole (4906) |
 
 **The follow's leaf** (6705, both files): the follow consumed on 6704
 gives slot 0's Scout `0/0` a `FOLLOW` of `1/0`. run1861's ranges on 6705:
@@ -1224,10 +1224,48 @@ guard's. Built (`checksum::units`, `FOLLOW_FIELDS`); 0 ranges differ on
 6703..=6706; the two files whole (`a_follow_walks_its_own_ten_bytes_then_its_flags_then_its_target`;
 the arm removed, both pins red).
 
-**The line: 24 of 27 whole, all taken** (`ORDERS_LINE`). The three that part share the arms
-prefix and its sums on groups at 6861. On 6860 the Move pick's ground order sends Citizen `0/1` to (5148, 30423)
-with `form` 0 and `width` 50 (`script::ARM_MOVE_FRAME`). run1888 holds that file's groups ranges to 7,500, and they name the leaf: on 6861, groups
-range 21, record 3, `form` is 9 on ours and 0 on theirs. It is open.
+**The Move pick's leaf** (6861, item 4904): on 6860 the Move pick's ground order sends Citizen `0/1` (`+0xaa` 9, a
+Citizen's `init_form`) to (5148, 30423) with `form` 0 and `width` 50 (`script::ARM_MOVE_FRAME`). run1888 holds the arms
+file's groups ranges to 7,500: on 6861, groups range 21, record 3, `form` ours 9, original 0, every other field
+agreeing. `CommandPackage::process_move_to@009497c0` hands the command's `form` and `width` bytes, sign extended, to
+`Group::action_move_to@0070fba0` and on to `action_move_near@00704990`, and `:346`–`357` take them unless `form` is 9
+or −1 (then `GroupData::get_form`, clamped up to 0) and `width` −1 (then `get_form_mod_option`). Ours took the −1 arm on
+every call. Built (`Sim::group_action_move_formed`, through the split and `QUEUE_FIRST` recursions as `:197`, `:201`
+and `:281` pass them; the replay's `input::group_move_to` passes the command's two bytes, the golden issuer lines −1);
+0 ranges differ on 6858..=7500; arms and transport whole
+(`a_move_s_own_form_and_width_stand_and_only_9_or_minus_1_take_the_group_s`).
+
+**The army's slot is one record** (6921, item 4906): repair parted on groups at 6921, ours 1691220820 against
+2342517245, the frame after `WOUND_FRAME`'s `play` 1 package sends who=1's Bowmen `1/24`–`1/26` at slot 0's Capital.
+run1914 holds the repair file's groups ranges to 8,500 (`RNG_MASK=0x20u`). On 6921 the record that parts is 65, not
+64: 64 (the package's group, three members, `stamp` 6920) agrees, and 65, who=1 army 1's group, reads `num` 3,
+`stamp` 6079, `role` 1379328, `speed` 26 in ours against `num` 0, `stamp` 6920, `role` 0, `who` 0 in the original.
+`Groups::push_group@0070f9e0` kills each member out of the group its `+0x80` names (vslot `+0x10`, `Group::kill`), and
+the kill that empties a record runs `Group::clear(-1)`. Ours did kill them out of army 1's group, but on 6079 the
+Bowmen had been pushed onto slot 1 and joined there by the army through `push_group`'s equal arm, and the `Pushed`
+entry stayed beside the army's group as a second copy of the one record. The groups line printed that copy once the
+army's emptied. The record then takes three more writes, each read off run1914 and built in turn:
+
+- **6921**: an army's join that takes slot `s` retires the `Pushed` entry on it (`Sim::army_add_unit`), as
+  `push_group_slot`'s army arm (item 4746) already did.
+- **6994**: on 6993 `1/30`–`1/32` are pushed onto slot 1, whose record army 1 still lists with its link −1 (`Group::kill`'s
+  `clear(-1)`; `Army::normalize@006f9b50`'s `remove_group` asks the record to name the army, so it stays) and its recount
+  0. `get_open_slot` hands the slot out and `copy_group` writes that record. Ours seated a second `Pushed` entry, and
+  the army's join on 6994 `Group::add`ed into its own copy, reading `stamp` 6994 against 6993. `push_group_slot`'s army
+  arm now takes an unlinked emptied group too.
+- **6995**: `Object::get_army@00649d70` answers the record's `army` (`+0x8`) only when it is `>= 0`. With the link at
+  −1, the joiners' `add_to_army` finds and normalizes the army (`role` 1379328, `speed` 26), and `Army::member`
+  returns before any add. Ours' `Sim::army_of` asked only the list, answered army 1 and returned. It now tests the link.
+- **7163**: `Army::send_here@006f98a0:48` writes the army's id into every populated record before its move (as
+  `do_forming@006f43c0:39` does). Ours' `army_claim_record` cleared `adopted` alone. It now writes the link back
+  (`army` 1 on 7163).
+- **The pathfinder's `army` mode** reads the link too (`706178`..`70619f`), not the seat: chapter 62's Scout keeps
+  the plain search; chapters 128 and 129 lose their `1/0` rows of 1021 (4000a, 4005a).
+
+0 ranges differ on 6000..=8500; repair whole, 8,501 of 8,501 states on all twelve lines
+(`an_army_s_slot_is_one_record_through_a_kill_a_push_and_a_claim`).
+
+**The line: 27 of 27 whole, all taken** (`ORDERS_LINE`).
 
 **Not established**: `oxx`, `whose`, `uid2` are the leader again here, as
 `Unit::add_follow_order@005e3f60` writes them; `do_follow`'s swap onto a
