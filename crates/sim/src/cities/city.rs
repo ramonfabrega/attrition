@@ -830,7 +830,7 @@ impl Sim {
     /// wall-stats flag on the next `calc_wall_stats` (item 3336: run967g's
     /// who=1 cities on block 20036, ours 12000 a frame early).
     pub(crate) fn set_type(&mut self, b: usize, ty: usize) {
-        self.buildings[b].ty = Some(ty);
+        self.mil_trainer_set_type(b, ty);
         self.buildings[b].combat = Some(self.tables.build_types[ty].combat.unwrap_or_default());
     }
 

@@ -3677,9 +3677,10 @@ Four call sites, all in the building lifecycle:
 | `Build::remove_from_city@00622030:124` | decrement | the same |
 | `Wall::set_type@00640da0` | both | an upgrade in place: out, then in again |
 
-The first two are what this crate implements —
-[`sim::Sim::mil_trainer_open`] from `Sim::activate` and
-[`sim::Sim::mil_trainer_close`] from `Sim::close_building`, each beside the
+The first two and the last are what this crate implements —
+[`sim::Sim::mil_trainer_open`] from `Sim::activate`,
+[`sim::Sim::mil_trainer_close`] from `Sim::close_building` and both from
+`Sim::set_type` (item 4893), the first two each beside the
 dock registry's own call, which is the same shape one field over
 (`docs/TRANSPORT.md` §5.2–§5.3).
 
@@ -3718,10 +3719,14 @@ before the test was kept.
   unimplemented, so a trainer that changes city here keeps its position in
   the list where the original's would move to the end. No capture has a
   building change city.
-- **`Wall::set_type`'s pair.** A trainer upgraded in place is removed and
+- ~~**`Wall::set_type`'s pair.** A trainer upgraded in place is removed and
   re-appended by the original, moving it to the end; this crate leaves it
-  where it is. A Barracks does not upgrade in the shipped tree, but a
-  Stable → Auto Plant line does.
+  where it is.~~ **Built by item 4893** (`docs/RECGAME.md` §7.1):
+  `Sim::set_type` removes an active trainer and appends it again, with no
+  city guard (the guard is `Wall::activate`'s). The 2017 sample's person
+  upgrades five Stables and two Siege Factories on 19962, and leader 3's
+  list agrees by the leaders line's Adler on 19963, the Stables' event
+  first.
 - **Capture.** `Wall::swap_team@00640c00` copies the flag byte straight
   across and calls neither `activate` nor `increment_stats`, so the new
   owner's list does **not** gain the building until it joins a city — and

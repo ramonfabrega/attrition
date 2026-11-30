@@ -1029,6 +1029,12 @@ pub(in crate::diff) mod tests {
     /// deaths 19979 -> 20363, groups 20014 -> 20252, guys 19961 -> 20252,
     /// leaders 19733 -> 19963, cities 19961 -> 20326, world 19961 ->
     /// 20252; goods stands on 20252.
+    /// Item 4893 (`Wall::set_type` moves a military trainer to the tail
+    /// of `mil_trainers`: the person's age (`ages` 4 -> 5) on 19962 upgrades five
+    /// Stables and two Siege Factories, and leader 3's list is `2008 2041
+    /// 2095 2042 2048 2056 2094 2096 2045 2092` on 19963 where ours kept
+    /// `2008 2041 2042 2045 2048 2056 2092 2094 2095 2096`, theirs' Adler
+    /// 888783871): leaders 19963 -> 20252; every other line stands.
     const SAMPLE_LINES: &[(&str, i64)] = &[
         ("units", 20252),
         ("builds", 20252),
@@ -1037,7 +1043,7 @@ pub(in crate::diff) mod tests {
         ("deaths", 20363),
         ("groups", 20252),
         ("guys", 20252),
-        ("leaders", 19963),
+        ("leaders", 20252),
         ("cities", 20326),
         ("items", 21044),
         ("goods", 20252),
