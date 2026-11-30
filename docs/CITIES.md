@@ -308,10 +308,18 @@ person orders a Mine at (29695, 10216) on recording frame 5084. Its tile is
 `NoMountain`: range 12's nearest solid cell is 1267 away, past the 1152
 reach. Theirs builds it a tile south, at (29568, 10368), with a 205-tile
 list, and spends 820 `Build::find_gather_tiles+0x10a` draws on 5083; ours
-now does the same, and the draws agree to 5255. **Not established**:
+now does the same, and the draws agree to 5255. ~~**Not established**:
 `Objects::init_build` snaps with the owner too, while `Sim::init_build`
 keeps the plain snap. Whether any AI or capture (`Wall::swap_team`) site
-on file is one the arm would move has not been scanned.
+on file is one the arm would move has not been scanned.~~ **Answered by
+item 4881** (`docs/RECGAME.md` §7.1): `Sim::init_build` snaps with the
+owner, and a capture's site is one the arm moves — the old building
+still stands on it, so the sample's captured Woodcutter `2/2058` steps
+to (15360, 43968) on 18784. The harness's door (`Setup::init_build`,
+`Sim::stand_build`) keeps the plain snap: it restores a dumped building
+where the dump prints it. **Not established**: whether an AI site
+(`produce_building`, `ai_sites`) is ever one the arm moves; none on file
+has parted on it.
 
 ## 2.3 The tile layer — `TData.mask` and `WData.flags`
 

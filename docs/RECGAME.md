@@ -846,6 +846,20 @@ parting 17679 → 18138 (builds, leaders, cities, world), draws 17749 →
 `a_human_builder_with_nothing_to_build_repairs_and_keeps_its_mark`.
 [Repair](journal/2026-11-29-item-4859.md)
 
+**A captured camp steps off its own footprint** (item 4881): on 18783
+who=2 takes who=3's city 21, and `Wall::swap_team@00640c00` re-creates
+the Woodcutter `3/2090` (14976, 43584) through `Objects::init_build@0065d190`,
+which snaps with the owner while the old camp still stands. `blocked_site`
+refuses its own site and the spiral moves `2/2058` to (15360, 43968): 45
+tiles and 180 `Build::find_gather_tiles+0x10a` draws, as theirs. Ours kept
+the plain snap (73 tiles). Builds record 2058 `x` 15360|15360, `y`
+43968|43968, `gather_max` 4|4 on 18784; run1844 agrees through 19001. The
+first parting 18784 → 19558 (units, builds, guys, leaders), draws 18783 →
+19557. The harness's dumped buildings keep the plain snap
+(`Sim::stand_build`). *Diff-backed* by the lines, the draws and
+`a_swapped_camp_is_snapped_with_its_new_owner_off_its_own_footprint`.
+[Captured camp](journal/2026-11-30-item-4881.md)
+
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 
 ### 8.1 The round trip: every recording on disk, byte for byte
