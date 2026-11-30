@@ -8340,8 +8340,8 @@ unit's panel yet (4887a).
 **The frame the photograph drew (item 4892).** Under the capture's
 `!ffwd 4`, `Game::loop_render@005917e0` draws only `frame & 0xf == 0`
 (item 4358): paused on 3294, the photograph is 3280's draw, clock
-`00:03:38`, goods 491, 418, 172. The row composes `RUN1814B_DRAWN`: HUD
-367,470 → **367,654**, the rest 832,665 → **833,126**.
+`00:03:38`, goods 491, 418, 172. Every run1814b test composes
+`RUN1814B_DRAWN` (4892, 4895, 4898).
 
 **The fog's plane reads the viewer once (item 4866).** In `Sim::observe_fog`,
 the arms that belong to the viewer are now read once a frame instead of on

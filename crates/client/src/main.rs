@@ -564,6 +564,7 @@ fn draw(
     let land_hdr = world.land_hdr();
     let surf_hdr = world.surf_hdr;
     let border_hdr = world.border_hdr;
+    let band_hdr = world.band_hdr;
     let objects_before_water = world.objects_under_water;
     // Item 4624: the viewer's fog, when it is drawn.
     let fog = session.phase("fog", || world.fog_mesh());
@@ -578,6 +579,7 @@ fn draw(
         land_hdr,
         surf_hdr,
         border_hdr,
+        band_hdr,
         objects_before_water,
         figures: (&b.figures.positions, &b.figures.colours),
         textured: &b.textured,
@@ -707,6 +709,7 @@ pub(crate) fn still_minimap(
     let land_hdr = world.land_hdr();
     let surf_hdr = world.surf_hdr;
     let border_hdr = world.border_hdr;
+    let band_hdr = world.band_hdr;
     let objects_before_water = world.objects_under_water;
     // Item 4624: the viewer's fog, when it is drawn.
     let fog = world.fog_mesh();
@@ -721,6 +724,7 @@ pub(crate) fn still_minimap(
         land_hdr,
         surf_hdr,
         border_hdr,
+        band_hdr,
         objects_before_water,
         figures: (&b.figures.positions, &b.figures.colours),
         textured: &b.textured,
@@ -808,6 +812,7 @@ fn draw_page(
         land_hdr: true,
         surf_hdr: true,
         border_hdr: true,
+        band_hdr: true,
         objects_before_water: true,
         terrain: (&[], &[]),
         ground: &[],
