@@ -1505,3 +1505,70 @@ fn a_missile_s_round_is_run371_s_to_the_unit() {
     assert_eq!(p.total_time, 120);
     assert_eq!(p.angle.0, 1_482_031_104, "the dump's angle");
 }
+
+/// **An occupied hangar that closes kills what it holds** (item 4873,
+/// ledger A-8's `FABLE:` row): `Object::close@00647160:24`–`:31` sends a
+/// building that `can_carry(AIR)` to `kill_contents`, never the deferred
+/// eject. run1853's packet (logger frame 5182): the original's `close`
+/// on who=1's Airbase `1/2011` (TI 447) reaches `kill_contents` from
+/// `close+0x61` and `die_uber` once, on the MiG `1/36` (TI 299) parked in
+/// it. Red on the base, where the close set `eject_pending` and every
+/// plane stood alive inside.
+#[test]
+fn an_occupied_airbase_that_closes_kills_what_it_holds() {
+    let (mut s, b, planes) = hangar([0; 4]);
+    // The fixture's lines are bare ids for `air_line_is`; the death's
+    // count reads the tree, which this world does not hold.
+    for &u in &planes {
+        let t = s.units[u].ty.unwrap();
+        s.tables.unit_types[t].tree = None;
+    }
+    s.close_building_for(b, 1);
+    for u in planes {
+        assert!(!s.units[u].alive(), "plane {u} died with its base");
+    }
+    assert!(s.buildings[b].garrison.is_empty());
+    assert!(!s.buildings[b].eject_pending, "nothing is left to eject");
+}
+
+/// **An occupied hangar on transfer ejects at once** (item 4873, ledger
+/// A-8): `Object::eject_contents@0064cd20`'s deferral asks
+/// `can_carry(AIR) == 0`, so `Build::swap_team`'s `eject_contents(1, −1,
+/// 0, 1)` walks an Airbase's chain there and then. run1853's packet: the
+/// original's `swap_team(2)` on `1/2011` calls `Unit::come_out` on `1/36`
+/// before `Wall::swap_team`, and nothing dies. Each plane out of an
+/// Airbase takes `add_strafe_order(−1, −1, −1, −1, 1, QUEUE_NEW, 0)`
+/// (`:196`). Red on the base, where every plane stayed inside the old
+/// base behind `eject_pending`.
+#[test]
+fn an_occupied_airbase_changing_hands_ejects_every_plane_at_once() {
+    let (mut s, b, planes) = hangar([0; 4]);
+    s.eject_contents(b, true);
+    assert!(
+        s.buildings[b].garrison.is_empty(),
+        "the chain is walked now"
+    );
+    assert!(!s.buildings[b].eject_pending, "not deferred");
+    for u in planes {
+        assert!(s.units[u].alive(), "plane {u} came out alive");
+        assert_eq!(s.units[u].inside, None, "plane {u} is out");
+        let (target, _, mandatory) = strike_of(&s, u).expect("a strafe order");
+        assert_eq!(target, None);
+        assert!(mandatory, "the call's fifth argument, 1");
+    }
+}
+
+/// **A silo's occupants die first** (item 4873, ledger A-8):
+/// `Build::swap_team@00628210:21`–`:26` runs `kill_contents` on a type
+/// that `is(0x208)`, the Missile Silo by lineage, before the eject.
+/// run1853's packet: the original's `swap_team(2)` on who=1's silo
+/// `1/2010` (TI 520) enters `kill_contents` from its head. Red on the
+/// base, where the V2 lived (behind `eject_pending`).
+#[test]
+fn a_silo_changing_hands_kills_its_missile_first() {
+    let (mut s, silo, v2, _) = silo_with_a_v2();
+    assert_eq!(s.buildings[silo].garrison, vec![v2]);
+    s.swap_team(silo, 1);
+    assert!(!s.units[v2].alive(), "the missile died with the transfer");
+    assert!(s.buildings[silo].garrison.is_empty());
+}

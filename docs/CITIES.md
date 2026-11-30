@@ -1698,10 +1698,17 @@ FIFO** — and a dead building bumps `hold_frames` so it stays on the list until
 empty. There is no failure handling here: a stuck head is retried every frame.
 
 When a building dies (`Object::close`): a non-hangar with a garrison →
-`eject_contents(1, −1, 0, 1)` — deferred, one squad a frame, each that finds no
-spot dies; a hangar → `kill_contents`; `hold_frames = 0x1e`. `Build::swap_team`
-(capture) → `eject_contents(1, −1, 0, 1)` **before** the swap, so the garrison
-leaves under the old owner; a missile silo's missile dies. A `FLAMETHROWER`
+`eject_contents(1, −1, 0, 1)` — deferred, one squad a frame, and **the deferred
+path never kills**: `kill_if_stuck` is the immediate path's alone, and a stuck
+head is retried (above); a hangar → `kill_contents`, each squad `come_out` and
+then `die_uber` (item 4873; run1853's packet, the Airbase `1/2011`'s MiG
+`1/36`); `hold_frames = 0x1e`. `Build::swap_team` (capture) →
+`eject_contents(1, −1, 0, 1)` **before** the swap, so the garrison leaves under
+the old owner: deferred for a plain building, **at once for a hangar**, every
+plane out there and then and one that finds no spot dead, each out of an
+Airbase taking a strafe order (`0064cd20:196`); and **a Missile Silo by lineage
+(`is(0x208)`) runs `kill_contents` first** (`00628210:21`–`:26`), so its
+missiles die (item 4873). A `FLAMETHROWER`
 hit on a building → `eject_contents(1, …)` (deferred), and against a city
 `x_size/2` citizens are spawned to die (`docs/COMBAT.md` §7.1 step 9). A dock
 hit by a fire raft or an air attacker ejects its ships. The eject-all order
