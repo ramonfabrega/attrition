@@ -167,6 +167,15 @@ impl crate::Sim {
     /// refuse a water spot a computer's unit could otherwise sail to. The
     /// peace pair's Rocket Artillery `1/63` walks its bombard ring past
     /// four water candidates on 6808 and draws eleven times, not fifteen.
+    ///
+    /// **One exit leaves it cleared** (`601907`–`601911`; item 4876, the
+    /// ledger's A-2): the melee arm's mandatory-far spot
+    /// ([`Self::melee_far_spot`]) sets `ebx = 1` and jumps to `601613`,
+    /// past the `orl $0x800000` at `60160a` that every other exit takes.
+    /// run1166's packet: the Cruiser `1/25` with its type's `0x400` cleared,
+    /// `find_melee_pos` answering 0 and the bit set, against `0/0` 3368 off
+    /// (`melee_far` 3264), returns 1 at (6264, 9096) with `unit_masks`
+    /// `0x85100c` → `0x5100c`.
     pub(crate) fn find_attack_pos(
         &mut self,
         u: usize,
@@ -178,9 +187,33 @@ impl crate::Sim {
             return self.find_attack_pos(p, target, from, site);
         }
         let held = std::mem::replace(&mut self.units[u].auto_transport, false);
-        let spot = self.find_attack_pos_grounded(u, target, from, site);
-        self.units[u].auto_transport |= held;
+        let (spot, restore) = self.find_attack_pos_grounded(u, target, from, site, held);
+        if restore {
+            self.units[u].auto_transport |= held;
+        }
         spot
+    }
+
+    /// **Melee is the type's role word** (`601628`–`601635`: `testl
+    /// $0x400, 0x2c8(%ecx)`; item 4876, the ledger's A-2, parked 4791a):
+    /// `find_attack_pos` takes its melee arm on `type +0x2c8 & 0x400`
+    /// clear, `determine_roles`'s ranged bit, which it sets on the
+    /// military arm alone. An armed civilian has a reach and no bit: TI 75
+    /// on run1166's packet (`max_range` 7, role `0x40110`) asked for a spot
+    /// against the still citizen `0/4` enters `find_melee_pos` and returns
+    /// 1 at the slot (7272, 8856). A type stood up by hand in a test has no
+    /// role column, and its military reconstruction's bit is `max_range !=
+    /// 0` ([`crate::ai::ai_load::determine_roles`]).
+    fn ranged_role(&self, u: usize) -> bool {
+        match self.units[u].ty {
+            Some(rec)
+                if self.tables.unit_types[rec].tree.is_some()
+                    || self.tables.unit_types[rec].cols.role != 0 =>
+            {
+                self.role_word_of_rec(rec) & crate::ai::ai_load::role::ROLE_RANGED != 0
+            }
+            _ => self.profile(Obj::Unit(u)).max_range != 0,
+        }
     }
 
     /// **A boat asks for its first passenger** (`Unit::find_attack_pos@
@@ -209,14 +242,16 @@ impl crate::Sim {
             .find(|&i| self.units[i].alive() && self.units[i].inside_unit == Some(u))
     }
 
-    /// [`Self::find_attack_pos`] with the asker's `0x800000` held clear.
+    /// [`Self::find_attack_pos`] with the asker's `0x800000` held clear;
+    /// the second answer is whether the exit OR-s `held` back.
     fn find_attack_pos_grounded(
         &mut self,
         u: usize,
         target: Obj,
         from: Pos,
         site: &'static str,
-    ) -> Option<Pos> {
+        held: bool,
+    ) -> (Option<Pos>, bool) {
         let me = Obj::Unit(u);
         let p = self.profile(me);
         // **The bombard flag, `local_24`** (`601359`-`60139d`, item 1937):
@@ -235,7 +270,7 @@ impl crate::Sim {
 
         // **The first return**: already in range from `from`.
         if self.units[u].on_map && !bombard && self.is_in_range_at(me, from, target) {
-            return Some(from);
+            return (Some(from), true);
         }
 
         // **The stand-off, `local_18`** (§17.3). `attack_dist` is asked
@@ -245,20 +280,24 @@ impl crate::Sim {
         let tp = self.profile(target);
         let stand: i32;
         if !target_is_unit || d <= (range + 8) * 0xc0 {
-            if p.max_range == 0 {
-                // `role & 0x400` clear is exactly `max_range == 0`
-                // (`UnitType::determine_roles@0061c320:58`-`60`), so a
-                // melee asker stands a quarter-tile off the face — and
-                // **only then**, if the target is a unit and is not
-                // moving, the whole call is `find_melee_pos` and a
-                // return (`6017a1`-`6017f4`, §17.6).
+            if !self.ranged_role(u) {
+                // `role & 0x400` clear ([`Self::ranged_role`]): a melee
+                // asker stands a quarter-tile off the face — and **only
+                // then**, if the target is a unit and is not moving, the
+                // whole call is `find_melee_pos` and a return
+                // (`6017a1`-`6017f4`, §17.6).
                 stand = 0x30;
                 if let Obj::Unit(t) = target
                     && !self.is_moving(t)
                 {
-                    return self
-                        .find_melee_pos(u, t, self.units[u].pos)
-                        .or_else(|| self.melee_far_spot(u, t));
+                    if let Some(p) = self.find_melee_pos(u, t, self.units[u].pos) {
+                        return (Some(p), true);
+                    }
+                    if let Some(p) = self.melee_far_spot(u, t) {
+                        return (Some(p), false);
+                    }
+                    self.clear_head_attack_mandatory(u);
+                    return (None, true);
                 }
             } else if d < p.min_range * 0xc0 - 6 && !bombard {
                 // SEAM (`6014f1`): the asker is inside its own dead zone
@@ -292,19 +331,44 @@ impl crate::Sim {
             far = true;
         }
 
-        if let Obj::Unit(t) = target {
-            return self
+        if let Obj::Unit(_) = target {
+            let spot = self
                 .chase_spot(u, target, from, stand, far)
-                .or_else(|| self.ordered_chase_fallback(u, t));
+                .or_else(|| self.mandatory_far_tail(u, target));
+            return (spot, true);
         }
 
         // `local_34 == 0xc` (`6015ea`): an asker whose activity is a
         // GUARD order is not moved at all — [`Sim::attack_pos_refused`].
         if self.guard_activity(u).is_some() {
-            return None;
+            return (None, true);
         }
 
-        self.ring_walk(u, target, from, stand, site)
+        if let Some(p) = self.ring_walk(u, target, from, stand, site) {
+            return (Some(p), true);
+        }
+        // The building half restores the bit at the loop's end (`6027a8`),
+        // ahead of the unit tail's block, so its fallback runs with it.
+        self.units[u].auto_transport |= held;
+        (self.mandatory_far_tail(u, target), true)
+    }
+
+    /// `601916`–`601930`: the melee no-slot arm, not mandatory-far, clears
+    /// the current `ATTACK`'s `mandatory` byte (`update_order()` vslot
+    /// `+0x50`, `+0x1c`) before its `return 0` (item 4876, the ledger's
+    /// A-2), and this crate's mirror of it beside the order. run1166's
+    /// packet, the Cruiser `1/25` as [`Self::find_attack_pos`]'s and its
+    /// type's `+0x1fc` 14 (`melee_far` 3456): the byte at `0x14b4d4a4`
+    /// goes 1 → 0 and the call returns 0 with `0/0`'s point.
+    fn clear_head_attack_mandatory(&mut self, u: usize) {
+        if let Some(Order {
+            body: crate::orders::Body::Attack(a),
+            ..
+        }) = self.units[u].orders.front_mut()
+        {
+            a.mandatory = false;
+            self.units[u].combat.mandatory = false;
+        }
     }
 
     /// **`find_attack_pos`'s guard refusal** (`Unit::find_attack_pos@
@@ -340,9 +404,8 @@ impl crate::Sim {
     /// 0)` walks no clear candidate, makes no draw and leaves at `601604`
     /// with 0, and `fight` takes `find_new_target(NULL, 0)`, which kills
     /// the attack: `[ATTACK_TO]` on 10438, where ours walked at the
-    /// Capital. SEAM: the mandatory far arm's `find_nearby_spot` round the
-    /// footprint (`602c24`) and its domain returns; such an attack walks at
-    /// the target's point here.
+    /// Capital. A mandatory attack from at least [`melee_far`] off takes
+    /// [`Self::mandatory_far_tail`] round the footprint (item 4876).
     pub(crate) fn attack_pos_refused(&mut self, u: usize, target: Obj) -> bool {
         // The boat's answer is its first passenger's
         // ([`Sim::attack_pos_delegate`]), the refusal with it.
@@ -351,8 +414,7 @@ impl crate::Sim {
         }
         match target {
             Obj::Building(_) => {
-                self.guard_activity(u).is_some()
-                    || !self.ordered_attack_is_far(u, self.pos_of(target))
+                self.guard_activity(u).is_some() || self.mandatory_far_tail(u, target).is_none()
             }
             Obj::Unit(t) => self.melee_slots_refused(u, t) || self.chase_tail_refused(u, t),
         }
@@ -370,19 +432,14 @@ impl crate::Sim {
     /// `find_new_target`, which finds the building `0/2004`; this crate
     /// walked at the citizen's own point.
     ///
-    /// The recorded land chase also checks whether its last placement
-    /// actually found land. Other domains still use the distance gate.
+    /// A mandatory attack from at least [`melee_far`] off is refused when
+    /// [`Self::mandatory_far_tail`] is, for every pair of domains.
     fn chase_tail_refused(&mut self, u: usize, t: usize) -> bool {
-        if self.units[u].kind.domain == Domain::Land && self.units[t].kind.domain == Domain::Land {
-            // The search ran with auto-transport held clear in find_attack_pos.
-            let held = std::mem::replace(&mut self.units[u].auto_transport, false);
-            let refused = self.ordered_chase_fallback(u, t).is_none();
-            self.units[u].auto_transport = held;
-            return refused;
-        }
-        let far = self.ordered_chase_is_far(u, t);
-        crate::seam!("mandatory_far", far);
-        !far
+        // The search ran with auto-transport held clear in find_attack_pos.
+        let held = std::mem::replace(&mut self.units[u].auto_transport, false);
+        let refused = self.mandatory_far_tail(u, Obj::Unit(t)).is_none();
+        self.units[u].auto_transport = held;
+        refused
     }
 
     fn ordered_chase_is_far(&self, u: usize, t: usize) -> bool {
@@ -442,35 +499,78 @@ impl crate::Sim {
     }
 
     fn chase_target_cell(&self, u: usize, t: usize) -> Pos {
-        let (me, target) = (self.units[u].pos, self.units[t].pos);
-        let cell = |v: i32, mine: i32| v.div_euclid(0x300) * 0x300 + mine % 0x300;
-        self.restrict(Pos::new(cell(target.x, me.x), cell(target.y, me.y)))
+        self.target_cell_spot(u, self.units[t].pos)
     }
 
-    /// After the first placement fails, search around the target's stored
-    /// position. A unit type's width here is its circle radius (+0x234).
-    fn ordered_chase_fallback(&self, u: usize, t: usize) -> Option<Pos> {
-        if self.units[u].kind.domain != Domain::Land
-            || self.units[t].kind.domain != Domain::Land
-            || !self.ordered_chase_is_far(u, t)
-        {
+    /// The point `at`'s 768-unit cell with the asker's own offset within
+    /// its cell, through `WorldData::restrict` (`602c8f`–`602d1b`).
+    fn target_cell_spot(&self, u: usize, at: Pos) -> Pos {
+        let me = self.units[u].pos;
+        let cell = |v: i32, mine: i32| v.div_euclid(0x300) * 0x300 + mine % 0x300;
+        self.restrict(Pos::new(cell(at.x, me.x), cell(at.y, me.y)))
+    }
+
+    /// **The unit tail's mandatory-far fallback** (`602bdf`–`602dc2`; item
+    /// 4876, the ledger's A-2): a unit target the sweep did not answer, or
+    /// a building whose ring holds no spot, gets `Some` (the original's
+    /// `return 1`) or `None` (its `return 0`). It runs only for a current
+    /// mandatory `ATTACK` (`local_38`) with the target at least
+    /// [`melee_far`] off, and then for **every pair of domains**:
+    ///
+    /// 1. `find_nearby_spot` round the target's point, from `width × 0xc0`
+    ///    to `width × 0x300`, angle `0x55555555`, in the asker's region
+    ///    `local_3c` ([`Self::attack_pos_region`]); `width` is the target
+    ///    type's `+0x234`, a unit's circle radius and a building's `x`
+    ///    footprint (the same word `find_nearby_spot` reads as one).
+    /// 2. It returns 0 on a find, and the spot stands. On a miss
+    ///    (`602c89`) the point is snapped to the target's cell with the
+    ///    asker's offset ([`Self::target_cell_spot`]), and a land asker
+    ///    whose snapped tile is ocean returns 0 (`602d23`–`602d59`).
+    /// 3. The domain tail (`602d7e`–`602dc2`): the asker's type `+0x218`
+    ///    sea (1) returns 0; land (0) against a sea target returns 0;
+    ///    anything else returns 1.
+    ///
+    /// This crate ran it for land on land alone until item 4876 and
+    /// answered every other pair by the distance gate. run1166's packet:
+    /// the Cruiser `1/25` (TI 329, sea), its attack poked mandatory, asked
+    /// for a spot against the citizens `0/10` and `0/0` (TI 50 and 75,
+    /// land, past `melee_far` 3264): the sweep misses, the tail's
+    /// `find_nearby_spot` misses, `602d8a` reads sea, and it returns 0.
+    fn mandatory_far_tail(&self, u: usize, target: Obj) -> Option<Pos> {
+        let at = self.pos_of(target);
+        if !self.ordered_attack_is_far(u, at) {
             return None;
         }
-        let target = self.units[t].pos;
-        let width = self.profile(Obj::Unit(t)).circle_radius;
-        if let Some(spot) = self.find_nearby_spot(
+        let tp = self.profile(target);
+        let width = match target {
+            Obj::Unit(_) => tp.circle_radius,
+            Obj::Building(_) => tp.x_size,
+        };
+        let region = self.attack_pos_region(u, target);
+        let mine = self.profile(Obj::Unit(u)).domain;
+        let spot = match self.find_nearby_spot_in_region(
             u,
-            target,
+            at,
             width * 0xc0,
             width * 0x300,
             0,
             crate::movement::Angle(0x5555_5555),
-            None,
+            region,
         ) {
-            return Some(spot);
+            Some(spot) => spot,
+            None => {
+                let spot = self.target_cell_spot(u, at);
+                if mine == Domain::Land && self.world.is_tocean(spot.tile()) {
+                    return None;
+                }
+                spot
+            }
+        };
+        match mine {
+            Domain::Sea => None,
+            Domain::Land if tp.domain == Domain::Sea => None,
+            _ => Some(spot),
         }
-        let spot = self.chase_target_cell(u, t);
-        (!self.world.is_tocean(spot.tile())).then_some(spot)
     }
 
     /// **The unit half of `Unit::find_attack_pos@00601280`** — where a

@@ -639,10 +639,13 @@ fn a_unit_target_with_no_spot_is_refused_unless_the_attack_is_mandatory_and_far(
 /// §17.9). A land archer against a building whose whole ring is open
 /// sea: the walk finds no clear candidate and makes no draw. A plain
 /// attack is refused (`602be5`), a mandatory one inside [`melee_far`]
-/// too (`602c1e`); a mandatory one from further off is not, and walks
-/// at the target's point. Row 48's Phalanx `2/219` on 10437 (run1854's
-/// packet) is the case: it dropped its captain's Capital where ours
-/// walked at it.
+/// too (`602c1e`); a mandatory one from further off is not, and takes
+/// the tail's spot: the tail's own sweep finds nothing on the sea, so the
+/// target's cell with the asker's offset (`602c89`, item 4876). Row 48's
+/// Phalanx `2/219` on 10437 (run1854's packet) is the case: it dropped
+/// its captain's Capital where ours walked at it. With the building's own
+/// tile flooded too, the land asker's snapped spot is ocean and the
+/// mandatory far attack is refused as well (`602d23`–`602d59`).
 ///
 /// Made to fail first with the building arm reading the guard alone:
 /// the plain attack was not refused.
@@ -679,8 +682,10 @@ fn a_building_whose_ring_holds_no_spot_is_refused_unless_mandatory_and_far() {
     let c = t.tile();
     for y in c.y - 16..=c.y + 16 {
         for x in c.x - 16..=c.x + 16 {
-            sim.world
-                .set_tile_field(Pos::new(x, y), tile::SURFACE, tile::SURFACE_OCEAN);
+            if (x, y) != (c.x, c.y) {
+                sim.world
+                    .set_tile_field(Pos::new(x, y), tile::SURFACE, tile::SURFACE_OCEAN);
+            }
         }
     }
     let put = |sim: &mut crate::Sim, p: Pos| {
@@ -704,23 +709,42 @@ fn a_building_whose_ring_holds_no_spot_is_refused_unless_mandatory_and_far() {
         sim.units[me].combat.mandatory = mandatory;
         let seed = sim.rng.seed;
         let here = sim.units[me].pos;
-        assert_eq!(
-            sim.find_attack_pos(
-                me,
-                Obj::Building(b),
-                here,
-                crate::combat::fight::SITE_ATTACK_POS_FIGHT
-            ),
-            None,
-            "asker {me}: the ring holds no spot"
+        let spot = sim.find_attack_pos(
+            me,
+            Obj::Building(b),
+            here,
+            crate::combat::fight::SITE_ATTACK_POS_FIGHT,
         );
         assert_eq!(sim.rng.seed, seed, "asker {me}: no candidate, no draw");
-        assert_eq!(
-            sim.attack_pos_refused(me, Obj::Building(b)),
-            refused,
-            "asker {me}, mandatory {mandatory}"
-        );
+        if refused {
+            assert_eq!(spot, None, "asker {me}: the ring holds no spot");
+            assert!(
+                sim.attack_pos_refused(me, Obj::Building(b)),
+                "asker {me}, mandatory {mandatory}"
+            );
+        } else {
+            // 4000 off: the asker's offset in its cell is 4000 % 768 = 160.
+            assert_eq!(
+                spot,
+                Some(Pos::new(t.x + 160, t.y)),
+                "asker {me}: the tail's snapped cell"
+            );
+        }
     }
+    sim.world
+        .set_tile_field(c, tile::SURFACE, tile::SURFACE_OCEAN);
+    let here = sim.units[far].pos;
+    assert_eq!(
+        sim.find_attack_pos(
+            far,
+            Obj::Building(b),
+            here,
+            crate::combat::fight::SITE_ATTACK_POS_FIGHT
+        ),
+        None,
+        "the snapped cell is ocean"
+    );
+    assert!(sim.attack_pos_refused(far, Obj::Building(b)));
 }
 
 /// **A land asker on an `ATTACK` sweeps only its own region against a
@@ -925,4 +949,243 @@ fn a_boat_asks_for_its_first_passenger_s_spot() {
         Some(theirs),
         "a land carrier asks its own sweep"
     );
+}
+
+/// **The mandatory-far fallback's domain tail, for every pair** (`Unit::
+/// find_attack_pos@00601280`, `602d7e`–`602dc2`; item 4876, the ledger's
+/// A-2): a mandatory `ATTACK` at least [`melee_far`] off runs the tail's
+/// sweep for any asker, and then a **sea** asker returns 0, a **land**
+/// asker against a **sea** target returns 0, and the rest return 1.
+/// run1166's packet is the case under the emulator: the Cruiser `1/25`
+/// (TI 329, sea), its attack poked mandatory, against the citizens `0/10`
+/// and `0/0` returns 0 at `601611` after `602d8a` reads sea.
+///
+/// Made to fail first on the base, which ran the tail for land on land
+/// alone and answered every other pair by the distance gate: the sea
+/// asker and the land asker on the ship were not refused.
+#[test]
+fn a_mandatory_far_attack_is_refused_for_a_sea_asker_and_a_land_asker_on_a_ship() {
+    use crate::combat::Profile;
+    use crate::orders::QueuePos;
+    use crate::territory::attrition::Domain;
+    use crate::world::World;
+    let mut sim = crate::Sim::new(crate::core::tuning::Tuning::RON, World::new(60, 60), 2);
+    sim.leaders.at_war[0][1] = true;
+    sim.leaders.at_war[1][0] = true;
+    let kind = |sim: &mut crate::Sim, domain: Domain| {
+        sim.add_unit_type(crate::UnitType {
+            hits: 100,
+            combat: Profile {
+                attack: 10,
+                max_range: 6,
+                uber_size: 1,
+                block_radius: 48,
+                big_radius: 48,
+                circle_radius: 1,
+                combat_role: true,
+                domain,
+                ..Profile::default()
+            },
+            ..crate::UnitType::default()
+        })
+    };
+    let land = kind(&mut sim, Domain::Land);
+    let sea = kind(&mut sim, Domain::Sea);
+    let air = kind(&mut sim, Domain::Air);
+    let put = |sim: &mut crate::Sim, who: crate::Player, ty: usize, p: Pos| {
+        let index = i16::try_from(sim.units.len()).unwrap();
+        let mut u = crate::Unit::new(who, index, p, 100);
+        u.ty = Some(ty);
+        u.on_map = true;
+        sim.add_unit(u)
+    };
+    // `melee_far(6)` is 1920; every target stands 6000 off its asker.
+    let soldier = put(&mut sim, 1, land, Pos::new(30_000, 20_000));
+    let ship = put(&mut sim, 1, sea, Pos::new(30_000, 30_000));
+    let cruiser = put(&mut sim, 0, sea, Pos::new(24_000, 20_000));
+    let archer = put(&mut sim, 0, land, Pos::new(24_000, 30_000));
+    let plane = put(&mut sim, 0, air, Pos::new(36_000, 20_000));
+    let footman = put(&mut sim, 0, land, Pos::new(36_000, 30_000));
+    for (me, t, mandatory, refused) in [
+        (cruiser, soldier, true, true),
+        (archer, ship, true, true),
+        (plane, soldier, true, false),
+        (footman, soldier, true, false),
+        (cruiser, soldier, false, true),
+        (plane, soldier, false, true),
+    ] {
+        sim.units[me].orders.clear();
+        sim.add_attack_order(me, Obj::Unit(t), QueuePos::New, mandatory, false);
+        assert_eq!(
+            sim.attack_pos_refused(me, Obj::Unit(t)),
+            refused,
+            "asker {me}, target {t}, mandatory {mandatory}"
+        );
+    }
+}
+
+/// **The melee no-slot arm's two exits** (`Unit::find_attack_pos@
+/// 00601280`, `601833`–`601938`; item 4876, the ledger's A-2): a melee
+/// asker against a still unit with no open slot —
+///
+/// - mandatory and at least [`melee_far`] off, takes the target's cell
+///   and returns 1 through `601907`, which jumps past the `0x800000`
+///   restore: the asker's `auto_transport` stays **cleared**;
+/// - mandatory and nearer, clears the current `ATTACK`'s `mandatory`
+///   byte at `601930` and returns 0, the bit restored.
+///
+/// run1166's packet is the case under the emulator, the Cruiser `1/25`
+/// with its type's `0x400` cleared and `find_melee_pos` answering 0:
+/// `unit_masks` `0x85100c` → `0x5100c` against `0/0` past `melee_far`,
+/// and the mandatory byte 1 → 0 with `melee_far` stretched past it.
+///
+/// Made to fail first on the base: the bit was OR-ed back on the first,
+/// and the byte stood on the second.
+#[test]
+fn a_melee_asker_with_no_slot_keeps_its_bit_cleared_far_and_drops_mandatory_near() {
+    use crate::combat::Profile;
+    use crate::orders::{Body, QueuePos};
+    use crate::world::{World, tile};
+    let mut sim = crate::Sim::new(crate::core::tuning::Tuning::RON, World::new(60, 60), 2);
+    sim.leaders.at_war[0][1] = true;
+    sim.leaders.at_war[1][0] = true;
+    let ty = sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        combat: Profile {
+            attack: 10,
+            uber_size: 1,
+            block_radius: 48,
+            big_radius: 48,
+            combat_role: true,
+            ..Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let put = |sim: &mut crate::Sim, who: crate::Player, p: Pos| {
+        let index = i16::try_from(sim.units.len()).unwrap();
+        let mut u = crate::Unit::new(who, index, p, 100);
+        u.ty = Some(ty);
+        u.on_map = true;
+        sim.add_unit(u)
+    };
+    let t_at = Pos::new(20 * 0x300 + 0x60, 20 * 0x300 + 0x60);
+    let t = put(&mut sim, 1, t_at);
+    // Open sea round the target's own tile: no slot is open while the
+    // asker's `auto_transport` is held clear.
+    let c = t_at.tile();
+    for y in c.y - 4..=c.y + 4 {
+        for x in c.x - 4..=c.x + 4 {
+            if (x, y) != (c.x, c.y) {
+                sim.world
+                    .set_tile_field(Pos::new(x, y), tile::SURFACE, tile::SURFACE_OCEAN);
+            }
+        }
+    }
+    // `melee_far(0)` is 0x600 = 1536, and so is `(0 + 8) × 0xc0`: one
+    // asker 1600 off (far), one 1400 off (near).
+    let far = put(&mut sim, 0, Pos::new(t_at.x + 1600, t_at.y));
+    let near = put(&mut sim, 0, Pos::new(t_at.x + 1400, t_at.y));
+    for me in [far, near] {
+        sim.add_attack_order(me, Obj::Unit(t), QueuePos::New, true, false);
+        assert!(sim.find_open_slots(me, t).is_empty(), "asker {me}: no slot");
+        sim.units[me].auto_transport = true;
+    }
+    let site = crate::combat::fight::SITE_ATTACK_POS_FIGHT;
+    let mandatory = |sim: &crate::Sim, me: usize| match sim.current_order(me).map(|o| &o.body) {
+        Some(Body::Attack(a)) => a.mandatory,
+        _ => panic!("asker {me}: no attack at the head"),
+    };
+
+    let here = sim.units[far].pos;
+    let spot = sim.find_attack_pos(far, Obj::Unit(t), here, site);
+    // The target's cell with the asker's offset: (0x3c60 + 1600) % 768
+    // is 160, and its y offset is the target's own 0x60.
+    assert_eq!(
+        spot,
+        Some(Pos::new(20 * 0x300 + 160, 20 * 0x300 + 0x60)),
+        "far: the target's cell"
+    );
+    assert!(
+        !sim.units[far].auto_transport,
+        "far: 601907 leaves the bit cleared"
+    );
+    assert!(mandatory(&sim, far), "far: the order keeps its mandatory");
+
+    let here = sim.units[near].pos;
+    assert_eq!(sim.find_attack_pos(near, Obj::Unit(t), here, site), None);
+    assert!(
+        !mandatory(&sim, near),
+        "near: 601930 clears the order's byte"
+    );
+    assert!(!sim.units[near].combat.mandatory, "near: and the mirror");
+    assert!(sim.units[near].auto_transport, "near: the bit restored");
+    assert!(sim.attack_pos_refused(near, Obj::Unit(t)));
+}
+
+/// **Melee is `role & 0x400`, not `max_range == 0`** (`Unit::
+/// find_attack_pos@00601280`, `601628`–`601635`; item 4876, the ledger's
+/// A-2, parked 4791a): an armed civilian whose role word has no ranged
+/// bit takes the melee arm whatever its reach, and against a still unit
+/// the whole call is `find_melee_pos`. run1166's packet is the case
+/// under the emulator: `0/0` (TI 75, `max_range` 7, role `0x40110`)
+/// against the still citizen `0/4` enters `find_melee_pos` and returns 1
+/// at the slot (7272, 8856).
+///
+/// Made to fail first on the base, which read `max_range != 0` as ranged
+/// and swept a stand-off ring: the spot was not the melee slot.
+#[test]
+fn an_armed_civilian_with_no_ranged_bit_takes_the_melee_slot() {
+    use crate::ai::ai_load::UnitCols;
+    use crate::combat::Profile;
+    use crate::orders::QueuePos;
+    use crate::world::World;
+    let mut sim = crate::Sim::new(crate::core::tuning::Tuning::RON, World::new(60, 60), 2);
+    sim.leaders.at_war[0][1] = true;
+    sim.leaders.at_war[1][0] = true;
+    let kind = |sim: &mut crate::Sim, role: u32| {
+        sim.add_unit_type(crate::UnitType {
+            hits: 100,
+            combat: Profile {
+                attack: 10,
+                max_range: 7,
+                uber_size: 1,
+                block_radius: 48,
+                big_radius: 48,
+                combat_role: true,
+                ..Profile::default()
+            },
+            cols: UnitCols {
+                role,
+                ..UnitCols::default()
+            },
+            ..crate::UnitType::default()
+        })
+    };
+    let civilian = kind(&mut sim, 0x40110);
+    let ranged = kind(&mut sim, 0x40510);
+    let put = |sim: &mut crate::Sim, who: crate::Player, ty: usize, p: Pos| {
+        let index = i16::try_from(sim.units.len()).unwrap();
+        let mut u = crate::Unit::new(who, index, p, 100);
+        u.ty = Some(ty);
+        u.on_map = true;
+        sim.add_unit(u)
+    };
+    let t = put(&mut sim, 1, civilian, Pos::new(20_000, 20_000));
+    let site = crate::combat::fight::SITE_ATTACK_POS_FIGHT;
+    // `from` past the reach, so the first return does not answer.
+    let from = Pos::new(26_000, 20_000);
+    for (ty, melee) in [(civilian, true), (ranged, false)] {
+        let me = put(&mut sim, 0, ty, Pos::new(20_864, 20_000));
+        sim.add_attack_order(me, Obj::Unit(t), QueuePos::New, false, false);
+        let here = sim.units[me].pos;
+        let slot = sim.find_melee_pos(me, t, here).expect("an open slot");
+        let spot = sim.find_attack_pos(me, Obj::Unit(t), from, site);
+        assert_eq!(
+            spot == Some(slot),
+            melee,
+            "type {ty}: {spot:?} against the slot {slot:?}"
+        );
+        sim.units[me].on_map = false;
+        sim.units[me].pos = Pos::new(1_000, 1_000);
+    }
 }
