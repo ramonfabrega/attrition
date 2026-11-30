@@ -2841,13 +2841,16 @@ impl Input {
     /// **The keymap's arm of a key** (item 4868, [`KEYMAP_DEFAULTS`]): the
     /// event one of the seven defaults gives the selection, as
     /// `KeyMap::lookup@007d4780` chooses it, or none. Ctrl and alt match no
-    /// entry. A selection with none of the slot's own members gives none
-    /// (`Options::exec`'s orders ask `can_activate`).
+    /// entry. An upper-case letter is shift and the key, as the virtual key
+    /// is one for both cases: `A` is not `a`. A selection with none of the
+    /// slot's own members gives none (`Options::exec`'s orders ask
+    /// `can_activate`).
     pub fn keymapped(&self, k: char, scene: &Scene) -> Option<Event> {
         let Mods { shift, ctrl, alt } = self.mods;
         if ctrl || alt || !self.selection.iter().any(|id| id.who == self.player) {
             return None;
         }
+        let shift = shift || k.is_ascii_uppercase();
         let k = k.to_ascii_lowercase();
         let &(_, _, kind) = KEYMAP_DEFAULTS
             .iter()
@@ -7320,6 +7323,8 @@ pub(crate) mod tests {
         assert_eq!(got(&i, DELETE), Some(Event::Disband), "any selection");
         assert_eq!(got(&i, 'q'), Some(Event::Infinite), "buildings, no Library");
         assert_eq!(got(&i, 'f'), None, "no city in the scene");
+        i.mods.shift = false;
+        assert_eq!(got(&i, 'Q'), None, "upper case is shift Q, no entry");
         i.mods.shift = true;
         assert_eq!(got(&i, 'T'), None, "the stance is the units'");
     }
