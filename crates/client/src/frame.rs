@@ -670,6 +670,16 @@ pub fn bar_slots(
     slots::selected(world.runner.sim(), &world.names.roster, &art, who, sel)
 }
 
+/// **Whether the bar's art is laid for `who`** (item 4910,
+/// `docs/RENDERER.md` §6.28): the console's frame and its slot art, the
+/// two [`bar_cells`] asks. With it, the cells are the original's whole
+/// panel: a selection they lay nothing for is one the original's
+/// `make_options` adds nothing to (the Woodcutter's Camp under the fresh
+/// profile), not one whose boxes must stand in.
+pub fn bar_laid(world: &crate::world::World, who: sim::Player) -> bool {
+    console_frame(world, who).is_some_and(|f| f.slot_art.is_some())
+}
+
 /// **The bar's cells on a `size` window** (item 4845, `docs/RENDERER.md`
 /// §6.28): each slot [`bar_slots`] lays, at the screen rectangle its
 /// button stands in, the console frame's `bar_origin` plus the left

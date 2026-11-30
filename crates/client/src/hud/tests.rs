@@ -1117,6 +1117,7 @@ fn the_selection_s_rings() {
         true,
         &[],
         false,
+        false,
     );
     let red = [1.0, 0.0, 0.0];
     assert_eq!(
