@@ -857,6 +857,14 @@ impl Sim {
         // no leader at all, which is the same condition that sends the plan
         // down its own no-leader arm; the destination stands in so that the
         // arm has a start to fall back on.
+        // **`update_positions` runs here, off the Form's leader**
+        // (`00704990:897`, item 4899, `docs/RECGAME.md` §7.1): after the
+        // order loop and before the group's path, `this->list[form.o]`'s
+        // head order is a move with a waypoint, so `θ` is
+        // `find_angle(waypoint − leader)` and not the heading
+        // (`713810`, [`Sim::group_update_positions`]). The record's `curr`
+        // takes it at [`Sim::record_form`].
+        let theta = slots.o.map(|u| self.group_positions_angle(u));
         self.group_plan_path(g, &slots, &plan, kind, form, from.unwrap_or(to));
         self.bump_order_num(g);
         // The order matters and run31 settles it: `Form::compute`'s tail
@@ -866,7 +874,7 @@ impl Sim {
         // So the record's `o_angle` is the formation's bearing and its
         // `o_dist` is the leader's offset within the block, which is how
         // run31 measures §6.4's displacement.
-        self.record_form(g, &slots, leader_offset);
+        self.record_form(g, &slots, leader_offset, theta);
         self.record_move(g, to, angle, queue);
     }
 
