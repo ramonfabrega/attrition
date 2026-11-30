@@ -149,6 +149,14 @@ impl Sim {
     /// (`7dd825`), the rule [`Sim::lay_starting_goods`] pays the opening
     /// stockpile by. An amount of 0 is refused before either arm (`je` at
     /// `7dd7e8`) and prints the totals.
+    ///
+    /// **It raises nothing** (item 4907, `docs/CHECKSUM.md` §23.16): the
+    /// case calls `bucket_get`, `bucket_set` (`0043ecf0`, the encrypted
+    /// store alone) and `ConsoleWin::tell_resource` per good and leaves
+    /// through the strings' destructors (`7e0f7a`), so `leader_flags`'
+    /// `0x2000000` is not set and `calc_gather`'s `gather_stamp` waits for
+    /// the 300-frame grid or a real change. run1469's who 2, given its goods
+    /// on 602, reads `gather_stamp` 566 on 627 in theirs.
     pub fn cheat_resource(&mut self, who: Player, good: Option<usize>, amount: i32) {
         let w = who as usize;
         for g in 0..economy::RESOURCES {
@@ -163,7 +171,6 @@ impl Sim {
                 *b = (*b + amount).max(0);
             }
         }
-        self.economy_changed(who);
     }
 
     /// `game->starting[g]` as one leader is paid it — the amount both
