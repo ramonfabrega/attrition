@@ -3510,14 +3510,12 @@ action order as well; only the captain reads were changed.
 A-1). `fight:187`–`:189` writes the member's `+8` and `+0xc` from the
 captain's pair, and `+0x10` from the captain's order (`local_28.value +
 0x10`). It is never re-read from the object, so a stale uid goes down with
-the pair, and the member's next `fight` clears it at `:81`. The source is
-run1857b's packet under `step4.py`. `fight` on the follower `3/122` (TI 99)
-writes 247 from captain `3/121`'s `ATTACK 0/33`. With the captain's `+0x10`
-poked to `0x1234`, it writes `0x1234`. Ours copies the triple through
-`Sim::action_attack_id` (killer:
-`a_squad_member_mirrors_its_captain_s_attack_uid_verbatim`). **Packet-backed,
-not diff-backed**: no capture on file holds a captain whose order uid is
-stale.
+the pair, and the member's next `fight` clears it at `:81`. On run1857b's
+packet, `fight` on the follower `3/122` (TI 99) writes 247 from captain
+`3/121`'s `ATTACK 0/33`, and `0x1234` with the captain's `+0x10` poked to it.
+Ours copies the triple (`Sim::action_attack_id`; killer:
+`a_squad_member_mirrors_its_captain_s_attack_uid_verbatim`). **Packet-backed**:
+no capture holds a stale captain uid.
 
 ### 21.8 `do_attack`'s target is its dispatched order's (item 4775, 2026-11-28)
 
