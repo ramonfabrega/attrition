@@ -584,19 +584,11 @@ reads player 3's visibility on 7611
 group 2's muster cell to (6,45) on 7935, and run1786 agrees on all eleven
 lines through 8000 [(muster)](journal/2026-11-24-item-4642.md).
 
-**Forced March on 8522 (item 4643).** Player 3 casts spell 636 on unit
-27's selection; run1824's second set (ordinal 2) holds group 198 at
-formation −1, and all eleven lines agree through 8535.
-[Forced March comparison](journal/2026-11-24-item-4643.md)
-
-**Hot key 55 on 9233 (item 4644).** Five selected objects expand to
-seven squad members, whose group pointers the new pool slot restores;
-every line agrees through 9240.
-[Unit hot-key comparison](journal/2026-11-24-item-4644.md)
-
-**Outdoor squad repair on 9505 (item 4645).** The regrown figure takes a
-move to its own position; its angle, order and next animation match.
-[Outdoor repair comparison](journal/2026-11-24-item-4645.md)
+**8522 to 9505 (items 4643 to 4645).** Forced March holds group 198 at
+formation −1 [(4643)](journal/2026-11-24-item-4643.md); hot key 55
+expands to seven squad members [(4644)](journal/2026-11-24-item-4644.md);
+a regrown figure moves to its own position
+[(4645)](journal/2026-11-24-item-4645.md).
 
 **The factory's object rally (item 4646).** Trainee 3/34 takes a move to
 (8952,21240) from (10872,20760); 8001–10000 agrees on its eleven lines,
@@ -831,9 +823,7 @@ moves to (15360, 43968) on 18784, as theirs. First parting 18784 →
 
 **A zero-score trainer takes the batch** (item 4888, `docs/AI.md`
 §29.5): `produce_unit@006cb9e0`'s military arm starts its best at −1.
-On 19557 who=2's head (TI 173, `num` 3) queues at `153`, which fills,
-then at `120` (score 0); wood 155 → 74 refuses slot 3's TI 211, no
-`make_stuff+0x63d`. First parting 19558 → 19733 (leaders), draws 19557
+On 19557 who=2's second TI 173 queues at the zero-score `120`. First parting 19558 → 19733 (leaders), draws 19557
 → 19960. [Zero-score trainer](journal/2026-11-30-item-4888.md)
 
 **A building's raze plunders** (item 4889, `docs/CITIES.md` §8.3):
@@ -846,10 +836,17 @@ and takes its 20 food, `bucket[0]` 277 → 297. First parting 19733 →
 **An upgraded trainer goes to the tail** (item 4893, `docs/AI.md`
 §29.4): `Wall::set_type@00640da0`'s `decrement_stats` and
 `increment_stats` take an active trainer out of `mil_trainers` and
-append it. On 19962 the person's age upgrades five Stables, then two
-Siege Factories; leader 3's list on 19963 is `2008 2041 2095`, then
-those seven. First parting 19963 → 20252 (seven lines), draws 20362
-stand. *Diff-backed*. [Trainer tail](journal/2026-11-30-item-4893.md)
+append it, so the person's age on 19962 reorders leader 3's list.
+First parting 19963 → 20252 (seven lines), draws 20362 stand.
+*Diff-backed*. [Trainer tail](journal/2026-11-30-item-4893.md)
+
+**An Oil Well snaps to its oil** (item 4896, `docs/CITIES.md` §2.2):
+`snap_center@00636190`'s oil arm moves it to the oil cell under the
+click, else to the first seen oil cell of the eight round it. The
+person's Oil Well of 20251, clicked at (23626, 24639), stands on good
+13's cell at (23424, 24192), where ours refused it `NoOil`. First
+parting 20252 → 20268 (units, guys), draws 20362 → 21044, whole.
+*Diff-backed*. [Oil snap](journal/2026-11-30-item-4896.md)
 
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 

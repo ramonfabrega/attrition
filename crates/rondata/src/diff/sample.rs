@@ -561,7 +561,11 @@ pub(in crate::diff) mod tests {
     /// on 19732: 19960 -> 20362, +402; at draw 22 theirs spends
     /// `Guy::set_anim+0x97a < Guy::inc_time+0x1ed` where ours spends
     /// `Guy::set_anim+0x97a < Guy::inc_time+0x271`.
-    const SAMPLE_WALKED: (i64, i64) = (20362, 21044);
+    /// Item 4896: `snap_center`'s oil arm stands the person's Oil Well of
+    /// 20251, clicked at (23626, 24639), on the patch's cell at (23424,
+    /// 24192), where ours refused it `NoOil`: 20362 -> 21044, +682, the
+    /// draws whole to the game's last frame.
+    const SAMPLE_WALKED: (i64, i64) = (21044, 21044);
 
     /// run1662: the sample played whole under the `RON_CHECKSUMS` hook
     /// (`docs/RUNS.md` run1662), the fifteen sums on every frame.
@@ -1035,19 +1039,27 @@ pub(in crate::diff) mod tests {
     /// 2095 2042 2048 2056 2094 2096 2045 2092` on 19963 where ours kept
     /// `2008 2041 2042 2045 2048 2056 2092 2094 2095 2096`, theirs' Adler
     /// 888783871): leaders 19963 -> 20252; every other line stands.
+    /// Item 4896 (`snap_center`'s oil arm: the person's Oil Well of 20251
+    /// stands on good 13's cell at (23424, 24192), and the terraform moves
+    /// the oil's `z` 126 -> 125, goods record 13 `who..y_internal` byte 3
+    /// 73|74 on 20252 before, theirs' Adler 3028339204): units 20252 ->
+    /// 20268, builds 20252 -> 21044, ammo 20363 -> 21044, deaths 20363 ->
+    /// 21044, groups 20252 -> 20908, guys 20252 -> 20268, leaders 20252 ->
+    /// 21044, cities 20326 -> 21044, goods 20252 -> 21044, world 20252 ->
+    /// 21044.
     const SAMPLE_LINES: &[(&str, i64)] = &[
-        ("units", 20252),
-        ("builds", 20252),
+        ("units", 20268),
+        ("builds", 21044),
         ("walls", 21044),
-        ("ammo", 20363),
-        ("deaths", 20363),
-        ("groups", 20252),
-        ("guys", 20252),
-        ("leaders", 20252),
-        ("cities", 20326),
+        ("ammo", 21044),
+        ("deaths", 21044),
+        ("groups", 20908),
+        ("guys", 20268),
+        ("leaders", 21044),
+        ("cities", 21044),
         ("items", 21044),
-        ("goods", 20252),
-        ("world", 20252),
+        ("goods", 21044),
+        ("world", 21044),
     ];
 
     /// The headline's other games, each whole on the twelve lines over
