@@ -5621,6 +5621,14 @@ fn an_army_s_slot_is_one_record_through_a_kill_a_push_and_a_claim() {
     let bow: Vec<usize> = (0..3)
         .map(|k| spawn(&mut s, 1, t, Pos::new(0x1000 + 0x100 * k, 0x1000)))
         .collect();
+    // One squad, as the Bowmen are: the join's stack group is all three,
+    // so it is `equals_group` with the slot they were pushed onto.
+    for &f in &bow[1..] {
+        s.units[f].captain = false;
+        s.units[f].o_up = Some(bow[0]);
+    }
+    s.units[bow[0]].o_down = Some(bow[1]);
+    s.units[bow[1]].o_down = Some(bow[2]);
     let slot = s.init_army(1, None);
     // The AI's push, then the army's join of each.
     s.frame = 6079;
