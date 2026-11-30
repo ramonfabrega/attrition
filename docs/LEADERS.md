@@ -2990,8 +2990,13 @@ landed:
   of their defeated guard; `defeat_type` is written past the guard
   (`note_defeat_type`). `lost_a_city` passes type 0. The captor arm (the
   cities and the building walk) runs only with a captor, as `defeat_by`'s
-  does: with none the loser's buildings stand. SEAM: the arm still waits
-  behind the guard, where the original's runs before it, and a captor that
+  does: with none the loser's buildings stand. ~~SEAM: the arm still waits
+  behind the guard, where the original's runs before it~~ — **the arm runs
+  ahead of the guard** (item 4867, the 2017 sample's 18138, leader 0's
+  capital countdown `defeat(1, 3)`): the last city's capture re-enters
+  through `lost_a_city`, whose `defeat(0, 3)` passes the guard and writes
+  `defeat_type` 0 and the tail, and the outer call returns at the guard
+  after its walk. Under elimination 3 there is no arm. SEAM: a captor that
   is the loser itself takes none.
 - **The captor reaches the defeat.** `Sim::capture_city` closes the old
   city building through `close_building`, whose `close_city` carried no
@@ -3005,6 +3010,11 @@ landed:
   caller, so `0x200` is never set). `Leaders::process_all`'s slot step
   sits behind `leader_flags & 2` whole, so `Sim::tick`'s income loop runs
   `gather`, `calc_wall_stats` and `calc_unit_stats` for a live slot only.
+- **The walk spares a fort, a Tower and a Lookout** (item 4867, parked
+  4521a; `defeat_by@006d1c80` at `6d1f95`): an active building whose type
+  answers `ObjectTypeData::is_fort` (type vslot `0xfc`, `build::is_fort`),
+  or `is(TOWER)` (the Keep's lineage) or `is(LOOKOUT)`, takes neither the
+  trainer's hand-over nor the death. The sample's who=0 Keep `2016` stands.
 - **The captor arm's building walk skips an active city centre**
   (`Object +0x8 & 0x20`, tested ahead of `is_military_trainer`; item
   4521, diff-backed by run1771's 5256): a last city's capture reaches the
@@ -3109,11 +3119,9 @@ run1113/1114. `wonderwin_timer` 1 in 30 captures (run652 … run1423c).
   `wonder_timer`'s `M` and `world[0]`~~ — read by item 4185 (§10.3's
   `scaled_timer`); a capture that runs the clock out would back it.
 - **A re-stamp.** No file shows two `defeat_stamp` values.
-- **The captor walk's other two skips** (parked 4521a): a live, active
-  building whose type answers vslot `+0xfc`, or whose vslot `+0xb8` test
-  answers for 0x1b7 or 0x209, takes neither arm in
-  `defeat_by@006d1c80`. Ours kills it (or hands over a trainer). Neither
-  is named, and no capture's defeat has held one.
+- ~~**The captor walk's other two skips** (parked 4521a)~~: built by item
+  4867 (§10.3), on the 2017 sample's 18138, where who=0's Keep `2016`
+  stands in theirs.
 - **Resign under a capital timer.** No `defeat_type` 1 in the archive; it
   would show `defeated_by` = the quitter's own slot.
 - ~~**The territory expiry's frame**~~: ported by item 4185, diffed on
@@ -3684,9 +3692,23 @@ is in the SENATE `0x1b6` lineage, the building's city index `+0x72 ≥ 0`, and
 caller is `init_fort`, whose one caller is `Build::activate`, so the rule is
 +1 per activation of an `is(FORTX)` type, Fort line and Red Fort (which is
 also a wonder and steps `wonders_built` too). An upgrade in place does not
-count. Never decremented. `Fort::init` also steps another family's
-per-region short at `+0x12de + region·2` when `region < 0x40`. Reset:
-`reset_score`, `Leaders::clear`. Reader: `set_chart_data` (UI), checksum.
+count. Never decremented. `Fort::init` also steps `reg_forts`, the
+per-region short at `+0x12de + region·2`, when the fort's tile's region is
+below `0x40`. Reset: `reset_score`, `Leaders::clear`. Reader:
+`set_chart_data` (UI), checksum.
+
+**`reg_forts` is never stepped down either** (item 4869, diff-backed by
+run1799 on 11712, `docs/RECGAME.md` §13.3). `Fort::close (0073ea50)`
+decrements only while `objects[who][fort.obj] +0x8 & 1` is set (`73ea79`).
+Its one caller, `close_fort`, is reached only from `Build::close`, which
+calls `Wall::close` → `Object::close` at `628b5e`, ahead of `close_fort` at
+`628ce7`. `Object::close` ends with `ObjectData +0x8 = 0` on every path, and
+`Objects::remove` leaves the slot pointing at the closed building, so the
+test always fails. The counter is every fort the leader has activated in the
+region, dead ones included. Its readers (`was_seen`, `blocked_tcoord`,
+`blocked_location`) see a dead fort's region as held. The crate's
+`Marks::reg_forts` is stepped in `note_activation_marks` and read by
+`Sim::reg_forts`.
 
 ### 13.3 In the crate
 
@@ -3821,6 +3843,10 @@ hits outside a leader are named in the verdicts.
 - **Whether a Senate travels a `(0, 1, 0)` transfer** (a cityless foreign
   Senate adopted by `City::find_buildings`). The predicate is settled; the
   route is not.
+- **A fort on a tile of no region** (item 4869). `Fort::init`'s test is a
+  signed `region < 0x40`, so a region of `-1` would step the short before the
+  array, `reg_cities[63]` (`+0x12dc`). The crate steps nothing. No capture has
+  placed a fort off a region.
 
 ## 14. The six `*_queued` counters and `scholar_militia`
 

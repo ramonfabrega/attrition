@@ -334,24 +334,6 @@ impl Sim {
             .count() as i32
     }
 
-    /// `reg_forts[reg]`: the player's active forts in a region.
-    pub fn reg_forts(&self, who: Player, reg: u16) -> i32 {
-        if reg >= REGION_COUNTERS {
-            return 0;
-        }
-        self.buildings
-            .iter()
-            .filter(|b| {
-                b.alive
-                    && b.active
-                    && b.owner == who
-                    && b.ty
-                        .is_some_and(|t| build::is_fort(&self.tables.build_types, t))
-                    && self.world.region_of(b.pos.cell()) == Some(reg)
-            })
-            .count() as i32
-    }
-
     /// `reg_terr[reg]` (`LeaderData +0x145e`): the tiles of a region the
     /// border pass has given the player, as the pass keeps it
     /// ([`crate::territory::TerritoryState::reg_terr`], `docs/LEADERS.md`
@@ -817,11 +799,31 @@ impl Sim {
     /// that lacks one. The tile must be inside a city mask and its cell owned
     /// by nobody, the player or an ally.
     pub fn find_city_at(&self, who: Player, pos: Pos, ty: Option<usize>) -> Option<usize> {
+        self.find_city_at_by(who, pos, ty, true)
+    }
+
+    /// `ObjectsData::find_city_at(…, 1)@0065b870`: its last argument nonzero
+    /// asks the tile's city mask (`0x100`) alone, where 0 asks
+    /// `WorldData::is_city_at@006b3b80`, the mask and then the cell's owner
+    /// (nobody, the player or an ally). `Leader::defeat_by@006d1c80`'s walk
+    /// passes 1, on a frame whose borders are still the loser's (item 4867).
+    pub fn find_city_at_masked(&self, who: Player, pos: Pos) -> Option<usize> {
+        self.find_city_at_by(who, pos, None, false)
+    }
+
+    fn find_city_at_by(
+        &self,
+        who: Player,
+        pos: Pos,
+        ty: Option<usize>,
+        owner: bool,
+    ) -> Option<usize> {
         let t = pos.tile();
         if self.world.tile_mask(t) & tile::CITY_RADIUS == 0 {
             return None;
         }
-        if let Owner::Player(p) = self.world.owner_at(pos)
+        if owner
+            && let Owner::Player(p) = self.world.owner_at(pos)
             && !self.is_ally(who, p)
         {
             return None;

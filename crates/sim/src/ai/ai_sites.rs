@@ -152,8 +152,8 @@ impl Sim {
     /// dump's start-of-game snapshot (`World::seen2`); with none loaded
     /// the last arm answers true, which is the reading the flat world
     /// always had. The three leader exits are [`Sim::sees_every_cell`]'s
-    /// (`docs/AI.md` §141). Not modelled: `reg_forts` (the census does not
-    /// keep it; no fort stands in any capture at the sweep).
+    /// (`docs/AI.md` §141). `reg_forts` is [`Sim::reg_forts`], a dead fort
+    /// still counted (item 4869).
     /// `LeaderData +0x125e[region]` — a **leader's** count of cities in a
     /// region, which is what `was_seen`'s territory shortcut reads.
     ///
@@ -311,8 +311,10 @@ impl Sim {
     /// through `Forts::init_fort@0073ed70`, whose one caller is
     /// `Build::activate@00623e20:566` (the type's vslot `+0xfc` arm, beside
     /// `UnbuiltForts::remove_unbuilt_fort`). A placed fort is an
-    /// `UnbuiltFort` and is not on the list — the census's
-    /// [`Sim::reg_forts`] reads the same list and already asks `active`.
+    /// `UnbuiltFort` and is not on the list. `Fort::close` clears `+6 & 1`
+    /// on every close, so a dead fort leaves this walk; it does not leave
+    /// [`Sim::reg_forts`], which `Fort::init` steps and a close never steps
+    /// down (item 4869).
     fn fort_at(&self, who: Player, c: Cell) -> bool {
         self.buildings.iter().any(|b| {
             b.alive

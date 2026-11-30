@@ -745,6 +745,10 @@ fn a_fort_s_close_fixes_the_borders_only_once_it_is_built() {
 /// **`was_seen`'s allied-owner arm tests forts as well as cities** (group 12;
 /// A8 row 38, `WorldData::was_seen@006b53f0`: `reg_cities[region]` **or**
 /// `reg_forts[region]`), and a cell with no region is not ruins (row 40).
+/// **A closed fort keeps counting** (item 4869, `docs/LEADERS.md` §13.2):
+/// `Build::close@00628980` clears `ObjectData +0x8` through `Wall::close`
+/// (`628b5e`) before `Forts::close_fort` (`628ce7`), so `Fort::close`'s step
+/// down, under `+0x8 & 1` (`73ea79`), never runs. The region stays seen.
 #[test]
 fn an_owner_s_fort_makes_its_region_seen_and_a_regionless_cell_is_no_ruin() {
     let mut sim = world_sim();
@@ -763,10 +767,24 @@ fn an_owner_s_fort_makes_its_region_seen_and_a_regionless_cell_is_no_ruin() {
         sim.was_seen_fog(at.x >> 1, at.y >> 1, 0),
         "an ally's (here its own) fort in the region shows its ground"
     );
+    let reg = sim
+        .world
+        .region_of(sim.buildings[fort].pos.cell())
+        .expect("the fort's region");
+    assert_eq!(sim.reg_forts(0, reg), 1, "the activation steps reg_forts");
     sim.close_building(fort, false);
+    assert!(!sim.buildings[fort].alive);
+    assert_eq!(
+        sim.reg_forts(0, reg),
+        1,
+        "a fort's close never steps reg_forts down"
+    );
+    // The close fixes the borders; the cell is given back to the owner so
+    // the territory arm is the one asked.
+    sim.world.set_owner(c, Owner::Player(0), Owner::None);
     assert!(
-        !sim.was_seen_fog(at.x >> 1, at.y >> 1, 0),
-        "and not without"
+        sim.was_seen_fog(at.x >> 1, at.y >> 1, 0),
+        "so its region stays seen after it is gone"
     );
 
     // Row 40: no region, no ruins.
@@ -4215,6 +4233,75 @@ fn a_last_city_s_capture_defeats_its_owner_and_keeps_its_cells() {
         sim.world.cell_data(cell).blocked,
         0,
         "the new centre's cells stay blocked"
+    );
+}
+
+/// **A countdown's captor arm runs ahead of the defeated guard, and its walk
+/// spares a fort, a Tower and a Lookout** (item 4867, `docs/LEADERS.md`
+/// §10.3; the 2017 sample's 18138: leader 0's capital countdown runs out,
+/// `defeat(1, 3)`). `Leader::defeat@006ecb00` calls `defeat_by` first: its
+/// cities go to the captor, and the last one's `lost_a_city` re-enters
+/// `defeat(0, 3)`, which passes the guard and writes `defeat_type` 0; the
+/// outer call finishes its walk and returns at the guard. The walk leaves an
+/// active building standing whose type `is_fort`, or `is(TOWER)` (the Keep
+/// derives from it) or `is(LOOKOUT)`; anything else not a trainer dies.
+#[test]
+fn a_countdown_s_captor_arm_runs_before_the_guard_and_spares_the_keep() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let keep_t = sim.add_build_type(bt(Ident::Other, Some(t.tower), "ean", 2, 2, 1000, 750, 5));
+    let _ = city_at(&mut sim, &t, 1, 32, 32);
+    let keep = sim.init_build(1, keep_t, tile_pos(37, 33), false);
+    finish(&mut sim, keep);
+    let fort = sim.init_build(1, t.fort, tile_pos(26, 26), false);
+    finish(&mut sim, fort);
+    let lookout_t = sim.add_build_type(bt(Ident::Lookout, None, "ean", 2, 2, 1000, 750, 5));
+    let lookout = sim.init_build(1, lookout_t, tile_pos(27, 37), false);
+    finish(&mut sim, lookout);
+    let store_t = sim.add_build_type(bt(Ident::Granary, None, "ean", 4, 4, 420, 1200, 0));
+    let granary = sim.init_build(1, store_t, tile_pos(6, 6), false);
+    finish(&mut sim, granary);
+    let barracks = sim.init_build(1, t.barracks, tile_pos(6, 14), false);
+    finish(&mut sim, barracks);
+    let bpos = sim.buildings[barracks].pos;
+    for b in [keep, fort, lookout, granary, barracks] {
+        assert!(
+            sim.buildings[b].alive && sim.buildings[b].active,
+            "{b} stands"
+        );
+    }
+    sim.frame = 2000;
+    sim.defeat(1, crate::leaders::endgame::DEFEAT_ELIMINATION, Some(0));
+    let e = sim.leader_endgame(1);
+    assert!(sim.leaders.defeated[1]);
+    assert_eq!(
+        (e.defeated_by, e.defeat_stamp, e.defeat_type),
+        (0, 2000, crate::leaders::endgame::DEFEAT_CONQUEST),
+        "the last city's re-entry writes type 0"
+    );
+    assert_eq!(sim.city_num(1), 0);
+    for b in [keep, fort, lookout] {
+        assert!(
+            sim.buildings[b].alive,
+            "{b}: a fort, a Keep and a Lookout stand"
+        );
+        assert_eq!(sim.buildings[b].owner, 1);
+    }
+    // `:186`–`:205`: the Granary is handed over, and so is the Barracks, a
+    // military trainer inside the captor's (captured) city's mask.
+    assert!(!sim.buildings[granary].alive, "the old half closes");
+    let handed = |ty: usize| {
+        (0..sim.buildings.len()).any(|b| {
+            sim.buildings[b].alive && sim.buildings[b].owner == 0 && sim.buildings[b].ty == Some(ty)
+        })
+    };
+    assert!(handed(store_t), "the Granary is the captor's");
+    assert!(!sim.buildings[barracks].alive, "the old half closes");
+    assert!(
+        (0..sim.buildings.len()).any(|b| sim.buildings[b].alive
+            && sim.buildings[b].owner == 0
+            && sim.buildings[b].pos == bpos),
+        "the Barracks is the captor's"
     );
 }
 
