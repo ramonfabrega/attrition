@@ -168,7 +168,7 @@ left out; a constant with no reader in the export is dead there too.
 | `NUBIAN_RARE` | 50 | LeaderData::calc_rare | modelled at economy.rs | `nubian_rare` |
 | `NUBIAN_CARAVAN_LIMIT` | 1 | LeaderData::get_caravan_limit | modelled at ai_units.rs | `nubian_caravan_limit` |
 | `NUBIAN_FREE_CARAVAN` | 0 | Build::activate | modelled at nations.rs | `nubian_free_caravan` |
-| `NUBIAN_MERCHANTS` | 10 | TypeData::get_cost | not carried | `nubian_merchants` |
+| `NUBIAN_MERCHANTS` | 10 | TypeData::get_cost | modelled at cost.rs | `nubian_merchants` |
 | `NUBIAN_HIT_POINTS` | 50 | Unit::update_hits, Wall::update_hits | modelled at build.rs | `nubian_hit_points` |
 | `NUBIAN_MARKET_PRICES` | 20 | LeaderData::calc_market_prices | modelled at ai_make.rs | `nubian_market_prices` |
 | `GREEK_RESEARCH_SPEED` | 100 | ObjectData::train_time | modelled at queue.rs | `greek_research_speed` |

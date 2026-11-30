@@ -1212,6 +1212,7 @@ impl Sim {
                 },
                 korean_tower: self.korean_tower_discount(who, ty),
                 fort: self.fort_discounts(who, ty),
+                nubian_market: self.nubian_market_discount(who, ty),
                 greek_library: self.greek_library_discount(who, ty),
                 maya_timber: self.maya_timber_discount(who, ty),
                 japanese_farms: self.japanese_farm_discount(who, ty),
@@ -1273,6 +1274,27 @@ impl Sim {
     /// University `1/2013` is placed on 1976 at timber 27, wealth 17 —
     /// a third of 80 and 50 — where ours could not pay the whole price
     /// (item 3326, `docs/AI.md` §266).
+    /// `get_cost:958`–`963`, [`cost::Modifiers::nubian_market`]: a Market
+    /// (`0x1b4`, by type equality, or its ident outside the tree) for a
+    /// Nubian leader (`has_tribe_bonus(4)`) takes `NUBIAN_MERCHANTS` off the
+    /// whole price. run1859's packet, the bonus poked on: who=2's Market 110
+    /// → 99 timber (item 4865).
+    fn nubian_market_discount(&self, who: Player, ty: usize) -> i32 {
+        let market = self.tables.build_types[ty].tree == Some(crate::cities::nations::ty::MARKET)
+            || self.tables.build_types[ty].ident == Ident::Market;
+        if market
+            && self.tables.tech_tree.has_tribe_bonus(
+                &self.tables.setup,
+                &self.tech[who as usize],
+                crate::ids::tribe::NUBIANS,
+            )
+        {
+            self.tables.tuning.nubian_merchants
+        } else {
+            0
+        }
+    }
+
     fn greek_library_discount(&self, who: Player, ty: usize) -> i32 {
         let library = matches!(
             self.tables.build_types[ty].tree,
@@ -2887,8 +2909,19 @@ impl Sim {
         } else {
             self.start_me_release(b);
         }
+        // `Object::close@00647160:24`–`:31`: an occupied building that is
+        // no hangar defers its ejection (`eject_contents(1, −1, 0, 1)`);
+        // **a hangar kills what it holds** (`kill_contents`; item 4873,
+        // ledger A-8). run1853's packet (logger frame 5182): `close` on
+        // who=1's Airbase `1/2011` (TI 447) reaches `kill_contents` from
+        // `close+0x61` and `die_uber` once, on the MiG `1/36` (TI 299)
+        // parked inside, and never `eject_contents`.
         if !self.buildings[b].garrison.is_empty() {
-            self.buildings[b].eject_pending = true;
+            if self.buildings[b].ty.is_some_and(|t| self.is_hangar(t)) {
+                self.kill_garrison(b);
+            } else {
+                self.buildings[b].eject_pending = true;
+            }
         }
         // `Build::close`'s `close_fort` and `close_oil_well`: the records
         // the activation took, given back (`crate::leaders::marks`).
@@ -3390,7 +3423,15 @@ impl Sim {
         nc.race = if assimilate_now { Some(a) } else { oldc.race };
         nc.was_capital = oldc.was_capital;
         nc.pop = oldc.pop;
-        nc.unassimilated = !friendly;
+        // **A friendly capture carries the old bit** (item 4873, ledger
+        // A-9): `City::capture@00736c40`'s listing at `736e27`..`736e6d`
+        // writes the old `flags & 0xf13f` — `0x100` among the bits kept —
+        // and ORs `0x100` only when the previous owner is neither the
+        // captor nor a mutual ally. run1853's packet (logger frame 5182):
+        // who=1's city 6 (building 2067, race 2) holds `0x1109`; the
+        // original's `capture` into a spare record with the captor 1
+        // writes `0x1109`, and `0x1009` with the bit poked off.
+        nc.unassimilated = oldc.unassimilated || !friendly;
         // `City::capture@00736c40:77`–`84`: the eight `traded_with` words
         // come across (item 4463: run1724's Inca capital, taken on 3887,
         // `traded_with[4]` 2 in the original's new record and 0 here).
@@ -3420,6 +3461,15 @@ impl Sim {
     /// is the caller's to close.
     pub fn swap_team(&mut self, b: usize, a: Player) -> Option<usize> {
         let ty = self.buildings[b].ty?;
+        // **A silo's occupants die first** (item 4873, ledger A-8):
+        // `Build::swap_team@00628210:21`–`:26` asks the type `is(0x208)`
+        // — the Missile Silo by lineage — and runs `kill_contents` ahead
+        // of the eject. run1853's packet: `swap_team(2)` on who=1's silo
+        // `1/2010` (TI 520) enters `kill_contents` from its head; the
+        // Airbase `1/2011` beside it never does.
+        if self.tables.build_types[ty].ident == crate::cities::build::Ident::MissileSilo {
+            self.kill_garrison(b);
+        }
         self.eject_contents(b, true);
         if !self.buildings[b].is_library {
             let who = self.buildings[b].owner;

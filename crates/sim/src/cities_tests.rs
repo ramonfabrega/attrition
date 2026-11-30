@@ -4022,6 +4022,32 @@ fn capture_values_and_health_levels() {
     assert_eq!(health_level(1200, 1200), 6);
 }
 
+/// **A friendly capture carries the old `0x100`** (item 4873, ledger
+/// A-9): `City::capture@00736c40` writes the old `flags & 0xf13f` into the
+/// new record and ORs `0x100` only on a capture from neither the captor
+/// nor a mutual ally. run1853's packet (logger frame 5182): who=1's city
+/// 6 (building 2067, race 2) holds `0x1109`, and the original's
+/// `capture` into a spare record with the captor 1 writes `0x1109`;
+/// with the bit poked off, `0x1009`. Red on the base, whose friendly arm
+/// cleared it.
+#[test]
+fn a_friendly_capture_keeps_the_old_unassimilated_bit() {
+    for old_bit in [true, false] {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let (b, c) = city_at(&mut sim, &t, 1, 32, 32);
+        sim.cities.cities[c].unassimilated = old_bit;
+        sim.cities.cities[c].race = Some(0);
+        let nc = sim.cities.cities.len();
+        sim.cities.cities.push(sim.cities.cities[c].clone());
+        sim.city_capture_record(nc, c, 1, b);
+        assert_eq!(
+            sim.cities.cities[nc].unassimilated, old_bit,
+            "the captor is the owner: the old bit, as it was"
+        );
+    }
+}
+
 #[test]
 fn a_city_at_zero_falls_to_three_hoplites_but_not_two() {
     let mut sim = world_sim();

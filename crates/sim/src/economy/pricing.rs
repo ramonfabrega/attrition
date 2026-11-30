@@ -21,6 +21,7 @@ impl Sim {
         let discount = self.nation_unit_discount(who, ty);
         let russian_spy = self.russian_spy_discount(who, ty);
         let british_aa = self.british_aa_discount(who, ty);
+        let nubian_merchants = self.nubian_merchant_discount(who, ty);
         let american_aircraft = self.american_aircraft_discounts(who, ty);
         let roman_legion = self.roman_legion_discount(who, ty);
         let uranium = self.uranium_discount(who, ty);
@@ -39,6 +40,7 @@ impl Sim {
                 indian_elephant,
                 american_aircraft,
                 british_aa,
+                nubian_merchants,
                 russian_spy,
                 roman_legion,
                 discount,
@@ -64,6 +66,7 @@ impl Sim {
                 maize: self.has_rare(who, economy::MAIZE),
                 american_aircraft,
                 british_aa,
+                nubian_merchants,
                 russian_spy,
                 roman_legion,
                 discount,
@@ -552,6 +555,35 @@ impl Sim {
     /// AA Gun at 58 food and 58 metal in theirs' queues and 79 and 79 here
     /// without it, and `create_units`' income factor read 206 against
     /// theirs' 225 on 2184 (item 3678, `docs/AI.md` §347).
+    /// `get_cost:290`–`297`, [`cost::Modifiers::nubian_merchants`]: a
+    /// Nubian leader (`has_tribe_bonus(4)`) takes `NUBIAN_MERCHANTS` off a
+    /// unit of the Caravan's line (`is(0x3b, 0)`, vslot `+0x60`) or a
+    /// Merchant, a Dutch Merchant or a Fur Trapper (`0x3d`, `0x3e`, `0x190`,
+    /// by type). run1859's packet, the bonus poked on: who=2's Caravan 70 →
+    /// 67 timber, Merchant 60 → 57 and 40 → 39 wealth, Fur Trapper 50 → 45
+    /// and 20 → 18 (item 4865).
+    pub fn nubian_merchant_discount(&self, who: Player, ty: usize) -> i32 {
+        let Some(t) = self.tables.unit_types.get(ty).and_then(|u| u.tree) else {
+            return 0;
+        };
+        let merchant = matches!(t, 0x3d | 0x3e | 0x190)
+            || (self.tables.tech_tree.types.get(0x3b).is_some()
+                && self.tables.tech_tree.is(t, 0x3b, false));
+        if merchant
+            && self.tech.get(who as usize).is_some_and(|p| {
+                self.tables.tech_tree.has_tribe_bonus(
+                    &self.tables.setup,
+                    p,
+                    crate::ids::tribe::NUBIANS,
+                )
+            })
+        {
+            self.tables.tuning.nubian_merchants
+        } else {
+            0
+        }
+    }
+
     pub fn british_aa_discount(&self, who: Player, ty: usize) -> i32 {
         if self.cities.nation[who as usize].british
             && self.tables.unit_types[ty].tree.is_some_and(|t| {
