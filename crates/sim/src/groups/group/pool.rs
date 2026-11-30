@@ -196,6 +196,25 @@ impl Sim {
         // stays wherever it was listed, naming nothing (§23); past it the
         // slot is chosen and every active member pointed at it.
         let n = g.num();
+        if std::env::var("RON_PROBE_4906").is_ok() && (6915..=6925).contains(&self.frame) {
+            for &m in &g.list {
+                let u = &self.units[m];
+                eprintln!(
+                    "probe4906 f{} who{} force{} unit{} o{} owner{} gp{:?} seat{:?} last{}",
+                    self.frame, g.who, force, m, u.o, u.owner, u.group_ptr,
+                    u.group_ptr.and_then(|s| self.pool_seat(g.who, s)).map(|x| format!("{x:?}")),
+                    self.orders.last_group[g.who as usize]
+                );
+            }
+            for (i, x) in self.orders.pushed.iter().enumerate() {
+                if x.who == g.who {
+                    eprintln!("probe4906 pushed{i} pool{:?} list{:?}", x.state.pool, x.list);
+                }
+            }
+            for (i, a) in self.ai.armies[g.who as usize].list.iter().enumerate() {
+                eprintln!("probe4906 army{i} valid{} pool{:?} units{:?}", a.valid, a.group.pool, a.units);
+            }
+        }
         let mut cx = (self, g);
         let s = push_group_steps(
             &mut cx,
