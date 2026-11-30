@@ -186,9 +186,10 @@ pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [370_292, 367_470, 322_1
 
 /// **`RUN1814B_3295_WINDOW_WORLD`** (item 4844): the same over the rest of
 /// the frame: the world's pixels, and the minimap's map inside the frame's
-/// transparent diamond.
+/// transparent diamond. Item 4864: 826,705 → 832,665, the plain panel's
+/// line, which reached past the HUD's mask, off under the art's panel.
 pub(crate) const RUN1814B_3295_WINDOW_WORLD: [usize; 6] =
-    [1_703_308, 830_380, 826_705, 1_212, 1_216, 1_215];
+    [1_703_308, 830_380, 832_665, 1_212, 1_216, 1_215];
 
 /// **`RUN1814B_3294_HOIST_WRONG`** (item 4768): the made-to-fail, the
 /// hoist at 8000 ms over its own pixels: 193 agree with none drawn, 118

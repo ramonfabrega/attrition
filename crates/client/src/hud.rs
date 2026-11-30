@@ -227,7 +227,9 @@ pub fn menu_beside(
     let mut v = menu(input, size);
     if input.building {
         v.retain(|b| !cell_trains(cells, b.ty, None));
-        if sim.is_some() {
+        // With no roster loaded (a script's bare layer) the offer is not
+        // known, and the rows stand.
+        if sim.is_some() && !input.roster.trains.is_empty() {
             let offered: Vec<i32> = input.panel(scene, sim).iter().map(|(_, b)| b.ty).collect();
             v.retain(|b| offered.contains(&b.ty));
         }

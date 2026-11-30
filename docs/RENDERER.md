@@ -8229,7 +8229,8 @@ Its way to those orders is the keymap (`OPTION_VILLAGE_GATHER_*`,
 button is not drawn. Each of the seven boxes is still the only way in to
 its order, so **the item stops there**. `RUN1814B_3295_WINDOW_HUD`:
 298,797 → 312,774 (the rows) → **322,110** (the line), luma ×10 613 →
-620.
+620; `_WORLD` 826,705 → 832,665, the line having reached past the mask.
+With no roster loaded (a script's bare layer), the rows stand.
 
 **Diff-backed**: the six rows above, against run1814b's photograph.
 **Read alone**: that a lobby's reveal is never the display's (from the
