@@ -4331,6 +4331,82 @@ fn a_countdown_s_captor_arm_runs_before_the_guard_and_spares_the_keep() {
     );
 }
 
+/// **A defeat cleans the loser's queues with no refund, ahead of the
+/// hand-over** (item 4875, `docs/LEADERS.md` §10.2): `Leader::defeat@006ecb00`
+/// walks the loser's buildings from 2000 and calls `Build::clean_queue(this,
+/// 0)`. The last city's re-entered `defeat` runs that walk inside the outer
+/// captor arm, so the Barracks `Build::swap_team` hands over has nothing
+/// left for its `clean_queue(1)` to repay. The 2017 sample's Stable
+/// `0/2017` and Barracks `0/2025` on 18138: leader 0's `bucket` takes no
+/// refund. Two twins, one with a Hoplite queued and paid, end on the
+/// same stock.
+#[test]
+fn a_defeat_cleans_the_loser_s_queues_with_no_refund() {
+    let run = |queued: bool| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+        sim.roster.muster[0].researched[hoplite] = true;
+        let _ = city_at(&mut sim, &t, 0, 32, 32);
+        let barracks = sim.init_build(0, t.barracks, tile_pos(6, 14), false);
+        finish(&mut sim, barracks);
+        sim.buildings[barracks].queue.capacity = 20;
+        sim.economy.ledgers[0].bucket = [5000; 6];
+        if queued {
+            sim.queue_up(barracks, hoplite).expect("the Hoplite");
+            assert_eq!(sim.buildings[barracks].queue.items.len(), 1);
+            assert_ne!(sim.economy.ledgers[0].bucket, [5000; 6], "paid");
+        }
+        sim.economy.ledgers[0].bucket = [4000; 6];
+        sim.frame = 2000;
+        sim.in_play = true;
+        sim.defeat(0, crate::leaders::endgame::DEFEAT_ELIMINATION, Some(1));
+        assert!(sim.leaders.defeated[0]);
+        let handed = (0..sim.buildings.len())
+            .filter(|&b| {
+                sim.buildings[b].alive
+                    && sim.buildings[b].owner == 1
+                    && sim.buildings[b].ty == Some(t.barracks)
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(handed.len(), 1, "the Barracks is the captor's");
+        assert!(sim.buildings[handed[0]].queue.items.is_empty());
+        sim.economy.ledgers[0].bucket
+    };
+    assert_eq!(run(true), run(false), "the queue repays nothing");
+}
+
+/// **A city born in play reads zero enhancer bytes until its reassembly**
+/// (item 4875): `City::init@00737050:104` zeroes `+0x56..=+0x59`. The 2017
+/// sample's city 20, captured from leader 0 on 18138 with its Granary and
+/// Lumber Mill standing, prints `granary` and `lumber_mill` 0 there.
+#[test]
+fn a_city_captured_in_play_reads_zero_enhancer_bytes() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let store_t = sim.add_build_type(bt(Ident::Granary, None, "ean", 4, 4, 420, 1200, 0));
+    let (centre, _) = city_at(&mut sim, &t, 1, 32, 32);
+    let granary = sim.init_build(1, store_t, tile_pos(36, 32), false);
+    finish(&mut sim, granary);
+    let c = sim.buildings[centre].city.expect("a city");
+    assert_eq!(
+        sim.cities.enhancers.get(c).copied().flatten(),
+        None,
+        "a city stood up out of play stores no bytes"
+    );
+    sim.frame = 2000;
+    sim.in_play = true;
+    sim.defeat(1, crate::leaders::endgame::DEFEAT_ELIMINATION, Some(0));
+    let n = (0..sim.cities.cities.len())
+        .find(|&k| sim.cities.cities[k].alive && sim.cities.cities[k].owner == 0)
+        .expect("the captor's city");
+    assert_eq!(
+        sim.cities.enhancers.get(n).copied().flatten(),
+        Some([0; 3]),
+        "City::init's zeroes"
+    );
+}
+
 /// **A hand-over carries `build_masks` whole** (item 4871, `docs/CITIES.md`
 /// §7.5): `Wall::swap_team@00640c00:27` copies the old half's `+0x60` short
 /// onto the new one. The sample's trainers `0/2008`, `0/2017` and `0/2025`,

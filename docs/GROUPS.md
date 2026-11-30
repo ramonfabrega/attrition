@@ -1062,8 +1062,9 @@ hurry_city = ai_group && armies[who][group.army].hurry != 0
              : none
 ```
 
-and then, three times over — in the `QUEUE_NEW` clear, in the order loop
-and in the path loop — each member is classified:
+and then, three times over — ~~in the `QUEUE_NEW` clear,~~ in the order loop
+and in the path loop — each member is classified (**the clear does not
+stable**, item 4874: below):
 
 - **not an AI group** → the ordinary path;
 - **an AI group with no hurry city** → a member that is **siege
@@ -1083,6 +1084,21 @@ friendly city and marches the rest**, and a non-hurrying one never
 interrupts a siege unit that is already shooting. `hurry` is
 `find_muster_spot`'s "there is an enemy at the target" flag
 (`docs/ARMY.md` §13), so both branches are reachable from the army tick.
+
+**The clear takes a stabled member too** (item 4874, diff-backed by
+row 88's group 139 on 8941, run1846). `00704990:395`–`405` clears a member
+when `local_40 == 0` (no AI group) **or `local_44 != 0` (the army
+hurries)**, or it is not siege, or its `order_type()` is not `ATTACK`; the
+city (`local_48`) is not read there. So under a hurry every orderable
+member's orders are killed ahead of `compute_form` at `:460`, the stabled
+ones included, and the leader's dying group move hands its mirror back
+(§6.3) **before** the layout reads `facing`. This crate cleared only the
+members it marched, so a stabled leader's hand-back came inside
+`stable_in_city`'s `QUEUE_NEW` add, after the layout: who=2's army 6
+stables its Supply Wagons `2/65`, `2/116` (TI 63, land) and General
+`2/176` (TI 54, land) on 8940 and read the march's `facing 1`; `off_x[1]`,
+`[2]` ours −10, 10, theirs 10, −10. Held by
+`a_hurrying_army_clears_its_stabled_members_before_the_layout`.
 
 **The three loops do not gate on the same thing, and the gap has a
 consequence — but not the one the second reading drew.** The `QUEUE_NEW`

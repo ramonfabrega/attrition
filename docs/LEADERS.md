@@ -2944,6 +2944,23 @@ re-stamp 17380). Past the body is the common close: 110 of 124 closing
 walks (item 4204, `walk_to_close_traced`). The defeat then clears every
 non-plane unit's orders (`Unit::clear_orders@005e3860`).
 
+**The defeat's building walk** (item 4875): past the guard, after
+`Armies::leader_defeated` and the type, and before the unit loop,
+`Leader::defeat` walks `objects[who]` from 2000. Every live object whose
+vslot `+0x20` answers (a `Build` 1, a `Wall` 0) has its queue cleaned through
+`Build::clean_queue(this, 0)`, **with no refund** (`iVar6 = 0` at the call;
+`unpay_cost` runs only on a nonzero argument). Under a captor the walk runs
+inside the last capture's re-entered `defeat(0)`, so it empties the queues
+before the outer `defeat_by` hands the trainers over. `Build::swap_team
+(00628210)`'s own `clean_queue(1)` then finds nothing to repay. *Diff-backed*
+on the 2017 sample's 18138 (run1844): leader 0's Stable `0/2017` (two
+entries) and Barracks `0/2025` (one entry) held 58 food, 130 timber, 94 metal
+and 40 knowledge that a refund put back in ours (`bucket[0]` 335|277,
+`[1]` 290|160, `[2]` 248|154, `[4]` 45|5). `Sim::defeat_clean_queues` is the
+walk, shared with the resign. Like `Sim::victory`'s, it ignores
+`clean_queue`'s library arm (a non-first University forwards its entries
+to the first library's vslot `0x1c8`), which no capture on file reaches.
+
 **The wonder arm**, in `process_victory`, every frame under `VICTORY` ∈
 {0, 1, 6}, with `W = Game::wonder_winning (005948a0)` read once. For slots
 0..7 with `flags & 3 == 3`, in order:
@@ -3369,8 +3386,10 @@ consistent with a first loss storing `frame`.~~ Diffed since item 4185
   bit `0x2` (`retake_capital`'s arms). Read their writers.
 - **`num_nations`' writer** (`Game+0x6a0`): whether it counts gaia or the
   dead. Read its writers.
-- **`get_team_terr`'s team-style-7 arm and its ally rule** (not this
-  family's leaf). Read `LeaderData::get_team_terr (006d62e0)` whole.
+- ~~**`get_team_terr`'s team-style-7 arm and its ally rule** (not this
+  family's leaf). Read `LeaderData::get_team_terr (006d62e0)` whole.~~
+  Read whole by item 4879: `docs/AI.md` §2.3 step 4 (a defeated ally
+  counts; the style-7 and frame-0 arms are reading-only).
 - **A stop, the refresh and the countdown** against a dump: no compared
   record holds a recapture, a Forbidden City or a clock run out. run27's
   and run29's seven records hold a running clock (13125, 279) the suite

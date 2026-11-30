@@ -172,6 +172,26 @@ impl Sim {
         }
     }
 
+    /// **`Leader::defeat@006ecb00`'s building walk** (item 4875,
+    /// `docs/LEADERS.md` §10.2): ahead of the units, every live object of the
+    /// loser's from 2000 whose vslot `+0x20` answers (a `Build` 1, a `Wall`
+    /// 0) has its queue cleaned through `Build::clean_queue(this, 0)` —
+    /// **no refund** (`iVar6 = 0` at the call). The walk runs inside the
+    /// last capture's re-entered `defeat`, so the outer captor arm's
+    /// `Build::swap_team` finds the handed-over trainers' queues already
+    /// empty and its own `clean_queue(1)` repays nothing: the 2017 sample's
+    /// Stable `0/2017` and Barracks `0/2025` on 18138 keep leader 0's
+    /// `bucket` where a refund put 58 food, 130 timber, 94 metal and 40
+    /// knowledge back. A wall holds no queue, so every live building of
+    /// `who`'s is taken, as [`Sim::victory`]'s walk does.
+    pub(crate) fn defeat_clean_queues(&mut self, who: Player) {
+        for b in 0..self.buildings.len() {
+            if self.buildings[b].alive && self.buildings[b].owner == who {
+                self.clean_queue(b, false);
+            }
+        }
+    }
+
     /// **`Leader::victory@006ec9b0`** (§10.2): nothing for a leader that has
     /// won or been defeated; else the won flag and `victory_type`, then
     /// every other live seated slot either wins with it (it counts `who` as

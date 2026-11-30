@@ -1932,6 +1932,15 @@ regain their road flags on the same transfer. The city-radius lookup
 admits both negative territory values, including a contested cell;
 a nonallied player's territory still fails the lookup.
 
+**The enhancer bytes start at zero** (item 4875). The new record is born
+through `City::init (00737050)`, whose line 104 zeroes `+0x56..=+0x59`
+(granary, lumber mill, smelter, oil). Nothing copies them from the old
+record, so they read 0 until the captor's next `calc_gather` reassembly.
+`Sim::init_city` stores the zeroes for any city born in play. A start stood
+up from a packet or a dump still reads the live levels. *Diff-backed* on
+run1844's 18138: city 20, leader 0's city 7 taken by 3 with its Granary and
+Lumber Mill standing, prints `granary` and `lumber_mill` 0|0 (100|0 before).
+
 **The recapture modifier** (`docs/COMBAT.md` §6 step 28): `ObjectData::
 get_damage` compares **`cities[T.who][T.city].race == A.who`** — the nation
 the city is assimilated to, not `founder`. While a stolen city is
