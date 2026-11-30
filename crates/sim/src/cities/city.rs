@@ -506,6 +506,13 @@ impl Sim {
             }
         };
         self.cities.cities[c].pop = 1;
+        // `City::init@00737050:104` zeroes the enhancer bytes (item 4875,
+        // `docs/CITIES.md` §7.4); a start from a packet reads the live levels.
+        if self.in_play {
+            let e = &mut self.cities.enhancers;
+            e.resize(e.len().max(c + 1), None);
+            e[c] = Some([0; 3]);
+        }
         self.sync_has_city(self.cities.cities[c].owner);
         self.buildings[b].city = Some(c);
         // **The AI half of the record, as `City::init` leaves it** (item
@@ -639,6 +646,7 @@ impl Sim {
         self.leaders.defeated[who as usize] = true;
         self.note_defeat_type(who, ty);
         self.armies_leader_defeated(who);
+        self.defeat_clean_queues(who);
         for u in 0..self.units.len() {
             if self.units[u].owner == who {
                 self.clear_orders(u);
