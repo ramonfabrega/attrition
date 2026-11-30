@@ -2078,6 +2078,10 @@ walk the same goods).
 
 **On a kill** (`Build::plunder(B, o, who)`, from `do_damage`'s building kill
 by a non-air, non-splash, non-allied attacker — `docs/COMBAT.md` §7.1 step 8):
+a unit or a building, since `do_damage@0064a480:931`–`:939` asks only the
+attacker type's `domain` (`ObjectTypeData +0x218`). The crate asked for a
+unit until item 4889; the 2017 sample's 19733 is a building's raze, and its
+leaders line agrees on it only with the plunder paid (*diff-backed*).
 
 ```
 who == owner, Lakota, LAKOTA_RAZE_PRICE != 0 → nothing
