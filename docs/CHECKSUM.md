@@ -3322,7 +3322,7 @@ comment in `packets.rs`). Value diffs on run1457 f700: units range 5 (unit 0) `c
 (7525, 7509, 4362) → (7525, 7525, 0). `aggression` and `cities_built` leave `PACKET_LEAF_PARTINGS` on all 12. What parts
 there now: the leaders' `flags` on the gunpowder melee's who 1 (ours `0x3` theirs `0x13`: §23.8's `leader_flags &
 0x10`, parked 4400a), `gather_stamp` and one `who..ally_mask` word on the information melee's run1469 and run1469b
-(byte 1956 of who 2, ours `0x25e` theirs `0x236`), and one unit's `collide_frame..play` byte 34 on run1484 and
+(byte 1956 of who 2, the word ours 606 theirs 566), and one unit's `collide_frame..play` byte 34 on run1484 and
 run1496 (record 18, ours `0x00040004` theirs `0x00240004`).
 
 **Made to fail.** With the staging dropped (`tools/mutate.py`), `classical_melee_packets` goes red on the lockstep
