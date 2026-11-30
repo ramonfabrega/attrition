@@ -1546,7 +1546,7 @@ mod tests {
         assert_eq!(
             clock_line(),
             "Clock: ceilings on GreatLakes lobby, 600 frames off-screen from frame 0 \u{b7} \
-             frame zero 1.5 s \u{b7} p99 30 ms \u{b7} slowest 400 ms (frame 1, first sight) \
+             frame zero 1.5 s \u{b7} p99 22 ms \u{b7} slowest 400 ms (frame 1, first sight) \
              \u{b7} peak 352 MiB"
         );
     }

@@ -8232,6 +8232,18 @@ its order, so **the item stops there**. `RUN1814B_3295_WINDOW_HUD`:
 620; `_WORLD` 826,705 → 832,665, the line having reached past the mask.
 With no roster loaded (a script's bare layer), the rows stand.
 
+**The fog's plane reads the viewer once (item 4866).** In `Sim::observe_fog`,
+the arms that belong to the viewer are now read once a frame instead of on
+every cell: `who > 7`, `reveal_map`, `sees_every_unit` (a walk of every
+unit), the explore bit, the territory bonus and both ally masks.
+`was_seen`'s two building walks are taken once per `(owner, region)`. The
+cell's own tests keep the three predicates' order, and
+`observe_fog_per_cell` keeps the old loop as the reference.
+`minimap::fog::tests::the_hoisted_plane_is_the_per_cell_loop_s` checks the
+two equal for every leader's slot and gaia, on the lobby's frame 0 and
+3294. A read fell from 3,180 to 50 µs, and the clock's `scene` from 5.80
+to 2.93 ms mean (2.69 with the fog off). `CLOCK`'s p99 went 30 → 22 ms.
+
 **Diff-backed**: the six rows above, against run1814b's photograph.
 **Read alone**: that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
