@@ -2291,6 +2291,10 @@ impl Sim {
                     continue;
                 }
                 let score = self.trainer_score(b, 1_000_000, false);
+                if probe {
+                    let bd = &self.buildings[b];
+                    eprintln!("PROBE   cand {b} score={score} queue={} damage={} danger={} unass={}", bd.queue.items.len(), bd.damage, self.world.danger_at(bd.owner, bd.pos), self.building_unassimilated(b));
+                }
                 if score > best_score {
                     best_score = score;
                     best = Some(b);
