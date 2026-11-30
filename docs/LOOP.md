@@ -579,7 +579,7 @@ the seventh (rows 8 to 148) when the sixth reads 4 of 8 (DECISIONS 153
 §6), its human ordering through the game (154 §7; item 4600); the
 eighth (rows 18 to 158) when the seventh reads 4 of 8 (DECISIONS 155 §2). **A battery past its trigger has its
 successor's item in the queue, and a guard holds it there** (`a_battery_past_its_trigger_has_its_successor_in_the_queue`,
-DECISIONS 166 §4: the seventh read 4 of 8 or more at eight passes from 2026-11-25 and the eighth was neither taken nor refused). **The seats go by states short of the end** (DECISIONS 163 §2; by first parting before it, 153 §2): a game one
+DECISIONS 166 §4: the seventh read 4 of 8 or more at eight passes from 2026-11-25 and the eighth was neither taken nor refused). **A set that reads whole is read by its next battery as found** (DECISIONS 167 §2: the fifth, sixth and seventh each came 1 of 8 whole on the first score, so a whole set says nothing of the game after it). **The seats go by states short of the end** (DECISIONS 163 §2; by first parting before it, 153 §2): a game one
 line or one field from whole first, then the game with the fewest states
 between its first parting and its last state, the sample outside the order and seated by a pass (on the chain's seat
 to 2026-11-29; DECISIONS 164 §2 gave that seat to a third row and the sample the first seat a row frees). **A pass
@@ -621,7 +621,12 @@ seats stood with nothing in the order, and the orders' own files had
 never been scored on the twelve lines. **A script of several takes waits on each**
 with `waitrun.sh`, which gives a launch 120 seconds to show its runner
 (DECISIONS 153 §7: run1794's waiter exited before the runner existed,
-and run1795 played beside it). **A battery is spent when a row
+and run1795 played beside it). **A lane that needs one take launches it
+with `RON_LANE_WAIT=3600` and is served between a battery's takes; a
+lane state that reads held parks no take** (DECISIONS 167 §5: item 4884's
+takes held the lane seven hours, item 4887 waited and got it in two
+minutes, and five landings after it parked a unit's photograph on
+`held`). **A battery is spent when a row
 of it has a leaf test, and `held_out::SPENT` then holds it**: a guard reads
 the tests' names, and the booking that lands a row's first leaf adds the
 battery and writes `Parity:` (151 §2: the fifth stood off the list for
@@ -669,7 +674,10 @@ read are in `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired
 and 10 are one script**, `zsh tools/pass_acts.sh <pass dir> "<the pass's
 name>" [--clean-under GB]`, backgrounded, the open rows in `<pass
 dir>/rows.tsv` and the summary in its `acts.log` (DECISIONS 166 §6: three
-passes each wrote it in a job directory and lost it with the job):
+passes each wrote it in a job directory and lost it with the job), **and
+it reads the draws battery's measure** (`battery_measure`, an ignored
+test; DECISIONS 167 §3: its ninth game was read by no pass from the day
+it was taken):
 
 1. **The archives' compression, backgrounded** — `python3
    tools/archive_compress.py`, which splits, compresses one tree at a
@@ -725,8 +733,10 @@ the tree is removed, DECISIONS 151 §7).
    on scope (Loop 3473).
 9. **Its held-out rows scored by leaf** — `score_recording` on every
    row not whole, seconds each: a row whose ranges take is on disk names
-   its leaves, a row that holds sums prints the one take its parted lines
-   ask for **and the pass takes it**, one game at a time behind the
+   its leaves, a row that holds sums is solved first (`tools/adler_solve.py`:
+   the line's two sums against our bytes name a one-byte change, a moved
+   record or none; DECISIONS 167 §6) and prints the one take its parted lines
+   ask for when the solve fits nothing, **and the pass takes it**, one game at a time behind the
    compressor, each waited on and filed (DECISIONS 160 §4: the game lane
    stands idle through a pass, and a row that opened on its take cost a
    lane a quarter of an hour of game before its first reading), **with

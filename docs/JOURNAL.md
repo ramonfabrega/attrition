@@ -23265,3 +23265,51 @@ Both findings have the same shape. A check was run where the oracle
 already stood, it read whole, and the reading was taken for the track.
 
 **DECISIONS 166.** `docs/audit/2026-11-30-fable-pass-orders.md`.
+
+## 2026-11-30, second — the pass: sixty-three of sixty-three, and what the count cannot say (Fable 5.2, steering)
+
+The headline is whole. Row 88 took one landing: the damage's height
+step read the ground under each object where the original reads the
+height the object stores. The 2017 sample took six, each a different
+mechanic, and four of its leaves were found from the checksums alone,
+with no capture, by solving the line's two sums against our own bytes.
+The lanes built that solve as a probe, reached for it three times and
+made it a tool. Every game in the declared set now agrees with the
+original on every state.
+
+The handoff asked the pass to put that number to Ramon, so the pass
+asked first what the number is made of. Each battery was scored once as
+found and then worked until whole. The fifth, the sixth and the seventh
+each came one game of eight whole on that first score. Sixty-three of
+sixty-three therefore says that every game anyone read has been
+mended. It says nothing about the next one. The only numbers on disk
+that speak for a game nobody worked on are a battery's score as found,
+and the newest of those is a week old.
+
+There was one more, and nobody had been reading it. The draws battery
+of early November holds nine games scored once and left alone. Its
+ninth is the one map with cliffs. It parted on frame 15754 the day it
+was taken. The test that measures it is ignored by default and marked
+"read at every pass", and no pass's record after 2026-11-04 names it.
+The pass ran it: 15754, unmoved, through three weeks in which the
+parity count went from nothing to sixty-three. That is the same story
+the batteries tell. It is taken on state now, and the measure runs in
+the pass's own script, because a rule kept in a test's attribute was
+kept by nobody.
+
+So the next number is the eighth battery as found, and it has a seat.
+What the headline becomes after it is Ramon's.
+
+Two smaller things. The client's seat built a unit's panel through
+five landings with no photograph of one, because the orders' takes held
+the capture lane all morning and each landing read the lane as held and
+moved on. One lane had waited instead and was served in two minutes. A
+held lane is waited on. And the tranche's one red gate was a test
+racing a two-second timer on a loaded host; it now waits for what it is
+testing.
+
+The look is better than it was this morning. A Citizen and the Scout
+read as the game. Four units together still put plain text over the
+minimap.
+
+**DECISIONS 167.** `docs/audit/2026-11-30-fable-pass-whole.md`.

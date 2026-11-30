@@ -106,12 +106,36 @@ class LaneLock(LockFixture):
         self.assertEqual(rc, 0)
         self.assertNotEqual(self.holder_pid(), str(pid))
 
-    def test_the_wait_outlives_the_holder(self):
-        pid = self.hold(2)
-        rc, err, took = self.launch(RON_LANE_WAIT='15')
+    def test_the_wait_outlives_the_holder(self, wait='60'):
+        # The holder dies when the launch is seen waiting, never on a clock:
+        # a two-second holder was gone before a loaded host had sourced the
+        # script (the booking gate of item 4890, load 50 on 16 cores: rc 0
+        # and no `waiting` line, one red gate).
+        pid = self.hold(300)
+        env = dict(os.environ, RON_WINE_BIN='/usr/bin/true', RON_WINEPREFIX=str(self.root),
+                   RON_LANES_ROOT=str(self.root), RON_LANE_LOCK=str(self.lock), RON_LANE_HOLDER='test',
+                   RON_LANE_WAIT=wait)
+        env.pop('RON_LANE_FORCE', None)
+        err_path = self.root / 'launch.err'
+        with open(err_path, 'w') as err_file:
+            proc = subprocess.Popen(['zsh', '-c', f'source {SCRIPT}; ron_wine {self.log}'], env=env,
+                                    stdout=subprocess.DEVNULL, stderr=err_file)
+            deadline = time.monotonic() + 60
+            while (time.monotonic() < deadline and proc.poll() is None
+                   and 'waiting' not in err_path.read_text()):
+                time.sleep(0.05)
+            saw_waiting = 'waiting' in err_path.read_text()
+            os.kill(pid, 9)
+            killed = time.monotonic()
+            try:
+                rc = proc.wait(timeout=60)
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+        err = err_path.read_text()
+        self.assertTrue(saw_waiting, err)
         self.assertEqual(rc, 0, err)
-        self.assertIn('waiting', err)
-        self.assertLess(took, 12)
+        self.assertLess(time.monotonic() - killed, 30)
         self.assertNotEqual(self.holder_pid(), str(pid))
 
     def test_the_wait_expires_on_a_live_holder(self):

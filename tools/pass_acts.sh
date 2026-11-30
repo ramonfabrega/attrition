@@ -5,9 +5,15 @@
 #
 # `docs/LOOP.md`, "Ratification, and the passes": the archives' compression
 # (act 1), the debug profile's clean (3), the open rows scored and their
-# leaves printed (9), the drift (9), the seam table (10), the rubric (7) and
-# the suite's re-timing (2), one after another, because the compressor never
-# runs beside a take or a gate and the scorers read what it is writing.
+# leaves printed (9), the drift (9), the draws battery's measure, the seam
+# table (10), the rubric (7) and the suite's re-timing (2), one after
+# another, because the compressor never runs beside a take or a gate and the
+# scorers read what it is writing.
+#
+# The draws battery's measure is an ignored test, "read at every pass"; its
+# ninth game was read by no pass from the day it was taken to the pass of
+# 2026-11-30, second (DECISIONS 167 §3), so it runs here and each lobby's
+# line goes to `acts.log`.
 #
 # The open rows are `<pass dir>/rows.tsv`, one a line: a name, the game file
 # and the take's directory, tab-separated. A row's leaf is printed over the
@@ -84,6 +90,12 @@ print "held score exit $?" >> "$acts"
 grep -n '^test result' "$dir/held-score.log" >> "$acts"
 python3 tools/repin_held.py "$dir/held-score.log" > "$dir/repin-held.txt" 2>&1
 print "repin_held (no --write) exit $?: $(wc -l < "$dir/repin-held.txt" | tr -d ' ') lines" >> "$acts"
+
+mark "battery measure"
+zsh tools/check.sh test --release -p rondata -- --ignored battery_measure --nocapture \
+  > "$dir/battery-measure.log" 2>&1
+print "battery measure exit $?" >> "$acts"
+grep '^BATTERY' "$dir/battery-measure.log" | cut -c1-160 >> "$acts"
 
 mark seams
 RON_SEAMS_DIR="$dir" zsh tools/check.sh test --release -p rondata --features seam-count -- held_seams --test-threads 6 \

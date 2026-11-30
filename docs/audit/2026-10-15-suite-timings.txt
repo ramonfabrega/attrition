@@ -1,7 +1,8 @@
-# Every rondata release test timed alone, 2026-11-30, tools/suite_timings.py (tree afb3a895).
+# Every rondata release test timed alone, 2026-11-30, tools/suite_timings.py (tree 4a156333).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 7,272 s over 2829 tests; --stale-only merged. Top 10 = 1489 s, top 30 = 2295, top 100 = 2977; 1180 tests under 1 s.
-# By module: held_out 1426 s / 214 tests, mapgen 687 s / 133 tests, sample 512 s / 49 tests, golden 363 s / 346 tests, audit 321 s / 124 tests.
+# Sum 7,559 s over 2838 tests; --stale-only merged. Top 10 = 1685 s, top 30 = 2563, top 100 = 3257; 1188 tests under 1 s.
+# By module: held_out 1426 s / 214 tests, mapgen 687 s / 133 tests, sample 512 s / 50 tests, golden 363 s / 346 tests, audit 321 s / 124 tests.
+287.17	diff::recording_orders::tests::the_orders_recordings_score_as_pinned
 216.02	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 211.47	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
 199.71	diff::held_out::tests::the_held_out_games_score_as_pinned
@@ -2391,6 +2392,7 @@
 0.04	diff::spanish_gunpowder_pair::spanish_gunpowder_pair_is_no_other_lobby
 0.04	diff::held_out::tests::the_sixth_s_files_carry_the_declared_seats_team_and_orders
 0.04	pdb::tests::the_constants_layout_reads_from_the_install_s_pdb
+0.04	diff::recording_orders::tests::the_orders_declaration_is_the_twenty_seven_step_4_played
 0.03	capture::archive::tests::excessive_expansion_is_bounded_and_wrong_logical_length_is_rejected
 0.03	ledger::tests::a_comparison_gated_on_both_sides_says_which_side_is_quiet
 0.03	diff::floors::tests::a_golden_widening_s_window_reaches_its_trace_s_end
@@ -2751,6 +2753,13 @@
 0.01	diff::held_out::tests::a_battery_past_its_trigger_has_its_successor_in_the_queue
 0.01	input::tests::a_move_on_a_selection_led_by_a_building_moves_no_unit
 0.01	input::tests::the_short_form_drops_a_uid_from_0x8000_up
+0.01	diff::adler_solve::tests::a_one_byte_change_is_named_at_its_byte
+0.01	diff::adler_solve::tests::a_record_added_moved_or_lost_is_named
+0.01	diff::sample::tests::the_sample_s_line_solved_on_a_frame
+0.01	diff::recording_orders::tests::the_orders_line_reads_as_pinned
+0.00	diff::adler_solve::tests::the_joint_solve_places_the_record_whose_run_both_lines_carry
+0.00	diff::adler_solve::tests::a_word_across_its_byte_boundary_is_a_two_byte_fit
+0.00	diff::adler_solve::tests::a_perturbed_side_has_no_one_byte_fit
 0.00	gamelog::tests::scalar_reads_keep_first_values_and_record_the_requested_names
 0.00	diff::held_out::tests::the_seventh_s_files_are_minted
 0.00	diff::held_out::tests::the_handoff_s_open_parity_held_out_lines_are_the_pinned_scores
