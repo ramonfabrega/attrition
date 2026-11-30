@@ -1273,7 +1273,6 @@ impl Sim {
             if !g.been_there {
                 g.been_there = true;
                 self.economy.ledgers[who as usize].dirty = true;
-                crate::economy::probe_dirty(who as usize);
             }
             if g.wait < 0 {
                 // Return to the camp.
@@ -1449,7 +1448,6 @@ impl Sim {
                 if !g.been_there {
                     g.been_there = true;
                     self.economy.ledgers[who as usize].dirty = true;
-                    crate::economy::probe_dirty(who as usize);
                 }
                 if g.wait >= 0 {
                     self.units[u]
@@ -2911,7 +2909,6 @@ impl DoGatherView for SimDoGather<'_> {
     fn mark_leader(&mut self) {
         let who = self.s.units[self.u].owner as usize;
         self.s.economy.ledgers[who].dirty = true;
-        crate::economy::probe_dirty(who);
     }
     fn is_scholar(&mut self) -> bool {
         self.s.worker_of(self.u) == Worker::Scholar

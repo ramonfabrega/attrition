@@ -324,7 +324,6 @@ impl Sim {
                 self.world.or_region_flags(r, REGION_VERIFY_GATHER);
                 for l in &mut self.economy.ledgers {
                     l.dirty = true;
-                    crate::economy::probe_dirty(99);
                 }
             } else {
                 open = true;

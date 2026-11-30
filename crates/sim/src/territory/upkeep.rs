@@ -177,7 +177,6 @@ impl Sim {
         }
         for l in &mut self.economy.ledgers {
             l.dirty = true;
-            crate::economy::probe_dirty(99);
         }
     }
 

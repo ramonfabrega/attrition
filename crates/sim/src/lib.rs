@@ -410,7 +410,6 @@ impl Sim {
     /// for up to half a minute.
     pub fn economy_changed(&mut self, who: Player) {
         self.economy.ledgers[who as usize].dirty = true;
-        crate::economy::probe_dirty(who as usize);
     }
 
     /// Gives a unit a build order on a placed building — a player's

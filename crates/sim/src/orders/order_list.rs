@@ -310,7 +310,6 @@ impl Sim {
             Body::Gather(g) => {
                 let who = self.units[u].owner;
                 self.economy.ledgers[who as usize].dirty = true;
-                crate::economy::probe_dirty(who as usize);
                 if self.buildings.get(g.building).is_some_and(|b| b.alive)
                     && self.buildings[g.building].owner == who
                 {
