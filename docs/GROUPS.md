@@ -580,6 +580,17 @@ named `uflags::TRANSPORT` since the AI mechanic
 (`crates/sim/src/ai/ai_load.rs`); it is **not** `is_special`, which is
 `unit_flags2 +0x2b8 & 0x10`.
 
+**Built** (item 4880, the ledger's A-4): `split_move_group` carries both
+passes and `push_move_part` pushes and moves each half, A first. Both
+pushes take the **parent's** `who` (listing `704c76`, `704ccd`), and each
+half is built as `Group::add` builds it: its first entry fixes the kind
+and the owner, so a half led by a building drops its units, and a
+building half takes the push alone (`action_move_near`'s body is the units
+arm). What is not established: no capture holds a selection that enters
+pass 2, and no emulator run checked it; the pushed record's own `who` is
+the parent's here, the first member's in the original, which differs only
+for a host of another player.
+
 ## 6.2 `QUEUE_FIRST`
 
 `set_up_insert` copies the leader's action-bit orders aside;
