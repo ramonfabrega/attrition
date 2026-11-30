@@ -1148,28 +1148,10 @@ impl Sim {
     /// `Army::process@006f93d0` (§5–§6): the walk of
     /// [`crate::ai::army::army_process_view::army_process`] over this army's slot.
     pub fn army_process(&mut self, who: Player, slot: usize, bypass: bool) {
-        let probe = std::env::var_os("RON_PROBE_4863").is_some() && (6100..=6130).contains(&self.frame) && who == 2 && slot == 6;
-        if probe {
-            let a = &self.ai.armies[2].list[6];
-            let t = a.target;
-            let ua = match t { Some(Obj::Building(b)) => (self.buildings[b].under_attack, self.building_is_city(b), self.buildings[b].index, self.buildings[b].owner), _ => (0, false, 0, 0) };
-            let moving = self.army_is_moving(2, 6);
-            eprintln!("P4863 pre f{} status {:#x} target {:?} ua/city/idx/own {:?} moving {} valid {}", self.frame, a.status, t, ua, moving, a.valid);
-            if let Some(Obj::Building(b)) = t {
-                if let Some(c) = self.buildings[b].city {
-                    let cd = &self.cities.cities[c];
-                    eprintln!("P4863 city {} alive {} no_heal {} unassim_bit {} race {:?} owner {} founder {:?} race!=owner {} hits {} health {} damage {}", c, cd.alive, cd.no_heal, cd.unassimilated, cd.race, cd.owner, cd.founder, self.city_unassimilated(c), self.buildings[b].hits, self.buildings[b].health, self.buildings[b].damage);
-                }
-            }
-        }
         crate::ai::army::army_process_view::army_process(
             &mut SimProcess { s: self, who, slot },
             bypass,
         );
-        if probe {
-            let a = &self.ai.armies[2].list[6];
-            eprintln!("P4863 post f{} status {:#x} target {:?} valid {}", self.frame, a.status, a.target, a.valid);
-        }
     } // twin of Army::process
 
     /// `Army::use_generals@006f4c30`: every member of the army's groups,

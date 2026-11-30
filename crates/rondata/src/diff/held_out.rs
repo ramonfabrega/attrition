@@ -10146,28 +10146,6 @@ pub(crate) mod tests {
     /// and `remove_from_world` takes it off, so the Market `2/2041`, under
     /// `2/88`'s point at world cell (47, 26), keeps `up_who` 2. Every
     /// units and builds range on states 3716 to 3718, byte for byte.
-    /// PROBE 4863: row 88 walked to 6126.
-    #[test]
-    fn probe_4863_row_88() {
-        if std::env::var_os("RON_PROBE_4863").is_none() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(&SEVENTH, 4) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 88's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame < 6126 {
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-    }
-
     #[test]
     fn row_88_s_riders_closed_aboard_leave_their_owner_above_the_market_on_run1846_s_ranges() {
         let Some(inst) = crate::testenv::install() else {
