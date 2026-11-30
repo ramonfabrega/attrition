@@ -246,6 +246,14 @@ pub struct Modifiers {
     /// the Nubian merchants' and the Russian spy's (item 3678, `docs/AI.md`
     /// §347).
     pub british_aa: i32,
+    /// `get_cost`'s **Nubian merchant arm** (`get_cost:290`–`297`, right
+    /// after the British AA's and before the Russian spy's): a leader with
+    /// `has_tribe_bonus(4)` takes `NUBIAN_MERCHANTS` off a unit of the
+    /// Caravan's line (`is(0x3b, 0)`) or a Merchant, a Dutch Merchant or a
+    /// Fur Trapper (`0x3d`, `0x3e`, `0x190`, by type), its own `(100 − x) ×
+    /// cost / 100` ahead of the ramp. run1859's packet, poked: who=2's
+    /// Merchant 60 → 57 timber (item 4865). Zero is the identity.
+    pub nubian_merchants: i32,
     /// The Russians' Spy percentage (`get_cost:299`), its own
     /// `(100 - x) * cost / 100` before [`Modifiers::discount`] and the
     /// Spy/General arm that follows it in the original's tail.
@@ -392,6 +400,19 @@ pub struct Modifiers {
     /// [`Modifiers::ages_behind`] and before the lobby's `tech_cost`. Zero
     /// is the identity (item 4777, `docs/COSTS.md`).
     pub final_ramp: i32,
+    /// `get_cost`'s **Incense arm** (listing `66634d`..`666390`, ledger
+    /// A-3): `INCENSE_TEMPLE_RESEARCH` off a technology whose `where` is the
+    /// Temple (`0x1b5`) for a leader holding Incense, its own `(100 − x) ×
+    /// cost / 100` right after `TECH_COST_FACTOR` and the American
+    /// government's zero, before the science discount. run1859's packet,
+    /// poked: who=2's Temple tech `0x24d`, 40 → 30 food (item 4865). Zero is
+    /// the identity.
+    pub incense: i32,
+    /// `get_cost`'s **lobby Tech Cost** bands (listing `66673e`..`666799`,
+    /// ledger A-3), right after [`Modifiers::final_ramp`]: see
+    /// [`TechCost`]. `None` — anything that is not a technology — is the
+    /// identity.
+    pub tech_cost: Option<TechCost>,
     /// Bison discount on Granary research, rounded before Democracy.
     pub bison_granary: i32,
     /// Non-library technology discount, after Science and before the
@@ -484,6 +505,14 @@ pub struct Modifiers {
     /// fort arm and Tikal's temple term. Zero is the identity (item 3326,
     /// `docs/AI.md` §266).
     pub greek_library: i32,
+    /// `get_cost`'s **Nubian Market arm** (`get_cost:958`–`963`, the
+    /// building tail's chain after Tikal's temple term, the branch before
+    /// the Greek Library's): a Market (`0x1b4`, by type) for a leader with
+    /// `has_tribe_bonus(4)` takes `NUBIAN_MERCHANTS` off the whole price,
+    /// ramp included, its own `(100 − x) × cost / 100`. run1859's packet,
+    /// poked: who=2's Market 110 → 99 timber (item 4865). Zero is the
+    /// identity.
+    pub nubian_market: i32,
     /// `get_cost`'s **Maya arm** (`TypeData::get_cost@00664090:973`–`987`,
     /// `00665f3e`..): for a leader with `has_tribe_bonus(1)`, on **timber**
     /// alone (`local_c == 1`), a building that is no wonder (vslot `+0x1c`)
@@ -520,6 +549,33 @@ pub struct Modifiers {
     /// player (the `leader + 0x6c18` bit is clear), so what is priced is its
     /// research, and it takes the place of the ramp. `None` is the train arm.
     pub research: Option<Research>,
+}
+
+/// [`Modifiers::tech_cost`]: the lobby's `TECH_COST` setting (the game
+/// info's byte at `+0xb` of its union) on a technology's price, and whether
+/// the technology is an age (`is_age_type`, vslot `+0x34`). Every recorded
+/// header on file holds 3, the identity (ledger A-3; item 4865).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TechCost {
+    pub setting: i32,
+    pub age: bool,
+}
+
+/// [`Modifiers::tech_cost`]'s four bands, on `r`: a setting of 0 or 1
+/// takes a third off (`2v / 3`); 2..4 stand; 5 or 6 take `3v / 2` for an
+/// age or for knowledge and `5v / 4` for anything else; 7 or more `2v` for
+/// an age or knowledge and `3v / 2` else — each truncating toward zero
+/// (`66673e`..`666799`).
+pub const fn tech_cost_band(tc: TechCost, r: Resource, cost: i32) -> i32 {
+    let harder = tc.age || matches!(r, Resource::Knowledge);
+    match tc.setting {
+        ..=1 => cost * 2 / 3,
+        2..=4 => cost,
+        5..=6 if harder => cost * 3 / 2,
+        5..=6 => cost * 5 / 4,
+        _ if harder => cost * 2,
+        _ => cost * 3 / 2,
+    }
 }
 
 /// [`Modifiers::indian_ramp`]: what the Indian arm does to a building's
@@ -723,6 +779,9 @@ pub fn cost_of(t: &Tuning, price: &Price, r: Resource, counts: Counts, m: &Modif
     if m.british_aa != 0 {
         cost = (100 - m.british_aa) * cost / 100;
     }
+    if m.nubian_merchants != 0 {
+        cost = (100 - m.nubian_merchants) * cost / 100;
+    }
     if m.russian_spy != 0 {
         cost = (100 - m.russian_spy) * cost / 100;
     }
@@ -751,6 +810,11 @@ pub fn cost_of(t: &Tuning, price: &Price, r: Resource, counts: Counts, m: &Modif
     if m.uranium != 0 {
         cost = (100 - m.uranium) * cost / 100;
     }
+    // A technology's own pre-science step: Incense at the Temple, after the
+    // factor and before the science discount (`66634d`..`666390`).
+    if m.incense != 0 {
+        cost = (100 - m.incense) * cost / 100;
+    }
     // `LeaderData::calc_science_discount`, where the original calls it: after
     // the factor and the nation tail, before the age-behind discount and the
     // final-tech ramp, and **inside** the per-resource computation, so the
@@ -759,6 +823,9 @@ pub fn cost_of(t: &Tuning, price: &Price, r: Resource, counts: Counts, m: &Modif
     cost = science_discount(t, m.science_ahead, cost);
     cost = age_behind_discount(t, m.ages_behind, r, cost);
     cost = final_ramp(t, m.final_ramp, cost);
+    if let Some(tc) = m.tech_cost {
+        cost = tech_cost_band(tc, r, cost);
+    }
 
     if let Some(rs) = m.research {
         // The research arm, in place of the ramp and the military discount.
@@ -832,6 +899,9 @@ pub fn cost_of(t: &Tuning, price: &Price, r: Resource, counts: Counts, m: &Modif
     }
     for pct in m.fort {
         cost = (100 - pct) * cost / 100;
+    }
+    if m.nubian_market != 0 {
+        cost = (100 - m.nubian_market) * cost / 100;
     }
     if m.greek_library != 0 {
         cost = (100 - m.greek_library) * cost / 100;

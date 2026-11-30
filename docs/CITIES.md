@@ -1698,10 +1698,17 @@ FIFO** — and a dead building bumps `hold_frames` so it stays on the list until
 empty. There is no failure handling here: a stuck head is retried every frame.
 
 When a building dies (`Object::close`): a non-hangar with a garrison →
-`eject_contents(1, −1, 0, 1)` — deferred, one squad a frame, each that finds no
-spot dies; a hangar → `kill_contents`; `hold_frames = 0x1e`. `Build::swap_team`
-(capture) → `eject_contents(1, −1, 0, 1)` **before** the swap, so the garrison
-leaves under the old owner; a missile silo's missile dies. A `FLAMETHROWER`
+`eject_contents(1, −1, 0, 1)` — deferred, one squad a frame, and **the deferred
+path never kills**: `kill_if_stuck` is the immediate path's alone, and a stuck
+head is retried (above); a hangar → `kill_contents`, each squad `come_out` and
+then `die_uber` (item 4873; run1853's packet, the Airbase `1/2011`'s MiG
+`1/36`); `hold_frames = 0x1e`. `Build::swap_team` (capture) →
+`eject_contents(1, −1, 0, 1)` **before** the swap, so the garrison leaves under
+the old owner: deferred for a plain building, **at once for a hangar**, every
+plane out there and then and one that finds no spot dead, each out of an
+Airbase taking a strafe order (`0064cd20:196`); and **a Missile Silo by lineage
+(`is(0x208)`) runs `kill_contents` first** (`00628210:21`–`:26`), so its
+missiles die (item 4873). A `FLAMETHROWER`
 hit on a building → `eject_contents(1, …)` (deferred), and against a city
 `x_size/2` citizens are spawned to die (`docs/COMBAT.md` §7.1 step 9). A dock
 hit by a fire raft or an air attacker ejects its ships. The eject-all order
@@ -1953,7 +1960,9 @@ carried none of `max_age`, the farm's slot, `flags & 0x10`/`0x80` or
 read as the larger of it and the owner's ages, which is what `init` and
 `gain_tech` leave on a building that never changed hands). The farm keeps its
 `Farms` slot and record (`swap_team:75`–`81`). The flags byte and `visible`
-come across. Three neighbours moved with it, each from its own function:
+come across. Item 4871 brought the rest of `build_masks` across (it had carried
+`0x10`/`0x20`, `0x1000` and `0x4000`): `regen_roads` came first, on the sample's
+18138. Three neighbours moved with it, each from its own function:
 `City::capture` copies the eight `traded_with` words (`:77`–`:84`); a city's
 `city` is its slot in the owner's list with dead slots counted
 (`City::close@00737550`, which `capture_city:1157` calls directly, leaves the slot); and `City::close@00737550:202`
@@ -2399,6 +2408,11 @@ heal, ejection), then the sites' `construct_hits` refresh.
 
 ## 12. What is not established
 
+- **A hangar's transfer: the plane's strafe order and a refused exit**
+  (item 4873, §6.6): the emulator on run1853's packet shows the chain walk
+  reach `come_out`; the strafe order (`0064cd20:196`) and the dead squad's
+  leaving the list where `come_out` refuses are built from the reading. No
+  packet on disk holds an occupied silo.
 - **`Wall::swap_team@00640c00:55`'s `Build::new_library` on a converted
   Library** (item 4814, parked 4814a): the other three callers
   (`Build::activate`'s head, `City::find_buildings`, `City::assimilate`)

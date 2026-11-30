@@ -892,14 +892,94 @@ impl Sim {
     }
 
     /// `Object::eject_contents` on a building: deferred — one squad a frame
-    /// from the head, through [`Sim::process_ejection`].
-    pub fn eject_contents(&mut self, b: usize, _kill_if_stuck: bool) {
+    /// from the head, through [`Sim::process_ejection`] — unless it is a
+    /// hangar.
+    ///
+    /// **A hangar ejects at once** (item 4873, ledger A-8): the deferral
+    /// (`0064cd20:58`–`:66`, `+0x60 |= 0x4000` and return) asks
+    /// `can_carry(AIR) == 0`, so an Airbase or a Missile Silo falls to the
+    /// chain walk ([`Sim::eject_hangar_now`]). run1853's packet (logger
+    /// frame 5182): `Build::swap_team(2)` on who=1's Airbase `1/2011` (TI
+    /// 447) calls `eject_contents(1, −1, 0, 1)` and then `Unit::come_out`
+    /// on the MiG `1/36` (TI 299) inside, before `Wall::swap_team`.
+    pub fn eject_contents(&mut self, b: usize, kill_if_stuck: bool) {
         let site = &self.buildings[b];
-        let deferred = site.alive
-            && site.index < crate::WALL_BASE
-            && site.ty.is_some_and(|ty| !self.is_hangar(ty));
+        if site.ty.is_some_and(|ty| self.is_hangar(ty)) {
+            self.eject_hangar_now(b, kill_if_stuck);
+            return;
+        }
+        let deferred = site.alive && site.index < crate::WALL_BASE;
         if deferred || !site.garrison.is_empty() {
             self.buildings[b].eject_pending = true;
+        }
+    }
+
+    /// `Object::eject_contents(kill, −1, 0, 1)@0064cd20`'s chain walk on a
+    /// hangar: the head of the garrison, again after every squad. The
+    /// `param_4` arm clears the captain's orders and partial path
+    /// (`:115`); `come_out(p, 0)`; one that comes out of an Airbase
+    /// (`this->is(0x1bf)`, `:196`) takes `add_strafe_order(−1, −1, −1,
+    /// −1, 1, QUEUE_NEW, 0)`. A refused `come_out` ends the walk unless
+    /// `kill`, when the squad dies inside (`:218`, vslot `+0x158`).
+    pub(crate) fn eject_hangar_now(&mut self, b: usize, kill: bool) {
+        let airbase = self.buildings[b].ty.is_some_and(|t| {
+            self.tables.build_types[t].ident == crate::cities::build::Ident::Airbase
+        });
+        for _ in 0..self.units.len() {
+            let Some(&head) = self.buildings[b].garrison.first() else {
+                break;
+            };
+            let captain = self.captain_of(head);
+            self.units[captain].path.clear();
+            self.close_orders(captain);
+            self.clear_partial_path(captain);
+            self.update_action(captain);
+            if self.come_out(captain) {
+                if airbase {
+                    self.add_strafe_order(
+                        captain,
+                        None,
+                        None,
+                        true,
+                        crate::orders::QueuePos::New,
+                        false,
+                    );
+                }
+                continue;
+            }
+            if !kill {
+                break;
+            }
+            self.leave_garrison_dead(b, captain);
+            self.die_uber_quietly(captain, None);
+        }
+    }
+
+    /// `Object::kill_contents@00645550` on a building (item 4873, ledger
+    /// A-8): while the chain has a head, `Unit::come_out(head, 0)` and then
+    /// `Unit::die_uber(head, 0)` ([`Sim::die_uber_quietly`]). A squad whose
+    /// `come_out` refuses dies inside, and leaves the list as it dies.
+    pub(crate) fn kill_garrison(&mut self, b: usize) {
+        for _ in 0..self.units.len() {
+            let Some(&head) = self.buildings[b].garrison.first() else {
+                break;
+            };
+            let captain = self.captain_of(head);
+            if !self.come_out(captain) {
+                self.leave_garrison_dead(b, captain);
+            }
+            self.die_uber_quietly(captain, None);
+        }
+    }
+
+    /// A squad that dies inside `b` leaves its list and its seat count,
+    /// as `Object::close`'s `remove_from_inside` takes a dead figure off
+    /// the chain.
+    fn leave_garrison_dead(&mut self, b: usize, captain: usize) {
+        self.buildings[b].garrison.retain(|&c| c != captain);
+        self.track_garrison(captain, -1);
+        for f in self.squad_of(captain) {
+            self.units[f].inside = None;
         }
     }
 

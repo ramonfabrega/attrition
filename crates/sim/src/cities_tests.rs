@@ -4022,6 +4022,32 @@ fn capture_values_and_health_levels() {
     assert_eq!(health_level(1200, 1200), 6);
 }
 
+/// **A friendly capture carries the old `0x100`** (item 4873, ledger
+/// A-9): `City::capture@00736c40` writes the old `flags & 0xf13f` into the
+/// new record and ORs `0x100` only on a capture from neither the captor
+/// nor a mutual ally. run1853's packet (logger frame 5182): who=1's city
+/// 6 (building 2067, race 2) holds `0x1109`, and the original's
+/// `capture` into a spare record with the captor 1 writes `0x1109`;
+/// with the bit poked off, `0x1009`. Red on the base, whose friendly arm
+/// cleared it.
+#[test]
+fn a_friendly_capture_keeps_the_old_unassimilated_bit() {
+    for old_bit in [true, false] {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let (b, c) = city_at(&mut sim, &t, 1, 32, 32);
+        sim.cities.cities[c].unassimilated = old_bit;
+        sim.cities.cities[c].race = Some(0);
+        let nc = sim.cities.cities.len();
+        sim.cities.cities.push(sim.cities.cities[c].clone());
+        sim.city_capture_record(nc, c, 1, b);
+        assert_eq!(
+            sim.cities.cities[nc].unassimilated, old_bit,
+            "the captor is the owner: the old bit, as it was"
+        );
+    }
+}
+
 #[test]
 fn a_city_at_zero_falls_to_three_hoplites_but_not_two() {
     let mut sim = world_sim();
@@ -4303,6 +4329,44 @@ fn a_countdown_s_captor_arm_runs_before_the_guard_and_spares_the_keep() {
             && sim.buildings[b].pos == bpos),
         "the Barracks is the captor's"
     );
+}
+
+/// **A hand-over carries `build_masks` whole** (item 4871, `docs/CITIES.md`
+/// §7.5): `Wall::swap_team@00640c00:27` copies the old half's `+0x60` short
+/// onto the new one. The sample's trainers `0/2008`, `0/2017` and `0/2025`,
+/// flagged `regen_roads` by city 0's capture on 18137, print 0x1100 as
+/// `3/2092`, `3/2094` and `3/2095` on 18138.
+#[test]
+fn a_hand_over_carries_the_old_half_s_build_masks() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let barracks = sim.init_build(1, t.barracks, tile_pos(6, 14), false);
+    finish(&mut sim, barracks);
+    {
+        let bd = &mut sim.buildings[barracks];
+        bd.regen_roads = true;
+        bd.repeat_air = true;
+        bd.had_helpers = true;
+        bd.gather_bumped = true;
+        bd.no_builder = true;
+        bd.jammed = true;
+    }
+    let n = sim.swap_team(barracks, 0).expect("the swap");
+    let bd = &sim.buildings[n];
+    assert_eq!(
+        (
+            bd.regen_roads,
+            bd.repeat_air,
+            bd.had_helpers,
+            bd.gather_bumped,
+            bd.no_builder,
+            bd.jammed,
+        ),
+        (true, true, true, true, true, true),
+        "the new half takes the old half's mask"
+    );
+    // The queue was emptied first: `Build::clean_queue`'s `0x40` clear.
+    assert!(!bd.queue.infinite);
 }
 
 /// **A capture closes the members before the old city** (item 4466,

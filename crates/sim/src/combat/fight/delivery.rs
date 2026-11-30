@@ -1961,7 +1961,7 @@ impl Sim {
                 continue;
             }
             self.rider_come_out(r, boat, bearing);
-            self.die_uber_quietly(r, boat);
+            self.die_uber_quietly(r, Some(boat));
         }
         self.movement.closing_host = outer;
     }
@@ -1969,8 +1969,9 @@ impl Sim {
     /// `Unit::die_uber(p, 0)@00606460`: the captain's `o_down` chain in
     /// order, each alive member `Object::die(·, 0, −1, 0)`, then the
     /// captain. One still aboard `boat` (its `come_out` refused) closes
-    /// through the off-map arm first.
-    fn die_uber_quietly(&mut self, r: usize, boat: usize) {
+    /// through the off-map arm first; a building's rider (`None`, item
+    /// 4873, [`Sim::kill_garrison`]) has come out or left the list.
+    pub(crate) fn die_uber_quietly(&mut self, r: usize, boat: Option<usize>) {
         let mut captain = r;
         for _ in 0..self.units.len() {
             let Some(a) = self.units[captain].o_up else {
@@ -1992,8 +1993,8 @@ impl Sim {
         }
     }
 
-    fn die_rider(&mut self, r: usize, boat: usize) {
-        if self.units[r].inside_unit == Some(boat) {
+    fn die_rider(&mut self, r: usize, boat: Option<usize>) {
+        if boat.is_some() && self.units[r].inside_unit == boat {
             self.close_inside_disc(r);
             self.units[r].inside_unit = None;
             // **And it heads its retained cell's chain once more** (item
