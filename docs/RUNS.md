@@ -43043,3 +43043,54 @@ another lane. `df -g ~` read 31 GB free before it.
 
 **What it holds**: why row 133's builds and leaders part on 5758. The arm is built (item 4857,
 `Sim::trainer_wonder_discounts`); no test reads the packet.
+
+## run1860 — the original playing the unqueue's minted file to 7,000 with the checksum hook (2026-11-30, the pass, DECISIONS 166 §4)
+
+`docs/RECGAME.md` §9. **What the disk could not answer**: whether a file of step 4's agrees with the original on the
+twelve state lines. run1606 played this file in lockstep by draws and dump records (`7,000 of 7,000`, `300 of 300`),
+and `score_recording` on it answers `incomplete checksum take`, as it does on run1609 and run1616: no order file's
+take holds sums. The groups audit's marker (the push at the group command, `docs/audit/2026-11-28-readings-1128.md`,
+A-4) named this file's shape. The take is run1606's file with the sums hook and no window:
+`TMPDIR=<fresh> RON_LANE_WAIT=7200 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1860
+--recording ~/ron-golden/recordings/item4265-unqueued-greatlakes-24000.rcx --end-frame 7000 --allow-early-end --cover
+cover=1 --detail end:MISC --timeout 1800 --stall-seconds 120 --tracer-def RON_CHECKSUMS`, launched, waited on with
+`waitrun.sh` and filed by one script (`~/Library/Caches/attrition/gates/pass-1130/take.sh`). No lane was out and no
+gate ran; the pass's own score tests ran beside it. `df -g ~` read 69 GB free before it and 67 after.
+- **The run**: pool lane 1, launched 03:46:51 −05:00, exited 04:02:09: **918.2 s** launch to exit at 6.1 frames a
+  second, exit 0, `success`, 0 page faults, 0 relaunches. 7,001 frames, `last_frame` 7000, not ended early, seed
+  12345, map 14. The recording's SHA-256 is run1606's (`0301987e…`). Players: tribe 4 (who 0, flags 7), tribe 11
+  (who 1).
+- **The record**: `rontrace.log`, 33,381,504 bytes, SHA-256
+  `9b6e858d5f78216f8dcf5ccffe179da32c9e8a002aeed46d24ea8929510f275c`; `gamelog_p.txt`, 2,450 bytes, SHA-256
+  `44e8c2b0226656df3367c6ed65e9708863030986eab7491a8fba3f62b54845ca`.
+- **Scored** (`score_recording … ~/ron-golden/run1860/map-14`, on `afb3a8959`): first differing state 6705 (units);
+  units agree on 6,705 of 7,001; builds, walls, ammo, deaths, groups, guys, leaders, cities, items, goods and world
+  on 7,001 of 7,001.
+- Filed with `filerun.py run1860 minted-unqueued-sums-7000`.
+
+**What it named**: a file the orders track reads whole parts from the original on the units line from state 6705 to
+its end, fifteen frames before its unqueue on 6720; and its groups line is whole through that `group`. Item 4884
+opens on it.
+
+## run1861 — run1860's line with the units line's ranges: the leaf on 6705 (2026-11-30, the pass, DECISIONS 166 §4)
+
+`docs/RECGAME.md` §9. **What the disk could not answer**: run1860 holds sums, and its units line parts on 6705 with
+no leaf. The take is run1860's line with the arguments its score printed, `--tracer-def RON_RANGES --tracer-def
+RNG_MASK=0x1u`, by the same script, launched after run1860 had filed. `df -g ~` read 67 GB free before it and 67
+after.
+- **The run**: pool lane 1, launched 04:03:12 −05:00, exited 04:18:52: **939.6 s** launch to exit at 4.8 frames a
+  second, exit 0, `success`. 7,001 frames, `last_frame` 7000, seed 12345, map 14; the recording is run1860's.
+- **The record**: `~/ron-golden/run1861/map-14/rontrace.ranges`, 341,044,636 bytes, SHA-256
+  `7e325653c142817bbf789376b1e9369db42c2dabc7273b1d21246d6a2a5993fa`; `rontrace.log`, 32,950,304 bytes, SHA-256
+  `61218b40ab671f1ccd96c66f3c8ce43473039c520b35c29711af0dda62588ab8`; `gamelog_p.txt`, 2,451 bytes, SHA-256
+  `0d0a6597dd7b7973541a8ef457a8d728a85a5807ac4a8d658dd9820154bac51e`.
+- **Scored** (`score_recording`, on `afb3a8959`): first differing state 6705 (units), as run1860's sums.
+- **Printed** (`print_ranges … 6703 6706`): 6 ranges differ. On 6705 the original's units line holds 1,826 ranges
+  against ours' 1,823, and on 6706 1,825 against 1,822: three ranges in the original alone before ours' range 18,
+  record 0's `guys.length`, from call sites `0x486b68`, `0x486b80` and `0x486b8e` of `FollowOrder::walk_data`
+  (00486b50): ten bytes `0 0 0 0 1 0 0 0 6 0`, one byte `4`, and the ten bytes again.
+- Filed with `filerun.py run1861 minted-unqueued-ranges-7000`.
+
+**What it named**: from 6705 the original's unit 0, slot 0's Scout, holds a follow order its units line walks, and
+ours' line walks none there. Whether ours holds the order and does not walk it, or does not hold it, is not read;
+item 4884 opens on it.

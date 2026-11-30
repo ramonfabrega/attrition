@@ -1519,7 +1519,12 @@ at the pass of 2026-11-29, whose tranche built none (DECISIONS 164
 Versailles term from its own first act's reading of the listing the
 ledger had held ratified for a day, so `python3 tools/ledger.py` lists
 the open rows by function and a row lane's brief carries them
-(DECISIONS 165 §3).
+(DECISIONS 165 §3). 0 at the pass of 2026-11-30: five landings built
+the eighteen (items 4865, 4873, 4876, 4877, 4880), fourteen red first
+against the original's own function on a packet and A-4's four from
+the two readings; none moved a game. The A-8 marker is ratified at its
+address, and A-4's two are settled by a scan a test holds and by a
+groups line (DECISIONS 166 §3).
 
 What is owed a Fable pass, as of 2026-08-26. Ratification runs in batches
 over this list rather than gating each mechanic on a pass of its own

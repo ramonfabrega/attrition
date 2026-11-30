@@ -1,0 +1,105 @@
+#!/bin/zsh
+# pass_acts.sh — a pass's measured first acts, in order, to one log.
+#
+#   zsh tools/pass_acts.sh <pass dir> "<the pass's name>" [--clean-under GB]
+#
+# `docs/LOOP.md`, "Ratification, and the passes": the archives' compression
+# (act 1), the debug profile's clean (3), the open rows scored and their
+# leaves printed (9), the drift (9), the seam table (10), the rubric (7) and
+# the suite's re-timing (2), one after another, because the compressor never
+# runs beside a take or a gate and the scorers read what it is writing.
+#
+# The open rows are `<pass dir>/rows.tsv`, one a line: a name, the game file
+# and the take's directory, tab-separated. A row's leaf is printed over the
+# three states that end on its first parting.
+#
+# Every output is `<pass dir>/…`, which must stand outside both archives: the
+# compressor takes a file that is open and every later write to it fails
+# (DECISIONS 158 §5). `acts.log` is the summary a record quotes; a step that
+# fails is written there with its exit and the script carries on.
+#
+# The script was written three times in three passes' job directories and
+# lost with each (the pass of 2026-11-30); it is kept here.
+set -u
+cd "$(dirname "$0")/.."
+export PATH=$HOME/.cargo/bin:$HOME/.bun/bin:/opt/homebrew/bin:$PATH
+
+dir="${1:?usage: pass_acts.sh <pass dir> \"<the pass's name>\" [--clean-under GB]}"
+name="${2:?the pass's name, for the rubric's row}"
+clean_under=0
+[[ "${3:-}" == --clean-under ]] && clean_under="${4:?GB}"
+
+dir="${dir:A}"
+for tree in "$HOME/ron-data" "$HOME/ron-golden"; do
+  case "$dir/" in
+    "${tree:A}/"*) print -u2 "pass_acts: $dir is under $tree; the compressor takes an open file"; exit 2 ;;
+  esac
+done
+mkdir -p "$dir"
+install="${RON_INSTALL:-$(git rev-parse --path-format=absolute --git-common-dir | sed 's|/\.git$||')/game}"
+[[ -d "$install" ]] || { print -u2 "pass_acts: no install at $install"; exit 2; }
+export RON_INSTALL="$install"
+rows="$dir/rows.tsv"
+[[ -f "$rows" ]] || { print -u2 "pass_acts: no $rows (name, game file, take directory)"; exit 2; }
+
+acts="$dir/acts.log"
+free() { df -g "$HOME" | awk 'NR==2 {print $4}'; }
+mark() { print "== $1 $(date +%H:%M:%S) $(free) GB" >> "$acts"; }
+
+print "== tip $(git rev-parse --short=9 HEAD) disk $(date +%H:%M:%S) $(free) GB" > "$acts"
+
+python3 tools/archive_compress.py > "$dir/compress.log" 2>&1
+print "compress exit $?" >> "$acts"
+tail -2 "$dir/compress.log" >> "$acts"
+mark "after compress"
+
+if (( $(free) < clean_under )); then
+  cargo clean --profile dev 2>&1 | tail -1 >> "$acts"
+  mark "after dev clean"
+fi
+
+zsh tools/check.sh build --release -p rondata --examples > "$dir/build.log" 2>&1
+print "build exit $?" >> "$acts"
+
+mark score
+while IFS=$'\t' read -r row rcx take; do
+  [[ -z "$row" || "$row" == \#* ]] && continue
+  start=$SECONDS
+  target/release/examples/score_recording "$install" "$rcx" "$take" > "$dir/score-$row.txt" 2>&1
+  code=$?
+  first="$(grep -m1 '^first differing state' "$dir/score-$row.txt")"
+  print "$row exit $code $(( SECONDS - start )) s: ${first:-no first parting printed}" >> "$acts"
+  state="$(print -r -- "$first" | awk '{print $4}')"
+  if [[ "$state" == <-> ]]; then
+    lo=$(( state > 2 ? state - 2 : 0 ))
+    target/release/examples/print_ranges "$install" "$rcx" "$take" "$lo" "$state" > "$dir/print-$row.txt" 2>&1
+    print "print $row $lo..$state exit $?: $(grep -m1 'ranges differ' "$dir/print-$row.txt")" >> "$acts"
+  fi
+done < "$rows"
+
+mark "held score"
+zsh tools/check.sh test --release -p rondata -- held_out_games_score_as_pinned --nocapture --test-threads 6 \
+  > "$dir/held-score.log" 2>&1
+print "held score exit $?" >> "$acts"
+grep -n '^test result' "$dir/held-score.log" >> "$acts"
+python3 tools/repin_held.py "$dir/held-score.log" > "$dir/repin-held.txt" 2>&1
+print "repin_held (no --write) exit $?: $(wc -l < "$dir/repin-held.txt" | tr -d ' ') lines" >> "$acts"
+
+mark seams
+RON_SEAMS_DIR="$dir" zsh tools/check.sh test --release -p rondata --features seam-count -- held_seams --test-threads 6 \
+  > "$dir/held-seams.log" 2>&1
+print "seams exit $?" >> "$acts"
+grep -nE '^test result|FAILED|panicked| left: |right: ' "$dir/held-seams.log" >> "$acts"
+python3 tools/seam_table.py "$dir" > "$dir/seam-table.txt" 2>&1
+print "seam table exit $?" >> "$acts"
+
+mark rubric
+python3 tools/rubric.py --record "$name" > "$dir/rubric.txt" 2>&1
+print "rubric exit $?" >> "$acts"
+
+mark timings
+python3 tools/suite_timings.py "$install" --stale-only > "$dir/timings.log" 2>&1
+print "timings exit $?" >> "$acts"
+tail -3 "$dir/timings.log" | cut -c1-400 >> "$acts"
+
+mark done

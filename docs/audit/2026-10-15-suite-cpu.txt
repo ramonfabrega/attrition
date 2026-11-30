@@ -1,6 +1,6 @@
-# Every rondata release test's CPU alone, 2026-11-29, tools/suite_timings.py (tree 2bb2b54a).
+# Every rondata release test's CPU alone, 2026-11-30, tools/suite_timings.py (tree afb3a895).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 8,482 CPU-seconds and 172.59e12 instructions over 2823 tests; the host's load 3.4 at the start and 3.0 at the end.
+# Sum 8,509 CPU-seconds and 173.11e12 instructions over 2829 tests; the host's load 20.3 at the start and 13.8 at the end.
 678.60	11859.81	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 340.78	6474.38	free::ages::the_draw_list_across_the_ages_resolves
 211.18	4446.25	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
@@ -41,6 +41,7 @@
 14.36	289.66	diff::sample::tests::the_sample_walks_to_its_word
 13.90	307.68	diff::harness::checkpoint::tests::run69_single_reseat_interventions_follow_the_remaining_capture
 13.81	226.71	mapgen::tests::east_indies_s_mask_is_the_traced_stream
+13.74	267.72	diff::held_out::tests::row_93_s_dead_fort_keeps_its_region_s_count_on_run1799_s_ranges
 13.72	184.36	diff::roman_word::run899b_s_road_search_on_18026_holds_node_for_node
 13.55	210.28	mapgen::tests::great_lakes_s_resources_are_the_traced_stream_and_7927
 13.47	297.22	diff::sample::tests::the_sample_s_ranges_from_8001_to_10000_name_each_first_parting
@@ -50,6 +51,7 @@
 12.83	204.37	mapgen::tests::great_sahara_s_resources_are_the_traced_stream_and_7927
 12.59	203.80	mapgen::tests::great_sahara_s_place_all_is_the_traced_stream_and_7859
 12.44	200.88	mapgen::tests::great_sahara_s_terrain_init_without_heights_is_734_to_5012
+12.41	252.87	diff::held_out::tests::row_93_s_kremlin_spy_gives_its_population_back_on_its_close_on_run1799_s_ranges
 12.40	204.33	mapgen::tests::great_sahara_s_group_tail_is_the_traced_stream_and_7861_to_7870
 12.34	271.18	diff::sample::tests::the_sample_s_ranges_from_10001_to_11500_name_each_first_parting
 12.33	207.79	mapgen::tests::great_lakes_s_rivers_are_5012_to_5118
@@ -2188,6 +2190,7 @@
 0.30	7.10	diff::chinese_enlightenment_pair::chinese_enlightenment_pair_captures_say_their_lobby
 0.30	6.97	diff::chinese_industrial_pair::chinese_industrial_pair_captures_say_their_lobby
 0.30	5.05	load::tests::every_building_has_a_page
+0.29	4.95	input::tests::no_group_on_disk_names_another_who
 0.29	4.66	diff::held_out::tests::the_held_out_eight_are_the_rows_the_rule_names
 0.29	4.53	diff::minted::the_auto_explored_minted_packages_round_trip
 0.29	5.87	diff::build::tests::a_british_barracks_pays_one_bowmen_as_three_chained_units
@@ -2824,3 +2827,6 @@
 0.00	0.03	checksum::fields::tests::an_ammo_range_parts_on_its_named_word
 0.00	0.03	checksum::playback::window::tests::the_pairing_names_a_side_s_own_range_and_a_parted_one
 0.00	0.04	rules_section::tests::the_marker_strings_hash_as_internal_strings_says
+0.00	0.03	diff::held_out::tests::a_battery_past_its_trigger_has_its_successor_in_the_queue
+0.00	0.03	input::tests::a_move_on_a_selection_led_by_a_building_moves_no_unit
+0.00	0.03	input::tests::the_short_form_drops_a_uid_from_0x8000_up

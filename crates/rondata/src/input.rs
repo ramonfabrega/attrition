@@ -2168,4 +2168,79 @@ mod tests {
         eprintln!("KINDS: {} kinds, {total} orders: {got:?}", got.len());
         assert_eq!(got, KINDS_ON_DISK);
     }
+
+    /// The `group` commands whose `who` is not their package's player's
+    /// leader, and all of them.
+    fn groups_naming_another_who(input: &[Input]) -> (usize, usize) {
+        input
+            .iter()
+            .filter_map(|i| match &i.cmd {
+                Command::Group { who, .. } => Some(i32::from(*who) != i.who),
+                _ => None,
+            })
+            .fold((0, 0), |(other, all), o| (other + usize::from(o), all + 1))
+    }
+
+    /// **The groups audit's wrong-`who` marker, asked of the disk** (the
+    /// pass of 2026-11-30, DECISIONS 166 §3; `docs/GROUPS.md` §6.1, parked
+    /// 4880b). `process_group@0094a0c0` leaves the selection and every
+    /// table alone on a package whose `group` names a leader other than its
+    /// player's (listing `94a1f3`–`94a20b`); [`Stream::one`] writes
+    /// `selection[slot]` before that test. The rule's reach is every such
+    /// command on disk, over the recordings the corpus reads and the files
+    /// minted and held out under `~/ron-golden/recordings`: none. A file
+    /// that arrives with one turns this red, and that is the day the
+    /// selection write moves under the test.
+    #[test]
+    fn no_group_on_disk_names_another_who() {
+        let g = |who: i8, leader: i32| Input {
+            frame: 0,
+            play: 0,
+            who: leader,
+            cmd: Command::Group {
+                who,
+                objects: vec![1],
+            },
+        };
+        assert_eq!(
+            groups_naming_another_who(&[g(0, 0), g(1, 0), g(3, 3)]),
+            (1, 3),
+            "the counter counts a group under another leader"
+        );
+        let mut files = crate::recgame::tests::recordings_on_disk();
+        let home = std::env::var("HOME").unwrap_or_default();
+        if let Ok(dir) = std::fs::read_dir(format!("{home}/ron-golden/recordings")) {
+            files.extend(dir.filter_map(|e| {
+                let p = e.ok()?.path();
+                (p.extension()? == "rcx").then(|| p.display().to_string())
+            }));
+        }
+        if files.is_empty() {
+            eprintln!("skipping: no .rcx on disk (set RON_RECGAME_DIR / RON_INSTALL)");
+            return;
+        }
+        let (mut other, mut all, mut read) = (0, 0, 0);
+        for f in &files {
+            let Ok(r) = crate::recgame::read(f) else {
+                eprintln!("GROUPS WHO: unread {f}");
+                continue;
+            };
+            let (o, a) = groups_naming_another_who(&input(&r));
+            if o != 0 {
+                eprintln!("GROUPS WHO: {f}: {o} of {a} name another leader");
+            }
+            other += o;
+            all += a;
+            read += 1;
+        }
+        eprintln!(
+            "GROUPS WHO: {other} of {all} groups name another leader, over {read} of {} files",
+            files.len()
+        );
+        assert!(all > 0, "the corpus holds a group command");
+        assert_eq!(
+            other, 0,
+            "a group on disk names a leader other than its player's"
+        );
+    }
 }

@@ -1,7 +1,7 @@
-# Every rondata release test timed alone, 2026-11-29, tools/suite_timings.py (tree 2bb2b54a).
+# Every rondata release test timed alone, 2026-11-30, tools/suite_timings.py (tree afb3a895).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 7,244 s over 2823 tests; --stale-only merged. Top 10 = 1489 s, top 30 = 2295, top 100 = 2963; 1176 tests under 1 s.
-# By module: held_out 1398 s / 211 tests, mapgen 687 s / 133 tests, sample 512 s / 49 tests, golden 363 s / 346 tests, audit 321 s / 124 tests.
+# Sum 7,272 s over 2829 tests; --stale-only merged. Top 10 = 1489 s, top 30 = 2295, top 100 = 2977; 1180 tests under 1 s.
+# By module: held_out 1426 s / 214 tests, mapgen 687 s / 133 tests, sample 512 s / 49 tests, golden 363 s / 346 tests, audit 321 s / 124 tests.
 216.02	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 211.47	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
 199.71	diff::held_out::tests::the_held_out_games_score_as_pinned
@@ -33,6 +33,7 @@
 19.05	mapgen::tests::east_indies_s_heights_are_the_start_dump_s_grid
 19.01	mapgen::tests::east_indies_s_heights_at_894_are_the_start_dump_s_grid
 15.43	diff::sample::tests::the_sample_s_ranges_to_4130_name_each_first_parting
+15.41	diff::held_out::tests::row_93_s_dead_fort_keeps_its_region_s_count_on_run1799_s_ranges
 14.60	diff::greek_classical_pair::greek_classical_pair_run1214_s_word_frame_is_widened_whole
 14.43	diff::sample::tests::the_sample_walks_to_its_word
 14.19	diff::sample::tests::the_sample_s_ranges_from_10001_to_11500_name_each_first_parting
@@ -45,6 +46,7 @@
 13.05	diff::sample::tests::the_sample_s_ranges_to_4500_name_each_first_parting
 12.98	diff::greek_classical_pair::greek_classical_pair_the_long_s_stride_walks_back_from_7865
 12.73	diff::unit::tests::the_suspend_s_stamp_is_a_48_grid_manhattan_on_every_capture
+12.42	diff::held_out::tests::row_93_s_kremlin_spy_gives_its_population_back_on_its_close_on_run1799_s_ranges
 12.26	diff::audit::persian_classical_pair_corrections_change_nothing
 12.05	diff::held_out::tests::row_93_s_regrown_infantry_takes_the_captain_s_attrition_mark_on_run1799_s_ranges
 11.18	diff::held_out::tests::row_93_s_nation_state_costs_half_the_food_under_versailles_on_run1799_s_ranges
@@ -2183,6 +2185,7 @@
 0.36	diff::german_ancient_pair::german_ancient_pair_captures_say_their_lobby
 0.36	diff::minted::the_right_pressed_minted_packages_round_trip
 0.36	diff::egyptian_modern_pair::egyptian_modern_pair_captures_say_their_lobby
+0.35	input::tests::no_group_on_disk_names_another_who
 0.35	diff::bantu_medieval_pair::bantu_medieval_pair_captures_say_their_lobby
 0.35	diff::setup::tests::run11_s_checksum_trace_pins_the_setup_stream
 0.35	diff::egyptian_gunpowder_pair::egyptian_gunpowder_pair_captures_say_their_lobby
@@ -2745,6 +2748,9 @@
 0.01	checksum::fields::tests::an_ammo_range_parts_on_its_named_word
 0.01	checksum::playback::window::tests::the_pairing_names_a_side_s_own_range_and_a_parted_one
 0.01	rules_section::tests::the_marker_strings_hash_as_internal_strings_says
+0.01	diff::held_out::tests::a_battery_past_its_trigger_has_its_successor_in_the_queue
+0.01	input::tests::a_move_on_a_selection_led_by_a_building_moves_no_unit
+0.01	input::tests::the_short_form_drops_a_uid_from_0x8000_up
 0.00	gamelog::tests::scalar_reads_keep_first_values_and_record_the_requested_names
 0.00	diff::held_out::tests::the_seventh_s_files_are_minted
 0.00	diff::held_out::tests::the_handoff_s_open_parity_held_out_lines_are_the_pinned_scores

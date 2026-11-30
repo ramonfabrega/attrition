@@ -23210,3 +23210,58 @@ client's seat reads when the original offers each, and shows a box
 only then.
 
 **DECISIONS 165.** `docs/audit/2026-11-29-fable-pass-ledger.md`.
+
+## 2026-11-30 — the pass: the orders were proved by a counter the headline stopped using, and nobody had selected a Citizen (Fable 5.2, steering)
+
+The seating the last pass made was to be scored by the games whole
+among three. One came whole: row 93, in the two landings its seat was
+given, and the sixth battery closed with it. Row 88 went from 5,876
+states short to nine, and what is left of it is one unit that takes 97
+damage where the original's takes 98. The sample moved 646 states in
+five landings, each a rule about a defeated player and what his captor
+and his allies inherit. Twelve row landings
+bought 7,013 states, and the headline reads 61 of 63.
+
+The ledger of ratified readings went empty in five landings. Eighteen
+rows built, fourteen of them red first against the original's own
+function on a packet. None moved a game. That is worth writing down
+plainly, because the handoff that reached the pass said two seats had
+nothing in the order, and the reflex is to find more readings.
+
+There were three scores open on disk instead, and the pass had walked
+past all three for days. The eighth battery was named on 2026-11-23
+with a trigger, the seventh at four games of eight. The seventh has
+read four or more at every pass since 2026-11-25. Eight passes wrote
+the number into the tracks' paragraph and none took the battery or said
+why not. It is booked now, and a guard fails the build when a battery
+passes its trigger with no item in the queue.
+
+The second was the orders. Step 4 minted a file for every order a
+person gives and the original played each one in lockstep with our
+walk. Lockstep, there, meant the random draws and the dump's records.
+The project stopped trusting draws for rules on 2026-11-13, when the
+headline became the twelve state checksums, and nobody went back over
+those twenty-seven files. The pass took one of them with the checksum
+hook, the file whose last order is an unqueue. It parts on the units
+line on state 6705 and never rejoins. A second take with the line's ranges named it: the
+original's Scout carries a follow order in its record and ours carries
+none. The orders track read
+whole for two weeks on a counter that could not have seen it.
+
+The third is the packets' lines, 85 of 1,053 still parting, unseated
+since the rows took every seat.
+
+The client was the other question. Two passes had drawn the window
+with the capital selected, set it beside the photograph and written
+that it was close. It is: the tranche took the nine plain boxes off and
+the HUD's mask is within one percent. This pass selected a Citizen.
+The art's panel is an empty red bar and eleven rows of plain text lie
+across the minimap. A Scout is offered a Farm. A person selects a
+Citizen before anything else, and the two looks before this one could
+not have shown it, because they drew the one selection the photograph
+holds.
+
+Both findings have the same shape. A check was run where the oracle
+already stood, it read whole, and the reading was taken for the track.
+
+**DECISIONS 166.** `docs/audit/2026-11-30-fable-pass-orders.md`.

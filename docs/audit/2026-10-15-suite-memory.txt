@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-11-29, tools/suite_timings.py (tree 2bb2b54a).
+# Every rondata release test's peak resident set alone, 2026-11-30, tools/suite_timings.py (tree afb3a895).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5304	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 3662	diff::start::tests::every_lobby_s_start_built_from_its_choices
@@ -2095,6 +2095,7 @@
 72	diff::shutdown::tests::the_closing_dump_lags_one_tick_on_one_unit
 72	diff::held_out::tests::row_88_s_carrack_round_forgets_its_dead_target_where_it_sticks_on_run1846_s_ranges
 72	diff::held_out::tests::row_93_s_infantry_takes_the_number_a_regrown_figure_freed_on_run1799_s_ranges
+72	diff::held_out::tests::row_93_s_kremlin_spy_gives_its_population_back_on_its_close_on_run1799_s_ranges
 71	diff::held_out::tests::row_93_s_nation_state_costs_half_the_food_under_versailles_on_run1799_s_ranges
 71	diff::held_out::tests::row_93_s_flak_dies_by_a_sniper_with_the_sabotage_s_death_on_run1799_s_ranges
 71	diff::held_out::tests::row_93_s_scholar_seated_on_its_university_paints_its_disc_on_run1799_s_ranges
@@ -2105,6 +2106,7 @@
 71	diff::held_out::tests::row_28_s_round_at_the_capital_on_run1820_s_ranges
 71	diff::held_out::tests::row_133_s_general_bleeds_on_hostile_ground_on_run1797
 71	diff::held_out::tests::row_93_s_howitzer_takes_its_new_attack_with_an_empty_path_on_run1799_s_ranges
+71	diff::held_out::tests::row_93_s_dead_fort_keeps_its_region_s_count_on_run1799_s_ranges
 70	diff::held_out::tests::row_93_s_new_library_takes_the_first_s_queue_on_run1799_s_ranges
 70	diff::held_out::tests::row_133_s_wonder_site_counts_a_rival_s_running_clock_on_run1797
 70	diff::held_out::tests::row_93_s_followers_take_their_captain_s_head_attack_on_run1799_s_ranges
@@ -2360,6 +2362,7 @@
 14	blind::tests::what_only_the_dll_enters_is_off_the_list_and_unreferenced
 14	blind::tests::the_pointed_at_rows_are_never_called
 14	input::tests::every_recorded_pause_holds_its_frame
+14	input::tests::no_group_on_disk_names_another_who
 13	recgame::tests::a_recording_cut_before_finalize_keeps_its_partial_record
 13	recgame::tests::every_recording_on_disk_round_trips_byte_for_byte
 13	capture::indexed::observations::persistent::tests::streamed_observations_preserve_every_field_and_duplicate_order
@@ -2439,6 +2442,7 @@
 7	diff::floors::tests::a_golden_widening_s_window_reaches_its_trace_s_end
 7	diff::third_pair::replay::full_state_audit_accepts_only_future_inputs_and_rejects_value_changes
 7	artdata::tests::the_fog_ramp_is_the_tileset_s
+7	input::tests::a_move_on_a_selection_led_by_a_building_moves_no_unit
 6	diff::harness::prefix::tests::the_overlap_checkpoint_keeps_the_earlier_start_and_group_boundary
 6	diff::oracle::the_schema_key_moves_on_the_parser_and_the_codec_only
 6	diff::oracle::gc::a_failed_removal_is_recorded_and_the_sweep_goes_on
@@ -2458,6 +2462,8 @@
 6	golden::tests::every_chapter_stages_what_it_says_it_stages
 6	golden::tests::an_issuer_line_naming_a_missing_object_is_refused_whole
 6	artdata::tests::the_minimap_colours_are_read
+6	input::tests::the_short_form_drops_a_uid_from_0x8000_up
+5	diff::held_out::tests::a_battery_past_its_trigger_has_its_successor_in_the_queue
 5	diff::held_out::tests::the_handoff_s_unseated_rows_stand_in_the_seats_order
 5	diff::held_out::tests::a_row_one_line_from_whole_is_read_first_and_the_rest_by_states_short
 5	diff::held_out::tests::a_held_pin_fails_on_its_whole_lines_and_first_parting_alone

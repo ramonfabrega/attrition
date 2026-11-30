@@ -73,23 +73,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **save and replay** | a game saved as seed plus orders, replayable here and written back into the original's recorded-game container | a saved game replays to the same hash; the original replays one of ours | the diff suite; the original on the capture lane | **step 3 stands** (`Recording:`): every recording on disk round-trips, and the original plays our order-free file for 24,000 of 24,000 frames (4058, run1560) |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-11-25, are in their records under `docs/audit/` and in entries 152 to 157.
-
-**At the pass of 2026-11-25, second** (entry 158): **checksum** — parity 52 of 63 (the seventh's row 148 whole, item 4637); the sample
-parts first on units 10653, draws 11488; parity held out 8, 8, 8, 8, 6, 4 and 4 of 8 now; sixteen row landings bought 3,308 states, each a
-build that moved its row (rows 133, 88 and 93 to 3620, 3717 and 3524), and the eleven open games stand 59,253 states short of their ends;
-a row's take runs to its last state and is taken once (row 88 took six windows for six words); the pivot's seam, 65 states past row 133's
-parting, takes a seat (item 4656) beside rows 93 and 133 (items 4692, 4691); the packets' lines 959 of 1,053; **orders** — whole by its
-counters; **renderer** — the trees past sight, the plates and the road pieces under them drawn on run1814b (items 4670 to 4687), and the
-still reads as the photograph outside the HUD; the client's seat takes run1559b's picks (item 4690), then the city's name plate (item 4694).
-
-**At the pass of 2026-11-26** (entry 159): **checksum** — parity 52 of 63, unmoved; the sample parts first on units 15666, draws 15909
-(the settlement of 2026-11-26, Astra's branch); parity held out 8, 8, 8, 8, 6, 4 and 4 of 8 now; thirteen row landings bought 959 states
-on three rows that part between 3500 and 4300 (rows 93, 133 and 83 to 4288, 3739 and 3792), and the eleven open games stand 53,280 states
-short; a ranges take is refused by its runner on its raw peak above 30 GB free, the clause of 60 withdrawn, and rows 53, 88 and 133 take
-the seats in the guard's order (items 4671, 4693, 4735); a booking's queue edit is one command; the packets' lines 959 of 1,053;
-**orders** — whole by its counters; **renderer** — the HUD's own art on run1814b, the bar's left window, its clock and slots and the
-minimap's frame (items 4694 to 4731); the client's seat takes the top bar, then the selected panel (items 4737, 4738).
+Earlier passes' paragraphs, 2026-11-22 to 2026-11-26, are in their records under `docs/audit/` and in entries 152 to 159.
 
 **At the pass of 2026-11-27** (entry 160): **checksum** — parity 52 of 63, unmoved; the sample as it stood; parity held out 8, 8, 8, 8,
 6, 4 and 4 of 8 now; thirteen row landings bought 2,945 states (rows 53, 88, 133 and 83 to 5275, 4568, 4059 and 4007), 433 of them on a
@@ -149,6 +133,18 @@ seats after it; the packets' lines 968 of 1,053; **orders** — whole by its cou
 run1814b and its five cells take the press (items 4844, 4845), the clock re-pinned to 30 ms for a lobby's fog; the pass drew the
 binary's still again: nine plain boxes stand where the photograph has none, and the client's seat takes their predicates from the
 original's own option builders (item 4864), then the fog's plane and the clock (item 4866).
+
+**At the pass of 2026-11-30** (entry 166): **checksum** — parity 61 of 63, the sixth's row 93 whole in two landings and the sixth
+closed (items 4861, 4869); the sample parts first on units 18784, draws 18783; parity held out 8, 8, 8, 8, 8, 8 and 7 of 8 now; twelve
+row landings bought 7,013 states (row 88 to 11992), and the two open games stand 2,270 states short, row 88 nine of them on one byte of
+one unit's damage; each keeps its seat (items 4882, 4881); the readings' ledger is empty, eighteen rows built in five landings that moved
+no game; the orders' files, played in lockstep by draws, were never scored on the twelve lines, and the ledger's seat scores them (item
+4884); the packets' lines, 968 of 1,053, take the seat row 88 frees (item 4885); the eighth battery, eight passes past its trigger, is
+booked with its human (item 4886), and a guard holds a battery past its trigger to an item in the queue; **orders** — whole by its
+counters, which are draws and dump records: item 4884 reads them on state; **renderer** — the nine boxes off the capital's frame and the
+HUD's mask at 367,470 of 370,292 on run1814b (items 4864, 4868), the clock's p99 at 22 ms (item 4866); the pass drew four selections
+more than the photograph's: a unit's leaves the art's panel empty and lays the plain HUD's rows over the minimap, and the client's seat
+takes a unit's selection, its photograph first (item 4883).
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

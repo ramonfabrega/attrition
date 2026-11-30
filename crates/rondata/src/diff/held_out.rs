@@ -15763,6 +15763,63 @@ pub(crate) mod tests {
             out.join("\n")
         );
     }
+
+    /// The batteries' ordinals, as their labels and the queue's items
+    /// spell them.
+    const ORDINALS: [&str; 10] = [
+        "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth",
+        "tenth",
+    ];
+
+    /// The rows whole in the newest battery at which the next is taken
+    /// (`docs/LOOP.md`, "The lanes"; DECISIONS 151 §6, 153 §6, 155 §2).
+    const SUCCESSOR_AT: usize = 4;
+
+    /// The next battery's ordinal, when the newest reads [`SUCCESSOR_AT`]
+    /// rows whole and `queue` holds no item titled for it.
+    fn successor_owed(batteries: &[&Battery], queue: &str) -> Option<&'static str> {
+        let newest = batteries.last()?;
+        let next = ORDINALS.get(batteries.len())?;
+        let booked = queue
+            .lines()
+            .any(|l| l.contains(&format!(". **Parity held out, {next}")));
+        (newest.whole_now() >= SUCCESSOR_AT && !booked).then_some(*next)
+    }
+
+    /// **A battery past its trigger has its successor in the queue** (the
+    /// pass of 2026-11-30, DECISIONS 166 §4). Each battery names the next
+    /// and the count of its own rows whole that takes it. The eighth was
+    /// named with its trigger at 4 (DECISIONS 155 §2), the seventh read 4
+    /// of 8 or more at eight passes, and no pass took it or wrote why:
+    /// the trigger was a clause, and a seat stood free beside it. While the
+    /// newest battery in [`BATTERIES`] reads [`SUCCESSOR_AT`] rows whole,
+    /// the queue holds an item titled `Parity held out, <the next ordinal>`;
+    /// the item leaves when its declaration adds the battery here.
+    #[test]
+    fn a_battery_past_its_trigger_has_its_successor_in_the_queue() {
+        assert_eq!(successor_owed(&[&FIRST], ""), Some("second"));
+        assert_eq!(
+            successor_owed(
+                &[&FIRST],
+                "4413. **Parity held out, second: declared** (a rules item)"
+            ),
+            None
+        );
+        assert_eq!(
+            successor_owed(&[&FIRST], "the second battery, in prose"),
+            Some("second"),
+            "a mention is not an item"
+        );
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/QUEUE.md");
+        let q = std::fs::read_to_string(path).expect("docs/QUEUE.md");
+        let owed = successor_owed(BATTERIES, &q);
+        assert!(
+            owed.is_none(),
+            "the newest battery reads {SUCCESSOR_AT} rows whole or more and docs/QUEUE.md books no \
+             item titled `Parity held out, {}`: the next battery's declaration is owed",
+            owed.unwrap_or("")
+        );
+    }
 }
 
 /// **The eight, as declared** (item 4413, before any take): rows 0, 20, …,

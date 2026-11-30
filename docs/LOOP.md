@@ -577,7 +577,9 @@ five before stop on 6,000, its human scripted (DECISIONS 152 §4: the
 sample parts past the end of every held-out game; Ramon, 2026-11-22);
 the seventh (rows 8 to 148) when the sixth reads 4 of 8 (DECISIONS 153
 §6), its human ordering through the game (154 §7; item 4600); the
-eighth (rows 18 to 158) when the seventh reads 4 of 8 (DECISIONS 155 §2). **The seats go by states short of the end** (DECISIONS 163 §2; by first parting before it, 153 §2): a game one
+eighth (rows 18 to 158) when the seventh reads 4 of 8 (DECISIONS 155 §2). **A battery past its trigger has its
+successor's item in the queue, and a guard holds it there** (`a_battery_past_its_trigger_has_its_successor_in_the_queue`,
+DECISIONS 166 §4: the seventh read 4 of 8 or more at eight passes from 2026-11-25 and the eighth was neither taken nor refused). **The seats go by states short of the end** (DECISIONS 163 §2; by first parting before it, 153 §2): a game one
 line or one field from whole first, then the game with the fewest states
 between its first parting and its last state, the sample outside the order and seated by a pass (on the chain's seat
 to 2026-11-29; DECISIONS 164 §2 gave that seat to a third row and the sample the first seat a row frees). **A pass
@@ -611,7 +613,12 @@ takes the readings' ledger, a family an item** (DECISIONS 165 §4): the
 driver mints it from `python3 tools/ledger.py`'s print, scored by
 `ledger.py --count`, each row built red first against the original's
 own function under `tools/emu/callfn.py` or a capture the row names,
-and struck in the journal's words. **A script of several takes waits on each**
+and struck in the journal's words. **With the ledger empty it takes a
+score that stands open on disk, named by a pass** (DECISIONS 166 §4): a
+file the original has played that no state score has read, then the
+packets' lines. The ledger's eighteen rows went in five landings, two
+seats stood with nothing in the order, and the orders' own files had
+never been scored on the twelve lines. **A script of several takes waits on each**
 with `waitrun.sh`, which gives a launch 120 seconds to show its runner
 (DECISIONS 153 §7: run1794's waiter exited before the runner existed,
 and run1795 played beside it). **A battery is spent when a row
@@ -658,7 +665,11 @@ act and a landing on a term the ledger had held ratified for a day),
 builds the loop's tools and guards, and rewrites the queue and the loop's
 own clauses in this file — one commit a person can revert. Its first acts (the figures earlier passes
 read are in `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired
-2026-11-14: the pass's first acts, the figures"):
+2026-11-14: the pass's first acts, the figures"). **Acts 1, 2, 3, 7, 9
+and 10 are one script**, `zsh tools/pass_acts.sh <pass dir> "<the pass's
+name>" [--clean-under GB]`, backgrounded, the open rows in `<pass
+dir>/rows.tsv` and the summary in its `acts.log` (DECISIONS 166 §6: three
+passes each wrote it in a job directory and lost it with the job):
 
 1. **The archives' compression, backgrounded** — `python3
    tools/archive_compress.py`, which splits, compresses one tree at a
@@ -798,7 +809,12 @@ names the client's word draws the binary's own still with a selection**
 empty), which carries the HUD the window's draw composes, beside the
 still the rows score (DECISIONS 164 §3: three passes wrote that `--still`
 drew no HUD, and the draw a person gets had the debug lines and the plain
-HUD's text boxes over the art under rows that read whole).
+HUD's text boxes over the art under rows that read whole), **and it draws
+more than the selection the photograph holds**: a Citizen, a military
+unit, a box of several and a building that is not the capital (`--select
+1`, `0`, `0,1,2,3`, `2001` on the harness's lobby; DECISIONS 166 §5: two
+passes drew the capital alone and wrote that the window was close, while
+a Citizen's selection laid the plain HUD's rows over the minimap).
 
 Launch a fan-out in waves, not whole; readers write to durable storage from
 their first finding; verify which model actually ran from the transcript,
