@@ -673,6 +673,36 @@ impl Sim {
         }
     }
 
+    /// **A Kremlin spy's close gives its population back**
+    /// (`Unit::close@0060ee50:80`..`:96`; item 4861, `docs/RECGAME.md`
+    /// §13.3). [`Sim::kremlin_spy`] trains the spy with no population
+    /// (`control -= pop` beside the train), and the close evens that out
+    /// ahead of the general count: for an owner below 8, a unit whose type
+    /// id is `SPY` (`0x3a`, the type itself, `UnitType +4`), whose
+    /// `unit_masks2 & 0x400` is set and whose `unit_masks & 1` (the decoy
+    /// bit) is clear adds its type's `control_cost` (`+0x2f0`) back to
+    /// `control`. The add is outside the `has_wonder(0x21a)` test that
+    /// raises the due flag ([`Sim::kremlin_spy_closed`]): a spy whose
+    /// Kremlin has fallen still pays nothing. The general count at
+    /// `0060f3db` then takes the pop off, so `control` nets to zero and
+    /// `active` falls by one. Row 93's who=1 lost its Kremlin spy on 11501:
+    /// `active` 119 → 118 on both sides, `control` 126 → 125 in ours alone.
+    pub(crate) fn kremlin_spy_pop_returned(&mut self, u: usize) {
+        let who = self.units[u].owner as usize;
+        if who >= 8 || who >= self.roster.muster.len() {
+            return;
+        }
+        let x = &self.units[u];
+        let Some(ty) = x.ty else { return };
+        if self.tables.unit_types[ty].tree != Some(0x3a)
+            || x.unit_masks2 & crate::combat::umask2::KREMLIN_SPY == 0
+            || x.decoy
+        {
+            return;
+        }
+        self.roster.muster[who].control += self.tables.unit_types[ty].price.pop;
+    }
+
     /// **The Terra Cotta Army's soldier** — `Build::process@0061edf0:384`..
     /// `0061f733`, the arm after the Persian caravan. A building whose type
     /// is `TERRACOTTA` (`0x211`) counts its `recharging` (`BuildData +0x7a`)

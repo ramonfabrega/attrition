@@ -2432,3 +2432,60 @@ fn find_target_s_level_arm_compares_the_leaders_scores() {
         "the level arm is refused"
     );
 }
+
+/// **The army's assimilation test is `race != who`, never the `0x100` bit**
+/// (ledger A-9, item 4863, `docs/RECGAME.md` §14.4).
+/// `Army::do_marching@006f3df0` keeps an own, unattacked city centre less
+/// than three quarters damaged only while `CityData::is_unassimilated@00738030`
+/// answers 1, and that is `BuildData::is_unassimilated@0062d470` on the
+/// centre: the city's `race` (`+0x5f`) against the building's owner.
+/// `Army::find_target`'s three readers (`:246`, `:595`, `:684`) call the same
+/// predicate. Row 88's who=2 army 6 holds its own city 7 (centre `2/2041`,
+/// damage 700 of 1320) on its 6124 tick with `race` 2 and the bit still set:
+/// the original retargets (`find_target`'s fourteen draws), and this crate
+/// read the bit and kept it. Both directions: the bit set on an assimilated
+/// city retargets, and the bit clear on a city of another race keeps it.
+#[test]
+fn an_army_s_own_city_is_unassimilated_by_its_race_not_the_flag_bit() {
+    use crate::ai::army::target_gate::SimGate;
+    use crate::ai::army::target_score::TargetScoreView;
+
+    let held = |bit: bool, race: Player| {
+        let (mut sim, c) = sim_with_city();
+        let t = soldier_type(&mut sim);
+        let b = sim.cities.cities[c].building;
+        sim.buildings[b].city = Some(c);
+        sim.buildings[b].hits = 1320;
+        sim.buildings[b].health = 620;
+        sim.buildings[b].combat = Some(crate::combat::Profile::default());
+        sim.cities.cities[c].unassimilated = bit;
+        sim.cities.cities[c].race = Some(race);
+        let slot = sim.init_army(1, Some(c));
+        let u = put(&mut sim, 1, t, Pos::new(0x2000, 0x2000));
+        sim.army_add_unit(1, slot, u);
+        sim.ai.armies[1].list[slot].target = Some(Obj::Building(b));
+        sim.ai.armies[1].list[slot].status = status::MARCHING;
+        let gate = SimGate {
+            sim: &mut sim,
+            who: 1,
+            slot,
+        }
+        .unassimilated(1, 0);
+        // The witness is the capture's: a retarget runs `find_target`, which
+        // draws its coin and a score per city (here it takes the damaged
+        // city back); a kept target marches on and draws nothing.
+        let seed = sim.rng.seed;
+        sim.do_marching(1, slot);
+        (sim.rng.seed != seed, gate)
+    };
+    assert_eq!(
+        held(true, 1),
+        (true, false),
+        "race 1 on who=1's city: assimilated, the 0x100 bit notwithstanding, so retargeted"
+    );
+    assert_eq!(
+        held(false, 0),
+        (false, true),
+        "race 0 on who=1's city: unassimilated with the bit clear, so kept"
+    );
+}

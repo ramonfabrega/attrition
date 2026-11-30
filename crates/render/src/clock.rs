@@ -208,12 +208,23 @@ impl Ceilings {
 /// p99 with the fog 27.62, 23.51, 21.41, 22.86 ms; the fog forced off
 /// 22.70, 19.06, 23.31, 18.23 ms. Peak 292 to 321 MiB against 277 to
 /// 289. p99 20 → 30 ms, peak 320 → 352 MiB.
+///
+/// **Lowered by item 4866: the plane reads the viewer's arms once**
+/// (`Sim::observe_fog`, `docs/RENDERER.md` §6.28). A read on run1814b's
+/// frame 3294 fell from 3,180 to 50 µs. Four rounds on the clock's own command,
+/// the tip, the fog forced off and the hoist interleaved, at load 6.4 to
+/// 15.4 on 16 cores: `scene` mean 5.80, 2.69 and 2.93 ms; frame mean
+/// 19.50, 15.55 and 16.15 ms. The hoist's p99 was 18.04, 20.18 and 18.91 ms,
+/// plus one stall at 48.62 (load 8.62). The tip's p99 was 22.59 to 22.71
+/// (60.57 at load 13.48) and the fog off 17.52 to 19.11. Peaks were
+/// 286 to 321 MiB, against 288 to 316 on the tip: memory did not move.
+/// p99 30 → 22 ms; peak stays 352 MiB.
 pub const CLOCK: Ceilings = Ceilings {
     game: "GreatLakes lobby",
     from_frame: 0,
     frames: 600,
     frame_zero_ms: 1500,
-    p99_frame_us: 30_000,
+    p99_frame_us: 22_000,
     slowest_frame_us: 400_000,
     slowest_at: 1,
     slowest_cause: "first sight",

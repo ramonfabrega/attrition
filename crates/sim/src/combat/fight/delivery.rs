@@ -1546,6 +1546,7 @@ impl Sim {
         // `leader_flags |= 0x800000`, the score's units bit
         // (`docs/LEADERS.md` §18.2).
         self.score_units_dirty(self.units[i].owner);
+        self.kremlin_spy_pop_returned(i);
         self.gov_hero_closed(i);
         // `Unit::close@0060ee50:157-170`, ahead of the count and ungated by
         // the squad: an American Barracks unit that is not a scout raises

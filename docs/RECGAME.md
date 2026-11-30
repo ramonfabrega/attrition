@@ -1982,7 +1982,7 @@ Whole by 4616 (parted on 7675). run1788 holds sums (item 4579).
 
 ### 13.3 Row 93
 
-2686 → 2965 by 4590 → … → 10819 by 4843 (units, guys, world) → 11158 by 4847 and its merge (units, builds, ammo, guys, leaders) → 11454 by 4854 (units) → 11501 by 4858 (leaders; ATTRITION "The cadence"), open (ORDERS §6.9.2; COMBAT §96, §59.2, §95, §94, §93, §92, §68.1, §47.2; COLLISION §25.1, §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
+2686 → 2965 by 4590 → … → 10819 by 4843 (units, guys, world) → 11158 by 4847 and its merge (units, builds, ammo, guys, leaders) → 11454 by 4854 (units) → 11501 by 4858 (leaders; ATTRITION "The cadence") → 11712 by 4861 (leaders; AI §188), open (ORDERS §6.9.2; COMBAT §96, §59.2, §95, §94, §93, §92, §68.1, §47.2; COLLISION §25.1, §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
 
 ### 13.4 Row 113
 
@@ -2113,7 +2113,7 @@ Whole, 12,001 states (4824; older: 4820, 4815, 4806, 4802, 4794, 4791, 4615, 475
 
 ### 14.4 Row 88
 
-Open: 6125 (items 4856, 4860). run1846 is the row's whole take, every line but walls to 12,000; run1808
+Open: 7236 (item 4863). run1846 is the row's whole take, every line but walls to 12,000; run1808
 holds sums. Stories: journals.
 
 **Item 4614**, diff-backed by run1815's ranges:

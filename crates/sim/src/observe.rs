@@ -1019,7 +1019,82 @@ impl Sim {
     /// 13,336 / 727 / 127 / 210 on frame 3294, and this plane is it cell
     /// for cell (`client::minimap::fog`'s test). It is a read: the twelve
     /// checksum lines' walk never calls it.
+    ///
+    /// **The viewer's arms are read once, not on every cell** (item 4866;
+    /// `docs/RENDERER.md` §6.28): `who > 7`, `reveal_map`,
+    /// [`Sim::sees_every_unit`] (a walk of every unit),
+    /// [`Sim::sees_every_cell_bit`], the territory bonus and both ally
+    /// masks belong to `p`, and `was_seen`'s territory shortcut to a cell's
+    /// `(owner, region)`, whose two building walks are taken once a pair.
+    /// The cell's own tests keep the three predicates' order. The plane is
+    /// [`Sim::observe_fog_per_cell`]'s, the three predicates called on
+    /// every cell, on a lobby's frame 0 and on a walked frame, for every
+    /// slot (`client::minimap::fog`'s test).
     pub fn observe_fog(&self, p: Player) -> Option<Vec<u8>> {
+        let w = &self.world;
+        if !w.has_fog() {
+            return None;
+        }
+        let (fw, fh) = (w.fog_xs(), w.fog_ys());
+        // `is_seen`'s first two arms, and `was_really_seen`'s and
+        // `was_seen`'s with them: every cell lit.
+        if p > 7 || self.ai.lobby.reveal_map == 3 || self.sees_every_unit(p) {
+            return Some(vec![fog::VISIBLE; (fw * fh) as usize]);
+        }
+        // `was_seen`'s last arm indexes the leader's census unguarded; a
+        // slot without one keeps the three predicates as they stand.
+        let Some(census) = self.ai.ai.get(p as usize).map(|a| &a.census) else {
+            return self.observe_fog_per_cell(p);
+        };
+        let territory_reveal =
+            self.holds_bonus(p, self.tables.tech_tree.roles.territory_reveal_preq);
+        let now_mask = self.stored_ally_mask(p);
+        // `was_really_seen`'s mask, and `was_seen`'s fast arm and last arm
+        // read `seen2` against the same one: a cell `was_really_seen`
+        // refused, they refuse too.
+        let seen2_mask = census.ally_mask | (1 << p);
+        let every_cell = self.ai.lobby.reveal_map > 1 || self.sees_every_cell_bit(p);
+        let mut held = std::collections::BTreeMap::new();
+        let mut shortcut = |o: Player, r: u16| {
+            *held
+                .entry((o, r))
+                .or_insert_with(|| self.leader_reg_cities(o, r) != 0 || self.reg_forts(o, r) != 0)
+        };
+        let mut plane = Vec::with_capacity((fw * fh) as usize);
+        for fy in 0..fh {
+            for fx in 0..fw {
+                let cell = crate::Cell::new(fx >> 1, fy >> 1);
+                let ally = match w.owner(cell) {
+                    Owner::Player(o) if self.is_ally(p, o) => Some(o),
+                    _ => None,
+                };
+                let level = if (territory_reveal && ally.is_some())
+                    || w.seen(fx, fy).is_none_or(|bits| bits & now_mask != 0)
+                {
+                    fog::VISIBLE
+                } else if w
+                    .seen2(fx, fy)
+                    .is_none_or(|bits| u32::from(bits) & seen2_mask != 0)
+                {
+                    fog::EXPLORED
+                } else if every_cell
+                    || ally.is_some_and(|o| w.region_of(cell).is_some_and(|r| shortcut(o, r)))
+                {
+                    fog::REGION
+                } else {
+                    fog::UNSEEN
+                };
+                plane.push(level);
+            }
+        }
+        Some(plane)
+    }
+
+    /// **[`Sim::observe_fog`] as the three predicates answer it on every
+    /// cell** — the reference its plane is tested against (item 4866), and
+    /// its answer for a slot with no leader census. About 3 ms a frame on
+    /// Great Lakes against the plane's fraction of it (item 4844's A/B).
+    pub fn observe_fog_per_cell(&self, p: Player) -> Option<Vec<u8>> {
         let w = &self.world;
         if !w.has_fog() {
             return None;

@@ -255,6 +255,69 @@ pub(crate) mod tests {
         assert_eq!(parted, 0, "cell for cell");
     }
 
+    /// **The plane with the viewer's arms hoisted is the per-cell loop's**
+    /// (item 4866; `docs/RENDERER.md` §6.28): [`sim::Sim::observe_fog`]
+    /// against [`sim::Sim::observe_fog_per_cell`], the three predicates on
+    /// every cell, for every leader's slot and gaia, on the harness's lobby at frame
+    /// 0 and walked to run1814b's frame 3294, where slot 0's plane holds all
+    /// four levels. Seen red: the territory shortcut's `REGION` answered
+    /// `UNSEEN`, 727 cells parted for slot 0 on frame 0.
+    #[test]
+    fn the_hoisted_plane_is_the_per_cell_loop_s() {
+        let mut r = match crate::input::tests::lobby() {
+            Ok(r) => r,
+            Err(e) => {
+                println!("skipping: {e}");
+                return;
+            }
+        };
+        let mut levels = [0usize; 4];
+        for frame in [0, 3294] {
+            r.run_to(frame, None, |_| {});
+            // Every slot with a leader, and gaia; a slot without one has no
+            // census for `was_seen`'s last arm to read.
+            let slots = r.sim().ai.ai.len() as u8;
+            for who in (0..slots).chain([8]) {
+                let hoisted = r.sim().observe_fog(who).expect("a fog grid");
+                let per_cell = r.sim().observe_fog_per_cell(who).expect("a fog grid");
+                let parted = hoisted
+                    .iter()
+                    .zip(&per_cell)
+                    .filter(|(a, b)| a != b)
+                    .count();
+                assert_eq!(
+                    (hoisted.len(), parted),
+                    (14_400, 0),
+                    "slot {who} on frame {frame}: the hoisted plane parts from the per-cell loop's"
+                );
+                if (frame, who) == (3294, 0) {
+                    for &v in &hoisted {
+                        levels[usize::from(v)] += 1;
+                    }
+                }
+            }
+        }
+        // What the hoist buys, a read of each on the walked frame (the
+        // profile's: meaningful under `--release`).
+        let time = |f: &dyn Fn() -> Option<Vec<u8>>| {
+            let t = std::time::Instant::now();
+            for _ in 0..20 {
+                std::hint::black_box(f());
+            }
+            t.elapsed().as_micros() / 20
+        };
+        let hoisted_us = time(&|| r.sim().observe_fog(0));
+        let per_cell_us = time(&|| r.sim().observe_fog_per_cell(0));
+        println!(
+            "FOG_HOISTED: slot 0 on 3294 {levels:?}, every slot equal on 0 and 3294; \
+             a read {hoisted_us} us hoisted, {per_cell_us} us per cell"
+        );
+        assert!(
+            levels.iter().all(|&n| n > 0),
+            "all four levels exercised: {levels:?}"
+        );
+    }
+
     /// One row of the lab's `fowpix-rows.txt` (item 4621's `fowpix.py`):
     /// a fog cell in view above the bar, `(fx, fy, sx, sy, level)`, its
     /// centre projected by the packet's own `MiscAccess::world_to_screen`
