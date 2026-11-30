@@ -432,7 +432,7 @@ fn build(
         // writes a building's title; the plain panel then stands down.
         let art_panel = frame::console_frame(world, input.player).is_some()
             && frame::selected_panel(world, &input.selection)
-                .is_some_and(|panel| !panel.title.is_empty());
+                .is_some_and(|panel| !panel.title.is_empty() || !panel.group.is_empty());
         hud::paint(
             &mut p,
             input,
