@@ -153,6 +153,18 @@ ocean is 65) and are stored `% 0x3f` in the 63-entry arrays.
 4. **Territory.** `my_team_terr = get_team_terr()`; over every other
    ~~computer~~ leader (`&2`, §43) not allied both ways (`diplos[i] != 2`
    on either side): `other_team_terr = max`, `min_other_team_terr = min`.
+   **`get_team_terr@006d62e0`'s team** (item 4879): the leader itself, plus
+   every slot whose `leader_flags & 1` (the seated bit) is set and that
+   `is_ally@006edb50` answers, `diplos` 2 both ways. **A defeated ally
+   counts**: `Leader::defeat@006ecb00` trades `leader_flags & 2` for
+   `0x40` and leaves bit 1 and `diplos` standing, so its `territory` stays
+   in the sum. On frame 0 the ally test is the lobby's `team` (0..3)
+   instead; in team style 7 a neutral (team 8) on either side skips both
+   arms. Diff-backed: the 2017 sample's leader 2 reads 1137 on 18151 with
+   its defeated ally 0's 338 in it (run1844), where a live-only sum read
+   799. The frame-0 and style-7 arms rest on this reading alone. The
+   capital's loss (`docs/LEADERS.md` §11) and the territory timers read the
+   same sum, one helper (`Sim::team_terr`).
 5. `filled_gather_slots[0..5] = 0`; `ally_mask = 1 << who`, or'd with
    `ScenarioData::ally_mask[who]` in a scenario/CtW game.
 6. **Meeting** (only with `ALLY_LOS` or `reveal_map`): for every other

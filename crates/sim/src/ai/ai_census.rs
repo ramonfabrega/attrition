@@ -150,11 +150,24 @@ impl Sim {
         self.economy.holdings[who as usize].territory
     }
 
-    /// `LeaderData::get_team_terr@006d62e0`: my territory plus every ally's.
-    fn team_terr(&self, who: Player) -> i32 {
+    /// `LeaderData::get_team_terr@006d62e0`: my territory plus every
+    /// ally's, the one sum the census, the capital's loss and the
+    /// territory timers read.
+    ///
+    /// **A defeated ally still counts** (item 4879, `docs/LEADERS.md`
+    /// §10.2): the walk's gate on another slot is `leader_flags & 1`, the
+    /// seated bit, which `Leader::defeat@006ecb00` leaves standing (it
+    /// trades `2` for `0x40`), and `is_ally@006edb50`, `diplos` 2 both
+    /// ways, which the defeat does not touch either. The 2017 sample's
+    /// leader 2 reads 1137 on 18151 with its defeated ally 0's 338 in it.
+    pub(crate) fn team_terr(&self, who: Player) -> i32 {
+        // SEAM: frame 0's arm tests the lobby's `team` (0..3) in place of
+        // `is_ally`, and team style 7 skips a neutral (team 8) on either
+        // side (`docs/AI.md` §2.3 step 4). Neither is built: `allied`
+        // stands for the lobby's teams from the start.
         let w = who as usize;
         (0..self.territory.players.len())
-            .filter(|&i| i == w || (!self.leaders.defeated[i] && self.diplo_ally(w, i)))
+            .filter(|&i| i == w || (self.diplo_ally(w, i) && self.diplo_ally(i, w)))
             .map(|i| self.territory_of(i as Player))
             .sum()
     }

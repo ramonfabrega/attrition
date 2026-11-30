@@ -3386,8 +3386,10 @@ consistent with a first loss storing `frame`.~~ Diffed since item 4185
   bit `0x2` (`retake_capital`'s arms). Read their writers.
 - **`num_nations`' writer** (`Game+0x6a0`): whether it counts gaia or the
   dead. Read its writers.
-- **`get_team_terr`'s team-style-7 arm and its ally rule** (not this
-  family's leaf). Read `LeaderData::get_team_terr (006d62e0)` whole.
+- ~~**`get_team_terr`'s team-style-7 arm and its ally rule** (not this
+  family's leaf). Read `LeaderData::get_team_terr (006d62e0)` whole.~~
+  Read whole by item 4879: `docs/AI.md` §2.3 step 4 (a defeated ally
+  counts; the style-7 and frame-0 arms are reading-only).
 - **A stop, the refresh and the countdown** against a dump: no compared
   record holds a recapture, a Forbidden City or a clock run out. run27's
   and run29's seven records hold a running clock (13125, 279) the suite
