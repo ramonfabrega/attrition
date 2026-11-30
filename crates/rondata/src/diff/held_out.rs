@@ -20821,15 +20821,24 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // 7,300 -> 12,001, items 11,995 -> 12,001, goods 11,958 -> 12,001,
         // world 7,237 -> 12,001. The first parting moves 7236 -> 8941, on
         // groups.
+        // Moved by item 4874 (`Group::action_move_near@00704990:395`–`405`:
+        // a hurrying army's `QUEUE_NEW` clear takes its stabled members
+        // too): who=2's army 6 hurries its three stabled members to city 0
+        // on 8940, the leader `2/65`'s dying group move hands back `facing`
+        // 0 before `compute_form`, and the layout mirrors. Group 139 on
+        // 8941: `off_x[1]`/`[2]` ours −10/10 -> 10/−10, `curr_x` −241/240
+        // -> 240/−241, `curr_y` 416/−417 -> −417/416, theirs 10/−10,
+        // 240/−241, −417/416 (run1846's ranges, 8939..8945: 0 differ).
+        // Groups 11,969 -> 12,001. The first parting moves 8941 -> 9393, on
+        // ammo.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                11992, 12001, 12001, 11524, 12001, 11969, 12001, 12001, 12001, 12001, 12001, 12001,
+                11992, 12001, 12001, 11524, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001,
             ],
             first: &[
                 ("units", (11992, Some(1854292292), 930431301)),
                 ("ammo", (9393, Some(2428494164), 3557089623)),
-                ("groups", (8941, Some(1780069766), 1559082374)),
             ],
             over: None,
         }),
