@@ -79,6 +79,7 @@ record!(UnitDump {
     num_queued: Option<i64>,
     queue_time: Option<i64>,
     healing: Option<i64>,
+    play: Option<i64>,
     uid: Option<i64>,
     down: Option<i64>,
     down_who: Option<i64>,

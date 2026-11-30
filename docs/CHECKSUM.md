@@ -1744,7 +1744,10 @@ red was these keys:
 | `play` | 93 (91 golden chapters) | 526 | −1 \| 0 (seat 0) or 1 (seat 1) | chapter fifty-three's 608, `1/8` −1 \| 1 | 4118b |
 
 So the three stay owed (`diff::coverage`'s `UNREAD_UNIT_FIELDS_OWED`),
-and no compare stands. Frame 91 agreeing is consistent with what was
+and no compare stands. ~~`play`'s row~~ **`play` is compared since item
+4909**: item 4900 made the golden pump write it, and with the key in
+`widen_block` the golden chapters and the `widen` tests agree
+(`docs/ORDERS.md` §8.1). The union stays owed. Frame 91 agreeing is consistent with what was
 found: its `group` commands go through `input::Stream`, where `play` is
 written, and a golden line is staged without that write. Whether any of
 its citizens has left a doober is not read.
