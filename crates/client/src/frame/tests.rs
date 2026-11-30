@@ -95,7 +95,13 @@ pub(crate) const RUN1814B_3294_BANNER: [usize; 7] = [9_610, 9_483, 0, 9_483, 615
 /// with the backs. What parts is seven pixels on the figures' top row,
 /// y 5, olive in theirs where ours is the back (4739a). The border around
 /// the box is not drawn (4739b).
-pub(crate) const RUN1814B_3294_CAPS: [usize; 7] = [2_847, 2_840, 2, 2_840, 649, 812, 648];
+/// Item 4895: on [`RUN1814B_DRAWN`], `draw_cap_area`'s chrome (`borders[3]`
+/// round `cap_area` and round the help and menu buttons, the divider
+/// between them) and the two buttons ([`super::caps`]): the box 2,847 →
+/// 5,575 pixels, the composition and ours 2,840 → 5,568, every new pixel
+/// within two levels; luma ×10 649 → 641 the photograph's, ours 648 →
+/// 641. What parts is 4739a's seven. Seen red at the old pin, exit 101.
+pub(crate) const RUN1814B_3294_CAPS: [usize; 7] = [5_575, 5_568, 2, 5_568, 641, 799, 641];
 
 /// **`RUN1814B_3294_RESOURCES`** (item 4742; `docs/RENDERER.md` §6.16):
 /// on the same frame, the resources box's opaque pixels at the screen's
@@ -195,8 +201,10 @@ pub(crate) const RUN1814B_3294_HOIST: [usize; 6] = [677, 356, 545, 1182, 1309, 1
 /// 4892: 367,470 → 367,654, the window on the frame the photograph drew
 /// ([`RUN1814B_DRAWN`]): its clock's tick and its goods' digits; the rows'
 /// still column stays 3295's. Item 4895: the rows' still on
-/// [`RUN1814B_DRAWN`] too, 367,470 → 367,654.
-pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [370_292, 367_654, 367_654, 598, 597, 597];
+/// [`RUN1814B_DRAWN`] too, 367,470 → 367,654. Item 4895: the caps box's
+/// chrome and buttons, 2,728 pixels into the mask: 370,292 → 373,020,
+/// both columns 367,654 → 370,382; luma ×10 ours 597 → 598.
+pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [373_020, 370_382, 370_382, 598, 598, 598];
 
 /// **`RUN1814B_DRAWN`** (item 4892; `docs/RENDERER.md` §6.28): the frame
 /// run1814b's photograph holds. Its line ran under `!ffwd 4`, where
@@ -212,9 +220,11 @@ pub(crate) const RUN1814B_DRAWN: i64 = 3280;
 /// transparent diamond. Item 4864: 826,705 → 832,665, the plain panel's
 /// line, which reached past the HUD's mask, off under the art's panel.
 /// Item 4892: 832,665 → 833,126, the world on [`RUN1814B_DRAWN`].
-/// Item 4895: the rows' still there too, 830,380 → 830,841.
+/// Item 4895: the rows' still there too, 830,380 → 830,841; the caps
+/// box's chrome out of the rest, 1,703,308 → 1,700,580 pixels, none of
+/// which agreed (lumas ×10 1,212 → 1,213, 1,216 → 1,217).
 pub(crate) const RUN1814B_3295_WINDOW_WORLD: [usize; 6] =
-    [1_703_308, 830_841, 833_126, 1_212, 1_216, 1_215];
+    [1_700_580, 830_841, 833_126, 1_213, 1_217, 1_215];
 
 /// **`RUN1814B_3294_HOIST_WRONG`** (item 4768): the made-to-fail, the
 /// hoist at 8000 ms over its own pixels: 193 agree with none drawn, 118
@@ -239,6 +249,62 @@ fn the_banner_lays_out() {
     );
     assert_eq!(b.origin(1920), (750, 0));
     assert_eq!(b.origin(1919), (749, 0));
+}
+
+/// **`draw_cap_area`'s chrome** off the install's interface.xml (item
+/// 4895): on the 1,920 frame `borders[3]` round `cap_area` and round the
+/// help and menu buttons grown by 4, the divider at the menu's left less
+/// one for the buttons' 17 rows, and the buttons first.
+#[test]
+fn the_cap_chrome_lays_out() {
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let (Ok(xml), Ok(txt)) = (
+        std::fs::read_to_string(root.join("Data/interface.xml")),
+        std::fs::read_to_string(root.join("interface.txt")),
+    ) else {
+        println!("skipping: no interface.xml under {}", root.display());
+        return;
+    };
+    let l = caps::CapLayout::parse(&xml, &txt).expect("the box parses");
+    let size = (1920, 1080);
+    assert_eq!(
+        l.buttons(size),
+        Some([(1873, 4, 1894, 21), (1894, 4, 1916, 21)]),
+        "help_button and menu_button"
+    );
+    assert_eq!(
+        (l.help_tex, l.menu_tex),
+        ((338, 0, 23, 19), (361, 0, 22, 19))
+    );
+    assert_eq!(l.border.0[0], (10, 10, 6, 6), "border3's corner0");
+    let chrome = l.chrome(size).expect("the chrome");
+    let first = |k: usize| chrome[k].pieces[0].span;
+    assert_eq!(first(0), (1697, 0, 1703, 6), "round cap_area");
+    assert_eq!(first(1), (1869, 0, 1875, 6), "round the buttons");
+    assert_eq!(first(2), (1893, 4, 1896, 21), "the divider's bar");
+    let layers = l
+        .layers(
+            size,
+            caps::Figures {
+                pop: 6,
+                pop_cap: 25,
+                cities: 1,
+                city_limit: 1,
+                goods: resources::Goods {
+                    shown: [None; 6],
+                    cap: 0,
+                },
+            },
+        )
+        .expect("the layers");
+    assert_eq!(
+        layers[0],
+        l.button_layer(size).expect("the buttons"),
+        "first"
+    );
+    assert_eq!(l.span(size), Some((1689, 0, 1920, 33)));
 }
 
 /// The rectangles as interface.xml writes them, each form once.

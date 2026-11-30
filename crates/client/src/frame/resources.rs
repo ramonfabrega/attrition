@@ -298,34 +298,10 @@ impl ResourceLayout {
         }
     }
 
-    /// **`draw_border@0051d260`** around `r`: the four corners at the
-    /// rectangle's corners, then the top and bottom sides tiled between
-    /// them (`tile_horiz`), then the left and right sides (`tile_vert`),
-    /// each from its first texel.
+    /// **`draw_border@0051d260`** around `r`, with the box's own
+    /// `corner_tex` and `side_tex` ([`super::caps::border_pieces`]).
     pub fn border(&self, r: Span) -> Vec<Piece> {
-        let (l, t, rt, b) = r;
-        let [c0, c1, c2, c3] = self.corner.map(|c| (c.2 as i32, c.3 as i32, c));
-        let [s0, s1, s2, s3] = self.side;
-        let one = |crop: Crop, x: i32, y: i32| Piece {
-            crop,
-            span: (x, y, x + crop.2 as i32, y + crop.3 as i32),
-            fill: Fill::Tile,
-        };
-        let tile = |crop: Crop, span: Span| Piece {
-            crop,
-            span,
-            fill: Fill::Tile,
-        };
-        vec![
-            one(c0.2, l, t),
-            one(c1.2, rt - c1.0, t),
-            one(c2.2, rt - c2.0, b - c2.1),
-            one(c3.2, l, b - c3.1),
-            tile(s0, (l + c0.0, t, rt - c1.0, t + s0.3 as i32)),
-            tile(s2, (l + c3.0, b - s2.3 as i32, rt - c2.0, b)),
-            tile(s3, (l, t + c0.1, l + s3.2 as i32, b - c3.1)),
-            tile(s1, (rt - s1.2 as i32, t + c1.1, rt, b - c2.1)),
-        ]
+        super::caps::border_pieces(self.corner, self.side, r)
     }
 
     /// **`draw_vert_divider@0051d0d0`, thick**, at `x` from `y` for `h`
