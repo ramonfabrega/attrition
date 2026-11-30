@@ -243,6 +243,9 @@ pub struct SlotArt {
     units: Vec<((i32, i32), Option<PageCell>)>,
     /// Per building record: its picture (`TEX_ID`, `TEX_COL`, `TEX_ROW`).
     builds: Vec<Option<PageCell>>,
+    /// Item 4890: per unit record, its `object` button's picture for each
+    /// age tier, `{GRAPH}-DEFAULT-AGE0`, `-AGE3` and `-AGE5`.
+    unit_faces: Vec<[Option<PageCell>; 3]>,
     /// Per technology record: its cell and picture.
     techs: Vec<((i32, i32), Option<PageCell>)>,
     /// `IFACEBUTTONDATA`'s `tex` rectangle (the cell (0, 0) of every page):
@@ -252,6 +255,9 @@ pub struct SlotArt {
     /// (`TEX_BUILDINGS_0`), the cell (0, 0) a building's picture is moved
     /// from.
     building_base: Crop,
+    /// Item 4890: `IFACEBUTTON_UNIT`'s own `tex` rectangle
+    /// (`TEX_UNITS_0`).
+    unit_base: Crop,
     /// `def_overlay_texs0` and `def_overlay_texs1` on `TEX_COMMON`.
     overlays: [Crop; 2],
     /// The grid's columns and rows (`num_x_slots`, `num_y_slots`).
@@ -343,13 +349,30 @@ impl SlotArt {
                 Some((attr(t, "name")?, cell))
             })
             .collect();
-        let units = records(&read("unitrules.xml")?, "UNIT")
+        let unit_records = records(&read("unitrules.xml")?, "UNIT");
+        let units = unit_records
             .iter()
             .map(|r| {
                 let pic = tag_text(r, "GRAPH")
                     .and_then(|g| pictures.get(format!("{g}-DEFAULT-AGE0").as_str()))
                     .cloned();
                 (grid_of(r), pic)
+            })
+            .collect();
+        // Item 4890: a tier with no entry of its own keeps the tier below's.
+        let unit_faces = unit_records
+            .iter()
+            .map(|r| {
+                let mut faces: [Option<PageCell>; 3] = Default::default();
+                if let Some(g) = tag_text(r, "GRAPH") {
+                    for (k, age) in [0, 3, 5].into_iter().enumerate() {
+                        faces[k] = pictures
+                            .get(format!("{g}-DEFAULT-AGE{age}").as_str())
+                            .cloned()
+                            .or_else(|| k.checked_sub(1).and_then(|j| faces[j].clone()));
+                    }
+                }
+                faces
             })
             .collect();
         let rules_pic = |r: &str| {
@@ -400,6 +423,16 @@ impl SlotArt {
             })
             .and_then(crop_attrs)
             .ok_or("IFACEBUTTONCLASS: no IFACEBUTTON_BUILDING tex")?;
+        let unit_base = class
+            .split("<IFACEBUTTONDATA name=\"IFACEBUTTON_UNIT\">")
+            .nth(1)
+            .and_then(|s| s.split("</IFACEBUTTONDATA>").next())
+            .and_then(|s| {
+                s.split('<')
+                    .find(|t| t.starts_with("IFACETEX ") && attr(t, "name") == Some("tex"))
+            })
+            .and_then(crop_attrs)
+            .ok_or("IFACEBUTTONCLASS: no IFACEBUTTON_UNIT tex")?;
         let head = iface
             .split("<IFACEOPTIONS name=\"main\"")
             .nth(1)
@@ -414,9 +447,11 @@ impl SlotArt {
             options,
             units,
             builds,
+            unit_faces,
             techs,
             base,
             building_base,
+            unit_base,
             overlays,
             cells,
             pages: Default::default(),
@@ -428,6 +463,7 @@ impl SlotArt {
             .chain(art.builds.iter())
             .chain(art.units.iter().map(|(_, p)| p))
             .chain(art.techs.iter().map(|(_, p)| p))
+            .chain(art.unit_faces.iter().flatten())
             .flatten()
             .map(|(id, _, _)| id.clone())
             .collect();
@@ -500,6 +536,18 @@ impl SlotArt {
         let (id, col, row) = self.builds.get(record)?.as_ref()?;
         let page = self.pages.get(id)?;
         let (l, t, w, h) = self.building_base;
+        let x = l + (w + 1) * usize::try_from(*col).ok()?;
+        let y = t + (h + 1) * usize::try_from(*row).ok()?;
+        (x + w <= page.width && y + h <= page.height).then_some((page, (x, y, w, h)))
+    }
+
+    /// **A unit record's picture for an age tier** (item 4890): its page
+    /// and its cell on `IFACEBUTTON_UNIT`'s `tex` grid, unmoved; `None` for
+    /// a record with no picture or a cell off its page.
+    pub fn unit(&self, record: usize, tier: usize) -> Option<(&render::tga::Image, Crop)> {
+        let (id, col, row) = self.unit_faces.get(record)?.get(tier)?.as_ref()?;
+        let page = self.pages.get(id)?;
+        let (l, t, w, h) = self.unit_base;
         let x = l + (w + 1) * usize::try_from(*col).ok()?;
         let y = t + (h + 1) * usize::try_from(*row).ok()?;
         (x + w <= page.width && y + h <= page.height).then_some((page, (x, y, w, h)))

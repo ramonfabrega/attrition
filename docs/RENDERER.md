@@ -8120,7 +8120,9 @@ by item 4845 (`docs/journal/2026-11-29-item-4845.md`): the cells take the
 press, below. Amended by item 4864
 (`docs/journal/2026-11-29-item-4864.md`): the boxes take the original's
 predicates, below. Amended by item 4868
-(`docs/journal/2026-11-29-item-4868.md`): the keymap's keys, below.*
+(`docs/journal/2026-11-29-item-4868.md`): the keymap's keys, below.
+Amended by item 4890 (`docs/journal/2026-11-30-item-4890.md`): a unit's
+panel, below.*
 
 **Why.** The client has three compositions (DECISIONS 164 §3). The
 window and `--still` share one, `build` with the HUD's input. The rows
@@ -8286,6 +8288,30 @@ pinned as found at none; 396 of 396 routed). Made to fail: `REPAIR` at
 selected: the console's `select` took no unit in either form (run1892,
 run1893; 4887a).
 
+**A unit's panel (item 4890).** For one unit selected alone,
+`frame::selected_panel` takes a unit arm (`unit_panel`), and the plain
+panel's line stands down (`main.rs`'s `art_panel`). It draws three things:
+- **The title.** `draw_unit_name@00820ff0` writes the unit's
+  `say_name@006108a0`: the type's `display_name` (`+0x74`). It uses
+  `draw_build_name`'s font, ink and shadow, byte for byte.
+- **The figures.** `frame::unit_stats` is `draw_stat@008214d0`'s unit
+  arms for attack (1), armor (0), range (3) and splash (13); a decoy draws
+  none. A Citizen draws `4` and `0`.
+- **The face.** `IFaceButton::on_redraw@007fc730`'s `IFACEBUTTON_UNIT`
+  arm takes the type's picture for the owner's age tier (`ages / 3`, 2 from
+  five; `selected::unit_tier`) on that class's `tex` grid (`TEX_UNITS_0`,
+  61 × 39). The tiers are `unit_graphics.xml`'s `{GRAPH}-DEFAULT-AGE0`,
+  `-AGE3` and `-AGE5` (`SlotArt::unit`). The button's bar is the hits left
+  of the full figure.
+
+The menu's `F FARM` and `B BARRACKS` are build-page cells in the original,
+not boxes. Where the bar lays a citizen's clear page cells, the two boxes
+stand down (`hud::cell_pages`), and the keys stay. Each type is a row of
+one of the three pages. On the still the eleven cells are clear, under the
+title, the face and the bar
+(`frame::tests::a_citizen_lays_its_standard_cells`). No photograph holds a
+unit's panel yet (4887a).
+
 **The fog's plane reads the viewer once (item 4866).** In `Sim::observe_fog`,
 the arms that belong to the viewer are now read once a frame instead of on
 every cell: `who > 7`, `reveal_map`, `sees_every_unit` (a walk of every
@@ -8326,8 +8352,17 @@ capture has pressed the cell.
   in the original (item 4845). Ours still does (4845a).
 - What refuses the console's `select 1`, bare or with `who=0`: both
   forms read through to `filter_object` (4887a).
-- The plain panel's `CITIZEN` line and the menu's `F`, `B` boxes lie over
-  a citizen's cells on rows 2 and 3 (4887b).
+- ~~The plain panel's `CITIZEN` line and the menu's `F`, `B` boxes lie over
+  a citizen's cells on rows 2 and 3 (4887b).~~ Off by item 4890, above.
+- A unit's panel against a photograph (item 4890): the figures, the title
+  and the face are read, not counted.
+- The unit arms of `draw_stat` that are not built (item 4890): the second
+  range under FLAGS `k`, cloak (4, 5), entrench (6), craft (9), decoy
+  (11), airbase (12), infiltrated (14), supply (16, 17; siege only) and
+  attrition (18, while the mark stands). `say_name`'s merchants'
+  `$STR0 $STR1` over a rare good, and its `unit_masks & 0x80000` test,
+  are not built either. Neither is the face's per-nation picture: no
+  Citizen entry differs by style, but 26 of 373 `(GRAPH, age)` keys do.
 
 ## 7. What is not established, and what needs Ramon's word
 
