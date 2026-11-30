@@ -2492,7 +2492,8 @@ distance; it is `is_unit(target)`**, and only then the distance
   identifies them is that the Unit and Build vtables cross.) For a
   building the far arm is **unreachable**, and its `local_2c` only feeds
   the half of `00601280` that ends in `find_nearby_spot`.
-- otherwise, a type without `+0x2c8 & 0x400` — `max_range == 0` — takes
+- otherwise, a type without `+0x2c8 & 0x400` — ~~`max_range == 0`~~ not
+  the same test: an armed civilian has a reach and no bit (item 4876) — takes
   `local_18 = 0x30`; and **only then**, if the target `is_unit` **and**
   is not moving (`+0xd8`), the **melee** path
   `Unit::find_melee_pos@006010b0` and a return. A melee asker with a
@@ -2643,6 +2644,11 @@ flanking block at `602800`-`602a1a` — are all outside the ring.
 - ~~The carrier delegation, and~~ `local_28` (the delegation is §17.10, diff-backed) (`vtable+0x10c && unit_masks &
   0x40000 && is_build(target)`), whose middle term is a per-unit mask bit
   this crate does not model and is taken as clear.
+- The unit half's `0x800000` before its tail (item 4876, parked 4876a): a
+  sweep that finds a spot and rejects it ORs the bit back (`602b3f`)
+  before the mandatory-far tail's own sweep, where this crate holds it
+  clear through the tail; a sweep that finds nothing leaves it clear in
+  both.
 
 Not established:
 
@@ -2734,11 +2740,10 @@ the `ATTACK`, and `fight+0xfd7` drops the order after it. The queue ends
 
 Not established:
 
-- **The mandatory far arm for a building** (`602c24`):
-  `UnitType::find_nearby_spot` round the footprint at the target type's
-  `+0x234`, the snap to the asker's cell offset, and the three domain
-  returns. A mandatory attack whose building ring holds no spot still
-  walks at the target's point here.
+- ~~**The mandatory far arm for a building** (`602c24`)~~: built by item
+  4876 as `Sim::mandatory_far_tail`, the unit tail's fallback for every
+  pair of domains, against the original on run1166's packet (the
+  ledger's A-2).
 - **Why the ring holds no spot for `2/219` on the whole tick when it does
   on the unit alone.** Run alone on the packet, `2/219`'s tick finds
   (17736, 13416) with one draw. The units ahead of it in the loop change
