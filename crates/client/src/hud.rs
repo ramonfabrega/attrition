@@ -221,6 +221,18 @@ fn cell_lays(cells: &[Cell], option: i32) -> bool {
         .any(|c| c.slot.ty < 0 && c.slot.option == option)
 }
 
+/// Whether `cells` lay a citizen's build pages (item 4890):
+/// `OPTION_BUILD`, `OPTION_BUILD_MILITARY` and `OPTION_BUILD_WONDER`, each
+/// clear.
+fn cell_pages(cells: &[Cell]) -> bool {
+    use crate::input::{OPTION_BUILD, OPTION_BUILD_MILITARY, OPTION_BUILD_WONDER};
+    cells.iter().any(|c| {
+        c.slot.ty < 0
+            && c.slot.disable == 0
+            && [OPTION_BUILD, OPTION_BUILD_MILITARY, OPTION_BUILD_WONDER].contains(&c.slot.option)
+    })
+}
+
 /// Whether `cells` take the rename box's order (item 4845).
 fn cell_renames(cells: &[Cell]) -> bool {
     cells
@@ -259,6 +271,12 @@ pub fn menu_beside(
     // a citizen alone (types `0x32`, `0x33`), so with the walk a unit
     // selection holding none is offered no [`BUILD_KEYS`] row.
     if !input.building && sim.is_some_and(|sim| input.citizen(sim).is_none()) {
+        v.clear();
+    }
+    // Item 4890: the original's farm and barracks are a build page's
+    // cells, not a box: where the bar lays a citizen's page cells, the
+    // page they open is the way in, and the row keeps its key.
+    if !input.building && cell_pages(cells) {
         v.clear();
     }
     if input.building {

@@ -679,7 +679,7 @@ fn the_minimap_frame_on_run1814b() {
             // Item 4754: the profile's `prefs & 2` is clear, so no line.
             hits: None,
             // Item 4754: the Small City's record, and its bar.
-            picture: Some(0),
+            picture: Some(super::selected::Face::Building(0)),
             health: Some((1200, 1200)),
         }),
         "the capital's panel, in the photograph's red"
@@ -1165,7 +1165,8 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
 /// console's citizens selected alone lays `make_options`' eleven standard
 /// adds as cells, each its roster row taken off and each clear cell's
 /// press sending its row's event; the menu's `F` and `B` rows stand for
-/// it. A unit that is no citizen lays no cells and, with the walk, is
+/// it until item 4890, which takes them off beside the page cells and
+/// draws the art's panel for the citizen. A unit that is no citizen lays no cells and, with the walk, is
 /// offered no `F` or `B` row; with a build page open the bar lays none.
 /// Made to fail: with no cells drawn, every standard row stands.
 #[test]
@@ -1258,7 +1259,82 @@ fn a_citizen_lays_its_standard_cells() {
             .map(|b| b.key)
             .collect()
     };
-    assert_eq!(keys(&input), vec!['f', 'b']);
+    // Item 4890: the page cells are the farm's and the barracks' way in,
+    // so the menu's `F` and `B` boxes stand down beside them; with no
+    // cells they stand (made to fail), and each type is a page's row.
+    assert_eq!(
+        keys(&input),
+        Vec::<char>::new(),
+        "the page cells lay F and B"
+    );
+    let bare: Vec<char> = hud::menu_beside(&input, &scene, Some(sim), size, &[])
+        .iter()
+        .map(|b| b.key)
+        .collect();
+    assert_eq!(
+        bare,
+        vec!['f', 'b'],
+        "made to fail: no cells, the boxes stand"
+    );
+    let mut paged_types: Vec<i32> = Vec::new();
+    for page in [
+        OPTION_BUILD,
+        crate::input::OPTION_BUILD_MILITARY,
+        crate::input::OPTION_BUILD_WONDER,
+    ] {
+        assert!(
+            cells
+                .iter()
+                .any(|c| c.slot.option == page && c.slot.disable == 0)
+        );
+        let open = Input {
+            page: Some(page),
+            ..input_of(c)
+        };
+        paged_types.extend(
+            hud::roster_menu(&open, &scene, Some(sim), size)
+                .iter()
+                .map(|b| b.ty()),
+        );
+    }
+    for (key, ty) in crate::input::BUILD_KEYS {
+        assert!(
+            paged_types.contains(ty),
+            "{key}'s type {ty} is a page's row"
+        );
+    }
+    // Item 4890: the art's selected panel draws the citizen: its type's
+    // name, the age tier's picture and the bar.
+    let panel = super::selected_panel(&world, &[c]).expect("one unit");
+    println!("CITIZEN_PANEL {panel:?}");
+    let u = sim
+        .units
+        .iter()
+        .find(|u| u.alive() && u.owner == c.who && u.index == c.o)
+        .expect("the citizen");
+    let ty = u.ty.expect("typed");
+    assert_eq!(panel.title, world.names.units[ty]);
+    assert_eq!(panel.title, "Citizen");
+    assert_eq!(panel.hits, None, "prefs & 2 clear");
+    // `draw_stat`'s two for a Citizen (ATTACK 4, ARMOR 0, RANGE 0-0): the
+    // attack, then the armor.
+    let figures: Vec<(usize, &str)> = panel
+        .stats
+        .iter()
+        .map(|s| (s.case, s.line.as_str()))
+        .collect();
+    assert_eq!(figures, [(1, "4"), (0, "0")]);
+    assert_eq!(panel.picture, Some(super::selected::Face::Unit(ty, 0)));
+    assert_eq!(panel.health, Some((u.health, u.max_health)));
+    assert!(!panel.capital);
+    // The plain panel's line then stands down (`main.rs`'s `art_panel`).
+    assert!(super::console_frame(&world, who).is_some() && !panel.title.is_empty());
+    // The face is on the install: `CITIZENS-DEFAULT-AGE0`, `TEX_UNITS_0`
+    // (4, 0) on `IFACEBUTTON_UNIT`'s 61 × 39 grid.
+    let frame = super::console_frame(&world, who).expect("the frame");
+    let slot = frame.slot_art.as_ref().expect("the slots' art");
+    let (_, crop) = slot.unit(ty, 0).expect("the citizen's face");
+    assert_eq!(crop, (4 * 62, 0, 61, 39));
     // The plain boxes for the orders the cells lay stand down (seen on
     // the still): GARRISON and EXPLORE; a press where each stood is not
     // theirs.
