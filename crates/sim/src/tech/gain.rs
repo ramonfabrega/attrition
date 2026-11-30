@@ -138,6 +138,7 @@ impl Sim {
             self.economy.ledgers[w].bucket[g] = amount;
         }
         self.economy.ledgers[w].dirty = true;
+        crate::economy::probe_dirty(w);
     }
 
     /// **The `resource` cheat** (`ConsoleWin::run_cmd@007d6a70`'s case,
@@ -537,12 +538,14 @@ impl Sim {
                 let amount = self.starting_good(who, g);
                 self.economy.ledgers[w].bucket[g] += amount;
                 self.economy.ledgers[w].dirty = true;
+                crate::economy::probe_dirty(w);
             }
             // The Greeks' delayed knowledge, re-granted on the first age.
             if greek && matches!(self.tables.tech_tree.kind(x), tech::Kind::Age(0)) {
                 let amount = self.starting_good(who, 3);
                 self.economy.ledgers[w].bucket[3] += amount;
                 self.economy.ledgers[w].dirty = true;
+                crate::economy::probe_dirty(w);
             }
         }
     }

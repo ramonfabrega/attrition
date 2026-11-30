@@ -482,6 +482,7 @@ impl Sim {
         };
         if city(self, from) != city(self, to) {
             self.economy.ledgers[who as usize].dirty = true;
+            crate::economy::probe_dirty(who as usize);
         }
     }
 

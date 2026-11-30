@@ -1494,11 +1494,22 @@ pub fn pay(t: &Tuning, ledger: &mut Ledger, h: &Holdings, frame: i64) {
     }
 }
 
+/// Probe (item 4907): who raised the dirty flag.
+#[track_caller]
+pub(crate) fn probe_dirty(who: usize) {
+    if std::env::var_os("RON_PROBE_DIRTY").is_some() {
+        eprintln!("PROBE_DIRTY who={who} at {}", std::panic::Location::caller());
+    }
+}
+
 /// One player's whole economy for one frame — `Leader::gather`.
 ///
 /// The order is the original's: reassemble the rates if the cadence says so,
 /// recompute the caps unconditionally, then pay.
 pub fn process(t: &Tuning, ledger: &mut Ledger, h: &Holdings, who: Player, frame: i64) {
+    if ledger.dirty && std::env::var_os("RON_PROBE_DIRTY").is_some() {
+        eprintln!("PROBE_GATHER f={frame} who={who:?} dirty stamp={}", ledger.gather_stamp);
+    }
     if should_recompute(frame, who, ledger.gather_stamp, ledger.dirty) {
         ledger.rate = assemble(t, h);
         ledger.gather_stamp = frame;

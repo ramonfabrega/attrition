@@ -213,6 +213,7 @@ impl GatherTileView for SimGatherTile<'_> {
     fn mark_leader(&mut self) {
         let who = self.sim.units[self.u].owner;
         self.sim.economy.ledgers[who as usize].dirty = true;
+        crate::economy::probe_dirty(who as usize);
     }
     fn stand(&mut self) {
         self.sim.mark(crate::units::anim::SITE_STAND_GATHER);
