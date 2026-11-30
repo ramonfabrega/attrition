@@ -133,7 +133,8 @@ fn queue_pos(queued: i32) -> QueuePos {
 /// with any other form is not modelled; `disembark` is 0; the
 /// `num = 0` replay of the previous selection is the caller's; and
 /// `UnitData::play` (`+0xb6`), which `process_group` sets to the issuing
-/// player on every member, is not carried (`docs/GOLDEN.md` §17).
+/// player on every member, is the caller's: [`Stream`]'s `group` arm and
+/// `golden::group_play` (item 4900, `docs/ORDERS.md` §8.1).
 #[expect(
     clippy::too_many_arguments,
     reason = "the group and the move_to command's own fields"

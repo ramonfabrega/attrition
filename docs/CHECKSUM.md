@@ -2613,7 +2613,7 @@ journal (`docs/journal/2026-11-12-item-4188.md`) has the table.
 | held by | packets | games | the walk |
 |---|---|---|---|
 | a word on the scoreboard | 87 | 59 late-age pairs and battery words | `third::stand_up_from`, the frame zero `walk_from` ticks |
-| a golden chapter | 7 | chapters 64, 65, 75, 94, 95, 100 | ~~`golden::walk_script_to`, the chapter's own walk with its script~~ the lobby's built start with the script staged (`golden::walk_script_built_to`, item 4891, §23.16); chapter 65 dump-seated and named (`SEATED_CHAPTERS`) |
+| a golden chapter | 7 | chapters 64, 65, 75, 94, 95, 100 | ~~`golden::walk_script_to`, the chapter's own walk with its script~~ the lobby's built start with the script staged (`golden::walk_script_built_to`, item 4891, §23.16); ~~chapter 65 dump-seated and named (`SEATED_CHAPTERS`)~~ every one, chapter 65 since item 4897 |
 | a melee | 12 | the gunpowder, classical, information, sea and airbase melees | ~~the word's stand-up inside the melee's staged script (`seat_walk`'s)~~ the lobby's built start with the script staged (item 4885, §23.16) |
 | the minted walk | 1 | run 1562's frame 91 | `ours_at_packet`, the frame-91 pair's own |
 | **not held** | 1 | run1100 | run1090's lobby with `100 ally 1` and `5404 explore all`; no word walks it |
@@ -3293,7 +3293,7 @@ and recursed) run ahead of this test in the original. No arm of that shape was f
 `group_action_move_to`, so a mixed group with a plane leader is not established here. The jet fighter's and the attack helicopter's joins bump nothing on either side (the
 helicopter is no plane), and why the fighter skips `go_to` was not read.
 
-## 23.16 The melees' and the chapters' packets from the lobby's built start (items 4885, 4891, 4894)
+## 23.16 The melees' and the chapters' packets from the lobby's built start (items 4885, 4891, 4894, 4897, 4900)
 
 **The lister.** `RON_PACKETS_PRINT` prints, beside each packet's `PIN`, a `FIRST` row per parted line (the first
 parted range's record, field, byte offset and the aligned little-endian word round it, both sides) and a `FIELDS`
@@ -3335,9 +3335,10 @@ assertion.
 `built_from_lobby` on the golden capture's own `GAMEINFO` and players, the script pumped and staged before each tick
 as the dump-seated walk did, the draw count held against the golden trace to the last packet
 (`golden::walk_script_built_to`; `hold_chapter` asserts it). Chapters 64, 75, 94, 95 and 100 hold the draws to
-their packets. **Chapter 65 parts on frame 620**, ours 9 draws theirs 13, at draw 9 theirs `Unit::find_attack_pos+0xea9
-< Group::action_attack+0x41a`, before its packets at 776 and 777; it stays dump-seated as a `SEATED_CHAPTERS` row,
-whose parting `hold_chapter` asserts where the row names it, so the row leaves when the parting does. **The score:
+their packets. ~~**Chapter 65 parts on frame 620**, ours 9 draws theirs 13, at draw 9 theirs `Unit::find_attack_pos+0xea9
+< Group::action_attack+0x41a`; it stays dump-seated as a `SEATED_CHAPTERS` row.~~ (Item 4897: it holds; the walk read the
+frame too early, below.) A chapter that parts is a `SEATED_CHAPTERS` row, whose parting `hold_chapter` asserts where the
+row names it, so the row leaves when the parting does. **The score:
 lines 1,012 → 1,026 of 1,053**, 14 turned and 7 shrunk on the five chapters' packets. Value diff on run839 f634
 (chapter 64), seated → built: units range 5 (unit 0) `myhits..launch_frames` byte 12 (`chain.down`) ours 0 → −1,
 theirs −1, and its `uid` ours 1 → 7, theirs 7; world `start_x.num` ours 0 → 2, theirs 2, the line (8020, 7301, 4558)
@@ -3368,9 +3369,38 @@ the gunpowder melee's run1438, run1440, run1451 ((399, 399, 2) → 0). Value dif
 `chapter64_packets` red on the pin, leaders (267, 267, 0) against (267, 267, 1); the roll's modulus 23, red on the
 roll no subset of the seats explains.
 
+**Chapter 65 holds (item 4897).** An issuer line's call is walked by the turn pump after `do_frame` and before the
+next one's, so the trace tags the draws it spends with the earlier frame, and `Script::pump` folds ours into that
+frame's `frame_sites` entry. `walk_script_built_to` compared each frame at its tick, before the fold: chapter 65's
+`@attack 0 2007 1 6` on 620 (the Hoplites `0/6`–`0/8`, `TI` 132, on the Tower `1/2007`; the leader's ring walk,
+four draws) read ours 9 theirs 13. The dump-seated walk spends the same nine at the tick and thirteen after the pump,
+and `walk_script` holds the chapter to 1100. The walk now compares a frame after the pump that follows it, and its
+last tick after one more; `SEATED_CHAPTERS` is empty. **The score: lines 1,034 → 1,040 of 1,053**, builds, leaders
+and world turned and units shrunk (88 → 2) on run842 and run842b. Value diff on run842 f777: units range 5 (unit 0)
+`chain.down` ours 0 → −1, theirs −1; builds range 7 (building 2000) ours 2000 → −1, theirs −1; leaders who 0
+`who..ally_mask` byte 524 ours 0 → 1, theirs 1; world (8004, 7285, 4510) → (8004, 8004, 0). What parts now is units
+record 6's `play` (byte 110, ours `0xff` theirs `0x00`), ch94p's and ch95pkt's leaf. Made to fail
+(`tools/mutate.py`): the hold put back ahead of the pump, `chapter65_packets` red on the lockstep assertion,
+`Some((620, 9, 13, 9, "", "Unit::find_attack_pos+0xea9 < Group::action_attack+0x41a"))`.
+
+**A golden line's `group` writes `play` (item 4900).** The four packets' leaf was the harness's: an issuer line
+reaches the turn pump as a `group` and the command behind it (`CommandPackage::add_group@0094bb60`, called by every
+manager issuer a DLL verb reaches but `issue_come_out` and the two `issue_unqueue`s), and `process_group@0094a0c0`
+writes the package's player on each listed live unit and down its `o_down` chain (`docs/ORDERS.md` §8.1).
+`golden::Script::pump` issued the command without that write. `golden::issue` makes it now, with the seat's `play`
+(`golden::group_play`, through `Sim::process_group_play`). The unit is `0/6`, named by the chapter's first issuer
+line: chapter 65's Hoplite (`@attack 0 2007 1 6`, `TI` 132), and chapters 94 and 95's Commando (`@spell 0 640 6
+…`, added on 608). **The score: lines 1,040 → 1,044 of 1,053**, the units line turned on ch94p ((1116, 1116, 2) →
+0), ch95pkt ((1284, 1284, 1) → 0), run842 ((1149, 1149, 2) → 0) and run842b ((1154, 1154, 2) → 0). Value diff on
+run842 f777, ch94p f846, ch95pkt f1117 and run842b f776: units record 6 `collide_frame..play` byte 110 (`play`,
+`+0xb6`) ours `0xff` → `0x00`, theirs `0x00`. Made to fail (`tools/mutate.py`): the write dropped,
+`chapter94_packets` and `chapter95_packets` red on the pin, units (1116, 1116, 0) against (1116, 1116, 2). Not
+established: the `@key` options' list (the selection as named; the `Options::*` bodies not re-read), and `play` on a
+reseated lobby, which no packet walks.
+
 **How it was established**: diff-backed, every number a range-by-range comparison against the instrument's
-stream; the lockstep by the long and golden traces' draws per frame. **Not established**: why chapter 65's built
-start spends four draws fewer on frame 620 (theirs' group attack's ring walk); the residues above; `init_tribes`'
+stream; the lockstep by the long and golden traces' draws per frame. **Not established**: ~~why chapter 65's built
+start spends four draws fewer on frame 620~~ (item 4897: it does not; above); the residues above; `init_tribes`'
 group arms (tribes 25 to 28, their `0x20000000`, `0x40000000`, `0x80000000` and `leader_flags2 | 0x400`), which no
 lobby on disk plays and `random_tribe::roll` refuses; `Game::num_nations`, taken as the loaded tribes (24), not read;
 a built start from `GAMEINFO` with no setup trace (the lobby walks, the client) marks no seat, the roll being spent.

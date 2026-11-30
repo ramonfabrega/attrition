@@ -1024,4 +1024,4 @@ pub fn console_frame(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
