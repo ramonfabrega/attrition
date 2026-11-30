@@ -474,7 +474,7 @@ def note_gates_run(note):
 
 
 def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read, note, tests=(),
-            park=None, seams=None, briefs=None, filed=()):
+            park=None, seams=None, briefs=None, filed=(), ledger=None):
     if kind not in KINDS:
         raise ValueError(f'no such kind of brief: {kind}; one of {sorted(KINDS)}')
     reserved_once(item, runs, note, briefs, filed)
@@ -554,6 +554,17 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
         if rest > 0:
             out += [f'… {rest} more lines; run it yourself for the rest']
         out += ['```']
+    if ledger is not None and kind in ('residue', 'chapter'):
+        # DECISIONS 165 §3: item 4852 spent a first act reading a listing
+        # the ledger had held ratified, with its rule, for a day.
+        out += ['', "## The readings' ledger, read for you", '',
+                '`python3 tools/ledger.py` on the base: the second readings\' rows a pass ratified at the '
+                'address and no landing has built. A leaf whose writer sits in one of these functions is '
+                'that row\'s term until a diff says otherwise: `python3 tools/ledger.py <function or '
+                'address>` prints the row whole, with its rule and ours\' site, **before you read the '
+                'listing**; a landing that builds one names the row in its journal.', '', '```']
+        out += ledger()
+        out += ['```']
     titles = {'before-reading': 'Before any reading', 'reading': 'Reading the original',
               'capture': 'A capture or a packet', 'chapter': 'A chapter', 'sweep': 'The sweep',
               'reading-item': 'A reading item', 'coverage-item': 'A coverage capture',
@@ -606,6 +617,7 @@ def main():
         print(f'brief.py: {line}', file=sys.stderr)
         sys.exit(2)
     briefs = {f.name: f.read_text() for f in sorted(args.briefs.glob('brief*.md'))} if args.briefs and args.briefs.is_dir() else {}
+    import ledger as readings
     base = subprocess.run(['git', 'rev-parse', '--short=8', 'HEAD'], cwd=ROOT,
                           capture_output=True, text=True, check=True).stdout.strip()
     try:
@@ -616,7 +628,8 @@ def main():
                        note=args.note_file.read_text() if args.note_file else '',
                        tests=args.tests, park=args.park,
                        seams=None if args.no_seams else run_seams, briefs=briefs,
-                       filed=filed_runs((ROOT / 'docs/RUNS.md').read_text()))
+                       filed=filed_runs((ROOT / 'docs/RUNS.md').read_text()),
+                       ledger=readings.desk)
     except ValueError as e:
         print(f'brief.py: {e}', file=sys.stderr)
         sys.exit(2)

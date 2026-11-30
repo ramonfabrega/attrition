@@ -227,6 +227,10 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// fires two such rounds from state 10667, 5,714 past its first parting
 /// on 4953, where its walk is no longer the original's. It is the one
 /// hook an open row enters and no whole row does (`tools/seam_table.py`).
+/// **None on `2bb2b54a2`** (the pass of 2026-11-29, second): twenty row
+/// landings moved row 88's first parting to 6125 and its walk past it no
+/// longer fires the two rounds. The fallback fires in no walk of the 56,
+/// and the table lists no hook an open row enters alone.
 const FALLBACK: [(&str, &[(usize, u64)]); 7] = [
     ("first", &[]),
     ("second", &[]),
@@ -234,7 +238,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 7] = [
     ("fourth", &[]),
     ("fifth", &[]),
     ("sixth", &[]),
-    ("seventh", &[(88, 2)]),
+    ("seventh", &[]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {

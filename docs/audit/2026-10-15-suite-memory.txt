@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-11-29, tools/suite_timings.py (tree 968484fd).
+# Every rondata release test's peak resident set alone, 2026-11-29, tools/suite_timings.py (tree 2bb2b54a).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5304	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 3662	diff::start::tests::every_lobby_s_start_built_from_its_choices
@@ -2087,11 +2087,16 @@
 75	input::tests::the_order_kinds_on_disk
 75	recgame::tests::what_our_file_borrows_is_constant_for_one_lobby_s_options
 74	rules_section::tests::the_types_stretch_walks_by_index
+74	diff::held_out::tests::row_93_s_regrown_infantry_takes_the_captain_s_attrition_mark_on_run1799_s_ranges
 73	checksum::playback::tests::the_short_window_game_agrees_through_its_closing_state
 73	diff::held_out::tests::row_53_s_dromon_looses_from_its_figure_s_own_point_on_run1847_s_ranges
+73	diff::held_out::tests::row_133_s_turret_rests_when_its_attack_move_drops_a_helicopter_on_run1797_s_ranges
 72	diff::held_out::tests::row_83_s_site_that_goes_back_keeps_the_village_s_shared_tiles_on_run1784_s_ranges
 72	diff::shutdown::tests::the_closing_dump_lags_one_tick_on_one_unit
 72	diff::held_out::tests::row_88_s_carrack_round_forgets_its_dead_target_where_it_sticks_on_run1846_s_ranges
+72	diff::held_out::tests::row_93_s_infantry_takes_the_number_a_regrown_figure_freed_on_run1799_s_ranges
+71	diff::held_out::tests::row_93_s_nation_state_costs_half_the_food_under_versailles_on_run1799_s_ranges
+71	diff::held_out::tests::row_93_s_flak_dies_by_a_sniper_with_the_sabotage_s_death_on_run1799_s_ranges
 71	diff::held_out::tests::row_93_s_scholar_seated_on_its_university_paints_its_disc_on_run1799_s_ranges
 71	diff::held_out::tests::row_83_s_artillery_seats_its_crew_with_last_on_the_seat_on_run1784_s_ranges
 71	diff::held_out::tests::row_83_s_flamethrower_burns_citizens_out_of_a_garrisoned_city_on_run1784_s_ranges
@@ -2117,6 +2122,7 @@
 70	diff::held_out::tests::row_133_s_mlrs_drops_its_chase_on_run1797_s_ranges
 70	diff::held_out::tests::row_93_s_mg42_keeps_its_held_move_s_made_offset_on_run1799_s_ranges
 70	diff::held_out::tests::row_93_s_howitzer_fires_on_at_a_site_past_its_hit_points_on_run1799_s_ranges
+70	diff::held_out::tests::row_133_s_new_heavy_tank_joins_army_1_on_run1797_s_ranges
 69	diff::held_out::tests::row_88_s_tower_seats_a_sixth_citizen_at_its_owners_garrison_level_on_run1846_s_ranges
 69	diff::held_out::tests::row_93_s_supply_wagon_stands_off_its_head_order_s_target_on_run1799_s_ranges
 69	diff::held_out::tests::row_83_s_commando_keeps_its_sniper_on_the_dead_riflemen_s_captain_on_run1784_s_ranges
@@ -2142,6 +2148,7 @@
 68	diff::held_out::tests::row_28_s_round_on_run1821_s_ranges
 68	diff::held_out::tests::row_133_s_building_fires_from_its_own_height_on_run1797
 68	diff::held_out::tests::row_93_s_scout_car_fires_at_its_head_order_s_target_on_run1799_s_ranges
+67	diff::held_out::tests::row_133_s_rival_wonder_refund_takes_marble_s_tenth_on_run1797_s_ranges
 67	diff::held_out::tests::row_93_s_marchers_measure_their_overreach_to_their_order_s_target_on_run1799_s_ranges
 67	diff::held_out::tests::row_93_s_army_slides_by_the_taker_s_form_id_on_run1799_s_ranges
 67	diff::held_out::tests::row_93_s_howitzer_takes_the_unbuilt_city_mandatory_on_run1799_s_ranges

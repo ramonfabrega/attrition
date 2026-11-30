@@ -606,7 +606,12 @@ enters its hook before its first parting or within 100 states past it**
 landings, and the rows then walked through hooks 17, 23 and 90 states
 ahead; one 988 ahead waits). A seat that frees takes the first unseated
 item in the queue's order, and the sample's before a hand-over
-when no row's item stands. **A script of several takes waits on each**
+when no row's item stands. **With no row's item unseated, a freed seat
+takes the readings' ledger, a family an item** (DECISIONS 165 §4): the
+driver mints it from `python3 tools/ledger.py`'s print, scored by
+`ledger.py --count`, each row built red first against the original's
+own function under `tools/emu/callfn.py` or a capture the row names,
+and struck in the journal's words. **A script of several takes waits on each**
 with `waitrun.sh`, which gives a launch 120 seconds to show its runner
 (DECISIONS 153 §7: run1794's waiter exited before the runner existed,
 and run1795 played beside it). **A battery is spent when a row
@@ -645,7 +650,11 @@ floor can only ever agree with the framing that fenced it.
 **An unattended pass has a fence.** It measures the tranche, ratifies the
 marked rows, rules what the tranche's journals and its own record raise, strikes on its ledger each
 ratified row the tranche built (a grep of each open row's site on the tip:
-no lane's journal names a ledger, DECISIONS 163 §5),
+no lane's journal names a ledger, DECISIONS 163 §5; `python3
+tools/ledger.py` lists the open rows, each listing range resolved to its
+function, `tools/brief.py` puts them on a row lane's desk, and a test
+holds the ledger's stated count to them, 165 §3: a lane spent a first
+act and a landing on a term the ledger had held ratified for a day),
 builds the loop's tools and guards, and rewrites the queue and the loop's
 own clauses in this file — one commit a person can revert. Its first acts (the figures earlier passes
 read are in `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired
@@ -730,7 +739,9 @@ the tree is removed, DECISIONS 151 §7).
    sites), **over the whole crate and never the directories its item
    names** (163 §3: item 4797's lister was booked on three directories,
    the next landing found the same read in a fourth for 1,219 states,
-   and sixteen reads stand unlisted, parked 4797a), **and an item whose term a reading has named on disk with
+   and sixteen reads stand unlisted, parked 4797a), **a function two landings have each built one term of is
+   booked as a lister of the whole function** (165 §4: three terms of `get_cost` took five of a tranche's twenty
+   row landings, two of them first acts), **and an item whose term a reading has named on disk with
    both sides' values seats ahead of the order** (162 §2: four such
    landings bought 11,754 of a tranche's 15,891 states, and the fourth
    term waited the tranche out at the order's end).

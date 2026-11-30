@@ -304,7 +304,12 @@ reads an unmapped device), `--poke 704990=31C0C22C00`
 (`Group::action_move_near` reads a null `fs:0x2c`; it moves the groups
 only) and, where a building closes, `--poke 63c580=31C0C21800`
 (`BuildType::place_roads`, the same read). An item that books a packet
-for an alarm or a hit reads `do_damage`'s caller first. That is how item 327's formula was read: `create_units`
+for an alarm or a hit reads `do_damage`'s caller first. **A field two
+packets show equal may still be written inside the tick between them**
+(item 4823, run1856): two armies' fields read equal over 5183..5188 and
+the write sat in the join's own tick, in `Objects::process_all`, before
+the joiner came out; a packet at the event's frame with `--entry 6f3b00
+--then 65dce0` and a `--watch` on the fields named it in one run. That is how item 327's formula was read: `create_units`
 to its return, 438k instructions, the `idiv` and the `sar` named, forty
 minutes from brief to formula. It is the move that earns the rung a
 booking, inside a booked item (571 first), never a frame.

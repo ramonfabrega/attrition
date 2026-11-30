@@ -73,16 +73,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **save and replay** | a game saved as seed plus orders, replayable here and written back into the original's recorded-game container | a saved game replays to the same hash; the original replays one of ours | the diff suite; the original on the capture lane | **step 3 stands** (`Recording:`): every recording on disk round-trips, and the original plays our order-free file for 24,000 of 24,000 frames (4058, run1560) |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-11-23, third, are in their records under `docs/audit/` and in entries 152 to 156.
-
-**At the pass of 2026-11-25** (entry 157): **checksum** — parity 51 of 63 (the seventh's row 128 whole, item 4635); the sample
-parts first on units 10653, draws 11488 (the settlement of 2026-11-24, Astra's branch); parity held out 8, 8, 8, 8, 6, 4 and 3 of 8
-now; seventeen row landings bought 9,518 states, 8,663 of them on the one game that stood a line from whole and 855 on the other
-sixteen; row 148 stands one line from whole and takes the first seat (item 4637), and a guard holds the queue's unseated rows to
-the seats' order; the stop counts builds, and row 93's item is one (item 4657); the siege muster's seam, entered by three open rows
-before their first partings and by no whole row, is an item (4672); a lane lands on a verdict its gate printed; the packets' lines
-955 of 1,053; **orders** — whole by its counters; **renderer** — the Farm's plots and the buildings' plates drawn on run1814b
-(items 4636 to 4665); the client's seat takes the trees past sight (item 4670).
+Earlier passes' paragraphs, 2026-11-22 to 2026-11-25, are in their records under `docs/audit/` and in entries 152 to 157.
 
 **At the pass of 2026-11-25, second** (entry 158): **checksum** — parity 52 of 63 (the seventh's row 148 whole, item 4637); the sample
 parts first on units 10653, draws 11488; parity held out 8, 8, 8, 8, 6, 4 and 4 of 8 now; sixteen row landings bought 3,308 states, each a
@@ -147,6 +138,17 @@ the recording's rules section is built from the install whole, 1,024,660 of 1,02
 (items 4816 to 4834); **renderer** — the pass drew the binary's still with a selection: the draw a person gets has the debug lines
 and the plain HUD's text boxes over the art and no fog, where the rows score a third composition; the client's seat takes the
 window's own frame (item 4844).
+
+**At the pass of 2026-11-29, second** (entry 165): **checksum** — parity 60 of 63, the sixth's rows 53 and 133 whole on the seats
+entry 164 gave them (items 4848, 4857); the sample parts first on builds 18138, draws 18144; parity held out 8, 8, 8, 8, 8, 7 and 7 of 8
+now; twenty row landings bought 10,098 states (rows 93 and 88 to 11501 and 6125), and the three open games stand 9,282 states short, row
+93 one byte of one leader record from whole; each takes a seat (items 4861, 4862, 4863); three terms of `TypeData::get_cost` took five
+landings and the readings' ledger had held one ratified, so the ledger's open rows are listed by function on a row lane's desk
+(`tools/ledger.py`, 18 open), the function is listed whole by the first seat a row frees (item 4865), and the ledger's families take the
+seats after it; the packets' lines 968 of 1,053; **orders** — whole by its counters; **renderer** — the window's own frame scored on
+run1814b and its five cells take the press (items 4844, 4845), the clock re-pinned to 30 ms for a lobby's fog; the pass drew the
+binary's still again: nine plain boxes stand where the photograph has none, and the client's seat takes their predicates from the
+original's own option builders (item 4864), then the fog's plane and the clock (item 4866).
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

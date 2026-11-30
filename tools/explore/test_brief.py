@@ -201,6 +201,20 @@ class ABriefIsComposed(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '1140'):
             self.compose(1140)
 
+    def test_a_row_lane_s_brief_carries_the_readings_ledger(self):
+        # DECISIONS 165 §3: item 4852 spent a first act on a listing the
+        # ledger held ratified. The open rows are on the desk of a lane that
+        # chases a word, and of no other kind.
+        rows = lambda: ['2 open', "A-3 / the wonder's term: Type::get_cost; ours no site named"]  # noqa: E731
+        text = self.compose(1133, ledger=rows)
+        section = text.split("## The readings' ledger, read for you")[1].split('\n## ')[0]
+        self.assertIn('2 open', section)
+        self.assertIn('Type::get_cost', section)
+        self.assertIn('tools/ledger.py <function or address>', section)
+        self.assertIn("The readings' ledger", self.compose(1131, 'chapter', ledger=rows))
+        self.assertNotIn("The readings' ledger", self.compose(1131, 'sweep', queue=QUEUE, tests=[], ledger=rows))
+        self.assertNotIn("The readings' ledger", self.compose(1133))
+
     def test_the_other_lanes_are_named_by_their_words(self):
         lanes = self.compose(1133).split('## The other lanes')[1].split('\n## ')[0]
         self.assertIn('1127', lanes)

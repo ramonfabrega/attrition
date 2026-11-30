@@ -1515,7 +1515,11 @@ reads a ledger: item 4797 built one of the twenty and its journal did
 not name it. The pass strikes a built row, by a grep of each open
 row's site on the tip (DECISIONS 163 §5); 19 stand open, and 19 again
 at the pass of 2026-11-29, whose tranche built none (DECISIONS 164
-§5).
+§5). 18 at the pass of 2026-11-29, second: item 4854 built the
+Versailles term from its own first act's reading of the listing the
+ledger had held ratified for a day, so `python3 tools/ledger.py` lists
+the open rows by function and a row lane's brief carries them
+(DECISIONS 165 §3).
 
 What is owed a Fable pass, as of 2026-08-26. Ratification runs in batches
 over this list rather than gating each mechanic on a pass of its own

@@ -1,7 +1,7 @@
-# Every rondata release test timed alone, 2026-11-29, tools/suite_timings.py (tree 968484fd).
+# Every rondata release test timed alone, 2026-11-29, tools/suite_timings.py (tree 2bb2b54a).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 7,184 s over 2816 tests; --stale-only merged. Top 10 = 1489 s, top 30 = 2295, top 100 = 2946; 1176 tests under 1 s.
-# By module: held_out 1339 s / 204 tests, mapgen 687 s / 133 tests, sample 512 s / 49 tests, golden 363 s / 346 tests, audit 321 s / 124 tests.
+# Sum 7,244 s over 2823 tests; --stale-only merged. Top 10 = 1489 s, top 30 = 2295, top 100 = 2963; 1176 tests under 1 s.
+# By module: held_out 1398 s / 211 tests, mapgen 687 s / 133 tests, sample 512 s / 49 tests, golden 363 s / 346 tests, audit 321 s / 124 tests.
 216.02	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 211.47	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
 199.71	diff::held_out::tests::the_held_out_games_score_as_pinned
@@ -46,8 +46,12 @@
 12.98	diff::greek_classical_pair::greek_classical_pair_the_long_s_stride_walks_back_from_7865
 12.73	diff::unit::tests::the_suspend_s_stamp_is_a_48_grid_manhattan_on_every_capture
 12.26	diff::audit::persian_classical_pair_corrections_change_nothing
+12.05	diff::held_out::tests::row_93_s_regrown_infantry_takes_the_captain_s_attrition_mark_on_run1799_s_ranges
+11.18	diff::held_out::tests::row_93_s_nation_state_costs_half_the_food_under_versailles_on_run1799_s_ranges
 11.16	diff::persian_classical_pair::persian_classical_pair_run1327b_s_closing_window_is_widened_whole
 10.77	diff::audit::dutch_word_corrections_change_nothing
+10.73	diff::held_out::tests::row_93_s_flak_dies_by_a_sniper_with_the_sabotage_s_death_on_run1799_s_ranges
+10.56	diff::held_out::tests::row_93_s_infantry_takes_the_number_a_regrown_figure_freed_on_run1799_s_ranges
 10.27	diff::persian_classical_pair::persian_classical_pair_run1318b_s_word_frame_is_widened_whole
 10.21	mapgen::tests::great_lakes_s_group_tail_is_the_traced_stream_and_7861_to_7870
 9.82	diff::held_out::tests::row_93_s_howitzer_fires_on_at_a_site_past_its_hit_points_on_run1799_s_ranges
@@ -183,9 +187,11 @@
 5.09	diff::minted::the_original_s_playback_of_the_minted_file_walks_in_lockstep
 5.08	diff::mongol_classical_pair::mongol_classical_pair_run1222_walks_the_gap_before_9744
 5.08	mapgen::tests::australian_outback_s_terrain_init_without_heights_is_734_to_5012
+5.07	diff::held_out::tests::row_133_s_turret_rests_when_its_attack_move_drops_a_helicopter_on_run1797_s_ranges
 5.07	diff::harness::tests::run57_s_four_thousand_frames_stand_where_the_original_s_do
 5.07	mapgen::tests::east_indies_s_mask_is_the_traced_stream
 5.07	mapgen::tests::old_world_s_place_all_and_tail_are_7859_to_7870
+5.07	diff::held_out::tests::row_133_s_new_heavy_tank_joins_army_1_on_run1797_s_ranges
 5.06	mapgen::tests::old_world_s_mask_is_the_traced_7807_and_stream
 5.06	diff::audit::korean_classical_pair_corrections_change_nothing
 5.05	diff::sample::tests::the_sample_s_chariot_reuses_the_merchants_figure_slots
@@ -212,6 +218,7 @@
 4.81	diff::checksum_lines::packets::mongol_classical_pair_packets
 4.80	diff::bantu_word::bantu_word_first_parting
 4.80	diff::lakota_pair::run879_s_word_frame_is_widened_whole
+4.80	diff::held_out::tests::row_133_s_rival_wonder_refund_takes_marble_s_tenth_on_run1797_s_ranges
 4.79	diff::held_out::tests::row_93_s_flak_rolls_the_reload_idle_on_its_order_s_target_on_run1799_s_ranges
 4.77	diff::coverage_pair::run1075_s_garrison_counts_part_by_the_record
 4.77	mapgen::tests::himalayas_s_troughs_are_894_and_the_start_dump_s_grid

@@ -23169,3 +23169,44 @@ a lane's tree. It now clears a merged lane's `target/` before the gate
 starts and leaves the tree.
 
 **DECISIONS 164.** `docs/audit/2026-11-29-fable-pass-distance.md`.
+
+## 2026-11-29, second — the pass: two games on three seats, and a term the ledger already held (Fable 5.2, steering)
+
+The seating the last pass made was to be scored by the games that came
+whole among rows 133, 53 and 93. Two did. Row 53 went 4,007 states on
+its first landing, because its first parting had been one order's
+flags for one state, as the lines had said. Row 133 took five
+landings for 896 states and came whole on a price. Twenty row landings
+bought 10,098 states, 505 each against 221, and the headline reads 60
+of 63.
+
+Row 93 is the third, and the pass found it closer than its item said.
+The booking that wrote the item had units parting next on 11584. On
+the tip eleven lines run the whole game, and what is left is one byte
+of one leader record from 11501 to the end. A landing on another row
+closed the units, and nothing in the loop reads a row's lines again
+after a booking but a pass.
+
+Five of the twenty landings went to three terms of one function, the
+original's price. Two of the five were first acts that read a listing
+and named a term. One of those terms, the Versailles discount, had
+stood in the readings' ledger for a day: ratified at the same listing
+range, with its rule and its tuning rows. Nobody opened the ledger,
+and a grep for the function's name would not have found the row,
+since it names a range and no function. Two passes had written that
+no lane reads a ledger and left it at that. The ledger's open rows are
+now listed by function, by a tool that resolves each range through the
+decompile's index, and a row lane's brief carries them. The function
+itself is an item, listed whole, for the first seat a row frees. After
+it a freed seat takes the ledger's rows by family, which a pass of
+2026-11-28 had ruled out of the queue while every seat had a game.
+
+The pass drew what a person sees again. The window is close now: the
+art's top bar, the fog, the minimap, the grid's five cells. What is
+left is nine text boxes the original does not offer for a city. The
+landing before had asked for a place to put their orders. The
+original's answer for that selection is that there is none, so the
+client's seat reads when the original offers each, and shows a box
+only then.
+
+**DECISIONS 165.** `docs/audit/2026-11-29-fable-pass-ledger.md`.

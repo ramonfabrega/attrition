@@ -1,6 +1,6 @@
-# Every rondata release test's CPU alone, 2026-11-29, tools/suite_timings.py (tree 968484fd).
+# Every rondata release test's CPU alone, 2026-11-29, tools/suite_timings.py (tree 2bb2b54a).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 8,425 CPU-seconds and 171.36e12 instructions over 2816 tests; the host's load 3.8 at the start and 4.8 at the end.
+# Sum 8,482 CPU-seconds and 172.59e12 instructions over 2823 tests; the host's load 3.4 at the start and 3.0 at the end.
 678.60	11859.81	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 340.78	6474.38	free::ages::the_draw_list_across_the_ages_resolves
 211.18	4446.25	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
@@ -56,6 +56,7 @@
 12.30	208.90	mapgen::tests::east_indies_s_zero_draw_passes_are_the_traced_7835_to_7854
 12.19	207.38	mapgen::tests::great_lakes_s_zero_draw_passes_are_the_traced_7835_to_7854
 12.13	245.78	diff::unit::tests::the_suspend_s_stamp_is_a_48_grid_manhattan_on_every_capture
+12.04	251.68	diff::held_out::tests::row_93_s_regrown_infantry_takes_the_captain_s_attrition_mark_on_run1799_s_ranges
 11.98	212.48	mapgen::tests::himalayas_s_troughs_are_894_and_the_start_dump_s_grid
 11.97	204.12	mapgen::tests::great_lakes_s_mask_is_the_traced_7807
 11.95	206.37	mapgen::tests::east_indies_s_rivers_are_5012_to_5118
@@ -104,6 +105,7 @@
 11.20	194.81	mapgen::tests::amazon_basin_s_place_all_and_tail_are_7859_to_7870
 11.20	194.98	mapgen::tests::amazon_basin_s_rivers_are_5012_to_5118
 11.19	200.02	mapgen::tests::colonial_powers_s_resources_are_7877_to_7927
+11.17	240.03	diff::held_out::tests::row_93_s_nation_state_costs_half_the_food_under_versailles_on_run1799_s_ranges
 11.15	199.14	mapgen::tests::african_watering_hole_s_terrain_init_without_heights_is_734_to_5012
 11.12	198.90	mapgen::tests::african_watering_hole_s_values_and_make_stream_are_the_trace_s
 11.11	209.56	mapgen::tests::mediterranean_s_troughs_are_894_and_the_start_dump_s_grid
@@ -140,6 +142,7 @@
 10.58	202.84	mapgen::tests::old_world_s_troughs_are_894_and_the_start_dump_s_grid
 10.57	200.09	mapgen::tests::sea_power_s_zero_draw_passes_are_7835_to_7854
 10.55	200.06	mapgen::tests::sea_power_s_resources_are_7877_to_7927
+10.55	228.00	diff::held_out::tests::row_93_s_infantry_takes_the_number_a_regrown_figure_freed_on_run1799_s_ranges
 10.53	201.36	mapgen::tests::mediterranean_s_mask_is_the_traced_7807_and_stream
 10.52	200.15	mapgen::tests::sea_power_s_place_all_and_tail_are_7859_to_7870
 10.49	200.04	mapgen::tests::sea_power_s_mask_is_the_traced_7807_and_stream
@@ -176,6 +179,7 @@
 9.38	196.21	diff::dutch_word::run963d_s_word_frame_is_widened_whole
 9.30	193.42	diff::second::tests::run589_s_word_frame_is_widened_whole
 9.21	195.29	diff::persian_classical_pair::persian_classical_pair_first_parting
+9.03	192.27	diff::held_out::tests::row_93_s_flak_dies_by_a_sniper_with_the_sabotage_s_death_on_run1799_s_ranges
 9.01	192.28	diff::second::tests::run588_s_word_frame_is_widened_whole
 8.88	184.97	diff::dutch_word::run917_dutch_closing_state
 8.86	184.69	diff::dutch_word::dutch_word_first_parting
@@ -263,6 +267,7 @@
 5.13	116.65	diff::sample::tests::the_sample_s_defensive_unit_keeps_its_post_when_it_returns_fire
 5.12	126.63	diff::diplomacy_take::run1575_s_peace_is_the_french_answer
 5.09	124.99	diff::checksum_lines::packets::run1629_take_packet
+5.06	115.41	diff::held_out::tests::row_133_s_turret_rests_when_its_attack_move_drops_a_helicopter_on_run1797_s_ranges
 5.05	121.65	diff::harness::tests::run57_s_four_thousand_frames_stand_where_the_original_s_do
 5.03	105.00	diff::audit::korean_classical_pair_corrections_change_nothing
 5.03	113.71	diff::sample::tests::the_sample_s_chariot_reuses_the_merchants_figure_slots
@@ -282,6 +287,7 @@
 4.80	83.78	diff::audit::egyptian_classical_pair_corrections_change_nothing
 4.79	99.73	diff::checksum_lines::packets::mongol_classical_pair_packets
 4.78	100.17	diff::bantu_word::run972b_bantu_closing_state
+4.78	109.35	diff::held_out::tests::row_133_s_rival_wonder_refund_takes_marble_s_tenth_on_run1797_s_ranges
 4.75	100.15	diff::bantu_word::bantu_word_first_parting
 4.74	105.38	diff::coverage_pair::run1075_s_garrison_counts_part_by_the_record
 4.69	98.20	diff::second::tests::run585_s_word_frame_is_widened_whole
@@ -319,6 +325,7 @@
 4.29	97.12	diff::sample::tests::the_sample_s_city_returns_to_its_founder_with_its_workers
 4.28	92.63	diff::harness::tests::run100_s_word_block_is_every_record_the_dump_carries
 4.25	88.52	diff::egyptian_classical_pair::egyptian_classical_pair_first_parting
+4.24	95.72	diff::held_out::tests::row_133_s_new_heavy_tank_joins_army_1_on_run1797_s_ranges
 4.23	88.74	diff::egyptian_classical_pair::egyptian_classical_pair_run1230_s_closing_state
 4.23	85.75	diff::mongol_classical_pair::mongol_classical_pair_run1198b_s_word_frame_is_widened_whole
 4.22	96.01	diff::sample::tests::the_sample_s_reused_group_keeps_the_new_copy_stamp
