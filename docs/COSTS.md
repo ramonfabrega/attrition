@@ -680,6 +680,18 @@ which is the other half of the knowledge adjustment `docs/ECONOMY.md` found in
 `do_gather`. One lobby setting, pulling income down and prices up at the same
 time.
 
+**Built by item 4865** (`cost::tech_cost_band`), with Incense at the Temple
+(`Modifiers::incense`, before the science discount) and the Nubians'
+`NUBIAN_MERCHANTS` on the merchant line (before the ramp, after the British
+AA) and on the Market (after the ramp, before the Greek Library), each red
+first against `get_cost` on run1859's packet with its predicate poked on:
+a Temple tech 40 food → 26 / 50 / 60 under the byte at 1 / 5 / 7, an age 300
+→ 200 / 450 / 600; Incense 40 → 30; a Merchant 60 → 57; a Market 110 → 99
+(the table: `docs/journal/2026-11-29-item-4865.md`).
+`tools/get_cost_steps.py` lists every tuning row the function reads, in the
+listing's order: 113 steps, 104 carried, six shipping zero, three cut
+(Conquer the World's two, and `CHARLES_UNIT_COST`, a scenario hero's).
+
 ## Researching an upgrade is not building a unit
 
 `get_cost` takes the same fork everywhere: is this type already available to
@@ -1119,7 +1131,8 @@ draw stream to 10131
 (`rondata::diff`, `french_east_indies_buys_its_fifth_city_at_a_third_off`).
 The Bantu term is read alone; no capture holds a Bantu leader. The rest of
 the building tail after it (marble, the Egyptian wonders, Korean towers,
-the Colosseum and Roman forts, Tikal's temples, Nubian markets, Greek
+the Colosseum and Roman forts, Tikal's temples, ~~Nubian markets~~ (built,
+item 4865; see "The discounts"), Greek
 libraries, Maya timber) is not carried. ~~Maya timber~~: carried since item
 3338 (`cost::Modifiers::maya_timber`, `docs/AI.md` §273) — a quarter off the
 timber of every building but a wonder and the military, naval, tower, fort
@@ -1220,7 +1233,7 @@ the original offered it.
 bucket rows, and by the word (11582 → 12794). The tail's other nations'
 arms (~~Mongol stable~~ (built, item 4159r14; see "A Mongol Stable unit costs a tenth less"), Japanese barracks and ships, ~~German submarines~~
 (built, item 2974, `docs/AI.md` §242),
-American aircraft, British anti-air, Nubian merchants, Russian spies,
+American aircraft, British anti-air, ~~Nubian merchants~~ (built, item 4865; see "The discounts"), Russian spies,
 Roman legions, ~~Terra Cotta, Angkor ships~~ (built, item 4857; see "Wonders")) are read but not carried.
 
 ## A Mongol Stable unit costs a tenth less
@@ -1459,6 +1472,14 @@ researching any building tech (`0x247..0x26e`) with `LEADERS=9` and
 `cost[0..2]` in `BUILDQUEUE` is the answer, and
 `run39_s_build_queues_are_the_original_s_clock` would compare it the moment
 a capture has one.
+
+- **Item 4865's four steps, against the function rather than a dump**: the
+  lobby's Tech Cost bands, Incense at the Temple and the two Nubian arms each
+  price on run1859's packet as `cost::tests` asserts (the table in "The
+  discounts"), with the step's predicate poked on in the original's own
+  state. No dump prints a price, and no capture on file holds a Nubian
+  leader's merchant or Market, Incense with a Temple tech queued, or a header
+  whose `TECH_COST` is not 3; the packet is the only check.
 
 ## What is not established
 

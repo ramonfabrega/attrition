@@ -5030,6 +5030,58 @@ fn a_knowledge_price_lands_in_food_until_the_classical_age() {
     );
 }
 
+/// `TypeData::get_cost`'s Incense arm and the lobby's Tech Cost bands on
+/// [`Sim::tech_price`] (ledger A-3, item 4865; the packet's numbers are
+/// `cost::tests`'): a tech researched at the Temple takes a quarter off for a
+/// leader holding Incense, one researched elsewhere nothing; the lobby's
+/// setting scales every tech, an age harder.
+#[test]
+fn incense_cheapens_temple_research_and_the_lobby_s_tech_cost_scales_every_tech() {
+    use crate::economy::Resource;
+    use crate::tech::{self, TypeDef};
+
+    let mut tree = tech::TechTree::new().with_tuning(&Tuning::RON);
+    let temple = tree.add(TypeDef::plain("Temple", 0));
+    let ancient = tree.add(TypeDef::age("Ancient Age", 0));
+    let mut classical = TypeDef::age("Classical Age", 0).needs(0, ancient);
+    classical.cost[Resource::Food.index()] = 20;
+    classical.tribe_mask = u32::MAX;
+    let classical = tree.add(classical);
+    let mut rite = TypeDef::plain("Rite", 0);
+    rite.cost[Resource::Food.index()] = 4;
+    rite.tribe_mask = u32::MAX;
+    rite.where_ = Some(temple);
+    let rite = tree.add(rite);
+    let mut coinage = TypeDef::plain("Coinage", 0);
+    coinage.cost[Resource::Food.index()] = 4;
+    coinage.tribe_mask = u32::MAX;
+    let coinage = tree.add(coinage);
+    tree.roles.temple = Some(temple);
+
+    let mut sim = skirmish(0);
+    sim.set_tech_tree(tree);
+    let f = Resource::Food.index();
+    assert_eq!(sim.ai.lobby.tech_cost, 3, "every header on file");
+    // Both 40 food written, both through the science term the same way.
+    let plain = sim.tech_price(0, coinage)[f];
+    assert_eq!(sim.tech_price(0, rite)[f], plain);
+    sim.economy.ledgers[0].rare |= 1 << (economy::INCENSE - economy::BASE_RARE);
+    let science = sim.science_ahead(0, rite);
+    assert_eq!(
+        sim.tech_price(0, rite)[f],
+        crate::economy::cost::science_discount(&Tuning::RON, science, 30),
+        "Incense at the Temple, 40 -> 30, before the science term"
+    );
+    assert_eq!(sim.tech_price(0, coinage)[f], plain, "not at the Temple");
+
+    let age = sim.tech_price(0, classical)[f];
+    sim.ai.lobby.tech_cost = 7;
+    assert_eq!(sim.tech_price(0, coinage)[f], plain * 3 / 2, "half again");
+    assert_eq!(sim.tech_price(0, classical)[f], age * 2, "an age, doubled");
+    sim.ai.lobby.tech_cost = 1;
+    assert_eq!(sim.tech_price(0, coinage)[f], plain * 2 / 3, "a third off");
+}
+
 /// `TypeData::get_cost`'s age-behind arm (item 4513): an age priced for a
 /// leader one age behind a rival it is not allied with costs 90 %, two or
 /// more behind 80 % (`(50 − 10) × 2`), knowledge at its own constant; an

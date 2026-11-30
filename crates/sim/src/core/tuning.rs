@@ -364,6 +364,15 @@ pub struct Tuning {
     /// Supercollider's buy ceiling and sell floor.
     pub nubian_market_prices: i32,
     pub amber_market: i32,
+    /// `NUBIAN_MERCHANTS` (10%): what `TypeData::get_cost` takes off a
+    /// Nubian leader's merchant line before the ramp and off its Market
+    /// after it (`cost::Modifiers::nubian_merchants`, `nubian_market`;
+    /// item 4865).
+    pub nubian_merchants: i32,
+    /// `INCENSE_TEMPLE_RESEARCH` (25%): what `TypeData::get_cost` takes off
+    /// a technology researched at the Temple for a leader holding Incense
+    /// (`cost::Modifiers::incense`; ledger A-3, item 4865).
+    pub incense_temple_research: i32,
     pub super_buy: i32,
     pub super_sell: i32,
     /// Ships as **0**, which switches off the arm that would pin both
@@ -1615,6 +1624,8 @@ impl Tuning {
         market_supply_demand: 3,
         nubian_market_prices: 20,
         amber_market: 10,
+        nubian_merchants: 10,
+        incense_temple_research: 25,
         super_buy: 125,
         super_sell: 50,
         russian_communism: 0,
@@ -2371,6 +2382,11 @@ impl Tuning {
             ("MARKET_SUPPLY_DEMAND", Slot::Value(T.market_supply_demand)),
             ("NUBIAN_MARKET_PRICES", Slot::Value(T.nubian_market_prices)),
             ("AMBER_MARKET", Slot::Value(T.amber_market)),
+            ("NUBIAN_MERCHANTS", Slot::Value(T.nubian_merchants)),
+            (
+                "INCENSE_TEMPLE_RESEARCH",
+                Slot::Value(T.incense_temple_research),
+            ),
             ("SUPER_BUY", Slot::Value(T.super_buy)),
             ("SUPER_SELL", Slot::Value(T.super_sell)),
             ("RUSSIAN_COMMUNISM", Slot::Value(T.russian_communism)),
