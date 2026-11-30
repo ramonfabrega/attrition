@@ -827,26 +827,31 @@ On 19557 who=2's second TI 173 queues at the zero-score `120`. First parting 195
 → 19960. [Zero-score trainer](journal/2026-11-30-item-4888.md)
 
 **A building's raze plunders** (item 4889, `docs/CITIES.md` §8.3):
-`do_damage@0064a480:931`–`:939` asks the attacker's `domain`, never
-its kind. On 19732 leader 0's building `0/70` razes the Farm `3/236`
-and takes its 20 food, `bucket[0]` 277 → 297. First parting 19733 →
-19963 (leaders), draws 19960 → 20362. *Diff-backed*.
+`do_damage@0064a480:931`–`:939` asks the attacker's `domain`, never its
+kind; leader 0's `0/70` razes the Farm `3/236` on 19732, `bucket[0]` 277
+→ 297. Parting 19733 → 19963, draws 19960 → 20362. *Diff-backed*.
 [Raze plunder](journal/2026-11-30-item-4889.md)
 
 **An upgraded trainer goes to the tail** (item 4893, `docs/AI.md`
-§29.4): `Wall::set_type@00640da0`'s `decrement_stats` and
-`increment_stats` take an active trainer out of `mil_trainers` and
-append it, so the person's age on 19962 reorders leader 3's list.
-First parting 19963 → 20252 (seven lines), draws 20362 stand.
-*Diff-backed*. [Trainer tail](journal/2026-11-30-item-4893.md)
+§29.4): `Wall::set_type@00640da0`'s stats pair re-appends an active
+trainer to `mil_trainers`; the person's age on 19962 reorders leader 3's
+list. Parting 19963 → 20252. *Diff-backed*.
+[Trainer tail](journal/2026-11-30-item-4893.md)
 
 **An Oil Well snaps to its oil** (item 4896, `docs/CITIES.md` §2.2):
-`snap_center@00636190`'s oil arm moves it to the oil cell under the
-click, else to the first seen oil cell of the eight round it. The
-person's Oil Well of 20251, clicked at (23626, 24639), stands on good
-13's cell at (23424, 24192), where ours refused it `NoOil`. First
-parting 20252 → 20268 (units, guys), draws 20362 → 21044, whole.
-*Diff-backed*. [Oil snap](journal/2026-11-30-item-4896.md)
+`snap_center@00636190`'s oil arm stands the person's Oil Well of 20251 on
+good 13's cell (23424, 24192), where ours refused it `NoOil`. Parting
+20252 → 20268, draws whole to 21044. *Diff-backed*.
+[Oil snap](journal/2026-11-30-item-4896.md)
+
+**The sample is whole** (item 4899): no ranges record reaches 20268, so
+`tools/adler_solve.py` solved the hook's sums. A kept figure's
+`Guy::init_real@005db6b0(g, 1)` zeroes the turrets and `reset_pivots(1)`
+rests them: the Carabineer `3/131` → Armored Car on 20267,
+`turret_angles[0]` `0xf7150000|0`. `action_move_near@00704990:897` turns
+`curr` by the leader's waypoint: group 199 (`3/136`) on 20907, `3/150`'s
+`curr_y` low byte 187|188. Units, guys, groups → 21044. *Diff-backed* by
+sum. [Whole](journal/2026-11-30-item-4899.md)
 
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
 

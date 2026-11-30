@@ -2245,8 +2245,11 @@ rows parted to 2, and the nine agree from 11923 to the word.
   and `init_variant` is `init_real`'s ladder, so the two sides gave
   `1/41` different rolls. Which roll went to which unit is on no disk:
   run136's call records end at 11910.
-- **SEAM**: `init_real`'s turret zeroing (`+0x20..+0x3c`) and its
-  `reset_pivots`. No converted type on a measured frame has a pivot.
+- ~~**SEAM**: `init_real`'s turret zeroing (`+0x20..+0x3c`) and its
+  `reset_pivots`. No converted type on a measured frame has a pivot.~~
+  Built by item 4899 (`docs/RECGAME.md` §7.1): `Sim::reinit_guy` zeroes
+  both arrays and writes the new type's rests, diff-backed by the 2017
+  sample's Carabineer `3/131` on 20267 through the units and guys sums.
   ~~Its `+0x54`/`+0x58` track zeroing, which `set_type`'s
   `update_gpiece` may rewrite.~~ Answered below (item 1338).
 

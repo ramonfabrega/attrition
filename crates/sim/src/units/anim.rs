@@ -1397,8 +1397,9 @@ impl Sim {
     /// and wraps into `IDLE2` there, where this crate kept the mark and
     /// played `IDLE1` (item 3287, `docs/AI.md` §260).
     ///
-    /// SEAM: `init_real`'s `+0x20..+0x3c` turret zeroing and its
-    /// `reset_pivots` — no converted type here has a pivot.
+    /// `init_real`'s `+0x20..+0x3c` turret zeroing and its
+    /// `reset_pivots(1)` are [`Sim::reinit_guy`]'s (item 4899).
+    ///
     /// The first half of the re-init (the in-danger mark goes, the stack is cut
     /// to the new type's count); returns the count. `Unit::set_type`'s view
     /// calls it from its type swap, then [`Sim::reinit_guy`] a guy at a time
