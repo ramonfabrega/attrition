@@ -3223,9 +3223,16 @@ impl MarchView for MarchSim<'_> {
     fn navy(&self) -> bool {
         self.sim.ai.armies[self.who as usize].list[self.slot].navy
     }
+    // **`race != who`, never the `0x100` bit** (ledger A-9, item 4863,
+    // `docs/RECGAME.md` §14.4): `CityData::is_unassimilated@00738030` is
+    // `BuildData::is_unassimilated@0062d470` on the city's building, which
+    // reads the city's `race` (`+0x5f`) against the building's owner. Row
+    // 88's who=2 army 6 holds its own city 7 (centre `2/2041`, damage 700 of
+    // 1320) on its 6124 tick, `race` 2 and the `0x100` bit still set from a
+    // retaking: the original finds it assimilated and retargets
+    // (`find_target`'s fourteen draws), this crate read the bit and kept it.
     fn city_unassimilated(&mut self) -> bool {
-        self.city()
-            .is_some_and(|c| self.sim.cities.cities[c].unassimilated)
+        self.city().is_some_and(|c| self.sim.city_unassimilated(c))
     }
     fn target_hits(&mut self) -> i32 {
         match self.t {
