@@ -8305,9 +8305,8 @@ the window lays no cells and the page's rows stand. Diffed against the
 original's adds with their grid on every held citizen
 (`HUD_STANDARD_CELLS`: 36 of 36 citizens whole, 396 of 396 cells,
 pinned as found at none; 396 of 396 routed). Made to fail: `REPAIR` at
-(2, 1) collides with the wonders' page and lays 0 of 36 whole. No photograph holds a unit
-selected: the console's `select` took no unit in either form (run1892,
-run1893; 4887a).
+(2, 1) collides with the wonders' page and lays 0 of 36 whole. run1913
+holds the Scout selected by the DLL's `@click` (item 4903).
 
 **A unit's panel (item 4890).** One unit selected alone takes
 `frame::selected_panel`'s unit arm (`unit_panel`); the plain line stands
@@ -8381,12 +8380,11 @@ capture has pressed the cell.
   spot at once at the mouse's stroke. A cell's press is taken as 0.
 - Whether a press on the bar's art outside a laid cell reaches the world
   in the original (item 4845). Ours still does (4845a).
-- What refuses the console's `select 1`, bare or with `who=0`: both
-  forms read through to `filter_object` (4887a).
+- What refuses the console's `select 1` (4887a): both ran under `!ffwd 4`,
+  run1893 on pool lane 2's other game (4903a).
 - ~~The plain line and `F`, `B` over a citizen's cells (4887b).~~ Item
   4890, above.
-- A unit's panel against a photograph (item 4890): the figures, the title
-  and the face are read, not counted.
+- A unit's panel against run1913's photograph (4903): not counted.
 - A spell's cell (the Scout's at (0, 1)), a sea or air unit's arm, a
   group's panel, a building's but a city centre's (4901a to 4901c).
 - Not built (item 4890): `draw_stat`'s second range under FLAGS `k`,
