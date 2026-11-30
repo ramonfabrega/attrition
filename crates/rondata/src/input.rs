@@ -2081,8 +2081,8 @@ mod tests {
     fn the_short_form_drops_a_uid_from_0x8000_up() {
         let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(60, 60), 2);
         let mut handles = Vec::new();
-        for uid in [0x7fff_u16, 0x8000] {
-            let mut unit = sim::Unit::new(0, 10, sim::Pos::new(14000, 31200), 50);
+        for (o, uid) in [(10, 0x7fff_u16), (11, 0x8000)] {
+            let mut unit = sim::Unit::new(0, o, sim::Pos::new(14000, 31200), 50);
             unit.on_map = true;
             let u = sim.setup().add_unit(unit);
             sim.units[u].uid = uid;
