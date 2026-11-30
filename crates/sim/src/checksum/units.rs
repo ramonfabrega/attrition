@@ -911,8 +911,9 @@ impl Sim {
                 // `whom`, `uid` (`+0x8..+0x12`, `486b80`–`486b8c`): the
                 // reverse of the guard's. SEAM: `oxx/whose/uid2` are the
                 // leader again here, as `Unit::add_follow_order@005e3f60`
-                // writes them; `do_follow`'s swap onto a container is not
-                // carried ([`crate::orders::FollowOrder`]).
+                // writes them; the follow think's swap onto a container,
+                // which would write the container there, is not carried
+                // (the order's own SEAM).
                 let t = &self.units[f.target];
                 let mut tb = vec![0u8; 10];
                 put_raw(&mut tb, 0, 4, i64::from(t.index));
