@@ -67,6 +67,9 @@ pub(in crate::diff) struct LineOutcome {
     pub ours: usize,
     pub parted: usize,
     pub first: Option<FirstDifference>,
+    /// The parted ranges by field, most first (ties by name): the lister's
+    /// `FIELDS` row (item 4885, `tools/packet_leaves.py`).
+    pub fields: Vec<(String, usize)>,
 }
 
 impl LineOutcome {
@@ -174,13 +177,24 @@ pub(in crate::diff) fn compare(
         .zip(ours)
         .map(|(name, o)| {
             let t = theirs.get(*name).unwrap_or(&empty);
-            let mut differences = differing_ranges(o, t);
-            let first = differences.next().map(|i| FirstDifference::at(o, t, i));
+            let parted: Vec<usize> = differing_ranges(o, t).collect();
+            let first = parted.first().map(|&i| FirstDifference::at(o, t, i));
+            let mut fields = std::collections::BTreeMap::<String, usize>::new();
+            for &i in &parted {
+                let field = o.ranges.get(i).map_or_else(
+                    || t.get(i).map_or("-".to_owned(), |r| r.0.clone()),
+                    |r| r.field.to_owned(),
+                );
+                *fields.entry(field).or_default() += 1;
+            }
+            let mut fields: Vec<(String, usize)> = fields.into_iter().collect();
+            fields.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
             LineOutcome {
                 theirs: t.len(),
                 ours: o.ranges.len(),
-                parted: usize::from(first.is_some()) + differences.count(),
+                parted: parted.len(),
                 first,
+                fields,
             }
         })
         .collect()
@@ -359,6 +373,17 @@ pub(super) fn walk_packets_with(
         }
         let lines = compare(&ours, theirs);
         let empty = StreamRows::new();
+        // `RON_PACKETS_RANGES=<run>`: every parted range of that packet,
+        // `RANGE <run> <line> <index> <record> <field> <ours> <theirs>` in
+        // hex (item 4885, the lister's detail).
+        if std::env::var("RON_PACKETS_RANGES").is_ok_and(|r| r == *run) {
+            for (n, o) in STATE_LINES.iter().zip(&ours) {
+                let t = theirs.get(*n).unwrap_or(&empty);
+                for (i, rec, field, a, b) in super::parting(o, t) {
+                    eprintln!("RANGE\t{run}\t{n}\t{i}\t{rec}\t{field}\t{a}\t{b}");
+                }
+            }
+        }
         let leaves = leader_leaf_rows(&built.sim, theirs.get("leaders").unwrap_or(&empty));
         let names = names
             .as_deref()
@@ -566,10 +591,32 @@ pub(super) fn walk_packets_built(
     game: &Game,
     packets: &[(&'static str, i64)],
 ) -> Option<(Vec<Walked>, Option<i64>)> {
+    walk_built(game.name, game.length, game.long, None, packets)
+}
+
+/// [`walk_packets_built`] on any lobby: the long capture `long`'s built
+/// start, with `staged`'s script handed to [`crate::diff::setup::Built::tick`]
+/// as [`crate::diff::setup::with_staged_script`] hands it to a dump's seat
+/// (a melee's grants and spawns, item 4885).
+fn walk_built(
+    name: &str,
+    length: i64,
+    long: (&str, &str),
+    staged: Option<fn() -> crate::golden::Script>,
+    packets: &[(&'static str, i64)],
+) -> Option<(Vec<Walked>, Option<i64>)> {
     let mut parts = None;
-    let walked = walk_packets_with(game.name, game.length, packets, &mut |frames, probe| {
-        let (mut built, tr) = crate::diff::third::stand_up_built(game.long)?;
+    let walked = walk_packets_with(name, length, packets, &mut |frames, probe| {
+        let (mut built, tr) = crate::diff::third::stand_up_built(long)?;
         built.sim.trace.trace_phases = true;
+        if let Some(script) = staged {
+            let loaded = crate::load::load(&crate::testenv::install()?).unwrap();
+            built.staged = Some(crate::diff::setup::Staging {
+                script: script(),
+                loaded: std::sync::Arc::new(loaded),
+                applied: crate::golden::Applied::default(),
+            });
+        }
         for &f in frames {
             assert!(built.sim.frame <= f, "the packets ascend");
             while built.sim.frame < f {
@@ -584,7 +631,7 @@ pub(super) fn walk_packets_built(
                         .unwrap_or(0);
                     eprintln!(
                         "BUILT-PARTS\t{}\tframe {at}: ours {} theirs {} at {i}, ours {:?} theirs {:?}",
-                        game.name,
+                        name,
                         ours.len(),
                         theirs.len(),
                         ours.get(i),
@@ -638,6 +685,7 @@ pub(super) fn check(name: &str, walked: &[Walked]) {
         }
         if print {
             eprintln!("PIN\t(\"{}\", {}, {:?}),", w.run, w.frame, pin_of(&w.lines));
+            print_fields(w);
             for (slot, field, leaf, ours, t, _) in &w.leaves {
                 let verdict = match ours {
                     None => "unheld",
@@ -708,6 +756,43 @@ pub(super) fn check(name: &str, walked: &[Walked]) {
             );
         }
         hold_released(w, &held);
+    }
+}
+
+/// **The lister's rows** (item 4885, `tools/packet_leaves.py`): per parted
+/// line, `FIRST` — the first parted range's record, field, byte offset and
+/// the aligned word round it on each side, little-endian hex — and
+/// `FIELDS`, the parted ranges by field.
+fn print_fields(w: &Walked) {
+    for (n, l) in STATE_LINES.iter().zip(&w.lines) {
+        let Some(f) = &l.first else { continue };
+        let word = |b: Option<&[u8]>| match b {
+            None => "absent".to_owned(),
+            Some(b) => {
+                let at = f.offset & !3;
+                let w: String = b
+                    .iter()
+                    .skip(at)
+                    .take(4)
+                    .rev()
+                    .map(|x| format!("{x:02x}"))
+                    .collect();
+                if w.is_empty() { "end".to_owned() } else { w }
+            }
+        };
+        eprintln!(
+            "FIRST\t{}\t{}\t{n}\t{}\t{}\t{}\t{}\t{}\t{}",
+            w.run,
+            w.frame,
+            f.record,
+            f.field,
+            f.offset,
+            word(f.ours.as_deref()),
+            word(f.theirs.as_deref()),
+            l.parted
+        );
+        let fields: Vec<String> = l.fields.iter().map(|(k, v)| format!("{k}={v}")).collect();
+        eprintln!("FIELDS\t{}\t{}\t{n}\t{}", w.run, w.frame, fields.join(" "));
     }
 }
 
@@ -1001,31 +1086,28 @@ held_chapters! {
     chapter100_packets: "ch100", "chapter100", 2600 => [("run938b", 630)];
 }
 
-/// One melee's packets held: the word's stand-up inside the melee's staged
-/// script (`gunpowder_melee::seat_walk`'s walk: the script runs through the
-/// tick), to each packet's frame.
+/// One melee's packets held: the melee's lobby **built** from its long
+/// capture's `GAMEINFO` with the melee's script staged by the tick (its
+/// grants on 600 and 602, its spawns from 610), to each packet's frame,
+/// with the draw count held against the long trace on every frame (item
+/// 4885, `docs/CHECKSUM.md` §23.16). It was the word's dump-seated
+/// stand-up (`stand_up_from` on the melee's `DUMP_ALL` start) until item
+/// 4885: a seat no dump prints whole — the world's start arrays, every
+/// object's `uid` and cell chain — parted on four lines of every packet.
 pub(super) fn hold_melee(
     name: &str,
     script: fn() -> crate::golden::Script,
-    start: &str,
     long: (&str, &str),
     length: i64,
     packets: &[(&'static str, i64)],
 ) {
-    let Some(walked) = walk_packets_with(name, length, packets, &mut |frames, probe| {
-        crate::diff::setup::with_staged_script(script(), || {
-            let (mut built, _) = stand_up_from(start, long)?;
-            for &f in frames {
-                while built.sim.frame < f {
-                    built.tick();
-                }
-                probe(f, &built);
-            }
-            Some(())
-        })
-    }) else {
+    let Some((walked, parts)) = walk_built(name, length, long, Some(script), packets) else {
         return;
     };
+    assert_eq!(
+        parts, None,
+        "{name}: the built start's draws part from the long trace before the last packet"
+    );
     check(name, &walked);
 }
 
@@ -1044,7 +1126,6 @@ macro_rules! held_melees {
                 hold_melee(
                     stringify!($m),
                     m::melee_script,
-                    m::MELEE_START,
                     m::MELEE_LONG,
                     m::$row.length,
                     &[$(($run, $frame)),*],
@@ -1697,7 +1778,7 @@ fn every_packet_is_wired_to_its_game_or_named() {
 /// Item 4857: 962 -> 968, builds and leaders whole on run1359, run1359b and
 /// run1359c (twelve ranges and two before each): Angkor Wat's quarter off
 /// who=1's Barracks, Stable and Auto Plant units (`get_cost:313`–`:319`).
-pub(crate) const PACKETS_SCORE: (usize, usize, usize) = (107, 968, 1053);
+pub(crate) const PACKETS_SCORE: (usize, usize, usize) = (107, 1012, 1053);
 
 /// The packets on disk, the census's first count: the `Checksum:` line's
 /// `of` (`diff::floors::checksum_line`).
@@ -4547,22 +4628,23 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4255, `equals_group`'s `get_num` on an emptied last slot: groups (574, 574, 1) -> (574, 574, 0).
     // Item 4332, `Unit::think`'s citizen bit `0x80000` emitted: leaders (399, 399, 6) -> (399, 399, 5).
     // Item 4348, gaia's angles from the start dump: guys (672, 672, 1) -> (672, 672, 0).
+    // Item 4885, the melee walked from its lobby's built start with its script staged: units (2475, 2475, 104) -> (2475, 2475, 0), builds (1890, 1890, 21) -> (1890, 1890, 0), leaders (399, 399, 5) -> (399, 399, 2), world (7499, 7483, 4263) -> (7499, 7499, 0).
     (
         "run1438",
         684,
         [
-            (2475, 2475, 104),
-            (1890, 1890, 21),
+            (2475, 2475, 0),
+            (1890, 1890, 0),
             (0, 0, 0),
             (15, 15, 0),
             (0, 0, 0),
             (574, 574, 0),
             (672, 672, 0),
-            (399, 399, 5),
+            (399, 399, 2),
             (9, 9, 0),
             (135, 135, 0),
             (165, 165, 0),
-            (7499, 7483, 4263),
+            (7499, 7499, 0),
         ],
     ),
     // Item 4209, the box's `clear_down`: items (130, 135, 28) -> (130, 130, 0).
@@ -4577,22 +4659,23 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4332, `Unit::think`'s citizen bit `0x80000` emitted: leaders (399, 399, 6) -> (399, 399, 5).
     // Item 4348, gaia's angles from the start dump: guys (638, 638, 1) -> (638, 638, 0).
     // Item 4443, the units line folds `cavarch_o` -2 (`cavarch_fight`'s `0xfffe`): units (2308, 2308, 105) -> (2308, 2308, 104).
+    // Item 4885, the melee walked from its lobby's built start with its script staged: units (2308, 2308, 104) -> (2308, 2308, 0), builds (1968, 1968, 22) -> (1968, 1968, 0), leaders (399, 399, 5) -> (399, 399, 2), world (7513, 7497, 4347) -> (7513, 7513, 0).
     (
         "run1440",
         809,
         [
-            (2308, 2308, 104),
-            (1968, 1968, 22),
+            (2308, 2308, 0),
+            (1968, 1968, 0),
             (0, 0, 0),
             (18, 18, 0),
             (14, 14, 0),
             (568, 568, 0),
             (638, 638, 0),
-            (399, 399, 5),
+            (399, 399, 2),
             (9, 9, 0),
             (130, 130, 0),
             (165, 165, 0),
-            (7513, 7497, 4347),
+            (7513, 7513, 0),
         ],
     ),
     // Item 4209, the box's `clear_down`: items (75, 110, 55) -> (75, 75, 0).
@@ -4652,22 +4735,23 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4348, gaia's angles from the start dump: guys (604, 604, 1) -> (604, 604, 0).
     // Item 4396, the captain mirror's retarget kept in the order: units (2022, 2022, 110) -> (2022, 2022, 108).
     // Item 4443, the units line folds `cavarch_o` -2 (`cavarch_fight`'s `0xfffe`): units (2022, 2022, 108) -> (2022, 2022, 107).
+    // Item 4885, the melee walked from its lobby's built start with its script staged: units (2022, 2022, 107) -> (2022, 2022, 0), builds (1968, 1968, 22) -> (1968, 1968, 0), leaders (399, 399, 5) -> (399, 399, 2), world (7585, 7569, 4477) -> (7585, 7585, 0).
     (
         "run1451",
         945,
         [
-            (2022, 2022, 107),
-            (1968, 1968, 22),
+            (2022, 2022, 0),
+            (1968, 1968, 0),
             (0, 0, 0),
             (18, 18, 0),
             (32, 32, 0),
             (568, 568, 0),
             (604, 604, 0),
-            (399, 399, 5),
+            (399, 399, 2),
             (9, 9, 0),
             (125, 125, 0),
             (165, 165, 0),
-            (7585, 7569, 4477),
+            (7585, 7585, 0),
         ],
     ),
     // Item 4209, the box's `clear_down`: items (130, 135, 30) -> (130, 130, 0).
@@ -4683,22 +4767,23 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4332, `Unit::think`'s citizen bit `0x80000` emitted: leaders (399, 399, 4) -> (399, 399, 3).
     // Item 4348, gaia's angles from the start dump: guys (725, 725, 1) -> (725, 725, 0).
     // Item 4396, the captain mirror's retarget kept in the order: units (2655, 2655, 116) -> (2655, 2655, 112).
+    // Item 4885, the melee walked from its lobby's built start with its script staged: units (2655, 2655, 112) -> (2655, 2655, 0), builds (1144, 1144, 23) -> (1144, 1144, 0), leaders (399, 399, 3) -> (399, 399, 0), world (7525, 7509, 4362) -> (7525, 7525, 0).
     (
         "run1457",
         700,
         [
-            (2655, 2655, 112),
-            (1144, 1144, 23),
+            (2655, 2655, 0),
+            (1144, 1144, 0),
             (0, 0, 0),
             (21, 21, 0),
             (2, 2, 0),
             (574, 574, 0),
             (725, 725, 0),
-            (399, 399, 3),
+            (399, 399, 0),
             (9, 9, 0),
             (130, 130, 0),
             (165, 165, 0),
-            (7525, 7509, 4362),
+            (7525, 7525, 0),
         ],
     ),
     // Item 4209, the box's `clear_down`: items (130, 135, 30) -> (130, 130, 0).
@@ -4714,22 +4799,23 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4348, gaia's angles from the start dump: guys (665, 665, 1) -> (665, 665, 0).
     // Item 4396, the captain mirror's retarget kept in the order: units (2362, 2362, 115) -> (2362, 2362, 113).
     // Item 4443, the units line folds `cavarch_o` -2 (`cavarch_fight`'s `0xfffe`): units (2362, 2362, 113) -> (2362, 2362, 111).
+    // Item 4885, the melee walked from its lobby's built start with its script staged: units (2362, 2362, 111) -> (2362, 2362, 0), builds (1316, 1316, 23) -> (1316, 1316, 0), leaders (403, 403, 3) -> (403, 403, 0), world (7535, 7519, 4363) -> (7535, 7535, 0).
     (
         "run1459",
         780,
         [
-            (2362, 2362, 111),
-            (1316, 1316, 23),
+            (2362, 2362, 0),
+            (1316, 1316, 0),
             (0, 0, 0),
             (0, 0, 0),
             (22, 22, 0),
             (568, 568, 0),
             (665, 665, 0),
-            (403, 403, 3),
+            (403, 403, 0),
             (9, 9, 0),
             (130, 130, 0),
             (165, 165, 0),
-            (7535, 7519, 4363),
+            (7535, 7535, 0),
         ],
     ),
     // Item 4209, the box's `clear_down`: items (130, 135, 30) -> (130, 130, 0).
@@ -4745,22 +4831,23 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4332, `Unit::think`'s citizen bit `0x80000` emitted: leaders (403, 403, 5) -> (403, 403, 3).
     // Item 4348, gaia's angles from the start dump: guys (686, 686, 1) -> (686, 686, 0).
     // Item 4396, the captain mirror's retarget kept in the order: units (2380, 2380, 116) -> (2380, 2380, 111).
+    // Item 4885, the melee walked from its lobby's built start with its script staged: units (2380, 2380, 111) -> (2380, 2380, 0), builds (1296, 1296, 23) -> (1296, 1296, 0), leaders (403, 403, 3) -> (403, 403, 0), world (7523, 7507, 4355) -> (7523, 7523, 0).
     (
         "run1460",
         760,
         [
-            (2380, 2380, 111),
-            (1296, 1296, 23),
+            (2380, 2380, 0),
+            (1296, 1296, 0),
             (0, 0, 0),
             (9, 9, 0),
             (16, 16, 0),
             (568, 568, 0),
             (686, 686, 0),
-            (403, 403, 3),
+            (403, 403, 0),
             (9, 9, 0),
             (130, 130, 0),
             (165, 165, 0),
-            (7523, 7507, 4355),
+            (7523, 7523, 0),
         ],
     ),
     // Item 4209, the box's `clear_down`: items (130, 135, 29) -> (130, 130, 0).
@@ -4775,22 +4862,23 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4400, the `leader_flags` bits: leaders (399, 399, 6) -> (399, 399, 3).
     // Item 4481, a plane-led group's move writes nothing: groups (556, 556, 4) -> (556, 556, 0).
     // Item 4495, a guided round walks calc_from_dir's spline in the recycled Spline's sizes: ammo (228, 0, 228) -> (228, 228, 0).
+    // Item 4885, the melee walked from its lobby's built start with its script staged: units (1392, 1392, 102) -> (1392, 1392, 0), builds (1777, 1777, 23) -> (1777, 1777, 0), leaders (399, 399, 3) -> (399, 399, 1), world (7475, 7459, 4267) -> (7475, 7475, 0).
     (
         "run1469",
         627,
         [
-            (1392, 1392, 102),
-            (1777, 1777, 23),
+            (1392, 1392, 0),
+            (1777, 1777, 0),
             (0, 0, 0),
             (228, 228, 0),
             (0, 0, 0),
             (556, 556, 0),
             (413, 413, 0),
-            (399, 399, 3),
+            (399, 399, 1),
             (9, 9, 0),
             (130, 130, 0),
             (165, 165, 0),
-            (7475, 7459, 4267),
+            (7475, 7475, 0),
         ],
     ),
     // Item 4209, the box's `clear_down`: items (130, 135, 29) -> (130, 130, 0).
@@ -4805,22 +4893,23 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4400, the `leader_flags` bits: leaders (399, 399, 6) -> (399, 399, 3).
     // Item 4481, a plane-led group's move writes nothing: groups (556, 556, 4) -> (556, 556, 0).
     // Item 4495, a guided round walks calc_from_dir's spline in the recycled Spline's sizes: ammo (190, 0, 190) -> (190, 190, 0).
+    // Item 4885, the melee walked from its lobby's built start with its script staged: units (1401, 1401, 102) -> (1401, 1401, 0), builds (1777, 1777, 23) -> (1777, 1777, 0), leaders (399, 399, 3) -> (399, 399, 1), world (7475, 7459, 4267) -> (7475, 7475, 0).
     (
         "run1469b",
         628,
         [
-            (1401, 1401, 102),
-            (1777, 1777, 23),
+            (1401, 1401, 0),
+            (1777, 1777, 0),
             (0, 0, 0),
             (190, 190, 0),
             (0, 0, 0),
             (556, 556, 0),
             (413, 413, 0),
-            (399, 399, 3),
+            (399, 399, 1),
             (9, 9, 0),
             (130, 130, 0),
             (165, 165, 0),
-            (7475, 7459, 4267),
+            (7475, 7475, 0),
         ],
     ),
     // Item 4209, the box's `clear_down`: items (130, 135, 30) -> (130, 130, 0).
@@ -4836,22 +4925,23 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4400, the `leader_flags` bits: leaders (399, 399, 6) -> (399, 399, 3).
     // Item 4481, a plane-led group's move writes nothing: groups (568, 568, 4) -> (568, 568, 0).
     // Item 4495, a guided round walks calc_from_dir's spline in the recycled Spline's sizes: ammo (339, 0, 339) -> (339, 339, 0).
+    // Item 4885, the melee walked from its lobby's built start with its script staged: units (2180, 2180, 102) -> (2180, 2180, 0), builds (1777, 1777, 23) -> (1777, 1777, 0), leaders (399, 399, 3) -> (399, 399, 0), world (7527, 7511, 4420) -> (7527, 7527, 0).
     (
         "run1472",
         707,
         [
-            (2180, 2180, 102),
-            (1777, 1777, 23),
+            (2180, 2180, 0),
+            (1777, 1777, 0),
             (0, 0, 0),
             (339, 339, 0),
             (4, 4, 0),
             (568, 568, 0),
             (612, 612, 0),
-            (399, 399, 3),
+            (399, 399, 0),
             (9, 9, 0),
             (130, 130, 0),
             (165, 165, 0),
-            (7527, 7511, 4420),
+            (7527, 7527, 0),
         ],
     ),
     // Item 4209, the box's `clear_down`: items (25, 45, 28) -> (25, 25, 0).
@@ -4868,22 +4958,23 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4422, the swarm's form -1: groups (562, 562, 2) -> (562, 562, 0).
     // Item 4476, `cavarch_uid` kept past a dropped target: units (4145, 4145, 278) -> (4145, 4145, 277).
     // Item 4495, a guided round walks calc_from_dir's spline in the recycled Spline's sizes: ammo (304, 0, 304) -> (304, 304, 0).
+    // Item 4885, the melee walked from its lobby's built start with its script staged: units (4145, 4145, 277) -> (4145, 4145, 2), builds (1446, 1446, 22) -> (1446, 1446, 0), leaders (403, 403, 3) -> (403, 403, 0), goods (405, 405, 1) -> (405, 405, 0), world (9053, 7519, 5588) -> (9053, 9053, 0).
     (
         "run1484",
         676,
         [
-            (4145, 4145, 277),
-            (1446, 1446, 22),
+            (4145, 4145, 2),
+            (1446, 1446, 0),
             (0, 0, 0),
             (304, 304, 0),
             (0, 0, 0),
             (562, 562, 0),
             (1381, 1381, 0),
-            (403, 403, 3),
+            (403, 403, 0),
             (9, 9, 0),
             (25, 25, 0),
-            (405, 405, 1),
-            (9053, 7519, 5588),
+            (405, 405, 0),
+            (9053, 9053, 0),
         ],
     ),
     // Item 4209, the box's `clear_down`: items (25, 45, 28) -> (25, 25, 0).
@@ -4910,22 +5001,23 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4537, on item 4535's merged tree (a guided round's re-plan and close test read a unit target's first figure's z; not bisected, the arm of 4535 off moves nothing): ammo (208, 208, 28) -> (208, 208, 0).
     // Item 4514, unit_masks carries the attrition period's 0x80 and the peace arm's 0x400000: units (5340, 5340, 275) -> (5340, 5340, 274).
     // Present on the base f330bc8e, measured by item 4538 with its own update_hits arms reverted: ammo (208, 208, 28) -> (208, 208, 0).
+    // Item 4885, the melee walked from its lobby's built start with its script staged: units (5340, 5340, 274) -> (5340, 5340, 0), builds (2736, 2736, 24) -> (2736, 2736, 0), leaders (407, 407, 3) -> (407, 407, 0), goods (405, 405, 3) -> (405, 405, 0), world (9267, 7733, 6310) -> (9267, 9267, 0).
     (
         "run1487",
         1980,
         [
-            (5340, 5340, 274),
-            (2736, 2736, 24),
+            (5340, 5340, 0),
+            (2736, 2736, 0),
             (0, 0, 0),
             (208, 208, 0),
             (8, 8, 0),
             (610, 610, 0),
             (1718, 1718, 0),
-            (407, 407, 3),
+            (407, 407, 0),
             (31, 31, 0),
             (25, 25, 0),
-            (405, 405, 3),
-            (9267, 7733, 6310),
+            (405, 405, 0),
+            (9267, 9267, 0),
         ],
     ),
     // Item 4209, the box's `clear_down`: items (25, 45, 28) -> (25, 25, 0).
@@ -4952,22 +5044,23 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4537, on item 4535's merged tree (a guided round's re-plan and close test read a unit target's first figure's z; not bisected, the arm of 4535 off moves nothing): ammo (230, 230, 44) -> (230, 230, 0).
     // Item 4514, unit_masks carries the attrition period's 0x80 and the peace arm's 0x400000: units (5026, 5026, 281) -> (5026, 5026, 280).
     // Present on the base f330bc8e, measured by item 4538 with its own update_hits arms reverted: ammo (230, 230, 44) -> (230, 230, 0).
+    // Item 4885, the melee walked from its lobby's built start with its script staged: units (5026, 5026, 280) -> (5026, 5026, 1), builds (2180, 2180, 23) -> (2180, 2180, 0), leaders (407, 407, 3) -> (407, 407, 0), goods (405, 405, 3) -> (405, 405, 0), world (9183, 7649, 6125) -> (9183, 9183, 0).
     (
         "run1496",
         1539,
         [
-            (5026, 5026, 280),
-            (2180, 2180, 23),
+            (5026, 5026, 1),
+            (2180, 2180, 0),
             (0, 0, 0),
             (230, 230, 0),
             (2, 2, 0),
             (586, 586, 0),
             (1577, 1577, 0),
-            (407, 407, 3),
+            (407, 407, 0),
             (23, 23, 0),
             (25, 25, 0),
-            (405, 405, 3),
-            (9183, 7649, 6125),
+            (405, 405, 0),
+            (9183, 9183, 0),
         ],
     ),
     // Item 4209, the box's `clear_down`: items (75, 110, 55) -> (75, 75, 0).
@@ -6221,21 +6314,17 @@ pub(super) const PACKET_LEAF_PARTINGS: &[(&str, &str)] = &[
     // `[1]` agree, who=1's Angkor quarter off its Barracks, Stable and Auto
     // Plant queues (`get_cost:313`–`:319`).
     ("run1437", "encrypt.bucket[2] encrypt.bucket[5]"),
-    ("run1438", "aggression cities_built flags.leader_flags"),
-    ("run1440", "aggression cities_built flags.leader_flags"),
-    ("run1451", "aggression cities_built flags.leader_flags"),
-    ("run1457", "aggression cities_built"),
-    ("run1459", "aggression cities_built"),
-    ("run1460", "aggression cities_built"),
-    ("run1469", "aggression cities_built gather_stamp"),
-    ("run1469b", "aggression cities_built gather_stamp"),
-    ("run1472", "aggression cities_built"),
+    // Item 4885: `aggression` and `cities_built` agree on every melee
+    // packet, walked from its lobby's built start (as on the words' at item
+    // 4205, `docs/CHECKSUM.md` §23.7).
+    ("run1438", "flags.leader_flags"),
+    ("run1440", "flags.leader_flags"),
+    ("run1451", "flags.leader_flags"),
+    ("run1469", "gather_stamp"),
+    ("run1469b", "gather_stamp"),
     // Item 4159's residue: `active` and `num_units` agree on run1484, and
     // `num_units` on run1487 and run1496: the scripted Transport Freighter
     // is in neither count (`num_units[272]` ours 1 theirs 0, each computer).
-    ("run1484", "aggression cities_built"),
-    ("run1487", "aggression cities_built"),
-    ("run1496", "aggression cities_built"),
     ("run839", "aggression cities_built flags.leader_flags"),
     ("run842", "aggression cities_built flags.leader_flags"),
     ("run842b", "aggression cities_built flags.leader_flags"),
