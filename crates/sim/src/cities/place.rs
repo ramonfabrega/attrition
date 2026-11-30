@@ -9,7 +9,9 @@
 //! so a refused placement can be named the way the interface names it.
 
 use crate::cities::build::{self, Ident, flags};
-use crate::world::{Owner, Pos, TILES_PER_CELL, UNITS_PER_TILE, tile, vector_dist};
+use crate::world::{
+    Cell, Owner, Pos, TILES_PER_CELL, UNITS_PER_CELL, UNITS_PER_TILE, cell, tile, vector_dist,
+};
 use crate::{Player, Sim};
 
 /// `move_x[0..=80]` / `move_y[0..=80]` — the offset spiral read from
@@ -225,10 +227,23 @@ impl Sim {
     /// [`Sim::init_build`] (item 4881): a captured camp steps off its own
     /// footprint.
     ///
-    /// SEAM: the Oil Well's and Oil Platform's (`0x1a5`, `0x1a6`) snap to
-    /// a seen cell flagged `0x800` (`docs/CITIES.md` §2.2, "Not established").
+    /// **The oil arm runs first** (item 4896, `docs/CITIES.md` §2.2,
+    /// `00636190`–`006362f6`): an Oil Well or Oil Platform (`is(0x1a5)`,
+    /// `is(0x1a6)`) moves to the centre of the cell under it when that cell
+    /// carries oil (`WData` flags `0x800`), else to the centre of the first
+    /// of `move_x/move_y[1..=8]` round it that is on the map, carries oil
+    /// and `who` has really seen (`was_really_seen` at the cell's second
+    /// half-cell); with none it stays. The 2017 sample's person orders an
+    /// Oil Well at (23626, 24639) on recording frame 20251, a cell with no
+    /// oil, and theirs stands it on the patch's cell north of it.
     pub fn snap_center_placed(&self, ty: usize, pos: Pos, who: Option<Player>) -> Pos {
         let types = &self.tables.build_types;
+        let pos = if build::is(types, ty, Ident::OilWell) || build::is(types, ty, Ident::OilPlatform)
+        {
+            self.snap_to_oil(pos, who)
+        } else {
+            pos
+        };
         let gatherer = who.is_some()
             && (build::is(types, ty, Ident::Mine) || build::is(types, ty, Ident::Woodcutter));
         if build::is_dock(types, ty) || gatherer {
@@ -255,6 +270,41 @@ impl Sim {
             }
         }
         self.snap_center(ty, pos)
+    }
+
+    /// `snap_center`'s oil arm ([`Sim::snap_center_placed`]): the centre of
+    /// the oil cell under `pos`, or of the first seen oil cell among its
+    /// eight neighbours in `move_x/move_y` order, or `pos` itself. The cell
+    /// under `pos` is taken unseen; only a neighbour asks `who`. With no
+    /// player (`param_5 = −1`) the original's `was_really_seen` indexes the
+    /// leader before the first; no caller here passes one for an oil type,
+    /// and a neighbour is then taken unseen (`docs/CITIES.md` §2.2).
+    fn snap_to_oil(&self, pos: Pos, who: Option<Player>) -> Pos {
+        let (w, h) = (self.world.width(), self.world.height());
+        let oil = |x: i32, y: i32| {
+            x >= 0
+                && y >= 0
+                && x < w
+                && y < h
+                && self.world.cell_data(Cell::new(x, y)).flags & cell::OIL != 0
+        };
+        let centre = |x: i32, y: i32| {
+            Pos::new(
+                x * UNITS_PER_CELL + UNITS_PER_CELL / 2,
+                y * UNITS_PER_CELL + UNITS_PER_CELL / 2,
+            )
+        };
+        let c = pos.cell();
+        if oil(c.x, c.y) {
+            return centre(c.x, c.y);
+        }
+        for k in 1..=8 {
+            let (x, y) = (c.x + SPIRAL_X[k], c.y + SPIRAL_Y[k]);
+            if oil(x, y) && who.is_none_or(|p| self.was_really_seen(Cell::new(x, y), p)) {
+                return centre(x, y);
+            }
+        }
+        pos
     }
 
     /// `Objects::init_build@0065d190`: the position **snapped with the
