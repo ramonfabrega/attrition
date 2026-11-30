@@ -8117,7 +8117,9 @@ the tone map's white: 28,836 pixels by 3 or less across the still. One other row
 `client` (`main.rs`, `hud.rs`, `world.rs`); the rows
 `RUN1814B_3295_WINDOW_HUD` and `_WORLD`. No `crates/sim` change. Amended
 by item 4845 (`docs/journal/2026-11-29-item-4845.md`): the cells take the
-press, below.*
+press, below. Amended by item 4864
+(`docs/journal/2026-11-29-item-4864.md`): the boxes take the original's
+predicates, below.*
 
 **Why.** The client has three compositions (DECISIONS 164 §3). The
 window and `--still` share one, `build` with the HUD's input. The rows
@@ -8207,6 +8209,28 @@ The boxes whose order a cell lays are then not drawn and not pressed
 gathers stay: no cell among the capital's five lays their orders. The
 panel's `CITIZEN 200/1200` line is no press and stays too.
 
+**The original's predicates (item 4864).** Each remaining box, against
+where theirs offers the order:
+
+| box | theirs offers it | ours, since 4864 |
+|---|---|---|
+| the menu's `A`, `S` | a train or research cell, only for a type the building may queue (`BuildOut::make_options@00629ed0`) | a building's row only where the roster (`Input::panel`) offers its type; the key stays |
+| the panel's `SMALL CITY 1200/1200` | the art's title; hit points only under `prefs & 2` (`draw_hitpoints@00821150`) | off when the art's panel draws a building (`hud::paint`'s `art_panel`) |
+| the four `GATHER`s | cells (0..3, 2) for a city centre, only under the profile's `prefs & 2` | stay |
+| `DISBAND` | a cell (4, 0 or 3) only under `prefs & 2`, off for a centre on alarm; the panel's own button only for a Library or a Market (`IFaceSelected::update_selected@00823790`) | stay |
+| `STANCE` | a cell (0, 3) only under `prefs & 2`, never for a city centre; for a unit (2, 2) (`UnitOut::make_options@00615fc0`) | stay |
+| `INFINITE` | the panel's own button at `infinite_button_rect`, one building of one's own with `queued` set and its head no disband or raze (`IFaceSelected::update_queue@00824200`) | stays |
+
+The fresh profile's `prefs` (`0x1f2e5055`) leaves bit 2 clear. So under
+it the original offers the four gathers, `DISBAND` and `STANCE` no cell.
+Its way to those orders is the keymap (`OPTION_VILLAGE_GATHER_*`,
+`OPTION_DISBAND`, `OPTION_STANCE`, `OPTION_INFINITE` in
+`playerprofile.xml`). Ours binds no key for them, and the art's infinite
+button is not drawn. Each of the seven boxes is still the only way in to
+its order, so **the item stops there**. `RUN1814B_3295_WINDOW_HUD`:
+298,797 → 312,774 (the rows) → **322,110** (the line), luma ×10 613 →
+620.
+
 **Diff-backed**: the six rows above, against run1814b's photograph.
 **Read alone**: that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
@@ -8216,9 +8240,13 @@ arm (item 4845): its unit arm writes the object `find_target` returned,
 capture has pressed the cell.
 
 **Not established.**
-- Where the original puts `DISBAND`, `STANCE`, `INFINITE` and the
-  city's four gathers when they are offered. They are not among the
-  packet's five options for the capital on 3295.
+- The keymap's default keys for `OPTION_DISBAND`, `OPTION_STANCE`,
+  `OPTION_INFINITE` and the four `OPTION_VILLAGE_GATHER_*` (item 4864).
+  `playerprofile.xml` names them and binds nothing, and `KeyMap::load` is
+  not read. With those keys bound, the seven boxes could go.
+- The art's infinite button: its rectangle and picture are not read.
+- Under `prefs & 2`, `bar_slots` does not lay the gathers, `DISBAND` or
+  `STANCE` as cells.
 - Whether the fog's transition (`inc_fog_time`) differs on the window's
   first frames. The row is drawn once, on a settled sight.
 - What `do_gather`'s `param_1 != 0` arm is (item 4845): it picks the
