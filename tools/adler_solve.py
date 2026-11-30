@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""adler_solve.py — the sample's line solved against run1662's hook (item 4899).
+
+    python3 tools/adler_solve.py units 20268
+    python3 tools/adler_solve.py goods 20252 --cap 10 --install ~/code/fun/attrition/game
+
+The hook prints each line's Adler-32 alone; ours' bytes are known, and the
+sum is linear in them, so theirs' `(Δa, Δb)` against ours names a one-byte
+or adjacent two-byte change, and a record ours added, moved or lost is
+checked by rebuilding the sum without it (`crates/rondata/src/diff/adler_solve.rs`,
+the probe of items 4889, 4893 and 4896 graduated on its third reach).
+
+`<state>` is our state, `sim.frame`, which pairs with the hook's frame
+`<state> − 1` (`checksum_frames`' pairing) — the frame `SAMPLE_LINES`
+names as a line's first parting. The walk runs through `tools/check.sh`,
+under the host budget, and prints the test's `SOLVE` lines.
+
+Its tests are the module's (`zsh tools/check.sh test --release -p rondata
+adler_solve`).
+"""
+import argparse
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LINES = ['units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leaders', 'cities',
+         'items', 'goods', 'world']
+TEST = 'diff::sample::tests::the_sample_s_line_solved_on_a_frame'
+
+
+def command(line, state):
+    """The check.sh line and its environment additions."""
+    if line not in LINES:
+        raise SystemExit(f'{line}: not one of the twelve state lines {LINES}')
+    return (['zsh', str(ROOT / 'tools/check.sh'), 'test', '--release', '-p', 'rondata', TEST,
+             '--', '--exact', '--nocapture', '--test-threads', '1'],
+            {'RON_ADLER_SOLVE': f'{line}:{state}'})
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('line', help='one of ' + ' '.join(LINES))
+    ap.add_argument('state', type=int, help="our state (sim.frame); the hook's frame is one less")
+    ap.add_argument('--cap', type=int, default=40, help='fits printed per kind')
+    ap.add_argument('--install', type=Path, help='exported as RON_INSTALL (needed in a worktree)')
+    a = ap.parse_args()
+    cmd, extra = command(a.line, a.state)
+    env = dict(os.environ, **extra, RON_ADLER_SOLVE_CAP=str(a.cap))
+    if a.install:
+        env['RON_INSTALL'] = str(a.install.expanduser())
+    p = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                       text=True)
+    out = [l for l in p.stdout.splitlines() if l.startswith(('SOLVE', 'skipping', 'test result'))]
+    print('\n'.join(out) if out else p.stdout[-4000:])
+    if p.returncode or not any(l.startswith('SOLVE') for l in out):
+        sys.exit(p.returncode or 1)
+
+
+if __name__ == '__main__':
+    main()

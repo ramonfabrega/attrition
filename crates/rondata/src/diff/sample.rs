@@ -571,6 +571,42 @@ pub(in crate::diff) mod tests {
     /// (`docs/RUNS.md` run1662), the fifteen sums on every frame.
     const RUN1662_TRACE: &str = "rontrace-run1662.log";
 
+    /// **The Adler solve on the sample** (item 4899,
+    /// [`super::super::adler_solve`]): `RON_ADLER_SOLVE=<line>:<state>`
+    /// walks the sample to our state `<state>` (run1662's hook frame
+    /// `<state> − 1`) and prints the line's solve; `tools/adler_solve.py`
+    /// runs it. Silent without the variable.
+    #[test]
+    fn the_sample_s_line_solved_on_a_frame() {
+        let Some(arg) = std::env::var("RON_ADLER_SOLVE").ok() else {
+            return;
+        };
+        let (name, at) = arg
+            .split_once(':')
+            .and_then(|(n, f)| Some((n, f.parse::<i64>().ok()?)))
+            .expect("RON_ADLER_SOLVE=<line>:<state>");
+        let i = super::super::adler_solve::line_index(name).expect("one of the twelve state lines");
+        let (Some(inst), Some(rcx)) = (install(), sample()) else {
+            eprintln!("skipping: no install or no sample");
+            return;
+        };
+        let Some(trace) = super::super::checksum_frames::hook(RUN1662_TRACE) else {
+            eprintln!("skipping: {RUN1662_TRACE} not filed (set RON_GAMELOG_DIR)");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx).expect("the sample parses");
+        let (built, _) = sample_start(&inst, &rec);
+        let stream = crate::input::Stream::pump(&rec);
+        let cap = std::env::var("RON_ADLER_SOLVE_CAP")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(40);
+        let s = super::super::adler_solve::walk(built, stream, &trace, i, at)
+            .expect("the hook holds the frame and the pieces read");
+        eprintln!("SOLVE {name} on state {at} (run1662 frame {})", at - 1);
+        eprint!("{}", s.report(cap));
+    }
+
     /// **The sample by state, parity's second game** (item 4359,
     /// `docs/RECGAME.md` §7; `docs/DECISIONS.md` entry 140 §2): the walk
     /// of [`the_sample_walks_to_its_word`] against run1662's hook, our

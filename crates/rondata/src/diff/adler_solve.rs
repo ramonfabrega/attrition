@@ -1,0 +1,487 @@
+//! **The Adler solve** (item 4899; the probe of items 4889, 4893 and 4896,
+//! graduated on its third reach): a line the original's `RON_CHECKSUMS`
+//! hook prints as an Adler-32 alone, with no ranges record on its frame,
+//! is solved against ours' bytes rather than captured.
+//!
+//! Adler-32 is linear in its bytes. Over `n` bytes `x₀..x₍ₙ₋₁₎` seeded with
+//! 1, `a = 1 + Σ xᵢ` and `b = n + Σ (n − i)·xᵢ`, both mod 65521. So where
+//! theirs' bytes are ours' with a few changed and the length kept, theirs'
+//! `(Δa, Δb)` against ours names the change: one byte `i` moved by `d` gives
+//! `Δa = d` and `Δb = (n − i)·d`; two adjacent bytes `i, i + 1` moved by
+//! `(d₀, d₁)` give `Δa = d₀ + d₁` and `Δb = (n − i)·Δa − d₁`, which fixes
+//! `d₁` for every `i`. A record dropped, added or one step behind is
+//! checked by rebuilding ours' line that way and comparing the sum.
+//!
+//! [`solve`] is the arithmetic, on ours' line now, ours' line one state
+//! before, and theirs' sum; [`walk`] takes any built start, its order
+//! stream and a hook to the state the word names, and solves one line
+//! there. `tools/adler_solve.py` runs the sample's walk
+//! (`sample::tests::the_sample_s_line_solved_on_a_frame`).
+//!
+//! What it does not do: a length change moves `n` itself and a reorder
+//! keeps `Δa` at 0 (item 4893's leaders list); the report prints both
+//! sides' byte counts and `Δa`, and a reorder is left to a permutation
+//! search over the list the reading names.
+
+use sim::checksum::{Line, Range};
+use std::fmt::Write as _;
+
+/// Adler-32's modulus.
+const M: i64 = 65521;
+
+/// One record's ranges, in walk order.
+type Record = (i16, Vec<Range>);
+
+/// A byte position's fit: the range's index in the line, the record, the
+/// field, the byte within the range, ours' byte and the byte theirs would
+/// hold.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ByteFit {
+    pub range: usize,
+    pub record: i16,
+    pub field: &'static str,
+    pub byte: usize,
+    pub ours: u8,
+    pub theirs: u8,
+}
+
+/// What [`solve`] found.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Solve {
+    /// Ours' and theirs' sums.
+    pub ours: u32,
+    pub theirs: u32,
+    /// Ours' bytes, now and one state before.
+    pub bytes: usize,
+    pub bytes_before: Option<usize>,
+    /// Theirs' `a` and `b` less ours', mod 65521.
+    pub da: i64,
+    pub db: i64,
+    /// Every one-byte change that turns ours' sum into theirs'.
+    pub one_byte: Vec<ByteFit>,
+    /// Every change to two adjacent bytes (both nonzero) that does.
+    pub two_byte: Vec<(ByteFit, ByteFit)>,
+    /// Ours' records that are new, changed or gone against the state
+    /// before, each changed one with the fields that moved.
+    pub new: Vec<i16>,
+    pub changed: Vec<(i16, Vec<String>)>,
+    pub gone: Vec<i16>,
+    /// The records whose drop from ours' line gives theirs' sum.
+    pub drop_fits: Vec<i16>,
+    /// The records whose state before (restored where gone) gives it.
+    pub revert_fits: Vec<i16>,
+}
+
+fn records(line: &Line) -> Vec<Record> {
+    let mut out: Vec<Record> = Vec::new();
+    for r in &line.ranges {
+        match out.last_mut() {
+            Some((o, v)) if *o == r.record => v.push(r.clone()),
+            _ => out.push((r.record, vec![r.clone()])),
+        }
+    }
+    out
+}
+
+fn adler(recs: &[Record]) -> u32 {
+    recs.iter()
+        .flat_map(|(_, v)| v)
+        .fold(1, |a, r| sim::checksum::adler32(a, &r.bytes))
+}
+
+/// The fields of a record that moved, `field[byte]: old -> new` for a range
+/// of the same length, `field: n bytes -> m` otherwise.
+fn moved_fields(old: &[Range], new: &[Range]) -> Vec<String> {
+    let mut out = Vec::new();
+    if old.len() != new.len() {
+        out.push(format!("ranges {} -> {}", old.len(), new.len()));
+    }
+    for (o, n) in old.iter().zip(new) {
+        if o == n {
+            continue;
+        }
+        if o.field != n.field || o.bytes.len() != n.bytes.len() {
+            out.push(format!(
+                "{}({}) -> {}({})",
+                o.field,
+                o.bytes.len(),
+                n.field,
+                n.bytes.len()
+            ));
+            continue;
+        }
+        let le = |b: &[u8]| -> i64 {
+            match b.len() {
+                1 => b[0] as i64,
+                2 => i16::from_le_bytes([b[0], b[1]]) as i64,
+                4 => i32::from_le_bytes([b[0], b[1], b[2], b[3]]) as i64,
+                _ => i64::MIN,
+            }
+        };
+        let (a, b) = (le(&o.bytes), le(&n.bytes));
+        if a != i64::MIN {
+            out.push(format!("{} {a} -> {b}", n.field));
+        } else {
+            let at: Vec<String> = o
+                .bytes
+                .iter()
+                .zip(&n.bytes)
+                .enumerate()
+                .filter(|(_, (x, y))| x != y)
+                .map(|(i, (x, y))| format!("[{i}] {x} -> {y}"))
+                .collect();
+            out.push(format!("{} {}", n.field, at.join(", ")));
+        }
+    }
+    out
+}
+
+/// A byte change `d` at `ours` that stays a byte.
+fn shifted(ours: u8, d: i64) -> Option<u8> {
+    let v = ours as i64 + d;
+    (d != 0 && (0..256).contains(&v)).then_some(v as u8)
+}
+
+/// `d` mod 65521 as the signed byte change it can stand for, if any.
+fn small(d: i64) -> Option<i64> {
+    let d = d.rem_euclid(M);
+    if d <= 255 {
+        Some(d)
+    } else if d >= M - 255 {
+        Some(d - M)
+    } else {
+        None
+    }
+}
+
+/// **The solve**: ours' line `now` against theirs' sum, with ours' line one
+/// state `before` for the record diff and the reverts.
+pub fn solve(before: Option<&Line>, now: &Line, theirs: u32) -> Solve {
+    let ours = now.adler();
+    let mut s = Solve {
+        ours,
+        theirs,
+        bytes: now.bytes(),
+        bytes_before: before.map(Line::bytes),
+        da: ((theirs & 0xffff) as i64 - (ours & 0xffff) as i64).rem_euclid(M),
+        db: ((theirs >> 16) as i64 - (ours >> 16) as i64).rem_euclid(M),
+        ..Solve::default()
+    };
+    let at: Vec<(usize, usize)> = now
+        .ranges
+        .iter()
+        .enumerate()
+        .flat_map(|(k, r)| (0..r.bytes.len()).map(move |b| (k, b)))
+        .collect();
+    let n = at.len() as i64;
+    let fit = |i: usize, theirs: u8| {
+        let (k, b) = at[i];
+        let r = &now.ranges[k];
+        ByteFit {
+            range: k,
+            record: r.record,
+            field: r.field,
+            byte: b,
+            ours: r.bytes[b],
+            theirs,
+        }
+    };
+    let byte = |i: usize| {
+        let (k, b) = at[i];
+        now.ranges[k].bytes[b]
+    };
+    if ours != theirs {
+        // One byte: Δa = d, Δb = (n − i)·d.
+        for d in [s.da, s.da - M] {
+            if d.abs() > 255 || d == 0 {
+                continue;
+            }
+            for i in 0..at.len() {
+                if ((n - i as i64) * d).rem_euclid(M) == s.db
+                    && let Some(v) = shifted(byte(i), d)
+                {
+                    s.one_byte.push(fit(i, v));
+                }
+            }
+        }
+        // Two adjacent bytes: d₁ = (n − i)·Δa − Δb, d₀ = Δa − d₁.
+        for i in 0..at.len().saturating_sub(1) {
+            let Some(d1) = small((n - i as i64) * s.da - s.db) else {
+                continue;
+            };
+            let Some(d0) = small(s.da - d1) else { continue };
+            if let (Some(v0), Some(v1)) = (shifted(byte(i), d0), shifted(byte(i + 1), d1)) {
+                s.two_byte.push((fit(i, v0), fit(i + 1, v1)));
+            }
+        }
+    }
+    let rn = records(now);
+    if let Some(before) = before {
+        let ro = records(before);
+        let find = |v: &[Record], o: i16| v.iter().position(|(p, _)| *p == o);
+        for (o, v) in &rn {
+            match find(&ro, *o) {
+                None => s.new.push(*o),
+                Some(j) if ro[j].1 != *v => s.changed.push((*o, moved_fields(&ro[j].1, v))),
+                _ => {}
+            }
+        }
+        for (j, (o, w)) in ro.iter().enumerate() {
+            let mut m = rn.clone();
+            match find(&rn, *o) {
+                Some(k) if rn[k].1 == *w => continue,
+                Some(k) => m[k].1 = w.clone(),
+                None => {
+                    s.gone.push(*o);
+                    // Where it stood: after the record before it in the
+                    // state before that ours still holds.
+                    let at = ro[..j]
+                        .iter()
+                        .rev()
+                        .find_map(|(p, _)| find(&rn, *p))
+                        .map_or(0, |k| k + 1);
+                    m.insert(at, (*o, w.clone()));
+                }
+            }
+            if adler(&m) == theirs {
+                s.revert_fits.push(*o);
+            }
+        }
+    }
+    for k in 0..rn.len() {
+        let mut m = rn.clone();
+        let (o, _) = m.remove(k);
+        if adler(&m) == theirs {
+            s.drop_fits.push(o);
+        }
+    }
+    s
+}
+
+impl Solve {
+    /// The report, one `SOLVE` line a finding, the fits capped at `cap`
+    /// each.
+    pub fn report(&self, cap: usize) -> String {
+        let mut o = String::new();
+        let _ = writeln!(
+            o,
+            "SOLVE sums: ours {} theirs {} {}; bytes {} (before {:?}); da {} db {}",
+            self.ours,
+            self.theirs,
+            if self.ours == self.theirs {
+                "agree"
+            } else {
+                "part"
+            },
+            self.bytes,
+            self.bytes_before,
+            self.da,
+            self.db
+        );
+        let fit = |f: &ByteFit| {
+            format!(
+                "range {} record {} {}[{}] {} -> {}",
+                f.range, f.record, f.field, f.byte, f.ours, f.theirs
+            )
+        };
+        let _ = writeln!(o, "SOLVE one byte: {} fits", self.one_byte.len());
+        for f in self.one_byte.iter().take(cap) {
+            let _ = writeln!(o, "SOLVE   {}", fit(f));
+        }
+        let _ = writeln!(o, "SOLVE two adjacent bytes: {} fits", self.two_byte.len());
+        for (a, b) in self.two_byte.iter().take(cap) {
+            let _ = writeln!(o, "SOLVE   {} ; {}", fit(a), fit(b));
+        }
+        let _ = writeln!(
+            o,
+            "SOLVE records against the state before: new {:?}, gone {:?}, changed {}",
+            self.new,
+            self.gone,
+            self.changed.len()
+        );
+        for (r, f) in self.changed.iter().take(cap) {
+            let _ = writeln!(o, "SOLVE   changed {r}: {}", f.join("; "));
+        }
+        let _ = writeln!(o, "SOLVE drop fits: {:?}", self.drop_fits);
+        let _ = writeln!(o, "SOLVE revert fits: {:?}", self.revert_fits);
+        o
+    }
+}
+
+/// Ours' line `i` of [`crate::checksum::CHECKSUM_LINES`] on `sim`; builds
+/// takes the data layer's pieces. An empty line where ours holds none.
+pub(in crate::diff) fn our_line(
+    sim: &sim::Sim,
+    pieces: &super::checksum_lines::packets::Pieces,
+    i: usize,
+) -> Line {
+    match i {
+        0 => sim.checksum_units(),
+        1 => super::checksum_lines::packets::our_lines(sim, pieces)[1].clone(),
+        2 => Line::default(),
+        3 => sim.checksum_ammo().unwrap_or_default(),
+        4 => sim.checksum_deaths().unwrap_or_default(),
+        5 => sim.checksum_groups(),
+        6 => sim.checksum_guys(),
+        7 => sim.checksum_leaders(),
+        8 => sim.checksum_cities(),
+        9 => sim.checksum_items(),
+        10 => sim.checksum_goods(),
+        11 => sim.checksum_world(),
+        _ => panic!("line {i} is not one of the twelve state lines"),
+    }
+}
+
+/// The line `name` names, by its index in
+/// [`crate::checksum::CHECKSUM_LINES`].
+pub(in crate::diff) fn line_index(name: &str) -> Option<usize> {
+    crate::checksum::CHECKSUM_LINES[..12]
+        .iter()
+        .position(|(n, ..)| *n == name)
+}
+
+/// **The walk**: `built` under `stream` to our state `at` (the hook's
+/// frame `at − 1`, [`super::checksum_frames`]' pairing), and line `i`
+/// solved there against the hook's sum, with ours' state before. `None`
+/// where the hook holds no set on that frame or the pieces are missing.
+pub(in crate::diff) fn walk(
+    mut built: super::Built,
+    mut stream: crate::input::Stream,
+    trace: &[crate::trace::checksums::Set],
+    i: usize,
+    at: i64,
+) -> Option<Solve> {
+    let pieces = super::checksum_lines::packets::Pieces::read()?;
+    let first = crate::trace::checksums::per_frame(trace);
+    let theirs = first.get(&(at - 1))?.lines[i];
+    let mut before = None;
+    while built.sim.frame <= at {
+        let f = built.sim.frame;
+        if f == at - 1 {
+            before = Some(our_line(&built.sim, &pieces, i));
+        }
+        if f == at {
+            return Some(solve(before.as_ref(), &our_line(&built.sim, &pieces, i), theirs));
+        }
+        stream.apply(f as i32, &mut built);
+        built.tick();
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn range(record: i16, field: &'static str, bytes: &[u8]) -> Range {
+        Range {
+            record,
+            field,
+            bytes: bytes.to_vec(),
+        }
+    }
+
+    fn line(ranges: Vec<Range>) -> Line {
+        Line {
+            name: "units",
+            ranges,
+        }
+    }
+
+    /// Three records of two fields each, the second's `hp` the one a
+    /// perturbation moves.
+    fn ours() -> Line {
+        line(vec![
+            range(0, "x", &[10, 0]),
+            range(0, "hp", &[100, 0]),
+            range(1, "x", &[20, 1]),
+            range(1, "hp", &[90, 0]),
+            range(2, "x", &[30, 2]),
+            range(2, "hp", &[80, 0]),
+        ])
+    }
+
+    fn with(mut l: Line, k: usize, b: usize, v: u8) -> Line {
+        l.ranges[k].bytes[b] = v;
+        l
+    }
+
+    /// A one-byte change on theirs' side is named, at its byte, and no other
+    /// byte fits.
+    #[test]
+    fn a_one_byte_change_is_named_at_its_byte() {
+        let theirs = with(ours(), 3, 0, 87).adler();
+        let s = solve(None, &ours(), theirs);
+        // Byte 6 of 12 (weight 6) moved by −3.
+        assert_eq!((s.da, s.db), (M - 3, M - 18));
+        assert_eq!(
+            s.one_byte,
+            vec![ByteFit {
+                range: 3,
+                record: 1,
+                field: "hp",
+                byte: 0,
+                ours: 90,
+                theirs: 87
+            }]
+        );
+    }
+
+    /// **The solve can fail**: theirs perturbed by a second byte far from
+    /// the first has no one-byte fit, and the agreeing sum has none at all.
+    #[test]
+    fn a_perturbed_side_has_no_one_byte_fit() {
+        let two = with(with(ours(), 3, 0, 87), 0, 0, 12).adler();
+        assert!(solve(None, &ours(), two).one_byte.is_empty());
+        let same = solve(None, &ours(), ours().adler());
+        assert_eq!(same.ours, same.theirs);
+        assert!(same.one_byte.is_empty() && same.two_byte.is_empty());
+    }
+
+    /// A little-endian word moved across its byte boundary (300 → 250, the
+    /// low byte up and the high down) is a two-byte fit at its field.
+    #[test]
+    fn a_word_across_its_byte_boundary_is_a_two_byte_fit() {
+        let mut ours = ours();
+        ours.ranges[3].bytes = vec![44, 1]; // 300
+        let theirs = with(ours.clone(), 3, 0, 250);
+        let theirs = with(theirs, 3, 1, 0).adler();
+        let s = solve(None, &ours, theirs);
+        assert!(s.one_byte.is_empty());
+        assert!(
+            s.two_byte
+                .iter()
+                .any(|(a, b)| (a.range, a.byte, a.theirs, b.range, b.byte, b.theirs)
+                    == (3, 0, 250, 3, 1, 0)),
+            "{:?}",
+            s.two_byte
+        );
+    }
+
+    /// A record ours added that theirs has not is a drop fit; one ours
+    /// moved that theirs held still is a revert fit; one ours lost is
+    /// restored where it stood.
+    #[test]
+    fn a_record_added_moved_or_lost_is_named() {
+        let before = ours();
+        // Added: record 3 at the tail.
+        let mut now = ours();
+        now.ranges.push(range(3, "x", &[40, 3]));
+        let s = solve(Some(&before), &now, before.adler());
+        assert_eq!((s.new.clone(), s.drop_fits.clone()), (vec![3], vec![3]));
+        // Moved: record 1's hp 90 → 85 on ours alone.
+        let now = with(ours(), 3, 0, 85);
+        let s = solve(Some(&before), &now, before.adler());
+        assert_eq!(s.revert_fits, vec![1]);
+        assert_eq!(s.changed, vec![(1, vec!["hp 90 -> 85".to_string()])]);
+        // Lost: record 1 gone from ours, theirs keeps it in the middle.
+        let mut now = ours();
+        now.ranges.drain(2..4);
+        let s = solve(Some(&before), &now, before.adler());
+        assert_eq!((s.gone.clone(), s.revert_fits.clone()), (vec![1], vec![1]));
+        // And a perturbed theirs fits none of them.
+        let other = with(ours(), 1, 0, 99).adler();
+        let s = solve(Some(&before), &now, other);
+        assert!(s.revert_fits.is_empty() && s.drop_fits.is_empty());
+    }
+}
