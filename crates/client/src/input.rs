@@ -676,6 +676,10 @@ pub struct View<'a> {
     /// lays ([`crate::hud::Cell::event`]). Empty where no frame is drawn,
     /// and the plain HUD's boxes stand alone.
     pub cells: &'a [crate::hud::Cell],
+    /// Whether the bar's art is laid (item 4910, [`crate::frame::bar_laid`]):
+    /// then `cells` is the original's whole panel, even when it lays
+    /// nothing, and the keyed boxes and RENAME stand down.
+    pub bar: bool,
 }
 
 impl View<'_> {
@@ -3724,6 +3728,7 @@ pub(crate) mod tests {
             terrain,
             sim: None,
             cells: &[],
+            bar: false,
         }
     }
 
@@ -12639,6 +12644,171 @@ pub(crate) mod tests {
         assert_eq!(disabled, PANEL_DISABLE_WALKED);
         assert_eq!(hud, HUD_PANEL_WALKED);
         assert_eq!(presses, HUD_PANEL_PRESSED);
+    }
+
+    /// The options [`HUD_BUILDING_BOXES`] counts (item 4910): RENAME
+    /// (`0x117`), DISBAND (`0xf`), STANCE (`0x11`), INFINITE (`0x40`) and the
+    /// four village gathers (`0x35`..`0x38`).
+    const BOXED_OPTIONS: [i32; 8] = [0x117, 0xf, 0x11, 0x40, 0x35, 0x36, 0x37, 0x38];
+
+    /// **`HUD_BUILDING_BOXES`** (item 4910, `docs/RENDERER.md` §6.28):
+    /// every building of every slot on our walk at each held packet's frame
+    /// (`~/ron-data/panels`, [`PANEL_UNHELD`] out), selected alone by its
+    /// owner with the bar's art laid, and the [`BOXED_OPTIONS`] ours offers
+    /// it, a box ([`crate::hud::rename_beside`],
+    /// [`crate::hud::keyed_offers`]) or a cell
+    /// ([`crate::frame::slots::selected`]), against the original's
+    /// `Options::add`s of them (`panels.py`'s bare mode; a building it adds
+    /// nothing to has no row, as `0 options` in its log): (buildings whose
+    /// offers equal, buildings, offers both, the original's, ours).
+    ///
+    /// As found, keyed on a cell laid rather than the art: (42, 314, 42,
+    /// 42, 638). Every building but a finished city centre lays no cell, so
+    /// its RENAME (in a city), DISBAND, and a trainer's STANCE and INFINITE
+    /// boxes stood: the Woodcutter's Camp (418, 42 selections) offered
+    /// RENAME and DISBAND, where the original adds it nothing. Theirs are
+    /// the 42 centres' RENAMEs, at (3, 0) on both sides. Made to fail:
+    /// RENAME's box kept beside the art, (58, 314, 42, 42, 298).
+    const HUD_BUILDING_BOXES: (usize, usize, usize, usize, usize) = (314, 314, 42, 42, 42);
+
+    #[test]
+    fn the_building_boxes_of_the_packets_on_our_walk() {
+        let dir = std::env::var_os("RON_PANELS_DIR")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::Path::new(&std::env::var_os("HOME").unwrap_or_default())
+                    .join("ron-data/panels")
+            });
+        let files = tsvs_in_tree(&dir).unwrap_or_default();
+        let Some(roster) = install_roster() else {
+            println!("skipping: no install");
+            return;
+        };
+        if files.is_empty() {
+            println!("skipping: no panels on disk (RON_PANELS_DIR, ~/ron-data/panels)");
+            return;
+        }
+        let root = std::env::var_os("RON_INSTALL")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| "../../game".into());
+        let art = crate::frame::slots::SlotArt::load(&root).expect("the slots' art");
+        let frame_of = |f: &str| -> i64 { f.rsplit('-').next().unwrap().parse().unwrap() };
+        // Per held file, its frame and the original's boxed adds by
+        // (who, object).
+        type Adds = std::collections::BTreeMap<(i32, i32), Vec<i32>>;
+        let mut held: Vec<(i64, String, Adds)> = Vec::new();
+        for f in files {
+            let name = f.file_stem().unwrap().to_string_lossy().into_owned();
+            if PANEL_UNHELD.iter().any(|r| name.starts_with(r)) {
+                continue;
+            }
+            let mut adds = Adds::new();
+            for line in std::fs::read_to_string(&f).unwrap().lines() {
+                if line.starts_with('#') || line.is_empty() {
+                    continue;
+                }
+                let c: Vec<i32> = line
+                    .split('\t')
+                    .take(10)
+                    .map(|v| v.parse().expect("a panels.py row"))
+                    .collect();
+                assert!(c[4] != -1, "{name}: a run that did not return: {line}");
+                let e = adds.entry((c[1], c[2])).or_default();
+                if BOXED_OPTIONS.contains(&c[4]) {
+                    e.push(c[4]);
+                }
+            }
+            held.push((frame_of(&name), name, adds));
+        }
+        held.sort();
+        let mut r = match lobby() {
+            Ok(r) => r,
+            Err(e) => {
+                println!("skipping: {e}");
+                return;
+            }
+        };
+        let orders = script::script();
+        let mut next = 0;
+        let (mut count, mut found) = ((0, 0, 0, 0, 0), (0, 0, 0, 0, 0));
+        let tally = |c: &mut (usize, usize, usize, usize, usize), theirs: &[i32], ours: &[i32]| {
+            c.1 += 1;
+            if theirs == ours {
+                c.0 += 1;
+            }
+            c.2 += theirs.iter().filter(|o| ours.contains(o)).count();
+            c.3 += theirs.len();
+            c.4 += ours.len();
+        };
+        for (frame, file, adds) in &held {
+            while r.frame() < *frame {
+                while next < orders.len() && i64::from(orders[next].0) == r.frame() {
+                    r.issue(&orders[next]);
+                    next += 1;
+                }
+                r.step();
+            }
+            let sim = r.sim();
+            let mut ran = 0;
+            for b in sim.buildings.iter().filter(|b| b.alive && b.health > 0) {
+                let (who, object) = (i32::from(b.owner), i32::from(b.index));
+                // `panels.py` runs every building of every slot; one it adds
+                // nothing to has no row (`0 options` in its log).
+                ran += 1;
+                let mut theirs = adds.get(&(who, object)).cloned().unwrap_or_default();
+                theirs.sort_unstable();
+                let id = ObjId {
+                    who: b.owner,
+                    o: b.index,
+                };
+                let scene = sim.observe(Some(b.owner));
+                let mut input = Input::new(b.owner);
+                input.roster = std::sync::Arc::new(roster.clone());
+                input.selection = vec![id];
+                input.building = true;
+                let laid: Vec<i32> =
+                    crate::frame::slots::selected(sim, &roster, &art, b.owner, &[id])
+                        .iter()
+                        .filter(|s| s.ty < 0 && BOXED_OPTIONS.contains(&s.option))
+                        .map(|s| s.option)
+                        .collect();
+                let offers = |keyed: bool, rename: bool| {
+                    let mut v = laid.clone();
+                    v.extend(crate::hud::keyed_offers(&input, &scene, HUD_SIZE, keyed));
+                    if rename {
+                        v.push(0x117);
+                    }
+                    v.sort_unstable();
+                    v.dedup();
+                    v
+                };
+                let ours = offers(
+                    crate::hud::keyed_for(true),
+                    crate::hud::rename_beside(&input, &scene, HUD_SIZE, true).is_some(),
+                );
+                // As found (item 4868's predicate): the keyed boxes and
+                // RENAME stood wherever no cell laid them.
+                let any =
+                    !crate::frame::slots::selected(sim, &roster, &art, b.owner, &[id]).is_empty();
+                let before = offers(
+                    !any,
+                    crate::hud::rename_button(&input, &scene, HUD_SIZE).is_some()
+                        && !laid.contains(&0x117),
+                );
+                tally(&mut count, &theirs, &ours);
+                tally(&mut found, &theirs, &before);
+                if theirs != ours || theirs != before {
+                    println!(
+                        "BOXES {file} who {who} object {object} type {:?}: theirs {theirs:?}, ours {ours:?}, \
+                         as found {before:?}",
+                        b.ty.map(|t| t as i32 + rondata::load::BASE_BUILDTYPES)
+                    );
+                }
+            }
+            println!("BOXES {file}: {ran} buildings");
+        }
+        println!("HUD_BUILDING_BOXES {count:?}, as found {found:?}");
+        assert_eq!(count, HUD_BUILDING_BOXES);
     }
 
     /// The citizens' pages (item 4337), `~/ron-data/pages/*.tsv` (or

@@ -1056,6 +1056,7 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
         terrain: &terrain,
         sim: Some(sim),
         cells,
+        bar: !cells.is_empty(),
     };
     let (boxes, art) = (view(&[]), view(&cells));
     let fresh = || {
@@ -1217,7 +1218,7 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
             .iter()
             .all(|b| b.ty() != citizen)
     );
-    assert_eq!(hud::rename_beside(&input, &scene, size, &cells), None);
+    assert_eq!(hud::rename_beside(&input, &scene, size, true), None);
     assert!(hud::disband_button(&input, &scene, size).is_some());
     assert!(hud::stance_button(&input, &scene, size).is_some());
     assert!(hud::infinite_button(&input, &scene, size).is_some());
@@ -1472,6 +1473,7 @@ fn a_citizen_lays_its_standard_cells() {
             terrain: &terrain,
             sim: Some(sim),
             cells,
+            bar: !cells.is_empty(),
         };
         let mut j = input.clone();
         let bare = hud::event(

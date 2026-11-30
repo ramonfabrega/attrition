@@ -100,6 +100,7 @@ fn the_window_recording_rebuilds_byte_for_byte() {
             terrain: &terrain,
             sim: Some(world.runner.sim()),
             cells: &[],
+            bar: false,
         };
         if let Some(order) = r.event(&mut input, size, 30, event, &view).unwrap() {
             world.runner.issue(&order);

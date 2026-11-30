@@ -233,23 +233,55 @@ fn cell_pages(cells: &[Cell]) -> bool {
     })
 }
 
-/// Whether `cells` take the rename box's order (item 4845).
-fn cell_renames(cells: &[Cell]) -> bool {
-    cells
-        .iter()
-        .any(|c| c.slot.option == crate::frame::slots::OPTION_RENAME_CITY)
-}
-
 /// **Whether the keymap's boxes stand beside the bar's cells** (item 4868,
 /// `docs/RENDERER.md` §6.28): the city's four gathers, INFINITE, STANCE
 /// and DISBAND. Under the fresh profile (`prefs & 2` clear) the original's
 /// panel lays none of their orders as a cell, and reaches them by the
 /// keymap's defaults ([`crate::input::KEYMAP_DEFAULTS`]); the art's own
 /// infinite button is not drawn. So with the bar's art laid, the keys are
-/// their way in and the boxes go. With no cells (a script's bare layer, or
-/// a selection the bar lays nothing for) they stand.
-fn keyed_boxes(cells: &[Cell]) -> bool {
-    cells.is_empty()
+/// their way in and the boxes go. With no art (a script's bare layer) they
+/// stand. Item 4910: the art laid is `bar`, not a cell laid; a selection
+/// the bar lays nothing for (the Woodcutter's Camp) is one the original
+/// offers none of the seven, and over every building, unit and citizen of
+/// the packets it adds none (`HUD_BUILDING_BOXES`).
+fn keyed_boxes(bar: bool) -> bool {
+    !bar
+}
+
+/// **The keyed boxes' options** (item 4910, a test's reading of
+/// [`paint`]'s and [`event`]'s predicates): `OPTION_DISBAND` (`0xf`),
+/// `OPTION_STANCE` (`0x11`), `OPTION_INFINITE` (`0x40`) and the four
+/// `OPTION_VILLAGE_GATHER_*` (`0x35`..`0x38`, [`city_menu`]'s order) whose
+/// box stands for `input`'s selection, where `keyed` is
+/// [`keyed_boxes`]' answer.
+#[cfg(test)]
+pub(crate) fn keyed_offers(
+    input: &Input,
+    scene: &Scene,
+    size: (i32, i32),
+    keyed: bool,
+) -> Vec<i32> {
+    let mut v = Vec::new();
+    if !keyed {
+        return v;
+    }
+    if disband_button(input, scene, size).is_some() {
+        v.push(0xf);
+    }
+    if stance_button(input, scene, size).is_some() {
+        v.push(0x11);
+    }
+    if infinite_button(input, scene, size).is_some() {
+        v.push(0x40);
+    }
+    v.extend((0x35..).zip(city_menu(input, scene, size)).map(|(o, _)| o));
+    v
+}
+
+/// [`keyed_boxes`] for a test (item 4910).
+#[cfg(test)]
+pub(crate) fn keyed_for(bar: bool) -> bool {
+    keyed_boxes(bar)
 }
 
 /// **The menu beside the bar's cells** (item 4845): [`menu`] less the
@@ -310,14 +342,13 @@ pub fn roster_beside(
 }
 
 /// **The rename box beside the bar's cells** (item 4845): [`rename_button`]
-/// unless a cell lays the rename.
-pub fn rename_beside(
-    input: &Input,
-    scene: &Scene,
-    size: (i32, i32),
-    cells: &[Cell],
-) -> Option<Rect> {
-    rename_button(input, scene, size).filter(|_| !cell_renames(cells))
+/// unless a cell lays the rename. Item 4910: with the bar's art laid
+/// (`bar`), never. `BuildOut::make_options@00629ed0` adds
+/// `OPTION_RENAME_CITY` only for `is(VILLAGE)` and not the Forbidden City,
+/// which [`crate::frame::slots::selected`] lays at (3, 0); any other
+/// building in a city (the Woodcutter's Camp) is offered none.
+pub fn rename_beside(input: &Input, scene: &Scene, size: (i32, i32), bar: bool) -> Option<Rect> {
+    rename_button(input, scene, size).filter(|_| !bar)
 }
 
 /// **The menu** for the session's state on a `size` window: a building
@@ -901,7 +932,7 @@ pub fn event(
             .or_else(|| {
                 city_menu(input, view.scene, size)
                     .into_iter()
-                    .filter(|_| keyed_boxes(cells))
+                    .filter(|_| keyed_boxes(view.bar))
                     .find(|b| b.rect.contains(x, y))
                     .map(|b| Event::CityGather(b.t))
             })
@@ -918,7 +949,7 @@ pub fn event(
                     .map(|b| Event::Unqueue(b.slot))
             })
             .or_else(|| {
-                rename_beside(input, view.scene, size, cells)
+                rename_beside(input, view.scene, size, view.bar)
                     .filter(|r| r.contains(x, y))
                     .map(|_| Event::Rename)
             })
@@ -929,17 +960,17 @@ pub fn event(
             })
             .or_else(|| {
                 infinite_button(input, view.scene, size)
-                    .filter(|r| keyed_boxes(cells) && r.contains(x, y))
+                    .filter(|r| keyed_boxes(view.bar) && r.contains(x, y))
                     .map(|_| Event::Infinite)
             })
             .or_else(|| {
                 stance_button(input, view.scene, size)
-                    .filter(|r| keyed_boxes(cells) && r.contains(x, y))
+                    .filter(|r| keyed_boxes(view.bar) && r.contains(x, y))
                     .map(|_| Event::Stance)
             })
             .or_else(|| {
                 disband_button(input, view.scene, size)
-                    .filter(|r| keyed_boxes(cells) && r.contains(x, y))
+                    .filter(|r| keyed_boxes(view.bar) && r.contains(x, y))
                     .map(|_| Event::Disband)
             })
             .or_else(|| {
@@ -1362,6 +1393,7 @@ pub fn paint(
     project: &dyn Fn(i32, i32, i32) -> Option<(i32, i32)>,
     debug_lines: bool,
     cells: &[Cell],
+    bar: bool,
     art_panel: bool,
 ) {
     for ring in rings(input, scene, names) {
@@ -1448,7 +1480,7 @@ pub fn paint(
     }
     for b in city_menu(input, scene, size)
         .into_iter()
-        .filter(|_| keyed_boxes(cells))
+        .filter(|_| keyed_boxes(bar))
     {
         let r = b.rect;
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
@@ -1470,7 +1502,7 @@ pub fn paint(
         let ty = r.y + (r.h - 7 * SCALE) / 2;
         p.text(r.x + 3 * SCALE, ty, &b.label(), SCALE, overlay::INK);
     }
-    if let Some(r) = rename_beside(input, scene, size, cells) {
+    if let Some(r) = rename_beside(input, scene, size, bar) {
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
         let ty = r.y + (r.h - 7 * SCALE) / 2;
@@ -1484,19 +1516,19 @@ pub fn paint(
         let ty = r.y + (r.h - 7 * SCALE) / 2;
         p.text(r.x + 3 * SCALE, ty, "GARRISON", SCALE, overlay::INK);
     }
-    if let Some(r) = infinite_button(input, scene, size).filter(|_| keyed_boxes(cells)) {
+    if let Some(r) = infinite_button(input, scene, size).filter(|_| keyed_boxes(bar)) {
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
         let ty = r.y + (r.h - 7 * SCALE) / 2;
         p.text(r.x + 3 * SCALE, ty, "INFINITE", SCALE, overlay::INK);
     }
-    if let Some(r) = stance_button(input, scene, size).filter(|_| keyed_boxes(cells)) {
+    if let Some(r) = stance_button(input, scene, size).filter(|_| keyed_boxes(bar)) {
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
         let ty = r.y + (r.h - 7 * SCALE) / 2;
         p.text(r.x + 3 * SCALE, ty, "STANCE", SCALE, overlay::INK);
     }
-    if let Some(r) = disband_button(input, scene, size).filter(|_| keyed_boxes(cells)) {
+    if let Some(r) = disband_button(input, scene, size).filter(|_| keyed_boxes(bar)) {
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
         let ty = r.y + (r.h - 7 * SCALE) / 2;

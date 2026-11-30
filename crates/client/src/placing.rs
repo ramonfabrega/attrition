@@ -105,6 +105,7 @@ fn with_view<T>(r: &FreeRunner, at: Pos, f: impl FnOnce(&View) -> T) -> T {
         terrain: &terrain,
         sim: Some(r.sim()),
         cells: &[],
+        bar: false,
     };
     f(&v)
 }
