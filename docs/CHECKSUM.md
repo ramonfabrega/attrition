@@ -3293,7 +3293,7 @@ and recursed) run ahead of this test in the original. No arm of that shape was f
 `group_action_move_to`, so a mixed group with a plane leader is not established here. The jet fighter's and the attack helicopter's joins bump nothing on either side (the
 helicopter is no plane), and why the fighter skips `go_to` was not read.
 
-## 23.16 The melees' and the chapters' packets from the lobby's built start (items 4885, 4891, 4894, 4897, 4900)
+## 23.16 The melees' and the chapters' packets from the lobby's built start (items 4885, 4891, 4894, 4897, 4900, 4902)
 
 **The lister.** `RON_PACKETS_PRINT` prints, beside each packet's `PIN`, a `FIRST` row per parted line (the first
 parted range's record, field, byte offset and the aligned little-endian word round it, both sides) and a `FIELDS`
@@ -3397,6 +3397,18 @@ run842 f777, ch94p f846, ch95pkt f1117 and run842b f776: units record 6 `collide
 `chapter94_packets` and `chapter95_packets` red on the pin, units (1116, 1116, 0) against (1116, 1116, 2). Not
 established: the `@key` options' list (the selection as named; the `Options::*` bodies not re-read), and `play` on a
 reseated lobby, which no packet walks.
+
+**An American Bomber is ramped one fewer per Airbase (item 4902).** run1164's and run1437's builds leaf was three
+and two Airbases' queued Bombers (`TypeIndex` `0x130` and `0x131`, 11g/11o, support 5g/5o) at 15 and 10 above
+theirs: one support step per Airbase. `LeaderData::get_support_count@006da110:40`–`:55`, the count `get_cost`'s
+by-type ramp reads, takes `AMERICANS_FREE_BOMBER` (1) per Airbase off an American leader's type of the Bomber's
+lineage (`is(0x130, 0)`), floored at 0; `docs/COSTS.md` named it and nothing built it. `Sim::american_free_bombers`
+is it, in `price_with`. **The score: lines 1,044 → 1,048 of 1,053**, builds and leaders turned on both packets
+((2140, 2140, 3) and (271, 271, 2) → 0 on run1164; (2154, 2154, 8) and (271, 271, 2) → 0 on run1437). Value diff,
+who=1's `queue[k]` `cost[0]`/`cost[1]` (`+0xc`): run1164 f4528 records 2022, 2025, 2031 ours 115, 120, 125 → 100,
+105, 110, theirs the same; run1437 f3894 records 2021 (four ranges) and 2030 ours 115, 120 → 105, 110; leaders who 1
+`encrypt.bucket[2]` and `[5]` agree, leaving `PACKET_LEAF_PARTINGS`. Made to fail (`tools/mutate.py`, the
+subtraction × 0): `american_modern_pair_packets` red on the pin, builds (2140, 2140, 3) and leaders (271, 271, 2).
 
 **How it was established**: diff-backed, every number a range-by-range comparison against the instrument's
 stream; the lockstep by the long and golden traces' draws per frame. **Not established**: ~~why chapter 65's built

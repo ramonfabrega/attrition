@@ -292,7 +292,8 @@ fn american_information_pair_run1409b_s_word_frame_is_widened_whole() {
     // gone; past the standing families the first row is the second
     // Airbase's Strategic Bomber (305), `1/2021`'s `queue[3].cost` 91
     // against 86 on 2583 (§372.1).
-    pin_eq!(w.firsts.len(), 59, "run1409b baseline");
+    // Item 4902: 59 -> 53, an American Bomber line's ramp count takes one off per Airbase (parked 3755a answered).
+    pin_eq!(w.firsts.len(), 53, "run1409b baseline");
     // Every round, both directions: `AMMO=5` was staged and none prints
     // on either side over 2295..2635.
     pin_eq!(w.rounds_read, (0, 0), "the rounds read");
@@ -371,7 +372,8 @@ fn american_information_pair_run1434b_s_word_frame_is_widened_whole() {
     // (110, 110) and 7 → **0** parting: `1/29`'s round of 3895 leaves
     // (4153, 33763, 605) as theirs, and `0/12` agrees (`docs/AI.md`
     // §372.3). What still parts is the standing families and `mirror`.
-    pin_eq!(w.firsts.len(), 57, "run1434b baseline");
+    // Item 4902: 57 -> 51, an American Bomber line's ramp count takes one off per Airbase (parked 3755a answered).
+    pin_eq!(w.firsts.len(), 51, "run1434b baseline");
     pin_eq!(w.rounds_read, (110, 110), "the rounds read");
     pin_eq!(w.rounds.len(), 0, "the rounds that part");
 }
@@ -442,7 +444,8 @@ fn american_information_pair_run1437b_s_word_frame_is_widened_whole() {
     // TOW's rows and the Abrams' tracers: 154 → **68**, the standing
     // families alone (`form`, `mirror`, who=1's groups, pools and buckets,
     // `1/14`'s `g.angle[0]`); no building's `damage` parts (§372.4).
-    pin_eq!(w.firsts.len(), 49, "run1437b baseline");
+    // Item 4902: 49 -> 47, an American Bomber line's ramp count takes one off per Airbase (parked 3755a answered).
+    pin_eq!(w.firsts.len(), 47, "run1437b baseline");
     pin_eq!(w.rounds_read, (493, 493), "the rounds read");
     // Every round, both directions: 291 parting. On 4285 the Strategic
     // Bombers' (`1/45`, TI 305; `1/57`, `1/88`) already part on
@@ -516,7 +519,8 @@ fn american_information_pair_run1439_s_gap_is_widened_whole() {
     // `0/2006`'s `damage_frac` parted on 4242, 8 against 11, under the Jet
     // Fighter `1/57`'s splash (`docs/AI.md` §372.4).
     // Item 4253, a scholar's seating sets its figure's angle (`go_inside`'s `set_angle(0, _, 1)`): 76 -> 75.
-    pin_eq!(w.firsts.len(), 57, "run1439 baseline");
+    // Item 4902: 57 -> 54, an American Bomber line's ramp count takes one off per Airbase (parked 3755a answered).
+    pin_eq!(w.firsts.len(), 54, "run1439 baseline");
     pin_eq!(w.rounds_read, (420, 420), "the rounds read");
     // Every round, both directions: **21** parting, on `angle` (the
     // strafers' rounds: theirs carries the figure's own angle), `accuracy`
