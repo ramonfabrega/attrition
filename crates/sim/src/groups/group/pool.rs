@@ -200,8 +200,8 @@ impl Sim {
             for &m in &g.list {
                 let u = &self.units[m];
                 eprintln!(
-                    "probe4906 f{} who{} force{} unit{} owner{} gp{:?} seat{:?} last{}",
-                    self.frame, g.who, force, m, u.owner, u.group_ptr,
+                    "probe4906 f{} who{} force{} unit{} o{} owner{} gp{:?} seat{:?} last{}",
+                    self.frame, g.who, force, m, u.o, u.owner, u.group_ptr,
                     u.group_ptr.and_then(|s| self.pool_seat(g.who, s)).map(|x| format!("{x:?}")),
                     self.orders.last_group[g.who as usize]
                 );
