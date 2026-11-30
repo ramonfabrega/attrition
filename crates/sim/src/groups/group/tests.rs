@@ -5599,8 +5599,7 @@ fn a_move_s_own_form_and_width_stand_and_only_9_or_minus_1_take_the_group_s() {
             "the record's `form` for a command's {form}"
         );
         assert_eq!(
-            s.units[u].form_width,
-            want_width as i8,
+            s.units[u].form_width, want_width as i8,
             "the member's width for a command's {width}"
         );
     }

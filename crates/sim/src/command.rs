@@ -162,9 +162,8 @@ impl Command<'_> {
         form: i32,
         width: i32,
     ) {
-        self.sim.group_action_move_formed(
-            g, to, queue, set_angle, angle, kind, action, form, width,
-        )
+        self.sim
+            .group_action_move_formed(g, to, queue, set_angle, angle, kind, action, form, width)
     }
 
     /// [`Sim::group_action_patrol`] (`groups/group/actions.rs`).
