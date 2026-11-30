@@ -1014,6 +1014,35 @@ pub(super) fn hold_melee(
 ) {
     let Some(walked) = walk_packets_with(name, length, packets, &mut |frames, probe| {
         crate::diff::setup::with_staged_script(script(), || {
+            if std::env::var_os("RON_MELEE_BUILT").is_some() {
+                let (mut built, tr) = crate::diff::third::stand_up_built(long)?;
+                built.sim.trace.trace_phases = true;
+                let mut parted = false;
+                for &f in frames {
+                    while built.sim.frame < f {
+                        built.tick();
+                        if let Some((at, ours)) = built.frame_sites.pop()
+                            && !parted
+                            && ours.len() != tr.labels(at).len()
+                        {
+                            let theirs = tr.labels(at);
+                            let i = (0..ours.len().max(theirs.len()))
+                                .find(|&i| ours.get(i) != theirs.get(i))
+                                .unwrap_or(0);
+                            eprintln!(
+                                "MELEE-BUILT-PARTS\t{name}\tframe {at}: ours {} theirs {} at {i}, ours {:?} theirs {:?}",
+                                ours.len(),
+                                theirs.len(),
+                                ours.get(i),
+                                theirs.get(i)
+                            );
+                            parted = true;
+                        }
+                    }
+                    probe(f, &built);
+                }
+                return Some(());
+            }
             let (mut built, _) = stand_up_from(start, long)?;
             for &f in frames {
                 while built.sim.frame < f {
