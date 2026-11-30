@@ -54,13 +54,13 @@ impl Command<'_> {
     }
 
     /// [`Sim::process_group_play_repeat`] (`groups/group/pool.rs`): the
-    /// `num = 0` repeat's.
+    /// `num = 0` repeat's; returns the objects it re-added.
     pub fn process_group_play_repeat(
         &mut self,
         who: crate::world::Player,
         play: i8,
         received: &[(i16, u16)],
-    ) {
+    ) -> Vec<i16> {
         self.sim.process_group_play_repeat(who, play, received)
     }
 

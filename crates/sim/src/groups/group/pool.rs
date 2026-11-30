@@ -44,23 +44,38 @@ impl Sim {
 
     /// `process_group`'s `num = 0` arm: the last list it recorded for this
     /// player, each object still alive **with the uid it had** re-added,
-    /// and a unit's `play` written down its chain again.
+    /// and a unit's `play` written down its chain again. Returns the
+    /// objects re-added, in the list's order: the group the command after
+    /// it acts on.
+    ///
+    /// The uid test is the listing's (`94a2f8`–`94a306`): the remembered
+    /// uid is read `movswl`, the live one `movzwl`, and the two are
+    /// compared as 32 bits, so an object whose uid is `0x8000` or more is
+    /// never re-added ([`short_form_uid_matches`]).
     pub(crate) fn process_group_play_repeat(
         &mut self,
         who: Player,
         play: i8,
         received: &[(i16, u16)],
-    ) {
+    ) -> Vec<i16> {
+        let mut kept = Vec::new();
         for &(o, uid) in received {
             if o >= crate::units::unit::BUILD_BASE {
+                if let Some(b) = self.building_by_o(who, o)
+                    && short_form_uid_matches(uid, self.buildings[b].uid)
+                {
+                    kept.push(o);
+                }
                 continue;
             }
             if let Some(u) = self.unit_by_o(who, o)
-                && self.units[u].uid == uid
+                && short_form_uid_matches(uid, self.units[u].uid)
             {
+                kept.push(o);
                 self.write_play_down(u, play);
             }
         }
+        kept
     }
 
     /// `+0xb6 = play` on `u` and on each unit down its `o_down` chain.
@@ -1270,4 +1285,11 @@ impl Sim {
             .map(|u| self.units[u].index)
             .collect()
     }
+}
+
+/// `process_group`'s short-form uid test (listing `94a2f8`–`94a306`): the
+/// remembered uid sign-extended against the live one zero-extended, as 32
+/// bits. Equal below `0x8000`; never equal from it up.
+pub(crate) fn short_form_uid_matches(remembered: u16, live: u16) -> bool {
+    i32::from(remembered as i16) == i32::from(live)
 }
