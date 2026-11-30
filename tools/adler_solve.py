@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""adler_solve.py — the sample's line solved against run1662's hook (item 4899).
+"""adler_solve.py — a game's line solved against its take's hook (items 4899, 4886).
 
-    python3 tools/adler_solve.py units 20268
+    python3 tools/adler_solve.py GAME.rcx TAKE_DIRECTORY|rontrace.log units 9896 --install ~/code/fun/attrition/game
+    python3 tools/adler_solve.py units 20268        # the sample against run1662
     python3 tools/adler_solve.py units,guys 20268   # and the joint solve, units the outer
     python3 tools/adler_solve.py goods 20252 --cap 10 --install ~/code/fun/attrition/game
+
+A recording and a take's directory are its first two arguments, as
+`score_recording` and `print_ranges` take them (DECISIONS 167 §6): the start
+is built as the playback builds it, and the sums are the take's
+`rontrace.log`. With neither, the game is the 2017 sample against run1662.
 
 The hook prints each line's Adler-32 alone; ours' bytes are known, and the
 sum is linear in them, so theirs' `(Δa, Δb)` against ours names a one-byte
@@ -35,25 +41,43 @@ LINES = ['units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leader
 TEST = 'diff::sample::tests::the_sample_s_line_solved_on_a_frame'
 
 
-def command(line, state):
-    """The check.sh line and its environment additions."""
+def command(line, state, game=None, take=None):
+    """The check.sh line and its environment additions: a game and its take
+    together, or neither (the sample)."""
     for one in line.split(','):
         if one not in LINES:
             raise SystemExit(f'{one}: not one of the twelve state lines {LINES}')
+    if (game is None) != (take is None):
+        raise SystemExit('a recording and its take go together')
+    env = {'RON_ADLER_SOLVE': f'{line}:{state}'}
+    if game is not None:
+        for what, path in (('recording', game), ('take', take)):
+            if not Path(path).expanduser().exists():
+                raise SystemExit(f'{path}: no such {what}')
+        env['RON_ADLER_SOLVE_GAME'] = str(Path(game).expanduser().resolve())
+        env['RON_ADLER_SOLVE_TAKE'] = str(Path(take).expanduser().resolve())
     return (['zsh', str(ROOT / 'tools/check.sh'), 'test', '--release', '-p', 'rondata', TEST,
-             '--', '--exact', '--nocapture', '--test-threads', '1'],
-            {'RON_ADLER_SOLVE': f'{line}:{state}'})
+             '--', '--exact', '--nocapture', '--test-threads', '1'], env)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('line', help='one of ' + ' '.join(LINES))
-    ap.add_argument('state', type=int, help="our state (sim.frame); the hook's frame is one less")
+    ap.add_argument('args', nargs='+', metavar='[GAME.rcx TAKE] LINE STATE',
+                    help='a recording and its take (a directory or its rontrace.log), then one '
+                    'of ' + ' '.join(LINES) + ' (comma-separated for two) and our state '
+                    "(sim.frame; the hook's frame is one less)")
     ap.add_argument('--cap', type=int, default=40, help='fits printed per kind')
     ap.add_argument('--record', type=int, help="print each line's short ranges of records with this o")
     ap.add_argument('--install', type=Path, help='exported as RON_INSTALL (needed in a worktree)')
     a = ap.parse_args()
-    cmd, extra = command(a.line, a.state)
+    if len(a.args) not in (2, 4):
+        ap.error('want LINE STATE, or GAME.rcx TAKE LINE STATE')
+    *given, line, state = a.args
+    try:
+        state = int(state)
+    except ValueError:
+        ap.error(f'{state}: the state is a number')
+    cmd, extra = command(line, state, *given)
     env = dict(os.environ, **extra, RON_ADLER_SOLVE_CAP=str(a.cap))
     if a.record is not None:
         env['RON_ADLER_SOLVE_RECORD'] = str(a.record)

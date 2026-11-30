@@ -15,7 +15,8 @@
 //! [`solve`] is the arithmetic, on ours' line now, ours' line one state
 //! before, and theirs' sum; [`walk`] takes any built start, its order
 //! stream and a hook to the state the word names, and solves one line
-//! there. `tools/adler_solve.py` runs the sample's walk
+//! there. `tools/adler_solve.py` runs it on a recording and a take
+//! ([`take_sets`]), or on the sample by default
 //! (`sample::tests::the_sample_s_line_solved_on_a_frame`).
 //!
 //! What it does not do: a length change moves `n` itself and a reorder
@@ -429,6 +430,31 @@ pub(in crate::diff) fn line_index(name: &str) -> Option<usize> {
     crate::checksum::CHECKSUM_LINES[..12]
         .iter()
         .position(|(n, ..)| *n == name)
+}
+
+/// **A take's sums** (item 4886): the `RON_CHECKSUMS` hook's sets of a
+/// take's directory (its `rontrace.log`) or of the trace itself, as
+/// `score_recording` reads a take.
+pub(in crate::diff) fn take_sets(
+    take: &std::path::Path,
+) -> Result<Vec<crate::trace::checksums::Set>, String> {
+    let path = if take.is_dir() {
+        take.join("rontrace.log")
+    } else {
+        take.to_path_buf()
+    };
+    let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let (written, torn, ok) = crate::trace::checksums::summary(&bytes)
+        .ok_or_else(|| format!("{}: no RON_CHECKSUMS close", path.display()))?;
+    let sets = crate::trace::checksums::sets(&bytes);
+    if !ok || torn != 0 || sets.len() != written as usize {
+        return Err(format!(
+            "{}: {} sets read of {written} written, {torn} torn, esp {ok}",
+            path.display(),
+            sets.len()
+        ));
+    }
+    Ok(sets)
 }
 
 /// **The walk**: `built` under `stream` to our state `at` (the hook's
