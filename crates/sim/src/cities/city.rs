@@ -619,48 +619,68 @@ impl Sim {
         }
     }
 
-    /// `Leader::defeat(type, by, 0)@006ecb00` → `defeat_by`: the captor stamp
-    /// ([`Sim::defeat_by_stamp`], §10.2), then for a live leader the type and
-    /// the captor arm (cities to the captor or a live allied founder, its
-    /// trainers in the captor's cities too, the rest die). SEAM: the arm waits
-    /// behind the guard, and a captor that is the loser takes none.
+    /// `Leader::defeat(type, by, 0)@006ecb00` → `defeat_by@006d1c80`: the
+    /// captor stamp ([`Sim::defeat_by_stamp`], §10.2) and, when it stamped with
+    /// a captor under any elimination but 3, the captor arm (cities to the
+    /// captor or a live allied founder, then the building walk: a fort, a
+    /// Tower, a Lookout and a city centre stand, a trainer in the captor's
+    /// cities is handed over, the rest die) — **all ahead of the defeated
+    /// guard** (item 4867, `docs/LEADERS.md` §10.3). So the last city's
+    /// capture re-enters through `lost_a_city` and its `defeat(0)` writes the
+    /// type and the tail; the outer call then returns at the guard. SEAM: a
+    /// captor that is the loser takes none.
     pub fn defeat(&mut self, who: Player, ty: i32, by: Option<Player>) {
         let fresh = self.defeat_by_stamp(who, by);
+        let by = by.filter(|&b| fresh && b != who && self.ai.lobby.elimination != 3);
+        self.defeat_captor_arm(who, by);
         if self.leaders.defeated[who as usize] {
             return;
         }
         self.leaders.defeated[who as usize] = true;
         self.note_defeat_type(who, ty);
         self.armies_leader_defeated(who);
-        let by = by.filter(|&b| fresh && b != who);
-        if let Some(by) = by {
-            for c in 0..self.cities.cities.len() {
-                if !self.cities.cities[c].alive || self.cities.cities[c].owner != who {
-                    continue;
-                }
-                let founder = self.cities.cities[c].founder;
-                let race = self.cities.cities[c].race;
-                let taker = if founder != who
-                    && founder != by
-                    && self.is_ally(by, founder)
-                    && !self.leaders.defeated[founder as usize]
-                {
-                    founder
-                } else if let Some(r) = race
-                    && r != who
-                    && r != by
-                    && self.is_ally(by, r)
-                    && !self.leaders.defeated[r as usize]
-                {
-                    r
-                } else {
-                    by
-                };
-                self.capture_city(taker, c, who);
+        for u in 0..self.units.len() {
+            if self.units[u].owner == who {
+                self.clear_orders(u);
             }
         }
+        // `Leader::defeat@006ecb00`'s tail: `Game::check_victory` while
+        // `semaphore[0] & 0x40` is clear (`docs/LEADERS.md` §10.2).
+        self.check_victory();
+    }
+
+    /// `Leader::defeat_by@006d1c80:79`–`:209`, the captor arm: nothing
+    /// without a captor.
+    fn defeat_captor_arm(&mut self, who: Player, by: Option<Player>) {
+        let Some(by) = by else {
+            return;
+        };
+        for c in 0..self.cities.cities.len() {
+            if !self.cities.cities[c].alive || self.cities.cities[c].owner != who {
+                continue;
+            }
+            let founder = self.cities.cities[c].founder;
+            let race = self.cities.cities[c].race;
+            let taker = if founder != who
+                && founder != by
+                && self.is_ally(by, founder)
+                && !self.leaders.defeated[founder as usize]
+            {
+                founder
+            } else if let Some(r) = race
+                && r != who
+                && r != by
+                && self.is_ally(by, r)
+                && !self.leaders.defeated[r as usize]
+            {
+                r
+            } else {
+                by
+            };
+            self.capture_city(taker, c, who);
+        }
         // `defeat_by@006d1c80`'s walk, captor arm only; an active centre is the capture's (§10.3).
-        for b in (0..self.buildings.len()).take_while(|_| by.is_some()) {
+        for b in 0..self.buildings.len() {
             if !self.buildings[b].alive || self.buildings[b].owner != who {
                 continue;
             }
@@ -668,7 +688,16 @@ impl Sim {
                 self.die_building(b);
                 continue;
             }
-            if self.building_is_city(b) {
+            // `6d1f95`: `ObjectTypeData::is_fort` (type vslot `0xfc`), then
+            // `is(TOWER)` and `is(LOOKOUT)`, then `Object +0x8 & 0x20`: each
+            // stands (item 4867, parked 4521a).
+            let stands = self.buildings[b]
+                .ty
+                .is_some_and(|t| build::is_fort(&self.tables.build_types, t))
+                || self.building_is(b, Ident::Tower)
+                || self.building_is(b, Ident::Lookout)
+                || self.building_is_city(b);
+            if stands {
                 continue;
             }
             let trainer = self.buildings[b].ty.is_some_and(|t| {
@@ -683,8 +712,7 @@ impl Sim {
                         | Ident::Airbase
                 )
             });
-            if let Some(by) = by
-                && trainer
+            if trainer
                 && self.find_city_at(by, self.buildings[b].pos, None).is_some()
                 && let Some(n) = self.swap_team(b, by)
             {
@@ -697,14 +725,6 @@ impl Sim {
             }
             self.die_building(b);
         }
-        for u in 0..self.units.len() {
-            if self.units[u].owner == who {
-                self.clear_orders(u);
-            }
-        }
-        // `Leader::defeat@006ecb00`'s tail: `Game::check_victory` while
-        // `semaphore[0] & 0x40` is clear (`docs/LEADERS.md` §10.2).
-        self.check_victory();
     }
 
     // ------------------------------------------------------------------
