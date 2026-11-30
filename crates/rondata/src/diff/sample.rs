@@ -571,6 +571,83 @@ pub(in crate::diff) mod tests {
     /// (`docs/RUNS.md` run1662), the fifteen sums on every frame.
     const RUN1662_TRACE: &str = "rontrace-run1662.log";
 
+    /// **The Adler solve on the sample** (item 4899,
+    /// [`super::super::adler_solve`]): `RON_ADLER_SOLVE=<line>[,<line>]:<state>`
+    /// walks the sample to our state `<state>` (run1662's hook frame
+    /// `<state> − 1`) and prints each line's solve, and for two lines the
+    /// joint solve with the first the outer (`units,guys`);
+    /// `tools/adler_solve.py` runs it. Silent without the variable.
+    #[test]
+    fn the_sample_s_line_solved_on_a_frame() {
+        use super::super::adler_solve as solve;
+        let Some(arg) = std::env::var("RON_ADLER_SOLVE").ok() else {
+            return;
+        };
+        let (names, at) = arg
+            .split_once(':')
+            .and_then(|(n, f)| Some((n, f.parse::<i64>().ok()?)))
+            .expect("RON_ADLER_SOLVE=<line>[,<line>]:<state>");
+        let names: Vec<&str> = names.split(',').collect();
+        let lines: Vec<usize> = names
+            .iter()
+            .map(|n| solve::line_index(n).expect("one of the twelve state lines"))
+            .collect();
+        let (Some(inst), Some(rcx)) = (install(), sample()) else {
+            eprintln!("skipping: no install or no sample");
+            return;
+        };
+        let Some(trace) = super::super::checksum_frames::hook(RUN1662_TRACE) else {
+            eprintln!("skipping: {RUN1662_TRACE} not filed (set RON_GAMELOG_DIR)");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx).expect("the sample parses");
+        let (built, _) = sample_start(&inst, &rec);
+        let stream = crate::input::Stream::pump(&rec);
+        let cap = std::env::var("RON_ADLER_SOLVE_CAP")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(40);
+        let walked = solve::walk(built, stream, &trace, &lines, at)
+            .expect("the hook holds the frame and the pieces read");
+        for (name, (before, now, theirs)) in names.iter().zip(&walked) {
+            eprintln!("SOLVE {name} on state {at} (run1662 frame {})", at - 1);
+            eprint!("{}", solve::solve(Some(before), now, *theirs).report(cap));
+        }
+        // `RON_ADLER_SOLVE_RECORD=<o>`: every short range of each record
+        // with that `o`, on each line, now — a unit's owner and type.
+        if let Some(o) = std::env::var("RON_ADLER_SOLVE_RECORD")
+            .ok()
+            .and_then(|v| v.parse::<i16>().ok())
+        {
+            for (name, (_, now, _)) in names.iter().zip(&walked) {
+                for r in now
+                    .ranges
+                    .iter()
+                    .filter(|r| r.record == o && r.bytes.len() <= 16)
+                {
+                    eprintln!("SOLVE record {o} on {name}: {} {:?}", r.field, r.bytes);
+                }
+            }
+        }
+        if let [(_, outer, to), (_, inner, ti)] = &walked[..] {
+            let placed = solve::joint(outer, *to, inner, *ti);
+            eprintln!(
+                "SOLVE joint {} outer, {} inner: {placed:?}",
+                names[0], names[1]
+            );
+            for p in placed.iter().flatten() {
+                let mut off = p.inner_at;
+                for r in inner.ranges.iter().filter(|r| r.record == p.key.0) {
+                    eprintln!(
+                        "SOLVE   placed {:?} inner byte {off}: {} {:?}",
+                        p.key, r.field, r.bytes
+                    );
+                    off += r.bytes.len();
+                }
+            }
+        }
+    }
+
     /// **The sample by state, parity's second game** (item 4359,
     /// `docs/RECGAME.md` §7; `docs/DECISIONS.md` entry 140 §2): the walk
     /// of [`the_sample_walks_to_its_word`] against run1662's hook, our
@@ -1047,14 +1124,22 @@ pub(in crate::diff) mod tests {
     /// 21044, groups 20252 -> 20908, guys 20252 -> 20268, leaders 20252 ->
     /// 21044, cities 20326 -> 21044, goods 20252 -> 21044, world 20252 ->
     /// 21044.
+    /// Item 4899 (the Adler solve, graduated: a `set_type`'s kept figure
+    /// takes the new type's turret rest, the person's Carabineer `3/131`
+    /// (TI 190) to the Armored Car (216) on 20267, `turret_angles[0]` and
+    /// `des_turret_angles[0]` `0xf7150000|0` on 20268; and
+    /// `action_move_near`'s `curr` turns by the leader's waypoint, group
+    /// 199's leader `3/136` on 20907, member 6 `3/150`'s `curr_y` low byte
+    /// 187|188 on 20908): units 20268 -> 21044, groups 20908 -> 21044,
+    /// guys 20268 -> 21044. The sample is whole on the twelve lines.
     const SAMPLE_LINES: &[(&str, i64)] = &[
-        ("units", 20268),
+        ("units", 21044),
         ("builds", 21044),
         ("walls", 21044),
         ("ammo", 21044),
         ("deaths", 21044),
-        ("groups", 20908),
-        ("guys", 20268),
+        ("groups", 21044),
+        ("guys", 21044),
         ("leaders", 21044),
         ("cities", 21044),
         ("items", 21044),

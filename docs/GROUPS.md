@@ -1249,7 +1249,11 @@ bearing to where it is going, which `move_step` writes outright at the top of
 every step. So the mid-frame gap this section had to allow for has a name and
 a size: it is the frame's turn, and it is at most the turn rate. `crates/sim`
 reads `Movement::heading` at all three of the `update_positions` sites and at
-both `GroupData::facing` writers.
+both `GroupData::facing` writers. **The waypoint arm runs at all three too**
+(item 4899): `action_move_near@00704990:897` calls `update_positions` off the
+Form's leader after the order loop, and `Sim::record_form` takes that `θ`
+(`Sim::group_positions_angle`) where it had the bare heading — the 2017
+sample's group 199 on 20907, a 0.08° turn and one member's `curr_y` by 1.
 
 ## 6.7 The path
 

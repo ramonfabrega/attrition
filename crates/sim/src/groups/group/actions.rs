@@ -857,6 +857,38 @@ impl Sim {
         // no leader at all, which is the same condition that sends the plan
         // down its own no-leader arm; the destination stands in so that the
         // arm has a start to fall back on.
+        // **`update_positions` runs here, off the Form's leader**
+        // (`00704990:897`, item 4899, `docs/RECGAME.md` §7.1): after the
+        // order loop and before the group's path, `this->list[form.o]`'s
+        // head order is a move with a waypoint, so `θ` is
+        // `find_angle(waypoint − leader)` and not the heading
+        // (`713810`, [`Sim::group_update_positions`]). The record's `curr`
+        // takes it at [`Sim::record_form`].
+        let theta = slots.o.map(|u| self.group_positions_angle(u));
+        if std::env::var("RON_PROBE_4899").is_ok()
+            && let Some(u) = slots.o
+        {
+            let st = self.gstate(g).map(|st| (st.pool, st.off.clone()));
+            eprintln!(
+                "P4899 frame {} who {} leader {}/{} ti {} heading {} theta {:?} wp {:?} pos {:?} list {:?} pool+off {:?}",
+                self.frame,
+                g.who,
+                self.units[u].owner,
+                self.units[u].index,
+                self.units[u]
+                    .ty
+                    .map_or(-1, |t| self.tables.unit_types[t].type_index as i64),
+                self.units[u].movement.heading.0,
+                theta.map(|a| a.0),
+                self.current_move(u).map(|m| (m.has_waypoint, m.waypoint)),
+                self.units[u].pos,
+                g.list
+                    .iter()
+                    .map(|&m| self.units[m].index)
+                    .collect::<Vec<_>>(),
+                st
+            );
+        }
         self.group_plan_path(g, &slots, &plan, kind, form, from.unwrap_or(to));
         self.bump_order_num(g);
         // The order matters and run31 settles it: `Form::compute`'s tail
@@ -866,7 +898,7 @@ impl Sim {
         // So the record's `o_angle` is the formation's bearing and its
         // `o_dist` is the leader's offset within the block, which is how
         // run31 measures §6.4's displacement.
-        self.record_form(g, &slots, leader_offset);
+        self.record_form(g, &slots, leader_offset, theta);
         self.record_move(g, to, angle, queue);
     }
 
