@@ -211,11 +211,26 @@ fn cell_renames(cells: &[Cell]) -> bool {
 }
 
 /// **The menu beside the bar's cells** (item 4845): [`menu`] less the
-/// rows whose type a cell trains.
-pub fn menu_beside(input: &Input, size: (i32, i32), cells: &[Cell]) -> Vec<Button> {
+/// rows whose type a cell trains. With the walk, a building's row also
+/// shows only where the original's panel offers its type (item 4864,
+/// `docs/RENDERER.md` §6.28): `BuildOut::make_options@00629ed0` adds a
+/// train or a research only for a type the building may queue, and the
+/// roster is that list ([`Input::panel`], item 4334). A row it drops keeps
+/// its key ([`TRAIN_KEYS`]), so no order is left without a way in.
+pub fn menu_beside(
+    input: &Input,
+    scene: &Scene,
+    sim: Option<&sim::Sim>,
+    size: (i32, i32),
+    cells: &[Cell],
+) -> Vec<Button> {
     let mut v = menu(input, size);
     if input.building {
         v.retain(|b| !cell_trains(cells, b.ty, None));
+        if sim.is_some() {
+            let offered: Vec<i32> = input.panel(scene, sim).iter().map(|(_, b)| b.ty).collect();
+            v.retain(|b| offered.contains(&b.ty));
+        }
     }
     v
 }
@@ -285,14 +300,21 @@ pub fn menu(input: &Input, size: (i32, i32)) -> Vec<Button> {
     expect(dead_code, reason = "the window routes beside the bar's cells")
 )]
 pub fn route(input: &Input, size: (i32, i32), ev: Event) -> Event {
-    route_beside(input, size, ev, &[])
+    route_beside(input, &Scene::default(), None, size, ev, &[])
 }
 
 /// [`route`] with the bar's `cells` drawn (item 4845): the rows they
 /// take are not there to press ([`menu_beside`]).
-fn route_beside(input: &Input, size: (i32, i32), ev: Event, cells: &[Cell]) -> Event {
+fn route_beside(
+    input: &Input,
+    scene: &Scene,
+    sim: Option<&sim::Sim>,
+    size: (i32, i32),
+    ev: Event,
+    cells: &[Cell],
+) -> Event {
     match ev {
-        Event::Press { x, y } => menu_beside(input, size, cells)
+        Event::Press { x, y } => menu_beside(input, scene, sim, size, cells)
             .into_iter()
             .find(|b| b.rect.contains(x, y))
             .map_or(ev, |b| Event::Key(b.key)),
@@ -891,7 +913,7 @@ pub fn event(
     {
         return None;
     }
-    let ev = market.unwrap_or_else(|| route_beside(input, size, ev, cells));
+    let ev = market.unwrap_or_else(|| route_beside(input, view.scene, view.sim, size, ev, cells));
     input.event(frame, ev, view)
 }
 
@@ -1270,6 +1292,8 @@ pub fn label(b: &Button, names: &Names) -> String {
 /// `None` off the camera; a ring is drawn two pixels wide in the owner's
 /// unit colour. The plain resources bar is drawn only with `debug_lines`
 /// (item 4844): the frame's art draws the original's own boxes.
+/// With `art_panel`, the frame's selected panel draws the one building
+/// selected, and the plain panel is not drawn (item 4864).
 #[allow(clippy::too_many_arguments)]
 pub fn paint(
     p: &mut Painter,
@@ -1281,6 +1305,7 @@ pub fn paint(
     project: &dyn Fn(i32, i32, i32) -> Option<(i32, i32)>,
     debug_lines: bool,
     cells: &[Cell],
+    art_panel: bool,
 ) {
     for ring in rings(input, scene, names) {
         let c = render::silhouette::team_unit(ring.owner);
@@ -1302,8 +1327,11 @@ pub fn paint(
         p.rect(r.x, r.y, r.w, r.h, overlay::PANEL);
         p.text(r.x + 2 * SCALE, r.y + 2 * SCALE, &text, SCALE, overlay::INK);
     }
+    // Item 4864: the art's selected panel writes a building's title, and
+    // its hit points only under the profile's `prefs & 2`
+    // (`draw_hitpoints@00821150`); the plain line is no press.
     let text = panel_text(&panel(input, scene, names));
-    if !text.is_empty() {
+    if !text.is_empty() && !art_panel {
         let r = panel_rect(&text, size);
         p.rect(r.x, r.y, r.w, r.h, overlay::PANEL);
         for (row, line) in text.iter().enumerate() {
@@ -1438,7 +1466,7 @@ pub fn paint(
         };
         p.text(r.x + 2, r.y + (r.h - 7) / 2, &name, 1, ink);
     }
-    for b in menu_beside(input, size, cells) {
+    for b in menu_beside(input, scene, sim, size, cells) {
         let r = b.rect;
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);

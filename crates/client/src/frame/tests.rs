@@ -179,8 +179,10 @@ pub(crate) const RUN1814B_3294_HOIST: [usize; 6] = [677, 356, 545, 1182, 1309, 1
 /// the photograph, the rows' still and the window's]`. Item 4845: the
 /// window's 283,379 → 298,797 and its luma 619 → 613, the boxes the bar's
 /// cells take not drawn (the rename, the Citizen's menu row and roster
-/// button).
-pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [370_292, 367_470, 298_797, 598, 597, 613];
+/// button). Item 4864: 298,797 → 322,110 and 613 → 620, the menu's `A`
+/// and `S` rows only where the original's panel offers their types
+/// (312,774) and the plain panel's line off under the art's (322,110).
+pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [370_292, 367_470, 322_110, 598, 597, 620];
 
 /// **`RUN1814B_3295_WINDOW_WORLD`** (item 4844): the same over the rest of
 /// the frame: the world's pixels, and the minimap's map inside the frame's
@@ -1057,7 +1059,7 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
 
     // The boxes beside the cells.
     let input = fresh();
-    let keys: Vec<char> = hud::menu_beside(&input, size, &cells)
+    let keys: Vec<char> = hud::menu_beside(&input, &scene, None, size, &cells)
         .iter()
         .map(|b| b.key)
         .collect();
@@ -1070,6 +1072,30 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
             .filter(|&k| k != 'c')
             .collect::<Vec<_>>()
     );
+    // Item 4864: with the walk, a row shows only where the original's
+    // panel offers its type. The capital's offers neither the menu's `A`
+    // nor its `S` row, so none stands beside the cells; each keeps its
+    // key, and with no cells the Citizen's row stands as before.
+    let offered: Vec<char> = hud::menu_beside(&input, &scene, Some(sim), size, &cells)
+        .iter()
+        .map(|b| b.key)
+        .collect();
+    assert_eq!(
+        offered,
+        Vec::<char>::new(),
+        "the capital offers no other row"
+    );
+    let boxed: Vec<char> = hud::menu_beside(&input, &scene, Some(sim), size, &[])
+        .iter()
+        .map(|b| b.key)
+        .collect();
+    assert_eq!(boxed, vec!['c'], "with no cells, the Citizen's row alone");
+    for k in keys {
+        assert!(
+            fresh().event(frame, Event::Key(k), &boxes).is_some(),
+            "the {k:?} row's key still orders"
+        );
+    }
     assert!(
         hud::roster_beside(&input, &scene, Some(sim), size, &cells)
             .iter()
