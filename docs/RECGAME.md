@@ -1152,6 +1152,55 @@ parts from run53 on.
   run1561 above, 24,000 of 24,000. Past frame 299 it compares draws and
   the closing record, not every frame's records.
 
+### 9.5 The orders' files on state (item 4884)
+
+Step 4's files — one per order a person gives, twenty-seven of them, items
+4149 to 4383 — were held in lockstep by draws and the dump's records
+(`Recording:`), never on the twelve state checksums (DECISIONS 166 §4).
+`diff::recording_orders` scores them there.
+
+**The declaration** (`ORDERS`, committed before any take, `2994212d1`):
+each file, the run that played it in lockstep and that take's window (its
+receipt's `end_frame`: 300 for the right press, the box and the main-view
+click; 6,900 for the attack and the follow; 7,000 to 8,500 for the rest;
+24,000 for the first click), and the run that takes its sums to that
+window — run1860 for the unqueue (the pass's), run1862 to run1887 in
+order for the other twenty-six. The test holds the table to the disk and
+each row to its lockstep receipt's file, bytes and window; seen red with
+the rally's window bent to 6,999. run1603 and run1615/1615b hold sums on a
+packet's window only and are no file's take.
+
+**The takes** are §9.3's line with `--tracer-def RON_CHECKSUMS`, one a
+file, each scored by `checksum::playback` on every state of its window
+against `SCORES_ORDERS`, the found column pinned once. The line is
+`ORDERS_LINE`, files whole of files taken:
+
+| file | sums | states | as found | now |
+| --- | --- | --- | --- | --- |
+| right-pressed | run1863 | 301 | whole | whole |
+| boxed | run1864 | 301 | whole | whole |
+| clicked-main-view | run1865 | 301 | whole | whole |
+| attacked | run1866 | 6,901 | whole | whole |
+| followed | run1867 | 6,901 | units 6,705, first 6705 | whole |
+| unqueued | run1860 | 7,001 | units 6,705, first 6705 | whole |
+
+**The follow's leaf** (6705, both files): the follow consumed on 6704
+gives slot 0's Scout `0/0` a `FOLLOW` of `1/0`. run1861's ranges on 6705:
+theirs' unit record 0 holds three ranges ours had not, call sites
+`486b68`, `486b80`, `486b8e` — `00 00 00 00 01 00 00 00 06 00`, `04`, and
+the same ten — and the emitter walked no range for a follow.
+`FollowOrder::walk_data@00486b50`'s listing walks its own `oxx`, `whose`,
+`uid2` (`+0x14..+0x1e`) first, the flags byte through the vbptr, then
+`TargetOrder`'s `ox`, `whom`, `uid` (`+0x8..+0x12`): the reverse of the
+guard's. Built (`checksum::units`, `FOLLOW_FIELDS`); 0 ranges differ on
+6703..=6706; the two files whole (`a_follow_walks_its_own_ten_bytes_then_its_flags_then_its_target`;
+the arm removed, both pins red).
+
+**Not established**: `oxx`, `whose`, `uid2` are the leader again here, as
+`Unit::add_follow_order@005e3f60` writes them; `do_follow`'s swap onto a
+container is not carried, so a follow of a unit inside another would walk
+the leader where the original walks the container.
+
 ## 10. Recording the live window
 
 `client --record OUT.rcx --play` opens the lobby page. Starting the page

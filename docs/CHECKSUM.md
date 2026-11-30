@@ -3523,6 +3523,7 @@ line's field reader where it has one:
 | units | 3596 | 1590 | record 16's `CastOrder`: three ranges theirs walks, ours not (1,437 against 1,440); whole since item 4234 |
 | units | 4030 | 1585 | record 14 `unit_masks`: 262152, 262664 (bit 0x200); 1 of 1,507 ranges; whole since item 4234 |
 | groups | 6781 | 1592 | group record 64 (army 1/1): `role` 0, 1379328 (0x150c00); `new_speed` 0, 26; `speed` 0, 26; whole since item 4242 |
+| units | 6705 | 1861 | the unqueue's file (item 4265), record 0's `FollowOrder`: three ranges `FollowOrder::walk_data@00486b50` walks, own `oxx`..`uid2` first, ours none (1,823 against 1,826); whole since item 4884 (`docs/RECGAME.md` §9.5) |
 | units | 6907 | 1593 | record 24's `GroupMoveOrder`: three ranges theirs walks after the move, ours not (1,639 against 1,648); whole since item 4243 |
 | units | 7195 | 1600 | records 27..29 `unit_masks`: 0x40000, 0x40004 (bit 0x4, `in_danger`); 3 of 1,697 ranges; whole since item 4251 |
 | units, guys | 7273 | 1597's record | record 30 (`1/30`, a Scholar, TI 52) figure `angle` and `last_angle`: 0x55555555, 0 (`Unit::go_inside`'s `set_angle(0, _, 1)` snap); 1 of 1,692 and 1 of 560 ranges; whole since item 4253 |
