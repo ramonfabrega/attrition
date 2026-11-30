@@ -324,8 +324,10 @@ fn spanish_industrial_pair_run1368_s_closing_state() {
     // **Item 3705, whole at 4200**: 176 units, none off, torn, unlinked or
     // extra, and three building rows — who=1's `1/2056`, `1/2057` and
     // `1/2058` carry `regen_roads` 0 in ours against 1 (parked 3705a).
+    // Item 4871, whole: `Wall::swap_team` carries `build_masks` whole, so the
+    // three keep their old halves' `regen_roads` (3705a closed): 3 -> 0.
     pin_eq!(e.compared, 176, "units compared");
-    pin_eq!(e.counts(), [0, 0, 0, 0, 3, 0, 0], "the closing counts");
+    pin_eq!(e.counts(), [0, 0, 0, 0, 0, 0, 0], "the closing counts");
     pin_eq!(e.extra.clone(), vec![], "the closing extras");
 }
 
