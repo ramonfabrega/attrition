@@ -570,6 +570,7 @@ pub fn group_attack(
     ignore: i32,
     queued: i32,
 ) -> usize {
+    if std::env::var("RON_PROBE_4906").is_ok() { eprintln!("probe4906 group_attack frame{} who{who} objects{objects:?}", built.sim.frame); }
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
