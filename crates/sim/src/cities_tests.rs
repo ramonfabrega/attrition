@@ -4240,9 +4240,13 @@ fn a_countdown_s_captor_arm_runs_before_the_guard_and_spares_the_keep() {
     let lookout_t = sim.add_build_type(bt(Ident::Lookout, None, "ean", 2, 2, 1000, 750, 5));
     let lookout = sim.init_build(1, lookout_t, tile_pos(27, 37), false);
     finish(&mut sim, lookout);
-    let granary = sim.init_build(1, t.granary, tile_pos(37, 27), false);
+    let store_t = sim.add_build_type(bt(Ident::Granary, None, "ean", 4, 4, 420, 1200, 0));
+    let granary = sim.init_build(1, store_t, tile_pos(6, 6), false);
     finish(&mut sim, granary);
-    for b in [keep, fort, lookout, granary] {
+    let barracks = sim.init_build(1, t.barracks, tile_pos(6, 14), false);
+    finish(&mut sim, barracks);
+    let bpos = sim.buildings[barracks].pos;
+    for b in [keep, fort, lookout, granary, barracks] {
         assert!(
             sim.buildings[b].alive && sim.buildings[b].active,
             "{b} stands"
@@ -4265,9 +4269,21 @@ fn a_countdown_s_captor_arm_runs_before_the_guard_and_spares_the_keep() {
         );
         assert_eq!(sim.buildings[b].owner, 1);
     }
+    // `:186`–`:205`: the Granary is handed over, and so is the Barracks, a
+    // military trainer inside the captor's (captured) city's mask.
+    assert!(!sim.buildings[granary].alive, "the old half closes");
+    let handed = |ty: usize| {
+        (0..sim.buildings.len()).any(|b| {
+            sim.buildings[b].alive && sim.buildings[b].owner == 0 && sim.buildings[b].ty == Some(ty)
+        })
+    };
+    assert!(handed(store_t), "the Granary is the captor's");
+    assert!(!sim.buildings[barracks].alive, "the old half closes");
     assert!(
-        !sim.buildings[granary].alive || sim.buildings[granary].owner != 1,
-        "anything else of the loser's goes"
+        (0..sim.buildings.len()).any(|b| sim.buildings[b].alive
+            && sim.buildings[b].owner == 0
+            && sim.buildings[b].pos == bpos),
+        "the Barracks is the captor's"
     );
 }
 
