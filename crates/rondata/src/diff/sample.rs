@@ -352,6 +352,14 @@ pub(in crate::diff) mod tests {
                 "the first parting frame {:?}, site {k}: {d}",
                 w.first_sequence
             );
+            if std::env::var_os("RON_PROBE_4881").is_some() {
+                for (i, s) in o.iter().enumerate() {
+                    eprintln!("PROBE4881 ours {i} {s}");
+                }
+                for (i, s) in t.iter().enumerate() {
+                    eprintln!("PROBE4881 theirs {i} {s}");
+                }
+            }
         }
         if limit != i64::MAX {
             return;
