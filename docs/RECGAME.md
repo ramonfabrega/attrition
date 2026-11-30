@@ -2113,7 +2113,7 @@ Whole, 12,001 states (4824; older: 4820, 4815, 4806, 4802, 4794, 4791, 4615, 475
 
 ### 14.4 Row 88
 
-Open: 7236 (item 4863). run1846 is the row's whole take, every line but walls to 12,000; run1808
+Open: ~~7236 (item 4863)~~ 8941, on groups (item 4872). run1846 is the row's whole take, every line but walls to 12,000; run1808
 holds sums. Stories: journals.
 
 **Item 4614**, diff-backed by run1815's ranges:
@@ -2189,6 +2189,12 @@ round `sz` −173 → 100.
 **Item 4746: a push onto an emptied army's slot is its record**: on 4363 record 139's `order_num` 6 → 7.
 
 **Item 4756: a tower's limit reads `FORTGARRISON2..4`**: on 4568 `2/38` seats in `2/2014` (limit 7).
+
+**Item 4872: a boat asks for its first passenger** (`docs/COMBAT.md` §17.10). On 7235 the Transport Barge `1/237`
+(TI 320, sea) chases the Citizen `2/251` (TI 50, land), and `check_target_path` takes its passenger's spot,
+(21336, 9672), which `do_move` plans. On 7236 record 237's `path.length` goes 14 → 22 and the new `MOVE_TO`'s
+`order.flags` 4 → 1 (theirs 22 and 1). run1846's ranges over 7230..7240 then differ on nothing. Units 7,236 →
+11,992, ammo 7,240 → 11,524, groups 7,251 → 11,969; the other nine lines are whole.
 
 **Not established.** `Unit::resolve_unit_collision@005f9d30:79`'s suicide arm is not built: no capture has been shown
 to reach it. A building shooter always splashes from the landing (`Build` and `Wall` fill vslot `+0x18` with a
