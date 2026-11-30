@@ -205,7 +205,8 @@ impl crate::Sim {
         if self.profile(Obj::Unit(u)).domain != Domain::Sea {
             return None;
         }
-        (0..self.units.len()).find(|&i| self.units[i].alive() && self.units[i].inside_unit == Some(u))
+        (0..self.units.len())
+            .find(|&i| self.units[i].alive() && self.units[i].inside_unit == Some(u))
     }
 
     /// [`Self::find_attack_pos`] with the asker's `0x800000` held clear.
