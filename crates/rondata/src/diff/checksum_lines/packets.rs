@@ -1826,7 +1826,7 @@ fn every_packet_is_wired_to_its_game_or_named() {
 /// Item 4857: 962 -> 968, builds and leaders whole on run1359, run1359b and
 /// run1359c (twelve ranges and two before each): Angkor Wat's quarter off
 /// who=1's Barracks, Stable and Auto Plant units (`get_cost:313`–`:319`).
-pub(crate) const PACKETS_SCORE: (usize, usize, usize) = (107, 1026, 1053);
+pub(crate) const PACKETS_SCORE: (usize, usize, usize) = (107, 1034, 1053);
 
 /// The packets on disk, the census's first count: the `Checksum:` line's
 /// `of` (`diff::floors::checksum_line`).
@@ -1927,6 +1927,7 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4348, gaia's angles from the start dump: units (1116, 1116, 125) -> (1116, 1116, 89), guys (382, 382, 36) -> (382, 382, 0).
     // Item 4728, a caster in range on an enemy holds `flags & 0x80`, which holds off the 32-frame `visible` clear: units (1116, 1116, 89) -> (1116, 1116, 88); range 163, record 7, `visible` (`myhits..launch_frames` byte 32) ours 0x00, theirs 0x02, as theirs now.
     // Item 4891, the chapter walked from its lobby's built start: units (1116, 1116, 88) -> (1116, 1116, 2), builds (517, 517, 13) -> (517, 517, 0), leaders (271, 271, 3) -> (271, 271, 1), world (7996, 7277, 4488) -> (7996, 7996, 0).
+    // Item 4894, a random seat's leader_flags & 0x10: leaders (271, 271, 1) -> (271, 271, 0).
     (
         "ch94p",
         846,
@@ -1938,7 +1939,7 @@ pub(super) const PINNED: &[Pinned] = &[
             (16, 16, 0),
             (538, 538, 0),
             (382, 382, 0),
-            (271, 271, 1),
+            (271, 271, 0),
             (6, 6, 0),
             (110, 110, 0),
             (180, 180, 0),
@@ -1951,6 +1952,7 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4348, gaia's angles from the start dump: guys (417, 417, 36) -> (417, 417, 0).
     // Item 4396, the captain mirror's retarget kept in the order: units (1284, 1284, 90) -> (1284, 1284, 87).
     // Item 4891, the chapter walked from its lobby's built start: units (1284, 1284, 87) -> (1284, 1284, 1), builds (517, 517, 13) -> (517, 517, 0), leaders (271, 271, 3) -> (271, 271, 1), world (7994, 7275, 4482) -> (7994, 7994, 0).
+    // Item 4894, a random seat's leader_flags & 0x10: leaders (271, 271, 1) -> (271, 271, 0).
     (
         "ch95pkt",
         1117,
@@ -1962,7 +1964,7 @@ pub(super) const PINNED: &[Pinned] = &[
             (10, 10, 0),
             (538, 538, 0),
             (417, 417, 0),
-            (271, 271, 1),
+            (271, 271, 0),
             (6, 6, 0),
             (110, 110, 0),
             (180, 180, 0),
@@ -4679,6 +4681,7 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4332, `Unit::think`'s citizen bit `0x80000` emitted: leaders (399, 399, 6) -> (399, 399, 5).
     // Item 4348, gaia's angles from the start dump: guys (672, 672, 1) -> (672, 672, 0).
     // Item 4885, the melee walked from its lobby's built start with its script staged: units (2475, 2475, 104) -> (2475, 2475, 0), builds (1890, 1890, 21) -> (1890, 1890, 0), leaders (399, 399, 5) -> (399, 399, 2), world (7499, 7483, 4263) -> (7499, 7499, 0).
+    // Item 4894, a random seat's leader_flags & 0x10: leaders (399, 399, 2) -> (399, 399, 0).
     (
         "run1438",
         684,
@@ -4690,7 +4693,7 @@ pub(super) const PINNED: &[Pinned] = &[
             (0, 0, 0),
             (574, 574, 0),
             (672, 672, 0),
-            (399, 399, 2),
+            (399, 399, 0),
             (9, 9, 0),
             (135, 135, 0),
             (165, 165, 0),
@@ -4710,6 +4713,7 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4348, gaia's angles from the start dump: guys (638, 638, 1) -> (638, 638, 0).
     // Item 4443, the units line folds `cavarch_o` -2 (`cavarch_fight`'s `0xfffe`): units (2308, 2308, 105) -> (2308, 2308, 104).
     // Item 4885, the melee walked from its lobby's built start with its script staged: units (2308, 2308, 104) -> (2308, 2308, 0), builds (1968, 1968, 22) -> (1968, 1968, 0), leaders (399, 399, 5) -> (399, 399, 2), world (7513, 7497, 4347) -> (7513, 7513, 0).
+    // Item 4894, a random seat's leader_flags & 0x10: leaders (399, 399, 2) -> (399, 399, 0).
     (
         "run1440",
         809,
@@ -4721,7 +4725,7 @@ pub(super) const PINNED: &[Pinned] = &[
             (14, 14, 0),
             (568, 568, 0),
             (638, 638, 0),
-            (399, 399, 2),
+            (399, 399, 0),
             (9, 9, 0),
             (130, 130, 0),
             (165, 165, 0),
@@ -4786,6 +4790,7 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4396, the captain mirror's retarget kept in the order: units (2022, 2022, 110) -> (2022, 2022, 108).
     // Item 4443, the units line folds `cavarch_o` -2 (`cavarch_fight`'s `0xfffe`): units (2022, 2022, 108) -> (2022, 2022, 107).
     // Item 4885, the melee walked from its lobby's built start with its script staged: units (2022, 2022, 107) -> (2022, 2022, 0), builds (1968, 1968, 22) -> (1968, 1968, 0), leaders (399, 399, 5) -> (399, 399, 2), world (7585, 7569, 4477) -> (7585, 7585, 0).
+    // Item 4894, a random seat's leader_flags & 0x10: leaders (399, 399, 2) -> (399, 399, 0).
     (
         "run1451",
         945,
@@ -4797,7 +4802,7 @@ pub(super) const PINNED: &[Pinned] = &[
             (32, 32, 0),
             (568, 568, 0),
             (604, 604, 0),
-            (399, 399, 2),
+            (399, 399, 0),
             (9, 9, 0),
             (125, 125, 0),
             (165, 165, 0),
@@ -5570,6 +5575,7 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4251, `unit_masks` 0x4 (`in_danger`) emitted: units (1201, 1192, 944) -> (1201, 1192, 942).
     // Item 4348, gaia's angles from the start dump: guys (403, 403, 36) -> (403, 403, 0).
     // Item 4891, the chapter walked from its lobby's built start: units (1201, 1201, 86) -> (1201, 1201, 0), builds (479, 479, 13) -> (479, 479, 0), leaders (267, 267, 3) -> (267, 267, 1), goods (180, 180, 1) -> (180, 180, 0), world (8020, 7301, 4558) -> (8020, 8020, 0).
+    // Item 4894, a random seat's leader_flags & 0x10: leaders (267, 267, 1) -> (267, 267, 0).
     (
         "run839",
         634,
@@ -5581,7 +5587,7 @@ pub(super) const PINNED: &[Pinned] = &[
             (0, 0, 0),
             (526, 526, 0),
             (403, 403, 0),
-            (267, 267, 1),
+            (267, 267, 0),
             (6, 6, 0),
             (110, 110, 0),
             (180, 180, 0),
@@ -5738,6 +5744,7 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4332, `Unit::think`'s citizen bit `0x80000` emitted: leaders (271, 271, 4) -> (271, 271, 3).
     // Item 4348, gaia's angles from the start dump: units (1636, 1636, 122) -> (1636, 1636, 86), guys (578, 578, 36) -> (578, 578, 0).
     // Item 4891, the chapter walked from its lobby's built start: units (1636, 1636, 86) -> (1636, 1636, 0), builds (517, 517, 13) -> (517, 517, 0), leaders (271, 271, 3) -> (271, 271, 1), world (8004, 7285, 4510) -> (8004, 8004, 0).
+    // Item 4894, a random seat's leader_flags & 0x10: leaders (271, 271, 1) -> (271, 271, 0).
     (
         "run870",
         901,
@@ -5749,7 +5756,7 @@ pub(super) const PINNED: &[Pinned] = &[
             (0, 0, 0),
             (532, 532, 0),
             (578, 578, 0),
-            (271, 271, 1),
+            (271, 271, 0),
             (6, 6, 0),
             (110, 110, 0),
             (180, 180, 0),
@@ -5958,6 +5965,7 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4251, `unit_masks` 0x4 (`in_danger`) emitted: units (1118, 1115, 808) -> (1118, 1115, 807).
     // Item 4348, gaia's angles from the start dump: guys (375, 375, 36) -> (375, 375, 0).
     // Item 4891, the chapter walked from its lobby's built start: units (1118, 1118, 87) -> (1118, 1118, 0), builds (479, 479, 13) -> (479, 479, 0), leaders (267, 267, 3) -> (267, 267, 1), world (7994, 7275, 4481) -> (7994, 7994, 0).
+    // Item 4894, a random seat's leader_flags & 0x10: leaders (267, 267, 1) -> (267, 267, 0).
     (
         "run938b",
         630,
@@ -5969,7 +5977,7 @@ pub(super) const PINNED: &[Pinned] = &[
             (0, 0, 0),
             (526, 526, 0),
             (375, 375, 0),
-            (267, 267, 1),
+            (267, 267, 0),
             (6, 6, 0),
             (110, 110, 0),
             (180, 180, 0),
@@ -6356,11 +6364,12 @@ pub(super) const PACKET_LEAF_PARTINGS: &[(&str, &str)] = &[
     // Item 4891: `aggression` and `cities_built` agree on every chapter
     // packet but chapter 65's, walked from its lobby's built start
     // (`docs/CHECKSUM.md` §23.16; chapter 65 is a `SEATED_CHAPTERS` row).
-    ("ch94p", "flags.leader_flags"),
+    // Item 4894: `flags.leader_flags` agrees on the five built chapters' and
+    // the gunpowder melee's packets, who 1's `0x10` (`Game::init_tribes`'
+    // mark on a rolled seat) emitted.
     // Item 4509: `explored` agrees on ch95pkt once a seated squad member
     // lights its disc on a fog-cell crossing (`Unit::set_new_location`'s
     // `+0x174` arm, `docs/GOLDEN.md` §72).
-    ("ch95pkt", "flags.leader_flags"),
     // Item 4465: `explored` agrees on run1164, run1166 and run1426b once a nuke's
     // launch relights its silo's fog (`update_local_seen_build` with `visible` 0xff).
     ("run1164", "encrypt.bucket[2] encrypt.bucket[5]"),
@@ -6373,22 +6382,16 @@ pub(super) const PACKET_LEAF_PARTINGS: &[(&str, &str)] = &[
     // Item 4885: `aggression` and `cities_built` agree on every melee
     // packet, walked from its lobby's built start (as on the words' at item
     // 4205, `docs/CHECKSUM.md` §23.7).
-    ("run1438", "flags.leader_flags"),
-    ("run1440", "flags.leader_flags"),
-    ("run1451", "flags.leader_flags"),
     ("run1469", "gather_stamp"),
     ("run1469b", "gather_stamp"),
     // Item 4159's residue: `active` and `num_units` agree on run1484, and
     // `num_units` on run1487 and run1496: the scripted Transport Freighter
     // is in neither count (`num_units[272]` ours 1 theirs 0, each computer).
-    ("run839", "flags.leader_flags"),
     ("run842", "aggression cities_built flags.leader_flags"),
     ("run842b", "aggression cities_built flags.leader_flags"),
     // Item 4397: `oil_patches.elements` agrees on every pair packet (the
     // start's walk leaves the oil to `compute_all_territory`), and run854's
     // leaders line is whole (with 4388's `diplos` and 4400's bits).
-    ("run870", "flags.leader_flags"),
-    ("run938b", "flags.leader_flags"),
 ];
 
 /// **Probe**: walks one word (`RON_PACKET_START`, `_LONG`, `_TRACE`) to a
