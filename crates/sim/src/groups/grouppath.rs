@@ -106,7 +106,16 @@ impl Sim {
                 // back, leaving the leader's own stack as it was.
                 let saved =
                     std::mem::replace(&mut self.units[l].path, PathStack::from_nodes(chain));
-                self.find_wpath_from(l, start, g.army.is_some() || self.slot_keeps_army_link(g));
+                // The mode is the record's `army` (`+0x8`) `>= 0`
+                // (`706178`..`70619f`), so a seat on an army whose link
+                // `Group::kill` cut takes none (item 4906, `ch62`'s Scout).
+                let linked = g.army.is_some_and(|i| {
+                    self.ai.armies[g.who as usize]
+                        .list
+                        .get(i)
+                        .is_some_and(|a| !a.group.unlinked)
+                });
+                self.find_wpath_from(l, start, linked || self.slot_keeps_army_link(g));
                 chain = std::mem::replace(&mut self.units[l].path, saved).into_nodes();
             }
         }
