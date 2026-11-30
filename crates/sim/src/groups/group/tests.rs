@@ -5282,3 +5282,128 @@ fn a_boat_represents_its_rider_in_a_mixed_move_but_an_army_keeps_its_group() {
     assert_eq!(sim.units[rider].inside_unit, Some(boat));
     assert_eq!(sim.orders.last_group[0], ship_slot);
 }
+
+/// A friendly city of `owner` at `pos`, as `city_near` finds it.
+fn push_city(s: &mut Sim, owner: Player, pos: Pos) -> usize {
+    let bldg = s.add_building(owner, pos, 4);
+    let c = s.cities.cities.len();
+    s.cities.cities.push(crate::cities::city::City {
+        alive: true,
+        owner,
+        race: Some(owner),
+        founder: owner,
+        building: bldg,
+        members: Vec::new(),
+        reg: None,
+        pos,
+        capital: true,
+        founding_capital: true,
+        was_founding_capital: false,
+        unassimilated: false,
+        no_heal: false,
+        attacking: false,
+        ever_attacked: false,
+        alarm: false,
+        no_muster: false,
+        was_capital: 0,
+        capture_stamp: 0,
+        assimilation_timer: 0,
+        attack_stamp: 0,
+        reduce_stamp: 0,
+        raid_stamp: 0,
+        scouted: 0,
+        capture_strength: 0,
+        pop: 1,
+        source: None,
+        trade_val: 0,
+        traded_with: [0; 8],
+    });
+    let bt = s.add_build_type(crate::cities::build::BuildType {
+        ident: crate::cities::build::Ident::Village,
+        ..crate::cities::build::BuildType::default()
+    });
+    s.buildings[bldg].ty = Some(bt);
+    c
+}
+
+#[test]
+fn a_hurrying_army_clears_its_stabled_members_before_the_layout() {
+    // **A stabled member is cleared ahead of `compute_form`** (item 4874,
+    // `docs/GROUPS.md` §6.5): `action_move_near@00704990:395`–`405` clears
+    // every orderable member whenever the army hurries (`local_44`), and
+    // the stable arm is the order loop's alone. So the leader's dying
+    // group move hands its mirror back before the layout reads `facing`
+    // (§6.3). Row 88's group 139 on 8941 (run1846): three stabled members
+    // laid out mirrored, `off_x` (0, 10, −10), where a clear that skipped
+    // them read the march's flag and laid out (0, −10, 10).
+    fn deg(n: i64) -> Angle {
+        Angle((n * (1 << 32) / 360) as i32)
+    }
+    let run = |by_hand: bool| -> (Vec<(i32, i32)>, Vec<usize>) {
+        let mut s = sim();
+        let siege = siege_type(&mut s);
+        s.tables.unit_types[siege].combat.x_spacing = 0x100;
+        s.tables.unit_types[siege].combat.y_spacing = 0x100;
+        let city_pos = Pos::new(0x6000, 0x6000);
+        let c = push_city(&mut s, 1, city_pos);
+        let slot = s.init_army(1, Some(c));
+        let m: Vec<usize> = (0..3)
+            .map(|i| spawn(&mut s, 1, siege, Pos::new(0x4000 + 0x100 * i, 0x4000)))
+            .collect();
+        for &u in &m {
+            s.army_add_unit(1, slot, u);
+            s.units[u].movement.set_facing(Angle::NORTH);
+        }
+        // An unmirrored first layout, whose orders carry `facing 0`.
+        let g = s.army_group(1, slot);
+        s.group_action_move_to(
+            &g,
+            Pos::new(0x5000, 0x5000),
+            QueuePos::New,
+            true,
+            deg(80),
+            MoveKind::MoveTo,
+            false,
+        );
+        // The march: the leader overshoots and settles back, so the
+        // record reads `facing 1` over an unmirrored layout.
+        let lead = s.group_find_leader(&g).expect("a leader");
+        s.unit_set_angle(lead, deg(100));
+        s.unit_set_angle(lead, deg(80));
+        assert!(s.ai.armies[1].list[slot].group.facing, "the march's flag");
+        // Hurrying, to the city: every member is stabled.
+        s.ai.armies[1].list[slot].hurry = 1;
+        if by_hand {
+            for &u in &m {
+                s.clear_orders(u);
+            }
+        }
+        let g = s.army_group(1, slot);
+        s.group_action_move_to(
+            &g,
+            city_pos,
+            QueuePos::New,
+            true,
+            deg(150),
+            MoveKind::AttackTo,
+            true,
+        );
+        for &u in &m {
+            assert!(
+                !matches!(s.order_type(u), index::ATTACK_TO | index::GROUP_ATTACK_TO),
+                "stabled, not marched"
+            );
+        }
+        (s.ai.armies[1].list[slot].group.off.clone(), m)
+    };
+    let (moved, _) = run(false);
+    let (cleared, _) = run(true);
+    assert!(
+        moved.iter().filter(|o| o.0 != 0).count() >= 2,
+        "followers off the leader's x, so a mirror shows: {moved:?}"
+    );
+    assert_eq!(
+        moved, cleared,
+        "the move's own clear hands the mirror back before the layout"
+    );
+}
