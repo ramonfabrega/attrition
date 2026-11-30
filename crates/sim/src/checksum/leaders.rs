@@ -1612,7 +1612,8 @@ impl Sim {
             "nukes_used" => one(i64::from(self.combat.nukes.used_of(who))),
             // `Docks::init_dock` and `close_dock`: the docks registry's mark.
             "dock_mark" => one(self.ai.docks.get(w).map_or(0, |d| d.mark as i64)),
-            // `Fort::init` and `Fort::close`, by region: the active forts.
+            // `Fort::init`, by region: every fort activated, a dead one
+            // still counted (`Fort::close`'s step down never runs; item 4869).
             "reg_forts" => {
                 let v: Vec<i32> = (0..self.world.region_count())
                     .map(|r| self.reg_forts(who, r as u16))

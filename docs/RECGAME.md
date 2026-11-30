@@ -1982,7 +1982,7 @@ Whole by 4616 (parted on 7675). run1788 holds sums (item 4579).
 
 ### 13.3 Row 93
 
-2686 → 2965 by 4590 → … → 10819 by 4843 (units, guys, world) → 11158 by 4847 and its merge (units, builds, ammo, guys, leaders) → 11454 by 4854 (units) → 11501 by 4858 (leaders; ATTRITION "The cadence") → 11712 by 4861 (leaders; AI §188), open (ORDERS §6.9.2; COMBAT §96, §59.2, §95, §94, §93, §92, §68.1, §47.2; COLLISION §25.1, §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
+2686 → 2965 by 4590 → … → 10819 by 4843 (units, guys, world) → 11158 by 4847 (units, builds, ammo, guys, leaders) → 11454 by 4854 (units) → 11501 by 4858 (leaders; ATTRITION) → 11712 by 4861 (AI §188) → whole by 4869 (LEADERS §13.2; ORDERS §6.9.2; COMBAT §96, §59.2, §95, §94, §93, §92, §68.1, §47.2; COLLISION §25.1, §5.5, §4.3; AI §75.4, §368.1; CITIES §9.3; CHECKSUM §16, §23.9; GROUPS §6.8, §6.9).
 
 ### 13.4 Row 113
 
