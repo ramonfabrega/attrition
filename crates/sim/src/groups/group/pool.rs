@@ -196,7 +196,7 @@ impl Sim {
         // stays wherever it was listed, naming nothing (§23); past it the
         // slot is chosen and every active member pointed at it.
         let n = g.num();
-        if std::env::var("RON_PROBE_4906").is_ok() && g.who == 1 && self.frame > 6800 && self.frame < 7000 {
+        if std::env::var("RON_PROBE_4906").is_ok() && (6915..=6925).contains(&self.frame) {
             for &m in &g.list {
                 let u = &self.units[m];
                 eprintln!(
