@@ -15746,8 +15746,11 @@ pub(crate) mod tests {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/QUEUE.md");
         let q = std::fs::read_to_string(path).expect("docs/QUEUE.md");
         let rows = open_rows();
+        // One open row is an order of one (item 4869 closed the sixth's row
+        // 93 and left the seventh's row 88 alone); none while a battery is
+        // open is a pin that lost its rows.
         assert!(
-            rows.len() >= 2 || BATTERIES.iter().all(|b| b.closed()),
+            !rows.is_empty() || BATTERIES.iter().all(|b| b.closed()),
             "the pins hold the open rows"
         );
         let out = out_of_seat_order(&q, &rows);
