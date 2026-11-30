@@ -150,27 +150,13 @@ pub(crate) fn walk_script_to(
     frames: &[i64],
     probe: &mut dyn FnMut(i64, &Built),
 ) -> Option<()> {
-    let (mut built, mut script, loaded, trace) = stand_up_script(run, stem)?;
-    let probe_sites = crate::diff::harness::site_window_named("RON_SEATED_SITES");
+    let (mut built, mut script, loaded, _) = stand_up_script(run, stem)?;
     for &f in frames {
         assert!(built.sim.frame <= f, "the frames ascend");
         while built.sim.frame < f {
             script.pump(built.sim.frame, &mut built);
             script.stage(built.sim.frame, &mut built, &loaded);
-            let pf = built.sim.frame;
             built.tick();
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
-            if probe_sites.is_some_and(|(lo, hi)| (lo..=hi).contains(&pf)) {
-                for (label, who) in crate::diff::harness::attributed_sites(&built) {
-                    eprintln!("  S f{pf} {who}: {label}");
-                }
-                let theirs = trace.labels(pf);
-                let ours = built.frame_sites.last().map_or(&[][..], |(_, v)| v);
-                eprintln!("  S f{pf} COUNT ours {} theirs {} last_frame {:?}", ours.len(), theirs.len(), built.frame_sites.last().map(|x| x.0));
-                if theirs != ours {
-                    eprintln!("  S f{pf} PARTS: ours {} theirs {}", ours.len(), theirs.len());
-                }
-            }
         }
         probe(f, &built);
     }
@@ -215,37 +201,12 @@ pub(crate) fn walk_script_built_to(
         .unwrap();
     built.sim.trace.trace_phases = true;
     let mut parted = None;
-    // PROBE 4897: the built walk's sites, as `RON_GOLDEN_SITES` prints the seated walk's.
-    let probe_sites = crate::diff::harness::site_window_named("RON_BUILT_SITES");
     for &f in frames {
         assert!(built.sim.frame <= f, "the frames ascend");
         while built.sim.frame < f {
-            let pa = script.pump(built.sim.frame, &mut built);
-            let sa = script.stage(built.sim.frame, &mut built, &loaded);
-            if std::env::var_os("RON_BUILT_SITES").is_some() {
-                for l in pa.landed.iter().chain(&pa.reached).chain(&sa.landed).chain(&sa.reached) {
-                    eprintln!("  B f{} {l}", built.sim.frame);
-                }
-                for ((w, why), k) in pa.skipped.iter().chain(&sa.skipped) {
-                    eprintln!("  B f{} skipped {k} {w}: {why}", built.sim.frame);
-                }
-            }
-            let pf = built.sim.frame;
-            let pseed = built.sim.rng.seed;
+            script.pump(built.sim.frame, &mut built);
+            script.stage(built.sim.frame, &mut built, &loaded);
             built.tick();
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
-            crate::diff::harness::debug_armies(&built, built.sim.frame);
-            if probe_sites.is_some_and(|(lo, hi)| (lo..=hi).contains(&pf)) {
-                eprintln!("  B f{pf} seed {pseed:#010x}");
-                for (label, who) in crate::diff::harness::attributed_sites(&built) {
-                    eprintln!("  B f{pf} {who}: {label}");
-                }
-                let theirs = trace.labels(pf);
-                let ours = built.frame_sites.last().map_or(&[][..], |(_, v)| v);
-                if theirs != ours {
-                    eprintln!("  B f{pf} PARTS: ours {} theirs {theirs:#?}", ours.len());
-                }
-            }
             if let Some((at, ours)) = built.frame_sites.pop()
                 && parted.is_none()
                 && ours.len() != trace.labels(at).len()
@@ -317,7 +278,6 @@ fn walk_script(run: &str, stem: &str, n: u32, staged: usize, length: i64) -> Opt
             }
             let theirs = trace.labels(f);
             let ours = built.frame_sites.last().map_or(&[][..], |(_, v)| v);
-            eprintln!("  f{f} COUNT ours {} theirs {} last_frame {:?}", ours.len(), theirs.len(), built.frame_sites.last().map(|x| x.0));
             if theirs != ours {
                 eprintln!("  f{f} PARTS: ours {} theirs {theirs:?}", ours.len());
             }
