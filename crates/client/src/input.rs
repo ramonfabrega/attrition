@@ -12681,6 +12681,52 @@ pub(crate) mod tests {
         cells_on_disk("RON_PAGES_UNITS_DIR", "ron-data/pages-units")
     }
 
+    /// One group's merged options, as the original leaves them: its
+    /// members' object ids and each entry `(option, type, disable, grid)`
+    /// in the list's order, the spells aside.
+    type GroupAdds = (Vec<i16>, Vec<CellAdd>);
+
+    /// **A group's merged options** (item 4908): `panels.py --group`'s rows
+    /// under `RON_PAGES_GROUP_DIR` (default `~/ron-data/pages-group`), keyed
+    /// by (frame, slot). A run that did not return fails the test.
+    fn group_cells_on_disk() -> std::collections::BTreeMap<(i64, i32), GroupAdds> {
+        let dir = std::env::var_os("RON_PAGES_GROUP_DIR")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::Path::new(&std::env::var_os("HOME").unwrap_or_default())
+                    .join("ron-data/pages-group")
+            });
+        let mut out: std::collections::BTreeMap<(i64, i32), GroupAdds> =
+            std::collections::BTreeMap::new();
+        for f in tsvs_in_tree(&dir).unwrap_or_default() {
+            for line in std::fs::read_to_string(&f).unwrap().lines() {
+                if line.starts_with('#') || line.is_empty() {
+                    continue;
+                }
+                let c: Vec<&str> = line.split('\t').collect();
+                let n = |i: usize| -> i64 { c[i].parse().expect("a panels.py --group row") };
+                assert!(
+                    n(3) >= 0,
+                    "{}: a run that did not return: {line}",
+                    f.display()
+                );
+                let e = out.entry((n(0), n(1) as i32)).or_insert_with(|| {
+                    (
+                        c[2].split(',')
+                            .map(|o| o.parse().expect("an object id"))
+                            .collect(),
+                        Vec::new(),
+                    )
+                });
+                let option = n(4) as i32;
+                if option != OPTION_SPELL {
+                    e.1.push((option, n(7) as i32, n(8) as i32, (n(5) as i32, n(6) as i32)));
+                }
+            }
+        }
+        out
+    }
+
     fn cells_on_disk(
         var: &str,
         default: &str,
@@ -12838,6 +12884,18 @@ pub(crate) mod tests {
     /// theirs, ours). Seen red pinned as found, the citizen's arm alone:
     /// (0, 67, 0, 334, 0).
     const HUD_UNIT_CELLS: (usize, usize, usize, usize, usize) = (67, 67, 334, 334, 334);
+    /// **`HUD_GROUP_CELLS`** (item 4908, `docs/RENDERER.md` §6.28): each
+    /// held packet's slots, the group of each slot's first unit of every
+    /// type (`panels.py --group`), its merged options
+    /// ([`crate::frame::slots::group_arm`]) against the list
+    /// `SelectGroup::make_options@00716320` leaves, entry by entry in order
+    /// (option, type, `disable`, cell), its spells aside: (groups whole,
+    /// groups, entries in place, theirs, ours). As found the client laid no
+    /// cell for a group: (0, 36, 0, 396, 0). Made to fail: without the
+    /// four passes' order, (31, 36, 363, 396, 396). No held group greys
+    /// one member's add and not another's, so `Options::add`'s `disable`
+    /// merge is not reached by it.
+    const HUD_GROUP_CELLS: (usize, usize, usize, usize, usize) = (36, 36, 396, 396, 396);
 
     /// **The citizen's build pages, on our walk** (item 4337): every held
     /// packet's citizens, the original's pages (`UnitOut::make_options@00615fc0`
@@ -12883,6 +12941,8 @@ pub(crate) mod tests {
         let standard = keyed("RON_PAGES_STANDARD_DIR", "ron-data/pages-standard");
         let standard_cells = standard_cells_on_disk();
         let unit_cells = unit_cells_on_disk();
+        let group_cells = group_cells_on_disk();
+        let mut group_row = (0, 0, 0, 0, 0);
         let mut units_row = (0, 0, 0, 0, 0);
         let mut units_frame = None;
         let mut cells_row = (0, 0, 0, 0, 0);
@@ -12910,6 +12970,33 @@ pub(crate) mod tests {
             // frame, its bar cells against the original's adds.
             if units_frame != Some(*frame) {
                 units_frame = Some(*frame);
+                // Item 4908: each slot's group, its merged list in order.
+                for ((_, gw), (members, theirs)) in
+                    group_cells.range((*frame, i32::MIN)..=(*frame, i32::MAX))
+                {
+                    let ids: Vec<ObjId> = members
+                        .iter()
+                        .map(|&o| ObjId {
+                            who: *gw as sim::Player,
+                            o,
+                        })
+                        .collect();
+                    let ours: Vec<CellAdd> =
+                        crate::frame::slots::group_arm(sim, *gw as sim::Player, &ids)
+                            .iter()
+                            .map(|c| (c.option, c.ty, c.disable, c.grid))
+                            .collect();
+                    group_row.1 += 1;
+                    group_row.0 += usize::from(*theirs == ours);
+                    group_row.2 += theirs.iter().zip(&ours).filter(|(a, b)| a == b).count();
+                    group_row.3 += theirs.len();
+                    group_row.4 += ours.len();
+                    if *theirs != ours {
+                        println!(
+                            "GROUP CELLS {file} frame {frame} who {gw} {members:?}: theirs {theirs:?}, ours {ours:?}"
+                        );
+                    }
+                }
                 for ((_, uw, uo), theirs) in
                     unit_cells.range((*frame, i32::MIN, i32::MIN)..=(*frame, i32::MAX, i32::MAX))
                 {
@@ -13229,6 +13316,8 @@ pub(crate) mod tests {
         println!("HUD_STANDARD_CELLS {cells_row:?}");
         println!("HUD_UNIT_CELLS {units_row:?}");
         assert_eq!(units_row, HUD_UNIT_CELLS);
+        println!("HUD_GROUP_CELLS {group_row:?}");
+        assert_eq!(group_row, HUD_GROUP_CELLS);
         println!("HUD_STANDARD_CELLS_ROUTED {cells_routed:?}");
         assert_eq!(cells_row, HUD_STANDARD_CELLS);
         assert_eq!(cells_routed, HUD_STANDARD_CELLS_ROUTED);

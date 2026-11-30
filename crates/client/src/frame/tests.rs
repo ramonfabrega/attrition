@@ -778,6 +778,7 @@ fn the_minimap_frame_on_run1814b() {
             // Item 4754: the Small City's record, and its bar.
             picture: Some(super::selected::Face::Building(0)),
             health: Some((1200, 1200)),
+            group: Vec::new(),
         }),
         "the capital's panel, in the photograph's red"
     );

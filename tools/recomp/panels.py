@@ -96,6 +96,26 @@ is `--citizens --standard`'s run on every unit that is no citizen (type
 `0x34` to `0x19d`, the range `ObjectData::is_cargo@00653600` calls a unit
 type), the first of each (slot, type) unless `--every`. Its rows are
 `--citizens --standard`'s, page −1.
+
+**A group's merged options** (item 4908, `docs/RENDERER.md` §6.28):
+
+    python3 tools/recomp/panels.py <install> <packet> <out.tsv> --group [--who N ...]
+
+enters `SelectGroup::make_options@00716320` (`this` the console's `play`
+slot's select group, poked as `--transport` pokes it: `num` `+0xc`,
+`buildings` `+0x49` 0, `who` `+0x4a`, `list` `+0x8cc`) once a slot, the
+group the slot's first unit of each type (`0x32` to `0x19d`), in their
+object order, the options' `mode` poked to `STANDARD_OPTIONS` and
+`rebuild` `+0x90` to 1. The merged list is not the hook's: it is read back
+off the options after the frame returns, `num` at `+0x20` and the array at
+`+0x10`'s pointer, each entry 0x14 bytes (option `+0`, type `+4`, count
+`+8`, `disable` `+0xc`, `grid_x` `+0x10` and `grid_y` `+0x11`, signed
+bytes), as `Options::add@0072c290` leaves it. Each row:
+
+    frame  who  objects  index  option  grid_x  grid_y  type  disable  count
+
+`objects` the members' ids joined by commas; a run that did not return is a
+row with `index` −1.
 """
 import os
 import re
@@ -259,6 +279,8 @@ def main(argv):
         return main_turns(install, packet, out, g, snap, mem, console)
     if "--transport" in argv:
         return main_transport(install, packet, out, whos, g, snap, mem, console)
+    if "--group" in argv:
+        return main_group(install, packet, out, whos, g, snap, mem, console)
     if "--units" in argv:
         return main_citizens(install, packet, out, whos, "--every" in argv, g, snap, mem, console, True,
                              other_units)
@@ -357,6 +379,69 @@ def main_turns(install, packet, out, g, snap, mem, console):
         f.write("\n".join(rows) + "\n")
     print(f"{len(rows)} rows to {out}; {bad} run(s) that did not return")
     return 1 if bad else 0
+
+
+GROUP_ENTRY = 0x716320  # SelectGroup::make_options(int)
+OPT_ARRAY_AT, OPT_NUM_AT, OPT_REBUILD_AT, OPT_SIZE, OPT_MAX = 0x10, 0x20, 0x90, 0x14, 100
+
+
+def dumped(lines, va, n):
+    """The bytes `--dump VA+0:N` printed after the run."""
+    at = next((i for i, ln in enumerate(lines) if ln.startswith(f"dump {va:08x}+{n:x}")), None)
+    if at is None:
+        return None
+    raw = bytes.fromhex("".join(ln.split()[1] for ln in lines[at + 1:at + 1 + (n + 15) // 16]))
+    return raw[:n]
+
+
+def main_group(install, packet, out, whos, g, snap, mem, console):
+    """`SelectGroup::make_options` on a group of each slot's first unit of
+    every type (item 4908), the merged list read off the options."""
+    options = mem.u32(g["options"])
+    array = mem.u32(options + OPT_ARRAY_AT)
+    play = mem.u32(console + PLAY_AT)
+    group = mem.u32(g["select_groups"] + SELECT_DATA_AT) + play * GROUP_SIZE
+    exe = os.path.join(install, "riseofnations.exe")
+    rows, bad = [], 0
+    for who in whos:
+        members = sorted(citizens(mem, g["objects"], [who], False, other_units_and_citizens), key=lambda m: m[1])
+        if len(members) < 2:
+            continue
+        pokes = [(console + WHO_AT, struct.pack("<I", who)), (group + 0xC, struct.pack("<I", len(members))),
+                 (group + 0x49, bytes([0, who])), (options + MODE_AT, struct.pack("<ii", STANDARD_OPTIONS, 0)),
+                 (options + OPT_REBUILD_AT, struct.pack("<I", 1)), (options + OPT_NUM_AT, struct.pack("<I", 0))]
+        for k, (_, oid, _, _) in enumerate(members):
+            pokes.append((group + 0x8CC + 2 * k, struct.pack("<h", oid)))
+        n = OPT_SIZE * OPT_MAX
+        cmd = ["uv", "run", os.path.join(HERE, "step4.py"), exe, packet, "--entry", f"{GROUP_ENTRY:x}", "--this",
+               f"{group:x}", "--args", "0", "--dump", f"{options + OPT_NUM_AT:x}+0:4", "--dump", f"{array:x}+0:{n:x}",
+               "--max-insns", "40000000"]
+        for va, v in pokes:
+            cmd += ["--poke", f"{va:x}={v.hex()}"]
+        res = subprocess.run(cmd, capture_output=True, text=True).stdout
+        lines = res.splitlines()
+        stop = next((ln for ln in lines if ln.startswith("stopped:")), "stopped: no stop line")
+        ids = ",".join(str(oid) for _, oid, _, _ in members)
+        num_raw, table = dumped(lines, options + OPT_NUM_AT, 4), dumped(lines, array, n)
+        if stop != "stopped: the frame returned" or num_raw is None or table is None:
+            bad += 1
+            rows.append(f"{snap.frame}\t{who}\t{ids}\t-1\t0\t0\t0\t-1\t0\t0\t# {stop}")
+            continue
+        num = struct.unpack("<i", num_raw)[0]
+        for i in range(min(num, OPT_MAX)):
+            option, typ, count, disable = struct.unpack_from("<iiii", table, i * OPT_SIZE)
+            gx, gy = struct.unpack_from("<bb", table, i * OPT_SIZE + 0x10)
+            rows.append(f"{snap.frame}\t{who}\t{ids}\t{i}\t{option}\t{gx}\t{gy}\t{typ}\t{disable}\t{count}")
+        print(f"who {who} group {ids}: {num} options", flush=True)
+    with open(out, "w") as f:
+        f.write("# frame\twho\tobjects\tindex\toption\tgrid_x\tgrid_y\ttype\tdisable\tcount\n")
+        f.write("\n".join(rows) + "\n")
+    print(f"{len(rows)} rows to {out}; {bad} run(s) that did not return")
+    return 1 if bad else 0
+
+
+def other_units_and_citizens(t):
+    return 0x32 <= t <= 0x19D
 
 
 def main_transport(install, packet, out, whos, g, snap, mem, console):

@@ -553,6 +553,29 @@ impl MinimapFrame {
         let (mut t, (x, y)) = self.right.compose(&self.civ, size.0).ok()?;
         let b = self.bar_origin(size);
         let c = (b.0 + x, b.1 + y);
+        // Item 4908: a group's panel is its members' buttons alone.
+        if let (Some(p), Some(l), Some(w), Some(slot)) = (
+            panel.as_ref().filter(|p| !p.group.is_empty()),
+            &self.selected,
+            self.right.window(size.0),
+            &self.slot_art,
+        ) {
+            let at = (b.0 + w.0, b.1 + w.1);
+            for (m, (x0, y0, x1, y1)) in p.group.iter().zip(l.multi_buttons(p.group.len())) {
+                selected::object_button(
+                    &mut t,
+                    c,
+                    (x0 + at.0, y0 + at.1, x1 + at.0, y1 + at.1),
+                    m.picture.and_then(|f| match f {
+                        selected::Face::Building(r) => slot.building(r),
+                        selected::Face::Unit(r, tier) => slot.unit(r, tier),
+                    }),
+                    slot.overlay(false),
+                    m.health,
+                );
+            }
+            return Some((t, c));
+        }
         if let (Some(p), Some(l), Some(art), Some(w)) =
             (panel, &self.selected, &self.caps, self.right.window(size.0))
         {
@@ -685,12 +708,15 @@ pub fn bar_cells(
 
 /// **The selected panel in `world`** for `who`'s selection `sel` (item
 /// 4748, [`selected`]): one object, its owner's `TeamColor::get_unit`, and
-/// whether it is a city's capital. `None` for none or a group, which
-/// `on_redraw` draws no frame for.
+/// whether it is a city's capital. A group (item 4908) is
+/// [`group_panel`]'s; `None` for none.
 pub fn selected_panel(
     world: &crate::world::World,
     sel: &[sim::observe::ObjId],
 ) -> Option<selected::Panel> {
+    if sel.len() > 1 {
+        return group_panel(world, sel);
+    }
     let [o] = sel else {
         return None;
     };
@@ -726,6 +752,59 @@ pub fn selected_panel(
         // Item 4754: the `object` button's picture and bar.
         picture: b.and_then(|b| b.ty).map(selected::Face::Building),
         health: b.map(|b| (b.health, b.hits)),
+        group: Vec::new(),
+    })
+}
+
+/// **A group's panel** (item 4908, `docs/RENDERER.md` §6.28):
+/// `IFaceSelected::update_selected@00823790`'s `multi` arm lays one pool
+/// button per member that is alive (`+8 & 1`) and passes vtable `+0xe8`
+/// (`UnitData::is_captain`, the unit's `captain`; a building passes), in the selection's order: `IFACEBUTTON_UNIT` for a unit,
+/// `IFACEBUTTON_BUILDING` for a building, each drawn as the one object's
+/// button is (`IFaceButton::on_redraw@007fc730`; `select_multi` adds only
+/// a building's gatherers' heads, not built). `on_redraw@00826420` draws
+/// no frame, name, figures or tiles for a group. `None` where no member
+/// stands.
+fn group_panel(
+    world: &crate::world::World,
+    sel: &[sim::observe::ObjId],
+) -> Option<selected::Panel> {
+    let sim = world.runner.sim();
+    let group: Vec<selected::Member> = sel
+        .iter()
+        .filter_map(|o| {
+            if let Some(u) = sim
+                .units
+                .iter()
+                .find(|u| u.alive() && u.owner == o.who && u.index == o.o)
+            {
+                let ty = u.ty?;
+                let ages = sim.tech.get(o.who as usize).map_or(0, |p| p.ages);
+                return u.captain.then_some(selected::Member {
+                    picture: Some(selected::Face::Unit(ty, selected::unit_tier(ages))),
+                    health: Some((u.health.clamp(0, u.max_health), u.max_health)),
+                });
+            }
+            let b = sim
+                .buildings
+                .iter()
+                .find(|b| b.owner == o.who && b.index == o.o && b.health > 0)?;
+            Some(selected::Member {
+                picture: b.ty.map(selected::Face::Building),
+                health: Some((b.health, b.hits)),
+            })
+        })
+        .collect();
+    let first = sel.first()?;
+    (!group.is_empty()).then(|| selected::Panel {
+        team: render::silhouette::team_unit(first.who),
+        capital: false,
+        stats: Vec::new(),
+        title: String::new(),
+        hits: None,
+        picture: None,
+        health: None,
+        group,
     })
 }
 
@@ -756,6 +835,7 @@ fn unit_panel(world: &crate::world::World, o: &sim::observe::ObjId) -> Option<se
         hits: None,
         picture: Some(selected::Face::Unit(ty, selected::unit_tier(ages))),
         health: Some((u.health.clamp(0, u.max_health), u.max_health)),
+        group: Vec::new(),
     })
 }
 

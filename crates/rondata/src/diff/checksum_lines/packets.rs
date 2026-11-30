@@ -1327,6 +1327,24 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          take either, the capital stands selected; no word walks it",
     ),
     (
+        "run1899",
+        3294,
+        "run1814b's line with the DLL's own click at (1080, 515) on 3292 (item 4903): bare \
+         ground, the capital deselected; no word walks it",
+    ),
+    (
+        "run1900",
+        3294,
+        "run1899's line clicking (839, 530) on pool lane 2 (item 4903): another game, \
+         its Market selected (4903a); no word walks it",
+    ),
+    (
+        "run1913",
+        3294,
+        "run1900's line pinned to lane 1 (item 4903): the Scout selected; the packet is \
+         truncated, the photograph is the product; no word walks it",
+    ),
+    (
         "run1816",
         3955,
         "the seventh battery's row 28 with a packet at 3955 (item 4619): Objects::process_all \
@@ -1498,7 +1516,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4857: run1859's packet at 5757 named, not held, (148, …, 38).
 // Item 4883: run1892's packet at 3294 named, not held, (149, …, 39).
 // Item 4887: run1893's packet at 3294 named, not held, (150, …, 40).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (150, 87, 7, 12, 1, 3, 40);
+// Item 4903: run1899's, run1900's and run1913's at 3294 named, not held, (153, …, 43).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (153, 87, 7, 12, 1, 3, 43);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
@@ -1824,7 +1843,7 @@ fn every_packet_is_wired_to_its_game_or_named() {
 /// Item 4857: 962 -> 968, builds and leaders whole on run1359, run1359b and
 /// run1359c (twelve ranges and two before each): Angkor Wat's quarter off
 /// who=1's Barracks, Stable and Auto Plant units (`get_cost:313`–`:319`).
-pub(crate) const PACKETS_SCORE: (usize, usize, usize) = (107, 1044, 1053);
+pub(crate) const PACKETS_SCORE: (usize, usize, usize) = (107, 1053, 1053);
 
 /// The packets on disk, the census's first count: the `Checksum:` line's
 /// `of` (`diff::floors::checksum_line`).
@@ -2326,18 +2345,19 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4474, the units line walks AirPatrolOrder's own ranges; an airbase exit turns through Unit::set_angle; every units count nearer the stream's: units (6053, 5923, 4240) -> (6053, 6035, 1632).
     // Item 4491, the strafe's ranges walked: units (6053, 6035, 1632) -> (6053, 6053, 1).
     // Item 4502, the CEO bit, unit_masks2 & 0x10000, at birth and in set_type: units (6053, 6053, 1) -> (6053, 6053, 0).
+    // Item 4902, an American Bomber line's count less one per Airbase (get_support_count's tail): builds (2140, 2140, 3) -> (2140, 2140, 0), leaders (271, 271, 2) -> (271, 271, 0).
     (
         "run1164",
         4528,
         [
             (6053, 6053, 0),
-            (2140, 2140, 3),
+            (2140, 2140, 0),
             (0, 0, 0),
             (3, 3, 0),
             (0, 0, 0),
             (550, 550, 0),
             (1321, 1321, 0),
-            (271, 271, 2),
+            (271, 271, 0),
             (30, 30, 0),
             (75, 75, 0),
             (120, 120, 0),
@@ -3633,11 +3653,12 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4592, a city's `vans` in the order the links were made (theirs'
     // who=1 city 3 holds `(4,1) (3,1)`, which a walk by slot wrote `(3,1)
     // (4,1)`): cities (43, 43, 2) -> (43, 43, 0).
+    // Item 4907, the resource cheat raises no economy flag; a reused number keeps its trench_angle: units (10367, 10367, 3) -> (10367, 10367, 0).
     (
         "run1325c",
         5578,
         [
-            (10367, 10367, 3),
+            (10367, 10367, 0),
             (2521, 2521, 0),
             (0, 0, 0),
             (0, 0, 0),
@@ -4650,18 +4671,19 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4474, the units line walks AirPatrolOrder's own ranges; an airbase exit turns through Unit::set_angle; every units count nearer the stream's: units (4789, 4529, 2796) -> (4789, 4711, 3186).
     // Item 4476, `cavarch_uid` kept past a dropped target: units (4789, 4711, 3186) -> (4789, 4711, 3185) (on 4474's tree).
     // Item 4491, the strafe's ranges walked: units (4789, 4711, 3185) -> (4789, 4789, 0).
+    // Item 4902, an American Bomber line's count less one per Airbase (get_support_count's tail): builds (2154, 2154, 8) -> (2154, 2154, 0), leaders (271, 271, 2) -> (271, 271, 0).
     (
         "run1437",
         3894,
         [
             (4789, 4789, 0),
-            (2154, 2154, 8),
+            (2154, 2154, 0),
             (0, 0, 0),
             (3, 3, 0),
             (4, 4, 0),
             (538, 538, 0),
             (1208, 1208, 0),
-            (271, 271, 2),
+            (271, 271, 0),
             (30, 30, 0),
             (85, 85, 0),
             (180, 180, 0),
@@ -4918,6 +4940,7 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4481, a plane-led group's move writes nothing: groups (556, 556, 4) -> (556, 556, 0).
     // Item 4495, a guided round walks calc_from_dir's spline in the recycled Spline's sizes: ammo (228, 0, 228) -> (228, 228, 0).
     // Item 4885, the melee walked from its lobby's built start with its script staged: units (1392, 1392, 102) -> (1392, 1392, 0), builds (1777, 1777, 23) -> (1777, 1777, 0), leaders (399, 399, 3) -> (399, 399, 1), world (7475, 7459, 4267) -> (7475, 7475, 0).
+    // Item 4907, the resource cheat raises no economy flag; a reused number keeps its trench_angle: leaders (399, 399, 1) -> (399, 399, 0).
     (
         "run1469",
         627,
@@ -4929,7 +4952,7 @@ pub(super) const PINNED: &[Pinned] = &[
             (0, 0, 0),
             (556, 556, 0),
             (413, 413, 0),
-            (399, 399, 1),
+            (399, 399, 0),
             (9, 9, 0),
             (130, 130, 0),
             (165, 165, 0),
@@ -4949,6 +4972,7 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4481, a plane-led group's move writes nothing: groups (556, 556, 4) -> (556, 556, 0).
     // Item 4495, a guided round walks calc_from_dir's spline in the recycled Spline's sizes: ammo (190, 0, 190) -> (190, 190, 0).
     // Item 4885, the melee walked from its lobby's built start with its script staged: units (1401, 1401, 102) -> (1401, 1401, 0), builds (1777, 1777, 23) -> (1777, 1777, 0), leaders (399, 399, 3) -> (399, 399, 1), world (7475, 7459, 4267) -> (7475, 7475, 0).
+    // Item 4907, the resource cheat raises no economy flag; a reused number keeps its trench_angle: leaders (399, 399, 1) -> (399, 399, 0).
     (
         "run1469b",
         628,
@@ -4960,7 +4984,7 @@ pub(super) const PINNED: &[Pinned] = &[
             (0, 0, 0),
             (556, 556, 0),
             (413, 413, 0),
-            (399, 399, 1),
+            (399, 399, 0),
             (9, 9, 0),
             (130, 130, 0),
             (165, 165, 0),
@@ -5014,11 +5038,12 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4476, `cavarch_uid` kept past a dropped target: units (4145, 4145, 278) -> (4145, 4145, 277).
     // Item 4495, a guided round walks calc_from_dir's spline in the recycled Spline's sizes: ammo (304, 0, 304) -> (304, 304, 0).
     // Item 4885, the melee walked from its lobby's built start with its script staged: units (4145, 4145, 277) -> (4145, 4145, 2), builds (1446, 1446, 22) -> (1446, 1446, 0), leaders (403, 403, 3) -> (403, 403, 0), goods (405, 405, 1) -> (405, 405, 0), world (9053, 7519, 5588) -> (9053, 9053, 0).
+    // Item 4907, a carrier's unit_masks 0x200000, Unit::init's can_carry(AIR): units (4145, 4145, 2) -> (4145, 4145, 0).
     (
         "run1484",
         676,
         [
-            (4145, 4145, 2),
+            (4145, 4145, 0),
             (1446, 1446, 0),
             (0, 0, 0),
             (304, 304, 0),
@@ -5100,11 +5125,12 @@ pub(super) const PINNED: &[Pinned] = &[
     // Item 4514, unit_masks carries the attrition period's 0x80 and the peace arm's 0x400000: units (5026, 5026, 281) -> (5026, 5026, 280).
     // Present on the base f330bc8e, measured by item 4538 with its own update_hits arms reverted: ammo (230, 230, 44) -> (230, 230, 0).
     // Item 4885, the melee walked from its lobby's built start with its script staged: units (5026, 5026, 280) -> (5026, 5026, 1), builds (2180, 2180, 23) -> (2180, 2180, 0), leaders (407, 407, 3) -> (407, 407, 0), goods (405, 405, 3) -> (405, 405, 0), world (9183, 7649, 6125) -> (9183, 9183, 0).
+    // Item 4907, a carrier's unit_masks 0x200000, Unit::init's can_carry(AIR): units (5026, 5026, 1) -> (5026, 5026, 0).
     (
         "run1496",
         1539,
         [
-            (5026, 5026, 1),
+            (5026, 5026, 0),
             (2180, 2180, 0),
             (0, 0, 0),
             (230, 230, 0),
@@ -6376,18 +6402,19 @@ pub(super) const PACKET_LEAF_PARTINGS: &[(&str, &str)] = &[
     // `+0x174` arm, `docs/GOLDEN.md` §72).
     // Item 4465: `explored` agrees on run1164, run1166 and run1426b once a nuke's
     // launch relights its silo's fog (`update_local_seen_build` with `visible` 0xff).
-    ("run1164", "encrypt.bucket[2] encrypt.bucket[5]"),
+    // Item 4902: run1164's and run1437's `encrypt.bucket[2]` and `[5]`
+    // agree, who=1's Bombers queued at the Airbases priced with one free a
+    // base (`LeaderData::get_support_count`'s American tail).
     // Item 4854: run1320b's `encrypt.bucket[2]` agrees, `1/2005`'s epoch at
     // Versailles' half price (`get_cost` `0x666a2b`).
     // Item 4857: run1359, run1359b and run1359c's `encrypt.bucket[0]` and
     // `[1]` agree, who=1's Angkor quarter off its Barracks, Stable and Auto
     // Plant queues (`get_cost:313`–`:319`).
-    ("run1437", "encrypt.bucket[2] encrypt.bucket[5]"),
     // Item 4885: `aggression` and `cities_built` agree on every melee
     // packet, walked from its lobby's built start (as on the words' at item
     // 4205, `docs/CHECKSUM.md` §23.7).
-    ("run1469", "gather_stamp"),
-    ("run1469b", "gather_stamp"),
+    // Item 4907: run1469's and run1469b's `gather_stamp` agree, who=2's
+    // `resource` cheat on 602 raising no `0x2000000` (566 both sides).
     // Item 4159's residue: `active` and `num_units` agree on run1484, and
     // `num_units` on run1487 and run1496: the scripted Transport Freighter
     // is in neither count (`num_units[272]` ours 1 theirs 0, each computer).

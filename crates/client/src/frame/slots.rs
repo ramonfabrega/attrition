@@ -13,7 +13,9 @@
 //! point (`OPTION_GATHER`, line 898), the alarm (line 982) and the
 //! upgrades (line 1354). One of the slot's citizens selected alone gets
 //! [`unit_arm`], `UnitOut::make_options@00615fc0`'s standard adds at their
-//! cells (item 4887). Any other selection gets no slots.
+//! cells (item 4887). A group of units gets [`group_arm`], its members'
+//! cells merged as `Options::add` merges them (item 4908). Any other
+//! selection gets no slots.
 //!
 //! **The pictures** (`IFaceButton::on_redraw@007fc730`). An option slot
 //! takes `IFACEBUTTON_OPTION`'s `tex` (`TEX_ORDERS_0`, 61 × 39), moved by
@@ -112,6 +114,10 @@ pub fn selected(
     who: sim::Player,
     sel: &[sim::observe::ObjId],
 ) -> Vec<Slot> {
+    // Item 4908: a group's cells, `SelectGroup::make_options@00716320`.
+    if sel.len() > 1 {
+        return place(&group_arm(sim, who, sel), art.cells);
+    }
     let [id] = sel else {
         return Vec::new();
     };
@@ -205,7 +211,7 @@ pub fn selected(
 /// `Options::add` ([`crate::input::standard_cell`]), not yet placed.
 /// Any other land unit of `who`'s gets its own standard cells (item 4901,
 /// [`crate::input::other_unit_adds`]). Empty for any other selection: a
-/// group, a unit of the sea or the air (whose arms are not built), or a
+/// group (whose union is [`group_arm`]'s), a unit of the sea or the air (whose arms are not built), or a
 /// citizen's build page (the caller passes no selection while one is
 /// open). A spell's add has no cell
 /// here and stays a row of the roster.
@@ -238,6 +244,96 @@ pub fn unit_arm(sim: &sim::Sim, who: sim::Player, sel: &[sim::observe::ObjId]) -
             })
         })
         .collect()
+}
+
+/// `SPY`, the lineage `SelectGroup::make_options` asks second
+/// (`TypeIndex` `0x3a`).
+const SPY: usize = 0x3a;
+
+/// **A group of units' cells** (item 4908, `docs/RENDERER.md` §6.28):
+/// `SelectGroup::make_options@00716320` for a selection of more than one
+/// of `who`'s units. Each member alive and its squad's captain
+/// (`UnitData::is_captain`, vtable `+0xe8`) calls its own `make_options`
+/// (vtable `+0x54`, [`unit_arm`]'s), in four passes over the selection's
+/// order:
+/// 1. a hero (`UnitData::is_hero`, vtable `+0xc4`: `unit_flags2 & 0x20`);
+/// 2. a Spy or a Supply Wagon by lineage (`is(0x3a)`, `is(0x3f)`);
+/// 3. a type outside `0x32..=0x35` (the citizens and the scholars) with
+///    an attack (`+0x1e8`);
+/// 4. every other.
+///
+/// `Options::add@0072c290` keys an add on its option and type: a second
+/// add of a pair already listed keeps the first's cell, and greys it only
+/// where both are greyed (`disable` becomes 0 when either is, else the
+/// two or'd). So the group's cells are the union of its members', placed
+/// as one list. Empty where a member is another player's (the original
+/// returns for a foreign group of more than one) or a building (a building
+/// group's arm, `Options::purge`, is not built).
+pub fn group_arm(sim: &sim::Sim, who: sim::Player, sel: &[sim::observe::ObjId]) -> Vec<Slot> {
+    use sim::ai::ai_load::uflags2::FLAG2_GENERAL;
+    let base = rondata::load::BASE_UNITTYPES;
+    let mut members: Vec<(u8, sim::observe::ObjId)> = Vec::new();
+    for id in sel {
+        if id.who != who {
+            return Vec::new();
+        }
+        let Some(u) = sim
+            .units
+            .iter()
+            .position(|u| u.alive() && u.owner == who && u.index == id.o)
+        else {
+            if sim
+                .buildings
+                .iter()
+                .any(|b| b.owner == who && b.index == id.o && b.health > 0)
+            {
+                return Vec::new();
+            }
+            continue;
+        };
+        let unit = &sim.units[u];
+        let Some(t) = unit.ty.filter(|_| unit.captain) else {
+            continue;
+        };
+        let ut = &sim.tables.unit_types[t];
+        let line_is = |x: usize| {
+            ut.tree
+                .is_some_and(|tr| sim.tables.tech_tree.is(tr, x, false))
+        };
+        let index = t as i32 + base;
+        let pass = if ut.cols.flag2(FLAG2_GENERAL) {
+            0
+        } else if line_is(SPY) || line_is(sim::ids::ty::SUPPLYWAGON) {
+            1
+        } else if !(0x32..=0x35).contains(&index)
+            && sim.profile(sim::combat::Obj::Unit(u)).attack != 0
+        {
+            2
+        } else {
+            3
+        };
+        members.push((pass, *id));
+    }
+    members.sort_by_key(|&(pass, _)| pass);
+    let mut out: Vec<Slot> = Vec::new();
+    for (_, id) in members {
+        for s in unit_arm(sim, who, &[id]) {
+            match out
+                .iter_mut()
+                .find(|o| o.option == s.option && o.ty == s.ty)
+            {
+                Some(o) => {
+                    o.disable = if o.disable == 0 || s.disable == 0 {
+                        0
+                    } else {
+                        o.disable | s.disable
+                    }
+                }
+                None => out.push(s),
+            }
+        }
+    }
+    out
 }
 
 /// A texture page's id and a cell on its grid.

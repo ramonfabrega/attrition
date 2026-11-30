@@ -54,7 +54,24 @@ pub struct Panel {
     /// full figure for the button's bar. Item 4890: a unit's too.
     pub picture: Option<Face>,
     pub health: Option<(i32, i32)>,
+    /// Item 4908: a group's members, each its own `object` button
+    /// ([`SelectedLayout::multi_buttons`]); empty for one object. With
+    /// members the window draws no frame, name, figures or hit points
+    /// (`on_redraw@00826420`'s arms under `multi == 0`).
+    pub group: Vec<Member>,
 }
+
+/// **One member of a group's panel** (item 4908): its button's picture and
+/// its bar's hits left and full figure, as [`Panel`]'s own for one object.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Member {
+    pub picture: Option<Face>,
+    pub health: Option<(i32, i32)>,
+}
+
+/// `multi_spacing_x` and `multi_spacing_y`, which
+/// `IFaceSelected::init@00826160` sets to 2 and 2 and nothing else writes.
+pub const MULTI_SPACING: (i32, i32) = (2, 2);
 
 /// **The `object` button's picture** (items 4754, 4890):
 /// `update_selected@00823790` gives the button `type` 4
@@ -178,6 +195,9 @@ pub struct SelectedLayout {
     pub hitpoints: Span,
     /// Item 4754: `<BUTTON name="object">`, the selected object's picture.
     pub object: Span,
+    /// Item 4908: the window's width and height, its `main` rectangle's
+    /// (`GraphicWin::get_width`, `get_height`).
+    pub size: (i32, i32),
 }
 
 /// The window's size: `IFaceMain::position_windows@00809250` sizes it
@@ -283,7 +303,43 @@ impl SelectedLayout {
                 .find(|t| t.starts_with("BUTTON ") && attr(t, "name") == Some("object"))
                 .and_then(|t| resolve(t, parent))
                 .ok_or("IFACESELECTED: no BUTTON object")?,
+            size: parent,
         })
+    }
+
+    /// **A group's buttons** (item 4908, `docs/RENDERER.md` §6.28):
+    /// `IFaceSelected::update_selected@00823790`'s `multi` arm for `n`
+    /// members, each rectangle in the window's own coordinates, in the
+    /// selection's order.
+    /// - The grid: `num_multi_x = (spacing_x + width) / (button_w +
+    ///   spacing_x)`, and the same in y, the button being the template
+    ///   `object` (string 1761) and `first_object_rect` its rectangle.
+    /// - Column-major: down a column of `num_multi_y`, then the next.
+    /// - `text_wrap_y_offset` is 0: only a building's progress line sets it
+    ///   (`setup_progress_bar_and_button@00825c60`).
+    ///
+    /// More members than cells is not built, and lays none: the fresh
+    /// profile's `prefs & 0x20000` lays one button per type with its count,
+    /// and a selection of one type subdivides the grid (`use_small_icon`).
+    /// A hotkey group's name row (`group_name_rect`, `draw_group_name`) is
+    /// not built either: the client's selection is never a hotkey group's.
+    pub fn multi_buttons(&self, n: usize) -> Vec<Span> {
+        let (sx, sy) = MULTI_SPACING;
+        let (l, t, r, b) = self.object;
+        let (bw, bh) = (r - l, b - t);
+        let nx = (sx + self.size.0) / (bw + sx);
+        let ny = (sy + self.size.1) / (bh + sy);
+        if nx <= 0 || ny <= 0 || n > (nx * ny) as usize {
+            return Vec::new();
+        }
+        (0..n as i32)
+            .map(|i| {
+                let (col, row) = (i / ny, i % ny);
+                let x = l + col * (bw + sx);
+                let y = t + row * (bh + sy);
+                (x, y, x + bw, y + bh)
+            })
+            .collect()
     }
 
     /// **The figures' places** at `at`: each stat [`fill`] places, its
@@ -560,6 +616,21 @@ mod tests {
         assert_eq!(l.name, (0, 0, 292, 14));
         assert_eq!(l.hitpoints, (30, 60, 92, 73));
         assert_eq!(l.object, (33, 22, 93, 57));
+        // Item 4908: a group's grid, `(2 + 294) / (60 + 2)` = 4 columns of
+        // `(2 + 158) / (35 + 2)` = 4, column-major from the `object` button.
+        assert_eq!(l.size, (294, 158));
+        assert_eq!(
+            l.multi_buttons(5),
+            vec![
+                (33, 22, 93, 57),
+                (33, 59, 93, 94),
+                (33, 96, 93, 131),
+                (33, 133, 93, 168),
+                (95, 22, 155, 57)
+            ]
+        );
+        assert_eq!(l.multi_buttons(16).last(), Some(&(219, 133, 279, 168)));
+        assert!(l.multi_buttons(17).is_empty(), "past the grid: not built");
         assert_eq!(l.player_color, ((0, 18, 126, 64), (386, 84, 126, 46)));
         assert_eq!(l.capital_star, ((54, 71, 76, 92), (278, 158, 22, 21)));
         // `bottom_inverse="-1"` against the window's 158 rows, six back.

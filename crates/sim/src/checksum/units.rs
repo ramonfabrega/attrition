@@ -453,8 +453,9 @@ impl Sim {
     /// refresh, sets `0x80` with a period and `0x400000` on the peace and
     /// assassin arms, which are [`crate::Unit::attrition_mark`] and
     /// [`crate::Unit::ignores_supply`] (item 4514, run1739's `1/6` on 3771;
-    /// `docs/CHECKSUM.md` §18.3). `0x200000` (`Unit::init`'s
-    /// `can_carry(AIR)`) is not held.
+    /// `docs/CHECKSUM.md` §18.3). `0x200000` is `Unit::init@00612100:572`'s
+    /// `can_carry(AIR)`, [`Sim::unit_can_carry_air`] (item 4907, the sea
+    /// melee's carriers `1/18` and `2/18`; §23.16).
     fn unit_masks_word(&self, u: usize) -> u32 {
         let un = &self.units[u];
         let bits = [
@@ -479,6 +480,7 @@ impl Sim {
             (0x40000, self.unit_ai_bit(un.owner)),
             (0x80000, un.combat.packed),
             (0x100000, un.half_step),
+            (0x200000, self.unit_can_carry_air(u)),
             (0x400000, un.ignores_supply),
             (0x800000, un.auto_transport),
             (0x2000000, un.combat.entrenched),
@@ -488,6 +490,31 @@ impl Sim {
         bits.iter()
             .filter(|(_, on)| *on)
             .fold(un.carry, |w, (b, _)| w | b)
+    }
+
+    /// `unit_masks & 0x200000`, which `Unit::init@00612100:572`–`575` sets
+    /// when `ObjectData::can_carry@00646c40(this, AIR)` answers, and which
+    /// nothing in the executable clears (no `0xffdfffff` beside a
+    /// `unit_masks` store in the export). `can_carry(AIR)` is
+    /// `is(AIRBASE, 1) || is(AIRCRAFTCARRIER, 1) || is(MISSILESILO, 1)`;
+    /// the strict arm answers a unit type alone (`TechTree::is`), so on a
+    /// unit it is the Aircraft Carrier and its grafts. Read off the unit's
+    /// type now rather than the one it was made as: the bit is set once and
+    /// a carrier's line holds carriers only.
+    fn unit_can_carry_air(&self, u: usize) -> bool {
+        const AIRBASE: usize = 0x1bf;
+        const AIRCRAFTCARRIER: usize = 0x15f;
+        const MISSILESILO: usize = 0x208;
+        let Some(ut) = self.units[u].ty.and_then(|t| self.tables.unit_types.get(t)) else {
+            return false;
+        };
+        ut.type_index as usize == AIRCRAFTCARRIER
+            || ut.tree.is_some_and(|tr| {
+                let tt = &self.tables.tech_tree;
+                [AIRBASE, AIRCRAFTCARRIER, MISSILESILO]
+                    .iter()
+                    .any(|&x| tt.is(tr, x, true))
+            })
     }
 
     /// `UnitData::+0x86`, the union: a caravan's slot, an animal's herd, a
