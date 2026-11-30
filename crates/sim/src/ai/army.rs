@@ -3175,14 +3175,11 @@ pub(crate) fn do_marching_steps<V: MarchView>(v: &mut V) {
 }
 
 /// This crate's [`MarchView`]: the army `slot` of `who`, and the target it
-/// held when `do_marching` began. A building is a city centre when it is of
-/// the `VILLAGE` lineage (`SubObjectData::flags & 0x20`, which
-/// `SubObject::init` sets on the lineage at placement), and a building that
-/// is not one answers `build_masks & 0x20` for "under attack" (item 4863).
-/// Where the crate models less than the original, the answer is the crate's
-/// rule: a unit has no "under attack" slot (`UnitData::vftable` ends before
-/// `0x188`; a non-enemy unit is always dropped), and the weak/strong tests
-/// read the leader's own `weak[8]`/`strong[8]` (item 4553).
+/// held when `do_marching` began. Where the crate models less than the
+/// original, the answer is the crate's rule: no "under attack" slot (a
+/// non-enemy unit is always dropped), a building is a city centre (with no
+/// city when it has none), and the weak/strong tests read the leader's own
+/// `weak[8]`/`strong[8]` (item 4553).
 struct MarchSim<'a> {
     sim: &'a mut Sim,
     who: Player,
@@ -3226,30 +3223,14 @@ impl MarchView for MarchSim<'_> {
     fn target_valid(&mut self) -> bool {
         self.t.is_some_and(|t| self.sim.active(t))
     }
-    // **`OBJECT_CITY`, not "a building"** (item 4863, `docs/RECGAME.md`
-    // §14.4): `Army::do_marching@006f3df0` tests the target's data record
-    // `flags & 0x20` and takes the city arm only on a city centre. Row 88's
-    // who=2 army 6 holds its own Market `2/2041` on its 6124 tick: the
-    // original asks the Market's `build_masks`, finds `0x20` clear and
-    // retargets (`find_target`'s fourteen draws); this crate read the Market
-    // as a centre, kept it and marched on.
     fn target_city_centre(&mut self) -> bool {
-        match self.t {
-            Some(Obj::Building(b)) => self.sim.building_is_city(b),
-            _ => false,
-        }
+        matches!(self.t, Some(Obj::Building(_)))
     }
     fn target_enemy(&mut self) -> bool {
         self.sim.is_enemy(self.who, self.tw())
     }
-    // A `Build` answers `(short)build_masks & 0x20` inline (`piVar7[0x18]`,
-    // `+0x60`); anything else its data's vslot `0x188`, which on a `Wall` is
-    // `WallData::is_under_attack`, the same bit.
     fn target_under_attack(&mut self) -> bool {
-        match self.t {
-            Some(Obj::Building(b)) => self.sim.buildings[b].is_under_attack(),
-            _ => false,
-        }
+        false
     }
     fn target_city_flags(&mut self) -> Option<i32> {
         self.city().map(|c| {
