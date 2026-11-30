@@ -461,6 +461,14 @@ pub struct World {
     /// default; off, the colour as it stands over the tone-mapped frame
     /// (item 4376's draw).
     pub border_hdr: bool,
+    /// **The selected building's band blended on the HDR target** (item
+    /// 4898; `docs/HUD.md` §3, "In HDR"): run1566b's draw 115 binds
+    /// `city_radius.tga` under `TL_FAKE_LIGHT` with no `NO_HDR`, so the
+    /// owner's `get_unit` is taken to `5 · c^1.9` and blended source alpha
+    /// over before the tone map, as the borders' draws 135 and 136. On by
+    /// default; off, the colour over the tone-mapped frame (item 4421's
+    /// draw, the made-to-fail).
+    pub band_hdr: bool,
     /// **The objects before the water** (item 4344; `docs/RENDERER.md`
     /// §3.30, "The fish under the water"): the figures, the trees and the
     /// textured meshes drawn before the water and the surf, as
@@ -1459,6 +1467,7 @@ impl World {
             land_hdr: false,
             surf_hdr: true,
             border_hdr: true,
+            band_hdr: true,
             objects_under_water: true,
             herd_lit: true,
             hidden: Vec::new(),
