@@ -405,7 +405,7 @@ impl Script {
                     .iter()
                     .map(|u| (u.orders.len(), u.alive()))
                     .collect();
-                issue(&line, built, &mut done);
+                issue(&line, self.seat, built, &mut done);
                 let changed: Vec<String> = built
                     .sim
                     .units
@@ -978,6 +978,19 @@ pub enum Issued {
 }
 
 impl Issued {
+    /// Whether the command the line issues is preceded by a `group`:
+    /// every manager issuer the DLL's verbs reach calls
+    /// `CommandPackage::add_group@0094bb60` ahead of its command but
+    /// `issue_come_out@00942c90` and the two `issue_unqueue` overloads
+    /// (`@00942c40`, `@00942ce0`), which carry their object in the
+    /// command itself (item 4900).
+    fn carries_group(&self) -> bool {
+        !matches!(
+            self,
+            Issued::ComeOut { .. } | Issued::UnqueueUnit { .. } | Issued::Unqueue { .. }
+        )
+    }
+
     /// The objects a line names, and whether they are buildings: the list
     /// `tracer.c`'s `issue_line` checks one by one before it issues
     /// anything. `@eject`, `@alarm`, `@buildmask`, `@queueup`, `@unqueue`,
@@ -1019,6 +1032,44 @@ impl Issued {
             | Issued::LaunchStrike { who, buildings, .. } => (*who, buildings, true),
         }
     }
+}
+
+/// **The `group` command's `UnitData::play` write** (item 4900,
+/// `docs/ORDERS.md` §8.1): `CommandPackage::process_group@0094a0c0` stores
+/// the package's player on every listed unit that is alive and `who`'s,
+/// and down its `o_down` chain ([`sim::command::Command::process_group_play`]),
+/// before the command behind it acts. `add_group` lists what the line
+/// names (the DLL's refusal 3 has already turned away any name that is not
+/// a live captain), so the list is the line's, each name resolved as the
+/// `group_*` entries resolve it. A building is recorded and takes no write.
+/// The pump has already dropped a line whose `who` is not the seat's, so
+/// the write is always on the seat's own units.
+///
+/// The packet the DLL sends may be `add_group`'s short form, `num = 0`,
+/// when the list repeats the last one: its `process_group` arm re-adds
+/// each object still alive with the `uid` it had and writes `play` again,
+/// the same units here, since every name is live at the line.
+fn group_play(built: &mut Built, who: i32, play: i32, named: &[i16]) {
+    let (Ok(player), Ok(play)) = (sim::Player::try_from(who), i8::try_from(play)) else {
+        return;
+    };
+    let ours: Vec<i16> = named
+        .iter()
+        .filter_map(|&o| {
+            if o >= sim::units::unit::BUILD_BASE {
+                return Some(o);
+            }
+            built
+                .units
+                .iter()
+                .find(|l| l.who == i64::from(who) && l.o == i64::from(o))
+                .map(|l| l.unit)
+                .filter(|&u| built.sim.units[u].alive())
+                .or_else(|| built.sim.unit_by_o(player, o))
+                .map(|u| built.sim.units[u].index)
+        })
+        .collect();
+    built.sim.command().process_group_play(player, play, &ours);
 }
 
 /// **The DLL's refusal 3** (`tracer.c`'s `issue_line`): an object the line
@@ -1464,7 +1515,11 @@ pub fn parse_issuer(text: &str) -> Option<Issued> {
 /// nothing, when an object is not a live captain of `who`. So the command
 /// that reaches the pump is a `group` of exactly those captains and a
 /// `move_to`, and [`crate::input::group_move_to`] is its entry.
-fn issue(line: &Staged, built: &mut Built, done: &mut Applied) {
+///
+/// `play` is the seat's (`console->play`, which `be` moves with `->who`):
+/// the player `CommandManager::process_turn@0093ef10` stamps on the
+/// package, and the `group` command's `play` write ([`group_play`]).
+fn issue(line: &Staged, play: i32, built: &mut Built, done: &mut Applied) {
     let word = command_word(&line.text);
     if let Some(rest) = line.text.strip_prefix("@key ") {
         let mut tok = rest.split_whitespace();
@@ -1474,6 +1529,22 @@ fn issue(line: &Staged, built: &mut Built, done: &mut Applied) {
             .and_then(|t| t.parse().ok())
             .unwrap_or(CONSOLE_WHO);
         let objects: Vec<i16> = tok.filter_map(|t| t.parse().ok()).collect();
+        // Every bound option here reaches a manager issuer that calls
+        // `CommandPackage::add_group` on the selection (`issue_recall`,
+        // `issue_scramble`, `issue_stop_spell`, `issue_alarm`,
+        // `issue_disband`, `issue_city_gather`).
+        if matches!(
+            action,
+            "OPTION_AIRBASE_RECALL"
+                | "OPTION_AIRBASE_SCRAMBLE"
+                | "OPTION_QUEUE"
+                | "OPTION_PEASANT_ALARM"
+                | "OPTION_RETURN"
+                | "OPTION_DISBAND"
+                | "OPTION_VILLAGE_GATHER_ALL"
+        ) {
+            group_play(built, who, play, &objects);
+        }
         let n = match action {
             "OPTION_AIRBASE_RECALL" => crate::input::group_recall(built, who, &objects),
             "OPTION_AIRBASE_SCRAMBLE" => crate::input::group_scramble(built, who, &objects),
@@ -1506,6 +1577,13 @@ fn issue(line: &Staged, built: &mut Built, done: &mut Applied) {
             "a named object is not a live captain of who's: the DLL's refusal 3",
         );
         return;
+    }
+    if let Some(issued) = parse_issuer(&line.text)
+        && issued.carries_group()
+    {
+        let (who, named, _) = issued.named();
+        let named = named.to_vec();
+        group_play(built, who, play, &named);
     }
     // `@patrol` is `issue_patrol@00941800` with `QUEUE_NEW`, a `group` and
     // a `patrol`, whose entry is [`crate::input::group_patrol`] (item 693).
@@ -3961,7 +4039,7 @@ mod tests {
         );
         let script = Script::parse("1900 @move 0 15360 31200 10 11\n");
         let mut done = Applied::default();
-        issue(&script.lines()[0], &mut built, &mut done);
+        issue(&script.lines()[0], 0, &mut built, &mut done);
         assert_eq!(done.ran, 0);
         assert!(
             built.sim.units[barge].orders.is_empty(),
