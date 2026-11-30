@@ -50,6 +50,9 @@ pub struct ByteFit {
     pub theirs: u8,
 }
 
+/// A range by its record and its place in the record, and its field.
+pub type RangeAt = (Key, usize, &'static str);
+
 /// What [`solve`] found.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Solve {
@@ -78,6 +81,11 @@ pub struct Solve {
     pub drop_fits: Vec<Key>,
     /// The records whose state before (restored where gone) gives it.
     pub revert_fits: Vec<Key>,
+    /// One range of a record held at its state before (the same field and
+    /// length at the same place in the record), alone or two together,
+    /// that gives it: `(record, range within the record, field)`.
+    pub range_reverts: Vec<RangeAt>,
+    pub range_revert_pairs: Vec<(RangeAt, RangeAt)>,
 }
 
 fn records(line: &Line) -> Vec<Record> {
@@ -267,6 +275,9 @@ pub fn solve(before: Option<&Line>, now: &Line, theirs: u32) -> Solve {
             }
         }
     }
+    if let Some(before) = before {
+        range_reverts(&mut s, &records(before), &rn, n);
+    }
     for k in 0..rn.len() {
         let mut m = rn.clone();
         let (o, _) = m.remove(k);
@@ -275,6 +286,53 @@ pub fn solve(before: Option<&Line>, now: &Line, theirs: u32) -> Solve {
         }
     }
     s
+}
+
+/// **The range reverts**: a same-length substitution moves the sum
+/// linearly — `Δa = Σ (old − new)`, `Δb = Σ (n − i)·(old − new)` over its
+/// bytes at their places `i` in ours' line — so every changed range's
+/// revert is one `(Δa, Δb)`, and a pair is a lookup of the target less one.
+fn range_reverts(s: &mut Solve, ro: &[Record], rn: &[Record], n: i64) {
+    if s.ours == s.theirs {
+        return;
+    }
+    let mut cands: Vec<((i64, i64), RangeAt)> = Vec::new();
+    let mut pos = 0i64;
+    for (key, v) in rn {
+        let old = ro.iter().find(|(k, _)| k == key).map(|(_, w)| w);
+        for (j, r) in v.iter().enumerate() {
+            if let Some(w) = old.and_then(|w| w.get(j))
+                && w.field == r.field
+                && w.bytes.len() == r.bytes.len()
+                && w.bytes != r.bytes
+            {
+                let (mut da, mut db) = (0i64, 0i64);
+                for (k, (x, y)) in w.bytes.iter().zip(&r.bytes).enumerate() {
+                    let d = *x as i64 - *y as i64;
+                    da += d;
+                    db += (n - pos - k as i64) * d;
+                }
+                cands.push(((da.rem_euclid(M), db.rem_euclid(M)), (*key, j, r.field)));
+            }
+            pos += r.bytes.len() as i64;
+        }
+    }
+    let want = (s.da, s.db);
+    let mut by: std::collections::HashMap<(i64, i64), Vec<usize>> = Default::default();
+    for (i, (d, at)) in cands.iter().enumerate() {
+        if *d == want {
+            s.range_reverts.push(*at);
+        }
+        by.entry(*d).or_default().push(i);
+    }
+    for (i, (d, at)) in cands.iter().enumerate() {
+        let rest = ((want.0 - d.0).rem_euclid(M), (want.1 - d.1).rem_euclid(M));
+        for &j in by.get(&rest).map_or(&[][..], |v| &v[..]) {
+            if j > i {
+                s.range_revert_pairs.push((*at, cands[j].1));
+            }
+        }
+    }
 }
 
 impl Solve {
@@ -328,6 +386,15 @@ impl Solve {
         }
         let _ = writeln!(o, "SOLVE drop fits: {:?}", self.drop_fits);
         let _ = writeln!(o, "SOLVE revert fits: {:?}", self.revert_fits);
+        let _ = writeln!(o, "SOLVE range revert fits: {:?}", self.range_reverts);
+        let _ = writeln!(
+            o,
+            "SOLVE range revert pairs: {} fits",
+            self.range_revert_pairs.len()
+        );
+        for (a, b) in self.range_revert_pairs.iter().take(cap) {
+            let _ = writeln!(o, "SOLVE   {a:?} ; {b:?}");
+        }
         o
     }
 }
@@ -532,6 +599,17 @@ mod tests {
         );
         assert_eq!(s.revert_fits, vec![(0, 1)]);
         let before = ours();
+        // Two ranges of two records moved on ours alone: no record revert
+        // fits, the range pair does, and a perturbed theirs fits neither.
+        let now = with(with(ours(), 1, 0, 101), 5, 1, 7);
+        let s = solve(Some(&before), &now, before.adler());
+        assert!(s.revert_fits.is_empty() && s.range_reverts.is_empty());
+        assert_eq!(
+            s.range_revert_pairs,
+            vec![(((0, 0), 1, "hp"), ((2, 0), 1, "hp"))]
+        );
+        let s = solve(Some(&before), &now, with(ours(), 0, 0, 11).adler());
+        assert!(s.range_revert_pairs.is_empty());
         // And a perturbed theirs fits none of them.
         let other = with(ours(), 1, 0, 99).adler();
         let s = solve(Some(&before), &now, other);
