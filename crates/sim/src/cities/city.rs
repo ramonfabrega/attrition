@@ -3527,14 +3527,6 @@ impl Sim {
         }
         let bt = &self.tables.build_types[ty];
         let mut v = bt.plunder_value;
-        if std::env::var_os("RON_PROBE_4889").is_some() {
-            eprintln!(
-                "P4889 PLUNDER f{} b {b} {:?} value {} good {:?} avail {:?} activated {} jc2 {} lakota {}",
-                self.frame, bt.ident, v, bt.plunder_good,
-                self.economy.holdings[killer as usize].available,
-                self.buildings[b].activated, self.buildings[b].job_counter_2, no.lakota
-            );
-        }
         let Some(g) = bt.plunder_good else { return };
         if v == 0 || !self.economy.holdings[killer as usize].available[g] {
             return;
