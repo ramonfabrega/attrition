@@ -500,22 +500,73 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
         },
         moved: None,
     }),
-    // auto-explored
-    None,
-    // picked
-    None,
-    // arms
-    None,
-    // transport
-    None,
-    // repair
-    None,
+    // auto-explored, run1883, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(7500),
+        found: Score {
+            states: 7501,
+            agreed: [7501; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // picked, run1884, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 12 lines whole.
+    Some(FirstScore {
+        last: Some(7500),
+        found: Score {
+            states: 7501,
+            agreed: [7501; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // arms, run1885, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 11 lines whole; groups 6,861 of 7,501, first 6861.
+    Some(FirstScore {
+        last: Some(7500),
+        found: Score {
+            states: 7501,
+            agreed: [
+                7501, 7501, 7501, 7501, 7501, 6861, 7501, 7501, 7501, 7501, 7501, 7501,
+            ],
+            first: &[("groups", (6861, Some(3113745966), 2877554213))],
+            over: None,
+        },
+        moved: None,
+    }),
+    // transport, run1886, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 11 lines whole; groups 6,861 of 7,501, first 6861.
+    Some(FirstScore {
+        last: Some(7500),
+        found: Score {
+            states: 7501,
+            agreed: [
+                7501, 7501, 7501, 7501, 7501, 6861, 7501, 7501, 7501, 7501, 7501, 7501,
+            ],
+            first: &[("groups", (6861, Some(3113745966), 2877554213))],
+            over: None,
+        },
+        moved: None,
+    }),
+    // repair, run1887, as found 2026-11-30 on the follow's tree (`25d9e4e76`): 11 lines whole; groups 6,861 of 8,501, first 6861.
+    Some(FirstScore {
+        last: Some(8500),
+        found: Score {
+            states: 8501,
+            agreed: [
+                8501, 8501, 8501, 8501, 8501, 6861, 8501, 8501, 8501, 8501, 8501, 8501,
+            ],
+            first: &[("groups", (6861, Some(3113745966), 2877554213))],
+            over: None,
+        },
+        moved: None,
+    }),
 ];
 
 /// **Orders parity: whole of taken** — the files whole on every line and
 /// state of their window, and the files taken with the sums hook.
 #[cfg(test)]
-pub(crate) const ORDERS_LINE: (usize, usize) = (21, 21);
+pub(crate) const ORDERS_LINE: (usize, usize) = (23, 26);
 
 #[cfg(test)]
 use super::held_out::{First, FirstScore, Score, held_verdict, whole_now};
