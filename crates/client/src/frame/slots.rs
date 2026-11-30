@@ -11,7 +11,9 @@
 //! ([`crate::input::Roster::offered`], at each type's `grid_x`/`grid_y`,
 //! `TypeData` `+0x5c`/`+0x5d`, the rules' `GRID_X`/`GRID_Y`), the rally
 //! point (`OPTION_GATHER`, line 898), the alarm (line 982) and the
-//! upgrades (line 1354). Any other selection gets no slots.
+//! upgrades (line 1354). One of the slot's citizens selected alone gets
+//! [`unit_arm`], `UnitOut::make_options@00615fc0`'s standard adds at their
+//! cells (item 4887). Any other selection gets no slots.
 //!
 //! **The pictures** (`IFaceButton::on_redraw@007fc730`). An option slot
 //! takes `IFACEBUTTON_OPTION`'s `tex` (`TEX_ORDERS_0`, 61 × 39), moved by
@@ -113,6 +115,10 @@ pub fn selected(
     let [id] = sel else {
         return Vec::new();
     };
+    let units = unit_arm(sim, who, sel);
+    if !units.is_empty() {
+        return place(&units, art.cells);
+    }
     let Some((gi, b)) = sim
         .buildings
         .iter()
@@ -190,6 +196,37 @@ pub fn selected(
         }
     }
     place(&adds, art.cells)
+}
+
+/// **The unit arm** (item 4887, `docs/RENDERER.md` §6.28): for one of
+/// `who`'s citizens selected alone, `UnitOut::make_options@00615fc0`'s
+/// standard adds ([`crate::input::standard_adds`], the add order of the
+/// roster's plain panel), each at the cell the export passes
+/// `Options::add` ([`crate::input::standard_cell`]), not yet placed.
+/// Empty for any other selection: a group, a unit that is no citizen
+/// (whose arms are not built), or a citizen's build page (the caller
+/// passes no selection while one is open). A spell's add has no cell
+/// here and stays a row of the roster.
+pub fn unit_arm(sim: &sim::Sim, who: sim::Player, sel: &[sim::observe::ObjId]) -> Vec<Slot> {
+    let [id] = sel else {
+        return Vec::new();
+    };
+    let Some(u) = crate::input::citizen_of(sim, who, *id) else {
+        return Vec::new();
+    };
+    let two = crate::input::two_pages(sim);
+    crate::input::standard_adds(sim, u)
+        .into_iter()
+        .filter(|(_, b)| b.ty < 0)
+        .filter_map(|(_, b)| {
+            Some(Slot {
+                option: b.option,
+                ty: -1,
+                disable: b.disable,
+                grid: crate::input::standard_cell(b.option, two)?,
+            })
+        })
+        .collect()
 }
 
 /// A texture page's id and a cell on its grid.

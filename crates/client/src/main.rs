@@ -427,7 +427,7 @@ fn build(
             (!a.off_screen).then_some((a.x, a.y))
         };
         // Item 4845: the boxes whose order the bar's cells take are not drawn.
-        let cells = frame::bar_cells(world, input.player, &input.selection, screen);
+        let cells = frame::bar_cells(world, input.player, input.bar_selection(), screen);
         // Item 4864: the art's selected panel, where the frame is drawn,
         // writes a building's title; the plain panel then stands down.
         let art_panel = frame::console_frame(world, input.player).is_some()
@@ -495,7 +495,7 @@ fn build(
     if let Some(f) = &framed {
         let line = frame::clock_line(world);
         let slots = hud.map_or_else(Vec::new, |input| {
-            frame::bar_slots(world, input.player, &input.selection)
+            frame::bar_slots(world, input.player, input.bar_selection())
         });
         let figures = hud.and_then(|input| frame::cap_figures(world, input.player));
         let panel = hud.and_then(|input| frame::selected_panel(world, &input.selection));
@@ -1083,7 +1083,7 @@ impl App {
         let cells = frame::bar_cells(
             &self.world,
             self.input.player,
-            &self.input.selection,
+            self.input.bar_selection(),
             screen,
         );
         let view = input::View {

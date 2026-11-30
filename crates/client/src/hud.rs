@@ -46,7 +46,9 @@
 //! The HUD is drawn in a window, and under `--still` only with `--select`;
 //! never on a row's still ([`crate::still_of`] draws no overlay).
 
-use crate::input::{BUILD_KEYS, Event, Input, TRAIN_KEYS, View};
+use crate::input::{
+    BUILD_KEYS, Event, Input, OPTION_AUTO_EXPLORE, OPTION_GARRISON, TRAIN_KEYS, View,
+};
 use crate::overlay::{self, Painter};
 use rondata::recgame::Order;
 use sim::observe::{LeaderScene, Scene};
@@ -177,13 +179,21 @@ impl Cell {
     /// train or research ([`Event::Train`], the panel's own, cases `0x2f`,
     /// `0x30` and `0x32` sharing one arm). `None` for a greyed slot (the
     /// original's `disable`) and an option none of these names: a press on
-    /// it orders nothing and never reaches the world.
+    /// it orders nothing and never reaches the world. A citizen's
+    /// standard cell (item 4887) sends what its roster button sends.
     pub fn event(&self) -> Option<Event> {
         use crate::frame::slots::{OPTION_ALARM, OPTION_ALL_CLEAR, OPTION_RENAME_CITY};
         use crate::input::{OPTION_ALARM_PEASANT, OPTION_GATHER};
         let s = self.slot;
         if s.disable != 0 {
             return None;
+        }
+        // Item 4887: a citizen's standard cell is the event its roster
+        // button sends ([`crate::input::standard_event`]).
+        if s.ty < 0
+            && let Some(ev) = crate::input::standard_event(s.option)
+        {
+            return Some(ev);
         }
         Some(match s.option {
             OPTION_RENAME_CITY => Event::Rename,
@@ -201,6 +211,14 @@ fn cell_trains(cells: &[Cell], ty: i32, option: Option<i32>) -> bool {
     cells.iter().any(|c| {
         c.slot.disable == 0 && c.slot.ty == ty && option.is_none_or(|o| o == c.slot.option)
     })
+}
+
+/// Whether `cells` lay the typeless `option` (item 4887): a citizen's
+/// standard cell takes the box for the same order off.
+fn cell_lays(cells: &[Cell], option: i32) -> bool {
+    cells
+        .iter()
+        .any(|c| c.slot.ty < 0 && c.slot.option == option)
 }
 
 /// Whether `cells` take the rename box's order (item 4845).
@@ -237,6 +255,12 @@ pub fn menu_beside(
     cells: &[Cell],
 ) -> Vec<Button> {
     let mut v = menu(input, size);
+    // Item 4887: `UnitOut::make_options@00615fc0` adds the build pages to
+    // a citizen alone (types `0x32`, `0x33`), so with the walk a unit
+    // selection holding none is offered no [`BUILD_KEYS`] row.
+    if !input.building && sim.is_some_and(|sim| input.citizen(sim).is_none()) {
+        v.clear();
+    }
     if input.building {
         v.retain(|b| !cell_trains(cells, b.ty, None));
         // With no roster loaded (a script's bare layer) the offer is not
@@ -882,7 +906,7 @@ pub fn event(
             })
             .or_else(|| {
                 garrison_button(input, view.scene, size)
-                    .filter(|r| r.contains(x, y))
+                    .filter(|r| !cell_lays(cells, OPTION_GARRISON) && r.contains(x, y))
                     .map(|_| Event::Garrison)
             })
             .or_else(|| {
@@ -902,7 +926,7 @@ pub fn event(
             })
             .or_else(|| {
                 auto_explore_button(input, view.scene, size)
-                    .filter(|r| r.contains(x, y))
+                    .filter(|r| !cell_lays(cells, OPTION_AUTO_EXPLORE) && r.contains(x, y))
                     .map(|_| Event::AutoExplore)
             })
             .or_else(|| {
@@ -1434,7 +1458,9 @@ pub fn paint(
         let ty = r.y + (r.h - 7 * SCALE) / 2;
         p.text(r.x + 3 * SCALE, ty, "RENAME", SCALE, overlay::INK);
     }
-    if let Some(r) = garrison_button(input, scene, size) {
+    if let Some(r) =
+        garrison_button(input, scene, size).filter(|_| !cell_lays(cells, OPTION_GARRISON))
+    {
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
         let ty = r.y + (r.h - 7 * SCALE) / 2;
@@ -1458,7 +1484,9 @@ pub fn paint(
         let ty = r.y + (r.h - 7 * SCALE) / 2;
         p.text(r.x + 3 * SCALE, ty, "DISBAND", SCALE, overlay::INK);
     }
-    if let Some(r) = auto_explore_button(input, scene, size) {
+    if let Some(r) =
+        auto_explore_button(input, scene, size).filter(|_| !cell_lays(cells, OPTION_AUTO_EXPLORE))
+    {
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
         let ty = r.y + (r.h - 7 * SCALE) / 2;
