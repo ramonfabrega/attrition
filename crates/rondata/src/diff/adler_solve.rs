@@ -30,7 +30,12 @@ use std::fmt::Write as _;
 const M: i64 = 65521;
 
 /// One record's ranges, in walk order.
-type Record = (i16, Vec<Range>);
+type Record = (Key, Vec<Range>);
+
+/// A record's key: its `o` and which of the line's records with that `o`
+/// it is, 0 the first — a unit's `o` is its player's, so the units line
+/// holds one `o` once per leader.
+pub type Key = (i16, usize);
 
 /// A byte position's fit: the range's index in the line, the record, the
 /// field, the byte within the range, ours' byte and the byte theirs would
@@ -63,21 +68,29 @@ pub struct Solve {
     pub two_byte: Vec<(ByteFit, ByteFit)>,
     /// Ours' records that are new, changed or gone against the state
     /// before, each changed one with the fields that moved.
-    pub new: Vec<i16>,
-    pub changed: Vec<(i16, Vec<String>)>,
-    pub gone: Vec<i16>,
+    pub new: Vec<Key>,
+    pub changed: Vec<(Key, Vec<String>)>,
+    pub gone: Vec<Key>,
+    /// The records whose byte count moved: `(record, before, now)`, the
+    /// length change no sum shows.
+    pub resized: Vec<(Key, usize, usize)>,
     /// The records whose drop from ours' line gives theirs' sum.
-    pub drop_fits: Vec<i16>,
+    pub drop_fits: Vec<Key>,
     /// The records whose state before (restored where gone) gives it.
-    pub revert_fits: Vec<i16>,
+    pub revert_fits: Vec<Key>,
 }
 
 fn records(line: &Line) -> Vec<Record> {
     let mut out: Vec<Record> = Vec::new();
+    let mut seen: std::collections::HashMap<i16, usize> = Default::default();
     for r in &line.ranges {
         match out.last_mut() {
-            Some((o, v)) if *o == r.record => v.push(r.clone()),
-            _ => out.push((r.record, vec![r.clone()])),
+            Some(((o, _), v)) if *o == r.record => v.push(r.clone()),
+            _ => {
+                let n = seen.entry(r.record).or_default();
+                out.push(((r.record, *n), vec![r.clone()]));
+                *n += 1;
+            }
         }
     }
     out
@@ -218,11 +231,17 @@ pub fn solve(before: Option<&Line>, now: &Line, theirs: u32) -> Solve {
     let rn = records(now);
     if let Some(before) = before {
         let ro = records(before);
-        let find = |v: &[Record], o: i16| v.iter().position(|(p, _)| *p == o);
+        let find = |v: &[Record], o: Key| v.iter().position(|(p, _)| *p == o);
         for (o, v) in &rn {
             match find(&ro, *o) {
                 None => s.new.push(*o),
-                Some(j) if ro[j].1 != *v => s.changed.push((*o, moved_fields(&ro[j].1, v))),
+                Some(j) if ro[j].1 != *v => {
+                    let len = |v: &[Range]| v.iter().map(|r| r.bytes.len()).sum::<usize>();
+                    if len(&ro[j].1) != len(v) {
+                        s.resized.push((*o, len(&ro[j].1), len(v)));
+                    }
+                    s.changed.push((*o, moved_fields(&ro[j].1, v)));
+                }
                 _ => {}
             }
         }
@@ -299,8 +318,13 @@ impl Solve {
             self.gone,
             self.changed.len()
         );
+        let _ = writeln!(
+            o,
+            "SOLVE resized (record, bytes before, now): {:?}",
+            self.resized
+        );
         for (r, f) in self.changed.iter().take(cap) {
-            let _ = writeln!(o, "SOLVE   changed {r}: {}", f.join("; "));
+            let _ = writeln!(o, "SOLVE   changed {r:?}: {}", f.join("; "));
         }
         let _ = writeln!(o, "SOLVE drop fits: {:?}", self.drop_fits);
         let _ = writeln!(o, "SOLVE revert fits: {:?}", self.revert_fits);
@@ -361,7 +385,11 @@ pub(in crate::diff) fn walk(
             before = Some(our_line(&built.sim, &pieces, i));
         }
         if f == at {
-            return Some(solve(before.as_ref(), &our_line(&built.sim, &pieces, i), theirs));
+            return Some(solve(
+                before.as_ref(),
+                &our_line(&built.sim, &pieces, i),
+                theirs,
+            ));
         }
         stream.apply(f as i32, &mut built);
         built.tick();
@@ -449,10 +477,10 @@ mod tests {
         let s = solve(None, &ours, theirs);
         assert!(s.one_byte.is_empty());
         assert!(
-            s.two_byte
-                .iter()
-                .any(|(a, b)| (a.range, a.byte, a.theirs, b.range, b.byte, b.theirs)
-                    == (3, 0, 250, 3, 1, 0)),
+            s.two_byte.iter().any(
+                |(a, b)| (a.range, a.byte, a.theirs, b.range, b.byte, b.theirs)
+                    == (3, 0, 250, 3, 1, 0)
+            ),
             "{:?}",
             s.two_byte
         );
@@ -468,17 +496,42 @@ mod tests {
         let mut now = ours();
         now.ranges.push(range(3, "x", &[40, 3]));
         let s = solve(Some(&before), &now, before.adler());
-        assert_eq!((s.new.clone(), s.drop_fits.clone()), (vec![3], vec![3]));
+        assert_eq!(
+            (s.new.clone(), s.drop_fits.clone()),
+            (vec![(3, 0)], vec![(3, 0)])
+        );
         // Moved: record 1's hp 90 → 85 on ours alone.
         let now = with(ours(), 3, 0, 85);
         let s = solve(Some(&before), &now, before.adler());
-        assert_eq!(s.revert_fits, vec![1]);
-        assert_eq!(s.changed, vec![(1, vec!["hp 90 -> 85".to_string()])]);
+        assert_eq!(s.revert_fits, vec![(1, 0)]);
+        assert_eq!(s.changed, vec![((1, 0), vec!["hp 90 -> 85".to_string()])]);
         // Lost: record 1 gone from ours, theirs keeps it in the middle.
         let mut now = ours();
         now.ranges.drain(2..4);
         let s = solve(Some(&before), &now, before.adler());
-        assert_eq!((s.gone.clone(), s.revert_fits.clone()), (vec![1], vec![1]));
+        assert_eq!(
+            (s.gone.clone(), s.revert_fits.clone()),
+            (vec![(1, 0)], vec![(1, 0)])
+        );
+        // Resized: record 2 loses its hp range; theirs keeps it.
+        let mut now = ours();
+        now.ranges.pop();
+        let s = solve(Some(&before), &now, before.adler());
+        assert_eq!(
+            (s.resized.clone(), s.revert_fits.clone()),
+            (vec![((2, 0), 4, 2)], vec![(2, 0)])
+        );
+        // A second leader's record of the same `o` is its own key.
+        let mut before = ours();
+        before.ranges.push(range(0, "x", &[50, 5]));
+        let now = with(before.clone(), 6, 0, 51);
+        let s = solve(Some(&before), &now, before.adler());
+        assert_eq!(
+            s.changed,
+            vec![((0, 1), vec!["x 1330 -> 1331".to_string()])]
+        );
+        assert_eq!(s.revert_fits, vec![(0, 1)]);
+        let before = ours();
         // And a perturbed theirs fits none of them.
         let other = with(ours(), 1, 0, 99).adler();
         let s = solve(Some(&before), &now, other);
