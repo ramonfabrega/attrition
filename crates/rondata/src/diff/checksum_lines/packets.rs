@@ -1080,6 +1080,12 @@ pub(super) fn hold_melee(
             if std::env::var_os("RON_MELEE_BUILT").is_some() {
                 let (mut built, tr) = crate::diff::third::stand_up_built(long)?;
                 built.sim.trace.trace_phases = true;
+                let loaded = crate::load::load(&crate::testenv::install()?).unwrap();
+                built.staged = Some(crate::diff::setup::Staging {
+                    script: script(),
+                    loaded: std::sync::Arc::new(loaded),
+                    applied: crate::golden::Applied::default(),
+                });
                 let mut parted = false;
                 for &f in frames {
                     while built.sim.frame < f {
