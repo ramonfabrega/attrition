@@ -3495,8 +3495,8 @@ the `@key` options' group for `OPTION_PEASANT_ALARM` (dropping the options
 arm's write turns chapter one hundred and thirteen red: Citizens `0/6` on
 624 and `0/1` on 644, ours −1 theirs 0). Not established: the other six
 bound options' lists (recall, scramble, queue, return, disband, gather all),
-where dropping the write parts nothing (their units hold `play` from an
-earlier line, or are gone), so they stay a reading.
+where dropping the write parts nothing (why is not read), so they stay a
+reading.
 
 **This is where an order stream enters**: a recorded game is a sequence of
 these packets, and the `GLOG_COMMANDMANAGER` lines of a gamelog (detail 1:
