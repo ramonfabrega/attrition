@@ -20897,12 +20897,17 @@ pub(crate) const SCORES_SEVENTH: [Option<FirstScore>; 8] = [
         // 11719, 187), 11272, 18 (run1846's ranges, 9391..9420: 0 differ).
         // Ammo 11,524 -> 12,001. The first parting moves 9393 -> 11992, on
         // units.
+        // Moved by item 4882 (`get_damage@00644130:405`–`:407`: the height
+        // step reads each side's stored `+0xc`, not the tile): who=2's
+        // tower `2/2014` (type 440, stored z 130 on ground 98) lands its
+        // arrow on the Supply Wagon `1/181` (TI 63, land, z 35) on 11991.
+        // Units record 181 on 11992: `damage` ours 97 -> 98, theirs 98
+        // (run1846's ranges, 11985..12000: 0 differ). Units 11,992 ->
+        // 12,001. Whole.
         moved: Some(Score {
             states: 12001,
-            agreed: [
-                11992, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001,
-            ],
-            first: &[("units", (11992, Some(1854292292), 930431301))],
+            agreed: [12001; 12],
+            first: &[],
             over: None,
         }),
     }),
