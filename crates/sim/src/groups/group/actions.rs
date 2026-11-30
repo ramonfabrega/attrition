@@ -92,17 +92,10 @@ impl Sim {
         ty: usize,
         pos: QueuePos,
     ) -> Option<usize> {
-        let p = std::env::var_os("RON_PROBE_4896").is_some();
-        if p {
-            eprintln!("P4896 AB f{} who {} ty {ty} {:?} at {at:?} on_map {} list {:?}", self.frame, g.who, self.tables.build_types[ty].ident, self.group_is_on_map(g), g.list);
-        }
         if !self.group_is_on_map(g) || !g.list.iter().any(|&u| self.units[u].alive()) {
             return None;
         }
         let tree = self.tables.build_types[ty].tree?;
-        if p {
-            eprintln!("P4896 AB avail {}", self.type_avail(g.who, tree));
-        }
         if self.type_avail(g.who, tree) != crate::tech::AVAILABLE {
             return None;
         }
@@ -111,11 +104,7 @@ impl Sim {
         // or Woodcutter's Camp on a refused tile moves to the first spiral
         // tile the same test clears (item 4498).
         let at = self.snap_center_placed(ty, at, Some(g.who));
-        let r = self.place_building(g.who, ty, at);
-        if p {
-            eprintln!("P4896 AB snapped {at:?} placed {r:?}");
-        }
-        let b = r.ok()?;
+        let b = self.place_building(g.who, ty, at).ok()?;
         self.group_action_swarm_around(g, b, pos, Body::Build(b), true);
         Some(b)
     }
