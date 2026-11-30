@@ -12579,13 +12579,14 @@ pub(crate) mod tests {
 
     /// One citizen's adds, each with the page its run poked (item 4339).
     type PageAdds = Vec<(i32, Button)>;
+    /// One standard add with its cell: (option, type, `disable`, grid).
+    type CellAdd = (i32, i32, i32, (i32, i32));
 
     /// **The standard adds with their cells** (item 4887): the rows of
     /// `RON_PAGES_STANDARD_DIR` (default `~/ron-data/pages-standard`) on
     /// the standard panel (page −1), each `(option, type, disable, grid)`
     /// sorted, its spells aside, keyed by (frame, slot, object).
-    fn standard_cells_on_disk()
-    -> std::collections::BTreeMap<(i64, i32, i32), Vec<(i32, i32, i32, (i32, i32))>> {
+    fn standard_cells_on_disk() -> std::collections::BTreeMap<(i64, i32, i32), Vec<CellAdd>> {
         let dir = std::env::var_os("RON_PAGES_STANDARD_DIR")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| {
