@@ -52,8 +52,34 @@ pub(crate) const MESA: Declared = Declared {
 /// **The game's score on state, as found** (item 4905): `None` until the
 /// original has played the file. Pinned once and never re-pinned in place;
 /// a fix moves [`MESA_MOVED`].
+///
+/// run1915, as found 2026-11-30 on `f743ba38b`'s tree: 3 lines whole
+/// (walls, ammo, deaths); units 13,232 of 24,001, first 13232; builds
+/// 13,232, first 13232; groups 15,772, first 15772; guys 13,234, first
+/// 13234; leaders 15,776, first 15776; cities 15,976, first 15976; items
+/// 19,303, first 16538; goods 22,297, first 17696; world 13,258, first
+/// 13254. The game's first parting on state is 13232, units and builds,
+/// beside 15754 by draws (item 3943). Our walk holds no `game_over`.
 #[cfg(test)]
-pub(crate) const MESA_FOUND: Option<crate::diff::held_out::Score> = None;
+pub(crate) const MESA_FOUND: Option<crate::diff::held_out::Score> =
+    Some(crate::diff::held_out::Score {
+        states: 24001,
+        agreed: [
+            13232, 13232, 24001, 24001, 24001, 15772, 13234, 15776, 15976, 19303, 22297, 13258,
+        ],
+        first: &[
+            ("units", (13232, Some(3625317356), 2667574251)),
+            ("builds", (13232, Some(2590257120), 2533634016)),
+            ("groups", (15772, Some(1601277856), 955224023)),
+            ("guys", (13234, Some(4287177057), 1492721250)),
+            ("leaders", (15776, Some(2674934619), 359416409)),
+            ("cities", (15976, Some(938678216), 945887180)),
+            ("items", (16538, Some(2157321772), 2168856110)),
+            ("goods", (17696, Some(173430555), 179197725)),
+            ("world", (13254, Some(567683973), 1305750363)),
+        ],
+        over: None,
+    });
 
 /// The second column a later fix moves; `None` while the found one stands.
 #[cfg(test)]
