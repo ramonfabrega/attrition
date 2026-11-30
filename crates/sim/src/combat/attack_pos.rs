@@ -174,10 +174,39 @@ impl crate::Sim {
         from: Pos,
         site: &'static str,
     ) -> Option<Pos> {
+        if let Some(p) = self.attack_pos_delegate(u) {
+            return self.find_attack_pos(p, target, from, site);
+        }
         let held = std::mem::replace(&mut self.units[u].auto_transport, false);
         let spot = self.find_attack_pos_grounded(u, target, from, site);
         self.units[u].auto_transport |= held;
         spot
+    }
+
+    /// **A boat asks for its first passenger** (`Unit::find_attack_pos@
+    /// 00601280:63`–`:69`, `6012ce`–`601304`; item 4872, `docs/COMBAT.md`
+    /// §17.10): the function's first statement tests the asker's `+0x28`
+    /// short — a carrier's first passenger, `units[this+0x3e][this+0x28]`
+    /// — non-negative and its type's domain (`+0x218`) **sea** (1), and
+    /// then tail-calls itself on that passenger with every argument
+    /// unchanged, `from` included: the spot, the draws and the return are
+    /// the passenger's. Nothing of the boat is read. The first passenger
+    /// is the lowest-numbered living unit inside, as
+    /// [`Sim::boat_same_damage`] takes it.
+    ///
+    /// Row 88's Transport Barge `1/237` (TI 320, sea) on 7235 chases the
+    /// Citizen `2/251` (TI 50, land) from beyond `(range + 8)` tiles:
+    /// theirs' `check_target_path` pushes the passenger's spot (21336,
+    /// 9672) with `ACTION` clear and `do_move` plans eight nodes (path 14
+    /// → 22); this crate asked the boat's own far sweep, which a sea
+    /// asker's region refuses on land, and left the push to `do_attack`'s
+    /// barge arm, unplanned.
+    pub(crate) fn attack_pos_delegate(&self, u: usize) -> Option<usize> {
+        if self.profile(Obj::Unit(u)).domain != Domain::Sea {
+            return None;
+        }
+        (0..self.units.len())
+            .find(|&i| self.units[i].alive() && self.units[i].inside_unit == Some(u))
     }
 
     /// [`Self::find_attack_pos`] with the asker's `0x800000` held clear.
@@ -190,9 +219,6 @@ impl crate::Sim {
     ) -> Option<Pos> {
         let me = Obj::Unit(u);
         let p = self.profile(me);
-        // SEAM (`601304`): a unit inside a carrier tail-calls the
-        // carrier's own `find_attack_pos`. Nothing here rides in one.
-        //
         // **The bombard flag, `local_24`** (`601359`-`60139d`, item 1937):
         // `is_siege && unit_masks & 0x40000 && target->is_build` — a
         // computer's siege engine asking for a spot against a building.
@@ -318,6 +344,11 @@ impl crate::Sim {
     /// footprint (`602c24`) and its domain returns; such an attack walks at
     /// the target's point here.
     pub(crate) fn attack_pos_refused(&mut self, u: usize, target: Obj) -> bool {
+        // The boat's answer is its first passenger's
+        // ([`Sim::attack_pos_delegate`]), the refusal with it.
+        if let Some(p) = self.attack_pos_delegate(u) {
+            return self.attack_pos_refused(p, target);
+        }
         match target {
             Obj::Building(_) => {
                 self.guard_activity(u).is_some()
