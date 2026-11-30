@@ -544,18 +544,12 @@ impl Sim {
         // a pack cast (`is_packing`) has that order lifted off the list,
         // the rest cleared, and the cast put back
         // ([`Self::clear_keeping_pack`]).
-        if std::env::var("RON_PROBE_4874").is_ok() && self.frame == 8940 {
-            eprintln!("PROBE4874 preclear list{:?} facing{} orders{:?}", g.list, self.group_facing(g), g.list.iter().map(|&u| self.units[u].orders.iter().map(|o| format!("{:?}", o)).collect::<Vec<_>>()).collect::<Vec<_>>());
-        }
         if queue == QueuePos::New {
             for (&u, p) in g.list.iter().zip(&plan) {
                 if *p == Member::Move && !self.clear_keeping_pack(u) {
                     self.clear_orders(u);
                 }
             }
-        }
-        if std::env::var("RON_PROBE_4874").is_ok() && self.frame == 8940 {
-            eprintln!("PROBE4874 postclear facing{}", self.group_facing(g));
         }
 
         // §6.4: the slot table. `facing` is the group's own mirror flag, and

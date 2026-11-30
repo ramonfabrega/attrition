@@ -1127,9 +1127,6 @@ impl Sim {
     /// here only for the flag.
     pub(crate) fn toggle_leader_facing(&mut self, u: usize) {
         let Some(g) = self.group_of(u) else { return };
-        if std::env::var("RON_PROBE_4874").is_ok() && self.frame == 8940 {
-            eprintln!("PROBE4874 toggle u{} leader{} bt{}", u, self.is_group_leader(u, &g), std::backtrace::Backtrace::force_capture());
-        }
         if self.is_group_leader(u, &g)
             && let Some(st) = self.facing_record_mut(&g)
         {
@@ -1158,9 +1155,6 @@ impl Sim {
             self.units[u].movement.heading.0.wrapping_sub(order_angle.0),
         ));
         let f = order_facing != turned;
-        if std::env::var("RON_PROBE_4874").is_ok() && self.frame == 8940 {
-            eprintln!("PROBE4874 handback u{} order_facing{} turned{} heading{} oangle{} group{:?} leader{:?} bt{}", u, order_facing, turned, self.units[u].movement.heading.0, order_angle.0, self.group_of(u).map(|g| g.list.clone()), self.group_of(u).map(|g| self.is_group_leader(u, &g)), std::backtrace::Backtrace::force_capture());
-        }
         // `5e3087`/`5e308d`: `unit_masks & 2` takes it, leader or not.
         self.units[u].movement.mirror = f;
         let Some(g) = self.group_of(u) else { return };
