@@ -5283,6 +5283,101 @@ fn a_boat_represents_its_rider_in_a_mixed_move_but_an_army_keeps_its_group() {
     assert_eq!(sim.orders.last_group[0], ship_slot);
 }
 
+/// `action_move_near`'s pass 2 (item 4880, the ledger's A-4): a warship and
+/// a loaded transport ordered together fill only pass 1's B, so onto land
+/// the split is redone on the transport flag (`+0x2b4 & 0x10`): the
+/// transport alone is A, pushed first, and the warship B, pushed last. Onto
+/// an ocean tile the group is not split.
+#[test]
+fn a_transport_and_a_warship_ordered_onto_land_split_on_the_transport_flag() {
+    let mut sim = sim();
+    let land = fighter(&mut sim);
+    let mut sea_type = sim.tables.unit_types[land].clone();
+    sea_type.combat.domain = Domain::Sea;
+    sea_type.kind.domain = Domain::Sea;
+    let warship = sim.add_unit_type(sea_type.clone());
+    sea_type.cols.unit_flags |= crate::ai::ai_load::uflags::FLAG_TRANSPORT;
+    let transport_type = sim.add_unit_type(sea_type);
+    let pos = Pos::new(6000, 6000);
+    let rider = spawn(&mut sim, 0, land, pos);
+    let ship = spawn(&mut sim, 0, warship, pos);
+    let barge = spawn(&mut sim, 0, transport_type, pos);
+    sim.board(rider, barge);
+    let to = Pos::new(7200, 7200);
+    let mut ocean = sim.clone();
+    ocean
+        .world
+        .set_tile_mask(to.tile(), crate::world::tile::SURFACE_OCEAN);
+
+    for (s, onto_land) in [(&mut sim, true), (&mut ocean, false)] {
+        let mut g = group_of(0, &[ship, barge]);
+        assert!(s.push_group(&mut g, true));
+        let parent = s.units[ship].group_ptr;
+        s.group_action_move_to(
+            &g,
+            to,
+            QueuePos::New,
+            false,
+            Angle(0),
+            MoveKind::MoveTo,
+            true,
+        );
+        let (ship_slot, barge_slot) = (s.units[ship].group_ptr, s.units[barge].group_ptr);
+        if onto_land {
+            assert_ne!(ship_slot, barge_slot);
+            assert_eq!(
+                s.pool_list(0, barge_slot.unwrap()),
+                vec![s.units[barge].index]
+            );
+            assert_eq!(
+                s.pool_list(0, ship_slot.unwrap()),
+                vec![s.units[ship].index]
+            );
+            assert_eq!(s.orders.last_group[0], ship_slot.unwrap());
+        } else {
+            assert_eq!(ship_slot, parent);
+            assert_eq!(barge_slot, parent);
+        }
+    }
+}
+
+/// Pass 1's B is pushed under the parent's `who`, whatever its first
+/// member's owner (listing `704ccd`): a land figure and player 1's boat
+/// carrying player 0's rider leave B in player 0's pool.
+#[test]
+fn the_carriers_half_is_pushed_under_the_parent_s_player() {
+    let mut sim = sim();
+    let land = fighter(&mut sim);
+    let mut sea_type = sim.tables.unit_types[land].clone();
+    sea_type.combat.domain = Domain::Sea;
+    sea_type.kind.domain = Domain::Sea;
+    let sea = sim.add_unit_type(sea_type);
+    let pos = Pos::new(6000, 6000);
+    let walker = spawn(&mut sim, 0, land, pos);
+    let rider = spawn(&mut sim, 0, land, pos);
+    let boat = spawn(&mut sim, 1, sea, pos);
+    sim.board(rider, boat);
+    let last_1 = sim.orders.last_group[1];
+    let mut g = group_of(0, &[walker, rider]);
+    assert!(sim.push_group(&mut g, true));
+    let foot = sim.units[walker].group_ptr;
+    sim.group_action_move_to(
+        &g,
+        Pos::new(7200, 7200),
+        QueuePos::New,
+        false,
+        Angle(0),
+        MoveKind::MoveTo,
+        true,
+    );
+    assert_ne!(sim.units[walker].group_ptr, foot);
+    assert_ne!(
+        sim.orders.last_group[0],
+        sim.units[walker].group_ptr.unwrap()
+    );
+    assert_eq!(sim.orders.last_group[1], last_1);
+}
+
 /// A friendly city of `owner` at `pos`, as `city_near` finds it.
 fn push_city(s: &mut Sim, owner: Player, pos: Pos) -> usize {
     let bldg = s.add_building(owner, pos, 4);

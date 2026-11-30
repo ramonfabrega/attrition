@@ -150,7 +150,25 @@ pub fn group_move_to(
 ) -> usize {
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
+    // `Group::add@00714350`'s first-kind gate (`:61`–`:67`): the first
+    // object `process_group` keeps fixes the group's kind (`+0x49`), and an
+    // object of the other kind is dropped. A group of buildings takes the
+    // push, and `action_move_near`'s body is the units arm alone, so the
+    // move acts on nothing.
+    let mut buildings = Vec::new();
     for &o in objects {
+        if o >= sim::units::unit::BUILD_BASE {
+            if g.list.is_empty()
+                && let Some(b) = built.sim.building_by_o(player, o)
+                && !buildings.contains(&b)
+            {
+                buildings.push(b);
+            }
+            continue;
+        }
+        if !buildings.is_empty() {
+            continue;
+        }
         let unit = built
             .units
             .iter()
@@ -160,6 +178,13 @@ pub fn group_move_to(
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
+    }
+    if !buildings.is_empty() {
+        built
+            .sim
+            .command()
+            .push_command_buildings(player, &buildings);
+        return 0;
     }
     if g.list.is_empty() || !built.sim.command().push_group(&mut g, true) {
         return 0;
@@ -1621,8 +1646,10 @@ impl Stream {
                 {
                     let player = *who as sim::Player;
                     if objects.is_empty() {
+                        // The short form re-adds only what passes the uid
+                        // test; that list is the group the next command reads.
                         let last = self.received[slot].clone();
-                        built
+                        self.selection[slot] = built
                             .sim
                             .command()
                             .process_group_play_repeat(player, play, &last);
@@ -2003,6 +2030,75 @@ mod tests {
     /// `pause(0)`; the next package after it is on a later frame. The shape
     /// [`crate::recgame::minted_packages`] admits. Pinned as [`PAUSES_HELD`]:
     /// (pairs, packages issued between them).
+    fn bare_built(sim: sim::Sim) -> Built {
+        Built {
+            gaia_reseat_skip: None,
+            correction_audit: None,
+            sim,
+            units: vec![],
+            builds: vec![],
+            region_map: vec![],
+            notes: vec![],
+            frame_seeds: vec![],
+            rng_frames: vec![],
+            frame_guys: vec![],
+            frame_sites: vec![],
+            type_index: vec![],
+            unit_type_names: Vec::new(),
+            unit_tree: vec![],
+            staged: None,
+        }
+    }
+
+    /// `Group::add@00714350`'s first-kind gate (item 4880, the ledger's
+    /// A-4): the first object the selection keeps fixes the group's kind.
+    /// A move on a selection led by a building pushes that building group
+    /// and moves nothing; led by a unit, the building is dropped.
+    #[test]
+    fn a_move_on_a_selection_led_by_a_building_moves_no_unit() {
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(60, 60), 2);
+        let mut unit = sim::Unit::new(0, 10, sim::Pos::new(14000, 31200), 50);
+        unit.on_map = true;
+        let unit = sim.setup().add_unit(unit);
+        let b = sim.setup().add_building(0, sim::Pos::new(12000, 31200), 4);
+        let (uo, bo) = (sim.units[unit].index, sim.buildings[b].index);
+        assert!(bo >= sim::units::unit::BUILD_BASE);
+        let to = sim::Pos::new(15360, 31200);
+        for (objects, moved) in [([bo, uo], 0), ([uo, bo], 1)] {
+            let mut built = bare_built(sim.clone());
+            let n = group_move_to(&mut built, 0, &objects, to, 0, false, 0, 1);
+            assert_eq!(n, moved, "{objects:?}");
+            assert_eq!(built.sim.units[unit].orders.is_empty(), moved == 0);
+        }
+    }
+
+    /// `process_group`'s short form re-adds an object only when its uid
+    /// passes the listing's test (`94a2f8`–`94a306`, `movswl` against
+    /// `movzwl`): a uid of `0x8000` or more never does, and the selection
+    /// the next command reads is the re-added list (item 4880, the
+    /// ledger's A-4).
+    #[test]
+    fn the_short_form_drops_a_uid_from_0x8000_up() {
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(60, 60), 2);
+        let mut handles = Vec::new();
+        for uid in [0x7fff_u16, 0x8000] {
+            let mut unit = sim::Unit::new(0, 10, sim::Pos::new(14000, 31200), 50);
+            unit.on_map = true;
+            let u = sim.setup().add_unit(unit);
+            sim.units[u].uid = uid;
+            handles.push(u);
+        }
+        let objects: Vec<i16> = handles.iter().map(|&u| sim.units[u].index).collect();
+        let mut built = bare_built(sim);
+        let received = built.sim.command().process_group_play(0, 0, &objects);
+        assert_eq!(received.len(), 2);
+        let kept = built
+            .sim
+            .command()
+            .process_group_play_repeat(0, 0, &received);
+        assert_eq!(kept, vec![objects[0]]);
+    }
+
     #[test]
     fn every_recorded_pause_holds_its_frame() {
         let files = crate::recgame::tests::recordings_on_disk();
