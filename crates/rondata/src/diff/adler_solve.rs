@@ -432,36 +432,100 @@ pub(in crate::diff) fn line_index(name: &str) -> Option<usize> {
 }
 
 /// **The walk**: `built` under `stream` to our state `at` (the hook's
-/// frame `at − 1`, [`super::checksum_frames`]' pairing), and line `i`
-/// solved there against the hook's sum, with ours' state before. `None`
-/// where the hook holds no set on that frame or the pieces are missing.
+/// frame `at − 1`, [`super::checksum_frames`]' pairing), and each line of
+/// `lines` there: ours' line one state before, ours' line on `at`, and the
+/// hook's sum. `None` where the hook holds no set on that frame or the
+/// pieces are missing.
 pub(in crate::diff) fn walk(
     mut built: super::Built,
     mut stream: crate::input::Stream,
     trace: &[crate::trace::checksums::Set],
-    i: usize,
+    lines: &[usize],
     at: i64,
-) -> Option<Solve> {
+) -> Option<Vec<(Line, Line, u32)>> {
     let pieces = super::checksum_lines::packets::Pieces::read()?;
     let first = crate::trace::checksums::per_frame(trace);
-    let theirs = first.get(&(at - 1))?.lines[i];
-    let mut before = None;
+    let theirs = first.get(&(at - 1))?;
+    let mut before = Vec::new();
     while built.sim.frame <= at {
         let f = built.sim.frame;
         if f == at - 1 {
-            before = Some(our_line(&built.sim, &pieces, i));
+            before = lines
+                .iter()
+                .map(|&i| our_line(&built.sim, &pieces, i))
+                .collect();
         }
         if f == at {
-            return Some(solve(
-                before.as_ref(),
-                &our_line(&built.sim, &pieces, i),
-                theirs,
-            ));
+            return Some(
+                lines
+                    .iter()
+                    .zip(before)
+                    .map(|(&i, b)| (b, our_line(&built.sim, &pieces, i), theirs.lines[i]))
+                    .collect(),
+            );
         }
         stream.apply(f as i32, &mut built);
         built.tick();
     }
     None
+}
+
+/// One record [`joint`] places: its key, where its ranges in the inner
+/// line start there and in the outer line, and the change's first moment
+/// inside it, `Σ rᵢ·dᵢ` mod 65521 as the signed residue (`rᵢ` the byte's
+/// offset from the record's start in the inner line).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Placed {
+    pub key: Key,
+    pub inner_at: usize,
+    pub outer_at: usize,
+    pub moment: i64,
+}
+
+/// **The joint solve**: two lines one of which (`inner`, the guys line)
+/// is a run of each record's ranges inside the other (`outer`, the units
+/// line), parted with the same `Δa`. Where theirs differs inside one
+/// record's run alone, by the same bytes in both and with both lengths
+/// kept, `Δb_outer − Δb_inner = (n_outer − n_inner − shift)·Δa`, `shift`
+/// the run's offset from the inner line to the outer: the records that
+/// satisfy it. `None` where the two `Δa` differ, or are 0.
+pub fn joint(outer: &Line, t_outer: u32, inner: &Line, t_inner: u32) -> Option<Vec<Placed>> {
+    let (so, si) = (solve(None, outer, t_outer), solve(None, inner, t_inner));
+    if so.da != si.da || so.da == 0 {
+        return None;
+    }
+    let (no, ni) = (outer.bytes() as i64, inner.bytes() as i64);
+    let rhs = (so.db - si.db).rem_euclid(M);
+    let mut starts_o: Vec<(Key, usize, &[Range])> = Vec::new();
+    let mut pos = 0;
+    let ro = records(outer);
+    for (k, v) in &ro {
+        starts_o.push((*k, pos, v));
+        pos += v.iter().map(|r| r.bytes.len()).sum::<usize>();
+    }
+    let mut out = Vec::new();
+    let mut pi = 0usize;
+    for (k, v) in records(inner) {
+        let len: usize = v.iter().map(|r| r.bytes.len()).sum();
+        if let Some((_, po, w)) = starts_o.iter().find(|(ko, ..)| *ko == k)
+            && let Some(j) =
+                (0..=w.len().saturating_sub(v.len())).find(|&j| w[j..j + v.len()] == v[..])
+        {
+            let shift =
+                (po + w[..j].iter().map(|r| r.bytes.len()).sum::<usize>()) as i64 - pi as i64;
+            if ((no - ni - shift) * so.da).rem_euclid(M) == rhs {
+                let m = ((ni - pi as i64) * si.da - si.db).rem_euclid(M);
+                out.push(Placed {
+                    key: k,
+                    inner_at: pi,
+                    outer_at: (pi as i64 + shift) as usize,
+                    moment: if m > M / 2 { m - M } else { m },
+                });
+            }
+        }
+        pi += len;
+    }
+    Some(out)
 }
 
 #[cfg(test)]
@@ -614,5 +678,37 @@ mod tests {
         let other = with(ours(), 1, 0, 99).adler();
         let s = solve(Some(&before), &now, other);
         assert!(s.revert_fits.is_empty() && s.drop_fits.is_empty());
+    }
+
+    /// **The joint solve places the record**: the inner line is each
+    /// record's tail inside the outer; theirs moved two bytes of record
+    /// 1's tail in both, and only record 1 satisfies the shift; theirs
+    /// perturbed in the outer line alone places none.
+    #[test]
+    fn the_joint_solve_places_the_record_whose_run_both_lines_carry() {
+        let outer = ours();
+        let inner = line(vec![
+            range(0, "hp", &[100, 0]),
+            range(1, "hp", &[90, 0]),
+            range(2, "hp", &[80, 0]),
+        ]);
+        let theirs_o = with(with(outer.clone(), 3, 0, 80), 3, 1, 1);
+        let theirs_i = with(with(inner.clone(), 1, 0, 80), 1, 1, 1);
+        let placed = joint(&outer, theirs_o.adler(), &inner, theirs_i.adler()).unwrap();
+        assert_eq!(
+            placed.iter().map(|p| p.key).collect::<Vec<_>>(),
+            vec![(1, 0)]
+        );
+        // Δa = −10 + 1 = −9; the moment Σ r·d = 0·(−10) + 1·1 = 1.
+        assert_eq!(
+            (placed[0].inner_at, placed[0].outer_at, placed[0].moment),
+            (2, 6, 1)
+        );
+        let theirs_o = with(with(outer.clone(), 1, 0, 91), 1, 1, 1);
+        let p = joint(&outer, theirs_o.adler(), &inner, theirs_i.adler());
+        assert!(
+            p.as_ref().is_none_or(|v| v.iter().all(|p| p.key != (1, 0))),
+            "{p:?}"
+        );
     }
 }

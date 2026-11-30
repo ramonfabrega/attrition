@@ -572,20 +572,26 @@ pub(in crate::diff) mod tests {
     const RUN1662_TRACE: &str = "rontrace-run1662.log";
 
     /// **The Adler solve on the sample** (item 4899,
-    /// [`super::super::adler_solve`]): `RON_ADLER_SOLVE=<line>:<state>`
+    /// [`super::super::adler_solve`]): `RON_ADLER_SOLVE=<line>[,<line>]:<state>`
     /// walks the sample to our state `<state>` (run1662's hook frame
-    /// `<state> − 1`) and prints the line's solve; `tools/adler_solve.py`
-    /// runs it. Silent without the variable.
+    /// `<state> − 1`) and prints each line's solve, and for two lines the
+    /// joint solve with the first the outer (`units,guys`);
+    /// `tools/adler_solve.py` runs it. Silent without the variable.
     #[test]
     fn the_sample_s_line_solved_on_a_frame() {
+        use super::super::adler_solve as solve;
         let Some(arg) = std::env::var("RON_ADLER_SOLVE").ok() else {
             return;
         };
-        let (name, at) = arg
+        let (names, at) = arg
             .split_once(':')
             .and_then(|(n, f)| Some((n, f.parse::<i64>().ok()?)))
-            .expect("RON_ADLER_SOLVE=<line>:<state>");
-        let i = super::super::adler_solve::line_index(name).expect("one of the twelve state lines");
+            .expect("RON_ADLER_SOLVE=<line>[,<line>]:<state>");
+        let names: Vec<&str> = names.split(',').collect();
+        let lines: Vec<usize> = names
+            .iter()
+            .map(|n| solve::line_index(n).expect("one of the twelve state lines"))
+            .collect();
         let (Some(inst), Some(rcx)) = (install(), sample()) else {
             eprintln!("skipping: no install or no sample");
             return;
@@ -601,10 +607,29 @@ pub(in crate::diff) mod tests {
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(40);
-        let s = super::super::adler_solve::walk(built, stream, &trace, i, at)
+        let walked = solve::walk(built, stream, &trace, &lines, at)
             .expect("the hook holds the frame and the pieces read");
-        eprintln!("SOLVE {name} on state {at} (run1662 frame {})", at - 1);
-        eprint!("{}", s.report(cap));
+        for (name, (before, now, theirs)) in names.iter().zip(&walked) {
+            eprintln!("SOLVE {name} on state {at} (run1662 frame {})", at - 1);
+            eprint!("{}", solve::solve(Some(before), now, *theirs).report(cap));
+        }
+        if let [(_, outer, to), (_, inner, ti)] = &walked[..] {
+            let placed = solve::joint(outer, *to, inner, *ti);
+            eprintln!(
+                "SOLVE joint {} outer, {} inner: {placed:?}",
+                names[0], names[1]
+            );
+            for p in placed.iter().flatten() {
+                let mut off = p.inner_at;
+                for r in inner.ranges.iter().filter(|r| r.record == p.key.0) {
+                    eprintln!(
+                        "SOLVE   placed {:?} inner byte {off}: {} {:?}",
+                        p.key, r.field, r.bytes
+                    );
+                    off += r.bytes.len();
+                }
+            }
+        }
     }
 
     /// **The sample by state, parity's second game** (item 4359,

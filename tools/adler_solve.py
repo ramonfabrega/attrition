@@ -2,6 +2,7 @@
 """adler_solve.py — the sample's line solved against run1662's hook (item 4899).
 
     python3 tools/adler_solve.py units 20268
+    python3 tools/adler_solve.py units,guys 20268   # and the joint solve, units the outer
     python3 tools/adler_solve.py goods 20252 --cap 10 --install ~/code/fun/attrition/game
 
 The hook prints each line's Adler-32 alone; ours' bytes are known, and the
@@ -9,6 +10,10 @@ sum is linear in them, so theirs' `(Δa, Δb)` against ours names a one-byte
 or adjacent two-byte change, and a record ours added, moved or lost is
 checked by rebuilding the sum without it (`crates/rondata/src/diff/adler_solve.rs`,
 the probe of items 4889, 4893 and 4896 graduated on its third reach).
+
+Two lines, comma-separated, add the joint solve: the second a run of each
+record's ranges inside the first (the guys line inside the units line), both
+parted with the same `Δa`, names the record whose run carries the change.
 
 `<state>` is our state, `sim.frame`, which pairs with the hook's frame
 `<state> − 1` (`checksum_frames`' pairing) — the frame `SAMPLE_LINES`
@@ -32,8 +37,9 @@ TEST = 'diff::sample::tests::the_sample_s_line_solved_on_a_frame'
 
 def command(line, state):
     """The check.sh line and its environment additions."""
-    if line not in LINES:
-        raise SystemExit(f'{line}: not one of the twelve state lines {LINES}')
+    for one in line.split(','):
+        if one not in LINES:
+            raise SystemExit(f'{one}: not one of the twelve state lines {LINES}')
     return (['zsh', str(ROOT / 'tools/check.sh'), 'test', '--release', '-p', 'rondata', TEST,
              '--', '--exact', '--nocapture', '--test-threads', '1'],
             {'RON_ADLER_SOLVE': f'{line}:{state}'})
