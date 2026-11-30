@@ -246,8 +246,17 @@ impl Sim {
         }
 
         // Step 6: slots 1..10.
+        let probe = std::env::var("RON_DEBUG_MAKE")
+            .is_ok_and(|s| debug_make_wanted(&s, self.frame));
+        if probe {
+            eprintln!("PROBE f{} who={who} need={need} saving={saving} list={:?}", self.frame, self.ai.ai[w].make_list.list);
+        }
         for slot in 1..MAKE_SLOTS {
             let m = self.ai.ai[w].make_list.list[slot];
+            if probe && m.t >= 0 {
+                let sc = self.make_cost(who, m.t);
+                eprintln!("PROBE slot {slot} t={} val={} num={} city={} cost={sc:?} bucket={:?} canpay={}", m.t, m.val, m.num, m.city, self.economy.ledgers[w].bucket, self.can_pay_slot(who, &m));
+            }
             if m.t < 0 || m.val == 0 {
                 continue;
             }
@@ -304,6 +313,9 @@ impl Sim {
                 any_city_kind = true;
             }
             // The original ignores `make_this`'s answer here.
+            if probe {
+                eprintln!("PROBE buys slot {slot}");
+            }
             self.make_this(who, slot);
             let unc = self.expire_all(t, false);
             // The slot loop's expiry starts at the slot itself, not at zero.
