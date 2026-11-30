@@ -8119,7 +8119,8 @@ the tone map's white: 28,836 pixels by 3 or less across the still. One other row
 by item 4845 (`docs/journal/2026-11-29-item-4845.md`): the cells take the
 press, below. Amended by item 4864
 (`docs/journal/2026-11-29-item-4864.md`): the boxes take the original's
-predicates, below.*
+predicates, below. Amended by item 4868
+(`docs/journal/2026-11-29-item-4868.md`): the keymap's keys, below.*
 
 **Why.** The client has three compositions (DECISIONS 164 §3). The
 window and `--still` share one, `build` with the HUD's input. The rows
@@ -8146,6 +8147,7 @@ photograph, the rows' still and the window's]`.
 | 3. the minimap laid for a `--still` with a HUD (`lay_minimap`) | 283,379 | **826,705** | 619, 1,215 |
 | 4. the boxes the cells take off (item 4845) | **298,797** | 826,705 | 613, 1,215 |
 | the plain boxes off (measured, not built) | 367,470 | 832,665 | 597, 1,215 |
+| 5. the keymap's seven boxes off beside the cells (item 4868) | **367,470** | 832,665 | 597, 1,215 |
 | the photograph | | | 598, 1,212 |
 
 - *The fog.* `TerrainOut::render_fow` is skipped under `semaphore &
@@ -8232,6 +8234,39 @@ its order, so **the item stops there**. `RUN1814B_3295_WINDOW_HUD`:
 620; `_WORLD` 826,705 → 832,665, the line having reached past the mask.
 With no roster loaded (a script's bare layer), the rows stand.
 
+**The keymap's keys (item 4868).** The defaults are not in the profile.
+`KeyMap::close@007d5de0` fills every entry from static tables in the
+executable: `default_keys`, `default_modes` and `default_types`
+(`.rdata` `0002:169200`, `:171104` and `:167328`, 461 entries each).
+`KeyMap::load@007d39a0` then lays a profile entry's binding over one only
+where `load_entry@007d43d0` finds it. The shipped `playerprofile.xml`
+binds none. Key bit `0x10000` is shift, `0x20000` ctrl and `0x40000` alt
+(`get_key_string@007d5430`'s `VK_SHIFT`, `VK_CONTROL`, `VK_MENU`).
+`KeyMap::lookup@007d4780` takes the first entry, in the enum's order,
+whose key matches and whose type the selection passes: −1 any, −3 units,
+−4 buildings, or a type the selection holds.
+
+| entry | option | key | type | on the capital |
+|---|---|---|---|---|
+| 147 `OPTION_DISBAND` | `0xf` | Delete | −1 | disband |
+| 176 `OPTION_STANCE` | `0x11` | shift T | −3 | none: units only |
+| 193 `OPTION_INFINITE` | `0x40` | Q | −4 | infinite; 183 `LIBRARY_AGE` first for a Library |
+| 277..280 `OPTION_VILLAGE_GATHER_*` | `0x35`..`0x38` | F, W, M, A | `0x19e` | the four gathers |
+
+On the capital each earlier entry on F, W, M or A is a unit's (−3, −5,
+−6) or a Library's (W, 184). So A on the capital is the gather-all, not
+the menu's `A` row. `Input::keymapped` is that walk over these seven
+(`input::KEYMAP_DEFAULTS`), ahead of the menu's keys. The window sends
+Delete as `input::DELETE`. Q quits only with no building selected. Where
+the bar's cells are laid, `hud::keyed_boxes` takes the four gathers,
+`DISBAND`, `STANCE` and `INFINITE` off: drawn and pressed. With no cells
+(a script's layer) they stand. On run1814b's 3295 each key mints what its
+box mints, byte for byte (`frame::tests::the_cells_take_the_boxes_press_on_run1814b`).
+The original gives a city centre no stance, by key or by cell. So the
+capital's `STANCE` box goes with no way in, as theirs.
+`RUN1814B_3295_WINDOW_HUD`: 322,110 → **367,470**, the rows' still
+pixel for pixel, luma ×10 620 → 597 (the photograph 598).
+
 **The fog's plane reads the viewer once (item 4866).** In `Sim::observe_fog`,
 the arms that belong to the viewer are now read once a frame instead of on
 every cell: `who > 7`, `reveal_map`, `sees_every_unit` (a walk of every
@@ -8253,11 +8288,15 @@ arm (item 4845): its unit arm writes the object `find_target` returned,
 capture has pressed the cell.
 
 **Not established.**
-- The keymap's default keys for `OPTION_DISBAND`, `OPTION_STANCE`,
-  `OPTION_INFINITE` and the four `OPTION_VILLAGE_GATHER_*` (item 4864).
-  `playerprofile.xml` names them and binds nothing, and `KeyMap::load` is
-  not read. With those keys bound, the seven boxes could go.
-- The art's infinite button: its rectangle and picture are not read.
+- ~~The keymap's default keys for the seven orders (item 4864).~~ Read
+  and bound by item 4868, above.
+- The art's infinite button: its rectangle and picture are not read. Q
+  is its order's way in (item 4868).
+- That the Library test in `Input::keymapped` (Q, W) asks the type
+  itself. The original asks `get_graft(0x1b3)`, the tribe's graft
+  (item 4868).
+- That the user's own profile binds nothing over the defaults. A profile
+  the game has written is not read (item 4868).
 - Under `prefs & 2`, `bar_slots` does not lay the gathers, `DISBAND` or
   `STANCE` as cells.
 - Whether the fog's transition (`inc_fog_time`) differs on the window's

@@ -182,7 +182,10 @@ pub(crate) const RUN1814B_3294_HOIST: [usize; 6] = [677, 356, 545, 1182, 1309, 1
 /// button). Item 4864: 298,797 → 322,110 and 613 → 620, the menu's `A`
 /// and `S` rows only where the original's panel offers their types
 /// (312,774) and the plain panel's line off under the art's (322,110).
-pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [370_292, 367_470, 322_110, 598, 597, 620];
+/// Item 4868: 322,110 → 367,470 and 620 → 597, the rows' still pixel for
+/// pixel: the city's four gathers, `DISBAND`, `STANCE` and `INFINITE`
+/// off beside the cells, their orders the keymap's default keys.
+pub(crate) const RUN1814B_3295_WINDOW_HUD: [usize; 6] = [370_292, 367_470, 367_470, 598, 597, 597];
 
 /// **`RUN1814B_3295_WINDOW_WORLD`** (item 4844): the same over the rest of
 /// the frame: the world's pixels, and the minimap's map inside the frame's
@@ -1091,6 +1094,8 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
         .map(|b| b.key)
         .collect();
     assert_eq!(boxed, vec!['c'], "with no cells, the Citizen's row alone");
+    // Item 4868: `a` on the capital is now the keymap's gather-all, which
+    // orders too; `s` stays the menu's.
     for k in keys {
         assert!(
             fresh().event(frame, Event::Key(k), &boxes).is_some(),
@@ -1107,4 +1112,50 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
     assert!(hud::stance_button(&input, &scene, size).is_some());
     assert!(hud::infinite_button(&input, &scene, size).is_some());
     assert_eq!(hud::city_menu(&input, &scene, size).len(), 4);
+
+    // Item 4868: the keymap's defaults give the seven boxes' orders. Each
+    // box with no cells, then its key with the cells laid, byte for byte.
+    let centre = |r: crate::hud::Rect| (r.x + r.w / 2, r.y + r.h / 2);
+    let mut pairs: Vec<(crate::hud::Rect, char, bool)> = vec![
+        (
+            hud::disband_button(&input, &scene, size).unwrap(),
+            crate::input::DELETE,
+            false,
+        ),
+        (
+            hud::infinite_button(&input, &scene, size).unwrap(),
+            'q',
+            false,
+        ),
+    ];
+    for (b, k) in hud::city_menu(&input, &scene, size)
+        .into_iter()
+        .zip(['f', 'w', 'm', 'a'])
+    {
+        pairs.push((b.rect, k, false));
+    }
+    let mut minted = Vec::new();
+    for &(r, k, shift) in &pairs {
+        let by_box = press(&mut fresh(), &boxes, centre(r)).expect("the box orders");
+        let mut i = fresh();
+        i.mods.shift = shift;
+        let by_key = hud::event(&mut i, size, frame, Event::Key(k), &art).expect("the key orders");
+        assert_eq!(bytes(&by_key), bytes(&by_box), "{k:?}");
+        // Made to fail: with the cells laid, the box's pixel no longer
+        // gives its order.
+        assert_ne!(
+            press(&mut fresh(), &art, centre(r)).map(|o| bytes(&o)),
+            Some(bytes(&by_box)),
+            "{k:?}'s box stands beside the cells"
+        );
+        minted.push((k, by_key.2));
+    }
+    println!("keyed: {minted:?}");
+    // Shift and T is the units' (−3): on the capital it orders nothing,
+    // and the original gives a city centre no stance by key or cell.
+    let mut i = fresh();
+    i.mods.shift = true;
+    assert_eq!(hud::event(&mut i, size, frame, Event::Key('T'), &art), None);
+    let r = hud::stance_button(&input, &scene, size).unwrap();
+    assert_eq!(press(&mut fresh(), &art, centre(r)), None, "no stance box");
 }
