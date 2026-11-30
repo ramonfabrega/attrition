@@ -546,6 +546,28 @@ impl Sim {
                     self.army_normalize(who, a);
                 }
             }
+            // **The slot is one record, the army's** (item 4906,
+            // `docs/RECGAME.md` §9.5): `push_group` hands back slot `s`, and
+            // `Army::add_group` writes the army's number into that record.
+            // A `Pushed` entry on `s` is no seat from here, as
+            // `push_group_slot`'s army arm retires its own (item 4746). On
+            // the equal arm it lists the very members the army now holds:
+            // the repair file's who=1 Bowmen `1/24`–`1/26`, pushed onto
+            // slot 1 and joined to army 1 on 6079, left a second copy that
+            // the checksum printed once `WOUND_FRAME`'s push killed the
+            // army's three on 6920 — record 65 `num` 3, `stamp` 6079 where
+            // the original's reads `num` 0, `stamp` 6920.
+            if let Some(e) = self
+                .orders
+                .pushed
+                .iter()
+                .position(|x| x.who == who && x.state.pool == Some(s))
+            {
+                let x = &mut self.orders.pushed[e];
+                x.state.pool = None;
+                x.list.clear();
+                x.builds.clear();
+            }
             // `Army::add_group` writes the record's `army` back.
             self.ai.armies[w].list[slot].adopted = false;
             self.ai.armies[w].list[slot].group = if equal {
