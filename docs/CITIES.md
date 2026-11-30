@@ -321,6 +321,20 @@ where the dump prints it. **Not established**: whether an AI site
 (`produce_building`, `ai_sites`) is ever one the arm moves; none on file
 has parted on it.
 
+**The oil arm, built on the player's order (item 4896,
+`Sim::snap_center_placed`); diff-backed.** It runs ahead of the dock arm:
+the cell under the point (`div_3_table[v >> 8]`) carrying `0x800` snaps to
+its own centre (`cell·768 + 384`) unasked; else the first of
+`move_x/move_y[1..=8]` on the map, carrying `0x800` and
+`was_really_seen(2c + 1)` by `who`, does; else the point stays. The 2017
+sample's person orders an Oil Well at (23626, 24639) on 20251, a cell
+without oil; theirs stands it at (23424, 24192), the patch's cell to the
+north, and its terraform moves the oil's `z` 126 → 125 (the goods line,
+solved from the hook's Adler). **Not established**: the arm with no
+player — `was_really_seen(−1)` indexes the leader before the first, and
+`Sim::snap_to_oil` then takes a neighbour unseen; and whether an AI Oil
+Well site reaches a cell the arm moves.
+
 ## 2.3 The tile layer — `TData.mask` and `WData.flags`
 
 One `ushort` per tile (`World +0x138`) and one `WData` per cell (`+0x134`,
