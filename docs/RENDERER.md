@@ -8141,7 +8141,7 @@ the tone map's white: 28,836 pixels by 3 or less across the still. One other row
 *2026-11-29, Opus 5.5. The ledger: `docs/journal/2026-11-29-item-4844.md`.
 `client` (`main.rs`, `hud.rs`, `world.rs`); the rows
 `RUN1814B_3295_WINDOW_HUD` and `_WORLD`. No `crates/sim` change. Amended
-below by items 4845 to 4908, each its own journal.*
+below by items 4845 to 4910, each its own journal.*
 
 **Why.** Of the client's three compositions (DECISIONS 164 §3), the
 window and `--still` share `build` with the HUD's input; the rows from
@@ -8182,10 +8182,7 @@ photograph, the rows' still and the window's]`.
 
 **The stop.** With the plain boxes off, the HUD's mask equals the rows'
 still pixel for pixel. Every remaining difference on it is the plain
-HUD's boxes (item 4197). They are not taken off, because the art's cells
-take no press: `input` routes a press to the plain rectangles only, and
-no code reads `frame::bar_slots`' grid back from a click. So every order
-those boxes give would be lost to the mouse. Run1814b's packet gives the
+HUD's boxes (item 4197), kept while the art's cells took no press. Run1814b's packet gives the
 capital five cells (§6.13): rename (3, 0), train a Citizen (0, 0), the
 gather point (3, 3), the alarm (4, 0) and the upgrade, greyed (0, 3).
 Against the boxes drawn on 3295:
@@ -8277,7 +8274,7 @@ the menu's `A` row. `Input::keymapped` is that walk over these seven
 (`input::KEYMAP_DEFAULTS`), ahead of the menu's keys. The window sends
 Delete as `input::DELETE`. Q quits only with no building selected. Where
 the bar's cells are laid, `hud::keyed_boxes` takes the four gathers,
-`DISBAND`, `STANCE` and `INFINITE` off: drawn and pressed. With no cells
+`DISBAND`, `STANCE` and `INFINITE` off: drawn and pressed. With no art
 (a script's layer) they stand. On run1814b's 3295 each key mints what its
 box mints, byte for byte (`frame::tests::the_cells_take_the_boxes_press_on_run1814b`).
 Theirs gives a city centre no stance either, so its `STANCE` box goes.
@@ -8297,8 +8294,7 @@ boxes stand down. The menu's `F FARM` and
 the window lays no cells and the page's rows stand. Diffed against the
 original's adds with their grid on every held citizen
 (`HUD_STANDARD_CELLS`: 36 of 36 citizens whole, 396 of 396 cells,
-pinned as found at none; 396 of 396 routed). Made to fail: `REPAIR` at
-(2, 1) collides with the wonders' page and lays 0 of 36 whole.
+pinned as found at none; 396 of 396 routed).
 
 **A unit's panel (item 4890).** One unit selected alone takes
 `frame::selected_panel`'s unit arm (`unit_panel`); the plain line stands
@@ -8349,16 +8345,21 @@ order (`panels.py --group`); as found none. A Scout's spell, first, takes
 (0, 1) over a citizen's BUILD (4901a). Not built: past 16 members, a
 hotkey group's name, a building group.
 
+**A building's boxes (item 4910).** With the bar's art laid
+(`frame::bar_laid`), the keyed seven and `RENAME` stand down, a cell
+laid or not: `BuildOut::make_options@00629ed0` adds `RENAME` only
+for `is(VILLAGE)` but the Forbidden City, and no held building, unit or
+citizen gets the seven. `HUD_BUILDING_BOXES`: 314 of 314 buildings, 42
+of 42 adds (the centres' `RENAME`s); as found 42 whole, ours 638 (the
+Camp's `RENAME` and `DISBAND` among them).
+
 **The fog's plane reads the viewer once (item 4866).** `Sim::observe_fog`
-reads the viewer's arms (`who > 7`, `reveal_map`, `sees_every_unit`, the
-explore bit, the territory bonus, both ally masks) once a frame, not per
-cell; `was_seen`'s walk once per `(owner, region)`.
-`minimap::fog::tests::the_hoisted_plane_is_the_per_cell_loop_s` checks it
-against the old loop for every slot on frames 0 and 3294. A read 3,180 →
-50 µs, `CLOCK`'s p99 30 → 22 ms.
+reads the viewer's arms once a frame, `was_seen`'s walk once per
+`(owner, region)`; `minimap::fog::tests::the_hoisted_plane_is_the_per_cell_loop_s`
+checks it against the old loop on frames 0 and 3294. A read 3,180 → 50 µs.
 
 **Diff-backed**: the six rows above, against run1814b's photograph;
-`HUD_UNIT_CELLS` and `HUD_GROUP_CELLS`, against the original's adds.
+`HUD_UNIT_CELLS`, `HUD_GROUP_CELLS` and `HUD_BUILDING_BOXES`, against the original's adds.
 **Read alone**: a group's grid and `disable` merge; that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
 arm (item 4845): its unit arm writes the object `find_target` returned,
@@ -8367,8 +8368,8 @@ arm (item 4845): its unit arm writes the object `find_target` returned,
 capture has pressed the cell.
 
 **Not established.**
-- ~~The keymap's keys (4864), the plain line over a citizen's cells
-  (4887b), a group's panel (4901b).~~ Items 4868, 4890, 4908, above.
+- ~~The keymap's keys, the plain line over a citizen's cells, a group's
+  panel, the Camp's boxes.~~ Items 4868, 4890, 4908, 4910, above.
 - The art's infinite button: its rectangle and picture are not read. Q
   is its order's way in (item 4868).
 - That the Library test in `Input::keymapped` (Q, W) asks the type
@@ -8388,7 +8389,7 @@ capture has pressed the cell.
   run1893 on pool lane 2's other game (4903a).
 - A unit's panel against run1913's photograph (4903): not counted.
 - A spell's cell (the Scout's at (0, 1)), a sea or air unit's arm, a
-  building's but a city centre's (4901a, 4901c).
+  building's cells but a city centre's (4901a, 4901c).
 - Not built (item 4890): `draw_stat`'s second range under FLAGS `k`,
   cloak (4, 5), entrench (6), craft (9), decoy (11), airbase (12),
   infiltrated (14), supply (16, 17; siege) and attrition (18); `say_name`'s
