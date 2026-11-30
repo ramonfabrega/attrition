@@ -838,26 +838,16 @@ slides under the index and is not asked (run1857b). Record 87
 
 **A human builder's repair keeps its mark** (item 4859):
 `think_peasant@005f5760:112`–`:117` asks a human's `find_repair_spot`
-ahead of the `0x400` clear (`docs/ORDERS.md` §5.9). The Citizen `3/178`
-(TI 50, land) takes `MOVE_TO` (21240, 34728) and `REPAIR` on `3/2073`:
-`unit_masks` 10|1034, `orders.count` 0|2 → as theirs on 17679. The first
-parting 17679 → 18138 (builds, leaders, cities, world), draws 17749 →
-18144. *Diff-backed* by the lines, the draws and
-`a_human_builder_with_nothing_to_build_repairs_and_keeps_its_mark`.
+ahead of the `0x400` clear (`docs/ORDERS.md` §5.9): `3/178` repairs
+`3/2073` on 17679. First parting 17679 → 18138, draws 17749 → 18144.
+*Diff-backed*.
 [Repair](journal/2026-11-29-item-4859.md)
 
-**A captured camp steps off its own footprint** (item 4881): on 18783
-who=2 takes who=3's city 21, and `Wall::swap_team@00640c00` re-creates
-the Woodcutter `3/2090` (14976, 43584) through `Objects::init_build@0065d190`,
-which snaps with the owner while the old camp still stands. `blocked_site`
-refuses its own site and the spiral moves `2/2058` to (15360, 43968): 45
-tiles and 180 `Build::find_gather_tiles+0x10a` draws, as theirs. Ours kept
-the plain snap (73 tiles). Builds record 2058 `x` 15360|15360, `y`
-43968|43968, `gather_max` 4|4 on 18784; run1844 agrees through 19001. The
-first parting 18784 → 19558 (units, builds, guys, leaders), draws 18783 →
-19557. The harness's dumped buildings keep the plain snap
-(`Sim::stand_build`). *Diff-backed* by the lines, the draws and
-`a_swapped_camp_is_snapped_with_its_new_owner_off_its_own_footprint`.
+**A captured camp steps off its own footprint** (item 4881):
+`Objects::init_build@0065d190` snaps with the owner, and `Wall::swap_team`
+calls it while the old camp stands: the captured Woodcutter `2/2058`
+moves to (15360, 43968) on 18784, as theirs. First parting 18784 →
+19558, draws 18783 → 19557. *Diff-backed*.
 [Captured camp](journal/2026-11-30-item-4881.md)
 
 ## 8. The writer, our own file, and the original playing it (item 4058, 2026-11-10)
