@@ -1523,7 +1523,9 @@ impl Sim {
         Ok(self.init_build(who, ty, pos, false))
     }
 
-    /// `Objects::init_build` → `Build::init` → `Wall::init`: the building
+    /// `Build::init` → `Wall::init` at a final position, the plain snap:
+    /// [`Sim::init_build`] less `Objects::init_build`'s owner snap, and the
+    /// harness's door for a dumped building (item 4881). The building
     /// exists, placed and unstarted; its footprint is reserved, its
     /// construction time frozen, its hit points at the site's first frame,
     /// and — if it is not a city — its city chosen. `restore` is the
@@ -1531,7 +1533,7 @@ impl Sim {
     /// build particle and the `buildings_built` tally the original skips, it
     /// is the gate on [`Sim::farms_add`] (`Build::init` line 247), so a farm
     /// changing hands keeps the record it already had.
-    pub fn init_build(&mut self, who: Player, ty: usize, pos: Pos, restore: bool) -> usize {
+    pub fn stand_build(&mut self, who: Player, ty: usize, pos: Pos, restore: bool) -> usize {
         let pos = self.snap_center(ty, pos);
         let bt = self.tables.build_types[ty].clone();
         let capacity = crate::cities::build::queue_capacity(&self.tables.build_types, ty);

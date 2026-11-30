@@ -560,6 +560,53 @@ fn a_transferred_camp_keeps_its_tiles_in_order_when_the_old_site_closes() {
     assert!(!s.buildings[new].eject_pending);
 }
 
+/// **A captured camp steps off its own footprint** (item 4881,
+/// `docs/RECGAME.md` §7.1): `Wall::swap_team@00640c00` re-creates the
+/// building through `Objects::init_build@0065d190`, which snaps with the
+/// new owner while the old camp still stands, so `blocked_site` refuses
+/// the old centre and the spiral moves the new camp to its first clear
+/// tile. The 2017 sample's Woodcutter `3/2090`, at (14976, 43584), is
+/// `2/2058` at (15360, 43968) on 18784 in the original.
+#[test]
+fn a_swapped_camp_is_snapped_with_its_new_owner_off_its_own_footprint() {
+    use crate::cities::place::Blocked;
+    let mut s = sim();
+    // No town to belong to (`blocked_site` §2.6.4): the claim is the snap.
+    let mut c = bt(Ident::Woodcutter, 2, 2);
+    c.flags |= flags::NO_CITY;
+    let ty = s.add_build_type(c);
+    woods(&mut s);
+    for cy in 0..16 {
+        for cx in 0..16 {
+            s.world
+                .set_owner(Cell::new(cx, cy), Owner::Player(0), Owner::None);
+        }
+    }
+    // The ground inside a city's radius (`blocked_site`'s `OutsideRadius`).
+    for ty in 0..16 * TILES_PER_CELL {
+        for tx in 0..16 * TILES_PER_CELL {
+            s.world.set_tile_bits(Pos::new(tx, ty), tile::CITY_RADIUS);
+        }
+    }
+    let old = s.init_build(1, ty, tile_pos(5, 5), false);
+    // Stood: its footprint carries `OBJECT_BUILDING`, which any owner's
+    // `blocked_site` refuses.
+    s.activate(old, false, false);
+    let at = s.buildings[old].pos;
+    assert_ne!(
+        s.blocked_site(Some(0), ty, at, None),
+        Blocked::Clear,
+        "the old camp stands on its own site"
+    );
+    let want = s.snap_center_placed(ty, at, Some(0));
+    assert_ne!(want, at, "the spiral clears a tile off the footprint");
+    let new = s.swap_team(old, 0).unwrap();
+    assert_eq!(
+        s.buildings[new].pos, want,
+        "the new camp stands where the snap put it"
+    );
+}
+
 /// A building that walks no ground — a farm is flat — flags nothing.
 #[test]
 fn a_flat_building_s_close_flags_no_region() {

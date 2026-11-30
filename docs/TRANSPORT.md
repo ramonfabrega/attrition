@@ -1374,8 +1374,11 @@ and this section records what that established about the mechanic.
   `move_x/move_y`'s offsets 1–80 that clears. run249's Dock, asked at
   tile (53, 153), stands at (56, 155), offset 36. This crate has it as
   `Sim::snap_center_placed`, called from the harness's `add`.
-  `Sim::init_build` keeps the plain snap. The same arm for a player's
-  Woodcutter's Camp or Mine, and the oil types' cell snap, are not built.
+  ~~`Sim::init_build` keeps the plain snap. The same arm for a player's
+  Woodcutter's Camp or Mine, and the oil types' cell snap, are not built.~~
+  `Sim::init_build` snaps with the owner (item 4881, `docs/CITIES.md`
+  §2.2), the camp and mine arm with it (item 4498); the oil types' cell
+  snap is not built.
 
 **Not established.**
 - Whether `init_build`'s callers other than the console's `add` — the
