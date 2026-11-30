@@ -178,6 +178,18 @@ pub(crate) type ChapterParting = (i64, usize, usize, usize, String, String);
 /// on every frame, and the first frame it parts is returned (`None`: it
 /// holds to the last of `frames`). `None` on a machine without the
 /// capture.
+///
+/// **A frame's draws are whole only after the next frame's pump** (item
+/// 4897): an issuer line's call is walked by the turn pump after
+/// `do_frame` and before the next one's, so the draws it spends carry the
+/// earlier frame's tag in the trace, and [`Script::pump`] folds them into
+/// that frame's `frame_sites` entry. So each frame is compared after the
+/// pump that follows it, and the walk's last tick after one more pump,
+/// once every probe has read the state. Compared at the tick, chapter
+/// 65's `@attack` on 620 (the Hoplites `0/6`–`0/8` on the Tower `1/2007`,
+/// the leader's ring walk `Unit::find_attack_pos+0xea9 <
+/// Group::action_attack+0x41a` four times) read as ours 9 theirs 13 and
+/// held the chapter dump-seated, where [`walk_script`] holds it whole.
 pub(crate) fn walk_script_built_to(
     run: &str,
     stem: &str,
@@ -201,26 +213,33 @@ pub(crate) fn walk_script_built_to(
         .unwrap();
     built.sim.trace.trace_phases = true;
     let mut parted = None;
+    // The frame before `built.sim.frame`, made whole by the pump just run.
+    let hold = |built: &mut Built, parted: &mut Option<ChapterParting>| {
+        let before = built.sim.frame - 1;
+        let Some((at, ours)) = built.frame_sites.pop_if(|(at, _)| *at == before) else {
+            return;
+        };
+        let theirs = trace.labels(at);
+        if parted.is_none() && ours.len() != theirs.len() {
+            let i = (0..ours.len().max(theirs.len()))
+                .find(|&i| ours.get(i) != theirs.get(i))
+                .unwrap_or(0);
+            let name = |v: &[String]| v.get(i).cloned().unwrap_or_default();
+            *parted = Some((at, ours.len(), theirs.len(), i, name(&ours), name(&theirs)));
+        }
+    };
     for &f in frames {
         assert!(built.sim.frame <= f, "the frames ascend");
         while built.sim.frame < f {
             script.pump(built.sim.frame, &mut built);
+            hold(&mut built, &mut parted);
             script.stage(built.sim.frame, &mut built, &loaded);
             built.tick();
-            if let Some((at, ours)) = built.frame_sites.pop()
-                && parted.is_none()
-                && ours.len() != trace.labels(at).len()
-            {
-                let theirs = trace.labels(at);
-                let i = (0..ours.len().max(theirs.len()))
-                    .find(|&i| ours.get(i) != theirs.get(i))
-                    .unwrap_or(0);
-                let name = |v: &[String]| v.get(i).cloned().unwrap_or_default();
-                parted = Some((at, ours.len(), theirs.len(), i, name(&ours), name(&theirs)));
-            }
         }
         probe(f, &built);
     }
+    script.pump(built.sim.frame, &mut built);
+    hold(&mut built, &mut parted);
     Some(parted)
 }
 
