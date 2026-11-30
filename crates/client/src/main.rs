@@ -428,6 +428,11 @@ fn build(
         };
         // Item 4845: the boxes whose order the bar's cells take are not drawn.
         let cells = frame::bar_cells(world, input.player, &input.selection, screen);
+        // Item 4864: the art's selected panel, where the frame is drawn,
+        // writes a building's title; the plain panel then stands down.
+        let art_panel = frame::console_frame(world, input.player).is_some()
+            && frame::selected_panel(world, &input.selection)
+                .is_some_and(|panel| !panel.title.is_empty());
         hud::paint(
             &mut p,
             input,
@@ -438,6 +443,7 @@ fn build(
             &project,
             world.debug_lines,
             &cells,
+            art_panel,
         );
         // The placement's ghost (item 4695), under the cursor while a
         // build is armed.
