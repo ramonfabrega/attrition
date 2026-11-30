@@ -2497,6 +2497,11 @@ pub(in crate::diff) mod tests {
         let first = crate::trace::checksums::per_frame(&trace);
         let rec = crate::recgame::read(&rcx).unwrap();
         let (mut built, _) = sample_start(&inst, &rec);
+        for i in crate::input::input(&rec) {
+            if (at - 120..=at).contains(&(i.frame as i64)) {
+                eprintln!("P4896 INPUT f{} play {} who {}: {:?}", i.frame, i.play, i.who, i.cmd);
+            }
+        }
         let mut stream = crate::input::Stream::pump(&rec);
         let mut prev: Option<sim::checksum::Line> = None;
         type R = sim::checksum::Range;
@@ -2512,6 +2517,19 @@ pub(in crate::diff) mod tests {
                     line.bytes(),
                     line.ranges.len()
                 );
+                let g = built.sim.world.goods()[13];
+                eprintln!("P4896 good 13 f{f}: {:?} ty {} alive {}", g.pos, g.ty, g.alive);
+                eprintln!("P4896 buildings f{f}: {}", built.sim.buildings.len());
+                for (b, bd) in built.sim.buildings.iter().enumerate() {
+                    let (dx, dy) = ((bd.pos.x - g.pos.x).abs(), (bd.pos.y - g.pos.y).abs());
+                    if dx < 3000 && dy < 3000 {
+                        eprintln!(
+                            "P4896 B f{f} b {b} owner {} ty {:?} pos {:?} alive {} active {} hits {}",
+                            bd.owner, bd.ty.map(|r| built.sim.tables.build_types[r].ident.clone()),
+                            bd.pos, bd.alive, bd.active, bd.hits
+                        );
+                    }
+                }
                 if f == at {
                     let theirs = theirs.unwrap();
                     let old = prev.take().unwrap();
