@@ -720,6 +720,51 @@ fn a_trainer_joins_the_leader_s_list_on_activation_and_leaves_on_close() {
     assert_eq!(sim.ai.ai[0].mil_trainers, vec![ids.b, b3, free]);
 }
 
+/// **A trainer's set goes to the tail** (item 4893, `docs/RECGAME.md`
+/// §7.1): `Wall::set_type@00640da0` with `SET_TYPE_NORMAL` runs
+/// `decrement_stats`, whose active arm removes a military trainer from
+/// `mil_trainers`, and `increment_stats`, whose arm appends it again. The
+/// 2017 sample's person upgrades five Stables and two Siege Factories at
+/// the age it completes on 19962, and theirs' list holds them last on 19963.
+#[test]
+fn a_trainer_s_set_type_moves_it_to_the_tail_of_the_trainers() {
+    let (mut sim, ids) = barracks_sim(false);
+    let city = sim.buildings[ids.b].city;
+    let trainer = |sim: &mut Sim, x: i32| {
+        let b = sim.add_building(0, crate::Pos::new(x * 256, 4 * 256), 8);
+        sim.buildings[b].ty = Some(ids.brec);
+        sim.buildings[b].city = city;
+        sim.activate(b, false, true);
+        b
+    };
+    let b2 = trainer(&mut sim, 8);
+    let b3 = trainer(&mut sim, 12);
+    assert_eq!(sim.ai.ai[0].mil_trainers, vec![ids.b, b2, b3]);
+    let up = sim.add_build_type(crate::cities::build::BuildType {
+        ident: Ident::Barracks,
+        flags: MILITARY_TRAINER,
+        x_size: 2,
+        y_size: 2,
+        hits: 100,
+        ..crate::cities::build::BuildType::default()
+    });
+
+    // The head's set: out of its slot, onto the end.
+    sim.set_type(ids.b, up);
+    assert_eq!(sim.ai.ai[0].mil_trainers, vec![b2, b3, ids.b]);
+    sim.set_type(b2, up);
+    assert_eq!(sim.ai.ai[0].mil_trainers, vec![b3, ids.b, b2]);
+
+    // A site is on no list and `decrement_stats`' site arm touches none:
+    // its set files nothing.
+    let site = sim.add_building(0, crate::Pos::new(16 * 256, 4 * 256), 8);
+    sim.buildings[site].ty = Some(ids.brec);
+    sim.buildings[site].city = city;
+    sim.buildings[site].active = false;
+    sim.set_type(site, up);
+    assert_eq!(sim.ai.ai[0].mil_trainers, vec![b3, ids.b, b2]);
+}
+
 #[test]
 fn the_army_size_gate_draws_once_per_military_type_and_never_on_moderate() {
     for d in [0, 1, 2, 3, 4] {
