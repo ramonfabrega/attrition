@@ -127,10 +127,11 @@ fn queue_pos(queued: i32) -> QueuePos {
 /// `who` in the simulation (the original's group is then empty and
 /// `process_group` sets `group = -1`, so the move acts on nothing).
 ///
-/// SEAMS, each with what it leaves out: `form`/`width` are the −1 every
-/// army call passes and the only value an issuer line sends, so
-/// [`sim::Sim::group_action_move_to`]'s own `−1` is exact here and a packet
-/// with any other form is not modelled; `disembark` is 0; the
+/// `form` and `width` are the command's bytes, sign extended, which
+/// `CommandPackage::process_move_to@009497c0` hands to `action_move_near`
+/// whole (item 4904, `docs/RECGAME.md` §9.5): an issuer line sends −1, and
+/// a player's ground press the `drag_form`/`drag_form_mod` its last right
+/// press wrote. SEAMS, each with what it leaves out: `disembark` is 0; the
 /// `num = 0` replay of the previous selection is the caller's; and
 /// `UnitData::play` (`+0xb6`), which `process_group` sets to the issuing
 /// player on every member, is the caller's: [`Stream`]'s `group` arm and
@@ -148,6 +149,8 @@ pub fn group_move_to(
     set_angle: bool,
     angle: i32,
     orders: i32,
+    form: i32,
+    width: i32,
 ) -> usize {
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
@@ -199,7 +202,7 @@ pub fn group_move_to(
         4 => MoveKind::FleeTo,
         _ => MoveKind::MoveTo,
     };
-    built.sim.command().group_action_move_to(
+    built.sim.command().group_action_move_formed(
         &g,
         to,
         queue_pos(queued),
@@ -207,6 +210,8 @@ pub fn group_move_to(
         sim::movement::Angle(angle),
         kind,
         true,
+        form,
+        width,
     );
     g.list.len()
 }
@@ -1852,6 +1857,8 @@ impl Stream {
                 angle,
                 orders,
                 queued,
+                form,
+                width,
                 ..
             } => group_move_to(
                 built,
@@ -1862,6 +1869,8 @@ impl Stream {
                 *set_angle != 0,
                 *angle,
                 i32::from(*orders),
+                i32::from(*form),
+                i32::from(*width),
             ),
             Command::QueueUp { unit, num } => group_queue_up(built, it.who, &objects, *unit, *num),
             Command::Build {
@@ -2067,7 +2076,7 @@ mod tests {
         let to = sim::Pos::new(15360, 31200);
         for (objects, moved) in [([bo, uo], 0), ([uo, bo], 1)] {
             let mut built = bare_built(sim.clone());
-            let n = group_move_to(&mut built, 0, &objects, to, 0, false, 0, 1);
+            let n = group_move_to(&mut built, 0, &objects, to, 0, false, 0, 1, -1, -1);
             assert_eq!(n, moved, "{objects:?}");
             assert_eq!(built.sim.units[unit].orders.is_empty(), moved == 0);
         }

@@ -148,6 +148,24 @@ impl Command<'_> {
             .group_action_move_to(g, to, queue, set_angle, angle, kind, action)
     }
 
+    /// [`Sim::group_action_move_formed`] (`groups/group/actions.rs`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn group_action_move_formed(
+        &mut self,
+        g: &Group,
+        to: Pos,
+        queue: QueuePos,
+        set_angle: bool,
+        angle: Angle,
+        kind: MoveKind,
+        action: bool,
+        form: i32,
+        width: i32,
+    ) {
+        self.sim
+            .group_action_move_formed(g, to, queue, set_angle, angle, kind, action, form, width)
+    }
+
     /// [`Sim::group_action_patrol`] (`groups/group/actions.rs`).
     pub fn group_action_patrol(&mut self, g: &Group, to: Pos, queue: QueuePos) {
         self.sim.group_action_patrol(g, to, queue)
