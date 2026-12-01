@@ -3033,8 +3033,20 @@ line parts, and row 86 fires 681 from 4124. No whole row enters either. **The ke
 the ninth's walk, reverted; `pass-1201b/probe-ninth.log`): pivot piece 1900 node 4, 148 entries; gpiece 1900 anim 10
 start 12 (3 rounds), anim 11 start 12 (11), anim 12 start 13 (14) and anim 13 start 18 (7), node 0, row 66's; gpiece
 247 anim 12, start 4 node 1 (10) and start 9 node 0 (9), and gpiece 209 anim 12 start 23 node 0 (1), row 26's;
-gpiece 288 anim 12, start 1 node 1 (356) and start 4 node 2 (325), row 86's. They are item 4946's. Row 66 reads six lines whole, units and guys agreeing on 4,374 of 5,082 states. A
-landing on row 66 writes under this heading.
+gpiece 288 anim 12, start 1 node 1 (356) and start 4 node 2 (325), row 86's.
+
+**Built by item 4946.** Piece 1900 is the Carabineer (TI 190) in the India set. Its block is the default's line for
+line but the model and texture, and run1324c's packet stores its nine `AttachPos` rows as piece 139's, value for
+value, at scale 1.0, so it is `pivot::SAME_AS` 139 as 140 and 1899 are. The original's pivot arm on that packet
+answers all 4 × 92,416 cells and the node's 361 degrees as those rows do. Piece 247 is the Jet Fighter (TI 297,
+air), whose two guns are `launch::GUNS` rows, 48 under the figure. Piece 209 is the Leopard Tank (TI 259, land),
+with three `BAYS` rows. Piece 288 is the Submarine (TI 338, sea): its two tubes are the Attack Submarine's points at
+its own 0.85, 178 under the water. Each was fitted by `fit_bay.py` over 361 of 361 headings, on run1579's packet
+after `init_position` (247, 209) or on run1816's stored rows (288). **Row 66, 4326**: the unit is who=2's `2/75`,
+not who=1's (TI 230). Its `turret_angles[0]` and `des_turret_angles[0]` read ours 42,926,080 against theirs
+43,384,832; the bearing was taken from the hull's square, not from the saddle. Row 66 now has ten lines whole, with
+units and guys first parting on 4723 (5,081 of 5,082 states). Row 26's ammo moves 1684 → 2080, so its first parting
+is 1803's (§18.3). The fallback fires 736 rounds → 1, row 86's on 9756.
 
 ## 18.2 Row 46
 
