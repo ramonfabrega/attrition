@@ -133,6 +133,7 @@ impl Sim {
         };
         base + self.mods_of(self.owner_of(o) as usize).attack
             + self.citizen_attack(o)
+            + self.obsidian_archer_attack(o)
             + self.monarch_cav_attack(o)
             + family
     }
@@ -195,8 +196,8 @@ impl Sim {
     /// off this arm (`has_general` answered 17, the Citizen `1/17` 368
     /// units off), so the blow is 37 where this crate dealt 34.
     ///
-    /// SEAM: the override's other terms (Terra Cotta, the Obsidian Archers,
-    /// the Space Program's scale and the named generals') — the view
+    /// SEAM: the override's other terms (Terra Cotta, the Space Program's
+    /// scale and the named generals') — the view
     /// [`crate::combat::unit_attack_view`] holds them all, swept, unwired.
     pub(super) fn citizen_attack(&self, o: Obj) -> i32 {
         match o {
@@ -205,6 +206,33 @@ impl Sim {
             }
             _ => 0,
         }
+    }
+
+    /// **`UnitData::attack@006103c0`'s Obsidian arm** (item 4927,
+    /// `docs/RECGAME.md` §17.2), the term after the Citizen's: a unit whose
+    /// type `has_objmask(0x4000)` (`HORSE_ARCHER`) adds
+    /// `OBSIDIAN_ARCHERS_ATTACK × 10`, and one that `has_objmask(0x400)`
+    /// (`FOOT_ARCHER`) adds it again, each while its owner holds Obsidian
+    /// (`+0x6da7 & 4` or `+0x6dcf & 4`, `rare` or `rare_conquest` bit 26,
+    /// which [`Sim::has_rare`] unions). Only `attack_of` takes it: step 17's
+    /// direct `ObjectData::attack` call ([`Sim::object_attack`]) does not.
+    /// Row 58's player 1 takes Obsidian on 6807; on 6808 its Crossbowmen
+    /// `1/142` (attack 160 → 170) strike the human's `0/2006` for 21
+    /// sixteenths where 16 were dealt, `damage_frac` 0 → 5, theirs'.
+    pub(super) fn obsidian_archer_attack(&self, o: Obj) -> i32 {
+        let Obj::Unit(u) = o else {
+            return 0;
+        };
+        let Some(ty) = self.units[u].ty else {
+            return 0;
+        };
+        if !self.has_rare(self.units[u].owner, crate::economy::OBSIDIAN) {
+            return 0;
+        }
+        let masks = self.tables.unit_types[ty].combat.obj_masks;
+        let n =
+            i32::from(masks & mask::HORSE_ARCHER != 0) + i32::from(masks & mask::FOOT_ARCHER != 0);
+        n * self.tables.tuning.obsidian_archers_attack * 10
     }
 
     /// `ages × DUTCH_ATTACK_BONUS` for a unit of a Dutch kind, else 0

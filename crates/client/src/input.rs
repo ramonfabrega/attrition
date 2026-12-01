@@ -1913,7 +1913,7 @@ impl Roster {
             out.extend(
                 self.researched(sim, who, b)
                     .into_iter()
-                    .map(|(ty, disable)| Button {
+                    .map(|(ty, disable, _)| Button {
                         ty,
                         option: OPTION_RESEARCH,
                         disable,
@@ -2025,7 +2025,14 @@ impl Roster {
     /// `upgrade` arm 5 (and 8 at `avail` 1), the `avail < 2` arm 3, and a
     /// button is clear (0) only with no flag set, a type queued here at
     /// `avail` 2 or more; the governments and the Library's tail are 1.
-    fn researched(&self, sim: &sim::Sim, who: usize, b: usize) -> Vec<(i32, i32)> {
+    ///
+    /// Each with its pass (item 4926), the order the adds reach
+    /// `Options::add`: the loop runs its body three times (`local_c` 0, 1,
+    /// 2), and a type is added on the pass its flags name: 0 with none
+    /// (and a held government, which every pass adds and the first keeps),
+    /// 1 with the `upgrade` arm's alone, 2 with the `avail < 2` arm's (bit
+    /// 2); the Library's tail is 3. Within a pass, by type.
+    pub fn researched(&self, sim: &sim::Sim, who: usize, b: usize) -> Vec<(i32, i32, u8)> {
         let (tree, setup) = (&sim.tables.tech_tree, &sim.tables.setup);
         let Some(p) = sim.tech.get(who) else {
             return Vec::new();
@@ -2036,7 +2043,7 @@ impl Roster {
         for &(ti, t, show) in &self.techs {
             if tree.has_tech(setup, p, t) && tree.queue_here(b, t) {
                 if GOV_TYPES.contains(&ti) {
-                    out.push((ti, 1));
+                    out.push((ti, 1, 0));
                 }
                 continue;
             }
@@ -2062,12 +2069,19 @@ impl Roster {
                     continue;
                 }
             }
-            out.push((ti, i32::from(!(here && avail >= 2))));
+            let pass = match (here && avail >= 2, avail < 2) {
+                (true, _) => 0,
+                (false, false) => 1,
+                (false, true) => 2,
+            };
+            out.push((ti, i32::from(!(here && avail >= 2)), pass));
         }
+        // Stable: within a pass the loop's own order, by type.
+        out.sort_by_key(|&(_, _, pass)| pass);
         if self.library.is_some_and(|l| tree.is(b, l, false)) {
             for &(ti, ..) in &self.techs {
-                if ti < BASE_FINALTYPES && !out.iter().any(|&(x, _)| x == ti) {
-                    out.push((ti, 1));
+                if ti < BASE_FINALTYPES && !out.iter().any(|&(x, ..)| x == ti) {
+                    out.push((ti, 1, 3));
                 }
             }
         }
@@ -12810,6 +12824,144 @@ pub(crate) mod tests {
         }
         println!("HUD_BUILDING_BOXES {count:?}, as found {found:?}");
         assert_eq!(count, HUD_BUILDING_BOXES);
+    }
+
+    /// **`HUD_BUILDING_CELLS`** (item 4926, `docs/RENDERER.md` §6.28):
+    /// every building of every slot on our walk at each held packet's
+    /// frame (`~/ron-data/panels`, [`PANEL_UNHELD`] out), selected alone by
+    /// its owner, and the cells [`crate::frame::slots::selected`] lays
+    /// against the original's: its `Options::add`s in the order
+    /// `panels.py` caught them, merged on (option, type) as
+    /// `Options::add@0072c290` merges (the first cell, greyed where all
+    /// are), then placed as `setup_selected@008165b0`'s first loop places
+    /// them ([`crate::frame::slots::place`]). Each cell whole: option,
+    /// type, `disable` and grid. (buildings whose cells equal, buildings,
+    /// cells both, theirs, ours), and the Libraries' (equal, of).
+    ///
+    /// As found (the city arm alone): (246, 314, 210, 482, 210), the
+    /// Libraries (0, 32): each Library places five of its 35 adds, at
+    /// (0, 2), (1, 2), (2, 2), (4, 2) and the age's (1, 1), and ours laid
+    /// none. What stands apart: the Markets (26), the unfinished and the
+    /// trainers' arms (4901c). Made to fail: the research by type alone,
+    /// not by pass, (254, 314, 370, 482, 370), the Libraries (8, 32).
+    const HUD_BUILDING_CELLS: (usize, usize, usize, usize, usize) = (278, 314, 370, 482, 370);
+    const HUD_LIBRARY_CELLS: (usize, usize) = (32, 32);
+
+    #[test]
+    fn the_building_cells_of_the_packets_on_our_walk() {
+        use crate::frame::slots::{Slot, place, selected};
+        let dir = std::env::var_os("RON_PANELS_DIR")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::Path::new(&std::env::var_os("HOME").unwrap_or_default())
+                    .join("ron-data/panels")
+            });
+        let files = tsvs_in_tree(&dir).unwrap_or_default();
+        let Some(roster) = install_roster() else {
+            println!("skipping: no install");
+            return;
+        };
+        if files.is_empty() {
+            println!("skipping: no panels on disk (RON_PANELS_DIR, ~/ron-data/panels)");
+            return;
+        }
+        let root = std::env::var_os("RON_INSTALL")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| "../../game".into());
+        let art = crate::frame::slots::SlotArt::load(&root).expect("the slots' art");
+        let frame_of = |f: &str| -> i64 { f.rsplit('-').next().unwrap().parse().unwrap() };
+        type Adds = std::collections::BTreeMap<(i32, i32), (i32, Vec<Slot>)>;
+        let mut held: Vec<(i64, String, Adds)> = Vec::new();
+        for f in files {
+            let name = f.file_stem().unwrap().to_string_lossy().into_owned();
+            if PANEL_UNHELD.iter().any(|r| name.starts_with(r)) {
+                continue;
+            }
+            let mut adds = Adds::new();
+            for line in std::fs::read_to_string(&f).unwrap().lines() {
+                if line.starts_with('#') || line.is_empty() {
+                    continue;
+                }
+                let c: Vec<i32> = line
+                    .split('\t')
+                    .take(10)
+                    .map(|v| v.parse().expect("a panels.py row"))
+                    .collect();
+                assert!(c[4] != -1, "{name}: a run that did not return: {line}");
+                let e = adds.entry((c[1], c[2])).or_insert((c[3], Vec::new()));
+                let add = Slot {
+                    option: c[4],
+                    ty: c[7],
+                    disable: c[8],
+                    grid: (c[5], c[6]),
+                };
+                match e
+                    .1
+                    .iter_mut()
+                    .find(|s| (s.option, s.ty) == (add.option, add.ty))
+                {
+                    Some(s) => s.disable = s.disable.min(add.disable),
+                    None => e.1.push(add),
+                }
+            }
+            held.push((frame_of(&name), name, adds));
+        }
+        held.sort_by_key(|h| h.0);
+        let mut r = match lobby() {
+            Ok(r) => r,
+            Err(e) => {
+                println!("skipping: {e}");
+                return;
+            }
+        };
+        let orders = script::script();
+        let mut next = 0;
+        let mut count = (0, 0, 0, 0, 0);
+        let mut library = (0, 0);
+        for (frame, file, adds) in &held {
+            while r.frame() < *frame {
+                while next < orders.len() && i64::from(orders[next].0) == r.frame() {
+                    r.issue(&orders[next]);
+                    next += 1;
+                }
+                r.step();
+            }
+            let sim = r.sim();
+            for b in sim.buildings.iter().filter(|b| b.alive && b.health > 0) {
+                let (who, object) = (i32::from(b.owner), i32::from(b.index));
+                let ty =
+                    b.ty.map_or(-1, |t| t as i32 + rondata::load::BASE_BUILDTYPES);
+                let theirs = adds
+                    .get(&(who, object))
+                    .map(|(_, a)| place(a, art.cells))
+                    .unwrap_or_default();
+                let id = ObjId {
+                    who: b.owner,
+                    o: b.index,
+                };
+                let ours = selected(sim, &roster, &art, b.owner, &[id]);
+                count.1 += 1;
+                let whole = theirs == ours;
+                if whole {
+                    count.0 += 1;
+                }
+                count.2 += theirs.iter().filter(|s| ours.contains(s)).count();
+                count.3 += theirs.len();
+                count.4 += ours.len();
+                if ty == 0x1b3 {
+                    library.1 += 1;
+                    library.0 += usize::from(whole);
+                }
+                if !whole {
+                    println!(
+                        "CELLS {file} who {who} object {object} type {ty}: theirs {theirs:?}, ours {ours:?}"
+                    );
+                }
+            }
+        }
+        println!("HUD_BUILDING_CELLS {count:?}, the Libraries {library:?}");
+        assert_eq!(count, HUD_BUILDING_CELLS);
+        assert_eq!(library, HUD_LIBRARY_CELLS);
     }
 
     /// The citizens' pages (item 4337), `~/ron-data/pages/*.tsv` (or
