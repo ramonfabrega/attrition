@@ -23655,15 +23655,12 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         },
         // Item 4946: the India Carabineer (1900) reads the Dragoon's rows, so `1/75` bears its
         // turret from its saddle on 4326; ten lines whole, units and guys first 4326 -> 4723.
+        // Item 4958: the crew arm seats `2/46`'s trackless crew with `last` on guy 0's body point
+        // on 4723 (run1946); twelve lines whole, 5,082 of 5,082 states.
         moved: Some(Score {
             states: 5082,
-            agreed: [
-                5081, 5082, 5082, 5082, 5082, 5082, 5081, 5082, 5082, 5082, 5082, 5082,
-            ],
-            first: &[
-                ("units", (4723, Some(4094599930), 1584767733)),
-                ("guys", (4723, Some(4056376253), 2340774840)),
-            ],
+            agreed: [5082; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -23805,8 +23802,10 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
 /// whole. Item 4942: 2 -> 3 (+1), row 126 whole to 12,000 (an age
 /// writes each of its leader's units' `z` from the ground). Item 4957:
 /// 3 -> 4 (+1), row 46 whole to 12,000 (`think_scout(1)`'s random cell).
+/// Item 4958: 4 -> 5 (+1), row 66 whole to the original's end 5,081 (the
+/// crew arm seats a trackless crew figure with `last` on its point).
 #[cfg(test)]
-pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (4, 8);
+pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (5, 8);
 
 /// **The ninth's runs** (item 4932), row for row with [`HELD_OUT_NINTH`]:
 /// row 6 is run1925 (item 4923), rows 26 to 146 run1937 to run1943.
