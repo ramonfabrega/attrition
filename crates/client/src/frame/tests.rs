@@ -1009,6 +1009,15 @@ const RUN1814B_3295_CELLS: [(i32, i32, i32, (i32, i32)); 5] = [
 /// boxes the cells retire: the rename, the Citizen's row of the menu and
 /// its roster button; `DISBAND`, `STANCE`, `INFINITE`, the menu's other
 /// rows and the city's four gathers stand, no cell laying their orders.
+/// **Run1947's sales** (item 4961, `docs/RENDERER.md` §6.28): the four
+/// sale buttons of run1814b's Market, columns 1 and 2 of rows 2 and 3,
+/// (64, 997) to (192, 1080) on the 1,920 × 1,080 frame.
+const RUN1947_SALES_RECT: (i32, i32, i32, i32) = (64, 997, 192, 1080);
+/// `[pixels, within two levels with no sale drawn, now]` over it: with
+/// none, the cells' frames alone (1,108); now 48 part, every one on an
+/// arrow's edge (4961b).
+const RUN1947_SALES: [usize; 3] = [10_624, 1_108, 10_576];
+
 #[test]
 fn the_cells_take_the_boxes_press_on_run1814b() {
     use crate::hud::{self, Cell};
@@ -1075,6 +1084,37 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
             (57, 1, 0, (2, 3)),
         ]
     );
+    // Item 4961: the sales as `IFaceMarket::on_button_redraw` draws them,
+    // against run1947's photograph of this Market selected by key (92 and
+    // 60 over 115 and 82; food's arrow up, timber's down).
+    let sold = super::bar_slots(&world, crate::world::CONSOLE, &[id(2006)]);
+    let sales = super::bar_sales(&world, crate::world::CONSOLE, &sold);
+    let shown: Vec<_> = sales
+        .iter()
+        .map(|s| (s.grid, s.price, s.flux.signum(), s.disabled))
+        .collect();
+    assert_eq!(
+        shown,
+        [
+            ((1, 2), 92, 1, false),
+            ((2, 2), 60, -1, false),
+            ((1, 3), 115, 1, false),
+            ((2, 3), 82, -1, false),
+        ]
+    );
+    if let (Some(photo), Some(f)) = (
+        photo_in("2026-12-01-item-4961", "run1947"),
+        super::console_frame(&world, crate::world::CONSOLE),
+    ) {
+        let b = f.bar_origin(size);
+        let rects = [RUN1947_SALES_RECT];
+        let count = |sales: &[super::market::Sale]| {
+            within_two(&photo, &f.left_with_sales(None, &sold, sales), b, &rects)
+        };
+        let ((n, now), (_, found)) = (count(&sales), count(&[]));
+        println!("RUN1947_SALES: {n} pixels, {found} with none drawn, {now} now");
+        assert_eq!([n, found, now], RUN1947_SALES);
+    }
     let at = |grid: (i32, i32)| {
         let c: &Cell = cells.iter().find(|c| c.slot.grid == grid).expect("a cell");
         (c.rect.x + c.rect.w / 2, c.rect.y + c.rect.h / 2)
@@ -1693,8 +1733,14 @@ fn a_group_s_member_bars_are_run1936_s() {
 /// Item 4939's photographs, on disk as TGA beside the item's lab notes
 /// (item 4931's takes, converted): `None`, said, where absent.
 fn photo_4939(run: &str) -> Option<render::tga::Image> {
+    photo_in("2026-12-01-item-4939", run)
+}
+
+/// A photograph of frame 3294 under `~/ron-data/lab-experiments/<dir>/`.
+fn photo_in(dir: &str, run: &str) -> Option<render::tga::Image> {
     let path = std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
-        .join("ron-data/lab-experiments/2026-12-01-item-4939")
+        .join("ron-data/lab-experiments")
+        .join(dir)
         .join(format!("{run}-3294.tga"));
     let Ok(bytes) = std::fs::read(&path) else {
         println!("skipping: no photograph at {}", path.display());

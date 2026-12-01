@@ -43793,3 +43793,24 @@ filing.
 - Filed with `filerun.py run1945 heldout9-row106-ranges-12000` (linked).
 
 **What it holds**: no test reads it yet; item 4949 opens on it.
+
+## run1947 — run1814b's lobby's Market selected by key on lane 1: the original's photograph of its sales (2026-12-01, item 4961, `att-4961`)
+
+`docs/RENDERER.md` §6.28. **What the disk could not answer**: run1900's photograph of a Market is another game's
+(pool lane 2); no photograph held run1814b's own Market. The line is run1935's (`RON_CAPTURE_LANE=1`,
+`RON_LANE_WAIT=3600`, `--ffwd-minute 3`, `--rise2 StartReveal=0`, `--timeout 600`, the packet on 3294) with
+`--bindkey OPTION_CYCLE_MARKET=124` ("Find Market", `dependent="0"`) and `key13-cycle-market-3294.cmd`
+(`3292 @key 124`), under `~/ron-data/lab-experiments/2026-12-01-item-4961/`, and `poolshot.py run1947 3294 --map
+14` beside it.
+- The first launch, 17:36:27 −05:00, refused at once (`BlockingIOError` on the lane's `flock`: a pinned lane does
+  not wait; lane-4958's run1946 held it). The second, 17:44:52, took the lane; the paused take ran to its timeout
+  (`waitrun.sh` exit 2) as run1935's. 32 GB free before it.
+- **The Market took on the first press**: `Market -- Napata` on the right; on the left "Sell:" and "Buy:" in column
+  0, food and timber in columns 1 and 2, 92 and 60 over 115 and 82, food's arrow up and timber's down.
+
+Packet `~/ron-golden/run1947/map-14/frame-snapshot.bin`, 260,843,732 bytes (not validated; a third of run1935's),
+SHA-256 `c4903bdca7652ef815dc8df29ed3994870bf5985052d68b467bb2fb8893ce233`; gamelog 13,392,492 bytes,
+`d5fc7de6463e8e6d0d35ad19f4726b494e180c9281613f1f40d93ccca17d505a`. Photograph `run1947-3294.png`
+(`c787c0ec…`, 3295's draw) and its `.tga`. Not filed; named, not held, in `packets.rs`.
+
+**What it holds**: `RUN1947_SALES` (`client::frame::tests`), 10,576 of 10,624.
