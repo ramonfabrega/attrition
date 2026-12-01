@@ -5103,3 +5103,101 @@ fn every_explorer_s_dagger_agrees_at_every_heading() {
         &off[..off.len().min(20)]
     );
 }
+
+/// **The desert Fighter's and the Culverin Mahout's releases agree with the
+/// original at every heading** (item 4925, `docs/RECGAME.md` §17.4): the
+/// sixteen `(node, CHAR_ATTACK2, frame)` keys of piece 241 (run1579's packet,
+/// `init_position`) and the five node-2 keys of piece 214 (run1324c's packet,
+/// its stored entries), under `$RON_BAY_SWEEPS_4925`
+/// (`~/ron-data/lab-experiments/2026-12-01-item-4925/oracle/`, outside git):
+/// 21 × 361 headings, none off.
+#[test]
+fn the_desert_fighter_and_the_culverin_mahout_agree_at_every_heading() {
+    let Ok(dir) = std::env::var("RON_BAY_SWEEPS_4925") else {
+        eprintln!("skipping: set RON_BAY_SWEEPS_4925 (item 4925's oracle)");
+        return;
+    };
+    let mut names: Vec<_> = std::fs::read_dir(&dir)
+        .expect("RON_BAY_SWEEPS_4925")
+        .map(|e| e.expect("entry").file_name().into_string().expect("utf-8"))
+        .filter(|n| n.starts_with("sweep-") && n.ends_with(".txt"))
+        .collect();
+    names.sort();
+    let (mut rows, mut off) = (0, Vec::new());
+    for name in &names {
+        let f: Vec<&str> = name[..name.len() - ".txt".len()].split('-').collect();
+        let (piece, node, anim, time): (i32, i8, i8, u32) = (
+            f[1].parse().expect("piece"),
+            f[2].parse().expect("node"),
+            f[3].parse().expect("anim"),
+            f[4].parse().expect("time"),
+        );
+        let b = bay(piece, anim, time, node).unwrap_or_else(|| panic!("no bay for {name}"));
+        let table = std::fs::read_to_string(format!("{dir}/{name}")).expect("sweep");
+        for line in table.lines() {
+            let c: Vec<i64> = line
+                .split_whitespace()
+                .take(5)
+                .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+                .collect();
+            let (x, y) = b.offset((c[0] + 180) % 360);
+            if (x, y, i64::from(b.dz)) != (c[2], c[3], c[4]) {
+                off.push(format!("{name} deg {}", c[0]));
+            }
+            rows += 1;
+        }
+    }
+    assert_eq!(names.len(), 21, "sixteen of 241's and five of 214's");
+    assert_eq!(rows, 21 * 361);
+    assert!(
+        off.is_empty(),
+        "{} headings disagree: {:?}",
+        off.len(),
+        &off[..off.len().min(20)]
+    );
+}
+
+/// **Row 98's first parting: the desert Fighter's volley leaves its two
+/// guns** (item 4925, `docs/RECGAME.md` §17.4): run1921's ammo records 0
+/// and 4 on 3052 are one `CHAR_ATTACK2` volley of piece 241 from the
+/// figure's point (21647, 16870) at `sz` 1548, and theirs leave
+/// (21713, 16919) and (21574, 16838) at 1519. The sweeps put both at the
+/// whole degree 30 of the figure (`Bay::offset`'s 210). Seen red with no
+/// row: both left the figure's square.
+#[test]
+fn row_98_s_fighter_volley_on_3052_leaves_its_two_guns() {
+    let at = Pos::new(21647, 16870);
+    let facing = Angle(-1_789_569_707);
+    assert_eq!(whole_degrees(facing), 210);
+    for start in [1, 3, 7, 11, 14, 18, 22, 26] {
+        let p0 = launch_point(at, facing, 241, crate::units::anim::ATTACK2, start, 0);
+        let p1 = launch_point(at, facing, 241, crate::units::anim::ATTACK2, start, 1);
+        assert_eq!(p0, Pos::new(21713, 16919), "node 0 at {start}");
+        assert_eq!(p1, Pos::new(21574, 16838), "node 1 at {start}");
+        for node in [0, 1] {
+            assert_eq!(
+                release_dz(241, crate::units::anim::ATTACK2, start, node),
+                Some(1519 - 1548)
+            );
+        }
+    }
+}
+
+/// **An event with no node leaves the figure's own point at its own
+/// height** (item 4925, `NO_NODE`): the Armed Supply Wagon's family's
+/// node-`-1` keys (row 58's 128 rounds from 3806) read
+/// `init_position`'s zero entry, which run1579's packet stores for piece
+/// 15 to the bit, and resolve without the `fallback` seam.
+#[test]
+fn a_nodeless_release_leaves_the_figure_s_own_point() {
+    let at = Pos::new(5000, 7000);
+    for piece in [15, 2127, 4239] {
+        for anim in 10..=13 {
+            for facing in [0, 0x4000_0000, -0x6000_0000] {
+                assert_eq!(launch_point(at, Angle(facing), piece, anim, 1, -1), at);
+            }
+            assert_eq!(release_dz(piece, anim, 1, -1), Some(0));
+            assert!(bay(piece, anim, 1, -1).is_some());
+        }
+    }
+}

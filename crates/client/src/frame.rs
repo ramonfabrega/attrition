@@ -720,6 +720,12 @@ pub fn bar_cells(
 /// 4748, [`selected`]): one object, its owner's `TeamColor::get_unit`, and
 /// whether it is a city's capital. A group (item 4908) is
 /// [`group_panel`]'s; `None` for none.
+///
+/// Item 4928: `None` too for an object that does not stand.
+/// `IFaceSelected::update_selected@00823790` reads `objects[who][o]`
+/// with no test, because the selection holds only live objects; a
+/// selection naming none (run1814b's walk has no `0/2007` at 3294) draws
+/// no panel, not an empty frame with no title and no picture.
 pub fn selected_panel(
     world: &crate::world::World,
     sel: &[sim::observe::ObjId],
@@ -744,10 +750,8 @@ pub fn selected_panel(
         .buildings
         .iter()
         .find(|b| b.owner == o.who && b.index == o.o && b.health > 0);
-    if b.is_none()
-        && let Some(panel) = unit_panel(world, o)
-    {
-        return Some(panel);
+    if b.is_none() {
+        return unit_panel(world, o);
     }
     Some(selected::Panel {
         team: render::silhouette::team_unit(o.who),

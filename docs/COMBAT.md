@@ -10516,21 +10516,19 @@ stays idle. Nothing is named for it.
   rest on run1579's `init_position` alone: no packet of the 145 stores it.
 - **Keys outside every held family** (item 4651): the bays' lister
   (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`)
-  asserts only the pieces of a type or `GRAPH` some `launch::BAYS` or `GUNS`
-  row already holds. On the install it counts 532 bay-arm keys and 263
-  pivot-arm keys of other pieces that resolve to no row and leave from the
-  figure's square if a round ever plays them. No battery reaches one
-  (`held_seams::FALLBACK` empty). The 93 slotless keys (a `-PACKED` piece's
+  asserts only the pieces of a type or `GRAPH` a `BAYS` or `GUNS` row holds.
+  The install's 453 bay-arm and 260 pivot-arm keys of other pieces resolve
+  to no row and would leave from the figure's square (`held_seams::FALLBACK`
+  pins which a battery fires). The 85 slotless keys (a `-PACKED` piece's
   `CHAR_ATTACK1`, the bowmen's `CHAR_GROUP_IDLE1`) are taken as never
-  played, from the slot list and not from a reading of `set_anim`. The
+  played, from the slot list, not a reading of `set_anim`. The
   Arab Avenger's (586) `CHAR_ATTACKWALK` is 234's by the art alone: no
   packet on disk holds 234's walk.
 - **A row fitted at fewer headings than 361 can be a unit off at the
   rest** (item 4663): the Attack Helicopter's two `GUNS` rows (piece 261)
-  were item 3804's centres at heading 0 alone and reproduced 201 and 197
-  of the original's 361 headings; row 133 parted on 2547 at 319°. Which
-  other `BAYS`, `GUNS` or `MEASURED` rows no 361-heading sweep checks is
-  not counted (parked 4663a).
+  were item 3804's centres at heading 0 alone, right at 201 and 197 of
+  361 headings; row 133 parted on 2547 at 319°. Which other rows no
+  361-heading sweep checks is not counted (parked 4663a).
 
 ### 55.6 Coverage
 
@@ -10553,11 +10551,12 @@ stays idle. Nothing is named for it.
   cells as 232's and 234's. **Item 4663**, the same way: the Attack
   Helicopter's (piece 261) two `CHAR_ATTACK2` keys, refitted by
   `fit_bay.py` to 361 of 361 headings each (regions of 360 and 914
-  points), and diff-backed by row 133's ammo line on 2546–2548
-  (run1797's ranges, `1/14`'s node-0 rocket at 319°). **Item 4820**: the
-  Armed Merchant's packed piece 6348, three keys on run1854's packet, 361
-  of 361 headings each; diff-backed by row 48's ammo on 11517. **4878**: the
-  Explorer's dagger, 6 × 361; row 88's ammo on 9393.
+  points), and diff-backed by row 133's ammo on 2546–2548 (run1797, `1/14`'s
+  rocket at 319°). **4820**: piece 6348, 3 × 361 (run1854); row 48's ammo on
+  11517. **4878**: the Explorer's dagger, 6 × 361; row 88's ammo on 9393.
+  **4925**: pieces 241 (two `GUNS`, 16 keys) and 214 (five bays, run1324c's
+  stored entries), 21 × 361; row 98's ammo on 3052, row 78's from 3892.
+  Node −1 is `init_position`'s zero entry (piece 15's four, run1579).
 - **Listing-backed**: the release call's arguments, the pivot branch's
   nested call and rotation, `set_all_pivots`' writes, `Guy::process`'
   step, the gate.

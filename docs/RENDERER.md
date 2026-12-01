@@ -8141,7 +8141,7 @@ the tone map's white: 28,836 pixels by 3 or less across the still. One other row
 *2026-11-29, Opus 5.5. The ledger: `docs/journal/2026-11-29-item-4844.md`.
 `client` (`main.rs`, `hud.rs`, `world.rs`); the rows
 `RUN1814B_3295_WINDOW_HUD` and `_WORLD`. No `crates/sim` change. Amended
-below by items 4845 to 4913, each its own journal.*
+below by items 4845 to 4928, each its own journal.*
 
 **Why.** Of the client's three compositions (DECISIONS 164 §3), the
 window and `--still` share `build` with the HUD's input; the rows from
@@ -8214,18 +8214,12 @@ A box whose order a cell lays is then neither drawn nor pressed
 `STANCE`, `INFINITE`, the menu's `A` and `S` and the four gathers stay:
 no cell of the capital's lays them. The `CITIZEN 200/1200` line stays.
 
-**The original's predicates (item 4864).** Each remaining box, against
-where theirs offers the order:
-
-| box | theirs offers it | ours, since 4864 |
-|---|---|---|
-| the menu's `A`, `S` | a train or research cell, only for a type the building may queue (`BuildOut::make_options@00629ed0`) | a building's row only where the roster (`Input::panel`) offers its type; the key stays |
-| the panel's `SMALL CITY 1200/1200` | the art's title; hit points only under `prefs & 2` (`draw_hitpoints@00821150`) | off when the art's panel draws a building (`hud::paint`'s `art_panel`) |
-| the four `GATHER`s | cells (0..3, 2) for a city centre, only under the profile's `prefs & 2` | stay |
-| `DISBAND` | a cell (4, 0 or 3) only under `prefs & 2`, off for a centre on alarm; the panel's own button only for a Library or a Market (`IFaceSelected::update_selected@00823790`) | stay |
-| `STANCE` | a cell (0, 3) only under `prefs & 2`, never for a city centre; for a unit (2, 2) (`UnitOut::make_options@00615fc0`) | stay |
-| `INFINITE` | the panel's own button at `infinite_button_rect`, one building of one's own with `queued` set and its head no disband or raze (`IFaceSelected::update_queue@00824200`) | stays |
-
+**The original's predicates (item 4864).** Where theirs offers each
+remaining box (`make_options`, `update_selected@00823790`,
+`update_queue@00824200`) is item 4864's journal: the menu's rows only
+for a type the building may queue; the panel's line as the art's title;
+the gathers, `DISBAND` and `STANCE` as cells only under `prefs & 2`;
+`INFINITE` as the panel's own button.
 The fresh profile's `prefs` (`0x1f2e5055`) leaves bit 2 clear. So under
 it the original offers the four gathers, `DISBAND` and `STANCE` no cell.
 Its way to those orders is the keymap (`OPTION_VILLAGE_GATHER_*`,
@@ -8355,6 +8349,16 @@ button in the original. `HUD_BUILDING_CELLS` (`panels.py`'s adds,
 placed): 278 of 314 buildings, 370 of 482 cells, the Libraries 32 of
 32; as found 246, 210 and 0.
 
+**A Market's page (item 4928).** Its trains lay `CARAVAN` (0, 0) and
+`MERCHANT` (1, 0). The gather block (export lines 793 to 899, outside
+`is_active`) is reached when the basic type trains (`build_flags` < 0)
+or is the Terracotta Army, Kremlin or Senate: `OPTION_GATHER` at (4, 0)
+for `is(0x1b4)`, else (3, 3) unless `is(0x208)` or a University
+(`slots::rally`). An unfinished one lays it alone.
+`HUD_BUILDING_CELLS`: 305 of 314, 445 of 482, the Markets 26 of 26.
+An object that does not stand draws no panel: run1814b's walk has no
+`0/2007` at 3294.
+
 **The fog's plane reads the viewer once (item 4866).** `Sim::observe_fog`
 reads the viewer's arms once a frame, `was_seen`'s walk once per
 `(owner, region)`, as the old loop on frames 0 and 3294. A read 3,180 →
@@ -8390,9 +8394,10 @@ capture has pressed the cell. Case 9 (by eye on run1913's still).
   in the original (item 4845). Ours still does (4845a).
 - What refuses the console's `select 1` (4887a, 4903a).
 - A unit's panel against run1913's photograph (4903): not counted.
-- A sea or air unit's arm, a building's cells but a city centre's
-  and a Library's (4901c, 4926); a spell's grey (`has_spell`), no held
-  add greyed.
+- A sea or air unit's arm, a building's cells but a centre's, a
+  Library's and a Market's (4901c, 4926); a spell's grey (`has_spell`),
+  no held add greyed; the rally with units inside, a garrison limit or
+  `selecting_spot` (4928).
 - Not built (item 4890): `draw_stat`'s second range under FLAGS `k`,
   cloak (4, 5), entrench (6), decoy (11), airbase (12),
   infiltrated (14), supply (16, 17; siege) and attrition (18); `say_name`'s
