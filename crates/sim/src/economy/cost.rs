@@ -519,9 +519,14 @@ pub struct Modifiers {
     /// and none of the military trainers, the docks, the towers, the forts
     /// or the lookout line by type equality takes `MAYA_BUILDING_TIMBER`
     /// off, `(100 − x) × cost / 100`, after the Greek Library arm and ahead
-    /// of the (uncarried) British anti-air arm and the Japanese Farm. Zero is
+    /// of the British anti-air arm and the Japanese Farm. Zero is
     /// the identity (item 3338, `docs/AI.md` §273).
     pub maya_timber: i32,
+    /// `get_cost`'s **British anti-air building arm** (`:988`–`995`, after the Maya arm): a type of the
+    /// Air Defense Gun's lineage (`is(0x20b, 0)`, vslot `+0x60`) for a leader with `has_tribe_bonus(0xb)` takes
+    /// `BRITISH_AA_COST` off, `(100 − x) × cost / 100`, on every good. Row 98's British Radar `2/2004` (0x20c),
+    /// placed on 6558, pays 30 less of two goods there than here without it (item 4941). Zero is the identity.
+    pub british_aa_building: i32,
     /// `get_cost`'s **Japanese Farm arm** (`:1003`–`1008`): a Farm (`0x1a1`)
     /// for a leader with tribe bonus `0xf` takes `JAPANESE_FARMS_CHEAPER`
     /// off, `(100 − x) × cost / 100`, after the Greek Library arm in the
@@ -908,6 +913,9 @@ pub fn cost_of(t: &Tuning, price: &Price, r: Resource, counts: Counts, m: &Modif
     }
     if m.maya_timber != 0 && r == Resource::Timber {
         cost = (100 - m.maya_timber) * cost / 100;
+    }
+    if m.british_aa_building != 0 {
+        cost = (100 - m.british_aa_building) * cost / 100;
     }
     if m.japanese_farms != 0 {
         cost = (100 - m.japanese_farms) * cost / 100;

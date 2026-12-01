@@ -2934,6 +2934,26 @@ ocean. When (115, 82) left ocean has not been read (parked 4938a).
 Units 5045 → 7468 (agreeing 7,422 → 7,808) and guys 5045 → 7840 (7,454 → 7,840). Row 98's first parting moves
 5045 → 6558 (builds and leaders). Not read.
 
+**Item 4941: the British anti-air arms take the lineage.** Builds record 2004 on 6558 is who=2's site `2/2004`, type
+524 (`RADAR`, 0x20c, the Radar Air Defense), placed there; who=2 is British (tribe 11). Only `constr_time` parts:
+22556 is `30000 × 100 / 133`, `BRITISH_AA_SPEED`'s step. `Wall::update_construct_time@0063d560` asks `is(0x20b, 0)`
+through the object's slot `+0xb8` (the type's `+0x60` when that is the base `ObjectData::is`), a lineage test; ours
+asked the root's ident alone, so only the Air Defense Gun took it. Leader 2's two `encrypt` ranges (349, 376) part by
+30 each, theirs higher: `TypeData::get_cost@00664090:988`–`995` takes `BRITISH_AA_COST` (25) off every good of the
+same lineage, after the Maya arm, and ours carried no building arm (parked 4783a). Both arms now walk the lineage
+(`build::construct_base`, `cost::Modifiers::british_aa_building`). The radius-search's `AIRDEFENSE` filter in
+`enemy_air_defense_near` still reads the ident (parked 4941a).
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | builds 2004 (`2/2004`), 6558 | `constr_time` | 30000 | 22556 | as theirs |
+| 98 | leaders 2, 6558 | `encrypt` (349), bytes 0..2 | `01 24` | `1f 24` | as theirs |
+| 98 | leaders 2, 6558 | `encrypt` (376), bytes 0..2 | `ee 2c` | `0c 2d` | as theirs |
+
+Builds 6558 → 9358 (agreeing 6,558 → 9,358) and leaders 6558 → 9775 (6,558 → 9,775); ammo, deaths, groups, guys,
+cities, items, goods and world move to 9,730 and past. Row 98's first parting moves 6558 → 7468 (units, standing
+since 4938). Not read.
+
 ## 17.5 Row 138 (the eighth)
 
 **The take** (item 4915): run1909, the scorer's one take of every parted line (`RNG_MASK=0xdfb`) to 12,000, row

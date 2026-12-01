@@ -584,6 +584,24 @@ impl Sim {
         }
     }
 
+    /// `get_cost`'s **British anti-air building arm** (`:988`–`995`,
+    /// [`crate::economy::cost::Modifiers::british_aa_building`]): `BRITISH_AA_COST` for a
+    /// British leader's building of the Air Defense Gun's lineage
+    /// (`is(0x20b, 0)`), the Radar Air Defense and the SAM with it.
+    pub(crate) fn british_aa_building_discount(&self, who: Player, ty: usize) -> i32 {
+        if self.cities.nation[who as usize].british
+            && crate::cities::build::is(
+                &self.tables.build_types,
+                ty,
+                crate::cities::build::Ident::AirDefense,
+            )
+        {
+            self.tables.tuning.british_aa_cost
+        } else {
+            0
+        }
+    }
+
     pub fn british_aa_discount(&self, who: Player, ty: usize) -> i32 {
         if self.cities.nation[who as usize].british
             && self.tables.unit_types[ty].tree.is_some_and(|t| {

@@ -534,7 +534,10 @@ pub fn construct_base(t: &Tuning, types: &[BuildType], ty: usize, m: &BuildMods)
     if m.tobacco {
         c = c * 100 / (t.tobacco_building_speed + 100);
     }
-    if m.british && b.ident == Ident::AirDefense {
+    // `is(AIRDEFENSE 0x20b, 0)` through the object's slot `+0xb8` (the type's `+0x60` when that is the base
+    // `ObjectData::is`): the lineage, so the Radar Air Defense and the SAM take it too. Row 98's British `2/2004`,
+    // a `RADAR` (0x20c) placed on 6558, bakes 22556 there where `job_time × 100` is 30000 (item 4941).
+    if m.british && is(types, ty, Ident::AirDefense) {
         c = c * 100 / (t.british_aa_speed + 100);
     }
     if m.dutch && is_fort(types, ty) && !b.wonder {

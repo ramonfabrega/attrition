@@ -1189,6 +1189,7 @@ impl Sim {
                 nubian_market: self.nubian_market_discount(who, ty),
                 greek_library: self.greek_library_discount(who, ty),
                 maya_timber: self.maya_timber_discount(who, ty),
+                british_aa_building: self.british_aa_building_discount(who, ty),
                 japanese_farms: self.japanese_farm_discount(who, ty),
                 liberty_air_defense: self.liberty_air_defense_discount(who, ty),
                 indian_ramp: if is_city {

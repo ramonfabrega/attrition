@@ -22837,23 +22837,27 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // guys 5045 -> 7840, agreeing 7,454 -> 7,840; first 5045 -> 6558 (builds, leaders).
         // Item 4940's rule (a building keeps a unit whose head order is no move) drifts two lines
         // past their firsts: ammo agreeing 8,004 -> 8,037, goods 7,968 -> 7,981.
+        // Item 4941 (the British anti-air arms take the lineage, `is(0x20b, 0)`): the Radar
+        // `2/2004` placed on 6558 bakes 22556, not 30000, and costs a quarter less; builds
+        // 6558 -> 9358, leaders 6558 -> 9775, and every line but units past 9,350; first
+        // 6558 -> 7468 (units, standing).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                7808, 6558, 12001, 8037, 7913, 7911, 7840, 6558, 7910, 9098, 7981, 7840,
+                9731, 9358, 12001, 9855, 9773, 9807, 9764, 9775, 9825, 10344, 9984, 9771,
             ],
             first: &[
                 ("units", (7468, Some(842138440), 1427309492)),
-                ("builds", (6558, Some(2703458178), 2660269905)),
-                ("ammo", (7846, Some(976226960), 1126238990)),
-                ("deaths", (7907, Some(2317423890), 2335511837)),
-                ("groups", (7875, Some(3601510044), 1774694043)),
-                ("guys", (7840, Some(2696096578), 43526966)),
-                ("leaders", (6558, Some(3454224930), 1826244959)),
-                ("cities", (7910, Some(780095582), 1172787318)),
-                ("items", (9007, Some(160377058), 154609886)),
-                ("goods", (7968, Some(700159348), 728995190)),
-                ("world", (7840, Some(2438566941), 3306724097)),
+                ("builds", (9358, Some(370057778), 1326293939)),
+                ("ammo", (9767, Some(1785525988), 3240690449)),
+                ("deaths", (9773, Some(773899917), 1146930830)),
+                ("groups", (9793, Some(2213152316), 557516273)),
+                ("guys", (9764, Some(3320375851), 4293453363)),
+                ("leaders", (9775, Some(1236946556), 3481685632)),
+                ("cities", (9795, Some(3540081017), 1910462787)),
+                ("items", (9872, Some(3528795412), 3551864088)),
+                ("goods", (9971, Some(897684864), 874616188)),
+                ("world", (9730, Some(712655755), 3912516779)),
             ],
             over: None,
         }),
