@@ -623,6 +623,31 @@ impl Sim {
         // (`:830`–`:846`), but `mine_slots` carries no `german_miners`,
         // `taj_farms` or `kremlin_farms`, so it is left uncapped; oil's
         // `local_14 == 5` arm is its own.
+        if std::env::var_os("RON_PROBE_4933").is_some()
+            && resource == Resource::Metal
+            && (7990..=8010).contains(&self.frame)
+            && let Some(ty) = bd.ty
+        {
+            let corner = self.tile_corner(ty, bd.pos);
+            let slots = self.site_gather_count(ty, bd.owner, corner, Some(b));
+            let survey = self.site_gather_count(ty, bd.owner, corner, None);
+            let chain: Vec<String> = self
+                .gather_chain(b)
+                .into_iter()
+                .map(|u| {
+                    format!(
+                        "{}/{}{}",
+                        self.units[u].owner,
+                        self.units[u].index,
+                        if self.is_gathering_at(u, b, true) { "" } else { "-" }
+                    )
+                })
+                .collect();
+            eprintln!(
+                "PROBE4933 f{} b{} o{}/{} active {} gatherers {} slots {} survey {} gather_max {:?} chain {:?}",
+                self.frame, b, bd.owner, bd.index, bd.active, gatherers, slots, survey, bd.gather_max, chain
+            );
+        }
         if resource == Resource::Timber
             && let Some(ty) = bd.ty
         {
