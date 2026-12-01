@@ -251,3 +251,46 @@ fn no_tileset_no_ground() {
     assert_eq!(sim.world.cell_data(Cell::new(8, 8)).land_sub, 0);
     assert_eq!(behind(&sim).len(), 26, "the hidden tiles are the type's");
 }
+
+/// **A road laid over water reads its corners** (item 4938, `docs/RECGAME.md`
+/// §17.4): `find_tcoord_z@008544a0` answers 0 for an ocean tile and the two
+/// anti-diagonal corners' truncated mean for any other, asking the surface on
+/// every call. Row 98's tile (115, 82) turned from ocean to road in the game
+/// and kept the ocean's 0 in [`World::tile_z`]; the original read −45 there,
+/// under the Fighter `1/319`'s look-ahead on 5044, and held its climb three
+/// frames longer. Here the corners are −42 and −50, so the road reads −46.
+#[test]
+fn a_road_laid_over_water_reads_its_corners() {
+    use crate::world::tile;
+    let cells = 4;
+    let mut world = World::new(cells, cells);
+    world.fill_region(
+        Terrain::Land,
+        Cell::new(0, 0),
+        Cell::new(cells - 1, cells - 1),
+    );
+    let side = (cells * TILES_PER_CELL + 1) as usize;
+    let t = Pos::new(5, 6);
+    let mut grid = vec![Single::from_i32(10); side * side];
+    grid[(t.y as usize + 1) * side + t.x as usize] = Single::from_i32(-42);
+    grid[t.y as usize * side + t.x as usize + 1] = Single::from_i32(-50);
+    world.set_tile_mask(t, tile::SURFACE_OCEAN);
+    assert!(world.set_corner_singles(grid));
+    let mut sim = Sim::new(Tuning::RON, world, 2);
+    assert_eq!(sim.world.tile_z(t), 0, "ocean answers 0");
+    sim.world_set_road_at(t, true, 0, 0);
+    assert_eq!(
+        sim.world.tile_mask(t) & tile::SURFACE,
+        tile::SURFACE_ROAD,
+        "the road replaces the ocean"
+    );
+    assert_eq!(
+        sim.world.tile_z(t),
+        -46,
+        "a road over water reads its corners"
+    );
+    // And back: a field write that makes it ocean again answers 0.
+    sim.world
+        .set_tile_field(t, tile::SURFACE, tile::SURFACE_OCEAN);
+    assert_eq!(sim.world.tile_z(t), 0, "ocean again answers 0");
+}

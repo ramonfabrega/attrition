@@ -2919,6 +2919,22 @@ crew figure goes to guy 0's point; no record on file has tested that arm.
 
 Deaths 3522 → 7907, agreeing 7,257 → 7,913. Row 98's first parting moves 3522 → 5045 (guys and units). Not read.
 
+**Item 4938: a tile's height follows its surface.** Units and guys record 124 on 5045 are the desert Fighter `1/319`
+(type 291, piece 241), flying home. Both sides level off at `z` 1267 on 5037. Ours climbs again on 5045, while theirs
+holds to 5048. The cruise redraws agree (the original's trace on 5036 and 5044 values 43100 and 122, giving 1400 and
+1600). What parts is `pitch_aircraft`'s ground `0x240` ahead on 5044. That is tile (115, 82), whose mask is `0x0510`:
+a road, not ocean, with corners −42.03 and −49.92. `find_tcoord_z@008544a0` asks the surface on every call and gives
+−45 there. Ours' `World::tile_z` table kept an ocean's 0, because it was refilled only when a corner moved, never when
+the surface did. `World::surface_written` now re-takes the height on any mask write that moves a tile into or out of
+ocean. When (115, 82) left ocean has not been read (parked 4938a).
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | units / guys 124, 5045 | `z`, `last_z`, `pitch` | 1269, 1267, `0x40000000` | 1267, 1265, `0x80000000` | as theirs |
+
+Units 5045 → 7468 (agreeing 7,422 → 7,808) and guys 5045 → 7840 (7,454 → 7,840). Row 98's first parting moves
+5045 → 6558 (builds and leaders). Not read.
+
 ## 17.5 Row 138 (the eighth)
 
 **The take** (item 4915): run1909, the scorer's one take of every parted line (`RNG_MASK=0xdfb`) to 12,000, row
