@@ -43140,6 +43140,149 @@ at 06:17:43 while the take stood paused. Its driver log is empty and no `cliclic
 click is not known to have landed; no second photograph was taken, and the lane passed to lane-4884's take at
 06:20:31. No click is retried into a shared lane.
 
+## run1901 — parity held out, eighth battery, row 18: William the Conqueror (tribe 11) added 20, one order kind a round, played to 12,000 (2026-11-30, item 4886, `att-4886`)
+
+`docs/RECGAME.md` §17; DECISIONS 167 §2. **What the disk could not answer**: no take of this lobby with a person's orders
+past frame 90; the row was declared before any file (`0dc3aaa98`). The file:
+`~/ron-golden/recordings/item4886-row018-12000.rcx`, 59,767 bytes, SHA-256 `3ee8ad7ab2c13a174d20896e507d6d86eda51aca60e06e054254dcb4580586c6`: the client's idle draft
+(`client --record <draft> --headless --page-of gamelog-run1121-australianoutback-cover1-clickfree-diagonal.txt --seat 20 --team 0=0 --team 2=0 --frame 1`, tribe 20 added, the human and the added computer on team 0) re-minted by
+`the_eighth_s_files_are_minted` with the row's orders (`HELD_OUT_EIGHTH_HUMANS`: §9's three, then nineteen rounds
+from 600 to 11,400, each with its order kind on the round's frame + 2), closing on 12,000.
+
+The take: §14's line (`--recording <file> --end-frame 12000 --allow-early-end --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --timeout 3600 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with `~/ron-golden/run1901`, alone, first, after the client's photograph, waited on with `waitrun.sh` in the background.
+- **The run**: pool lane 1, launched 15:18:44 −05:00, waited out 15:40:50, 1326 s with the wait, `success`, relaunched: none. 12,001
+  frames, not ended early, map 13. The logged `GAMEINFO` and tribes are the declared row's, key for key.
+- **Scored as found** (`the_eighth_held_out_games_score_as_pinned`, `SCORES_EIGHTH[0]`): **whole**, 12 of 12 lines on all 12,001 states.
+- Filed with `filerun.py run1901 heldout8-row018-12000` (linked). In place, `~/ron-golden/run1901/map-13/`: `rontrace.log`, 79,636,000 bytes, SHA-256 `fb744fb13f1602326c71c5cdd1498cb58fa3eebf07f9c9d010343fb9d9eb0648`.
+
+**What it holds**: `diff::held_out::tests::the_eighth_held_out_games_score_as_pinned`.
+
+## run1902 — parity held out, eighth battery, row 38: King Jinheung (tribe 16) added 21, one order kind a round, played to 12,000 (2026-11-30, item 4886, `att-4886`)
+
+`docs/RECGAME.md` §17; DECISIONS 167 §2. **What the disk could not answer**: no take of this lobby with a person's orders
+past frame 90; the row was declared before any file (`0dc3aaa98`). The file:
+`~/ron-golden/recordings/item4886-row038-12000.rcx`, 59,483 bytes, SHA-256 `99865e632777d58730d8d07d5dc4889fa3d49b1f673ffd214b8201746de49e1e`: the client's idle draft
+(`client --record <draft> --headless --page-of gamelog-run1199-eastindies-korean-ancient-start.txt --seat 21 --team 1=1 --team 2=1 --frame 1`, tribe 21 added, the two computers on team 1) re-minted by
+`the_eighth_s_files_are_minted` with the row's orders (`HELD_OUT_EIGHTH_HUMANS`: §9's three, then nineteen rounds
+from 600 to 11,400, each with its order kind on the round's frame + 2), closing on 12,000.
+
+The take: §14's line (`--recording <file> --end-frame 12000 --allow-early-end --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --timeout 3600 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with `~/ron-golden/run1902`, one of the chain after row 18, waited on with `waitrun.sh` in the background.
+- **The run**: pool lane 2, launched 15:48:01 −05:00, waited out 15:59:23, 682 s with the wait, `success`, relaunched: none. 4,771
+  frames, ended early on 4770, map 18. The logged `GAMEINFO` and tribes are the declared row's, key for key.
+- **Scored as found** (`the_eighth_held_out_games_score_as_pinned`, `SCORES_EIGHTH[1]`): 1 of 12 lines whole (walls) of 4,771 states; **units 3,181**, first state 3181, ours 2136162290, theirs 1634287424; **builds 3,243**, first state 3243, ours 381959511, theirs 3429187359; **ammo 3,708**, first state 3708, ours 3646688337, theirs 1; **deaths 3,991**, first state 3991, ours 2586447202, theirs 1; **groups 3,190**, first state 3190, ours 1071638048, theirs 785770236; **guys 3,181**, first state 3181, ours 3505128936, theirs 3195602577; **leaders 3,297**, first state 3290, ours 4070034027, theirs 1799473831; **cities 3,361**, first state 3361, ours 832063277, theirs 890390320; **items 4,769**, first state 3654, ours 2649622211, theirs 707658547; **goods 3,303**, first state 3276, ours 4122407436, theirs 278262290; **world 3,181**, first state 3181, ours 2623624377, theirs 3903804627.
+- Filed with `filerun.py run1902 heldout8-row038-12000` (linked). In place, `~/ron-golden/run1902/map-18/`: `rontrace.log`, 190,578,496 bytes, SHA-256 `eff53973858eb18c31a26704f22eb39d8f76e7ca6f276f264c6ee9cf2621a641`.
+
+**What it holds**: `diff::held_out::tests::the_eighth_held_out_games_score_as_pinned`.
+
+## run1903 — parity held out, eighth battery, row 58: King Shaka (tribe 3) added 22, one order kind a round, played to 12,000 (2026-11-30, item 4886, `att-4886`)
+
+`docs/RECGAME.md` §17; DECISIONS 167 §2. **What the disk could not answer**: no take of this lobby with a person's orders
+past frame 90; the row was declared before any file (`0dc3aaa98`). The file:
+`~/ron-golden/recordings/item4886-row058-12000.rcx`, 59,462 bytes, SHA-256 `9faf83433305972fa0cb6107b030f1d2c9a97b58e2dff5f2ba132ae80822b197`: the client's idle draft
+(`client --record <draft> --headless --page-of gamelog-run1280-greatsahara-bantu-medieval-start.txt --seat 22 --team 0=0 --team 2=0 --frame 1`, tribe 22 added, the human and the added computer on team 0) re-minted by
+`the_eighth_s_files_are_minted` with the row's orders (`HELD_OUT_EIGHTH_HUMANS`: §9's three, then nineteen rounds
+from 600 to 11,400, each with its order kind on the round's frame + 2), closing on 12,000.
+
+The take: §14's line (`--recording <file> --end-frame 12000 --allow-early-end --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --timeout 3600 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with `~/ron-golden/run1903`, one of the chain after row 18, waited on with `waitrun.sh` in the background.
+- **The run**: pool lane 2, launched 15:59:23 −05:00, waited out 16:26:10, 1607 s with the wait, `success`, relaunched: none. 12,001
+  frames, not ended early, map 7. The logged `GAMEINFO` and tribes are the declared row's, key for key.
+- **Scored as found** (`the_eighth_held_out_games_score_as_pinned`, `SCORES_EIGHTH[2]`): 1 of 12 lines whole (walls) of 12,001 states; **units 4,178**, first state 4178, ours 2235582081, theirs 3703452934; **builds 4,177**, first state 4177, ours 3711928662, theirs 3801112303; **ammo 4,183**, first state 4183, ours 4091418500, theirs 1112673031; **deaths 4,375**, first state 4375, ours 4016179784, theirs 1559172815; **groups 4,216**, first state 4195, ours 1403614820, theirs 3296425573; **guys 4,178**, first state 4178, ours 2424571485, theirs 4181394836; **leaders 4,177**, first state 4177, ours 3242333152, theirs 560993516; **cities 4,336**, first state 4257, ours 2603699632, theirs 1694518768; **items 4,698**, first state 4285, ours 3080601355, theirs 649804376; **goods 5,058**, first state 4848, ours 3315955490, theirs 3295770400; **world 4,177**, first state 4177, ours 3114691357, theirs 190996028.
+- Filed with `filerun.py run1903 heldout8-row058-12000` (linked). In place, `~/ron-golden/run1903/map-7/`: `rontrace.log`, 1,056,645,600 bytes, SHA-256 `226eb06705939bf4b509e1558313f93eb1d2d927265ea21d7221085eb00e69a9`.
+
+**What it holds**: `diff::held_out::tests::the_eighth_held_out_games_score_as_pinned`.
+
+## run1904 — parity held out, eighth battery, row 78: Batu Khan (tribe 17) added 23, one order kind a round, played to 12,000 (2026-11-30, item 4886, `att-4886`)
+
+`docs/RECGAME.md` §17; DECISIONS 167 §2. **What the disk could not answer**: no take of this lobby with a person's orders
+past frame 90; the row was declared before any file (`0dc3aaa98`). The file:
+`~/ron-golden/recordings/item4886-row078-12000.rcx`, 59,412 bytes, SHA-256 `5311742a86753c502429d1ae9c4c35268fcb3debef184542660e54f26175bd4e`: the client's idle draft
+(`client --record <draft> --headless --page-of gamelog-run1345-greatlakes-mongol-enlightenment-start.txt --seat 23 --team 1=1 --team 2=1 --frame 1`, tribe 23 added, the two computers on team 1) re-minted by
+`the_eighth_s_files_are_minted` with the row's orders (`HELD_OUT_EIGHTH_HUMANS`: §9's three, then nineteen rounds
+from 600 to 11,400, each with its order kind on the round's frame + 2), closing on 12,000.
+
+The take: §14's line (`--recording <file> --end-frame 12000 --allow-early-end --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --timeout 3600 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with `~/ron-golden/run1904`, one of the chain after row 18, waited on with `waitrun.sh` in the background.
+- **The run**: pool lane 1, launched 16:26:10 −05:00, waited out 16:35:33, 563 s with the wait, `success`, relaunched: none. 4,277
+  frames, ended early on 4276, map 14. The logged `GAMEINFO` and tribes are the declared row's, key for key.
+- **Scored as found** (`the_eighth_held_out_games_score_as_pinned`, `SCORES_EIGHTH[3]`): 1 of 12 lines whole (walls) of 4,277 states; **units 3,601**, first state 3601, ours 2646617223, theirs 957896823; **builds 3,609**, first state 3605, ours 186387219, theirs 1919552274; **ammo 3,607**, first state 3604, ours 256970328, theirs 3311406227; **deaths 3,630**, first state 3630, ours 3913095562, theirs 3917486475; **groups 3,601**, first state 3601, ours 644511339, theirs 2875618514; **guys 3,601**, first state 3601, ours 1079130590, theirs 590428000; **leaders 3,601**, first state 3601, ours 2022196082, theirs 3851764592; **cities 3,601**, first state 3601, ours 1624588955, theirs 1624523419; **items 3,937**, first state 3937, ours 1803495933, theirs 1826564609; **goods 3,952**, first state 3952, ours 2086573344, theirs 2207683876; **world 3,602**, first state 3602, ours 1055260432, theirs 2530409904.
+- Filed with `filerun.py run1904 heldout8-row078-12000` (linked). In place, `~/ron-golden/run1904/map-14/`: `rontrace.log`, 202,417,184 bytes, SHA-256 `ecdb2d87220a135af19d20fb0502a660d6ebde45413fb3f738aed9e95b754a36`.
+
+**What it holds**: `diff::held_out::tests::the_eighth_held_out_games_score_as_pinned`.
+
+## run1905 — parity held out, eighth battery, row 98: Pharaoh Ramesses II (tribe 7) added 11, one order kind a round, played to 12,000 (2026-11-30, item 4886, `att-4886`)
+
+`docs/RECGAME.md` §17; DECISIONS 167 §2. **What the disk could not answer**: no take of this lobby with a person's orders
+past frame 90; the row was declared before any file (`0dc3aaa98`). The file:
+`~/ron-golden/recordings/item4886-row098-12000.rcx`, 59,439 bytes, SHA-256 `2aad355e139a28f2db7d6640bd3521f827528ffd95be71f84a7866a423f97e2d`: the client's idle draft
+(`client --record <draft> --headless --page-of gamelog-run1406-greatlakes-egyptian-modern-start.txt --seat 11 --team 0=0 --team 2=0 --frame 1`, tribe 11 added, the human and the added computer on team 0) re-minted by
+`the_eighth_s_files_are_minted` with the row's orders (`HELD_OUT_EIGHTH_HUMANS`: §9's three, then nineteen rounds
+from 600 to 11,400, each with its order kind on the round's frame + 2), closing on 12,000.
+
+The take: §14's line (`--recording <file> --end-frame 12000 --allow-early-end --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --timeout 3600 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with `~/ron-golden/run1905`, one of the chain after row 18, waited on with `waitrun.sh` in the background.
+- **The run**: pool lane 1, launched 16:35:33 −05:00, waited out 16:58:40, 1387 s with the wait, `success`, relaunched: none. 12,001
+  frames, not ended early, map 14. The logged `GAMEINFO` and tribes are the declared row's, key for key.
+- **Scored as found** (`the_eighth_held_out_games_score_as_pinned`, `SCORES_EIGHTH[4]`): 1 of 12 lines whole (walls) of 12,001 states; **units 3,106**, first state 3106, ours 2902524507, theirs 1774190505; **builds 3,545**, first state 3538, ours 2356404285, theirs 2722357721; **ammo 4,734**, first state 3052, ours 933441605, theirs 2748002407; **deaths 3,617**, first state 3522, ours 627506752, theirs 683802135; **groups 3,552**, first state 3552, ours 4037993646, theirs 888068189; **guys 3,502**, first state 3244, ours 2821212102, theirs 1505380326; **leaders 3,520**, first state 3106, ours 2240835241, theirs 1295871663; **cities 3,941**, first state 3801, ours 736209, theirs 247675875; **items 4,199**, first state 4088, ours 496121340, theirs 519190016; **goods 4,450**, first state 4066, ours 3847918911, theirs 3746993466; **world 3,504**, first state 3503, ours 4119941164, theirs 4157558828.
+- Filed with `filerun.py run1905 heldout8-row098-12000` (linked). In place, `~/ron-golden/run1905/map-14/`: `rontrace.log`, 853,429,344 bytes, SHA-256 `00542acda8f30b5a7cf4ca6e18737dc445731438b2923762120507c14007419f`.
+
+**What it holds**: `diff::held_out::tests::the_eighth_held_out_games_score_as_pinned`.
+
+## run1906 — parity held out, eighth battery, row 118: William the Conqueror (tribe 11) added 17, one order kind a round, played to 12,000 (2026-11-30, item 4886, `att-4886`)
+
+`docs/RECGAME.md` §17; DECISIONS 167 §2. **What the disk could not answer**: no take of this lobby with a person's orders
+past frame 90; the row was declared before any file (`0dc3aaa98`). The file:
+`~/ron-golden/recordings/item4886-row118-12000.rcx`, 59,769 bytes, SHA-256 `32c1c00da70fdc5f8b75bacebbee8ff54b0e88bfb5d91dbdb14cf0911664425d`: the client's idle draft
+(`client --record <draft> --headless --page-of gamelog-run21-islands-long.txt --seat 17 --team 1=1 --team 2=1 --frame 1`, tribe 17 added, the two computers on team 1) re-minted by
+`the_eighth_s_files_are_minted` with the row's orders (`HELD_OUT_EIGHTH_HUMANS`: §9's three, then nineteen rounds
+from 600 to 11,400, each with its order kind on the round's frame + 2), closing on 12,000.
+
+The take: §14's line (`--recording <file> --end-frame 12000 --allow-early-end --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --timeout 3600 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with `~/ron-golden/run1906`, one of the chain after row 18, waited on with `waitrun.sh` in the background.
+- **The run**: pool lane 1, launched 16:58:40 −05:00, waited out 17:24:08, 1528 s with the wait, `success`, relaunched: none. 12,001
+  frames, not ended early, map 18. The logged `GAMEINFO` and tribes are the declared row's, key for key.
+- **Scored as found** (`the_eighth_held_out_games_score_as_pinned`, `SCORES_EIGHTH[5]`): **whole**, 12 of 12 lines on all 12,001 states.
+- Filed with `filerun.py run1906 heldout8-row118-12000` (linked). In place, `~/ron-golden/run1906/map-18/`: `rontrace.log`, 84,797,248 bytes, SHA-256 `080a8ad6140d47aad4358a8c7346938b2b4925c95ed42554937023c0d6f31958`.
+
+**What it holds**: `diff::held_out::tests::the_eighth_held_out_games_score_as_pinned`.
+
+## run1907 — parity held out, eighth battery, row 138: Mehmed II Khan Gazi (tribe 8) added 17, one order kind a round, played to 12,000 (2026-11-30, item 4886, `att-4886`)
+
+`docs/RECGAME.md` §17; DECISIONS 167 §2. **What the disk could not answer**: no take of this lobby with a person's orders
+past frame 90; the row was declared before any file (`0dc3aaa98`). The file:
+`~/ron-golden/recordings/item4886-row138-12000.rcx`, 59,769 bytes, SHA-256 `1f0a22d420e304ce0548d8f6eadcfbe8749dd723f349e75995507e09091acfb5`: the client's idle draft
+(`client --record <draft> --headless --page-of gamelog-run898-greatlakes-turkish-diff4-start.txt --seat 17 --team 0=0 --team 2=0 --frame 1`, tribe 17 added, the human and the added computer on team 0) re-minted by
+`the_eighth_s_files_are_minted` with the row's orders (`HELD_OUT_EIGHTH_HUMANS`: §9's three, then nineteen rounds
+from 600 to 11,400, each with its order kind on the round's frame + 2), closing on 12,000.
+
+The take: §14's line (`--recording <file> --end-frame 12000 --allow-early-end --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --timeout 3600 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with `~/ron-golden/run1907`, one of the chain after row 18, waited on with `waitrun.sh` in the background.
+- **The run**: pool lane 1, launched 17:24:08 −05:00, waited out 17:48:54, 1486 s with the wait, `success`, relaunched: one before frame 0 (`exit_before_frame_zero`, wine exit 5). 12,001
+  frames, not ended early, map 14. The logged `GAMEINFO` and tribes are the declared row's, key for key.
+- **Scored as found** (`the_eighth_held_out_games_score_as_pinned`, `SCORES_EIGHTH[6]`): 2 of 12 lines whole (walls, items) of 12,001 states; **units 10,235**, first state 10235, ours 3193448190, theirs 984911507; **builds 10,240**, first state 10240, ours 3040101008, theirs 2180202683; **ammo 10,369**, first state 10237, ours 983271332, theirs 1713735606; **deaths 10,287**, first state 10287, ours 65929189, theirs 231737970; **groups 10,235**, first state 10235, ours 169358357, theirs 2584754193; **guys 10,235**, first state 10235, ours 1367256684, theirs 2481302743; **leaders 10,240**, first state 10236, ours 1537839729, theirs 2645267059; **cities 10,632**, first state 10632, ours 3084467677, theirs 2716417440; **goods 10,918**, first state 10918, ours 1244566770, theirs 1140757742; **world 10,235**, first state 10235, ours 1215457879, theirs 35286064.
+- Filed with `filerun.py run1907 heldout8-row138-12000` (linked). In place, `~/ron-golden/run1907/map-14/`: `rontrace.log`, 175,631,616 bytes, SHA-256 `bed2e26d6d09afe40280778741e132e76345dfdbb70c466298bb1aa730c95270`.
+
+**What it holds**: `diff::held_out::tests::the_eighth_held_out_games_score_as_pinned`.
+
+## run1908 — parity held out, eighth battery, row 158: Seneca (tribe 18) added 0, one order kind a round, played to 12,000 (2026-11-30, item 4886, `att-4886`)
+
+`docs/RECGAME.md` §17; DECISIONS 167 §2. **What the disk could not answer**: no take of this lobby with a person's orders
+past frame 90; the row was declared before any file (`0dc3aaa98`). The file:
+`~/ron-golden/recordings/item4886-row158-12000.rcx`, 59,767 bytes, SHA-256 `2f16e031da3e1581d0f661f92aaa68c039f170a968b8b63f4df5dc3dc9576172`: the client's idle draft
+(`client --record <draft> --headless --page-of gamelog-run994-greatsahara-iroquois-diff3-start.txt --seat 0 --team 1=1 --team 2=1 --frame 1`, tribe 0 added, the two computers on team 1) re-minted by
+`the_eighth_s_files_are_minted` with the row's orders (`HELD_OUT_EIGHTH_HUMANS`: §9's three, then nineteen rounds
+from 600 to 11,400, each with its order kind on the round's frame + 2), closing on 12,000.
+
+The take: §14's line (`--recording <file> --end-frame 12000 --allow-early-end --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --timeout 3600 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with `~/ron-golden/run1908`, one of the chain after row 18, waited on with `waitrun.sh` in the background.
+- **The run**: pool lane 1, launched 17:48:54 −05:00, waited out 18:01:17, 743 s with the wait, `success`, relaunched: none. 5,633
+  frames, ended early on 5632, map 7. The logged `GAMEINFO` and tribes are the declared row's, key for key.
+- **Scored as found** (`the_eighth_held_out_games_score_as_pinned`, `SCORES_EIGHTH[7]`): **whole**, 12 of 12 lines on all 5,633 states.
+- Filed with `filerun.py run1908 heldout8-row158-12000` (linked). In place, `~/ron-golden/run1908/map-7/`: `rontrace.log`, 42,113,184 bytes, SHA-256 `94d2aa1961821f20c3c8c1768835e27360026d65dbd5e82153729e878c675e7a`.
+
+**What it holds**: `diff::held_out::tests::the_eighth_held_out_games_score_as_pinned`.
 ## run1914 — the repair file's groups ranges to 8,500 (2026-11-30, item 4906, `att-4906`)
 
 `docs/RECGAME.md` §9.5. **What the disk could not answer**: run1887 holds the repair file's sums to 8,500 and no

@@ -2667,3 +2667,96 @@ recording serves. In the harness lobby it has: item 4362's
 `window-short.rcx`, replayed to 427 (`docs/RUNS.md`), is these bytes. A
 lobby whose `Setup` no recording carries (start 1, 2 or 4+, an earlier
 end, "No Unique Units") has its units unproven (§16.7).
+
+## 17. Parity held out, eighth: rows 18 to 158, one order kind a round, to 12,000 (item 4886)
+
+DECISIONS 155 §2, 166 §4, 167 §2, §6, 2026-11-30. Rows 18, 38, 58, 78, 98, 118, 138 and 158 of the order `Start:`
+counts, the seventh's rows shifted by ten, with the seventh's seats, team and length (§14): each keeps its human
+(seat 0, tribe 4) and its computer (seat 1, tribe 11, 16, 3, 17, 7, 11, 8, 18) and adds a computer of a nation not
+already seated on its row (`HELD_OUT_EIGHTH_SEATS`): the seventh's 20, 21, 22, 23, 11, then 17, 17 and 0. **Row 118
+takes tribe 17** where the seventh's sixth row took no seat: its own lobby holds two seats, not three. The team
+alternates as the seventh's: the human and the added computer are team 0 on rows 18, 58, 98 and 138; the two
+computers are team 1 on rows 38, 78, 118 and 158. Each game closes on 12,000 (`EIGHTH_FRAMES`).
+
+**The one change: each round adds an order kind.** `kinded_rule` is §14's `ordering_rule` and the start's objects
+the kinds name, read off the built start and not walked. After round `r`'s package (frame `600 r`, the capital's
+Citizen and unit `0`'s move) comes `KINDS[r − 1]` on `600 r + 2` (a second package on `+ 4`; the pause's three share
+one frame, as every recorded pause's do). The kinds are `ORDERS_LINE`'s whole files (§9.5, 24 of 27) in the line's
+order, each the order its file added to step 4, in its fields: right-pressed's `gather` (`crew[0]` to the camp
+`0/2001`), boxed (the whole crew to the Farm's point, `form` 9, `width` 50), attacked and followed (unit `0` on slot
+1's unit `0`), gathered (the capital's rally on the Farm's point), chatted (every seat), paused (pause, the rally on
+§9's move point, unpause), marketed (sell food, buy timber), city-gathered (the Farm's type), unqueued (the
+capital's slot 0, its start `uid`), repeated (a group of no objects and unit `0`'s move again), renamed, hotkeyed
+(the capital, key 1), garrisoned (the crew's last into the capital), buildmasked (the capital's infinite queue),
+stanced (the capital), toggled (`ai off`, on 10,202), disbanded (`crew[0]`) and auto-explored (unit `0`). The crew is
+slot 0's live Citizens on the start by number, §9's builder left out. **Left out, and said**: clicked and
+clicked-main-view (the rounds carry their orders), rallied and picked (an earlier kind's order), came-out (its `uid`
+is the walk's on the frame it is sent, not the start's) and right-pressed's `swarm_around` (its Farm site is placed
+by §9's build and is no object of the start). Nineteen kinds remain, one a round. Nothing is filtered at play: a
+Citizen, camp or capital gone by its round is part of the test, as §14's corners are. Unit `0` is a Scout (TI 69) on
+rows 18, 38, 118, 138 and 158, an Explorer (71) on 58 and 78 and Special Forces (75) on 98; slot 1's unit `0` is its
+own scout on every row. `the_kinded_rule_adds_one_kind_a_round_on_run53_s_start` holds the rule on run53's lobby.
+
+**The declaration is `0dc3aaa98`**: `HELD_OUT_EIGHTH`, `HELD_OUT_EIGHTH_SEATS` and `HELD_OUT_EIGHTH_HUMANS`, held by
+`the_eighth_held_out_eight_are_the_rows_the_rule_names_seated_and_kinded`. It went red with row 18's crew bent by
+one. No `item4886-*` file existed before it.
+
+**The files and takes.** The drafts are the client's (`client --record <draft> --headless --page-of <capture> --seat
+<tribe> --team <a>=<t> --team <b>=<t> --frame 1`), minted by `the_eighth_s_files_are_minted` as
+`item4886-row<RRR>-12000.rcx`. Row 18 was minted and played alone first as run1901, after the client's photograph
+(the commander's word): **the original took it** to 12,000 and it came whole. The seven were then minted and run
+by one chain, each waited on with `waitrun.sh`. Runs 1902 and 1903 played on the pool's lane 2 and the rest on lane
+1. Lane 2 has staged another lobby's `GAMEINFO` for another lane (parked 4903a), so every take's logged lobby was
+read against its row's declaration: all eight are the declared `GAMEINFO` and tribes, key for key.
+
+As found, pinned once in `SCORES_EIGHTH`: **3 of 8 whole, 8 taken, 42 of 96 lines, reach 72 %** (53,881 of 74,686
+states); **inside the first 6,001 states, 84 %** (37,647 of 44,686), against the seventh's 59 % and 87 % as found.
+
+| row | run | lobby | team | states | whole | lowest parting (state) | the last round before it | the solve |
+|---|---|---|---|---|---|---|---|---|
+| 18 | run1901 | Australian Outback, difficulty 0 | human + added | 12,001 | **12** | whole | — | — |
+| 38 | run1902 | East Indies, Ancient | the computers | 4,771, ended on 4770 | 1 | units, guys, world 3181 | 5, on 3000 (followed) | nothing unique |
+| 58 | run1903 | Great Sahara, Medieval | human + added | 12,001 | 1 | builds, leaders, world 4177 | 6, on 3600 (chatted) | builds: ours' record `1/2040` dropped |
+| 78 | run1904 | Great Lakes, Enlightenment | the computers | 4,277, ended on 4276 | 1 | units, groups, guys, leaders, cities 3601 | 6, on 3600 (chatted) | nothing |
+| 98 | run1905 | Great Lakes, Modern | human + added | 12,001 | 1 | ammo 3052 | 5, on 3000 (followed) | nothing |
+| 118 | run1906 | `MAP_STYLE` 18, difficulty 0 | the computers | 12,001 | **12** | whole | — | — |
+| 138 | run1907 | Great Lakes, difficulty 4 | human + added | 12,001 | 2 | units, groups, guys, world 10235 | 17, on 10200 (toggled) | nothing unique |
+| 158 | run1908 | Great Sahara, difficulty 3 | the computers | 5,633, ended on 5632 | **12** | whole | — | — |
+
+The original ended rows 38, 78 and 158 early, each a row whose two computers share a team. Walls agree on every
+state of all eight, and items on rows 18, 118, 138 and 158. `docs/RUNS.md` run1901 to run1908 holds every value, and
+the pins hold both sides of every first parting.
+
+**The solve** (`tools/adler_solve.py <file> <run directory> <line> <state>`, §17's freeing of it; DECISIONS 167
+§6), on each open row's first parting, its lines alone or joined:
+
+- **Row 58, builds on 4177: theirs' sum is ours with record `(2040, 0)` dropped**, an exact fit of both 16-bit
+  halves. The record is slot 1's building `1/2040`, type 444 (`who..y_internal` opens on 1; `founder` 1, `flags`
+  19, `queue_size` 20). Ours holds it on state 4177 and theirs' line does not. That is the row's first leaf: a
+  building ours has one state or more before theirs, or one theirs has already closed.
+- **Rows 78 and 98** fit nothing on any parted line. Row 98's ammo trades four records for four (ours' 0, 4, 5, 7
+  against the state before's 1, 2, 3, 6), so the projectiles themselves differ.
+- **Rows 38 and 138** fit only ambiguously: many two-byte fits and no joint placement, and on row 38 the units and
+  guys lines part with different `Δa`, more than one change. Row 38's guys has one one-byte fit (record 65, `guy[143]`
+  0 → 169), and it is a candidate, not a leaf.
+
+So by 167 §6 the four rows the solve names nothing on each ask for one ranges take, and row 58 asks for none.
+
+**Read against the seventh.** Three rows came whole as found, against the seventh's one. Every lowest parting is past
+round 4: the human agrees with a new order kind each round through at least five of them on every row, and on row
+138 through seventeen. Row 78 parts on 3601, the state after round 6's own package (the Citizen and the move). *Diff-backed*: the hook's twelve sums on every state, ours against theirs. *Read, not diffed*:
+whether a parting is a kind's own work. The column "the last round before it" is a frame count, not a cause. Nor was
+it read, on either side, whether each kind took effect: two sides that both ignored an order agree.
+
+**Where a row's landing writes** (DECISIONS 154 §6). A landing writes under its own row's heading below and touches
+nothing above it. The table is the found column and is not edited again.
+
+### 17.1 Row 38
+
+### 17.2 Row 58
+
+### 17.3 Row 78
+
+### 17.4 Row 98
+
+### 17.5 Row 138
