@@ -22999,12 +22999,26 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         },
         moved: None,
     }),
+    // run1926
+    // row 26, not yet taken.
     None,
+    // run1927
+    // row 46, not yet taken.
     None,
+    // run1928
+    // row 66, not yet taken.
     None,
+    // run1929
+    // row 86, not yet taken.
     None,
+    // run1930
+    // row 106, not yet taken.
     None,
+    // run1931
+    // row 126, not yet taken.
     None,
+    // run1932
+    // row 146, not yet taken.
     None,
 ];
 
