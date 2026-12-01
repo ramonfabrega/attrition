@@ -840,7 +840,7 @@ fn unit_panel(world: &crate::world::World, o: &sim::observe::ObjId) -> Option<se
     Some(selected::Panel {
         team: render::silhouette::team_unit(o.who),
         capital: false,
-        stats: unit_stats(sim, ui),
+        stats: unit_stats(sim, ui, crate::world::CONSOLE),
         title: world.names.units.get(ty).cloned().unwrap_or_default(),
         hits: None,
         picture: Some(selected::Face::Unit(ty, selected::unit_tier(ages))),
@@ -848,6 +848,10 @@ fn unit_panel(world: &crate::world::World, o: &sim::observe::ObjId) -> Option<se
         group: Vec::new(),
     })
 }
+
+/// `UnitData::is_gov_hero@0046ce70`'s bit: `unit_flags & 0x4000000`
+/// (`UnitTypeData +0x2b4`, `OBJ_MASK`'s digit 1).
+const GOV_HERO: u32 = 0x0400_0000;
 
 /// **`draw_stat@008214d0`'s figures for a unit** (item 4890), in
 /// [`selected::STAT_ORDER`]: the cases a unit's own figures decide, each
@@ -860,21 +864,33 @@ fn unit_panel(world: &crate::world::World, o: &sim::observe::ObjId) -> Option<se
 /// - 3, the range: with an attack and a type `max_range`, `max_range()`,
 ///   or `min_range()` `->` it where there is a least range;
 /// - 13, the splash: the type's `splash_area` where it and the attack are
-///   not zero.
+///   not zero;
+/// - 9, the craft (item 4913): `mana_left` `/` `mana`, for a unit of the
+///   console's (`who`) that `is_spellcaster` (`unit_flags2 & 2`) with a
+///   `mana`, and, where it `is_supply` (`unit_flags2 & 0x40`), only if it
+///   `is_gov_hero` (`unit_flags & 0x4000000`). Its place is a `stat_long`
+///   row ([`selected::fill`]).
 ///
 /// The cases a building's arm or a state no door gives decides are not
 /// built (`docs/RENDERER.md` §6.28): the second range under FLAGS `k`,
-/// cloak (4, 5), entrench (6), craft (9), decoy (11), airbase (12),
+/// cloak (4, 5), entrench (6), decoy (11), airbase (12),
 /// infiltrated (14), supply (16, 17, siege only) and attrition (18, while
 /// the mark stands). Garrison (7), power (8), supplies (10) and radius
 /// (19) never draw for a unit.
-pub fn unit_stats(sim: &sim::Sim, ui: usize) -> Vec<selected::Stat> {
+pub fn unit_stats(sim: &sim::Sim, ui: usize, who: sim::Player) -> Vec<selected::Stat> {
+    use sim::ai::ai_load::uflags2;
     use sim::combat::Obj;
     if sim.units.get(ui).is_none_or(|u| u.decoy) {
         return Vec::new();
     }
     let me = Obj::Unit(ui);
     let p = sim.profile(me);
+    let cols = sim.units[ui].ty.map(|t| sim.tables.unit_types[t].cols);
+    let craft = sim.units[ui].owner == who
+        && cols.is_some_and(|c| {
+            c.flag2(uflags2::CASTER) && (!c.flag2(uflags2::SUPPLY_OR_HERO) || c.flag(GOV_HERO))
+        })
+        && sim.unit_mana(ui) != 0;
     let with_bonus = |base: String, bonus: i32| {
         if bonus == 0 {
             base
@@ -907,6 +923,7 @@ pub fn unit_stats(sim: &sim::Sim, ui: usize) -> Vec<selected::Stat> {
                 }
             }),
             13 => (p.attack != 0 && p.splash_area != 0).then(|| p.splash_area.to_string()),
+            9 => craft.then(|| format!("{}/{}", sim.mana_left(ui), sim.unit_mana(ui))),
             _ => None,
         }
     };
