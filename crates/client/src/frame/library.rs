@@ -51,6 +51,10 @@ const AGES: i32 = 0x220;
 const FIRST_TECH: i32 = 0x227;
 const END: i32 = 0x243;
 
+/// A category button: its row (0 `cat_age`, `1 + id` a `cat`), its
+/// rectangle in the window, and its `tex` on `TEX_LIBRARY_BACK`.
+pub type Category = (i32, (i32, i32, i32, i32), Crop);
+
 /// **The window's art off `interface.xml`**: the `back` crop and each
 /// button's rectangle, keyed by (row, id), in the window's coordinates.
 #[derive(Clone, Debug)]
@@ -60,7 +64,7 @@ pub struct Art {
     /// `cat_age` and `cat` 0..3: each button's row (0 the ages', `1 + id`
     /// a category's), its rectangle and its own `tex` on
     /// `TEX_LIBRARY_BACK`.
-    pub cats: Vec<(i32, (i32, i32, i32, i32), Crop)>,
+    pub cats: Vec<Category>,
 }
 
 impl Art {
