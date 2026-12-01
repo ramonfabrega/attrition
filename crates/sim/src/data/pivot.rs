@@ -711,6 +711,23 @@ const NODES: &[(i32, i32, Node)] = &[
             py: -1_480_000,
         },
     ),
+    // **Piece 214, the Culverin Mahout** (unit type 264, unitrules record
+    // 214, land; item 4922, `docs/RECGAME.md` §17.3): run1324c's packet
+    // (logger frame 4904, the Indian Enlightenment East Indies lobby)
+    // stores its `(4, 0, 0)` entry as `(0.0, 3.8, 62.36)` (`0x40733332
+    // 0x427970a4`), `RData +0x88` 1.0: the howdah's gun a little ahead of
+    // the elephant's centre. Row 78's `2/46` turned it 492 times on this
+    // seam from state 3891. `get_position(214, 4, 0, 0, d)` on that
+    // packet agrees with this row on all 361 degrees
+    // (`tests::the_original_s_culverin_mahout_node_agrees_on_every_degree`).
+    (
+        214,
+        4,
+        Node {
+            px: 0,
+            py: 3_800_000,
+        },
+    ),
 ];
 
 /// `guy_scale` (`0xc06244`, `4.8f`), as the rational it was typed as.
