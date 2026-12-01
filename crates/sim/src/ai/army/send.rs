@@ -73,4 +73,30 @@ impl Sim {
         );
         self.ai.armies[who as usize].list[slot].target = Some(target);
     }
+
+    /// **An army's target is a number in its owner's row** (item 4920,
+    /// `docs/RECGAME.md` §17.2): `ArmyData` keeps `target_o` and
+    /// `target_who` (`+0x30`, `+0x34`) and no uid, and every reader goes
+    /// through `objects[target_who][target_o]`. So a building that takes the
+    /// number of a dead target becomes the army's target. This crate keys
+    /// the target by the building's slot, so the new building `b` repoints
+    /// every army whose target is a dead building with `b`'s owner and
+    /// number. Row 58's army 2/3 kept the site `1/2040` (disbanded on 4177,
+    /// item 4914) until a new `1/2040` stood. On its 4594 tick its muster
+    /// walked halfway to the dead site's cell, (35, 19). The original's went
+    /// to the new building's, (30, 19).
+    pub(crate) fn armies_rebind_number(&mut self, b: usize) {
+        let (owner, index) = (self.buildings[b].owner, self.buildings[b].index);
+        for armies in &mut self.ai.armies {
+            for a in &mut armies.list {
+                let Some(Obj::Building(d)) = a.target else {
+                    continue;
+                };
+                let dead = &self.buildings[d];
+                if a.valid && d != b && !dead.alive && dead.owner == owner && dead.index == index {
+                    a.target = Some(Obj::Building(b));
+                }
+            }
+        }
+    }
 }

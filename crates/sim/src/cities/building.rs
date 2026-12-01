@@ -502,8 +502,16 @@ impl Sim {
             attacking: false,
         });
         let b = self.buildings.len() - 1;
-        self.object_chain_add(crate::combat::Obj::Building(b));
+        self.building_born(b);
         b
+    }
+
+    /// A pushed building is threaded on its cell's chain, and an army whose
+    /// target held its number reads it now (item 4920,
+    /// [`Sim::armies_rebind_number`]).
+    pub(crate) fn building_born(&mut self, b: usize) {
+        self.object_chain_add(crate::combat::Obj::Building(b));
+        self.armies_rebind_number(b);
     }
 
     /// The chain and allocated gathering list survive slot reuse.
