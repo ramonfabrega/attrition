@@ -85,16 +85,131 @@ impl Slot {
     }
 }
 
-/// **`setup_selected`'s first loop**: each add at its own cell, unless an
-/// earlier add took it; adds off the `cols × rows` grid are dropped.
+/// `OPTION_SELL` and `OPTION_BUY`: `setup_selected`'s three loops skip
+/// both (`0x3c`, `0x39`); a Market's window lays them ([`market_lay`]).
+pub const OPTION_SELL: i32 = 0x3c;
+pub const OPTION_BUY: i32 = 0x39;
+
+/// **`IFaceOptions::setup_selected@008165b0`'s three loops** (item 4960,
+/// `docs/RENDERER.md` §6.28; 4945a), over the adds in order, `SELL` and
+/// `BUY` skipped by all three:
+/// 1. each add at its own cell, unless an earlier add took it; an add at
+///    x or y past the grid reports and is dropped;
+/// 2. an add at x < 0 with 0 ≤ y < rows that loop 1 left goes to the
+///    first free cell of row y, scanning x, or of the next row while that
+///    one is full;
+/// 3. an add at x < 0 and y < 0 goes to the first free cell, rows
+///    top-down and x within each.
+///
+/// An add at its own taken cell (x ≥ 0) reaches neither later loop.
+/// `options_disabled`'s row 3 and its option filter are not built.
 pub fn place(adds: &[Slot], (cols, rows): (i32, i32)) -> Vec<Slot> {
+    let skipped = |s: &Slot| s.option == OPTION_SELL || s.option == OPTION_BUY;
     let mut out: Vec<Slot> = Vec::new();
-    for s in adds {
+    let mut set = vec![false; adds.len()];
+    let free = |out: &Vec<Slot>, g: (i32, i32)| !out.iter().any(|o| o.grid == g);
+    for (i, s) in adds.iter().enumerate() {
         let (x, y) = s.grid;
         let on = (0..cols).contains(&x) && (0..rows).contains(&y);
-        if on && !out.iter().any(|o| o.grid == s.grid) {
+        if !skipped(s) && on && free(&out, s.grid) {
             out.push(*s);
+            set[i] = true;
         }
+    }
+    for (i, s) in adds.iter().enumerate() {
+        let (x, y) = s.grid;
+        if skipped(s) || set[i] || x >= 0 || !(0..rows).contains(&y) {
+            continue;
+        }
+        let cell = (y..rows).find_map(|r| (0..cols).map(|c| (c, r)).find(|&g| free(&out, g)));
+        if let Some(g) = cell {
+            out.push(Slot { grid: g, ..*s });
+            set[i] = true;
+        }
+    }
+    for (i, s) in adds.iter().enumerate() {
+        let (x, y) = s.grid;
+        if skipped(s) || set[i] || x >= 0 || y >= 0 {
+            continue;
+        }
+        let cell = (0..rows).find_map(|r| (0..cols).map(|c| (c, r)).find(|&g| free(&out, g)));
+        if let Some(g) = cell {
+            out.push(Slot { grid: g, ..*s });
+        }
+    }
+    out
+}
+
+/// **A Market's window lays its sales** (item 4960, `docs/RENDERER.md`
+/// §6.28): `IFaceMarket::setup_selected@008134d0` runs the options'
+/// three loops ([`place`]), then for each good, food, timber, metal and
+/// oil, sets up the button at column 1, 2, 3 or 4 for the first `SELL`
+/// of that good in row 2 and the first `BUY` in row 3, over whatever
+/// stands there. Its `flags & 1` asks what `make_options` asked to add
+/// them (the tribe bonus 4 or `BUY_SELL`), and no nuclear embargo (not
+/// built); its enabled state is the add's own test, so the add's
+/// `disable` stands.
+pub fn market_lay(placed: Vec<Slot>, adds: &[Slot]) -> Vec<Slot> {
+    let mut out = placed;
+    for (option, row) in [(OPTION_SELL, 2), (OPTION_BUY, 3)] {
+        for (good, col) in [(0, 1), (1, 2), (4, 3), (5, 4)] {
+            let Some(s) = adds.iter().find(|s| s.option == option && s.ty == good) else {
+                continue;
+            };
+            out.retain(|o| o.grid != (col, row));
+            out.push(Slot {
+                grid: (col, row),
+                ..*s
+            });
+        }
+    }
+    out
+}
+
+/// `BUY_SELL`, the technology that opens a Market's sales (`0x2ad`).
+const BUY_SELL: i32 = 0x2ad;
+/// A good's stock under which `SELL` is greyed (`make_options`' `< 100`).
+const SELL_FLOOR: i32 = 100;
+
+/// **A Market's `SELL` and `BUY` adds** (item 4960): `make_options`'
+/// block under `is(MARKET)` and the tribe bonus 4 or `BUY_SELL` held,
+/// for each good but wealth and knowledge that `type_avail`s, `SELL` at
+/// (−1, 2), greyed under a stock of 100, and `BUY` at (−1, 3), greyed
+/// when the leader's wealth is under the good's buy price
+/// (`LeaderData::calc_market_prices`, [`sim::Sim::calc_market_prices`]).
+fn sales(sim: &sim::Sim, roster: &Roster, who: sim::Player) -> Vec<Slot> {
+    let w = usize::from(who);
+    let (tree, setup) = (&sim.tables.tech_tree, &sim.tables.setup);
+    let (Some(p), Some(h), Some(l)) = (
+        sim.tech.get(w),
+        sim.economy.holdings.get(w),
+        sim.economy.ledgers.get(w),
+    ) else {
+        return Vec::new();
+    };
+    let buy_sell = roster.techs.iter().find(|t| t.0 == BUY_SELL).map(|t| t.1);
+    if !tree.has_tribe_bonus(setup, p, 4) && !buy_sell.is_some_and(|t| tree.has_preq(setup, p, t)) {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for g in [0usize, 1, 4, 5] {
+        if !h.available[g] {
+            continue;
+        }
+        let (buy, _) = sim.calc_market_prices(who, g);
+        let ty = g as i32;
+        out.push(Slot {
+            option: OPTION_SELL,
+            ty,
+            disable: i32::from(l.bucket[g] < SELL_FLOOR),
+            grid: (-1, 2),
+        });
+        out.push(Slot {
+            option: OPTION_BUY,
+            ty,
+            disable: i32::from(l.bucket[2] < buy),
+            grid: (-1, 3),
+        });
     }
     out
 }
@@ -223,9 +338,17 @@ pub fn selected(
         };
         adds.push(Slot::typeless(option, (4, 0)));
     }
+    if market && b.active {
+        adds.extend(sales(sim, roster, who));
+    }
     adds.extend(research(sim, roster, art, who, bt));
     if !village {
-        return place(&adds, art.cells);
+        let placed = place(&adds, art.cells);
+        return if market {
+            market_lay(placed, &adds)
+        } else {
+            placed
+        };
     }
     for t in VILLAGE..END_UPGRADES {
         let Some(tt) = tree_of(t) else { continue };
@@ -987,7 +1110,7 @@ pub fn draw(
 mod tests {
     use super::*;
 
-    /// The first add of a cell keeps it; an add off the grid is dropped.
+    /// The first add of a cell keeps it; an add past the grid is dropped.
     #[test]
     fn the_first_add_takes_the_cell() {
         let s = |option, grid| Slot {
@@ -1003,7 +1126,56 @@ mod tests {
             s(4, (5, 0)),
             s(5, (-1, -1)),
         ];
-        assert_eq!(place(&adds, (5, 4)), vec![s(1, (3, 0)), s(2, (0, 3))]);
+        // Item 4960: the add at (−1, −1) takes the grid's first free cell
+        // by the third loop; the one at its own taken cell gets none.
+        assert_eq!(
+            place(&adds, (5, 4)),
+            vec![s(1, (3, 0)), s(2, (0, 3)), s(5, (0, 0))]
+        );
+    }
+
+    /// Item 4960 (4945a): an add at x < 0 takes its row's first free
+    /// cell or a later row's; at y < 0 too, the grid's first; `SELL` and
+    /// `BUY` no loop lays, and a Market's window lays them by good.
+    #[test]
+    fn loops_two_and_three_take_the_free_cells() {
+        let s = |option, ty, grid| Slot {
+            option,
+            ty,
+            disable: 0,
+            grid,
+        };
+        let adds = [
+            s(1, -1, (0, 2)),
+            s(2, -1, (-1, 2)),
+            s(3, -1, (-1, -1)),
+            s(4, -1, (0, 0)),
+            s(OPTION_SELL, 0, (-1, 2)),
+            s(OPTION_BUY, 4, (-1, 3)),
+            s(5, -1, (-1, 4)),
+        ];
+        let placed = place(&adds, (2, 3));
+        assert_eq!(
+            placed,
+            vec![
+                s(1, -1, (0, 2)),
+                s(4, -1, (0, 0)),
+                s(2, -1, (1, 2)),
+                s(3, -1, (1, 0))
+            ]
+        );
+        let row_full = [s(1, -1, (0, 1)), s(6, -1, (1, 1)), s(2, -1, (-1, 1))];
+        assert_eq!(place(&row_full, (2, 3))[2], s(2, -1, (0, 2)));
+        assert_eq!(
+            market_lay(placed, &adds),
+            vec![
+                s(1, -1, (0, 2)),
+                s(4, -1, (0, 0)),
+                s(3, -1, (1, 0)),
+                s(OPTION_SELL, 0, (1, 2)),
+                s(OPTION_BUY, 4, (3, 3)),
+            ]
+        );
     }
 
     /// Records split on the tag, not its longer kin, comments out.

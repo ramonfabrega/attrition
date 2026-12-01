@@ -12866,7 +12866,16 @@ pub(crate) mod tests {
     /// map keys both sides, so it is run1935's pixels that check the map.
     /// Made to fail: a tech with its prerequisites held left undrawn,
     /// (273, 314, 1290, 1442, 1405), the Libraries (0, 32).
-    const HUD_BUILDING_CELLS: (usize, usize, usize, usize, usize) = (305, 314, 1405, 1442, 1405);
+    ///
+    /// Item 4960: (305, 314, 1405, 1442, 1405) -> (305, 314, 1469, 1506,
+    /// 1469), a named re-scope, not a gain. `SELL` and `BUY`, off the grid
+    /// at (−1, 2) and (−1, 3), are laid by the Market's window
+    /// (`IFaceMarket::setup_selected@008134d0`, [`crate::frame::slots::market_lay`])
+    /// at the good's column on both sides: 64 cells more, the Markets 26 of
+    /// 26 with them. Made to fail: `SELL` greyed under 10,000, not 100,
+    /// (289, 314, 1437, 1506, 1469), the Markets (10, 26). `BUY` greyed at
+    /// the sell price moves nothing: no packet's wealth falls between.
+    const HUD_BUILDING_CELLS: (usize, usize, usize, usize, usize) = (305, 314, 1469, 1506, 1469);
     const HUD_LIBRARY_CELLS: (usize, usize) = (32, 32);
     const HUD_MARKET_CELLS: (usize, usize) = (26, 26);
 
@@ -12958,7 +12967,7 @@ pub(crate) mod tests {
                     b.ty.map_or(-1, |t| t as i32 + rondata::load::BASE_BUILDTYPES);
                 let theirs = adds
                     .get(&(who, object))
-                    .map(|(_, a)| place(a, art.cells))
+                    .map(|(_, a)| crate::frame::slots::market_lay(place(a, art.cells), a))
                     .unwrap_or_default();
                 let id = ObjId {
                     who: b.owner,

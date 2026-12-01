@@ -1873,6 +1873,44 @@ pub(crate) mod tests {
     /// `set_all_pivots` takes its turret's bearing from piece 139's node 4
     /// (`pivot::SAME_AS`). Its `turret_angles[0]` and `des_turret_angles[0]`
     /// on 4326 are theirs' guys record, the line whole there since.
+    /// **Row 106's attack on a garrisoned unit is issued** (item 4949,
+    /// `docs/RECGAME.md` §18.3). Round 3's `attacked` package on 1802
+    /// orders the human's Elite Special Forces `0/0` (TI 77) onto slot
+    /// 1's `0/0`, `1/0`, garrisoned in `1/28`. `Group::action_attack`
+    /// asks nothing of the target's place, so theirs' 1803 is the
+    /// attack's: the move before it gone, no path, standing at (9680,
+    /// 15034) with `dest_angle` 1937965056. Ours kept the move.
+    #[test]
+    fn row_106_s_special_forces_attack_their_garrisoned_twin_on_1803() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&NINTH, 5) else {
+            eprintln!("skipping: row 106's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 106's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 1803 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let foe = built.sim.unit_by_o(1, 0).expect("1/0 stands on 1803");
+        assert!(!built.sim.units[foe].on_map, "1/0 is garrisoned");
+        let u = built.sim.unit_by_o(0, 0).expect("0/0 stands on 1803");
+        let unit = &built.sim.units[u];
+        let ti = unit.ty.map(|t| built.sim.tables.unit_types[t].type_index);
+        assert_eq!(ti, Some(77), "0/0 is Elite Special Forces");
+        assert_eq!((unit.pos.x, unit.pos.y), (9680, 15034), "0/0 stood on 1803");
+        assert_eq!(
+            unit.movement.des_angle.0, 1_937_965_056,
+            "dest_angle on 1803"
+        );
+        assert!(unit.path.to_vec().is_empty(), "no path on 1803");
+    }
+
     #[test]
     fn row_66_s_india_carabineer_bears_from_its_saddle_on_4326() {
         let Some(inst) = crate::testenv::install() else {
@@ -2500,6 +2538,244 @@ pub(crate) mod tests {
     #[test]
     fn the_ninth_held_out_line_reads_as_pinned() {
         line_reads_as_pinned(&NINTH);
+    }
+
+    /// What one kind's package did on one row (item 4950).
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub(crate) enum KindEffect {
+        /// The human issues nothing for it (right-pressed with no camp).
+        NoPackage,
+        /// The package's frame is at or past the row's last state.
+        Unreached,
+        /// The stream carries no input on the package's frames.
+        NotInStream,
+        /// The twelve sums agree with and without it on every state to the
+        /// next round's.
+        Quiet,
+        /// They part: the first state, the lines that part on it (the
+        /// package's own effect), and how many lines part on any state of
+        /// the window (the spread: once a unit differs the draws part, and
+        /// the rest follows).
+        Parts {
+            first: i32,
+            lines: Vec<&'static str>,
+            spread: usize,
+        },
+    }
+
+    /// Each kind's package frames and its window's last state: round `r`'s
+    /// kind sits between its round (`600 (r + 1)`) and the next, which
+    /// applies on the next round's frame and shows on the state after, so
+    /// the window closes on the next round's frame itself.
+    fn kind_windows(h: &Kinded, frames: i32) -> Vec<(&'static str, Vec<i32>, i32)> {
+        let orders = eighth_orders(h);
+        KINDS
+            .iter()
+            .enumerate()
+            .map(|(r, &kind)| {
+                let round = ROUND_EVERY * (r as i32 + 1);
+                let next = (round + ROUND_EVERY).min(frames);
+                let mut at: Vec<i32> = orders
+                    .iter()
+                    .map(|o| o.0)
+                    .filter(|&f| f > round && f < next)
+                    .collect();
+                at.dedup();
+                (kind, at, next)
+            })
+            .collect()
+    }
+
+    /// **The kinds measure for one row** (item 4950): our walk on the
+    /// row's file to its last state, and at each kind's first package
+    /// frame a second walk cloned off it and fed the same stream without
+    /// that kind's packages; both step to the window's close and their
+    /// twelve sums are compared on every state between.
+    fn kinds_on_row(
+        loaded: &crate::load::Loaded,
+        look: &crate::artdata::BuildLook,
+        tribes: &[crate::TribeDef],
+        rcx: &std::path::Path,
+        last: Option<i32>,
+        h: &Kinded,
+        frames: i32,
+    ) -> Vec<(&'static str, KindEffect)> {
+        let sums = |s: &sim::Sim| -> [Option<u32>; 12] {
+            crate::checksum::state::ranges(s, look, tribes).map(|l| l.as_ref().map(|l| l.adler()))
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
+        let closing = rec.packages.last().expect("a closing package").frame;
+        let last = last.map_or(closing, |l| l.min(closing));
+        let mut built = crate::checksum::playback::recording_start(loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut frame = 0;
+        let mut out = Vec::new();
+        for (kind, at, close) in kind_windows(h, frames) {
+            let Some(&f0) = at.first() else {
+                out.push((kind, KindEffect::NoPackage));
+                continue;
+            };
+            if f0 >= last {
+                out.push((kind, KindEffect::Unreached));
+                continue;
+            }
+            while frame < f0 {
+                stream.apply(frame, &mut built);
+                built.sim.command().tick();
+                frame += 1;
+            }
+            let (mut alt_stream, dropped) = stream.without_frames(&at);
+            if dropped == 0 {
+                out.push((kind, KindEffect::NotInStream));
+                continue;
+            }
+            let mut alt = built.clone();
+            let mut first = None;
+            let mut lines: Vec<&'static str> = Vec::new();
+            let mut spread = [false; 12];
+            while frame < close.min(last) {
+                stream.apply(frame, &mut built);
+                built.sim.command().tick();
+                alt_stream.apply(frame, &mut alt);
+                alt.sim.command().tick();
+                frame += 1;
+                let (a, b) = (sums(&built.sim), sums(&alt.sim));
+                for (i, line) in crate::checksum::CHECKSUM_LINES[..12].iter().enumerate() {
+                    if a[i] != b[i] {
+                        spread[i] = true;
+                        if *first.get_or_insert(frame) == frame {
+                            lines.push(line.0);
+                        }
+                    }
+                }
+            }
+            out.push((
+                kind,
+                match first {
+                    None => KindEffect::Quiet,
+                    Some(first) => KindEffect::Parts {
+                        first,
+                        lines,
+                        spread: spread.iter().filter(|&&p| p).count(),
+                    },
+                },
+            ));
+        }
+        out
+    }
+
+    /// One row's printed line: the row, its run and pin (whole, or the
+    /// state it first parts on as pinned), the kinds that take effect, then
+    /// each kind as `name +d lines (n)` (the first parted state's offset
+    /// from the package's frame, the lines parted on it, and how many of
+    /// the twelve part anywhere in the window), `quiet`, `none` (no
+    /// package), `unreached` or `unstreamed`.
+    fn kinds_line(
+        label: &str,
+        row: usize,
+        run: usize,
+        pin: Option<&FirstScore>,
+        effects: &[(&'static str, KindEffect)],
+        h: &Kinded,
+        frames: i32,
+    ) -> String {
+        let pinned = match pin {
+            None => "unpinned".to_string(),
+            Some(p) => {
+                let s = p.moved.unwrap_or(p.found);
+                match s.first.iter().map(|f| f.1.0).min() {
+                    None => "whole".to_string(),
+                    Some(f) => format!("parts {f}"),
+                }
+            }
+        };
+        let windows = kind_windows(h, frames);
+        let took = effects
+            .iter()
+            .filter(|(_, e)| matches!(e, KindEffect::Parts { .. }))
+            .count();
+        let reached = effects
+            .iter()
+            .filter(|(_, e)| matches!(e, KindEffect::Parts { .. } | KindEffect::Quiet))
+            .count();
+        let each: Vec<String> = effects
+            .iter()
+            .zip(&windows)
+            .map(|((kind, e), (_, at, _))| match e {
+                KindEffect::NoPackage => format!("{kind} none"),
+                KindEffect::Unreached => format!("{kind} unreached"),
+                KindEffect::NotInStream => format!("{kind} unstreamed"),
+                KindEffect::Quiet => format!("{kind} quiet"),
+                KindEffect::Parts {
+                    first,
+                    lines,
+                    spread,
+                } => format!("{kind} +{} {} ({spread})", first - at[0], lines.join(",")),
+            })
+            .collect();
+        format!(
+            "KINDS {label} row {row} run{run} ({pinned}): {took} of {reached} reached take effect · {}",
+            each.join(" · ")
+        )
+    }
+
+    /// **Which of the nineteen order kinds take effect on a row** (item
+    /// 4950; DECISIONS 168 §4, 169 §6; parked 4886a). On every row of the
+    /// eighth and the ninth, our walk is stepped from each kind's package
+    /// frame with and without that kind's packages ([`KINDS`],
+    /// [`eighth_orders`]) to the next round's frame, and a kind takes
+    /// effect where the twelve sums part on any state between. On a whole
+    /// row the sides agree on every state, so ours speaks for both there;
+    /// on a parted row it speaks for ours. One line a row; nothing is
+    /// asserted, since the measure builds no rule. Needs the install and the
+    /// batteries' files, not the takes:
+    ///
+    /// ```text
+    /// zsh tools/check.sh test --release -p rondata -- --ignored the_kinds_that_take_effect_on_each_row --nocapture
+    /// ```
+    #[test]
+    #[ignore = "the kinds measure (item 4950): two walks a kind on sixteen rows"]
+    fn the_kinds_that_take_effect_on_each_row() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        for (label, b, humans) in [
+            ("eighth", &EIGHTH, &HELD_OUT_EIGHTH_HUMANS),
+            ("ninth", &NINTH, &HELD_OUT_NINTH_HUMANS),
+        ] {
+            for (k, held) in b.table.iter().enumerate() {
+                let (Some(rcx), _) = paths(b, k) else {
+                    eprintln!("KINDS {label} row {}: no file, skipped", held.row);
+                    continue;
+                };
+                let pin = b.scores[k].as_ref();
+                let effects = kinds_on_row(
+                    &loaded,
+                    &look,
+                    &tribes,
+                    &rcx,
+                    pin.and_then(|p| p.last),
+                    &humans[k],
+                    b.frames,
+                );
+                eprintln!(
+                    "{}",
+                    kinds_line(
+                        label,
+                        held.row,
+                        b.run_of(k),
+                        pin,
+                        &effects,
+                        &humans[k],
+                        b.frames
+                    )
+                );
+            }
+        }
     }
 
     /// **The verdict holds the booked numbers and lets the rest drift**
@@ -23574,25 +23850,27 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         },
         // Item 4946: the Jet Fighter's (247) and the Leopard's (209) keys rowed; ammo first
         // 1684 -> 2080, so the first parting is 1803's; items agreeing 3,822 -> 3,681.
+        // Item 4949: a player's attack on a garrisoned unit is issued (`group_action_attack`
+        // asks the unit's liveness, not `on_map`); first parting 1803 -> 2449.
         moved: Some(Score {
             states: 3885,
             agreed: [
-                1803, 1903, 3885, 3541, 2103, 1803, 1803, 1849, 2138, 3681, 1859, 1803,
+                2449, 2586, 3885, 3569, 2620, 2574, 2449, 2574, 2775, 3852, 2530, 2449,
             ],
             first: &[
-                ("units", (1803, Some(3471535724), 2483319925)),
-                ("builds", (1903, Some(1517673827), 1837357938)),
-                ("ammo", (2080, Some(884722893), 1389742178)),
-                ("deaths", (2103, Some(2142244224), 1915227402)),
-                ("groups", (1803, Some(3194617351), 1422130696)),
-                ("guys", (1803, Some(2675141350), 3679742717)),
-                ("leaders", (1849, Some(3451475561), 2569164406)),
-                ("cities", (2138, Some(2881573091), 2829537506)),
-                ("items", (2078, Some(2851145679), 2856912849)),
-                ("goods", (1859, Some(3101422194), 3151884915)),
-                ("world", (1803, Some(95139044), 3107304304)),
+                ("units", (2449, Some(2918795078), 2008761005)),
+                ("builds", (2586, Some(2455682740), 1409134188)),
+                ("ammo", (2608, Some(2348003075), 1)),
+                ("deaths", (2620, Some(3104709153), 1920142609)),
+                ("groups", (2574, Some(690146091), 1190906690)),
+                ("guys", (2449, Some(3439759296), 3704590444)),
+                ("leaders", (2574, Some(2930722849), 1672955939)),
+                ("cities", (2620, Some(3280624320), 2880854716)),
+                ("items", (3285, Some(955450524), 958334110)),
+                ("goods", (2530, Some(440988319), 377549470)),
+                ("world", (2449, Some(4223987789), 3004100592)),
             ],
-            over: Some(3745),
+            over: Some(3873),
         }),
     }),
     // run1938
@@ -23697,23 +23975,25 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         // of `1cdd5df4e`, no first parting moved (`repin_held.py`; which landing's rule is not read).
         // Item 4946: the Submarine's (288) two tubes rowed, its 681 rounds from 4124 off the
         // fallback; ammo agreeing 3,638 -> 3,678 and items 8,193 -> 7,925, no first parting moved.
+        // Item 4949: the Commando's attack on its garrisoned twin is issued; first parting
+        // 1803 -> 3685.
         moved: Some(Score {
             states: 11173,
             agreed: [
-                1803, 1827, 11173, 3678, 3870, 1803, 1803, 1958, 2176, 7925, 2364, 1804,
+                3685, 3694, 11173, 3719, 3870, 3685, 3686, 3720, 3870, 10550, 3871, 3686,
             ],
             first: &[
-                ("units", (1803, Some(3404073017), 476443457)),
-                ("builds", (1821, Some(1633634647), 1056393064)),
-                ("ammo", (3540, Some(1), 3526495441)),
+                ("units", (3685, Some(607689267), 4037851135)),
+                ("builds", (3694, Some(1324563715), 2938911571)),
+                ("ammo", (3694, Some(2343111354), 2652769008)),
                 ("deaths", (3870, Some(1), 1269829888)),
-                ("groups", (1803, Some(713044567), 3180278360)),
-                ("guys", (1803, Some(3315933095), 2161713014)),
-                ("leaders", (1958, Some(2713187110), 3808488335)),
-                ("cities", (2176, Some(944581387), 945498891)),
-                ("items", (2267, Some(3334871275), 3346405615)),
-                ("goods", (2064, Some(4236636584), 95482282)),
-                ("world", (1804, Some(818600486), 4158839706)),
+                ("groups", (3685, Some(933714033), 13854755)),
+                ("guys", (3686, Some(403958002), 38862503)),
+                ("leaders", (3693, Some(1810758978), 3564698947)),
+                ("cities", (3707, Some(3104196445), 1549420345)),
+                ("items", (4618, Some(3255764980), 3267299320)),
+                ("goods", (3822, Some(653128225), 480113181)),
+                ("world", (3686, Some(1861166298), 2632918285)),
             ],
             over: None,
         }),
@@ -23747,7 +24027,14 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
             ],
             over: Some(3320),
         },
-        moved: None,
+        // Item 4949: `0/0`'s attack on the garrisoned `1/0` is issued on 1802, so 1803 is
+        // theirs' (no path, `dest_angle` 1937965056, (14424, 30168)); whole to the original's end.
+        moved: Some(Score {
+            states: 3331,
+            agreed: [3331; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1942
     // row 126, as found 2026-12-01: 11 lines whole; units 11,256 of 12,001, first 9328; first
@@ -23802,10 +24089,12 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
 /// whole. Item 4942: 2 -> 3 (+1), row 126 whole to 12,000 (an age
 /// writes each of its leader's units' `z` from the ground). Item 4957:
 /// 3 -> 4 (+1), row 46 whole to 12,000 (`think_scout(1)`'s random cell).
-/// Item 4958: 4 -> 5 (+1), row 66 whole to the original's end 5,081 (the
-/// crew arm seats a trackless crew figure with `last` on its point).
+/// Item 4949: 4 -> 5 (+1), row 106 whole to the original's end 3,330 (a
+/// player's attack on a garrisoned unit is issued). Item 4958: 5 -> 6
+/// (+1), row 66 whole to the original's end 5,081 (the crew arm seats a
+/// trackless crew figure with `last` on its point).
 #[cfg(test)]
-pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (5, 8);
+pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (6, 8);
 
 /// **The ninth's runs** (item 4932), row for row with [`HELD_OUT_NINTH`]:
 /// row 6 is run1925 (item 4923), rows 26 to 146 run1937 to run1943.
