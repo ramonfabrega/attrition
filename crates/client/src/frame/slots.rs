@@ -241,6 +241,26 @@ pub fn selected(
     place(&adds, art.cells)
 }
 
+/// `LIBRARY`: with `MARKET`, the types whose `disband` button shows.
+const LIBRARY: i32 = 0x1b3;
+
+/// **Whether the selected building shows the `disband` button** (item
+/// 4952, `docs/RENDERER.md` §6.28): `update_selected@00823790` sets its
+/// `flags & 1` for building type `bty` when it `is(LIBRARY)` or
+/// `is(MARKET)`, `ObjectTypeData::is@0065f7d0`'s `is_list` (the tech
+/// tree's `is` with `strict` clear). The object being a building and the
+/// console's is the caller's.
+pub fn disbands(sim: &sim::Sim, bty: usize) -> bool {
+    let types = &sim.tables.build_types;
+    let tree_of = |ti: i32| types.get(usize::try_from(ti - BASE_BUILDTYPES).ok()?)?.tree;
+    let Some(bt) = types.get(bty).and_then(|t| t.tree) else {
+        return false;
+    };
+    [LIBRARY, MARKET]
+        .into_iter()
+        .any(|x| tree_of(x).is_some_and(|x| sim.tables.tech_tree.is(bt, x, false)))
+}
+
 /// **The rally point** (item 4928), `make_options`' gather block (the
 /// export's lines 793 to 898): reached when the building's basic type
 /// trains (`build_flags` at `+0x2c0` below zero, [`sim::cities::build::flags::TRAINS`])

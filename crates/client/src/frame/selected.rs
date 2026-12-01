@@ -62,6 +62,13 @@ pub struct Panel {
     /// members the window draws no frame, name, figures or hit points
     /// (`on_redraw@00826420`'s arms under `multi == 0`).
     pub group: Vec<Member>,
+    /// Item 4952: the `disband` button, the skull at the picture's lower
+    /// right ([`SelectedLayout::disband`]). `update_selected@00823790`
+    /// shows it (`flags |= 1`) for one object that `is_build` (the
+    /// object's vtable `+0x20`, `SubObjectData`'s slot 32), is the
+    /// console's, and `is(0x1b3)` or `is(0x1b4)`, `LIBRARY` or `MARKET`
+    /// (`ObjectTypeData::is@0065f7d0`'s `is_list`).
+    pub disband: bool,
 }
 
 /// **One member of a group's panel** (item 4908): its button's picture and
@@ -236,6 +243,11 @@ pub struct SelectedLayout {
     /// Item 4908: the window's width and height, its `main` rectangle's
     /// (`GraphicWin::get_width`, `get_height`).
     pub size: (i32, i32),
+    /// Item 4952: `<BUTTON name="disband">` (string `+0x16224`, 101, 55,
+    /// 21 × 22) and its `tex` off `TEX_COMMON` ((370, 136), 21 × 22),
+    /// drawn 1:1 with no overlay: run1935's skull is the crop, 462 of 462
+    /// pixels exactly.
+    pub disband: (Span, Crop),
 }
 
 /// The window's size: `IFaceMain::position_windows@00809250` sizes it
@@ -348,6 +360,20 @@ impl SelectedLayout {
                 .and_then(|t| resolve(t, parent))
                 .ok_or("IFACESELECTED: no BUTTON object")?,
             size: parent,
+            disband: {
+                let at = sel
+                    .iter()
+                    .position(|t| t.starts_with("BUTTON ") && attr(t, "name") == Some("disband"))
+                    .ok_or("IFACESELECTED: no BUTTON disband")?;
+                let span =
+                    resolve(sel[at], parent).ok_or("disband: a rectangle that does not resolve")?;
+                let crop = sel[at + 1..]
+                    .iter()
+                    .find(|t| t.starts_with("IFACETEX ") && attr(t, "name") == Some("tex"))
+                    .and_then(|t| super::caps::common_crop(t))
+                    .ok_or("IFACESELECTED: no disband tex off TEX_COMMON")?;
+                (span, crop)
+            },
         })
     }
 
@@ -676,6 +702,9 @@ mod tests {
     <IFACETEX name="misc_tile" texture="TEX_CIV" left="51" top="0" width="103" height="4"/>
     <IFACERECT name="hitpoints" left="30" top="60" width="62" height="13"/>
     <BUTTON name="object" left="33" top="22" width="60" height="35"/>
+    <BUTTON name="disband" left="101" top="55" width="21" height="22">
+      <IFACETEX name="tex" texture="TEX_COMMON" left="370" top="136" width="21" height="22"/>
+    </BUTTON>
     <IFACERECT name="stat_short" left="1" top="94" width="63" height="17"/>
     <IFACERECT name="stat_short" left="1" top="111" width="63" height="17"/>
     <IFACERECT name="stat_short" left="1" top="128" width="63" height="17"/>
@@ -711,6 +740,8 @@ mod tests {
         assert_eq!(l.name, (0, 0, 292, 14));
         assert_eq!(l.hitpoints, (30, 60, 92, 73));
         assert_eq!(l.object, (33, 22, 93, 57));
+        // Item 4952: the skull, at its own rectangle, off `TEX_COMMON`.
+        assert_eq!(l.disband, ((101, 55, 122, 77), (370, 136, 21, 22)));
         // Item 4908: a group's grid, `(2 + 294) / (60 + 2)` = 4 columns of
         // `(2 + 158) / (35 + 2)` = 4, column-major. Item 4936: from
         // `MULTI_ORIGIN`, the `object` button's size alone, (33, 22) → (4, 4).
