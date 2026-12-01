@@ -22086,7 +22086,23 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
             ],
             over: Some(4259),
         },
-        moved: None,
+        // Item 4917 (run1911's ranges, `docs/RECGAME.md` §17.3): round 6's group names the Citizen that
+        // took number 0 on 3181, not the start's closed Explorer; 1 -> 6 lines whole, first 3601 -> 3759.
+        moved: Some(Score {
+            states: 4277,
+            agreed: [
+                3891, 4275, 4277, 4219, 4277, 4277, 3891, 4275, 4277, 4277, 4277, 4276,
+            ],
+            first: &[
+                ("units", (3891, Some(3961883591), 3926494074)),
+                ("builds", (4135, Some(3697528071), 285134092)),
+                ("ammo", (3892, Some(2595697122), 1083060526)),
+                ("guys", (3891, Some(1185078551), 19979466)),
+                ("leaders", (4135, Some(3747547746), 2477984356)),
+                ("world", (3759, Some(111982497), 2094643205)),
+            ],
+            over: None,
+        }),
     }),
     // run1905
     // row 98, as found 2026-11-30: 1 line whole; units 3,106 of 12,001, first 3106; builds 3,545 of
@@ -22116,7 +22132,28 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 4917's rule (a handed-on number names its holder) drifts ammo past its first parting,
+        // 4,734 -> 4,709 agreeing; the first parting stands on 3052.
+        moved: Some(Score {
+            states: 12001,
+            agreed: [
+                3106, 3545, 12001, 4709, 3617, 3552, 3502, 3520, 3941, 4199, 4450, 3504,
+            ],
+            first: &[
+                ("units", (3106, Some(2902524507), 1774190505)),
+                ("builds", (3538, Some(2356404285), 2722357721)),
+                ("ammo", (3052, Some(933441605), 2748002407)),
+                ("deaths", (3522, Some(627506752), 683802135)),
+                ("groups", (3552, Some(4037993646), 888068189)),
+                ("guys", (3244, Some(2821212102), 1505380326)),
+                ("leaders", (3106, Some(2240835241), 1295871663)),
+                ("cities", (3801, Some(736209), 247675875)),
+                ("items", (4088, Some(496121340), 519190016)),
+                ("goods", (4066, Some(3847918911), 3746993466)),
+                ("world", (3503, Some(4119941164), 4157558828)),
+            ],
+            over: None,
+        }),
     }),
     // run1906
     // row 118, as found 2026-11-30: 12 lines whole; 12,001 of 12,001 states.

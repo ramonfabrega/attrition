@@ -43387,3 +43387,28 @@ through `viadriver.sh` with `RON_LANE_WAIT=3600`, waited on with `waitrun.sh` in
   `c522ed577aebc412403158ef38c8beba34e5e089c6b72b9b63b1716a55777b18`.
 
 **What it holds**: `diff::mesa_game::tests::the_mesa_game_scores_as_pinned`.
+
+## run1911 — row 78's ranges, every parted line, to the original's end on 4276 (2026-11-30, item 4917, `att-4917`)
+
+`docs/RECGAME.md` §17.3. **What the disk could not answer**: run1904 holds row 78's sums to 4276 and no ranges, and
+the solve names no fit on any of the five lines that part on 3601 (item 4886). The take is run1904's line (§14's, with
+`--log-window 0 31 --cover cover=1 --detail end:MISC`, `--timeout 3600 --stall-seconds 120`) with the capture
+arguments `score_recording` printed for every parted line, `--end-frame 12000 --allow-early-end --tracer-def
+RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xffbu` (walls alone left out), the recording
+`~/ron-golden/recordings/item4886-row078-12000.rcx`, `RON_LANE_WAIT=3600`, through `viadriver.sh golden_capture.sh`,
+waited on with `waitrun.sh` in the background (`~/Library/Caches/attrition/gates/item-4917/take.sh`).
+- **The run**: pool lane 2, launched 20:50:08 −05:00, waited out 20:59:30, `success`, relaunched: none. 4,277
+  frames, ended early on 4276, map 14. The logged `GAMEINFO` block (106 lines, tribes 4, 17 and 23) is run1904's,
+  line for line (`diff` empty), so lane 2 staged the declared lobby (parked 4903a). The disk read 46 GB before and
+  45 GB after.
+- **Printed** (`print_ranges … 3599 3602`, on the base): 3601 is the first parted state; units record 0, who=0's
+  Citizen at slot 332 holding number 0, stands at ours (3336, 29880) against theirs (3351, 29861), with theirs'
+  `orders_x/y` 2712, 27192 and a 20-entry path; groups record 2 `form` ours −1, theirs 9 and `list[0]` ours 2000,
+  theirs 0. The leaf is `docs/RECGAME.md` §17.3.
+- Filed with `filerun.py run1911 heldout8-row078-ranges-4276` (linked; the ranges split in four pieces).
+  `~/ron-golden/run1911/map-14/rontrace.ranges`, 4,023,991,476 bytes, SHA-256
+  `0385f54d7f51dc50c692a920c43ecd7130494737ef91878bf4a65f4166423894`; `rontrace.log`, 202,563,584 bytes, SHA-256
+  `4ae209fade8df9181a9bac12d080da14b76c0314bddaa5a41bea3d2d42bdb077`.
+
+**What it holds**: nothing reads it in a test; the leaf it named is held by
+`diff::held_out::tests::row_78_s_round_on_3600_moves_the_citizen_that_took_number_0` from the oracle's values.

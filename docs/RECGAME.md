@@ -2757,6 +2757,48 @@ nothing above it. The table is the found column and is not edited again.
 
 ### 17.3 Row 78
 
+**Row 78 from 3601: the round's group names the unit that holds number 0 now** (item 4917, run1911, the ranges take
+of run1904's file to 4276, `docs/RUNS.md`).
+
+*The frame.* `print_ranges` over 3599..3602 on the base: 3601 is the first parted state, and every parted range is
+one actor. Units record 0 is who=0's Citizen (TI 50) at slot 332, which holds number 0. Ours has it at rest on
+(3336, 29880) with `flags` 9 and no path. Theirs has it at (3351, 29861) with `orders_x/y` 2712, 27192, `tolerance`
+384, `unit_masks` 8, a 20-entry path and one order. That point is the square's corner round 6 moves unit `0` to
+(`ordering_orders`). Groups record 2 (who=0's command group) holds `list[0]` ours 2000 (the capital, round 6's
+first group) and theirs 0, with `form` ours −1, theirs 9 and `stamp` ours 1800, theirs 3600. The leaders line's two
+bytes (6 against 5) and the capital city's `free`/`busy` (6/10 against 5/11) are the same Citizen counted idle on
+ours and busy on theirs.
+
+*The direction.* Theirs acted and ours did not. The probe (`RON_PROBE_4917`, `5fca60730`, reverted whole in
+`d8197566a`) played the file on ours. The start links `0/0` to the Explorer (TI 71) at slot 33. That Explorer closes
+on 2298, and the Citizen born on 3181 at slot 332 takes number 0 (`unit_by_o(0, 0)`). On 3600 the stream reported
+`move_to`: "the selection acted on nothing in the simulation".
+
+*The reading.* `CommandPackage::process_group@0094a0c0`'s long form hands each listed number to `Group::add`
+behind `objects[who][o]`'s `flags & 1`. `Group::add@00714350` reads `objects[who][o]` again, the object that holds
+the number on the frame the package runs. Ours' `group_*` entries (`crates/rondata/src/input.rs`) looked the number
+up in `Built::units`, the start's links, before the live table. A link to a closed unit resolved to the dead unit,
+and `group_add` refused it.
+
+*The fix.* `input::unit_numbered`: the start's link while its unit lives, else the live table's holder
+(`unit_by_o`), else the dead link (each caller's own test refuses it, as before). It serves all 22 group-member and
+target lookups of the pumped entries. Only a number that has been handed on resolves differently.
+`Stream::selected_units` (the unpumped path, which no held-out file takes) is unchanged.
+
+| state 3601 | ours before | ours now | theirs |
+|---|---|---|---|
+| units record 0 (`0/0`, Citizen) `x`, `y` | 3336, 29880 | 3351, 29861 | 3351, 29861 |
+| units record 0 `orders_x`, `orders_y` | 3336, 29880 | 2712, 27192 | 2712, 27192 |
+| groups record 2 `list[0]` | 2000 | 0 | 0 |
+
+Row 78 now: 6 of 12 lines whole (walls, deaths, groups, cities, items, goods), against 1 as found. The first parting
+moves 3601 → 3759 (world), then units and guys 3891, ammo 3892, builds and leaders 4135. Held by
+`row_78_s_round_on_3600_moves_the_citizen_that_took_number_0`. Without the alive test it fails: `tools/mutate.py`
+reported `held — zsh exited 101`.
+
+*Not established.* Whether a target's dead, un-handed number should resolve to nothing (the original's
+`objects[whom][ox]` is the dead object). Ours still hands such a caller the dead unit, as before.
+
 ### 17.4 Row 98
 
 ### 17.5 Row 138
