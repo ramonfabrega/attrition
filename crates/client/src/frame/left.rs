@@ -436,8 +436,31 @@ pub(super) fn paint(
 /// **The clock's line** (item 4727): `draw_button_row_area@0080f7b0`'s
 /// `msg`, the game speed's name, `: ` and `say_timer` of the clock's
 /// seconds ([`crate::hud::clock`]).
-pub fn clock_line(speed: &str, frame: i64) -> String {
-    format!("{speed}: {}", crate::hud::clock(frame))
+///
+/// Item 4943: `pause` is the standing pause's `graphic_tick`
+/// (`turn_control`'s semaphore bit 0): the name is then [`PAUSED`]
+/// (`loc_str_array +0x9d1c`) for the speed's, and the line is empty on
+/// the blink's off half, `graphic_tick & 8`, where the box is drawn and
+/// nothing is written in it (`msg.curr_len` 0).
+pub fn clock_line(speed: &str, frame: i64, pause: Option<i64>) -> String {
+    match pause {
+        Some(tick) if tick & 8 != 0 => String::new(),
+        Some(_) => format!("{PAUSED}: {}", crate::hud::clock(frame)),
+        None => format!("{speed}: {}", crate::hud::clock(frame)),
+    }
+}
+
+/// The paused clock's name (item 4943): `loc_str_array +0x9d1c`,
+/// `translated_strings.xml`'s 2011th, as `": "` at `+0x9d44` is its
+/// 2013th ([`super::banner`]).
+pub const PAUSED: &str = "PAUSED";
+
+/// **The game's `graphic_tick` at a wall-clock instant** (item 4943):
+/// `Game::loop_render@005917e0` adds one for each `0x42` ms of
+/// `timeGetTime` since the last, paused or not; `ms` is counted from the
+/// clock's start.
+pub fn graphic_tick(ms: u64) -> i64 {
+    i64::try_from(ms / 0x42).unwrap_or(i64::MAX)
 }
 
 /// The clock's face: `fonts`' lookup 27, `clock_size`, `Data\Fonts\arialbd.ttf`
