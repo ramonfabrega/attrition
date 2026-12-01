@@ -974,13 +974,12 @@ impl Sim {
 
     /// A squad that dies inside `b` leaves its list and its seat count,
     /// as `Object::close`'s `remove_from_inside` takes a dead figure off
-    /// the chain.
+    /// the chain. Its figures keep `inside` into the close, whose off-map
+    /// arm paints and clears each one's disc (item 4944,
+    /// [`Sim::close_supply_in`]).
     fn leave_garrison_dead(&mut self, b: usize, captain: usize) {
         self.buildings[b].garrison.retain(|&c| c != captain);
         self.track_garrison(captain, -1);
-        for f in self.squad_of(captain) {
-            self.units[f].inside = None;
-        }
     }
 
     /// `Build::process_ejection`: the head squad out, FIFO; a dead building

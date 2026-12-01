@@ -2265,6 +2265,62 @@ pub(crate) mod tests {
         );
     }
 
+    /// **A squad that dies inside a building still paints its disc once**
+    /// (item 4944, `docs/RECGAME.md` §17.2, `docs/COLLISION.md` §3.2).
+    /// `Object::close@00647160` takes `remove_from_inside@006480f0` for
+    /// any object `is_on_map` calls inside, a building's occupant as well
+    /// as a boat's. Its `add_to_world` paints the disc at the retained
+    /// point, allocating the null blocks it reaches, and `remove_from_world`
+    /// clears it. Row 58's siege unit `1/114` (TI 266, land), garrisoned
+    /// since before 9600 at (20222, 20045), dies inside on the tick into
+    /// 9916. Its disc's top rows lie in world cell (26, 25), record 1526,
+    /// whose block theirs holds on 9916, empty: `block.present` 1.
+    #[test]
+    fn row_58_s_garrisoned_siege_paints_its_disc_as_it_dies_inside_on_9916() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
+            eprintln!("skipping: row 58's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut step_to = |built: &mut crate::diff::Built, f: i64| {
+            while built.sim.frame < f {
+                stream.apply(built.sim.frame as i32, built);
+                built.sim.command().tick();
+            }
+        };
+        step_to(&mut built, 9915);
+        let u = (0..built.sim.units.len())
+            .find(|&u| {
+                let un = &built.sim.units[u];
+                un.alive() && un.owner == 1 && un.index == 114
+            })
+            .expect("1/114 stands on 9915");
+        let un = &built.sim.units[u];
+        assert_eq!(un.type_index, 266, "1/114's TI");
+        assert!(un.inside.is_some() && !un.on_map, "1/114 is garrisoned");
+        assert_eq!((un.pos.x, un.pos.y), (20222, 20045), "its retained point");
+        assert_eq!(built.sim.world.width(), 60, "row 58's map");
+        let coll = &built.sim.movement.coll;
+        assert!(
+            !coll.block_present(26, 25),
+            "record 1526 holds no block on 9915, both"
+        );
+        step_to(&mut built, 9916);
+        assert!(!built.sim.units[u].alive(), "1/114 dies inside on 9916");
+        let coll = &built.sim.movement.coll;
+        assert!(
+            coll.block_present(26, 25),
+            "record 1526's block on 9916, theirs'"
+        );
+        assert_eq!(coll.block_body(26, 25), [0u8; 96], "and empty, theirs'");
+    }
+
     /// The eighth battery's line, from its table alone (item 4886).
     #[test]
     fn the_eighth_held_out_line_reads_as_pinned() {
@@ -22738,12 +22794,15 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // fires on 8963, `recharging` 30 and `flags` 167, theirs', not 0 and
         // 39): every line but world whole to 12,000; world 9005 -> 9916,
         // agreeing 9,005 -> 11,993; first parting 8963 -> 9916, world.
+        // Then by item 4944 (a unit closed inside a building paints and
+        // clears its disc at its retained point: the Siege `1/114` (TI 266)
+        // dies in its building on 9916, and world record 1526's
+        // `block.present` is 1, theirs', not 0): world 11,993 -> 12,001;
+        // the row whole, first parting 9916 -> none.
         moved: Some(Score {
             states: 12001,
-            agreed: [
-                12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 11993,
-            ],
-            first: &[("world", (9916, Some(3780282599), 2531952971))],
+            agreed: [12001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -22937,9 +22996,10 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
 /// (+1), row 38 whole to the original's end 4,770 (the routing's unit arm
 /// follows its building arm). Items 4922 and 4925: 5 -> 6 (+1), row 78
 /// whole to the original's end 4,276 (piece 214's pivot and its five
-/// node-2 bays).
+/// node-2 bays). Item 4944: 6 -> 7 (+1), row 58 whole to 12,000 (a
+/// building's occupant paints its disc as it closes).
 #[cfg(test)]
-pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (6, 8);
+pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (7, 8);
 
 /// The eighth battery (item 4886): the seventh's rows shifted by ten, its
 /// seats, team and length, the human ordering every 600 frames to 11,400

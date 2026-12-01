@@ -516,9 +516,8 @@ it off. Diff-backed on run1755's 3184: who=1's Freighter `1/90` dies into
 its oil platform under the Freighter `1/121`, whose `up_who` reads 1
 (units range 4108, record 121;
 `held_out::tests::row_30_s_freighter_heads_its_cell_as_it_dies_into_its_platform_on_run1755_s_ranges`).
-*Not established*: every other off-map close — a unit dying inside a
-building or a boat — takes the same arm there; this crate threads only the
-boat into its platform.
+Every other off-map close takes the same arm (a building's occupant and a
+boat's rider since items 4485 and 4944, below).
 
 **A rider closed aboard its sunk boat leaves an empty block where it
 boarded** (2026-11-22, item 4485). `Object::kill_contents@00645550` closes
@@ -537,13 +536,16 @@ its sunk Freighter `1/61` (TI 322), and world range 6794 (record 2853, cell
 0, theirs 1, its body empty. After the fix every world range on 3808 to 3810
 agrees (`held_out::tests::row_110_s_rider_leaves_an_empty_block_where_it_boarded_on_run1742_s_ranges`;
 the unit test `a_rider_closed_aboard_its_sunk_boat_leaves_an_empty_block_where_it_boarded`).
+**So does a building's occupant** (item 4944): the arm asks `is_on_map`
+alone. `Sim::close_supply_in` paints, clears and threads it beside
+`close_garrison_seat`. Diff-backed on row 58's 9916: world record 1526
+(`held_out::tests::row_58_s_garrisoned_siege_paints_its_disc_as_it_dies_inside_on_9916`).
 *Not established*: `kill_contents` calls `Unit::come_out(p, 0)` first, and
 this crate does not. A rider the ring around its boat seats paints and
 clears the same boarding disc (`come_out`'s own `remove_from_inside`, then
 `move_unit`'s clear pass), and it also allocates the block at its spot. No
-capture has diffed that arm. Every other off-map close takes the paint as
-well: a unit dying inside a building, and the boat into its platform above. This
-crate paints only for the sunk boat's riders.
+capture has diffed that arm. The boat into its platform above takes the paint as
+well; this crate does not paint it.
 
 ### 3.3 The chain decides whose height a terraform refreshes (2026-11-25, item 4660)
 
