@@ -243,6 +243,8 @@ pub struct SimCivTransport<'a> {
     coords: std::collections::BTreeMap<i32, Vec<Cell>>,
     group: Option<crate::groups::group::Group>,
     pushed: bool,
+    /// How many `think_scout(1)` re-entries deep this call is.
+    pub depth: u8,
 }
 
 impl<'a> SimCivTransport<'a> {
@@ -272,6 +274,7 @@ impl<'a> SimCivTransport<'a> {
             coords: std::collections::BTreeMap::new(),
             group: None,
             pushed: false,
+            depth: 0,
         }
     }
 
@@ -355,13 +358,22 @@ impl CivTransportView for SimCivTransport<'_> {
     fn can_transport(&mut self) -> bool {
         self.sim.unit_can_transport(self.u)
     }
-    /// SEAM: `this+0x68 & 0x100` is clear on every unit in every capture.
+    /// `unit_masks & 0x100`, the AUTO EXPLORE button's bit (item 4291).
     fn exploring(&self) -> bool {
-        false
+        self.sim.units[self.u].auto_explore
     }
-    /// SEAM: the exploring arms are unreachable with that bit clear.
+    /// `Unit::think_scout(this, 1)` (item 4957).
+    ///
+    /// SEAM: past [`PARAM_REENTRY_MAX`](crate::units::think::scout::PARAM_REENTRY_MAX)
+    /// re-entries, nothing, where the original keeps recursing until a pass
+    /// finds a cell or its stack gives out; only a region of five cells or
+    /// fewer comes back here.
     fn think_scout(&mut self) -> i32 {
-        0
+        if self.depth >= crate::units::think::scout::PARAM_REENTRY_MAX {
+            crate::seam!("think_scout_reentry", true);
+            return 0;
+        }
+        i32::from(self.sim.think_scout_with(self.u, true, self.depth + 1))
     }
     fn my_region(&mut self) -> i32 {
         self.sim

@@ -565,10 +565,10 @@ impl Sim {
     /// The nearest by `vector_dist × max(1, danger)` wins, and the unit is
     /// put in a group of one and sent to the cell's centre.
     ///
-    /// SEAMS: an exploring unit (bit `0x100` of its mask) is clear on every
-    /// unit in every capture, so the three arms that re-enter the scout
-    /// think are unreachable and the order is always `MOVE_TO`; the
-    /// danger grid has no writer, so its half-size read answers 0 and
+    /// An exploring unit (bit `0x100` of its mask, [`crate::Unit`]'s
+    /// `auto_explore`) re-enters the scout think as `think_scout(1)` on a
+    /// refusal and on no island, and its order is `EXPLORE_TO` (item 4957).
+    /// SEAM: the danger grid has no writer, so its half-size read answers 0 and
     /// every score is its distance.
     ///
     /// The document says the region loop skips the unit's own region. It
@@ -576,7 +576,18 @@ impl Sim {
     /// a scout from choosing home is the scouted bit its own tail has
     /// just set. Amended in §7.
     pub(crate) fn think_civilian_transport(&mut self, u: usize, colonise: bool) -> bool {
+        self.think_civilian_transport_at(u, colonise, 0)
+    }
+
+    /// The same, `depth` re-entries of `think_scout(1)` deep (item 4957).
+    pub(crate) fn think_civilian_transport_at(
+        &mut self,
+        u: usize,
+        colonise: bool,
+        depth: u8,
+    ) -> bool {
         let mut v = crate::units::think::civ_transport::SimCivTransport::new(self, u);
+        v.depth = depth;
         crate::units::think::civ_transport::think_civilian_transport_steps(&mut v, colonise) != 0
     }
 

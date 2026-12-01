@@ -8218,10 +8218,8 @@ no cell of the capital's lays them. The `CITIZEN 200/1200` line stays.
 remaining box is item 4864's journal. The fresh profile's `prefs`
 (`0x1f2e5055`) leaves bit 2 clear, so the original offers the four
 gathers, `DISBAND` and `STANCE` no cell; its way to them is the keymap
-(below). `RUN1814B_3295_WINDOW_HUD`:
-298,797 → 312,774 (the rows) → **322,110** (the line), luma ×10 613 →
-620; `_WORLD` 826,705 → 832,665, the line having reached past the mask.
-With no roster loaded (a script's bare layer), the rows stand.
+(below). With no roster loaded (a script's bare layer), the rows
+stand.
 
 **The keymap's keys (item 4868).** The defaults are not in the profile.
 `KeyMap::close@007d5de0` fills every entry from static tables in the
@@ -8346,14 +8344,12 @@ or is the Terracotta Army, Kremlin or Senate: `OPTION_GATHER` at (4, 0)
 for `is(0x1b4)`, else (3, 3) unless `is(0x208)` or a University
 (`slots::rally`). An unfinished one lays it alone.
 `HUD_BUILDING_CELLS`: 305 of 314, 445 of 482, the Markets 26 of 26.
+**Its sales (item 4960).** `setup_selected`'s loops skip `SELL` and
+`BUY` (`slots::place`); `IFaceMarket::setup_selected@008134d0` lays
+them at (c, 2) and (c, 3), c 1 to 4 for food, timber, metal and oil
+(`slots::market_lay`). Cells 1,469 of 1,506.
 An object that does not stand draws no panel: run1814b's walk has no
 `0/2007` at 3294.
-
-**The paused clock (item 4943).** Paused, `draw_button_row_area@0080f7b0`
-writes `PAUSED` (`+0x9d1c`), and nothing on `graphic_tick & 8`, a 66 ms
-tick: the half is the photograph's, run1935's empty (not the
-Library), run1936's lit. `RUN1935_CLOCK` 3,067 → **3,800 of 3,800**,
-`RUN1936_CLOCK` 2,807 → **3,579** (glyph edges).
 
 **The skull (item 4952).** `update_selected@00823790` shows `disband`
 (`+0x16224`; (101, 55), 21 × 22, `TEX_COMMON` (370, 136)) for one object
@@ -8361,8 +8357,14 @@ that `is_build`, is the console's and `is(LIBRARY)` or `is(MARKET)`
 (`slots::disbands`); drawn 1:1, no overlay. `RUN1935_DISBAND` 0 →
 **462 of 462**, exactly.
 
+**The categories (item 4955).** `update_visibility` disables all five;
+its age walk's stop, available and not queued, enables `cat_age`; a lit
+epoch its category, a queued one greys it (`library::categories`). Each is
+drawn as a slot, stretched, under `use_overlay`. `RUN1935_CATEGORIES`
+3,092 → **5,032 of 5,100** (4955a).
+
 **Diff-backed**: the six rows above, against run1814b's photograph; a group's bars, run1936's (4936);
-a picture's crop, the paused clock and the skull, run1935's and run1936's (4939, 4943, 4952);
+a picture's crop, the paused clock (4943; item 4960's journal), the skull and the categories, run1935's and run1936's (4939 to 4955);
 the `HUD_` unit, group, building, cell and spell counts, against the original's adds.
 **Read alone**: a group's grid and `disable` merge; that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
@@ -8370,9 +8372,6 @@ arms (4845; item 4943's journal); no capture has pressed the cell. Case 9 (by ey
 unit's `object` picture by `tex_clip` (4939).
 
 **Not established.**
-- ~~The keymap's keys, the plain line over a citizen's cells, a group's
-  panel, the Camp's boxes, a spell's cell, the figure line.~~ Items 4868
-  to 4913, above.
 - The art's infinite button: its rectangle and picture are not read. Q
   is its order's way in (item 4868).
 - That the Library test in `Input::keymapped` (Q, W) asks the type
@@ -8389,7 +8388,9 @@ unit's `object` picture by `tex_clip` (4939).
 - Whether a press on the bar's art outside a laid cell reaches the world
   in the original (item 4845). Ours still does (4845a).
 - The clock's ranked, cannon and modal arms (4943a).
-- `setup_selected`'s loops for an add at x < 0 (4945a).
+- ~~`setup_selected`'s loops for an add at x < 0 (4945a).~~ Item 4960.
+- A Market's sales drawn: the labels, the good's art, the price, the
+  arrow (4960a).
 - The skull's press from the art (4952c).
 - What refuses the console's `select 1` (4887a, 4903a). Keys select
   (run1935, run1936). A unit's panel (run1913) is not counted.

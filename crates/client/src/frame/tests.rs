@@ -1066,7 +1066,13 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
         [
             (47, 59, 0, (0, 0)),
             (47, 61, 0, (1, 0)),
-            (51, -1, 0, (4, 0))
+            (51, -1, 0, (4, 0)),
+            // Item 4960: the Nubians' Market window lays its sales, food
+            // and timber at columns 1 and 2, `SELL` row 2, `BUY` row 3.
+            (60, 0, 0, (1, 2)),
+            (60, 1, 0, (2, 2)),
+            (57, 0, 0, (1, 3)),
+            (57, 1, 0, (2, 3)),
         ]
     );
     let at = |grid: (i32, i32)| {
@@ -1858,6 +1864,75 @@ fn the_library_s_pictures_are_run1935_s() {
         [RUN1935_LIBRARY[0], RUN1935_LIBRARY[2]],
         "the Library's buttons, theirs"
     );
+}
+
+/// **Run1935's category buttons** (item 4955, `docs/RENDERER.md` §6.28):
+/// `[pixels, within two levels with the first age lit, now]` over
+/// `cat_age` (34 × 38) and `cat` 0..3 (34 × 28) on the 1,920 × 1,080
+/// frame. Each is drawn stretched with the class's overlay; `cat_age` is
+/// disabled (its age not available), the four lit by their first epochs.
+/// The 68 that part are columns 1 and 32 of `cat_age`, rows 2 to 35:
+/// the disabled overlay squeezed from 61 to 34 columns reads 7 % darker
+/// there in theirs (4955a). As found (item 4934's 1:1 draw at full colour,
+/// no overlay) 3,092.
+const RUN1935_CATEGORIES: [usize; 3] = [5_100, 3_874, 5_032];
+
+/// **The Library's category buttons are run1935's** (item 4955): the
+/// window as run1935 shows it (the bar of
+/// `the_library_s_pictures_are_run1935_s`), counted over the five category
+/// buttons; and the same with the first age available, which lights
+/// `cat_age`.
+#[test]
+fn the_library_s_categories_are_run1935_s() {
+    use super::library::{DISABLED, LIBRARY, NO_DRAW, categories};
+    let Some(photo) = photo_4939("run1935") else {
+        return;
+    };
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let art = match FrameArt::load(&root) {
+        Ok(a) => a,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    let frame = art.frame(None).expect("the default frame");
+    let slot = frame.slot_art.as_ref().expect("the slots' art");
+    let lib = slot.library.as_ref().expect("IFACELIBRARY");
+    let s = |row: i32, id: i32, ty: i32, disable: i32| slots::Slot {
+        option: crate::input::OPTION_RESEARCH,
+        ty,
+        disable,
+        grid: (LIBRARY + 1 + id, row),
+    };
+    let bar = |first: i32| {
+        let mut bar = vec![s(0, 0, 0x220, first)];
+        bar.extend((1..7).map(|k| s(0, k, 0x220 + k, DISABLED)));
+        bar.extend((0..4).map(|cat| s(1 + cat, 0, 0x227 + 7 * (3 - cat), 0)));
+        bar
+    };
+    let theirs = bar(DISABLED | NO_DRAW);
+    assert_eq!(categories(&theirs), [false, true, true, true, true]);
+    assert_eq!(categories(&bar(0)), [true; 5]);
+    let size = (1920, 1080);
+    let b = frame.bar_origin(size);
+    let o = frame.library_origin().expect("the window's corner");
+    let rects: Vec<_> = lib
+        .cats
+        .iter()
+        .map(|&(_, (x, y, w, h), _)| {
+            let (x, y) = (b.0 + o.0 + x, b.1 + o.1 + y);
+            (x, y, x + w, y + h)
+        })
+        .collect();
+    assert_eq!(rects[0], (4, 920, 38, 958), "cat_age's button");
+    let count = |bar: &[slots::Slot]| within_two(&photo, &frame.left_with(None, bar), b, &rects);
+    let (n, lit) = count(&bar(0));
+    let (_, now) = count(&theirs);
+    println!("RUN1935_CATEGORIES: {n} pixels, {lit} with the first age lit, {now} now");
+    assert_eq!([n, lit, now], RUN1935_CATEGORIES, "the categories, theirs");
 }
 
 /// **Run1935's skull** (item 4952, `docs/RENDERER.md` §6.28): `[pixels,

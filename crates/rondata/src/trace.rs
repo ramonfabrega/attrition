@@ -464,6 +464,14 @@ pub const SITES: &[(u32, Option<u32>, &str)] = &[
         None,
         sim::units::think::scout::SITE_REGION_CELL,
     ),
+    // …and `think_scout(1)`'s random cell and its redraw (`docs/SCOUT.md`
+    // §17, item 4957).
+    (0x005f_6135, None, sim::units::think::scout::SITE_PARAM_CELL),
+    (
+        0x005f_61af,
+        None,
+        sim::units::think::scout::SITE_PARAM_REDRAW,
+    ),
     // `Animal::do_idle@005d7460` — a herd animal's wander: the coin, then
     // the direction and the two step counts. Four addresses of its own.
     (0x005d_74e3, None, sim::gaia::SITE_WANDER_ROLL),

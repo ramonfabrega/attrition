@@ -60,6 +60,17 @@ pub const SITE_CELL: &str = "Unit::think_scout+0x64c";
 /// `Region.coords`, once a call, and the jitter, once per accepted cell.
 pub const SITE_REGION_STRIDE: &str = "Unit::think_scout+0x941";
 pub const SITE_REGION_CELL: &str = "Unit::think_scout+0xaba";
+/// `think_scout(1)`'s two (item 4957, `docs/SCOUT.md` §17): the random cell
+/// of the unit's region (`5f6130`), and each redraw while that cell's
+/// `WData.flags & 0x70` is set (`5f61aa`).
+pub const SITE_PARAM_CELL: &str = "Unit::think_scout+0x125";
+pub const SITE_PARAM_REDRAW: &str = "Unit::think_scout+0x19f";
+
+/// `think_scout(1)`'s fall-through for a region of five cells or fewer can
+/// come back to itself: the tail's `think_civilian_transport(0)` refuses
+/// and calls `think_scout(1)` again (item 4957). The original recurses
+/// until a pass finds a cell or its stack gives out; ours stops here.
+pub const PARAM_REENTRY_MAX: u8 = 64;
 
 /// The address range those three fall in — `Unit::think_scout` up to
 /// `Unit::think`, the next function in the export. What
@@ -357,6 +368,13 @@ impl Sim {
     /// The whole of it, for the one call site `Unit::think`'s tail uses.
     /// Returns whether an explore order was issued.
     pub fn think_scout(&mut self, u: usize) -> bool {
+        self.think_scout_with(u, false, 0)
+    }
+
+    /// `Unit::think_scout(this, param)`. `param` is 1 only from
+    /// `think_civilian_transport`'s two exploring arms (`5f41bd`, and the
+    /// no-island tail), and `depth` counts those re-entries on one think.
+    pub(crate) fn think_scout_with(&mut self, u: usize, param: bool, depth: u8) -> bool {
         let who = self.units[u].owner;
         let Some(rec) = self.units[u].ty else {
             return false;
@@ -385,6 +403,30 @@ impl Sim {
         let Some(region) = self.world.tregion(self.units[u].pos.tile()) else {
             return false;
         };
+
+        // `think_scout@005f6010:115`–`:155` (`5f6104`..`5f61f4`): with
+        // `param` set and the region larger than five cells, a random cell
+        // of it, redrawn while its `WData.flags & 0x70` is set, at most
+        // sixteen redraws and then nothing; the cell's centre is the
+        // `EXPLORE_TO` §9 sends. At five or fewer the body runs as for 0.
+        if param {
+            let size = self.world.region_size(region);
+            if size > 5 {
+                self.mark(SITE_PARAM_CELL);
+                let mut c = self.scout_param_cell(region, size);
+                let mut redraws = 0;
+                while self.world.cell_data(c).flags & 0x70 != 0 {
+                    self.mark(SITE_PARAM_REDRAW);
+                    c = self.scout_param_cell(region, size);
+                    redraws += 1;
+                    if redraws > 15 {
+                        return true;
+                    }
+                }
+                self.scout_issue(u, Pos::new(c.x * 4 + 2, c.y * 4 + 2));
+                return true;
+            }
+        }
 
         // §3's branch. A unit with `unit_masks & 0x100`, the AUTO EXPLORE
         // button's bit, takes the city loop whatever its type (`think_scout@005f6010:167`,
@@ -440,10 +482,19 @@ impl Sim {
             if citizen && !exploring && self.reg_cities(who, region) == 0 {
                 return false;
             }
-            return self.think_civilian_transport(u, false);
+            return self.think_civilian_transport_at(u, false, depth);
         }
         self.scout_issue(u, scan.tile);
         true
+    }
+
+    /// `Region.coords[get(0, 0xffff) % size]`, the draw `think_scout(1)`
+    /// takes for a region of more than one cell.
+    fn scout_param_cell(&mut self, region: u16, size: i32) -> Cell {
+        let i = if size > 1 { self.rng.roll() % size } else { 0 };
+        self.world
+            .region_coord(region, i)
+            .unwrap_or(Cell::new(0, 0))
     }
 
     /// §5 — the leader loop and the city loop, with §6's ring walk inside.

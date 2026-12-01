@@ -831,3 +831,119 @@ fn a_scout_s_shift_queued_move_is_an_explore() {
     assert_eq!(kind(&s, u, 1), (MoveKind::MoveTo, b));
     assert!(!s.units[u].explore_queued);
 }
+
+/// The draws a call spent, up to 256.
+fn spent_since(before: u32, after: u32) -> i32 {
+    let mut r = crate::combat::Rng::new(before);
+    let mut n = 0;
+    while r.seed != after && n < 256 {
+        r.roll();
+        n += 1;
+    }
+    n
+}
+
+/// **`think_scout(1)`, the random cell** (item 4957, `docs/SCOUT.md` §17;
+/// `docs/RECGAME.md` §18.2). Row 46's human Scout `0/0` on trace frame
+/// 11979: an exploring unit whose region scan finds nothing gives up, the
+/// transport refuses it, and `think_civilian_transport` re-enters the
+/// think as `think_scout(1)`, which draws once more at `+0x125` —
+/// `coords[get(0, 0xffff) % size]` — and sends the unit to that cell's
+/// centre `EXPLORE_TO`. Without the exploring bit the same give-up spends
+/// the region scan's one draw and issues nothing.
+#[test]
+fn an_exploring_scout_with_nothing_left_draws_a_random_cell_of_its_region() {
+    let (mut s, _, human) = scout_sim(false);
+    let region = s
+        .world
+        .region_of(s.units[human].pos.cell())
+        .expect("the scout stands in the region");
+    let n = s.world.region_size(region);
+
+    // Not exploring: the region scan's offset, then nothing.
+    let mut plain = s.clone();
+    let before = plain.rng.seed;
+    assert!(!plain.think_scout(human), "a plain unit gives up");
+    assert_eq!(spent_since(before, plain.rng.seed), 1);
+    assert!(plain.units[human].orders.is_empty());
+
+    s.units[human].auto_explore = true;
+    let before = s.rng.seed;
+    // The cell `think_scout(1)` is about to take: the second draw.
+    let mut probe = crate::combat::Rng::new(before);
+    probe.roll();
+    let i = probe.roll() % n;
+    let want = Cell::new(i % 40, i / 40);
+    assert!(s.think_scout(human), "think_scout(1) answers 1");
+    assert_eq!(
+        spent_since(before, s.rng.seed),
+        2,
+        "the scan's offset and the random cell"
+    );
+    let order = *s.units[human].orders.front().expect("an explore order");
+    let crate::orders::Body::Move(m) = order.body else {
+        panic!("not a move: {order:?}");
+    };
+    assert_eq!(m.kind, MoveKind::ExploreTo);
+    assert_eq!(m.dest.cell(), want, "the drawn cell, `coords[i]`");
+}
+
+/// **The redraw** (`5f6160`..`5f61d4`): a cell with `WData.flags & 0x70`
+/// is drawn again, sixteen times at most, and the sixteenth redraw's cell
+/// is not tested — the call answers 1 with no order.
+#[test]
+fn think_scout_one_redraws_sixteen_times_and_then_sends_nothing() {
+    let (mut s, _, human) = scout_sim(false);
+    for y in 0..40 {
+        for x in 0..40 {
+            let c = Cell::new(x, y);
+            let mut d = s.world.cell_data(c);
+            d.flags |= 0x10;
+            s.world.set_cell_data(c, d);
+        }
+    }
+    s.units[human].auto_explore = true;
+    let before = s.rng.seed;
+    assert!(s.think_scout(human));
+    assert_eq!(
+        spent_since(before, s.rng.seed),
+        1 + 1 + 16,
+        "the scan's offset, the cell and sixteen redraws"
+    );
+    assert!(s.units[human].orders.is_empty());
+}
+
+/// **Five cells or fewer fall through** to the body, whose tail comes back
+/// to `think_scout(1)` through the transport: the original recurses until a
+/// pass finds a cell; ours stops at [`PARAM_REENTRY_MAX`]. One scan offset
+/// per pass, and no `+0x125` draw.
+#[test]
+fn a_five_cell_region_falls_through_and_the_reentry_stops() {
+    let mut world = World::new(40, 40);
+    world.fill_region(Terrain::Sea, Cell::new(0, 0), Cell::new(39, 39));
+    let r = world.fill_region(Terrain::Land, Cell::new(5, 5), Cell::new(9, 5));
+    let mut s = Sim::new(Tuning::RON, world, 2);
+    s.cities.nation[0].human = true;
+    let t = s.add_unit_type(crate::UnitType {
+        hits: 20,
+        moves: 40,
+        ..crate::UnitType::default()
+    });
+    s.tables.unit_types[t].cols.role = role::ROLE_SCOUT;
+    let mut u = crate::Unit::new(0, 0, Pos::new(5 * 768 + 384, 5 * 768 + 384), 20);
+    u.ty = Some(t);
+    u.auto_explore = true;
+    let h = s.add_unit(u);
+    assert_eq!(s.world.region_size(r), 5);
+    // Frame 1: the region scan's stride is 2, so each pass spends its offset.
+    s.frame = 1;
+    let before = s.rng.seed;
+    assert!(!s.think_scout(h), "nothing anywhere, however deep");
+    let spent = spent_since(before, s.rng.seed);
+    assert_eq!(
+        spent,
+        i32::from(PARAM_REENTRY_MAX) + 1,
+        "the first pass and one per re-entry"
+    );
+    assert!(s.units[h].orders.is_empty());
+}

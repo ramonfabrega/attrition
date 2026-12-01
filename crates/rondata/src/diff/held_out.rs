@@ -23774,20 +23774,15 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         },
         // Moved by item 4948 (a squad an empty army's join takes leaves its old army's `role`:
         // who=1's Phalanx `1/212` leaves army 2, record 64, for army 3 on 11412, and the record
-        // keeps 0x150d0f on 11413, theirs'): groups 11,978 -> 11,980, first 11413 -> 11980.
+        // keeps 0x150d0f on 11413, theirs'): groups 11,978 -> 11,980, first 11413 -> 11980. Moved
+        // by item 4957 (`think_scout(1)`: the human's exploring Scout `0/0` (TI 69), refused by the
+        // transport on trace frame 11979, draws its region's random cell at `+0x125`, theirs' 34th
+        // game draw, and walks there `EXPLORE_TO`): units, groups and guys 11,980 -> 12,001, ammo
+        // 11,983 and world 11,981 -> 12,001, builds 12,000 -> 12,001; whole.
         moved: Some(Score {
             states: 12001,
-            agreed: [
-                11980, 12000, 12001, 11983, 12001, 11980, 11980, 12001, 12001, 12001, 12001, 11981,
-            ],
-            first: &[
-                ("units", (11980, Some(1349504188), 4173916573)),
-                ("builds", (12000, Some(2938757876), 424337797)),
-                ("ammo", (11981, Some(4202018659), 4106663563)),
-                ("groups", (11980, Some(2074432403), 2631029818)),
-                ("guys", (11980, Some(1560321224), 4243233994)),
-                ("world", (11981, Some(2682925334), 2688430358)),
-            ],
+            agreed: [12001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -23963,9 +23958,10 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
 /// row 126 (run1942), eleven lines whole, units parted from 9328; row 146
 /// (run1943) whole to the original's end 10,430: 6 -> 8 taken, 1 -> 2
 /// whole. Item 4942: 2 -> 3 (+1), row 126 whole to 12,000 (an age
-/// writes each of its leader's units' `z` from the ground).
+/// writes each of its leader's units' `z` from the ground). Item 4957:
+/// 3 -> 4 (+1), row 46 whole to 12,000 (`think_scout(1)`'s random cell).
 #[cfg(test)]
-pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (3, 8);
+pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (4, 8);
 
 /// **The ninth's runs** (item 4932), row for row with [`HELD_OUT_NINTH`]:
 /// row 6 is run1925 (item 4923), rows 26 to 146 run1937 to run1943.
