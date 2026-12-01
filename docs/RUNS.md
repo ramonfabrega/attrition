@@ -43591,3 +43591,57 @@ Packets (each validates under `frame_snapshot.py`): run1923's 816,864,140 bytes,
 `f61946d9f85937cdc66489747b1e289ad6ea9f3354b1dae6306d3170d3849afd`; run1923c's under its own directory. Photographs
 `run1923-3294.png` (`f4a42ce3…`), `run1923b-3294.png` (`97e9d9ad…`) and `run1923c-3294.png` (`a3bc5d56…`), each
 3295's draw. Not filed; named, not held, in `packets.rs`.
+
+## run1937 — parity held out, ninth battery, row 26: Alaric the Visigoth (tribe 12) added 21, one order kind a round, ended early by the original on 3,884 (2026-12-01, item 4932, `att-4932`)
+
+`docs/RECGAME.md` §18; DECISIONS 168 §4. **What the disk could not answer**: no take of this lobby with a person's orders
+past frame 90; the row was declared before any file (`704beafdb`). The file:
+`~/ron-golden/recordings/item4923-row026-12000.rcx`, 59,370 bytes, SHA-256 `f58d1ab22a583e39aa998e941f16fe5aac87826b11d43feee96b5dae41552bb7`: the client's idle draft
+(`client --record <draft> --headless --page-of gamelog-run1144-eastindies-german-alltech-start.txt --seat 21 --team 1=1 --team 2=1 --frame 1`) re-minted by
+`the_ninth_s_files_are_minted` with the row's orders (`HELD_OUT_NINTH_HUMANS`), closing on 12,000.
+
+The take: run1925's line with `~/ron-golden/run1937`, one game at a time in item 4932's chain
+(`~/Library/Caches/attrition/gates/item-4932/chain.sh`), waited on with `waitrun.sh`.
+- **The run**: pool lane 1, launched 06:25:16 −05:00, waited out 06:34:19, `success`, relaunched: none. 3,885
+  frames, ended early, last frame 3,884, map 18. The logged `GAMEINFO` and players are the declared row's, key for key, the leaders' names aside (`MAP_STYLE 18`, `DIFFICULTY 5`, tribes 4, 12, 21 on teams 8, 1, 1). Disk 36 GB before, 47 after.
+- **Scored as found** (`the_ninth_held_out_games_score_as_pinned`, `SCORES_NINTH[1]`): 1 line whole (walls), to the original's end 3,884 (`last: Some(3884)`), 3,885 states. **First parting ammo on 1684**; units, groups, guys and world on 1803.
+- **Solved** (`tools/adler_solve.py`): ammo on 1684: no fit. Ours' record `(0, 0)` is new against the state before and theirs' line holds a round too; no one- or two-byte change, drop or revert reconciles them. The row asks for a ranges take.
+- Filed with `filerun.py run1937 heldout9-row026-12000` (linked). In place, `~/ron-golden/run1937/map-18/`: `rontrace.log`, 407,314,688 bytes, SHA-256 `0f6d0e848fba15f6b630e1fba6b5073a30a24f2e270ad68f7627cc092206501d`.
+
+**What it holds**: `diff::held_out::tests::the_ninth_held_out_games_score_as_pinned`.
+
+## run1938 — parity held out, ninth battery, row 46: Ahmok (tribe 1) added 22, one order kind a round, played to 12,000 (2026-12-01, item 4932, `att-4932`)
+
+`docs/RECGAME.md` §18; DECISIONS 168 §4. **What the disk could not answer**: no take of this lobby with a person's orders
+past frame 90; the row was declared before any file (`704beafdb`). The file:
+`~/ron-golden/recordings/item4923-row046-12000.rcx`, 59,482 bytes, SHA-256 `14c6d06e41f545bcb0ec3702d49250d6c60adbdfece20ab0d6144c6fd32cf767`: the client's idle draft
+(`client --record <draft> --headless --page-of gamelog-run1233-eastindies-maya-ancient-start.txt --seat 22 --team 0=0 --team 2=0 --frame 1`) re-minted by
+`the_ninth_s_files_are_minted` with the row's orders (`HELD_OUT_NINTH_HUMANS`), closing on 12,000.
+
+The take: run1925's line with `~/ron-golden/run1938`, one game at a time in item 4932's chain
+(`~/Library/Caches/attrition/gates/item-4932/chain.sh`), waited on with `waitrun.sh`.
+- **The run**: pool lane 1, launched 06:34:20 −05:00, waited out 07:00:06, `success`, relaunched: none. 12,001
+  frames, not ended early, map 18. The logged `GAMEINFO` and players are the declared row's, key for key, the leaders' names aside (`MAP_STYLE 18`, `DIFFICULTY 5`, tribes 4, 1, 22 on teams 0, 8, 0). Disk 47 GB before, 52 after.
+- **Scored as found** (`the_ninth_held_out_games_score_as_pinned`, `SCORES_NINTH[2]`): 6 lines whole (walls, deaths, leaders, cities, items, goods), 12,001 states. **First parting groups on 11413**; units and guys on 11980, ammo and world on 11981, builds on 12000.
+- **Solved** (`tools/adler_solve.py`): groups on 11413: one one-byte fit, group record 64's `role` (`+0x34`, byte 48 of `id..march`), ours 13, theirs 15; 47 two-byte fits stand beside it, so it is a candidate, not proven.
+- Filed with `filerun.py run1938 heldout9-row046-12000` (linked). In place, `~/ron-golden/run1938/map-18/`: `rontrace.log`, 932,673,568 bytes, SHA-256 `79c0e8c8bb7557614f6f33f2bb3c6179d21e10dcb759a19e152f12413d265968`.
+
+**What it holds**: `diff::held_out::tests::the_ninth_held_out_games_score_as_pinned`.
+
+## run1939 — parity held out, ninth battery, row 66: Queen Chennamma (tribe 21) added 23, one order kind a round, ended early by the original on 5,081 (2026-12-01, item 4932, `att-4932`)
+
+`docs/RECGAME.md` §18; DECISIONS 168 §4. **What the disk could not answer**: no take of this lobby with a person's orders
+past frame 90; the row was declared before any file (`704beafdb`). The file:
+`~/ron-golden/recordings/item4923-row066-12000.rcx`, 59,414 bytes, SHA-256 `530aa6c8f8730159237075c654471ad014ef2a1074b8936300dc9662550560fe`: the client's idle draft
+(`client --record <draft> --headless --page-of gamelog-run1311-eastindies-indian-enlightenment-start.txt --seat 23 --team 1=1 --team 2=1 --frame 1`) re-minted by
+`the_ninth_s_files_are_minted` with the row's orders (`HELD_OUT_NINTH_HUMANS`), closing on 12,000.
+
+The take: run1925's line with `~/ron-golden/run1939`, one game at a time in item 4932's chain
+(`~/Library/Caches/attrition/gates/item-4932/chain.sh`), waited on with `waitrun.sh`.
+- **The run**: pool lane 1, launched 07:00:06 −05:00, waited out 07:11:28, `success`, relaunched: none. 5,082
+  frames, ended early, last frame 5,081, map 18. The logged `GAMEINFO` and players are the declared row's, key for key, the leaders' names aside (`MAP_STYLE 18`, `DIFFICULTY 5`, tribes 4, 21, 23 on teams 8, 1, 1). Disk 52 GB before, 48 after.
+- **Scored as found** (`the_ninth_held_out_games_score_as_pinned`, `SCORES_NINTH[3]`): 6 lines whole (walls, deaths, groups, items, goods, world), to the original's end 5,081 (`last: Some(5081)`), 5,082 states. **First parting units and guys on 4326**; ammo on 4385, builds, leaders and cities on 4483.
+- **Solved** (`tools/adler_solve.py`): units and guys on 4326, jointly: one placement, the record `(75, 1)`, figure `1/75`'s guy run; the guys line's one one-byte fit is its byte 34, `+0x2a`, `turret_angles` byte 10, ours 0, theirs 14, and the units line's fit is the same byte.
+- Filed with `filerun.py run1939 heldout9-row066-12000` (linked). In place, `~/ron-golden/run1939/map-18/`: `rontrace.log`, 410,588,512 bytes, SHA-256 `c1d79b9347ad0a644be01fa19fb2d631dcd02cc39791b417c4f697eaf811b28c`.
+
+**What it holds**: `diff::held_out::tests::the_ninth_held_out_games_score_as_pinned`.
