@@ -22231,10 +22231,12 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         },
         // Item 4917 (run1911's ranges, `docs/RECGAME.md` §17.3): round 6's group names the Citizen that
         // took number 0 on 3181, not the start's closed Explorer; 1 -> 6 lines whole, first 3601 -> 3759.
+        // Item 4921 (the routing's unit arm follows its building arm, `come_out:1441`): world's one
+        // parted state 3759 agrees, 6 -> 7 lines whole, first 3759 -> 3891 (units, guys).
         moved: Some(Score {
             states: 4277,
             agreed: [
-                3891, 4275, 4277, 4219, 4277, 4277, 3891, 4275, 4277, 4277, 4277, 4276,
+                3891, 4275, 4277, 4219, 4277, 4277, 3891, 4275, 4277, 4277, 4277, 4277,
             ],
             first: &[
                 ("units", (3891, Some(3961883591), 3926494074)),
@@ -22242,7 +22244,6 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
                 ("ammo", (3892, Some(2595697122), 1083060526)),
                 ("guys", (3891, Some(1185078551), 19979466)),
                 ("leaders", (4135, Some(3747547746), 2477984356)),
-                ("world", (3759, Some(111982497), 2094643205)),
             ],
             over: None,
         }),
