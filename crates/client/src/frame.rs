@@ -626,6 +626,19 @@ impl MinimapFrame {
                     p.health,
                 );
             }
+            // Item 4952: the `disband` button, its crop 1:1, no overlay.
+            if p.disband {
+                let (span, crop) = l.disband;
+                selected::object_button(
+                    &mut t,
+                    c,
+                    moved(span),
+                    Some((&art.common, crop)),
+                    None,
+                    None,
+                    None,
+                );
+            }
             // Item 4752: `draw_build_name`'s line, `FontFamily::get(fonts,
             // 12, 1)` (the clock's face), `write_cent_l` in `name`, white
             // over a black shadow.
@@ -808,6 +821,10 @@ pub fn selected_panel(
         picture: b.and_then(|b| b.ty).map(selected::Face::Building),
         health: b.map(|b| (b.health, b.hits)),
         group: Vec::new(),
+        // Item 4952: the skull, for the console's Library or Market.
+        disband: o.who == crate::world::CONSOLE
+            && b.and_then(|b| b.ty)
+                .is_some_and(|t| slots::disbands(sim, t)),
     })
 }
 
@@ -860,6 +877,7 @@ fn group_panel(
         picture: None,
         health: None,
         group,
+        disband: false,
     })
 }
 
@@ -891,6 +909,7 @@ fn unit_panel(world: &crate::world::World, o: &sim::observe::ObjId) -> Option<se
         picture: Some(selected::Face::Unit(ty, selected::unit_tier(ages))),
         health: Some((u.health.clamp(0, u.max_health), u.max_health)),
         group: Vec::new(),
+        disband: false,
     })
 }
 

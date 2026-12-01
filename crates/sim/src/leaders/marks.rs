@@ -181,6 +181,9 @@ impl Sim {
     ///   `Fort::init` steps `forts_built`;
     /// - `is(OILWELL)` or `is(OILPLATFORM)`: `init_oil_well` takes a record.
     pub(crate) fn note_activation_marks(&mut self, b: usize, ty: usize) {
+        // `Build::activate`'s wonder arm: `Wonders::init_wonder`, on the
+        // call (item 4947, `docs/RECGAME.md` §17.4).
+        self.init_wonder(b);
         let who = self.buildings[b].owner;
         let w = usize::from(who);
         if w >= self.leaders.marks.len() {
