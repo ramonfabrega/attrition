@@ -1745,37 +1745,6 @@ pub(crate) mod tests {
         games_score_as_pinned(&EIGHTH);
     }
 
-    /// PROBE 4914 (reverted whole): row 58's `1/2040`, ours.
-    #[test]
-    fn probe_4914_row_58() {
-        let Ok(spec) = std::env::var("RON_PROBE_4914") else {
-            return;
-        };
-        let (lo, hi) = spec.split_once('-').map(|(a, b)| (a.parse::<i64>().unwrap(), b.parse::<i64>().unwrap())).unwrap();
-        let inst = crate::testenv::install().expect("install");
-        let (Some(rcx), _) = paths(&EIGHTH, 2) else { panic!("rcx") };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("file");
-        let loaded = crate::load::load(&inst).expect("load");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        let mut seen: std::collections::BTreeSet<(u8, i32)> = Default::default();
-        while built.sim.frame <= hi {
-            let now: std::collections::BTreeSet<(u8, i32)> = built.sim.buildings.iter().filter(|b| b.alive).map(|b| (b.owner, b.index as i32)).collect();
-            for b in now.difference(&seen) { eprintln!("PROBE f{} born {}/{}", built.sim.frame, b.0, b.1); }
-            for b in seen.difference(&now) { eprintln!("PROBE f{} gone {}/{}", built.sim.frame, b.0, b.1); }
-            seen = now;
-            if built.sim.frame >= lo {
-                crate::diff::harness::debug_builds(&built, built.sim.frame);
-                crate::diff::harness::debug_watch(&built, built.sim.frame);
-                for b in built.sim.buildings.iter().filter(|b| b.alive && b.owner == 1 && b.index == 2040) {
-                    eprintln!("PROBE f{} 1/2040 nb{} dmg{} ch{} act{}", built.sim.frame, b.no_builder, b.damage, b.construct_hits, b.active);
-                }
-            }
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-    }
-
     /// The eighth battery's line, from its table alone (item 4886).
     #[test]
     fn the_eighth_held_out_line_reads_as_pinned() {
