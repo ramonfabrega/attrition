@@ -911,7 +911,13 @@ impl Sim {
                         z: self.world.tile_z(p.tile()).max(0),
                     })
                 }
-                Some(b) => Some(self.home_approach(u, b)),
+                Some(b) => {
+                    if std::env::var("RON_PROBE_4938").is_ok() && frame > 5030 && frame < 5050 && (self.units[u].pos.x - 21700).abs() < 700 {
+                        let bb = &self.buildings[b];
+                        eprintln!("PROBE4938H f{frame} home b{b} ty {:?} pos ({},{}) owner {:?} approach {:?}", bb.ty, bb.pos.x, bb.pos.y, bb.owner, { let a = self.home_approach(u, b); (a.at.x, a.at.y, a.z) });
+                    }
+                    Some(self.home_approach(u, b))
+                }
                 // `check_fuel:120`–`:136`: no base. A helicopter aims at its
                 // own point, at height 0; a plane dies.
                 None if heli => Some(Approach {
@@ -2523,8 +2529,8 @@ impl Sim {
         {
             let sf = self.current_strafe(u).and_then(|sf| sf.target);
             eprintln!(
-                "PROBE4938 f{} u{u} own {:?} idx {} at ({},{}) hd {} ahead_pt ({},{}) ahead {ahead} ground {ground} cruise {cruise} want {want} target {target} z {} ret {returning} dx {dx} dy {dy} aim_z {aim_z} speed {} strafe {:?} strafes {}",
-                self.frame, self.units[u].owner, self.units[u].index, at.x, at.y, heading.0, ax, ay, self.units[u].airframe.z, *speed, sf,
+                "PROBE4938 f{} u{u} own {:?} idx {} at ({},{}) hd {} ahead_pt ({},{}) ahead {ahead} ground {ground} cruise {cruise} want {want} target {target} z {} ret {returning} dx {dx} dy {dy} aim_z {aim_z} speed {} n {} pitch {:?} strafe {:?} strafes {}",
+                self.frame, self.units[u].owner, self.units[u].index, at.x, at.y, heading.0, ax, ay, self.units[u].airframe.z, *speed, vector_dist(dx, dy) / *speed, self.units[u].airframe.pitch.bits(), sf,
                 self.strafes(crate::combat::Obj::Unit(u))
             );
         }
