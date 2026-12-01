@@ -43554,3 +43554,20 @@ filing.
 - Filed with `filerun.py run1921 heldout8-row098-ranges-12000`.
 
 **What it holds**: no test reads it yet; item 4925 opens on it.
+
+## run1925 — parity held out, ninth battery, row 6: Emperor Huayna Capac (tribe 2) added 20, one order kind a round, played to 12,000 (2026-12-01, item 4923, `att-4923`)
+
+`docs/RECGAME.md` §18; DECISIONS 168 §4. **What the disk could not answer**: no take of this lobby with a person's orders
+past frame 90; the row was declared before any file (`704beafdb`). The file:
+`~/ron-golden/recordings/item4923-row006-12000.rcx`, 59,765 bytes, SHA-256 `a40a29edc097e3172122b1a2f615590b7ed26cadf08c9c49c4593976cc9643b9`: the client's idle draft
+(`client --record <draft> --headless --page-of gamelog-run1006-greatsahara-inca-diff3-start.txt --seat 20 --team 0=0 --team 2=0 --frame 1`, tribe 20 added, the human and the added computer on team 0) re-minted by
+`the_ninth_s_files_are_minted` with the row's orders (`HELD_OUT_NINTH_HUMANS`), closing on 12,000.
+
+The take: §14's line (`--recording <file> --end-frame 12000 --allow-early-end --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --timeout 3600 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with `~/ron-golden/run1925`, alone, first, waited on with `waitrun.sh` in the background.
+- **The run**: pool lane 1, launched 04:51:38 −05:00, waited out 05:15:45, `success`, relaunched: none. 12,001
+  frames, not ended early, map 7. The logged `GAMEINFO` and tribes are the declared row's, key for key (`MAP_STYLE 7`, `DIFFICULTY 3`, tribes 4, 2, 20 on teams 0, 8, 0). Disk 44 GB before and after.
+- **Scored as found** (`the_ninth_held_out_games_score_as_pinned`, `SCORES_NINTH[0]`): **whole**, 12 of 12 lines on all 12,001 states.
+- Filed with `filerun.py run1925 heldout9-row006-12000` (linked). In place, `~/ron-golden/run1925/map-7/`: `rontrace.log`, 94,831,264 bytes, SHA-256 `88be1d087f22a0955ce1016ade6b67c49318a6306f1f4270fbfad6c878186c07`.
+
+**What it holds**: `diff::held_out::tests::the_ninth_held_out_games_score_as_pinned`.

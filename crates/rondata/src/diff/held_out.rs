@@ -22916,14 +22916,39 @@ pub(crate) const HELD_OUT_NINTH_HUMANS: [Kinded; 8] = [
     },
 ];
 
-/// **The ninth's scores as found** (item 4923): none taken.
+/// **The ninth's scores as found** (item 4923), row for row with
+/// [`HELD_OUT_NINTH`], each pinned once from its take (`run1925 + k`).
+/// Row 6 was played alone first, on the pool's lane 1; its logged lobby
+/// is the declared one.
 #[cfg(test)]
-pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] =
-    [None, None, None, None, None, None, None, None];
+pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
+    // run1925
+    // row 6, as found 2026-12-01: 12 lines whole; 12,001 of 12,001 states.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 12001,
+            agreed: [
+                12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+];
 
 /// The ninth battery's line: games whole of the eight, and games taken.
+/// Row 6, played alone first, whole to 12,000.
 #[cfg(test)]
-pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (0, 0);
+pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (1, 1);
 
 /// The ninth battery (item 4923; DECISIONS 168 §4): the eighth's recipe
 /// on rows 6, 26, …, 146, nothing else changed.
