@@ -2974,6 +2974,23 @@ put the close half inside the close.
 `print_ranges … 7466 7470` finds 0 ranges differing (2 on the base). Units 7468 → 9763 (agreeing 9,731 → 9,763).
 Row 98's first parting moves 7468 → 9358 (builds, standing since 4941). Not read.
 
+**Item 4956 (the first act, no word moved): the AI's Library pick.** On 9358 who=2 queues the same research, tree id
+554 (`TypeIndex` 555, 500 and 500 of goods 2 and 3), at a different Library (TI 435). Theirs puts it in `2/2029` (city
+slot 2, `o` 2026, a Large City, TI 415); ours in `2/2051` (city slot 1, `o` 2015, a Major City, TI 416). Both
+queues were empty on 9357, and the whole window 9340..9357 agrees. Ours' path is `make_stuff` → `make_this` →
+`produce_tech`'s city arm, the head paid on 9357 (`RON_DEBUG_MAKE`). A probe (reverted) printed its two candidates:
+`2/2051` level 3, `2/2029` level 2, each `queued` 0, danger 0, assimilated. They score 3,000,000 and 2,000,000.
+`Leader::produce_tech@006ca980` walks the leader's city slots in order and keeps the first of equals (`local_10 <
+local_18`), so theirs' `2/2029` must score strictly higher. Every input the listing names agrees in the dump: the
+two city types, `flags` 7 on both Libraries, `queued` 0 (`count_queue` reads only that far), race 2 on both
+cities, and the danger maps (rebuilt on 9200, the world line whole to 9730). `research_techs` calls `produce_tech`
+only for 0x243. So which input or caller differs is not read; it takes a packet.
+
+| row | record, state | field | ours | theirs |
+|---|---|---|---|---|
+| 98 | builds 2029 (`2/2029`), 9358 | `queued`, `queue[0].type` | 0, −1 | 1, 555 |
+| 98 | builds 2051 (`2/2051`), 9358 | `queued`, `queue[0].type` | 1, 555 | 0, 561 (stale) |
+
 ## 17.5 Row 138 (the eighth)
 
 **The take** (item 4915): run1909, the scorer's one take of every parted line (`RNG_MASK=0xdfb`) to 12,000, row
@@ -3098,6 +3115,16 @@ sends the unit there `EXPLORE_TO` through the same one-member group as §9. Ours
 `think_scout` are SEAMs that answer `false` and `0` ("clear on every unit in every capture"), although ours has
 carried the bit as `Unit::auto_explore` since item 4291. **The direction: theirs acted.** The build is the next item.
 
+**11980 built: row 46 whole** (item 4957). `think_scout(1)` is built (`docs/SCOUT.md` §17): the transport's
+`exploring` reads `Unit::auto_explore`, its refusal and no-island arms call `Sim::think_scout_with(u, true, …)`, a
+region over five cells draws `coords[get(0, 0xffff) % size]` at `+0x125` (redrawn at `+0x19f` while the cell's
+`WData.flags & 0x70` is set, at most sixteen times) and sends the unit there `EXPLORE_TO`, and the fall-through for
+five or fewer stops re-entering at 64, a SEAM. Every line agrees on 12,001 of 12,001 states
+(`SCORES_NINTH[2].moved`): on 11980 the units line was ours' Adler 1349504188 against theirs' 4173916573 and guys
+1560321224 against 4243233994, and both are now theirs'; groups from 11980, ammo and world from 11981 and builds from
+12000 follow. The draw count on 11979 was not re-probed; the twelve lines agreeing from 11980 on stand for it. No
+other row of the nine batteries moved.
+
 ## 18.3 Rows 106, 26 and 86: 1803
 
 Item 4949; DECISIONS 169 §3; run1945. Round 3's package on 1802 is the `attacked` kind, unit `0` onto slot 1's unit
@@ -3123,8 +3150,8 @@ building's is unchanged), and the rest of the call is the swept `attack_view`. T
 | | `orders_x`, `orders_y` | 9624, 12696 | 14424, 30168 | 14424, 30168 |
 | | `path.length` | 3 | 0 | 0 |
 
-Every line agrees from there: **row 106 is whole**, 3,331 of 3,331 states to the original's end, so the ninth is 4 of
-8. Row 26 now parts on 2449 (units, guys, world) and row 86 on 3685 (units, groups), neither read. That the three rows
+Every line agrees from there: **row 106 is whole**, 3,331 of 3,331 states to the original's end: the ninth one more whole, 5 of
+8 with item 4957's row 46. Row 26 now parts on 2449 (units, guys, world) and row 86 on 3685 (units, groups), neither read. That the three rows
 shared a cause on 1803 was a supposition. The score confirms it, since one change moved all three.
 
 ## 18.4 Row 126

@@ -8218,10 +8218,8 @@ no cell of the capital's lays them. The `CITIZEN 200/1200` line stays.
 remaining box is item 4864's journal. The fresh profile's `prefs`
 (`0x1f2e5055`) leaves bit 2 clear, so the original offers the four
 gathers, `DISBAND` and `STANCE` no cell; its way to them is the keymap
-(below). `RUN1814B_3295_WINDOW_HUD`:
-298,797 → 312,774 (the rows) → **322,110** (the line), luma ×10 613 →
-620; `_WORLD` 826,705 → 832,665, the line having reached past the mask.
-With no roster loaded (a script's bare layer), the rows stand.
+(below). With no roster loaded (a script's bare layer), the rows
+stand.
 
 **The keymap's keys (item 4868).** The defaults are not in the profile.
 `KeyMap::close@007d5de0` fills every entry from static tables in the
@@ -8361,8 +8359,14 @@ that `is_build`, is the console's and `is(LIBRARY)` or `is(MARKET)`
 (`slots::disbands`); drawn 1:1, no overlay. `RUN1935_DISBAND` 0 →
 **462 of 462**, exactly.
 
+**The categories (item 4955).** `update_visibility` disables all five;
+its age walk's stop, available and not queued, enables `cat_age`; a lit
+epoch its category, a queued one greys it (`library::categories`). Each is
+drawn as a slot, stretched, under `use_overlay`. `RUN1935_CATEGORIES`
+3,092 → **5,032 of 5,100** (4955a).
+
 **Diff-backed**: the six rows above, against run1814b's photograph; a group's bars, run1936's (4936);
-a picture's crop, the paused clock and the skull, run1935's and run1936's (4939, 4943, 4952);
+a picture's crop, the paused clock, the skull and the categories, run1935's and run1936's (4939 to 4955);
 the `HUD_` unit, group, building, cell and spell counts, against the original's adds.
 **Read alone**: a group's grid and `disable` merge; that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
