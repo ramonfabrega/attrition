@@ -2770,7 +2770,7 @@ fn the_original_s_culverin_mahout_node_agrees_on_every_degree() {
 /// 4922): piece 214's `(4, 0, 0)` is `(0.0, 3.8, 62.36)` at 1.0 on
 /// run1324c's packet, and these are the original's own truncated vectors
 /// at seven degrees of its sweep. With no row the vector was `(0, 0)`, and
-/// row 78's `2/181` bore its turret from the hull's square.
+/// row 78's `2/46` bore its turret from the hull's square.
 #[test]
 fn the_culverin_mahout_s_gun_stands_ahead_of_its_centre() {
     assert_eq!(
