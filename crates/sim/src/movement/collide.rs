@@ -604,6 +604,11 @@ impl PaintView for SimPaint<'_> {
     }
 }
 
+/// Probe 4944's frame.
+pub static PROBE_FRAME: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+/// Probe 4944's switch.
+pub static PROBE_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// `CollBlock::CollBlock@0046d1f0`'s head: `BitMask<768>`'s `bits`
 /// (`0x300`) and `size` (`0x60`, the body's bytes). Every block has it.
 pub const BLOCK_HEAD: (i32, i32) = (768, 96);
@@ -736,6 +741,20 @@ impl CollGrid {
     /// its world cell's block where none is (`World::new_coll_block`); a
     /// clear never does.
     pub fn set(&mut self, x: i32, y: i32, on: bool) {
+        if PROBE_ON.load(std::sync::atomic::Ordering::Relaxed)
+            && let Ok(c) = std::env::var("RON_PROBE_COLLCELL")
+            && let Ok(c) = c.parse::<i32>()
+        {
+            let n = UCELLS_PER_CELL;
+            if x.div_euclid(n) + y.div_euclid(n) * self.cells_wide() == c {
+                let f = PROBE_FRAME.load(std::sync::atomic::Ordering::Relaxed);
+                if on {
+                    eprintln!("PROBE f{f} coll set ({x},{y}) on={on}\n{}", std::backtrace::Backtrace::force_capture());
+                } else {
+                    eprintln!("PROBE f{f} coll set ({x},{y}) on={on}");
+                }
+            }
+        }
         if let Some(i) = self.index(x, y) {
             if on {
                 self.bits[i / 64] |= 1u64 << (i % 64);
