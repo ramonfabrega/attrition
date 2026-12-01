@@ -43717,6 +43717,30 @@ The take: run1925's line with `~/ron-golden/run1943`, one game at a time in item
 - Filed with `filerun.py run1943 heldout9-row146-12000` (linked). In place, `~/ron-golden/run1943/map-7/`: `rontrace.log`, 72,559,040 bytes, SHA-256 `aa261b780eeb431f469306d97c3f591ae8b18ca81808ccd3c8ff0ff39aef4887`.
 
 **What it holds**: `diff::held_out::tests::the_ninth_held_out_games_score_as_pinned`.
+## run1944 — parity held out, ninth battery, row 126's file with the units line's ranges, to its last state 12,000 (2026-12-01, item 4942, `att-4942`)
+
+`docs/RECGAME.md` §18; DECISIONS 167 §6. **What the disk could not answer**: run1942 holds sums only, row 126 reads 11
+of 12 lines whole with units parted from 9328, and the solve gave two one-byte fits with 40 two-byte fits beside them
+(item 4932). The take is run1942's line with the units line's ranges kept: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh
+tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1944 --recording
+~/ron-golden/recordings/item4923-row126-12000.rcx --end-frame 12000 --allow-early-end --cover cover=1 --log-window 0
+31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0x1u --timeout 3600
+--stall-seconds 120`, waited on with `waitrun.sh` in the background. `df -g ~` read 45 GB free before it (the runner
+asked 30 + 15) and 43 after the game.
+- **The run**: pool lane 1, launched 09:25:06 −05:00, exited 09:52:08, exit 0, `success`, no page fault, no
+  relaunch. 12,001 frames, `last_frame` 12000, not ended early, map 14, seed 12345 observed, tribes 4, 10 and 17; the
+  recording is run1942's (`036b9a6e…`).
+- **The record**: `~/ron-golden/run1944/map-14/rontrace.ranges`, 1,423,634,512 bytes (units alone), SHA-256
+  `74d3c9ee1b38664b0db0df9be373b751a84b677a4a99c88c2fe80c2f6cb8059c`; `rontrace.log`, 226,046,336 bytes, SHA-256
+  `b7daafadb9e0a5e6acd9d89b97d45f6d65e9ff36cb78d2dffd0f49184d73cdd6`.
+- **Printed** (`print_ranges … 9326 9328`, on the base `69524573`): 1 range differs, on 9328. Units range 717,
+  record 13, `who..y_internal`: `z` ours 94, theirs 102, the Citizen `1/13` (TI 50, slot 121) standing at (28680,
+  10920) on a `BUILD` of `1/2019`; every other field of the record, its figure's `z` 96 included, agrees. The same on
+  every state to 9345. On item 4942's tree, nothing differs on 9326..9340.
+- Filed with `filerun.py run1944 heldout9-row126-ranges-12000` (linked).
+
+**What it holds**: no test reads it; item 4942's leaf was read off it.
+
 ## run1935 and run1936 — the Library and a group selected by key on lane 1: the original's photographs of both pages (2026-12-01, item 4931, `att-4931`)
 
 `docs/RENDERER.md` §6.28. **What the disk could not answer**: no photograph held a Library's page or a group's.
