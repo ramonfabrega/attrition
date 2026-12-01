@@ -531,6 +531,26 @@ impl Sim {
         let ring = (xs + ys) * 0x30 + near;
         let max = ring + (self.tables.tuning.unit_train_max_distance - near);
         let host = self.buildings[b].pos;
+        if std::env::var("RON_PROBE_4918").is_ok() && host.x == 10080 && host.y == 10848 {
+            let p = self.profile(crate::combat::Obj::Unit(captain));
+            eprintln!(
+                "PROBE4918 reseat {captain} at ({}, {}) block {} big {} bearing {} total {}",
+                self.units[captain].pos.x, self.units[captain].pos.y, p.block_radius, p.big_radius, bearing.0, self.total_units()
+            );
+            for o in 0..self.units.len() {
+                let u = &self.units[o];
+                let d = crate::world::vector_dist(u.pos.x - 11016, u.pos.y - 10848);
+                if d < 700 && u.alive() {
+                    eprintln!(
+                        "PROBE4918   unit {}/{} at ({}, {}) d {d} on_map {} big {} orders ({}, {}) order {:?}",
+                        u.owner, u.index, u.pos.x, u.pos.y, u.on_map,
+                        self.profile(crate::combat::Obj::Unit(o)).big_radius,
+                        u.orders_pos.x, u.orders_pos.y,
+                        self.current_order(o).map(|od| od.index())
+                    );
+                }
+            }
+        }
         if let Some(spot) = self.find_nearby_spot_coll(
             captain,
             host,
