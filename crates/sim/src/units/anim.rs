@@ -2407,6 +2407,16 @@ impl Sim {
                     let at = guy
                         .follow
                         .map_or(self.units[u].movement.body.pos, |f| f.body.pos);
+                    if std::env::var_os("RON_PROBE_4930").is_some() {
+                        eprintln!(
+                            "PROBE4930 frame {} u {} gpiece {} anim {} start {} node {} at {:?} ufacing {:?} gfacing {:?} bay {:?} mnode {:?} pivot {}",
+                            self.frame, u, guy.gpiece, guy.anim, start, node, at,
+                            self.units[u].movement.facing, facing,
+                            crate::data::launch::bay(guy.gpiece, guy.anim, start, node),
+                            crate::data::launch::node(guy.gpiece, guy.anim, start),
+                            pivot.is_some()
+                        );
+                    }
                     let (from, dz) = match pivot {
                         Some(r) => {
                             let (x, y, z) = crate::data::pivot::release_point(
