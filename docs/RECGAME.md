@@ -2845,21 +2845,8 @@ Now 6 of 12 lines whole, against 1. The first parting moves 3601 → 3759 (world
 `row_78_s_round_on_3600_moves_the_citizen_that_took_number_0`. *Not established*: whether a dead target number that
 no unit has taken since should resolve to nothing. Ours still hands it the dead unit.
 
-**From 3891: the Culverin Mahout's gun bears from its howdah** (item 4922; the frame and the measurement are
-`docs/journal/2026-12-01-item-4922.md`). On 3891 the one parted field is units and guys record 46, who=2's `2/46`
-(TI 264, the Culverin Mahout, land; piece 214; the print's slot 181 is ours' vector index): `des_turret_angles[0]`.
-`Guy::set_all_pivots` bears from the unit's point plus the piece's node 4, and `pivot::node` had no row for piece
-214, so ours bore from the hull's square (the seam `offset_at_unpinned`, 492 entries from 3891). run1324c's packet
-stores the `(4, 0, 0)` entry as `(0.0, 3.8, 62.36)` at `RData +0x88` 1.0, and `get_position(214, 4, 0, 0, d)` there
-agrees with the integer form on all 361 degrees.
-
-| state 3891 | ours before | ours now | theirs |
-|---|---|---|---|
-| units/guys record 46 (`2/46`) `des_turret_angles[0]` | 880672768 | 875626496 | 875626496 |
-
-Now 9 of 12 lines whole, against 7: units and guys come whole to 4,277. The first parting moves 3891 → 3892 (ammo),
-the same piece's node-2 launch keys (§17.4, item 4925). Held by `row_78_s_culverin_mahout_aims_from_its_node_on_3891`.
-*Not established*: the piece's other art sets' node 4. No packet on disk holds them, and only art style 0 is rowed.
+**From 3891: piece 214's pivot node** (item 4922, its journal). `2/46` (TI 264) `des_turret_angles[0]` 880672768 →
+875626496, theirs', off run1324c's `(4, 0, 0)`. 7 → 9 lines whole; first 3891 → 3892 (ammo, §17.4).
 
 ## 17.4 Row 98, and the launch table's keys (the eighth)
 
