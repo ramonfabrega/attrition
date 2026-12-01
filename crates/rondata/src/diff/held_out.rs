@@ -2198,6 +2198,66 @@ pub(crate) mod tests {
         assert_eq!(after[0].1, Some((23784, 25368)), "the door spot, theirs'");
     }
 
+    /// **Row 58 from 8963** (item 4940, `docs/RECGAME.md` §17.2): who 0's
+    /// Capital `0/2000` (type 414, unordered, `build_masks` 4144) holds
+    /// `1/132` (TI 188) as its target, and its countdown reaches 0 on 8962
+    /// on both sides. The tick into 8963 is its `(o + frame + 14) & 0x1f
+    /// == 0` call, where `Build::do_attack@006228f0` keeps a unit target
+    /// that is not `UnitData::is_moving` (the head order's `is_move`) and is
+    /// combat-role. `1/132`'s head is an `ATTACK` on `0/2000` with a path
+    /// under it: not moving by the head, moving by the path. Theirs fires
+    /// (`recharging` 30, `flags` 167); ours asked the path and retargeted.
+    #[test]
+    fn row_58_s_capital_keeps_an_attacker_whose_head_is_no_move_on_8963() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
+            eprintln!("skipping: row 58's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut step_to = |built: &mut crate::diff::Built, f: i64| {
+            while built.sim.frame < f {
+                stream.apply(built.sim.frame as i32, built);
+                built.sim.command().tick();
+            }
+        };
+        let capital = |built: &crate::diff::Built| -> usize {
+            (0..built.sim.buildings.len())
+                .find(|&b| {
+                    let bd = &built.sim.buildings[b];
+                    bd.alive && bd.owner == 0 && bd.index == 2000
+                })
+                .expect("0/2000 stands")
+        };
+        step_to(&mut built, 8962);
+        let b = capital(&built);
+        assert_eq!(built.sim.buildings[b].recharging, 0, "8962, both");
+        let u = (0..built.sim.units.len())
+            .find(|&u| {
+                let un = &built.sim.units[u];
+                un.alive() && un.owner == 1 && un.index == 132
+            })
+            .expect("1/132 stands");
+        let head = built.sim.units[u].orders.front().map(|o| o.index());
+        assert_eq!(head, Some(sim::orders::index::ATTACK), "1/132's head on 8962");
+        assert!(
+            built.sim.units[u].movement.dest.is_some(),
+            "1/132 walks a path under its attack"
+        );
+        step_to(&mut built, 8963);
+        let b = capital(&built);
+        assert_eq!(
+            built.sim.buildings[b].recharging, 30,
+            "0/2000's volley on 8963, theirs'"
+        );
+        assert!(built.sim.buildings[b].attacking, "flags 167's 0x80, theirs'");
+    }
+
     /// The eighth battery's line, from its table alone (item 4886).
     #[test]
     fn the_eighth_held_out_line_reads_as_pinned() {
