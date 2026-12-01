@@ -82,7 +82,7 @@ its grid (4908a); then the photographs read against our page.
 DECISIONS 155 §2, 166 §4, 168 §2, §4; `docs/RECGAME.md` §18). 4923 declared the ninth (rows 6 to 146, the eighth's
 seats, team, length and `kinded_rule` unchanged, no row refused) and played row 6 alone on pool lane 1 (run1925):
 whole on all twelve lines, 12,001 of 12,001 states, pinned as found (`HELD_OUT_NINTH_LINE` (1, 1)). First act: rows
-26 to 146 minted and taken to sums, one game at a time (runs run1926 to run1932; the chain script
+26 to 146 minted and taken to sums, one game at a time (runs run1937 to run1943; the chain script
 `~/Library/Caches/attrition/gates/item-4923/row6.sh` takes each row's seat and team from `HELD_OUT_NINTH_SEATS`), each
 pinned as found and each open row solved; then `repin_held.py`'s residue 6; then the ignored measure of which kinds
 take effect (parked 4886a).
