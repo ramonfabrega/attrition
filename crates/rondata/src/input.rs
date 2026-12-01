@@ -1473,6 +1473,23 @@ impl Stream {
             }));
     }
 
+    /// **This stream with the inputs still to come on `frames` left out**
+    /// (item 4950, the kinds measure): the inputs already applied, the
+    /// selection and the received objects kept, so a walk cloned on a frame
+    /// steps on as if those packages had never been sent. Also returns how
+    /// many inputs it dropped: none when the stream carries no input on
+    /// those frames (a command [`is_input`] refuses, or no package there).
+    #[cfg(test)]
+    pub(crate) fn without_frames(&self, frames: &[i32]) -> (Stream, usize) {
+        let mut s = self.clone();
+        let tail = s.input.split_off(s.next);
+        let before = tail.len();
+        s.input
+            .extend(tail.into_iter().filter(|i| !frames.contains(&i.frame)));
+        let dropped = before - (s.input.len() - s.next);
+        (s, dropped)
+    }
+
     /// How many input commands the stream holds.
     pub fn len(&self) -> usize {
         self.input.len()
