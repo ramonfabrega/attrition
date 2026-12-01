@@ -22094,7 +22094,15 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
             ],
             over: Some(4671),
         },
-        moved: None,
+        // Moved by item 4921 (the routing's unit arm follows its building arm,
+        // `come_out:1441`; run1920's packet): whole, 4,771 of 4,771 on all twelve lines,
+        // from 3181 (units, guys, world); ours' walk now reaches the original's end.
+        moved: Some(Score {
+            states: 4771,
+            agreed: [4771; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1903
     // row 58, as found 2026-11-30: 1 line whole; units 4,178 of 12,001, first 4178; builds 4,177 of
