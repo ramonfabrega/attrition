@@ -1582,7 +1582,7 @@ state: the helicopter/AIRBASE branch kills the garrison order and adds a
 strafe (`QUEUE_FIRST`) or, if the airbase is full, a `MoveOrder` to it.
 **Not adjacent**: `add_move_order(spot, 1, 0, QUEUE_FIRST, 0, …)` with the spot
 from `find_nearby_spot` on the ring `min(x_size, y_size) × 0x60 + 0x30` (a
-DOCK: `0x1b0..0x330`), retried relaxed; **the garrison order stays in the
+DOCK: `0x1b0..0x330`), retried with `ignore_units` 1 (built, item 4937); **the garrison order stays in the
 list behind the move** — no swarm, no re-add; no spot → kill. **Admitted**:
 `go_inside(captain, o, who, 0)`, then `kill_garrison_order(captain, 0)@
 005e2bd0` — from the captain down the `o_down` chain, each unit whose action
