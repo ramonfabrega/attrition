@@ -1874,6 +1874,30 @@ pub(crate) mod tests {
     /// (`pivot::SAME_AS`). Its `turret_angles[0]` and `des_turret_angles[0]`
     /// on 4326 are theirs' guys record, the line whole there since.
     #[test]
+    fn probe_4949_row_106() {
+        if std::env::var("RON_PROBE_4949").is_err() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&NINTH, 5) else {
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 106's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let stop: i64 = std::env::var("RON_PROBE_4949").unwrap().parse().unwrap_or(1805);
+        while built.sim.frame < stop {
+            let f = built.sim.frame;
+            stream.apply(f as i32, &mut built);
+            built.sim.command().tick();
+            crate::diff::harness::debug_watch(&built, built.sim.frame);
+        }
+    }
+
+    #[test]
     fn row_66_s_india_carabineer_bears_from_its_saddle_on_4326() {
         let Some(inst) = crate::testenv::install() else {
             return;
