@@ -22574,11 +22574,15 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // trackless crew keeps an arrival's angle: the Trebuchet `1/250`'s
         // three crew on 7026 print `des_angle` -1741029376 and `stopped` 0,
         // theirs'): units 7026 -> 8435, guys 7026 -> 8436; first parting
-        // 7026 -> 8008, leaders.
+        // 7026 -> 8008, leaders. Then by item 4933 (a mine pays at most its
+        // live slots: who=1's Mine `1/2067` holds five miners as its slots
+        // fall to 4, and `encrypt`'s `resources[4]` on 8008 is 6560,
+        // theirs', not 6720): leaders 8008 -> 8439; first parting 8008 ->
+        // 8435, units.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                8435, 8443, 12001, 8436, 8467, 8456, 8436, 8441, 8446, 11996, 10274, 8437,
+                8435, 8443, 12001, 8436, 8467, 8456, 8436, 8457, 8446, 11996, 10274, 8437,
             ],
             first: &[
                 ("units", (8435, Some(1454192853), 1273800758)),
@@ -22587,7 +22591,7 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
                 ("deaths", (8467, Some(1097638399), 851416839)),
                 ("groups", (8450, Some(3130753355), 1341161791)),
                 ("guys", (8436, Some(3541762391), 23203859)),
-                ("leaders", (8008, Some(3651191320), 2070659703)),
+                ("leaders", (8439, Some(311997466), 933082137)),
                 ("cities", (8443, Some(1926928352), 1452054521)),
                 ("items", (9171, Some(3576170717), 976880742)),
                 ("goods", (9337, Some(3696588605), 3734075199)),
