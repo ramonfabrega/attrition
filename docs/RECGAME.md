@@ -2826,6 +2826,9 @@ site disbanded on 4177, and by 4594 a new building of player 1 holds number 2040
 `a_building_that_takes_a_dead_target_s_number_is_the_army_s_target`. Every line now agrees past 6800. **First
 parting 6808: builds**, ours 2312098299 against 435802624. Reach 72 % → 75 %, inside 6,001 85 % → 88 %.
 
+**Item 4924**: on 6807 player 1 takes `OBSIDIAN`, and `UnitData::attack`'s archer term, unwired here, parts 6808 and
+6834 (`docs/journal/2026-12-01-item-4924.md`). The build is next.
+
 ### 17.3 Row 78
 
 **From 3601: the round's group names the unit that holds number 0 now** (item 4917, run1911, the ranges take of
