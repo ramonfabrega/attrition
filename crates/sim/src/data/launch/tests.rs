@@ -5287,9 +5287,11 @@ fn a_nodeless_release_leaves_the_figure_s_own_point() {
 /// figure's square at height 0.
 #[test]
 fn the_ninth_s_jet_fighter_leopard_and_submarine_leave_their_nodes() {
+    /// `(degree, x, y, z)`, a row of the original's sweep.
+    type Cell = (i64, i64, i64, i64);
     use crate::units::anim::{ATTACK1, ATTACK2, ATTACK3};
     #[rustfmt::skip]
-    let keys: [(i32, i8, i8, u32, [(i64, i64, i64, i64); 7]); 7] = [
+    let keys: [(i32, i8, i8, u32, [Cell; 7]); 7] = [
         (209, 0, ATTACK1, 11, [(0, 0, 326, 33), (45, -230, 231, 33), (90, -326, 0, 33), (137, -223, -238, 33), (200, 111, -306, 33), (271, 326, 5, 33), (359, 6, 326, 33)]),
         (209, 0, ATTACK2, 23, [(0, 0, 328, 33), (45, -232, 232, 33), (90, -328, 0, 33), (137, -224, -240, 33), (200, 111, -309, 33), (271, 328, 5, 33), (359, 6, 328, 33)]),
         (209, 0, ATTACK3, 27, [(0, 0, 289, 32), (45, -204, 205, 32), (90, -289, 0, 32), (137, -197, -211, 32), (200, 98, -272, 32), (271, 289, 4, 32), (359, 5, 289, 32)]),
