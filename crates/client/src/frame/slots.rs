@@ -14,7 +14,8 @@
 //! upgrades (line 1354). One of the slot's citizens selected alone gets
 //! [`unit_arm`], `UnitOut::make_options@00615fc0`'s standard adds at their
 //! cells (item 4887). A group of units gets [`group_arm`], its members'
-//! cells merged as `Options::add` merges them (item 4908). Any other
+//! cells merged as `Options::add` merges them (item 4908). A Library
+//! gets the research loop in its adds' order (item 4926). Any other
 //! selection gets no slots.
 //!
 //! **The pictures** (`IFaceButton::on_redraw@007fc730`). An option slot
@@ -92,7 +93,8 @@ pub fn place(adds: &[Slot], (cols, rows): (i32, i32)) -> Vec<Slot> {
 
 /// **The slots of `sel` for player `who`** on `sim`'s state: the city arm
 /// of `make_options` for one of `who`'s finished city centres selected
-/// alone, placed on the grid; empty for any other selection.
+/// alone, or its research loop for a Library (item 4926), placed on the
+/// grid; empty for any other building.
 ///
 /// Its predicates, as the export reads them, and where ours stand in:
 /// - the rename: the building `is(VILLAGE)`, the selection holds one
