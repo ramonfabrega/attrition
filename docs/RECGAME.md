@@ -2826,8 +2826,8 @@ site disbanded on 4177, and by 4594 a new building of player 1 holds number 2040
 `a_building_that_takes_a_dead_target_s_number_is_the_army_s_target`. Every line now agrees past 6800. **First
 parting 6808: builds**, ours 2312098299 against 435802624. Reach 72 % → 75 %, inside 6,001 85 % → 88 %.
 
-**Items 4924, 4927**: `UnitData::attack`'s Obsidian archer term (player 1, 6807) is built. 6808 → 7026: units and
-guys (`docs/journal/2026-12-01-item-4927.md`).
+**Items 4924, 4927, 4929**: the archers' Obsidian term, 6808 → 7026; a trackless crew's open angle (`1/250`),
+7026 → 8008, leaders (`docs/journal/2026-12-01-item-4929.md`).
 
 ### 17.3 Row 78
 
