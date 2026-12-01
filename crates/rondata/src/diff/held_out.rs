@@ -2198,6 +2198,73 @@ pub(crate) mod tests {
         assert_eq!(after[0].1, Some((23784, 25368)), "the door spot, theirs'");
     }
 
+    /// **Row 58 from 8963** (item 4940, `docs/RECGAME.md` §17.2): who 0's
+    /// Capital `0/2000` (type 414, unordered, `build_masks` 4144) holds
+    /// `1/132` (TI 188) as its target, and its countdown reaches 0 on 8962
+    /// on both sides. The tick into 8963 is its `(o + frame + 14) & 0x1f
+    /// == 0` call, where `Build::do_attack@006228f0` keeps a unit target
+    /// that is not `UnitData::is_moving` (the head order's `is_move`) and is
+    /// combat-role. `1/132`'s head is an `ATTACK` on `0/2000` with a path
+    /// under it: not moving by the head, moving by the path. Theirs fires
+    /// (`recharging` 30, `flags` 167); ours asked the path and retargeted.
+    #[test]
+    fn row_58_s_capital_keeps_an_attacker_whose_head_is_no_move_on_8963() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
+            eprintln!("skipping: row 58's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut step_to = |built: &mut crate::diff::Built, f: i64| {
+            while built.sim.frame < f {
+                stream.apply(built.sim.frame as i32, built);
+                built.sim.command().tick();
+            }
+        };
+        let capital = |built: &crate::diff::Built| -> usize {
+            (0..built.sim.buildings.len())
+                .find(|&b| {
+                    let bd = &built.sim.buildings[b];
+                    bd.alive && bd.owner == 0 && bd.index == 2000
+                })
+                .expect("0/2000 stands")
+        };
+        step_to(&mut built, 8962);
+        let b = capital(&built);
+        assert_eq!(built.sim.buildings[b].recharging, 0, "8962, both");
+        let u = (0..built.sim.units.len())
+            .find(|&u| {
+                let un = &built.sim.units[u];
+                un.alive() && un.owner == 1 && un.index == 132
+            })
+            .expect("1/132 stands");
+        let head = built.sim.units[u].orders.front().map(|o| o.index());
+        assert_eq!(
+            head,
+            Some(sim::orders::index::ATTACK),
+            "1/132's head on 8962"
+        );
+        assert!(
+            built.sim.units[u].movement.dest.is_some(),
+            "1/132 walks a path under its attack"
+        );
+        step_to(&mut built, 8963);
+        let b = capital(&built);
+        assert_eq!(
+            built.sim.buildings[b].recharging, 30,
+            "0/2000's volley on 8963, theirs'"
+        );
+        assert!(
+            built.sim.buildings[b].attacking,
+            "flags 167's 0x80, theirs'"
+        );
+    }
+
     /// The eighth battery's line, from its table alone (item 4886).
     #[test]
     fn the_eighth_held_out_line_reads_as_pinned() {
@@ -22665,25 +22732,18 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // theirs', not none): units 8435 -> 8963 and every line past 8960
         // but items and goods (their agreeing 11996 -> 11982 and 10274 ->
         // 9745, firsts unchanged); first parting 8435 -> 8963, units,
-        // builds and ammo.
+        // builds and ammo. Then by item 4940 (a building's unordered
+        // retarget asks the head order's `is_move`: who 0's Capital
+        // `0/2000` keeps `1/132`, whose head is an `ATTACK` over a path, and
+        // fires on 8963, `recharging` 30 and `flags` 167, theirs', not 0 and
+        // 39): every line but world whole to 12,000; world 9005 -> 9916,
+        // agreeing 9,005 -> 11,993; first parting 8963 -> 9916, world.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                8974, 8963, 12001, 8963, 9015, 9072, 8994, 9008, 9097, 11982, 9745, 9005,
+                12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 11993,
             ],
-            first: &[
-                ("units", (8963, Some(2811835901), 1528968700)),
-                ("builds", (8963, Some(3479332621), 3575998379)),
-                ("ammo", (8963, Some(589025374), 3449282269)),
-                ("deaths", (9015, Some(291494840), 3184906215)),
-                ("groups", (9017, Some(2387079706), 1644364594)),
-                ("guys", (8994, Some(1543502565), 2906520416)),
-                ("leaders", (8984, Some(81579824), 3721449262)),
-                ("cities", (9019, Some(3729628486), 1538301267)),
-                ("items", (9171, Some(3576170717), 976880742)),
-                ("goods", (9337, Some(3696588605), 3734075199)),
-                ("world", (9005, Some(1318705442), 3573078399)),
-            ],
+            first: &[("world", (9916, Some(3780282599), 2531952971))],
             over: None,
         }),
     }),
@@ -22775,10 +22835,12 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // `1/319`'s look-ahead on 5044 reads the road over water at (115, 82) as -45, not the
         // ocean's 0, and holds its climb to 5048; units 5045 -> 7468, agreeing 7,422 -> 7,808;
         // guys 5045 -> 7840, agreeing 7,454 -> 7,840; first 5045 -> 6558 (builds, leaders).
+        // Item 4940's rule (a building keeps a unit whose head order is no move) drifts two lines
+        // past their firsts: ammo agreeing 8,004 -> 8,037, goods 7,968 -> 7,981.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                7808, 6558, 12001, 8004, 7913, 7911, 7840, 6558, 7910, 9098, 7968, 7840,
+                7808, 6558, 12001, 8037, 7913, 7911, 7840, 6558, 7910, 9098, 7981, 7840,
             ],
             first: &[
                 ("units", (7468, Some(842138440), 1427309492)),
