@@ -2265,64 +2265,6 @@ pub(crate) mod tests {
         );
     }
 
-    #[test]
-    fn probe_4944() {
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        let xs = built.sim.world.width();
-        let (cx, cy) = (1526 % xs, 1526 / xs);
-        eprintln!("PROBE xs {xs} cell ({cx},{cy})");
-        while built.sim.frame < 9916 {
-            sim::movement::collide::PROBE_FRAME.store(built.sim.frame, std::sync::atomic::Ordering::Relaxed);
-            if built.sim.frame >= 9600 {
-                sim::movement::collide::PROBE_ON.store(true, std::sync::atomic::Ordering::Relaxed);
-                for u in built.sim.units.iter().filter(|u| (u.owner == 2 && u.index == 3) || (u.owner == 1 && u.index == 114)) {
-                    if u.alive() && built.sim.frame >= 9913 {
-                        eprintln!("PROBE w f{} {}/{} inside {:?} inside_unit {:?} orders {:?}", built.sim.frame, u.owner, u.index, u.inside, u.inside_unit, u.orders);
-                    }
-                }
-            }
-            if built.sim.frame >= 9905 {
-                let f = built.sim.frame;
-                for u in built.sim.units.iter().filter(|u| u.alive()) {
-                    let ux = u.pos.x.div_euclid(sim::ids::scale::UNITS_PER_CELL);
-                    let uy = u.pos.y.div_euclid(sim::ids::scale::UNITS_PER_CELL);
-                    if (ux - cx).abs() <= 1 && (uy - cy).abs() <= 1 {
-                        eprintln!(
-                            "PROBE f{f} {}/{} TI {} pos ({},{}) cell ({ux},{uy}) orders {:?} path {}",
-                            u.owner, u.index, u.type_index, u.pos.x, u.pos.y,
-                            u.orders.iter().map(|o| o.index()).collect::<Vec<_>>(),
-                            u.path.len()
-                        );
-                    }
-                }
-                sim::movement::collide::PROBE_ON.store(true, std::sync::atomic::Ordering::Relaxed);
-                eprintln!("PROBE tick into {}", f + 1);
-            }
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-        eprintln!("PROBE present {}", built.sim.movement.coll.block_present(cx, cy));
-        for u in built.sim.units.iter() {
-            let ux = u.pos.x.div_euclid(sim::ids::scale::UNITS_PER_CELL);
-            let uy = u.pos.y.div_euclid(sim::ids::scale::UNITS_PER_CELL);
-            if (ux - cx).abs() <= 1 && (uy - cy).abs() <= 1 {
-                eprintln!(
-                    "PROBE after {}/{} alive {} TI {} pos ({},{}) hp {:?} kind {:?}",
-                    u.owner, u.index, u.alive(), u.type_index, u.pos.x, u.pos.y, u.health, u.kind
-                );
-            }
-        }
-    }
-
     /// The eighth battery's line, from its table alone (item 4886).
     #[test]
     fn the_eighth_held_out_line_reads_as_pinned() {
