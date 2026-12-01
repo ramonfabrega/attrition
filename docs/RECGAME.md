@@ -2776,3 +2776,12 @@ the capital write — is the next item's question, for a packet at logger frame 
 ### 17.4 Row 98
 
 ### 17.5 Row 138
+
+**The take** (item 4915): run1909, the scorer's one take of every parted line (`RNG_MASK=0xdfb`) to 12,000, row
+138's only ranges record (DECISIONS 158 §2). **The first parting, 10235, is one group**: who=1's group 64 (army 1,
+nine members, Horse Archers TI 187 and Slingers TI 82 among them) after its members' attack target `2/74` is gone.
+Theirs re-issues the group's order (`order_num` 10 → 11, `form` 0, `facing` 1, `form_num` 9; members `MOVE_TO` and
+`GROUP_ATTACK_TO` round the group's point (26688, 18816)). Ours keeps `order_num` 10, sets `form` −1 and gives every
+member an ungrouped `ATTACK_TO` north-east, toward who=2's `2/181`, with a `GUARD` behind it. *Diff-backed*: the
+ranges on 10235, both sides. *Not established*: which function issues either side's orders; `ai off` (10,202) is
+not it, by its readers' count (`docs/journal/2026-11-30-item-4915.md`).
