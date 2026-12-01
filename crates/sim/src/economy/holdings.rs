@@ -619,11 +619,20 @@ impl Sim {
         // re-found short under a full chain pays its slots (run1848's
         // 7176: who=1's camp 2059, `gather_max` 5 → 3 under four arrived
         // gatherers). [`Sim::site_gather_count`] is that walk, the access
-        // cap inside it. SEAM: the mine arm caps the same way
-        // (`:830`–`:846`), but `mine_slots` carries no `german_miners`,
-        // `taj_farms` or `kremlin_farms`, so it is left uncapped; oil's
+        // cap inside it.
+        //
+        // **And a mine pays at most its live slots** (item 4933,
+        // `docs/RECGAME.md` §17.2): the mine arm sets the count to the
+        // range's (or the cliff's) `gather_size` over the building's own
+        // list, adds the German, Taj and Kremlin terms to a non-zero count
+        // (`:803`–`:822`), and pays `min(max(count, 0), gatherers)`
+        // (`:829`–`:846`, `:858`); the Inca's wealth per miner takes the same
+        // capped count (`:854`). Row 58's 8008: who=1's Mine `1/2067`, five
+        // arrived miners, slots 5 → 4, metal 6720 → 6560. SEAM: the three
+        // terms are not carried (`Sim::mine_slots`'s, the same count
+        // `gather_max` takes, so no chain here outgrows it); oil's
         // `local_14 == 5` arm is its own.
-        if resource == Resource::Timber
+        if matches!(resource, Resource::Timber | Resource::Metal)
             && let Some(ty) = bd.ty
         {
             let corner = self.tile_corner(ty, bd.pos);
