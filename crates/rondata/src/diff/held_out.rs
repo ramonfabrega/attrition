@@ -23024,8 +23024,36 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         moved: None,
     }),
     // run1937
-    // row 26, not yet taken.
-    None,
+    // row 26, as found 2026-12-01: 1 line whole; units 1,803 of 3,885, first 1803; builds 1,903 of
+    // 3,885, first 1903; ammo 3,401 of 3,885, first 1684; deaths 2,103 of 3,885, first 2103; groups
+    // 1,803 of 3,885, first 1803; guys 1,803 of 3,885, first 1803; leaders 1,849 of 3,885, first
+    // 1849; cities 2,138 of 3,885, first 2138; items 3,822 of 3,885, first 2078; goods 1,859 of
+    // 3,885, first 1859; world 1,803 of 3,885, first 1803; first parting 1684, to the original's
+    // end 3,884.
+    Some(FirstScore {
+        last: Some(3884),
+        found: Score {
+            states: 3885,
+            agreed: [
+                1803, 1903, 3885, 3401, 2103, 1803, 1803, 1849, 2138, 3822, 1859, 1803,
+            ],
+            first: &[
+                ("units", (1803, Some(3471535724), 2483319925)),
+                ("builds", (1903, Some(1517673827), 1837357938)),
+                ("ammo", (1684, Some(2709045329), 4264016722)),
+                ("deaths", (2103, Some(1), 1915227402)),
+                ("groups", (1803, Some(3194617351), 1422130696)),
+                ("guys", (1803, Some(2675141350), 3679742717)),
+                ("leaders", (1849, Some(3451475561), 2569164406)),
+                ("cities", (2138, Some(2881573091), 2829537506)),
+                ("items", (2078, Some(2851145679), 2856912849)),
+                ("goods", (1859, Some(3101422194), 3151884915)),
+                ("world", (1803, Some(95139044), 3107304304)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
     // run1938
     // row 46, not yet taken.
     None,
@@ -23047,9 +23075,10 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
 ];
 
 /// The ninth battery's line: games whole of the eight, and games taken.
-/// Row 6, played alone first, whole to 12,000.
+/// Row 6, played alone first, whole to 12,000. Item 4932: row 26 taken
+/// (run1937), parted from 1684 (ammo), to the original's end 3,884.
 #[cfg(test)]
-pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (1, 1);
+pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (1, 2);
 
 /// **The ninth's runs** (item 4932), row for row with [`HELD_OUT_NINTH`]:
 /// row 6 is run1925 (item 4923), rows 26 to 146 run1937 to run1943.
