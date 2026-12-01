@@ -1594,3 +1594,80 @@ fn a_citizen_lays_its_standard_cells() {
     };
     assert!(super::bar_cells(&world, who, paged.bar_selection(), size).is_empty());
 }
+
+/// **Run1936's five Citizens' health bars** (item 4936), each
+/// `(left, top, right, bottom)` inclusive on the 1920 × 1080 photograph
+/// `run1936-3294.png` (item 4931's take): the pure green (`g >= 200`,
+/// `r, b <= 80`) in the right window, one solid 52 × 3 run a member.
+/// Column-major: the first column's four, then the second column's one.
+const RUN1936_BARS: [(i32, i32, i32, i32); 5] = [
+    (663, 949, 714, 951),
+    (663, 986, 714, 988),
+    (663, 1023, 714, 1025),
+    (663, 1060, 714, 1062),
+    (725, 949, 776, 951),
+];
+
+/// **A group's member bars land on run1936's pixels** (item 4936,
+/// `docs/RENDERER.md` §6.28): five full-health members composed on the
+/// right side of a 1920 × 1080 frame, and every green run of ours, each
+/// its bounding rectangle, equal to [`RUN1936_BARS`]. Before item 4936
+/// the buttons started at `object`'s (33, 22), and the first bar was
+/// (692, 967, 743, 969), (+29, +18) from theirs.
+#[test]
+fn a_group_s_member_bars_are_run1936_s() {
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let art = match FrameArt::load(&root) {
+        Ok(a) => a,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    let frame = art.frame(None).expect("the default frame");
+    let member = selected::Member {
+        picture: None,
+        health: Some((50, 50)),
+    };
+    let panel = selected::Panel {
+        team: [0, 0, 255],
+        capital: false,
+        stats: Vec::new(),
+        title: String::new(),
+        hits: None,
+        picture: None,
+        health: None,
+        group: vec![member; 5],
+    };
+    let size = (1920, 1080);
+    let (t, c) = frame
+        .right_side(size, Some(panel))
+        .expect("the right side composes");
+    let green = |x: i32, y: i32| {
+        texel_of(&t, c, x, y).is_some_and(|p| p[1] >= 200 && p[0] <= 80 && p[2] <= 80)
+    };
+    let mut seen = std::collections::HashSet::new();
+    let mut ours = Vec::new();
+    for y in c.1..size.1 {
+        for x in c.0..size.0 {
+            if !green(x, y) || !seen.insert((x, y)) {
+                continue;
+            }
+            let (mut r, mut stack) = ((x, y, x, y), vec![(x, y)]);
+            while let Some((px, py)) = stack.pop() {
+                r = (r.0.min(px), r.1.min(py), r.2.max(px), r.3.max(py));
+                for n in [(px + 1, py), (px - 1, py), (px, py + 1), (px, py - 1)] {
+                    if green(n.0, n.1) && seen.insert(n) {
+                        stack.push(n);
+                    }
+                }
+            }
+            ours.push(r);
+        }
+    }
+    ours.sort();
+    println!("ours: {ours:?}");
+    assert_eq!(ours, RUN1936_BARS.to_vec(), "the five bars, theirs");
+}
