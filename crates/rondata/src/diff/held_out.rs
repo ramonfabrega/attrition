@@ -2176,49 +2176,6 @@ pub(crate) mod tests {
         );
     }
 
-    /// Probe, item 4953: row 46's walk round 11980, the game seed a frame.
-    #[test]
-    fn probe_4953_row_46_round_11980() {
-        let Ok(v) = std::env::var("RON_PROBE_4953") else {
-            return;
-        };
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(&NINTH, 2) else {
-            eprintln!("skipping: row 46's recording is missing");
-            return;
-        };
-        let (lo, hi) = v
-            .split_once('-')
-            .map(|(a, b)| (a.parse::<i64>().unwrap(), b.parse::<i64>().unwrap()))
-            .unwrap_or((11970, 11982));
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 46's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame <= hi {
-            if built.sim.frame >= lo {
-                eprintln!("P4953 state {} seed {:#x}", built.sim.frame, built.sim.rng.seed);
-            }
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
-            crate::diff::harness::debug_armies(&built, built.sim.frame);
-            let marks = std::env::var("RON_PROBE_4953_MARKS")
-                .ok()
-                .and_then(|m| m.parse::<i64>().ok())
-                == Some(built.sim.frame);
-            built.sim.trace.trace_phases = marks;
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-            if marks {
-                for (ph, seed) in &built.sim.trace.phase_marks {
-                    eprintln!("P4953 mark {seed:08x} {ph}");
-                }
-                eprintln!("P4953 mark end {:08x}", built.sim.rng.seed);
-            }
-        }
-    }
-
     /// **Row 58 from 8435** (item 4937, `docs/RECGAME.md` §17.2): who 2's
     /// Trebuchet `2/212` (TI 266, `TREBUCHET`, land) walks a `MOVE_TO`
     /// with a `GARRISON` into `2/2044` behind it through 8434 on both
