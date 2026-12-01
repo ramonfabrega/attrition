@@ -17,6 +17,19 @@ pub(crate) enum CasualtyPose<'a> {
 }
 
 impl CasualtyPose<'_> {
+    /// The angle a figure at `at` turns to on a lethal turn: the blow's
+    /// reverse for a direct hit, the landing's bearing for a round. `None`
+    /// where nothing turns (an unarmed close, a round not retained).
+    fn turned_to(self, at: Pos) -> Option<Angle> {
+        let Self::Hit(source, angle) = self else {
+            return None;
+        };
+        match source {
+            HitSource::Direct => Some(Angle(angle.0.wrapping_add(i32::MIN))),
+            HitSource::Round(p) => p.map(|p| find_angle(p.landing.x - at.x, p.landing.y - at.y)),
+        }
+    }
+
     fn apply(
         self,
         places: &mut [combat::Lie],
@@ -1827,6 +1840,9 @@ impl Sim {
                 .profile(Obj::Unit(i))
                 .has(combat::mask::FOOT | combat::mask::MOUNTED);
         let n = self.units[i].guys.len().min(usize::from(figures.n));
+        if turn && let Some(lead) = pose.and_then(|p| p.turned_to(figures.place[0].pos)) {
+            self.relay_crew_on_turn(i, &mut figures.place[..n], lead);
+        }
         let impact =
             pose.and_then(|pose| pose.apply(&mut figures.place[..n], turn, &self.roster.art));
         let n_records = usize::from(figures.n);
@@ -2146,19 +2162,56 @@ impl Sim {
     /// and `TerrainOut::find_data_z` under the point otherwise.
     pub(super) fn death_lie(&self, i: usize, k: usize) -> combat::Lie {
         let (pos, angle) = self.figure_point(i, k.min(self.units[i].guys.len().saturating_sub(1)));
-        let sea = self.units[i].kind.domain == crate::territory::attrition::Domain::Sea;
         combat::Lie {
             pos,
-            z: if sea {
-                0
-            } else {
-                self.world.data_z(pos.x, pos.y).0
-            },
+            z: self.death_z(i, pos),
             angle,
             turret_angles: self.units[i]
                 .guys
                 .get(k)
                 .map_or([0; 4], |g| g.turret.angles),
+        }
+    }
+
+    /// `DeathObj::init@008d4c60`'s `z`: 0 on a sea type, the ground under
+    /// the point otherwise ([`Self::death_lie`]).
+    fn death_z(&self, i: usize, pos: Pos) -> i32 {
+        if self.units[i].kind.domain == crate::territory::attrition::Domain::Sea {
+            0
+        } else {
+            self.world.data_z(pos.x, pos.y).0
+        }
+    }
+
+    /// **A lethal turn re-lays the crew about guy 0** (item 4935,
+    /// `docs/RECGAME.md` §17.4). `Object::take_damage@00652020:364`–`:438`
+    /// turns each figure with `Guy::set_angle(guy, angle, 1)`, guy 0 first,
+    /// and `Guy::set_angle@005d9010`'s loop, which runs on `guy_num` 0
+    /// (`+0xa2`) alone, walks the crew (`squad_size` `+0x304` to `guy_num`
+    /// `+0xe8`): each crew guy's `des` is guy 0's `x`/`y` plus its
+    /// `track_dx`/`track_dy` turned by the new angle, clamped to the world
+    /// when a track is non-zero, and `set_new_location(des, 1)` puts the
+    /// figure on it — a trackless crew guy on guy 0's point. So the record
+    /// `add_death` takes after it lies on the turned offset, and its `z` is
+    /// read there. `apply` then turns each figure's own angle, a round's
+    /// from the re-laid point.
+    fn relay_crew_on_turn(&self, i: usize, places: &mut [combat::Lie], angle: Angle) {
+        let Some(lead) = places.first().map(|p| p.pos) else {
+            return;
+        };
+        let bound = Pos::new(
+            self.world.width() * crate::world::UNITS_PER_CELL,
+            self.world.height() * crate::world::UNITS_PER_CELL,
+        );
+        let squad = crate::units::anim::SQUAD_SIZE.min(places.len());
+        for (k, place) in places.iter_mut().enumerate().skip(squad) {
+            let piece = self.units[i].guys[k].gpiece;
+            let pos = self.roster.art.tracks.get(&piece).map_or(lead, |&track| {
+                crate::movement::follower_des(lead, angle, track, bound)
+            });
+            place.pos = pos;
+            place.z = self.death_z(i, pos);
+            place.angle = angle;
         }
     }
 

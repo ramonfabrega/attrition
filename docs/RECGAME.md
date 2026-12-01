@@ -2826,8 +2826,8 @@ site disbanded on 4177, and by 4594 a new building of player 1 holds number 2040
 `a_building_that_takes_a_dead_target_s_number_is_the_army_s_target`. Every line now agrees past 6800. **First
 parting 6808: builds**, ours 2312098299 against 435802624. Reach 72 % → 75 %, inside 6,001 85 % → 88 %.
 
-**Items 4924, 4927, 4929**: the archers' Obsidian term, 6808 → 7026; a trackless crew's open angle (`1/250`),
-7026 → 8008, leaders (`docs/journal/2026-12-01-item-4929.md`).
+**Items 4924, 4927, 4929, 4933**: the archers' Obsidian term, 6808 → 7026; a trackless crew's open angle (`1/250`),
+7026 → 8008; a mine's slot cap (`1/2067`), 8008 → 8435, units.
 
 ### 17.3 Row 78
 
@@ -2901,6 +2901,23 @@ points. The old rows held 349 and 337 of 361. They are piece 1999's rows (4651's
 | 98 | ammo 2, 3170 | `launch_x`, `angle`, `dx` | 20749, 1609760768, 1125575783 | 20748, 1609367552, 1125583000 | as theirs |
 
 Ammo 3170 → 7846, agreeing 7,859 → 8,004; row 98's first parting 3170 → 3522 (deaths, standing). Not read.
+
+**Item 4935: a lethal turn re-lays the crew about guy 0.** Deaths records 34 to 36 on 3522 are The Monarch `2/0`
+(unit record 304, a patriot, `CREW_SIZE` 2), born and struck down inside frame 3521 by a direct blow (dtype 3,
+hp −549). Guy 0's record agrees. The two crew records' `x`, `y` lie at the seat's offsets on ours, turned about 120°
+from theirs. `Object::take_damage@00652020:364`–`:438`, reached only on a lethal blow, calls `Guy::set_angle(guy,
+angle, 1)` on each figure, guy 0 first. `Guy::set_angle@005d9010`'s loop runs on `guy_num` (`+0xa2`) 0 alone and
+puts each crew guy (`squad_size` `+0x304` to `guy_num` `+0xe8`) on guy 0's `x`/`y` plus its `track_dx`/`track_dy`
+turned by the new angle, clamped where a track is non-zero, through `set_new_location(·, 1)`. Ours turned the angles
+only. `Sim::relay_crew_on_turn` re-lays them before `CasualtyPose::apply`, reading `z` at the new point. A trackless
+crew figure goes to guy 0's point; no record on file has tested that arm.
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | deaths 35, 3522 | `x`, `y` | 3047, 31855 | 3313, 31892 | as theirs |
+| 98 | deaths 36, 3522 | `x`, `y` | 3165, 31644 | 3074, 31901 | as theirs |
+
+Deaths 3522 → 7907, agreeing 7,257 → 7,913. Row 98's first parting moves 3522 → 5045 (guys and units). Not read.
 
 ## 17.5 Row 138 (the eighth)
 

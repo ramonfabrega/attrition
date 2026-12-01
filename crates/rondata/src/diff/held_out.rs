@@ -2095,6 +2095,51 @@ pub(crate) mod tests {
         }
     }
 
+    /// **A mine pays at most its live slots** (item 4933, `docs/RECGAME.md`
+    /// §17.2, `docs/ECONOMY.md` "What a city gives"): row 58's leaders
+    /// record 1 parts on 8008 at `encrypt`'s `resources[4]`, who=1's metal
+    /// rate, ours 6720 against theirs' 6560 — one miner at 160. On that
+    /// tick's reassembly who=1's Mine `1/2067` holds five arrived miners
+    /// while its live slots fall 5 → 4 (`gather_max` 4 on both sides), and
+    /// `BuildTypeData::calc_gather@00639e40`'s mine arm pays `min(max(slots,
+    /// 0), gatherers)`.
+    #[test]
+    fn row_58_s_mine_pays_its_four_slots_under_five_miners_on_8008() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
+            eprintln!("skipping: row 58's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut step_to = |built: &mut crate::diff::Built, f: i64| {
+            while built.sim.frame < f {
+                stream.apply(built.sim.frame as i32, built);
+                built.sim.command().tick();
+            }
+        };
+        let metal = sim::economy::Resource::Metal as usize;
+        step_to(&mut built, 8007);
+        assert_eq!(built.sim.economy.ledgers[1].rate[metal], 6720, "8007, both");
+        step_to(&mut built, 8008);
+        let b = (0..built.sim.buildings.len())
+            .find(|&b| {
+                let bd = &built.sim.buildings[b];
+                bd.alive && bd.owner == 1 && bd.index == 2067
+            })
+            .expect("1/2067 stands on 8008");
+        assert_eq!(built.sim.buildings[b].gather_max, Some(4), "1/2067's slots");
+        assert_eq!(built.sim.num_gatherers(b, true, true), 5, "1/2067's miners");
+        assert_eq!(
+            built.sim.economy.ledgers[1].rate[metal], 6560,
+            "who=1's metal rate on 8008, theirs'"
+        );
+    }
+
     /// The eighth battery's line, from its table alone (item 4886).
     #[test]
     fn the_eighth_held_out_line_reads_as_pinned() {
@@ -22529,11 +22574,15 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // trackless crew keeps an arrival's angle: the Trebuchet `1/250`'s
         // three crew on 7026 print `des_angle` -1741029376 and `stopped` 0,
         // theirs'): units 7026 -> 8435, guys 7026 -> 8436; first parting
-        // 7026 -> 8008, leaders.
+        // 7026 -> 8008, leaders. Then by item 4933 (a mine pays at most its
+        // live slots: who=1's Mine `1/2067` holds five miners as its slots
+        // fall to 4, and `encrypt`'s `resources[4]` on 8008 is 6560,
+        // theirs', not 6720): leaders 8008 -> 8439; first parting 8008 ->
+        // 8435, units.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                8435, 8443, 12001, 8436, 8467, 8456, 8436, 8441, 8446, 11996, 10274, 8437,
+                8435, 8443, 12001, 8436, 8467, 8456, 8436, 8457, 8446, 11996, 10274, 8437,
             ],
             first: &[
                 ("units", (8435, Some(1454192853), 1273800758)),
@@ -22542,7 +22591,7 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
                 ("deaths", (8467, Some(1097638399), 851416839)),
                 ("groups", (8450, Some(3130753355), 1341161791)),
                 ("guys", (8436, Some(3541762391), 23203859)),
-                ("leaders", (8008, Some(3651191320), 2070659703)),
+                ("leaders", (8439, Some(311997466), 933082137)),
                 ("cities", (8443, Some(1926928352), 1452054521)),
                 ("items", (9171, Some(3576170717), 976880742)),
                 ("goods", (9337, Some(3696588605), 3734075199)),
@@ -22632,16 +22681,19 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // Item 4930 (piece 239's two guns refitted on 361 headings): `2/103`'s round of 3170 leaves
         // (20748, 16131), run1921's record 2 to the unit; ammo 3170 -> 7846, agreeing 7,859 ->
         // 8,004; first 3170 -> 3522 (deaths, standing).
+        // Item 4935 (a lethal turn re-lays the crew about guy 0): the Monarch `2/0`'s two crew
+        // records of 3522 lie on the turned offset, run1921's records 35 and 36 to the unit;
+        // deaths 3522 -> 7907, agreeing 7,257 -> 7,913; first 3522 -> 5045 (guys, units).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                7422, 6558, 12001, 8004, 7257, 7911, 7454, 6558, 7910, 9098, 7968, 7840,
+                7422, 6558, 12001, 8004, 7913, 7911, 7454, 6558, 7910, 9098, 7968, 7840,
             ],
             first: &[
                 ("units", (5045, Some(1625616381), 3569283129)),
                 ("builds", (6558, Some(2703458178), 2660269905)),
                 ("ammo", (7846, Some(976226960), 1126238990)),
-                ("deaths", (3522, Some(627506752), 683802135)),
+                ("deaths", (7907, Some(2317423890), 2335511837)),
                 ("groups", (7875, Some(3601510044), 1774694043)),
                 ("guys", (5045, Some(726370237), 2505345017)),
                 ("leaders", (6558, Some(3454224930), 1826244959)),

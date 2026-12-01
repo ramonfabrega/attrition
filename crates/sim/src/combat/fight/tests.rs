@@ -8932,3 +8932,49 @@ fn a_land_unit_struck_by_a_ship_it_cannot_reach_steps_away_from_it() {
     );
     let _ = foe;
 }
+
+/// **A lethal turn re-lays the crew about guy 0** (item 4935,
+/// `docs/RECGAME.md` §17.4): `Object::take_damage@00652020`'s turn arm
+/// calls `Guy::set_angle(guy 0, angle, 1)`, whose crew loop
+/// (`Guy::set_angle@005d9010`) puts every crew figure on guy 0's point plus
+/// its track turned by the new angle, so the records `add_death` takes lie
+/// there. Row 98's Monarch `2/0` on 3521, seated at `Angle::INITIAL` and
+/// struck from `0x7f1a0000`: its crew lay at (3313, 31892) and (3074,
+/// 31901) in the original, where the seat's (3047, 31855) and (3165, 31644)
+/// stood here (track (119, 97) is near its first). A trackless crew figure
+/// lies on guy 0's point.
+#[test]
+fn a_lethal_turn_lays_the_crew_on_the_turned_offset() {
+    let (mut sim, ty) = at_war();
+    sim.tables.unit_types[ty].combat.obj_masks |= mask::FOOT;
+    let lead = Pos::new(3192, 31800);
+    let u = put(&mut sim, 0, ty, lead);
+    sim.units[u].movement.body.pos = lead;
+    sim.units[u].movement.facing = crate::movement::Angle::INITIAL;
+    sim.roster.art.tracks.insert(9101, (119, 97));
+    for piece in [9100, 9101, 9103] {
+        sim.units[u]
+            .guys
+            .push(crate::units::anim::Guy::fresh(piece));
+    }
+    sim.seat_guys(u);
+    let bound = Pos::new(60 * UNITS_PER_CELL, 60 * UNITS_PER_CELL);
+    let blow = Angle(0x7f1a_0000);
+    let turned = Angle(blow.0.wrapping_add(i32::MIN));
+    let seated = crate::movement::follower_des(lead, Angle::INITIAL, (119, 97), bound);
+    let want = crate::movement::follower_des(lead, turned, (119, 97), bound);
+    assert_ne!(seated, want, "the seat and the turn part");
+    sim.units[u].health = 0;
+    sim.close_unit(u, 3, 3521, Some(CasualtyPose::Hit(HitSource::Direct, blow)));
+    let d = sim.combat.deaths.last().expect("a record");
+    assert_eq!(d.figures.n, 3);
+    assert_eq!(d.figures.place[0].pos, lead, "guy 0 stays");
+    assert_eq!(d.figures.place[1].pos, want, "crew 0 on its turned offset");
+    assert_eq!(
+        d.figures.place[2].pos, lead,
+        "a trackless crew figure on guy 0"
+    );
+    for k in 0..3 {
+        assert_eq!(d.figures.place[k].angle, turned, "figure {k} faces away");
+    }
+}
