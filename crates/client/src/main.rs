@@ -10,6 +10,7 @@
 //!        [--still OUT.bmp] [--frames N] [--play] [--trace OUT.json] [--record OUT.rcx]
 //!        [--look X,Y] [--zoom F] [--silhouette OUT.bmp] [--rest]
 //!        [--lobby] [--headless] [--page-still OUT.bmp] [--select O[,O…]] [--fog]
+//!        [--paused TICK]
 //!        [--debug-lines]
 //!        [--page-of CAPTURE] [--seat TRIBE]… [--team SEAT=TEAM]…
 //! client --read-trace SESSION.json
@@ -213,6 +214,10 @@ struct Args {
     /// Slot 0's objects selected before `--still` draws, with the HUD
     /// (item 4197): `--select O[,O…]`.
     select: Vec<i16>,
+    /// The still drawn under a standing pause at this `graphic_tick`
+    /// (item 4943): `--paused TICK`; the bar's clock reads `PAUSED`, or
+    /// nothing on the blink's off half.
+    paused: Option<i64>,
     /// Draw slot 0's fog (item 4624, [`world::World::fog`]): `--fog`.
     fog: bool,
 }
@@ -250,6 +255,7 @@ fn parse() -> Result<Args, String> {
         teams: Vec::new(),
         fog: false,
         select: Vec::new(),
+        paused: None,
         trace: std::env::temp_dir().join(format!("attrition-client-{}.json", std::process::id())),
     };
     let mut initial_frame = None;
@@ -307,6 +313,7 @@ fn parse() -> Result<Args, String> {
                     .map(|o| o.trim().parse().map_err(|e| format!("--select {o}: {e}")))
                     .collect::<Result<_, _>>()?
             }
+            "--paused" => a.paused = Some(v()?.parse().map_err(|e| format!("--paused: {e}"))?),
             "--silhouette" => a.silhouette = Some(v()?.into()),
             "--zoom" => a.zoom = v()?.parse().map_err(|e| format!("--zoom: {e}"))?,
             "--look" => {
@@ -1308,6 +1315,9 @@ impl ApplicationHandler for App {
                 // (item 4696), never one a present.
                 let now = u64::try_from(self.epoch.elapsed().as_millis()).unwrap_or(u64::MAX);
                 let running = self.playing && !self.input.paused && self.page.is_none();
+                // Item 4943: the bar's clock under a standing pause, at the
+                // wall clock's graphic tick.
+                self.world.pause = self.input.paused.then(|| frame::left::graphic_tick(now));
                 if running && !self.running {
                     self.clock.rebase(now);
                 }
@@ -1554,6 +1564,8 @@ fn main() {
         });
         return;
     }
+    // `--paused`: the still under a standing pause (item 4943).
+    world.pause = args.paused;
     // `--select`: the HUD on the still, for the selection named (item 4197).
     let select = (!args.select.is_empty()).then(|| {
         let scene = world.runner.scene(None);

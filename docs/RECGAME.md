@@ -2809,10 +2809,8 @@ guys and world.** Units ours 1969154291 against theirs 3492006577, ammo 31232308
 whole, 42 of 96 lines, reach 72 %, 85 % inside 6,001 (from 84 %). The leaf puts the eighth on `held_out::SPENT`
 (`a_battery_with_a_row_s_leaf_test_is_spent` reads all eight).
 
-*The solve on 4595* names nothing unique. Units: no one-byte, two-byte, drop or revert fit, and 338 records
-changed. Ammo: ours holds a round born on 4595, record 17, with seven two-byte fits all inside its
-`rolling..start_roll_angle` range and no unique one. World: 773 two-byte fits. Per DECISIONS 167 §6 the row asks for
-one ranges take from about 4589.
+*The solve on 4595* named nothing unique (338 unit records changed; ammo record 17 seven two-byte fits; world
+773), so DECISIONS 167 §6 asked for a ranges take from about 4589.
 
 **Item 4920: an army's target is a number in its owner's row, 4595 → 6808** (run1919's ranges; the story is
 `docs/journal/2026-12-01-item-4920.md`). On 4595 only army 2/3 of player 2 parts: its Armed Supply Wagon `2/82` (TI
@@ -2826,8 +2824,9 @@ site disbanded on 4177, and by 4594 a new building of player 1 holds number 2040
 `a_building_that_takes_a_dead_target_s_number_is_the_army_s_target`. Every line now agrees past 6800. **First
 parting 6808: builds**, ours 2312098299 against 435802624. Reach 72 % → 75 %, inside 6,001 85 % → 88 %.
 
-**Items 4924–4937**: Obsidian, 6808 → 7026; a crew's angle (`1/250`), 7026 → 8008; a mine cap (`1/2067`),
-8008 → 8435; a door's nocoll spot (`2/212`, ORDERS §5.7), 8435 → 8963.
+**Items 4924–4940**: Obsidian, 6808 → 7026; a crew's angle (`1/250`), 7026 → 8008; a mine cap (`1/2067`),
+8008 → 8435; a door's nocoll spot (`2/212`, ORDERS §5.7), 8435 → 8963; an unordered building keeps a unit whose
+head order is no move (`0/2000` and `1/132`, COMBAT §8.6), 8963 → 9916, world alone.
 
 ### 17.3 Row 78
 
@@ -3000,4 +2999,26 @@ one. No `item4923-*` file existed before it. The eighth's declaration, minting a
 
 **Row 6, alone first** (run1925, lane 1; `docs/RUNS.md`): the client's draft, minted as
 `item4923-row006-12000.rcx`, **whole on all twelve lines, 12,001 of 12,001 states**, pinned as found in
-`SCORES_NINTH[0]`. Rows 26 to 146 are not yet taken. Runs 1926 to 1933 are reserved for them.
+`SCORES_NINTH[0]`.
+
+**Rows 26 to 146** (item 4932): drafted and minted as row 6 was, `--seat`/`--team` off `HELD_OUT_NINTH_SEATS`,
+and taken one game at a time on pool lane 1 as runs 1937 to 1943 (`HELD_OUT_NINTH_RUNS`: a run number is reserved
+once, so 4923's unspent 1926 to 1933 stay its own and the battery names each game's run). Each take's logged
+`GAMEINFO` and players are its row's, key for key, the leaders' names aside (the original names its own leader on
+every take, run1925's included). Each row is pinned as found; a row the original ended early carries `last`.
+
+| row | run | whole | states | first parting | the solve |
+|---|---|---|---|---|---|
+| 6 | 1925 | 12 | 12,001 | whole | — |
+| 26 | 1937 | 1 | 3,885 (the original's end 3,884) | ammo 1684; units, groups, guys, world 1803 | no fit: a round each side |
+| 46 | 1938 | 6 | 12,001 | groups 11413 | one one-byte fit, record 64's `role` 13 → 15, 47 two-byte beside it |
+| 66 | 1939 | 6 | 5,082 (the original's end 5,081) | units, guys 4326 | joint: `1/75`'s guy run, `turret_angles` byte 10, 0 → 14 |
+| 86 | 1940 | 1 | 11,173 (the original's end 11,172) | units, groups, guys 1803 | no fit, no joint placement |
+| 106 | 1941 | 1 | 3,331 (the original's end 3,330) | units, groups, guys, world 1803 | no units fit; guys' one, record 78's `guys.size[1]` 0 → 23, no joint |
+| 126 | 1942 | 11 | 12,001 | units 9328 | two one-byte fits, −24 each, records 13 and 51 |
+| 146 | 1943 | 12 | 10,431 (the original's end 10,430) | whole | — |
+
+**As found: 2 of 8 whole, 8 taken** (`HELD_OUT_NINTH_LINE` `(2, 8)`). Five of the eight ended before 12,000 by the
+original's own end. Rows 26, 86 and 106 all part on units, groups and guys on 1803, three frames after the human's
+order frame 1800 (a round every 600): rows 86 and 106 first there, row 26 after its ammo on 1684. That is a supposition about a
+shared cause, not a reading.

@@ -173,6 +173,10 @@ pub struct World {
     /// The game's speed, an index into `rules.xml`'s `gamespeeds`
     /// ([`crate::pace::speed_of`]); the bar's clock names it (item 4727).
     pub(crate) speed: u8,
+    /// Item 4943: the standing pause's `graphic_tick`, `None` while the
+    /// game runs; the bar's clock reads `PAUSED` and blinks under it
+    /// ([`crate::frame::left::clock_line`]).
+    pub(crate) pause: Option<i64>,
     /// The minimap's blips' atlas (item 4601, `docs/RENDERER.md` §3.33),
     /// `None` where `effects_graphics.xml` names no `<BLIPMAP>`.
     pub(crate) blip_atlas: Option<crate::minimap::blips::Atlas>,
@@ -1420,6 +1424,7 @@ impl World {
             scroll_art: crate::selection::ScrollArt::load(install.root()).ok(),
             frame_art: crate::frame::FrameArt::load(install.root()).ok(),
             speed: crate::pace::NORMAL,
+            pause: None,
             blip_atlas: crate::minimap::blips::Atlas::load(install.root()),
             ping_set: crate::minimap::pings::Set::load(install.root()),
             pings: Default::default(),
