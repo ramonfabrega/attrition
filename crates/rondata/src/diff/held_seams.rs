@@ -236,6 +236,8 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// 1,656 such rounds, row 98's first on 3052, the state its ammo line
 /// first parts on, and row 78's on 3892, the state after its first
 /// parting. The keys are item 4925's (`docs/RECGAME.md` §17.4).
+/// **None after item 4925**: piece 241's two guns, piece 214's five bays
+/// and node −1 as `init_position`'s zero entry, 1,805 rounds → 0.
 const FALLBACK: [(&str, &[(usize, u64)]); 8] = [
     ("first", &[]),
     ("second", &[]),
@@ -244,7 +246,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 8] = [
     ("fifth", &[]),
     ("sixth", &[]),
     ("seventh", &[]),
-    ("eighth", &[(58, 128), (78, 21), (98, 1656)]),
+    ("eighth", &[]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {

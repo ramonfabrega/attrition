@@ -1937,6 +1937,61 @@ pub(crate) mod tests {
         assert_eq!((m.dest.x, m.dest.y), (23592, 15048), "theirs' order.move");
     }
 
+    /// **Row 58's archers take Obsidian on 6807** (item 4927,
+    /// `docs/RECGAME.md` §17.2): player 1's `rare` gains bit 26 on 6807,
+    /// and `UnitData::attack@006103c0` adds `OBSIDIAN_ARCHERS_ATTACK × 10`
+    /// for each of `has_objmask(0x4000)` and `(0x400)`. On 6808 the
+    /// Crossbowmen's blow on the human's `0/2006` is 21 sixteenths, not 16:
+    /// run1919's builds record 2006 reads `damage` 265, `damage_frac` 5.
+    /// On 6834 the Horse Archer `1/138`'s blow of 6833 on the Citizen `0/6`
+    /// is 19 before the height step, not 18: units record 6 reads `damage`
+    /// 24.
+    #[test]
+    fn row_58_s_archers_take_obsidian_on_6807() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
+            eprintln!("skipping: row 58's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut step_to = |built: &mut crate::diff::Built, f: i64| {
+            while built.sim.frame < f {
+                stream.apply(built.sim.frame as i32, built);
+                built.sim.command().tick();
+            }
+        };
+        step_to(&mut built, 6808);
+        assert!(
+            built.sim.has_rare(1, sim::economy::OBSIDIAN),
+            "player 1 holds Obsidian on 6808"
+        );
+        let b = built
+            .sim
+            .buildings
+            .iter()
+            .position(|x| x.alive && x.owner == 0 && x.index == 2006)
+            .expect("0/2006 stands on 6808");
+        let bd = &built.sim.buildings[b];
+        assert_eq!(
+            (bd.damage, bd.damage_frac),
+            (265, 5),
+            "builds record 2006 on 6808, theirs'"
+        );
+        step_to(&mut built, 6834);
+        let u = built.sim.unit_by_o(0, 6).expect("0/6 stands on 6834");
+        let un = &built.sim.units[u];
+        assert_eq!(
+            un.max_health - un.health,
+            24,
+            "units record 6's damage on 6834, theirs'"
+        );
+    }
+
     /// The eighth battery's line, from its table alone (item 4886).
     #[test]
     fn the_eighth_held_out_line_reads_as_pinned() {
@@ -22308,24 +22363,29 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // ammo, guys and world. Then by item 4920 (an army's target is a
         // number in its owner's row: army 2/3's muster on 4594 walks to the
         // new `1/2040`, cell (22, 20), not to the dead site's; every line
-        // past 6800): first parting 4595 -> 6808, builds.
+        // past 6800): first parting 4595 -> 6808, builds. Then by item 4927
+        // (an archer's Obsidian attack: player 1 takes `rare` bit 26 on
+        // 6807, and `UnitData::attack@006103c0` adds `OBSIDIAN_ARCHERS_ATTACK
+        // x 10` per archer mask; builds record 2006's `damage_frac` on 6808
+        // 0 -> 5, theirs'): every line past 8000 but units and guys; first
+        // parting 6808 -> 7026, units and guys.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                6834, 6808, 12001, 6867, 6867, 6879, 6867, 6874, 6910, 7783, 7880, 6867,
+                8434, 8443, 12001, 8436, 8467, 8456, 8435, 8441, 8446, 11996, 10274, 8437,
             ],
             first: &[
-                ("units", (6834, Some(2864332907), 175587437)),
-                ("builds", (6808, Some(2312098299), 435802624)),
-                ("ammo", (6867, Some(3306646063), 3670040081)),
-                ("deaths", (6867, Some(2789979248), 2660942321)),
-                ("groups", (6869, Some(2706400356), 1426219613)),
-                ("guys", (6867, Some(1610475722), 3765689506)),
-                ("leaders", (6871, Some(1492833039), 839766797)),
-                ("cities", (6875, Some(2166064467), 2303427924)),
-                ("items", (7783, Some(3570403545), 3576170717)),
-                ("goods", (7880, Some(3716773692), 3653334840)),
-                ("world", (6867, Some(749510221), 3866664032)),
+                ("units", (7026, Some(1808941939), 1870411095)),
+                ("builds", (8443, Some(2878721643), 4142059132)),
+                ("ammo", (8436, Some(2316069264), 3817433015)),
+                ("deaths", (8467, Some(1097638399), 851416839)),
+                ("groups", (8450, Some(3130753355), 1341161791)),
+                ("guys", (7026, Some(570052252), 4210704512)),
+                ("leaders", (8008, Some(3651191320), 2070659703)),
+                ("cities", (8443, Some(1926928352), 1452054521)),
+                ("items", (9171, Some(3576170717), 976880742)),
+                ("goods", (9337, Some(3696588605), 3734075199)),
+                ("world", (8437, Some(1662971616), 4161925056)),
             ],
             over: None,
         }),
@@ -22364,16 +22424,14 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // parted state 3759 agrees, 6 -> 7 lines whole, first 3759 -> 3891 (units, guys).
         // Item 4922 (piece 214's pivot node 4, run1324c's packet): `2/46`'s `des_turret_angles[0]` on
         // 3891 is theirs' 875626496; units and guys come whole, 7 -> 9 lines, first 3891 -> 3892 (ammo).
+        // Item 4925 (the Culverin Mahout's node-2 bays, piece 214): its 21 rounds from 3892 leave
+        // the howdah, not the elephant's square; builds, ammo and leaders whole.
         moved: Some(Score {
             states: 4277,
             agreed: [
-                4277, 4275, 4277, 4219, 4277, 4277, 4277, 4275, 4277, 4277, 4277, 4277,
+                4277, 4277, 4277, 4277, 4277, 4277, 4277, 4277, 4277, 4277, 4277, 4277,
             ],
-            first: &[
-                ("builds", (4135, Some(3697528071), 285134092)),
-                ("ammo", (3892, Some(2595697122), 1083060526)),
-                ("leaders", (4135, Some(3747547746), 2477984356)),
-            ],
+            first: &[],
             over: None,
         }),
     }),
@@ -22407,23 +22465,26 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         },
         // Item 4917's rule (a handed-on number names its holder) drifts ammo past its first parting,
         // 4,734 -> 4,709 agreeing; the first parting stands on 3052.
+        // Item 4925 (the desert Fighter's two guns, piece 241): the volley of 3052 leaves its wings,
+        // run1921's records 0 and 4 to the unit; first 3052 -> 3170 (ammo), every line but deaths
+        // past 5,000.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                3106, 3545, 12001, 4709, 3617, 3552, 3502, 3520, 3941, 4199, 4450, 3504,
+                7422, 6558, 12001, 7859, 7257, 7911, 7454, 6558, 7910, 9098, 7968, 7840,
             ],
             first: &[
-                ("units", (3106, Some(2902524507), 1774190505)),
-                ("builds", (3538, Some(2356404285), 2722357721)),
-                ("ammo", (3052, Some(933441605), 2748002407)),
+                ("units", (5045, Some(1625616381), 3569283129)),
+                ("builds", (6558, Some(2703458178), 2660269905)),
+                ("ammo", (3170, Some(4156113914), 3339141953)),
                 ("deaths", (3522, Some(627506752), 683802135)),
-                ("groups", (3552, Some(4037993646), 888068189)),
-                ("guys", (3244, Some(2821212102), 1505380326)),
-                ("leaders", (3106, Some(2240835241), 1295871663)),
-                ("cities", (3801, Some(736209), 247675875)),
-                ("items", (4088, Some(496121340), 519190016)),
-                ("goods", (4066, Some(3847918911), 3746993466)),
-                ("world", (3503, Some(4119941164), 4157558828)),
+                ("groups", (7875, Some(3601510044), 1774694043)),
+                ("guys", (5045, Some(726370237), 2505345017)),
+                ("leaders", (6558, Some(3454224930), 1826244959)),
+                ("cities", (7910, Some(780095582), 1172787318)),
+                ("items", (9007, Some(160377058), 154609886)),
+                ("goods", (7968, Some(700159348), 728995190)),
+                ("world", (7840, Some(2438566941), 3306724097)),
             ],
             over: None,
         }),
@@ -22501,9 +22562,11 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
 /// original's end 5,632, eight taken. Item 4919: 3 -> 4 (+1), row 138
 /// whole to 12,000 (`FILTER_COMBAT` on a building). Item 4921: 4 -> 5
 /// (+1), row 38 whole to the original's end 4,770 (the routing's unit arm
-/// follows its building arm).
+/// follows its building arm). Items 4922 and 4925: 5 -> 6 (+1), row 78
+/// whole to the original's end 4,276 (piece 214's pivot and its five
+/// node-2 bays).
 #[cfg(test)]
-pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (5, 8);
+pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (6, 8);
 
 /// The eighth battery (item 4886): the seventh's rows shifted by ten, its
 /// seats, team and length, the human ordering every 600 frames to 11,400
