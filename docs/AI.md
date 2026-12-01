@@ -40366,6 +40366,16 @@ row only. It is parked as 3943a and is not read.
 The game is pinned as `battery::BATTERY`'s `SouthwestMesaLakotaTier2`, the battery's ninth game and its first that
 does not run whole.
 
+**On state, as found** (item 4905, 2026-11-30; DECISIONS 167 §3). The game was declared in `diff::mesa_game::MESA`
+(`f743ba38b`) before any file: the fourth battery's row 115 (this lobby, whose client file run1765 holds whole on
+6,001 states) re-closed on 24,000 with no order, `item4905-mesa-24000.rcx`, played by the original under the sums hook
+as run1915 (pool lane 2, 2,925 s, frame 0 the declared lobby). `MESA_FOUND`: **3 of 12 lines whole** (walls, ammo,
+deaths); **the first parting on state is 13232, units and builds** (units ours 3625317356, theirs 2667574251), 2,522
+states before 15754 by draws; guys 13234, world 13254, groups 15772, leaders 15776, cities 15976, items 16538, goods
+17696. The solve on units at 13232 has one one-byte fit: `1/38`, the Lakota's Citizen (`TI` 50, land), whose gather at
+building 25 lays its first tile on that state, `tile.x` (`+0x14`) ours 160 against theirs 159, `tile.y` 131. The term is named and not read
+(`docs/journal/2026-11-30-item-4905.md`).
+
 ### 401.4 Whether a Mine gathered beside a cliff
 
 **Theirs, yes; ours, on the setup only.**
@@ -40397,7 +40407,10 @@ does not run whole.
 - **Whether the 7805 seed depends on the lobby.** This game reads its own: run1525b carries the setup trace. The
   step 1 test's run1516b borrows run1493's, which shares its lobby.
 - **The cliff lists' tiles in a played game**, as §401.4 says.
-- **Why 15754 parts.** Held out: it is parked by frame, and it is read by nobody.
+- **Why 15754 parts.** Held out: it is parked by frame, and it is read by nobody. ~~No take holds sums.~~ On state the
+  game parts first on 13232 (§401.3, item 4905), a gather tile one column apart; why is not read.
+- **Whether run1915's draw stream is run1526b's through 13232** (parked 4905a): the draws' 15754 and the states'
+  13232 are two takes of one lobby, not yet compared on one stream.
 
 ## 402. The Iroquois cloak: three mask bits widened and ported, run1228b's closing window 67 → 65 (item 3958, 2026-11-07)
 

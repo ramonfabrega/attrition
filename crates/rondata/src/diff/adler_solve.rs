@@ -496,6 +496,8 @@ pub(in crate::diff) fn walk(
     let mut before = Vec::new();
     while built.sim.frame <= at {
         let f = built.sim.frame;
+        #[cfg(test)]
+        super::harness::debug_watch(&built, f);
         if f == at - 1 {
             before = lines
                 .iter()

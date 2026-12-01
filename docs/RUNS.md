@@ -43355,3 +43355,35 @@ Packet `~/ron-golden/run1913/map-14/frame-snapshot.bin`, 176,568,144 bytes, **tr
 `a414901ac794c249f8aa18457af3c19f04094a41fe79a38dbcbe9475dddc80f3`. Gamelog SHA-256
 `0165031a1afa7cb0273c0c617290bc6f28c4dbdd185b04ed163169856b83f7a5`, run1899's size. Filed with `filerun.py
 run1913 photo3294-click-scout`.
+
+## run1915 — the Mesa game on state: row 115's file re-closed on 24,000, played order-free under the sums hook (2026-11-30, item 4905, `att-4905`)
+
+`docs/AI.md` §401.3; DECISIONS 167 §3. **What the disk could not answer**: no take of the draws battery's ninth game
+(`SouthwestMesaLakotaTier2`, 15754 of 24,000 by draws) held sums; run1765, the same lobby's file, stops at 6,000. The
+game was declared before any file (`f743ba38b`, 17:12:30 −05:00): `~/ron-golden/recordings/` held no `item4905-*`. The
+file: `~/ron-golden/recordings/item4905-mesa-24000.rcx`, 59,218 bytes, SHA-256
+`1a6404218c68e6c93c994b01771d4f9140a19ab6b3b126c6927f5d8d036623bf`: row 115's `item4510-row115-6000.rcx` (run1765's)
+with its closing package moved to 24,000 and nothing else (`the_mesa_file_is_minted`, `RON_MESA_OUT`; held by
+`the_mesa_file_is_row_115_s_reclosed_on_24000`, seen red with the close bent to 23,999).
+
+The take: run1765's line with `--end-frame 24000 --timeout 3600 --stall-seconds 180` (`--recording <file>
+--allow-early-end --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS`, no ranges), launched
+through `viadriver.sh` with `RON_LANE_WAIT=3600`, waited on with `waitrun.sh` in the background.
+- **The run**: **pool lane 2** (`~/wine-ron-2`; parked 4903a says lane 2 once staged another lobby, so frame 0 was read
+  against the declaration: seed 12345 observed, map 10, tribe 4 flags 7 and tribe 19 flags 1, the recording's SHA-256
+  the file's), launched 17:18:47 −05:00, exited 18:07:32: **2,925 s**, exit 0, `success`, no page fault, no relaunch.
+  24,001 frames, `last_frame` 24000, not ended early. The runner's pace line read 6.1 frames a second over the first
+  minute and warned of 3,929 s; the game ran faster later. `df -g ~` read 49 GB free before it.
+- **Scored as found** (`diff::mesa_game::the_mesa_game_scores_as_pinned`, `MESA_FOUND`, on `f743ba38b`'s tree): 3 of 12
+  lines whole (walls, ammo, deaths); **units 13,232**, first state 13232, ours 3625317356, theirs 2667574251; **builds
+  13,232**, first 13232, ours 2590257120, theirs 2533634016; **guys 13,234**, first 13234; **world 13,258**, first
+  13254; groups 15,772, first 15772; leaders 15,776, first 15776; cities 15,976, first 15976; items 19,303, first 16538;
+  goods 22,297, first 17696. Our walk holds no `game_over`.
+- **The solve** (`tools/adler_solve.py units 13232 --rcx <file> --take <this>`): one one-byte fit, units range 968,
+  record 38 (`unit.index` 38, first occurrence in the walk), `order.gather[0]`, ours 160, theirs 159: the gather
+  order's `tile.x` (`+0x14`). No record new or gone against 13231; the record's order takes its gather on 13232 in ours.
+- Filed **in place**. `~/ron-golden/run1915/map-10/`: `gamelog_p.txt`, 2,442 bytes, SHA-256
+  `2956c8d5eb7150380ed11b6a83d590bc15f48eb1f38a45167306e7e82bf4c048`; `rontrace.log`, 106,662,720 bytes, SHA-256
+  `c522ed577aebc412403158ef38c8beba34e5e089c6b72b9b63b1716a55777b18`.
+
+**What it holds**: `diff::mesa_game::tests::the_mesa_game_scores_as_pinned`.
