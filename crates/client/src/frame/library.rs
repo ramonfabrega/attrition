@@ -40,9 +40,11 @@ use crate::selection::attr;
 
 /// The grid offset that marks a slot as the window's button.
 pub const LIBRARY: i32 = 0x100;
-/// `disable`'s bits: not enabled, not drawn.
+/// `disable`'s bits: not enabled, not drawn, and (with `DISABLED`) being
+/// researched (item 4955: a queued epoch greys its category).
 pub const DISABLED: i32 = 1;
 pub const NO_DRAW: i32 = 2;
+pub const QUEUED: i32 = 4;
 
 /// The first age (`Classical Age`), the first epoch, the end.
 const AGES: i32 = 0x220;
@@ -55,9 +57,10 @@ const END: i32 = 0x243;
 pub struct Art {
     pub back: Crop,
     pub buttons: std::collections::BTreeMap<(i32, i32), (i32, i32, i32, i32)>,
-    /// `cat_age` and `cat` 0..3: each button's rectangle and its own `tex`
-    /// on `TEX_LIBRARY_BACK`.
-    pub cats: Vec<((i32, i32, i32, i32), Crop)>,
+    /// `cat_age` and `cat` 0..3: each button's row (0 the ages', `1 + id`
+    /// a category's), its rectangle and its own `tex` on
+    /// `TEX_LIBRARY_BACK`.
+    pub cats: Vec<(i32, (i32, i32, i32, i32), Crop)>,
 }
 
 impl Art {
@@ -82,14 +85,19 @@ impl Art {
         };
         let mut cats = Vec::new();
         for (i, t) in tags.iter().enumerate() {
-            if t.starts_with("BUTTON ") && matches!(attr(t, "name"), Some("cat_age" | "cat")) {
+            let row = match attr(t, "name") {
+                Some("cat_age") if t.starts_with("BUTTON ") => 0,
+                Some("cat") if t.starts_with("BUTTON ") => 1 + n(t, "id")?,
+                _ => continue,
+            };
+            {
                 let tex = tags[i + 1..]
                     .iter()
                     .take_while(|u| !u.starts_with("/BUTTON"))
                     .find(|u| u.starts_with("IFACETEX ") && attr(u, "name") == Some("tex"))
                     .and_then(|u| crop(u))?;
                 let rect = (n(t, "left")?, n(t, "top")?, n(t, "width")?, n(t, "height")?);
-                cats.push((rect, tex));
+                cats.push((row, rect, tex));
             }
         }
         let mut buttons = std::collections::BTreeMap::new();
@@ -179,7 +187,7 @@ pub fn window(sim: &sim::Sim, roster: &Roster, who: sim::Player) -> Vec<Slot> {
         } else {
             walking = false;
             if sim.researching(who, t) {
-                DISABLED
+                DISABLED | QUEUED
             } else if sim.type_avail(who, t) != 0 {
                 0
             } else if seven {
@@ -194,8 +202,10 @@ pub fn window(sim: &sim::Sim, roster: &Roster, who: sim::Player) -> Vec<Slot> {
         let (Some(t), Some((row, id))) = (tree_id(ti), cell(sim, roster, ti)) else {
             continue;
         };
-        let disable = if held(t) || sim.researching(who, t) {
+        let disable = if held(t) {
             DISABLED
+        } else if sim.researching(who, t) {
+            DISABLED | QUEUED
         } else if (0..tree.num_preq(t)).all(|i| match tree.get_preq(setup, Some(p), t, i) {
             sim::tech::Preq::Of(q) => held(q),
             sim::tech::Preq::None => true,
@@ -210,9 +220,38 @@ pub fn window(sim: &sim::Sim, roster: &Roster, who: sim::Player) -> Vec<Slot> {
     out
 }
 
+/// **Which category buttons are enabled** (item 4955), by row: 0 is
+/// `cat_age`, `1 + id` a category. `update_visibility@008081e0` disables
+/// all five, then:
+/// - `cat_age` is enabled with the age its walk stops at, when that age is
+///   not being researched and `type_avail` passes: the one age slot with
+///   `disable` 0;
+/// - a category is enabled by each of its epochs that is lit (`disable` 0)
+///   and disabled again by each being researched ([`QUEUED`]), in type
+///   order, the last one standing.
+pub fn categories(slots: &[Slot]) -> [bool; 5] {
+    let mut lit = [false; 5];
+    for s in slots.iter().filter(|s| is_window(s)) {
+        let Some(c) = usize::try_from(s.grid.1).ok().filter(|&r| r < 5) else {
+            continue;
+        };
+        if s.disable == 0 {
+            lit[c] = true;
+        } else if c > 0 && s.disable & QUEUED != 0 {
+            lit[c] = false;
+        }
+    }
+    lit
+}
+
 /// **The window drawn** into `win` at `origin` (the left window's
 /// coordinates): the `back` picture whole, the category buttons' own
 /// pictures at their corners, then each drawn button's type picture.
+/// A category button (item 4955) is `IFACEBUTTON_EXPLICIT` under
+/// `use_overlay`: its own `tex` stretched to the button, moved (−1, −1)
+/// and at half colour when disabled ([`categories`]), then the class's
+/// `def_overlay_texs0` (`1` disabled) stretched over it at `0x80/0xff`
+/// (`0x40/0xff`), as a slot's.
 /// `setup_buttons` makes an age's button `IFACEBUTTON_AGE` (7) and an
 /// epoch's `IFACEBUTTON_TECH` (5); both arms of
 /// `IFaceButton::on_redraw@007fc730` set `clip_scale`, so the type's
@@ -237,13 +276,39 @@ pub fn draw(
         super::left::over(&mut win.rgba[j..j + 4], [s(c[0]), s(c[1]), s(c[2]), c[3]]);
     };
     if let Some(page) = art.page("TEX_LIBRARY_BACK") {
-        let cats = lib.cats.iter().map(|&((x, y, ..), c)| ((x, y), c));
-        for ((x0, y0), (l, t, w, h)) in std::iter::once(((0, 0), lib.back)).chain(cats) {
-            for v in 0..h.min(page.height.saturating_sub(t)) {
-                for u in 0..w.min(page.width.saturating_sub(l)) {
-                    let i = ((t + v) * page.width + l + u) * 4;
-                    let (x, y) = (origin.0 + x0 + u as i32, origin.1 + y0 + v as i32);
-                    put(x, y, &page.rgba[i..i + 4], 0xff);
+        let (l, t, w, h) = lib.back;
+        for v in 0..h.min(page.height.saturating_sub(t)) {
+            for u in 0..w.min(page.width.saturating_sub(l)) {
+                let i = ((t + v) * page.width + l + u) * 4;
+                put(
+                    origin.0 + u as i32,
+                    origin.1 + v as i32,
+                    &page.rgba[i..i + 4],
+                    0xff,
+                );
+            }
+        }
+        let lit = categories(slots);
+        for &(row, (bl, bt, bw, bh), (l, t, w, h)) in &lib.cats {
+            let enabled = usize::try_from(row)
+                .ok()
+                .and_then(|r| lit.get(r))
+                .copied()
+                .unwrap_or(false);
+            let size = (bw.max(0) as usize, bh.max(0) as usize);
+            let off = isize::from(!enabled);
+            let crop = (l as isize - off, t as isize - off, w, h);
+            let (k, ko) = if enabled { (0xff, 0x80) } else { (0x80, 0x40) };
+            let overlay = art.overlay(!enabled);
+            for v in 0..size.1 {
+                for u in 0..size.0 {
+                    let (x, y) = (origin.0 + bl + u as i32, origin.1 + bt + v as i32);
+                    let c = super::selected::stretched_from(page, crop, size, (u, v));
+                    put(x, y, &c, k);
+                    if let Some((frame, o)) = overlay {
+                        let c = super::selected::stretched(frame, o, size, (u, v));
+                        put(x, y, &c, ko);
+                    }
                 }
             }
         }
@@ -277,6 +342,26 @@ pub fn draw(
 mod tests {
     use super::*;
 
+    /// `update_visibility`'s category walk (item 4955): an age slot with
+    /// `disable` 0 lights `cat_age`; a lit epoch lights its category and a
+    /// queued one after it greys it again; a held one leaves it.
+    #[test]
+    fn a_queued_epoch_greys_its_category() {
+        let bar = [
+            slot(0, 0, 0x220, DISABLED),
+            slot(0, 1, 0x221, 0),
+            slot(1, 0, 0x23c, 0),
+            slot(2, 0, 0x235, 0),
+            slot(2, 1, 0x236, DISABLED | QUEUED),
+            slot(3, 0, 0x22e, DISABLED),
+            slot(4, 0, 0x227, DISABLED | QUEUED),
+        ];
+        assert_eq!(categories(&bar), [true, true, false, false, false]);
+        let mut held = bar;
+        held[1].disable = DISABLED | QUEUED;
+        assert!(!categories(&held)[0], "an age being researched");
+    }
+
     /// The window's rectangles by (row, id), the back and the categories'
     /// own pictures, off a cut of `IFACELIBRARY`'s shape.
     #[test]
@@ -293,7 +378,7 @@ mod tests {
   </IFACELIBRARY>"#;
         let art = Art::parse(xml).expect("the window");
         assert_eq!(art.back, (0, 0, 319, 168));
-        assert_eq!(art.cats, vec![((4, 73, 34, 28), (320, 66, 34, 28))]);
+        assert_eq!(art.cats, vec![(2, (4, 73, 34, 28), (320, 66, 34, 28))]);
         assert_eq!(art.buttons.len(), 2);
         let s = |row, id| slot(row, id, 0x227, 0);
         assert_eq!(art.rect(&s(0, 6)), Some((279, 4, 36, 36)));
