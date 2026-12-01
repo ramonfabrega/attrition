@@ -724,9 +724,6 @@ pub fn spot_ring(
                     "PROBE4918 centre ({}, {}) r {r} k {k} cand ({}, {}) hit {hit} coll {coll:?} min {min} max {max} angle {}",
                     centre.x, centre.y, c.x, c.y, angle.0
                 );
-                if centre.x == 10080 && centre.y == 10848 {
-                    eprintln!("{}", std::backtrace::Backtrace::force_capture());
-                }
             }
             if hit {
                 continue;
