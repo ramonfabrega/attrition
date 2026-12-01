@@ -22426,19 +22426,23 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // 6807, and `UnitData::attack@006103c0` adds `OBSIDIAN_ARCHERS_ATTACK
         // x 10` per archer mask; builds record 2006's `damage_frac` on 6808
         // 0 -> 5, theirs'): every line past 8000 but units and guys; first
-        // parting 6808 -> 7026, units and guys.
+        // parting 6808 -> 7026, units and guys. Then by item 4929 (a
+        // trackless crew keeps an arrival's angle: the Trebuchet `1/250`'s
+        // three crew on 7026 print `des_angle` -1741029376 and `stopped` 0,
+        // theirs'): units 7026 -> 8435, guys 7026 -> 8436; first parting
+        // 7026 -> 8008, leaders.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                8434, 8443, 12001, 8436, 8467, 8456, 8435, 8441, 8446, 11996, 10274, 8437,
+                8435, 8443, 12001, 8436, 8467, 8456, 8436, 8441, 8446, 11996, 10274, 8437,
             ],
             first: &[
-                ("units", (7026, Some(1808941939), 1870411095)),
+                ("units", (8435, Some(1454192853), 1273800758)),
                 ("builds", (8443, Some(2878721643), 4142059132)),
                 ("ammo", (8436, Some(2316069264), 3817433015)),
                 ("deaths", (8467, Some(1097638399), 851416839)),
                 ("groups", (8450, Some(3130753355), 1341161791)),
-                ("guys", (7026, Some(570052252), 4210704512)),
+                ("guys", (8436, Some(3541762391), 23203859)),
                 ("leaders", (8008, Some(3651191320), 2070659703)),
                 ("cities", (8443, Some(1926928352), 1452054521)),
                 ("items", (9171, Some(3576170717), 976880742)),
