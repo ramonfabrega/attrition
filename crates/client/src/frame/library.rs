@@ -351,14 +351,15 @@ mod tests {
     /// queued one after it greys it again; a held one leaves it.
     #[test]
     fn a_queued_epoch_greys_its_category() {
+        let epoch = |cat: i32, k: i32| FIRST_TECH + 7 * (3 - cat) + k;
         let bar = [
-            slot(0, 0, 0x220, DISABLED),
-            slot(0, 1, 0x221, 0),
-            slot(1, 0, 0x23c, 0),
-            slot(2, 0, 0x235, 0),
-            slot(2, 1, 0x236, DISABLED | QUEUED),
-            slot(3, 0, 0x22e, DISABLED),
-            slot(4, 0, 0x227, DISABLED | QUEUED),
+            slot(0, 0, AGES, DISABLED),
+            slot(0, 1, AGES + 1, 0),
+            slot(1, 0, epoch(0, 0), 0),
+            slot(2, 0, epoch(1, 0), 0),
+            slot(2, 1, epoch(1, 1), DISABLED | QUEUED),
+            slot(3, 0, epoch(2, 0), DISABLED),
+            slot(4, 0, epoch(3, 0), DISABLED | QUEUED),
         ];
         assert_eq!(categories(&bar), [true, true, false, false, false]);
         let mut held = bar;
