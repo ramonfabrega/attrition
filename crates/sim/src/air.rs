@@ -2516,19 +2516,6 @@ impl Sim {
         };
         let ground = self.world.tile_z(at.tile());
         let target = want.max(ground + if returning { 50 } else { 200 });
-        if std::env::var("RON_PROBE_4938").is_ok()
-            && self.frame > 5030
-            && self.frame < 5050
-            && self.units[u].owner == 1
-            && self.units[u].index == 319
-        {
-            let sf = self.current_strafe(u).and_then(|sf| sf.target);
-            eprintln!(
-                "PROBE4938 f{} at ({},{}) hd {} ahead_pt ({},{}) ahead {ahead} ground {ground} cruise {cruise} want {want} target {target} z {} ret {returning} dx {dx} dy {dy} aim_z {aim_z} speed {} strafe {:?} strafes {}",
-                self.frame, at.x, at.y, heading.0, ax, ay, self.units[u].airframe.z, *speed, sf,
-                self.strafes(crate::combat::Obj::Unit(u))
-            );
-        }
         let mut pitch = self.units[u].airframe.pitch;
         let extra = if returning && !heli && target < ground + 500 {
             F20_NEG
