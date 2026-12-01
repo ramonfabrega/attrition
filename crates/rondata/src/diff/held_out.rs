@@ -23079,8 +23079,29 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         moved: None,
     }),
     // run1939
-    // row 66, not yet taken.
-    None,
+    // row 66, as found 2026-12-01: 6 lines whole; units 4,374 of 5,082, first 4326; builds 5,062 of
+    // 5,082, first 4483; ammo 4,973 of 5,082, first 4385; guys 4,374 of 5,082, first 4326; leaders
+    // 5,062 of 5,082, first 4483; cities 5,081 of 5,082, first 4483; first parting 4326, to the
+    // original's end 5,081.
+    Some(FirstScore {
+        last: Some(5081),
+        found: Score {
+            states: 5082,
+            agreed: [
+                4374, 5062, 5082, 4973, 5082, 5082, 4374, 5062, 5081, 5082, 5082, 5082,
+            ],
+            first: &[
+                ("units", (4326, Some(3473804695), 235081125)),
+                ("builds", (4483, Some(994317506), 3565032646)),
+                ("ammo", (4385, Some(4173597157), 454363633)),
+                ("guys", (4326, Some(3353580915), 1049924993)),
+                ("leaders", (4483, Some(3758605788), 2496382430)),
+                ("cities", (4483, Some(3719650549), 4007877880)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
     // run1940
     // row 86, not yet taken.
     None,
@@ -23098,9 +23119,11 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
 /// The ninth battery's line: games whole of the eight, and games taken.
 /// Row 6, played alone first, whole to 12,000. Item 4932: row 26 taken
 /// (run1937), parted from 1684 (ammo), to the original's end 3,884; row
-/// 46 (run1938), parted from 11413 (groups), six lines whole.
+/// 46 (run1938), parted from 11413 (groups), six lines whole; row 66
+/// (run1939), parted from 4326 (units, guys), six lines whole, to the
+/// original's end 5,081.
 #[cfg(test)]
-pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (1, 3);
+pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (1, 4);
 
 /// **The ninth's runs** (item 4932), row for row with [`HELD_OUT_NINTH`]:
 /// row 6 is run1925 (item 4923), rows 26 to 146 run1937 to run1943.
