@@ -742,6 +742,12 @@ own `WData.region`**, not `r`; `coast_here` accepts a cell whose region is
 §13's). Return 1. No best: return 0, or `think_scout(1)` for an exploring
 unit.
 
+**The exploring arms are built** (item 4957): `SimCivTransport::exploring`
+reads `Unit::auto_explore`, both arms call `think_scout(1)` (`docs/SCOUT.md`
+§17), and the order is `EXPLORE_TO` for an exploring unit. Row 46's human
+Scout `0/0` takes the refusal arm on trace frame 11979 (`docs/RECGAME.md`
+§18.2).
+
 So the census's `xport_peasants` / `reg_xport_peasants` (`docs/AI.md` §2.3
 steps 3, 8, 10) are zeroed by the sweep and **incremented here between
 sweeps** as a running count of citizens already dispatched — the "one

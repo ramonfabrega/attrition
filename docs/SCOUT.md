@@ -1182,6 +1182,9 @@ A spy with a target in range would be the capture that reads it.
 
 ## 13. What is not established
 
+0. **`think_scout(1)`'s redraw and re-entry** (§17): the redraw is read and not
+   seen on a trace; the re-entry's depth of 64 is ours, not the original's.
+
 1. ~~**The region fallback's cell walk** (§11). It needs `Region.coords` in
    the generator's order and no dump carries it. *Capture:* none would
    help; a `REGIONS` dump detail that printed the coordinate list would.~~
@@ -1379,3 +1382,48 @@ gaia animal prints its herd. Comparing the union in `widen_block` parted
 doober (run1450's 2601). The earliest is a slot issued to a different unit
 (run1066's 2333, `1/99` against `1/100`; its type not read). Parked 4118a;
 the key stays owed (`diff::coverage`).
+
+## 17. `think_scout(1)`: the random cell (item 4957, 2026-12-01)
+
+**What it is.** `Unit::think_scout@005f6010` takes one parameter, and only
+`Unit::think_civilian_transport@005f40d0` passes 1: its refusal arm
+(`5f41a2`..`5f41bd`) and its no-island tail both call `think_scout(1)` when the
+unit's `unit_masks & 0x100` is set, the AUTO EXPLORE bit (item 4291;
+`docs/TRANSPORT.md` §7). Every other caller passes 0, and §3 is that call.
+
+**The arm** (decompile `:115`–`:155`, listing `5f6104`..`5f61f4`), after the
+goody box, the spellcaster offer and the region read, and before the city loop:
+
+1. The unit's region's `size` (`Region +0x14`). At 5 or fewer the arm does
+   nothing and the body runs as for 0. Its `param_1` is overwritten with the
+   region's record offset, but the body reads it only as a best tile's seed,
+   which any best overwrites.
+2. Above 5, `i = get(0, 0xffff) % size` (call `5f6130`, return `+0x125`; no
+   draw for a size of 1, which this arm cannot see) and the cell `coords[i]`
+   (`+0x7c`, 8 bytes a cell, §11's row-major order).
+3. While that cell's `WData.flags & 0x70` (`World +0x134`, byte 0 of the
+   `0x1c`-byte record) is set, a redraw (call `5f61aa`, return `+0x19f`),
+   counted; past fifteen (`cmpl $0xf` at `5f61d1`, so after the sixteenth
+   redraw, whose cell is not tested) it returns 1 with no order.
+4. Otherwise `LAB_005f6c70`: §9's one-member group, `push_group(force 1)`,
+   and `action_move_to` the tile `4x + 2, 4y + 2`'s centre, `EXPLORE_TO`.
+
+**The re-entry.** At 5 or fewer the body can reach §3's tail again, whose
+`think_civilian_transport(0)` refuses or finds no island and calls
+`think_scout(1)` once more. The original recurses until a pass finds a cell (a
+region scan's offset draw can visit other cells) or the stack gives out. Ours
+counts the re-entries on one think and answers 0 past
+`scout::PARAM_REENTRY_MAX` (64), a SEAM.
+
+**How it was established.** The decompile and the listing, read end to end
+(the redraw cap off `5f61d1`). Item 4953 named the arm on row 46's trace frame
+11979 (`docs/RECGAME.md` §18.2): the human's exploring Scout `0/0` draws there
+at `think_scout+0x125 < think_civilian_transport+0xf2 < think_scout+0xe0a`.
+Tests: `scout::tests::an_exploring_scout_with_nothing_left_draws_a_random_cell_of_its_region`,
+`think_scout_one_redraws_sixteen_times_and_then_sends_nothing`,
+`a_five_cell_region_falls_through_and_the_reentry_stops`.
+
+**Not established.** Which bits of `0x70` the map maker sets on which cells is
+`docs/FORMATS.md`'s and the cell loader's, not this section's; the redraw has
+not been seen on a trace. The re-entry's depth is a stand-in for a stack the
+original does not bound.
