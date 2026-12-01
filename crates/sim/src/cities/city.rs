@@ -1624,9 +1624,7 @@ impl Sim {
         // `Wall::init@0063e9b0` → `Object::init@00647750` → `add_to_world`:
         // the building is threaded on its own point's cell, on the head
         // (`docs/COLLISION.md` §3.2).
-        self.object_chain_add(crate::combat::Obj::Building(b));
-        // An army whose target held this number reads this building now.
-        self.armies_rebind_number(b);
+        self.building_born(b);
         // `Build::init@00629740` line 74: a type with arrows (`+0x1e8`)
         // counts in its owner's `defense` the moment it is placed, ungated;
         // the sweep's recount replaces the tally (`docs/AI.md` §2, step 11).
