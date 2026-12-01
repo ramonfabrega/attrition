@@ -178,7 +178,8 @@ impl Sim {
         // - one `valid_target` refuses: `find_target`, and return without
         //   a shot (`622a75` → `622b25`);
         // - unordered, on `(o + frame + 14) & 0x1f == 0`: `find_target` and
-        //   return, unless the target is a unit that is not moving and is
+        //   return, unless the target is a unit that is not moving (its head
+        //   order's `is_move`, `622ae8`) and is
         //   combat-role (`type +0x2c8 & 0x10000`) or casting
         //   (`action_type == CAST_SPELL`, `622b20`);
         // - out of range (`622b45`): the target is cleared (`622c1c`).
@@ -197,9 +198,15 @@ impl Sim {
             return;
         }
         if !self.buildings[b].ordered && ((self.buildings[b].phase(frame) + 14) & 0x1f) == 0 {
+            // **"Not moving" is the head order's, not the path's** (item
+            // 4940, `docs/RECGAME.md` §17.2): `622ae8` calls the unit's
+            // vslot `+0xd8`, `UnitData::is_moving@00610af0`, the head
+            // order's `is_move`. Row 58's `1/132` walks a path under an
+            // `ATTACK` head on 8962: theirs' Capital `0/2000` keeps it and
+            // fires on 8963, where the path's `dest` had it retarget.
             let keep = match target {
                 Obj::Unit(u) => {
-                    self.units[u].movement.dest.is_none()
+                    !self.is_moving(u)
                         && (self.profile(target).combat_role
                             || matches!(
                                 self.current_order(u).map(|o| o.body),

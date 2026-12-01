@@ -521,10 +521,45 @@ fn bar_colour(level: i32) -> [u8; 3] {
     }
 }
 
+/// **`clip_scale`'s cut** (`IFaceButton::on_redraw@007fc730`, item 4939):
+/// what of a picture's `cell` its button of `w × h` draws. With
+/// `clip_scale` set, `clip` carries the type's `tex_clip`: a cell wider
+/// than the button keeps its left `w` columns (`tex_clip` below 0), its
+/// middle ones (0) or its right ones (above 0), and a cell taller keeps its
+/// middle `h` rows, each halving truncated. With it clear (`None`) the cell
+/// is kept whole. `add_smooth` then stretches what is kept to the button
+/// ([`stretched`]), so a cut to the button's size lands 1:1.
+///
+/// Who sets it: the arms `IFACEBUTTON_TECH` and `IFACEBUTTON_AGE` of
+/// `on_redraw` (the Library's buttons), and `IFaceSelected::init@00826160`
+/// on the `object` template. `IFaceButton::clear@007fbb00` clears it, and
+/// `IFaceButtonPool::get_button@007fe870` clears every pooled button, so a
+/// group's members (`update_selected@00823790`'s `multi` arm) draw their
+/// cells whole.
+pub fn clip_scale(cell: Crop, (w, h): (usize, usize), clip: Option<i32>) -> Crop {
+    let (mut l, mut t, mut cw, mut ch) = cell;
+    if let Some(k) = clip {
+        if cw > w {
+            l += match k.signum() {
+                -1 => 0,
+                0 => (cw - w) / 2,
+                _ => cw - w,
+            };
+            cw = w;
+        }
+        if ch > h {
+            t += (ch - h) / 2;
+            ch = h;
+        }
+    }
+    (l, t, cw, ch)
+}
+
 /// **The straight-alpha bilinear sample** of `crop` on `page`, stretched to
 /// `w × h`, at the destination's texel `(u, v)`: texel centres, each
-/// channel filtered alone, clamped inside the crop.
-fn stretched(
+/// channel filtered alone, clamped inside the crop. A crop of `w × h`
+/// samples its own texels.
+pub(super) fn stretched(
     page: &render::tga::Image,
     crop: Crop,
     (w, h): (usize, usize),
@@ -550,8 +585,9 @@ fn stretched(
 /// **`IFaceButton::on_redraw@007fc730` for an `IFACEBUTTON_BUILDING`**
 /// (item 4754) into `win`, whose corner is `origin`, over the button at
 /// `button` on the screen:
-/// - the type's picture, the `tex` cell `clip_scale` cuts to the button
-///   (centred where the cell is the larger), 1:1 at its corner;
+/// - the type's picture: the `tex` cell [`clip_scale`] cuts to the button
+///   under `clip` (the `object` button's, set), stretched to the button
+///   (a group's members, `clip` clear, item 4939);
 /// - the default overlay (`def_overlay_texs0`), stretched to the button
 ///   (`add_smooth` at its width and height), its colour ×`0x80`/`0xff`;
 /// - the bar, while the building is seen (`BuildData::is_now_seen`): black
@@ -563,6 +599,7 @@ pub fn object_button(
     origin: (i32, i32),
     button: Span,
     picture: Option<(&render::tga::Image, Crop)>,
+    clip: Option<i32>,
     overlay: Option<(&render::tga::Image, Crop)>,
     health: Option<(i32, i32)>,
 ) {
@@ -575,20 +612,15 @@ pub fn object_button(
             super::left::over(&mut win.rgba[j..j + 4], src);
         }
     };
-    if let Some((page, (mut l, mut t, mut w, mut h))) = picture {
-        if w > bw {
-            l += (w - bw) / 2;
-            w = bw;
-        }
-        if h > bh {
-            t += (h - bh) / 2;
-            h = bh;
-        }
-        for v in 0..h {
-            for u in 0..w {
-                let i = ((t + v) * page.width + l + u) * 4;
-                let c = &page.rgba[i..i + 4];
-                put(bl + u as i32, bt + v as i32, [c[0], c[1], c[2], c[3]]);
+    if let Some((page, cell)) = picture {
+        let crop = clip_scale(cell, (bw, bh), clip);
+        for v in 0..bh {
+            for u in 0..bw {
+                put(
+                    bl + u as i32,
+                    bt + v as i32,
+                    stretched(page, crop, (bw, bh), (u, v)),
+                );
             }
         }
     }

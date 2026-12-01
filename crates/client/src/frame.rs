@@ -400,7 +400,8 @@ impl MinimapFrame {
                 library::draw(&mut win, o, art, lib, slots);
             }
         }
-        if let (Some(line), Some(face)) = (line, &self.face) {
+        // Item 4943: an empty line writes nothing (`msg.curr_len` 0).
+        if let (Some(line), Some(face)) = (line.filter(|l| !l.is_empty()), &self.face) {
             left::write_clock(&mut win, face, self.clock, line);
         }
         win
@@ -576,14 +577,18 @@ impl MinimapFrame {
         ) {
             let at = (b.0 + w.0, b.1 + w.1);
             for (m, (x0, y0, x1, y1)) in p.group.iter().zip(l.multi_buttons(p.group.len())) {
+                // Item 4939: a pooled button, `clip_scale` clear.
                 selected::object_button(
                     &mut t,
                     c,
                     (x0 + at.0, y0 + at.1, x1 + at.0, y1 + at.1),
-                    m.picture.and_then(|f| match f {
-                        selected::Face::Building(r) => slot.building(r),
-                        selected::Face::Unit(r, tier) => slot.unit(r, tier),
-                    }),
+                    m.picture
+                        .and_then(|f| match f {
+                            selected::Face::Building(r) => slot.building(r),
+                            selected::Face::Unit(r, tier) => slot.unit(r, tier),
+                        })
+                        .map(|(page, cell, _)| (page, cell)),
+                    None,
                     slot.overlay(false),
                     m.health,
                 );
@@ -606,14 +611,17 @@ impl MinimapFrame {
             // Item 4754: the `object` button, a child of the window, over
             // its frame: the type's picture, the overlay and the bar.
             if let Some(slot) = &self.slot_art {
+                // Item 4939: the template, `clip_scale` set by `init`.
+                let face = p.picture.and_then(|f| match f {
+                    selected::Face::Building(r) => slot.building(r),
+                    selected::Face::Unit(r, tier) => slot.unit(r, tier),
+                });
                 selected::object_button(
                     &mut t,
                     c,
                     moved(l.object),
-                    p.picture.and_then(|f| match f {
-                        selected::Face::Building(r) => slot.building(r),
-                        selected::Face::Unit(r, tier) => slot.unit(r, tier),
-                    }),
+                    face.map(|(page, cell, _)| (page, cell)),
+                    face.map(|(.., clip)| clip),
                     slot.overlay(false),
                     p.health,
                 );
@@ -665,10 +673,11 @@ fn texel_of(t: &Texels, (ox, oy): (i32, i32), x: i32, y: i32) -> Option<[u8; 4]>
 /// **The bar's clock line in `world`** (item 4727): the speed's name off
 /// `rules.xml`'s `gamespeeds`, at the world's speed, and the clock of its
 /// frame ([`left::clock_line`]). `None` without the frame's art or a name.
+/// Item 4943: under the world's standing pause, its graphic tick's face.
 pub fn clock_line(world: &crate::world::World) -> Option<String> {
     let art = world.frame_art.as_ref()?;
     let speed = art.speeds.get(usize::from(world.speed))?;
-    Some(left::clock_line(speed, world.runner.frame()))
+    Some(left::clock_line(speed, world.runner.frame(), world.pause))
 }
 
 /// **`IFACELIBRARY`'s corner from the grid's first cell** (item 4934),

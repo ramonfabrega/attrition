@@ -1464,7 +1464,7 @@ fn a_citizen_lays_its_standard_cells() {
     // (4, 0) on `IFACEBUTTON_UNIT`'s 61 × 39 grid.
     let frame = super::console_frame(&world, who).expect("the frame");
     let slot = frame.slot_art.as_ref().expect("the slots' art");
-    let (_, crop) = slot.unit(ty, 0).expect("the citizen's face");
+    let (_, crop, _) = slot.unit(ty, 0).expect("the citizen's face");
     assert_eq!(crop, (4 * 62, 0, 61, 39));
     // The plain boxes for the orders the cells lay stand down (seen on
     // the still): GARRISON and EXPLORE; a press where each stood is not
@@ -1670,4 +1670,275 @@ fn a_group_s_member_bars_are_run1936_s() {
     ours.sort();
     println!("ours: {ours:?}");
     assert_eq!(ours, RUN1936_BARS.to_vec(), "the five bars, theirs");
+}
+
+/// Item 4939's photographs, on disk as TGA beside the item's lab notes
+/// (item 4931's takes, converted): `None`, said, where absent.
+fn photo_4939(run: &str) -> Option<render::tga::Image> {
+    let path = std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
+        .join("ron-data/lab-experiments/2026-12-01-item-4939")
+        .join(format!("{run}-3294.tga"));
+    let Ok(bytes) = std::fs::read(&path) else {
+        println!("skipping: no photograph at {}", path.display());
+        return None;
+    };
+    Some(render::tga::decode(&bytes).expect("the photograph decodes"))
+}
+
+/// Pixels of `t` (corner `c`) inside `rects` and on the photograph, and
+/// those within two levels of it on every channel.
+fn within_two(
+    photo: &render::tga::Image,
+    t: &Texels,
+    c: (i32, i32),
+    rects: &[(i32, i32, i32, i32)],
+) -> (usize, usize) {
+    let (mut n, mut near) = (0, 0);
+    for &(x0, y0, x1, y1) in rects {
+        for y in y0..y1.min(photo.height as i32) {
+            for x in x0..x1.min(photo.width as i32) {
+                let Some(p) = texel_of(t, c, x, y) else {
+                    continue;
+                };
+                let i = (y as usize * photo.width + x as usize) * 4;
+                n += 1;
+                near += usize::from((0..3).all(|k| p[k].abs_diff(photo.rgba[i + k]) <= 2));
+            }
+        }
+    }
+    (n, near)
+}
+
+/// **Run1936's five Citizens, pictures and all** (item 4939,
+/// `docs/RENDERER.md` §6.28): `[pixels, within two levels as found, now]`
+/// over the five member buttons, 60 × 35 each. As found the `object`
+/// button's centred cut, (248, 2) 60 × 35 at 1:1; now the whole cell
+/// (248, 0) 61 × 39 stretched, `clip_scale` clear on a pooled button.
+const RUN1936_MEMBERS: [usize; 3] = [10_500, 3_350, 10_500];
+
+/// **A group's member pictures are run1936's** (item 4939): five
+/// full-health Citizens (`CITIZENS-DEFAULT-AGE0`, record 0, tier 0) on the
+/// right side of the 1,920 × 1,080 frame, every pixel of each button
+/// against the photograph.
+#[test]
+fn a_group_s_member_pictures_are_run1936_s() {
+    let Some(photo) = photo_4939("run1936") else {
+        return;
+    };
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let art = match FrameArt::load(&root) {
+        Ok(a) => a,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    let frame = art.frame(None).expect("the default frame");
+    let slot = frame.slot_art.as_ref().expect("the slots' art");
+    let (_, cell, clip) = slot.unit(0, 0).expect("the Citizen's face");
+    assert_eq!(
+        (cell, clip),
+        ((4 * 62, 0, 61, 39), -1),
+        "CITIZENS-DEFAULT-AGE0"
+    );
+    let member = selected::Member {
+        picture: Some(selected::Face::Unit(0, 0)),
+        health: Some((50, 50)),
+    };
+    let panel = selected::Panel {
+        team: [0, 0, 255],
+        capital: false,
+        stats: Vec::new(),
+        title: String::new(),
+        hits: None,
+        picture: None,
+        health: None,
+        group: vec![member; 5],
+    };
+    let size = (1920, 1080);
+    let (t, c) = frame
+        .right_side(size, Some(panel))
+        .expect("the right side composes");
+    // Each button off its bar: the bar's green starts 4 in and 7 up from
+    // the bottom of a 60 × 35 button.
+    let buttons: Vec<_> = RUN1936_BARS
+        .iter()
+        .map(|&(x, _, _, y)| (x - 4, y + 5 - 35, x - 4 + 60, y + 5))
+        .collect();
+    assert_eq!(buttons[0], (659, 921, 719, 956), "the first button");
+    let (n, near) = within_two(&photo, &t, c, &buttons);
+    println!("RUN1936_MEMBERS: {n} pixels, {near} within two levels");
+    assert_eq!(
+        [n, near],
+        [RUN1936_MEMBERS[0], RUN1936_MEMBERS[2]],
+        "the members' buttons, theirs"
+    );
+}
+
+/// **Run1935's Library pictures** (item 4939, `docs/RENDERER.md` §6.28):
+/// `[pixels, within two levels as found, now]` over the six drawn ages' and
+/// the four lit epochs' buttons, the photograph's bottom row cutting the
+/// fourth epoch's last. As found each 61 × 39 cell was stretched to its
+/// button by the nearest texel, and a disabled age in the page's first row
+/// drew nothing; now `clip_scale` cuts it, and a disabled age's cell moves
+/// (−1, −1).
+const RUN1935_LIBRARY: [usize; 3] = [11_772, 828, 11_772];
+
+/// **The Library's pictures are run1935's** (item 4939): the window's
+/// buttons as run1935 shows them (`library::window`'s look, which
+/// `HUD_BUILDING_CELLS` counts): the first age, not yet available in a
+/// game of seven ages, not drawn (the back's greyed picture shows in both);
+/// the six after it drawn and disabled, the start's look; the four epochs
+/// of the first age enabled, each column 1 of its row. Drawn into the left
+/// window at its place on the 1,920 × 1,080 frame, and counted over the
+/// ten drawn buttons.
+#[test]
+fn the_library_s_pictures_are_run1935_s() {
+    use super::library::{DISABLED, LIBRARY, NO_DRAW};
+    let Some(photo) = photo_4939("run1935") else {
+        return;
+    };
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let art = match FrameArt::load(&root) {
+        Ok(a) => a,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    let frame = art.frame(None).expect("the default frame");
+    let slot = frame.slot_art.as_ref().expect("the slots' art");
+    let lib = slot.library.as_ref().expect("IFACELIBRARY");
+    let s = |row: i32, id: i32, ty: i32, disable: i32| slots::Slot {
+        option: crate::input::OPTION_RESEARCH,
+        ty,
+        disable,
+        grid: (LIBRARY + 1 + id, row),
+    };
+    // The ages 0x220.., and each category's first epoch: science's
+    // Written Word 0x227 in row 4 up to military's Art of War 0x23c in
+    // row 1.
+    let mut bar = vec![s(0, 0, 0x220, DISABLED | NO_DRAW)];
+    bar.extend((1..7).map(|k| s(0, k, 0x220 + k, DISABLED)));
+    bar.extend((0..4).map(|cat| s(1 + cat, 0, 0x227 + 7 * (3 - cat), 0)));
+    let size = (1920, 1080);
+    let b = frame.bar_origin(size);
+    let o = frame.library_origin().expect("the window's corner");
+    let win = frame.left_with(None, &bar);
+    let rects: Vec<_> = bar[1..]
+        .iter()
+        .map(|t| {
+            let (x, y, w, h) = lib.rect(t).expect("a button of the window");
+            let (x, y) = (b.0 + o.0 + x, b.1 + o.1 + y);
+            (x, y, x + w, y + h)
+        })
+        .collect();
+    assert_eq!(rects[6], (45, 960, 81, 988), "the Art of War's button");
+    let (n, near) = within_two(&photo, &win, b, &rects);
+    println!("RUN1935_LIBRARY: {n} pixels, {near} within two levels");
+    assert_eq!(
+        [n, near],
+        [RUN1935_LIBRARY[0], RUN1935_LIBRARY[2]],
+        "the Library's buttons, theirs"
+    );
+}
+
+/// **The clock's box on the paused photographs** (item 4943,
+/// `docs/RENDERER.md` §6.28): `[pixels, within two levels as found, now]`
+/// over `timer_area2` on the 1,920 × 1,080 frame. Both takes stand paused
+/// on 3294 (`turn_control`'s semaphore bit 0), and `graphic_tick` runs on
+/// the wall clock through the pause, so the photograph's own pixels name
+/// its blink's half: run1935's box is empty (`graphic_tick & 8`), with the
+/// Library selected or not; run1936's reads `PAUSED: 00:03:39`. As found
+/// ours wrote `Normal: 00:03:39` in both.
+const RUN1935_CLOCK: [usize; 3] = [3_800, 3_067, 3_800];
+const RUN1936_CLOCK: [usize; 3] = [3_800, 2_807, 3_579];
+
+/// **The paused clock is the photographs'** (item 4943): each box
+/// composed with the line `draw_button_row_area` writes as found and
+/// under the pause, at a `graphic_tick` of each half; only the
+/// photograph's own half agrees.
+#[test]
+fn the_paused_clock_is_run1935_s_and_run1936_s() {
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let art = match FrameArt::load(&root) {
+        Ok(a) => a,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    let frame = art.frame(None).expect("the default frame");
+    let speed = &art.speeds[usize::from(crate::pace::NORMAL)];
+    let size = (1920, 1080);
+    let b = frame.bar_origin(size);
+    let (x0, y0, x1, y1) = frame.clock;
+    let rect = [(b.0 + x0, b.1 + y0, b.0 + x1, b.1 + y1)];
+    // The blink's halves: lit at a tick with bit 3 clear, empty with it set.
+    let (lit, dark) = (0, 8);
+    for (run, half, pin) in [
+        ("run1935", dark, RUN1935_CLOCK),
+        ("run1936", lit, RUN1936_CLOCK),
+    ] {
+        let Some(photo) = photo_4939(run) else {
+            return;
+        };
+        let count = |pause: Option<i64>| {
+            let line = super::left::clock_line(speed, 3294, pause);
+            let win = frame.left_with(Some(&line), &[]);
+            within_two(&photo, &win, b, &rect)
+        };
+        let (n, found) = count(None);
+        let (_, now) = count(Some(half));
+        let (_, other) = count(Some(half ^ 8));
+        // The box, theirs over ours, for the eye (`RON_STILL_DIR`).
+        if let Some(dir) = std::env::var_os("RON_STILL_DIR") {
+            let line = super::left::clock_line(speed, 3294, Some(half));
+            let win = frame.left_with(Some(&line), &[]);
+            let (rx0, ry0, rx1, ry1) = rect[0];
+            let (w, h) = (rx1 - rx0, ry1 - ry0);
+            let mut rgba = Vec::new();
+            for y in 0..2 * h {
+                for x in 0..w {
+                    let (sx, sy) = (rx0 + x, ry0 + y % h);
+                    let p = if y < h {
+                        let i = (sy as usize * photo.width + sx as usize) * 4;
+                        let c = &photo.rgba[i..i + 4];
+                        [c[0], c[1], c[2], 255]
+                    } else {
+                        texel_of(&win, b, sx, sy).unwrap_or([0, 0, 0, 255])
+                    };
+                    rgba.extend(p);
+                }
+            }
+            let out = std::path::PathBuf::from(dir).join(format!("{run}-clock.bmp"));
+            std::fs::write(&out, crate::gpu::bmp(&rgba, (w as u32, 2 * h as u32)))
+                .expect("the pair writes");
+        }
+        println!("{run}_CLOCK: {n} pixels, {found} as found, {now} now, {other} the other half");
+        assert_eq!([n, found, now], pin, "{run}'s clock box");
+        assert!(other < now, "{run}: the other half parts");
+    }
+}
+
+/// **The clock's line under a pause** (item 4943): the speed's name
+/// running, `PAUSED` on the blink's lit half, nothing on its dark half;
+/// the graphic tick one a `0x42` ms.
+#[test]
+fn the_paused_line_blinks_on_the_graphic_tick() {
+    use super::left::{clock_line, graphic_tick};
+    assert_eq!(clock_line("Normal", 3294, None), "Normal: 00:03:39");
+    assert_eq!(clock_line("Normal", 3294, Some(7)), "PAUSED: 00:03:39");
+    assert_eq!(clock_line("Normal", 3294, Some(8)), "");
+    assert_eq!(clock_line("Normal", 3294, Some(16)), "PAUSED: 00:03:39");
+    assert_eq!(
+        (graphic_tick(65), graphic_tick(66), graphic_tick(527)),
+        (0, 1, 7)
+    );
 }

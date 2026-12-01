@@ -2809,10 +2809,8 @@ guys and world.** Units ours 1969154291 against theirs 3492006577, ammo 31232308
 whole, 42 of 96 lines, reach 72 %, 85 % inside 6,001 (from 84 %). The leaf puts the eighth on `held_out::SPENT`
 (`a_battery_with_a_row_s_leaf_test_is_spent` reads all eight).
 
-*The solve on 4595* names nothing unique. Units: no one-byte, two-byte, drop or revert fit, and 338 records
-changed. Ammo: ours holds a round born on 4595, record 17, with seven two-byte fits all inside its
-`rolling..start_roll_angle` range and no unique one. World: 773 two-byte fits. Per DECISIONS 167 §6 the row asks for
-one ranges take from about 4589.
+*The solve on 4595* named nothing unique (338 unit records changed; ammo record 17 seven two-byte fits; world
+773), so DECISIONS 167 §6 asked for a ranges take from about 4589.
 
 **Item 4920: an army's target is a number in its owner's row, 4595 → 6808** (run1919's ranges; the story is
 `docs/journal/2026-12-01-item-4920.md`). On 4595 only army 2/3 of player 2 parts: its Armed Supply Wagon `2/82` (TI
@@ -2826,8 +2824,9 @@ site disbanded on 4177, and by 4594 a new building of player 1 holds number 2040
 `a_building_that_takes_a_dead_target_s_number_is_the_army_s_target`. Every line now agrees past 6800. **First
 parting 6808: builds**, ours 2312098299 against 435802624. Reach 72 % → 75 %, inside 6,001 85 % → 88 %.
 
-**Items 4924–4937**: Obsidian, 6808 → 7026; a crew's angle (`1/250`), 7026 → 8008; a mine cap (`1/2067`),
-8008 → 8435; a door's nocoll spot (`2/212`, ORDERS §5.7), 8435 → 8963.
+**Items 4924–4940**: Obsidian, 6808 → 7026; a crew's angle (`1/250`), 7026 → 8008; a mine cap (`1/2067`),
+8008 → 8435; a door's nocoll spot (`2/212`, ORDERS §5.7), 8435 → 8963; an unordered building keeps a unit whose
+head order is no move (`0/2000` and `1/132`, COMBAT §8.6), 8963 → 9916, world alone.
 
 ### 17.3 Row 78
 
