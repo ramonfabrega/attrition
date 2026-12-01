@@ -2244,7 +2244,11 @@ pub(crate) mod tests {
             })
             .expect("1/132 stands");
         let head = built.sim.units[u].orders.front().map(|o| o.index());
-        assert_eq!(head, Some(sim::orders::index::ATTACK), "1/132's head on 8962");
+        assert_eq!(
+            head,
+            Some(sim::orders::index::ATTACK),
+            "1/132's head on 8962"
+        );
         assert!(
             built.sim.units[u].movement.dest.is_some(),
             "1/132 walks a path under its attack"
@@ -2255,7 +2259,10 @@ pub(crate) mod tests {
             built.sim.buildings[b].recharging, 30,
             "0/2000's volley on 8963, theirs'"
         );
-        assert!(built.sim.buildings[b].attacking, "flags 167's 0x80, theirs'");
+        assert!(
+            built.sim.buildings[b].attacking,
+            "flags 167's 0x80, theirs'"
+        );
     }
 
     /// The eighth battery's line, from its table alone (item 4886).
