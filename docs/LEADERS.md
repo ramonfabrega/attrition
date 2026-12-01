@@ -485,8 +485,11 @@ disbands, attackerless decay).
 **Since item 4176 all four are held** (`sim::leaders::tallies`), at the
 sites below: `take_damage_typed`'s and `die_by_attrition`'s countable
 death, the Sniper's, Commando's and counterintel's kill, `do_damage`'s
-and sabotage's raze, and `damage_building`'s death. The site-abandon
-disband is still absent. What follows is the map as it stood before.
+and sabotage's raze, and `damage_building`'s death. ~~The site-abandon
+disband is still absent.~~ Item 4914 built the site-abandon disband
+(`damage_building`, `docs/RECGAME.md` §17.2): it answers `Taken::Died`
+without `die`, so the caller's raze credit runs and `buildings_lost` does
+not step. What follows is the map as it stood before.
 
 ~~None of the four is held.~~ Each exists only as a checksum name
 (`crates/sim/src/checksum/leaders.rs:157-161`), and each is `(unheld)`,
@@ -527,10 +530,11 @@ in `crates/sim/src/combat/fight/delivery.rs` unless named:
   - sabotage (`cast_sabotage_building`);
   - border decay (`cities/city.rs:3128`, from `building_attrition`,
     which rightly serves every building).
-- **Absent**: the site-abandon disband. `damage_building` has no `0x2000`
+- ~~**Absent**: the site-abandon disband. `damage_building` has no `0x2000`
   arm, and the bit itself is a SEAM (`crates/sim/src/ai/ai_make.rs:936`).
   Until both land, the crate under-counts `buildings_razed` and fires
-  nothing for those sites.
+  nothing for those sites.~~ Both carried: the bit since item 4455
+  (`docs/AI.md` §2.8), the arm since item 4914.
 - `last_razed` is not carried on this path either; it is outside this
   family.
 

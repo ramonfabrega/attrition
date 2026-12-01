@@ -584,8 +584,8 @@ Read whole (294 lines). Computer leaders only. For every building of mine
   member's `add_build_order`. Theirs held it on two never-started
   computer sites ours left at 0: run1720's `1/2036` on 2376 (row 80,
   whole with it) and run1721's `1/2027` on 1976. Its one reader,
-  `take_damage`'s site-abandon disband (`docs/LEADERS.md` §2.2), is not
-  carried: §13.
+  `take_damage`'s site-abandon disband (`docs/LEADERS.md` §2.2), is
+  carried since item 4914 (`docs/RECGAME.md` §17.2).
 
 **"My territory at the site" was a misreading, here and in §2.12, §2.13
 step 8 and §2.17.** `world+0x13c` is **`WorldData::danger[8]`**;
@@ -1939,10 +1939,12 @@ folded back into §2's prose.
 
 ## 13. What is not established
 
-- **The site-abandon disband** (item 4455, parked 4455a): `Object::take_damage@00652020`'s
+- ~~**The site-abandon disband** (item 4455, parked 4455a): `Object::take_damage@00652020`'s
   alive arm disbands an unfinished computer site with `hits(0) <= 2 * damage` and
   `build_masks & 0x2000` and returns 1, a raze credited with no death. The bit is carried
-  (§2.8); the arm is a SEAM in `damage_building`, and no capture has shown it fire.
+  (§2.8); the arm is a SEAM in `damage_building`, and no capture has shown it fire.~~
+  Built by item 4914 (`docs/RECGAME.md` §17.2): run1903 shows it fire, row 58's `1/2040`
+  on 4177, and the builds sum on 4177 is theirs'.
 - **The woodcutter camp's slot count** — `BuildData::gather_max`, written
   by `BuildTypeData::max_gatherers@0063c430` → `calc_gather@00639e40`
   (`docs/ECONOMY.md`'s open item): 5 for camp 2001 on run9's map, 0
