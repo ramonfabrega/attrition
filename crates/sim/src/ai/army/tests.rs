@@ -2490,6 +2490,44 @@ fn an_army_s_own_city_is_unassimilated_by_its_race_not_the_flag_bit() {
     );
 }
 
+/// **A building that takes a dead target's number is the army's target**
+/// (item 4920, `docs/RECGAME.md` §17.2): `ArmyData` keeps `target_o` and
+/// `target_who` and no uid. A live target stays where it is, and a dead
+/// one of another owner, or of another number, is not repointed.
+#[test]
+fn a_building_that_takes_a_dead_target_s_number_is_the_army_s_target() {
+    let (mut sim, c) = sim_with_city();
+    let slot = sim.init_army(1, Some(c));
+    let old = sim.add_building(0, Pos::new(0x6000, 0x3000), 1);
+    let other = sim.add_building(2, Pos::new(0x6000, 0x4000), 1);
+    let new = sim.add_building(0, Pos::new(0x2000, 0x5000), 1);
+    let target = |s: &Sim| s.ai.armies[1].list[slot].target;
+    let rebind = |s: &mut Sim, t: usize, alive: bool, index: i16| {
+        s.ai.armies[1].list[slot].target = Some(Obj::Building(t));
+        s.buildings[t].alive = alive;
+        s.buildings[new].index = index;
+        s.armies_rebind_number(new);
+    };
+    let o = sim.buildings[old].index;
+    rebind(&mut sim, old, true, o);
+    assert_eq!(
+        target(&sim),
+        Some(Obj::Building(old)),
+        "a live target stays"
+    );
+    rebind(&mut sim, old, false, o + 1);
+    assert_eq!(target(&sim), Some(Obj::Building(old)), "another number");
+    sim.buildings[other].index = o;
+    rebind(&mut sim, other, false, o);
+    assert_eq!(target(&sim), Some(Obj::Building(other)), "another owner");
+    rebind(&mut sim, old, false, o);
+    assert_eq!(
+        target(&sim),
+        Some(Obj::Building(new)),
+        "the number's building now"
+    );
+}
+
 /// **`FILTER_COMBAT` on a building asks `garrison_max & 0x10000`**
 /// (`Search::valid_filter@0067dbb0` at `0067debf`: `+0x1e8 != 0` and
 /// `+0x2c8 & 0x10000`; item 4919, `docs/RECGAME.md` §17.5). Row 138's

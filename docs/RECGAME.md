@@ -2810,6 +2810,18 @@ changed. Ammo: ours holds a round born on 4595, record 17, with seven two-byte f
 `rolling..start_roll_angle` range and no unique one. World: 773 two-byte fits. Per DECISIONS 167 §6 the row asks for
 one ranges take from about 4589.
 
+**Item 4920: an army's target is a number in its owner's row, 4595 → 6808** (run1919's ranges; the story is
+`docs/journal/2026-12-01-item-4920.md`). On 4595 only army 2/3 of player 2 parts: its Armed Supply Wagon `2/82` (TI
+65) walks to ours (27432, 15048) against theirs (23592, 15048), and its escort's guard posts follow. Both sides walk
+the muster halfway to the target on the 4594 tick (`docs/ARMY.md` §6 step 4, no draw). The target is `1/2040`, the
+site disbanded on 4177, and by 4594 a new building of player 1 holds number 2040 at cell (22, 20). Halfway from
+(39, 18) is theirs' (30, 19); ours walked to the dead site's cell, (35, 19). `ArmyData` keeps `target_o` and
+`target_who` (`+0x30`, `+0x34`) and no uid. `Sim::armies_rebind_number` (`ai/army/send.rs`, through
+`building_born`) repoints an army whose target is a dead building of the new one's owner and number. Tests:
+`row_58_s_army_walks_to_the_building_that_holds_its_target_s_number` (the muster and `2/82`'s order on 4595) and
+`a_building_that_takes_a_dead_target_s_number_is_the_army_s_target`. Every line now agrees past 6800. **First
+parting 6808: builds**, ours 2312098299 against 435802624. Reach 72 % → 75 %, inside 6,001 85 % → 88 %.
+
 ### 17.3 Row 78
 
 **From 3601: the round's group names the unit that holds number 0 now** (item 4917, run1911, the ranges take of

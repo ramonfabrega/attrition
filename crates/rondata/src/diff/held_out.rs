@@ -1839,6 +1839,69 @@ pub(crate) mod tests {
         assert_eq!(builds, 3_801_112_303, "theirs' builds sum on 4177");
     }
 
+    /// **Row 58's army 2/3 walks toward the building that holds its
+    /// target's number now** (item 4920, `docs/RECGAME.md` §17.2). The army
+    /// has targeted player 1's site `1/2040` since 4075. The site is
+    /// disbanded on 4177 (item 4914), and by 4594 a new building of player 1
+    /// holds number 2040: type 5 at (17280, 15744), cell (22, 20).
+    /// `ArmyData` keeps `target_o` and `target_who` (`+0x30`, `+0x34`) and
+    /// no uid, so the 4594 tick's halfway walk (`Army::process`, step 4)
+    /// reads the new building. The muster goes from (39, 18) to (30, 19),
+    /// and the Armed Supply Wagon `2/82` (TI 65) walks in to theirs'
+    /// (23592, 15048).
+    #[test]
+    fn row_58_s_army_walks_to_the_building_that_holds_its_target_s_number() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
+            eprintln!("skipping: row 58's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 4594 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let army = |s: &sim::Sim| s.ai.armies[2].list[3].clone();
+        assert_eq!(
+            army(&built.sim).muster,
+            sim::world::Cell { x: 39, y: 18 },
+            "4594's muster"
+        );
+        let Some(sim::combat::Obj::Building(b)) = army(&built.sim).target else {
+            panic!("army 2/3 targets a building on 4594");
+        };
+        let t = &built.sim.buildings[b];
+        assert_eq!(
+            (t.alive, t.owner, t.index, t.pos.x, t.pos.y),
+            (true, 1, 2040, 17280, 15744),
+            "the target is the building that holds 1/2040 now"
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        assert_eq!(
+            army(&built.sim).muster,
+            sim::world::Cell { x: 30, y: 19 },
+            "4595's muster, halfway to (22, 20)"
+        );
+        let wagon = built
+            .sim
+            .units
+            .iter()
+            .position(|u| u.alive() && u.owner == 2 && u.index == 82)
+            .expect("2/82 stands");
+        let Some(sim::orders::Body::Move(m)) =
+            built.sim.units[wagon].orders.front().map(|o| o.body)
+        else {
+            panic!("2/82 walks on 4595: {:?}", built.sim.units[wagon].orders);
+        };
+        assert_eq!((m.dest.x, m.dest.y), (23592, 15048), "theirs' order.move");
+    }
+
     /// The eighth battery's line, from its table alone (item 4886).
     #[test]
     fn the_eighth_held_out_line_reads_as_pinned() {
@@ -22117,24 +22180,27 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // `1/2040`, marked `0x2000` on 4176, is disbanded by its blow on
         // 4176, `Object::take_damage@00652020:345`): builds, leaders and
         // world 4177 -> 4620, 4596, 4595; first parting 4177 -> 4595, units,
-        // ammo, guys and world.
+        // ammo, guys and world. Then by item 4920 (an army's target is a
+        // number in its owner's row: army 2/3's muster on 4594 walks to the
+        // new `1/2040`, cell (22, 20), not to the dead site's; every line
+        // past 6800): first parting 4595 -> 6808, builds.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                4595, 4620, 12001, 4597, 4609, 4602, 4595, 4605, 4784, 5119, 5275, 4595,
+                6834, 6808, 12001, 6867, 6867, 6879, 6867, 6874, 6910, 7783, 7880, 6867,
             ],
             first: &[
-                ("units", (4595, Some(1969154291), 3492006577)),
-                ("builds", (4620, Some(3622299570), 1596319318)),
-                ("ammo", (4595, Some(3123230878), 2672408728)),
-                ("deaths", (4609, Some(484457907), 2395359740)),
-                ("groups", (4599, Some(276591129), 2594927139)),
-                ("guys", (4595, Some(3138965347), 1682036107)),
-                ("leaders", (4596, Some(3285111486), 2659570367)),
-                ("cities", (4697, Some(3261094993), 2903399290)),
-                ("items", (4902, Some(139014768), 164967026)),
-                ("goods", (4883, Some(3295770400), 3304421154)),
-                ("world", (4595, Some(360295786), 3811946170)),
+                ("units", (6834, Some(2864332907), 175587437)),
+                ("builds", (6808, Some(2312098299), 435802624)),
+                ("ammo", (6867, Some(3306646063), 3670040081)),
+                ("deaths", (6867, Some(2789979248), 2660942321)),
+                ("groups", (6869, Some(2706400356), 1426219613)),
+                ("guys", (6867, Some(1610475722), 3765689506)),
+                ("leaders", (6871, Some(1492833039), 839766797)),
+                ("cities", (6875, Some(2166064467), 2303427924)),
+                ("items", (7783, Some(3570403545), 3576170717)),
+                ("goods", (7880, Some(3716773692), 3653334840)),
+                ("world", (6867, Some(749510221), 3866664032)),
             ],
             over: None,
         }),

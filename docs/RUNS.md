@@ -43464,3 +43464,30 @@ it, 43 after the game and 47 after filing.
 
 **What it holds**: row 38's first leaf; no test reads it yet (item 4918's red test was reverted with its probes,
 under DECISIONS 134 §9).
+
+## run1919 — parity held out, eighth battery, row 58's file with every parted line's ranges, to its last state 12,000 (2026-11-30, item 4920, `att-4920`)
+
+`docs/RECGAME.md` §17.2 (the leaf is `docs/journal/2026-12-01-item-4920.md`). **What the disk could not answer**:
+run1903 holds sums only, and after item 4914 its units, ammo, guys and world lines part on 4595 with no unique fit.
+The take is run1903's line with the arguments its score printed (`--end-frame 12000 --tracer-def RON_RANGES
+--tracer-def RNG_MASK=0xffbu`, every line but walls). The runner's guard wanted 45 GB (a 15 GB raw peak over the
+30 GB floor) and the disk read 49:
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1919
+--recording ~/ron-golden/recordings/item4886-row058-12000.rcx --end-frame 12000 --allow-early-end --cover cover=1
+--log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xffbu
+--timeout 3600 --stall-seconds 120`, waited on with `waitrun.sh` in the background. `df -g ~` read 49 GB free
+before it, 25 after the game and 37 after filing.
+- **The run**: pool lane 2, launched 22:50:06 −05:00, done by 23:16, exit 0, `success`, no page fault, no relaunch.
+  12,001 frames, `last_frame` 12000, map 7; the recording is run1903's.
+- **The record**: `~/ron-golden/run1919/map-7/rontrace.ranges`, 15,161,279,108 bytes in 15 pieces, SHA-256
+  `0c2deb6fe88799564867641f152bd502063b7e9f56f98c5964ca47a44ec7a3f7`, 14.13 GiB on disk before filing and 1.83
+  after; `rontrace.log`, 1,054,693,248 bytes.
+- **Printed** (`print_ranges … 4593 4595 --all`, on `ec2ea634`): nothing differs before 4595. On 4595 eleven of
+  player 2's units of army 2/3 part: the Armed Supply Wagon `2/82` (TI 65, slot 193) with `order.move` ours (27432,
+  15048) against theirs (23592, 15048), and its escort's guard posts and `dest_angle` (ours 553517056, theirs
+  39190528); ammo record 17 (1/141's round) `land_y` ours 12216 against 12214.
+- Filed with `filerun.py run1919 heldout8-row058-ranges-12000`.
+
+**What it holds**: `row_58_s_army_walks_to_the_building_that_holds_its_target_s_number` reads run1903's file, and
+this take's ranges booked it. The next parting, 6808 (builds), is inside this record.
+
