@@ -229,6 +229,58 @@ impl Sim {
             let at = self.pos_of(attacker);
             self.attempt_launch(b, at);
         }
+        if std::env::var_os("RON_PROBE_4924").is_some()
+            && (match target {
+                Obj::Building(pb) => {
+                    self.buildings[pb].owner == 0 && self.buildings[pb].index == 2006
+                }
+                Obj::Unit(pu) => self.units[pu].owner == 0 && self.units[pu].index == 6,
+            })
+            && (6790..6900).contains(&frame)
+        {
+            eprintln!(
+                "PROBE4924 f{frame} round on {target:?} by {attacker:?} at {:?}: dmg {dmg} count {count} apa {} uber {} at.z {} tt.z {} splash {splash} attack {} armor {} pct {} angle {:?} ammo {ammo}",
+                self.pos_of(attacker),
+                ap.ammo_per_att,
+                ap.uber_size,
+                at.z,
+                tt.z,
+                self.attack_of(attacker),
+                self.armor_of(target),
+                pct,
+                angle
+            );
+        }
+        if std::env::var_os("RON_PROBE_4924").is_some()
+            && (6800..6840).contains(&frame)
+            && let Obj::Unit(au) = attacker
+            && self.units[au].owner == 1
+        {
+            let at = self.units[au].pos;
+            eprintln!(
+                "PROBE4924 f{frame} attacker 1/{} TI {} masks {:#x} obsidian {} rare {:#x}",
+                self.units[au].index,
+                self.units[au].type_index,
+                ap.obj_masks,
+                self.has_rare(1, crate::economy::OBSIDIAN),
+                self.economy.ledgers[1].rare
+            );
+            for (h, x) in self.units.iter().enumerate().filter(|_| false) {
+                if x.owner == 1 && x.alive() && self.is_hero_unit(h) {
+                    eprintln!(
+                        "PROBE4924 f{frame} hero 1/{} TI {} at ({}, {}) on_map {} radius {} dist {} to attacker 1/{}",
+                        x.index,
+                        x.type_index,
+                        x.pos.x,
+                        x.pos.y,
+                        x.on_map,
+                        self.hero_radius(h),
+                        crate::world::vector_dist((x.pos.x - at.x).abs(), (x.pos.y - at.y).abs()),
+                        self.units[au].index
+                    );
+                }
+            }
+        }
         // Step 5: scale.
         let dealt = combat::scale(
             dmg,
@@ -1423,6 +1475,9 @@ impl Sim {
                 self.buildings[b].damage_frac,
                 self.buildings[b].health
             );
+            if frame == 6807 {
+                eprintln!("{}", std::backtrace::Backtrace::force_capture());
+            }
         }
         let mut hit = hit;
         let owner = self.buildings[b].owner;
