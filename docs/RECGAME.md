@@ -2826,23 +2826,8 @@ site disbanded on 4177, and by 4594 a new building of player 1 holds number 2040
 `a_building_that_takes_a_dead_target_s_number_is_the_army_s_target`. Every line now agrees past 6800. **First
 parting 6808: builds**, ours 2312098299 against 435802624. Reach 72 % → 75 %, inside 6,001 85 % → 88 %.
 
-**Item 4924, the first act: an archer's Obsidian attack, 6808 and 6834** (run1919's ranges; the probe is reverted
-whole; the story is `docs/journal/2026-12-01-item-4924.md`). The record is the human's `0/2006` (type 436, at (36480,
-34944), 1800 hits). Player 1's Crossbowmen (TI 172) strike it about once a frame, a blow of 3: attack 160, table 33,
-armour 2. Through `scale` (count 256, `uber_size` 3) that is 16 sixteenths, and up to state 6807 both sides take 1
-whole and no fraction a blow. Player 1's `rare` takes bit 26, `OBSIDIAN` (TI 32), on 6807 on both sides; the leaders
-line agrees to 6874. From 6808 on, every blow in theirs is 21 sixteenths: `damage`/`damage_frac` 265/5, 266/10,
-269/4, 270/9 … against ours' 265/0, 266/0, 268/0, 269/0. A blow of 4 gives that: (170 × 33 / 100 + 5) / 10 − 2 = 4,
-and 4 × 256 / 3 = 341, which is 21 sixteenths. `UnitData::attack@006103c0` adds `obsidian_archers_attack × 10`
-(rules.xml `OBSIDIAN_ARCHERS_ATTACK` 1) once for each of the masks `0x4000` (HORSE_ARCHER) and `0x400`
-(FOOT_ARCHER) the unit's type answers, while the leader's `+0x6da7` or `+0x6dcf` (`rare`, `rare_conquest`) has bit
-4, which is bit 26 of the word. `Sim::attack_of` does not carry that term: it is in `citizen_attack`'s SEAM
-(`combat/fight/stats.rs`), and `combat::unit_attack_view` holds it unwired. **Row 6's unit on 6834 is the same
-term.** Player 1's Horse Archer `1/138` (TI 188, masks `0x25000`) strikes the Citizen `0/6` on 6833. Ours: attack
-150, table 120, armour 0, a blow of 18, damage 4 → 22. With the term the attack is 160 and the blow 19, and the
-height step (az 475 against tz 368: 107 × 10 × 19 / 20,000 = 1) makes it 20, so damage is 24, theirs'. **The build
-is the next word**: the Obsidian term in `Sim::attack_of`'s unit arm, red first on row 58's file at 6808 (`0/2006`
-`damage_frac` 5) and at 6834 (`0/6` `damage` 24).
+**Item 4924**: on 6807 player 1 takes `OBSIDIAN`, and `UnitData::attack`'s archer term, unwired here, parts 6808 and
+6834 (`docs/journal/2026-12-01-item-4924.md`). The build is next.
 
 ### 17.3 Row 78
 
