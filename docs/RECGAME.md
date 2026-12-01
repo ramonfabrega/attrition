@@ -2764,10 +2764,29 @@ ranges on 3181.
 and takes **(10920, 11304), theirs' spot**. The routing then re-seats twice under `FILTER_ALL` (`gather_reseat`): from
 the bearing to the Farm onto (11016, 10776), then from the gather block's bearing onto (11016, 10920). Neither sweep
 meets a unit within 96 (`big_radius` 48 + 48): the nearest are the farmer `0/13` at 119 and `0/6` at 98. *Read, not
-diffed*: theirs' move angle is measured from (10920, 11304), so **no re-seat moved theirs**, where on the state at 3180
+diffed*: ~~theirs' move angle is measured from (10920, 11304), so **no re-seat moved theirs**, where on the state at 3180
 `find_nearby_spot@0061de70`'s general test, as read, would take both. What stops theirs' re-seats — a refused sweep, a
 routing arm not entered (`come_out@00617c10:1023`..`:1069`, `:1170`..`:1191`), or a mid-frame state the units ahead of
-the capital write — is the next item's question, for a packet at logger frame 3180.
+the capital write — is the next item's question, for a packet at logger frame 3180.~~ Every re-seat moved theirs, and
+it runs one more than ours (item 4921, below).
+
+**Item 4921: the unit arm follows the building arm.** *The direction*: theirs acted where ours did not. Run1920's
+packet at logger frame 3180, `Objects::process_all` under `step4.py`, hooking `find_nearby_spot`'s entry and return:
+`Build::finished` → `Build::train` (TI 0x32) → `Unit::come_out` on `0/19` (`0x15f331e4`) sweeps five times and finds
+a spot every time. The gather block (round the point, `FILTER_NOT_ME`), the exit ring (bearing `0x436d0000`), the
+building arm's re-seat (`619360`, bearing `0x3c930000`, to (11016, 10776)), then **the unit arm's**: `619ac2`'s
+`find_unit_with_radius(point, …, FILTER_SEEN, 0)` returns `0/1`, standing on (11232, 10848), and `619be7` re-seats
+from `0x40000000`, the bearing (1152, 0), to **(11064, 10872)**. The lone arm's sweep from `0x436d0000` then counts
+the Citizen there under `FILTER_ALL` (its first candidate (11016, 10920) is 68 away), and takes (10920, 11304).
+
+*The rule*: `come_out:1441`, after the building arm's citizen, garrison and trade arms: a trainee with no attack
+(`+0x1e8` zero) goes to `LAB_00619aa7`, and an armed one goes there unless the building's owner is an enemy (the
+enemy arm, item 4557). At `619aa7` the unit search runs while the routing is still open (`[esp+0x20]`, `pOStack_a30`;
+a closed one jumps to the end, `619fe2`). Ours ran the unit search only with no building at the point
+(`gather_route_last`'s `else if`). *The build*: the search follows the building arm whenever the routing is still
+open. Killer: `a_point_on_a_building_with_a_unit_on_it_re_seats_on_the_bearing_to_the_unit` (a squad, its point on
+a finished Barracks with a unit standing on it; the captain stands on the unit's bearing). Mutation
+(`tools/mutate.py`, the search gated again on no building): held, exit 101, the killer red.
 
 ### 17.2 Row 58
 

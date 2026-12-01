@@ -1195,7 +1195,9 @@ lines of run1824 match through 10000 with the object node preserved.
   leg's angle is from its origin: the exit, then each waypoint's target
   (`61912e`..`61913e`). run338's 2008 squad: a `GROUPMOVEORDER` to (5208,
   12696), then a `GROUPATTACKTOORDER` to (5016, 11160), on 953.
-- **The third re-seat**: at a last point with no building,
+- **The third re-seat**: at a last point ~~with no building~~ with no
+  building, or after the building arm while the routing is still open
+  (`come_out:1441` → `LAB_00619aa7`; item 4921, `docs/RECGAME.md` §17.1),
   `find_unit_with_radius(point, ·, who, 1, ·, FILTER_SEEN, who, 0)`
   (`619ab2`) finds a unit whose body covers the point, and the captain is
   swept round the ring from `find_angle(that unit − trainer)` (`619b6b`/

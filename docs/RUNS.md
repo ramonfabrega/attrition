@@ -43438,5 +43438,38 @@ it, 43 after the game and 47 after filing.
   theirs 655687680). The guys line is the same figure; world range 4517 (record 854) is its occupancy.
 - Filed with `filerun.py run1918 heldout8-row038-ranges-4770`.
 
-**What it holds**: row 38's first leaf; no test reads it yet (item 4918's red test was reverted with its probes,
-under DECISIONS 134 §9).
+**What it holds**: row 38's first leaf; ~~no test reads it yet (item 4918's red test was reverted with its probes,
+under DECISIONS 134 §9)~~ `row_38_s_citizen_0_19_is_set_down_where_theirs_is_on_run1918_s_ranges` reads it since item
+4921 (run1920).
+
+## run1920 — parity held out, eighth battery, row 38's file to 3,186, a packet at logger frame 3180 (2026-11-30, item 4921, `att-4921`)
+
+`docs/RECGAME.md` §17.1 (the leaf is `docs/journal/2026-11-30-item-4921.md`). **What the disk could not answer**:
+run1918's ranges print the Citizen `0/19` set down at (10920, 11304) on 3181 and nothing of the routing that put it
+there; ours' probe had it re-seated twice and the reading said theirs would be too. The take: `TMPDIR=<fresh>
+RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1920 --recording
+~/ron-golden/recordings/item4886-row038-12000.rcx --end-frame 3186 --allow-early-end --cover cover=1 --log-window
+3174 3184 --detail end:MISC --timeout 1800 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def
+RON_STATE_FRAME=3180 --tracer-def FS_MS=30000u --tracer-def "RON_STATE_PLAN=\"$P/plan.h\""` with
+`P=~/ron-data/lab-experiments/2026-09-23-item-597/plan`, waited on with `waitrun.sh` in the background. No minutes
+were spent waiting on another lane. `df -g ~` read 49 GB free before it.
+- **The run**: pool lane 1, launched 22:48:37 −05:00, exited 22:56:07: **449.5 s**, exit 0, `success`, no page fault,
+  no relaunch, `last_frame` 3186, seed 12345, map 18; the recording is run1902's (`99865e63…`). Players: tribe 4
+  (who 0, flags 7), tribe 16 (who 1), tribe 21 (who 2).
+- **The packet**: `frame_snapshot.py ~/ron-golden/run1920/map-18 $P/plan.json` verified frame 3180, the logger return
+  and the completion receipt (7,675 ms against 30,000). `frame-snapshot.bin`, 816,331,860 bytes, 175 ranges, SHA-256
+  `9bdee22fcd7a328a8bc8e164f775240c1994eaded98587178afdbd054acf39e7`. The capital `0/2000` at `0x026964e4`, the
+  Citizen `0/19` at `0x15f331e4`.
+- **`step4.py --entry 65dce0 --then 65db70`** with the three pokes of `docs/EMULATOR.md` §8, hooking
+  `find_nearby_spot`'s entry (`61de70`) and its one return (`61e3ff`), and `come_out`'s re-seat calls:
+  `Build::finished` → `Build::train` (TI 0x32) → `Unit::come_out`. Five sweeps, every one returning 0 (found): the
+  gather block round (11232, 10848); the exit ring (0x3c0..0x480, bearing `0x436d0000`); the building arm's re-seat
+  (`619360`, bearing `0x3c930000`), `set_new_location` to (11016, 10776); **the unit arm's** (`619ac2`
+  `find_unit_with_radius` at the point returns o 1, deltas (1152, 0); `619be7`, bearing `0x40000000`),
+  `set_new_location` to **(11064, 10872)**; the lone arm's (`619f6d`, bearing `0x436d0000`), `set_new_location` to
+  **(10920, 11304)**, theirs' spot on 3181.
+- Filed with `filerun.py run1920 heldout8-row038-packet3180`: `gamelog-run1920-heldout8-row038-packet3180.txt`,
+  2,877 bytes; `rontrace-run1920.log`, 81,695,328 bytes.
+
+**What it holds**: why the Citizen `0/19` stands at (10920, 11304) on 3181. The unit arm after the building arm is
+built (item 4921, `Sim::gather_route_last`); no test reads the packet; `checksum_lines::packets` names it.
