@@ -76,6 +76,18 @@ pub struct Member {
 /// `IFaceSelected::init@00826160` sets to 2 and 2 and nothing else writes.
 pub const MULTI_SPACING: (i32, i32) = (2, 2);
 
+/// **Where a group's first member button sits** in the window (item 4936,
+/// `docs/RENDERER.md` §6.28). `update_selected@00823790` takes
+/// `first_object_rect` from the template's surface (`GraphicWin +0x184`,
+/// vtable `+0xcc`, `d3dgl`'s `SGLBuffer::get_rect`). That rectangle is
+/// what `SGLBuffer::init` and `D3D11GLBuffer::init` write: (0, 0) to the
+/// button's width and height. So the template's own `left="33" top="22"`
+/// never enters, and each member is `Window::move`d to its cell from
+/// (0, 0) of the window (`this`, saved at `0x8237a9`). Run1936's five
+/// Citizens put that (0, 0) at the panel's (4, 4); what supplies the 4
+/// is not read (4936a).
+pub const MULTI_ORIGIN: (i32, i32) = (4, 4);
+
 /// **The `object` button's picture** (items 4754, 4890):
 /// `update_selected@00823790` gives the button `type` 4
 /// (`IFACEBUTTON_BUILDING`) for a building and 3 (`IFACEBUTTON_UNIT`) for a
@@ -345,7 +357,10 @@ impl SelectedLayout {
     /// selection's order.
     /// - The grid: `num_multi_x = (spacing_x + width) / (button_w +
     ///   spacing_x)`, and the same in y, the button being the template
-    ///   `object` (string 1761) and `first_object_rect` its rectangle.
+    ///   `object` (string 1761).
+    /// - Item 4936: the first cell at [`MULTI_ORIGIN`], not at `object`'s
+    ///   place: `first_object_rect` is the template's surface rectangle,
+    ///   whose corner is (0, 0).
     /// - Column-major: down a column of `num_multi_y`, then the next.
     /// - `text_wrap_y_offset` is 0: only a building's progress line sets it
     ///   (`setup_progress_bar_and_button@00825c60`).
@@ -359,6 +374,7 @@ impl SelectedLayout {
         let (sx, sy) = MULTI_SPACING;
         let (l, t, r, b) = self.object;
         let (bw, bh) = (r - l, b - t);
+        let (ox, oy) = MULTI_ORIGIN;
         let nx = (sx + self.size.0) / (bw + sx);
         let ny = (sy + self.size.1) / (bh + sy);
         if nx <= 0 || ny <= 0 || n > (nx * ny) as usize {
@@ -367,8 +383,8 @@ impl SelectedLayout {
         (0..n as i32)
             .map(|i| {
                 let (col, row) = (i / ny, i % ny);
-                let x = l + col * (bw + sx);
-                let y = t + row * (bh + sy);
+                let x = ox + col * (bw + sx);
+                let y = oy + row * (bh + sy);
                 (x, y, x + bw, y + bh)
             })
             .collect()
@@ -664,19 +680,20 @@ mod tests {
         assert_eq!(l.hitpoints, (30, 60, 92, 73));
         assert_eq!(l.object, (33, 22, 93, 57));
         // Item 4908: a group's grid, `(2 + 294) / (60 + 2)` = 4 columns of
-        // `(2 + 158) / (35 + 2)` = 4, column-major from the `object` button.
+        // `(2 + 158) / (35 + 2)` = 4, column-major. Item 4936: from
+        // `MULTI_ORIGIN`, the `object` button's size alone, (33, 22) → (4, 4).
         assert_eq!(l.size, (294, 158));
         assert_eq!(
             l.multi_buttons(5),
             vec![
-                (33, 22, 93, 57),
-                (33, 59, 93, 94),
-                (33, 96, 93, 131),
-                (33, 133, 93, 168),
-                (95, 22, 155, 57)
+                (4, 4, 64, 39),
+                (4, 41, 64, 76),
+                (4, 78, 64, 113),
+                (4, 115, 64, 150),
+                (66, 4, 126, 39)
             ]
         );
-        assert_eq!(l.multi_buttons(16).last(), Some(&(219, 133, 279, 168)));
+        assert_eq!(l.multi_buttons(16).last(), Some(&(190, 115, 250, 150)));
         assert!(l.multi_buttons(17).is_empty(), "past the grid: not built");
         assert_eq!(l.player_color, ((0, 18, 126, 64), (386, 84, 126, 46)));
         assert_eq!(l.capital_star, ((54, 71, 76, 92), (278, 158, 22, 21)));
