@@ -2753,6 +2753,22 @@ nothing above it. The table is the found column and is not edited again.
 
 ### 17.1 Row 38
 
+**The first leaf, 3181 (item 4918; run1918, the row's ranges to its last state 4770).** Slot 0's Citizen `0/19` (TI 50,
+uid 27) is born on 3181 out of the capital `0/2000` (10080, 10848), the gather point (11232, 10848) on the Farm `0/2007`.
+Both sides give it the same `angle` (1131216896, the gather block's bearing), the same move to (11400, 10968) and the
+same `los`; **ours sets it down at (11016, 10920) and theirs at (10920, 11304)**, so `dest_angle` and the move's angle
+part (ours 1153564672, theirs 655687680: each is the bearing from its own spot to (11400, 10968)). *Diff-backed*: the
+ranges on 3181.
+
+*Ours, by probe (reverted)*: `come_out`'s ring (`FILTER_NOT_ME`, the citizen's `block_radius` 48) refuses (11016, 10920)
+and takes **(10920, 11304), theirs' spot**. The routing then re-seats twice under `FILTER_ALL` (`gather_reseat`): from
+the bearing to the Farm onto (11016, 10776), then from the gather block's bearing onto (11016, 10920). Neither sweep
+meets a unit within 96 (`big_radius` 48 + 48): the nearest are the farmer `0/13` at 119 and `0/6` at 98. *Read, not
+diffed*: theirs' move angle is measured from (10920, 11304), so **no re-seat moved theirs**, where on the state at 3180
+`find_nearby_spot@0061de70`'s general test, as read, would take both. What stops theirs' re-seats — a refused sweep, a
+routing arm not entered (`come_out@00617c10:1023`..`:1069`, `:1170`..`:1191`), or a mid-frame state the units ahead of
+the capital write — is the next item's question, for a packet at logger frame 3180.
+
 ### 17.2 Row 58
 
 **Item 4914: the site-abandon disband, 4177 → 4595.** *The booking*: builds, leaders and world part on 4177, and

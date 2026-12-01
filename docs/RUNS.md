@@ -43412,3 +43412,31 @@ through `viadriver.sh` with `RON_LANE_WAIT=3600`, waited on with `waitrun.sh` in
   `c522ed577aebc412403158ef38c8beba34e5e089c6b72b9b63b1716a55777b18`.
 
 **What it holds**: `diff::mesa_game::tests::the_mesa_game_scores_as_pinned`.
+
+## run1918 — parity held out, eighth battery, row 38's file with every parted line's ranges, to its last state 4770 (2026-11-30, item 4918, `att-4918`)
+
+`docs/RECGAME.md` §17 (the leaf is `docs/journal/2026-11-30-item-4918.md`). **What the disk could not answer**: run1902
+holds sums only, and its units, guys and world lines part on 3181 with no leaf; the solve gave only ambiguous fits. The
+take is run1902's line with the arguments its score printed (`--tracer-def RON_RANGES --tracer-def RNG_MASK=0xffbu`,
+every line but walls), save `--end-frame`: the printed 12000 wants a 15 GB raw peak and the runner's floor of 30 GB
+left 44 GB short by one, so the take ends on 4770, the original's own last frame on run1902, a 6 GB peak:
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1918
+--recording ~/ron-golden/recordings/item4886-row038-12000.rcx --end-frame 4770 --allow-early-end --cover cover=1
+--log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xffbu
+--timeout 3600 --stall-seconds 120`, waited on with `waitrun.sh` in the background. `df -g ~` read 44 GB free before
+it, 43 after the game and 47 after filing.
+- **The run**: pool lane 1, launched 21:25:47 −05:00, exited 21:36:25, exit 0, `success`, no page fault, no relaunch.
+  4,771 frames, `last_frame` 4770, map 18; the recording is run1902's (`99865e63…`).
+- **The record**: `~/ron-golden/run1918/map-18/rontrace.ranges`, 4,780,786,864 bytes in 5 pieces, SHA-256
+  `b6122b432cbe1c154c4d6d334067b94df22bbc57e58b575be3ebf7dfcfc57c13`, 4.45 GiB on disk before filing and 0.43 after;
+  `rontrace.log`, 190,338,208 bytes, SHA-256 `d4ac8d2b5fce10c2b9be71572cc79a0d551a281ab862501c621f9f4d23d0891c`.
+- **Scored** (`score_recording … ~/ron-golden/run1918/map-18`, on `d81fb598`): first differing state 3181 (units,
+  guys, world), every line's first parting as run1902's sums.
+- **Printed** (`print_ranges … 3179 3182`): 20 ranges differ, the first on 3181. Slot 0's Citizen `0/19` (TI 50, uid
+  27, born that state out of the capital `0/2000`) stands at (11016, 10920) in ours and (10920, 11304) in theirs; its
+  `angle` (1131216896), `orders_x/y` (11400, 10968) and `los_x/y` agree, and `dest_angle` differs (ours 1153564672,
+  theirs 655687680). The guys line is the same figure; world range 4517 (record 854) is its occupancy.
+- Filed with `filerun.py run1918 heldout8-row038-ranges-4770`.
+
+**What it holds**: row 38's first leaf; no test reads it yet (item 4918's red test was reverted with its probes,
+under DECISIONS 134 §9).
