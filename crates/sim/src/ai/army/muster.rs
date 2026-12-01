@@ -799,7 +799,7 @@ impl crate::Sim {
     /// and `0x4c`, and whose `vector_dist` **in tiles** (`div_3_table[v >>
     /// 6]`, `65d461`–`65d4c8`) is within `0x300`, a test that never binds
     /// on that ring. This keeps the stand-in's one-cell distance and its
-    /// `active`, and asks no region; no capture has parted on them.
+    /// `active`, and asks no region; row 138 comes whole without them (item 4919).
     pub(crate) fn army_enemy_combat_building_near(
         &self,
         who: crate::Player,
