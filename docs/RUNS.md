@@ -43554,3 +43554,24 @@ filing.
 - Filed with `filerun.py run1921 heldout8-row098-ranges-12000`.
 
 **What it holds**: no test reads it yet; item 4925 opens on it.
+
+## run1923, run1923b and run1923c — the Library selected, three tries on lane 1: a Farm, the Diplomacy window, the capital (2026-12-01, item 4926, `att-4926`)
+
+`docs/RENDERER.md` §6.28. **What the disk could not answer**: no photograph holds a building's page but a city
+centre's. The line is run1913's (`RON_CAPTURE_LANE=1`, `--ffwd-minute 3`, `--rise2 StartReveal=0`, `--timeout 600`,
+the packet on 3294) with its command file swapped, under `~/ron-data/lab-experiments/2026-12-01-item-4926/`, and
+`poolshot.py <run> 3294 --map 14` beside each. Each paused take ran to its timeout (`waitrun.sh` exit 2) as run1913's.
+- **run1923**, 03:17:11 −05:00, `click-library-3294.cmd`: `@cursor` and `@click` at (790, 285), the Library on
+  run1913's photograph. The take's camera sat about 83 px higher than run1913's (Napata's label at y 428 against 510;
+  run1892 saw the same step): the click took a Farm, `Farm -- Napata` on the panel.
+- **run1923b**, 03:27:46, `key-library-3294.cmd`: `--bindkey OPTION_CYCLE_LIBRARY_NOZOOM=120`, `3292 @key 120`. F9 is
+  the shipped default's Diplomacy key, and the press opened that window over the game.
+- **run1923c**, 03:38:18, `key13-library-3294.cmd`: the same on F13 (124). Nothing took; the capital stands selected
+  (`Small City -- Napata`, its five cells). The profile marks the NOZOOM entry `dependent="1"`, and `bindkey.py`
+  writes an entry only as `dependent="-1"`: the next take binds `OPTION_CYCLE_LIBRARY` (`dependent="0"`) (4926a).
+
+Packets (each validates under `frame_snapshot.py`): run1923's 816,864,140 bytes, SHA-256
+`dd97b7dfa3e5b26315c8871901db4f1e6513421111635475e7b8aa30fe985e72`; run1923b's 806,837,092 bytes,
+`f61946d9f85937cdc66489747b1e289ad6ea9f3354b1dae6306d3170d3849afd`; run1923c's under its own directory. Photographs
+`run1923-3294.png` (`f4a42ce3…`), `run1923b-3294.png` (`97e9d9ad…`) and `run1923c-3294.png` (`a3bc5d56…`), each
+3295's draw. Not filed; named, not held, in `packets.rs`.
