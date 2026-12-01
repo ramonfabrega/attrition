@@ -3318,7 +3318,12 @@ fn the_india_carabineer_bears_and_looses_as_the_dragoon() {
     assert_eq!(node(1900, 4), node(139, 4));
     assert!(node(1900, 4).is_some());
     assert_eq!(scale(1900), scale(139));
-    for (anim, time) in [(ATTACKWALK, 12), (ATTACK1, 12), (ATTACK2, 13), (ATTACK3, 18)] {
+    for (anim, time) in [
+        (ATTACKWALK, 12),
+        (ATTACK1, 12),
+        (ATTACK2, 13),
+        (ATTACK3, 18),
+    ] {
         let r = release_node(1900, anim, time, 0)
             .unwrap_or_else(|| panic!("1900's row at anim {anim} time {time}"));
         assert_eq!(Some(r), release_node(139, anim, time, 0));
