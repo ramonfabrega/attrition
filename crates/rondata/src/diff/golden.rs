@@ -8421,7 +8421,8 @@ const WANT_CH38: &[&str] = &[
     // Item 4159r5: 68 -> 17, the Battery `1/9`'s fifty-one rows left (its turret on 743, its rounds' launch
     // points and flights 754..989, `0/7`'s blow of 784, its bits on 801): the Flak Gun, piece 232, now
     // releases node 0 through its pivot row and node 1 from its bay (parked 1125 closed).
-    "619 1/2007 build:constr_time",
+    // Item 4941: 1 -> 0, `1/2007`'s `constr_time` on 619 left: the British anti-air clock asks the
+    // lineage, `is(0x20b, 0)`, so the Radar takes `BRITISH_AA_SPEED` (`docs/RECGAME.md` §17.4).
 ];
 
 /// Chapter thirty-six's widening rows (item 1078): run390 whole. Chapter
