@@ -22117,7 +22117,16 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Moved by item 4919 (`FILTER_COMBAT` on a building asks `garrison_max & 0x10000`: who=1's army
+        // forms on the move arm on 10234, group 64 `order_num` 10 -> 11, `form` 0): units, groups, guys
+        // and world 10,235 -> 12,001; builds, leaders 10,240, ammo 10,369, deaths 10,287, cities 10,632,
+        // goods 10,918 -> 12,001; 2 -> 12 lines whole, the game is whole.
+        moved: Some(Score {
+            states: 12001,
+            agreed: [12001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1908
     // row 158, as found 2026-11-30: 12 lines whole to the original's end; 5,633 of 5,633 states.

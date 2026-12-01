@@ -2769,3 +2769,21 @@ Theirs re-issues the group's order (`order_num` 10 → 11, `form` 0, `facing` 1,
 member an ungrouped `ATTACK_TO` north-east, toward who=2's `2/181`, with a `GUARD` behind it. *Diff-backed*: the
 ranges on 10235, both sides. *Not established*: which function issues either side's orders; `ai off` (10,202) is
 not it, by its readers' count (`docs/journal/2026-11-30-item-4915.md`).
+
+**Who issues it: the army's forming step, on its siege test** (item 4919). Both sides run `Army::do_forming@006f43c0`
+for who=1's army 1 on 10234, at the same point (26688, 18816), the group's `o` on both. Its arm is chosen by
+`ObjectsData::find_building(at, SEARCH_ENEMY, 1, 0x300, 0x200, FILTER_COMBAT)` and `count(COUNT_SIEGE)`, here 2
+(the Trebuchets `1/37`, `1/38`, TI 266, TY 216). The army has `hurry` set, so a search that finds nothing takes the
+move arm, `Group::action_move_to(…, ATTACK_TO)`, and theirs' record shows it: `order_num` 11, `form` 0. Ours' search
+found who=2's city `2/2029` (build type 0, `attack` 80), 432 units off, and took the siege arm. There
+`Group::action_siege_attack_to` anchors on `1/37`, whose cell and the point's share region 0, so it moves the
+sub-group and gives the rest `action_guard` on the anchor: `form` −1, `ATTACK_TO` + `GUARD` (ours' backtrace:
+`armies_process_all → do_forming_steps → group_action_siege_attack_to → group_action_guard`).
+
+**The term: `FILTER_COMBAT` on a building.** `Search::valid_filter@0067dbb0`'s arm at `0067debf` keeps an object
+whose type has `+0x1e8` (`attack`) nonzero **and** `+0x2c8 & 0x10000`. On a building type the PDB names `+0x2c8`
+`BuildTypeData::garrison_max`, so a city with an attack fails it. Ours asked `attack` alone. Built as
+`Sim::army_enemy_combat_building_near`, called by both views (`do_forming`, `march_to_target`). The search is still a
+stand-in: one cell's distance and `active`, against the original's ring-1 cell chains and same-region gate. Its tile
+`vector_dist` (`65d461`–`65d4c8`) never binds against `0x300` on that ring. *Diff-backed*: row 138's states past
+10235 (`SCORES_EIGHTH`). *Read*: the filter's two terms off the listing, and the field's name off the PDB.
