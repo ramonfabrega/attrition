@@ -1398,6 +1398,32 @@ impl Sim {
         if !self.buildings[b].alive {
             return Taken::Alive { lost: 0 };
         }
+        if std::env::var_os("RON_PROBE_4924").is_some()
+            && self.buildings[b].owner == 0
+            && self.buildings[b].index == 2006
+            && frame >= 6790
+        {
+            let who = by.map(|o| match o {
+                Obj::Unit(u) => format!(
+                    "unit {}/{} ty {:?} ammo-or-melee",
+                    self.units[u].owner, self.units[u].index, self.units[u].ty
+                ),
+                Obj::Building(x) => format!(
+                    "bld {}/{} ty {:?}",
+                    self.buildings[x].owner, self.buildings[x].index, self.buildings[x].ty
+                ),
+            });
+            eprintln!(
+                "PROBE4924 f{frame} blow on 0/2006: whole {} frac {} by {:?} attrition {} before dmg {} frac {} health {}",
+                hit.whole,
+                hit.frac,
+                who,
+                attrition,
+                self.buildings[b].damage,
+                self.buildings[b].damage_frac,
+                self.buildings[b].health
+            );
+        }
         let mut hit = hit;
         let owner = self.buildings[b].owner;
         if !attrition
