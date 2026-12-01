@@ -43283,6 +43283,31 @@ The take: §14's line (`--recording <file> --end-frame 12000 --allow-early-end -
 - Filed with `filerun.py run1908 heldout8-row158-12000` (linked). In place, `~/ron-golden/run1908/map-7/`: `rontrace.log`, 42,113,184 bytes, SHA-256 `94d2aa1961821f20c3c8c1768835e27360026d65dbd5e82153729e878c675e7a`.
 
 **What it holds**: `diff::held_out::tests::the_eighth_held_out_games_score_as_pinned`.
+## run1909 — parity held out, eighth battery, row 138's whole file to 12,000 with the checksum and ranges hooks, every parted line kept (2026-11-30, item 4915, `att-4915`)
+
+`docs/RECGAME.md` §17.5. **What the disk could not answer**: run1907 holds row 138's sums and no ranges, and
+`adler_solve.py` on its first parting (units, groups, guys, world on 10235) gives only ambiguous fits (item 4886).
+DECISIONS 158 §2: the row's one whole take, on the scorer's own `one take for every parted line` (`score_recording`
+on run1907's take directory): `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh
+tools/explore/golden_capture.sh ~/ron-golden/run1909 --recording ~/ron-golden/recordings/item4886-row138-12000.rcx
+--end-frame 12000 --allow-early-end --cover cover=1 --log-window 0 31 --detail end:MISC --timeout 3600
+--stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xdfbu`
+(`~/Library/Caches/attrition/gates/item-4915/take.sh`), waited on with `waitrun.sh` in the background. **The disk
+first refused it**: `refused_ranges_disk` read 44 GB free against 45 (a 15 GB peak above the 30 floor). The commander
+cleared 259 stale gate scratch directories and gave the word at 54 GB.
+- **The run**: pool lane 1 (all three read free), launched 20:27:11 −05:00, waited out 20:53:57, `success`, exit 0,
+  no relaunch, no page fault. 12,001 frames, `last_frame` 12000, not ended early, seed 12345, map 14. The recording's
+  SHA-256 is run1907's (`1f0a22d4…`). `df -g ~` read 54 GB before, 42 at the wait's end and 49 after filing.
+- **The record**: `~/ron-golden/run1909/map-14/rontrace.ranges`, 9,583,672,240 bytes, SHA-256
+  `d0c9df04c0b403cb0bf37650c287de293150db81b37e47dfac9370080954dec2`, split in nine by `filerun.py` and compressed
+  in place (8.94 GiB on disk before, 0.81 after). `rontrace.log`, 175,432,960 bytes, SHA-256
+  `d4f71bef6c910070bf4ec808133149e98037953343d8485c6e7d5bed7ca78ec2`. Draws on every frame, coverage first-entry only.
+- Filed with `filerun.py run1909 heldout8-row138-whole-ranges`.
+
+**What it named**: on 10235, who=1's group 64 (nine members, army 1) and nothing else of the units, groups and guys
+lines. Theirs re-issues the group's order (`order_num` 10 → 11, `form` 0, `facing` 1, `form_num` 9); ours keeps
+`order_num` 10, sets `form` −1 and gives each member an ungrouped `ATTACK_TO` and a `GUARD` (`docs/journal/2026-11-30-item-4915.md`).
+It is row 138's take for every later word.
 ## run1914 — the repair file's groups ranges to 8,500 (2026-11-30, item 4906, `att-4906`)
 
 `docs/RECGAME.md` §9.5. **What the disk could not answer**: run1887 holds the repair file's sums to 8,500 and no

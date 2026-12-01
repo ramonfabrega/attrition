@@ -1787,6 +1787,58 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 58's abandoned site leaves on its blow** (item 4914,
+    /// `docs/RECGAME.md` §17.2): the solve fit theirs' builds sum on 4177
+    /// exactly as ours with slot 1's `1/2040` (type 444, a site since
+    /// 2983, struck since 3816) dropped. Both sides mark it `0x2000` on
+    /// 4176 (`check_orphaned_buildings`, the builds line agrees there),
+    /// and the blow of frame 4176 leaves 410 damage against `hits(0)` 473:
+    /// `Object::take_damage@00652020:345`–`:361` disbands it. Ours' builds
+    /// line on 4177 is theirs' as found, 3801112303.
+    #[test]
+    fn row_58_s_abandoned_site_leaves_on_its_blow_on_run1903() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
+            eprintln!("skipping: row 58's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 4176 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let site = |s: &sim::Sim| {
+            s.buildings
+                .iter()
+                .position(|x| x.alive && x.owner == 1 && x.index == 2040)
+        };
+        let at = site(&built.sim).expect("1/2040 stands on 4176");
+        let bd = &built.sim.buildings[at];
+        assert!(
+            !bd.active && bd.no_builder,
+            "an unfinished site, marked 0x2000"
+        );
+        assert_eq!(
+            (bd.damage, bd.hits_now()),
+            (409, 474),
+            "4176's damage and hits(0)"
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        assert_eq!(site(&built.sim), None, "1/2040 is disbanded on 4177");
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let builds = lines[1].as_ref().expect("the builds line").adler();
+        assert_eq!(builds, 3_801_112_303, "theirs' builds sum on 4177");
+    }
+
     /// The eighth battery's line, from its table alone (item 4886).
     #[test]
     fn the_eighth_held_out_line_reads_as_pinned() {
@@ -22061,7 +22113,31 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Moved by item 4914 (the site-abandon disband: slot 1's site
+        // `1/2040`, marked `0x2000` on 4176, is disbanded by its blow on
+        // 4176, `Object::take_damage@00652020:345`): builds, leaders and
+        // world 4177 -> 4620, 4596, 4595; first parting 4177 -> 4595, units,
+        // ammo, guys and world.
+        moved: Some(Score {
+            states: 12001,
+            agreed: [
+                4595, 4620, 12001, 4597, 4609, 4602, 4595, 4605, 4784, 5119, 5275, 4595,
+            ],
+            first: &[
+                ("units", (4595, Some(1969154291), 3492006577)),
+                ("builds", (4620, Some(3622299570), 1596319318)),
+                ("ammo", (4595, Some(3123230878), 2672408728)),
+                ("deaths", (4609, Some(484457907), 2395359740)),
+                ("groups", (4599, Some(276591129), 2594927139)),
+                ("guys", (4595, Some(3138965347), 1682036107)),
+                ("leaders", (4596, Some(3285111486), 2659570367)),
+                ("cities", (4697, Some(3261094993), 2903399290)),
+                ("items", (4902, Some(139014768), 164967026)),
+                ("goods", (4883, Some(3295770400), 3304421154)),
+                ("world", (4595, Some(360295786), 3811946170)),
+            ],
+            over: None,
+        }),
     }),
     // run1904
     // row 78, as found 2026-11-30: 1 line whole; units 3,601 of 4,277, first 3601; builds 3,609 of
