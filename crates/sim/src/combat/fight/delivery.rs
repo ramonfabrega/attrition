@@ -1836,6 +1836,15 @@ impl Sim {
         .flatten();
         let u = &self.units[i];
         let (who, o) = (i32::from(u.owner), i32::from(u.index));
+        if std::env::var("RON_PROBE_4935").is_ok() && frame > 3400 && frame < 3530 {
+            eprintln!(
+                "PROBE4935 f{frame} {who}/{o} i{i} ty {:?} dtype {dtype} hp {} pos ({},{}) body ({},{}) fa {} guys {} places {:?} follows {:?}",
+                u.ty, u.health, u.pos.x, u.pos.y, u.movement.body.pos.x, u.movement.body.pos.y,
+                u.movement.facing.0, u.guys.len(),
+                (0..usize::from(figures.n)).map(|k| (figures.place[k].pos.x, figures.place[k].pos.y, figures.gpiece[k])).collect::<Vec<_>>(),
+                u.guys.iter().map(|g| g.follow.map(|f| (f.body.pos.x, f.body.pos.y, f.des.x, f.des.y))).collect::<Vec<_>>()
+            );
+        }
         self.combat.deaths.push(combat::Death {
             who,
             o,
