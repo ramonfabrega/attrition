@@ -2203,8 +2203,19 @@ pub(crate) mod tests {
             }
             crate::diff::harness::debug_watch(&built, built.sim.frame);
             crate::diff::harness::debug_armies(&built, built.sim.frame);
+            let marks = std::env::var("RON_PROBE_4953_MARKS")
+                .ok()
+                .and_then(|m| m.parse::<i64>().ok())
+                == Some(built.sim.frame);
+            built.sim.trace.trace_phases = marks;
             stream.apply(built.sim.frame as i32, &mut built);
             built.sim.command().tick();
+            if marks {
+                for (ph, seed) in &built.sim.trace.phase_marks {
+                    eprintln!("P4953 mark {seed:08x} {ph}");
+                }
+                eprintln!("P4953 mark end {:08x}", built.sim.rng.seed);
+            }
         }
     }
 
