@@ -571,11 +571,45 @@ pub(in crate::diff) mod tests {
     /// (`docs/RUNS.md` run1662), the fifteen sums on every frame.
     const RUN1662_TRACE: &str = "rontrace-run1662.log";
 
-    /// **The Adler solve on the sample** (item 4899,
-    /// [`super::super::adler_solve`]): `RON_ADLER_SOLVE=<line>[,<line>]:<state>`
-    /// walks the sample to our state `<state>` (run1662's hook frame
-    /// `<state> − 1`) and prints each line's solve, and for two lines the
-    /// joint solve with the first the outer (`units,guys`);
+    /// **The sample's start is the playback's** (item 4886, DECISIONS 167
+    /// §6): the start [`sample_start`] builds from the sample's header and
+    /// the one `checksum::playback::recording_start` builds for any
+    /// recording give the same twelve lines on state 0, so the solve walks
+    /// a game from the start its score walks.
+    #[test]
+    fn the_sample_s_start_is_the_playback_s() {
+        use super::super::adler_solve as solve;
+        let (Some(inst), Some(rcx)) = (install(), sample()) else {
+            eprintln!("skipping: no install or no sample");
+            return;
+        };
+        let Some(pieces) = super::super::checksum_lines::packets::Pieces::read() else {
+            eprintln!("skipping: no pieces");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx).expect("the sample parses");
+        let (ours, _) = sample_start(&inst, &rec);
+        let loaded = crate::load::load(&inst).unwrap();
+        let playback = crate::checksum::playback::recording_start(&loaded, &rec);
+        for i in 0..12 {
+            assert_eq!(
+                solve::our_line(&playback.sim, &pieces, i),
+                solve::our_line(&ours.sim, &pieces, i),
+                "line {i}"
+            );
+        }
+    }
+
+    /// **The Adler solve on a recording** (item 4899, the sample's; freed
+    /// of it by item 4886, DECISIONS 167 §6; [`super::super::adler_solve`]):
+    /// `RON_ADLER_SOLVE=<line>[,<line>]:<state>` walks a game to our state
+    /// `<state>` (the hook's frame `<state> − 1`) and prints each line's
+    /// solve, and for two lines the joint solve with the first the outer
+    /// (`units,guys`). The game is `RON_ADLER_SOLVE_GAME=<file.rcx>`
+    /// against `RON_ADLER_SOLVE_TAKE=<take directory | rontrace.log>`, its
+    /// start built as the playback builds it
+    /// (`checksum::playback::recording_start`), as `score_recording` and
+    /// `print_ranges` take them; with neither, the sample against run1662.
     /// `tools/adler_solve.py` runs it. Silent without the variable.
     #[test]
     fn the_sample_s_line_solved_on_a_frame() {
@@ -592,16 +626,37 @@ pub(in crate::diff) mod tests {
             .iter()
             .map(|n| solve::line_index(n).expect("one of the twelve state lines"))
             .collect();
-        let (Some(inst), Some(rcx)) = (install(), sample()) else {
-            eprintln!("skipping: no install or no sample");
-            return;
+        let given = (
+            std::env::var("RON_ADLER_SOLVE_GAME").ok(),
+            std::env::var("RON_ADLER_SOLVE_TAKE").ok(),
+        );
+        let (rec, built, trace, hook) = match given {
+            (Some(game), Some(take)) => {
+                let Some(inst) = install() else {
+                    eprintln!("skipping: no install");
+                    return;
+                };
+                let rec = crate::recgame::read(&game).expect("the game parses");
+                let loaded = crate::load::load(&inst).unwrap();
+                let built = crate::checksum::playback::recording_start(&loaded, &rec);
+                let trace = solve::take_sets(std::path::Path::new(&take)).expect("the take's sums");
+                (rec, built, trace, take)
+            }
+            (None, None) => {
+                let (Some(inst), Some(rcx)) = (install(), sample()) else {
+                    eprintln!("skipping: no install or no sample");
+                    return;
+                };
+                let Some(trace) = super::super::checksum_frames::hook(RUN1662_TRACE) else {
+                    eprintln!("skipping: {RUN1662_TRACE} not filed (set RON_GAMELOG_DIR)");
+                    return;
+                };
+                let rec = crate::recgame::read(&rcx).expect("the sample parses");
+                let (built, _) = sample_start(&inst, &rec);
+                (rec, built, trace, "run1662".to_string())
+            }
+            _ => panic!("RON_ADLER_SOLVE_GAME and RON_ADLER_SOLVE_TAKE go together"),
         };
-        let Some(trace) = super::super::checksum_frames::hook(RUN1662_TRACE) else {
-            eprintln!("skipping: {RUN1662_TRACE} not filed (set RON_GAMELOG_DIR)");
-            return;
-        };
-        let rec = crate::recgame::read(&rcx).expect("the sample parses");
-        let (built, _) = sample_start(&inst, &rec);
         let stream = crate::input::Stream::pump(&rec);
         let cap = std::env::var("RON_ADLER_SOLVE_CAP")
             .ok()
@@ -610,7 +665,7 @@ pub(in crate::diff) mod tests {
         let walked = solve::walk(built, stream, &trace, &lines, at)
             .expect("the hook holds the frame and the pieces read");
         for (name, (before, now, theirs)) in names.iter().zip(&walked) {
-            eprintln!("SOLVE {name} on state {at} (run1662 frame {})", at - 1);
+            eprintln!("SOLVE {name} on state {at} ({hook} frame {})", at - 1);
             eprint!("{}", solve::solve(Some(before), now, *theirs).report(cap));
         }
         // `RON_ADLER_SOLVE_RECORD=<o>`: every short range of each record

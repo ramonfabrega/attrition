@@ -82,8 +82,23 @@ pub(crate) const MESA_FOUND: Option<crate::diff::held_out::Score> =
     });
 
 /// The second column a later fix moves; `None` while the found one stands.
+///
+/// **Item 4912: 3 → 11 of 12 lines whole, the first parting 13232 →
+/// 16957, leaders alone.** The tile pick's weight cap asks
+/// `MiningList::mtn`, never the camp's type: on 13232 the Lakota Citizen
+/// `1/38` at the cliff-fed Mine `1/2016` (`mtn` −1, `cliff` 10) scans its
+/// 50 tiles at `dist_mod` 10 and lays `tile.x` 159, theirs, where the cap
+/// of 3 laid 160 (`docs/AI.md` §401.6). Leaders 15,776 → 23,512 agreeing.
 #[cfg(test)]
-pub(crate) const MESA_MOVED: Option<crate::diff::held_out::Score> = None;
+pub(crate) const MESA_MOVED: Option<crate::diff::held_out::Score> =
+    Some(crate::diff::held_out::Score {
+        states: 24001,
+        agreed: [
+            24001, 24001, 24001, 24001, 24001, 24001, 24001, 23512, 24001, 24001, 24001, 24001,
+        ],
+        first: &[("leaders", (16957, Some(1458582545), 1002648595))],
+        over: None,
+    });
 
 #[cfg(test)]
 mod tests {

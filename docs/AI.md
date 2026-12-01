@@ -40408,9 +40408,53 @@ building 25 lays its first tile on that state, `tile.x` (`+0x14`) ours 160 again
   step 1 test's run1516b borrows run1493's, which shares its lobby.
 - **The cliff lists' tiles in a played game**, as §401.4 says.
 - **Why 15754 parts.** Held out: it is parked by frame, and it is read by nobody. ~~No take holds sums.~~ On state the
-  game parts first on 13232 (§401.3, item 4905), a gather tile one column apart; why is not read.
+  game parts first on 13232 (§401.3, item 4905), a gather tile one column apart; ~~why is not read~~ answered by
+  §401.6 (item 4912): the tile pick's weight cap read the camp's type, not `MiningList::mtn`. Whether the draws'
+  15754 moves with it is the battery's floor to say.
+- **Leaders on 16957** (§401.6): the Lakota's `leader_flags` `0x2000000`, set in theirs and clear in ours. Its writer
+  on that state is not read.
 - **Whether run1915's draw stream is run1526b's through 13232** (parked 4905a): the draws' 15754 and the states'
   13232 are two takes of one lobby, not yet compared on one stream.
+
+### 401.6 The cliff-fed Mine's tile pick: 3 → 11 of 12 lines (item 4912, 2026-11-30)
+
+*Item 4912, Opus 5.5. The booking: §401.3's word, state 13232, `1/38`'s gather `tile.x` ours 160 against 159.*
+
+**Both sides pick on the same frame.** In run1915's trace the original's `f13231` (our state 13232) draws the wait at
+`Unit::do_non_flat_gather+0x54b`, called from `Unit::do_gather`. That is the roll after the tile is chosen, and the
+draw stream agrees there. So both sides run the choice, and only its answer differs.
+
+**The choice's inputs agree, except one.** The choice is deterministic once its inputs are fixed:
+- The site's tile list (`gather_from`) is in the builds line, which agrees through 13231. The builds solve on 13232
+  has `da` 0 and one range-revert pair, record `1/2016`'s `gather_from`: the picked tile moved to the list's end.
+  That is the same pick seen from the site.
+- The tile masks are in the world line, which agrees to 13254.
+- **The weight does not agree.** `5f0540` caps `dist_mod` at 3 when `(char)(site+0xb4) >= 0`, i.e. `MiningList::mtn`,
+  and the list holds fewer than `mtn_tiny_size` (100) tiles. Ours asked `building_ident == Mine` in place of `mtn`,
+  under a comment that the crate had no field. It has carried `Building::mtn` since the cliff arm landed.
+
+**The site, on our walk at 13231** (a probe, reverted whole): building 25 is the Lakota's Mine `1/2016` at tile
+(155, 126), `mtn` −1, `cliff` 10, 50 tiles, 22 of them open. That is the cliff-10 Mine §401.4 lists from run1526b's
+closing block. The scan's best two:
+
+| index | tile | dist | score, weight 10 | score, weight 3 |
+|---|---|---|---|---|
+| 34 | (159, 131) | 6 | **68** | 26 |
+| 0 | (160, 131) | 7 | 70 | **21** |
+
+At the order's own weight, 10, the pick is (159, 131), theirs. Under the cap of 3 it was (160, 131), ours.
+
+**The build.** `SimGatherTile::site_mtn` returns `Building::mtn`
+(`economy/gather_tile.rs`). `a_cliff_fed_mine_scans_at_the_order_s_own_weight` was seen red first (`left: 0, right:
+-1`).
+
+**Moved** (`diff::mesa_game::MESA_MOVED`). **3 → 11 of 12 lines whole on all 24,001 states.** Units, builds, groups,
+guys, cities, items, goods and world are whole. **Leaders** go 15,776 → 23,512 agreeing, and the first parting goes
+13232 → **16957**, leaders alone (ours 1458582545, theirs 1002648595).
+
+**The next word, by frame and delta.** State 16957, leaders. The solve has one one-byte fit: range 128, record 1
+(the Lakota), `flags[3]`, ours 0, theirs 2. That is `leader_flags & 0x2000000`, the ledger's `dirty` (CHECKSUM
+§20). Theirs set it on that state and ours did not. Its writer is not read.
 
 ## 402. The Iroquois cloak: three mask bits widened and ported, run1228b's closing window 67 → 65 (item 3958, 2026-11-07)
 

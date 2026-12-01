@@ -15,7 +15,8 @@
 //! [`solve`] is the arithmetic, on ours' line now, ours' line one state
 //! before, and theirs' sum; [`walk`] takes any built start, its order
 //! stream and a hook to the state the word names, and solves one line
-//! there. `tools/adler_solve.py` runs the sample's walk
+//! there. `tools/adler_solve.py` runs it on a recording and a take
+//! ([`take_sets`]), or on the sample by default
 //! (`sample::tests::the_sample_s_line_solved_on_a_frame`).
 //!
 //! What it does not do: a length change moves `n` itself and a reorder
@@ -429,6 +430,52 @@ pub(in crate::diff) fn line_index(name: &str) -> Option<usize> {
     crate::checksum::CHECKSUM_LINES[..12]
         .iter()
         .position(|(n, ..)| *n == name)
+}
+
+/// **A take's sums** (item 4886): the `RON_CHECKSUMS` hook's sets of a
+/// take's directory (its `rontrace.log`, as `score_recording` reads a
+/// take), of a run's directory holding one `map-*` take (as the batteries'
+/// `paths` find it), or of the trace itself.
+pub(in crate::diff) fn take_sets(
+    take: &std::path::Path,
+) -> Result<Vec<crate::trace::checksums::Set>, String> {
+    let path = if take.join("rontrace.log").is_file() {
+        take.join("rontrace.log")
+    } else if take.is_dir() {
+        let maps: Vec<std::path::PathBuf> = std::fs::read_dir(take)
+            .map_err(|e| format!("{}: {e}", take.display()))?
+            .filter_map(|e| Some(e.ok()?.path()))
+            .filter(|p| {
+                p.file_name()
+                    .is_some_and(|n| n.to_string_lossy().starts_with("map-"))
+                    && p.join("rontrace.log").is_file()
+            })
+            .collect();
+        match maps.as_slice() {
+            [one] => one.join("rontrace.log"),
+            _ => {
+                return Err(format!(
+                    "{}: no rontrace.log, and {} map-* takes holding one",
+                    take.display(),
+                    maps.len()
+                ));
+            }
+        }
+    } else {
+        take.to_path_buf()
+    };
+    let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let (written, torn, ok) = crate::trace::checksums::summary(&bytes)
+        .ok_or_else(|| format!("{}: no RON_CHECKSUMS close", path.display()))?;
+    let sets = crate::trace::checksums::sets(&bytes);
+    if !ok || torn != 0 || sets.len() != written as usize {
+        return Err(format!(
+            "{}: {} sets read of {written} written, {torn} torn, esp {ok}",
+            path.display(),
+            sets.len()
+        ));
+    }
+    Ok(sets)
 }
 
 /// **The walk**: `built` under `stream` to our state `at` (the hook's

@@ -242,12 +242,9 @@ impl GatherTileView for SimGatherTile<'_> {
         self.sim.buildings[self.b].gather_from.len() as i32
     }
     fn site_mtn(&mut self) -> i32 {
-        // `MiningList::mtn >= 0` is a Mine's range; the crate has no field.
-        if self.sim.building_ident(self.b) == crate::cities::build::Ident::Mine {
-            0
-        } else {
-            -1
-        }
+        // `MiningList::mtn` itself (item 4912): a cliff-fed Mine's is −1,
+        // and its scan keeps the order's `dist_mod` uncapped.
+        i32::from(self.sim.buildings[self.b].mtn)
     }
     fn mtn_tiny(&mut self) -> i32 {
         crate::economy::gather::MOUNTAIN_GATHER[0].0
