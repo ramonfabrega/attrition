@@ -2489,3 +2489,36 @@ fn an_army_s_own_city_is_unassimilated_by_its_race_not_the_flag_bit() {
         "race 0 on who=1's city: unassimilated with the bit clear, so kept"
     );
 }
+
+/// **`FILTER_COMBAT` on a building asks `garrison_max & 0x10000`**
+/// (`Search::valid_filter@0067dbb0` at `0067debf`: `+0x1e8 != 0` and
+/// `+0x2c8 & 0x10000`; item 4919, `docs/RECGAME.md` §17.5). Row 138's
+/// who=2 city `2/2029` (build type 0, `attack` 80) stood 432 units from
+/// who=1's forming point on 10234; the original's search found nothing and
+/// the army took the move arm. An enemy city with an attack and a plain
+/// garrison count is no combat building to `do_forming`'s siege test; the
+/// same city with bit 16 in its `garrison_max` is.
+#[test]
+fn an_enemy_city_s_attack_is_no_combat_building_without_the_garrison_bit() {
+    use crate::cities::build::BuildType;
+    let (mut sim, _slot, fb) = sim_with_rival_city();
+    let city_ty = sim.tables.build_types.len();
+    sim.tables.build_types.push(BuildType {
+        attack: 80,
+        garrison_max: 20,
+        ..BuildType::default()
+    });
+    sim.buildings[fb].ty = Some(city_ty);
+    sim.buildings[fb].active = true;
+    let at = sim.buildings[fb].pos;
+    let p = Pos::new(at.x - 288, at.y + 288);
+    assert!(
+        !sim.army_enemy_combat_building_near(1, p),
+        "an attack alone is not FILTER_COMBAT's keep"
+    );
+    sim.tables.build_types[city_ty].garrison_max |= 0x10000;
+    assert!(
+        sim.army_enemy_combat_building_near(1, p),
+        "bit 16 of +0x2c8 with an attack is"
+    );
+}
