@@ -581,6 +581,23 @@ pub mod fog {
 }
 
 impl Sim {
+    /// **The crafts unit `i` can be handed** ([`UnitScene::crafts`]), in
+    /// row order: each row `is_castable` passes for it. A read only; the
+    /// bar's cells ask it of one unit without a whole scene (item 4911).
+    pub fn unit_crafts(&self, i: usize) -> Vec<Craft> {
+        (crate::ids::spell::FIRST..=crate::ids::spell::LAST)
+            .filter(|&t| self.spell_castable(t, i))
+            .filter_map(|t| {
+                let d = self.spell(t)?;
+                Some(Craft {
+                    t,
+                    targeted: d.targeted(),
+                    ground: d.flags & 8 != 0,
+                })
+            })
+            .collect()
+    }
+
     /// This tick's drawable state as `viewer` sees it, or everything when
     /// `viewer` is `None`. Reads only; see the module note.
     pub fn observe(&self, viewer: Option<Player>) -> Scene {
@@ -613,17 +630,7 @@ impl Sim {
                     attacks: u.captain
                         && u.ty
                             .is_some_and(|t| self.tables.unit_types[t].combat.attack != 0),
-                    crafts: (crate::ids::spell::FIRST..=crate::ids::spell::LAST)
-                        .filter(|&t| self.spell_castable(t, i))
-                        .filter_map(|t| {
-                            let d = self.spell(t)?;
-                            Some(Craft {
-                                t,
-                                targeted: d.targeted(),
-                                ground: d.flags & 8 != 0,
-                            })
-                        })
-                        .collect(),
+                    crafts: self.unit_crafts(i),
                     spy: SpyMarks {
                         spy: self.unit_is(i, crate::units::think::scout::SPY),
                         scout_line: self.unit_is(i, crate::ids::ty::SCOUT),
