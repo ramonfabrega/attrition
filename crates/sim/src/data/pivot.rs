@@ -979,6 +979,16 @@ const SAME_AS: &[(i32, i32)] = &[
     // (`tests::the_original_s_release_agrees_on_every_cell_for_item_4574`),
     // once 139's walking row carries its four landing cells. Rows 33 and 113.
     (140, 139),
+    // **Piece 1900, the India Carabineer** (`CARBINEER-INDIA-AGE0`, unit
+    // type 190 in art style 5; item 4946, `docs/RECGAME.md` §18.1): the
+    // default Carabineer's block line for line but the model and texture,
+    // and run1324c's packet stores its nine `AttachPos` rows as 139's value
+    // for value, `RData +0x88` 1.0; the original's pivot arm on that packet
+    // answers every cell of its four keys and the node's 361 degrees as
+    // these rows do
+    // (`tests::the_original_s_release_agrees_on_every_cell_for_item_4946`).
+    // Row 66's `1/75`.
+    (1900, 139),
     // **Pieces 584 and 586, the Arab set's Flak Gun and Avenger**
     // (`FLAKGUN-ARAB-AGE0`, `AVENGER-ARAB-AGE0`; item 4651, the bays'
     // lister): `unit_graphics.xml` gives each the default set's block line
