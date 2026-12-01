@@ -3100,6 +3100,21 @@ recount now keeps the word (`Sim::army_recount_after_kill`, shared with item 455
 reads 0x150d0f on 11413 as theirs does. Groups agree on 11,980 of 12,001 states and part on 11980 with units and
 guys, which is the next word.
 
+**11980: the draw ours does not make** (item 4953, a first act; nothing built). No line has a fit at 11980: units
+none (Δa 7393), groups one one-byte fit (record 413, `id..march[47]` 0 → 167), guys two (Δa 2), and no joint
+placement. The game seed agrees through trace frame 11978 and parts on 11979, the word's frame: theirs makes 34 game
+draws and ends on 0x09fbedbb, ours makes 33 and ends on 0xfc0c48cc, which is theirs' seed before its 34th draw.
+Ours' phase marks line up with theirs' draws index for index, except at index 3. Theirs draws there (seed
+0xace1dc3e, value 54916) at `Unit::think_scout+0x125 < think_civilian_transport+0xf2 < think_scout+0xe0a`, and ours
+draws nothing. The unit is who=0's `0/0`, the human's Scout (TI 69, land, by §18's declaration). Its region scan
+draws `+0x941` on both sides and finds nothing, so the tail calls `think_civilian_transport(0)`. Theirs' transport
+is refused at `5f41a2` and, with `unit_masks & 0x100` (auto-explore) set, calls `think_scout(1)` at `5f41bd`.
+`think_scout`'s `param_1` arm (`5f6111`..`5f6135`) takes a random cell of the unit's region when the region is
+larger than 5, `get(0, 0xffff) % size`, redraws up to 15 times while the cell's `WData.flags & 0x70` is set, and
+sends the unit there `EXPLORE_TO` through the same one-member group as §9. Ours' `SimCivTransport::exploring` and
+`think_scout` are SEAMs that answer `false` and `0` ("clear on every unit in every capture"), although ours has
+carried the bit as `Unit::auto_explore` since item 4291. **The direction: theirs acted.** The build is the next item.
+
 ## 18.3 Rows 106, 26 and 86: 1803
 
 Item 4949; DECISIONS 169 §3; run1945. Round 3's package on 1802 is the `attacked` kind, unit `0` onto slot 1's unit
