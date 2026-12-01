@@ -2845,6 +2845,22 @@ Now 6 of 12 lines whole, against 1. The first parting moves 3601 → 3759 (world
 `row_78_s_round_on_3600_moves_the_citizen_that_took_number_0`. *Not established*: whether a dead target number that
 no unit has taken since should resolve to nothing. Ours still hands it the dead unit.
 
+**From 3891: the Culverin Mahout's gun bears from its howdah** (item 4922; the frame and the measurement are
+`docs/journal/2026-12-01-item-4922.md`). On 3891 the one parted field is units and guys record 46, who=2's `2/46`
+(TI 264, the Culverin Mahout, land; piece 214; the print's slot 181 is ours' vector index): `des_turret_angles[0]`.
+`Guy::set_all_pivots` bears from the unit's point plus the piece's node 4, and `pivot::node` had no row for piece
+214, so ours bore from the hull's square (the seam `offset_at_unpinned`, 492 entries from 3891). run1324c's packet
+stores the `(4, 0, 0)` entry as `(0.0, 3.8, 62.36)` at `RData +0x88` 1.0, and `get_position(214, 4, 0, 0, d)` there
+agrees with the integer form on all 361 degrees.
+
+| state 3891 | ours before | ours now | theirs |
+|---|---|---|---|
+| units/guys record 46 (`2/46`) `des_turret_angles[0]` | 880672768 | 875626496 | 875626496 |
+
+Now 9 of 12 lines whole, against 7: units and guys come whole to 4,277. The first parting moves 3891 → 3892 (ammo),
+the same piece's node-2 launch keys (§17.4, item 4925). Held by `row_78_s_culverin_mahout_aims_from_its_node_on_3891`.
+*Not established*: the piece's other art sets' node 4. No packet on disk holds them, and only art style 0 is rowed.
+
 ## 17.4 Row 98, and the launch table's keys (the eighth)
 
 **The seam walk names the leaf** (the pass of 2026-12-01; DECISIONS 168 §11; item 4925). `held_seams` had no walk of
@@ -2863,9 +2879,9 @@ reverted; `pass-1201/probe-eighth.log`), `gpiece`, `anim`, `starttime`, `node`:
 | 78 | `launch::fallback` | gpiece 214, anims 10 to 13, start 2, node 2: four | 21 | 3892, one after it |
 | 78 | `pivot::offset_at_unpinned` | piece 214, node 4 | 492 | 3891, on it |
 
-*Diff-backed*: row 98's two ranges on 3052. *Read, not diffed*: that the fallback is what parts rows 58 and 78's
-later lines, and that piece 214's missing pivot node is row 78's `des_turret_angles[0]` (§17.3's next word, item
-4922). The eighth's `held_seams::FALLBACK` row pins the three counts as found.
+*Diff-backed*: row 98's two ranges on 3052, and that piece 214's missing pivot node was row 78's
+`des_turret_angles[0]` (item 4922, §17.3: built, and the row's units and guys come whole). *Read, not diffed*: that
+the fallback is what parts rows 58 and 78's later lines. The eighth's `held_seams::FALLBACK` row pins the three counts as found.
 
 ## 17.5 Row 138 (the eighth)
 
