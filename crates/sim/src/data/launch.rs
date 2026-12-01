@@ -5424,6 +5424,67 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
             dz: 452,
         },
     ),
+    // **Piece 214, the Culverin Mahout** (type 264, `CULMAHOUT`; item 4925,
+    // `docs/RECGAME.md` §17.4): run1324c's packet stores the piece's eleven
+    // `AttachPos` entries, and its five node-2 rows at frame 2 are the
+    // culverin on the howdah, one per attack slot. `sweep_keys.py` on that
+    // packet; run1579's `init_position` writes the four it can (not
+    // `CHAR_ATTACKWALK`, whose walk the packet lacks) byte for byte the
+    // same. Each row is `fit_bay.py`'s centroid over 361 of 361 headings
+    // (regions of 95, 150, 95, 57 and 30 points). Node 2 is past the
+    // piece's restriction count, so `get_position` takes its plain arm;
+    // the node-4 rows are the turret's pivot (`data::pivot`). Without them
+    // row 78's 21 rounds from 3892 left the elephant's own square.
+    (
+        214,
+        crate::units::anim::ATTACKWALK,
+        2,
+        Bay {
+            right: 4_743,
+            fwd: 90_503,
+            dz: 435,
+        },
+    ),
+    (
+        214,
+        crate::units::anim::ATTACK1,
+        2,
+        Bay {
+            right: 348,
+            fwd: 82_029,
+            dz: 444,
+        },
+    ),
+    (
+        214,
+        crate::units::anim::ATTACK2,
+        2,
+        Bay {
+            right: -1_697,
+            fwd: 84_556,
+            dz: 440,
+        },
+    ),
+    (
+        214,
+        crate::units::anim::ATTACK3,
+        2,
+        Bay {
+            right: 2_011,
+            fwd: 82_395,
+            dz: 444,
+        },
+    ),
+    (
+        214,
+        crate::units::anim::ATTACKSPECIAL,
+        2,
+        Bay {
+            right: 0,
+            fwd: 86_401,
+            dz: 440,
+        },
+    ),
     // **Piece 213, the Gun Mahout** (type 263, `mahoutmusket.bh3`; item
     // 3713, `docs/AI.md` §358.4): run1385p's packet on the Persian
     // Gunpowder lobby holds its five node-1 rows (run1007b's carries the
@@ -9575,6 +9636,35 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
 /// the left gun and node 1 the right; both leave one unit over the
 /// figure.
 const GUNS: &[(i32, i8, i8, Bay)] = &[
+    // **Piece 241, the desert Fighter's two guns** (`P40DES`; item 4925,
+    // `docs/RECGAME.md` §17.4): `CHAR_ATTACK2` fires eight frames (1, 3,
+    // 7, 11, 14, 18, 22, 26) on node 0 and on node 1, and run1579's
+    // `init_position` gives each node one point at all eight: the sixteen
+    // sweeps are two, byte for byte. `fit_bay.py`'s centroids over 361 of
+    // 361 headings (regions of 746 and 211 points); both leave 29 under
+    // the figure. Row 98's first parting, ammo on 3052: the volley's
+    // records 0 and 4 left the figure's square (21647, 16870) where
+    // theirs leave (21713, 16919) and (21574, 16838), at `sz` 1519.
+    (
+        241,
+        crate::units::anim::ATTACK2,
+        0,
+        Bay {
+            right: -82_331,
+            fwd: 9_067,
+            dz: -29,
+        },
+    ),
+    (
+        241,
+        crate::units::anim::ATTACK2,
+        1,
+        Bay {
+            right: 79_833,
+            fwd: 9_062,
+            dz: -29,
+        },
+    ),
     // **Piece 289, the Attack Submarine's two tubes** (`ATTACKSUB`, unit
     // type 339; item 3849, `docs/GOLDEN.md` §153.1): run1484's packet
     // holds the piece's two `AttachPos` entries, `RData +0x88` 0.9 — node
@@ -10129,6 +10219,19 @@ const SAME_AS: &[(i32, i32)] = &[
     (8114, 1074), // type 68 PARTISANS INDIA gender as type 68 PARTISANS ASIAN
 ];
 
+/// **An event with no node releases from the figure's own point**
+/// (item 4925, `docs/RECGAME.md` §17.4): `GraphicPieces::init_position
+/// @00901820:63`–`:81` takes a node outside `0..=0xd` that is `-1` to an
+/// `AttachPos` of `(0, 0, 0)`, direction `(0, 0, 1)`, before any model
+/// is read, and `get_position@0090b750` turns and scales that zero. So
+/// the round leaves the figure's `x, y, z` itself, at no height over it:
+/// a measured row, not the `fallback` seam. run1579's packet stores the
+/// Armed Supply Wagon's (piece 15) four such entries, zero to the bit;
+/// that family (15, 2127, 4239) is the install's only node-`-1` events.
+/// A piece of four restrictions would take `-1 & 3` to its pivot arm;
+/// none has a node-`-1` event.
+const NO_NODE: i8 = -1;
+
 /// The piece whose rows `gpiece` reads: [`SAME_AS`]'s, or its own.
 fn rows_of(gpiece: i32) -> i32 {
     SAME_AS
@@ -10141,6 +10244,13 @@ fn rows_of(gpiece: i32) -> i32 {
 /// [`BAYS`] row by the event's frame, or a [`GUNS`] row by its node,
 /// read on [`rows_of`]'s piece.
 pub fn bay(gpiece: i32, anim: i8, starttime: u32, node: i8) -> Option<Bay> {
+    if node == NO_NODE {
+        return Some(Bay {
+            right: 0,
+            fwd: 0,
+            dz: 0,
+        });
+    }
     let gpiece = rows_of(gpiece);
     BAYS.iter()
         .find(|(p, a, t, _)| *p == gpiece && *a == anim && *t == starttime)

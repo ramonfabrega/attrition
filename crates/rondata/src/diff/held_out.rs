@@ -22424,16 +22424,14 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // parted state 3759 agrees, 6 -> 7 lines whole, first 3759 -> 3891 (units, guys).
         // Item 4922 (piece 214's pivot node 4, run1324c's packet): `2/46`'s `des_turret_angles[0]` on
         // 3891 is theirs' 875626496; units and guys come whole, 7 -> 9 lines, first 3891 -> 3892 (ammo).
+        // Item 4925 (the Culverin Mahout's node-2 bays, piece 214): its 21 rounds from 3892 leave
+        // the howdah, not the elephant's square; builds, ammo and leaders whole.
         moved: Some(Score {
             states: 4277,
             agreed: [
-                4277, 4275, 4277, 4219, 4277, 4277, 4277, 4275, 4277, 4277, 4277, 4277,
+                4277, 4277, 4277, 4277, 4277, 4277, 4277, 4277, 4277, 4277, 4277, 4277,
             ],
-            first: &[
-                ("builds", (4135, Some(3697528071), 285134092)),
-                ("ammo", (3892, Some(2595697122), 1083060526)),
-                ("leaders", (4135, Some(3747547746), 2477984356)),
-            ],
+            first: &[],
             over: None,
         }),
     }),
@@ -22467,23 +22465,26 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         },
         // Item 4917's rule (a handed-on number names its holder) drifts ammo past its first parting,
         // 4,734 -> 4,709 agreeing; the first parting stands on 3052.
+        // Item 4925 (the desert Fighter's two guns, piece 241): the volley of 3052 leaves its wings,
+        // run1921's records 0 and 4 to the unit; first 3052 -> 3170 (ammo), every line but deaths
+        // past 5,000.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                3106, 3545, 12001, 4709, 3617, 3552, 3502, 3520, 3941, 4199, 4450, 3504,
+                7422, 6558, 12001, 7859, 7257, 7911, 7454, 6558, 7910, 9098, 7968, 7840,
             ],
             first: &[
-                ("units", (3106, Some(2902524507), 1774190505)),
-                ("builds", (3538, Some(2356404285), 2722357721)),
-                ("ammo", (3052, Some(933441605), 2748002407)),
+                ("units", (5045, Some(1625616381), 3569283129)),
+                ("builds", (6558, Some(2703458178), 2660269905)),
+                ("ammo", (3170, Some(4156113914), 3339141953)),
                 ("deaths", (3522, Some(627506752), 683802135)),
-                ("groups", (3552, Some(4037993646), 888068189)),
-                ("guys", (3244, Some(2821212102), 1505380326)),
-                ("leaders", (3106, Some(2240835241), 1295871663)),
-                ("cities", (3801, Some(736209), 247675875)),
-                ("items", (4088, Some(496121340), 519190016)),
-                ("goods", (4066, Some(3847918911), 3746993466)),
-                ("world", (3503, Some(4119941164), 4157558828)),
+                ("groups", (7875, Some(3601510044), 1774694043)),
+                ("guys", (5045, Some(726370237), 2505345017)),
+                ("leaders", (6558, Some(3454224930), 1826244959)),
+                ("cities", (7910, Some(780095582), 1172787318)),
+                ("items", (9007, Some(160377058), 154609886)),
+                ("goods", (7968, Some(700159348), 728995190)),
+                ("world", (7840, Some(2438566941), 3306724097)),
             ],
             over: None,
         }),
@@ -22561,9 +22562,11 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
 /// original's end 5,632, eight taken. Item 4919: 3 -> 4 (+1), row 138
 /// whole to 12,000 (`FILTER_COMBAT` on a building). Item 4921: 4 -> 5
 /// (+1), row 38 whole to the original's end 4,770 (the routing's unit arm
-/// follows its building arm).
+/// follows its building arm). Items 4922 and 4925: 5 -> 6 (+1), row 78
+/// whole to the original's end 4,276 (piece 214's pivot and its five
+/// node-2 bays).
 #[cfg(test)]
-pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (5, 8);
+pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (6, 8);
 
 /// The eighth battery (item 4886): the seventh's rows shifted by ten, its
 /// seats, team and length, the human ordering every 600 frames to 11,400
