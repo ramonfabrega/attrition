@@ -22328,24 +22328,29 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // ammo, guys and world. Then by item 4920 (an army's target is a
         // number in its owner's row: army 2/3's muster on 4594 walks to the
         // new `1/2040`, cell (22, 20), not to the dead site's; every line
-        // past 6800): first parting 4595 -> 6808, builds.
+        // past 6800): first parting 4595 -> 6808, builds. Then by item 4927
+        // (an archer's Obsidian attack: player 1 takes `rare` bit 26 on
+        // 6807, and `UnitData::attack@006103c0` adds `OBSIDIAN_ARCHERS_ATTACK
+        // x 10` per archer mask; builds record 2006's `damage_frac` on 6808
+        // 0 -> 5, theirs'): every line past 8000 but units and guys; first
+        // parting 6808 -> 7026, units and guys.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                6834, 6808, 12001, 6867, 6867, 6879, 6867, 6874, 6910, 7783, 7880, 6867,
+                8434, 8443, 12001, 8436, 8467, 8456, 8435, 8441, 8446, 11996, 10274, 8437,
             ],
             first: &[
-                ("units", (6834, Some(2864332907), 175587437)),
-                ("builds", (6808, Some(2312098299), 435802624)),
-                ("ammo", (6867, Some(3306646063), 3670040081)),
-                ("deaths", (6867, Some(2789979248), 2660942321)),
-                ("groups", (6869, Some(2706400356), 1426219613)),
-                ("guys", (6867, Some(1610475722), 3765689506)),
-                ("leaders", (6871, Some(1492833039), 839766797)),
-                ("cities", (6875, Some(2166064467), 2303427924)),
-                ("items", (7783, Some(3570403545), 3576170717)),
-                ("goods", (7880, Some(3716773692), 3653334840)),
-                ("world", (6867, Some(749510221), 3866664032)),
+                ("units", (7026, Some(1808941939), 1870411095)),
+                ("builds", (8443, Some(2878721643), 4142059132)),
+                ("ammo", (8436, Some(2316069264), 3817433015)),
+                ("deaths", (8467, Some(1097638399), 851416839)),
+                ("groups", (8450, Some(3130753355), 1341161791)),
+                ("guys", (7026, Some(570052252), 4210704512)),
+                ("leaders", (8008, Some(3651191320), 2070659703)),
+                ("cities", (8443, Some(1926928352), 1452054521)),
+                ("items", (9171, Some(3576170717), 976880742)),
+                ("goods", (9337, Some(3696588605), 3734075199)),
+                ("world", (8437, Some(1662971616), 4161925056)),
             ],
             over: None,
         }),
