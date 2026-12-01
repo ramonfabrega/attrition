@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-11-30, tools/suite_timings.py (tree 4a156333).
+# Every rondata release test's peak resident set alone, 2026-12-01, tools/suite_timings.py (tree b0958b85).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5304	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 3662	diff::start::tests::every_lobby_s_start_built_from_its_choices
@@ -98,6 +98,7 @@
 1351	diff::harness::tests::great_lakes_8186_snaps_the_probe_s_walkers_onto_their_cell_centres
 1348	diff::harness::tests::great_lakes_8186_plans_the_chase_and_8187_delays_the_blocked_one
 1343	diff::harness::tests::great_lakes_8186_plans_the_probe_s_route_the_original_s_way
+1340	diff::held_out::tests::the_eighth_held_out_games_score_as_pinned
 1334	diff::harness::tests::run57_s_four_thousand_frames_stand_where_the_original_s_do
 1324	diff::greek_classical_pair::run1196_greek_classical_pair_closing_state
 1313	diff::persian_classical_pair::persian_classical_pair_first_parting
@@ -1937,6 +1938,7 @@
 169	diff::checksum_lines::world::the_world_line_is_the_original_s_by_section
 169	diff::minted::the_attacked_minted_script_s_effects_on_our_walk
 169	diff::checksum_lines::the_groups_line_is_the_original_s_range_by_range
+169	diff::mesa_game::tests::the_mesa_game_scores_as_pinned
 167	diff::minted::the_clicked_minted_script_s_effects_on_our_walk
 167	diff::minted::the_followed_minted_script_s_effects_on_our_walk
 166	diff::minted::the_boxed_minted_script_s_effects_on_our_walk
@@ -2080,6 +2082,7 @@
 82	diff::sample::tests::the_sample_s_ranges_to_4130_name_each_first_parting
 82	diff::checksum_frames::the_stats_bits_follow_the_militia_line
 81	diff::sample::tests::the_sample_s_ranges_to_4500_name_each_first_parting
+81	diff::held_out::tests::the_kinded_rule_adds_one_kind_a_round_on_run53_s_start
 80	diff::held_out::tests::the_script_rule_gives_run53_s_lobby_the_minted_script
 80	writers::a_field_the_sim_writes_is_read_by_something
 79	diff::build::tests::a_british_barracks_pays_one_bowmen_as_three_chained_units
@@ -2126,6 +2129,7 @@
 70	diff::held_out::tests::row_93_s_mg42_keeps_its_held_move_s_made_offset_on_run1799_s_ranges
 70	diff::held_out::tests::row_93_s_howitzer_fires_on_at_a_site_past_its_hit_points_on_run1799_s_ranges
 70	diff::held_out::tests::row_133_s_new_heavy_tank_joins_army_1_on_run1797_s_ranges
+69	diff::held_out::tests::row_38_s_citizen_0_19_is_set_down_where_theirs_is_on_run1918_s_ranges
 69	diff::held_out::tests::row_88_s_tower_seats_a_sixth_citizen_at_its_owners_garrison_level_on_run1846_s_ranges
 69	diff::held_out::tests::row_93_s_supply_wagon_stands_off_its_head_order_s_target_on_run1799_s_ranges
 69	diff::held_out::tests::row_83_s_commando_keeps_its_sniper_on_the_dead_riflemen_s_captain_on_run1784_s_ranges
@@ -2170,6 +2174,7 @@
 67	diff::held_out::tests::row_93_s_hanging_gardens_close_walks_the_wonder_mark_down_on_run1799_s_ranges
 67	diff::held_out::tests::row_93_s_blocked_follower_hands_its_enemy_to_the_group_on_run1799_s_ranges
 67	diff::held_out::tests::row_93_s_scholar_leaving_a_university_dirties_its_economy_on_run1799_s_ranges
+66	diff::sample::tests::the_sample_s_start_is_the_playback_s
 66	diff::held_out::tests::row_133_s_bribed_bmp_keeps_its_own_node_flags_on_run1797
 66	diff::held_out::tests::row_133_s_citizen_comes_out_at_the_ground_under_its_spot_on_run1797
 66	diff::held_out::tests::row_133_s_new_city_sweeps_its_buildings_by_object_number_on_run1797_s_ranges
@@ -2195,6 +2200,8 @@
 65	diff::held_out::tests::row_83_s_taj_mahal_site_keeps_its_hits_through_a_blow_on_run1784_s_ranges
 65	diff::held_out::tests::row_43_s_slinger_stones_leave_from_piece_736_s_sockets_on_run1787_s_ranges
 65	diff::held_out::tests::row_133_s_aa_unit_marks_the_special_forces_jamming_it_on_run1797_s_ranges
+65	diff::held_out::tests::row_58_s_army_walks_to_the_building_that_holds_its_target_s_number
+64	diff::held_out::tests::row_58_s_abandoned_site_leaves_on_its_blow_on_run1903
 64	diff::held_out::tests::row_108_s_probe_marks_the_farm_seen_before_it_attacks_on_run1849
 64	diff::held_out::tests::row_113_s_city_walks_its_caravan_links_in_the_order_they_were_made_on_run1802_s_ranges
 64	diff::held_out::tests::row_133_s_temple_site_close_fixes_the_borders_on_run1797_s_ranges
@@ -2259,6 +2266,7 @@
 62	diff::held_out::tests::row_110_s_citizen_takes_the_civilian_heal_on_a_whole_unit_on_run1742_s_ranges
 62	diff::held_out::tests::row_23_s_fishermen_takes_copper_s_hit_points_on_run1781_s_ranges
 62	diff::held_out::tests::row_133_s_computer_offers_no_nuke_at_an_enemy_researching_the_shield_on_run1797_s_ranges
+61	diff::held_out::tests::row_78_s_round_on_3600_moves_the_citizen_that_took_number_0
 61	diff::held_out::tests::row_148_s_aztec_slayer_marks_its_victim_on_run1836_s_ranges
 61	diff::held_out::tests::row_83_s_computer_lists_a_caravan_by_its_ally_s_city_on_run1784_s_ranges
 61	diff::held_out::tests::row_30_s_decoy_member_lights_its_disc_on_run1755_s_ranges
@@ -2270,6 +2278,7 @@
 61	diff::held_out::tests::row_90_s_barge_turns_with_the_snap_on_run1738_s_ranges
 61	diff::held_out::tests::row_75_s_crossbow_bolt_leaves_from_the_original_s_socket_on_run1768_s_ranges
 61	diff::held_out::tests::row_3_s_foundation_disband_refreshes_no_neighbour_on_run1796_s_ranges
+60	diff::held_out::tests::the_eighth_held_out_eight_are_the_rows_the_rule_names_seated_and_kinded
 60	diff::held_out::tests::row_3_s_computer_blocks_on_its_captured_city_s_library_on_run1796_s_ranges
 60	diff::held_out::tests::row_100_s_strategic_bomber_drops_its_slot_s_last_accuracy_on_run1721_s_ranges
 60	diff::held_out::tests::row_60_s_pushed_caravan_keeps_its_crew_s_des_on_run1722_s_ranges
@@ -2379,6 +2388,7 @@
 11	diff::testkit::whole_capture::tests::frame_observations_preserve_nested_sibling_duplicate_and_empty_boundaries
 11	capture::indexed::tests::streamed_records_equal_full_parse_with_siblings_and_duplicate_frames
 11	diff::diplomacy_take::run1628_s_window_diplomacy_is_read_off_its_record
+11	diff::mesa_game::tests::the_mesa_file_is_row_115_s_reclosed_on_24000
 10	diff::held_out::tests::the_fourth_held_out_eight_are_the_rows_the_rule_names
 10	diff::held_out::tests::the_third_held_out_eight_are_the_rows_the_rule_names
 10	diff::held_out::tests::the_second_held_out_eight_are_the_rows_the_rule_names
@@ -2407,6 +2417,7 @@
 9	diff::golden::run223_s_air_orders_are_read_whole
 9	ledger::tests::every_differ_module_is_on_the_ledger
 9	diff::harness::trunk::tests::a_trunk_past_its_rungs_doubles_its_cadence
+8	diff::held_out::tests::the_eighth_s_files_carry_the_declared_seats_team_and_orders
 8	diff::harness::trunk::tests::the_game_s_other_stand_up_rides_the_trunk_and_carries_its_own_fields
 8	diff::harness::trunk::tests::a_run_up_resumes_the_rung_an_equal_state_left_and_reaches_the_plain_state
 8	lobby::tests::a_bent_event_parts_the_lobby
@@ -2465,6 +2476,8 @@
 6	artdata::tests::the_minimap_colours_are_read
 6	input::tests::the_short_form_drops_a_uid_from_0x8000_up
 6	diff::recording_orders::tests::the_orders_declaration_is_the_twenty_seven_step_4_played
+5	diff::mesa_game::tests::the_mesa_game_is_the_draws_battery_s_ninth_and_row_115_s_lobby
+5	diff::held_out::tests::every_battery_has_its_seam_walk
 5	diff::adler_solve::tests::a_record_added_moved_or_lost_is_named
 5	diff::adler_solve::tests::the_joint_solve_places_the_record_whose_run_both_lines_carry
 5	diff::adler_solve::tests::a_one_byte_change_is_named_at_its_byte
@@ -2665,6 +2678,11 @@
 5	checksum::fields::tests::an_ammo_range_parts_on_its_named_word
 5	diff::recording_orders::tests::the_orders_line_reads_as_pinned
 5	diff::sample::tests::the_sample_s_line_solved_on_a_frame
+5	diff::adler_solve::tests::a_recording_s_line_solved_on_a_frame
+5	diff::held_out::tests::the_eighth_s_files_are_minted
+5	diff::held_out::tests::the_eighth_held_out_line_reads_as_pinned
+5	diff::mesa_game::tests::the_mesa_file_is_minted
+5	diff::sample::tests::the_mesa_game_folds_off_its_pin
 4	commands::tests::the_empty_group_is_the_same_selection
 4	commands::tests::the_mp_obfuscation_reverses
 4	diff::floors::tests::the_handoff_s_golden_line_is_the_pinned_word

@@ -1,10 +1,11 @@
-# Every rondata release test's CPU alone, 2026-11-30, tools/suite_timings.py (tree 4a156333).
+# Every rondata release test's CPU alone, 2026-12-01, tools/suite_timings.py (tree b0958b85).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 8,795 CPU-seconds and 180.85e12 instructions over 2838 tests; the host's load 2.4 at the start and 2.4 at the end.
+# Sum 9,052 CPU-seconds and 187.21e12 instructions over 2856 tests; the host's load 16.2 at the start and 3.7 at the end.
 678.60	11859.81	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 340.78	6474.38	free::ages::the_draw_list_across_the_ages_resolves
 286.74	7737.45	diff::recording_orders::tests::the_orders_recordings_score_as_pinned
 211.18	4446.25	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
+208.59	5170.02	diff::held_out::tests::the_eighth_held_out_games_score_as_pinned
 199.37	4888.75	diff::held_out::tests::the_held_out_games_score_as_pinned
 189.74	4639.69	diff::held_out::tests::the_sixth_held_out_games_score_as_pinned
 148.65	4234.56	diff::sample::tests::the_sample_s_lines_against_the_hook
@@ -21,6 +22,7 @@
 50.23	1222.43	diff::sample::tests::the_sample_s_ranges_from_11501_to_19001_name_each_first_parting
 49.39	944.50	diff::coverage::every_key_the_dump_prints_is_read_or_pinned
 44.27	1057.79	checksum::playback::tests::the_long_window_game_agrees_through_its_closing_state
+37.14	947.88	diff::mesa_game::tests::the_mesa_game_scores_as_pinned
 33.37	785.24	diff::sample::tests::the_sample_s_ranges_to_8000_name_each_first_parting
 30.98	712.98	diff::start_walk::recording::the_demand_s_game_is_whole_on_run1683
 26.48	492.07	mapgen::tests::east_indies_s_heights_at_894_are_the_start_dump_s_grid
@@ -547,6 +549,7 @@
 2.69	43.93	diff::spanish_modern_pair::spanish_modern_pair_run1395b_s_word_frame_is_widened_whole
 2.68	54.88	diff::bantu_ancient_pair::bantu_ancient_pair_run1238d_s_word_frame_is_widened_whole
 2.68	53.70	diff::russian_modern_pair::russian_modern_pair_run1166b_s_word_frame_is_widened_whole
+2.68	62.29	diff::held_out::tests::row_58_s_army_walks_to_the_building_that_holds_its_target_s_number
 2.67	47.29	diff::audit::mongol_medieval_pair_corrections_change_nothing
 2.67	49.81	diff::bantu_word::run978f_s_word_frame_is_widened_whole
 2.67	49.68	diff::japanese_enlightenment_pair::japanese_enlightenment_pair_run1366b_s_closing_frame_is_widened_whole
@@ -725,6 +728,7 @@
 2.22	43.06	diff::egyptian_industrial_pair::egyptian_industrial_pair_first_parting
 2.22	47.01	diff::japanese_ancient_pair::japanese_ancient_pair_run1252_s_closing_state
 2.22	45.31	diff::held_out::tests::row_133_s_jet_fighter_banks_away_from_the_helicopter_under_its_nose_on_run1797
+2.22	52.16	diff::held_out::tests::row_58_s_abandoned_site_leaves_on_its_blow_on_run1903
 2.21	39.34	diff::american_information_pair::american_information_pair_run1434b_s_word_frame_is_widened_whole
 2.21	45.39	diff::audit::maya_ancient_pair_corrections_change_nothing
 2.21	39.69	diff::german_modern_pair::german_modern_pair_first_parting
@@ -835,6 +839,7 @@
 2.04	39.55	diff::russian_gunpowder_pair::russian_gunpowder_pair_run1340b_s_word_frame_is_widened_whole
 2.04	40.34	diff::minted::the_unqueued_minted_script_s_effects_on_our_walk
 2.04	37.32	diff::held_out::tests::the_seventh_held_out_eight_are_the_rows_the_rule_names_seated_and_ordering
+2.03	42.26	diff::held_out::tests::the_eighth_held_out_eight_are_the_rows_the_rule_names_seated_and_kinded
 2.03	40.76	diff::british_classical_pair::british_classical_pair_run1316c_s_gap_is_widened_whole
 2.03	43.09	diff::build::tests::run109_says_great_lakes_s_launches_land_where_the_bow_hand_aims
 2.03	46.59	diff::diplomacy_take::run1575_s_diplomacy_movers_are_the_script_s
@@ -1148,6 +1153,7 @@
 1.59	30.48	diff::minted::the_attacked_minted_script_s_effects_on_our_walk
 1.59	32.37	diff::third::tests::run428_s_word_frame_is_widened_whole
 1.59	35.08	diff::held_out::tests::row_133_s_spy_bribes_an_enemy_infantryman_from_its_army_s_turn_on_run1797
+1.59	34.52	diff::held_out::tests::row_78_s_round_on_3600_moves_the_citizen_that_took_number_0
 1.58	33.13	diff::audit::aztec_word_corrections_change_nothing
 1.58	31.54	diff::german_industrial_moderate_pair::german_industrial_moderate_pair_run1491_s_closing_state
 1.58	32.29	diff::audit::bantu_medieval_pair_corrections_change_nothing
@@ -1382,6 +1388,7 @@
 1.23	25.78	diff::third_pair::run603_s_word_frame_is_widened_whole
 1.23	28.76	diff::world::tests::a_bird_s_landing_frames_are_the_trace_s_own
 1.23	23.91	diff::held_out::tests::row_103_s_army_record_keeps_its_role_when_a_squad_leaves_on_run1783_s_ranges
+1.23	25.76	diff::held_out::tests::row_38_s_citizen_0_19_is_set_down_where_theirs_is_on_run1918_s_ranges
 1.22	26.73	diff::airbase_melee::airbase_melee_s_leaders_are_compared_on_every_seat
 1.22	27.26	diff::build::tests::find_gather_tiles_rederives_run39_s_camp_lists
 1.22	24.53	diff::chinese_industrial_pair::chinese_industrial_pair_run1155b_s_word_frame_is_widened_whole
@@ -2108,6 +2115,7 @@
 0.45	10.97	diff::russian_modern_pair::russian_modern_pair_captures_say_their_lobby
 0.45	9.07	diff::sample::tests::the_sample_s_start_built_from_its_header
 0.45	8.80	diff::held_out::tests::row_140_s_dutch_seat_starts_with_both_stats_bits_on_run1725_s_ranges
+0.45	10.18	diff::held_out::tests::the_kinded_rule_adds_one_kind_a_round_on_run53_s_start
 0.44	9.99	diff::iroquois_ancient_pair::iroquois_ancient_pair_captures_say_their_lobby
 0.44	9.84	diff::iroquois_enlightenment_pair::iroquois_enlightenment_pair_captures_say_their_lobby
 0.44	10.12	diff::japanese_ancient_pair::japanese_ancient_pair_captures_say_their_lobby
@@ -2129,6 +2137,7 @@
 0.42	9.96	diff::inca_classical_pair::inca_classical_pair_captures_say_their_lobby
 0.42	8.98	diff::build::tests::run80_s_gem_widens_the_ai_s_border_by_forty_three_cells
 0.42	8.48	diff::golden::the_ground_order_s_life_is_the_dump_s
+0.42	9.46	diff::sample::tests::the_sample_s_start_is_the_playback_s
 0.41	9.52	diff::french_enlightenment_pair::french_enlightenment_pair_captures_say_their_lobby
 0.41	9.45	diff::russian_gunpowder_pair::russian_gunpowder_pair_captures_say_their_lobby
 0.40	8.54	diff::army::tests::run29_s_navy_slot_table_is_reproduced_from_the_install_s_own_spacing
@@ -2376,6 +2385,7 @@
 0.03	0.36	trace::site_rows::every_site_label_the_simulation_marks_has_a_row
 0.03	0.52	diff::held_out::tests::the_sixth_s_files_carry_the_declared_seats_team_and_orders
 0.03	0.53	diff::held_out::tests::the_seventh_s_files_carry_the_declared_seats_team_and_orders
+0.03	0.53	diff::held_out::tests::the_eighth_s_files_carry_the_declared_seats_team_and_orders
 0.02	0.48	artdata::tests::a_release_keeps_its_node_and_its_ammo_s_damage
 0.02	0.17	diff::floors::tests::a_golden_widening_s_window_reaches_its_trace_s_end
 0.02	0.44	diff::german_industrial_moderate_pair::german_industrial_moderate_pair_s_computer_fields_the_german_machine_gun
@@ -2839,3 +2849,11 @@
 0.00	0.15	diff::recording_orders::tests::the_orders_declaration_is_the_twenty_seven_step_4_played
 0.00	0.03	diff::recording_orders::tests::the_orders_line_reads_as_pinned
 0.00	0.03	diff::sample::tests::the_sample_s_line_solved_on_a_frame
+0.00	0.03	diff::adler_solve::tests::a_recording_s_line_solved_on_a_frame
+0.00	0.03	diff::held_out::tests::every_battery_has_its_seam_walk
+0.00	0.03	diff::held_out::tests::the_eighth_held_out_line_reads_as_pinned
+0.00	0.03	diff::held_out::tests::the_eighth_s_files_are_minted
+0.00	0.03	diff::mesa_game::tests::the_mesa_file_is_minted
+0.00	0.10	diff::mesa_game::tests::the_mesa_file_is_row_115_s_reclosed_on_24000
+0.00	0.03	diff::mesa_game::tests::the_mesa_game_is_the_draws_battery_s_ninth_and_row_115_s_lobby
+0.00	0.03	diff::sample::tests::the_mesa_game_folds_off_its_pin

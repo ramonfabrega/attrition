@@ -176,5 +176,92 @@ class TheTable(unittest.TestCase):
             self.assertEqual(gates.totals([row])['red'], 1)
 
 
+GREEN = ('Gate tree: /x/.claude/worktrees/gate at {sha}\nGate start: {begun} 2026-12-01 00:00:00 -0500\n'
+         'Gate pid: 1 — kill this gate by its pid\n{second}'
+         'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\n'
+         'Gate steps: 6 of 6 ran (offline, clippy, fmt, survey, release, guard)\n'
+         'Admission wait: 4.0 s over 975 leases, longest 0.0 s\n'
+         'Host load: 5.5 at start, 8.2 at end, on 16 cores\n{end}')
+
+
+class TheLastGreenGate(unittest.TestCase):
+    """The pass of 2026-12-01 (DECISIONS 168 §5): a booking gate's scope
+    is the commit the last green gate ran on. Seventeen of the tranche's
+    seventeen booking gates were scoped to the pass's own commit, a whole
+    tranche back, and every one widened to every timed test."""
+
+    def logs(self, d):
+        a, b, c, e, f = ('a' * 40, 'b' * 40, 'c' * 40, 'e' * 40, 'f' * 40)
+        scoped = 'Booking gate scoped to 0000000: 12 timed tests left to the next whole gate\n'
+        (Path(d) / 'gate-old-whole.log').write_text(GREEN.format(sha=a, begun=100, second='', end='gate exit 0\n'))
+        (Path(d) / 'gate-scoped.log').write_text(GREEN.format(sha=b, begun=200, second=scoped, end='gate exit 0\n'))
+        (Path(d) / 'gate-red.log').write_text(
+            f'Gate tree: /x at {c}\nGate start: 300 x\n' + WHOLE_RED + 'gate exit 1\n')
+        (Path(d) / 'gate-lane.log').write_text(
+            GREEN.format(sha=e, begun=400, second='Lane suite: every test\n', end='gate exit 0\n'))
+        # A gate still running: its fixtures' receipts and no last line.
+        (Path(d) / 'gate-running.log').write_text(GREEN.format(sha=f, begun=500, second=scoped, end=''))
+        return a, b
+
+    def test_the_last_green_gate_is_the_newest_green_booking_or_whole_gate(self):
+        with tempfile.TemporaryDirectory() as d:
+            a, b = self.logs(d)
+            table = gates.rows(sorted(Path(d).glob('gate-*.log')))
+            # Newest first; the red, the lane's and the running gate are none.
+            self.assertEqual(gates.last_green(table), [b, a])
+
+    def git(self, repo, *args):
+        import subprocess
+        return subprocess.run(['git', '-C', str(repo), '-c', 'user.name=t', '-c', 'user.email=t@t', *args],
+                              capture_output=True, text=True, check=True).stdout.strip()
+
+    def run_gate(self, repo, logs, *args):
+        import subprocess
+        env = dict(os.environ, GATE_RUN_PRINT_FLAGS='1')
+        log = Path(logs) / 'gate-now.log'
+        out = subprocess.run(['zsh', str(ROOT / 'tools' / 'gate_run.sh'), 'HEAD', str(log), *args],
+                             cwd=repo, capture_output=True, text=True, env=env)
+        return out.returncode, out.stdout.strip(), (log.read_text() if log.exists() else '')
+
+    def test_scope_last_is_the_last_green_gate_s_commit_and_a_stranger_is_refused(self):
+        with tempfile.TemporaryDirectory() as repo, tempfile.TemporaryDirectory() as logs:
+            self.git(repo, 'init', '-q')
+            shas = []
+            for n in range(3):
+                self.git(repo, 'commit', '-q', '--allow-empty', '-m', f'c{n}')
+                shas.append(self.git(repo, 'rev-parse', 'HEAD'))
+            first, second, tip = shas
+            self.git(repo, 'checkout', '-q', '--orphan', 'other')
+            self.git(repo, 'commit', '-q', '--allow-empty', '-m', 'stranger')
+            stranger = self.git(repo, 'rev-parse', 'HEAD')
+            self.git(repo, 'checkout', '-q', '--detach', tip)
+            scoped = 'Booking gate scoped to 0000000: 12 timed tests left to the next whole gate\n'
+            # No green gate beside the log: refused, and the log says so.
+            code, _, text = self.run_gate(repo, logs, '--scope', 'last')
+            self.assertEqual(code, 91)
+            self.assertIn('gate exit 91 (--scope last: no green gate', text)
+            # The whole gate on `first`, a later scoped one on `second`, and
+            # the newest of all on a commit that is no ancestor of the tip.
+            (Path(logs) / 'gate-1.log').write_text(GREEN.format(sha=first, begun=100, second='', end='gate exit 0\n'))
+            (Path(logs) / 'gate-2.log').write_text(
+                GREEN.format(sha=second, begun=200, second=scoped, end='gate exit 0\n'))
+            (Path(logs) / 'gate-3.log').write_text(
+                GREEN.format(sha=stranger, begun=300, second='', end='gate exit 0\n'))
+            code, flags, _ = self.run_gate(repo, logs, '--scope', 'last', '--test-threads', '8')
+            self.assertEqual((code, flags), (0, f'--scope {second} --test-threads 8'))
+            # A green gate on the tip itself is not its own base.
+            (Path(logs) / 'gate-4.log').write_text(GREEN.format(sha=tip, begun=400, second='', end='gate exit 0\n'))
+            self.assertEqual(self.run_gate(repo, logs, '--scope', 'last')[1], f'--scope {second}')
+            # A named base passes through as its commit; a stranger and a
+            # name that is no commit are refused before any gate runs.
+            self.assertEqual(self.run_gate(repo, logs, '--scope', first[:9])[1], f'--scope {first}')
+            for bad in (stranger, 'nosuchref'):
+                code, _, text = self.run_gate(repo, logs, '--scope', bad)
+                self.assertEqual(code, 91, bad)
+                self.assertIn(f'gate exit 91 (--scope {bad} is no ancestor of {tip})', text)
+            # The whole gate takes no scope and passes through untouched.
+            self.assertEqual(self.run_gate(repo, logs)[:2], (0, ''))
+
+
 if __name__ == '__main__':
     unittest.main()

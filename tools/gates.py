@@ -56,7 +56,9 @@ def row(path):
     if begun is None:
         begun = getattr(st, 'st_birthtime', None)
     minutes = round((st.st_mtime - begun) / 60, 1) if begun and st.st_mtime >= begun else None
-    out = dict(name=path.name.removesuffix('.log'), path=str(path),
+    tree = re.match(r'Gate tree: .* at ([0-9a-f]{40})$', lines[0]) if lines else None
+    out = dict(name=path.name.removesuffix('.log'), path=str(path), sha=tree.group(1) if tree else None,
+               begun=begun or st.st_mtime, exit=None,
                started=datetime.datetime.fromtimestamp(begun or st.st_mtime).strftime('%H:%M'),
                ended=datetime.datetime.fromtimestamp(st.st_mtime).strftime('%H:%M'), minutes=minutes,
                scope='whole', steps=None, release_min=step_minutes.get('release'),
@@ -111,6 +113,9 @@ def row(path):
     # tests: gate-4524 and gate-4525 (2026-11-21) read `9 of 9 … green` off
     # them, stopped at 20.8 and 4.1 minutes.
     ended = last(r'^gate exit (\d+)$')
+    # Only `gate_run.sh`'s own last line: a log still being written has a
+    # fixture's `gate exit 0` in it and none at its end.
+    out['exit'] = ended if lines and lines[-1] == f'gate exit {ended}' else None
     if ended in ('130', '137', '143'):
         out['verdict'] = f'stopped (exit {ended})'
         out['steps'] = out['release_min'] = out['clock_min'] = None
@@ -158,11 +163,31 @@ def render(rows, totals):
     return '\n'.join(out) + '\n'
 
 
+def last_green(rows):
+    """The commits the green booking and whole gates ran on, newest gate
+    first: a scoped gate's base (`gate_run.sh … --scope last`). A gate is
+    one here when `gate_run.sh` named its commit on the log's first line,
+    its receipts read green and its last line is `gate exit 0`; a lane's
+    gate ran no corpus and is never one.
+
+    The pass of 2026-12-01 (DECISIONS 168 §5): the clause said "the tip
+    the last whole gate ran on", written when every third landing gated
+    whole. With the whole gate at the drain alone, that base is the pass's
+    for a whole tranche, every booking after the first rules landing read
+    the tranche's merges together, and seventeen of seventeen widened,
+    five client landings among them: 479.9 gate minutes against 294.9 for
+    the seventeen before, which scoped to the booking before."""
+    return [r['sha'] for r in sorted(rows, key=lambda r: -r['begun'])
+            if r['sha'] and r['exit'] == '0' and r['verdict'] == 'green' and r['scope'] != 'lane']
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('paths', nargs='*', help='gate logs, or a directory of gate-*.log')
     ap.add_argument('--since', help='keep only logs written after this one (a name or a path)')
     ap.add_argument('--json', action='store_true')
+    ap.add_argument('--last-green', action='store_true',
+                    help='print the commits the green booking and whole gates ran on, newest gate first')
     args = ap.parse_args(argv)
     paths = args.paths or [os.path.join(os.environ.get('CLAUDE_JOB_DIR', '.'), 'tmp')]
     logs = []
@@ -179,6 +204,10 @@ def main(argv=None):
         logs = [l for l in logs if l.stat().st_mtime > since.stat().st_mtime]
     logs.sort(key=lambda l: l.stat().st_mtime)
     table = rows(logs)
+    if args.last_green:
+        shas = last_green(table)
+        sys.stdout.write(''.join(s + '\n' for s in shas))
+        return 0 if shas else 1
     total = totals(table)
     if args.json:
         print(json.dumps(dict(rows=table, totals=total), indent=2))

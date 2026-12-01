@@ -1550,7 +1550,7 @@ garbage line
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             now = 1_000_000_000.0
-            for name, age_days in (('attrition-gate-old', 9), ('attrition-gate-edge', 1.9),
+            for name, age_days in (('attrition-gate-old', 9), ('attrition-gate-edge', 0.9),
                                    ('attrition-gate-new', 0.1), ('other-old', 9)):
                 (tmp/name/'isolated').mkdir(parents=True)
                 (tmp/name/'isolated/x.log').write_text('x')
@@ -1568,13 +1568,14 @@ garbage line
         # exports of the diff viewer's own acceptance test, 11 MB a release
         # run, 8.9 GiB, which nothing removed. Two days, and the exports go
         # by the same age.
-        self.assertEqual(gate.REPORT_KEEP_DAYS, 2)
+        # One day since the pass of 2026-12-01 (DECISIONS 168 §6).
+        self.assertEqual(gate.REPORT_KEEP_DAYS, 1)
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             now = 1_000_000_000.0
             exports = tmp/gate.FAILURES_DIR
             exports.mkdir()
-            for name, age_days in (('old.html', 3), ('new.html', 1), ('old.txt', 3)):
+            for name, age_days in (('old.html', 3), ('new.html', 0.5), ('old.txt', 3)):
                 (exports/name).write_text('x')
                 os.utime(exports/name, (now - age_days * 86400,) * 2)
             (exports/'kept-dir').mkdir()

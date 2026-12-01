@@ -1,10 +1,11 @@
-# Every rondata release test timed alone, 2026-11-30, tools/suite_timings.py (tree 4a156333).
+# Every rondata release test timed alone, 2026-12-01, tools/suite_timings.py (tree b0958b85).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 7,559 s over 2838 tests; --stale-only merged. Top 10 = 1685 s, top 30 = 2563, top 100 = 3257; 1188 tests under 1 s.
-# By module: held_out 1426 s / 214 tests, mapgen 687 s / 133 tests, sample 512 s / 50 tests, golden 363 s / 346 tests, audit 321 s / 124 tests.
+# Sum 7,817 s over 2856 tests; --stale-only merged. Top 10 = 1801 s, top 30 = 2769, top 100 = 3489; 1199 tests under 1 s.
+# By module: held_out 1646 s / 225 tests, mapgen 687 s / 133 tests, sample 512 s / 52 tests, golden 363 s / 346 tests, audit 321 s / 124 tests.
 287.17	diff::recording_orders::tests::the_orders_recordings_score_as_pinned
 216.02	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 211.47	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
+208.63	diff::held_out::tests::the_eighth_held_out_games_score_as_pinned
 199.71	diff::held_out::tests::the_held_out_games_score_as_pinned
 189.79	diff::held_out::tests::the_sixth_held_out_games_score_as_pinned
 148.69	diff::sample::tests::the_sample_s_lines_against_the_hook
@@ -22,6 +23,7 @@
 50.39	diff::sample::tests::the_sample_s_ranges_from_11501_to_19001_name_each_first_parting
 49.73	diff::coverage::every_key_the_dump_prints_is_read_or_pinned
 44.29	checksum::playback::tests::the_long_window_game_agrees_through_its_closing_state
+37.17	diff::mesa_game::tests::the_mesa_game_scores_as_pinned
 34.02	diff::sample::tests::the_sample_s_ranges_to_8000_name_each_first_parting
 31.00	diff::start_walk::recording::the_demand_s_game_is_whole_on_run1683
 26.54	diff::sample::tests::the_sample_s_ranges_to_3100_name_each_first_parting
@@ -609,6 +611,7 @@
 2.71	diff::held_out::tests::row_83_rebuilds_the_trade_road_before_choosing_the_caravan_death_animation
 2.70	diff::persian_medieval_pair::persian_medieval_pair_run1211_s_word_frame_is_widened_whole
 2.70	diff::british_enlightenment_pair::british_enlightenment_pair_first_parting
+2.69	diff::held_out::tests::row_58_s_army_walks_to_the_building_that_holds_its_target_s_number
 2.69	diff::roman_word::roman_word_first_parting
 2.69	diff::egyptian_industrial_pair::egyptian_industrial_pair_first_parting
 2.68	diff::lakota_medieval_pair::lakota_medieval_pair_run1235c_s_closing_frame_is_widened_whole
@@ -659,6 +662,7 @@
 2.57	diff::audit::russian_gunpowder_pair_corrections_change_nothing
 2.57	diff::inca_classical_pair::inca_classical_pair_run1260_s_closing_state
 2.57	diff::sample::tests::the_sample_s_unit_hotkey_matches_before_and_after_the_package
+2.56	diff::held_out::tests::the_eighth_held_out_eight_are_the_rows_the_rule_names_seated_and_kinded
 2.56	diff::held_out::tests::row_130_s_kremlin_spy_carries_unit_masks2_0x400_on_run1754_s_ranges
 2.56	diff::korean_medieval_pair::korean_medieval_pair_run1353_s_closing_window_is_widened_whole
 2.56	diff::world::tests::run240_s_world_at_17087_is_the_original_s
@@ -797,6 +801,7 @@
 2.26	diff::harness::tests::run88_s_window_is_east_indies_word_frame
 2.26	diff::checksum_lines::packets::mongol_enlightenment_pair_packets
 2.25	diff::sahara_toughest::tests::run470_great_sahara_at_toughest_closing_state
+2.24	diff::held_out::tests::row_58_s_abandoned_site_leaves_on_its_blow_on_run1903
 2.24	diff::lakota_medieval_pair::lakota_medieval_pair_run1204b_s_word_frame_is_widened_whole
 2.24	diff::japanese_ancient_pair::japanese_ancient_pair_run1252_s_closing_state
 2.24	diff::german_ancient_pair::german_ancient_pair_run1244b_s_closing_frame_is_widened_whole
@@ -1167,6 +1172,7 @@
 1.68	diff::bantu_medieval_pair::bantu_medieval_pair_first_parting
 1.68	diff::german_industrial_moderate_pair::german_industrial_moderate_pair_run1491_s_closing_state
 1.68	diff::held_out::tests::row_103_s_armored_scout_car_fires_from_its_turret_on_run1783_s_ranges
+1.68	diff::held_out::tests::row_38_s_citizen_0_19_is_set_down_where_theirs_is_on_run1918_s_ranges
 1.67	diff::held_out::tests::row_105_s_pushed_unit_stays_listed_by_the_slot_it_left_on_run1752_s_ranges
 1.67	diff::diplomacy_take::run1645_s_word_is_pinned_as_found
 1.67	diff::british_industrial_pair::british_industrial_pair_run1352_s_word_frame_is_widened_whole
@@ -1215,6 +1221,7 @@
 1.61	diff::german_industrial_pair::german_industrial_pair_the_long_s_stride_walks_back_from_4323
 1.61	diff::chinese_modern_pair::chinese_modern_pair_run1431_s_closing_state
 1.61	diff::held_out::tests::row_85_s_refresh_prunes_the_member_its_sort_unpointed_on_run1751_s_ranges
+1.60	diff::held_out::tests::row_78_s_round_on_3600_moves_the_citizen_that_took_number_0
 1.60	diff::held_out::tests::row_60_s_observation_post_lights_seen3_on_run1722_s_ranges
 1.60	diff::city::tests::run60_s_whole_curve_is_where_the_ai_s_timber_parts
 1.60	diff::harness::tests::run149_s_word_frame_is_widened_whole
@@ -2126,6 +2133,7 @@
 0.47	diff::japanese_industrial_pair::japanese_industrial_pair_a_japanese_barracks_unit_costs_less_by_the_tier
 0.47	diff::egyptian_information_pair::egyptian_information_pair_captures_say_their_lobby
 0.47	diff::sample::tests::the_sample_s_start_built_from_its_header
+0.47	diff::held_out::tests::the_kinded_rule_adds_one_kind_a_round_on_run53_s_start
 0.46	rules_section::tests::the_units_take_their_lobby
 0.46	artdata::tests::a_military_type_s_female_entry_is_no_piece_of_its
 0.46	diff::gunpowder_melee::gunpowder_melee_s_farms_stand_in_the_dump_s_order
@@ -2146,6 +2154,7 @@
 0.44	diff::american_modern_pair::american_modern_pair_an_american_airbase_pays_a_bomber_in_the_modern_age
 0.44	diff::spanish_modern_pair::spanish_modern_pair_captures_say_their_lobby
 0.44	diff::inca_classical_pair::inca_classical_pair_captures_say_their_lobby
+0.44	diff::sample::tests::the_sample_s_start_is_the_playback_s
 0.43	rules_section::tests::the_rules_bytes_from_the_install_are_counted
 0.43	recgame::tests::what_a_donor_lends_is_classed_across_the_recordings_on_disk
 0.43	diff::french_enlightenment_pair::french_enlightenment_pair_captures_say_their_lobby
@@ -2393,6 +2402,7 @@
 0.04	diff::held_out::tests::the_sixth_s_files_carry_the_declared_seats_team_and_orders
 0.04	pdb::tests::the_constants_layout_reads_from_the_install_s_pdb
 0.04	diff::recording_orders::tests::the_orders_declaration_is_the_twenty_seven_step_4_played
+0.04	diff::held_out::tests::the_eighth_s_files_carry_the_declared_seats_team_and_orders
 0.03	capture::archive::tests::excessive_expansion_is_bounded_and_wrong_logical_length_is_rejected
 0.03	ledger::tests::a_comparison_gated_on_both_sides_says_which_side_is_quiet
 0.03	diff::floors::tests::a_golden_widening_s_window_reaches_its_trace_s_end
@@ -2430,6 +2440,7 @@
 0.02	mapgen::tests::great_sahara_s_groups_parse_as_read
 0.02	diff::harness::trunk::tests::the_game_s_other_stand_up_rides_the_trunk_and_carries_its_own_fields
 0.02	artdata::tests::the_fog_ramp_is_the_tileset_s
+0.01	diff::mesa_game::tests::the_mesa_file_is_row_115_s_reclosed_on_24000
 0.01	diff::held_out::tests::the_second_held_out_line_reads_as_pinned
 0.01	diff::checksum_lines::packets::city_names::the_city_names_score_is_the_table
 0.01	artdata::tests::the_tileset_light_is_read
@@ -2757,6 +2768,13 @@
 0.01	diff::adler_solve::tests::a_record_added_moved_or_lost_is_named
 0.01	diff::sample::tests::the_sample_s_line_solved_on_a_frame
 0.01	diff::recording_orders::tests::the_orders_line_reads_as_pinned
+0.01	diff::adler_solve::tests::a_recording_s_line_solved_on_a_frame
+0.01	diff::sample::tests::the_mesa_game_folds_off_its_pin
+0.01	diff::held_out::tests::the_eighth_held_out_line_reads_as_pinned
+0.01	diff::mesa_game::tests::the_mesa_file_is_minted
+0.00	diff::held_out::tests::every_battery_has_its_seam_walk
+0.00	diff::mesa_game::tests::the_mesa_game_is_the_draws_battery_s_ninth_and_row_115_s_lobby
+0.00	diff::held_out::tests::the_eighth_s_files_are_minted
 0.00	diff::adler_solve::tests::the_joint_solve_places_the_record_whose_run_both_lines_carry
 0.00	diff::adler_solve::tests::a_word_across_its_byte_boundary_is_a_two_byte_fit
 0.00	diff::adler_solve::tests::a_perturbed_side_has_no_one_byte_fit

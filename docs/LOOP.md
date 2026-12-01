@@ -320,7 +320,7 @@ which is the authority (Loop 4051 and 4055 ruled closed by the pass of
 2026-11-14).
 
 **A session's booking gate is `zsh tools/gate_run.sh <sha> <log> [--scope
-<tip>]`, never the bare `release_gate.py`** (DECISIONS 135 §3): the script
+last]`, never the bare `release_gate.py`** (DECISIONS 135 §3): the script
 asks the rows, the backstop and the driver's depth, runs the gate in the
 gate tree and clears the disk after a green one, and `release_gate.py`
 refuses a session that goes round it. The tranche of 2026-11-15 ran 34
@@ -420,9 +420,12 @@ one it booked), **the spawn that refills the lane, cut off
 that commit** — `python3 tools/brief.py … > brief.md && [ -s brief.md ]
 && ccc spawn … - < brief.md`, because a brief the tool refused (exit 2,
 nothing on stdout) fed to `ccc spawn -` makes a promptless `draft` row
-that sits until a person looks (Loop 3434, entry 88) — the gate to a file — **`--scope <the tip the last whole
-gate ran on> --test-threads 8` on a merge, and the whole gate, no
-`--scope`, at the drain and at a pass** (DECISIONS 132 §5) — **`git push origin
+that sits until a person looks (Loop 3434, entry 88) — the gate to a file — **`--scope last --test-threads 8`
+on a merge, and the whole gate, no `--scope`, at the drain and at a pass** (DECISIONS 132 §5). **`last` is the
+commit the last green gate ran on, whole or scoped, which the runner reads off the logs beside its own; it
+refuses a base that is no ancestor, exit 91** (DECISIONS 168 §5: the clause named the last whole gate, a
+tranche of seventeen booking gates was scoped to the pass's commit, and every one ran every timed test, five
+client landings among them, 479.9 minutes against 294.9) — **`git push origin
 worktree-replan-pdb`, read back by `git rev-parse HEAD
 origin/worktree-replan-pdb`** — `ccc push <ref> --base` pushes the
 row's *base*, which for the integration row is `main` (parked 1742),
@@ -626,7 +629,10 @@ with `RON_LANE_WAIT=3600` and is served between a battery's takes; a
 lane state that reads held parks no take** (DECISIONS 167 §5: item 4884's
 takes held the lane seven hours, item 4887 waited and got it in two
 minutes, and five landings after it parked a unit's photograph on
-`held`). **A battery is spent when a row
+`held`). **A take with no recording holds lane 1 and waits for it**
+(DECISIONS 168 §6; parked 4903a: pool lane 2 starts another game from a
+lobby line, and four photographs were of it; a recording carries its
+own lobby and plays on either). **A battery is spent when a row
 of it has a leaf test, and `held_out::SPENT` then holds it**: a guard reads
 the tests' names, and the booking that lands a row's first leaf adds the
 battery and writes `Parity:` (151 §2: the fifth stood off the list for
@@ -677,7 +683,8 @@ dir>/rows.tsv` and the summary in its `acts.log` (DECISIONS 166 §6: three
 passes each wrote it in a job directory and lost it with the job), **and
 it reads the draws battery's measure** (`battery_measure`, an ignored
 test; DECISIONS 167 §3: its ninth game was read by no pass from the day
-it was taken):
+it was taken; a pin a landing moved turns it red there, exit 101, and
+the pass re-pins it with the move's reason, 168 §3):
 
 1. **The archives' compression, backgrounded** — `python3
    tools/archive_compress.py`, which splits, compresses one tree at a
@@ -736,7 +743,9 @@ the tree is removed, DECISIONS 151 §7).
    its leaves, a row that holds sums is solved first (`tools/adler_solve.py`:
    the line's two sums against our bytes name a one-byte change, a moved
    record or none; DECISIONS 167 §6) and prints the one take its parted lines
-   ask for when the solve fits nothing, **and the pass takes it**, one game at a time behind the
+   ask for when the solve fits nothing, **and the pass takes it, after act 10's
+   walk has been read for that row** (168 §11: row 98's take confirmed a
+   leaf the seam walk had named on its first parting), one game at a time behind the
    compressor, each waited on and filed (DECISIONS 160 §4: the game lane
    stands idle through a pass, and a row that opened on its take cost a
    lane a quarter of an hour of game before its first reading), **with
@@ -783,7 +792,9 @@ the tree is removed, DECISIONS 151 §7).
    every seam hook each held-out walk enters, marked against the walk's
    first parting, and `python3 tools/seam_table.py <the pass's
    directory>` lists the hooks an open row enters and no whole row does,
-   nearest its parting first. A hook marked `=` or `<` on a parted row that no
+   nearest its parting first (every battery is walked, and a guard reads the
+   file for it: the eighth had no walk and the table read "0 open" over three
+   open rows, 168 §11). A hook marked `=` or `<` on a parted row that no
    whole row also enters is pasted into that row's item with the
    note's own sentence, **and a hook marked `=` whatever the whole
    rows enter** (DECISIONS 155 §9: the seventh's row 88, a hook one

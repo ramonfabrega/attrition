@@ -22,6 +22,33 @@ sha="$1"; log="$2"; shift 2
 # gated the last landing again). Resolved here, before any `cd`.
 sha="$(git rev-parse --verify --quiet "$sha^{commit}")" || { echo "gate exit 96 (no commit $1 in $PWD)" > "$log"; exit 96; }
 case "$log" in /*) ;; *) log="$PWD/$log" ;; esac
+# **`--scope last` is the commit the last green gate ran on** (the pass of
+# 2026-12-01, DECISIONS 168 §5), read off the logs beside this one
+# (`tools/gates.py --last-green`): the newest green booking or whole gate
+# whose commit is an ancestor of this one. The tests a scoped gate leaves
+# cannot have moved since that gate, by the path rule every gate reads, so
+# a merge is read against the gate before it and not against the whole
+# tranche. And a base that is no ancestor of the commit is refused, exit
+# 91, whoever named it: the gate read such a base as "not a ref here, so
+# nothing widened" and left every timed test.
+typeset -a flags; flags=("$@")
+for ((i = 1; i < ${#flags}; i++)); do
+  [ "${flags[$i]}" = "--scope" ] || continue
+  base="${flags[$((i + 1))]}"
+  if [ "$base" = "last" ]; then
+    base=""
+    for c in $(python3 "$(dirname "$0")/gates.py" "$(dirname "$log")" --last-green 2>/dev/null); do
+      [ "$c" != "$sha" ] && git merge-base --is-ancestor "$c" "$sha" 2>/dev/null && { base="$c"; break; }
+    done
+    [ -n "$base" ] || { echo "gate exit 91 (--scope last: no green gate beside $log ran on an ancestor of $sha; gate whole)" > "$log"; exit 91; }
+  fi
+  base="$(git rev-parse --verify --quiet "$base^{commit}")" && git merge-base --is-ancestor "$base" "$sha" 2>/dev/null \
+    || { echo "gate exit 91 (--scope ${flags[$((i + 1))]} is no ancestor of $sha)" > "$log"; exit 91; }
+  flags[$((i + 1))]="$base"
+done
+set -- "${flags[@]}"
+# The tools' own test of the lines above (`tools/explore/test_gates.py`).
+[ -n "${GATE_RUN_PRINT_FLAGS:-}" ] && { print -r -- "$@"; exit 0; }
 common="$(cd "$(dirname "$0")" && cd "$(git rev-parse --git-common-dir)" && pwd)" || exit 98
 root="$(dirname "$common")"
 install="${RON_INSTALL:-$root/game}"

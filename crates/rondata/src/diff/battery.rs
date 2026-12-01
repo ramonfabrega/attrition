@@ -929,8 +929,14 @@ pub(crate) const BATTERY: &[Lobby] = &[
         // ours 6 draws, theirs 7, at index 0 ours `Guy::set_anim+0x97a <
         // Guy::inc_time+0x271`, theirs `Guy::set_anim+0x97a <
         // Unit::move_step+0x823`. Parked (3943a), never fixed.
-        count: 15754,
-        sequence: 15754,
+        // The pass of 2026-12-01 (DECISIONS 168 §3): 15754 -> 24000 on
+        // both, the game's length. Not generalisation: items 4912 and 4916
+        // read their two leaves off this lobby's own take on state
+        // (run1915, `diff::mesa_game`), a cliff-fed Mine's tile pick and a
+        // decoy's close, and the draws came whole with the twelve lines.
+        // The game is spent as a held-out one from item 4905.
+        count: 24000,
+        sequence: 24000,
     },
 ];
 

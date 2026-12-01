@@ -125,7 +125,7 @@ pub fn compare_lobby(a: &Lobby, b: LobbyRef<'_, '_>) -> Vec<String> {
 pub(in crate::diff) mod tests {
     use super::super::*;
     use super::*;
-    use crate::diff::held_out::{Battery, SPENT};
+    use crate::diff::held_out::{Battery, SPENT, Score};
     use crate::testenv::install;
 
     /// The sample, under the install's `external-recgames/` (the one `.rcx`
@@ -1228,14 +1228,63 @@ pub(in crate::diff) mod tests {
         })
     }
 
+    /// Whether a declared game's pin reads whole now: its moved column,
+    /// else its found one, with no first parting and every line agreeing
+    /// on every state. `None` is a game declared and not yet played.
+    fn pin_whole(found: Option<Score>, moved: Option<Score>) -> bool {
+        moved
+            .or(found)
+            .is_some_and(|s| s.first.is_empty() && s.agreed == [s.states; 12])
+    }
+
+    /// **The Mesa game is in the declared set** (the pass of 2026-12-01,
+    /// DECISIONS 168 §3; entry 167 §3 ruled the fold at its first leaf).
+    /// The draws battery's ninth game, declared before any file
+    /// (`mesa_game::MESA`), pinned as found at 3 of 12 lines and read by
+    /// three landings (items 4905, 4912, 4916): `(whole, of)`, off
+    /// [`mesa_game::MESA_MOVED`] and never a literal here.
+    fn mesa_count() -> (usize, usize) {
+        use crate::diff::mesa_game::{MESA_FOUND, MESA_MOVED};
+        (usize::from(pin_whole(MESA_FOUND, MESA_MOVED)), 1)
+    }
+
     /// `(whole, of)` for the headline over `spent` (DECISIONS 150 §1): the
-    /// six, the sample, and [`held_out_count`].
+    /// six, the sample, the Mesa game ([`mesa_count`]) and
+    /// [`held_out_count`].
     fn parity_count(spent: &[&Battery]) -> (usize, usize) {
         let (w, of) = held_out_count(spent);
+        let (mesa, mesa_of) = mesa_count();
         (
-            PARITY_OTHERS_WHOLE + usize::from(sample_whole()) + w,
-            PARITY_OTHERS_WHOLE + 1 + of,
+            PARITY_OTHERS_WHOLE + usize::from(sample_whole()) + mesa + w,
+            PARITY_OTHERS_WHOLE + 1 + mesa_of + of,
         )
+    }
+
+    /// **A parted pin folds as a game that is not whole** (the pass of
+    /// 2026-12-01): the Mesa game's pin as found, units and builds parting
+    /// on 13232, counts one game and none whole; its moved column counts
+    /// it whole; an unplayed declaration counts none whole. So the
+    /// headline's count moves with the pin and a regression on it is a
+    /// game lost. Seen red with `pin_whole` answering `true`.
+    #[test]
+    fn the_mesa_game_folds_off_its_pin() {
+        use crate::diff::mesa_game::{MESA_FOUND, MESA_MOVED};
+        assert!(!pin_whole(MESA_FOUND, None), "as found it parts on 13232");
+        assert!(!pin_whole(None, None), "a game not played is not whole");
+        assert_eq!(
+            mesa_count(),
+            (usize::from(pin_whole(MESA_FOUND, MESA_MOVED)), 1),
+            "one game, whole by its pin"
+        );
+        let (w, of) = parity_count(&[]);
+        assert_eq!(
+            (w, of),
+            (
+                PARITY_OTHERS_WHOLE + usize::from(sample_whole()) + mesa_count().0,
+                PARITY_OTHERS_WHOLE + 2
+            ),
+            "the six, the sample and the Mesa game"
+        );
     }
 
     /// **The fold counts each spent battery's whole rows, and nothing
@@ -1247,8 +1296,8 @@ pub(in crate::diff) mod tests {
     #[test]
     fn the_fold_counts_the_spent_batteries_whole_rows() {
         let base = (
-            PARITY_OTHERS_WHOLE + usize::from(sample_whole()),
-            PARITY_OTHERS_WHOLE + 1,
+            PARITY_OTHERS_WHOLE + usize::from(sample_whole()) + mesa_count().0,
+            PARITY_OTHERS_WHOLE + 1 + mesa_count().1,
         );
         let pinned: usize = SPENT.iter().map(|b| b.line.0).sum();
         let rows: usize = SPENT.iter().map(|b| b.scores.len()).sum();

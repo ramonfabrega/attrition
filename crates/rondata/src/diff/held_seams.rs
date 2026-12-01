@@ -26,7 +26,7 @@
 //! where the units line parts on `order.type` 3 against 1.
 
 use crate::diff::held_out::tests::paths;
-use crate::diff::held_out::{Battery, FIFTH, FIRST, FOURTH, SECOND, SEVENTH, SIXTH, THIRD};
+use crate::diff::held_out::{Battery, EIGHTH, FIFTH, FIRST, FOURTH, SECOND, SEVENTH, SIXTH, THIRD};
 
 /// `launch_point`'s fallback, the one seam counted at run time before this
 /// item (items 4559, 4574): every key the held-out walks fired from the
@@ -231,7 +231,12 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// landings moved row 88's first parting to 6125 and its walk past it no
 /// longer fires the two rounds. The fallback fires in no walk of the 56,
 /// and the table lists no hook an open row enters alone.
-const FALLBACK: [(&str, &[(usize, u64)]); 7] = [
+/// **The eighth joined at the pass of 2026-12-01** (DECISIONS 168 §11),
+/// as found on `b0958b853`'s rules: rows 58, 78 and 98 fire 128, 21 and
+/// 1,656 such rounds, row 98's first on 3052, the state its ammo line
+/// first parts on, and row 78's on 3892, the state after its first
+/// parting. The keys are item 4925's (`docs/RECGAME.md` §17.4).
+const FALLBACK: [(&str, &[(usize, u64)]); 8] = [
     ("first", &[]),
     ("second", &[]),
     ("third", &[]),
@@ -239,6 +244,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 7] = [
     ("fifth", &[]),
     ("sixth", &[]),
     ("seventh", &[]),
+    ("eighth", &[(58, 128), (78, 21), (98, 1656)]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {
@@ -299,5 +305,18 @@ fn the_sixth_held_out_walks_list_the_seams_they_enter() {
 fn the_seventh_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&SEVENTH, "seventh") {
         fallback_as_pinned("seventh", &w);
+    }
+}
+
+/// The eighth joined at the pass of 2026-12-01 (DECISIONS 168 §11): item
+/// 4886 pinned it as found, a tranche worked its rows, and the pass's seam
+/// table read "56 walks, 0 open" with three of its rows open. It is the
+/// second battery a declaration left out of this file, so a guard that no
+/// feature gates now reads the file
+/// (`held_out::tests::every_battery_has_its_seam_walk`).
+#[test]
+fn the_eighth_held_out_walks_list_the_seams_they_enter() {
+    if let Some(w) = count_battery(&EIGHTH, "eighth") {
+        fallback_as_pinned("eighth", &w);
     }
 }

@@ -2845,7 +2845,27 @@ Now 6 of 12 lines whole, against 1. The first parting moves 3601 → 3759 (world
 `row_78_s_round_on_3600_moves_the_citizen_that_took_number_0`. *Not established*: whether a dead target number that
 no unit has taken since should resolve to nothing. Ours still hands it the dead unit.
 
-### 17.4 Row 98
+## 17.4 Row 98, and the launch table's keys (the eighth)
+
+**The seam walk names the leaf** (the pass of 2026-12-01; DECISIONS 168 §11; item 4925). `held_seams` had no walk of
+the eighth. With one, row 98 enters `sim::data::launch::fallback` first on 3052, the state its ammo line first parts
+on, and 1,656 times to its end. The pass's take (run1921, every parted line's ranges to 12,000) prints the state: ammo
+records 0 and 4, two rounds of one volley, leave ours' figure's square, `launch_x`, `launch_y` (21647, 16870) on
+both, where theirs leave (21713, 16919) and (21574, 16838); `sz` ours 1548 against 1519.
+
+**The keys the three open rows ask of the table** (a print at the hook, run once on the eighth's score test and
+reverted; `pass-1201/probe-eighth.log`), `gpiece`, `anim`, `starttime`, `node`:
+
+| row | hook | keys | rounds | first state, against the row's first parting |
+|---|---|---|---|---|
+| 98 | `launch::fallback` | gpiece 241, anim 12, starts 1, 3, 7, 11, 14, 18, 22 and 26, nodes 0 and 1: sixteen | 1,656 | 3052, on it |
+| 58 | `launch::fallback` | gpiece 15, anims 10 to 13, start 1, node −1: four | 128 | 3806, 3,002 before it |
+| 78 | `launch::fallback` | gpiece 214, anims 10 to 13, start 2, node 2: four | 21 | 3892, one after it |
+| 78 | `pivot::offset_at_unpinned` | piece 214, node 4 | 492 | 3891, on it |
+
+*Diff-backed*: row 98's two ranges on 3052. *Read, not diffed*: that the fallback is what parts rows 58 and 78's
+later lines, and that piece 214's missing pivot node is row 78's `des_turret_angles[0]` (§17.3's next word, item
+4922). The eighth's `held_seams::FALLBACK` row pins the three counts as found.
 
 ## 17.5 Row 138 (the eighth)
 

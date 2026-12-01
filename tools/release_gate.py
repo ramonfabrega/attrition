@@ -597,7 +597,11 @@ def sim_source_moved(touched):
 # day since 2026-11-14. **And the diff viewer's exports go by the same age**
 # (`rondata::debug_view::failure_path`'s directory): 851 stood, 8.9 GiB,
 # 11 MB from its acceptance test on every release run since 2026-11-11.
-REPORT_KEEP_DAYS = 2
+# **One day since the pass of 2026-12-01** (DECISIONS 168 §6): two tranches
+# a day since 2026-11-28, a pass within hours of each, and two days of them
+# stood at 11 GB the drain cleared by hand (43 directories, 2.5 GiB, the
+# hour after).
+REPORT_KEEP_DAYS = 1
 REPORT_PREFIX = 'attrition-gate-'
 FAILURES_DIR = 'attrition-diff-failures'
 
@@ -1877,8 +1881,8 @@ def main():
                         help='with --lane: the item; the gate refuses a tree with no '
                              'docs/journal/*-item-N.md (parked 1699)')
     parser.add_argument('--scope', metavar='REF',
-                        help='the booking gate\'s: the tip the last whole gate ran on; the timed tests run only '
-                             'when a merge since it can move a pin (every third landing takes no --scope)')
+                        help='the booking gate\'s: the commit the last green gate ran on (`gate_run.sh … --scope '
+                             'last` resolves it); the timed tests run only when a merge since it can move a pin')
     parser.add_argument('--shadow-from', type=Path, metavar='REPORT',
                         help='measure an ages-test reuse prediction during a required-fixture scoped gate')
     parser.add_argument('--base', default='worktree-replan-pdb', metavar='REF',

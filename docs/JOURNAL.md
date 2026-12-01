@@ -23313,3 +23313,56 @@ read as the game. Four units together still put plain text over the
 minimap.
 
 **DECISIONS 167.** `docs/audit/2026-11-30-fable-pass-whole.md`.
+
+## 2026-12-01 — the pass: three of eight, and a gate that read the whole tranche every time (Fable 5.2, steering)
+
+The eighth battery is the number the pass before asked for. It came
+three games of eight whole on its first score. The fifth, the sixth and
+the seventh each came one. The tranche then worked it to five, and every
+leaf it read was a rule of its own: a computer's abandoned building site
+that the original disbands when a blow takes it past half, an army whose
+target is a number and not a building, a siege test that reads a field
+the type record names something else.
+
+Three of eight is better and it is not done. Inside the first six
+thousand frames the eighth agrees with the original no further than the
+seventh did, 84 % against 85; the gain is all in the back half. The
+record before this one told Ramon how the pass would read the number,
+and by that reading parity keeps its seats. So the three rules seats
+stay on the eighth's open rows, each on a field the pass printed off the
+disk before seating it, and the ninth is declared behind them exactly as
+the eighth was, so that its first score reads beside this one. What the
+headline is stays his.
+
+The cliffs game came whole, all 24,000 frames, in two builds. The
+handoff asked whether it counts. Entry 167 had already said when: at the
+first leaf a lane read off it. It counts, off its pin. And the old
+measure of the same lobby by draws, which had stood on 15754 for three
+weeks, went red in the pass's script because it now reads 24000. That
+red is what the script was given the measure for. It is not a game
+nobody read any more, and the record says so.
+
+The slow part of the tranche was a clause. A booking gate skips the
+tests a merge cannot move, measured from a base. The clause named the
+base as the last whole gate, which was two landings back when it was
+written and is a whole tranche back now. Every booking gate of this
+tranche named the pass's own commit, so from the first rules landing on
+each one ran everything, the client's five among them. The tranche
+before had read the clause the other way and ran in two thirds of the
+gate time. The base is the last green gate now, the runner finds it
+itself, and it refuses a base that is not an ancestor, which it used to
+take as leave to skip everything.
+
+Two things were found the way the eighth itself was found a pass ago,
+by reading what a script said beside what was true. The seam table read
+"0 open" with three rows open: the eighth had been declared without a
+walk in a file no gate builds, as the seventh once was. A guard reads
+that file's text now. And nobody has counted how much of what the
+batteries' human orders takes effect. One kind surely bites: the rally
+it sets is what parted row 38. But three rows came whole, and two sides
+that both ignore an order agree. The ninth carries a measure of it.
+
+The window is better where it was booked and worse where nobody had
+looked. Selecting the Library lays thirty text boxes over everything.
+
+**DECISIONS 168.** `docs/audit/2026-12-01-fable-pass-eighth.md`.

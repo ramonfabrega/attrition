@@ -123,6 +123,19 @@ class ThePool(unittest.TestCase):
         self.assertRegex(self.log(1), r' take 1 \d+ pool\n.* release 1 \d+\n')
         self.assertRegex(self.log(2), r' take 2 \d+ pool\n.* release 2 \d+\n')
 
+    def test_a_take_with_no_recording_holds_lane_1_or_waits(self):
+        # Parked 4903a (the pass of 2026-12-01): pool lane 2 started
+        # another game from run1814b's staged line, and four photographs
+        # were of it. A lobby line plays on the reference lane alone.
+        with runner.pool_lane(0, reference_only=True) as a:
+            self.assertEqual(a['lane'], '1')
+            with self.assertRaisesRegex(BlockingIOError, 'lane 1 is held'):
+                with runner.pool_lane(0, reference_only=True, build=lambda n: self.fail(f'grew lane {n}')):
+                    pass
+            # A recording carries its lobby and takes the next lane.
+            with runner.pool_lane(0) as b:
+                self.assertEqual(b['lane'], '2')
+
     def test_an_unadmitted_lane_is_never_taken(self):
         (self.root / 'ron-capture-lane-2/admitted').unlink()
         (self.root / 'ron-capture-lane-2/admission-failed').write_text('a test\n')

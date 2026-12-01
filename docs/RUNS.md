@@ -43526,3 +43526,31 @@ before it, 25 after the game and 37 after filing.
 **What it holds**: `row_58_s_army_walks_to_the_building_that_holds_its_target_s_number` reads run1903's file, and
 this take's ranges booked it. The next parting, 6808 (builds), is inside this record.
 
+## run1921 — parity held out, eighth battery, row 98's file with every parted line's ranges, to its last state 12,000 (2026-12-01, the pass, `steer`)
+
+`docs/RECGAME.md` §17.4; DECISIONS 168 §11. **What the disk could not answer**: run1905 holds sums only, row 98 reads
+1 of 12 lines whole as found, and the solve fits nothing on its ammo line (`docs/LOOP.md`, the pass's ninth act: a
+row that holds sums at a pass is taken by the pass). The take is run1905's line with the arguments its score printed
+(`--end-frame 12000 --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xffbu`, every line but
+walls): `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh
+~/ron-golden/run1921 --recording ~/ron-golden/recordings/item4886-row098-12000.rcx --end-frame 12000
+--allow-early-end --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def
+RON_RANGES --tracer-def RNG_MASK=0xffbu --timeout 3600 --stall-seconds 120`, waited on with `waitrun.sh` in the
+background, behind the archives' compressor. `df -g ~` read 72 GB free before it, 58 after the game and 69 after
+filing.
+- **The run**: pool lane 1, launched 02:08:18 −05:00, exited 02:35:04, exit 0, `success`, one page fault five
+  seconds in and one relaunch. 12,001 frames, `last_frame` 12000, not ended early, map 14, seed 12345 observed,
+  tribes 4, 7 and 11; the recording is run1905's (`2aad355e…`).
+- **The record**: `~/ron-golden/run1921/map-14/rontrace.ranges`, 13,882,087,868 bytes in 13 pieces, SHA-256
+  `9c62c57587978a22fc829c424d9e24e23d74067ba29b132c9364e362819b2875`, 12.94 GiB on disk before filing and 1.59
+  after; `rontrace.log`, 853,812,640 bytes, SHA-256
+  `eeac9f08260f08b8300369d8ff0d3fd9a1a8b3e1aad85aeedda414966f7b644b`.
+- **Scored** (`score_recording … ~/ron-golden/run1921/map-14`, on `b0958b853`'s rules): first differing state 3052
+  (ammo), every line's first parting as run1905's sums. Units 3106, record 27, `damage` ours 4 against 5 and
+  `damage_frac` 8 against 5; leaders 3106; guys 3244, record 21, `guy_flags` 16 against 48.
+- **Printed** (`print_ranges … 3050 3052`): 2 ranges differ, both on 3052. Ammo records 0 and 4, two rounds of one
+  volley: `launch_x`, `launch_y` ours (21647, 16870) on both, theirs (21713, 16919) and (21574, 16838); `sz` ours
+  1548 against 1519; `angle`, `v1z` and `dx` follow.
+- Filed with `filerun.py run1921 heldout8-row098-ranges-12000`.
+
+**What it holds**: no test reads it yet; item 4925 opens on it.

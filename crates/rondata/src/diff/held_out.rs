@@ -16522,6 +16522,34 @@ pub(crate) mod tests {
         "tenth",
     ];
 
+    /// **Every battery has its seam walk** (the pass of 2026-12-01,
+    /// DECISIONS 168 §11). `held_seams` is compiled under a feature no gate
+    /// builds, so a battery declared without a walk there was missed by
+    /// nothing: the seventh stood out for a pass, and the eighth for a
+    /// tranche in which the pass's table read "0 open" over three open
+    /// rows. This reads the file's text, which no feature hides: each
+    /// battery of [`BATTERIES`] is walked by its own test and has its row
+    /// in the fallback's pins. Seen red with the eighth's test removed.
+    #[test]
+    fn every_battery_has_its_seam_walk() {
+        let src = include_str!("held_seams.rs");
+        for (k, b) in BATTERIES.iter().enumerate() {
+            let ordinal = ORDINALS[k];
+            let walked = format!("count_battery(&{}, \"{ordinal}\")", ordinal.to_uppercase());
+            assert!(
+                src.contains(&walked),
+                "{}: `diff/held_seams.rs` has no test that walks it (`{walked}`); the pass's seam \
+                 table would not list its open rows",
+                b.label
+            );
+            assert!(
+                src.contains(&format!("(\"{ordinal}\", &[")),
+                "{}: `held_seams::FALLBACK` has no row for it",
+                b.label
+            );
+        }
+    }
+
     /// The rows whole in the newest battery at which the next is taken
     /// (`docs/LOOP.md`, "The lanes"; DECISIONS 151 §6, 153 §6, 155 §2).
     const SUCCESSOR_AT: usize = 4;

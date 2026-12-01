@@ -73,26 +73,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **save and replay** | a game saved as seed plus orders, replayable here and written back into the original's recorded-game container | a saved game replays to the same hash; the original replays one of ours | the diff suite; the original on the capture lane | **step 3 stands** (`Recording:`): every recording on disk round-trips, and the original plays our order-free file for 24,000 of 24,000 frames (4058, run1560) |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-11-26, are in their records under `docs/audit/` and in entries 152 to 159.
-
-**At the pass of 2026-11-27** (entry 160): **checksum** — parity 52 of 63, unmoved; the sample as it stood; parity held out 8, 8, 8, 8,
-6, 4 and 4 of 8 now; thirteen row landings bought 2,945 states (rows 53, 88, 133 and 83 to 5275, 4568, 4059 and 4007), 433 of them on a
-row other than the landing's own, and the eleven open games stand 50,335 states short; the range printer a landing carried from the
-landing before is a kept example, an ammo leaf is named, a row's pin is written by a tool and a pass re-pins the drift; the pass took the
-whole takes of the four rows that held sums (run1848 to run1851) and no item opens on a take; the fifth's row 83 and the seventh's row 48
-part on one word and take one seat (item 4759) beside rows 133 and 93 (items 4758, 4733); the launch fallback fires in no walk; the
-packets' lines 960 of 1,053; **orders** — whole by its counters; **renderer** — the top boxes and the selected panel drawn on run1814b
-(items 4737 to 4754), the still reading as the photograph across the HUD; the client's seat takes the military tally, then the two
-buttons (items 4761, 4760).
-
-**At the pass of 2026-11-27, second** (entry 161): **checksum** — parity 53 of 63, the seventh's row 8 whole on item 4770; the sample as
-it stood; parity held out 8, 8, 8, 8, 6, 4 and 5 of 8 now; twelve row landings bought 4,177 states (rows 83, 93 and 133 to 4698, 4812 and
-4583), 2,438 of them on a row other than the landing's own, and the ten open games stand 46,158 states short; a row a lane's rule moved
-is the lane's to pin and a refusal holds no seat; the leaves read against each other name two words, an ammo round's land point on rows
-83, 93 and 53 (item 4779, a parity seat's) and a first sight on rows 108 and 13 (item 4616); the launch fallback fires once, on row 93,
-3,934 states past its first parting; the packets' lines 960 of 1,053; **orders** — whole by its counters; **renderer** — the tally, the
-two buttons and the hoist drawn on run1814b (items 4761 to 4768), the capital's ring at 481 pieces (items 4722 to 4774); the client's
-seat takes the ring's clear order, then the start from the install alone (items 4776, 4780).
+Earlier passes' paragraphs, 2026-11-22 to 2026-11-27, are in their records under `docs/audit/` and in entries 152 to 161.
 
 **At the pass of 2026-11-28** (entry 162): **checksum** — parity 57 of 63, the fifth's rows 83 and 43, the seventh's row 108 and the
 sixth's row 13 whole (items 4784, 4571, 4616) and the fifth battery closed; the sample as it stood; parity held out 8, 8, 8, 8, 8, 5 and
@@ -156,6 +137,18 @@ nine left); a row that holds sums opens on the Adler solve; **orders** — the f
 leaf, a group's `form` (item 4904); **renderer** — a Citizen's and the Scout's selections read as the game on the binary's still
 (items 4887 to 4901: the bar's cells for 67 of 67 land units), a group's still lays the plain HUD over the minimap, and the client's
 seat takes it, a unit's photograph first (item 4903).
+
+**At the pass of 2026-12-01** (entry 168): **checksum** — parity 69 of 72: the eighth battery came 3 of 8 whole as found, 42 of 96
+lines and 72 % by reach, where the fifth, sixth and seventh each came 1 of 8, and reads 5 of 8 (rows 138 and 38 whole, items 4919, 4921);
+seven row landings bought 6,277 states; the Mesa game, 24,000 frames, came whole in two builds and is counted (items 4905 to 4916), and
+the draws battery's ninth reads 24000 of 24,000 with it, spent; the packets' lines whole, 1,053 of 1,053 (item 4907); rows 78, 58 and 98
+keep the three rules seats, each on a leaf the pass printed (items 4922, 4924, 4925), and the ninth is declared as the eighth behind them
+with a measure of which order kinds take effect (item 4923); what the headline is after it is Ramon's, asked with the pass's
+recommendation, parity until a battery reads six of eight as found; **orders** — the files whole on state, 27 of 27 (item 4906);
+**renderer** — a group's panel, the Camp's boxes off, the spell cell and the figure line (items 4903 to 4913); the pass drew six buildings
+more: the Library lays thirty plain boxes across the HUD, and the client's seat takes its page, its photograph first (item 4926); **the
+loop** — a booking gate's scope is the commit the last green gate ran on (`--scope last`), after a tranche whose seventeen booking gates
+each ran every timed test.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

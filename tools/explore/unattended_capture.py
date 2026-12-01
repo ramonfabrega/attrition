@@ -1250,9 +1250,17 @@ def build_lane(n):
 
 
 @contextmanager
-def pool_lane(wait_seconds=3600, poll=5, build=build_lane):
+def pool_lane(wait_seconds=3600, poll=5, build=build_lane, reference_only=False):
     """The first free lane of the pool, held as `capture_lane` holds one
     (item 1569; parked 1139). No caller names a lane.
+
+    `reference_only` keeps the take to lane 1 (the pass of 2026-12-01,
+    DECISIONS 168 §6; parked 4903a): a take with no recording starts its
+    game from the lane's own profile, and lane 2's started another one on
+    the same staged line (difficulty 5 for 0, the Enlightenment for the
+    Ancient age on 3294; run1893 and run1900 against run1899 and run1913).
+    A recording carries its own lobby. Which file the runner leaves
+    unstaged is not read; until it is, such a take waits for lane 1.
 
     Under one pool `flock` — so two runners never choose one lane — each
     admitted lane is tried in order: its profile's `flock`, then its lane
@@ -1272,7 +1280,7 @@ def pool_lane(wait_seconds=3600, poll=5, build=build_lane):
         with pool_lock.open('a') as pool:
             fcntl.flock(pool, fcntl.LOCK_EX)
             grow = None
-            for n in range(1, first['max'] + 1):
+            for n in ((1,) if reference_only else range(1, first['max'] + 1)):
                 paths = lane_paths(lane_env(n))
                 if not paths['profile'].is_dir() or not admitted(paths):
                     if grow is None and n not in tried and not (paths['home']/'admission-failed').exists():
@@ -1298,8 +1306,10 @@ def pool_lane(wait_seconds=3600, poll=5, build=build_lane):
         if held is None:
             waited = time.monotonic() - started
             if waited >= wait_seconds:
-                raise BlockingIOError(f'every lane of the pool is held ({first["max"]}, RON_LANES_MAX) '
-                                      f'and none freed in {wait_seconds} s')
+                raise BlockingIOError(
+                    (f'lane 1 is held, a take with no recording plays on no other (parked 4903a), '
+                     if reference_only else f'every lane of the pool is held ({first["max"]}, RON_LANES_MAX) ')
+                    + f'and none freed in {wait_seconds} s')
             time.sleep(poll)
     paths, handle = held
     waited = time.monotonic() - started
@@ -1563,7 +1573,7 @@ def main():
         # Loop 3334: refused before a lane is taken or a profile staged.
         if (why := refused_launch_context(launchd_manager())):
             ap.error(why)
-        with pool_lane(args.lane_wait) as paths, holding(paths):
+        with pool_lane(args.lane_wait, reference_only=args.recording is None) as paths, holding(paths):
             args.install,args.profile=paths['install'].resolve(),paths['profile'].resolve()
             print(f"lane: {paths['lane']} ({paths['prefix']}), from the pool",flush=True)
             require_closed()

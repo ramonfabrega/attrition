@@ -184,7 +184,8 @@ is append-only and amended in place, as it always was.
 - 164 extended by 165 — The pass of 2026-11-29: seventeen row landings bought 3,759 states and one game came whole (58 of 63, the seventh's row 48 in two landings on the order entry 163 built; row 133's seat ended on a first act); a first parting is not a game's distance: rows 53 and 93 part on one leaf each and then agree to 10758 and 10819, so the five open games disagree on 14,239 states by their worst line where the first partings say 19,380; rows 133, 93 and 53, each between a tenth and a seventh from whole, take three seats (items 4823, 4843, 4842) and the sample waits for the first a row frees (4841); the pass drew the binary's still with a selection and the draw a person gets has the debug lines and the plain HUD's text boxes over the art and no fog, where the rows score a third composition, so the client's seat takes the window's own frame (item 4844); `disk.py --lanes` clears a merged lane's `target/` before the booking gate; the ledger stands at 19 open
 - 165 extended by 166 — The pass of 2026-11-29, second: twenty row landings bought 10,098 states and two games (60 of 63, the sixth's rows 53 and 133 on the seats entry 164 gave them); the three open games stand 9,282 states short, row 93 one byte from whole, and each takes a seat (items 4861, 4862, 4863); the readings' ledger had held the Versailles term ratified while a lane spent a first act and a landing reading it again, so `tools/ledger.py` lists the open rows by function, the brief carries them and a test holds the count (18 open); three terms of `get_cost` took five landings, so a function two landings have each built a term of is listed whole (item 4865), and a freed seat with no row waiting takes the ledger, a family an item, amending entry 162 §4; the client's seat takes the plain boxes' own predicates and then the clock's named fall (items 4864, 4866)
 - 166 extended by 167 — The pass of 2026-11-30: twelve row landings bought 7,013 states and one game (61 of 63, the sixth's row 93 in two landings, the sixth closed); the two open games stand 2,270 states short, row 88 nine of them on one byte, and each keeps its seat (items 4882, 4881); the readings' ledger went empty in five landings that moved no game, its three markers settled at an address, by a scan a test holds and by a groups line; step 4's order files were proved by draws and never scored on the twelve lines, and the one the pass took (run1860, the unqueue's) parts on units 6705 of 7,001, so the ledger's seat scores the twenty-seven (item 4884), the packets' lines take the seat row 88 frees (4885), and the eighth battery, eight passes past its trigger, is booked with its human under a guard (4886); the pass drew four selections more than the photograph's and a Citizen's lays the plain HUD over the minimap, so the client's seat takes a unit's selection (4883); the pass's first acts are `tools/pass_acts.sh`
-- 167 standing — The pass of 2026-11-30, second: the headline is whole at 63 of 63 (the seventh's row 88 in one landing, the 2017 sample in six; seven row landings bought the last 2,270 states); the count says every game that was read is mended and nothing of a game nobody read, since each of the last three batteries came one of eight whole as found, the set's games stop at 12,000 and 24,000 frames, and the draws battery's ninth game, read by no pass since it was taken, still parts on 15754; so the eighth as found is the next number (item 4886, the chain's seat) and the Mesa game is taken on state (item 4905); a held lane is waited on with `RON_LANE_WAIT` and the unit's photograph goes before the eighth's takes; a row that holds sums opens on the Adler solve; the one red gate was a lane-lock test's race under load, mended; the headline after 63 of 63 is Ramon's
+- 167 extended by 168 — The pass of 2026-11-30, second: the headline is whole at 63 of 63 (the seventh's row 88 in one landing, the 2017 sample in six; seven row landings bought the last 2,270 states); the count says every game that was read is mended and nothing of a game nobody read, since each of the last three batteries came one of eight whole as found, the set's games stop at 12,000 and 24,000 frames, and the draws battery's ninth game, read by no pass since it was taken, still parts on 15754; so the eighth as found is the next number (item 4886, the chain's seat) and the Mesa game is taken on state (item 4905); a held lane is waited on with `RON_LANE_WAIT` and the unit's photograph goes before the eighth's takes; a row that holds sums opens on the Adler solve; the one red gate was a lane-lock test's race under load, mended; the headline after 63 of 63 is Ramon's
+- 168 standing — The pass of 2026-12-01: the eighth battery came 3 of 8 whole as found (42 of 96 lines, 72 % by reach) where the three before it came 1, and reads 5 of 8 after seven row landings and 6,277 states; the front half did not move (84 % against 85 % inside 6,001 states), and two of the five leaves built are the human's orders at work, three the computers' war; by the reading the record before gave Ramon, parity keeps its three rules seats on rows 78, 58 and 98 (items 4922, 4924, 4925) and the ninth is declared as the eighth, rows 6 to 146, with an ignored measure of which kinds take effect (item 4923), while what the headline is stays his; the Mesa game is counted (69 of 72, off its pin) and the draws battery's ninth, 24000 of 24,000, is spent; a booking gate's scope is the commit the last green gate ran on (`gate_run.sh --scope last`, a non-ancestor refused), after seventeen of seventeen booking gates widened on the pass's commit and a lane's wait went from 54 to 82 minutes a landing; a take with no recording holds lane 1; the reports keep one day; the client's seat takes the Library's page (item 4926)
 
 ## 1. Fidelity before divergence
 
@@ -18671,3 +18672,279 @@ the pass's start, 59 after the compressor, 65 after the debug profile's
 clean (27,407 files, 11.7 GiB) and 62 at the acts' end. No lane row or
 builder tree stood; 221 branches stand on origin, Ramon's to thin
 (entry 129 §9).
+
+## 168. The eighth came three of eight as found and parity keeps its seats, the Mesa game is counted and the draws battery's ninth is spent, the ninth is declared with a measure of its kinds, and a booking gate reads the gate before it (2026-12-01)
+
+**What happened.** `commander` (Opus 5.5) ran twenty-one landings off the
+pass of 2026-11-30, second (`c26c0ec34`), between 15:19 and 01:23 −05:00,
+reached the backstop and handed over at `b0958b853`, gated whole
+(`gate-drain-1201.log`, exit 0), with no lane out. The pass ran on the
+`steer` row from 01:59 −05:00. The headline read 68 of 71 at the handoff:
+the eighth battery was declared, taken, pinned at 3 of 8 as found and
+folded, and reads 5 of 8. No fork and no reader; one capture, row 98's
+ranges (run1921). Its tables are in
+`docs/audit/2026-12-01-fable-pass-eighth.md`.
+
+**§1. What the seats bought.** Seven landings sat on a row of the
+eighth, one took the battery, three the Mesa game, two the packets'
+lines, two the orders' files, one the golden chapters' `play` and five
+the client.
+
+| where | landings | states gained before a first parting | a landing | games whole |
+|---|---|---|---|---|
+| the tranche of 2026-11-30, second | 7 | 2,270 | 324 | 2 |
+| this tranche, the eighth's rows | 7 | 6,277 | 897 | 2 |
+| this tranche, the Mesa game | 2 | 10,769 | 5,385 | 1 |
+
+| game | landings | first parting | states | each |
+|---|---|---|---|---|
+| the eighth's row 138 (4915, 4919) | 2 | 10235 → whole | 1,766 | the take and its frame, 1,766 |
+| the eighth's row 38 (4918, 4921) | 2 | 3181 → whole | 1,590 | the take and its leaf, 1,590 |
+| the eighth's row 58 (4914, 4920) | 2 | 4177 → 6808 | 2,631 | 418, 2,213 |
+| the eighth's row 78 (4917, and 4921's rule) | 1 | 3601 → 3891 | 290 | 158, 132 |
+| the Mesa game (4912, 4916) | 2 | 13232 → whole | 10,769 | 3,725, 7,044 |
+
+The seven row sessions cost 49.55 USD at list
+(`pass-1201/tables-1201-tranche.txt`), 0.8 cents a state against 2.2 the
+tranche before. Two of the seven ended at a take and a leaf with no
+build (4915, 4918), and the landing after each built it. Every leaf was
+a rule of its own (§2).
+
+- **The packets' lines are whole, 1,053 of 1,053** (4902, 4907; 15.06
+  USD), and **the orders' files, 27 of 27 on state** (4904, 4906; 16.86
+  USD). `play` is compared on the golden chapters (4909).
+- **The client, five landings** (33.14 USD): run1913, the first
+  photograph of a unit's panel; a group's panel; the Camp's boxes off;
+  the spell as a cell; the figure line (§8).
+- **Entry 167 §4 said how its seating would be scored**: by the eighth's
+  line as found beside the seventh's, and the Mesa game's first parting
+  on state beside its 15754 by draws. Both are read in §2 and §3.
+
+**§2. The eighth as found, and what the headline is after it.** Item
+4886 declared it in one commit before any file (`0dc3aaa98`), played row
+18 alone first, took the eight to sums and pinned them once.
+
+| battery | frames | games whole as found | lines as found | reach as found | reach inside the first 6,001 states |
+|---|---|---|---|---|---|
+| the first four | 6,000 | — | 309 of 384 | 66 % | — |
+| the fifth | 6,000 | 1 of 8 | 30 of 96 | 48 % | — |
+| the sixth | 12,000 | 1 of 8 | 20 of 96 | 49 % | 59 % |
+| the seventh | 12,000 | 1 of 8 | 32 of 96 | 59 % | 85 % |
+| the eighth | 12,000 | 3 of 8 | 42 of 96 | 72 % | 84 % |
+
+- **Three games of eight agreed end to end on their first score, where
+  each of the three batteries before it gave one.** Two of the three ran
+  the full 12,001 states (rows 18 and 118) and one was ended by the
+  original on 5632 (row 158).
+- **The front half did not move: 84 % against 85 %.** The gain is past
+  6,000 frames. Four of the five rows that parted did so between 3052
+  and 4177; four of the seventh's seven did between 2741 and 5607.
+- **Two of the five leaves built are the human's orders at work, and
+  three are the computers' war.** Row 38's is the fifth kind's own: the
+  rally it set on the Farm's point routed the next Citizen onto a
+  building with a unit on it (the found table calls that round
+  "followed"; `KINDS[4]` is gathered). Row 78's is the round's group
+  meeting a number handed on to a new unit. Rows 58 and 138 are a site
+  under attack, an army's target and a siege test. So at least one kind
+  bites. Which of the nineteen take effect on a row is not read (parked
+  4886a): two sides that both ignore an order agree. §4 measures it.
+- **So the rules are converging and have not converged.** A game nobody
+  read still parts five times in eight inside thirteen minutes of play,
+  and each parting read so far was a rule ours had wrong, never an
+  artefact of the take.
+
+The record of 2026-11-30, second, told Ramon how the pass would read
+this number: six or more of eight, the weight goes to the client and to
+longer games; three or fewer, parity keeps its seats a battery at a
+time. It came three. **The pass seats on that reading** (§7): the three
+rules seats stay on the eighth's open rows and the ninth is declared
+behind them (§4). **What the headline is stays Ramon's** (entry 166 §4),
+and the record asks it again with the pass's recommendation: parity on
+held-out batteries stays the headline until one reads six of eight as
+found. His no costs one item's deletion.
+
+**§3. The Mesa game is counted, and the draws battery's ninth is
+spent.** Entry 167 §3 ruled that the game folds at the first leaf a
+lane reads off it, and the handoff asked whether it is in the set.
+
+- **It is in.** `diff::sample::mesa_count` reads `mesa_game::MESA_MOVED`
+  and never a literal: `Parity:` is 69 of 72. `the_mesa_game_folds_off_its_pin`
+  holds that the pin as found counts a game not whole and that an
+  unplayed declaration counts none; it was seen red.
+- **What the game is.** The fourth battery's row 115's lobby (Southwest
+  Mesa, the Lakota at difficulty 2), order-free, to 24,000: its first
+  6,001 states are run1765's and it adds 18,000 frames. As found, 3 of
+  12 lines and a first parting on 13232, 2,522 states before the 15754
+  its draws parted on. Whole in two builds (16.65 USD with its take): a
+  cliff-fed Mine's tile pick and a decoy's close.
+- **The draws battery's ninth reads 24000 of 24,000**
+  (`pass-1201/battery-measure.log`; it stood on 15754 from 2026-11-07).
+  The measure, an ignored test, went red on the moved pin in the pass's
+  acts, which is what entry 167 §3 put it there for. Re-pinned;
+  `Held-out:` reads 9 of 9. **It is not generalisation**: both leaves
+  were read off this lobby's own take, so the game is spent as a
+  held-out one from item 4905.
+- **What it says of length** is one game, two leaves. It is not a rate.
+
+**§4. The ninth is declared.** The eighth read 4 of 8 at item 4919, its
+trigger (`SUCCESSOR_AT`), and item 4923 stood for the pass.
+
+- **Rows 6, 26, …, 146** of the order `Start:` counts, a residue no
+  battery has used (0, 10, 5, 15, 3, 13, 8 and 18 are taken), **with the
+  eighth's seats, team, length and `kinded_rule` unchanged.** Each
+  battery before it changed one thing. This one changes nothing, because
+  its number as found is what Ramon's question turns on and it must read
+  beside 3 of 8.
+- **Not longer.** A take of every line's ranges to 24,000 is about 30 GB
+  raw over the runner's 30 GB floor, on a disk that reads 72. The disk
+  is Ramon's (the record).
+- **Not a richer human yet.** A person builds, researches and trains,
+  and the batteries' human queues a Citizen, moves a scout and sends one
+  kind a round. What a tenth's human adds is for the pass that has read
+  which of these kinds take effect.
+- **So the ninth carries that measure** (parked 4886a): an ignored test
+  that steps our walk from each kind's frame with and without its
+  package and counts the kinds whose twelve sums differ, on the eighth's
+  rows and the ninth's. The sides agree on a whole row, so ours speaks
+  for both there.
+- **Unseated, behind the eighth's three rows.** Rows 78 and 58 each
+  stand on one field printed on disk, and such an item seats ahead of
+  the order (entries 157 §5, 162 §2). The ninth takes the first seat a
+  row frees.
+
+**§5. A booking gate reads the gate before it.** Every one of the
+tranche's seventeen booking gates printed `Booking gate scoped to
+c26c0ec34`, the pass's own commit, and every one widened to every timed
+test, five client landings among them (items 4903, 4908, 4910, 4911,
+4913).
+
+| | the tranche of 2026-11-30, second | this tranche |
+|---|---|---|
+| booking gates | 17, 12 widened, 1 red | 17, 17 widened, 0 red |
+| their scope's base | the booking before (`04e0d8e9e`, `8de2ed83a`, …) | `c26c0ec34` on all |
+| minutes | 294.9 | 479.9 |
+| admission, summed | 11,948 s | 40,577 s |
+| a lane's wait a landing | 54.4 min, 21.5 on its own gate | 82.1 min, 43.8 on its own gate |
+| landings an hour | 2.8 | 2.1 |
+
+- **The clause said "the tip the last whole gate ran on"**
+  (`docs/LOOP.md`, "The chain"). The thirty-fifth steer wrote it when
+  every third landing gated whole. Entry 132 §5 moved the whole gate to
+  the drain and the pass and left the base, so the base became a whole
+  tranche old: after the first rules landing every later merge was read
+  together with it.
+- **The base is the commit the last green gate ran on.** A scoped gate
+  leaves the timed tests no merged path can move. Those tests ran green
+  on the last widened or whole gate's tree, and nothing since can have
+  moved them, by the same path rule every gate reads. The tranche before
+  this one ran that way, by a driver's reading of the clause, with one
+  red that was a test's own race.
+- **The runner resolves it**: `gate_run.sh <sha> <log> --scope last`
+  reads the logs beside its own (`gates.py --last-green`) for the newest
+  green booking or whole gate whose commit is an ancestor. **And it
+  refuses, exit 91, a base that is no ancestor**: the gate read such a
+  base as "not a ref here, so nothing widened" and left every timed
+  test. `tools/explore/test_gates.py` holds both and was bent four ways.
+- **What this does not move.** A rules landing still widens (twelve of
+  the seventeen), and a lane's own gate still runs the timed tests its
+  branch can move before the booking gate runs them again. The wait was
+  also the captures: eighteen over twenty-one items against none.
+
+**§6. Two smaller tools.**
+
+- **A take with no recording holds lane 1** (parked 4903a). Pool lane 2
+  started another game from run1814b's staged line (difficulty 5 for 0,
+  the Enlightenment on 3294), and four photographs were of it. Such a
+  take's lobby is the lane's own profile; a recording carries its own.
+  The pool keeps it to lane 1 and waits. Which file the runner leaves
+  unstaged on lane 2 is not read.
+- **A gate keeps one day of its report directories**, from two, which
+  stood at 11 GB the drain cleared by hand.
+
+**§7. The seats.** Four seats, five items.
+
+- **The chain's seat takes row 78** (item 4922): one field on 3891, a
+  unit's `des_turret_angles[0]`, 386 states from the game's end, on the
+  state the walk first asks for a pivot node the table has no row for
+  (§11).
+- **Parity's seat takes row 58** (item 4924): one byte on 6808, a
+  building's `damage_frac`.
+- **The ledger's seat takes the launch table's rows** (item 4925): row
+  98, which no landing has read, parts where the fallback first fires,
+  and rows 58 and 78 fire it too. Twenty-four keys over three pieces,
+  booked together as entry 152 §3 books a table's rows.
+- **The client's seat takes the Library's page** (item 4926), its
+  photograph first (§8).
+- **Item 4923, the ninth, stands unseated** and takes the first seat a
+  row frees.
+- **How it is scored.** The next pass reads the games whole among rows
+  78, 58 and 98, and the ninth's line as found beside 3 of 8, 42 of 96
+  and 72 %.
+
+**§8. The client's look.** The pass drew the binary's still at
+run1814b's camera, frame 3294, from the install alone, with the five
+selections of the pass before and six buildings more, the logs
+directory empty and empty after (`https://cdn.ramonfabrega.com/attrition/pass-1201/`).
+
+- **What entry 167 §8 booked is done**: nothing lies over the minimap,
+  and the Camp's and the Scout's plain boxes are gone.
+- **The Library** (`0/2005`) lays thirty plain boxes of research names
+  across the grid, the minimap and the panel, and a large plain box, `A
+  THE ART OF WAR`. It is the worst thing a person sees in the window.
+- **The Market** lays `CARAVAN` and `MERCHANT` as plain boxes; `0/2007`
+  has a panel with no title and no picture; the Farms read as the game.
+- **Four units** lay their faces in one column, the fourth clipped at
+  the screen's bottom, under a plain `BUILD` box on the bar. No
+  photograph holds a group (parked 4908a).
+
+These are item 4926, the Library first. The pass opened no window.
+
+**§9. The parked findings.** Sixteen across twenty-one journals, and no
+new `FABLE:` marker. Three of the pass before's were closed inside the
+tranche (4901a, 4901b, the Camp's half of 4901c), and 4903b. 4903a is §6.
+4886a is the ninth's measure (§4). 4905a is answered as far as it bears
+on a score (§3). 4908a, 4908b, 4913a and 4901c's other half are item
+4926 and what follows it. 4903c (a pinned launch does not wait) is moot
+under §6. The other seven name no score and stay in their journals (4906a, 4909a,
+4916a, 4916b, 4917a, 4919a, 4920a).
+
+**§10. The tranche, measured.** Twenty-one landings in ten hours and
+four minutes. Seventeen booking gates before the drain's, all scoped and
+all widened, none red, 479.9 minutes (§5). Twenty-one lane sessions cost
+148.30 USD, 7.06 a landing against 6.70; each read 97.6 minutes on the
+clock, 15.4 working and 82.1 waiting (its own gate 43.8, the suite 12.2,
+scripts 10.7, captures 9.1). Three went deep (4886 at 346 k, 4906 at
+337, 4908 at 303). Eighteen captures over twenty-one items. The week
+read 42 % at 02:21 −05:00, sixty-eight hours after its reset; Fable's
+read 24.
+
+**§11. The seam table had no walk of the eighth, and with one it names
+two leaves.** The pass's script ran `held_seams` and its table read "56
+walks, 0 open" with three rows open: item 4886 declared the eighth and
+added no walk to a file no gate builds, as item 4600 left the seventh
+out for a pass (entry 155).
+
+- **The eighth is walked**, and **a guard no feature gates reads the
+  file's text**: `every_battery_has_its_seam_walk` holds each battery of
+  `BATTERIES` to a walk and a row of the fallback's pins. Seen red.
+- **Row 98**: `sim::data::launch::fallback` first on 3052, its first
+  parting, 1,656 rounds. **Row 78**: `sim::data::pivot::offset_at_unpinned`
+  first on 3891, its first parting, 492 entries, and the fallback from
+  3892. **Row 58**: the fallback from 3806, 128 rounds, 3,002 states
+  before its first parting. No whole row enters either hook.
+- **The keys** (a print at the two hooks, reverted;
+  `docs/RECGAME.md` §17.4): gpiece 241 on sixteen keys, gpieces 15 and
+  214 on four each, and piece 214's pivot node 4.
+- **The pass took row 98's ranges** (run1921, 1,606 s on lane 1, one
+  page fault and a relaunch; 12.94 GiB raw, 1.59 filed): on 3052 two
+  rounds of one volley leave ours' figure's square where theirs leave
+  two points 150 units apart. The take confirms what the walk named.
+  It would not have been booked had the walk been read first; the next
+  row that holds sums at a pass is walked before it is taken.
+- **The rest as the pass before's**: no drift line (eight score tests,
+  305 s), the rubric on every row, the ledger 0 open, the blind list
+  open 2 and not scanned. Eighteen stale tests re-timed: 2,856 tests,
+  7,817 s. The archives: 0 damaged, 0 standing, 229 s. The disk read 61
+  GB at the start, 72 after the compressor and 69 after the take's
+  filing. 242 branches stand on origin; `tools/prune_origin.py --yes`
+  waits on Ramon's allow rule.
