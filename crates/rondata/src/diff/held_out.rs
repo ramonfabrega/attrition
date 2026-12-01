@@ -1912,6 +1912,30 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn probe_4962_row_26() {
+        let Ok(stop) = std::env::var("RON_PROBE_4962") else {
+            return;
+        };
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&NINTH, 1) else {
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 26's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let stop: i64 = stop.parse().unwrap_or(2450);
+        while built.sim.frame < stop {
+            let f = built.sim.frame;
+            stream.apply(f as i32, &mut built);
+            built.sim.command().tick();
+            crate::diff::harness::debug_watch(&built, built.sim.frame);
+        }
+    }
+
+    #[test]
     fn row_66_s_india_carabineer_bears_from_its_saddle_on_4326() {
         let Some(inst) = crate::testenv::install() else {
             return;
