@@ -223,7 +223,14 @@ impl Sim {
     }
 
     /// Figure `g` of unit `u`'s 155 bytes `+0x8..+0xa3`.
-    fn guy_record_bytes(&self, u: usize, g: usize) -> Vec<u8> {
+    /// Figure `g` of unit `u` as the guys line prints it, from `+0x8`
+    /// (the record's type) to its end: the bytes a test reads a field of.
+    #[doc(hidden)]
+    pub fn guy_record(&self, u: usize, g: usize) -> Vec<u8> {
+        self.guy_record_bytes(u, g)
+    }
+
+    pub(crate) fn guy_record_bytes(&self, u: usize, g: usize) -> Vec<u8> {
         let unit = &self.units[u];
         let guy = unit.guys[g];
         let (body, facing, des, des_angle) = match guy.follow {
@@ -243,12 +250,25 @@ impl Sim {
             // alone, so a push with `param_3` 0 moves the unit and guy 0's
             // `des` and leaves the crew's on guy 0's body (run1722's Caravan
             // `1/40` on 2107: ours 37942, theirs 37944).
-            None => (
-                unit.movement.body,
-                unit.movement.facing,
-                unit.movement.body.pos,
-                unit.movement.facing,
-            ),
+            //
+            // **Its `des_angle` is the heading while an order's turn is
+            // open** (item 4929, `docs/RECGAME.md` §17.2): `Guy::set_angle@005d9010`'s
+            // crew loop writes `+0x64` and leaves `+0x18`, and only guy 0's
+            // next `do_turn` or `Guy::set_new_location` closes the pair
+            // ([`crate::Movement::crew_des`]). The stamp is the frame the
+            // tick ran on, one less than the frame this record is printed
+            // for. Row 58's Trebuchet `1/250` on 7026: −1741029376, not its
+            // angle.
+            None => {
+                let m = unit.movement;
+                let open = m.crew_des == Some(self.frame - 1) && m.facing != m.heading;
+                (
+                    m.body,
+                    m.facing,
+                    m.body.pos,
+                    if open { m.heading } else { m.facing },
+                )
+            }
         };
         let track = guy.follow.map_or((0, 0), |f| f.track);
         let (last, last_facing) = guy.last.unwrap_or((body.pos, facing));
