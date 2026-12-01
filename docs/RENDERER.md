@@ -8392,8 +8392,10 @@ capture has pressed the cell. Case 9 (by eye on run1913's still).
   spot at once at the mouse's stroke. A cell's press is taken as 0.
 - Whether a press on the bar's art outside a laid cell reaches the world
   in the original (item 4845). Ours still does (4845a).
-- What refuses the console's `select 1` (4887a, 4903a).
-- A unit's panel against run1913's photograph (4903): not counted.
+- What refuses the console's `select 1` (4887a, 4903a). Keys select
+  (run1935, run1936). A unit's panel (run1913) is not counted.
+- A Library alone draws `IFACELIBRARY`, not this grid; a group's
+  buttons sit (−29, −18) from ours on run1936 (4931a, 4931b).
 - A sea or air unit's arm, a building's cells but a centre's, a
   Library's and a Market's (4901c, 4926); a spell's grey (`has_spell`),
   no held add greyed; the rally with units inside, a garrison limit or
