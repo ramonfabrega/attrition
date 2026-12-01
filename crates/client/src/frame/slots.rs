@@ -15,7 +15,7 @@
 //! [`unit_arm`], `UnitOut::make_options@00615fc0`'s standard adds at their
 //! cells (item 4887). A group of units gets [`group_arm`], its members'
 //! cells merged as `Options::add` merges them (item 4908). A Library
-//! gets the research loop in its adds' order (item 4926). Any other
+//! gets `IFACELIBRARY`'s buttons, [`super::library`] (item 4934). Any other
 //! selection gets no slots.
 //!
 //! **The pictures** (`IFaceButton::on_redraw@007fc730`). An option slot
@@ -101,8 +101,8 @@ pub fn place(adds: &[Slot], (cols, rows): (i32, i32)) -> Vec<Slot> {
 
 /// **The slots of `sel` for player `who`** on `sim`'s state: the city arm
 /// of `make_options` for one of `who`'s finished city centres selected
-/// alone, or its research loop for a Library (item 4926), placed on the
-/// grid; empty for any other building.
+/// alone, placed on the grid, or the Library's window
+/// ([`super::library::window`], item 4934); empty for any other building.
 ///
 /// Its predicates, as the export reads them, and where ours stand in:
 /// - the rename: the building `is(VILLAGE)`, the selection holds one
@@ -163,7 +163,7 @@ pub fn selected(
     };
     let is = |x: i32| tree_of(x).is_some_and(|x| tree.is(bt, x, false));
     let village = is(VILLAGE);
-    // Item 4926: the Library's arm, its research loop alone.
+    // Item 4926: the Library's arm; item 4934: its window.
     let library = roster.library.is_some_and(|l| tree.is(bt, l, false));
     // Item 4928: the Market's arm, its trains and its rally point.
     let market = is(MARKET);
@@ -177,6 +177,10 @@ pub fn selected(
     if !b.active {
         let rally = rally(sim, ti, market, is(MISSILESILO)).filter(|_| village || market);
         return place(&Vec::from_iter(rally), art.cells);
+    }
+    // Item 4934: a Library alone draws `IFACELIBRARY`, not the grid.
+    if library && !village && !market {
+        return super::library::window(sim, roster, who);
     }
     let mut adds = Vec::new();
     if village && !is(FORBIDDENCITY) {
@@ -544,6 +548,8 @@ pub struct SlotArt {
     pub cells: (i32, i32),
     /// Each page named above, decoded, by its id.
     pages: std::collections::BTreeMap<String, render::tga::Image>,
+    /// Item 4934: the Library's window, `IFACELIBRARY`.
+    pub library: Option<super::library::Art>,
 }
 
 fn tag_text<'a>(rec: &'a str, tag: &str) -> Option<&'a str> {
@@ -740,6 +746,7 @@ impl SlotArt {
             overlays,
             cells,
             pages: Default::default(),
+            library: super::library::Art::parse(&iface),
         };
         // The pages: every id a picture names, and `TEX_COMMON`.
         let mut ids: std::collections::BTreeSet<String> = art
@@ -754,6 +761,7 @@ impl SlotArt {
             .map(|(id, _, _)| id.clone())
             .collect();
         ids.insert("TEX_COMMON".into());
+        ids.insert("TEX_LIBRARY_BACK".into());
         for id in ids {
             let Some(file) = iface
                 .split('<')
@@ -846,6 +854,11 @@ impl SlotArt {
         let x = l + (w + 1) * usize::try_from(*col).ok()?;
         let y = t + (h + 1) * usize::try_from(*row).ok()?;
         (x + w <= page.width && y + h <= page.height).then_some((page, (x, y, w, h)))
+    }
+
+    /// A decoded page by its id (item 4934).
+    pub fn page(&self, id: &str) -> Option<&render::tga::Image> {
+        self.pages.get(id)
     }
 
     /// The overlay frame of a slot, enabled or disabled.
