@@ -1403,6 +1403,7 @@ pub fn run_with(
 /// only in test builds.
 #[cfg(test)]
 pub(crate) fn debug_watch(built: &Built, frame: i64) {
+    probe_4916(built, frame);
     // A comma list watches several units on one run (item 795's four
     // walkers): each spec is read as the single form below.
     let Ok(all) = std::env::var("RON_DEBUG_UNIT") else {
@@ -9322,4 +9323,89 @@ pub(crate) mod tests {
     fn run82_s_window_is_the_east_indies_ride_s_run_up() {
         cases_08::run82_s_window_is_the_east_indies_ride_s_run_up();
     }
+}
+
+/// PROBE 4916 (reverted whole): `RON_PROBE_4916=<who>:<lo>-<hi>` prints the
+/// leader's ledger `dirty` and `gather_stamp` on each state of the window,
+/// and every range of the state lines that changed from the state before.
+#[cfg(test)]
+fn probe_4916(built: &Built, frame: i64) {
+    use std::cell::RefCell;
+    use std::collections::BTreeMap;
+    thread_local! {
+        static PREV: RefCell<Option<Vec<sim::checksum::Line>>> = const { RefCell::new(None) };
+    }
+    let Ok(v) = std::env::var("RON_PROBE_4916") else {
+        return;
+    };
+    let Some((who, w)) = v.split_once(':') else {
+        return;
+    };
+    let Some((lo, hi)) = w.split_once('-') else {
+        return;
+    };
+    let (who, lo, hi): (usize, i64, i64) = (
+        who.parse().unwrap(),
+        lo.parse().unwrap(),
+        hi.parse().unwrap(),
+    );
+    if frame < lo - 1 || frame > hi {
+        return;
+    }
+    let Some(pieces) = super::checksum_lines::packets::Pieces::read() else {
+        return;
+    };
+    let lines: Vec<sim::checksum::Line> = [0usize, 1, 5, 6, 7, 8, 9, 10]
+        .iter()
+        .map(|&i| super::adler_solve::our_line(&built.sim, &pieces, i))
+        .collect();
+    let l = &built.sim.economy.ledgers[who];
+    eprintln!(
+        "P4916 state {frame} who {who} dirty {} stamp {}",
+        l.dirty, l.gather_stamp
+    );
+    PREV.with(|p| {
+        if let Some(prev) = p.borrow().as_ref() {
+            for (a, b) in prev.iter().zip(&lines) {
+                let key = |x: &sim::checksum::Line| {
+                    let mut m: BTreeMap<(i16, &'static str, usize), Vec<u8>> = BTreeMap::new();
+                    let mut n: BTreeMap<(i16, &'static str), usize> = BTreeMap::new();
+                    for r in &x.ranges {
+                        let c = n.entry((r.record, r.field)).or_default();
+                        m.insert((r.record, r.field, *c), r.bytes.clone());
+                        *c += 1;
+                    }
+                    m
+                };
+                let (ka, kb) = (key(a), key(b));
+                let mut shown = 0;
+                for (k, vb) in &kb {
+                    let va = ka.get(k);
+                    if va != Some(vb) && shown < 60 {
+                        let short = |v: &Vec<u8>| {
+                            if v.len() > 24 {
+                                format!("{:?}..({})", &v[..24], v.len())
+                            } else {
+                                format!("{v:?}")
+                            }
+                        };
+                        eprintln!(
+                            "P4916   {} {k:?}: {} -> {}",
+                            b.name,
+                            va.map_or("-".into(), short),
+                            short(vb)
+                        );
+                        shown += 1;
+                    }
+                }
+                for k in ka.keys() {
+                    if !kb.contains_key(k) && shown < 60 {
+                        eprintln!("P4916   {} {k:?}: gone", b.name);
+                        shown += 1;
+                    }
+                }
+            }
+        }
+        *p.borrow_mut() = Some(lines);
+    });
 }
