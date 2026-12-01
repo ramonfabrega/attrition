@@ -1927,6 +1927,11 @@ pub(crate) mod tests {
         let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
         let mut stream = crate::input::Stream::pump(&rec);
         let stop: i64 = stop.parse().unwrap_or(2450);
+        for it in crate::input::input(&rec) {
+            if (1790..=stop as i32).contains(&it.frame) {
+                eprintln!("CMD f{} play {} {:?}", it.frame, it.play, it.cmd);
+            }
+        }
         while built.sim.frame < stop {
             let f = built.sim.frame;
             stream.apply(f as i32, &mut built);
