@@ -23055,8 +23055,29 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         moved: None,
     }),
     // run1938
-    // row 46, not yet taken.
-    None,
+    // row 46, as found 2026-12-01: 6 lines whole; units 11,980 of 12,001, first 11980; builds
+    // 12,000 of 12,001, first 12000; ammo 11,983 of 12,001, first 11981; groups 11,978 of 12,001,
+    // first 11413; guys 11,980 of 12,001, first 11980; world 11,981 of 12,001, first 11981; first
+    // parting 11413.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 12001,
+            agreed: [
+                11980, 12000, 12001, 11983, 12001, 11978, 11980, 12001, 12001, 12001, 12001, 11981,
+            ],
+            first: &[
+                ("units", (11980, Some(1349504188), 4173916573)),
+                ("builds", (12000, Some(2938757876), 424337797)),
+                ("ammo", (11981, Some(4202018659), 4106663563)),
+                ("groups", (11413, Some(563433086), 1299598976)),
+                ("guys", (11980, Some(1560321224), 4243233994)),
+                ("world", (11981, Some(2682925334), 2688430358)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
     // run1939
     // row 66, not yet taken.
     None,
@@ -23076,9 +23097,10 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
 
 /// The ninth battery's line: games whole of the eight, and games taken.
 /// Row 6, played alone first, whole to 12,000. Item 4932: row 26 taken
-/// (run1937), parted from 1684 (ammo), to the original's end 3,884.
+/// (run1937), parted from 1684 (ammo), to the original's end 3,884; row
+/// 46 (run1938), parted from 11413 (groups), six lines whole.
 #[cfg(test)]
-pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (1, 2);
+pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (1, 3);
 
 /// **The ninth's runs** (item 4932), row for row with [`HELD_OUT_NINTH`]:
 /// row 6 is run1925 (item 4923), rows 26 to 146 run1937 to run1943.
