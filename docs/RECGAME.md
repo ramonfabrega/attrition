@@ -2753,21 +2753,25 @@ nothing above it. The table is the found column and is not edited again.
 
 ### 17.1 Row 38
 
-**The first leaf, 3181 (item 4918; run1918, the row's ranges to its last state 4770).** Slot 0's Citizen `0/19` (TI 50,
-uid 27) is born on 3181 out of the capital `0/2000` (10080, 10848), the gather point (11232, 10848) on the Farm `0/2007`.
-Both sides give it the same `angle` (1131216896, the gather block's bearing), the same move to (11400, 10968) and the
-same `los`; **ours sets it down at (11016, 10920) and theirs at (10920, 11304)**, so `dest_angle` and the move's angle
-part (ours 1153564672, theirs 655687680: each is the bearing from its own spot to (11400, 10968)). *Diff-backed*: the
-ranges on 3181.
+**The first leaf, 3181 (item 4918; run1918, the row's ranges to its last state 4770).** Slot 0's Citizen `0/19` (TI 50),
+born on 3181 out of the capital `0/2000` (10080, 10848), its gather point (11232, 10848) on the Farm `0/2007`: the
+same `angle`, move and `los` on both sides, but **ours set it down at (11016, 10920) and theirs at (10920, 11304)**,
+so `dest_angle` parted (ours 1153564672, theirs 655687680). *Diff-backed*: the ranges on 3181.
 
-*Ours, by probe (reverted)*: `come_out`'s ring (`FILTER_NOT_ME`, the citizen's `block_radius` 48) refuses (11016, 10920)
-and takes **(10920, 11304), theirs' spot**. The routing then re-seats twice under `FILTER_ALL` (`gather_reseat`): from
-the bearing to the Farm onto (11016, 10776), then from the gather block's bearing onto (11016, 10920). Neither sweep
-meets a unit within 96 (`big_radius` 48 + 48): the nearest are the farmer `0/13` at 119 and `0/6` at 98. *Read, not
-diffed*: theirs' move angle is measured from (10920, 11304), so **no re-seat moved theirs**, where on the state at 3180
-`find_nearby_spot@0061de70`'s general test, as read, would take both. What stops theirs' re-seats — a refused sweep, a
-routing arm not entered (`come_out@00617c10:1023`..`:1069`, `:1170`..`:1191`), or a mid-frame state the units ahead of
-the capital write — is the next item's question, for a packet at logger frame 3180.
+**Item 4921: the unit arm follows the building arm.** *The direction*: theirs acted where ours did not. Run1920's
+packet at logger frame 3180 (`step4.py`; the sweeps' table is 4921's journal): `come_out` on `0/19` takes the
+building arm's re-seat (`619360`, to (11016, 10776)), then **the unit arm's**: `619ac2`'s `find_unit_with_radius`
+finds `0/1` on the point, and `619be7` re-seats it to **(11064, 10872)**. The lone arm's sweep (`619f6d`) counts it
+there under `FILTER_ALL`, refuses (11016, 10920) and takes (10920, 11304).
+
+*The rule*: `come_out:1441`, after the building arm: a trainee with no attack (`+0x1e8` zero), or an armed one whose
+building is not an enemy's, goes to `LAB_00619aa7`, where the unit search runs while the routing is still open
+(`[esp+0x20]`). Ours ran it only with no building at the point. *The build*: `gather_route_last` runs it after the
+building arm whenever the routing is open; killer
+`a_point_on_a_building_with_a_unit_on_it_re_seats_on_the_bearing_to_the_unit`, its mutation held. *The value diff*:
+on 3181 units record 19's `x`, `y` and `dest_angle` are theirs' (every units, guys and world range,
+`row_38_s_citizen_0_19_is_set_down_where_theirs_is_on_run1918_s_ranges`). **Row 38 is whole**, 4,771 of 4,771 states
+on all twelve lines (was units 3,181); row 78's world comes whole beside it (3759 → none).
 
 ### 17.2 Row 58
 

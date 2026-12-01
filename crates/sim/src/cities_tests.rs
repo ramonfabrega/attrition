@@ -9907,6 +9907,38 @@ fn a_squad_trained_under_a_point_on_a_unit_is_re_seated_on_the_bearing_to_that_u
     assert_eq!(sim.units[cap].pos, ring_first(&sim, b, toward));
 }
 
+/// **A point on a building with a unit on it re-seats twice: on the
+/// bearing to the building, then on the bearing to the unit** (item 4921,
+/// run1920's packet, row 38's Citizen `0/19` on 3181): `come_out:1441`
+/// sends a trainee no building arm ordered to `LAB_00619aa7`, and the
+/// unit search runs there with a building at the point as well as
+/// without one. A squad's last re-seat is where its captain stands.
+#[test]
+fn a_point_on_a_building_with_a_unit_on_it_re_seats_on_the_bearing_to_the_unit() {
+    let mut sim = world_sim();
+    let (t, b, squad) = rally_barracks(&mut sim);
+    let other = sim.place_building(0, t.barracks, tile_pos(48, 40)).unwrap();
+    finish(&mut sim, other);
+    let there = sim.buildings[other].pos;
+    let home = sim.buildings[b].pos;
+    let mut standing = hoplite_type(t.barracks);
+    standing.combat.block_radius = 48;
+    standing.combat.big_radius = 480;
+    let standing = sim.add_unit_type(standing);
+    let at = Pos::new(there.x + 288, there.y - 288);
+    let _ = spawn(&mut sim, 0, standing, at);
+    sim.action_gather_point(0, &[b], there, 0, false);
+    let cap = sim.build_train(b, squad).unit;
+    let to_building = crate::movement::find_angle(there.x - home.x, there.y - home.y);
+    let to_unit = crate::movement::find_angle(at.x - home.x, at.y - home.y);
+    assert_ne!(
+        ring_first(&sim, b, to_building),
+        ring_first(&sim, b, to_unit),
+        "the two bearings differ"
+    );
+    assert_eq!(sim.units[cap].pos, ring_first(&sim, b, to_unit));
+}
+
 /// **A Citizen trained under its own gather building's point, action 1,
 /// is sent to gather there; under its own unfinished building's point, to
 /// build it** (item 955, run338's `0/12` on 824 and `0/16` on 938): the

@@ -1464,6 +1464,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          Flamethrower at 158/118, has_wonder(2, 0x217) 1 off 2/2014 carrying its food base into \
          the ramp as 60; no word walks it",
     ),
+    (
+        "run1920",
+        3180,
+        "the eighth battery's row 38 with a packet at 3180 (item 4921): Objects::process_all, \
+         come_out re-seats the Citizen 0/19 three times, the third on 0/1 at the Farm's point \
+         (619be7), so the lone arm's sweep counts it at (11064, 10872); no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1517,7 +1524,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4883: run1892's packet at 3294 named, not held, (149, …, 39).
 // Item 4887: run1893's packet at 3294 named, not held, (150, …, 40).
 // Item 4903: run1899's, run1900's and run1913's at 3294 named, not held, (153, …, 43).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (153, 87, 7, 12, 1, 3, 43);
+// Item 4921: run1920's packet at 3180 named, not held, (154, …, 44).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (154, 87, 7, 12, 1, 3, 44);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.

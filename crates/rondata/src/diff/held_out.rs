@@ -4919,6 +4919,60 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 38's first parting, 3181** (item 4918, `docs/RECGAME.md` §17):
+    /// slot 0's Citizen `0/19` (TI 50) is born on 3181 on both sides; the
+    /// original sets it down at `(10920, 11304)` and ours at `(11016,
+    /// 10920)`. Every units, guys and world range on 3181, ours against
+    /// run1918's (row 38's file to its last state, every line but walls).
+    #[test]
+    fn row_38_s_citizen_0_19_is_set_down_where_theirs_is_on_run1918_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&EIGHTH, 1) else {
+            eprintln!("skipping: row 38's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run1918/map-18"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run1918's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 38's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        while built.sim.frame < 3181 {
+            crate::diff::harness::debug_watch(&built, built.sim.frame);
+            crate::diff::harness::debug_builds(&built, built.sim.frame);
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        crate::diff::harness::debug_watch(&built, built.sim.frame);
+        crate::diff::harness::debug_builds(&built, built.sim.frame);
+        let set = record.first_of(3180).expect("state 3181's set").clone();
+        let all = record.ranges(&set).expect("the set's ranges");
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        for (line, name) in [(0, "units"), (6, "guys"), (11, "world")] {
+            let ours = lines[line].as_ref().expect("the line");
+            let theirs: Vec<_> = all.iter().filter(|r| r.line as usize == line).collect();
+            assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on 3181");
+            for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(
+                    a.bytes, b.bytes,
+                    "{name} range {k} on 3181, record {} {}",
+                    a.record, a.field
+                );
+            }
+        }
+    }
+
     /// **Row 28's ammo on 4027** (item 4626, `docs/RECGAME.md` §14.2):
     /// run1820's ranges (units, builds, ammo, guys and world, to 4028).
     /// who=2's `2/34` fires at who=0's capital `0/2000` on frame 4026; its
@@ -22146,7 +22200,15 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
             ],
             over: Some(4671),
         },
-        moved: None,
+        // Moved by item 4921 (the routing's unit arm follows its building arm,
+        // `come_out:1441`; run1920's packet): whole, 4,771 of 4,771 on all twelve lines,
+        // from 3181 (units, guys, world); ours' walk now reaches the original's end.
+        moved: Some(Score {
+            states: 4771,
+            agreed: [4771; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1903
     // row 58, as found 2026-11-30: 1 line whole; units 4,178 of 12,001, first 4178; builds 4,177 of
@@ -22235,10 +22297,12 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         },
         // Item 4917 (run1911's ranges, `docs/RECGAME.md` §17.3): round 6's group names the Citizen that
         // took number 0 on 3181, not the start's closed Explorer; 1 -> 6 lines whole, first 3601 -> 3759.
+        // Item 4921 (the routing's unit arm follows its building arm, `come_out:1441`): world's one
+        // parted state 3759 agrees, 6 -> 7 lines whole, first 3759 -> 3891 (units, guys).
         moved: Some(Score {
             states: 4277,
             agreed: [
-                3891, 4275, 4277, 4219, 4277, 4277, 3891, 4275, 4277, 4277, 4277, 4276,
+                3891, 4275, 4277, 4219, 4277, 4277, 3891, 4275, 4277, 4277, 4277, 4277,
             ],
             first: &[
                 ("units", (3891, Some(3961883591), 3926494074)),
@@ -22246,7 +22310,6 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
                 ("ammo", (3892, Some(2595697122), 1083060526)),
                 ("guys", (3891, Some(1185078551), 19979466)),
                 ("leaders", (4135, Some(3747547746), 2477984356)),
-                ("world", (3759, Some(111982497), 2094643205)),
             ],
             over: None,
         }),
@@ -22373,9 +22436,11 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
 /// The eighth battery's line: games whole of the eight, and games taken.
 /// As found: rows 18 and 118 whole to 12,000 and row 158 to the
 /// original's end 5,632, eight taken. Item 4919: 3 -> 4 (+1), row 138
-/// whole to 12,000 (`FILTER_COMBAT` on a building).
+/// whole to 12,000 (`FILTER_COMBAT` on a building). Item 4921: 4 -> 5
+/// (+1), row 38 whole to the original's end 4,770 (the routing's unit arm
+/// follows its building arm).
 #[cfg(test)]
-pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (4, 8);
+pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (5, 8);
 
 /// The eighth battery (item 4886): the seventh's rows shifted by ten, its
 /// seats, team and length, the human ordering every 600 frames to 11,400
