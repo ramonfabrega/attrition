@@ -1903,6 +1903,89 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 66's Culverin Mahout seats its trackless crew with `last` on
+    /// the seat** (item 4958, `docs/ANIM.md` §5.2, `docs/RECGAME.md` §18.1):
+    /// run1946, the ranges take of row 66's file. who=2's `2/46` (`TypeIndex`
+    /// 264, land) walks through 4722, both figures on (9108, 10156); on 4723
+    /// the walk steps both to (9123, 10133) and figure 0 swings (`ATTACK3`).
+    /// `Guy::inc_time@005d9e10`'s crew arm runs in `Objects::inc_time`, after
+    /// every figure's `Guy::move`, and seats guy 1, which keeps no track, on
+    /// its `des`, guy 0's body point, with `Guy::set_new_location(crew, des,
+    /// 1)`: `last_x/y/z` take the point. Every units and guys range on 4722 to
+    /// 4724, ours against theirs, byte for byte: red on the tree before the
+    /// fix at units range 6351 and guys range 1775 on 4723 (guy 1's `last_x`
+    /// ours 9108, theirs 9123; `last_y` 10156 against 10133; `last_z` 293
+    /// against 296).
+    #[test]
+    fn row_66_s_culverin_mahout_seats_its_trackless_crew_on_run1946_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&NINTH, 3) else {
+            eprintln!("skipping: row 66's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run1946/map-18"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run1946's ranges record is missing");
+            return;
+        };
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 66's file");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        let line = |n: &str| {
+            crate::checksum::CHECKSUM_LINES
+                .iter()
+                .position(|l| l.0 == n)
+                .expect(n)
+        };
+        for state in 4722..=4724 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let u = built.sim.unit_by_o(2, 46).expect("2/46 stands");
+            let unit = &built.sim.units[u];
+            let ti = unit.ty.map(|t| built.sim.tables.unit_types[t].type_index);
+            assert_eq!(ti, Some(264), "2/46 is the Culverin Mahout");
+            let crew = &unit.guys[1];
+            assert!(crew.follow.is_none(), "guy 1 keeps no track");
+            let want = if state < 4723 {
+                sim::Pos::new(9093, 10179)
+            } else {
+                sim::Pos::new(9123, 10133)
+            };
+            assert_eq!(
+                crew.last.map(|(p, _)| p),
+                Some(want),
+                "guy 1's last on {state}"
+            );
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for name in ["units", "guys"] {
+                let li = line(name);
+                let ours = lines[li].as_ref().expect(name);
+                let theirs: Vec<_> = all.iter().filter(|r| usize::from(r.line) == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (j, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {j} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+        }
+    }
+
     /// **Row 58's abandoned site leaves on its blow** (item 4914,
     /// `docs/RECGAME.md` §17.2): the solve fit theirs' builds sum on 4177
     /// exactly as ours with slot 1's `1/2040` (type 444, a site since
