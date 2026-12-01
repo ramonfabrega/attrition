@@ -22146,9 +22146,10 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
 
 /// The eighth battery's line: games whole of the eight, and games taken.
 /// As found: rows 18 and 118 whole to 12,000 and row 158 to the
-/// original's end 5,632, eight taken.
+/// original's end 5,632, eight taken. Item 4919: 3 -> 4 (+1), row 138
+/// whole to 12,000 (`FILTER_COMBAT` on a building).
 #[cfg(test)]
-pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (3, 8);
+pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (4, 8);
 
 /// The eighth battery (item 4886): the seventh's rows shifted by ten, its
 /// seats, team and length, the human ordering every 600 frames to 11,400
