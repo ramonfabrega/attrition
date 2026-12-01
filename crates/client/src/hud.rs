@@ -322,6 +322,9 @@ pub fn menu_beside(
     if !input.building && cell_pages(cells) {
         v.clear();
     }
+    if page_laid(input, sim, cells) {
+        v.clear();
+    }
     if input.building {
         v.retain(|b| !cell_trains(cells, b.ty, None));
         // With no roster loaded (a script's bare layer) the offer is not
@@ -344,12 +347,26 @@ pub fn roster_beside(
     cells: &[Cell],
 ) -> Vec<RosterButton> {
     let mut v = roster_menu(input, scene, sim, size);
+    if page_laid(input, sim, cells) {
+        v.clear();
+    }
     v.retain(|b| {
         !cells
             .iter()
             .any(|c| c.slot.ty == b.ty() && c.slot.option == b.button.option)
     });
     v
+}
+
+/// **A building's page is its cells** (item 4926): with a walk and a
+/// roster, a building selected and the bar's cells laid,
+/// `BuildOut::make_options@00629ed0`'s adds the grid did not place
+/// (`setup_selected@008165b0`'s first loop keeps the first add of a cell)
+/// have no button in the original, and the roster's rows and the menu's
+/// are those adds. So none stands; the keys stay. The Library adds 35
+/// research types and places five.
+fn page_laid(input: &Input, sim: Option<&sim::Sim>, cells: &[Cell]) -> bool {
+    input.building && sim.is_some() && !input.roster.trains.is_empty() && !cells.is_empty()
 }
 
 /// **The rename box beside the bar's cells** (item 4845): [`rename_button`]

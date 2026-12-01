@@ -1345,6 +1345,24 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          truncated, the photograph is the product; no word walks it",
     ),
     (
+        "run1923",
+        3294,
+        "run1913's line clicking (790, 285) on lane 1 (item 4926): the camera sat 83 px \
+         higher than run1913's and the click took a Farm; no word walks it",
+    ),
+    (
+        "run1923b",
+        3294,
+        "run1923's line with OPTION_CYCLE_LIBRARY_NOZOOM bound to F9 and pressed (item \
+         4926): F9 is the shipped Diplomacy key, its window opened; no word walks it",
+    ),
+    (
+        "run1923c",
+        3294,
+        "run1923b's line on F13 (item 4926): the press reached nothing, the capital stands \
+         selected; no word walks it",
+    ),
+    (
         "run1816",
         3955,
         "the seventh battery's row 28 with a packet at 3955 (item 4619): Objects::process_all \
@@ -1525,7 +1543,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4887: run1893's packet at 3294 named, not held, (150, …, 40).
 // Item 4903: run1899's, run1900's and run1913's at 3294 named, not held, (153, …, 43).
 // Item 4921: run1920's packet at 3180 named, not held, (154, …, 44).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (154, 87, 7, 12, 1, 3, 44);
+// Item 4926: run1923's, run1923b's and run1923c's at 3294 named, not held, (157, …, 47).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (157, 87, 7, 12, 1, 3, 47);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
