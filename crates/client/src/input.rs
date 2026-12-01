@@ -12854,12 +12854,25 @@ pub(crate) mod tests {
     /// whole. What stands apart: the trainers' arms (4901c), 9. Made to
     /// fail: the Market's rally at (3, 3), (279, 314, 419, 482, 445), the
     /// Markets (0, 26).
-    const HUD_BUILDING_CELLS: (usize, usize, usize, usize, usize) = (305, 314, 445, 482, 445);
+    ///
+    /// Item 4934: (305, 314, 445, 482, 445) -> (305, 314, 1405, 1442,
+    /// 1405), a named re-scope, not a gain. A Library selected alone draws
+    /// `IFACELIBRARY` (run1935), so its row counts the window's 35 buttons,
+    /// not the grid's five cells: each add at its button's (row, id)
+    /// ([`crate::frame::library::cell`]), its `disable` against the
+    /// button's not lit (`update_visibility`'s no-draw or not enabled).
+    /// 482 − 32 × 5 + 32 × 35 = 1442. The Libraries stand at 32 of 32. The
+    /// count checks each type's button and its lit state; the (row, id)
+    /// map keys both sides, so it is run1935's pixels that check the map.
+    /// Made to fail: a tech with its prerequisites held left undrawn,
+    /// (273, 314, 1290, 1442, 1405), the Libraries (0, 32).
+    const HUD_BUILDING_CELLS: (usize, usize, usize, usize, usize) = (305, 314, 1405, 1442, 1405);
     const HUD_LIBRARY_CELLS: (usize, usize) = (32, 32);
     const HUD_MARKET_CELLS: (usize, usize) = (26, 26);
 
     #[test]
     fn the_building_cells_of_the_packets_on_our_walk() {
+        use crate::frame::library;
         use crate::frame::slots::{Slot, place, selected};
         let dir = std::env::var_os("RON_PANELS_DIR")
             .map(std::path::PathBuf::from)
@@ -12952,6 +12965,38 @@ pub(crate) mod tests {
                     o: b.index,
                 };
                 let ours = selected(sim, &roster, &art, b.owner, &[id]);
+                // Item 4934: a Library's adds by the window's button, (row,
+                // id) of `setup_buttons`' map, the add's `disable` against
+                // the button's not lit (not drawn or not enabled); both by
+                // cell.
+                let (theirs, ours) = if ty == 0x1b3 || ours.iter().any(library::is_window) {
+                    let mut t: Vec<Slot> = adds
+                        .get(&(who, object))
+                        .map(|(_, a)| {
+                            a.iter()
+                                .filter_map(|s| {
+                                    let (row, id) = library::cell(sim, &roster, s.ty)?;
+                                    Some(Slot {
+                                        grid: (library::LIBRARY + 1 + id, row),
+                                        ..*s
+                                    })
+                                })
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    let mut o: Vec<Slot> = ours
+                        .iter()
+                        .map(|s| Slot {
+                            disable: i32::from(s.disable != 0),
+                            ..*s
+                        })
+                        .collect();
+                    t.sort_by_key(|s| (s.grid.1, s.grid.0));
+                    o.sort_by_key(|s| (s.grid.1, s.grid.0));
+                    (t, o)
+                } else {
+                    (theirs, ours)
+                };
                 count.1 += 1;
                 let whole = theirs == ours;
                 if whole {
