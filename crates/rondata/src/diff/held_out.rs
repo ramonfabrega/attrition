@@ -1787,6 +1787,41 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 78's Culverin Mahout aims its gun from the howdah** (item
+    /// 4922, `docs/RECGAME.md` §17.3). who=2's `2/46` (TI 264, the
+    /// Culverin Mahout, land; piece 214; the print's unit slot 181 is
+    /// ours' vector index) turns its turret through
+    /// `Guy::set_all_pivots`, which bears from the unit's point plus piece
+    /// 214's node 4, `(0.0, 3.8, 62.36)` on run1324c's packet. With no
+    /// row ours bore from the hull's square: run1911's guys record on
+    /// 3891 reads `des_turret_angles[0]` 875626496, ours 880672768.
+    #[test]
+    fn row_78_s_culverin_mahout_aims_from_its_node_on_3891() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 3) else {
+            eprintln!("skipping: row 78's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 78's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 3891 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let u = built.sim.unit_by_o(2, 46).expect("2/46 stands on 3891");
+        let unit = &built.sim.units[u];
+        let ti = unit.ty.map(|t| built.sim.tables.unit_types[t].type_index);
+        assert_eq!(ti, Some(264), "2/46 is the Culverin Mahout");
+        assert_eq!(
+            unit.guys[0].turret.des[0], 875_626_496,
+            "2/46's des_turret_angles[0] on 3891, theirs' guys record 46"
+        );
+    }
+
     /// **Row 58's abandoned site leaves on its blow** (item 4914,
     /// `docs/RECGAME.md` §17.2): the solve fit theirs' builds sum on 4177
     /// exactly as ours with slot 1's `1/2040` (type 444, a site since

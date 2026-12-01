@@ -2739,6 +2739,60 @@ fn the_original_s_mlrs_node_agrees_on_every_degree() {
     assert_eq!(degrees, 361);
 }
 
+/// **The Culverin Mahout's pivot node on every degree** (item 4922,
+/// `docs/RECGAME.md` §17.3): `get_position(214, node 4, anim 0, time 0,
+/// d)` for `d = 0..=360`, the original's under unicorn on run1324c's
+/// packet (`get_position.py … sweep 214 4 0 0`), `cvttss2si` of each
+/// component. The table is `$RON_NODE_SWEEP_4922`, outside git
+/// (`~/ron-data/lab-experiments/2026-12-01-item-4922/node-214-n4.txt`). A
+/// machine without it says so.
+#[test]
+fn the_original_s_culverin_mahout_node_agrees_on_every_degree() {
+    let Ok(path) = std::env::var("RON_NODE_SWEEP_4922") else {
+        eprintln!("skipping: set RON_NODE_SWEEP_4922 (item 4922's oracle, run1324c)");
+        return;
+    };
+    let table = std::fs::read_to_string(&path).expect("RON_NODE_SWEEP_4922");
+    let mut degrees = 0;
+    for line in table.lines() {
+        let f: Vec<i32> = line
+            .split_whitespace()
+            .take(4)
+            .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+            .collect();
+        assert_eq!(offset_at(214, 4, f[0]), (f[2], f[3]), "node 4 at {}", f[0]);
+        degrees += 1;
+    }
+    assert_eq!(degrees, 361);
+}
+
+/// **The Culverin Mahout bears its gun from ahead of its centre** (item
+/// 4922): piece 214's `(4, 0, 0)` is `(0.0, 3.8, 62.36)` at 1.0 on
+/// run1324c's packet, and these are the original's own truncated vectors
+/// at seven degrees of its sweep. With no row the vector was `(0, 0)`, and
+/// row 78's `2/181` bore its turret from the hull's square.
+#[test]
+fn the_culverin_mahout_s_gun_stands_ahead_of_its_centre() {
+    assert_eq!(
+        node(214, 4),
+        Some(Node {
+            px: 0,
+            py: 3_800_000
+        })
+    );
+    for (d, v) in [
+        (0, (0, -18)),
+        (45, (12, -12)),
+        (90, (18, 0)),
+        (135, (12, 12)),
+        (180, (0, 18)),
+        (270, (-18, 0)),
+        (300, (-15, -9)),
+    ] {
+        assert_eq!(offset_at(214, 4, d), v, "degree {d}");
+    }
+}
+
 /// **The gate is the event's, whatever the vectors** (item 1117,
 /// `docs/COMBAT.md` §85): `execute_game_events`' `008e4c28`–`008e4c4c`
 /// hold a release on node `n` of a piece with restrictions while
