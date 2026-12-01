@@ -1745,6 +1745,48 @@ pub(crate) mod tests {
         games_score_as_pinned(&EIGHTH);
     }
 
+    /// **Row 78's round on 3600 moves the Citizen that took number 0**
+    /// (item 4917, `docs/RECGAME.md` §17.3). The Explorer the start gave
+    /// `0/0` closes on 2298 and a Citizen born on 3181 takes the number;
+    /// the round's `group [0]` and `move_to` then group and move that
+    /// Citizen (`Group::add@00714350` reads `objects[who][o]`). run1911's
+    /// units record 0 on 3601 (the Citizen, `orders_x/y` 2712, 27192)
+    /// stands at (3351, 29861); ours stayed at (3336, 29880) while the
+    /// group resolved the start's dead Explorer.
+    #[test]
+    fn row_78_s_round_on_3600_moves_the_citizen_that_took_number_0() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 3) else {
+            eprintln!("skipping: row 78's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 78's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let link = built
+            .units
+            .iter()
+            .find(|l| l.who == 0 && l.o == 0)
+            .map(|l| l.unit)
+            .expect("the start links 0/0");
+        while built.sim.frame < 3601 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        assert!(!built.sim.units[link].alive(), "the start's 0/0 has closed");
+        let u = built.sim.unit_by_o(0, 0).expect("a unit holds 0/0 on 3601");
+        assert_ne!(u, link, "a later unit holds the number");
+        let p = built.sim.units[u].pos;
+        assert_eq!(
+            (p.x, p.y),
+            (3351, 29861),
+            "0/0 on 3601, theirs' units record 0"
+        );
+    }
+
     /// The eighth battery's line, from its table alone (item 4886).
     #[test]
     fn the_eighth_held_out_line_reads_as_pinned() {
