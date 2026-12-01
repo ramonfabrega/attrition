@@ -2615,13 +2615,31 @@ impl Sim {
         // `last` on its new point and its `last_angle` kept. run1784's
         // Artillery `1/103` on 5657: guy 1 seated (12006, 27716) → (12004,
         // 27715), `last` ours (12006, 27716) before, theirs (12004, 27715).
+        //
+        // **And a trackless crew figure the same** (item 4958, `docs/ANIM.md`
+        // §5.2): its `des` is guy 0's body point (`docs/CHECKSUM.md` §23.12),
+        // which it already stands on, so the seat moves no body and writes
+        // `last` there. This arm runs in `Objects::inc_time`, after every
+        // figure's `Guy::move` head copied the point the frame began from, so
+        // a leader that stepped and swung in one frame leaves its crew's
+        // `last` on the new point. Row 66's Culverin Mahout `2/46` (TI 264)
+        // on 4723: guy 1's `last` ours (9108, 10156) before, theirs (9123,
+        // 10133).
         if g == 0 && category(self.units[u].guys[0].anim) == 12 {
             let lead = self.units[u].guys[0];
+            let (seat, facing) = {
+                let m = &self.units[u].movement;
+                (m.body.pos, m.facing)
+            };
             for crew in self.units[u].guys.iter_mut().skip(SQUAD_SIZE) {
                 if let Some(f) = &mut crew.follow {
                     f.body.pos = f.des;
                     let angle = crew.last.map_or(f.facing, |(_, a)| a);
                     crew.last = Some((f.des, angle));
+                    crew.seat_heights();
+                } else {
+                    let angle = crew.last.map_or(facing, |(_, a)| a);
+                    crew.last = Some((seat, angle));
                     crew.seat_heights();
                 }
                 crew.anim = lead.anim;
