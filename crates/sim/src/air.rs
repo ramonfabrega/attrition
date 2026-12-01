@@ -1698,29 +1698,6 @@ impl Sim {
                 }
             }
         }
-        if std::env::var("RON_PROBE_4947").is_ok() && owner == 1 {
-            let lin = |x: usize| {
-                self.buildings[x].ty.is_some_and(|t| {
-                    crate::cities::build::is(&self.tables.build_types, t, crate::cities::build::Ident::AirDefense)
-                })
-            };
-            eprintln!("SORTIE f{} base 1/{} at {:?} target {:?}", self.frame, self.buildings[b].index, base,
-                target.map(|(l, t)| (l, self.buildings[t].index, self.buildings[t].pos, best)));
-            for l in 0..self.territory.players.len() as crate::Player {
-                let mut cands: Vec<usize> = Vec::new();
-                for c in 0..self.cities.cities.len() {
-                    let city = &self.cities.cities[c];
-                    if city.owner == l && city.alive && city.no_heal { cands.push(city.building); }
-                }
-                if self.is_enemy(l, owner) { cands.extend(self.forts_of(l)); cands.extend(self.wonders_of(l)); }
-                for cb in cands {
-                    let at = self.buildings[cb].pos;
-                    let a = at.tile();
-                    let near: Vec<_> = self.buildings.iter().enumerate().filter(|(x, bd)| bd.alive && self.is_enemy(bd.owner, owner) && lin(*x) && { let p = bd.pos.tile(); vector_dist(p.x - a.x, p.y - a.y) <= 0x900 / 0xc0 }).map(|(x, bd)| (bd.owner, bd.index, bd.active, self.building_ident(x), bd.pos)).collect();
-                    eprintln!("  cand l{l} {}/{} {:?} at {:?} hits {} health {} damage {} ad_ident {} ad_lineage {:?}", self.buildings[cb].owner, self.buildings[cb].index, self.building_ident(cb), at, self.buildings[cb].hits, self.buildings[cb].health, self.buildings[cb].damage, self.enemy_air_defense_near(owner, at), near);
-                }
-            }
-        }
         let Some((l, t)) = target else {
             return;
         };
