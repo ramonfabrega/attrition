@@ -694,6 +694,8 @@ pub struct SlotArt {
     pages: std::collections::BTreeMap<String, render::tga::Image>,
     /// Item 4934: the Library's window, `IFACELIBRARY`.
     pub library: Option<super::library::Art>,
+    /// Item 4961: a Market's sales, `interface.txt`'s `#IFACEMARKET`.
+    pub market: Option<super::market::Art>,
 }
 
 fn tag_text<'a>(rec: &'a str, tag: &str) -> Option<&'a str> {
@@ -906,6 +908,9 @@ impl SlotArt {
             cells,
             pages: Default::default(),
             library: super::library::Art::parse(&iface),
+            market: std::fs::read_to_string(root.join("interface.txt"))
+                .ok()
+                .and_then(|t| super::market::Art::parse(&t).ok()),
         };
         // The pages: every id a picture names, and `TEX_COMMON`.
         let mut ids: std::collections::BTreeSet<String> = art
@@ -921,6 +926,7 @@ impl SlotArt {
             .collect();
         ids.insert("TEX_COMMON".into());
         ids.insert("TEX_LIBRARY_BACK".into());
+        ids.insert("TEX_SPECIAL_RESOURCES".into());
         for id in ids {
             let Some(file) = iface
                 .split('<')
@@ -1076,7 +1082,13 @@ pub fn draw(
     art: &SlotArt,
     slots: &[Slot],
 ) {
-    for s in slots {
+    // Item 4961: a sale is `IFaceMarket::on_button_redraw`'s
+    // ([`super::market::draw`]) when the Market's art loads.
+    let sales = art.market.is_some();
+    for s in slots
+        .iter()
+        .filter(|s| !(sales && super::market::is_sale(s)))
+    {
         let Some(&(x0, y0, x1, y1)) = usize::try_from(s.grid.1 * cols + s.grid.0)
             .ok()
             .and_then(|i| spans.get(i))

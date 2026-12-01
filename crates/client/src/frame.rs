@@ -23,6 +23,7 @@ pub mod banner;
 pub mod caps;
 pub mod left;
 pub mod library;
+pub mod market;
 pub mod resources;
 pub mod right;
 pub mod selected;
@@ -389,7 +390,19 @@ impl MinimapFrame {
     /// centred in the clock's box ([`left::write_clock`]); the window alone
     /// with no line or no face. Item 4731: `slots` drawn into the grid
     /// ([`slots::draw`]).
+    #[cfg(test)]
     pub fn left_with(&self, line: Option<&str>, slots: &[slots::Slot]) -> Texels {
+        self.left_with_sales(line, slots, &[])
+    }
+
+    /// **The left window with a Market's `sales` drawn** (item 4961,
+    /// [`market::draw`]) over [`MinimapFrame::left_with`]'s.
+    pub fn left_with_sales(
+        &self,
+        line: Option<&str>,
+        slots: &[slots::Slot],
+        sales: &[market::Sale],
+    ) -> Texels {
         let mut win = self.left.clone();
         if let Some(art) = &self.slot_art {
             slots::draw(&mut win, &self.slot_spans, art.cells.0, art, slots);
@@ -398,6 +411,9 @@ impl MinimapFrame {
                 && slots.iter().any(library::is_window)
             {
                 library::draw(&mut win, o, art, lib, slots);
+            }
+            if let Some(m) = &art.market {
+                market::draw(&mut win, &self.slot_spans, art.cells.0, art, m, sales);
             }
         }
         // Item 4943: an empty line writes nothing (`msg.curr_len` 0).
@@ -443,6 +459,7 @@ impl MinimapFrame {
         size: (i32, i32),
         line: Option<&str>,
         slots: &[slots::Slot],
+        sales: &[market::Sale],
         figures: Option<caps::Figures>,
         panel: Option<selected::Panel>,
         caption: Option<&str>,
@@ -470,7 +487,7 @@ impl MinimapFrame {
         }));
         // Item 4724: the bar's left window; item 4727, its clock.
         let b = self.bar_origin(size);
-        let win = self.left_with(line, slots);
+        let win = self.left_with_sales(line, slots, sales);
         let (x1, y1) = (
             (b.0 + win.w as i32).min(size.0),
             (b.1 + win.h as i32).min(size.1),
@@ -710,6 +727,16 @@ pub fn bar_slots(
         return Vec::new();
     };
     slots::selected(world.runner.sim(), &world.names.roster, &art, who, sel)
+}
+
+/// **A Market's sales among `slots`** for `who` (item 4961,
+/// [`market::sales`]).
+pub fn bar_sales(
+    world: &crate::world::World,
+    who: sim::Player,
+    slots: &[slots::Slot],
+) -> Vec<market::Sale> {
+    market::sales(world.runner.sim(), who, slots)
 }
 
 /// **Whether the bar's art is laid for `who`** (item 4910,
