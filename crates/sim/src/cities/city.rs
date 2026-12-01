@@ -1328,20 +1328,6 @@ impl Sim {
         }
     }
 
-    /// `get_cost`'s **British anti-air building arm** (`:988`–`995`,
-    /// [`cost::Modifiers::british_aa_building`]): `BRITISH_AA_COST` for a
-    /// British leader's building of the Air Defense Gun's lineage
-    /// (`is(0x20b, 0)`), the Radar Air Defense and the SAM with it.
-    fn british_aa_building_discount(&self, who: Player, ty: usize) -> i32 {
-        if self.cities.nation[who as usize].british
-            && build::is(&self.tables.build_types, ty, Ident::AirDefense)
-        {
-            self.tables.tuning.british_aa_cost
-        } else {
-            0
-        }
-    }
-
     /// `get_cost`'s **Indian ramp arm** (`:843`–`876`) for a building that
     /// is not a city ([`cost::Modifiers::indian_ramp`]): an Indian leader's
     /// support term is zeroed, or halved rounding up for a wonder and the

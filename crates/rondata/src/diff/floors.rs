@@ -542,13 +542,16 @@ pub const MAPGEN: Mapgen = Mapgen {
 // nothing wrote, is gone; `garrison_limit` reads `Roles::fort_garrison_preq`.
 // Item 4837: `sweep-lines` 17,287 -> 17,310 (+23), a named rise: `sweep/group_target_opportunity.rs`
 // replays first and skips a row whose hand-off (`Group::action_attack`) ordered a later visit's member.
+// Item 4941: `largest` 3,738 -> 3,739 (+1), a named rise: `get_cost`'s British anti-air building arm
+// needs its `british_aa_building` in `cities/city.rs`' `building_price` literal; its body is
+// `economy/pricing.rs`' `british_aa_building_discount`.
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 11),
     ("test-tails", 0),
     ("sweep-lines", 17_310),
     ("names", 15),
     ("fields", 22),
-    ("largest", 3_738),
+    ("largest", 3_739),
 ];
 
 /// **The queue's line as the seventy-fourth pass wrote it, before
