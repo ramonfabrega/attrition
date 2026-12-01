@@ -1405,11 +1405,48 @@ pub fn run_with(
 pub(crate) fn debug_watch(built: &Built, frame: i64) {
     // A comma list watches several units on one run (item 795's four
     // walkers): each spec is read as the single form below.
+    probe_4912_site(built, frame);
     let Ok(all) = std::env::var("RON_DEBUG_UNIT") else {
         return;
     };
     for spec in all.split(',') {
         debug_watch_one(built, frame, spec);
+    }
+}
+
+// PROBE 4912: `RON_PROBE_4912=<o>@<lo>-<hi>`, a site's list scored.
+#[cfg(test)]
+fn probe_4912_site(built: &Built, frame: i64) {
+    let Ok(v) = std::env::var("RON_PROBE_4912") else {
+        return;
+    };
+    let (o, w) = v.split_once('@').unwrap();
+    let (lo, hi) = w.split_once('-').unwrap();
+    let (o, lo, hi): (i16, i64, i64) = (o.parse().unwrap(), lo.parse().unwrap(), hi.parse().unwrap());
+    if !(lo..=hi).contains(&frame) {
+        return;
+    }
+    let sim = &built.sim;
+    for (b, bd) in sim.buildings.iter().enumerate() {
+        if !bd.alive || bd.index != o {
+            continue;
+        }
+        let t = bd.pos.tile();
+        eprintln!(
+            "P4912 f{frame} B {}/{} {:?} pos({},{}) tile({},{}) mtn{} cliff{} n{}",
+            bd.owner, bd.index, sim.building_ident(b), bd.pos.x, bd.pos.y, t.x, t.y, bd.mtn, bd.cliff,
+            bd.gather_from.len()
+        );
+        for (i, p) in bd.gather_from.iter().enumerate() {
+            let m = sim.world.tile_mask(*p);
+            let acc = sim.has_gather_access_to_stand(*p, bd.owner);
+            let d = sim::world::vector_dist((p.x - t.x).abs(), (p.y - t.y).abs()).max(3);
+            let i = i as i32;
+            eprintln!(
+                "P4912   [{i}] ({},{}) m4000 {} acc {} d{d} s10 {} s3 {}",
+                p.x, p.y, u8::from(m & 0x4000 != 0), u8::from(acc), d * 10 + (i >> 2), d * 3 + (i >> 2)
+            );
+        }
     }
 }
 
