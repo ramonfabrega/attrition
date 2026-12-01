@@ -2419,6 +2419,233 @@ pub(crate) mod tests {
         line_reads_as_pinned(&NINTH);
     }
 
+    /// What one kind's package did on one row (item 4950).
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub(crate) enum KindEffect {
+        /// The human issues nothing for it (right-pressed with no camp).
+        NoPackage,
+        /// The package's frame is at or past the row's last state.
+        Unreached,
+        /// The stream carries no input on the package's frames.
+        NotInStream,
+        /// The twelve sums agree with and without it on every state to the
+        /// next round's.
+        Quiet,
+        /// They part: the first state (its offset from the package's
+        /// frame) and every line that parts on any state of the window.
+        Parts {
+            first: i32,
+            lines: Vec<&'static str>,
+        },
+    }
+
+    /// Each kind's package frames and its window's last state: round `r`'s
+    /// kind sits between its round (`600 (r + 1)`) and the next, which
+    /// applies on the next round's frame and shows on the state after, so
+    /// the window closes on the next round's frame itself.
+    fn kind_windows(h: &Kinded, frames: i32) -> Vec<(&'static str, Vec<i32>, i32)> {
+        let orders = eighth_orders(h);
+        KINDS
+            .iter()
+            .enumerate()
+            .map(|(r, &kind)| {
+                let round = ROUND_EVERY * (r as i32 + 1);
+                let next = (round + ROUND_EVERY).min(frames);
+                let mut at: Vec<i32> = orders
+                    .iter()
+                    .map(|o| o.0)
+                    .filter(|&f| f > round && f < next)
+                    .collect();
+                at.dedup();
+                (kind, at, next)
+            })
+            .collect()
+    }
+
+    /// **The kinds measure for one row** (item 4950): our walk on the
+    /// row's file to its last state, and at each kind's first package
+    /// frame a second walk cloned off it and fed the same stream without
+    /// that kind's packages; both step to the window's close and their
+    /// twelve sums are compared on every state between.
+    fn kinds_on_row(
+        loaded: &crate::load::Loaded,
+        look: &crate::artdata::BuildLook,
+        tribes: &[crate::TribeDef],
+        rcx: &std::path::Path,
+        last: Option<i32>,
+        h: &Kinded,
+        frames: i32,
+    ) -> Vec<(&'static str, KindEffect)> {
+        let sums = |s: &sim::Sim| -> [Option<u32>; 12] {
+            crate::checksum::state::ranges(s, look, tribes).map(|l| l.as_ref().map(|l| l.adler()))
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
+        let closing = rec.packages.last().expect("a closing package").frame;
+        let last = last.map_or(closing, |l| l.min(closing));
+        let mut built = crate::checksum::playback::recording_start(loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut frame = 0;
+        let mut out = Vec::new();
+        for (kind, at, close) in kind_windows(h, frames) {
+            let Some(&f0) = at.first() else {
+                out.push((kind, KindEffect::NoPackage));
+                continue;
+            };
+            if f0 >= last {
+                out.push((kind, KindEffect::Unreached));
+                continue;
+            }
+            while frame < f0 {
+                stream.apply(frame, &mut built);
+                built.sim.command().tick();
+                frame += 1;
+            }
+            let (mut alt_stream, dropped) = stream.without_frames(&at);
+            if dropped == 0 {
+                out.push((kind, KindEffect::NotInStream));
+                continue;
+            }
+            let mut alt = built.clone();
+            let mut first = None;
+            let mut lines: Vec<&'static str> = Vec::new();
+            while frame < close.min(last) {
+                stream.apply(frame, &mut built);
+                built.sim.command().tick();
+                alt_stream.apply(frame, &mut alt);
+                alt.sim.command().tick();
+                frame += 1;
+                let (a, b) = (sums(&built.sim), sums(&alt.sim));
+                for (i, line) in crate::checksum::CHECKSUM_LINES[..12].iter().enumerate() {
+                    if a[i] != b[i] {
+                        first.get_or_insert(frame);
+                        if !lines.contains(&line.0) {
+                            lines.push(line.0);
+                        }
+                    }
+                }
+            }
+            out.push((
+                kind,
+                match first {
+                    None => KindEffect::Quiet,
+                    Some(first) => KindEffect::Parts { first, lines },
+                },
+            ));
+        }
+        out
+    }
+
+    /// One row's printed line: the row, its run and pin (whole, or the
+    /// state it first parts on as pinned), the kinds that take effect, then
+    /// each kind as `name +d lines` (the first parted state's offset from
+    /// the package's frame), `quiet`, `none` (no package), `unreached` or
+    /// `unstreamed`.
+    fn kinds_line(
+        label: &str,
+        row: usize,
+        run: usize,
+        pin: Option<&FirstScore>,
+        effects: &[(&'static str, KindEffect)],
+        h: &Kinded,
+        frames: i32,
+    ) -> String {
+        let pinned = match pin {
+            None => "unpinned".to_string(),
+            Some(p) => {
+                let s = p.moved.unwrap_or(p.found);
+                match s.first.iter().map(|f| f.1.0).min() {
+                    None => "whole".to_string(),
+                    Some(f) => format!("parts {f}"),
+                }
+            }
+        };
+        let windows = kind_windows(h, frames);
+        let took = effects
+            .iter()
+            .filter(|(_, e)| matches!(e, KindEffect::Parts { .. }))
+            .count();
+        let reached = effects
+            .iter()
+            .filter(|(_, e)| matches!(e, KindEffect::Parts { .. } | KindEffect::Quiet))
+            .count();
+        let each: Vec<String> = effects
+            .iter()
+            .zip(&windows)
+            .map(|((kind, e), (_, at, _))| match e {
+                KindEffect::NoPackage => format!("{kind} none"),
+                KindEffect::Unreached => format!("{kind} unreached"),
+                KindEffect::NotInStream => format!("{kind} unstreamed"),
+                KindEffect::Quiet => format!("{kind} quiet"),
+                KindEffect::Parts { first, lines } => {
+                    format!("{kind} +{} {}", first - at[0], lines.join(","))
+                }
+            })
+            .collect();
+        format!(
+            "KINDS {label} row {row} run{run} ({pinned}): {took} of {reached} reached take effect · {}",
+            each.join(" · ")
+        )
+    }
+
+    /// **Which of the nineteen order kinds take effect on a row** (item
+    /// 4950; DECISIONS 168 §4, 169 §6; parked 4886a). On every row of the
+    /// eighth and the ninth, our walk is stepped from each kind's package
+    /// frame with and without that kind's packages ([`KINDS`],
+    /// [`eighth_orders`]) to the next round's frame, and a kind takes
+    /// effect where the twelve sums part on any state between. On a whole
+    /// row the sides agree on every state, so ours speaks for both there;
+    /// on a parted row it speaks for ours. One line a row; nothing is
+    /// asserted, since the measure builds no rule. Needs the install and the
+    /// batteries' files, not the takes:
+    ///
+    /// ```text
+    /// zsh tools/check.sh test --release -p rondata -- --ignored the_kinds_that_take_effect_on_each_row --nocapture
+    /// ```
+    #[test]
+    #[ignore = "the kinds measure (item 4950): two walks a kind on sixteen rows"]
+    fn the_kinds_that_take_effect_on_each_row() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        for (label, b, humans) in [
+            ("eighth", &EIGHTH, &HELD_OUT_EIGHTH_HUMANS),
+            ("ninth", &NINTH, &HELD_OUT_NINTH_HUMANS),
+        ] {
+            for (k, held) in b.table.iter().enumerate() {
+                let (Some(rcx), _) = paths(b, k) else {
+                    eprintln!("KINDS {label} row {}: no file, skipped", held.row);
+                    continue;
+                };
+                let pin = b.scores[k].as_ref();
+                let effects = kinds_on_row(
+                    &loaded,
+                    &look,
+                    &tribes,
+                    &rcx,
+                    pin.and_then(|p| p.last),
+                    &humans[k],
+                    b.frames,
+                );
+                eprintln!(
+                    "{}",
+                    kinds_line(
+                        label,
+                        held.row,
+                        b.run_of(k),
+                        pin,
+                        &effects,
+                        &humans[k],
+                        b.frames
+                    )
+                );
+            }
+        }
+    }
+
     /// **The verdict holds the booked numbers and lets the rest drift**
     /// (item 4598, DECISIONS 154 §5), on row 0's pin as found (units first
     /// on 2990, guys on 3157, ten lines whole). Each bend is one a lane
