@@ -2826,8 +2826,8 @@ site disbanded on 4177, and by 4594 a new building of player 1 holds number 2040
 `a_building_that_takes_a_dead_target_s_number_is_the_army_s_target`. Every line now agrees past 6800. **First
 parting 6808: builds**, ours 2312098299 against 435802624. Reach 72 % → 75 %, inside 6,001 85 % → 88 %.
 
-**Items 4924, 4927, 4929, 4933**: the archers' Obsidian term, 6808 → 7026; a trackless crew's open angle (`1/250`),
-7026 → 8008; a mine's slot cap (`1/2067`), 8008 → 8435, units.
+**Items 4924–4937**: Obsidian, 6808 → 7026; a crew's angle (`1/250`), 7026 → 8008; a mine cap (`1/2067`),
+8008 → 8435; a door's nocoll spot (`2/212`, ORDERS §5.7), 8435 → 8963.
 
 ### 17.3 Row 78
 
@@ -2919,6 +2919,22 @@ crew figure goes to guy 0's point; no record on file has tested that arm.
 
 Deaths 3522 → 7907, agreeing 7,257 → 7,913. Row 98's first parting moves 3522 → 5045 (guys and units). Not read.
 
+**Item 4938: a tile's height follows its surface.** Units and guys record 124 on 5045 are the desert Fighter `1/319`
+(type 291, piece 241), flying home. Both sides level off at `z` 1267 on 5037. Ours climbs again on 5045, while theirs
+holds to 5048. The cruise redraws agree (the original's trace on 5036 and 5044 values 43100 and 122, giving 1400 and
+1600). What parts is `pitch_aircraft`'s ground `0x240` ahead on 5044. That is tile (115, 82), whose mask is `0x0510`:
+a road, not ocean, with corners −42.03 and −49.92. `find_tcoord_z@008544a0` asks the surface on every call and gives
+−45 there. Ours' `World::tile_z` table kept an ocean's 0, because it was refilled only when a corner moved, never when
+the surface did. `World::surface_written` now re-takes the height on any mask write that moves a tile into or out of
+ocean. When (115, 82) left ocean has not been read (parked 4938a).
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | units / guys 124, 5045 | `z`, `last_z`, `pitch` | 1269, 1267, `0x40000000` | 1267, 1265, `0x80000000` | as theirs |
+
+Units 5045 → 7468 (agreeing 7,422 → 7,808) and guys 5045 → 7840 (7,454 → 7,840). Row 98's first parting moves
+5045 → 6558 (builds and leaders). Not read.
+
 ## 17.5 Row 138 (the eighth)
 
 **The take** (item 4915): run1909, the scorer's one take of every parted line (`RNG_MASK=0xdfb`) to 12,000, row
@@ -2964,4 +2980,26 @@ one. No `item4923-*` file existed before it. The eighth's declaration, minting a
 
 **Row 6, alone first** (run1925, lane 1; `docs/RUNS.md`): the client's draft, minted as
 `item4923-row006-12000.rcx`, **whole on all twelve lines, 12,001 of 12,001 states**, pinned as found in
-`SCORES_NINTH[0]`. Rows 26 to 146 are not yet taken. Runs 1926 to 1933 are reserved for them.
+`SCORES_NINTH[0]`.
+
+**Rows 26 to 146** (item 4932): drafted and minted as row 6 was, `--seat`/`--team` off `HELD_OUT_NINTH_SEATS`,
+and taken one game at a time on pool lane 1 as runs 1937 to 1943 (`HELD_OUT_NINTH_RUNS`: a run number is reserved
+once, so 4923's unspent 1926 to 1933 stay its own and the battery names each game's run). Each take's logged
+`GAMEINFO` and players are its row's, key for key, the leaders' names aside (the original names its own leader on
+every take, run1925's included). Each row is pinned as found; a row the original ended early carries `last`.
+
+| row | run | whole | states | first parting | the solve |
+|---|---|---|---|---|---|
+| 6 | 1925 | 12 | 12,001 | whole | — |
+| 26 | 1937 | 1 | 3,885 (the original's end 3,884) | ammo 1684; units, groups, guys, world 1803 | no fit: a round each side |
+| 46 | 1938 | 6 | 12,001 | groups 11413 | one one-byte fit, record 64's `role` 13 → 15, 47 two-byte beside it |
+| 66 | 1939 | 6 | 5,082 (the original's end 5,081) | units, guys 4326 | joint: `1/75`'s guy run, `turret_angles` byte 10, 0 → 14 |
+| 86 | 1940 | 1 | 11,173 (the original's end 11,172) | units, groups, guys 1803 | no fit, no joint placement |
+| 106 | 1941 | 1 | 3,331 (the original's end 3,330) | units, groups, guys, world 1803 | no units fit; guys' one, record 78's `guys.size[1]` 0 → 23, no joint |
+| 126 | 1942 | 11 | 12,001 | units 9328 | two one-byte fits, −24 each, records 13 and 51 |
+| 146 | 1943 | 12 | 10,431 (the original's end 10,430) | whole | — |
+
+**As found: 2 of 8 whole, 8 taken** (`HELD_OUT_NINTH_LINE` `(2, 8)`). Five of the eight ended before 12,000 by the
+original's own end. Rows 26, 86 and 106 all part on units, groups and guys on 1803, three frames after the human's
+order frame 1800 (a round every 600): rows 86 and 106 first there, row 26 after its ammo on 1684. That is a supposition about a
+shared cause, not a reading.

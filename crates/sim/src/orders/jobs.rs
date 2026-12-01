@@ -843,7 +843,21 @@ impl Sim {
                 let here = self.units[u].pos;
                 let angle = find_angle(here.x - bd.pos.x, here.y - bd.pos.y);
                 let bpos = bd.pos;
-                match self.find_nearby_spot(u, bpos, r, -1, 0, angle, None) {
+                // **A crowded door takes the spot that ignores the units**
+                // (item 4937, `docs/RECGAME.md` §17.2): `do_garrison@005e6b80`
+                // asks `UnitType::find_nearby_spot` a second time with
+                // `ignore_units` (`param_12`) 1 when the pairwise sweep finds
+                // nothing (`:242`–`:258`), and walks to that spot; only two
+                // failures fall to the kill. run1919's 8435: army 2/3's
+                // Trebuchets `2/212`, `2/213`, `2/214` and `2/231`, stabled
+                // in the Capital `2/2044`, walk to the bearing's point on the
+                // 720 ring where this crate killed the garrison.
+                let spot = self
+                    .find_nearby_spot(u, bpos, r, -1, 0, angle, None)
+                    .or_else(|| {
+                        self.find_nearby_spot_coll(u, bpos, r, -1, 0, angle, None, Coll::None)
+                    });
+                match spot {
                     Some(spot) => {
                         self.add_move_order(u, spot, MoveKind::MoveTo, QueuePos::First, false)
                     }
