@@ -2826,9 +2826,8 @@ parting 6808: builds**, ours 2312098299 against 435802624. Reach 72 % → 75 %, 
 
 **Items 4924–4944**: Obsidian, 6808 → 7026; a crew's angle (`1/250`), 7026 → 8008; a mine cap (`1/2067`),
 8008 → 8435; a door's nocoll spot (`2/212`, ORDERS §5.7), 8435 → 8963; an unordered building keeps a unit whose
-head order is no move (`0/2000` and `1/132`, COMBAT §8.6), 8963 → 9916, world alone; a unit closed inside a
-building paints and clears its disc (`1/114`, TI 266, world record 1526's `block.present` 1, COLLISION §3.2),
-9916 → none. **Row 58 is whole**: twelve lines of twelve agree on 12,001 of 12,001 states.
+head order is no move (`0/2000` and `1/132`, COMBAT §8.6), 8963 → 9916; an occupant's disc (`1/114`,
+COLLISION §3.2): **whole**.
 
 ### 17.3 Row 78
 
