@@ -569,8 +569,10 @@ impl Sim {
     ///   gather) on its own building; then a friendly building with room
     ///   the type can garrison, `action` ≠ 0: a `GARRISONORDER` down the
     ///   squad, `QUEUE_LAST`, and nothing more;
-    /// - a unit at the point: the captain re-seated from the bearing to it
-    ///   (run338's `0/13`);
+    /// - a unit at the point, whether or not a building is there, while the
+    ///   routing is still open: the captain re-seated from the bearing to it
+    ///   (run338's `0/13`; after the building arm, row 38's `0/19`, item
+    ///   4921);
     /// - then a move: `ATTACK_TO` for an armed unit (`+0x1e8`) whose stance
     ///   is not 5 and which is made at a Barracks, Stable or Dock
     ///   (`TypeData::where`), `MOVE_TO` for anything else; a squad with a
@@ -948,7 +950,17 @@ impl Sim {
             if !open {
                 return;
             }
-        } else if let Some(found) = self.unit_at_point(last.pos, who) {
+        }
+        // **The unit arm follows the building arm** (item 4921,
+        // `docs/RECGAME.md` §17.1): `come_out:1441`'s two tests send an
+        // unarmed trainee (`+0x1e8` zero), or an armed one whose building
+        // is not an enemy's, to `LAB_00619aa7`, and the search below runs
+        // there whenever the routing is still open (`[esp+0x20]`,
+        // `619aa7`), a building at the point or none. run1920's packet:
+        // row 38's Citizen `0/19` takes the building arm's re-seat (`619360`)
+        // and then this one (`619be7`, `0/1` on the Farm's point), and the
+        // lone arm's sweep counts it where it then stands.
+        if let Some(found) = self.unit_at_point(last.pos, who) {
             crate::seam!(
                 "found_enemy_armed",
                 self.profile(crate::combat::Obj::Unit(captain)).attack != 0
