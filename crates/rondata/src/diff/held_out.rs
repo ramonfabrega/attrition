@@ -22794,12 +22794,15 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // fires on 8963, `recharging` 30 and `flags` 167, theirs', not 0 and
         // 39): every line but world whole to 12,000; world 9005 -> 9916,
         // agreeing 9,005 -> 11,993; first parting 8963 -> 9916, world.
+        // Then by item 4944 (a unit closed inside a building paints and
+        // clears its disc at its retained point: the Siege `1/114` (TI 266)
+        // dies in its building on 9916, and world record 1526's
+        // `block.present` is 1, theirs', not 0): world 11,993 -> 12,001;
+        // the row whole, first parting 9916 -> none.
         moved: Some(Score {
             states: 12001,
-            agreed: [
-                12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 11993,
-            ],
-            first: &[("world", (9916, Some(3780282599), 2531952971))],
+            agreed: [12001; 12],
+            first: &[],
             over: None,
         }),
     }),
