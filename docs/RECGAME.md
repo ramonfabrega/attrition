@@ -2848,8 +2848,7 @@ Now 6 of 12 lines whole, against 1. The first parting moves 3601 → 3759 (world
 `row_78_s_round_on_3600_moves_the_citizen_that_took_number_0`. *Not established*: whether a dead target number that
 no unit has taken since should resolve to nothing. Ours still hands it the dead unit.
 
-**From 3891: piece 214's pivot node** (item 4922, its journal). `2/46` (TI 264) `des_turret_angles[0]` 880672768 →
-875626496, theirs', off run1324c's `(4, 0, 0)`. 7 → 9 lines whole; first 3891 → 3892 (ammo, §17.4).
+**From 3891** (item 4922): piece 214's pivot node. 9 of 12 lines whole; first 3892, ammo.
 
 ## 17.4 Row 98, and the launch table's keys (the eighth)
 
