@@ -2812,6 +2812,23 @@ one ranges take from about 4589.
 
 ### 17.3 Row 78
 
+**From 3601: the round's group names the unit that holds number 0 now** (item 4917, run1911, the ranges take of
+run1904's file; the frame, probe and reading are `docs/journal/2026-11-30-item-4917.md`). On 3601 every parted range
+is who=0's Citizen at slot 332. It took number 0 on 3181 after the start's Explorer closed on 2298. Round 6's `group
+[0]` and `move_to` move it on theirs. Ours resolved `Built::units`, the start's dead link, and moved nothing.
+`Group::add@00714350` reads `objects[who][o]`, the holder on the package's frame, and `input::unit_numbered` does
+now: the live link, else `unit_by_o`, else the dead link. It serves the pumped entries' 22 lookups.
+
+| state 3601 | ours before | ours now | theirs |
+|---|---|---|---|
+| units record 0 (`0/0`) `x`, `y` | 3336, 29880 | 3351, 29861 | 3351, 29861 |
+| units record 0 `orders_x`, `orders_y` | 3336, 29880 | 2712, 27192 | 2712, 27192 |
+| groups record 2 `list[0]` | 2000 | 0 | 0 |
+
+Now 6 of 12 lines whole, against 1. The first parting moves 3601 → 3759 (world). Held by
+`row_78_s_round_on_3600_moves_the_citizen_that_took_number_0`. *Not established*: whether a dead target number that
+no unit has taken since should resolve to nothing. Ours still hands it the dead unit.
+
 ### 17.4 Row 98
 
 ### 17.5 Row 138

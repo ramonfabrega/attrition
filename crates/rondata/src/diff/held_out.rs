@@ -1745,6 +1745,48 @@ pub(crate) mod tests {
         games_score_as_pinned(&EIGHTH);
     }
 
+    /// **Row 78's round on 3600 moves the Citizen that took number 0**
+    /// (item 4917, `docs/RECGAME.md` §17.3). The Explorer the start gave
+    /// `0/0` closes on 2298 and a Citizen born on 3181 takes the number;
+    /// the round's `group [0]` and `move_to` then group and move that
+    /// Citizen (`Group::add@00714350` reads `objects[who][o]`). run1911's
+    /// units record 0 on 3601 (the Citizen, `orders_x/y` 2712, 27192)
+    /// stands at (3351, 29861); ours stayed at (3336, 29880) while the
+    /// group resolved the start's dead Explorer.
+    #[test]
+    fn row_78_s_round_on_3600_moves_the_citizen_that_took_number_0() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 3) else {
+            eprintln!("skipping: row 78's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 78's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let link = built
+            .units
+            .iter()
+            .find(|l| l.who == 0 && l.o == 0)
+            .map(|l| l.unit)
+            .expect("the start links 0/0");
+        while built.sim.frame < 3601 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        assert!(!built.sim.units[link].alive(), "the start's 0/0 has closed");
+        let u = built.sim.unit_by_o(0, 0).expect("a unit holds 0/0 on 3601");
+        assert_ne!(u, link, "a later unit holds the number");
+        let p = built.sim.units[u].pos;
+        assert_eq!(
+            (p.x, p.y),
+            (3351, 29861),
+            "0/0 on 3601, theirs' units record 0"
+        );
+    }
+
     /// **Row 58's abandoned site leaves on its blow** (item 4914,
     /// `docs/RECGAME.md` §17.2): the solve fit theirs' builds sum on 4177
     /// exactly as ours with slot 1's `1/2040` (type 444, a site since
@@ -19182,7 +19224,8 @@ pub(crate) const FIFTH: Battery = Battery {
 /// since item 4534 read row 23's leaders off run1781 (`3875a22b9`), added
 /// by the pass of 2026-11-22 seven landings late (DECISIONS 151 §2); the
 /// sixth since item 4575 read row 133's leaders off run1797; the seventh
-/// since item 4613 read row 28's units off run1813. A
+/// since item 4613 read row 28's units off run1813; the eighth since item
+/// 4917 read row 78's units off run1911. A
 /// battery declared and not yet spent stays off this list, and
 /// `a_battery_with_a_row_s_leaf_test_is_spent` says when one joins.
 #[cfg(test)]
@@ -22124,7 +22167,23 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
             ],
             over: Some(4259),
         },
-        moved: None,
+        // Item 4917 (run1911's ranges, `docs/RECGAME.md` §17.3): round 6's group names the Citizen that
+        // took number 0 on 3181, not the start's closed Explorer; 1 -> 6 lines whole, first 3601 -> 3759.
+        moved: Some(Score {
+            states: 4277,
+            agreed: [
+                3891, 4275, 4277, 4219, 4277, 4277, 3891, 4275, 4277, 4277, 4277, 4276,
+            ],
+            first: &[
+                ("units", (3891, Some(3961883591), 3926494074)),
+                ("builds", (4135, Some(3697528071), 285134092)),
+                ("ammo", (3892, Some(2595697122), 1083060526)),
+                ("guys", (3891, Some(1185078551), 19979466)),
+                ("leaders", (4135, Some(3747547746), 2477984356)),
+                ("world", (3759, Some(111982497), 2094643205)),
+            ],
+            over: None,
+        }),
     }),
     // run1905
     // row 98, as found 2026-11-30: 1 line whole; units 3,106 of 12,001, first 3106; builds 3,545 of
@@ -22154,7 +22213,28 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 4917's rule (a handed-on number names its holder) drifts ammo past its first parting,
+        // 4,734 -> 4,709 agreeing; the first parting stands on 3052.
+        moved: Some(Score {
+            states: 12001,
+            agreed: [
+                3106, 3545, 12001, 4709, 3617, 3552, 3502, 3520, 3941, 4199, 4450, 3504,
+            ],
+            first: &[
+                ("units", (3106, Some(2902524507), 1774190505)),
+                ("builds", (3538, Some(2356404285), 2722357721)),
+                ("ammo", (3052, Some(933441605), 2748002407)),
+                ("deaths", (3522, Some(627506752), 683802135)),
+                ("groups", (3552, Some(4037993646), 888068189)),
+                ("guys", (3244, Some(2821212102), 1505380326)),
+                ("leaders", (3106, Some(2240835241), 1295871663)),
+                ("cities", (3801, Some(736209), 247675875)),
+                ("items", (4088, Some(496121340), 519190016)),
+                ("goods", (4066, Some(3847918911), 3746993466)),
+                ("world", (3503, Some(4119941164), 4157558828)),
+            ],
+            over: None,
+        }),
     }),
     // run1906
     // row 118, as found 2026-11-30: 12 lines whole; 12,001 of 12,001 states.
