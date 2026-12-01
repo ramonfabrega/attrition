@@ -1902,6 +1902,61 @@ pub(crate) mod tests {
         assert_eq!((m.dest.x, m.dest.y), (23592, 15048), "theirs' order.move");
     }
 
+    /// **Row 58's archers take Obsidian on 6807** (item 4927,
+    /// `docs/RECGAME.md` §17.2): player 1's `rare` gains bit 26 on 6807,
+    /// and `UnitData::attack@006103c0` adds `OBSIDIAN_ARCHERS_ATTACK × 10`
+    /// for each of `has_objmask(0x4000)` and `(0x400)`. On 6808 the
+    /// Crossbowmen's blow on the human's `0/2006` is 21 sixteenths, not 16:
+    /// run1919's builds record 2006 reads `damage` 265, `damage_frac` 5.
+    /// On 6834 the Horse Archer `1/138`'s blow of 6833 on the Citizen `0/6`
+    /// is 19 before the height step, not 18: units record 6 reads `damage`
+    /// 24.
+    #[test]
+    fn row_58_s_archers_take_obsidian_on_6807() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
+            eprintln!("skipping: row 58's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut step_to = |built: &mut crate::diff::Built, f: i64| {
+            while built.sim.frame < f {
+                stream.apply(built.sim.frame as i32, built);
+                built.sim.command().tick();
+            }
+        };
+        step_to(&mut built, 6808);
+        assert!(
+            built.sim.has_rare(1, sim::economy::OBSIDIAN),
+            "player 1 holds Obsidian on 6808"
+        );
+        let b = built
+            .sim
+            .buildings
+            .iter()
+            .position(|x| x.alive && x.owner == 0 && x.index == 2006)
+            .expect("0/2006 stands on 6808");
+        let bd = &built.sim.buildings[b];
+        assert_eq!(
+            (bd.damage, bd.damage_frac),
+            (265, 5),
+            "builds record 2006 on 6808, theirs'"
+        );
+        step_to(&mut built, 6834);
+        let u = built.sim.unit_by_o(0, 6).expect("0/6 stands on 6834");
+        let un = &built.sim.units[u];
+        assert_eq!(
+            un.max_health - un.health,
+            24,
+            "units record 6's damage on 6834, theirs'"
+        );
+    }
+
     /// The eighth battery's line, from its table alone (item 4886).
     #[test]
     fn the_eighth_held_out_line_reads_as_pinned() {
