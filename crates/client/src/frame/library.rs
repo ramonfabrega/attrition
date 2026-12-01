@@ -212,12 +212,15 @@ pub fn window(sim: &sim::Sim, roster: &Roster, who: sim::Player) -> Vec<Slot> {
 
 /// **The window drawn** into `win` at `origin` (the left window's
 /// coordinates): the `back` picture whole, the category buttons' own
-/// pictures at their corners, then each drawn button's type picture
-/// fitted to its rectangle, at full colour when enabled and half when
-/// not: run1935's later ages, disabled, by eye. A held or queued
-/// technology's bar and the buttons' overlays are not drawn
-/// (`IFaceButton::on_redraw@007fc730`'s `IFACEBUTTON_TECH` arm, not
-/// read).
+/// pictures at their corners, then each drawn button's type picture.
+/// `setup_buttons` makes an age's button `IFACEBUTTON_AGE` (7) and an
+/// epoch's `IFACEBUTTON_TECH` (5); both arms of
+/// `IFaceButton::on_redraw@007fc730` set `clip_scale`, so the type's
+/// 61 × 39 cell is cut to the button ([`super::selected::clip_scale`],
+/// item 4939): an epoch's 36 × 28 keeps (12, 5) on, an age's 36 × 36
+/// (12, 1). A disabled button's cell is moved (−1, −1), as a slot's is,
+/// and drawn at half colour ([`SlotArt::cut`]). A held or queued
+/// technology's bar and the buttons' overlays are not drawn (4934a).
 pub fn draw(
     win: &mut crate::selection::Texels,
     origin: (i32, i32),
@@ -252,8 +255,8 @@ pub fn draw(
         let Some((bl, bt, bw, bh)) = lib.rect(s) else {
             continue;
         };
-        let plain = Slot { disable: 0, ..*s };
-        let Some((page, (l, t, w, h))) = art.picture(&plain) else {
+        let size = (bw.max(0) as usize, bh.max(0) as usize);
+        let Some((page, crop)) = art.cut(s, Some(size)) else {
             continue;
         };
         let k = if s.disable & DISABLED == 0 {
@@ -261,19 +264,10 @@ pub fn draw(
         } else {
             0x80
         };
-        for v in 0..bh {
-            for u in 0..bw {
-                let (pu, pv) = (
-                    l + u as usize * w / bw as usize,
-                    t + v as usize * h / bh as usize,
-                );
-                let i = (pv * page.width + pu) * 4;
-                put(
-                    origin.0 + bl + u,
-                    origin.1 + bt + v,
-                    &page.rgba[i..i + 4],
-                    k,
-                );
+        for v in 0..size.1 {
+            for u in 0..size.0 {
+                let c = super::selected::stretched(page, crop, size, (u, v));
+                put(origin.0 + bl + u as i32, origin.1 + bt + v as i32, &c, k);
             }
         }
     }
