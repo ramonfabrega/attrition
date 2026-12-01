@@ -779,6 +779,7 @@ fn the_minimap_frame_on_run1814b() {
             picture: Some(super::selected::Face::Building(0)),
             health: Some((1200, 1200)),
             group: Vec::new(),
+            disband: false,
         }),
         "the capital's panel, in the photograph's red"
     );
@@ -1046,6 +1047,16 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
     let market = super::selected_panel(&world, &[id(2006)]).expect("the Market");
     assert_eq!(market.title, "Market -- Napata");
     assert!(market.picture.is_some());
+    // Item 4952: the console's Library and Market show the skull; the
+    // capital does not.
+    let library = super::selected_panel(&world, &[id(2005)]).expect("the Library");
+    assert_eq!(library.title, "Library -- Napata");
+    assert!(
+        market.disband && library.disband,
+        "the Library's and Market's skull"
+    );
+    let capital = super::selected_panel(&world, &sel).expect("the capital");
+    assert!(!capital.disband, "no skull on the capital");
     let market: Vec<_> = super::bar_cells(&world, crate::world::CONSOLE, &[id(2006)], size)
         .iter()
         .map(|c| (c.slot.option, c.slot.ty, c.slot.disable, c.slot.grid))
@@ -1640,6 +1651,7 @@ fn a_group_s_member_bars_are_run1936_s() {
         picture: None,
         health: None,
         group: vec![member; 5],
+        disband: false,
     };
     let size = (1920, 1080);
     let (t, c) = frame
@@ -1756,6 +1768,7 @@ fn a_group_s_member_pictures_are_run1936_s() {
         picture: None,
         health: None,
         group: vec![member; 5],
+        disband: false,
     };
     let size = (1920, 1080);
     let (t, c) = frame
@@ -1845,6 +1858,67 @@ fn the_library_s_pictures_are_run1935_s() {
         [RUN1935_LIBRARY[0], RUN1935_LIBRARY[2]],
         "the Library's buttons, theirs"
     );
+}
+
+/// **Run1935's skull** (item 4952, `docs/RENDERER.md` §6.28): `[pixels,
+/// within two levels as found, now]` over the `disband` button's 21 × 22
+/// on the 1,920 × 1,080 frame, (756, 972) to (777, 994). As found the
+/// panel drew no button there.
+const RUN1935_DISBAND: [usize; 3] = [462, 0, 462];
+
+/// **The Library's `disband` button is run1935's** (item 4952): the
+/// console's Library alone, its panel over the right side, counted over
+/// the button's rectangle against the photograph, as found (no button)
+/// and now.
+#[test]
+fn the_library_s_skull_is_run1935_s() {
+    let Some(photo) = photo_4939("run1935") else {
+        return;
+    };
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let art = match FrameArt::load(&root) {
+        Ok(a) => a,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    let frame = art.frame(None).expect("the default frame");
+    let l = frame.selected.as_ref().expect("IFACESELECTED");
+    let size = (1920, 1080);
+    let b = frame.bar_origin(size);
+    let w = frame.right.window(size.0).expect("the right window");
+    let (x0, y0, x1, y1) = l.disband.0;
+    let rect = [(
+        b.0 + w.0 + x0,
+        b.1 + w.1 + y0,
+        b.0 + w.0 + x1,
+        b.1 + w.1 + y1,
+    )];
+    assert_eq!(rect[0], (756, 972, 777, 994), "the skull's place");
+    let count = |disband: bool| {
+        let panel = selected::Panel {
+            team: [0, 0, 255],
+            capital: false,
+            stats: Vec::new(),
+            title: "Library -- Napata".to_string(),
+            hits: None,
+            picture: None,
+            health: None,
+            group: Vec::new(),
+            disband,
+        };
+        let (t, c) = frame
+            .right_side(size, Some(panel))
+            .expect("the right side composes");
+        within_two(&photo, &t, c, &rect)
+    };
+    let (n, found) = count(false);
+    let (_, now) = count(true);
+    println!("RUN1935_DISBAND: {n} pixels, {found} as found, {now} now");
+    assert_eq!([n, found, now], RUN1935_DISBAND, "the skull, theirs");
 }
 
 /// **The clock's box on the paused photographs** (item 4943,
