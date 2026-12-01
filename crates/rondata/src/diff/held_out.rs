@@ -1819,14 +1819,6 @@ pub(crate) mod tests {
             crate::diff::harness::debug_watch(&built, built.sim.frame);
             crate::diff::harness::debug_ammo(&built, built.sim.frame);
             crate::diff::harness::debug_armies(&built, built.sim.frame);
-            if [4177, 4178, 4338, 4339, 4594].contains(&built.sim.frame) {
-                for (i, b) in built.sim.buildings.iter().enumerate() {
-                    if b.owner == 1 && (b.index == 2040 || i == 90) {
-                        eprintln!("P4920 f{} b{i} 1/{} alive {} active {} ty {:?} pos {:?}", built.sim.frame, b.index, b.alive, b.active, b.ty, b.pos);
-                    }
-                }
-                eprintln!("P4920 f{} army 2/3 target {:?}", built.sim.frame, built.sim.ai.armies[2].list[3].target);
-            }
         }
     }
 
