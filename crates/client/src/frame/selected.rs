@@ -588,6 +588,19 @@ pub fn clip_scale(cell: Crop, (w, h): (usize, usize), clip: Option<i32>) -> Crop
 pub(super) fn stretched(
     page: &render::tga::Image,
     crop: Crop,
+    size: (usize, usize),
+    at: (usize, usize),
+) -> [u8; 4] {
+    let (l, t, cw, ch) = crop;
+    stretched_from(page, (l as isize, t as isize, cw, ch), size, at)
+}
+
+/// [`stretched`] from a crop whose corner may lie off the page (a disabled
+/// button's (−1, −1) move off the page's first row or column, item 4955):
+/// a texel off the page is transparent black.
+pub(super) fn stretched_from(
+    page: &render::tga::Image,
+    crop: (isize, isize, usize, usize),
     (w, h): (usize, usize),
     (u, v): (usize, usize),
 ) -> [u8; 4] {
@@ -599,8 +612,15 @@ pub(super) fn stretched(
     };
     let (x0, x1, fx) = along(u, w, cw);
     let (y0, y1, fy) = along(v, h, ch);
-    let at =
-        |x: usize, y: usize, c: usize| f32::from(page.rgba[((t + y) * page.width + l + x) * 4 + c]);
+    let at = |x: usize, y: usize, c: usize| {
+        let (x, y) = (l + x as isize, t + y as isize);
+        let on = (0..page.width as isize).contains(&x) && (0..page.height as isize).contains(&y);
+        if on {
+            f32::from(page.rgba[(y as usize * page.width + x as usize) * 4 + c])
+        } else {
+            0.0
+        }
+    };
     std::array::from_fn(|c| {
         let top = at(x0, y0, c) * (1.0 - fx) + at(x1, y0, c) * fx;
         let bottom = at(x0, y1, c) * (1.0 - fx) + at(x1, y1, c) * fx;
