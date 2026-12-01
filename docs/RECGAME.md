@@ -2826,6 +2826,9 @@ site disbanded on 4177, and by 4594 a new building of player 1 holds number 2040
 `a_building_that_takes_a_dead_target_s_number_is_the_army_s_target`. Every line now agrees past 6800. **First
 parting 6808: builds**, ours 2312098299 against 435802624. Reach 72 % → 75 %, inside 6,001 85 % → 88 %.
 
+**Item 4924**: on 6807 player 1 takes `OBSIDIAN`, and `UnitData::attack`'s archer term, unwired here, parts 6808 and
+6834 (`docs/journal/2026-12-01-item-4924.md`). The build is next.
+
 ### 17.3 Row 78
 
 **From 3601: the round's group names the unit that holds number 0 now** (item 4917, run1911, the ranges take of
@@ -2845,6 +2848,8 @@ Now 6 of 12 lines whole, against 1. The first parting moves 3601 → 3759 (world
 `row_78_s_round_on_3600_moves_the_citizen_that_took_number_0`. *Not established*: whether a dead target number that
 no unit has taken since should resolve to nothing. Ours still hands it the dead unit.
 
+**From 3891** (item 4922): piece 214's pivot node. 9 of 12 lines whole; first 3892, ammo.
+
 ## 17.4 Row 98, and the launch table's keys (the eighth)
 
 **The seam walk names the leaf** (the pass of 2026-12-01; DECISIONS 168 §11; item 4925). `held_seams` had no walk of
@@ -2863,9 +2868,9 @@ reverted; `pass-1201/probe-eighth.log`), `gpiece`, `anim`, `starttime`, `node`:
 | 78 | `launch::fallback` | gpiece 214, anims 10 to 13, start 2, node 2: four | 21 | 3892, one after it |
 | 78 | `pivot::offset_at_unpinned` | piece 214, node 4 | 492 | 3891, on it |
 
-*Diff-backed*: row 98's two ranges on 3052. *Read, not diffed*: that the fallback is what parts rows 58 and 78's
-later lines, and that piece 214's missing pivot node is row 78's `des_turret_angles[0]` (§17.3's next word, item
-4922). The eighth's `held_seams::FALLBACK` row pins the three counts as found.
+*Diff-backed*: row 98's two ranges on 3052, and that piece 214's missing pivot node was row 78's
+`des_turret_angles[0]` (item 4922, §17.3: built, and the row's units and guys come whole). *Read, not diffed*: that
+the fallback is what parts rows 58 and 78's later lines. The eighth's `held_seams::FALLBACK` row pins the three counts as found.
 
 ## 17.5 Row 138 (the eighth)
 
