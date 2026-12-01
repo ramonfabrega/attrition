@@ -284,8 +284,13 @@ fn a_road_laid_over_water_reads_its_corners() {
         tile::SURFACE_ROAD,
         "the road replaces the ocean"
     );
-    assert_eq!(sim.world.tile_z(t), -46, "a road over water reads its corners");
+    assert_eq!(
+        sim.world.tile_z(t),
+        -46,
+        "a road over water reads its corners"
+    );
     // And back: a field write that makes it ocean again answers 0.
-    sim.world.set_tile_field(t, tile::SURFACE, tile::SURFACE_OCEAN);
+    sim.world
+        .set_tile_field(t, tile::SURFACE, tile::SURFACE_OCEAN);
     assert_eq!(sim.world.tile_z(t), 0, "ocean again answers 0");
 }
