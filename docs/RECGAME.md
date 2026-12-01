@@ -3135,8 +3135,24 @@ eighth's row 98, Special Forces (75) onto a Scout. **Row 106's ranges** (run1945
 1803 (`orders.count` 0, `path.length` 0), `dest_angle` 1937965056, `orders_x`, `orders_y` (14424, 30168) and
 `unit_masks` 4110; ours holds one order and a path of three, `dest_angle` 0, (9624, 12696) and 4104. The target `1/0`
 reads `unit_masks` 8650760 in ours against 8650764 and `guy_flags` 16 against 48, and groups record 3's `order_num`
-1 against 2. What the original's attack order does there is not read. Row 26's ammo on 1684 is §18.1's. A landing on
-these rows writes under this heading.
+1 against 2. Row 26's ammo on 1684 is §18.1's. A landing on these rows writes under this heading.
+
+**The target is garrisoned, and ours dropped the order** (item 4949). On 1799 to 1803 ours' `1/0` is inside `1/28`,
+off the map (`RON_DEBUG_UNIT`). Ours' `group_action_attack` returned on `Sim::struck`, which asks a unit's `on_map`, so
+the move `0/0` took on 1800 stood: ours acted by not acting. `Group::action_attack@00712490` gates on the group's
+`is_on_map` and `whom >= 0` and on nothing of the target's place. The guard now asks a unit's liveness alone (a
+building's is unchanged), and the rest of the call is the swept `attack_view`. The value diff on 1803:
+
+| row 106, 1803 | field | ours before | theirs | ours now |
+|---|---|---|---|---|
+| units `0/0` (TI 77) | x, y | 9708, 15003 | 9680, 15034 | 9680, 15034 |
+| | `dest_angle` | 0 | 1937965056 | 1937965056 |
+| | `orders_x`, `orders_y` | 9624, 12696 | 14424, 30168 | 14424, 30168 |
+| | `path.length` | 3 | 0 | 0 |
+
+Every line agrees from there: **row 106 is whole**, 3,331 of 3,331 states to the original's end: the ninth one more whole, 5 of
+8 with item 4957's row 46. Row 26 now parts on 2449 (units, guys, world) and row 86 on 3685 (units, groups), neither read. That the three rows
+shared a cause on 1803 was a supposition. The score confirms it, since one change moved all three.
 
 **What our attack does there** (item 4950, §18.5's measure): on rows 26, 86 and 106, our walk without the 1802
 package parts from the walk with it on the groups line alone, on 1803 and on every state to 2400. So in ours the
