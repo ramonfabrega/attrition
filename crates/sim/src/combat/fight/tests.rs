@@ -374,6 +374,55 @@ fn a_decoy_target_dies_to_any_round() {
     }
 }
 
+/// **An archer's Obsidian attack** (item 4927, `docs/RECGAME.md` §17.2):
+/// `UnitData::attack@006103c0` adds `OBSIDIAN_ARCHERS_ATTACK × 10` once for
+/// `has_objmask(0x4000)` and once for `(0x400)`, each under the owner's
+/// Obsidian (`rare` bit 26). A non-archer takes nothing, an archer of a
+/// player without the rare takes nothing, a type with both masks takes it
+/// twice, and `object_attack` (step 17's direct call) never takes it.
+#[test]
+fn an_archer_s_obsidian_attack_is_per_mask_under_the_rare() {
+    let (mut sim, plain) = at_war();
+    let archer_of = |sim: &mut Sim, m: u32| {
+        sim.add_unit_type(crate::UnitType {
+            hits: 100,
+            combat: Profile {
+                attack: 160,
+                max_range: 4,
+                uber_size: 1,
+                obj_masks: m,
+                ..Profile::default()
+            },
+            ..crate::UnitType::default()
+        })
+    };
+    let foot = archer_of(&mut sim, mask::FOOT_ARCHER);
+    let horse = archer_of(&mut sim, mask::HORSE_ARCHER);
+    let both = archer_of(&mut sim, mask::FOOT_ARCHER | mask::HORSE_ARCHER);
+    let at = |sim: &mut Sim, who, ty| Obj::Unit(put(sim, who, ty, Pos::new(9000, 9000)));
+    let (f1, h1, b1, p1) = (
+        at(&mut sim, 1, foot),
+        at(&mut sim, 1, horse),
+        at(&mut sim, 1, both),
+        at(&mut sim, 1, plain),
+    );
+    let f0 = at(&mut sim, 0, foot);
+    let before = [f1, h1, b1, p1, f0].map(|o| sim.attack_of(o));
+    assert_eq!(before, [160, 160, 160, 15, 160], "no Obsidian, no term");
+    sim.economy.ledgers[1].rare |= 1 << (crate::economy::OBSIDIAN - crate::economy::BASE_RARE);
+    assert!(sim.has_rare(1, crate::economy::OBSIDIAN));
+    let bonus = sim.tables.tuning.obsidian_archers_attack * 10;
+    assert_eq!(bonus, 10, "rules.xml ships OBSIDIAN_ARCHERS_ATTACK 1");
+    let after = [f1, h1, b1, p1, f0].map(|o| sim.attack_of(o));
+    assert_eq!(
+        after,
+        [170, 170, 180, 15, 160],
+        "one term per mask, the owner's rare alone"
+    );
+    let direct = [f1, h1, b1].map(|o| sim.object_attack(o));
+    assert_eq!(direct, [160; 3], "step 17's ObjectData::attack takes none");
+}
+
 /// **Step 17 reads the attacker's own `ObjectData::attack`** (item 4657,
 /// `docs/RECGAME.md` §13.3): `get_damage@00644130` calls
 /// `ObjectData::attack@006469f0` directly at `644a04`, so a Citizen
