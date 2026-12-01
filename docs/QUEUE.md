@@ -59,7 +59,7 @@ lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when
 units and guys: who 1's unit slot 583 (type 266, at (14948, 20692)) and its three guys. Ours `des_angle` −107675648
 (its own angle), `stopped` 1, `last_time` −1; theirs −1741029376, 0, 0; guy 3's `end_time` ours 15 against 30. First
 act: what sets that unit's desired angle in theirs on 7026 (`print_ranges --rec units:583`, back to its last order
-on both sides), then the build. run1919 holds the row's ranges: no capture.
+on both sides), then the build, off run1919's ranges, which reach the row's end.
 
 4925. **The launch table's rows the eighth asks for: row 98 from 3052, and rows 58 and 78's** (a rules item, whole;
 the ledger's seat's; DECISIONS 152 §3, 153 §5, 168 §7, §11; `docs/RECGAME.md` §17.4; `docs/COMBAT.md` §55). Row 98
