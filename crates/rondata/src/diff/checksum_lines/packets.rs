@@ -1363,6 +1363,18 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          selected; no word walks it",
     ),
     (
+        "run1935",
+        3294,
+        "run1923c's line with OPTION_CYCLE_LIBRARY bound to F13 (item 4931): the Library 0/2005 \
+         selected, the original's IFACELIBRARY page photographed; no word walks it",
+    ),
+    (
+        "run1936",
+        3294,
+        "run1923c's line with F13 Find Any Citizen and F14 Select All (item 4931): the five \
+         Citizens 0/1 to 0/5 selected, a group's grid photographed; no word walks it",
+    ),
+    (
         "run1816",
         3955,
         "the seventh battery's row 28 with a packet at 3955 (item 4619): Objects::process_all \
@@ -1544,7 +1556,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4903: run1899's, run1900's and run1913's at 3294 named, not held, (153, …, 43).
 // Item 4921: run1920's packet at 3180 named, not held, (154, …, 44).
 // Item 4926: run1923's, run1923b's and run1923c's at 3294 named, not held, (157, …, 47).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (157, 87, 7, 12, 1, 3, 47);
+// Item 4931: run1935's and run1936's at 3294 named, not held, (159, …, 49).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (159, 87, 7, 12, 1, 3, 49);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
