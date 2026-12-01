@@ -888,6 +888,9 @@ impl Sim {
                         score /= 2;
                     }
                     score /= self.danger_at(who, b) + 1;
+                    if std::env::var("RON_PROBE_4956").is_ok_and(|v| crate::ai::ai_make::debug_make_wanted(&v, self.frame)) {
+                        eprintln!("PROBE4956 f{} who={} t={} city={} level={} b={} q={} unassim={} danger={} score={}", self.frame, who, t, c, level, b, queued, self.building_unassimilated(b), self.danger_at(who, b), score);
+                    }
                     if best.is_none_or(|(v, _)| v < score) {
                         best = Some((score, b));
                     }
