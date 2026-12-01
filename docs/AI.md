@@ -9711,6 +9711,13 @@ stands.
   the buildings' pass walks the mark down on its own block. Diff-backed:
   run1799's who=2 Hanging Gardens `2/2028`, killed on 3523, reads 0 on
   3524 where the pass-end walk alone read 1.
+- **The init half runs inside the activation** (item 4947,
+  `docs/RECGAME.md` §17.4): `Sim::init_wonder`, from `Sim::activate`'s
+  `note_activation_marks` at `Build::activate`'s wonder arm, so an object processed later in the
+  same pass reads the new wonder. Diff-backed: row 98's who=2 wonder
+  `2/2042`, activated under a builder on 7467, is the target who=1's
+  Airbase `1/2037` sorties at later in that pass. `note_wonders` stays
+  as the backstop, in building order.
 - `wonder_value` reads the mark in place of its zero.
 - `build.rs` is not touched: the activation itself stays where it was.
 - `diff::leader` compares `wonder_mark` now. It left `UNMODELLED`, and

@@ -8299,12 +8299,6 @@ HALT (0, 3); TRANSPORT (1, 2) on the map, greyed as a citizen's; MOVE_TO
 caravan. `HUD_UNIT_CELLS`: 67 of 67 units, 334 of 334 cells
 (`panels.py --units`), as found none.
 
-**The frame the photograph drew (item 4892).** Under the capture's
-`!ffwd 4`, `Game::loop_render@005917e0` draws only `frame & 0xf == 0`
-(item 4358): paused on 3294, the photograph is 3280's draw, clock
-`00:03:38`, goods 491, 418, 172. Every run1814b test composes
-`RUN1814B_DRAWN` (4892, 4895, 4898).
-
 **A group's panel (item 4908).** `group_panel` is
 `update_selected@00823790`'s `multi` arm: an `object` button per live
 captain, column-major, 4 × 4 (`(2 + 294) / (60 + 2)`, `(2 + 158) /
@@ -8361,8 +8355,14 @@ tick: the half is the photograph's, run1935's empty (not the
 Library), run1936's lit. `RUN1935_CLOCK` 3,067 → **3,800 of 3,800**,
 `RUN1936_CLOCK` 2,807 → **3,579** (glyph edges).
 
+**The skull (item 4952).** `update_selected@00823790` shows `disband`
+(`+0x16224`; (101, 55), 21 × 22, `TEX_COMMON` (370, 136)) for one object
+that `is_build`, is the console's and `is(LIBRARY)` or `is(MARKET)`
+(`slots::disbands`); drawn 1:1, no overlay. `RUN1935_DISBAND` 0 →
+**462 of 462**, exactly.
+
 **Diff-backed**: the six rows above, against run1814b's photograph; a group's bars, run1936's (4936);
-a picture's crop and the paused clock, run1935's and run1936's (4939, 4943);
+a picture's crop, the paused clock and the skull, run1935's and run1936's (4939, 4943, 4952);
 the `HUD_` unit, group, building, cell and spell counts, against the original's adds.
 **Read alone**: a group's grid and `disable` merge; that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
@@ -8390,6 +8390,7 @@ unit's `object` picture by `tex_clip` (4939).
   in the original (item 4845). Ours still does (4845a).
 - The clock's ranked, cannon and modal arms (4943a).
 - `setup_selected`'s loops for an add at x < 0 (4945a).
+- The skull's press from the art (4952c).
 - What refuses the console's `select 1` (4887a, 4903a). Keys select
   (run1935, run1936). A unit's panel (run1913) is not counted.
 - ~~A Library's window~~ (4934); ~~a group's offset~~ (4936), not

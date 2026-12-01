@@ -2955,6 +2955,25 @@ Builds 6558 → 9358 (agreeing 6,558 → 9,358) and leaders 6558 → 9775 (6,558
 cities, items, goods and world move to 9,730 and past. Row 98's first parting moves 6558 → 7468 (units, standing
 since 4938). Not read.
 
+**Item 4947: a wonder's activation takes its list entry on the call.** Units record 172 on 7468 is who=1's desert
+Fighter `1/172` (type 291), parked in its Airbase `1/2037`. Through 7467 both sides hold a `STRAFE` (16) on `2/2033`
+and an `AIR_PATROL` (17) behind it at (10848, 25440). On 7468 both hold one patrol at `cruising_alt` 1600, the
+default `add_air_patrol_order` writes: the computer's sortie (`Object::do_launch@0064f3b0`'s arm,
+`Sim::computer_sortie`) cleared the plane and re-sent it. Only the point parts. Theirs is (16800, 30816), the
+wonder `2/2042`; ours scored `2/2033` at 370 against no `2/2042`. `2/2042` activates on 7467 under a builder's
+`work` → `do_build` → `do_construct` → `activate`, ahead of the Airbase's sortie in the same pass (a probe, reverted).
+`Build::activate`'s wonder arm calls `Wonders::init_wonder@0073c860` on the call (`docs/AI.md` §75.3), and ours
+wrote the entry only at the pass's end (`note_wonders`), so the sortie's `wonders_of(2)` missed it for one tick.
+`Sim::init_wonder` is the activation half, called from `Sim::activate` (in `note_activation_marks`), as item 4692
+put the close half inside the close.
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | units 172 (`1/172`), 7468 | `order.x_pos`, `order.y_pos` | 10848, 25440 | 16800, 30816 | as theirs |
+
+`print_ranges … 7466 7470` finds 0 ranges differing (2 on the base). Units 7468 → 9763 (agreeing 9,731 → 9,763).
+Row 98's first parting moves 7468 → 9358 (builds, standing since 4941). Not read.
+
 ## 17.5 Row 138 (the eighth)
 
 **The take** (item 4915): run1909, the scorer's one take of every parted line (`RNG_MASK=0xdfb`) to 12,000, row
@@ -3063,6 +3082,21 @@ army then ran `army_normalize`, whose `Group::normalize` tail re-roled the recor
 recount now keeps the word (`Sim::army_recount_after_kill`, shared with item 4551's `unseat_group`), and the record
 reads 0x150d0f on 11413 as theirs does. Groups agree on 11,980 of 12,001 states and part on 11980 with units and
 guys, which is the next word.
+
+**11980: the draw ours does not make** (item 4953, a first act; nothing built). No line has a fit at 11980: units
+none (Δa 7393), groups one one-byte fit (record 413, `id..march[47]` 0 → 167), guys two (Δa 2), and no joint
+placement. The game seed agrees through trace frame 11978 and parts on 11979, the word's frame: theirs makes 34 game
+draws and ends on 0x09fbedbb, ours makes 33 and ends on 0xfc0c48cc, which is theirs' seed before its 34th draw.
+Ours' phase marks line up with theirs' draws index for index, except at index 3. Theirs draws there (seed
+0xace1dc3e, value 54916) at `Unit::think_scout+0x125 < think_civilian_transport+0xf2 < think_scout+0xe0a`, and ours
+draws nothing. The unit is who=0's `0/0`, the human's Scout (TI 69, land, by §18's declaration). Its region scan
+draws `+0x941` on both sides and finds nothing, so the tail calls `think_civilian_transport(0)`. Theirs' transport
+is refused at `5f41a2` and, with `unit_masks & 0x100` (auto-explore) set, calls `think_scout(1)` at `5f41bd`.
+`think_scout`'s `param_1` arm (`5f6111`..`5f6135`) takes a random cell of the unit's region when the region is
+larger than 5, `get(0, 0xffff) % size`, redraws up to 15 times while the cell's `WData.flags & 0x70` is set, and
+sends the unit there `EXPLORE_TO` through the same one-member group as §9. Ours' `SimCivTransport::exploring` and
+`think_scout` are SEAMs that answer `false` and `0` ("clear on every unit in every capture"), although ours has
+carried the bit as `Unit::auto_explore` since item 4291. **The direction: theirs acted.** The build is the next item.
 
 ## 18.3 Rows 106, 26 and 86: 1803
 
