@@ -1946,56 +1946,6 @@ pub(crate) mod tests {
     /// On 6834 the Horse Archer `1/138`'s blow of 6833 on the Citizen `0/6`
     /// is 19 before the height step, not 18: units record 6 reads `damage`
     /// 24.
-    /// Probe 4929, reverted whole.
-    #[test]
-    fn probe_4929_row_58_s_trebuchet_on_7026() {
-        if std::env::var("RON_PROBE_4929").is_err() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame < 7028 {
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-            if built.sim.frame >= 7018 {
-                if let Some(u) = built.sim.unit_by_o(1, 250) {
-                    let un = &built.sim.units[u];
-                    let m = un.movement;
-                    eprintln!(
-                        "P4929 f{} ti {} pos {:?} facing {} heading {} crew_des {:?} order {:?}",
-                        built.sim.frame,
-                        un.type_index,
-                        un.pos,
-                        m.facing.0,
-                        m.heading.0,
-                        m.crew_des,
-                        un.orders.front()
-                    );
-                    for (g, guy) in un.guys.iter().enumerate() {
-                        eprintln!(
-                            "P4929   g{} anim {} stopped {} cur {} end {} last {} follow {}",
-                            g,
-                            guy.anim,
-                            guy.stopped,
-                            guy.cur_time,
-                            guy.end_time,
-                            guy.last_time,
-                            guy.follow.is_some()
-                        );
-                    }
-                }
-            }
-        }
-    }
-
     #[test]
     fn row_58_s_archers_take_obsidian_on_6807() {
         let Some(inst) = crate::testenv::install() else {
