@@ -2305,7 +2305,19 @@ impl World {
     /// the grid's own (`docs/SCOUT.md` §11).
     ///
     /// Returns only the entries the caller will visit, since the region
-    /// scan strides.
+    /// scan strides; [`World::region_coord`] is the one entry `i`.
+    pub fn region_coord(&self, region: u16, i: i32) -> Option<Cell> {
+        let i = usize::try_from(i).ok()?;
+        let w = self.width;
+        self.region
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| **r == Some(region))
+            .nth(i)
+            .map(|(k, _)| Cell::new(k as i32 % w, k as i32 / w))
+    }
+
+    /// `Region.coords[start], [start + stride], …` — the strided walk.
     pub fn region_coords_strided(&self, region: u16, start: i32, stride: i32) -> Vec<Cell> {
         debug_assert!(stride >= 1, "the region scan's stride is at least 1");
         let mut out = Vec::new();
