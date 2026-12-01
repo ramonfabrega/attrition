@@ -23720,9 +23720,10 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
 /// row 126 (run1942), eleven lines whole, units parted from 9328; row 146
 /// (run1943) whole to the original's end 10,430: 6 -> 8 taken, 1 -> 2
 /// whole. Item 4942: 2 -> 3 (+1), row 126 whole to 12,000 (an age
-/// writes each of its leader's units' `z` from the ground).
+/// writes each of its leader's units' `z` from the ground). Item 4957:
+/// 3 -> 4 (+1), row 46 whole to 12,000 (`think_scout(1)`'s random cell).
 #[cfg(test)]
-pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (3, 8);
+pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (4, 8);
 
 /// **The ninth's runs** (item 4932), row for row with [`HELD_OUT_NINTH`]:
 /// row 6 is run1925 (item 4923), rows 26 to 146 run1937 to run1943.
