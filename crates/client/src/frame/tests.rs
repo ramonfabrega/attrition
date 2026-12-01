@@ -1066,7 +1066,13 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
         [
             (47, 59, 0, (0, 0)),
             (47, 61, 0, (1, 0)),
-            (51, -1, 0, (4, 0))
+            (51, -1, 0, (4, 0)),
+            // Item 4960: the Nubians' Market window lays its sales, food
+            // and timber at columns 1 and 2, `SELL` row 2, `BUY` row 3.
+            (60, 0, 0, (1, 2)),
+            (60, 1, 0, (2, 2)),
+            (57, 0, 0, (1, 3)),
+            (57, 1, 0, (2, 3)),
         ]
     );
     let at = |grid: (i32, i32)| {
