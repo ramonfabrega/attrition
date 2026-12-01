@@ -1902,34 +1902,6 @@ pub(crate) mod tests {
         assert_eq!((m.dest.x, m.dest.y), (23592, 15048), "theirs' order.move");
     }
 
-    /// Probe (item 4924): row 58 to state 6810, blows on 0/2006.
-    #[test]
-    fn probe_4924_row_58_to_6810() {
-        if std::env::var_os("RON_PROBE_4924").is_none() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        let stop: i64 = std::env::var("RON_PROBE_STOP")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(6810);
-        while built.sim.frame < stop {
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
-            crate::diff::harness::debug_ammo(&built, built.sim.frame);
-        }
-    }
-
     /// The eighth battery's line, from its table alone (item 4886).
     #[test]
     fn the_eighth_held_out_line_reads_as_pinned() {
