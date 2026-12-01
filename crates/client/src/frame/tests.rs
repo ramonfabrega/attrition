@@ -1506,6 +1506,22 @@ fn a_citizen_lays_its_standard_cells() {
         .iter()
         .map(|(b, _)| b.option)
         .collect();
+    // Item 4911: and its spells, the Scout's Counterintelligence at (0, 1).
+    let art = world
+        .frame_art
+        .as_ref()
+        .and_then(|a| a.slot_art.clone())
+        .expect("the slots' art");
+    let ou = sim
+        .units
+        .iter()
+        .position(|x| x.alive() && x.owner == who && x.index == other.o)
+        .expect("the other unit");
+    want.extend(
+        super::slots::spell_adds(sim, &art, ou)
+            .iter()
+            .map(|s| s.option),
+    );
     let mut got = options.clone();
     want.sort_unstable();
     got.sort_unstable();

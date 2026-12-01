@@ -199,6 +199,9 @@ impl Cell {
             OPTION_RENAME_CITY => Event::Rename,
             OPTION_ALARM_PEASANT | OPTION_ALARM | OPTION_ALL_CLEAR => Event::Alarm,
             OPTION_GATHER => Event::Pick(OPTION_GATHER),
+            // Item 4911: a spell's cell is the craft, `do_spell` on the
+            // selection, as its roster button was.
+            crate::input::OPTION_SPELL => Event::Spell(s.ty),
             _ if s.ty >= 0 => Event::Train(s.ty),
             _ => return None,
         })
@@ -219,6 +222,14 @@ fn cell_lays(cells: &[Cell], option: i32) -> bool {
     cells
         .iter()
         .any(|c| c.slot.ty < 0 && c.slot.option == option)
+}
+
+/// Whether `cells` lay craft `t` as a spell's cell (item 4911): its row
+/// button then stands down.
+fn cell_lays_spell(cells: &[Cell], t: i32) -> bool {
+    cells
+        .iter()
+        .any(|c| c.slot.option == crate::input::OPTION_SPELL && c.slot.ty == t)
 }
 
 /// Whether `cells` lay a citizen's build pages (item 4890):
@@ -939,6 +950,7 @@ pub fn event(
             .or_else(|| {
                 spell_menu(input, view.scene, size)
                     .into_iter()
+                    .filter(|b| !cell_lays_spell(cells, b.t))
                     .find(|b| b.rect.contains(x, y))
                     .map(|b| Event::Spell(b.t))
             })
@@ -1488,7 +1500,10 @@ pub fn paint(
         let ty = r.y + (r.h - 7 * SCALE) / 2;
         p.text(r.x + 3 * SCALE, ty, b.label(), SCALE, overlay::INK);
     }
-    for b in spell_menu(input, scene, size) {
+    for b in spell_menu(input, scene, size)
+        .into_iter()
+        .filter(|b| !cell_lays_spell(cells, b.t))
+    {
         let r = b.rect;
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
