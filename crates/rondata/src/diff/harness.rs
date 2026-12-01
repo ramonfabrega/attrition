@@ -2244,6 +2244,12 @@ fn widen_block_rows(
                 i64::from(un.combat.recharging),
                 them.recharging,
             ),
+            // **The seat a `group` last came from** (item 4909,
+            // `docs/ORDERS.md` §8.1): `process_group`'s write, on each
+            // listed unit and down its `o_down` chain, so on or off the
+            // map. Owed since item 4118 measured it on 93 tests; item 4900
+            // made the golden pump write it.
+            ("play".into(), i64::from(un.play), them.play),
         ];
         // The collision block and the two masks, **ungated by the
         // position** — the whole point of this test.
@@ -2606,6 +2612,7 @@ fn widened_field(label: &str) -> Option<(&'static str, &'static str)> {
         "num_queued" => ("UnitDump", "num_queued"),
         "queue_time" => ("UnitDump", "queue_time"),
         "healing" => ("UnitDump", "healing"),
+        "play" => ("UnitDump", "play"),
         "mylos" => ("UnitDump", "mylos"),
         "g.x" | "g.y" => ("Guy", "pos"),
         "g.angle" => ("Guy", "angle"),

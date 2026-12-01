@@ -11179,7 +11179,7 @@ pub(crate) mod tests {
     /// receipt beside its map directory is still being written, or died.
     /// `gate-4629` went red on run1810's trace, twenty minutes into its
     /// take, on a row no pin yet named.
-    fn in_flight(take: &std::path::Path) -> bool {
+    pub(crate) fn in_flight(take: &std::path::Path) -> bool {
         take.parent()
             .and_then(std::path::Path::parent)
             .is_none_or(|run| !run.join("receipt.json").is_file())

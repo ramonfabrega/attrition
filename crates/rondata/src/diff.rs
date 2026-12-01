@@ -234,6 +234,8 @@ mod maya_information_pair;
 #[cfg(test)]
 mod maya_word;
 #[cfg(test)]
+mod mesa_game;
+#[cfg(test)]
 mod minted;
 #[cfg(test)]
 mod mongol_classical_pair;
