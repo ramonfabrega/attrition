@@ -489,6 +489,14 @@ impl Sim {
                 g.last = Some((at, angle));
                 g.seat_heights();
             }
+            // **And the unit's own `z` is the ground's** (item 4942,
+            // `docs/RECGAME.md` §18): the call passes the unit's own point,
+            // so both of `set_new_location`'s moved tests fail and it goes
+            // to `LAB_005f9033` (`:63`, `:119`–`:127`), which writes `+0xc`
+            // from `find_tcoord_z` at its tile. A height a terraform left
+            // held under a unit off every walked chain goes with it (row
+            // 126's Citizen `1/13` on 9328: 94 → 102).
+            self.units[u].z_held = None;
         }
     }
 
