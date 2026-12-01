@@ -1798,7 +1798,7 @@ pub(crate) mod tests {
     }
 
     /// **Row 58's army 2/3 walks toward the building that holds its
-    /// target's number now** (item 4920, `docs/RECGAME.md` §17.3). The army
+    /// target's number now** (item 4920, `docs/RECGAME.md` §17.2). The army
     /// has targeted player 1's site `1/2040` since 4075. The site is
     /// disbanded on 4177 (item 4914), and by 4594 a new building of player 1
     /// holds number 2040: type 5 at (17280, 15744), cell (22, 20).

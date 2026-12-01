@@ -2810,6 +2810,34 @@ changed. Ammo: ours holds a round born on 4595, record 17, with seven two-byte f
 `rolling..start_roll_angle` range and no unique one. World: 773 two-byte fits. Per DECISIONS 167 §6 the row asks for
 one ranges take from about 4589.
 
+**Item 4920: an army's target is a number in its owner's row, 4595 → 6808.** *The take*: run1919, row 58's file
+with every parted line's ranges to its last state 12,000 (`docs/RUNS.md`). *The booking*: on 4595 only player 2's
+units part, eleven of army 2/3 (the Armed Supply Wagon `2/82`, TI 65, slot 193, and its escort, TI 65 and 134).
+Nothing parts on 4594. The wagon's `order.move` reads ours (27432, 15048) against theirs (23592, 15048), and the
+escort's `GUARDORDER` posts and `dest_angle` (ours 553517056, theirs 39190528) follow it. The ammo line's one field
+(1/141's round, `land_y` ours 12216 against 12214) folds with it. *The direction*: both sides tick army 2/3 on 4594
+with no draw (theirs' trace has none from `Army::` that frame), walk the muster halfway to the target (`docs/ARMY.md`
+§6 step 4) and form on it. Ours goes from (39, 18) to (35, 19), and theirs' order lands on (30, 19).
+
+*The cause*: the army has targeted `1/2040` since 4075, the site 4914's arm disbands on 4177. By 4594 a new building
+of player 1 holds number 2040: type 5 at (17280, 15744), cell (22, 20). Halfway from (39, 18) is (30, 19), theirs'.
+`ArmyData` keeps `target_o` and `target_who` (`+0x30`, `+0x34`; the type record) and no uid, so the original reads
+whatever building holds the number. Ours keyed the target by the dead site's slot. *The build*:
+`Sim::armies_rebind_number` (`crates/sim/src/ai/army/send.rs`), called after each of the two building pushes
+(`add_building`, `stand_build`), repoints every army whose target is a dead building of the new building's owner
+and number. *The value diff*: on 4595 army 2/3's muster is (30, 19) and `2/82`'s `order.move` is theirs' (23592,
+15048). `row_58_s_army_walks_to_the_building_that_holds_its_target_s_number` holds it, and
+`a_building_that_takes_a_dead_target_s_number_is_the_army_s_target` holds the predicate. Mutations through
+`tools/mutate.py`: the write off fails the row's test, and the `!alive` conjunct dropped fails the unit test.
+
+*The re-score*: units 4,595 → 6,834, builds 4,620 → 6,808, ammo 4,597 → 6,867, deaths 4,609 → 6,867, groups 4,602
+→ 6,879, guys 4,595 → 6,867, leaders 4,605 → 6,874, cities 4,784 → 6,910, items 5,119 → 7,783, goods 5,275 →
+7,880, world 4,595 → 6,867. **The first parting is 6808: builds**, ours 2312098299 against theirs 435802624. The
+eighth: 3 of 8 whole, 42 of 96 lines, reach 72 % → 75 %, inside 6,001 85 % → 88 %. *Not established*: what the
+original's readers do with a number no object holds (4177 to the new building's birth). Ours reads the dead
+record, and no state parted over that interval. Also whether a unit target is re-read by number the same way: the
+type record says it is, and no capture has shown it.
+
 ### 17.3 Row 78
 
 ### 17.4 Row 98

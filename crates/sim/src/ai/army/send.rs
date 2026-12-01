@@ -75,7 +75,7 @@ impl Sim {
     }
 
     /// **An army's target is a number in its owner's row** (item 4920,
-    /// `docs/RECGAME.md` §17.3): `ArmyData` keeps `target_o` and
+    /// `docs/RECGAME.md` §17.2): `ArmyData` keeps `target_o` and
     /// `target_who` (`+0x30`, `+0x34`) and no uid, and every reader goes
     /// through `objects[target_who][target_o]`. So a building that takes the
     /// number of a dead target becomes the army's target. This crate keys

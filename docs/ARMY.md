@@ -2189,6 +2189,12 @@ Checks, cheapest first (`rondata::diff`, `army_tests`):
 - **§9's retarget reads `strong[tw]`/`weak[tw]` with no walk holding it**
   (item 4553, parked 4553a): built with the leader gate's pair; with
   `strong` forced back to 1 the fifth battery's scores fail nothing.
+- **A target number no object holds** (item 4920, `docs/RECGAME.md` §17.2):
+  `target_o`/`target_who` carry no uid, and a building that takes the number
+  is the army's target (built, `armies_rebind_number`). Between the death and
+  the new birth ours reads the dead record; what the original's readers do
+  with an empty number, and whether a unit target is re-read the same way,
+  are not established.
 
 ## 19. Second reading — landed, 2026-08-25
 

@@ -2491,7 +2491,7 @@ fn an_army_s_own_city_is_unassimilated_by_its_race_not_the_flag_bit() {
 }
 
 /// **A building that takes a dead target's number is the army's target**
-/// (item 4920, `docs/RECGAME.md` §17.3): `ArmyData` keeps `target_o` and
+/// (item 4920, `docs/RECGAME.md` §17.2): `ArmyData` keeps `target_o` and
 /// `target_who` and no uid. A live target stays where it is, and a dead
 /// one of another owner, or of another number, is not repointed.
 #[test]
