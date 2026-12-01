@@ -1870,7 +1870,9 @@ pub(crate) mod tests {
     fn a_battery_with_a_row_s_leaf_test_is_spent() {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/diff/held_out.rs");
         let src = std::fs::read_to_string(path).expect("held_out.rs");
-        let all: [&Battery; 7] = [&FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH];
+        let all: [&Battery; 8] = [
+            &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH,
+        ];
         let mut rows = std::collections::BTreeSet::new();
         for line in src.lines() {
             let Some(rest) = line.trim_start().strip_prefix("fn row_") else {
@@ -19170,11 +19172,14 @@ pub(crate) const FIFTH: Battery = Battery {
 /// since item 4534 read row 23's leaders off run1781 (`3875a22b9`), added
 /// by the pass of 2026-11-22 seven landings late (DECISIONS 151 §2); the
 /// sixth since item 4575 read row 133's leaders off run1797; the seventh
-/// since item 4613 read row 28's units off run1813. A
+/// since item 4613 read row 28's units off run1813; the eighth since item
+/// 4917 read row 78's units off run1911. A
 /// battery declared and not yet spent stays off this list, and
 /// `a_battery_with_a_row_s_leaf_test_is_spent` says when one joins.
 #[cfg(test)]
-pub(crate) const SPENT: &[&Battery] = &[&FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH];
+pub(crate) const SPENT: &[&Battery] = &[
+    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH,
+];
 
 /// **The sixth eight, as declared** (item 4566, before any file): rows 13,
 /// 33, …, 153 of `lobbies_on_disk`, each the human (tribe 4, slot 0)
