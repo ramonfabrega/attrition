@@ -9136,6 +9136,10 @@ Item 1200's nine, on `f937c042`, the same way:
   item 4562; the wonders' held by run1784, `docs/RECGAME.md` §12.3, the
   forts' from the listing alone), the `AIRDEFENSE` search's radius and
   `STEALTHBOMBER`: no staging reaches them.
+- Whether `find_building`'s `AIRDEFENSE` filter is the lineage or the
+  type: ours asks the Air Defense Gun's ident, so a Radar or a SAM is no
+  defence here (item 4941 found the clock and the price ask the lineage;
+  parked 4941a).
 - The spill's land non-siege and land-siege shares against a capture:
   the unit test holds them, and run436's Catapult parted before its first
   spill.

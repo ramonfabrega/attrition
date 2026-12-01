@@ -1383,8 +1383,10 @@ Inside who=1's `use_market` (hooked at `6c9259`/`6c925c`), make slot 2's
 is the 90 of `need` item 4777 found. It was not the support count, which
 agrees.
 
-**Not established.** The same tail's British building arm (`BRITISH_AA_COST`
-on `is(0x20b, 0)`, `:991`–`995`), the German Mine and the Colosseum Barracks
+**Not established.** ~~The same tail's British building arm (`BRITISH_AA_COST`
+on `is(0x20b, 0)`, `:991`–`995`)~~ (built by item 4941, `docs/RECGAME.md` §17.4:
+`cost::Modifiers::british_aa_building`, after the Maya arm, on the lineage; row
+98's British Radar `2/2004` on 6558), the German Mine and the Colosseum Barracks
 arms are read and not built here (parked 4783a).
 
 ## The rares' tail
