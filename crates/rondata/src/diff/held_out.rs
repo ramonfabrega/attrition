@@ -22277,7 +22277,16 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Moved by item 4919 (`FILTER_COMBAT` on a building asks `garrison_max & 0x10000`: who=1's army
+        // forms on the move arm on 10234, group 64 `order_num` 10 -> 11, `form` 0): units, groups, guys
+        // and world 10,235 -> 12,001; builds, leaders 10,240, ammo 10,369, deaths 10,287, cities 10,632,
+        // goods 10,918 -> 12,001; 2 -> 12 lines whole, the game is whole.
+        moved: Some(Score {
+            states: 12001,
+            agreed: [12001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1908
     // row 158, as found 2026-11-30: 12 lines whole to the original's end; 5,633 of 5,633 states.
@@ -22297,9 +22306,10 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
 
 /// The eighth battery's line: games whole of the eight, and games taken.
 /// As found: rows 18 and 118 whole to 12,000 and row 158 to the
-/// original's end 5,632, eight taken.
+/// original's end 5,632, eight taken. Item 4919: 3 -> 4 (+1), row 138
+/// whole to 12,000 (`FILTER_COMBAT` on a building).
 #[cfg(test)]
-pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (3, 8);
+pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (4, 8);
 
 /// The eighth battery (item 4886): the seventh's rows shifted by ten, its
 /// seats, team and length, the human ordering every 600 frames to 11,400
