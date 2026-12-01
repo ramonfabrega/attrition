@@ -8181,23 +8181,11 @@ photograph, the rows' still and the window's]`.
   one) and lost `--fog`.
 
 **The stop.** With the plain boxes off, the HUD's mask equals the rows'
-still pixel for pixel. Every remaining difference on it is the plain
-HUD's boxes (item 4197), kept while the art's cells took no press. Run1814b's packet gives the
-capital five cells (§6.13): rename (3, 0), train a Citizen (0, 0), the
-gather point (3, 3), the alarm (4, 0) and the upgrade, greyed (0, 3).
-Against the boxes drawn on 3295:
-
-| box | order | a cell in the art at 3295 |
-|---|---|---|
-| `C CITIZEN` | train a Citizen | (0, 0); since item 4845 the cell's, the box off |
-| `A THE ART OF WAR`, `S SLINGERS` | `TRAIN_KEYS`' fixed rows | none; the capital's options name neither |
-| `CITIZEN 200/1200` | the queue's line (the panel) | the slot's own progress, drawn by the art |
-| `RENAME` | rename the city | (3, 0); since item 4845 the cell's, the box off |
-| `DISBAND`, `STANCE`, `INFINITE` | delete, stance, the endless queue | **none** |
-| `GATHER FARM`, `WOOD`, `MINE`, `ALL` | `OPTION_CITY_*_GATHER` (`BuildOut::make_options`) | **none** on the packet's five |
-
-The keys still reach the menu's orders (`hud::route`); the panel's
-buttons are the mouse's only way in.
+still pixel for pixel; every remaining difference was the plain HUD's
+boxes (item 4197). Run1814b's packet gives the capital five cells
+(§6.13): rename (3, 0), a Citizen (0, 0), the gather point (3, 3), the
+alarm (4, 0) and the upgrade, greyed (0, 3). Each box against its cell,
+at 3295, is item 4844's journal; the items below took them off.
 
 **The cells take the press (item 4845).** `frame::bar_cells` places each
 slot `bar_slots` lays at its screen rectangle (the frame's `bar_origin`
@@ -8356,13 +8344,24 @@ citizen gets the seven. `HUD_BUILDING_BOXES`: 314 of 314 buildings, 42
 of 42 adds (the centres' `RENAME`s); as found 42 whole, ours 638 (the
 Camp's `RENAME` and `DISBAND` among them).
 
+**A building's page (item 4926).** `slots::selected` lays a Library's
+cells: `make_options`' research loop (`Roster::researched`) in its adds'
+order: three passes, a type added on the pass its flags name (none;
+the `upgrade` arm's alone; `avail < 2`'s), by type within one; then the Library's ages and epochs, greyed; a held government at
+column 1. Of 35 adds the grid places five: (0..2, 2), (4, 2) and the
+age's (1, 1). With a building's cells laid, the roster's rows and the
+menu's stand down (`hud::page_laid`): an add the grid drops has no
+button in the original. `HUD_BUILDING_CELLS` (`panels.py`'s adds,
+placed): 278 of 314 buildings, 370 of 482 cells, the Libraries 32 of
+32; as found 246, 210 and 0.
+
 **The fog's plane reads the viewer once (item 4866).** `Sim::observe_fog`
 reads the viewer's arms once a frame, `was_seen`'s walk once per
 `(owner, region)`, as the old loop on frames 0 and 3294. A read 3,180 →
 50 µs.
 
 **Diff-backed**: the six rows above, against run1814b's photograph;
-the `HUD_` unit, group, building and spell counts, against the original's adds.
+the `HUD_` unit, group, building, cell and spell counts, against the original's adds.
 **Read alone**: a group's grid and `disable` merge; that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
 arm (item 4845): its unit arm writes the object `find_target` returned,
@@ -8392,7 +8391,8 @@ capture has pressed the cell. Case 9 (by eye on run1913's still).
 - What refuses the console's `select 1` (4887a, 4903a).
 - A unit's panel against run1913's photograph (4903): not counted.
 - A sea or air unit's arm, a building's cells but a city centre's
-  (4901c); a spell's grey (`has_spell`), no held add greyed.
+  and a Library's (4901c, 4926); a spell's grey (`has_spell`), no held
+  add greyed.
 - Not built (item 4890): `draw_stat`'s second range under FLAGS `k`,
   cloak (4, 5), entrench (6), decoy (11), airbase (12),
   infiltrated (14), supply (16, 17; siege) and attrition (18); `say_name`'s

@@ -14,7 +14,8 @@
 //! upgrades (line 1354). One of the slot's citizens selected alone gets
 //! [`unit_arm`], `UnitOut::make_options@00615fc0`'s standard adds at their
 //! cells (item 4887). A group of units gets [`group_arm`], its members'
-//! cells merged as `Options::add` merges them (item 4908). Any other
+//! cells merged as `Options::add` merges them (item 4908). A Library
+//! gets the research loop in its adds' order (item 4926). Any other
 //! selection gets no slots.
 //!
 //! **The pictures** (`IFaceButton::on_redraw@007fc730`). An option slot
@@ -92,7 +93,8 @@ pub fn place(adds: &[Slot], (cols, rows): (i32, i32)) -> Vec<Slot> {
 
 /// **The slots of `sel` for player `who`** on `sim`'s state: the city arm
 /// of `make_options` for one of `who`'s finished city centres selected
-/// alone, placed on the grid; empty for any other selection.
+/// alone, or its research loop for a Library (item 4926), placed on the
+/// grid; empty for any other building.
 ///
 /// Its predicates, as the export reads them, and where ours stand in:
 /// - the rename: the building `is(VILLAGE)`, the selection holds one
@@ -151,17 +153,23 @@ pub fn selected(
         return Vec::new();
     };
     let is = |x: i32| tree_of(x).is_some_and(|x| tree.is(bt, x, false));
-    if !is(VILLAGE) {
+    let village = is(VILLAGE);
+    // Item 4926: the Library's arm, its research loop alone.
+    let library = roster.library.is_some_and(|l| tree.is(bt, l, false));
+    if !village && !library {
         return Vec::new();
     }
     let mut adds = Vec::new();
-    if !is(FORBIDDENCITY) {
+    if village && !is(FORBIDDENCITY) {
         adds.push(Slot::typeless(OPTION_RENAME_CITY, (3, 0)));
     }
+    // The trains and the units' research (the loops at the export's lines
+    // 235 to 720), before the rally point and the alarm.
     adds.extend(
         roster
             .offered(sim, usize::from(who), ti, b.active)
             .into_iter()
+            .filter(|b| b.ty < BASE_TECHTYPES)
             .filter_map(
                 |Button {
                      ty,
@@ -177,18 +185,24 @@ pub fn selected(
                 },
             ),
     );
-    adds.push(Slot::typeless(OPTION_GATHER, (3, 3)));
+    if village {
+        adds.push(Slot::typeless(OPTION_GATHER, (3, 3)));
+    }
     let centre = b
         .city
         .and_then(|c| sim.cities.cities.get(c))
         .filter(|c| c.building == gi);
-    if let Some(c) = centre {
+    if let Some(c) = centre.filter(|_| village) {
         let option = if c.alarm {
             OPTION_ALL_CLEAR
         } else {
             OPTION_ALARM
         };
         adds.push(Slot::typeless(option, (4, 0)));
+    }
+    adds.extend(research(sim, roster, art, who, bt));
+    if !village {
+        return place(&adds, art.cells);
     }
     for t in VILLAGE..END_UPGRADES {
         let Some(tt) = tree_of(t) else { continue };
@@ -202,6 +216,34 @@ pub fn selected(
         }
     }
     place(&adds, art.cells)
+}
+
+/// **The technologies' research** (item 4926): `make_options`' research
+/// loop ([`Roster::researched`]) in the order its adds reach
+/// `Options::add`, the Library's tail last, each at its type's
+/// `GRID_X`/`GRID_Y`. A government already held is added at column 1 of
+/// its row (the export's `iVar9 = 1` at `LAB_0062b70f`).
+fn research(
+    sim: &sim::Sim,
+    roster: &Roster,
+    art: &SlotArt,
+    who: sim::Player,
+    bt: usize,
+) -> Vec<Slot> {
+    roster
+        .researched(sim, usize::from(who), bt)
+        .into_iter()
+        .filter_map(|(ty, disable, pass)| {
+            let (x, y) = art.grid(ty)?;
+            let held_gov = pass == 0 && disable == 1;
+            Some(Slot {
+                option: crate::input::OPTION_RESEARCH,
+                ty,
+                disable,
+                grid: (if held_gov { 1 } else { x }, y),
+            })
+        })
+        .collect()
 }
 
 /// **The unit arm** (item 4887, `docs/RENDERER.md` §6.28): for one of
