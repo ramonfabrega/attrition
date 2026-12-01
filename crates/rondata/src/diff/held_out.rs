@@ -23264,14 +23264,18 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // sorties later in that pass at it; the Fighter `1/172`'s patrol is (16800, 30816), not
         // (10848, 25440); units 7468 -> 9763, agreeing 9,731 -> 9,763; first 7468 -> 9358
         // (builds, standing).
+        // Item 4959 (the first library is the lowest object number, `get_first_library`):
+        // who=2's research 555 picks `2/2051` on 9357 on both sides and `queue_up` redirects it
+        // to the first library, theirs `2/2029` (our slot 157), not `2/2051` (slot 105); builds
+        // 9358 -> 9768, agreeing 9,358 -> 9,768; first 9358 -> 9730 (world, standing).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                9763, 9358, 12001, 9855, 9773, 9807, 9764, 9775, 9825, 10344, 9984, 9771,
+                9763, 9768, 12001, 9855, 9773, 9807, 9764, 9775, 9825, 10344, 9984, 9771,
             ],
             first: &[
                 ("units", (9763, Some(3577814319), 779296046)),
-                ("builds", (9358, Some(370057778), 1326293939)),
+                ("builds", (9768, Some(1776685307), 1700335884)),
                 ("ammo", (9767, Some(1785525988), 3240690449)),
                 ("deaths", (9773, Some(773899917), 1146930830)),
                 ("groups", (9793, Some(2213152316), 557516273)),
