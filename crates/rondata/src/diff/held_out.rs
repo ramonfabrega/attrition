@@ -1873,6 +1873,44 @@ pub(crate) mod tests {
     /// `set_all_pivots` takes its turret's bearing from piece 139's node 4
     /// (`pivot::SAME_AS`). Its `turret_angles[0]` and `des_turret_angles[0]`
     /// on 4326 are theirs' guys record, the line whole there since.
+    /// **Row 106's attack on a garrisoned unit is issued** (item 4949,
+    /// `docs/RECGAME.md` §18.3). Round 3's `attacked` package on 1802
+    /// orders the human's Elite Special Forces `0/0` (TI 77) onto slot
+    /// 1's `0/0`, `1/0`, garrisoned in `1/28`. `Group::action_attack`
+    /// asks nothing of the target's place, so theirs' 1803 is the
+    /// attack's: the move before it gone, no path, standing at (9680,
+    /// 15034) with `dest_angle` 1937965056. Ours kept the move.
+    #[test]
+    fn row_106_s_special_forces_attack_their_garrisoned_twin_on_1803() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&NINTH, 5) else {
+            eprintln!("skipping: row 106's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 106's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 1803 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let foe = built.sim.unit_by_o(1, 0).expect("1/0 stands on 1803");
+        assert!(!built.sim.units[foe].on_map, "1/0 is garrisoned");
+        let u = built.sim.unit_by_o(0, 0).expect("0/0 stands on 1803");
+        let unit = &built.sim.units[u];
+        let ti = unit.ty.map(|t| built.sim.tables.unit_types[t].type_index);
+        assert_eq!(ti, Some(77), "0/0 is Elite Special Forces");
+        assert_eq!((unit.pos.x, unit.pos.y), (9680, 15034), "0/0 stood on 1803");
+        assert_eq!(
+            unit.movement.des_angle.0, 1_937_965_056,
+            "dest_angle on 1803"
+        );
+        assert!(unit.path.to_vec().is_empty(), "no path on 1803");
+    }
+
     #[test]
     fn probe_4949_row_106() {
         if std::env::var("RON_PROBE_4949").is_err() {
@@ -1888,7 +1926,10 @@ pub(crate) mod tests {
         let loaded = crate::load::load(&inst).expect("the install loads");
         let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
         let mut stream = crate::input::Stream::pump(&rec);
-        let stop: i64 = std::env::var("RON_PROBE_4949").unwrap().parse().unwrap_or(1805);
+        let stop: i64 = std::env::var("RON_PROBE_4949")
+            .unwrap()
+            .parse()
+            .unwrap_or(1805);
         while built.sim.frame < stop {
             let f = built.sim.frame;
             stream.apply(f as i32, &mut built);
@@ -23515,25 +23556,27 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         },
         // Item 4946: the Jet Fighter's (247) and the Leopard's (209) keys rowed; ammo first
         // 1684 -> 2080, so the first parting is 1803's; items agreeing 3,822 -> 3,681.
+        // Item 4949: a player's attack on a garrisoned unit is issued (`group_action_attack`
+        // asks the unit's liveness, not `on_map`); first parting 1803 -> 2449.
         moved: Some(Score {
             states: 3885,
             agreed: [
-                1803, 1903, 3885, 3541, 2103, 1803, 1803, 1849, 2138, 3681, 1859, 1803,
+                2449, 2586, 3885, 3569, 2620, 2574, 2449, 2574, 2775, 3852, 2530, 2449,
             ],
             first: &[
-                ("units", (1803, Some(3471535724), 2483319925)),
-                ("builds", (1903, Some(1517673827), 1837357938)),
-                ("ammo", (2080, Some(884722893), 1389742178)),
-                ("deaths", (2103, Some(2142244224), 1915227402)),
-                ("groups", (1803, Some(3194617351), 1422130696)),
-                ("guys", (1803, Some(2675141350), 3679742717)),
-                ("leaders", (1849, Some(3451475561), 2569164406)),
-                ("cities", (2138, Some(2881573091), 2829537506)),
-                ("items", (2078, Some(2851145679), 2856912849)),
-                ("goods", (1859, Some(3101422194), 3151884915)),
-                ("world", (1803, Some(95139044), 3107304304)),
+                ("units", (2449, Some(2918795078), 2008761005)),
+                ("builds", (2586, Some(2455682740), 1409134188)),
+                ("ammo", (2608, Some(2348003075), 1)),
+                ("deaths", (2620, Some(3104709153), 1920142609)),
+                ("groups", (2574, Some(690146091), 1190906690)),
+                ("guys", (2449, Some(3439759296), 3704590444)),
+                ("leaders", (2574, Some(2930722849), 1672955939)),
+                ("cities", (2620, Some(3280624320), 2880854716)),
+                ("items", (3285, Some(955450524), 958334110)),
+                ("goods", (2530, Some(440988319), 377549470)),
+                ("world", (2449, Some(4223987789), 3004100592)),
             ],
-            over: Some(3745),
+            over: Some(3873),
         }),
     }),
     // run1938
@@ -23646,23 +23689,25 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         // of `1cdd5df4e`, no first parting moved (`repin_held.py`; which landing's rule is not read).
         // Item 4946: the Submarine's (288) two tubes rowed, its 681 rounds from 4124 off the
         // fallback; ammo agreeing 3,638 -> 3,678 and items 8,193 -> 7,925, no first parting moved.
+        // Item 4949: the Commando's attack on its garrisoned twin is issued; first parting
+        // 1803 -> 3685.
         moved: Some(Score {
             states: 11173,
             agreed: [
-                1803, 1827, 11173, 3678, 3870, 1803, 1803, 1958, 2176, 7925, 2364, 1804,
+                3685, 3694, 11173, 3719, 3870, 3685, 3686, 3720, 3870, 10550, 3871, 3686,
             ],
             first: &[
-                ("units", (1803, Some(3404073017), 476443457)),
-                ("builds", (1821, Some(1633634647), 1056393064)),
-                ("ammo", (3540, Some(1), 3526495441)),
+                ("units", (3685, Some(607689267), 4037851135)),
+                ("builds", (3694, Some(1324563715), 2938911571)),
+                ("ammo", (3694, Some(2343111354), 2652769008)),
                 ("deaths", (3870, Some(1), 1269829888)),
-                ("groups", (1803, Some(713044567), 3180278360)),
-                ("guys", (1803, Some(3315933095), 2161713014)),
-                ("leaders", (1958, Some(2713187110), 3808488335)),
-                ("cities", (2176, Some(944581387), 945498891)),
-                ("items", (2267, Some(3334871275), 3346405615)),
-                ("goods", (2064, Some(4236636584), 95482282)),
-                ("world", (1804, Some(818600486), 4158839706)),
+                ("groups", (3685, Some(933714033), 13854755)),
+                ("guys", (3686, Some(403958002), 38862503)),
+                ("leaders", (3693, Some(1810758978), 3564698947)),
+                ("cities", (3707, Some(3104196445), 1549420345)),
+                ("items", (4618, Some(3255764980), 3267299320)),
+                ("goods", (3822, Some(653128225), 480113181)),
+                ("world", (3686, Some(1861166298), 2632918285)),
             ],
             over: None,
         }),
@@ -23696,7 +23741,14 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
             ],
             over: Some(3320),
         },
-        moved: None,
+        // Item 4949: `0/0`'s attack on the garrisoned `1/0` is issued on 1802, so 1803 is
+        // theirs' (no path, `dest_angle` 1937965056, (14424, 30168)); whole to the original's end.
+        moved: Some(Score {
+            states: 3331,
+            agreed: [3331; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1942
     // row 126, as found 2026-12-01: 11 lines whole; units 11,256 of 12,001, first 9328; first
@@ -23749,9 +23801,11 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
 /// row 126 (run1942), eleven lines whole, units parted from 9328; row 146
 /// (run1943) whole to the original's end 10,430: 6 -> 8 taken, 1 -> 2
 /// whole. Item 4942: 2 -> 3 (+1), row 126 whole to 12,000 (an age
-/// writes each of its leader's units' `z` from the ground).
+/// writes each of its leader's units' `z` from the ground). Item 4949:
+/// 3 -> 4 (+1), row 106 whole to the original's end 3,330 (a player's
+/// attack on a garrisoned unit is issued).
 #[cfg(test)]
-pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (3, 8);
+pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (4, 8);
 
 /// **The ninth's runs** (item 4932), row for row with [`HELD_OUT_NINTH`]:
 /// row 6 is run1925 (item 4923), rows 26 to 146 run1937 to run1943.

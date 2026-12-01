@@ -5731,3 +5731,33 @@ fn an_army_s_slot_is_one_record_through_a_kill_a_push_and_a_claim() {
     assert_eq!(record(&s).0, id, "linked again");
     assert_eq!(s.army_of(more[0]), Some(slot));
 }
+
+#[test]
+fn a_player_s_attack_on_a_garrisoned_unit_is_issued() {
+    // Item 4949 (`docs/RECGAME.md` §18.3): `Group::action_attack@00712490`
+    // gates on the group's `is_on_map` and `whom >= 0`, and on nothing of
+    // the target's place. Row 106's `0/0` attacked the garrisoned `1/0`
+    // on 1802, and theirs' 1803 is the attack's (the move before it
+    // gone, `dest_angle` and `orders_x/y` toward the target).
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let foe = spawn(&mut s, 0, t, Pos::new(0x9000, 0x1000));
+    s.units[foe].on_map = false;
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    s.add_move_order(
+        a,
+        Pos::new(0x1000, 0x3000),
+        MoveKind::MoveTo,
+        QueuePos::New,
+        false,
+    );
+    assert_eq!(s.order_type(a), index::MOVE_TO);
+    let g = group_of(1, &[a]);
+    s.group_action_attack(&g, Obj::Unit(foe), true, QueuePos::New, 0);
+    assert_eq!(
+        s.order_type(a),
+        index::ATTACK,
+        "the attack replaces the move though its target is off the map"
+    );
+    assert_eq!(s.units[a].orders.len(), 1);
+}

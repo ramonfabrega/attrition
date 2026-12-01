@@ -2066,6 +2066,12 @@ impl Sim {
     ///
     /// The one line that is the crate's own is the target's liveness: the
     /// original asks only `whom >= 0` (its caller never hands a dead one).
+    /// **A unit is live off the map too** (item 4949, `docs/RECGAME.md`
+    /// §18.3): `Group::action_attack@00712490` asks the group's
+    /// `is_on_map` and `whom >= 0` and nothing of the target's place, so a
+    /// player's attack on a garrisoned unit is issued and the member's
+    /// `do_attack` answers it. Asking [`Sim::struck`] (`on_map`) dropped
+    /// row 106's order on 1802 and left the move before it standing.
     pub fn group_action_attack(
         &mut self,
         g: &Group,
@@ -2076,7 +2082,11 @@ impl Sim {
     ) {
         // A city at zero health is still on the map. This order can
         // enter the capture arm and send the group to its centre.
-        if !self.struck(target) {
+        let live = match target {
+            Obj::Unit(i) => self.units.get(i).is_some_and(|u| u.alive()),
+            Obj::Building(_) => self.struck(target),
+        };
+        if !live {
             return;
         }
         let (whom, wwho) = crate::groups::attack_view::obj_key(self, target);
