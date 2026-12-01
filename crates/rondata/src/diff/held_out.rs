@@ -2198,6 +2198,48 @@ pub(crate) mod tests {
         assert_eq!(after[0].1, Some((23784, 25368)), "the door spot, theirs'");
     }
 
+    /// Probe 4947 (reverted whole).
+    #[test]
+    fn probe_4947_row_98_plane() {
+        if std::env::var("RON_PROBE_4947").is_err() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 4) else {
+            eprintln!("skipping: row 98's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 98's file");
+        for i in crate::input::input(&rec) {
+            if (7440..=7470).contains(&i.frame) {
+                eprintln!("CMD f{} who{} {:?}", i.frame, i.who, i.cmd);
+            }
+        }
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let lo: i64 = std::env::var("RON_PROBE_LO").ok().and_then(|v| v.parse().ok()).unwrap_or(7460);
+        while built.sim.frame < 7469 {
+            if built.sim.frame >= lo {
+                let f = built.sim.frame;
+                for (u, un) in built.sim.units.iter().enumerate() {
+                    if un.alive() && un.owner == 1 && un.index == 172 {
+                        eprintln!("f{f} 1/172 u{u} orders {:?}", un.orders);
+                    }
+                }
+                for bd in built.sim.buildings.iter() {
+                    if bd.alive && bd.owner == 1 && bd.index == 2037 {
+                        eprintln!("f{f} 1/2037 gather {:?}", bd.gather);
+                    }
+                }
+            }
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+    }
+
     /// **Row 58 from 8963** (item 4940, `docs/RECGAME.md` §17.2): who 0's
     /// Capital `0/2000` (type 414, unordered, `build_masks` 4144) holds
     /// `1/132` (TI 188) as its target, and its countdown reaches 0 on 8962
