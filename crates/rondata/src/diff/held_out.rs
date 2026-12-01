@@ -1852,7 +1852,8 @@ pub(crate) mod tests {
             .iter()
             .position(|u| u.alive() && u.owner == 2 && u.index == 82)
             .expect("2/82 stands");
-        let Some(sim::orders::Body::Move(m)) = built.sim.units[wagon].orders.front().map(|o| o.body)
+        let Some(sim::orders::Body::Move(m)) =
+            built.sim.units[wagon].orders.front().map(|o| o.body)
         else {
             panic!("2/82 walks on 4595: {:?}", built.sim.units[wagon].orders);
         };

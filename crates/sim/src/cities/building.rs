@@ -503,6 +503,7 @@ impl Sim {
         });
         let b = self.buildings.len() - 1;
         self.object_chain_add(crate::combat::Obj::Building(b));
+        self.armies_rebind_number(b);
         b
     }
 
