@@ -2438,10 +2438,6 @@ impl Sim {
 
     pub fn activate(&mut self, b: usize, captured: bool, counted: bool) {
         let who = self.buildings[b].owner;
-        if std::env::var("RON_PROBE_4947").is_ok() && (7400..7470).contains(&self.frame) {
-            eprintln!("ACTIVATE f{} {}/{} ty {:?} wonder_mark {:?}", self.frame, who, self.buildings[b].index, self.buildings[b].ty, self.ai.ai.get(who as usize).map(|a| a.census.wonder_mark));
-            eprintln!("{}", std::backtrace::Backtrace::force_capture());
-        }
         // `Wall::activate@0063e4b0`, ahead of its start test:
         // `ever_seen_completed |= LeaderData +0x6929`, the owner's own ally
         // mask — the finished building has been seen finished by its own
