@@ -138,3 +138,43 @@ fn a_held_tile_that_is_still_open_is_kept_and_the_wait_rolled() {
     assert_eq!((o.tx, o.ty, o.wait), (3, 4, 407));
     assert_eq!(v.flags, FLAG_TO_WOOD);
 }
+
+/// **The weight's cap asks the list's range, never the camp's type**
+/// (item 4912, `docs/ORDERS.md` §6.4): `5f0540` reads `MiningList::mtn`
+/// (`(char)(site+0xb4) >= 0`), which only a range-fed list sets; a Mine
+/// whose list a cliff filled keeps `mtn` −1 and scans at the order's own
+/// `dist_mod`. On the Mesa game's state 13232 the Lakota Citizen `1/38`
+/// at the cliff-fed Mine `1/2016` picks (159, 131) at weight 10, where a
+/// cap of 3 picks (160, 131).
+#[test]
+fn a_cliff_fed_mine_scans_at_the_order_s_own_weight() {
+    use crate::cities::build::{BuildType, Ident};
+    use crate::core::tuning::Tuning;
+    use crate::world::{Terrain, World};
+    let mut w = World::new(16, 16);
+    w.fill_region(
+        Terrain::Land,
+        crate::world::Cell::new(0, 0),
+        crate::world::Cell::new(15, 15),
+    );
+    let mut sim = Sim::new(Tuning::RON, w, 2);
+    let ty = sim.add_build_type(BuildType {
+        ident: Ident::Mine,
+        x_size: 2,
+        y_size: 2,
+        ..BuildType::default()
+    });
+    let b = sim.add_building(1, Pos::new(3000, 3000), 0);
+    sim.buildings[b].ty = Some(ty);
+    sim.buildings[b].mtn = -1;
+    sim.buildings[b].cliff = 10;
+    let mut v = SimGatherTile {
+        sim: &mut sim,
+        u: 0,
+        b,
+    };
+    assert_eq!(v.site_mtn(), -1, "a cliff's list holds no range");
+    v.sim.buildings[b].mtn = 2;
+    v.sim.buildings[b].cliff = -1;
+    assert_eq!(v.site_mtn(), 2, "a range's list answers its range");
+}
