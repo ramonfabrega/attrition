@@ -9694,13 +9694,19 @@ const GUNS: &[(i32, i8, i8, Bay)] = &[
             dz: -188,
         },
     ),
+    // **Piece 239's rows, refitted on 361 headings** (item 4930,
+    // `docs/RECGAME.md` §17.4): run1579's `init_position` gives each node
+    // one point at frames 1 and 11, and `fit_bay.py`'s centroids hold
+    // every heading (regions of 479 and 525 points). Item 853's eleven
+    // held 349 and 337 of 361: row 98's `2/103` on 3170, at the whole
+    // degree 134, left node 0 at `x` 20749 where theirs leaves 20748.
     (
         239,
         crate::units::anim::ATTACK2,
         0,
         Bay {
-            right: -74_266,
-            fwd: 39_505,
+            right: -74_245,
+            fwd: 39_501,
             dz: 1,
         },
     ),
@@ -9709,8 +9715,8 @@ const GUNS: &[(i32, i8, i8, Bay)] = &[
         crate::units::anim::ATTACK2,
         1,
         Bay {
-            right: 73_493,
-            fwd: 39_462,
+            right: 73_441,
+            fwd: 39_521,
             dz: 1,
         },
     ),
