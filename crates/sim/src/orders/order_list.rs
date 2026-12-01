@@ -224,7 +224,6 @@ impl Sim {
     }
 
     pub(crate) fn enqueue(&mut self, u: usize, order: Order, pos: QueuePos) {
-        self.probe_4919(u, "enqueue", &format!("{:?} {:?}", pos, order));
         match pos {
             QueuePos::New => {
                 self.units[u].path.clear();
@@ -276,24 +275,7 @@ impl Sim {
 
     /// `Unit::kill_current_order(0)` (§3.2): the per-kind teardown, then the
     /// pop, the path segment, `update_action`.
-    pub(crate) fn probe_4919(&self, u: usize, what: &str, detail: &str) {
-        if std::env::var_os("RON_PROBE_4919").is_none() {
-            return;
-        }
-        let x = &self.units[u];
-        if x.owner != 1 || !(x.index == 33 || x.index == 56) || !(10232..=10236).contains(&self.frame) {
-            return;
-        }
-        eprintln!(
-            "PROBE4919 f{} 1/{} {what} {detail}\n{}",
-            self.frame,
-            x.index,
-            std::backtrace::Backtrace::force_capture()
-        );
-    }
-
     pub fn kill_current_order(&mut self, u: usize) {
-        self.probe_4919(u, "kill_current_order", "");
         self.kill_order(u, false);
     }
 
@@ -474,7 +456,6 @@ impl Sim {
 
     /// `Unit::clear_orders`: the `QUEUE_NEW` clear without the add.
     pub fn clear_orders(&mut self, u: usize) {
-        self.probe_4919(u, "clear_orders", "");
         self.units[u].path.clear();
         self.close_orders(u);
         self.clear_partial_path(u);

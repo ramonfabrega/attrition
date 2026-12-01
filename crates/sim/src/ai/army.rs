@@ -2579,17 +2579,6 @@ pub(crate) fn do_forming_steps<V: FormView>(v: &mut V) -> bool {
         {
             v.set_stance(Stance::Raid);
         }
-        if std::env::var_os("RON_PROBE_4919").is_some() {
-            let near = v.enemy_combat_building_near(at);
-            let sc = v.siege_count();
-            let h = v.hurry();
-            let me = v.target_is_me();
-            let al = v.target_ally();
-            let ho = v.has_target_obj();
-            let cf = v.target_city_flags();
-            let hw = v.has_target_who();
-            eprintln!("PROBE4919 forming g {g} at {at:?} ang {ang:?} near {near} siege_count {sc} hurry {h} me {me} ally {al} has_obj {ho} has_who {hw} city_flags {cf:?}");
-        }
         let siege = v.enemy_combat_building_near(at) && v.siege_count() != 0;
         let mv = !siege
             && (v.hurry()
@@ -2697,14 +2686,6 @@ impl FormView for FormSim<'_> {
     }
     fn enemy_combat_building_near(&mut self, p: Pos) -> bool {
         let who = self.who;
-        if std::env::var_os("RON_PROBE_4919").is_some() && (10232..=10236).contains(&self.sim.frame) {
-            for b in &self.sim.buildings {
-                if b.alive && self.sim.is_enemy(who, b.owner) && dist(b.pos, p) <= 3 * UNITS_PER_CELL {
-                    let t = b.ty.unwrap();
-                    eprintln!("PROBE4919 bnear f{} who {who} b {}/{} ty {t} at {:?} active {} attack {} dist {} cell {:?} region {:?} p_region {:?}", self.sim.frame, b.owner, b.index, b.pos, b.active, self.sim.tables.build_types[t].attack, dist(b.pos, p), crate::world::World::cell_of_tile(b.pos.tile()), self.sim.world.tregion(b.pos.tile()), self.sim.world.tregion(p.tile()));
-                }
-            }
-        }
         self.sim.buildings.iter().any(|b| {
             b.alive
                 && b.active
@@ -2994,14 +2975,6 @@ impl MarchToView for MarchToSim<'_> {
     }
     fn enemy_combat_building_near(&mut self, p: Pos) -> bool {
         let who = self.who;
-        if std::env::var_os("RON_PROBE_4919").is_some() && (10232..=10236).contains(&self.sim.frame) {
-            for b in &self.sim.buildings {
-                if b.alive && self.sim.is_enemy(who, b.owner) && dist(b.pos, p) <= 3 * UNITS_PER_CELL {
-                    let t = b.ty.unwrap();
-                    eprintln!("PROBE4919 bnear f{} who {who} b {}/{} ty {t} at {:?} active {} attack {} dist {} cell {:?} region {:?} p_region {:?}", self.sim.frame, b.owner, b.index, b.pos, b.active, self.sim.tables.build_types[t].attack, dist(b.pos, p), crate::world::World::cell_of_tile(b.pos.tile()), self.sim.world.tregion(b.pos.tile()), self.sim.world.tregion(p.tile()));
-                }
-            }
-        }
         self.sim.buildings.iter().any(|b| {
             b.alive
                 && b.active
