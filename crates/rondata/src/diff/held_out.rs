@@ -2307,11 +2307,17 @@ pub(crate) mod tests {
         assert_eq!((un.pos.x, un.pos.y), (20222, 20045), "its retained point");
         assert_eq!(built.sim.world.width(), 60, "row 58's map");
         let coll = &built.sim.movement.coll;
-        assert!(!coll.block_present(26, 25), "record 1526 holds no block on 9915, both");
+        assert!(
+            !coll.block_present(26, 25),
+            "record 1526 holds no block on 9915, both"
+        );
         step_to(&mut built, 9916);
         assert!(!built.sim.units[u].alive(), "1/114 dies inside on 9916");
         let coll = &built.sim.movement.coll;
-        assert!(coll.block_present(26, 25), "record 1526's block on 9916, theirs'");
+        assert!(
+            coll.block_present(26, 25),
+            "record 1526's block on 9916, theirs'"
+        );
         assert_eq!(coll.block_body(26, 25), [0u8; 96], "and empty, theirs'");
     }
 

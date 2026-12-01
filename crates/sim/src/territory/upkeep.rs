@@ -108,7 +108,20 @@ impl Sim {
         }
         // `Object::close@00647160`'s off-map arm: `remove_from_inside`
         // ahead of `remove_from_world` (item 4806).
+        let in_building = self.units[unit].inside.is_some();
         self.close_garrison_seat(unit);
+        // **And its `add_to_world`, for a building's occupant as for a
+        // boat's rider** (item 4944, `docs/COLLISION.md` §3.2):
+        // `remove_from_inside@006480f0` splices any object inside
+        // something out and ends in `add_to_world@0064d8c0`, which threads
+        // it on its retained point's chain and paints its disc there,
+        // allocating the null blocks it reaches; `remove_from_world`, below,
+        // clears both. Row 58's 9916: the Siege `1/114` (TI 266) dies inside
+        // its building, and world record 1526 holds an empty block in theirs.
+        if in_building {
+            self.close_inside_disc(unit);
+            self.chain_add(unit);
+        }
         if keep_disc {
             self.units[unit].coll_at = None;
             // The wreck stays on the whole chain of objects until
