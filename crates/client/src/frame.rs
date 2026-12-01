@@ -22,6 +22,7 @@ use crate::selection::{Texels, attr, layers_of};
 pub mod banner;
 pub mod caps;
 pub mod left;
+pub mod library;
 pub mod resources;
 pub mod right;
 pub mod selected;
@@ -392,11 +393,24 @@ impl MinimapFrame {
         let mut win = self.left.clone();
         if let Some(art) = &self.slot_art {
             slots::draw(&mut win, &self.slot_spans, art.cells.0, art, slots);
+            // Item 4934: a Library's window in the grid's place.
+            if let (Some(lib), Some(o)) = (&art.library, self.library_origin())
+                && slots.iter().any(library::is_window)
+            {
+                library::draw(&mut win, o, art, lib, slots);
+            }
         }
         if let (Some(line), Some(face)) = (line, &self.face) {
             left::write_clock(&mut win, face, self.clock, line);
         }
         win
+    }
+
+    /// **`IFACELIBRARY`'s corner in the left window** (item 4934): the
+    /// grid's first cell's corner moved by [`LIBRARY_FROM_GRID`].
+    pub fn library_origin(&self) -> Option<(i32, i32)> {
+        let &(x0, y0, ..) = self.slot_spans.first()?;
+        Some((x0 + LIBRARY_FROM_GRID.0, y0 + LIBRARY_FROM_GRID.1))
     }
 
     /// The window's texel at screen `(x, y)`, the buttons over the back, or
@@ -657,6 +671,12 @@ pub fn clock_line(world: &crate::world::World) -> Option<String> {
     Some(left::clock_line(speed, world.runner.frame()))
 }
 
+/// **`IFACELIBRARY`'s corner from the grid's first cell** (item 4934),
+/// measured on run1935's photograph: the back's greyed epochs (its
+/// pixels 130..310 × 110..160) sit at screen (0, 855) there and at
+/// (3, 854) with no move.
+pub const LIBRARY_FROM_GRID: (i32, i32) = (-3, 1);
+
 /// **The bar's slots in `world`** for `who`'s selection `sel` (item
 /// 4731, [`slots::selected`]); empty without the slots' art.
 pub fn bar_slots(
@@ -701,6 +721,18 @@ pub fn bar_cells(
     bar_slots(world, who, sel)
         .into_iter()
         .filter_map(|slot| {
+            // Item 4934: the Library's window lays its own rectangles.
+            if library::is_window(&slot) {
+                let (ox, oy) = frame.library_origin()?;
+                let (l, t, w, h) = art.library.as_ref()?.rect(&slot)?;
+                let rect = crate::hud::Rect {
+                    x: bx + ox + l,
+                    y: by + oy + t,
+                    w,
+                    h,
+                };
+                return Some(crate::hud::Cell { slot, rect });
+            }
             let i = usize::try_from(slot.grid.1 * art.cells.0 + slot.grid.0).ok()?;
             let &(x0, y0, x1, y1) = frame.slot_spans.get(i)?;
             Some(crate::hud::Cell {
