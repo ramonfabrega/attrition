@@ -8273,9 +8273,11 @@ in the original.
 
 **The node reaches two places:**
 - **the launch point.** `get_position(node)` is measured as a `Bay` per
-  node for piece 239 (`launch::GUNS`): right −74.266 and 73.493, forward
-  39.505 and 39.462, one unit over the figure. All 36 rounds of run265
-  are reproduced to the unit at eleven headings
+  node for piece 239 (`launch::GUNS`): right −74.245 and 73.441, forward
+  39.501 and 39.521, one unit over the figure, refitted by item 4930 on
+  run1579's sweep of all 361 headings (`docs/RECGAME.md` §17.4). The
+  eleven headings' fit, −74.266/73.493 and 39.505/39.462, held 349 and
+  337 of them. All 36 rounds of run265 are reproduced to the unit
   (`run265_s_fighter_rounds_leave_from_its_two_guns`);
 - **the package's `angle`**, which `Ammo::init` reads for the side.
 
