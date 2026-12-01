@@ -22629,15 +22629,18 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // Item 4925 (the desert Fighter's two guns, piece 241): the volley of 3052 leaves its wings,
         // run1921's records 0 and 4 to the unit; first 3052 -> 3170 (ammo), every line but deaths
         // past 5,000.
+        // Item 4930 (piece 239's two guns refitted on 361 headings): `2/103`'s round of 3170 leaves
+        // (20748, 16131), run1921's record 2 to the unit; ammo 3170 -> 7846, agreeing 7,859 ->
+        // 8,004; first 3170 -> 3522 (deaths, standing).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                7422, 6558, 12001, 7859, 7257, 7911, 7454, 6558, 7910, 9098, 7968, 7840,
+                7422, 6558, 12001, 8004, 7257, 7911, 7454, 6558, 7910, 9098, 7968, 7840,
             ],
             first: &[
                 ("units", (5045, Some(1625616381), 3569283129)),
                 ("builds", (6558, Some(2703458178), 2660269905)),
-                ("ammo", (3170, Some(4156113914), 3339141953)),
+                ("ammo", (7846, Some(976226960), 1126238990)),
                 ("deaths", (3522, Some(627506752), 683802135)),
                 ("groups", (7875, Some(3601510044), 1774694043)),
                 ("guys", (5045, Some(726370237), 2505345017)),

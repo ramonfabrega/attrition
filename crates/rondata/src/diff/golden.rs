@@ -7045,18 +7045,20 @@ const WANT_CH135: &[&str] = &[
 /// closed the word, 691 → 85 rows): the eleven standing `form` rows on 605;
 /// the chapter's standing families — the Bombers' `accuracy` (§35.3's
 /// SEAM) and their rounds' target words once the Barracks falls on 1076 —
-/// and `0/12`'s one-unit roundings of its strafe (its rounds' `sx`/`angle`
-/// from 1043, ~~its `y` on 1060~~), none of them an order or a position that
+/// and ~~`0/12`'s one-unit roundings of its strafe (its rounds' `sx`/`angle`
+/// from 1043, its `y` on 1060)~~, none of them an order or a position that
 /// parts for more than a few frames. who=1's Bomber `1/6` takes
 /// `ATTACKORDER mandatory=0` on the low Fighter on 969 in both (§194).
 /// Item 4740 (`do_air_physics`'s `local_20`, the bank's turn sign on a
 /// flying target under the nose, `docs/ORDERS.md` §34.6): 70 -> 39 rows,
 /// `0/12`'s bank, heading and position rows of 1060..1082 and its rounds'
-/// rows of 1108..1126 gone, nothing new.
+/// rows of 1108..1126 gone, nothing new. Item 4930 (piece 239's two guns
+/// refitted on 361 headings, `docs/RECGAME.md` §17.4): 39 -> 23 rows, the
+/// one-unit roundings of `0/12`'s, `0/15`'s and `0/16`'s rounds (`angle`
+/// and `sx` or `sy` on 1043, 1108, 1114, 1308, 1316, 1330, 1334 and 1380)
+/// gone, nothing new.
 const WANT_CH134: &[&str] = &[
     // Item 4497: 15 `accuracy` rows left — a bomb's round carries its pool slot's last accuracy (`docs/CHECKSUM.md` §18.2).
-    "1043 0/12 ammo[3].angle",
-    "1043 0/12 ammo[3].sx",
     "1076 0/8 ammo[1].ox",
     "1076 0/8 ammo[1].whom",
     "1076 0/8 ammo[2].ox",
@@ -7069,20 +7071,6 @@ const WANT_CH134: &[&str] = &[
     "1076 0/8 ammo[5].whom",
     "1076 0/8 ammo[6].ox",
     "1076 0/8 ammo[6].whom",
-    "1108 0/12 ammo[0].angle",
-    "1108 0/12 ammo[0].sy",
-    "1114 0/12 ammo[5].angle",
-    "1114 0/12 ammo[5].sy",
-    "1308 0/15 ammo[4].angle",
-    "1308 0/15 ammo[4].sx",
-    "1316 0/15 ammo[0].angle",
-    "1316 0/15 ammo[0].sx",
-    "1330 0/16 ammo[3].angle",
-    "1330 0/16 ammo[3].sx",
-    "1334 0/16 ammo[1].angle",
-    "1334 0/16 ammo[1].sy",
-    "1380 0/15 ammo[1].angle",
-    "1380 0/15 ammo[1].sy",
     "605 0/0 form",
     "605 0/1 form",
     "605 0/2 form",
