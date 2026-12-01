@@ -2974,6 +2974,23 @@ put the close half inside the close.
 `print_ranges … 7466 7470` finds 0 ranges differing (2 on the base). Units 7468 → 9763 (agreeing 9,731 → 9,763).
 Row 98's first parting moves 7468 → 9358 (builds, standing since 4941). Not read.
 
+**Item 4956 (the first act, no word moved): the AI's Library pick.** On 9358 who=2 queues the same research, tree id
+554 (`TypeIndex` 555, 500 and 500 of goods 2 and 3), at a different Library (TI 435). Theirs puts it in `2/2029` (city
+slot 2, `o` 2026, a Large City, TI 415); ours in `2/2051` (city slot 1, `o` 2015, a Major City, TI 416). Both
+queues were empty on 9357, and the whole window 9340..9357 agrees. Ours' path is `make_stuff` → `make_this` →
+`produce_tech`'s city arm, the head paid on 9357 (`RON_DEBUG_MAKE`). A probe (reverted) printed its two candidates:
+`2/2051` level 3, `2/2029` level 2, each `queued` 0, danger 0, assimilated. They score 3,000,000 and 2,000,000.
+`Leader::produce_tech@006ca980` walks the leader's city slots in order and keeps the first of equals (`local_10 <
+local_18`), so theirs' `2/2029` must score strictly higher. Every input the listing names agrees in the dump: the
+two city types, `flags` 7 on both Libraries, `queued` 0 (`count_queue` reads only that far), race 2 on both
+cities, and the danger maps (rebuilt on 9200, the world line whole to 9730). `research_techs` calls `produce_tech`
+only for 0x243. So which input or caller differs is not read; it takes a packet.
+
+| row | record, state | field | ours | theirs |
+|---|---|---|---|---|
+| 98 | builds 2029 (`2/2029`), 9358 | `queued`, `queue[0].type` | 0, −1 | 1, 555 |
+| 98 | builds 2051 (`2/2051`), 9358 | `queued`, `queue[0].type` | 1, 555 | 0, 561 (stale) |
+
 ## 17.5 Row 138 (the eighth)
 
 **The take** (item 4915): run1909, the scorer's one take of every parted line (`RNG_MASK=0xdfb`) to 12,000, row
