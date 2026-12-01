@@ -2885,7 +2885,7 @@ left the figure's point at its height; `launch::bay` now answers that rule rathe
 | 98 | ammo 4, 3052 | `launch_x, launch_y`, `sz` | 21647, 16870, 1548 | 21574, 16838, 1519 | as theirs |
 
 Row 98's first parting 3052 → 3170 (ammo); units 3106 → 5045, builds and leaders → 6558, guys → 5045, deaths stands
-on 3522. Row 78: builds, ammo and leaders whole, 7 → 10 lines, units and guys on 3891 (4922's). **Row 98's next
+on 3522. Row 78: builds, ammo and leaders whole; with 4922's pivot, **row 78 is whole**, 12 of 12 lines. **Row 98's next
 word**: ammo range 4, record 2 on 3170, `launch_x` ours 20749 against 20748; `angle` and `dx` follow. Not read.
 
 ## 17.5 Row 138 (the eighth)
