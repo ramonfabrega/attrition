@@ -2431,11 +2431,14 @@ pub(crate) mod tests {
         /// The twelve sums agree with and without it on every state to the
         /// next round's.
         Quiet,
-        /// They part: the first state (its offset from the package's
-        /// frame) and every line that parts on any state of the window.
+        /// They part: the first state, the lines that part on it (the
+        /// package's own effect), and how many lines part on any state of
+        /// the window (the spread: once a unit differs the draws part, and
+        /// the rest follows).
         Parts {
             first: i32,
             lines: Vec<&'static str>,
+            spread: usize,
         },
     }
 
@@ -2508,6 +2511,7 @@ pub(crate) mod tests {
             let mut alt = built.clone();
             let mut first = None;
             let mut lines: Vec<&'static str> = Vec::new();
+            let mut spread = [false; 12];
             while frame < close.min(last) {
                 stream.apply(frame, &mut built);
                 built.sim.command().tick();
@@ -2517,8 +2521,8 @@ pub(crate) mod tests {
                 let (a, b) = (sums(&built.sim), sums(&alt.sim));
                 for (i, line) in crate::checksum::CHECKSUM_LINES[..12].iter().enumerate() {
                     if a[i] != b[i] {
-                        first.get_or_insert(frame);
-                        if !lines.contains(&line.0) {
+                        spread[i] = true;
+                        if *first.get_or_insert(frame) == frame {
                             lines.push(line.0);
                         }
                     }
@@ -2528,7 +2532,11 @@ pub(crate) mod tests {
                 kind,
                 match first {
                     None => KindEffect::Quiet,
-                    Some(first) => KindEffect::Parts { first, lines },
+                    Some(first) => KindEffect::Parts {
+                        first,
+                        lines,
+                        spread: spread.iter().filter(|&&p| p).count(),
+                    },
                 },
             ));
         }
@@ -2537,9 +2545,10 @@ pub(crate) mod tests {
 
     /// One row's printed line: the row, its run and pin (whole, or the
     /// state it first parts on as pinned), the kinds that take effect, then
-    /// each kind as `name +d lines` (the first parted state's offset from
-    /// the package's frame), `quiet`, `none` (no package), `unreached` or
-    /// `unstreamed`.
+    /// each kind as `name +d lines (n)` (the first parted state's offset
+    /// from the package's frame, the lines parted on it, and how many of
+    /// the twelve part anywhere in the window), `quiet`, `none` (no
+    /// package), `unreached` or `unstreamed`.
     fn kinds_line(
         label: &str,
         row: usize,
@@ -2576,9 +2585,11 @@ pub(crate) mod tests {
                 KindEffect::Unreached => format!("{kind} unreached"),
                 KindEffect::NotInStream => format!("{kind} unstreamed"),
                 KindEffect::Quiet => format!("{kind} quiet"),
-                KindEffect::Parts { first, lines } => {
-                    format!("{kind} +{} {}", first - at[0], lines.join(","))
-                }
+                KindEffect::Parts {
+                    first,
+                    lines,
+                    spread,
+                } => format!("{kind} +{} {} ({spread})", first - at[0], lines.join(",")),
             })
             .collect();
         format!(
