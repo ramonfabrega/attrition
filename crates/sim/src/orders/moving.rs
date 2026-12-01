@@ -719,6 +719,12 @@ pub fn spot_ring(
                     }
                     (false, Seeker::Type(_)) => view.find_unit_with_radius(p.block_radius, c, None),
                 };
+            if std::env::var("RON_PROBE_4918").is_ok() {
+                eprintln!(
+                    "PROBE4918 centre ({}, {}) r {r} k {k} cand ({}, {}) hit {hit} coll {coll:?} min {min} max {max} angle {}",
+                    centre.x, centre.y, c.x, c.y, angle.0
+                );
+            }
             if hit {
                 continue;
             }
