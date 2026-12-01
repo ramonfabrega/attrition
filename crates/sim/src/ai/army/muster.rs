@@ -199,6 +199,10 @@ pub fn find_muster_spot_steps<V: MusterView>(v: &mut V) -> bool {
     let slot = v.slot();
     let reg = v.reg();
     let any_land = !navy && v.transports();
+    let probe = std::env::var_os("RON_PROBE_4920").is_some() && who == 2;
+    if probe {
+        eprintln!("P4920 muster who {who} tw {tw} slot {slot} army_cell ({ax},{ay}) inner {inner} outer {outer} lo {lo} hi {hi} reg {reg} navy {navy} wide {} muster_in {:?}", v.wide(), v.muster());
+    }
 
     // The best candidate so far: its score, its ring index, its cell.
     let mut best_score = 0;
@@ -221,6 +225,9 @@ pub fn find_muster_spot_steps<V: MusterView>(v: &mut V) -> bool {
                         break;
                     }
                 }
+            }
+            if too_near && probe {
+                eprintln!("P4920 cand i {i} ({cx},{cy}) too_near");
             }
             if !too_near {
                 let mut score = 0;
@@ -286,6 +293,9 @@ pub fn find_muster_spot_steps<V: MusterView>(v: &mut V) -> bool {
                     }
                 }
                 local_c = !out;
+                if probe {
+                    eprintln!("P4920 cand i {i} ({cx},{cy}) out {out} score {score}");
+                }
                 if !out && best_score < score {
                     best_score = score;
                     best = Some((cx, cy));
@@ -299,6 +309,9 @@ pub fn find_muster_spot_steps<V: MusterView>(v: &mut V) -> bool {
             }
         }
         i += 1;
+    }
+    if probe {
+        eprintln!("P4920 best {best:?} score {best_score} idx {best_idx}");
     }
     if let Some((bx, by)) = best {
         v.set_muster(bx, by);
