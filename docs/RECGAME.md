@@ -2979,4 +2979,26 @@ one. No `item4923-*` file existed before it. The eighth's declaration, minting a
 
 **Row 6, alone first** (run1925, lane 1; `docs/RUNS.md`): the client's draft, minted as
 `item4923-row006-12000.rcx`, **whole on all twelve lines, 12,001 of 12,001 states**, pinned as found in
-`SCORES_NINTH[0]`. Rows 26 to 146 are not yet taken. Runs 1926 to 1933 are reserved for them.
+`SCORES_NINTH[0]`.
+
+**Rows 26 to 146** (item 4932): drafted and minted as row 6 was, `--seat`/`--team` off `HELD_OUT_NINTH_SEATS`,
+and taken one game at a time on pool lane 1 as runs 1937 to 1943 (`HELD_OUT_NINTH_RUNS`: a run number is reserved
+once, so 4923's unspent 1926 to 1933 stay its own and the battery names each game's run). Each take's logged
+`GAMEINFO` and players are its row's, key for key, the leaders' names aside (the original names its own leader on
+every take, run1925's included). Each row is pinned as found; a row the original ended early carries `last`.
+
+| row | run | whole | states | first parting | the solve |
+|---|---|---|---|---|---|
+| 6 | 1925 | 12 | 12,001 | whole | — |
+| 26 | 1937 | 1 | 3,885 (the original's end 3,884) | ammo 1684; units, groups, guys, world 1803 | no fit: a round each side |
+| 46 | 1938 | 6 | 12,001 | groups 11413 | one one-byte fit, record 64's `role` 13 → 15, 47 two-byte beside it |
+| 66 | 1939 | 6 | 5,082 (the original's end 5,081) | units, guys 4326 | joint: `1/75`'s guy run, `turret_angles` byte 10, 0 → 14 |
+| 86 | 1940 | 1 | 11,173 (the original's end 11,172) | units, groups, guys 1803 | no fit, no joint placement |
+| 106 | 1941 | 1 | 3,331 (the original's end 3,330) | units, groups, guys, world 1803 | no units fit; guys' one, record 78's `guys.size[1]` 0 → 23, no joint |
+| 126 | 1942 | 11 | 12,001 | units 9328 | two one-byte fits, −24 each, records 13 and 51 |
+| 146 | 1943 | 12 | 10,431 (the original's end 10,430) | whole | — |
+
+**As found: 2 of 8 whole, 8 taken** (`HELD_OUT_NINTH_LINE` `(2, 8)`). Five of the eight ended before 12,000 by the
+original's own end. Rows 26, 86 and 106 all part on units, groups and guys on 1803, three frames after the human's
+order frame 1800 (a round every 600): rows 86 and 106 first there, row 26 after its ammo on 1684. That is a supposition about a
+shared cause, not a reading.

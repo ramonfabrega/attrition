@@ -8215,17 +8215,10 @@ A box whose order a cell lays is then neither drawn nor pressed
 no cell of the capital's lays them. The `CITIZEN 200/1200` line stays.
 
 **The original's predicates (item 4864).** Where theirs offers each
-remaining box (`make_options`, `update_selected@00823790`,
-`update_queue@00824200`) is item 4864's journal: the menu's rows only
-for a type the building may queue; the panel's line as the art's title;
-the gathers, `DISBAND` and `STANCE` as cells only under `prefs & 2`;
-`INFINITE` as the panel's own button.
-The fresh profile's `prefs` (`0x1f2e5055`) leaves bit 2 clear. So under
-it the original offers the four gathers, `DISBAND` and `STANCE` no cell.
-Its way to those orders is the keymap (`OPTION_VILLAGE_GATHER_*`,
-`OPTION_DISBAND`, `OPTION_STANCE`, `OPTION_INFINITE` in
-`playerprofile.xml`), which ours did not bind, so 4864 stopped there.
-`RUN1814B_3295_WINDOW_HUD`:
+remaining box is item 4864's journal. The fresh profile's `prefs`
+(`0x1f2e5055`) leaves bit 2 clear, so the original offers the four
+gathers, `DISBAND` and `STANCE` no cell; its way to them is the keymap
+(below). `RUN1814B_3295_WINDOW_HUD`:
 298,797 → 312,774 (the rows) → **322,110** (the line), luma ×10 613 →
 620; `_WORLD` 826,705 → 832,665, the line having reached past the mask.
 With no roster loaded (a script's bare layer), the rows stand.
@@ -8316,7 +8309,8 @@ caravan. `HUD_UNIT_CELLS`: 67 of 67 units, 334 of 334 cells
 `update_selected@00823790`'s `multi` arm: an `object` button per live
 captain, column-major, 4 × 4 (`(2 + 294) / (60 + 2)`, `(2 + 158) /
 (35 + 2)`, spacing 2) from the window's (4, 4)
-(4936, 4936a); no frame, name or figures,
+(4936, 4936a), each its whole cell stretched (`clip_scale` clear on a
+pooled button, 4939); no frame, name or figures,
 the plain line down. Its cells, `slots::group_arm`, are
 `SelectGroup::make_options@00716320`'s: each member's adds in four passes
 (heroes; Spies, Supply Wagons; armed non-citizens; the rest), merged on
@@ -8351,6 +8345,11 @@ picture shows. The corner is the grid's moved (−3, +1), the back's
 epochs on run1935's (0, 855). `HUD_BUILDING_CELLS` counts each add at
 its button, `disable` against not lit: the Libraries 32 of 32 on 35
 buttons, cells 445 → 1,405 of 482 → 1,442.
+**Its pictures (item 4939).** Ages are `IFACEBUTTON_AGE`, epochs
+`IFACEBUTTON_TECH`; both set `clip_scale`: the 61 × 39 cell cut by
+`TEX_CLIP`, (12, 5) to 36 × 28, (12, 1) to 36 × 36, a disabled one moved
+(−1, −1) first (`SlotArt::cut`). `RUN1935_LIBRARY` 828 → **11,772 of
+11,772** within two levels, `RUN1936_MEMBERS` 3,350 → **10,500 of 10,500**.
 
 **A Market's page (item 4928).** Its trains lay `CARAVAN` (0, 0) and
 `MERCHANT` (1, 0). The gather block (export lines 793 to 899, outside
@@ -8368,13 +8367,15 @@ reads the viewer's arms once a frame, `was_seen`'s walk once per
 50 µs.
 
 **Diff-backed**: the six rows above, against run1814b's photograph; a group's bars, run1936's (4936);
+a picture's crop, run1935's and run1936's (4939);
 the `HUD_` unit, group, building, cell and spell counts, against the original's adds.
 **Read alone**: a group's grid and `disable` merge; that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
 arm (item 4845): its unit arm writes the object `find_target` returned,
 `(o, who)`, where the right press's arm writes vtable `+0xe4`'s
 `(captain, who)`; and its `add_to_end` is `placing_gather_points`. No
-capture has pressed the cell. Case 9 (by eye on run1913's still).
+capture has pressed the cell. Case 9 (by eye on run1913's still). A
+unit's `object` picture by `tex_clip` (4939).
 
 **Not established.**
 - ~~The keymap's keys, the plain line over a citizen's cells, a group's

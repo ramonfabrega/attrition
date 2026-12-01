@@ -1706,7 +1706,7 @@ pub(crate) mod tests {
             &home.join("ron-golden/recordings"),
             &format!("item{}-row{:03}-{}.rcx", b.item, b.table[k].row, b.frames),
         );
-        let run = home.join(format!("ron-golden/run{}", b.run + k));
+        let run = home.join(format!("ron-golden/run{}", b.run_of(k)));
         let map = std::fs::read_dir(&run)
             .ok()
             .and_then(|d| {
@@ -2314,7 +2314,7 @@ pub(crate) mod tests {
         kinded_files_carry_the_declared_seats_team_and_orders(&NINTH, &HELD_OUT_NINTH_HUMANS);
     }
 
-    /// `HELD_OUT_NINTH[k]` played as `run1925 + k` (item 4923), held as
+    /// `HELD_OUT_NINTH[k]` played as [`HELD_OUT_NINTH_RUNS`]`[k]` (items 4923, 4932), held as
     /// the eighth's are, on every state to 12,000.
     #[test]
     fn the_ninth_held_out_games_score_as_pinned() {
@@ -12372,7 +12372,7 @@ pub(crate) mod tests {
                 eprintln!(
                     "skipping: row {} has no file or no run{} take",
                     held.row,
-                    b.run + k
+                    b.run_of(k)
                 );
                 continue;
             };
@@ -12381,7 +12381,7 @@ pub(crate) mod tests {
                 eprintln!(
                     "skipping: row {} run{} has no receipt and no pin, a take in flight",
                     held.row,
-                    b.run + k
+                    b.run_of(k)
                 );
                 continue;
             }
@@ -12393,7 +12393,7 @@ pub(crate) mod tests {
                         wrong.push(format!(
                             "row {} run{}: not scored: {e}",
                             held.row,
-                            b.run + k
+                            b.run_of(k)
                         ));
                         continue;
                     }
@@ -12406,7 +12406,7 @@ pub(crate) mod tests {
             eprintln!(
                 "HELD OUT row {} run{}: states {} agreed {:?} first {first:?} over {:?}",
                 held.row,
-                b.run + k,
+                b.run_of(k),
                 score.states,
                 score.agreed,
                 score.over
@@ -12420,7 +12420,7 @@ pub(crate) mod tests {
                 wrong.push(format!(
                     "row {}: run{} is taken and {}[{k}] is unpinned",
                     held.row,
-                    b.run + k,
+                    b.run_of(k),
                     b.scores_name
                 ));
                 continue;
@@ -12432,14 +12432,14 @@ pub(crate) mod tests {
                 eprintln!(
                     "HELD OUT DRIFT row {} run{}: {d} (printed, not held)",
                     held.row,
-                    b.run + k
+                    b.run_of(k)
                 );
             }
             if !fails.is_empty() {
                 wrong.push(format!(
                     "row {} run{}: {}; got {got:?}",
                     held.row,
-                    b.run + k,
+                    b.run_of(k),
                     fails.join("; ")
                 ));
             }
@@ -18559,8 +18559,15 @@ pub(crate) struct Battery {
     pub label: &'static str,
     /// The item whose recordings these are (`item<N>-row<RRR>-6000.rcx`).
     pub item: u32,
-    /// The run number of game 0; game `k` is `run + k`.
+    /// The run number of game 0; game `k` is `run + k` unless [`Self::runs`]
+    /// names it.
     pub run: usize,
+    /// Each game's run number, row for row with `table`, for a battery
+    /// whose takes are not one consecutive span (item 4932: the ninth's row
+    /// 6 is run1925 and its seven others run1937 to run1943, since a run
+    /// number is reserved once and 4923's unspent stay its own); empty
+    /// where every game is `run + k`.
+    pub runs: &'static [usize],
     pub table: &'static [HeldOut; 8],
     pub scores: &'static [Option<FirstScore>; 8],
     /// The pins' name, for a failure's message.
@@ -18569,6 +18576,15 @@ pub(crate) struct Battery {
     /// The recordings' closing frame (`item<N>-row<RRR>-<frames>.rcx`):
     /// 6,000 for the first five, [`SIXTH_FRAMES`] for the sixth.
     pub frames: i32,
+}
+
+#[cfg(test)]
+impl Battery {
+    /// Game `k`'s run number: [`Self::runs`]' when it names one, else
+    /// `run + k`.
+    pub(crate) fn run_of(&self, k: usize) -> usize {
+        self.runs.get(k).copied().unwrap_or(self.run + k)
+    }
 }
 
 /// A scored game in a pin's terms: states, each line's agreeing states,
@@ -18677,6 +18693,7 @@ pub(crate) const FIRST: Battery = Battery {
     label: "Parity held out",
     item: 4413,
     run: 1700,
+    runs: &[],
     table: &HELD_OUT,
     scores: &SCORES,
     scores_name: "SCORES",
@@ -18690,6 +18707,7 @@ pub(crate) const SECOND: Battery = Battery {
     label: "Parity held out, second",
     item: 4462,
     run: 1730,
+    runs: &[],
     table: &HELD_OUT_SECOND,
     scores: &SCORES_SECOND,
     scores_name: "SCORES_SECOND",
@@ -18893,6 +18911,7 @@ pub(crate) const THIRD: Battery = Battery {
     label: "Parity held out, third",
     item: 4487,
     run: 1743,
+    runs: &[],
     table: &HELD_OUT_THIRD,
     scores: &SCORES_THIRD,
     scores_name: "SCORES_THIRD",
@@ -19079,6 +19098,7 @@ pub(crate) const FOURTH: Battery = Battery {
     label: "Parity held out, fourth",
     item: 4510,
     run: 1760,
+    runs: &[],
     table: &HELD_OUT_FOURTH,
     scores: &SCORES_FOURTH,
     scores_name: "SCORES_FOURTH",
@@ -19770,6 +19790,7 @@ pub(crate) const FIFTH: Battery = Battery {
     label: "Parity held out, fifth",
     item: 4527,
     run: 1773,
+    runs: &[],
     table: &HELD_OUT_FIFTH,
     scores: &SCORES_FIFTH,
     scores_name: "SCORES_FIFTH",
@@ -21218,6 +21239,7 @@ pub(crate) const SIXTH: Battery = Battery {
     label: "Parity held out, sixth",
     item: 4566,
     run: 1788,
+    runs: &[],
     table: &HELD_OUT_SIXTH,
     scores: &SCORES_SIXTH,
     scores_name: "SCORES_SIXTH",
@@ -22589,6 +22611,7 @@ pub(crate) const SEVENTH: Battery = Battery {
     label: "Parity held out, seventh",
     item: 4600,
     run: 1804,
+    runs: &[],
     table: &HELD_OUT_SEVENTH,
     scores: &SCORES_SEVENTH,
     scores_name: "SCORES_SEVENTH",
@@ -22922,6 +22945,7 @@ pub(crate) const EIGHTH: Battery = Battery {
     label: "Parity held out, eighth",
     item: 4886,
     run: 1901,
+    runs: &[],
     table: &HELD_OUT_EIGHTH,
     scores: &SCORES_EIGHTH,
     scores_name: "SCORES_EIGHTH",
@@ -22944,7 +22968,7 @@ pub(crate) const HELD_OUT_NINTH_SEATS: [Seated; 8] = HELD_OUT_EIGHTH_SEATS;
 /// 6, 26, …, 146 of `lobbies_on_disk`, each with [`HELD_OUT_NINTH_SEATS`]'
 /// seat and team on the page; `MAP_SIZE 2` every row. Each is played to
 /// [`NINTH_FRAMES`] with the human ordering and adding one kind a round
-/// ([`HELD_OUT_NINTH_HUMANS`]), as `run1925 + k` for `HELD_OUT_NINTH[k]`.
+/// ([`HELD_OUT_NINTH_HUMANS`]), as [`HELD_OUT_NINTH_RUNS`]`[k]` for `HELD_OUT_NINTH[k]`.
 #[cfg(test)]
 pub(crate) const HELD_OUT_NINTH: [HeldOut; 8] = [
     HeldOut {
@@ -23227,7 +23251,7 @@ pub(crate) const HELD_OUT_NINTH_HUMANS: [Kinded; 8] = [
 ];
 
 /// **The ninth's scores as found** (item 4923), row for row with
-/// [`HELD_OUT_NINTH`], each pinned once from its take (`run1925 + k`).
+/// [`HELD_OUT_NINTH`], each pinned once from its take ([`HELD_OUT_NINTH_RUNS`]).
 /// Row 6 was played alone first, on the pool's lane 1; its logged lobby
 /// is the declared one.
 #[cfg(test)]
@@ -23246,33 +23270,197 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         },
         moved: None,
     }),
-    // run1926
-    // row 26, not yet taken.
-    None,
-    // run1927
-    // row 46, not yet taken.
-    None,
-    // run1928
-    // row 66, not yet taken.
-    None,
-    // run1929
-    // row 86, not yet taken.
-    None,
-    // run1930
-    // row 106, not yet taken.
-    None,
-    // run1931
-    // row 126, not yet taken.
-    None,
-    // run1932
-    // row 146, not yet taken.
-    None,
+    // run1937
+    // row 26, as found 2026-12-01: 1 line whole; units 1,803 of 3,885, first 1803; builds 1,903 of
+    // 3,885, first 1903; ammo 3,401 of 3,885, first 1684; deaths 2,103 of 3,885, first 2103; groups
+    // 1,803 of 3,885, first 1803; guys 1,803 of 3,885, first 1803; leaders 1,849 of 3,885, first
+    // 1849; cities 2,138 of 3,885, first 2138; items 3,822 of 3,885, first 2078; goods 1,859 of
+    // 3,885, first 1859; world 1,803 of 3,885, first 1803; first parting 1684, to the original's
+    // end 3,884.
+    Some(FirstScore {
+        last: Some(3884),
+        found: Score {
+            states: 3885,
+            agreed: [
+                1803, 1903, 3885, 3401, 2103, 1803, 1803, 1849, 2138, 3822, 1859, 1803,
+            ],
+            first: &[
+                ("units", (1803, Some(3471535724), 2483319925)),
+                ("builds", (1903, Some(1517673827), 1837357938)),
+                ("ammo", (1684, Some(2709045329), 4264016722)),
+                ("deaths", (2103, Some(1), 1915227402)),
+                ("groups", (1803, Some(3194617351), 1422130696)),
+                ("guys", (1803, Some(2675141350), 3679742717)),
+                ("leaders", (1849, Some(3451475561), 2569164406)),
+                ("cities", (2138, Some(2881573091), 2829537506)),
+                ("items", (2078, Some(2851145679), 2856912849)),
+                ("goods", (1859, Some(3101422194), 3151884915)),
+                ("world", (1803, Some(95139044), 3107304304)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1938
+    // row 46, as found 2026-12-01: 6 lines whole; units 11,980 of 12,001, first 11980; builds
+    // 12,000 of 12,001, first 12000; ammo 11,983 of 12,001, first 11981; groups 11,978 of 12,001,
+    // first 11413; guys 11,980 of 12,001, first 11980; world 11,981 of 12,001, first 11981; first
+    // parting 11413.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 12001,
+            agreed: [
+                11980, 12000, 12001, 11983, 12001, 11978, 11980, 12001, 12001, 12001, 12001, 11981,
+            ],
+            first: &[
+                ("units", (11980, Some(1349504188), 4173916573)),
+                ("builds", (12000, Some(2938757876), 424337797)),
+                ("ammo", (11981, Some(4202018659), 4106663563)),
+                ("groups", (11413, Some(563433086), 1299598976)),
+                ("guys", (11980, Some(1560321224), 4243233994)),
+                ("world", (11981, Some(2682925334), 2688430358)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1939
+    // row 66, as found 2026-12-01: 6 lines whole; units 4,374 of 5,082, first 4326; builds 5,062 of
+    // 5,082, first 4483; ammo 4,973 of 5,082, first 4385; guys 4,374 of 5,082, first 4326; leaders
+    // 5,062 of 5,082, first 4483; cities 5,081 of 5,082, first 4483; first parting 4326, to the
+    // original's end 5,081.
+    Some(FirstScore {
+        last: Some(5081),
+        found: Score {
+            states: 5082,
+            agreed: [
+                4374, 5062, 5082, 4973, 5082, 5082, 4374, 5062, 5081, 5082, 5082, 5082,
+            ],
+            first: &[
+                ("units", (4326, Some(3473804695), 235081125)),
+                ("builds", (4483, Some(994317506), 3565032646)),
+                ("ammo", (4385, Some(4173597157), 454363633)),
+                ("guys", (4326, Some(3353580915), 1049924993)),
+                ("leaders", (4483, Some(3758605788), 2496382430)),
+                ("cities", (4483, Some(3719650549), 4007877880)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1940
+    // row 86, as found 2026-12-01: 1 line whole; units 1,803 of 11,173, first 1803; builds 1,827 of
+    // 11,173, first 1821; ammo 3,636 of 11,173, first 3540; deaths 3,870 of 11,173, first 3870;
+    // groups 1,803 of 11,173, first 1803; guys 1,803 of 11,173, first 1803; leaders 1,958 of
+    // 11,173, first 1958; cities 2,176 of 11,173, first 2176; items 8,193 of 11,173, first 2267;
+    // goods 2,364 of 11,173, first 2064; world 1,804 of 11,173, first 1804; first parting 1803, to
+    // the original's end 11,172.
+    Some(FirstScore {
+        last: Some(11172),
+        found: Score {
+            states: 11173,
+            agreed: [
+                1803, 1827, 11173, 3636, 3870, 1803, 1803, 1958, 2176, 8193, 2364, 1804,
+            ],
+            first: &[
+                ("units", (1803, Some(3404073017), 476443457)),
+                ("builds", (1821, Some(1633634647), 1056393064)),
+                ("ammo", (3540, Some(1), 3526495441)),
+                ("deaths", (3870, Some(1), 1269829888)),
+                ("groups", (1803, Some(713044567), 3180278360)),
+                ("guys", (1803, Some(3315933095), 2161713014)),
+                ("leaders", (1958, Some(2713187110), 3808488335)),
+                ("cities", (2176, Some(944581387), 945498891)),
+                ("items", (2267, Some(3334871275), 3346405615)),
+                ("goods", (2064, Some(4236636584), 95482282)),
+                ("world", (1804, Some(818600486), 4158839706)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1941
+    // row 106, as found 2026-12-01: 1 line whole; units 1,803 of 3,331, first 1803; builds 1,934 of
+    // 3,331, first 1838; ammo 3,039 of 3,331, first 2622; deaths 2,757 of 3,331, first 2757; groups
+    // 1,803 of 3,331, first 1803; guys 1,803 of 3,331, first 1803; leaders 1,951 of 3,331, first
+    // 1951; cities 2,158 of 3,331, first 2158; items 2,845 of 3,331, first 2080; goods 1,911 of
+    // 3,331, first 1911; world 1,803 of 3,331, first 1803; first parting 1803, to the original's
+    // end 3,330; ours ends on 3320.
+    Some(FirstScore {
+        last: Some(3330),
+        found: Score {
+            states: 3331,
+            agreed: [
+                1803, 1934, 3331, 3039, 2757, 1803, 1803, 1951, 2158, 2845, 1911, 1803,
+            ],
+            first: &[
+                ("units", (1803, Some(412228390), 1274225376)),
+                ("builds", (1838, Some(3765216096), 3292177758)),
+                ("ammo", (2622, Some(536544394), 971179148)),
+                ("deaths", (2757, Some(195959303), 899557149)),
+                ("groups", (1803, Some(2808554989), 954410478)),
+                ("guys", (1803, Some(3270054021), 428806300)),
+                ("leaders", (1951, Some(4178192525), 1668688014)),
+                ("cities", (2158, Some(4099024771), 487073920)),
+                ("items", (2080, Some(1138496331), 1167332175)),
+                ("goods", (1911, Some(1768354266), 1774121435)),
+                ("world", (1803, Some(73328432), 53142972)),
+            ],
+            over: Some(3320),
+        },
+        moved: None,
+    }),
+    // run1942
+    // row 126, as found 2026-12-01: 11 lines whole; units 11,256 of 12,001, first 9328; first
+    // parting 9328.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 12001,
+            agreed: [
+                11256, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001,
+            ],
+            first: &[("units", (9328, Some(3013897774), 940862998))],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1943
+    // row 146, as found 2026-12-01: 12 lines whole; 10,431 of 10,431 states, to the original's end
+    // 10,430.
+    Some(FirstScore {
+        last: Some(10430),
+        found: Score {
+            states: 10431,
+            agreed: [
+                10431, 10431, 10431, 10431, 10431, 10431, 10431, 10431, 10431, 10431, 10431, 10431,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
 ];
 
 /// The ninth battery's line: games whole of the eight, and games taken.
-/// Row 6, played alone first, whole to 12,000.
+/// Row 6, played alone first, whole to 12,000. Item 4932: row 26 taken
+/// (run1937), parted from 1684 (ammo), to the original's end 3,884; row
+/// 46 (run1938), parted from 11413 (groups), six lines whole; row 66
+/// (run1939), parted from 4326 (units, guys), six lines whole, to the
+/// original's end 5,081; row 86 (run1940), parted from 1803 (units,
+/// groups, guys), to the original's end 11,172; row 106 (run1941), parted
+/// from 1803 (units, groups, guys, world), to the original's end 3,330;
+/// row 126 (run1942), eleven lines whole, units parted from 9328; row 146
+/// (run1943) whole to the original's end 10,430: 6 -> 8 taken, 1 -> 2
+/// whole.
 #[cfg(test)]
-pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (1, 1);
+pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (2, 8);
+
+/// **The ninth's runs** (item 4932), row for row with [`HELD_OUT_NINTH`]:
+/// row 6 is run1925 (item 4923), rows 26 to 146 run1937 to run1943.
+#[cfg(test)]
+pub(crate) const HELD_OUT_NINTH_RUNS: [usize; 8] = [1925, 1937, 1938, 1939, 1940, 1941, 1942, 1943];
 
 /// The ninth battery (item 4923; DECISIONS 168 §4): the eighth's recipe
 /// on rows 6, 26, …, 146, nothing else changed.
@@ -23281,6 +23469,7 @@ pub(crate) const NINTH: Battery = Battery {
     label: "Parity held out, ninth",
     item: 4923,
     run: 1925,
+    runs: &HELD_OUT_NINTH_RUNS,
     table: &HELD_OUT_NINTH,
     scores: &SCORES_NINTH,
     scores_name: "SCORES_NINTH",
