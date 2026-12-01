@@ -2831,7 +2831,7 @@ no unit has taken since should resolve to nothing. Ours still hands it the dead 
 
 ### 17.4 Row 98
 
-### 17.5 Row 138
+## 17.5 Row 138 (the eighth)
 
 **The take** (item 4915): run1909, the scorer's one take of every parted line (`RNG_MASK=0xdfb`) to 12,000, row
 138's only ranges record (DECISIONS 158 §2). **The first parting, 10235, is one group**: who=1's group 64 (army 1,
