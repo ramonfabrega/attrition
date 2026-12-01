@@ -2528,6 +2528,12 @@ impl Sim {
             && (at.x - 21700).abs() < 700
         {
             let sf = self.current_strafe(u).and_then(|sf| sf.target);
+            for (tx, ty) in [(115, 82), (115, 83), (116, 82), (116, 81)] {
+                let t = Pos::new(tx, ty);
+                let a = self.world.corner_z(tx, ty + 1).map(|c| c.0.bits());
+                let b = self.world.corner_z(tx + 1, ty).map(|c| c.0.bits());
+                eprintln!("PROBE4938T f{} ({tx},{ty}) mask {:#06x} tile_z {} a {:?} b {:?}", self.frame, self.world.tile_mask(t), self.world.tile_z(t), a.map(f32::from_bits), b.map(f32::from_bits));
+            }
             eprintln!(
                 "PROBE4938 f{} u{u} own {:?} idx {} at ({},{}) hd {} ahead_pt ({},{}) ahead {ahead} ground {ground} cruise {cruise} want {want} target {target} z {} ret {returning} dx {dx} dy {dy} aim_z {aim_z} speed {} n {} pitch {:?} strafe {:?} strafes {}",
                 self.frame, self.units[u].owner, self.units[u].index, at.x, at.y, heading.0, ax, ay, self.units[u].airframe.z, *speed, vector_dist(dx, dy) / *speed, self.units[u].airframe.pitch.bits(), sf,
