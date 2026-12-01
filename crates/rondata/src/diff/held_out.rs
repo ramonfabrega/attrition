@@ -1797,6 +1797,68 @@ pub(crate) mod tests {
         assert_eq!(builds, 3_801_112_303, "theirs' builds sum on 4177");
     }
 
+    /// **Row 58's army 2/3 walks toward the building that holds its
+    /// target's number now** (item 4920, `docs/RECGAME.md` §17.3). The army
+    /// has targeted player 1's site `1/2040` since 4075. The site is
+    /// disbanded on 4177 (item 4914), and by 4594 a new building of player 1
+    /// holds number 2040: type 5 at (17280, 15744), cell (22, 20).
+    /// `ArmyData` keeps `target_o` and `target_who` (`+0x30`, `+0x34`) and
+    /// no uid, so the 4594 tick's halfway walk (`Army::process`, step 4)
+    /// reads the new building. The muster goes from (39, 18) to (30, 19),
+    /// and the Armed Supply Wagon `2/82` (TI 65) walks in to theirs'
+    /// (23592, 15048).
+    #[test]
+    fn row_58_s_army_walks_to_the_building_that_holds_its_target_s_number() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
+            eprintln!("skipping: row 58's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 4594 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let army = |s: &sim::Sim| s.ai.armies[2].list[3].clone();
+        assert_eq!(
+            army(&built.sim).muster,
+            sim::world::Cell { x: 39, y: 18 },
+            "4594's muster"
+        );
+        let Some(sim::combat::Obj::Building(b)) = army(&built.sim).target else {
+            panic!("army 2/3 targets a building on 4594");
+        };
+        let t = &built.sim.buildings[b];
+        assert_eq!(
+            (t.alive, t.owner, t.index, t.pos.x, t.pos.y),
+            (true, 1, 2040, 17280, 15744),
+            "the target is the building that holds 1/2040 now"
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        assert_eq!(
+            army(&built.sim).muster,
+            sim::world::Cell { x: 30, y: 19 },
+            "4595's muster, halfway to (22, 20)"
+        );
+        let wagon = built
+            .sim
+            .units
+            .iter()
+            .position(|u| u.alive() && u.owner == 2 && u.index == 82)
+            .expect("2/82 stands");
+        let Some(sim::orders::Body::Move(m)) = built.sim.units[wagon].orders.front().map(|o| o.body)
+        else {
+            panic!("2/82 walks on 4595: {:?}", built.sim.units[wagon].orders);
+        };
+        assert_eq!((m.dest.x, m.dest.y), (23592, 15048), "theirs' order.move");
+    }
+
     /// The eighth battery's line, from its table alone (item 4886).
     #[test]
     fn the_eighth_held_out_line_reads_as_pinned() {
