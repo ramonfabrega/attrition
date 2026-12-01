@@ -13070,8 +13070,10 @@ pub(crate) mod tests {
     /// **`HUD_STANDARD_CELLS_ROUTED`** (item 4887): of those cells, each
     /// one's [`crate::hud::Cell::event`] against the event the roster's
     /// button for the same option sends (a greyed one, none): (equal,
-    /// cells). (0, 0) → (396, 396).
-    const HUD_STANDARD_CELLS_ROUTED: (usize, usize) = (396, 396);
+    /// cells). (0, 0) → (396, 396). Item 4911: (396, 396) → (398, 398),
+    /// the two citizens' To Arms cells (660 at (4, 1)), each its craft
+    /// button's `Event::Spell`, the button found by option and type.
+    const HUD_STANDARD_CELLS_ROUTED: (usize, usize) = (398, 398);
     /// **`HUD_UNIT_CELLS`** (item 4901, `docs/RENDERER.md` §6.28): each
     /// held unit that is no citizen, the first of its type a slot
     /// (`panels.py --units`), its bar cells ([`crate::frame::slots::unit_arm`],
@@ -13429,7 +13431,7 @@ pub(crate) mod tests {
                 };
                 let want = standard_panel(sim, &scene, u)
                     .into_iter()
-                    .find(|(_, b)| b.ty < 0 && b.option == slot.option)
+                    .find(|(_, b)| b.option == slot.option && b.ty == slot.ty)
                     .and_then(|(ev, b)| (b.disable == 0).then_some(ev));
                 if cell.event() == want {
                     cells_routed.0 += 1;
