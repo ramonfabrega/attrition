@@ -1443,7 +1443,8 @@ impl Sim {
     /// dump's block N + 1 and is read by the next frame's
     /// `create_buildings` (`docs/AI.md` §75). Each half also runs on its
     /// own call, the close in [`Sim::close_wonder`] (item 4692) and the
-    /// activation in [`Sim::init_wonder`] (item 4947), so this walk is the
+    /// activation in [`Sim::init_wonder`] (item 4947, from
+    /// `note_activation_marks`), so this walk is the
     /// backstop: in building order, for what reached neither. A wonder
     /// closes when it is no longer an alive, activated wonder of the
     /// leader's; a capture is not read.

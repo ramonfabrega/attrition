@@ -2523,9 +2523,6 @@ impl Sim {
         // `Fort::init`'s count, and the oil-well record — ahead of the city
         // split, captured or not (`crate::leaders::marks`, item 4167).
         self.note_activation_marks(b, ty);
-        // `Build::activate`'s wonder arm: `Wonders::init_wonder`, on the
-        // call (item 4947, `docs/RECGAME.md` §17.4).
-        self.init_wonder(b);
         // `Build::activate` line 560: a dock (not a fort) joins the docks
         // registry — `reg_docks`, the gull's two draws (`docs/TRANSPORT.md`
         // §5.1–§5.2).
