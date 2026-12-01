@@ -3053,6 +3053,17 @@ is 1803's (§18.3). The fallback fires 736 rounds → 1, row 86's on 9756.
 Item 4948. Six lines whole; groups part on 11413 and agree on 11,978 of 12,001 states, units and guys part on 11980,
 ammo and world on 11981, builds on 12000. A landing on row 46 writes under this heading.
 
+**Groups 11413 → 11980** (item 4948). The solve's one one-byte fit was the leaf: group record 64 (who=1, pool slot
+0, army 2), `role` (`+0x34`), low byte ours 0x0d against theirs 0x0f, the whole word 0x150d0d against 0x150d0f. On
+11412 who=1's Phalanx `1/212` (TI 133, land, role 0x50803, `ROLE_HOPLITE` among it) leaves army 2 for the empty
+army 3, which takes pool slot 4 with `1/148` and `1/149`; both sides list the same 31 members on 11413. **The
+direction: ours acted.** `Army::add_unit@006f9f40`'s push arm takes the squad out of the group its `+0x80` names
+through `push_group`'s second walk, `Group::kill@00714110`, which calls no `find_role`. Ours' recount of the losing
+army then ran `army_normalize`, whose `Group::normalize` tail re-roled the record without the Phalanx's bits. The
+recount now keeps the word (`Sim::army_recount_after_kill`, shared with item 4551's `unseat_group`), and the record
+reads 0x150d0f on 11413 as theirs does. Groups agree on 11,980 of 12,001 states and part on 11980 with units and
+guys, which is the next word.
+
 ## 18.3 Rows 106, 26 and 86: 1803
 
 Item 4949; DECISIONS 169 §3; run1945. Round 3's package on 1802 is the `attacked` kind, unit `0` onto slot 1's unit

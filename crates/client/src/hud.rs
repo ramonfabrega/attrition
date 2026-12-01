@@ -365,8 +365,18 @@ pub fn roster_beside(
 /// have no button in the original, and the roster's rows and the menu's
 /// are those adds. So none stands; the keys stay. The Library adds 35
 /// research types and places five.
+///
+/// Item 4945: **a group's cells are its page too.** `SelectGroup::
+/// make_options@00716320` merges its members' adds, and `setup_selected`
+/// drops an add whose own cell an earlier one took: a Scout's spell 631
+/// at (0, 1) comes before the Citizens' `OPTION_BUILD` there (run1579's
+/// group `0,1` on frame 1, entries 0 and 6), so the original draws no
+/// `BUILD` button, and the roster's row has no box.
 fn page_laid(input: &Input, sim: Option<&sim::Sim>, cells: &[Cell]) -> bool {
-    input.building && sim.is_some() && !input.roster.trains.is_empty() && !cells.is_empty()
+    let laid = sim.is_some() && !cells.is_empty();
+    let page = input.building && !input.roster.trains.is_empty();
+    let group = !input.building && input.selection.len() > 1;
+    laid && (page || group)
 }
 
 /// **The rename box beside the bar's cells** (item 4845): [`rename_button`]

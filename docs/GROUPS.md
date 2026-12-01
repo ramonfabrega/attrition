@@ -249,6 +249,15 @@ Hoplites `1/56..1/58` (TI 132, land) join it on 9809, and theirs reads 0x150c03 
 (run1597's record). Ours read 0x150c00 until the OR, and the groups line
 is now the original's on all 24,000 (`docs/CHECKSUM.md` §25.4).
 
+**And `Group::kill` leaves it** (items 4551, 4948). `Group::kill@00714110`
+shifts the list and calls no `find_role`, so an army whose squad
+`push_group`'s second walk takes keeps the leaving squad's bits until its
+next normalize. The army's recount after that walk is this crate's, and
+`Sim::army_recount_after_kill` keeps the word through it on both of its
+paths: a push out of the army (item 4551, row 103's 2557) and an empty
+army's `Army::add_unit` push (item 4948, row 46's record 64 on 11413,
+0x150d0f with the Phalanx `1/212` gone; `docs/RECGAME.md` §18.2).
+
 The crate writes it wherever it stands in for `normalize` —
 `Sim::seat_normalize`, `Sim::group_set_speed` (the speed tail of the
 normalize-opening sites), `Army::normalize`'s seat tail — and in both arms

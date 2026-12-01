@@ -23529,7 +23529,24 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Moved by item 4948 (a squad an empty army's join takes leaves its old army's `role`:
+        // who=1's Phalanx `1/212` leaves army 2, record 64, for army 3 on 11412, and the record
+        // keeps 0x150d0f on 11413, theirs'): groups 11,978 -> 11,980, first 11413 -> 11980.
+        moved: Some(Score {
+            states: 12001,
+            agreed: [
+                11980, 12000, 12001, 11983, 12001, 11980, 11980, 12001, 12001, 12001, 12001, 11981,
+            ],
+            first: &[
+                ("units", (11980, Some(1349504188), 4173916573)),
+                ("builds", (12000, Some(2938757876), 424337797)),
+                ("ammo", (11981, Some(4202018659), 4106663563)),
+                ("groups", (11980, Some(2074432403), 2631029818)),
+                ("guys", (11980, Some(1560321224), 4243233994)),
+                ("world", (11981, Some(2682925334), 2688430358)),
+            ],
+            over: None,
+        }),
     }),
     // run1939
     // row 66, as found 2026-12-01: 6 lines whole; units 4,374 of 5,082, first 4326; builds 5,062 of

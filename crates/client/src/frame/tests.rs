@@ -1942,3 +1942,76 @@ fn the_paused_line_blinks_on_the_graphic_tick() {
         (0, 1, 7)
     );
 }
+
+/// **A group's dropped add has no box** (item 4945, `docs/RENDERER.md`
+/// §6.28): a Scout and a Citizen selected together lay the Scout's spell at
+/// (0, 1), first in `SelectGroup::make_options@00716320`'s list, and the
+/// Citizen's `OPTION_BUILD` there is dropped by `setup_selected`'s first
+/// loop (run1579's group `0,1`, entries 0 and 6). The roster's `BUILD`
+/// row then stands as no plain box, and no typeless row does. Made to
+/// fail: with no cells, the `BUILD` box stands.
+#[test]
+fn a_group_s_dropped_add_lays_no_box() {
+    use crate::hud;
+    use crate::input::{Input, OPTION_BUILD, OPTION_SPELL};
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let mut world = match crate::world::World::open_game(
+        &root,
+        &crate::world::gamelog_dir(),
+        crate::world::Game::Lobby,
+    ) {
+        Ok(w) => w,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    world.run_to(1);
+    let size = crate::minimap::QUAD_FRAME;
+    let who = crate::world::CONSOLE;
+    let sim = world.runner.sim();
+    let citizen = |t: i32| [0x32, 0x33].contains(&(t + rondata::load::BASE_UNITTYPES));
+    let mut citizens = Vec::new();
+    let mut others = Vec::new();
+    for u in sim.units.iter().filter(|u| u.alive() && u.owner == who) {
+        let id = sim::observe::ObjId {
+            who: u.owner,
+            o: u.index,
+        };
+        if u.ty.is_some_and(|t| citizen(t as i32)) {
+            citizens.push(id);
+        } else {
+            others.push(id);
+        }
+    }
+    let scene = world.runner.scene(Some(who));
+    let mut input = Input::new(who);
+    input.roster = world.names.roster.clone();
+    input.selection = vec![others[0], citizens[0], citizens[1]];
+    let cells = super::bar_cells(&world, who, input.bar_selection(), size);
+    let laid: Vec<_> = cells
+        .iter()
+        .map(|x| (x.slot.option, x.slot.ty, x.slot.grid))
+        .collect();
+    println!("GROUP_CELLS {laid:?}");
+    assert!(
+        laid.iter()
+            .any(|&(o, _, g)| o == OPTION_SPELL && g == (0, 1)),
+        "the scout's spell takes (0, 1)"
+    );
+    assert!(!laid.iter().any(|&(o, _, _)| o == OPTION_BUILD));
+    let rows = hud::roster_beside(&input, &scene, Some(sim), size, &cells);
+    assert!(
+        rows.iter().all(|b| b.ty() >= 0),
+        "no typeless row stands: {rows:?}"
+    );
+    let standing = hud::roster_beside(&input, &scene, Some(sim), size, &[]);
+    assert!(
+        standing
+            .iter()
+            .any(|b| b.ty() < 0 && b.button.option == OPTION_BUILD),
+        "made to fail: no cells, the BUILD box stands"
+    );
+}
