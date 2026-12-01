@@ -548,15 +548,23 @@ impl Sim {
     /// vslot `+0x4c`), in a city (`+0x72 >= 0`), not unassimilated and a
     /// Library by lineage (item 3969: a closed library was still the first
     /// here, and every research order after it was refused).
+    ///
+    /// **Lowest by object number, not by this crate's slot** (item 4959,
+    /// `docs/RECGAME.md` §17.4): the walk is `objects[who]` from 2000 up,
+    /// so a library born into a freed lower number is first wherever the
+    /// array put it. Row 98's who=2 on 9357: `2/2029` (slot 157) is theirs'
+    /// first and the slot walk found `2/2051` (slot 105).
     pub fn first_library(&self, who: Player) -> Option<usize> {
-        (0..self.buildings.len()).find(|&b| {
-            let bd = &self.buildings[b];
-            bd.owner == who
-                && bd.is_library
-                && bd.alive
-                && bd.active
-                && bd.city.is_some()
-                && !self.building_unassimilated(b)
-        })
+        (0..self.buildings.len())
+            .filter(|&b| {
+                let bd = &self.buildings[b];
+                bd.owner == who
+                    && bd.is_library
+                    && bd.alive
+                    && bd.active
+                    && bd.city.is_some()
+                    && !self.building_unassimilated(b)
+            })
+            .min_by_key(|&b| self.buildings[b].index)
     }
 }

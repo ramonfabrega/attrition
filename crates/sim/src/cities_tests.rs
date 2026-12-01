@@ -14578,20 +14578,25 @@ fn the_first_library_is_the_lowest_object_number_not_the_lowest_slot() {
 fn a_new_library_with_a_lower_number_in_a_later_slot_takes_the_queue() {
     let mut sim = world_sim();
     let t = install_types(&mut sim);
-    let (_, c) = city_at(&mut sim, &t, 0, 32, 32);
-    let first = sim.add_library(0, tile_pos(40, 32), 8);
-    sim.buildings[first].city = Some(c);
+    sim.tech[0].epoch[tech::Line::Civic as usize] = 2;
+    let (_, c0) = city_at(&mut sim, &t, 0, 6, 6);
+    let (_, c1) = city_at(&mut sim, &t, 0, 32, 32);
+    let first = sim.place_building(0, t.library, tile_pos(14, 6)).unwrap();
+    let newer = sim.place_building(0, t.library, tile_pos(40, 32)).unwrap();
+    assert!(first < newer, "placed in table order");
+    assert_eq!(sim.buildings[first].city, Some(c0));
+    assert_eq!(sim.buildings[newer].city, Some(c1));
     sim.buildings[first].index = 2051;
+    sim.buildings[newer].index = 2029;
+    finish(&mut sim, first);
+    assert_eq!(sim.first_library(0), Some(first));
     let tech = sim.tech[0].queued.len().max(9);
     sim.tech[0].queued.resize(tech + 1, 0);
     let item = crate::cities::production::Item::tech_queued(tech, &[0; economy::RESOURCES]);
     sim.buildings[first].queue.items.push(item);
-    let newer = sim.add_library(0, tile_pos(24, 32), 8);
-    sim.buildings[newer].city = Some(c);
-    sim.buildings[newer].index = 2029;
-    sim.buildings[newer].active = false;
-    assert_eq!(sim.first_library(0), Some(first));
-    sim.new_library(newer);
+    sim.tech[0].queued[tech] = 1;
+    finish(&mut sim, newer);
+    assert_eq!(sim.first_library(0), Some(newer));
     assert_eq!(sim.buildings[newer].queue.items.len(), 1);
     assert!(sim.buildings[first].queue.items.is_empty());
 }
