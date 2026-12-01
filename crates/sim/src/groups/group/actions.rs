@@ -1261,6 +1261,25 @@ impl Sim {
         // region (the sim's stand-in for §9's area id).
         let same =
             self.world.tregion(self.units[anchor].pos.tile()) == self.world.tregion(to.tile());
+        if std::env::var_os("RON_PROBE_4919").is_some() && (10232..=10236).contains(&self.frame) {
+            let a = &self.units[anchor];
+            eprintln!(
+                "PROBE4919 siege f{} g.who {} list {:?} sub {:?} anchor {}/{} ty {:?} at {:?} tile {:?} to {:?} tile {:?} regions {:?} {:?} same {} siege {} supply {} hero {}",
+                self.frame, g.who,
+                g.list.iter().map(|&u| (self.units[u].owner, self.units[u].index)).collect::<Vec<_>>(),
+                sub.list.iter().map(|&u| (self.units[u].owner, self.units[u].index)).collect::<Vec<_>>(),
+                a.owner, a.index, a.ty, a.pos, a.pos.tile(), to, to.tile(),
+                self.world.tregion(a.pos.tile()), self.world.tregion(to.tile()), same,
+                self.is_siege_unit(anchor), self.is_supply_unit(anchor), self.is_hero_unit(anchor),
+            );
+            for &m in &g.list {
+                let t = self.units[m].ty.unwrap();
+                let ut = &self.tables.unit_types[t];
+                eprintln!("PROBE4919 member 1/{} ty {} combat.siege {} flag_siege {}", self.units[m].index, t, ut.combat.siege, ut.cols.flag(uflags::FLAG_SIEGE));
+            }
+            let (ca, cd) = (crate::world::World::cell_of_tile(a.pos.tile()), crate::world::World::cell_of_tile(to.tile()));
+            eprintln!("PROBE4919 cells anchor {:?} {:?} mask {:#x} dest {:?} {:?}", ca, self.world.cell_data(ca), self.world.tile_mask(a.pos.tile()), cd, self.world.cell_data(cd));
+        }
         if !same {
             self.group_action_move_to(g, to, QueuePos::New, true, angle, MoveKind::AttackTo, true);
             return;
