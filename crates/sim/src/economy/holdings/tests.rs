@@ -1091,3 +1091,51 @@ fn rate_now_is_the_assembly_without_the_cadence() {
     assert_eq!(rate[0], sim.tables.tuning.city_gather[0] * RATE_SCALE);
     assert_eq!(rate[1], sim.tables.tuning.city_gather[1] * RATE_SCALE);
 }
+
+/// **A Lakota unit the food term counts raises `0x2000000` when it closes,
+/// a decoy too** (item 4916, `docs/AI.md` §401.7): `Unit::close@0060ee50`
+/// carries `Unit::init`'s Lakota arm (`:142`-`:155`, `has_tribe_bonus(0x13)`
+/// and `LAKOTA_FOOD` set; a citizen, a scout or a Stable type), inside the
+/// active block with no decoy test. The Mesa game's decoy Light Horse
+/// `1/67` closes on 16956, and theirs' leaders line carries the bit on
+/// 16957 where ours did not. A Lakota non-food type, and a citizen of a
+/// seat that is not Lakota, raise nothing.
+#[test]
+fn a_lakota_food_unit_s_close_marks_the_economy_dirty_a_decoy_too() {
+    let mut sim = world_sim();
+    let t = install(&mut sim);
+    sim.tables.unit_types[t.citizen].type_index = 0x32;
+    sim.tables.unit_types[t.scholar].type_index = 0x34;
+    sim.cities.nation[1].lakota = true;
+    let close = |sim: &mut Sim, who: P, ty: usize, decoy: bool| {
+        let u = spawn(sim, who, ty, tile_pos(4, 4));
+        sim.units[u].decoy = decoy;
+        for l in &mut sim.economy.ledgers {
+            l.dirty = false;
+        }
+        // A decoy closes on its age through its own path
+        // (`Unit::process`'s arm, [`Sim::close_decoy`]).
+        if decoy {
+            sim.close_decoy(u);
+        } else {
+            sim.close_count(u);
+        }
+        sim.economy.ledgers[usize::from(who)].dirty
+    };
+    assert!(close(&mut sim, 1, t.citizen, false), "a Lakota citizen");
+    assert!(
+        close(&mut sim, 1, t.citizen, true),
+        "a Lakota decoy citizen"
+    );
+    assert!(
+        !close(&mut sim, 1, t.scholar, true),
+        "a Lakota decoy scholar"
+    );
+    assert!(!close(&mut sim, 1, t.scholar, false), "a Lakota scholar");
+    assert!(
+        !close(&mut sim, 0, t.citizen, false),
+        "a citizen not Lakota"
+    );
+    sim.tables.tuning.lakota_food = 0;
+    assert!(!close(&mut sim, 1, t.citizen, false), "LAKOTA_FOOD 0");
+}
