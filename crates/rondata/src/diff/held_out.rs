@@ -1797,6 +1797,30 @@ pub(crate) mod tests {
         assert_eq!(builds, 3_801_112_303, "theirs' builds sum on 4177");
     }
 
+    /// Probe (item 4920): row 58 to state 4597, ours' rounds and watched units.
+    #[test]
+    fn probe_4920_row_58_to_4597() {
+        if std::env::var_os("RON_PROBE_4920").is_none() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 4597 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+            crate::diff::harness::debug_watch(&built, built.sim.frame);
+            crate::diff::harness::debug_ammo(&built, built.sim.frame);
+        }
+    }
+
     /// The eighth battery's line, from its table alone (item 4886).
     #[test]
     fn the_eighth_held_out_line_reads_as_pinned() {
