@@ -1539,6 +1539,34 @@ fn a_citizen_lays_its_standard_cells() {
         .map(|b| b.key)
         .collect();
     assert_eq!(without, vec!['f', 'b'], "without the walk, any unit");
+    // Item 4913: the Scout's figures, run1913's photograph's: the armor,
+    // then the craft's `mana_left/mana` on row 1's `stat_long`.
+    let panel = super::selected_panel(&world, &[other]).expect("the Scout");
+    assert_eq!(panel.title, "Scout");
+    let figures: Vec<(usize, &str)> = panel
+        .stats
+        .iter()
+        .map(|s| (s.case, s.line.as_str()))
+        .collect();
+    println!("SCOUT_FIGURES {figures:?}");
+    assert_eq!(figures, [(0, "0"), (9, "500/500")]);
+    let places: Vec<super::selected::Place> = super::selected::fill(&panel.stats)
+        .iter()
+        .map(|&(p, _)| p)
+        .collect();
+    assert_eq!(
+        places,
+        [
+            super::selected::Place::Short(0, 0),
+            super::selected::Place::Long(1)
+        ]
+    );
+    // Made to fail by seat: a unit not the console's draws no craft.
+    assert!(
+        super::unit_stats(sim, ou, who + 1)
+            .iter()
+            .all(|s| s.case != 9)
+    );
 
     let paged = Input {
         page: Some(OPTION_BUILD),
