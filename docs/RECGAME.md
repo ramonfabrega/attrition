@@ -2935,6 +2935,26 @@ ocean. When (115, 82) left ocean has not been read (parked 4938a).
 Units 5045 → 7468 (agreeing 7,422 → 7,808) and guys 5045 → 7840 (7,454 → 7,840). Row 98's first parting moves
 5045 → 6558 (builds and leaders). Not read.
 
+**Item 4941: the British anti-air arms take the lineage.** Builds record 2004 on 6558 is who=2's site `2/2004`, type
+524 (`RADAR`, 0x20c, the Radar Air Defense), placed there; who=2 is British (tribe 11). Only `constr_time` parts:
+22556 is `30000 × 100 / 133`, `BRITISH_AA_SPEED`'s step. `Wall::update_construct_time@0063d560` asks `is(0x20b, 0)`
+through the object's slot `+0xb8` (the type's `+0x60` when that is the base `ObjectData::is`), a lineage test; ours
+asked the root's ident alone, so only the Air Defense Gun took it. Leader 2's two `encrypt` ranges (349, 376) part by
+30 each, theirs higher: `TypeData::get_cost@00664090:988`–`995` takes `BRITISH_AA_COST` (25) off every good of the
+same lineage, after the Maya arm, and ours carried no building arm (parked 4783a). Both arms now walk the lineage
+(`build::construct_base`, `cost::Modifiers::british_aa_building`). The radius-search's `AIRDEFENSE` filter in
+`enemy_air_defense_near` still reads the ident (parked 4941a).
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | builds 2004 (`2/2004`), 6558 | `constr_time` | 30000 | 22556 | as theirs |
+| 98 | leaders 2, 6558 | `encrypt` (349), bytes 0..2 | `01 24` | `1f 24` | as theirs |
+| 98 | leaders 2, 6558 | `encrypt` (376), bytes 0..2 | `ee 2c` | `0c 2d` | as theirs |
+
+Builds 6558 → 9358 (agreeing 6,558 → 9,358) and leaders 6558 → 9775 (6,558 → 9,775); ammo, deaths, groups, guys,
+cities, items, goods and world move to 9,730 and past. Row 98's first parting moves 6558 → 7468 (units, standing
+since 4938). Not read.
+
 ## 17.5 Row 138 (the eighth)
 
 **The take** (item 4915): run1909, the scorer's one take of every parted line (`RNG_MASK=0xdfb`) to 12,000, row
@@ -2996,10 +3016,21 @@ every take, run1925's included). Each row is pinned as found; a row the original
 | 66 | 1939 | 6 | 5,082 (the original's end 5,081) | units, guys 4326 | joint: `1/75`'s guy run, `turret_angles` byte 10, 0 → 14 |
 | 86 | 1940 | 1 | 11,173 (the original's end 11,172) | units, groups, guys 1803 | no fit, no joint placement |
 | 106 | 1941 | 1 | 3,331 (the original's end 3,330) | units, groups, guys, world 1803 | no units fit; guys' one, record 78's `guys.size[1]` 0 → 23, no joint |
-| 126 | 1942 | 11 | 12,001 | units 9328 | two one-byte fits, −24 each, records 13 and 51 |
+| 126 | 1942 | 11 (12 since item 4942) | 12,001 | units 9328 (whole since item 4942) | two one-byte fits, −24 each, records 13 and 51 (neither the leaf) |
 | 146 | 1943 | 12 | 10,431 (the original's end 10,430) | whole | — |
 
 **As found: 2 of 8 whole, 8 taken** (`HELD_OUT_NINTH_LINE` `(2, 8)`). Five of the eight ended before 12,000 by the
 original's own end. Rows 26, 86 and 106 all part on units, groups and guys on 1803, three frames after the human's
 order frame 1800 (a round every 600): rows 86 and 106 first there, row 26 after its ammo on 1684. That is a supposition about a
 shared cause, not a reading.
+
+**Row 126 whole** (item 4942; run1944, the units line's ranges to 12,000). The one range parted on 9328 is the
+Citizen `1/13`'s (TI 50) unit `z`, ours 94 against theirs 102, standing still on its `BUILD` of `1/2019`; its
+figure's `z` agrees. Ours held 94 since a terraform it stood beside without being on any walked cell's chain
+(`crate::units::stored_z`), over ground that reads 102. On 9328 who=1 gains an age, and
+`Leader::gain_tech@006dcb60`'s age arm (`:2376`) calls `Unit::set_new_location(u, x, y, 1, 1)` on each of the
+leader's units at its own point. Both of that function's moved tests then fail and it goes to `LAB_005f9033` (`:63`,
+`:119`–`:127`), which writes `+0xc` from `find_tcoord_z` at the tile. Ours' `Sim::age_snap_units` seated the
+figures' heights and kept the unit's held one. It now drops it too: units 11,256 → 12,001, the row whole, and the
+ninth's line 2 → 3 of 8. Neither of item 4932's two fits was the leaf (the solve's −24 on record 13 sat on
+`y_internal[3]`, the leaf's +8 on `z`).

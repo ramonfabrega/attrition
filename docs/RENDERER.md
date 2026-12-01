@@ -8361,20 +8361,18 @@ for `is(0x1b4)`, else (3, 3) unless `is(0x208)` or a University
 An object that does not stand draws no panel: run1814b's walk has no
 `0/2007` at 3294.
 
-**The fog's plane reads the viewer once (item 4866).** `Sim::observe_fog`
-reads the viewer's arms once a frame, `was_seen`'s walk once per
-`(owner, region)`, as the old loop on frames 0 and 3294. A read 3,180 →
-50 µs.
+**The paused clock (item 4943).** Paused, `draw_button_row_area@0080f7b0`
+writes `PAUSED` (`+0x9d1c`), and nothing on `graphic_tick & 8`, a 66 ms
+tick: the half is the photograph's, run1935's empty (not the
+Library), run1936's lit. `RUN1935_CLOCK` 3,067 → **3,800 of 3,800**,
+`RUN1936_CLOCK` 2,807 → **3,579** (glyph edges).
 
 **Diff-backed**: the six rows above, against run1814b's photograph; a group's bars, run1936's (4936);
-a picture's crop, run1935's and run1936's (4939);
+a picture's crop and the paused clock, run1935's and run1936's (4939, 4943);
 the `HUD_` unit, group, building, cell and spell counts, against the original's adds.
 **Read alone**: a group's grid and `disable` merge; that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
-arm (item 4845): its unit arm writes the object `find_target` returned,
-`(o, who)`, where the right press's arm writes vtable `+0xe4`'s
-`(captain, who)`; and its `add_to_end` is `placing_gather_points`. No
-capture has pressed the cell. Case 9 (by eye on run1913's still). A
+arms (4845; item 4943's journal); no capture has pressed the cell. Case 9 (by eye on run1913's still). A
 unit's `object` picture by `tex_clip` (4939).
 
 **Not established.**
@@ -8396,6 +8394,7 @@ unit's `object` picture by `tex_clip` (4939).
   spot at once at the mouse's stroke. A cell's press is taken as 0.
 - Whether a press on the bar's art outside a laid cell reaches the world
   in the original (item 4845). Ours still does (4845a).
+- The clock's ranked, cannon and modal arms (4943a).
 - What refuses the console's `select 1` (4887a, 4903a). Keys select
   (run1935, run1936). A unit's panel (run1913) is not counted.
 - ~~A Library's window~~ (4934); ~~a group's offset~~ (4936), not

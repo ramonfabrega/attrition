@@ -183,6 +183,49 @@ fn speed_techs_and_nations_stack_in_the_loaders_order() {
     assert_eq!(construct_base(&t(), &ty, 5, &m), 300_000);
 }
 
+/// **A British Radar's clock takes the anti-air speed through the lineage** (item 4941, `docs/RECGAME.md` §17.4):
+/// `Wall::update_construct_time@0063d560` asks `is(AIRDEFENSE 0x20b, 0)`, a lineage test, so the Air Defense
+/// Gun's upgrades take `BRITISH_AA_SPEED` too. Row 98's British `2/2004`, a `RADAR` (0x20c) placed on 6558, bakes
+/// 22556 in theirs' builds line where `job_time × 100` is 30000: `30000 × 100 / 133`.
+///
+/// Made to fail with the arm put back on the ident alone.
+#[test]
+fn a_british_radar_takes_the_anti_air_speed_through_its_lineage() {
+    let mk = |ident, from| BuildType {
+        ident,
+        from,
+        job_time: 300,
+        x_size: 2,
+        y_size: 2,
+        ..BuildType::default()
+    };
+    // The Air Defense Gun, the Radar Air Defense off it, the SAM off that, and an unrelated building.
+    let ty = vec![
+        mk(Ident::AirDefense, None),
+        mk(Ident::Other, Some(0)),
+        mk(Ident::Other, Some(1)),
+        mk(Ident::Other, None),
+    ];
+    let british = BuildMods {
+        british: true,
+        ..BuildMods::default()
+    };
+    assert_eq!(t().british_aa_speed, 33);
+    assert_eq!(construct_base(&t(), &ty, 0, &british), 22_556, "the gun");
+    assert_eq!(construct_base(&t(), &ty, 1, &british), 22_556, "the radar");
+    assert_eq!(construct_base(&t(), &ty, 2, &british), 22_556, "the SAM");
+    assert_eq!(
+        construct_base(&t(), &ty, 3, &british),
+        30_000,
+        "not the line"
+    );
+    assert_eq!(
+        construct_base(&t(), &ty, 1, &BuildMods::default()),
+        30_000,
+        "not British"
+    );
+}
+
 #[test]
 fn the_per_call_clauses() {
     let ty = types();

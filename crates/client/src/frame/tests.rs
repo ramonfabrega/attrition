@@ -1846,3 +1846,99 @@ fn the_library_s_pictures_are_run1935_s() {
         "the Library's buttons, theirs"
     );
 }
+
+/// **The clock's box on the paused photographs** (item 4943,
+/// `docs/RENDERER.md` §6.28): `[pixels, within two levels as found, now]`
+/// over `timer_area2` on the 1,920 × 1,080 frame. Both takes stand paused
+/// on 3294 (`turn_control`'s semaphore bit 0), and `graphic_tick` runs on
+/// the wall clock through the pause, so the photograph's own pixels name
+/// its blink's half: run1935's box is empty (`graphic_tick & 8`), with the
+/// Library selected or not; run1936's reads `PAUSED: 00:03:39`. As found
+/// ours wrote `Normal: 00:03:39` in both.
+const RUN1935_CLOCK: [usize; 3] = [3_800, 3_067, 3_800];
+const RUN1936_CLOCK: [usize; 3] = [3_800, 2_807, 3_579];
+
+/// **The paused clock is the photographs'** (item 4943): each box
+/// composed with the line `draw_button_row_area` writes as found and
+/// under the pause, at a `graphic_tick` of each half; only the
+/// photograph's own half agrees.
+#[test]
+fn the_paused_clock_is_run1935_s_and_run1936_s() {
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let art = match FrameArt::load(&root) {
+        Ok(a) => a,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    let frame = art.frame(None).expect("the default frame");
+    let speed = &art.speeds[usize::from(crate::pace::NORMAL)];
+    let size = (1920, 1080);
+    let b = frame.bar_origin(size);
+    let (x0, y0, x1, y1) = frame.clock;
+    let rect = [(b.0 + x0, b.1 + y0, b.0 + x1, b.1 + y1)];
+    // The blink's halves: lit at a tick with bit 3 clear, empty with it set.
+    let (lit, dark) = (0, 8);
+    for (run, half, pin) in [
+        ("run1935", dark, RUN1935_CLOCK),
+        ("run1936", lit, RUN1936_CLOCK),
+    ] {
+        let Some(photo) = photo_4939(run) else {
+            return;
+        };
+        let count = |pause: Option<i64>| {
+            let line = super::left::clock_line(speed, 3294, pause);
+            let win = frame.left_with(Some(&line), &[]);
+            within_two(&photo, &win, b, &rect)
+        };
+        let (n, found) = count(None);
+        let (_, now) = count(Some(half));
+        let (_, other) = count(Some(half ^ 8));
+        // The box, theirs over ours, for the eye (`RON_STILL_DIR`).
+        if let Some(dir) = std::env::var_os("RON_STILL_DIR") {
+            let line = super::left::clock_line(speed, 3294, Some(half));
+            let win = frame.left_with(Some(&line), &[]);
+            let (rx0, ry0, rx1, ry1) = rect[0];
+            let (w, h) = (rx1 - rx0, ry1 - ry0);
+            let mut rgba = Vec::new();
+            for y in 0..2 * h {
+                for x in 0..w {
+                    let (sx, sy) = (rx0 + x, ry0 + y % h);
+                    let p = if y < h {
+                        let i = (sy as usize * photo.width + sx as usize) * 4;
+                        let c = &photo.rgba[i..i + 4];
+                        [c[0], c[1], c[2], 255]
+                    } else {
+                        texel_of(&win, b, sx, sy).unwrap_or([0, 0, 0, 255])
+                    };
+                    rgba.extend(p);
+                }
+            }
+            let out = std::path::PathBuf::from(dir).join(format!("{run}-clock.bmp"));
+            std::fs::write(&out, crate::gpu::bmp(&rgba, (w as u32, 2 * h as u32)))
+                .expect("the pair writes");
+        }
+        println!("{run}_CLOCK: {n} pixels, {found} as found, {now} now, {other} the other half");
+        assert_eq!([n, found, now], pin, "{run}'s clock box");
+        assert!(other < now, "{run}: the other half parts");
+    }
+}
+
+/// **The clock's line under a pause** (item 4943): the speed's name
+/// running, `PAUSED` on the blink's lit half, nothing on its dark half;
+/// the graphic tick one a `0x42` ms.
+#[test]
+fn the_paused_line_blinks_on_the_graphic_tick() {
+    use super::left::{clock_line, graphic_tick};
+    assert_eq!(clock_line("Normal", 3294, None), "Normal: 00:03:39");
+    assert_eq!(clock_line("Normal", 3294, Some(7)), "PAUSED: 00:03:39");
+    assert_eq!(clock_line("Normal", 3294, Some(8)), "");
+    assert_eq!(clock_line("Normal", 3294, Some(16)), "PAUSED: 00:03:39");
+    assert_eq!(
+        (graphic_tick(65), graphic_tick(66), graphic_tick(527)),
+        (0, 1, 7)
+    );
+}

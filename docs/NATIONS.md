@@ -412,7 +412,7 @@ start builder (`Setup::`), whose state the harness takes from the dump.
 | `BuildData::construct_time@0062d5c0` | 20 | modelled at build.rs | `iroquois_quick_senate` |
 | `BuildTypeData::get_building_range@00639990` | 6 | carried at build_family.rs | `00639990` |
 | `BuildTypeData::calc_gather@00639e40` |  +var | carried at economy.rs | `00639e40` |
-| `Wall::update_construct_time@0063d560` | 1 6 11 22 | carried at economy.rs | `0063d560` |
+| `Wall::update_construct_time@0063d560` | 1 6 11 22 | carried at build.rs | `0063d560` |
 | `Wall::update_hits@0063f0d0` | 1 4 6 | carried at build.rs | `0063f0d0` |
 | `Wall::do_construct@006434d0` | 7 | carried at construct.rs | `006434d0` |
 | `ObjectData::get_damage@00644130` | 15 | carried at damage.rs | `00644130` |
