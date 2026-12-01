@@ -3098,6 +3098,16 @@ sends the unit there `EXPLORE_TO` through the same one-member group as §9. Ours
 `think_scout` are SEAMs that answer `false` and `0` ("clear on every unit in every capture"), although ours has
 carried the bit as `Unit::auto_explore` since item 4291. **The direction: theirs acted.** The build is the next item.
 
+**11980 built: row 46 whole** (item 4957). `think_scout(1)` is built (`docs/SCOUT.md` §17): the transport's
+`exploring` reads `Unit::auto_explore`, its refusal and no-island arms call `Sim::think_scout_with(u, true, …)`, a
+region over five cells draws `coords[get(0, 0xffff) % size]` at `+0x125` (redrawn at `+0x19f` while the cell's
+`WData.flags & 0x70` is set, at most sixteen times) and sends the unit there `EXPLORE_TO`, and the fall-through for
+five or fewer stops re-entering at 64, a SEAM. Every line agrees on 12,001 of 12,001 states
+(`SCORES_NINTH[2].moved`): on 11980 the units line was ours' Adler 1349504188 against theirs' 4173916573 and guys
+1560321224 against 4243233994, and both are now theirs'; groups from 11980, ammo and world from 11981 and builds from
+12000 follow. The draw count on 11979 was not re-probed; the twelve lines agreeing from 11980 on stand for it. No
+other row of the nine batteries moved.
+
 ## 18.3 Rows 106, 26 and 86: 1803
 
 Item 4949; DECISIONS 169 §3; run1945. Round 3's package on 1802 is the `attacked` kind, unit `0` onto slot 1's unit
