@@ -52,6 +52,14 @@ pub const NUM_OPTIONS: usize = 0x14b;
 
 /// `VILLAGE`, the head of the City line (`BASE_BUILDTYPES`).
 const VILLAGE: i32 = 0x19e;
+/// `MARKET`: its rally point goes to (4, 0).
+const MARKET: i32 = 0x1b4;
+/// `UNIVERSITY` and `MISSILESILO`: no rally point at (3, 3).
+const UNIVERSITY: i32 = 0x1a4;
+const MISSILESILO: i32 = 0x208;
+/// `TERRACOTTA`, `KREMLIN` and `SENATE`: a rally point though they train
+/// nothing (the export compares the type itself, not its lineage).
+const RALLY_TYPES: [i32; 3] = [0x211, 0x21a, 0x1b6];
 /// `FORBIDDENCITY`, a city the rename skips.
 const FORBIDDENCITY: i32 = 0x213;
 /// The upgrade loop's end, exclusive.
@@ -100,9 +108,10 @@ pub fn place(adds: &[Slot], (cols, rows): (i32, i32)) -> Vec<Slot> {
 /// - the rename: the building `is(VILLAGE)`, the selection holds one
 ///   (`get_num_cap_const == 1`), the game is no scenario (a lobby game is
 ///   not), and the building is not the Forbidden City;
-/// - the rally point: reached for a city by the branch whose type has no
-///   `+0x2c0` slot (not read; assumed for the City line), not `is(0x208)`
-///   and not type `0x1a4`;
+/// - the rally point ([`rally`], item 4928): reached when the basic
+///   type trains (`build_flags` `+0x2c0` < 0) or the type is the
+///   Terracotta Army, the Kremlin or the Senate; a Market's at (4, 0),
+///   any other's at (3, 3) unless `is(0x208)` or type `0x1a4`;
 /// - the alarm: the building is its city's centre and the selection under
 ///   two; `OPTION_ALL_CLEAR` when the city's alarm is up;
 /// - the upgrades: each building type over `VILLAGE..0x21f` the building
@@ -135,7 +144,7 @@ pub fn selected(
     else {
         return Vec::new();
     };
-    if b.owner != who || !b.active {
+    if b.owner != who {
         return Vec::new();
     }
     let Some(bty) = b.ty else {
@@ -156,8 +165,18 @@ pub fn selected(
     let village = is(VILLAGE);
     // Item 4926: the Library's arm, its research loop alone.
     let library = roster.library.is_some_and(|l| tree.is(bt, l, false));
-    if !village && !library {
+    // Item 4928: the Market's arm, its trains and its rally point.
+    let market = is(MARKET);
+    if !village && !library && !market {
         return Vec::new();
+    }
+    // The gather block (the export's lines 793 to 899) stands outside the
+    // `is_active` block (139 to 792), and the research loop and upgrades
+    // inside the next (from 1025): an unfinished building offers its
+    // rally point alone.
+    if !b.active {
+        let rally = rally(sim, ti, market, is(MISSILESILO)).filter(|_| village || market);
+        return place(&Vec::from_iter(rally), art.cells);
     }
     let mut adds = Vec::new();
     if village && !is(FORBIDDENCITY) {
@@ -185,8 +204,8 @@ pub fn selected(
                 },
             ),
     );
-    if village {
-        adds.push(Slot::typeless(OPTION_GATHER, (3, 3)));
+    if village || market {
+        adds.extend(rally(sim, ti, market, is(MISSILESILO)));
     }
     let centre = b
         .city
@@ -216,6 +235,33 @@ pub fn selected(
         }
     }
     place(&adds, art.cells)
+}
+
+/// **The rally point** (item 4928), `make_options`' gather block (the
+/// export's lines 793 to 898): reached when the building's basic type
+/// trains (`build_flags` at `+0x2c0` below zero, [`sim::cities::build::flags::TRAINS`])
+/// or its own type is one of [`RALLY_TYPES`]. A Market (`is(0x1b4)`)
+/// takes `OPTION_GATHER` at (4, 0); any other at (3, 3), unless it
+/// `is(0x208)` or is type `0x1a4`.
+///
+/// SEAM: the block is also reached with units inside, a garrison
+/// selected or a garrison limit; and with the rally being placed
+/// (`selecting_spot`) the option is `OPTION_CLEAR_GATHER`. Neither is on
+/// the walk's packets' buildings.
+fn rally(sim: &sim::Sim, ti: i32, market: bool, silo: bool) -> Option<Slot> {
+    let types = &sim.tables.build_types;
+    let mut basic = usize::try_from(ti - BASE_BUILDTYPES).ok()?;
+    while let Some(f) = types.get(basic)?.from {
+        basic = f;
+    }
+    let trains = types[basic].flags & sim::cities::build::flags::TRAINS != 0;
+    if !trains && !RALLY_TYPES.contains(&ti) {
+        return None;
+    }
+    if market {
+        return Some(Slot::typeless(OPTION_GATHER, (4, 0)));
+    }
+    (!silo && ti != UNIVERSITY).then(|| Slot::typeless(OPTION_GATHER, (3, 3)))
 }
 
 /// **The technologies' research** (item 4926): `make_options`' research

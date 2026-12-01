@@ -2826,8 +2826,8 @@ site disbanded on 4177, and by 4594 a new building of player 1 holds number 2040
 `a_building_that_takes_a_dead_target_s_number_is_the_army_s_target`. Every line now agrees past 6800. **First
 parting 6808: builds**, ours 2312098299 against 435802624. Reach 72 % → 75 %, inside 6,001 85 % → 88 %.
 
-**Items 4924, 4927**: `UnitData::attack`'s Obsidian archer term (player 1, 6807) is built. 6808 → 7026: units and
-guys (`docs/journal/2026-12-01-item-4927.md`).
+**Items 4924, 4927, 4929**: the archers' Obsidian term, 6808 → 7026; a trackless crew's open angle (`1/250`),
+7026 → 8008, leaders (`docs/journal/2026-12-01-item-4929.md`).
 
 ### 17.3 Row 78
 
@@ -2930,3 +2930,21 @@ whose type has `+0x1e8` (`attack`) nonzero **and** `+0x2c8 & 0x10000`. On a buil
 stand-in: one cell's distance and `active`, against the original's ring-1 cell chains and same-region gate. Its tile
 `vector_dist` (`65d461`–`65d4c8`) never binds against `0x300` on that ring. *Diff-backed*: row 138's states past
 10235 (`SCORES_EIGHTH`). *Read*: the filter's two terms off the listing, and the field's name off the PDB.
+
+## 18. Parity held out, ninth: rows 6 to 146, declared as the eighth (item 4923)
+
+**The rule** (DECISIONS 168 §4): rows 6, 26, …, 146 of the order `Start:` counts, with the eighth's seats, team,
+length and `kinded_rule` unchanged (§17), so its line as found reads beside the eighth's 3 of 8. Every row's own
+lobby holds two seats, the human (tribe 4) and a computer of tribe 2, 12, 1, 21, 7, 8, 10 and 1. Each row adds
+tribe 20, 21, 22, 23, 11, 17, 17 and 0, none of them already seated on its row. No row is refused. Unit `0` is a
+Scout (TI 69) on 6, 46, 126 and 146, Elite Special Forces (77) on 26 and 106, an Explorer (71) on 66 and a Commando
+(73) on 86, and slot 1's unit `0` is the same type. The crew is four Citizens on rows 6, 126 and 146 and twelve on
+the rest. The camp is `0/2001` on every row.
+
+**The declaration is `704beafdb`**: `HELD_OUT_NINTH`, `HELD_OUT_NINTH_SEATS` and `HELD_OUT_NINTH_HUMANS`, held by
+`the_ninth_held_out_eight_are_the_rows_the_rule_names_seated_and_kinded`. It went red with row 6's crew bent by
+one. No `item4923-*` file existed before it. The eighth's declaration, minting and files tests are shared helpers.
+
+**Row 6, alone first** (run1925, lane 1; `docs/RUNS.md`): the client's draft, minted as
+`item4923-row006-12000.rcx`, **whole on all twelve lines, 12,001 of 12,001 states**, pinned as found in
+`SCORES_NINTH[0]`. Rows 26 to 146 are not yet taken. Runs 1926 to 1933 are reserved for them.

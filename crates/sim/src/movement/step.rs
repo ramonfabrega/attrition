@@ -169,8 +169,20 @@ impl Sim {
         // `docs/AI.md` §310).
         unit.movement.frame_facing = follow.facing;
         // Guy 0's `Guy::move` has turned the crew with it, or there was
-        // nothing to turn ([`Movement::crew_des`]).
-        unit.movement.crew_des = None;
+        // nothing to turn ([`Movement::crew_des`]) — **unless it stood on
+        // its point already turned** (item 4929, `docs/RECGAME.md` §17.2):
+        // the at-des branch reaches the crew only through `turn_towards →
+        // do_turn` behind `guy_flags & 2` clear (`LAB_005d9362`), and the
+        // moving arm only through `Guy::set_new_location`'s crew loop
+        // (`005d86f0`, `+0x64` from guy 0's `+0x18`). A body `move_step`'s
+        // own `do_turn` moved this frame takes neither, so an arrival's
+        // `set_angle(mo->angle)` after that turn leaves every trackless
+        // crew figure told the arrival's angle at the dump. Row 58's
+        // Trebuchet `1/250` (TI 266, land) on 7026: its three crew hold
+        // `des_angle` −1741029376 and walk, theirs'; this clear stood them.
+        if !(was_at_des && turned) {
+            unit.movement.crew_des = None;
+        }
         unit.movement.body = follow.body;
         // `Guy::move`'s `Guy::set_new_location` is what moves the
         // collision disc (`CollCheck::move_unit`, its only caller): the

@@ -43555,6 +43555,22 @@ filing.
 
 **What it holds**: no test reads it yet; item 4925 opens on it.
 
+## run1925 — parity held out, ninth battery, row 6: Emperor Huayna Capac (tribe 2) added 20, one order kind a round, played to 12,000 (2026-12-01, item 4923, `att-4923`)
+
+`docs/RECGAME.md` §18; DECISIONS 168 §4. **What the disk could not answer**: no take of this lobby with a person's orders
+past frame 90; the row was declared before any file (`704beafdb`). The file:
+`~/ron-golden/recordings/item4923-row006-12000.rcx`, 59,765 bytes, SHA-256 `a40a29edc097e3172122b1a2f615590b7ed26cadf08c9c49c4593976cc9643b9`: the client's idle draft
+(`client --record <draft> --headless --page-of gamelog-run1006-greatsahara-inca-diff3-start.txt --seat 20 --team 0=0 --team 2=0 --frame 1`, tribe 20 added, the human and the added computer on team 0) re-minted by
+`the_ninth_s_files_are_minted` with the row's orders (`HELD_OUT_NINTH_HUMANS`), closing on 12,000.
+
+The take: §14's line (`--recording <file> --end-frame 12000 --allow-early-end --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --timeout 3600 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with `~/ron-golden/run1925`, alone, first, waited on with `waitrun.sh` in the background.
+- **The run**: pool lane 1, launched 04:51:38 −05:00, waited out 05:15:45, `success`, relaunched: none. 12,001
+  frames, not ended early, map 7. The logged `GAMEINFO` and tribes are the declared row's, key for key (`MAP_STYLE 7`, `DIFFICULTY 3`, tribes 4, 2, 20 on teams 0, 8, 0). Disk 44 GB before and after.
+- **Scored as found** (`the_ninth_held_out_games_score_as_pinned`, `SCORES_NINTH[0]`): **whole**, 12 of 12 lines on all 12,001 states.
+- Filed with `filerun.py run1925 heldout9-row006-12000` (linked). In place, `~/ron-golden/run1925/map-7/`: `rontrace.log`, 94,831,264 bytes, SHA-256 `88be1d087f22a0955ce1016ade6b67c49318a6306f1f4270fbfad6c878186c07`.
+
+**What it holds**: `diff::held_out::tests::the_ninth_held_out_games_score_as_pinned`.
 ## run1923, run1923b and run1923c — the Library selected, three tries on lane 1: a Farm, the Diplomacy window, the capital (2026-12-01, item 4926, `att-4926`)
 
 `docs/RENDERER.md` §6.28. **What the disk could not answer**: no photograph holds a building's page but a city
@@ -43575,3 +43591,23 @@ Packets (each validates under `frame_snapshot.py`): run1923's 816,864,140 bytes,
 `f61946d9f85937cdc66489747b1e289ad6ea9f3354b1dae6306d3170d3849afd`; run1923c's under its own directory. Photographs
 `run1923-3294.png` (`f4a42ce3…`), `run1923b-3294.png` (`97e9d9ad…`) and `run1923c-3294.png` (`a3bc5d56…`), each
 3295's draw. Not filed; named, not held, in `packets.rs`.
+
+## run1935 and run1936 — the Library and a group selected by key on lane 1: the original's photographs of both pages (2026-12-01, item 4931, `att-4931`)
+
+`docs/RENDERER.md` §6.28. **What the disk could not answer**: no photograph held a Library's page or a group's.
+The line is run1923c's (`RON_CAPTURE_LANE=1`, `RON_LANE_WAIT=3600`, `--ffwd-minute 3`, `--rise2 StartReveal=0`,
+`--timeout 600`, the packet on 3294) with its bind and command file swapped, under
+`~/ron-data/lab-experiments/2026-12-01-item-4931/`, and `poolshot.py <run> 3294 --map 14` beside each. Each paused
+take ran to its timeout (`waitrun.sh` exit 2) as run1923's.
+- **run1935**, 05:39:48 −05:00, `key13-cycle-library-3294.cmd`: `--bindkey OPTION_CYCLE_LIBRARY=124`,
+  `3292 @key 124`. `KeyMap::load_entry@007d43d0` reads an entry's INPUT only when `entries[i].dependent < 0`, so
+  run1923c's NOZOOM entry never took its bind; this entry is not dependent, and it took: `Library -- Napata`, its
+  picture and `2` on the right; on the left the `IFACELIBRARY` page (`interface.xml`), 8 columns by 5 rows.
+- **run1936**, 05:50:27, `group-citizens-3294.cmd`: `--bindkey OPTION_CYCLE_NONIDLE_PEASANT=124 --bindkey
+  OPTION_ALL_CURRENT=125`, `3290 @key 124`, `3292 @key 125`. Both are non-dependent entries; slot 0's five
+  Citizens `0/1` to `0/5` (the frame's unit records) stand selected, a group's grid and five member buttons.
+
+Packets (under `~/ron-golden/<run>/map-14/`): run1935's 767,179,484 bytes, SHA-256
+`1acd488efe1dd7a5e3ae4b6c02bc5c980dd4249b4155a41b64e3d8e25036d91d`; run1936's 781,859,632 bytes,
+`85ce1ca1bb7dc61182bc616f16f90443421c5e48cd7416c12a02927989de86a6`. Photographs `run1935-3294.png` (`852dbaf6…`)
+and `run1936-3294.png` (`ea942682…`), each 3295's draw. Not filed; named, not held, in `packets.rs`.
