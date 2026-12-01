@@ -13070,6 +13070,67 @@ fn a_city_at_its_ceiling_keeps_its_damage_fraction() {
     }
 }
 
+/// **The site-abandon disband** (item 4914, `docs/RECGAME.md` §17.2):
+/// `Object::take_damage@00652020:345`–`:361`, the alive arm, disbands a
+/// computer's unfinished site marked `build_masks & 0x2000` once the blow
+/// leaves `hits(0) <= 2 * damage`, and the call answers as a kill. Row 58's
+/// `1/2040` (run1903) is marked on 4176 and its next blow, 410 against 473,
+/// takes it off theirs' builds line on 4177. Unmarked, a person's, or under
+/// half: the site stands.
+#[test]
+fn a_computer_s_abandoned_site_is_disbanded_by_the_blow_past_half() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    sim.cities.nation[0].human = true;
+    sim.cities.nation[1].human = false;
+    let site = |s: &mut Sim, who: Player, x: i32, marked: bool| {
+        let b = s.init_build(who, t.barracks, tile_pos(x, 14), false);
+        let bd = &mut s.buildings[b];
+        assert!(!bd.active, "a site");
+        bd.job_counter = 5000;
+        bd.construct_hits = 100;
+        bd.damage = 0;
+        bd.no_builder = marked;
+        bd.sync_health();
+        b
+    };
+    let blow = |whole| combat::Sixteenths { whole, frac: 0 };
+    // Unmarked: past half and standing.
+    let b = site(&mut sim, 1, 6, false);
+    let taken = sim.damage_building(b, blow(60), None, 100, false);
+    assert!(
+        matches!(taken, combat::Taken::Alive { .. }) && sim.buildings[b].alive,
+        "unmarked"
+    );
+    // A person's marked site stands too.
+    let b = site(&mut sim, 0, 12, true);
+    let taken = sim.damage_building(b, blow(60), None, 100, false);
+    assert!(
+        matches!(taken, combat::Taken::Alive { .. }) && sim.buildings[b].alive,
+        "a person's"
+    );
+    // A computer's: 49 leaves 98 under 100, and the next point disbands it.
+    let b = site(&mut sim, 1, 18, true);
+    let taken = sim.damage_building(b, blow(49), None, 100, false);
+    assert!(
+        matches!(taken, combat::Taken::Alive { .. }) && sim.buildings[b].alive,
+        "under half"
+    );
+    assert_eq!(sim.buildings[b].hits_now(), 100);
+    let taken = sim.damage_building(b, blow(1), None, 101, false);
+    assert!(
+        matches!(
+            taken,
+            combat::Taken::Died {
+                lost: 1,
+                overflow: 0
+            }
+        ),
+        "{taken:?}"
+    );
+    assert!(!sim.buildings[b].alive, "disbanded");
+}
+
 /// **Relics take a third off a research job, read live** (item 3318,
 /// `docs/AI.md` §264): `train_time@006508c0`'s research block scales the
 /// time by `100 − RELICS_RESEARCH_SPEED` while the leader holds Relics, so a

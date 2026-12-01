@@ -1491,22 +1491,29 @@ impl Sim {
             bd.sync_health();
             return Taken::Alive { lost };
         }
-        // SEAM: the site-abandon disband (`Object::take_damage@00652020`,
-        // the alive arm, item 4455's parked 4455a): an unfinished computer
-        // site with `hits(0) <= 2 * damage` and `build_masks & 0x2000`
-        // ([`crate::cities::Building::no_builder`]) is disbanded and the
-        // call returns 1, a raze credited with no death. Not carried.
-        // `no_builder`'s one writer is a computer's site, so the owner's
-        // test is the bit's.
-        crate::seam!(
-            "site_abandon_disband",
-            matches!(taken, Taken::Alive { .. })
-                && !bd.active
-                && bd.no_builder
-                && hits <= 2 * bd.damage
-        );
         bd.damage_marked |= matches!(taken, Taken::Alive { .. });
         bd.sync_health();
+        // **The site-abandon disband** (`Object::take_damage@00652020:345`–
+        // `:361`, the alive arm; item 4914, `docs/RECGAME.md` §17.2): after
+        // `flags |= 0x10`, a building (vslot `0x1c`) not yet active (vslot
+        // `0x4c` zero) whose owner is a computer (`leader_flags & 4` clear),
+        // with `hits(0) <= 2 * damage` (the damage this blow left) and
+        // `build_masks & 0x2000` ([`crate::cities::Building::no_builder`],
+        // "no builder could be found") is disbanded, `disband(this, 0)`,
+        // and the call returns 1: the caller credits a raze, and no
+        // `buildings_lost` steps, since `die` is not the path. Row 58's
+        // `1/2040` (run1903): marked on 4176, its next blow on 4176 leaves
+        // 410 against `hits(0)` 473, and theirs' builds line drops it.
+        if matches!(taken, Taken::Alive { .. })
+            && !bd.active
+            && bd.no_builder
+            && hits <= 2 * bd.damage
+            && !self.cities.nation[owner as usize].human
+        {
+            self.disband_building(b, false);
+            return Taken::Died { lost, overflow: 0 };
+        }
+        let bd = &mut self.buildings[b];
         if matches!(taken, Taken::Died { .. }) {
             bd.damage = hits;
             bd.sync_health();

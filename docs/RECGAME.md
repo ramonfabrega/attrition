@@ -2755,6 +2755,45 @@ nothing above it. The table is the found column and is not edited again.
 
 ### 17.2 Row 58
 
+**Item 4914: the site-abandon disband, 4177 → 4595.** *The booking*: builds, leaders and world part on 4177, and
+the solve fits theirs' builds sum exactly as ours with record `(2040, 0)` dropped. *The direction*: theirs acted.
+The record is slot 1's `1/2040`, type 444 (`Other#30` in this crate's table), a computer's site placed on 2983 at
+(24480, 16608), built from 3300 to `job_counter` 50,300 by 3802, struck from 3816 (each blow takes progress), and
+unfinished all the way. On state 4176 both sides' builds lines agree with it at `damage` 409, `hits(0)` 474, and
+`build_masks & 0x2000` set: `check_orphaned_buildings` marked it "no builder could be found" on the frame before
+(the bit is in the line, `crates/sim/src/checksum/builds.rs`, so the mark is diff-backed). The blow of frame 4176
+leaves `damage` 410 against `hits(0)` 473.
+
+*The rule*: `Object::take_damage@00652020:345`–`:361`, the alive arm (`damage < hits`). After `flags |= 0x10` and
+vslot `8`, a building (vslot `0x1c`) not active (vslot `0x4c` zero), whose owner is a computer (`leader_flags & 4`
+clear), with `hits(0) <= 2 * damage` and `build_masks & 0x2000`, takes `disband(this, 0)` and the call returns 1.
+`docs/LEADERS.md` §2.2 had it read whole (item 4152's second reading), and `damage_building` carried it as a SEAM
+because no capture had shown it fire (`docs/AI.md` §13, parked 4455a). Ours kept the site standing.
+
+*The build*: `damage_building` (`crates/sim/src/combat/fight/delivery.rs`) disbands it with `full` 0 (the unfinished
+site's refund, `docs/CITIES.md` §9.2) and answers `Taken::Died` without `die`. So `do_damage`'s raze credit, score
+and plunder run as on any non-zero return, and `buildings_lost` does not step. *The value diff*: on state 4177
+ours' builds sum is theirs' as found, 3801112303 (ours was 3711928662). Leaders and world agree there too: leaders
+first part on 4596 and world on 4595. `row_58_s_abandoned_site_leaves_on_its_blow_on_run1903` plays run1903's file
+to 4176, asserts the mark, `damage` 409 and `hits(0)` 474, ticks once and asserts the site gone and the builds sum
+theirs'. `a_computer_s_abandoned_site_is_disbanded_by_the_blow_past_half` (`crates/sim/src/cities_tests.rs`) holds
+the predicate: an unmarked site and a person's marked site stand past half, and a computer's marked site stands at
+98 of 100 and goes on the next point. Mutations through `tools/mutate.py`: the arm off fails the row's test on
+"1/2040 is disbanded on 4177"; the owner's test dropped fails the unit test on the person's site.
+
+*The re-score* (`SCORES_EIGHTH[2].moved`): units 4,178 → 4,595, builds 4,177 → 4,620, ammo 4,183 → 4,597, deaths
+4,375 → 4,609, groups 4,216 → 4,602, guys 4,178 → 4,595, leaders 4,177 → 4,605, cities 4,336 → 4,784, items 4,698
+→ 5,119, goods 5,058 → 5,275, world 4,177 → 4,595; still 1 line whole. **The first parting is 4595: units, ammo,
+guys and world.** Units ours 1969154291 against theirs 3492006577, ammo 3123230878 against 2672408728, guys
+3138965347 against 1682036107, world 360295786 against 3811946170. The other seven rows held. The eighth: 3 of 8
+whole, 42 of 96 lines, reach 72 %, 85 % inside 6,001 (from 84 %). The leaf puts the eighth on `held_out::SPENT`
+(`a_battery_with_a_row_s_leaf_test_is_spent` reads all eight).
+
+*The solve on 4595* names nothing unique. Units: no one-byte, two-byte, drop or revert fit, and 338 records
+changed. Ammo: ours holds a round born on 4595, record 17, with seven two-byte fits all inside its
+`rolling..start_roll_angle` range and no unique one. World: 773 two-byte fits. Per DECISIONS 167 §6 the row asks for
+one ranges take from about 4589.
+
 ### 17.3 Row 78
 
 ### 17.4 Row 98
