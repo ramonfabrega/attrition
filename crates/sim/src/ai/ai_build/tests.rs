@@ -892,9 +892,12 @@ fn an_easy_ai_wants_no_second_wonder_once_its_first_stands() {
     let first = sim
         .place_building(0, t.silo, tile_pos(48, 40))
         .expect("the first wonder places");
+    assert!(
+        pass_draws(&mut sim.clone(), 0) > 0,
+        "no mark yet: the arm draws"
+    );
+    // The activation takes its entry on the call (item 4947).
     finish(&mut sim, first);
-    assert!(pass_draws(&mut sim, 0) > 0, "no mark yet: the arm draws");
-    sim.note_wonders();
     assert_eq!(sim.ai.ai[0].census.wonder_mark, 1);
     assert_eq!(pass_draws(&mut sim, 0), 0, "the mark closes the arm");
     sim.ai.lobby.difficulty = 2;
@@ -958,6 +961,34 @@ fn a_wonder_s_close_clears_its_entry_without_waiting_for_the_pass() {
         sim.ai.ai[0].census.wonder_mark, 0,
         "the close's own walk, no note_wonders between"
     );
+}
+
+/// **A wonder's activation takes its entry at once** (item 4947,
+/// `docs/RECGAME.md` §17.4): `Build::activate`'s wonder arm calls
+/// `Wonders::init_wonder`, so an object processed later in the same pass
+/// reads the new wonder. Row 98's who=2 wonder `2/2042` activates under a
+/// builder on 7467, and who=1's Airbase `1/2037`, later in that pass,
+/// sorties at it (16800, 30816), not at `2/2033`.
+#[test]
+fn a_wonder_s_activation_takes_its_entry_without_waiting_for_the_pass() {
+    let (mut sim, t) = sim();
+    let _a = city(&mut sim, &t, 0, 40, 40);
+    let _b = city(&mut sim, &t, 0, 80, 40);
+    let one = sim
+        .place_building(0, t.wonder, tile_pos(48, 40))
+        .expect("a wonder places");
+    assert_eq!(sim.ai.ai[0].census.wonder_mark, 0, "a site holds no entry");
+    finish(&mut sim, one);
+    assert!(sim.buildings[one].active);
+    assert_eq!(
+        sim.ai.ai[0].census.wonder_slots,
+        [Some(one)],
+        "the activation's own entry, no note_wonders between"
+    );
+    assert_eq!(sim.ai.ai[0].census.wonder_mark, 1);
+    assert_eq!(sim.wonders_of(0), [one], "what the sortie walks");
+    sim.note_wonders();
+    assert_eq!(sim.ai.ai[0].census.wonder_slots, [Some(one)], "once");
 }
 
 /// `BuildData::wonder` (+0x76), the checksum's builds word: −1 until
@@ -1100,9 +1131,9 @@ fn an_ally_winning_by_wonders_shuts_the_draws() {
     let b = sim
         .place_building(1, t.wonder, tile_pos(88, 40))
         .expect("the ally's wonder places");
+    assert_eq!(sim.wonder_winning(), -1, "a site is not in the list");
+    // The activation takes its entry on the call (item 4947).
     finish(&mut sim, b);
-    assert_eq!(sim.wonder_winning(), -1, "not yet in the list");
-    sim.note_wonders();
     assert_eq!(sim.enemy_wonder_points(0), 0);
     assert_eq!(sim.wonder_net(0), 8);
     assert_eq!(sim.wonder_winning(), 1, "the tie goes to the points");

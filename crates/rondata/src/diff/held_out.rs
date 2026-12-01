@@ -22985,13 +22985,18 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // `2/2004` placed on 6558 bakes 22556, not 30000, and costs a quarter less; builds
         // 6558 -> 9358, leaders 6558 -> 9775, and every line but units past 9,350; first
         // 6558 -> 7468 (units, standing).
+        // Item 4947 (a wonder's activation takes its list entry on the call, `Sim::init_wonder`):
+        // who=2's wonder `2/2042` activates under a builder on 7467, and who=1's Airbase `1/2037`
+        // sorties later in that pass at it; the Fighter `1/172`'s patrol is (16800, 30816), not
+        // (10848, 25440); units 7468 -> 9763, agreeing 9,731 -> 9,763; first 7468 -> 9358
+        // (builds, standing).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                9731, 9358, 12001, 9855, 9773, 9807, 9764, 9775, 9825, 10344, 9984, 9771,
+                9763, 9358, 12001, 9855, 9773, 9807, 9764, 9775, 9825, 10344, 9984, 9771,
             ],
             first: &[
-                ("units", (7468, Some(842138440), 1427309492)),
+                ("units", (9763, Some(3577814319), 779296046)),
                 ("builds", (9358, Some(370057778), 1326293939)),
                 ("ammo", (9767, Some(1785525988), 3240690449)),
                 ("deaths", (9773, Some(773899917), 1146930830)),

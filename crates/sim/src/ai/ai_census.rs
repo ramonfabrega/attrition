@@ -1441,10 +1441,12 @@ impl Sim {
     /// The original writes both inside the objects' pass, so this runs at
     /// that pass's end: a wonder that activates on sim-frame N is on the
     /// dump's block N + 1 and is read by the next frame's
-    /// `create_buildings` (`docs/AI.md` §75). It is derived from the
-    /// buildings rather than called from the activation, in building
-    /// order. A wonder closes when it is no longer an alive, activated
-    /// wonder of the leader's; a capture is not read.
+    /// `create_buildings` (`docs/AI.md` §75). Each half also runs on its
+    /// own call, the close in [`Sim::close_wonder`] (item 4692) and the
+    /// activation in [`Sim::init_wonder`] (item 4947), so this walk is the
+    /// backstop: in building order, for what reached neither. A wonder
+    /// closes when it is no longer an alive, activated wonder of the
+    /// leader's; a capture is not read.
     pub fn note_wonders(&mut self) {
         for w in 0..self.ai.ai.len() {
             let who = w as Player;
@@ -1467,31 +1469,57 @@ impl Sim {
             while cs.wonder_mark > 0 && cs.wonder_slots[cs.wonder_mark as usize - 1].is_none() {
                 cs.wonder_mark -= 1;
             }
-            // `init_wonder`: the first clear entry under the mark, else the
-            // mark's own.
+            // `init_wonder`, for an activation that did not pass through
+            // [`Sim::activate`] (a harness's stood-up building).
             for b in standing {
-                if cs.wonder_slots.contains(&Some(b)) {
-                    continue;
-                }
-                let mark = cs.wonder_mark as usize;
-                let i = cs.wonder_slots[..mark]
-                    .iter()
-                    .position(Option::is_none)
-                    .unwrap_or(mark);
-                if cs.wonder_slots.len() <= i {
-                    cs.wonder_slots.resize(i + 1, None);
-                }
-                cs.wonder_slots[i] = Some(b);
-                cs.wonder_mark = cs.wonder_mark.max(i as i32 + 1);
-                // `Game::wonders[t − 0x20e] |= 1`, in the same call.
-                let tree = self.buildings[b]
-                    .ty
-                    .and_then(|t| self.tables.build_types[t].tree);
-                let line = &self.tables.tech_tree.roles.wonder_line;
-                if let Some(k) = tree.and_then(|tr| line.iter().position(|&w| w == tr)) {
-                    self.cities.wonders_built |= 1 << k;
-                }
+                self.init_wonder(b);
             }
+        }
+    }
+
+    /// `Wonders::init_wonder@0073c860`, **inside the activation**:
+    /// `Build::activate`'s wonder arm calls it after
+    /// `remove_unbuilt_wonder`, so the entry and the mark are written on
+    /// the call, and an object processed after the activating one in the
+    /// same pass reads them. The first clear entry under the mark takes
+    /// the wonder, else the mark's own, and the mark is raised past it;
+    /// `Game::wonders[t − 0x20e] |= 1` in the same call. A building that
+    /// already holds an entry, or that is no wonder, is left alone.
+    ///
+    /// Item 4947 (`docs/RECGAME.md` §17.4): row 98's who=2 wonder `2/2042`
+    /// activates under a builder's `work` on 7467, and who=1's Airbase
+    /// `1/2037` sorties later in the same pass. Theirs scores the new
+    /// wonder and sends the Fighter `1/172` to (16800, 30816); the
+    /// pass-end entry alone left ours on `2/2033` at (10848, 25440).
+    pub(crate) fn init_wonder(&mut self, b: usize) {
+        let bd = &self.buildings[b];
+        if !(bd.alive && bd.active && bd.ty.is_some_and(|t| self.tables.build_types[t].wonder)) {
+            return;
+        }
+        let Some(a) = self.ai.ai.get_mut(bd.owner as usize) else {
+            return;
+        };
+        let cs = &mut a.census;
+        if cs.wonder_slots.contains(&Some(b)) {
+            return;
+        }
+        let mark = cs.wonder_mark as usize;
+        let i = cs.wonder_slots[..mark]
+            .iter()
+            .position(Option::is_none)
+            .unwrap_or(mark);
+        if cs.wonder_slots.len() <= i {
+            cs.wonder_slots.resize(i + 1, None);
+        }
+        cs.wonder_slots[i] = Some(b);
+        cs.wonder_mark = cs.wonder_mark.max(i as i32 + 1);
+        // `Game::wonders[t − 0x20e] |= 1`, in the same call.
+        let tree = self.buildings[b]
+            .ty
+            .and_then(|t| self.tables.build_types[t].tree);
+        let line = &self.tables.tech_tree.roles.wonder_line;
+        if let Some(k) = tree.and_then(|tr| line.iter().position(|&w| w == tr)) {
+            self.cities.wonders_built |= 1 << k;
         }
     }
 }
