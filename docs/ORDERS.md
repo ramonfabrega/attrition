@@ -3483,8 +3483,20 @@ required. `golden::issue` now makes the write on those names, with the
 seat's `play` (`console->play`, which `be` moves with `->who`), before the
 command acts (`golden::group_play`). Diff-backed on four packets' units
 lines (`docs/CHECKSUM.md` §23.16): `0/6`'s `play` ours −1 → 0, theirs 0.
-The `widen_block` compare was reverted at item 4118 and the key stays owed
-(`diff::coverage`); the chapters it turned red are not re-run with it.
+~~The `widen_block` compare was reverted at item 4118 and the key stays owed
+(`diff::coverage`); the chapters it turned red are not re-run with it.~~
+**Compared (item 4909)**: `play` stands in `widen_block` beside
+`recharging`, on or off the map, and left `UNREAD_UNIT_FIELDS_OWED`; 351
+golden tests and 625 `widen` tests agree, and the row turned 130 golden
+tests red when ours was perturbed by one. **Diff-backed** with it: the
+seat's `play` on a reseated lobby (writing 0 for seat 1 turns 11 chapters
+red, chapter forty-eight's `1/6`..`1/8` on 608 first, ours 0 theirs 1), and
+the `@key` options' group for `OPTION_PEASANT_ALARM` (dropping the options
+arm's write turns chapter one hundred and thirteen red: Citizens `0/6` on
+624 and `0/1` on 644, ours −1 theirs 0). Not established: the other six
+bound options' lists (recall, scramble, queue, return, disband, gather all),
+where dropping the write parts nothing (why is not read), so they stay a
+reading.
 
 **This is where an order stream enters**: a recorded game is a sequence of
 these packets, and the `GLOG_COMMANDMANAGER` lines of a gamelog (detail 1:
