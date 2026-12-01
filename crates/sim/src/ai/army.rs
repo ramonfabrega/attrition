@@ -543,7 +543,7 @@ impl Sim {
             // The walk's kill half: each figure's `+0x80` group loses the squad, cleared if emptied.
             for a in self.kill_from_named(who, &chain, s) {
                 if a != slot {
-                    self.army_normalize(who, a);
+                    self.army_recount_after_kill(who, a);
                 }
             }
             // The slot is one record, the army's (item 4906).

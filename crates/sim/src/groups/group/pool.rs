@@ -409,19 +409,28 @@ impl Sim {
         // every seat for the leaving squads, which the function never does.
         let touched = self.kill_from_named(g.who, &g.list, pool);
         for slot in touched {
-            // `Group::kill@00714110` leaves `role` (`+0x34`): it shifts the
-            // list, stamps and runs the speed tail, and calls no
-            // `find_role` (`docs/GROUPS.md` §3.4). The army's recount here
-            // is this crate's (item 350), so the record keeps the word the
-            // leaving squad's bits are still in until its next normalize.
-            // Row 103's who=2 army 1 (slot 3, record 131) loses an Infantry
-            // to `disembark_squad`'s push on 2556 and reads 0x150d00 on
-            // 2557 on run1783 where ours re-roled it to 0x50500 (item 4551).
-            let w = g.who as usize;
-            let role = self.ai.armies[w].list[slot].group.role;
-            self.army_normalize(g.who, slot);
-            self.ai.armies[w].list[slot].group.role = role;
+            self.army_recount_after_kill(g.who, slot);
         }
+    }
+
+    /// **The recount of an army whose group `Group::kill` shortened**, and
+    /// the record's `role` (`+0x34`) left as it was. `Group::kill@00714110`
+    /// shifts the list, stamps and runs the speed tail, and calls no
+    /// `find_role` (`docs/GROUPS.md` §3.4). The army's recount here is
+    /// this crate's (item 350), so the record keeps the word the leaving
+    /// squad's bits are still in until its next normalize. Row 103's who=2
+    /// army 1 (slot 3, record 131) loses an Infantry to `disembark_squad`'s
+    /// push on 2556 and reads 0x150d00 on 2557 on run1783 where ours
+    /// re-roled it to 0x50500 (item 4551). **And through `Army::add_unit`'s
+    /// push** (item 4948, `docs/RECGAME.md` §18.2): row 46's Phalanx `1/212`
+    /// (TI 133, land) leaves who=1's army 2 (slot 0, record 64) for the
+    /// empty army 3 on 11412, and run1938's record reads `role` 0x150d0f on
+    /// 11413 where ours re-roled it to 0x150d0d.
+    pub(crate) fn army_recount_after_kill(&mut self, who: Player, slot: usize) {
+        let w = who as usize;
+        let role = self.ai.armies[w].list[slot].group.role;
+        self.army_normalize(who, slot);
+        self.ai.armies[w].list[slot].group.role = role;
     }
 
     /// `push_group`'s second walk (`0070f9e0`), the kill half, **on the
