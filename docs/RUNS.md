@@ -43717,3 +43717,22 @@ The take: run1925's line with `~/ron-golden/run1943`, one game at a time in item
 - Filed with `filerun.py run1943 heldout9-row146-12000` (linked). In place, `~/ron-golden/run1943/map-7/`: `rontrace.log`, 72,559,040 bytes, SHA-256 `aa261b780eeb431f469306d97c3f591ae8b18ca81808ccd3c8ff0ff39aef4887`.
 
 **What it holds**: `diff::held_out::tests::the_ninth_held_out_games_score_as_pinned`.
+## run1935 and run1936 — the Library and a group selected by key on lane 1: the original's photographs of both pages (2026-12-01, item 4931, `att-4931`)
+
+`docs/RENDERER.md` §6.28. **What the disk could not answer**: no photograph held a Library's page or a group's.
+The line is run1923c's (`RON_CAPTURE_LANE=1`, `RON_LANE_WAIT=3600`, `--ffwd-minute 3`, `--rise2 StartReveal=0`,
+`--timeout 600`, the packet on 3294) with its bind and command file swapped, under
+`~/ron-data/lab-experiments/2026-12-01-item-4931/`, and `poolshot.py <run> 3294 --map 14` beside each. Each paused
+take ran to its timeout (`waitrun.sh` exit 2) as run1923's.
+- **run1935**, 05:39:48 −05:00, `key13-cycle-library-3294.cmd`: `--bindkey OPTION_CYCLE_LIBRARY=124`,
+  `3292 @key 124`. `KeyMap::load_entry@007d43d0` reads an entry's INPUT only when `entries[i].dependent < 0`, so
+  run1923c's NOZOOM entry never took its bind; this entry is not dependent, and it took: `Library -- Napata`, its
+  picture and `2` on the right; on the left the `IFACELIBRARY` page (`interface.xml`), 8 columns by 5 rows.
+- **run1936**, 05:50:27, `group-citizens-3294.cmd`: `--bindkey OPTION_CYCLE_NONIDLE_PEASANT=124 --bindkey
+  OPTION_ALL_CURRENT=125`, `3290 @key 124`, `3292 @key 125`. Both are non-dependent entries; slot 0's five
+  Citizens `0/1` to `0/5` (the frame's unit records) stand selected, a group's grid and five member buttons.
+
+Packets (under `~/ron-golden/<run>/map-14/`): run1935's 767,179,484 bytes, SHA-256
+`1acd488efe1dd7a5e3ae4b6c02bc5c980dd4249b4155a41b64e3d8e25036d91d`; run1936's 781,859,632 bytes,
+`85ce1ca1bb7dc61182bc616f16f90443421c5e48cd7416c12a02927989de86a6`. Photographs `run1935-3294.png` (`852dbaf6…`)
+and `run1936-3294.png` (`ea942682…`), each 3295's draw. Not filed; named, not held, in `packets.rs`.

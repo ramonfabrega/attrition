@@ -8315,7 +8315,8 @@ caravan. `HUD_UNIT_CELLS`: 67 of 67 units, 334 of 334 cells
 **A group's panel (item 4908).** `group_panel` is
 `update_selected@00823790`'s `multi` arm: an `object` button per live
 captain, column-major, 4 × 4 (`(2 + 294) / (60 + 2)`, `(2 + 158) /
-(35 + 2)`, spacing 2) from `object`'s corner; no frame, name or figures,
+(35 + 2)`, spacing 2) from the window's (4, 4)
+(4936, 4936a); no frame, name or figures,
 the plain line down. Its cells, `slots::group_arm`, are
 `SelectGroup::make_options@00716320`'s: each member's adds in four passes
 (heroes; Spies, Supply Wagons; armed non-citizens; the rest), merged on
@@ -8338,16 +8339,18 @@ citizen gets the seven. `HUD_BUILDING_BOXES`: 314 of 314 buildings, 42
 of 42 adds (the centres' `RENAME`s); as found 42 whole, ours 638 (the
 Camp's `RENAME` and `DISBAND` among them).
 
-**A building's page (item 4926).** `slots::selected` lays a Library's
-cells: `make_options`' research loop (`Roster::researched`) in its adds'
-order: three passes, a type added on the pass its flags name (none;
-the `upgrade` arm's alone; `avail < 2`'s), by type within one; then the Library's ages and epochs, greyed; a held government at
-column 1. Of 35 adds the grid places five: (0..2, 2), (4, 2) and the
-age's (1, 1). With a building's cells laid, the roster's rows and the
-menu's stand down (`hud::page_laid`): an add the grid drops has no
-button in the original. `HUD_BUILDING_CELLS` (`panels.py`'s adds,
-placed): 278 of 314 buildings, 370 of 482 cells, the Libraries 32 of
-32; as found 246, 210 and 0.
+**The Library's window (items 4926, 4934).** A Library alone draws
+`IFACELIBRARY` (`frame::library`): the `back`, the categories'
+pictures, 35 buttons. Age `k` is type
+`0x220 + k`; a Library epoch is `"tech" + cat`, id its `AGE`, `cat =
+3 − (t − 0x227) / 7` (`setup_buttons`, `set_research@0066cba0`).
+`update_visibility` walks the ages to the first not held, which is drawn
+and enabled when `type_avail`; an epoch with its prerequisites held is
+drawn and enabled, one without keeps no-draw and the back's greyed
+picture shows. The corner is the grid's moved (−3, +1), the back's
+epochs on run1935's (0, 855). `HUD_BUILDING_CELLS` counts each add at
+its button, `disable` against not lit: the Libraries 32 of 32 on 35
+buttons, cells 445 → 1,405 of 482 → 1,442.
 
 **A Market's page (item 4928).** Its trains lay `CARAVAN` (0, 0) and
 `MERCHANT` (1, 0). The gather block (export lines 793 to 899, outside
@@ -8364,7 +8367,7 @@ reads the viewer's arms once a frame, `was_seen`'s walk once per
 `(owner, region)`, as the old loop on frames 0 and 3294. A read 3,180 →
 50 µs.
 
-**Diff-backed**: the six rows above, against run1814b's photograph;
+**Diff-backed**: the six rows above, against run1814b's photograph; a group's bars, run1936's (4936);
 the `HUD_` unit, group, building, cell and spell counts, against the original's adds.
 **Read alone**: a group's grid and `disable` merge; that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
@@ -8392,8 +8395,10 @@ capture has pressed the cell. Case 9 (by eye on run1913's still).
   spot at once at the mouse's stroke. A cell's press is taken as 0.
 - Whether a press on the bar's art outside a laid cell reaches the world
   in the original (item 4845). Ours still does (4845a).
-- What refuses the console's `select 1` (4887a, 4903a).
-- A unit's panel against run1913's photograph (4903): not counted.
+- What refuses the console's `select 1` (4887a, 4903a). Keys select
+  (run1935, run1936). A unit's panel (run1913) is not counted.
+- ~~A Library's window~~ (4934); ~~a group's offset~~ (4936), not
+  what puts its corner at (4, 4) (4936a).
 - A sea or air unit's arm, a building's cells but a centre's, a
   Library's and a Market's (4901c, 4926); a spell's grey (`has_spell`),
   no held add greyed; the rally with units inside, a garrison limit or

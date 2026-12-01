@@ -1582,7 +1582,7 @@ state: the helicopter/AIRBASE branch kills the garrison order and adds a
 strafe (`QUEUE_FIRST`) or, if the airbase is full, a `MoveOrder` to it.
 **Not adjacent**: `add_move_order(spot, 1, 0, QUEUE_FIRST, 0, …)` with the spot
 from `find_nearby_spot` on the ring `min(x_size, y_size) × 0x60 + 0x30` (a
-DOCK: `0x1b0..0x330`), retried relaxed; **the garrison order stays in the
+DOCK: `0x1b0..0x330`), retried with `ignore_units` 1 (built, item 4937); **the garrison order stays in the
 list behind the move** — no swarm, no re-add; no spot → kill. **Admitted**:
 `go_inside(captain, o, who, 0)`, then `kill_garrison_order(captain, 0)@
 005e2bd0` — from the captain down the `o_down` chain, each unit whose action
@@ -8273,9 +8273,11 @@ in the original.
 
 **The node reaches two places:**
 - **the launch point.** `get_position(node)` is measured as a `Bay` per
-  node for piece 239 (`launch::GUNS`): right −74.266 and 73.493, forward
-  39.505 and 39.462, one unit over the figure. All 36 rounds of run265
-  are reproduced to the unit at eleven headings
+  node for piece 239 (`launch::GUNS`): right −74.245 and 73.441, forward
+  39.501 and 39.521, one unit over the figure, refitted by item 4930 on
+  run1579's sweep of all 361 headings (`docs/RECGAME.md` §17.4). The
+  eleven headings' fit, −74.266/73.493 and 39.505/39.462, held 349 and
+  337 of them. All 36 rounds of run265 are reproduced to the unit
   (`run265_s_fighter_rounds_leave_from_its_two_guns`);
 - **the package's `angle`**, which `Ammo::init` reads for the side.
 

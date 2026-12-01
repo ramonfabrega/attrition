@@ -2224,28 +2224,53 @@ impl World {
     /// Sets bits of a tile's mask.
     pub fn set_tile_bits(&mut self, t: Pos, bits: u16) {
         if let Some(i) = self.tile_index(t) {
+            let old = self.tiles[i];
             self.tiles[i] |= bits;
+            self.surface_written(t, old);
+        }
+    }
+
+    /// **A tile's height follows its surface** (item 4938, `docs/RECGAME.md`
+    /// §17.4): `TerrainOut::find_tcoord_z@008544a0` reads the surface bits
+    /// on every call (`008544f8`..`008544ff`, ocean answers 0), so the
+    /// height [`World::tile_z`] keeps is taken again whenever a write
+    /// moves a tile into or out of ocean — a road laid over water
+    /// (`World::set_road_at`, [`crate::Sim::world_set_road_at`]: `(m & !SURFACE_OCEAN) | SURFACE_ROAD`)
+    /// reads its corners from then on. Row 98's tile (115, 82) is such a
+    /// road: −45 where the stale table answered 0, under the Fighter
+    /// `1/319`'s look-ahead on 5044.
+    fn surface_written(&mut self, t: Pos, old: u16) {
+        let new = self.tile_mask(t);
+        let ocean = |m: u16| m & tile::SURFACE == tile::SURFACE_OCEAN;
+        if ocean(old) != ocean(new) {
+            self.retile_z(t);
         }
     }
 
     /// Clears bits of a tile's mask.
     pub fn clear_tile_bits(&mut self, t: Pos, bits: u16) {
         if let Some(i) = self.tile_index(t) {
+            let old = self.tiles[i];
             self.tiles[i] &= !bits;
+            self.surface_written(t, old);
         }
     }
 
     /// Replaces a tile's whole mask (the map loader's).
     pub fn set_tile_mask(&mut self, t: Pos, mask: u16) {
         if let Some(i) = self.tile_index(t) {
+            let old = self.tiles[i];
             self.tiles[i] = mask;
+            self.surface_written(t, old);
         }
     }
 
     /// Replaces a two-bit field of a tile's mask.
     pub fn set_tile_field(&mut self, t: Pos, field: u16, value: u16) {
         if let Some(i) = self.tile_index(t) {
+            let old = self.tiles[i];
             self.tiles[i] = (self.tiles[i] & !field) | (value & field);
+            self.surface_written(t, old);
         }
     }
 

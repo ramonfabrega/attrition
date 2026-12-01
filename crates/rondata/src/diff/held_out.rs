@@ -2037,6 +2037,167 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 58's 7026: the Trebuchet's crew keeps the arrival's angle**
+    /// (item 4929, `docs/RECGAME.md` §17.2). On 7026 who=1's Trebuchet
+    /// `1/250` (TI 266, `TREBUCHET`, land) takes its last step's turn in
+    /// `move_step` and then the arrival's `set_angle(-1741029376)`; guy 0's
+    /// standing `Guy::move` reaches no `do_turn`, so its three trackless
+    /// crew print that angle and walk (`stopped` 0, `last_time` 0), theirs'.
+    /// And a step's own `do_turn` closes the pair: on 2210 who=2's caravan
+    /// `2/59` (TI 60, `CARADUTCH`) stands its crew on its facing.
+    #[test]
+    fn row_58_s_trebuchet_crew_keeps_the_arrival_s_angle_on_7026() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
+            eprintln!("skipping: row 58's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut step_to = |built: &mut crate::diff::Built, f: i64| {
+            while built.sim.frame < f {
+                stream.apply(built.sim.frame as i32, built);
+                built.sim.command().tick();
+            }
+        };
+        // `(stopped, printed des_angle, angle)` of each figure.
+        let figures = |built: &crate::diff::Built, u: usize| -> Vec<(bool, i32, i32)> {
+            (0..built.sim.units[u].guys.len())
+                .map(|g| {
+                    let b = built.sim.guy_record(u, g);
+                    let word =
+                        |at: usize| i32::from_le_bytes(b[at - 8..at - 4].try_into().unwrap());
+                    (built.sim.units[u].guys[g].stopped, word(0x64), word(0x18))
+                })
+                .collect()
+        };
+        step_to(&mut built, 2210);
+        let u = built.sim.unit_by_o(2, 59).expect("2/59 stands on 2210");
+        assert_eq!(built.sim.units[u].type_index, 60, "the caravan");
+        assert_eq!(
+            figures(&built, u)[1],
+            (true, -97565862, -97565862),
+            "2/59's crew on 2210, theirs'"
+        );
+        step_to(&mut built, 7026);
+        let u = built.sim.unit_by_o(1, 250).expect("1/250 stands on 7026");
+        assert_eq!(built.sim.units[u].type_index, 266, "the Trebuchet");
+        for (g, fig) in figures(&built, u).into_iter().enumerate().skip(1) {
+            assert_eq!(
+                fig,
+                (false, -1741029376, -107675648),
+                "1/250's crew figure {g} on 7026, theirs'"
+            );
+        }
+    }
+
+    /// **A mine pays at most its live slots** (item 4933, `docs/RECGAME.md`
+    /// §17.2, `docs/ECONOMY.md` "What a city gives"): row 58's leaders
+    /// record 1 parts on 8008 at `encrypt`'s `resources[4]`, who=1's metal
+    /// rate, ours 6720 against theirs' 6560 — one miner at 160. On that
+    /// tick's reassembly who=1's Mine `1/2067` holds five arrived miners
+    /// while its live slots fall 5 → 4 (`gather_max` 4 on both sides), and
+    /// `BuildTypeData::calc_gather@00639e40`'s mine arm pays `min(max(slots,
+    /// 0), gatherers)`.
+    #[test]
+    fn row_58_s_mine_pays_its_four_slots_under_five_miners_on_8008() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
+            eprintln!("skipping: row 58's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut step_to = |built: &mut crate::diff::Built, f: i64| {
+            while built.sim.frame < f {
+                stream.apply(built.sim.frame as i32, built);
+                built.sim.command().tick();
+            }
+        };
+        let metal = sim::economy::Resource::Metal as usize;
+        step_to(&mut built, 8007);
+        assert_eq!(built.sim.economy.ledgers[1].rate[metal], 6720, "8007, both");
+        step_to(&mut built, 8008);
+        let b = (0..built.sim.buildings.len())
+            .find(|&b| {
+                let bd = &built.sim.buildings[b];
+                bd.alive && bd.owner == 1 && bd.index == 2067
+            })
+            .expect("1/2067 stands on 8008");
+        assert_eq!(built.sim.buildings[b].gather_max, Some(4), "1/2067's slots");
+        assert_eq!(built.sim.num_gatherers(b, true, true), 5, "1/2067's miners");
+        assert_eq!(
+            built.sim.economy.ledgers[1].rate[metal], 6560,
+            "who=1's metal rate on 8008, theirs'"
+        );
+    }
+
+    /// **Row 58 from 8435** (item 4937, `docs/RECGAME.md` §17.2): who 2's
+    /// Trebuchet `2/212` (TI 266, `TREBUCHET`, land) walks a `MOVE_TO`
+    /// with a `GARRISON` into `2/2044` behind it through 8434 on both
+    /// sides. On 8435 army 2/3's hurrying move stables it in the Capital
+    /// `2/2044` (a `GARRISON` at `QUEUE_NEW`), and its own
+    /// `do_garrison@005e6b80` finds no free spot by the door: theirs asks
+    /// again ignoring the units and puts a `MOVE_TO` to the bearing's
+    /// point (23784, 25368) in front; ours killed the garrison.
+    #[test]
+    fn row_58_s_trebuchet_walks_to_a_door_spot_that_ignores_the_units_on_8435() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
+            eprintln!("skipping: row 58's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut step_to = |built: &mut crate::diff::Built, f: i64| {
+            while built.sim.frame < f {
+                crate::diff::harness::debug_watch(built, built.sim.frame);
+                crate::diff::harness::debug_armies(built, built.sim.frame);
+                stream.apply(built.sim.frame as i32, built);
+                built.sim.command().tick();
+            }
+            crate::diff::harness::debug_watch(built, built.sim.frame);
+            crate::diff::harness::debug_armies(built, built.sim.frame);
+        };
+        let orders = |built: &crate::diff::Built| -> Vec<(u8, Option<(i32, i32)>)> {
+            let u = (0..built.sim.units.len())
+                .find(|&u| {
+                    let un = &built.sim.units[u];
+                    un.alive() && un.owner == 2 && un.index == 212
+                })
+                .expect("2/212 stands");
+            built.sim.units[u]
+                .orders
+                .iter()
+                .map(|o| (o.index(), o.move_dest().map(|p| (p.x, p.y))))
+                .collect()
+        };
+        step_to(&mut built, 8434);
+        let before = orders(&built);
+        assert_eq!(before.len(), 2, "8434, both: {before:?}");
+        assert_eq!(before[1].0, sim::orders::index::GARRISON, "8434, both");
+        step_to(&mut built, 8435);
+        let after = orders(&built);
+        assert_eq!(
+            after.iter().map(|o| o.0).collect::<Vec<_>>(),
+            [sim::orders::index::MOVE_TO, sim::orders::index::GARRISON],
+            "2/212's orders on 8435, theirs': {after:?}"
+        );
+        assert_eq!(after[0].1, Some((23784, 25368)), "the door spot, theirs'");
+    }
+
     /// The eighth battery's line, from its table alone (item 4886).
     #[test]
     fn the_eighth_held_out_line_reads_as_pinned() {
@@ -22490,24 +22651,38 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // 6807, and `UnitData::attack@006103c0` adds `OBSIDIAN_ARCHERS_ATTACK
         // x 10` per archer mask; builds record 2006's `damage_frac` on 6808
         // 0 -> 5, theirs'): every line past 8000 but units and guys; first
-        // parting 6808 -> 7026, units and guys.
+        // parting 6808 -> 7026, units and guys. Then by item 4929 (a
+        // trackless crew keeps an arrival's angle: the Trebuchet `1/250`'s
+        // three crew on 7026 print `des_angle` -1741029376 and `stopped` 0,
+        // theirs'): units 7026 -> 8435, guys 7026 -> 8436; first parting
+        // 7026 -> 8008, leaders. Then by item 4933 (a mine pays at most its
+        // live slots: who=1's Mine `1/2067` holds five miners as its slots
+        // fall to 4, and `encrypt`'s `resources[4]` on 8008 is 6560,
+        // theirs', not 6720): leaders 8008 -> 8439; first parting 8008 ->
+        // 8435, units. Then by item 4937 (a crowded door takes the spot that
+        // ignores the units: the Trebuchet `2/212`'s orders on 8435 are a
+        // `MOVE_TO` (23784, 25368) and the `GARRISON` into `2/2044`,
+        // theirs', not none): units 8435 -> 8963 and every line past 8960
+        // but items and goods (their agreeing 11996 -> 11982 and 10274 ->
+        // 9745, firsts unchanged); first parting 8435 -> 8963, units,
+        // builds and ammo.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                8434, 8443, 12001, 8436, 8467, 8456, 8435, 8441, 8446, 11996, 10274, 8437,
+                8974, 8963, 12001, 8963, 9015, 9072, 8994, 9008, 9097, 11982, 9745, 9005,
             ],
             first: &[
-                ("units", (7026, Some(1808941939), 1870411095)),
-                ("builds", (8443, Some(2878721643), 4142059132)),
-                ("ammo", (8436, Some(2316069264), 3817433015)),
-                ("deaths", (8467, Some(1097638399), 851416839)),
-                ("groups", (8450, Some(3130753355), 1341161791)),
-                ("guys", (7026, Some(570052252), 4210704512)),
-                ("leaders", (8008, Some(3651191320), 2070659703)),
-                ("cities", (8443, Some(1926928352), 1452054521)),
+                ("units", (8963, Some(2811835901), 1528968700)),
+                ("builds", (8963, Some(3479332621), 3575998379)),
+                ("ammo", (8963, Some(589025374), 3449282269)),
+                ("deaths", (9015, Some(291494840), 3184906215)),
+                ("groups", (9017, Some(2387079706), 1644364594)),
+                ("guys", (8994, Some(1543502565), 2906520416)),
+                ("leaders", (8984, Some(81579824), 3721449262)),
+                ("cities", (9019, Some(3729628486), 1538301267)),
                 ("items", (9171, Some(3576170717), 976880742)),
                 ("goods", (9337, Some(3696588605), 3734075199)),
-                ("world", (8437, Some(1662971616), 4161925056)),
+                ("world", (9005, Some(1318705442), 3573078399)),
             ],
             over: None,
         }),
@@ -22590,18 +22765,28 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // Item 4925 (the desert Fighter's two guns, piece 241): the volley of 3052 leaves its wings,
         // run1921's records 0 and 4 to the unit; first 3052 -> 3170 (ammo), every line but deaths
         // past 5,000.
+        // Item 4930 (piece 239's two guns refitted on 361 headings): `2/103`'s round of 3170 leaves
+        // (20748, 16131), run1921's record 2 to the unit; ammo 3170 -> 7846, agreeing 7,859 ->
+        // 8,004; first 3170 -> 3522 (deaths, standing).
+        // Item 4935 (a lethal turn re-lays the crew about guy 0): the Monarch `2/0`'s two crew
+        // records of 3522 lie on the turned offset, run1921's records 35 and 36 to the unit;
+        // deaths 3522 -> 7907, agreeing 7,257 -> 7,913; first 3522 -> 5045 (guys, units).
+        // Item 4938 (a tile's height follows its surface, `World::surface_written`): the Fighter
+        // `1/319`'s look-ahead on 5044 reads the road over water at (115, 82) as -45, not the
+        // ocean's 0, and holds its climb to 5048; units 5045 -> 7468, agreeing 7,422 -> 7,808;
+        // guys 5045 -> 7840, agreeing 7,454 -> 7,840; first 5045 -> 6558 (builds, leaders).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                7422, 6558, 12001, 7859, 7257, 7911, 7454, 6558, 7910, 9098, 7968, 7840,
+                7808, 6558, 12001, 8004, 7913, 7911, 7840, 6558, 7910, 9098, 7968, 7840,
             ],
             first: &[
-                ("units", (5045, Some(1625616381), 3569283129)),
+                ("units", (7468, Some(842138440), 1427309492)),
                 ("builds", (6558, Some(2703458178), 2660269905)),
-                ("ammo", (3170, Some(4156113914), 3339141953)),
-                ("deaths", (3522, Some(627506752), 683802135)),
+                ("ammo", (7846, Some(976226960), 1126238990)),
+                ("deaths", (7907, Some(2317423890), 2335511837)),
                 ("groups", (7875, Some(3601510044), 1774694043)),
-                ("guys", (5045, Some(726370237), 2505345017)),
+                ("guys", (7840, Some(2696096578), 43526966)),
                 ("leaders", (6558, Some(3454224930), 1826244959)),
                 ("cities", (7910, Some(780095582), 1172787318)),
                 ("items", (9007, Some(160377058), 154609886)),

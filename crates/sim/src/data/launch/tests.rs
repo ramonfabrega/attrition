@@ -5183,6 +5183,81 @@ fn row_98_s_fighter_volley_on_3052_leaves_its_two_guns() {
     }
 }
 
+/// **Row 98's first parting on 3170: the Fighter's left gun, one unit
+/// short of the old row** (item 4930, `docs/RECGAME.md` §17.4): run1921's
+/// ammo record 2 is `2/103`'s node-0 round of piece 239 (`CHAR_ATTACK2` at
+/// frame 1, fired on 3169) from the figure's point (20669, 16156) at the
+/// whole degree 134, and theirs leaves (20748, 16131). Item 853's row,
+/// fitted on eleven headings, put it at (20749, 16131): its `x` sum is
+/// 80.006 against the original's 79.9985 (`get_position`'s sweep at 314).
+#[test]
+fn row_98_s_fighter_round_on_3170_leaves_its_left_gun() {
+    let at = Pos::new(20669, 16156);
+    let facing = Angle(1_606_839_764);
+    assert_eq!(whole_degrees(facing), 134);
+    let p = launch_point(at, facing, 239, crate::units::anim::ATTACK2, 1, 0);
+    assert_eq!(p, Pos::new(20748, 16131));
+    // The sweep's first heading each old row missed, `(sweep degree, x, y)`
+    // as `get_position` prints them: node 0 at 44 (old `y` 80), node 1 at
+    // 20 (old `y` 11).
+    for (node, deg, x, y) in [(0, 44, 25, 79), (1, 20, -82, 12)] {
+        let b = bay(239, crate::units::anim::ATTACK2, 1, node).expect("a row");
+        assert_eq!(b.offset((deg + 180) % 360), (x, y), "node {node} at {deg}");
+    }
+}
+
+/// **The Fighter's two guns agree with the original at every heading**
+/// (item 4930, `docs/RECGAME.md` §17.4): piece 239's node-0 and node-1
+/// `CHAR_ATTACK2` keys at frames 1 and 11, swept on run1579's packet
+/// (`init_position`), under `$RON_BAY_SWEEPS_4930`
+/// (`~/ron-data/lab-experiments/2026-12-01-item-4930/oracle/`, outside
+/// git): 4 × 361 headings, none off. Item 853's rows held 349 and 337.
+#[test]
+fn the_fighter_s_two_guns_agree_at_every_heading() {
+    let Ok(dir) = std::env::var("RON_BAY_SWEEPS_4930") else {
+        eprintln!("skipping: set RON_BAY_SWEEPS_4930 (item 4930's oracle)");
+        return;
+    };
+    let mut names: Vec<_> = std::fs::read_dir(&dir)
+        .expect("RON_BAY_SWEEPS_4930")
+        .map(|e| e.expect("entry").file_name().into_string().expect("utf-8"))
+        .filter(|n| n.starts_with("sweep-") && n.ends_with(".txt"))
+        .collect();
+    names.sort();
+    let (mut rows, mut off) = (0, Vec::new());
+    for name in &names {
+        let f: Vec<&str> = name[..name.len() - ".txt".len()].split('-').collect();
+        let (piece, node, anim, time): (i32, i8, i8, u32) = (
+            f[1].parse().expect("piece"),
+            f[2].parse().expect("node"),
+            f[3].parse().expect("anim"),
+            f[4].parse().expect("time"),
+        );
+        let b = bay(piece, anim, time, node).unwrap_or_else(|| panic!("no bay for {name}"));
+        let table = std::fs::read_to_string(format!("{dir}/{name}")).expect("sweep");
+        for line in table.lines() {
+            let c: Vec<i64> = line
+                .split_whitespace()
+                .take(5)
+                .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+                .collect();
+            let (x, y) = b.offset((c[0] + 180) % 360);
+            if (x, y, i64::from(b.dz)) != (c[2], c[3], c[4]) {
+                off.push(format!("{name} deg {}", c[0]));
+            }
+            rows += 1;
+        }
+    }
+    assert_eq!(names.len(), 4, "piece 239's two nodes at frames 1 and 11");
+    assert_eq!(rows, 4 * 361);
+    assert!(
+        off.is_empty(),
+        "{} headings disagree: {:?}",
+        off.len(),
+        &off[..off.len().min(20)]
+    );
+}
+
 /// **An event with no node leaves the figure's own point at its own
 /// height** (item 4925, `NO_NODE`): the Armed Supply Wagon's family's
 /// node-`-1` keys (row 58's 128 rounds from 3806) read

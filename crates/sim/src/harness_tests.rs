@@ -4521,6 +4521,67 @@ fn a_body_turned_this_frame_keeps_the_arrival_s_crew_point() {
     );
 }
 
+/// **A body that turned this frame leaves its trackless crew owed the
+/// arrival's angle** (item 4929, `docs/RECGAME.md` §17.2) — the trackless
+/// twin of the test above. `Unit::set_angle`'s `Guy::set_angle@005d9010`
+/// writes every crew figure's `des_angle` (`+0x64`) and leaves its angle;
+/// guy 0's standing `Guy::move` reaches `do_turn` only with `guy_flags &
+/// 2` clear, so on the frame `move_step`'s own turn moved the body the
+/// figures keep the arrival's angle, take `Guy::move:55`'s unsettled arm
+/// and walk. Row 58's Trebuchet `1/250` (TI 266) on 7026: its three crew
+/// print `des_angle` −1741029376 and `stopped` 0, theirs'.
+#[test]
+fn a_body_turned_this_frame_leaves_its_trackless_crew_owed_the_arrival_s_angle() {
+    // `(turned, the crew's stopped, the printed des_angle)`.
+    let run = |turned: bool| {
+        let mut sim = skirmish(0);
+        let start = Pos::new(4000, 400);
+        let mut u = Unit::new(0, 0, start, 100);
+        // No track for piece 2: the figure is trackless crew.
+        u.guys = vec![
+            crate::units::anim::Guy::fresh(1),
+            crate::units::anim::Guy::fresh(2),
+        ];
+        let unit = sim.add_unit(u);
+        make_mobile(&mut sim, unit, movement::Angle::EAST);
+        // At the type's rate, so the standing turn stops short.
+        sim.units[unit].movement.turning.instant_from_stop = false;
+        sim.seat_guys(unit);
+        assert!(sim.units[unit].guys[1].follow.is_none(), "trackless crew");
+        sim.units[unit].guys[1].stopped = false;
+        if turned {
+            // `move_step`'s `do_turn` moved the body (`guy_flags | 2`).
+            sim.units[unit].movement.facing = movement::Angle::NORTH;
+        }
+        // The arrival's `set_angle(mo->angle)`, after that turn.
+        sim.unit_set_angle(unit, movement::Angle::WEST);
+        sim.process_movement(unit);
+        sim.frame += 1;
+        let printed = sim.guy_record_bytes(unit, 1);
+        let at = 0x64 - 0x8;
+        let des = i32::from_le_bytes(printed[at..at + 4].try_into().unwrap());
+        (
+            sim.units[unit].guys[1].stopped,
+            des,
+            sim.units[unit].movement.facing.0,
+        )
+    };
+    let (stopped, des, facing) = run(true);
+    assert_eq!(facing, movement::Angle::NORTH.0, "a turned body stands");
+    assert!(!stopped, "the crew takes the unsettled arm and walks");
+    assert_eq!(
+        des,
+        movement::Angle::WEST.0,
+        "the crew prints the arrival's angle"
+    );
+    // And without the turn guy 0's own `do_turn` closes the pair on the
+    // facing it turns to, and the crew stands.
+    let (stopped, des, facing) = run(false);
+    assert_ne!(facing, movement::Angle::WEST.0, "a half turn takes more");
+    assert!(stopped, "a closed pair stands");
+    assert_eq!(des, facing, "the crew prints its angle");
+}
+
 /// **A tracked crew figure steps on its unit's order speed** (item 1461,
 /// `docs/MOVEMENT.md`, "The crew's speed"). `Guy::move`'s tracked branch
 /// asks `GuyData::get_speed@005de410`, which is the unit's own

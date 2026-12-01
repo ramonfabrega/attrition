@@ -909,6 +909,20 @@ part between a push, which rewrites guy 0's `des`, and the pushed unit's
 next `Guy::process`. There the crew stands on its destination and guy 0
 does not (`docs/COLLISION.md` §16.2).
 
+**Nor is its settle test** (item 4929, `docs/RECGAME.md` §17.2). Its
+`des_angle` (`+0x64`) is its own: `Guy::set_angle@005d9010`'s crew loop
+writes it from every `Unit::set_angle` and leaves its angle, and only guy
+0's `Guy::set_new_location` (`005d86f0`, from guy 0's `+0x18`) or
+`do_turn` (`:37`) closes the pair again. A step's `do_turn` closes it in
+`move_step`. An arrival's `set_angle(mo->angle)` after that turn opens it,
+and guy 0's standing `Guy::move` cannot close it that frame: `guy_flags & 2`
+keeps it from `turn_towards`. So the crew takes `Guy::move:55`'s unsettled
+arm and walks. `crates/sim` keeps the open pair as `Movement::crew_des`, a
+frame stamp, and the guys line prints the heading for it. Row 58's
+Trebuchet `1/250` (TI 266) on 7026 is diff-backed. **Not established**: an
+open pair carried past its frame. The stamp is read on its own frame only,
+and no capture has shown guy 0 leave the pair open across a frame.
+
 **The idle body's turn.** Standing on its destination and not turned since
 its last `Guy::process` (`guy_flags & 2`, which every `do_turn` that moves
 the angle sets — the unit step's, or a push by another unit — and which

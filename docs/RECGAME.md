@@ -2826,8 +2826,8 @@ site disbanded on 4177, and by 4594 a new building of player 1 holds number 2040
 `a_building_that_takes_a_dead_target_s_number_is_the_army_s_target`. Every line now agrees past 6800. **First
 parting 6808: builds**, ours 2312098299 against 435802624. Reach 72 % → 75 %, inside 6,001 85 % → 88 %.
 
-**Items 4924, 4927**: `UnitData::attack`'s Obsidian archer term (player 1, 6807) is built. 6808 → 7026: units and
-guys (`docs/journal/2026-12-01-item-4927.md`).
+**Items 4924–4937**: Obsidian, 6808 → 7026; a crew's angle (`1/250`), 7026 → 8008; a mine cap (`1/2067`),
+8008 → 8435; a door's nocoll spot (`2/212`, ORDERS §5.7), 8435 → 8963.
 
 ### 17.3 Row 78
 
@@ -2886,7 +2886,54 @@ left the figure's point at its height; `launch::bay` now answers that rule rathe
 
 Row 98's first parting 3052 → 3170 (ammo); units 3106 → 5045, builds and leaders → 6558, guys → 5045, deaths stands
 on 3522. Row 78: builds, ammo and leaders whole; with 4922's pivot, **row 78 is whole**, 12 of 12 lines. **Row 98's next
-word**: ammo range 4, record 2 on 3170, `launch_x` ours 20749 against 20748; `angle` and `dx` follow. Not read.
+word**: ammo range 4, record 2 on 3170, `launch_x` ours 20749 against 20748; `angle` and `dx` follow.
+
+**Item 4930: the 3170 round is the Fighter's left gun, and its row was a fit of eleven headings.** Record 2 is `2/103`'s
+node-0 round of piece 239 (`FIGHTER`, `CHAR_ATTACK2` at frame 1, fired on 3169) from the figure's (20669, 16156) at the
+whole degree 134. Item 853's `GUNS` row (−74266, 39505) sums `x` to 80.006 and truncates to 80, while the original's
+`get_position` gives 79.9985 at its 314, so 79. No step of the arithmetic parts: the row lay outside the region that
+holds every heading. run1579's `init_position` sweeps of 239's two nodes at frames 1 and 11 are one point per node, and
+`fit_bay.py` fits them on 361 of 361 headings: node 0 (−74245, 39501), node 1 (73441, 39521), regions of 479 and 525
+points. The old rows held 349 and 337 of 361. They are piece 1999's rows (4651's sweep), to the unit.
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | ammo 2, 3170 | `launch_x`, `angle`, `dx` | 20749, 1609760768, 1125575783 | 20748, 1609367552, 1125583000 | as theirs |
+
+Ammo 3170 → 7846, agreeing 7,859 → 8,004; row 98's first parting 3170 → 3522 (deaths, standing). Not read.
+
+**Item 4935: a lethal turn re-lays the crew about guy 0.** Deaths records 34 to 36 on 3522 are The Monarch `2/0`
+(unit record 304, a patriot, `CREW_SIZE` 2), born and struck down inside frame 3521 by a direct blow (dtype 3,
+hp −549). Guy 0's record agrees. The two crew records' `x`, `y` lie at the seat's offsets on ours, turned about 120°
+from theirs. `Object::take_damage@00652020:364`–`:438`, reached only on a lethal blow, calls `Guy::set_angle(guy,
+angle, 1)` on each figure, guy 0 first. `Guy::set_angle@005d9010`'s loop runs on `guy_num` (`+0xa2`) 0 alone and
+puts each crew guy (`squad_size` `+0x304` to `guy_num` `+0xe8`) on guy 0's `x`/`y` plus its `track_dx`/`track_dy`
+turned by the new angle, clamped where a track is non-zero, through `set_new_location(·, 1)`. Ours turned the angles
+only. `Sim::relay_crew_on_turn` re-lays them before `CasualtyPose::apply`, reading `z` at the new point. A trackless
+crew figure goes to guy 0's point; no record on file has tested that arm.
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | deaths 35, 3522 | `x`, `y` | 3047, 31855 | 3313, 31892 | as theirs |
+| 98 | deaths 36, 3522 | `x`, `y` | 3165, 31644 | 3074, 31901 | as theirs |
+
+Deaths 3522 → 7907, agreeing 7,257 → 7,913. Row 98's first parting moves 3522 → 5045 (guys and units). Not read.
+
+**Item 4938: a tile's height follows its surface.** Units and guys record 124 on 5045 are the desert Fighter `1/319`
+(type 291, piece 241), flying home. Both sides level off at `z` 1267 on 5037. Ours climbs again on 5045, while theirs
+holds to 5048. The cruise redraws agree (the original's trace on 5036 and 5044 values 43100 and 122, giving 1400 and
+1600). What parts is `pitch_aircraft`'s ground `0x240` ahead on 5044. That is tile (115, 82), whose mask is `0x0510`:
+a road, not ocean, with corners −42.03 and −49.92. `find_tcoord_z@008544a0` asks the surface on every call and gives
+−45 there. Ours' `World::tile_z` table kept an ocean's 0, because it was refilled only when a corner moved, never when
+the surface did. `World::surface_written` now re-takes the height on any mask write that moves a tile into or out of
+ocean. When (115, 82) left ocean has not been read (parked 4938a).
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | units / guys 124, 5045 | `z`, `last_z`, `pitch` | 1269, 1267, `0x40000000` | 1267, 1265, `0x80000000` | as theirs |
+
+Units 5045 → 7468 (agreeing 7,422 → 7,808) and guys 5045 → 7840 (7,454 → 7,840). Row 98's first parting moves
+5045 → 6558 (builds and leaders). Not read.
 
 ## 17.5 Row 138 (the eighth)
 

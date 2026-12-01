@@ -7814,6 +7814,9 @@ bearing, not the wound, and the flank is 57 plus a height point (§46.5). That l
 
 ### 42.5 What is not established
 
+- **A trackless crew figure's point under a lethal turn** (item 4935, parked 4935a; `docs/RECGAME.md` §17.4):
+  `Guy::set_angle@005d9010`'s crew loop puts it on guy 0's `x`/`y`, which ours now takes; no record on file
+  parts that from the unit's `pos`, which ours took before.
 - ~~**Where a rolled shot comes down.** The arc is
   `v1z × t + sz + GRAV_Z × t² / 2` in IEEE singles, `v1z` itself a float
   the `AMMO` record prints (`18.134823` for `0/8`'s), and

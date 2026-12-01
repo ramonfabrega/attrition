@@ -2374,6 +2374,15 @@ impl Sim {
         // fourteen other lobbies' floors).
         let guy0 = unit.movement.body.pos;
         self.crew_des(u, guy0, step.facing, false);
+        // The same `Guy::set_angle` closes every trackless crew figure's
+        // pair on the new facing, and `do_turn` recurses into each of them
+        // with it ([`crate::Movement::crew_des`]): the heading
+        // `Unit::set_angle` told them above is spent. Only an arrival's
+        // `set_angle(mo->angle)` after this opens it again (item 4929,
+        // `docs/RECGAME.md` §17.2): row 58's caravan `2/59` (TI 60,
+        // `CARADUTCH`) on 2210 stands its crew on the step's facing,
+        // theirs', and an open pair walked it.
+        self.units[u].movement.crew_des = None;
 
         // **And there the frame ends** (`docs/COLLISION.md` §8.8). Both
         // turn-in-place arms are `call Guy::do_turn(…, 0, 1); mov eax,1;

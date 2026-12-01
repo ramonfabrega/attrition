@@ -810,9 +810,19 @@ test, rounds to slots, adds the French term, and pays
 bites only when a list re-finds short under a full chain. Ours caps the
 Woodcutter in `Sim::site_of`. *Diff-backed*: run1848's 7176
 (`docs/RECGAME.md` §14.3), who=1's camp 2059 with four arrived gatherers on
-three slots, timber `income` 5120 in ours against 4960. The mine arm caps
-the same way (`:830`–`:846`) but is left uncapped here: `mine_slots`
-carries no `german_miners`, `taj_farms` or `kremlin_farms`.
+three slots, timber `income` 5120 in ours against 4960.
+
+**A mine pays at most its live slots too** (item 4933). The mine arm sets
+the count to the range's or the cliff's `gather_size` over the building's own
+list, adds `german_miners`, `taj_farms` and `kremlin_farms` to a non-zero
+count (`:803`–`:822`), and pays `min(max(count, 0), gatherers) ×
+per_gatherer` (`:829`–`:846`, `:858`); the Inca wealth per miner takes the
+same capped count (`:854`). Ours caps the Mine beside the Woodcutter in
+`Sim::site_of`. *Diff-backed*: run1919's 8008 (`docs/RECGAME.md` §17.2),
+who=1's Mine `1/2067` with five arrived miners as its slots fall 5 → 4
+(`gather_max` 4 on both sides), `encrypt`'s `resources[4]` (metal) 6720 in
+ours against 6560. The three terms are not carried; they are the same count
+`gather_max` takes, so ours never admits a chain past them either.
 
 Where the per-gatherer rate comes from depends on which of four branches the
 building takes, and **only three of them are the land-independent constant this
@@ -1712,7 +1722,7 @@ far as anything read goes they are as dead as `calc_support`.
 
 - **A land unit leaving an Oil Platform** (item 4817, parked 4817a): `Unit::come_out@00617c10`'s `617e35` arm gives it a Transport Barge, whose own exit raises the owner's `0x2000000`; `SimComeOut` models no barge and answers `host_is(0x1a6)` no for a land unit, so neither the barge nor that raise is built. The University and a ship's exit from a platform raise (`617f0e`..`6180ea`).
 
-- **The mine's slot cap** (item 4615): `calc_gather`'s mine arm pays `min(max(slots, 0), gatherers)`, the Inca wealth on the capped count; ours pays every arrived miner, since `mine_slots` lacks the nation and wonder terms the cap would need. No capture has a mine with more arrived miners than its range's size.
+- ~~**The mine's slot cap** (item 4615): `calc_gather`'s mine arm pays `min(max(slots, 0), gatherers)`, the Inca wealth on the capped count; ours pays every arrived miner, since `mine_slots` lacks the nation and wonder terms the cap would need. No capture has a mine with more arrived miners than its range's size.~~ Built by item 4933 (run1919's 8008, "What a city gives"). Still open: the mine arm's `german_miners`, `taj_farms` and `kremlin_farms`, which neither the cap nor `gather_max` carries.
 
 - ~~**How many gatherers a building has, and how many it may have.**~~ **The
   slot count is read and implemented, 2026-08-24** — `crates/sim/src/economy/gather.rs`,
