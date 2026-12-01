@@ -1,10 +1,11 @@
-# Every rondata release test's CPU alone, 2026-12-01, tools/suite_timings.py (tree b0958b85).
+# Every rondata release test's CPU alone, 2026-12-01, tools/suite_timings.py (tree 1cdd5df4).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 9,052 CPU-seconds and 187.21e12 instructions over 2856 tests; the host's load 16.2 at the start and 3.7 at the end.
+# Sum 9,341 CPU-seconds and 194.21e12 instructions over 2868 tests; the host's load 3.5 at the start and 2.9 at the end.
 678.60	11859.81	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 340.78	6474.38	free::ages::the_draw_list_across_the_ages_resolves
 286.74	7737.45	diff::recording_orders::tests::the_orders_recordings_score_as_pinned
 211.18	4446.25	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
+210.23	5060.29	diff::held_out::tests::the_ninth_held_out_games_score_as_pinned
 208.59	5170.02	diff::held_out::tests::the_eighth_held_out_games_score_as_pinned
 199.37	4888.75	diff::held_out::tests::the_held_out_games_score_as_pinned
 189.74	4639.69	diff::held_out::tests::the_sixth_held_out_games_score_as_pinned
@@ -33,6 +34,7 @@
 24.63	603.25	diff::sample::tests::the_sample_s_ranges_to_6400_name_each_first_parting
 21.76	463.57	diff::start_walk::the_lobby_walked_from_the_built_start
 20.45	398.95	mapgen::tests::great_sahara_s_heights_are_the_start_dump_s_grid
+19.90	462.88	diff::held_out::tests::row_58_s_garrisoned_siege_paints_its_disc_as_it_dies_inside_on_9916
 19.80	376.73	diff::battery::battery_floors_hold
 19.23	271.89	mapgen::tests::east_indies_s_resources_are_the_traced_stream_and_7927
 19.01	449.25	diff::sample::tests::the_sample_s_ranges_to_5350_name_each_first_parting
@@ -40,6 +42,7 @@
 18.57	271.09	mapgen::tests::east_indies_s_values_are_the_traced_stream_and_7937_and_7945
 18.08	269.11	mapgen::tests::great_lakes_s_group_tail_is_the_traced_stream_and_7861_to_7870
 17.79	270.47	mapgen::tests::east_indies_s_place_all_is_the_traced_stream_and_7859
+14.93	360.44	diff::held_out::tests::row_58_s_capital_keeps_an_attacker_whose_head_is_no_move_on_8963
 14.61	348.85	diff::sample::tests::the_sample_s_ranges_to_4130_name_each_first_parting
 14.36	289.66	diff::sample::tests::the_sample_walks_to_its_word
 13.90	307.68	diff::harness::checkpoint::tests::run69_single_reseat_interventions_follow_the_remaining_capture
@@ -52,6 +55,7 @@
 13.21	155.83	diff::russian_modern_pair::russian_modern_pair_s_road_search_on_4207_holds_node_for_node
 13.05	208.37	mapgen::tests::great_lakes_s_place_all_is_the_traced_stream_and_7859
 12.83	204.37	mapgen::tests::great_sahara_s_resources_are_the_traced_stream_and_7927
+12.70	317.90	diff::held_out::tests::row_58_s_trebuchet_walks_to_a_door_spot_that_ignores_the_units_on_8435
 12.59	203.80	mapgen::tests::great_sahara_s_place_all_is_the_traced_stream_and_7859
 12.44	200.88	mapgen::tests::great_sahara_s_terrain_init_without_heights_is_734_to_5012
 12.41	252.87	diff::held_out::tests::row_93_s_kremlin_spy_gives_its_population_back_on_its_close_on_run1799_s_ranges
@@ -120,6 +124,7 @@
 11.06	199.95	mapgen::tests::colonial_powers_s_rivers_are_5012_to_5118
 11.05	208.10	mapgen::tests::nile_delta_s_troughs_are_894_and_the_start_dump_s_grid
 11.05	200.07	mapgen::tests::sea_power_s_rivers_are_5012_to_5118
+11.02	279.12	diff::held_out::tests::row_58_s_mine_pays_its_four_slots_under_five_miners_on_8008
 11.01	200.96	mapgen::tests::new_world_s_terrain_init_without_heights_is_734_to_5012
 11.00	194.87	mapgen::tests::amazon_basin_s_resources_are_7877_to_7927
 10.99	199.94	mapgen::tests::nile_delta_s_resources_are_7877_to_7927
@@ -189,7 +194,9 @@
 8.88	184.97	diff::dutch_word::run917_dutch_closing_state
 8.86	184.69	diff::dutch_word::dutch_word_first_parting
 8.78	180.91	diff::dutch_word::run963c_s_word_frame_is_widened_whole
+8.63	224.04	diff::held_out::tests::row_58_s_trebuchet_crew_keeps_the_arrival_s_angle_on_7026
 8.60	149.87	diff::greek_classical_pair::greek_classical_pair_first_parting
+8.25	215.32	diff::held_out::tests::row_58_s_archers_take_obsidian_on_6807
 8.21	171.91	diff::aztec_ancient_pair::aztec_ancient_pair_run1266d_s_closing_frame_is_widened_whole
 8.12	98.59	diff::spanish_lakes_word::run1008b_s_road_search_on_8384_holds_node_for_node
 8.00	152.44	diff::greek_classical_pair::run1196_greek_classical_pair_closing_state
@@ -874,6 +881,7 @@
 1.97	40.07	diff::roman_medieval_pair::roman_medieval_pair_run1277_s_word_frame_is_widened_whole
 1.97	42.64	diff::held_out::tests::row_28_s_bazookas_drop_their_chase_of_a_citizen_on_run1813_s_ranges
 1.97	42.87	diff::held_out::tests::row_133_s_army_is_not_hurried_by_citizens_on_run1797
+1.97	41.72	diff::held_out::tests::the_ninth_held_out_eight_are_the_rows_the_rule_names_seated_and_kinded
 1.96	39.29	diff::audit::persian_medieval_pair_corrections_change_nothing
 1.96	40.92	diff::french_classical_pair::french_classical_pair_run1262_s_closing_state
 1.96	39.63	diff::audit::french_enlightenment_pair_corrections_change_nothing
@@ -1025,6 +1033,7 @@
 1.76	32.10	diff::harness::tests::run143_s_word_frame_is_widened_whole
 1.76	32.09	diff::japanese_modern_pair::japanese_modern_pair_run1403b_s_word_frame_is_widened_whole
 1.76	36.66	free::tests::the_free_run_s_scenes_are_the_harness_s
+1.76	39.06	diff::held_out::tests::row_78_s_culverin_mahout_aims_from_its_node_on_3891
 1.75	37.57	diff::american_modern_pair::american_modern_pair_run1151c_s_heal_clock_agrees
 1.75	35.60	diff::korean_word::korean_word_first_parting
 1.75	34.71	diff::spanish_east_word::run993_s_word_frame_is_widened_whole
@@ -2386,6 +2395,7 @@
 0.03	0.52	diff::held_out::tests::the_sixth_s_files_carry_the_declared_seats_team_and_orders
 0.03	0.53	diff::held_out::tests::the_seventh_s_files_carry_the_declared_seats_team_and_orders
 0.03	0.53	diff::held_out::tests::the_eighth_s_files_carry_the_declared_seats_team_and_orders
+0.03	0.53	diff::held_out::tests::the_ninth_s_files_carry_the_declared_seats_team_and_orders
 0.02	0.48	artdata::tests::a_release_keeps_its_node_and_its_ammo_s_damage
 0.02	0.17	diff::floors::tests::a_golden_widening_s_window_reaches_its_trace_s_end
 0.02	0.44	diff::german_industrial_moderate_pair::german_industrial_moderate_pair_s_computer_fields_the_german_machine_gun
@@ -2857,3 +2867,5 @@
 0.00	0.10	diff::mesa_game::tests::the_mesa_file_is_row_115_s_reclosed_on_24000
 0.00	0.03	diff::mesa_game::tests::the_mesa_game_is_the_draws_battery_s_ninth_and_row_115_s_lobby
 0.00	0.03	diff::sample::tests::the_mesa_game_folds_off_its_pin
+0.00	0.03	diff::held_out::tests::the_ninth_held_out_line_reads_as_pinned
+0.00	0.03	diff::held_out::tests::the_ninth_s_files_are_minted

@@ -546,7 +546,10 @@ next. **The count is of builds** (DECISIONS 157 §3): a landing that ends at
 its first act under entry 134 §9 and names a term with both sides' values
 is not one of the two, the item after it builds before it reads, and three
 landings running with no build end the line (row 93's line was ended on a
-reading and a packet, its one-term build never begun). **On the sample the number is the `Parity:` line**, its lowest
+reading and a packet, its one-term build never begun). **A measure an item
+carries beside its build, left unbegun by two landings, is minted as an item
+of its own** (DECISIONS 169 §6: the kinds measure rode items 4923 and 4932
+and each ended on its context at its last take). **On the sample the number is the `Parity:` line**, its lowest
 first parting or its draw word: a landing that moves some other line's
 first parting and neither of those counts toward the two (DECISIONS 148
 §5: four landings left the score on units 4248), **and the count of games
@@ -580,9 +583,12 @@ five before stop on 6,000, its human scripted (DECISIONS 152 §4: the
 sample parts past the end of every held-out game; Ramon, 2026-11-22);
 the seventh (rows 8 to 148) when the sixth reads 4 of 8 (DECISIONS 153
 §6), its human ordering through the game (154 §7; item 4600); the
-eighth (rows 18 to 158) when the seventh reads 4 of 8 (DECISIONS 155 §2). **A battery past its trigger has its
+eighth (rows 18 to 158) when the seventh reads 4 of 8 (DECISIONS 155 §2); the ninth (rows 6 to 146) when the
+eighth does (168 §4); the tenth (rows 16 to 156, to 24,000) when the ninth does (169 §4). **A battery past its trigger has its
 successor's item in the queue, and a guard holds it there** (`a_battery_past_its_trigger_has_its_successor_in_the_queue`,
-DECISIONS 166 §4: the seventh read 4 of 8 or more at eight passes from 2026-11-25 and the eighth was neither taken nor refused). **A set that reads whole is read by its next battery as found** (DECISIONS 167 §2: the fifth, sixth and seventh each came 1 of 8 whole on the first score, so a whole set says nothing of the game after it). **The seats go by states short of the end** (DECISIONS 163 §2; by first parting before it, 153 §2): a game one
+DECISIONS 166 §4: the seventh read 4 of 8 or more at eight passes from 2026-11-25 and the eighth was neither taken nor refused),
+**and a pass that finds the newest battery one row from its trigger books that item itself** (169 §4: the guard turns
+red inside a tranche, where no pass stands to say what the next battery changes). **A set that reads whole is read by its next battery as found** (DECISIONS 167 §2: the fifth, sixth and seventh each came 1 of 8 whole on the first score, so a whole set says nothing of the game after it). **The seats go by states short of the end** (DECISIONS 163 §2; by first parting before it, 153 §2): a game one
 line or one field from whole first, then the game with the fewest states
 between its first parting and its last state, the sample outside the order and seated by a pass (on the chain's seat
 to 2026-11-29; DECISIONS 164 §2 gave that seat to a third row and the sample the first seat a row frees). **A pass
@@ -748,7 +754,11 @@ the tree is removed, DECISIONS 151 §7).
    leaf the seam walk had named on its first parting), one game at a time behind the
    compressor, each waited on and filed (DECISIONS 160 §4: the game lane
    stands idle through a pass, and a row that opened on its take cost a
-   lane a quarter of an hour of game before its first reading), **with
+   lane a quarter of an hour of game before its first reading; **rows that
+   part on one state and one set of lines take one take between them, the
+   shortest game's first**, 169 §3: the ninth's rows 26, 86 and 106 parted
+   on 1803, and the pass took the two the original ends by 3,884 and left
+   the one that runs to 11,172), **with
    the lines whole beside each first parting** (DECISIONS
    157 §2) **and the states each line agrees on** (164 §2: a first
    parting that is one leaf, its line agreeing again for thousands of
@@ -757,7 +767,10 @@ the tree is removed, DECISIONS 151 §7).
    leaves on disk had no item) — **and each battery's reach read off its
    line**, the states its games run before their first parting, which
    read 27, 53 and 88 % on three batteries as found (DECISIONS 147 §2,
-   148 §2). **The leaves are then read against each other, and against
+   148 §2), **and its games whole as found by the age each lobby starts
+   in** (`as_found_reads_by_start_age`; 169 §2: over the eighth and the
+   ninth the first-age starts came 5 of 9 whole and the later-age starts
+   0 of 7, and two records had read the two as one count). **The leaves are then read against each other, and against
    the table a fix would add a row to** (DECISIONS 152 §2, §3): two rows
    that name the same fields take one seat, and a leaf whose fix is a
    table row is booked as every row the games on disk ask of that table

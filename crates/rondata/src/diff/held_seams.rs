@@ -240,6 +240,12 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// parting. The keys are item 4925's (`docs/RECGAME.md` §17.4).
 /// **None after item 4925**: piece 241's two guns, piece 214's five bays
 /// and node −1 as `init_position`'s zero entry, 1,805 rounds → 0.
+/// **The ninth as the pass of 2026-12-01, second, first ran it**
+/// (DECISIONS 169 §3), on `1cdd5df4e`'s rules: item 4932 added its walk
+/// with an empty row, and no gate builds this file's feature. Rows 26, 66
+/// and 86 fire 20, 35 and 681 such rounds, row 26's first on 1684, the
+/// state its ammo line first parts on, row 66's from 4385 and row 86's
+/// from 4124. The keys are item 4946's (`docs/RECGAME.md` §18.1).
 const FALLBACK: [(&str, &[(usize, u64)]); 9] = [
     ("first", &[]),
     ("second", &[]),
@@ -249,7 +255,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 9] = [
     ("sixth", &[]),
     ("seventh", &[]),
     ("eighth", &[]),
-    ("ninth", &[]),
+    ("ninth", &[(26, 20), (66, 35), (86, 681)]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {

@@ -3024,6 +3024,38 @@ original's own end. Rows 26, 86 and 106 all part on units, groups and guys on 18
 order frame 1800 (a round every 600): rows 86 and 106 first there, row 26 after its ammo on 1684. That is a supposition about a
 shared cause, not a reading.
 
+## 18.1 Row 66, and the table rows the ninth asks for
+
+Item 4946; DECISIONS 169 §3. The pass's seam walk on `1cdd5df4e` (`pass-1201b/seam-table.txt`):
+`sim::data::pivot::offset_at_unpinned` is first entered on row 66's first parting, 4326, 148 times, and
+`sim::data::launch::fallback` on row 26's, 1684, 20 rounds; row 66 fires 35 such rounds from 4385, where its ammo
+line parts, and row 86 fires 681 from 4124. No whole row enters either. **The keys** (a print at the two hooks on
+the ninth's walk, reverted; `pass-1201b/probe-ninth.log`): pivot piece 1900 node 4, 148 entries; gpiece 1900 anim 10
+start 12 (3 rounds), anim 11 start 12 (11), anim 12 start 13 (14) and anim 13 start 18 (7), node 0, row 66's; gpiece
+247 anim 12, start 4 node 1 (10) and start 9 node 0 (9), and gpiece 209 anim 12 start 23 node 0 (1), row 26's;
+gpiece 288 anim 12, start 1 node 1 (356) and start 4 node 2 (325), row 86's. They are item 4946's. Row 66 reads six lines whole, units and guys agreeing on 4,374 of 5,082 states. A
+landing on row 66 writes under this heading.
+
+## 18.2 Row 46
+
+Item 4948. Six lines whole; groups part on 11413 and agree on 11,978 of 12,001 states, units and guys part on 11980,
+ammo and world on 11981, builds on 12000. A landing on row 46 writes under this heading.
+
+## 18.3 Rows 106, 26 and 86: 1803
+
+Item 4949; DECISIONS 169 §3; run1945. Round 3's package on 1802 is the `attacked` kind, unit `0` onto slot 1's unit
+`0`. Unit `0` is Elite Special Forces (TI 77) on rows 26 and 106 and a Commando (73) on row 86, and these three rows
+part on 1803 on units, groups and guys. The ninth's four rows whose unit `0` is a Scout pass 1803, and so did the
+eighth's row 98, Special Forces (75) onto a Scout. **Row 106's ranges** (run1945, to the original's end on 3,330;
+`pass-1201b/print-row106-ranges.txt`): 18 ranges differ on 1803, sixteen of them `0/0`'s. Theirs holds no order on
+1803 (`orders.count` 0, `path.length` 0), `dest_angle` 1937965056, `orders_x`, `orders_y` (14424, 30168) and
+`unit_masks` 4110; ours holds one order and a path of three, `dest_angle` 0, (9624, 12696) and 4104. The target `1/0`
+reads `unit_masks` 8650760 in ours against 8650764 and `guy_flags` 16 against 48, and groups record 3's `order_num`
+1 against 2. What the original's attack order does there is not read. Row 26's ammo on 1684 is §18.1's. A landing on
+these rows writes under this heading.
+
+## 18.4 Row 126
+
 **Row 126 whole** (item 4942; run1944, the units line's ranges to 12,000). The one range parted on 9328 is the
 Citizen `1/13`'s (TI 50) unit `z`, ours 94 against theirs 102, standing still on its `BUILD` of `1/2019`; its
 figure's `z` agrees. Ours held 94 since a terraform it stood beside without being on any walked cell's chain

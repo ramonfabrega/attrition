@@ -2490,6 +2490,23 @@ pub(crate) mod tests {
                 b.label
             );
         }
+        // The second key (the pass of 2026-12-01, second, DECISIONS 169
+        // §10): a row found parted and whole now was mended, whatever its
+        // leaf's test is called and wherever it stands. Item 4942 made the
+        // ninth's row 126 whole off run1944 with its test in the sim's
+        // harness, and `Parity:` read 71 of 72 for two landings.
+        for b in all {
+            let mended = b.scores.iter().flatten().any(|p| {
+                let f = &p.found;
+                !(f.first.is_empty() && f.agreed == [f.states; 12]) && whole_now(p)
+            });
+            assert!(
+                !mended || SPENT.iter().any(|s| s.label == b.label),
+                "`{}` holds a row found parted and whole now, so it is spent (entry 150 §1): \
+                 add it to SPENT and write the `Parity:` line",
+                b.label
+            );
+        }
     }
 
     /// **Row 23's setup claims oil under the colonized limit** (item 4534,
@@ -17072,6 +17089,71 @@ pub(crate) mod tests {
             owed.unwrap_or("")
         );
     }
+
+    /// Games whole as found, of the games taken, by the age a lobby starts
+    /// in: `[first age, a later age]`, each `(whole, taken)`. The key is
+    /// the `GAMEINFO` block's `STARTING_TECHNOLOGY`, 0 on a first-age start.
+    fn as_found_by_start_age(batteries: &[&Battery]) -> [(usize, usize); 2] {
+        let mut out = [(0, 0); 2];
+        for b in batteries {
+            for (row, pin) in b.table.iter().zip(b.scores.iter()) {
+                let Some(pin) = pin else { continue };
+                assert!(
+                    row.info.contains("STARTING_TECHNOLOGY "),
+                    "row {} names no start age",
+                    row.row
+                );
+                let late = usize::from(!row.info.contains("STARTING_TECHNOLOGY 0;"));
+                let f = &pin.found;
+                out[late].1 += 1;
+                out[late].0 += usize::from(f.first.is_empty() && f.agreed == [f.states; 12]);
+            }
+        }
+        out
+    }
+
+    /// **The kinded batteries as found, by the age each lobby starts in**
+    /// (the pass of 2026-12-01, second; DECISIONS 169 §2): the eighth and
+    /// every battery after it, which share one human. First-age starts 5
+    /// of 9 whole (rows 18, 118 and 158; 6 and 146), later-age starts 0 of
+    /// 7 (rows 58, 78 and 98; 26, 66, 86 and 106, each parted by 4326).
+    /// Two records read the two as one count, 3 of 8 and 2 of 8. The found
+    /// column is never re-pinned, so this moves only when a battery is
+    /// taken, and the lane that pins that battery re-pins it.
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(5, 9), (0, 7)];
+
+    #[test]
+    fn as_found_reads_by_start_age() {
+        for b in BATTERIES {
+            let [first, later] = as_found_by_start_age(&[b]);
+            eprintln!(
+                "AS FOUND {}: first-age starts {} of {}, later-age starts {} of {}",
+                b.label, first.0, first.1, later.0, later.1
+            );
+        }
+        let kinded = &BATTERIES[7..];
+        assert_eq!(
+            kinded[0].label, EIGHTH.label,
+            "the kinded batteries begin at the eighth"
+        );
+        assert_eq!(
+            as_found_by_start_age(kinded),
+            AS_FOUND_BY_START_AGE,
+            "the kinded batteries' games whole as found, by start age, moved: a battery was \
+             taken; re-pin `AS_FOUND_BY_START_AGE` with its rows"
+        );
+        // A later-age row read as whole moves the second pair alone.
+        let bent = Battery {
+            table: &HELD_OUT_EIGHTH,
+            scores: &SCORES_NINTH,
+            ..EIGHTH
+        };
+        assert_ne!(
+            as_found_by_start_age(&[&bent]),
+            as_found_by_start_age(&[&NINTH]),
+            "the strata follow the table's own start ages"
+        );
+    }
 }
 
 /// **The eight, as declared** (item 4413, before any take): rows 0, 20, …,
@@ -19864,12 +19946,15 @@ pub(crate) const FIFTH: Battery = Battery {
 /// by the pass of 2026-11-22 seven landings late (DECISIONS 151 §2); the
 /// sixth since item 4575 read row 133's leaders off run1797; the seventh
 /// since item 4613 read row 28's units off run1813; the eighth since item
-/// 4917 read row 78's units off run1911. A
+/// 4917 read row 78's units off run1911; the ninth since item 4942 read
+/// row 126's units off run1944, added by the pass of 2026-12-01, second,
+/// two landings late (DECISIONS 169 §10: the leaf's test stands in the
+/// sim's harness, under no `row_126_s_` name). A
 /// battery declared and not yet spent stays off this list, and
 /// `a_battery_with_a_row_s_leaf_test_is_spent` says when one joins.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
-    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH,
+    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH,
 ];
 
 /// **The sixth eight, as declared** (item 4566, before any file): rows 13,
@@ -23442,7 +23527,28 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // The pass of 2026-12-01, second: a drift, ammo agreeing 3,636 -> 3,638 on the rules
+        // of `1cdd5df4e`, no first parting moved (`repin_held.py`; which landing's rule is not read).
+        moved: Some(Score {
+            states: 11173,
+            agreed: [
+                1803, 1827, 11173, 3638, 3870, 1803, 1803, 1958, 2176, 8193, 2364, 1804,
+            ],
+            first: &[
+                ("units", (1803, Some(3404073017), 476443457)),
+                ("builds", (1821, Some(1633634647), 1056393064)),
+                ("ammo", (3540, Some(1), 3526495441)),
+                ("deaths", (3870, Some(1), 1269829888)),
+                ("groups", (1803, Some(713044567), 3180278360)),
+                ("guys", (1803, Some(3315933095), 2161713014)),
+                ("leaders", (1958, Some(2713187110), 3808488335)),
+                ("cities", (2176, Some(944581387), 945498891)),
+                ("items", (2267, Some(3334871275), 3346405615)),
+                ("goods", (2064, Some(4236636584), 95482282)),
+                ("world", (1804, Some(818600486), 4158839706)),
+            ],
+            over: None,
+        }),
     }),
     // run1941
     // row 106, as found 2026-12-01: 1 line whole; units 1,803 of 3,331, first 1803; builds 1,934 of

@@ -43760,3 +43760,36 @@ Packets (under `~/ron-golden/<run>/map-14/`): run1935's 767,179,484 bytes, SHA-2
 `1acd488efe1dd7a5e3ae4b6c02bc5c980dd4249b4155a41b64e3d8e25036d91d`; run1936's 781,859,632 bytes,
 `85ce1ca1bb7dc61182bc616f16f90443421c5e48cd7416c12a02927989de86a6`. Photographs `run1935-3294.png` (`852dbaf6…`)
 and `run1936-3294.png` (`ea942682…`), each 3295's draw. Not filed; named, not held, in `packets.rs`.
+
+## run1945 — parity held out, ninth battery, row 106's file with every parted line's ranges, to the original's end 3,330 (2026-12-01, the pass, `steer`)
+
+`docs/RECGAME.md` §18.3; DECISIONS 169 §3. **What the disk could not answer**: run1941 holds sums only, rows 26, 86
+and 106 part on units, groups and guys on 1803, and the solve fits nothing on the units line of any of them
+(`docs/LOOP.md`, the pass's ninth act: rows that part on one state take one take between them, the shortest game's).
+The seam walk was read first and names no hook on 1803 for these rows. The take is run1941's line with the arguments
+its score printed: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh
+~/ron-golden/run1945 --recording ~/ron-golden/recordings/item4923-row106-12000.rcx --end-frame 12000
+--allow-early-end --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def
+RON_RANGES --tracer-def RNG_MASK=0xffbu --timeout 3600 --stall-seconds 120`, waited on with `waitrun.sh` in the
+background, behind the archives' compressor. `df -g ~` read 61 GB free before it, 58 after the game and 60 after
+filing.
+- **The run**: pool lane 1, launched 13:10:40 −05:00, exited 13:18:22, exit 0, `success`, no page fault, no
+  relaunch. 3,331 frames, `last_frame` 3330, ended early by the original, map 18, seed 12345 observed, tribes 4, 8
+  and 17; the recording is run1941's (`22b52e7e…`).
+- **The record**: `~/ron-golden/run1945/map-18/rontrace.ranges`, 3,111,157,548 bytes in 3 pieces, SHA-256
+  `8785e3cc8924ea18481b4a636740eadd60861f1aad121e76218dbc55ee3b9bd2`, 2.91 GiB on disk before filing and 0.26
+  after; `rontrace.log`, 160,481,536 bytes, SHA-256
+  `01738b67a33baf0b71729f20419d3551040c276e145717cf3825162668a0dde0`.
+- **Scored** (`score_recording … ~/ron-golden/run1945/map-18`, on `1cdd5df4e`'s rules): first differing state 1803
+  (units, groups, guys, world), every line's first parting as run1941's sums. Builds 1838, record 2001's `up` ours 0
+  against −1; goods 1911; leaders 1951; items 2080; cities 2158; ammo 2622; deaths 2757.
+- **Printed** (`print_ranges … 1801 1803`): 18 ranges differ, all on 1803, sixteen of them the human's unit `0/0`
+  (unit slot 33, type 77, Elite Special Forces), the unit round 3's `attacked` package orders onto slot 1's unit `0`
+  on 1802. Theirs holds no order (`orders.count` 0, `path.length` 0) at (9680, 15034) with `dest_angle` 1937965056,
+  `orders_x`, `orders_y` (14424, 30168) and `unit_masks` 4110; ours holds one order and a path of three at (9708,
+  15003), `dest_angle` 0, `orders_x`, `orders_y` (9624, 12696), `unit_masks` 4104. The target, `1/0` (unit slot 19,
+  type 77, at (14400, 30379)): `unit_masks` ours 8650760 against 8650764, `guy_flags` 16 against 48. Groups record
+  3's `order_num` 1 against 2; world record 1152, seven bytes.
+- Filed with `filerun.py run1945 heldout9-row106-ranges-12000` (linked).
+
+**What it holds**: no test reads it yet; item 4949 opens on it.

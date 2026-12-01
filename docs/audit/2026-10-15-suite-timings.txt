@@ -1,10 +1,11 @@
-# Every rondata release test timed alone, 2026-12-01, tools/suite_timings.py (tree b0958b85).
+# Every rondata release test timed alone, 2026-12-01, tools/suite_timings.py (tree 1cdd5df4).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 7,817 s over 2856 tests; --stale-only merged. Top 10 = 1801 s, top 30 = 2769, top 100 = 3489; 1199 tests under 1 s.
-# By module: held_out 1646 s / 225 tests, mapgen 687 s / 133 tests, sample 512 s / 52 tests, golden 363 s / 346 tests, audit 321 s / 124 tests.
+# Sum 8,107 s over 2868 tests; --stale-only merged. Top 10 = 1917 s, top 30 = 2958, top 100 = 3723; 1202 tests under 1 s.
+# By module: held_out 1936 s / 237 tests, mapgen 687 s / 133 tests, sample 512 s / 52 tests, golden 363 s / 346 tests, audit 321 s / 124 tests.
 287.17	diff::recording_orders::tests::the_orders_recordings_score_as_pinned
 216.02	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 211.47	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
+210.29	diff::held_out::tests::the_ninth_held_out_games_score_as_pinned
 208.63	diff::held_out::tests::the_eighth_held_out_games_score_as_pinned
 199.71	diff::held_out::tests::the_held_out_games_score_as_pinned
 189.79	diff::held_out::tests::the_sixth_held_out_games_score_as_pinned
@@ -33,10 +34,12 @@
 22.45	diff::battery::battery_floors_hold
 22.05	diff::start_walk::the_lobby_walked_from_the_built_start
 20.18	diff::sample::tests::the_sample_s_ranges_to_5350_name_each_first_parting
+19.91	diff::held_out::tests::row_58_s_garrisoned_siege_paints_its_disc_as_it_dies_inside_on_9916
 19.05	mapgen::tests::east_indies_s_heights_are_the_start_dump_s_grid
 19.01	mapgen::tests::east_indies_s_heights_at_894_are_the_start_dump_s_grid
 15.43	diff::sample::tests::the_sample_s_ranges_to_4130_name_each_first_parting
 15.41	diff::held_out::tests::row_93_s_dead_fort_keeps_its_region_s_count_on_run1799_s_ranges
+14.95	diff::held_out::tests::row_58_s_capital_keeps_an_attacker_whose_head_is_no_move_on_8963
 14.60	diff::greek_classical_pair::greek_classical_pair_run1214_s_word_frame_is_widened_whole
 14.43	diff::sample::tests::the_sample_walks_to_its_word
 14.19	diff::sample::tests::the_sample_s_ranges_from_10001_to_11500_name_each_first_parting
@@ -49,11 +52,13 @@
 13.05	diff::sample::tests::the_sample_s_ranges_to_4500_name_each_first_parting
 12.98	diff::greek_classical_pair::greek_classical_pair_the_long_s_stride_walks_back_from_7865
 12.73	diff::unit::tests::the_suspend_s_stamp_is_a_48_grid_manhattan_on_every_capture
+12.73	diff::held_out::tests::row_58_s_trebuchet_walks_to_a_door_spot_that_ignores_the_units_on_8435
 12.42	diff::held_out::tests::row_93_s_kremlin_spy_gives_its_population_back_on_its_close_on_run1799_s_ranges
 12.26	diff::audit::persian_classical_pair_corrections_change_nothing
 12.05	diff::held_out::tests::row_93_s_regrown_infantry_takes_the_captain_s_attrition_mark_on_run1799_s_ranges
 11.18	diff::held_out::tests::row_93_s_nation_state_costs_half_the_food_under_versailles_on_run1799_s_ranges
 11.16	diff::persian_classical_pair::persian_classical_pair_run1327b_s_closing_window_is_widened_whole
+11.03	diff::held_out::tests::row_58_s_mine_pays_its_four_slots_under_five_miners_on_8008
 10.77	diff::audit::dutch_word_corrections_change_nothing
 10.73	diff::held_out::tests::row_93_s_flak_dies_by_a_sniper_with_the_sabotage_s_death_on_run1799_s_ranges
 10.56	diff::held_out::tests::row_93_s_infantry_takes_the_number_a_regrown_figure_freed_on_run1799_s_ranges
@@ -73,8 +78,10 @@
 8.92	diff::dutch_word::run917_dutch_closing_state
 8.88	diff::dutch_word::dutch_word_first_parting
 8.80	mapgen::tests::great_lakes_s_troughs_are_894
+8.64	diff::held_out::tests::row_58_s_trebuchet_crew_keeps_the_arrival_s_angle_on_7026
 8.35	mapgen::tests::great_lakes_s_zero_draw_passes_are_the_traced_7835_to_7854
 8.31	diff::aztec_ancient_pair::aztec_ancient_pair_run1266d_s_closing_frame_is_widened_whole
+8.29	diff::held_out::tests::row_58_s_archers_take_obsidian_on_6807
 8.18	diff::spanish_lakes_word::run1008b_s_road_search_on_8384_holds_node_for_node
 8.12	mapgen::tests::find_all_relabels_every_start_grid
 8.05	mapgen::tests::east_indies_s_zero_draw_passes_are_the_traced_7835_to_7854
@@ -701,6 +708,7 @@
 2.47	diff::aztec_alltech_pair::run1147_aztec_alltech_pair_closing_state
 2.47	diff::build::tests::run39_s_build_queues_are_the_original_s_clock
 2.47	diff::held_out::tests::row_95_s_mlrs_bears_from_its_pivot_node_on_run1770_s_ranges
+2.46	diff::held_out::tests::the_ninth_held_out_eight_are_the_rows_the_rule_names_seated_and_kinded
 2.46	diff::held_out::tests::row_28_s_round_at_the_capital_on_run1820_s_ranges
 2.46	diff::maya_ancient_pair::maya_ancient_pair_first_parting
 2.46	diff::roman_modern_pair::roman_modern_pair_first_parting
@@ -1103,6 +1111,7 @@
 1.77	diff::american_word::run999b_s_word_frame_is_widened_whole
 1.77	diff::inca_sahara_word::run1011_s_word_frame_is_widened_whole
 1.77	diff::lakota_enlightenment_pair::lakota_enlightenment_pair_run1364_s_closing_state
+1.77	diff::held_out::tests::row_78_s_culverin_mahout_aims_from_its_node_on_3891
 1.76	writers::a_field_the_sim_writes_is_read_by_something
 1.76	diff::third::tests::run442_s_word_frame_is_widened_whole
 1.76	diff::golden::chapter_thirty_s_word_frame_is_widened_whole
@@ -2403,6 +2412,7 @@
 0.04	pdb::tests::the_constants_layout_reads_from_the_install_s_pdb
 0.04	diff::recording_orders::tests::the_orders_declaration_is_the_twenty_seven_step_4_played
 0.04	diff::held_out::tests::the_eighth_s_files_carry_the_declared_seats_team_and_orders
+0.04	diff::held_out::tests::the_ninth_s_files_carry_the_declared_seats_team_and_orders
 0.03	capture::archive::tests::excessive_expansion_is_bounded_and_wrong_logical_length_is_rejected
 0.03	ledger::tests::a_comparison_gated_on_both_sides_says_which_side_is_quiet
 0.03	diff::floors::tests::a_golden_widening_s_window_reaches_its_trace_s_end
@@ -2772,6 +2782,8 @@
 0.01	diff::sample::tests::the_mesa_game_folds_off_its_pin
 0.01	diff::held_out::tests::the_eighth_held_out_line_reads_as_pinned
 0.01	diff::mesa_game::tests::the_mesa_file_is_minted
+0.00	diff::held_out::tests::the_ninth_held_out_line_reads_as_pinned
+0.00	diff::held_out::tests::the_ninth_s_files_are_minted
 0.00	diff::held_out::tests::every_battery_has_its_seam_walk
 0.00	diff::mesa_game::tests::the_mesa_game_is_the_draws_battery_s_ninth_and_row_115_s_lobby
 0.00	diff::held_out::tests::the_eighth_s_files_are_minted

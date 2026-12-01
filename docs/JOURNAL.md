@@ -23366,3 +23366,58 @@ The window is better where it was booked and worse where nobody had
 looked. Selecting the Library lays thirty text boxes over everything.
 
 **DECISIONS 168.** `docs/audit/2026-12-01-fable-pass-eighth.md`.
+
+## 2026-12-01, second — the pass: two of eight, and the count that was two counts (Fable 5.2, steering)
+
+Twenty-three landings off the morning's pass, drained at the backstop at
+71 of 72 by the handoff's count. Rows 78 and 58 of the eighth came
+whole, row 58 in seven landings, each a rule of its own. The ninth was
+declared exactly as the eighth, taken, and came two of eight whole the
+first time it was scored.
+
+The handoff asked the pass to put two things to Ramon: what the battery
+after the ninth is, and what the headline is after parity. The record
+before last had told him how the number would be read: six of eight,
+the weight moves; three or fewer, parity keeps its seats. It came two,
+beside the eighth's three. They are the same test, so the number is
+five of sixteen.
+
+The pass looked at which five. Every one is a lobby that starts in the
+first age. Nine of the sixteen do, and five of those came whole; three
+of the other four part past frame 9,300. Seven start in a later age,
+and none came whole: each parts inside five minutes. So the count the
+last two records read as one number is two, and the difference between
+the eighth and the ninth is mostly that one residue drew five first-age
+lobbies and the other four. That is in a pinned measure now, so the
+tenth cannot be read without it.
+
+What it says is plainer than the count was. A game begun in the Ancient
+Age is close for thirteen minutes. The rules still wrong are the later
+ages', which such a game reaches after every test game has stopped.
+The tenth is booked as the same test at twice the length for that
+reason, and the entry before this one refused a longer battery on a
+disk figure that was every line's ranges; the sums alone are a sixteenth
+of it. Its shape is Ramon's until it is declared.
+
+Three of the ninth's open rows part on the same frame, three frames
+after the human orders an attack, in the three lobbies where the unit it
+orders can carry one out. The handoff wanted three takes. The seam walk
+was read first, as the last pass ruled after taking one it did not
+need, and it named two other rows' first partings outright: a launch
+row and a pivot node the tables have no row for. One short take then
+showed the third: theirs stops and marks its target, ours walks on.
+
+Two things had been left by a name. The ninth's first leaf was built two
+landings before the handoff, which spends the battery and folds it into
+the headline; the guard for that reads a test's name in one file, the
+test went elsewhere, and the headline read 71 of 72 where the rule
+reads 74 of 80. And the measure of which order kinds do anything rode
+two items and was begun by neither, each ending on its context at its
+last take. It is an item of its own.
+
+The window is the photographs now where a photograph exists: five
+Citizens and the Library, side by side at twice the size. What is left
+is what no photograph holds, a mixed group's plain box and a Market's
+four, and a raze button nobody had noticed was missing.
+
+**DECISIONS 169.** `docs/audit/2026-12-01-fable-pass-ninth.md`.

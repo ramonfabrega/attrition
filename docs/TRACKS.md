@@ -73,16 +73,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **save and replay** | a game saved as seed plus orders, replayable here and written back into the original's recorded-game container | a saved game replays to the same hash; the original replays one of ours | the diff suite; the original on the capture lane | **step 3 stands** (`Recording:`): every recording on disk round-trips, and the original plays our order-free file for 24,000 of 24,000 frames (4058, run1560) |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-11-27, are in their records under `docs/audit/` and in entries 152 to 161.
-
-**At the pass of 2026-11-28** (entry 162): **checksum** — parity 57 of 63, the fifth's rows 83 and 43, the seventh's row 108 and the
-sixth's row 13 whole (items 4784, 4571, 4616) and the fifth battery closed; the sample as it stood; parity held out 8, 8, 8, 8, 8, 5 and
-6 of 8 now; twenty row landings bought 15,891 states, 11,754 of them on four landings that built terms a reading had named on disk, and
-the six open games stand 30,267 states short; such an item seats ahead of the order (item 4716), a read named at one site is listed at
-every site (item 4797, row 93's five landings for 27 states), and row 48's Merchant seam is in reach (item 4794); nine second readings
-ratified, twenty code-changing rows open on a ledger; the packets' lines 960 of 1,053; **orders** — whole by its counters; **renderer**
-— the ring at 483 pieces (item 4781); **start** — every lobby starts from the install alone (item 4780); the client's seat takes the
-recording from the install alone, then a whole game from the page on each map (items 4798, 4799).
+Earlier passes' paragraphs, 2026-11-22 to 2026-11-28, are in their records under `docs/audit/` and in entries 152 to 162.
 
 **At the pass of 2026-11-28, second** (entry 163): **checksum** — parity 57 of 63, unmoved; the sample parts first on units and leaders
 16178, draws 16263; parity held out 8, 8, 8, 8, 8, 5 and 6 of 8 now; fifteen row landings bought 7,128 states and no game (rows 93, 48, 53
@@ -149,6 +140,18 @@ recommendation, parity until a battery reads six of eight as found; **orders** �
 more: the Library lays thirty plain boxes across the HUD, and the client's seat takes its page, its photograph first (item 4926); **the
 loop** — a booking gate's scope is the commit the last green gate ran on (`--scope last`), after a tranche whose seventeen booking gates
 each ran every timed test.
+
+**At the pass of 2026-12-01, second** (entry 169): **checksum** — parity 74 of 80: the eighth's rows 78 and 58 whole (items 4922 to
+4944; thirteen row landings, 9,995 states), the ninth declared as the eighth and taken, 2 of 8 whole as found, 50 of 96 lines and 75 %
+by reach, and spent at its first leaf (row 126, item 4942), which the fold's guard missed by a test's name; the eighth and the ninth are
+one rule taken twice, 5 of 16 whole as found, and by the age a lobby starts in they are two counts, first-age starts 5 of 9 and
+later-age starts 0 of 7, pinned (`as_found_reads_by_start_age`); the ninth's rows 66 and 46 and the eighth's row 98 keep the three
+rules seats (items 4946, 4948, 4947), rows 106, 26 and 86 part on one state after the human's attack order and stand on one take
+(item 4949, run1945), the kinds measure is an item of its own (4950), and the tenth is booked as the ninth at 24,000 frames (item
+4951), its shape Ramon's until its declaration; **renderer** — the Library's window and a group's panel read as run1935's and run1936's
+photographs (items 4926 to 4943); the pass drew ten stills: a raze button missing beside a building's picture, a plain `BUILD` box on a
+mixed group and four plain sale boxes on a Market, the client's seat's (item 4945); **the loop** — `--scope last` scored, 416 minutes
+of booking gates against 480 and a lane's wait 67 minutes a landing against 82.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it
