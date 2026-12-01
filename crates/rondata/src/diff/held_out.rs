@@ -1706,7 +1706,7 @@ pub(crate) mod tests {
             &home.join("ron-golden/recordings"),
             &format!("item{}-row{:03}-{}.rcx", b.item, b.table[k].row, b.frames),
         );
-        let run = home.join(format!("ron-golden/run{}", b.run + k));
+        let run = home.join(format!("ron-golden/run{}", b.run_of(k)));
         let map = std::fs::read_dir(&run)
             .ok()
             .and_then(|d| {
@@ -2086,7 +2086,7 @@ pub(crate) mod tests {
         kinded_files_carry_the_declared_seats_team_and_orders(&NINTH, &HELD_OUT_NINTH_HUMANS);
     }
 
-    /// `HELD_OUT_NINTH[k]` played as `run1925 + k` (item 4923), held as
+    /// `HELD_OUT_NINTH[k]` played as [`HELD_OUT_NINTH_RUNS`]`[k]` (items 4923, 4932), held as
     /// the eighth's are, on every state to 12,000.
     #[test]
     fn the_ninth_held_out_games_score_as_pinned() {
@@ -12144,7 +12144,7 @@ pub(crate) mod tests {
                 eprintln!(
                     "skipping: row {} has no file or no run{} take",
                     held.row,
-                    b.run + k
+                    b.run_of(k)
                 );
                 continue;
             };
@@ -12153,7 +12153,7 @@ pub(crate) mod tests {
                 eprintln!(
                     "skipping: row {} run{} has no receipt and no pin, a take in flight",
                     held.row,
-                    b.run + k
+                    b.run_of(k)
                 );
                 continue;
             }
@@ -12165,7 +12165,7 @@ pub(crate) mod tests {
                         wrong.push(format!(
                             "row {} run{}: not scored: {e}",
                             held.row,
-                            b.run + k
+                            b.run_of(k)
                         ));
                         continue;
                     }
@@ -12178,7 +12178,7 @@ pub(crate) mod tests {
             eprintln!(
                 "HELD OUT row {} run{}: states {} agreed {:?} first {first:?} over {:?}",
                 held.row,
-                b.run + k,
+                b.run_of(k),
                 score.states,
                 score.agreed,
                 score.over
@@ -12192,7 +12192,7 @@ pub(crate) mod tests {
                 wrong.push(format!(
                     "row {}: run{} is taken and {}[{k}] is unpinned",
                     held.row,
-                    b.run + k,
+                    b.run_of(k),
                     b.scores_name
                 ));
                 continue;
@@ -12204,14 +12204,14 @@ pub(crate) mod tests {
                 eprintln!(
                     "HELD OUT DRIFT row {} run{}: {d} (printed, not held)",
                     held.row,
-                    b.run + k
+                    b.run_of(k)
                 );
             }
             if !fails.is_empty() {
                 wrong.push(format!(
                     "row {} run{}: {}; got {got:?}",
                     held.row,
-                    b.run + k,
+                    b.run_of(k),
                     fails.join("; ")
                 ));
             }
@@ -18331,8 +18331,15 @@ pub(crate) struct Battery {
     pub label: &'static str,
     /// The item whose recordings these are (`item<N>-row<RRR>-6000.rcx`).
     pub item: u32,
-    /// The run number of game 0; game `k` is `run + k`.
+    /// The run number of game 0; game `k` is `run + k` unless [`Self::runs`]
+    /// names it.
     pub run: usize,
+    /// Each game's run number, row for row with `table`, for a battery
+    /// whose takes are not one consecutive span (item 4932: the ninth's row
+    /// 6 is run1925 and its seven others run1937 to run1943, since a run
+    /// number is reserved once and 4923's unspent stay its own); empty
+    /// where every game is `run + k`.
+    pub runs: &'static [usize],
     pub table: &'static [HeldOut; 8],
     pub scores: &'static [Option<FirstScore>; 8],
     /// The pins' name, for a failure's message.
@@ -18341,6 +18348,15 @@ pub(crate) struct Battery {
     /// The recordings' closing frame (`item<N>-row<RRR>-<frames>.rcx`):
     /// 6,000 for the first five, [`SIXTH_FRAMES`] for the sixth.
     pub frames: i32,
+}
+
+#[cfg(test)]
+impl Battery {
+    /// Game `k`'s run number: [`Self::runs`]' when it names one, else
+    /// `run + k`.
+    pub(crate) fn run_of(&self, k: usize) -> usize {
+        self.runs.get(k).copied().unwrap_or(self.run + k)
+    }
 }
 
 /// A scored game in a pin's terms: states, each line's agreeing states,
@@ -18449,6 +18465,7 @@ pub(crate) const FIRST: Battery = Battery {
     label: "Parity held out",
     item: 4413,
     run: 1700,
+    runs: &[],
     table: &HELD_OUT,
     scores: &SCORES,
     scores_name: "SCORES",
@@ -18462,6 +18479,7 @@ pub(crate) const SECOND: Battery = Battery {
     label: "Parity held out, second",
     item: 4462,
     run: 1730,
+    runs: &[],
     table: &HELD_OUT_SECOND,
     scores: &SCORES_SECOND,
     scores_name: "SCORES_SECOND",
@@ -18665,6 +18683,7 @@ pub(crate) const THIRD: Battery = Battery {
     label: "Parity held out, third",
     item: 4487,
     run: 1743,
+    runs: &[],
     table: &HELD_OUT_THIRD,
     scores: &SCORES_THIRD,
     scores_name: "SCORES_THIRD",
@@ -18851,6 +18870,7 @@ pub(crate) const FOURTH: Battery = Battery {
     label: "Parity held out, fourth",
     item: 4510,
     run: 1760,
+    runs: &[],
     table: &HELD_OUT_FOURTH,
     scores: &SCORES_FOURTH,
     scores_name: "SCORES_FOURTH",
@@ -19542,6 +19562,7 @@ pub(crate) const FIFTH: Battery = Battery {
     label: "Parity held out, fifth",
     item: 4527,
     run: 1773,
+    runs: &[],
     table: &HELD_OUT_FIFTH,
     scores: &SCORES_FIFTH,
     scores_name: "SCORES_FIFTH",
@@ -20990,6 +21011,7 @@ pub(crate) const SIXTH: Battery = Battery {
     label: "Parity held out, sixth",
     item: 4566,
     run: 1788,
+    runs: &[],
     table: &HELD_OUT_SIXTH,
     scores: &SCORES_SIXTH,
     scores_name: "SCORES_SIXTH",
@@ -22361,6 +22383,7 @@ pub(crate) const SEVENTH: Battery = Battery {
     label: "Parity held out, seventh",
     item: 4600,
     run: 1804,
+    runs: &[],
     table: &HELD_OUT_SEVENTH,
     scores: &SCORES_SEVENTH,
     scores_name: "SCORES_SEVENTH",
@@ -22675,6 +22698,7 @@ pub(crate) const EIGHTH: Battery = Battery {
     label: "Parity held out, eighth",
     item: 4886,
     run: 1901,
+    runs: &[],
     table: &HELD_OUT_EIGHTH,
     scores: &SCORES_EIGHTH,
     scores_name: "SCORES_EIGHTH",
@@ -22697,7 +22721,7 @@ pub(crate) const HELD_OUT_NINTH_SEATS: [Seated; 8] = HELD_OUT_EIGHTH_SEATS;
 /// 6, 26, …, 146 of `lobbies_on_disk`, each with [`HELD_OUT_NINTH_SEATS`]'
 /// seat and team on the page; `MAP_SIZE 2` every row. Each is played to
 /// [`NINTH_FRAMES`] with the human ordering and adding one kind a round
-/// ([`HELD_OUT_NINTH_HUMANS`]), as `run1925 + k` for `HELD_OUT_NINTH[k]`.
+/// ([`HELD_OUT_NINTH_HUMANS`]), as [`HELD_OUT_NINTH_RUNS`]`[k]` for `HELD_OUT_NINTH[k]`.
 #[cfg(test)]
 pub(crate) const HELD_OUT_NINTH: [HeldOut; 8] = [
     HeldOut {
@@ -22980,7 +23004,7 @@ pub(crate) const HELD_OUT_NINTH_HUMANS: [Kinded; 8] = [
 ];
 
 /// **The ninth's scores as found** (item 4923), row for row with
-/// [`HELD_OUT_NINTH`], each pinned once from its take (`run1925 + k`).
+/// [`HELD_OUT_NINTH`], each pinned once from its take ([`HELD_OUT_NINTH_RUNS`]).
 /// Row 6 was played alone first, on the pool's lane 1; its logged lobby
 /// is the declared one.
 #[cfg(test)]
@@ -22999,25 +23023,25 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         },
         moved: None,
     }),
-    // run1926
+    // run1937
     // row 26, not yet taken.
     None,
-    // run1927
+    // run1938
     // row 46, not yet taken.
     None,
-    // run1928
+    // run1939
     // row 66, not yet taken.
     None,
-    // run1929
+    // run1940
     // row 86, not yet taken.
     None,
-    // run1930
+    // run1941
     // row 106, not yet taken.
     None,
-    // run1931
+    // run1942
     // row 126, not yet taken.
     None,
-    // run1932
+    // run1943
     // row 146, not yet taken.
     None,
 ];
@@ -23027,6 +23051,11 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
 #[cfg(test)]
 pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (1, 1);
 
+/// **The ninth's runs** (item 4932), row for row with [`HELD_OUT_NINTH`]:
+/// row 6 is run1925 (item 4923), rows 26 to 146 run1937 to run1943.
+#[cfg(test)]
+pub(crate) const HELD_OUT_NINTH_RUNS: [usize; 8] = [1925, 1937, 1938, 1939, 1940, 1941, 1942, 1943];
+
 /// The ninth battery (item 4923; DECISIONS 168 §4): the eighth's recipe
 /// on rows 6, 26, …, 146, nothing else changed.
 #[cfg(test)]
@@ -23034,6 +23063,7 @@ pub(crate) const NINTH: Battery = Battery {
     label: "Parity held out, ninth",
     item: 4923,
     run: 1925,
+    runs: &HELD_OUT_NINTH_RUNS,
     table: &HELD_OUT_NINTH,
     scores: &SCORES_NINTH,
     scores_name: "SCORES_NINTH",

@@ -53,7 +53,7 @@ fn walk_battery(b: &Battery) -> Option<Vec<Walk>> {
             eprintln!(
                 "skipping: row {} has no file or no run{} take",
                 held.row,
-                b.run + k
+                b.run_of(k)
             );
             continue;
         };
@@ -61,7 +61,7 @@ fn walk_battery(b: &Battery) -> Option<Vec<Walk>> {
         sim::core::seam::start();
         let score = crate::checksum::playback::compare_until(inst.root(), &rcx, &take, until);
         let entered = sim::core::seam::take();
-        let score = score.unwrap_or_else(|e| panic!("row {} run{}: {e}", held.row, b.run + k));
+        let score = score.unwrap_or_else(|e| panic!("row {} run{}: {e}", held.row, b.run_of(k)));
         let earliest = score.first.iter().flatten().map(|f| f.0).min();
         let first = earliest.map(|s| {
             let lines = crate::checksum::CHECKSUM_LINES
@@ -74,7 +74,7 @@ fn walk_battery(b: &Battery) -> Option<Vec<Walk>> {
         });
         out.push(Walk {
             row: held.row,
-            run: b.run + k,
+            run: b.run_of(k),
             states: score.states,
             first,
             entered,
