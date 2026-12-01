@@ -2685,15 +2685,7 @@ impl FormView for FormSim<'_> {
         self.sim.army_set_stance(self.who, self.slot, s);
     }
     fn enemy_combat_building_near(&mut self, p: Pos) -> bool {
-        let who = self.who;
-        self.sim.buildings.iter().any(|b| {
-            b.alive
-                && b.active
-                && self.sim.is_enemy(who, b.owner)
-                && b.ty
-                    .is_some_and(|t| self.sim.tables.build_types[t].attack != 0)
-                && dist(b.pos, p) <= UNITS_PER_CELL
-        })
+        self.sim.army_enemy_combat_building_near(self.who, p)
     }
     fn target_is_me(&self) -> bool {
         self.tw() == Some(self.who)
@@ -2974,15 +2966,7 @@ impl MarchToView for MarchToSim<'_> {
         self.sim.army_set_stance(self.who, self.slot, s);
     }
     fn enemy_combat_building_near(&mut self, p: Pos) -> bool {
-        let who = self.who;
-        self.sim.buildings.iter().any(|b| {
-            b.alive
-                && b.active
-                && self.sim.is_enemy(who, b.owner)
-                && b.ty
-                    .is_some_and(|t| self.sim.tables.build_types[t].attack != 0)
-                && dist(b.pos, p) <= UNITS_PER_CELL
-        })
+        self.sim.army_enemy_combat_building_near(self.who, p)
     }
     fn target_is_me(&self) -> bool {
         self.tw() == Some(self.who)

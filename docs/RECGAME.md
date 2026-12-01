@@ -2790,7 +2790,7 @@ a finished Barracks with a unit standing on it; the captain stands on the unit's
 3181, units record 19's `x`, `y` (11016, 10920) → (10920, 11304) and `dest_angle` 1153564672 → 655687680, theirs';
 `row_38_s_citizen_0_19_is_set_down_where_theirs_is_on_run1918_s_ranges` holds every units, guys and world range there.
 **Row 38 is whole**, 4,771 of 4,771 states on all twelve lines of run1902's sums (was units 3,181; ours' walk ended
-on 4671 and now reaches 4770), and the eighth reads 4 of 8 whole.
+on 4671 and now reaches 4770), and the eighth reads 5 of 8 whole with 4919's row 138.
 
 ### 17.2 Row 58
 
@@ -2835,9 +2835,26 @@ one ranges take from about 4589.
 
 ### 17.3 Row 78
 
+**From 3601: the round's group names the unit that holds number 0 now** (item 4917, run1911, the ranges take of
+run1904's file; the frame, probe and reading are `docs/journal/2026-11-30-item-4917.md`). On 3601 every parted range
+is who=0's Citizen at slot 332. It took number 0 on 3181 after the start's Explorer closed on 2298. Round 6's `group
+[0]` and `move_to` move it on theirs. Ours resolved `Built::units`, the start's dead link, and moved nothing.
+`Group::add@00714350` reads `objects[who][o]`, the holder on the package's frame, and `input::unit_numbered` does
+now: the live link, else `unit_by_o`, else the dead link. It serves the pumped entries' 22 lookups.
+
+| state 3601 | ours before | ours now | theirs |
+|---|---|---|---|
+| units record 0 (`0/0`) `x`, `y` | 3336, 29880 | 3351, 29861 | 3351, 29861 |
+| units record 0 `orders_x`, `orders_y` | 3336, 29880 | 2712, 27192 | 2712, 27192 |
+| groups record 2 `list[0]` | 2000 | 0 | 0 |
+
+Now 6 of 12 lines whole, against 1. The first parting moves 3601 → 3759 (world). Held by
+`row_78_s_round_on_3600_moves_the_citizen_that_took_number_0`. *Not established*: whether a dead target number that
+no unit has taken since should resolve to nothing. Ours still hands it the dead unit.
+
 ### 17.4 Row 98
 
-### 17.5 Row 138
+## 17.5 Row 138 (the eighth)
 
 **The take** (item 4915): run1909, the scorer's one take of every parted line (`RNG_MASK=0xdfb`) to 12,000, row
 138's only ranges record (DECISIONS 158 §2). **The first parting, 10235, is one group**: who=1's group 64 (army 1,
@@ -2847,3 +2864,21 @@ Theirs re-issues the group's order (`order_num` 10 → 11, `form` 0, `facing` 1,
 member an ungrouped `ATTACK_TO` north-east, toward who=2's `2/181`, with a `GUARD` behind it. *Diff-backed*: the
 ranges on 10235, both sides. *Not established*: which function issues either side's orders; `ai off` (10,202) is
 not it, by its readers' count (`docs/journal/2026-11-30-item-4915.md`).
+
+**Who issues it: the army's forming step, on its siege test** (item 4919). Both sides run `Army::do_forming@006f43c0`
+for who=1's army 1 on 10234, at the same point (26688, 18816), the group's `o` on both. Its arm is chosen by
+`ObjectsData::find_building(at, SEARCH_ENEMY, 1, 0x300, 0x200, FILTER_COMBAT)` and `count(COUNT_SIEGE)`, here 2
+(the Trebuchets `1/37`, `1/38`, TI 266, TY 216). The army has `hurry` set, so a search that finds nothing takes the
+move arm, `Group::action_move_to(…, ATTACK_TO)`, and theirs' record shows it: `order_num` 11, `form` 0. Ours' search
+found who=2's city `2/2029` (build type 0, `attack` 80), 432 units off, and took the siege arm. There
+`Group::action_siege_attack_to` anchors on `1/37`, whose cell and the point's share region 0, so it moves the
+sub-group and gives the rest `action_guard` on the anchor: `form` −1, `ATTACK_TO` + `GUARD` (ours' backtrace:
+`armies_process_all → do_forming_steps → group_action_siege_attack_to → group_action_guard`).
+
+**The term: `FILTER_COMBAT` on a building.** `Search::valid_filter@0067dbb0`'s arm at `0067debf` keeps an object
+whose type has `+0x1e8` (`attack`) nonzero **and** `+0x2c8 & 0x10000`. On a building type the PDB names `+0x2c8`
+`BuildTypeData::garrison_max`, so a city with an attack fails it. Ours asked `attack` alone. Built as
+`Sim::army_enemy_combat_building_near`, called by both views (`do_forming`, `march_to_target`). The search is still a
+stand-in: one cell's distance and `active`, against the original's ring-1 cell chains and same-region gate. Its tile
+`vector_dist` (`65d461`–`65d4c8`) never binds against `0x300` on that ring. *Diff-backed*: row 138's states past
+10235 (`SCORES_EIGHTH`). *Read*: the filter's two terms off the listing, and the field's name off the PDB.
