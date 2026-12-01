@@ -1818,6 +1818,7 @@ pub(crate) mod tests {
             built.sim.command().tick();
             crate::diff::harness::debug_watch(&built, built.sim.frame);
             crate::diff::harness::debug_ammo(&built, built.sim.frame);
+            crate::diff::harness::debug_armies(&built, built.sim.frame);
         }
     }
 
