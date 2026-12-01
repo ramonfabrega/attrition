@@ -9364,6 +9364,31 @@ fn probe_4916(built: &Built, frame: i64) {
         "P4916 state {frame} who {who} dirty {} stamp {}",
         l.dirty, l.gather_stamp
     );
+    thread_local! {
+        static ROSTER: RefCell<Vec<(usize, i32, bool, Option<usize>)>> = const { RefCell::new(Vec::new()) };
+    }
+    let now: Vec<(usize, i32, bool, Option<usize>)> = built
+        .sim
+        .units
+        .iter()
+        .enumerate()
+        .filter(|(_, u)| usize::from(u.owner) == who)
+        .map(|(i, u)| (i, i32::from(u.index), u.alive(), u.ty))
+        .collect();
+    ROSTER.with(|r| {
+        let old = r.borrow();
+        for n in &now {
+            if !old.iter().any(|o| o == n) {
+                let ti = n.3.map(|t| built.sim.tables.unit_types[t].type_index);
+
+                eprintln!(
+                    "P4916   roster slot {} o {} alive {} TI {ti:?}",
+                    n.0, n.1, n.2
+                );
+            }
+        }
+    });
+    ROSTER.with(|r| *r.borrow_mut() = now);
     PREV.with(|p| {
         if let Some(prev) = p.borrow().as_ref() {
             for (a, b) in prev.iter().zip(&lines) {
