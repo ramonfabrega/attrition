@@ -3128,6 +3128,47 @@ reads `unit_masks` 8650760 in ours against 8650764 and `guy_flags` 16 against 48
 1 against 2. What the original's attack order does there is not read. Row 26's ammo on 1684 is §18.1's. A landing on
 these rows writes under this heading.
 
+**What our attack does there** (item 4950, §18.5's measure): on rows 26, 86 and 106, our walk without the 1802
+package parts from the walk with it on the groups line alone, on 1803 and on every state to 2400. So in ours the
+attack's only effect is the selection's record: unit `0` keeps 1800's move, which is the order and the path of three
+above. On the ten whole rows the same package parts units, groups and guys on 1803.
+
+## 18.5 The kinds measure
+
+Item 4950; DECISIONS 168 §4, 169 §6; parked 4886a. `diff::held_out::tests::the_kinds_that_take_effect_on_each_row`
+(ignored, about 16 minutes in release) walks every row of the eighth and the ninth on its file. At the first package
+frame of each of the nineteen kinds ([`KINDS`], one a round, on `600 r + 2`) it clones the walk. The clone steps on
+without that kind's packages (`Stream::without_frames`), both walks run to the next round's frame, and the twelve sums
+are compared on every state between. A kind takes effect on a row where they part. The print gives one line a row:
+each kind's first parted state as an offset from its package, the lines parted on that state, and how many of the
+twelve part anywhere in the window (`quiet`, `unreached` past the row's last state). On a whole row the sides agree
+on every state, so ours speaks for both. On a parted row it speaks for ours.
+
+On the ten whole rows, as the measure printed on `48bb21b70`:
+
+| kind | took effect | quiet | first state's lines |
+|---|---|---|---|
+| right-pressed, boxed, attacked, gathered, paused | 10 of 10 | | +1 |
+| followed | 9 of 10 | row 78 | +1 units, groups, guys |
+| marketed, city-gathered | 8 of 8 | | +1 leaders; +1 builds, groups |
+| unqueued, repeated, garrisoned, buildmasked, stanced, toggled | 7 of 7 | | +1, toggled +150 on leaders |
+| disbanded, auto-explored | 6 of 6 | | +1 |
+| hotkeyed | 6 of 7 | row 58 | +1 groups alone |
+| chatted, renamed | 0 of 10, 0 of 7 | every row | |
+
+- **Two kinds are invisible to the twelve sums**: the chat and the rename are quiet on every row that reaches them.
+  They are the measure's control: two clones fed the same stream less a package that writes nothing summed agree on
+  every state for 600 frames.
+- **A groups-only parting proves only the selection.** Every kind's package but chatted, unqueued, marketed, renamed
+  and toggled opens with a `group`, and the groups line sums the selection's record. Hotkeyed parts on groups alone on
+  every row it takes, and so does repeated on row 18. Whether the hot key's own effect is summed is not established.
+- **Paused's package carries a rally** (`gather_point` on the capital) between its two pauses, so its effect is the
+  rally's. Whether the pause itself does anything summed is not separated.
+- **The AI toggle shows on the 150th state**, on leaders.
+- **Followed is quiet on row 78.** The start's Explorer `0/0` closes on 2298 and a Citizen takes the number only on
+  3181 (§17.3), so the follow on 2402 groups no live unit. The sides agree there on every state, so both ignored it.
+  It is quiet on row 26 too, which parted on 1803 before it.
+
 ## 18.4 Row 126
 
 **Row 126 whole** (item 4942; run1944, the units line's ranges to 12,000). The one range parted on 9328 is the
