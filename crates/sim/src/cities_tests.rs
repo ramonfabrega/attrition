@@ -13335,6 +13335,49 @@ fn a_maya_building_costs_a_quarter_less_timber() {
     );
 }
 
+/// **A British building of the anti-air line costs a quarter less** (item 4941, `docs/RECGAME.md` §17.4):
+/// `TypeData::get_cost@00664090:988`–`995` takes `BRITISH_AA_COST` off every good of a type that
+/// `is(AIRDEFENSE 0x20b, 0)`, a lineage test, for a leader with tribe bonus `0xb`. Row 98's British Radar
+/// `2/2004` (0x20c), placed on 6558, leaves who=2 30 more of two goods in theirs' leaders line than here
+/// without it.
+///
+/// Made to fail with the arm's application dropped, and with the lineage put back on the ident alone.
+#[test]
+fn a_british_anti_air_building_costs_a_quarter_less_through_its_lineage() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let mk = |ident, from| BuildType {
+        ident,
+        from,
+        job_time: 300,
+        x_size: 2,
+        y_size: 2,
+        price: sim.tables.build_types[t.senate].price.clone(),
+        ..BuildType::default()
+    };
+    let (gun, radar) = (mk(Ident::AirDefense, None), mk(Ident::Other, None));
+    let gun = sim.add_build_type(gun);
+    let mut radar = radar;
+    radar.from = Some(gun);
+    let radar = sim.add_build_type(radar);
+    let plain = sim.building_price(0, radar);
+    let senate = sim.building_price(0, t.senate);
+    assert!(plain.iter().any(|&c| c != 0), "the radar costs something");
+    sim.cities.nation[0].british = true;
+    assert_eq!(sim.tables.tuning.british_aa_cost, 25);
+    let off = sim.building_price(0, radar);
+    for r in 0..economy::RESOURCES {
+        assert_eq!(off[r], 75 * plain[r] / 100, "the radar, good {r}");
+    }
+    assert_eq!(sim.building_price(1, radar), plain, "another nation's");
+    assert_eq!(
+        sim.building_price(0, t.senate),
+        senate,
+        "a Senate is not the line"
+    );
+}
+
 /// **A script that asks for a tech already in research is refused**
 /// (`ScenarioFuncSet::research_tech_with_cost@009ee700` →
 /// `BuildData::can_queue@004d2030` → `could_queue@0062da50` →

@@ -1189,6 +1189,7 @@ impl Sim {
                 nubian_market: self.nubian_market_discount(who, ty),
                 greek_library: self.greek_library_discount(who, ty),
                 maya_timber: self.maya_timber_discount(who, ty),
+                british_aa_building: self.british_aa_building_discount(who, ty),
                 japanese_farms: self.japanese_farm_discount(who, ty),
                 liberty_air_defense: self.liberty_air_defense_discount(who, ty),
                 indian_ramp: if is_city {
@@ -1324,6 +1325,20 @@ impl Sim {
             0
         } else {
             self.tables.tuning.maya_building_timber
+        }
+    }
+
+    /// `get_cost`'s **British anti-air building arm** (`:988`–`995`,
+    /// [`cost::Modifiers::british_aa_building`]): `BRITISH_AA_COST` for a
+    /// British leader's building of the Air Defense Gun's lineage
+    /// (`is(0x20b, 0)`), the Radar Air Defense and the SAM with it.
+    fn british_aa_building_discount(&self, who: Player, ty: usize) -> i32 {
+        if self.cities.nation[who as usize].british
+            && build::is(&self.tables.build_types, ty, Ident::AirDefense)
+        {
+            self.tables.tuning.british_aa_cost
+        } else {
+            0
         }
     }
 
