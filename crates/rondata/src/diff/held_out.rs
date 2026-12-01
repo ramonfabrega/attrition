@@ -548,6 +548,17 @@ pub(crate) const HELD_OUT_EIGHTH_ROWS: [usize; 8] = [18, 38, 58, 78, 98, 118, 13
 #[cfg(test)]
 pub(crate) const EIGHTH_FRAMES: i32 = SEVENTH_FRAMES;
 
+/// **The ninth's rows** (DECISIONS 168 §4, item 4923): rows 6, 26, …, 146
+/// of the order `Start:` counts, a residue no battery has used, with the
+/// eighth's seats, team, length and [`kinded_rule`] unchanged, so its line
+/// as found reads beside the eighth's.
+#[cfg(test)]
+pub(crate) const HELD_OUT_NINTH_ROWS: [usize; 8] = [6, 26, 46, 66, 86, 106, 126, 146];
+
+/// **The ninth's recordings close on frame 12,000**, as the eighth's.
+#[cfg(test)]
+pub(crate) const NINTH_FRAMES: i32 = EIGHTH_FRAMES;
+
 /// **The order kinds the eighth's rounds add** (item 4886; DECISIONS 166
 /// §4, 167 §2): `ORDERS_LINE`'s whole files (`diff::recording_orders`,
 /// 24 of 27), in the line's order, each the order its file added to step
@@ -1106,6 +1117,25 @@ pub(crate) mod tests {
             &HELD_OUT_EIGHTH,
             "8",
         );
+        kinded_rows_are_the_humans(
+            &HELD_OUT_EIGHTH_ROWS,
+            &HELD_OUT_EIGHTH_SEATS,
+            &HELD_OUT_EIGHTH_HUMANS,
+            "8",
+        );
+    }
+
+    /// `rows` of `lobbies_on_disk`, each with `seats[k]` added on the page,
+    /// and each row's human as [`kinded_rule`] reads it off the row's start
+    /// built from the page's block, against `humans`. Prints each row's
+    /// unit `0` and crew by `TypeIndex` and name; `RON_HELD_OUT_PRINT=which`
+    /// prints the humans as Rust.
+    fn kinded_rows_are_the_humans(
+        rows: &[usize; 8],
+        seats: &[Seated; 8],
+        humans: &[Kinded; 8],
+        which: &str,
+    ) {
         let Some(dir) = crate::testenv::gamelog_dir() else {
             return;
         };
@@ -1117,14 +1147,14 @@ pub(crate) mod tests {
         let lobbies = crate::lobby::lobbies_on_disk(&dir, crate::corpus::Ledger::of_tree())
             .expect("the logs");
         let loaded = crate::load::load(&inst).unwrap();
-        let print = std::env::var("RON_HELD_OUT_PRINT").is_ok_and(|v| v == "8");
-        for (k, &row) in HELD_OUT_EIGHTH_ROWS.iter().enumerate() {
+        let print = std::env::var("RON_HELD_OUT_PRINT").is_ok_and(|v| v == which);
+        for (k, &row) in rows.iter().enumerate() {
             let lobby = crate::lobby::Lobby::parse(&lobbies[row].block).expect("the row's block");
             let mut c = crate::lobby::Choices::blank();
             for e in crate::lobby::events_for(&lobby, &roster) {
                 c.apply(&e, &roster).expect("the row's own lobby");
             }
-            for e in HELD_OUT_EIGHTH_SEATS[k].events(c.seats.len()) {
+            for e in seats[k].events(c.seats.len()) {
                 c.apply(&e, &roster).expect("the additions");
             }
             let page = c.lobby();
@@ -1167,11 +1197,7 @@ pub(crate) mod tests {
                 }
                 continue;
             }
-            assert_eq!(
-                got,
-                Ok(HELD_OUT_EIGHTH_HUMANS[k]),
-                "row {row}: the human the rule names"
-            );
+            assert_eq!(got, Ok(humans[k]), "row {row}: the human the rule names");
         }
     }
 
@@ -1362,16 +1388,27 @@ pub(crate) mod tests {
     /// minted alone first.
     #[test]
     fn the_eighth_s_files_are_minted() {
-        let (Some(drafts), Some(out)) = (
-            std::env::var_os("RON_EIGHTH_DRAFTS"),
-            std::env::var_os("RON_EIGHTH_OUT"),
-        ) else {
-            eprintln!("skipping: RON_EIGHTH_DRAFTS and RON_EIGHTH_OUT name no directories");
+        kinded_files_are_minted(
+            &EIGHTH,
+            &HELD_OUT_EIGHTH_HUMANS,
+            "RON_EIGHTH_DRAFTS",
+            "RON_EIGHTH_OUT",
+        );
+    }
+
+    /// `b`'s files minted from the drafts `drafts` names into `out`: each
+    /// row whose draft `row<RRR>.rcx` is there, its start checked against
+    /// `humans[k]`, minted with [`eighth_orders`] and closing on `b.frames`,
+    /// written to `item<N>-row<RRR>-<frames>.rcx`, never over a file. A row
+    /// with no draft is skipped and named.
+    fn kinded_files_are_minted(b: &Battery, humans: &[Kinded; 8], drafts: &str, out: &str) {
+        let (Some(drafts), Some(out)) = (std::env::var_os(drafts), std::env::var_os(out)) else {
+            eprintln!("skipping: {drafts} and {out} name no directories");
             return;
         };
         let inst = crate::testenv::install().expect("an install");
         let loaded = crate::load::load(&inst).unwrap();
-        for (k, held) in HELD_OUT_EIGHTH.iter().enumerate() {
+        for (k, held) in b.table.iter().enumerate() {
             let draft = std::path::Path::new(&drafts).join(format!("row{:03}.rcx", held.row));
             if !draft.exists() {
                 eprintln!("row {}: no draft, skipped", held.row);
@@ -1379,7 +1416,7 @@ pub(crate) mod tests {
             }
             let mut rec = crate::recgame::read(&draft.to_string_lossy()).expect("the draft");
             let built = crate::checksum::playback::recording_start(&loaded, &rec);
-            let h = HELD_OUT_EIGHTH_HUMANS[k];
+            let h = humans[k];
             assert_eq!(
                 kinded_rule(&built),
                 Ok(h),
@@ -1388,11 +1425,12 @@ pub(crate) mod tests {
             );
             let leader =
                 crate::commands::decode(&rec.packages[0].data).expect("frame 0")[0].clone();
-            rec.packages =
-                crate::recgame::minted_packages(leader, &eighth_orders(&h), EIGHTH_FRAMES)
-                    .expect("the kinds mint");
-            let path = std::path::Path::new(&out)
-                .join(format!("item4886-row{:03}-{EIGHTH_FRAMES}.rcx", held.row));
+            rec.packages = crate::recgame::minted_packages(leader, &eighth_orders(&h), b.frames)
+                .expect("the kinds mint");
+            let path = std::path::Path::new(&out).join(format!(
+                "item{}-row{:03}-{}.rcx",
+                b.item, held.row, b.frames
+            ));
             let mut f = std::fs::File::create_new(&path).expect("an unused path");
             std::io::Write::write_all(&mut f, &crate::recgame::write_gz(&rec)).unwrap();
             eprintln!("wrote {}", path.display());
@@ -1405,13 +1443,20 @@ pub(crate) mod tests {
     /// human, and the closing package on [`EIGHTH_FRAMES`].
     #[test]
     fn the_eighth_s_files_carry_the_declared_seats_team_and_orders() {
-        files_carry_the_declared_seats_and_team(&EIGHTH);
-        for (k, held) in HELD_OUT_EIGHTH.iter().enumerate() {
-            let (Some(rcx), _) = paths(&EIGHTH, k) else {
+        kinded_files_carry_the_declared_seats_team_and_orders(&EIGHTH, &HELD_OUT_EIGHTH_HUMANS);
+    }
+
+    /// `b`'s files: each file's active slots are the declared rows', and
+    /// its packages are the frame-0 order, [`eighth_orders`] of `humans[k]`,
+    /// and the closing package on `b.frames`.
+    fn kinded_files_carry_the_declared_seats_team_and_orders(b: &Battery, humans: &[Kinded; 8]) {
+        files_carry_the_declared_seats_and_team(b);
+        for (k, held) in b.table.iter().enumerate() {
+            let (Some(rcx), _) = paths(b, k) else {
                 continue;
             };
             let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
-            let h = HELD_OUT_EIGHTH_HUMANS[k];
+            let h = humans[k];
             let orders: Vec<_> = rec.packages[1..rec.packages.len() - 1]
                 .iter()
                 .map(|p| (p.frame, p.play, crate::commands::decode(&p.data).unwrap()))
@@ -1420,7 +1465,7 @@ pub(crate) mod tests {
             let last = rec.packages.last().unwrap();
             assert_eq!(
                 (last.frame, last.data.len()),
-                (EIGHTH_FRAMES, 0),
+                (b.frames, 0),
                 "row {}: the closing package",
                 held.row
             );
@@ -1943,6 +1988,62 @@ pub(crate) mod tests {
         line_reads_as_pinned(&EIGHTH);
     }
 
+    /// **The ninth declaration** (item 4923's first act; DECISIONS 168
+    /// §4): rows 6, 26, …, 146, each with the seat and team
+    /// [`HELD_OUT_NINTH_SEATS`] adds, and each row's human as
+    /// [`kinded_rule`] reads it off the row's start built from the page's
+    /// block, written out before any file is recorded.
+    /// `RON_HELD_OUT_PRINT=9` prints both tables as Rust.
+    #[test]
+    fn the_ninth_held_out_eight_are_the_rows_the_rule_names_seated_and_kinded() {
+        seated_rows_are_the_table(
+            &HELD_OUT_NINTH_ROWS,
+            &HELD_OUT_NINTH_SEATS,
+            &HELD_OUT_NINTH,
+            "9",
+        );
+        kinded_rows_are_the_humans(
+            &HELD_OUT_NINTH_ROWS,
+            &HELD_OUT_NINTH_SEATS,
+            &HELD_OUT_NINTH_HUMANS,
+            "9",
+        );
+    }
+
+    /// **The ninth's files are minted** (item 4923): opt-in by
+    /// `RON_NINTH_DRAFTS=<dir>` and `RON_NINTH_OUT=<dir>`, as the eighth's,
+    /// written to `item4923-row<RRR>-12000.rcx`; row 6 is minted alone
+    /// first.
+    #[test]
+    fn the_ninth_s_files_are_minted() {
+        kinded_files_are_minted(
+            &NINTH,
+            &HELD_OUT_NINTH_HUMANS,
+            "RON_NINTH_DRAFTS",
+            "RON_NINTH_OUT",
+        );
+    }
+
+    /// **The ninth's files carry the declared seats, team and orders**
+    /// (item 4923), as the eighth's.
+    #[test]
+    fn the_ninth_s_files_carry_the_declared_seats_team_and_orders() {
+        kinded_files_carry_the_declared_seats_team_and_orders(&NINTH, &HELD_OUT_NINTH_HUMANS);
+    }
+
+    /// `HELD_OUT_NINTH[k]` played as `run1925 + k` (item 4923), held as
+    /// the eighth's are, on every state to 12,000.
+    #[test]
+    fn the_ninth_held_out_games_score_as_pinned() {
+        games_score_as_pinned(&NINTH);
+    }
+
+    /// The ninth battery's line, from its table alone (item 4923).
+    #[test]
+    fn the_ninth_held_out_line_reads_as_pinned() {
+        line_reads_as_pinned(&NINTH);
+    }
+
     /// **The verdict holds the booked numbers and lets the rest drift**
     /// (item 4598, DECISIONS 154 §5), on row 0's pin as found (units first
     /// on 2990, guys on 3157, ten lines whole). Each bend is one a lane
@@ -2020,9 +2121,7 @@ pub(crate) mod tests {
     fn a_battery_with_a_row_s_leaf_test_is_spent() {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/diff/held_out.rs");
         let src = std::fs::read_to_string(path).expect("held_out.rs");
-        let all: [&Battery; 8] = [
-            &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH,
-        ];
+        let all = BATTERIES;
         let mut rows = std::collections::BTreeSet::new();
         for line in src.lines() {
             let Some(rest) = line.trim_start().strip_prefix("fn row_") else {
@@ -20847,7 +20946,7 @@ pub(crate) const SIXTH: Battery = Battery {
 /// the closed ones on one line and each open one on its own.
 #[cfg(test)]
 pub(crate) const BATTERIES: &[&Battery] = &[
-    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH,
+    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH,
 ];
 
 /// **The seventh's additions** (DECISIONS 154 §7, item 4600), row for row
@@ -22518,4 +22617,324 @@ pub(crate) const EIGHTH: Battery = Battery {
     scores_name: "SCORES_EIGHTH",
     line: HELD_OUT_EIGHTH_LINE,
     frames: EIGHTH_FRAMES,
+};
+
+/// **The ninth's additions** (item 4923; DECISIONS 168 §4), row for row
+/// with [`HELD_OUT_NINTH_ROWS`]: the eighth's ([`HELD_OUT_EIGHTH_SEATS`])
+/// unchanged, tribes 20, 21, 22, 23, 11, 17, 17 and 0. Every row's own
+/// lobby holds two seats, the human (seat 0, tribe 4) and a computer
+/// (seat 1, tribe 2, 12, 1, 21, 7, 8, 10 and 1), so every row takes the
+/// seat, and no added nation is already seated on its row. On rows 6, 46,
+/// 86 and 126 the human and the added computer are team 0; on rows 26,
+/// 66, 106 and 146 the two computers are team 1.
+#[cfg(test)]
+pub(crate) const HELD_OUT_NINTH_SEATS: [Seated; 8] = HELD_OUT_EIGHTH_SEATS;
+
+/// **The ninth eight, as declared** (item 4923, before any file): rows
+/// 6, 26, …, 146 of `lobbies_on_disk`, each with [`HELD_OUT_NINTH_SEATS`]'
+/// seat and team on the page; `MAP_SIZE 2` every row. Each is played to
+/// [`NINTH_FRAMES`] with the human ordering and adding one kind a round
+/// ([`HELD_OUT_NINTH_HUMANS`]), as `run1925 + k` for `HELD_OUT_NINTH[k]`.
+#[cfg(test)]
+pub(crate) const HELD_OUT_NINTH: [HeldOut; 8] = [
+    HeldOut {
+        row: 6,
+        capture: "gamelog-run1006-greatsahara-inca-diff3-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 7; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 3; STARTING_TOWN 2; STARTING_RESOURCES 1; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 0; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 0; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 2; who 1; team 8; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Emperor Huayna Capac",
+            "flags 1; tribe 20; who 2; team 0; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; George Washington",
+        ],
+        digest: 0x80e5b96ae1057b6c,
+    },
+    HeldOut {
+        row: 26,
+        capture: "gamelog-run1144-eastindies-german-alltech-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 18; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 5; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 8; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 8; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 12; who 1; team 1; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Alaric the Visigoth",
+            "flags 1; tribe 21; who 2; team 1; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; King Vikramaditya VI",
+        ],
+        digest: 0xfe3994b5a36ff167,
+    },
+    HeldOut {
+        row: 46,
+        capture: "gamelog-run1233-eastindies-maya-ancient-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 18; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 5; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 0; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 1; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 0; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 1; who 1; team 8; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Ahmok",
+            "flags 1; tribe 22; who 2; team 0; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; Beatrix Wilhelmina Armgard",
+        ],
+        digest: 0x82e2e7fdc1230e1b,
+    },
+    HeldOut {
+        row: 66,
+        capture: "gamelog-run1311-eastindies-indian-enlightenment-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 18; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 5; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 4; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 4; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 8; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 21; who 1; team 1; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Queen Chennamma",
+            "flags 1; tribe 23; who 2; team 1; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; Darius",
+        ],
+        digest: 0x0a24ec08601cd44a,
+    },
+    HeldOut {
+        row: 86,
+        capture: "gamelog-run1373-eastindies-egyptian-industrial-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 18; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 4; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 5; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 5; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 0; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 7; who 1; team 8; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Pharaoh Ramesses II",
+            "flags 1; tribe 11; who 2; team 0; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; King Henry VIII",
+        ],
+        digest: 0x97b79d90f7e1e442,
+    },
+    HeldOut {
+        row: 106,
+        capture: "gamelog-run1445-eastindies-turkish-information-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 18; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 4; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 7; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 8; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 8; who 1; team 1; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Mehmed II Khan Gazi",
+            "flags 1; tribe 17; who 2; team 1; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; Genghis Khan",
+        ],
+        digest: 0xeef536955dad3ba5,
+    },
+    HeldOut {
+        row: 126,
+        capture: "gamelog-run597-lakes-french-toughest-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 14; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 5; STARTING_TOWN 2; STARTING_RESOURCES 1; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 0; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 0; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 10; who 1; team 8; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Emperor Napoleon",
+            "flags 1; tribe 17; who 2; team 0; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; Genghis Khan",
+        ],
+        digest: 0x5e325035b575901d,
+    },
+    HeldOut {
+        row: 146,
+        capture: "gamelog-run966-greatsahara-maya-diff4-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 7; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 4; STARTING_TOWN 2; STARTING_RESOURCES 1; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 0; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 8; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 1; who 1; team 1; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Ahmok",
+            "flags 1; tribe 0; who 2; team 1; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; Emperor Acamapichtli",
+        ],
+        digest: 0xb2d89e5fddd21e7f,
+    },
+];
+
+/// **The ninth's humans** (item 4923), row for row with
+/// [`HELD_OUT_NINTH`]: each row's [`Kinded`] as [`kinded_rule`] reads it
+/// off the row's start built from the page's block. No row is refused.
+/// Unit `0` is a land unit on every row, and slot 1's unit `0` is the
+/// same type: Scout (TI 69) on 6, 46, 126 and 146; Elite Special Forces
+/// (77) on 26 and 106; Explorer (71) on 66; Commando (73) on 86. The crew
+/// is four Citizens (TI 50) on rows 6, 126 and 146 and twelve on the five
+/// others; the camp is `0/2001` (building type 4) on every row, so no row
+/// leaves a kind out beyond [`KINDS`]' own.
+#[cfg(test)]
+pub(crate) const HELD_OUT_NINTH_HUMANS: [Kinded; 8] = [
+    // row 6
+    Kinded {
+        ordering: Ordering {
+            first: Scripted {
+                scout: 0,
+                scout_to: sim::Pos { x: 34872, y: 37272 },
+                capital: 2000,
+                builder: 5,
+                farm_at: sim::Pos { x: 37344, y: 34464 },
+            },
+            square: [
+                sim::Pos { x: 34872, y: 34872 },
+                sim::Pos { x: 37272, y: 34872 },
+                sim::Pos { x: 37272, y: 37272 },
+                sim::Pos { x: 34872, y: 37272 },
+            ],
+        },
+        crew: &[1, 2, 3, 4],
+        camp: Some(2001),
+        capital_uid: 0,
+        seats: 3,
+    },
+    // row 26
+    Kinded {
+        ordering: Ordering {
+            first: Scripted {
+                scout: 0,
+                scout_to: sim::Pos { x: 12024, y: 12696 },
+                capital: 2000,
+                builder: 8,
+                farm_at: sim::Pos { x: 9120, y: 10464 },
+            },
+            square: [
+                sim::Pos { x: 12024, y: 15096 },
+                sim::Pos { x: 9624, y: 15096 },
+                sim::Pos { x: 9624, y: 12696 },
+                sim::Pos { x: 12024, y: 12696 },
+            ],
+        },
+        crew: &[1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13],
+        camp: Some(2001),
+        capital_uid: 0,
+        seats: 3,
+    },
+    // row 46
+    Kinded {
+        ordering: Ordering {
+            first: Scripted {
+                scout: 0,
+                scout_to: sim::Pos { x: 21240, y: 42648 },
+                capital: 2000,
+                builder: 9,
+                farm_at: sim::Pos { x: 19680, y: 40800 },
+            },
+            square: [
+                sim::Pos { x: 21240, y: 40248 },
+                sim::Pos { x: 18840, y: 40248 },
+                sim::Pos { x: 18840, y: 42648 },
+                sim::Pos { x: 21240, y: 42648 },
+            ],
+        },
+        crew: &[1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13],
+        camp: Some(2001),
+        capital_uid: 0,
+        seats: 3,
+    },
+    // row 66
+    Kinded {
+        ordering: Ordering {
+            first: Scripted {
+                scout: 0,
+                scout_to: sim::Pos { x: 14328, y: 11160 },
+                capital: 2000,
+                builder: 9,
+                farm_at: sim::Pos { x: 9120, y: 10848 },
+            },
+            square: [
+                sim::Pos { x: 14328, y: 13560 },
+                sim::Pos { x: 11928, y: 13560 },
+                sim::Pos { x: 11928, y: 11160 },
+                sim::Pos { x: 14328, y: 11160 },
+            ],
+        },
+        crew: &[1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13],
+        camp: Some(2001),
+        capital_uid: 0,
+        seats: 3,
+    },
+    // row 86
+    Kinded {
+        ordering: Ordering {
+            first: Scripted {
+                scout: 0,
+                scout_to: sim::Pos { x: 22008, y: 41880 },
+                capital: 2000,
+                builder: 3,
+                farm_at: sim::Pos { x: 18912, y: 39840 },
+            },
+            square: [
+                sim::Pos { x: 22008, y: 39480 },
+                sim::Pos { x: 19608, y: 39480 },
+                sim::Pos { x: 19608, y: 41880 },
+                sim::Pos { x: 22008, y: 41880 },
+            ],
+        },
+        crew: &[1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+        camp: Some(2001),
+        capital_uid: 0,
+        seats: 3,
+    },
+    // row 106
+    Kinded {
+        ordering: Ordering {
+            first: Scripted {
+                scout: 0,
+                scout_to: sim::Pos { x: 12024, y: 12696 },
+                capital: 2000,
+                builder: 12,
+                farm_at: sim::Pos { x: 9120, y: 10848 },
+            },
+            square: [
+                sim::Pos { x: 12024, y: 15096 },
+                sim::Pos { x: 9624, y: 15096 },
+                sim::Pos { x: 9624, y: 12696 },
+                sim::Pos { x: 12024, y: 12696 },
+            ],
+        },
+        crew: &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13],
+        camp: Some(2001),
+        capital_uid: 0,
+        seats: 3,
+    },
+    // row 126
+    Kinded {
+        ordering: Ordering {
+            first: Scripted {
+                scout: 0,
+                scout_to: sim::Pos { x: 41016, y: 43416 },
+                capital: 2000,
+                builder: 3,
+                farm_at: sim::Pos { x: 42912, y: 41568 },
+            },
+            square: [
+                sim::Pos { x: 41016, y: 41016 },
+                sim::Pos { x: 43416, y: 41016 },
+                sim::Pos { x: 43416, y: 43416 },
+                sim::Pos { x: 41016, y: 43416 },
+            ],
+        },
+        crew: &[1, 2, 4, 5],
+        camp: Some(2001),
+        capital_uid: 0,
+        seats: 3,
+    },
+    // row 146
+    Kinded {
+        ordering: Ordering {
+            first: Scripted {
+                scout: 0,
+                scout_to: sim::Pos { x: 8952, y: 31896 },
+                capital: 2000,
+                builder: 5,
+                farm_at: sim::Pos { x: 7392, y: 30048 },
+            },
+            square: [
+                sim::Pos { x: 8952, y: 29496 },
+                sim::Pos { x: 6552, y: 29496 },
+                sim::Pos { x: 6552, y: 31896 },
+                sim::Pos { x: 8952, y: 31896 },
+            ],
+        },
+        crew: &[1, 2, 3, 4],
+        camp: Some(2001),
+        capital_uid: 0,
+        seats: 3,
+    },
+];
+
+/// **The ninth's scores as found** (item 4923): none taken.
+#[cfg(test)]
+pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] =
+    [None, None, None, None, None, None, None, None];
+
+/// The ninth battery's line: games whole of the eight, and games taken.
+#[cfg(test)]
+pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (0, 0);
+
+/// The ninth battery (item 4923; DECISIONS 168 §4): the eighth's recipe
+/// on rows 6, 26, …, 146, nothing else changed.
+#[cfg(test)]
+pub(crate) const NINTH: Battery = Battery {
+    label: "Parity held out, ninth",
+    item: 4923,
+    run: 1925,
+    table: &HELD_OUT_NINTH,
+    scores: &SCORES_NINTH,
+    scores_name: "SCORES_NINTH",
+    line: HELD_OUT_NINTH_LINE,
+    frames: NINTH_FRAMES,
 };

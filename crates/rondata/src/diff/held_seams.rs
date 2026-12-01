@@ -26,7 +26,9 @@
 //! where the units line parts on `order.type` 3 against 1.
 
 use crate::diff::held_out::tests::paths;
-use crate::diff::held_out::{Battery, EIGHTH, FIFTH, FIRST, FOURTH, SECOND, SEVENTH, SIXTH, THIRD};
+use crate::diff::held_out::{
+    Battery, EIGHTH, FIFTH, FIRST, FOURTH, NINTH, SECOND, SEVENTH, SIXTH, THIRD,
+};
 
 /// `launch_point`'s fallback, the one seam counted at run time before this
 /// item (items 4559, 4574): every key the held-out walks fired from the
@@ -236,7 +238,7 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// 1,656 such rounds, row 98's first on 3052, the state its ammo line
 /// first parts on, and row 78's on 3892, the state after its first
 /// parting. The keys are item 4925's (`docs/RECGAME.md` §17.4).
-const FALLBACK: [(&str, &[(usize, u64)]); 8] = [
+const FALLBACK: [(&str, &[(usize, u64)]); 9] = [
     ("first", &[]),
     ("second", &[]),
     ("third", &[]),
@@ -245,6 +247,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 8] = [
     ("sixth", &[]),
     ("seventh", &[]),
     ("eighth", &[(58, 128), (78, 21), (98, 1656)]),
+    ("ninth", &[]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {
@@ -318,5 +321,14 @@ fn the_seventh_held_out_walks_list_the_seams_they_enter() {
 fn the_eighth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&EIGHTH, "eighth") {
         fallback_as_pinned("eighth", &w);
+    }
+}
+
+/// The ninth joined at its declaration (item 4923), before any take, so
+/// the guard that reads this file holds on its first commit.
+#[test]
+fn the_ninth_held_out_walks_list_the_seams_they_enter() {
+    if let Some(w) = count_battery(&NINTH, "ninth") {
+        fallback_as_pinned("ninth", &w);
     }
 }
