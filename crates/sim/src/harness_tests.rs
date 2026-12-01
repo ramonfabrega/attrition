@@ -1483,6 +1483,64 @@ fn an_age_snaps_the_leader_s_figures_and_a_plain_tech_does_not() {
     );
 }
 
+/// **The age's seating writes each unit's own `z` from the ground**
+/// (item 4942, `docs/RECGAME.md` §18): `Unit::set_new_location` on the
+/// unit's own point reaches `LAB_005f9033`, which writes `+0xc` from
+/// `find_tcoord_z`, so a height a terraform left held under a unit on no
+/// walked chain is gone after the age. Row 126's Citizen `1/13` held 94
+/// over ground 102 until who=1's age on 9328, where theirs printed 102.
+/// A plain tech and another leader's units keep theirs.
+#[test]
+fn an_age_writes_its_leader_s_units_z_from_the_ground() {
+    use crate::tech::{TechTree, TypeDef};
+
+    let mut tree = TechTree::new();
+    let classical = tree.add(TypeDef::age("Classical Age", 0));
+    let library = tree.add(TypeDef::building("Library"));
+    let writing = tree.add(TypeDef::plain("Writing", 0).at(library));
+
+    let mut sim = skirmish(4);
+    sim.set_tech_tree(tree);
+    sim.start_techs(0);
+    sim.start_techs(1);
+
+    let mut held = Vec::new();
+    for who in 0..2u8 {
+        let u = sim.add_unit(Unit::new(
+            who,
+            i16::from(who),
+            centre_of(Cell::new(2 + i32::from(who), 0)),
+            100,
+        ));
+        make_mobile(&mut sim, u, movement::Angle::NORTH);
+        let ground = sim.world.object_z(sim.units[u].pos.tile());
+        sim.units[u].z_held = Some(ground - 8);
+        held.push((u, ground));
+    }
+    sim.gain_tech(0, writing);
+    for &(u, ground) in &held {
+        assert_eq!(
+            sim.unit_stored_z(u),
+            ground - 8,
+            "a plain tech writes no `z`"
+        );
+    }
+    sim.gain_tech(0, classical);
+    assert_eq!(sim.tech[0].ages, 1);
+    let (u0, g0) = held[0];
+    assert_eq!(
+        sim.unit_stored_z(u0),
+        g0,
+        "the age writes player 0's unit's `z` from the ground"
+    );
+    let (u1, g1) = held[1];
+    assert_eq!(
+        sim.unit_stored_z(u1),
+        g1 - 8,
+        "and keeps player 1's held height"
+    );
+}
+
 /// **The age's seating writes every figure's `last`** (item 4238,
 /// `docs/CHECKSUM.md` §24.4): `Unit::set_new_location(u, x, y, 1, 1)`
 /// hands each figure to `Guy::set_new_location(…, 1)`, which copies the
