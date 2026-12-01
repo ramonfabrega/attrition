@@ -8141,7 +8141,7 @@ the tone map's white: 28,836 pixels by 3 or less across the still. One other row
 *2026-11-29, Opus 5.5. The ledger: `docs/journal/2026-11-29-item-4844.md`.
 `client` (`main.rs`, `hud.rs`, `world.rs`); the rows
 `RUN1814B_3295_WINDOW_HUD` and `_WORLD`. No `crates/sim` change. Amended
-below by items 4845 to 4910, each its own journal.*
+below by items 4845 to 4913, each its own journal.*
 
 **Why.** Of the client's three compositions (DECISIONS 164 §3), the
 window and `--still` share `build` with the HUD's input; the rows from
@@ -8177,8 +8177,8 @@ photograph, the rows' still and the window's]`.
   `StartReveal=1`) unless `--fog`.
 - *The minimap.* `lay_minimap` is now the one place the background is
   drawn: the window's start, a `--still` with `--select`, and a game the
-  page starts. That last one drew none before: its new `World` came with
-  no background and was never given one. It also lost `--fog`.
+  page starts, which drew none before (its new `World` was never given
+  one) and lost `--fog`.
 
 **The stop.** With the plain boxes off, the HUD's mask equals the rows'
 still pixel for pixel. Every remaining difference on it is the plain
@@ -8196,9 +8196,8 @@ Against the boxes drawn on 3295:
 | `DISBAND`, `STANCE`, `INFINITE` | delete, stance, the endless queue | **none** |
 | `GATHER FARM`, `WOOD`, `MINE`, `ALL` | `OPTION_CITY_*_GATHER` (`BuildOut::make_options`) | **none** on the packet's five |
 
-The keys still reach the menu's orders (`hud::route` maps a press to its
-key, and the key works with no box). The panel's buttons are the
-mouse's only way in.
+The keys still reach the menu's orders (`hud::route`); the panel's
+buttons are the mouse's only way in.
 
 **The cells take the press (item 4845).** `frame::bar_cells` places each
 slot `bar_slots` lays at its screen rectangle (the frame's `bar_origin`
@@ -8276,8 +8275,7 @@ Delete as `input::DELETE`. Q quits only with no building selected. Where
 the bar's cells are laid, `hud::keyed_boxes` takes the four gathers,
 `DISBAND`, `STANCE` and `INFINITE` off: drawn and pressed. With no art
 (a script's layer) they stand. On run1814b's 3295 each key mints what its
-box mints, byte for byte (`frame::tests::the_cells_take_the_boxes_press_on_run1814b`).
-Theirs gives a city centre no stance either, so its `STANCE` box goes.
+box mints, byte for byte (the same test).
 `RUN1814B_3295_WINDOW_HUD`: 322,110 → **367,470**, the rows' still
 pixel for pixel, luma ×10 620 → 597 (the photograph 598).
 
@@ -8294,7 +8292,7 @@ boxes stand down. The menu's `F FARM` and
 the window lays no cells and the page's rows stand. Diffed against the
 original's adds with their grid on every held citizen
 (`HUD_STANDARD_CELLS`: 36 of 36 citizens whole, 396 of 396 cells,
-pinned as found at none; 396 of 396 routed).
+as found none; 398 of 398 routed, 4911).
 
 **A unit's panel (item 4890).** One unit selected alone takes
 `frame::selected_panel`'s unit arm (`unit_panel`); the plain line stands
@@ -8304,7 +8302,10 @@ down (`main.rs`'s `art_panel`). It draws:
   `draw_build_name`'s font, ink and shadow, byte for byte.
 - **The figures.** `frame::unit_stats` is `draw_stat@008214d0`'s unit
   arms for attack (1), armor (0), range (3) and splash (13); a decoy draws
-  none. A Citizen draws `4` and `0`.
+  none. A Citizen draws `4` and `0`. Case 9 (item 4913), `mana_left/mana`
+  for the console's caster with a `mana` (a supplier only as a government
+  hero), takes the first row with both slots free: `stat_large` at
+  `stat_long`'s right less 87. The Scout: `500/500`, row 1.
 - **The face.** `IFaceButton::on_redraw@007fc730`'s `IFACEBUTTON_UNIT`
   arm takes the type's picture for the owner's age tier (`ages / 3`, 2 from
   five; `selected::unit_tier`) on that class's `tex` grid (`TEX_UNITS_0`,
@@ -8357,8 +8358,8 @@ Camp's `RENAME` and `DISBAND` among them).
 
 **The fog's plane reads the viewer once (item 4866).** `Sim::observe_fog`
 reads the viewer's arms once a frame, `was_seen`'s walk once per
-`(owner, region)`, equal to the old loop on frames 0 and 3294
-(`minimap::fog::tests`). A read 3,180 → 50 µs.
+`(owner, region)`, as the old loop on frames 0 and 3294. A read 3,180 →
+50 µs.
 
 **Diff-backed**: the six rows above, against run1814b's photograph;
 the `HUD_` unit, group, building and spell counts, against the original's adds.
@@ -8367,11 +8368,12 @@ skip condition, §3.32.1; no lobby capture has set it). The gather pick's
 arm (item 4845): its unit arm writes the object `find_target` returned,
 `(o, who)`, where the right press's arm writes vtable `+0xe4`'s
 `(captain, who)`; and its `add_to_end` is `placing_gather_points`. No
-capture has pressed the cell.
+capture has pressed the cell. Case 9 (by eye on run1913's still).
 
 **Not established.**
 - ~~The keymap's keys, the plain line over a citizen's cells, a group's
-  panel, the Camp's boxes, a spell's cell.~~ Items 4868 to 4911, above.
+  panel, the Camp's boxes, a spell's cell, the figure line.~~ Items 4868
+  to 4913, above.
 - The art's infinite button: its rectangle and picture are not read. Q
   is its order's way in (item 4868).
 - That the Library test in `Input::keymapped` (Q, W) asks the type
@@ -8392,7 +8394,7 @@ capture has pressed the cell.
 - A sea or air unit's arm, a building's cells but a city centre's
   (4901c); a spell's grey (`has_spell`), no held add greyed.
 - Not built (item 4890): `draw_stat`'s second range under FLAGS `k`,
-  cloak (4, 5), entrench (6), craft (9), decoy (11), airbase (12),
+  cloak (4, 5), entrench (6), decoy (11), airbase (12),
   infiltrated (14), supply (16, 17; siege) and attrition (18); `say_name`'s
   merchants over a rare good and its `unit_masks & 0x80000` test; the
   face by nation (26 of 373 `(GRAPH, age)` keys differ, no Citizen's).

@@ -26,6 +26,9 @@
 //!   the slot's left; column 1 `stat_right` at the slot's left and the
 //!   icon at its right less its width. The line is `write_cent_l` over the
 //!   back's span, white with a black shadow ([`super::left::write_clock`]).
+//!   Case 9, the craft (item 4913), takes the first row whose two
+//!   `stat_short` slots are free and both of them: `stat_large` at its
+//!   `stat_long` rectangle's right less its width, the icon at its left.
 //!
 //! - **The `object` button** (item 4754; `docs/RENDERER.md` §6.21):
 //!   `update_selected@00823790` makes it `IFACEBUTTON_BUILDING` (4) for a
@@ -146,22 +149,41 @@ pub const STAT_ICONS: [&str; 20] = [
     "stat_radius",
 ];
 
+/// **Where `on_redraw` lays one figure**: a `stat_short` slot, `(row,
+/// column)`, or a whole row's `stat_long` (case 9, item 4913).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Place {
+    Short(usize, usize),
+    Long(usize),
+}
+
 /// **`on_redraw`'s slot fill**: each stat drawn, in turn, takes the first
-/// free `stat_short` slot, row by row and column 0 before column 1, as
-/// `(row, column)`. Case 9 (`craft`) takes a `stat_long` row and is not
-/// placed here (4750b).
-pub fn fill(stats: &[Stat]) -> Vec<(usize, usize, &Stat)> {
+/// free `stat_short` slot, row by row and column 0 before column 1. Case 9
+/// (`craft`, item 4913) takes the first row whose two slots are both free,
+/// and marks both (`on_redraw@00826420`, `local_78[r]` and `[r + 4]`).
+/// Where a stat finds no place the loop ends, and no later stat is laid.
+pub fn fill(stats: &[Stat]) -> Vec<(Place, &Stat)> {
     let mut taken = [[false; 2]; 4];
     let mut v = Vec::new();
-    for s in stats.iter().filter(|s| s.case != 9) {
-        let Some((r, c)) = (0..4)
-            .flat_map(|r| (0..2).map(move |c| (r, c)))
-            .find(|&(r, c)| !taken[r][c])
-        else {
+    for s in stats {
+        let place = if s.case == 9 {
+            (0..4)
+                .find(|&r| !taken[r][0] && !taken[r][1])
+                .map(Place::Long)
+        } else {
+            (0..4)
+                .flat_map(|r| (0..2).map(move |c| (r, c)))
+                .find(|&(r, c)| !taken[r][c])
+                .map(|(r, c)| Place::Short(r, c))
+        };
+        let Some(place) = place else {
             break;
         };
-        taken[r][c] = true;
-        v.push((r, c, s));
+        match place {
+            Place::Short(r, c) => taken[r][c] = true,
+            Place::Long(r) => taken[r] = [true; 2],
+        }
+        v.push((place, s));
     }
     v
 }
@@ -190,6 +212,10 @@ pub struct SelectedLayout {
     pub stat_short: Vec<Span>,
     pub stat_left: Crop,
     pub stat_right: Crop,
+    /// Item 4913: `stat_long`'s four rectangles (string `+0x164b8`), and
+    /// `stat_large` (`+0x1642c`, `TEX_CIV`), case 9's back.
+    pub stat_long: Vec<Span>,
+    pub stat_large: Crop,
     pub stat_icons: [Option<Crop>; 20],
     /// Item 4752: `hitpoints`, `draw_hitpoints`' rectangle.
     pub hitpoints: Span,
@@ -296,6 +322,12 @@ impl SelectedLayout {
                 .collect::<Result<_, _>>()?,
             stat_left: named_tex(&sel, "stat_left")?,
             stat_right: named_tex(&sel, "stat_right")?,
+            stat_long: sel
+                .iter()
+                .filter(|t| t.starts_with("IFACERECT ") && attr(t, "name") == Some("stat_long"))
+                .map(|t| resolve(t, parent).ok_or("stat_long: a rectangle that does not resolve"))
+                .collect::<Result<_, _>>()?,
+            stat_large: named_tex(&sel, "stat_large")?,
             stat_icons: STAT_ICONS.map(|n| common_tex(&sel, n).ok()),
             hitpoints: rect_named(&sel, "hitpoints", parent)?,
             object: sel
@@ -344,7 +376,9 @@ impl SelectedLayout {
 
     /// **The figures' places** at `at`: each stat [`fill`] places, its
     /// back's piece (`TEX_CIV`), its icon's (`TEX_COMMON`) and the span
-    /// its line is centred in, and the stat.
+    /// its line is centred in, and the stat. A long place (`draw_stat`'s
+    /// `param_4`) takes column 0's pattern with `stat_large` over its
+    /// `stat_long` rectangle.
     pub fn stat_pieces<'a>(
         &self,
         at: (i32, i32),
@@ -362,13 +396,20 @@ impl SelectedLayout {
         };
         fill(stats)
             .into_iter()
-            .filter_map(|(r, c, s)| {
-                let (l, t, rt, _) = *self.stat_short.get(c * 4 + r)?;
-                let (back, bx) = if c == 0 {
-                    (self.stat_left, rt - self.stat_left.2 as i32)
-                } else {
-                    (self.stat_right, l)
+            .filter_map(|(place, s)| {
+                let ((l, t, rt, _), c, back) = match place {
+                    Place::Short(r, c) => (
+                        *self.stat_short.get(c * 4 + r)?,
+                        c,
+                        if c == 0 {
+                            self.stat_left
+                        } else {
+                            self.stat_right
+                        },
+                    ),
+                    Place::Long(r) => (*self.stat_long.get(r)?, 0, self.stat_large),
                 };
+                let bx = if c == 0 { rt - back.2 as i32 } else { l };
                 let icon = self.stat_icons[s.case].map(|i| {
                     let ix = if c == 0 { l } else { rt - i.2 as i32 };
                     piece(i, ix, t)
@@ -597,6 +638,12 @@ mod tests {
     <IFACERECT name="stat_short" left="65" top="145" width="63" height="17"/>
     <IFACETEX name="stat_left" texture="TEX_CIV" left="211" top="115" width="47" height="17"/>
     <IFACETEX name="stat_right" texture="TEX_CIV" left="211" top="97" width="47" height="17"/>
+    <IFACERECT name="stat_long" left="1" top="94" width="105" height="17"/>
+    <IFACERECT name="stat_long" left="1" top="111" width="105" height="17"/>
+    <IFACERECT name="stat_long" left="1" top="128" width="105" height="17"/>
+    <IFACERECT name="stat_long" left="1" top="145" width="105" height="17"/>
+    <IFACETEX name="stat_large" texture="TEX_CIV" left="298" top="128" width="87" height="17"/>
+    <IFACETEX name="stat_craft" texture="TEX_COMMON" left="478" top="42" width="20" height="20"/>
     <IFACETEX name="stat_armor" texture="TEX_COMMON" left="30" top="105" width="20" height="20"/>
     <IFACETEX name="stat_attack" texture="TEX_COMMON" left="30" top="0" width="20" height="20"/>
     <IFACETEX name="stat_splash" texture="TEX_COMMON" left="72" top="42FS" width="20" height="20"/>
@@ -663,8 +710,19 @@ mod tests {
             stat(8, "0/2"),
             stat(19, "20"),
         ];
-        let places: Vec<(usize, usize)> = fill(&stats).iter().map(|&(r, c, _)| (r, c)).collect();
-        assert_eq!(places, [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1)]);
+        let places: Vec<Place> = fill(&stats).iter().map(|&(p, _)| p).collect();
+        use Place::Short;
+        assert_eq!(
+            places,
+            [
+                Short(0, 0),
+                Short(0, 1),
+                Short(1, 0),
+                Short(1, 1),
+                Short(2, 0),
+                Short(2, 1)
+            ]
+        );
         let p = l.stat_pieces((655, 917), &stats);
         // Column 0: the back at the slot's right less 47, the icon at its left.
         assert_eq!(p[0].0.span, (672, 1011, 719, 1028));
@@ -679,6 +737,46 @@ mod tests {
         assert_eq!(
             l.layers((0, 0), [255, 0, 0], false, &stats).len(),
             5 + 6 + 2
+        );
+        // Item 4913: run1913's Scout, the armor then the craft. The armor
+        // takes row 0's column 0, so the craft takes row 1 whole, and a
+        // short figure after it row 0's column 1.
+        assert_eq!(l.stat_long[1], (1, 111, 106, 128));
+        assert_eq!(l.stat_large, (298, 128, 87, 17));
+        assert_eq!(l.stat_icons[9], Some((478, 42, 20, 20)));
+        let scout = [stat(0, "0"), stat(9, "500/500"), stat(13, "1")];
+        let places: Vec<Place> = fill(&scout).iter().map(|&(p, _)| p).collect();
+        assert_eq!(places, [Short(0, 0), Place::Long(1), Short(0, 1)]);
+        let p = l.stat_pieces((655, 917), &scout);
+        // The back at the long rectangle's right less 87, the icon at its
+        // left, the line over the back.
+        assert_eq!(p[1].0.span, (655 + 106 - 87, 1028, 761, 1045));
+        assert_eq!(p[1].0.crop, (298, 128, 87, 17));
+        assert_eq!(p[1].1.map(|i| i.span), Some((656, 1028, 676, 1048)));
+        assert_eq!(p[1].2, p[1].0.span);
+        // No row with both slots free: the loop ends there.
+        let full = [
+            stat(1, "1"),
+            stat(0, "0"),
+            stat(3, "1"),
+            stat(13, "1"),
+            stat(7, "0/1"),
+            stat(8, "0/1"),
+            stat(10, "1"),
+            stat(19, "1"),
+            stat(9, "5/5"),
+            stat(6, "1"),
+        ];
+        assert_eq!(fill(&full).len(), 8);
+        let one_short = &full[..7];
+        let mut late = one_short.to_vec();
+        late.push(stat(9, "5/5"));
+        late.push(stat(6, "1"));
+        let laid: Vec<Place> = fill(&late).iter().map(|&(p, _)| p).collect();
+        assert_eq!(
+            (laid.len(), laid.last()),
+            (7, Some(&Short(3, 0))),
+            "row 3 has a free slot but not two: the craft ends the loop, (3, 1) stays free"
         );
     }
 }

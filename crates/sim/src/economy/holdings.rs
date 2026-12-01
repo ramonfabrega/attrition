@@ -956,6 +956,24 @@ impl Sim {
             && !self.unit_line_is(u, 0x45)
     }
 
+    /// `Unit::init@00612100:613`-`626` and `Unit::close@0060ee50:142`-`155`'s
+    /// Lakota arm (items 2351, 4916; `docs/AI.md` §219, §401.7): a Lakota
+    /// seat with `LAKOTA_FOOD` set, and a unit the food term counts — a
+    /// citizen (`TypeIndex` `0x32`, `0x33`), a scout (`is(SCOUT, 0)`) or a
+    /// Stable type (`+0x40 == 0x1ac`). Neither function tests the decoy bit
+    /// here: a decoy Light Horse raises its leader's `0x2000000` as it is
+    /// born and as it closes.
+    pub(crate) fn lakota_food_unit(&self, who: Player, u: usize, ty: usize) -> bool {
+        self.cities
+            .nation
+            .get(who as usize)
+            .is_some_and(|n| n.lakota)
+            && self.tables.tuning.lakota_food != 0
+            && (matches!(self.tables.unit_types[ty].type_index, 0x32 | 0x33)
+                || self.unit_line_is(u, 0x45)
+                || self.trainer_ident(ty) == Some(crate::cities::build::Ident::Stable))
+    }
+
     pub(crate) fn lakota_food_units(&self, who: Player) -> i32 {
         let w = who as usize;
         let c = &self.ai.ai[w].census;
