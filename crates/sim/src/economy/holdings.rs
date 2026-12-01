@@ -629,8 +629,8 @@ impl Sim {
         // (`:829`–`:846`, `:858`); the Inca's wealth per miner takes the same
         // capped count (`:854`). Row 58's 8008: who=1's Mine `1/2067`, five
         // arrived miners, slots 5 → 4, metal 6720 → 6560. SEAM: the three
-        // terms are not carried (`Sim::mine_slots`'s, the same count
-        // `gather_max` takes, so no chain here outgrows it); oil's
+        // terms are not carried, here or in the count `gather_max` takes,
+        // so no chain here outgrows the cap; oil's
         // `local_14 == 5` arm is its own.
         if matches!(resource, Resource::Timber | Resource::Metal)
             && let Some(ty) = bd.ty
