@@ -1745,52 +1745,6 @@ pub(crate) mod tests {
         games_score_as_pinned(&EIGHTH);
     }
 
-    /// PROBE 4917 (reverted whole): row 78's unit 0 round 3600.
-    #[test]
-    fn probe_4917_row_78_unit_0() {
-        if std::env::var("RON_PROBE_4917").is_err() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(&EIGHTH, 3) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 78");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        let link = built.units.iter().find(|l| l.who == 0 && l.o == 0).copied();
-        eprintln!("PROBE start link 0/0 {link:?}");
-        let mut last: Option<(usize, bool)> = None;
-        while built.sim.frame <= 3601 {
-            let now = built.sim.unit_by_o(0, 0).map(|u| (u, built.sim.units[u].alive()));
-            if now != last {
-                let d = now.map(|(u, _)| {
-                    let x = &built.sim.units[u];
-                    (x.ty, x.uid, x.pos)
-                });
-                eprintln!("PROBE {} unit_by_o 0/0 {now:?} {d:?}", built.sim.frame);
-                last = now;
-            }
-            if let Some(l) = link {
-                if built.sim.frame >= 3598 {
-                    let x = &built.sim.units[l.unit];
-                    eprintln!(
-                        "PROBE {} link unit {} alive {} index {} owner {} ty {:?}",
-                        built.sim.frame, l.unit, x.alive(), x.index, x.owner, x.ty
-                    );
-                }
-            }
-            let a = stream.apply(built.sim.frame as i32, &mut built);
-            if (3598..=3601).contains(&built.sim.frame) {
-                eprintln!("PROBE {} applied {a:?}", built.sim.frame);
-            }
-            built.sim.command().tick();
-        }
-    }
-
     /// The eighth battery's line, from its table alone (item 4886).
     #[test]
     fn the_eighth_held_out_line_reads_as_pinned() {
