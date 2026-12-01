@@ -22709,25 +22709,18 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // theirs', not none): units 8435 -> 8963 and every line past 8960
         // but items and goods (their agreeing 11996 -> 11982 and 10274 ->
         // 9745, firsts unchanged); first parting 8435 -> 8963, units,
-        // builds and ammo.
+        // builds and ammo. Then by item 4940 (a building's unordered
+        // retarget asks the head order's `is_move`: who 0's Capital
+        // `0/2000` keeps `1/132`, whose head is an `ATTACK` over a path, and
+        // fires on 8963, `recharging` 30 and `flags` 167, theirs', not 0 and
+        // 39): every line but world whole to 12,000; world 9005 -> 9916,
+        // agreeing 9,005 -> 11,993; first parting 8963 -> 9916, world.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                8974, 8963, 12001, 8963, 9015, 9072, 8994, 9008, 9097, 11982, 9745, 9005,
+                12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 11993,
             ],
-            first: &[
-                ("units", (8963, Some(2811835901), 1528968700)),
-                ("builds", (8963, Some(3479332621), 3575998379)),
-                ("ammo", (8963, Some(589025374), 3449282269)),
-                ("deaths", (9015, Some(291494840), 3184906215)),
-                ("groups", (9017, Some(2387079706), 1644364594)),
-                ("guys", (8994, Some(1543502565), 2906520416)),
-                ("leaders", (8984, Some(81579824), 3721449262)),
-                ("cities", (9019, Some(3729628486), 1538301267)),
-                ("items", (9171, Some(3576170717), 976880742)),
-                ("goods", (9337, Some(3696588605), 3734075199)),
-                ("world", (9005, Some(1318705442), 3573078399)),
-            ],
+            first: &[("world", (9916, Some(3780282599), 2531952971))],
             over: None,
         }),
     }),
@@ -22819,10 +22812,12 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // `1/319`'s look-ahead on 5044 reads the road over water at (115, 82) as -45, not the
         // ocean's 0, and holds its climb to 5048; units 5045 -> 7468, agreeing 7,422 -> 7,808;
         // guys 5045 -> 7840, agreeing 7,454 -> 7,840; first 5045 -> 6558 (builds, leaders).
+        // Item 4940's rule (a building keeps a unit whose head order is no move) drifts two lines
+        // past their firsts: ammo agreeing 8,004 -> 8,037, goods 7,968 -> 7,981.
         moved: Some(Score {
             states: 12001,
             agreed: [
-                7808, 6558, 12001, 8004, 7913, 7911, 7840, 6558, 7910, 9098, 7968, 7840,
+                7808, 6558, 12001, 8037, 7913, 7911, 7840, 6558, 7910, 9098, 7981, 7840,
             ],
             first: &[
                 ("units", (7468, Some(842138440), 1427309492)),
