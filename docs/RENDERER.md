@@ -8315,7 +8315,8 @@ caravan. `HUD_UNIT_CELLS`: 67 of 67 units, 334 of 334 cells
 **A group's panel (item 4908).** `group_panel` is
 `update_selected@00823790`'s `multi` arm: an `object` button per live
 captain, column-major, 4 × 4 (`(2 + 294) / (60 + 2)`, `(2 + 158) /
-(35 + 2)`, spacing 2) from `object`'s corner; no frame, name or figures,
+(35 + 2)`, spacing 2) from the window's (4, 4)
+(4936, 4936a); no frame, name or figures,
 the plain line down. Its cells, `slots::group_arm`, are
 `SelectGroup::make_options@00716320`'s: each member's adds in four passes
 (heroes; Spies, Supply Wagons; armed non-citizens; the rest), merged on
@@ -8366,7 +8367,7 @@ reads the viewer's arms once a frame, `was_seen`'s walk once per
 `(owner, region)`, as the old loop on frames 0 and 3294. A read 3,180 →
 50 µs.
 
-**Diff-backed**: the six rows above, against run1814b's photograph;
+**Diff-backed**: the six rows above, against run1814b's photograph; a group's bars, run1936's (4936);
 the `HUD_` unit, group, building, cell and spell counts, against the original's adds.
 **Read alone**: a group's grid and `disable` merge; that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
@@ -8396,8 +8397,8 @@ capture has pressed the cell. Case 9 (by eye on run1913's still).
   in the original (item 4845). Ours still does (4845a).
 - What refuses the console's `select 1` (4887a, 4903a). Keys select
   (run1935, run1936). A unit's panel (run1913) is not counted.
-- ~~A Library alone draws `IFACELIBRARY`~~ (4934, above); a group's
-  buttons sit (−29, −18) from ours on run1936 (4931b).
+- ~~A Library's window~~ (4934); ~~a group's offset~~ (4936), not
+  what puts its corner at (4, 4) (4936a).
 - A sea or air unit's arm, a building's cells but a centre's, a
   Library's and a Market's (4901c, 4926); a spell's grey (`has_spell`),
   no held add greyed; the rally with units inside, a garrison limit or
