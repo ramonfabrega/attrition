@@ -22745,16 +22745,19 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // Item 4930 (piece 239's two guns refitted on 361 headings): `2/103`'s round of 3170 leaves
         // (20748, 16131), run1921's record 2 to the unit; ammo 3170 -> 7846, agreeing 7,859 ->
         // 8,004; first 3170 -> 3522 (deaths, standing).
+        // Item 4935 (a lethal turn re-lays the crew about guy 0): the Monarch `2/0`'s two crew
+        // records of 3522 lie on the turned offset, run1921's records 35 and 36 to the unit;
+        // deaths 3522 -> 7907, agreeing 7,257 -> 7,913; first 3522 -> 5045 (guys, units).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                7422, 6558, 12001, 8004, 7257, 7911, 7454, 6558, 7910, 9098, 7968, 7840,
+                7422, 6558, 12001, 8004, 7913, 7911, 7454, 6558, 7910, 9098, 7968, 7840,
             ],
             first: &[
                 ("units", (5045, Some(1625616381), 3569283129)),
                 ("builds", (6558, Some(2703458178), 2660269905)),
                 ("ammo", (7846, Some(976226960), 1126238990)),
-                ("deaths", (3522, Some(627506752), 683802135)),
+                ("deaths", (7907, Some(2317423890), 2335511837)),
                 ("groups", (7875, Some(3601510044), 1774694043)),
                 ("guys", (5045, Some(726370237), 2505345017)),
                 ("leaders", (6558, Some(3454224930), 1826244959)),
