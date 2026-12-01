@@ -400,7 +400,8 @@ impl MinimapFrame {
                 library::draw(&mut win, o, art, lib, slots);
             }
         }
-        if let (Some(line), Some(face)) = (line, &self.face) {
+        // Item 4943: an empty line writes nothing (`msg.curr_len` 0).
+        if let (Some(line), Some(face)) = (line.filter(|l| !l.is_empty()), &self.face) {
             left::write_clock(&mut win, face, self.clock, line);
         }
         win
@@ -672,10 +673,11 @@ fn texel_of(t: &Texels, (ox, oy): (i32, i32), x: i32, y: i32) -> Option<[u8; 4]>
 /// **The bar's clock line in `world`** (item 4727): the speed's name off
 /// `rules.xml`'s `gamespeeds`, at the world's speed, and the clock of its
 /// frame ([`left::clock_line`]). `None` without the frame's art or a name.
+/// Item 4943: under the world's standing pause, its graphic tick's face.
 pub fn clock_line(world: &crate::world::World) -> Option<String> {
     let art = world.frame_art.as_ref()?;
     let speed = art.speeds.get(usize::from(world.speed))?;
-    Some(left::clock_line(speed, world.runner.frame()))
+    Some(left::clock_line(speed, world.runner.frame(), world.pause))
 }
 
 /// **`IFACELIBRARY`'s corner from the grid's first cell** (item 4934),
