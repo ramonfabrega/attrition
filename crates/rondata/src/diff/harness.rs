@@ -1428,12 +1428,12 @@ fn probe_4912_site(built: &Built, frame: i64) {
     }
     let sim = &built.sim;
     for (b, bd) in sim.buildings.iter().enumerate() {
-        if !bd.alive || bd.index != o {
+        if !bd.alive || (o >= 0 && bd.index != o && b as i16 != o) || bd.gather_from.is_empty() {
             continue;
         }
         let t = bd.pos.tile();
         eprintln!(
-            "P4912 f{frame} B {}/{} {:?} pos({},{}) tile({},{}) mtn{} cliff{} n{}",
+            "P4912 f{frame} B[{b}] {}/{} {:?} pos({},{}) tile({},{}) mtn{} cliff{} n{}",
             bd.owner, bd.index, sim.building_ident(b), bd.pos.x, bd.pos.y, t.x, t.y, bd.mtn, bd.cliff,
             bd.gather_from.len()
         );
