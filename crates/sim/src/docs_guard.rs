@@ -1802,7 +1802,7 @@ const UNBUILT: &[(&str, usize)] = &[
     // the 64536 battle sentinel and a decrypt key its builders will need.
     // Item 4177 banked one (12 -> 11): the battle sentinel, built as
     // `leaders::rates::BATTLE_SENTINEL` (`0xfc18`).
-    ("LEADERS.md", 11),
+    ("LEADERS.md", 10),
     ("MERCHANT.md", 2),
     ("ORDERS.md", 5),
     ("PRODUCTION.md", 4),
