@@ -289,6 +289,41 @@ impl Bay {
 /// 16, 21) and `node 1` (2, 8, 13, 18, 24), and neither moves with the
 /// event's frame.
 const BAYS: &[(i32, i8, u32, Bay)] = &[
+    // **Piece 209, the Leopard Tank** (`TypeIndex` 259, land; item 4946,
+    // `docs/RECGAME.md` §18.1): three node-0 keys, `CHAR_ATTACK1` at 11,
+    // `2` at 23 and `3` at 27; run1579's `init_position` and `fit_bay.py`'s
+    // centroids over 361 of 361 headings (regions of 688, 1,174 and 74
+    // points). Row 26's `CHAR_ATTACK2` key from 1684.
+    (
+        209,
+        crate::units::anim::ATTACK1,
+        11,
+        Bay {
+            right: -498,
+            fwd: 326_463,
+            dz: 33,
+        },
+    ),
+    (
+        209,
+        crate::units::anim::ATTACK2,
+        23,
+        Bay {
+            right: -515,
+            fwd: 328_700,
+            dz: 33,
+        },
+    ),
+    (
+        209,
+        crate::units::anim::ATTACK3,
+        27,
+        Bay {
+            right: -500,
+            fwd: 289_756,
+            dz: 32,
+        },
+    ),
     // Longbowman, item 4365. All six node-0 animation events of the
     // Great Lakes state-9746 snapshot, each fitted over 361 headings.
     // The two ATTACK1 events and ATTACK2 at 22 share the same socket.
@@ -9636,6 +9671,57 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
 /// the left gun and node 1 the right; both leave one unit over the
 /// figure.
 const GUNS: &[(i32, i8, i8, Bay)] = &[
+    // **Piece 247, the Jet Fighter's two guns** (`TypeIndex` 297, air; item
+    // 4946, `docs/RECGAME.md` §18.1): `CHAR_ATTACK2` fires node 1 at frame 4
+    // and node 0 at 9, and run1579's `init_position` gives each one point;
+    // `fit_bay.py`'s centroids hold 361 of 361 headings (regions of 393 and
+    // 113 points), both 48 under the figure. Row 26's keys from 1684.
+    (
+        247,
+        crate::units::anim::ATTACK2,
+        0,
+        Bay {
+            right: 110_158,
+            fwd: -66_054,
+            dz: -48,
+        },
+    ),
+    (
+        247,
+        crate::units::anim::ATTACK2,
+        1,
+        Bay {
+            right: -110_938,
+            fwd: -66_049,
+            dz: -48,
+        },
+    ),
+    // **Piece 288, the Submarine's two tubes** (`TypeIndex` 338, sea; item
+    // 4946): run1816's packet stores the piece's two `AttachPos` rows,
+    // `RData +0x88` 0.85 — node 1 at frame 1 and node 2 at frame 4 of
+    // `CHAR_ATTACK2`, (∓5.33, −80.29, −43.63), the Attack Submarine's (289)
+    // at its own scale — and `fit_bay.py` fits each sweep (253 points, 361
+    // of 361 headings), 178 under the water. Row 86's keys from 4124.
+    (
+        288,
+        crate::units::anim::ATTACK2,
+        1,
+        Bay {
+            right: 21_742,
+            fwd: 327_581,
+            dz: -178,
+        },
+    ),
+    (
+        288,
+        crate::units::anim::ATTACK2,
+        2,
+        Bay {
+            right: -21_742,
+            fwd: 327_581,
+            dz: -178,
+        },
+    ),
     // **Piece 241, the desert Fighter's two guns** (`P40DES`; item 4925,
     // `docs/RECGAME.md` §17.4): `CHAR_ATTACK2` fires eight frames (1, 3,
     // 7, 11, 14, 18, 22, 26) on node 0 and on node 1, and run1579's

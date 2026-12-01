@@ -1831,6 +1831,53 @@ fn a_squad_pushed_out_of_an_army_leaves_the_record_s_role() {
     );
 }
 
+/// **A squad an empty army's join takes leaves its old army's `role`**
+/// (item 4948, `docs/RECGAME.md` §18.2): `Army::add_unit@006f9f40`'s push
+/// arm hands the stack group to `push_group`, whose second walk takes the
+/// squad out of the group its `+0x80` names through `Group::kill@00714110`,
+/// and no `find_role` runs. Row 46's Phalanx `1/212` (TI 133) leaves
+/// who=1's army 2 (record 64) for army 3 on 11412; run1938 reads `role`
+/// 0x150d0f on 11413, the Phalanx's `ROLE_HOPLITE` still in it.
+#[test]
+fn a_squad_an_empty_army_takes_leaves_its_old_army_s_role() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let mut foot = UnitType {
+        hits: 100,
+        combat: combat::Profile {
+            attack: 15,
+            uber_size: 1,
+            ..combat::Profile::default()
+        },
+        ..UnitType::default()
+    };
+    foot.cols.role |= role::ROLE_MILITARY | role::ROLE_FOOT | role::ROLE_HOPLITE;
+    let f = s.add_unit_type(foot);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1100, 0x1000));
+    let c = spawn(&mut s, 1, f, Pos::new(0x1200, 0x1000));
+    let old = s.init_army(1, None);
+    for u in [a, b, c] {
+        s.army_add_unit(1, old, u);
+    }
+    s.army_normalize(1, old);
+    let both = s.tables.unit_types[t].cols.role | s.tables.unit_types[f].cols.role;
+    assert_eq!(s.ai.armies[1].list[old].group.role, both, "find_role");
+    let new = s.init_army(1, None);
+    s.army_add_unit(1, new, c);
+    assert_eq!(s.ai.armies[1].list[old].units, vec![a, b], "c left");
+    assert_eq!(s.ai.armies[1].list[new].units, vec![c], "c joined");
+    assert_eq!(
+        s.ai.armies[1].list[old].group.role, both,
+        "Group::kill left the old record's role"
+    );
+    s.army_normalize(1, old);
+    assert_eq!(
+        s.ai.armies[1].list[old].group.role, s.tables.unit_types[t].cols.role,
+        "the next normalize re-roles it"
+    );
+}
+
 /// **A member that stays keeps its own slot** (item 1171,
 /// `docs/GROUPS.md` §30.3): `Group::kill@00714110` shifts the four
 /// offset arrays and the angle byte down with the list, so the

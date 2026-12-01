@@ -246,6 +246,11 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// and 86 fire 20, 35 and 681 such rounds, row 26's first on 1684, the
 /// state its ammo line first parts on, row 66's from 4385 and row 86's
 /// from 4124. The keys are item 4946's (`docs/RECGAME.md` §18.1).
+/// **(86, 1) after item 4946**: the Jet Fighter's two guns, the Leopard's
+/// three bays, the Submarine's two tubes, and the India Carabineer read as
+/// the Dragoon, 736 rounds → 1. Row 86 fires one round from state 9756,
+/// 7,953 past its first parting on 1803; its key is not read (parked
+/// 4946a). Row 66 no longer enters `pivot::offset_at_unpinned`.
 const FALLBACK: [(&str, &[(usize, u64)]); 9] = [
     ("first", &[]),
     ("second", &[]),
@@ -255,7 +260,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 9] = [
     ("sixth", &[]),
     ("seventh", &[]),
     ("eighth", &[]),
-    ("ninth", &[(26, 20), (66, 35), (86, 681)]),
+    ("ninth", &[(86, 1)]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {
