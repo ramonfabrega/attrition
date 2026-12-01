@@ -3052,13 +3052,36 @@ line parts, and row 86 fires 681 from 4124. No whole row enters either. **The ke
 the ninth's walk, reverted; `pass-1201b/probe-ninth.log`): pivot piece 1900 node 4, 148 entries; gpiece 1900 anim 10
 start 12 (3 rounds), anim 11 start 12 (11), anim 12 start 13 (14) and anim 13 start 18 (7), node 0, row 66's; gpiece
 247 anim 12, start 4 node 1 (10) and start 9 node 0 (9), and gpiece 209 anim 12 start 23 node 0 (1), row 26's;
-gpiece 288 anim 12, start 1 node 1 (356) and start 4 node 2 (325), row 86's. They are item 4946's. Row 66 reads six lines whole, units and guys agreeing on 4,374 of 5,082 states. A
-landing on row 66 writes under this heading.
+gpiece 288 anim 12, start 1 node 1 (356) and start 4 node 2 (325), row 86's.
+
+**Built by item 4946.** Piece 1900 is the Carabineer (TI 190) in the India set. Its block is the default's line for
+line but the model and texture, and run1324c's packet stores its nine `AttachPos` rows as piece 139's, value for
+value, at scale 1.0, so it is `pivot::SAME_AS` 139 as 140 and 1899 are. The original's pivot arm on that packet
+answers all 4 × 92,416 cells and the node's 361 degrees as those rows do. Piece 247 is the Jet Fighter (TI 297,
+air), whose two guns are `launch::GUNS` rows, 48 under the figure. Piece 209 is the Leopard Tank (TI 259, land),
+with three `BAYS` rows. Piece 288 is the Submarine (TI 338, sea): its two tubes are the Attack Submarine's points at
+its own 0.85, 178 under the water. Each was fitted by `fit_bay.py` over 361 of 361 headings, on run1579's packet
+after `init_position` (247, 209) or on run1816's stored rows (288). **Row 66, 4326**: the unit is who=2's `2/75`,
+not who=1's (TI 230). Its `turret_angles[0]` and `des_turret_angles[0]` read ours 42,926,080 against theirs
+43,384,832; the bearing was taken from the hull's square, not from the saddle. Row 66 now has ten lines whole, with
+units and guys first parting on 4723 (5,081 of 5,082 states). Row 26's ammo moves 1684 → 2080, so its first parting
+is 1803's (§18.3). The fallback fires 736 rounds → 1, row 86's on 9756.
 
 ## 18.2 Row 46
 
 Item 4948. Six lines whole; groups part on 11413 and agree on 11,978 of 12,001 states, units and guys part on 11980,
 ammo and world on 11981, builds on 12000. A landing on row 46 writes under this heading.
+
+**Groups 11413 → 11980** (item 4948). The solve's one one-byte fit was the leaf: group record 64 (who=1, pool slot
+0, army 2), `role` (`+0x34`), low byte ours 0x0d against theirs 0x0f, the whole word 0x150d0d against 0x150d0f. On
+11412 who=1's Phalanx `1/212` (TI 133, land, role 0x50803, `ROLE_HOPLITE` among it) leaves army 2 for the empty
+army 3, which takes pool slot 4 with `1/148` and `1/149`; both sides list the same 31 members on 11413. **The
+direction: ours acted.** `Army::add_unit@006f9f40`'s push arm takes the squad out of the group its `+0x80` names
+through `push_group`'s second walk, `Group::kill@00714110`, which calls no `find_role`. Ours' recount of the losing
+army then ran `army_normalize`, whose `Group::normalize` tail re-roled the record without the Phalanx's bits. The
+recount now keeps the word (`Sim::army_recount_after_kill`, shared with item 4551's `unseat_group`), and the record
+reads 0x150d0f on 11413 as theirs does. Groups agree on 11,980 of 12,001 states and part on 11980 with units and
+guys, which is the next word.
 
 ## 18.3 Rows 106, 26 and 86: 1803
 

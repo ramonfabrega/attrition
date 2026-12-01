@@ -8316,22 +8316,16 @@ the plain line down. Its cells, `slots::group_arm`, are
 (heroes; Spies, Supply Wagons; armed non-citizens; the rest), merged on
 (option, type) by `Options::add@0072c290`, the first cell kept, greyed
 where all are. `HUD_GROUP_CELLS`: 36 of 36 groups, 396 of 396 entries in
-order (`panels.py --group`); as found none. Not built: past 16 members,
-a hotkey group's name, a building group.
+order (`panels.py --group`); as found none. An add whose cell an earlier
+one took has no button (`setup_selected@008165b0`), nor a box (4945): a
+Scout's spell 631 takes (0, 1) before the Citizens' `BUILD`. Not built:
+past 16 members, a hotkey group's name, a building group.
 
 **A unit's spells (item 4911).** `slots::spell_adds` is `make_options`'
 loop: each craft `Sim::unit_crafts` offers at (`GRID_X`, 1) (`+0x5c`),
 a Senator's Bribe at 4; a pack for an unpacked rare collector, no
 unpack. `HUD_SPELL_CELLS`: 103 of 103 objects, 53 of 53 adds; as found
 none.
-
-**A building's boxes (item 4910).** With the bar's art laid
-(`frame::bar_laid`), the keyed seven and `RENAME` stand down, a cell
-laid or not: `BuildOut::make_options@00629ed0` adds `RENAME` only
-for `is(VILLAGE)` but the Forbidden City, and no held building, unit or
-citizen gets the seven. `HUD_BUILDING_BOXES`: 314 of 314 buildings, 42
-of 42 adds (the centres' `RENAME`s); as found 42 whole, ours 638 (the
-Camp's `RENAME` and `DISBAND` among them).
 
 **The Library's window (items 4926, 4934).** A Library alone draws
 `IFACELIBRARY` (`frame::library`): the `back`, the categories'
@@ -8395,6 +8389,7 @@ unit's `object` picture by `tex_clip` (4939).
 - Whether a press on the bar's art outside a laid cell reaches the world
   in the original (item 4845). Ours still does (4845a).
 - The clock's ranked, cannon and modal arms (4943a).
+- `setup_selected`'s loops for an add at x < 0 (4945a).
 - What refuses the console's `select 1` (4887a, 4903a). Keys select
   (run1935, run1936). A unit's panel (run1913) is not counted.
 - ~~A Library's window~~ (4934); ~~a group's offset~~ (4936), not
