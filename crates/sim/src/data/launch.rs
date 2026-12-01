@@ -10085,7 +10085,9 @@ const GUNS: &[(i32, i8, i8, Bay)] = &[
     ),
     // **The Fighter's Native American and Indian sets** (pieces 1647 and 1999,
     // item 4651): each node's eight `CHAR_ATTACK2` events sweep to one
-    // point on run1579's `init_position`, as 239's do, at another point.
+    // point on run1579's `init_position`, as 239's do. 1647's is another
+    // point; 1999's is 239's own, which item 4930's sweep of 239 refitted
+    // to these centroids.
     (
         1647,
         crate::units::anim::ATTACK2,
