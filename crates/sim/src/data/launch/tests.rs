@@ -5276,3 +5276,87 @@ fn a_nodeless_release_leaves_the_figure_s_own_point() {
         }
     }
 }
+
+/// **The ninth's launch keys** (item 4946, `docs/RECGAME.md` §18.1): the
+/// seam walk's `launch::fallback` keys of rows 26 and 86, and the Leopard's
+/// two siblings. Seven degrees of each of the original's sweeps
+/// (`get_position.py … sweep`): the Jet Fighter (piece 247, `TypeIndex`
+/// 297, air) and the Leopard Tank (209, 259, land) on run1579's packet
+/// after `init_position`, the Submarine (288, 338, sea) on run1816's,
+/// which stores its two rows. Seen red with no rows: each key left the
+/// figure's square at height 0.
+#[test]
+fn the_ninth_s_jet_fighter_leopard_and_submarine_leave_their_nodes() {
+    use crate::units::anim::{ATTACK1, ATTACK2, ATTACK3};
+    #[rustfmt::skip]
+    let keys: [(i32, i8, i8, u32, [(i64, i64, i64, i64); 7]); 7] = [
+        (209, 0, ATTACK1, 11, [(0, 0, 326, 33), (45, -230, 231, 33), (90, -326, 0, 33), (137, -223, -238, 33), (200, 111, -306, 33), (271, 326, 5, 33), (359, 6, 326, 33)]),
+        (209, 0, ATTACK2, 23, [(0, 0, 328, 33), (45, -232, 232, 33), (90, -328, 0, 33), (137, -224, -240, 33), (200, 111, -309, 33), (271, 328, 5, 33), (359, 6, 328, 33)]),
+        (209, 0, ATTACK3, 27, [(0, 0, 289, 32), (45, -204, 205, 32), (90, -289, 0, 32), (137, -197, -211, 32), (200, 98, -272, 32), (271, 289, 4, 32), (359, 5, 289, 32)]),
+        (247, 0, ATTACK2, 9, [(0, -110, -66, -48), (45, -31, -124, -48), (90, 66, -110, -48), (137, 125, -26, -48), (200, 80, 99, -48), (271, -67, 108, -48), (359, -111, -64, -48)]),
+        (247, 1, ATTACK2, 4, [(0, 110, -66, -48), (45, 125, 31, -48), (90, 66, 110, -48), (137, -36, 123, -48), (200, -126, 24, -48), (271, -64, -112, -48), (359, 109, -67, -48)]),
+        (288, 1, ATTACK2, 1, [(0, -21, 327, -178), (45, -247, 216, -178), (90, -327, -21, -178), (137, -207, -254, -178), (200, 132, -300, -178), (271, 327, 27, -178), (359, -16, 327, -178)]),
+        (288, 2, ATTACK2, 4, [(0, 21, 327, -178), (45, -216, 247, -178), (90, -327, 21, -178), (137, -239, -224, -178), (200, 91, -315, -178), (271, 327, -16, -178), (359, 27, 327, -178)]),
+    ];
+    for (piece, node, anim, time, cells) in keys {
+        let b = bay(piece, anim, time, node)
+            .unwrap_or_else(|| panic!("piece {piece} node {node} anim {anim} at {time}"));
+        for (deg, x, y, z) in cells {
+            assert_eq!(
+                (b.offset((deg + 180) % 360), i64::from(b.dz)),
+                ((x, y), z),
+                "piece {piece} node {node} anim {anim} at {time}, deg {deg}"
+            );
+        }
+    }
+}
+
+/// **The ninth's launch keys agree with the original at every heading**
+/// (item 4946): `$RON_BAY_SWEEPS_4946` is the directory of the seven
+/// sweeps above (`~/ron-data/lab-experiments/2026-12-01-item-4946/oracle/`,
+/// outside git): 7 × 361 headings, none off.
+#[test]
+fn the_ninth_s_launch_keys_agree_at_every_heading() {
+    let Ok(dir) = std::env::var("RON_BAY_SWEEPS_4946") else {
+        eprintln!("skipping: set RON_BAY_SWEEPS_4946 (item 4946's oracle)");
+        return;
+    };
+    let mut names: Vec<_> = std::fs::read_dir(&dir)
+        .expect("RON_BAY_SWEEPS_4946")
+        .map(|e| e.expect("entry").file_name().into_string().expect("utf-8"))
+        .filter(|n| n.starts_with("sweep-") && n.ends_with(".txt"))
+        .collect();
+    names.sort();
+    let (mut rows, mut off) = (0, Vec::new());
+    for name in &names {
+        let f: Vec<&str> = name[..name.len() - ".txt".len()].split('-').collect();
+        let (piece, node, anim, time): (i32, i8, i8, u32) = (
+            f[1].parse().expect("piece"),
+            f[2].parse().expect("node"),
+            f[3].parse().expect("anim"),
+            f[4].parse().expect("time"),
+        );
+        let b = bay(piece, anim, time, node).unwrap_or_else(|| panic!("no bay for {name}"));
+        let table = std::fs::read_to_string(format!("{dir}/{name}")).expect("sweep");
+        for line in table.lines() {
+            let c: Vec<i64> = line
+                .split_whitespace()
+                .take(5)
+                .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+                .collect();
+            let (x, y) = b.offset((c[0] + 180) % 360);
+            if (x, y, i64::from(b.dz)) != (c[2], c[3], c[4]) {
+                off.push(format!("{name} deg {}", c[0]));
+            }
+            rows += 1;
+        }
+    }
+    assert_eq!(names.len(), 7, "three of 209's, two of 247's, two of 288's");
+    assert_eq!(rows, 7 * 361);
+    assert!(
+        off.is_empty(),
+        "{} headings disagree: {:?}",
+        off.len(),
+        &off[..off.len().min(20)]
+    );
+}

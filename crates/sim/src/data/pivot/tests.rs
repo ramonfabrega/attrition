@@ -3302,3 +3302,75 @@ fn the_original_s_release_agrees_on_every_cell_for_item_4801() {
     assert_eq!(rows, 3 * 256 * 361, "{dir}");
     assert!(off.is_empty(), "{} cells disagree", off.len());
 }
+
+/// **The India Carabineer reads the Dragoon's rows** (item 4946,
+/// `docs/RECGAME.md` §18.1): piece 1900 (`CARBINEER-INDIA-AGE0`, unit type
+/// 190 in art style 5) is the default Carabineer's block line for line but
+/// the model and texture, and run1324c's packet stores its nine
+/// `AttachPos` rows as piece 139's value for value, `RData +0x88` 1.0 —
+/// the `(4, 0, 0)` `(0.0, −1.48, 31.05)` and the four keys' pivot and
+/// release rows. Row 66's `1/75` entered `offset_at_unpinned` 148 times
+/// from its first parting, 4326, and fired its four keys through the
+/// fallback. Seen red with no row.
+#[test]
+fn the_india_carabineer_bears_and_looses_as_the_dragoon() {
+    use crate::units::anim::{ATTACK1, ATTACK2, ATTACK3, ATTACKWALK};
+    assert_eq!(node(1900, 4), node(139, 4));
+    assert!(node(1900, 4).is_some());
+    assert_eq!(scale(1900), scale(139));
+    for (anim, time) in [(ATTACKWALK, 12), (ATTACK1, 12), (ATTACK2, 13), (ATTACK3, 18)] {
+        let r = release_node(1900, anim, time, 0)
+            .unwrap_or_else(|| panic!("1900's row at anim {anim} time {time}"));
+        assert_eq!(Some(r), release_node(139, anim, time, 0));
+    }
+}
+
+/// **Item 4946's pivot rows agree with the original on every cell**:
+/// `$RON_RELEASE_TABLE_4946` holds `pivot-1900-n0-a<anim>-t<time>.txt`
+/// (`deg i t x y z`, 361 facings × 256 turret steps) and
+/// `node-1900-n4.txt` (`get_position.py … sweep 1900 4 0 0`), outside git
+/// (`~/ron-data/lab-experiments/2026-12-01-item-4946/pivots/`), off
+/// run1324c's packet, which stores the piece's rows.
+#[test]
+fn the_original_s_release_agrees_on_every_cell_for_item_4946() {
+    let Ok(dir) = std::env::var("RON_RELEASE_TABLE_4946") else {
+        eprintln!("skipping: set RON_RELEASE_TABLE_4946 (item 4946's oracle)");
+        return;
+    };
+    let (mut rows, mut off) = (0, Vec::new());
+    for (anim, time) in [(10, 12), (11, 12), (12, 13), (13, 18)] {
+        let name = format!("pivot-1900-n0-a{anim}-t{time}.txt");
+        let r = release_node(1900, anim, time, 0).unwrap_or_else(|| panic!("no row for {name}"));
+        let table = std::fs::read_to_string(format!("{dir}/{name}")).expect("table");
+        for line in table.lines() {
+            let c: Vec<i32> = line
+                .split_whitespace()
+                .take(6)
+                .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+                .collect();
+            if release_offset_at(&r, c[0], c[2]) != (c[3], c[4], c[5]) {
+                off.push(format!("{name} {line}"));
+            }
+            rows += 1;
+        }
+    }
+    let table = std::fs::read_to_string(format!("{dir}/node-1900-n4.txt")).expect("node");
+    for line in table.lines() {
+        let c: Vec<i32> = line
+            .split_whitespace()
+            .take(4)
+            .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+            .collect();
+        if offset_at(1900, 4, c[0]) != (c[2], c[3]) {
+            off.push(format!("node {line}"));
+        }
+        rows += 1;
+    }
+    assert_eq!(rows, 4 * 256 * 361 + 361, "{dir}");
+    assert!(
+        off.is_empty(),
+        "{} cells disagree: {:?}",
+        off.len(),
+        &off[..off.len().min(10)]
+    );
+}
