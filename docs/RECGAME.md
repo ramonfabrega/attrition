@@ -2867,6 +2867,22 @@ reverted; `pass-1201/probe-eighth.log`), `gpiece`, `anim`, `starttime`, `node`:
 later lines, and that piece 214's missing pivot node is row 78's `des_turret_angles[0]` (§17.3's next word, item
 4922). The eighth's `held_seams::FALLBACK` row pins the three counts as found.
 
+**Item 4925 built the keys, all twenty-four, and the fallback fires on none of the eighth's walks** (1,805 rounds →
+0; `COMBAT.md` §55.6). Piece 241 is the desert Fighter (`P40DES`): its sixteen keys are two points, one a node at all
+eight frames, so two `launch::GUNS` rows, 29 under the figure. Piece 214 is the Culverin Mahout (`CULMAHOUT`): five
+node-2 `BAYS` rows at frame 2, off run1324c's stored entries (run1579's `init_position` lacks the walk's). Piece 15 is
+the Armed Supply Wagon: `init_position@00901820:63`–`:81` writes node −1 as a zero `AttachPos`, so its rounds already
+left the figure's point at its height; `launch::bay` now answers that rule rather than the seam, and row 58 stands.
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | ammo 0, 3052 | `launch_x, launch_y`, `sz` | 21647, 16870, 1548 | 21713, 16919, 1519 | as theirs |
+| 98 | ammo 4, 3052 | `launch_x, launch_y`, `sz` | 21647, 16870, 1548 | 21574, 16838, 1519 | as theirs |
+
+Row 98's first parting 3052 → 3170 (ammo); units 3106 → 5045, builds and leaders → 6558, guys → 5045, deaths stands
+on 3522. Row 78: builds, ammo and leaders whole, 7 → 10 lines, units and guys on 3891 (4922's). **Row 98's next
+word**: ammo range 4, record 2 on 3170, `launch_x` ours 20749 against 20748; `angle` and `dx` follow. Not read.
+
 ## 17.5 Row 138 (the eighth)
 
 **The take** (item 4915): run1909, the scorer's one take of every parted line (`RNG_MASK=0xdfb`) to 12,000, row
