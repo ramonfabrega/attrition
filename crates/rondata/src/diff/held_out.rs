@@ -1971,13 +1971,23 @@ pub(crate) mod tests {
                     let m = un.movement;
                     eprintln!(
                         "P4929 f{} ti {} pos {:?} facing {} heading {} crew_des {:?} order {:?}",
-                        built.sim.frame, un.type_index, un.pos, m.facing.0, m.heading.0, m.crew_des,
+                        built.sim.frame,
+                        un.type_index,
+                        un.pos,
+                        m.facing.0,
+                        m.heading.0,
+                        m.crew_des,
                         un.orders.front()
                     );
                     for (g, guy) in un.guys.iter().enumerate() {
                         eprintln!(
                             "P4929   g{} anim {} stopped {} cur {} end {} last {} follow {}",
-                            g, guy.anim, guy.stopped, guy.cur_time, guy.end_time, guy.last_time,
+                            g,
+                            guy.anim,
+                            guy.stopped,
+                            guy.cur_time,
+                            guy.end_time,
+                            guy.last_time,
                             guy.follow.is_some()
                         );
                     }
@@ -2030,6 +2040,64 @@ pub(crate) mod tests {
             24,
             "units record 6's damage on 6834, theirs'"
         );
+    }
+
+    /// **Row 58's 7026: the Trebuchet's crew keeps the arrival's angle**
+    /// (item 4929, `docs/RECGAME.md` §17.2). On 7026 who=1's Trebuchet
+    /// `1/250` (TI 266, `TREBUCHET`, land) takes its last step's turn in
+    /// `move_step` and then the arrival's `set_angle(-1741029376)`; guy 0's
+    /// standing `Guy::move` reaches no `do_turn`, so its three trackless
+    /// crew print that angle and walk (`stopped` 0, `last_time` 0), theirs'.
+    /// And a step's own `do_turn` closes the pair: on 2210 who=2's caravan
+    /// `2/59` (TI 60, `CARADUTCH`) stands its crew on its facing.
+    #[test]
+    fn row_58_s_trebuchet_crew_keeps_the_arrival_s_angle_on_7026() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
+            eprintln!("skipping: row 58's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut step_to = |built: &mut crate::diff::Built, f: i64| {
+            while built.sim.frame < f {
+                stream.apply(built.sim.frame as i32, built);
+                built.sim.command().tick();
+            }
+        };
+        // `(stopped, printed des_angle, angle)` of each figure.
+        let figures = |built: &crate::diff::Built, u: usize| -> Vec<(bool, i32, i32)> {
+            (0..built.sim.units[u].guys.len())
+                .map(|g| {
+                    let b = built.sim.guy_record(u, g);
+                    let word =
+                        |at: usize| i32::from_le_bytes(b[at - 8..at - 4].try_into().unwrap());
+                    (built.sim.units[u].guys[g].stopped, word(0x64), word(0x18))
+                })
+                .collect()
+        };
+        step_to(&mut built, 2210);
+        let u = built.sim.unit_by_o(2, 59).expect("2/59 stands on 2210");
+        assert_eq!(built.sim.units[u].type_index, 60, "the caravan");
+        assert_eq!(
+            figures(&built, u)[1],
+            (true, -97565862, -97565862),
+            "2/59's crew on 2210, theirs'"
+        );
+        step_to(&mut built, 7026);
+        let u = built.sim.unit_by_o(1, 250).expect("1/250 stands on 7026");
+        assert_eq!(built.sim.units[u].type_index, 266, "the Trebuchet");
+        for (g, fig) in figures(&built, u).into_iter().enumerate().skip(1) {
+            assert_eq!(
+                fig,
+                (false, -1741029376, -107675648),
+                "1/250's crew figure {g} on 7026, theirs'"
+            );
+        }
     }
 
     /// The eighth battery's line, from its table alone (item 4886).

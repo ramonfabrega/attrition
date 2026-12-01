@@ -1698,7 +1698,7 @@ impl Sim {
     /// run1413's Bombard `2/23` on 759: `do_attack_ground` turns it and
     /// asks for the swing, and its two trackless crew defer it to
     /// `Guy::move+0x166`.
-    fn crew_unturned(&self, u: usize, g: usize) -> bool {
+    pub(crate) fn crew_unturned(&self, u: usize, g: usize) -> bool {
         let m = self.units[u].movement;
         g >= SQUAD_SIZE
             && self.units[u]
@@ -2802,7 +2802,16 @@ impl Sim {
             // the frame a caravan starts moving: the driver is put back
             // on the walk and the crew is left alone to be mirrored
             // (run64's frame 6167, `docs/ANIM.md` §4.7).
-            let settled = settled || g >= SQUAD_SIZE;
+            //
+            // **Except a crew figure an order turned after guy 0's turn**
+            // (item 4929, `docs/RECGAME.md` §17.2): `Unit::set_angle`'s
+            // `Guy::set_angle@005d9010` crew loop writes each figure's
+            // `+0x64` and leaves its `+0x18`, and when guy 0's own
+            // `Guy::move` reaches no `do_turn` to close the pair
+            // ([`Sim::crew_unturned`]) the figure's `Guy::move:55` splits
+            // on it: the unsettled arm, the walk and `stopped` 0. Row 58's
+            // Trebuchet `1/250` on 7026.
+            let settled = settled || (g >= SQUAD_SIZE && !self.crew_unturned(u, g));
             self.guy_follow_anim(u, g, was_at_des, settled);
             if !was_at_des {
                 self.units[u].guys[g].stopped = false;
