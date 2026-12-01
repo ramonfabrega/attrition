@@ -829,19 +829,6 @@ impl Sim {
             }
             return;
         }
-        if std::env::var_os("RON_PROBE_4937").is_some() && self.units[u].owner == 2 && (8433..=8436).contains(&self.frame) {
-            let lim = self.garrison_limit(b);
-            let cg = self.units[u].ty.zip(self.buildings[b].ty).map(|(a, c)| self.can_garrison(a, c));
-            let adj = self.adjacent_to(u, b);
-            let bd = &self.buildings[b];
-            let (bi, bo, bal, bac, bp, bt) = (bd.index, bd.owner, bd.alive, bd.active, bd.pos, bd.ty);
-            let (xs, ys) = bt.map_or((1, 1), |t| (self.tables.build_types[t].x_size, self.tables.build_types[t].y_size));
-            let r = xs.min(ys) * HALF_TILE + SNAP;
-            let here = self.units[u].pos;
-            let angle = find_angle(here.x - bp.x, here.y - bp.y);
-            let spot = self.find_nearby_spot(u, bp, r, -1, 0, angle, None);
-            eprintln!("PROBE4937 do_garrison 2/{} b{} {}/{} alive {} active {} at {:?} ty {:?} lim {} cg {:?} adj {} xs {} ys {} r {} spot {:?}", self.units[u].index, b, bo, bi, bal, bac, bp, bt, lim, cg, adj, xs, ys, r, spot);
-        }
         match self.garrison(u, b) {
             Ok(()) => self.kill_garrison_order(u),
             Err(GarrisonRefused::NotAdjacent) => {

@@ -224,19 +224,6 @@ impl Sim {
     }
 
     pub(crate) fn enqueue(&mut self, u: usize, order: Order, pos: QueuePos) {
-        if std::env::var_os("RON_PROBE_4937").is_some()
-            && self.units[u].owner == 2
-            && matches!(self.units[u].index, 212 | 213 | 262)
-            && (8433..=8436).contains(&self.frame)
-        {
-            let bt = std::backtrace::Backtrace::force_capture().to_string();
-            let fr: Vec<&str> = bt
-                .lines()
-                .filter(|l| l.contains("sim::") && !l.contains("backtrace"))
-                .take(14)
-                .collect();
-            eprintln!("PROBE4937 f{} 2/{} {} {:?}\n{}", self.frame, self.units[u].index, "enqueue", (pos, order.body), fr.join("\n"));
-        }
         match pos {
             QueuePos::New => {
                 self.units[u].path.clear();
@@ -308,19 +295,6 @@ impl Sim {
         let Some(order) = self.units[u].orders.front().copied() else {
             return;
         };
-        if std::env::var_os("RON_PROBE_4937").is_some()
-            && self.units[u].owner == 2
-            && matches!(self.units[u].index, 212 | 213 | 262)
-            && (8433..=8436).contains(&self.frame)
-        {
-            let bt = std::backtrace::Backtrace::force_capture().to_string();
-            let fr: Vec<&str> = bt
-                .lines()
-                .filter(|l| l.contains("sim::") && !l.contains("backtrace"))
-                .take(14)
-                .collect();
-            eprintln!("PROBE4937 f{} 2/{} {} {:?}\n{}", self.frame, self.units[u].index, "kill", order.body, fr.join("\n"));
-        }
         // Before the teardown: a dying **move** carries the mirror its
         // formation was laid out with, and the group's leader hands it back
         // (`docs/GROUPS.md` §6.3). This is the write that makes a group's

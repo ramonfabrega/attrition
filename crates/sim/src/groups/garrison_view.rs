@@ -481,7 +481,6 @@ impl GarrisonView for SimGarrison<'_> {
         self.sim.clear_orders(u as usize);
     }
     fn list_add(&mut self, _p: i32, u: i32, order: Self::SavedOrder) {
-        eprintln!("PROBE4937 garrison push_front u{u} {:?}", order.body);
         self.sim.units[u as usize].orders.push_front(order);
     }
     fn update_gpiece(&mut self, _p: i32, u: i32) {
