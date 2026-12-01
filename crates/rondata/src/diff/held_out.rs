@@ -2140,6 +2140,64 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 58 from 8435** (item 4937, `docs/RECGAME.md` §17.2): who 2's
+    /// Trebuchet `2/212` (TI 266, `TREBUCHET`, land) walks a `MOVE_TO`
+    /// with a `GARRISON` into `2/2044` behind it through 8434 on both
+    /// sides. On 8435 army 2/3's hurrying move stables it in the Capital
+    /// `2/2044` (a `GARRISON` at `QUEUE_NEW`), and its own
+    /// `do_garrison@005e6b80` finds no free spot by the door: theirs asks
+    /// again ignoring the units and puts a `MOVE_TO` to the bearing's
+    /// point (23784, 25368) in front; ours killed the garrison.
+    #[test]
+    fn row_58_s_trebuchet_walks_to_a_door_spot_that_ignores_the_units_on_8435() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&EIGHTH, 2) else {
+            eprintln!("skipping: row 58's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 58's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut step_to = |built: &mut crate::diff::Built, f: i64| {
+            while built.sim.frame < f {
+                crate::diff::harness::debug_watch(built, built.sim.frame);
+                crate::diff::harness::debug_armies(built, built.sim.frame);
+                stream.apply(built.sim.frame as i32, built);
+                built.sim.command().tick();
+            }
+            crate::diff::harness::debug_watch(built, built.sim.frame);
+            crate::diff::harness::debug_armies(built, built.sim.frame);
+        };
+        let orders = |built: &crate::diff::Built| -> Vec<(u8, Option<(i32, i32)>)> {
+            let u = (0..built.sim.units.len())
+                .find(|&u| {
+                    let un = &built.sim.units[u];
+                    un.alive() && un.owner == 2 && un.index == 212
+                })
+                .expect("2/212 stands");
+            built.sim.units[u]
+                .orders
+                .iter()
+                .map(|o| (o.index(), o.move_dest().map(|p| (p.x, p.y))))
+                .collect()
+        };
+        step_to(&mut built, 8434);
+        let before = orders(&built);
+        assert_eq!(before.len(), 2, "8434, both: {before:?}");
+        assert_eq!(before[1].0, sim::orders::index::GARRISON, "8434, both");
+        step_to(&mut built, 8435);
+        let after = orders(&built);
+        assert_eq!(
+            after.iter().map(|o| o.0).collect::<Vec<_>>(),
+            [sim::orders::index::MOVE_TO, sim::orders::index::GARRISON],
+            "2/212's orders on 8435, theirs': {after:?}"
+        );
+        assert_eq!(after[0].1, Some((23784, 25368)), "the door spot, theirs'");
+    }
+
     /// The eighth battery's line, from its table alone (item 4886).
     #[test]
     fn the_eighth_held_out_line_reads_as_pinned() {
