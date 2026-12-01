@@ -2991,6 +2991,26 @@ only for 0x243. So which input or caller differs is not read; it takes a packet.
 | 98 | builds 2029 (`2/2029`), 9358 | `queued`, `queue[0].type` | 0, −1 | 1, 555 |
 | 98 | builds 2051 (`2/2051`), 9358 | `queued`, `queue[0].type` | 1, 555 | 0, 561 (stale) |
 
+**Item 4959: the first Library is the lowest object number.** 4956's "theirs' `2/2029` must score strictly higher" is
+killed by run1948's packet (logger frame 9357). `step4.py` on who=2's `Leader::produce_tech(555, 1)`, hooked at the
+compare, scores `2/2051` at 3,000,000 and `2/2029` at 2,000,000 and picks `2/2051`, as ours does. The job moves
+after the pick: `Build::queue_up@00620f40:73`–`:86` sends a Library's job (any type but `DISBAND`) to
+`LeaderData::get_first_library@006db6c0` when that is not the building asked, and on the packet it answers 2029.
+`get_first_library` walks `objects[who]` from 2000 up, by object number. Ours' `Sim::first_library` walked this
+crate's building slots, and the slots are 157 for `2/2029` and 105 for `2/2051`, so the slot walk found 2051 first.
+It now takes the lowest `index` among the libraries that qualify. `Sim::new_library`'s `own_index() >= first` now
+compares object numbers as well (`+0xa` on both sides); the queue it moves follows the same answer. Killers:
+`cities_tests::the_first_library_is_the_lowest_object_number_not_the_lowest_slot` and
+`a_new_library_with_a_lower_number_in_a_later_slot_takes_the_queue`.
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | builds 2029 (`2/2029`), 9358 | `queued`, `queue[0].type` | 0, −1 | 1, 555 | as theirs |
+| 98 | builds 2051 (`2/2051`), 9358 | `queued` | 1 | 0 | as theirs |
+
+Builds 9358 → 9768 (agreeing 9,358 → 9,768). Row 98's first parting moves 9358 → 9730 (world, standing since 4947).
+Not read.
+
 ## 17.5 Row 138 (the eighth)
 
 **The take** (item 4915): run1909, the scorer's one take of every parted line (`RNG_MASK=0xdfb`) to 12,000, row
