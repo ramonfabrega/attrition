@@ -12844,8 +12844,19 @@ pub(crate) mod tests {
     /// none. What stands apart: the Markets (26), the unfinished and the
     /// trainers' arms (4901c). Made to fail: the research by type alone,
     /// not by pass, (254, 314, 370, 482, 370), the Libraries (8, 32).
-    const HUD_BUILDING_CELLS: (usize, usize, usize, usize, usize) = (278, 314, 370, 482, 370);
+    ///
+    /// Item 4928: (278, 314, 370, 482, 370) -> (305, 314, 445, 482, 445),
+    /// the Markets (0, 26) -> (26, 26). A Market trains its `CARAVAN` and
+    /// `MERCHANT` at their cells and takes its rally point at (4, 0) (the
+    /// gather block's `is(0x1b4)` arm); an unfinished building its rally
+    /// point alone (the block stands outside `is_active`), which makes
+    /// two unfinished Markets and an unfinished centre (414 at 987)
+    /// whole. What stands apart: the trainers' arms (4901c), 9. Made to
+    /// fail: the Market's rally at (3, 3), (279, 314, 419, 482, 445), the
+    /// Markets (0, 26).
+    const HUD_BUILDING_CELLS: (usize, usize, usize, usize, usize) = (305, 314, 445, 482, 445);
     const HUD_LIBRARY_CELLS: (usize, usize) = (32, 32);
+    const HUD_MARKET_CELLS: (usize, usize) = (26, 26);
 
     #[test]
     fn the_building_cells_of_the_packets_on_our_walk() {
@@ -12918,6 +12929,7 @@ pub(crate) mod tests {
         let mut next = 0;
         let mut count = (0, 0, 0, 0, 0);
         let mut library = (0, 0);
+        let mut market = (0, 0);
         for (frame, file, adds) in &held {
             while r.frame() < *frame {
                 while next < orders.len() && i64::from(orders[next].0) == r.frame() {
@@ -12952,6 +12964,10 @@ pub(crate) mod tests {
                     library.1 += 1;
                     library.0 += usize::from(whole);
                 }
+                if ty == 0x1b4 {
+                    market.1 += 1;
+                    market.0 += usize::from(whole);
+                }
                 if !whole {
                     println!(
                         "CELLS {file} who {who} object {object} type {ty}: theirs {theirs:?}, ours {ours:?}"
@@ -12959,9 +12975,10 @@ pub(crate) mod tests {
                 }
             }
         }
-        println!("HUD_BUILDING_CELLS {count:?}, the Libraries {library:?}");
+        println!("HUD_BUILDING_CELLS {count:?}, the Libraries {library:?}, the Markets {market:?}");
         assert_eq!(count, HUD_BUILDING_CELLS);
         assert_eq!(library, HUD_LIBRARY_CELLS);
+        assert_eq!(market, HUD_MARKET_CELLS);
     }
 
     /// The citizens' pages (item 4337), `~/ron-data/pages/*.tsv` (or

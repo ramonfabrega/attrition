@@ -1038,6 +1038,26 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
     let rects: Vec<_> = cells.iter().map(|c| c.rect).collect();
     println!("RUN1814B_3295_CELLS: {laid:?} at {rects:?}");
     assert_eq!(laid, RUN1814B_3295_CELLS);
+    // Item 4928: the walk holds no `0/2007` here (its buildings end at the
+    // Market, `0/2006`), so naming it draws no panel; the Market draws its
+    // title, its `CARAVAN` and `MERCHANT` and its rally point at (4, 0).
+    let id = |o| sim::observe::ObjId { who: 0, o };
+    assert_eq!(super::selected_panel(&world, &[id(2007)]), None);
+    let market = super::selected_panel(&world, &[id(2006)]).expect("the Market");
+    assert_eq!(market.title, "Market -- Napata");
+    assert!(market.picture.is_some());
+    let market: Vec<_> = super::bar_cells(&world, crate::world::CONSOLE, &[id(2006)], size)
+        .iter()
+        .map(|c| (c.slot.option, c.slot.ty, c.slot.disable, c.slot.grid))
+        .collect();
+    assert_eq!(
+        market,
+        [
+            (47, 59, 0, (0, 0)),
+            (47, 61, 0, (1, 0)),
+            (51, -1, 0, (4, 0))
+        ]
+    );
     let at = |grid: (i32, i32)| {
         let c: &Cell = cells.iter().find(|c| c.slot.grid == grid).expect("a cell");
         (c.rect.x + c.rect.w / 2, c.rect.y + c.rect.h / 2)
