@@ -23165,11 +23165,35 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         moved: None,
     }),
     // run1942
-    // row 126, not yet taken.
-    None,
+    // row 126, as found 2026-12-01: 11 lines whole; units 11,256 of 12,001, first 9328; first
+    // parting 9328.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 12001,
+            agreed: [
+                11256, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001,
+            ],
+            first: &[("units", (9328, Some(3013897774), 940862998))],
+            over: None,
+        },
+        moved: None,
+    }),
     // run1943
-    // row 146, not yet taken.
-    None,
+    // row 146, as found 2026-12-01: 12 lines whole; 10,431 of 10,431 states, to the original's end
+    // 10,430.
+    Some(FirstScore {
+        last: Some(10430),
+        found: Score {
+            states: 10431,
+            agreed: [
+                10431, 10431, 10431, 10431, 10431, 10431, 10431, 10431, 10431, 10431, 10431, 10431,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
 ];
 
 /// The ninth battery's line: games whole of the eight, and games taken.
@@ -23179,9 +23203,12 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
 /// (run1939), parted from 4326 (units, guys), six lines whole, to the
 /// original's end 5,081; row 86 (run1940), parted from 1803 (units,
 /// groups, guys), to the original's end 11,172; row 106 (run1941), parted
-/// from 1803 (units, groups, guys, world), to the original's end 3,330.
+/// from 1803 (units, groups, guys, world), to the original's end 3,330;
+/// row 126 (run1942), eleven lines whole, units parted from 9328; row 146
+/// (run1943) whole to the original's end 10,430: 6 -> 8 taken, 1 -> 2
+/// whole.
 #[cfg(test)]
-pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (1, 6);
+pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (2, 8);
 
 /// **The ninth's runs** (item 4932), row for row with [`HELD_OUT_NINTH`]:
 /// row 6 is run1925 (item 4923), rows 26 to 146 run1937 to run1943.
