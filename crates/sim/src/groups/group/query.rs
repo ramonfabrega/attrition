@@ -1045,6 +1045,21 @@ impl Sim {
     /// run1514c's Scout crew stands on its rotated track the cast's first
     /// frame, `stopped` 1, and plays the cast's `ATTACK2` with guy 0.
     pub(crate) fn unit_set_angle_as(&mut self, u: usize, angle: Angle, snap: bool) {
+        if std::env::var("RON_PROBE_4929").is_ok()
+            && self.units[u].owner == 1
+            && self.units[u].index == 250
+            && (7018..=7028).contains(&self.frame)
+        {
+            eprintln!(
+                "P4929 set_angle f{} angle {} snap {} facing {} heading {}\n{}",
+                self.frame,
+                angle.0,
+                snap,
+                self.units[u].movement.facing.0,
+                self.units[u].movement.heading.0,
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         let turned = reversing(Angle(
             angle.0.wrapping_sub(self.units[u].movement.heading.0),
         ));
