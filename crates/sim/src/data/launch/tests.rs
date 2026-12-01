@@ -5197,6 +5197,13 @@ fn row_98_s_fighter_round_on_3170_leaves_its_left_gun() {
     assert_eq!(whole_degrees(facing), 134);
     let p = launch_point(at, facing, 239, crate::units::anim::ATTACK2, 1, 0);
     assert_eq!(p, Pos::new(20748, 16131));
+    // The sweep's first heading each old row missed, `(sweep degree, x, y)`
+    // as `get_position` prints them: node 0 at 44 (old `y` 80), node 1 at
+    // 20 (old `y` 11).
+    for (node, deg, x, y) in [(0, 44, 25, 79), (1, 20, -82, 12)] {
+        let b = bay(239, crate::units::anim::ATTACK2, 1, node).expect("a row");
+        assert_eq!(b.offset((deg + 180) % 360), (x, y), "node {node} at {deg}");
+    }
 }
 
 /// **The Fighter's two guns agree with the original at every heading**
