@@ -1867,6 +1867,42 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 66's India Carabineer bears from its saddle on 4326** (item
+    /// 4946, `docs/RECGAME.md` §18.1): who=2's `2/75` is the Carabineer
+    /// (`TypeIndex` 190, land) in the India set, figure piece 1900, and
+    /// `set_all_pivots` takes its turret's bearing from piece 139's node 4
+    /// (`pivot::SAME_AS`). Its `turret_angles[0]` and `des_turret_angles[0]`
+    /// on 4326 are theirs' guys record, the line whole there since.
+    #[test]
+    fn row_66_s_india_carabineer_bears_from_its_saddle_on_4326() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&NINTH, 3) else {
+            eprintln!("skipping: row 66's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 66's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 4326 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let u = built.sim.unit_by_o(2, 75).expect("2/75 stands on 4326");
+        let unit = &built.sim.units[u];
+        let ti = unit.ty.map(|t| built.sim.tables.unit_types[t].type_index);
+        let g = &unit.guys[0];
+        assert_eq!(ti, Some(190), "2/75 is the Carabineer");
+        assert_eq!(g.gpiece, 1900, "in the India set");
+        assert_eq!(
+            (g.turret.angles[0], g.turret.des[0]),
+            (43_384_832, 43_384_832),
+            "2/75's turret_angles[0] and des_turret_angles[0] on 4326"
+        );
+    }
+
     /// **Row 58's abandoned site leaves on its blow** (item 4914,
     /// `docs/RECGAME.md` §17.2): the solve fit theirs' builds sum on 4177
     /// exactly as ours with slot 1's `1/2040` (type 444, a site since
@@ -23448,7 +23484,28 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 4946: the Jet Fighter's (247) and the Leopard's (209) keys rowed; ammo first
+        // 1684 -> 2080, so the first parting is 1803's; items agreeing 3,822 -> 3,681.
+        moved: Some(Score {
+            states: 3885,
+            agreed: [
+                1803, 1903, 3885, 3541, 2103, 1803, 1803, 1849, 2138, 3681, 1859, 1803,
+            ],
+            first: &[
+                ("units", (1803, Some(3471535724), 2483319925)),
+                ("builds", (1903, Some(1517673827), 1837357938)),
+                ("ammo", (2080, Some(884722893), 1389742178)),
+                ("deaths", (2103, Some(2142244224), 1915227402)),
+                ("groups", (1803, Some(3194617351), 1422130696)),
+                ("guys", (1803, Some(2675141350), 3679742717)),
+                ("leaders", (1849, Some(3451475561), 2569164406)),
+                ("cities", (2138, Some(2881573091), 2829537506)),
+                ("items", (2078, Some(2851145679), 2856912849)),
+                ("goods", (1859, Some(3101422194), 3151884915)),
+                ("world", (1803, Some(95139044), 3107304304)),
+            ],
+            over: Some(3745),
+        }),
     }),
     // run1938
     // row 46, as found 2026-12-01: 6 lines whole; units 11,980 of 12,001, first 11980; builds
@@ -23513,7 +23570,19 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 4946: the India Carabineer (1900) reads the Dragoon's rows, so `1/75` bears its
+        // turret from its saddle on 4326; ten lines whole, units and guys first 4326 -> 4723.
+        moved: Some(Score {
+            states: 5082,
+            agreed: [
+                5081, 5082, 5082, 5082, 5082, 5082, 5081, 5082, 5082, 5082, 5082, 5082,
+            ],
+            first: &[
+                ("units", (4723, Some(4094599930), 1584767733)),
+                ("guys", (4723, Some(4056376253), 2340774840)),
+            ],
+            over: None,
+        }),
     }),
     // run1940
     // row 86, as found 2026-12-01: 1 line whole; units 1,803 of 11,173, first 1803; builds 1,827 of
@@ -23546,10 +23615,12 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         },
         // The pass of 2026-12-01, second: a drift, ammo agreeing 3,636 -> 3,638 on the rules
         // of `1cdd5df4e`, no first parting moved (`repin_held.py`; which landing's rule is not read).
+        // Item 4946: the Submarine's (288) two tubes rowed, its 681 rounds from 4124 off the
+        // fallback; ammo agreeing 3,638 -> 3,678 and items 8,193 -> 7,925, no first parting moved.
         moved: Some(Score {
             states: 11173,
             agreed: [
-                1803, 1827, 11173, 3638, 3870, 1803, 1803, 1958, 2176, 8193, 2364, 1804,
+                1803, 1827, 11173, 3678, 3870, 1803, 1803, 1958, 2176, 7925, 2364, 1804,
             ],
             first: &[
                 ("units", (1803, Some(3404073017), 476443457)),
