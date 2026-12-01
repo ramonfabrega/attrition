@@ -8308,14 +8308,11 @@ down (`main.rs`'s `art_panel`). It draws:
 - **The face.** `IFaceButton::on_redraw@007fc730`'s `IFACEBUTTON_UNIT`
   arm takes the type's picture for the owner's age tier (`ages / 3`, 2 from
   five; `selected::unit_tier`) on that class's `tex` grid (`TEX_UNITS_0`,
-  61 × 39). The tiers are `unit_graphics.xml`'s `{GRAPH}-DEFAULT-AGE0`,
-  `-AGE3` and `-AGE5` (`SlotArt::unit`). The button's bar is the hits left
-  of the full figure.
+  61 × 39), `{GRAPH}-DEFAULT-AGE0`, `3` or `5` (`SlotArt::unit`). Its
+  bar is the hits left of the full figure.
 
-The menu's `F FARM` and `B BARRACKS` are build-page cells in the original,
-not boxes: where the bar lays a citizen's page cells they stand down
-(`hud::cell_pages`), the keys staying
-(`frame::tests::a_citizen_lays_its_standard_cells`).
+The menu's `F FARM` and `B BARRACKS` are the original's page cells: they
+stand down where the bar lays them (`hud::cell_pages`), the keys staying.
 
 **Any land unit's cells (item 4901).** `frame::slots::unit_arm` lays what
 `UnitOut::make_options@00615fc0` adds a non-citizen land unit under the
@@ -8341,9 +8338,14 @@ the plain line down. Its cells, `slots::group_arm`, are
 (heroes; Spies, Supply Wagons; armed non-citizens; the rest), merged on
 (option, type) by `Options::add@0072c290`, the first cell kept, greyed
 where all are. `HUD_GROUP_CELLS`: 36 of 36 groups, 396 of 396 entries in
-order (`panels.py --group`); as found none. A Scout's spell, first, takes
-(0, 1) over a citizen's BUILD (4901a). Not built: past 16 members, a
-hotkey group's name, a building group.
+order (`panels.py --group`); as found none. Not built: past 16 members,
+a hotkey group's name, a building group.
+
+**A unit's spells (item 4911).** `slots::spell_adds` is `make_options`'
+loop: each craft `Sim::unit_crafts` offers at (`GRID_X`, 1) (`+0x5c`),
+a Senator's Bribe at 4; a pack for an unpacked rare collector, no
+unpack. `HUD_SPELL_CELLS`: 103 of 103 objects, 53 of 53 adds; as found
+none.
 
 **A building's boxes (item 4910).** With the bar's art laid
 (`frame::bar_laid`), the keyed seven and `RENAME` stand down, a cell
@@ -8355,11 +8357,11 @@ Camp's `RENAME` and `DISBAND` among them).
 
 **The fog's plane reads the viewer once (item 4866).** `Sim::observe_fog`
 reads the viewer's arms once a frame, `was_seen`'s walk once per
-`(owner, region)`; `minimap::fog::tests::the_hoisted_plane_is_the_per_cell_loop_s`
-checks it against the old loop on frames 0 and 3294. A read 3,180 → 50 µs.
+`(owner, region)`, equal to the old loop on frames 0 and 3294
+(`minimap::fog::tests`). A read 3,180 → 50 µs.
 
 **Diff-backed**: the six rows above, against run1814b's photograph;
-`HUD_UNIT_CELLS`, `HUD_GROUP_CELLS` and `HUD_BUILDING_BOXES`, against the original's adds.
+the `HUD_` unit, group, building and spell counts, against the original's adds.
 **Read alone**: a group's grid and `disable` merge; that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
 arm (item 4845): its unit arm writes the object `find_target` returned,
@@ -8369,7 +8371,7 @@ capture has pressed the cell.
 
 **Not established.**
 - ~~The keymap's keys, the plain line over a citizen's cells, a group's
-  panel, the Camp's boxes.~~ Items 4868, 4890, 4908, 4910, above.
+  panel, the Camp's boxes, a spell's cell.~~ Items 4868 to 4911, above.
 - The art's infinite button: its rectangle and picture are not read. Q
   is its order's way in (item 4868).
 - That the Library test in `Input::keymapped` (Q, W) asks the type
@@ -8385,11 +8387,10 @@ capture has pressed the cell.
   spot at once at the mouse's stroke. A cell's press is taken as 0.
 - Whether a press on the bar's art outside a laid cell reaches the world
   in the original (item 4845). Ours still does (4845a).
-- What refuses the console's `select 1` (4887a): both ran under `!ffwd 4`,
-  run1893 on pool lane 2's other game (4903a).
+- What refuses the console's `select 1` (4887a, 4903a).
 - A unit's panel against run1913's photograph (4903): not counted.
-- A spell's cell (the Scout's at (0, 1)), a sea or air unit's arm, a
-  building's cells but a city centre's (4901a, 4901c).
+- A sea or air unit's arm, a building's cells but a city centre's
+  (4901c); a spell's grey (`has_spell`), no held add greyed.
 - Not built (item 4890): `draw_stat`'s second range under FLAGS `k`,
   cloak (4, 5), entrench (6), craft (9), decoy (11), airbase (12),
   infiltrated (14), supply (16, 17; siege) and attrition (18); `say_name`'s

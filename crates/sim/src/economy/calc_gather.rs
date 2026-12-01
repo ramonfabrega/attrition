@@ -562,8 +562,9 @@ impl Sim {
     ///
     /// Two callers here: `Unit::do_cast`'s unpack arm, where it gates the
     /// re-seat (`crate::Sim::do_cast`, step 2), and `Unit::think`'s human
-    /// rare-collector arm (`docs/ORDERS.md` §23).
-    pub(crate) fn is_rare_collector(&self, u: usize) -> bool {
+    /// rare-collector arm (`docs/ORDERS.md` §23). A third, the client's:
+    /// `UnitOut::make_options`' pack test (item 4911).
+    pub fn is_rare_collector(&self, u: usize) -> bool {
         self.unit_tree(u).is_some_and(|t| {
             MERCHANTS.contains(&t)
                 || self
