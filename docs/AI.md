@@ -40413,8 +40413,14 @@ building 25 lays its first tile on that state, `tile.x` (`+0x14`) ours 160 again
   game parts first on 13232 (§401.3, item 4905), a gather tile one column apart; ~~why is not read~~ answered by
   §401.6 (item 4912): the tile pick's weight cap read the camp's type, not `MiningList::mtn`. Whether the draws'
   15754 moves with it is the battery's floor to say.
-- **Leaders on 16957** (§401.6): the Lakota's `leader_flags` `0x2000000`, set in theirs and clear in ours. Its writer
-  on that state is not read.
+- ~~**Leaders on 16957** (§401.6): the Lakota's `leader_flags` `0x2000000`, set in theirs and clear in ours. Its writer
+  on that state is not read.~~ Answered by §401.7 (item 4916): `Unit::close`'s Lakota arm, on a decoy's close.
+- **`Unit::close@0060ee50:171`-`174`'s merchant arm** (parked 4916a): a Merchant, Dutch Merchant or Fur Trapper
+  (`TypeIndex` `0x3d`, `0x3e`, `400`) raises its leader's `0x2000000` on every close, with no tribe test. Ours does not
+  carry it; no take on state has parted on it.
+- **The close paths that skip `close_count`** (parked 4916b): a plane's (`air.rs`), the upgrade's trimmed follower
+  (`cities/queue.rs`) and a boat's (`ai/transport.rs`) take `hold_dead_slot` alone, so neither economy arm of §401.7
+  runs on them. Whether the original's `close` reaches them with its active block whole is not read.
 - **Whether run1915's draw stream is run1526b's through 13232** (parked 4905a): the draws' 15754 and the states'
   13232 are two takes of one lobby, not yet compared on one stream.
 
@@ -40457,6 +40463,46 @@ guys, cities, items, goods and world are whole. **Leaders** go 15,776 → 23,512
 **The next word, by frame and delta.** State 16957, leaders. The solve has one one-byte fit: range 128, record 1
 (the Lakota), `flags[3]`, ours 0, theirs 2. That is `leader_flags & 0x2000000`, the ledger's `dirty` (CHECKSUM
 §20). Theirs set it on that state and ours did not. Its writer is not read.
+
+### 401.7 A decoy's close: the Lakota's dirty bit, 11 → 12 of 12 lines (item 4916, 2026-11-30)
+
+*Item 4916, Opus 5.5. The booking: §401.6's word, state 16957, leaders, record 1's `leader_flags` byte 3 ours 0 against
+theirs' 2.*
+
+**How it was established.** A probe on our walk (`RON_PROBE_4916`, reverted whole) printed, on each state from 16945
+to 16958, leader 1's ledger and every range of the state lines that changed from the state before. Run1915 is a
+`cover=1` take with no `window=`, so its coverage records are first entries only and cannot name the frame's arm.
+
+**What ours does on 16956.** Leader 1's ledger stays clean all window (`dirty false`, `gather_stamp` 16831). On 16957
+its `flags` go `03 00 08 00` → `03 00 88 00`: the score's units bit (`0x800000`, `Unit::init` or `Unit::close`), and
+nothing else. Four of the Lakota's units close together on 16956: `1/67`, a Light Horse (TI 209, TY 159, a Stable
+type), and `1/68` to `1/70`, Phalanxes (TI 133). All four are a General's decoys (`decoy 1`, `mana_burn` 2499). They
+close on their age through `Sim::close_decoy` (item 1351, GOLDEN §48).
+
+**What theirs does.** `Unit::close@0060ee50` raises `leader_flags |= 0x2000000` in three places, all inside the active
+block (`field_0x8 & 1`) and ahead of the count:
+- `:142`-`:155`: `has_tribe_bonus(0x13)` with `LAKOTA_FOOD` set, and a unit that is a citizen (`0x32`, `0x33`),
+  `is(0x45)` or a Stable type (`+0x40 == 0x1ac`). This is `Unit::init@00612100:613`-`626`'s arm again (item 2351,
+  §219), and **neither copy tests the decoy bit** (`unit_masks & 1`).
+- `:157`-`:170`: the American Barracks arm (item 3384, §292).
+- `:171`-`:174`: a merchant type, any tribe (parked 4916a).
+
+So the decoy Light Horse raises the Lakota's `0x2000000` as it closes. The Phalanxes do not (a Barracks type, and the
+Lakota are not American). Ours carried the American arm in `close_count` alone, and the Lakota arm nowhere on a close.
+`close_decoy` takes neither, because it never reaches `close_count`.
+
+**The build.** `Sim::lakota_food_unit` (`economy/holdings.rs`) is the arm's one predicate; `Unit::init`'s copy
+(`units/store.rs`) now asks it. `Sim::close_economy_arms` (`combat/fight/delivery.rs`) holds `close`'s Lakota and
+American arms. `close_count` and `close_decoy` (`spells/cast.rs`) both call it.
+`a_lakota_food_unit_s_close_marks_the_economy_dirty_a_decoy_too` (`economy/holdings/tests.rs`) was seen red first, on
+its first assertion. **Mutation** (`tools/mutate.py`): dropping `close_decoy`'s call turns
+`the_mesa_game_scores_as_pinned` red, exit 101 (`mutation: held`).
+
+**Moved** (`diff::mesa_game::MESA_MOVED`). **11 → 12 of 12 lines whole on all 24,001 states.** Leaders go 23,512 →
+24,001 agreeing. On 16957 record 1's `leader_flags` byte 3 is ours 2, theirs 2; the line's sum there was ours
+1458582545 against theirs' 1002648595 and now agrees. **The Mesa game agrees on all twelve state checksums end to
+end.** Diff-backed: the arm on a decoy Light Horse, by the leaders line. One reading only: the American arm on a
+decoy's close (built beside it, the same block, no take has parted on it), and the arm on a Lakota scout's close.
 
 ## 402. The Iroquois cloak: three mask bits widened and ported, run1228b's closing window 67 → 65 (item 3958, 2026-11-07)
 

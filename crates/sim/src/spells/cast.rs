@@ -76,7 +76,8 @@ impl Sim {
     /// (get_supply_upgrade + 1)`. SEAM: the space-air arm (`+0x218 == 2`,
     /// `has_wonder(0x21e)` and `space_air_range`), which no supplier and no
     /// General reaches.
-    pub(crate) fn unit_mana(&self, u: usize) -> i32 {
+    /// `pub` for the client's figure line (item 4913, `draw_stat` case 9).
+    pub fn unit_mana(&self, u: usize) -> i32 {
         let mut mana = self.units[u]
             .ty
             .map_or(0, |t| self.tables.unit_types[t].mana);
@@ -127,7 +128,7 @@ impl Sim {
     }
 
     /// `UnitData::mana_left@00609a30`: `max(0, mana − mana_burn)`.
-    pub(crate) fn mana_left(&self, u: usize) -> i32 {
+    pub fn mana_left(&self, u: usize) -> i32 {
         (self.unit_mana(u) - i32::from(self.units[u].mana_burn)).max(0)
     }
 
@@ -1398,6 +1399,9 @@ impl Sim {
     /// 4218 and 3803 without it.
     pub(crate) fn close_decoy(&mut self, u: usize) {
         self.score_units_dirty(self.units[u].owner);
+        // `close:142`-`:170`'s economy arms carry no decoy test either
+        // (item 4916): the Mesa game's decoy Light Horse `1/67`.
+        self.close_economy_arms(u);
         self.units[u].health = self.units[u].health.min(0);
         self.relink_squad(u);
         self.close_dead_orders(u);

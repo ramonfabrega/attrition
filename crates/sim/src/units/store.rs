@@ -529,16 +529,8 @@ impl Sim {
         // a Lakota unit the food term counts — a citizen (`TypeIndex`
         // `0x32`, `0x33`), a scout (`is(SCOUT, 0)`) or a Stable type
         // (`+0x40 == 0x1ac`) — raises the leader's `0x2000000`.
-        if self
-            .cities
-            .nation
-            .get(who as usize)
-            .is_some_and(|n| n.lakota)
-            && self.tables.tuning.lakota_food != 0
-            && (matches!(self.tables.unit_types[ty].type_index, 0x32 | 0x33)
-                || self.unit_line_is(u, 0x45)
-                || self.trainer_ident(ty) == Some(crate::cities::build::Ident::Stable))
-        {
+        // [`Sim::lakota_food_unit`], which `Unit::close` asks too.
+        if self.lakota_food_unit(who, u, ty) {
             self.economy_changed(who);
         }
         // `Unit::init@00612100:629-641` (item 3384, `docs/AI.md` §292):

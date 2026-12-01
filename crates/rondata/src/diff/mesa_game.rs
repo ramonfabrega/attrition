@@ -89,14 +89,23 @@ pub(crate) const MESA_FOUND: Option<crate::diff::held_out::Score> =
 /// `1/38` at the cliff-fed Mine `1/2016` (`mtn` −1, `cliff` 10) scans its
 /// 50 tiles at `dist_mod` 10 and lays `tile.x` 159, theirs, where the cap
 /// of 3 laid 160 (`docs/AI.md` §401.6). Leaders 15,776 → 23,512 agreeing.
+///
+/// **Item 4916: 11 → 12 of 12 lines whole, all 24,001 states; the game
+/// agrees end to end.** `Unit::close@0060ee50:142`-`155`'s Lakota arm
+/// carries no decoy test: on 16956 the General's decoy Light Horse `1/67`
+/// (TI 209, a Stable type) closes on its age through `Sim::close_decoy`,
+/// and leader 1's `leader_flags` byte 3 is theirs' 2 (`0x2000000`, the
+/// ledger's `dirty`) on 16957 where ours read 0 (`docs/AI.md` §401.7).
+/// Leaders 23,512 → 24,001 agreeing; the parting at 16957 (ours
+/// 1458582545, theirs 1002648595) is gone.
 #[cfg(test)]
 pub(crate) const MESA_MOVED: Option<crate::diff::held_out::Score> =
     Some(crate::diff::held_out::Score {
         states: 24001,
         agreed: [
-            24001, 24001, 24001, 24001, 24001, 24001, 24001, 23512, 24001, 24001, 24001, 24001,
+            24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
         ],
-        first: &[("leaders", (16957, Some(1458582545), 1002648595))],
+        first: &[],
         over: None,
     });
 
