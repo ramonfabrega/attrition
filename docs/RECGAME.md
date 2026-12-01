@@ -2786,7 +2786,11 @@ a closed one jumps to the end, `619fe2`). Ours ran the unit search only with no 
 (`gather_route_last`'s `else if`). *The build*: the search follows the building arm whenever the routing is still
 open. Killer: `a_point_on_a_building_with_a_unit_on_it_re_seats_on_the_bearing_to_the_unit` (a squad, its point on
 a finished Barracks with a unit standing on it; the captain stands on the unit's bearing). Mutation
-(`tools/mutate.py`, the search gated again on no building): held, exit 101, the killer red.
+(`tools/mutate.py`, the search gated again on no building): held, exit 101, the killer red. *The value diff*: on
+3181, units record 19's `x`, `y` (11016, 10920) → (10920, 11304) and `dest_angle` 1153564672 → 655687680, theirs';
+`row_38_s_citizen_0_19_is_set_down_where_theirs_is_on_run1918_s_ranges` holds every units, guys and world range there.
+**Row 38 is whole**, 4,771 of 4,771 states on all twelve lines of run1902's sums (was units 3,181; ours' walk ended
+on 4671 and now reaches 4770), and the eighth reads 4 of 8 whole.
 
 ### 17.2 Row 58
 
