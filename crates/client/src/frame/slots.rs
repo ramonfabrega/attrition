@@ -510,8 +510,9 @@ pub fn group_arm(
     out
 }
 
-/// A texture page's id and a cell on its grid.
-type PageCell = (String, i32, i32);
+/// A texture page's id, a cell on its grid, and its `tex_clip` (item
+/// 4939: which side `clip_scale` keeps, [`super::selected::clip_scale`]).
+type PageCell = (String, i32, i32, i32);
 
 /// **The slots' art, off the install**: each option's and each type's
 /// picture, each type's cell, the button classes' rectangles and the
@@ -584,10 +585,18 @@ fn records(xml: &str, tag: &str) -> Vec<String> {
     out
 }
 
-fn cell_of(id: Option<&str>, col: Option<&str>, row: Option<&str>) -> Option<PageCell> {
+/// A cell off its id, column and row, and its `tex_clip`, 0 where the
+/// record writes none.
+fn cell_of(
+    id: Option<&str>,
+    col: Option<&str>,
+    row: Option<&str>,
+    clip: Option<&str>,
+) -> Option<PageCell> {
     let (col, row): (i32, i32) = (col?.trim().parse().ok()?, row?.trim().parse().ok()?);
     let id = id?.trim().to_string();
-    (col >= 0 && row >= 0).then_some((id, col, row))
+    let clip = clip.and_then(|c| c.trim().parse().ok()).unwrap_or(0);
+    (col >= 0 && row >= 0).then_some((id, col, row, clip))
 }
 
 fn grid_of(rec: &str) -> (i32, i32) {
@@ -616,6 +625,7 @@ impl SlotArt {
                     attr(head, "tex_id"),
                     attr(head, "tex_col"),
                     attr(head, "tex_row"),
+                    attr(head, "tex_clip"),
                 )
             })
             .collect();
@@ -631,7 +641,12 @@ impl SlotArt {
             .split('<')
             .filter(|t| t.starts_with("UNIT "))
             .filter_map(|t| {
-                let cell = cell_of(attr(t, "tex_id"), attr(t, "tex_col"), attr(t, "tex_row"))?;
+                let cell = cell_of(
+                    attr(t, "tex_id"),
+                    attr(t, "tex_col"),
+                    attr(t, "tex_row"),
+                    attr(t, "tex_clip"),
+                )?;
                 Some((attr(t, "name")?, cell))
             })
             .collect();
@@ -666,6 +681,7 @@ impl SlotArt {
                 tag_text(r, "TEX_ID"),
                 tag_text(r, "TEX_COL"),
                 tag_text(r, "TEX_ROW"),
+                tag_text(r, "TEX_CLIP"),
             )
         };
         let builds = records(&read("buildingrules.xml")?, "BUILDING")
@@ -758,7 +774,7 @@ impl SlotArt {
             .chain(art.crafts.iter().map(|(_, p)| p))
             .chain(art.unit_faces.iter().flatten())
             .flatten()
-            .map(|(id, _, _)| id.clone())
+            .map(|(id, ..)| id.clone())
             .collect();
         ids.insert("TEX_COMMON".into());
         ids.insert("TEX_LIBRARY_BACK".into());
@@ -811,8 +827,44 @@ impl SlotArt {
     /// (−1, −1) when disabled. A typed slot shows its type's; a typeless
     /// one its option's.
     pub fn picture(&self, s: &Slot) -> Option<(&render::tga::Image, Crop)> {
+        self.cut(s, None)
+    }
+
+    /// **A slot's picture under `clip_scale`** (item 4939): with `button`,
+    /// the cell [`super::selected::clip_scale`] cuts to that size by the
+    /// record's `tex_clip`, then moved (−1, −1) when disabled. The move
+    /// comes before the page's bounds are asked, so a disabled cell in the
+    /// page's first row is still drawn once cut (run1935's ages:
+    /// `on_redraw` moves the rectangle to top −1, and the cut's
+    /// `(39 − 36) / 2` brings it back to 0). Without `button`, the cell
+    /// whole, as [`SlotArt::picture`].
+    pub fn cut(
+        &self,
+        s: &Slot,
+        button: Option<(usize, usize)>,
+    ) -> Option<(&render::tga::Image, Crop)> {
+        let (id, col, row, clip) = self.cell(s)?;
+        let page = self.pages.get(id)?;
+        let (l, t, w, h) = self.base;
+        let cell = (
+            l + (w + 1) * *col as usize,
+            t + (h + 1) * *row as usize,
+            w,
+            h,
+        );
+        let (x, y, w, h) = match button {
+            Some(b) => super::selected::clip_scale(cell, b, Some(*clip)),
+            None => cell,
+        };
+        let off = usize::from(s.disable != 0);
+        let (x, y) = (x.checked_sub(off)?, y.checked_sub(off)?);
+        (x + w <= page.width && y + h <= page.height).then_some((page, (x, y, w, h)))
+    }
+
+    /// The record's cell a slot's picture is taken from.
+    fn cell(&self, s: &Slot) -> Option<&PageCell> {
         let at = |base: i32| usize::try_from(s.ty - base).ok();
-        let cell = if s.ty < 0 {
+        if s.ty < 0 {
             self.options.get(usize::try_from(s.option).ok()?)?.as_ref()
         } else if s.ty >= sim::ids::spell::FIRST {
             self.crafts.get(at(sim::ids::spell::FIRST)?)?.1.as_ref()
@@ -822,38 +874,33 @@ impl SlotArt {
             self.builds.get(at(BASE_BUILDTYPES)?)?.as_ref()
         } else {
             self.units.get(at(BASE_UNITTYPES)?)?.1.as_ref()
-        }?;
-        let (id, col, row) = cell;
-        let page = self.pages.get(id)?;
-        let (l, t, w, h) = self.base;
-        let off = usize::from(s.disable != 0);
-        let x = (l + (w + 1) * *col as usize).checked_sub(off)?;
-        let y = (t + (h + 1) * *row as usize).checked_sub(off)?;
-        (x + w <= page.width && y + h <= page.height).then_some((page, (x, y, w, h)))
+        }
     }
 
-    /// **A building record's picture** (item 4754): its page and its cell
-    /// on `IFACEBUTTON_BUILDING`'s `tex` grid, unmoved; `None` for a record
-    /// with no picture or a cell off its page.
-    pub fn building(&self, record: usize) -> Option<(&render::tga::Image, Crop)> {
-        let (id, col, row) = self.builds.get(record)?.as_ref()?;
+    /// **A building record's picture** (item 4754): its page, its cell
+    /// on `IFACEBUTTON_BUILDING`'s `tex` grid, unmoved, and its `TEX_CLIP`
+    /// (item 4939); `None` for a record with no picture or a cell off its
+    /// page.
+    pub fn building(&self, record: usize) -> Option<(&render::tga::Image, Crop, i32)> {
+        let (id, col, row, clip) = self.builds.get(record)?.as_ref()?;
         let page = self.pages.get(id)?;
         let (l, t, w, h) = self.building_base;
         let x = l + (w + 1) * usize::try_from(*col).ok()?;
         let y = t + (h + 1) * usize::try_from(*row).ok()?;
-        (x + w <= page.width && y + h <= page.height).then_some((page, (x, y, w, h)))
+        (x + w <= page.width && y + h <= page.height).then_some((page, (x, y, w, h), *clip))
     }
 
-    /// **A unit record's picture for an age tier** (item 4890): its page
-    /// and its cell on `IFACEBUTTON_UNIT`'s `tex` grid, unmoved; `None` for
-    /// a record with no picture or a cell off its page.
-    pub fn unit(&self, record: usize, tier: usize) -> Option<(&render::tga::Image, Crop)> {
-        let (id, col, row) = self.unit_faces.get(record)?.get(tier)?.as_ref()?;
+    /// **A unit record's picture for an age tier** (item 4890): its page,
+    /// its cell on `IFACEBUTTON_UNIT`'s `tex` grid, unmoved, and its
+    /// `tex_clip` (item 4939); `None` for a record with no picture or a
+    /// cell off its page.
+    pub fn unit(&self, record: usize, tier: usize) -> Option<(&render::tga::Image, Crop, i32)> {
+        let (id, col, row, clip) = self.unit_faces.get(record)?.get(tier)?.as_ref()?;
         let page = self.pages.get(id)?;
         let (l, t, w, h) = self.unit_base;
         let x = l + (w + 1) * usize::try_from(*col).ok()?;
         let y = t + (h + 1) * usize::try_from(*row).ok()?;
-        (x + w <= page.width && y + h <= page.height).then_some((page, (x, y, w, h)))
+        (x + w <= page.width && y + h <= page.height).then_some((page, (x, y, w, h), *clip))
     }
 
     /// A decoded page by its id (item 4934).
@@ -948,10 +995,14 @@ mod tests {
         assert!(r[0].starts_with(" a=\"0\""));
         assert_eq!(tag_text(&r[0], "NAME"), Some("A"));
         assert_eq!(
-            cell_of(Some("T "), Some("7"), Some("6")),
-            Some(("T".into(), 7, 6))
+            cell_of(Some("T "), Some("7"), Some("6"), Some("-1")),
+            Some(("T".into(), 7, 6, -1))
         );
-        assert_eq!(cell_of(Some("T"), Some("-1"), Some("-1")), None);
+        assert_eq!(
+            cell_of(Some("T"), Some("7"), Some("6"), None),
+            Some(("T".into(), 7, 6, 0))
+        );
+        assert_eq!(cell_of(Some("T"), Some("-1"), Some("-1"), None), None);
     }
 
     /// Half and full colour, rounded: the disabled frame's 123 and 213 at

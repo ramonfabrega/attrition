@@ -576,14 +576,18 @@ impl MinimapFrame {
         ) {
             let at = (b.0 + w.0, b.1 + w.1);
             for (m, (x0, y0, x1, y1)) in p.group.iter().zip(l.multi_buttons(p.group.len())) {
+                // Item 4939: a pooled button, `clip_scale` clear.
                 selected::object_button(
                     &mut t,
                     c,
                     (x0 + at.0, y0 + at.1, x1 + at.0, y1 + at.1),
-                    m.picture.and_then(|f| match f {
-                        selected::Face::Building(r) => slot.building(r),
-                        selected::Face::Unit(r, tier) => slot.unit(r, tier),
-                    }),
+                    m.picture
+                        .and_then(|f| match f {
+                            selected::Face::Building(r) => slot.building(r),
+                            selected::Face::Unit(r, tier) => slot.unit(r, tier),
+                        })
+                        .map(|(page, cell, _)| (page, cell)),
+                    None,
                     slot.overlay(false),
                     m.health,
                 );
@@ -606,14 +610,17 @@ impl MinimapFrame {
             // Item 4754: the `object` button, a child of the window, over
             // its frame: the type's picture, the overlay and the bar.
             if let Some(slot) = &self.slot_art {
+                // Item 4939: the template, `clip_scale` set by `init`.
+                let face = p.picture.and_then(|f| match f {
+                    selected::Face::Building(r) => slot.building(r),
+                    selected::Face::Unit(r, tier) => slot.unit(r, tier),
+                });
                 selected::object_button(
                     &mut t,
                     c,
                     moved(l.object),
-                    p.picture.and_then(|f| match f {
-                        selected::Face::Building(r) => slot.building(r),
-                        selected::Face::Unit(r, tier) => slot.unit(r, tier),
-                    }),
+                    face.map(|(page, cell, _)| (page, cell)),
+                    face.map(|(.., clip)| clip),
                     slot.overlay(false),
                     p.health,
                 );
