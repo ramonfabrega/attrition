@@ -23854,25 +23854,16 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         // asks the unit's liveness, not `on_map`); first parting 1803 -> 2449.
         // Item 4962: the sixteen-frame review routes a FOLLOW to `check_target_path`'s
         // `0xb` arm (run1949, `0/0`'s leg re-taken on 2448); first parting 2449 -> 2763.
+        // Item 4965: `do_follow` swaps onto the host a leader rides (run1949, `0/0` follows
+        // `1/0` through the Freighter `1/150` on 2763); first parting 2763 -> 3000, units
+        // alone, 11 of 12 lines whole to the original's end.
         moved: Some(Score {
             states: 3885,
             agreed: [
-                2763, 2783, 3885, 3613, 3102, 2782, 2763, 2782, 2783, 3671, 3780, 2763,
+                3884, 3885, 3885, 3885, 3885, 3885, 3885, 3885, 3885, 3885, 3885, 3885,
             ],
-            first: &[
-                ("units", (2763, Some(22441228), 1864272386)),
-                ("builds", (2783, Some(3593415747), 1728269920)),
-                ("ammo", (3023, Some(2904094588), 2730750979)),
-                ("deaths", (3102, Some(350100609), 218373230)),
-                ("groups", (2782, Some(3201570387), 544675410)),
-                ("guys", (2763, Some(1231960991), 178666472)),
-                ("leaders", (2782, Some(1867529239), 4246748258)),
-                ("cities", (2783, Some(1825399988), 1662149809)),
-                ("items", (3285, Some(955450524), 958334110)),
-                ("goods", (3780, Some(3862295210), 3960337070)),
-                ("world", (2763, Some(769131348), 638649262)),
-            ],
-            over: Some(3877),
+            first: &[("units", (3000, Some(4281430021), 1250455561))],
+            over: None,
         }),
     }),
     // run1938
