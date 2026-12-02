@@ -317,4 +317,53 @@ mod tests {
             "the asked record is printed on both sides: {lines:#?}"
         );
     }
+
+    /// Item 4972's probe: the units whose figures stand in world cell 2066
+    /// on row 98, around 9730. Reverted whole.
+    #[test]
+    fn probe_4972_cell() {
+        let Ok(spec) = std::env::var("RON_PROBE_4972") else {
+            return;
+        };
+        let (lo, hi): (i64, i64) = {
+            let (a, b) = spec.split_once('-').unwrap();
+            (a.parse().unwrap(), b.parse().unwrap())
+        };
+        let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap());
+        let inst = crate::Install::new(&home.join("code/fun/attrition/game"));
+        let rec = crate::recgame::read(
+            &home
+                .join("ron-golden/recordings/item4886-row098-12000.rcx")
+                .to_string_lossy(),
+        )
+        .unwrap();
+        let loaded = crate::load::load(&inst).unwrap();
+        let mut built = super::super::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let xs = built.sim.world.width();
+        let (cx, cy) = (2066 % xs, 2066 / xs);
+        eprintln!("PROBE xs {xs} cell 2066 = ({cx}, {cy})");
+        while built.sim.frame < hi {
+            if built.sim.frame >= lo {
+                let s = &built.sim;
+                let body = s.movement.coll.block_body(cx, cy);
+                eprintln!("PROBE state {} body {:02x?}", s.frame, &body[..32]);
+                for (i, u) in s.units.iter().enumerate() {
+                    let (ux, uy) = (u.pos.x.div_euclid(768), u.pos.y.div_euclid(768));
+                    if (ux - cx).abs() > 1 || (uy - cy).abs() > 1 {
+                        continue;
+                    }
+                    eprintln!(
+                        "PROBE state {} slot {i} {}/{} ty {:?} pos ({}, {}) sub ({}, {}) on_map {} inside {:?} inside_unit {:?} hp {} orders {:?}",
+                        s.frame, u.owner, u.index, u.ty, u.pos.x, u.pos.y,
+                        u.pos.x.div_euclid(48) - cx * 16, u.pos.y.div_euclid(48) - cy * 16,
+                        u.on_map, u.inside, u.inside_unit, u.health,
+                        u.orders.iter().map(|o| format!("{o:?}")).collect::<Vec<_>>().join(" | ").chars().take(400).collect::<String>()
+                    );
+                }
+            }
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+    }
 }
