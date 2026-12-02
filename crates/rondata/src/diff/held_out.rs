@@ -24250,9 +24250,11 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
 /// Item 4949: 4 -> 5 (+1), row 106 whole to the original's end 3,330 (a
 /// player's attack on a garrisoned unit is issued). Item 4958: 5 -> 6
 /// (+1), row 66 whole to the original's end 5,081 (the crew arm seats a
-/// trackless crew figure with `last` on its point).
+/// trackless crew figure with `last` on its point). Item 4967: 6 -> 7 (+1),
+/// row 26 whole to the original's end 3,884 (a caravan leg's region test is
+/// `get_tregion`'s, the coastal arm included).
 #[cfg(test)]
-pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (6, 8);
+pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (7, 8);
 
 /// **The ninth's runs** (item 4932), row for row with [`HELD_OUT_NINTH`]:
 /// row 6 is run1925 (item 4923), rows 26 to 146 run1937 to run1943.
