@@ -3831,6 +3831,36 @@ keys, 35° among them) and `the_tenth_s_bomber_keys_agree_at_every_heading` (`$R
 parting moves 3604 (ammo) → 5344 (units and groups, both first there as found). No other battery's row moved under
 the build. The tenth stays 6 of 8 whole.
 
+**From 5344: a computer's caravan with no partner walks to the next city** (item 5002). run1969 takes row 96's file
+to 5,600 with units' and groups' ranges (`RNG_MASK=0x21`); `print_ranges … 5343 5344` reads 5343 whole and 24 ranges
+apart on 5344, every one who=1's Caravan `1/87` (`TY` 9, `TypeIndex` 59, land) at (23750, 5389) or group record 66.
+On 5343 both sides hold it on a fresh, partnerless `TRADE_ROUTE` (home 0, no far city): its route ended on 5342.
+
+| state | record | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 5344 | units 87 (`1/87`) | `group`, `form_mod` | −1, −1 | 66, 50 | 66, 50 |
+| ″ | ″ | `orders_x`, `orders_y` | 23750, 5389 | 29784, 8952 | 29784, 8952 |
+| ″ | ″ | orders, `path.length` | none, 0 | one `MOVE_TO` (`AttackToOrder::walk_data`), 9 | the same |
+| ″ | groups 66 | `num`, `who`, `ox`, `oy`, `stamp` | 0, 0, 0, 0, 5280 | 1, 1, 29784, 8952, 5343 | theirs' |
+
+**The direction: theirs acted.** `Unit::do_trade@005ed270` finds no partner on tick 5343 (`local_40 < 0`), sets
+`idle` 99 and kills the order (`:254`–`:255`), as ours did. Ours returned there. Theirs goes on (`:256`–`:272`):
+under `unit_masks & 0x40000` it takes the city after the home in the home's owner's list — `param_1` is the home
+building's `+0x72` (`:127`), `local_18` the order's `+0xc` (`:121`) — and, when that slot is below the owner's
+`num_cities` (`+0x408`) and alive (`flags & 1`), calls `go_to_city(idx + 1, owner, 1)`: `go_to(x, y, MOVE_TO,
+0x240, 0)` to that city's building when it is farther than `0x480`. `docs/AI.md` §85.6 listed this tail as unreached.
+Built: `Sim::trade_no_partner_tail` (`crates/sim/src/economy/caravan.rs`) through `think_attack`'s own
+`Sim::go_to_city`, which now takes the order kind. `print_ranges … 5343 5600` on the build reads **0 ranges**.
+
+The killer: `rondata::diff::held_out::tests::row_96_s_caravan_with_no_partner_walks_to_the_next_city` (the
+`TRADE_ROUTE` on 5343; the `MOVE_TO`, (29784, 8952), group 66 and the 9-node path on 5344). `tools/mutate.py`
+dropping the tail's call: `mutation: held — zsh exited 101`. *Diff-backed* by run1969's ranges.
+
+**The score.** Row 96's units line agrees 5,344 → 6,244 states and groups 5,344 → 6,817; the row's first parting
+moves 5344 (units, groups) → 6244 (units). Deaths (10,158 → 9,238) and items (16,140 → 7,043) now part behind it,
+and ours' walk holds `game_over` from 19628. No other battery's row moved under the build. The tenth stays 6 of 8
+whole.
+
 ## 19.7 Row 136 from 22561: who=2's Tower in another city
 
 Item 4994; DECISIONS 170 §2, §5, 171 §4. Item 4973 took the row 12001 → 22561: units, builds, guys and world part on

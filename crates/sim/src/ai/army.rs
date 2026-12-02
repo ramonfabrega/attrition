@@ -891,7 +891,7 @@ impl Sim {
     /// own-territory arm [`Self::think_attack_join_army`] tests too.
     pub(crate) fn think_attack_tail(&mut self, u: usize) {
         if let Some(c) = self.think_attack_city(u) {
-            self.go_to_city(u, c);
+            self.go_to_city(u, c, MoveKind::AttackTo);
         }
     }
 
@@ -925,16 +925,17 @@ impl Sim {
         idx
     }
 
-    /// `Unit::go_to_city(idx, who, orders)@005f79c0` with `orders = 2`,
-    /// `ATTACK_TO`: the city's **building** (`objects[who][city +8]`), and
-    /// a walk only when it is farther than `0x480` — `go_to(x, y, orders,
-    /// 0x240, 0)` (listing `5f7a27`–`5f7a35`; `go_to_unit` pushes `0,
-    /// 0x300` in the same two slots).
-    fn go_to_city(&mut self, u: usize, c: usize) {
+    /// `Unit::go_to_city(idx, who, orders)@005f79c0`: the city's
+    /// **building** (`objects[who][city +8]`), and a walk only when it is
+    /// farther than `0x480` — `go_to(x, y, orders, 0x240, 0)` (listing
+    /// `5f7a27`–`5f7a35`; `go_to_unit` pushes `0, 0x300` in the same two
+    /// slots). `think_attack`'s tail passes `orders = 2`, `ATTACK_TO`;
+    /// `do_trade`'s no-partner tail passes 1, `MOVE_TO` (item 5002).
+    pub(crate) fn go_to_city(&mut self, u: usize, c: usize, kind: MoveKind) {
         let to = self.buildings[self.cities.cities[c].building].pos;
         let at = self.units[u].pos;
         if vector_dist(to.x - at.x, to.y - at.y) > 0x480 {
-            self.go_to(u, to, MoveKind::AttackTo, 0x240, 0);
+            self.go_to(u, to, kind, 0x240, 0);
         }
     }
 

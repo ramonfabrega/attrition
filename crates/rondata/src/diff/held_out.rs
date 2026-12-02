@@ -2798,6 +2798,64 @@ pub(crate) mod tests {
         );
     }
 
+    /// **A computer's caravan with no partner walks to the city after its
+    /// home** (item 5002, `docs/RECGAME.md` §19.6). Row 96's who=1 Caravan
+    /// `1/87` (TI 59, land) stands at (23750, 5389) on 5343 with a fresh,
+    /// partnerless `TRADE_ROUTE`; `do_trade@005ed270` finds no partner on
+    /// that tick, kills the order and, under `unit_masks & 0x40000`, calls
+    /// `go_to_city(home + 1, owner, MOVE_TO)` (`:254`–`:272`). run1969's
+    /// ranges on 5344: the unit's `group` 66, `orders_x`/`orders_y`
+    /// (29784, 8952), a 9-node path; ours before the build no order, no
+    /// group, no path.
+    #[test]
+    fn row_96_s_caravan_with_no_partner_walks_to_the_next_city() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&TENTH, 4) else {
+            eprintln!("skipping: row 96's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 96's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 5343 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let u = built.sim.unit_by_o(1, 87).expect("1/87 stands on 5343");
+        assert_eq!(built.sim.units[u].type_index, 59, "1/87 is the Caravan");
+        assert!(matches!(
+            built.sim.units[u].orders.front().map(|o| o.body),
+            Some(sim::orders::Body::Trade(sim::orders::TradeOrder {
+                dest: None,
+                ..
+            }))
+        ));
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        let unit = &built.sim.units[u];
+        let Some(sim::orders::Body::Move(m)) = unit.orders.front().map(|o| o.body) else {
+            panic!(
+                "1/87 holds a move on 5344, theirs': {:?}",
+                unit.orders.front()
+            );
+        };
+        assert_eq!(m.kind, sim::orders::MoveKind::MoveTo);
+        assert_eq!(
+            (
+                unit.orders_pos.x,
+                unit.orders_pos.y,
+                unit.group_ptr
+                    .map(|g| i64::from(unit.owner) * 64 + i64::from(g)),
+                unit.path.len(),
+            ),
+            (29784, 8952, Some(66), 9),
+            "1/87's orders point, group and path on 5344, theirs' (run1969)"
+        );
+    }
+
     /// The tenth battery's line, from its table alone (item 4951).
     #[test]
     fn the_tenth_held_out_line_reads_as_pinned() {
@@ -24941,25 +24999,32 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
         // (the Bomber `1/105` at 35° on 3604, ammo record 0's `launch_y`
         // 28724 -> 28723, theirs'): ammo 7,289 -> 7,397, its first 3604 ->
         // 5351; the row's first parting 3604 (ammo) -> 5344 (units, groups).
+        // Item 5002: `do_trade`'s AI tail on no partner walks the Caravan
+        // `1/87` to the city after its home on tick 5343 (`group` -1 -> 66,
+        // `orders_x`/`orders_y` (23750, 5389) -> (29784, 8952), path 0 -> 9,
+        // run1969): units 5,344 -> 6,244, groups 5,344 -> 6,817; the first
+        // parting 5344 (units, groups) -> 6244 (units). Deaths 10,158 ->
+        // 9,238 and items 16,140 -> 7,043 fall behind the new parting, and
+        // ours' walk now holds `game_over` from 19628.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                5344, 5346, 24001, 7397, 10158, 5344, 5345, 5351, 5383, 16140, 6385, 5345,
+                6244, 6695, 24001, 8599, 9238, 6817, 6245, 6751, 7086, 7043, 7566, 6434,
             ],
             first: &[
-                ("units", (5344, Some(1141016586), 2690165639)),
-                ("builds", (5346, Some(1463659826), 3611537113)),
-                ("ammo", (5351, Some(373844733), 3617935858)),
-                ("deaths", (5398, Some(3617125818), 660597093)),
-                ("groups", (5344, Some(3882855986), 515550663)),
-                ("guys", (5345, Some(2145501075), 3121987547)),
-                ("leaders", (5351, Some(1877153266), 2005997045)),
-                ("cities", (5383, Some(3087683788), 2938392777)),
-                ("items", (6722, Some(1993282617), 1975981109)),
-                ("goods", (5955, Some(6526288), 93033812)),
-                ("world", (5345, Some(2364912710), 91796750)),
+                ("units", (6244, Some(672959968), 2986249583)),
+                ("builds", (6446, Some(4227982463), 93840912)),
+                ("ammo", (7011, Some(3642878666), 1845024088)),
+                ("deaths", (6844, Some(3578197324), 3651401037)),
+                ("groups", (6720, Some(175751689), 2145108484)),
+                ("guys", (6245, Some(860746944), 1118172584)),
+                ("leaders", (6751, Some(153614884), 2305227323)),
+                ("cities", (7086, Some(3634844211), 4136129099)),
+                ("items", (7043, Some(1975981109), 1978864695)),
+                ("goods", (7186, Some(206935385), 284792155)),
+                ("world", (6326, Some(3786311334), 996050606)),
             ],
-            over: None,
+            over: Some(19628),
         }),
     }),
     // run1955

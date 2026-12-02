@@ -328,6 +328,36 @@ impl Sim {
         }
     }
 
+    /// **`do_trade@005ed270`'s AI tail on no partner** (`:254`–`:272`;
+    /// item 5002, `docs/RECGAME.md` §19.6): after the order is killed, a
+    /// unit carrying `unit_masks & 0x40000` walks to the city **after its
+    /// home** in the home's owner's list — `param_1` is the home
+    /// building's `+0x72` (`:127`) and `local_18` the order's `+0xc`
+    /// (`:121`) — when that slot is below the owner's `num_cities`
+    /// (`+0x408`) and alive (`flags & 1`): `go_to_city(idx + 1, owner,
+    /// MOVE_TO)`. Row 96's Caravan `1/87` (TI 59, land) on tick 5343.
+    fn trade_no_partner_tail(&mut self, u: usize, home: usize) {
+        if !self.unit_ai_bit(self.units[u].owner) {
+            return;
+        }
+        let owner = self.cities.cities[home].owner;
+        let next = self.city_index_in_owner(home) + 1;
+        let Some(c) = self
+            .cities
+            .cities
+            .iter()
+            .enumerate()
+            .filter(|(_, x)| x.owner == owner)
+            .nth(next)
+            .map(|(c, _)| c)
+        else {
+            return;
+        };
+        if self.cities.cities[c].alive {
+            self.go_to_city(u, c, crate::orders::MoveKind::MoveTo);
+        }
+    }
+
     /// `Unit::add_trade_order@005e4dc0` with `QUEUE_NEW` and no far city:
     /// the order list is cleared and one `TRADE_ROUTE` put on it.
     fn add_trade_order(&mut self, u: usize, home: usize) {
@@ -401,6 +431,7 @@ impl Sim {
                 // goes back to thinking.
                 self.units[u].idle = 99;
                 self.kill_current_order(u);
+                self.trade_no_partner_tail(u, ord.home);
                 return;
             };
             ord.dest = Some(dest);
