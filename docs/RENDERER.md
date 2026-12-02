@@ -8256,8 +8256,7 @@ standard adds at the cells the export passes `Options::add`: `MOVE_TO`
 `TRANSPORT` (1, 2), `HALT` (0, 3), `GARRISON` (1, 3). Each cell sends
 its roster button's (`input::standard_event`); `roster_beside`
 takes the rows the cells lay, and the plain `GARRISON` and `EXPLORE`
-boxes stand down. ~~The menu's `F FARM` and
-`B BARRACKS` show, with the walk, for a citizen only.~~ (below) A build page open,
+boxes stand down. A build page open,
 the window lays no cells and the page's rows stand. Diffed against the
 original's adds with their grid on every held citizen
 (`HUD_STANDARD_CELLS`: 36 of 36 citizens whole, 396 of 396 cells,
@@ -8278,10 +8277,11 @@ plain line stands down (`art_panel`). It draws:
   arm takes the type's picture for the owner's age tier (`ages / 3`, 2 from
   five; `selected::unit_tier`) on that class's `tex` grid (`TEX_UNITS_0`,
   61 × 39), `{GRAPH}-DEFAULT-AGE0`, `3` or `5` (`SlotArt::unit`). Its
-  bar is the hits left of the full figure.
+  bar is the hits left of the full figure; over it a caster's
+  `mana_left/mana`, blue, its height less 1 up (4981; a decoy's, 4981a).
 
-The menu's `F FARM` and `B BARRACKS` are the original's page cells: they
-stand down where the bar lays them (`hud::cell_pages`), the keys staying.
+The menu's `F FARM` and `B BARRACKS` are page cells: they stand down
+where the bar lays them (`hud::cell_pages`), keys staying.
 
 **Any land unit's cells (item 4901).** `frame::slots::unit_arm` lays what
 `UnitOut::make_options@00615fc0` adds a non-citizen land unit under the
@@ -8295,10 +8295,8 @@ caravan. `HUD_UNIT_CELLS`: 67 of 67 units, 334 of 334 cells
 **A group's panel (item 4908).** `group_panel` is
 `update_selected@00823790`'s `multi` arm: an `object` button per live
 captain, column-major, 4 × 4 (`(2 + 294) / (60 + 2)`, `(2 + 158) /
-(35 + 2)`, spacing 2) from the window's (4, 4)
-(4936, 4936a), each its whole cell stretched (`clip_scale` clear on a
-pooled button, 4939); no frame, name or figures,
-the plain line down. Its cells, `slots::group_arm`, are
+(35 + 2)`) from the window's (4, 4) (4936, 4936a), each its whole cell
+stretched (`clip_scale` clear, 4939); no frame, name or figures. Its cells, `slots::group_arm`, are
 `SelectGroup::make_options@00716320`'s: each member's adds in four passes
 (heroes; Spies, Supply Wagons; armed non-citizens; the rest), merged on
 (option, type) by `Options::add@0072c290`, the first cell kept, greyed
@@ -8330,7 +8328,7 @@ buttons, cells 445 → 1,405 of 482 → 1,442.
 `IFACEBUTTON_TECH`; both set `clip_scale`: the 61 × 39 cell cut by
 `TEX_CLIP`, (12, 5) to 36 × 28, (12, 1) to 36 × 36, a disabled one moved
 (−1, −1) first (`SlotArt::cut`). `RUN1935_LIBRARY` 828 → **11,772 of
-11,772** within two levels, `RUN1936_MEMBERS` 3,350 → **10,500 of 10,500**.
+11,772**, `RUN1936_MEMBERS` 3,350 → **10,500 of 10,500**.
 Overlays (4964) ride `TEX_LIBRARY_BACK`'s packet, which `flush_all@0051fbe0`
 draws first: under the picture, `RUN1935_OVERLAYS` 9,221 → **11,772**.
 The back is the nation's (4966, `frame::library_file`):
@@ -8349,8 +8347,7 @@ them at (c, 2) and (c, 3), c 1 to 4 for food, timber, metal and oil
 (`slots::market_lay`). Cells 1,469 of 1,506. Item 4961 draws them
 (`market::draw`): `RUN1947_SALES` 10,576 of 10,624; 4963 the labels,
 `RUN1947_LABELS` 5,164 of 5,312.
-An object that does not stand draws no panel: run1814b's walk has no
-`0/2007` at 3294.
+A fallen object draws no panel (run1814b's `0/2007` at 3294).
 
 **The skull (item 4952).** `update_selected@00823790` shows `disband`
 (`+0x16224`; (101, 55), 21 × 22, `TEX_COMMON` (370, 136)) for one object
@@ -8371,13 +8368,13 @@ drawn as a slot, stretched, under `use_overlay`. `RUN1935_CATEGORIES`
 3,092 → **5,032 of 5,100** (4955a).
 
 **Diff-backed**: the six rows above, against run1814b's photograph; a group's bars, run1936's (4936);
-a crop, the paused clock (4943; item 4960's journal), the skull, categories, overlays, back and notes, run1935's, run1936's, run1947's (4939 to 4977);
+a crop, a unit's face, run1913's (4981), the paused clock (4943; item 4960's journal), the skull, categories, overlays, back and notes, run1935's, run1936's, run1947's (4939 to 4977);
 the `HUD_` unit, group, building, cell and spell counts, against the original's adds.
 **Read alone**: a group's grid and `disable` merge; that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
 arms (4845; item 4943's journal); no capture has pressed the cell. The
 notes' unseen arms (4977). Case 9 (by eye on run1913's still). A
-unit's `object` picture by `tex_clip` (4939).
+`tex_clip` of 1 (4939b).
 
 **Not established.**
 - Item 4868's: the art's infinite button (rectangle, picture; Q its
@@ -8394,7 +8391,7 @@ unit's `object` picture by `tex_clip` (4939).
   `draw_build_text@0081f0c0`), ~~4975a, 4975b~~ (4977); 4963a, 4961b,
   4963b; the build's note (4977a).
 - What refuses the console's `select 1` (4887a, 4903a). Keys select
-  (run1935, run1936). A unit's panel (run1913) is not counted.
+  (run1935, run1936). A unit's figures (run1913) are not counted.
 - ~~A Library's window~~ (4934); ~~a group's offset~~ (4936), not
   what puts its corner at (4, 4) (4936a). A held bar (4964a); a
   `_generic` back (4966).

@@ -674,6 +674,7 @@ impl MinimapFrame {
                     None,
                     slot.overlay(false),
                     m.health,
+                    m.mana,
                 );
             }
             return Some((t, c));
@@ -707,6 +708,7 @@ impl MinimapFrame {
                     face.map(|(.., clip)| clip),
                     slot.overlay(false),
                     p.health,
+                    p.mana,
                 );
             }
             // Item 4952: the `disband` button, its crop 1:1, no overlay.
@@ -717,6 +719,7 @@ impl MinimapFrame {
                     c,
                     moved(span),
                     Some((&art.common, crop)),
+                    None,
                     None,
                     None,
                     None,
@@ -956,6 +959,7 @@ pub fn selected_panel(
         // Item 4754: the `object` button's picture and bar.
         picture: b.and_then(|b| b.ty).map(selected::Face::Building),
         health: b.map(|b| (b.health, b.hits)),
+        mana: None,
         group: Vec::new(),
         // Item 4952: the skull, for the console's Library or Market.
         disband: o.who == crate::world::CONSOLE
@@ -1051,16 +1055,18 @@ fn group_panel(
     let group: Vec<selected::Member> = sel
         .iter()
         .filter_map(|o| {
-            if let Some(u) = sim
+            if let Some(ui) = sim
                 .units
                 .iter()
-                .find(|u| u.alive() && u.owner == o.who && u.index == o.o)
+                .position(|u| u.alive() && u.owner == o.who && u.index == o.o)
             {
+                let u = &sim.units[ui];
                 let ty = u.ty?;
                 let ages = sim.tech.get(o.who as usize).map_or(0, |p| p.ages);
                 return u.captain.then_some(selected::Member {
                     picture: Some(selected::Face::Unit(ty, selected::unit_tier(ages))),
                     health: Some((u.health.clamp(0, u.max_health), u.max_health)),
+                    mana: craft_bar(sim, ui),
                 });
             }
             let b = sim
@@ -1070,6 +1076,7 @@ fn group_panel(
             Some(selected::Member {
                 picture: b.ty.map(selected::Face::Building),
                 health: Some((b.health, b.hits)),
+                mana: None,
             })
         })
         .collect();
@@ -1082,6 +1089,7 @@ fn group_panel(
         hits: None,
         picture: None,
         health: None,
+        mana: None,
         group,
         disband: false,
         note: None,
@@ -1097,7 +1105,8 @@ fn group_panel(
 /// - the figures, [`unit_stats`];
 /// - the `object` button, `IFACEBUTTON_UNIT`: the type's picture for the
 ///   owner's age tier ([`selected::unit_tier`]), and its bar, the hits
-///   left (`+0x11c` less `UnitData::total_damage`) of `+0x11c`.
+///   left (`+0x11c` less `UnitData::total_damage`) of `+0x11c`, and
+///   the craft's bar over it ([`craft_bar`]).
 fn unit_panel(world: &crate::world::World, o: &sim::observe::ObjId) -> Option<selected::Panel> {
     let sim = world.runner.sim();
     let ui = sim
@@ -1115,10 +1124,29 @@ fn unit_panel(world: &crate::world::World, o: &sim::observe::ObjId) -> Option<se
         hits: None,
         picture: Some(selected::Face::Unit(ty, selected::unit_tier(ages))),
         health: Some((u.health.clamp(0, u.max_health), u.max_health)),
+        mana: craft_bar(sim, ui),
         group: Vec::new(),
         disband: false,
         note: None,
     })
+}
+
+/// **The `object` button's craft bar** (item 4981,
+/// `IFaceButton::on_redraw@007fc730`'s block after the hits bar):
+/// `(mana_left, mana)` for a unit that is no decoy (`unit_masks & 1`
+/// clear), with a `mana`, that `is_spellcaster` and, where it
+/// `is_supply`, `is_gov_hero` — [`unit_stats`]' craft test without its
+/// seat: the button asks no owner. A decoy's arm, its `decoy_time` over
+/// the leader's `get_decoy_time` in the same blue, is not built (4981a).
+fn craft_bar(sim: &sim::Sim, ui: usize) -> Option<(i32, i32)> {
+    use sim::ai::ai_load::uflags2;
+    let u = sim.units.get(ui)?;
+    let cols = sim.tables.unit_types.get(u.ty?)?.cols;
+    (!u.decoy
+        && cols.flag2(uflags2::CASTER)
+        && (!cols.flag2(uflags2::SUPPLY_OR_HERO) || cols.flag(GOV_HERO))
+        && sim.unit_mana(ui) != 0)
+        .then(|| (sim.mana_left(ui), sim.unit_mana(ui)))
 }
 
 /// `UnitData::is_gov_hero@0046ce70`'s bit: `unit_flags & 0x4000000`
@@ -1150,19 +1178,13 @@ const GOV_HERO: u32 = 0x0400_0000;
 /// the mark stands). Garrison (7), power (8), supplies (10) and radius
 /// (19) never draw for a unit.
 pub fn unit_stats(sim: &sim::Sim, ui: usize, who: sim::Player) -> Vec<selected::Stat> {
-    use sim::ai::ai_load::uflags2;
     use sim::combat::Obj;
     if sim.units.get(ui).is_none_or(|u| u.decoy) {
         return Vec::new();
     }
     let me = Obj::Unit(ui);
     let p = sim.profile(me);
-    let cols = sim.units[ui].ty.map(|t| sim.tables.unit_types[t].cols);
-    let craft = sim.units[ui].owner == who
-        && cols.is_some_and(|c| {
-            c.flag2(uflags2::CASTER) && (!c.flag2(uflags2::SUPPLY_OR_HERO) || c.flag(GOV_HERO))
-        })
-        && sim.unit_mana(ui) != 0;
+    let craft = sim.units[ui].owner == who && craft_bar(sim, ui).is_some();
     let with_bonus = |base: String, bonus: i32| {
         if bonus == 0 {
             base
