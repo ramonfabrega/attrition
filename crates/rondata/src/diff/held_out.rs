@@ -24800,3 +24800,52 @@ pub(crate) const TENTH: Battery = Battery {
     line: HELD_OUT_TENTH_LINE,
     frames: TENTH_FRAMES,
 };
+
+/// Item 4983's probe: row 98 around 9763, our draw sites per tick and the
+/// watched units. Reverted whole.
+#[cfg(test)]
+mod probe_4983 {
+    #[test]
+    fn probe_4983_row98() {
+        let Ok(spec) = std::env::var("RON_PROBE_4983") else {
+            return;
+        };
+        let (lo, hi): (i64, i64) = {
+            let (a, b) = spec.split_once('-').unwrap();
+            (a.parse().unwrap(), b.parse().unwrap())
+        };
+        let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap());
+        let inst = crate::Install::new(&home.join("code/fun/attrition/game"));
+        let rec = crate::recgame::read(
+            &home
+                .join("ron-golden/recordings/item4886-row098-12000.rcx")
+                .to_string_lossy(),
+        )
+        .unwrap();
+        let loaded = crate::load::load(&inst).unwrap();
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < hi {
+            built.sim.trace.trace_phases = built.sim.frame + 1 >= lo;
+            crate::diff::harness::debug_watch(&built, built.sim.frame);
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+            if built.sim.frame >= lo {
+                let sites = crate::diff::harness::attributed_sites(&built);
+                let mut folded: Vec<((String, String), usize)> = Vec::new();
+                for s in sites {
+                    match folded.iter_mut().find(|(k, _)| *k == s) {
+                        Some((_, n)) => *n += 1,
+                        None => folded.push((s, 1)),
+                    }
+                }
+                let total: usize = folded.iter().map(|(_, n)| n).sum();
+                eprintln!("PROBE state {} draws {total}", built.sim.frame);
+                for ((label, who), n) in folded {
+                    eprintln!("PROBE state {} {n:>3} {label} [{who}]", built.sim.frame);
+                }
+            }
+        }
+        crate::diff::harness::debug_watch(&built, built.sim.frame);
+    }
+}

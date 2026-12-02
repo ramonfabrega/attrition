@@ -569,6 +569,22 @@ impl Sim {
         // spiral is offset by one. That one cell is East Indies' dock
         // (`docs/AI.md` §20). The body is a labelled block so that every
         // arm that used to `continue` still reaches the step.
+        let dbg = std::env::var("RON_PROBE_4983").is_ok() && frame + 2 >= 9782 && frame <= 9784;
+        if dbg {
+            eprintln!("P4983 f{frame} who {who} rec {rec} ident {ident:?} near {near} anchor {anchor:?} rings {rings} start {start} end {end} nocity {nocity} tower {tower} fort {is_fort} gather {gather} city {city:?} w{w} h{h} max{max} size {}x{}", bt.x_size, bt.y_size);
+        }
+        if dbg {
+            for c in [Cell::new(16, 8), Cell::new(18, 12)] {
+                let ctr = Pos::new(c.x * UNITS_PER_CELL + 480, c.y * UNITS_PER_CELL + 480);
+                for u in self.units.iter().filter(|u| u.alive() && (u.pos.x - ctr.x).abs() <= 1200 && (u.pos.y - ctr.y).abs() <= 1200) {
+                    eprintln!("P4983 near {c:?} unit {}/{} ty {:?} at ({},{}) on_map {}", u.owner, u.index, u.ty, u.pos.x, u.pos.y, u.on_map);
+                }
+                for b in self.buildings.iter().filter(|b| b.alive && (b.pos.x - ctr.x).abs() <= 2400 && (b.pos.y - ctr.y).abs() <= 2400) {
+                    eprintln!("P4983 near {c:?} bldg {}/{} ty {:?} at ({},{})", b.owner, b.index, b.ty, b.pos.x, b.pos.y);
+                }
+                eprintln!("P4983 {c:?} region {:?} anchor region {:?} blocked {:?}", self.world.region_of(c), areg, self.blocked_site(Some(who), rec, ctr, None));
+            }
+        }
         let mut idx = start;
         while !oil && idx < end {
             'cand: {
@@ -808,6 +824,9 @@ impl Sim {
                         break 'cand;
                     }
                     score = (score + plenty) * w1;
+                }
+                if dbg {
+                    eprintln!("P4983   idx {idx} cell ({},{}) sp {sp} cand ({},{}) score {score} best {best} val {} owner {:?} d {d} cityrad {} danger {} second {:?} candtile {:?} cflags {:#x} noheal {:?} encl {} enn {:?}", cell.x, cell.y, cand.x, cand.y, self.world.cell_data(cell).val, self.world.owner(cell).player(), self.world.tile_mask(cand.tile()) & tile::CITY_RADIUS, self.world.danger_half(who, cell), self.world.second(cell).player(), cand.tile(), self.world.cell_data(cell).flags, city.map(|c| self.cities.cities[c].no_heal), self.enemy_object_within(who, Pos::new(cell.x * UNITS_PER_CELL + UNITS_PER_CELL / 2, cell.y * UNITS_PER_CELL + UNITS_PER_CELL / 2), 0xf00), MOVE_49[..9].iter().map(|&(dx, dy)| self.enemy_object_in_cell(who, Cell::new(cell.x + dx, cell.y + dy))).collect::<Vec<_>>());
                 }
                 if score < best {
                     break 'cand;
