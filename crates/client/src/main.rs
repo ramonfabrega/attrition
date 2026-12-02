@@ -434,7 +434,14 @@ fn build(
             (!a.off_screen).then_some((a.x, a.y))
         };
         // Item 4845: the boxes whose order the bar's cells take are not drawn.
-        let cells = frame::bar_cells(world, input.player, input.bar_selection(), screen);
+        let mut cells = frame::bar_cells(world, input.player, input.bar_selection(), screen);
+        // Item 4970: the skull's press is the art's button.
+        cells.extend(frame::disband_cell(
+            world,
+            input.player,
+            &input.selection,
+            screen,
+        ));
         // Item 4864: the art's selected panel, where the frame is drawn,
         // writes a building's title; the plain panel then stands down.
         let art_panel = frame::console_frame(world, input.player).is_some()
@@ -1100,12 +1107,18 @@ impl App {
         // The HUD first (item 4197): a press on a button is its key; item
         // 4845, a press on the bar's cells is the option each lays.
         let screen = size.unwrap_or((pinned_screen().scaled_xs, pinned_screen().scaled_ys));
-        let cells = frame::bar_cells(
+        let mut cells = frame::bar_cells(
             &self.world,
             self.input.player,
             self.input.bar_selection(),
             screen,
         );
+        cells.extend(frame::disband_cell(
+            &self.world,
+            self.input.player,
+            &self.input.selection,
+            screen,
+        ));
         let view = input::View {
             matrix: self.camera.to_screen_matrix(),
             screen: pinned_screen(),
