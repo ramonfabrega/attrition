@@ -374,7 +374,7 @@ impl Sim {
     /// `LeaderData::get_units(t, 0)` / `get_queued(t, …)`: the count of `t`
     /// plus every type whose grafted `from` chain reaches it — the line's
     /// count including the nation's variants and later upgrades.
-    pub(crate) fn line_count(&self, who: Player, t: TypeId, queued: bool) -> i32 {
+    pub fn line_count(&self, who: Player, t: TypeId, queued: bool) -> i32 {
         let w = who as usize;
         let mut n = 0;
         for (u, d) in self.tables.tech_tree.types.iter().enumerate() {
