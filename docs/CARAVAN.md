@@ -438,7 +438,7 @@ if road.length:
             path[i].to_y -= dx / 3
     path.pop()                                    ← the node under my feet
     add_move_order(path.list[0], 1, 1, QUEUE_FIRST, 0, …)
-    if tregion(path.top) != tregion(me):
+    if get_tregion(path.top) != get_tregion(me):   ← the coastal arm too (item 4967)
         path.push(path.pop() with flags | 4)
     road.invert()
 ```

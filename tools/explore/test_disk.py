@@ -351,7 +351,8 @@ class Oracle(unittest.TestCase):
         self.log = self.tmp / 'cargo.log'
         self.env = dict(os.environ, PATH=f'{bin_}:{os.environ["PATH"]}', HOME=str(self.home),
                         RON_GOLDEN_DIR=str(self.golden), RON_GAMELOG_DIR=str(self.home / 'ron-data' / 'Logs'),
-                        FAKE_CARGO_LOG=str(self.log))
+                        FAKE_CARGO_LOG=str(self.log),
+                        ATTRITION_DISK_FREE_BYTES=str(100 * 10**9))  # not the host's disk (item 4968)
 
     def run_disk(self, *args, **env):
         return subprocess.run([sys.executable, str(ROOT / 'tools' / 'disk.py'), '--gc', '/the/install', *args],
@@ -490,7 +491,8 @@ class GateRun(unittest.TestCase):
         self.cargo_log = tmp / 'cargo.log'
         self.env = dict(os.environ, PATH=f'{bin_}:{os.environ["PATH"]}', HOME=str(home),
                         RON_GOLDEN_DIR=str(home / 'ron-data'), RON_GAMELOG_DIR=str(home / 'ron-data'),
-                        RON_INSTALL='/the/install', FAKE_CARGO_LOG=str(self.cargo_log))
+                        RON_INSTALL='/the/install', FAKE_CARGO_LOG=str(self.cargo_log),
+                        ATTRITION_DISK_FREE_BYTES=str(100 * 10**9))  # not the host's disk (item 4968)
         self.log = tmp / 'gate-x.log'
 
     def gate(self, **env):
@@ -551,6 +553,14 @@ class GateRun(unittest.TestCase):
         self.assertFalse(self.cargo_log.exists())
         self.assertTrue(self.f.targets['agent-merged'].is_dir())
         self.assertIn('worktree-agent-merged', self.f.branches())
+
+    def test_a_low_disk_is_two_lines_in_the_log(self):
+        # The low arm through the gate itself, at a pinned 12 GB (item 4968).
+        code, log = self.gate(ATTRITION_DISK_FREE_BYTES=str(12 * 10**9))
+        self.assertEqual(code, 0, log)
+        self.assertEqual(log.splitlines()[-1], 'gate exit 0')
+        self.assertRegex(log, r'(?m)^Disk: 12 GB free$')
+        self.assertRegex(log, r'(?m)^Disk: LOW')
 
     def test_a_failed_disk_step_leaves_the_verdict(self):
         code, log = self.gate(FAKE_CARGO_EXIT='1')
