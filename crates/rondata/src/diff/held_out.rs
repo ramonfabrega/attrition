@@ -2824,14 +2824,25 @@ pub(crate) mod tests {
                 let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
                 let ammo = lines[3].as_ref().expect("ammo");
                 for r in &ammo.ranges {
-                    eprintln!("PROBE state {} ammo record {} {} {:?}", built.sim.frame, r.record, r.field,
-                        crate::checksum::fields::range_fields("ammo", r.field, &r.bytes));
+                    eprintln!(
+                        "PROBE state {} ammo record {} {} {:?}",
+                        built.sim.frame,
+                        r.record,
+                        r.field,
+                        crate::checksum::fields::range_fields("ammo", r.field, &r.bytes)
+                    );
                 }
                 for p in &built.sim.combat.projectiles {
                     if let sim::combat::Obj::Unit(u) = p.shooter {
                         let un = &built.sim.units[u];
-                        eprintln!("PROBE shooter {}/{} ty {:?} TI {:?} pos {:?}", un.owner, un.index, un.ty,
-                            un.ty.map(|t| built.sim.tables.unit_types[t].type_index), un.pos);
+                        eprintln!(
+                            "PROBE shooter {}/{} ty {:?} TI {:?} pos {:?}",
+                            un.owner,
+                            un.index,
+                            un.ty,
+                            un.ty.map(|t| built.sim.tables.unit_types[t].type_index),
+                            un.pos
+                        );
                     }
                 }
             }
@@ -24979,15 +24990,19 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
         // re-masks 1/2012's Town footprint on 2488 (tile (148, 44) `0x4107`
         // -> `0x6107`, cell 697's `bad` 15 -> 16, run1966): world 2,489 ->
         // 5,345; the first parting 2489 (world) -> 3604 (ammo).
+        // Item 5001: piece 254's bay rows are run1968's 361-heading sweeps
+        // (the Bomber `1/105` at 35° on 3604, ammo record 0's `launch_y`
+        // 28724 -> 28723, theirs'): ammo 7,289 -> 7,397, its first 3604 ->
+        // 5351; the row's first parting 3604 (ammo) -> 5344 (units, groups).
         moved: Some(Score {
             states: 24001,
             agreed: [
-                5344, 5346, 24001, 7289, 10158, 5344, 5345, 5351, 5383, 16140, 6385, 5345,
+                5344, 5346, 24001, 7397, 10158, 5344, 5345, 5351, 5383, 16140, 6385, 5345,
             ],
             first: &[
                 ("units", (5344, Some(1141016586), 2690165639)),
                 ("builds", (5346, Some(1463659826), 3611537113)),
-                ("ammo", (3604, Some(2106919897), 2096040919)),
+                ("ammo", (5351, Some(373844733), 3617935858)),
                 ("deaths", (5398, Some(3617125818), 660597093)),
                 ("groups", (5344, Some(3882855986), 515550663)),
                 ("guys", (5345, Some(2145501075), 3121987547)),

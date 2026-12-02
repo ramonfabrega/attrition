@@ -5444,3 +5444,88 @@ fn the_tenth_s_brig_keys_agree_at_every_heading() {
         &off[..off.len().min(20)]
     );
 }
+
+/// **The tenth's row 96: the Bomber's two nodes, at every heading** (item
+/// 5001, `docs/RECGAME.md` §19.6): piece 254's `CHAR_ATTACK2` drops from
+/// node 0 on frames 1, 5, 10, 16 and 21 and node 1 on 2, 8, 13, 18 and 24
+/// (`docs/ORDERS.md` §35.2). run235's 49 bombs had fixed each row inside a
+/// region; `sweep_keys.py` on run1968's packet gives all 361 headings of
+/// each key, and the run235 centroids missed 53 (node 0) and 20 (node 1) of
+/// them. Row 96's Japanese Bomber `1/105` (`TypeIndex` 304, air) releases
+/// at 35° on 3604: node 0 leaves `(19, 96)` from the figure against theirs'
+/// `(19, 95)` (the ammo record's `launch_y` 28724 against 28723), and its
+/// node-1 bomb on 3605 `(-45, -52)` against `(-46, -52)`.
+#[test]
+fn the_tenth_s_bomber_leaves_its_two_nodes() {
+    /// `(degree, x, y)`, a row of the original's sweep.
+    type Cell = (i64, i64, i64);
+    use crate::units::anim::ATTACK2;
+    #[rustfmt::skip]
+    let keys: [(i8, &[u32], [Cell; 6]); 2] = [
+        (0, &[1, 5, 10, 16, 21], [(0, 70, 67), (35, 19, 95), (90, -67, 70), (180, -70, -67), (215, -19, -95), (320, 97, 6)]),
+        (1, &[2, 8, 13, 18, 24], [(2, -67, -18), (35, -46, -52), (92, 18, -67), (182, 67, 18), (215, 46, 52), (348, -69, -1)]),
+    ];
+    for (node, times, cells) in keys {
+        for &time in times {
+            let b = bay(254, ATTACK2, time, node)
+                .unwrap_or_else(|| panic!("piece 254 node {node} at {time}"));
+            for (deg, x, y) in cells {
+                assert_eq!(
+                    (b.offset((deg + 180) % 360), b.dz),
+                    ((x, y), -19),
+                    "piece 254 node {node} at {time}, deg {deg}"
+                );
+            }
+        }
+    }
+}
+
+/// **The Bomber's keys agree with the original at every heading** (item
+/// 5001): `$RON_BAY_SWEEPS_5001` is the directory of the ten sweeps
+/// (`~/ron-data/lab-experiments/2026-12-02-item-5001/sweeps-run1968/`,
+/// outside git): 10 × 361 headings, none off.
+#[test]
+fn the_tenth_s_bomber_keys_agree_at_every_heading() {
+    let Ok(dir) = std::env::var("RON_BAY_SWEEPS_5001") else {
+        eprintln!("skipping: set RON_BAY_SWEEPS_5001 (item 5001's oracle)");
+        return;
+    };
+    let mut names: Vec<_> = std::fs::read_dir(&dir)
+        .expect("RON_BAY_SWEEPS_5001")
+        .map(|e| e.expect("entry").file_name().into_string().expect("utf-8"))
+        .filter(|n| n.starts_with("sweep-") && n.ends_with(".txt"))
+        .collect();
+    names.sort();
+    let (mut rows, mut off) = (0, Vec::new());
+    for name in &names {
+        let f: Vec<&str> = name[..name.len() - ".txt".len()].split('-').collect();
+        let (piece, node, anim, time): (i32, i8, i8, u32) = (
+            f[1].parse().expect("piece"),
+            f[2].parse().expect("node"),
+            f[3].parse().expect("anim"),
+            f[4].parse().expect("time"),
+        );
+        let b = bay(piece, anim, time, node).unwrap_or_else(|| panic!("no bay for {name}"));
+        let table = std::fs::read_to_string(format!("{dir}/{name}")).expect("sweep");
+        for line in table.lines() {
+            let c: Vec<i64> = line
+                .split_whitespace()
+                .take(5)
+                .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+                .collect();
+            let (x, y) = b.offset((c[0] + 180) % 360);
+            if (x, y, i64::from(b.dz)) != (c[2], c[3], c[4]) {
+                off.push(format!("{name} deg {}", c[0]));
+            }
+            rows += 1;
+        }
+    }
+    assert_eq!(names.len(), 10, "the Bomber's ten keys");
+    assert_eq!(rows, 10 * 361);
+    assert!(
+        off.is_empty(),
+        "{} headings disagree: {:?}",
+        off.len(),
+        &off[..off.len().min(20)]
+    );
+}

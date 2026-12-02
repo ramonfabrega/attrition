@@ -3800,6 +3800,37 @@ ours' `SimHead::mask_me` is still empty: no diff of this item reaches it (5000a)
 moves 2489 (world) → 3604 (ammo, the line that already parted there as found). No other battery's row moved under
 the build (every `…_held_out_games_score_as_pinned`, item 5000's run). The tenth stays 6 of 8 whole.
 
+**From 3604: the Bomber's node 0, a unit out at 35°** (item 5001). run1954 holds sums only, and the solve's fourteen
+two-byte fits name nothing: two adjacent bytes can almost always absorb a `(Δa, Δb)` pair. Ours' round on 3604 is
+the line's one record: who=1's (Japanese) Bomber `1/105` (unitrules 254, `TypeIndex` 304, air) drops a `CHAR_ATTACK2`
+bomb from node 0 at who=2's building `2/2030`. It leaves through `crate::data::launch`'s piece-254 rows, never the
+fallback (`held_seams::FALLBACK` reads none on the tenth). **run1968**, a packet at logger frame 3604 with the
+original's walks on it (`checksum.py --stream`, ammo 2096040919, theirs' sum), shows record 0 whole beside ours:
+
+| state | record | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 3604 | ammo 0 (`1/105`'s bomb, `gpiece` 60178, slot 0) | `launch_y` | 28724 | 28723 | 28723 |
+| ″ | ″ | `land_y` | 28881 | 28880 | 28880 |
+
+The other 24 fields agree, `launch_x` 10234, `sz` 1624, `angle` −1723203584 and `total_time` 17 among them. **The
+direction: ours acted.** The bay's row put the bomb one unit south. Piece 254's rows were the centres of the regions
+run235's 49 bombs admit (`docs/ORDERS.md` §35.2). `sweep_keys.py` on run1968's packet sweeps all ten keys at 361
+headings, and `fit_bay.py` says run235's `(−71_064, 67_455)` reproduces 308 of them on node 0 and `(67_610, −16_464)`
+341 on node 1. The 3604 release faces 35°, where node 0 is `(19, 96)` against the original's `(19, 95)`. The
+node-1 bomb ours drops on 3605 is `(−45, −52)` against `(−46, −52)` at the same heading. The regions every heading
+admits are 878 points (node 0) and 191 (node 1), each key of a node the same sweep. Their centroids are the rows now:
+node 0 `(−70_896, 67_418)`, node 1 `(67_650, −16_399)`, `dz` −19 on both. The ten keys reproduce 3,610 of 3,610
+headings, and `run235_s_bombs_are_the_original_s_record_for_record` still holds.
+
+The killers: `sim::data::launch::tests::the_tenth_s_bomber_leaves_its_two_nodes` (six headings a node on all ten
+keys, 35° among them) and `the_tenth_s_bomber_keys_agree_at_every_heading` (`$RON_BAY_SWEEPS_5001`,
+`~/ron-data/lab-experiments/2026-12-02-item-5001/sweeps-run1968/`). Seen red on the old rows: 365 headings off, 5 ×
+53 + 5 × 20. *Diff-backed* by run1968's packet on 3604.
+
+**The score.** Row 96's ammo line agrees 7,289 → 7,397 states, its own first parting 3604 → 5351; the row's first
+parting moves 3604 (ammo) → 5344 (units and groups, both first there as found). No other battery's row moved under
+the build. The tenth stays 6 of 8 whole.
+
 ## 19.7 Row 136 from 22561: who=2's Tower in another city
 
 Item 4994; DECISIONS 170 §2, §5, 171 §4. Item 4973 took the row 12001 → 22561: units, builds, guys and world part on

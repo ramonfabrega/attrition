@@ -7744,12 +7744,16 @@ angle's top byte, to the nearest whole degree**. Each axis is truncated
 toward zero. `crate::launch::Bay` does this in integers, with a pinned
 `cos(d°)·2^30` table checked against the host in a test.
 - Piece 254's `CHAR_ATTACK2` drops ten `BomberBomb`s. `node 0` fires on
-  frames 1, 5, 10, 16 and 21, at right −71.064 and forward 67.455.
-  `node 1` fires on 2, 8, 13, 18 and 24, at right 67.610 and forward
-  −16.464. Both are 19 under the figure.
-- These values are the centres of the regions that reproduce all 49 of
-  run235's launch points to the unit. Neither node moves with the
-  event's frame.
+  frames 1, 5, 10, 16 and 21, at ~~right −71.064 and forward 67.455~~
+  right −70.896 and forward 67.418. `node 1` fires on 2, 8, 13, 18 and
+  24, at ~~right 67.610 and forward −16.464~~ right 67.650 and forward
+  −16.399. Both are 19 under the figure.
+- ~~These values are the centres of the regions that reproduce all 49 of
+  run235's launch points to the unit.~~ Run235's centres missed 53 and
+  20 of the 361 headings by a unit (item 5001, `docs/RECGAME.md` §19.6:
+  row 96's Bomber at 35° on 3604). The values are now the centres of the
+  regions that reproduce all 361 headings of run1968's sweeps, and they
+  still hold run235's 49. Neither node moves with the event's frame.
 - The planar `(bearing, radius)` rows `crate::launch` keeps for archers
   miss 17 of the 25 points of `node 0`.
 

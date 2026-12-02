@@ -287,7 +287,11 @@ impl Bay {
 /// `(piece, animation slot, starttime)` → bay. **Piece 254, the Bomber**:
 /// `CHAR_ATTACK2`'s ten `BomberBomb`s alternate `node 0` (frames 1, 5, 10,
 /// 16, 21) and `node 1` (2, 8, 13, 18, 24), and neither moves with the
-/// event's frame.
+/// event's frame. **The rows are run1968's sweeps** (item 5001,
+/// `docs/RECGAME.md` §19.6): the centroids of the regions every one of the
+/// 361 headings admits (878 and 191 points), where run235's 49 bombs had
+/// left `(−71_064, 67_455)` and `(67_610, −16_464)`, a unit out at 53 and
+/// 20 headings — row 96's Bomber at 35° on 3604 among them.
 const BAYS: &[(i32, i8, u32, Bay)] = &[
     // **Piece 209, the Leopard Tank** (`TypeIndex` 259, land; item 4946,
     // `docs/RECGAME.md` §18.1): three node-0 keys, `CHAR_ATTACK1` at 11,
@@ -2874,8 +2878,8 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
         crate::units::anim::ATTACK2,
         1,
         Bay {
-            right: -71_064,
-            fwd: 67_455,
+            right: -70_896,
+            fwd: 67_418,
             dz: -19,
         },
     ),
@@ -2884,8 +2888,8 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
         crate::units::anim::ATTACK2,
         2,
         Bay {
-            right: 67_610,
-            fwd: -16_464,
+            right: 67_650,
+            fwd: -16_399,
             dz: -19,
         },
     ),
@@ -2894,8 +2898,8 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
         crate::units::anim::ATTACK2,
         5,
         Bay {
-            right: -71_064,
-            fwd: 67_455,
+            right: -70_896,
+            fwd: 67_418,
             dz: -19,
         },
     ),
@@ -2904,8 +2908,8 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
         crate::units::anim::ATTACK2,
         8,
         Bay {
-            right: 67_610,
-            fwd: -16_464,
+            right: 67_650,
+            fwd: -16_399,
             dz: -19,
         },
     ),
@@ -2914,8 +2918,8 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
         crate::units::anim::ATTACK2,
         10,
         Bay {
-            right: -71_064,
-            fwd: 67_455,
+            right: -70_896,
+            fwd: 67_418,
             dz: -19,
         },
     ),
@@ -2924,8 +2928,8 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
         crate::units::anim::ATTACK2,
         13,
         Bay {
-            right: 67_610,
-            fwd: -16_464,
+            right: 67_650,
+            fwd: -16_399,
             dz: -19,
         },
     ),
@@ -2934,8 +2938,8 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
         crate::units::anim::ATTACK2,
         16,
         Bay {
-            right: -71_064,
-            fwd: 67_455,
+            right: -70_896,
+            fwd: 67_418,
             dz: -19,
         },
     ),
@@ -2944,8 +2948,8 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
         crate::units::anim::ATTACK2,
         18,
         Bay {
-            right: 67_610,
-            fwd: -16_464,
+            right: 67_650,
+            fwd: -16_399,
             dz: -19,
         },
     ),
@@ -2954,8 +2958,8 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
         crate::units::anim::ATTACK2,
         21,
         Bay {
-            right: -71_064,
-            fwd: 67_455,
+            right: -70_896,
+            fwd: 67_418,
             dz: -19,
         },
     ),
@@ -2964,8 +2968,8 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
         crate::units::anim::ATTACK2,
         24,
         Bay {
-            right: 67_610,
-            fwd: -16_464,
+            right: 67_650,
+            fwd: -16_399,
             dz: -19,
         },
     ),
