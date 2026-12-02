@@ -3360,6 +3360,48 @@ leaders and ammo on 5525, groups on 5526. Ours no longer ends the game early (11
 of the order, `change_target`'s comparison among them, still read the copy. The ten batteries' score tests ran on
 the built tree, and no other row printed drift.
 
+**Row 86 from 5484: a dead shooter's later rounds hold its number on the frame it dies** (item 4985, 2026-12-02;
+run1958's ranges, no capture, no packet). The units record 24 on 5484 is a birth on both sides and a different
+slot. The Artillery `2/158` (TI 269, land) at (18408, 16348) takes to the water on tick 5483. Ours seats its
+Freighter (TI 322) in who=2's number 24, theirs in 132: `2/158`'s `inside_up` reads 24 in ours and 132 in theirs.
+Neither side holds a `2/24` on 5483. The number's last occupant is who=2's TI 137 (uid 46, a squad's captain),
+which dies on tick 4781. An env-guarded probe (`RON_PROBE_4985`, one commit reverted whole) printed ours'
+`find_free(2, 0, 2000)` free list on 5483 as `[24, 132, 136, 141]`, with the dead `2/24`'s `hold_frames` 0 at
+that call. So theirs held 24 at least one frame longer, and 132 is the next number theirs could take.
+
+The hold is the same arithmetic on both sides up to one bump. `2/24` dies inside the ammo walk on 4781: an earlier
+round of the walk kills it, while its own round (slot 11, `cur_time` 1 of 4, `flags` 6) is still to step.
+`Object::die@00647080` makes the hold 31 + 4 − 1 = 34. The death record (`who 2 o 24`, life 666, agreeing on both
+sides) bumps it once a frame, and `Objects::process_all@0065dce0`'s dead arm takes one off. The round lands and
+leaves the pool after 4783 on both sides. Ours then held 37 at each tick's end until the record was culled on 5446,
+and 37 decrements reach 0 at the walk's visit on 5483, before `2/158`'s. The bump ours missed is in
+`Ammo::inc_time@0067d380`. Its first statement, `incw 0x32` on `objects[+0x3c][+0x40]` when that slot's
+`flags & 1` is clear, runs at each round's own step. `Objects::inc_time@0065db70` walks the pool in slot order. So
+slot 11 bumps the shooter an earlier slot has just killed, on 4781 itself. Ours ran every round's bump in one pass
+(`hold_frames_tick`) ahead of the walk, which `docs/GOLDEN.md` §156.1 left as parked 3873a. The writers of `+0x32`
+counted in the export are `Object::init` (0), `Object::close` (30), `Object::die` (the max), `process_all` (−1),
+`Ammo::inc_time` and `DeathObj::inc_time` (+1), and `Build::process_ejection` (a building's). No other writer
+reaches a unit.
+
+Built: `Sim::process_projectiles` bumps each non-crash round's dead shooter at the round's own step, after its
+`cur_time` step and before its arms. The crash arm keeps its own bump. `Sim::tick` no longer calls
+`hold_frames_tick`, which stays as a test helper. Test:
+`fight::tests::a_shooter_an_earlier_round_kills_is_bumped_by_its_later_rounds` puts the foe's rounds in slots 0
+and 2 around the killing round in slot 1, and the hold reads `NUKE_SPREAD` + 1 + 10 + 1. Two mutations
+(`tools/mutate.py`), both **held**, exit 101 with the test failed: the in-walk bump dropped (one short), and the
+bump moved back ahead of the walk (one short). The value diff on 5484:
+
+| row 86, 5484 | field | ours before | theirs (run1958) | ours now |
+|---|---|---|---|---|
+| units, who=2 | the Freighter's `o` | 24 | 132 | 132 |
+| units `2/158` (TI 269) | `inside_up` | 24 | 132 | 132 |
+| units record 24 | `o`, `type` | 24, 322 | 25, 287 | 25, 287 |
+
+`print_ranges … 5482 5486` reads 0 ranges on the built tree. Row 86 now parts on **8965** (groups): groups
+record 132's `who` reads 0 in ours and 2 in theirs. Units, guys and ammo follow on 9467, world on 9470, leaders on
+9484, builds on 9499, deaths on 9504, cities on 9519, goods on 11145. The ten batteries' score tests ran on the
+built tree, and no other row printed drift.
+
 ## 18.5 The kinds measure
 
 Item 4950; DECISIONS 168 §4, 169 §6; parked 4886a. `diff::held_out::tests::the_kinds_that_take_effect_on_each_row`
