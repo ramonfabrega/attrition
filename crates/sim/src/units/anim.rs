@@ -2456,6 +2456,14 @@ impl Sim {
                         self.ground_z(self.units[u].pos)
                     };
                     let sz = z + dz;
+                    if std::env::var("RON_PROBE_4993").is_ok() {
+                        eprintln!(
+                            "PROBE4993 f{frame} u{u} who{:?} o{} at ({}, {}) pos ({}, {}) z_pos {} z_at {} dz {dz} sz {sz} from ({}, {})",
+                            self.units[u].owner, self.units[u].index, at.x, at.y,
+                            self.units[u].pos.x, self.units[u].pos.y, z,
+                            self.world.data_z(at.x, at.y).0, from.x, from.y
+                        );
+                    }
                     let to = match (target, ground) {
                         (Some(t), _) => self.pos_of(t),
                         (None, Some(g)) => g.at,
