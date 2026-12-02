@@ -486,9 +486,17 @@ impl Sim {
         // (`600440`..`600465`, item 4619): the jump to `LAB_006004e7` is
         // taken only when `has_objmask(0x840002)` answers 0, so a unit with
         // the mask falls through to the two tests below for a building too.
+        //
+        // **Both tests ask the slot, never the health** (item 4991,
+        // `docs/RECGAME.md` §17.4): `:212`–`:226` call
+        // `ObjectData::is_in_range@006486b0`, whose head reads the held
+        // object's `flags & 1` alone. Row 98's Howitzer `1/123` (TI 271)
+        // holds who=2's unfinished `2/2072` (`construct_hits` 19, `damage`
+        // 180, health −161 here) in reach on 9936 and keeps it when the
+        // Bazooka `2/68` strikes; the health-gated form yielded it.
         if (matches!(held, Obj::Unit(_)) || shielded)
             && self.profile(attacker).attack != 0
-            && (self.is_in_range(me, held) || !self.is_in_range(me, attacker))
+            && (self.is_in_range_struck(me, held) || !self.is_in_range_struck(me, attacker))
         {
             return None;
         }
