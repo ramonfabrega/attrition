@@ -202,7 +202,7 @@ impl DoAttackView for SimDoAttack<'_> {
     fn tregion(&mut self, tx: i32, ty: i32) -> i32 {
         self.s
             .world
-            .tregion(crate::Pos::new(tx, ty))
+            .tregion_alt(crate::Pos::new(tx, ty))
             .map_or(-1, i32::from)
     }
     fn unit_flags(&mut self) -> u32 {

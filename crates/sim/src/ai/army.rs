@@ -904,7 +904,7 @@ impl Sim {
             return None;
         }
         let p = self.units[u].pos;
-        let reg = self.world.tregion(p.tile());
+        let reg = self.world.tregion_alt(p.tile());
         let mut best = 99_999_999;
         let mut idx = None;
         for c in self.cities_of(who) {
@@ -2158,7 +2158,7 @@ impl Sim {
         unit: Option<usize>,
     ) -> Option<(usize, i32)> {
         let w = who as usize;
-        let reg = self.world.tregion(p.tile());
+        let reg = self.world.tregion_alt(p.tile());
         let diff = self.ai_difficulty();
         let mut best: Option<(usize, i32)> = None;
         for (s, a) in self.ai.armies[w].valid() {
@@ -2192,7 +2192,7 @@ impl Sim {
     /// `Armies::find_useful_army`: the ping's finder — distance per captain.
     pub fn find_useful_army(&self, who: Player, p: Pos) -> Option<usize> {
         let w = who as usize;
-        let reg = self.world.tregion(p.tile());
+        let reg = self.world.tregion_alt(p.tile());
         let level = self.transport_level(who) as i32 != 0;
         let mut best: Option<(usize, i32)> = None;
         for (s, a) in self.ai.armies[w].valid() {
