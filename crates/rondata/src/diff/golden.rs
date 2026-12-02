@@ -7896,14 +7896,8 @@ fn chapter_forty_eight_s_word_frame_is_widened_whole() {
 /// original's fourth blow, 104/15 → 113/4 and 450 of progress (the carry).
 const WANT_CH48: &[&str] = &[
     // Item 4497: 1 `accuracy` rows left — a bomb's round carries its pool slot's last accuracy (`docs/CHECKSUM.md` §18.2).
-    "1468 0/6 ammo[0].ex",
-    "1468 0/6 ammo[0].sx",
-    "1474 0/6 ammo[6].ex",
-    "1474 0/6 ammo[6].ez",
-    "1474 0/6 ammo[6].sx",
-    "1474 0/6 ammo[6].v1z",
-    "1479 0/6 ammo[2].ex",
-    "1479 0/6 ammo[2].sx",
+    // Item 5001: the Bomber's `sx`/`ex` rows on 1468, 1474 and 1479 (and
+    // 1474's `ez`, `v1z`) went with piece 254's 361-heading bay rows.
     "1482 0/6 ammo[0].ox",
     "1482 0/6 ammo[0].whom",
     "1482 0/6 ammo[1].ox",

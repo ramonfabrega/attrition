@@ -1556,6 +1556,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          line parts from ours on two bytes, tile (148, 44)'s BAD_PATH and cell 697's bad, the \
          Chinese Town's remask; no word walks it",
     ),
+    (
+        "run1968",
+        3604,
+        "the tenth battery's row 96 with a packet at 3604 (item 5001): the Bomber 1/105's \
+         bomb, ammo record 0's launch_y 28723 against ours' 28724, and piece 254's ten launch \
+         keys swept at 361 headings; no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1619,7 +1626,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4994: run1965's dead packet at 22560 and run1965b's at 22561 named, not held, (165, …, 55).
 // Item 4992: run1962's packet at 9466 named, not held, (166, …, 56).
 // Item 4997: run1966's packet at 2489 named, not held, (167, …, 57).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (167, 87, 7, 12, 1, 3, 57);
+// Item 5001: run1968's packet at 3604 named, not held, (168, …, 58).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (168, 87, 7, 12, 1, 3, 58);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
