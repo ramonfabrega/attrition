@@ -426,6 +426,28 @@ impl Sim {
             .nation
             .get(f.who as usize)
             .is_some_and(|n| n.human);
+        if std::env::var("RON_PROBE_4992").is_ok() && (9465..=9468).contains(&self.frame) && g.who == 1 {
+            let row: Vec<String> = g
+                .list
+                .iter()
+                .filter(|&&u| self.form_member_counts(u))
+                .map(|&u| {
+                    let x = &self.units[u];
+                    let own = x.ty.unwrap_or(0);
+                    let t = self.form_size_type(u, own, water);
+                    format!(
+                        "{}:ty{:?}at{}nt{}->t{}c{}",
+                        x.index,
+                        x.ty,
+                        u8::from(x.auto_transport),
+                        u8::from(x.never_transport),
+                        t,
+                        type_cat(&self.tables.unit_types[t], t, human)
+                    )
+                })
+                .collect();
+            eprintln!("PROBE4992 f{} water {} {:?}", self.frame, water, row);
+        }
         let mut biggest = cat::FORM_CAT_COMMAND;
         let mut biggest_count = 0;
         let mut leader: Option<usize> = None;
