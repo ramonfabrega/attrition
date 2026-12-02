@@ -354,16 +354,30 @@ impl Sim {
         // Fire Ship `1/86` (TypeIndex 336) is never handed its group's
         // Citizen `0/12` on 4859, where the Frigate and the Bombard Ships
         // beside it are (`docs/AI.md` §335.4).
-        //
-        // SEAM: the domain-1 arm's other refusal (`647472`) — a unit
-        // target whose type carries `0x100000` (a submarine) to a domain-0
-        // asker — is not carried; which domain a building asker's type
-        // reports is not established here.
         if let Obj::Unit(u) = attacker
             && self.units[u]
                 .ty
                 .is_some_and(|ty| self.tables.unit_types[ty].cols.flag(0x10_2000))
             && (!matches!(tp.domain, Domain::Sea) || matches!(target, Obj::Building(_)))
+        {
+            return false;
+        }
+        // **A submarine is no land asker's target** (`647450`–`647488`,
+        // item 4976, `docs/RECGAME.md` §18.3): on a domain-1 (sea) target
+        // the original refuses a unit (vslot `+0x18`) whose type's
+        // `unit_flags` (`+0x2b4`) carries `0x100000` — `u`, the three
+        // submarines — to an asker whose own type's `domain`
+        // (`ObjectTypeData +0x218`) is 0, a building's as a unit's: the
+        // read is `this->type +0x218`, and a Build's type is a
+        // `BuildTypeData`, an `ObjectTypeData`. Row 86's Stockade `1/2044`
+        // (type 441, land) never sights the Submarine `2/144` (TI 338) on
+        // run1958's 4964, and keeps `near_o` 14, The Comrade `2/14`.
+        if matches!(tp.domain, Domain::Sea)
+            && matches!(ap.domain, Domain::Land)
+            && let Obj::Unit(t) = target
+            && self.units[t]
+                .ty
+                .is_some_and(|ty| self.tables.unit_types[ty].cols.flag(0x10_0000))
         {
             return false;
         }

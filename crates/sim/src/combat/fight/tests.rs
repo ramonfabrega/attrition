@@ -1428,6 +1428,43 @@ fn a_fire_ship_or_a_submarine_takes_only_a_ship() {
     assert_eq!(takes(&sim, askers[2]), [true, true, true], "the frigate");
 }
 
+/// **A submarine is no land asker's target** (item 4976,
+/// `valid_target_const@006472c0`'s `647450`–`647488`, `docs/RECGAME.md`
+/// §18.3): a sea unit whose type carries `0x100000` is refused to an asker
+/// whose own type's domain is land, a building as a unit; a sea asker takes
+/// it, and a land asker still takes a ship without the flag. Row 86's
+/// Stockade `1/2044` passes over the Submarine `2/144` on run1958's 4964.
+#[test]
+fn a_submarine_is_no_land_asker_s_target() {
+    let (mut sim, land) = at_war();
+    let sea_type = |sim: &mut Sim, flags: u32| {
+        let mut t = sim.tables.unit_types[land].clone();
+        t.combat.domain = Domain::Sea;
+        t.cols.unit_flags = flags;
+        sim.add_unit_type(t)
+    };
+    let submarine = sea_type(&mut sim, 0x10_0000);
+    let frigate = sea_type(&mut sim, 0);
+    let at = |x| Pos::new(0x1000 + x, 0x1000);
+    let stockade = sim.add_building(1, at(0), 1);
+    sim.buildings[stockade].combat = Some(Profile {
+        domain: Domain::Land,
+        attack: 10,
+        ..Profile::default()
+    });
+    let askers = [
+        Obj::Building(stockade),
+        Obj::Unit(put(&mut sim, 1, land, at(0x20))),
+        Obj::Unit(put(&mut sim, 1, frigate, at(0x40))),
+    ];
+    let sub = Obj::Unit(put(&mut sim, 0, submarine, at(0x100)));
+    let ship = Obj::Unit(put(&mut sim, 0, frigate, at(0x120)));
+    let takes = |sim: &Sim, a: Obj| [sub, ship].map(|t| sim.valid_target_const(a, t));
+    assert_eq!(takes(&sim, askers[0]), [false, true], "the stockade");
+    assert_eq!(takes(&sim, askers[1]), [false, true], "the citizen");
+    assert_eq!(takes(&sim, askers[2]), [true, true], "the frigate");
+}
+
 /// **A standing building is a target whatever its hit points** (item 4833,
 /// `docs/COMBAT.md` §94): `valid_target_const@006472c0` reads the slot's
 /// `flags & 1` and none. Row 93's Howitzer `2/78` fires on at who=1's site
