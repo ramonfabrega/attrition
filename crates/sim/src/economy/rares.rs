@@ -571,9 +571,6 @@ impl Sim {
         if !self.was_really_seen(c, who) {
             return;
         }
-        if std::env::var_os("RON_PROBE_RARES").is_some() {
-            eprintln!("PROBE rares {} territory who {who} gi {gi} cell {:?}", self.frame, c);
-        }
         self.new_rare(who, gi);
         self.mark_good_seen(gi, who);
     }
@@ -771,9 +768,6 @@ impl Sim {
                 continue;
             }
             self.ai.ai[w].new_rares.push(gi);
-            if std::env::var_os("RON_PROBE_RARES").is_some() {
-                eprintln!("PROBE rares {} push leader {w} gi {gi} now {:?}", self.frame, self.ai.ai[w].new_rares);
-            }
         }
     }
 
@@ -1008,9 +1002,6 @@ impl RevealFogView for SimRevealFog<'_> {
         self.sim.world.goods()[gi as usize].alive
     }
     fn new_rare(&mut self, who: i32, gi: i32) {
-        if std::env::var_os("RON_PROBE_RARES").is_some() {
-            eprintln!("PROBE rares {} fog who {who} gi {gi}", self.sim.frame);
-        }
         self.sim.new_rare(who as Player, gi as usize);
     }
     fn console_who(&mut self) -> i32 {
