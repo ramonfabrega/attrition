@@ -5362,3 +5362,85 @@ fn the_ninth_s_launch_keys_agree_at_every_heading() {
         &off[..off.len().min(20)]
     );
 }
+
+/// **The tenth's row 56: the Brig's three launch keys** (item 4995,
+/// `docs/RECGAME.md` §19.4): piece 281 (`BRIG-DEFAULT-AGE0`, `TypeIndex`
+/// 331, sea) looses its `InvisibleAmmo` at 333 ms, frame 4, from node 0 of
+/// `CHAR_ATTACK1` and node 1 of `CHAR_ATTACK2` and `CHAR_ATTACKWALK`.
+/// Seven degrees of each of the original's sweeps (`sweep_keys.py` on
+/// run1579's packet after `init_position`). Seen red with no rows: each key
+/// left the figure's square at height 0, as row 56's ammo record 10 did on
+/// 4368 ((12024, 23544) at `sz` 0 against theirs' (12034, 23521) at −2).
+#[test]
+fn the_tenth_s_brig_leaves_its_two_nodes() {
+    /// `(degree, x, y, z)`, a row of the original's sweep.
+    type Cell = (i64, i64, i64, i64);
+    use crate::units::anim::{ATTACK1, ATTACK2, ATTACKWALK};
+    #[rustfmt::skip]
+    let keys: [(i32, i8, i8, u32, [Cell; 7]); 3] = [
+        (281, 0, ATTACK1, 4, [(0, -25, 0, -2), (45, -18, -18, -2), (90, 0, -25, -2), (137, 18, -17, -2), (200, 24, 8, -2), (271, 0, 25, -2), (359, -25, 0, -2)]),
+        (281, 1, ATTACK2, 4, [(0, 85, 23, 69), (45, 43, 77, 69), (90, -23, 85, 69), (137, -78, 40, 69), (200, -72, -51, 69), (271, 25, -85, 69), (359, 86, 22, 69)]),
+        (281, 1, ATTACKWALK, 4, [(0, 85, 23, 69), (45, 43, 77, 69), (90, -23, 85, 69), (137, -78, 40, 69), (200, -72, -51, 69), (271, 25, -85, 69), (359, 86, 22, 69)]),
+    ];
+    for (piece, node, anim, time, cells) in keys {
+        let b = bay(piece, anim, time, node)
+            .unwrap_or_else(|| panic!("piece {piece} node {node} anim {anim} at {time}"));
+        for (deg, x, y, z) in cells {
+            assert_eq!(
+                (b.offset((deg + 180) % 360), i64::from(b.dz)),
+                ((x, y), z),
+                "piece {piece} node {node} anim {anim} at {time}, deg {deg}"
+            );
+        }
+    }
+}
+
+/// **The Brig's keys agree with the original at every heading** (item
+/// 4995): `$RON_BAY_SWEEPS_4995` is the directory of the three sweeps above
+/// (`~/ron-data/lab-experiments/2026-12-02-item-4995/sweeps-run1579/`,
+/// outside git): 3 × 361 headings, none off.
+#[test]
+fn the_tenth_s_brig_keys_agree_at_every_heading() {
+    let Ok(dir) = std::env::var("RON_BAY_SWEEPS_4995") else {
+        eprintln!("skipping: set RON_BAY_SWEEPS_4995 (item 4995's oracle)");
+        return;
+    };
+    let mut names: Vec<_> = std::fs::read_dir(&dir)
+        .expect("RON_BAY_SWEEPS_4995")
+        .map(|e| e.expect("entry").file_name().into_string().expect("utf-8"))
+        .filter(|n| n.starts_with("sweep-") && n.ends_with(".txt"))
+        .collect();
+    names.sort();
+    let (mut rows, mut off) = (0, Vec::new());
+    for name in &names {
+        let f: Vec<&str> = name[..name.len() - ".txt".len()].split('-').collect();
+        let (piece, node, anim, time): (i32, i8, i8, u32) = (
+            f[1].parse().expect("piece"),
+            f[2].parse().expect("node"),
+            f[3].parse().expect("anim"),
+            f[4].parse().expect("time"),
+        );
+        let b = bay(piece, anim, time, node).unwrap_or_else(|| panic!("no bay for {name}"));
+        let table = std::fs::read_to_string(format!("{dir}/{name}")).expect("sweep");
+        for line in table.lines() {
+            let c: Vec<i64> = line
+                .split_whitespace()
+                .take(5)
+                .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+                .collect();
+            let (x, y) = b.offset((c[0] + 180) % 360);
+            if (x, y, i64::from(b.dz)) != (c[2], c[3], c[4]) {
+                off.push(format!("{name} deg {}", c[0]));
+            }
+            rows += 1;
+        }
+    }
+    assert_eq!(names.len(), 3, "the Brig's three keys");
+    assert_eq!(rows, 3 * 361);
+    assert!(
+        off.is_empty(),
+        "{} headings disagree: {:?}",
+        off.len(),
+        &off[..off.len().min(20)]
+    );
+}
