@@ -872,7 +872,7 @@ pub const RESEARCHABLE: i32 = 2;
 pub const AVAILABLE: i32 = 4;
 
 /// Something `gain_tech` did that the rest of the simulation acts on.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Gained {
     /// The bit was set (first time or not). Every gain, cascaded or not,
     /// reports one of these, in the order the original set them.
@@ -893,6 +893,13 @@ pub enum Gained {
     /// among its prerequisites: every one of the leader's cities runs
     /// `City::check_upgrade` (`docs/TECH.md` step 11, `docs/AI.md` §98).
     CityCheck,
+    /// A Civic epoch arrived, and this is the player's state where
+    /// `gain_tech@006dcb60:427` reads it: its bit and counters set, none of
+    /// the cascades that follow (steps 11 to 13) yet run. The Civic-4 arm
+    /// (`crate::Sim::gain_tech`, `docs/RECGAME.md` §19.3) recomputes `att`
+    /// on this state, so a Russian's free Patriotism, which step 13 gains
+    /// from the same Divine Right at `0x6df58b`, is not yet counted.
+    CivicEpoch(Box<PlayerTech>),
 }
 
 /// One `SPELLTYPE` row as `Leader::init`'s spell pass reads it
@@ -2100,6 +2107,15 @@ impl TechTree {
         }
         if matches!(kind, Kind::Age(_)) && setup.tech_race && p.ages == setup.ending {
             out.push(Gained::TechRaceWon);
+        }
+        // 10. The Civic-4 arm's state (`:427`, `6dd38d`): past the bit and the
+        // goods grant, ahead of the building upgrades (`6dde64`) and the
+        // nation's free techs (`6df58b`). The level test is the caller's.
+        if let Kind::Epoch {
+            line: Line::Civic, ..
+        } = kind
+        {
+            out.push(Gained::CivicEpoch(Box::new(p.clone())));
         }
 
         // 11. Buildings cascade.

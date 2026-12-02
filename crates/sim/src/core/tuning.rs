@@ -88,6 +88,11 @@ pub struct Tuning {
     pub russian_attrition: i32,
     /// Percentage strength increase from a Conquer the World bonus.
     pub ctw_attrition: i32,
+    /// `CTW_WONDER_MIN_CIVICS` (`constants +0xad4`, ships 4): the Civic
+    /// level `Leader::gain_tech@006dcb60`'s eager arm (`6dd3a7`–`6dd3c4`)
+    /// compares the gained epoch's line against, in every game, CtW or not
+    /// (item 4990, `docs/LEADERS.md` §5.2).
+    pub ctw_wonder_min_civics: i32,
     /// Percentage strength increase from the Kremlin.
     pub kremlin_attrition: i32,
     /// Percentage resistance from the Statue of Liberty. 100 means immune.
@@ -1528,6 +1533,7 @@ impl Tuning {
         colosseum_attrition: 50,
         russian_attrition: 100,
         ctw_attrition: 50,
+        ctw_wonder_min_civics: 4,
         kremlin_attrition: 100,
         liberty_attrition: 100,
         mongol_attrition: 50,
@@ -2056,6 +2062,10 @@ impl Tuning {
             ("COLOSSEUM_ATTRITION", Slot::Value(T.colosseum_attrition)),
             ("RUSSIAN_ATTRITION", Slot::Value(T.russian_attrition)),
             ("CTW_ATTRITION", Slot::Value(T.ctw_attrition)),
+            (
+                "CTW_WONDER_MIN_CIVICS",
+                Slot::Value(T.ctw_wonder_min_civics),
+            ),
             ("KREMLIN_ATTRITION", Slot::Value(T.kremlin_attrition)),
             ("LIBERTY_ATTRITION", Slot::Value(T.liberty_attrition)),
             ("MONGOL_ATTRITION", Slot::Value(T.mongol_attrition)),
