@@ -3326,27 +3326,13 @@ the built arm. The value diff on 4965:
 guys on 5468, ammo on 5470, groups and world on 5471. Items are whole to the end. Ours ends the game on 11159; the
 original ends it on 11172.
 
-**Row 86 on 5467: a boat's attack handed to its passenger is the passenger's target** (item 4980; run1958). Record 134
-is who=2's Flamethrower `2/134` (TI 131, land), aboard the Freighter `2/83` (TI 322, `TRANSPORTFREIGHTER`, sea) to
-5466. On 5466 the boat steps ashore at (17868, 15937) and hands over its three orders: its own move (type 1, flags 1),
-an attack on the Artillery `1/55` (TI 269, `uid` 94, flags 16, `new_ord` 1), and an attack-move. The Flamethrower comes
-out at (17736, 16008), and its `o` puts it on the sixteen-frame phase that frame ((5466 + 134) % 16 = 0). On 5467
-theirs holds `[ATTACK 1/18, ATTACK_TO]`, retargeted to the A7V `1/18` (TI 243, `uid` 43) at about 885, with
-`in_range` 1, `near_o` 5 (who=1's Citizen `1/5`, TI 50, at about 340) and `1/18`'s `targeted` 1. `in_range` 1 under
-`new_ord` 1 is `do_move@005f7b30`'s captain retarget (`005f820a`, §37.2 of `docs/COMBAT.md`), on the phase's search.
-Ours holds the same two orders on 1/55, with `near_o` −1. **Theirs acted, and the rule was ours to read**:
-`do_move`'s ranged block asks of the action's target only its slot and its `uid` (`5f7ece`–`5f7f11`). The original
-keeps a unit's target in the order alone, so the handed attack is the passenger's from the splice on. Ours' block reads
-`combat::State`'s copy. `hand_over_orders` moved the order and left the copy empty, so ours took the dead target's arm,
-re-pathed within 0x480 of the move's end, and searched nothing. An env-guarded probe (`RON_PROBE_4980`, three commits
-reverted whole) printed `kill_order` ← `repath_steps` ← `do_move` on 5466.
-
-Built: `Sim::hand_over_orders` sets the passenger's copy from its action attack, `mandatory` byte too, as
-`add_attack_order` would. The copy names the holder only while its `uid` is the order's. The first build named any
-holder, and the row then parted earlier, on 5443: the same Freighter put the Flamethrower `2/152` (TI 131) ashore on
-5442 with the boat's attack on `1/16` at `uid` 40, and who=1's Citizen numbered 16 on that frame carries 194. Theirs
-drops the boat's move on the spot (`orders_x` 18312, its own point) and keeps `1/16` with `in_range` 0, which is the
-dead target's arm. Ours' empty copy had matched that by accident. The value diff on 5467:
+**Row 86 on 5467: a boat's attack handed to its passenger is the passenger's target** (item 4980; run1958; the story
+is its journal). The Freighter `2/83` (TI 322) steps ashore on 5466 and hands the Flamethrower `2/134` (TI 131, land)
+an attack on `1/55`. `do_move@005f7b30`'s ranged block asks of the action's target only its slot and `uid`
+(`5f7ece`–`5f7f11`): the original keeps a unit's target in the order alone, and retargets on the phase's search
+(`005f820a`, `docs/COMBAT.md` §37.2). Ours read `combat::State`'s copy, which `hand_over_orders` left empty. Built:
+`Sim::hand_over_orders` sets the passenger's copy from its action attack while its `uid` is the order's. The value
+diff on 5467:
 
 | row 86, 5467 | field | ours before | theirs (run1958) | ours now |
 |---|---|---|---|---|
@@ -3355,11 +3341,7 @@ dead target's arm. Ours' empty copy had matched that by accident. The value diff
 | | `near_o`, `near_who` | −1, −1 | 5, 1 | 5, 1 |
 | units `1/18` (TI 243) | `targeted` | 0 | 1 | 1 |
 
-`print_ranges … 5440 5470` reads 0 ranges on the built tree. Row 86 now parts on **5484** (units, guys and world):
-units record 24 holds `o` 24 at (18600, 16584) in ours and `o` 25 at (33720, 11832) in theirs. Builds part on 5497,
-leaders and ammo on 5525, groups on 5526. Ours no longer ends the game early (11159 before). The other readers
-of the order, `change_target`'s comparison among them, still read the copy. The ten batteries' score tests ran on
-the built tree, and no other row printed drift.
+`print_ranges … 5440 5470` reads 0 ranges on the built tree. Row 86 then parted on **5484** (units, guys and world).
 
 **Row 86 from 5484: a dead shooter's later rounds hold its number** (item 4985; the story is its journal). On tick
 5483 the Artillery `2/158` (TI 269) makes a Freighter (TI 322), and ours seats it in who=2's number 24, theirs in 132.
