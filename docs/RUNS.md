@@ -44173,3 +44173,41 @@ not which call. `df -g ~` read 22 GB free before it.
 
 **What it holds**: no test reads it; the packet stands for row 96's build at 2489.
 
+
+## run1965 — parity held out, tenth battery, row 136's file to 22,566, a dead packet at logger frame 22560 (2026-12-02, item 4994, `att-4994`)
+
+`docs/RECGAME.md` §19.7 (the leaf is `docs/journal/2026-12-02-item-4994.md`). **What the disk could not answer**:
+run1956 holds sums only, item 4982's solve on 22561 fits no single byte on units or world, and a ranges take to the
+row's end is refused on the disk (59 GB wanted, 48 free). The take: run1959's line with `--recording
+~/ron-golden/recordings/item4951-row136-24000.rcx --end-frame 22566 --log-window 22554 22564 --tracer-def
+RON_STATE_FRAME=22560`, `TMPDIR=<fresh>`, `RON_LANE_WAIT=3600`, waited on with `waitrun.sh` in the background.
+`df -g ~` read 47 GB free before it and 24 after (other lanes' takes between).
+- **The run**: pool lane 1, launched 10:31:14 −05:00, exited 11:16:05: **2,691.6 s**, exit 0, `success`, no page
+  fault, no relaunch, `last_frame` 22566, seed 12345, map 7; the recording is run1956's (`72ee1942…`).
+- **The packet is dead**: `frame_snapshot.py` refused `truncated snapshot`, 587,476,308 bytes (SHA-256
+  `d48932aaf4a07f9ec99df75ac0d946aea8c3911b959b44ae86c00554d026c35e`) of about 844 MB: the tracer's 5,000 ms copy
+  budget, as run1855's and run1857's. run1965b is its successor.
+- **The trace** stands (`cover=1`): theirs' draws on trace frame 22560 are `use_market` 2, `produce_building+0x1805`
+  from `make_this` < `make_stuff+0xf6` 2, `make_stuff+0x221` 3, `produce_building+0x1805` from `make_stuff+0x45a` 4,
+  `make_stuff+0x63d` 3 and `think_bird` from 14. Not filed.
+
+**What it holds**: no test reads it; named in `checksum_lines::packets::NOT_HELD`.
+
+## run1965b — parity held out, tenth battery, row 136's file to 22,567, a packet at logger frame 22561 (2026-12-02, item 4994, `att-4994`)
+
+`docs/RECGAME.md` §19.7. **What the disk could not answer**: as run1965's. The take: run1965's line with
+`--end-frame 22567 --log-window 22555 22565 --timeout 5400 --tracer-def RON_STATE_FRAME=22561 --tracer-def
+FS_MS=30000u`. **22561, not the brief's 22560**: the solve named no field, and a packet on the first parted state is
+the original's whole state there, so step P's comparison names the parted record; a packet at 22560 is the
+deciding tick's input, for `step4.py` once the function is known. No minutes were spent waiting on another lane.
+- **The run**: pool lane 1, launched 11:17:20 −05:00, exited 12:00:14: **2,573.4 s**, exit 0, `success`, no page
+  fault, no relaunch, `last_frame` 22567, seed 12345, map 7; the recording is run1956's.
+- **The packet**: `frame_snapshot.py` verified frame 22561 (trace frame 22560), copy 2,507 ms against a 30,000 ms
+  budget, the logger return and the completion receipt. `frame-snapshot.bin`, 843,783,752 bytes, SHA-256
+  `39960e2e60d901e3cdf8b4b13df8c325f5d4a365bf055c7573fdaf0d5e7e2d73`.
+- **`checksum.py --stream --values`** (`~/ron-data/lab-experiments/2026-12-02-item-4994/run1965b/`): all fifteen
+  lines' stream sums equal the original's; units 2282216577 and world 2912296012, the sums run1956 printed on
+  22561 and the solve's "theirs".
+
+**What it holds**: no test reads it; named in `checksum_lines::packets::NOT_HELD`; the parting it shows is
+`docs/RECGAME.md` §19.7's.
