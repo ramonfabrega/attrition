@@ -353,6 +353,20 @@ mod tests {
                     if (ux - cx).abs() > 1 || (uy - cy).abs() > 1 {
                         continue;
                     }
+                    if i == 424 || i == 251 {
+                        let ty = u.ty.unwrap_or(0);
+                        eprintln!(
+                            "PROBE state {} slot {i} name {:?}/{:?} squad {} guys {:?}",
+                            s.frame,
+                            loaded.unit_type_names.get(ty),
+                            loaded.unit_names.get(ty),
+                            u.squad_size,
+                            u.guys
+                                .iter()
+                                .map(|g| g.follow.map(|f| (f.body.pos.x.div_euclid(48) - cx * 16, f.body.pos.y.div_euclid(48) - cy * 16)))
+                                .collect::<Vec<_>>()
+                        );
+                    }
                     eprintln!(
                         "PROBE state {} slot {i} {}/{} ty {:?} pos ({}, {}) sub ({}, {}) on_map {} inside {:?} inside_unit {:?} hp {} orders {:?}",
                         s.frame, u.owner, u.index, u.ty, u.pos.x, u.pos.y,
