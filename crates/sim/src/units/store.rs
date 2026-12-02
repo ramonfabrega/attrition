@@ -268,17 +268,6 @@ impl Sim {
                 }
             }
         }
-        if std::env::var("RON_PROBE_4985").is_ok() && base != BUILD_BASE && who == 2 {
-            let occ: Vec<String> = self
-                .units
-                .iter()
-                .enumerate()
-                .filter(|(_, u)| u.owner == who && u.index == 24)
-                .map(|(i, u)| format!("[{i} ty{:?} alive{} hold{} o_up{:?} o_down{:?}]", u.ty, u.alive(), u.hold_frames, u.o_up, u.o_down))
-                .collect();
-            let firstfree: Vec<usize> = free.iter().enumerate().filter(|(_, f)| **f).map(|(i, _)| i).take(4).collect();
-            eprintln!("PROBE4985 f{} find_free who2 mark{} first{:?} slot24 {}", self.frame, mark, firstfree, occ.join(" "));
-        }
         let mut m = i32::from(mark);
         let got = find_free_steps(i32::from(base), i32::from(limit), &mut m, |i| {
             free[(i - i32::from(base)) as usize]

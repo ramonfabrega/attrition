@@ -2252,10 +2252,6 @@ impl Sim {
     /// the transport that dies putting its passenger ashore
     /// ([`Sim::disembark`]), attrition, the upgrade's squad trim.
     pub(crate) fn hold_dead_slot(&mut self, i: usize) {
-        if std::env::var("RON_PROBE_4985").is_ok() && self.units[i].owner == 2 && self.units[i].index == 24 && self.frame < 4800 {
-            let ks: Vec<String> = self.combat.projectiles.iter().enumerate().map(|(k, p)| format!("k{k}:{:?}->{:?}c{}", p.shooter, p.target, p.cur_time)).collect();
-            eprintln!("PROBE4985D f{} die i{i} projs {}\n{}", self.frame, ks.join(" "), std::backtrace::Backtrace::force_capture());
-        }
         // `Unit::close@0060ee50:79`'s `leader_flags |= 0x800000` is on
         // every close, ahead of the count's gates: a boat put ashore
         // ([`Sim::transport_dies`]), a missile, the upgrade's trimmed
@@ -2360,16 +2356,6 @@ impl Sim {
     /// theirs' who=2 Village placed on 4952 takes 2037, and ours, with
     /// no bump on a building, took 2032.
     pub(crate) fn hold_frames_tick(&mut self) {
-        if std::env::var("RON_PROBE_4985").is_ok() && (4780..5490).contains(&self.frame) {
-            for (k, p) in self.combat.projectiles.iter().enumerate() {
-                if let Obj::Unit(s) = p.shooter
-                    && self.units[s].owner == 2
-                    && self.units[s].index == 24
-                {
-                    eprintln!("PROBE4985B f{} k{k} shooter{s} cur{} total{} crash{} flame{} harmless{} missed{} air{} hold{}", self.frame, p.cur_time, p.total_time, p.crash.is_some(), p.flame, p.harmless, p.missed, p.air, self.units[s].hold_frames);
-                }
-            }
-        }
         for k in 0..self.combat.projectiles.len() {
             // A crash round bumps its own plane's slot in its step
             // ([`Sim::process_projectiles`]).
@@ -2407,10 +2393,6 @@ impl Sim {
     pub(crate) fn death_objs_inc_time(&mut self) {
         for k in 0..self.combat.deaths.len() {
             let (who, o) = (self.combat.deaths[k].who, self.combat.deaths[k].o);
-            if std::env::var("RON_PROBE_4985").is_ok() && who == 2 && o == 24 && (5355..5490).contains(&self.frame) {
-                let d = &self.combat.deaths[k];
-                eprintln!("PROBE4985C f{} k{k} first{} life{:?} live{}", self.frame, d.first_frame, d.life, d.figures.live(self.frame - d.first_frame));
-            }
             // **One bump a record** (item 3784, `docs/GOLDEN.md` §149.10):
             // `DeathObj::inc_time`'s first statement is on each guy's
             // record, and `process_all` takes one off a frame — so a dead
