@@ -3796,6 +3796,10 @@ The killer is `rondata::diff::held_out::tests::row_96_s_town_upgrade_remasks_its
 *Diff-backed* by run1966's packet. `Build::activate`'s Chinese arm calls the same `Wall::mask_me(1, REGEN_NONE)` and
 ours' `SimHead::mask_me` is still empty: no diff of this item reaches it (5000a).
 
+**The score.** Row 96's world line agrees 2,489 → 5,345 states (`SCORES_TENTH[4].moved`); the row's first parting
+moves 2489 (world) → 3604 (ammo, the line that already parted there as found). No other battery's row moved under
+the build (every `…_held_out_games_score_as_pinned`, item 5000's run). The tenth stays 6 of 8 whole.
+
 ## 19.7 Row 136 from 22561: who=2's Tower in another city
 
 Item 4994; DECISIONS 170 §2, §5, 171 §4. Item 4973 took the row 12001 → 22561: units, builds, guys and world part on
