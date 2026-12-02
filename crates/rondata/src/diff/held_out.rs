@@ -25018,9 +25018,11 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
 /// (1, 7); row 156 (run1957) parts on 1375, units and leaders, to the
 /// original's end 12,667: (1, 7) -> (1, 8). Item 4973: `Unit::work`'s
 /// `0x100` clear makes rows 16 and 116 whole to 24,000 and moves row 136's
-/// first parting 12001 -> 22561: (1, 8) -> (3, 8).
+/// first parting 12001 -> 22561: (1, 8) -> (3, 8). Item 4990: `gain_tech`'s
+/// Civic-4 arm, on the state of `:427`, makes row 76 whole to the original's
+/// end 4,339: (3, 8) -> (4, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (3, 8);
+pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (4, 8);
 
 /// The tenth battery (item 4951; DECISIONS 169 §4): the ninth's recipe on
 /// rows 16, 36, …, 156, to 24,000 frames, nothing else changed.

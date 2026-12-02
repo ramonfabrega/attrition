@@ -3629,6 +3629,26 @@ constant. The solve on 3971 then reads `agree`, and the tenth's score test moves
 `cities_tests::the_fourth_civic_epoch_recomputes_att_on_the_gain` gains Civic 1 to 5 over a finished Colosseum;
 two mutations through `tools/mutate.py` held (the eager `calc_attrition` dropped; the level test widened to `>=`).
 
+**The arm reads the state of `:427`, not the cascade's end.** Built on live state, the arm parted three whole
+rows on leaders for one state: the second's row 110 (run1735) on 2786, record 2's `att` **ours 8 against theirs 4**,
+and the fourth's row 95 and the seventh's row 28 on 2749. On 2786 who=2, a Russian, gains Divine Right (568) and its
+fourth Civic epoch. The pass read the tech mask's bit set at `:303`, ahead of the arm, so the gained bit is not the
+reason. A packet a frame before (run1961, logger frame 2785) with `step4.py` on `gain_tech` from who=2 shows the
+reason: `calc_attrition`'s walk (`6cdeb3`–`6cdee1`) finds `has_preq` true on `ATTRITION1` and `ATTRITION2` and false
+on `ATTRITION3`, whose preq is `PATRIOTISM` (`0x256`), so two steps give `attrition_improved[1]` 2, and the Russian
+scaling doubles it to 4. Patriotism arrives in the same `gain_tech` *after* the arm: the nation's free attrition
+techs (`6df58b`–`6df62c`: tribe bonus `0xd` and `constants +0x750`, `RUSSIAN_ATTRITION_UPGRADES`; each of
+`ALLEGIANCE`..`NATIONALISM` whose preqs hold and one of whose preqs is the gained type) call `gain_tech` through
+`0x471110` from `0x6df620`. Ours' `TechTree::gain` ran that rule (its step 13) before `Sim::gain_tech` read the
+state, so it counted three steps. The fold on 2787 counts three on both sides (8). Before `:427` the only cascade is
+the CtW-only Liberty loop (`semaphore & 2`, `:250`–`:291`).
+
+**Built**: `TechTree::gain` emits `Gained::CivicEpoch` with a copy of the player's tech state after the bit and the
+counters, ahead of steps 11 to 13. The arm swaps that copy in for its three calls and runs once for each such event
+whose Civic word reads 4, including one a cascade gains. The killer
+`cities_tests::the_civic_four_arm_counts_the_steps_before_the_free_attrition_techs` gains Civic 1 to 4 for a nation
+with power 13 and a free-tech rule over four steps, the third needing the fourth Civic.
+
 **Not established.** The pop-cap half is ours' wholesale `recompute_pop_caps` rather than one leader's
 `calc_pop_cap`; ours has no lag on that value, so the two agree, and no capture parts on it. Whether the Colosseum
 always activates before the epoch's gain within one pass is this game's order, not a rule.
