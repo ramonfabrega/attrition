@@ -265,6 +265,10 @@ impl Sim {
         let Some(t) = self.find_merchant_spot(u, ring) else {
             return false;
         };
+        // `006038e0:21`, ahead of the cast: `unit_masks &= ~0x100`, the
+        // AUTO EXPLORE mark ([`crate::Unit::auto_explore`]; item 4973,
+        // `docs/RECGAME.md` §19.1).
+        self.units[u].auto_explore = false;
         // `add_cast_order(-1, -1, …, 0x28c, QUEUE_NEW, 0)` — the unpack,
         // rewritten to the merchant family's `0x290` — and then the walk
         // to the spot, **in front of it**: the line after the list `add`
