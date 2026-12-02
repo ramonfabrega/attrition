@@ -961,34 +961,77 @@ pub fn selected_panel(
         disband: o.who == crate::world::CONSOLE
             && b.and_then(|b| b.ty)
                 .is_some_and(|t| slots::disbands(sim, t)),
-        note: b.and_then(|b| build_note(sim, b)),
+        note: b.and_then(|b| build_note(sim, &world.names.techs, b, world.graphic_tick)),
     })
 }
 
-/// **`draw_build_text@0081f0c0`'s note** for the building `b` (item 4975,
-/// `docs/RENDERER.md` §6.28): its Market arm. A finished building (vtable
-/// `+0x4c`) of type `0x1b4` the console owns, with nothing in its own
-/// queue (`BuildData::queued`, `+0x82`), where the console has no Caravan
-/// (`get_units(0x3b, 0)`) and none queued (`get_queued(0x3b, …)`), each
-/// the line's count with its grafts ([`sim::Sim::line_count`]), and
-/// `city_num` is 1: [`selected::CARAVAN_NOTE`]. With more cities the arm
-/// writes `+0xa3ac` ("Build Caravans to gain Wealth.") only while
-/// `graphic_tick & 8` is clear, a blink the panel has no clock for
-/// (4975a); the Library's arm (`0x1b3`) is not drawn either (4975b).
-fn build_note(sim: &sim::Sim, b: &sim::cities::building::Building) -> Option<String> {
+/// **`draw_build_text@0081f0c0`'s note** for the building `b` (items
+/// 4975, 4977, `docs/RENDERER.md` §6.28) at the panel's clock `tick`.
+/// Both arms ask a finished building (vtable `+0x4c`) the console owns,
+/// and the type's own index (`type +4`), not `is`:
+/// - `0x1b3`, the Library ([`library_note`]);
+/// - `0x1b4`, the Market: nothing in its own queue (`BuildData::queued`,
+///   `+0x82`), the console with no Caravan (`get_units(0x3b, 0)`) and none
+///   queued (`get_queued(0x3b, …)`), each the line's count with its grafts
+///   ([`sim::Sim::line_count`]); then `city_num` 1 writes
+///   [`selected::CARAVAN_NOTE`], raised to fit, and more than 1
+///   [`selected::CARAVANS_NOTE`] at the pen's top, only while
+///   [`selected::blink_on`].
+fn build_note(
+    sim: &sim::Sim,
+    techs: &[String],
+    b: &sim::cities::building::Building,
+    tick: i64,
+) -> Option<selected::Note> {
     let console = crate::world::CONSOLE;
-    let market = b.owner == console
-        && b.active
-        && b.queue.items.is_empty()
-        && b.ty.is_some_and(|t| slots::is_market(sim, t));
-    let caravans = || {
-        [false, true]
-            .map(|q| sim.line_count(console, sim::ids::ty::CARAVAN, q))
-            .iter()
-            .sum::<i32>()
+    if b.owner != console || !b.active {
+        return None;
+    }
+    let ti = rondata::load::BASE_BUILDTYPES + i32::try_from(b.ty?).ok()?;
+    let note = |line: &str, raise| selected::Note {
+        line: line.to_string(),
+        raise,
     };
-    (market && caravans() == 0 && sim.city_num(console) == 1)
-        .then(|| selected::CARAVAN_NOTE.to_string())
+    match ti {
+        slots::LIBRARY => library_note(sim, techs, tick).map(|l| note(&l, true)),
+        slots::MARKET if b.queue.items.is_empty() => {
+            let caravans: i32 = [false, true]
+                .map(|q| sim.line_count(console, sim::ids::ty::CARAVAN, q))
+                .iter()
+                .sum();
+            match sim.city_num(console) {
+                _ if caravans != 0 => None,
+                1 => Some(note(selected::CARAVAN_NOTE, true)),
+                n if n > 1 && selected::blink_on(tick) => {
+                    Some(note(selected::CARAVANS_NOTE, false))
+                }
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+/// **The Library's arm** of `draw_build_text` (item 4977): the console's
+/// next age, `BASE_AGETYPES` plus its `ages` (`LeaderDataEncrypt +0xdc`),
+/// when it `is_age_type` (vtable `+0x34`), `type_avail(t, 1)` is not 0,
+/// `TypeData::can_pay_cost(who, -1, -1, 1)` (vtable `+0x84`; the whole
+/// stockpile, [`sim::Sim::type_affordable`]) is not 0, and it is neither
+/// being researched (`LeaderData::researching`) nor held (`has_tech`):
+/// [`selected::AGE_NOTE`] with the age's name, while [`selected::blink_on`].
+fn library_note(sim: &sim::Sim, techs: &[String], tick: i64) -> Option<String> {
+    let console = crate::world::CONSOLE;
+    let (tree, setup) = (&sim.tables.tech_tree, &sim.tables.setup);
+    let p = sim.tech.get(usize::from(console))?;
+    let k = usize::try_from(p.ages).ok()?;
+    let t = (*tree.ages.get(k)?)?;
+    let name = techs.get(k)?;
+    (sim.type_avail(console, t) != 0
+        && sim.type_affordable(console, t, true) != 0
+        && !sim.researching(console, t)
+        && !tree.has_tech(setup, p, t)
+        && selected::blink_on(tick))
+    .then(|| selected::AGE_NOTE.replace("$AGENAME0", name))
 }
 
 /// **A group's panel** (item 4908, `docs/RENDERER.md` §6.28):

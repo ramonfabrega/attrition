@@ -71,8 +71,9 @@ pub struct Panel {
     pub disband: bool,
     /// Item 4975: `draw_build_text@0081f0c0`'s note, wrapped into the
     /// `text` rectangle ([`SelectedLayout::text`], [`write_note`]): the
-    /// console's lone-city Market with no Caravan ([`CARAVAN_NOTE`]).
-    pub note: Option<String>,
+    /// console's lone-city Market with no Caravan ([`CARAVAN_NOTE`]);
+    /// item 4977 its other arms, on the panel's clock.
+    pub note: Option<Note>,
 }
 
 /// **One member of a group's panel** (item 4908): its button's picture and
@@ -277,6 +278,30 @@ pub const NOTE_SHADOW: bool = true;
 /// `loc_str_array +0xa398`, `translated_strings.xml`'s 2094th: the
 /// Market's note to the console with one city and no Caravan.
 pub const CARAVAN_NOTE: &str = "To gain Wealth: build a Caravan here then build a new City.";
+/// `+0xa3ac`, the string after it (item 4977): the Market's note to the
+/// console with more than one city and no Caravan.
+pub const CARAVANS_NOTE: &str = "Build Caravans to gain Wealth.";
+/// `+0xa384`, the string before it (item 4977): the Library's note,
+/// `String::parse` putting the next age's name (`TechTypeData::say_name`,
+/// an age's own `NAME`) for `$AGENAME0`.
+pub const AGE_NOTE: &str = "Advance to $AGENAME0 available.";
+
+/// **One of `draw_build_text`'s notes** (items 4975, 4977): its line, and
+/// whether the arm raises the rectangle's top to fit it (`wrap_height`
+/// before `wrap`). The lone-city Market's and the Library's raise; the
+/// many-city Market's writes at the pen's top as it stands.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Note {
+    pub line: String,
+    pub raise: bool,
+}
+
+/// **The blink** the Library's and the many-city Market's arms share:
+/// each writes only while `GameAccessConst::gamec->graphic_tick & 8` is
+/// clear (`0x81f9..`, `0x81fe..` of `draw_build_text@0081f0c0`).
+pub fn blink_on(graphic_tick: i64) -> bool {
+    graphic_tick & 8 == 0
+}
 
 /// **`Buffer::wrap`'s lines** (item 4975): `line` broken at its spaces
 /// into the longest runs whose `text_width` fits `width`, each next run
@@ -306,20 +331,25 @@ pub fn wrap(face: &crate::selection::PlateFace, line: &str, width: i32) -> Vec<S
 }
 
 /// **`draw_build_text`'s note written** into `win` in `rect` (item 4975):
-/// `Buffer::wrap_height` of the lines at `rect`'s width, and where that
-/// passes the rectangle's height the top is raised to its bottom less it;
-/// then `Buffer::wrap` lays each line at the left, the pen moving down by
-/// the face's height, in [`NOTE_INK`].
+/// where the arm raises ([`Note::raise`]), `Buffer::wrap_height` of the
+/// lines at `rect`'s width, and where that passes the rectangle's height
+/// the top is raised to its bottom less it; then `Buffer::wrap` lays each
+/// line at the left, the pen moving down by the face's height, in
+/// [`NOTE_INK`].
 pub fn write_note(
     win: &mut crate::selection::Texels,
     face: &crate::selection::PlateFace,
     rect: Span,
-    line: &str,
+    note: &Note,
 ) {
     let (x0, y0, x1, y1) = rect;
-    let lines = wrap(face, line, x1 - x0);
+    let lines = wrap(face, &note.line, x1 - x0);
     let h = face.height() * lines.len() as i32;
-    let top = if h > y1 - y0 { y1 - h } else { y0 };
+    let top = if note.raise && h > y1 - y0 {
+        y1 - h
+    } else {
+        y0
+    };
     let shadow = NOTE_SHADOW.then_some((0, 0));
     for (i, l) in lines.iter().enumerate() {
         let at = (x0, top + face.height() * i as i32);

@@ -53,7 +53,7 @@ pub const NUM_OPTIONS: usize = 0x14b;
 /// `VILLAGE`, the head of the City line (`BASE_BUILDTYPES`).
 const VILLAGE: i32 = 0x19e;
 /// `MARKET`: its rally point goes to (4, 0).
-const MARKET: i32 = 0x1b4;
+pub(crate) const MARKET: i32 = 0x1b4;
 /// `UNIVERSITY` and `MISSILESILO`: no rally point at (3, 3).
 const UNIVERSITY: i32 = 0x1a4;
 const MISSILESILO: i32 = 0x208;
@@ -368,18 +368,7 @@ pub fn selected(
 }
 
 /// `LIBRARY`: with `MARKET`, the types whose `disband` button shows.
-const LIBRARY: i32 = 0x1b3;
-
-/// **Whether `bty` is a Market** (item 4975): `is(MARKET)` of its tree,
-/// as [`disbands`] asks it.
-pub fn is_market(sim: &sim::Sim, bty: usize) -> bool {
-    let types = &sim.tables.build_types;
-    let tree_of = |ti: i32| types.get(usize::try_from(ti - BASE_BUILDTYPES).ok()?)?.tree;
-    let Some(bt) = types.get(bty).and_then(|t| t.tree) else {
-        return false;
-    };
-    tree_of(MARKET).is_some_and(|x| sim.tables.tech_tree.is(bt, x, false))
-}
+pub(crate) const LIBRARY: i32 = 0x1b3;
 
 /// **Whether the selected building shows the `disband` button** (item
 /// 4952, `docs/RENDERER.md` §6.28): `update_selected@00823790` sets its

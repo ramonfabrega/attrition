@@ -177,6 +177,11 @@ pub struct World {
     /// game runs; the bar's clock reads `PAUSED` and blinks under it
     /// ([`crate::frame::left::clock_line`]).
     pub(crate) pause: Option<i64>,
+    /// Item 4977: the panel's clock, `graphic_tick`: the wall clock's
+    /// ([`crate::frame::left::graphic_tick`]) in the live client, paused or
+    /// not, and `--paused`'s tick (else 0) on a still. The selected
+    /// panel's notes blink on it ([`crate::frame::selected::blink_on`]).
+    pub(crate) graphic_tick: i64,
     /// The minimap's blips' atlas (item 4601, `docs/RENDERER.md` §3.33),
     /// `None` where `effects_graphics.xml` names no `<BLIPMAP>`.
     pub(crate) blip_atlas: Option<crate::minimap::blips::Atlas>,
@@ -1425,6 +1430,7 @@ impl World {
             frame_art: crate::frame::FrameArt::load(install.root()).ok(),
             speed: crate::pace::NORMAL,
             pause: None,
+            graphic_tick: 0,
             blip_atlas: crate::minimap::blips::Atlas::load(install.root()),
             ping_set: crate::minimap::pings::Set::load(install.root()),
             pings: Default::default(),
