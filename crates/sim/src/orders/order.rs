@@ -303,7 +303,11 @@ pub struct MoveOrder {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GroupMove {
     /// `+0x54`/`+0x58 oxx`/`whose` — the **leader** the formation was laid
-    /// out around, which is `find_leader`'s answer and not `list[0]`.
+    /// out around: the Form's leader, `list[form+0x34]` (`705f04`–`705f0e`),
+    /// which is `Form::categorize`'s pick and not `list[0]`. It is
+    /// `find_leader`'s answer except on water, where a land member that may
+    /// auto-transport is sized as its barge (item 4992, `docs/RECGAME.md`
+    /// §18.3).
     pub leader: usize,
     /// `+0x5c id`, shared by every member's order:
     /// `(group.id + frame × 10) × 100 + group.order_num`.

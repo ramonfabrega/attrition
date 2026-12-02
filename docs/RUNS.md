@@ -44084,6 +44084,34 @@ lays groups 66, 72 and 80 onto water, and `Form::categorize` sizes them as barge
 reads 0 ranges; row 86's first parting 3685 -> 4965 (builds record 2044, `near_o` ours 144, theirs 14). Row 86's
 score reads it through run1940's sums.
 
+## run1962 — parity held out, ninth battery, row 86's file to 9,472, a packet at logger frame 9466 (2026-12-02, item 4992, `att-4992`)
+
+`docs/RECGAME.md` §18.3 (the leaf is `docs/journal/2026-12-02-item-4992.md`). **What the disk could not answer**:
+run1958's ranges show group 83's leader as `1/88` in theirs and `1/145` in ours on 9467, and no dump prints which
+leader `action_move_near` hands the orders, or why. The take: run1948's line on row 86's file,
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1962
+--recording ~/ron-golden/recordings/item4923-row086-12000.rcx --end-frame 9472 --allow-early-end --cover cover=1
+--log-window 9460 9470 --detail end:MISC --timeout 3600 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def
+RON_STATE_FRAME=9466 --tracer-def "RON_STATE_PLAN=\"$P/plan.h\""`, `P` as run1948's, waited on with `waitrun.sh` in
+the background. 9466: state 9467 first parts, so tick 9466 decides it. `df -g ~` read 29 GB free before and 27 after.
+No minutes were spent waiting on another lane.
+- **The run**: pool lane 2, launched 11:28:36 −05:00, exited 11:45:47, 1,030.9 s, exit 0, `success`, no page fault,
+  **one relaunch after a 120 s stall**, `last_frame` 9472, seed 12345, map 18; the recording is run1940's
+  (`6b3fa43b…`).
+- **The packet**: `frame_snapshot.py` verified frame 9466 (trace frame 9465), the logger return and the completion
+  receipt. `frame-snapshot.bin`, 937,116,164 bytes, SHA-256
+  `05b6bda42c59abe7c6b938d4ba0b087a8a2c9b51d21244c8a62bea9a5e50890e`. `1/145` at `0x154e9f1c`, `1/88` at `0x0371efa4`,
+  group 83's record at `0x0a362fdc`; the capturing thread's TEB `7ffc2000`.
+- **`step4.py --entry 6f3b00 --then 65dce0`** (`Armies::process_all`, `Objects::process_all`) with item 4231's TLS
+  poke (`--poke 7ffc202c=002ffc7f --poke 7ffc2f00=102ffc7f --poke 7ffc2f18=ffffff7f`: `fs:0x2c` reads 0 in this TEB,
+  and `action_move_near`'s `cols` guard reads through it at `704a3e`): 3.24 M instructions to the frame's return.
+  `action_siege_attack_to` (`this` `0a362fdc`, to (33599, 26516)) takes `action_move_to` on the whole group;
+  `find_leader` answers `0x91` (145) on all twelve calls; `categorize`'s `param_2` is 1 (water); `--hook 46d5a4` on
+  145's order list puts the group order's add at `add_group_move_order+0x180` from `action_move_near+0x15cc`, and its
+  ungrouping at `ungroup_move_order+0x1e0` in the objects pass. Scratch: `~/ron-data/lab-experiments/2026-12-02-item-4992/`.
+- Filed with `filerun.py run1962 heldout9-row086-packet9466`.
+
+**What it holds**: no test reads it; the packet stands for row 86 on 9466. Its leaf is built, and row 86 is whole.
 ## run1961 — parity held out, second battery, row 110's file to 2,791, a packet at logger frame 2785 (2026-12-02, item 4990, `att-4990`)
 
 `docs/RECGAME.md` §19.3 (the leaf is `docs/journal/2026-12-02-item-4990.md`). **What the disk could not answer**:

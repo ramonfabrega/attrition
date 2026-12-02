@@ -3387,9 +3387,22 @@ the mutation that drops `seat_add`'s write held.
 |---|---|---|---|---|
 | groups record 132 (who=2, slot 4) | `who` | 0 | 2 | 2 |
 
-`print_ranges … 8963 8967` reads 0 ranges. Row 86 now parts on **9467** (units, guys, ammo, groups; 88 ranges):
-units record 88 (who=1, slot 753, type 281, at (16878, 14286)) holds `path.length` 0 and one order in ours, a
-25-step path and more orders in theirs. Not read here.
+`print_ranges … 8963 8967` reads 0 ranges. Row 86 then parted on **9467** (units, guys, ammo, groups; 88 ranges).
+
+**Row 86 whole: a grouped move order follows the Form's leader** (item 4992; run1962, a packet at 9466). Theirs' `find_leader` answers `1/145` (TI 243) for group 83 as ours' does, but `action_move_near` hands
+`add_group_move_order` `list[form+0x34]` as the order's `oxx` (`705f04`–`705f0e`), `Form::categorize`'s pick: on
+water (`param_2` 1) `1/88`, `1/107` (TI 281) and `1/145` tie as the barge (item 4969) and `1/88`, first, leads. Ours
+handed `group_find_leader`. Built: the grouped order takes `slots.o`. Test:
+`groups::group::tests::a_grouped_move_order_follows_the_form_s_leader`.
+
+| row 86, 9467 | field | ours before | theirs (run1958) | ours now |
+|---|---|---|---|---|
+| units `1/88` | top order, `path.length` | `ATTACK_TO` flags 4, 0 | `GROUP_ATTACK_TO` flags 5, 25 | as theirs |
+| units `1/107` | `order.group` `oxx` | 145 | 88 | 88 |
+| units `1/145` | orders, `path.length` | a group order, 27 | one `ATTACK_TO` flags 4, 0 | as theirs |
+| groups 83 | `new_speed` | 36 | 27 | 27 |
+
+`print_ranges … 9466 9470` reads 0 ranges; `score_recording`: twelve lines whole to 11,173. **Row 86 is whole.**
 
 ## 18.5 The kinds measure
 
