@@ -3084,6 +3084,15 @@ not who=1's (TI 230). Its `turret_angles[0]` and `des_turret_angles[0]` read our
 units and guys first parting on 4723 (5,081 of 5,082 states). Row 26's ammo moves 1684 → 2080, so its first parting
 is 1803's (§18.3). The fallback fires 736 rounds → 1, row 86's on 9756.
 
+**Row 66, 4723: whole by item 4958.** Item 4954's solve placed the parting in who=2's Culverin Mahout `2/46`
+(`TypeIndex` 264, land) and fit no field. run1946, the row's ranges to 5,081, names one field: guy 1, the crew
+figure with no track, `last_x`/`last_y`/`last_z` ours (9108, 10156, 293), theirs (9123, 10133, 296), its own point.
+On 4723 the walk steps both figures onto that point and figure 0 rolls `ATTACK3`. `Guy::inc_time`'s crew arm then
+seats the crew with `Guy::set_new_location(crew, des, 1)`, after every figure's `Guy::move` head, and its `1`
+writes `last` there. This crate wrote that seat for a tracked crew figure alone (item 4782). It now writes it for a
+trackless one too, onto guy 0's body point (`docs/ANIM.md` §5.2). Row 66 is whole: 5,082 of 5,082 states on all
+twelve lines. No other row moves.
+
 ## 18.2 Row 46
 
 Item 4948. Six lines whole; groups part on 11413 and agree on 11,978 of 12,001 states, units and guys part on 11980,

@@ -1565,10 +1565,25 @@ in the same frame it swings. run1784, 5657: who=1's Artillery `1/103`
 (`Guy::seat_heights`). **Diff-backed** by run1784's units and guys ranges
 on 5656..5659
 (`held_out::tests::row_83_s_artillery_seats_its_crew_with_last_on_the_seat_on_run1784_s_ranges`).
-**Not established**: a trackless crew figure's seat is not written here.
+~~**Not established**: a trackless crew figure's seat is not written here.
 Its `des` is its leader's point, and its `last` comes from the movement
 step's late heads. No capture has a trackless crew figure whose leader
-moved in a frame it swung. **Not
+moved in a frame it swung.~~ **Written by item 4958** (`docs/RECGAME.md`
+§18.1): the arm seats a trackless crew figure too, on its `des`, which is
+guy 0's body point (`docs/CHECKSUM.md` §23.12), with `last` there and its
+own `last` angle kept. The arm runs in `Objects::inc_time`, after every
+figure's `Guy::move` head, so a leader that stepped and swung in one frame
+leaves its crew's `last` on the new point and not on the point the head
+copied. run1946, 4723: who=2's Culverin Mahout `2/46` (`TypeIndex` 264,
+land) steps (9108, 10156) → (9123, 10133) and figure 0 rolls `ATTACK3`;
+guy 1 (no track) `last_x`/`last_y`/`last_z` ours 9108/10156/293, theirs
+9123/10133/296. **Diff-backed** by run1946's units and guys ranges on
+4722..4724
+(`held_out::tests::row_66_s_culverin_mahout_seats_its_trackless_crew_on_run1946_s_ranges`).
+**Not established**: a trackless crew figure whose `des` stands off guy
+0's body (a push with `param_3` 0, `docs/CHECKSUM.md` §23.12): this crate
+keeps no body for it apart from guy 0's, so its seat would move the body
+in the original and moves nothing here. **Not
 established**: the `+0xd0` clear (a `GuyOut` field, not sim state), and a
 crew of more than one figure, which no capture reaches.
 

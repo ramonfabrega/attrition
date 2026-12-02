@@ -1,0 +1,277 @@
+//! **A Market's sales drawn** (item 4961; `docs/RENDERER.md` §6.28).
+//! [`super::slots::market_lay`] lays a Market's `SELL` and `BUY` in rows 2
+//! and 3 by good (item 4960); `IFaceMarket::on_button_redraw@008131e0`
+//! draws each one, in place of the options' own picture:
+//!
+//! - **the good's picture**: `base_good_tex` (`interface.txt`'s
+//!   `#IFACEMARKET` `BASE_GOOD_TEX`, `TEX_SPECIAL_RESOURCES` (62, 160),
+//!   61 × 39) moved right by (width + 1) × the good's `TypeIndex`, put on
+//!   the button's rectangle in `WHITE`, or `GREY` when the button is
+//!   disabled;
+//! - **the price**, the button's number (the sell or the buy price),
+//!   in `numbers_texs[1]`, centred on the rectangle: x by
+//!   `write_width`, y by the digit `0`'s height; `WHITE`, or `RED`
+//!   disabled;
+//! - **the arrow**, by the sign of `Game::delta_flux[good]`:
+//!   `ARROW_DOWN_TEX` below zero, `NEUTRAL_TEX` at zero, `ARROW_UP_TEX`
+//!   above, `add_smooth`ed to two thirds of its width and height
+//!   (truncated) with its corner at (right − w′ − 4, bottom − h′ − 4)
+//!   (the listing at `0x813412..0x813494`: the decompiler loses the two
+//!   register arguments), in `WHITE`.
+//!
+//! The colours are the executable's `Color` globals (`.data`, the PDB's
+//! `S_GDATA32`): `GREY` `0x80` grey, `RED` (255, 0, 0), `WHITE`.
+
+use super::left::{Crop, Span, over, stretched};
+use super::slots::{OPTION_BUY, OPTION_SELL, Slot, SlotArt};
+use crate::selection::Texels;
+
+/// `GREY`, the good's picture on a disabled sale.
+pub const GREY: u8 = 0x80;
+/// `RED`, the price on a disabled sale.
+pub const RED: [u8; 3] = [255, 0, 0];
+/// The arrow's inset from the button's right and bottom.
+const ARROW_INSET: i32 = 4;
+
+/// **`#IFACEMARKET`'s four textures and `numbers_texs[1]`**, off
+/// `interface.txt` (`IFaceMarket::setup_sizes@008137e0`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Art {
+    /// `BASE_GOOD_TEX` on `TEX_SPECIAL_RESOURCES`: food's cell.
+    pub good: Crop,
+    /// `ARROW_UP_TEX`, `ARROW_DOWN_TEX`, `NEUTRAL_TEX` on `TEX_COMMON`.
+    pub up: Crop,
+    pub down: Crop,
+    pub neutral: Crop,
+    /// `NUMBERS_TEX[1][0..9]` on `TEX_COMMON`.
+    pub digits: [Crop; 10],
+}
+
+impl Art {
+    /// The art of `txt`, `interface.txt`.
+    pub fn parse(txt: &str) -> Result<Art, String> {
+        let crop = |k: &str, tex: &str| super::caps::txt_crop(txt, k, tex);
+        let mut digits = [(0, 0, 0, 0); 10];
+        for (i, d) in digits.iter_mut().enumerate() {
+            *d = crop(&format!("NUMBERS_TEX[1][{i}]"), "TEX_COMMON")?;
+        }
+        Ok(Art {
+            good: crop("BASE_GOOD_TEX", "TEX_SPECIAL_RESOURCES")?,
+            up: crop("ARROW_UP_TEX", "TEX_COMMON")?,
+            down: crop("ARROW_DOWN_TEX", "TEX_COMMON")?,
+            neutral: crop("NEUTRAL_TEX", "TEX_COMMON")?,
+            digits,
+        })
+    }
+
+    /// The good's picture: `base_good_tex` moved by (width + 1) × `good`.
+    pub fn good_crop(&self, good: usize) -> Crop {
+        let (l, t, w, h) = self.good;
+        (l + (w + 1) * good, t, w, h)
+    }
+
+    /// The arrow for a `delta_flux` of `flux`.
+    pub fn arrow(&self, flux: i32) -> Crop {
+        match flux {
+            f if f < 0 => self.down,
+            0 => self.neutral,
+            _ => self.up,
+        }
+    }
+
+    /// `write_width(line, 1)`: the digits' widths summed.
+    pub fn width(&self, line: &str) -> i32 {
+        line.chars()
+            .map(|c| self.digits[super::caps::char_to_index(c) % 10].2 as i32)
+            .sum()
+    }
+}
+
+/// **One sale as drawn**: its cell, its good (`TypeIndex`), the button's
+/// number, whether it is disabled, and the good's `delta_flux`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Sale {
+    pub grid: (i32, i32),
+    pub good: usize,
+    pub price: i32,
+    pub disabled: bool,
+    pub flux: i32,
+}
+
+/// **The sales among `slots`** for `who` on `sim`'s state: each laid
+/// `SELL` or `BUY` of a good below 6, its number the sell or the buy price
+/// (`LeaderData::calc_market_prices`, [`sim::Sim::calc_market_prices`]'s
+/// `(buy, sell)`), and the market's `delta_flux` for its good.
+pub fn sales(sim: &sim::Sim, who: sim::Player, slots: &[Slot]) -> Vec<Sale> {
+    slots
+        .iter()
+        .filter(|s| (s.option == OPTION_SELL || s.option == OPTION_BUY) && (0..6).contains(&s.ty))
+        .map(|s| {
+            let good = s.ty as usize;
+            let (buy, sell) = sim.calc_market_prices(who, good);
+            Sale {
+                grid: s.grid,
+                good,
+                price: if s.option == OPTION_SELL { sell } else { buy },
+                disabled: s.disable != 0,
+                flux: sim.economy.market.delta_flux[good],
+            }
+        })
+        .collect()
+}
+
+/// Whether `s` is a sale this window draws itself.
+pub fn is_sale(s: &Slot) -> bool {
+    (s.option == OPTION_SELL || s.option == OPTION_BUY) && (0..6).contains(&s.ty)
+}
+
+/// `page`'s `crop` put 1:1 at `(x, y)` in `win`, its colour × `k / 255`
+/// per channel.
+fn blit(
+    win: &mut Texels,
+    page: &render::tga::Image,
+    crop: Crop,
+    (x, y): (i32, i32),
+    k: [u8; 3],
+    clip: Span,
+) {
+    let (l, t, w, h) = crop;
+    for v in 0..h {
+        for u in 0..w {
+            let (px, py) = (x + u as i32, y + v as i32);
+            if !(clip.0..clip.2).contains(&px) || !(clip.1..clip.3).contains(&py) {
+                continue;
+            }
+            if !(0..win.w as i32).contains(&px) || !(0..win.h as i32).contains(&py) {
+                continue;
+            }
+            if l + u >= page.width || t + v >= page.height {
+                continue;
+            }
+            let i = ((t + v) * page.width + l + u) * 4;
+            let c = &page.rgba[i..i + 4];
+            let src = [
+                super::caps::modulate(c[0], k[0]),
+                super::caps::modulate(c[1], k[1]),
+                super::caps::modulate(c[2], k[2]),
+                c[3],
+            ];
+            let j = (py as usize * win.w + px as usize) * 4;
+            over(&mut win.rgba[j..j + 4], src);
+        }
+    }
+}
+
+/// **The sales drawn** into `win`, the composed left window: each sale's
+/// good, price and arrow in its button's rectangle (`spans`, row-major,
+/// `cols` wide), as `on_button_redraw` draws them.
+pub fn draw(
+    win: &mut Texels,
+    spans: &[Span],
+    cols: i32,
+    slot_art: &SlotArt,
+    art: &Art,
+    sales: &[Sale],
+) {
+    let (Some(common), Some(goods)) = (
+        slot_art.page("TEX_COMMON"),
+        slot_art.page("TEX_SPECIAL_RESOURCES"),
+    ) else {
+        return;
+    };
+    for s in sales {
+        let Some(&rect) = usize::try_from(s.grid.1 * cols + s.grid.0)
+            .ok()
+            .and_then(|i| spans.get(i))
+        else {
+            continue;
+        };
+        let (x0, y0, x1, y1) = rect;
+        // The good, `add` onto the rectangle.
+        let g = if s.disabled { GREY } else { 255 };
+        let crop = art.good_crop(s.good);
+        let (bw, bh) = ((x1 - x0) as i64, (y1 - y0) as i64);
+        for v in 0..bh {
+            for u in 0..bw {
+                let (px, py) = (x0 + u as i32, y0 + v as i32);
+                if !(0..win.w as i32).contains(&px) || !(0..win.h as i32).contains(&py) {
+                    continue;
+                }
+                let c = if (bw, bh) == (crop.2 as i64, crop.3 as i64) {
+                    let i = ((crop.1 + v as usize) * goods.width + crop.0 + u as usize) * 4;
+                    [0, 1, 2, 3].map(|k| goods.rgba[i + k])
+                } else {
+                    stretched(goods, crop, (bw, bh), (u, v))
+                };
+                let src = [
+                    super::caps::modulate(c[0], g),
+                    super::caps::modulate(c[1], g),
+                    super::caps::modulate(c[2], g),
+                    c[3],
+                ];
+                let j = (py as usize * win.w + px as usize) * 4;
+                over(&mut win.rgba[j..j + 4], src);
+            }
+        }
+        // The price, centred.
+        let line = s.price.to_string();
+        let ink = if s.disabled { RED } else { [255; 3] };
+        let tw = art.width(&line);
+        let th = art.digits[0].3 as i32;
+        let mut x = x0 + (x1 - x0 - tw) / 2;
+        let y = y0 + (y1 - y0 - th) / 2;
+        for c in line.chars() {
+            let d = art.digits[super::caps::char_to_index(c) % 10];
+            blit(win, common, d, (x, y), ink, rect);
+            x += d.2 as i32;
+        }
+        // The arrow, two thirds of its size, in the corner.
+        let a = art.arrow(s.flux);
+        let (aw, ah) = ((a.2 as i32 * 2) / 3, (a.3 as i32 * 2) / 3);
+        let (ax, ay) = (x1 - aw - ARROW_INSET, y1 - ah - ARROW_INSET);
+        for v in 0..ah {
+            for u in 0..aw {
+                let (px, py) = (ax + u, ay + v);
+                if !(0..win.w as i32).contains(&px) || !(0..win.h as i32).contains(&py) {
+                    continue;
+                }
+                let c = stretched(common, a, (aw as i64, ah as i64), (u as i64, v as i64));
+                let j = (py as usize * win.w + px as usize) * 4;
+                over(&mut win.rgba[j..j + 4], c);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `#IFACEMARKET`'s lines as the install ships them read to their
+    /// crops; the good moves by (61 + 1) × its `TypeIndex`.
+    #[test]
+    fn the_market_s_art_is_interface_txt_s() {
+        let txt = "NUMBERS_TEX[1][0],  TEX_COMMON, 473 xleft,  153 ytop,   9 xwidth,  16 yheight\n\
+                   NUMBERS_TEX[1][1],  TEX_COMMON, 392 xleft,  153 ytop,   7 xwidth,  16 yheight\n\
+                   NUMBERS_TEX[1][2],  TEX_COMMON, 400 xleft,  153 ytop,   8 xwidth,  16 yheight\n\
+                   NUMBERS_TEX[1][3],  TEX_COMMON, 409 xleft,  153 ytop,   8 xwidth,  16 yheight\n\
+                   NUMBERS_TEX[1][4],  TEX_COMMON, 418 xleft,  153 ytop,   9 xwidth,  16 yheight\n\
+                   NUMBERS_TEX[1][5],  TEX_COMMON, 428 xleft,  153 ytop,   8 xwidth,  16 yheight\n\
+                   NUMBERS_TEX[1][6],  TEX_COMMON, 437 xleft,  153 ytop,   8 xwidth,  16 yheight\n\
+                   NUMBERS_TEX[1][7],  TEX_COMMON, 446 xleft,  153 ytop,   8 xwidth,  16 yheight\n\
+                   NUMBERS_TEX[1][8],  TEX_COMMON, 455 xleft,  153 ytop,   8 xwidth,  16 yheight\n\
+                   NUMBERS_TEX[1][9],  TEX_COMMON, 464 xleft,  153 ytop,   8 xwidth,  16 yheight\n\
+                   #IFACEMARKET\n\
+                   ARROW_UP_TEX,    TEX_COMMON, 301 xleft, 101 ytop,   20 xwidth,  11 yheight\n\
+                   ARROW_DOWN_TEX,  TEX_COMMON, 301 xleft, 113 ytop,   20 xwidth,  11 yheight\n\
+                   NEUTRAL_TEX,     TEX_COMMON, 301 xleft, 125 ytop,   20 xwidth,   3 yheight\n\
+                   BASE_GOOD_TEX,   TEX_SPECIAL_RESOURCES, 62 xleft, 160 ytop,   61 xwidth,  39 yheight\n";
+        let art = Art::parse(txt).unwrap();
+        assert_eq!(art.good_crop(0), (62, 160, 61, 39));
+        assert_eq!(art.good_crop(4), (310, 160, 61, 39));
+        assert_eq!(art.arrow(-3), (301, 113, 20, 11));
+        assert_eq!(art.arrow(0), (301, 125, 20, 3));
+        assert_eq!(art.arrow(2), (301, 101, 20, 11));
+        assert_eq!(art.width("83"), 16);
+    }
+}

@@ -43820,3 +43820,48 @@ and 42 after filing.
   (window −1..−2), so `report.py coverage` holds first entries only.
 
 **What it holds**: item 4962 read 2449 off it; row 26's next word, 2763, is inside it.
+## run1946 — parity held out, ninth battery, row 66's file with every line's ranges, to the original's end 5,081 (2026-12-01, item 4958, `att-4958`)
+
+`docs/RECGAME.md` §18.1; DECISIONS 167 §6, 169 §5. **What the disk could not answer**: run1939 holds sums only,
+and item 4954's solve on 4723 placed the parting in who=2's `2/46` figure run (Σ −5) and fit no field of it. The
+take is run1945's line with row 66's file and the game's last frame (the runner wants 45 GB for `--end-frame
+12000` and the disk read 42): `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh
+tools/explore/golden_capture.sh ~/ron-golden/run1946 --recording ~/ron-golden/recordings/item4923-row066-12000.rcx
+--end-frame 5081 --allow-early-end --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS
+--tracer-def RON_RANGES --tracer-def RNG_MASK=0xffbu --timeout 3600 --stall-seconds 120`, waited on with
+`waitrun.sh` in the background. `df -g ~` read 42 GB free before it, 31 after the game and 36 after filing.
+- **The run**: pool lane 1, launched 17:34:19 −05:00, exited 17:44:36, exit 0, `success`, no page fault, no
+  relaunch. 5,082 frames, `last_frame` 5081, map 18, seed 12345 observed, tribes 4, 21 and 23; the recording is
+  run1939's (`530aa6c8…`).
+- **The record**: `~/ron-golden/run1946/map-18/rontrace.ranges`, 5,639,888,804 bytes in 6 pieces, SHA-256
+  `4b6fafe02f3b2e36fab1a6bdf40e2acc6ba56ec40cd9c2584455116bf5c79d8f`, 5.27 GiB on disk before filing and 0.55
+  after; `rontrace.log`, 409,493,600 bytes.
+- **Printed** (`print_ranges … 4721 4724`, on the base `f567de7e5`): 2 ranges differ, both on 4723: units range
+  6351 and guys range 1775, record 46, who=2's Culverin Mahout `2/46` (unit slot 254, `TypeIndex` 264) at (9123,
+  10133), guy 1 (the crew, no track): `last_x` ours 9108, theirs 9123; `last_y` ours 10156, theirs 10133; `last_z`
+  ours 293, theirs 296. Every other field of both figures agrees on 4721 to 4724, both on `ATTACK3` (13) at
+  `t0/40` on 4723.
+- Filed with `filerun.py run1946 heldout9-row066-ranges-5081` (linked).
+
+**What it holds**: `diff::held_out::tests::row_66_s_culverin_mahout_seats_its_trackless_crew_on_run1946_s_ranges`
+(item 4958).
+## run1947 — run1814b's lobby's Market selected by key on lane 1: the original's photograph of its sales (2026-12-01, item 4961, `att-4961`)
+
+`docs/RENDERER.md` §6.28. **What the disk could not answer**: run1900's photograph of a Market is another game's
+(pool lane 2); no photograph held run1814b's own Market. The line is run1935's (`RON_CAPTURE_LANE=1`,
+`RON_LANE_WAIT=3600`, `--ffwd-minute 3`, `--rise2 StartReveal=0`, `--timeout 600`, the packet on 3294) with
+`--bindkey OPTION_CYCLE_MARKET=124` ("Find Market", `dependent="0"`) and `key13-cycle-market-3294.cmd`
+(`3292 @key 124`), under `~/ron-data/lab-experiments/2026-12-01-item-4961/`, and `poolshot.py run1947 3294 --map
+14` beside it.
+- The first launch, 17:36:27 −05:00, refused at once (`BlockingIOError` on the lane's `flock`: a pinned lane does
+  not wait; lane-4958's run1946 held it). The second, 17:44:52, took the lane; the paused take ran to its timeout
+  (`waitrun.sh` exit 2) as run1935's. 32 GB free before it.
+- **The Market took on the first press**: `Market -- Napata` on the right; on the left "Sell:" and "Buy:" in column
+  0, food and timber in columns 1 and 2, 92 and 60 over 115 and 82, food's arrow up and timber's down.
+
+Packet `~/ron-golden/run1947/map-14/frame-snapshot.bin`, 260,843,732 bytes (not validated; a third of run1935's),
+SHA-256 `c4903bdca7652ef815dc8df29ed3994870bf5985052d68b467bb2fb8893ce233`; gamelog 13,392,492 bytes,
+`d5fc7de6463e8e6d0d35ad19f4726b494e180c9281613f1f40d93ccca17d505a`. Photograph `run1947-3294.png`
+(`c787c0ec…`, 3295's draw) and its `.tga`. Not filed; named, not held, in `packets.rs`.
+
+**What it holds**: `RUN1947_SALES` (`client::frame::tests`), 10,576 of 10,624.
