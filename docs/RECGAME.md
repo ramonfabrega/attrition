@@ -3168,6 +3168,65 @@ package parts from the walk with it on the groups line alone, on 1803 and on eve
 attack's only effect is the selection's record: unit `0` keeps 1800's move, which is the order and the path of three
 above. On the ten whole rows the same package parts units, groups and guys on 1803.
 
+**Row 26 on 2449: a follow's leg is reviewed** (item 4962; run1949, row 26's ranges to the original's end 3,884).
+Round 4 on 2402 is `group([0]); follow(ox 0, whom 1)`. `0/0` (Elite Special Forces, TI 77, land, unit slot 28)
+follows `1/0` (TI 77), and `do_follow` lays a `MOVE_TO` leg without the action bit. On 2448, `(frame + o) & 0xf` is
+0 for `o` 0, so `Unit::work@0060d180:440`'s review runs on the leg. The action under the leg is the `FOLLOW`, so the
+review calls `Unit::check_target_path@005e22d0`. Its type-`0xb` arm (`5e2876`–`5e290f`) measures `1/0`'s place
+against the head leg's own `(x, y)`, which is `get_order`'s vslot `+0xb8`, `MoveOrder::get_move_order`. The distance
+is past `0x900`, so the arm `repath`s. `do_follow` then lays a fresh leg toward `1/0`'s place, facing its heading,
+and `do_move` plans it on the same frame without a step. Ours' review routed only attacks, casts and garrisons, so
+its leg stood. Ours' view also called type `0xb` `BUILD_AT` and answered its pair `(0, 0)`. The review now routes a
+`FOLLOW` with its leader as the target, and the pair is the head leg's destination. The value diff on 2449:
+
+| row 26, 2449 | field | ours before | theirs (run1949) | ours now |
+|---|---|---|---|---|
+| units `0/0` (TI 77) | x, y | 8532, 16811 | 8522, 16851 | 8522, 16851 |
+| | `angle` | 36241408 | 42860544 | 42860544 |
+| | `dest_angle` | 537526272 | 1567686656 | 1567686656 |
+| | `orders_x`, `orders_y` (the leg's end) | 9336, 7608 | 10776, 7320 | 10776, 7320 |
+| guys `0/0`'s guy | `angle` | 168202090 | 42860544 | 42860544 (the guys line agrees to 2762) |
+
+Row 26 now parts on **2763** (units, guys, world), read below. Row 86 holds at 3685.
+
+**Row 26 on 2763: a follow rides its leader's host** (item 4965; run1949). On 2762 both sides hold `0/0`'s lone
+`FOLLOW` of `1/0` (uid 6), and `1/0` is off the map, `inside_up` 150: it rides who=1's Freighter `1/150` (TI 322,
+`TRANSPORTFREIGHTER`, uid 233) at (17729, 3823). On 2763 **theirs acted and ours killed**: ours' `do_follow` killed
+the order on a leader not on the map. Theirs kept the order with `ox/whom/uid` (150, 1, 233) and `oxx/whose/uid2`
+(0, 1, 6), and laid a leg toward the host facing the host's angle. `Unit::do_follow@005e65d0`'s head
+(`5e6643`–`5e66fd`) does that swap: a target that is not active and on the map, a unit with `inside_up >= 0`, is
+replaced by `ObjectData::get_inside@00651a80`'s host (the climb up `inside_up` through units) when the host is active
+and on the map, and the leader moves to `+0x14`/`+0x18`/`+0x1c`. While the two differ, `oxx` is rewritten as the
+leader's `get_captain` (vslot `+0xe4`). The tail (`5e6b5b`) takes the leader back and runs `Unit::work` (vslot
+`+0x188`) when the host fails the test. Built: `FollowOrder::leader`, the swap, the tail, and the checksum printing
+both triples. A host that is a building is not swapped onto (the order's SEAM). The value diff on 2763:
+
+| row 26, 2763 | field | ours before | theirs (run1949) | ours now |
+|---|---|---|---|---|
+| units `0/0` (TI 77) | x, y | 13032, 7235 | 13069, 7217 | 13069, 7217 |
+| | `dest_angle` | 756678656 | 541917184 | 541917184 |
+| | `orders_x`, `orders_y` | 13032, 7235 | 17112, 5256 | 17112, 5256 |
+| | `orders.count`; the `FOLLOW`'s `order.target` | 0; none | 2; (150, 1, 233) | 2; (150, 1, 233) |
+
+Row 26 now agrees on 11 of 12 lines to the original's end 3,884. Units part on one state, **3000**:
+`print_ranges … 2999 3001` reads one range, record 24, who=2's unit slot 232, TI 59 (`CARA`), at (13920, 32352),
+`path[k].flags` ours 0, theirs 4. 3001 agrees again.
+
+**Row 26 on 3000: a caravan's leg asks `get_tregion`, coastal arm and all** (item 4967; run1949). `2/24` is who=2's
+caravan (TI 59, `CARA`, land) on a `TRADE_ROUTE`; on 2999 it stands on its leg's end at (13920, 32352), and on 3000
+`do_trade` turns it at the city and starts the route's 54 nodes home. The top node after the pop is (13984, 32160),
+an open-water node (tolerance `0x180`) in a cell flagged `0x100`. `do_trade@005ed270:546`–`556` asks
+`WorldData::get_tregion@006b52e0` of that node and of the unit and, when the two differ, pops the node and pushes it
+back with `flags | 4`. `get_tregion` answers a `0x100` cell's `region2`, the sea, on an ocean tile. Ours' leg asked the
+plain cell region (`World::tregion`), which named the land on both. It now asks `tregion_alt`, which is
+`get_tregion`. Theirs acted; ours' arm stood unfired. The value diff on 3000:
+
+| row 26, 3000 | field | ours before | theirs (run1949) | ours now |
+|---|---|---|---|---|
+| units `2/24` (TI 59), top `path[k]` (13984, 32160) | `path.flags` | 0 | 4 | 4 |
+
+`print_ranges … 2999 3001` reads 0 ranges on the built tree.
+
 ## 18.5 The kinds measure
 
 Item 4950; DECISIONS 168 §4, 169 §6; parked 4886a. `diff::held_out::tests::the_kinds_that_take_effect_on_each_row`

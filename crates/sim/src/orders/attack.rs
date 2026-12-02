@@ -1866,9 +1866,9 @@ pub trait CheckTargetView {
     fn order_is_attack(&mut self) -> bool;
     /// The target's vslot `+0x18`: 1 on a unit, 0 on a building.
     fn target_is_unit_class(&mut self) -> bool;
-    /// The `BUILD_AT` arm's pair of position records (`UnitData::get_order`
-    /// twice, each's vslot `+0xb8`), against the target's position:
-    /// `(target.x − first.+8, target.y − second.+4)`.
+    /// The `FOLLOW` arm's pair of position records (`UnitData::get_order`
+    /// twice, each's vslot `+0xb8`, the head leg), against the target's
+    /// position: `(target.x − second.+4, target.y − first.+8)`.
     fn pair_offsets(&mut self) -> (i32, i32);
     /// `max_range == 0` (the type record's `+0x1fc`) **and** one node on the
     /// path (`+0xc0 == 1`), the pair of reads the listing makes in order.
@@ -2070,8 +2070,8 @@ pub fn check_target_path_steps<V: CheckTargetView>(v: &mut V) -> bool {
 /// The group arm (`5e25d1`–`5e26e9`) is reached by the leader of a group
 /// move ([`Sim::check_target_path_review`], item 3939, `docs/GOLDEN.md`
 /// §171): `is_moving_to`, `kill_next_order` and `action_attack` are the
-/// group's own. SEAM: the `BUILD_AT` arm (type `0xb`) is not routed here;
-/// `head_vslot_14` answers 0, so the standing-group pop
+/// group's own. A `FOLLOW` (type `0xb`) is routed here (item 4962), its
+/// arm the distance of [`CheckTargetView::pair_offsets`]. `head_vslot_14` answers 0, so the standing-group pop
 /// (`is_moving_to == 0`) kills nothing; its staging is parked 3939a. A **building** target answers `is_on_map` yes, as this
 /// crate always has.
 pub(super) struct SimCheckTarget<'a> {
@@ -2178,8 +2178,16 @@ impl CheckTargetView for SimCheckTarget<'_> {
     fn target_is_unit_class(&mut self) -> bool {
         matches!(self.t(), Obj::Unit(_))
     }
+    /// `5e2898`–`5e2905`: `get_order` twice, each answering vslot `+0xb8`
+    /// (`MoveOrder::get_move_order`, the leg itself), and the target's
+    /// place less the leg's `y` (`+8`) and `x` (`+4`) — the head leg's own
+    /// destination (item 4962, `docs/RECGAME.md` §18.3).
     fn pair_offsets(&mut self) -> (i32, i32) {
-        (0, 0)
+        let tp = self.s.pos_of(self.t());
+        match self.s.current_order(self.u).map(|o| o.body) {
+            Some(Body::Move(m)) => (tp.x - m.dest.x, tp.y - m.dest.y),
+            _ => (0, 0),
+        }
     }
     fn melee_lone_node(&mut self) -> bool {
         self.s.profile(self.me()).max_range == 0 && self.s.units[self.u].path.len() == 1

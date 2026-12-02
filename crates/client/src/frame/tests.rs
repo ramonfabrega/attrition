@@ -1017,6 +1017,14 @@ const RUN1947_SALES_RECT: (i32, i32, i32, i32) = (64, 997, 192, 1080);
 /// none, the cells' frames alone (1,108); now 48 part, every one on an
 /// arrow's edge (4961b).
 const RUN1947_SALES: [usize; 3] = [10_624, 1_108, 10_576];
+/// **Run1947's labels** (item 4963): `Sell:` and `Buy:`, column 0 of rows
+/// 2 and 3, (0, 997) to (64, 1080).
+const RUN1947_LABELS_RECT: (i32, i32, i32, i32) = (0, 997, 64, 1080);
+/// `[pixels, within two levels with no label written, now]` over it: with
+/// none, the cells' frames and backs (4,519); now 148 part, every one a
+/// glyph's edge 3 to 15 levels off, in register (a pixel's shift parts
+/// some 2,900; 4963a).
+const RUN1947_LABELS: [usize; 3] = [5_312, 4_519, 5_164];
 
 #[test]
 fn the_cells_take_the_boxes_press_on_run1814b() {
@@ -1113,7 +1121,16 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
         };
         let ((n, now), (_, found)) = (count(&sales), count(&[]));
         println!("RUN1947_SALES: {n} pixels, {found} with none drawn, {now} now");
+        // Item 4963: the labels, written where the window lays sales.
+        assert!(f.label_face.is_some(), "the labels' face loads");
+        let rects = [RUN1947_LABELS_RECT];
+        let count = |sales: &[super::market::Sale]| {
+            within_two(&photo, &f.left_with_sales(None, &sold, sales), b, &rects)
+        };
+        let ((ln, lnow), (_, lfound)) = (count(&sales), count(&[]));
+        println!("RUN1947_LABELS: {ln} pixels, {lfound} with none written, {lnow} now");
         assert_eq!([n, found, now], RUN1947_SALES);
+        assert_eq!([ln, lfound, lnow], RUN1947_LABELS);
     }
     let at = |grid: (i32, i32)| {
         let c: &Cell = cells.iter().find(|c| c.slot.grid == grid).expect("a cell");
@@ -1910,6 +1927,161 @@ fn the_library_s_pictures_are_run1935_s() {
         [RUN1935_LIBRARY[0], RUN1935_LIBRARY[2]],
         "the Library's buttons, theirs"
     );
+}
+
+/// **Run1935's overlays under the pictures** (item 4964, `docs/RENDERER.md`
+/// §6.28): `[pixels, within two levels with each age's and epoch's
+/// overlay drawn over its picture, now]` over the ten drawn buttons of
+/// `the_library_s_pictures_are_run1935_s`. `on_redraw` draws the overlay
+/// after the picture, but `flush_all` flushes `TEX_LIBRARY_BACK`'s packet
+/// first, so the opaque picture covers it: over, the frames part.
+const RUN1935_OVERLAYS: [usize; 3] = [11_772, 9_221, 11_772];
+
+/// **The Library's overlays are under its pictures** (item 4964): the
+/// window as `the_library_s_pictures_are_run1935_s` draws it, and the same
+/// with `age_overlay1` (the six disabled ages) and `cat_overlay0` (the four
+/// lit epochs) laid over each picture at `0x40/0xff` and `0x80/0xff`.
+#[test]
+fn the_library_s_overlays_are_under_its_pictures() {
+    use super::library::{DISABLED, LIBRARY, NO_DRAW};
+    let Some(photo) = photo_4939("run1935") else {
+        return;
+    };
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let art = match FrameArt::load(&root) {
+        Ok(a) => a,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    let frame = art.frame(None).expect("the default frame");
+    let slot = frame.slot_art.as_ref().expect("the slots' art");
+    let lib = slot.library.as_ref().expect("IFACELIBRARY");
+    let page = slot.page("TEX_LIBRARY_BACK").expect("TEX_LIBRARY_BACK");
+    let s = |row: i32, id: i32, ty: i32, disable: i32| slots::Slot {
+        option: crate::input::OPTION_RESEARCH,
+        ty,
+        disable,
+        grid: (LIBRARY + 1 + id, row),
+    };
+    let mut bar = vec![s(0, 0, 0x220, DISABLED | NO_DRAW)];
+    bar.extend((1..7).map(|k| s(0, k, 0x220 + k, DISABLED)));
+    bar.extend((0..4).map(|cat| s(1 + cat, 0, 0x227 + 7 * (3 - cat), 0)));
+    let size = (1920, 1080);
+    let b = frame.bar_origin(size);
+    let o = frame.library_origin().expect("the window's corner");
+    let under = frame.left_with(None, &bar);
+    let mut over = under.clone();
+    let mut rects = Vec::new();
+    for t in &bar[1..] {
+        let (x, y, w, h) = lib.rect(t).expect("a button of the window");
+        let enabled = t.disable & DISABLED == 0;
+        let (l, tp, ow, oh) = lib.overlays[usize::from(t.grid.1 > 0)][usize::from(!enabled)];
+        assert_eq!(
+            (ow, oh),
+            (w as usize, h as usize),
+            "the overlay is the button's size"
+        );
+        let k = if enabled { 0x80 } else { 0x40 };
+        for v in 0..oh {
+            for u in 0..ow {
+                let i = ((tp + v) * page.width + l + u) * 4;
+                let c = &page.rgba[i..i + 4];
+                let sc = |q: u8| ((u32::from(q) * k + 127) / 255) as u8;
+                let (px, py) = (o.0 + x + u as i32, o.1 + y + v as i32);
+                let j = (py as usize * over.w + px as usize) * 4;
+                super::left::over(
+                    &mut over.rgba[j..j + 4],
+                    [sc(c[0]), sc(c[1]), sc(c[2]), c[3]],
+                );
+            }
+        }
+        let (x, y) = (b.0 + o.0 + x, b.1 + o.1 + y);
+        rects.push((x, y, x + w, y + h));
+    }
+    let (n, on_top) = within_two(&photo, &over, b, &rects);
+    let (_, now) = within_two(&photo, &under, b, &rects);
+    println!("RUN1935_OVERLAYS: {n} pixels, {on_top} with the overlays over, {now} now");
+    assert_eq!([n, on_top, now], RUN1935_OVERLAYS, "the overlays, theirs");
+}
+
+/// **Run1935's whole Library window** (item 4966, `docs/RENDERER.md`
+/// §6.28): `[pixels, within two levels on interface.xml's own back (the
+/// found draw), on the console's]` over the window, 319 × 163 from (0, 917),
+/// the photograph's bottom cutting its last five rows, less the back's
+/// transparent texels. The console is the Nubians (`Library -- Napata`),
+/// `BUILD_CONTINENT` 5, in the first age: `age_update` gives it
+/// `iface_SA0_library_full.tga`, and the back's grid lines read dark on it
+/// as in theirs, gold on `AS0`'s. The 68 that part are 4955a's, the
+/// category columns of `RUN1935_CATEGORIES`.
+const RUN1935_WINDOW: [usize; 3] = [51_508, 46_549, 51_440];
+
+/// **The Library's back is the console's nation's** (item 4966): the
+/// window of `the_library_s_pictures_are_run1935_s` drawn on the default
+/// frame and on the Nubians' (`frame_for(Some("SA0"), true)`), counted
+/// over the window's whole rectangle.
+#[test]
+fn the_library_s_back_is_the_nubians_on_run1935() {
+    use super::library::{DISABLED, LIBRARY, NO_DRAW};
+    let Some(photo) = photo_4939("run1935") else {
+        return;
+    };
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let art = match FrameArt::load(&root) {
+        Ok(a) => a,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    let inst = rondata::Install::new(&root);
+    let tribes = inst
+        .tribe_defs(&inst.rules().expect("rules.xml"))
+        .expect("the nations");
+    let nubians = tribes
+        .iter()
+        .find(|t| t.name == "Nubians")
+        .expect("the Nubians");
+    let code = civ_code(nubians.build_continent, 0);
+    assert_eq!(code, Some("SA0"), "the Nubians' first-age code");
+    assert_eq!(library_file("SA0", true), "art\\iface_SA0_library_full.tga");
+    let s = |row: i32, id: i32, ty: i32, disable: i32| slots::Slot {
+        option: crate::input::OPTION_RESEARCH,
+        ty,
+        disable,
+        grid: (LIBRARY + 1 + id, row),
+    };
+    let mut bar = vec![s(0, 0, 0x220, DISABLED | NO_DRAW)];
+    bar.extend((1..7).map(|k| s(0, k, 0x220 + k, DISABLED)));
+    bar.extend((0..4).map(|cat| s(1 + cat, 0, 0x227 + 7 * (3 - cat), 0)));
+    let size = (1920, 1080);
+    let count = |frame: &MinimapFrame| {
+        let slot = frame.slot_art.as_ref().expect("the slots' art");
+        let lib = slot.library.as_ref().expect("IFACELIBRARY");
+        let b = frame.bar_origin(size);
+        let o = frame.library_origin().expect("the window's corner");
+        let (x, y, w, h) = (b.0 + o.0, b.1 + o.1, lib.back.2 as i32, lib.back.3 as i32);
+        assert_eq!((x, y), (0, 917), "the window's corner");
+        within_two(
+            &photo,
+            &frame.left_with(None, &bar),
+            b,
+            &[(x, y, x + w, y + h)],
+        )
+    };
+    let found = art.frame(None).expect("the default frame");
+    assert!(found.library_back.is_none(), "interface.xml's own back");
+    let theirs = art.frame_for(code, true).expect("the Nubians' frame");
+    assert!(theirs.library_back.is_some(), "the Nubians' back");
+    let (n, was) = count(&found);
+    let (_, now) = count(&theirs);
+    println!("RUN1935_WINDOW: {n} pixels, {was} on interface.xml's back, {now} on the Nubians'");
+    assert_eq!([n, was, now], RUN1935_WINDOW, "the window, theirs");
 }
 
 /// **Run1935's category buttons** (item 4955, `docs/RENDERER.md` §6.28):

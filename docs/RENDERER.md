@@ -8141,7 +8141,7 @@ the tone map's white: 28,836 pixels by 3 or less across the still. One other row
 *2026-11-29, Opus 5.5. The ledger: `docs/journal/2026-11-29-item-4844.md`.
 `client` (`main.rs`, `hud.rs`, `world.rs`); the rows
 `RUN1814B_3295_WINDOW_HUD` and `_WORLD`. No `crates/sim` change. Amended
-below by items 4845 to 4928, each its own journal.*
+by items 4845 on.*
 
 **Why.** Of the client's three compositions (DECISIONS 164 §3), the
 window and `--still` share `build` with the HUD's input; the rows from
@@ -8182,10 +8182,8 @@ photograph, the rows' still and the window's]`.
 
 **The stop.** With the plain boxes off, the HUD's mask equals the rows'
 still pixel for pixel; every remaining difference was the plain HUD's
-boxes (item 4197). Run1814b's packet gives the capital five cells
-(§6.13): rename (3, 0), a Citizen (0, 0), the gather point (3, 3), the
-alarm (4, 0) and the upgrade, greyed (0, 3). Each box against its cell,
-at 3295, is item 4844's journal; the items below took them off.
+boxes (item 4197): the capital's five cells (§6.13; the table below),
+each box against its cell in item 4844's journal.
 
 **The cells take the press (item 4845).** `frame::bar_cells` places each
 slot `bar_slots` lays at its screen rectangle (the frame's `bar_origin`
@@ -8336,6 +8334,10 @@ buttons, cells 445 → 1,405 of 482 → 1,442.
 `TEX_CLIP`, (12, 5) to 36 × 28, (12, 1) to 36 × 36, a disabled one moved
 (−1, −1) first (`SlotArt::cut`). `RUN1935_LIBRARY` 828 → **11,772 of
 11,772** within two levels, `RUN1936_MEMBERS` 3,350 → **10,500 of 10,500**.
+Overlays (4964) ride `TEX_LIBRARY_BACK`'s packet, which `flush_all@0051fbe0`
+draws first: under the picture, `RUN1935_OVERLAYS` 9,221 → **11,772**.
+The back is the nation's (4966, `frame::library_file`):
+`RUN1935_WINDOW` 46,549 → **51,440 of 51,508** (SA0), the 68 4955a's.
 
 **A Market's page (item 4928).** Its trains lay `CARAVAN` (0, 0) and
 `MERCHANT` (1, 0). The gather block (export lines 793 to 899, outside
@@ -8348,7 +8350,8 @@ for `is(0x1b4)`, else (3, 3) unless `is(0x208)` or a University
 `BUY` (`slots::place`); `IFaceMarket::setup_selected@008134d0` lays
 them at (c, 2) and (c, 3), c 1 to 4 for food, timber, metal and oil
 (`slots::market_lay`). Cells 1,469 of 1,506. Item 4961 draws them
-(`market::draw`): `RUN1947_SALES` 10,576 of 10,624.
+(`market::draw`): `RUN1947_SALES` 10,576 of 10,624; 4963 the labels,
+`RUN1947_LABELS` 5,164 of 5,312.
 An object that does not stand draws no panel: run1814b's walk has no
 `0/2007` at 3294.
 
@@ -8365,7 +8368,7 @@ drawn as a slot, stretched, under `use_overlay`. `RUN1935_CATEGORIES`
 3,092 → **5,032 of 5,100** (4955a).
 
 **Diff-backed**: the six rows above, against run1814b's photograph; a group's bars, run1936's (4936);
-a picture's crop, the paused clock (4943; item 4960's journal), the skull and the categories, run1935's and run1936's (4939 to 4955);
+a crop, the paused clock (4943; item 4960's journal), the skull, categories, overlays and back, run1935's, run1936's (4939 to 4966);
 the `HUD_` unit, group, building, cell and spell counts, against the original's adds.
 **Read alone**: a group's grid and `disable` merge; that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
@@ -8373,13 +8376,9 @@ arms (4845; item 4943's journal); no capture has pressed the cell. Case 9 (by ey
 unit's `object` picture by `tex_clip` (4939).
 
 **Not established.**
-- The art's infinite button: its rectangle and picture are not read. Q
-  is its order's way in (item 4868).
-- That the Library test in `Input::keymapped` (Q, W) asks the type
-  itself. The original asks `get_graft(0x1b3)`, the tribe's graft
-  (item 4868).
-- That the user's own profile binds nothing over the defaults. A profile
-  the game has written is not read (item 4868).
+- Item 4868's: the art's infinite button (rectangle, picture; Q its
+  way in); `Input::keymapped`'s Library test (Q, W) asks the type, the
+  original the tribe's `get_graft(0x1b3)`; a written profile is unread.
 - Under `prefs & 2`, `bar_slots` does not lay the gathers, `DISBAND` or
   `STANCE` as cells.
 - Whether the fog's transition (`inc_fog_time`) differs on the window's
@@ -8390,12 +8389,13 @@ unit's `object` picture by `tex_clip` (4939).
   in the original (item 4845). Ours still does (4845a).
 - The clock's ranked, cannon and modal arms (4943a).
 - ~~`setup_selected`'s loops for an add at x < 0 (4945a).~~ Item 4960.
-- A Market's "Sell:" and "Buy:" (4961a); the arrows' edges (4961b).
+- ~~A Market's "Sell:" and "Buy:"~~ (4963); edges (4963a, 4961b); 4963b.
 - The skull's press from the art (4952c).
 - What refuses the console's `select 1` (4887a, 4903a). Keys select
   (run1935, run1936). A unit's panel (run1913) is not counted.
 - ~~A Library's window~~ (4934); ~~a group's offset~~ (4936), not
-  what puts its corner at (4, 4) (4936a).
+  what puts its corner at (4, 4) (4936a). A held bar (4964a); a
+  `_generic` back (4966).
 - A sea or air unit's arm, a building's cells but a centre's, a
   Library's and a Market's (4901c, 4926); a spell's grey (`has_spell`),
   no held add greyed; the rally with units inside, a garrison limit or

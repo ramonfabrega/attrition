@@ -936,20 +936,22 @@ impl Sim {
                 // `486b5c`–`486b66`), then the flags byte through the
                 // vbptr (`486b68`–`486b7e`), then `TargetOrder`'s `ox`,
                 // `whom`, `uid` (`+0x8..+0x12`, `486b80`–`486b8c`): the
-                // reverse of the guard's. SEAM: `oxx/whose/uid2` are the
-                // leader again here, as `Unit::add_follow_order@005e3f60`
-                // writes them; the follow think's swap onto a container,
-                // which would write the container there, is not carried
-                // (the order's own SEAM).
-                let t = &self.units[f.target];
-                let mut tb = vec![0u8; 10];
-                put_raw(&mut tb, 0, 4, i64::from(t.index));
-                put_raw(&mut tb, 4, 4, i64::from(t.owner));
-                put_raw(&mut tb, 8, 2, i64::from(t.uid));
+                // reverse of the guard's. `oxx/whose/uid2` are the
+                // leader and `ox/whom/uid` the host it rides once
+                // `do_follow` has swapped (item 4965, run1949's units on
+                // 2763: `0/0`'s follow `(0, 1, 6)` over target
+                // `(150, 1, 233)`).
+                let ids = |t: &crate::Unit| {
+                    let mut tb = vec![0u8; 10];
+                    put_raw(&mut tb, 0, 4, i64::from(t.index));
+                    put_raw(&mut tb, 4, 4, i64::from(t.owner));
+                    put_raw(&mut tb, 8, 2, i64::from(t.uid));
+                    tb
+                };
                 debug_assert_eq!(FOLLOW_FIELDS.len(), 3);
-                put("order.follow", tb.clone());
+                put("order.follow", ids(&self.units[f.leader]));
                 put("order.flags", vec![o.flags]);
-                put("order.target", tb);
+                put("order.target", ids(&self.units[f.target]));
             }
             Body::AttackGround(g) => {
                 // `AttackGroundOrder::walk_data@00487a60` (item 4606,

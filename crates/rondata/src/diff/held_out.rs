@@ -24016,25 +24016,19 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         // 1684 -> 2080, so the first parting is 1803's; items agreeing 3,822 -> 3,681.
         // Item 4949: a player's attack on a garrisoned unit is issued (`group_action_attack`
         // asks the unit's liveness, not `on_map`); first parting 1803 -> 2449.
+        // Item 4962: the sixteen-frame review routes a FOLLOW to `check_target_path`'s
+        // `0xb` arm (run1949, `0/0`'s leg re-taken on 2448); first parting 2449 -> 2763.
+        // Item 4965: `do_follow` swaps onto the host a leader rides (run1949, `0/0` follows
+        // `1/0` through the Freighter `1/150` on 2763); first parting 2763 -> 3000, units
+        // alone, 11 of 12 lines whole to the original's end.
+        // Item 4967: a caravan leg's region test is `get_tregion`'s, the coastal arm
+        // included (run1949, `2/24`'s top node `path.flags` 0 -> 4 on 3000); units agreeing
+        // 3,884 -> 3,885: the row is whole, 3,885 of 3,885 states to the original's end.
         moved: Some(Score {
             states: 3885,
-            agreed: [
-                2449, 2586, 3885, 3569, 2620, 2574, 2449, 2574, 2775, 3852, 2530, 2449,
-            ],
-            first: &[
-                ("units", (2449, Some(2918795078), 2008761005)),
-                ("builds", (2586, Some(2455682740), 1409134188)),
-                ("ammo", (2608, Some(2348003075), 1)),
-                ("deaths", (2620, Some(3104709153), 1920142609)),
-                ("groups", (2574, Some(690146091), 1190906690)),
-                ("guys", (2449, Some(3439759296), 3704590444)),
-                ("leaders", (2574, Some(2930722849), 1672955939)),
-                ("cities", (2620, Some(3280624320), 2880854716)),
-                ("items", (3285, Some(955450524), 958334110)),
-                ("goods", (2530, Some(440988319), 377549470)),
-                ("world", (2449, Some(4223987789), 3004100592)),
-            ],
-            over: Some(3873),
+            agreed: [3885; 12],
+            first: &[],
+            over: None,
         }),
     }),
     // run1938

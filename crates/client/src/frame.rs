@@ -190,6 +190,24 @@ pub struct MinimapFrame {
     /// Item 4745: the caption's face ([`banner::CAPTION_FACE`]), `None`
     /// where the install has it not.
     pub caption_face: Option<crate::selection::PlateFace>,
+    /// Item 4963: a Market's labels' face ([`market::LABEL_FACE`]),
+    /// `None` where the install has it not.
+    pub label_face: Option<crate::selection::PlateFace>,
+    /// Item 4966: the nation's `TEX_LIBRARY_BACK` ([`library_file`]),
+    /// `None` for interface.xml's own (the slots' art's page).
+    pub library_back: Option<std::sync::Arc<render::tga::Image>>,
+}
+
+/// **The Library's back for a nation** (item 4966):
+/// `IFaceMainBase::age_update@00810b10` replaces both `TEX_LIBRARY_BACK`
+/// and `TEX_LIBRARY_BACK2` (`int_str_array +0x158b0`, `+0x1589c`) with
+/// `art\iface_<code>` and `_library_full.tga` (`+0x158c4`) in a game of
+/// every age, `starting_technology` 0 and `ending_technology` 7, and
+/// `_library_generic.tga` (`+0x158d8`) in any other: the code is the
+/// atlas's ([`civ_code`]).
+pub fn library_file(code: &str, every_age: bool) -> String {
+    let tail = if every_age { "full" } else { "generic" };
+    format!("art\\iface_{code}_library_{tail}.tga")
 }
 
 /// **The population box's art** (item 4739): its layout and `TEX_COMMON`.
@@ -236,6 +254,7 @@ pub struct FrameArt {
     face: Option<crate::selection::PlateFace>,
     panel_faces: Option<[crate::selection::PlateFace; 2]>,
     caption_face: Option<crate::selection::PlateFace>,
+    label_face: Option<crate::selection::PlateFace>,
     pub speeds: Vec<String>,
     /// Item 4745: `rules.xml`'s `startingtechs`, whose first is the
     /// caption's age with no age type.
@@ -243,8 +262,14 @@ pub struct FrameArt {
     /// Item 4731: the slots' pictures, `None` where the install has none.
     pub slot_art: Option<std::sync::Arc<slots::SlotArt>>,
     caps: Option<std::sync::Arc<CapArt>>,
+    /// Keyed by the atlas's code and whether the game has every age
+    /// ([`library_file`]).
+    #[allow(clippy::type_complexity)]
     cache: std::sync::Mutex<
-        std::collections::BTreeMap<Option<&'static str>, Option<std::sync::Arc<MinimapFrame>>>,
+        std::collections::BTreeMap<
+            (Option<&'static str>, bool),
+            Option<std::sync::Arc<MinimapFrame>>,
+        >,
     >,
 }
 
@@ -275,6 +300,9 @@ impl FrameArt {
             .and_then(|v| <[_; 2]>::try_from(v).ok());
         let (file, ppem, ascent, height) = banner::CAPTION_FACE;
         let caption_face =
+            crate::selection::PlateFace::load_face(root, file, ppem, ascent, height).ok();
+        let (file, ppem, ascent, height) = market::LABEL_FACE;
+        let label_face =
             crate::selection::PlateFace::load_face(root, file, ppem, ascent, height).ok();
         let rules = std::fs::read_to_string(root.join("Data").join("rules.xml")).ok();
         let categories = |id: &str| -> Vec<String> {
@@ -308,6 +336,7 @@ impl FrameArt {
             face,
             panel_faces,
             caption_face,
+            label_face,
             speeds,
             start_ages,
             slot_art: slots::SlotArt::load(root).ok().map(std::sync::Arc::new),
@@ -318,14 +347,24 @@ impl FrameArt {
 
     /// The window cut from `code`'s atlas (`None`: interface.xml's own).
     pub fn frame(&self, code: Option<&'static str>) -> Option<std::sync::Arc<MinimapFrame>> {
+        self.frame_for(code, true)
+    }
+
+    /// The window cut from `code`'s atlas, with the Library's back of a
+    /// game of every age or not ([`library_file`]).
+    pub fn frame_for(
+        &self,
+        code: Option<&'static str>,
+        every_age: bool,
+    ) -> Option<std::sync::Arc<MinimapFrame>> {
         let mut cache = self.cache.lock().ok()?;
         cache
-            .entry(code)
-            .or_insert_with(|| self.cut(code).ok().map(std::sync::Arc::new))
+            .entry((code, every_age))
+            .or_insert_with(|| self.cut(code, every_age).ok().map(std::sync::Arc::new))
             .clone()
     }
 
-    fn cut(&self, code: Option<&'static str>) -> Result<MinimapFrame, String> {
+    fn cut(&self, code: Option<&'static str>, every_age: bool) -> Result<MinimapFrame, String> {
         let file = code.map_or_else(
             || self.default_civ.clone(),
             |c| format!("art\\iface_{c}_assets.tga"),
@@ -367,6 +406,13 @@ impl FrameArt {
             selected: self.selected.clone(),
             panel_faces: self.panel_faces.clone(),
             caption_face: self.caption_face.clone(),
+            label_face: self.label_face.clone(),
+            library_back: code.and_then(|c| {
+                let file = library_file(c, every_age);
+                let path = rondata::artdata::resolve_art(&self.root, &file)?;
+                let bytes = std::fs::read(path).ok()?;
+                render::tga::decode(&bytes).ok().map(std::sync::Arc::new)
+            }),
         })
     }
 }
@@ -410,10 +456,21 @@ impl MinimapFrame {
             if let (Some(lib), Some(o)) = (&art.library, self.library_origin())
                 && slots.iter().any(library::is_window)
             {
-                library::draw(&mut win, o, art, lib, slots);
+                let back = self
+                    .library_back
+                    .as_deref()
+                    .or_else(|| art.page("TEX_LIBRARY_BACK"));
+                if let Some(back) = back {
+                    library::draw(&mut win, o, art, back, lib, slots);
+                }
             }
             if let Some(m) = &art.market {
                 market::draw(&mut win, &self.slot_spans, art.cells.0, art, m, sales);
+            }
+            // Item 4963: the labels, where the window lays sales (the
+            // tribe bonus 4 or `BUY_SELL` held, food always available).
+            if let (false, Some(face)) = (sales.is_empty(), &self.label_face) {
+                market::labels(&mut win, &self.slot_spans, art.cells.0, face);
             }
         }
         // Item 4943: an empty line writes nothing (`msg.curr_len` 0).
@@ -1218,7 +1275,9 @@ pub fn console_frame(
         let t = sim.tables.tech_tree.tribes.get(p.tribe)?;
         civ_code(t.build_continent, p.ages)
     });
-    art.frame(code).or_else(|| art.frame(None))
+    let setup = &sim.tables.setup;
+    let every_age = setup.starting_age == 0 && setup.ending == 7;
+    art.frame_for(code, every_age).or_else(|| art.frame(None))
 }
 
 #[cfg(test)]

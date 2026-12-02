@@ -65,6 +65,10 @@ pub struct Art {
     /// a category's), its rectangle and its own `tex` on
     /// `TEX_LIBRARY_BACK`.
     pub cats: Vec<Category>,
+    /// `age_overlay0/1` and `cat_overlay0/1` on `TEX_LIBRARY_BACK`
+    /// (item 4964): `setup_buttons@00806d60` writes them into each age's
+    /// and each epoch's `overlay_texs`, `0` enabled and `1` disabled.
+    pub overlays: [[Crop; 2]; 2],
 }
 
 impl Art {
@@ -87,6 +91,15 @@ impl Art {
             let u = |k| attr(t, k).and_then(|v| v.parse::<usize>().ok());
             Some((u("left")?, u("top")?, u("width")?, u("height")?))
         };
+        let named = |name: &str| {
+            tags.iter()
+                .find(|t| t.starts_with("IFACETEX ") && attr(t, "name") == Some(name))
+                .and_then(|t| crop(t))
+        };
+        let overlays = [
+            [named("age_overlay0")?, named("age_overlay1")?],
+            [named("cat_overlay0")?, named("cat_overlay1")?],
+        ];
         let mut cats = Vec::new();
         for (i, t) in tags.iter().enumerate() {
             let row = match attr(t, "name") {
@@ -121,6 +134,7 @@ impl Art {
             back,
             buttons,
             cats,
+            overlays,
         })
     }
 
@@ -262,12 +276,26 @@ pub fn categories(slots: &[Slot]) -> [bool; 5] {
 /// 61 × 39 cell is cut to the button ([`super::selected::clip_scale`],
 /// item 4939): an epoch's 36 × 28 keeps (12, 5) on, an age's 36 × 36
 /// (12, 1). A disabled button's cell is moved (−1, −1), as a slot's is,
-/// and drawn at half colour ([`SlotArt::cut`]). A held or queued
-/// technology's bar and the buttons' overlays are not drawn (4934a).
+/// and drawn at half colour ([`SlotArt::cut`]).
+///
+/// **The overlay is under the picture** (item 4964). Both arms set the
+/// overlay flag, and `setup_buttons` gives each age `age_overlay0/1` and
+/// each epoch `cat_overlay0/1`, drawn at the button's size under
+/// `IFACERENDERTYPE_ALPHA` at the colour `0x80/0xff` (`0x40` disabled),
+/// after the picture in call order. But `IFaceRenderManager::flush_all@0051fbe0`
+/// draws by packet, one per texture: the overlay rides `TEX_LIBRARY_BACK`'s
+/// with the back, and the picture's page is flushed after it. So the
+/// overlay is drawn first, and an opaque picture covers it (run1935:
+/// `RUN1935_OVERLAYS`). A held or queued technology's bar is not drawn
+/// (4964a).
+///
+/// Every `TEX_LIBRARY_BACK` texel is read from `back`, the nation's
+/// (item 4966, [`super::library_file`]).
 pub fn draw(
     win: &mut crate::selection::Texels,
     origin: (i32, i32),
     art: &SlotArt,
+    back: &render::tga::Image,
     lib: &Art,
     slots: &[Slot],
 ) {
@@ -279,7 +307,8 @@ pub fn draw(
         let j = (y as usize * win.w + x as usize) * 4;
         super::left::over(&mut win.rgba[j..j + 4], [s(c[0]), s(c[1]), s(c[2]), c[3]]);
     };
-    if let Some(page) = art.page("TEX_LIBRARY_BACK") {
+    {
+        let page = back;
         let (l, t, w, h) = lib.back;
         for v in 0..h.min(page.height.saturating_sub(t)) {
             for u in 0..w.min(page.width.saturating_sub(l)) {
@@ -328,11 +357,23 @@ pub fn draw(
         let Some((page, crop)) = art.cut(s, Some(size)) else {
             continue;
         };
-        let k = if s.disable & DISABLED == 0 {
-            0xff
-        } else {
-            0x80
-        };
+        let enabled = s.disable & DISABLED == 0;
+        let k = if enabled { 0xff } else { 0x80 };
+        {
+            let page = back;
+            let (l, t, w, h) = lib.overlays[usize::from(s.grid.1 > 0)][usize::from(!enabled)];
+            let ko = if enabled { 0x80 } else { 0x40 };
+            for v in 0..size.1.min(h) {
+                for u in 0..size.0.min(w) {
+                    let (x, y) = (l + u, t + v);
+                    if x < page.width && y < page.height {
+                        let i = (y * page.width + x) * 4;
+                        let c = &page.rgba[i..i + 4];
+                        put(origin.0 + bl + u as i32, origin.1 + bt + v as i32, c, ko);
+                    }
+                }
+            }
+        }
         for v in 0..size.1 {
             for u in 0..size.0 {
                 let c = super::selected::stretched(page, crop, size, (u, v));
@@ -373,6 +414,10 @@ mod tests {
     fn the_window_parses_by_row_and_id() {
         let xml = r#"<IFACELIBRARY name="main" left="0" top="0" width="319" height="168">
     <IFACETEX name="back" texture="TEX_LIBRARY_BACK" left="0" top="0" width="319" height="168"/>
+    <IFACETEX name="age_overlay0" texture="TEX_LIBRARY_BACK" left="476" top="37" width="36" height="36"/>
+    <IFACETEX name="age_overlay1" texture="TEX_LIBRARY_BACK" left="476" top="0" width="36" height="36"/>
+    <IFACETEX name="cat_overlay0" texture="TEX_LIBRARY_BACK" left="439" top="0" width="36" height="28"/>
+    <IFACETEX name="cat_overlay1" texture="TEX_LIBRARY_BACK" left="439" top="29" width="36" height="28"/>
     <BUTTON name="cat" id="1" left="4" top="73" width="34" height="28">
       <PARAMS use_overlay="1"/>
       <IFACETEX name="tex" texture="TEX_LIBRARY_BACK" left="320" top="66" width="34" height="28"/>
@@ -383,6 +428,13 @@ mod tests {
   </IFACELIBRARY>"#;
         let art = Art::parse(xml).expect("the window");
         assert_eq!(art.back, (0, 0, 319, 168));
+        assert_eq!(
+            art.overlays,
+            [
+                [(476, 37, 36, 36), (476, 0, 36, 36)],
+                [(439, 0, 36, 28), (439, 29, 36, 28)]
+            ]
+        );
         assert_eq!(art.cats, vec![(2, (4, 73, 34, 28), (320, 66, 34, 28))]);
         assert_eq!(art.buttons.len(), 2);
         let s = |row, id| slot(row, id, 0x227, 0);
