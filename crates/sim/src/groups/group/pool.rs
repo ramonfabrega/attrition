@@ -893,6 +893,12 @@ impl Sim {
         if !konst {
             self.seat_get_num(seat);
         }
+        // `:22`: an add whose `get_num` reads 0 writes `who` (`+0x4a`), so a
+        // record `Group::clear` zeroed names its player again (item 4988).
+        let (list, st) = self.seat_parts(seat);
+        if list.is_empty() {
+            st.who_zero = false;
+        }
         if !self.units[o].alive() {
             return;
         }

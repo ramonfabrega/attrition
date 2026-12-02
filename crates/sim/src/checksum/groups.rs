@@ -171,10 +171,11 @@ impl Sim {
         let army_no = army
             .filter(|a| !a.group.unlinked)
             .map_or(-1, |a| i64::from(a.army));
-        // `who` (`+0x4a`): `Group::clear` writes 0, `copy_group` and the
-        // first `Group::add` the owner — so an emptied, cleared record
-        // reads 0 until its slot is taken again.
-        let who_byte = if num == 0 && st.unlinked { 0 } else { w as i64 };
+        // `who` (`+0x4a`): `Group::clear` writes 0, `copy_group` and any
+        // `Group::add` onto an empty record the owner — so a cleared record
+        // reads 0 until a member joins it, and a prune that empties it after
+        // reads the owner still (item 4988).
+        let who_byte = if num == 0 && st.who_zero { 0 } else { w as i64 };
         let f = [
             id as i64,
             army_no,

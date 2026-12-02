@@ -534,6 +534,28 @@ the bit is set and the leader is paid, into **wealth**, `(epoch[2] + 1) ·
 level**: `0073979f` loads `LeaderDataEncrypt +0xf0`, and `epoch` opens at
 `+0xe8` (§9, item 573). Nothing is paid the second time.
 
+### 7.4 The plain region against `get_tregion`, crate-wide (item 4974)
+
+§7.1's leg asked the plain region where `Unit::do_trade` asks
+`WorldData::get_tregion@006b52e0` (item 4967). The two differ on one kind of tile only: a `0x100`
+cell whose tile is ocean answers `region2` there and `WData.region` (`+0x4`) here.
+`tools/region_reads.py` lists every plain read in `crates/sim` (`World::tregion`,
+`World::region_of`) beside the original's function and the arm it stands for; the original reads
+the plain region through `get_region@006b5680` (the console alone) or inline,
+`*(short *)(world->wdata + 4 + cell * 0x1c)`, and inlines `get_tregion` once
+(`Group::action_siege_attack_to@0070d830:236`). On the built tree: 84 plain reads, 46 agree,
+38 unread, none differs. Seven differed and ask `tregion_alt` since 4974: `Unit::think_attack`'s
+unit (`:108`; each city's side is plain, `:209`), `Armies::find_local_army` and
+`find_useful_army`'s point, `Unit::think_scout`'s unit (`:113`, two reads), the siege action's
+anchor, and `Unit::do_attack`'s live view (both sides).
+
+**Established by a reading, one; diff-backed, none.** The finders' arm holds in
+`the_army_finders_ask_the_point_s_get_tregion`; the scout's, `think_attack`'s, the siege
+anchor's and `do_attack`'s are the reading alone, no walk reaching a unit on a shore cell's water.
+**Not established**: the 38 cell-keyed reads the lister leaves `?` (no original cited beside
+them); a cell has no tile, so a read by cell can only be the plain one, but a cell taken from a
+unit's point may stand for a `get_tregion` of that point.
+
 ## 8. Coverage
 
 **The Spice multiplier is diff-backed** (item 1189,
@@ -948,6 +970,7 @@ changed.
 
 ### 11.4 What is not established
 
+- **The 38 cell-keyed region reads `tools/region_reads.py` leaves unread** (§7.4; parked 4974a).
 - **The failure arm's `go_to_city`** (§11.1).
 - **`find_nearby_spot`'s sweep angle** in §7.1's no-road arm, which the
   decompiler prints as registers it does not name. Not modelled.

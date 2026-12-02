@@ -17342,9 +17342,10 @@ records' bump back ahead of the walk returns the melee to 1817 / 2184 and fails 
 both held). **The rubric**: unit types **294 → 296 of 302**. `Jet Fighter[MIRAGE]` (296) and `Attack
 Helicopter[HIND]` (312) enter with the melee whole (`census::RUBRIC_UNIT_TYPES_SEEN`). 6 never.
 
-**Not established**: the per-round order inside the ammo walk. Theirs bumps a dead shooter at that round's own
+**Not established**: ~~the per-round order inside the ammo walk. Theirs bumps a dead shooter at that round's own
 step, so a shooter that an earlier round of the same walk kills is bumped by its later rounds on that frame.
-Ours bumps every round before the walk (parked 3873a).
+Ours bumps every round before the walk (parked 3873a).~~ Built by item 4985 (`docs/RECGAME.md` §18.3): the bump
+is each round's own step in `Sim::process_projectiles`.
 
 ### 156.2 Coverage
 
