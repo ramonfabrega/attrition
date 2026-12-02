@@ -1549,6 +1549,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          4994): who=2's Tower 2/2031 stands at (5760, 28800) in the Lumbermill 2/2026's city \
          where ours puts it at (9600, 34944) beside the Senate 2/2025; no word walks it",
     ),
+    (
+        "run1966",
+        2489,
+        "the tenth battery's row 96 with a packet at 2489 (item 4997): the original's world \
+         line parts from ours on two bytes, tile (148, 44)'s BAD_PATH and cell 697's bad, the \
+         Chinese Town's remask; no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1611,7 +1618,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4990: run1961's packet at 2785 named, not held, (163, …, 53).
 // Item 4994: run1965's dead packet at 22560 and run1965b's at 22561 named, not held, (165, …, 55).
 // Item 4992: run1962's packet at 9466 named, not held, (166, …, 56).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (166, 87, 7, 12, 1, 3, 56);
+// Item 4997: run1966's packet at 2489 named, not held, (167, …, 57).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (167, 87, 7, 12, 1, 3, 57);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.

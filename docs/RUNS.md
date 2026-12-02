@@ -44180,6 +44180,27 @@ lines parted by 1377; the world line, parted on 1378, was left out for the disk)
   the other order. Units record 2 (who 1, unit slot 2, type 62, at (28824, 6552)): `order.move` to (28056, 31896) in
   ours and (31128, 3480) in the original, `orders_x`, `orders_y` and `dest_angle` with it.
 
+## run1966 — parity held out, tenth battery, row 96's file to 2,495, a packet at logger frame 2489 (2026-12-02, item 4997, `att-4997`)
+
+`docs/RECGAME.md` §19.6. **What the disk could not answer**: run1954 holds sums only; the world line parts on 2489
+with `Δa` 33 and no fit the solve offers can be told from another (314,273 bytes, past the modulus). The take:
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh
+~/ron-golden/run1966 --recording ~/ron-golden/recordings/item4951-row096-24000.rcx --end-frame 2495
+--allow-early-end --cover cover=1 --log-window 2483 2493 --detail end:MISC --timeout 3600 --stall-seconds 120
+--tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=2489 --tracer-def "RON_STATE_PLAN=\"$P/plan.h\""` (run1948's
+recipe), waited on with `waitrun.sh` in the background. 2489, the parted state itself: the question is which bytes,
+not which call. `df -g ~` read 22 GB free before it.
+- **The run**: pool lane 1, launched 13:07:41 −05:00, exited 13:13:18: **337.0 s**, exit 0, `success`, no page fault,
+  one relaunch (`exit_before_frame_zero` at 16.3 s), `last_frame` 2495, seed 12345, map 14; the recording is
+  run1954's (`a817187a…`).
+- **The packet**: logger frame 2489, trace frame 2488. `frame-snapshot.bin`, 930,095,796 bytes, SHA-256
+  `79b9cba73b67d99899ea211c5fc78f97fd431f4dab3835b4a796c879d96f0591`. `checksum.py --stream` on it: world
+  3104704521, the stream's sums equal the original's on all fifteen lines. Scratch:
+  `~/ron-data/lab-experiments/2026-12-02-item-4997/`.
+- Filed with `filerun.py run1966 heldout10-row096-packet2489`.
+
+**What it holds**: no test reads it; the packet stands for row 96's build at 2489.
+
 
 ## run1965 — parity held out, tenth battery, row 136's file to 22,566, a dead packet at logger frame 22560 (2026-12-02, item 4994, `att-4994`)
 
