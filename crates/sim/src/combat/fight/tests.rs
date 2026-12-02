@@ -6268,13 +6268,11 @@ fn a_dead_building_s_landed_round_holds_its_number() {
     sim.buildings[b].hold_frames = 93;
     for frame in 4950..4950 + 62 {
         sim.process_building(b, frame);
-        sim.hold_frames_tick();
         sim.process_projectiles(frame);
         assert_eq!(sim.buildings[b].hold_frames, 93, "held on {frame}");
     }
     assert_eq!(sim.combat.projectiles.len(), 1, "the arrow lies at 199");
     sim.process_building(b, 5012);
-    sim.hold_frames_tick();
     sim.process_projectiles(5012);
     assert!(sim.combat.projectiles.is_empty(), "closed at 200");
     assert_eq!(sim.buildings[b].hold_frames, 93, "its last bump");
@@ -6617,6 +6615,45 @@ fn a_death_a_round_makes_is_bumped_on_its_own_frame() {
         sim.units[foe].hold_frames,
         Sim::CLOSE_HOLD + 1,
         "held level"
+    );
+}
+
+/// **A shooter an earlier round kills is bumped by its own later rounds on
+/// that frame** (item 4985, `docs/RECGAME.md` §18.3; parked 3873a).
+/// `Ammo::inc_time@0067d380`'s first statement bumps a dead shooter's
+/// `+0x32` at the round's own step, and `Objects::inc_time@0065db70`
+/// walks the pool in slot order: the foe's round in slot 0 steps while
+/// the foe lives, slot 1 kills it, and its round in slot 2 bumps it.
+/// Row 86's `2/24` (run1958, 4781) held its number to 5484 so, and the
+/// Freighter born there took 132. Made to fail with the bump ahead of the
+/// walk (one short) and after it (one over).
+#[test]
+fn a_shooter_an_earlier_round_kills_is_bumped_by_its_later_rounds() {
+    let (mut sim, ty) = at_war();
+    let me = put(&mut sim, 0, ty, Pos::new(0x1000, 0x1000));
+    let (a, b) = (Pos::new(0x1000, 0x1000), Pos::new(0x1400, 0x1000));
+    let foe = put(&mut sim, 1, ty, b);
+    sim.units[foe].health = 1;
+    let its_round = || {
+        let mut p = shot(foe, b, a, 10, 0, 0);
+        p.rolling = false;
+        p
+    };
+    sim.add_ammo(its_round());
+    let mut kill = shot(me, a, b, 1, 0, 0);
+    (kill.target, kill.rolling) = (Some(Obj::Unit(foe)), false);
+    sim.add_ammo(kill);
+    sim.add_ammo(its_round());
+    let slots: Vec<_> = sim.combat.projectiles.iter().map(|p| p.slot).collect();
+    assert_eq!(slots, [0, 1, 2], "the walk's order");
+    sim.process_projectiles(0);
+    assert!(!sim.units[foe].alive(), "slot 1 kills it");
+    // `Object::die`: `nuke_effect + 1 + total − cur` over its live rounds,
+    // slot 2's 31 + 10 − 0 the larger; then slot 2's own bump.
+    assert_eq!(
+        sim.units[foe].hold_frames,
+        Sim::NUKE_SPREAD + 1 + 10 + 1,
+        "slot 2 bumps its dead shooter on the death's own frame, slot 0 did not"
     );
 }
 

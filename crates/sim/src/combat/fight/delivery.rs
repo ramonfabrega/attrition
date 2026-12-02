@@ -2131,7 +2131,7 @@ impl Sim {
     }
 
     /// **Every guy's record** (item 3784, `docs/GOLDEN.md` §149.10): the
-    /// lives [`Self::hold_frames_tick`] counts, one bump a record a frame.
+    /// lives [`Self::death_objs_inc_time`] counts, one bump a record a frame.
     /// A record whose piece the install does not describe lives for good.
     ///
     /// **And each record's piece and animation** (item 4747, `docs/RECGAME.md`
@@ -2355,6 +2355,12 @@ impl Sim {
     /// where `2/2037` (type 113), closed on the same frame, reads 0. So
     /// theirs' who=2 Village placed on 4952 takes 2037, and ours, with
     /// no bump on a building, took 2032.
+    ///
+    /// **The frame runs it inside the walk, one round at a time** (item
+    /// 4985, `docs/RECGAME.md` §18.3): [`Sim::process_projectiles`] bumps
+    /// each round's shooter at its own step. This is that bump alone over
+    /// the whole pool, for a test that holds the bump without the flight.
+    #[cfg(test)]
     pub(crate) fn hold_frames_tick(&mut self) {
         for k in 0..self.combat.projectiles.len() {
             // A crash round bumps its own plane's slot in its step
