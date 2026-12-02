@@ -1252,6 +1252,17 @@ impl Sim {
                 continue;
             }
             let t = crate::combat::Obj::Building(b);
+            let probe = std::env::var("RON_PROBE_5003").is_ok();
+            if probe {
+                let d = vector_dist(pos.x - at.x, pos.y - at.y);
+                let ok = self.valid_target(plane, t);
+                let c = self.compare_target(plane, t, true, false);
+                eprintln!(
+                    "P5003 f{} u{} at{:?} b{} owner{} ty{:?} pos{:?} uid{} valid{} d{} cmp{}",
+                    self.frame, u, at, b, owner, self.buildings[b].ty, pos, self.buildings[b].uid,
+                    ok, d, c
+                );
+            }
             if !self.valid_target(plane, t) {
                 continue;
             }
