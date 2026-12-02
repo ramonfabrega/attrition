@@ -1260,7 +1260,7 @@ impl Sim {
         // The area test: the anchor and the destination must share a
         // region (the sim's stand-in for §9's area id).
         let same =
-            self.world.tregion(self.units[anchor].pos.tile()) == self.world.tregion(to.tile());
+            self.world.tregion_alt(self.units[anchor].pos.tile()) == self.world.tregion(to.tile());
         if !same {
             self.group_action_move_to(g, to, QueuePos::New, true, angle, MoveKind::AttackTo, true);
             return;
