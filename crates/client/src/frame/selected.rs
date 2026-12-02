@@ -1003,6 +1003,10 @@ mod tests {
     <IFACERECT name="stat_long" left="1" top="111" width="105" height="17"/>
     <IFACERECT name="stat_long" left="1" top="128" width="105" height="17"/>
     <IFACERECT name="stat_long" left="1" top="145" width="105" height="17"/>
+    <IFACERECT name="progress_bar" left="139" top="79" width="135" height="9"/>
+    <IFACERECT name="progress_bar_text" left="139" top="26" width="153" height="9"/>
+    <IFACETEX name="progress_bar0" texture="TEX_COMMON" left="308" top="236" width="153" height="9"/>
+    <IFACETEX name="progress_bar1" texture="TEX_COMMON" left="308" top="246" width="153" height="9"/>
     <IFACETEX name="stat_large" texture="TEX_CIV" left="298" top="128" width="87" height="17"/>
     <IFACETEX name="stat_craft" texture="TEX_COMMON" left="478" top="42" width="20" height="20"/>
     <IFACETEX name="stat_armor" texture="TEX_COMMON" left="30" top="105" width="20" height="20"/>
@@ -1025,6 +1029,10 @@ mod tests {
         assert_eq!(l.hitpoints, (30, 60, 92, 73));
         // Item 4975: `text`, 5 in from the window's right.
         assert_eq!(l.text, (139, 125, 289, 158));
+        // Item 4986: the progress line's and bar's rectangles and textures.
+        assert_eq!(l.progress_text, (139, 26, 292, 35));
+        assert_eq!(l.progress_bar, (139, 79, 274, 88));
+        assert_eq!(l.progress_tex, [(308, 236, 153, 9), (308, 246, 153, 9)]);
         assert_eq!(l.object, (33, 22, 93, 57));
         // Item 4952: the skull, at its own rectangle, off `TEX_COMMON`.
         assert_eq!(l.disband, ((101, 55, 122, 77), (370, 136, 21, 22)));
