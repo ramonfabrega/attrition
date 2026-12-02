@@ -2798,59 +2798,6 @@ pub(crate) mod tests {
         );
     }
 
-    /// PROBE 5001: row 96's round on 3604, ours.
-    #[test]
-    fn probe_5001_row_96_round() {
-        if std::env::var("RON_PROBE_5001").is_err() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(&TENTH, 4) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 96's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
-        let rules = inst.rules().expect("rules");
-        let tribes = inst.tribe_defs(&rules).expect("tribes");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame < 3606 {
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
-            crate::diff::harness::debug_ammo(&built, built.sim.frame);
-            if (3602..=3605).contains(&built.sim.frame) {
-                let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
-                let ammo = lines[3].as_ref().expect("ammo");
-                for r in &ammo.ranges {
-                    eprintln!(
-                        "PROBE state {} ammo record {} {} {:?}",
-                        built.sim.frame,
-                        r.record,
-                        r.field,
-                        crate::checksum::fields::range_fields("ammo", r.field, &r.bytes)
-                    );
-                }
-                for p in &built.sim.combat.projectiles {
-                    if let sim::combat::Obj::Unit(u) = p.shooter {
-                        let un = &built.sim.units[u];
-                        eprintln!(
-                            "PROBE shooter {}/{} ty {:?} TI {:?} pos {:?}",
-                            un.owner,
-                            un.index,
-                            un.ty,
-                            un.ty.map(|t| built.sim.tables.unit_types[t].type_index),
-                            un.pos
-                        );
-                    }
-                }
-            }
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-    }
-
     /// The tenth battery's line, from its table alone (item 4951).
     #[test]
     fn the_tenth_held_out_line_reads_as_pinned() {
