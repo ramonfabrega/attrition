@@ -3408,5 +3408,35 @@ landing on this row writes under this heading.
 
 ## 19.2 Rows 56 to 156, as found
 
-Item 4971; DECISIONS 170 §4. Reserved for the six takes (run1952 to run1957), each row's score as found, and the
-tenth's line read three ways. A row the six leave open takes the next heading, §19.3 on, at its minting.
+Item 4971; DECISIONS 170 §4. The six takes are run1952 to run1957, each made by
+`~/Library/Caches/attrition/gates/item-4951/chain.sh` (pool lane 1, `--end-frame 24000 --allow-early-end`), each
+pinned as found in `SCORES_TENTH` from `the_tenth_held_out_games_score_as_pinned`'s print. A row the six leave open
+takes the next heading, §19.3 on, at its minting.
+
+**The original ends a later-age game itself.** A take that stops before 24,000 is the game's own end, not a short
+take: each gamelog closes on `Creating Report … GameInfo closing` on the game's last frame, before the scripted
+`24000 !quit`, as row 36's run1951 did on 6644. Run1953 had no page-fault relaunch and ends the same way. The hook's
+sets span `-1..last−1` whole, so each such row is pinned with `last: Some(N)`. Why the original ends these games
+(a victory condition, the age's end) is not read here.
+
+| row | run | start age | states | lines whole | first parting | solve on the first parting |
+|---|---|---|---|---|---|---|
+| 56 | run1952 | 2 | 6,876, to 6,875 | 9 | ammo 4368; units, leaders 4679 | ammo: no fit (1,717 bytes; a new record 10) |
+| 76 | run1953 | 3 | 4,340, to 4,339 | 11 | leaders 3971, that state alone | leaders: one byte, record 1, `who..ally_mask[2024]` 2 → 3 |
+
+**Row 56** (run1952, 15 minutes, one page-fault relaunch at 4.6 s): ammo parts first on 4368 (6,603 of 6,876
+agree) and units and leaders on 4679 (5,321 and 6,246). The ammo solve (`tools/adler_solve.py … ammo 4368`) fits
+nothing: the line is 1,717 bytes against 1,616 the state before, `Δa` 506, and ours adds ammo record 10 on that
+state; no one-byte, two-byte, drop or revert fit. The units solve on 4679 (173,192 bytes, above the modulus) fits
+one byte, record 21's `myhits..launch_frames[8]` 255 → 206, 311 states after ammo parted. The row holds no ranges;
+its opening is a ranges take on ammo (DECISIONS 170 §2).
+
+**Row 76** (run1953, 10 minutes): eleven lines whole on every state, and leaders whole on every state but 3971,
+agreeing again from 3972. The solve on 3971 (87,683 bytes, `Δa` 1, `Δb` 56514) fits one byte: leader record 1 (the
+computer `who` 1), `who..ally_mask[2024]`, ours 2 against theirs 3, beside sixteen two-byte fits in the same range.
+The line is longer than the modulus, so the one-byte fit is the solve's own answer; the field behind byte 2024 is not
+named here.
+
+**The line, as it stands** (rows 16 to 76 taken, 96 to 156 open): 1 of 4 whole at its last state
+(`HELD_OUT_TENTH_LINE` (1, 4)); inside the first 6,001 and the first 12,001 states 2 of 4 (rows 16 and 36); by start
+age, first-age 0 of 1 and later-age 1 of 3, the kinded batteries' `AS_FOUND_BY_START_AGE` (5, 10), (1, 10).
