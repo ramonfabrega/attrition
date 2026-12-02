@@ -371,10 +371,23 @@ impl Sim {
         while i < self.combat.projectiles.len() {
             self.combat.projectiles[i].cur_time += 1;
             let p = self.combat.projectiles[i];
+            // **`Ammo::inc_time@0067d380`'s first statement, at the round's
+            // own step** (item 4985, `docs/RECGAME.md` §18.3; parked
+            // 3873a): `incw 0x32` on `objects[+0x3c][+0x40]` when its
+            // `flags & 1` is clear, before the `flags & 2` test. The walk
+            // is the pool in slot order (`Objects::inc_time@0065db70`), so a
+            // shooter an earlier round of this walk killed is bumped by its
+            // own later rounds on that frame. Row 86's Freighter birth on
+            // 5483: who=2's `2/24`, killed on 4781 by an earlier round of
+            // the walk with its own in slot 11, held its number one frame longer in
+            // theirs, and the boat took 132. A crash round bumps in its arm.
+            if p.crash.is_none() {
+                self.bump_dead_shooter(p.shooter);
+            }
             // **A spent arrow** (item 3679, `docs/COMBAT.md` §46.7):
             // `inc_time`'s `flags & 2` clear arm returns until `cur_time`
             // reaches 200, and then closes it. Its dead shooter's bump is
-            // [`Sim::hold_frames_tick`]'s, as for any round.
+            // the one above, as for any round.
             if p.spent {
                 if p.cur_time >= SPENT_LIFE {
                     self.close_ammo(i);
@@ -384,9 +397,9 @@ impl Sim {
                 continue;
             }
             if p.crash.is_some() {
-                // `inc_time`'s first statement, here rather than in
-                // [`Sim::hold_frames_tick`]: a crash is laid inside this walk,
-                // and the frame it is laid on bumps its plane's slot too.
+                // `inc_time`'s first statement, in the crash arm: a crash is
+                // laid inside this walk, and the frame it is laid on bumps
+                // its plane's slot too.
                 self.bump_dead_shooter(p.shooter);
                 if p.in_flight() {
                     if !self.crash_comes_down(i) {

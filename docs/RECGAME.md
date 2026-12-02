@@ -3361,6 +3361,25 @@ leaders and ammo on 5525, groups on 5526. Ours no longer ends the game early (11
 of the order, `change_target`'s comparison among them, still read the copy. The ten batteries' score tests ran on
 the built tree, and no other row printed drift.
 
+**Row 86 from 5484: a dead shooter's later rounds hold its number** (item 4985; the story is its journal). On tick
+5483 the Artillery `2/158` (TI 269) makes a Freighter (TI 322), and ours seats it in who=2's number 24, theirs in 132.
+24's last occupant, TI 137 (uid 46), dies on 4781 inside the ammo walk, killed by an earlier round while its own round
+(slot 11) is still to step. `Ammo::inc_time@0067d380` bumps a dead shooter's `+0x32` as its first statement, at each
+round's own step, and `Objects::inc_time@0065db70` walks the pool in slot order. So slot 11 bumps it on 4781, and the
+number is held one frame past ours' 5483. Ours bumped every round ahead of the walk (`docs/GOLDEN.md` §156.1, parked
+3873a). Built: `Sim::process_projectiles` bumps each non-crash round's dead shooter at its step, and `Sim::tick` no
+longer calls `hold_frames_tick` (a test helper now). Test:
+`fight::tests::a_shooter_an_earlier_round_kills_is_bumped_by_its_later_rounds`. Two mutations held: the bump dropped,
+and the bump ahead of the walk.
+
+| row 86, 5484 | field | ours before | theirs (run1958) | ours now |
+|---|---|---|---|---|
+| units `2/158` (TI 269) | `inside_up` (the Freighter's `o`) | 24 | 132 | 132 |
+| units record 24 | `o`, `type` | 24, 322 | 25, 287 | 25, 287 |
+
+`print_ranges … 5482 5486` reads 0 ranges. Row 86 now parts on **8965** (groups record 132's `who`, ours 0, theirs
+2), then on 9467 (units, guys, ammo). No other row printed drift.
+
 ## 18.5 The kinds measure
 
 Item 4950; DECISIONS 168 §4, 169 §6; parked 4886a. `diff::held_out::tests::the_kinds_that_take_effect_on_each_row`

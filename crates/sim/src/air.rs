@@ -3080,7 +3080,7 @@ impl Sim {
     /// **The falling round is laid** (item 2609, `docs/AI.md` §228): its
     /// `who`/`o` are the plane's, so it holds the dead plane's object
     /// number for its whole fall ([`Sim::hold_dead_slot`],
-    /// [`Sim::hold_frames_tick`]), and it takes a slot in the ammo pool.
+    /// [`Sim::process_projectiles`]), and it takes a slot in the ammo pool.
     /// [`Sim::crash_round`] is `init_crash` itself.
     ///
     /// **It strikes where it comes down** (item 2677, `docs/AI.md` §230):
