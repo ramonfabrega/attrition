@@ -44202,6 +44202,26 @@ not which call. `df -g ~` read 22 GB free before it.
 **What it holds**: no test reads it; the packet stands for row 96's build at 2489.
 
 
+## run1968 — parity held out, tenth battery, row 96's file to 3,610, a packet at logger frame 3604 (2026-12-02, item 5001, `att-5001`)
+
+`docs/RECGAME.md` §19.6. **What the disk could not answer**: run1954 holds sums only. The ammo line parts on 3604
+in its one record (101 bytes), and the solve's fourteen two-byte fits cannot be told apart. The take: run1966's line
+with `--end-frame 3610 --log-window 3598 3608 --tracer-def RON_STATE_FRAME=3604 --tracer-def FS_MS=30000u`, and
+`P=~/ron-data/lab-experiments/2026-09-23-item-597/plan`. It was waited on with `waitrun.sh` in the background. 3604
+is the parted state itself, so the question is which bytes. `df -g ~` read 35 GB free before the take.
+- **The run**: pool lane 1, launched 16:15:16 −05:00, exited 16:23:54: **517.6 s**, exit 0, `success`, no page
+  fault, no relaunch, `last_frame` 3610, seed 12345, map 14. The recording is run1954's (`a817187a…`).
+- **The packet**: logger frame 3604. `frame-snapshot.bin`, 922,165,992 bytes, SHA-256
+  `c148c1ced69ec82e02bd34990b0c46b89277d9fe7943935ecd510f7f00e2edef`. `checksum.py --stream --values` on it: the
+  stream's sums equal the original's on all fifteen lines, ammo 2096040919. Scratch:
+  `~/ron-data/lab-experiments/2026-12-02-item-5001/` (`run1968/`, `sweeps-run1968/`).
+- Filed with `filerun.py run1968 heldout10-row096-packet3604`.
+
+**What it holds**: piece 254's ten launch keys swept at 361 headings (`sweep_keys.py`), which
+`the_tenth_s_bomber_keys_agree_at_every_heading` reads through `$RON_BAY_SWEEPS_5001`. Ammo record 0 on 3604 is
+`docs/RECGAME.md` §19.6's value diff.
+
+
 ## run1965 — parity held out, tenth battery, row 136's file to 22,566, a dead packet at logger frame 22560 (2026-12-02, item 4994, `att-4994`)
 
 `docs/RECGAME.md` §19.7 (the leaf is `docs/journal/2026-12-02-item-4994.md`). **What the disk could not answer**:
