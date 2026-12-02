@@ -12861,6 +12861,47 @@ fn a_fort_is_placed_where_the_danger_is() {
     assert!(moved, "the danger a cell carries draws the Fort to it");
 }
 
+/// **A runner-up claim of −2 is a foreign one to a Fort** (item 4987,
+/// `docs/RECGAME.md` §17.4). The Fort arm halves a cell whose `+0x10` byte
+/// is the leader's own or −1 and asks `LeaderData::is_ally` otherwise
+/// (`006e2177`–`006e21a7`); `is_ally(−2)` reads `diplos[−2]`, which is
+/// `chat_status[6]`, never 2, so −2 takes the `× 8`. Run1959's packet on
+/// row 98: who=1's Redoubt scores (18, 12) at 560168 = (7000 − 1) × 8 × 10 +
+/// 248, where ours halved it to 35238 and kept (16, 8).
+///
+/// Made to fail with [`Owner::Ambiguous`] halved again: the claim draws
+/// nothing and the Fort stands where it did.
+#[test]
+fn a_fort_counts_a_minus_two_runner_up_as_a_foreign_claim() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (b0, c0) = city_at(&mut sim, &t, 0, 8, 8);
+    let place = |sim: &mut Sim| {
+        assert!(sim.produce_building(0, t.fort, b0, Some(c0), false));
+        let g = sim
+            .buildings
+            .iter()
+            .position(|b| b.alive && b.ty == Some(t.fort))
+            .expect("a Fort");
+        sim.buildings[g].pos.cell()
+    };
+    let plain = place(&mut sim.clone());
+    let mut drawn = 0;
+    for &(dx, dy) in &[(2, 2), (3, 0), (0, 3), (4, 4), (-2, 2), (2, -2)] {
+        let at = Cell::new(plain.x + dx, plain.y + dy);
+        let first = sim.world.owner(at);
+        let mut unowned = sim.clone();
+        unowned.world.set_owner(at, first, Owner::None);
+        assert_eq!(place(&mut unowned), plain, "an unclaimed runner-up halves");
+        let mut amb = sim.clone();
+        amb.world.set_owner(at, first, Owner::Ambiguous);
+        if place(&mut amb) == at {
+            drawn += 1;
+        }
+    }
+    assert!(drawn > 0, "a −2 runner-up draws the Fort to its cell");
+}
+
 /// **The city alarm: a light hit raids, a heavy one attacks, and the
 /// capital keeps its own clock** (item 2235, `docs/GOLDEN.md` §81;
 /// `Object::do_damage@0064a480`'s building branch, [`Sim::city_alarm`]).
