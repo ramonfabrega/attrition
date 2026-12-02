@@ -2739,6 +2739,65 @@ pub(crate) mod tests {
         );
     }
 
+    /// **A city's upgrade to the Town re-masks its footprint** (item 5000,
+    /// `docs/RECGAME.md` §19.6). Row 96's who=1 city `1/2012` on tile
+    /// (152, 48) is a Village on 2488 and a Town on 2489, and no leader of
+    /// the row is Chinese: the event is `City::check_upgrade@00738b20`, not
+    /// `Build::activate`'s Chinese arm. Its `Wall::mask_me(1, REGEN_NONE)`
+    /// re-runs the footprint's `set_blocked_at`, which re-sets `BAD_PATH`
+    /// on a re-blocked tile's neighbours. run1966's packet on 2489: tile
+    /// (148, 44)'s mask `0x6107`, cell 697's `bad` 16; ours before the
+    /// build `0x4107` and 15.
+    #[test]
+    fn row_96_s_town_upgrade_remasks_its_footprint() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&TENTH, 4) else {
+            eprintln!("skipping: row 96's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 96's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 2488 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let ident =
+            |sim: &sim::Sim, b: usize| sim.buildings[b].ty.map(|t| sim.tables.build_types[t].ident);
+        let b = built
+            .sim
+            .building_by_o(1, 2012)
+            .expect("1/2012 stands on 2488");
+        let t = built.sim.buildings[b].pos.tile();
+        assert_eq!((t.x, t.y), (152, 48), "1/2012 is the city on (152, 48)");
+        assert!(built.sim.building_is_city(b));
+        assert!(
+            (0..3).all(|w| !built.sim.cities.nation[w].chinese),
+            "no leader of row 96 is Chinese"
+        );
+        assert_eq!(
+            ident(&built.sim, b),
+            Some(sim::cities::build::Ident::Village)
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        assert_eq!(
+            ident(&built.sim, b),
+            Some(sim::cities::build::Ident::Town),
+            "1/2012 upgrades on tick 2488"
+        );
+        let mask = built.sim.world.tile_mask(sim::Pos::new(148, 44));
+        let bad = built.sim.world.cell_data(sim::Cell::new(37, 11)).bad;
+        assert_eq!(
+            (mask, bad),
+            (0x6107, 16),
+            "tile (148, 44)'s mask and cell 697's bad on 2489, theirs' (run1966)"
+        );
+    }
+
     /// The tenth battery's line, from its table alone (item 4951).
     #[test]
     fn the_tenth_held_out_line_reads_as_pinned() {
@@ -24874,10 +24933,14 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
         // the pass of 2026-12-02, the drift re-pinned (DECISIONS 160 §3): on
         // the tranche's rules ammo agrees on 7,232 -> 7,289 states, deaths
         // 10,179 -> 10,158 and items 17,208 -> 16,140; no first parting moved.
+        // Item 5000: `City::check_upgrade`'s `Wall::mask_me(1, REGEN_NONE)`
+        // re-masks 1/2012's Town footprint on 2488 (tile (148, 44) `0x4107`
+        // -> `0x6107`, cell 697's `bad` 15 -> 16, run1966): world 2,489 ->
+        // 5,345; the first parting 2489 (world) -> 3604 (ammo).
         moved: Some(Score {
             states: 24001,
             agreed: [
-                5344, 5346, 24001, 7289, 10158, 5344, 5345, 5351, 5383, 16140, 6385, 2489,
+                5344, 5346, 24001, 7289, 10158, 5344, 5345, 5351, 5383, 16140, 6385, 5345,
             ],
             first: &[
                 ("units", (5344, Some(1141016586), 2690165639)),
@@ -24890,7 +24953,7 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
                 ("cities", (5383, Some(3087683788), 2938392777)),
                 ("items", (6722, Some(1993282617), 1975981109)),
                 ("goods", (5955, Some(6526288), 93033812)),
-                ("world", (2489, Some(837158888), 3104704521)),
+                ("world", (5345, Some(2364912710), 91796750)),
             ],
             over: None,
         }),

@@ -122,7 +122,8 @@ pub trait CheckUpgradeView {
     fn upgrades_to(&mut self) -> usize;
     /// The building's `set_type` (slot `+0x80`, keeping its damage).
     fn set_type(&mut self, next: usize);
-    /// `Wall::mask_me(1)` on the building.
+    /// `Wall::mask_me(1, REGEN_NONE)` on the building: its footprint
+    /// re-masked under the new type, and its city's circle.
     fn mask_city(&mut self);
     /// `leader_flags |= 0x8000000`.
     fn flag_wall_stats(&mut self);
@@ -366,8 +367,17 @@ impl CheckUpgradeView for SimUpgrade<'_> {
         let b = self.sim.cities.cities[self.c].building;
         self.sim.set_type(b, next);
     }
+    /// **`Wall::mask_me(1, REGEN_NONE)`, the whole of it** (item 5000,
+    /// `docs/RECGAME.md` §19.6): `City::check_upgrade@00738b20:58`–`:65`
+    /// hands the re-typed building to `BuildType::mask_me@006312a0`, whose
+    /// footprint walk re-runs `set_blocked_at` on the new type's template
+    /// before `mask_city` lays the larger circle; `REGEN_NONE` returns
+    /// ahead of `place_roads`. The re-block re-sets each blocked tile's
+    /// neighbours' `BAD_PATH`, so a tile the placement's walk left without
+    /// the bit takes it back (row 96's tile (148, 44) on 2489, run1966).
     fn mask_city(&mut self) {
-        self.sim.mask_city(self.c, true);
+        let b = self.sim.cities.cities[self.c].building;
+        self.sim.mask_building(b, true);
     }
     fn flag_wall_stats(&mut self) {
         // The Senate bonus and the new hits arrive through `calc_wall_stats`
