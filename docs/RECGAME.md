@@ -3359,8 +3359,25 @@ and the bump ahead of the walk.
 | units `2/158` (TI 269) | `inside_up` (the Freighter's `o`) | 24 | 132 | 132 |
 | units record 24 | `o`, `type` | 24, 322 | 25, 287 | 25, 287 |
 
-`print_ranges … 5482 5486` reads 0 ranges. Row 86 now parts on **8965** (groups record 132's `who`, ours 0, theirs
-2), then on 9467 (units, guys, ammo). No other row printed drift.
+`print_ranges … 5482 5486` reads 0 ranges. Row 86 then parted on **8965** (groups).
+
+**Row 86 on 8965: a cleared group record a member joins names its player** (item 4988; run1958). Record 132 is who=2's
+pool slot 4, a pushed group (`army` −1). On 8936 both sides empty it of `2/184` through `Group::kill`, whose
+`Group::clear(-1)@00713e80` writes `who` (`+0x4a`) 0, and seat `2/182` through the record's own `Group::add@00714350`.
+`add` writes `who` whenever its opening `get_num` reads 0 (`:22`, again at `:69`), so the record names who=2 again
+with `stamp` 8936. On 8964 `2/182` is pruned, and `Group::normalize` writes no `who`: theirs prints `num` 0, `role`
+0, `who` 2. Ours' groups line read `who` 0 off `GroupState::unlinked`, the `army` −1 link, which an `add` leaves. Built:
+`GroupState::who_zero`, set by `clear` and `emptied`, unset by `copied` and by `seat_add` on an empty record, and read
+by the groups line. Test: `groups::group::tests::a_cleared_record_a_member_joins_keeps_its_player_when_pruned_empty`;
+the mutation that drops `seat_add`'s write held.
+
+| row 86, 8965 | field | ours before | theirs (run1958) | ours now |
+|---|---|---|---|---|
+| groups record 132 (who=2, slot 4) | `who` | 0 | 2 | 2 |
+
+`print_ranges … 8963 8967` reads 0 ranges. Row 86 now parts on **9467** (units, guys, ammo, groups; 88 ranges):
+units record 88 (who=1, slot 753, type 281, at (16878, 14286)) holds `path.length` 0 and one order in ours, a
+25-step path and more orders in theirs. Not read here.
 
 ## 18.5 The kinds measure
 
