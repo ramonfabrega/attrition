@@ -1933,8 +1933,10 @@ pub(crate) fn recon4300_2() -> Option<(String, String)> {
 /// draws to theirs' 31 at index 10 (ours `Unit::move_step+0x823`, theirs
 /// `Guy::move+0x19f`); not read. **5110** (+309, item 4766): a rival's
 /// running wonder clock counts one builder more at a computer's wonder
-/// site (`docs/AI.md` §69.7); not read past.
-pub(crate) const RECON4300_2_WORD: i64 = 5110;
+/// site (`docs/AI.md` §69.7); not read past. **5230** (+120, item 4992): a
+/// grouped move order follows the Form's leader, `list[form+0x34]`, not
+/// `find_leader`'s (`docs/RECGAME.md` §18.3); not read past.
+pub(crate) const RECON4300_2_WORD: i64 = 5230;
 
 /// A recon of run1575's lobby, walked from run1482's start re-read at style
 /// 0 and at `difficulty`, with `script` staged and no window command (item

@@ -24305,23 +24305,15 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         // (`Group::add@00714350:22`): who=2's record 132, emptied of `2/184` and taking `2/182`
         // on 8936, keeps `who` 2 when `2/182`'s prune empties it on 8964; groups agreeing
         // 9,382 -> 9,467; first parting 8965 -> 9467 (units, guys, ammo, groups).
+        // Item 4992: a grouped move order's `oxx` is the Form's leader, `list[form+0x34]`
+        // (`705f04`-`705f0e`), not `find_leader`'s: group 83's move onto water sizes 1/88, 1/107
+        // and 1/145 as the barge, so 1/88 leads where `find_leader` answers the Light Tank 1/145;
+        // 1/88 takes `GROUP_ATTACK_TO` and its 25-node path, 1/145 is ungrouped; whole to
+        // 11,173, every line, first parting 9467 -> none.
         moved: Some(Score {
             states: 11173,
-            agreed: [
-                9467, 9511, 11173, 9469, 9504, 9467, 9467, 9511, 9544, 11173, 11145, 9470,
-            ],
-            first: &[
-                ("units", (9467, Some(4235454361), 2962351046)),
-                ("builds", (9499, Some(1252563821), 1551670124)),
-                ("ammo", (9467, Some(1369973427), 1841177287)),
-                ("deaths", (9504, Some(1089883818), 1675775684)),
-                ("groups", (9467, Some(2445572230), 3726931900)),
-                ("guys", (9467, Some(1528396998), 2839772586)),
-                ("leaders", (9484, Some(1889896258), 3019212612)),
-                ("cities", (9519, Some(297107926), 2070970729)),
-                ("goods", (11145, Some(243004160), 303559426)),
-                ("world", (9470, Some(1895657303), 3598544447)),
-            ],
+            agreed: [11173; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -24421,9 +24413,11 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
 /// (+1), row 66 whole to the original's end 5,081 (the crew arm seats a
 /// trackless crew figure with `last` on its point). Item 4967: 6 -> 7 (+1),
 /// row 26 whole to the original's end 3,884 (a caravan leg's region test is
-/// `get_tregion`'s, the coastal arm included).
+/// `get_tregion`'s, the coastal arm included). Item 4992: 7 -> 8 (+1), row 86
+/// whole to the original's end 11,173 (a grouped move order follows the Form's
+/// leader).
 #[cfg(test)]
-pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (7, 8);
+pub(crate) const HELD_OUT_NINTH_LINE: (usize, usize) = (8, 8);
 
 /// **The ninth's runs** (item 4932), row for row with [`HELD_OUT_NINTH`]:
 /// row 6 is run1925 (item 4923), rows 26 to 146 run1937 to run1943.
