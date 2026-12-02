@@ -24811,7 +24811,16 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 4995: the Brig's three launch keys (piece 281, start 4) take
+        // the 42 rounds `launch::fallback` sent from the figure's square;
+        // on 4368 ammo record 10 leaves (12034, 23521) at `sz` -2, theirs',
+        // where ours left (12024, 23544) at 0. Whole to the original's end.
+        moved: Some(Score {
+            states: 6876,
+            agreed: [6876; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1953
     // row 76, as found 2026-12-02: 11 lines whole; leaders 4,339 of 4,340, first 3971; first
@@ -25012,9 +25021,11 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
 /// (1, 7); row 156 (run1957) parts on 1375, units and leaders, to the
 /// original's end 12,667: (1, 7) -> (1, 8). Item 4973: `Unit::work`'s
 /// `0x100` clear makes rows 16 and 116 whole to 24,000 and moves row 136's
-/// first parting 12001 -> 22561: (1, 8) -> (3, 8).
+/// first parting 12001 -> 22561: (1, 8) -> (3, 8). Item 4995: the Brig's
+/// launch keys make row 56 whole to the original's end 6,875: (3, 8) ->
+/// (4, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (3, 8);
+pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (4, 8);
 
 /// The tenth battery (item 4951; DECISIONS 169 §4): the ninth's recipe on
 /// rows 16, 36, …, 156, to 24,000 frames, nothing else changed.
