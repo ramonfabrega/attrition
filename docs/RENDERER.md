@@ -8382,15 +8382,13 @@ unit's `object` picture by `tex_clip` (4939).
   original the tribe's `get_graft(0x1b3)`; a written profile is unread.
 - Under `prefs & 2`, `bar_slots` does not lay the gathers, `DISBAND` or
   `STANCE` as cells.
-- Whether the fog's transition (`inc_fog_time`) differs on the window's
-  first frames. The row is drawn once, on a settled sight.
-- What `do_gather`'s `param_1 != 0` arm is (item 4845): it picks the
-  spot at once at the mouse's stroke. A cell's press is taken as 0.
-- Whether a press on the bar's art outside a laid cell reaches the world
-  in the original (item 4845). Ours still does (4845a).
+- `inc_fog_time` on the window's first frames (drawn on a settled sight).
+- `do_gather`'s `param_1 != 0` arm, the spot at the stroke (4845); a cell's is 0.
+- Whether a press off a laid cell reaches the world (4845, 4845a).
 - The clock's ranked, cannon and modal arms (4943a).
 - ~~`setup_selected`'s loops for an add at x < 0 (4945a).~~ Item 4960.
-- ~~A Market's "Sell:", "Buy:"~~ (4963), ~~presses~~ (4970); 4963a, 4961b, 4963b.
+- ~~A Market's "Sell:", "Buy:"~~ (4963), ~~presses~~ (4970), ~~note~~ (4975,
+  `draw_build_text@0081f0c0`); 4963a, 4961b, 4963b, 4975a, 4975b.
 - What refuses the console's `select 1` (4887a, 4903a). Keys select
   (run1935, run1936). A unit's panel (run1913) is not counted.
 - ~~A Library's window~~ (4934); ~~a group's offset~~ (4936), not
