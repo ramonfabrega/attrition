@@ -24178,7 +24178,9 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         // parting 4965 -> 5467 (units), items whole; ours ends the game on 11159.
         moved: Some(Score {
             states: 11173,
-            agreed: [5467, 5491, 11173, 5479, 5488, 5473, 5468, 5478, 5502, 11173, 5707, 5471],
+            agreed: [
+                5467, 5491, 11173, 5479, 5488, 5473, 5468, 5478, 5502, 11173, 5707, 5471,
+            ],
             first: &[
                 ("units", (5467, Some(1617491672), 1736438412)),
                 ("builds", (5485, Some(932932668), 1252158524)),

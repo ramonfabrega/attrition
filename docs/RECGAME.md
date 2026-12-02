@@ -3272,6 +3272,25 @@ rule ours lacked.** Built: `Sim::form_size_type` in `crates/sim/src/groups/form.
 record 2044, `near_o` ours 144, theirs 14. Units part on 4971, groups and world on 4985. The cargo arm rests on the
 reading alone; no row reached it before its first parting.
 
+**Row 86 on 4965: a submarine is no land asker's target** (item 4976; run1958). Record 2044 is who=1's Stockade
+`1/2044` (type 441, land) at (14208, 18048). Its search runs on its 32-frame phase, frame 4964 (2044 + 4964 ≡ 0). On
+4963 and 4964 both sides hold `near_o` 14, The Comrade `2/14` (TI 356), at `attack_dist` 3295. On 4964 the Submarine
+`2/144` (TI 338, sea) stands at (16338, 20246), at 2868, and the units line agrees on both its records. Ours took it as
+the nearest; theirs kept 14. **Theirs acted on a rule ours lacked**: `ObjectData::valid_target_const@006472c0`, at
+`647450`–`647488` in the listing, refuses a domain-1 target that is a unit (vslot `+0x18`) whose type's `unit_flags`
+(`+0x2b4`) carries `0x100000` when the asker's own type's `domain` (`ObjectTypeData +0x218`, `edi +0x18 +0x218`) is 0.
+A Build's type is a `BuildTypeData`, so the read covers a building asker as it does a unit. Ours carried the arm only
+in the swept model (`valid_target_const_steps`, item 3272). `Sim::valid_target` named it a SEAM, and the SEAM is now
+the built arm. The value diff on 4965:
+
+| row 86, 4965 | field | ours before | theirs (run1958) | ours now |
+|---|---|---|---|---|
+| builds `1/2044` (type 441) | `near_o`, `near_who` | 144, 2 | 14, 2 | 14, 2 |
+
+`print_ranges … 4960 5000` reads 0 ranges on the built tree. Row 86 now parts on **5467** (units). Builds part on 5485,
+guys on 5468, ammo on 5470, groups and world on 5471. Items are whole to the end. Ours ends the game on 11159; the
+original ends it on 11172.
+
 ## 18.5 The kinds measure
 
 Item 4950; DECISIONS 168 §4, 169 §6; parked 4886a. `diff::held_out::tests::the_kinds_that_take_effect_on_each_row`
