@@ -193,6 +193,9 @@ pub struct MinimapFrame {
     /// Item 4963: a Market's labels' face ([`market::LABEL_FACE`]),
     /// `None` where the install has it not.
     pub label_face: Option<crate::selection::PlateFace>,
+    /// Item 4975: the panel's note face ([`selected::NOTE_FACE`]), `None`
+    /// where the install has it not.
+    pub note_face: Option<crate::selection::PlateFace>,
     /// Item 4966: the nation's `TEX_LIBRARY_BACK` ([`library_file`]),
     /// `None` for interface.xml's own (the slots' art's page).
     pub library_back: Option<std::sync::Arc<render::tga::Image>>,
@@ -255,6 +258,7 @@ pub struct FrameArt {
     panel_faces: Option<[crate::selection::PlateFace; 2]>,
     caption_face: Option<crate::selection::PlateFace>,
     label_face: Option<crate::selection::PlateFace>,
+    note_face: Option<crate::selection::PlateFace>,
     pub speeds: Vec<String>,
     /// Item 4745: `rules.xml`'s `startingtechs`, whose first is the
     /// caption's age with no age type.
@@ -304,6 +308,9 @@ impl FrameArt {
         let (file, ppem, ascent, height) = market::LABEL_FACE;
         let label_face =
             crate::selection::PlateFace::load_face(root, file, ppem, ascent, height).ok();
+        let (file, ppem, ascent, height) = selected::NOTE_FACE;
+        let note_face =
+            crate::selection::PlateFace::load_face(root, file, ppem, ascent, height).ok();
         let rules = std::fs::read_to_string(root.join("Data").join("rules.xml")).ok();
         let categories = |id: &str| -> Vec<String> {
             rules
@@ -337,6 +344,7 @@ impl FrameArt {
             panel_faces,
             caption_face,
             label_face,
+            note_face,
             speeds,
             start_ages,
             slot_art: slots::SlotArt::load(root).ok().map(std::sync::Arc::new),
@@ -407,6 +415,7 @@ impl FrameArt {
             panel_faces: self.panel_faces.clone(),
             caption_face: self.caption_face.clone(),
             label_face: self.label_face.clone(),
+            note_face: self.note_face.clone(),
             library_back: code.and_then(|c| {
                 let file = library_file(c, every_age);
                 let path = rondata::artdata::resolve_art(&self.root, &file)?;
@@ -732,6 +741,10 @@ impl MinimapFrame {
                     left::write_cent(&mut t, plain, local(moved(l.hitpoints)), h, false);
                 }
             }
+            // Item 4975: `draw_build_text`'s note, in `text`.
+            if let (Some(face), Some(note)) = (&self.note_face, &p.note) {
+                selected::write_note(&mut t, face, local(moved(l.text)), note);
+            }
         }
         Some((t, c))
     }
@@ -854,6 +867,45 @@ pub fn bar_cells(
         .collect()
 }
 
+/// **The skull as a cell on a `size` window** (item 4970,
+/// `docs/RENDERER.md` §6.28): where [`MinimapFrame::right_side`] draws the
+/// selected panel's `disband` button (item 4952), its rectangle on the
+/// screen, `right_window`'s corner plus `<BUTTON name="disband">`'s, laying
+/// `OPTION_DISBAND` ([`crate::hud::Cell::event`]). `None` where the panel
+/// draws no skull or the frame no panel.
+pub fn disband_cell(
+    world: &crate::world::World,
+    who: sim::Player,
+    sel: &[sim::observe::ObjId],
+    size: (i32, i32),
+) -> Option<crate::hud::Cell> {
+    let frame = console_frame(world, who)?;
+    let (l, _, w) = (
+        frame.selected.as_ref()?,
+        frame.caps.as_ref()?,
+        frame.right.window(size.0)?,
+    );
+    if !selected_panel(world, sel)?.disband {
+        return None;
+    }
+    let b = frame.bar_origin(size);
+    let ((x0, y0, x1, y1), _) = l.disband;
+    Some(crate::hud::Cell {
+        slot: slots::Slot {
+            option: slots::OPTION_DISBAND,
+            ty: -1,
+            disable: 0,
+            grid: (-1, -1),
+        },
+        rect: crate::hud::Rect {
+            x: b.0 + w.0 + x0,
+            y: b.1 + w.1 + y0,
+            w: x1 - x0,
+            h: y1 - y0,
+        },
+    })
+}
+
 /// **The selected panel in `world`** for `who`'s selection `sel` (item
 /// 4748, [`selected`]): one object, its owner's `TeamColor::get_unit`, and
 /// whether it is a city's capital. A group (item 4908) is
@@ -909,7 +961,34 @@ pub fn selected_panel(
         disband: o.who == crate::world::CONSOLE
             && b.and_then(|b| b.ty)
                 .is_some_and(|t| slots::disbands(sim, t)),
+        note: b.and_then(|b| build_note(sim, b)),
     })
+}
+
+/// **`draw_build_text@0081f0c0`'s note** for the building `b` (item 4975,
+/// `docs/RENDERER.md` §6.28): its Market arm. A finished building (vtable
+/// `+0x4c`) of type `0x1b4` the console owns, with nothing in its own
+/// queue (`BuildData::queued`, `+0x82`), where the console has no Caravan
+/// (`get_units(0x3b, 0)`) and none queued (`get_queued(0x3b, …)`), each
+/// the line's count with its grafts ([`sim::Sim::line_count`]), and
+/// `city_num` is 1: [`selected::CARAVAN_NOTE`]. With more cities the arm
+/// writes `+0xa3ac` ("Build Caravans to gain Wealth.") only while
+/// `graphic_tick & 8` is clear, a blink the panel has no clock for
+/// (4975a); the Library's arm (`0x1b3`) is not drawn either (4975b).
+fn build_note(sim: &sim::Sim, b: &sim::cities::building::Building) -> Option<String> {
+    let console = crate::world::CONSOLE;
+    let market = b.owner == console
+        && b.active
+        && b.queue.items.is_empty()
+        && b.ty.is_some_and(|t| slots::is_market(sim, t));
+    let caravans = || {
+        [false, true]
+            .map(|q| sim.line_count(console, sim::ids::ty::CARAVAN, q))
+            .iter()
+            .sum::<i32>()
+    };
+    (market && caravans() == 0 && sim.city_num(console) == 1)
+        .then(|| selected::CARAVAN_NOTE.to_string())
 }
 
 /// **A group's panel** (item 4908, `docs/RENDERER.md` §6.28):
@@ -962,6 +1041,7 @@ fn group_panel(
         health: None,
         group,
         disband: false,
+        note: None,
     })
 }
 
@@ -994,6 +1074,7 @@ fn unit_panel(world: &crate::world::World, o: &sim::observe::ObjId) -> Option<se
         health: Some((u.health.clamp(0, u.max_health), u.max_health)),
         group: Vec::new(),
         disband: false,
+        note: None,
     })
 }
 

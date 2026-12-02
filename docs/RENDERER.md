@@ -8196,7 +8196,7 @@ which arms a pick whose next press is `picked_spot@00721c40`'s
 `OPTION_GATHER` arm (`Input::picked_gather`); a typed slot is the panel's
 `Train` (cases `0x2f`, `0x30` and `0x32` share one arm). A greyed cell
 orders nothing and does not reach the world. On run1814b's 3295 each of
-the capital's five mints its box's bytes
+the capital's five and a Market's mints its box's bytes
 (`frame::tests::the_cells_take_the_boxes_press_on_run1814b`):
 
 | cell | the press | against |
@@ -8206,6 +8206,8 @@ the capital's five mints its box's bytes
 | (4, 0) alarm | `Group [2000]`, `Alarm` | `Event::Alarm` (no box gave it) |
 | (3, 3) gather | a pick; then `GatherPoint { 4393, 32041, action 0 }` at (960, 700) | the right press on the same pixel |
 | (0, 3) upgrade, greyed | nothing; the selection stands | with no cells, the `C` box covered it |
+| a Market's sales (4970) | `Group [2006]`, `Sell`, `Buy` | its boxes |
+| the skull | `Group [2006]`, `Disband { all: 0 }` | `DISBAND` |
 
 A box whose order a cell lays is then neither drawn nor pressed
 (`hud::menu_beside`, `roster_beside`, `rename_beside`). `DISBAND`,
@@ -8219,13 +8221,12 @@ gathers, `DISBAND` and `STANCE` no cell; its way to them is the keymap
 (below). With no roster loaded (a script's bare layer), the rows
 stand.
 
-**The keymap's keys (item 4868).** The defaults are not in the profile.
-`KeyMap::close@007d5de0` fills every entry from static tables in the
-executable: `default_keys`, `default_modes` and `default_types`
-(`.rdata` `0002:169200`, `:171104` and `:167328`, 461 entries each).
-`KeyMap::load@007d39a0` then lays a profile entry's binding over one only
-where `load_entry@007d43d0` finds it. The shipped `playerprofile.xml`
-binds none. Key bit `0x10000` is shift, `0x20000` ctrl and `0x40000` alt
+**The keymap's keys (item 4868).** `KeyMap::close@007d5de0` fills every
+entry from the executable's `default_keys`, `default_modes` and
+`default_types` (`.rdata` `0002:169200`, `:171104`, `:167328`; 461
+each); `KeyMap::load@007d39a0` lays a binding where `load_entry@007d43d0`
+finds one, and the shipped `playerprofile.xml` binds none. Key bit
+`0x10000` is shift, `0x20000` ctrl and `0x40000` alt
 (`get_key_string@007d5430`'s `VK_SHIFT`, `VK_CONTROL`, `VK_MENU`).
 `KeyMap::lookup@007d4780` takes the first entry, in the enum's order,
 whose key matches and whose type the selection passes: −1 any, −3 units,
@@ -8241,10 +8242,10 @@ whose key matches and whose type the selection passes: −1 any, −3 units,
 On the capital each earlier entry on F, W, M or A is a unit's (−3, −5,
 −6) or a Library's (W, 184). So A on the capital is the gather-all, not
 the menu's `A` row. `Input::keymapped` is that walk over these seven
-(`input::KEYMAP_DEFAULTS`), ahead of the menu's keys. The window sends
-Delete as `input::DELETE`. Q quits only with no building selected. Where
+(`input::KEYMAP_DEFAULTS`, Delete `input::DELETE`), ahead of the menu's
+keys. Q quits only with no building selected. Where
 the bar's cells are laid, `hud::keyed_boxes` takes the four gathers,
-`DISBAND`, `STANCE` and `INFINITE` off: drawn and pressed. With no art
+`DISBAND`, `STANCE`, `INFINITE` and the market's row off. With no art
 (a script's layer) they stand. On run1814b's 3295 each key mints what its
 box mints, byte for byte (the same test).
 `RUN1814B_3295_WINDOW_HUD`: 322,110 → **367,470**, the rows' still
@@ -8381,16 +8382,13 @@ unit's `object` picture by `tex_clip` (4939).
   original the tribe's `get_graft(0x1b3)`; a written profile is unread.
 - Under `prefs & 2`, `bar_slots` does not lay the gathers, `DISBAND` or
   `STANCE` as cells.
-- Whether the fog's transition (`inc_fog_time`) differs on the window's
-  first frames. The row is drawn once, on a settled sight.
-- What `do_gather`'s `param_1 != 0` arm is (item 4845): it picks the
-  spot at once at the mouse's stroke. A cell's press is taken as 0.
-- Whether a press on the bar's art outside a laid cell reaches the world
-  in the original (item 4845). Ours still does (4845a).
+- `inc_fog_time` on the window's first frames (drawn on a settled sight).
+- `do_gather`'s `param_1 != 0` arm, the spot at the stroke (4845); a cell's is 0.
+- Whether a press off a laid cell reaches the world (4845, 4845a).
 - The clock's ranked, cannon and modal arms (4943a).
 - ~~`setup_selected`'s loops for an add at x < 0 (4945a).~~ Item 4960.
-- ~~A Market's "Sell:" and "Buy:"~~ (4963); edges (4963a, 4961b); 4963b.
-- The skull's press from the art (4952c).
+- ~~A Market's "Sell:", "Buy:"~~ (4963), ~~presses~~ (4970), ~~note~~ (4975,
+  `draw_build_text@0081f0c0`); 4963a, 4961b, 4963b, 4975a, 4975b.
 - What refuses the console's `select 1` (4887a, 4903a). Keys select
   (run1935, run1936). A unit's panel (run1913) is not counted.
 - ~~A Library's window~~ (4934); ~~a group's offset~~ (4936), not

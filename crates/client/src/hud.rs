@@ -181,8 +181,21 @@ impl Cell {
     /// original's `disable`) and an option none of these names: a press on
     /// it orders nothing and never reaches the world. A citizen's
     /// standard cell (item 4887) sends what its roster button sends.
+    ///
+    /// Item 4970: a Market's sale is `OPTION_SELL` (`0x3c`) or
+    /// `OPTION_BUY` (`0x39`) of good `ty`, the order its box sent
+    /// ([`Event::Sell`], [`Event::Buy`]): `IFaceMarket` takes no press of
+    /// its own, so `IFaceOptions::on_button_clicked@008164f0` runs
+    /// `Options::exec_index` on the button's option. The skull
+    /// ([`crate::frame::disband_cell`]) is `OPTION_DISBAND` (`0xf`):
+    /// `IFaceSelected::on_button_clicked@00826e00` runs `Options::exec(
+    /// OPTION_DISBAND, o)`, whose case `0xf` is `do_disband(0)` whatever
+    /// the argument, [`Event::Disband`].
     pub fn event(&self) -> Option<Event> {
-        use crate::frame::slots::{OPTION_ALARM, OPTION_ALL_CLEAR, OPTION_RENAME_CITY};
+        use crate::frame::slots::{
+            OPTION_ALARM, OPTION_ALL_CLEAR, OPTION_BUY, OPTION_DISBAND, OPTION_RENAME_CITY,
+            OPTION_SELL,
+        };
         use crate::input::{OPTION_ALARM_PEASANT, OPTION_GATHER};
         let s = self.slot;
         if s.disable != 0 {
@@ -202,6 +215,9 @@ impl Cell {
             // Item 4911: a spell's cell is the craft, `do_spell` on the
             // selection, as its roster button was.
             crate::input::OPTION_SPELL => Event::Spell(s.ty),
+            OPTION_SELL if (0..6).contains(&s.ty) => Event::Sell(s.ty as usize),
+            OPTION_BUY if (0..6).contains(&s.ty) => Event::Buy(s.ty as usize),
+            OPTION_DISBAND => Event::Disband,
             _ if s.ty >= 0 => Event::Train(s.ty),
             _ => return None,
         })
@@ -578,6 +594,12 @@ impl MarketButton {
 /// (`BuildOut::make_options@00629ed0`'s `OPTION_SELL`, `OPTION_BUY`), in
 /// the goods' order; otherwise none. One row along the bottom edge,
 /// anchored to the right corner. Where it stands is ours.
+///
+/// Item 4970: with the bar's art laid the row stands down, as the keyed
+/// boxes do ([`keyed_boxes`]): the Market's window lays its sales as cells
+/// ([`crate::frame::slots::market_lay`]) and a press on one is the order
+/// the box sent ([`Cell::event`]). A Market the window lays no sale for
+/// (no tribe bonus 4 nor `BUY_SELL`) is one the original offers no trade.
 pub fn market_menu(input: &Input, scene: &Scene, size: (i32, i32)) -> Vec<MarketButton> {
     let Some(offer) = crate::input::market(scene, input.player, &input.selection) else {
         return Vec::new();
@@ -965,6 +987,7 @@ pub fn event(
     let market = match ev {
         Event::Press { x, y } => market_menu(input, view.scene, size)
             .into_iter()
+            .filter(|_| keyed_boxes(view.bar))
             .find(|b| b.rect.contains(x, y))
             .map(|b| b.event())
             .or_else(|| {
@@ -1505,7 +1528,10 @@ pub fn paint(
             overlay::INK,
         );
     }
-    for b in market_menu(input, scene, size) {
+    for b in market_menu(input, scene, size)
+        .into_iter()
+        .filter(|_| keyed_boxes(bar))
+    {
         let r = b.rect;
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         let ink = if b.live {

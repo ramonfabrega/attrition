@@ -43994,4 +43994,7 @@ in the background. `df -g ~` read 59 GB free before, 44 at the game's end and 56
   `curr_x` and `curr_y` slots differ.
 - Filed with `filerun.py run1958 heldout9-row086-ranges-12000` (linked). Coverage was not re-armed per frame.
 
-**What it holds**: item 4969's first act is inside it; no test reads it yet.
+**What it holds**: item 4969's first act and its value diff (`docs/RECGAME.md` §18.3): on 3685 who=1's army 3
+lays groups 66, 72 and 80 onto water, and `Form::categorize` sizes them as barges. Built, `print_ranges … 3684 3700`
+reads 0 ranges; row 86's first parting 3685 -> 4965 (builds record 2044, `near_o` ours 144, theirs 14). Row 86's
+score reads it through run1940's sums.

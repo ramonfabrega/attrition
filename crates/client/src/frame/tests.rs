@@ -780,6 +780,7 @@ fn the_minimap_frame_on_run1814b() {
             health: Some((1200, 1200)),
             group: Vec::new(),
             disband: false,
+            note: None,
         }),
         "the capital's panel, in the photograph's red"
     );
@@ -1025,6 +1026,12 @@ const RUN1947_LABELS_RECT: (i32, i32, i32, i32) = (0, 997, 64, 1080);
 /// glyph's edge 3 to 15 levels off, in register (a pixel's shift parts
 /// some 2,900; 4963a).
 const RUN1947_LABELS: [usize; 3] = [5_312, 4_519, 5_164];
+/// **Run1947's note** (item 4975, `docs/RENDERER.md` §6.28): the
+/// selected panel's `text` rectangle, (794, 1042) to (944, 1075), raised
+/// to 1027 by the three lines' 48 rows.
+const RUN1947_NOTE_RECT: (i32, i32, i32, i32) = (794, 1027, 944, 1075);
+/// `[pixels, within two levels with no note written, now]` over it.
+const RUN1947_NOTE: [usize; 3] = [7_200, 5_440, 6_945];
 
 #[test]
 fn the_cells_take_the_boxes_press_on_run1814b() {
@@ -1063,6 +1070,8 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
     assert_eq!(super::selected_panel(&world, &[id(2007)]), None);
     let market = super::selected_panel(&world, &[id(2006)]).expect("the Market");
     assert_eq!(market.title, "Market -- Napata");
+    // Item 4975: the console's one city, no Caravan: the Market's note.
+    assert_eq!(market.note.as_deref(), Some(super::selected::CARAVAN_NOTE));
     assert!(market.picture.is_some());
     // Item 4952: the console's Library and Market show the skull; the
     // capital does not.
@@ -1131,6 +1140,28 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
         println!("RUN1947_LABELS: {ln} pixels, {lfound} with none written, {lnow} now");
         assert_eq!([n, found, now], RUN1947_SALES);
         assert_eq!([ln, lfound, lnow], RUN1947_LABELS);
+        // Item 4975: the Market's note, wrapped as `Buffer::wrap` breaks
+        // it, against the photograph's three lines.
+        let face = f.note_face.as_ref().expect("the note's face loads");
+        let l = f.selected.as_ref().expect("the panel's layout");
+        assert_eq!(
+            super::selected::wrap(face, super::selected::CARAVAN_NOTE, l.text.2 - l.text.0),
+            [
+                "To gain Wealth: build a",
+                "Caravan here then build",
+                "a new City."
+            ]
+        );
+        let shown = super::selected_panel(&world, &[id(2006)]).expect("the Market");
+        let count = |note: Option<String>| {
+            let mut p = shown.clone();
+            p.note = note;
+            let (t, c) = f.right_side(size, Some(p)).expect("the right side");
+            within_two(&photo, &t, c, &[RUN1947_NOTE_RECT])
+        };
+        let ((nn, nnow), (_, nfound)) = (count(shown.note.clone()), count(None));
+        println!("RUN1947_NOTE: {nn} pixels, {nfound} with none written, {nnow} now");
+        assert_eq!([nn, nfound, nnow], RUN1947_NOTE);
     }
     let at = |grid: (i32, i32)| {
         let c: &Cell = cells.iter().find(|c| c.slot.grid == grid).expect("a cell");
@@ -1363,7 +1394,89 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
     assert_eq!(hud::event(&mut i, size, frame, Event::Key('T'), &art), None);
     let r = hud::stance_button(&input, &scene, size).unwrap();
     assert_eq!(press(&mut fresh(), &art, centre(r)), None, "no stance box");
+
+    // Item 4970: the Market's four sales and its skull take their presses
+    // from the art. Each box with no cells, then its cell with the art
+    // laid, byte for byte; with the art laid the box's pixel gives no
+    // order of its own.
+    let market_sel = vec![id(2006)];
+    let skull = super::disband_cell(&world, crate::world::CONSOLE, &market_sel, size)
+        .expect("the Market's skull");
+    println!("RUN1935_DISBAND_CELL: {:?}", skull.rect);
+    assert_eq!(
+        skull.rect, RUN1935_DISBAND_CELL,
+        "run1935's skull, (756, 972) to (777, 994)"
+    );
+    assert_eq!(
+        super::disband_cell(&world, crate::world::CONSOLE, &sel, size),
+        None,
+        "no skull on the capital"
+    );
+    let mut market_cells = super::bar_cells(&world, crate::world::CONSOLE, &market_sel, size);
+    market_cells.push(skull);
+    let market_art = view(&market_cells);
+    let at_market = || {
+        let mut i = fresh();
+        i.selection = market_sel.clone();
+        i
+    };
+    let row = hud::market_menu(&at_market(), &scene, size);
+    assert_eq!(row.len(), 4, "the boxes as found: {row:?}");
+    let mut sold = Vec::new();
+    for b in &row {
+        let by_box = press(&mut at_market(), &boxes, centre(b.rect)).expect("the box trades");
+        let opt = if b.buy {
+            crate::frame::slots::OPTION_BUY
+        } else {
+            crate::frame::slots::OPTION_SELL
+        };
+        let c = market_cells
+            .iter()
+            .find(|c| c.slot.option == opt && c.slot.ty == b.good as i32)
+            .expect("the sale's cell");
+        let by_cell =
+            press(&mut at_market(), &market_art, centre(c.rect)).expect("the cell trades");
+        assert_eq!(bytes(&by_cell), bytes(&by_box), "{}", b.label());
+        // Made to fail: with the art laid, the box's pixel no longer trades.
+        assert_ne!(
+            press(&mut at_market(), &market_art, centre(b.rect)).map(|o| bytes(&o)),
+            Some(bytes(&by_box)),
+            "{} stands beside the cells",
+            b.label()
+        );
+        sold.push((b.label(), c.slot.grid));
+    }
+    println!("sold: {sold:?}");
+    let disband = at_market()
+        .event(frame, Event::Disband, &boxes)
+        .expect("the Market disbands");
+    let by_box = hud::disband_button(&at_market(), &scene, size).expect("the DISBAND box");
+    let by_box = press(&mut at_market(), &boxes, centre(by_box)).expect("the box disbands");
+    let by_skull = press(&mut at_market(), &market_art, centre(skull.rect)).expect("the skull");
+    println!("skull: {by_skull:?}");
+    assert_eq!(bytes(&by_skull), bytes(&disband));
+    assert_eq!(bytes(&by_skull), bytes(&by_box));
+    assert_ne!(
+        press(
+            &mut at_market(),
+            &view(&market_cells[..market_cells.len() - 1]),
+            centre(skull.rect)
+        )
+        .map(|o| bytes(&o)),
+        Some(bytes(&disband)),
+        "no skull's cell: its pixel disbands nothing"
+    );
 }
+
+/// **Run1935's skull on the screen** (item 4970): item 4952's rectangle
+/// on the photograph, (756, 972) to (777, 994) at 1,920 × 1,080, where
+/// [`super::disband_cell`] lays the skull's press.
+const RUN1935_DISBAND_CELL: crate::hud::Rect = crate::hud::Rect {
+    x: 756,
+    y: 972,
+    w: 21,
+    h: 22,
+};
 
 /// **A citizen's cells in the window** (item 4887, `docs/RENDERER.md`
 /// §6.28), on the lobby's frame 1 at the photograph's size: one of the
@@ -1715,6 +1828,7 @@ fn a_group_s_member_bars_are_run1936_s() {
         health: None,
         group: vec![member; 5],
         disband: false,
+        note: None,
     };
     let size = (1920, 1080);
     let (t, c) = frame
@@ -1838,6 +1952,7 @@ fn a_group_s_member_pictures_are_run1936_s() {
         health: None,
         group: vec![member; 5],
         disband: false,
+        note: None,
     };
     let size = (1920, 1080);
     let (t, c) = frame
@@ -2202,6 +2317,7 @@ fn the_library_s_skull_is_run1935_s() {
             health: None,
             group: Vec::new(),
             disband,
+            note: None,
         };
         let (t, c) = frame
             .right_side(size, Some(panel))
