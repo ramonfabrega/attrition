@@ -3725,3 +3725,41 @@ listed good when the good's cell reads seen against the leader's mask (`+0x6929`
 modelled (`docs/CHECKSUM.md` §13). Outside an alliance it repeats the footprint arms' bit. In an alliance it is the
 one writer that can give this leader its bit on an ally's find, and from then on the original's merchant would
 accept the good where ours keeps refusing it. No dump on this row shows it within 12,667 (the goods line is whole).
+
+## 19.7 Row 136 from 22561: who=2's Tower in another city
+
+Item 4994; DECISIONS 170 §2, §5, 171 §4. Item 4973 took the row 12001 → 22561: units, builds, guys and world part on
+22561, leaders 22567, groups 22726, cities 22751. The solve on 22561 fits no single byte on units or world, and a
+ranges take to the end is refused on the disk, so the first act is a packet (`docs/RUNS.md`, run1965 and run1965b).
+
+**The draws agree through the parting tick.** Our game seed is `0x0ccb24c0` entering 22560 and `0x61b23262` entering
+22561, theirs' seed before each frame's first draw in run1965's trace. Theirs' draws on trace frame 22560 are
+`Leader::use_market` 2, `Leader::produce_building+0x1805` under the head's `make_this` (`make_stuff+0xf6`) 2, the
+head's expiry `make_stuff+0x221` 3, `produce_building+0x1805` under a slot's `make_this` (`make_stuff+0x45a`) 4, that
+slot's expiry `make_stuff+0x63d` 3, then `Animal::think_bird`. The parting costs no draw.
+
+**The packet on 22561** (run1965b, logger frame 22561; `checksum.py`'s stream against our walk with `sim.frame ==
+22561`, step P's comparison, `docs/CHECKSUM.md` §23.3): groups, leaders, cities, items and goods agree range for range,
+and walls, ammo and deaths are empty. Units part on 1,015 ranges (theirs 3,369, ours 3,367), builds on 7, guys on 3,
+world on 4. **Every parted record leads to one birth on that tick: who=2's Tower `2/2031`** (make-list `t` 439,
+`Tower`; slot 2, `city` 2, `cat` 8 in our list on 22560; the head is a Stable, `t` 428):
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| builds 2031 | `who..y_internal` (x, y, z) | (9600, 34944), 585 | (5760, 28800), 643 |
+| builds 2031 | `gather_down..infiltrate2`, `city` (`+0x72`) | 1 | 0 |
+| builds 2025 (Senate) / 2026 (Lumbermill) | `city_down` (`+0x74`) | 2025 → 2031, 2026 → −1 | 2025 → −1, 2026 → 2031 |
+| world cells 2227 / 2712 | `cell[8..10]`, the building on the cell | 2712 holds 2031 | 2227 holds 2031 |
+| builds 2031 | `job_counter..demolition`, byte 26 | 5 | 4 |
+| units 2/12 (the builder) | `who..y_internal`, orders, path | (8712, 31320), no path | (8698, 31300), a path of 3 |
+| units 2/1, guys 1 | `z` | 582 | 594, beside theirs' foundation |
+
+So `produce_building(Tower, …)` on the slot-2 arm picks a site in the Lumbermill's city in the original, and in the
+Senate's in ours (our city slot 4; the slot names city 2). The builds records 2001 and 2021's `gather_down` (12 against
+29, 41 against 49) part on the same tick and are not read here. **The draws agree, so the spiral's pick differs on a
+term that draws nothing**: the anchor `near` the slot's city lends, the circle's radius, or a score. Which one is not
+read.
+
+**What is not established.** Which of `produce_building`'s inputs differs. The next act is a packet at logger frame
+22560, the deciding tick's input, and `step4.py` on `Leader::produce_building@006e1400` with who=2's leader, `t` 439
+and the slot's anchor, hooked at the compare as item 4987 did (run1959), against our spiral's trace of the same call.
