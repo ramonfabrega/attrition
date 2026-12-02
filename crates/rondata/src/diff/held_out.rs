@@ -23585,10 +23585,15 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // who=2's research 555 picks `2/2051` on 9357 on both sides and `queue_up` redirects it
         // to the first library, theirs `2/2029` (our slot 157), not `2/2051` (slot 105); builds
         // 9358 -> 9768, agreeing 9,358 -> 9,768; first 9358 -> 9730 (world, standing).
+        // Item 4972 (a lethal turn's crew clears its disc on the turned offset, `coll_kill_at`):
+        // who=1's Heavy Machine Gun `1/152` dies on 9730 and its crew, laid at unit cell (4, 3)
+        // of world cell 2066, clears there, not about its seat (5, 5); world record 2066's body
+        // bytes 8, 10 and 12 `0x60`, not 0; world 9730 -> 9772, agreeing 9,771 -> 9,774; first
+        // 9730 -> 9763 (units, standing).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                9763, 9768, 12001, 9855, 9773, 9807, 9764, 9775, 9825, 10344, 9984, 9771,
+                9763, 9768, 12001, 9855, 9773, 9807, 9764, 9775, 9825, 10344, 9984, 9774,
             ],
             first: &[
                 ("units", (9763, Some(3577814319), 779296046)),
@@ -23601,7 +23606,7 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
                 ("cities", (9795, Some(3540081017), 1910462787)),
                 ("items", (9872, Some(3528795412), 3551864088)),
                 ("goods", (9971, Some(897684864), 874616188)),
-                ("world", (9730, Some(712655755), 3912516779)),
+                ("world", (9772, Some(2094299290), 3653007196)),
             ],
             over: None,
         }),
