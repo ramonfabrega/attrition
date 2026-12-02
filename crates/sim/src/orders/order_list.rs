@@ -224,6 +224,19 @@ impl Sim {
     }
 
     pub(crate) fn enqueue(&mut self, u: usize, order: Order, pos: QueuePos) {
+        if std::env::var("RON_PROBE_4980").is_ok()
+            && self.units[u].owner == 2
+            && self.units[u].index == 134
+            && (5460..=5468).contains(&self.frame)
+        {
+            eprintln!(
+                "P4980 f{} enqueue {:?} {:?}\n{}",
+                self.frame,
+                order,
+                pos,
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         match pos {
             QueuePos::New => {
                 self.units[u].path.clear();
