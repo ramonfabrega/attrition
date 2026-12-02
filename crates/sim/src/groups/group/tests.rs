@@ -3187,10 +3187,7 @@ fn a_follow_is_one_follow_order_a_member_and_none_on_the_leader_itself() {
         let [o] = s.units[u].orders.iter().copied().collect::<Vec<_>>()[..] else {
             panic!("one order on {u}: {:?}", s.units[u].orders);
         };
-        assert_eq!(
-            o.body,
-            Body::Follow(crate::orders::FollowOrder { target: lead })
-        );
+        assert_eq!(o.body, Body::Follow(crate::orders::FollowOrder::new(lead)));
         assert!(o.has(flag::ACTION));
     }
     assert!(s.units[lead].orders.is_empty(), "the leader follows no one");
@@ -3315,7 +3312,11 @@ fn a_follow_whose_leader_has_boarded_follows_the_host() {
     let Body::Move(m) = s.units[f].orders[0].body else {
         panic!("no leg toward the host: {:?}", s.units[f].orders);
     };
-    assert_eq!(m.angle, crate::movement::Angle(541917184), "facing the host");
+    assert_eq!(
+        m.angle,
+        crate::movement::Angle(541917184),
+        "facing the host"
+    );
 }
 
 /// `Unit::do_follow@005e65d0`'s tail (`5e6b5b`): a follow swapped onto a
@@ -3335,7 +3336,9 @@ fn a_follow_whose_host_has_gone_takes_its_leader_back() {
     s.units[lead].inside_unit = Some(host);
     let o = i64::from(s.units[f].index);
     s.work(f, 1 - o);
-    s.units[f].orders.retain(|o| matches!(o.body, Body::Follow(_)));
+    s.units[f]
+        .orders
+        .retain(|o| matches!(o.body, Body::Follow(_)));
     // The leader comes out; the host leaves the map.
     s.units[lead].on_map = true;
     s.units[lead].inside_unit = None;
