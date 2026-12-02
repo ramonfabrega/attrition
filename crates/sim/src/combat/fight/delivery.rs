@@ -1815,6 +1815,24 @@ impl Sim {
         if self.crashes(i) {
             return;
         }
+        // **A lethal turn re-lays the crew first** (item 4935): the turn is
+        // `Object::take_damage@00652020`'s, ahead of `Unit::close`, and
+        // `Guy::set_new_location` writes each crew figure's `x`/`y` on the
+        // turned offset with no `CollCheck::move_unit` (a crew figure owns
+        // no bits).
+        let mut figures = self.death_figures(i, cur_anim, scorched);
+        let turn = dtype == 3
+            && self
+                .profile(Obj::Unit(i))
+                .has(combat::mask::FOOT | combat::mask::MOUNTED);
+        let n = self.units[i].guys.len().min(usize::from(figures.n));
+        let lead = pose
+            .filter(|_| turn)
+            .and_then(|p| p.turned_to(figures.place[0].pos));
+        if let Some(lead) = lead {
+            self.relay_crew_on_turn(i, &mut figures.place[..n], lead);
+        }
+        let relaid = lead.is_some();
         // **Every figure's own disc is cleared, the crew's too** (item
         // 3787, `docs/GOLDEN.md` §150.2). `Unit::close`'s two loops — the
         // squad's `0 .. guy_mark` and the crew's `squad_size .. guy_num` —
@@ -1824,24 +1842,23 @@ impl Sim {
         // `remove_from_world` below takes guy 0's again; a crew figure
         // standing a cell off its engine punches its own disc out of any
         // neighbour's block, and nothing puts it back but the neighbour's
-        // sixty-fourth-frame repaint.
+        // sixty-fourth-frame repaint. **A re-laid crew figure clears about
+        // the laid point** (item 4972, `docs/RECGAME.md` §17.4): `kill_guy`
+        // reads the figure's `+0xc`/`+0x10`, which the turn wrote. Row 98's
+        // Heavy Machine Gun `1/152` on 9730, crew at unit cell (5, 5) of
+        // world cell 2066 and laid at (4, 3).
         if !self.units[i].ty.is_some_and(|t| {
             self.tables.unit_types[t].cols.unit_flags
                 & crate::ai::ai_load::uflags::BLOCKS_WHILE_DEAD
                 != 0
         }) {
             for k in 0..self.units[i].guys.len() {
-                self.coll_kill_guy(i, k);
+                if relaid && k >= crate::units::anim::SQUAD_SIZE && k < n {
+                    self.coll_kill_at(i, figures.place[k].pos);
+                } else {
+                    self.coll_kill_guy(i, k);
+                }
             }
-        }
-        let mut figures = self.death_figures(i, cur_anim, scorched);
-        let turn = dtype == 3
-            && self
-                .profile(Obj::Unit(i))
-                .has(combat::mask::FOOT | combat::mask::MOUNTED);
-        let n = self.units[i].guys.len().min(usize::from(figures.n));
-        if turn && let Some(lead) = pose.and_then(|p| p.turned_to(figures.place[0].pos)) {
-            self.relay_crew_on_turn(i, &mut figures.place[..n], lead);
         }
         let impact =
             pose.and_then(|pose| pose.apply(&mut figures.place[..n], turn, &self.roster.art));

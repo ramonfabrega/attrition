@@ -8965,7 +8965,12 @@ fn a_lethal_turn_s_crew_clears_its_disc_on_the_turned_offset() {
     let bound = Pos::new(60 * UNITS_PER_CELL, 60 * UNITS_PER_CELL);
     let blow = Angle(0x7f1a_0000);
     let turned = Angle(blow.0.wrapping_add(i32::MIN));
-    let laid = ucell(crate::movement::follower_des(lead, turned, (119, 97), bound));
+    let laid = ucell(crate::movement::follower_des(
+        lead,
+        turned,
+        (119, 97),
+        bound,
+    ));
     let g0 = ucell(lead);
     let near = |a: Pos, b: Pos| (a.x - b.x).abs() <= 1 && (a.y - b.y).abs() <= 1;
     // A neighbour's bits over both discs: the seat's and the laid point's.
@@ -8981,11 +8986,18 @@ fn a_lethal_turn_s_crew_clears_its_disc_on_the_turned_offset() {
             }
         }
     }
-    assert!(!kept.is_empty(), "the seat's disc reaches past the two cleared");
+    assert!(
+        !kept.is_empty(),
+        "the seat's disc reaches past the two cleared"
+    );
     sim.units[u].health = 0;
     sim.close_unit(u, 3, 9729, Some(CasualtyPose::Hit(HitSource::Direct, blow)));
     let d = sim.combat.deaths.last().expect("a record");
-    assert_eq!(ucell(d.figures.place[1].pos), laid, "the record lies on the laid point");
+    assert_eq!(
+        ucell(d.figures.place[1].pos),
+        laid,
+        "the record lies on the laid point"
+    );
     for dy in -1..=1 {
         for dx in -1..=1 {
             assert!(
@@ -8995,7 +9007,10 @@ fn a_lethal_turn_s_crew_clears_its_disc_on_the_turned_offset() {
         }
     }
     for p in kept {
-        assert!(sim.movement.coll.get(p.x, p.y), "the seat's cell {p:?} is a neighbour's still");
+        assert!(
+            sim.movement.coll.get(p.x, p.y),
+            "the seat's cell {p:?} is a neighbour's still"
+        );
     }
 }
 
