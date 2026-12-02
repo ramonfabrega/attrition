@@ -339,6 +339,38 @@ impl Sim {
         crate::cities::friends::find_friends_steps(&mut view, cell.x, cell.y, city)
     }
 
+    /// The near-Tower eighth's search, `produce_building@006e1400`'s
+    /// `ObjectsData::find_building(cell·0x300 + 0x180, SEARCH 0, −1, 0x600,
+    /// 0, FILTER_TYPE, 0x1b7, 0)` at `006e226e` (item 4999, `docs/RECGAME.md`
+    /// §19.7). A range of `0x600` takes `find_building@0065d260`'s circle
+    /// arm, ring `(0x600 + 0x2ff) / 0x300` = 2: the object chains of the
+    /// cells within `vector_dist` 2 of the candidate's, of every player
+    /// under 8, each object alive (vslot `0xc`), built (`0x4c`, the `active`
+    /// bit) and **a Tower itself**: `valid_filter`'s type arm (`67dbc3`) asks
+    /// the object's `is(0x1b7, 1)`, and the strict `is` of a building type
+    /// (`ObjectTypeData::is@0065f7d0`'s `is_strict_list`, filled by
+    /// `init_is_list@00661dd0` off slot `0xf4`, `0x661ae0`) answers its own
+    /// type id alone, never the line a Keep upgrades from (the gate's first
+    /// run: the lineage parted the Mongol pair on 2394 at a Keep).
+    /// The range is compared with a `vector_dist` of the **tile** deltas
+    /// (`0065d46b`–`0065d4c8`), so inside a two-cell circle it never binds.
+    /// A building stands in the chain of its own position's cell. Only
+    /// whether one is found is read here, so the chain order does not
+    /// matter.
+    pub(crate) fn tower_near(&self, cell: Cell) -> bool {
+        let circle = circle();
+        // `(0x600 + 0x2ff) / 0x300`, ring 2.
+        let n = circle.radius[0x600_usize.div_ceil(0x300)];
+        let types = &self.tables.build_types;
+        self.buildings.iter().any(|b| {
+            b.alive && b.active && b.ty.is_some_and(|t| types[t].ident == Ident::Tower) && {
+                let c = b.pos.cell();
+                let (dx, dy) = (c.x - cell.x, c.y - cell.y);
+                (0..n).any(|k| circle.x[k] == dx && circle.y[k] == dy)
+            }
+        })
+    }
+
     /// `produce_building`'s two line tests, `(local_84, is_fort)`.
     /// `local_84` is `is(0x1b7, 0)` — the Tower **line**, so a Keep or a
     /// Stockade answers it — asked only inside the `e` arm (`006e1580`,
@@ -739,17 +771,8 @@ impl Sim {
                     }
                 }
                 if !is_fort {
-                    if tower {
-                        let near_tower = self.buildings.iter().any(|b| {
-                            b.alive
-                                && b.ty.is_some_and(|t| {
-                                    self.tables.build_types[t].ident == Ident::Tower
-                                })
-                                && vector_dist(b.pos.x - cand.x, b.pos.y - cand.y) <= 0x600
-                        });
-                        if near_tower {
-                            score /= 8;
-                        }
+                    if tower && self.tower_near(cell) {
+                        score /= 8;
                     }
                 } else {
                     // The fort arm's first term, `score += danger[who][cell /

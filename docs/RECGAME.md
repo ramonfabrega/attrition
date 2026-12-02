@@ -3865,6 +3865,33 @@ Senate's in ours (our city slot 4; the slot names city 2). The builds records 20
 term that draws nothing**: the anchor `near` the slot's city lends, the circle's radius, or a score. Which one is not
 read.
 
-**What is not established.** Which of `produce_building`'s inputs differs. The next act is a packet at logger frame
-22560, the deciding tick's input, and `step4.py` on `Leader::produce_building@006e1400` with who=2's leader, `t` 439
-and the slot's anchor, hooked at the compare as item 4987 did (run1959), against our spiral's trace of the same call.
+~~**What is not established.** Which of `produce_building`'s inputs differs.~~ Answered by item 4999 below: the
+near-Tower eighth's search.
+
+**The near-Tower eighth finds a built Tower by its cell** (item 4999; run1967, a packet at logger frame 22560).
+`step4.py --entry 6e1400 --this e48168 --args 439,2000,1`, hooked at the compare `006e23e7`, puts theirs' scores beside
+our spiral's for the same call: who=2's Tower (`t` 439), the anchor the slot's city lends (object 2000 at (6240,
+30048), cell (8, 39)), rings 7, the spiral to `circle_radius[7]` = 185. Both keep (7, 37) at 100252 from the fifth
+compare. The lists differ on the eighth: at (12, 45) theirs scores 12753, ours 100253, and ours took it on `val`'s
+one point. Theirs also takes the eighth at (9, 42), (8, 43), (8, 45), (9, 46) and (11, 46).
+
+`produce_building` asks, at `006e226e`, `ObjectsData::find_building(cell·0x300 + 0x180, SEARCH 0, −1, 0x600, 0,
+FILTER_TYPE, 0x1b7, 0)`. A range of `0x600` takes `find_building@0065d260`'s circle arm, ring `(0x600 + 0x2ff) /
+0x300` = 2. It walks the chains of the cells within `vector_dist` 2, every player's, each object alive (vslot `0xc`)
+and built (`0x4c`). The type arm (`67dbc3`) asks `is(0x1b7, 1)`, and a building type's strict `is`
+(`init_is_list@00661dd0`, slot `0xf4` = `0x661ae0`) answers its own type id alone, so a Keep upgraded from a Tower
+is not found. Its `0x600` is compared with a `vector_dist` of the tile deltas (`0065d46b`–`0065d4c8`), so inside
+the circle it never binds. Ours asked for a live Tower within `0x600` units of the cell's centre: the type was
+right, the reach and the built bit were not. A first build took the lineage and parted the Mongol pair on 2394.
+
+Built (`Sim::tower_near`, `crates/sim/src/ai/ai_place.rs`), every score the call compares is theirs. Our
+twelve lines on 22561 agree with run1965b's stream range for range: units 3,369, builds 2,836, guys 998, world 7,653.
+**Row 136 is whole on all twelve lines to 24,000.**
+
+| record | field | ours before | theirs | ours built |
+|---|---|---|---|---|
+| builds 2031 | (x, y), z | (9600, 34944), 585 | (5760, 28800), 643 | as theirs |
+| builds 2031 | `city` (`+0x72`) | 1 | 0 | 0 |
+
+**What is not established.** Theirs scores (11, 34) at 16255 and ours refuses it before the score (parked 4999a).
+It cannot move this pick, and the refusing gate is not read.

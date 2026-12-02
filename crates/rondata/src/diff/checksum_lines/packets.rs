@@ -1557,6 +1557,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          Chinese Town's remask; no word walks it",
     ),
     (
+        "run1967",
+        22560,
+        "the tenth battery's row 136 with a packet at 22560, the deciding tick's input (item \
+         4999): step4.py on produce_building for who=2's Tower scores (12, 45) 12753 under the \
+         near-Tower eighth and keeps (7, 37); no word walks it",
+    ),
+    (
         "run1968",
         3604,
         "the tenth battery's row 96 with a packet at 3604 (item 5001): the Bomber 1/105's \
@@ -1626,8 +1633,9 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4994: run1965's dead packet at 22560 and run1965b's at 22561 named, not held, (165, …, 55).
 // Item 4992: run1962's packet at 9466 named, not held, (166, …, 56).
 // Item 4997: run1966's packet at 2489 named, not held, (167, …, 57).
-// Item 5001: run1968's packet at 3604 named, not held, (168, …, 58).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (168, 87, 7, 12, 1, 3, 58);
+// Item 4999: run1967's packet at 22560 named, not held, (168, …, 58).
+// Item 5001: run1968's packet at 3604 named, not held, (169, …, 59).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (169, 87, 7, 12, 1, 3, 59);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
