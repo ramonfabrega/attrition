@@ -3247,6 +3247,31 @@ plain cell region (`World::tregion`), which named the land on both. It now asks 
 
 `print_ranges … 2999 3001` reads 0 ranges on the built tree.
 
+**Row 86 on 3685: an army ordered onto water is laid out as barges** (item 4969; run1958, row 86's ranges to the
+original's end 11,172). On 3684 who=1's army 3 moves its groups 66 (29 members, leader `1/15`, TI 243), 72 (12,
+leader `1/54`, TI 216) and 80 (5, leader `1/78`, TI 131) to (18633, 17219), and both sides' records agree on every
+input: lists, `ox`/`oy`, `facing`, and each member's unit record. The point's cell is ocean. `Group::compute_form@
+00707c80:74`–`77` hands `Form::categorize@0072e250` the destination's `(mask & 0x30) == 0x20` as `param_2`. On water
+both of `categorize`'s passes size a land member (`type +0x218 == 0`) that may auto-transport (`unit_masks &
+0x800000` without `unit_masks2 & 0x2000`) or carries `+0x2b4 & 0x10` as the group owner's
+`current_upgrade(TRANSPORTBARGE)`, `MERCHANTFLEET` for a caravan. That type gives the category, the spacings and
+`UBER_SIZE`. On land the same passes size a sea transport with a rider (`+0x28 >= 0`) as its head rider's type.
+Ours sized each member by its own type (the module's stated limit, `docs/GROUPS.md` §6.4, item 4). So theirs laid each
+group as one category, two ranks of six on group 72, and ours as several, its ranks staggered. **Theirs acted on a
+rule ours lacked.** Built: `Sim::form_size_type` in `crates/sim/src/groups/form.rs`. The value diff on 3685:
+
+| row 86, 3685 | field | ours before | theirs (run1958) | ours now |
+|---|---|---|---|---|
+| groups 66, 72, 80 | `o_dist` | 211, 179, 72 | 0, 150, 0 | 0, 150, 0 |
+| group 72 | `off_x[1..5]` | −3, −7, −15, −3, −6 | −6, 7, −12, 13, −18 | −6, 7, −12, 13, −18 |
+| | `off_y[1..5]` | 13, 0, 13, 6, 6 | 0, 0, 0, 0, 0 | 0, 0, 0, 0, 0 |
+| units `1/15` (TI 243) | `orders_x`, `orders_y` | 18696, 17016 | 18648, 17208 | 18648, 17208 |
+| units `1/54` (TI 216) | `orders_x`, `orders_y` | 18552, 17400 | 18600, 17352 | 18600, 17352 |
+
+`print_ranges … 3684 3700` reads 0 ranges on the built tree. Row 86 now parts on **4965**, builds alone: one range,
+record 2044, `near_o` ours 144, theirs 14. Units part on 4971, groups and world on 4985. The cargo arm rests on the
+reading alone; no row reached it before its first parting.
+
 ## 18.5 The kinds measure
 
 Item 4950; DECISIONS 168 §4, 169 §6; parked 4886a. `diff::held_out::tests::the_kinds_that_take_effect_on_each_row`

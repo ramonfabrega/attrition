@@ -24171,23 +24171,25 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         // fallback; ammo agreeing 3,638 -> 3,678 and items 8,193 -> 7,925, no first parting moved.
         // Item 4949: the Commando's attack on its garrisoned twin is issued; first parting
         // 1803 -> 3685.
+        // Item 4969: `Form::categorize` sizes a land member ordered onto water as its barge
+        // (army 3's groups 66, 72 and 80 on 3685); first parting 3685 -> 4965 (builds).
         moved: Some(Score {
             states: 11173,
             agreed: [
-                3685, 3694, 11173, 3719, 3870, 3685, 3686, 3720, 3870, 10550, 3871, 3686,
+                4971, 4965, 11173, 4984, 4986, 4985, 4972, 4983, 5113, 11172, 5316, 4985,
             ],
             first: &[
-                ("units", (3685, Some(607689267), 4037851135)),
-                ("builds", (3694, Some(1324563715), 2938911571)),
-                ("ammo", (3694, Some(2343111354), 2652769008)),
-                ("deaths", (3870, Some(1), 1269829888)),
-                ("groups", (3685, Some(933714033), 13854755)),
-                ("guys", (3686, Some(403958002), 38862503)),
-                ("leaders", (3693, Some(1810758978), 3564698947)),
-                ("cities", (3707, Some(3104196445), 1549420345)),
-                ("items", (4618, Some(3255764980), 3267299320)),
-                ("goods", (3822, Some(653128225), 480113181)),
-                ("world", (3686, Some(1861166298), 2632918285)),
+                ("units", (4971, Some(1538326541), 1990852808)),
+                ("builds", (4965, Some(2845399544), 4041365878)),
+                ("ammo", (4978, Some(552103726), 1254912017)),
+                ("deaths", (4986, Some(228826979), 3355217712)),
+                ("groups", (4985, Some(770619748), 929610105)),
+                ("guys", (4972, Some(204118905), 3902578416)),
+                ("leaders", (4983, Some(128635494), 2074270128)),
+                ("cities", (5051, Some(1231968531), 3859044344)),
+                ("items", (5246, Some(1), 935003186)),
+                ("goods", (5209, Some(2616455822), 2469393036)),
+                ("world", (4985, Some(87689442), 139200738)),
             ],
             over: None,
         }),
