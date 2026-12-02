@@ -323,6 +323,16 @@ def free_lines(free):
     return lines
 
 
+def free_bytes():
+    # ATTRITION_DISK_FREE_BYTES is the test fixture's seam (item 4968): a
+    # fixture's HOME sits on the host's own disk, so without it the printed
+    # lines follow whatever the machine has free. Nothing else sets it.
+    pinned = os.environ.get('ATTRITION_DISK_FREE_BYTES')
+    if pinned is not None:
+        return int(pinned)
+    return shutil.disk_usage(Path.home()).free
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -354,7 +364,7 @@ def main(argv=None):
         print(f'Disk: step failed: {e}')
         code = 1
     sys.stdout.flush()
-    for l in free_lines(shutil.disk_usage(Path.home()).free):
+    for l in free_lines(free_bytes()):
         print(l)
     return code
 
