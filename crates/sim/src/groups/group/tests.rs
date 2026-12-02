@@ -6011,7 +6011,7 @@ fn a_grouped_move_order_follows_the_form_s_leader() {
     for u in [h, f] {
         let gm = s
             .current_move(u)
-            .and_then(|m| m.group.clone())
+            .and_then(|m| m.group)
             .expect("a grouped move");
         assert_eq!(gm.leader, f, "unit {u} follows the Form's leader");
     }
