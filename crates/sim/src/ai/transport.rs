@@ -1604,9 +1604,37 @@ impl Sim {
     /// §1.4) — so the passenger's current order stays current. The path is
     /// `Stack::invert`ed and popped onto the passenger's stack, which keeps
     /// the boat's own order of nodes above what was there.
+    ///
+    /// **The attack comes across as the passenger's target** (item 4980,
+    /// `docs/RECGAME.md` §18.3). The original keeps a unit's target in the
+    /// order alone, so the handed `ATTACK` is the passenger's from the
+    /// splice on: `do_move@005f7b30`'s ranged block (`5f7ece`–`5f7f11`)
+    /// asks its `(ox, whom, uid)` on the passenger's first frame ashore.
+    /// [`crate::combat::State`]'s copy, which that block reads here, takes
+    /// the action's target and `mandatory` byte when the action is an
+    /// attack, as [`Sim::add_attack_order`] would have written them. Row
+    /// 86's Flamethrower `2/134` (TI 131) off the Freighter `2/83` (TI 322)
+    /// on 5466: theirs retargets the boat's Artillery `1/55` to the A7V
+    /// `1/18`; ours read an empty copy and re-pathed.
+    ///
+    /// **The copy names the holder only while its `uid` is the order's**:
+    /// the block's gate is the slot and the `uid` together, so a number
+    /// reused while the order rode is a dead target, the re-path arm. The
+    /// same row's Flamethrower `2/152` lands on 5442 with the boat's attack
+    /// on `1/16` at `uid` 40, and the Citizen numbered 16 on that frame
+    /// carries 194: theirs drops the boat's move on the spot.
     fn hand_over_orders(&mut self, boat: usize, r: usize) {
         let orders = std::mem::take(&mut self.units[boat].orders);
         self.units[r].orders.extend(orders);
+        if let Some((_, mandatory)) = self.action_attack_target(r) {
+            let target = self.action_attack_id(r).and_then(|(ox, whom, uid)| {
+                self.object_holding(whom, ox)
+                    .filter(|&t| self.object_uid(t) == uid)
+            });
+            let unit = &mut self.units[r];
+            unit.combat.target = target;
+            unit.combat.mandatory = mandatory;
+        }
         let path = self.units[boat].path.take();
         self.units[r].path.extend(path);
         if let Some(top) = self.units[r].path.last_mut() {

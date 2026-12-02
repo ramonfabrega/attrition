@@ -938,6 +938,58 @@ fn the_boat_s_orders_queue_behind_what_the_passenger_s_tail_gave_it() {
     assert!(f.sim.units[boat].orders.is_empty() && f.sim.units[boat].path.is_empty());
 }
 
+/// **A boat's attack handed to its passenger is the passenger's target**
+/// (item 4980, `docs/RECGAME.md` §18.3): `eject_contents@0064cd20:254`'s
+/// hand-over moves the order, and the original keeps a unit's target in the
+/// order alone, so `do_move@005f7b30`'s ranged block (`5f7ece`–`5f7f11`)
+/// reads the handed attack's `(ox, whom, uid)` on the passenger's first
+/// frame ashore. This crate's [`crate::combat::State`] copy has to say the
+/// same. Row 86's Freighter `2/83` (TI 322) puts the Flamethrower `2/134`
+/// (TI 131) ashore on 5466 with the boat's attack on the Artillery `1/55`
+/// (TI 269): theirs takes the captain's retarget on the sixteen-frame
+/// phase, `near_o` 5 and the attack on the A7V `1/18` with `in_range` 1;
+/// ours read an empty copy, took the dead target's arm and re-pathed.
+/// Made to fail by dropping the copy: the target reads `None`.
+#[test]
+fn a_boat_s_attack_handed_to_its_passenger_is_the_passenger_s_target() {
+    use crate::orders::QueuePos;
+    let mut f = fix();
+    let b = barge(&mut f.sim);
+    let rider = unit(&mut f.sim, 1, f.scout, tile_pos(30, 14));
+    let boat = unit(&mut f.sim, 1, b, tile_pos(33, 14));
+    let enemy = unit(&mut f.sim, 0, f.scout, tile_pos(10, 10));
+    f.sim
+        .add_attack_order(boat, Obj::Unit(enemy), QueuePos::New, true, false);
+    f.sim.hand_over_orders(boat, rider);
+    assert_eq!(
+        f.sim.action_attack_target(rider),
+        Some((Some(Obj::Unit(enemy)), true)),
+        "the order came across"
+    );
+    assert_eq!(
+        f.sim.units[rider].combat.target,
+        Some(Obj::Unit(enemy)),
+        "and the copy names its target"
+    );
+    assert!(
+        f.sim.units[rider].combat.mandatory,
+        "and its mandatory byte"
+    );
+    // The same row's `2/152` on 5442: the number the boat's attack names
+    // holds another object, so the copy names none and `do_move` takes
+    // the dead target's arm.
+    let other = unit(&mut f.sim, 1, f.scout, tile_pos(31, 14));
+    let boat = unit(&mut f.sim, 1, b, tile_pos(33, 15));
+    f.sim
+        .add_attack_order(boat, Obj::Unit(enemy), QueuePos::New, false, false);
+    f.sim.units[enemy].uid = f.sim.units[enemy].uid.wrapping_add(1);
+    f.sim.hand_over_orders(boat, other);
+    assert_eq!(
+        f.sim.units[other].combat.target, None,
+        "a number reused while the order rode is a dead target"
+    );
+}
+
 /// The other arm of the same test: a boat that steps off the water
 /// puts its passenger out and dies.
 #[test]
