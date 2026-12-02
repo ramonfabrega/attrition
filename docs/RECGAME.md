@@ -3387,6 +3387,32 @@ the mutation that drops `seat_add`'s write held.
 units record 88 (who=1, slot 753, type 281, at (16878, 14286)) holds `path.length` 0 and one order in ours, a
 25-step path and more orders in theirs. Not read here.
 
+**Row 86 whole: a grouped move order follows the Form's leader** (item 4992; run1962, a packet at 9466; the story is
+its journal). On tick 9466 group 83 (who=1's army 1) attacks to (33599, 26516). Both sides take
+`Group::action_siege_attack_to`'s fallback, `action_move_to` on the whole group. The packet, under `step4.py` on
+`Armies::process_all`, shows theirs' `find_leader` answering `1/145` (the Light Tank, TI 243) on every call, as ours'
+does. The leader the order carries is a second one. `action_move_near` hands `Unit::add_group_move_order`
+`list[form+0x34]` as the order's `oxx` (`705f04`–`705f0e`; decompile `:774`), and that index is
+`Form::categorize@0072e250`'s pick, not `find_leader`'s. `compute_form` tells `categorize` that the destination cell is
+water (`param_2` 1 on the packet). On water a land member that may auto-transport (`unit_masks & 0x800000`) is sized as
+the barge (item 4969). So the two AA Guns `1/88` and `1/107` (TI 281) and `1/145` tie at the barge's category, and the
+first in the list, `1/88`, leads. Ours already sized the three as the barge (a probe: `water` true, each at category 10),
+but it handed every grouped order `group_find_leader`. The group path is still planned off `find_leader`'s 145 and
+handed to it (`:903`, `:1145`, `:1325`), and theirs' `do_group_move` then ungroups 145 (`Unit::ungroup_move_order`,
+from `do_group_move@005e79a0:226`) and leaves it on its plain `ATTACK_TO`; ours does the same once 145 is a follower.
+Built: `group_action_move_formed` gives the grouped order `slots.o`, the Form's leader. Test:
+`groups::group::tests::a_grouped_move_order_follows_the_form_s_leader`; the mutation back to `find_leader` held.
+
+| row 86, 9467 | field | ours before | theirs (run1958) | ours now |
+|---|---|---|---|---|
+| units `1/88` (TI 281) | top order, `path.length` | `ATTACK_TO` (2) flags 4, 0 | `GROUP_ATTACK_TO` (21) flags 5, 25 | 21 flags 5, 25 |
+| units `1/107` (TI 281) | `order.group` `oxx` | 145 | 88 | 88 |
+| units `1/145` (TI 243) | orders, `path.length` | a group order, 27 | one `ATTACK_TO` flags 4, 0 | one `ATTACK_TO` flags 4, 0 |
+| groups 83 | `new_speed` | 36 | 27 | 27 |
+
+`print_ranges … 9466 9470` reads 0 ranges, and `score_recording` reads all twelve lines agreeing on 11,173 of 11,173
+states, the original's end: **row 86 is whole, the ninth's last open row.**
+
 ## 18.5 The kinds measure
 
 Item 4950; DECISIONS 168 §4, 169 §6; parked 4886a. `diff::held_out::tests::the_kinds_that_take_effect_on_each_row`
