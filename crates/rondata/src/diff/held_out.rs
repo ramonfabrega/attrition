@@ -23651,24 +23651,17 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // −2, not 35238 halved, so it stands at (14304, 9696), not (12768, 6624); units 9783 ->
         // 9937, builds -> 9954, guys -> 9938, world -> 9941, ammo agreeing 10,002 -> 10,013;
         // first 9783 -> 9937 (units).
+        // Item 4991 (the yield's range tests ask the slot, never the health): the Howitzer
+        // `1/123` (TI 271) holds who=2's unfinished `2/2072` (health -161) in reach when the
+        // Bazooka `2/68` strikes it on 9936, and keeps it; `order.target` ox 68 -> 2072 as
+        // theirs on 9937; every line but ammo whole to 12,001, ammo agreeing 10,013 -> 11,993;
+        // first 9937 -> 11787 (ammo).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                9937, 9954, 12001, 10013, 9967, 9975, 9938, 9951, 10080, 10477, 11442, 9941,
+                12001, 12001, 12001, 11993, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001,
             ],
-            first: &[
-                ("units", (9937, Some(1461098292), 2490996561)),
-                ("builds", (9954, Some(2805668715), 3940162411)),
-                ("ammo", (9938, Some(434002654), 3505609141)),
-                ("deaths", (9967, Some(544238577), 2555546949)),
-                ("groups", (9975, Some(917105110), 475300835)),
-                ("guys", (9938, Some(3570792726), 1391130954)),
-                ("leaders", (9951, Some(3209105732), 3491500777)),
-                ("cities", (10049, Some(3135200073), 2822593301)),
-                ("items", (10477, Some(2993757131), 3016825807)),
-                ("goods", (10365, Some(897684862), 874616188)),
-                ("world", (9941, Some(3280202051), 1555228932)),
-            ],
+            first: &[("ammo", (11787, Some(520760586), 3966774432))],
             over: None,
         }),
     }),

@@ -2974,24 +2974,10 @@ put the close half inside the close.
 `print_ranges … 7466 7470` finds 0 ranges differing (2 on the base). Units 7468 → 9763 (agreeing 9,731 → 9,763).
 Row 98's first parting moves 7468 → 9358 (builds, standing since 4941). Not read.
 
-**Item 4956 (the first act, no word moved): the AI's Library pick.** On 9358 who=2 queues the same research, tree id
-554 (`TypeIndex` 555, 500 and 500 of goods 2 and 3), at a different Library (TI 435). Theirs puts it in `2/2029` (city
-slot 2, `o` 2026, a Large City, TI 415); ours in `2/2051` (city slot 1, `o` 2015, a Major City, TI 416). Both
-queues were empty on 9357, and the whole window 9340..9357 agrees. Ours' path is `make_stuff` → `make_this` →
-`produce_tech`'s city arm, the head paid on 9357 (`RON_DEBUG_MAKE`). A probe (reverted) printed its two candidates:
-`2/2051` level 3, `2/2029` level 2, each `queued` 0, danger 0, assimilated. They score 3,000,000 and 2,000,000.
-`Leader::produce_tech@006ca980` walks the leader's city slots in order and keeps the first of equals (`local_10 <
-local_18`), so theirs' `2/2029` must score strictly higher. Every input the listing names agrees in the dump: the
-two city types, `flags` 7 on both Libraries, `queued` 0 (`count_queue` reads only that far), race 2 on both
-cities, and the danger maps (rebuilt on 9200, the world line whole to 9730). `research_techs` calls `produce_tech`
-only for 0x243. So which input or caller differs is not read; it takes a packet.
+**Item 4956 (the first act, no word moved): the AI's Library pick.** On 9358 who=2 queues research 555 at `2/2029`
+in theirs and `2/2051` in ours, through `produce_tech`'s city arm; the dump's inputs all agree, so it took a packet.
 
-| row | record, state | field | ours | theirs |
-|---|---|---|---|---|
-| 98 | builds 2029 (`2/2029`), 9358 | `queued`, `queue[0].type` | 0, −1 | 1, 555 |
-| 98 | builds 2051 (`2/2051`), 9358 | `queued`, `queue[0].type` | 1, 555 | 0, 561 (stale) |
-
-**Item 4959: the first Library is the lowest object number.** 4956's "theirs' `2/2029` must score strictly higher" is
+**Item 4959: the first Library is the lowest object number.** 4956's guess (theirs' `2/2029` scores higher) is
 killed by run1948's packet (logger frame 9357). `step4.py` on who=2's `Leader::produce_tech(555, 1)`, hooked at the
 compare, scores `2/2051` at 3,000,000 and `2/2029` at 2,000,000 and picks `2/2051`, as ours does. The job moves
 after the pick: `Build::queue_up@00620f40:73`–`:86` sends a Library's job (any type but `DISBAND`) to
@@ -3050,6 +3036,23 @@ asks `LeaderData::is_ally@006edb50`, whose `diplos[−2]` is `chat_status[6]`, 1
 | 98 | builds 2029 (`1/2029`), 9783 | `x`, `y` | 12768, 6624 | 14304, 9696 | as theirs |
 
 First parting 9783 → 9937 (units): `1/123`'s target `68` against `2072`. Not read.
+
+**Item 4991: the yield's range tests ask the slot, never the health.** `1/123` is who=1's Howitzer (TI 271, land,
+packed, `0x840002`), holding an attack on who=2's unfinished `2/2072` (`construct_hits` 19, `damage` 180, `flags` 19,
+both sides) in reach. On 9936 the Bazooka `2/68`'s round lands on it: `do_damage_round` → `target_opportunity` →
+the attack-action arm (a probe, reverted). The shield sends a held building to `:212`–`:226`'s two
+`ObjectData::is_in_range@006486b0` calls, whose head reads the object's `flags & 1` alone; the first answers in
+range and theirs keeps the order. Ours asked the health-gated form, which reads `19 − 180` as gone, and yielded to
+`2/68`. `take_yielding_attack` now asks `is_in_range_struck`. Killer:
+`combat::fight::tests::a_shielded_unit_keeps_an_unfinished_building_in_reach_at_no_health`.
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | units 123 (`1/123`), 9937 | `order.target` `ox`, `uid` | 68, 106 | 2072, 425 | as theirs |
+| 98 | units 123 (`1/123`), 9937 | `in_range`, `ever_in_range`, `new_ord` | 0, 0, 1 | 1, 1, 0 | as theirs |
+
+Every line but ammo whole to 12,001; ammo agreeing 10,013 → 11,993. Row 98's first parting 9937 → 11787 (ammo):
+record 2's `sz` ours 511 against 510, `v1z` apart. Not read.
 
 ## 17.5 Row 138 (the eighth)
 

@@ -8542,6 +8542,58 @@ fn the_anti_siege_shield_keeps_only_a_siege_target() {
     );
 }
 
+/// **The yield's range tests ask the slot, never the health** (item 4991,
+/// `Unit::target_opportunity@005fffc0:212`–`:226`, `docs/RECGAME.md` §17.4):
+/// both are `ObjectData::is_in_range@006486b0`, whose head tests the held
+/// object's `flags & 1` and nothing of its hits. Row 98's Howitzer `1/123`
+/// (TI 271, land, `0x840002`) holds who=2's unfinished `2/2072`
+/// (`construct_hits` 19, `damage` 180) in reach on 9936 and is struck by
+/// the Bazooka `2/68`: theirs keeps the building (run1921's 9937). The
+/// control is the same building with its health above zero. Made to fail
+/// by asking `is_in_range`, the health-gated form, for the held object.
+#[test]
+fn a_shielded_unit_keeps_an_unfinished_building_in_reach_at_no_health() {
+    let run = |health: i32, near: bool| {
+        let (mut sim, _) = at_war();
+        let ty = |sim: &mut Sim, masks: u32| {
+            sim.add_unit_type(crate::UnitType {
+                hits: 100,
+                combat: Profile {
+                    attack: 15,
+                    max_range: 4,
+                    uber_size: 1,
+                    obj_masks: masks,
+                    ..Profile::default()
+                },
+                ..crate::UnitType::default()
+            })
+        };
+        let me_ty = ty(&mut sim, crate::combat::mask::BOMBARD);
+        let foe_ty = ty(&mut sim, 0);
+        let me = put(&mut sim, 1, me_ty, Pos::new(0x4000, 0x4000));
+        let at = if near { 0x4100 } else { 0x7000 };
+        let b = sim.add_building(0, Pos::new(at, 0x4000), 0);
+        sim.buildings[b].started = true;
+        sim.buildings[b].combat = Some(Profile {
+            x_size: 1,
+            y_size: 1,
+            ..Profile::default()
+        });
+        sim.buildings[b].health = health;
+        let target = Obj::Building(b);
+        let foe = put(&mut sim, 0, foe_ty, Pos::new(0x4000, 0x4100));
+        sim.add_attack_order(me, target, crate::orders::QueuePos::New, false, true);
+        assert_eq!(sim.units[me].combat.target, Some(target), "the held attack");
+        sim.take_yielding_attack(me, Obj::Unit(foe)).is_some()
+    };
+    assert!(
+        !run(-161, true),
+        "a held building in reach is kept at health -161 (row 98's 2/2072)"
+    );
+    assert!(!run(500, true), "and at health 500, the control");
+    assert!(run(-161, false), "out of reach it yields");
+}
+
 /// **A self-destructing attacker dies with its shot** (item 4614,
 /// `Unit::fight@005fd4d0:900`–`906`, `docs/RECGAME.md` §14.4): a type
 /// whose `unit_flags` carries `n` (`0x2000`, the fire rafts and fire
