@@ -664,6 +664,21 @@ pub(in crate::diff) mod tests {
             .unwrap_or(40);
         let walked = solve::walk(built, stream, &trace, &lines, at)
             .expect("the hook holds the frame and the pieces read");
+        // PROBE 4997: `RON_PROBE_4997=<dir>` writes each line's ranges, before and now.
+        if let Ok(dir) = std::env::var("RON_PROBE_4997") {
+            for (name, (before, now, _)) in names.iter().zip(&walked) {
+                for (tag, l) in [("before", before), ("now", now)] {
+                    let mut idx = String::new();
+                    let mut bin = Vec::new();
+                    for r in &l.ranges {
+                        idx.push_str(&format!("{} {} {} {}\n", r.record, r.field, bin.len(), r.bytes.len()));
+                        bin.extend_from_slice(&r.bytes);
+                    }
+                    std::fs::write(format!("{dir}/{name}-{tag}.idx"), idx).unwrap();
+                    std::fs::write(format!("{dir}/{name}-{tag}.bin"), bin).unwrap();
+                }
+            }
+        }
         for (name, (before, now, theirs)) in names.iter().zip(&walked) {
             eprintln!("SOLVE {name} on state {at} ({hook} frame {})", at - 1);
             eprint!("{}", solve::solve(Some(before), now, *theirs).report(cap));
