@@ -850,8 +850,11 @@ slots, an empty one claiming nothing (`docs/AI.md` §318.2).
 
 When a city's own record of its owner disagrees with the player whose list it
 was found under, a winning claim writes `-2` rather than the player index.
-Every consumer treats `-2` as unowned — the test everywhere is `who >= 0` — so
-it survives only because it is observable in a save file. The original also
+~~Every consumer treats `-2` as unowned — the test everywhere is `who >= 0` — so
+it survives only because it is observable in a save file.~~ Most consumers test
+`who >= 0` and treat `-2` as unowned. **The Fort arm of `Leader::produce_building`
+does not**: its owner test halves only the leader's own number or `-1`, so a `-2`
+runner-up is a foreign claim there (item 4987, `docs/RECGAME.md` §17.4). The original also
 resolves such a city's *bonuses* from the owner it records while taking its
 *limit* from the list it was found in.
 

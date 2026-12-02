@@ -43583,6 +43583,30 @@ lane was free; no minutes were spent waiting on another lane. `df -g ~` read 33 
 
 **What it holds**: no test reads it; the packet stands for a later question on row 98 at 9357.
 
+## run1959 — parity held out, eighth battery, row 98's file to 9,788, a packet at logger frame 9782 (2026-12-02, item 4987, `att-4987`)
+
+`docs/RECGAME.md` §17.4 (the leaf is `docs/journal/2026-12-02-item-4987.md`). **What the disk could not answer**:
+run1921's ranges put who=1's new Redoubt `1/2029` at (14304, 9696) on 9783 where ours put it at (12768, 6624), every
+term item 4983 read agreeing, and no dump prints `produce_building`'s scores. The take: run1948's line with
+`--end-frame 9788 --log-window 9776 9786 --tracer-def RON_STATE_FRAME=9782`, `TMPDIR=<fresh>`, `RON_LANE_WAIT=3600`,
+waited on with `waitrun.sh` in the background. **9782, not the brief's 9781**: the Redoubt first prints on state
+9783, so tick 9782 places it, and a packet at logger frame 9782 holds the state before it (`docs/EMULATOR.md` §8).
+`df -g ~` read 47 GB free before it, 40 after.
+- **The run**: pool lane 2, launched 04:26:25 −05:00, exited 04:47:47: **1282.3 s**, exit 0, `success`, no page
+  fault, no relaunch, `last_frame` 9788, seed 12345, map 14; the recording is run1905's (`2aad355e…`).
+- **The packet**: `frame_snapshot.py` verified frame 9782 (trace frame 9781), the logger return and the completion
+  receipt. `frame-snapshot.bin`, 946,881,092 bytes, SHA-256
+  `6fa2319eaa36ed378448b9da7e620352d1d0a27123ae37fc8228ed6c4016a644`. who=1's leader at `0xe4127c`; the anchor
+  building `1/2004` at (17760, 5472), cell (23, 7).
+- **`step4.py --entry 6e1400 --this e4127c --args 446,2004,1`** (`Leader::produce_building`), hooked at `0x6e23e7`
+  (the compare, `ebx` the score, `ecx`/`eax` the cell) and `0x6e1c47`: twelve compares, (16, 8) at 35240 and (18, 12)
+  at **560168**, kept; 1,158,927 instructions to an unmapped read past the pick. The `+0x10` byte of (18, 12),
+  (20, 11) and (21, 11) is −2; who=1's `chat_status[6]` (`+0x6c`) is 1. Scratch:
+  `~/ron-data/lab-experiments/2026-12-02-item-4987/`.
+- Filed with `filerun.py run1959 heldout8-row098-packet9782`.
+
+**What it holds**: no test reads it; the packet stands for a later question on row 98 at 9782.
+
 ## run1925 — parity held out, ninth battery, row 6: Emperor Huayna Capac (tribe 2) added 20, one order kind a round, played to 12,000 (2026-12-01, item 4923, `att-4923`)
 
 `docs/RECGAME.md` §18; DECISIONS 168 §4. **What the disk could not answer**: no take of this lobby with a person's orders

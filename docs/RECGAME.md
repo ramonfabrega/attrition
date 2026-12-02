@@ -3037,8 +3037,19 @@ held-target block, mandatory test included, only for `-1 < ox && -1 < whom` (`:1
 | 98 | units 36 (`1/36`), 9763 | `in_range`, `ever_in_range`, `new_ord` | 1, 1, 0 | 0, 0, 1 | as theirs |
 
 Units 9763 → 9783; row 98's first parting 9763 → 9783 (units, builds, guys, world): builds 2029 at (12768, 6624)
-against (14304, 9696). Item 4983: who=1's Redoubt `1/2029`, the fort arm on 9782, draws agreeing; ours keeps
-cell (16, 8) at 35240 over (18, 12)'s 35238. Open.
+against (14304, 9696). Item 4983: who=1's Redoubt `1/2029`, the fort arm on 9782, draws agreeing.
+
+**Item 4987: a −2 runner-up is foreign to a Fort.** run1959's packet (logger frame 9782), `step4.py` on who=1's
+`produce_building(446, 2004, 1)` hooked at `006e23e7`: (16, 8) scores 35240 as ours, (18, 12) 560168, `(7000 − 1)
+× 8 × 10 + 248`. Its `+0x10` byte is −2 (`Owner::Ambiguous`); the owner test halves only the leader's own or −1 and
+asks `LeaderData::is_ally@006edb50`, whose `diplos[−2]` is `chat_status[6]`, 1 here. Ours halved. Killer:
+`cities_tests::a_fort_counts_a_minus_two_runner_up_as_a_foreign_claim`.
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | builds 2029 (`1/2029`), 9783 | `x`, `y` | 12768, 6624 | 14304, 9696 | as theirs |
+
+First parting 9783 → 9937 (units): `1/123`'s target `68` against `2072`. Not read.
 
 ## 17.5 Row 138 (the eighth)
 
