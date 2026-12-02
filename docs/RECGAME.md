@@ -3492,6 +3492,7 @@ sets span `-1..last−1` whole, so each such row is pinned with `last: Some(N)`.
 | 76 | run1953 | 3 | 4,340, to 4,339 | 11 | leaders 3971, that state alone | leaders: one byte, record 1, `who..ally_mask[2024]` 2 → 3 |
 | 96 | run1954 | 6 | 24,001, the full length | 1 (walls) | world 2489; ammo 3604; units, groups 5344 | world: four one-byte fits, each 0 → 33 |
 | 116 | run1955 | 0 | 24,001, the full length | 3 (walls, ammo, deaths) | units 12001; groups, guys 12185 | units: one byte, record 0, `collide_frame..play[33]` 1 → 0 |
+| 136 | run1956 | 0 | 24,001, the full length | 1 (walls) | units 12001; groups, guys 12125 | units: one byte, record 0, `collide_frame..play[33]` 1 → 0 |
 
 **Row 96** (run1954, 49 minutes, item 4979): the first of the six to run to 24,000. World parts first on 2489
 (2,489 of 24,001 agree), ammo on 3604, and units, groups, guys and builds from 5344; walls alone stay whole. The
@@ -3506,6 +3507,14 @@ on 12001, units first, as row 16 does**; groups and guys on 12185, world 12186, 
 `collide_frame..play[33]`, ours 1 against theirs 0, beside 76 two-byte fits. Two first-age rows with one fit on the
 state after round 20's package make §19.1's candidate stronger, though not yet a reading.
 
+**Row 136** (run1956, 52 minutes, item 4982): first age, **whole on all twelve lines inside the first 12,001
+states and parting on 12001, units first, as rows 16 and 116 do**; groups and guys on 12125, world 12126, builds
+12142, leaders 12176; walls alone whole to 24,000, ammo and deaths parting late (23715, 23805). The units solve on
+12001 (`tools/adler_solve.py …row136-24000.rcx ~/ron-golden/run1956 units 12001`; 41,232 bytes, `Δa` 65520, `Δb`
+24380) fits one byte, **the same as rows 16's and 116's**: units record 0, `collide_frame..play[33]`, ours 1 against
+theirs 0, beside 39 two-byte fits. Three first-age rows of the tenth, on three maps (11, 14 and 7), now part on the state
+after round 20's package with one candidate between them.
+
 **Row 56** (run1952, 15 minutes, one page-fault relaunch at 4.6 s): ammo parts first on 4368 (6,603 of 6,876
 agree) and units and leaders on 4679 (5,321 and 6,246). The ammo solve (`tools/adler_solve.py … ammo 4368`) fits
 nothing: the line is 1,717 bytes against 1,616 the state before, `Δa` 506, and ours adds ammo record 10 on that
@@ -3519,8 +3528,8 @@ computer `who` 1), `who..ally_mask[2024]`, ours 2 against theirs 3, beside sixte
 The line is longer than the modulus, so the one-byte fit is the solve's own answer; the field behind byte 2024 is not
 named here.
 
-**The line, as it stands** (rows 16 to 116 taken, 136 and 156 open): 1 of 6 whole at its last state
-(`HELD_OUT_TENTH_LINE` (1, 6)); inside the first 6,001 states 3 of 6 and inside the first 12,001 3 of 6 (rows 16, 36
-and 116); by start age, first-age 0 of 2 and later-age 1 of 4, the kinded batteries' `AS_FOUND_BY_START_AGE`
-(5, 11), (1, 11). All four later-age rows are taken: one whole (36), three parted by 4368 at the latest (56, 76, 96).
-Both first-age rows taken are whole to 12,000 and part on 12001.
+**The line, as it stands** (rows 16 to 136 taken, 156 open): 1 of 7 whole at its last state
+(`HELD_OUT_TENTH_LINE` (1, 7)); inside the first 6,001 states 4 of 7 and inside the first 12,001 4 of 7 (rows 16, 36,
+116 and 136); by start age, first-age 0 of 3 and later-age 1 of 4, the kinded batteries' `AS_FOUND_BY_START_AGE`
+(5, 12), (1, 11). All four later-age rows are taken: one whole (36), three parted by 4368 at the latest (56, 76, 96).
+All three first-age rows taken are whole to 12,000 and part on 12001, each on the same one-byte fit.
