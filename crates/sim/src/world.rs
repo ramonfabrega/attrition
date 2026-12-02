@@ -170,8 +170,9 @@ pub enum Owner {
     None,
     /// A claim won the cell, but the winning city's own record of its owner
     /// disagreed with the player whose list it was found under. The original
-    /// writes `-2` here, and every consumer treats it as unowned; it survives
-    /// only because it is observable in a save file.
+    /// writes `-2` here, and most consumers treat it as unowned. **The Fort
+    /// arm of `Leader::produce_building` does not**: a −2 runner-up is a
+    /// foreign claim there (item 4987, `docs/RECGAME.md` §17.4).
     Ambiguous,
     Player(Player),
 }
