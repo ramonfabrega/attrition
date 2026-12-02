@@ -1323,9 +1323,18 @@ def pool_lane(wait_seconds=3600, poll=5, build=build_lane, reference_only=False)
 
 
 @contextmanager
-def capture_lane(profile):
+def capture_lane(profile, wait_seconds=0, poll=5):
     """This runner's lane, held from before its first write to after its
     restore (parked 974, 1234).
+
+    **A pinned lane waits when it is asked to** (the pass of 2026-12-01,
+    third; item 4961's loop note): `RON_CAPTURE_LANE=1` with
+    `RON_LANE_WAIT=3600` refused at once at the `flock` below while
+    run1946's runner held lane 1, where the pool's path would have waited
+    (`pool_lane`), and the lane waited by hand on `ron_lane_state`. With
+    `wait_seconds` the take is tried every `poll` seconds until it is
+    given or the time is up; with none it refuses at once, as a test's pin
+    always has.
 
     Two locks were two answers: the profile's `flock` here, held for the
     runner's whole life, and the launch line's `.lane.lock`, which `ron_wine`
@@ -1339,11 +1348,22 @@ def capture_lane(profile):
     """
     # Keep the inode: unlinking a lock file allows concurrent owners.
     with (profile/'.attrition-capture.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         pid = os.getpid()
-        took = lane(f'ron_lane_take {pid}')
-        if took.returncode:
-            raise BlockingIOError(took.stderr.strip() or f'the lane refused the take (rc {took.returncode})')
+        started = time.monotonic()
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                refusal = exc
+            else:
+                took = lane(f'ron_lane_take {pid}')
+                if not took.returncode:
+                    break
+                fcntl.flock(lock, fcntl.LOCK_UN)
+                refusal = BlockingIOError(took.stderr.strip() or f'the lane refused the take (rc {took.returncode})')
+            if time.monotonic() - started >= wait_seconds:
+                raise refusal
+            time.sleep(poll)
         os.environ['RON_LANE_TAKEN'] = str(pid)
         try:
             yield
@@ -1589,7 +1609,8 @@ def main():
                 ap.error(f'capture lane {paths["lane"]} runs on its own {name}, {paths[name]}; '
                          f'got {getattr(args,name)}')
     # Cooperative lock: protects runners using this tool, not arbitrary GUI use.
-    with holding(paths), capture_lane(args.profile):
+    # A pinned lane waits only when the caller asks (`RON_LANE_WAIT`), never by the pool's default.
+    with holding(paths), capture_lane(args.profile, int(os.environ.get('RON_LANE_WAIT') or 0)):
         require_closed()
         # Loop 3334: the pinned lane's checks above answer first; the launch is refused before staging.
         if (why := refused_launch_context(launchd_manager())):

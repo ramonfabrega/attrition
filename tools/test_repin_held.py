@@ -11,7 +11,8 @@ A two-entry table in a temporary file, rows 13 and 33 of a sixth battery, and lo
 (e) a log with no `HELD OUT row` line is refused, exit 2;
 (f) a row the log does not score is refused;
 (g) the real table parses: 56 entries, each under a comment that names its row, and each
-    `moved` read back as the values it holds.
+    `moved` read back as the values it holds; only the newest battery may hold a row no take
+    has scored (the tenth's six, the pass of 2026-12-01, third).
 """
 import contextlib
 import io
@@ -134,11 +135,19 @@ class RepinHeld(unittest.TestCase):
     def test_the_real_table_parses(self):
         text = rh.HELD.read_text()
         seen = 0
+        untaken = []
         for residue, const in rh.BATTERIES.items():
             if f'const {const}:' not in text:
                 continue
             for k in range(8):
-                start, end, named = rh.entry_span(text, residue + 20 * k)
+                try:
+                    start, end, named = rh.entry_span(text, residue + 20 * k)
+                except ValueError as e:
+                    # A battery declared and not all taken holds a bare `None,` for a row no
+                    # take has scored, under no comment (the tenth's six, 2026-12-01).
+                    self.assertIn('names no row', str(e))
+                    untaken.append((const, residue + 20 * k))
+                    continue
                 self.assertEqual(named, const)
                 a, b = rh.moved_span(text, start, end)
                 got = rh.read_moved(text[a:b])
@@ -147,6 +156,8 @@ class RepinHeld(unittest.TestCase):
                     self.assertEqual(len(got[1]), 12)
                 seen += 1
         self.assertGreaterEqual(seen, 56)
+        # Only the newest battery may hold a row no take has scored.
+        self.assertLessEqual({c for c, _ in untaken}, {list(rh.BATTERIES.values())[-1]})
 
 
 if __name__ == '__main__':

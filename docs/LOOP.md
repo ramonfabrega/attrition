@@ -85,7 +85,9 @@ passed it in silence). A landing is a first-parent merge after the commit
 that added the newest pass record; `tools/brief.py` composes no brief at
 twenty, and `tools/gate_run.sh` refuses a scoped gate, exit 93, past twenty
 and the four seats. The driver books what is out, gates whole and hands
-over to `steer`. The count is on every gate log's `Driver:` line. When
+over to `steer`. **The whole gate runs once, after the last lane out is
+booked** (DECISIONS 170 §9: the drain of 2026-12-01, third, gated whole at
+22:07 with a lane out and again at 22:42, 31 minutes each). The count is on every gate log's `Driver:` line. When
 Fable's week reads at its stop the driver exports
 `ATTRITION_BACKSTOP_WAIVED="<the reading>"` and the handoff says so. The pass is a fresh context by construction, and the clear
 before it is what makes its scoring a second look. What a pass does is
@@ -560,7 +562,10 @@ row's heading in `docs/RECGAME.md` §13 and touches nothing above
 them** (DECISIONS 154 §6). **A row's ranges take
 keeps the lines its score parts on**, by the arguments `score_recording`
 prints, never all twelve: the disk is the limit, and a whole take reads
-9 GB while it runs (DECISIONS 148 §4). **It runs to the row's last state
+9 GB while it runs (DECISIONS 148 §4). **A take past 12,000 keeps the
+lines of the row's first parting alone** (DECISIONS 170 §5: every parted
+line to 24,000 is about 27 GB raw, 1.14 GB a thousand frames on run1949,
+and the units line 0.12). **It runs to the row's last state
 and is taken once** (DECISIONS 158 §2): an item books a take only for a
 row with no ranges record to its last state, and a window is a packet's
 or a log's. Row 88 took six window takes for six words, 1,558 s of game
@@ -584,7 +589,7 @@ sample parts past the end of every held-out game; Ramon, 2026-11-22);
 the seventh (rows 8 to 148) when the sixth reads 4 of 8 (DECISIONS 153
 §6), its human ordering through the game (154 §7; item 4600); the
 eighth (rows 18 to 158) when the seventh reads 4 of 8 (DECISIONS 155 §2); the ninth (rows 6 to 146) when the
-eighth does (168 §4); the tenth (rows 16 to 156, to 24,000) when the ninth does (169 §4). **A battery past its trigger has its
+eighth does (168 §4); the tenth (rows 16 to 156, to 24,000) when the ninth does (169 §4). **A battery's first leaf is seated after its last row is pinned as found, and the battery joins `SPENT` at that leaf, never at its declaration** (170 §3, §4: the tenth was folded in the commit that declared it, six rows untaken, and the headline read 79 of 88 where the rule reads 78 of 80; `a_battery_with_a_row_s_leaf_test_is_spent` holds the list both ways). **A battery past its trigger has its
 successor's item in the queue, and a guard holds it there** (`a_battery_past_its_trigger_has_its_successor_in_the_queue`,
 DECISIONS 166 §4: the seventh read 4 of 8 or more at eight passes from 2026-11-25 and the eighth was neither taken nor refused),
 **and a pass that finds the newest battery one row from its trigger books that item itself** (169 §4: the guard turns
@@ -635,7 +640,15 @@ with `RON_LANE_WAIT=3600` and is served between a battery's takes; a
 lane state that reads held parks no take** (DECISIONS 167 §5: item 4884's
 takes held the lane seven hours, item 4887 waited and got it in two
 minutes, and five landings after it parked a unit's photograph on
-`held`). **A take with no recording holds lane 1 and waits for it**
+`held`). **A lane pinned by `RON_CAPTURE_LANE` waits too** (DECISIONS 170 §8:
+item 4961's was refused at once at the profile's lock; the runner's pinned
+path tries for as long as `RON_LANE_WAIT` says). **The solve is the
+driver's at the minting** (170 §2): `python3 tools/adler_solve.py <rcx>
+<take> <lines> <state>`, three seconds, its print pasted into the item; an
+item whose print fits nothing, on a row with no ranges to its last state,
+opens on its ranges take, and a one-byte fit on a line under 65,521 bytes
+is a candidate the tool marks. Three landings of 2026-12-01 ended at a
+first act, two of them asking for a take. **A take with no recording holds lane 1 and waits for it**
 (DECISIONS 168 §6; parked 4903a: pool lane 2 starts another game from a
 lobby line, and four photographs were of it; a recording carries its
 own lobby and plays on either). **A battery is spent when a row

@@ -23421,3 +23421,46 @@ is what no photograph holds, a mixed group's plain box and a Market's
 four, and a raze button nobody had noticed was missing.
 
 **DECISIONS 169.** `docs/audit/2026-12-01-fable-pass-ninth.md`.
+
+## 2026-12-01, third — the pass: seven of eight, and six games counted before they were played (Fable 5.2, steering)
+
+Twenty-four items off the afternoon's pass, drained at the backstop at
+79 of 88 by the handoff's count. The ninth battery, which had come two
+of eight whole the first time it was scored that morning, reads seven.
+Thirteen landings sat on a row and four games came whole: a group's
+attack on a garrisoned target took three rows past one frame, as one
+short take had suggested it would, and the rest were a rule each, as
+they have been for three tranches.
+
+The count was wrong by a battery. The tenth was declared in the
+evening, the ninth at twice the length, and the commit that declared it
+also added it to the list the headline is summed over. Two of its eight
+games had been played. The other six stood in the denominator as games
+that part, which nobody can say of a game that has not been run. A
+battery joins the headline when the first rule is fixed from it. The
+guard for that list read one way, when a battery must join, and now
+reads the other way too: 78 of 80.
+
+The same list holds a second rule nobody had written down. The ninth's
+eight rows were all scored before a lane read its first leaf, so its
+found column measured rules that had not seen it. The tenth's first row
+parts one state past the old length, and its item stood ready to seat
+with six rows unscored. It waits for them.
+
+What that first row found is odd. The game agrees for twelve thousand
+frames and parts where the scripted player right-clicks with a Citizen
+it had disbanded two rounds before. The battery was lengthened to
+read the second quarter of an hour, and the first thing it read was its
+own script running twice over a world the first run had changed.
+
+Three landings read and built nothing. Two of them ended asking for a
+take, one after running a solver that takes three seconds. The driver
+runs it now, when it writes the item.
+
+The disk fell to 13 GB in the evening, and the tenth's takes had
+stopped themselves at 30. The archive's compressor found three
+gigabytes. The rest is plain
+arithmetic: four lanes build fourteen gigabytes each, and fifty-nine
+stand free with nothing running. That is Ramon's.
+
+**DECISIONS 170.** `docs/audit/2026-12-01-fable-pass-tenth.md`.

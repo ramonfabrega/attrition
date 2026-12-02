@@ -1,6 +1,7 @@
 """Runner failure and restoration tests; all install/profile data is authored."""
 from pathlib import Path
 import tempfile
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -159,6 +160,29 @@ class RunnerTest(unittest.TestCase):
             with self.assertRaises(BlockingIOError):
                 with runner.capture_lane(self.root): pass
         with runner.capture_lane(self.root): pass
+
+    def test_a_pinned_lane_waits_when_asked_and_refuses_when_the_time_is_up(self):
+        # Item 4961: `RON_CAPTURE_LANE=1` with `RON_LANE_WAIT=3600` refused at
+        # once while run1946's runner held lane 1. Asked to wait, the take is
+        # given when the holder lets go; the wait over, it refuses as before.
+        import threading
+        go=threading.Event();held=threading.Event()
+        def holder():
+            with runner.capture_lane(self.root):
+                held.set();go.wait(10)
+        t=threading.Thread(target=holder);t.start()
+        try:
+            self.assertTrue(held.wait(10))
+            started=time.monotonic()
+            with self.assertRaises(BlockingIOError):
+                with runner.capture_lane(self.root,wait_seconds=0.3,poll=0.1): pass
+            self.assertGreaterEqual(time.monotonic()-started,0.3)
+            threading.Timer(0.3,go.set).start()
+            with runner.capture_lane(self.root,wait_seconds=10,poll=0.1):
+                self.assertEqual(os.environ.get('RON_LANE_TAKEN'),str(os.getpid()))
+        finally:
+            go.set();t.join()
+        self.assertEqual(self.lane_state(),'free')
 
     def test_receipt_reads_the_call_window_from_the_cfg(self):
         # 649: run157's receipt said `callwin: null` off the arguments while

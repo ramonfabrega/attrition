@@ -34,6 +34,7 @@ adler_solve`).
 """
 import argparse
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -61,6 +62,33 @@ def command(line, state, game=None, take=None):
         env['RON_ADLER_SOLVE_TAKE'] = str(Path(take).expanduser().resolve())
     return (['zsh', str(ROOT / 'tools/check.sh'), 'test', '--release', '-p', 'rondata', TEST,
              '--', '--exact', '--nocapture', '--test-threads', '1'], env)
+
+
+MODULUS = 65521  # Adler-32's
+
+
+def caution(out):
+    """A line to print under a solve whose one-byte fits prove little (item 4953).
+
+    The sums pin a one-byte change by `Δa` (the byte's change) and `Δb` (its
+    place, mod 65,521). A line shorter than the modulus has every place in
+    reach, so some byte of the right value is nearly always there to be
+    named: row 46's lone fit on 11980 named a slot no seat held, and the
+    parting was a draw. The fit is a candidate to weigh by its record and
+    field, never a finding by itself."""
+    size = fits = None
+    for l in out:
+        m = re.match(r'SOLVE sums: .*; bytes (\d+)', l)
+        if m:
+            size = int(m.group(1))
+        m = re.match(r'SOLVE one byte: (\d+) fits', l)
+        if m:
+            fits = int(m.group(1))
+    if size is None or not fits or size >= MODULUS:
+        return None
+    return (f'SOLVE note: the line is {size} bytes, under {MODULUS}, so a one-byte fit is nearly free '
+            '(item 4953): weigh it by its record and field against the order on that frame, and by '
+            "the frame's seed against the trace's stepped seeds, before it is called the leaf")
 
 
 def main():
@@ -100,6 +128,9 @@ def main():
         lines = p.stdout.splitlines()
         out = [l for i, l in enumerate(lines)
                if 'panicked' in l or (i and 'panicked' in lines[i - 1])] + out
+    note = caution(out)
+    if note:
+        out.append(note)
     print('\n'.join(out) if out else p.stdout[-4000:])
     if p.returncode or not any(l.startswith('SOLVE') for l in out):
         sys.exit(p.returncode or 1)

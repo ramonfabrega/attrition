@@ -98,6 +98,7 @@ SUITES = (
     'test_repin_held',  # the pass of 2026-11-27: a held-out row's moved score from the score test's print (DECISIONS 160 §3)
     'test_ledger',  # the pass of 2026-11-29, second: the readings' ledger on a row lane's desk (DECISIONS 165 §3)
     'test_prune_origin',  # 2026-11-30: only a merged branch no worktree holds is deleted on origin
+    'test_adler_solve',  # the pass of 2026-12-01, third: the caution under a one-byte fit on a short line (DECISIONS 170 §2)
 )
 
 # The lab's suites (`docs/DECISIONS.md` entry 38: merged whole, its ledger

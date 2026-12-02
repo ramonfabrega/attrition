@@ -3034,7 +3034,7 @@ pub(crate) mod tests {
             "the reader found {} rows with a leaf test; seventeen stood on 2026-11-22",
             rows.len()
         );
-        for row in rows {
+        for &row in &rows {
             let b = all
                 .iter()
                 .find(|b| b.table.iter().any(|h| h.row == row))
@@ -3061,6 +3061,33 @@ pub(crate) mod tests {
                 "`{}` holds a row found parted and whole now, so it is spent (entry 150 §1): \
                  add it to SPENT and write the `Parity:` line",
                 b.label
+            );
+        }
+        // The other way (the pass of 2026-12-01, third, DECISIONS 170 §3,
+        // §4): a battery on the list has had a leaf read off it, by either
+        // key, and every row of it was scored as found before that leaf,
+        // so its found column measures rules that had not seen it. Item
+        // 4951 added the tenth in the commit that declared it, two rows of
+        // eight taken and no leaf read, and `Parity:` read 79 of 88 where
+        // the rule reads 78 of 80.
+        for s in SPENT {
+            let leaf = s.table.iter().any(|h| rows.contains(&h.row));
+            let mended = s.scores.iter().flatten().any(|p| {
+                let f = &p.found;
+                !(f.first.is_empty() && f.agreed == [f.states; 12]) && whole_now(p)
+            });
+            assert!(
+                leaf || mended,
+                "`{}` is on SPENT with no leaf read off it: a battery folds at its first leaf \
+                 (entry 150 §1), never at its declaration (DECISIONS 170 §3); take it off \
+                 SPENT and write the `Parity:` line",
+                s.label
+            );
+            assert!(
+                s.scores.iter().all(Option::is_some),
+                "`{}` is on SPENT with a row no take has scored: a battery's rows are all \
+                 pinned as found before its first leaf is built (DECISIONS 170 §4)",
+                s.label
             );
         }
     }
@@ -20510,10 +20537,15 @@ pub(crate) const FIFTH: Battery = Battery {
 /// two landings late (DECISIONS 169 §10: the leaf's test stands in the
 /// sim's harness, under no `row_126_s_` name). A
 /// battery declared and not yet spent stays off this list, and
-/// `a_battery_with_a_row_s_leaf_test_is_spent` says when one joins.
+/// `a_battery_with_a_row_s_leaf_test_is_spent` says when one joins and
+/// when one may not: item 4951 added the tenth in the commit that
+/// declared it, two rows of eight taken and no leaf read, and the pass of
+/// 2026-12-01, third, took it off (DECISIONS 170 §3, §4). It joins when
+/// item 4973 reads row 16's leaf, after item 4971 has pinned its six
+/// untaken rows as found.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
-    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH, &TENTH,
+    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH,
 ];
 
 /// **The sixth eight, as declared** (item 4566, before any file): rows 13,

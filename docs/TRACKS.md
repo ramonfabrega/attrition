@@ -75,15 +75,6 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 
 Earlier passes' paragraphs, 2026-11-22 to 2026-11-28, are in their records under `docs/audit/` and in entries 152 to 162.
 
-**At the pass of 2026-11-28, second** (entry 163): **checksum** — parity 57 of 63, unmoved; the sample parts first on units and leaders
-16178, draws 16263; parity held out 8, 8, 8, 8, 8, 5 and 6 of 8 now; fifteen row landings bought 7,128 states and no game (rows 93, 48, 53
-and 88 to 7888, 11517, 6332 and 4890), and the six open games stand 23,139 states short; the seats' order is the fewest states short of
-the end, held by the guard, and rows 48 and 133 take the parity seats, 484 and 896 short (items 4820, 4792); a lister lists the crate
-(item 4797's was fenced to three directories and the next landing found the read in a fourth); rows 93 and 88 part on one bit, the
-economy's dirty flag (item 4817); the readings' ledger stands at 19 open, struck by the pass; the packets' lines 960 of 1,053;
-**orders** — whole by its counters; **start** — a whole game walks from the page on 15 of 15 maps (item 4799), and the recording's rules
-section is built from the install for 544,962 of 1,024,660 bytes (items 4798 to 4811); the client's seat takes the techs (item 4816).
-
 **At the pass of 2026-11-29** (entry 164): **checksum** — parity 58 of 63, the seventh's row 48 whole in two landings on the new
 order (item 4824); the sample parts first on ammo 17281, draws 17342; parity held out 8, 8, 8, 8, 8, 5 and 7 of 8 now; seventeen row
 landings bought 3,759 states (rows 93, 53 and 88 to 9578, 6751 and 4953), and the five open games stand 19,380 states short by first
@@ -152,6 +143,18 @@ rules seats (items 4946, 4948, 4947), rows 106, 26 and 86 part on one state afte
 photographs (items 4926 to 4943); the pass drew ten stills: a raze button missing beside a building's picture, a plain `BUILD` box on a
 mixed group and four plain sale boxes on a Market, the client's seat's (item 4945); **the loop** — `--scope last` scored, 416 minutes
 of booking gates against 480 and a lane's wait 67 minutes a landing against 82.
+
+**At the pass of 2026-12-01, third** (entry 170): **checksum** — parity 78 of 80, corrected from the handoff's 79 of 88: the tenth was
+added to the headline's set in the commit that declared it, six of its rows untaken and no leaf read off it, and it folds at its first
+leaf as every battery has (`a_battery_with_a_row_s_leaf_test_is_spent` holds the list both ways); the ninth reads 7 of 8 whole from 2 as
+found (rows 46, 106, 66 and 26: thirteen row landings, 9,217 states, four games; items 4946 to 4967), its row 86 from 3685 on its own
+take (item 4969, run1958) and the eighth's row 98 on one world block on 9730 (item 4972); the tenth's row 16 came whole for the ninth's
+whole length and parts on 12001, on an order to a Citizen the script had disbanded, and row 36 whole to its end; its six untaken rows
+are pinned as found before a leaf is built off it (item 4971 before item 4973); the plain-region reads are a lister (item 4974);
+**renderer** — the Library's window, five Citizens and the Market's grid read as run1935's, run1936's and run1947's photographs (items
+4945 to 4966); the pass drew ten stills: four plain sale boxes across the bar and one line of the Market's text missing, the client's
+seat's (item 4970); **the loop** — the solve is the driver's at the minting, three seconds, where three landings ended at a first act;
+the disk is the lanes' build trees, about 14 GB a lane against 59 free at rest, put to Ramon; 369 minutes of booking gates against 416.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

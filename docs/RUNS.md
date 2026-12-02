@@ -43936,3 +43936,31 @@ The take: run1950's line, from the chain (`chain.sh 36 56 76 96 116 136 156`, `c
   `rontrace.log`, 602,182,496 bytes, SHA-256 `4d1e900421d55791d618d6d404648f514f10bd3fdc400b2f1924cd3e8e4a9ddf`.
 
 **What it holds**: `diff::held_out::tests::the_tenth_held_out_games_score_as_pinned`.
+## run1958 — parity held out, ninth battery, row 86's file with every parted line's ranges, to the original's end 11,172 (2026-12-01, the pass, `steer`)
+
+`docs/RECGAME.md` §18.3; DECISIONS 170 §1, §2. **What the disk could not answer**: run1940 holds sums only, and
+`adler_solve.py … units,groups 3685` fits nothing on either line (units `Δa` 7628, `Δb` 52340 on 199,440 bytes; groups
+4018 and 51485 on 40,506; no one- or two-byte fit, no drop, no revert). The seam walk was read first and names no hook
+on or before 3685 for this row (`docs/LOOP.md`, the pass's ninth act). The take is run1949's line on row 86's file,
+with the arguments its score printed: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh
+tools/explore/golden_capture.sh ~/ron-golden/run1958 --recording ~/ron-golden/recordings/item4923-row086-12000.rcx
+--end-frame 12000 --allow-early-end --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS
+--tracer-def RON_RANGES --tracer-def RNG_MASK=0xffbu --timeout 3600 --stall-seconds 120`, waited on with `waitrun.sh`
+in the background. `df -g ~` read 59 GB free before, 44 at the game's end and 56 after filing.
+- **The run**: pool lane 1, launched 23:18:32 −05:00, exited 23:43:46, 1,514 s, exit 0, `success`, no page fault, no
+  relaunch. 11,173 frames, `last_frame` 11172, ended early by the original as run1940 was, map 18, seed 12345
+  observed, tribes 4, 7 and 11; the recording is run1940's (`6b3fa43b…`). The runner's first minute read 3.0 frames a
+  second beside the pass's scoring and warned of its timeout; the game ran 7.4 a second over its length.
+- **The record**: `~/ron-golden/run1958/map-18/rontrace.ranges`, 14,728,541,224 bytes in 14 pieces, SHA-256
+  `cf90b0d02f32e645e98a79c74be4925e3c0eff402038e1303830c8336a9767c3`, 13.72 GiB on disk before filing and 1.63
+  after; `rontrace.log`, 844,181,088 bytes, SHA-256 `12281ee7385030522efa0371ab83c443f18700523c178ae9d696fc31ce436873`.
+- **Scored** (`score_recording`, on `23e9262b6`'s rules): first differing state 3685 (units, groups), as run1940's
+  sums; guys and world 3686, leaders 3693, builds and ammo 3694, cities 3707, goods 3822, deaths 3870, items 4618.
+- **Printed** (`print_ranges … 3683 3685`, `pass-1201c/print-row86-ranges.txt`): 585 ranges differ, all on 3685.
+  Thirty-nine of who=1's units stand on a move whose point differs (unit slot 193, type 243, at (11199, 8145):
+  `orders_x`, `orders_y` ours (18696, 17016), the original (18648, 17208), and each `path[k]` with it). Groups records
+  66, 72 and 80 carry it: `o_dist` ours 211, 179 and 72, the original 0, 150 and 0, and their `off_x`, `off_y`,
+  `curr_x` and `curr_y` slots differ.
+- Filed with `filerun.py run1958 heldout9-row086-ranges-12000` (linked). Coverage was not re-armed per frame.
+
+**What it holds**: item 4969's first act is inside it; no test reads it yet.

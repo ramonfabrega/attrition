@@ -3347,3 +3347,20 @@ states**, pinned with `last: Some(6643)`. It starts in age 1 and stays there, an
 whole as found in the kinded batteries: `AS_FOUND_BY_START_AGE` (5, 9), (0, 7) → (5, 10), (1, 8). **The tenth reads
 1 of 2 taken** (`HELD_OUT_TENTH_LINE`). Rows 56 to 156 are minted (`item4951-row<RRR>-24000.rcx`) and untaken: the
 chain stopped before run1952 on its disk guard, 30 GB against 31.
+
+## 19.1 Row 16
+
+Item 4973; DECISIONS 170 §5. Row 16 (run1950) is whole on all twelve lines to 12,000 and parts on 12001 on the units
+line, the state after round 20's package; groups part on 12179, guys and world on 12180, and every line but walls by
+13904. **The solve** (the pass of 2026-12-01, third; `tools/adler_solve.py … units 12001`,
+`pass-1201c/solve-row16.txt`): ours 1301137991 against 1789839942, the line 58,155 bytes (58,043 the state before),
+`Δa` 65520 and `Δb` 7457. One one-byte fit: units record 0, range 8 (`collide_frame..play`), byte 33, ours 1 against
+0; thirty-nine two-byte fits beside it, most in the same range. The line is shorter than Adler's modulus, so the fit
+is a candidate and not a finding (DECISIONS 170 §2): the field behind the byte is not named here, and neither is what
+the package does to record 0. No leaf is built off this row before §19.2's six are pinned (DECISIONS 170 §4). A
+landing on this row writes under this heading.
+
+## 19.2 Rows 56 to 156, as found
+
+Item 4971; DECISIONS 170 §4. Reserved for the six takes (run1952 to run1957), each row's score as found, and the
+tenth's line read three ways. A row the six leave open takes the next heading, §19.3 on, at its minting.
