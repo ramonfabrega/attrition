@@ -142,24 +142,6 @@ impl Sim {
         // A linked army can lose its last member between group and army
         // processing. The empty record then still belongs to that army
         // if the other empty copy predates it (run1844, slot 130).
-        if std::env::var("RON_PROBE_4988").is_ok() && id == 132 && (8930..=8966).contains(&self.frame) {
-            for (i, a) in self.ai.armies[w].list.iter().enumerate() {
-                if a.group.pool == Some(s) {
-                    eprintln!(
-                        "PROBE4988 f{} army slot {i} valid {} army {} units {:?} unlinked {} stamp {} role {}",
-                        self.frame, a.valid, a.army, a.units.iter().map(|&u| self.units[u].index).collect::<Vec<_>>(),
-                        a.group.unlinked, a.group.stamp, a.group.role
-                    );
-                }
-            }
-            for p in self.orders.pushed.iter().filter(|p| p.who == who && p.state.pool == Some(s)) {
-                eprintln!(
-                    "PROBE4988 f{} pushed list {:?} builds {:?} unlinked {} stamp {} role {}",
-                    self.frame, p.list.iter().map(|&u| self.units[u].index).collect::<Vec<_>>(), p.builds,
-                    p.state.unlinked, p.state.stamp, p.state.role
-                );
-            }
-        }
         let (st, units, builds): (&GroupState, &[usize], &[usize]) = match (army, pushed) {
             (Some(a), Some(p))
                 if !a.group.unlinked
