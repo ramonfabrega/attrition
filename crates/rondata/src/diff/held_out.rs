@@ -23798,9 +23798,11 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
 /// follows its building arm). Items 4922 and 4925: 5 -> 6 (+1), row 78
 /// whole to the original's end 4,276 (piece 214's pivot and its five
 /// node-2 bays). Item 4944: 6 -> 7 (+1), row 58 whole to 12,000 (a
-/// building's occupant paints its disc as it closes).
+/// building's occupant paints its disc as it closes). Item 4993: 7 -> 8
+/// (+1), row 98 whole to 12,000 (a land figure's release takes the ground
+/// under its own point).
 #[cfg(test)]
-pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (7, 8);
+pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (8, 8);
 
 /// The eighth battery (item 4886): the seventh's rows shifted by ten, its
 /// seats, team and length, the human ordering every 600 frames to 11,400
