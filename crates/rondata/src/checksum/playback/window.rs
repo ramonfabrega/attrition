@@ -346,6 +346,18 @@ mod tests {
         while built.sim.frame < hi {
             if built.sim.frame >= lo {
                 let s = &built.sim;
+                for d in &s.combat.deaths {
+                    if d.who == 1 && d.o == 152 {
+                        for k in 0..usize::from(d.figures.n) {
+                            let p = d.figures.place[k].pos;
+                            eprintln!(
+                                "PROBE state {} death 1/152 fig {k} first {} pos ({}, {}) sub ({}, {})",
+                                s.frame, d.first_frame, p.x, p.y,
+                                p.x.div_euclid(48) - cx * 16, p.y.div_euclid(48) - cy * 16
+                            );
+                        }
+                    }
+                }
                 let body = s.movement.coll.block_body(cx, cy);
                 eprintln!("PROBE state {} body {:02x?}", s.frame, &body[..32]);
                 for (i, u) in s.units.iter().enumerate() {
