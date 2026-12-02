@@ -113,6 +113,34 @@ impl Sim {
     /// read the leader's own `angles` byte (§6.3).
     pub fn group_find_leader_slot(&self, g: &Group) -> Option<(usize, usize)> {
         let human = self.cities.nation[g.who as usize].human;
+        if std::env::var("RON_PROBE_4989").is_ok()
+            && (9465..=9468).contains(&self.frame)
+            && g.who == 1
+            && g.list.iter().any(|&u| self.units[u].index == 145 && self.units[u].owner == 1)
+        {
+            let row: Vec<String> = g
+                .list
+                .iter()
+                .map(|&u| {
+                    let x = &self.units[u];
+                    format!(
+                        "{}:a{}c{}m{}t{:?}",
+                        x.index,
+                        u8::from(x.alive()),
+                        u8::from(x.captain),
+                        u8::from(x.on_map),
+                        x.ty
+                    )
+                })
+                .collect();
+            let bt = std::backtrace::Backtrace::force_capture().to_string();
+            let frames: Vec<&str> = bt
+                .lines()
+                .filter(|l| l.contains("sim::") && !l.contains("backtrace"))
+                .take(8)
+                .collect();
+            eprintln!("PROBE4989 f{} {:?} {}", self.frame, row, frames.join(" | "));
+        }
         for on_map_only in [true, false] {
             let mut best: Option<(usize, usize, usize)> = None;
             for (i, &u) in g.list.iter().enumerate() {
