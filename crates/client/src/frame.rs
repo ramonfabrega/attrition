@@ -190,6 +190,9 @@ pub struct MinimapFrame {
     /// Item 4745: the caption's face ([`banner::CAPTION_FACE`]), `None`
     /// where the install has it not.
     pub caption_face: Option<crate::selection::PlateFace>,
+    /// Item 4963: a Market's labels' face ([`market::LABEL_FACE`]),
+    /// `None` where the install has it not.
+    pub label_face: Option<crate::selection::PlateFace>,
 }
 
 /// **The population box's art** (item 4739): its layout and `TEX_COMMON`.
@@ -236,6 +239,7 @@ pub struct FrameArt {
     face: Option<crate::selection::PlateFace>,
     panel_faces: Option<[crate::selection::PlateFace; 2]>,
     caption_face: Option<crate::selection::PlateFace>,
+    label_face: Option<crate::selection::PlateFace>,
     pub speeds: Vec<String>,
     /// Item 4745: `rules.xml`'s `startingtechs`, whose first is the
     /// caption's age with no age type.
@@ -276,6 +280,9 @@ impl FrameArt {
         let (file, ppem, ascent, height) = banner::CAPTION_FACE;
         let caption_face =
             crate::selection::PlateFace::load_face(root, file, ppem, ascent, height).ok();
+        let (file, ppem, ascent, height) = market::LABEL_FACE;
+        let label_face =
+            crate::selection::PlateFace::load_face(root, file, ppem, ascent, height).ok();
         let rules = std::fs::read_to_string(root.join("Data").join("rules.xml")).ok();
         let categories = |id: &str| -> Vec<String> {
             rules
@@ -308,6 +315,7 @@ impl FrameArt {
             face,
             panel_faces,
             caption_face,
+            label_face,
             speeds,
             start_ages,
             slot_art: slots::SlotArt::load(root).ok().map(std::sync::Arc::new),
@@ -367,6 +375,7 @@ impl FrameArt {
             selected: self.selected.clone(),
             panel_faces: self.panel_faces.clone(),
             caption_face: self.caption_face.clone(),
+            label_face: self.label_face.clone(),
         })
     }
 }
@@ -414,6 +423,11 @@ impl MinimapFrame {
             }
             if let Some(m) = &art.market {
                 market::draw(&mut win, &self.slot_spans, art.cells.0, art, m, sales);
+            }
+            // Item 4963: the labels, where the window lays sales (the
+            // tribe bonus 4 or `BUY_SELL` held, food always available).
+            if let (false, Some(face)) = (sales.is_empty(), &self.label_face) {
+                market::labels(&mut win, &self.slot_spans, art.cells.0, face);
             }
         }
         // Item 4943: an empty line writes nothing (`msg.curr_len` 0).
