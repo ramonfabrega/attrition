@@ -134,7 +134,18 @@ impl Sim {
         // (`target_opportunity:138`–`:148`), never the unit's copy (item
         // 4797, `docs/RECGAME.md` §13.3).
         let held = self.action_attack_pair(responder);
-        let displaced = if held.is_some() {
+        // **A cleared pair yields too** (item 4978, `docs/RECGAME.md` §17.4):
+        // an attack whose `ox`/`whom` the uid test wrote −1 answers
+        // `is_attack` (`:140`), misses the held-target block (`:148`, `-1 <
+        // ox && -1 < whom`) and falls to `LAB_006004e7`.
+        let cleared = held.is_none()
+            && self.action_of(responder).is_some_and(|k| {
+                matches!(
+                    self.units[responder].orders[k].body,
+                    crate::orders::Body::Attack(a) if a.target.is_none()
+                )
+            });
+        let displaced = if held.is_some() || cleared {
             let Some(attack) = self.take_yielding_attack(responder, attacker) else {
                 return;
             };
@@ -162,11 +173,12 @@ impl Sim {
         // stored at `600150` — `jne 600b16`, the return. So a unit with
         // any order retaliates only if it is on duty. The one way round it
         // is the action-is-an-attack arm (`600516`, `jmp 600877`), which
-        // this crate carries as the `target` test above; an attack action
-        // with no target keeps the old path (SEAM).
+        // this crate carries as the `target` test above; a ground attack
+        // (`is_attack` taken as `Attack` and `AttackGround`) keeps the old
+        // path (SEAM). A cleared attack yields above (item 4978).
         crate::seam!(
             "attack_action_no_target",
-            held.is_none() && self.action_is_attack(responder)
+            held.is_none() && !cleared && self.action_is_attack(responder)
         );
         if !yielded
             && front.is_some()
@@ -413,8 +425,17 @@ impl Sim {
         let crate::orders::Body::Attack(attack) = self.units[u].orders[k].body else {
             return None;
         };
+        // **A cleared pair** (`ox`/`whom` −1, the uid test's, item 4978):
+        // `:148`'s block is skipped whole — the mandatory, shield, stance
+        // and range tests are all inside it — and `LAB_006004e7` kills the
+        // order. Row 98's Churchill `1/36` on run1921's 9763 takes `2/98`
+        // with a fresh order, `in_range 0`, `ever_in_range 0`, `new_ord 1`.
+        let Some((ox, whom, _)) = attack.target else {
+            self.repath(u);
+            self.kill_current_order(u);
+            return Some(attack);
+        };
         // The action order's pair and `+0x1c` (`:145`, `:149`; item 4797).
-        let (ox, whom, _) = attack.target?;
         let (ao, aw, _) = self.attack_target_id(attacker);
         if (ox, whom) == (ao, aw) || attack.mandatory {
             return None;

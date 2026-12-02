@@ -282,6 +282,61 @@ fn a_defensive_yield_with_an_order_left_queues_its_attack_first() {
     }
 }
 
+/// **A cleared attack yields to the attacker, fresh** (item 4978,
+/// `docs/RECGAME.md` §17.4; `Unit::target_opportunity@005fffc0:139`–`:238`):
+/// when the action is an attack whose `ox`/`whom` the uid test wrote −1,
+/// the held-target block (`-1 < ox && -1 < whom`, with its mandatory,
+/// stance and range tests) is skipped and the arm falls to `LAB_006004e7`
+/// — `repath`, `kill_current_order`, `goto LAB_00600877` — whose tail adds
+/// a fresh attack. Row 98's Churchill `1/36` (TY 195, TI 245) on run1921's
+/// 9763: its target `2/212` (uid 366) died and the number went to an
+/// Infantry (uid 440) on 9762, so the uid test cleared the pair; `2/98`
+/// strikes it the same frame and theirs prints the attack on `2/98` with
+/// `in_range 0`, `ever_in_range 0`, `new_ord 1`. Made to fail with the
+/// cleared pair kept off the yield: the old order is re-pointed in place
+/// and keeps `1, 1, 0`.
+#[test]
+fn a_cleared_attack_yields_to_its_attacker_with_a_fresh_order() {
+    use crate::orders::{Body, QueuePos, index};
+    for mandatory in [false, true] {
+        let (mut sim, ty) = at_war();
+        sim.cities.nation[0].human = false;
+        let mut t = sim.tables.unit_types[ty].clone();
+        t.combat.combat_role = true;
+        let soldier = sim.add_unit_type(t);
+        let me = put(&mut sim, 0, soldier, Pos::new(0x2000, 0x2000));
+        let held = put(&mut sim, 1, soldier, Pos::new(0x2100, 0x2000));
+        let foe = put(&mut sim, 1, soldier, Pos::new(0x2200, 0x2000));
+        sim.add_attack_order(me, Obj::Unit(held), QueuePos::New, mandatory, false);
+        let Some(Body::Attack(a)) = sim.units[me].orders.front_mut().map(|o| &mut o.body) else {
+            panic!("the attack");
+        };
+        // Struck in range on the frames before, then cleared by the uid test.
+        a.in_range = true;
+        a.ever_in_range = true;
+        a.new_ord = false;
+        a.target = None;
+        a.cleared_uid = Some(366);
+        sim.units[me].combat.target = None;
+        sim.target_opportunity(me, Obj::Unit(foe), 9762);
+        let kinds: Vec<u8> = sim.units[me].orders.iter().map(|o| o.index()).collect();
+        assert_eq!(kinds, [index::ATTACK], "mandatory {mandatory}");
+        let Body::Attack(a) = sim.units[me].orders[0].body else {
+            panic!("the attack");
+        };
+        assert_eq!(
+            a.target.map(|t| (t.0, t.1)),
+            Some((sim.units[foe].index, 1)),
+            "mandatory {mandatory}: the attacker is the target"
+        );
+        assert_eq!(
+            (a.in_range, a.ever_in_range, a.new_ord, a.mandatory),
+            (false, false, true, false),
+            "mandatory {mandatory}: a fresh order, not the old one re-pointed"
+        );
+    }
+}
+
 /// **A splash strikes a cell's objects in its chain's order, not by
 /// slot** (item 4757, `docs/RECGAME.md` §13.2; `Ammo::do_damage@00678060`
 /// `678730`..`678b50`): the walk takes each spiral cell's head and then

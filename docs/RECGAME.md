@@ -3032,6 +3032,19 @@ the re-lay wrote the record alone. `close_unit` now re-lays first and clears a l
 98's first parting moves 9730 → 9763 (units, standing since 4959): record 36, `order.attack`, `in_range` 1 against 0,
 `new_ord` 0 against 1. Not read.
 
+**Item 4978: a cleared attack yields, fresh.** On 9763 the uid test clears who=1's Churchill `1/36`'s pair (its
+`2/212`'s number went to an Infantry on 9762), and `2/98` strikes it. `Unit::target_opportunity@005fffc0` runs the
+held-target block, mandatory test included, only for `-1 < ox && -1 < whom` (`:148`); a cleared pair falls to
+`LAB_006004e7`, `kill_current_order`, and the tail adds the attack fresh. Ours re-pointed the old order. Killer:
+`combat::fight::tests::a_cleared_attack_yields_to_its_attacker_with_a_fresh_order`.
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | units 36 (`1/36`), 9763 | `in_range`, `ever_in_range`, `new_ord` | 1, 1, 0 | 0, 0, 1 | as theirs |
+
+Units 9763 → 9783; row 98's first parting 9763 → 9783 (units, builds, guys, world): builds 2029 at (12768, 6624)
+against (14304, 9696). Not read.
+
 ## 17.5 Row 138 (the eighth)
 
 **The take** (item 4915): run1909, the scorer's one take of every parted line (`RNG_MASK=0xdfb`) to 12,000, row
