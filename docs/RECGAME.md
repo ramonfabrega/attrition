@@ -3255,3 +3255,10 @@ battery `TENTH` is `run1950 + k`, off `SPENT`, on `BATTERIES`, with its seam wal
 
 **Its line is read three ways** (DECISIONS 169 §4): as found at its last state; inside the first 12,001 states,
 beside the eighth's 3 and the ninth's 2 of 8; and by start age (`AS_FOUND_BY_START_AGE`).
+
+**Row 16, alone first** (run1950, lane 1, 50 minutes; `docs/RUNS.md`): the client's draft, minted as
+`item4951-row016-24000.rcx`, its logged lobby the declared one key for key. **Whole on all twelve lines to 12,000;
+units part first on 12001**, the state after round 20's package on 12,000, the first round past the ninth's length
+and the second pass's first kind (`right-pressed`, naming the Citizen round 18's `disbanded` sent away), beside the
+round's queue and move. Eleven lines part by 13904; walls stay whole. Pinned as found in `SCORES_TENTH[0]`,
+`HELD_OUT_TENTH_LINE` (0, 1). That the parting is the round's is a supposition by its frame, not a reading.

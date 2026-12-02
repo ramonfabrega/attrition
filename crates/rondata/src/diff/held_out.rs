@@ -24567,14 +24567,55 @@ pub(crate) const HELD_OUT_TENTH_HUMANS: [Kinded; 8] = [
 ];
 
 /// **The tenth's pins** (item 4951), row for row with [`HELD_OUT_TENTH`],
-/// each pinned once from its take; none taken at the declaration.
+/// each pinned once from its take (`run1950 + k`). Row 16 was played alone
+/// first, on the pool's lane 1; its logged lobby is the declared one.
 #[cfg(test)]
-pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] =
-    [None, None, None, None, None, None, None, None];
+pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
+    // run1950
+    // row 16, as found 2026-12-01: 1 line whole; units 12,001 of 24,001, first 12001; builds 12,211
+    // of 24,001, first 12208; ammo 23,926 of 24,001, first 12374; deaths 22,689 of 24,001, first
+    // 12421; groups 12,179 of 24,001, first 12179; guys 12,180 of 24,001, first 12180; leaders
+    // 12,235 of 24,001, first 12235; cities 15,726 of 24,001, first 12351; items 12,892 of 24,001,
+    // first 12892; goods 13,904 of 24,001, first 13904; world 12,180 of 24,001, first 12180; first
+    // parting 12001, the state after round 20's package on 12,000, the first round past the
+    // ninth's length; whole on all twelve lines inside the first 12,001 states.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [
+                12001, 12211, 24001, 23926, 22689, 12179, 12180, 12235, 15726, 12892, 13904, 12180,
+            ],
+            first: &[
+                ("units", (12001, Some(1301137991), 1789839942)),
+                ("builds", (12208, Some(1376352129), 1752659841)),
+                ("ammo", (12374, Some(1632505488), 1)),
+                ("deaths", (12421, Some(1107105985), 1)),
+                ("groups", (12179, Some(2333456504), 2557327215)),
+                ("guys", (12180, Some(3175604271), 2894716885)),
+                ("leaders", (12235, Some(2604512414), 3034231981)),
+                ("cities", (12351, Some(3817154549), 3805226996)),
+                ("items", (12892, Some(3560716170), 3572250508)),
+                ("goods", (13904, Some(2207474387), 2236310229)),
+                ("world", (12180, Some(3878071971), 2793189399)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+];
 
 /// The tenth battery's line: games whole of the eight, and games taken.
+/// Row 16, played alone first, parted on 12001 (whole to 12,000).
 #[cfg(test)]
-pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (0, 0);
+pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (0, 1);
 
 /// The tenth battery (item 4951; DECISIONS 169 §4): the ninth's recipe on
 /// rows 16, 36, …, 156, to 24,000 frames, nothing else changed.
