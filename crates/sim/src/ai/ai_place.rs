@@ -354,7 +354,8 @@ impl Sim {
     /// matter.
     pub(crate) fn tower_line_near(&self, cell: Cell) -> bool {
         let circle = circle();
-        let n = circle.radius[(0x600 + 0x2ff) / 0x300];
+        // `(0x600 + 0x2ff) / 0x300`, ring 2.
+        let n = circle.radius[0x600_usize.div_ceil(0x300)];
         let types = &self.tables.build_types;
         self.buildings.iter().any(|b| {
             b.alive
