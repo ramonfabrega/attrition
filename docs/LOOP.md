@@ -380,6 +380,14 @@ skipped and printed by every other tree until the filing branch merges
 token takes its own heading or is named in one; a range is not expanded.**
 A recording a capture leaves in `Logs\` carries no run token and is not
 covered: a capture that plays a file removes the `.rcx` it left, or says so.
+**A held-out row's take is read the same way** (DECISIONS 171 §3): a take
+with a receipt, no pin and no section in the tree's own `docs/RUNS.md` is
+another tree's, skipped and printed by `held_out`'s scorer, and a tree that
+heads the run owes its pin in the same commit. The tenth's rows were named
+by run number alone, four of them were filed under running gates of
+2026-12-02, three gates went red in trees that could not have pinned them,
+and the driver ran no gate for two and a half hours until the last pin
+landed.
 
 **The gate clears the disk** (DECISIONS 128 §1). After a gate that exits 0,
 `tools/gate_run.sh` runs `tools/disk.py`: every oracle cache generation but
@@ -589,7 +597,7 @@ sample parts past the end of every held-out game; Ramon, 2026-11-22);
 the seventh (rows 8 to 148) when the sixth reads 4 of 8 (DECISIONS 153
 §6), its human ordering through the game (154 §7; item 4600); the
 eighth (rows 18 to 158) when the seventh reads 4 of 8 (DECISIONS 155 §2); the ninth (rows 6 to 146) when the
-eighth does (168 §4); the tenth (rows 16 to 156, to 24,000) when the ninth does (169 §4). **A battery's first leaf is seated after its last row is pinned as found, and the battery joins `SPENT` at that leaf, never at its declaration** (170 §3, §4: the tenth was folded in the commit that declared it, six rows untaken, and the headline read 79 of 88 where the rule reads 78 of 80; `a_battery_with_a_row_s_leaf_test_is_spent` holds the list both ways). **A battery past its trigger has its
+eighth does (168 §4); the tenth (rows 16 to 156, to 24,000) when the ninth does (169 §4); the eleventh (rows 1 to 141, the tenth's seats and length, its human building, training and researching as well) when the tenth does (171 §5), its shape Ramon's until its declaration. **A battery's first leaf is seated after its last row is pinned as found, and the battery joins `SPENT` at that leaf, never at its declaration** (170 §3, §4: the tenth was folded in the commit that declared it, six rows untaken, and the headline read 79 of 88 where the rule reads 78 of 80; `a_battery_with_a_row_s_leaf_test_is_spent` holds the list both ways). **A battery past its trigger has its
 successor's item in the queue, and a guard holds it there** (`a_battery_past_its_trigger_has_its_successor_in_the_queue`,
 DECISIONS 166 §4: the seventh read 4 of 8 or more at eight passes from 2026-11-25 and the eighth was neither taken nor refused),
 **and a pass that finds the newest battery one row from its trigger books that item itself** (169 §4: the guard turns
@@ -771,7 +779,13 @@ the tree is removed, DECISIONS 151 §7).
    part on one state and one set of lines take one take between them, the
    shortest game's first**, 169 §3: the ninth's rows 26, 86 and 106 parted
    on 1803, and the pass took the two the original ends by 3,884 and left
-   the one that runs to 11,172), **with
+   the one that runs to 11,172; **a take's `--end-frame` is the game's own
+   last state plus one, never the file's requested length**, 171 §4: the
+   runner prices the frame it is given at 1.2 GB a thousand, so a game the
+   original ends on 6,875 was refused as a take to 24,000, 59 GB wanted of
+   53; **and a row that runs to 24,000 holds no ranges take while the disk
+   reads under that**: its item opens on a packet at its first parting),
+   **with
    the lines whole beside each first parting** (DECISIONS
    157 §2) **and the states each line agrees on** (164 §2: a first
    parting that is one leaf, its line agreeing again for thousands of

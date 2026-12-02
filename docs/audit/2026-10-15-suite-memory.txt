@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-12-01, tools/suite_timings.py (tree 23e9262b).
+# Every rondata release test's peak resident set alone, 2026-12-02, tools/suite_timings.py (tree f76758d8).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5304	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 3662	diff::start::tests::every_lobby_s_start_built_from_its_choices
@@ -2302,6 +2302,7 @@
 60	stores::tests::the_scan_s_premises_hold_on_the_image
 60	stores::tests::the_quiet_releases_writers_are_the_documented_ones
 60	diff::held_out::tests::row_33_s_musket_ball_leaves_from_the_original_s_socket_on_run1801_s_ranges
+60	diff::held_out::tests::row_16_s_scout_drops_auto_explore_on_round_20_s_right_press
 59	diff::held_out::tests::row_106_s_special_forces_attack_their_garrisoned_twin_on_1803
 59	diff::held_out::tests::row_140_s_dutch_seat_starts_with_both_stats_bits_on_run1725_s_ranges
 59	capture::archive::tests::byte_roundtrip_seeks_and_chunk_boundaries
@@ -2431,6 +2432,7 @@
 9	diff::golden::run223_s_air_orders_are_read_whole
 9	ledger::tests::every_differ_module_is_on_the_ledger
 9	diff::harness::trunk::tests::a_trunk_past_its_rungs_doubles_its_cadence
+8	diff::held_out::tests::an_unpinned_take_this_tree_does_not_head_is_another_tree_s_to_pin
 8	diff::held_out::tests::the_tenth_s_files_carry_the_declared_seats_team_and_orders
 8	diff::held_out::tests::the_ninth_s_files_carry_the_declared_seats_team_and_orders
 8	diff::held_out::tests::the_eighth_s_files_carry_the_declared_seats_team_and_orders

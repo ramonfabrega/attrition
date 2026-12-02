@@ -251,6 +251,12 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// the Dragoon, 736 rounds → 1. Row 86 fires one round from state 9756,
 /// 7,953 past its first parting on 1803; its key is not read (parked
 /// 4946a). Row 66 no longer enters `pivot::offset_at_unpinned`.
+/// **The ninth empty and the tenth's row 56 at the pass of 2026-12-02**
+/// (DECISIONS 171 §2), on `f76758d86`'s rules: row 86's one round went
+/// with item 4985's ammo step, and the tenth, walked whole for the first
+/// time, fires 42 such rounds on row 56 from 4368, the state its ammo line
+/// first parts on: piece 281 at start 4, (anim 12, node 1) 24 times, (anim
+/// 11, node 0) 14 and (anim 10, node 1) 4. Item 4995 measures them.
 const FALLBACK: [(&str, &[(usize, u64)]); 10] = [
     ("first", &[]),
     ("second", &[]),
@@ -260,8 +266,8 @@ const FALLBACK: [(&str, &[(usize, u64)]); 10] = [
     ("sixth", &[]),
     ("seventh", &[]),
     ("eighth", &[]),
-    ("ninth", &[(86, 1)]),
-    ("tenth", &[]),
+    ("ninth", &[]),
+    ("tenth", &[(56, 42)]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {

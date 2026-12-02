@@ -1,6 +1,6 @@
-# Every rondata release test's CPU alone, 2026-12-01, tools/suite_timings.py (tree 23e9262b).
+# Every rondata release test's CPU alone, 2026-12-02, tools/suite_timings.py (tree f76758d8).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 9,419 CPU-seconds and 196.09e12 instructions over 2878 tests; the host's load 3.6 at the start and 3.6 at the end.
+# Sum 9,421 CPU-seconds and 196.12e12 instructions over 2880 tests; the host's load 3.5 at the start and 3.5 at the end.
 678.60	11859.81	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 340.78	6474.38	free::ages::the_draw_list_across_the_ages_resolves
 286.74	7737.45	diff::recording_orders::tests::the_orders_recordings_score_as_pinned
@@ -1386,6 +1386,7 @@
 1.25	20.44	diff::golden::chapter_twenty_two_s_word_frame_is_widened_whole
 1.25	25.17	diff::sahara_toughest::tests::run517_s_gap_is_widened_whole
 1.25	26.04	diff::minted::the_gathered_minted_script_s_effects_on_our_walk
+1.25	28.60	diff::held_out::tests::row_16_s_scout_drops_auto_explore_on_round_20_s_right_press
 1.24	27.43	diff::harness::tests::run85_s_window_is_the_east_indies_word_frame
 1.24	26.69	diff::audit::iroquois_word_corrections_change_nothing
 1.24	23.72	diff::coverage_pair::run679_s_word_frame_is_widened_whole
@@ -2879,3 +2880,4 @@
 0.00	0.03	diff::held_out::tests::the_tenth_held_out_line_reads_as_pinned
 0.00	0.03	diff::held_out::tests::the_tenth_s_files_are_minted
 0.00	0.03	diff::held_out::tests::the_tenth_s_orders_are_the_ninth_s_run_on_with_the_kinds_twice
+0.00	0.05	diff::held_out::tests::an_unpinned_take_this_tree_does_not_head_is_another_tree_s_to_pin

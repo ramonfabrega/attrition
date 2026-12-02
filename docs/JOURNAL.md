@@ -23464,3 +23464,47 @@ arithmetic: four lanes build fourteen gigabytes each, and fifty-nine
 stand free with nothing running. That is Ramon's.
 
 **DECISIONS 170.** `docs/audit/2026-12-01-fable-pass-tenth.md`.
+
+## 2026-12-02 — the pass: one rule for two games, and a leaf the walk named (Fable 5.2, steering)
+
+Twenty-one landings off the night's pass, drained at the backstop at 81
+of 88. The tenth battery was played to its end, all eight games scored
+before anything was fixed from it, and then one lane cleared one bit: a
+Scout told to explore by itself stops doing so when a person orders it
+elsewhere. Three first-age games on three maps had parted on that at
+frame 12001. Two of them now run whole to 24,000 and the third to
+22561.
+
+That was one landing. Eleven others sat on two games, the ninth's row
+86 and the eighth's row 98, and bought 7,839 states and neither game.
+Row 98 is one line from whole, a single round's height on 11787. Row 86
+gave up five different rules and stands on a sixth.
+
+The tenth had never been walked for its seams, because the walk is the
+pass's and the battery was finished inside the tranche. Walked, row 56
+leaves through the launch table's fallback on the very state its ammo
+first parts on: forty-two rounds from one piece with three keys nobody
+measured. The solver, run when the row was minted, had fitted nothing.
+The pass took the row's ranges and the round's launch point is there, a
+few units off.
+
+Three gates went red in the night on rows nobody had forgotten. The
+tenth's takes were filed while other lanes' gates ran, and the scorer
+called a filed game with no pin a failure in every tree on the host.
+The driver then ran no gate at all for two and a half hours, until the
+last pin landed. A tree's corpus is what its own ledger names; the
+scorer asks that now.
+
+The disk refused the pass a take. A game to 24,000 is priced at
+twenty-nine gigabytes whatever lines it keeps, and fifty-three stood
+free. Row 136 opens on a packet instead.
+
+One lane built a rule that made a game whole and parted three others
+for a single frame, and stopped rather than land it. Its guess at why
+was read at the address and is not the reason. It opens on the
+emulator.
+
+The eleventh battery is booked: the tenth's games again, with a human
+who builds.
+
+**DECISIONS 171.** `docs/audit/2026-12-02-fable-pass.md`.

@@ -13062,6 +13062,49 @@ pub(crate) mod tests {
         std::fs::remove_dir_all(&run).expect("removed");
     }
 
+    /// **A take this tree's ledger does not head** (the pass of 2026-12-02,
+    /// DECISIONS 171 §3; 132 §3): a tree's corpus is what its own
+    /// `docs/RUNS.md` names, and a battery's take was read here by its
+    /// run number alone. A row's pin and its run's section land in one
+    /// commit, so a take with a receipt and no section in this tree was
+    /// filed by another tree and its pin is that tree's to land: the
+    /// scorer skips it and says so. Rows 96, 116, 136 and 156 of the tenth
+    /// were filed under three running gates of 2026-12-02, each red on
+    /// "is taken and … is unpinned" in a tree that could not have pinned
+    /// them, and the driver held every gate for two and a half hours until
+    /// the last pin landed.
+    pub(crate) fn unfiled_here(
+        ledger: &crate::corpus::Ledger,
+        run: impl std::fmt::Display,
+    ) -> bool {
+        !ledger.heads(&format!("run{run}"))
+    }
+
+    #[test]
+    fn an_unpinned_take_this_tree_does_not_head_is_another_tree_s_to_pin() {
+        let ledger = crate::corpus::Ledger::parse("## run1954 \u{2014} the tenth's row 96\n");
+        assert!(
+            !unfiled_here(&ledger, 1954),
+            "headed here: the pin is owed here"
+        );
+        assert!(
+            unfiled_here(&ledger, 1955),
+            "no section here: another tree filed it"
+        );
+        // A pin lands with its section: every pinned row of the newest
+        // battery is headed in this tree, so the skip can hide no row a
+        // pin already holds.
+        let newest = BATTERIES.last().expect("a battery");
+        for (k, pin) in newest.scores.iter().enumerate() {
+            assert!(
+                pin.is_none() || !unfiled_here(crate::corpus::Ledger::of_tree(), newest.run_of(k)),
+                "row {}: pinned, and docs/RUNS.md heads no section for run{}",
+                newest.table[k].row,
+                newest.run_of(k)
+            );
+        }
+    }
+
     fn games_score_as_pinned(b: &Battery) {
         let Some(inst) = crate::testenv::install() else {
             return;
@@ -13080,6 +13123,15 @@ pub(crate) mod tests {
             if pin.is_none() && in_flight(&take) {
                 eprintln!(
                     "skipping: row {} run{} has no receipt and no pin, a take in flight",
+                    held.row,
+                    b.run_of(k)
+                );
+                continue;
+            }
+            if pin.is_none() && unfiled_here(crate::corpus::Ledger::of_tree(), b.run_of(k)) {
+                eprintln!(
+                    "skipping: row {} run{} has no pin and no section in this tree's docs/RUNS.md, \
+                     another tree's take",
                     held.row,
                     b.run_of(k)
                 );
@@ -17633,10 +17685,13 @@ pub(crate) mod tests {
     }
 
     /// The batteries' ordinals, as their labels and the queue's items
-    /// spell them.
-    const ORDINALS: [&str; 10] = [
+    /// spell them. One more than the batteries declared, or
+    /// [`successor_owed`] has no name to ask the queue for: the list ended
+    /// on the tenth, and the tenth's successor was owed by a clause alone
+    /// (the pass of 2026-12-02, DECISIONS 171 §5).
+    const ORDINALS: [&str; 11] = [
         "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth",
-        "tenth",
+        "tenth", "eleventh",
     ];
 
     /// **Every battery has its seam walk** (the pass of 2026-12-01,
@@ -24799,7 +24854,29 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // the pass of 2026-12-02, the drift re-pinned (DECISIONS 160 §3): on
+        // the tranche's rules ammo agrees on 7,232 -> 7,289 states, deaths
+        // 10,179 -> 10,158 and items 17,208 -> 16,140; no first parting moved.
+        moved: Some(Score {
+            states: 24001,
+            agreed: [
+                5344, 5346, 24001, 7289, 10158, 5344, 5345, 5351, 5383, 16140, 6385, 2489,
+            ],
+            first: &[
+                ("units", (5344, Some(1141016586), 2690165639)),
+                ("builds", (5346, Some(1463659826), 3611537113)),
+                ("ammo", (3604, Some(2106919897), 2096040919)),
+                ("deaths", (5398, Some(3617125818), 660597093)),
+                ("groups", (5344, Some(3882855986), 515550663)),
+                ("guys", (5345, Some(2145501075), 3121987547)),
+                ("leaders", (5351, Some(1877153266), 2005997045)),
+                ("cities", (5383, Some(3087683788), 2938392777)),
+                ("items", (6722, Some(1993282617), 1975981109)),
+                ("goods", (5955, Some(6526288), 93033812)),
+                ("world", (2489, Some(837158888), 3104704521)),
+            ],
+            over: None,
+        }),
     }),
     // run1955
     // row 116, as found 2026-12-02: 3 lines whole; units 12,001 of 24,001, first 12001; builds

@@ -44083,3 +44083,50 @@ in the background. `df -g ~` read 59 GB free before, 44 at the game's end and 56
 lays groups 66, 72 and 80 onto water, and `Form::categorize` sizes them as barges. Built, `print_ranges … 3684 3700`
 reads 0 ranges; row 86's first parting 3685 -> 4965 (builds record 2044, `near_o` ours 144, theirs 14). Row 86's
 score reads it through run1940's sums.
+
+## run1963 — parity held out, tenth battery, row 56's file with its parted lines' ranges, to the original's end 6,875 (2026-12-02, the pass, `steer`)
+
+`docs/RECGAME.md` §19.4 (item 4995's); DECISIONS 171 §2, §4. **What the disk could not answer**: run1952 holds sums
+only, and item 4971's solve on ammo 4368 fits nothing (a record born, no one- or two-byte fit). The seam walk was read
+first (`docs/LOOP.md`, the pass's ninth act) and names the hook: 42 rounds through `sim::data::launch::fallback` from
+4368, piece 281 at start 4, (anim 12, node 1) 24, (anim 11, node 0) 14, (anim 10, node 1) 4. The take is run1958's
+line on row 56's file with the mask its score printed and **the game's own end**: `--recording
+~/ron-golden/recordings/item4951-row056-24000.rcx --end-frame 6876 --allow-early-end --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0x89u --timeout 5400
+--stall-seconds 120` (`pass-1202/take.sh`). The first launch named `--end-frame 24000`, as the score prints it, and
+the runner refused it: 53 GB free, 59 wanted.
+- **The run**: pool lane 1, launched 08:58:48 −05:00, exited 09:14:30, 942 s, exit 0, `success`, one page fault five
+  seconds in and one relaunch. `last_frame` 6875, ended early by the original as run1952 was, map 18; the recording
+  is run1952's.
+- **The record**: `~/ron-golden/run1963/map-18/rontrace.ranges`, 2,772,142,032 bytes in 3 pieces, SHA-256
+  `5ed538db956b3e6505adb635ee5df26faa56872a67a21a3f18870678b364ad78`, 2.59 GiB on disk before filing and 0.34 after;
+  `rontrace.log`, 523,615,872 bytes, SHA-256 `5f90b5ad10ee24ce65c5f477d6e5b0738bf64193a34b97af6eae33943bab0a02`.
+  Units, ammo and leaders: 0.40 GB a thousand frames raw.
+- **Scored** (`score_recording`, on `f76758d86`'s rules, run1952's sums): ammo 4368 (agreeing on 6,603 of 6,876
+  states), units and leaders 4679 (5,321 and 6,246); the other nine lines whole to the end.
+- **Printed** (`print_ranges … 4366 4368`, `pass-1202/print-row56-ranges.txt`): 1 range, ammo record 10,
+  `rolling..start_roll_angle`: `launch_x`, `launch_y` ours (12024, 23544), the original (12034, 23521); `sz` ours 0,
+  the original −2; `angle`, `v1z` and `dx` with them. `… 4677 4679` (`print-row56-4679.txt`): ammo record 0 the same
+  way (`launch` (5832, 18936) against (5833, 18911), `sz` 0 against −2, `total_time` 8 against 9), and on 4679 units
+  record 2 (who 1, slot 558, type 320) `damage` ours 42, the original 31, `damage_frame` 4678 against 4634.
+
+## run1964 — parity held out, tenth battery, row 156's file with its first parting's lines' ranges, to the original's end 12,667 (2026-12-02, the pass, `steer`)
+
+`docs/RECGAME.md` §19.5 (item 4996's); DECISIONS 171 §4. **What the disk could not answer**: run1957 holds sums only,
+and item 4982's solve on units and leaders 1375 fits no byte (six two-byte fits). The seam walk names no hook on or
+before 1375 for this row. The take is run1963's line on row 156's file: `--recording
+~/ron-golden/recordings/item4951-row156-24000.rcx --end-frame 12668`, `RNG_MASK=0xc1u` (units, guys and leaders, the
+lines parted by 1377; the world line, parted on 1378, was left out for the disk).
+- **The run**: pool lane 1, launched 09:14:41 −05:00, exited 09:43:06, 1,705 s, exit 0, `success`, no page fault, no
+  relaunch. `last_frame` 12667, ended early by the original as run1957 was, map 7; the recording is run1957's.
+- **The record**: `~/ron-golden/run1964/map-7/rontrace.ranges`, 2,575,752,772 bytes in 3 pieces, SHA-256
+  `c4c55b072dc15635b238e8f648c39131f4b628d2311853181b33c4b38bc71529`, 2.41 GiB on disk before filing and 0.25 after;
+  `rontrace.log`, 155,620,032 bytes, SHA-256 `eed9ee8ecbe38aa68a6f449bb190ab5a54a1f25d45cce7697f6a168f04c1fd71`.
+  Units, guys and leaders: 0.20 GB a thousand frames raw.
+- **Scored** (run1957's sums, on `f76758d86`'s rules): units and leaders 1375, guys 1377, world 1378, builds 1397,
+  groups 1430, items 1677, cities 1952, goods 2019, deaths 10803, ammo 10982; walls whole to 12,667.
+- **Printed** (`print_ranges … 1373 1375`, `pass-1202/print-row156-ranges.txt`): 3 ranges, all on 1375. Leaders
+  record 1, `new_rares`: bytes 4 and 8 read `0x0f`, `0x14` in ours and `0x14`, `0x0f` in the original, two rares in
+  the other order. Units record 2 (who 1, unit slot 2, type 62, at (28824, 6552)): `order.move` to (28056, 31896) in
+  ours and (31128, 3480) in the original, `orders_x`, `orders_y` and `dest_angle` with it.
+

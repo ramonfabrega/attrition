@@ -73,29 +73,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **save and replay** | a game saved as seed plus orders, replayable here and written back into the original's recorded-game container | a saved game replays to the same hash; the original replays one of ours | the diff suite; the original on the capture lane | **step 3 stands** (`Recording:`): every recording on disk round-trips, and the original plays our order-free file for 24,000 of 24,000 frames (4058, run1560) |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-11-28, are in their records under `docs/audit/` and in entries 152 to 162.
-
-**At the pass of 2026-11-29** (entry 164): **checksum** — parity 58 of 63, the seventh's row 48 whole in two landings on the new
-order (item 4824); the sample parts first on ammo 17281, draws 17342; parity held out 8, 8, 8, 8, 8, 5 and 7 of 8 now; seventeen row
-landings bought 3,759 states (rows 93, 53 and 88 to 9578, 6751 and 4953), and the five open games stand 19,380 states short by first
-parting; by their lines rows 53 and 93 part on one leaf each and then agree to 10758 and 10819, so the five disagree on 14,239 states
-on their worst lines; rows 133, 93 and 53 take three seats (items 4823, 4843, 4842) and the sample waits for the first a row frees
-(item 4841); the readings' ledger stands at 19 open; the packets' lines 960 of 1,053; **orders** — whole by its counters; **start** —
-the recording's rules section is built from the install whole, 1,024,660 of 1,024,660 bytes, and the window records with no donor
-(items 4816 to 4834); **renderer** — the pass drew the binary's still with a selection: the draw a person gets has the debug lines
-and the plain HUD's text boxes over the art and no fog, where the rows score a third composition; the client's seat takes the
-window's own frame (item 4844).
-
-**At the pass of 2026-11-29, second** (entry 165): **checksum** — parity 60 of 63, the sixth's rows 53 and 133 whole on the seats
-entry 164 gave them (items 4848, 4857); the sample parts first on builds 18138, draws 18144; parity held out 8, 8, 8, 8, 8, 7 and 7 of 8
-now; twenty row landings bought 10,098 states (rows 93 and 88 to 11501 and 6125), and the three open games stand 9,282 states short, row
-93 one byte of one leader record from whole; each takes a seat (items 4861, 4862, 4863); three terms of `TypeData::get_cost` took five
-landings and the readings' ledger had held one ratified, so the ledger's open rows are listed by function on a row lane's desk
-(`tools/ledger.py`, 18 open), the function is listed whole by the first seat a row frees (item 4865), and the ledger's families take the
-seats after it; the packets' lines 968 of 1,053; **orders** — whole by its counters; **renderer** — the window's own frame scored on
-run1814b and its five cells take the press (items 4844, 4845), the clock re-pinned to 30 ms for a lobby's fog; the pass drew the
-binary's still again: nine plain boxes stand where the photograph has none, and the client's seat takes their predicates from the
-original's own option builders (item 4864), then the fog's plane and the clock (item 4866).
+Earlier passes' paragraphs, 2026-11-22 to 2026-11-29, are in their records under `docs/audit/` and in entries 152 to 165.
 
 **At the pass of 2026-11-30** (entry 166): **checksum** — parity 61 of 63, the sixth's row 93 whole in two landings and the sixth
 closed (items 4861, 4869); the sample parts first on units 18784, draws 18783; parity held out 8, 8, 8, 8, 8, 8 and 7 of 8 now; twelve
@@ -155,6 +133,20 @@ are pinned as found before a leaf is built off it (item 4971 before item 4973); 
 4945 to 4966); the pass drew ten stills: four plain sale boxes across the bar and one line of the Market's text missing, the client's
 seat's (item 4970); **the loop** — the solve is the driver's at the minting, three seconds, where three landings ended at a first act;
 the disk is the lanes' build trees, about 14 GB a lane against 59 free at rest, put to Ramon; 369 minutes of booking gates against 416.
+
+**At the pass of 2026-12-02** (entry 171): **checksum** — parity 81 of 88: the tenth battery was taken whole, pinned as found (1 of 8
+at its last state, 4 inside the first 12,001 states beside the eighth's 3 and the ninth's 2, 39 of 96 lines) and folded at its first
+leaf, a Scout's auto-explore bit cleared under a person's order, which made rows 16 and 116 whole to 24,000 and took row 136 to 22561
+(item 4973); eleven landings on the ninth's row 86 and the eighth's row 98 bought 7,839 states and no game, row 98 one line from whole
+(ammo, 11787) and row 86 on 9467; the seam walk, run on the tenth for the first time, named row 56's leaf on its first parting, three
+launch keys of one piece, where the solve fitted nothing (item 4995); the pass took rows 56 and 156 with their ranges (run1963,
+run1964), and row 136, which runs to 24,000, was refused on the disk and opens on a packet (item 4994); item 4990's Civic-4 arm makes
+row 76 whole and parts three whole rows for one state, and opens on a packet and `step4.py`; the eleventh is booked on the tenth's
+seats and length with a human who builds, trains and researches (item 4998), its shape Ramon's; **renderer** — six client landings
+added pins on three photographs and moved no K and no M, the line ended, and the client takes no seat until a photograph of a
+building training a unit is taken; **the loop** — a held-out take no pin and no section names in a tree is another tree's and is
+skipped, after three gates went red on rows filed under them and the driver ran no gate for two and a half hours; five booking gates
+took twenty-one landings, 137.6 minutes against 369.0.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

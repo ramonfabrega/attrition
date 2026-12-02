@@ -1,7 +1,7 @@
-# Every rondata release test timed alone, 2026-12-01, tools/suite_timings.py (tree 23e9262b).
+# Every rondata release test timed alone, 2026-12-02, tools/suite_timings.py (tree f76758d8).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 8,186 s over 2878 tests; --stale-only merged. Top 10 = 1917 s, top 30 = 3005, top 100 = 3785; 1208 tests under 1 s.
-# By module: held_out 2015 s / 247 tests, mapgen 687 s / 133 tests, sample 512 s / 52 tests, golden 363 s / 346 tests, audit 321 s / 124 tests.
+# Sum 8,188 s over 2880 tests; --stale-only merged. Top 10 = 1917 s, top 30 = 3005, top 100 = 3785; 1209 tests under 1 s.
+# By module: held_out 2017 s / 249 tests, mapgen 687 s / 133 tests, sample 512 s / 52 tests, golden 363 s / 346 tests, audit 321 s / 124 tests.
 287.17	diff::recording_orders::tests::the_orders_recordings_score_as_pinned
 216.02	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 211.47	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
@@ -1259,6 +1259,7 @@
 1.57	diff::checksum_lines::packets::american_information_pair_packets
 1.57	checksum::playback::combat::both_occupied_sprite_pools_match_every_record_in_window_a
 1.57	diff::held_out::tests::row_43_s_slinger_stones_leave_from_piece_736_s_sockets_on_run1787_s_ranges
+1.56	diff::held_out::tests::row_16_s_scout_drops_auto_explore_on_round_20_s_right_press
 1.56	diff::third_pair::run616_s_word_frame_is_widened_whole
 1.56	diff::audit::iroquois_sahara_word_corrections_change_nothing
 1.56	diff::golden::chapter_one_hundred_and_five_s_window_is_widened_whole
@@ -2456,6 +2457,7 @@
 0.02	mapgen::tests::great_sahara_s_groups_parse_as_read
 0.02	diff::harness::trunk::tests::the_game_s_other_stand_up_rides_the_trunk_and_carries_its_own_fields
 0.02	artdata::tests::the_fog_ramp_is_the_tileset_s
+0.01	diff::held_out::tests::an_unpinned_take_this_tree_does_not_head_is_another_tree_s_to_pin
 0.01	diff::mesa_game::tests::the_mesa_file_is_row_115_s_reclosed_on_24000
 0.01	diff::held_out::tests::the_second_held_out_line_reads_as_pinned
 0.01	diff::checksum_lines::packets::city_names::the_city_names_score_is_the_table
