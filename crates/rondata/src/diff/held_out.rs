@@ -24823,7 +24823,17 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
             first: &[("leaders", (3971, Some(4025481983), 3435199232))],
             over: None,
         },
-        moved: None,
+        // Item 4990: whole on all twelve lines to the original's end 4,339
+        // (leaders 4,339 -> 4,340). `gain_tech`'s Civic-4 arm recomputes
+        // `att` on the gain: who=1's Colosseum and fourth Civic epoch land on
+        // 3971, and its `att` (`who..ally_mask[2024]`) reads 3 there, as
+        // theirs, against 2 until the next fold.
+        moved: Some(Score {
+            states: 4340,
+            agreed: [4340; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1954
     // row 96, as found 2026-12-02: 1 lines whole; units 5,344 of 24,001, first 5344; builds 5,346

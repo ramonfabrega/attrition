@@ -273,6 +273,29 @@ impl Sim {
             frame,
         );
         self.pay_arriving_goods(who, &had_preq, &events);
+        // **The Civic-4 eager arm** (item 4990, `docs/RECGAME.md` §19.3,
+        // `docs/LEADERS.md` §5.2): `gain_tech@006dcb60:427`–`:436`
+        // (`6dd38d`–`6dd3db`), at the function's top level, past the
+        // epoch's increment (`:229`–`:233`) and ungated by the console or
+        // the game kind: a gained epoch type (vslot `+0x38`) of techtype
+        // `+0x14 == 1` (Civic) while the Civic word reads
+        // `CTW_WONDER_MIN_CIVICS` (4) runs `calc_pop_cap`,
+        // `calc_anti_attrition`, `calc_attrition` and `Region::fix_borders`
+        // on the spot. So a source that arrived after this frame's fold — a
+        // Colosseum activated earlier in the same `Objects::process_all` —
+        // shows in `att` on this frame, not the next: run1953's who=1 on
+        // 3971, theirs 3 against ours 2. The borders half is the arm below.
+        if let tech::Kind::Epoch {
+            line: tech::Line::Civic,
+            ..
+        } = self.tables.tech_tree.kind(t)
+            && self.tech[who as usize].epoch[tech::Line::Civic.index()]
+                == self.tables.tuning.ctw_wonder_min_civics
+        {
+            self.recompute_pop_caps();
+            self.calc_anti_attrition(who);
+            self.calc_attrition(who);
+        }
         // **The border arm** (item 4635, `docs/RECGAME.md` §14.6):
         // `gain_tech@006dcb60:1305`–`:1322`, past the tech gate, calls
         // `Regions::fix_all_borders` when the tech is a prerequisite of
