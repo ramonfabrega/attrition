@@ -285,16 +285,32 @@ impl Sim {
         // Colosseum activated earlier in the same `Objects::process_all` —
         // shows in `att` on this frame, not the next: run1953's who=1 on
         // 3971, theirs 3 against ours 2. The borders half is the arm below.
-        if let tech::Kind::Epoch {
-            line: tech::Line::Civic,
-            ..
-        } = self.tables.tech_tree.kind(t)
-            && self.tech[who as usize].epoch[tech::Line::Civic.index()]
-                == self.tables.tuning.ctw_wonder_min_civics
-        {
+        //
+        // **The arm reads the tech state of `:427`, not the cascade's end**
+        // ([`tech::Gained::CivicEpoch`]): run1961's packet (run1735's file,
+        // frame 2785), `gain_tech` on who=2 (Russian) and Divine Right,
+        // counts `has_preq` true on `ATTRITION1` and `ATTRITION2` and false
+        // on `ATTRITION3`, whose preq is Patriotism: the nation's free
+        // attrition techs (`6df58b`–`6df62c`, tribe bonus `0xd` and
+        // `RUSSIAN_ATTRITION_UPGRADES`) gain Patriotism after the arm.
+        // `att` 2 × 2 = 4 on 2786, theirs; the fold makes it 8 on 2787.
+        let arms: Vec<Box<tech::PlayerTech>> = events
+            .iter()
+            .filter_map(|e| match e {
+                tech::Gained::CivicEpoch(at) => Some(at.clone()),
+                _ => None,
+            })
+            .filter(|at| {
+                at.epoch[tech::Line::Civic.index()] == self.tables.tuning.ctw_wonder_min_civics
+            })
+            .collect();
+        for mut at in arms {
+            let w = who as usize;
+            std::mem::swap(&mut self.tech[w], &mut *at);
             self.recompute_pop_caps();
             self.calc_anti_attrition(who);
             self.calc_attrition(who);
+            std::mem::swap(&mut self.tech[w], &mut *at);
         }
         // **The border arm** (item 4635, `docs/RECGAME.md` §14.6):
         // `gain_tech@006dcb60:1305`–`:1322`, past the tech gate, calls
@@ -561,7 +577,7 @@ impl Sim {
             .has_tribe_bonus(&self.tables.setup, &self.tech[w], 5)
             && self.tables.tuning.greek_delay_knowledge != 0;
         for e in events {
-            let tech::Gained::Type(x) = *e else { continue };
+            let &tech::Gained::Type(x) = e else { continue };
             for (g, &held) in had_preq.iter().enumerate() {
                 if held {
                     continue;
