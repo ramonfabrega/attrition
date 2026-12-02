@@ -2894,7 +2894,7 @@ whole degree 134. Item 853's `GUNS` row (−74266, 39505) sums `x` to 80.006 and
 `get_position` gives 79.9985 at its 314, so 79. No step of the arithmetic parts: the row lay outside the region that
 holds every heading. run1579's `init_position` sweeps of 239's two nodes at frames 1 and 11 are one point per node, and
 `fit_bay.py` fits them on 361 of 361 headings: node 0 (−74245, 39501), node 1 (73441, 39521), regions of 479 and 525
-points. The old rows held 349 and 337 of 361. They are piece 1999's rows (4651's sweep), to the unit.
+points. The old rows held 349 and 337.
 
 | row | record, state | field | ours before | theirs | ours now |
 |---|---|---|---|---|---|
@@ -2924,9 +2924,8 @@ Deaths 3522 → 7907, agreeing 7,257 → 7,913. Row 98's first parting moves 352
 holds to 5048. The cruise redraws agree (the original's trace on 5036 and 5044 values 43100 and 122, giving 1400 and
 1600). What parts is `pitch_aircraft`'s ground `0x240` ahead on 5044. That is tile (115, 82), whose mask is `0x0510`:
 a road, not ocean, with corners −42.03 and −49.92. `find_tcoord_z@008544a0` asks the surface on every call and gives
-−45 there. Ours' `World::tile_z` table kept an ocean's 0, because it was refilled only when a corner moved, never when
-the surface did. `World::surface_written` now re-takes the height on any mask write that moves a tile into or out of
-ocean. When (115, 82) left ocean has not been read (parked 4938a).
+−45 there. Ours' `World::tile_z` kept an ocean's 0, refilled only when a corner moved. `World::surface_written` now re-takes
+the height on a mask write into or out of ocean (parked 4938a).
 
 | row | record, state | field | ours before | theirs | ours now |
 |---|---|---|---|---|---|
@@ -2955,17 +2954,11 @@ Builds 6558 → 9358 (agreeing 6,558 → 9,358) and leaders 6558 → 9775 (6,558
 cities, items, goods and world move to 9,730 and past. Row 98's first parting moves 6558 → 7468 (units, standing
 since 4938). Not read.
 
-**Item 4947: a wonder's activation takes its list entry on the call.** Units record 172 on 7468 is who=1's desert
-Fighter `1/172` (type 291), parked in its Airbase `1/2037`. Through 7467 both sides hold a `STRAFE` (16) on `2/2033`
-and an `AIR_PATROL` (17) behind it at (10848, 25440). On 7468 both hold one patrol at `cruising_alt` 1600, the
-default `add_air_patrol_order` writes: the computer's sortie (`Object::do_launch@0064f3b0`'s arm,
-`Sim::computer_sortie`) cleared the plane and re-sent it. Only the point parts. Theirs is (16800, 30816), the
-wonder `2/2042`; ours scored `2/2033` at 370 against no `2/2042`. `2/2042` activates on 7467 under a builder's
-`work` → `do_build` → `do_construct` → `activate`, ahead of the Airbase's sortie in the same pass (a probe, reverted).
-`Build::activate`'s wonder arm calls `Wonders::init_wonder@0073c860` on the call (`docs/AI.md` §75.3), and ours
-wrote the entry only at the pass's end (`note_wonders`), so the sortie's `wonders_of(2)` missed it for one tick.
-`Sim::init_wonder` is the activation half, called from `Sim::activate` (in `note_activation_marks`), as item 4692
-put the close half inside the close.
+**Item 4947: a wonder's activation takes its list entry on the call.** On 7468 the computer's sortie
+(`Sim::computer_sortie`) re-sends who=1's desert Fighter `1/172` (type 291) on a patrol whose point parts: theirs the
+wonder `2/2042`, activated on 7467 by a builder's `do_construct` ahead of the Airbase in the same pass.
+`Build::activate`'s wonder arm calls `Wonders::init_wonder@0073c860` on the call (`docs/AI.md` §75.3); ours wrote the
+entry at the pass's end (`note_wonders`). `Sim::init_wonder` is now called from `Sim::activate`.
 
 | row | record, state | field | ours before | theirs | ours now |
 |---|---|---|---|---|---|
@@ -2974,11 +2967,8 @@ put the close half inside the close.
 `print_ranges … 7466 7470` finds 0 ranges differing (2 on the base). Units 7468 → 9763 (agreeing 9,731 → 9,763).
 Row 98's first parting moves 7468 → 9358 (builds, standing since 4941). Not read.
 
-**Item 4956 (the first act, no word moved): the AI's Library pick.** On 9358 who=2 queues research 555 at `2/2029`
-in theirs and `2/2051` in ours, through `produce_tech`'s city arm; the dump's inputs all agree, so it took a packet.
-
-**Item 4959: the first Library is the lowest object number.** 4956's guess (theirs' `2/2029` scores higher) is
-killed by run1948's packet (logger frame 9357). `step4.py` on who=2's `Leader::produce_tech(555, 1)`, hooked at the
+**Item 4959: the first Library is the lowest object number.** On 9358 who=2 queues research 555 at `2/2029` in
+theirs and `2/2051` in ours. Item 4956's guess (theirs' `2/2029` scores higher) is killed by run1948's packet. `step4.py` on who=2's `Leader::produce_tech(555, 1)`, hooked at the
 compare, scores `2/2051` at 3,000,000 and `2/2029` at 2,000,000 and picks `2/2051`, as ours does. The job moves
 after the pick: `Build::queue_up@00620f40:73`–`:86` sends a Library's job (any type but `DISBAND`) to
 `LeaderData::get_first_library@006db6c0` when that is not the building asked, and on the packet it answers 2029.
@@ -3051,8 +3041,22 @@ range and theirs keeps the order. Ours asked the health-gated form, which reads 
 | 98 | units 123 (`1/123`), 9937 | `order.target` `ox`, `uid` | 68, 106 | 2072, 425 | as theirs |
 | 98 | units 123 (`1/123`), 9937 | `in_range`, `ever_in_range`, `new_ord` | 0, 0, 1 | 1, 1, 0 | as theirs |
 
-Every line but ammo whole to 12,001; ammo agreeing 10,013 → 11,993. Row 98's first parting 9937 → 11787 (ammo):
-record 2's `sz` ours 511 against 510, `v1z` apart. Not read.
+Every line but ammo whole to 12,001; ammo agreeing 10,013 → 11,993; first parting 9937 → 11787 (ammo).
+
+**Item 4993: a land figure's release takes the ground under its own point.** Ammo record 2 is born on 11787:
+who=2's Infantry `2/5` (TI 102, land) at `1/80`, launch (12772, 5269) on both sides. On 11786 its
+unit is pushed to (12796, 5215) while its figure stands at (12792, 5208) (a probe, reverted).
+`Guy::execute_events@005d99c0` takes the package's `z` from the figure's `+0x14`, which
+`Guy::set_new_location@005d86f0` writes beside its `x, y` from the ground there: 390, and the node 120 above. Ours
+read the ground under the unit, 391. `guy_release_events` now reads it under the figure's point. Killer:
+`units::anim::tests::a_land_round_leaves_from_the_ground_under_its_figure_not_its_unit`.
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | ammo 2, 11787 | `sz`, `v1z` | 511, −1055935693 | 510, −1056145408 | as theirs |
+
+`print_ranges … 11786 12000` finds 0 ranges differing (1 on the base). Ammo agreeing 11,993 → 12,001: **row 98 is
+whole**, 12 of 12 lines to 12,001.
 
 ## 17.5 Row 138 (the eighth)
 
