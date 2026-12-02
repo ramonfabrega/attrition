@@ -3043,7 +3043,8 @@ held-target block, mandatory test included, only for `-1 < ox && -1 < whom` (`:1
 | 98 | units 36 (`1/36`), 9763 | `in_range`, `ever_in_range`, `new_ord` | 1, 1, 0 | 0, 0, 1 | as theirs |
 
 Units 9763 → 9783; row 98's first parting 9763 → 9783 (units, builds, guys, world): builds 2029 at (12768, 6624)
-against (14304, 9696). Not read.
+against (14304, 9696). Item 4983: who=1's Redoubt `1/2029`, the fort arm on 9782, draws agreeing; ours keeps
+cell (16, 8) at 35240 over (18, 12)'s 35238. Open.
 
 ## 17.5 Row 138 (the eighth)
 

@@ -196,6 +196,8 @@ pub struct MinimapFrame {
     /// Item 4975: the panel's note face ([`selected::NOTE_FACE`]), `None`
     /// where the install has it not.
     pub note_face: Option<crate::selection::PlateFace>,
+    /// Item 4986: the progress line's face ([`selected::PROGRESS_FACE`]).
+    pub progress_face: Option<crate::selection::PlateFace>,
     /// Item 4966: the nation's `TEX_LIBRARY_BACK` ([`library_file`]),
     /// `None` for interface.xml's own (the slots' art's page).
     pub library_back: Option<std::sync::Arc<render::tga::Image>>,
@@ -259,6 +261,7 @@ pub struct FrameArt {
     caption_face: Option<crate::selection::PlateFace>,
     label_face: Option<crate::selection::PlateFace>,
     note_face: Option<crate::selection::PlateFace>,
+    progress_face: Option<crate::selection::PlateFace>,
     pub speeds: Vec<String>,
     /// Item 4745: `rules.xml`'s `startingtechs`, whose first is the
     /// caption's age with no age type.
@@ -311,6 +314,9 @@ impl FrameArt {
         let (file, ppem, ascent, height) = selected::NOTE_FACE;
         let note_face =
             crate::selection::PlateFace::load_face(root, file, ppem, ascent, height).ok();
+        let (file, ppem, ascent, height) = selected::PROGRESS_FACE;
+        let progress_face =
+            crate::selection::PlateFace::load_face(root, file, ppem, ascent, height).ok();
         let rules = std::fs::read_to_string(root.join("Data").join("rules.xml")).ok();
         let categories = |id: &str| -> Vec<String> {
             rules
@@ -345,6 +351,7 @@ impl FrameArt {
             caption_face,
             label_face,
             note_face,
+            progress_face,
             speeds,
             start_ages,
             slot_art: slots::SlotArt::load(root).ok().map(std::sync::Arc::new),
@@ -416,6 +423,7 @@ impl FrameArt {
             caption_face: self.caption_face.clone(),
             label_face: self.label_face.clone(),
             note_face: self.note_face.clone(),
+            progress_face: self.progress_face.clone(),
             library_back: code.and_then(|c| {
                 let file = library_file(c, every_age);
                 let path = rondata::artdata::resolve_art(&self.root, &file)?;
@@ -683,7 +691,15 @@ impl MinimapFrame {
             (panel, &self.selected, &self.caps, self.right.window(size.0))
         {
             let at = (b.0 + w.0, b.1 + w.1);
-            let layers = l.layers(at, p.team, p.capital, &p.stats);
+            let mut layers = l.layers(at, p.team, p.capital, &p.stats);
+            // Item 4986: `draw_progress`' bar, `TEX_COMMON` in `WHITE`.
+            if let Some(pr) = &p.progress {
+                layers.push(caps::Layer {
+                    atlas: caps::Atlas::Common,
+                    tint: caps::Tint::White,
+                    pieces: l.progress_pieces(at, pr),
+                });
+            }
             let span = (c.0, c.1, c.0 + t.w as i32, c.1 + t.h as i32);
             let over = caps::paint_layers(span, &layers, &art.common, &self.civ).ok()?;
             let dst = t.rgba.as_chunks_mut::<4>().0;
@@ -743,6 +759,23 @@ impl MinimapFrame {
                 if let Some(h) = &p.hits {
                     left::write_cent(&mut t, plain, local(moved(l.hitpoints)), h, false);
                 }
+            }
+            // Item 4986: `draw_progress`' line, in `progress_bar_text`:
+            // the 12 face, or the 10 (`small_progress_text`) where
+            // `setup_progress_bar_and_button` finds `msg + " XXX%"` wider.
+            if let (Some(pr), Some(face12)) = (&p.progress, &self.progress_face) {
+                let r = moved(l.progress_text);
+                let probe = pr
+                    .line
+                    .rsplit_once(' ')
+                    .map(|(m, _)| format!("{m} XXX%"))
+                    .unwrap_or_default();
+                let wide = face12.text_width(&probe).unwrap_or(0) > r.2 - r.0;
+                let face = match (&self.panel_faces, wide) {
+                    (Some([_, plain]), true) => plain,
+                    _ => face12,
+                };
+                selected::write_progress(&mut t, face, local(r), &pr.line);
             }
             // Item 4975: `draw_build_text`'s note, in `text`.
             if let (Some(face), Some(note)) = (&self.note_face, &p.note) {
@@ -966,7 +999,36 @@ pub fn selected_panel(
             && b.and_then(|b| b.ty)
                 .is_some_and(|t| slots::disbands(sim, t)),
         note: b.and_then(|b| build_note(sim, &world.names.techs, b, world.graphic_tick)),
+        progress: b.and_then(|b| build_progress(sim, &world.names.builds, b)),
     })
+}
+
+/// **`update_progress@00824d20`'s line for the building `b`** (item 4986,
+/// `docs/RENDERER.md` §6.28), its last arm: an unfinished building
+/// (vtable `+0x4c` 0) the console owns writes [`selected::CONSTRUCTING`]
+/// with its name (`+0x10c`), and the figure is `job_counter` (`+0x48`)
+/// over `construct_time(0)` (vtable `+0x18c`,
+/// [`sim::Sim::construct_time_of`]).
+///
+/// Not built: the function's gate past the console's own (an ally's, an
+/// infiltrated one's, the display's reveal), and its other arms: a unit's
+/// spell or the site its action builds, a city's assimilation, a
+/// trainer's queue and its limits, a launch.
+fn build_progress(
+    sim: &sim::Sim,
+    names: &[String],
+    b: &sim::cities::building::Building,
+) -> Option<selected::Progress> {
+    if b.owner != crate::world::CONSOLE || b.active {
+        return None;
+    }
+    let at = sim.buildings.iter().position(|x| std::ptr::eq(x, b))?;
+    let name = names.get(b.ty?)?;
+    Some(selected::Progress::new(
+        &selected::CONSTRUCTING.replace("$BUILDINGNAME0", name),
+        i64::from(b.job_counter),
+        i64::from(sim.construct_time_of(at)),
+    ))
 }
 
 /// **`draw_build_text@0081f0c0`'s note** for the building `b` (items
@@ -981,6 +1043,13 @@ pub fn selected_panel(
 ///   [`selected::CARAVAN_NOTE`], raised to fit, and more than 1
 ///   [`selected::CARAVANS_NOTE`] at the pen's top, only while
 ///   [`selected::blink_on`].
+///
+/// An unfinished building's arm (item 4984) writes nothing: it puts
+/// "Under Construction: " (`+0xa370`), the percentage and "%" (`+0xa140`)
+/// into the shared `msg` (`0xed6730`, the listing at `0x81f915..0x81f99e`)
+/// and falls through; `update_progress@00824d20` refills `msg` with
+/// "Constructing $BUILDINGNAME0" (`+0xa154`) before
+/// `setup_progress_bar_and_button` reads it, the progress line's (4984a).
 fn build_note(
     sim: &sim::Sim,
     techs: &[String],
@@ -1093,6 +1162,7 @@ fn group_panel(
         group,
         disband: false,
         note: None,
+        progress: None,
     })
 }
 
@@ -1128,6 +1198,7 @@ fn unit_panel(world: &crate::world::World, o: &sim::observe::ObjId) -> Option<se
         group: Vec::new(),
         disband: false,
         note: None,
+        progress: None,
     })
 }
 

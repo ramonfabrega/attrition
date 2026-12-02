@@ -782,6 +782,7 @@ fn the_minimap_frame_on_run1814b() {
             group: Vec::new(),
             disband: false,
             note: None,
+            progress: None,
         }),
         "the capital's panel, in the photograph's red"
     );
@@ -1835,6 +1836,7 @@ fn a_group_s_member_bars_are_run1936_s() {
         group: vec![member; 5],
         disband: false,
         note: None,
+        progress: None,
     };
     let size = (1920, 1080);
     let (t, c) = frame
@@ -1961,6 +1963,7 @@ fn a_group_s_member_pictures_are_run1936_s() {
         group: vec![member; 5],
         disband: false,
         note: None,
+        progress: None,
     };
     let size = (1920, 1080);
     let (t, c) = frame
@@ -2041,6 +2044,7 @@ fn a_unit_s_object_picture_is_run1913_s() {
             group: Vec::new(),
             disband: false,
             note: None,
+            progress: None,
         };
         let (t, c) = frame
             .right_side(size, Some(panel))
@@ -2432,6 +2436,7 @@ fn the_library_s_skull_is_run1935_s() {
             group: Vec::new(),
             disband,
             note: None,
+            progress: None,
         };
         let (t, c) = frame
             .right_side(size, Some(panel))
@@ -2721,6 +2726,15 @@ fn the_panel_s_notes_blink_on_its_clock() {
     poor.economy.ledgers[usize::from(c)].bucket = Default::default();
     assert_eq!(poor.type_affordable(c, age, true), 0);
     assert_eq!(note(&poor, library, 0), None, "cannot pay");
+    // Item 4984: an unfinished one writes nothing. Its arm (`+0x4c` 0) puts
+    // "Under Construction: " and its percentage in the shared `msg`, which
+    // `update_progress` refills before any reader: a dead store.
+    for (state, at) in [(&ready, library), (sim, market)] {
+        let mut site = state.clone();
+        site.buildings[at].active = false;
+        assert!(note(state, at, 0).is_some(), "the finished one's note");
+        assert_eq!(note(&site, at, 0), None, "under construction");
+    }
     // The lines, as `Buffer::wrap` breaks them in the panel's 150.
     let Some(f) = super::console_frame(&world, c) else {
         println!("skipping: no console frame");
@@ -2754,4 +2768,113 @@ fn the_panel_s_notes_blink_on_its_clock() {
     let ((n, now), (_, forced)) = (count(None), count(Some(advance)));
     println!("RUN1935_NOTE: {n} pixels, {now} as ours, {forced} with the note forced");
     assert_eq!([n, now, forced], RUN1935_NOTE);
+}
+
+/// **An unfinished building's progress line and bar** (item 4986,
+/// `docs/RENDERER.md` §6.28): `update_progress@00824d20`'s last arm, by
+/// the writer's predicate, on copies of run1814b's sim at 3295 (no
+/// photograph on disk shows a progress line). The console's Library
+/// `0/2005` made a site at half its `construct_time(0)` writes
+/// "Constructing Library 50%"; finished, or another player's, nothing.
+/// Drawn, the bar's first half is `progress_bar0`'s texels 1:1 and the
+/// panel's back holds no line where none is.
+#[test]
+fn an_unfinished_building_draws_its_progress_line_and_bar() {
+    use super::selected::Progress;
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let mut world = match crate::world::World::open_game(
+        &root,
+        &crate::world::gamelog_dir(),
+        crate::world::Game::Lobby,
+    ) {
+        Ok(w) => w,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    world.run_to(3295);
+    let c = crate::world::CONSOLE;
+    let names = world.names.builds.clone();
+    let sim = world.runner.sim();
+    let at = sim
+        .buildings
+        .iter()
+        .position(|b| b.owner == c && b.index == 2005 && b.health > 0)
+        .expect("the Library");
+    assert_eq!(names[sim.buildings[at].ty.unwrap()], "Library");
+    // Finished: no progress line.
+    assert_eq!(super::build_progress(sim, &names, &sim.buildings[at]), None);
+    let mut site = sim.clone();
+    let t = site.construct_time_of(at);
+    assert!(t > 1, "construct_time {t}");
+    site.buildings[at].active = false;
+    site.buildings[at].job_counter = t / 2;
+    let p = super::build_progress(&site, &names, &site.buildings[at]).expect("a site");
+    assert_eq!(p.line, "Constructing Library 50%");
+    assert_eq!((p.done, p.of), (i64::from(t / 2), i64::from(t)));
+    site.buildings[at].job_counter = t * 99 / 100;
+    let q = super::build_progress(&site, &names, &site.buildings[at]).expect("a site");
+    assert_eq!(q.percent(), 99 * i64::from(t) / 100 * 100 / i64::from(t));
+    // Another player's site: the gate's console arm only.
+    let mut theirs = site.clone();
+    theirs.buildings[at].owner = 1;
+    assert_eq!(
+        super::build_progress(&theirs, &names, &theirs.buildings[at]),
+        None
+    );
+    // The bar's arithmetic: 135 wide, the half filled by `progress_bar0`.
+    assert_eq!(Progress::new("x", 1, 2).filled(135), 67);
+    assert_eq!(Progress::new("x", 3, 2).filled(135), 135, "held to the bar");
+    // Drawn.
+    let Some(f) = super::console_frame(&world, c) else {
+        println!("skipping: no console frame");
+        return;
+    };
+    let l = f.selected.as_ref().expect("the panel's layout");
+    assert_eq!(l.progress_text, (139, 26, 292, 35));
+    assert_eq!(l.progress_bar, (139, 79, 274, 88));
+    assert_eq!(l.progress_tex, [(308, 236, 153, 9), (308, 246, 153, 9)]);
+    assert!(f.progress_face.is_some(), "arial at 12 loads");
+    let size = (1920, 1080);
+    let shown = super::selected_panel(&world, &[sim::observe::ObjId { who: 0, o: 2005 }])
+        .expect("the Library");
+    assert_eq!(shown.progress, None);
+    let mut with = shown.clone();
+    with.progress = Some(p.clone());
+    let (tw, cw) = f.right_side(size, Some(with)).expect("the right side");
+    let (tn, cn) = f.right_side(size, Some(shown)).expect("the right side");
+    assert_eq!(cw, cn);
+    let b = f.bar_origin(size);
+    let w = f.right.window(size.0).expect("the window");
+    let win = (b.0 + w.0, b.1 + w.1);
+    let common = &f.caps.as_ref().expect("TEX_COMMON").common;
+    let tex = |x: usize, y: usize| {
+        let i = (y * common.width + x) * 4;
+        [common.rgba[i], common.rgba[i + 1], common.rgba[i + 2]]
+    };
+    // The filled half, column by column: the crop's texel, 1:1.
+    let (mut same, mut n) = (0, 0);
+    for v in 0..9 {
+        for u in 0..67 {
+            let px = super::texel_of(&tw, cw, win.0 + 139 + u, win.1 + 79 + v).expect("on");
+            n += 1;
+            same += usize::from(px[..3] == tex(308 + u as usize, 236 + v as usize));
+        }
+    }
+    // The line's rectangle: ours as found writes nothing there; now ink.
+    let (mut differ, mut box_n) = (0, 0);
+    for y in 26 - 14..35 {
+        for x in 139..292 {
+            let a = super::texel_of(&tw, cw, win.0 + x, win.1 + y).expect("on");
+            let z = super::texel_of(&tn, cn, win.0 + x, win.1 + y).expect("on");
+            box_n += 1;
+            differ += usize::from(a != z);
+        }
+    }
+    println!("PROGRESS_4986: bar0 {same} of {n} texels 1:1; line box {differ} of {box_n} changed");
+    assert_eq!(same, n, "the filled half is progress_bar0's");
+    assert!(differ > 0, "the line is written");
 }
