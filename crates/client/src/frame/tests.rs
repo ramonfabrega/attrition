@@ -780,6 +780,7 @@ fn the_minimap_frame_on_run1814b() {
             health: Some((1200, 1200)),
             group: Vec::new(),
             disband: false,
+            note: None,
         }),
         "the capital's panel, in the photograph's red"
     );
@@ -1025,6 +1026,12 @@ const RUN1947_LABELS_RECT: (i32, i32, i32, i32) = (0, 997, 64, 1080);
 /// glyph's edge 3 to 15 levels off, in register (a pixel's shift parts
 /// some 2,900; 4963a).
 const RUN1947_LABELS: [usize; 3] = [5_312, 4_519, 5_164];
+/// **Run1947's note** (item 4975, `docs/RENDERER.md` §6.28): the
+/// selected panel's `text` rectangle, (794, 1042) to (944, 1075), raised
+/// to 1027 by the three lines' 48 rows.
+const RUN1947_NOTE_RECT: (i32, i32, i32, i32) = (794, 1027, 944, 1075);
+/// `[pixels, within two levels with no note written, now]` over it.
+const RUN1947_NOTE: [usize; 3] = [7_200, 5_440, 6_945];
 
 #[test]
 fn the_cells_take_the_boxes_press_on_run1814b() {
@@ -1063,6 +1070,8 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
     assert_eq!(super::selected_panel(&world, &[id(2007)]), None);
     let market = super::selected_panel(&world, &[id(2006)]).expect("the Market");
     assert_eq!(market.title, "Market -- Napata");
+    // Item 4975: the console's one city, no Caravan: the Market's note.
+    assert_eq!(market.note.as_deref(), Some(super::selected::CARAVAN_NOTE));
     assert!(market.picture.is_some());
     // Item 4952: the console's Library and Market show the skull; the
     // capital does not.
@@ -1131,6 +1140,28 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
         println!("RUN1947_LABELS: {ln} pixels, {lfound} with none written, {lnow} now");
         assert_eq!([n, found, now], RUN1947_SALES);
         assert_eq!([ln, lfound, lnow], RUN1947_LABELS);
+        // Item 4975: the Market's note, wrapped as `Buffer::wrap` breaks
+        // it, against the photograph's three lines.
+        let face = f.note_face.as_ref().expect("the note's face loads");
+        let l = f.selected.as_ref().expect("the panel's layout");
+        assert_eq!(
+            super::selected::wrap(face, super::selected::CARAVAN_NOTE, l.text.2 - l.text.0),
+            [
+                "To gain Wealth: build a",
+                "Caravan here then build",
+                "a new City."
+            ]
+        );
+        let shown = super::selected_panel(&world, &[id(2006)]).expect("the Market");
+        let count = |note: Option<String>| {
+            let mut p = shown.clone();
+            p.note = note;
+            let (t, c) = f.right_side(size, Some(p)).expect("the right side");
+            within_two(&photo, &t, c, &[RUN1947_NOTE_RECT])
+        };
+        let ((nn, nnow), (_, nfound)) = (count(shown.note.clone()), count(None));
+        println!("RUN1947_NOTE: {nn} pixels, {nfound} with none written, {nnow} now");
+        assert_eq!([nn, nfound, nnow], RUN1947_NOTE);
     }
     let at = |grid: (i32, i32)| {
         let c: &Cell = cells.iter().find(|c| c.slot.grid == grid).expect("a cell");
@@ -1797,6 +1828,7 @@ fn a_group_s_member_bars_are_run1936_s() {
         health: None,
         group: vec![member; 5],
         disband: false,
+        note: None,
     };
     let size = (1920, 1080);
     let (t, c) = frame
@@ -1920,6 +1952,7 @@ fn a_group_s_member_pictures_are_run1936_s() {
         health: None,
         group: vec![member; 5],
         disband: false,
+        note: None,
     };
     let size = (1920, 1080);
     let (t, c) = frame
@@ -2284,6 +2317,7 @@ fn the_library_s_skull_is_run1935_s() {
             health: None,
             group: Vec::new(),
             disband,
+            note: None,
         };
         let (t, c) = frame
             .right_side(size, Some(panel))

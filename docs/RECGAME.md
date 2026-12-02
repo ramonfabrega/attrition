@@ -3011,6 +3011,27 @@ compares object numbers as well (`+0xa` on both sides); the queue it moves follo
 Builds 9358 → 9768 (agreeing 9,358 → 9,768). Row 98's first parting moves 9358 → 9730 (world, standing since 4947).
 Not read.
 
+**Item 4972: a lethal turn's crew clears its disc where the turn laid it.** World record 2066 is the collision block
+of cell (26, 34) on the 60-wide map (section 9, `block.body`); body byte `2·ux + uy/8` holds unit cell `(ux, uy)` of
+the cell. On 9729 both sides hold two discs: the Infantry `1/94` (TI 52) at (4, 5) and the Heavy Machine Gun `1/152`
+(TI 75, squad 1, one crew figure) at (7, 3). The crew figure stands at (5, 5) and marks nothing: `Guy::set_new_location`
+calls `CollCheck::move_unit` only for `guy_num < squad_size`. On 9730 `1/94` steps to (5, 5) and `1/152` dies under a
+direct blow (dtype 3). Its death record, which agrees to 9773, lays the crew figure at (4, 3): item 4935's re-lay. The
+turn is `Object::take_damage`'s, ahead of `Unit::close`, so the crew's `x`/`y` (`+0xc`/`+0x10`) are the laid point when
+`Objects::kill_guy@00659410` clears `radius[coll_size]` about them. Theirs clears (3..5, 2..4) and (6..8, 2..4), and
+`1/94`'s disc keeps rows 5 and 6. Ours cleared about the seat (5, 5) before the re-lay, which took the whole disc, and
+the re-lay wrote the record alone. `close_unit` now re-lays first and clears a laid crew figure at its laid point
+(`Sim::coll_kill_at`). The dead unit's own crew `follow` is not moved; nothing on file reads it past the close. Killer:
+`combat::fight::tests::a_lethal_turn_s_crew_clears_its_disc_on_the_turned_offset`.
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | world 2066 (cell (26, 34)), 9730 | `block.body` bytes 8, 10, 12 | `00 00 00` | `60 60 60` | as theirs |
+
+`print_ranges … 9728 9732` finds 0 ranges differing (1 on the base). World 9730 → 9772 (agreeing 9,771 → 9,774). Row
+98's first parting moves 9730 → 9763 (units, standing since 4959): record 36, `order.attack`, `in_range` 1 against 0,
+`new_ord` 0 against 1. Not read.
+
 ## 17.5 Row 138 (the eighth)
 
 **The take** (item 4915): run1909, the scorer's one take of every parted line (`RNG_MASK=0xdfb`) to 12,000, row
@@ -3406,5 +3427,35 @@ landing on this row writes under this heading.
 
 ## 19.2 Rows 56 to 156, as found
 
-Item 4971; DECISIONS 170 §4. Reserved for the six takes (run1952 to run1957), each row's score as found, and the
-tenth's line read three ways. A row the six leave open takes the next heading, §19.3 on, at its minting.
+Item 4971; DECISIONS 170 §4. The six takes are run1952 to run1957, each made by
+`~/Library/Caches/attrition/gates/item-4951/chain.sh` (pool lane 1, `--end-frame 24000 --allow-early-end`), each
+pinned as found in `SCORES_TENTH` from `the_tenth_held_out_games_score_as_pinned`'s print. A row the six leave open
+takes the next heading, §19.3 on, at its minting.
+
+**The original ends a later-age game itself.** A take that stops before 24,000 is the game's own end, not a short
+take: each gamelog closes on `Creating Report … GameInfo closing` on the game's last frame, before the scripted
+`24000 !quit`, as row 36's run1951 did on 6644. Run1953 had no page-fault relaunch and ends the same way. The hook's
+sets span `-1..last−1` whole, so each such row is pinned with `last: Some(N)`. Why the original ends these games
+(a victory condition, the age's end) is not read here.
+
+| row | run | start age | states | lines whole | first parting | solve on the first parting |
+|---|---|---|---|---|---|---|
+| 56 | run1952 | 2 | 6,876, to 6,875 | 9 | ammo 4368; units, leaders 4679 | ammo: no fit (1,717 bytes; a new record 10) |
+| 76 | run1953 | 3 | 4,340, to 4,339 | 11 | leaders 3971, that state alone | leaders: one byte, record 1, `who..ally_mask[2024]` 2 → 3 |
+
+**Row 56** (run1952, 15 minutes, one page-fault relaunch at 4.6 s): ammo parts first on 4368 (6,603 of 6,876
+agree) and units and leaders on 4679 (5,321 and 6,246). The ammo solve (`tools/adler_solve.py … ammo 4368`) fits
+nothing: the line is 1,717 bytes against 1,616 the state before, `Δa` 506, and ours adds ammo record 10 on that
+state; no one-byte, two-byte, drop or revert fit. The units solve on 4679 (173,192 bytes, above the modulus) fits
+one byte, record 21's `myhits..launch_frames[8]` 255 → 206, 311 states after ammo parted. The row holds no ranges;
+its opening is a ranges take on ammo (DECISIONS 170 §2).
+
+**Row 76** (run1953, 10 minutes): eleven lines whole on every state, and leaders whole on every state but 3971,
+agreeing again from 3972. The solve on 3971 (87,683 bytes, `Δa` 1, `Δb` 56514) fits one byte: leader record 1 (the
+computer `who` 1), `who..ally_mask[2024]`, ours 2 against theirs 3, beside sixteen two-byte fits in the same range.
+The line is longer than the modulus, so the one-byte fit is the solve's own answer; the field behind byte 2024 is not
+named here.
+
+**The line, as it stands** (rows 16 to 76 taken, 96 to 156 open): 1 of 4 whole at its last state
+(`HELD_OUT_TENTH_LINE` (1, 4)); inside the first 6,001 and the first 12,001 states 2 of 4 (rows 16 and 36); by start
+age, first-age 0 of 1 and later-age 1 of 3, the kinded batteries' `AS_FOUND_BY_START_AGE` (5, 10), (1, 10).

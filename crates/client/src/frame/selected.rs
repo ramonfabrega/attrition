@@ -69,6 +69,10 @@ pub struct Panel {
     /// console's, and `is(0x1b3)` or `is(0x1b4)`, `LIBRARY` or `MARKET`
     /// (`ObjectTypeData::is@0065f7d0`'s `is_list`).
     pub disband: bool,
+    /// Item 4975: `draw_build_text@0081f0c0`'s note, wrapped into the
+    /// `text` rectangle ([`SelectedLayout::text`], [`write_note`]): the
+    /// console's lone-city Market with no Caravan ([`CARAVAN_NOTE`]).
+    pub note: Option<String>,
 }
 
 /// **One member of a group's panel** (item 4908): its button's picture and
@@ -248,6 +252,79 @@ pub struct SelectedLayout {
     /// drawn 1:1 with no overlay: run1935's skull is the crop, 462 of 462
     /// pixels exactly.
     pub disband: (Span, Crop),
+    /// Item 4975: `text` (string `+0x1374`), the rectangle
+    /// `on_redraw@00826420` hands `draw_text` with no progress bar:
+    /// (139, 125) to the window's right less 5, 33 high.
+    pub text: Span,
+}
+
+/// **`draw_build_text@0081f0c0`'s face** (item 4975): `FontFamily::get(
+/// fonts, int_str_array +0x16490, 10, 1, 1)`, the string overload, whose
+/// tag is `unit_info`; `fonts.xml` gives it 14 at 1280 with no style, and
+/// the 1280 list's first size-14 entry of style `""` is `georgia.ttf`.
+/// Georgia's ascent and descent (1,878 and 449 of 2,048) are 12.8 and 3.1
+/// pixels at 14, rounded: 13, and 16 high.
+pub const NOTE_FACE: (&str, i32, i32, i32) = ("georgia.ttf", 14, 13, 16);
+/// **The note's ink**: `draw_build_text` stores `0xffcfcfcf` in the
+/// buffer's `text_color[0]` (`+0x90`) and black in `text_shadow[0]`
+/// (`+0xcc`), with `shadow_x_off[0]` and `shadow_y_off[0]` (`+0x108`,
+/// `+0x10d`) both 0 (the listing at `0x81f1c6..0x81f20d`): the shadow, if
+/// the writer lays one, lies under the glyph ([`NOTE_SHADOW`]).
+pub const NOTE_INK: [u8; 3] = [0xcf; 3];
+/// Whether the note's black is laid under it at (0, 0) before the ink.
+/// Chosen on run1947's pixels (item 4975's journal), not read.
+pub const NOTE_SHADOW: bool = true;
+/// `loc_str_array +0xa398`, `translated_strings.xml`'s 2094th: the
+/// Market's note to the console with one city and no Caravan.
+pub const CARAVAN_NOTE: &str = "To gain Wealth: build a Caravan here then build a new City.";
+
+/// **`Buffer::wrap`'s lines** (item 4975): `line` broken at its spaces
+/// into the longest runs whose `text_width` fits `width`, each next run
+/// starting past the space it broke at; a word wider than `width` stands
+/// alone. `Font::find_line_break_l@0053e770`'s whole grammar (its `[`,
+/// `{` and icon escapes, and the EA breaking) is not read: no note this
+/// draws carries them.
+pub fn wrap(face: &crate::selection::PlateFace, line: &str, width: i32) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut cur = String::new();
+    for word in line.split(' ') {
+        let next = if cur.is_empty() {
+            word.to_string()
+        } else {
+            format!("{cur} {word}")
+        };
+        if !cur.is_empty() && face.text_width(&next).unwrap_or(i32::MAX) > width {
+            lines.push(std::mem::replace(&mut cur, word.to_string()));
+        } else {
+            cur = next;
+        }
+    }
+    if !cur.is_empty() {
+        lines.push(cur);
+    }
+    lines
+}
+
+/// **`draw_build_text`'s note written** into `win` in `rect` (item 4975):
+/// `Buffer::wrap_height` of the lines at `rect`'s width, and where that
+/// passes the rectangle's height the top is raised to its bottom less it;
+/// then `Buffer::wrap` lays each line at the left, the pen moving down by
+/// the face's height, in [`NOTE_INK`].
+pub fn write_note(
+    win: &mut crate::selection::Texels,
+    face: &crate::selection::PlateFace,
+    rect: Span,
+    line: &str,
+) {
+    let (x0, y0, x1, y1) = rect;
+    let lines = wrap(face, line, x1 - x0);
+    let h = face.height() * lines.len() as i32;
+    let top = if h > y1 - y0 { y1 - h } else { y0 };
+    let shadow = NOTE_SHADOW.then_some((0, 0));
+    for (i, l) in lines.iter().enumerate() {
+        let at = (x0, top + face.height() * i as i32);
+        super::left::write_l_ink(win, face, at, l, NOTE_INK, shadow);
+    }
 }
 
 /// The window's size: `IFaceMain::position_windows@00809250` sizes it
@@ -374,6 +451,7 @@ impl SelectedLayout {
                     .ok_or("IFACESELECTED: no disband tex off TEX_COMMON")?;
                 (span, crop)
             },
+            text: rect_named(&sel, "text", parent)?,
         })
     }
 
@@ -721,6 +799,7 @@ mod tests {
     <IFACERECT name="misc_tile" left="6" top="14" width="284" height="4"/>
     <IFACETEX name="misc_tile" texture="TEX_CIV" left="51" top="0" width="103" height="4"/>
     <IFACERECT name="hitpoints" left="30" top="60" width="62" height="13"/>
+    <IFACERECT name="text" left="139" top="125" height="33" right_inverse="5"/>
     <BUTTON name="object" left="33" top="22" width="60" height="35"/>
     <BUTTON name="disband" left="101" top="55" width="21" height="22">
       <IFACETEX name="tex" texture="TEX_COMMON" left="370" top="136" width="21" height="22"/>
@@ -759,6 +838,8 @@ mod tests {
         assert_eq!(l.borders, vec![(0, 18, 129, 160), (133, 18, 292, 160)]);
         assert_eq!(l.name, (0, 0, 292, 14));
         assert_eq!(l.hitpoints, (30, 60, 92, 73));
+        // Item 4975: `text`, 5 in from the window's right.
+        assert_eq!(l.text, (139, 125, 289, 158));
         assert_eq!(l.object, (33, 22, 93, 57));
         // Item 4952: the skull, at its own rectangle, off `TEX_COMMON`.
         assert_eq!(l.disband, ((101, 55, 122, 77), (370, 136, 21, 22)));

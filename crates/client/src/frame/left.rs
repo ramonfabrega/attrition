@@ -514,6 +514,21 @@ pub fn write_cent_ink(
     };
     let px = x0 + (x1 - x0 - tw) / 2;
     let py = y0 + (y1 - y0 - face.height()) / 2;
+    write_l_ink(win, face, (px, py), line, ink, shadow.then_some((1, 1)));
+}
+
+/// **`write_l`**: `line` with its pen at `(px, py)`, the cell's top, each
+/// glyph's cell laid at the pen and the pen moved by its advance; the
+/// black shadow first at `shadow`'s offset, where there is one, then
+/// `ink` (item 4975).
+pub fn write_l_ink(
+    win: &mut Texels,
+    face: &crate::selection::PlateFace,
+    (px, py): (i32, i32),
+    line: &str,
+    ink: [u8; 3],
+    shadow: Option<(i32, i32)>,
+) {
     let cells: Vec<(i32, crate::selection::GlyphCell)> = line
         .chars()
         .scan(px, |x, c| {
@@ -524,12 +539,12 @@ pub fn write_cent_ink(
         .flatten()
         .collect();
     let h = face.height();
-    let inks: &[([u8; 3], (i32, i32))] = if shadow {
-        &[([0, 0, 0], (1, 1)), (ink, (0, 0))]
-    } else {
-        &[(ink, (0, 0))]
-    };
-    for &(ink, (dx, dy)) in inks {
+    let inks: Vec<([u8; 3], (i32, i32))> = shadow
+        .map(|d| ([0, 0, 0], d))
+        .into_iter()
+        .chain([(ink, (0, 0))])
+        .collect();
+    for &(ink, (dx, dy)) in &inks {
         for (at, cell) in &cells {
             for v in 0..h {
                 for u in 0..cell.w as i32 {
