@@ -2721,6 +2721,15 @@ fn the_panel_s_notes_blink_on_its_clock() {
     poor.economy.ledgers[usize::from(c)].bucket = Default::default();
     assert_eq!(poor.type_affordable(c, age, true), 0);
     assert_eq!(note(&poor, library, 0), None, "cannot pay");
+    // Item 4984: an unfinished one writes nothing. Its arm (`+0x4c` 0) puts
+    // "Under Construction: " and its percentage in the shared `msg`, which
+    // `update_progress` refills before any reader: a dead store.
+    for (state, at) in [(&ready, library), (sim, market)] {
+        let mut site = state.clone();
+        site.buildings[at].active = false;
+        assert!(note(state, at, 0).is_some(), "the finished one's note");
+        assert_eq!(note(&site, at, 0), None, "under construction");
+    }
     // The lines, as `Buffer::wrap` breaks them in the panel's 150.
     let Some(f) = super::console_frame(&world, c) else {
         println!("skipping: no console frame");
