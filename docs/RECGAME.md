@@ -3777,6 +3777,25 @@ and calls `SimHead::mask_me`, which is empty under the SEAM "the city arm's `mas
 against the Village's, which decide which tile gains the bit. The build: `SimHead::mask_me` as `BuildType::mask_me`'s
 `set_blocked_at` pass over the Town's footprint, red first on row 96's 2489.
 
+**The event is the Town's upgrade, not the Chinese arm** (item 5000). No leader of row 96 is Chinese (ours'
+`Nation::chinese` is false on all three seats). The city on (152, 48) is who=1's `1/2012`, a Village on 2488 and a
+Town on 2489: `City::check_upgrade@00738b20` re-types it (`+0x80(0x19f, 0)`) and calls `Wall::mask_me(1,
+REGEN_NONE)` (`:58`–`:65`), the whole of `BuildType::mask_me@006312a0` on the new type: the footprint walk's
+`set_blocked_at` over the Town's template, then `mask_city` with the larger radius (the 398 new `CITY_RADIUS` tiles),
+and `REGEN_NONE` returns ahead of `place_roads`. Ours' `SimUpgrade::mask_city` (`crates/sim/src/cities/city_views.rs`)
+laid the circle alone. Built, it is [`Sim::mask_building`]`(b, true)` on the re-typed building, which carries the
+footprint walk, the road arms and `mask_city` with the city's own radius, and no `place_roads`.
+
+| state | record | field | ours before | ours now | theirs |
+|---|---|---|---|---|---|
+| 2489 | tile 10708, (148, 44) | `mask` | `0x4107` | `0x6107` | `0x6107` |
+| 2489 | cell 697, (37, 11) | `bad` | 15 | 16 | 16 |
+
+The killer is `rondata::diff::held_out::tests::row_96_s_town_upgrade_remasks_its_footprint` (the type on 2488 and
+2489, no Chinese seat, the two values on 2489); the mutation back to the circle alone turns it red on `(0x4107, 15)`.
+*Diff-backed* by run1966's packet. `Build::activate`'s Chinese arm calls the same `Wall::mask_me(1, REGEN_NONE)` and
+ours' `SimHead::mask_me` is still empty: no diff of this item reaches it (5000a).
+
 ## 19.7 Row 136 from 22561: who=2's Tower in another city
 
 Item 4994; DECISIONS 170 §2, §5, 171 §4. Item 4973 took the row 12001 → 22561: units, builds, guys and world part on
