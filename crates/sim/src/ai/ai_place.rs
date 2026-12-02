@@ -357,37 +357,6 @@ impl Sim {
         // `(0x600 + 0x2ff) / 0x300`, ring 2.
         let n = circle.radius[0x600_usize.div_ceil(0x300)];
         let types = &self.tables.build_types;
-        if std::env::var("RON_PROBE_4999").is_ok() {
-            let cand = Pos::new(
-                cell.x * UNITS_PER_CELL + UNITS_PER_CELL / 2,
-                cell.y * UNITS_PER_CELL + UNITS_PER_CELL / 2,
-            );
-            for (i, b) in self.buildings.iter().enumerate() {
-                let Some(t) = b.ty else { continue };
-                let old = b.alive
-                    && types[t].ident == Ident::Tower
-                    && vector_dist(b.pos.x - cand.x, b.pos.y - cand.y) <= 0x600;
-                let c = b.pos.cell();
-                let (dx, dy) = (c.x - cell.x, c.y - cell.y);
-                let new = b.alive
-                    && b.active
-                    && crate::cities::build::is_tower(types, t)
-                    && (0..n).any(|k| circle.x[k] == dx && circle.y[k] == dy);
-                if old != new {
-                    eprintln!(
-                        "P4999T f{} cell ({},{}) b {i} {}/{} ident {:?} active {} alive {} d ({dx},{dy}) old {old} new {new}",
-                        self.frame,
-                        cell.x,
-                        cell.y,
-                        b.owner,
-                        b.index,
-                        types[t].ident,
-                        b.active,
-                        b.alive
-                    );
-                }
-            }
-        }
         self.buildings.iter().any(|b| {
             b.alive
                 && b.active
