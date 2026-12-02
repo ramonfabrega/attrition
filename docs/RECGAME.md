@@ -3187,7 +3187,30 @@ its leg stood. Ours' view also called type `0xb` `BUILD_AT` and answered its pai
 | | `orders_x`, `orders_y` (the leg's end) | 9336, 7608 | 10776, 7320 | 10776, 7320 |
 | guys `0/0`'s guy | `angle` | 168202090 | 42860544 | 42860544 (the guys line agrees to 2762) |
 
-Row 26 now parts on **2763** (units, guys, world), which is not read. Row 86 holds at 3685.
+Row 26 now parts on **2763** (units, guys, world), read below. Row 86 holds at 3685.
+
+**Row 26 on 2763: a follow rides its leader's host** (item 4965; run1949). On 2762 both sides hold `0/0`'s lone
+`FOLLOW` of `1/0` (uid 6), and `1/0` is off the map, `inside_up` 150: it rides who=1's Freighter `1/150` (TI 322,
+`TRANSPORTFREIGHTER`, uid 233) at (17729, 3823). On 2763 **theirs acted and ours killed**: ours' `do_follow` killed
+the order on a leader not on the map. Theirs kept the order with `ox/whom/uid` (150, 1, 233) and `oxx/whose/uid2`
+(0, 1, 6), and laid a leg toward the host facing the host's angle. `Unit::do_follow@005e65d0`'s head
+(`5e6643`–`5e66fd`) does that swap: a target that is not active and on the map, a unit with `inside_up >= 0`, is
+replaced by `ObjectData::get_inside@00651a80`'s host (the climb up `inside_up` through units) when the host is active
+and on the map, and the leader moves to `+0x14`/`+0x18`/`+0x1c`. While the two differ, `oxx` is rewritten as the
+leader's `get_captain` (vslot `+0xe4`). The tail (`5e6b5b`) takes the leader back and runs `Unit::work` (vslot
+`+0x188`) when the host fails the test. Built: `FollowOrder::leader`, the swap, the tail, and the checksum printing
+both triples. A host that is a building is not swapped onto (the order's SEAM). The value diff on 2763:
+
+| row 26, 2763 | field | ours before | theirs (run1949) | ours now |
+|---|---|---|---|---|
+| units `0/0` (TI 77) | x, y | 13032, 7235 | 13069, 7217 | 13069, 7217 |
+| | `dest_angle` | 756678656 | 541917184 | 541917184 |
+| | `orders_x`, `orders_y` | 13032, 7235 | 17112, 5256 | 17112, 5256 |
+| | `orders.count`; the `FOLLOW`'s `order.target` | 0; none | 2; (150, 1, 233) | 2; (150, 1, 233) |
+
+Row 26 now agrees on 11 of 12 lines to the original's end 3,884. Units part on one state, **3000**:
+`print_ranges … 2999 3001` reads one range, record 24, who=2's unit slot 232, TI 59 (`CARA`), at (13920, 32352),
+`path[k].flags` ours 0, theirs 4. 3001 agrees again. Not read.
 
 ## 18.5 The kinds measure
 
