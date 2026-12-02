@@ -8170,13 +8170,7 @@ photograph, the rows' still and the window's]`.
 | 5. the keymap's seven boxes off beside the cells (item 4868) | **367,470** | 832,665 | 597, 1,215 |
 | the photograph | | | 598, 1,212 |
 
-- *The fog.* `TerrainOut::render_fow` is skipped under `semaphore &
-  0x42`, the display's reveal (§3.32.1). A lobby never sets it
-  (`REVEAL_MAP` `NORMAL`), so draws slot 0's fog unasked. The harness's pair keeps none (its pool lanes set
-  `StartReveal=1`) unless `--fog`.
-- *The minimap.* `lay_minimap` alone draws the background: at the
-  window's start, for a `--still` with `--select`, and for a page's game
-  (before, none, and no `--fog`).
+Steps 2 and 3's reasons: item 4986's journal, "Moved".
 
 **The stop.** With the plain boxes off, the HUD's mask equals the rows'
 still pixel for pixel: every difference left was a plain box (item 4197)
@@ -8361,6 +8355,10 @@ a line raised to fit; more, "Build Caravans to gain Wealth." unraised. Its
 `0x1b3`: "Advance to $AGENAME0 available.", raised, for a next age
 available, payable, unqueued, unheld; both on `graphic_tick & 8`. An
 unfinished one's `msg` is refilled unread (4984).
+**The progress line (4986).** `update_progress@00824d20`'s last arm: the
+console's site writes "Constructing $BUILDINGNAME0 N%", `job_counter` over
+`construct_time(0)`; `draw_progress@00823080` writes it in
+`progress_bar_text` and lays the bar (`frame::build_progress`; 4986's journal).
 
 **The categories (item 4955).** `update_visibility` disables all five;
 its age walk's stop, available and not queued, enables `cat_age`; a lit
@@ -8371,7 +8369,7 @@ drawn as a slot, stretched, under `use_overlay`. `RUN1935_CATEGORIES`
 **Diff-backed**: the six rows above, against run1814b's photograph; a group's bars, run1936's (4936);
 a crop, a unit's face, run1913's (4981), the paused clock (4943; item 4960's journal), the skull, categories, overlays, back and notes, run1935's, run1936's, run1947's (4939 to 4977);
 the `HUD_` unit, group, building, cell and spell counts, against the original's adds.
-**Read alone**: a group's grid and `disable` merge; that a lobby's reveal is never the display's (from the
+**Read alone**: the progress line, by its predicate (4986); a group's grid and `disable` merge; that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
 arms (4845; item 4943's journal); no capture has pressed the cell. The
 notes' unseen arms (4977). Case 9 (by eye on run1913's still). A
@@ -8389,11 +8387,10 @@ notes' unseen arms (4977). Case 9 (by eye on run1913's still). A
 - The clock's ranked, cannon and modal arms (4943a).
 - ~~A Market's "Sell:", "Buy:"~~ (4963), ~~presses~~ (4970), ~~note~~ (4975),
   ~~4975a, 4975b~~ (4977); 4963a, 4961b,
-  4963b; ~~4977a~~ (4984); 4984a.
+  4963b; ~~4977a~~ (4984); ~~4984a~~ (4986); 4986a, 4986b.
 - What refuses the console's `select 1` (4887a, 4903a). Keys select
   (run1935, run1936). A unit's figures (run1913) are not counted.
-- ~~A Library's window~~ (4934); ~~a group's offset~~ (4936), not
-  what puts its corner at (4, 4) (4936a). A held bar (4964a); a
+- Not what puts a group's corner at (4, 4) (4936a). A held bar (4964a); a
   `_generic` back (4966).
 - A sea or air unit's arm, a building's cells but a centre's, a
   Library's and a Market's (4901c, 4926); a spell's grey (`has_spell`),
