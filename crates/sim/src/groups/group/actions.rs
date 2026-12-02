@@ -846,7 +846,15 @@ impl Sim {
                 && !self.units[u].in_danger
                 && self.group_domain(u) != Domain::Sea
                 && form != 9;
-            if let (true, Some(leader)) = (grouped, self.group_find_leader(g)) {
+            // **The order follows the Form's leader, not `find_leader`'s**
+            // (item 4992, `docs/RECGAME.md` §18.3): `705f04`–`705f0e` read
+            // `list[form+0x34]`, `Form::categorize`'s pick, into the order's
+            // `oxx`. The two part when the destination is water: a land
+            // member that may auto-transport is sized as the barge there, so
+            // run1958's group 83 ties three members at the barge's category
+            // and the first, `1/88`, leads, where `find_leader` keys on each
+            // member's own type and answers the Light Tank `1/145`.
+            if let (true, Some(leader)) = (grouped, slots.o) {
                 let gm = crate::orders::GroupMove {
                     leader,
                     id: group_move_id(self.group_id(g), self.frame, self.group_order_num(g)),
