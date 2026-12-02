@@ -3232,6 +3232,55 @@ fn a_follower_stands_inside_its_standoff_and_walks_when_the_leader_does() {
     assert!(matches!(s.units[f].orders[1].body, Body::Follow(_)));
 }
 
+/// `Unit::work@0060d180:440`'s sixteen-frame review on a `FOLLOW` (item
+/// 4962, `docs/RECGAME.md` §18.3): `Unit::check_target_path@005e22d0`'s
+/// type-`0xb` arm (`5e2876`–`5e290f`) measures the leader's place against
+/// the head leg's own `(x, y)` (`MoveOrder::get_move_order`, vslot `+0xb8`)
+/// and `repath`s past `0x900`, so `do_follow` lays a fresh leg that frame.
+/// Row 26's Elite Special Forces `0/0` (TI 77) re-took its leg on 2448
+/// toward `1/0`'s new place where ours walked the 2402 one.
+#[test]
+fn a_follow_leg_the_leader_has_outrun_goes_on_the_sixteen_frame_review() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    s.tables.unit_types[t].los = 6;
+    let lead = spawn(&mut s, 0, t, Pos::new(11640, 11640));
+    let f = spawn(&mut s, 0, t, Pos::new(11640, 10872));
+    s.units[lead].movement.speed = 29;
+    s.units[f].movement.speed = 23;
+    s.add_follow_order(f, lead, QueuePos::New);
+    s.add_move_order(
+        lead,
+        Pos::new(11640, 30000),
+        MoveKind::MoveTo,
+        QueuePos::New,
+        true,
+    );
+    let o = i64::from(s.units[f].index);
+    s.work(f, 2 - o);
+    let leg = |s: &Sim| match s.units[f].orders[0].body {
+        Body::Move(m) => m.dest,
+        _ => panic!("no leg: {:?}", s.units[f].orders),
+    };
+    let first = leg(&s);
+    assert_eq!(first, Pos::new(11640, 11160));
+    // The leader runs on, straight away from the follower: past `0x900`
+    // of the leg's end, its back to the follower (the fleeing test).
+    let far = Pos::new(11640, 11160 + 0x900 + 0x300);
+    s.units[lead].pos = far;
+    s.units[lead].movement.heading = crate::movement::find_angle(0, far.y - 10872);
+    s.work(f, 15 - o);
+    assert_eq!(leg(&s), first, "off the review's phase the leg stands");
+    s.work(f, 16 - o);
+    assert_ne!(
+        leg(&s),
+        first,
+        "the review drops the leg and do_follow lays a new one"
+    );
+    assert!(matches!(s.units[f].orders[1].body, Body::Follow(_)));
+    assert_eq!(s.units[f].orders.len(), 2);
+}
+
 /// A pushed squad of three and its patrol, as `process_group` and
 /// `process_patrol` build it (`docs/ORDERS.md` §27).
 fn patrolling_squad() -> (Sim, [usize; 3], Pos) {

@@ -3188,6 +3188,27 @@ package parts from the walk with it on the groups line alone, on 1803 and on eve
 attack's only effect is the selection's record: unit `0` keeps 1800's move, which is the order and the path of three
 above. On the ten whole rows the same package parts units, groups and guys on 1803.
 
+**Row 26 on 2449: a follow's leg is reviewed** (item 4962; run1949, row 26's ranges to the original's end 3,884).
+Round 4 on 2402 is `group([0]); follow(ox 0, whom 1)`. `0/0` (Elite Special Forces, TI 77, land, unit slot 28)
+follows `1/0` (TI 77), and `do_follow` lays a `MOVE_TO` leg without the action bit. On 2448, `(frame + o) & 0xf` is
+0 for `o` 0, so `Unit::work@0060d180:440`'s review runs on the leg. The action under the leg is the `FOLLOW`, so the
+review calls `Unit::check_target_path@005e22d0`. Its type-`0xb` arm (`5e2876`–`5e290f`) measures `1/0`'s place
+against the head leg's own `(x, y)`, which is `get_order`'s vslot `+0xb8`, `MoveOrder::get_move_order`. The distance
+is past `0x900`, so the arm `repath`s. `do_follow` then lays a fresh leg toward `1/0`'s place, facing its heading,
+and `do_move` plans it on the same frame without a step. Ours' review routed only attacks, casts and garrisons, so
+its leg stood. Ours' view also called type `0xb` `BUILD_AT` and answered its pair `(0, 0)`. The review now routes a
+`FOLLOW` with its leader as the target, and the pair is the head leg's destination. The value diff on 2449:
+
+| row 26, 2449 | field | ours before | theirs (run1949) | ours now |
+|---|---|---|---|---|
+| units `0/0` (TI 77) | x, y | 8532, 16811 | 8522, 16851 | 8522, 16851 |
+| | `angle` | 36241408 | 42860544 | 42860544 |
+| | `dest_angle` | 537526272 | 1567686656 | 1567686656 |
+| | `orders_x`, `orders_y` (the leg's end) | 9336, 7608 | 10776, 7320 | 10776, 7320 |
+| guys `0/0`'s guy | `angle` | 168202090 | 42860544 | 42860544 (the guys line agrees to 2762) |
+
+Row 26 now parts on **2763** (units, guys, world), which is not read. Row 86 holds at 3685.
+
 ## 18.5 The kinds measure
 
 Item 4950; DECISIONS 168 §4, 169 §6; parked 4886a. `diff::held_out::tests::the_kinds_that_take_effect_on_each_row`

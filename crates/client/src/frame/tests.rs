@@ -1017,6 +1017,14 @@ const RUN1947_SALES_RECT: (i32, i32, i32, i32) = (64, 997, 192, 1080);
 /// none, the cells' frames alone (1,108); now 48 part, every one on an
 /// arrow's edge (4961b).
 const RUN1947_SALES: [usize; 3] = [10_624, 1_108, 10_576];
+/// **Run1947's labels** (item 4963): `Sell:` and `Buy:`, column 0 of rows
+/// 2 and 3, (0, 997) to (64, 1080).
+const RUN1947_LABELS_RECT: (i32, i32, i32, i32) = (0, 997, 64, 1080);
+/// `[pixels, within two levels with no label written, now]` over it: with
+/// none, the cells' frames and backs (4,519); now 148 part, every one a
+/// glyph's edge 3 to 15 levels off, in register (a pixel's shift parts
+/// some 2,900; 4963a).
+const RUN1947_LABELS: [usize; 3] = [5_312, 4_519, 5_164];
 
 #[test]
 fn the_cells_take_the_boxes_press_on_run1814b() {
@@ -1113,7 +1121,16 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
         };
         let ((n, now), (_, found)) = (count(&sales), count(&[]));
         println!("RUN1947_SALES: {n} pixels, {found} with none drawn, {now} now");
+        // Item 4963: the labels, written where the window lays sales.
+        assert!(f.label_face.is_some(), "the labels' face loads");
+        let rects = [RUN1947_LABELS_RECT];
+        let count = |sales: &[super::market::Sale]| {
+            within_two(&photo, &f.left_with_sales(None, &sold, sales), b, &rects)
+        };
+        let ((ln, lnow), (_, lfound)) = (count(&sales), count(&[]));
+        println!("RUN1947_LABELS: {ln} pixels, {lfound} with none written, {lnow} now");
         assert_eq!([n, found, now], RUN1947_SALES);
+        assert_eq!([ln, lfound, lnow], RUN1947_LABELS);
     }
     let at = |grid: (i32, i32)| {
         let c: &Cell = cells.iter().find(|c| c.slot.grid == grid).expect("a cell");

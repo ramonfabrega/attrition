@@ -21,6 +21,14 @@
 //!
 //! The colours are the executable's `Color` globals (`.data`, the PDB's
 //! `S_GDATA32`): `GREY` `0x80` grey, `RED` (255, 0, 0), `WHITE`.
+//!
+//! **The labels** (item 4963): `IFaceMarket::on_redraw@00812d20` writes
+//! `Sell:` and `Buy:` (`loc_str_array +0xa014` and `+0xa028`,
+//! `translated_strings.xml`'s 2049th and 2050th) by `Buffer::write_cent_l`
+//! centred in column 0 of rows 2 and 3, in `FontFamily::get(fonts, 0x12,
+//! -1)` ([`LABEL_FACE`]), `LIGHT_GREY` over a `BLACK` shadow, when the
+//! console owns the Market, holds the tribe bonus 4 or `BUY_SELL`, and is
+//! under no nuclear embargo ([`labels`]).
 
 use super::left::{Crop, Span, over, stretched};
 use super::slots::{OPTION_BUY, OPTION_SELL, Slot, SlotArt};
@@ -32,6 +40,17 @@ pub const GREY: u8 = 0x80;
 pub const RED: [u8; 3] = [255, 0, 0];
 /// The arrow's inset from the button's right and bottom.
 const ARROW_INSET: i32 = 4;
+/// `LIGHT_GREY` (`0xb4` grey), the labels' ink.
+pub const LIGHT_GREY: [u8; 3] = [0xb4; 3];
+/// **The labels' face**, `(file, ppem, mAscent, mFontHeight)` as
+/// [`super::left::CLOCK_FACE`]: `FontFamily::get(fonts, 0x12, -1)` asks
+/// size 18 in `def_style` 1, bold, and `fonts.xml`'s first such entry at
+/// 1280 is `georgiab.ttf` at 18. Georgia's ascent and descent (1,878 and
+/// 449 of 2,048) are 16.5 and 3.9 pixels at 18: 17 and 4 rounded or
+/// ceilinged alike, so 21 high.
+pub const LABEL_FACE: (&str, i32, i32, i32) = ("georgiab.ttf", 18, 17, 21);
+/// The labels and their cells: `Sell:` in (0, 2), `Buy:` in (0, 3).
+pub const LABELS: [(&str, (i32, i32)); 2] = [("Sell:", (0, 2)), ("Buy:", (0, 3))];
 
 /// **`#IFACEMARKET`'s four textures and `numbers_texs[1]`**, off
 /// `interface.txt` (`IFaceMarket::setup_sizes@008137e0`).
@@ -239,6 +258,20 @@ pub fn draw(
                 let j = (py as usize * win.w + px as usize) * 4;
                 over(&mut win.rgba[j..j + 4], c);
             }
+        }
+    }
+}
+
+/// **The labels written** into `win`: each of [`LABELS`] centred in its
+/// cell's rectangle (`spans`, row-major, `cols` wide) by `write_cent_l`,
+/// [`LIGHT_GREY`] over the black shadow one pixel right and one down.
+pub fn labels(win: &mut Texels, spans: &[Span], cols: i32, face: &crate::selection::PlateFace) {
+    for (line, (c, r)) in LABELS {
+        if let Some(&rect) = usize::try_from(r * cols + c)
+            .ok()
+            .and_then(|i| spans.get(i))
+        {
+            super::left::write_cent_ink(win, face, rect, line, LIGHT_GREY, true);
         }
     }
 }
