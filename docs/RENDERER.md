@@ -8182,10 +8182,8 @@ photograph, the rows' still and the window's]`.
 
 **The stop.** With the plain boxes off, the HUD's mask equals the rows'
 still pixel for pixel; every remaining difference was the plain HUD's
-boxes (item 4197). Run1814b's packet gives the capital five cells
-(§6.13): rename (3, 0), a Citizen (0, 0), the gather point (3, 3), the
-alarm (4, 0) and the upgrade, greyed (0, 3). Each box against its cell,
-at 3295, is item 4844's journal; the items below took them off.
+boxes (item 4197): the capital's five cells (§6.13; the table below),
+each box against its cell in item 4844's journal.
 
 **The cells take the press (item 4845).** `frame::bar_cells` places each
 slot `bar_slots` lays at its screen rectangle (the frame's `bar_origin`
@@ -8338,6 +8336,8 @@ buttons, cells 445 → 1,405 of 482 → 1,442.
 11,772** within two levels, `RUN1936_MEMBERS` 3,350 → **10,500 of 10,500**.
 Overlays (4964) ride `TEX_LIBRARY_BACK`'s packet, which `flush_all@0051fbe0`
 draws first: under the picture, `RUN1935_OVERLAYS` 9,221 → **11,772**.
+The back is the nation's (4966, `frame::library_file`):
+`RUN1935_WINDOW` 46,549 → **51,440 of 51,508** (SA0), the 68 4955a's.
 
 **A Market's page (item 4928).** Its trains lay `CARAVAN` (0, 0) and
 `MERCHANT` (1, 0). The gather block (export lines 793 to 899, outside
@@ -8368,7 +8368,7 @@ drawn as a slot, stretched, under `use_overlay`. `RUN1935_CATEGORIES`
 3,092 → **5,032 of 5,100** (4955a).
 
 **Diff-backed**: the six rows above, against run1814b's photograph; a group's bars, run1936's (4936);
-a crop, the paused clock (4943; item 4960's journal), the skull, categories and overlays, run1935's, run1936's (4939 to 4964);
+a crop, the paused clock (4943; item 4960's journal), the skull, categories, overlays and back, run1935's, run1936's (4939 to 4966);
 the `HUD_` unit, group, building, cell and spell counts, against the original's adds.
 **Read alone**: a group's grid and `disable` merge; that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
@@ -8394,7 +8394,8 @@ unit's `object` picture by `tex_clip` (4939).
 - What refuses the console's `select 1` (4887a, 4903a). Keys select
   (run1935, run1936). A unit's panel (run1913) is not counted.
 - ~~A Library's window~~ (4934); ~~a group's offset~~ (4936), not
-  what puts its corner at (4, 4) (4936a). A held bar (4964a).
+  what puts its corner at (4, 4) (4936a). A held bar (4964a); a
+  `_generic` back (4966).
 - A sea or air unit's arm, a building's cells but a centre's, a
   Library's and a Market's (4901c, 4926); a spell's grey (`has_spell`),
   no held add greyed; the rally with units inside, a garrison limit or

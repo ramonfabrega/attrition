@@ -27,7 +27,7 @@
 
 use crate::diff::held_out::tests::paths;
 use crate::diff::held_out::{
-    Battery, EIGHTH, FIFTH, FIRST, FOURTH, NINTH, SECOND, SEVENTH, SIXTH, THIRD,
+    Battery, EIGHTH, FIFTH, FIRST, FOURTH, NINTH, SECOND, SEVENTH, SIXTH, TENTH, THIRD,
 };
 
 /// `launch_point`'s fallback, the one seam counted at run time before this
@@ -251,7 +251,7 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// the Dragoon, 736 rounds → 1. Row 86 fires one round from state 9756,
 /// 7,953 past its first parting on 1803; its key is not read (parked
 /// 4946a). Row 66 no longer enters `pivot::offset_at_unpinned`.
-const FALLBACK: [(&str, &[(usize, u64)]); 9] = [
+const FALLBACK: [(&str, &[(usize, u64)]); 10] = [
     ("first", &[]),
     ("second", &[]),
     ("third", &[]),
@@ -261,6 +261,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 9] = [
     ("seventh", &[]),
     ("eighth", &[]),
     ("ninth", &[(86, 1)]),
+    ("tenth", &[]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {
@@ -343,5 +344,14 @@ fn the_eighth_held_out_walks_list_the_seams_they_enter() {
 fn the_ninth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&NINTH, "ninth") {
         fallback_as_pinned("ninth", &w);
+    }
+}
+
+/// The tenth joined at its declaration (item 4951), before any take, as
+/// the ninth did.
+#[test]
+fn the_tenth_held_out_walks_list_the_seams_they_enter() {
+    if let Some(w) = count_battery(&TENTH, "tenth") {
+        fallback_as_pinned("tenth", &w);
     }
 }

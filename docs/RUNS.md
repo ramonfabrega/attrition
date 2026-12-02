@@ -43865,3 +43865,46 @@ SHA-256 `c4903bdca7652ef815dc8df29ed3994870bf5985052d68b467bb2fb8893ce233`; game
 (`c787c0ec…`, 3295's draw) and its `.tga`. Not filed; named, not held, in `packets.rs`.
 
 **What it holds**: `RUN1947_SALES` (`client::frame::tests`), 10,576 of 10,624.
+## run1950 — parity held out, tenth battery, row 16: William the Conqueror (tribe 11) added 20, the kinds twice, played to 24,000 (2026-12-01, item 4951, `att-4951`)
+
+`docs/RECGAME.md` §19; DECISIONS 169 §4. **What the disk could not answer**: no take of this lobby with a person's
+orders past frame 90, and no held-out take past 12,000; the row was declared before any file (`d74554786`). The
+file: `~/ron-golden/recordings/item4951-row016-24000.rcx`, 60,097 bytes, SHA-256
+`c70c2abd9ca6d648d39a858bbb25c34bd1e9dde457bffcd3847bc9a3d7b0d7b4`: the client's idle draft (`client --record
+<draft> --headless --page-of gamelog-run1119-africanwateringhole-cover1-clickfree-diagonal.txt --seat 20 --team 0=0
+--team 2=0 --frame 1`, tribe 20 added, the human and the added computer on team 0) re-minted by
+`the_tenth_s_files_are_minted` with the row's orders (`HELD_OUT_TENTH_HUMANS`, `kinded_orders` to 23,400), closing
+on 24,000.
+
+The take: the ninth's line with the length doubled (`--recording <file> --end-frame 24000 --allow-early-end --cover
+cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`,
+`RON_LANE_WAIT=3600`) with `~/ron-golden/run1950`, alone, first, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-4951/chain.sh`).
+- **The run**: pool lane 1, launched 19:33:38 −05:00, waited out 20:23:31 (50 minutes), `success`, relaunched:
+  none. 24,001 states, not ended early, map 11. The logged `GAMEINFO` is the declared row's, all 35 keys, and its
+  three players' 27 keys too. Disk 34 GB before, 36 GB after (other lanes' files).
+- **Scored as found** (`the_tenth_held_out_games_score_as_pinned`, `SCORES_TENTH[0]`): walls whole; **every line
+  whole to 12,000**, units first parting on 12001, the state after round 20's package (the second pass's first,
+  `right-pressed` beside the round's queue and move); groups 12179, guys and world 12180, builds 12208, leaders
+  12235, cities 12351, ammo 12374, deaths 12421, items 12892, goods 13904.
+- Filed with `filerun.py run1950 heldout10-row016-24000` (linked). In place, `~/ron-golden/run1950/map-11/`:
+  `rontrace.log`, 122,346,944 bytes, SHA-256 `d5a033151355dde78bf113ea898df50e1549586e8d4659cd454f97da17d40079`.
+
+**What it holds**: `diff::held_out::tests::the_tenth_held_out_games_score_as_pinned`.
+## run1951 — parity held out, tenth battery, row 36: Pericles (tribe 5) added 21, the kinds twice, played to the original's end 6,643 (2026-12-01, item 4951, `att-4951`)
+
+`docs/RECGAME.md` §19; DECISIONS 169 §4. **What the disk could not answer**: as run1950's. The file:
+`~/ron-golden/recordings/item4951-row036-24000.rcx`, 59,776 bytes, SHA-256
+`1e5aef98964ab5a581c346a2bb31329644dc645a4604b0a6e3d47a27b546f885`: the client's idle draft of run1195's page (`--seat
+21 --team 1=1 --team 2=1 --frame 1`) re-minted by `the_tenth_s_files_are_minted` (a drafts directory without row
+16's, which was minted first), closing on 24,000.
+
+The take: run1950's line, from the chain (`chain.sh 36 56 76 96 116 136 156`, `chain7.log`).
+- **The run**: pool lane 1, launched 20:31:12 −05:00, waited out 20:45:36, `success`, relaunched: none; map 18;
+  **ended early by the original, its last state 6,643**. The logged `GAMEINFO` is the declared row's, all 35 keys
+  and the players' 27. Disk 31 GB before, 30 GB after; the chain then stopped before run1952 on its 31 GB guard.
+- **Scored as found** (`SCORES_TENTH[1]`, `last: Some(6643)`): **whole**, 12 of 12 lines on all 6,644 states.
+- Filed with `filerun.py run1951 heldout10-row036-24000` (linked). In place, `~/ron-golden/run1951/map-18/`:
+  `rontrace.log`, 602,182,496 bytes, SHA-256 `4d1e900421d55791d618d6d404648f514f10bd3fdc400b2f1924cd3e8e4a9ddf`.
+
+**What it holds**: `diff::held_out::tests::the_tenth_held_out_games_score_as_pinned`.
