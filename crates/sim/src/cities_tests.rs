@@ -4941,6 +4941,144 @@ fn an_unfinished_wonder_site_s_close_raises_no_unit_stats_bit() {
     assert!(sim.roster.unit_stats_dirty[0], "a finished wonder's close");
 }
 
+/// **The fourth Civic epoch recomputes `att` on the gain** (item 4990,
+/// `docs/RECGAME.md` §19.3): `Leader::gain_tech@006dcb60:427`–`:436` runs
+/// `calc_attrition` at once when the gained type is a Civic epoch and the
+/// Civic word then reads `CTW_WONDER_MIN_CIVICS` (4), in every game. A
+/// Colosseum activated after the frame's fold therefore shows on the gain's
+/// frame: run1953's who=1 finishes its Colosseum and its fourth Civic epoch
+/// on 3971, and theirs' `att` reads 3 there against this crate's 2 a frame
+/// late. The first three Civic gains leave the stale value for the fold.
+#[test]
+fn the_fourth_civic_epoch_recomputes_att_on_the_gain() {
+    let mut sim = world_sim();
+    let mut tree = tech::TechTree::new();
+    let line: Vec<tech::TypeId> = (0..17)
+        .map(|i| {
+            tree.add(tech::TypeDef::new(
+                &format!("WONDER{i}"),
+                tech::Kind::Building {
+                    auto: false,
+                    wonder: true,
+                },
+            ))
+        })
+        .collect();
+    tree.roles.wonder_line = line.clone();
+    let mut civic = Vec::new();
+    for level in 0..5u8 {
+        let mut d = tech::TypeDef::epoch(&format!("Civic {level}"), tech::Line::Civic, level);
+        if let Some(&before) = civic.last() {
+            d = d.needs(0, before);
+        }
+        civic.push(tree.add(d));
+    }
+    sim.set_tech_tree(tree);
+    let t = install_types(&mut sim);
+    let mut w = bt(Ident::Temple, None, "jam", 4, 4, 420, 1200, 0);
+    w.ident = Ident::default();
+    w.wonder = true;
+    w.tree = Some(line[tech::wonder::COLOSSEUM]);
+    let colosseum = sim.add_build_type(w);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    sim.calc_attrition(0);
+    assert_eq!(sim.territory.players[0].strength, 0, "no step, no arm");
+    let c = sim.place_building(0, colosseum, tile_pos(32, 25)).unwrap();
+    finish(&mut sim, c);
+    assert_eq!(
+        sim.territory.players[0].strength, 0,
+        "the activation leaves `att` for the fold"
+    );
+    let civ = tech::Line::Civic.index();
+    for (level, &e) in civic.iter().enumerate().take(3) {
+        let _ = sim.gain_tech(0, e);
+        assert_eq!(sim.tech[0].epoch[civ], level as i32 + 1);
+        assert_eq!(
+            sim.territory.players[0].strength,
+            0,
+            "Civic {} is not the arm's level",
+            level + 1
+        );
+    }
+    let _ = sim.gain_tech(0, civic[3]);
+    assert_eq!(sim.tech[0].epoch[civ], 4);
+    assert_eq!(
+        sim.territory.players[0].strength, 1,
+        "Civic 4: the Colosseum's arm over a base of 0, floored to 1, on the gain"
+    );
+    sim.territory.players[0].strength = 0;
+    let _ = sim.gain_tech(0, civic[4]);
+    assert_eq!(
+        sim.territory.players[0].strength, 0,
+        "Civic 5 is past the arm's level"
+    );
+}
+
+/// **The Civic-4 arm counts the attrition steps held at `:427`, not the
+/// cascade's** (item 4990, `docs/RECGAME.md` §19.3): the Russians' free
+/// attrition techs (`gain_tech@006dcb60`, `6df58b`–`6df62c`) gain
+/// Patriotism from Divine Right *after* the arm, so the arm's
+/// `calc_attrition` asks `has_preq(ATTRITION3)` with Patriotism unheld.
+/// run1961's packet: who=2's arm on Divine Right counts two steps, `att` 4,
+/// where the cascade's end holds three (ours 8 before this, on run1735's
+/// 2786). The free tech still arrives on the gain.
+#[test]
+fn the_civic_four_arm_counts_the_steps_before_the_free_attrition_techs() {
+    let mut sim = world_sim();
+    let mut tree = tech::TechTree::new();
+    let mut civic = Vec::new();
+    for level in 0..5u8 {
+        let mut d = tech::TypeDef::epoch(&format!("Civic {level}"), tech::Line::Civic, level);
+        if let Some(&before) = civic.last() {
+            d = d.needs(0, before);
+        }
+        civic.push(tree.add(d));
+    }
+    // ALLEGIANCE, OATH_OF_FEALTY, PATRIOTISM (needs the fourth Civic, as
+    // Patriotism needs Divine Right) and NATIONALISM.
+    let steps: Vec<tech::TypeId> = [0, 1, 3, 4]
+        .iter()
+        .enumerate()
+        .map(|(k, &c)| tree.add(tech::TypeDef::plain(&format!("ATT{k}"), 0).needs(0, civic[c])))
+        .collect();
+    tree.roles.attrition_preq = [
+        Some(steps[0]),
+        Some(steps[1]),
+        Some(steps[2]),
+        Some(steps[3]),
+    ];
+    tree.free_rules.push(tech::FreeRule {
+        gate: tech::Gate::Power(13),
+        enabled: 1,
+        candidates: steps.clone(),
+        shape: tech::Shape::PreqMatch,
+    });
+    sim.set_tech_tree(tree);
+    sim.tech[0].power = Some(13);
+    sim.tech[0].has_city = true;
+    for &e in civic.iter().take(3) {
+        let _ = sim.gain_tech(0, e);
+    }
+    assert!(sim.tech[0].tech[steps[0]] && sim.tech[0].tech[steps[1]]);
+    assert!(!sim.tech[0].tech[steps[2]]);
+    sim.territory.players[0].strength = 0;
+    let _ = sim.gain_tech(0, civic[3]);
+    assert!(
+        sim.tech[0].tech[steps[2]],
+        "the fourth Civic hands Patriotism over"
+    );
+    let improved = sim.tables.tuning.attrition_improved;
+    assert_eq!(
+        sim.territory.players[0].strength, improved[1],
+        "two steps at the arm: Patriotism arrives after it"
+    );
+    sim.calc_attrition(0);
+    assert_eq!(
+        sim.territory.players[0].strength, improved[2],
+        "the fold counts three"
+    );
+}
+
 /// **Tikal's temple bonus is `has_wonder(0x214)`'s** (item 2106): a held,
 /// finished Tikal multiplies a templed city's `TEMPLE_UPGRADE_HP` by
 /// `TIKAL_TEMPLE_HP` (Great Sahara's six templed cities, `myhits` 16250 →
