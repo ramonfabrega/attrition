@@ -35,8 +35,10 @@ pub trait WorkGateView {
     fn order_flags(&self) -> u32;
     /// `+0x8 &= 0x7f`: the latch dropped.
     fn drop_attack_latch(&mut self);
-    /// `+0x68 & 0x100`. SEAM: the crate carries no such bit (nothing sets
-    /// it, `docs/ORDERS.md` §6), so [`SimWorkGate`] answers false.
+    /// `+0x68 & 0x100`: the AUTO EXPLORE mark, [`crate::Unit::auto_explore`]
+    /// (`Group::action_unitmask@006fcb90` sets it, item 4291). A person's
+    /// order that is not `EXPLORE_TO` takes it off here (item 4973,
+    /// `docs/RECGAME.md` §19.1: row 16's Scout on 12001).
     fn mask_100(&self) -> bool;
     /// `+0x68 &= ~0x100`.
     fn clear_mask_100(&mut self);
@@ -127,9 +129,11 @@ impl WorkGateView for SimWorkGate<'_> {
         self.sim.units[self.u].attacking = false;
     }
     fn mask_100(&self) -> bool {
-        false
+        self.sim.units[self.u].auto_explore
     }
-    fn clear_mask_100(&mut self) {}
+    fn clear_mask_100(&mut self) {
+        self.sim.units[self.u].auto_explore = false;
+    }
     fn recharging(&self) -> u8 {
         // An animal has no gate: `Animal::work@005d7330` is its own entry.
         if self.sim.units[self.u].is_gaia() {

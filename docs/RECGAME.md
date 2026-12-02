@@ -3500,6 +3500,34 @@ is a candidate and not a finding (DECISIONS 170 §2): the field behind the byte 
 the package does to record 0. No leaf is built off this row before §19.2's six are pinned (DECISIONS 170 §4). A
 landing on this row writes under this heading.
 
+**The leaf: a person's move ends AUTO EXPLORE** (item 4973). The byte is `+0x48 + 33` = `+0x69`, the second byte
+of `unit_masks`, so bit `0x100`: the AUTO EXPLORE mark, which this crate carries as `Unit::auto_explore` since item
+4291. Record 0 is who=0's `0/0`, the Scout (TI 69, land); the first pass's `auto_explored` round set the mark, and
+round 20's `right-pressed` on 12,000 gives the Scout a `MOVE_TO` with the action bit (the solve's own diff: record
+(0, 0)'s orders turn into a path on 12001). **The direction: theirs acted.** `Unit::work@0060d180:73`–`:77`, on a
+frame whose front order is not `ATTACK`, clears `unit_masks & 0x100` when that order carries the action bit (`flags
+& 4`) and is not `EXPLORE_TO`. Ours had the step (`work_gate_steps`, item 3348) over a view whose `mask_100`
+answered false, from before the bit was carried. The value diff on 12001, units record 0, `collide_frame..play[33]`:
+theirs 0, ours 1; built, ours 0. `Unit::unpack_merchant@006038e0:21`'s clear, ahead of its cast, is built beside it;
+no capture reaches it yet. **`Group::action_halt@0070d0c0`'s clear at its tail is not**: the same stub
+(`SimHalt::clear_mask_bit`), built, parted the 2017 sample on 12663 — a units record whose `unit_masks` theirs prints
+`0x10a` and ours `0xa`, beside groups record 198's `order_num` 2 against ours 1 — and the ninth's row 126 on 11403,
+and with it stubbed again both are whole. So this crate halts a group, or a member, that the original does not; which
+is not read (parked 4973a).
+
+| row | found | moved (item 4973) |
+|---|---|---|
+| 16 | units 12001; groups 12179; guys, world 12180 | **whole on all twelve lines, 24,001 of 24,001** |
+| 116 | units 12001; groups, guys 12185 | **whole on all twelve lines, 24,001 of 24,001** |
+| 136 | units 12001; groups, guys 12125 | units, builds, guys, world 22561; leaders 22567; groups 22726; cities 22751; ammo, deaths, items, goods whole |
+
+The tenth reads **3 of 8 whole** (`HELD_OUT_TENTH_LINE` (1, 8) → (3, 8)) and joins `SPENT` at this leaf (DECISIONS
+170 §3, §4). Tests: `row_16_s_scout_drops_auto_explore_on_round_20_s_right_press` (rondata; a mutation answering
+`mask_100` false turns it red), `a_person_s_move_takes_the_auto_explore_mark_off_and_an_explore_keeps_it` (sim). **Not established**: the
+halt's clear (above), and `Army::stop@006f9180`'s member tail (this crate has no `Army::stop`), are not built
+(`Leader::check_transport@006bc5f0`'s `& 0xfffffeff` is on the leader's word, not a unit's); row 136's new parting on
+22561 is not read.
+
 ## 19.2 Rows 56 to 156, as found
 
 Item 4971; DECISIONS 170 §4. The six takes are run1952 to run1957, each made by

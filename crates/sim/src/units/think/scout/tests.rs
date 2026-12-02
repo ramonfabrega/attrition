@@ -947,3 +947,32 @@ fn a_five_cell_region_falls_through_and_the_reentry_stops() {
     );
     assert!(s.units[h].orders.is_empty());
 }
+
+/// **A person's order takes the AUTO EXPLORE mark off** (`Unit::work@0060d180:73`–`:77`,
+/// item 4973, `docs/RECGAME.md` §19.1): on a frame whose front order is not
+/// `ATTACK`, a unit with `unit_masks & 0x100` ([`crate::Unit::auto_explore`])
+/// loses it when that order carries the action bit and is not `EXPLORE_TO`.
+/// Row 16's Scout on 12001: round 20's right-press gives it a `MOVE_TO`
+/// with the bit, and theirs prints the mark clear where ours kept it.
+/// An `EXPLORE_TO` keeps it (the scout's own order), and so does a leg
+/// without the bit.
+#[test]
+fn a_person_s_move_takes_the_auto_explore_mark_off_and_an_explore_keeps_it() {
+    let to = Pos::new(10 * 768 + 384, 10 * 768 + 384);
+    let run = |kind: MoveKind, action: bool| {
+        let (mut s, _, human) = scout_sim(false);
+        s.units[human].auto_explore = true;
+        s.add_move_order(human, to, kind, QueuePos::New, action);
+        s.work(human, 1);
+        s.units[human].auto_explore
+    };
+    assert!(
+        !run(MoveKind::MoveTo, true),
+        "a person's MOVE_TO clears the mark"
+    );
+    assert!(run(MoveKind::ExploreTo, true), "an EXPLORE_TO keeps it");
+    assert!(
+        run(MoveKind::MoveTo, false),
+        "a leg without the action bit keeps it"
+    );
+}
