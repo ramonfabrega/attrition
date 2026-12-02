@@ -5935,3 +5935,84 @@ fn a_player_s_attack_on_a_garrisoned_unit_is_issued() {
     );
     assert_eq!(s.units[a].orders.len(), 1);
 }
+
+/// **A grouped move order follows the Form's leader, not `find_leader`'s**
+/// (item 4992, `docs/RECGAME.md` §18.3). `Group::action_move_near@00704990`
+/// hands `add_group_move_order` `list[form+0x34]` as the order's `oxx`
+/// (`705f04`–`705f0e`), `Form::categorize`'s pick. On water a land member
+/// that may auto-transport is sized as the barge, so a Foot listed before
+/// a Horse ties it there and leads, while `find_leader`, keyed on each
+/// member's own type, answers the Horse. run1958's group 83 on 9466: the AA
+/// Gun `1/88` leads where `find_leader` names the Light Tank `1/145`.
+#[test]
+fn a_grouped_move_order_follows_the_form_s_leader() {
+    let mut s = sim();
+    let kind = |s: &mut Sim, masks: u32| {
+        let mut t = UnitType {
+            hits: 100,
+            combat: combat::Profile {
+                attack: 15,
+                uber_size: 1,
+                obj_masks: masks,
+                x_spacing: 100,
+                y_spacing: 100,
+                ..combat::Profile::default()
+            },
+            ..UnitType::default()
+        };
+        t.cols.role |= role::ROLE_MILITARY;
+        s.add_unit_type(t)
+    };
+    let horse = kind(&mut s, combat::mask::MOUNTED);
+    let foot = kind(&mut s, combat::mask::FOOT);
+    let mut b = UnitType {
+        hits: 100,
+        combat: combat::Profile {
+            obj_masks: combat::mask::NAVAL,
+            uber_size: 1,
+            x_spacing: 300,
+            y_spacing: 300,
+            domain: crate::territory::attrition::Domain::Sea,
+            ..combat::Profile::default()
+        },
+        ..UnitType::default()
+    };
+    b.cols.unit_flags |= crate::ai::ai_load::uflags::FLAG_TRANSPORT;
+    let b = s.add_unit_type(b);
+    s.tables.unit_types[b].tree = Some(crate::ids::ty::TRANSPORTBARGE);
+    let f = spawn(&mut s, 1, foot, Pos::new(0x1000, 0x1000));
+    let h = spawn(&mut s, 1, horse, Pos::new(0x1200, 0x1000));
+    for u in [h, f] {
+        s.units[u].auto_transport = true;
+    }
+    let slot = s.init_army(1, None);
+    s.army_add_unit(1, slot, f);
+    s.army_add_unit(1, slot, h);
+    let g = s.army_group(1, slot);
+    assert_eq!(g.list, [f, h], "the Foot is listed first");
+    assert_eq!(
+        s.group_find_leader(&g),
+        Some(h),
+        "find_leader keys on the Horse"
+    );
+    let sea = Pos::new(0x4000, 0x4000);
+    s.world
+        .set_tile_mask(sea.tile(), crate::world::tile::SURFACE_OCEAN);
+    assert!(s.form_dest_is_water(sea));
+    s.group_action_move_to(
+        &g,
+        sea,
+        QueuePos::New,
+        true,
+        Angle(0),
+        MoveKind::AttackTo,
+        true,
+    );
+    for u in [h, f] {
+        let gm = s
+            .current_move(u)
+            .and_then(|m| m.group.clone())
+            .expect("a grouped move");
+        assert_eq!(gm.leader, f, "unit {u} follows the Form's leader");
+    }
+}
