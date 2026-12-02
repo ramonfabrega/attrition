@@ -340,18 +340,32 @@ impl Sim {
     }
 
     /// The near-Tower eighth's search, `produce_building@006e1400`'s
-    /// `ObjectsData::find_building` at `006e226e`: a Tower within `0x600`
-    /// of the candidate's cell.
+    /// `ObjectsData::find_building(cell·0x300 + 0x180, SEARCH 0, −1, 0x600,
+    /// 0, FILTER_TYPE, 0x1b7, 0)` at `006e226e` (item 4999, `docs/RECGAME.md`
+    /// §19.7). A range of `0x600` takes `find_building@0065d260`'s circle
+    /// arm, ring `(0x600 + 0x2ff) / 0x300` = 2: the object chains of the
+    /// cells within `vector_dist` 2 of the candidate's, of every player
+    /// under 8, each object alive (vslot `0xc`), built (`0x4c`, the `active`
+    /// bit) and of the Tower line (`valid_filter`'s type arm, `is(0x1b7)`).
+    /// The range is compared with a `vector_dist` of the **tile** deltas
+    /// (`0065d46b`–`0065d4c8`), so inside a two-cell circle it never binds.
+    /// A building stands in the chain of its own position's cell. Only
+    /// whether one is found is read here, so the chain order does not
+    /// matter.
     pub(crate) fn tower_line_near(&self, cell: Cell) -> bool {
-        let cand = Pos::new(
-            cell.x * UNITS_PER_CELL + UNITS_PER_CELL / 2,
-            cell.y * UNITS_PER_CELL + UNITS_PER_CELL / 2,
-        );
+        let circle = circle();
+        let n = circle.radius[(0x600 + 0x2ff) / 0x300];
+        let types = &self.tables.build_types;
         self.buildings.iter().any(|b| {
             b.alive
+                && b.active
                 && b.ty
-                    .is_some_and(|t| self.tables.build_types[t].ident == Ident::Tower)
-                && vector_dist(b.pos.x - cand.x, b.pos.y - cand.y) <= 0x600
+                    .is_some_and(|t| crate::cities::build::is_tower(types, t))
+                && {
+                    let c = b.pos.cell();
+                    let (dx, dy) = (c.x - cell.x, c.y - cell.y);
+                    (0..n).any(|k| circle.x[k] == dx && circle.y[k] == dy)
+                }
         })
     }
 

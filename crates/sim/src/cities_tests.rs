@@ -12937,7 +12937,7 @@ fn the_near_tower_eighth_finds_a_built_tower_two_cells_off() {
     let at = |sim: &mut Sim, owner: Player, tx: i32, ty: i32, built: bool| {
         let b = sim.init_build(owner, t.tower, tile_pos(tx, ty), false);
         if built {
-            finish(sim, b);
+            sim.cheat_finish(b);
         }
         b
     };
@@ -12946,9 +12946,13 @@ fn the_near_tower_eighth_finds_a_built_tower_two_cells_off() {
     let mut s = sim.clone();
     let b = at(&mut s, 1, 41, 37, true);
     assert_eq!(s.buildings[b].pos.cell(), Cell::new(10, 9));
+    let bd = &s.buildings[b];
     assert!(
         s.tower_line_near(cell),
-        "another player's built Tower two cells off"
+        "another player's built Tower two cells off: alive {} active {} is_tower {}",
+        bd.alive,
+        bd.active,
+        crate::cities::build::is_tower(&s.tables.build_types, bd.ty.unwrap())
     );
     // A site in the candidate's own cell is not built.
     let mut s = sim.clone();
