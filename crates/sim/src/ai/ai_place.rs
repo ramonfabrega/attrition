@@ -31,7 +31,7 @@ use std::sync::OnceLock;
 use crate::cities::build::{Ident, flags};
 use crate::orders::{Body, QueuePos, index};
 use crate::world::{
-    Cell, MOVE_49, TILES_PER_CELL, Terrain, UNITS_PER_TILE, cell, tile, vector_dist,
+    Cell, MOVE_49, Owner, TILES_PER_CELL, Terrain, UNITS_PER_TILE, cell, tile, vector_dist,
 };
 use crate::{Player, Pos, Sim, economy::cost};
 
@@ -758,12 +758,22 @@ impl Sim {
                     // (`docs/AI.md` §187). SEAM: the team-style arm's `×16`
                     // for the leader's own target (`006e2206`–`006e2225`).
                     score += self.world.danger_half(who, cell) / 4;
-                    let o2 = self.world.second(cell).player();
-                    match o2 {
-                        Some(p) if p != who && !self.is_ally(who, p) => {
-                            score *= if self.ai.lobby.team_style == 2 { 4 } else { 8 };
-                        }
-                        _ => score /= 2,
+                    // The owner test reads the runner-up byte `+0x10` as a
+                    // `char`: the leader's own or −1 halves, anything else
+                    // asks `LeaderData::is_ally` (`006e2177`–`006e21a7`).
+                    // **A −2 is foreign** (item 4987, `docs/RECGAME.md`
+                    // §17.4): `is_ally@006edb50` reads `diplos[−2]`, which
+                    // is `chat_status[6]` (`+0x6c`), and this crate writes
+                    // that 0 or 1, never 2 (`checksum/leaders.rs`).
+                    let foreign = match self.world.second(cell) {
+                        Owner::None => false,
+                        Owner::Ambiguous => true,
+                        Owner::Player(p) => p != who && !self.is_ally(who, p),
+                    };
+                    if foreign {
+                        score *= if self.ai.lobby.team_style == 2 { 4 } else { 8 };
+                    } else {
+                        score /= 2;
                     }
                     // **A bordering city's Fort is scored ten times over**
                     // (`006e21b7`–`006e21f4`, `docs/AI.md` §202): after the

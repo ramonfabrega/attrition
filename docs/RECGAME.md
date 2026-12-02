@@ -3011,17 +3011,11 @@ compares object numbers as well (`+0xa` on both sides); the queue it moves follo
 Builds 9358 → 9768 (agreeing 9,358 → 9,768). Row 98's first parting moves 9358 → 9730 (world, standing since 4947).
 Not read.
 
-**Item 4972: a lethal turn's crew clears its disc where the turn laid it.** World record 2066 is the collision block
-of cell (26, 34) on the 60-wide map (section 9, `block.body`); body byte `2·ux + uy/8` holds unit cell `(ux, uy)` of
-the cell. On 9729 both sides hold two discs: the Infantry `1/94` (TI 52) at (4, 5) and the Heavy Machine Gun `1/152`
-(TI 75, squad 1, one crew figure) at (7, 3). The crew figure stands at (5, 5) and marks nothing: `Guy::set_new_location`
-calls `CollCheck::move_unit` only for `guy_num < squad_size`. On 9730 `1/94` steps to (5, 5) and `1/152` dies under a
-direct blow (dtype 3). Its death record, which agrees to 9773, lays the crew figure at (4, 3): item 4935's re-lay. The
-turn is `Object::take_damage`'s, ahead of `Unit::close`, so the crew's `x`/`y` (`+0xc`/`+0x10`) are the laid point when
-`Objects::kill_guy@00659410` clears `radius[coll_size]` about them. Theirs clears (3..5, 2..4) and (6..8, 2..4), and
-`1/94`'s disc keeps rows 5 and 6. Ours cleared about the seat (5, 5) before the re-lay, which took the whole disc, and
-the re-lay wrote the record alone. `close_unit` now re-lays first and clears a laid crew figure at its laid point
-(`Sim::coll_kill_at`). The dead unit's own crew `follow` is not moved; nothing on file reads it past the close. Killer:
+**Item 4972: a lethal turn's crew clears its disc where the turn laid it.** World record 2066, cell (26, 34)'s
+collision block: on 9730 the Infantry `1/94` (TI 52) steps to (5, 5) and the Heavy Machine Gun `1/152` (TI 75) dies
+under a direct blow. `Object::take_damage`'s turn re-lays its crew figure at (4, 3) ahead of `Unit::close`, so
+`Objects::kill_guy@00659410` clears `radius[coll_size]` about the laid point and `1/94`'s disc keeps rows 5 and 6.
+Ours cleared about the seat first. `close_unit` now re-lays first (`Sim::coll_kill_at`). Killer:
 `combat::fight::tests::a_lethal_turn_s_crew_clears_its_disc_on_the_turned_offset`.
 
 | row | record, state | field | ours before | theirs | ours now |
@@ -3043,8 +3037,19 @@ held-target block, mandatory test included, only for `-1 < ox && -1 < whom` (`:1
 | 98 | units 36 (`1/36`), 9763 | `in_range`, `ever_in_range`, `new_ord` | 1, 1, 0 | 0, 0, 1 | as theirs |
 
 Units 9763 → 9783; row 98's first parting 9763 → 9783 (units, builds, guys, world): builds 2029 at (12768, 6624)
-against (14304, 9696). Item 4983: who=1's Redoubt `1/2029`, the fort arm on 9782, draws agreeing; ours keeps
-cell (16, 8) at 35240 over (18, 12)'s 35238. Open.
+against (14304, 9696). Item 4983: who=1's Redoubt `1/2029`, the fort arm on 9782, draws agreeing.
+
+**Item 4987: a −2 runner-up is foreign to a Fort.** run1959's packet (logger frame 9782), `step4.py` on who=1's
+`produce_building(446, 2004, 1)` hooked at `006e23e7`: (16, 8) scores 35240 as ours, (18, 12) 560168, `(7000 − 1)
+× 8 × 10 + 248`. Its `+0x10` byte is −2 (`Owner::Ambiguous`); the owner test halves only the leader's own or −1 and
+asks `LeaderData::is_ally@006edb50`, whose `diplos[−2]` is `chat_status[6]`, 1 here. Ours halved. Killer:
+`cities_tests::a_fort_counts_a_minus_two_runner_up_as_a_foreign_claim`.
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | builds 2029 (`1/2029`), 9783 | `x`, `y` | 12768, 6624 | 14304, 9696 | as theirs |
+
+First parting 9783 → 9937 (units): `1/123`'s target `68` against `2072`. Not read.
 
 ## 17.5 Row 138 (the eighth)
 
