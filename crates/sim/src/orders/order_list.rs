@@ -305,6 +305,18 @@ impl Sim {
     /// `param_1 == 0`); the gather arm's `remove_gatherer` is gated on
     /// nothing but the building (§3.2, `docs/GOLDEN.md` §52).
     pub(super) fn kill_order(&mut self, u: usize, closing: bool) {
+        if std::env::var("RON_PROBE_4980").is_ok()
+            && self.units[u].owner == 2
+            && self.units[u].index == 134
+            && (5460..=5468).contains(&self.frame)
+        {
+            eprintln!(
+                "P4980 f{} kill_order {:?}\n{}",
+                self.frame,
+                self.units[u].orders.front(),
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         let Some(order) = self.units[u].orders.front().copied() else {
             return;
         };
