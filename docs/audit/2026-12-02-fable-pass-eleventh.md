@@ -122,5 +122,10 @@ before it is `2026-12-01-fable-pass-tenth.md`.*
 
 ## The gate
 
-`gate-pass-1202.log`, whole, on the pass's commit; its exit line is the
-handover's.
+`gate-pass-1202.log`, whole, on the pass's commit `8b8f52c40`: `gate exit
+0`, nine steps, 31.0 minutes, release 27.5. That commit named this record
+`2026-12-02-fable-pass.md`, which the backstop's counter does not read
+as a pass record (`handover.py`'s `PASS_RECORDS` is `*-fable-pass-*.md`),
+and the gate's `Driver:` line still read 22 landings. The rename is a
+second commit, gated scoped on the whole gate's commit
+(`gate-pass-1202b.log`); its exit line is the handover's.

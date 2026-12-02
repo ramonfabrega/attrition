@@ -23507,4 +23507,4 @@ emulator.
 The eleventh battery is booked: the tenth's games again, with a human
 who builds.
 
-**DECISIONS 171.** `docs/audit/2026-12-02-fable-pass.md`.
+**DECISIONS 171.** `docs/audit/2026-12-02-fable-pass-eleventh.md`.
