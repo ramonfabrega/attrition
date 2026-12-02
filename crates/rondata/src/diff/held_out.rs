@@ -25023,22 +25023,15 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        // item 4973: the same clear; whole to 22,560, units, builds, guys and world
-        // part on 22561.
+        // item 4999: the near-Tower eighth finds a built Tower-line building
+        // by its cell (`find_building`'s circle arm), so who=2's Tower 2/2031
+        // stands at (5760, 28800) on 22561 as theirs: whole to 24,000 (item
+        // 4973's clear had it whole to 22,560, units, builds, guys and world
+        // parting on 22561).
         moved: Some(Score {
             states: 24001,
-            agreed: [
-                22561, 22561, 24001, 24001, 24001, 22726, 22561, 22567, 22751, 24001, 24001, 22561,
-            ],
-            first: &[
-                ("units", (22561, Some(4072194369), 2282216577)),
-                ("builds", (22561, Some(1405992826), 3941580636)),
-                ("groups", (22726, Some(2014230548), 1348831171)),
-                ("guys", (22561, Some(1276903292), 3380084676)),
-                ("leaders", (22567, Some(889110094), 1177599596)),
-                ("cities", (22751, Some(429799694), 404437262)),
-                ("world", (22561, Some(46537807), 2912296012)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -25100,9 +25093,11 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
 /// (4, 8). Item 4990: `gain_tech`'s Civic-4 arm, on the state of `:427`,
 /// makes row 76 whole to the original's end 4,339: (4, 8) -> (5, 8). Item
 /// 4996: the merchant reads the good's `ever_seen` byte alone, so row 156 is
-/// whole to the original's end 12,667: (5, 8) -> (6, 8).
+/// whole to the original's end 12,667: (5, 8) -> (6, 8). Item 4999: the
+/// near-Tower eighth's search by cell makes row 136 whole to 24,000: (6, 8)
+/// -> (7, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (6, 8);
+pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (7, 8);
 
 /// The tenth battery (item 4951; DECISIONS 169 §4): the ninth's recipe on
 /// rows 16, 36, …, 156, to 24,000 frames, nothing else changed.

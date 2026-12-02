@@ -44239,3 +44239,25 @@ deciding tick's input, for `step4.py` once the function is known. No minutes wer
 
 **What it holds**: no test reads it; named in `checksum_lines::packets::NOT_HELD`; the parting it shows is
 `docs/RECGAME.md` §19.7's.
+
+## run1967 — parity held out, tenth battery, row 136's file to 22,566, a packet at logger frame 22560 (2026-12-02, item 4999, `att-4999`)
+
+`docs/RECGAME.md` §19.7 (the leaf is `docs/journal/2026-12-02-item-4999.md`). **What the disk could not answer**:
+run1965b's packet holds the state after the Tower's placement, and no dump prints `produce_building`'s scores; the
+deciding tick's input is the state before it. The take: run1965b's line with `--end-frame 22566 --log-window 22554
+22564 --tracer-def RON_STATE_FRAME=22560 --tracer-def FS_MS=30000u --tracer-def RON_STATE_PLAN=<item 597's plan.h>`,
+`TMPDIR=<fresh>`, `RON_LANE_WAIT=3600`, waited on with `waitrun.sh` in the background. Two launches refused before the
+game started (`--map` beside `--recording`; `RON_STATE_FRAME` with no `RON_STATE_PLAN`). `df -g ~` read 26 GB free
+before it and 40 after (other lanes' cleanups between). No minutes were spent waiting on another lane.
+- **The run**: pool lane 1, launched 14:34:53 −05:00, exited 15:23:45: **2,931.4 s**, exit 0, `success`, one page
+  fault relaunched at 14.2 s, `last_frame` 22566, seed 12345, map 7; the recording is run1956's (`72ee1942…`).
+- **The packet**: `frame_snapshot.py` verified frame 22560 (trace frame 22559), copy 2,327 ms against a 30,000 ms
+  budget, the logger return and the completion receipt. `frame-snapshot.bin`, 856,505,868 bytes, payload SHA-256
+  `acfce5a27a63c40178e8a1a03dc003f4e799c833ba4e7539689892445db41956`. who=2's leader at `0xe48168` (`+0x8` reads 2);
+  the anchor object 2000 at (6240, 30048).
+- **`step4.py --entry 6e1400 --this e48168 --args 439,2000,1 --hook 6e23e7:400`** (`Leader::produce_building`):
+  134 compares, 1,219,477 instructions; (7, 37) at 100252 kept, (12, 45) at 12753. Scratch:
+  `~/ron-data/lab-experiments/2026-12-02-item-4999/`.
+- Filed with `filerun.py run1967 heldout10-row136-packet22560`.
+
+**What it holds**: no test reads it; named in `checksum_lines::packets::NOT_HELD`.
