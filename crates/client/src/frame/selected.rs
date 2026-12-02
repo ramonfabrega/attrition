@@ -57,6 +57,9 @@ pub struct Panel {
     /// full figure for the button's bar. Item 4890: a unit's too.
     pub picture: Option<Face>,
     pub health: Option<(i32, i32)>,
+    /// Item 4981: a caster's `mana_left` and `mana` for the button's
+    /// blue bar ([`object_button`]); `None` where `on_redraw` draws none.
+    pub mana: Option<(i32, i32)>,
     /// Item 4908: a group's members, each its own `object` button
     /// ([`SelectedLayout::multi_buttons`]); empty for one object. With
     /// members the window draws no frame, name, figures or hit points
@@ -82,6 +85,8 @@ pub struct Panel {
 pub struct Member {
     pub picture: Option<Face>,
     pub health: Option<(i32, i32)>,
+    /// Item 4981: the craft's bar over the hits bar ([`object_button`]).
+    pub mana: Option<(i32, i32)>,
 }
 
 /// `multi_spacing_x` and `multi_spacing_y`, which
@@ -747,7 +752,14 @@ pub(super) fn stretched_from(
 /// - the bar, while the building is seen (`BuildData::is_now_seen`): black
 ///   over the button less 3 at the left, right and bottom, 5 rows tall, and
 ///   inside it less 1 the hits left's share of its width, truncated, in
-///   [`crate::selection::health_level`]'s colour.
+///   [`crate::selection::health_level`]'s colour;
+/// - the craft's bar (item 4981), `on_redraw`'s next block for a unit: the
+///   hits bar's rectangle moved up by its height less 1 (its bottom row
+///   the hits bar's top, which both draw black), black, and inside it less
+///   1 `mana_left / mana` of its width, truncated, in `BLUE`. `mana` is
+///   `Some` only where that block passes ([`crate::frame`]'s
+///   `craft_bar`); it is drawn only with the hits bar.
+#[allow(clippy::too_many_arguments)]
 pub fn object_button(
     win: &mut crate::selection::Texels,
     origin: (i32, i32),
@@ -756,6 +768,7 @@ pub fn object_button(
     clip: Option<i32>,
     overlay: Option<(&render::tga::Image, Crop)>,
     health: Option<(i32, i32)>,
+    mana: Option<(i32, i32)>,
 ) {
     let (bl, bt, br, bb) = button;
     let (bw, bh) = ((br - bl).max(0) as usize, (bb - bt).max(0) as usize);
@@ -801,6 +814,21 @@ pub fn object_button(
         for y in y0 + 1..y1 - 1 {
             for x in x0 + 1..x0 + 1 + n {
                 put(x, y, [r, g, b, 255]);
+            }
+        }
+        if let Some((left, full)) = mana.filter(|&(_, f)| f > 0) {
+            // `sVar29 = 1 - (bottom - top)`, added to both edges.
+            let (m0, m1) = (y0 + 1 - (y1 - y0), y0 + 1);
+            for y in m0..m1 {
+                for x in x0..x1 {
+                    put(x, y, [0, 0, 0, 255]);
+                }
+            }
+            let n = inner * left.clamp(0, full) / full;
+            for y in m0 + 1..m1 - 1 {
+                for x in x0 + 1..x0 + 1 + n {
+                    put(x, y, [0, 0, 255, 255]);
+                }
             }
         }
     }

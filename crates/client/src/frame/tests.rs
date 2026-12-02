@@ -778,6 +778,7 @@ fn the_minimap_frame_on_run1814b() {
             // Item 4754: the Small City's record, and its bar.
             picture: Some(super::selected::Face::Building(0)),
             health: Some((1200, 1200)),
+            mana: None,
             group: Vec::new(),
             disband: false,
             note: None,
@@ -1820,6 +1821,7 @@ fn a_group_s_member_bars_are_run1936_s() {
     let member = selected::Member {
         picture: None,
         health: Some((50, 50)),
+        mana: None,
     };
     let panel = selected::Panel {
         team: [0, 0, 255],
@@ -1829,6 +1831,7 @@ fn a_group_s_member_bars_are_run1936_s() {
         hits: None,
         picture: None,
         health: None,
+        mana: None,
         group: vec![member; 5],
         disband: false,
         note: None,
@@ -1944,6 +1947,7 @@ fn a_group_s_member_pictures_are_run1936_s() {
     let member = selected::Member {
         picture: Some(selected::Face::Unit(0, 0)),
         health: Some((50, 50)),
+        mana: None,
     };
     let panel = selected::Panel {
         team: [0, 0, 255],
@@ -1953,6 +1957,7 @@ fn a_group_s_member_pictures_are_run1936_s() {
         hits: None,
         picture: None,
         health: None,
+        mana: None,
         group: vec![member; 5],
         disband: false,
         note: None,
@@ -1974,6 +1979,111 @@ fn a_group_s_member_pictures_are_run1936_s() {
         [n, near],
         [RUN1936_MEMBERS[0], RUN1936_MEMBERS[2]],
         "the members' buttons, theirs"
+    );
+}
+
+/// **Run1913's Scout, its `object` button** (item 4981, 4939b,
+/// `docs/RENDERER.md` §6.28): `[pixels, within two levels as found, now]`
+/// over the button's 60 × 35 on the 1,920 × 1,080 photograph. As found the
+/// picture, its overlay and the hits bar agreed and the craft's blue bar
+/// was not drawn (4913a): 54 × 4 rows parted.
+const RUN1913_OBJECT: [usize; 3] = [2_100, 1_884, 2_100];
+
+/// **A unit's `object` picture is run1913's** (item 4981): the Scout
+/// (`SCOUT-DEFAULT-AGE0`, `tex_clip="0"`), its 61 × 39 cell cut to the
+/// 60 × 35 button under `clip_scale` (the middle columns and rows), with
+/// the overlay, the hits bar and the craft's bar at 500/500, as the right
+/// side composes it, against the photograph; then the button alone under
+/// each other `clip`, which part.
+#[test]
+fn a_unit_s_object_picture_is_run1913_s() {
+    let Some(photo) = photo_in("2026-12-02-item-4981", "run1913") else {
+        return;
+    };
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let art = match FrameArt::load(&root) {
+        Ok(a) => a,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    let frame = art.frame(None).expect("the default frame");
+    let slot = frame.slot_art.as_ref().expect("the slots' art");
+    // `unitrules.xml`'s record 19, `GRAPH` `SCOUT`.
+    const SCOUT: usize = 19;
+    let (page, cell, clip) = slot.unit(SCOUT, 0).expect("the Scout's face");
+    assert_eq!((cell, clip), ((3 * 62, 0, 61, 39), 0), "SCOUT-DEFAULT-AGE0");
+    let l = frame.selected.as_ref().expect("IFACESELECTED");
+    let size = (1920, 1080);
+    let b = frame.bar_origin(size);
+    let w = frame.right.window(size.0).expect("the right window");
+    let (x0, y0, x1, y1) = l.object;
+    let rect = (
+        b.0 + w.0 + x0,
+        b.1 + w.1 + y0,
+        b.0 + w.0 + x1,
+        b.1 + w.1 + y1,
+    );
+    assert_eq!(rect, (688, 939, 748, 974), "the button's place");
+    let count = |mana| {
+        let panel = selected::Panel {
+            team: [255, 0, 0],
+            capital: false,
+            stats: Vec::new(),
+            title: "Scout".to_string(),
+            hits: None,
+            picture: Some(selected::Face::Unit(SCOUT, 0)),
+            health: Some((50, 50)),
+            mana,
+            group: Vec::new(),
+            disband: false,
+            note: None,
+        };
+        let (t, c) = frame
+            .right_side(size, Some(panel))
+            .expect("the right side composes");
+        within_two(&photo, &t, c, &[rect])
+    };
+    let (n, found) = count(None);
+    let (_, now) = count(Some((500, 500)));
+    println!("RUN1913_OBJECT: {n} pixels, {found} as found, {now} now");
+    assert_eq!(
+        [n, found, now],
+        RUN1913_OBJECT,
+        "the Scout's button, theirs"
+    );
+    // The cut: the button alone over its own rectangle, each `clip`.
+    let cut = |clip: Option<i32>| {
+        let mut t = Texels {
+            w: 60,
+            h: 35,
+            rgba: vec![0; 60 * 35 * 4],
+        };
+        selected::object_button(
+            &mut t,
+            (rect.0, rect.1),
+            rect,
+            Some((page, cell)),
+            clip,
+            slot.overlay(false),
+            Some((50, 50)),
+            Some((500, 500)),
+        );
+        within_two(&photo, &t, (rect.0, rect.1), &[rect]).1
+    };
+    let cuts = [None, Some(-1), Some(0), Some(1)].map(cut);
+    println!("RUN1913_OBJECT cuts (whole, left, middle, right): {cuts:?}");
+    // A 61-wide cell into 60 keeps `(61 − 60) / 2 = 0` columns' offset in
+    // the middle, so the left and middle cuts are one; the right cut, one
+    // column over (4939b's `tex_clip="1"`), and the whole cell part.
+    assert_eq!(cuts[2], now, "the type's own cut is the photograph's");
+    assert_eq!(cuts[1], cuts[2], "the left cut is the middle one");
+    assert!(
+        cuts[0] < now && cuts[3] < now,
+        "the whole cell and the right cut part: {cuts:?}"
     );
 }
 
@@ -2318,6 +2428,7 @@ fn the_library_s_skull_is_run1935_s() {
             hits: None,
             picture: None,
             health: None,
+            mana: None,
             group: Vec::new(),
             disband,
             note: None,
