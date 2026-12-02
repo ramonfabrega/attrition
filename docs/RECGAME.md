@@ -3484,7 +3484,8 @@ takes the next heading, §19.3 on, at its minting.
 take: each gamelog closes on `Creating Report … GameInfo closing` on the game's last frame, before the scripted
 `24000 !quit`, as row 36's run1951 did on 6644. Run1953 had no page-fault relaunch and ends the same way. The hook's
 sets span `-1..last−1` whole, so each such row is pinned with `last: Some(N)`. Why the original ends these games
-(a victory condition, the age's end) is not read here.
+(a victory condition, the age's end) is not read here. **A first-age game can end too** (item 4982): row 156's
+run1957 closes the same way on 12668, so the end is not the later-age start's alone.
 
 | row | run | start age | states | lines whole | first parting | solve on the first parting |
 |---|---|---|---|---|---|---|
@@ -3493,6 +3494,7 @@ sets span `-1..last−1` whole, so each such row is pinned with `last: Some(N)`.
 | 96 | run1954 | 6 | 24,001, the full length | 1 (walls) | world 2489; ammo 3604; units, groups 5344 | world: four one-byte fits, each 0 → 33 |
 | 116 | run1955 | 0 | 24,001, the full length | 3 (walls, ammo, deaths) | units 12001; groups, guys 12185 | units: one byte, record 0, `collide_frame..play[33]` 1 → 0 |
 | 136 | run1956 | 0 | 24,001, the full length | 1 (walls) | units 12001; groups, guys 12125 | units: one byte, record 0, `collide_frame..play[33]` 1 → 0 |
+| 156 | run1957 | 0 | 12,668, to 12,667 | 1 (walls) | units, leaders 1375; guys 1377; world 1378 | units: no one-byte fit (6 two-byte); leaders: no one-byte fit (`Δa` 0, `Δb` 20) |
 
 **Row 96** (run1954, 49 minutes, item 4979): the first of the six to run to 24,000. World parts first on 2489
 (2,489 of 24,001 agree), ammo on 3604, and units, groups, guys and builds from 5344; walls alone stay whole. The
@@ -3515,6 +3517,16 @@ states and parting on 12001, units first, as rows 16 and 116 do**; groups and gu
 theirs 0, beside 39 two-byte fits. Three first-age rows of the tenth, on three maps (11, 14 and 7), now part on the state
 after round 20's package with one candidate between them.
 
+**Row 156** (run1957, 26 minutes, item 4982): first age, and **the one first-age row of the tenth that parts
+before 12001**, and the first the original ends itself (closing frame 12668, `GameInfo closing`; pinned `last:
+Some(12667)`). Units and leaders part together on 1375 (1,375 of 12,668 agree), guys on 1377, world 1378, builds
+1397, groups 1430; walls alone stay whole. The units solve on 1375 (16,959 bytes against 16,877 the state before,
+`Δa` 65408, `Δb` 22389) fits no single byte and six adjacent pairs; against our own state before, unit record (2, 1)
+grows 667 → 749 bytes on that state, its `orders.count` 0 → 1 (whether theirs does is not read). The leaders solve (87,529 bytes, the length unchanged, `Δa` 0, `Δb`
+20) fits no single byte and 460 pairs, every one a 20 moved one byte along leader record 0: a word's bytes shifted,
+not a value changed. Neither is read here; the row's item opens on a ranges take on 1375 or on the order our unit
+(2, 1) takes there.
+
 **Row 56** (run1952, 15 minutes, one page-fault relaunch at 4.6 s): ammo parts first on 4368 (6,603 of 6,876
 agree) and units and leaders on 4679 (5,321 and 6,246). The ammo solve (`tools/adler_solve.py … ammo 4368`) fits
 nothing: the line is 1,717 bytes against 1,616 the state before, `Δa` 506, and ours adds ammo record 10 on that
@@ -3528,8 +3540,9 @@ computer `who` 1), `who..ally_mask[2024]`, ours 2 against theirs 3, beside sixte
 The line is longer than the modulus, so the one-byte fit is the solve's own answer; the field behind byte 2024 is not
 named here.
 
-**The line, as it stands** (rows 16 to 136 taken, 156 open): 1 of 7 whole at its last state
-(`HELD_OUT_TENTH_LINE` (1, 7)); inside the first 6,001 states 4 of 7 and inside the first 12,001 4 of 7 (rows 16, 36,
-116 and 136); by start age, first-age 0 of 3 and later-age 1 of 4, the kinded batteries' `AS_FOUND_BY_START_AGE`
-(5, 12), (1, 11). All four later-age rows are taken: one whole (36), three parted by 4368 at the latest (56, 76, 96).
-All three first-age rows taken are whole to 12,000 and part on 12001, each on the same one-byte fit.
+**The line, as it stands** (all eight rows taken, item 4982): 1 of 8 whole at its last state
+(`HELD_OUT_TENTH_LINE` (1, 8)); inside the first 6,001 states 4 of 8 and inside the first 12,001 4 of 8 (rows 16, 36,
+116 and 136); by start age, first-age 0 of 4 and later-age 1 of 4, the kinded batteries' `AS_FOUND_BY_START_AGE`
+(5, 13), (1, 11). Of the four later-age rows one is whole (36) and three part by 4368 at the latest (56, 76, 96). Of
+the four first-age rows three are whole to 12,000 and part on 12001, each on the same one-byte fit (16, 116, 136),
+and one parts on 1375 (156).
