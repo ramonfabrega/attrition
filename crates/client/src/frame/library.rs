@@ -288,10 +288,14 @@ pub fn categories(slots: &[Slot]) -> [bool; 5] {
 /// overlay is drawn first, and an opaque picture covers it (run1935:
 /// `RUN1935_OVERLAYS`). A held or queued technology's bar is not drawn
 /// (4964a).
+///
+/// Every `TEX_LIBRARY_BACK` texel is read from `back`, the nation's
+/// (item 4966, [`super::library_file`]).
 pub fn draw(
     win: &mut crate::selection::Texels,
     origin: (i32, i32),
     art: &SlotArt,
+    back: &render::tga::Image,
     lib: &Art,
     slots: &[Slot],
 ) {
@@ -303,7 +307,8 @@ pub fn draw(
         let j = (y as usize * win.w + x as usize) * 4;
         super::left::over(&mut win.rgba[j..j + 4], [s(c[0]), s(c[1]), s(c[2]), c[3]]);
     };
-    if let Some(page) = art.page("TEX_LIBRARY_BACK") {
+    {
+        let page = back;
         let (l, t, w, h) = lib.back;
         for v in 0..h.min(page.height.saturating_sub(t)) {
             for u in 0..w.min(page.width.saturating_sub(l)) {
@@ -354,7 +359,8 @@ pub fn draw(
         };
         let enabled = s.disable & DISABLED == 0;
         let k = if enabled { 0xff } else { 0x80 };
-        if let Some(page) = art.page("TEX_LIBRARY_BACK") {
+        {
+            let page = back;
             let (l, t, w, h) = lib.overlays[usize::from(s.grid.1 > 0)][usize::from(!enabled)];
             let ko = if enabled { 0x80 } else { 0x40 };
             for v in 0..size.1.min(h) {
