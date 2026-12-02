@@ -1369,21 +1369,6 @@ impl Sim {
         // it standing. A building carries the pair too, and
         // `Build::process` reads it ([`Sim::process_building_combat`],
         // item 1415).
-        if std::env::var("RON_PROBE_4980").is_ok()
-            && let Obj::Unit(pu) = attacker
-            && self.units[pu].owner == 2
-            && self.units[pu].index == 134
-            && (5460..=5468).contains(&self.frame)
-        {
-            eprintln!(
-                "P4980 f{} fnt end rings {rings} at {:?} near {:?} best {:?} cands {unit_candidates}\n{}",
-                self.frame,
-                at,
-                near.map(|(d, x)| (d, self.obj_o_who(x))),
-                best.map(|(d, x)| (d, self.obj_o_who(x))),
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
         let near = near.filter(|&(d, _)| d <= 0xf00).map(|(_, o)| o);
         match attacker {
             Obj::Unit(me) => self.units[me].near = near,
