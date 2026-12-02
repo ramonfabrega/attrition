@@ -59,7 +59,11 @@ impl Sim {
         let Some(first) = self.first_library(who) else {
             return;
         };
-        if b >= first || self.buildings[first].queue.items.is_empty() {
+        // `own_index() >= first`: both are object numbers (`+0xa`), never
+        // this crate's slots (item 4959).
+        if self.buildings[b].index >= self.buildings[first].index
+            || self.buildings[first].queue.items.is_empty()
+        {
             return;
         }
         let items = std::mem::take(&mut self.buildings[first].queue.items);

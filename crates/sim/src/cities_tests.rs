@@ -14541,3 +14541,62 @@ fn a_towers_garrison_limit_takes_its_owners_fort_garrison_level() {
     s.tables.build_types[t].ident = Ident::Barracks;
     assert_eq!(s.garrison_limit(b), 5, "a barracks takes no step");
 }
+
+/// **The first library is the lowest object number, not this crate's slot**
+/// (item 4959, `docs/RECGAME.md` §17.4). `LeaderData::get_first_library@006db6c0`
+/// walks `objects[who]` from 2000 up, by number, so a library born into a
+/// freed lower number is first wherever this crate's array put it. Row 98's
+/// who=2 on 9357 (run1948's packet): `2/2029` is slot 157 here and `2/2051`
+/// slot 105; theirs answers 2029, and `Build::queue_up`'s redirect sends
+/// research 555 there where the slot walk sent it to 2051.
+///
+/// Made to fail by `first_library` walking slots (it answers `early`).
+#[test]
+fn the_first_library_is_the_lowest_object_number_not_the_lowest_slot() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (_, c) = city_at(&mut sim, &t, 0, 32, 32);
+    let early = sim.add_library(0, tile_pos(40, 32), 8);
+    let late = sim.add_library(0, tile_pos(24, 32), 8);
+    for l in [early, late] {
+        sim.buildings[l].city = Some(c);
+    }
+    assert!(early < late);
+    sim.buildings[early].index = 2051;
+    sim.buildings[late].index = 2029;
+    assert_eq!(sim.first_library(0), Some(late));
+    assert_eq!(sim.queue_home(early), late);
+}
+
+/// **`Build::new_library@00627fe0` compares object numbers** (item 4959):
+/// `own_index() >= first` reads the short at `+0xa` on both sides, so a
+/// library in a later slot with a lower number than the first takes its
+/// queue, and one in an earlier slot with a higher number does not.
+///
+/// Made to fail by `new_library` comparing slots (the queue stays put).
+#[test]
+fn a_new_library_with_a_lower_number_in_a_later_slot_takes_the_queue() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    sim.tech[0].epoch[tech::Line::Civic as usize] = 2;
+    let (_, c0) = city_at(&mut sim, &t, 0, 6, 6);
+    let (_, c1) = city_at(&mut sim, &t, 0, 32, 32);
+    let first = sim.place_building(0, t.library, tile_pos(14, 6)).unwrap();
+    let newer = sim.place_building(0, t.library, tile_pos(40, 32)).unwrap();
+    assert!(first < newer, "placed in table order");
+    assert_eq!(sim.buildings[first].city, Some(c0));
+    assert_eq!(sim.buildings[newer].city, Some(c1));
+    sim.buildings[first].index = 2051;
+    sim.buildings[newer].index = 2029;
+    finish(&mut sim, first);
+    assert_eq!(sim.first_library(0), Some(first));
+    let tech = sim.tech[0].queued.len().max(9);
+    sim.tech[0].queued.resize(tech + 1, 0);
+    let item = crate::cities::production::Item::tech_queued(tech, &[0; economy::RESOURCES]);
+    sim.buildings[first].queue.items.push(item);
+    sim.tech[0].queued[tech] = 1;
+    finish(&mut sim, newer);
+    assert_eq!(sim.first_library(0), Some(newer));
+    assert_eq!(sim.buildings[newer].queue.items.len(), 1);
+    assert!(sim.buildings[first].queue.items.is_empty());
+}

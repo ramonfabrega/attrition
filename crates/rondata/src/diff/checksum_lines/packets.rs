@@ -1507,6 +1507,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          come_out re-seats the Citizen 0/19 three times, the third on 0/1 at the Farm's point \
          (619be7), so the lone arm's sweep counts it at (11064, 10872); no word walks it",
     ),
+    (
+        "run1948",
+        9357,
+        "the eighth battery's row 98 with a packet at 9357 (item 4959): produce_tech(555) picks \
+         2/2051 at 3,000,000 over 2/2029 at 2,000,000 and get_first_library answers 2029, \
+         where queue_up sends the research; no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1564,7 +1571,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4926: run1923's, run1923b's and run1923c's at 3294 named, not held, (157, …, 47).
 // Item 4931: run1935's and run1936's at 3294 named, not held, (159, …, 49).
 // Item 4961: run1947's at 3294 named, not held, (160, …, 50).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (160, 87, 7, 12, 1, 3, 50);
+// Item 4959: run1948's packet at 9357 named, not held, (161, …, 51).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (161, 87, 7, 12, 1, 3, 51);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.

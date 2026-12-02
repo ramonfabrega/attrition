@@ -43555,6 +43555,34 @@ filing.
 
 **What it holds**: no test reads it yet; item 4925 opens on it.
 
+## run1948 — parity held out, eighth battery, row 98's file to 9,363, a packet at logger frame 9357 (2026-12-01, item 4959, `att-4959`)
+
+`docs/RECGAME.md` §17.4 (the leaf is `docs/journal/2026-12-01-item-4959.md`). **What the disk could not answer**:
+run1921's ranges put who=2's research 555 in `2/2029` on 9358 where ours put it in `2/2051`, and every input
+`produce_tech`'s city arm names agrees in the dump (item 4956). No dump prints the arm's scores or the Library
+`queue_up` lands on. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh
+tools/explore/golden_capture.sh ~/ron-golden/run1948 --recording ~/ron-golden/recordings/item4886-row098-12000.rcx
+--end-frame 9363 --allow-early-end --cover cover=1 --log-window 9351 9361 --detail end:MISC --timeout 3600
+--stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=9357 --tracer-def
+"RON_STATE_PLAN=\"$P/plan.h\""`, with `P=~/ron-data/lab-experiments/2026-09-23-item-597/plan` (run1856's recipe),
+waited on with `waitrun.sh` in the background. **9357, not the brief's 9356**: the queue entry first prints on state
+9358, so tick 9357 decides, and a packet at logger frame 9357 holds the state before it (`docs/EMULATOR.md` §8). The
+lane was free; no minutes were spent waiting on another lane. `df -g ~` read 33 GB free before it, 42 after filing.
+- **The run**: pool lane 1, launched 17:59:10 −05:00, exited 18:19:17: **1207.5 s**, exit 0, `success`, no page fault,
+  no relaunch, `last_frame` 9363, seed 12345, map 14; the recording is run1905's (`2aad355e…`).
+- **The packet**: `frame_snapshot.py ~/ron-golden/run1948/map-14 $P/plan.json` verified frame 9357 (trace frame 9356),
+  the logger return and the completion receipt. `frame-snapshot.bin`, 947,856,024 bytes, SHA-256
+  `256fcda815730079e149dc6971131136a3124e543549ef33e2a1065020e63073`. who=2's leader at `0xe48168`.
+- **`step4.py --entry 6ca980 --this e48168 --args 555,1`** (`Leader::produce_tech`), hooked at `0x6cad48` (the
+  city's level), `0x6caefc` (level × 1,000,000 and the queue byte) and `0x6caf9e` (the compare): city slot 1 (level 3,
+  chain head 2015) scores `2/2051` (0x803) at 3,000,000 and takes the best. City slot 2 (level 2) scores `2/2029`
+  (0x7ed) at 2,000,000 and does not. Danger divides by 1 on both, and 133,974 instructions run. **Theirs' pick is
+  ours'.** `--entry 6db6c0 --this e48168` (`LeaderData::get_first_library`) answers **2029**: `Build::queue_up`'s
+  head (`:73`–`:86`) sends a Library's job to the first Library. Scratch: `~/ron-data/lab-experiments/2026-12-01-item-4959/`.
+- Filed with `filerun.py run1948 heldout8-row098-packet9357`.
+
+**What it holds**: no test reads it; the packet stands for a later question on row 98 at 9357.
+
 ## run1925 — parity held out, ninth battery, row 6: Emperor Huayna Capac (tribe 2) added 20, one order kind a round, played to 12,000 (2026-12-01, item 4923, `att-4923`)
 
 `docs/RECGAME.md` §18; DECISIONS 168 §4. **What the disk could not answer**: no take of this lobby with a person's orders
