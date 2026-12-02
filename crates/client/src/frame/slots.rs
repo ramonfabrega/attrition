@@ -89,6 +89,9 @@ impl Slot {
 /// both (`0x3c`, `0x39`); a Market's window lays them ([`market_lay`]).
 pub const OPTION_SELL: i32 = 0x3c;
 pub const OPTION_BUY: i32 = 0x39;
+/// `OPTION_DISBAND` (`0xf`): the skull's press (item 4970,
+/// `IFaceSelected::on_button_clicked@00826e00`).
+pub const OPTION_DISBAND: i32 = 0xf;
 
 /// **`IFaceOptions::setup_selected@008165b0`'s three loops** (item 4960,
 /// `docs/RENDERER.md` §6.28; 4945a), over the adds in order, `SELL` and

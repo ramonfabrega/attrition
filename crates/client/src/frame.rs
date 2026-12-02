@@ -854,6 +854,45 @@ pub fn bar_cells(
         .collect()
 }
 
+/// **The skull as a cell on a `size` window** (item 4970,
+/// `docs/RENDERER.md` §6.28): where [`MinimapFrame::right_side`] draws the
+/// selected panel's `disband` button (item 4952), its rectangle on the
+/// screen, `right_window`'s corner plus `<BUTTON name="disband">`'s, laying
+/// `OPTION_DISBAND` ([`crate::hud::Cell::event`]). `None` where the panel
+/// draws no skull or the frame no panel.
+pub fn disband_cell(
+    world: &crate::world::World,
+    who: sim::Player,
+    sel: &[sim::observe::ObjId],
+    size: (i32, i32),
+) -> Option<crate::hud::Cell> {
+    let frame = console_frame(world, who)?;
+    let (l, _, w) = (
+        frame.selected.as_ref()?,
+        frame.caps.as_ref()?,
+        frame.right.window(size.0)?,
+    );
+    if !selected_panel(world, sel)?.disband {
+        return None;
+    }
+    let b = frame.bar_origin(size);
+    let ((x0, y0, x1, y1), _) = l.disband;
+    Some(crate::hud::Cell {
+        slot: slots::Slot {
+            option: slots::OPTION_DISBAND,
+            ty: -1,
+            disable: 0,
+            grid: (-1, -1),
+        },
+        rect: crate::hud::Rect {
+            x: b.0 + w.0 + x0,
+            y: b.1 + w.1 + y0,
+            w: x1 - x0,
+            h: y1 - y0,
+        },
+    })
+}
+
 /// **The selected panel in `world`** for `who`'s selection `sel` (item
 /// 4748, [`selected`]): one object, its owner's `TeamColor::get_unit`, and
 /// whether it is a city's capital. A group (item 4908) is
