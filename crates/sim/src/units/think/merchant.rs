@@ -90,8 +90,13 @@ impl Sim {
             let Some(g) = self.world.goods().get(gi).copied() else {
                 continue;
             };
-            // `SubObjectData.flags & 1`, then `ever_seen & (1 << who)`.
-            if !g.alive || !(self.good_seen_bit(gi, who) || self.good_ever_seen(g.pos, who)) {
+            // `SubObjectData.flags & 1`, then `ever_seen & (1 << who)`:
+            // the good's own byte, never the fog. A good an ally found is
+            // on this list (`Leader::new_rare`) with the finder's bit
+            // alone, and is refused here until this leader's bit is set
+            // (item 4996, `docs/RECGAME.md` §19.5; `docs/MERCHANT.md`
+            // §6.1's substitution, retired).
+            if !g.alive || !self.good_seen_bit(gi, who) {
                 continue;
             }
             let c = g.pos.cell();
@@ -227,14 +232,10 @@ impl Sim {
         })
     }
 
-    /// `check_ever_seen`'s accumulation, as far as a simulation with no
-    /// per-object byte can answer it: the good's own fog cell, read with
-    /// `was_really_seen` — the bare line-of-sight accumulation, with none
-    /// of `was_seen`'s ally-territory shortcut. [`crate::gaia::goody`] reads the
-    /// same field of an item the same way and says why.
-    /// The `ever_seen` bit `compute_reg_territory`'s goods scan
-    /// ([`Sim::claim_cell_goods`]) or `reveal_fog`'s rare arm
-    /// ([`Sim::reveal_fog`]) set on this good for `who`.
+    /// The `ever_seen` bit (`GoodData +0x20`) `compute_reg_territory`'s
+    /// goods scan ([`Sim::claim_cell_goods`]), `reveal_fog`'s rare arm
+    /// ([`Sim::reveal_fog`]) or the herd arm set on this good for `who` —
+    /// what `think_merchant` reads.
     pub(crate) fn good_seen_bit(&self, gi: usize, who: Player) -> bool {
         who < 8
             && self
@@ -244,6 +245,11 @@ impl Sim {
                 .is_some_and(|b| b >> who & 1 != 0)
     }
 
+    /// `check_ever_seen`'s accumulation read off the fog: the good's own
+    /// fog cell, through `was_really_seen` — the bare line-of-sight
+    /// accumulation, with none of `was_seen`'s ally-territory shortcut.
+    /// The golden diff's goods rows read it; the merchant reads the byte
+    /// ([`Sim::good_seen_bit`]).
     pub fn good_ever_seen(&self, at: Pos, who: Player) -> bool {
         let t = at.tile();
         self.was_really_seen_fog(t.x >> 1, t.y >> 1, who)
