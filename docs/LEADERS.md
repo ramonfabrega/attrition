@@ -1275,6 +1275,13 @@ byte +0x6900 non-zero (C+0xa0c); Kremlin `has_wonder(0x21a)` (C+0x510, 100).
   `Leader::calc_gather`, `Leader::lose_tech`. Also at `Leader::init`, and
   eagerly in `gain_tech` (6dd3d6) **only** in the narrow arm (vslot +0x38
   true, techtype +0x14 == 1, civic level == `ctw_wonder_min_civics`).
+  That arm is in every game, CtW or not: the fourth Civic epoch. Carried
+  since item 4990 (`docs/RECGAME.md` §19.3), and diff-backed there: run1953's
+  who=1 reads `att` 3 on 3971, the frame its Colosseum and fourth Civic
+  epoch land, where the fold alone gave 2. The arm reads the tech state
+  of `:427`, before the Russians' free attrition techs (`6df58b`) gain
+  Patriotism from Divine Right: run1961's packet, `att` 4 on row 110's
+  2786, not the cascade's 8.
 - **Timing**: a tech a building completes on frame `f` leaves `att` old for
   the rest of `f`, the end-of-frame dump included; the new value appears in
   `Leaders::process_all` of `f + 1`, before any unit reads it.
@@ -1532,7 +1539,7 @@ gives `0x442aaaab`, the writer's order `0x442aaaac`.
 - Eagerly from `gain_tech` (6dd3cf), **only** in one arm. The gained type
   must answer `TypeData::is_epoch_type`, its techtype `+0x14` must be 1,
   and the decrypted Civic level must equal `ctw_wonder_min_civics`, which
-  ships as 4. That arm also runs `calc_pop_cap`, `calc_attrition` and
+  ships as 4 (carried since item 4990, `Sim::gain_tech`). That arm also runs `calc_pop_cap`, `calc_attrition` and
   `Region::fix_borders`. Its value equals the next fold's, so it moves the
   leaf early only when a source arrived after that frame's fold.
 - From `set_age (006d25a0)` / `set_epoch (006d26f0)`, and from the

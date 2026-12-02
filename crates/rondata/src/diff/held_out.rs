@@ -23711,12 +23711,14 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // Bazooka `2/68` strikes it on 9936, and keeps it; `order.target` ox 68 -> 2072 as
         // theirs on 9937; every line but ammo whole to 12,001, ammo agreeing 10,013 -> 11,993;
         // first 9937 -> 11787 (ammo).
+        // Item 4993 (a land figure's release takes the ground under its own point): who=2's
+        // Infantry `2/5` (TI 102) releases on 11786 with its unit pushed to (12796, 5215) and
+        // its figure still at (12792, 5208), ground 390 + node 120; ammo record 2's `sz` 511 ->
+        // 510 as theirs on 11787, `v1z` with it; ammo agreeing 11,993 -> 12,001, the row whole.
         moved: Some(Score {
             states: 12001,
-            agreed: [
-                12001, 12001, 12001, 11993, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001,
-            ],
-            first: &[("ammo", (11787, Some(520760586), 3966774432))],
+            agreed: [12001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -23796,9 +23798,11 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
 /// follows its building arm). Items 4922 and 4925: 5 -> 6 (+1), row 78
 /// whole to the original's end 4,276 (piece 214's pivot and its five
 /// node-2 bays). Item 4944: 6 -> 7 (+1), row 58 whole to 12,000 (a
-/// building's occupant paints its disc as it closes).
+/// building's occupant paints its disc as it closes). Item 4993: 7 -> 8
+/// (+1), row 98 whole to 12,000 (a land figure's release takes the ground
+/// under its own point).
 #[cfg(test)]
-pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (7, 8);
+pub(crate) const HELD_OUT_EIGHTH_LINE: (usize, usize) = (8, 8);
 
 /// The eighth battery (item 4886): the seventh's rows shifted by ten, its
 /// seats, team and length, the human ordering every 600 frames to 11,400
@@ -24826,7 +24830,17 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
             first: &[("leaders", (3971, Some(4025481983), 3435199232))],
             over: None,
         },
-        moved: None,
+        // Item 4990: whole on all twelve lines to the original's end 4,339
+        // (leaders 4,339 -> 4,340). `gain_tech`'s Civic-4 arm recomputes
+        // `att` on the gain: who=1's Colosseum and fourth Civic epoch land on
+        // 3971, and its `att` (`who..ally_mask[2024]`) reads 3 there, as
+        // theirs, against 2 until the next fold.
+        moved: Some(Score {
+            states: 4340,
+            agreed: [4340; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1954
     // row 96, as found 2026-12-02: 1 lines whole; units 5,344 of 24,001, first 5344; builds 5,346
@@ -25013,9 +25027,10 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
 /// `0x100` clear makes rows 16 and 116 whole to 24,000 and moves row 136's
 /// first parting 12001 -> 22561: (1, 8) -> (3, 8). Item 4995: the Brig's
 /// launch keys make row 56 whole to the original's end 6,875: (3, 8) ->
-/// (4, 8).
+/// (4, 8). Item 4990: `gain_tech`'s Civic-4 arm, on the state of `:427`,
+/// makes row 76 whole to the original's end 4,339: (4, 8) -> (5, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (4, 8);
+pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (5, 8);
 
 /// The tenth battery (item 4951; DECISIONS 169 §4): the ninth's recipe on
 /// rows 16, 36, …, 156, to 24,000 frames, nothing else changed.

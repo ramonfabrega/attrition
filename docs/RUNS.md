@@ -44112,6 +44112,27 @@ No minutes were spent waiting on another lane.
 - Filed with `filerun.py run1962 heldout9-row086-packet9466`.
 
 **What it holds**: no test reads it; the packet stands for row 86 on 9466. Its leaf is built, and row 86 is whole.
+## run1961 — parity held out, second battery, row 110's file to 2,791, a packet at logger frame 2785 (2026-12-02, item 4990, `att-4990`)
+
+`docs/RECGAME.md` §19.3 (the leaf is `docs/journal/2026-12-02-item-4990.md`). **What the disk could not answer**:
+with `gain_tech`'s Civic-4 arm built, row 110 parted on 2786 on leader record 2's `att`, ours 8 against theirs 4, a
+value no dump prints the inputs of (`calc_attrition`'s `has_preq` walk at the arm). The take: run1948's line with
+`~/ron-golden/run1961`, `--recording ~/ron-golden/recordings/item4462-row110-6000.rcx --end-frame 2791
+--log-window 2779 2789 --tracer-def RON_STATE_FRAME=2785`, `TMPDIR=<fresh>`, `RON_LANE_WAIT=3600`, waited on with
+`waitrun.sh` in the background. 2785: the gain first prints on state 2786. `df -g ~` read 47 GB free before it.
+- **The run**: pool lane 2, launched 10:32:10 −05:00, exited 10:38:41: **391.0 s**, exit 0, `success`, no page
+  fault, no relaunch, `last_frame` 2791, seed 12345, map 18; the recording is run1735's (`e94a354d…`).
+- **The packet**: `frame_snapshot.py` verified frame 2785 (trace frame 2784), the logger return and the completion
+  receipt. `frame-snapshot.bin`, 908,730,872 bytes, SHA-256
+  `6911c53799bc604bb998fbb878b69419f156d54b2cff623a99d420a7c8bf4512`. who=2's leader at `0xe48168`.
+- **`step4.py --entry 6dcb60 --this e48168 --args 568,0,0,1,1`** (`Leader::gain_tech`, Divine Right), hooked at
+  `0x6dd38d` (the arm), `0x6cded5` (`calc_attrition`'s `has_preq`) and `0x6dba66`/`0x6dbab8` (`has_preq`'s preq and
+  `has_tech`): `ATTRITION1` and `ATTRITION2` held, `ATTRITION3`'s preq `0x256` (Patriotism) not; `att` written 4 at
+  `0x6cdfdc`; Patriotism gained after, through `0x471110` from `0x6df620` (the Russian free attrition techs).
+  372,843 instructions to the frame's return. Scratch: `~/ron-data/lab-experiments/2026-12-02-item-4990/`.
+- Filed with `filerun.py run1961 heldout2-row110-packet2785`.
+
+**What it holds**: no test reads it; the packet stands for a later question on row 110 at 2785.
 
 ## run1963 — parity held out, tenth battery, row 56's file with its parted lines' ranges, to the original's end 6,875 (2026-12-02, the pass, `steer`)
 
