@@ -3387,9 +3387,22 @@ the mutation that drops `seat_add`'s write held.
 |---|---|---|---|---|
 | groups record 132 (who=2, slot 4) | `who` | 0 | 2 | 2 |
 
-`print_ranges … 8963 8967` reads 0 ranges. Row 86 now parts on **9467** (units, guys, ammo, groups; 88 ranges):
-units record 88 (who=1, slot 753, type 281, at (16878, 14286)) holds `path.length` 0 and one order in ours, a
-25-step path and more orders in theirs. Not read here.
+`print_ranges … 8963 8967` reads 0 ranges. Row 86 then parted on **9467** (units, guys, ammo, groups; 88 ranges).
+
+**Row 86 whole: a grouped move order follows the Form's leader** (item 4992; run1962, a packet at 9466). Theirs' `find_leader` answers `1/145` (TI 243) for group 83 as ours' does, but `action_move_near` hands
+`add_group_move_order` `list[form+0x34]` as the order's `oxx` (`705f04`–`705f0e`), `Form::categorize`'s pick: on
+water (`param_2` 1) `1/88`, `1/107` (TI 281) and `1/145` tie as the barge (item 4969) and `1/88`, first, leads. Ours
+handed `group_find_leader`. Built: the grouped order takes `slots.o`. Test:
+`groups::group::tests::a_grouped_move_order_follows_the_form_s_leader`.
+
+| row 86, 9467 | field | ours before | theirs (run1958) | ours now |
+|---|---|---|---|---|
+| units `1/88` | top order, `path.length` | `ATTACK_TO` flags 4, 0 | `GROUP_ATTACK_TO` flags 5, 25 | as theirs |
+| units `1/107` | `order.group` `oxx` | 145 | 88 | 88 |
+| units `1/145` | orders, `path.length` | a group order, 27 | one `ATTACK_TO` flags 4, 0 | as theirs |
+| groups 83 | `new_speed` | 36 | 27 | 27 |
+
+`print_ranges … 9466 9470` reads 0 ranges; `score_recording`: twelve lines whole to 11,173. **Row 86 is whole.**
 
 ## 18.5 The kinds measure
 
@@ -3725,6 +3738,44 @@ listed good when the good's cell reads seen against the leader's mask (`+0x6929`
 modelled (`docs/CHECKSUM.md` §13). Outside an alliance it repeats the footprint arms' bit. In an alliance it is the
 one writer that can give this leader its bit on an ally's find, and from then on the original's merchant would
 accept the good where ours keeps refusing it. No dump on this row shows it within 12,667 (the goods line is whole).
+
+## 19.6 Row 96 from 2489: the Chinese Town's remask (item 4997, first act)
+
+**The value diff, on state 2489** (run1966's packet at logger frame 2489, the original's fifteen walks on it by
+`tools/recomp/checksum.py --stream`: world 3104704521, the take's own sum; ours' line written out at the solve):
+the line is 314,273 bytes on both sides and two bytes part, together the solve's `Δa` 33.
+
+| range | record | field | ours | theirs |
+|---|---|---|---|---|
+| 721 | cell 697, (37, 11) | `bad` (byte 18) | 15 | 16 |
+| 3624 | tile 10708, (148, 44) | `mask` | `0x4107` | `0x6107` |
+
+**The direction: theirs acted.** On tick 2488 the original sets `BAD_PATH` (`0x2000`) on one blocked footprint tile,
+and `World::set_bad_path`'s count rule moves its cell's `bad` with it. Ours wrote nothing there. **None of the solve's
+four one-byte fits is the byte** (the line is longer than the modulus, so each `Δb` class holds about five places).
+
+**The event on the tick.** Ours sets `CITY_RADIUS` on 398 new tiles, one circle at tile (152, 48), radius 24: a city
+activating, and tile (148, 44) is inside it. No radius or centre shift fits the sums.
+
+**The writers of `0x2000`**, by store in the export: `World::set_blocked_at@006b4900` (its own clear on a block, its
+eight neighbours set; the tile itself on an unblock with blocked neighbours), `World::set_bad_path@006b4610` and
+`Docks::remask_docks@00740c90` (ocean only), `World::adjust_for_blocking@006b3230` (setup only). The unit-side
+functions that touch `+0x138` test the bit and store none. The callers of `set_blocked_at` mid-game are
+`BuildType::mask_me@006312a0`, the goods, the mountains, cliffs, `TerrainGroup` tiles, siege pack and unpack, and
+`Unit::close`.
+
+**The term, by reading: `Build::activate@00623e20`'s Chinese arm** (`:131`–`:151`). A city of a leader with tribe
+bonus `0xe`, not captured, with `chinese_large_cities` set and not the Forbidden City, takes type `0x19f` (the Town)
+and `Wall::mask_me(1, REGEN_NONE)`. That re-runs the footprint's `set_blocked_at(…, 1)`, which re-sets each re-blocked
+tile's neighbours' `BAD_PATH`. Ours' arm (`crates/sim/src/cities/activate.rs`, `activate_head_steps`) converts the type
+and calls `SimHead::mask_me`, which is empty under the SEAM "the city arm's `mask_city` masks the converted centre".
+`mask_city` is idempotent, but the footprint's re-block is not: a tile the placement left last in its block order
+(no later blocked neighbour, so no `BAD_PATH`) takes it from a Town tile re-blocked after it.
+
+**Not established.** That the city on (152, 48) is a Chinese leader's and took this arm (players' tribes 4, 15 and
+11 on the run's lobby; the bonus is the nation table's index 14). `mask_me`'s footprint order and the Town's mask
+against the Village's, which decide which tile gains the bit. The build: `SimHead::mask_me` as `BuildType::mask_me`'s
+`set_blocked_at` pass over the Town's footprint, red first on row 96's 2489.
 
 ## 19.7 Row 136 from 22561: who=2's Tower in another city
 

@@ -1529,6 +1529,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          and gains Patriotism after it at 6df620; no word walks it",
     ),
     (
+        "run1962",
+        9466,
+        "the ninth battery's row 86 with a packet at 9466 (item 4992): find_leader answers 1/145 \
+         on every call, categorize's water arm leads with 1/88, and add_group_move_order takes \
+         list[form+0x34]; built, row 86 whole, so no word walks it",
+    ),
+    (
         "run1965",
         22560,
         "the tenth battery's row 136 with a dead packet at 22560 (item 4994): the tracer's \
@@ -1541,6 +1548,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
         "the tenth battery's row 136 with a packet at 22561, the first parted state (item \
          4994): who=2's Tower 2/2031 stands at (5760, 28800) in the Lumbermill 2/2026's city \
          where ours puts it at (9600, 34944) beside the Senate 2/2025; no word walks it",
+    ),
+    (
+        "run1966",
+        2489,
+        "the tenth battery's row 96 with a packet at 2489 (item 4997): the original's world \
+         line parts from ours on two bytes, tile (148, 44)'s BAD_PATH and cell 697's bad, the \
+         Chinese Town's remask; no word walks it",
     ),
     (
         "run1967",
@@ -1610,8 +1624,10 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4987: run1959's packet at 9782 named, not held, (162, …, 52).
 // Item 4990: run1961's packet at 2785 named, not held, (163, …, 53).
 // Item 4994: run1965's dead packet at 22560 and run1965b's at 22561 named, not held, (165, …, 55).
-// Item 4999: run1967's packet at 22560 named, not held, (166, …, 56).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (166, 87, 7, 12, 1, 3, 56);
+// Item 4992: run1962's packet at 9466 named, not held, (166, …, 56).
+// Item 4997: run1966's packet at 2489 named, not held, (167, …, 57).
+// Item 4999: run1967's packet at 22560 named, not held, (168, …, 58).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (168, 87, 7, 12, 1, 3, 58);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
