@@ -486,10 +486,6 @@ impl Sim {
         // (`600440`..`600465`, item 4619): the jump to `LAB_006004e7` is
         // taken only when `has_objmask(0x840002)` answers 0, so a unit with
         // the mask falls through to the two tests below for a building too.
-        if std::env::var("RON_PROBE_4991").is_ok_and(|v| v == format!("{}/{}@{}", self.units[u].owner, self.units[u].index, self.frame)) {
-            eprintln!("PROBE4991 yield held {:?} shielded {shielded} att_attack {} in_range_held {} in_range_att {} held_siege {} pos {:?} heldpos {:?}", held, self.profile(attacker).attack, self.is_in_range(me, held), self.is_in_range(me, attacker), self.profile(held).siege, self.units[u].pos, self.pos_of(held));
-            if let Obj::Building(b) = held { let bb = &self.buildings[b]; eprintln!("PROBE4991 held alive {} combat {} health {} struck {} dist {} min {} max {} type {:?}", bb.alive, bb.combat.is_some(), bb.health, self.is_in_range_struck(me, held), self.attack_dist(me, held), self.profile(me).min_range, self.max_range_of(me), bb.ty); }
-        }
         if (matches!(held, Obj::Unit(_)) || shielded)
             && self.profile(attacker).attack != 0
             && (self.is_in_range(me, held) || !self.is_in_range(me, attacker))

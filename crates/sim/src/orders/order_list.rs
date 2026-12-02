@@ -790,9 +790,6 @@ impl Sim {
         mandatory: bool,
         action: bool,
     ) {
-        if std::env::var("RON_PROBE_4991").is_ok_and(|v| v == format!("{}/{}@{}", self.units[u].owner, self.units[u].index, self.frame)) {
-            eprintln!("PROBE4991 add_attack_order {:?} pos {:?} mandatory {mandatory} action {action}\n{}", target, pos, std::backtrace::Backtrace::force_capture());
-        }
         if pos == QueuePos::New {
             self.units[u].path.clear();
             self.close_orders(u);
