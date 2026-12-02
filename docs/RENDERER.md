@@ -8336,6 +8336,8 @@ buttons, cells 445 → 1,405 of 482 → 1,442.
 `TEX_CLIP`, (12, 5) to 36 × 28, (12, 1) to 36 × 36, a disabled one moved
 (−1, −1) first (`SlotArt::cut`). `RUN1935_LIBRARY` 828 → **11,772 of
 11,772** within two levels, `RUN1936_MEMBERS` 3,350 → **10,500 of 10,500**.
+Overlays (4964) ride `TEX_LIBRARY_BACK`'s packet, which `flush_all@0051fbe0`
+draws first: under the picture, `RUN1935_OVERLAYS` 9,221 → **11,772**.
 
 **A Market's page (item 4928).** Its trains lay `CARAVAN` (0, 0) and
 `MERCHANT` (1, 0). The gather block (export lines 793 to 899, outside
@@ -8366,7 +8368,7 @@ drawn as a slot, stretched, under `use_overlay`. `RUN1935_CATEGORIES`
 3,092 → **5,032 of 5,100** (4955a).
 
 **Diff-backed**: the six rows above, against run1814b's photograph; a group's bars, run1936's (4936);
-a picture's crop, the paused clock (4943; item 4960's journal), the skull and the categories, run1935's and run1936's (4939 to 4955);
+a crop, the paused clock (4943; item 4960's journal), the skull, categories and overlays, run1935's, run1936's (4939 to 4964);
 the `HUD_` unit, group, building, cell and spell counts, against the original's adds.
 **Read alone**: a group's grid and `disable` merge; that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
@@ -8374,13 +8376,9 @@ arms (4845; item 4943's journal); no capture has pressed the cell. Case 9 (by ey
 unit's `object` picture by `tex_clip` (4939).
 
 **Not established.**
-- The art's infinite button: its rectangle and picture are not read. Q
-  is its order's way in (item 4868).
-- That the Library test in `Input::keymapped` (Q, W) asks the type
-  itself. The original asks `get_graft(0x1b3)`, the tribe's graft
-  (item 4868).
-- That the user's own profile binds nothing over the defaults. A profile
-  the game has written is not read (item 4868).
+- Item 4868's: the art's infinite button (rectangle, picture; Q its
+  way in); `Input::keymapped`'s Library test (Q, W) asks the type, the
+  original the tribe's `get_graft(0x1b3)`; a written profile is unread.
 - Under `prefs & 2`, `bar_slots` does not lay the gathers, `DISBAND` or
   `STANCE` as cells.
 - Whether the fog's transition (`inc_fog_time`) differs on the window's
@@ -8396,7 +8394,7 @@ unit's `object` picture by `tex_clip` (4939).
 - What refuses the console's `select 1` (4887a, 4903a). Keys select
   (run1935, run1936). A unit's panel (run1913) is not counted.
 - ~~A Library's window~~ (4934); ~~a group's offset~~ (4936), not
-  what puts its corner at (4, 4) (4936a).
+  what puts its corner at (4, 4) (4936a). A held bar (4964a).
 - A sea or air unit's arm, a building's cells but a centre's, a
   Library's and a Market's (4901c, 4926); a spell's grey (`has_spell`),
   no held add greyed; the rally with units inside, a garrison limit or

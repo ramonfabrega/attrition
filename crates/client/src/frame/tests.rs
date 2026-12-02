@@ -1929,6 +1929,85 @@ fn the_library_s_pictures_are_run1935_s() {
     );
 }
 
+/// **Run1935's overlays under the pictures** (item 4964, `docs/RENDERER.md`
+/// §6.28): `[pixels, within two levels with each age's and epoch's
+/// overlay drawn over its picture, now]` over the ten drawn buttons of
+/// `the_library_s_pictures_are_run1935_s`. `on_redraw` draws the overlay
+/// after the picture, but `flush_all` flushes `TEX_LIBRARY_BACK`'s packet
+/// first, so the opaque picture covers it: over, the frames part.
+const RUN1935_OVERLAYS: [usize; 3] = [11_772, 9_221, 11_772];
+
+/// **The Library's overlays are under its pictures** (item 4964): the
+/// window as `the_library_s_pictures_are_run1935_s` draws it, and the same
+/// with `age_overlay1` (the six disabled ages) and `cat_overlay0` (the four
+/// lit epochs) laid over each picture at `0x40/0xff` and `0x80/0xff`.
+#[test]
+fn the_library_s_overlays_are_under_its_pictures() {
+    use super::library::{DISABLED, LIBRARY, NO_DRAW};
+    let Some(photo) = photo_4939("run1935") else {
+        return;
+    };
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let art = match FrameArt::load(&root) {
+        Ok(a) => a,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    let frame = art.frame(None).expect("the default frame");
+    let slot = frame.slot_art.as_ref().expect("the slots' art");
+    let lib = slot.library.as_ref().expect("IFACELIBRARY");
+    let page = slot.page("TEX_LIBRARY_BACK").expect("TEX_LIBRARY_BACK");
+    let s = |row: i32, id: i32, ty: i32, disable: i32| slots::Slot {
+        option: crate::input::OPTION_RESEARCH,
+        ty,
+        disable,
+        grid: (LIBRARY + 1 + id, row),
+    };
+    let mut bar = vec![s(0, 0, 0x220, DISABLED | NO_DRAW)];
+    bar.extend((1..7).map(|k| s(0, k, 0x220 + k, DISABLED)));
+    bar.extend((0..4).map(|cat| s(1 + cat, 0, 0x227 + 7 * (3 - cat), 0)));
+    let size = (1920, 1080);
+    let b = frame.bar_origin(size);
+    let o = frame.library_origin().expect("the window's corner");
+    let under = frame.left_with(None, &bar);
+    let mut over = under.clone();
+    let mut rects = Vec::new();
+    for t in &bar[1..] {
+        let (x, y, w, h) = lib.rect(t).expect("a button of the window");
+        let enabled = t.disable & DISABLED == 0;
+        let (l, tp, ow, oh) = lib.overlays[usize::from(t.grid.1 > 0)][usize::from(!enabled)];
+        assert_eq!(
+            (ow, oh),
+            (w as usize, h as usize),
+            "the overlay is the button's size"
+        );
+        let k = if enabled { 0x80 } else { 0x40 };
+        for v in 0..oh {
+            for u in 0..ow {
+                let i = ((tp + v) * page.width + l + u) * 4;
+                let c = &page.rgba[i..i + 4];
+                let sc = |q: u8| ((u32::from(q) * k + 127) / 255) as u8;
+                let (px, py) = (o.0 + x + u as i32, o.1 + y + v as i32);
+                let j = (py as usize * over.w + px as usize) * 4;
+                super::left::over(
+                    &mut over.rgba[j..j + 4],
+                    [sc(c[0]), sc(c[1]), sc(c[2]), c[3]],
+                );
+            }
+        }
+        let (x, y) = (b.0 + o.0 + x, b.1 + o.1 + y);
+        rects.push((x, y, x + w, y + h));
+    }
+    let (n, on_top) = within_two(&photo, &over, b, &rects);
+    let (_, now) = within_two(&photo, &under, b, &rects);
+    println!("RUN1935_OVERLAYS: {n} pixels, {on_top} with the overlays over, {now} now");
+    assert_eq!([n, on_top, now], RUN1935_OVERLAYS, "the overlays, theirs");
+}
+
 /// **Run1935's category buttons** (item 4955, `docs/RENDERER.md` §6.28):
 /// `[pixels, within two levels with the first age lit, now]` over
 /// `cat_age` (34 × 38) and `cat` 0..3 (34 × 28) on the 1,920 × 1,080
