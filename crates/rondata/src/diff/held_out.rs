@@ -17706,7 +17706,8 @@ pub(crate) mod tests {
     /// the tenth's first two: (5, 9) -> (5, 10) with row 16 (first age,
     /// parted on 12001) and (0, 7) -> (1, 8) with row 36 (age 1, whole to
     /// the original's end 6,643), the first later-age start whole as found.
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(5, 10), (1, 8)];
+    /// Item 4971: (1, 8) -> (1, 9) with row 56 (age 2, parted on 4368).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(5, 10), (1, 9)];
 
     #[test]
     fn as_found_reads_by_start_age() {
@@ -24653,7 +24654,26 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
         },
         moved: None,
     }),
-    None,
+    // run1952
+    // row 56, as found 2026-12-02: 9 lines whole; units 5,321 of 6,876, first 4679; ammo 6,603 of
+    // 6,876, first 4368; leaders 6,246 of 6,876, first 4679; first parting 4368, to the original's
+    // end 6,875. Starts and ends in age 2.
+    Some(FirstScore {
+        last: Some(6875),
+        found: Score {
+            states: 6876,
+            agreed: [
+                5321, 6876, 6876, 6603, 6876, 6876, 6876, 6246, 6876, 6876, 6876, 6876,
+            ],
+            first: &[
+                ("units", (4679, Some(2573493384), 208168023)),
+                ("ammo", (4368, Some(2792772628), 859002382)),
+                ("leaders", (4679, Some(1108845937), 4282688879)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
     None,
     None,
     None,
@@ -24663,9 +24683,10 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
 
 /// The tenth battery's line: games whole of the eight, and games taken.
 /// Row 16, played alone first, parted on 12001 (whole to 12,000); row 36
-/// whole to the original's end 6,643.
+/// whole to the original's end 6,643. Item 4971: row 56 (run1952) parts on
+/// 4368, ammo first, to the original's end 6,875: (1, 2) -> (1, 3).
 #[cfg(test)]
-pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (1, 2);
+pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (1, 3);
 
 /// The tenth battery (item 4951; DECISIONS 169 §4): the ninth's recipe on
 /// rows 16, 36, …, 156, to 24,000 frames, nothing else changed.
