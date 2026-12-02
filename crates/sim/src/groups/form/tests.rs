@@ -653,3 +653,92 @@ fn type_cat_returns_eight_of_its_eighteen_and_the_player_flag_moves_one() {
         cat::FORM_CAT_ARTILLERY
     );
 }
+
+/// A Transport Barge line's type for these fixtures: sea, the transport
+/// flag, and a footprint no land type here shares.
+fn barge(s: &mut Sim) -> usize {
+    let b = ty(s, mask::NAVAL, 300, 300);
+    let t = &mut s.tables.unit_types[b];
+    t.combat.domain = crate::territory::attrition::Domain::Sea;
+    t.cols.unit_flags |= crate::ai::ai_load::uflags::FLAG_TRANSPORT;
+    t.tree = Some(crate::ids::ty::TRANSPORTBARGE);
+    b
+}
+
+/// **On water, a land member is sized as the barge it will become**
+/// (item 4969, `docs/RECGAME.md` §18.3). `Group::compute_form@00707c80`
+/// hands `Form::categorize@0072e250` whether the destination cell's
+/// surface is ocean, and on water a land member that may auto-transport
+/// takes `current_upgrade(TRANSPORTBARGE)`'s category and spacing. Row
+/// 86's army 3 on 3685 (run1958): twelve members of two kinds laid in
+/// two ranks of six, one spacing — not by their own kinds. A member
+/// that may not auto-transport keeps its own type, and on land every
+/// member does.
+#[test]
+fn a_land_member_ordered_onto_water_is_sized_as_its_barge() {
+    let mut s = sim();
+    let foot = ty(&mut s, mask::FOOT, 100, 100);
+    let horse = ty(&mut s, mask::MOUNTED, 200, 200);
+    let boat = barge(&mut s);
+    let a = spawn(&mut s, foot, Pos::new(0x8000, 0x8000));
+    let b = spawn(&mut s, horse, Pos::new(0x8100, 0x8000));
+    let c = spawn(&mut s, foot, Pos::new(0x8200, 0x8000));
+    for u in [a, b, c] {
+        s.units[u].auto_transport = true;
+    }
+    let sea = Pos::new(0x9000, 0x9000);
+    s.world
+        .set_tile_field(sea.tile(), tile::SURFACE, tile::SURFACE_OCEAN);
+    assert!(s.form_dest_is_water(sea));
+    let g = group(&[a, b, c]);
+    let lay =
+        |s: &Sim, to: Pos| s.form_compute(&g, to, Angle(0), formation::LINE, 50, false, false, &[]);
+    let bc = type_cat(&s.tables.unit_types[boat], boat, false);
+    let f = lay(&s, sea);
+    assert_eq!(f.category, [bc, bc, bc], "one category, the barge's");
+    assert_eq!(f.x_spacing[bc], 300);
+    assert_eq!(f.off, [(0, 0), (-300, 0), (300, 0)]);
+    // On land each is its own kind: two categories, two ranks.
+    let f = lay(&s, Pos::new(0x9000, 0x7000));
+    assert_eq!(
+        f.category,
+        [
+            cat::FORM_CAT_FOOT,
+            cat::FORM_CAT_MOUNTED,
+            cat::FORM_CAT_FOOT
+        ]
+    );
+    // The veto keeps a member its own type on water too.
+    s.units[b].never_transport = true;
+    let f = lay(&s, sea);
+    assert_eq!(f.category[1], cat::FORM_CAT_MOUNTED);
+}
+
+/// **On land, a loaded sea transport is sized as its head rider**
+/// (item 4969): `categorize`'s land arm reads a sea type with the
+/// transport flag and `inside_down >= 0` as the type of the unit at
+/// `+0x28`, the first aboard.
+#[test]
+fn a_loaded_transport_ordered_onto_land_is_sized_as_its_rider() {
+    let mut s = sim();
+    let foot = ty(&mut s, mask::FOOT, 100, 100);
+    let boat = barge(&mut s);
+    let a = spawn(&mut s, boat, Pos::new(0x8000, 0x8000));
+    let b = spawn(&mut s, boat, Pos::new(0x8100, 0x8000));
+    let rider = spawn(&mut s, foot, Pos::new(0x8000, 0x8000));
+    s.units[rider].on_map = false;
+    s.units[rider].inside_unit = Some(a);
+    let g = group(&[a, b]);
+    let f = s.form_compute(
+        &g,
+        Pos::new(0x9000, 0x7000),
+        Angle(0),
+        formation::LINE,
+        50,
+        false,
+        false,
+        &[],
+    );
+    let bc = type_cat(&s.tables.unit_types[boat], boat, false);
+    assert_eq!(f.category, [cat::FORM_CAT_FOOT, bc]);
+}

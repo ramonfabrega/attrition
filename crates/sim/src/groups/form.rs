@@ -40,11 +40,11 @@
 //!   **other** category subtracts `x_spacing[wedge] · rows[wedge]`, so a
 //!   wedge with a second category is not reproducible by anyone. This
 //!   module seeds it 0.
-//! - **The two type substitutions in `categorize`** — a loaded sea transport
-//!   is sized by its cargo's type, and a land unit ordered onto **water** is
-//!   sized as the leader's current Transport Barge (or Merchant Fleet for a
-//!   caravan). The simulation keeps no cargo list and no water-move
-//!   substitution, so each member is sized by its own type.
+//! - ~~**The two type substitutions in `categorize`**~~ — built by item
+//!   4969 ([`Sim::form_size_type`], `docs/RECGAME.md` §18.3): a loaded sea
+//!   transport is sized by its head rider's type, and a land unit ordered
+//!   onto **water** as the owner's current Transport Barge (or Merchant
+//!   Fleet for a caravan).
 //! - **The follower arm.** `compute_dests` places a non-captain beside the
 //!   last captain in the walk, alternating sides. `Group::add`'s own rule
 //!   (§4.1) means a group holds captains unless it was built with
@@ -413,7 +413,7 @@ impl Sim {
     /// the biggest one. A group of nothing but commanders leaves the
     /// biggest at `COMMAND` and folds them all into `COMMAND_RANGED`, a
     /// category `type_cat` itself can never return.
-    fn form_categorize(&self, f: &mut Form, g: &Group) {
+    fn form_categorize(&self, f: &mut Form, g: &Group, water: bool) {
         // `+0xd1c != 0` injects a phantom artillery member — this is what
         // `action_guard` reserves the escorted unit's rank with.
         if f.guarding {
@@ -435,7 +435,10 @@ impl Sim {
                 if !self.form_member_counts(u) {
                     continue;
                 }
-                let Some(t) = self.units[u].ty else { continue };
+                let Some(own) = self.units[u].ty else {
+                    continue;
+                };
+                let t = self.form_size_type(u, own, water);
                 let c = type_cat(&self.tables.unit_types[t], t, human);
                 if (c == cat::FORM_CAT_COMMAND) != commanders {
                     continue;
@@ -518,6 +521,51 @@ impl Sim {
         } else {
             f.o = leader;
         }
+    }
+
+    /// The type `Form::categorize@0072e250` sizes member `u` by, in both of
+    /// its passes (`docs/GROUPS.md` §6.4; item 4969, `docs/RECGAME.md`
+    /// §18.3). `water` is `compute_form`'s own test of the layout's
+    /// destination cell, `(mask & 0x30) == 0x20`
+    /// ([`Sim::form_dest_is_water`]), handed in as `categorize`'s
+    /// `param_2`.
+    ///
+    /// - **On water**, a land member (`type +0x218 == 0`) that may
+    ///   auto-transport (`unit_masks & 0x800000` without `unit_masks2 &
+    ///   0x2000`) or whose type carries the transport flag (`+0x2b4 & 0x10`)
+    ///   is sized as the boat it will become: the group owner's
+    ///   `current_upgrade(MERCHANTFLEET)` for a caravan (vslot `+0xd0`),
+    ///   `current_upgrade(TRANSPORTBARGE)` otherwise.
+    /// - **On land**, a sea transport (`+0x218 == 1`, `+0x2b4 & 0x10`) with
+    ///   a rider (`+0x28 inside_down >= 0`) is sized as its head rider's
+    ///   type. A member here is on the map, so `+0x28` is the head of the
+    ///   chain aboard, never a garrison's next captain.
+    ///
+    /// Everything else is its own type. The substitute supplies the
+    /// category (`type_cat`), the spacings (`+0x228`, `+0x22c`) and
+    /// `UBER_SIZE` (`+0x308`); the modern-infantry depth still asks the
+    /// member itself.
+    fn form_size_type(&self, u: usize, own: usize, water: bool) -> usize {
+        use crate::ai::ai_load::uflags::FLAG_TRANSPORT;
+        use crate::territory::attrition::Domain;
+        let ty = &self.tables.unit_types[own];
+        let transport = ty.cols.unit_flags & FLAG_TRANSPORT != 0;
+        if water {
+            let un = &self.units[u];
+            if ty.combat.domain == Domain::Land
+                && ((un.auto_transport && !un.never_transport) || transport)
+            {
+                return self.transport_type_for(u).unwrap_or(own);
+            }
+            return own;
+        }
+        if ty.combat.domain == Domain::Sea
+            && transport
+            && let Some(&r) = self.cargo_chain(u).first()
+        {
+            return self.units[r].ty.unwrap_or(own);
+        }
+        own
     }
 
     /// The three tests `categorize` and `compute_dests` open every member
@@ -1011,7 +1059,7 @@ impl Sim {
         let mut f = Form::new(form, g.who, g.list.len(), angles);
         f.guarding = guarding;
         f.reverse = reverse;
-        self.form_categorize(&mut f, g);
+        self.form_categorize(&mut f, g, self.form_dest_is_water(dest));
         // `compute_form` seeds slot 0 with the order's own point, which is
         // what a leading follower would be placed against.
         if let Some(slot) = f.to.first_mut() {
@@ -1105,8 +1153,7 @@ impl Sim {
 
     /// Whether the destination cell is water — `compute_form`'s own test,
     /// `(terrain & 0x30) == 0x20`, which is what turns `categorize`'s
-    /// transport substitution on. Carried because the substitution is a
-    /// declared seam and the flag is what a later reader has to reach for.
+    /// transport substitution on ([`Sim::form_size_type`], item 4969).
     pub fn form_dest_is_water(&self, dest: Pos) -> bool {
         self.world.tile_mask(dest.tile()) & tile::SURFACE == tile::SURFACE_OCEAN
     }
