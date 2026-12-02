@@ -8141,7 +8141,7 @@ the tone map's white: 28,836 pixels by 3 or less across the still. One other row
 *2026-11-29, Opus 5.5. The ledger: `docs/journal/2026-11-29-item-4844.md`.
 `client` (`main.rs`, `hud.rs`, `world.rs`); the rows
 `RUN1814B_3295_WINDOW_HUD` and `_WORLD`. No `crates/sim` change. Amended
-below by items 4845 to 4928, each its own journal.*
+by items 4845 on.*
 
 **Why.** Of the client's three compositions (DECISIONS 164 §3), the
 window and `--still` share `build` with the HUD's input; the rows from
@@ -8348,9 +8348,8 @@ for `is(0x1b4)`, else (3, 3) unless `is(0x208)` or a University
 `BUY` (`slots::place`); `IFaceMarket::setup_selected@008134d0` lays
 them at (c, 2) and (c, 3), c 1 to 4 for food, timber, metal and oil
 (`slots::market_lay`). Cells 1,469 of 1,506. Item 4961 draws them
-(`market::draw`): `RUN1947_SALES` 10,576 of 10,624. Item 4963 writes
-`on_redraw`'s "Sell:" and "Buy:" in (0, 2) and (0, 3), Georgia Bold 18
-(`market::labels`): `RUN1947_LABELS` 4,519 → **5,164 of 5,312** (4963a).
+(`market::draw`): `RUN1947_SALES` 10,576 of 10,624; 4963 the labels,
+`RUN1947_LABELS` 5,164 of 5,312.
 An object that does not stand draws no panel: run1814b's walk has no
 `0/2007` at 3294.
 
@@ -8392,9 +8391,7 @@ unit's `object` picture by `tex_clip` (4939).
   in the original (item 4845). Ours still does (4845a).
 - The clock's ranked, cannon and modal arms (4943a).
 - ~~`setup_selected`'s loops for an add at x < 0 (4945a).~~ Item 4960.
-- ~~A Market's "Sell:" and "Buy:" (4961a)~~ (4963); their edges'
-  levels (4963a); the arrows' edges (4961b); `on_redraw`'s embargo and
-  wanted-technology lines (4963b).
+- ~~A Market's "Sell:" and "Buy:"~~ (4963); edges (4963a, 4961b); 4963b.
 - The skull's press from the art (4952c).
 - What refuses the console's `select 1` (4887a, 4903a). Keys select
   (run1935, run1936). A unit's panel (run1913) is not counted.
