@@ -23592,23 +23592,29 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // of world cell 2066, clears there, not about its seat (5, 5); world record 2066's body
         // bytes 8, 10 and 12 `0x60`, not 0; world 9730 -> 9772, agreeing 9,771 -> 9,774; first
         // 9730 -> 9763 (units, standing).
+        // Item 4978 (a cleared attack yields to its attacker, `target_opportunity`'s
+        // `LAB_006004e7`): who=1's Churchill `1/36`, its target `2/212` (uid 366) cleared by the
+        // uid test on 9763 once an Infantry took the number, is struck by `2/98` and takes it with
+        // a fresh order, `in_range 0`, `ever_in_range 0`, `new_ord 1`, not the old one re-pointed;
+        // units 9763 -> 9783, every line past 9,780; first 9763 ->
+        // 9783 (units, builds, guys, world).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                9763, 9768, 12001, 9855, 9773, 9807, 9764, 9775, 9825, 10344, 9984, 9774,
+                9783, 9783, 12001, 10002, 9967, 9975, 9783, 9951, 10080, 10477, 11442, 9783,
             ],
             first: &[
-                ("units", (9763, Some(3577814319), 779296046)),
-                ("builds", (9768, Some(1776685307), 1700335884)),
-                ("ammo", (9767, Some(1785525988), 3240690449)),
-                ("deaths", (9773, Some(773899917), 1146930830)),
-                ("groups", (9793, Some(2213152316), 557516273)),
-                ("guys", (9764, Some(3320375851), 4293453363)),
-                ("leaders", (9775, Some(1236946556), 3481685632)),
-                ("cities", (9795, Some(3540081017), 1910462787)),
-                ("items", (9872, Some(3528795412), 3551864088)),
-                ("goods", (9971, Some(897684864), 874616188)),
-                ("world", (9772, Some(2094299290), 3653007196)),
+                ("units", (9783, Some(3487909903), 2302297120)),
+                ("builds", (9783, Some(2846638337), 3340910740)),
+                ("ammo", (9938, Some(434002654), 3505609141)),
+                ("deaths", (9967, Some(544238577), 2555546949)),
+                ("groups", (9975, Some(917105110), 475300835)),
+                ("guys", (9783, Some(3909395319), 2506532200)),
+                ("leaders", (9951, Some(3209105732), 3491500777)),
+                ("cities", (10049, Some(3135200073), 2822593301)),
+                ("items", (10477, Some(2993757131), 3016825807)),
+                ("goods", (10365, Some(897684862), 874616188)),
+                ("world", (9783, Some(912917852), 3862431068)),
             ],
             over: None,
         }),
