@@ -24173,6 +24173,9 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         // 1803 -> 3685.
         // Item 4969: `Form::categorize` sizes a land member ordered onto water as its barge
         // (army 3's groups 66, 72 and 80 on 3685); first parting 3685 -> 4965 (builds).
+        // Item 4976: a submarine is no land asker's target (`valid_target`, `647450`-`647488`):
+        // the Stockade `1/2044` keeps `near_o` 14 over the Submarine `2/144` on 4964; first
+        // parting 4965 -> 5467 (units), items whole; ours ends the game on 11159.
         moved: Some(Score {
             states: 11173,
             agreed: [5467, 5491, 11173, 5479, 5488, 5473, 5468, 5478, 5502, 11173, 5707, 5471],
