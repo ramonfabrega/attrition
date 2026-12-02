@@ -305,6 +305,9 @@ around each figure's own cell unless the type's vslot `+0x120`
 punches its own disc out of any neighbour's block until that neighbour's
 sixty-fourth-frame repaint: the second melee's Catapult `1/26`, dead on
 747, holes two Barbarians' discs that run1459's and run1460's packets print.
+**A crew figure a lethal turn re-laid clears about the laid point** (item 4972, `docs/RECGAME.md` §17.4):
+`Object::take_damage`'s turn writes the crew's `x`/`y` before `Unit::close`, and `kill_guy` reads them
+(`Sim::coll_kill_at`; row 98's Heavy Machine Gun `1/152` on run1921's 9730).
 
 **`kill_guy`'s region gate is the figure's cell's plain `region`** (item
 4567): `WData +0x4` of the cell under the figure, asked of each disc cell,
