@@ -1337,6 +1337,8 @@ impl ApplicationHandler for App {
                 // Item 4943: the bar's clock under a standing pause, at the
                 // wall clock's graphic tick.
                 self.world.pause = self.input.paused.then(|| frame::left::graphic_tick(now));
+                // Item 4977: the panel's clock, the same wall clock.
+                self.world.graphic_tick = frame::left::graphic_tick(now);
                 if running && !self.running {
                     self.clock.rebase(now);
                 }
@@ -1585,6 +1587,7 @@ fn main() {
     }
     // `--paused`: the still under a standing pause (item 4943).
     world.pause = args.paused;
+    world.graphic_tick = args.paused.unwrap_or(0);
     // `--select`: the HUD on the still, for the selection named (item 4197).
     let select = (!args.select.is_empty()).then(|| {
         let scene = world.runner.scene(None);
