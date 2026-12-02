@@ -24,7 +24,8 @@ impl Sim {
     /// this crate's 0. The Colosseum and Kremlin arms read the player's
     /// wonders since item 4162 (`docs/LEADERS.md` §5.3).
     ///
-    /// SEAM: the Civic-4 eager arm is not carried.
+    /// Also called eagerly by `gain_tech`'s Civic-4 arm (item 4990,
+    /// [`Sim::gain_tech`]'s caller in `tech/gain.rs`).
     pub(crate) fn calc_attrition(&mut self, who: Player) {
         let w = who as usize;
         if w >= self.territory.players.len() {
