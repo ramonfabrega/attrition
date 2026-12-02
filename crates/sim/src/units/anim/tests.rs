@@ -1446,6 +1446,73 @@ fn a_round_leaves_from_its_figure_s_own_point_not_the_unit_s() {
     }
 }
 
+/// **A land round leaves from the ground under its figure, not its unit**
+/// (item 4993, `docs/RECGAME.md` §17.4). `Guy::execute_events@005d99c0`
+/// fills the package's `z` from the guy's `+0x14`, which
+/// `Guy::set_new_location@005d86f0` writes beside `x, y` from the ground
+/// under that point (`Guy::update_z@005d9950`). Row 98's Infantry `2/5`
+/// (TI 102, land) releases on 11786 with its unit pushed to (12796, 5215)
+/// and its figure still at (12792, 5208): the ground there is 390, under
+/// the unit 391, the node 120 above, so run1921's ammo record 2 on 11787
+/// carries `sz` 510 where ours read 511. The control: a figure on its
+/// unit's point leaves from the same ground either way.
+///
+/// Written to fail first: on the unit's point the pushed round leaves the
+/// ground under (3100, 3000).
+#[test]
+fn a_land_round_leaves_from_the_ground_under_its_figure_not_its_unit() {
+    let mut left = Vec::new();
+    for unit_x in [3100, 3000] {
+        let mut s = sim_at(12345);
+        // A slope along x: corner `(cx, cy)` at `cx · 192`, so the ground
+        // under a point reads its own x, about.
+        let stride = s.world.corner_stride();
+        let rows = s.world.height() * crate::world::TILES_PER_CELL + 1;
+        let grid = (0..stride * rows)
+            .map(|i| crate::num::single::Single::from_i32((i % stride) * 192))
+            .collect();
+        assert!(s.world.set_corner_singles(grid));
+        let mut t = crate::UnitType::default();
+        t.cols.unit_flags |= crate::ai::ai_load::uflags::FIRES_ON_MOVE;
+        let ty = s.add_unit_type(t);
+        let target = animal(&mut s, 1, 80, -1, DEFAULT, 0, 20);
+        s.units[target].pos = Pos::new(3000, 4000);
+        s.units[target].on_map = true;
+        let piece = 274;
+        let u = animal(&mut s, 2, 5, piece, ATTACKWALK, 2, 30);
+        s.units[u].ty = Some(ty);
+        s.units[u].on_map = true;
+        s.units[u].pos = Pos::new(unit_x, 3000);
+        s.units[u].movement.body.pos = Pos::new(3000, 3000);
+        s.units[u].guys[0].last_time = 1;
+        s.units[u].cast_target = Some(crate::combat::Obj::Unit(target));
+        assert_eq!(
+            s.unit_domain_of(u),
+            crate::territory::attrition::Domain::Land,
+            "the type is land"
+        );
+        s.roster.art.releases.insert(
+            piece,
+            [(ATTACKWALK, vec![(2, 0, false, false, false, false, -1)])]
+                .into_iter()
+                .collect(),
+        );
+        let under_figure = s.world.data_z(3000, 3000).0;
+        assert_ne!(
+            under_figure,
+            s.world.data_z(3100, 3000).0,
+            "the slope parts the two points"
+        );
+        s.guy_release_events(u);
+        assert_eq!(s.combat.projectiles.len(), 1, "unit x {unit_x}: one round");
+        left.push(s.combat.projectiles[0].sz - under_figure);
+    }
+    assert_eq!(
+        left[0], left[1],
+        "the pushed unit's round leaves the ground under its figure, as the control's"
+    );
+}
+
 /// **The crew swing seats `last` with the body, and keeps `last_angle`**
 /// (item 4782, `docs/ANIM.md` §5.2). `Guy::inc_time@005d9e10`'s foot calls
 /// `Guy::set_new_location(crew, des, 1)` on each crew figure when figure 0

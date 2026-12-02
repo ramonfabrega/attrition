@@ -256,7 +256,9 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// with item 4985's ammo step, and the tenth, walked whole for the first
 /// time, fires 42 such rounds on row 56 from 4368, the state its ammo line
 /// first parts on: piece 281 at start 4, (anim 12, node 1) 24 times, (anim
-/// 11, node 0) 14 and (anim 10, node 1) 4. Item 4995 measures them.
+/// 11, node 0) 14 and (anim 10, node 1) 4. Item 4995 measured them, the
+/// Brig's (`TypeIndex` 331, sea): 42 rounds → 0, and the fallback fires on
+/// none of the ten batteries' walks.
 const FALLBACK: [(&str, &[(usize, u64)]); 10] = [
     ("first", &[]),
     ("second", &[]),
@@ -267,7 +269,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 10] = [
     ("seventh", &[]),
     ("eighth", &[]),
     ("ninth", &[]),
-    ("tenth", &[(56, 42)]),
+    ("tenth", &[]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {

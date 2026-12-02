@@ -2447,13 +2447,19 @@ impl Sim {
                     // ([`Sim::helicopter_climb`]; item 3804,
                     // `docs/GOLDEN.md` §152.3): run1469's Attack
                     // Helicopter `2/15` at `z` 330 releases at 371.
+                    // **Any other figure's `z` is the ground under its own
+                    // point** (item 4993, `docs/RECGAME.md` §17.4):
+                    // `Guy::set_new_location@005d86f0` writes `+0x14` beside
+                    // the `x, y` the package's point is read from, so a unit
+                    // pushed ahead of its figure on the frame — row 98's
+                    // Infantry `2/5` on 11786 — leaves from under `at`.
                     let domain = self.unit_domain_of(u);
                     let z = if domain == crate::territory::attrition::Domain::Sea {
                         0
                     } else if domain == crate::territory::attrition::Domain::Air {
                         self.units[u].airframe.z
                     } else {
-                        self.ground_z(self.units[u].pos)
+                        self.ground_z(at)
                     };
                     let sz = z + dz;
                     let to = match (target, ground) {

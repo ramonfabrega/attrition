@@ -2894,7 +2894,7 @@ whole degree 134. Item 853's `GUNS` row (−74266, 39505) sums `x` to 80.006 and
 `get_position` gives 79.9985 at its 314, so 79. No step of the arithmetic parts: the row lay outside the region that
 holds every heading. run1579's `init_position` sweeps of 239's two nodes at frames 1 and 11 are one point per node, and
 `fit_bay.py` fits them on 361 of 361 headings: node 0 (−74245, 39501), node 1 (73441, 39521), regions of 479 and 525
-points. The old rows held 349 and 337 of 361. They are piece 1999's rows (4651's sweep), to the unit.
+points. The old rows held 349 and 337.
 
 | row | record, state | field | ours before | theirs | ours now |
 |---|---|---|---|---|---|
@@ -2924,9 +2924,8 @@ Deaths 3522 → 7907, agreeing 7,257 → 7,913. Row 98's first parting moves 352
 holds to 5048. The cruise redraws agree (the original's trace on 5036 and 5044 values 43100 and 122, giving 1400 and
 1600). What parts is `pitch_aircraft`'s ground `0x240` ahead on 5044. That is tile (115, 82), whose mask is `0x0510`:
 a road, not ocean, with corners −42.03 and −49.92. `find_tcoord_z@008544a0` asks the surface on every call and gives
-−45 there. Ours' `World::tile_z` table kept an ocean's 0, because it was refilled only when a corner moved, never when
-the surface did. `World::surface_written` now re-takes the height on any mask write that moves a tile into or out of
-ocean. When (115, 82) left ocean has not been read (parked 4938a).
+−45 there. Ours' `World::tile_z` kept an ocean's 0, refilled only when a corner moved. `World::surface_written` now re-takes
+the height on a mask write into or out of ocean (parked 4938a).
 
 | row | record, state | field | ours before | theirs | ours now |
 |---|---|---|---|---|---|
@@ -2955,17 +2954,11 @@ Builds 6558 → 9358 (agreeing 6,558 → 9,358) and leaders 6558 → 9775 (6,558
 cities, items, goods and world move to 9,730 and past. Row 98's first parting moves 6558 → 7468 (units, standing
 since 4938). Not read.
 
-**Item 4947: a wonder's activation takes its list entry on the call.** Units record 172 on 7468 is who=1's desert
-Fighter `1/172` (type 291), parked in its Airbase `1/2037`. Through 7467 both sides hold a `STRAFE` (16) on `2/2033`
-and an `AIR_PATROL` (17) behind it at (10848, 25440). On 7468 both hold one patrol at `cruising_alt` 1600, the
-default `add_air_patrol_order` writes: the computer's sortie (`Object::do_launch@0064f3b0`'s arm,
-`Sim::computer_sortie`) cleared the plane and re-sent it. Only the point parts. Theirs is (16800, 30816), the
-wonder `2/2042`; ours scored `2/2033` at 370 against no `2/2042`. `2/2042` activates on 7467 under a builder's
-`work` → `do_build` → `do_construct` → `activate`, ahead of the Airbase's sortie in the same pass (a probe, reverted).
-`Build::activate`'s wonder arm calls `Wonders::init_wonder@0073c860` on the call (`docs/AI.md` §75.3), and ours
-wrote the entry only at the pass's end (`note_wonders`), so the sortie's `wonders_of(2)` missed it for one tick.
-`Sim::init_wonder` is the activation half, called from `Sim::activate` (in `note_activation_marks`), as item 4692
-put the close half inside the close.
+**Item 4947: a wonder's activation takes its list entry on the call.** On 7468 the computer's sortie
+(`Sim::computer_sortie`) re-sends who=1's desert Fighter `1/172` (type 291) on a patrol whose point parts: theirs the
+wonder `2/2042`, activated on 7467 by a builder's `do_construct` ahead of the Airbase in the same pass.
+`Build::activate`'s wonder arm calls `Wonders::init_wonder@0073c860` on the call (`docs/AI.md` §75.3); ours wrote the
+entry at the pass's end (`note_wonders`). `Sim::init_wonder` is now called from `Sim::activate`.
 
 | row | record, state | field | ours before | theirs | ours now |
 |---|---|---|---|---|---|
@@ -2974,11 +2967,8 @@ put the close half inside the close.
 `print_ranges … 7466 7470` finds 0 ranges differing (2 on the base). Units 7468 → 9763 (agreeing 9,731 → 9,763).
 Row 98's first parting moves 7468 → 9358 (builds, standing since 4941). Not read.
 
-**Item 4956 (the first act, no word moved): the AI's Library pick.** On 9358 who=2 queues research 555 at `2/2029`
-in theirs and `2/2051` in ours, through `produce_tech`'s city arm; the dump's inputs all agree, so it took a packet.
-
-**Item 4959: the first Library is the lowest object number.** 4956's guess (theirs' `2/2029` scores higher) is
-killed by run1948's packet (logger frame 9357). `step4.py` on who=2's `Leader::produce_tech(555, 1)`, hooked at the
+**Item 4959: the first Library is the lowest object number.** On 9358 who=2 queues research 555 at `2/2029` in
+theirs and `2/2051` in ours. Item 4956's guess (theirs' `2/2029` scores higher) is killed by run1948's packet. `step4.py` on who=2's `Leader::produce_tech(555, 1)`, hooked at the
 compare, scores `2/2051` at 3,000,000 and `2/2029` at 2,000,000 and picks `2/2051`, as ours does. The job moves
 after the pick: `Build::queue_up@00620f40:73`–`:86` sends a Library's job (any type but `DISBAND`) to
 `LeaderData::get_first_library@006db6c0` when that is not the building asked, and on the packet it answers 2029.
@@ -3051,8 +3041,22 @@ range and theirs keeps the order. Ours asked the health-gated form, which reads 
 | 98 | units 123 (`1/123`), 9937 | `order.target` `ox`, `uid` | 68, 106 | 2072, 425 | as theirs |
 | 98 | units 123 (`1/123`), 9937 | `in_range`, `ever_in_range`, `new_ord` | 0, 0, 1 | 1, 1, 0 | as theirs |
 
-Every line but ammo whole to 12,001; ammo agreeing 10,013 → 11,993. Row 98's first parting 9937 → 11787 (ammo):
-record 2's `sz` ours 511 against 510, `v1z` apart. Not read.
+Every line but ammo whole to 12,001; ammo agreeing 10,013 → 11,993; first parting 9937 → 11787 (ammo).
+
+**Item 4993: a land figure's release takes the ground under its own point.** Ammo record 2 is born on 11787:
+who=2's Infantry `2/5` (TI 102, land) at `1/80`, launch (12772, 5269) on both sides. On 11786 its
+unit is pushed to (12796, 5215) while its figure stands at (12792, 5208) (a probe, reverted).
+`Guy::execute_events@005d99c0` takes the package's `z` from the figure's `+0x14`, which
+`Guy::set_new_location@005d86f0` writes beside its `x, y` from the ground there: 390, and the node 120 above. Ours
+read the ground under the unit, 391. `guy_release_events` now reads it under the figure's point. Killer:
+`units::anim::tests::a_land_round_leaves_from_the_ground_under_its_figure_not_its_unit`.
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 98 | ammo 2, 11787 | `sz`, `v1z` | 511, −1055935693 | 510, −1056145408 | as theirs |
+
+`print_ranges … 11786 12000` finds 0 ranges differing (1 on the base). Ammo agreeing 11,993 → 12,001: **row 98 is
+whole**, 12 of 12 lines to 12,001.
 
 ## 17.5 Row 138 (the eighth)
 
@@ -3587,13 +3591,13 @@ agree) and units and leaders on 4679 (5,321 and 6,246). The ammo solve (`tools/a
 nothing: the line is 1,717 bytes against 1,616 the state before, `Δa` 506, and ours adds ammo record 10 on that
 state; no one-byte, two-byte, drop or revert fit. The units solve on 4679 (173,192 bytes, above the modulus) fits
 one byte, record 21's `myhits..launch_frames[8]` 255 → 206, 311 states after ammo parted. The row holds no ranges;
-its opening is a ranges take on ammo (DECISIONS 170 §2).
+its opening is a ranges take on ammo (DECISIONS 170 §2). **Whole since item 4995** (§19.4): the Brig's launch keys.
 
 **Row 76** (run1953, 10 minutes): eleven lines whole on every state, and leaders whole on every state but 3971,
 agreeing again from 3972. The solve on 3971 (87,683 bytes, `Δa` 1, `Δb` 56514) fits one byte: leader record 1 (the
 computer `who` 1), `who..ally_mask[2024]`, ours 2 against theirs 3, beside sixteen two-byte fits in the same range.
-The line is longer than the modulus, so the one-byte fit is the solve's own answer; the field behind byte 2024 is not
-named here.
+The line is longer than the modulus, so the one-byte fit is the solve's own answer; ~~the field behind byte 2024 is not
+named here~~ it is `att`, and the row is whole since item 4990 (§19.3).
 
 **The line, as it stands** (all eight rows taken, item 4982): 1 of 8 whole at its last state
 (`HELD_OUT_TENTH_LINE` (1, 8)); inside the first 6,001 states 4 of 8 and inside the first 12,001 4 of 8 (rows 16, 36,
@@ -3601,6 +3605,87 @@ named here.
 (5, 13), (1, 11). Of the four later-age rows one is whole (36) and three part by 4368 at the latest (56, 76, 96). Of
 the four first-age rows three are whole to 12,000 and part on 12001, each on the same one-byte fit (16, 116, 136),
 and one parts on 1375 (156).
+
+## 19.3 Row 76 from 3971: `gain_tech`'s Civic-4 arm (item 4990)
+
+**Row 76 is whole on all twelve lines to the original's end 4,339** (leaders 4,339 → 4,340 of 4,340; the tenth
+(4, 8) → (5, 8), after §19.4's row 56). §19.2's one-byte fit held: byte 2024 of the `who..ally_mask` range is `LeaderData +0x7f0`, `att`,
+the attrition strength (`docs/LEADERS.md` §5), on leader record 1 (the computer `who` 1).
+
+**The value diff, on 3971.** Ours' leader 1 against our own state before (`adler_solve.py`'s `changed (1, 0)`):
+`wonder_mark` 1 → 2, `wonders_built` and `wonders_held` 1 → 2, `num_queued[530]` 1 → 0 (530 is `0x212`, the
+Colosseum), and the Civic epoch word 3 → 4. So on 3971 who=1 finishes its Colosseum and gains its fourth Civic
+epoch, and every other leaders byte agrees with theirs there. Theirs' `att` reads 3 (`attrition_improved[1]` 2 under
+the Colosseum's 50 %), ours 2; on 3972 both read 3.
+
+**The direction is ours late.** Ours recomputes `att` only on the `0x4000000` fold of the next
+`Leaders::process_all`, which is the rule for a source that arrives after the frame's fold (§5.2's timing).
+`Leader::gain_tech@006dcb60:427`–`:436` (listing `6dd38d`–`6dd3db`) adds an eager arm at the function's top level,
+ungated by the console or the game kind: when the gained type answers vslot `+0x38` (an epoch type), its techtype
+`+0x14` is 1 (Civic), and the Civic word (`LeaderDataEncrypt +0xec ^ 0x63187`, incremented at `:229`–`:233`) then
+equals `constants +0xad4`, `CTW_WONDER_MIN_CIVICS` (`rules.xml`, 4), it calls `calc_pop_cap`, `calc_anti_attrition`,
+`calc_attrition` and `Region::fix_borders@00680f60` (every region's resume index zeroed) on the spot. The Colosseum,
+activated earlier in 3971's `Objects::process_all`, is therefore in theirs' `att` on 3971.
+
+**Built** (`crates/sim/src/tech/gain.rs`, `Sim::gain_tech`): the arm, after the paid goods and before the border
+arm, which already carries `fix_borders`' half for every Civic epoch; `Tuning::ctw_wonder_min_civics` loads the
+constant. The solve on 3971 then reads `agree`, and the tenth's score test moves row 76 alone. The killer
+`cities_tests::the_fourth_civic_epoch_recomputes_att_on_the_gain` gains Civic 1 to 5 over a finished Colosseum;
+two mutations through `tools/mutate.py` held (the eager `calc_attrition` dropped; the level test widened to `>=`).
+
+**The arm reads the state of `:427`, not the cascade's end.** Built on live state, the arm parted three whole
+rows on leaders for one state: the second's row 110 (run1735) on 2786, record 2's `att` **ours 8 against theirs 4**,
+and the fourth's row 95 and the seventh's row 28 on 2749. On 2786 who=2, a Russian, gains Divine Right (568) and its
+fourth Civic epoch. The pass read the tech mask's bit set at `:303`, ahead of the arm, so the gained bit is not the
+reason. A packet a frame before (run1961, logger frame 2785) with `step4.py` on `gain_tech` from who=2 shows the
+reason: `calc_attrition`'s walk (`6cdeb3`–`6cdee1`) finds `has_preq` true on `ATTRITION1` and `ATTRITION2` and false
+on `ATTRITION3`, whose preq is `PATRIOTISM` (`0x256`), so two steps give `attrition_improved[1]` 2, and the Russian
+scaling doubles it to 4. Patriotism arrives in the same `gain_tech` *after* the arm: the nation's free attrition
+techs (`6df58b`–`6df62c`: tribe bonus `0xd` and `constants +0x750`, `RUSSIAN_ATTRITION_UPGRADES`; each of
+`ALLEGIANCE`..`NATIONALISM` whose preqs hold and one of whose preqs is the gained type) call `gain_tech` through
+`0x471110` from `0x6df620`. Ours' `TechTree::gain` ran that rule (its step 13) before `Sim::gain_tech` read the
+state, so it counted three steps. The fold on 2787 counts three on both sides (8). Before `:427` the only cascade is
+the CtW-only Liberty loop (`semaphore & 2`, `:250`–`:291`).
+
+**Built**: `TechTree::gain` emits `Gained::CivicEpoch` with a copy of the player's tech state after the bit and the
+counters, ahead of steps 11 to 13. The arm swaps that copy in for its three calls and runs once for each such event
+whose Civic word reads 4, including one a cascade gains. The killer
+`cities_tests::the_civic_four_arm_counts_the_steps_before_the_free_attrition_techs` gains Civic 1 to 4 for a nation
+with power 13 and a free-tech rule over four steps, the third needing the fourth Civic.
+
+**Not established.** The pop-cap half is ours' wholesale `recompute_pop_caps` rather than one leader's
+`calc_pop_cap`; ours has no lag on that value, so the two agree, and no capture parts on it. Whether the Colosseum
+always activates before the epoch's gain within one pass is this game's order, not a rule.
+
+## 19.4 Row 56: the Brig's three launch keys (item 4995)
+
+DECISIONS 171 §2; run1963. **Row 56 is whole: 12 of 12 lines on 6,876 of 6,876 states, to the original's end
+6,875** (as found: 9 lines; ammo first on 4368, units and leaders on 4679). How it was established, and what backs it:
+
+- **The key, by a diff.** The pass's seam walk put 42 of the row's rounds through `sim::data::launch::fallback` from
+  4368, all of piece 281 at start 4. Piece 281 is the unitrules record of the **Brig** (`TypeIndex` 331, sea; `GRAPH`
+  `BRIG`, `BRIG-DEFAULT-AGE0`). Its `RELEASEEVENT`s are the three keys exactly: `InvisibleAmmo` at 333 ms (frame 4),
+  node 0 of `CHAR_ATTACK1` and node 1 of `CHAR_ATTACK2` and `CHAR_ATTACKWALK`. The anims are the Sloop's (piece 277)
+  on another model, `light_ship_brig_dutch.bh3` at `RData +0x88` 0.6, so the Sloop's rows do not carry over.
+- **The measure.** None of the 185 packets on disk stores the piece (`get_position.py … entries 281`, `pos_num` 0 on
+  each). `sweep_keys.py` wrote the three keys by `GraphicPieces::init_position@00901820` on run1579's packet, as items
+  4925 and 4946 did, and swept each at 361 headings. `fit_bay.py` fits all three on 361 of 361. Node 0 is right
+  25,685, fwd 170, dz −2 (438 points), and node 1 is right −85,711, fwd 23,880, dz 69 (338 points). The two node-1
+  sweeps are one sweep, byte for byte. These are three `BAYS` rows. The oracle is outside git, under
+  `~/ron-data/lab-experiments/2026-12-02-item-4995/`.
+- **The value diff on 4368** (`print_ranges … run1963 4368 4368 --rec ammo:10`): ammo record 10, `2/82`'s round,
+  left `launch` (12024, 23544) at `sz` 0 in ours, the figure's square; theirs is (12034, 23521) at −2. Ours now
+  reads theirs on every field of the record: `angle` −1886781440, `v1z` 1107189215, `dx` 1130698831. The 4679 parting
+  was the same key: ammo record 0's `sz` 0 against −2, `total_time` 8 against 9, and units record 2's `damage` 42
+  against 31 one frame later. `print_ranges` over 4366..4370 finds no range.
+- **The seam walk** (`the_tenth_held_out_walks_list_the_seams_they_enter`, `--features seam-count`): the fallback's
+  tenth goes from `[(56, 42)]` to `[]`, so the fallback fires on none of the ten batteries' walks. Row 56 enters 7
+  hooks, all on or before its end.
+- **The line:** `HELD_OUT_TENTH_LINE` (3, 8) → (4, 8). Rows 76, 96, 136 and 156 stand as pinned.
+
+**What is not established.** The keys rest on `init_position` run on run1579's packet, not on a stored row of the
+Brig's own. Row 56's rounds and the record diffs on 4368 and 4679 agree with them. A heading no
+dumped round took is backed by the sweep alone.
 
 ## 19.7 Row 136 from 22561: who=2's Tower in another city
 

@@ -1522,6 +1522,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          (16, 8)'s 35240; no word walks it",
     ),
     (
+        "run1961",
+        2785,
+        "the second battery's row 110 with a packet at 2785 (item 4990): gain_tech(568) on the \
+         Russian who=2 runs the Civic-4 arm with ATTRITION3's preq Patriotism unheld, att 4, \
+         and gains Patriotism after it at 6df620; no word walks it",
+    ),
+    (
         "run1965",
         22560,
         "the tenth battery's row 136 with a dead packet at 22560 (item 4994): the tracer's \
@@ -1594,8 +1601,9 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4961: run1947's at 3294 named, not held, (160, …, 50).
 // Item 4959: run1948's packet at 9357 named, not held, (161, …, 51).
 // Item 4987: run1959's packet at 9782 named, not held, (162, …, 52).
-// Item 4994: run1965's dead packet at 22560 and run1965b's at 22561 named, not held, (164, …, 54).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (164, 87, 7, 12, 1, 3, 54);
+// Item 4990: run1961's packet at 2785 named, not held, (163, …, 53).
+// Item 4994: run1965's dead packet at 22560 and run1965b's at 22561 named, not held, (165, …, 55).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (165, 87, 7, 12, 1, 3, 55);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
