@@ -17675,8 +17675,11 @@ pub(crate) mod tests {
     /// 7 (rows 58, 78 and 98; 26, 66, 86 and 106, each parted by 4326).
     /// Two records read the two as one count, 3 of 8 and 2 of 8. The found
     /// column is never re-pinned, so this moves only when a battery is
-    /// taken, and the lane that pins that battery re-pins it.
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(5, 9), (0, 7)];
+    /// taken, and the lane that pins that battery re-pins it. Item 4951,
+    /// the tenth's first two: (5, 9) -> (5, 10) with row 16 (first age,
+    /// parted on 12001) and (0, 7) -> (1, 8) with row 36 (age 1, whole to
+    /// the original's end 6,643), the first later-age start whole as found.
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(5, 10), (1, 8)];
 
     #[test]
     fn as_found_reads_by_start_age() {
@@ -24603,7 +24606,21 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
         },
         moved: None,
     }),
-    None,
+    // run1951
+    // row 36, as found 2026-12-01: 12 lines whole; 6,644 of 6,644 states, to the original's end
+    // 6,643.
+    Some(FirstScore {
+        last: Some(6643),
+        found: Score {
+            states: 6644,
+            agreed: [
+                6644, 6644, 6644, 6644, 6644, 6644, 6644, 6644, 6644, 6644, 6644, 6644,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     None,
     None,
     None,
@@ -24613,9 +24630,10 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
 ];
 
 /// The tenth battery's line: games whole of the eight, and games taken.
-/// Row 16, played alone first, parted on 12001 (whole to 12,000).
+/// Row 16, played alone first, parted on 12001 (whole to 12,000); row 36
+/// whole to the original's end 6,643.
 #[cfg(test)]
-pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (0, 1);
+pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (1, 2);
 
 /// The tenth battery (item 4951; DECISIONS 169 §4): the ninth's recipe on
 /// rows 16, 36, …, 156, to 24,000 frames, nothing else changed.

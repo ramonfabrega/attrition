@@ -3262,3 +3262,9 @@ units part first on 12001**, the state after round 20's package on 12,000, the f
 and the second pass's first kind (`right-pressed`, naming the Citizen round 18's `disbanded` sent away), beside the
 round's queue and move. Eleven lines part by 13904; walls stay whole. Pinned as found in `SCORES_TENTH[0]`,
 `HELD_OUT_TENTH_LINE` (0, 1). That the parting is the round's is a supposition by its frame, not a reading.
+
+**Row 36** (run1951, lane 1, 14 minutes): **whole on all twelve lines to the original's end, 6,644 of 6,644
+states**, pinned with `last: Some(6643)`. It starts in age 1 and stays there, and it is the first later-age start
+whole as found in the kinded batteries: `AS_FOUND_BY_START_AGE` (5, 9), (0, 7) → (5, 10), (1, 8). **The tenth reads
+1 of 2 taken** (`HELD_OUT_TENTH_LINE`). Rows 56 to 156 are minted (`item4951-row<RRR>-24000.rcx`) and untaken: the
+chain stopped before run1952 on its disk guard, 30 GB against 31.
