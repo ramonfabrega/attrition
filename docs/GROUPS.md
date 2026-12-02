@@ -1055,12 +1055,15 @@ Each is the original's, not the port's:
    included. The simulation seeds it 0.
 3. ~~**Mob past its first member.**~~ Recovered by item 1330 (above);
    the second ring, a Mob of six or more, is on no capture.
-4. **`categorize`'s two type substitutions.** A loaded sea transport is
-   sized by its **cargo's** type; a land unit ordered onto **water** — the
-   test is `compute_form`'s own `(terrain & 0x30) == 0x20` at the
-   destination — is sized as the leader's current Transport Barge, or
-   Merchant Fleet if it is a caravan. The simulation keeps no cargo list,
-   so each member is sized by its own type.
+4. ~~**`categorize`'s two type substitutions.**~~ Built by item 4969
+   (`Sim::form_size_type`, `docs/RECGAME.md` §18.3; diff-backed by row
+   86's army 3 on 3685, run1958). A loaded sea transport is
+   sized by its **head rider's** type (`+0x28`); a land unit ordered onto
+   **water** — the test is `compute_form`'s own `(terrain & 0x30) == 0x20`
+   at the destination — that may auto-transport (`unit_masks & 0x800000`,
+   not `unit_masks2 & 0x2000`) or carries the transport flag is sized as
+   the group owner's current Transport Barge, or Merchant Fleet if it is
+   a caravan. The cargo arm rests on the reading alone.
 
 And two smaller facts the listing gives for free: `compute_dests` takes an
 **eighth stack argument that is pushed uninitialised** (`pushl %ecx` at
@@ -2296,7 +2299,8 @@ Still open:
   original's, not ours: Square is dead code, a wedge's row count is seeded
   from uninitialised stack, ~~Mob's rings are unrecovered~~ (recovered by
   item 1330, §6.4), and
-  `categorize`'s two type substitutions have no cargo list to read. Each
+  ~~`categorize`'s two type substitutions have no cargo list to read~~
+  (built by item 4969, §6.4). Each
   is stated with its own falsifying capture at the end of §6.4. On the way
   the three sub-questions this entry named were all answered:
   `get_form_mod_option` is **50** for an army — and run29's `UNITDATA`
