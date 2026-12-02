@@ -2443,6 +2443,9 @@ heal, ejection), then the sites' `construct_hits` refresh.
 
 ## 12. What is not established
 
+- **`Build::activate`'s Chinese arm's `Wall::mask_me(1, REGEN_NONE)`** (item 5000, parked 5000a): the
+  conversion to the Town re-types the building and ours' `SimHead::mask_me` re-masks nothing;
+  `City::check_upgrade`'s same call is built (`docs/RECGAME.md` §19.6). No diff reaches the Chinese arm yet.
 - **A hangar's transfer: the plane's strafe order and a refused exit**
   (item 4873, §6.6): the emulator on run1853's packet shows the chain walk
   reach `come_out`; the strafe order (`0064cd20:196`) and the dead squad's
