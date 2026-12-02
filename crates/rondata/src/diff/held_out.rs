@@ -23711,12 +23711,14 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // Bazooka `2/68` strikes it on 9936, and keeps it; `order.target` ox 68 -> 2072 as
         // theirs on 9937; every line but ammo whole to 12,001, ammo agreeing 10,013 -> 11,993;
         // first 9937 -> 11787 (ammo).
+        // Item 4993 (a land figure's release takes the ground under its own point): who=2's
+        // Infantry `2/5` (TI 102) releases on 11786 with its unit pushed to (12796, 5215) and
+        // its figure still at (12792, 5208), ground 390 + node 120; ammo record 2's `sz` 511 ->
+        // 510 as theirs on 11787, `v1z` with it; ammo agreeing 11,993 -> 12,001, the row whole.
         moved: Some(Score {
             states: 12001,
-            agreed: [
-                12001, 12001, 12001, 11993, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001,
-            ],
-            first: &[("ammo", (11787, Some(520760586), 3966774432))],
+            agreed: [12001; 12],
+            first: &[],
             over: None,
         }),
     }),
