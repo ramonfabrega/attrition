@@ -24180,25 +24180,27 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         // 1803 -> 3685.
         // Item 4969: `Form::categorize` sizes a land member ordered onto water as its barge
         // (army 3's groups 66, 72 and 80 on 3685); first parting 3685 -> 4965 (builds).
+        // Item 4976: a submarine is no land asker's target (`valid_target`, `647450`-`647488`):
+        // the Stockade `1/2044` keeps `near_o` 14 over the Submarine `2/144` on 4964; first
+        // parting 4965 -> 5467 (units), items whole; ours ends the game on 11159.
         moved: Some(Score {
             states: 11173,
             agreed: [
-                4971, 4965, 11173, 4984, 4986, 4985, 4972, 4983, 5113, 11172, 5316, 4985,
+                5467, 5491, 11173, 5479, 5488, 5473, 5468, 5478, 5502, 11173, 5707, 5471,
             ],
             first: &[
-                ("units", (4971, Some(1538326541), 1990852808)),
-                ("builds", (4965, Some(2845399544), 4041365878)),
-                ("ammo", (4978, Some(552103726), 1254912017)),
-                ("deaths", (4986, Some(228826979), 3355217712)),
-                ("groups", (4985, Some(770619748), 929610105)),
-                ("guys", (4972, Some(204118905), 3902578416)),
-                ("leaders", (4983, Some(128635494), 2074270128)),
-                ("cities", (5051, Some(1231968531), 3859044344)),
-                ("items", (5246, Some(1), 935003186)),
-                ("goods", (5209, Some(2616455822), 2469393036)),
-                ("world", (4985, Some(87689442), 139200738)),
+                ("units", (5467, Some(1617491672), 1736438412)),
+                ("builds", (5485, Some(932932668), 1252158524)),
+                ("ammo", (5470, Some(3136957857), 3578539364)),
+                ("deaths", (5488, Some(2765522476), 4089614978)),
+                ("groups", (5471, Some(2849466033), 2896062147)),
+                ("guys", (5468, Some(4162362534), 3137182324)),
+                ("leaders", (5473, Some(2534133033), 3660303659)),
+                ("cities", (5502, Some(2233621648), 2675334308)),
+                ("goods", (5630, Some(4239913648), 257356468)),
+                ("world", (5471, Some(2762893472), 2161010848)),
             ],
-            over: None,
+            over: Some(11159),
         }),
     }),
     // run1941
