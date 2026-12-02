@@ -1521,6 +1521,20 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          2004) scores the Redoubt's (18, 12) at 560168, its +0x10 byte -2 taking the x 8, over \
          (16, 8)'s 35240; no word walks it",
     ),
+    (
+        "run1965",
+        22560,
+        "the tenth battery's row 136 with a dead packet at 22560 (item 4994): the tracer's \
+         5,000 ms copy budget landed 587 of about 844 MB; run1965b is its successor; nothing \
+         reads it",
+    ),
+    (
+        "run1965b",
+        22561,
+        "the tenth battery's row 136 with a packet at 22561, the first parted state (item \
+         4994): who=2's Tower 2/2031 stands at (5760, 28800) in the Lumbermill 2/2026's city \
+         where ours puts it at (9600, 34944) beside the Senate 2/2025; no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1580,7 +1594,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 4961: run1947's at 3294 named, not held, (160, …, 50).
 // Item 4959: run1948's packet at 9357 named, not held, (161, …, 51).
 // Item 4987: run1959's packet at 9782 named, not held, (162, …, 52).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (162, 87, 7, 12, 1, 3, 52);
+// Item 4994: run1965's dead packet at 22560 and run1965b's at 22561 named, not held, (164, …, 54).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (164, 87, 7, 12, 1, 3, 54);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
