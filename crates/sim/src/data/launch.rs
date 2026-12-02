@@ -4925,6 +4925,47 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
             dz: 50,
         },
     ),
+    // **Piece 281, the Brig** (`BRIG-DEFAULT-AGE0`, `TypeIndex` 331, sea;
+    // item 4995, `docs/RECGAME.md` §19.4): the Sloop's art files on its own
+    // model, `light_ship_brig_dutch.bh3`, `RData +0x88` 0.6. Its
+    // `InvisibleAmmo` leaves node 0 at frame 4 of `CHAR_ATTACK1` and node 1
+    // at frame 4 of `CHAR_ATTACK2` and `CHAR_ATTACKWALK`; no packet on disk
+    // stores the piece, so run1579's `init_position` wrote the three keys
+    // (`sweep_keys.py`), and each row is `fit_bay.py`'s centroid over 361 of
+    // 361 headings (regions of 438, 338 and 338 points; the two node-1
+    // sweeps are one, byte for byte). The tenth's row 56: 42 rounds took the
+    // figure's square from 4368, where ammo record 10 left (12024, 23544)
+    // at `sz` 0 against theirs' (12034, 23521) at −2.
+    (
+        281,
+        crate::units::anim::ATTACK1,
+        4,
+        Bay {
+            right: 25_685,
+            fwd: 170,
+            dz: -2,
+        },
+    ),
+    (
+        281,
+        crate::units::anim::ATTACK2,
+        4,
+        Bay {
+            right: -85_711,
+            fwd: 23_880,
+            dz: 69,
+        },
+    ),
+    (
+        281,
+        crate::units::anim::ATTACKWALK,
+        4,
+        Bay {
+            right: -85_711,
+            fwd: 23_880,
+            dz: 69,
+        },
+    ),
     // **Piece 33, the Javelineers (type 83): the original's own
     // `get_position`** (item 1194). Its `Spear` leaves node 0 on frame 12
     // of `CHAR_ATTACK1`, 6 of `CHAR_ATTACK2` and 27 of `CHAR_ATTACK3`.

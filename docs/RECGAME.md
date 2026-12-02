@@ -3587,7 +3587,7 @@ agree) and units and leaders on 4679 (5,321 and 6,246). The ammo solve (`tools/a
 nothing: the line is 1,717 bytes against 1,616 the state before, `Δa` 506, and ours adds ammo record 10 on that
 state; no one-byte, two-byte, drop or revert fit. The units solve on 4679 (173,192 bytes, above the modulus) fits
 one byte, record 21's `myhits..launch_frames[8]` 255 → 206, 311 states after ammo parted. The row holds no ranges;
-its opening is a ranges take on ammo (DECISIONS 170 §2).
+its opening is a ranges take on ammo (DECISIONS 170 §2). **Whole since item 4995** (§19.4): the Brig's launch keys.
 
 **Row 76** (run1953, 10 minutes): eleven lines whole on every state, and leaders whole on every state but 3971,
 agreeing again from 3972. The solve on 3971 (87,683 bytes, `Δa` 1, `Δb` 56514) fits one byte: leader record 1 (the
@@ -3605,7 +3605,7 @@ and one parts on 1375 (156).
 ## 19.3 Row 76 from 3971: `gain_tech`'s Civic-4 arm (item 4990)
 
 **Row 76 is whole on all twelve lines to the original's end 4,339** (leaders 4,339 → 4,340 of 4,340; the tenth
-(1, 8) → (2, 8)). §19.2's one-byte fit held: byte 2024 of the `who..ally_mask` range is `LeaderData +0x7f0`, `att`,
+(4, 8) → (5, 8), after §19.4's row 56). §19.2's one-byte fit held: byte 2024 of the `who..ally_mask` range is `LeaderData +0x7f0`, `att`,
 the attrition strength (`docs/LEADERS.md` §5), on leader record 1 (the computer `who` 1).
 
 **The value diff, on 3971.** Ours' leader 1 against our own state before (`adler_solve.py`'s `changed (1, 0)`):
@@ -3652,3 +3652,33 @@ with power 13 and a free-tech rule over four steps, the third needing the fourth
 **Not established.** The pop-cap half is ours' wholesale `recompute_pop_caps` rather than one leader's
 `calc_pop_cap`; ours has no lag on that value, so the two agree, and no capture parts on it. Whether the Colosseum
 always activates before the epoch's gain within one pass is this game's order, not a rule.
+
+## 19.4 Row 56: the Brig's three launch keys (item 4995)
+
+DECISIONS 171 §2; run1963. **Row 56 is whole: 12 of 12 lines on 6,876 of 6,876 states, to the original's end
+6,875** (as found: 9 lines; ammo first on 4368, units and leaders on 4679). How it was established, and what backs it:
+
+- **The key, by a diff.** The pass's seam walk put 42 of the row's rounds through `sim::data::launch::fallback` from
+  4368, all of piece 281 at start 4. Piece 281 is the unitrules record of the **Brig** (`TypeIndex` 331, sea; `GRAPH`
+  `BRIG`, `BRIG-DEFAULT-AGE0`). Its `RELEASEEVENT`s are the three keys exactly: `InvisibleAmmo` at 333 ms (frame 4),
+  node 0 of `CHAR_ATTACK1` and node 1 of `CHAR_ATTACK2` and `CHAR_ATTACKWALK`. The anims are the Sloop's (piece 277)
+  on another model, `light_ship_brig_dutch.bh3` at `RData +0x88` 0.6, so the Sloop's rows do not carry over.
+- **The measure.** None of the 185 packets on disk stores the piece (`get_position.py … entries 281`, `pos_num` 0 on
+  each). `sweep_keys.py` wrote the three keys by `GraphicPieces::init_position@00901820` on run1579's packet, as items
+  4925 and 4946 did, and swept each at 361 headings. `fit_bay.py` fits all three on 361 of 361. Node 0 is right
+  25,685, fwd 170, dz −2 (438 points), and node 1 is right −85,711, fwd 23,880, dz 69 (338 points). The two node-1
+  sweeps are one sweep, byte for byte. These are three `BAYS` rows. The oracle is outside git, under
+  `~/ron-data/lab-experiments/2026-12-02-item-4995/`.
+- **The value diff on 4368** (`print_ranges … run1963 4368 4368 --rec ammo:10`): ammo record 10, `2/82`'s round,
+  left `launch` (12024, 23544) at `sz` 0 in ours, the figure's square; theirs is (12034, 23521) at −2. Ours now
+  reads theirs on every field of the record: `angle` −1886781440, `v1z` 1107189215, `dx` 1130698831. The 4679 parting
+  was the same key: ammo record 0's `sz` 0 against −2, `total_time` 8 against 9, and units record 2's `damage` 42
+  against 31 one frame later. `print_ranges` over 4366..4370 finds no range.
+- **The seam walk** (`the_tenth_held_out_walks_list_the_seams_they_enter`, `--features seam-count`): the fallback's
+  tenth goes from `[(56, 42)]` to `[]`, so the fallback fires on none of the ten batteries' walks. Row 56 enters 7
+  hooks, all on or before its end.
+- **The line:** `HELD_OUT_TENTH_LINE` (3, 8) → (4, 8). Rows 76, 96, 136 and 156 stand as pinned.
+
+**What is not established.** The keys rest on `init_position` run on run1579's packet, not on a stored row of the
+Brig's own. Row 56's rounds and the record diffs on 4368 and 4679 agree with them. A heading no
+dumped round took is backed by the sweep alone.
