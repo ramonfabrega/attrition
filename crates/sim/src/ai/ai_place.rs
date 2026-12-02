@@ -599,17 +599,6 @@ impl Sim {
         // spiral is offset by one. That one cell is East Indies' dock
         // (`docs/AI.md` §20). The body is a labelled block so that every
         // arm that used to `continue` still reaches the step.
-        let dbg = std::env::var("RON_PROBE_4999").is_ok() && frame == 22560 && who == 2;
-        if dbg {
-            eprintln!(
-                "P4999 who {who} rec {rec} ident {ident:?} near {near} near_pos ({},{}) anchor {anchor:?} rings {rings} start {start} end {end} nocity {nocity} tower {tower} fort {is_fort} city {city:?} w{w} h{h} max{max} size {}x{} seed {:08x}",
-                self.buildings[near].pos.x,
-                self.buildings[near].pos.y,
-                bt.x_size,
-                bt.y_size,
-                self.rng.seed
-            );
-        }
         let mut idx = start;
         while !oil && idx < end {
             'cand: {
@@ -851,19 +840,6 @@ impl Sim {
                     }
                     score = (score + plenty) * w1;
                 }
-                if dbg {
-                    eprintln!(
-                        "P4999   idx {idx} cell ({},{}) sp {sp} cand ({},{}) score {score} best {best} friends {} d {d} val {} owner {:?} town {:?}",
-                        cell.x,
-                        cell.y,
-                        cand.x,
-                        cand.y,
-                        self.find_friends(rec, cell, city, who),
-                        self.world.cell_data(cell).val,
-                        self.world.owner(cell).player(),
-                        self.get_town(who, rec, cand)
-                    );
-                }
                 if score < best {
                     break 'cand;
                 }
@@ -921,9 +897,6 @@ impl Sim {
                 best_cand = Some(cand);
             }
             idx += step;
-        }
-        if dbg {
-            eprintln!("P4999 pick {best_cand:?} best {best}");
         }
         let Some(mut cand) = best_cand else {
             return false;
