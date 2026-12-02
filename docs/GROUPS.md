@@ -1056,14 +1056,7 @@ Each is the original's, not the port's:
 3. ~~**Mob past its first member.**~~ Recovered by item 1330 (above);
    the second ring, a Mob of six or more, is on no capture.
 4. ~~**`categorize`'s two type substitutions.**~~ Built by item 4969
-   (`Sim::form_size_type`, `docs/RECGAME.md` §18.3; diff-backed by row
-   86's army 3 on 3685, run1958). A loaded sea transport is
-   sized by its **head rider's** type (`+0x28`); a land unit ordered onto
-   **water** — the test is `compute_form`'s own `(terrain & 0x30) == 0x20`
-   at the destination — that may auto-transport (`unit_masks & 0x800000`,
-   not `unit_masks2 & 0x2000`) or carries the transport flag is sized as
-   the group owner's current Transport Barge, or Merchant Fleet if it is
-   a caravan. The cargo arm rests on the reading alone.
+   (`Sim::form_size_type`; `docs/RECGAME.md` §18.3 has the rule).
 
 And two smaller facts the listing gives for free: `compute_dests` takes an
 **eighth stack argument that is pushed uninitialised** (`pushl %ecx` at
