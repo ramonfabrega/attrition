@@ -12924,8 +12924,9 @@ fn a_closed_building_s_cell_refuses_the_spiral_only_with_an_enemy_near() {
 /// 0x600, 0, FILTER_TYPE, 0x1b7, 0)` at `006e226e`. A range of `0x600` takes
 /// the search's circle arm, ring `(0x600 + 0x2ff) / 0x300` = 2: the object
 /// chains of the cells within `vector_dist` 2 of the candidate's, every
-/// player's, each object alive (vslot `0xc`) and **built** (`0x4c`), of the
-/// Tower line. Its `0x600` is compared with a `vector_dist` of **tile**
+/// player's, each object alive (vslot `0xc`) and **built** (`0x4c`), a Tower
+/// itself (the strict `is(0x1b7, 1)`, never a Keep upgraded from one). Its
+/// `0x600` is compared with a `vector_dist` of **tile**
 /// deltas (`0065d46b`–`0065d4c8`), so inside the circle it never binds. The
 /// tenth's row 136, who=2's Tower on 22560: theirs scored cell (12, 45)
 /// 12753, an eighth of ours' 100253, and kept (7, 37).
@@ -12948,7 +12949,7 @@ fn the_near_tower_eighth_finds_a_built_tower_two_cells_off() {
     assert_eq!(s.buildings[b].pos.cell(), Cell::new(10, 9));
     let bd = &s.buildings[b];
     assert!(
-        s.tower_line_near(cell),
+        s.tower_near(cell),
         "another player's built Tower two cells off: alive {} active {} is_tower {}",
         bd.alive,
         bd.active,
@@ -12957,12 +12958,20 @@ fn the_near_tower_eighth_finds_a_built_tower_two_cells_off() {
     // A site in the candidate's own cell is not built.
     let mut s = sim.clone();
     at(&mut s, 0, 33, 33, false);
-    assert!(!s.tower_line_near(cell), "a Tower site counts for nothing");
+    assert!(!s.tower_near(cell), "a Tower site counts for nothing");
+    // A built Keep upgraded from the Tower, in the candidate's own cell: the
+    // strict `is` answers its own type alone.
+    let mut s = sim.clone();
+    let keep = s.add_build_type(bt(Ident::Other, Some(t.tower), "ean", 2, 2, 1000, 750, 5));
+    let b = s.init_build(0, keep, tile_pos(33, 33), false);
+    s.cheat_finish(b);
+    assert!(s.buildings[b].active);
+    assert!(!s.tower_near(cell), "a Keep is not a Tower to the filter");
     // The corner (10, 10) is `vector_dist` 3: outside ring 2.
     let mut s = sim.clone();
     let b = at(&mut s, 0, 40, 40, true);
     assert_eq!(s.buildings[b].pos.cell(), Cell::new(10, 10));
-    assert!(!s.tower_line_near(cell), "the circle's corner is ring 3");
+    assert!(!s.tower_near(cell), "the circle's corner is ring 3");
 }
 
 /// **An attacked city builds away from the enemy** (item 4492,

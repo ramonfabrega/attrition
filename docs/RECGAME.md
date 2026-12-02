@@ -3824,11 +3824,13 @@ one point. Theirs also takes the eighth at (9, 42), (8, 43), (8, 45), (9, 46) an
 `produce_building` asks, at `006e226e`, `ObjectsData::find_building(cell·0x300 + 0x180, SEARCH 0, −1, 0x600, 0,
 FILTER_TYPE, 0x1b7, 0)`. A range of `0x600` takes `find_building@0065d260`'s circle arm, ring `(0x600 + 0x2ff) /
 0x300` = 2. It walks the chains of the cells within `vector_dist` 2, every player's, each object alive (vslot `0xc`)
-and built (`0x4c`), of the Tower line. Its `0x600` is compared with a `vector_dist` of the tile deltas
-(`0065d46b`–`0065d4c8`), so inside the circle it never binds. Ours asked for a live Tower by ident within `0x600`
-units of the cell's centre.
+and built (`0x4c`). The type arm (`67dbc3`) asks `is(0x1b7, 1)`, and a building type's strict `is`
+(`init_is_list@00661dd0`, slot `0xf4` = `0x661ae0`) answers its own type id alone, so a Keep upgraded from a Tower
+is not found. Its `0x600` is compared with a `vector_dist` of the tile deltas (`0065d46b`–`0065d4c8`), so inside
+the circle it never binds. Ours asked for a live Tower within `0x600` units of the cell's centre: the type was
+right, the reach and the built bit were not. A first build took the lineage and parted the Mongol pair on 2394.
 
-Built (`Sim::tower_line_near`, `crates/sim/src/ai/ai_place.rs`), every score the call compares is theirs. Our
+Built (`Sim::tower_near`, `crates/sim/src/ai/ai_place.rs`), every score the call compares is theirs. Our
 twelve lines on 22561 agree with run1965b's stream range for range: units 3,369, builds 2,836, guys 998, world 7,653.
 **Row 136 is whole on all twelve lines to 24,000.**
 

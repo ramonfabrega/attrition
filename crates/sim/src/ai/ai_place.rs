@@ -346,27 +346,28 @@ impl Sim {
     /// arm, ring `(0x600 + 0x2ff) / 0x300` = 2: the object chains of the
     /// cells within `vector_dist` 2 of the candidate's, of every player
     /// under 8, each object alive (vslot `0xc`), built (`0x4c`, the `active`
-    /// bit) and of the Tower line (`valid_filter`'s type arm, `is(0x1b7)`).
+    /// bit) and **a Tower itself**: `valid_filter`'s type arm (`67dbc3`) asks
+    /// the object's `is(0x1b7, 1)`, and the strict `is` of a building type
+    /// (`ObjectTypeData::is@0065f7d0`'s `is_strict_list`, filled by
+    /// `init_is_list@00661dd0` off slot `0xf4`, `0x661ae0`) answers its own
+    /// type id alone, never the line a Keep upgrades from (the gate's first
+    /// run: the lineage parted the Mongol pair on 2394 at a Keep).
     /// The range is compared with a `vector_dist` of the **tile** deltas
     /// (`0065d46b`–`0065d4c8`), so inside a two-cell circle it never binds.
     /// A building stands in the chain of its own position's cell. Only
     /// whether one is found is read here, so the chain order does not
     /// matter.
-    pub(crate) fn tower_line_near(&self, cell: Cell) -> bool {
+    pub(crate) fn tower_near(&self, cell: Cell) -> bool {
         let circle = circle();
         // `(0x600 + 0x2ff) / 0x300`, ring 2.
         let n = circle.radius[0x600_usize.div_ceil(0x300)];
         let types = &self.tables.build_types;
         self.buildings.iter().any(|b| {
-            b.alive
-                && b.active
-                && b.ty
-                    .is_some_and(|t| crate::cities::build::is_tower(types, t))
-                && {
-                    let c = b.pos.cell();
-                    let (dx, dy) = (c.x - cell.x, c.y - cell.y);
-                    (0..n).any(|k| circle.x[k] == dx && circle.y[k] == dy)
-                }
+            b.alive && b.active && b.ty.is_some_and(|t| types[t].ident == Ident::Tower) && {
+                let c = b.pos.cell();
+                let (dx, dy) = (c.x - cell.x, c.y - cell.y);
+                (0..n).any(|k| circle.x[k] == dx && circle.y[k] == dy)
+            }
         })
     }
 
@@ -770,7 +771,7 @@ impl Sim {
                     }
                 }
                 if !is_fort {
-                    if tower && self.tower_line_near(cell) {
+                    if tower && self.tower_near(cell) {
                         score /= 8;
                     }
                 } else {
