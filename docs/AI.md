@@ -11388,7 +11388,8 @@ the booking did not name.
   reads 1 against 2 on run357's blocks 5772..5774 and 2 against 3 on
   run414's 5976. `create_units` and `Build::process` both read it. The same
   shape is in `peasants` (5704) and `scholars` (5682). Parked.
-- **`do_trade`'s AI tail on no partner** (`go_to_city`), and
+- ~~**`do_trade`'s AI tail on no partner** (`go_to_city`)~~ built by item 5002
+  (`docs/RECGAME.md` §19.6, run1969), and
   **`add_trade_order`'s transport tail**: unreached by any capture.
 - **The fog reveal above.**
 

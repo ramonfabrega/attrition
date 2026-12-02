@@ -44222,6 +44222,25 @@ is the parted state itself, so the question is which bytes. `df -g ~` read 35 GB
 `docs/RECGAME.md` §19.6's value diff.
 
 
+## run1969 — parity held out, tenth battery, row 96's file to 5,600 with units' and groups' ranges (2026-12-02, item 5002, `att-5002`)
+
+`docs/RECGAME.md` §19.6. **What the disk could not answer**: run1954 holds sums only, and the solve on 5344
+(`gates/solve-row96-units.txt`, units and groups jointly) fits no one or two bytes and names no record. The take:
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh
+~/ron-golden/run1969 --recording ~/ron-golden/recordings/item4951-row096-24000.rcx --end-frame 5600 --cover cover=1
+--log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0x21
+--timeout 3600 --stall-seconds 120` (units and groups alone, so the raw peak stays far under the runner's floor),
+waited on with `waitrun.sh` in the background. `df -g ~` read 40 GB free before it and 38 after.
+- **The run**: pool lane 1, launched 17:43:27 −05:00, exited 17:56:12: **764.7 s**, exit 0, `success`, no page
+  fault, no relaunch, `last_frame` 5600, seed 12345, map 14. The recording is run1954's (`a817187a…`).
+- **The record**: `~/ron-golden/run1969/map-14/rontrace.ranges`, 1,397,518,864 bytes; `rontrace.log`, 183,553,760
+  bytes, SHA-256 `f939c25e7fe8cc1f6268ab689ff2187e1e273cf15b23cf5302d05b566ce056e4`.
+- **Printed** (`print_ranges … run1969/map-14 5343 5344`, `~/ron-data/lab-experiments/2026-12-02-item-5002/`): 24
+  ranges differ, all on 5344, all who=1's Caravan `1/87` (TI 59) and group record 66.
+- Filed with `filerun.py run1969 heldout10-row096-ranges-5600`.
+
+**What it holds**: `docs/RECGAME.md` §19.6's value diff on 5344. Built, `print_ranges … 5343 5600` reads 0 ranges.
+
 ## run1965 — parity held out, tenth battery, row 136's file to 22,566, a dead packet at logger frame 22560 (2026-12-02, item 4994, `att-4994`)
 
 `docs/RECGAME.md` §19.7 (the leaf is `docs/journal/2026-12-02-item-4994.md`). **What the disk could not answer**:
