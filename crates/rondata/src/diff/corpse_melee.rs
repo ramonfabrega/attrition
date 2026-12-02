@@ -397,7 +397,9 @@ fn corpse_melee_s_death_pool_stops_at_a_hundred_on_both_sides() {
     // Item 3971: theirs holds 100 on 1001..1251 and 1351 (99 on 1301);
     // ours on 1001..1101, then 99 — the two games parted on 744, and the
     // kills past it are not the same kills. Item 3975, the draws whole to
-    // the end: ours on 1001..1251 too; 1351 only theirs', not read.
+    // the end: ours on 1001..1251 too; 1351 only theirs', not read. Item 4972 (a lethal
+    // turn's crew clears its disc at the laid point): ours 951, 1051..1151 and 1251, past
+    // the word, a census.
     pin_eq!(
         full(|r| r.2),
         vec![1001, 1051, 1101, 1151, 1201, 1251, 1351],
@@ -405,7 +407,7 @@ fn corpse_melee_s_death_pool_stops_at_a_hundred_on_both_sides() {
     );
     pin_eq!(
         full(|r| r.1),
-        vec![1001, 1051, 1101, 1151, 1201, 1251],
+        vec![951, 1051, 1101, 1151, 1251],
         "ours' full blocks"
     );
 }

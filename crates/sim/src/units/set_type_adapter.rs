@@ -320,9 +320,18 @@ impl Sim {
     /// that dies, by `close_unit` (`Unit::close`'s two loops, item 3787,
     /// `docs/COLLISION.md` §2).
     pub(crate) fn coll_kill_guy(&mut self, u: usize, i: usize) {
-        use crate::movement::collide::{UCELLS_PER_CELL, ucell};
         let body = self.units[u].movement.body.pos;
-        let c = ucell(self.units[u].guys[i].follow.map_or(body, |f| f.body.pos));
+        let at = self.units[u].guys[i].follow.map_or(body, |f| f.body.pos);
+        self.coll_kill_at(u, at);
+    }
+
+    /// `Objects::kill_guy`'s clear about a figure standing at `at`: the
+    /// figure's own `x`/`y` when `kill_guy` reads them, which for a crew
+    /// figure a lethal turn re-laid is the laid point (item 4972,
+    /// `docs/RECGAME.md` §17.4).
+    pub(crate) fn coll_kill_at(&mut self, u: usize, at: crate::world::Pos) {
+        use crate::movement::collide::{UCELLS_PER_CELL, ucell};
+        let c = ucell(at);
         let n = UCELLS_PER_CELL;
         let cell = crate::world::Cell::new(c.x.div_euclid(n), c.y.div_euclid(n));
         let region = self.world.region_of(cell);

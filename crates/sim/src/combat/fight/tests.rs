@@ -1373,6 +1373,43 @@ fn a_fire_ship_or_a_submarine_takes_only_a_ship() {
     assert_eq!(takes(&sim, askers[2]), [true, true, true], "the frigate");
 }
 
+/// **A submarine is no land asker's target** (item 4976,
+/// `valid_target_const@006472c0`'s `647450`–`647488`, `docs/RECGAME.md`
+/// §18.3): a sea unit whose type carries `0x100000` is refused to an asker
+/// whose own type's domain is land, a building as a unit; a sea asker takes
+/// it, and a land asker still takes a ship without the flag. Row 86's
+/// Stockade `1/2044` passes over the Submarine `2/144` on run1958's 4964.
+#[test]
+fn a_submarine_is_no_land_asker_s_target() {
+    let (mut sim, land) = at_war();
+    let sea_type = |sim: &mut Sim, flags: u32| {
+        let mut t = sim.tables.unit_types[land].clone();
+        t.combat.domain = Domain::Sea;
+        t.cols.unit_flags = flags;
+        sim.add_unit_type(t)
+    };
+    let submarine = sea_type(&mut sim, 0x10_0000);
+    let frigate = sea_type(&mut sim, 0);
+    let at = |x| Pos::new(0x1000 + x, 0x1000);
+    let stockade = sim.add_building(1, at(0), 1);
+    sim.buildings[stockade].combat = Some(Profile {
+        domain: Domain::Land,
+        attack: 10,
+        ..Profile::default()
+    });
+    let askers = [
+        Obj::Building(stockade),
+        Obj::Unit(put(&mut sim, 1, land, at(0x20))),
+        Obj::Unit(put(&mut sim, 1, frigate, at(0x40))),
+    ];
+    let sub = Obj::Unit(put(&mut sim, 0, submarine, at(0x100)));
+    let ship = Obj::Unit(put(&mut sim, 0, frigate, at(0x120)));
+    let takes = |sim: &Sim, a: Obj| [sub, ship].map(|t| sim.valid_target_const(a, t));
+    assert_eq!(takes(&sim, askers[0]), [false, true], "the stockade");
+    assert_eq!(takes(&sim, askers[1]), [false, true], "the citizen");
+    assert_eq!(takes(&sim, askers[2]), [true, true], "the frigate");
+}
+
 /// **A standing building is a target whatever its hit points** (item 4833,
 /// `docs/COMBAT.md` §94): `valid_target_const@006472c0` reads the slot's
 /// `flags & 1` and none. Row 93's Howitzer `2/78` fires on at who=1's site
@@ -8931,6 +8968,87 @@ fn a_land_unit_struck_by_a_ship_it_cannot_reach_steps_away_from_it() {
         "a land attacker is attacked"
     );
     let _ = foe;
+}
+
+/// **A lethal turn's crew clears its disc where the turn laid it** (item
+/// 4972, `docs/RECGAME.md` §17.4). `Object::take_damage@00652020`'s turn
+/// arm runs before `Unit::close@0060ee50`, and `Guy::set_new_location`
+/// writes each crew figure's `x`/`y` (`+0xc`/`+0x10`) on the turned offset
+/// without a `CollCheck::move_unit` (a crew figure, `guy_num >=
+/// squad_size`, owns no bits). `Objects::kill_guy@00659410` then clears
+/// `radius[coll_size]` about that figure's *new* cell. Row 98's Heavy
+/// Machine Gun `1/152` on 9730: its crew stood at unit cell (5, 5) of world
+/// cell 2066 and its record lies at (4, 3); the Infantry `1/94` beside it,
+/// stepped to (5, 5) the same frame, kept rows 5 and 6 of its disc in the
+/// original, where the clear about the seat took the whole of it here.
+#[test]
+fn a_lethal_turn_s_crew_clears_its_disc_on_the_turned_offset() {
+    use crate::movement::collide::ucell;
+    let (mut sim, ty) = at_war();
+    sim.tables.unit_types[ty].combat.obj_masks |= mask::FOOT;
+    sim.tables.unit_types[ty].combat.block_radius = 48;
+    let lead = Pos::new(3192, 31800);
+    let u = put(&mut sim, 0, ty, lead);
+    sim.units[u].movement.body.pos = lead;
+    sim.units[u].movement.facing = crate::movement::Angle::INITIAL;
+    sim.roster.art.tracks.insert(9101, (119, 97));
+    for piece in [9100, 9101] {
+        sim.units[u]
+            .guys
+            .push(crate::units::anim::Guy::fresh(piece));
+    }
+    sim.seat_guys(u);
+    let seat = ucell(sim.units[u].guys[1].follow.expect("crew").body.pos);
+    let bound = Pos::new(60 * UNITS_PER_CELL, 60 * UNITS_PER_CELL);
+    let blow = Angle(0x7f1a_0000);
+    let turned = Angle(blow.0.wrapping_add(i32::MIN));
+    let laid = ucell(crate::movement::follower_des(
+        lead,
+        turned,
+        (119, 97),
+        bound,
+    ));
+    let g0 = ucell(lead);
+    let near = |a: Pos, b: Pos| (a.x - b.x).abs() <= 1 && (a.y - b.y).abs() <= 1;
+    // A neighbour's bits over both discs: the seat's and the laid point's.
+    let mut kept = Vec::new();
+    for c in [seat, laid] {
+        for dy in -1..=1 {
+            for dx in -1..=1 {
+                let p = Pos::new(c.x + dx, c.y + dy);
+                sim.movement.coll.set(p.x, p.y, true);
+                if !near(p, laid) && !near(p, g0) {
+                    kept.push(p);
+                }
+            }
+        }
+    }
+    assert!(
+        !kept.is_empty(),
+        "the seat's disc reaches past the two cleared"
+    );
+    sim.units[u].health = 0;
+    sim.close_unit(u, 3, 9729, Some(CasualtyPose::Hit(HitSource::Direct, blow)));
+    let d = sim.combat.deaths.last().expect("a record");
+    assert_eq!(
+        ucell(d.figures.place[1].pos),
+        laid,
+        "the record lies on the laid point"
+    );
+    for dy in -1..=1 {
+        for dx in -1..=1 {
+            assert!(
+                !sim.movement.coll.get(laid.x + dx, laid.y + dy),
+                "the laid point's disc is cleared at ({dx}, {dy})"
+            );
+        }
+    }
+    for p in kept {
+        assert!(
+            sim.movement.coll.get(p.x, p.y),
+            "the seat's cell {p:?} is a neighbour's still"
+        );
+    }
 }
 
 /// **A lethal turn re-lays the crew about guy 0** (item 4935,

@@ -17706,7 +17706,9 @@ pub(crate) mod tests {
     /// the tenth's first two: (5, 9) -> (5, 10) with row 16 (first age,
     /// parted on 12001) and (0, 7) -> (1, 8) with row 36 (age 1, whole to
     /// the original's end 6,643), the first later-age start whole as found.
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(5, 10), (1, 8)];
+    /// Item 4971: (1, 8) -> (1, 9) with row 56 (age 2, parted on 4368),
+    /// (1, 9) -> (1, 10) with row 76 (age 3, parted on 3971).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(5, 10), (1, 10)];
 
     #[test]
     fn as_found_reads_by_start_age() {
@@ -23585,10 +23587,15 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
         // who=2's research 555 picks `2/2051` on 9357 on both sides and `queue_up` redirects it
         // to the first library, theirs `2/2029` (our slot 157), not `2/2051` (slot 105); builds
         // 9358 -> 9768, agreeing 9,358 -> 9,768; first 9358 -> 9730 (world, standing).
+        // Item 4972 (a lethal turn's crew clears its disc on the turned offset, `coll_kill_at`):
+        // who=1's Heavy Machine Gun `1/152` dies on 9730 and its crew, laid at unit cell (4, 3)
+        // of world cell 2066, clears there, not about its seat (5, 5); world record 2066's body
+        // bytes 8, 10 and 12 `0x60`, not 0; world 9730 -> 9772, agreeing 9,771 -> 9,774; first
+        // 9730 -> 9763 (units, standing).
         moved: Some(Score {
             states: 12001,
             agreed: [
-                9763, 9768, 12001, 9855, 9773, 9807, 9764, 9775, 9825, 10344, 9984, 9771,
+                9763, 9768, 12001, 9855, 9773, 9807, 9764, 9775, 9825, 10344, 9984, 9774,
             ],
             first: &[
                 ("units", (9763, Some(3577814319), 779296046)),
@@ -23601,7 +23608,7 @@ pub(crate) const SCORES_EIGHTH: [Option<FirstScore>; 8] = [
                 ("cities", (9795, Some(3540081017), 1910462787)),
                 ("items", (9872, Some(3528795412), 3551864088)),
                 ("goods", (9971, Some(897684864), 874616188)),
-                ("world", (9730, Some(712655755), 3912516779)),
+                ("world", (9772, Some(2094299290), 3653007196)),
             ],
             over: None,
         }),
@@ -24173,25 +24180,27 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         // 1803 -> 3685.
         // Item 4969: `Form::categorize` sizes a land member ordered onto water as its barge
         // (army 3's groups 66, 72 and 80 on 3685); first parting 3685 -> 4965 (builds).
+        // Item 4976: a submarine is no land asker's target (`valid_target`, `647450`-`647488`):
+        // the Stockade `1/2044` keeps `near_o` 14 over the Submarine `2/144` on 4964; first
+        // parting 4965 -> 5467 (units), items whole; ours ends the game on 11159.
         moved: Some(Score {
             states: 11173,
             agreed: [
-                4971, 4965, 11173, 4984, 4986, 4985, 4972, 4983, 5113, 11172, 5316, 4985,
+                5467, 5491, 11173, 5479, 5488, 5473, 5468, 5478, 5502, 11173, 5707, 5471,
             ],
             first: &[
-                ("units", (4971, Some(1538326541), 1990852808)),
-                ("builds", (4965, Some(2845399544), 4041365878)),
-                ("ammo", (4978, Some(552103726), 1254912017)),
-                ("deaths", (4986, Some(228826979), 3355217712)),
-                ("groups", (4985, Some(770619748), 929610105)),
-                ("guys", (4972, Some(204118905), 3902578416)),
-                ("leaders", (4983, Some(128635494), 2074270128)),
-                ("cities", (5051, Some(1231968531), 3859044344)),
-                ("items", (5246, Some(1), 935003186)),
-                ("goods", (5209, Some(2616455822), 2469393036)),
-                ("world", (4985, Some(87689442), 139200738)),
+                ("units", (5467, Some(1617491672), 1736438412)),
+                ("builds", (5485, Some(932932668), 1252158524)),
+                ("ammo", (5470, Some(3136957857), 3578539364)),
+                ("deaths", (5488, Some(2765522476), 4089614978)),
+                ("groups", (5471, Some(2849466033), 2896062147)),
+                ("guys", (5468, Some(4162362534), 3137182324)),
+                ("leaders", (5473, Some(2534133033), 3660303659)),
+                ("cities", (5502, Some(2233621648), 2675334308)),
+                ("goods", (5630, Some(4239913648), 257356468)),
+                ("world", (5471, Some(2762893472), 2161010848)),
             ],
-            over: None,
+            over: Some(11159),
         }),
     }),
     // run1941
@@ -24655,8 +24664,42 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
         },
         moved: None,
     }),
-    None,
-    None,
+    // run1952
+    // row 56, as found 2026-12-02: 9 lines whole; units 5,321 of 6,876, first 4679; ammo 6,603 of
+    // 6,876, first 4368; leaders 6,246 of 6,876, first 4679; first parting 4368, to the original's
+    // end 6,875. Starts and ends in age 2.
+    Some(FirstScore {
+        last: Some(6875),
+        found: Score {
+            states: 6876,
+            agreed: [
+                5321, 6876, 6876, 6603, 6876, 6876, 6876, 6246, 6876, 6876, 6876, 6876,
+            ],
+            first: &[
+                ("units", (4679, Some(2573493384), 208168023)),
+                ("ammo", (4368, Some(2792772628), 859002382)),
+                ("leaders", (4679, Some(1108845937), 4282688879)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1953
+    // row 76, as found 2026-12-02: 11 lines whole; leaders 4,339 of 4,340, first 3971; first
+    // parting 3971, to the original's end 4,339. Starts and ends in age 3; leaders part on 3971
+    // alone and agree again from 3972.
+    Some(FirstScore {
+        last: Some(4339),
+        found: Score {
+            states: 4340,
+            agreed: [
+                4340, 4340, 4340, 4340, 4340, 4340, 4340, 4339, 4340, 4340, 4340, 4340,
+            ],
+            first: &[("leaders", (3971, Some(4025481983), 3435199232))],
+            over: None,
+        },
+        moved: None,
+    }),
     None,
     None,
     None,
@@ -24665,9 +24708,12 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
 
 /// The tenth battery's line: games whole of the eight, and games taken.
 /// Row 16, played alone first, parted on 12001 (whole to 12,000); row 36
-/// whole to the original's end 6,643.
+/// whole to the original's end 6,643. Item 4971: row 56 (run1952) parts on
+/// 4368, ammo first, to the original's end 6,875: (1, 2) -> (1, 3); row 76
+/// (run1953) parts on 3971, leaders on that state alone, to the original's
+/// end 4,339: (1, 3) -> (1, 4).
 #[cfg(test)]
-pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (1, 2);
+pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (1, 4);
 
 /// The tenth battery (item 4951; DECISIONS 169 §4): the ninth's recipe on
 /// rows 16, 36, …, 156, to 24,000 frames, nothing else changed.
