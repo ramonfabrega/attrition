@@ -23857,12 +23857,13 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         // Item 4965: `do_follow` swaps onto the host a leader rides (run1949, `0/0` follows
         // `1/0` through the Freighter `1/150` on 2763); first parting 2763 -> 3000, units
         // alone, 11 of 12 lines whole to the original's end.
+        // Item 4967: a caravan leg's region test is `get_tregion`'s, the coastal arm
+        // included (run1949, `2/24`'s top node `path.flags` 0 -> 4 on 3000); units agreeing
+        // 3,884 -> 3,885: the row is whole, 3,885 of 3,885 states to the original's end.
         moved: Some(Score {
             states: 3885,
-            agreed: [
-                3884, 3885, 3885, 3885, 3885, 3885, 3885, 3885, 3885, 3885, 3885, 3885,
-            ],
-            first: &[("units", (3000, Some(4281430021), 1250455561))],
+            agreed: [3885; 12],
+            first: &[],
             over: None,
         }),
     }),

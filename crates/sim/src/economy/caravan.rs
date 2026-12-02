@@ -624,9 +624,13 @@ impl Sim {
         // The next waypoint in another region is a **transport** waypoint:
         // the same `path_flag::BOARDS_TRANSPORT` the tile grid writes, popped and
         // pushed back rather than edited in place (`docs/PATHFINDER.md` §7).
+        // Both reads are `WorldData::get_tregion@006b52e0`
+        // (`do_trade@005ed270:546`–`547`), whose coastal arm answers a
+        // `0x100` cell's `region2` on an ocean tile (item 4967: row 26's
+        // `2/24` on 3000, the next node a shore cell's water).
         if let Some(top) = self.units[u].path.last().copied() {
-            let mine = self.world.tregion(here.tile());
-            if self.world.tregion(top.to.tile()) != mine {
+            let mine = self.world.tregion_alt(here.tile());
+            if self.world.tregion_alt(top.to.tile()) != mine {
                 self.units[u].path.pop();
                 self.units[u].path.push(PathData {
                     flags: top.flags | path_flag::BOARDS_TRANSPORT,
