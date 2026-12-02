@@ -551,7 +551,7 @@ Three are already carried as seams here or at the code site: §3's
 ~~§4 row 1's Dutch auto-attack arm~~ (built, item 3329: see §7). Three were not, and are **stated,
 unimplemented, unreached**:
 
-- **§2.2's `g.ever_seen & (1 << who)`** is substituted in `crate::merchant`
+- ~~**§2.2's `g.ever_seen & (1 << who)`** is substituted in `crate::merchant`
   by a fog read (`was_really_seen_fog`) that is masked with `ally_mask | (1
   << who)` and answers true outright for `who >= 8`, `reveal_map == 3` and
   an off-grid cell. A rare an ally saw and this leader never did passes
@@ -560,7 +560,9 @@ unimplemented, unreached**:
   `compute_reg_territory`'s goods scan and `World::reveal_fog@006b3d30:87`–`88`
   right after `new_rare`, both set it (`Sim::mark_good_seen`; item 3332,
   `docs/AI.md` §269) — a good met through its footprint is seen though its
-  own half-cell is not.
+  own half-cell is not.~~ Retired by item 4996 (`docs/RECGAME.md` §19.5):
+  the merchant reads the byte alone. Row 156 of the tenth battery is the
+  capture that reaches it: an ally's two finds, refused there and taken here.
 - **§4 row 2's human rare-collector arm** — `is_rare_collector` and
   `leader_flags & 4` and packed, `do_gather` then a ring-4
   `unpack_merchant` — is absent. `Sim::unpack_merchant` has exactly one
@@ -591,6 +593,10 @@ corpus, where no capture has an ally.
 
 ## 7. What is not established
 
+- **An ally's find, once the census's step 9 runs** (item 4996): the
+  merchant reads `ever_seen` alone, and `Leader::plan_strategy`'s step 9,
+  the one writer that can set this leader's bit on a good an ally found,
+  is not modelled (`docs/RECGAME.md` §19.5).
 - **Where an unpacked merchant finally stands, to the unit-cell**
   (2026-09-06, item 241). run85's 81 blocks put East Indies' `1/19` on
   `(32256, 36864)` — the tile corner, `192 × (168, 192)`, the spot §3's
