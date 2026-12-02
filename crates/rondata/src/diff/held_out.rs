@@ -23852,25 +23852,27 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         // 1684 -> 2080, so the first parting is 1803's; items agreeing 3,822 -> 3,681.
         // Item 4949: a player's attack on a garrisoned unit is issued (`group_action_attack`
         // asks the unit's liveness, not `on_map`); first parting 1803 -> 2449.
+        // Item 4962: the sixteen-frame review routes a FOLLOW to `check_target_path`'s
+        // `0xb` arm (run1949, `0/0`'s leg re-taken on 2448); first parting 2449 -> 2763.
         moved: Some(Score {
             states: 3885,
             agreed: [
-                2449, 2586, 3885, 3569, 2620, 2574, 2449, 2574, 2775, 3852, 2530, 2449,
+                2763, 2783, 3885, 3613, 3102, 2782, 2763, 2782, 2783, 3671, 3780, 2763,
             ],
             first: &[
-                ("units", (2449, Some(2918795078), 2008761005)),
-                ("builds", (2586, Some(2455682740), 1409134188)),
-                ("ammo", (2608, Some(2348003075), 1)),
-                ("deaths", (2620, Some(3104709153), 1920142609)),
-                ("groups", (2574, Some(690146091), 1190906690)),
-                ("guys", (2449, Some(3439759296), 3704590444)),
-                ("leaders", (2574, Some(2930722849), 1672955939)),
-                ("cities", (2620, Some(3280624320), 2880854716)),
+                ("units", (2763, Some(22441228), 1864272386)),
+                ("builds", (2783, Some(3593415747), 1728269920)),
+                ("ammo", (3023, Some(2904094588), 2730750979)),
+                ("deaths", (3102, Some(350100609), 218373230)),
+                ("groups", (2782, Some(3201570387), 544675410)),
+                ("guys", (2763, Some(1231960991), 178666472)),
+                ("leaders", (2782, Some(1867529239), 4246748258)),
+                ("cities", (2783, Some(1825399988), 1662149809)),
                 ("items", (3285, Some(955450524), 958334110)),
-                ("goods", (2530, Some(440988319), 377549470)),
-                ("world", (2449, Some(4223987789), 3004100592)),
+                ("goods", (3780, Some(3862295210), 3960337070)),
+                ("world", (2763, Some(769131348), 638649262)),
             ],
-            over: Some(3873),
+            over: Some(3877),
         }),
     }),
     // run1938

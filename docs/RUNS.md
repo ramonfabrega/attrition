@@ -43794,6 +43794,32 @@ filing.
 
 **What it holds**: no test reads it yet; item 4949 opens on it.
 
+## run1949 — parity held out, ninth battery, row 26's file with every parted line's ranges, to the original's end 3,884 (2026-12-01, item 4962, `att-4962`)
+
+`docs/RECGAME.md` §18.3; run number from `commander`. **What the disk could not answer**: run1937 holds sums only.
+`adler_solve.py` on 2449 fits nothing on units (Δa 64344, Δb 51635, no one- or two-byte fit, no drop or revert, no
+joint with guys). It finds two one-byte world fits, on a line 416 bytes shorter than its state before, and one guys
+fit (record 46, `guy[153]` 8 → 180) with no joint placement. The take is run1945's line on row 26's file:
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1949
+--recording ~/ron-golden/recordings/item4923-row026-12000.rcx --end-frame 12000 --allow-early-end --cover cover=1
+--log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xffbu
+--timeout 3600 --stall-seconds 120`, waited on with `waitrun.sh` in the background. `df -g ~` read 52 GB free before
+and 42 after filing.
+- **The run**: pool lane 2, launched 18:13:01 −05:00, exited 18:21:39, exit 0, `success`, no page fault, no
+  relaunch. 3,885 frames, `last_frame` 3884, ended early by the original as run1937 was, map 18, seed 12345 observed,
+  tribes 4, 12 and 21; the recording is run1937's (`f58d1ab2…`).
+- **The record**: `~/ron-golden/run1949/map-18/rontrace.ranges`, 4,426,958,924 bytes in 5 pieces, SHA-256
+  `9cabd707bda2013afa423f4776e71f703d5c299e1df269c21be5ee038360071b`, 4.12 GiB on disk before filing and 0.44
+  after; `rontrace.log`, 406,962,400 bytes, SHA-256 `a602a0ebdba8845751a66acedcd984fce48d3fcadabcec8b1df53f13718eb71a`.
+- **Scored** (`score_recording`, on `02fb9dabf`'s rules): first differing state 2449 (units, guys, world), as
+  run1937's sums.
+- **Printed** (`print_ranges … 2447 2449`): 18 ranges differ, all on 2449 and all `0/0`'s (unit slot 28, type 77,
+  Elite Special Forces), plus two world blocks. Theirs stands at (8522, 16851) on a fresh follow leg to
+  (10776, 7320), facing 1567686656; ours walks the 2402 leg to (9336, 7608) from (8532, 16811).
+- Filed with `filerun.py run1949 heldout9-row026-ranges-12000` (linked). Coverage was not re-armed per frame
+  (window −1..−2), so `report.py coverage` holds first entries only.
+
+**What it holds**: item 4962 read 2449 off it; row 26's next word, 2763, is inside it.
 ## run1946 — parity held out, ninth battery, row 66's file with every line's ranges, to the original's end 5,081 (2026-12-01, item 4958, `att-4958`)
 
 `docs/RECGAME.md` §18.1; DECISIONS 167 §6, 169 §5. **What the disk could not answer**: run1939 holds sums only,

@@ -823,10 +823,11 @@ impl Sim {
             Body::Guard(_) if self.units[u].phase(frame).rem_euclid(64) == 0 => {
                 self.repath(u);
             }
-            // The attack, the garrison and the cast arms are one function in
-            // the original, `Unit::check_target_path@005e22d0`, whose arm is
-            // picked by the action's type ([`check_target_path_steps`]).
-            Body::Attack(_) | Body::Garrison { .. } | Body::Cast(_) => {
+            // The attack, the follow, the garrison and the cast arms are one
+            // function in the original, `Unit::check_target_path@005e22d0`,
+            // whose arm is picked by the action's type
+            // ([`check_target_path_steps`]); the follow's is item 4962's.
+            Body::Attack(_) | Body::Follow(_) | Body::Garrison { .. } | Body::Cast(_) => {
                 self.check_target_path(u);
             }
             _ => {}
@@ -888,10 +889,11 @@ impl Sim {
 
     /// `Unit::check_target_path@005e22d0` (item 3304): [`check_target_path_steps`]
     /// over [`CheckTargetView`] (`SimCheckTarget`), for the action order the
-    /// sixteen-frame review found. The three action types this crate routes
+    /// sixteen-frame review found. The four action types this crate routes
     /// here are the ones its orders carry: an `ATTACK` (10) on the unit's
-    /// combat target, a `CAST` (`0xe`) on the spell's target object and a
-    /// `GARRISON` (`0x1a`) on its building.
+    /// combat target, a `FOLLOW` (`0xb`) on its leader (item 4962), a
+    /// `CAST` (`0xe`) on the spell's target object and a `GARRISON`
+    /// (`0x1a`) on its building.
     ///
     /// Returns what the original returns: whether the review changed the
     /// order list (the only caller ignores it).
@@ -923,6 +925,7 @@ impl Sim {
                 0,
             ),
             Body::Attack(_) => (10, self.units[u].combat.target, 0),
+            Body::Follow(f) => (0xb, Some(Obj::Unit(f.target)), 0),
             Body::Cast(c) => (0xe, c.target, c.spell),
             Body::Garrison { building, .. } => (0x1a, Some(Obj::Building(building)), 0),
             _ => return false,
