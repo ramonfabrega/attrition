@@ -61,6 +61,7 @@ fn a_good(s: &mut Sim, c: Cell) -> usize {
         alive: true,
     });
     s.ai.ai[1].new_rares.push(gi);
+    s.mark_good_seen(gi, 1);
     gi
 }
 
@@ -516,6 +517,33 @@ fn eleven_positions_outweigh_the_own_region_bonus() {
         "and the winner is the one appended"
     );
     assert_ne!(mine, head, "the two are different goods");
+}
+
+/// **`ever_seen & (1 << who)` is the good's own byte, and an ally's
+/// sighting leaves this leader's bit clear** (item 4996, `docs/RECGAME.md`
+/// §19.5). `Leader::new_rare` lists a good an ally found on this leader
+/// too, but `reveal_fog` and `compute_reg_territory` set the finder's bit
+/// alone, so the merchant refuses the good until its own leader's bit is
+/// set — whatever the fog says. Row 156's who=1 holds `[16, 20, 15]`, the
+/// first two found by its ally, and walks to 15 on 1375. The head here has
+/// no bit and stands on a cell the fixture's fog answers seen for.
+#[test]
+fn a_good_only_an_ally_has_seen_is_refused() {
+    let (mut s, u) = merchant_sim();
+    let allys = a_good(&mut s, Cell::new(5, 20));
+    s.territory.good_seen_bits[allys] = 1 << 0;
+    assert!(
+        s.good_ever_seen(s.world.goods()[allys].pos, 1),
+        "the fog answers seen: only the byte can refuse it"
+    );
+    let mine = a_good(&mut s, Cell::new(6, 20));
+    assert!(s.think_merchant(u), "it found one");
+    assert_eq!(
+        walking_to(&s, u),
+        Some(mine),
+        "200 for the ally's good is never scored: 190 for the one it saw"
+    );
+    assert_eq!(s.ai.ai[1].new_rares, vec![allys, mine]);
 }
 
 /// §2.2's first search: a sibling of my exact type standing within a
