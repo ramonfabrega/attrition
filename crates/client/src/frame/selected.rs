@@ -77,6 +77,10 @@ pub struct Panel {
     /// console's lone-city Market with no Caravan ([`CARAVAN_NOTE`]);
     /// item 4977 its other arms, on the panel's clock.
     pub note: Option<Note>,
+    /// Item 4986: `update_progress@00824d20`'s line and bar
+    /// ([`Progress`]), drawn by `draw_progress@00823080` where
+    /// `progress_rect` is not empty.
+    pub progress: Option<Progress>,
 }
 
 /// **One member of a group's panel** (item 4908): its button's picture and
@@ -262,6 +266,16 @@ pub struct SelectedLayout {
     /// `on_redraw@00826420` hands `draw_text` with no progress bar:
     /// (139, 125) to the window's right less 5, 33 high.
     pub text: Span,
+    /// Item 4986: the opened window's progress rectangles,
+    /// `progress_bar_text` (`int_str_array +0x16148`, (139, 26), 153 × 9)
+    /// where `draw_progress@00823080` writes the line, and `progress_bar`
+    /// (`+0x16170`, (139, 79), 135 × 9), the `progress_rect`
+    /// `setup_progress_bar_and_button@00825c60` lays; and the bar's two
+    /// textures off `TEX_COMMON`, `progress_bar0` and `progress_bar1`
+    /// (`+0x16260`, `+0x16274`).
+    pub progress_text: Span,
+    pub progress_bar: Span,
+    pub progress_tex: [Crop; 2],
 }
 
 /// **`draw_build_text@0081f0c0`'s face** (item 4975): `FontFamily::get(
@@ -290,6 +304,74 @@ pub const CARAVANS_NOTE: &str = "Build Caravans to gain Wealth.";
 /// `String::parse` putting the next age's name (`TechTypeData::say_name`,
 /// an age's own `NAME`) for `$AGENAME0`.
 pub const AGE_NOTE: &str = "Advance to $AGENAME0 available.";
+
+/// **The progress line's face** (item 4986): `draw_progress@00823080`
+/// asks `FontFamily::get(fonts, 12, 0)`, the integer overload, `arial.ttf`
+/// at 12 as [`super::left::PANEL_FACES`]' plain entry is at 10; Arial's
+/// ascent and descent round to 11 and 3 at 12 pixels an em. Under
+/// `small_progress_text` it asks 10, that plain entry.
+pub const PROGRESS_FACE: (&str, i32, i32, i32) = ("arial.ttf", 12, 11, 14);
+/// **The line's ink** (item 4986): the listing at `0x8230fd..0x823168`
+/// stores `0xffcfcfcf` in the buffer's `text_color[0]` (`+0x1e4`, the
+/// buffer at `+0x154`), black in `text_shadow[0]` (`+0x220`), and −1 in
+/// both `shadow_x_off[0]` and `shadow_y_off[0]` (`+0x25c`, `+0x261`): the
+/// shadow one pixel left of and above the glyph.
+pub const PROGRESS_INK: [u8; 3] = [0xcf; 3];
+pub const PROGRESS_SHADOW: (i32, i32) = (-1, -1);
+/// `loc_str_array +0xa154`: `update_progress@00824d20`'s line for an
+/// unfinished building, `String::parse` putting its name (`+0x10c`) for
+/// `$BUILDINGNAME0`.
+pub const CONSTRUCTING: &str = "Constructing $BUILDINGNAME0";
+
+/// **What `update_progress@00824d20` hands the panel** (item 4986): the
+/// `progress_string` `setup_progress_bar_and_button@00825c60` makes of
+/// `msg` (`msg + " " + percent + "%"`, `+0xa118` and `+0xa140`), and the
+/// figure `progress_percent` as `done` over `of`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Progress {
+    pub line: String,
+    pub done: i64,
+    pub of: i64,
+}
+
+impl Progress {
+    /// `msg`'s progress string at `done` of `of`.
+    pub fn new(msg: &str, done: i64, of: i64) -> Progress {
+        let mut p = Progress {
+            line: String::new(),
+            done,
+            of: of.max(1),
+        };
+        p.line = format!("{msg} {}%", p.percent());
+        p
+    }
+
+    /// `(int)(progress_percent * 100.0)`.
+    pub fn percent(&self) -> i64 {
+        self.done * 100 / self.of
+    }
+
+    /// `draw_progress`' filled width of a `w`-wide bar: `(int)((float)w *
+    /// progress_percent)`, held to the bar.
+    pub fn filled(&self, w: i32) -> i32 {
+        let f = i64::from(w) * self.done / self.of;
+        i32::try_from(f.clamp(0, i64::from(w.max(0)))).unwrap_or(0)
+    }
+}
+
+/// **`draw_progress@00823080`'s line** in `rect` (`progress_bar_text`,
+/// item 4986): `write_multi_font_raw_l` at the rectangle's left and its
+/// bottom less `text_line_height` (the font's `+0x24`; taken as the
+/// face's height), in [`PROGRESS_INK`] over [`PROGRESS_SHADOW`].
+pub fn write_progress(
+    win: &mut crate::selection::Texels,
+    face: &crate::selection::PlateFace,
+    rect: Span,
+    line: &str,
+) {
+    let at = (rect.0, rect.3 - face.height());
+    super::left::write_l_ink(win, face, at, line, PROGRESS_INK, Some(PROGRESS_SHADOW));
+}
 
 /// **One of `draw_build_text`'s notes** (items 4975, 4977): its line, and
 /// whether the arm raises the rectangle's top to fit it (`wrap_height`
@@ -487,7 +569,52 @@ impl SelectedLayout {
                 (span, crop)
             },
             text: rect_named(&sel, "text", parent)?,
+            progress_text: rect_named(&sel, "progress_bar_text", parent)?,
+            progress_bar: rect_named(&sel, "progress_bar", parent)?,
+            progress_tex: [
+                common_tex(&sel, "progress_bar0")?,
+                common_tex(&sel, "progress_bar1")?,
+            ],
         })
+    }
+
+    /// **The progress bar's pieces** at `at` (item 4986):
+    /// `draw_progress@00823080` adds `progress_bar0`'s first `filled`
+    /// columns over the bar's first `filled`, then `progress_bar1` from its
+    /// own column `filled` to its right edge over the rest, each through
+    /// `IFaceRenderManager::add_smooth` in `WHITE`. The textures are 153
+    /// wide and the bar 135, so the second is squeezed.
+    pub fn progress_pieces(&self, at: (i32, i32), p: &Progress) -> Vec<Piece> {
+        let (l, t, r, b) = self.progress_bar;
+        let f = p.filled(r - l);
+        let [c0, c1] = self.progress_tex;
+        let fu = usize::try_from(f).unwrap_or(0);
+        let mut v = Vec::new();
+        if f > 0 {
+            v.push(Piece {
+                crop: (c0.0, c0.1, fu.min(c0.2), c0.3),
+                span: (l, t, l + f, b),
+                fill: Fill::Tile,
+            });
+        }
+        if l + f < r && fu < c1.2 {
+            v.push(Piece {
+                crop: (c1.0 + fu, c1.1, c1.2 - fu, c1.3),
+                span: (l + f, t, r, b),
+                fill: Fill::Stretch,
+            });
+        }
+        v.into_iter()
+            .map(|p| Piece {
+                span: (
+                    p.span.0 + at.0,
+                    p.span.1 + at.1,
+                    p.span.2 + at.0,
+                    p.span.3 + at.1,
+                ),
+                ..p
+            })
+            .collect()
     }
 
     /// **A group's buttons** (item 4908, `docs/RENDERER.md` §6.28):
