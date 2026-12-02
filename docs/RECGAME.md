@@ -3561,8 +3561,8 @@ its opening is a ranges take on ammo (DECISIONS 170 §2).
 **Row 76** (run1953, 10 minutes): eleven lines whole on every state, and leaders whole on every state but 3971,
 agreeing again from 3972. The solve on 3971 (87,683 bytes, `Δa` 1, `Δb` 56514) fits one byte: leader record 1 (the
 computer `who` 1), `who..ally_mask[2024]`, ours 2 against theirs 3, beside sixteen two-byte fits in the same range.
-The line is longer than the modulus, so the one-byte fit is the solve's own answer; the field behind byte 2024 is not
-named here.
+The line is longer than the modulus, so the one-byte fit is the solve's own answer; ~~the field behind byte 2024 is not
+named here~~ it is `att`, and the row is whole since item 4990 (§19.3).
 
 **The line, as it stands** (all eight rows taken, item 4982): 1 of 8 whole at its last state
 (`HELD_OUT_TENTH_LINE` (1, 8)); inside the first 6,001 states 4 of 8 and inside the first 12,001 4 of 8 (rows 16, 36,
@@ -3570,3 +3570,34 @@ named here.
 (5, 13), (1, 11). Of the four later-age rows one is whole (36) and three part by 4368 at the latest (56, 76, 96). Of
 the four first-age rows three are whole to 12,000 and part on 12001, each on the same one-byte fit (16, 116, 136),
 and one parts on 1375 (156).
+
+## 19.3 Row 76 from 3971: `gain_tech`'s Civic-4 arm (item 4990)
+
+**Row 76 is whole on all twelve lines to the original's end 4,339** (leaders 4,339 → 4,340 of 4,340; the tenth
+(1, 8) → (2, 8)). §19.2's one-byte fit held: byte 2024 of the `who..ally_mask` range is `LeaderData +0x7f0`, `att`,
+the attrition strength (`docs/LEADERS.md` §5), on leader record 1 (the computer `who` 1).
+
+**The value diff, on 3971.** Ours' leader 1 against our own state before (`adler_solve.py`'s `changed (1, 0)`):
+`wonder_mark` 1 → 2, `wonders_built` and `wonders_held` 1 → 2, `num_queued[530]` 1 → 0 (530 is `0x212`, the
+Colosseum), and the Civic epoch word 3 → 4. So on 3971 who=1 finishes its Colosseum and gains its fourth Civic
+epoch, and every other leaders byte agrees with theirs there. Theirs' `att` reads 3 (`attrition_improved[1]` 2 under
+the Colosseum's 50 %), ours 2; on 3972 both read 3.
+
+**The direction is ours late.** Ours recomputes `att` only on the `0x4000000` fold of the next
+`Leaders::process_all`, which is the rule for a source that arrives after the frame's fold (§5.2's timing).
+`Leader::gain_tech@006dcb60:427`–`:436` (listing `6dd38d`–`6dd3db`) adds an eager arm at the function's top level,
+ungated by the console or the game kind: when the gained type answers vslot `+0x38` (an epoch type), its techtype
+`+0x14` is 1 (Civic), and the Civic word (`LeaderDataEncrypt +0xec ^ 0x63187`, incremented at `:229`–`:233`) then
+equals `constants +0xad4`, `CTW_WONDER_MIN_CIVICS` (`rules.xml`, 4), it calls `calc_pop_cap`, `calc_anti_attrition`,
+`calc_attrition` and `Region::fix_borders@00680f60` (every region's resume index zeroed) on the spot. The Colosseum,
+activated earlier in 3971's `Objects::process_all`, is therefore in theirs' `att` on 3971.
+
+**Built** (`crates/sim/src/tech/gain.rs`, `Sim::gain_tech`): the arm, after the paid goods and before the border
+arm, which already carries `fix_borders`' half for every Civic epoch; `Tuning::ctw_wonder_min_civics` loads the
+constant. The solve on 3971 then reads `agree`, and the tenth's score test moves row 76 alone. The killer
+`cities_tests::the_fourth_civic_epoch_recomputes_att_on_the_gain` gains Civic 1 to 5 over a finished Colosseum;
+two mutations through `tools/mutate.py` held (the eager `calc_attrition` dropped; the level test widened to `>=`).
+
+**Not established.** The pop-cap half is ours' wholesale `recompute_pop_caps` rather than one leader's
+`calc_pop_cap`; ours has no lag on that value, so the two agree, and no capture parts on it. Whether the Colosseum
+always activates before the epoch's gain within one pass is this game's order, not a rule.
