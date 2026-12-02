@@ -3424,6 +3424,7 @@ sets span `-1..last−1` whole, so each such row is pinned with `last: Some(N)`.
 | 56 | run1952 | 2 | 6,876, to 6,875 | 9 | ammo 4368; units, leaders 4679 | ammo: no fit (1,717 bytes; a new record 10) |
 | 76 | run1953 | 3 | 4,340, to 4,339 | 11 | leaders 3971, that state alone | leaders: one byte, record 1, `who..ally_mask[2024]` 2 → 3 |
 | 96 | run1954 | 6 | 24,001, the full length | 1 (walls) | world 2489; ammo 3604; units, groups 5344 | world: four one-byte fits, each 0 → 33 |
+| 116 | run1955 | 0 | 24,001, the full length | 3 (walls, ammo, deaths) | units 12001; groups, guys 12185 | units: one byte, record 0, `collide_frame..play[33]` 1 → 0 |
 
 **Row 96** (run1954, 49 minutes, item 4979): the first of the six to run to 24,000. World parts first on 2489
 (2,489 of 24,001 agree), ammo on 3604, and units, groups, guys and builds from 5344; walls alone stay whole. The
@@ -3431,6 +3432,12 @@ world solve on 2489 (314,273 bytes, `Δa` 33, `Δb` 34600) fits four single byte
 record 2515's `cell[11]` (range 2539), the `mask` at 42747 and at 108268 (range 3624, record −1), and record 3's
 `danger[989]` (range 3632), beside 240 two-byte fits. Four fits of one value say the change is one byte of 33; which
 of the four is not read here.
+
+**Row 116** (run1955, item 4979): first age, **whole on all twelve lines inside the first 12,001 states and parting
+on 12001, units first, as row 16 does**; groups and guys on 12185, world 12186, builds 12206. The units solve on
+12001 (65,795 bytes, `Δa` 65520, `Δb` 65338) fits one byte, **the same as row 16's**: units record 0,
+`collide_frame..play[33]`, ours 1 against theirs 0, beside 76 two-byte fits. Two first-age rows with one fit on the
+state after round 20's package make §19.1's candidate stronger, though not yet a reading.
 
 **Row 56** (run1952, 15 minutes, one page-fault relaunch at 4.6 s): ammo parts first on 4368 (6,603 of 6,876
 agree) and units and leaders on 4679 (5,321 and 6,246). The ammo solve (`tools/adler_solve.py … ammo 4368`) fits
@@ -3445,7 +3452,8 @@ computer `who` 1), `who..ally_mask[2024]`, ours 2 against theirs 3, beside sixte
 The line is longer than the modulus, so the one-byte fit is the solve's own answer; the field behind byte 2024 is not
 named here.
 
-**The line, as it stands** (rows 16 to 96 taken, 116 to 156 open): 1 of 5 whole at its last state
-(`HELD_OUT_TENTH_LINE` (1, 5)); inside the first 6,001 and the first 12,001 states 2 of 5 (rows 16 and 36); by start
-age, first-age 0 of 1 and later-age 1 of 4, the kinded batteries' `AS_FOUND_BY_START_AGE` (5, 10), (1, 11). All four
-later-age rows are taken: one whole (36), three parted by 4368 at the latest (56, 76, 96).
+**The line, as it stands** (rows 16 to 116 taken, 136 and 156 open): 1 of 6 whole at its last state
+(`HELD_OUT_TENTH_LINE` (1, 6)); inside the first 6,001 states 3 of 6 and inside the first 12,001 3 of 6 (rows 16, 36
+and 116); by start age, first-age 0 of 2 and later-age 1 of 4, the kinded batteries' `AS_FOUND_BY_START_AGE`
+(5, 11), (1, 11). All four later-age rows are taken: one whole (36), three parted by 4368 at the latest (56, 76, 96).
+Both first-age rows taken are whole to 12,000 and part on 12001.
