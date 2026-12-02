@@ -1221,20 +1221,6 @@ impl Sim {
                         }
                         let mut dist = self.attack_dist(attacker, o);
                         let is_unit = matches!(o, Obj::Unit(_));
-                        if std::env::var("RON_PROBE_4976").is_ok()
-                            && let Obj::Building(pb) = attacker
-                            && self.buildings[pb].index == 2044
-                        {
-                            let (oo, ow) = self.obj_o_who(o);
-                            let ti = match o {
-                                Obj::Unit(u) => self.units[u].ty.map_or(-1, |t| i64::from(self.tables.unit_types[t].type_index)),
-                                Obj::Building(_) => -2,
-                            };
-                            eprintln!(
-                                "P4976 f{} r{r} cell({},{}) cand {ow}/{oo} ti {ti} pos {:?} dist {dist} near {:?}",
-                                self.frame, cell.x, cell.y, self.pos_of(o), near.map(|(d, x)| (d, self.obj_o_who(x)))
-                            );
-                        }
                         // `00649527`'s conjunct: one of the two ends has
                         // to be a unit, so a building's search of another
                         // building records no incumbent.
@@ -1383,12 +1369,6 @@ impl Sim {
         // it standing. A building carries the pair too, and
         // `Build::process` reads it ([`Sim::process_building_combat`],
         // item 1415).
-        if std::env::var("RON_PROBE_4976").is_ok()
-            && let Obj::Building(pb) = attacker
-            && self.buildings[pb].index == 2044
-        {
-            eprintln!("P4976 f{} end rings {rings} at {:?} near {:?}", self.frame, at, near.map(|(d, x)| (d, self.obj_o_who(x))));
-        }
         let near = near.filter(|&(d, _)| d <= 0xf00).map(|(_, o)| o);
         match attacker {
             Obj::Unit(me) => self.units[me].near = near,
