@@ -506,6 +506,9 @@ fn build(
         let slots = hud.map_or_else(Vec::new, |input| {
             frame::bar_slots(world, input.player, input.bar_selection())
         });
+        let sales = hud.map_or_else(Vec::new, |input| {
+            frame::bar_sales(world, input.player, &slots)
+        });
         let figures = hud.and_then(|input| frame::cap_figures(world, input.player));
         let panel = hud.and_then(|input| frame::selected_panel(world, &input.selection));
         let caption = hud.and_then(|input| frame::caption(world, input.player));
@@ -513,6 +516,7 @@ fn build(
             (size.0 as i32, size.1 as i32),
             line.as_deref(),
             &slots,
+            &sales,
             figures,
             panel,
             caption.as_deref(),
@@ -694,6 +698,7 @@ pub(crate) fn still_minimap(
         if let Some(f) = frame::console_frame(world, world::CONSOLE) {
             let line = frame::clock_line(world);
             let slots = frame::bar_slots(world, world::CONSOLE, selection);
+            let sales = frame::bar_sales(world, world::CONSOLE, &slots);
             let figures = frame::cap_figures(world, world::CONSOLE);
             let panel = frame::selected_panel(world, selection);
             let caption = frame::caption(world, world::CONSOLE);
@@ -701,6 +706,7 @@ pub(crate) fn still_minimap(
                 (size.0 as i32, size.1 as i32),
                 line.as_deref(),
                 &slots,
+                &sales,
                 figures,
                 panel,
                 caption.as_deref(),
