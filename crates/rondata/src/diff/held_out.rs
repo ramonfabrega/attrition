@@ -499,13 +499,21 @@ pub(crate) fn ordering_rule(built: &crate::diff::Built) -> Result<Ordering, Stri
 /// `queued` 2, `form`/`width` −1).
 #[cfg(test)]
 pub(crate) fn ordering_orders(o: &Ordering) -> Vec<crate::recgame::Order> {
+    ordering_orders_to(o, ROUND_LAST)
+}
+
+/// [`ordering_orders`] with its last round on `last` (item 4951: the
+/// tenth's on [`TENTH_ROUND_LAST`]); the rounds are the same rounds, run
+/// on.
+#[cfg(test)]
+pub(crate) fn ordering_orders_to(o: &Ordering, last: i32) -> Vec<crate::recgame::Order> {
     use crate::commands::Command;
     let group = |obj: i16| Command::Group {
         who: 0,
         objects: vec![obj],
     };
     let mut out = scripted_orders(&o.first);
-    for (r, frame) in (ROUND_EVERY..=ROUND_LAST)
+    for (r, frame) in (ROUND_EVERY..=last)
         .step_by(ROUND_EVERY as usize)
         .enumerate()
     {
@@ -558,6 +566,25 @@ pub(crate) const HELD_OUT_NINTH_ROWS: [usize; 8] = [6, 26, 46, 66, 86, 106, 126,
 /// **The ninth's recordings close on frame 12,000**, as the eighth's.
 #[cfg(test)]
 pub(crate) const NINTH_FRAMES: i32 = EIGHTH_FRAMES;
+
+/// **The tenth's rows** (DECISIONS 169 §4, item 4951): rows 16, 36, …, 156
+/// of the order `Start:` counts, a residue no battery has used, with the
+/// ninth's seats, team and [`kinded_rule`] unchanged. The one change is
+/// the length: [`TENTH_FRAMES`], the rounds running on to
+/// [`TENTH_ROUND_LAST`] and the kinds a second time ([`kinded_orders`]).
+#[cfg(test)]
+pub(crate) const HELD_OUT_TENTH_ROWS: [usize; 8] = [16, 36, 56, 76, 96, 116, 136, 156];
+
+/// **The tenth's recordings close on frame 24,000**, twice the ninth's
+/// (DECISIONS 169 §4: what a person's game meets next is its second
+/// quarter of an hour, where the later ages begin).
+#[cfg(test)]
+pub(crate) const TENTH_FRAMES: i32 = 2 * NINTH_FRAMES;
+
+/// The tenth's last round's frame: one [`ROUND_EVERY`] before its close,
+/// as [`ROUND_LAST`] is before the ninth's; thirty-nine rounds.
+#[cfg(test)]
+pub(crate) const TENTH_ROUND_LAST: i32 = TENTH_FRAMES - ROUND_EVERY;
 
 /// **The order kinds the eighth's rounds add** (item 4886; DECISIONS 166
 /// §4, 167 §2): `ORDERS_LINE`'s whole files (`diff::recording_orders`,
@@ -678,6 +705,19 @@ pub(crate) fn kinded_rule(built: &crate::diff::Built) -> Result<Kinded, String> 
 /// key's, the infinite queue's and the stance's selection.
 #[cfg(test)]
 pub(crate) fn eighth_orders(k: &Kinded) -> Vec<crate::recgame::Order> {
+    kinded_orders(k, ROUND_LAST)
+}
+
+/// [`eighth_orders`] with its last round on `round_last` (item 4951): round `r`
+/// takes [`KINDS`]`[(r - 1) % 19]` while `r` is at most 38, so the
+/// nineteen kinds run once to 11,400 and **a second time** from 12,000 to
+/// 22,800, and a round past the second pass adds no kind (the tenth's
+/// thirty-ninth, on 23,400). The second pass's objects are the start's,
+/// as the first's are: nothing is filtered at play, so a second `toggled`
+/// turns the computers' AI back on, and the second `right-pressed` names
+/// the Citizen the first `disbanded` sent away.
+#[cfg(test)]
+pub(crate) fn kinded_orders(k: &Kinded, round_last: i32) -> Vec<crate::recgame::Order> {
     use crate::commands::Command;
     use crate::script as sc;
     let group = |objects: &[i16]| Command::Group {
@@ -705,13 +745,16 @@ pub(crate) fn eighth_orders(k: &Kinded) -> Vec<crate::recgame::Order> {
         action: 0,
         add_to_end: 0,
     };
-    let base = ordering_orders(o);
+    let base = ordering_orders_to(o, round_last);
     let mut out: Vec<crate::recgame::Order> = base[..3].to_vec();
     for (r, round) in base[3..].iter().enumerate() {
         out.push(round.clone());
+        if r >= 2 * KINDS.len() {
+            continue;
+        }
         let f = round.0 + 2;
         let one = |cmds: Vec<Command>| vec![(f, 0, cmds)];
-        let kind: Vec<crate::recgame::Order> = match KINDS[r] {
+        let kind: Vec<crate::recgame::Order> = match KINDS[r % KINDS.len()] {
             "right-pressed" => match k.camp {
                 Some(camp) => one(vec![
                     group(&[first]),
@@ -1398,7 +1441,8 @@ pub(crate) mod tests {
 
     /// `b`'s files minted from the drafts `drafts` names into `out`: each
     /// row whose draft `row<RRR>.rcx` is there, its start checked against
-    /// `humans[k]`, minted with [`eighth_orders`] and closing on `b.frames`,
+    /// `humans[k]`, minted with [`kinded_orders`] to one round before
+    /// `b.frames` and closing on `b.frames`,
     /// written to `item<N>-row<RRR>-<frames>.rcx`, never over a file. A row
     /// with no draft is skipped and named.
     fn kinded_files_are_minted(b: &Battery, humans: &[Kinded; 8], drafts: &str, out: &str) {
@@ -1425,8 +1469,9 @@ pub(crate) mod tests {
             );
             let leader =
                 crate::commands::decode(&rec.packages[0].data).expect("frame 0")[0].clone();
-            rec.packages = crate::recgame::minted_packages(leader, &eighth_orders(&h), b.frames)
-                .expect("the kinds mint");
+            let orders = kinded_orders(&h, b.frames - ROUND_EVERY);
+            rec.packages =
+                crate::recgame::minted_packages(leader, &orders, b.frames).expect("the kinds mint");
             let path = std::path::Path::new(&out).join(format!(
                 "item{}-row{:03}-{}.rcx",
                 b.item, held.row, b.frames
@@ -1447,8 +1492,9 @@ pub(crate) mod tests {
     }
 
     /// `b`'s files: each file's active slots are the declared rows', and
-    /// its packages are the frame-0 order, [`eighth_orders`] of `humans[k]`,
-    /// and the closing package on `b.frames`.
+    /// its packages are the frame-0 order, [`kinded_orders`] of `humans[k]`
+    /// to one round before `b.frames`, and the closing package on
+    /// `b.frames`.
     fn kinded_files_carry_the_declared_seats_team_and_orders(b: &Battery, humans: &[Kinded; 8]) {
         files_carry_the_declared_seats_and_team(b);
         for (k, held) in b.table.iter().enumerate() {
@@ -1461,7 +1507,12 @@ pub(crate) mod tests {
                 .iter()
                 .map(|p| (p.frame, p.play, crate::commands::decode(&p.data).unwrap()))
                 .collect();
-            assert_eq!(orders, eighth_orders(&h), "row {}: the orders", held.row);
+            assert_eq!(
+                orders,
+                kinded_orders(&h, b.frames - ROUND_EVERY),
+                "row {}: the orders",
+                held.row
+            );
             let last = rec.packages.last().unwrap();
             assert_eq!(
                 (last.frame, last.data.len()),
@@ -2538,6 +2589,116 @@ pub(crate) mod tests {
     #[test]
     fn the_ninth_held_out_line_reads_as_pinned() {
         line_reads_as_pinned(&NINTH);
+    }
+
+    /// **The tenth declaration** (item 4951's first act; DECISIONS 169
+    /// §4): rows 16, 36, …, 156, each with the seat and team
+    /// [`HELD_OUT_TENTH_SEATS`] adds, and each row's human as
+    /// [`kinded_rule`] reads it off the row's start built from the page's
+    /// block, written out before any file is recorded.
+    /// `RON_HELD_OUT_PRINT=10` prints both tables as Rust.
+    #[test]
+    fn the_tenth_held_out_eight_are_the_rows_the_rule_names_seated_and_kinded() {
+        seated_rows_are_the_table(
+            &HELD_OUT_TENTH_ROWS,
+            &HELD_OUT_TENTH_SEATS,
+            &HELD_OUT_TENTH,
+            "10",
+        );
+        kinded_rows_are_the_humans(
+            &HELD_OUT_TENTH_ROWS,
+            &HELD_OUT_TENTH_SEATS,
+            &HELD_OUT_TENTH_HUMANS,
+            "10",
+        );
+    }
+
+    /// **The tenth's orders are the ninth's, run on** (item 4951): on each
+    /// row's human, the orders to [`ROUND_LAST`] are [`eighth_orders`]
+    /// package for package; the rounds after run every [`ROUND_EVERY`] to
+    /// [`TENTH_ROUND_LAST`], thirty-nine in all; rounds 20 to 38 add the
+    /// kinds again, each the same packages as its first pass moved by
+    /// 11,400 frames, and round 39 adds none.
+    #[test]
+    fn the_tenth_s_orders_are_the_ninth_s_run_on_with_the_kinds_twice() {
+        for (k, h) in HELD_OUT_TENTH_HUMANS.iter().enumerate() {
+            let row = HELD_OUT_TENTH_ROWS[k];
+            let ninth = eighth_orders(h);
+            let tenth = kinded_orders(h, TENTH_ROUND_LAST);
+            assert_eq!(
+                &tenth[..ninth.len()],
+                &ninth[..],
+                "row {row}: the first 11,400 frames are the ninth's"
+            );
+            let rest = &tenth[ninth.len()..];
+            let rounds: Vec<i32> = tenth[3..]
+                .iter()
+                .map(|o| o.0)
+                .filter(|f| f % ROUND_EVERY == 0)
+                .collect();
+            let want: Vec<i32> = (1..=39).map(|r| r * ROUND_EVERY).collect();
+            assert_eq!(rounds, want, "row {row}: thirty-nine rounds");
+            // The second pass: each kind's packages, the frame moved by
+            // 11,400, beside round `r + 19`'s; the square is indexed by
+            // the round, so `repeated` names its own corner.
+            let kinds = |orders: &[crate::recgame::Order], lo: i32, hi: i32| -> Vec<_> {
+                orders
+                    .iter()
+                    .filter(|o| o.0 > lo && o.0 < hi && o.0 % ROUND_EVERY != 0)
+                    .cloned()
+                    .collect::<Vec<_>>()
+            };
+            for r in 1..=19 {
+                let (a, b) = (r * ROUND_EVERY, (r + 19) * ROUND_EVERY);
+                let first = kinds(&ninth, a, a + ROUND_EVERY);
+                let second = kinds(rest, b, b + ROUND_EVERY);
+                assert_eq!(first.len(), second.len(), "row {row}: kind {r}'s packages");
+                for (x, y) in first.iter().zip(&second) {
+                    assert_eq!(y.0 - x.0, 19 * ROUND_EVERY, "row {row}: kind {r}'s frame");
+                    if KINDS[(r - 1) as usize] != "repeated" {
+                        assert_eq!((x.1, &x.2), (y.1, &y.2), "row {row}: kind {r}'s orders");
+                    }
+                }
+            }
+            assert!(
+                kinds(rest, TENTH_ROUND_LAST, TENTH_FRAMES).is_empty(),
+                "row {row}: round 39 adds no kind"
+            );
+        }
+    }
+
+    /// **The tenth's files are minted** (item 4951): opt-in by
+    /// `RON_TENTH_DRAFTS=<dir>` and `RON_TENTH_OUT=<dir>`, as the ninth's,
+    /// written to `item4951-row<RRR>-24000.rcx`; row 16 is minted alone
+    /// first.
+    #[test]
+    fn the_tenth_s_files_are_minted() {
+        kinded_files_are_minted(
+            &TENTH,
+            &HELD_OUT_TENTH_HUMANS,
+            "RON_TENTH_DRAFTS",
+            "RON_TENTH_OUT",
+        );
+    }
+
+    /// **The tenth's files carry the declared seats, team and orders**
+    /// (item 4951), as the ninth's, the orders to [`TENTH_ROUND_LAST`].
+    #[test]
+    fn the_tenth_s_files_carry_the_declared_seats_team_and_orders() {
+        kinded_files_carry_the_declared_seats_team_and_orders(&TENTH, &HELD_OUT_TENTH_HUMANS);
+    }
+
+    /// `HELD_OUT_TENTH[k]` played as `run1950 + k` (item 4951), held as
+    /// the ninth's are, on every state to 24,000.
+    #[test]
+    fn the_tenth_held_out_games_score_as_pinned() {
+        games_score_as_pinned(&TENTH);
+    }
+
+    /// The tenth battery's line, from its table alone (item 4951).
+    #[test]
+    fn the_tenth_held_out_line_reads_as_pinned() {
+        line_reads_as_pinned(&TENTH);
     }
 
     /// What one kind's package did on one row (item 4950).
@@ -17514,8 +17675,11 @@ pub(crate) mod tests {
     /// 7 (rows 58, 78 and 98; 26, 66, 86 and 106, each parted by 4326).
     /// Two records read the two as one count, 3 of 8 and 2 of 8. The found
     /// column is never re-pinned, so this moves only when a battery is
-    /// taken, and the lane that pins that battery re-pins it.
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(5, 9), (0, 7)];
+    /// taken, and the lane that pins that battery re-pins it. Item 4951,
+    /// the tenth's first two: (5, 9) -> (5, 10) with row 16 (first age,
+    /// parted on 12001) and (0, 7) -> (1, 8) with row 36 (age 1, whole to
+    /// the original's end 6,643), the first later-age start whole as found.
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(5, 10), (1, 8)];
 
     #[test]
     fn as_found_reads_by_start_age() {
@@ -20349,7 +20513,7 @@ pub(crate) const FIFTH: Battery = Battery {
 /// `a_battery_with_a_row_s_leaf_test_is_spent` says when one joins.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
-    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH,
+    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH, &TENTH,
 ];
 
 /// **The sixth eight, as declared** (item 4566, before any file): rows 13,
@@ -21787,7 +21951,7 @@ pub(crate) const SIXTH: Battery = Battery {
 /// the closed ones on one line and each open one on its own.
 #[cfg(test)]
 pub(crate) const BATTERIES: &[&Battery] = &[
-    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH,
+    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH, &TENTH,
 ];
 
 /// **The seventh's additions** (DECISIONS 154 §7, item 4600), row for row
@@ -24108,4 +24272,374 @@ pub(crate) const NINTH: Battery = Battery {
     scores_name: "SCORES_NINTH",
     line: HELD_OUT_NINTH_LINE,
     frames: NINTH_FRAMES,
+};
+
+/// **The tenth's additions** (item 4951; DECISIONS 169 §4), row for row
+/// with [`HELD_OUT_TENTH_ROWS`]: the ninth's ([`HELD_OUT_NINTH_SEATS`])
+/// unchanged, tribes 20, 21, 22, 23, 11, 17, 17 and 0. On rows 16, 56, 96
+/// and 136 the human and the added computer are team 0; on rows 36, 76,
+/// 116 and 156 the two computers are team 1.
+#[cfg(test)]
+pub(crate) const HELD_OUT_TENTH_SEATS: [Seated; 8] = HELD_OUT_NINTH_SEATS;
+
+/// **The tenth eight, as declared** (item 4951, before any file): rows
+/// 16, 36, …, 156 of `lobbies_on_disk`, each with [`HELD_OUT_TENTH_SEATS`]'
+/// seat and team on the page; `MAP_SIZE 2` every row. Each is played to
+/// [`TENTH_FRAMES`] with the human ordering every 600 frames to
+/// [`TENTH_ROUND_LAST`] and adding the kinds twice ([`kinded_orders`],
+/// [`HELD_OUT_TENTH_HUMANS`]), as `run1950 + k` for `HELD_OUT_TENTH[k]`.
+#[cfg(test)]
+pub(crate) const HELD_OUT_TENTH: [HeldOut; 8] = [
+    HeldOut {
+        row: 16,
+        capture: "gamelog-run1119-africanwateringhole-cover1-clickfree-diagonal.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 11; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 0; STARTING_TOWN 2; STARTING_RESOURCES 1; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 0; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 0; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 11; who 1; team 8; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; William the Conqueror",
+            "flags 1; tribe 20; who 2; team 0; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; George Washington",
+        ],
+        digest: 0x2d9a711dc0077e70,
+    },
+    HeldOut {
+        row: 36,
+        capture: "gamelog-run1195-eastindies-greek-classical-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 18; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 5; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 1; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 1; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 8; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 5; who 1; team 1; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Pericles",
+            "flags 1; tribe 21; who 2; team 1; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; King Vikramaditya VI",
+        ],
+        digest: 0x3a1b392244c55659,
+    },
+    HeldOut {
+        row: 56,
+        capture: "gamelog-run1274-eastindies-roman-medieval-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 18; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 5; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 2; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 2; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 0; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 6; who 1; team 8; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Emperor Marcus Aurelius",
+            "flags 1; tribe 22; who 2; team 0; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; Beatrix Wilhelmina Armgard",
+        ],
+        digest: 0x90cfb25aee780a3e,
+    },
+    HeldOut {
+        row: 76,
+        capture: "gamelog-run1341-greatlakes-roman-gunpowder-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 14; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 5; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 3; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 3; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 8; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 6; who 1; team 1; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Emperor Marcus Aurelius",
+            "flags 1; tribe 23; who 2; team 1; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; Darius",
+        ],
+        digest: 0x5e7114fc1889dbd0,
+    },
+    HeldOut {
+        row: 96,
+        capture: "gamelog-run1402-greatlakes-japanese-modern-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 14; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 4; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 6; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 6; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 0; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 15; who 1; team 8; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Shogun Takauji Ashikaga",
+            "flags 1; tribe 11; who 2; team 0; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; King Henry VIII",
+        ],
+        digest: 0x95ed75268dbaf7cd,
+    },
+    HeldOut {
+        row: 116,
+        capture: "gamelog-run1541b-ch126-building-family-cover.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 14; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 0; STARTING_TOWN 2; STARTING_RESOURCES 1; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 0; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 8; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 1; who 1; team 1; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Ahmok",
+            "flags 1; tribe 17; who 2; team 1; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; Genghis Khan",
+        ],
+        digest: 0xbdb86e04727eea20,
+    },
+    HeldOut {
+        row: 136,
+        capture: "gamelog-run896-greatsahara-spanish-diff3-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 7; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 3; STARTING_TOWN 2; STARTING_RESOURCES 1; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 0; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 0; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 9; who 1; team 8; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Queen Isabella",
+            "flags 1; tribe 17; who 2; team 0; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; Genghis Khan",
+        ],
+        digest: 0xedc037e8ef3dc902,
+    },
+    HeldOut {
+        row: 156,
+        capture: "gamelog-run990-greatsahara-dutch-diff3-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 7; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 3; STARTING_TOWN 2; STARTING_RESOURCES 1; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 0; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 8; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 22; who 1; team 1; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Beatrix Wilhelmina Armgard",
+            "flags 1; tribe 0; who 2; team 1; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; Emperor Acamapichtli",
+        ],
+        digest: 0x324de9bfc9da807a,
+    },
+];
+
+/// **The tenth's humans** (item 4951), row for row with
+/// [`HELD_OUT_TENTH`]: each row's [`Kinded`] as [`kinded_rule`] reads it
+/// off the row's start built from the page's block.
+#[cfg(test)]
+pub(crate) const HELD_OUT_TENTH_HUMANS: [Kinded; 8] = [
+    // row 16
+    Kinded {
+        ordering: Ordering {
+            first: Scripted {
+                scout: 0,
+                scout_to: sim::Pos { x: 34872, y: 37272 },
+                capital: 2000,
+                builder: 3,
+                farm_at: sim::Pos { x: 36960, y: 35232 },
+            },
+            square: [
+                sim::Pos { x: 34872, y: 34872 },
+                sim::Pos { x: 37272, y: 34872 },
+                sim::Pos { x: 37272, y: 37272 },
+                sim::Pos { x: 34872, y: 37272 },
+            ],
+        },
+        crew: &[1, 2, 4, 5],
+        camp: Some(2001),
+        capital_uid: 0,
+        seats: 3,
+    },
+    // row 36
+    Kinded {
+        ordering: Ordering {
+            first: Scripted {
+                scout: 0,
+                scout_to: sim::Pos { x: 12792, y: 11928 },
+                capital: 2000,
+                builder: 5,
+                farm_at: sim::Pos { x: 9120, y: 10848 },
+            },
+            square: [
+                sim::Pos { x: 12792, y: 14328 },
+                sim::Pos { x: 10392, y: 14328 },
+                sim::Pos { x: 10392, y: 11928 },
+                sim::Pos { x: 12792, y: 11928 },
+            ],
+        },
+        crew: &[1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13],
+        camp: Some(2001),
+        capital_uid: 0,
+        seats: 3,
+    },
+    // row 56
+    Kinded {
+        ordering: Ordering {
+            first: Scripted {
+                scout: 0,
+                scout_to: sim::Pos { x: 21240, y: 42648 },
+                capital: 2000,
+                builder: 9,
+                farm_at: sim::Pos { x: 19680, y: 40800 },
+            },
+            square: [
+                sim::Pos { x: 21240, y: 40248 },
+                sim::Pos { x: 18840, y: 40248 },
+                sim::Pos { x: 18840, y: 42648 },
+                sim::Pos { x: 21240, y: 42648 },
+            ],
+        },
+        crew: &[1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13],
+        camp: Some(2001),
+        capital_uid: 0,
+        seats: 3,
+    },
+    // row 76
+    Kinded {
+        ordering: Ordering {
+            first: Scripted {
+                scout: 0,
+                scout_to: sim::Pos { x: 7416, y: 31128 },
+                capital: 2000,
+                builder: 12,
+                farm_at: sim::Pos { x: 3744, y: 29856 },
+            },
+            square: [
+                sim::Pos { x: 7416, y: 28728 },
+                sim::Pos { x: 5016, y: 28728 },
+                sim::Pos { x: 5016, y: 31128 },
+                sim::Pos { x: 7416, y: 31128 },
+            ],
+        },
+        crew: &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13],
+        camp: Some(2001),
+        capital_uid: 0,
+        seats: 3,
+    },
+    // row 96
+    Kinded {
+        ordering: Ordering {
+            first: Scripted {
+                scout: 0,
+                scout_to: sim::Pos { x: 41016, y: 43416 },
+                capital: 2000,
+                builder: 9,
+                farm_at: sim::Pos { x: 44448, y: 40608 },
+            },
+            square: [
+                sim::Pos { x: 41016, y: 41016 },
+                sim::Pos { x: 43416, y: 41016 },
+                sim::Pos { x: 43416, y: 43416 },
+                sim::Pos { x: 41016, y: 43416 },
+            ],
+        },
+        crew: &[1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13],
+        camp: Some(2001),
+        capital_uid: 0,
+        seats: 3,
+    },
+    // row 116
+    Kinded {
+        ordering: Ordering {
+            first: Scripted {
+                scout: 0,
+                scout_to: sim::Pos { x: 5880, y: 32664 },
+                capital: 2000,
+                builder: 5,
+                farm_at: sim::Pos { x: 2784, y: 29856 },
+            },
+            square: [
+                sim::Pos { x: 5880, y: 30264 },
+                sim::Pos { x: 3480, y: 30264 },
+                sim::Pos { x: 3480, y: 32664 },
+                sim::Pos { x: 5880, y: 32664 },
+            ],
+        },
+        crew: &[1, 2, 3, 4],
+        camp: Some(2001),
+        capital_uid: 0,
+        seats: 3,
+    },
+    // row 136
+    Kinded {
+        ordering: Ordering {
+            first: Scripted {
+                scout: 0,
+                scout_to: sim::Pos { x: 34104, y: 36504 },
+                capital: 2000,
+                builder: 3,
+                farm_at: sim::Pos { x: 38304, y: 34464 },
+            },
+            square: [
+                sim::Pos { x: 34104, y: 34104 },
+                sim::Pos { x: 36504, y: 34104 },
+                sim::Pos { x: 36504, y: 36504 },
+                sim::Pos { x: 34104, y: 36504 },
+            ],
+        },
+        crew: &[1, 2, 4, 5],
+        camp: Some(2001),
+        capital_uid: 0,
+        seats: 3,
+    },
+    // row 156
+    Kinded {
+        ordering: Ordering {
+            first: Scripted {
+                scout: 0,
+                scout_to: sim::Pos { x: 7416, y: 29592 },
+                capital: 2000,
+                builder: 3,
+                farm_at: sim::Pos { x: 6240, y: 29088 },
+            },
+            square: [
+                sim::Pos { x: 7416, y: 27192 },
+                sim::Pos { x: 5016, y: 27192 },
+                sim::Pos { x: 5016, y: 29592 },
+                sim::Pos { x: 7416, y: 29592 },
+            ],
+        },
+        crew: &[1, 2, 4, 5],
+        camp: Some(2001),
+        capital_uid: 0,
+        seats: 3,
+    },
+];
+
+/// **The tenth's pins** (item 4951), row for row with [`HELD_OUT_TENTH`],
+/// each pinned once from its take (`run1950 + k`). Row 16 was played alone
+/// first, on the pool's lane 1; its logged lobby is the declared one.
+#[cfg(test)]
+pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
+    // run1950
+    // row 16, as found 2026-12-01: 1 line whole; units 12,001 of 24,001, first 12001; builds 12,211
+    // of 24,001, first 12208; ammo 23,926 of 24,001, first 12374; deaths 22,689 of 24,001, first
+    // 12421; groups 12,179 of 24,001, first 12179; guys 12,180 of 24,001, first 12180; leaders
+    // 12,235 of 24,001, first 12235; cities 15,726 of 24,001, first 12351; items 12,892 of 24,001,
+    // first 12892; goods 13,904 of 24,001, first 13904; world 12,180 of 24,001, first 12180; first
+    // parting 12001, the state after round 20's package on 12,000, the first round past the
+    // ninth's length; whole on all twelve lines inside the first 12,001 states.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [
+                12001, 12211, 24001, 23926, 22689, 12179, 12180, 12235, 15726, 12892, 13904, 12180,
+            ],
+            first: &[
+                ("units", (12001, Some(1301137991), 1789839942)),
+                ("builds", (12208, Some(1376352129), 1752659841)),
+                ("ammo", (12374, Some(1632505488), 1)),
+                ("deaths", (12421, Some(1107105985), 1)),
+                ("groups", (12179, Some(2333456504), 2557327215)),
+                ("guys", (12180, Some(3175604271), 2894716885)),
+                ("leaders", (12235, Some(2604512414), 3034231981)),
+                ("cities", (12351, Some(3817154549), 3805226996)),
+                ("items", (12892, Some(3560716170), 3572250508)),
+                ("goods", (13904, Some(2207474387), 2236310229)),
+                ("world", (12180, Some(3878071971), 2793189399)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1951
+    // row 36, as found 2026-12-01: 12 lines whole; 6,644 of 6,644 states, to the original's end
+    // 6,643.
+    Some(FirstScore {
+        last: Some(6643),
+        found: Score {
+            states: 6644,
+            agreed: [
+                6644, 6644, 6644, 6644, 6644, 6644, 6644, 6644, 6644, 6644, 6644, 6644,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+];
+
+/// The tenth battery's line: games whole of the eight, and games taken.
+/// Row 16, played alone first, parted on 12001 (whole to 12,000); row 36
+/// whole to the original's end 6,643.
+#[cfg(test)]
+pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (1, 2);
+
+/// The tenth battery (item 4951; DECISIONS 169 §4): the ninth's recipe on
+/// rows 16, 36, …, 156, to 24,000 frames, nothing else changed.
+#[cfg(test)]
+pub(crate) const TENTH: Battery = Battery {
+    label: "Parity held out, tenth",
+    item: 4951,
+    run: 1950,
+    runs: &[],
+    table: &HELD_OUT_TENTH,
+    scores: &SCORES_TENTH,
+    scores_name: "SCORES_TENTH",
+    line: HELD_OUT_TENTH_LINE,
+    frames: TENTH_FRAMES,
 };

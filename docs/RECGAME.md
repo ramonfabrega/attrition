@@ -3275,3 +3275,55 @@ leader's units at its own point. Both of that function's moved tests then fail a
 figures' heights and kept the unit's held one. It now drops it too: units 11,256 → 12,001, the row whole, and the
 ninth's line 2 → 3 of 8. Neither of item 4932's two fits was the leaf (the solve's −24 on record 13 sat on
 `y_internal[3]`, the leaf's +8 on `z`).
+
+## 19. Parity held out, tenth: rows 16 to 156, declared as the ninth, to 24,000 frames (item 4951)
+
+**The rule** (DECISIONS 169 §4): rows 16, 36, …, 156 of the order `Start:` counts, a residue no battery has used,
+with the ninth's seats, team and `kinded_rule` unchanged (§18). **The one change is the length**: each file closes on
+24,000 (`TENTH_FRAMES`), the human's rounds run on every 600 frames to 23,400 (`TENTH_ROUND_LAST`, thirty-nine
+rounds), and the nineteen kinds run **a second time**, round `r` taking `KINDS[(r − 1) mod 19]` for `r` ≤ 38 and
+round 39 none (`kinded_orders`). Its first 11,400 frames are the ninth's orders package for package; the second
+pass is the first moved by 11,400 frames on the start's objects, nothing filtered, so its `toggled` turns the
+computers' AI back on from 21,602 and its `right-pressed` names the Citizen the first `disbanded` sent away
+(`the_tenth_s_orders_are_the_ninth_s_run_on_with_the_kinds_twice`).
+
+Every row's own lobby holds two seats, the human (tribe 4) and a computer of tribe 11, 5, 6, 6, 15, 1, 9 and 22.
+Each row adds tribe 20, 21, 22, 23, 11, 17, 17 and 0, none of them already seated on its row; the human and the
+added computer are team 0 on rows 16, 56, 96 and 136, the two computers team 1 on rows 36, 76, 116 and 156. No row
+is refused.
+
+| row | first capture | `MAP_STYLE` | `DIFFICULTY` | ages | unit `0` (and slot 1's) | crew |
+|---|---|---|---|---|---|---|
+| 16 | run1119 | 11 | 0 | 0..7 | Scout, TI 69 | 4 |
+| 36 | run1195 | 18 | 5 | 1..1 | Scout, TI 69 | 12 |
+| 56 | run1274 | 18 | 5 | 2..2 | Explorer, TI 71 | 12 |
+| 76 | run1341 | 14 | 5 | 3..3 | Explorer, TI 71 | 12 |
+| 96 | run1402 | 14 | 4 | 6..6 | Special Forces, TI 75 | 12 |
+| 116 | run1541b | 14 | 0 | 0..7 | Scout, TI 69 | 4 |
+| 136 | run896 | 7 | 3 | 0..7 | Scout, TI 69 | 4 |
+| 156 | run990 | 7 | 3 | 0..7 | Scout, TI 69 | 4 |
+
+The crew are Citizens (TI 50); the camp is `0/2001` (building type 4) on every row. **Four first-age starts and
+four later-age**, and each later-age row's `ENDING_TECHNOLOGY` is its start: those four never leave their age, so
+what the length adds there is the same age played on, not the next one.
+
+**The declaration is item 4951's first commit**: `HELD_OUT_TENTH`, `HELD_OUT_TENTH_SEATS` and
+`HELD_OUT_TENTH_HUMANS`, held by `the_tenth_held_out_eight_are_the_rows_the_rule_names_seated_and_kinded`; the
+battery `TENTH` is `run1950 + k`, off `SPENT`, on `BATTERIES`, with its seam walk and an empty `FALLBACK` row. No
+`item4951-*` file existed before it.
+
+**Its line is read three ways** (DECISIONS 169 §4): as found at its last state; inside the first 12,001 states,
+beside the eighth's 3 and the ninth's 2 of 8; and by start age (`AS_FOUND_BY_START_AGE`).
+
+**Row 16, alone first** (run1950, lane 1, 50 minutes; `docs/RUNS.md`): the client's draft, minted as
+`item4951-row016-24000.rcx`, its logged lobby the declared one key for key. **Whole on all twelve lines to 12,000;
+units part first on 12001**, the state after round 20's package on 12,000, the first round past the ninth's length
+and the second pass's first kind (`right-pressed`, naming the Citizen round 18's `disbanded` sent away), beside the
+round's queue and move. Eleven lines part by 13904; walls stay whole. Pinned as found in `SCORES_TENTH[0]`,
+`HELD_OUT_TENTH_LINE` (0, 1). That the parting is the round's is a supposition by its frame, not a reading.
+
+**Row 36** (run1951, lane 1, 14 minutes): **whole on all twelve lines to the original's end, 6,644 of 6,644
+states**, pinned with `last: Some(6643)`. It starts in age 1 and stays there, and it is the first later-age start
+whole as found in the kinded batteries: `AS_FOUND_BY_START_AGE` (5, 9), (0, 7) → (5, 10), (1, 8). **The tenth reads
+1 of 2 taken** (`HELD_OUT_TENTH_LINE`). Rows 56 to 156 are minted (`item4951-row<RRR>-24000.rcx`) and untaken: the
+chain stopped before run1952 on its disk guard, 30 GB against 31.
