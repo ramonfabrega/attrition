@@ -3686,3 +3686,42 @@ DECISIONS 171 §2; run1963. **Row 56 is whole: 12 of 12 lines on 6,876 of 6,876 
 **What is not established.** The keys rest on `init_position` run on run1579's packet, not on a stored row of the
 Brig's own. Row 56's rounds and the record diffs on 4368 and 4679 agree with them. A heading no
 dumped round took is backed by the sweep alone.
+
+## 19.5 Row 156: the merchant reads the good's own `ever_seen` byte (item 4996)
+
+DECISIONS 171 §4; run1964. **Row 156 is whole: 12 of 12 lines on 12,668 of 12,668 states, to the original's end
+12,667** (as found: walls alone; units and leaders first on 1375). How it was established, and what backs it:
+
+- **Not an append, by a diff.** The booking read leader 1's `new_rares` as two rares entered in two orders. Leader
+  record 1 on 1374 (`print_ranges … run1964 1374 1375 --rec leaders:1`) reads `[16, 20, 15]` on both sides. On 1375
+  ours reads `[16, 15, 20]` and theirs stays `[16, 20, 15]`. Nothing was appended on 1375. The list's one reorderer is
+  `Unit::think_merchant@005f4740`'s take-and-requeue (`SimpleArray<int>::remove`, then the add at the end). The
+  probe (`RON_PROBE_RARES`, reverted whole) shows how the list was built. 16 came from leader 2's sight before frame
+  0, 20 from leader 2's sight on 1348 (`reveal_fog`'s rare arm), 15 from leader 1's border pass on 1350. Leaders 1
+  and 2 are allies, so `Leader::new_rare` lists each find for both.
+- **The direction.** Who=1's unit slot 2 is the merchant (`TypeIndex` 62, land). Its `MOVE_TO` on 1375 goes to
+  (31128, 3480) in theirs: good 15, cell (40, 4), requeued in place at the tail. In ours it goes to (28056, 31896):
+  good 20, cell (36, 41), moved to the tail.
+- **The rule.** The scan scores 200, 190 and 180 down the list. Its gate is `GoodData::ever_seen & (1 << who)`
+  (`+0x20`), the good's own byte. `reveal_fog` and `compute_reg_territory` set only the finder's bit there, so 16 and
+  20 carry bit 2 and 15 carries bit 1. The goods line, `ever_seen` with it, agrees to 2018 on this row, so the byte is
+  the original's on both sides on 1375. The original refuses 16 and 20 and takes 15 at 180. Ours ORed the byte with a
+  fog read (`was_really_seen_fog`, masked with the ally mask). That is `docs/MERCHANT.md` §6.1's stated substitution,
+  which said "a rare an ally saw and this leader never did passes here and would be refused there". This row is the
+  first capture where that happens. So ours admitted 20 at 190. `think_merchant` now reads the byte alone
+  (`Sim::good_seen_bit`).
+- **The value diff on 1375.** Leader record 1's `new_rares` is `[16, 20, 15]` on both sides, and the merchant's
+  `order.move` and `orders_x/y` agree. `print_ranges … run1964 1373 1380` finds 0 ranges. `score_recording` against
+  run1957 puts all twelve lines whole to 12,667. The later partings (guys 1377 through ammo 10982, goods 2019 with
+  them) were all downstream of this merchant.
+- **The killer and the mutation.** `a_good_only_an_ally_has_seen_is_refused`
+  (`crates/sim/src/units/think/merchant/tests.rs`) is red on the base. With the fog OR put back through
+  `tools/mutate.py`, the `merchant` filter fails on that test alone: held.
+- **The line:** `HELD_OUT_TENTH_LINE` (4, 8) → (5, 8) on this branch's base, (5, 8) → (6, 8) merged with item 4990's
+  row 76. Rows 96 and 136 stand as pinned (the tenth's score test, 324 s before the merge).
+
+**What is not established.** `Leader::plan_strategy@006b9620:337`, the census's step 9, also sets a leader's bit on a
+listed good when the good's cell reads seen against the leader's mask (`+0x6929`, read not decided). It is not
+modelled (`docs/CHECKSUM.md` §13). Outside an alliance it repeats the footprint arms' bit. In an alliance it is the
+one writer that can give this leader its bit on an ally's find, and from then on the original's merchant would
+accept the good where ours keeps refusing it. No dump on this row shows it within 12,667 (the goods line is whole).
