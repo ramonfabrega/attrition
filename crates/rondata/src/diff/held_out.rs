@@ -24724,7 +24724,17 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
             first: &[("leaders", (3971, Some(4025481983), 3435199232))],
             over: None,
         },
-        moved: None,
+        // Item 4990: whole on all twelve lines to the original's end 4,339
+        // (leaders 4,339 -> 4,340). `gain_tech`'s Civic-4 arm recomputes
+        // `att` on the gain: who=1's Colosseum and fourth Civic epoch land on
+        // 3971, and its `att` (`who..ally_mask[2024]`) reads 3 there, as
+        // theirs, against 2 until the next fold.
+        moved: Some(Score {
+            states: 4340,
+            agreed: [4340; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1954
     // row 96, as found 2026-12-02: 1 lines whole; units 5,344 of 24,001, first 5344; builds 5,346
@@ -24862,9 +24872,11 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
 /// on 12001, units first, as row 16 does: (1, 5) -> (1, 6). Item 4982: row
 /// 136 (run1956) parts on 12001, units first, played to 24,000: (1, 6) ->
 /// (1, 7); row 156 (run1957) parts on 1375, units and leaders, to the
-/// original's end 12,667: (1, 7) -> (1, 8).
+/// original's end 12,667: (1, 7) -> (1, 8). Item 4990: 1 -> 2 (+1), row 76
+/// whole to the original's end 4,339 (`gain_tech`'s Civic-4 arm recomputes
+/// `att` on the gain).
 #[cfg(test)]
-pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (1, 8);
+pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (2, 8);
 
 /// The tenth battery (item 4951; DECISIONS 169 §4): the ninth's recipe on
 /// rows 16, 36, …, 156, to 24,000 frames, nothing else changed.
