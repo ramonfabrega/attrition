@@ -24933,10 +24933,14 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
         // the pass of 2026-12-02, the drift re-pinned (DECISIONS 160 §3): on
         // the tranche's rules ammo agrees on 7,232 -> 7,289 states, deaths
         // 10,179 -> 10,158 and items 17,208 -> 16,140; no first parting moved.
+        // Item 5000: `City::check_upgrade`'s `Wall::mask_me(1, REGEN_NONE)`
+        // re-masks 1/2012's Town footprint on 2488 (tile (148, 44) `0x4107`
+        // -> `0x6107`, cell 697's `bad` 15 -> 16, run1966): world 2,489 ->
+        // 5,345; the first parting 2489 (world) -> 3604 (ammo).
         moved: Some(Score {
             states: 24001,
             agreed: [
-                5344, 5346, 24001, 7289, 10158, 5344, 5345, 5351, 5383, 16140, 6385, 2489,
+                5344, 5346, 24001, 7289, 10158, 5344, 5345, 5351, 5383, 16140, 6385, 5345,
             ],
             first: &[
                 ("units", (5344, Some(1141016586), 2690165639)),
@@ -24949,7 +24953,7 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
                 ("cities", (5383, Some(3087683788), 2938392777)),
                 ("items", (6722, Some(1993282617), 1975981109)),
                 ("goods", (5955, Some(6526288), 93033812)),
-                ("world", (2489, Some(837158888), 3104704521)),
+                ("world", (5345, Some(2364912710), 91796750)),
             ],
             over: None,
         }),
