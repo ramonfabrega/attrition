@@ -2119,14 +2119,50 @@ impl Sim {
     /// action bit, facing the leader's heading, and `do_move` runs this
     /// frame (`5e6b1c`–`5e6b29`). The leg has no timer.
     ///
-    /// SEAM: the container swap at the head (`5e6643`–`5e66fd`) and its
-    /// tail (`5e6b5b`, the swap back and `Unit::work`), with
-    /// [`FollowOrder`]'s `oxx/whose/uid2`.
+    /// **The container swap** (item 4965, `docs/RECGAME.md` §18.3). At the
+    /// head (`5e6643`–`5e66fd`): a target no longer active or on the map,
+    /// a unit whose `inside_up` holds, names its host by
+    /// `ObjectData::get_inside@00651a80` (the climb up `inside_up` through
+    /// units); a host active and on the map takes `ox/whom/uid` and the
+    /// target moves to `oxx/whose/uid2` ([`FollowOrder::leader`]). While
+    /// the two differ, each pass rewrites `oxx` as the leader's captain
+    /// (`get_captain`, vslot `+0xe4`). The standoff then runs on the host.
+    /// At the tail (`5e6b5b`): a target that fails the active-and-on-map
+    /// test, swapped, takes the leader back into `ox/whom/uid` and runs
+    /// `Unit::work` (vslot `+0x188`) again; unswapped, the order dies. An
+    /// unseen target kills without the swap back (`5e6b49`).
     pub(super) fn do_follow(&mut self, u: usize, f: FollowOrder, frame: i64) {
+        let mut f = f;
+        let usable = |s: &Self, t: usize| s.units[t].alive() && s.units[t].on_map;
+        if !usable(self, f.target)
+            && let Some(host) = self.follow_host(f.target)
+            && usable(self, host)
+        {
+            f = FollowOrder {
+                target: host,
+                leader: f.target,
+            };
+            self.set_follow(u, f);
+        }
         let t = f.target;
+        if !usable(self, t) {
+            if f.leader != t {
+                self.set_follow(u, FollowOrder::new(f.leader));
+                self.work(u, frame);
+                return;
+            }
+            self.kill_current_order(u);
+            return;
+        }
+        if f.leader != t {
+            let leader = self.captain_of(f.leader);
+            if leader != f.leader {
+                self.set_follow(u, FollowOrder { target: t, leader });
+            }
+        }
         let who = self.units[u].owner;
         let seen = self.units[t].owner == who || self.target_is_seen(Obj::Unit(u), Obj::Unit(t));
-        if !(self.units[t].alive() && self.units[t].on_map) || !seen {
+        if !seen {
             self.kill_current_order(u);
             return;
         }
@@ -2169,6 +2205,32 @@ impl Sim {
             false,
         );
         self.do_move(u, frame);
+    }
+
+    /// `ObjectData::get_inside@00651a80` for a unit, as far as a follow
+    /// can take it: the host at the top of its `inside_up` climb through
+    /// units ([`crate::Unit::inside_unit`]), or `None` when it is not
+    /// inside one, or the climb ends at a building ([`FollowOrder::leader`]'s
+    /// SEAM).
+    fn follow_host(&self, t: usize) -> Option<usize> {
+        let mut h = self.units[t].inside_unit?;
+        for _ in 0..self.units.len() {
+            if self.units[h].inside.is_some() {
+                return None;
+            }
+            match self.units[h].inside_unit {
+                Some(next) => h = next,
+                None => return Some(h),
+            }
+        }
+        None
+    }
+
+    /// Write `f` over the `FOLLOW` at the head of `u`'s list.
+    fn set_follow(&mut self, u: usize, f: FollowOrder) {
+        if let Some(Body::Follow(x)) = self.units[u].orders.front_mut().map(|o| &mut o.body) {
+            *x = f;
+        }
     }
 
     /// `Unit::do_think_order`: consume the THINK; if nothing follows, a

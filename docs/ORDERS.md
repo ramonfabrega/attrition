@@ -7018,8 +7018,12 @@ The AI never issues one: no AI class reaches `action_follow`.
 **Resting on the reading alone, and not built** (each a named seam in
 the code):
 
-- the container swap at the head and its tail's swap back through
-  `Unit::work` (vslot `+0x188`), with `oxx/whose/uid2`;
+- ~~the container swap at the head and its tail's swap back through
+  `Unit::work` (vslot `+0x188`), with `oxx/whose/uid2`;~~ built by item
+  4965 (`docs/RECGAME.md` §18.3, run1949's 2763), a unit host only;
+- the swap onto a **building** host, where `get_inside` stops: ours'
+  `FollowOrder::target` names a unit, so that follow is still killed
+  (parked 4965a);
 - `action_follow`'s `QUEUE_FIRST` insert (`set_up_insert`,
   `action_halt`, `finish_insert`), taken as `QUEUE_NEW`, and the
   scenario's `ignore_orders` sweep;

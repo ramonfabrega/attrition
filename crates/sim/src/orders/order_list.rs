@@ -1475,7 +1475,7 @@ impl Sim {
     pub fn add_follow_order(&mut self, u: usize, target: usize, pos: QueuePos) {
         let order = Order {
             flags: flag::ACTION,
-            body: Body::Follow(FollowOrder { target }),
+            body: Body::Follow(FollowOrder::new(target)),
         };
         self.enqueue(u, order, pos);
     }

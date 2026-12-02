@@ -43819,7 +43819,7 @@ and 42 after filing.
 - Filed with `filerun.py run1949 heldout9-row026-ranges-12000` (linked). Coverage was not re-armed per frame
   (window −1..−2), so `report.py coverage` holds first entries only.
 
-**What it holds**: item 4962 read 2449 off it; row 26's next word, 2763, is inside it.
+**What it holds**: item 4962 read 2449 off it, and item 4965 read 2763 and 3000; row 26's next word, 3000, is inside it.
 ## run1946 — parity held out, ninth battery, row 66's file with every line's ranges, to the original's end 5,081 (2026-12-01, item 4958, `att-4958`)
 
 `docs/RECGAME.md` §18.1; DECISIONS 167 §6, 169 §5. **What the disk could not answer**: run1939 holds sums only,
