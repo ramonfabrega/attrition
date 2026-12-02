@@ -3505,9 +3505,12 @@ round 20's `right-pressed` on 12,000 gives the Scout a `MOVE_TO` with the action
 frame whose front order is not `ATTACK`, clears `unit_masks & 0x100` when that order carries the action bit (`flags
 & 4`) and is not `EXPLORE_TO`. Ours had the step (`work_gate_steps`, item 3348) over a view whose `mask_100`
 answered false, from before the bit was carried. The value diff on 12001, units record 0, `collide_frame..play[33]`:
-theirs 0, ours 1; built, ours 0. `Group::action_halt@0070d0c0`'s clear of the same bit at its tail was the same kind
-of stub (`SimHalt::clear_mask_bit`) and is built beside it, and so is `Unit::unpack_merchant@006038e0:21`'s, ahead
-of its cast; no capture reaches either yet.
+theirs 0, ours 1; built, ours 0. `Unit::unpack_merchant@006038e0:21`'s clear, ahead of its cast, is built beside it;
+no capture reaches it yet. **`Group::action_halt@0070d0c0`'s clear at its tail is not**: the same stub
+(`SimHalt::clear_mask_bit`), built, parted the 2017 sample on 12663 — a units record whose `unit_masks` theirs prints
+`0x10a` and ours `0xa`, beside groups record 198's `order_num` 2 against ours 1 — and the ninth's row 126 on 11403,
+and with it stubbed again both are whole. So this crate halts a group, or a member, that the original does not; which
+is not read (parked 4973a).
 
 | row | found | moved (item 4973) |
 |---|---|---|
@@ -3517,9 +3520,8 @@ of its cast; no capture reaches either yet.
 
 The tenth reads **3 of 8 whole** (`HELD_OUT_TENTH_LINE` (1, 8) → (3, 8)) and joins `SPENT` at this leaf (DECISIONS
 170 §3, §4). Tests: `row_16_s_scout_drops_auto_explore_on_round_20_s_right_press` (rondata; a mutation answering
-`mask_100` false turns it red), `a_person_s_move_takes_the_auto_explore_mark_off_and_an_explore_keeps_it` (sim) and
-`action_halt_clears_the_orders_and_the_mask_exempts_siege`, which now holds the halt's clear. **Not established**: the
-export's other clear of the bit, `Army::stop@006f9180`'s member tail (this crate has no `Army::stop`), is not built
+`mask_100` false turns it red), `a_person_s_move_takes_the_auto_explore_mark_off_and_an_explore_keeps_it` (sim). **Not established**: the
+halt's clear (above), and `Army::stop@006f9180`'s member tail (this crate has no `Army::stop`), are not built
 (`Leader::check_transport@006bc5f0`'s `& 0xfffffeff` is on the leader's word, not a unit's); row 136's new parting on
 22561 is not read.
 

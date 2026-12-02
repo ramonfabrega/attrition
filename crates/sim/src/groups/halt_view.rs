@@ -98,8 +98,11 @@ fn halt_member<V: HaltView>(v: &mut V, p: i32, m: i32, mask: i32) {
 /// - SEAM: the scenario's ignore-orders sweep and the group's refresh are
 ///   not modelled (as in [`crate::groups::garrison_view::SimGarrison`]).
 /// - SEAM: `is_entering_or_exiting` is not modelled, so no member is ever
-///   busy. `+0x68 & 0x100` is [`crate::Unit::auto_explore`], and its
-///   clear is built (item 4973, `docs/RECGAME.md` §19.1).
+///   busy. SEAM: `+0x68 & 0x100` is [`crate::Unit::auto_explore`], and
+///   its clear is **not** built: built, the 2017 sample parts on 12663
+///   (a unit whose mark theirs keeps, `unit_masks` `0x10a` against ours
+///   `0xa`), so this crate reaches a halt, or a member, the original does
+///   not (item 4973, parked 4973a, `docs/RECGAME.md` §19.1).
 /// - SEAM: there is no spy type, so mask bit `1` exempts no one.
 /// - Every group in the simulation is a unit group.
 pub struct SimHalt<'a> {
@@ -165,7 +168,5 @@ impl HaltView for SimHalt<'_> {
     fn clear_orders(&mut self, _p: i32, u: i32) {
         self.sim.clear_orders(u as usize);
     }
-    fn clear_mask_bit(&mut self, _p: i32, u: i32) {
-        self.sim.units[u as usize].auto_explore = false;
-    }
+    fn clear_mask_bit(&mut self, _p: i32, _u: i32) {}
 }
