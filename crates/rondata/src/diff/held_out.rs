@@ -2695,6 +2695,50 @@ pub(crate) mod tests {
         games_score_as_pinned(&TENTH);
     }
 
+    /// **Row 16's Scout drops AUTO EXPLORE on round 20's right-press**
+    /// (item 4973, `docs/RECGAME.md` §19.1). The first pass's
+    /// `auto_explored` round set `unit_masks & 0x100` on who=0's `0/0`, the
+    /// Scout (TI 69); round 20's `right-pressed` on 12,000 gives it a
+    /// person's `MOVE_TO`, and `Unit::work@0060d180:73`–`:77` takes the
+    /// mark off on the first frame that order heads its list. run1950's
+    /// units record 0 on 12001 prints `collide_frame..play[33]` (`+0x69`,
+    /// the mask's second byte) 0, ours 1 before the build.
+    #[test]
+    fn row_16_s_scout_drops_auto_explore_on_round_20_s_right_press() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&TENTH, 0) else {
+            eprintln!("skipping: row 16's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 16's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 12000 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let u = built.sim.unit_by_o(0, 0).expect("0/0 stands on 12000");
+        let ti = built.sim.units[u]
+            .ty
+            .map(|t| built.sim.tables.unit_types[t].type_index);
+        assert_eq!(ti, Some(69), "0/0 is the Scout");
+        assert!(
+            built.sim.units[u].auto_explore,
+            "0/0 explores on its own up to round 20"
+        );
+        while built.sim.frame < 12001 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        assert!(
+            !built.sim.units[u].auto_explore,
+            "0/0's unit_masks & 0x100 on 12001, theirs' units record 0"
+        );
+    }
+
     /// The tenth battery's line, from its table alone (item 4951).
     #[test]
     fn the_tenth_held_out_line_reads_as_pinned() {
@@ -20546,12 +20590,12 @@ pub(crate) const FIFTH: Battery = Battery {
 /// `a_battery_with_a_row_s_leaf_test_is_spent` says when one joins and
 /// when one may not: item 4951 added the tenth in the commit that
 /// declared it, two rows of eight taken and no leaf read, and the pass of
-/// 2026-12-01, third, took it off (DECISIONS 170 §3, §4). It joins when
-/// item 4973 reads row 16's leaf, after item 4971 has pinned its six
-/// untaken rows as found.
+/// 2026-12-01, third, took it off (DECISIONS 170 §3, §4). It joined when
+/// item 4973 read row 16's leaf (the Scout's AUTO EXPLORE mark on 12001),
+/// after items 4971 to 4982 had pinned its six untaken rows as found.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
-    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH,
+    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH, &TENTH,
 ];
 
 /// **The sixth eight, as declared** (item 4566, before any file): rows 13,
@@ -24673,7 +24717,14 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // item 4973: `Unit::work`'s `unit_masks & 0x100` clear takes the Scout's
+        // AUTO EXPLORE off on round 20's right-press; whole to 24,000.
+        moved: Some(Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1951
     // row 36, as found 2026-12-01: 12 lines whole; 6,644 of 6,644 states, to the original's end
@@ -24784,7 +24835,13 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // item 4973: the same clear on the same round; whole to 24,000.
+        moved: Some(Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1956
     // row 136, as found 2026-12-02: 1 lines whole; units 12,001 of 24,001, first 12001; builds
@@ -24816,7 +24873,24 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // item 4973: the same clear; whole to 22,560, units, builds, guys and world
+        // part on 22561.
+        moved: Some(Score {
+            states: 24001,
+            agreed: [
+                22561, 22561, 24001, 24001, 24001, 22726, 22561, 22567, 22751, 24001, 24001, 22561,
+            ],
+            first: &[
+                ("units", (22561, Some(4072194369), 2282216577)),
+                ("builds", (22561, Some(1405992826), 3941580636)),
+                ("groups", (22726, Some(2014230548), 1348831171)),
+                ("guys", (22561, Some(1276903292), 3380084676)),
+                ("leaders", (22567, Some(889110094), 1177599596)),
+                ("cities", (22751, Some(429799694), 404437262)),
+                ("world", (22561, Some(46537807), 2912296012)),
+            ],
+            over: None,
+        }),
     }),
     // run1957
     // row 156, as found 2026-12-02: 1 lines whole; units 1,375 of 12,668, first 1375; builds 1,448
@@ -24862,9 +24936,11 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
 /// on 12001, units first, as row 16 does: (1, 5) -> (1, 6). Item 4982: row
 /// 136 (run1956) parts on 12001, units first, played to 24,000: (1, 6) ->
 /// (1, 7); row 156 (run1957) parts on 1375, units and leaders, to the
-/// original's end 12,667: (1, 7) -> (1, 8).
+/// original's end 12,667: (1, 7) -> (1, 8). Item 4973: `Unit::work`'s
+/// `0x100` clear makes rows 16 and 116 whole to 24,000 and moves row 136's
+/// first parting 12001 -> 22561: (1, 8) -> (3, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (1, 8);
+pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (3, 8);
 
 /// The tenth battery (item 4951; DECISIONS 169 §4): the ninth's recipe on
 /// rows 16, 36, …, 156, to 24,000 frames, nothing else changed.

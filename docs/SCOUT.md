@@ -1275,7 +1275,11 @@ A spy with a target in range would be the capture that reads it.
    4291, `docs/CLIENT_INPUT.md` §31.5; run1627). The issuer is the AUTO
    EXPLORE button's `unitmask(0x100, −1)` (item 4288), which
    `Group::action_unitmask@006fcb90` toggles into
-   `Unit::auto_explore`. The readers built:
+   `Unit::auto_explore`. **Its one other writer is built too** (item
+   4973, `docs/RECGAME.md` §19.1): `Unit::work@0060d180:73`–`:77` clears
+   it on a frame whose front order is not `ATTACK`, carries the action
+   bit and is not `EXPLORE_TO` — a person's move ends the exploring
+   (row 16's Scout on 12001). The readers built:
    - `think`'s head skips the off-phase `near_o` arm, the Dutch merchant's
      and the auto-attack for the bit;
    - the human block calls `think_scout(this, 0)` on every think the

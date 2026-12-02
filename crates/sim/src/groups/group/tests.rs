@@ -3564,14 +3564,21 @@ fn action_halt_clears_the_orders_and_the_mask_exempts_siege() {
             true,
         );
     }
+    s.units[a].auto_explore = true;
+    s.units[m].auto_explore = true;
     s.group_action_halt(&g, 4);
     assert!(s.current_order(a).is_none(), "the footman halts");
     assert!(
-        s.current_order(m).is_some(),
-        "the mask's 4 bit exempts a siege unit"
+        !s.units[a].auto_explore,
+        "the halt takes `+0x68 & 0x100` off (item 4973)"
+    );
+    assert!(
+        s.current_order(m).is_some() && s.units[m].auto_explore,
+        "the mask's 4 bit exempts a siege unit, its mark too"
     );
     s.group_action_halt(&g, 0);
     assert!(s.current_order(m).is_none());
+    assert!(!s.units[m].auto_explore);
 }
 
 /// **`action_halt` skips a member that is dead, off the map or a plane,
