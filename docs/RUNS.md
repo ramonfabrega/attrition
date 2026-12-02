@@ -43936,6 +43936,37 @@ The take: run1950's line, from the chain (`chain.sh 36 56 76 96 116 136 156`, `c
   `rontrace.log`, 602,182,496 bytes, SHA-256 `4d1e900421d55791d618d6d404648f514f10bd3fdc400b2f1924cd3e8e4a9ddf`.
 
 **What it holds**: `diff::held_out::tests::the_tenth_held_out_games_score_as_pinned`.
+## run1952 — parity held out, tenth battery, row 56: played to the original's end 6,875 (2026-12-02, item 4971, `att-4971`)
+
+`docs/RECGAME.md` §19.2; DECISIONS 170 §4. **What the disk could not answer**: as run1950's. The file:
+`~/ron-golden/recordings/item4951-row056-24000.rcx`, 59,797 bytes, SHA-256
+`61f2d271c1c5789107e661b27def75bea0b7ebd5f4458019a28c21ecdf310764`, minted by item 4951.
+
+The take: run1950's line, from the chain (`chain.sh 56 76 96 116 136 156`, detached).
+- **The run**: pool lane 1, launched 00:27:58 −05:00, exited 00:43:02 (903 s), `success`, one page-fault relaunch at
+  4.6 s; map 18; **ended by the original, its last state 6,875** (the gamelog's report on 6876). Disk 54 GB before,
+  43 GB after (other lanes' builds; the filed take is 0.5 GB).
+- **Scored as found** (`SCORES_TENTH[2]`, `last: Some(6875)`): 9 of 12 lines whole; ammo first on 4368, units and
+  leaders on 4679.
+- Filed with `filerun.py run1952 heldout10-row056-24000` (linked). In place, `~/ron-golden/run1952/map-18/`:
+  `rontrace.log`, 523,520,384 bytes, SHA-256 `7a78522745fc705578d5f2f84b704f81109508fc98fbe84ced0b35844bda28a4`.
+
+**What it holds**: `diff::held_out::tests::the_tenth_held_out_games_score_as_pinned`.
+## run1953 — parity held out, tenth battery, row 76: played to the original's end 4,339 (2026-12-02, item 4971, `att-4971`)
+
+`docs/RECGAME.md` §19.2; DECISIONS 170 §4. **What the disk could not answer**: as run1950's. The file:
+`~/ron-golden/recordings/item4951-row076-24000.rcx`, 59,799 bytes, SHA-256
+`4cb609b3d85b5752c7a1f3d50730393443f82aa3b418b18fd0d25176d10dccba`, minted by item 4951.
+
+The take: run1952's chain.
+- **The run**: pool lane 1, launched 00:43:16 −05:00, exited 00:53:15 (598 s), `success`, relaunched: none; map 14;
+  **ended by the original, its last state 4,339** (the gamelog's report on 4340). Disk 43 GB before, 30 GB after;
+  the chain then stopped before run1954 on its 31 GB guard, and was relaunched on rows 96 to 156 at 01:13 on 36 GB.
+- **Scored as found** (`SCORES_TENTH[3]`, `last: Some(4339)`): 11 of 12 lines whole; leaders apart on 3971 alone.
+- Filed with `filerun.py run1953 heldout10-row076-24000` (linked). In place, `~/ron-golden/run1953/map-14/`:
+  `rontrace.log`, 200,817,312 bytes, SHA-256 `6385390f7e7d4128f027d1fdd7b677069bcf3079c6481c6d808f3e382bc5de9c`.
+
+**What it holds**: `diff::held_out::tests::the_tenth_held_out_games_score_as_pinned`.
 ## run1958 — parity held out, ninth battery, row 86's file with every parted line's ranges, to the original's end 11,172 (2026-12-01, the pass, `steer`)
 
 `docs/RECGAME.md` §18.3; DECISIONS 170 §1, §2. **What the disk could not answer**: run1940 holds sums only, and
