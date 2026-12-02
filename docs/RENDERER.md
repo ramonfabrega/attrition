@@ -8171,19 +8171,16 @@ photograph, the rows' still and the window's]`.
 | the photograph | | | 598, 1,212 |
 
 - *The fog.* `TerrainOut::render_fow` is skipped under `semaphore &
-  0x42`, the display's reveal (§3.32.1). A lobby never sets it; the
-  page's `REVEAL_MAP` is `NORMAL`. So a lobby's game draws slot 0's fog
-  without asking. The harness's pair keeps none (its pool lanes set
+  0x42`, the display's reveal (§3.32.1). A lobby never sets it
+  (`REVEAL_MAP` `NORMAL`), so draws slot 0's fog unasked. The harness's pair keeps none (its pool lanes set
   `StartReveal=1`) unless `--fog`.
-- *The minimap.* `lay_minimap` is now the one place the background is
-  drawn: the window's start, a `--still` with `--select`, and a game the
-  page starts, which drew none before (its new `World` was never given
-  one) and lost `--fog`.
+- *The minimap.* `lay_minimap` alone draws the background: at the
+  window's start, for a `--still` with `--select`, and for a page's game
+  (before, none, and no `--fog`).
 
 **The stop.** With the plain boxes off, the HUD's mask equals the rows'
-still pixel for pixel; every remaining difference was the plain HUD's
-boxes (item 4197): the capital's five cells (§6.13; the table below),
-each box against its cell in item 4844's journal.
+still pixel for pixel: every difference left was a plain box (item 4197)
+over the capital's five cells (§6.13; below; item 4844's journal).
 
 **The cells take the press (item 4845).** `frame::bar_cells` places each
 slot `bar_slots` lays at its screen rectangle (the frame's `bar_origin`
@@ -8256,22 +8253,21 @@ alone, `frame::slots::unit_arm` lays `UnitOut::make_options@00615fc0`'s
 standard adds at the cells the export passes `Options::add`: `MOVE_TO`
 (0, 0), `ATTACK_TO` (1, 0), `ALARM_PEASANT` (4, 0), the three pages (0..2,
 1), `REPAIR` (3, 1; (2, 1) in a game of two pages), `AUTO_EXPLORE` (0, 2),
-`TRANSPORT` (1, 2), `HALT` (0, 3), `GARRISON` (1, 3). Each cell sends what
-its roster button sends (`input::standard_event`); `roster_beside`
+`TRANSPORT` (1, 2), `HALT` (0, 3), `GARRISON` (1, 3). Each cell sends
+its roster button's (`input::standard_event`); `roster_beside`
 takes the rows the cells lay, and the plain `GARRISON` and `EXPLORE`
-boxes stand down. The menu's `F FARM` and
-`B BARRACKS` show, with the walk, for a citizen only. A build page open,
+boxes stand down. ~~The menu's `F FARM` and
+`B BARRACKS` show, with the walk, for a citizen only.~~ (below) A build page open,
 the window lays no cells and the page's rows stand. Diffed against the
 original's adds with their grid on every held citizen
 (`HUD_STANDARD_CELLS`: 36 of 36 citizens whole, 396 of 396 cells,
 as found none; 398 of 398 routed, 4911).
 
-**A unit's panel (item 4890).** One unit selected alone takes
-`frame::selected_panel`'s unit arm (`unit_panel`); the plain line stands
-down (`main.rs`'s `art_panel`). It draws:
+**A unit's panel (item 4890).** A lone unit takes `unit_panel`; the
+plain line stands down (`art_panel`). It draws:
 - **The title.** `draw_unit_name@00820ff0` writes the unit's
-  `say_name@006108a0`: the type's `display_name` (`+0x74`). It uses
-  `draw_build_name`'s font, ink and shadow, byte for byte.
+  `say_name@006108a0`: the type's `display_name` (`+0x74`), in
+  `draw_build_name`'s font, ink and shadow.
 - **The figures.** `frame::unit_stats` is `draw_stat@008214d0`'s unit
   arms for attack (1), armor (0), range (3) and splash (13); a decoy draws
   none. A Citizen draws `4` and `0`. Case 9 (item 4913), `mana_left/mana`
@@ -8362,6 +8358,12 @@ that `is_build`, is the console's and `is(LIBRARY)` or `is(MARKET)`
 (`slots::disbands`); drawn 1:1, no overlay. `RUN1935_DISBAND` 0 →
 **462 of 462**, exactly.
 
+**The notes (4975, 4977).** `draw_build_text@0081f0c0` writes in `text`
+for the console's built `0x1b4`, nothing queued, no Caravan: one city,
+a line raised to fit; more, "Build Caravans to gain Wealth." unraised. Its
+`0x1b3`: "Advance to $AGENAME0 available.", raised, for a next age
+available, payable, unqueued, unheld; both on `graphic_tick & 8`.
+
 **The categories (item 4955).** `update_visibility` disables all five;
 its age walk's stop, available and not queued, enables `cat_age`; a lit
 epoch its category, a queued one greys it (`library::categories`). Each is
@@ -8369,11 +8371,12 @@ drawn as a slot, stretched, under `use_overlay`. `RUN1935_CATEGORIES`
 3,092 → **5,032 of 5,100** (4955a).
 
 **Diff-backed**: the six rows above, against run1814b's photograph; a group's bars, run1936's (4936);
-a crop, the paused clock (4943; item 4960's journal), the skull, categories, overlays and back, run1935's, run1936's (4939 to 4966);
+a crop, the paused clock (4943; item 4960's journal), the skull, categories, overlays, back and notes, run1935's, run1936's, run1947's (4939 to 4977);
 the `HUD_` unit, group, building, cell and spell counts, against the original's adds.
 **Read alone**: a group's grid and `disable` merge; that a lobby's reveal is never the display's (from the
 skip condition, §3.32.1; no lobby capture has set it). The gather pick's
-arms (4845; item 4943's journal); no capture has pressed the cell. Case 9 (by eye on run1913's still). A
+arms (4845; item 4943's journal); no capture has pressed the cell. The
+notes' unseen arms (4977). Case 9 (by eye on run1913's still). A
 unit's `object` picture by `tex_clip` (4939).
 
 **Not established.**
@@ -8388,7 +8391,8 @@ unit's `object` picture by `tex_clip` (4939).
 - The clock's ranked, cannon and modal arms (4943a).
 - ~~`setup_selected`'s loops for an add at x < 0 (4945a).~~ Item 4960.
 - ~~A Market's "Sell:", "Buy:"~~ (4963), ~~presses~~ (4970), ~~note~~ (4975,
-  `draw_build_text@0081f0c0`); 4963a, 4961b, 4963b, 4975a, 4975b.
+  `draw_build_text@0081f0c0`), ~~4975a, 4975b~~ (4977); 4963a, 4961b,
+  4963b; the build's note (4977a).
 - What refuses the console's `select 1` (4887a, 4903a). Keys select
   (run1935, run1936). A unit's panel (run1913) is not counted.
 - ~~A Library's window~~ (4934); ~~a group's offset~~ (4936), not

@@ -1071,7 +1071,10 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
     let market = super::selected_panel(&world, &[id(2006)]).expect("the Market");
     assert_eq!(market.title, "Market -- Napata");
     // Item 4975: the console's one city, no Caravan: the Market's note.
-    assert_eq!(market.note.as_deref(), Some(super::selected::CARAVAN_NOTE));
+    assert_eq!(
+        market.note.as_ref().map(|n| (n.line.as_str(), n.raise)),
+        Some((super::selected::CARAVAN_NOTE, true))
+    );
     assert!(market.picture.is_some());
     // Item 4952: the console's Library and Market show the skull; the
     // capital does not.
@@ -1153,7 +1156,7 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
             ]
         );
         let shown = super::selected_panel(&world, &[id(2006)]).expect("the Market");
-        let count = |note: Option<String>| {
+        let count = |note: Option<super::selected::Note>| {
             let mut p = shown.clone();
             p.note = note;
             let (t, c) = f.right_side(size, Some(p)).expect("the right side");
@@ -2497,4 +2500,147 @@ fn a_group_s_dropped_add_lays_no_box() {
             .any(|b| b.ty() < 0 && b.button.option == OPTION_BUILD),
         "made to fail: no cells, the BUILD box stands"
     );
+}
+
+/// **Run1935's note rectangle** (item 4977): the Library's `text`
+/// rectangle, as run1947's (the panel's layout does not move), raised for
+/// the Library's two lines.
+const RUN1935_NOTE_RECT: (i32, i32, i32, i32) = (794, 1027, 944, 1075);
+/// `[pixels, within two levels as ours writes it (nothing: the console's
+/// next age is not available), with the Library's note forced in]`.
+const RUN1935_NOTE: [usize; 3] = [7_200, 7_200, 6_099];
+
+/// **The panel's notes blink on its clock** (item 4977, `docs/RENDERER.md`
+/// §6.28): `draw_build_text@0081f0c0`'s other two arms, by the writer's
+/// predicate, on run1814b's walk at 3295 and on copies of its sim set where
+/// the walk never goes (its console keeps one city and never has its next
+/// age available, to 24,000).
+/// - The many-city Market writes "Build Caravans to gain Wealth." at the
+///   pen's top, unraised, only while `graphic_tick & 8` is clear;
+/// - the Library writes "Advance to Classical Age available." raised to
+///   fit, under the same blink, once the age's prerequisites hold; not
+///   while it is researched, nor when it cannot be paid for;
+/// - the lone-city Market's note does not blink.
+///
+/// And run1935's photograph, the Library selected at 3294: the rectangle
+/// is the panel's back, as ours writes nothing there.
+#[test]
+fn the_panel_s_notes_blink_on_its_clock() {
+    use super::selected::{AGE_NOTE, CARAVAN_NOTE, CARAVANS_NOTE, Note};
+    let root = std::env::var_os("RON_INSTALL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let mut world = match crate::world::World::open_game(
+        &root,
+        &crate::world::gamelog_dir(),
+        crate::world::Game::Lobby,
+    ) {
+        Ok(w) => w,
+        Err(e) => {
+            println!("skipping: {e}");
+            return;
+        }
+    };
+    world.run_to(3295);
+    let c = crate::world::CONSOLE;
+    let techs = &world.names.techs;
+    let sim = world.runner.sim();
+    let find = |sim: &sim::Sim, o: i16| {
+        sim.buildings
+            .iter()
+            .position(|b| b.owner == c && b.index == o && b.health > 0)
+            .expect("the building")
+    };
+    let (market, library) = (find(sim, 2006), find(sim, 2005));
+    let note = |sim: &sim::Sim, at: usize, tick: i64| {
+        super::build_note(sim, techs, &sim.buildings[at], tick)
+    };
+    let lone = Note {
+        line: CARAVAN_NOTE.to_string(),
+        raise: true,
+    };
+    // The lone city's note does not blink; the Library writes nothing.
+    for tick in [0, 8] {
+        assert_eq!(note(sim, market, tick), Some(lone.clone()), "tick {tick}");
+        assert_eq!(note(sim, library, tick), None, "tick {tick}");
+    }
+    // A second city: the many-city arm, at the pen's top, on the blink.
+    let mut two = sim.clone();
+    let city = two
+        .cities
+        .cities
+        .iter()
+        .find(|x| x.alive && x.owner == c)
+        .expect("the console's city")
+        .clone();
+    two.cities.cities.push(city);
+    assert_eq!(two.city_num(c), 2);
+    let many = Note {
+        line: CARAVANS_NOTE.to_string(),
+        raise: false,
+    };
+    let blinks: Vec<_> = (0..17).map(|t| note(&two, market, t).is_some()).collect();
+    assert_eq!(blinks, (0..17).map(|t| t & 8 == 0).collect::<Vec<_>>());
+    assert_eq!(note(&two, market, 7), Some(many));
+    // The Library: the age's prerequisites held, the blink's clear half.
+    let tree = &sim.tables.tech_tree;
+    let age = tree.ages[0].expect("Classical");
+    assert_eq!(sim.type_avail(c, age), 0, "the walk's: not available");
+    let mut ready = sim.clone();
+    for i in 0..tree.num_preq(age) {
+        if let sim::tech::Preq::Of(q) = tree.get_preq(&sim.tables.setup, None, age, i) {
+            ready.tech[usize::from(c)].tech[q] = true;
+        }
+    }
+    // And the age quota: the epochs `techs_per_age` asks.
+    let quota = tree.techs_per_age(&sim.tables.setup, &sim.tech[usize::from(c)], age);
+    ready.tech[usize::from(c)].epochs = quota;
+    assert_ne!(ready.type_avail(c, age), 0, "the prerequisites held");
+    let line = AGE_NOTE.replace("$AGENAME0", "Classical Age");
+    let advance = Note {
+        line: line.clone(),
+        raise: true,
+    };
+    assert_eq!(note(&ready, library, 0), Some(advance.clone()));
+    assert_eq!(note(&ready, library, 8), None, "the blink's set half");
+    let mut queued = ready.clone();
+    queued.tech[usize::from(c)].queued[age] = 1;
+    assert_eq!(note(&queued, library, 0), None, "researching");
+    let mut poor = ready.clone();
+    poor.economy.ledgers[usize::from(c)].bucket = Default::default();
+    assert_eq!(poor.type_affordable(c, age, true), 0);
+    assert_eq!(note(&poor, library, 0), None, "cannot pay");
+    // The lines, as `Buffer::wrap` breaks them in the panel's 150.
+    let Some(f) = super::console_frame(&world, c) else {
+        println!("skipping: no console frame");
+        return;
+    };
+    let face = f.note_face.as_ref().expect("the note's face loads");
+    let l = f.selected.as_ref().expect("the panel's layout");
+    let w = l.text.2 - l.text.0;
+    assert_eq!(
+        super::selected::wrap(face, CARAVANS_NOTE, w),
+        ["Build Caravans to gain", "Wealth."]
+    );
+    assert_eq!(
+        super::selected::wrap(face, &line, w),
+        ["Advance to Classical Age", "available."]
+    );
+    // Run1935's photograph: nothing written, against the note forced in.
+    let Some(photo) = photo_4939("run1935") else {
+        return;
+    };
+    let size = (1920, 1080);
+    let shown = super::selected_panel(&world, &[sim::observe::ObjId { who: 0, o: 2005 }])
+        .expect("the Library");
+    assert_eq!(shown.note, None);
+    let count = |n: Option<Note>| {
+        let mut p = shown.clone();
+        p.note = n;
+        let (t, at) = f.right_side(size, Some(p)).expect("the right side");
+        within_two(&photo, &t, at, &[RUN1935_NOTE_RECT])
+    };
+    let ((n, now), (_, forced)) = (count(None), count(Some(advance)));
+    println!("RUN1935_NOTE: {n} pixels, {now} as ours, {forced} with the note forced");
+    assert_eq!([n, now, forced], RUN1935_NOTE);
 }
