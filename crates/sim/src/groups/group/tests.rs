@@ -3281,6 +3281,85 @@ fn a_follow_leg_the_leader_has_outrun_goes_on_the_sixteen_frame_review() {
     assert_eq!(s.units[f].orders.len(), 2);
 }
 
+/// `Unit::do_follow@005e65d0`'s container swap (`5e6643`–`5e66fd`; item
+/// 4965, `docs/RECGAME.md` §18.3): a leader no longer on the map whose
+/// `inside_up` holds names its host by `ObjectData::get_inside@00651a80`,
+/// and while the host is active and on the map the order's `ox/whom/uid`
+/// take the host and `oxx/whose/uid2` the leader. The follow then runs on
+/// the host, facing the host's heading. Row 26's Elite Special Forces
+/// `0/0` (TI 77) kept its follow on 2763 when `1/0` rode the Freighter
+/// `1/150` (TI 322), and walked toward it, where ours dropped the order.
+#[test]
+fn a_follow_whose_leader_has_boarded_follows_the_host() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    s.tables.unit_types[t].los = 6;
+    let lead = spawn(&mut s, 0, t, Pos::new(17466, 4622));
+    let host = spawn(&mut s, 0, t, Pos::new(17729, 3823));
+    let f = spawn(&mut s, 0, t, Pos::new(13032, 7235));
+    s.units[host].movement.heading = crate::movement::Angle(541917184);
+    s.add_follow_order(f, lead, QueuePos::New);
+    s.units[lead].on_map = false;
+    s.units[lead].inside_unit = Some(host);
+    let o = i64::from(s.units[f].index);
+    s.work(f, 1 - o);
+    let follow = s.units[f]
+        .orders
+        .iter()
+        .find_map(|o| match o.body {
+            Body::Follow(x) => Some(x),
+            _ => None,
+        })
+        .expect("the follow stands: its leader rides a host on the map");
+    assert_eq!(follow.target, host, "ox/whom/uid take the host");
+    let Body::Move(m) = s.units[f].orders[0].body else {
+        panic!("no leg toward the host: {:?}", s.units[f].orders);
+    };
+    assert_eq!(m.angle, crate::movement::Angle(541917184), "facing the host");
+}
+
+/// `Unit::do_follow@005e65d0`'s tail (`5e6b5b`): a follow swapped onto a
+/// host that has left the map takes its leader back from
+/// `oxx/whose/uid2` and runs `Unit::work` (vslot `+0x188`) again, so a
+/// leader that has come out is followed on the same frame.
+#[test]
+fn a_follow_whose_host_has_gone_takes_its_leader_back() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    s.tables.unit_types[t].los = 6;
+    let lead = spawn(&mut s, 0, t, Pos::new(17466, 4622));
+    let host = spawn(&mut s, 0, t, Pos::new(17729, 3823));
+    let f = spawn(&mut s, 0, t, Pos::new(13032, 7235));
+    s.add_follow_order(f, lead, QueuePos::New);
+    s.units[lead].on_map = false;
+    s.units[lead].inside_unit = Some(host);
+    let o = i64::from(s.units[f].index);
+    s.work(f, 1 - o);
+    s.units[f].orders.retain(|o| matches!(o.body, Body::Follow(_)));
+    // The leader comes out; the host leaves the map.
+    s.units[lead].on_map = true;
+    s.units[lead].inside_unit = None;
+    s.units[host].on_map = false;
+    s.work(f, 3 - o);
+    let follow = s.units[f]
+        .orders
+        .iter()
+        .find_map(|o| match o.body {
+            Body::Follow(x) => Some(x),
+            _ => None,
+        })
+        .expect("the follow stands: its leader is back on the map");
+    assert_eq!(follow.target, lead, "ox/whom/uid are the leader again");
+    let Body::Move(m) = s.units[f].orders[0].body else {
+        panic!("no leg toward the leader: {:?}", s.units[f].orders);
+    };
+    assert!(
+        (m.dest.x - 17466).abs() + (m.dest.y - 4622).abs() < 0x900,
+        "the leg is laid toward the leader: {:?}",
+        m.dest
+    );
+}
+
 /// A pushed squad of three and its patrol, as `process_group` and
 /// `process_patrol` build it (`docs/ORDERS.md` §27).
 fn patrolling_squad() -> (Sim, [usize; 3], Pos) {
