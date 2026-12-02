@@ -8359,7 +8359,8 @@ that `is_build`, is the console's and `is(LIBRARY)` or `is(MARKET)`
 for the console's built `0x1b4`, nothing queued, no Caravan: one city,
 a line raised to fit; more, "Build Caravans to gain Wealth." unraised. Its
 `0x1b3`: "Advance to $AGENAME0 available.", raised, for a next age
-available, payable, unqueued, unheld; both on `graphic_tick & 8`.
+available, payable, unqueued, unheld; both on `graphic_tick & 8`. An
+unfinished one's `msg` is refilled unread (4984).
 
 **The categories (item 4955).** `update_visibility` disables all five;
 its age walk's stop, available and not queued, enables `cat_age`; a lit
@@ -8386,10 +8387,9 @@ notes' unseen arms (4977). Case 9 (by eye on run1913's still). A
 - `do_gather`'s `param_1 != 0` arm, the spot at the stroke (4845); a cell's is 0.
 - Whether a press off a laid cell reaches the world (4845, 4845a).
 - The clock's ranked, cannon and modal arms (4943a).
-- ~~`setup_selected`'s loops for an add at x < 0 (4945a).~~ Item 4960.
-- ~~A Market's "Sell:", "Buy:"~~ (4963), ~~presses~~ (4970), ~~note~~ (4975,
-  `draw_build_text@0081f0c0`), ~~4975a, 4975b~~ (4977); 4963a, 4961b,
-  4963b; the build's note (4977a).
+- ~~A Market's "Sell:", "Buy:"~~ (4963), ~~presses~~ (4970), ~~note~~ (4975),
+  ~~4975a, 4975b~~ (4977); 4963a, 4961b,
+  4963b; ~~4977a~~ (4984); 4984a.
 - What refuses the console's `select 1` (4887a, 4903a). Keys select
   (run1935, run1936). A unit's figures (run1913) are not counted.
 - ~~A Library's window~~ (4934); ~~a group's offset~~ (4936), not

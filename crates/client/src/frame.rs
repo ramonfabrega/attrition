@@ -981,6 +981,13 @@ pub fn selected_panel(
 ///   [`selected::CARAVAN_NOTE`], raised to fit, and more than 1
 ///   [`selected::CARAVANS_NOTE`] at the pen's top, only while
 ///   [`selected::blink_on`].
+///
+/// An unfinished building's arm (item 4984) writes nothing: it puts
+/// "Under Construction: " (`+0xa370`), the percentage and "%" (`+0xa140`)
+/// into the shared `msg` (`0xed6730`, the listing at `0x81f915..0x81f99e`)
+/// and falls through; `update_progress@00824d20` refills `msg` with
+/// "Constructing $BUILDINGNAME0" (`+0xa154`) before
+/// `setup_progress_bar_and_button` reads it, the progress line's (4984a).
 fn build_note(
     sim: &sim::Sim,
     techs: &[String],
