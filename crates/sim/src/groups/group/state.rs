@@ -315,6 +315,17 @@ pub struct GroupState {
     /// fresh one ([`Sim::army_add_unit`], item 4000). `add_group` writes
     /// the link on every push, so a pushed or copied record starts linked.
     pub unlinked: bool,
+    /// `+0x4a who` **reads 0**: `Group::clear@00713e80` wrote it, and
+    /// neither `copy_group` nor a `Group::add@00714350` has written the
+    /// owner since. `add` writes `who` whenever its opening `get_num` reads
+    /// 0 (`:22`), so a cleared record a member joins names its player
+    /// again, and a prune that later empties it (`Group::normalize`, which
+    /// writes no `who`) leaves the player there. Not the army link
+    /// ([`Self::unlinked`]), which an `add` leaves at −1 (item 4988,
+    /// `docs/RECGAME.md` §18.3): row 86's who=2 slot 4 (record 132) is
+    /// emptied of `2/184` and takes `2/182` on 8936, and `2/182`'s prune on
+    /// 8964 leaves run1958's `who` 2 beside `army` −1.
+    pub who_zero: bool,
     /// `+0x34 role`: **`Group::find_role@007081f0`'s word** — zeroed, then,
     /// for a group of units (`buildings` clear), the OR of every member's
     /// type `role` (`UnitType +0x2c8`, [`crate::ai::ai_load::UnitCols::role`])
@@ -368,6 +379,7 @@ impl GroupState {
             curr: vec![Pos::new(0, 0); n],
             angles: vec![0; n],
             unlinked: false,
+            who_zero: false,
             buildings: false,
             ..prev
         }
@@ -386,6 +398,7 @@ impl GroupState {
             stamp: frame,
             pool: self.pool,
             unlinked: true,
+            who_zero: true,
             ..GroupState::default()
         };
     }
@@ -413,6 +426,7 @@ impl GroupState {
         self.march = false;
         self.facing = false;
         self.unlinked = true;
+        self.who_zero = true;
         self.role = 0;
         self.buildings = false;
         self.stamp = frame;
@@ -474,6 +488,7 @@ impl Default for GroupState {
             pool: None,
             opportunity: 0,
             unlinked: false,
+            who_zero: false,
             role: 0,
             buildings: false,
         }

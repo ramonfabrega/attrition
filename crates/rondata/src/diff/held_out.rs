@@ -24198,17 +24198,21 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         // (`Ammo::inc_time`, parked 3873a): who=2's `2/24`, killed on 4781 by an earlier round of
         // the walk with its own in slot 11, holds its number on 5483, and the Freighter that
         // `2/158` makes takes 132; first parting 5484 -> 8965 (groups).
+        // Item 4988: a cleared group record a member joins names its player again
+        // (`Group::add@00714350:22`): who=2's record 132, emptied of `2/184` and taking `2/182`
+        // on 8936, keeps `who` 2 when `2/182`'s prune empties it on 8964; groups agreeing
+        // 9,382 -> 9,467; first parting 8965 -> 9467 (units, guys, ammo, groups).
         moved: Some(Score {
             states: 11173,
             agreed: [
-                9467, 9511, 11173, 9469, 9504, 9382, 9467, 9511, 9544, 11173, 11145, 9470,
+                9467, 9511, 11173, 9469, 9504, 9467, 9467, 9511, 9544, 11173, 11145, 9470,
             ],
             first: &[
                 ("units", (9467, Some(4235454361), 2962351046)),
                 ("builds", (9499, Some(1252563821), 1551670124)),
                 ("ammo", (9467, Some(1369973427), 1841177287)),
                 ("deaths", (9504, Some(1089883818), 1675775684)),
-                ("groups", (8965, Some(1598421342), 1067383136)),
+                ("groups", (9467, Some(2445572230), 3726931900)),
                 ("guys", (9467, Some(1528396998), 2839772586)),
                 ("leaders", (9484, Some(1889896258), 3019212612)),
                 ("cities", (9519, Some(297107926), 2070970729)),

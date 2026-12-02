@@ -354,7 +354,9 @@ offset across `Group`, `GroupData`, `Groups` and `Army` and through a
   `+0x30` writes in `Army::charge`, `Army::find_target` and
   `Form::categorize` are their own records'.
 - `who` (`+0x4a`) is the owner except after `Group::clear`, which stores
-  0; `copy_group` and `Group::add` on an empty record write the owner back.
+  0; `copy_group` and `Group::add` on an empty record write the owner back,
+  and a prune that empties the record after leaves it (built by item 4988,
+  `docs/RECGAME.md` §18.3: `GroupState::who_zero`, not the army link).
 
 And `GroupsData::last_group[8]` (`+0x1c`, which `const_last_group` at
 `+0x3c` points at — `0xe85f2c` against the map's `groups` at `0xe85f10`)

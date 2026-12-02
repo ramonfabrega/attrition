@@ -856,6 +856,9 @@ mod tests {
                 // `+0x8 army` names this army, or the record would have
                 // been skipped above (item 4000).
                 unlinked: false,
+                // An installed army's record holds members, so a `Group::add`
+                // or `copy_group` wrote its `who` (item 4988).
+                who_zero: false,
                 // `+0x34 role` is not one of `log_data`'s fields either;
                 // the group's next normalize writes it (`find_role`).
                 role: 0,
