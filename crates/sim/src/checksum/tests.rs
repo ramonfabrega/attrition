@@ -679,7 +679,7 @@ fn a_follow_walks_its_own_ten_bytes_then_its_flags_then_its_target() {
     let u = sim.add_unit(crate::Unit::new(0, 16, Pos::new(480, 480), 10));
     sim.units[u].orders.push_back(Order {
         flags: flag::ACTION,
-        body: Body::Follow(FollowOrder { target: v }),
+        body: Body::Follow(FollowOrder::new(v)),
     });
     let record = sim.units[u].index;
     let ranges = sim.checksum_units().ranges;

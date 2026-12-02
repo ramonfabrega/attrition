@@ -650,15 +650,34 @@ pub struct PatrolOrder {
 /// `uid` is the unit's index because this crate never reuses one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FollowOrder {
-    /// `+0x8`/`+0xc` — the leader, as the command named it
-    /// (`Unit::add_follow_order@005e3f60`; `docs/ORDERS.md` §28). The dump
-    /// prints it as `ox/whom/uid`.
-    ///
-    /// SEAM: `+0x14`/`+0x18`/`+0x1c`, `oxx/whose/uid2`, the leader again
-    /// or the container it is inside, and `do_follow`'s swap onto the
-    /// container and back. This crate puts no unit inside another that a
-    /// follow can name, and the dump does not print the three.
+    /// `+0x8`/`+0xc` — what the follow walks after, printed as
+    /// `ox/whom/uid`: the leader the command named
+    /// (`Unit::add_follow_order@005e3f60`; `docs/ORDERS.md` §28), or the
+    /// host it rides once `Unit::do_follow@005e65d0` has swapped onto it
+    /// (item 4965, `docs/RECGAME.md` §18.3).
     pub target: usize,
+    /// `+0x14`/`+0x18`/`+0x1c`, `oxx/whose/uid2` — the leader: what
+    /// `add_follow_order` wrote beside `target`, then, once a swap has put
+    /// the host in `target`, the leader's captain (`UnitData::get_captain`,
+    /// vslot `+0xe4`, on every pass the swap holds). `do_follow`'s tail
+    /// takes it back into `target` when the host leaves the map.
+    ///
+    /// SEAM: the `uid2` test (`5e6747`) is read as always true: this crate
+    /// never reuses a unit's slot. A host that is a **building**
+    /// (`get_inside` stops at the first object that is not a unit) is not
+    /// swapped onto, because `target` names a unit; such a follow is
+    /// killed, as before the swap was built.
+    pub leader: usize,
+}
+
+impl FollowOrder {
+    /// A follow as `add_follow_order` writes it: the leader on both sides.
+    pub fn new(leader: usize) -> Self {
+        Self {
+            target: leader,
+            leader,
+        }
+    }
 }
 
 /// `GuardOrder` (`docs/ORDERS.md` §7.5, §24).
