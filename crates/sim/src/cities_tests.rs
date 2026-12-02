@@ -12918,6 +12918,49 @@ fn a_closed_building_s_cell_refuses_the_spiral_only_with_an_enemy_near() {
     assert!(!flagged(&sim), "and the bit is gone");
 }
 
+/// **The near-Tower eighth finds a built Tower-line building by its cell**
+/// (item 4999, `docs/RECGAME.md` §19.7): `Leader::produce_building@006e1400`
+/// asks `ObjectsData::find_building(cell·0x300 + 0x180, …, SEARCH 0, −1,
+/// 0x600, 0, FILTER_TYPE, 0x1b7, 0)` at `006e226e`. A range of `0x600` takes
+/// the search's circle arm, ring `(0x600 + 0x2ff) / 0x300` = 2: the object
+/// chains of the cells within `vector_dist` 2 of the candidate's, every
+/// player's, each object alive (vslot `0xc`) and **built** (`0x4c`), of the
+/// Tower line. Its `0x600` is compared with a `vector_dist` of **tile**
+/// deltas (`0065d46b`–`0065d4c8`), so inside the circle it never binds. The
+/// tenth's row 136, who=2's Tower on 22560: theirs scored cell (12, 45)
+/// 12753, an eighth of ours' 100253, and kept (7, 37).
+#[test]
+fn the_near_tower_eighth_finds_a_built_tower_two_cells_off() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let cell = Cell::new(8, 8);
+    let at = |sim: &mut Sim, owner: Player, tx: i32, ty: i32, built: bool| {
+        let b = sim.init_build(owner, t.tower, tile_pos(tx, ty), false);
+        if built {
+            finish(sim, b);
+        }
+        b
+    };
+    // Cell (10, 9): two cells across and one down, 1,596 units from the
+    // candidate's centre, outside `0x600` in units and inside the circle.
+    let mut s = sim.clone();
+    let b = at(&mut s, 1, 41, 37, true);
+    assert_eq!(s.buildings[b].pos.cell(), Cell::new(10, 9));
+    assert!(
+        s.tower_line_near(cell),
+        "another player's built Tower two cells off"
+    );
+    // A site in the candidate's own cell is not built.
+    let mut s = sim.clone();
+    at(&mut s, 0, 33, 33, false);
+    assert!(!s.tower_line_near(cell), "a Tower site counts for nothing");
+    // The corner (10, 10) is `vector_dist` 3: outside ring 2.
+    let mut s = sim.clone();
+    let b = at(&mut s, 0, 40, 40, true);
+    assert_eq!(s.buildings[b].pos.cell(), Cell::new(10, 10));
+    assert!(!s.tower_line_near(cell), "the circle's corner is ring 3");
+}
+
 /// **An attacked city builds away from the enemy** (item 4492,
 /// `Leader::produce_building@006e1400`, `006e2484`–`006e2575`): when the
 /// anchor's city carries `CITY_UNDER_ATTACK` (`city_flags & 2`), a winning

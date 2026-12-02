@@ -339,6 +339,22 @@ impl Sim {
         crate::cities::friends::find_friends_steps(&mut view, cell.x, cell.y, city)
     }
 
+    /// The near-Tower eighth's search, `produce_building@006e1400`'s
+    /// `ObjectsData::find_building` at `006e226e`: a Tower within `0x600`
+    /// of the candidate's cell.
+    pub(crate) fn tower_line_near(&self, cell: Cell) -> bool {
+        let cand = Pos::new(
+            cell.x * UNITS_PER_CELL + UNITS_PER_CELL / 2,
+            cell.y * UNITS_PER_CELL + UNITS_PER_CELL / 2,
+        );
+        self.buildings.iter().any(|b| {
+            b.alive
+                && b.ty
+                    .is_some_and(|t| self.tables.build_types[t].ident == Ident::Tower)
+                && vector_dist(b.pos.x - cand.x, b.pos.y - cand.y) <= 0x600
+        })
+    }
+
     /// `produce_building`'s two line tests, `(local_84, is_fort)`.
     /// `local_84` is `is(0x1b7, 0)` — the Tower **line**, so a Keep or a
     /// Stockade answers it — asked only inside the `e` arm (`006e1580`,
@@ -571,7 +587,14 @@ impl Sim {
         // arm that used to `continue` still reaches the step.
         let dbg = std::env::var("RON_PROBE_4999").is_ok() && frame == 22560 && who == 2;
         if dbg {
-            eprintln!("P4999 who {who} rec {rec} ident {ident:?} near {near} near_pos ({},{}) anchor {anchor:?} rings {rings} start {start} end {end} nocity {nocity} tower {tower} fort {is_fort} city {city:?} w{w} h{h} max{max} size {}x{} seed {:08x}", self.buildings[near].pos.x, self.buildings[near].pos.y, bt.x_size, bt.y_size, self.rng.seed);
+            eprintln!(
+                "P4999 who {who} rec {rec} ident {ident:?} near {near} near_pos ({},{}) anchor {anchor:?} rings {rings} start {start} end {end} nocity {nocity} tower {tower} fort {is_fort} city {city:?} w{w} h{h} max{max} size {}x{} seed {:08x}",
+                self.buildings[near].pos.x,
+                self.buildings[near].pos.y,
+                bt.x_size,
+                bt.y_size,
+                self.rng.seed
+            );
         }
         let mut idx = start;
         while !oil && idx < end {
@@ -743,17 +766,8 @@ impl Sim {
                     }
                 }
                 if !is_fort {
-                    if tower {
-                        let near_tower = self.buildings.iter().any(|b| {
-                            b.alive
-                                && b.ty.is_some_and(|t| {
-                                    self.tables.build_types[t].ident == Ident::Tower
-                                })
-                                && vector_dist(b.pos.x - cand.x, b.pos.y - cand.y) <= 0x600
-                        });
-                        if near_tower {
-                            score /= 8;
-                        }
+                    if tower && self.tower_line_near(cell) {
+                        score /= 8;
                     }
                 } else {
                     // The fort arm's first term, `score += danger[who][cell /
@@ -824,7 +838,17 @@ impl Sim {
                     score = (score + plenty) * w1;
                 }
                 if dbg {
-                    eprintln!("P4999   idx {idx} cell ({},{}) sp {sp} cand ({},{}) score {score} best {best} friends {} d {d} val {} owner {:?} town {:?}", cell.x, cell.y, cand.x, cand.y, self.find_friends(rec, cell, city, who), self.world.cell_data(cell).val, self.world.owner(cell).player(), self.get_town(who, rec, cand));
+                    eprintln!(
+                        "P4999   idx {idx} cell ({},{}) sp {sp} cand ({},{}) score {score} best {best} friends {} d {d} val {} owner {:?} town {:?}",
+                        cell.x,
+                        cell.y,
+                        cand.x,
+                        cand.y,
+                        self.find_friends(rec, cell, city, who),
+                        self.world.cell_data(cell).val,
+                        self.world.owner(cell).player(),
+                        self.get_town(who, rec, cand)
+                    );
                 }
                 if score < best {
                     break 'cand;
