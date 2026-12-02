@@ -3210,7 +3210,22 @@ both triples. A host that is a building is not swapped onto (the order's SEAM). 
 
 Row 26 now agrees on 11 of 12 lines to the original's end 3,884. Units part on one state, **3000**:
 `print_ranges … 2999 3001` reads one range, record 24, who=2's unit slot 232, TI 59 (`CARA`), at (13920, 32352),
-`path[k].flags` ours 0, theirs 4. 3001 agrees again. Not read.
+`path[k].flags` ours 0, theirs 4. 3001 agrees again.
+
+**Row 26 on 3000: a caravan's leg asks `get_tregion`, coastal arm and all** (item 4967; run1949). `2/24` is who=2's
+caravan (TI 59, `CARA`, land) on a `TRADE_ROUTE`; on 2999 it stands on its leg's end at (13920, 32352), and on 3000
+`do_trade` turns it at the city and starts the route's 54 nodes home. The top node after the pop is (13984, 32160),
+an open-water node (tolerance `0x180`) in a cell flagged `0x100`. `do_trade@005ed270:546`–`556` asks
+`WorldData::get_tregion@006b52e0` of that node and of the unit and, when the two differ, pops the node and pushes it
+back with `flags | 4`. `get_tregion` answers a `0x100` cell's `region2`, the sea, on an ocean tile. Ours' leg asked the
+plain cell region (`World::tregion`), which named the land on both. It now asks `tregion_alt`, which is
+`get_tregion`. Theirs acted; ours' arm stood unfired. The value diff on 3000:
+
+| row 26, 3000 | field | ours before | theirs (run1949) | ours now |
+|---|---|---|---|---|
+| units `2/24` (TI 59), top `path[k]` (13984, 32160) | `path.flags` | 0 | 4 | 4 |
+
+`print_ranges … 2999 3001` reads 0 ranges on the built tree.
 
 ## 18.5 The kinds measure
 
