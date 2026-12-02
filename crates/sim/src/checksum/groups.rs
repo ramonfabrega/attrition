@@ -142,7 +142,7 @@ impl Sim {
         // A linked army can lose its last member between group and army
         // processing. The empty record then still belongs to that army
         // if the other empty copy predates it (run1844, slot 130).
-        if std::env::var("RON_PROBE_4988").is_ok() && id == 132 && (8960..=8966).contains(&self.frame) {
+        if std::env::var("RON_PROBE_4988").is_ok() && id == 132 && (8930..=8966).contains(&self.frame) {
             for (i, a) in self.ai.armies[w].list.iter().enumerate() {
                 if a.group.pool == Some(s) {
                     eprintln!(
