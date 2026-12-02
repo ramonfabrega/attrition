@@ -1576,7 +1576,7 @@ of the item that found it, under `## Parked`, as `- **<item><letter>. title**`
 - (3871b) (16, 45) is the same shape on the same grid
 - (3872a) Six of the passes' arms are inert on run1493's all-land mask
 - (3872b) Mesa's next step is `place_all` at 7859, and its first draws are a cliff group's.
-- (3873a) The ammo walk's dead-shooter bump is one pass ahead of the walk, not each round's own step
+- ~~(3873a) The ammo walk's dead-shooter bump is one pass ahead of the walk, not each round's own step~~ Closed by item 4985: each round bumps at its own step (`docs/RECGAME.md` §18.3).
 - (3874a) No single `weather` plant on Great Lakes' golden start reaches the arm
 - (3875a) Six cliff arms are inert on run1493
 - (3875b) Mesa's step 4 is the tail and the resources, 7861..7927, on run1493.

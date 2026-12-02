@@ -1787,6 +1787,49 @@ fn a_push_onto_an_emptied_army_slot_is_one_record_the_army_s() {
     );
 }
 
+/// **A cleared record a member joins names its player, and keeps it
+/// when a prune empties it again** (item 4988, `docs/RECGAME.md` §18.3):
+/// `Group::clear@00713e80` writes `who` (`+0x4a`) 0 and `army` −1,
+/// `Group::add@00714350:22` writes `who` back whenever its `get_num` reads
+/// 0 and leaves `army`, and `Group::normalize` writes neither. Row 86's
+/// who=2 slot 4 (record 132) is emptied of `2/184` and takes `2/182` on
+/// 8936; `2/182` is pruned on 8964 and run1958 prints `who` 2, `army` −1,
+/// `num` 0 on 8965.
+#[test]
+fn a_cleared_record_a_member_joins_keeps_its_player_when_pruned_empty() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1100, 0x1000));
+    let mut g = group_of(1, &[a]);
+    assert!(s.push_group(&mut g, true));
+    let i = g.pushed.expect("a pushed seat");
+    let pool = s.orders.pushed[i].state.pool.expect("a slot");
+    let seat = Seat::Pushed(i);
+    let who_at = |s: &Sim| {
+        let line = s.checksum_groups();
+        let r = line
+            .ranges
+            .iter()
+            .find(|r| r.record == 64 + i16::from(pool) && r.field == "id..march")
+            .expect("the slot's record");
+        let army = i32::from_le_bytes(r.bytes[4..8].try_into().unwrap());
+        let num = i32::from_le_bytes(r.bytes[8..12].try_into().unwrap());
+        (army, num, r.bytes[0x4a - 4])
+    };
+    // `Group::kill` empties it: `clear(-1)`, `who` 0.
+    s.seat_kill(seat, a, false, false);
+    assert_eq!(who_at(&s), (-1, 0, 0), "cleared");
+    // A member joins through the record's own `Group::add`: `who` 1.
+    s.seat_add(seat, b, false, false);
+    assert_eq!(who_at(&s), (-1, 1, 1), "joined");
+    // It dies and the prune empties the record: `who` stands.
+    s.units[b].health = 0;
+    s.seat_get_num(seat);
+    assert!(s.orders.pushed[i].list.is_empty(), "pruned");
+    assert_eq!(who_at(&s), (-1, 0, 1), "pruned, the player stands");
+}
+
 /// **A squad pushed out of an army leaves the army record's `role`**
 /// (item 4551, `docs/GROUPS.md` §3.4): `Group::kill@00714110` shifts the
 /// list, stamps and runs the speed tail, and calls no `find_role`, so the

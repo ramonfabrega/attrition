@@ -400,7 +400,7 @@ impl Sim {
             return true;
         }
 
-        let Some(region) = self.world.tregion(self.units[u].pos.tile()) else {
+        let Some(region) = self.world.tregion_alt(self.units[u].pos.tile()) else {
             return false;
         };
 
@@ -656,7 +656,7 @@ impl Sim {
             return;
         }
         if domain != Domain::Air {
-            if self.world.region_of(c) != self.world.tregion(self.units[u].pos.tile()) {
+            if self.world.region_of(c) != self.world.tregion_alt(self.units[u].pos.tile()) {
                 return;
             }
             // The surface tile is the cell **centre**, `(4x + 2, 4y + 2)` —

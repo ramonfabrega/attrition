@@ -2560,3 +2560,50 @@ fn an_enemy_city_s_attack_is_no_combat_building_without_the_garrison_bit() {
         "bit 16 of +0x2c8 with an attack is"
     );
 }
+
+/// **The army finders ask the point's `get_tregion`** (item 4974,
+/// `tools/region_reads.py`): `Armies::find_local_army@006f32e0` and
+/// `find_useful_army@006f2fe0` each call `WorldData::get_tregion` on the
+/// point, which answers a `0x100` cell's `region2` when the tile is
+/// ocean; this crate asked the plain region there. A point on a shore
+/// cell's water finds the sea's army, and the land region (the cell's
+/// `region`) finds none. Made to fail by asking either the plain region.
+#[test]
+fn the_army_finders_ask_the_point_s_get_tregion() {
+    use crate::world::{Cell, Terrain, tile};
+    let (mut sim, c) = sim_with_city();
+    let land = sim
+        .world
+        .fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(29, 59));
+    let sea = sim
+        .world
+        .fill_region(Terrain::Sea, Cell::new(30, 0), Cell::new(59, 59));
+    let shore = Cell::new(20, 20);
+    let mut d = sim.world.cell_data(shore);
+    d.flags |= 0x100;
+    d.region2 = Some(sea);
+    sim.world.set_cell_data(shore, d);
+    sim.world
+        .set_tile_field(shore.centre_tile(), tile::SURFACE, tile::SURFACE_OCEAN);
+    assert_eq!(
+        sim.world.region_of(shore),
+        Some(land),
+        "a land cell by `region`"
+    );
+    let s = sim.init_army(1, Some(c));
+    sim.ai.armies[1].list[s].reg = Some(sea);
+    sim.ai.armies[1].list[s].status |= status::MUSTERING;
+    sim.ai.armies[1].list[s].num_captains = 1;
+    let t = shore.centre_tile();
+    let p = Pos::new(t.x * 192 + 96, t.y * 192 + 96);
+    assert_eq!(
+        sim.find_local_army(1, p, None).map(|(s, _)| s),
+        Some(s),
+        "`find_local_army`: the sea's army"
+    );
+    assert_eq!(
+        sim.find_useful_army(1, p),
+        Some(s),
+        "`find_useful_army`: the sea's army"
+    );
+}

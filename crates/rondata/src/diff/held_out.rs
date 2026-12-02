@@ -24199,22 +24199,30 @@ pub(crate) const SCORES_NINTH: [Option<FirstScore>; 8] = [
         // Item 4980: a boat's attack handed to its passenger is the passenger's target
         // (`hand_over_orders`, uid-gated): the Flamethrower `2/134` retargets `1/55` to `1/18`
         // on 5466; first parting 5467 -> 5484 (units, guys, world); ours no longer ends early.
+        // Item 4985: each round bumps its dead shooter at its own step in the ammo walk
+        // (`Ammo::inc_time`, parked 3873a): who=2's `2/24`, killed on 4781 by an earlier round of
+        // the walk with its own in slot 11, holds its number on 5483, and the Freighter that
+        // `2/158` makes takes 132; first parting 5484 -> 8965 (groups).
+        // Item 4988: a cleared group record a member joins names its player again
+        // (`Group::add@00714350:22`): who=2's record 132, emptied of `2/184` and taking `2/182`
+        // on 8936, keeps `who` 2 when `2/182`'s prune empties it on 8964; groups agreeing
+        // 9,382 -> 9,467; first parting 8965 -> 9467 (units, guys, ammo, groups).
         moved: Some(Score {
             states: 11173,
             agreed: [
-                5484, 5569, 11173, 5577, 5600, 5526, 5484, 5526, 5751, 11173, 5953, 5484,
+                9467, 9511, 11173, 9469, 9504, 9467, 9467, 9511, 9544, 11173, 11145, 9470,
             ],
             first: &[
-                ("units", (5484, Some(1046078103), 3463111656)),
-                ("builds", (5497, Some(3844761819), 3055774023)),
-                ("ammo", (5525, Some(1371247177), 910463160)),
-                ("deaths", (5600, Some(2571603791), 963484505)),
-                ("groups", (5526, Some(894529327), 2934337269)),
-                ("guys", (5484, Some(2667960429), 368367846)),
-                ("leaders", (5525, Some(362205296), 1600770131)),
-                ("cities", (5751, Some(2947636759), 2928631319)),
-                ("goods", (5717, Some(415953590), 257356468)),
-                ("world", (5484, Some(1242454696), 1097227471)),
+                ("units", (9467, Some(4235454361), 2962351046)),
+                ("builds", (9499, Some(1252563821), 1551670124)),
+                ("ammo", (9467, Some(1369973427), 1841177287)),
+                ("deaths", (9504, Some(1089883818), 1675775684)),
+                ("groups", (9467, Some(2445572230), 3726931900)),
+                ("guys", (9467, Some(1528396998), 2839772586)),
+                ("leaders", (9484, Some(1889896258), 3019212612)),
+                ("cities", (9519, Some(297107926), 2070970729)),
+                ("goods", (11145, Some(243004160), 303559426)),
+                ("world", (9470, Some(1895657303), 3598544447)),
             ],
             over: None,
         }),
