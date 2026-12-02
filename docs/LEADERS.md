@@ -1278,7 +1278,10 @@ byte +0x6900 non-zero (C+0xa0c); Kremlin `has_wonder(0x21a)` (C+0x510, 100).
   That arm is in every game, CtW or not: the fourth Civic epoch. Carried
   since item 4990 (`docs/RECGAME.md` §19.3), and diff-backed there: run1953's
   who=1 reads `att` 3 on 3971, the frame its Colosseum and fourth Civic
-  epoch land, where the fold alone gave 2.
+  epoch land, where the fold alone gave 2. The arm reads the tech state
+  of `:427`, before the Russians' free attrition techs (`6df58b`) gain
+  Patriotism from Divine Right: run1961's packet, `att` 4 on row 110's
+  2786, not the cascade's 8.
 - **Timing**: a tech a building completes on frame `f` leaves `att` old for
   the rest of `f`, the end-of-frame dump included; the new value appears in
   `Leaders::process_all` of `f + 1`, before any unit reads it.
