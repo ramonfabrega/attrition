@@ -347,3 +347,51 @@ fn killing_a_trade_order_ends_the_route_at_once() {
         "end_trade_route ran inside the kill"
     );
 }
+
+/// **The leg's region test is `get_tregion`, coastal arm and all** (item
+/// 4967, `docs/CARAVAN.md` §7.1, `docs/RECGAME.md` §18.3):
+/// `do_trade@005ed270:546`–`556` asks `WorldData::get_tregion@006b52e0` of
+/// the popped stack's top and of the unit, and a cell flagged `0x100`
+/// answers its `region2`, the sea, on an ocean tile. Row 26's caravan `2/24`
+/// (TI 59, `CARA`) on 3000 stood on land beside such a cell, and its leg's
+/// next node (13984, 32160) was the sea's: `path[k].flags` 4 theirs, 0
+/// ours, which asked the plain region.
+#[test]
+fn a_leg_whose_next_node_is_a_coastal_cell_s_water_takes_the_transport_bit() {
+    use crate::world::{Cell, Terrain, tile};
+    let mut w = crate::world::World::new(8, 8);
+    let land = w.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(6, 7));
+    let sea = w.fill_region(Terrain::Sea, Cell::new(7, 0), Cell::new(7, 7));
+    let shore = Cell::new(4, 3);
+    let mut d = w.cell_data(shore);
+    d.flags |= 0x100;
+    d.region2 = Some(sea);
+    w.set_cell_data(shore, d);
+    w.set_tile_field(shore.centre_tile(), tile::SURFACE, tile::SURFACE_OCEAN);
+    assert_eq!(w.region_of(shore), Some(land), "a land cell by `region`");
+    let mut sim = Sim::new(crate::Tuning::RON, w, 2);
+    let at = |c: Cell| {
+        let t = c.centre_tile();
+        Pos::new(t.x * 192 + 96, t.y * 192 + 96)
+    };
+    let here = at(Cell::new(2, 3));
+    let u = sim.add_unit(crate::Unit::new(1, 0, here, 10));
+    let v = sim.init_caravan(1, u).expect("a slot");
+    sim.units[u].caravan = Some(v);
+    // Bottom the far end, top the node under the unit; the steps are past
+    // a tile, so the smoothing leaves them where they are.
+    sim.economy.caravans[1].slots[v].road = vec![
+        node(at(Cell::new(6, 3)).x, here.y),
+        node(at(shore).x, here.y),
+        node(here.x, here.y),
+    ];
+    sim.trade_walk(u, v, 0, 0);
+    let top = *sim.units[u].path.last().expect("two nodes left");
+    assert_eq!(top.to, at(shore), "the shore's node is next");
+    assert_eq!(
+        top.flags & path_flag::BOARDS_TRANSPORT,
+        path_flag::BOARDS_TRANSPORT,
+        "the coastal cell's water is the sea's region"
+    );
+    assert_eq!(top.tolerance, 0x60, "the tolerance is kept");
+}
