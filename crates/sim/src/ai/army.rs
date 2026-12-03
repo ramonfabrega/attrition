@@ -1366,28 +1366,12 @@ impl Sim {
     /// there and this crate spent nothing (item 317).
     fn do_marching(&mut self, who: Player, slot: usize) {
         let t = self.ai.armies[who as usize].list[slot].target;
-        let probe = std::env::var_os("RON_PROBE_5005").is_some();
-        if probe {
-            let a = &self.ai.armies[who as usize].list[slot];
-            eprintln!(
-                "P5005 f{} march {who}/{slot} in t {:?} st {} pos ({},{}) muster ({},{}) owner {:?}",
-                self.frame, t, a.status, a.pos.x, a.pos.y, a.muster.x, a.muster.y,
-                t.map(|t| self.owner_of(t))
-            );
-        }
         do_marching_steps(&mut MarchSim {
             sim: self,
             who,
             slot,
             t,
         });
-        if probe {
-            let a = &self.ai.armies[who as usize].list[slot];
-            eprintln!(
-                "P5005 f{} march {who}/{slot} out t {:?} st {} pos ({},{}) muster ({},{}) hurry {}",
-                self.frame, a.target, a.status, a.pos.x, a.pos.y, a.muster.x, a.muster.y, a.hurry
-            );
-        }
     }
 
     /// `Army::march_to_target` (§9): not engaged → forming and marching;

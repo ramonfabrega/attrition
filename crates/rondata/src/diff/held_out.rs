@@ -2939,43 +2939,6 @@ pub(crate) mod tests {
         );
     }
 
-    /// PROBE 5005: row 96's walk to 12993 with the debug watches.
-    #[test]
-    fn probe_5005_row_96_walk() {
-        if std::env::var("RON_PROBE_5005").is_err() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(&TENTH, 4) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 96's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        let end: i64 = std::env::var("RON_PROBE_5005").ok().and_then(|v| v.parse().ok()).unwrap_or(12994);
-        while built.sim.frame < end {
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
-            crate::diff::harness::debug_armies(&built, built.sim.frame);
-            let f = built.sim.frame;
-            let marks = (12989..=12993).contains(&f);
-            if marks {
-                built.sim.trace.trace_phases = true;
-                built.sim.trace.phase_marks.clear();
-            }
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-            if marks {
-                for (p, x) in &built.sim.trace.phase_marks {
-                    eprintln!("P5005 tick{f} {p} {x:?}");
-                }
-                built.sim.trace.trace_phases = false;
-            }
-        }
-    }
-
     /// The tenth battery's line, from its table alone (item 4951).
     #[test]
     fn the_tenth_held_out_line_reads_as_pinned() {
