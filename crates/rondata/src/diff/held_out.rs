@@ -3457,6 +3457,61 @@ pub(crate) mod tests {
         );
     }
 
+    /// Row 41's army group on 10293 (item 5026, `docs/RECGAME.md` §20.4):
+    /// who=2's Phalanx squad `2/32`, `2/93`, `2/98` (TI 133) steps away from
+    /// a sea attacker on 10292, and `push_group`'s `Group::kill@00714110`
+    /// takes it out of army 0's group (slot 1, record 129). The kill
+    /// prunes nothing else: run2004 lists the dead `2/260` on 10293, `num`
+    /// 91. Ours' recount after the kill pruned it (90).
+    #[test]
+    fn row_41_s_army_group_keeps_its_dead_through_a_push_s_kill() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&ELEVENTH, 2) else {
+            eprintln!("skipping: row 41's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 41's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 10293 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let army = &built.sim.ai.armies[2].list[0];
+        assert_eq!(
+            army.group.pool,
+            Some(1),
+            "army 2/0's group is slot 1, record 129"
+        );
+        let listed: Vec<i16> = army
+            .units
+            .iter()
+            .map(|&u| built.sim.units[u].index)
+            .collect();
+        let squad = |o: i16| listed.contains(&o);
+        assert_eq!(
+            (
+                listed.len(),
+                squad(260),
+                squad(32) || squad(93) || squad(98)
+            ),
+            (91, true, false),
+            "record 129 on 10293, theirs' (run2004): 91 listed, the dead 2/260 among them, \
+             the squad gone"
+        );
+        let dead = army
+            .units
+            .iter()
+            .find(|&&u| built.sim.units[u].index == 260);
+        assert!(
+            dead.is_some_and(|&u| !built.sim.units[u].alive()),
+            "the listed 2/260 is dead on 10293"
+        );
+    }
+
     /// Row 96's six planes on 9361 (item 5004, `docs/RECGAME.md` §19.6):
     /// who=1's `1/3` (TI 293) flies home on a strafe of who=2's dead
     /// building number 2015 (uid 188). On 9360 that number is handed to a

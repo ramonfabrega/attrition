@@ -426,10 +426,20 @@ impl Sim {
     /// (TI 133, land) leaves who=1's army 2 (slot 0, record 64) for the
     /// empty army 3 on 11412, and run1938's record reads `role` 0x150d0f on
     /// 11413 where ours re-roled it to 0x150d0d.
+    ///
+    /// **Nor does the kill prune the list** (item 5026, `docs/RECGAME.md`
+    /// §20.4): `Group::kill@00714110` takes the leaving squad out and
+    /// nothing else, so a dead member, or one whose `+0x80` names another
+    /// slot, stays listed until the record's own normalize. The recount
+    /// counts over the live members it names and leaves the list whole.
+    /// Row 41's who=2 Phalanx squad `2/32`, `2/93`, `2/98` (TI 133) steps
+    /// away from a sea attacker on 10292 and leaves army 0's group (slot
+    /// 1, record 129); run2004's record lists the dead `2/260` still on
+    /// 10293 (`num` 91), where ours pruned it (90).
     pub(crate) fn army_recount_after_kill(&mut self, who: Player, slot: usize) {
         let w = who as usize;
         let role = self.ai.armies[w].list[slot].group.role;
-        self.army_normalize(who, slot);
+        self.army_normalize_as(who, slot, false);
         self.ai.armies[w].list[slot].group.role = role;
     }
 
