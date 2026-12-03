@@ -778,42 +778,31 @@ impl crate::Sim {
     /// 0x200, FILTER_COMBAT, 0, 0) >= 0`, the siege test of
     /// `Army::do_forming@006f43c0` and `Army::march_to_target@006f4d80`.
     ///
-    /// **`FILTER_COMBAT` is two terms, and the second is a unit's** (item
-    /// 4919, `docs/RECGAME.md` §17.5): `Search::valid_filter@0067dbb0`'s arm
-    /// at `0067debf` reads the object's type (`+0x18`) and keeps it when
-    /// `+0x1e8` (`attack`) is nonzero **and** `+0x2c8 & 0x10000`. On a unit
-    /// type `+0x2c8` is its combat role; on a building type the PDB's
-    /// `BuildTypeData` field list names `+0x2c8` `garrison_max`, so a
-    /// building passes only when its garrison count carries bit 16. A
-    /// city's does not. Row 138's who=1 army on 10234 stood at (26688,
-    /// 18816), 432 units from who=2's city `2/2029` (build type 0, `attack`
-    /// 80): this crate's test asked `attack` alone, took the siege arm and
-    /// gave group 64 an escort of its Trebuchet `1/37` (`form` −1, every
-    /// member `ATTACK_TO` + `GUARD`), where the original's search found
-    /// nothing and took the move arm (`order_num` 10 → 11, `form` 0).
+    /// **It is [`Self::find_enemy_combat_building`] at `0x300`** (item 5006,
+    /// `docs/RECGAME.md` §19.6.1): ring 1 of the circle round the point's
+    /// cell, the point's cell region, and `valid_filter`'s **building** arm.
+    /// That arm (`0067de66`–`0067debc`) asks vslot `+0x1c`, which a building
+    /// answers 1, then refuses a city (`+8 & 0x20`, `67de77`) and an
+    /// unfinished building (vslot `+0x4c`), and keeps one whose type's
+    /// `attack` (`+0x1e8`) and `hits_left` (vslot `+0x114`) are non-zero. The
+    /// `+0x2c8 >> 16 & 1` test at `0067debf` is the **unit** arm: it reads
+    /// the units table (`0xc0aec0`), and a building never reaches it.
     ///
-    /// SEAM: the search itself. The original walks the `down` chains of
-    /// the cells inside `circle_radius[1]` round the point's cell
-    /// (`(0x300 + 0x2ff) / 0x300` = ring 1), keeps a building of the
-    /// point's cell region (the `0x200` flag) that answers vslots `0xc`
-    /// and `0x4c`, and whose `vector_dist` **in tiles** (`div_3_table[v >>
-    /// 6]`, `65d461`–`65d4c8`) is within `0x300`, a test that never binds
-    /// on that ring. This keeps the stand-in's one-cell distance and its
-    /// `active`, and asks no region; row 138 comes whole without them (item 4919).
+    /// Item 4919 read that unit arm as the building's
+    /// (`garrison_max & 0x10000`), within one cell. Row 138's case on 10234
+    /// was who=2's **city** `2/2029` (`attack` 80), 432 units off, which the
+    /// city test refuses, so that row stands either way. Row 96's on 12991
+    /// is who=2's `2/2021` (`attack` 120, `garrison_max` 5), 228 units from
+    /// who=1's army 0's point (19004, 4956). The original's search returns
+    /// 2021 (`step4.py` on run1973's packet, `006f450c`: `eax` `0x7e5`), and
+    /// the army sends its three siege units to the point and guards on them.
+    /// The stand-in refused the tower and moved the whole group: group 64's
+    /// `form` 0 against −1, `order_num` 55 against 53.
     pub(crate) fn army_enemy_combat_building_near(
         &self,
         who: crate::Player,
         p: crate::world::Pos,
     ) -> bool {
-        self.buildings.iter().any(|b| {
-            b.alive
-                && b.active
-                && self.is_enemy(who, b.owner)
-                && b.ty.is_some_and(|t| {
-                    let bt = &self.tables.build_types[t];
-                    bt.attack != 0 && bt.garrison_max & 0x10000 != 0
-                })
-                && super::dist(b.pos, p) <= crate::world::UNITS_PER_CELL
-        })
+        self.find_enemy_combat_building(who, p, 0x300).is_some()
     }
 }

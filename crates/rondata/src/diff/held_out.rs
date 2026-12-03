@@ -25101,24 +25101,17 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
         // who=2's dead 2015 (uid 188), `order.target` `ox`/`whom` (2015, 2)
         // -> (-1, -1) on 9361, theirs' (run1971): units 12,917 -> 12,992;
         // the first parting 9361 (units) -> 12992 (units, groups).
+        // Item 5006: `do_forming`'s siege test is `find_building`'s
+        // `FILTER_COMBAT` building arm at 0x300, so who=2's tower `2/2021`
+        // (attack 120, `garrison_max` 5, 228 off) sends who=1's army 0's
+        // three siege units on 12991 and leaves group 64 as it stood
+        // (`form` 0 -> -1, `ox`/`oy` (19004, 4956) -> (21703, 17334),
+        // `order_num` 55 -> 53, run1973): every line 24,001 of 24,001; the
+        // first parting 12992 (units, groups) -> none. The row is whole.
         moved: Some(Score {
             states: 24001,
-            agreed: [
-                12992, 13022, 24001, 13828, 14693, 12992, 12993, 13002, 13072, 20984, 15941, 12993,
-            ],
-            first: &[
-                ("units", (12992, Some(398142080), 394519241)),
-                ("builds", (13003, Some(1059978026), 927136554)),
-                ("ammo", (13018, Some(3062183173), 38024524)),
-                ("deaths", (13443, Some(3169324665), 1)),
-                ("groups", (12992, Some(3541981725), 1263932996)),
-                ("guys", (12993, Some(3619968228), 1769422028)),
-                ("leaders", (13002, Some(383660883), 1286222673)),
-                ("cities", (13023, Some(1104043418), 1140153820)),
-                ("items", (20984, Some(853279753), 847512581)),
-                ("goods", (15941, Some(985503094), 841323890)),
-                ("world", (12993, Some(2430008580), 3760455649)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -25259,9 +25252,10 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
 /// 4996: the merchant reads the good's `ever_seen` byte alone, so row 156 is
 /// whole to the original's end 12,667: (5, 8) -> (6, 8). Item 4999: the
 /// near-Tower eighth's search by cell makes row 136 whole to 24,000: (6, 8)
-/// -> (7, 8).
+/// -> (7, 8). Item 5006: `do_forming`'s siege test asks `find_building`'s
+/// building arm, so row 96 is whole to 24,000: (7, 8) -> (8, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (7, 8);
+pub(crate) const HELD_OUT_TENTH_LINE: (usize, usize) = (8, 8);
 
 /// The tenth battery (item 4951; DECISIONS 169 §4): the ninth's recipe on
 /// rows 16, 36, …, 156, to 24,000 frames, nothing else changed.

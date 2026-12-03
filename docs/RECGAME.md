@@ -3079,11 +3079,14 @@ found who=2's city `2/2029` (build type 0, `attack` 80), 432 units off, and took
 sub-group and gives the rest `action_guard` on the anchor: `form` −1, `ATTACK_TO` + `GUARD` (ours' backtrace:
 `armies_process_all → do_forming_steps → group_action_siege_attack_to → group_action_guard`).
 
-**The term: `FILTER_COMBAT` on a building.** `Search::valid_filter@0067dbb0`'s arm at `0067debf` keeps an object
+**The term: `FILTER_COMBAT` on a building.** ~~`Search::valid_filter@0067dbb0`'s arm at `0067debf` keeps an object
 whose type has `+0x1e8` (`attack`) nonzero **and** `+0x2c8 & 0x10000`. On a building type the PDB names `+0x2c8`
-`BuildTypeData::garrison_max`, so a city with an attack fails it. Ours asked `attack` alone. Built as
-`Sim::army_enemy_combat_building_near`, called by both views (`do_forming`, `march_to_target`). The search is still a
-stand-in: one cell's distance and `active`, against the original's ring-1 cell chains and same-region gate. Its tile
+`BuildTypeData::garrison_max`, so a city with an attack fails it.~~ The arm at `0067debf` is the **unit** arm (it reads
+the units table, `0xc0aec0`). A building takes `0067de66`–`0067debc`, which refuses a city (`+8 & 0x20`): that is why
+`2/2029` fails. Item 5006, §19.6.1. Ours asked `attack` alone. Built as
+`Sim::army_enemy_combat_building_near`, called by both views (`do_forming`, `march_to_target`). ~~The search is still a
+stand-in: one cell's distance and `active`, against the original's ring-1 cell chains and same-region gate.~~ Since
+item 5006 it is `find_enemy_combat_building` at `0x300`: ring 1, the region gate, the building arm. Its tile
 `vector_dist` (`65d461`–`65d4c8`) never binds against `0x300` on that ring. *Diff-backed*: row 138's states past
 10235 (`SCORES_EIGHTH`). *Read*: the filter's two terms off the listing, and the field's name off the PDB.
 
@@ -3953,7 +3956,36 @@ four arms that do so with no draw: `find_target` finds nothing (status 8); `find
 quarter of members attacking within `0xc00` of `+0x38`); or the difficulty-0 arm's `Group` raid. No dump prints an
 army, so the next act is **a packet at `RON_STATE_FRAME=12990`, with `step4.py` on `Army::process` for army 0
 watching `+0x2c`, `+0x30`, `+0x48` and the status**. *Diff-backed*: the parting and the equal draws.
-**Not established**: which of the four arms theirs takes.
+~~**Not established**: which of the four arms theirs takes.~~ None of the four: answered by item 5006 below.
+
+**Item 5006: the arm is `do_forming`'s siege test, and the building is a tower.** run1973 is a packet at logger
+frame 12991, the state entering the deciding tick: the block that first prints the parting is 12992, so EMULATOR
+§8's N−1 rule names 12991. The brief's 12990 would have left tick 12990 to emulate. Theirs' 21 draws on 12991 sit
+under `Ammo::inc_time` (a shell's `dirt_splash`, then `do_damage` → `Armies::emergency@006f3250(1)`). That clears every
+army's target and calls `Army::process(army, 1)`, as ours' `armies_emergency` does. `step4.py --entry 6f3b00 --then
+65dce0 --then 65db70` (the tick's three halves, with item 4836's pokes and item 4231's TLS pokes) reaches the
+emergency from `0064bc17` and runs army 0 (`0x16e7b0dc`) as ours does: `find_target` → `find_muster_spot(2000, 1, 0)`
+(the friend arm, muster (24, 6), `hurry` 1) → `do_forming`. There the two sides part:
+
+| call | ours | theirs (run1973, `step4.py`) |
+|---|---|---|
+| `find_building(19004, 4956, SEARCH_ENEMY, 1, 0x300, 0x200, FILTER_COMBAT)` (`006f4507`) | none (the stand-in) | `0x7e5`, who=2's tower `2/2021` |
+| `count(COUNT_SIEGE)` | 3 | 3 |
+| the arm | `action_move_to` on group 64 | `action_siege_attack_to` (sub-group 3, anchor `1/108`, the area test passes at `70de76`) |
+| group 64 (`+0x10`, `+0x18`, `+0x1c`, `+0x2c`) | 0, 19004, 4956, 55 | −1, 21703, 17334, 53, unchanged |
+
+`2/2021` is ours' building 158: `attack` 120, `garrison_max` 5, at (19008, 5184), cell (24, 6), 228 units from the
+point, alive, finished, `health` 1477. Ours' stand-in asked `garrison_max & 0x10000` within one cell, which is item 4919's
+reading of `valid_filter`'s `0067debf`. The listing puts that test in the unit arm: it reads `0xc0aec0`, the units
+table, after vslot `+0x1c` has answered 0. A building answers 1 and takes `0067de6d`–`0067debc`: refuse a city (`+8 &
+0x20`, `67de77`), refuse an unfinished one (vslot `+0x4c`), keep `attack` (`+0x1e8`) non-zero, and answer `hits_left`
+(vslot `+0x114`). Row 138's `2/2029` is a city, refused at `67de77`, so it stands as before. **Built**:
+`army_enemy_combat_building_near` is `find_enemy_combat_building(who, p, 0x300)` (item 4672's port of the same search,
+the muster's at `0x1200`). Row 96 is whole to 24,000: every line 12,992 → 24,001 at most, the first parting 12992 →
+none, and the tenth is 8 of 8 whole. Test: `an_enemy_tower_is_a_combat_building_and_an_enemy_city_is_not`. Two
+mutations put the stand-in's predicate back: the test fails, and row 96 parts on 12992 with the base's own sums.
+*Diff-backed*: row 96's 24,001 states (`SCORES_TENTH[4]`). *Read and emulated*: the arm, by `step4.py` on run1973's
+packet, and the filter's arms off the listing.
 
 ## 19.7 Row 136 from 22561: who=2's Tower in another city
 
