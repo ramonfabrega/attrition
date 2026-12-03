@@ -27226,23 +27226,16 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // Moved by item 5017 (an unpacking rare collector is seated with `set_new_location(…, 1, 1)`,
         // guy 0 and the crew snapped to the heading: who=1's Merchant `1/88` on 4309, run1988):
         // units 4,309 -> 6,910, first 4309 -> 6910; guys 4,309 -> 6,911, first 4309 -> 6911.
+        // Moved by item 5024 (`compare_target`'s hit-point term is gated on the type record's
+        // attack: who=1's raiding Bark `1/36` takes the Merchant Fleet `2/162`, not `2/92`, on
+        // 6910, run1992's packet): units 6,910 -> 24,001 and every other line but groups whole;
+        // groups 6,931 -> 23,988, first 6930 -> 10293. The first parting goes 6910 -> 10293.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                6910, 6955, 24001, 8911, 16344, 6931, 6911, 6938, 6961, 24001, 6986, 6915,
+                24001, 24001, 24001, 24001, 24001, 23988, 24001, 24001, 24001, 24001, 24001, 24001,
             ],
-            first: &[
-                ("units", (6910, Some(1149335783), 860977457)),
-                ("builds", (6955, Some(3186971331), 1523011859)),
-                ("ammo", (6928, Some(84943489), 2960925551)),
-                ("deaths", (7035, Some(1454717878), 1690971414)),
-                ("groups", (6930, Some(324857462), 4021087912)),
-                ("guys", (6911, Some(2349546022), 1996438086)),
-                ("leaders", (6937, Some(446390846), 2692440642)),
-                ("cities", (6961, Some(561805881), 567769660)),
-                ("goods", (6986, Some(3850695386), 2178216644)),
-                ("world", (6915, Some(543801804), 1757529567)),
-            ],
+            first: &[("groups", (10293, Some(2932528813), 2104153779))],
             over: None,
         }),
     }),
