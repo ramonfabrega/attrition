@@ -177,7 +177,7 @@ impl Sim {
         // **The strafe's arm comes first** (`:323`–`:332`, item 5004,
         // `docs/RECGAME.md` §19.6): on the same mismatch an action of type
         // `0x10` has its strafe order's (vslot `+0x88`) `ox` and `whom`
-        // written −1, its `uid` kept, and `returning` (`+0x3c`) set, and
+        // written −1, its `uid` kept, and its returning word (`+0x3c`) set to 1, and
         // `work` **carries on** (`goto LAB_0060d8d8`) — it is not the
         // current-order test, and nothing returns. Row 96's six planes of
         // TI 293 fly home on who=2's dead number 2015 (uid 188); the number
