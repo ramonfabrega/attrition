@@ -413,6 +413,12 @@ impl Sim {
         }
     }
 
+    /// `Army::normalize` (§3.3, `docs/ARMY.md`): drop the dead, recount, and the
+    /// standard line, [`Sim::army_normalize_as`] with the prune.
+    pub fn army_normalize(&mut self, who: Player, slot: usize) {
+        self.army_normalize_as(who, slot, true);
+    }
+
     /// **The recount of an army whose group `Group::kill` shortened**, and
     /// the record's `role` (`+0x34`) left as it was. `Group::kill@00714110`
     /// shifts the list, stamps and runs the speed tail, and calls no
