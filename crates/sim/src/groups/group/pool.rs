@@ -236,14 +236,6 @@ impl Sim {
         // 67's `ox`/`oy` 30552/21144 on 8205 and 0/0 on 8206 (item 4255).
         self.push_equals_last(g.who, last);
         let pool = self.pool_slot_for(g.who, &g.list);
-        // PROBE 5026: who pushes what where.
-        if let Ok(v) = std::env::var("RON_DEBUG_PUSH")
-            && let Some((lo, hi)) = v.split_once('-')
-            && (lo.parse::<i64>().unwrap_or(0)..=hi.parse::<i64>().unwrap_or(0)).contains(&self.frame)
-        {
-            let ids: Vec<String> = g.list.iter().map(|&u| format!("{}/{}:{}", self.units[u].owner, self.units[u].index, self.units[u].group_ptr.map_or(-1, i32::from))).collect();
-            eprintln!("PUSH f{} who {} last {} -> {} army {:?} [{}]\n{}", self.frame, g.who, last, pool, g.army, ids.join(" "), std::backtrace::Backtrace::force_capture());
-        }
         // `70fa3b`: `equals_group` against the player's **last pushed**
         // slot — the same owner and the same members in the same order —
         // and an equal group is **not copied**: `copy_group` runs only on

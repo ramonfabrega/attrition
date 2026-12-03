@@ -508,8 +508,6 @@ pub(in crate::diff) fn walk(
         let f = built.sim.frame;
         #[cfg(test)]
         super::harness::debug_watch(&built, f);
-        #[cfg(test)]
-        super::harness::debug_armies(&built, f);
         if f == at - 1 {
             before = lines
                 .iter()
