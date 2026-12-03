@@ -2899,47 +2899,6 @@ pub(crate) mod tests {
         );
     }
 
-    /// PROBE 5004: row 96's walk to 9362 with the debug watches.
-    #[test]
-    fn probe_5004_row_96_walk() {
-        if std::env::var("RON_PROBE_5004").is_err() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(&TENTH, 4) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 96's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame < 9363 {
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
-            if built.sim.frame >= 9340 {
-                for (b, bd) in built.sim.buildings.iter().enumerate() {
-                    if bd.owner == 2 && (bd.uid == 188 || bd.index == 15) {
-                        eprintln!(
-                            "P5004 f{} b{} idx{} uid{} alive{} hits{} dmg{} ty{:?} pos{:?}",
-                            built.sim.frame,
-                            b,
-                            bd.index,
-                            bd.uid,
-                            bd.alive,
-                            bd.hits,
-                            bd.damage,
-                            bd.ty,
-                            bd.pos
-                        );
-                    }
-                }
-            }
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-    }
-
     /// Row 96's six planes on 9361 (item 5004, `docs/RECGAME.md` §19.6):
     /// who=1's `1/3` (TI 293) flies home on a strafe of who=2's dead
     /// building number 2015 (uid 188). On 9360 that number is handed to a
