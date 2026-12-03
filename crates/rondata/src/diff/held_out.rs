@@ -3456,6 +3456,48 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 41's raiding Bark weighs no Merchant Fleet's hit points**
+    /// (item 5024, `docs/RECGAME.md` §20.4): on 6910 who=1's Bark `1/36`
+    /// (TI 323) searches, and who=2's Merchant Fleets `2/162` (96 hp) and
+    /// `2/92` (57 hp) (TI 318) share a distance bucket. `compare_target`
+    /// gates its hit-point term on the type record's attack (`64e9f9`),
+    /// which is 0 for the Merchant Fleet; only the Dutch object attack is
+    /// 10. The original (run1992's packet at 6909) values both at
+    /// 152,320 and keeps the first scanned, 162: run1989 prints
+    /// `targeted` 1 on 162 and 0 on 92. Ours weighed the hit points and
+    /// took the more damaged 92.
+    #[test]
+    fn row_41_s_bark_weighs_no_merchant_fleet_s_hit_points() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&ELEVENTH, 2) else {
+            eprintln!("skipping: row 41's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 41's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 6910 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let bark = built.sim.unit_by_o(1, 36).expect("1/36 stands on 6910");
+        assert_eq!(built.sim.units[bark].type_index, 323, "1/36 is the Bark");
+        let targeted = |o: i16| {
+            let u = built.sim.unit_by_o(2, o).expect("the fleet stands on 6910");
+            let unit = &built.sim.units[u];
+            assert_eq!(unit.type_index, 318, "2/{o} is a Merchant Fleet");
+            unit.combat.targeted
+        };
+        assert_eq!(
+            (targeted(162), targeted(92)),
+            (1, 0),
+            "`targeted` on 2/162 and 2/92 on 6910, theirs' (run1989)"
+        );
+    }
+
     /// Row 96's six planes on 9361 (item 5004, `docs/RECGAME.md` §19.6):
     /// who=1's `1/3` (TI 293) flies home on a strafe of who=2's dead
     /// building number 2015 (uid 188). On 9360 that number is handed to a
@@ -27225,23 +27267,16 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // Moved by item 5017 (an unpacking rare collector is seated with `set_new_location(…, 1, 1)`,
         // guy 0 and the crew snapped to the heading: who=1's Merchant `1/88` on 4309, run1988):
         // units 4,309 -> 6,910, first 4309 -> 6910; guys 4,309 -> 6,911, first 4309 -> 6911.
+        // Moved by item 5024 (`compare_target`'s hit-point term is gated on the type record's
+        // attack: who=1's raiding Bark `1/36` takes the Merchant Fleet `2/162`, not `2/92`, on
+        // 6910, run1992's packet): units 6,910 -> 24,001 and every other line but groups whole;
+        // groups 6,931 -> 23,988, first 6930 -> 10293. The first parting goes 6910 -> 10293.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                6910, 6955, 24001, 8911, 16344, 6931, 6911, 6938, 6961, 24001, 6986, 6915,
+                24001, 24001, 24001, 24001, 24001, 23988, 24001, 24001, 24001, 24001, 24001, 24001,
             ],
-            first: &[
-                ("units", (6910, Some(1149335783), 860977457)),
-                ("builds", (6955, Some(3186971331), 1523011859)),
-                ("ammo", (6928, Some(84943489), 2960925551)),
-                ("deaths", (7035, Some(1454717878), 1690971414)),
-                ("groups", (6930, Some(324857462), 4021087912)),
-                ("guys", (6911, Some(2349546022), 1996438086)),
-                ("leaders", (6937, Some(446390846), 2692440642)),
-                ("cities", (6961, Some(561805881), 567769660)),
-                ("goods", (6986, Some(3850695386), 2178216644)),
-                ("world", (6915, Some(543801804), 1757529567)),
-            ],
+            first: &[("groups", (10293, Some(2932528813), 2104153779))],
             over: None,
         }),
     }),
@@ -27301,7 +27336,30 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
             ],
             over: Some(22648),
         },
-        moved: None,
+        // Item 5022: the recount's `remove_group` leaves record 131 to the
+        // city alarm's building group `[2/2033]` (stamp 3825), not army 2/0's
+        // emptied record; groups 5,541 -> 5,582, first 3826 -> 5573; the row's
+        // first parting is world 5524 (`docs/RECGAME.md` §20.5).
+        moved: Some(Score {
+            states: 24001,
+            agreed: [
+                5529, 5556, 24001, 7594, 5654, 5582, 5529, 5548, 5575, 6540, 5771, 5524,
+            ],
+            first: &[
+                ("units", (5529, Some(2441947718), 779954718)),
+                ("builds", (5540, Some(3054134086), 1699963409)),
+                ("ammo", (5529, Some(643443254), 37956070)),
+                ("deaths", (5654, Some(1327621696), 1034427835)),
+                ("groups", (5573, Some(701661053), 3475472245)),
+                ("guys", (5529, Some(1281002873), 3538849105)),
+                ("leaders", (5546, Some(1572275571), 2687174005)),
+                ("cities", (5575, Some(940596889), 3573702078)),
+                ("items", (5934, Some(1591810000), 1597577172)),
+                ("goods", (5771, Some(1685755146), 1692964111)),
+                ("world", (5524, Some(1376936934), 1320444682)),
+            ],
+            over: Some(22648),
+        }),
     }),
     // run1979
     // row 101, as found 2026-12-03: 9 lines whole; builds 18,685 of 24,001, first 18685;
@@ -27326,16 +27384,15 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // (`calc_city_resources@006d5530`); who 0's food and timber `income`
         // on 15729 read 1280 in ours and 1920 now, theirs' sum 113178789 on
         // both sides. Leaders 15,729 -> 18,685, first beside builds and world.
+        // Item 5021: who 0's Red Fort `0/2019` (TypeIndex 0x216) finishes on
+        // 18685 and takes `FORTIFICATION`'s line (`Build::activate@00623e20`
+        // :1890-1931) before its sight (:2025), so its `mylos` reads the
+        // fort level the grant raised: ours 20, theirs 22. Builds, leaders and
+        // world 18,685 -> 24,001: the row is whole.
         moved: Some(Score {
             states: 24001,
-            agreed: [
-                24001, 18685, 24001, 24001, 24001, 24001, 24001, 18685, 24001, 24001, 24001, 18685,
-            ],
-            first: &[
-                ("builds", (18685, Some(3726468175), 3616564305)),
-                ("leaders", (18685, Some(2815226664), 3359830957)),
-                ("world", (18685, Some(756986355), 1404547591)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -27368,11 +27425,12 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
 /// The eleventh battery's line: games whole of the eight, and games taken.
 /// Item 5014: a City's rally snaps to its Woodcutter across
 /// `find_building`'s ring of cells, so row 1 is whole to 24,000: (3, 8) ->
-/// (4, 8). Item 5020: the Gun Mahout bears its turret from its howdah
-/// (piece 213's pivot row), so row 61 is whole to the original's own end on
-/// 5176: (4, 8) -> (5, 8).
+/// (4, 8). Item 5021: a finished Red Fort takes its free techs before its
+/// sight, so row 101 is whole to 24,000: (4, 8) -> (5, 8). Item 5020: the
+/// Gun Mahout bears its turret from its howdah (piece 213's pivot row), so
+/// row 61 is whole to the original's own end on 5176: (5, 8) -> (6, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (5, 8);
+pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (6, 8);
 
 /// The eleventh battery (item 4998; DECISIONS 171 §5): the tenth's seats,
 /// team and length on rows 1, 21, …, 141, its human placing a building,

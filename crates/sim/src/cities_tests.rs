@@ -14917,3 +14917,66 @@ fn a_new_library_with_a_lower_number_in_a_later_slot_takes_the_queue() {
     assert_eq!(sim.buildings[newer].queue.items.len(), 1);
     assert!(sim.buildings[first].queue.items.is_empty());
 }
+
+/// **A finished Red Fort takes the Fortification and Tactics lines, and its
+/// own sight the fort level that buys** (item 5021, `docs/RECGAME.md` §20.3):
+/// `Build::activate@00623e20`'s wonder arm, lines 1890–1931, walks
+/// `FORTIFICATION` and `END_FINALTYPES` and gains each candidate whose
+/// prerequisites the owner holds; vslot `+0x160` (`Wall::update_los`) runs
+/// after it, at line 2025, so the Red Fort's own `mylos` reads
+/// `FORT_UPGRADE_LOS` at level 2. run1979's `0/2019` (TypeIndex `0x216`):
+/// `mylos` 22 on 18685, where ours read 20 (16 + 4). A candidate whose
+/// prerequisite is not held stays unowned.
+#[test]
+fn a_finished_red_fort_takes_its_free_techs_before_its_sight() {
+    let mut sim = world_sim();
+    let mut tree = tech::TechTree::new();
+    let line: Vec<tech::TypeId> = (0..17)
+        .map(|i| {
+            tree.add(tech::TypeDef::new(
+                &format!("WONDER{i}"),
+                tech::Kind::Building {
+                    auto: false,
+                    wonder: true,
+                },
+            ))
+        })
+        .collect();
+    let fortification = tree.add(tech::TypeDef::plain("FORTIFICATION", 0));
+    let tactics = tree.add(tech::TypeDef::plain("TACTICS", 0));
+    let unheld = tree.add(tech::TypeDef::plain("UNHELD", 0));
+    let later = tree.add(tech::TypeDef::plain("LATER", 0).needs(0, unheld));
+    tree.roles.wonder_line = line.clone();
+    tree.roles.fort_los_preq = [Some(fortification), None, None];
+    for candidates in [vec![fortification, later], vec![tactics]] {
+        tree.free_rules.push(tech::FreeRule {
+            gate: tech::Gate::Wonder(line[tech::wonder::RED_FORT]),
+            enabled: 1,
+            candidates,
+            shape: tech::Shape::PreqMatch,
+        });
+    }
+    sim.set_tech_tree(tree);
+    let t = install_types(&mut sim);
+    let mut red = bt(Ident::Wonder, Some(t.fort), "ean", 4, 4, 420, 1200, 0);
+    red.wonder = true;
+    red.los = 16;
+    red.tree = Some(line[tech::wonder::RED_FORT]);
+    let red = sim.add_build_type(red);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let w = sim.place_building(0, red, tile_pos(44, 32)).unwrap();
+    finish(&mut sim, w);
+    assert!(
+        sim.tech[0].tech[fortification] && sim.tech[0].tech[tactics],
+        "the Red Fort's two lines, gained on its finish"
+    );
+    assert!(
+        !sim.tech[0].tech[later],
+        "a candidate whose prerequisite is unheld stays unowned"
+    );
+    assert_eq!(
+        sim.buildings[w].mylos,
+        16 + sim.tables.tuning.fort_upgrade_los[1] + 2,
+        "the Red Fort's own sight at the level its grant raised (run1979: 22, not 20)"
+    );
+}

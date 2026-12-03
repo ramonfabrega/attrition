@@ -4234,6 +4234,38 @@ neither (`docs/ECONOMY.md`, "`CITY_GATHER[t] * 16`").
 leaders 15,729 → 18,685 agree, and its first parting is 18685, builds, leaders and world together; still nine lines
 whole, and the eleventh 3 of 8. The percentage arm is one reading: the city it reached has no gatherer and no trade.
 
+### 20.3.1 From 18685: the Red Fort's free techs, before its sight (item 5021)
+
+**Which line leads.** The solve on 18685 (`adler_solve.py`, builds, then leaders): the builds line's one one-byte
+fit is range 804, record 2019, `myhits..launch_frames[28]` 20 → 22 — `ObjectData +0x3c`, `mylos` — on the frame the
+record goes `flags` 3 → 7, `job_counter` to 0: who 0's building `0/2019` finishes. `RON_ADLER_SOLVE_RECORD=2019`
+prints its `orig_type` `[22, 2]`, TypeIndex `0x216`, **the Red Fort** (`LOS 16`, `SCIENCE_LOS 0`, `X_SIZE 8`, `FROM
+Fort`): ours' 20 is 16 + 8/2 with no fort term, theirs' 22 the fort term at level 2 (`FORT_UPGRADE_LOS` `[0, 2, …]`;
+`Wall::update_los@0063eeb0` reads `fort_upgrade_range[get_fort_los + 4]`, which `types.txt` puts at
+`fort_upgrade_los[level − 1]`; the colosseum and furs terms ship 0). The leaders line moves on the same state (leader
+0's flags byte 3 to `0x0e`, a run of counts up, `last_building_finished` → 2019) with no fit that names a field, and
+the world line follows: the building leads, the leader is its cause.
+
+**The direction: theirs acted.** `Build::activate@00623e20`'s wonder arm (lines 1803–1951) walks, for a finished
+Colosseum (`COLOSSEUM_FORT_UPGRADES` 0), Red Fort (`RED_FORT_FORTIFICATION` 1 over `FORTIFICATION`, `0x251..0x254`;
+`RED_FORT_TACTICS` 1 over `END_FINALTYPES`, `0x247..0x24a`) or Tikal (`TIKAL_TEMPLE_UPGRADES` 0), every candidate
+with `has_preq`, not `has_tech` and `type_eligible(c, 1)`, and calls `Leader::gain_tech(c, 0, 0, c, 1)`; vslots
+`+0x15c` and `+0x160` (hits, sight) come after, at lines 2024–2025. Ours carried those ranges only as `gain_tech`'s
+wonder-gated free rules, which fire on a later gain, and refreshed hits and sight ahead of the wonder steps. So
+theirs' who 0 owns Fortification on 18685, `get_fort_los` answers 2, and the Red Fort sees two tiles further.
+
+| record | field | ours before | ours now | theirs |
+|---|---|---|---|---|
+| builds `0/2019` (Red Fort), state 18685 | `mylos` (`+0x3c`) | 20 | 22 | 22 (the one-byte fit; the line's sum 3616564305 on both sides now) |
+
+**Built** (`Sim::wonder_activation_grants`, `crate::cities::activate`; `Sim::activate`'s hits and sight moved after
+it): `a_finished_red_fort_takes_its_free_techs_before_its_sight`. **Row 101 is whole**: builds, leaders and world
+18,685 → 24,001, all twelve lines 24,001 of 24,001; the eleventh (4, 8) → (5, 8). The mutation (the arm answered
+false) turns `the_eleventh_held_out_games_score_as_pinned` red on row 101 alone, at exactly the as-found 18685
+triple. The Colosseum and Tikal arms are one reading (shipped off); the Hanging Gardens' arm (lines 1436–1660) and
+the Statue of Liberty's (lines 1863–1882, shipped on) take other shapes and are not built; the Red Fort's arm's
+second gate, `LeaderData +0x6d75 & 1` (in `conquest_wonders`, Conquer the World), is not carried.
+
 ## 20.4 Row 41: an unpacking Merchant stands on its heading (item 5017)
 
 **The parting** (run1988, units and guys ranges to 4,559; `print_ranges … 4307 4310`): 4308 whole; on 4309 five
@@ -4268,10 +4300,71 @@ No other battery's row moved. `print_ranges … 4300 4559` on the build reads 0 
 [(22673, 7059)]), ours' old values.
 
 **What is not established.** Only a rare collector that is still turning when its unpack starts tells the two seats
-apart. A fishing boat (`is(FISHERMEN)`) takes the same arm, and no capture shows one doing that. Row 41's next word,
-units on 6910, is not read here.
+apart. A fishing boat (`is(FISHERMEN)`) takes the same arm, and no capture shows one doing that. ~~Row 41's next word,
+units on 6910, is not read here.~~ Read by item 5023, below.
 
-## 20.5 Row 81: the city alarm's building group takes a closing army's slot (item 5018, first act)
+**The next word, 6910: a raiding Bark takes the other Merchant Fleet** (item 5023, first act; run1989, units and
+guys ranges to 7,160). 6908 and 6909 are whole. On 6910 there are three ranges:
+
+| record | field | ours | theirs (run1989) |
+|---|---|---|---|
+| units 36 (who=1's Bark `1/36`, `TY` 273, `TI` 323, sea, `Raid`, army 2) | `order.target` `ox`, `uid` | 92, 281 | 162, 285 |
+| units 92 (who=2's Merchant Fleet `2/92`, `TI` 318, 57/182 hp) | `targeted` | 1 | 0 |
+| units 162 (who=2's Merchant Fleet `2/162`, `TI` 318, 96/182 hp) | `targeted` | 0 | 1 |
+
+**The direction: both sides searched, and each took a different winner.** Only `Object::find_nearby_target`'s exit
+writes `targeted`, and each side bumped its own winner, so the search ran on both. It is the Bark's second search on
+the tick, after its fire-on-the-move search scored only `2/171` (type not named here). Ours' terms (a probe, reverted), from
+(28786, 18976):
+
+| candidate | `attack_dist` + `(targeted+8)·0x30` | `cost·4·attack·100/hits_left` | ×`dmg` 20, +900,000 transport, ×40 Bark | value | score |
+|---|---|---|---|---|---|
+| `2/162` at (27366, 18336) | 1036 + 384 = 1420 | 200·10·100/96 = 2083 | 37,673,200 | 155,333 | 19,416 |
+| `2/92` at (27336, 19512) | 1065 + 384 = 1449 | 200·10·100/57 = 3508 | 38,806,400 | 157,613 | 19,701 |
+
+Both are in the same distance bucket (`dist/0xc0` 7), so the hit-point term decides, and ours takes the more damaged
+ship by 1.5 %. Theirs' 92 scored at most 19,416. That means 92's bucket went to 8 or more (an `attack_dist` of 1,152
+or more), or its value fell to 162's, or a gate refused it: `check_target`'s region head (a different
+`get_tregion` with 92 out of the Bark's range at 1,065), `poor_target`, or `valid_target`. Ours answers none of
+these on either ship: `poor_target` is 0 on both (Bark speed 56, the fleets 22). No dump prints theirs' terms.
+
+~~**What is not established.** Which term parts.~~ Read by item 5024, below. Units part next on 6911 and 6912 on
+the same three records (the chase that follows the two choices), guys on 6911 (`2/162`'s `guy_flags` 16 / 48).
+
+**The rule: the hit-point term is gated on the type record's attack** (item 5024; run1992, a packet at logger frame
+6909). `step4.py --entry 610bc0 --this 16a9a374` (the Bark's `Unit::process`, 48,826 instructions to its return)
+reaches `find_nearby_target` twice, as ours does. The first search is the fire on the move. The second (flags
+`0x20010`, `max_dist` `0x1200`) scores, at `64955d`..`64974e`:
+
+| candidate | `check_target`'s dist | + `(targeted+8)·0x30` | `compare_target` | score |
+|---|---|---|---|---|
+| `2/171` | 768 | 1,248 | 37,814 | 5,402 |
+| `2/162` | 1,036 | 1,420 | **152,320** | 19,040 |
+| `2/92` | 1,065 | 1,449 | **152,320** | 19,040 |
+
+The distances are ours'. The values are not, and they are equal: theirs never enters the hit-point block for either
+fleet. Inside `compare_target` (hooks `64e9e4`, `64ea06`, `64ec15`, `64f11b`): `v` is 200 (`cost·4`) on both,
+`64ea06` is never reached, `get_damage` answers 20, and the value before the full division is 36,160,000 =
+`(200·20 + 900,000)·40`. The gate at `64e9f9` is `cmpl $0, 0x1e8(type)`, the target type record's own attack. It is 0
+for the Merchant Fleet. The object's attack, `ObjectData::attack@006469f0`, adds the Dutch term (who=2 is tribe 22),
+and that 10 is what ours read. Inside the block the factor is `call *0x120` at `64ea9b`, the object's attack. So
+the gate reads the type and the factor reads the object. Two equal scores keep the first scanned (`local_70 <
+iVar8`), and that is 162.
+
+Built: `Sim::compare_target` gates the term on `profile(target).attack` and keeps `attack_of` as the factor.
+Killer: `row_41_s_bark_weighs_no_merchant_fleet_s_hit_points` (rondata): `targeted` (1, 0) on 162 and 92 on 6910.
+With the old gate it reads (0, 1).
+
+**Moved** (`SCORES_ELEVENTH[2].moved`): row 41's units 6,910 → 24,001 states. Builds, ammo, deaths, guys, leaders,
+cities, goods and world are whole too, so the row goes from 2 lines whole to 11 of 12. Groups go 6,931 → 23,988:
+**the first parting goes 6910 (units) → 10293 (groups)**, and that is the next word. No other row of the eleventh
+moved.
+
+**What is not established.** `find_nearby_target`'s guard arm makes the same test (`:346`, `piVar3[6] + 0x1e8`),
+and ours' `guard_reach` reads `attack_of` there. Only a guard searching a Dutch merchant or an armed caravan tells
+the two apart, and no capture shows that (parked 5024a).
+
+## 20.5 Row 81: the city alarm's building group takes a closing army's slot (items 5018, 5022)
 
 **The parting is a window, not a drift.** Run1978's groups line parts on state 3826 and agrees again from
 3867 to 5572: 41 states. Every other line agrees through them. So both sides do the same reorganisation on
@@ -4298,11 +4391,32 @@ keeping `order_num`, `think_frame` and `form_num`. `Army::close` then writes `ar
 `list[0]` names, which is now the building group. Ours keeps the army's `GroupState` apart and seats it as an
 orphan on the same slot (`close_army` → `seat_orphan`), and the emitter (`group_slot_image`) prefers it.
 
-**What is not established.** The rule is not built: which side yields when a push takes a slot that a live
-army still names (the army's record, the orphan seat, or the emitter's choice). Whether `Army::close`'s halt
-writes anything on the building group (the fit says no field it could write differs). Why `get_num` reads 0 on
-army 2/0's slot while 48 and 50 stand. Groups part again on 5573 and from 5584. The units, world and other
-lines part from 5524, and ours holds `game_over` from 22648. None of these is read here.
+**The build (item 5022): the recount, not the close, seats the record.** Ours' orphan on 131 came from
+`army_normalize`'s `remove_group` arm, which `armies_emergency`'s `army_process` reaches before `close_army`:
+the army's members no longer name slot 3, so its list prunes empty and the arm seated the army's emptied
+record over the push's entry. In the original `Army::normalize@006f9b50` asks the slot's one record, which is
+the push's; it removes it because its `buildings` byte (`+0x49`) is set (the arm is `num == 0 || buildings`),
+and `Army::remove_group@006f8b50` writes `army` −1 on it, the army's number still being there since
+`copy_group` leaves `+0x8`. So the arm now leaves the slot to a pushed building group that names it, stamped no
+earlier than the army's record (`crates/sim/src/ai/army.rs`, `army_normalize`). The stamp keeps out a stale
+entry from before the army took the slot (row 88's 741), which the army's record still replaces. The killer is
+`a_building_push_onto_an_army_s_emptied_slot_keeps_the_slot_when_the_recount_drops_it`. With the arm removed by
+`tools/mutate.py`, it alone of `ai::army::tests::` fails.
+
+| state | record | field | ours before | ours now = theirs |
+|---|---|---|---|---|
+| 3826 | 131 | groups Adler | 1911495189 | 3828750593 |
+| 3826 | 131 | `num`, `stamp`, `buildings`, `list` | 0, 1658, 0, none | 1, 3825, 1, `[2033]` |
+
+Groups now agree to 5572, as 5018's window said, and part next on 5573 (ours 701661053, theirs 3475472245).
+
+**What is not established.** A units push onto a slot whose army still names it, with live members: the
+original's normalize then keeps the pushed record as the army's group, and ours seats the army's record as an
+orphan (no row has shown it). `Army::close` on a slot a push took, with no recount between: it halts the
+pushed record, and ours halts the army's list (not reached here; the recount drops the group first). Why
+`get_num` reads 0 on army 2/0's slot while 48 and 50 stand (ours: their `+0x80` no longer names it). Groups
+part again on 5573 and from 5584. The units, world and other lines part from 5524, and ours holds `game_over`
+from 22648. None of these is read here.
 
 ## 21. The launch table whole: every release key of the install (item 5007)
 

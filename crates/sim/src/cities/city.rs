@@ -2583,13 +2583,6 @@ impl Sim {
                 self.sync_territory();
             }
         }
-        self.update_hits(b);
-        self.update_build_los(b);
-        // `Build::activate` line 1978: a finished dock may grant the
-        // transport level (`docs/TRANSPORT.md` §4).
-        if dock {
-            self.check_transport(who);
-        }
         // `Build::activate@00623e20+0x744`: the city's roads want
         // replanning, which is what flags every one of its buildings
         // (`crate::movement::roads` §1). `Build::remove_from_city` is the
@@ -2623,6 +2616,13 @@ impl Sim {
             self.alert(-8, at, 1 << who, Tint::White, -3);
             self.alert(-8, at, EVERYONE & !(1 << who), Tint::Neon(who), -3);
         }
+        self.wonder_activation_grants(b, ty); // lines 1803–1951 (item 5021)
+        if dock {
+            self.check_transport(who); // line 1978 (`docs/TRANSPORT.md` §4)
+        }
+        // Lines 2024–2025: hits and sight after the wonder's free techs (5021).
+        self.update_hits(b);
+        self.update_build_los(b);
         // Activation flags the old city's roads before its final upgrade
         // sweep can attach buildings inside the enlarged radius (AI §176).
         if !self.building_is_city(b)
