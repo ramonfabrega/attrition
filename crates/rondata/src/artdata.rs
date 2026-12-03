@@ -3450,12 +3450,28 @@ mod tests {
                             || sim::data::launch::node(piece, anim, t).is_some()
                     };
                     if resolved {
+                        // `RON_LISTER_KEYS=all` prints the held keys too, by
+                        // the table that holds each (item 5007's census of
+                        // every row a sweep checks).
+                        if std::env::var("RON_LISTER_KEYS").is_ok_and(|v| v == "all") {
+                            let by = if pivot {
+                                "pivot"
+                            } else if sim::data::launch::bay(piece, anim, t, node).is_some() {
+                                "bay"
+                            } else {
+                                "node"
+                            };
+                            eprintln!(
+                                "HELD {by} {arm} {piece} {node} {anim} {t} {} {pivots}",
+                                graphs[b as usize]
+                            );
+                        }
                         continue;
                     }
                     if arm != "slotless" {
                         if std::env::var_os("RON_LISTER_KEYS").is_some() {
                             eprintln!(
-                                "KEY {} {arm} {piece} {node} {anim} {t} {}",
+                                "KEY {} {arm} {piece} {node} {anim} {t} {} {pivots}",
                                 if ours { "family" } else { "none" },
                                 graphs[b as usize]
                             );

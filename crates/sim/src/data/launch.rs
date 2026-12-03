@@ -79,36 +79,10 @@ const MEASURED: &[(i32, i8, u32, Node)] = &[
     // it only across a boundary — and the consequence the fix is measured
     // on is the impact *frame*, which is now the dump's on eight of the
     // nine.
-    (
-        472,
-        crate::units::anim::ATTACK2,
-        9,
-        Node {
-            bearing: -17_683_648,
-            radius: 86,
-            dz: 164,
-        },
-    ),
-    (
-        472,
-        crate::units::anim::ATTACK1,
-        12,
-        Node {
-            bearing: -37_883_648,
-            radius: 89,
-            dz: 163,
-        },
-    ),
-    (
-        472,
-        crate::units::anim::ATTACK3,
-        15,
-        Node {
-            bearing: 81_516_352,
-            radius: 67,
-            dz: 164,
-        },
-    ),
+    // Piece 472's three rows, run112's planar fits (item 485, §41.3), are
+    // [`BAYS`] since item 5007: run1579's sweep at every heading, where the
+    // planar rows stood two or three degrees off the original's bearing at
+    // all 361 of them.
     // Piece 384's three rows, `(384, ATTACK2, 22)` and its `ATTACK1` and
     // `ATTACK3` kin (the last item 4256's, §15.1 of `docs/CLIENT_INPUT.md`),
     // are [`BAYS`] since item 4277: the planar one-shot fits stood two
@@ -293,6 +267,41 @@ impl Bay {
 /// left `(−71_064, 67_455)` and `(67_610, −16_464)`, a unit out at 53 and
 /// 20 headings — row 96's Bomber at 35° on 3604 among them.
 const BAYS: &[(i32, i8, u32, Bay)] = &[
+    // **Piece 472, chapter two's bowmen** (`BOWMEN-ARAB`, `TypeIndex` 170;
+    // item 5007, parked 4663a): run1579's `init_position` and `fit_bay.py`'s
+    // centroids over 361 of 361 headings (regions of 221, 277 and 124
+    // points), where run112's nine arrows had left planar rows in
+    // `MEASURED`.
+    (
+        472,
+        crate::units::anim::ATTACK1,
+        12,
+        Bay {
+            right: -1_826,
+            fwd: 88_749,
+            dz: 163,
+        },
+    ),
+    (
+        472,
+        crate::units::anim::ATTACK2,
+        9,
+        Bay {
+            right: 336,
+            fwd: 87_408,
+            dz: 164,
+        },
+    ),
+    (
+        472,
+        crate::units::anim::ATTACK3,
+        15,
+        Bay {
+            right: 9_711,
+            fwd: 66_508,
+            dz: 164,
+        },
+    ),
     // **Piece 209, the Leopard Tank** (`TypeIndex` 259, land; item 4946,
     // `docs/RECGAME.md` §18.1): three node-0 keys, `CHAR_ATTACK1` at 11,
     // `2` at 23 and `3` at 27; run1579's `init_position` and `fit_bay.py`'s
