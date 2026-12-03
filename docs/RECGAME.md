@@ -4150,11 +4150,12 @@ on every gate with the tables on disk.
 
 **What is not established.**
 
-- Every other packet. The calls are taken on held-out rows walked from their recordings, and a word's or a chapter's
-  packet needs its walk added to `Walk`.
+- ~~Every other packet. The calls are taken on held-out rows walked from their recordings, and a word's or a chapter's
+  packet needs its walk added to `Walk`.~~ Walked and counted: 67,853 of 67,854 over 107 packets (§22.2).
 - The anchors the callers never pass: a city's centre only. Items 4999 and 5006 met `near` as the slot's city's
   building and as an orphan's.
-- `t` 418's list in theirs (the `calc_gather` fault).
+- ~~`t` 418's list in theirs (the `calc_gather` fault).~~ The tool's, not a rule: the thread's TEB was never loaded
+  (§22.2).
 - Escrow 1: the spiral does not read it, which is not checked.
 
 ### 22.1 The Red Fort's site: the city-radius halving reads the cell's centre tile (item 5010)
@@ -4204,3 +4205,62 @@ type whose first candidate's centre tile alone, then its site tile alone, carrie
   differ. The lane gate's held-out and battery floors are the check; its verdict is the journal's.
 - The Airbase (5×9) is the other shipped type whose site leaves the centre tile on one axis, but it is its own
   lineage root (`AIRBASE`, `Ident::Airbase`), never `is(0x1bb)`, so it does not enter this arm.
+
+### 22.2 The packets past run1967, and `t` 418's fault (item 5011)
+
+**The walks.** `candidates::Walk` walks a held word's and a melee's packets from the lobby's built start
+(`Walk::Built`, `packets::built_to`, the walk `packets::walk_built` holds the twelve lines on, the melee's script
+staged) and a chapter's from its script's built start (`Walk::Chapter`, `golden::walk_script_built_to`). The
+packets are the ones the packet tests hold: 87 words' (`packets::WORD_WALKS`), 7 chapters'
+(`CHAPTER_WALKS`) and 12 melees' (`MELEE_WALKS`), 106 in all, one walk a game, eight word shards
+(`word_packets_0` to `_7`), `chapter_packets` and `melee_packets`. A game whose walk's draws part from its trace
+before its last packet is red: that is the lane's stop, never a count. On the base, all 106 walked with no parting,
+and `RON_CANDIDATES_CALLS=1` wrote 66,951 calls, 258 to 1,161 a packet.
+
+**`t` 418's fault was the tool's** (parked 5008a). `t` 418 is the Camp. `BuildTypeData::calc_gather` opens a
+function-local static's thread-safe guard at `0063aff7`: `mov edx, fs:[0x2c]` (the TEB's TLS array), then
+`mov eax, [edx]` at `0063affe`, and compares the block's epoch `+8` with the guard word `0xee14a4`. The packet holds
+the thread's TEB (run1967: `0x7ffc2000`, TLS array `0x117b18`), but its range (`0x7fde0000`, 2 MiB) overlaps
+`callfn`'s own stack mapping (`0x7ff00000`, 1 MiB), so `load_into_unicorn` skipped it. `fs:` therefore read zeros,
+and `[0]` faulted. `candidates.py` never runs on that stack, so it now writes the thread's TEB page over it from
+the packet. The seven Camp calls on run1967 then reach the spiral's tail (24 compares, two return 1), and **every
+one agrees with ours**: `row_136_s_candidates_on_run1967` **896 → 903 of 903**. On ch94p and ch95pkt the two
+Camp calls each go from unfinished to agreeing: 256 → 258 of 258.
+
+**The tables are re-run, not re-taken.** A call that never faulted on `fs:` never read the TEB, so its list
+stands. Only the calls written `before-tail` were run again with the fixed tool and spliced into their tables.
+
+**The Oil Well's arm compares nothing, so its site is read** (`t` 421, `param_1 == 0x1a5`, `006e1730`–). With the
+TEB loaded, 59 Oil Well calls on 21 packets still stopped before `006e25d9`: in `TerrainOut::prep_terrain_lighting`
+(`0085c01d`) or at the unstubbed `_itow_s`, both under `Objects::init_build` at `produce_building+0x18a8`. The arm walks
+the leader's oil patches, turns a sea patch's well into a platform (`param_1 = 0x1a6`), and calls `init_build`
+without passing the spiral's tail. Its list is empty on both sides, which agrees vacuously. So `candidates.py` now
+also hooks the call at `006e2ca3` and writes `site t x y` from its stack arguments (`(who, t, x, y, 0, -1)`). Reaching
+it counts as the tail. Ours records the same `(tree id, x, y)` where `Sim::produce_building` calls `init_build`
+(`compares::place`, read by `compares::take_site`). A call **agrees** when its lists are equal and, where the table
+names a site, the sites are equal too. **All 59 placed wells went in as `t` 422, the platform, and ours placed each
+one at theirs' site.** Through `tools/mutate.py`, ours' site moved one unit in `x` turns all eight word shards red,
+with exactly 59 sites parting.
+
+**The count, over every packet a whole game holds: 67,853 of 67,854 calls agree** (`candidates::TOTAL`; 106 packets
+in `candidates::PINNED` and run1967's row; `every_held_packet_s_candidates_are_pinned`). No walk parted from its trace.
+After the TEB and the site, no call in theirs stops before its list is whole.
+
+**The one parted call, a leaf for minting.** run1166 (the Russian Modern word's packet, logger frame 3920), who 1,
+`t` 422 (the Oil Platform), `near` `1/2015`, escrow 0. **Theirs** makes one compare, cell (41, 58) at score 1334, then
+stops in `init_build`, having placed. **Ours** makes no compare and places nothing. Of 1,052 Oil Well and Platform
+calls over all the packets, this is the only one whose platform reaches the spiral's compare in theirs. Which of
+ours' gates refuses (41, 58) is not read. A direct call with `t` 422 may also be one the callers never make (the
+well's arm converts in place), so whether any game reaches it is open too.
+
+**What a diff backs**: every pinned packet's count and the total, on every gate with the tables on disk. The site
+comparison has failed once on purpose (above).
+
+**What is not established.**
+
+- Every other tool that builds `step4.py`'s machine (`step4.py`, `difftest.py`) has the same zero TEB. A packet
+  run that reads `fs:` faults or reads zeros there. Only `candidates.py` is fixed.
+- The site of every other call: only the 59 calls re-run after the site hook carry a `site` line. Every other call
+  is held by its list alone, which fixes its site except where the arm's slide or tail moves it.
+- run1166's platform call: which gate of ours refuses (41, 58).
+

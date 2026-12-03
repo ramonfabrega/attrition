@@ -76,6 +76,26 @@ pub mod compares {
             }
         });
     }
+
+    thread_local! {
+        static SITE: RefCell<Option<(i32, i32, i32)>> = const { RefCell::new(None) };
+    }
+
+    /// The site the armed call placed at, `(tree id, x, y)` as
+    /// `Objects::init_build` takes them (item 5011: the oil arm compares
+    /// nothing, so its site is what the instrument reads). Taken, and so
+    /// cleared, by each read.
+    pub fn take_site() -> Option<(i32, i32, i32)> {
+        SITE.with(|l| l.borrow_mut().take())
+    }
+
+    pub(crate) fn place(t: i32, x: i32, y: i32) {
+        LIST.with(|l| {
+            if l.borrow().is_some() {
+                SITE.with(|s| *s.borrow_mut() = Some((t, x, y)));
+            }
+        });
+    }
 }
 
 /// `circle_x`/`circle_y`/`circle_radius`, as `circle_init` fills them.
@@ -1139,6 +1159,11 @@ impl Sim {
             );
             self.economy_changed(who);
         }
+        compares::place(
+            self.tables.build_types[rec].tree.map_or(-1, |t| t as i32),
+            cand.x,
+            cand.y,
+        );
         let o = self.init_build(who, rec, cand, false);
         if frame != 0 {
             if let Some((u, kind)) = builder {
