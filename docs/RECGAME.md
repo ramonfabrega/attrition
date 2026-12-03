@@ -4439,8 +4439,40 @@ units, guys and world. The 5529 units and guys parting (who 2's slot 254, a guy'
 
 The row moves on every line (`SCORES_ELEVENTH[4].moved`). Units, groups and guys first part on 6007, ammo on
 6008, world on 6011 and leaders on 6012. Ours' `game_over` moves from 22648 to 12058. **What is not established**:
-the 6007 parting and the 12058 end; a Granary under a Lakota capture (the export's arm, which no capture has shown);
+~~the 6007 parting~~ (item 5027, below: a build group's non-builder walks to the site) and the 12058 end; a Granary under a Lakota capture (the export's arm, which no capture has shown);
 `refresh_nearby_tiles`, which reason 0 skips (the ranges agree to 5774, so nothing it would write differs there).
+
+**From 6007: a build group's non-builder walks to the site (item 5027).** Run2003's ranges (`docs/RUNS.md`) name
+the parting: 6005 and 6006 agree whole, and on 6007 one unit parts, the person's Caravan `0/12` (`TY` 9, `TI` 59,
+land; `RON_DEBUG_UNIT`). On 6006 the recording groups it alone and sends a `build` of type 437 at (44448, 40416):
+§20's build round names "§9's builder", and on this start object 12 is a Caravan. Both sides place the site
+(builds agree to 6044 as before). Both push the person's `[12]` onto groups record 1. **Theirs acted**: the Caravan
+takes a walk and turns; ours left it on its `Trade`:
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 6007 | units 12 (`0/12`) | `orders_x`, `orders_y` | 42360, 41736 | 44376, 40344 |
+| 6007 | units 12 | `form_mod`, `tolerance`, `unit_masks` | −1, 0, 0 | 50, 384, 10 |
+| 6007 | units 12 | `angle`, `dest_angle` | 1431655765, 1431655765 | −295960576, 650575872 |
+| 6007 | units 12 | `path.length`, the order list | 0, one `Trade` | 4, a walk |
+| 6007 | guys of 12 | `cur_anim`, `stopped` | 2, 1 | 7, 0 |
+| 6007 | groups 1 (`[12]`) | `facing` | 0 | 1 |
+
+`Group::action_build@00707510` places the site and calls `action_swarm_around(site, who, queue, BUILD_AT, 1)`.
+`Group::action_swarm_around@0070fbe0`'s member walk adds a `BUILD_AT` or `REPAIR` member whose `TypeIndex` is
+neither `0x32` nor `0x33`, that carries no peasants and has no Civilian spell to cast, to a scratch group on the
+stack (`local_a58`, `Group::add` at `00710207`). Its tail calls `action_move_to(&local_a58, site x, site y,
+QUEUE_NEW, 0, 0, MOVE_TO, 0, -1, -1, 0)` when the scratch group holds anyone. Ours modelled the scratch group as
+empty (a `SEAM`). `facing` is downstream: the Caravan turns past 90° under the walk, and `Unit::set_angle`'s
+group arm toggles its group's (record 1's) byte. The build is `SimSwarm`'s scratch group
+(`crates/sim/src/groups/swarm_around_view.rs`). The killer is `cities_tests::a_build_group_s_non_builder_walks_to_the_site`.
+With `scratch_num` mutated to 0 by `tools/mutate.py`, it alone of `cities_tests::` fails. On the build,
+`print_ranges … 6005 6257` reads 0 ranges on units, groups and guys.
+
+**What is not established.** The member test reads ours' `worker_of` (a Citizen answers `0x32`, every other unit
+`0x7fff`), so a `0x33` builder that is no Citizen here would walk instead of build; no row has shown one.
+`Group::get_num` on the scratch group is read as its length. The `REPAIR` arm takes the same walk, and no capture
+has shown it.
 
 ## 21. The launch table whole: every release key of the install (item 5007)
 
