@@ -79,7 +79,7 @@ solve (`units,guys 4309`): guys of units (9, 1) to (13, 1), (26, 0), (33, 0) and
 
 5018. **The eleventh's row 81 from 3826: groups 129 to 137, and ours' `game_over` from 22648** (a rules item, whole;
 unseated; DECISIONS 170 §2, §4). Run1978 (`item4998-row081-24000.rcx`); walls alone whole, groups part first on
-3826, world 5524, units, guys and ammo 5529, items 5934; ours holds `game_over` from 22648 where theirs plays to
+3826, then world, units, guys, ammo and items by state 5,934; ours holds `game_over` from 22648 where theirs plays to
 24,000. The solve (`groups 3826`): seven records change, (131, 0), (132, 0) and (135, 0) resized, `last_group`
 135 → 131; no fit.
 
