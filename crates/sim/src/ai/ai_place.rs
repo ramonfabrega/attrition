@@ -18,9 +18,9 @@
 //! What the flat harness world cannot supply is a named seam, each
 //! answering as an empty map would: the cell's `val` byte (0 — every
 //! non-gather candidate gets the same `+0xff`), `buildings_allowed` (the
-//! cell flags `0x78`, always allowed), the enemy-seen flag, `danger[]`, the
-//! gather amounts a `World::gather_at` would give an oil platform, and the
-//! oil patches (an oil well is never placed). The census adjustments at the
+//! cell flags `0x78`, always allowed), the enemy-seen flag, `danger[]`, and
+//! the oil patches (an oil well is never placed); the platform's gather
+//! amounts are `World::gather_at`'s (item 5012). The census adjustments at the
 //! end — `filled += 1`, `space[n − 2]` decremented for `n = 2..best_sp`,
 //! and the builder taken off the gatherers or the free peasants, city and
 //! region included — are kept, as the original keeps them (`docs/AI.md`
@@ -156,6 +156,23 @@ pub(crate) fn gather_good(ident: Ident) -> Option<usize> {
         Ident::OilWell | Ident::OilPlatform => R::Oil.index(),
         _ => return None,
     })
+}
+
+/// `Leader::get_need@006cdc80` on a good's `econ` word (`LeaderData +0x450`):
+/// 0 comfortable (`& 8`), 4 under 30 (`& 1`), 3 under `lo` (`& 2`), 2 under
+/// `hi` (`& 4`), else 1 — the bits read in that order.
+pub(crate) fn get_need(econ: i32) -> i32 {
+    if econ & 8 != 0 {
+        0
+    } else if econ & 1 != 0 {
+        4
+    } else if econ & 2 != 0 {
+        3
+    } else if econ & 4 != 0 {
+        2
+    } else {
+        1
+    }
 }
 
 /// The good a gather enhancer raises — `BuildTypeData::get_enhancing_good
@@ -876,9 +893,10 @@ impl Sim {
                         score *= 10;
                     }
                 }
-                // `w1` and `plenty` are the gather-amount weights; with no
-                // `gather_at` amounts they stay at their initial values.
-                let (w1, plenty) = (1, 0);
+                // `w1` (`[ebp-0x44]`, 1) and `plenty` (`[ebp-0x7c]`, 0) are
+                // the gather-amount weights; only the platform's arm below
+                // moves them.
+                let (mut w1, mut plenty) = (1i32, 0i32);
                 if !scored_by_gather {
                     // `0xff − val`, `WData.val` — the map maker's own
                     // city-site value for the cell, so a *better* site
@@ -893,12 +911,41 @@ impl Sim {
                     }
                     score = (score + plenty) * w1;
                 } else {
-                    // `World::gather_at` for an oil platform: no amounts here.
-                    let found = false;
+                    // **The gather arm** (`006e22d4`–`006e23ac`, item 5012,
+                    // `docs/RECGAME.md` §22.3): the Oil Platform, the one
+                    // gather-scored type that is neither the woodcutter nor
+                    // the well (whose arm skips the spiral). `World::gather_at`
+                    // with its fifth argument 0 — the neighbourhood — and then
+                    // per good `g` in `0..6`: an amount, not flat (vslot
+                    // `+0x94`), `type_avail(g, 1)` and the type's own
+                    // `get_good` make it **found**; `econ[g] & 8` adds the
+                    // amount to `plenty`, else `get_need(g) · amount` to
+                    // `w1`; either way the score is multiplied by the
+                    // amount squared. Nothing found refuses the cell before
+                    // the compare (`006e2394`).
+                    let amounts = self.world.gather_at(cell, false);
+                    let econ = self.ai.ai[who as usize].econ;
+                    let mut found = false;
+                    for (g, &amount) in amounts.iter().enumerate() {
+                        if amount == 0
+                            || crate::world::good_is_flat(g)
+                            || !self.economy.holdings[who as usize].available[g]
+                            || gather_good(ident) != Some(g)
+                        {
+                            continue;
+                        }
+                        found = true;
+                        if econ[g] & 8 != 0 {
+                            plenty = plenty.wrapping_add(amount);
+                        } else {
+                            w1 = w1.wrapping_add(get_need(econ[g]).wrapping_mul(amount));
+                        }
+                        score = score.wrapping_mul(amount.wrapping_mul(amount));
+                    }
                     if !found {
                         break 'cand;
                     }
-                    score = (score + plenty) * w1;
+                    score = score.wrapping_add(plenty).wrapping_mul(w1);
                 }
                 compares::push(cell.x, cell.y, score);
                 if score < best {
