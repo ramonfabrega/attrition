@@ -140,6 +140,8 @@ pub(super) fn read_theirs(text: &str) -> Option<(i64, Vec<TheirCall>)> {
 pub(super) struct Tally {
     pub made: usize,
     pub agree: usize,
+    /// Calls whose run stopped before the spiral's tail in theirs.
+    pub unfinished: usize,
     pub parted: Vec<String>,
 }
 
@@ -148,8 +150,17 @@ pub(super) fn tally(sim: &sim::Sim, theirs: &[TheirCall]) -> Tally {
     let mut t = Tally::default();
     for th in theirs {
         t.made += 1;
+        // A list theirs did not finish is no list (`candidates.py`'s
+        // `before-tail`): counted made, never agreeing, and named.
+        if th.stop.starts_with("before-tail") {
+            t.unfinished += 1;
+            t.parted
+                .push(format!("{:?}: theirs stopped at {}", th.call, th.stop));
+            continue;
+        }
         let Some(o) = ours(sim, th.call) else {
-            t.parted.push(format!("{:?}: ours has no such call", th.call));
+            t.parted
+                .push(format!("{:?}: ours has no such call", th.call));
             continue;
         };
         if o == th.list {
@@ -161,9 +172,19 @@ pub(super) fn tally(sim: &sim::Sim, theirs: &[TheirCall]) -> Tally {
         let ours_has = |c: &Compare| o.iter().any(|x| (x.0, x.1) == (c.0, c.1));
         let only_theirs: Vec<_> = th.list.iter().filter(|c| !ours_has(c)).collect();
         let only_ours: Vec<_> = o.iter().filter(|c| !theirs_has(c)).collect();
+        let ident = sim
+            .tables
+            .build_types
+            .iter()
+            .find(|b| b.tree.is_some_and(|x| x as i32 == th.call.t))
+            .map(|b| b.ident);
+        let name = usize::try_from(th.call.t)
+            .ok()
+            .and_then(|t| sim.tables.tech_tree.types.get(t))
+            .map_or("?", |d| d.name.as_str());
         t.parted.push(format!(
-            "{:?} ({}): ours {} theirs {} compares, first parted at {i}: ours {:?} theirs {:?}; \
-             theirs alone {:?}; ours alone {:?}",
+            "{:?} {ident:?} {name} ({}): ours {} theirs {} compares, first parted at {i}: ours {:?} \
+             theirs {:?}; theirs alone {:?}; ours alone {:?}",
             th.call,
             th.stop,
             o.len(),
@@ -253,8 +274,8 @@ pub(super) fn hold(p: &Packet) {
         eprintln!("CANDIDATES {} {line}", p.run);
     }
     eprintln!(
-        "CANDIDATES {}: {} of {} calls agree",
-        p.run, t.agree, t.made
+        "CANDIDATES {}: {} of {} calls agree ({} unfinished in theirs)",
+        p.run, t.agree, t.made, t.unfinished
     );
     assert_eq!(
         (t.agree, t.made),
@@ -283,6 +304,89 @@ fn row_136_s_candidates_on_run1967() {
         run: "run1967",
         frame: 22560,
         walk: Walk::Row(&crate::diff::held_out::TENTH, 6),
-        pinned: (0, 0),
+        pinned: (889, 903),
     });
+}
+
+/// **Parked 4999a, read** (item 5008): who=2's Tower call from `2/2000`
+/// scores (11, 34) at 16255 on both sides on the tick's input, and the
+/// head's Stable (`t` 428), placed first on 22560, keeps (11, 34) as its
+/// last best on both. Ours' Tower call **after** ours' Stable call has no
+/// (11, 34): item 4999 put ours' mid-tick list beside theirs' on the
+/// packet, so the cell was the order inside the tick, not a rule.
+#[test]
+fn parked_4999a_is_the_stable_placed_first() {
+    let path = dir().join("run1967").join("theirs.tsv");
+    let Some(text) = std::fs::read_to_string(&path).ok() else {
+        eprintln!("skipping: no candidates table at {}", path.display());
+        return;
+    };
+    let (_, theirs) = read_theirs(&text).expect("theirs.tsv parses");
+    let Some(built) = Walk::Row(&crate::diff::held_out::TENTH, 6).to(22560) else {
+        eprintln!("skipping: no install or recording");
+        return;
+    };
+    let call = |t| Call {
+        who: 2,
+        t,
+        near: 2000,
+        escrow: 0,
+    };
+    let list = |t| {
+        &theirs
+            .iter()
+            .find(|c| c.call == call(t))
+            .expect("the call in theirs")
+            .list
+    };
+    let last_best = |l: &[Compare]| {
+        let mut best = (0, 0, i32::MIN);
+        for &c in l {
+            if c.2 >= best.2 {
+                best = c;
+            }
+        }
+        best
+    };
+    let (stable, tower) = (428, 439);
+    assert_eq!(last_best(list(stable)), (11, 34, 4255), "theirs' Stable");
+    assert_eq!(
+        ours(&built.sim, call(stable)).as_deref(),
+        Some(&list(stable)[..])
+    );
+    assert!(list(tower).contains(&(11, 34, 16255)), "theirs' Tower");
+    assert_eq!(
+        ours(&built.sim, call(tower)).as_deref(),
+        Some(&list(tower)[..])
+    );
+    // Ours, in the tick's order: the Stable placed, then the Tower.
+    let mut s = built.sim.clone();
+    let rec = |t: i32| {
+        s.tables
+            .build_types
+            .iter()
+            .position(|b| b.tree.is_some_and(|x| x as i32 == t))
+            .expect("the type")
+    };
+    let (rs, rt) = (rec(stable), rec(tower));
+    let near = (0..s.buildings.len())
+        .find(|&h| s.buildings[h].owner == 2 && s.buildings[h].index == 2000)
+        .expect("2/2000");
+    let city = s
+        .cities
+        .cities
+        .iter()
+        .position(|c| c.alive && c.building == near);
+    assert!(
+        s.produce_building(2, rs, near, city, false),
+        "the Stable placed"
+    );
+    sim::ai::ai_place::compares::start();
+    s.produce_building(2, rt, near, city, false);
+    let after = sim::ai::ai_place::compares::take().expect("armed");
+    assert!(
+        !after.iter().any(|c| (c.0, c.1) == (11, 34)),
+        "ours' Tower after the Stable scores no (11, 34)"
+    );
+    assert_ne!(&after[..], &list(tower)[..], "the mid-tick list parts");
 }

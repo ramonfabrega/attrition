@@ -20,7 +20,9 @@ call writes is put back before the next, so each call runs on the packet
 as it was.
 
 `theirs.tsv`: `# frame <logger frame> <snapshot sha-less name>`, then per call
-`call who t near escrow ret insns stop` and its `cmp` lines. Nothing it
+`call who t near escrow ret stop` and its `cmp` lines. A `stop` of
+`before-tail:…` is a call that stopped before the spiral's common tail
+(`006e25d9`): its list is not whole, and the test counts it apart. Nothing it
 writes enters the repository.
 """
 import os
@@ -34,6 +36,7 @@ sys.path.insert(0, HERE)
 
 PRODUCE_BUILDING = 0x006E1400
 COMPARE = 0x006E23E7
+TAIL = 0x006E25D9  # the spiral's and the oil arm's common tail: the list is whole
 LEADERS, LEADER_SIZE = 0x00E3A390, 0x6EEC
 
 
@@ -99,6 +102,12 @@ def main(argv):
         seen.append((uc.reg_read(UC_X86_REG_ECX), uc.reg_read(UC_X86_REG_EAX), uc.reg_read(UC_X86_REG_EBX)))
 
     uc.hook_add(UC_HOOK_CODE, on_compare, begin=COMPARE, end=COMPARE)
+    tail = [False]
+
+    def on_tail(uc, address, size, _):
+        tail[0] = True
+
+    uc.hook_add(UC_HOOK_CODE, on_tail, begin=TAIL, end=TAIL)
 
     def s32(v):
         return v - (1 << 32) if v & 0x8000_0000 else v
@@ -112,6 +121,7 @@ def main(argv):
             uc.mem_write(esp, struct.pack("<IIII", callfn.SENTINEL, t, near, escrow))
             del undo[:]  # the stack's own write above is not the packet's
             seen.clear()
+            tail[0] = False
             uc.reg_write(UC_X86_REG_ESP, esp)
             uc.reg_write(UC_X86_REG_ECX, this)
             state["stop"] = None
@@ -122,6 +132,8 @@ def main(argv):
             except UcError as e:
                 stop = f"fault:{e}".replace(" ", "_")
             ret = s32(uc.reg_read(UC_X86_REG_EAX))
+            if not tail[0] and stop != "returned":
+                stop = f"before-tail:{stop}:{uc.reg_read(UC_X86_REG_EIP):08x}"
             out.write(f"call\t{who}\t{t}\t{near}\t{escrow}\t{ret}\t{stop}\n")
             for x, y, score in seen:
                 out.write(f"cmp\t{s32(x)}\t{s32(y)}\t{s32(score)}\n")
