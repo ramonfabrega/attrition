@@ -4091,7 +4091,9 @@ own `AMMO` records move with them:
 | `CHAR_ATTACK1` 12 | (936, 7944), 1,390,804,992 | (1017, 7979) | 1 unit off | (1017, 7979) |
 
 All nine of run112's arrows are exact (`run112_launch_points_are_reproduced_to_within_a_unit`: 6 → 9). Chapter
-two's ten golden tests hold. `MEASURED` is empty.
+two's ten golden tests hold. `MEASURED` is empty. One held game's window moved too. On run1425 (the Bantu Modern pair), the Arab Armored
+Car `1/82`'s walk round of 4367 (piece 520, now 168's rows) used to leave its own square at (6987, 30793, 230). It
+now leaves theirs at (6864, 30683, 384), so the rounds that part go 7 → 2.
 
 **What is not established.** The 30 walk keys and the six turret nodes wait on a packet from a game that fields the
 unit. The eleven aliased walk keys are not swept.
