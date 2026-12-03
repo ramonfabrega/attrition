@@ -531,6 +531,9 @@ impl Sim {
         out.university = any(Ident::University);
         out.library = any(Ident::Library);
         out.ceo = self.ceo_city(self.cities.cities[c].owner) == Some(c);
+        // `calc_city_resources@006d5530:159`, `:211`: the centre's own type,
+        // `vslot +0x3c`, against `0x213` (item 5016).
+        out.forbidden = self.is_forbidden_city(self.cities.cities[c].building);
 
         // `City::calc_gather@00737c60`'s four bytes ([`economy::calc_gather_steps`],
         // item 2368's sweep): the flags `0x200` / `0x400` are the granary and

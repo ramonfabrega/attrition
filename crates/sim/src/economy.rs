@@ -512,6 +512,10 @@ pub struct City {
     /// The city the owner's CEO stands in (item 3516): its trade and its
     /// building walk take `THECEO_PRODUCTION_BONUS`.
     pub ceo: bool,
+    /// The city's centre is the Forbidden City (`is(0x213, 0)`, item 5016):
+    /// its trade and building walk take `FORBIDDEN_CITY_GATHER`, and its
+    /// flat gather is `FORBIDDEN_CITY_BASE_GATHER`.
+    pub forbidden: bool,
 }
 
 impl City {
@@ -805,9 +809,9 @@ pub fn per_gatherer(t: &Tuning, r: Resource, level: i32) -> i32 {
 /// The very first line is the city's `trade_val` (`CityData + 0x52`), which
 /// is where **caravan income arrives**: `City::compute_trade` recomputes it
 /// when a route starts, ends or first delivers rather than on every
-/// recompute, and it is already in sixteenths (`docs/CARAVAN.md` §7.2). The
-/// Forbidden City's percentage is still missing, for the same reason the
-/// rest of the wonder layer is; the CEO hero's is carried (item 3516).
+/// recompute, and it is already in sixteenths (`docs/CARAVAN.md` §7.2). A
+/// city whose centre is the Forbidden City takes its percentage and its base
+/// gather (item 5016); the CEO hero's percentage is carried (item 3516).
 pub fn city_rates(t: &Tuning, city: &City) -> [i32; RESOURCES] {
     let mut out = [0; RESOURCES];
     out[Resource::Wealth.index()] += city.trade_val;
@@ -838,6 +842,15 @@ pub fn city_rates(t: &Tuning, city: &City) -> [i32; RESOURCES] {
     // takes `(THECEO_PRODUCTION_BONUS + 100) / 100`, each truncating.
     // run1162e's who=1 reads wealth `income` 3448 on 3384's reassembly
     // against 3183 without it, a Capitalism CEO's first recompute.
+    // **The Forbidden City's city** (`calc_city_resources@006d5530:159`–`165`,
+    // item 5016): the centre's type is `0x213`, and all six goods so far — the
+    // trade and the building walk — take `(FORBIDDEN_CITY_GATHER + 100) / 100`,
+    // each truncating, before the CEO's.
+    if city.forbidden {
+        for v in &mut out {
+            *v = (t.forbidden_city_gather + 100) * *v / 100;
+        }
+    }
     if city.ceo {
         for v in &mut out {
             *v = (t.theceo_production_bonus + 100) * *v / 100;
@@ -845,9 +858,23 @@ pub fn city_rates(t: &Tuning, city: &City) -> [i32; RESOURCES] {
     }
 
     // The city itself. Ships as ten food and ten timber: a city is worth that
-    // much per thirty seconds before anybody works in it.
+    // much per thirty seconds before anybody works in it. Inside the same
+    // `CITY_GATHER[t] != 0` guard (`:205`–`220`), a centre that `is(0x213, 0)`
+    // pays `FORBIDDEN_CITY_BASE_GATHER` in its place when that is not zero:
+    // fifty food and fifty timber, and still nothing of the other four.
+    // run1979's who 0, state 15729: food and timber `income` 1120 -> 1920 on
+    // the recompute after its Forbidden City (`0/2018`) finished on 15721,
+    // where ten in place of fifty read 1280 (item 5016).
     for r in Resource::ALL {
-        out[r.index()] += t.city_gather[r.index()] * RATE_SCALE;
+        let base = t.city_gather[r.index()];
+        if base != 0 {
+            let v = if city.forbidden && t.forbidden_city_base_gather != 0 {
+                t.forbidden_city_base_gather
+            } else {
+                base
+            };
+            out[r.index()] += v * RATE_SCALE;
+        }
     }
 
     out[Resource::Wealth.index()] += taxes(t, city) * RATE_SCALE;
