@@ -4131,6 +4131,46 @@ eight are pinned and minted (170 §4).
 (21, 121, 141); none of the four later-age starts is whole. Row 61's original ends the game on 5176; row 81's
 ours holds `game_over` from 22648 while theirs plays on.
 
+### 20.1 Row 1: a City's rally snaps across `find_building`'s ring (item 5014)
+
+**The parting.** Run1974's builds line parts on state 15603 and stays parted by one constant sum: Δa 57,
+Δb 60843 (theirs less ours) on 15603 and again on 15605. `tools/adler_solve.py` finds no one-byte fit and no
+range revert. The nine `gather_down..infiltrate2[10]` bytes the booking named are ours' own step from 15602 to
+15603: every gather building's `recharging` advances by one on both sides. The record that changed in ours on
+15603 and has no revert fit is the capital `0/2000`'s `gather[k]`, the rally of round 26's `paused` package on
+15,602: (41016, 43416), action 0, on a forest tile.
+
+**The value diff.** Theirs' sum fits a lattice of `(x, y)` for that record (`x` + 1 moves `y` by 1,019), and
+one lattice point is a building point within the City arm's reach: **(42432, 44352)**, the position of who=0's
+Woodcutter `0/2011` (type `0x1a2`) on the same state. So theirs snapped the rally to the camp, and ours kept the
+point that was pressed:
+
+| state | record | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 15603 | `0/2000` | `gather[k]` (x, y, action) | (41016, 43416, 0) | (42432, 44352, 0) | (42432, 44352, 0) |
+
+**The rule** (`docs/PRODUCTION.md`, "The snap's search"). `Group::action_gather_point@006ff1b0` asks
+`ObjectsData::find_building@0065d260` with radius 0x600. The radius only picks the ring,
+`(0x600 + 0x2ff) / 0x300` = 2, and the call walks the cell chains of `circle_radius[2]` cells round the point.
+It measures `vector_dist` of the **tile** offsets (`65d46b`..`65d4b5`), so the camp is (8, 5) tiles away and
+two cells and one off. Ours measured world units against 0x600, and the camp is 1,725 away by that measure. Two
+predicates of the same call were also wrong in ours. `SEARCH_FRIENDLY` is `valid_search`'s case 1, the owner
+alone, where ours took allies. The camp must also be finished (`WallData::is_active`, vslot `+0x4c`). Built in
+`Sim::nearest_friendly_building` (`crates/sim/src/cities/rally.rs`).
+
+**Row 1 is whole**: 24,001 of 24,001 states on all twelve lines (`SCORES_ELEVENTH[0].moved`). The other seven
+rows print as pinned. The eleventh reads **4 of 8 whole** (`HELD_OUT_ELEVENTH_LINE` (3, 8) → (4, 8)) and joins
+`SPENT` at this leaf (DECISIONS 170 §3, §4). Tests:
+`row_1_s_capital_rally_snaps_to_its_woodcutter_across_the_ring` (rondata; the world-unit distance turns it red
+with the value diff above), and `a_city_s_rally_snaps_across_the_ring_s_cells_to_its_own_finished_camp` (sim).
+A mutation of each of the three predicates (the distance, allies taken, an unfinished camp taken) turns the sim
+test red.
+
+**What is not established.** The list arm (a ring past 9) is not built and no caller asks for it. The tie rule
+(`<=`, so the later camp in the circle's order wins) is read from the listing, and no diff has a tie in it.
+`Search::valid_filter`'s `FILTER_TYPE` arm is taken as the type's `is`, which no unit answers for a building
+ident.
+
 ### 20.2 Row 61 on 3938: `1/63`'s guy, read from the sums alone (item 5015)
 
 **The unit, named first** (`RON_DEBUG_UNIT='1/63@3930-3938'` through the solve's walk): `1/63` is a
