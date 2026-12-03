@@ -75,6 +75,15 @@ def main(argv):
     (teb, _pid, _tid), _ = find_teb(snap, snap.thread)
     if teb is not None:
         set_fs(uc, teb)
+        # The packet's TEBs sit inside `callfn`'s own stack mapping
+        # (`0x7ff00000`, 1 MiB), so `load_into_unicorn` skips their range and
+        # `fs:` read zeros: `BuildTypeData::calc_gather`'s function-local
+        # static guard (`mov edx, fs:[0x2c]; mov eax, [edx]` at `0063aff7`)
+        # faulted at `0063affe` on address 0 (parked 5008a; item 5011). This
+        # tool never runs on that stack, so the thread's TEB page is written
+        # over it from the packet.
+        if callfn.STACK_BASE <= teb < callfn.STACK_BASE + callfn.STACK_SIZE:
+            uc.mem_write(teb, snap.read(teb, 0x1000))
     uc.mem_map(FRAME_STACK, FRAME_STACK_SIZE)
     state = dict(stop=None, insns=0)
 
