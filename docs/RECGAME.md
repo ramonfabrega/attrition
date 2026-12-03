@@ -4769,3 +4769,25 @@ eleventh's body. The battery `TWELFTH` is `run1994 + k`, off `SPENT`, on `BATTER
 (`held_seams.rs`) and an empty `FALLBACK` row; `tools/repin_held.py` takes residue 11 (`SCORES_TWELFTH`). No
 `item5019-*` file existed before it. Its rows are taken sums alone, one game at a time, each waited on, and all eight
 pinned as found before a leaf is built off one (DECISIONS 170 §4).
+
+**As found** (item 5019; `SCORES_TWELFTH`, each row its run's `docs/RUNS.md` section). The frame a row first parts
+on, and the round it sits beside, is a booking's frame, not a reading: no row is read until all eight are pinned and
+minted (170 §4). A round `r`'s research is on `600 r + 10`.
+
+| row | run | start age | the original's last frame | lines whole | first parting |
+|---|---|---|---|---|---|
+| 11 | run1994 | 0 | 24000 | 12 | **whole, 24,001 of 24,001** |
+| 31 | run1995 | 5 | 3893, ended early | 12 | **whole, 3,894 of 3,894** |
+| 51 | run1996 | 0 (ages 0..1) | 8811, ended early | 11 | groups 7156 (8,805 of 8,812 agree; seven states part and it rejoins), 546 states after round 11's research |
+| 71 | run1997 | 2 | 5422, ended early | 12 | **whole, 5,423 of 5,423** |
+| 91 | run1998 | 2 | 7027, ended early | 3 (walls, items, goods) | units and guys 6869, 259 states after round 11's research; ammo and deaths 6870, world 6871, builds 6876, leaders 6883, groups 6909, cities 6910 |
+| 111 | run1999 | 7 | 4673, ended early | 12 | **whole, 4,674 of 4,674** |
+| 131 | run2000 | 8 (all-tech) | 8831, ended early | 1 (walls) | units 2098, 288 states after round 3's research; groups, guys, world and leaders 2099; ours holds `game_over` from 8704 |
+| 151 | run2001 | 0 | 12752, ended early | 12 | **whole, 12,753 of 12,753** |
+
+**Five of eight whole** (`HELD_OUT_TWELFTH_LINE` (5, 8)): rows 11, 31, 71, 111 and 151. **Seven of the eight end
+before 24,000, by the original's own close** (the receipt's `ended_early` under `--allow-early-end`), against one of
+the eleventh's eight; only row 11 plays the length. Each was pinned with its `last` before it was scored. A whole
+early row agrees on every state the original dumped; **whether our walk ends the game on the same frame is not
+compared**: on the five whole rows ours holds no `game_over` inside the window (`over` None), and the state after the
+original's last is not dumped. Why the original closes each game is not read (parked 5019a).

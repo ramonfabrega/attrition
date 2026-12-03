@@ -44757,3 +44757,24 @@ The take: the eleventh's line (`--recording <file> --end-frame 24000 --allow-ear
   `gamelog_p.txt`, 2,852 bytes, SHA-256 `9dfda7cbe0c43ddb78c2114ce9657b91053bcd7daddf8a6d5c6040d2068fe5c9`; `rontrace.log`, 726,415,008 bytes, SHA-256 `c4516cdb83f267310df4f1e0f7504724382261bdfdca3ecc0c029052d458514c`.
 
 **What it holds**: `diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned`, `SCORES_TWELFTH[6]`.
+
+## run2001 — parity held out, twelfth battery, row 151: Cyrus the Great (tribe 23) added 0, the human building, training and researching, the original ended it on 12752 (2026-12-03, item 5019, `att-5019`)
+
+`docs/RECGAME.md` §24; DECISIONS 172 §2. **What the disk could not answer**: no take of this lobby with a person
+placing, training and researching through the game; the row was declared before any file (`f0a5c903b`). The file:
+`~/ron-golden/recordings/item5019-row151-24000.rcx`, 61,379 bytes, SHA-256 `bcc2a92375ec871766e0abcc6e969abf896259521e82c8a9c39541a540388939`: the
+client's idle draft (`client --record <draft> --headless --page-of gamelog-run979-greatlakes-persian-diff2-start.txt --seat 0 --team 1=1 --team 2=1
+--frame 1`, tribe 0 added, the two computers on team 1) re-minted by `the_twelfth_s_files_are_minted` with the row's orders
+(`HELD_OUT_TWELFTH_HUMANS`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the eleventh's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window
+0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run2001`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5019/chain.sh 151`).
+- **The run**: pool lane 1, launched 16:41:10 −05:00, exited 16:56:23 (913 s), exit 0, `success` true, relaunched:
+  none. **12,753 frames, ended early**: the original closed the game on 12752 (the receipt's `ended_early`, `last_frame` 12752), under `--allow-early-end`; why is not read here. Map 14. The logged players are the declared row's: tribes 4, 23, 0
+  (`who` 0 the human). Disk 96 GB before, 97 GB after.
+- Filed with `filerun.py run2001 heldout12-row151-24000` (linked). In place, `~/ron-golden/run2001/map-14/`:
+  `gamelog_p.txt`, 2,862 bytes, SHA-256 `52397414ed63c6b160efb0fcf121450e64efe9ae2b30a38e94e6048d2a0849e8`; `rontrace.log`, 116,238,784 bytes, SHA-256 `970225abd51e68b82091136e3f5a87be632b1a3cd479181750a282720b0c2ffa`.
+
+**What it holds**: `diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned`, `SCORES_TWELFTH[7]`.
