@@ -3385,8 +3385,11 @@ mod tests {
     /// one `CHAR_ATTACK1` event and the bowmen's `CHAR_GROUP_IDLE1` arrow.
     ///
     /// Red before item 4651's rows: 683 keys, 676 on the bay arm (528 of a
-    /// held type, 148 of a held `GRAPH`) and 7 on the pivot arm. Keys outside
-    /// every held family are printed as a census, not asserted.
+    /// held type, 148 of a held `GRAPH`) and 7 on the pivot arm. Item 5007
+    /// asserts the keys outside every family too (699 at `6055e4533`, 443 on
+    /// the bay arm and 256 on the pivot arm), holds a pivot-arm key to a
+    /// `pivot::RELEASES` row alone, and prints each key under
+    /// `RON_LISTER_KEYS` (`all`: the held ones too).
     #[test]
     fn every_release_of_a_bay_piece_s_family_has_its_row() {
         let Some(inst) = crate::testenv::install() else {
@@ -3431,12 +3434,6 @@ mod tests {
                 .map_or(0, |m| m.len() as i32);
             for (&anim, rows) in slots {
                 for &(t, node, ..) in rows {
-                    let resolved = sim::data::pivot::release_node(piece, anim, t, node).is_some()
-                        || sim::data::launch::bay(piece, anim, t, node).is_some()
-                        || sim::data::launch::node(piece, anim, t).is_some();
-                    if resolved {
-                        continue;
-                    }
                     let arm = if !plays(anim) {
                         "slotless"
                     } else if (i32::from(node) & 3) < pivots {
@@ -3444,7 +3441,44 @@ mod tests {
                     } else {
                         "bay"
                     };
-                    if ours && arm != "slotless" {
+                    // A pivot-arm key is held by a `pivot::RELEASES` row
+                    // alone: a bay row there would leave the turret out
+                    // (item 5007).
+                    let pivot = sim::data::pivot::release_node(piece, anim, t, node).is_some();
+                    let resolved = if arm == "pivot" {
+                        pivot
+                    } else {
+                        pivot
+                            || sim::data::launch::bay(piece, anim, t, node).is_some()
+                            || sim::data::launch::node(piece, anim, t).is_some()
+                    };
+                    if resolved {
+                        // `RON_LISTER_KEYS=all` prints the held keys too, by
+                        // the table that holds each (item 5007's census of
+                        // every row a sweep checks).
+                        if std::env::var("RON_LISTER_KEYS").is_ok_and(|v| v == "all") {
+                            let by = if pivot {
+                                "pivot"
+                            } else if sim::data::launch::bay(piece, anim, t, node).is_some() {
+                                "bay"
+                            } else {
+                                "node"
+                            };
+                            eprintln!(
+                                "HELD {by} {arm} {piece} {node} {anim} {t} {} {pivots}",
+                                graphs[b as usize]
+                            );
+                        }
+                        continue;
+                    }
+                    if arm != "slotless" {
+                        if std::env::var_os("RON_LISTER_KEYS").is_some() {
+                            eprintln!(
+                                "KEY {} {arm} {piece} {node} {anim} {t} {} {pivots}",
+                                if ours { "family" } else { "none" },
+                                graphs[b as usize]
+                            );
+                        }
                         missing.push(format!(
                             "{piece} ({}) {arm} {anim}/{t}/{node}",
                             graphs[b as usize]
@@ -3466,11 +3500,18 @@ mod tests {
             "the bays' lister: {} held pieces, census {census:?}",
             held.len()
         );
-        assert!(
-            missing.is_empty(),
-            "{} keys of a held piece's family have no row: {:?}",
-            missing.len(),
-            &missing[..missing.len().min(30)]
+        // **What no packet answers** (item 5007, parked 5007b): 33 events
+        // on 30 keys, every one a `CHAR_ATTACKWALK` key of a pivot piece
+        // whose walk no packet on disk holds, so `init_position` refuses it
+        // everywhere. Any other key with no row fails here.
+        missing.sort();
+        missing.dedup();
+        let walks = missing.iter().filter(|m| m.contains(" pivot 10/")).count();
+        assert_eq!(
+            (missing.len(), walks),
+            (30, 30),
+            "keys with no row: {:?}",
+            &missing[..missing.len().min(40)]
         );
     }
 
