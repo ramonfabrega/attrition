@@ -4260,7 +4260,7 @@ No other battery's row moved. `print_ranges … 4300 4559` on the build reads 0 
 apart. A fishing boat (`is(FISHERMEN)`) takes the same arm, and no capture shows one doing that. Row 41's next word,
 units on 6910, is not read here.
 
-## 20.5 Row 81: the city alarm's building group takes a closing army's slot (item 5018, first act)
+## 20.5 Row 81: the city alarm's building group takes a closing army's slot (items 5018, 5022)
 
 **The parting is a window, not a drift.** Run1978's groups line parts on state 3826 and agrees again from
 3867 to 5572: 41 states. Every other line agrees through them. So both sides do the same reorganisation on
@@ -4287,11 +4287,31 @@ keeping `order_num`, `think_frame` and `form_num`. `Army::close` then writes `ar
 `list[0]` names, which is now the building group. Ours keeps the army's `GroupState` apart and seats it as an
 orphan on the same slot (`close_army` → `seat_orphan`), and the emitter (`group_slot_image`) prefers it.
 
-**What is not established.** The rule is not built: which side yields when a push takes a slot that a live
-army still names (the army's record, the orphan seat, or the emitter's choice). Whether `Army::close`'s halt
-writes anything on the building group (the fit says no field it could write differs). Why `get_num` reads 0 on
-army 2/0's slot while 48 and 50 stand. Groups part again on 5573 and from 5584. The units, world and other
-lines part from 5524, and ours holds `game_over` from 22648. None of these is read here.
+**The build (item 5022): the recount, not the close, seats the record.** Ours' orphan on 131 came from
+`army_normalize`'s `remove_group` arm, which `armies_emergency`'s `army_process` reaches before `close_army`:
+the army's members no longer name slot 3, so its list prunes empty and the arm seated the army's emptied
+record over the push's entry. In the original `Army::normalize@006f9b50` asks the slot's one record, which is
+the push's; it removes it because its `buildings` byte (`+0x49`) is set (the arm is `num == 0 || buildings`),
+and `Army::remove_group@006f8b50` writes `army` −1 on it, the army's number still being there since
+`copy_group` leaves `+0x8`. So the arm now leaves the slot to a pushed entry that names it and is a building
+group or has no live member (`crates/sim/src/ai/army.rs`, `army_normalize`). The killer is
+`a_building_push_onto_an_army_s_emptied_slot_keeps_the_slot_when_the_recount_drops_it`. With the arm removed by
+`tools/mutate.py`, it alone of `ai::army::tests::` fails.
+
+| state | record | field | ours before | ours now = theirs |
+|---|---|---|---|---|
+| 3826 | 131 | groups Adler | 1911495189 | 3828750593 |
+| 3826 | 131 | `num`, `stamp`, `buildings`, `list` | 0, 1658, 0, none | 1, 3825, 1, `[2033]` |
+
+Groups now agree to 5572, as 5018's window said, and part next on 5573 (ours 701661053, theirs 3475472245).
+
+**What is not established.** A units push onto a slot whose army still names it, with live members: the
+original's normalize then keeps the pushed record as the army's group, and ours seats the army's record as an
+orphan (no row has shown it). `Army::close` on a slot a push took, with no recount between: it halts the
+pushed record, and ours halts the army's list (not reached here; the recount drops the group first). Why
+`get_num` reads 0 on army 2/0's slot while 48 and 50 stand (ours: their `+0x80` no longer names it). Groups
+part again on 5573 and from 5584. The units, world and other lines part from 5524, and ours holds `game_over`
+from 22648. None of these is read here.
 
 ## 21. The launch table whole: every release key of the install (item 5007)
 
