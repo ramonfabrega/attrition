@@ -3190,6 +3190,7 @@ pub(crate) mod tests {
         let sets = crate::diff::adler_solve::take_sets(&run.expect("take")).expect("sums");
         let theirs = crate::trace::checksums::per_frame(&sets);
         let mut was: Option<bool> = None;
+        let mut keep26 = Vec::new();
         let scan_hi: i64 = std::env::var("RON_PROBE_SCAN").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
         while built.sim.frame <= hi.max(scan_hi) {
             if scan_hi > 0 {
@@ -3205,6 +3206,39 @@ pub(crate) mod tests {
                     if was != Some(same) {
                         eprintln!("SCAN state {f} groups {}", if same { "agree" } else { "part" });
                         was = Some(same);
+                    }
+                }
+            }
+            if built.sim.frame == 3826 {
+                keep26 = built.sim.checksum_groups().ranges.clone();
+            }
+            if built.sim.frame == 3867 {
+                let r67: Vec<_> = built.sim.checksum_groups().ranges.iter().filter(|r| r.record == 131).cloned().collect();
+                for r in &r67 { eprintln!("CAND r67 {} {:?}", r.field, r.bytes); }
+                let t = theirs.get(&3825).unwrap().lines[5];
+                for stamp in [3824i32, 3825, 3826, 3866] {
+                    for dropf in [false, true] {
+                        let mut out = Vec::new();
+                        let mut done = false;
+                        for r in &keep26 {
+                            if r.record == 131 {
+                                if !done {
+                                    for q in &r67 {
+                                        let mut q = q.clone();
+                                        if q.field == "id..march" {
+                                            q.bytes[16..20].copy_from_slice(&stamp.to_le_bytes());
+                                            if dropf { for b in &mut q.bytes[40..44] { *b = 0; } }
+                                        }
+                                        out.push(q);
+                                    }
+                                    done = true;
+                                }
+                                continue;
+                            }
+                            out.push(r.clone());
+                        }
+                        let a = out.iter().fold(1, |a, r| sim::checksum::adler32(a, &r.bytes));
+                        eprintln!("CAND stamp {stamp} order0 {dropf}: {}", if a == t { "FIT" } else { "no" });
                     }
                 }
             }
