@@ -27368,9 +27368,11 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
 /// The eleventh battery's line: games whole of the eight, and games taken.
 /// Item 5014: a City's rally snaps to its Woodcutter across
 /// `find_building`'s ring of cells, so row 1 is whole to 24,000: (3, 8) ->
-/// (4, 8).
+/// (4, 8). Item 5020: the Gun Mahout bears its turret from its howdah
+/// (piece 213's pivot row), so row 61 is whole to the original's own end on
+/// 5176: (4, 8) -> (5, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (4, 8);
+pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (5, 8);
 
 /// The eleventh battery (item 4998; DECISIONS 171 §5): the tenth's seats,
 /// team and length on rows 1, 21, …, 141, its human placing a building,
