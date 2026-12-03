@@ -4317,11 +4317,41 @@ or more), or its value fell to 162's, or a gate refused it: `check_target`'s reg
 `get_tregion` with 92 out of the Bark's range at 1,065), `poor_target`, or `valid_target`. Ours answers none of
 these on either ship: `poor_target` is 0 on both (Bark speed 56, the fleets 22). No dump prints theirs' terms.
 
-**What is not established.** Which term parts. The next instrument is a packet at the decision
-(`RON_STATE_FRAME=6909`, before the Bark's tick), with theirs' own `find_nearby_target@00648da0` entered for `1/36`
-and `check_target@00649e00` and `compare_target` hooked at their returns on `2/92` and `2/162`. Units part next on
-6911 and 6912 on the same three records (the chase that follows the two choices), guys on 6911 (`2/162`'s
-`guy_flags` 16 / 48).
+~~**What is not established.** Which term parts.~~ Read by item 5024, below. Units part next on 6911 and 6912 on
+the same three records (the chase that follows the two choices), guys on 6911 (`2/162`'s `guy_flags` 16 / 48).
+
+**The rule: the hit-point term is gated on the type record's attack** (item 5024; run1992, a packet at logger frame
+6909). `step4.py --entry 610bc0 --this 16a9a374` (the Bark's `Unit::process`, 48,826 instructions to its return)
+reaches `find_nearby_target` twice, as ours does. The first search is the fire on the move. The second (flags
+`0x20010`, `max_dist` `0x1200`) scores, at `64955d`..`64974e`:
+
+| candidate | `check_target`'s dist | + `(targeted+8)·0x30` | `compare_target` | score |
+|---|---|---|---|---|
+| `2/171` | 768 | 1,248 | 37,814 | 5,402 |
+| `2/162` | 1,036 | 1,420 | **152,320** | 19,040 |
+| `2/92` | 1,065 | 1,449 | **152,320** | 19,040 |
+
+The distances are ours'. The values are not, and they are equal: theirs never enters the hit-point block for either
+fleet. Inside `compare_target` (hooks `64e9e4`, `64ea06`, `64ec15`, `64f11b`): `v` is 200 (`cost·4`) on both,
+`64ea06` is never reached, `get_damage` answers 20, and the value before the full division is 36,160,000 =
+`(200·20 + 900,000)·40`. The gate at `64e9f9` is `cmpl $0, 0x1e8(type)`, the target type record's own attack. It is 0
+for the Merchant Fleet. The object's attack, `ObjectData::attack@006469f0`, adds the Dutch term (who=2 is tribe 22),
+and that 10 is what ours read. Inside the block the factor is `call *0x120` at `64ea9b`, the object's attack. So
+the gate reads the type and the factor reads the object. Two equal scores keep the first scanned (`local_70 <
+iVar8`), and that is 162.
+
+Built: `Sim::compare_target` gates the term on `profile(target).attack` and keeps `attack_of` as the factor.
+Killer: `row_41_s_bark_weighs_no_merchant_fleet_s_hit_points` (rondata): `targeted` (1, 0) on 162 and 92 on 6910.
+With the old gate it reads (0, 1).
+
+**Moved** (`SCORES_ELEVENTH[2].moved`): row 41's units 6,910 → 24,001 states. Builds, ammo, deaths, guys, leaders,
+cities, goods and world are whole too, so the row goes from 2 lines whole to 11 of 12. Groups go 6,931 → 23,988:
+**the first parting goes 6910 (units) → 10293 (groups)**, and that is the next word. No other row of the eleventh
+moved.
+
+**What is not established.** `find_nearby_target`'s guard arm makes the same test (`:346`, `piVar3[6] + 0x1e8`),
+and ours' `guard_reach` reads `attack_of` there. Only a guard searching a Dutch merchant or an armed caravan tells
+the two apart, and no capture shows that (parked 5024a).
 
 ## 20.5 Row 81: the city alarm's building group takes a closing army's slot (items 5018, 5022)
 
