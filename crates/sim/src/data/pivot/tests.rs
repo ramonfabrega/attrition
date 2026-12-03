@@ -3162,6 +3162,62 @@ fn the_original_s_release_agrees_on_every_cell_for_item_4651() {
     assert_eq!(off, 0, "cells disagree");
 }
 
+/// **Item 5007's pivot keys agree with the original on every cell**
+/// (`docs/RECGAME.md` §21): `$RON_RELEASE_TABLE_5007` is the directory of
+/// `pivot-<piece>-n<node>-a<anim>-t<time>.txt` (`deg i t x y z ret`), outside
+/// git (`~/ron-data/lab-experiments/2026-12-03-item-5007/pivot-out/cells/`):
+/// the 201 pivot-arm keys of the bays' lister's census that a packet on disk
+/// answers, each by `init_position` of its pivot and release nodes and
+/// `get_position`'s pivot arm at 361 facings and 256 turret steps, on
+/// run1579's packet or the first other that holds the key. Each is looked up
+/// as `Sim::guy_release_events` looks it up: [`SAME_AS`]'s source or the
+/// piece's own [`RELEASES`] row.
+#[test]
+fn the_original_s_release_agrees_on_every_cell_for_item_5007() {
+    let Ok(dir) = std::env::var("RON_RELEASE_TABLE_5007") else {
+        eprintln!("skipping: set RON_RELEASE_TABLE_5007 (item 5007's oracle)");
+        return;
+    };
+    let mut names: Vec<_> = std::fs::read_dir(&dir)
+        .expect("RON_RELEASE_TABLE_5007")
+        .map(|e| e.expect("entry").file_name().into_string().expect("utf-8"))
+        .filter(|n| n.starts_with("pivot-") && n.ends_with(".txt"))
+        .collect();
+    names.sort();
+    let (mut files, mut rows, mut off) = (0, 0, Vec::new());
+    for name in names {
+        let f: Vec<&str> = name[..name.len() - ".txt".len()].split('-').collect();
+        let piece: i32 = f[1].parse().expect("piece");
+        let node: i8 = f[2][1..].parse().expect("node");
+        let anim: i8 = f[3][1..].parse().expect("anim");
+        let time: u32 = f[4][1..].parse().expect("time");
+        let r =
+            release_node(piece, anim, time, node).unwrap_or_else(|| panic!("no row for {name}"));
+        assert_eq!(r.node, i32::from(node), "{name}: another node's row");
+        let table = std::fs::read_to_string(format!("{dir}/{name}")).expect("table");
+        for line in table.lines() {
+            let c: Vec<i32> = line
+                .split_whitespace()
+                .take(7)
+                .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+                .collect();
+            assert_eq!(c[6], 0, "{name}: get_position answered {}", c[6]);
+            if release_offset_at(&r, c[0], c[2]) != (c[3], c[4], c[5]) {
+                off.push(format!("{name} {} {}", c[0], c[2]));
+            }
+            rows += 1;
+        }
+        files += 1;
+    }
+    assert_eq!((files, rows), (201, 201 * 256 * 361), "{dir}");
+    assert!(
+        off.is_empty(),
+        "{} cells disagree: {:?}",
+        off.len(),
+        &off[..off.len().min(20)]
+    );
+}
+
 /// **Every pivot release has its first turret's node** (item 4656): a
 /// [`RELEASES`] row is a piece with a `<RESTRICTION>`, whose first is
 /// node 4, and `set_all_pivots` bears that turret from its node's point
@@ -3171,6 +3227,14 @@ fn the_original_s_release_agrees_on_every_cell_for_item_4651() {
 /// `(node & 3) + 4` is not the test: 204's, 223's and 300's rows read
 /// entries past their restrictions, nodes no turret bears from. Made to
 /// fail with 201's row out of `NODES`.
+///
+/// **Six pieces item 5007 measured have no node** (parked 5007a): the
+/// Patrol Boat (339), the Humvee (340), the Arab Carabineer (492), the NA
+/// Armored Car (1576), and the Dutch Armed Caravan's age-1 and age-2
+/// pieces (2122, 4234). Their release keys are measured
+/// cell for cell, but no packet on disk answers `init_position` for their
+/// `(4, 0, 0)`: none holds their `CHAR_DEFAULT`. They bear from the hull's
+/// square, as every piece did before its node was read.
 #[test]
 fn every_pivot_release_has_its_first_turret_s_node() {
     let mut missing: Vec<i32> = RELEASES
@@ -3179,7 +3243,11 @@ fn every_pivot_release_has_its_first_turret_s_node() {
         .filter(|&p| node(p, 4).is_none())
         .collect();
     missing.dedup();
-    assert_eq!(missing, [], "pieces with a release and no node 4");
+    assert_eq!(
+        missing,
+        [339, 340, 492, 1576, 2122, 4234],
+        "pieces with a release and no node 4"
+    );
 }
 
 /// **The Main Battle Tank bears its turret from its own square** (item

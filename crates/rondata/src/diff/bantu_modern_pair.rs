@@ -388,7 +388,11 @@ fn bantu_modern_pair_run1425_s_word_frame_is_widened_whole() {
     pin_eq!(w.firsts.len(), 46, "run1425 baseline");
     pin_eq!(w.rounds_read, (70, 70), "the rounds read");
     // Item 4159r5: 17 -> 7, the launch rows of piece 573 (2; the Arab Armored Car 520's one `CHAR_ATTACKWALK` round stays unrowed): rounds that left the figure's square leave from their bays.
-    pin_eq!(w.rounds.len(), 7, "the rounds that part");
+    // Item 5007: 7 -> 2, the Arab Armored Car `1/82`'s (piece 520, `pivot::SAME_AS`
+    // 168) `CHAR_ATTACKWALK` round of 4367 leaves its turret: ammo[0] `sx, sy, sz` ours
+    // (6987, 30793, 230) -> theirs (6864, 30683, 384), `angle` -565772288 -> -565248000,
+    // `v1z` 104462502 -> 78795837. `1/86`'s `whom`/`ox` on 4300 stay.
+    pin_eq!(w.rounds.len(), 2, "the rounds that part");
 }
 
 /// run1405c: the gap before the word's window, blocks 3295..3395 at

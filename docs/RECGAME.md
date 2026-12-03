@@ -4049,8 +4049,9 @@ twelve lines on 22561 agree with run1965b's stream range for range: units 3,369,
 | builds 2031 | (x, y), z | (9600, 34944), 585 | (5760, 28800), 643 | as theirs |
 | builds 2031 | `city` (`+0x72`) | 1 | 0 | 0 |
 
-**What is not established.** Theirs scores (11, 34) at 16255 and ours refuses it before the score (parked 4999a).
-It cannot move this pick, and the refusing gate is not read.
+~~**What is not established.** Theirs scores (11, 34) at 16255 and ours refuses it before the score (parked 4999a).
+It cannot move this pick, and the refusing gate is not read.~~ Answered by item 5008 (§22): both sides score it on
+the packet; ours' list was taken after the head's Stable took the cell, theirs' before.
 
 ## 20. Parity held out, eleventh: rows 1 to 141, declared as the tenth with a human who builds (item 4998)
 
@@ -4110,3 +4111,272 @@ packages in order, and beside them only the round's three, each minted). The bat
 off `SPENT`, on `BATTERIES`, with its seam walk and an empty `FALLBACK` row. No `item4998-*` file existed before
 it. Its rows are taken sums alone, one game at a time, each waited on, and all eight pinned as found before a leaf
 is built off one (DECISIONS 170 §4).
+
+## 21. The launch table whole: every release key of the install (item 5007)
+
+**No game.** The bays' lister (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`) read 699
+keys outside every held family with no row at `6055e4533`: 443 on the bay arm (434 distinct) and 256 on the pivot
+arm (242 distinct). Each would have left the figure's square the first time a game fired it (the `fallback` seam).
+Every key was measured on the original's own `GraphicPieces::init_position@00901820` and
+`get_position@0090b750` under unicorn: run1579's packet first, then the first other packet on disk that holds the
+key's animation. The oracle is outside git, under `~/ron-data/lab-experiments/2026-12-03-item-5007/`.
+
+**The bay arm, 434 of 434 at 361 of 361 headings** (`launch::tests::the_original_s_release_agrees_at_every_heading_for_item_5007`):
+67 pieces read another's rows (`launch::SAME_AS`), 39 take 99 fitted `BAYS` rows (`fit_bay.py`'s centroids; the
+smallest region 5 points), and the Hawk (252) takes two `GUNS` rows, two nodes on one frame. Fifteen keys were
+swept off run1579: the walks of 151, 152, 171, 172, 235, 236 and 326, and the Spy's dart (8 and its sets).
+
+**The pivot arm, 201 of 242 at every cell** (`pivot::tests::the_original_s_release_agrees_on_every_cell_for_item_5007`,
+201 × 361 facings × 256 turret steps): 24 pieces read another's rows (`pivot::SAME_AS`), 13 take 62 `RELEASES` rows
+with 160 float-landing cells, five take `NODES` rows off their `(4, 0, 0)`, and 26 take their own `RData +0x88`.
+
+**What no packet answers.** 41 pivot keys are `CHAR_ATTACKWALK` keys no packet on disk holds, so `init_position`
+refuses them everywhere. Eleven of them (329, 681, 1385's eight, 1547) resolve through a `SAME_AS` source whose every
+measured key agrees cell for cell: the walk is the source's by the art alone, not swept. The other 30 (148's two,
+1576's, 1737's and 4234's eight each, 340, 489, 492, 2122) have no row, and the lister pins exactly those (parked
+5007b). Six measured pieces have no `(4, 0, 0)` on any packet (339, 340, 492, 1576, 2122, 4234), so their turrets
+bear from the hull's square; `every_pivot_release_has_its_first_turret_s_node` names them (parked 5007a).
+
+**The held rows, parked 4663a** (`launch::tests::every_held_bay_arm_key_agrees_at_every_heading`): every key the
+lister finds held on the bay arm, 2,079, swept the same way. **2,078 agree at 361 of 361.** The one off is the
+Carrack's known float landing (292, node 2, `CHAR_ATTACK2` 24, heading 283; item 4625). The sweep found the three
+planar `MEASURED` rows of piece 472, chapter two's bowmen (`BOWMEN` Arab, `TypeIndex` 170), two or three degrees off
+the original's bearing at every heading. They are `BAYS` rows now (regions of 221, 277 and 124 points), and run112's
+own `AMMO` records move with them:
+
+| run112 arrow (piece 472) | guy (x, y), angle | theirs `sx, sy` | ours before | ours now |
+|---|---|---|---|---|
+| `CHAR_ATTACK2` 9 | (888, 7800), 1,131,216,896 | (975, 7806) | 2 units off (Manhattan) | (975, 7806) |
+| `CHAR_ATTACK1` 12 | (1032, 7800), 1,530,593,280 | (1103, 7853) | 2 units off | (1103, 7853) |
+| `CHAR_ATTACK1` 12 | (936, 7944), 1,390,804,992 | (1017, 7979) | 1 unit off | (1017, 7979) |
+
+All nine of run112's arrows are exact (`run112_launch_points_are_reproduced_to_within_a_unit`: 6 → 9). Chapter
+two's ten golden tests hold. `MEASURED` is empty. One held game's window moved too. On run1425 (the Bantu Modern pair), the Arab Armored
+Car `1/82`'s walk round of 4367 (piece 520, now 168's rows) used to leave its own square at (6987, 30793, 230). It
+now leaves theirs at (6864, 30683, 384), so the rounds that part go 7 → 2.
+
+**What is not established.** The 30 walk keys and the six turret nodes wait on a packet from a game that fields the
+unit. The eleven aliased walk keys are not swept.
+
+## 22. `produce_building`'s candidates on the packets (item 5008)
+
+DECISIONS 172 §4. **The instrument.** `Leader::produce_building`'s spiral compares each candidate's score with the
+best so far at `006e23e7` (`cmp ebx, [ebp-0x3c]`; the cell is `ecx`, `eax`). Ours makes the same test at `score <
+best` in `Sim::produce_building`, where `sim::ai::ai_place::compares` records `(x, y, score)` when a thread arms it.
+Nothing in a walk arms it. A call's **list** is every such compare, in order. A call **agrees** when the two lists
+are equal entry for entry.
+
+- **Theirs**: `tools/recomp/candidates.py <exe> <packet> <calls.tsv> <theirs.tsv>`. It is `step4.py`'s machine,
+  one load a packet, and it undoes every write between calls, so each call runs on the packet as captured. Seat `k`'s
+  leader is `0xe3a390 + k·0x6eec`: `leaders` is a static `Leader[9]`, and `0x6eec` is `Leader`'s size in
+  `types.txt`. Seat 2 lands on item 4999's `0xe48168`. Every call stops past its list, at an unstubbed import or a
+  fault in the site's tail. The tool hooks the common tail `006e25d9` and writes `before-tail` for a call that never
+  reached it. Two calls on one load gave 134 compares each, as item 4999's single `step4.py` run did.
+- **Ours**: `rondata::diff::checksum_lines::candidates`. It walks the game to the packet's logger frame (a held-out
+  row from its recording) and makes each call on a clone of that state. `RON_CANDIDATES_CALLS=1` writes the calls
+  from our state: each live city's centre as the anchor, every building type with a tree id, `escrow` 0. The tables
+  sit under `~/ron-data/lab-experiments/2026-12-03-item-5008/candidates/<run>/` (`RON_CANDIDATES_DIR`), and a
+  machine without them skips and says so.
+
+**Run1967, logger frame 22560** (row 136 of the tenth; `row_136_s_candidates_on_run1967`): **889 of 903 calls
+agree**. The 903 calls cover three seats, seven cities and 129 types; theirs took 176 s.
+
+- **7 unfinished**: `t` 418, one call a city. Theirs faults at `0063affe` in `BuildTypeData::calc_gather`, before
+  any compare, reading memory the packet does not hold. Those lists are no lists, so the calls count as made and
+  never agree.
+- **7 parted, all `t` 534, the Red Fort** (a Wonder). Every city's call parts. The lists hold the same cells, and a
+  score is twice the other side's in either direction:
+
+| call (who, near) | cell | ours | theirs |
+|---|---|---|---|
+| 0, 2000 | (51, 49), compare 13 | 1746 | 996 (theirs 35 compares, ours 41) |
+| 1, 2000 | (39, 9), compare 7 | 2248 | 1248 |
+| 1, 2007 | (20, 13), compare 15 | 17748 | 35248 |
+| 1, 2023 | (38, 24), compare 19 | 20221 | 10221 |
+| 2, 2000 | (6, 44), compare 10 | 25252 | 12752 |
+| 2, 2009 | (14, 50), compare 22 | 2751 | 1501 |
+| 2, 2022 | (14, 34), compare 13 | 15253 | 7753 (theirs 32, ours 31) |
+
+  ~~Which arm scores a Red Fort differently is not read. It is a leaf with both sides' values, reported for minting.~~
+  Read and built: the city-radius halving's tile (§22.1). The count is **896 of 903** since item 5010.
+
+**Parked 4999a, read** (`parked_4999a_is_the_stable_placed_first`). On the packet, who=2's Tower call from `2/2000`
+scores (11, 34) at 16255 on both sides, and the two lists agree whole. The head's Stable (`t` 428, from the same
+anchor), placed first on 22560 (§19.7's draws), keeps (11, 34) as its last best, 4255, on both sides. Ours' Tower
+call after ours' Stable call scores no (11, 34). Item 4999 put ours' mid-tick list beside theirs' on the tick's input,
+so the cell came from the order inside the tick, not from a rule. **What a diff backs**: the counts and the table,
+on every gate with the tables on disk.
+
+**What is not established.**
+
+- ~~Every other packet. The calls are taken on held-out rows walked from their recordings, and a word's or a chapter's
+  packet needs its walk added to `Walk`.~~ Walked and counted: 67,853 of 67,854 over 107 packets (§22.2).
+- The anchors the callers never pass: a city's centre only. Items 4999 and 5006 met `near` as the slot's city's
+  building and as an orphan's.
+- ~~`t` 418's list in theirs (the `calc_gather` fault).~~ The tool's, not a rule: the thread's TEB was never loaded
+  (§22.2).
+- Escrow 1: the spiral does not read it, which is not checked.
+
+### 22.1 The Red Fort's site: the city-radius halving reads the cell's centre tile (item 5010)
+
+**The term.** `Leader::produce_building`'s no-city arm (a Fort-lineage type, frame past 0, `starting_resources`
+not 8) scores a candidate `d × 1000` and halves it when a tile carries `CITY_RADIUS` (`0x100`). **Theirs reads the
+cell's centre tile, whatever the type's size**: `006e1ef9` builds `4y + 2`, `006e1f0f`–`006e1f12` multiplies by
+`World +0x18` (the tile width), `006e1f21` adds `4x`, and `006e1f24` reads the word at `[+0x138] + 2·idx + 4`.
+The array has no header, so the `+4` bytes are `+2` columns: tile `(4x + 2, 4y + 2)`. `006e1f29` tests `0x100`
+and `006e1f35`–`006e1f3c` halves (`cdq; sub; sar`). **Ours read the padded site's tile**, `cand.tile()`.
+
+**Why the Red Fort alone.** The padded site is `cell · 0x300 + size · 0x60`, plus `(4 − size) · 0x60` below 4.
+That lands on tile `4x + 2` for every size up to 5: a Fort, Castle, Fortress or Redoubt is 5×5, `0x1e0 / 0xc0`
+truncates to 2. The Red Fort is 8×8 (`buildingrules.xml`), so its site is `cell · 0x300 + 0x300`, tile
+`(4x + 4, 4y + 4)`: the next cell's corner. At a city radius's edge one of the two tiles is marked and the other
+not, so the halving falls on one side only, in either direction.
+
+**The value diff, on run1967's packet (logger frame 22560).** Taking `0xff − val` off each score (the last three
+digits) leaves the pre-score. Every one of the seven is exactly a factor of two apart:
+
+| call (who, near) | cell | ours before | theirs | `0xff − val` | pre-score ours / theirs |
+|---|---|---|---|---|---|
+| 0, 2000 | (51, 49) | 1746 | 996 | 246 | 1500 / 750 |
+| 1, 2000 | (39, 9) | 2248 | 1248 | 248 | 2000 / 1000 |
+| 1, 2007 | (20, 13) | 17748 | 35248 | 248 | 17500 / 35000 |
+| 1, 2023 | (38, 24) | 20221 | 10221 | 221 | 20000 / 10000 |
+| 2, 2000 | (6, 44) | 25252 | 12752 | 252 | 25000 / 12500 |
+| 2, 2009 | (14, 50) | 2751 | 1501 | 251 | 2500 / 1250 |
+| 2, 2022 | (14, 34) | 15253 | 7753 | 253 | 15000 / 7500 |
+
+With the centre tile read, all seven lists agree entry for entry, and the compare counts agree too (who 0 near 2000
+had 41 against 35; who 2 near 2022, 31 against 32). `row_136_s_candidates_on_run1967` moves **889 → 896 of 903**.
+The 7 left are `t` 418's, unfinished in theirs (5008a).
+
+**The hypotheses killed.** The owner test (`/2` against `×8`/`×4`, `006e2177`–`006e21a7`) is a factor of 16 or 8,
+never 2, and its arm is ours as theirs. `is_fort`'s lineage holds: the arm is the no-city one, which only a fort
+type enters, on both sides.
+
+**What a diff backs**: the seven calls, on every gate with the tables on disk. **The killer**:
+`a_wide_fort_s_city_radius_is_read_at_the_cell_s_centre` (`crates/sim/src/cities_tests.rs`), an 8×8 Fort-lineage
+type whose first candidate's centre tile alone, then its site tile alone, carries `CITY_RADIUS`. Through
+`tools/mutate.py` with `cand.tile()` read again, it goes red (755 against 505, the worlds swapped).
+
+**What is not established.**
+
+- Whether a whole game moves: no captured game is known to place a Red Fort through this arm where the two tiles
+  differ. The lane gate's held-out and battery floors are the check; its verdict is the journal's.
+- The Airbase (5×9) is the other shipped type whose site leaves the centre tile on one axis, but it is its own
+  lineage root (`AIRBASE`, `Ident::Airbase`), never `is(0x1bb)`, so it does not enter this arm.
+
+### 22.2 The packets past run1967, and `t` 418's fault (item 5011)
+
+**The walks.** `candidates::Walk` walks a held word's and a melee's packets from the lobby's built start
+(`Walk::Built`, `packets::built_to`, the walk `packets::walk_built` holds the twelve lines on, the melee's script
+staged) and a chapter's from its script's built start (`Walk::Chapter`, `golden::walk_script_built_to`). The
+packets are the ones the packet tests hold: 87 words' (`packets::WORD_WALKS`), 7 chapters'
+(`CHAPTER_WALKS`) and 12 melees' (`MELEE_WALKS`), 106 in all, one walk a game, eight word shards
+(`word_packets_0` to `_7`), `chapter_packets` and `melee_packets`. A game whose walk's draws part from its trace
+before its last packet is red: that is the lane's stop, never a count. On the base, all 106 walked with no parting,
+and `RON_CANDIDATES_CALLS=1` wrote 66,951 calls, 258 to 1,161 a packet.
+
+**`t` 418's fault was the tool's** (parked 5008a). `t` 418 is the Camp. `BuildTypeData::calc_gather` opens a
+function-local static's thread-safe guard at `0063aff7`: `mov edx, fs:[0x2c]` (the TEB's TLS array), then
+`mov eax, [edx]` at `0063affe`, and compares the block's epoch `+8` with the guard word `0xee14a4`. The packet holds
+the thread's TEB (run1967: `0x7ffc2000`, TLS array `0x117b18`), but its range (`0x7fde0000`, 2 MiB) overlaps
+`callfn`'s own stack mapping (`0x7ff00000`, 1 MiB), so `load_into_unicorn` skipped it. `fs:` therefore read zeros,
+and `[0]` faulted. `candidates.py` never runs on that stack, so it now writes the thread's TEB page over it from
+the packet. The seven Camp calls on run1967 then reach the spiral's tail (24 compares, two return 1), and **every
+one agrees with ours**: `row_136_s_candidates_on_run1967` **896 → 903 of 903**. On ch94p and ch95pkt the two
+Camp calls each go from unfinished to agreeing: 256 → 258 of 258.
+
+**The tables are re-run, not re-taken.** A call that never faulted on `fs:` never read the TEB, so its list
+stands. Only the calls written `before-tail` were run again with the fixed tool and spliced into their tables.
+
+**The Oil Well's arm compares nothing, so its site is read** (`t` 421, `param_1 == 0x1a5`, `006e1730`–). With the
+TEB loaded, 59 Oil Well calls on 21 packets still stopped before `006e25d9`: in `TerrainOut::prep_terrain_lighting`
+(`0085c01d`) or at the unstubbed `_itow_s`, both under `Objects::init_build` at `produce_building+0x18a8`. The arm walks
+the leader's oil patches, turns a sea patch's well into a platform (`param_1 = 0x1a6`), and calls `init_build`
+without passing the spiral's tail. Its list is empty on both sides, which agrees vacuously. So `candidates.py` now
+also hooks the call at `006e2ca3` and writes `site t x y` from its stack arguments (`(who, t, x, y, 0, -1)`). Reaching
+it counts as the tail. Ours records the same `(tree id, x, y)` where `Sim::produce_building` calls `init_build`
+(`compares::place`, read by `compares::take_site`). A call **agrees** when its lists are equal and, where the table
+names a site, the sites are equal too. **All 59 placed wells went in as `t` 422, the platform, and ours placed each
+one at theirs' site.** Through `tools/mutate.py`, ours' site moved one unit in `x` turns all eight word shards red,
+with exactly 59 sites parting.
+
+**The count, over every packet a whole game holds: 67,853 of 67,854 calls agree** (`candidates::TOTAL`; 106 packets
+in `candidates::PINNED` and run1967's row; `every_held_packet_s_candidates_are_pinned`). No walk parted from its trace.
+After the TEB and the site, no call in theirs stops before its list is whole.
+
+**The one parted call, a leaf for minting.** run1166 (the Russian Modern word's packet, logger frame 3920), who 1,
+`t` 422 (the Oil Platform), `near` `1/2015`, escrow 0. **Theirs** makes one compare, cell (41, 58) at score 1334, then
+stops in `init_build`, having placed. **Ours** makes no compare and places nothing. Of 1,052 Oil Well and Platform
+calls over all the packets, this is the only one whose platform reaches the spiral's compare in theirs. Which of
+ours' gates refuses (41, 58) is not read. A direct call with `t` 422 may also be one the callers never make (the
+well's arm converts in place), so whether any game reaches it is open too.
+
+**What a diff backs**: every pinned packet's count and the total, on every gate with the tables on disk. The site
+comparison has failed once on purpose (above).
+
+**What is not established.**
+
+- Every other tool that builds `step4.py`'s machine (`step4.py`, `difftest.py`) has the same zero TEB. A packet
+  run that reads `fs:` faults or reads zeros there. Only `candidates.py` is fixed.
+- The site of every other call: only the 59 calls re-run after the site hook carry a `site` line. Every other call
+  is held by its list alone, which fixes its site except where the arm's slide or tail moves it.
+- ~~run1166's platform call: which gate of ours refuses (41, 58).~~ The score's gather arm, a stub that found
+  nothing: §22.3.
+
+### 22.3 The Oil Platform's gather arm, and run1166's one compare (item 5012)
+
+**The gate was the score's own arm, not a site test.** `produce_building`'s spiral reaches the scoring of a
+gather-scored type in three arms. `local_60 == 0` adds `0xff − val`. `0x1a2`, the woodcutter, scores by its slot
+count. Every other type takes **the gather arm** at `006e22d4`–`006e23ac`. The well's arm skips the spiral, so the
+gather arm's one type is the Oil Platform (`0x1a6`). Ours carried that arm as a stub that found nothing
+(`found = false`), so every platform cell that passed every site test broke before the compare. run1166's (41, 58)
+was the one cell over all 106 packets that reached it.
+
+**The arm, from the listing.** It calls `World::gather_at@006b07f0` with its fifth argument 0 (the neighbourhood:
+flat goods off the centre, the others summed over the cell and its eight neighbours and doubled; `docs/AI.md` §24.4).
+Then for each good `g` in `0..6` (`edi`, `006e22f3`–`006e2383`):
+
+1. skip if the amount is 0, if the good is flat (`GoodType` vslot `+0x94`, `is_flat`), if
+   `LeaderData::type_avail(g, 1)` is 0, or if `BuildTypeData::get_good` of the type is not `g`;
+2. otherwise the call has **found** (`edx = 1`, `[ebp-0x38]`), and
+   - `econ[g] & 8` (`LeaderData +0x450`): `plenty += amount` (`[ebp-0x7c]`);
+   - else `w1 += Leader::get_need(g) · amount` (`[ebp-0x44]`, from 1; `get_need@006cdc80` is 0, 4, 3, 2 or 1 by the
+     bits 8, 1, 2, 4 in that order);
+   - either way `score *= amount²`.
+
+Nothing found jumps to the step (`006e2394` → `006e25b5`), with no compare. Otherwise
+`score = (score + plenty) · w1` (`006e239d`), and the compare at `006e23e7` follows.
+
+Ours (`crates/sim/src/ai/ai_place.rs`, the `else` of the gather scoring; `get_need`) reads `World::gather_at(cell,
+false)`, `good_is_flat`, `Holdings::available` (every cost path's `type_avail(g, 1)`), `gather_good` and the leader's
+`econ`, in that order. The arithmetic is `i32` wrapping, as `imul` is.
+
+**The value diff.** run1166, logger frame 3920, who 1, `produce_building(422, 1/2015, 0)`:
+
+| | compares | site `(t, x, y)` |
+|---|---|---|
+| theirs (`candidates.py`, the call re-run with the site hook) | (41, 58) at 1334 | (422, 31872, 44928) |
+| ours, before | none | none |
+| ours, after | (41, 58) at 1334 | (422, 31872, 44928) |
+
+1334 is `(333 · 2² + 2) · 1`. The cell is more than four from the anchor and has no friends (333). Oil's
+neighbourhood amount is 2. `econ[OIL]` carries the `8` bit, so the amount goes to `plenty` and `w1` stays 1.
+The site is the cell padded for a 2×2: `41 · 0x300 + 2 · 0x60 + 2 · 0x60`, and the same for 58.
+
+**The count: run1166 644 → 645 of 645, the total 67,853 → 67,854 of 67,854** (`candidates::PINNED`,
+`candidates::TOTAL`). Every one of the 106 packets is whole. `run1166_s_oil_platform_is_scored_by_its_oil` holds the
+call's list and site to theirs' values. The mutation that drops the `plenty` term turns it red (the journal).
+
+**No game moves.** The call is the instrument's, made on a clone. Whether any caller passes `t` 422 directly in a
+game is still not read (§22.2): the well's arm converts in place, and it never reaches this arm.
+
+**What a diff backs**: the `plenty` path, on run1166's one call, and the neighbourhood sum of `gather_at` for oil
+on that cell (2).
+
+**What is not established.**
+
+- The `w1` path (`econ[g] & 8` clear, `get_need`) is read from the listing and has no diff. No packet's platform
+  cell reaches it.
+- `type_avail(g, 1)` is ours' `Holdings::available`, as every cost path reads it. A call where the two would part is
+  not known.

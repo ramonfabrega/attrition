@@ -1935,8 +1935,11 @@ pub(crate) fn recon4300_2() -> Option<(String, String)> {
 /// running wonder clock counts one builder more at a computer's wonder
 /// site (`docs/AI.md` §69.7); not read past. **5230** (+120, item 4992): a
 /// grouped move order follows the Form's leader, `list[form+0x34]`, not
-/// `find_leader`'s (`docs/RECGAME.md` §18.3); not read past.
-pub(crate) const RECON4300_2_WORD: i64 = 5230;
+/// `find_leader`'s (`docs/RECGAME.md` §18.3); not read past. **5711** (+481,
+/// item 5007): the launch table's bay and pivot rows, the census 699 -> 30
+/// (`docs/RECGAME.md` §21); found at the booking gate of 5010, 5007 and 5011,
+/// not read past.
+pub(crate) const RECON4300_2_WORD: i64 = 5711;
 
 /// A recon of run1575's lobby, walked from run1482's start re-read at style
 /// 0 and at `difficulty`, with `script` staged and no window command (item
