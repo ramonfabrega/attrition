@@ -770,6 +770,10 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "diff/third_pair.rs",
         "the third pair's fixture checks and delegated walks; per-record comparisons live in harness.rs",
     ),
+    (
+        "diff/walk_coverage.rs",
+        "our walk's coverage (item 5009): an ignored pin on tools/walk_coverage.py's report of the sim's lines the whole games execute; it compares no field",
+    ),
 ];
 
 /// The parser's own containers, which carry no field the original writes:
