@@ -13055,6 +13055,48 @@ fn a_fort_is_placed_where_the_danger_is() {
     assert!(moved, "the danger a cell carries draws the Fort to it");
 }
 
+/// **A wide Fort's city-radius halving reads the cell's centre tile** (item
+/// 5010, `docs/RECGAME.md` §22.1). The no-city arm scores `d × 1000` and
+/// halves it when the tile word at `(4x + 2, 4y + 2)` carries
+/// `CITY_RADIUS` (`006e1ef9`–`006e1f24`), whatever the type's size. An 8×8
+/// type's padded site sits on `(4x + 4, 4y + 4)`, the next cell's corner:
+/// run1967's Red Fort scored every city's site twice or half theirs there.
+///
+/// Made to fail with the site's tile read again: the two worlds swap.
+#[test]
+fn a_wide_fort_s_city_radius_is_read_at_the_cell_s_centre() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let red = sim.add_build_type(bt(Ident::Other, Some(t.fort), "ean", 8, 8, 2000, 2000, 10));
+    let (b0, c0) = city_at(&mut sim, &t, 0, 32, 32);
+    sim.frame = 100;
+    let list = |sim: &mut Sim| {
+        crate::ai::ai_place::compares::start();
+        sim.produce_building(0, red, b0, Some(c0), false);
+        crate::ai::ai_place::compares::take().expect("armed")
+    };
+    let first = list(&mut sim.clone());
+    let &(x, y, _) = first.first().expect("the spiral compares a cell");
+    let centre = Cell::new(x, y).centre_tile();
+    let site = Pos::new(x * 4 + 4, y * 4 + 4);
+    let with = |on: Pos, off: Pos| {
+        let mut s = sim.clone();
+        let m = s.world.tile_mask(on);
+        s.world.set_tile_mask(on, m | tile::CITY_RADIUS);
+        let m = s.world.tile_mask(off);
+        s.world.set_tile_mask(off, m & !tile::CITY_RADIUS);
+        let l = list(&mut s);
+        assert_eq!((l[0].0, l[0].1), (x, y), "the same first cell");
+        l[0].2
+    };
+    let centre_marked = with(centre, site);
+    let site_marked = with(site, centre);
+    assert!(
+        centre_marked < site_marked,
+        "the centre's mark halves ({centre_marked}), the site's does not ({site_marked})"
+    );
+}
+
 /// **A runner-up claim of −2 is a foreign one to a Fort** (item 4987,
 /// `docs/RECGAME.md` §17.4). The Fort arm halves a cell whose `+0x10` byte
 /// is the leader's own or −1 and asks `LeaderData::is_ally` otherwise

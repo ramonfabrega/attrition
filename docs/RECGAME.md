@@ -4049,6 +4049,115 @@ twelve lines on 22561 agree with run1965b's stream range for range: units 3,369,
 | builds 2031 | (x, y), z | (9600, 34944), 585 | (5760, 28800), 643 | as theirs |
 | builds 2031 | `city` (`+0x72`) | 1 | 0 | 0 |
 
+~~**What is not established.** Theirs scores (11, 34) at 16255 and ours refuses it before the score (parked 4999a).
+It cannot move this pick, and the refusing gate is not read.~~ Answered by item 5008 (§22): both sides score it on
+the packet; ours' list was taken after the head's Stable took the cell, theirs' before.
+
+## 22. `produce_building`'s candidates on the packets (item 5008)
+
+DECISIONS 172 §4. **The instrument.** `Leader::produce_building`'s spiral compares each candidate's score with the
+best so far at `006e23e7` (`cmp ebx, [ebp-0x3c]`; the cell is `ecx`, `eax`). Ours makes the same test at `score <
+best` in `Sim::produce_building`, where `sim::ai::ai_place::compares` records `(x, y, score)` when a thread arms it.
+Nothing in a walk arms it. A call's **list** is every such compare, in order. A call **agrees** when the two lists
+are equal entry for entry.
+
+- **Theirs**: `tools/recomp/candidates.py <exe> <packet> <calls.tsv> <theirs.tsv>`. It is `step4.py`'s machine,
+  one load a packet, and it undoes every write between calls, so each call runs on the packet as captured. Seat `k`'s
+  leader is `0xe3a390 + k·0x6eec`: `leaders` is a static `Leader[9]`, and `0x6eec` is `Leader`'s size in
+  `types.txt`. Seat 2 lands on item 4999's `0xe48168`. Every call stops past its list, at an unstubbed import or a
+  fault in the site's tail. The tool hooks the common tail `006e25d9` and writes `before-tail` for a call that never
+  reached it. Two calls on one load gave 134 compares each, as item 4999's single `step4.py` run did.
+- **Ours**: `rondata::diff::checksum_lines::candidates`. It walks the game to the packet's logger frame (a held-out
+  row from its recording) and makes each call on a clone of that state. `RON_CANDIDATES_CALLS=1` writes the calls
+  from our state: each live city's centre as the anchor, every building type with a tree id, `escrow` 0. The tables
+  sit under `~/ron-data/lab-experiments/2026-12-03-item-5008/candidates/<run>/` (`RON_CANDIDATES_DIR`), and a
+  machine without them skips and says so.
+
+**Run1967, logger frame 22560** (row 136 of the tenth; `row_136_s_candidates_on_run1967`): **889 of 903 calls
+agree**. The 903 calls cover three seats, seven cities and 129 types; theirs took 176 s.
+
+- **7 unfinished**: `t` 418, one call a city. Theirs faults at `0063affe` in `BuildTypeData::calc_gather`, before
+  any compare, reading memory the packet does not hold. Those lists are no lists, so the calls count as made and
+  never agree.
+- **7 parted, all `t` 534, the Red Fort** (a Wonder). Every city's call parts. The lists hold the same cells, and a
+  score is twice the other side's in either direction:
+
+| call (who, near) | cell | ours | theirs |
+|---|---|---|---|
+| 0, 2000 | (51, 49), compare 13 | 1746 | 996 (theirs 35 compares, ours 41) |
+| 1, 2000 | (39, 9), compare 7 | 2248 | 1248 |
+| 1, 2007 | (20, 13), compare 15 | 17748 | 35248 |
+| 1, 2023 | (38, 24), compare 19 | 20221 | 10221 |
+| 2, 2000 | (6, 44), compare 10 | 25252 | 12752 |
+| 2, 2009 | (14, 50), compare 22 | 2751 | 1501 |
+| 2, 2022 | (14, 34), compare 13 | 15253 | 7753 (theirs 32, ours 31) |
+
+  ~~Which arm scores a Red Fort differently is not read. It is a leaf with both sides' values, reported for minting.~~
+  Read and built: the city-radius halving's tile (§22.1). The count is **896 of 903** since item 5010.
+
+**Parked 4999a, read** (`parked_4999a_is_the_stable_placed_first`). On the packet, who=2's Tower call from `2/2000`
+scores (11, 34) at 16255 on both sides, and the two lists agree whole. The head's Stable (`t` 428, from the same
+anchor), placed first on 22560 (§19.7's draws), keeps (11, 34) as its last best, 4255, on both sides. Ours' Tower
+call after ours' Stable call scores no (11, 34). Item 4999 put ours' mid-tick list beside theirs' on the tick's input,
+so the cell came from the order inside the tick, not from a rule. **What a diff backs**: the counts and the table,
+on every gate with the tables on disk.
+
+**What is not established.**
+
+- Every other packet. The calls are taken on held-out rows walked from their recordings, and a word's or a chapter's
+  packet needs its walk added to `Walk`.
+- The anchors the callers never pass: a city's centre only. Items 4999 and 5006 met `near` as the slot's city's
+  building and as an orphan's.
+- `t` 418's list in theirs (the `calc_gather` fault).
+- Escrow 1: the spiral does not read it, which is not checked.
+
+### 22.1 The Red Fort's site: the city-radius halving reads the cell's centre tile (item 5010)
+
+**The term.** `Leader::produce_building`'s no-city arm (a Fort-lineage type, frame past 0, `starting_resources`
+not 8) scores a candidate `d × 1000` and halves it when a tile carries `CITY_RADIUS` (`0x100`). **Theirs reads the
+cell's centre tile, whatever the type's size**: `006e1ef9` builds `4y + 2`, `006e1f0f`–`006e1f12` multiplies by
+`World +0x18` (the tile width), `006e1f21` adds `4x`, and `006e1f24` reads the word at `[+0x138] + 2·idx + 4`.
+The array has no header, so the `+4` bytes are `+2` columns: tile `(4x + 2, 4y + 2)`. `006e1f29` tests `0x100`
+and `006e1f35`–`006e1f3c` halves (`cdq; sub; sar`). **Ours read the padded site's tile**, `cand.tile()`.
+
+**Why the Red Fort alone.** The padded site is `cell · 0x300 + size · 0x60`, plus `(4 − size) · 0x60` below 4.
+That lands on tile `4x + 2` for every size up to 5: a Fort, Castle, Fortress or Redoubt is 5×5, `0x1e0 / 0xc0`
+truncates to 2. The Red Fort is 8×8 (`buildingrules.xml`), so its site is `cell · 0x300 + 0x300`, tile
+`(4x + 4, 4y + 4)`: the next cell's corner. At a city radius's edge one of the two tiles is marked and the other
+not, so the halving falls on one side only, in either direction.
+
+**The value diff, on run1967's packet (logger frame 22560).** Taking `0xff − val` off each score (the last three
+digits) leaves the pre-score. Every one of the seven is exactly a factor of two apart:
+
+| call (who, near) | cell | ours before | theirs | `0xff − val` | pre-score ours / theirs |
+|---|---|---|---|---|---|
+| 0, 2000 | (51, 49) | 1746 | 996 | 246 | 1500 / 750 |
+| 1, 2000 | (39, 9) | 2248 | 1248 | 248 | 2000 / 1000 |
+| 1, 2007 | (20, 13) | 17748 | 35248 | 248 | 17500 / 35000 |
+| 1, 2023 | (38, 24) | 20221 | 10221 | 221 | 20000 / 10000 |
+| 2, 2000 | (6, 44) | 25252 | 12752 | 252 | 25000 / 12500 |
+| 2, 2009 | (14, 50) | 2751 | 1501 | 251 | 2500 / 1250 |
+| 2, 2022 | (14, 34) | 15253 | 7753 | 253 | 15000 / 7500 |
+
+With the centre tile read, all seven lists agree entry for entry, and the compare counts agree too (who 0 near 2000
+had 41 against 35; who 2 near 2022, 31 against 32). `row_136_s_candidates_on_run1967` moves **889 → 896 of 903**.
+The 7 left are `t` 418's, unfinished in theirs (5008a).
+
+**The hypotheses killed.** The owner test (`/2` against `×8`/`×4`, `006e2177`–`006e21a7`) is a factor of 16 or 8,
+never 2, and its arm is ours as theirs. `is_fort`'s lineage holds: the arm is the no-city one, which only a fort
+type enters, on both sides.
+
+**What a diff backs**: the seven calls, on every gate with the tables on disk. **The killer**:
+`a_wide_fort_s_city_radius_is_read_at_the_cell_s_centre` (`crates/sim/src/cities_tests.rs`), an 8×8 Fort-lineage
+type whose first candidate's centre tile alone, then its site tile alone, carries `CITY_RADIUS`. Through
+`tools/mutate.py` with `cand.tile()` read again, it goes red (755 against 505, the worlds swapped).
+
+**What is not established.**
+
+- Whether a whole game moves: no captured game is known to place a Red Fort through this arm where the two tiles
+  differ. The lane gate's held-out and battery floors are the check; its verdict is the journal's.
+- The Airbase (5×9) is the other shipped type whose site leaves the centre tile on one axis, but it is its own
+  lineage root (`AIRBASE`, `Ident::Airbase`), never `is(0x1bb)`, so it does not enter this arm.
 **What is not established.** Theirs scores (11, 34) at 16255 and ours refuses it before the score (parked 4999a).
 It cannot move this pick, and the refusing gate is not read.
 

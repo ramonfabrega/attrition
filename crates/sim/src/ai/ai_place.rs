@@ -47,6 +47,37 @@ use crate::{Player, Pos, Sim, economy::cost};
 pub const SITE_SPIRAL: &str = "Leader::produce_building+0xc99";
 pub const SITE_JITTER: &str = "Leader::produce_building+0x1805";
 
+/// **The spiral's compares, recorded** (item 5008, `docs/RECGAME.md` §22):
+/// every candidate that reaches the `score < best` test — the original's
+/// `cmp ebx, [ebp-0x3c]` at `006e23e7`, where `step4.py --hook` reads
+/// theirs — as `(cell x, cell y, score)`, in the spiral's order. Off
+/// unless [`compares::start`] armed this thread; nothing in a walk arms it.
+pub mod compares {
+    use std::cell::RefCell;
+
+    thread_local! {
+        static LIST: RefCell<Option<Vec<(i32, i32, i32)>>> = const { RefCell::new(None) };
+    }
+
+    /// Arm the record on this thread, empty.
+    pub fn start() {
+        LIST.with(|l| *l.borrow_mut() = Some(Vec::new()));
+    }
+
+    /// Disarm it and hand back what it held (`None` when it was not armed).
+    pub fn take() -> Option<Vec<(i32, i32, i32)>> {
+        LIST.with(|l| l.borrow_mut().take())
+    }
+
+    pub(crate) fn push(x: i32, y: i32, score: i32) {
+        LIST.with(|l| {
+            if let Some(v) = l.borrow_mut().as_mut() {
+                v.push((x, y, score));
+            }
+        });
+    }
+}
+
 /// `circle_x`/`circle_y`/`circle_radius`, as `circle_init` fills them.
 pub struct Circle {
     pub x: Vec<i32>,
@@ -766,7 +797,14 @@ impl Sim {
                     }
                 } else {
                     score = d * 1000;
-                    if self.world.tile_mask(cand.tile()) & tile::CITY_RADIUS != 0 {
+                    // **The cell's centre tile, not the site's** (item 5010,
+                    // `docs/RECGAME.md` §22.1): `006e1ef9`–`006e1f24` reads
+                    // the word at `(4y + 2)·W + 4x + 2`, whatever the type's
+                    // size. The padded site is that tile up to 5 tiles wide;
+                    // the Red Fort's 8×8 puts it on `4x + 4`, the next cell's
+                    // corner, and the halving parted either way at a radius
+                    // edge.
+                    if self.world.tile_mask(cell.centre_tile()) & tile::CITY_RADIUS != 0 {
                         score /= 2;
                     }
                 }
@@ -842,6 +880,7 @@ impl Sim {
                     }
                     score = (score + plenty) * w1;
                 }
+                compares::push(cell.x, cell.y, score);
                 if score < best {
                     break 'cand;
                 }

@@ -16,6 +16,8 @@ use crate::checksum::fields::{
     build_range_fields, city_fields, group_range_fields, guy_range_fields, unit_range_fields,
 };
 
+#[cfg(test)]
+mod candidates;
 mod deaths;
 pub(super) mod packets;
 mod world;
