@@ -44401,3 +44401,27 @@ tracer build failed on `/plan.h`), then the dead staging blocked the name and wa
 
 **What it holds**: why row 96's group 64 parted on 12992. The writer is built (item 5006,
 `Sim::army_enemy_combat_building_near`); no test reads the packet; named in `checksum_lines::packets::NOT_HELD`.
+
+## run1974 — parity held out, eleventh battery, row 1: Emperor Huayna Capac (tribe 2) added 20, the human building, training and researching, played to 24,000 (2026-12-03, item 4998, `att-4998`)
+
+`docs/RECGAME.md` §20; DECISIONS 171 §5, 172 §3. **What the disk could not answer**: no take of this lobby with a
+person's orders past frame 90, and none with a person placing, training and researching through the game; the row
+was declared before any file (`d2daae2da`). The file: `~/ron-golden/recordings/item4998-row001-24000.rcx`, 61,088
+bytes, SHA-256 `a9a54c9e872faec9ca0e2c30ade7946318ffc200dfae85d7179b326790ef983b`: the client's idle draft
+(`client --record <draft> --headless --page-of gamelog-run1-fulldump.txt --seat 20 --team 0=0 --team 2=0 --frame
+1`, tribe 20 added, the human and the added computer on team 0) re-minted by `the_eleventh_s_files_are_minted` with
+the row's orders (`HELD_OUT_ELEVENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the tenth's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window 0
+31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run1974`, first of the chain, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-4998/chain.sh`).
+- **The run**: pool lane 1, launched 01:19:21 −05:00, exited 02:04:03 (2,682 s), exit 0, `success`, relaunched:
+  none. 24,001 frames, not ended early, map 14. The logged players are the declared row's: tribe 11 (`who` 0, the
+  human), 2 and 20. Disk 39 GB before, 30 GB after (other lanes' builds and a booking gate; the take is 184 MB), so
+  the chain stopped before run1975 on its 31 GB guard.
+- Filed with `filerun.py run1974 heldout11-row001-24000` (linked). In place, `~/ron-golden/run1974/map-14/`:
+  `gamelog_p.txt`, 2,889 bytes, SHA-256 `373200ca6a1274d90a4e64cf98a04e611ae3bd5eecd11a3943f6eca1d33e2d84`;
+  `rontrace.log`, 163,046,336 bytes, SHA-256 `f6694a4e997e783983c7f81ff2ae38969b664829fbc1af4d42208b5a0bb03182`.
+
+**What it holds**: `diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned`, `SCORES_ELEVENTH[0]`.

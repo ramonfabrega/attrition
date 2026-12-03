@@ -18495,8 +18495,9 @@ pub(crate) mod tests {
     /// (1, 10) -> (1, 11) with row 96 (age 6, parted on 2489); (5, 10) ->
     /// (5, 11) with row 116 (first age, parted on 12001). Item 4982: (5, 11)
     /// -> (5, 12) with row 136 (first age, parted on 12001), (5, 12) ->
-    /// (5, 13) with row 156 (first age, parted on 1375).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(5, 13), (1, 11)];
+    /// (5, 13) with row 156 (first age, parted on 1375). Item 4998: (5, 13)
+    /// -> (5, 14) with the eleventh's row 1 (first age, parted on 15603).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(5, 14), (1, 11)];
 
     #[test]
     fn as_found_reads_by_start_age() {
@@ -27024,12 +27025,34 @@ pub(crate) const HELD_OUT_ELEVENTH_HUMANS: [Builds; 8] = [
 /// [`HELD_OUT_ELEVENTH`], each pinned once from its take; none taken at
 /// the declaration.
 #[cfg(test)]
-pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] =
-    [None, None, None, None, None, None, None, None];
+pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
+    // run1974
+    // row 1, as found 2026-12-03: 11 lines whole; builds 22,801 of 24,001, first 15603, the state
+    // after round 26's kind (`paused`, 15,602) and before its build (15,606).
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [
+                24001, 22801, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[("builds", (15603, Some(3483589896), 3177012545))],
+            over: None,
+        },
+        moved: None,
+    }),
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+];
 
 /// The eleventh battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (0, 0);
+pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (0, 1);
 
 /// The eleventh battery (item 4998; DECISIONS 171 §5): the tenth's seats,
 /// team and length on rows 1, 21, …, 141, its human placing a building,
