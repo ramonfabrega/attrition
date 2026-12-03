@@ -463,9 +463,27 @@ impl Sim {
         // leaves it on the army. Row 88's who=2 army 0 loses `2/34` on 3094
         // and slot 130 prints `army` −1, `stamp` 1523, not the empty entry
         // of 741 that slot held before the army took it.
+        //
+        // **A slot a push took while the army still named it holds the
+        // push's record** (item 5022, `docs/RECGAME.md` §20.5): `copy_group`
+        // wrote the slot's one record and left its `army`, so `normalize`
+        // asks that record, and removes it when it is a building group
+        // (`+0x49`) or empty; `remove_group` writes −1 on it and the record
+        // is the push's still. Row 81's who=2: `city_struck_alarm` pushes
+        // `[2/2033]` onto army 0's slot 3 (record 131) on 3825 and the
+        // army's next normalize drops it; run1978's record 131 reads the
+        // building group on 3826 (`num` 1, `stamp` 3825), where the army's
+        // emptied record seated there printed `num` 0, `stamp` 1658.
         if a.units.is_empty() && a.group.pool.is_some() && !a.group.unlinked {
             let state = std::mem::take(&mut a.group);
-            self.seat_orphan(who, Vec::new(), state);
+            let pushed = self.orders.pushed.iter().any(|x| {
+                x.who == who
+                    && x.state.pool == state.pool
+                    && (x.state.buildings || x.list.iter().all(|&u| !self.units[u].alive()))
+            });
+            if !pushed {
+                self.seat_orphan(who, Vec::new(), state);
+            }
         }
     }
 
