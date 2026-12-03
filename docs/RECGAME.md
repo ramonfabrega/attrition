@@ -4104,8 +4104,8 @@ on every gate with the tables on disk.
 
 **What is not established.**
 
-- Every other packet. The calls are taken on held-out rows walked from their recordings, and a word's or a chapter's
-  packet needs its walk added to `Walk`.
+- ~~Every other packet. The calls are taken on held-out rows walked from their recordings, and a word's or a chapter's
+  packet needs its walk added to `Walk`.~~ Walked and counted: 67,853 of 67,854 over 107 packets (§22.2).
 - The anchors the callers never pass: a city's centre only. Items 4999 and 5006 met `near` as the slot's city's
   building and as an orphan's.
 - ~~`t` 418's list in theirs (the `calc_gather` fault).~~ The tool's, not a rule: the thread's TEB was never loaded
@@ -4184,11 +4184,37 @@ Camp calls each go from unfinished to agreeing: 256 → 258 of 258.
 **The tables are re-run, not re-taken.** A call that never faulted on `fs:` never read the TEB, so its list
 stands. Only the calls written `before-tail` were run again with the fixed tool and spliced into their tables.
 
-**What a diff backs**: every pinned packet's count (`candidates::PINNED`), on every gate with the tables on disk.
-A packet with a table and no row is measured and printed `UNPINNED`, not held, until its batch lands.
+**The Oil Well's arm compares nothing, so its site is read** (`t` 421, `param_1 == 0x1a5`, `006e1730`–). With the
+TEB loaded, 59 Oil Well calls on 21 packets still stopped before `006e25d9`: in `TerrainOut::prep_terrain_lighting`
+(`0085c01d`) or at the unstubbed `_itow_s`, both under `Objects::init_build` at `produce_building+0x18a8`. The arm walks
+the leader's oil patches, turns a sea patch's well into a platform (`param_1 = 0x1a6`), and calls `init_build`
+without passing the spiral's tail. Its list is empty on both sides, which agrees vacuously. So `candidates.py` now
+also hooks the call at `006e2ca3` and writes `site t x y` from its stack arguments (`(who, t, x, y, 0, -1)`). Reaching
+it counts as the tail. Ours records the same `(tree id, x, y)` where `Sim::produce_building` calls `init_build`
+(`compares::place`, read by `compares::take_site`). A call **agrees** when its lists are equal and, where the table
+names a site, the sites are equal too. **All 59 placed wells went in as `t` 422, the platform, and ours placed each
+one at theirs' site.** Through `tools/mutate.py`, ours' site moved one unit in `x` turns all eight word shards red,
+with exactly 59 sites parting.
+
+**The count, over every packet a whole game holds: 67,853 of 67,854 calls agree** (`candidates::TOTAL`; 106 packets
+in `candidates::PINNED` and run1967's row; `every_held_packet_s_candidates_are_pinned`). No walk parted from its trace.
+After the TEB and the site, no call in theirs stops before its list is whole.
+
+**The one parted call, a leaf for minting.** run1166 (the Russian Modern word's packet, logger frame 3920), who 1,
+`t` 422 (the Oil Platform), `near` `1/2015`, escrow 0. **Theirs** makes one compare, cell (41, 58) at score 1334, then
+stops in `init_build`, having placed. **Ours** makes no compare and places nothing. Of 1,052 Oil Well and Platform
+calls over all the packets, this is the only one whose platform reaches the spiral's compare in theirs. Which of
+ours' gates refuses (41, 58) is not read. A direct call with `t` 422 may also be one the callers never make (the
+well's arm converts in place), so whether any game reaches it is open too.
+
+**What a diff backs**: every pinned packet's count and the total, on every gate with the tables on disk. The site
+comparison has failed once on purpose (above).
 
 **What is not established.**
 
 - Every other tool that builds `step4.py`'s machine (`step4.py`, `difftest.py`) has the same zero TEB. A packet
   run that reads `fs:` faults or reads zeros there. Only `candidates.py` is fixed.
+- The site of every other call: only the 59 calls re-run after the site hook carry a `site` line. Every other call
+  is held by its list alone, which fixes its site except where the arm's slide or tail moves it.
+- run1166's platform call: which gate of ours refuses (41, 58).
 
