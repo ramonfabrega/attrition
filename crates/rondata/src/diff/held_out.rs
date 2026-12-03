@@ -3086,53 +3086,6 @@ pub(crate) mod tests {
         games_score_as_pinned(&ELEVENTH);
     }
 
-    /// PROBE 5025 (reverted whole): row 81's buildings round cells
-    /// (15..19, 31..34) on 5520..=5524.
-    #[test]
-    fn probe_5025_row_81_s_buildings() {
-        let Ok(spec) = std::env::var("RON_PROBE_5025") else {
-            return;
-        };
-        let (lo, hi): (i64, i64) = {
-            let (a, b) = spec.split_once('-').unwrap();
-            (a.parse().unwrap(), b.parse().unwrap())
-        };
-        let Some(root) = crate::testenv::install_root() else {
-            return;
-        };
-        let inst = crate::Install::new(std::path::Path::new(&root));
-        let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap());
-        let rcx = home.join("ron-golden/recordings/item4998-row081-24000.rcx");
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).unwrap();
-        let loaded = crate::load::load(&inst).unwrap();
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame <= hi {
-            if built.sim.frame >= lo {
-                let f = built.sim.frame;
-                for (b, x) in built.sim.buildings.iter().enumerate() {
-                    let c = x.pos.cell();
-                    let (cx, cy) = (x.pos.x / 0x300, x.pos.y / 0x300);
-                    if !(14..=20).contains(&cx) || !(30..=35).contains(&cy) {
-                        continue;
-                    }
-                    let name = x.ty.map_or_else(
-                        || "-".to_string(),
-                        |t| format!("{:?}#{t}", built.sim.tables.build_types[t].ident),
-                    );
-                    let flags = built.sim.world.cell_data(c).flags;
-                    eprintln!(
-                        "P5025 s{f} b{b} {}/{} {name} pos({},{}) cell({cx},{cy}) alive {} started {} active {} hits {} health {} dmg {} flags {flags:#x}",
-                        x.owner, x.index, x.pos.x, x.pos.y, x.alive, x.started, x.active,
-                        x.hits, x.health, x.damage
-                    );
-                }
-            }
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-    }
-
     /// The eleventh battery's line, from its table alone (item 4998).
     #[test]
     fn the_eleventh_held_out_line_reads_as_pinned() {
