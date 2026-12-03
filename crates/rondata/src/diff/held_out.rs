@@ -2939,29 +2939,6 @@ pub(crate) mod tests {
         );
     }
 
-    /// PROBE 5006: row 96's walk to 12993.
-    #[test]
-    fn probe_5006_row_96_walk() {
-        if std::env::var("RON_PROBE_5006").is_err() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            panic!("P5006 no install");
-        };
-        let (Some(rcx), _) = paths(&TENTH, 4) else {
-            panic!("P5006 no rcx");
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 96's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        let end: i64 = std::env::var("RON_PROBE_5006").ok().and_then(|v| v.parse().ok()).unwrap_or(12993);
-        while built.sim.frame < end {
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-    }
-
     /// The tenth battery's line, from its table alone (item 4951).
     #[test]
     fn the_tenth_held_out_line_reads_as_pinned() {

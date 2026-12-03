@@ -1261,14 +1261,6 @@ impl Sim {
         // The anchor: the sub-group member with the smallest total
         // Manhattan distance to the whole group, in 1024-unit steps.
         let anchor = self.siege_anchor(g, &sub);
-        if std::env::var_os("RON_PROBE_5006").is_some() && self.frame >= 12989 {
-            eprintln!(
-                "P5006 f{} siege_attack_to who {} army {:?} g {} sub {:?} anchor {:?} to ({},{}) tregion_alt {:?} tregion {:?}",
-                self.frame, g.who, g.army, g.list.len(), sub.list.iter().map(|&u| (u, self.units[u].pos.x, self.units[u].pos.y)).collect::<Vec<_>>(),
-                anchor, to.x, to.y,
-                anchor.map(|a| self.world.tregion_alt(self.units[a].pos.tile())), self.world.tregion(to.tile())
-            );
-        }
         let Some(anchor) = anchor else {
             self.group_action_move_to(g, to, QueuePos::New, true, angle, MoveKind::AttackTo, true);
             return;

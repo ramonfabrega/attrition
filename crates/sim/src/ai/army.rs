@@ -2686,27 +2686,6 @@ impl FormView for FormSim<'_> {
         self.sim.army_set_stance(self.who, self.slot, s);
     }
     fn enemy_combat_building_near(&mut self, p: Pos) -> bool {
-        if std::env::var_os("RON_PROBE_5006").is_some() && self.sim.frame >= 12989 {
-            let s = &*self.sim;
-            eprintln!(
-                "P5006 f{} form {}/{} at ({},{}) cell {:?} standin {} find300 {:?} siege {}",
-                s.frame, self.who, self.slot, p.x, p.y, p.cell(),
-                s.army_enemy_combat_building_near(self.who, p),
-                s.find_enemy_combat_building(self.who, p, 0x300).map(|b| s.building_ident(b)),
-                s.army_count_siege(self.who, self.slot)
-            );
-            for (b, bd) in s.buildings.iter().enumerate() {
-                let d = crate::ai::army::dist(bd.pos, p);
-                if d <= 4 * crate::world::UNITS_PER_CELL && s.is_enemy(self.who, bd.owner) {
-                    let t = bd.ty.map(|t| &s.tables.build_types[t]);
-                    eprintln!(
-                        "P5006   b{} {:?} owner {} index {} pos ({},{}) cell {:?} d {} alive {} active {} health {} city {} attack {:?} gmax {:?}",
-                        b, s.building_ident(b), bd.owner, bd.index, bd.pos.x, bd.pos.y, bd.pos.cell(), d, bd.alive, bd.active, bd.health,
-                        s.building_is_city(b), t.map(|t| t.attack), t.map(|t| t.garrison_max)
-                    );
-                }
-            }
-        }
         self.sim.army_enemy_combat_building_near(self.who, p)
     }
     fn target_is_me(&self) -> bool {
