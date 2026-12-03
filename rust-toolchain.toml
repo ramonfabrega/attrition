@@ -5,4 +5,7 @@
 # with the lints it raises fixed beside it, gated whole.
 [toolchain]
 channel = "1.99.1"
-components = ["rustfmt", "clippy"]
+# `llvm-tools` (item 5009): `llvm-profdata` and `llvm-cov` at the
+# compiler's own LLVM, which reads the profiles `-C instrument-coverage`
+# writes (`tools/walk_coverage.py`); Homebrew's LLVM is a different version.
+components = ["rustfmt", "clippy", "llvm-tools"]
