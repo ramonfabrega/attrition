@@ -27252,7 +27252,30 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
             ],
             over: Some(22648),
         },
-        moved: None,
+        // Item 5022: the recount's `remove_group` leaves record 131 to the
+        // city alarm's building group `[2/2033]` (stamp 3825), not army 2/0's
+        // emptied record; groups 5,541 -> 5,582, first 3826 -> 5573; the row's
+        // first parting is world 5524 (`docs/RECGAME.md` §20.5).
+        moved: Some(Score {
+            states: 24001,
+            agreed: [
+                5529, 5556, 24001, 7594, 5654, 5582, 5529, 5548, 5575, 6540, 5771, 5524,
+            ],
+            first: &[
+                ("units", (5529, Some(2441947718), 779954718)),
+                ("builds", (5540, Some(3054134086), 1699963409)),
+                ("ammo", (5529, Some(643443254), 37956070)),
+                ("deaths", (5654, Some(1327621696), 1034427835)),
+                ("groups", (5573, Some(701661053), 3475472245)),
+                ("guys", (5529, Some(1281002873), 3538849105)),
+                ("leaders", (5546, Some(1572275571), 2687174005)),
+                ("cities", (5575, Some(940596889), 3573702078)),
+                ("items", (5934, Some(1591810000), 1597577172)),
+                ("goods", (5771, Some(1685755146), 1692964111)),
+                ("world", (5524, Some(1376936934), 1320444682)),
+            ],
+            over: Some(22648),
+        }),
     }),
     // run1979
     // row 101, as found 2026-12-03: 9 lines whole; builds 18,685 of 24,001, first 18685;
