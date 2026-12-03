@@ -5162,10 +5162,16 @@ fn every_held_bay_arm_key_agrees_at_every_heading() {
     assert_eq!(off, HELD_KEYS_OFF, "the held keys a heading parts");
 }
 
-/// The keys [`every_held_bay_arm_key_agrees_at_every_heading`] sweeps.
-const HELD_KEYS_SWEPT: usize = 0;
-/// The held keys whose sweep parts somewhere, with the headings it parts.
-const HELD_KEYS_OFF: &[&str] = &[];
+/// The keys [`every_held_bay_arm_key_agrees_at_every_heading`] sweeps: 2,046
+/// on run1579's packet and 33 on the first other packet whose
+/// `init_position` answers (the walks run1579 does not hold, the Spy's dart,
+/// and the Armed Supply Wagon's four node-`-1` keys, run1591's).
+const HELD_KEYS_SWEPT: usize = 2079;
+/// The held keys whose sweep parts somewhere, with the headings it parts:
+/// the Carrack's one float landing (item 4625: heading 283, the original's
+/// `70.99998` truncated to 70, which no lattice point holds with the other
+/// 360). 2,078 of 2,079 agree at 361 of 361.
+const HELD_KEYS_OFF: &[&str] = &["sweep-292-2-12-24.txt: 1"];
 
 /// **The Explorer throws its dagger from its hand** (item 4878,
 /// `docs/RECGAME.md` §14.4): row 88's who=1 Explorer `1/106` (unit type
