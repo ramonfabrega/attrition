@@ -3343,7 +3343,7 @@ impl Sim {
                 if !self.buildings[b].active {
                     self.disband_building(b, false);
                 } else {
-                    self.close_building(b, true);
+                    self.close_building_for(b, self.capture_close_reason(a, b));
                 }
             }
         }
@@ -3380,6 +3380,25 @@ impl Sim {
             self.sync_territory();
         }
         newcity
+    }
+
+    /// **The reason `capture_city`'s close loop gives an active member**
+    /// (item 5025, `docs/RECGAME.md` §20.5): `Cities::capture_city@00733380`
+    /// at `00734e93`, over `local_74`, calls `close` (vslot `0x150`) with
+    /// `(reason, -1, 0)`, and the reason is **0** when the member is a Farm
+    /// (`is(0x1a1, 0)`) or a Granary (`is(0x1a7, 0)`) and the captor holds
+    /// the Lakota bonus (`has_tribe_bonus(0x13)`), **5** for every other
+    /// one. Those are the members the head's walk did not swap (a Lakota
+    /// captor takes no farm), so nothing replaces them: reason 0 unmasks
+    /// the footprint and marks the centre's cell [`cell::CLOSED`], where a
+    /// transfer's 5 leaves both for the copy.
+    fn capture_close_reason(&self, a: Player, b: usize) -> u8 {
+        let farmish = self.building_is(b, Ident::Farm) || self.building_is(b, Ident::Granary);
+        if farmish && self.cities.nation[a as usize].lakota {
+            0
+        } else {
+            5
+        }
     }
 
     /// `City::capture(new, old, c, A, o)`: the record hand-over.
