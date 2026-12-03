@@ -3170,45 +3170,6 @@ pub(crate) mod tests {
         );
     }
 
-    #[test]
-    fn probe_5018_row_81_groups() {
-        if std::env::var("RON_PROBE_5018").is_err() {
-            return;
-        }
-        let inst = crate::testenv::install().expect("install");
-        let (Some(rcx), _) = paths(&ELEVENTH, 4) else {
-            panic!("row 81 missing")
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 81's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        let lo: i64 = std::env::var("RON_PROBE_LO").ok().and_then(|v| v.parse().ok()).unwrap_or(3822);
-        let hi: i64 = std::env::var("RON_PROBE_HI").ok().and_then(|v| v.parse().ok()).unwrap_or(3827);
-        let mut prev: Vec<(i16, &'static str, Vec<u8>)> = Vec::new();
-        while built.sim.frame <= hi {
-            if built.sim.frame >= lo {
-                let f = built.sim.frame;
-                crate::diff::harness::debug_armies(&built, f);
-                let line = built.sim.checksum_groups();
-                let now: Vec<(i16, &'static str, Vec<u8>)> = line
-                    .ranges
-                    .iter()
-                    .filter(|r| (128..192).contains(&r.record) || r.record == -1)
-                    .map(|r| (r.record, r.field, r.bytes.clone()))
-                    .collect();
-                for r in &now {
-                    if !prev.iter().any(|q| q == r) {
-                        eprintln!("PROBE f{f} rec {} {} {:?}", r.0, r.1, r.2);
-                    }
-                }
-                prev = now;
-            }
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-    }
-
     /// **Row 16's Scout drops AUTO EXPLORE on round 20's right-press**
     /// (item 4973, `docs/RECGAME.md` §19.1). The first pass's
     /// `auto_explored` round set `unit_masks & 0x100` on who=0's `0/0`, the
