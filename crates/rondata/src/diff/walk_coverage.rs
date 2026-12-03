@@ -13,12 +13,12 @@ mod tests {
     /// `(lines executed, lines that can be)` over `crates/sim/src` less its
     /// tests, by the 88 whole games' walks (`llvm-cov`'s line count, the
     /// lcov `DA` rows). Minted by item 5009.
-    const WALK_COVERAGE: (u64, u64) = (0, 0);
+    const WALK_COVERAGE: (u64, u64) = (79682, 95756);
 
     /// `(functions with a line, of them entered by a walk)`: a function is
     /// a body `llvm-cov` maps whose opening `fn` the source names; closures
     /// fold into the function around them. Minted by item 5009.
-    const WALK_FUNCTIONS: (u64, u64) = (0, 0);
+    const WALK_FUNCTIONS: (u64, u64) = (8549, 7437);
 
     fn n(v: &serde_json::Value, k: &str) -> u64 {
         v[k].as_u64().unwrap_or_else(|| panic!("report.json has no `{k}`"))
@@ -27,8 +27,9 @@ mod tests {
     /// **The walks' coverage is as pinned.** Ignored: it reads the report
     /// `tools/walk_coverage.py` writes (`RON_WALK_COVERAGE`), which the
     /// tool runs this on; a pass re-pins it when a landing moves a line.
-    /// The per-file rows sum to the count, so a report whose totals were
-    /// not read off its own rows fails here.
+    /// The per-file rows sum to the count and the classes to the lines no
+    /// walk runs, so a report whose totals were not read off its own rows
+    /// fails here.
     #[test]
     #[ignore = "reads tools/walk_coverage.py's report; run by the tool"]
     fn our_walk_s_coverage_is_as_pinned() {
@@ -45,14 +46,22 @@ mod tests {
         assert_eq!(summed, got, "the files' rows sum to the count");
         let missed = r["missed"].as_array().expect("missed");
         let never = missed.iter().filter(|e| e["entered"] == false).count();
+        let classes = r["classes"].as_object().expect("classes");
+        let by_class: u64 = classes.values().map(|v| v[1].as_u64().unwrap()).sum();
+        assert_eq!(by_class, got.1 - got.0, "the classes hold every line no walk runs");
+        let classes: Vec<String> = classes
+            .iter()
+            .map(|(k, v)| format!("{k} {}, {}", v[0], v[1]))
+            .collect();
         println!(
             "WALK COVERAGE: {} of {} lines · functions entered {} of {} · \
-             {} functions with a line no walk runs, {never} never entered",
+             {} functions with a line no walk runs, {never} never entered · by class {}",
             got.0,
             got.1,
             fns.1,
             fns.0,
-            missed.len()
+            missed.len(),
+            classes.join(" · ")
         );
         assert_eq!(got, WALK_COVERAGE, "WALK_COVERAGE (lines executed, of)");
         assert_eq!(fns, WALK_FUNCTIONS, "WALK_FUNCTIONS (functions, entered)");
