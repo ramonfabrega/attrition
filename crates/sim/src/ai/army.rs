@@ -476,10 +476,17 @@ impl Sim {
         // emptied record seated there printed `num` 0, `stamp` 1658.
         if a.units.is_empty() && a.group.pool.is_some() && !a.group.unlinked {
             let state = std::mem::take(&mut a.group);
+            // A push, not a stale entry: one stamped before the army's
+            // record held the slot before the army took it (row 88's 741,
+            // `the_recount_removes_an_emptied_group_…`), and that one the
+            // army's record replaces. The `num == 0` half of the arm, a
+            // units push whose members are gone, is not told apart from a
+            // stale entry here (parked 5022a).
             let pushed = self.orders.pushed.iter().any(|x| {
                 x.who == who
                     && x.state.pool == state.pool
-                    && (x.state.buildings || x.list.iter().all(|&u| !self.units[u].alive()))
+                    && x.state.buildings
+                    && x.state.stamp >= state.stamp
             });
             if !pushed {
                 self.seat_orphan(who, Vec::new(), state);

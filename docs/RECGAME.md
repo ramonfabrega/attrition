@@ -4293,8 +4293,9 @@ the army's members no longer name slot 3, so its list prunes empty and the arm s
 record over the push's entry. In the original `Army::normalize@006f9b50` asks the slot's one record, which is
 the push's; it removes it because its `buildings` byte (`+0x49`) is set (the arm is `num == 0 || buildings`),
 and `Army::remove_group@006f8b50` writes `army` −1 on it, the army's number still being there since
-`copy_group` leaves `+0x8`. So the arm now leaves the slot to a pushed entry that names it and is a building
-group or has no live member (`crates/sim/src/ai/army.rs`, `army_normalize`). The killer is
+`copy_group` leaves `+0x8`. So the arm now leaves the slot to a pushed building group that names it, stamped no
+earlier than the army's record (`crates/sim/src/ai/army.rs`, `army_normalize`). The stamp keeps out a stale
+entry from before the army took the slot (row 88's 741), which the army's record still replaces. The killer is
 `a_building_push_onto_an_army_s_emptied_slot_keeps_the_slot_when_the_recount_drops_it`. With the arm removed by
 `tools/mutate.py`, it alone of `ai::army::tests::` fails.
 
