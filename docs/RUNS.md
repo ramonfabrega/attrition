@@ -44243,7 +44243,7 @@ waited on with `waitrun.sh` in the background. `df -g ~` read 40 GB free before 
 
 ## run1972 — parity held out, tenth battery, row 96's file to 13,242 with units' and groups' ranges (2026-12-02, item 5005, `att-5005`)
 
-`docs/RECGAME.md` §19.6. **What the disk could not answer**: run1954 holds sums only, and the solve on 12992
+`docs/RECGAME.md` §19.6.1. **What the disk could not answer**: run1954 holds sums only, and the solve on 12992
 (`gates/solve-row96-units12992.txt`, units and groups jointly) fits no one or two bytes. 266 records change, many of
 them resized, so it names no field. The take is run1969's line with `--end-frame 13242` (250 past the word):
 `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1972
@@ -44266,7 +44266,7 @@ them resized, so it names no field. The take is run1969's line with `--end-frame
   ours makes.
 - Filed with `filerun.py run1972 heldout10-row096-ranges-13242`.
 
-**What it holds**: `docs/RECGAME.md` §19.6's value diff on 12992. Nothing is built on it yet.
+**What it holds**: `docs/RECGAME.md` §19.6.1's value diff on 12992. Nothing is built on it yet.
 
 ## run1971 — parity held out, tenth battery, row 96's file to 9,611 with units' ranges (2026-12-02, item 5004, `att-5004`)
 

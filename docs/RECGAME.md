@@ -3923,7 +3923,9 @@ number is handed on, which takes the same arm and is not reached by any capture.
 **The score.** Row 96's units line agrees on 12,917 → 12,992 states. The row's first parting moves 9361 (units) →
 12992 (units, groups); every line now parts at 12,992 or later.
 
-**From 12992: army 0's retarget forms in ours alone** (item 5005, first act; nothing built). run1972 takes row
+## 19.6.1 Row 96 from 12992: army 0's retarget forms in ours alone (item 5005, first act)
+
+Nothing built. run1972 takes row
 96's file to 13,242 with units' and groups' ranges (`RNG_MASK=0x21`). `print_ranges … 12991 12993` reads 12991
 whole. On 12992, 1,154 unit ranges and four group ranges part, all on group record 64 and its members (who=1's
 army 0 in ours). Group record 65 (army 1) moves the same way on both sides.
