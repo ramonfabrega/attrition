@@ -797,7 +797,14 @@ impl Sim {
                     }
                 } else {
                     score = d * 1000;
-                    if self.world.tile_mask(cand.tile()) & tile::CITY_RADIUS != 0 {
+                    // **The cell's centre tile, not the site's** (item 5010,
+                    // `docs/RECGAME.md` §22.1): `006e1ef9`–`006e1f24` reads
+                    // the word at `(4y + 2)·W + 4x + 2`, whatever the type's
+                    // size. The padded site is that tile up to 5 tiles wide;
+                    // the Red Fort's 8×8 puts it on `4x + 4`, the next cell's
+                    // corner, and the halving parted either way at a radius
+                    // edge.
+                    if self.world.tile_mask(cell.centre_tile()) & tile::CITY_RADIUS != 0 {
                         score /= 2;
                     }
                 }
