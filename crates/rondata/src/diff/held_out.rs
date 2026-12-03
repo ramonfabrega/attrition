@@ -2959,8 +2959,20 @@ pub(crate) mod tests {
         while built.sim.frame < end {
             crate::diff::harness::debug_watch(&built, built.sim.frame);
             crate::diff::harness::debug_armies(&built, built.sim.frame);
+            let f = built.sim.frame;
+            let marks = (12989..=12993).contains(&f);
+            if marks {
+                built.sim.trace.trace_phases = true;
+                built.sim.trace.phase_marks.clear();
+            }
             stream.apply(built.sim.frame as i32, &mut built);
             built.sim.command().tick();
+            if marks {
+                for (p, x) in &built.sim.trace.phase_marks {
+                    eprintln!("P5005 tick{f} {p} {x:?}");
+                }
+                built.sim.trace.trace_phases = false;
+            }
         }
     }
 
