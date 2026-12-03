@@ -3186,7 +3186,28 @@ pub(crate) mod tests {
         let lo: i64 = std::env::var("RON_PROBE_LO").ok().and_then(|v| v.parse().ok()).unwrap_or(3822);
         let hi: i64 = std::env::var("RON_PROBE_HI").ok().and_then(|v| v.parse().ok()).unwrap_or(3827);
         let mut prev: Vec<(i16, &'static str, Vec<u8>)> = Vec::new();
-        while built.sim.frame <= hi {
+        let (_, run) = paths(&ELEVENTH, 4);
+        let sets = crate::diff::adler_solve::take_sets(&run.expect("take")).expect("sums");
+        let theirs = crate::trace::checksums::per_frame(&sets);
+        let mut was: Option<bool> = None;
+        let scan_hi: i64 = std::env::var("RON_PROBE_SCAN").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
+        while built.sim.frame <= hi.max(scan_hi) {
+            if scan_hi > 0 {
+                let f = built.sim.frame;
+                let ours = built
+                    .sim
+                    .checksum_groups()
+                    .ranges
+                    .iter()
+                    .fold(1, |a, r| sim::checksum::adler32(a, &r.bytes));
+                if let Some(t) = theirs.get(&(f - 1)) {
+                    let same = t.lines[5] == ours;
+                    if was != Some(same) {
+                        eprintln!("SCAN state {f} groups {}", if same { "agree" } else { "part" });
+                        was = Some(same);
+                    }
+                }
+            }
             if built.sim.frame >= lo {
                 let f = built.sim.frame;
                 crate::diff::harness::debug_armies(&built, f);
@@ -3205,7 +3226,7 @@ pub(crate) mod tests {
                 prev = now;
             }
             stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
+            built.tick();
         }
     }
 
