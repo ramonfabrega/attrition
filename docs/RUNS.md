@@ -44610,3 +44610,29 @@ records changed against the state before. The take:
 - Filed with `filerun.py run1989 heldout11-row041-ranges-7160` (linked).
 
 **What it holds**: `docs/RECGAME.md` §20.4's value diff on 6910. Nothing is built on it yet.
+
+## run1992 — parity held out, eleventh battery, row 41's file to 6,915, a packet at logger frame 6909 (2026-12-03, item 5024, `att-5024`)
+
+`docs/RECGAME.md` §20.4, "The rule". **What the disk could not answer**: run1989's ranges print the Bark's choice on
+6910 and not the search's terms, and no dump prints `compare_target`. The deciding tick is 6909 (the choice first
+prints on 6910), so the packet is its input. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh
+tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1992 --recording
+~/ron-golden/recordings/item4998-row041-24000.rcx --end-frame 6915 --cover cover=1 --log-window 6903 6913 --detail
+end:MISC --timeout 3600 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=6909
+--tracer-def FS_MS=30000u --tracer-def 'RON_STATE_PLAN="<item 597's plan.h>"'`, waited on with `waitrun.sh` in the
+background. `df -g ~` read 96 GB free before it and 91 after.
+- **The run**: pool lane 1, launched 13:52:26 −05:00, exited 14:01:52 (566 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 6915, seed 12345, map 18. The recording is run1976's (`4d4f83a1…`).
+- **The packet**: `frame_snapshot.py` verified frame 6909 (trace frame 6908), copy 331 ms against a 30,000 ms
+  budget, 186 ranges. `frame-snapshot.bin`, 869,080,672 bytes, SHA-256
+  `f39874414fb3e0c016a1af13e0d0f0e938dc25dac68b72c2293a2e6cf573b648`. who=1's Bark `1/36` at `0x16a9a374` (at
+  (28738, 18947)); who=2's Merchant Fleets `2/92` at `0x14f4b1d4` (damage 125) and `2/162` at `0x14f516a4` (damage
+  86), `targeted` 0 on both.
+- **`step4.py --entry 610bc0 --this 16a9a374`** with `--poke 97fb30=31C0C3 --poke 704990=31C0C22C00 --poke
+  63c580=31C0C21800`: 48,826 instructions to the return. In its second search, `compare_target` values `2/162` and
+  `2/92` both at 152,320, because `64e9f9`'s type attack is 0 and `64ea06` is never reached. Scratch:
+  `$CLAUDE_JOB_DIR/tmp/p5024` (not kept).
+- Filed with `filerun.py run1992 heldout11-row041-packet6909` (linked).
+
+**What it holds**: why row 41's Bark took `2/162` on 6910. The rule is built (item 5024, `Sim::compare_target`'s
+gate); no test reads the packet; named in `checksum_lines::packets::NOT_HELD`.
