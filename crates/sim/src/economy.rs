@@ -1499,6 +1499,19 @@ pub fn pay(t: &Tuning, ledger: &mut Ledger, h: &Holdings, frame: i64) {
 /// The order is the original's: reassemble the rates if the cadence says so,
 /// recompute the caps unconditionally, then pay.
 pub fn process(t: &Tuning, ledger: &mut Ledger, h: &Holdings, who: Player, frame: i64) {
+    let probe = std::env::var("RON_PROBE_5016").ok().and_then(|v| {
+        let (a, b) = v.split_once('-')?;
+        Some((a.parse::<i64>().ok()?, b.parse::<i64>().ok()?))
+    });
+    if let Some((lo, hi)) = probe
+        && (lo..=hi).contains(&frame)
+        && who == 0
+    {
+        eprintln!("PROBE5016 frame {frame} who {who} dirty {} stamp {} rate {:?}", ledger.dirty, ledger.gather_stamp, ledger.rate);
+        if should_recompute(frame, who, ledger.gather_stamp, ledger.dirty) {
+            eprintln!("PROBE5016 recompute -> {:?}\nPROBE5016 holdings {:?}", assemble(t, h), h);
+        }
+    }
     if should_recompute(frame, who, ledger.gather_stamp, ledger.dirty) {
         ledger.rate = assemble(t, h);
         ledger.gather_stamp = frame;
