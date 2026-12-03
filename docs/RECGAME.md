@@ -4145,7 +4145,7 @@ Theirs would read `0x00EC0000` there, ours 0.
 **That reading is killed.** Nothing in the original changes `turret_angles` alone:
 - `Guy::set_all_pivots@005d8bc0` writes `des_turret_angles`.
 - `Guy::process@005e0230` turns an angle toward its `des` and snaps it there within 15°.
-- `Guy::copy_data@005d84b0` copies both arrays together.
+- A guy's data copy writes both arrays together.
 
 The fit leaves `des` at ours' 0, and the guys line keeps parting with a different Δa each frame: 3939 −272, 3940
 −268, 3945 +260, with no one-byte fit on any of them. The only two-byte fits inside record 63 on 3938 split the
