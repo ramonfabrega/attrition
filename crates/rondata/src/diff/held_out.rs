@@ -27345,25 +27345,30 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // on 5524; world 5,524 -> 6,011, first 5524 -> 6011; every line moves,
         // the row's first parting units, groups and guys 6007; ours' end
         // 22648 -> 12058.
+        // Item 5027: the swarm's scratch group walks the person's Caravan
+        // `0/12`, grouped under a build on 6006, to the site (run2003);
+        // units 6,007 -> 13,045, groups 6,007 -> 13,230, guys 6,007 ->
+        // 13,051, world 6,011 -> 13,104; every line moves, the row's first
+        // parting world 7683; ours' end 12058 -> none.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                6007, 6044, 24001, 8909, 6377, 6007, 6007, 6020, 6299, 7761, 6522, 6011,
+                13045, 13127, 24001, 15559, 13755, 13230, 13051, 9827, 13390, 23937, 16152, 13104,
             ],
             first: &[
-                ("units", (6007, Some(168562114), 17897961)),
-                ("builds", (6044, Some(3335623917), 3516502777)),
-                ("ammo", (6008, Some(176495104), 4144634071)),
-                ("deaths", (6023, Some(1437852593), 3987021930)),
-                ("groups", (6007, Some(992465216), 3820933441)),
-                ("guys", (6007, Some(1389822750), 3055943894)),
-                ("leaders", (6012, Some(1943149525), 827464659)),
-                ("cities", (6181, Some(186016812), 4065289256)),
-                ("items", (7703, Some(2067076054), 2044007378)),
-                ("goods", (6297, Some(2013041954), 1952486688)),
-                ("world", (6011, Some(276266985), 796098369)),
+                ("units", (11116, Some(1886664613), 2111280)),
+                ("builds", (13127, Some(1826208816), 418561105)),
+                ("ammo", (13127, Some(2729596351), 907105557)),
+                ("deaths", (13133, Some(2910210440), 1357920942)),
+                ("groups", (13167, Some(1560260832), 3687362783)),
+                ("guys", (11116, Some(2893176800), 417423211)),
+                ("leaders", (9827, Some(156760085), 933230558)),
+                ("cities", (13351, Some(2579862671), 2543031438)),
+                ("items", (23937, Some(1), 872612887)),
+                ("goods", (16152, Some(2941556056), 2924254548)),
+                ("world", (7683, Some(1410408702), 1778655502)),
             ],
-            over: Some(12058),
+            over: None,
         }),
     }),
     // run1979

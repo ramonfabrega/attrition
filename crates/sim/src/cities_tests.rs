@@ -1264,7 +1264,11 @@ fn a_build_group_s_non_builder_walks_to_the_site() {
         .group_action_build(&g, tile_pos(40, 40), t.barracks, QueuePos::New)
         .expect("the site is placed");
     let orders = &sim.units[c].orders;
-    assert_eq!(orders.len(), 2, "the citizen's approach and build: {orders:?}");
+    assert_eq!(
+        orders.len(),
+        2,
+        "the citizen's approach and build: {orders:?}"
+    );
     assert!(matches!(orders[1].body, Body::Build(x) if x == b));
     let site = sim.buildings[b].pos;
     let orders = &sim.units[o].orders;

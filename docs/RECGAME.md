@@ -4469,6 +4469,11 @@ group arm toggles its group's (record 1's) byte. The build is `SimSwarm`'s scrat
 With `scratch_num` mutated to 0 by `tools/mutate.py`, it alone of `cities_tests::` fails. On the build,
 `print_ranges … 6005 6257` reads 0 ranges on units, groups and guys.
 
+The row moves on every line but walls, whole already (`SCORES_ELEVENTH[4].moved`): units 6,007 → 13,045 (first
+11116), groups 6,007 → 13,230, guys 6,007 → 13,051 (first 11116), world 6,011 → 13,104 (first 7683), leaders
+6,020 → 9,827, items 7,761 → 23,937. The row's first parting is world on 7683 (ours 1410408702, theirs
+1778655502). Ours' `game_over` on 12058 (parked 5025a) is gone: ours plays to 24,000, as theirs does.
+
 **What is not established.** The member test reads ours' `worker_of` (a Citizen answers `0x32`, every other unit
 `0x7fff`), so a `0x33` builder that is no Citizen here would walk instead of build; no row has shown one.
 `Group::get_num` on the scratch group is read as its length. The `REPAIR` arm takes the same walk, and no capture
