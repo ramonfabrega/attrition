@@ -2616,18 +2616,11 @@ impl Sim {
             self.alert(-8, at, 1 << who, Tint::White, -3);
             self.alert(-8, at, EVERYONE & !(1 << who), Tint::Neon(who), -3);
         }
-        // Lines 1803–1951: a finished Colosseum, Red Fort or Tikal takes its
-        // free techs (item 5021).
-        self.wonder_activation_grants(b, ty);
-        // `Build::activate` line 1978: a finished dock may grant the
-        // transport level (`docs/TRANSPORT.md` §4).
+        self.wonder_activation_grants(b, ty); // lines 1803–1951 (item 5021)
         if dock {
-            self.check_transport(who);
+            self.check_transport(who); // line 1978 (`docs/TRANSPORT.md` §4)
         }
-        // Lines 2024–2025, vslots `+0x15c` and `+0x160`: hits and sight,
-        // **after** the wonder's free techs — a Red Fort's own sight takes
-        // the fort level its `FORTIFICATION` grant just raised (item 5021:
-        // run1979's `0/2019`, `mylos` 22 where ours read 20).
+        // Lines 2024–2025: hits and sight after the wonder's free techs (5021).
         self.update_hits(b);
         self.update_build_los(b);
         // Activation flags the old city's roads before its final upgrade
