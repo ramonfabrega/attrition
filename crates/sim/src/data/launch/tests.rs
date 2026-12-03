@@ -3856,9 +3856,9 @@ fn an_unmeasured_piece_launches_from_the_unit() {
 /// key is `rondata::artdata::release_frame`'s frame, so a row this
 /// crate cannot reach is a row that will never fire.
 ///
-/// Piece **127** moved to [`BAYS`] after a whole-degree sweep (item 4365); **472** is
+/// Piece **127** moved to [`BAYS`] after a whole-degree sweep (item 4365); **472**,
 /// chapter two's bowmen, three keys from run112's own `AMMO` records
-/// (item 485, §41.3). The slingers', **384**, were two keys from the same
+/// (item 485, §41.3), after run1579's (item 5007). The slingers', **384**, were two keys from the same
 /// records and a third from run1603's packet round (item 4256,
 /// `docs/CLIENT_INPUT.md` §15.1); they are [`BAYS`] rows since run1615b's
 /// sweep (item 4277, §25). The Trireme's
@@ -3878,14 +3878,7 @@ fn an_unmeasured_piece_launches_from_the_unit() {
 fn the_table_is_every_release_event_a_capture_has_measured() {
     let mut keys: Vec<(i32, i8, u32)> = MEASURED.iter().map(|(p, a, t, _)| (*p, *a, *t)).collect();
     keys.sort_unstable();
-    assert_eq!(
-        keys,
-        vec![
-            (472, crate::units::anim::ATTACK1, 12),
-            (472, crate::units::anim::ATTACK2, 9),
-            (472, crate::units::anim::ATTACK3, 15),
-        ]
-    );
+    assert_eq!(keys, vec![], "item 5007 moved 472's three to BAYS");
 }
 
 /// **Every launch point run112 recorded**, and the error in each
@@ -3924,7 +3917,7 @@ fn run112_launch_points_are_reproduced_to_within_a_unit() {
             1_131_216_896,
             975,
             7806,
-            2,
+            0,
         ),
         (
             472,
@@ -3957,7 +3950,7 @@ fn run112_launch_points_are_reproduced_to_within_a_unit() {
             1_530_593_280,
             1103,
             7853,
-            2,
+            0,
         ),
         (
             472,
@@ -3968,7 +3961,7 @@ fn run112_launch_points_are_reproduced_to_within_a_unit() {
             1_390_804_992,
             1017,
             7979,
-            1,
+            0,
         ),
         (
             472,
@@ -4031,7 +4024,7 @@ fn run112_launch_points_are_reproduced_to_within_a_unit() {
     // two units of Manhattan distance out. A model that fits all
     // nine exactly may re-pin every `err` to zero; nothing may
     // raise one.
-    assert_eq!(exact, 6, "the number of exactly reproduced rows fell");
+    assert_eq!(exact, 9, "the number of exactly reproduced rows fell");
 }
 
 /// **The Dromon's rounds leave from piece 274's bays** (item 3616,
@@ -5029,6 +5022,156 @@ fn the_original_s_release_agrees_at_every_heading_for_item_4651() {
         &off[..off.len().min(20)]
     );
 }
+
+/// **Item 5007's keys agree with the original at every heading**
+/// (`docs/RECGAME.md` §21): `$RON_BAY_SWEEPS_5007` is the directory of the
+/// 434 bay-arm keys of the pieces outside every held family that the bays'
+/// lister named at `6055e4533`
+/// (`~/ron-data/lab-experiments/2026-12-03-item-5007/sweeps/`, outside
+/// git), written by `tools/recomp/sweep_keys.py` on run1579's packet, and
+/// fifteen on the first other packet on disk whose `init_position` answers
+/// (run1164, run1224b, run1324c, run1001d, run1603, run985b, run1608): the
+/// walks and the Spy's dart run1579 does not hold. Each key is looked up as
+/// [`launch_point`] looks it up.
+#[test]
+fn the_original_s_release_agrees_at_every_heading_for_item_5007() {
+    let Ok(dir) = std::env::var("RON_BAY_SWEEPS_5007") else {
+        eprintln!("skipping: set RON_BAY_SWEEPS_5007 (item 5007's oracle)");
+        return;
+    };
+    let mut names: Vec<_> = std::fs::read_dir(&dir)
+        .expect("RON_BAY_SWEEPS_5007")
+        .map(|e| e.expect("entry").file_name().into_string().expect("utf-8"))
+        .filter(|n| n.starts_with("sweep-") && n.ends_with(".txt"))
+        .collect();
+    names.sort();
+    let (mut files, mut rows, mut off) = (0, 0, Vec::new());
+    for name in names {
+        let f: Vec<&str> = name[..name.len() - ".txt".len()].split('-').collect();
+        let (piece, node, anim, time): (i32, i8, i8, u32) = (
+            f[1].parse().expect("piece"),
+            f[2].parse().expect("node"),
+            f[3].parse().expect("anim"),
+            f[4].parse().expect("time"),
+        );
+        let b = bay(piece, anim, time, node).unwrap_or_else(|| panic!("no bay for {name}"));
+        let table = std::fs::read_to_string(format!("{dir}/{name}")).expect("sweep");
+        for line in table.lines() {
+            let c: Vec<i64> = line
+                .split_whitespace()
+                .take(5)
+                .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+                .collect();
+            assert_eq!(c[1], 0, "{name}: get_position answered {}", c[1]);
+            let (x, y) = b.offset((c[0] + 180) % 360);
+            if (x, y, i64::from(b.dz)) != (c[2], c[3], c[4]) {
+                off.push(format!(
+                    "{name} deg {}: {x},{y},{} against {},{},{}",
+                    c[0], b.dz, c[2], c[3], c[4]
+                ));
+            }
+            rows += 1;
+        }
+        files += 1;
+    }
+    assert_eq!((files, rows), (434, 434 * 361), "{dir}");
+    assert!(
+        off.is_empty(),
+        "{} headings disagree: {:?}",
+        off.len(),
+        &off[..off.len().min(20)]
+    );
+}
+
+/// **Every held bay-arm key of the install, against the original at every
+/// heading** (item 5007, parked 4663a; `docs/RECGAME.md` §21):
+/// `$RON_BAY_SWEEPS_HELD` is the directory of `sweep_keys.py`'s sweeps of
+/// every `<RELEASEEVENT>` key the bays' lister (`RON_LISTER_KEYS=all`)
+/// finds held on the bay arm — by a [`BAYS`] or [`GUNS`] row, a planar
+/// [`MEASURED`] row, or a `pivot::RELEASES` row of a node past the piece's
+/// restrictions, which leaves from its own entry alone
+/// (`pivot::release_point`) — outside git
+/// (`~/ron-data/lab-experiments/2026-12-03-item-5007/held-sweeps/`). Each
+/// key is looked up the way `Sim::guy_release_events` looks it up, and the
+/// keys whose 361 headings do not all agree are named.
+#[test]
+fn every_held_bay_arm_key_agrees_at_every_heading() {
+    let Ok(dir) = std::env::var("RON_BAY_SWEEPS_HELD") else {
+        eprintln!("skipping: set RON_BAY_SWEEPS_HELD (item 5007's oracle)");
+        return;
+    };
+    let mut names: Vec<_> = std::fs::read_dir(&dir)
+        .expect("RON_BAY_SWEEPS_HELD")
+        .map(|e| e.expect("entry").file_name().into_string().expect("utf-8"))
+        .filter(|n| n.starts_with("sweep-") && n.ends_with(".txt"))
+        .collect();
+    names.sort();
+    let (mut files, mut off) = (0, Vec::new());
+    for name in names {
+        // `sweep-15--1-10-1.txt`: a node of `-1` splits to an empty field.
+        let stem = &name["sweep-".len()..name.len() - ".txt".len()];
+        let f: Vec<String> = stem.split('-').fold(Vec::new(), |mut v, x| {
+            match v.last_mut() {
+                Some(last) if last.is_empty() => *last = format!("-{x}"),
+                _ => v.push(x.to_string()),
+            }
+            v
+        });
+        let (piece, node, anim, time): (i32, i8, i8, u32) = (
+            f[0].parse().expect("piece"),
+            f[1].parse().expect("node"),
+            f[2].parse().expect("anim"),
+            f[3].parse().expect("time"),
+        );
+        let pivot = crate::data::pivot::release_node(piece, anim, time, node);
+        let table = std::fs::read_to_string(format!("{dir}/{name}")).expect("sweep");
+        let mut bad = 0;
+        for line in table.lines() {
+            let c: Vec<i64> = line
+                .split_whitespace()
+                .take(5)
+                .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+                .collect();
+            assert_eq!(c[1], 0, "{name}: get_position answered {}", c[1]);
+            let ours = if let Some(r) = pivot {
+                let alone = crate::data::pivot::Release { pivot: [0; 3], ..r };
+                let (x, y, z) = crate::data::pivot::release_offset_at(&alone, c[0] as i32, 0);
+                (i64::from(x), i64::from(y), i64::from(z))
+            } else if let Some(b) = bay(piece, anim, time, node) {
+                let (x, y) = b.offset((c[0] + 180) % 360);
+                (x, y, i64::from(b.dz))
+            } else {
+                let n = self::node(piece, anim, time)
+                    .unwrap_or_else(|| panic!("{name}: no row holds it"));
+                // The planar row at the whole degree's own angle.
+                let facing = Angle((((c[0] + 180) % 360) * (1i64 << 32) / 360) as u32 as i32);
+                let p = point(Pos::new(0, 0), facing, n);
+                (i64::from(p.x), i64::from(p.y), i64::from(n.dz))
+            };
+            if ours != (c[2], c[3], c[4]) {
+                bad += 1;
+            }
+        }
+        if bad > 0 {
+            off.push(format!("{name}: {bad}"));
+        }
+        files += 1;
+    }
+    eprintln!("held keys: {files} swept, {} off: {off:?}", off.len());
+    assert_eq!(files, HELD_KEYS_SWEPT, "{dir}");
+    assert_eq!(off, HELD_KEYS_OFF, "the held keys a heading parts");
+}
+
+/// The keys [`every_held_bay_arm_key_agrees_at_every_heading`] sweeps: 2,046
+/// on run1579's packet and 33 on the first other packet whose
+/// `init_position` answers (the walks run1579 does not hold, the Spy's dart,
+/// and the Armed Supply Wagon's four node-`-1` keys, run1591's).
+const HELD_KEYS_SWEPT: usize = 2079;
+/// The held keys whose sweep parts somewhere, with the headings it parts:
+/// the Carrack's one float landing (item 4625: heading 283, the original's
+/// `70.99998` truncated to 70, which no lattice point holds with the other
+/// 360). 2,078 of 2,079 agree at 361 of 361.
+const HELD_KEYS_OFF: &[&str] = &["sweep-292-2-12-24.txt: 1"];
 
 /// **The Explorer throws its dagger from its hand** (item 4878,
 /// `docs/RECGAME.md` §14.4): row 88's who=1 Explorer `1/106` (unit type

@@ -18,9 +18,9 @@
 //! What the flat harness world cannot supply is a named seam, each
 //! answering as an empty map would: the cell's `val` byte (0 — every
 //! non-gather candidate gets the same `+0xff`), `buildings_allowed` (the
-//! cell flags `0x78`, always allowed), the enemy-seen flag, `danger[]`, the
-//! gather amounts a `World::gather_at` would give an oil platform, and the
-//! oil patches (an oil well is never placed). The census adjustments at the
+//! cell flags `0x78`, always allowed), the enemy-seen flag, `danger[]`, and
+//! the oil patches (an oil well is never placed); the platform's gather
+//! amounts are `World::gather_at`'s (item 5012). The census adjustments at the
 //! end — `filled += 1`, `space[n − 2]` decremented for `n = 2..best_sp`,
 //! and the builder taken off the gatherers or the free peasants, city and
 //! region included — are kept, as the original keeps them (`docs/AI.md`
@@ -46,6 +46,57 @@ use crate::{Player, Pos, Sim, economy::cost};
 /// 0x64; idiv`, the jitter's `% 100`.
 pub const SITE_SPIRAL: &str = "Leader::produce_building+0xc99";
 pub const SITE_JITTER: &str = "Leader::produce_building+0x1805";
+
+/// **The spiral's compares, recorded** (item 5008, `docs/RECGAME.md` §22):
+/// every candidate that reaches the `score < best` test — the original's
+/// `cmp ebx, [ebp-0x3c]` at `006e23e7`, where `step4.py --hook` reads
+/// theirs — as `(cell x, cell y, score)`, in the spiral's order. Off
+/// unless [`compares::start`] armed this thread; nothing in a walk arms it.
+pub mod compares {
+    use std::cell::RefCell;
+
+    thread_local! {
+        static LIST: RefCell<Option<Vec<(i32, i32, i32)>>> = const { RefCell::new(None) };
+    }
+
+    /// Arm the record on this thread, empty.
+    pub fn start() {
+        LIST.with(|l| *l.borrow_mut() = Some(Vec::new()));
+    }
+
+    /// Disarm it and hand back what it held (`None` when it was not armed).
+    pub fn take() -> Option<Vec<(i32, i32, i32)>> {
+        LIST.with(|l| l.borrow_mut().take())
+    }
+
+    pub(crate) fn push(x: i32, y: i32, score: i32) {
+        LIST.with(|l| {
+            if let Some(v) = l.borrow_mut().as_mut() {
+                v.push((x, y, score));
+            }
+        });
+    }
+
+    thread_local! {
+        static SITE: RefCell<Option<(i32, i32, i32)>> = const { RefCell::new(None) };
+    }
+
+    /// The site the armed call placed at, `(tree id, x, y)` as
+    /// `Objects::init_build` takes them (item 5011: the oil arm compares
+    /// nothing, so its site is what the instrument reads). Taken, and so
+    /// cleared, by each read.
+    pub fn take_site() -> Option<(i32, i32, i32)> {
+        SITE.with(|l| l.borrow_mut().take())
+    }
+
+    pub(crate) fn place(t: i32, x: i32, y: i32) {
+        LIST.with(|l| {
+            if l.borrow().is_some() {
+                SITE.with(|s| *s.borrow_mut() = Some((t, x, y)));
+            }
+        });
+    }
+}
 
 /// `circle_x`/`circle_y`/`circle_radius`, as `circle_init` fills them.
 pub struct Circle {
@@ -105,6 +156,23 @@ pub(crate) fn gather_good(ident: Ident) -> Option<usize> {
         Ident::OilWell | Ident::OilPlatform => R::Oil.index(),
         _ => return None,
     })
+}
+
+/// `Leader::get_need@006cdc80` on a good's `econ` word (`LeaderData +0x450`):
+/// 0 comfortable (`& 8`), 4 under 30 (`& 1`), 3 under `lo` (`& 2`), 2 under
+/// `hi` (`& 4`), else 1 — the bits read in that order.
+pub(crate) fn get_need(econ: i32) -> i32 {
+    if econ & 8 != 0 {
+        0
+    } else if econ & 1 != 0 {
+        4
+    } else if econ & 2 != 0 {
+        3
+    } else if econ & 4 != 0 {
+        2
+    } else {
+        1
+    }
 }
 
 /// The good a gather enhancer raises — `BuildTypeData::get_enhancing_good
@@ -766,7 +834,14 @@ impl Sim {
                     }
                 } else {
                     score = d * 1000;
-                    if self.world.tile_mask(cand.tile()) & tile::CITY_RADIUS != 0 {
+                    // **The cell's centre tile, not the site's** (item 5010,
+                    // `docs/RECGAME.md` §22.1): `006e1ef9`–`006e1f24` reads
+                    // the word at `(4y + 2)·W + 4x + 2`, whatever the type's
+                    // size. The padded site is that tile up to 5 tiles wide;
+                    // the Red Fort's 8×8 puts it on `4x + 4`, the next cell's
+                    // corner, and the halving parted either way at a radius
+                    // edge.
+                    if self.world.tile_mask(cell.centre_tile()) & tile::CITY_RADIUS != 0 {
                         score /= 2;
                     }
                 }
@@ -818,9 +893,10 @@ impl Sim {
                         score *= 10;
                     }
                 }
-                // `w1` and `plenty` are the gather-amount weights; with no
-                // `gather_at` amounts they stay at their initial values.
-                let (w1, plenty) = (1, 0);
+                // `w1` (`[ebp-0x44]`, 1) and `plenty` (`[ebp-0x7c]`, 0) are
+                // the gather-amount weights; only the platform's arm below
+                // moves them.
+                let (mut w1, mut plenty) = (1i32, 0i32);
                 if !scored_by_gather {
                     // `0xff − val`, `WData.val` — the map maker's own
                     // city-site value for the cell, so a *better* site
@@ -835,13 +911,43 @@ impl Sim {
                     }
                     score = (score + plenty) * w1;
                 } else {
-                    // `World::gather_at` for an oil platform: no amounts here.
-                    let found = false;
+                    // **The gather arm** (`006e22d4`–`006e23ac`, item 5012,
+                    // `docs/RECGAME.md` §22.3): the Oil Platform, the one
+                    // gather-scored type that is neither the woodcutter nor
+                    // the well (whose arm skips the spiral). `World::gather_at`
+                    // with its fifth argument 0 — the neighbourhood — and then
+                    // per good `g` in `0..6`: an amount, not flat (vslot
+                    // `+0x94`), `type_avail(g, 1)` and the type's own
+                    // `get_good` make it **found**; `econ[g] & 8` adds the
+                    // amount to `plenty`, else `get_need(g) · amount` to
+                    // `w1`; either way the score is multiplied by the
+                    // amount squared. Nothing found refuses the cell before
+                    // the compare (`006e2394`).
+                    let amounts = self.world.gather_at(cell, false);
+                    let econ = self.ai.ai[who as usize].econ;
+                    let mut found = false;
+                    for (g, &amount) in amounts.iter().enumerate() {
+                        if amount == 0
+                            || crate::world::good_is_flat(g)
+                            || !self.economy.holdings[who as usize].available[g]
+                            || gather_good(ident) != Some(g)
+                        {
+                            continue;
+                        }
+                        found = true;
+                        if econ[g] & 8 != 0 {
+                            plenty = plenty.wrapping_add(amount);
+                        } else {
+                            w1 = w1.wrapping_add(get_need(econ[g]).wrapping_mul(amount));
+                        }
+                        score = score.wrapping_mul(amount.wrapping_mul(amount));
+                    }
                     if !found {
                         break 'cand;
                     }
-                    score = (score + plenty) * w1;
+                    score = score.wrapping_add(plenty).wrapping_mul(w1);
                 }
+                compares::push(cell.x, cell.y, score);
                 if score < best {
                     break 'cand;
                 }
@@ -1100,6 +1206,11 @@ impl Sim {
             );
             self.economy_changed(who);
         }
+        compares::place(
+            self.tables.build_types[rec].tree.map_or(-1, |t| t as i32),
+            cand.x,
+            cand.y,
+        );
         let o = self.init_build(who, rec, cand, false);
         if frame != 0 {
             if let Some((u, kind)) = builder {

@@ -10530,8 +10530,9 @@ stays idle. Nothing is named for it.
 - **A row fitted at fewer headings than 361 can be a unit off at the
   rest** (item 4663): the Attack Helicopter's two `GUNS` rows (piece 261)
   were item 3804's centres at heading 0 alone, right at 201 and 197 of
-  361 headings; row 133 parted on 2547 at 319°. Which other rows no
-  361-heading sweep checks is not counted (parked 4663a).
+  361 headings; row 133 parted on 2547 at 319°. ~~Which other rows no
+  361-heading sweep checks is not counted (parked 4663a).~~ Counted, and
+  what no packet answers: `docs/RECGAME.md` §21 (item 5007).
 
 ### 55.6 Coverage
 

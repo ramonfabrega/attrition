@@ -3253,10 +3253,12 @@ and `1/2007`'s `ter[0]`, `[1]`, `[3]`, `[4]`, `[5]` — are gone: **39,309
 field-frames** that disagreed now agree, first frame to last. `run20`'s
 frame-1 `CITY` check compares the same six.
 
-**Reading-only**: the neighbourhood arm. Its only caller is
+~~**Reading-only**: the neighbourhood arm. Its only caller is
 `produce_building`'s gather score, whose own consumers (`w1`, `plenty`,
 `type_avail`, `get_need`) are still seams in `ai_place.rs`, so no capture
-reaches it. It has unit tests and no oracle.
+reaches it. It has unit tests and no oracle.~~ Built and diffed once by
+item 5012 (`docs/RECGAME.md` §22.3): run1166's Oil Platform cell (41, 58)
+sums oil to 2 on both sides; the `w1` path stays reading-only.
 
 **Not established**: ~~`GoodType::compute_largest_gather`~~ (§115), and where
 `World::set_gathered_at@006b46b0` is called from — no caller of it survives

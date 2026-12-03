@@ -653,44 +653,61 @@ fn walk_built(
 ) -> Option<(Vec<Walked>, Option<i64>)> {
     let mut parts = None;
     let walked = walk_packets_with(name, length, packets, &mut |frames, probe| {
-        let (mut built, tr) = crate::diff::third::stand_up_built(long)?;
-        built.sim.trace.trace_phases = true;
-        if let Some(script) = staged {
-            let loaded = crate::load::load(&crate::testenv::install()?).unwrap();
-            built.staged = Some(crate::diff::setup::Staging {
-                script: script(),
-                loaded: std::sync::Arc::new(loaded),
-                applied: crate::golden::Applied::default(),
-            });
-        }
-        for &f in frames {
-            assert!(built.sim.frame <= f, "the packets ascend");
-            while built.sim.frame < f {
-                built.tick();
-                if let Some((at, ours)) = built.frame_sites.pop()
-                    && parts.is_none()
-                    && ours.len() != tr.labels(at).len()
-                {
-                    let theirs = tr.labels(at);
-                    let i = (0..ours.len().max(theirs.len()))
-                        .find(|&i| ours.get(i) != theirs.get(i))
-                        .unwrap_or(0);
-                    eprintln!(
-                        "BUILT-PARTS\t{}\tframe {at}: ours {} theirs {} at {i}, ours {:?} theirs {:?}",
-                        name,
-                        ours.len(),
-                        theirs.len(),
-                        ours.get(i),
-                        theirs.get(i)
-                    );
-                    parts = Some(at);
-                }
-            }
-            probe(f, &built);
-        }
+        parts = built_to(name, long, staged, frames, probe)?;
         Some(())
     })?;
     Some((walked, parts))
+}
+
+/// [`walk_built`]'s walk with no stream read: the long capture `long`'s
+/// built start (with `staged`'s script) ticked to each of `frames`,
+/// ascending, the probe handed the state on each; `Some(parts)`, the first
+/// frame whose draw count parts from the long trace's, `None` inside.
+/// Item 5011's candidates walk a word's and a melee's packets by it.
+pub(super) fn built_to(
+    name: &str,
+    long: (&str, &str),
+    staged: Option<fn() -> crate::golden::Script>,
+    frames: &[i64],
+    probe: &mut dyn FnMut(i64, &crate::diff::Built),
+) -> Option<Option<i64>> {
+    let mut parts = None;
+    let (mut built, tr) = crate::diff::third::stand_up_built(long)?;
+    built.sim.trace.trace_phases = true;
+    if let Some(script) = staged {
+        let loaded = crate::load::load(&crate::testenv::install()?).unwrap();
+        built.staged = Some(crate::diff::setup::Staging {
+            script: script(),
+            loaded: std::sync::Arc::new(loaded),
+            applied: crate::golden::Applied::default(),
+        });
+    }
+    for &f in frames {
+        assert!(built.sim.frame <= f, "the packets ascend");
+        while built.sim.frame < f {
+            built.tick();
+            if let Some((at, ours)) = built.frame_sites.pop()
+                && parts.is_none()
+                && ours.len() != tr.labels(at).len()
+            {
+                let theirs = tr.labels(at);
+                let i = (0..ours.len().max(theirs.len()))
+                    .find(|&i| ours.get(i) != theirs.get(i))
+                    .unwrap_or(0);
+                eprintln!(
+                    "BUILT-PARTS\t{}\tframe {at}: ours {} theirs {} at {i}, ours {:?} theirs {:?}",
+                    name,
+                    ours.len(),
+                    theirs.len(),
+                    ours.get(i),
+                    theirs.get(i)
+                );
+                parts = Some(at);
+            }
+        }
+        probe(f, &built);
+    }
+    Some(parts)
 }
 
 /// The leaves of a packet's leaders line that part outside the held-out
@@ -983,6 +1000,13 @@ fn the_packet_releases_are_witnessed() {
     }
 }
 
+/// One held word's walk: `(the word, its long capture, its packets)`.
+pub(super) type WordWalk = (
+    &'static str,
+    (&'static str, &'static str),
+    &'static [(&'static str, i64)],
+);
+
 /// The games our walk holds and their packets, and one test a game: the
 /// word's own walk ticked to each packet's frame (ascending) and held there.
 macro_rules! held_packets {
@@ -991,6 +1015,10 @@ macro_rules! held_packets {
         /// length its word is pinned whole to)`.
         pub(super) const HELD: &[(&str, i64, &str, i64)] =
             &[$($(($run, $frame, $row.name, $row.length)),*,)*];
+        /// Every held word's walk (item 5011's candidates): `(the word,
+        /// its long capture, its packets)`, the built start's.
+        pub(super) const WORD_WALKS: &[WordWalk] =
+            &[$(($row.name, $row.long, &[$(($run, $frame)),*])),*];
         $(
             #[test]
             fn $test() {
@@ -1114,6 +1142,10 @@ macro_rules! held_chapters {
         /// the frame its word is closed to)`.
         pub(super) const CHAPTERS_HELD: &[(&str, i64, &str, i64)] =
             &[$($(($run, $frame, $stem, $length)),*,)*];
+        /// Every chapter's walk (item 5011's candidates): `(its golden
+        /// capture, its script, its packets)`.
+        pub(super) const CHAPTER_WALKS: &[(&str, &str, &[(&str, i64)])] =
+            &[$(($golden, $stem, &[$(($run, $frame)),*])),*];
         $(
             #[test]
             fn $test() {
@@ -1157,6 +1189,15 @@ pub(super) fn hold_melee(
     check(name, &walked);
 }
 
+/// One melee's walk: `(the melee, its long capture, its script, its
+/// packets)`.
+pub(super) type MeleeWalk = (
+    &'static str,
+    (&'static str, &'static str),
+    fn() -> crate::golden::Script,
+    &'static [(&'static str, i64)],
+);
+
 /// The melees our walk holds and their packets, one test a melee. Each
 /// packet's `rontrace.cmd` is the melee's script.
 macro_rules! held_melees {
@@ -1165,6 +1206,14 @@ macro_rules! held_melees {
         /// its word is whole to)`.
         pub(super) const MELEES_HELD: &[(&str, i64, &str, i64)] =
             &[$($(($run, $frame, stringify!($m), crate::diff::$m::$row.length)),*,)*];
+        /// Every melee's walk (item 5011's candidates): `(the melee, its
+        /// long capture, its script, its packets)`.
+        pub(super) const MELEE_WALKS: &[MeleeWalk] = &[$((
+            stringify!($m),
+            crate::diff::$m::MELEE_LONG,
+            crate::diff::$m::melee_script,
+            &[$(($run, $frame)),*],
+        )),*];
         $(
             #[test]
             fn $test() {

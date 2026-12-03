@@ -728,6 +728,51 @@ const NODES: &[(i32, i32, Node)] = &[
             py: 3_800_000,
         },
     ),
+    // type 197 MAMELUKE DEFAULT: `(4, 0, 0)` (item 5007).
+    (
+        147,
+        4,
+        Node {
+            px: 0,
+            py: -1_480_000,
+        },
+    ),
+    // type 278 KATYUSHA DEFAULT: `(4, 0, 0)` (item 5007).
+    (
+        228,
+        4,
+        Node {
+            px: 0,
+            py: 42_169_998,
+        },
+    ),
+    // type 187 HORSEARCHER ARAB: `(4, 0, 0)` (item 5007).
+    (
+        489,
+        4,
+        Node {
+            px: -60_000,
+            py: -240_000,
+        },
+    ),
+    // type 346 BOMBARDSHIP ASIAN: `(4, 0, 0)` (item 5007).
+    (
+        1352,
+        4,
+        Node {
+            px: 0,
+            py: -38_919_998,
+        },
+    ),
+    // type 278 KATYUSHA DEFAULT gender: `(4, 0, 0)` (item 5007).
+    (
+        6564,
+        4,
+        Node {
+            px: 0,
+            py: 42_169_998,
+        },
+    ),
 ];
 
 /// `guy_scale` (`0xc06244`, `4.8f`), as the rational it was typed as.
@@ -802,6 +847,34 @@ const RDATA_SCALE: &[(i32, (i64, i64))] = &[
     // 232's and 234's, on run1579's packet: their sources' own scales.
     (584, (4, 5)),
     (586, (7, 10)),
+    // Item 5007: each piece's own `RData +0x88`, read off the packet its
+    // keys were measured on.
+    (191, (9, 10)),
+    (197, (17, 20)),
+    (205, (3, 4)),
+    (228, (17, 20)),
+    (329, (19, 20)),
+    (339, (9, 10)),
+    (340, (7, 10)),
+    (349, (4, 5)),
+    (492, (51, 50)),
+    (518, (11, 10)),
+    (520, (19, 20)),
+    (522, (7, 10)),
+    (525, (7, 10)),
+    (583, (17, 20)),
+    (631, (9, 10)),
+    (681, (19, 20)),
+    (1335, (9, 10)),
+    (1352, (4, 5)),
+    (1353, (4, 5)),
+    (1385, (11, 10)),
+    (1405, (4, 5)),
+    (1576, (11, 10)),
+    (1737, (11, 10)),
+    (2122, (109, 100)),
+    (4234, (19, 20)),
+    (6564, (17, 20)),
 ];
 
 /// [`SCALE`] times the piece's [`RDATA_SCALE`], as `(num, den)`.
@@ -1000,6 +1073,35 @@ const SAME_AS: &[(i32, i32)] = &[
     // holds 234's walk. Their node-1 keys are `launch::SAME_AS`'s.
     (584, 232),
     (586, 234),
+    // **Item 5007** (the bays' lister's pivot arm): `init_position` and the pivot
+    // arm of `get_position` on run1579's packet (or the first that holds
+    // the key) answer every one of the 92,416 cells of each key as these
+    // sources' rows do
+    // (`tests::the_original_s_release_agrees_on_every_cell_for_item_5007`).
+    (142, 141),   // type 192 HEAVYCAMARCHER DEFAULT as type 191 CAMELARCHER DEFAULT
+    (146, 145),   // type 196 HEAVYCHARIOT DEFAULT as type 195 CHARIOT DEFAULT
+    (155, 137),   // type 205 SUNKAWAKAN DEFAULT as type 187 HORSEARCHER DEFAULT
+    (191, 190),   // type 241 MARK4DES DEFAULT as type 240 MARK4 DEFAULT
+    (197, 196),   // type 247 SHERMANDES DEFAULT as type 246 SHERMAN DEFAULT
+    (205, 204),   // type 255 ABRAMDES DEFAULT as type 254 ABRAM DEFAULT
+    (329, 168),   // type 379 ARMOREDCAR DEFAULT as type 218 ARMOREDCAR DEFAULT
+    (349, 297),   // type 399 MORTARSHIP DEFAULT as type 347 MORTARSHIP DEFAULT
+    (518, 166),   // type 216 ARMOREDSCOUTCAR ARAB as type 216 ARMOREDSCOUTCAR DEFAULT
+    (520, 168),   // type 218 ARMOREDCAR ARAB as type 218 ARMOREDCAR DEFAULT
+    (522, 170),   // type 220 ARMOREDCAVALRY ARAB as type 220 ARMOREDCAVALRY DEFAULT
+    (525, 173),   // type 223 BMP ARAB as type 223 BMP DEFAULT
+    (583, 231),   // type 281 AAGUN ARAB as type 281 AAGUN DEFAULT
+    (631, 279),   // type 329 CRUISER ARAB as type 329 CRUISER DEFAULT
+    (681, 168),   // type 379 ARMOREDCAR ARAB as type 218 ARMOREDCAR DEFAULT
+    (1194, 138),  // type 188 HEAVYCAVARCHER ASIAN as type 188 HEAVYCAVARCHER DEFAULT
+    (1335, 279),  // type 329 CRUISER ASIAN as type 329 CRUISER DEFAULT
+    (1353, 297),  // type 347 MORTARSHIP ASIAN as type 347 MORTARSHIP DEFAULT
+    (1385, 169),  // type 379 ARMOREDCAR ASIAN as type 219 ARMOREDCAR2 DEFAULT
+    (1405, 297),  // type 399 MORTARSHIP ASIAN as type 347 MORTARSHIP DEFAULT
+    (1547, 139),  // type 189 DRAGOON NA as type 189 DRAGOON DEFAULT
+    (1548, 139),  // type 190 CARBINEER NA as type 189 DRAGOON DEFAULT
+    (1737, 1576), // type 379 ARMOREDCAR NA as type 218 ARMOREDCAR NA
+    (1897, 137),  // type 187 HORSEARCHER INDIA as type 187 HORSEARCHER DEFAULT
 ];
 
 /// The piece whose rows `piece` reads: [`SAME_AS`]'s, or its own.
@@ -5361,6 +5463,912 @@ const RELEASES: &[(i32, i8, u32, Release)] = &[
             pivot: [-59_999, 1_019_999, 32_630_001],
             at: [1_997_005, -15_175_800, 16_513_511],
             float_lands: FLOAT_LANDS_10_A11,
+        },
+    ),
+    // **type 197 MAMELUKE DEFAULT** (item 5007): measured, no held piece's rows answer it.
+    (
+        147,
+        crate::units::anim::ATTACKWALK,
+        7,
+        Release {
+            piece: 147,
+            node: 0,
+            pivot: [455_474, -1_812_552, 32_583_481],
+            at: [-7_559_564, -27_735_373, 11_014_309],
+            float_lands: &[(255, 340, 137, -50), (358, 300, 102, 103)],
+        },
+    ),
+    (
+        147,
+        crate::units::anim::ATTACKWALK,
+        21,
+        Release {
+            piece: 147,
+            node: 0,
+            pivot: [387_448, -1_915_404, 32_743_061],
+            at: [5_593_696, -25_906_538, 11_559_067],
+            float_lands: &[(268, 236, -85, -87)],
+        },
+    ),
+    (
+        147,
+        crate::units::anim::ATTACK1,
+        8,
+        Release {
+            piece: 147,
+            node: 0,
+            pivot: [0, -1_480_000, 31_049_999],
+            at: [-8_290_159, -24_743_139, 13_600_361],
+            float_lands: &[],
+        },
+    ),
+    (
+        147,
+        crate::units::anim::ATTACK1,
+        21,
+        Release {
+            piece: 147,
+            node: 0,
+            pivot: [0, -1_480_000, 31_049_999],
+            at: [8_681_150, -24_508_844, 9_568_398],
+            float_lands: &[
+                (84, 207, 117, 3),
+                (186, 15, 3, -131),
+                (276, 15, 131, 3),
+                (354, 207, 3, -117),
+            ],
+        },
+    ),
+    (
+        147,
+        crate::units::anim::ATTACK2,
+        5,
+        Release {
+            piece: 147,
+            node: 0,
+            pivot: [0, 4_805_934, 29_922_840],
+            at: [-8_287_596, -23_357_670, 15_824_871],
+            float_lands: &[
+                (15, 219, 120, -56),
+                (75, 249, 56, 108),
+                (105, 219, 56, 120),
+                (345, 249, 108, -56),
+            ],
+        },
+    ),
+    (
+        147,
+        crate::units::anim::ATTACK2,
+        18,
+        Release {
+            piece: 147,
+            node: 0,
+            pivot: [0, 2_121_474, 32_393_387],
+            at: [7_804_588, -19_097_317, 19_372_738],
+            float_lands: &[],
+        },
+    ),
+    (
+        147,
+        crate::units::anim::ATTACK3,
+        12,
+        Release {
+            piece: 147,
+            node: 0,
+            pivot: [4_308_261, -1_638_021, 31_049_999],
+            at: [-11_660_448, -21_473_318, 13_589_687],
+            float_lands: &[],
+        },
+    ),
+    (
+        147,
+        crate::units::anim::ATTACK3,
+        16,
+        Release {
+            piece: 147,
+            node: 0,
+            pivot: [4_308_261, -1_638_021, 31_049_999],
+            at: [-9_952_581, 3_353_412, 25_517_426],
+            float_lands: &[],
+        },
+    ),
+    // **type 278 KATYUSHA DEFAULT** (item 5007): measured, no held piece's rows answer it.
+    (
+        228,
+        crate::units::anim::ATTACK2,
+        3,
+        Release {
+            piece: 228,
+            node: 0,
+            pivot: [0, 42_169_998, 21_030_001],
+            at: [-15_389_999, -17_613_419, 40_943_626],
+            float_lands: &[
+                (40, 311, 59, -51),
+                (42, 70, 72, -213),
+                (132, 70, 213, 72),
+                (145, 210, 42, 218),
+                (222, 70, -72, 213),
+                (235, 210, -218, 42),
+                (312, 70, -213, -72),
+            ],
+        },
+    ),
+    (
+        228,
+        crate::units::anim::ATTACK2,
+        19,
+        Release {
+            piece: 228,
+            node: 0,
+            pivot: [0, 42_304_981, 20_180_866],
+            at: [10_753_901, -20_057_774, 37_517_422],
+            float_lands: &[(233, 37, -56, 60)],
+        },
+    ),
+    (
+        228,
+        crate::units::anim::ATTACK2,
+        32,
+        Release {
+            piece: 228,
+            node: 0,
+            pivot: [0, 42_296_711, 20_236_286],
+            at: [-8_475_817, -19_864_805, 37_576_515],
+            float_lands: &[
+                (28, 305, 87, -64),
+                (62, 181, 240, -87),
+                (118, 305, 64, 87),
+                (152, 181, 87, 240),
+                (208, 305, -87, 64),
+                (242, 181, -240, 87),
+                (298, 305, -64, -87),
+                (332, 181, -87, -240),
+            ],
+        },
+    ),
+    (
+        228,
+        crate::units::anim::ATTACK2,
+        44,
+        Release {
+            piece: 228,
+            node: 0,
+            pivot: [0, 42_241_135, 20_596_371],
+            at: [10_745_983, -14_324_070, 42_775_600],
+            float_lands: &[
+                (6, 231, 43, -240),
+                (16, 108, -25, -162),
+                (33, 204, 119, -213),
+                (57, 90, 75, -119),
+                (88, 345, 129, 53),
+                (106, 108, 162, -25),
+                (123, 204, 213, 119),
+                (178, 345, -53, 129),
+                (237, 90, -75, 119),
+                (264, 243, -240, -7),
+                (276, 231, -240, -43),
+                (286, 108, -162, 25),
+                (303, 204, -213, -119),
+            ],
+        },
+    ),
+    // **type 389 PTBOAT DEFAULT** (item 5007): measured, no held piece's rows answer it.
+    (
+        339,
+        crate::units::anim::ATTACKWALK,
+        10,
+        Release {
+            piece: 339,
+            node: 0,
+            pivot: [10_000, 70_619_995, 17_770_000],
+            at: [0, -14_290_001, 1_310_001],
+            float_lands: &[
+                (25, 72, 67, -284),
+                (25, 238, 190, -284),
+                (54, 252, 296, -143),
+                (115, 72, 284, 67),
+                (115, 238, 284, 190),
+                (205, 72, -67, 284),
+                (205, 238, -190, 284),
+                (234, 0, -196, 143),
+                (234, 252, -296, 143),
+                (295, 72, -284, -67),
+                (295, 238, -284, -190),
+                (324, 0, -143, -196),
+                (324, 252, -143, -296),
+            ],
+        },
+    ),
+    (
+        339,
+        crate::units::anim::ATTACK2,
+        10,
+        Release {
+            piece: 339,
+            node: 0,
+            pivot: [10_000, 70_619_995, 17_770_000],
+            at: [0, -14_290_001, 1_310_001],
+            float_lands: &[
+                (25, 72, 67, -284),
+                (25, 238, 190, -284),
+                (54, 252, 296, -143),
+                (115, 72, 284, 67),
+                (115, 238, 284, 190),
+                (205, 72, -67, 284),
+                (205, 238, -190, 284),
+                (234, 0, -196, 143),
+                (234, 252, -296, 143),
+                (295, 72, -284, -67),
+                (295, 238, -284, -190),
+                (324, 0, -143, -196),
+                (324, 252, -143, -296),
+            ],
+        },
+    ),
+    // **type 390 HUMVEE DEFAULT** (item 5007): measured, no held piece's rows answer it.
+    (
+        340,
+        crate::units::anim::ATTACK1,
+        1,
+        Release {
+            piece: 340,
+            node: 0,
+            pivot: [0, 18_536_325, 37_284_542],
+            at: [0, -45_191_536, 5_231_495],
+            float_lands: &[
+                (34, 138, 13, -202),
+                (56, 222, 202, -13),
+                (62, 52, -83, -91),
+                (62, 184, 193, -91),
+                (118, 176, 193, 91),
+                (118, 308, -83, 91),
+                (208, 176, -91, 193),
+                (242, 52, 83, 91),
+                (242, 184, -193, 91),
+                (298, 176, -193, -91),
+                (298, 308, 83, -91),
+                (304, 138, -202, -13),
+                (326, 222, -13, -202),
+                (332, 52, -91, 83),
+            ],
+        },
+    ),
+    (
+        340,
+        crate::units::anim::ATTACK2,
+        11,
+        Release {
+            piece: 340,
+            node: 0,
+            pivot: [0, 18_666_630, 37_284_542],
+            at: [0, -42_156_883, 15_451_099],
+            float_lands: &[],
+        },
+    ),
+    (
+        340,
+        crate::units::anim::ATTACK3,
+        12,
+        Release {
+            piece: 340,
+            node: 0,
+            pivot: [2_242, 20_042_063, 36_625_847],
+            at: [-9_281_229, -40_037_247, 5_889_328],
+            float_lands: &[(7, 311, 75, 54)],
+        },
+    ),
+    // **type 187 HORSEARCHER ARAB** (item 5007): measured, no held piece's rows answer it.
+    (
+        489,
+        crate::units::anim::ATTACK1,
+        18,
+        Release {
+            piece: 489,
+            node: 0,
+            pivot: [-60_000, -240_000, 32_630_001],
+            at: [1_223_768, -16_729_307, 14_252_346],
+            float_lands: &[(56, 264, 55, 58)],
+        },
+    ),
+    (
+        489,
+        crate::units::anim::ATTACK2,
+        16,
+        Release {
+            piece: 489,
+            node: 0,
+            pivot: [-60_000, 319_723, 31_354_107],
+            at: [1_516_343, -18_837_709, 12_125_256],
+            float_lands: &[(31, 242, 91, -3)],
+        },
+    ),
+    (
+        489,
+        crate::units::anim::ATTACK3,
+        18,
+        Release {
+            piece: 489,
+            node: 0,
+            pivot: [-60_000, -240_000, 32_630_001],
+            at: [3_239_868, -16_143_440, 15_273_258],
+            float_lands: &[
+                (169, 135, 73, 29),
+                (259, 135, -29, 73),
+                (349, 135, -73, -29),
+            ],
+        },
+    ),
+    // **type 190 CARBINEER ARAB** (item 5007): measured, no held piece's rows answer it.
+    (
+        492,
+        crate::units::anim::ATTACK1,
+        12,
+        Release {
+            piece: 492,
+            node: 0,
+            pivot: [4_308_261, -1_638_021, 31_049_999],
+            at: [-3_027_300, -29_267_675, 15_569_523],
+            float_lands: &[(152, 298, -165, -11), (167, 120, 110, 52)],
+        },
+    ),
+    (
+        492,
+        crate::units::anim::ATTACK2,
+        13,
+        Release {
+            piece: 492,
+            node: 0,
+            pivot: [0, 6_483_696, 34_750_904],
+            at: [-8_452_114, -17_947_832, 20_006_462],
+            float_lands: &[],
+        },
+    ),
+    (
+        492,
+        crate::units::anim::ATTACK3,
+        18,
+        Release {
+            piece: 492,
+            node: 0,
+            pivot: [0, -1_480_000, 31_049_999],
+            at: [-4_867_605, -28_791_185, 12_283_539],
+            float_lands: &[],
+        },
+    ),
+    // **type 190 CARBINEER ASIAN** (item 5007): measured, no held piece's rows answer it.
+    (
+        1196,
+        crate::units::anim::ATTACKWALK,
+        12,
+        Release {
+            piece: 1196,
+            node: 0,
+            pivot: [58_111, -1_380_116, 31_034_378],
+            at: [-13_846_599, -29_916_861, 12_301_392],
+            float_lands: &[(216, 143, -61, 142), (306, 143, -142, -61)],
+        },
+    ),
+    // **type 346 BOMBARDSHIP ASIAN** (item 5007): measured, no held piece's rows answer it.
+    (
+        1352,
+        crate::units::anim::ATTACK1,
+        3,
+        Release {
+            piece: 1352,
+            node: 0,
+            pivot: [0, -39_046_757, 18_779_999],
+            at: [0, -11_213_131, 16_269_558],
+            float_lands: &[],
+        },
+    ),
+    (
+        1352,
+        crate::units::anim::ATTACK2,
+        3,
+        Release {
+            piece: 1352,
+            node: 0,
+            pivot: [0, -39_025_524, 18_779_999],
+            at: [0, -11_213_131, 16_269_558],
+            float_lands: &[
+                (25, 97, -99, 113),
+                (65, 263, -113, 99),
+                (115, 97, -113, -99),
+                (155, 263, -99, -113),
+                (205, 97, 99, -113),
+                (238, 339, 152, -113),
+                (245, 263, 113, -99),
+                (295, 97, 113, 99),
+            ],
+        },
+    ),
+    (
+        1352,
+        crate::units::anim::ATTACK3,
+        3,
+        Release {
+            piece: 1352,
+            node: 0,
+            pivot: [0, -39_046_757, 18_779_999],
+            at: [0, -11_213_131, 16_269_558],
+            float_lands: &[],
+        },
+    ),
+    // **type 218 ARMOREDCAR NA** (item 5007): measured, no held piece's rows answer it.
+    (
+        1576,
+        crate::units::anim::ATTACK2,
+        3,
+        Release {
+            piece: 1576,
+            node: 0,
+            pivot: [0, -70_001, 26_910_000],
+            at: [0, -33_465_397, 3_336_550],
+            float_lands: &[
+                (88, 82, -31, -174),
+                (239, 111, 31, 173),
+                (272, 278, 31, -174),
+                (301, 49, 31, 174),
+            ],
+        },
+    ),
+    (
+        1576,
+        crate::units::anim::ATTACK2,
+        9,
+        Release {
+            piece: 1576,
+            node: 0,
+            pivot: [0, -70_001, 26_910_000],
+            at: [0, -33_537_514, 2_614_939],
+            float_lands: &[],
+        },
+    ),
+    (
+        1576,
+        crate::units::anim::ATTACK2,
+        12,
+        Release {
+            piece: 1576,
+            node: 0,
+            pivot: [0, -70_001, 26_910_000],
+            at: [0, -33_522_560, 2_785_095],
+            float_lands: &[],
+        },
+    ),
+    (
+        1576,
+        crate::units::anim::ATTACK2,
+        17,
+        Release {
+            piece: 1576,
+            node: 0,
+            pivot: [0, -70_001, 26_910_000],
+            at: [0, -33_560_226, 2_323_044],
+            float_lands: &[
+                (57, 104, -57, -167),
+                (123, 38, -57, -167),
+                (237, 104, 57, 167),
+                (237, 322, 57, -167),
+                (303, 38, 57, 167),
+                (303, 256, 57, -167),
+            ],
+        },
+    ),
+    (
+        1576,
+        crate::units::anim::ATTACK2,
+        20,
+        Release {
+            piece: 1576,
+            node: 0,
+            pivot: [0, -70_001, 26_910_000],
+            at: [0, -33_464_993, 3_340_044],
+            float_lands: &[],
+        },
+    ),
+    (
+        1576,
+        crate::units::anim::ATTACK2,
+        22,
+        Release {
+            piece: 1576,
+            node: 0,
+            pivot: [0, -70_001, 26_910_000],
+            at: [0, -33_517_242, 2_842_350],
+            float_lands: &[],
+        },
+    ),
+    (
+        1576,
+        crate::units::anim::ATTACK2,
+        24,
+        Release {
+            piece: 1576,
+            node: 0,
+            pivot: [0, -70_001, 26_910_000],
+            at: [0, -33_473_293, 3_267_391],
+            float_lands: &[(22, 200, 118, -131)],
+        },
+    ),
+    (
+        1576,
+        crate::units::anim::ATTACK2,
+        29,
+        Release {
+            piece: 1576,
+            node: 0,
+            pivot: [0, -70_001, 26_910_000],
+            at: [0, -33_528_049, 2_724_354],
+            float_lands: &[
+                (3, 240, 157, -80),
+                (267, 246, -80, -157),
+                (273, 240, -80, -157),
+                (357, 246, 157, -80),
+            ],
+        },
+    ),
+    // **type 60 ARMEDCARAVAN DEFAULT age 1** (item 5007): measured, no held piece's rows answer it.
+    (
+        2122,
+        crate::units::anim::ATTACK1,
+        12,
+        Release {
+            piece: 2122,
+            node: 0,
+            pivot: [-40_000, 481_800, 42_579_994],
+            at: [4_341_979, -23_982_861, 1_015_789],
+            float_lands: &[
+                (33, 269, 119, 45),
+                (219, 125, 55, 116),
+                (274, 4, 124, -4),
+                (309, 125, -116, 55),
+            ],
+        },
+    ),
+    (
+        2122,
+        crate::units::anim::ATTACK2,
+        12,
+        Release {
+            piece: 2122,
+            node: 0,
+            pivot: [-40_000, 481_800, 42_579_994],
+            at: [4_341_979, -23_982_861, 1_015_789],
+            float_lands: &[
+                (33, 269, 119, 45),
+                (219, 125, 55, 116),
+                (274, 4, 124, -4),
+                (309, 125, -116, 55),
+            ],
+        },
+    ),
+    // **type 60 ARMEDCARAVAN DEFAULT age 2** (item 5007): measured, no held piece's rows answer it.
+    (
+        4234,
+        crate::units::anim::ATTACK1,
+        3,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [0, -22_094_198, 159_149],
+            float_lands: &[],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK1,
+        9,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [0, -22_107_967, -244_328],
+            float_lands: &[],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK1,
+        12,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [0, -22_106_384, -169_102],
+            float_lands: &[(171, 101, 105, 34), (189, 83, 95, 34)],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK1,
+        17,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [0, -22_110_001, -470_001],
+            float_lands: &[],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK1,
+        20,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [0, -22_093_388, 175_106],
+            float_lands: &[(12, 318, 57, 56), (78, 42, -56, -57), (168, 162, 57, 118)],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK1,
+        22,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [0, -22_105_537, -135_670],
+            float_lands: &[
+                (31, 117, -37, -112),
+                (59, 243, 112, 37),
+                (149, 359, -37, -58),
+                (301, 1, 58, 37),
+                (301, 117, -112, 37),
+            ],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK1,
+        24,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [0, -22_095_211, 138_634],
+            float_lands: &[(7, 204, 55, -118), (353, 218, 48, -118)],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK1,
+        29,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [0, -22_108_101, -251_926],
+            float_lands: &[
+                (124, 1, -56, -40),
+                (214, 111, 40, 109),
+                (236, 249, -109, -40),
+            ],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK2,
+        3,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [-523_277, 7_042_329, 36_356_270],
+            at: [2_195_050, -21_983_669, 244_831],
+            float_lands: &[(280, 120, -88, 80)],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK2,
+        9,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [-838_067, 6_990_000, 36_396_576],
+            at: [3_650_833, -21_804_230, -128_117],
+            float_lands: &[
+                (12, 177, 1, -132),
+                (212, 128, 36, 116),
+                (282, 177, -132, -1),
+            ],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK2,
+        12,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [-576_210, 6_990_000, 36_403_656],
+            at: [2_554_812, -21_958_099, -113_628],
+            float_lands: &[],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK2,
+        17,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [-795_164, -22_095_673, -470_001],
+            float_lands: &[],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK2,
+        20,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [680_863, 6_990_000, 36_401_138],
+            at: [-2_850_606, -21_907_240, 247_055],
+            float_lands: &[(67, 248, 92, 70), (226, 100, 20, 109), (337, 248, 70, -92)],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK2,
+        22,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [890_490, 6_990_000, 36_394_848],
+            at: [-3_735_090, -21_786_999, -9_415],
+            float_lands: &[
+                (59, 246, 101, 57),
+                (149, 246, -57, 101),
+                (329, 246, 57, -101),
+            ],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK2,
+        24,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [837_292, 7_042_332, 36_348_091],
+            at: [-3_636_859, -21_791_161, 296_986],
+            float_lands: &[(105, 31, -27, -71)],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK2,
+        29,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [-538_845, -22_101_517, -252_331],
+            float_lands: &[],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK3,
+        3,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [-1_146_857, -22_064_369, 158_318],
+            float_lands: &[(22, 203, 86, -97), (112, 203, 97, 86), (292, 203, -97, -86)],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK3,
+        9,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [-3_999_174, -21_742_216, -244_709],
+            float_lands: &[(46, 288, 50, 74), (134, 200, 50, 119)],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK3,
+        12,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [-3_999_031, -21_740_650, -169_613],
+            float_lands: &[
+                (34, 243, 114, 3),
+                (146, 131, 114, 56),
+                (326, 131, -114, -56),
+            ],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK3,
+        17,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [-4_003_901, -21_743_813, -470_001],
+            float_lands: &[],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK3,
+        20,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [-3_997_853, -21_727_781, 174_015],
+            float_lands: &[(106, 148, 130, 0)],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK3,
+        22,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [-3_998_954, -21_739_811, -136_234],
+            float_lands: &[],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK3,
+        24,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [-3_650_209, -21_791_042, 137_970],
+            float_lands: &[],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACK3,
+        29,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [0, -22_108_101, -251_926],
+            float_lands: &[
+                (124, 1, -56, -40),
+                (214, 111, 40, 109),
+                (236, 249, -109, -40),
+            ],
+        },
+    ),
+    // **type 278 KATYUSHA DEFAULT gender** (item 5007): measured, no held piece's rows answer it.
+    (
+        6564,
+        crate::units::anim::ATTACK2,
+        1,
+        Release {
+            piece: 6564,
+            node: 0,
+            pivot: [0, 42_169_998, 21_030_001],
+            at: [-15_389_999, -17_657_829, 40_921_440],
+            float_lands: &[(302, 167, -193, -174)],
         },
     ),
 ];
