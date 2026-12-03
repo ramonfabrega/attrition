@@ -44589,6 +44589,28 @@ on with `waitrun.sh`.
 **What it holds**: `docs/RECGAME.md` §20.4's value diff on 4309, and
 `diff::held_out::tests::row_41_s_merchant_unpacks_on_its_heading`. Built, `print_ranges … 4300 4559` reads 0 ranges.
 
+## run1984 — parity held out, eleventh battery, row 61's file to 4,188 with units' ranges (2026-12-03, item 5020, `att-5020`)
+
+`docs/RECGAME.md` §20.2. **What the disk could not answer**: run1977 holds sums only, and item 5015's solve on 3938
+put the change in record 63's guy run with a one-byte fit a reading killed. The take, as item 5015 held it:
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1984
+--recording ~/ron-golden/recordings/item4998-row061-24000.rcx --end-frame 4188 --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0x01 --timeout 3600
+--stall-seconds 120` (units alone, which carries each guy run; 250 past the word), waited on with `waitrun.sh` in the
+background.
+- **The disk**: 119 GB free before the take, 103 after filing.
+- **The run**: pool lane 1, launched 12:36:10 −05:00, exited 12:41:43 (333 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 4188, seed 12345, map 18. The recording is run1977's (`fc4c87c7…`). I waited on no other lane.
+- **The record**: `~/ron-golden/run1984/map-18/rontrace.ranges`, 1,027,223,736 bytes, SHA-256
+  `3e3c5e80afddcda57b2dfa91f51cf4cbf37c61a711f03cb528a8f3de95ecee24`; `rontrace.log`, 303,142,144 bytes, SHA-256
+  `fbba05479013b011fe9c71c1d0d03e45338e175a4cb10ae3ed01c22cf13cb9bb`.
+- **Printed** (`print_ranges … run1984/map-18 3936 3941`): one range a state, record 63 of **who=2** (unit slot 300,
+  type 263, the Gun Mahout), guy 0's `turret_angles[0]` and `des_turret_angles[0]`: 3938 ours 142278656 / theirs
+  150011904, then 143851520 / 151650304, 145293312 / 153223168, 146866176 / 154992640.
+- Filed with `filerun.py run1984 heldout11-row061-ranges-4188` (linked).
+
+**What it holds**: `docs/RECGAME.md` §20.2's value diff on 3938, and
+`diff::held_out::tests::row_61_s_gun_mahout_bears_from_its_howdah`. Built, `print_ranges … 3930 4188` reads 0 ranges.
 ## run1989 — parity held out, eleventh battery, row 41's file to 7,160 with units' and guys' ranges (2026-12-03, item 5023, `att-5023`)
 
 `docs/RECGAME.md` §20.4, "The next word". **What the disk could not answer**: run1976 holds sums only, and
