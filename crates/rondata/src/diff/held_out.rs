@@ -3415,6 +3415,47 @@ pub(crate) mod tests {
         );
     }
 
+    /// Row 61's Gun Mahout on 3938 (item 5020, `docs/RECGAME.md` §20.2):
+    /// who=2's `2/63` (TI 263, piece 213) walks west under an attack on
+    /// `0/10`, and on 3938 its turret first bears. `Guy::set_all_pivots`
+    /// measures the bearing from the unit's point plus node 4's vector,
+    /// the howdah's `(5.76, −0.94)` on run1385p's packet. Theirs (run1984)
+    /// prints guy 0's `turret_angles[0]` and `des_turret_angles[0]` as
+    /// these four values on 3938 to 3941. Ours bore from the unit's point
+    /// and read 142278656, 143851520, 145293312 and 146866176.
+    #[test]
+    fn row_61_s_gun_mahout_bears_from_its_howdah() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&ELEVENTH, 3) else {
+            eprintln!("skipping: row 61's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 61's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut seen = Vec::new();
+        while built.sim.frame <= 3941 {
+            if built.sim.frame >= 3938 {
+                let u = built.sim.unit_by_o(2, 63).expect("2/63 stands");
+                let unit = &built.sim.units[u];
+                assert_eq!(unit.type_index, 263, "2/63 is the Gun Mahout");
+                let t = unit.guys[0].turret;
+                seen.push((t.angles[0], t.des[0]));
+            }
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let theirs = [150_011_904, 151_650_304, 153_223_168, 154_992_640];
+        assert_eq!(
+            seen,
+            theirs.map(|a| (a, a)).to_vec(),
+            "2/63's guy 0 turret_angles[0] and des_turret_angles[0] on 3938..=3941, theirs' (run1984)"
+        );
+    }
+
     /// **Row 41's raiding Bark weighs no Merchant Fleet's hit points**
     /// (item 5024, `docs/RECGAME.md` §20.4): on 6910 who=1's Bark `1/36`
     /// (TI 323) searches, and who=2's Merchant Fleets `2/162` (96 hp) and
@@ -27312,7 +27353,15 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Moved by item 5020 (piece 213's pivot row: the Gun Mahout bears its turret from its
+        // howdah, who=2's `2/63` on 3938, run1984): units 4,021 -> 5,177 and guys 4,021 ->
+        // 5,177, first 3938 -> none; the row is whole, 12 of 12 lines to the original's end.
+        moved: Some(Score {
+            states: 5177,
+            agreed: [5177; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1978
     // row 81, as found 2026-12-03: 1 line whole (walls); units 5,529 of 24,001, first 5529;
@@ -27347,25 +27396,30 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // city alarm's building group `[2/2033]` (stamp 3825), not army 2/0's
         // emptied record; groups 5,541 -> 5,582, first 3826 -> 5573; the row's
         // first parting is world 5524 (`docs/RECGAME.md` §20.5).
+        // Item 5025: the Lakota capture of `2/2024` closes Farms `2/2044` and
+        // `2/2045` with reason 0, so their cells read `CLOSED` and unmasked
+        // on 5524; world 5,524 -> 6,011, first 5524 -> 6011; every line moves,
+        // the row's first parting units, groups and guys 6007; ours' end
+        // 22648 -> 12058.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                5529, 5556, 24001, 7594, 5654, 5582, 5529, 5548, 5575, 6540, 5771, 5524,
+                6007, 6044, 24001, 8909, 6377, 6007, 6007, 6020, 6299, 7761, 6522, 6011,
             ],
             first: &[
-                ("units", (5529, Some(2441947718), 779954718)),
-                ("builds", (5540, Some(3054134086), 1699963409)),
-                ("ammo", (5529, Some(643443254), 37956070)),
-                ("deaths", (5654, Some(1327621696), 1034427835)),
-                ("groups", (5573, Some(701661053), 3475472245)),
-                ("guys", (5529, Some(1281002873), 3538849105)),
-                ("leaders", (5546, Some(1572275571), 2687174005)),
-                ("cities", (5575, Some(940596889), 3573702078)),
-                ("items", (5934, Some(1591810000), 1597577172)),
-                ("goods", (5771, Some(1685755146), 1692964111)),
-                ("world", (5524, Some(1376936934), 1320444682)),
+                ("units", (6007, Some(168562114), 17897961)),
+                ("builds", (6044, Some(3335623917), 3516502777)),
+                ("ammo", (6008, Some(176495104), 4144634071)),
+                ("deaths", (6023, Some(1437852593), 3987021930)),
+                ("groups", (6007, Some(992465216), 3820933441)),
+                ("guys", (6007, Some(1389822750), 3055943894)),
+                ("leaders", (6012, Some(1943149525), 827464659)),
+                ("cities", (6181, Some(186016812), 4065289256)),
+                ("items", (7703, Some(2067076054), 2044007378)),
+                ("goods", (6297, Some(2013041954), 1952486688)),
+                ("world", (6011, Some(276266985), 796098369)),
             ],
-            over: Some(22648),
+            over: Some(12058),
         }),
     }),
     // run1979
@@ -27433,11 +27487,13 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
 /// Item 5014: a City's rally snaps to its Woodcutter across
 /// `find_building`'s ring of cells, so row 1 is whole to 24,000: (3, 8) ->
 /// (4, 8). Item 5021: a finished Red Fort takes its free techs before its
-/// sight, so row 101 is whole to 24,000: (4, 8) -> (5, 8). Item 5026: the
-/// recount after a push's `Group::kill` leaves the army's dead listed, so
-/// row 41 is whole to 24,000: (5, 8) -> (6, 8).
+/// sight, so row 101 is whole to 24,000: (4, 8) -> (5, 8). Item 5020: the
+/// Gun Mahout bears its turret from its howdah (piece 213's pivot row), so
+/// row 61 is whole to the original's own end on 5176: (5, 8) -> (6, 8).
+/// Item 5026: the recount after a push's `Group::kill` leaves the army's
+/// dead listed, so row 41 is whole to 24,000: (6, 8) -> (7, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (6, 8);
+pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (7, 8);
 
 /// The eleventh battery (item 4998; DECISIONS 171 §5): the tenth's seats,
 /// team and length on rows 1, 21, …, 141, its human placing a building,

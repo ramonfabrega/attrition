@@ -3343,7 +3343,7 @@ impl Sim {
                 if !self.buildings[b].active {
                     self.disband_building(b, false);
                 } else {
-                    self.close_building(b, true);
+                    self.close_building_for(b, self.capture_close_reason(a, b));
                 }
             }
         }
