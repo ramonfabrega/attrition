@@ -4053,6 +4053,52 @@ twelve lines on 22561 agree with run1965b's stream range for range: units 3,369,
 It cannot move this pick, and the refusing gate is not read.~~ Answered by item 5008 (§22): both sides score it on
 the packet; ours' list was taken after the head's Stable took the cell, theirs' before.
 
+## 21. The launch table whole: every release key of the install (item 5007)
+
+**No game.** The bays' lister (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`) read 699
+keys outside every held family with no row at `6055e4533`: 443 on the bay arm (434 distinct) and 256 on the pivot
+arm (242 distinct). Each would have left the figure's square the first time a game fired it (the `fallback` seam).
+Every key was measured on the original's own `GraphicPieces::init_position@00901820` and
+`get_position@0090b750` under unicorn: run1579's packet first, then the first other packet on disk that holds the
+key's animation. The oracle is outside git, under `~/ron-data/lab-experiments/2026-12-03-item-5007/`.
+
+**The bay arm, 434 of 434 at 361 of 361 headings** (`launch::tests::the_original_s_release_agrees_at_every_heading_for_item_5007`):
+67 pieces read another's rows (`launch::SAME_AS`), 39 take 99 fitted `BAYS` rows (`fit_bay.py`'s centroids; the
+smallest region 5 points), and the Hawk (252) takes two `GUNS` rows, two nodes on one frame. Fifteen keys were
+swept off run1579: the walks of 151, 152, 171, 172, 235, 236 and 326, and the Spy's dart (8 and its sets).
+
+**The pivot arm, 201 of 242 at every cell** (`pivot::tests::the_original_s_release_agrees_on_every_cell_for_item_5007`,
+201 × 361 facings × 256 turret steps): 24 pieces read another's rows (`pivot::SAME_AS`), 13 take 62 `RELEASES` rows
+with 160 float-landing cells, five take `NODES` rows off their `(4, 0, 0)`, and 26 take their own `RData +0x88`.
+
+**What no packet answers.** 41 pivot keys are `CHAR_ATTACKWALK` keys no packet on disk holds, so `init_position`
+refuses them everywhere. Eleven of them (329, 681, 1385's eight, 1547) resolve through a `SAME_AS` source whose every
+measured key agrees cell for cell: the walk is the source's by the art alone, not swept. The other 30 (148's two,
+1576's, 1737's and 4234's eight each, 340, 489, 492, 2122) have no row, and the lister pins exactly those (parked
+5007b). Six measured pieces have no `(4, 0, 0)` on any packet (339, 340, 492, 1576, 2122, 4234), so their turrets
+bear from the hull's square; `every_pivot_release_has_its_first_turret_s_node` names them (parked 5007a).
+
+**The held rows, parked 4663a** (`launch::tests::every_held_bay_arm_key_agrees_at_every_heading`): every key the
+lister finds held on the bay arm, 2,079, swept the same way. **2,078 agree at 361 of 361.** The one off is the
+Carrack's known float landing (292, node 2, `CHAR_ATTACK2` 24, heading 283; item 4625). The sweep found the three
+planar `MEASURED` rows of piece 472, chapter two's bowmen (`BOWMEN` Arab, `TypeIndex` 170), two or three degrees off
+the original's bearing at every heading. They are `BAYS` rows now (regions of 221, 277 and 124 points), and run112's
+own `AMMO` records move with them:
+
+| run112 arrow (piece 472) | guy (x, y), angle | theirs `sx, sy` | ours before | ours now |
+|---|---|---|---|---|
+| `CHAR_ATTACK2` 9 | (888, 7800), 1,131,216,896 | (975, 7806) | 2 units off (Manhattan) | (975, 7806) |
+| `CHAR_ATTACK1` 12 | (1032, 7800), 1,530,593,280 | (1103, 7853) | 2 units off | (1103, 7853) |
+| `CHAR_ATTACK1` 12 | (936, 7944), 1,390,804,992 | (1017, 7979) | 1 unit off | (1017, 7979) |
+
+All nine of run112's arrows are exact (`run112_launch_points_are_reproduced_to_within_a_unit`: 6 → 9). Chapter
+two's ten golden tests hold. `MEASURED` is empty. One held game's window moved too. On run1425 (the Bantu Modern pair), the Arab Armored
+Car `1/82`'s walk round of 4367 (piece 520, now 168's rows) used to leave its own square at (6987, 30793, 230). It
+now leaves theirs at (6864, 30683, 384), so the rounds that part go 7 → 2.
+
+**What is not established.** The 30 walk keys and the six turret nodes wait on a packet from a game that fields the
+unit. The eleven aliased walk keys are not swept.
+
 ## 22. `produce_building`'s candidates on the packets (item 5008)
 
 DECISIONS 172 §4. **The instrument.** `Leader::produce_building`'s spiral compares each candidate's score with the
@@ -4158,51 +4204,3 @@ type whose first candidate's centre tile alone, then its site tile alone, carrie
   differ. The lane gate's held-out and battery floors are the check; its verdict is the journal's.
 - The Airbase (5×9) is the other shipped type whose site leaves the centre tile on one axis, but it is its own
   lineage root (`AIRBASE`, `Ident::Airbase`), never `is(0x1bb)`, so it does not enter this arm.
-**What is not established.** Theirs scores (11, 34) at 16255 and ours refuses it before the score (parked 4999a).
-It cannot move this pick, and the refusing gate is not read.
-
-## 21. The launch table whole: every release key of the install (item 5007)
-
-**No game.** The bays' lister (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`) read 699
-keys outside every held family with no row at `6055e4533`: 443 on the bay arm (434 distinct) and 256 on the pivot
-arm (242 distinct). Each would have left the figure's square the first time a game fired it (the `fallback` seam).
-Every key was measured on the original's own `GraphicPieces::init_position@00901820` and
-`get_position@0090b750` under unicorn: run1579's packet first, then the first other packet on disk that holds the
-key's animation. The oracle is outside git, under `~/ron-data/lab-experiments/2026-12-03-item-5007/`.
-
-**The bay arm, 434 of 434 at 361 of 361 headings** (`launch::tests::the_original_s_release_agrees_at_every_heading_for_item_5007`):
-67 pieces read another's rows (`launch::SAME_AS`), 39 take 99 fitted `BAYS` rows (`fit_bay.py`'s centroids; the
-smallest region 5 points), and the Hawk (252) takes two `GUNS` rows, two nodes on one frame. Fifteen keys were
-swept off run1579: the walks of 151, 152, 171, 172, 235, 236 and 326, and the Spy's dart (8 and its sets).
-
-**The pivot arm, 201 of 242 at every cell** (`pivot::tests::the_original_s_release_agrees_on_every_cell_for_item_5007`,
-201 × 361 facings × 256 turret steps): 24 pieces read another's rows (`pivot::SAME_AS`), 13 take 62 `RELEASES` rows
-with 160 float-landing cells, five take `NODES` rows off their `(4, 0, 0)`, and 26 take their own `RData +0x88`.
-
-**What no packet answers.** 41 pivot keys are `CHAR_ATTACKWALK` keys no packet on disk holds, so `init_position`
-refuses them everywhere. Eleven of them (329, 681, 1385's eight, 1547) resolve through a `SAME_AS` source whose every
-measured key agrees cell for cell: the walk is the source's by the art alone, not swept. The other 30 (148's two,
-1576's, 1737's and 4234's eight each, 340, 489, 492, 2122) have no row, and the lister pins exactly those (parked
-5007b). Six measured pieces have no `(4, 0, 0)` on any packet (339, 340, 492, 1576, 2122, 4234), so their turrets
-bear from the hull's square; `every_pivot_release_has_its_first_turret_s_node` names them (parked 5007a).
-
-**The held rows, parked 4663a** (`launch::tests::every_held_bay_arm_key_agrees_at_every_heading`): every key the
-lister finds held on the bay arm, 2,079, swept the same way. **2,078 agree at 361 of 361.** The one off is the
-Carrack's known float landing (292, node 2, `CHAR_ATTACK2` 24, heading 283; item 4625). The sweep found the three
-planar `MEASURED` rows of piece 472, chapter two's bowmen (`BOWMEN` Arab, `TypeIndex` 170), two or three degrees off
-the original's bearing at every heading. They are `BAYS` rows now (regions of 221, 277 and 124 points), and run112's
-own `AMMO` records move with them:
-
-| run112 arrow (piece 472) | guy (x, y), angle | theirs `sx, sy` | ours before | ours now |
-|---|---|---|---|---|
-| `CHAR_ATTACK2` 9 | (888, 7800), 1,131,216,896 | (975, 7806) | 2 units off (Manhattan) | (975, 7806) |
-| `CHAR_ATTACK1` 12 | (1032, 7800), 1,530,593,280 | (1103, 7853) | 2 units off | (1103, 7853) |
-| `CHAR_ATTACK1` 12 | (936, 7944), 1,390,804,992 | (1017, 7979) | 1 unit off | (1017, 7979) |
-
-All nine of run112's arrows are exact (`run112_launch_points_are_reproduced_to_within_a_unit`: 6 → 9). Chapter
-two's ten golden tests hold. `MEASURED` is empty. One held game's window moved too. On run1425 (the Bantu Modern pair), the Arab Armored
-Car `1/82`'s walk round of 4367 (piece 520, now 168's rows) used to leave its own square at (6987, 30793, 230). It
-now leaves theirs at (6864, 30683, 384), so the rounds that part go 7 → 2.
-
-**What is not established.** The 30 walk keys and the six turret nodes wait on a packet from a game that fields the
-unit. The eleven aliased walk keys are not swept.
