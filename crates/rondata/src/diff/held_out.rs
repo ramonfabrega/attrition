@@ -13821,6 +13821,34 @@ pub(crate) mod tests {
         }
     }
 
+    /// Probe (item 5022, reverted whole): `RON_PROBE_ROW=<k>,<until>`.
+    #[test]
+    fn probe_one_eleventh_row() {
+        let Ok(spec) = std::env::var("RON_PROBE_ROW") else {
+            return;
+        };
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (k, until) = spec.split_once(',').unwrap();
+        let (k, until): (usize, i32) = (k.parse().unwrap(), until.parse().unwrap());
+        let b = &ELEVENTH;
+        let (Some(rcx), Some(take)) = paths(b, k) else {
+            panic!("no files");
+        };
+        let score = crate::checksum::playback::compare_until(inst.root(), &rcx, &take, Some(until))
+            .unwrap();
+        let first: Vec<First> = crate::checksum::CHECKSUM_LINES
+            .iter()
+            .zip(&score.first)
+            .filter_map(|(l, f)| f.map(|f| (l.0, f)))
+            .collect();
+        eprintln!(
+            "PROBE row {}: states {} agreed {:?} first {first:?}",
+            b.table[k].row, score.states, score.agreed
+        );
+    }
+
     fn games_score_as_pinned(b: &Battery) {
         let Some(inst) = crate::testenv::install() else {
             return;
