@@ -27287,7 +27287,30 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
             ],
             over: Some(22648),
         },
-        moved: None,
+        // Item 5022: the recount's `remove_group` leaves record 131 to the
+        // city alarm's building group `[2/2033]` (stamp 3825), not army 2/0's
+        // emptied record; groups 5,541 -> 5,582, first 3826 -> 5573; the row's
+        // first parting is world 5524 (`docs/RECGAME.md` §20.5).
+        moved: Some(Score {
+            states: 24001,
+            agreed: [
+                5529, 5556, 24001, 7594, 5654, 5582, 5529, 5548, 5575, 6540, 5771, 5524,
+            ],
+            first: &[
+                ("units", (5529, Some(2441947718), 779954718)),
+                ("builds", (5540, Some(3054134086), 1699963409)),
+                ("ammo", (5529, Some(643443254), 37956070)),
+                ("deaths", (5654, Some(1327621696), 1034427835)),
+                ("groups", (5573, Some(701661053), 3475472245)),
+                ("guys", (5529, Some(1281002873), 3538849105)),
+                ("leaders", (5546, Some(1572275571), 2687174005)),
+                ("cities", (5575, Some(940596889), 3573702078)),
+                ("items", (5934, Some(1591810000), 1597577172)),
+                ("goods", (5771, Some(1685755146), 1692964111)),
+                ("world", (5524, Some(1376936934), 1320444682)),
+            ],
+            over: Some(22648),
+        }),
     }),
     // run1979
     // row 101, as found 2026-12-03: 9 lines whole; builds 18,685 of 24,001, first 18685;
@@ -27312,16 +27335,15 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // (`calc_city_resources@006d5530`); who 0's food and timber `income`
         // on 15729 read 1280 in ours and 1920 now, theirs' sum 113178789 on
         // both sides. Leaders 15,729 -> 18,685, first beside builds and world.
+        // Item 5021: who 0's Red Fort `0/2019` (TypeIndex 0x216) finishes on
+        // 18685 and takes `FORTIFICATION`'s line (`Build::activate@00623e20`
+        // :1890-1931) before its sight (:2025), so its `mylos` reads the
+        // fort level the grant raised: ours 20, theirs 22. Builds, leaders and
+        // world 18,685 -> 24,001: the row is whole.
         moved: Some(Score {
             states: 24001,
-            agreed: [
-                24001, 18685, 24001, 24001, 24001, 24001, 24001, 18685, 24001, 24001, 24001, 18685,
-            ],
-            first: &[
-                ("builds", (18685, Some(3726468175), 3616564305)),
-                ("leaders", (18685, Some(2815226664), 3359830957)),
-                ("world", (18685, Some(756986355), 1404547591)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -27354,9 +27376,10 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
 /// The eleventh battery's line: games whole of the eight, and games taken.
 /// Item 5014: a City's rally snaps to its Woodcutter across
 /// `find_building`'s ring of cells, so row 1 is whole to 24,000: (3, 8) ->
-/// (4, 8).
+/// (4, 8). Item 5021: a finished Red Fort takes its free techs before its
+/// sight, so row 101 is whole to 24,000: (4, 8) -> (5, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (4, 8);
+pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (5, 8);
 
 /// The eleventh battery (item 4998; DECISIONS 171 §5): the tenth's seats,
 /// team and length on rows 1, 21, …, 141, its human placing a building,

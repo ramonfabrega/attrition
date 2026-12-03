@@ -474,3 +474,61 @@ impl Sim {
         }
     }
 }
+
+impl Sim {
+    /// **A finished wonder's free techs** (item 5021, `docs/RECGAME.md`
+    /// §20.3): `Build::activate@00623e20`'s wonder arm, lines 1803–1951. The
+    /// Colosseum (`is(0x212, 0)`, `COLOSSEUM_FORT_UPGRADES`), the Red Fort
+    /// (`is(0x216, 0)`, `RED_FORT_FORTIFICATION` over `FORTIFICATION`
+    /// `0x251..0x254`, then `RED_FORT_TACTICS` over `END_FINALTYPES`
+    /// `0x247..0x24a`) and Tikal (`is(0x214, 0)`, `TIKAL_TEMPLE_UPGRADES`)
+    /// each walk their range: a candidate whose prerequisites the owner
+    /// holds (`has_preq`), which it does not own (`has_tech`) and which is
+    /// `type_eligible(c, 1)` is `Leader::gain_tech(c, 0, 0, c, 1)`. The
+    /// ranges are the loader's wonder-gated [`crate::tech::FreeRule`]s, the
+    /// same blocks `gain_tech` runs on a later gain; here they run once, on
+    /// the wonder's finish. Shipped, the Red Fort's two are on and the
+    /// other two off.
+    ///
+    /// The Red Fort's arm also opens on `LeaderData +0x6d75 & 1`, a bit of
+    /// `conquest_wonders` (Conquer the World, cut from v1) — not carried.
+    /// The Hanging Gardens' arm (lines 1436–1660, `HANGING_GARDENS_UPGRADES`
+    /// 0) and the Statue of Liberty's (lines 1863–1882,
+    /// `LIBERTY_FREE_UPGRADES` 1) take other shapes and are not built here.
+    pub(crate) fn wonder_activation_grants(&mut self, b: usize, ty: usize) {
+        use crate::tech::{Gate, Shape, wonder};
+        if !self.is_wonder_building(ty) {
+            return;
+        }
+        let Some(tree_ty) = self.tables.build_types[ty].tree else {
+            return;
+        };
+        let line = &self.tables.tech_tree.roles.wonder_line;
+        let arm = [wonder::COLOSSEUM, wonder::RED_FORT, wonder::TIKAL]
+            .iter()
+            .any(|&k| line.get(k) == Some(&tree_ty));
+        if !arm {
+            return;
+        }
+        let who = self.buildings[b].owner;
+        let ranges: Vec<Vec<crate::tech::TypeId>> = self
+            .tables
+            .tech_tree
+            .free_rules
+            .iter()
+            .filter(|r| r.gate == Gate::Wonder(tree_ty) && r.enabled != 0)
+            .filter(|r| r.shape == Shape::PreqMatch)
+            .map(|r| r.candidates.clone())
+            .collect();
+        for c in ranges.into_iter().flatten() {
+            let tree = &self.tables.tech_tree;
+            let (setup, p) = (&self.tables.setup, &self.tech[who as usize]);
+            if tree.has_preq(setup, p, c)
+                && !tree.has_tech(setup, p, c)
+                && tree.type_eligible(setup, p, c, true) != 0
+            {
+                let _ = self.gain_tech(who, c);
+            }
+        }
+    }
+}

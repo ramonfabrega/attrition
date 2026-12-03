@@ -416,6 +416,55 @@ fn the_recount_removes_an_emptied_group_and_leaves_its_record_on_the_slot() {
     );
 }
 
+/// **A building group pushed onto an army's slot is the slot's record when
+/// the recount drops it** (item 5022, `docs/RECGAME.md` §20.5):
+/// `copy_group` writes the slot's one record and leaves its `army`, so
+/// `Army::normalize@006f9b50` asks the pushed record, removes it for its
+/// `buildings` byte (`+0x49`), and `Army::remove_group@006f8b50` writes
+/// `army` −1 on it. Row 81's who=2: `city_struck_alarm` pushes `[2/2033]`
+/// onto army 0's emptied slot 3 (record 131) on 3825, and run1978's record
+/// reads the building group on 3826 (`num` 1, `stamp` 3825), where the
+/// army's emptied record seated over it printed `num` 0, `stamp` 1658.
+///
+/// Made to fail with the push's arm removed: the slot prints the army's
+/// emptied record, `num` 0 and `stamp` 1658.
+#[test]
+fn a_building_push_onto_an_army_s_emptied_slot_keeps_the_slot_when_the_recount_drops_it() {
+    let (mut sim, c) = sim_with_city();
+    let t = soldier_type(&mut sim);
+    let slot = sim.init_army(1, Some(c));
+    let u = put(&mut sim, 1, t, Pos::new(0x3000, 0x3000));
+    sim.army_add_unit(1, slot, u);
+    let s = sim.ai.armies[1].list[slot].group.pool.expect("seated");
+    sim.ai.armies[1].list[slot].group.stamp = 1658;
+    // The army's member no longer names the slot, so `get_num` reads 0 and
+    // `get_open_slot` hands the slot out; another slot was pushed last.
+    sim.units[u].group_ptr = None;
+    sim.orders.last_group[1] = if s == 0 { 45 } else { 0 };
+    let b = sim.add_building(1, Pos::new(0x2000, 0x2000), 0);
+    sim.frame = 3825;
+    sim.push_buildings_group(1, &[b]);
+    assert_eq!(sim.orders.last_group[1], s, "the push took the army's slot");
+    assert!(sim.ai.armies[1].list[slot].valid, "the army still names it");
+    sim.army_normalize(1, slot);
+    assert!(
+        sim.ai.armies[1].list[slot].group.pool.is_none(),
+        "the recount dropped the army's group"
+    );
+    let id = 64 + i16::from(s);
+    let line = sim.checksum_groups();
+    let rec = line
+        .ranges
+        .iter()
+        .find(|r| r.record == id && r.field == "id..march")
+        .expect("the slot's record");
+    let word = |f: usize| i32::from_le_bytes(rec.bytes[f - 4..f].try_into().unwrap());
+    assert_eq!(word(0x8), -1, "`army` −1");
+    assert_eq!(word(0xc), 1, "the building group's `num`");
+    assert_eq!(word(0x14), 3825, "the push's `stamp`, not the army's 1658");
+    assert_eq!(rec.bytes[0x49 - 4], 1, "`buildings`");
+}
+
 #[test]
 fn target_strength_counts_living_nondecoy_cavalry_lineage() {
     use crate::tech::{TypeDef, UnitTraits};
