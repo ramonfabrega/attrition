@@ -4391,7 +4391,7 @@ inactive member. Otherwise it calls `close` (vslot `0x150`) with `(reason, -1, 0
 the member is a Farm (`is(0x1a1)`) or Granary (`is(0x1a7)`) and the captor holds the Lakota bonus
 (`has_tribe_bonus(0x13)`). Every other active member gets **5**. These are the members that the head's walk does
 not swap, so nothing takes their footprint. Reason 0 unmasks the footprint and marks the centre's cell. Ours
-passed 5 to every member. The build is `Sim::capture_close_reason` (`crates/sim/src/cities/city.rs`), and the
+passed 5 to every member. The build is `Sim::capture_close_reason` (`crates/sim/src/cities/capture_view.rs`), and the
 killer is `cities_tests::a_lakota_capture_closes_the_city_s_farm_and_unmasks_it`. With the arm mutated off by
 `tools/mutate.py`, it alone of `cities_tests::` fails. On the build, `print_ranges … 5523 5774` reads 0 ranges on
 units, guys and world. The 5529 units and guys parting (who 2's slot 254, a guy's `end_time`) went with it.
