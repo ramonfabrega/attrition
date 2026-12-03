@@ -28799,7 +28799,33 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
         moved: None,
     }),
     // run1998
-    None,
+    // row 91, as found 2026-12-03: the original ended the game itself on 7027; 3 lines whole
+    // (walls, items, goods); units 6,869 of 7,028, first 6869; guys 6,869, first 6869; ammo
+    // 6,870, first 6870; deaths 6,870, first 6870; world 6,871, first 6871; builds 6,903, first
+    // 6876; leaders 6,890, first 6883; groups 6,909, first 6909; cities 6,910, first 6910.
+    // First parting 6869, 259 states after round 11's research (6,610).
+    Some(FirstScore {
+        last: Some(7027),
+        found: Score {
+            states: 7028,
+            agreed: [
+                6869, 6903, 7028, 6870, 6870, 6909, 6869, 6890, 6910, 7028, 7028, 6871,
+            ],
+            first: &[
+                ("units", (6869, Some(1701475670), 2668466746)),
+                ("builds", (6876, Some(519980638), 1762673927)),
+                ("ammo", (6870, Some(4203677742), 3084126210)),
+                ("deaths", (6870, Some(2721521214), 2760318527)),
+                ("groups", (6909, Some(2730355205), 2910059241)),
+                ("guys", (6869, Some(1701106257), 1987564093)),
+                ("leaders", (6883, Some(3524246015), 346339841)),
+                ("cities", (6910, Some(4185226124), 3256515494)),
+                ("world", (6871, Some(1520978635), 2843364136)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
     // run1999
     None,
     // run2000
@@ -28810,7 +28836,7 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
 
 /// The twelfth battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (3, 4);
+pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (3, 5);
 
 /// The twelfth battery (item 5019; DECISIONS 172 §2): the eleventh's
 /// seats, team, length and building human on rows 11, 31, …, 151.
