@@ -4112,6 +4112,16 @@ off `SPENT`, on `BATTERIES`, with its seam walk and an empty `FALLBACK` row. No 
 it. Its rows are taken sums alone, one game at a time, each waited on, and all eight pinned as found before a leaf
 is built off one (DECISIONS 170 §4).
 
+**As found** (items 4998 and 5013; `SCORES_ELEVENTH`, each row its run's `docs/RUNS.md` section). The frame a
+row first parts on, and the round it sits beside, is a booking's frame, not a reading: no row is read until all
+eight are pinned and minted (170 §4).
+
+| row | run | start age | lines whole | first parting |
+|---|---|---|---|---|
+| 1 | run1974 | 0 | 11 | builds 15603 (22,801 agree), after round 26's kind, before its build |
+| 21 | run1975 | 0 | 12 | **whole, 24,001 of 24,001** |
+| 41 | run1976 | 0 (ages 0..1) | 2 (walls, items) | units and guys 4309, 99 states after round 7's research; world 6915 … deaths 7035 |
+
 ## 21. The launch table whole: every release key of the install (item 5007)
 
 **No game.** The bays' lister (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`) read 699
