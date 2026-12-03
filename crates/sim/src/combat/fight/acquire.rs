@@ -1744,6 +1744,20 @@ impl Sim {
         // **`0064ef4b`, both arms.** A human multiplies; a computer
         // leader on the lobby's own difficulty divides, and a candidate it
         // cannot hurt at all scores zero rather than dividing by nothing.
+        if std::env::var_os("RON_PROBE_5023_FNT").is_some()
+            && let Obj::Unit(me) = attacker
+            && self.units[me].owner == 1
+            && self.units[me].index == 36
+            && let Obj::Unit(c) = target
+        {
+            let (from, to) = (self.pos_of(attacker), self.pos_of(target));
+            eprintln!(
+                "CMP f{} {}/{} v0 {} dmg {} ai {} full {} cost {} from {:?} to {:?} bearing {} thdg {} armor {:?} hp {}/{}",
+                self.frame, self.units[c].owner, self.units[c].index, v, dmg, ai, self.units[c].full, tp.cost,
+                from, to, find_angle(to.x - from.x, to.y - from.y).0, self.units[c].movement.heading.0,
+                self.armor_of(target), self.units[c].health, self.units[c].max_health
+            );
+        }
         if ai {
             if dmg == 0 {
                 return 0;
