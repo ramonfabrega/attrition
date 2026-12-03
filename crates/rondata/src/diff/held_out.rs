@@ -18496,8 +18496,9 @@ pub(crate) mod tests {
     /// (5, 11) with row 116 (first age, parted on 12001). Item 4982: (5, 11)
     /// -> (5, 12) with row 136 (first age, parted on 12001), (5, 12) ->
     /// (5, 13) with row 156 (first age, parted on 1375). Item 4998: (5, 13)
-    /// -> (5, 14) with the eleventh's row 1 (first age, parted on 15603).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(5, 14), (1, 11)];
+    /// -> (5, 14) with the eleventh's row 1 (first age, parted on 15603), (5,
+    /// 14) -> (6, 15) with row 21 (first age, whole).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(6, 15), (1, 11)];
 
     #[test]
     fn as_found_reads_by_start_age() {
@@ -27041,7 +27042,18 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         },
         moved: None,
     }),
-    None,
+    // run1975
+    // row 21, as found 2026-12-03: 12 lines whole; 24,001 of 24,001 states.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     None,
     None,
     None,
@@ -27052,7 +27064,7 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
 
 /// The eleventh battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (0, 1);
+pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (1, 2);
 
 /// The eleventh battery (item 4998; DECISIONS 171 §5): the tenth's seats,
 /// team and length on rows 1, 21, …, 141, its human placing a building,
