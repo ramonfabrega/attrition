@@ -18500,8 +18500,8 @@ pub(crate) mod tests {
     /// 14) -> (6, 15) with row 21 (first age, whole), (6, 15) -> (6, 16) with
     /// row 41 (first age, ages 0..1, parted on 4309). Item 5013: (1, 11) ->
     /// (1, 12) with row 61 (age 3, ended by the original on 5176, parted on
-    /// 3938).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(6, 16), (1, 12)];
+    /// 3938), (1, 12) -> (1, 13) with row 81 (age 4, parted on 3826).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(6, 16), (1, 13)];
 
     #[test]
     fn as_found_reads_by_start_age() {
@@ -27105,7 +27105,37 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         },
         moved: None,
     }),
-    None,
+    // run1978
+    // row 81, as found 2026-12-03: 1 line whole (walls); units 5,529 of 24,001, first 5529;
+    // builds 5,556, first 5540; ammo 7,594, first 5529; deaths 5,654, first 5654; groups
+    // 5,541, first 3826; guys 5,529, first 5529; leaders 5,548, first 5546; cities 5,575,
+    // first 5575; items 6,540, first 5934; goods 5,771, first 5771; world 5,524, first 5524.
+    // First parting groups 3826, 216 states after round 6's research (3,610); ours holds
+    // `game_over` from 22648, theirs plays to 24,000.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [
+                5529, 5556, 24001, 7594, 5654, 5541, 5529, 5548, 5575, 6540, 5771, 5524,
+            ],
+            first: &[
+                ("units", (5529, Some(2441947718), 779954718)),
+                ("builds", (5540, Some(3054134086), 1699963409)),
+                ("ammo", (5529, Some(643443254), 37956070)),
+                ("deaths", (5654, Some(1327621696), 1034427835)),
+                ("groups", (3826, Some(1911495189), 3828750593)),
+                ("guys", (5529, Some(1281002873), 3538849105)),
+                ("leaders", (5546, Some(1572275571), 2687174005)),
+                ("cities", (5575, Some(940596889), 3573702078)),
+                ("items", (5934, Some(1591810000), 1597577172)),
+                ("goods", (5771, Some(1685755146), 1692964111)),
+                ("world", (5524, Some(1376936934), 1320444682)),
+            ],
+            over: Some(22648),
+        },
+        moved: None,
+    }),
     None,
     None,
     None,
@@ -27113,7 +27143,7 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
 
 /// The eleventh battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (1, 4);
+pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (1, 5);
 
 /// The eleventh battery (item 4998; DECISIONS 171 §5): the tenth's seats,
 /// team and length on rows 1, 21, …, 141, its human placing a building,

@@ -4122,6 +4122,7 @@ eight are pinned and minted (170 §4).
 | 21 | run1975 | 0 | 12 | **whole, 24,001 of 24,001** |
 | 41 | run1976 | 0 (ages 0..1) | 2 (walls, items) | units and guys 4309, 99 states after round 7's research; world 6915 … deaths 7035 |
 | 61 | run1977 | 3 | 10, to the original's end on 5176 | units and guys 3938 (4,021 of 5,177 agree), 328 states after round 6's research |
+| 81 | run1978 | 4 | 1 (walls) | groups 3826, 216 states after round 6's research; world 5524 … items 5934; ours holds `game_over` from 22648 |
 
 ## 21. The launch table whole: every release key of the install (item 5007)
 

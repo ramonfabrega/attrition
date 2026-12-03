@@ -44486,3 +44486,22 @@ guard held it from 03:58 to 04:23 with the disk under 31 GB.
   `rontrace.log`, 458,360,448 bytes, SHA-256 `8728bbc5456cce4031ca08506d59155b43d88293e17cbb1dda95e8a303fb35a5`.
 
 **What it holds**: `diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned`, `SCORES_ELEVENTH[3]`.
+
+## run1978 — parity held out, eleventh battery, row 81: William the Conqueror (tribe 11) added 11, the human building, training and researching, played to 24,000 (2026-12-03, item 5013, `att-4998`)
+
+`docs/RECGAME.md` §20; DECISIONS 171 §5, 172 §3. **What the disk could not answer**: as run1974's. The file:
+`~/ron-golden/recordings/item4998-row081-24000.rcx`, 60,930 bytes, SHA-256
+`98f1f33ae6aa58eea67edf8f3702d6ce1a5db6780b4dd484e2e0fe4dbd2963fa`: the client's idle draft (`client --record
+<draft> --headless --page-of gamelog-run1363-greatlakes-lakota-enlightenment-start.txt --seat 11 --team 0=0 --team
+2=0 --frame 1`, tribe 11 added, the human and the added computer on team 0) re-minted by
+`the_eleventh_s_files_are_minted` with the row's orders (`building_orders` to 23,400), closing on 24,000.
+
+The take: run1974's line with `~/ron-golden/run1978`, fifth of the chain, waited on with `waitrun.sh`.
+- **The run**: pool lane 1, launched 04:34:47 −05:00, exited 05:27:08 (3,142 s), exit 0, `success`, relaunched:
+  none. 24,001 frames, not ended early, map 14. The logged players are the declared row's: tribe 4 (`who` 0, the
+  human), 19 and 11. Disk 37 GB before, 35 GB after.
+- Filed with `filerun.py run1978 heldout11-row081-24000` (linked). In place, `~/ron-golden/run1978/map-14/`:
+  `gamelog_p.txt`, 2,884 bytes, SHA-256 `cd78821b8893d4c14638c1bc8ad4d41dc35e0be49244cd9573659f4059b12f05`;
+  `rontrace.log`, 1,947,403,072 bytes, SHA-256 `4575d30bcb8de1b001dfb2b322cb2831dc9b46e210d60e49f1a3258b41526020`.
+
+**What it holds**: `diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned`, `SCORES_ELEVENTH[4]`.
