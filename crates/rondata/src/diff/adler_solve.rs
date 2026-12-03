@@ -527,6 +527,8 @@ pub(in crate::diff) fn walk(
             );
         }
         stream.apply(f as i32, &mut built);
+        #[cfg(test)]
+        crate::diff::harness::debug_builds(&built, f);
         built.tick();
     }
     None
