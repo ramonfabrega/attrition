@@ -4726,3 +4726,46 @@ walk's own copy.
 **Coverage of this section.** The count and the walks' agreement are diff-backed: each of the eighteen tests asserts
 its game against the original's checksums, and the pin reads the report. The classes and the reach column rest on
 the tool's name reading alone.
+
+## 24. Parity held out, twelfth: rows 11 to 151, declared as the eleventh (item 5019)
+
+**The rule** (DECISIONS 172 §2): rows 11, 31, …, 151 of the order `Start:` counts, residue 11, which no battery has
+used (the taken residues are 0, 1, 3, 5, 6, 8, 10, 13, 15, 16 and 18), with the eleventh's seats, team, length and
+human (§20): each file closes on 24,000 (`TWELFTH_FRAMES`), thirty-nine rounds to 23,400, the nineteen kinds twice,
+and each round on `600 r +` 6, 8 and 10 a building placed, a unit queued and a technology researched
+(`building_rule`, `building_orders`), read off each row's built start. Nothing in the rule changes; only the rows.
+
+**Why residue 11.** It pairs with the eleventh's 1 as the second's 10 paired the first's 0, and on its print all
+eight lobbies hold two seats, so every row takes the eleventh's added computer and no added nation is already
+seated on its row. It reaches starting ages the eleventh did not: the eleventh began in ages 0, 3 and 4; the
+twelfth begins in 0, 2, 5, 7 and 8 (Medieval, Industrial, Information and all-tech starts), so its human's panel
+offers buildings, units and technologies no earlier battery's human was given.
+
+**The seats.** The eleventh's, which are the tenth's: tribes 20, 21, 22, 23, 11, 17, 17 and 0; on rows 11, 51, 91
+and 131 the human and the added computer are team 0, and on rows 31, 71, 111 and 151 the two computers are team 1.
+
+| row | first capture | `MAP_STYLE` | `DIFFICULTY` | ages | unit `0` | crew | builds | trains | researches |
+|---|---|---|---|---|---|---|---|---|---|
+| 11 | run1025 | 14 | 0 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+| 31 | run1154 | 7 | 3 | 5..5 | Commando, TI 73 | 12 | 39 | 39 | 28 |
+| 51 | run1255 | 18 | 5 | 0..1 | Scout, TI 69 | 12 | 39 | 39 | 29 |
+| 71 | run1330 | 14 | 5 | 2..2 | Explorer, TI 71 (slot 1's Korean, TI 72) | 12 | 39 | 39 | 28 |
+| 91 | run1392 | 14 | 4 | 2..2 | Explorer, TI 71 | 12 | 39 | 39 | 28 |
+| 111 | run1488 | 14 | 3 | 7..7 | Elite Special Forces, TI 77 (slot 1's Spanish, TI 78) | 12 | 39 | 39 | 32 |
+| 131 | run675 | 7 | 5 | 8..7 | Elite Special Forces, TI 77 | 12 | 39 | 39 | 4 |
+| 151 | run979 | 14 | 2 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+
+The crew are Citizens (TI 50); the camp is `0/2001` (building type 4) on every row. Every row places on all
+thirty-nine rounds and trains on all thirty-nine (the Market's `0/2006`, Caravan TI 59 and Merchant TI 61 round
+about; unlike the eleventh's row 1, row 11's start holds a Market). The research is the Library's, `0/2005`; a start
+held to its age runs out at 28 (31, 71, 91), row 51 (ages 0..1) at 29, row 111 at 32, and row 131, which starts
+with every age's research, at 4.
+
+**The declaration is item 5019's first commit**: `HELD_OUT_TWELFTH_ROWS`, `HELD_OUT_TWELFTH_SEATS`,
+`HELD_OUT_TWELFTH` and `HELD_OUT_TWELFTH_HUMANS`, held by
+`the_twelfth_held_out_eight_are_the_rows_the_rule_names_seated_and_building` (`RON_HELD_OUT_PRINT=12` prints both
+tables); the orders by `the_twelfth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round`, the
+eleventh's body. The battery `TWELFTH` is `run1994 + k`, off `SPENT`, on `BATTERIES`, with its seam walk
+(`held_seams.rs`) and an empty `FALLBACK` row; `tools/repin_held.py` takes residue 11 (`SCORES_TWELFTH`). No
+`item5019-*` file existed before it. Its rows are taken sums alone, one game at a time, each waited on, and all eight
+pinned as found before a leaf is built off one (DECISIONS 170 §4).
