@@ -385,9 +385,9 @@ impl Sim {
         a.units = keep;
     }
 
-    /// `Army::normalize` (§3.3): drop the dead, recount, and the standard
-    /// line — captains less casters, supply wagons, decoys and AA guns.
-    pub fn army_normalize(&mut self, who: Player, slot: usize) {
+    /// `Army::normalize` (§3.3; `prune` false keeps the list, item 5026): drop the dead, recount,
+    /// and the standard line — captains less casters, supply wagons, decoys and AA guns.
+    pub(crate) fn army_normalize_as(&mut self, who: Player, slot: usize, prune: bool) {
         let w = who as usize;
         // `Group::normalize` on the group first (§3.3): the dead, and a
         // member whose `+0x80` no longer names the group (`docs/GROUPS.md`
@@ -435,7 +435,9 @@ impl Sim {
                 aa += 1;
             }
         }
-        self.army_keep_units(w, slot, units);
+        if prune {
+            self.army_keep_units(w, slot, units.clone());
+        }
         // `Group::normalize`'s tail (`00711540`, after `find_role`):
         // `speed = new_speed = UnitData::speed(find_leader)`, or 0 — the
         // cap goes back to the leader's own speed on every army normalize,
@@ -446,7 +448,7 @@ impl Sim {
         self.seat_normalize_tail(crate::groups::group::Seat::Army(who, slot));
         let a = &mut self.ai.armies[w].list[slot];
         a.role = 0;
-        a.num_units = a.units.len() as i32;
+        a.num_units = units.len() as i32;
         a.num_captains = captains;
         a.num_decoys = decoys;
         a.num_standard = captains - casters - supply - decoys - aa;

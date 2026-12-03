@@ -545,13 +545,16 @@ pub const MAPGEN: Mapgen = Mapgen {
 // Item 4941: `largest` 3,738 -> 3,739 (+1), a named rise: `get_cost`'s British anti-air building arm
 // needs its `british_aa_building` in `cities/city.rs`' `building_price` literal; its body is
 // `economy/pricing.rs`' `british_aa_building_discount`.
+// Item 5026: `largest` 3,739 -> 3,741 (+2), a named rise, the file now `ai/army.rs`:
+// `Army::normalize`'s `prune` arm (the recount after `push_group`'s `Group::kill` keeps the list
+// whole); its `army_normalize` wrapper moved to `groups/group/pool.rs` beside that recount.
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 11),
     ("test-tails", 0),
     ("sweep-lines", 17_310),
     ("names", 15),
     ("fields", 22),
-    ("largest", 3_739),
+    ("largest", 3_741),
 ];
 
 /// **The queue's line as the seventy-fourth pass wrote it, before

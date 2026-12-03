@@ -44704,3 +44704,26 @@ background. `df -g ~` read 96 GB free before it and 91 after.
 
 **What it holds**: why row 41's Bark took `2/162` on 6910. The rule is built (item 5024, `Sim::compare_target`'s
 gate); no test reads the packet; named in `checksum_lines::packets::NOT_HELD`.
+
+## run2004 — parity held out, eleventh battery, row 41's file to 10,543 with groups' and units' ranges (2026-12-03, item 5026, `att-5026`)
+
+`docs/RECGAME.md` §20.4, "The next word, 10293". **What the disk could not answer**: run1976 holds sums only, and
+run1989's ranges stop at 7,160 and keep units and guys, not groups. The solve on 10293 (`adler_solve.py … groups
+10293`) fits no record: ours' own step on the tick moves four members out of record 129 and three into 128. The take:
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2004
+--recording ~/ron-golden/recordings/item4998-row041-24000.rcx --end-frame 10543 --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0x21 --timeout 3600
+--stall-seconds 120` (units and groups, 250 past the word), waited on with `waitrun.sh` in the background.
+- **The disk**: 98 GB free before, 90 after the take.
+- **The run**: pool lane 2, launched 15:35:29 −05:00, exited 15:48:09 (760 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 10543, seed 12345, map 18. The recording is run1976's (`4d4f83a1…`).
+- **The record**: `~/ron-golden/run2004/map-18/rontrace.ranges`, 4,156,067,408 bytes in 4 pieces, SHA-256
+  `6c09b72bee745fe47b01c2e8ab6df84f55652377d4a6a9117e48fcbb32448f42` (0.61 GiB on disk after filing);
+  `rontrace.log`, 828,787,808 bytes, SHA-256 `2bd69e9e5cfcc07ef4295c04ceb92bae2bc2d5f796dd06bea07a0b805e6d9170`.
+- **Printed** (`print_ranges … run2004/map-18 10291 10294`, on the base): units whole; on 10293 and 10294 one record,
+  groups 129 (who=2's army 0, slot 1): `num` ours 90, theirs 91, theirs' list still holding the dead `2/260` at index
+  16. Record 128 agrees. On the build, `print_ranges … 10287 10543` reads 0 ranges.
+- Filed with `filerun.py run2004 heldout11-row041-ranges-10543` (linked).
+
+**What it holds**: `docs/RECGAME.md` §20.4's value diff on 10293, and the window the rule was read on. The rule is
+built (item 5026, `Sim::army_recount_after_kill`); the killer walks the file, not the record.

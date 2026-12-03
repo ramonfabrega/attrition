@@ -4364,6 +4364,41 @@ moved.
 and ours' `guard_reach` reads `attack_of` there. Only a guard searching a Dutch merchant or an armed caravan tells
 the two apart, and no capture shows that (parked 5024a).
 
+**The next word, 10293: a push's kill leaves the army's dead listed** (item 5026; run2004, groups' and units' ranges
+to 10,543). The solve on 10293 fits nothing, and its "changed" list is ours' own step: record 128 grows, `num` 1 → 3,
+and record 129 shrinks, 94 → 90. `print_ranges … 10291 10294` reads units whole and record 128 agreeing. One record
+parts, 129 (who=2's army 0, slot 1):
+
+| state | record | field | ours before | theirs (run2004) | ours now |
+|---|---|---|---|---|---|
+| 10293 | 129 | `num` | 90 | 91 | 91 |
+| 10293 | 129 | `list[16]`, and every later index one along | `2/261` | `2/260` (dead) | `2/260` |
+
+**The direction: both sides pushed, and ours pruned once more.** On 10292 who=2's Phalanx squad `2/32`, `2/93`, `2/98`
+(`TY` 83, `TI` 133, land, all three in army 0's group) is struck from the sea, and `target_opportunity` force-pushes
+the squad onto slot 0 (`last_group` 138 → 128). Record 128 is the original's. `2/260`, dead and gone from the objects
+before 10291 on both sides, was still listed in record 129 on 10292 on both sides. `Groups::push_group@0070f9e0`'s
+second walk calls the named group's vslot `+0x10`, `Group::kill@00714110`, for each member. `kill` finds the squad's
+index, shifts the six arrays, writes `stamp` and runs the speed tail. It prunes nothing else. Ours followed the kill
+with `army_normalize` (`Sim::army_recount_after_kill`, this crate's recount since item 350), whose `Group::normalize`
+half also dropped the dead `2/260`.
+
+**The rule.** The recount after a push's kill leaves the list as `kill` left it. The dead, and a member whose `+0x80`
+names another slot, stay listed until the record's own normalize. The counts are taken over the live members the
+group names, as before. Built: `Sim::army_normalize_as(who, slot, prune)`, with `army_recount_after_kill` passing
+`false`. The killer is `row_41_s_army_group_keeps_its_dead_through_a_push_s_kill` (rondata): record 129 on 10293 lists
+91 with the dead `2/260`.
+
+**Moved** (`SCORES_ELEVENTH[2].moved`): row 41's groups 23,988 → 24,001 states. **The row is whole, 12 of 12 lines
+to 24,000**, and the eleventh reads **7 of 8 whole** with item 5020's row 61 (`HELD_OUT_ELEVENTH_LINE` (6, 8) → (7, 8)
+on the merged tree). No other row of the
+eleventh moved. `print_ranges … 10287 10543` on the build reads 0 ranges.
+
+**What is not established.** The stale-pointer half of the prune went with the dead half, on the same reading of
+`kill`; no capture has parted on it. The army's counts after the kill are still this crate's, taken over the live
+members the group names (`docs/GROUPS.md` §3.4). The sea attacker that struck `2/32` is not named here: record 128
+agrees, so both sides pushed the same squad.
+
 ## 20.5 Row 81: the city alarm's building group takes a closing army's slot (items 5018, 5022)
 
 **The parting is a window, not a drift.** Run1978's groups line parts on state 3826 and agrees again from

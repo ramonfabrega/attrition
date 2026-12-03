@@ -276,9 +276,17 @@ who=2's Infantry `2/69` disembarks on 2556 and `disembark_squad` pushes it
 out of army 1's group (pool slot 3, record 131). On 2557 theirs lists
 `2/65`, `2/66` and `2/58` (`num` 3) and still reads `role` 0x150d00, with
 the Infantry's `FOOT | INFANTRY` bits in it; ours had re-roled it 0x050500.
-*Not established*: the recount's other effects on a kill — its prune of
+~~*Not established*: the recount's other effects on a kill — its prune of
 members whose `+0x80` no longer names the group, and the army's counts —
-are this crate's too, and no capture has parted on either.
+are this crate's too, and no capture has parted on either.~~ **The prune
+is gone** (item 5026, `docs/RECGAME.md` §20.4): `kill` prunes nothing but
+the leaving squad, and run2004's record 129 lists row 41's dead `2/260` on
+10293 after a push took a squad out of who=2's army 0. The recount now
+leaves the list whole. The dead half is diff-backed; the stale-pointer
+half is the same reading of `kill` and no capture has parted on it. *Not
+established*: the army's counts, which the recount still takes over the
+live members the group names where the original's stay as they were until
+`Army::normalize`.
 
 **A push of buildings normalizes `last_group`'s slot too** (item 4222):
 `Groups::push_group@0070f9e0` calls `Group::equals_group@00708000` against
