@@ -3923,6 +3923,38 @@ number is handed on, which takes the same arm and is not reached by any capture.
 **The score.** Row 96's units line agrees on 12,917 → 12,992 states. The row's first parting moves 9361 (units) →
 12992 (units, groups); every line now parts at 12,992 or later.
 
+## 19.6.1 Row 96 from 12992: army 0's retarget forms in ours alone (item 5005, first act)
+
+Nothing built. run1972 takes row
+96's file to 13,242 with units' and groups' ranges (`RNG_MASK=0x21`). `print_ranges … 12991 12993` reads 12991
+whole. On 12992, 1,154 unit ranges and four group ranges part, all on group record 64 and its members (who=1's
+army 0 in ours). Group record 65 (army 1) moves the same way on both sides.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 12992 | groups 64 | `form`, `ox`, `oy`, `o_dist`, `order_num`, `form_num` | 0, 19004, 4956, 239, 55, 52 | −1, 21703, 17334, 0, 53, 61 |
+| 12992 | units 7 (`1/7`, type 102) | `orders_x`, `orders_y`; `path.length`; `unit_masks` | 18600, 6552; 22; `0x40000` | 22606, 17760; 0; `0x40002` |
+| 12992 | units 9 (`1/9`, type 139) | `orders_x`, `orders_y`; `orders.count` | 18120, 4008; 1 | 22392, 15864; 12 |
+
+Theirs' group 64 is the state before, unchanged: the solve's `revert fits: [(64, 0)]`. The members keep their
+orders where they stand, and `unit_masks & 2` (`mirror`) stays set.
+
+**Both sides draw the same on 12991.** Theirs (`report.py … draws 12991`) and ours (`trace.phase_marks`) each make
+21 draws in `Army::find_target` under `Army::do_marching`, in one order, seed for seed: nine at `+0x7df`, three at
+`+0x167b`, nine at `+0x7df`. Ours enters `do_marching` off its 256-frame cadence on 12991 for armies 0 and 1, both
+holding no target and status 2. Both find who=1's own building 127 (`1/2000`, (26208, 3168)), with `pos` (26208,
+3936). Army 0 takes `find_muster_spot`'s friend arm (`006f5cc0:103`–`114`): an element is damaged and under
+attack, and a combat unit is found near it. That sets muster (24, 6), `+0x2c` (`hurry`) 1 and returns 1, so
+`do_forming` issues `action_move_to(ATTACK_TO)`. Army 1 (muster (40, 11)) forms on both sides.
+
+**The direction: ours acted.** Theirs makes the same draws and sends army 0's group no order. The listing allows
+four arms that do so with no draw: `find_target` finds nothing (status 8); `find_muster_spot` answers 0 and
+`find_target` closes the army (`006f69b0:1112`–`1117`); `do_forming`'s `is_engaged` (normalize first, then the
+quarter of members attacking within `0xc00` of `+0x38`); or the difficulty-0 arm's `Group` raid. No dump prints an
+army, so the next act is **a packet at `RON_STATE_FRAME=12990`, with `step4.py` on `Army::process` for army 0
+watching `+0x2c`, `+0x30`, `+0x48` and the status**. *Diff-backed*: the parting and the equal draws.
+**Not established**: which of the four arms theirs takes.
+
 ## 19.7 Row 136 from 22561: who=2's Tower in another city
 
 Item 4994; DECISIONS 170 §2, §5, 171 §4. Item 4973 took the row 12001 → 22561: units, builds, guys and world part on

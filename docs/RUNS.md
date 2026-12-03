@@ -44241,6 +44241,33 @@ waited on with `waitrun.sh` in the background. `df -g ~` read 40 GB free before 
 
 **What it holds**: `docs/RECGAME.md` §19.6's value diff on 5344. Built, `print_ranges … 5343 5600` reads 0 ranges.
 
+## run1972 — parity held out, tenth battery, row 96's file to 13,242 with units' and groups' ranges (2026-12-02, item 5005, `att-5005`)
+
+`docs/RECGAME.md` §19.6.1. **What the disk could not answer**: run1954 holds sums only, and the solve on 12992
+(`gates/solve-row96-units12992.txt`, units and groups jointly) fits no one or two bytes. 266 records change, many of
+them resized, so it names no field. The take is run1969's line with `--end-frame 13242` (250 past the word):
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1972
+--recording ~/ron-golden/recordings/item4951-row096-24000.rcx --end-frame 13242 --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0x21 --timeout 3600
+--stall-seconds 120`, waited on with `waitrun.sh` in the background.
+- **The disk**: 39 GB free. The runner's estimate was mask-blind and asked 46 (16 GB raw by 13,242 over a floor of
+  30), and no window that reaches the word asks less. The estimate now reads `RNG_MASK`
+  (`unattended_capture.py`, `RANGES_TENTHS_BY_LINE`): units 0.3 and groups 0.1 GB a thousand frames, measured on
+  run1969 and run1971, and any other line is sized as the whole. That asked 36. Nothing was freed.
+- **The run**: pool lane 1, launched 21:10:56 −05:00, exited 21:40, exit 0, `success`, no page fault, no relaunch,
+  `--end-frame` 13242, seed 12345, map 14. The recording is run1954's.
+- **The record**: `~/ron-golden/run1972/map-14/rontrace.ranges`, 4,066,146,068 bytes (the estimate said 6 GB),
+  SHA-256 `565d73daa87dbf66030e84b209c11b8c1b62c8a1ddb0d8820d42b75e40dc38d4`, 0.64 GiB on disk once filed;
+  `rontrace.log`, 621,725,216 bytes, SHA-256 `bc46a2844519b08aaee1cac69ff81525a3100b374962e48142956ba4a72155b5`.
+  `df -g ~` read 34 GB free after the run and 36 after filing.
+- **Printed** (`print_ranges … run1972/map-14 12991 12993`): 12991 is whole. On 12992, 1,154 unit ranges and four
+  group ranges part, all on group record 64 and the members of who=1's army 0. Theirs' group 64 is unchanged from
+  12991. `report.py … draws 12991`: 21 `Army::find_target` draws under `Army::do_marching`, seed for seed the ones
+  ours makes.
+- Filed with `filerun.py run1972 heldout10-row096-ranges-13242`.
+
+**What it holds**: `docs/RECGAME.md` §19.6.1's value diff on 12992. Nothing is built on it yet.
+
 ## run1971 — parity held out, tenth battery, row 96's file to 9,611 with units' ranges (2026-12-02, item 5004, `att-5004`)
 
 `docs/RECGAME.md` §19.6. **What the disk could not answer**: run1954 holds sums only, and the solve on 9361
