@@ -773,6 +773,21 @@ const NODES: &[(i32, i32, Node)] = &[
             py: 42_169_998,
         },
     ),
+    // **Piece 213, the Gun Mahout's howdah** (item 5020, `docs/RECGAME.md`
+    // §20.2): run1385p's packet reads its `(4, 0, 0)` as `(5.76, −0.94,
+    // 62.36)` (`0x40b851eb`, `0xbf70a3d8`), `RData +0x88` 1.0. Item 3713
+    // read the same eleven rows for the musket's bays. Without the row the
+    // eleventh's row 61 parts on 3938: who=2's `2/63` (TI 263) bears on
+    // `0/10` from the unit's point, `des_turret_angles[0]` 142278656
+    // where theirs is 150011904.
+    (
+        213,
+        4,
+        Node {
+            px: 5_760_000,
+            py: -940_000,
+        },
+    ),
 ];
 
 /// `guy_scale` (`0xc06244`, `4.8f`), as the rational it was typed as.
