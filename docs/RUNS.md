@@ -44652,3 +44652,24 @@ The take: the eleventh's line (`--recording <file> --end-frame 24000 --allow-ear
   `gamelog_p.txt`, 2,857 bytes, SHA-256 `01f390bece9501d0920f25f4476b28e00fc9e6d807124e2be946e234b04151e1`; `rontrace.log`, 133,344,928 bytes, SHA-256 `a7fd99fef8a7f6ce76ef897b73ed4532e863dee24adfa87fff1ef242d346cb63`.
 
 **What it holds**: `diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned`, `SCORES_TWELFTH[1]`.
+
+## run1996 — parity held out, twelfth battery, row 51: Emperor Moctezuma (tribe 0) added 22, the human building, training and researching, the original ended it on 8811 (2026-12-03, item 5019, `att-5019`)
+
+`docs/RECGAME.md` §24; DECISIONS 172 §2. **What the disk could not answer**: no take of this lobby with a person
+placing, training and researching through the game; the row was declared before any file (`f0a5c903b`). The file:
+`~/ron-golden/recordings/item5019-row051-24000.rcx`, 61,006 bytes, SHA-256 `10b902d3d0b5f244e678880274236262a02bbd8e6c1160fd842fbf2105677aa0`: the
+client's idle draft (`client --record <draft> --headless --page-of gamelog-run1255-eastindies-aztec-ancient-start.txt --seat 22 --team 0=0 --team 2=0
+--frame 1`, tribe 22 added, the human and the added computer on team 0) re-minted by `the_twelfth_s_files_are_minted` with the row's orders
+(`HELD_OUT_TWELFTH_HUMANS`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the eleventh's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window
+0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run1996`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5019/chain.sh 51`).
+- **The run**: pool lane 1, launched 15:42:17 −05:00, exited 15:52:46 (629 s), exit 0, `success` true, relaunched:
+  none. **8,812 frames, ended early**: the original closed the game on 8811 (the receipt's `ended_early`, `last_frame` 8811), under `--allow-early-end`; why is not read here. Map 18. The logged players are the declared row's: tribes 4, 0, 22
+  (`who` 0 the human). Disk 94 GB before, 90 GB after.
+- Filed with `filerun.py run1996 heldout12-row051-24000` (linked). In place, `~/ron-golden/run1996/map-18/`:
+  `gamelog_p.txt`, 2,872 bytes, SHA-256 `394a93b8435290492ea7560b69791e0ab3ae4671e3160cd1e5c46db1b16dd0c9`; `rontrace.log`, 569,835,872 bytes, SHA-256 `2d4f8206908f8a29550bc6f09445248460039aa1a46b764477ba235dfa35f064`.
+
+**What it holds**: `diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned`, `SCORES_TWELFTH[2]`.
