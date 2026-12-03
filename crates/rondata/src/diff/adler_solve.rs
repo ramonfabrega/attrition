@@ -122,10 +122,7 @@ fn moved_fields(old: &[Range], new: &[Range]) -> Vec<String> {
     // its ordinal among the record's ranges of that name: `encrypt#4`.
     let mut seen: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
     for (o, n) in old.iter().zip(new) {
-        let k = *seen
-            .entry(n.field)
-            .and_modify(|c| *c += 1)
-            .or_insert(0);
+        let k = *seen.entry(n.field).and_modify(|c| *c += 1).or_insert(0);
         if o == n {
             continue;
         }
