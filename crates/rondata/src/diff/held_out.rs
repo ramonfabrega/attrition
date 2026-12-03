@@ -2856,6 +2856,49 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 96's Bomber breaks a tie by `find_builds`' circle** (item
+    /// 5003, `docs/RECGAME.md` §19.6): on the tick to 6244 who=1's
+    /// Bomber `1/109` (TI 304), on air patrol, scores who=2's buildings
+    /// uid 214 at (24960, 6528) and uid 215 at (26688, 5952) both 18, and
+    /// the original (run1970) strafes uid 215, the nearer, which its
+    /// circle walk reaches first. Building order kept uid 214.
+    #[test]
+    fn row_96_s_bomber_breaks_a_tie_by_the_circle_walk() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&TENTH, 4) else {
+            eprintln!("skipping: row 96's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 96's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 6244 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let u = built.sim.unit_by_o(1, 109).expect("1/109 stands on 6244");
+        assert_eq!(built.sim.units[u].type_index, 304, "1/109 is the Bomber");
+        let Some(sim::orders::Body::Strafe(s)) = built.sim.units[u].orders.front().map(|o| o.body)
+        else {
+            panic!(
+                "1/109 holds a strafe on 6244, theirs': {:?}",
+                built.sim.units[u].orders.front()
+            );
+        };
+        let Some(sim::combat::Obj::Building(b)) = s.target else {
+            panic!("1/109's strafe names a building: {:?}", s.target);
+        };
+        let bd = &built.sim.buildings[b];
+        assert_eq!(
+            (bd.owner, bd.uid, s.at.map(|p| (p.x, p.y))),
+            (2, 215, Some((26688, 5952))),
+            "1/109's strafe on 6244, theirs' (run1970)"
+        );
+    }
+
     /// The tenth battery's line, from its table alone (item 4951).
     #[test]
     fn the_tenth_held_out_line_reads_as_pinned() {
