@@ -648,10 +648,13 @@ class RunnerTest(unittest.TestCase):
         self.assertIsNone(runner.ranges_mask(['RON_RANGES']))
         self.assertEqual(runner.ranges_peak_gb(13242,0x21),6)
         self.assertEqual(runner.ranges_peak_gb(9611,0x01),3)
-        self.assertEqual(runner.ranges_peak_gb(13242,0x41),runner.ranges_peak_gb(13242))
+        self.assertEqual(runner.ranges_peak_gb(13242,0x81),runner.ranges_peak_gb(13242))
         self.assertEqual(runner.ranges_peak_gb(13242,0xfff),runner.ranges_peak_gb(13242))
         self.assertIsNone(runner.refused_ranges_disk(['RON_RANGES','RNG_MASK=0x21'],13242,39))
-        self.assertIsNotNone(runner.refused_ranges_disk(['RON_RANGES','RNG_MASK=0x61'],13242,39))
+        self.assertIsNotNone(runner.refused_ranges_disk(['RON_RANGES','RNG_MASK=0xa1'],13242,39))
+        # Item 5017: run1970 (units and guys) wrote 1.89 GB to 6,494; guys 1.
+        self.assertEqual(runner.ranges_peak_gb(6494,0x41),3)
+        self.assertIsNone(runner.refused_ranges_disk(['RON_RANGES','RNG_MASK=0x41'],4559,32))
 
     def test_a_take_that_exits_with_no_gamelog_is_retaken_once(self):
         # Parked 1987: run801's first take died on a Wine page fault before

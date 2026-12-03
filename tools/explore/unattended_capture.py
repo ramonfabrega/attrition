@@ -587,8 +587,10 @@ RANGES_TENTHS_GB_PER_1000_FRAMES = 12  # 1.2 GB a thousand frames
 # The lines whose own rate is measured, by `RNG_MASK` bit (item 5005): a
 # units-and-groups take, run1969, 1.40 GB to 5,600; units alone, run1971,
 # 2.40 GB to 9,611 (12 GB was asked, Loop line of item 5004). Units 3
-# tenths, groups 1. A mask with any other line is sized as the whole.
-RANGES_TENTHS_BY_LINE = {0: 3, 5: 1}
+# tenths, groups 1. Guys 1 (item 5017): run1970, units and guys, 1.89 GB
+# to 6,494, under 3 tenths for the two. A mask with any other line is sized
+# as the whole.
+RANGES_TENTHS_BY_LINE = {0: 3, 5: 1, 6: 1}
 # What a ranges take with no `--end-frame` is sized as: the longest game on disk.
 RANGES_FRAMES_UNBOUNDED = 21044
 # `tools/disk.py`'s `LOW_GB`: under it a gate's own run can fill the disk.
