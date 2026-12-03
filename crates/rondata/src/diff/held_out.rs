@@ -27340,25 +27340,30 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // city alarm's building group `[2/2033]` (stamp 3825), not army 2/0's
         // emptied record; groups 5,541 -> 5,582, first 3826 -> 5573; the row's
         // first parting is world 5524 (`docs/RECGAME.md` §20.5).
+        // Item 5025: the Lakota capture of `2/2024` closes Farms `2/2044` and
+        // `2/2045` with reason 0, so their cells read `CLOSED` and unmasked
+        // on 5524; world 5,524 -> 6,011, first 5524 -> 6011; every line moves,
+        // the row's first parting units, groups and guys 6007; ours' end
+        // 22648 -> 12058.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                5529, 5556, 24001, 7594, 5654, 5582, 5529, 5548, 5575, 6540, 5771, 5524,
+                6007, 6044, 24001, 8909, 6377, 6007, 6007, 6020, 6299, 7761, 6522, 6011,
             ],
             first: &[
-                ("units", (5529, Some(2441947718), 779954718)),
-                ("builds", (5540, Some(3054134086), 1699963409)),
-                ("ammo", (5529, Some(643443254), 37956070)),
-                ("deaths", (5654, Some(1327621696), 1034427835)),
-                ("groups", (5573, Some(701661053), 3475472245)),
-                ("guys", (5529, Some(1281002873), 3538849105)),
-                ("leaders", (5546, Some(1572275571), 2687174005)),
-                ("cities", (5575, Some(940596889), 3573702078)),
-                ("items", (5934, Some(1591810000), 1597577172)),
-                ("goods", (5771, Some(1685755146), 1692964111)),
-                ("world", (5524, Some(1376936934), 1320444682)),
+                ("units", (6007, Some(168562114), 17897961)),
+                ("builds", (6044, Some(3335623917), 3516502777)),
+                ("ammo", (6008, Some(176495104), 4144634071)),
+                ("deaths", (6023, Some(1437852593), 3987021930)),
+                ("groups", (6007, Some(992465216), 3820933441)),
+                ("guys", (6007, Some(1389822750), 3055943894)),
+                ("leaders", (6012, Some(1943149525), 827464659)),
+                ("cities", (6181, Some(186016812), 4065289256)),
+                ("items", (7703, Some(2067076054), 2044007378)),
+                ("goods", (6297, Some(2013041954), 1952486688)),
+                ("world", (6011, Some(276266985), 796098369)),
             ],
-            over: Some(22648),
+            over: Some(12058),
         }),
     }),
     // run1979

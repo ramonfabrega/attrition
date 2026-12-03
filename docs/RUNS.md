@@ -44633,6 +44633,29 @@ records changed against the state before. The take:
 
 **What it holds**: `docs/RECGAME.md` §20.4's value diff on 6910. Nothing is built on it yet.
 
+## run2002 — parity held out, eleventh battery, row 81's file to 5,774 with units', guys' and world's ranges (2026-12-03, item 5025, `att-5025`)
+
+`docs/RECGAME.md` §20.5, "The world on 5524". **What the disk could not answer**: run1978 holds sums only, and the
+solve on 5524 (`adler_solve.py … world 5524`) fits no one byte; its 27 two-byte fits are the near-free kind of a
+347,865-byte line, with 224 cell records changed against the state before. The take:
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2002
+--recording ~/ron-golden/recordings/item4998-row081-24000.rcx --end-frame 5774 --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0x841 --timeout 3600
+--stall-seconds 120` (units, guys and world, 250 past the word), waited on with `waitrun.sh` in the background.
+- **The disk**: 102 GB free before, 96 after filing.
+- **The run**: pool lane 1, launched 14:44:45 −05:00, exited 14:52:48 (483 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 5774, seed 12345, map 14. The recording is run1978's (`98f1f33a…`).
+- **The record**: `~/ron-golden/run2002/map-14/rontrace.ranges`, 4,661,991,560 bytes, SHA-256
+  `7bd6e8fb0ca0da36dadd9128d19f7dae1ae08a08e4959b3206bf436ad5619411` (5 pieces, 0.51 GiB on disk after filing);
+  `rontrace.log`, 397,355,168 bytes, SHA-256 `ea190b862615b328a26882329c141444f5f50184ac16cd18bc35e3924f076e10`.
+- **Printed** (`print_ranges … run2002/map-14 5523 5525`): 5523 whole; on 5524 three world ranges: cells 1936 and
+  1937, (16,32) and (17,32), `flags` ours `0x4000` (`BUILDING`), theirs `0x2` (`CLOSED`); and the tile masks under
+  them, ours 3 (a footprint), theirs 0. Units and guys part first on 5529 (who 2's slot 254, a guy's `end_time`).
+- Filed with `filerun.py run2002 heldout11-row081-ranges-5774` (linked).
+
+**What it holds**: `docs/RECGAME.md` §20.5's value diff on 5524, and
+`cities_tests::a_lakota_capture_closes_the_city_s_farm_and_unmasks_it`. Built, `print_ranges … 5523 5774` reads 0
+ranges.
 ## run1992 — parity held out, eleventh battery, row 41's file to 6,915, a packet at logger frame 6909 (2026-12-03, item 5024, `att-5024`)
 
 `docs/RECGAME.md` §20.4, "The rule". **What the disk could not answer**: run1989's ranges print the Bark's choice on

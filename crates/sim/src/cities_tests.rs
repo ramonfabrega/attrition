@@ -4560,6 +4560,60 @@ fn a_capture_remasks_the_swapped_farm_and_takes_the_road_off_its_footprint() {
     }
 }
 
+/// **A Lakota captor's capture closes the city's farm with reason 0**
+/// (item 5025, `docs/RECGAME.md` §20.5; `Cities::capture_city@00733380`'s
+/// close loop at `00734e93`): a Farm or Granary member the head did not
+/// swap, because the captor is Lakota, is closed `(0, -1, 0)`, not as a
+/// transfer, so its footprint is unmasked, its centre's cell loses
+/// [`cell::BUILDING`] and takes [`cell::CLOSED`]. Row 81's 5523: the Lakota
+/// (who 1) take who 2's Village `2/2024`, and theirs' cells (16,32) and
+/// (17,32) under Farms `2/2045` and `2/2044` read `0x2` with mask 0, where a
+/// close(5) left `0x4000` and mask 3.
+#[test]
+fn a_lakota_capture_closes_the_city_s_farm_and_unmasks_it() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (b, _) = city_at(&mut sim, &t, 1, 32, 32);
+    sim.tech[1].epoch[crate::tech::Line::Civic as usize] = 1;
+    let _ = city_at(&mut sim, &t, 1, 8, 8);
+    let farm = sim.init_build(1, t.farm, tile_pos(38, 32), false);
+    finish(&mut sim, farm);
+    assert_eq!(sim.buildings[farm].city, sim.buildings[b].city);
+    let centre = sim.buildings[farm].pos.cell();
+    let corner = sim.tile_corner(t.farm, sim.buildings[farm].pos);
+    assert_ne!(
+        sim.world.cell_data(centre).flags & cell::BUILDING,
+        0,
+        "the standing farm marks its centre"
+    );
+    sim.cities.nation[0].lakota = true;
+    let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+    let bd = &mut sim.buildings[b];
+    bd.damage = bd.hits;
+    bd.sync_health();
+    sim.frame = 1000;
+    let hs: Vec<usize> = (0..3)
+        .map(|i| spawn(&mut sim, 0, hoplite, tile_pos(36, 28 + i)))
+        .collect();
+    assert!(sim.check_capture(b, hs[2]));
+    assert!(!sim.buildings[farm].alive, "the farm closed");
+    assert!(
+        !(0..sim.buildings.len()).any(|n| {
+            let x = &sim.buildings[n];
+            x.alive && x.owner == 0 && x.ty == Some(t.farm)
+        }),
+        "a Lakota captor takes no farm"
+    );
+    let flags = sim.world.cell_data(centre).flags;
+    assert_eq!(flags & cell::BUILDING, 0, "the close unmasked the centre");
+    assert_ne!(flags & cell::CLOSED, 0, "a close but 5 marks the cell");
+    assert_eq!(
+        sim.world.tile_mask(corner) & tile::OBJECT,
+        0,
+        "the footprint is gone"
+    );
+}
+
 /// **A capture's spoils skip Knowledge and reach Oil** (item 4533, the 2017
 /// sample's 5485: the person took who 4's city, base 75, and the original
 /// paid Metal where the crate paid Knowledge). `capture_city@00733380`
