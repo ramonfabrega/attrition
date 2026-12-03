@@ -4257,8 +4257,39 @@ No other battery's row moved. `print_ranges … 4300 4559` on the build reads 0 
 [(22673, 7059)]), ours' old values.
 
 **What is not established.** Only a rare collector that is still turning when its unpack starts tells the two seats
-apart. A fishing boat (`is(FISHERMEN)`) takes the same arm, and no capture shows one doing that. Row 41's next word,
-units on 6910, is not read here.
+apart. A fishing boat (`is(FISHERMEN)`) takes the same arm, and no capture shows one doing that. ~~Row 41's next word,
+units on 6910, is not read here.~~ Read by item 5023, below.
+
+**The next word, 6910: a raiding Bark takes the other Merchant Fleet** (item 5023, first act; run1989, units and
+guys ranges to 7,160). 6908 and 6909 are whole. On 6910 there are three ranges:
+
+| record | field | ours | theirs (run1989) |
+|---|---|---|---|
+| units 36 (who=1's Bark `1/36`, `TY` 273, `TI` 323, sea, `Raid`, army 2) | `order.target` `ox`, `uid` | 92, 281 | 162, 285 |
+| units 92 (who=2's Merchant Fleet `2/92`, `TI` 318, 57/182 hp) | `targeted` | 1 | 0 |
+| units 162 (who=2's Merchant Fleet `2/162`, `TI` 318, 96/182 hp) | `targeted` | 0 | 1 |
+
+**The direction: both sides searched, and each took a different winner.** Only `Object::find_nearby_target`'s exit
+writes `targeted`, and each side bumped its own winner, so the search ran on both. It is the Bark's second search on
+the tick, after its fire-on-the-move search scored only `2/171` (type not named here). Ours' terms (a probe, reverted), from
+(28786, 18976):
+
+| candidate | `attack_dist` + `(targeted+8)·0x30` | `cost·4·attack·100/hits_left` | ×`dmg` 20, +900,000 transport, ×40 Bark | value | score |
+|---|---|---|---|---|---|
+| `2/162` at (27366, 18336) | 1036 + 384 = 1420 | 200·10·100/96 = 2083 | 37,673,200 | 155,333 | 19,416 |
+| `2/92` at (27336, 19512) | 1065 + 384 = 1449 | 200·10·100/57 = 3508 | 38,806,400 | 157,613 | 19,701 |
+
+Both are in the same distance bucket (`dist/0xc0` 7), so the hit-point term decides, and ours takes the more damaged
+ship by 1.5 %. Theirs' 92 scored at most 19,416. That means 92's bucket went to 8 or more (an `attack_dist` of 1,152
+or more), or its value fell to 162's, or a gate refused it: `check_target`'s region head (a different
+`get_tregion` with 92 out of the Bark's range at 1,065), `poor_target`, or `valid_target`. Ours answers none of
+these on either ship: `poor_target` is 0 on both (Bark speed 56, the fleets 22). No dump prints theirs' terms.
+
+**What is not established.** Which term parts. The next instrument is a packet at the decision
+(`RON_STATE_FRAME=6909`, before the Bark's tick), with theirs' own `find_nearby_target@00648da0` entered for `1/36`
+and `check_target@00649e00` and `compare_target` hooked at their returns on `2/92` and `2/162`. Units part next on
+6911 and 6912 on the same three records (the chase that follows the two choices), guys on 6911 (`2/162`'s
+`guy_flags` 16 / 48).
 
 ## 20.5 Row 81: the city alarm's building group takes a closing army's slot (items 5018, 5022)
 
