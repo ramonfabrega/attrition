@@ -4171,6 +4171,31 @@ test red.
 `Search::valid_filter`'s `FILTER_TYPE` arm is taken as the type's `is`, which no unit answers for a building
 ident.
 
+### 20.2 Row 61 on 3938: `1/63`'s guy, read from the sums alone (item 5015)
+
+**The unit, named first** (`RON_DEBUG_UNIT='1/63@3930-3938'` through the solve's walk): `1/63` is a
+Crossbowman, `TY` 122, `TI` 172, land, army 1, idle at (14592, 30146) with no orders and no path, stance Raid, one
+guy. Ours holds it unchanged from 3930 to 3938.
+
+**What the sums say** (`adler_solve.py … run1977 units,guys 3938`). The joint solve places the parting inside
+`1/63`'s guy run, with the same bytes and lengths on both lines. On 3938 each line fits one byte: units range
+6957 and guys range 1849, both record 63's `guy[34]` (`+0x2a`, the third byte of `turret_angles[2]`), 0 → 236.
+Theirs would read `0x00EC0000` there, ours 0.
+
+**That reading is killed.** Nothing in the original changes `turret_angles` alone:
+- `Guy::set_all_pivots@005d8bc0` writes `des_turret_angles`.
+- `Guy::process@005e0230` turns an angle toward its `des` and snaps it there within 15°.
+- A guy's data copy writes both arrays together.
+
+The fit leaves `des` at ours' 0, and the guys line keeps parting with a different Δa each frame: 3939 −272, 3940
+−268, 3945 +260, with no one-byte fit on any of them. The only two-byte fits inside record 63 on 3938 split the
+`type` word or the `variation` word. So theirs changes several bytes of `1/63`'s guy over several frames, a clock or
+a turn by its drift, and the sums cannot name the field.
+
+**What is not established.** The field, its writer and which side acted. The next act is run1984, held for it
+and not taken: run1977's file to 4188 with `RNG_MASK=0x01` (the units line carries each guy run). The disk stood at
+22 to 31 GB against the 32 the take asks, for an hour.
+
 ## 21. The launch table whole: every release key of the install (item 5007)
 
 **No game.** The bays' lister (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`) read 699
