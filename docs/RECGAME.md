@@ -3894,6 +3894,35 @@ first parting moves past 12,991, items to 20,984. The row's first parting moves 
 walk no longer holds `game_over`** (19628 → none). No other battery's row moved under the build. The tenth stays 6
 of 8 whole.
 
+**From 9361: a strafe on a number handed on** (item 5004). run1971 takes row 96's file to 9,611 with units' ranges
+alone (`RNG_MASK=0x01`). `print_ranges … 9359 9362` reads 9360 whole. On 9361 six ranges part, one on each of six of
+who=1's planes (records 3, 4, 88, 103, 136 and 169; `TypeIndex` 293, `TY` 243, air). All six are flying home
+(`returning` 1) on a `STRAFE` whose target is who=2's building number 2015, uid 188. That building has been dead
+since before 9340 on both sides.
+
+| state | record | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 9361 | units 3 (`1/3`), 4, 88, 103, 136, 169 | `order.target` `ox`, `whom` (`uid`) | 2015, 2 (188) | −1, −1 (188) | −1, −1 (188) |
+
+**The direction: theirs acted, on a reused number.** `Unit::work@0060d180:319` compares the action's target `uid`
+(`+0x10`) with the `+0x30` of the object now holding `objects[whom][ox]`. A dead building keeps its uid until
+`Objects::find_free` hands its number to the next one, and on 9360 number 2015 goes to a later building of who=2. On
+the mismatch an action of type `0x10` takes the first arm (`:323`–`:332`): the strafe order's (vslot `+0x88`) `ox`
+and `whom` are written −1, its `uid` stays, `returning` (`+0x3c`) is set to 1, and `work` jumps to `LAB_0060d8d8` and
+**carries on**. Unlike the attack's arm, it does not ask whether the action is the current order, and it does not
+return. `docs/ORDERS.md` §22.5 listed this arm as unbuilt. Ours held a handle to the dead building and printed its
+number. Built: `Sim::work`'s strafe arm (`crates/sim/src/orders/think.rs`) asks `object_holding(whom, ox)` and, on
+another uid, clears the target, keeps the uid in `StrafeOrder::cleared_uid` (which the units walk prints), and sets
+`returning`. `print_ranges … 9355 9611` on the build reads **0 ranges**.
+
+The killer: `rondata::diff::held_out::tests::row_96_s_strafe_on_a_reused_number_is_cleared` (`1/3`'s strafe on
+9361 holds no target, `cleared_uid` 188 and `returning`). *Diff-backed* by run1971's ranges. **Not established**:
+the action's vslot `+0x20` test ahead of the uid test, taken as true for every strafe; a strafe on a unit whose
+number is handed on, which takes the same arm and is not reached by any capture.
+
+**The score.** Row 96's units line agrees on 12,917 → 12,992 states. The row's first parting moves 9361 (units) →
+12992 (units, groups); every line now parts at 12,992 or later.
+
 ## 19.7 Row 136 from 22561: who=2's Tower in another city
 
 Item 4994; DECISIONS 170 §2, §5, 171 §4. Item 4973 took the row 12001 → 22561: units, builds, guys and world part on

@@ -6310,9 +6310,11 @@ spends a draw in the capture.
   draw here.
 - `Unit::work@0060d180`'s uid test on an attack (built by item 4662,
   `docs/RECGAME.md` §14.4) marks the object now holding `(whom, ox)`
-  and clears a stale current attack to `(−1, −1, uid)`. Its `STRAFE`
-  arm (`0x10`, vslot `+0x88`), the trade route's after it, and a
-  mandatory order's search on a cleared pair are not built.
+  and clears a stale current attack to `(−1, −1, uid)`. ~~Its `STRAFE`
+  arm (`0x10`, vslot `+0x88`)~~ — built by item 5004 (`docs/RECGAME.md`
+  §19.6: `ox`/`whom` −1, `uid` kept, `returning` set, no return). The
+  trade route's arm after it, and a mandatory order's search on a cleared
+  pair, are not built.
 
 ## 23. A human's fishing boat deploys itself, above `ai off` (item 543, 2026-09-22)
 
