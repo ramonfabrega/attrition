@@ -418,9 +418,11 @@ fn melees() -> Vec<Family> {
 /// rather than a target; a packet on disk with no row is red.
 ///
 /// Item 5011: every packet of a word's, a chapter's and a melee's walk, 106
-/// rows, 66,950 of 66,951 calls agree. The one parted call is run1166's
+/// rows, 66,950 of 66,951 calls agree. The one parted call was run1166's
 /// Oil Platform from `1/2015` (theirs compares (41, 58) at 1334, ours
-/// nothing; `docs/RECGAME.md` §22.2).
+/// nothing; `docs/RECGAME.md` §22.2). Item 5012: run1166 644 → 645 of 645,
+/// the platform's gather arm built (`docs/RECGAME.md` §22.3); all 106 rows
+/// whole.
 const PINNED: &[(&str, usize, usize)] = &[
     ("ch94p", 258, 258),
     ("ch95pkt", 258, 258),
@@ -435,7 +437,7 @@ const PINNED: &[(&str, usize, usize)] = &[
     ("run1161", 258, 258),
     ("run1164", 645, 645),
     ("run1165", 645, 645),
-    ("run1166", 644, 645),
+    ("run1166", 645, 645),
     ("run1169", 516, 516),
     ("run1185", 516, 516),
     ("run1186b", 387, 387),
@@ -532,7 +534,8 @@ const PINNED: &[(&str, usize, usize)] = &[
 
 /// **The count over every packet a whole game holds** (item 5011):
 /// `(calls whose lists agree, calls made)`, [`PINNED`] and run1967's row.
-const TOTAL: (usize, usize) = (67_853, 67_854);
+/// Item 5012: 67,853 → 67,854 of 67,854, run1166's Oil Platform.
+const TOTAL: (usize, usize) = (67_854, 67_854);
 
 /// **Every held packet is pinned, once, and the total is theirs**: the
 /// rows are exactly the word, chapter and melee packets the packet tests
@@ -780,4 +783,37 @@ fn parked_4999a_is_the_stable_placed_first() {
         "ours' Tower after the Stable scores no (11, 34)"
     );
     assert_ne!(&after[..], &list(tower)[..], "the mid-tick list parts");
+}
+
+/// **run1166's Oil Platform, the gather arm** (item 5012, `docs/RECGAME.md`
+/// §22.3): who 1's `produce_building(422, 1/2015, 0)` on the Russian Modern
+/// word's packet (logger frame 3920). Theirs (`candidates.py`, re-run with
+/// the site hook) makes one compare, (41, 58) at 1334 —
+/// `(333 · 2² + 2) · 1`: the cell is more than four from the anchor, oil's
+/// neighbourhood amount is 2 and `econ[OIL] & 8` puts it in `plenty` — and
+/// places the platform at `(422, 31872, 44928)`, that cell padded. Ours
+/// made no compare until the arm read `World::gather_at`.
+#[test]
+fn run1166_s_oil_platform_is_scored_by_its_oil() {
+    let walk = Walk::Built {
+        name: crate::diff::russian_modern_pair::RUSSIAN_MODERN.name,
+        long: crate::diff::russian_modern_pair::RUSSIAN_MODERN.long,
+        staged: None,
+    };
+    let Some(built) = walk.to(3920) else {
+        eprintln!("skipping: no install or captures");
+        return;
+    };
+    let call = Call {
+        who: 1,
+        t: 422,
+        near: 2015,
+        escrow: 0,
+    };
+    let got = ours_placed(&built.sim, call).expect("the call is ours to make");
+    assert_eq!(
+        got,
+        (vec![(41, 58, 1334)], Some((422, 31872, 44928))),
+        "who 1's Oil Platform from 1/2015: the compares and the site"
+    );
 }

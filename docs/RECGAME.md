@@ -4262,5 +4262,62 @@ comparison has failed once on purpose (above).
   run that reads `fs:` faults or reads zeros there. Only `candidates.py` is fixed.
 - The site of every other call: only the 59 calls re-run after the site hook carry a `site` line. Every other call
   is held by its list alone, which fixes its site except where the arm's slide or tail moves it.
-- run1166's platform call: which gate of ours refuses (41, 58).
+- ~~run1166's platform call: which gate of ours refuses (41, 58).~~ The score's gather arm, a stub that found
+  nothing: §22.3.
 
+### 22.3 The Oil Platform's gather arm, and run1166's one compare (item 5012)
+
+**The gate was the score's own arm, not a site test.** `produce_building`'s spiral reaches the scoring of a
+gather-scored type in three arms. `local_60 == 0` adds `0xff − val`. `0x1a2`, the woodcutter, scores by its slot
+count. Every other type takes **the gather arm** at `006e22d4`–`006e23ac`. The well's arm skips the spiral, so the
+gather arm's one type is the Oil Platform (`0x1a6`). Ours carried that arm as a stub that found nothing
+(`found = false`), so every platform cell that passed every site test broke before the compare. run1166's (41, 58)
+was the one cell over all 106 packets that reached it.
+
+**The arm, from the listing.** It calls `World::gather_at@006b07f0` with its fifth argument 0 (the neighbourhood:
+flat goods off the centre, the others summed over the cell and its eight neighbours and doubled; `docs/AI.md` §24.4).
+Then for each good `g` in `0..6` (`edi`, `006e22f3`–`006e2383`):
+
+1. skip if the amount is 0, if the good is flat (`GoodType` vslot `+0x94`, `is_flat`), if
+   `LeaderData::type_avail(g, 1)` is 0, or if `BuildTypeData::get_good` of the type is not `g`;
+2. otherwise the call has **found** (`edx = 1`, `[ebp-0x38]`), and
+   - `econ[g] & 8` (`LeaderData +0x450`): `plenty += amount` (`[ebp-0x7c]`);
+   - else `w1 += Leader::get_need(g) · amount` (`[ebp-0x44]`, from 1; `get_need@006cdc80` is 0, 4, 3, 2 or 1 by the
+     bits 8, 1, 2, 4 in that order);
+   - either way `score *= amount²`.
+
+Nothing found jumps to the step (`006e2394` → `006e25b5`), with no compare. Otherwise
+`score = (score + plenty) · w1` (`006e239d`), and the compare at `006e23e7` follows.
+
+Ours (`crates/sim/src/ai/ai_place.rs`, the `else` of the gather scoring; `get_need`) reads `World::gather_at(cell,
+false)`, `good_is_flat`, `Holdings::available` (every cost path's `type_avail(g, 1)`), `gather_good` and the leader's
+`econ`, in that order. The arithmetic is `i32` wrapping, as `imul` is.
+
+**The value diff.** run1166, logger frame 3920, who 1, `produce_building(422, 1/2015, 0)`:
+
+| | compares | site `(t, x, y)` |
+|---|---|---|
+| theirs (`candidates.py`, the call re-run with the site hook) | (41, 58) at 1334 | (422, 31872, 44928) |
+| ours, before | none | none |
+| ours, after | (41, 58) at 1334 | (422, 31872, 44928) |
+
+1334 is `(333 · 2² + 2) · 1`. The cell is more than four from the anchor and has no friends (333). Oil's
+neighbourhood amount is 2. `econ[OIL]` carries the `8` bit, so the amount goes to `plenty` and `w1` stays 1.
+The site is the cell padded for a 2×2: `41 · 0x300 + 2 · 0x60 + 2 · 0x60`, and the same for 58.
+
+**The count: run1166 644 → 645 of 645, the total 67,853 → 67,854 of 67,854** (`candidates::PINNED`,
+`candidates::TOTAL`). Every one of the 106 packets is whole. `run1166_s_oil_platform_is_scored_by_its_oil` holds the
+call's list and site to theirs' values. The mutation that drops the `plenty` term turns it red (the journal).
+
+**No game moves.** The call is the instrument's, made on a clone. Whether any caller passes `t` 422 directly in a
+game is still not read (§22.2): the well's arm converts in place, and it never reaches this arm.
+
+**What a diff backs**: the `plenty` path, on run1166's one call, and the neighbourhood sum of `gather_at` for oil
+on that cell (2).
+
+**What is not established.**
+
+- The `w1` path (`econ[g] & 8` clear, `get_need`) is read from the listing and has no diff. No packet's platform
+  cell reaches it.
+- `type_avail(g, 1)` is ours' `Holdings::available`, as every cost path reads it. A call where the two would part is
+  not known.
