@@ -3415,6 +3415,48 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 41's raiding Bark weighs no Merchant Fleet's hit points**
+    /// (item 5024, `docs/RECGAME.md` §20.4): on 6910 who=1's Bark `1/36`
+    /// (TI 323) searches, and who=2's Merchant Fleets `2/162` (96 hp) and
+    /// `2/92` (57 hp) (TI 318) share a distance bucket. `compare_target`
+    /// gates its hit-point term on the type record's attack (`64e9f9`),
+    /// which is 0 for the Merchant Fleet; only the Dutch object attack is
+    /// 10. The original (run1992's packet at 6909) values both at
+    /// 152,320 and keeps the first scanned, 162: run1989 prints
+    /// `targeted` 1 on 162 and 0 on 92. Ours weighed the hit points and
+    /// took the more damaged 92.
+    #[test]
+    fn row_41_s_bark_weighs_no_merchant_fleet_s_hit_points() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&ELEVENTH, 2) else {
+            eprintln!("skipping: row 41's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 41's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 6910 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let bark = built.sim.unit_by_o(1, 36).expect("1/36 stands on 6910");
+        assert_eq!(built.sim.units[bark].type_index, 323, "1/36 is the Bark");
+        let targeted = |o: i16| {
+            let u = built.sim.unit_by_o(2, o).expect("the fleet stands on 6910");
+            let unit = &built.sim.units[u];
+            assert_eq!(unit.type_index, 318, "2/{o} is a Merchant Fleet");
+            unit.combat.targeted
+        };
+        assert_eq!(
+            (targeted(162), targeted(92)),
+            (1, 0),
+            "`targeted` on 2/162 and 2/92 on 6910, theirs' (run1989)"
+        );
+    }
+
     /// Row 96's six planes on 9361 (item 5004, `docs/RECGAME.md` §19.6):
     /// who=1's `1/3` (TI 293) flies home on a strafe of who=2's dead
     /// building number 2015 (uid 188). On 9360 that number is handed to a
