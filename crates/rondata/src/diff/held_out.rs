@@ -25096,13 +25096,18 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
         // 12,917, guys 6,245 -> 12,993, every line's first past 9,361; the
         // first parting 6244 (units) -> 9361 (units), and ours' walk no
         // longer holds `game_over` (19628 -> none).
+        // Item 5004: `Unit::work`'s uid test clears a strafe whose target's
+        // number was handed on — six of who=1's TI-293 planes flying home on
+        // who=2's dead 2015 (uid 188), `order.target` `ox`/`whom` (2015, 2)
+        // -> (-1, -1) on 9361, theirs' (run1971): units 12,917 -> 12,992;
+        // the first parting 9361 (units) -> 12992 (units, groups).
         moved: Some(Score {
             states: 24001,
             agreed: [
-                12917, 13022, 24001, 13828, 14693, 12992, 12993, 13002, 13072, 20984, 15941, 12993,
+                12992, 13022, 24001, 13828, 14693, 12992, 12993, 13002, 13072, 20984, 15941, 12993,
             ],
             first: &[
-                ("units", (9361, Some(3962346456), 2064303672)),
+                ("units", (12992, Some(398142080), 394519241)),
                 ("builds", (13003, Some(1059978026), 927136554)),
                 ("ammo", (13018, Some(3062183173), 38024524)),
                 ("deaths", (13443, Some(3169324665), 1)),
