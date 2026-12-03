@@ -4125,6 +4125,11 @@ eight are pinned and minted (170 §4).
 | 81 | run1978 | 4 | 1 (walls) | groups 3826, 216 states after round 6's research; world 5524 … items 5934; ours holds `game_over` from 22648 |
 | 101 | run1979 | 3 | 9 | leaders 15729 (15,729 agree), 119 states after round 26's research; builds and world 18685 |
 | 121 | run1980 | 0 | 12 | **whole, 24,001 of 24,001** |
+| 141 | run1981 | 0 | 12 | **whole, 24,001 of 24,001** |
+
+**Three of eight whole** (`HELD_OUT_ELEVENTH_LINE` (3, 8)), all three first-age starts that run the ages 0..7
+(21, 121, 141); none of the four later-age starts is whole. Row 61's original ends the game on 5176; row 81's
+ours holds `game_over` from 22648 while theirs plays on.
 
 ## 21. The launch table whole: every release key of the install (item 5007)
 
