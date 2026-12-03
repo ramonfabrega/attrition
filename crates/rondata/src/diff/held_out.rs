@@ -3010,6 +3010,8 @@ pub(crate) mod tests {
         building_orders_are_the_tenth_s_and_three_a_round(
             &HELD_OUT_ELEVENTH_ROWS,
             &HELD_OUT_ELEVENTH_HUMANS,
+            ELEVENTH_ROUND_LAST,
+            ELEVENTH_FRAMES,
         );
     }
 
@@ -3020,18 +3022,25 @@ pub(crate) mod tests {
         building_orders_are_the_tenth_s_and_three_a_round(
             &HELD_OUT_TWELFTH_ROWS,
             &HELD_OUT_TWELFTH_HUMANS,
+            TWELFTH_ROUND_LAST,
+            TWELFTH_FRAMES,
         );
     }
 
     /// The body of the eleventh's and twelfth's orders tests (items 4998,
     /// 5019): the tenth's packages carried in order, and beside them only
     /// each round's place, train and research, every file minted.
-    fn building_orders_are_the_tenth_s_and_three_a_round(rows: &[usize; 8], humans: &[Builds; 8]) {
+    fn building_orders_are_the_tenth_s_and_three_a_round(
+        rows: &[usize; 8],
+        humans: &[Builds; 8],
+        round_last: i32,
+        frames: i32,
+    ) {
         use crate::commands::Command;
         for (k, h) in humans.iter().enumerate() {
             let row = rows[k];
-            let tenth = kinded_orders(&h.kinded, ELEVENTH_ROUND_LAST);
-            let orders = building_orders(h, ELEVENTH_ROUND_LAST);
+            let tenth = kinded_orders(&h.kinded, round_last);
+            let orders = building_orders(h, round_last);
             let carried: Vec<_> = orders
                 .iter()
                 .filter(|o| tenth.contains(o))
@@ -3087,7 +3096,7 @@ pub(crate) mod tests {
             crate::recgame::minted_packages(
                 crate::commands::Command::Pause { state: 0 },
                 &orders,
-                ELEVENTH_FRAMES,
+                frames,
             )
             .expect("the eleventh mints");
         }
