@@ -3431,12 +3431,6 @@ mod tests {
                 .map_or(0, |m| m.len() as i32);
             for (&anim, rows) in slots {
                 for &(t, node, ..) in rows {
-                    let resolved = sim::data::pivot::release_node(piece, anim, t, node).is_some()
-                        || sim::data::launch::bay(piece, anim, t, node).is_some()
-                        || sim::data::launch::node(piece, anim, t).is_some();
-                    if resolved {
-                        continue;
-                    }
                     let arm = if !plays(anim) {
                         "slotless"
                     } else if (i32::from(node) & 3) < pivots {
@@ -3444,7 +3438,28 @@ mod tests {
                     } else {
                         "bay"
                     };
-                    if ours && arm != "slotless" {
+                    // A pivot-arm key is held by a `pivot::RELEASES` row
+                    // alone: a bay row there would leave the turret out
+                    // (item 5007).
+                    let pivot = sim::data::pivot::release_node(piece, anim, t, node).is_some();
+                    let resolved = if arm == "pivot" {
+                        pivot
+                    } else {
+                        pivot
+                            || sim::data::launch::bay(piece, anim, t, node).is_some()
+                            || sim::data::launch::node(piece, anim, t).is_some()
+                    };
+                    if resolved {
+                        continue;
+                    }
+                    if arm != "slotless" {
+                        if std::env::var_os("RON_LISTER_KEYS").is_some() {
+                            eprintln!(
+                                "KEY {} {arm} {piece} {node} {anim} {t} {}",
+                                if ours { "family" } else { "none" },
+                                graphs[b as usize]
+                            );
+                        }
                         missing.push(format!(
                             "{piece} ({}) {arm} {anim}/{t}/{node}",
                             graphs[b as usize]

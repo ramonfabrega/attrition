@@ -9703,6 +9703,1035 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
             dz: 135,
         },
     ),
+    // type 58 SPY DEFAULT (item 5007): no held row reproduces it.
+    (
+        8,
+        crate::units::anim::ATTACK2,
+        22,
+        Bay {
+            right: 273,
+            fwd: 174_316,
+            dz: 132,
+        },
+    ),
+    // type 73 COMMANDO DEFAULT (item 5007): no held row reproduces it.
+    (
+        23,
+        crate::units::anim::ATTACK2,
+        20,
+        Bay {
+            right: 37_370,
+            fwd: 77_945,
+            dz: 192,
+        },
+    ),
+    // type 75 SPECIALFORCES DEFAULT (item 5007): no held row reproduces it.
+    (
+        25,
+        crate::units::anim::ATTACK2,
+        20,
+        Bay {
+            right: 36_510,
+            fwd: 62_738,
+            dz: 160,
+        },
+    ),
+    // type 79 IRQSCOUT DEFAULT (item 5007): no held row reproduces it.
+    (
+        29,
+        crate::units::anim::ATTACK2,
+        23,
+        Bay {
+            right: 7_371,
+            fwd: 77_021,
+            dz: 156,
+        },
+    ),
+    // type 80 IRQEXPLORER DEFAULT (item 5007): no held row reproduces it.
+    (
+        30,
+        crate::units::anim::ATTACK2,
+        23,
+        Bay {
+            right: 7_618,
+            fwd: 75_842,
+            dz: 156,
+        },
+    ),
+    // type 81 IRQCOMMANDO DEFAULT (item 5007): no held row reproduces it.
+    (
+        31,
+        crate::units::anim::ATTACK2,
+        20,
+        Bay {
+            right: 34_867,
+            fwd: 105_801,
+            dz: 168,
+        },
+    ),
+    // type 90 EAGLEBALSLINGERS DEFAULT (item 5007): no held row reproduces it.
+    (
+        40,
+        crate::units::anim::ATTACK1,
+        16,
+        Bay {
+            right: 15_194,
+            fwd: 98_170,
+            dz: 149,
+        },
+    ),
+    (
+        40,
+        crate::units::anim::ATTACK2,
+        16,
+        Bay {
+            right: 12_722,
+            fwd: 99_213,
+            dz: 149,
+        },
+    ),
+    (
+        40,
+        crate::units::anim::ATTACK3,
+        21,
+        Bay {
+            right: 13_043,
+            fwd: 103_512,
+            dz: 143,
+        },
+    ),
+    // type 112 JANISSARY DEFAULT (item 5007): no held row reproduces it.
+    (
+        62,
+        crate::units::anim::ATTACK1,
+        6,
+        Bay {
+            right: 9_218,
+            fwd: 139_661,
+            dz: 178,
+        },
+    ),
+    (
+        62,
+        crate::units::anim::ATTACK2,
+        25,
+        Bay {
+            right: 23_747,
+            fwd: 132_701,
+            dz: 150,
+        },
+    ),
+    (
+        62,
+        crate::units::anim::ATTACK3,
+        23,
+        Bay {
+            right: 10_598,
+            fwd: 128_996,
+            dz: 156,
+        },
+    ),
+    // type 145 DRAGON DEFAULT (item 5007): no held row reproduces it.
+    (
+        95,
+        crate::units::anim::ATTACK1,
+        12,
+        Bay {
+            right: 31_558,
+            fwd: 103_296,
+            dz: 72,
+        },
+    ),
+    (
+        95,
+        crate::units::anim::ATTACK2,
+        22,
+        Bay {
+            right: 25_993,
+            fwd: 92_419,
+            dz: 75,
+        },
+    ),
+    (
+        95,
+        crate::units::anim::ATTACK3,
+        15,
+        Bay {
+            right: 31_106,
+            fwd: 103_460,
+            dz: 71,
+        },
+    ),
+    // type 201 CONQUISTADOR DEFAULT (item 5007): no held row reproduces it.
+    (
+        151,
+        crate::units::anim::ATTACKWALK,
+        12,
+        Bay {
+            right: 63_459,
+            fwd: 134_983,
+            dz: 57,
+        },
+    ),
+    (
+        151,
+        crate::units::anim::ATTACK1,
+        12,
+        Bay {
+            right: 14_800,
+            fwd: 143_298,
+            dz: 76,
+        },
+    ),
+    (
+        151,
+        crate::units::anim::ATTACK2,
+        13,
+        Bay {
+            right: 41_375,
+            fwd: 87_876,
+            dz: 97,
+        },
+    ),
+    (
+        151,
+        crate::units::anim::ATTACK3,
+        18,
+        Bay {
+            right: 23_833,
+            fwd: 140_963,
+            dz: 60,
+        },
+    ),
+    // type 221 ARMOREDCAVALRYCTWE DEFAULT (item 5007): no held row reproduces it.
+    (
+        171,
+        crate::units::anim::ATTACKWALK,
+        4,
+        Bay {
+            right: 269,
+            fwd: 157_698,
+            dz: 2,
+        },
+    ),
+    (
+        171,
+        crate::units::anim::ATTACKWALK,
+        19,
+        Bay {
+            right: 350,
+            fwd: 157_498,
+            dz: 2,
+        },
+    ),
+    (
+        171,
+        crate::units::anim::ATTACK1,
+        4,
+        Bay {
+            right: 306,
+            fwd: 157_683,
+            dz: 2,
+        },
+    ),
+    (
+        171,
+        crate::units::anim::ATTACK1,
+        19,
+        Bay {
+            right: 304,
+            fwd: 157_500,
+            dz: 2,
+        },
+    ),
+    (
+        171,
+        crate::units::anim::ATTACK2,
+        4,
+        Bay {
+            right: -30_253,
+            fwd: 154_746,
+            dz: 2,
+        },
+    ),
+    (
+        171,
+        crate::units::anim::ATTACK2,
+        19,
+        Bay {
+            right: -62_322,
+            fwd: 144_654,
+            dz: 2,
+        },
+    ),
+    (
+        171,
+        crate::units::anim::ATTACK3,
+        4,
+        Bay {
+            right: 306,
+            fwd: 157_683,
+            dz: 2,
+        },
+    ),
+    (
+        171,
+        crate::units::anim::ATTACK3,
+        19,
+        Bay {
+            right: 304,
+            fwd: 157_500,
+            dz: 2,
+        },
+    ),
+    // type 285 AVENGERCTWE DEFAULT (item 5007): no held row reproduces it.
+    (
+        235,
+        crate::units::anim::ATTACKWALK,
+        4,
+        Bay {
+            right: -65_529,
+            fwd: 60_715,
+            dz: 86,
+        },
+    ),
+    (
+        235,
+        crate::units::anim::ATTACK1,
+        4,
+        Bay {
+            right: -65_529,
+            fwd: 60_715,
+            dz: 86,
+        },
+    ),
+    (
+        235,
+        crate::units::anim::ATTACK2,
+        4,
+        Bay {
+            right: 65_333,
+            fwd: -25_391,
+            dz: 173,
+        },
+    ),
+    (
+        235,
+        crate::units::anim::ATTACK3,
+        4,
+        Bay {
+            right: -65_472,
+            fwd: 54_072,
+            dz: 93,
+        },
+    ),
+    // type 296 MIRAGE DEFAULT (item 5007): no held row reproduces it.
+    (
+        246,
+        crate::units::anim::ATTACK2,
+        4,
+        Bay {
+            right: -192_809,
+            fwd: -199_997,
+            dz: -48,
+        },
+    ),
+    (
+        246,
+        crate::units::anim::ATTACK2,
+        9,
+        Bay {
+            right: 192_777,
+            fwd: -199_998,
+            dz: -48,
+        },
+    ),
+    // type 312 HIND DEFAULT (item 5007): no held row reproduces it.
+    (
+        262,
+        crate::units::anim::ATTACK2,
+        1,
+        Bay {
+            right: -136_628,
+            fwd: -23_771,
+            dz: 64,
+        },
+    ),
+    (
+        262,
+        crate::units::anim::ATTACK2,
+        7,
+        Bay {
+            right: 140_649,
+            fwd: -37_681,
+            dz: 65,
+        },
+    ),
+    // type 333 CLIPPER DEFAULT (item 5007): no held row reproduces it.
+    (
+        283,
+        crate::units::anim::ATTACK1,
+        7,
+        Bay {
+            right: -85_419,
+            fwd: -41_086,
+            dz: 46,
+        },
+    ),
+    (
+        283,
+        crate::units::anim::ATTACK2,
+        7,
+        Bay {
+            right: -83_822,
+            fwd: 152_785,
+            dz: 25,
+        },
+    ),
+    // type 345 SIEGESHIP DEFAULT (item 5007): no held row reproduces it.
+    (
+        295,
+        crate::units::anim::ATTACK2,
+        12,
+        Bay {
+            right: 0,
+            fwd: -44_568,
+            dz: 313,
+        },
+    ),
+    // type 371 FOUCHE DEFAULT (item 5007): no held row reproduces it.
+    (
+        321,
+        crate::units::anim::ATTACK2,
+        22,
+        Bay {
+            right: -4_416,
+            fwd: 184_516,
+            dz: 136,
+        },
+    ),
+    // type 372 SCHWARZENBERG DEFAULT (item 5007): no held row reproduces it.
+    (
+        322,
+        crate::units::anim::ATTACK1,
+        12,
+        Bay {
+            right: 14_537,
+            fwd: 140_470,
+            dz: 74,
+        },
+    ),
+    (
+        322,
+        crate::units::anim::ATTACK2,
+        20,
+        Bay {
+            right: 50_224,
+            fwd: 91_680,
+            dz: 143,
+        },
+    ),
+    (
+        322,
+        crate::units::anim::ATTACK3,
+        18,
+        Bay {
+            right: 23_362,
+            fwd: 138_197,
+            dz: 58,
+        },
+    ),
+    // type 376 DARIUSCHARIOT DEFAULT (item 5007): no held row reproduces it.
+    (
+        326,
+        crate::units::anim::ATTACKWALK,
+        18,
+        Bay {
+            right: -10_800,
+            fwd: 74_101,
+            dz: 148,
+        },
+    ),
+    (
+        326,
+        crate::units::anim::ATTACK1,
+        18,
+        Bay {
+            right: 488,
+            fwd: 74_560,
+            dz: 153,
+        },
+    ),
+    (
+        326,
+        crate::units::anim::ATTACK2,
+        17,
+        Bay {
+            right: -4_951,
+            fwd: 75_714,
+            dz: 140,
+        },
+    ),
+    (
+        326,
+        crate::units::anim::ATTACK3,
+        18,
+        Bay {
+            right: -220,
+            fwd: 74_099,
+            dz: 153,
+        },
+    ),
+    // type 378 JUNKERS DEFAULT (item 5007): no held row reproduces it.
+    (
+        328,
+        crate::units::anim::ATTACK1,
+        1,
+        Bay {
+            right: 47_113,
+            fwd: 139_955,
+            dz: 228,
+        },
+    ),
+    (
+        328,
+        crate::units::anim::ATTACK2,
+        7,
+        Bay {
+            right: 24_992,
+            fwd: 170_885,
+            dz: 187,
+        },
+    ),
+    (
+        328,
+        crate::units::anim::ATTACK3,
+        4,
+        Bay {
+            right: 26_178,
+            fwd: 166_419,
+            dz: 190,
+        },
+    ),
+    // type 384 BANDEIRANTES DEFAULT (item 5007): no held row reproduces it.
+    (
+        334,
+        crate::units::anim::ATTACK1,
+        6,
+        Bay {
+            right: 14_601,
+            fwd: 150_829,
+            dz: 175,
+        },
+    ),
+    (
+        334,
+        crate::units::anim::ATTACK2,
+        25,
+        Bay {
+            right: 38_431,
+            fwd: 131_216,
+            dz: 160,
+        },
+    ),
+    (
+        334,
+        crate::units::anim::ATTACK3,
+        23,
+        Bay {
+            right: 24_651,
+            fwd: 126_209,
+            dz: 167,
+        },
+    ),
+    // type 389 PTBOAT DEFAULT (item 5007): no held row reproduces it.
+    (
+        339,
+        crate::units::anim::ATTACK1,
+        11,
+        Bay {
+            right: -169_853,
+            fwd: 409_950,
+            dz: -61,
+        },
+    ),
+    // type 391 BARBARIANARCHER DEFAULT (item 5007): no held row reproduces it.
+    (
+        341,
+        crate::units::anim::ATTACK1,
+        12,
+        Bay {
+            right: 977,
+            fwd: 80_325,
+            dz: 160,
+        },
+    ),
+    (
+        341,
+        crate::units::anim::ATTACK2,
+        9,
+        Bay {
+            right: 2_905,
+            fwd: 78_959,
+            dz: 160,
+        },
+    ),
+    (
+        341,
+        crate::units::anim::ATTACK3,
+        15,
+        Bay {
+            right: 11_957,
+            fwd: 57_125,
+            dz: 161,
+        },
+    ),
+    // type 392 BARBARIANJAVELINEERS DEFAULT (item 5007): no held row reproduces it.
+    (
+        342,
+        crate::units::anim::ATTACK1,
+        12,
+        Bay {
+            right: 37_189,
+            fwd: 62_271,
+            dz: 165,
+        },
+    ),
+    (
+        342,
+        crate::units::anim::ATTACK2,
+        6,
+        Bay {
+            right: -7_197,
+            fwd: 47_683,
+            dz: 172,
+        },
+    ),
+    (
+        342,
+        crate::units::anim::ATTACK3,
+        27,
+        Bay {
+            right: 16_495,
+            fwd: 30_159,
+            dz: 154,
+        },
+    ),
+    // type 395 ROYALGUARD DEFAULT (item 5007): no held row reproduces it.
+    (
+        345,
+        crate::units::anim::ATTACK1,
+        1,
+        Bay {
+            right: 49_228,
+            fwd: 140_417,
+            dz: 232,
+        },
+    ),
+    (
+        345,
+        crate::units::anim::ATTACK2,
+        7,
+        Bay {
+            right: 26_190,
+            fwd: 173_370,
+            dz: 192,
+        },
+    ),
+    (
+        345,
+        crate::units::anim::ATTACK3,
+        4,
+        Bay {
+            right: 27_188,
+            fwd: 168_801,
+            dz: 194,
+        },
+    ),
+    // type 397 IRONCLAD DEFAULT (item 5007): no held row reproduces it.
+    (
+        347,
+        crate::units::anim::ATTACK1,
+        7,
+        Bay {
+            right: 12_174,
+            fwd: -31_775,
+            dz: 148,
+        },
+    ),
+    (
+        347,
+        crate::units::anim::ATTACK2,
+        7,
+        Bay {
+            right: -24_900,
+            fwd: -31_776,
+            dz: 146,
+        },
+    ),
+    // type 398 TYPHOON DEFAULT (item 5007): no held row reproduces it.
+    (
+        348,
+        crate::units::anim::ATTACK2,
+        1,
+        Bay {
+            right: 61_652,
+            fwd: 408_900,
+            dz: -145,
+        },
+    ),
+    (
+        348,
+        crate::units::anim::ATTACK2,
+        4,
+        Bay {
+            right: -63_934,
+            fwd: 408_899,
+            dz: -145,
+        },
+    ),
+    // type 67 MINUTEMAN ARAB (item 5007): no held row reproduces it.
+    (
+        369,
+        crate::units::anim::ATTACK1,
+        6,
+        Bay {
+            right: 14_357,
+            fwd: 145_211,
+            dz: 185,
+        },
+    ),
+    (
+        369,
+        crate::units::anim::ATTACK2,
+        10,
+        Bay {
+            right: 14_541,
+            fwd: 146_617,
+            dz: 186,
+        },
+    ),
+    (
+        369,
+        crate::units::anim::ATTACK3,
+        12,
+        Bay {
+            right: 14_045,
+            fwd: 146_909,
+            dz: 184,
+        },
+    ),
+    // type 273 MLRS ARAB (item 5007): no held row reproduces it.
+    (
+        575,
+        crate::units::anim::ATTACK2,
+        5,
+        Bay {
+            right: -41_634,
+            fwd: -17_795,
+            dz: 240,
+        },
+    ),
+    (
+        575,
+        crate::units::anim::ATTACK2,
+        8,
+        Bay {
+            right: -41_504,
+            fwd: -11_510,
+            dz: 237,
+        },
+    ),
+    (
+        575,
+        crate::units::anim::ATTACK2,
+        11,
+        Bay {
+            right: -41_500,
+            fwd: -16_055,
+            dz: 240,
+        },
+    ),
+    (
+        575,
+        crate::units::anim::ATTACK2,
+        14,
+        Bay {
+            right: -41_500,
+            fwd: -16_055,
+            dz: 240,
+        },
+    ),
+    (
+        575,
+        crate::units::anim::ATTACK2,
+        17,
+        Bay {
+            right: -41_496,
+            fwd: -13_250,
+            dz: 237,
+        },
+    ),
+    (
+        575,
+        crate::units::anim::ATTACK2,
+        20,
+        Bay {
+            right: -41_504,
+            fwd: -9_173,
+            dz: 232,
+        },
+    ),
+    (
+        575,
+        crate::units::anim::ATTACK2,
+        23,
+        Bay {
+            right: -41_497,
+            fwd: -4_763,
+            dz: 226,
+        },
+    ),
+    (
+        575,
+        crate::units::anim::ATTACK2,
+        26,
+        Bay {
+            right: -41_497,
+            fwd: -4_763,
+            dz: 226,
+        },
+    ),
+    // type 67 MINUTEMAN AMERICAN (item 5007): no held row reproduces it.
+    (
+        721,
+        crate::units::anim::ATTACK1,
+        6,
+        Bay {
+            right: 33_188,
+            fwd: 144_362,
+            dz: 169,
+        },
+    ),
+    (
+        721,
+        crate::units::anim::ATTACK2,
+        25,
+        Bay {
+            right: 26_392,
+            fwd: 127_896,
+            dz: 160,
+        },
+    ),
+    (
+        721,
+        crate::units::anim::ATTACK3,
+        23,
+        Bay {
+            right: 12_086,
+            fwd: 120_762,
+            dz: 167,
+        },
+    ),
+    // type 73 COMMANDO NA (item 5007): no held row reproduces it.
+    (
+        1431,
+        crate::units::anim::ATTACK2,
+        20,
+        Bay {
+            right: 32_919,
+            fwd: 105_733,
+            dz: 174,
+        },
+    ),
+    // type 75 SPECIALFORCES NA (item 5007): no held row reproduces it.
+    (
+        1433,
+        crate::units::anim::ATTACK2,
+        20,
+        Bay {
+            right: 36_593,
+            fwd: 62_839,
+            dz: 160,
+        },
+    ),
+    // type 67 MINUTEMAN ARAB age 2 (item 5007): no held row reproduces it.
+    (
+        4593,
+        crate::units::anim::ATTACK2,
+        9,
+        Bay {
+            right: 9_397,
+            fwd: 101_902,
+            dz: 164,
+        },
+    ),
+    // type 67 MINUTEMAN ASIAN age 2 (item 5007): no held row reproduces it.
+    (
+        5297,
+        crate::units::anim::ATTACK1,
+        4,
+        Bay {
+            right: 38_731,
+            fwd: 73_501,
+            dz: 110,
+        },
+    ),
+    (
+        5297,
+        crate::units::anim::ATTACK2,
+        7,
+        Bay {
+            right: 14_026,
+            fwd: 90_684,
+            dz: 161,
+        },
+    ),
+    (
+        5297,
+        crate::units::anim::ATTACK3,
+        14,
+        Bay {
+            right: 25_948,
+            fwd: 60_327,
+            dz: 118,
+        },
+    ),
+    // type 67 MINUTEMAN DEFAULT gender (item 5007): no held row reproduces it.
+    (
+        6353,
+        crate::units::anim::ATTACK1,
+        6,
+        Bay {
+            right: 21_972,
+            fwd: 143_814,
+            dz: 174,
+        },
+    ),
+    (
+        6353,
+        crate::units::anim::ATTACK2,
+        25,
+        Bay {
+            right: 22_777,
+            fwd: 130_036,
+            dz: 166,
+        },
+    ),
+    (
+        6353,
+        crate::units::anim::ATTACK3,
+        23,
+        Bay {
+            right: 8_854,
+            fwd: 122_074,
+            dz: 172,
+        },
+    ),
+    // type 67 MINUTEMAN AMERICAN gender (item 5007): no held row reproduces it.
+    (
+        7057,
+        crate::units::anim::ATTACK1,
+        6,
+        Bay {
+            right: 27_636,
+            fwd: 148_124,
+            dz: 164,
+        },
+    ),
+    (
+        7057,
+        crate::units::anim::ATTACK2,
+        25,
+        Bay {
+            right: 22_584,
+            fwd: 132_681,
+            dz: 154,
+        },
+    ),
+    (
+        7057,
+        crate::units::anim::ATTACK3,
+        23,
+        Bay {
+            right: 8_938,
+            fwd: 124_757,
+            dz: 160,
+        },
+    ),
+    // type 67 MINUTEMAN INDIA gender (item 5007): no held row reproduces it.
+    (
+        8113,
+        crate::units::anim::ATTACK1,
+        6,
+        Bay {
+            right: 18_845,
+            fwd: 141_870,
+            dz: 162,
+        },
+    ),
+    (
+        8113,
+        crate::units::anim::ATTACK2,
+        25,
+        Bay {
+            right: 20_348,
+            fwd: 130_140,
+            dz: 156,
+        },
+    ),
+    (
+        8113,
+        crate::units::anim::ATTACK3,
+        23,
+        Bay {
+            right: 8_022,
+            fwd: 121_275,
+            dz: 161,
+        },
+    ),
+    // type 67 MINUTEMAN AMERICAN age 2 gender (item 5007): no held row reproduces it.
+    (
+        11281,
+        crate::units::anim::ATTACK2,
+        9,
+        Bay {
+            right: 7_972,
+            fwd: 102_834,
+            dz: 151,
+        },
+    ),
+    // type 67 MINUTEMAN ASIAN age 2 gender (item 5007): no held row reproduces it.
+    (
+        11633,
+        crate::units::anim::ATTACK1,
+        4,
+        Bay {
+            right: 34_897,
+            fwd: 79_150,
+            dz: 113,
+        },
+    ),
+    (
+        11633,
+        crate::units::anim::ATTACK2,
+        7,
+        Bay {
+            right: 7_881,
+            fwd: 93_304,
+            dz: 161,
+        },
+    ),
+    (
+        11633,
+        crate::units::anim::ATTACK3,
+        14,
+        Bay {
+            right: 24_759,
+            fwd: 66_988,
+            dz: 122,
+        },
+    ),
 ];
 
 /// `(piece, animation slot, node)` → bay, for a piece whose every event
@@ -10259,6 +11288,27 @@ const GUNS: &[(i32, i8, i8, Bay)] = &[
             dz: 1,
         },
     ),
+    // type 302 HAWKFB DEFAULT (item 5007): two nodes on one frame.
+    (
+        252,
+        crate::units::anim::ATTACK2,
+        0,
+        Bay {
+            right: -9_172,
+            fwd: 151_364,
+            dz: -5,
+        },
+    ),
+    (
+        252,
+        crate::units::anim::ATTACK2,
+        1,
+        Bay {
+            right: 12_937,
+            fwd: 151_369,
+            dz: -5,
+        },
+    ),
 ];
 
 /// **A piece that releases from another's rows** (item 4651): `(piece,
@@ -10273,89 +11323,156 @@ const GUNS: &[(i32, i8, i8, Bay)] = &[
 /// `GRAPH` shared) agrees there to the unit; a piece here holds no row of
 /// its own (`tests::a_piece_that_reads_another_s_bays_holds_none`).
 const SAME_AS: &[(i32, i32)] = &[
-    (19, 371),    // type 69 SCOUT DEFAULT as type 69 SCOUT ARAB
-    (75, 73),     // type 125 HVYMACHINEGUN DEFAULT as type 123 MACHINEGUN DEFAULT
-    (327, 294),   // type 377 MANOWAR DEFAULT as type 344 MANOWAR DEFAULT
-    (330, 52),    // type 380 INFANTRY DEFAULT as type 102 INFANTRY DEFAULT
-    (331, 52),    // type 381 INFANTRY DEFAULT as type 102 INFANTRY DEFAULT
-    (332, 52),    // type 382 INFANTRY DEFAULT as type 102 INFANTRY DEFAULT
-    (333, 52),    // type 383 INFANTRY DEFAULT as type 102 INFANTRY DEFAULT
-    (336, 49),    // type 386 MUSKETEERS DEFAULT as type 99 MUSKETEERS DEFAULT
-    (338, 251),   // type 388 ADVFIGHTER DEFAULT as type 301 ADVFIGHTER DEFAULT
-    (346, 293),   // type 396 FRIGATE DEFAULT as type 343 FRIGATE DEFAULT
-    (370, 6706),  // type 68 PARTISANS ARAB as type 68 PARTISANS ARAB gender
-    (386, 1090),  // type 84 PELTASTS ARAB as type 84 PELTASTS ASIAN
-    (400, 48),    // type 98 ARQUEBUSIERS ARAB as type 98 ARQUEBUSIERS DEFAULT
-    (401, 753),   // type 99 MUSKETEERS ARAB as type 99 MUSKETEERS AMERICAN
-    (402, 50),    // type 100 RIFLEMEN ARAB as type 100 RIFLEMEN DEFAULT
-    (404, 57),    // type 102 INFANTRY ARAB as type 107 REDGUARD DEFAULT
-    (406, 1462),  // type 104 ASSAULTINFANTRY ARAB as type 104 ASSAULTINFANTRY NA
-    (425, 73),    // type 123 MACHINEGUN ARAB as type 123 MACHINEGUN DEFAULT
-    (427, 73),    // type 125 HVYMACHINEGUN ARAB as type 123 MACHINEGUN DEFAULT
-    (429, 1133),  // type 127 ADVMACHINEGUN ARAB as type 127 ADVMACHINEGUN ASIAN
-    (438, 86),    // type 136 FUSILIER ARAB as type 136 FUSILIER DEFAULT
-    (439, 87),    // type 137 ANTITANKRIFLE ARAB as type 137 ANTITANKRIFLE DEFAULT
-    (474, 122),   // type 172 CROSSBOWMEN ARAB as type 172 CROSSBOWMEN DEFAULT
-    (569, 217),   // type 267 BOMBARD ARAB as type 267 BOMBARD DEFAULT
-    (570, 218),   // type 268 CANNON ARAB as type 268 CANNON DEFAULT
-    (571, 219),   // type 269 ARTILLERY ARAB as type 269 ARTILLERY DEFAULT
-    (584, 232),   // type 282 FLAKGUN ARAB as type 282 FLAKGUN DEFAULT
-    (586, 234),   // type 284 AVENGER ARAB as type 284 AVENGER DEFAULT
-    (682, 57),    // type 380 INFANTRY ARAB as type 107 REDGUARD DEFAULT
-    (683, 57),    // type 381 INFANTRY ARAB as type 107 REDGUARD DEFAULT
-    (684, 57),    // type 382 INFANTRY ARAB as type 107 REDGUARD DEFAULT
-    (685, 57),    // type 383 INFANTRY ARAB as type 107 REDGUARD DEFAULT
-    (688, 753),   // type 386 MUSKETEERS ARAB as type 99 MUSKETEERS AMERICAN
-    (738, 737),   // type 84 PELTASTS AMERICAN as type 83 JAVELINEERS AMERICAN
-    (781, 1133),  // type 127 ADVMACHINEGUN AMERICAN as type 127 ADVMACHINEGUN ASIAN
-    (922, 218),   // type 268 CANNON AMERICAN as type 268 CANNON DEFAULT
-    (1040, 753),  // type 386 MUSKETEERS AMERICAN as type 99 MUSKETEERS AMERICAN
-    (1077, 21),   // type 71 EXPLORER ASIAN as type 71 EXPLORER DEFAULT (item 4878)
-    (1106, 67),   // type 100 RIFLEMEN ASIAN as type 117 MANCHURIFLEMEN DEFAULT
-    (1129, 73),   // type 123 MACHINEGUN ASIAN as type 123 MACHINEGUN DEFAULT
-    (1329, 273),  // type 323 BARK ASIAN as type 323 BARK DEFAULT
-    (1346, 290),  // type 340 TRIREME ASIAN as type 340 TRIREME DEFAULT
-    (1347, 291),  // type 341 GALLEY ASIAN as type 341 GALLEY DEFAULT
-    (1349, 293),  // type 343 FRIGATE ASIAN as type 343 FRIGATE DEFAULT
-    (1350, 294),  // type 344 MANOWAR ASIAN as type 344 MANOWAR DEFAULT
-    (1383, 294),  // type 377 MANOWAR ASIAN as type 344 MANOWAR DEFAULT
-    (1386, 52),   // type 380 INFANTRY ASIAN as type 102 INFANTRY DEFAULT
-    (1387, 52),   // type 381 INFANTRY ASIAN as type 102 INFANTRY DEFAULT
-    (1388, 52),   // type 382 INFANTRY ASIAN as type 102 INFANTRY DEFAULT
-    (1389, 52),   // type 383 INFANTRY ASIAN as type 102 INFANTRY DEFAULT
-    (1392, 49),   // type 386 MUSKETEERS ASIAN as type 99 MUSKETEERS DEFAULT
-    (1402, 293),  // type 396 FRIGATE ASIAN as type 343 FRIGATE DEFAULT
-    (1426, 18),   // type 68 PARTISANS NA as type 68 PARTISANS DEFAULT
-    (1429, 21),   // type 71 EXPLORER NA as type 71 EXPLORER DEFAULT (item 4878)
-    (1460, 52),   // type 102 INFANTRY NA as type 102 INFANTRY DEFAULT
-    (1481, 73),   // type 123 MACHINEGUN NA as type 123 MACHINEGUN DEFAULT
-    (1483, 73),   // type 125 HVYMACHINEGUN NA as type 123 MACHINEGUN DEFAULT
+    (17, 48),      // type 67 MINUTEMAN DEFAULT as type 98 ARQUEBUSIERS DEFAULT (item 5007)
+    (19, 371),     // type 69 SCOUT DEFAULT as type 69 SCOUT ARAB
+    (20, 21),      // type 70 SCOUTKOREAN DEFAULT as type 71 EXPLORER DEFAULT (item 5007)
+    (22, 21),      // type 72 EXPLORERKOREAN DEFAULT as type 71 EXPLORER DEFAULT (item 5007)
+    (24, 23),      // type 74 COMMANDOSPANISH DEFAULT as type 73 COMMANDO DEFAULT (item 5007)
+    (26, 25), // type 76 SPECIALFORCESSPANISH DEFAULT as type 75 SPECIALFORCES DEFAULT (item 5007)
+    (27, 25), // type 77 ELITESPECIAL DEFAULT as type 75 SPECIALFORCES DEFAULT (item 5007)
+    (28, 25), // type 78 ELITESPECIALSPANISH DEFAULT as type 75 SPECIALFORCES DEFAULT (item 5007)
+    (47, 46), // type 97 FIRELANCEHEAVY DEFAULT as type 96 FIRELANCES DEFAULT (item 5007)
+    (51, 50), // type 101 RIFLEMENGERMAN DEFAULT as type 100 RIFLEMEN DEFAULT (item 5007)
+    (53, 57), // type 103 INFANTRYGER DEFAULT as type 107 REDGUARD DEFAULT (item 5007)
+    (55, 54), // type 105 ASSAULTINFANTRYCTWE DEFAULT as type 104 ASSAULTINFANTRY DEFAULT (item 5007)
+    (56, 54), // type 106 ASSAULTINFANTRYCTWW DEFAULT as type 104 ASSAULTINFANTRY DEFAULT (item 5007)
+    (58, 57), // type 108 SHOCKINFANTRY DEFAULT as type 107 REDGUARD DEFAULT (item 5007)
+    (61, 60), // type 111 JAGUARASSAULTINF DEFAULT as type 110 JAGINFANTRY DEFAULT (item 5007)
+    (70, 1458), // type 120 MARINERIFLEMEN DEFAULT as type 100 RIFLEMEN NA (item 5007)
+    (72, 1462), // type 122 ASSAULTMARINES DEFAULT as type 104 ASSAULTINFANTRY NA (item 5007)
+    (74, 73), // type 124 MACHINEGUNGERMAN DEFAULT as type 123 MACHINEGUN DEFAULT (item 5007)
+    (75, 73), // type 125 HVYMACHINEGUN DEFAULT as type 123 MACHINEGUN DEFAULT
+    (76, 73), // type 126 HVYMACHINEGUNGERMAN DEFAULT as type 123 MACHINEGUN DEFAULT (item 5007)
+    (78, 77), // type 128 ADVMACHINEGUNCTWE DEFAULT as type 127 ADVMACHINEGUN DEFAULT (item 5007)
+    (79, 77), // type 129 ADVMACHINEGUNCTWW DEFAULT as type 127 ADVMACHINEGUN DEFAULT (item 5007)
+    (92, 91), // type 142 TOWCTWE DEFAULT as type 141 TOW DEFAULT (item 5007)
+    (93, 91), // type 143 TOWCTWW DEFAULT as type 141 TOW DEFAULT (item 5007)
+    (101, 63), // type 151 SWORDSMEN DEFAULT as type 113 JANISSARYROYAL DEFAULT (item 5007)
+    (102, 49), // type 152 SWORDSMENELITE DEFAULT as type 99 MUSKETEERS DEFAULT (item 5007)
+    (115, 1808), // type 165 ARQIMMORTAL DEFAULT as type 98 ARQUEBUSIERS INDIA (item 5007)
+    (133, 130), // type 183 CHOSONHWARANG DEFAULT as type 180 HWARANG DEFAULT (item 5007)
+    (134, 112), // type 184 IMMORTALBOW DEFAULT as type 162 IMMORTAL DEFAULT (item 5007)
+    (135, 112), // type 185 ATHANATOIBOW DEFAULT as type 162 IMMORTAL DEFAULT (item 5007)
+    (136, 112), // type 186 ATHANATOIBOW DEFAULT as type 162 IMMORTAL DEFAULT (item 5007)
+    (152, 151), // type 202 ECONQUISTADOR DEFAULT as type 201 CONQUISTADOR DEFAULT (item 5007)
+    (172, 171), // type 222 ARMOREDCAVALRYCTWW DEFAULT as type 221 ARMOREDCAVALRYCTWE DEFAULT (item 5007)
+    (202, 203), // type 252 HEAVYTANKCTWE DEFAULT as type 253 HEAVYTANKCTWW DEFAULT (item 5007)
+    (205, 206), // type 255 ABRAMDES DEFAULT as type 256 T80 DEFAULT (item 5007)
+    (236, 235), // type 286 AVENGERCTWW DEFAULT as type 285 AVENGERCTWE DEFAULT (item 5007)
+    (240, 241), // type 290 P40 DEFAULT as type 291 P40DES DEFAULT (item 5007)
+    (244, 1647), // type 294 MUSTANG DEFAULT as type 289 FIGHTER NA (item 5007)
+    (248, 247), // type 298 TORNADODES DEFAULT as type 297 TORNADO DEFAULT (item 5007)
+    (276, 277), // type 326 CORVETTE DEFAULT as type 327 SLOOP DEFAULT (item 5007)
+    (325, 322), // type 375 PAOLI DEFAULT as type 372 SCHWARZENBERG DEFAULT (item 5007)
+    (327, 294), // type 377 MANOWAR DEFAULT as type 344 MANOWAR DEFAULT
+    (330, 52),  // type 380 INFANTRY DEFAULT as type 102 INFANTRY DEFAULT
+    (331, 52),  // type 381 INFANTRY DEFAULT as type 102 INFANTRY DEFAULT
+    (332, 52),  // type 382 INFANTRY DEFAULT as type 102 INFANTRY DEFAULT
+    (333, 52),  // type 383 INFANTRY DEFAULT as type 102 INFANTRY DEFAULT
+    (335, 69),  // type 385 BANDEIRANTESELITE DEFAULT as type 119 MARINES DEFAULT (item 5007)
+    (336, 49),  // type 386 MUSKETEERS DEFAULT as type 99 MUSKETEERS DEFAULT
+    (337, 25),  // type 387 ELITESPECIAL DEFAULT as type 75 SPECIALFORCES DEFAULT (item 5007)
+    (338, 251), // type 388 ADVFIGHTER DEFAULT as type 301 ADVFIGHTER DEFAULT
+    (346, 293), // type 396 FRIGATE DEFAULT as type 343 FRIGATE DEFAULT
+    (360, 8),   // type 58 SPY ARAB as type 58 SPY DEFAULT (item 5007)
+    (370, 6706), // type 68 PARTISANS ARAB as type 68 PARTISANS ARAB gender
+    (375, 25),  // type 73 COMMANDO ARAB as type 75 SPECIALFORCES DEFAULT (item 5007)
+    (377, 25),  // type 75 SPECIALFORCES ARAB as type 75 SPECIALFORCES DEFAULT (item 5007)
+    (379, 25),  // type 77 ELITESPECIAL ARAB as type 75 SPECIALFORCES DEFAULT (item 5007)
+    (386, 1090), // type 84 PELTASTS ARAB as type 84 PELTASTS ASIAN
+    (400, 48),  // type 98 ARQUEBUSIERS ARAB as type 98 ARQUEBUSIERS DEFAULT
+    (401, 753), // type 99 MUSKETEERS ARAB as type 99 MUSKETEERS AMERICAN
+    (402, 50),  // type 100 RIFLEMEN ARAB as type 100 RIFLEMEN DEFAULT
+    (404, 57),  // type 102 INFANTRY ARAB as type 107 REDGUARD DEFAULT
+    (406, 1462), // type 104 ASSAULTINFANTRY ARAB as type 104 ASSAULTINFANTRY NA
+    (425, 73),  // type 123 MACHINEGUN ARAB as type 123 MACHINEGUN DEFAULT
+    (427, 73),  // type 125 HVYMACHINEGUN ARAB as type 123 MACHINEGUN DEFAULT
+    (429, 1133), // type 127 ADVMACHINEGUN ARAB as type 127 ADVMACHINEGUN ASIAN
+    (438, 86),  // type 136 FUSILIER ARAB as type 136 FUSILIER DEFAULT
+    (439, 87),  // type 137 ANTITANKRIFLE ARAB as type 137 ANTITANKRIFLE DEFAULT
+    (474, 122), // type 172 CROSSBOWMEN ARAB as type 172 CROSSBOWMEN DEFAULT
+    (569, 217), // type 267 BOMBARD ARAB as type 267 BOMBARD DEFAULT
+    (570, 218), // type 268 CANNON ARAB as type 268 CANNON DEFAULT
+    (571, 219), // type 269 ARTILLERY ARAB as type 269 ARTILLERY DEFAULT
+    (584, 232), // type 282 FLAKGUN ARAB as type 282 FLAKGUN DEFAULT
+    (586, 234), // type 284 AVENGER ARAB as type 284 AVENGER DEFAULT
+    (682, 57),  // type 380 INFANTRY ARAB as type 107 REDGUARD DEFAULT
+    (683, 57),  // type 381 INFANTRY ARAB as type 107 REDGUARD DEFAULT
+    (684, 57),  // type 382 INFANTRY ARAB as type 107 REDGUARD DEFAULT
+    (685, 57),  // type 383 INFANTRY ARAB as type 107 REDGUARD DEFAULT
+    (688, 753), // type 386 MUSKETEERS ARAB as type 99 MUSKETEERS AMERICAN
+    (689, 25),  // type 387 ELITESPECIAL ARAB as type 75 SPECIALFORCES DEFAULT (item 5007)
+    (738, 737), // type 84 PELTASTS AMERICAN as type 83 JAVELINEERS AMERICAN
+    (781, 1133), // type 127 ADVMACHINEGUN AMERICAN as type 127 ADVMACHINEGUN ASIAN
+    (922, 218), // type 268 CANNON AMERICAN as type 268 CANNON DEFAULT
+    (1040, 753), // type 386 MUSKETEERS AMERICAN as type 99 MUSKETEERS AMERICAN
+    (1064, 8),  // type 58 SPY ASIAN as type 58 SPY DEFAULT (item 5007)
+    (1073, 48), // type 67 MINUTEMAN ASIAN as type 98 ARQUEBUSIERS DEFAULT (item 5007)
+    (1077, 21), // type 71 EXPLORER ASIAN as type 71 EXPLORER DEFAULT (item 4878)
+    (1079, 25), // type 73 COMMANDO ASIAN as type 75 SPECIALFORCES DEFAULT (item 5007)
+    (1106, 67), // type 100 RIFLEMEN ASIAN as type 117 MANCHURIFLEMEN DEFAULT
+    (1129, 73), // type 123 MACHINEGUN ASIAN as type 123 MACHINEGUN DEFAULT
+    (1329, 273), // type 323 BARK ASIAN as type 323 BARK DEFAULT
+    (1346, 290), // type 340 TRIREME ASIAN as type 340 TRIREME DEFAULT
+    (1347, 291), // type 341 GALLEY ASIAN as type 341 GALLEY DEFAULT
+    (1349, 293), // type 343 FRIGATE ASIAN as type 343 FRIGATE DEFAULT
+    (1350, 294), // type 344 MANOWAR ASIAN as type 344 MANOWAR DEFAULT
+    (1383, 294), // type 377 MANOWAR ASIAN as type 344 MANOWAR DEFAULT
+    (1386, 52), // type 380 INFANTRY ASIAN as type 102 INFANTRY DEFAULT
+    (1387, 52), // type 381 INFANTRY ASIAN as type 102 INFANTRY DEFAULT
+    (1388, 52), // type 382 INFANTRY ASIAN as type 102 INFANTRY DEFAULT
+    (1389, 52), // type 383 INFANTRY ASIAN as type 102 INFANTRY DEFAULT
+    (1392, 49), // type 386 MUSKETEERS ASIAN as type 99 MUSKETEERS DEFAULT
+    (1402, 293), // type 396 FRIGATE ASIAN as type 343 FRIGATE DEFAULT
+    (1416, 8),  // type 58 SPY NA as type 58 SPY DEFAULT (item 5007)
+    (1425, 48), // type 67 MINUTEMAN NA as type 98 ARQUEBUSIERS DEFAULT (item 5007)
+    (1426, 18), // type 68 PARTISANS NA as type 68 PARTISANS DEFAULT
+    (1429, 21), // type 71 EXPLORER NA as type 71 EXPLORER DEFAULT (item 4878)
+    (1435, 1433), // type 77 ELITESPECIAL NA as type 75 SPECIALFORCES NA (item 5007)
+    (1460, 52), // type 102 INFANTRY NA as type 102 INFANTRY DEFAULT
+    (1481, 73), // type 123 MACHINEGUN NA as type 123 MACHINEGUN DEFAULT
+    (1483, 73), // type 125 HVYMACHINEGUN NA as type 123 MACHINEGUN DEFAULT
     (1497, 1849), // type 139 BAZOOKA NA as type 139 BAZOOKA INDIA
-    (1530, 120),  // type 172 CROSSBOWMEN NA as type 170 BOWMEN DEFAULT
-    (1624, 216),  // type 266 TREBUCHET NA as type 266 TREBUCHET DEFAULT
-    (1627, 219),  // type 269 ARTILLERY NA as type 269 ARTILLERY DEFAULT
-    (1738, 52),   // type 380 INFANTRY NA as type 102 INFANTRY DEFAULT
-    (1739, 52),   // type 381 INFANTRY NA as type 102 INFANTRY DEFAULT
-    (1740, 52),   // type 382 INFANTRY NA as type 102 INFANTRY DEFAULT
-    (1741, 52),   // type 383 INFANTRY NA as type 102 INFANTRY DEFAULT
+    (1530, 120), // type 172 CROSSBOWMEN NA as type 170 BOWMEN DEFAULT
+    (1624, 216), // type 266 TREBUCHET NA as type 266 TREBUCHET DEFAULT
+    (1627, 219), // type 269 ARTILLERY NA as type 269 ARTILLERY DEFAULT
+    (1738, 52), // type 380 INFANTRY NA as type 102 INFANTRY DEFAULT
+    (1739, 52), // type 381 INFANTRY NA as type 102 INFANTRY DEFAULT
+    (1740, 52), // type 382 INFANTRY NA as type 102 INFANTRY DEFAULT
+    (1741, 52), // type 383 INFANTRY NA as type 102 INFANTRY DEFAULT
     (1744, 1457), // type 386 MUSKETEERS NA as type 99 MUSKETEERS NA
-    (1778, 18),   // type 68 PARTISANS INDIA as type 68 PARTISANS DEFAULT
-    (1781, 21),   // type 71 EXPLORER INDIA as type 71 EXPLORER DEFAULT (item 4878)
+    (1745, 1433), // type 387 ELITESPECIAL NA as type 75 SPECIALFORCES NA (item 5007)
+    (1768, 8),  // type 58 SPY INDIA as type 58 SPY DEFAULT (item 5007)
+    (1777, 48), // type 67 MINUTEMAN INDIA as type 98 ARQUEBUSIERS DEFAULT (item 5007)
+    (1778, 18), // type 68 PARTISANS INDIA as type 68 PARTISANS DEFAULT
+    (1781, 21), // type 71 EXPLORER INDIA as type 71 EXPLORER DEFAULT (item 4878)
+    (1783, 1433), // type 73 COMMANDO INDIA as type 75 SPECIALFORCES NA (item 5007)
     (1810, 1458), // type 100 RIFLEMEN INDIA as type 100 RIFLEMEN NA
-    (1833, 73),   // type 123 MACHINEGUN INDIA as type 123 MACHINEGUN DEFAULT
-    (1835, 73),   // type 125 HVYMACHINEGUN INDIA as type 123 MACHINEGUN DEFAULT
+    (1833, 73), // type 123 MACHINEGUN INDIA as type 123 MACHINEGUN DEFAULT
+    (1835, 73), // type 125 HVYMACHINEGUN INDIA as type 123 MACHINEGUN DEFAULT
     (1846, 1494), // type 136 FUSILIER INDIA as type 136 FUSILIER NA
     (1847, 1495), // type 137 ANTITANKRIFLE INDIA as type 137 ANTITANKRIFLE NA
     (1880, 1176), // type 170 BOWMEN INDIA as type 170 BOWMEN ASIAN
-    (1978, 218),  // type 268 CANNON INDIA as type 268 CANNON DEFAULT
-    (1979, 219),  // type 269 ARTILLERY INDIA as type 269 ARTILLERY DEFAULT
-    (2090, 52),   // type 380 INFANTRY INDIA as type 102 INFANTRY DEFAULT
-    (2091, 52),   // type 381 INFANTRY INDIA as type 102 INFANTRY DEFAULT
-    (2092, 52),   // type 382 INFANTRY INDIA as type 102 INFANTRY DEFAULT
-    (2093, 52),   // type 383 INFANTRY INDIA as type 102 INFANTRY DEFAULT
+    (1978, 218), // type 268 CANNON INDIA as type 268 CANNON DEFAULT
+    (1979, 219), // type 269 ARTILLERY INDIA as type 269 ARTILLERY DEFAULT
+    (2090, 52), // type 380 INFANTRY INDIA as type 102 INFANTRY DEFAULT
+    (2091, 52), // type 381 INFANTRY INDIA as type 102 INFANTRY DEFAULT
+    (2092, 52), // type 382 INFANTRY INDIA as type 102 INFANTRY DEFAULT
+    (2093, 52), // type 383 INFANTRY INDIA as type 102 INFANTRY DEFAULT
     (2096, 1809), // type 386 MUSKETEERS INDIA as type 99 MUSKETEERS INDIA
+    (4241, 18), // type 67 MINUTEMAN DEFAULT age 2 as type 68 PARTISANS DEFAULT (item 5007)
+    (4945, 18), // type 67 MINUTEMAN AMERICAN age 2 as type 68 PARTISANS DEFAULT (item 5007)
+    (5649, 18), // type 67 MINUTEMAN NA age 2 as type 68 PARTISANS DEFAULT (item 5007)
+    (6001, 18), // type 67 MINUTEMAN INDIA age 2 as type 68 PARTISANS DEFAULT (item 5007)
     (6686, 6348), // type 400 MERCHANTDUTCH gender as type 62 MERCHANTDUTCH gender
+    (6705, 369), // type 67 MINUTEMAN ARAB gender as type 67 MINUTEMAN ARAB (item 5007)
+    (7409, 6353), // type 67 MINUTEMAN ASIAN gender as type 67 MINUTEMAN DEFAULT gender (item 5007)
+    (7761, 48), // type 67 MINUTEMAN NA gender as type 98 ARQUEBUSIERS DEFAULT (item 5007)
     (8114, 1074), // type 68 PARTISANS INDIA gender as type 68 PARTISANS ASIAN
+    (10577, 6354), // type 67 MINUTEMAN DEFAULT age 2 gender as type 68 PARTISANS DEFAULT gender (item 5007)
+    (10929, 4593), // type 67 MINUTEMAN ARAB age 2 gender as type 67 MINUTEMAN ARAB age 2 (item 5007)
+    (11985, 7762), // type 67 MINUTEMAN NA age 2 gender as type 68 PARTISANS NA gender (item 5007)
+    (12337, 1074), // type 67 MINUTEMAN INDIA age 2 gender as type 68 PARTISANS ASIAN (item 5007)
 ];
 
 /// **An event with no node releases from the figure's own point**
