@@ -4171,6 +4171,43 @@ test red.
 `Search::valid_filter`'s `FILTER_TYPE` arm is taken as the type's `is`, which no unit answers for a building
 ident.
 
+### 20.5 Row 81: the city alarm's building group takes a closing army's slot (item 5018, first act)
+
+**The parting is a window, not a drift.** Run1978's groups line parts on state 3826 and agrees again from
+3867 to 5572: 41 states. Every other line agrees through them. So both sides do the same reorganisation on
+3825, and they differ only in a record that the next push overwrites.
+
+**What ours does on 3825, from its own backtrace.** A hit on who 2's city building (who 2 is the human's ally,
+tribe 11) runs `Sim::city_struck_alarm` from `do_damage`'s delivery. That pushes the city's building `2/2033`
+as a one-building group (`push_buildings_group`). `open_slot` hands it slot 131, which army 2/0's group holds
+(`[2/48, 2/50]`, `get_num` 0 there). Then `armies_emergency(2)` clears every army's target and processes it.
+Army 2/0 closes (`close_army` 0), army 2/1's list and target change, and slot 135 is emptied. Ours' emitter
+then prints, on slot 131, the closed army's record (`num` 0, `army` −1, `stamp` 1658, `ox`/`oy` 2665, 38207)
+in place of the building group that ours pushed there.
+
+**The value diff, from theirs' sum.** Ours' 3826 line with slot 131's ranges replaced by the building group's
+image fits theirs' Adler exactly (`groups` 3828750593), with `stamp` 3825. Seven other candidates don't fit
+(`stamp` 3824, 3826, 3866, and each with `order_num` 0). The image is the one ours itself prints on 3867 for
+the next push into the slot, with the stamp changed:
+
+| state | record | field | ours | theirs (the fit) |
+|---|---|---|---|---|
+| 3826 | 131 | `num`, `army`, `stamp`, `buildings` | 0, −1, 1658, 0 | 1, −1, 3825, 1 |
+| 3826 | 131 | `ox`, `oy`, `o_dist`, `o_angle` | 2665, 38207, 0, `0x84c20000` | 0, 0, 0, 0 |
+| 3826 | 131 | `order_num`, `think_frame`, `form_num`, `who` | 2, 3807, 19, 2 | 2, 3807, 19, 2 |
+| 3826 | 131 | `list` | none | `[2033]`, offsets and `angles` 0 |
+
+So in the original slot 131 is one record. `push_group`'s `copy_group` overwrites the army's group there,
+keeping `order_num`, `think_frame` and `form_num`. `Army::close` then writes `army` −1 on the record its
+`list[0]` names, which is now the building group. Ours keeps the army's `GroupState` apart and seats it as an
+orphan on the same slot (`close_army` → `seat_orphan`), and the emitter (`group_slot_image`) prefers it.
+
+**What is not established.** The rule is not built: which side yields when a push takes a slot that a live
+army still names (the army's record, the orphan seat, or the emitter's choice). Whether `Army::close`'s halt
+writes anything on the building group (the fit says no field it could write differs). Why `get_num` reads 0 on
+army 2/0's slot while 48 and 50 stand. Groups part again on 5573 and from 5584. The units, world and other
+lines part from 5524, and ours holds `game_over` from 22648. None of these is read here.
+
 ## 21. The launch table whole: every release key of the install (item 5007)
 
 **No game.** The bays' lister (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`) read 699
