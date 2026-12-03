@@ -1242,18 +1242,6 @@ impl Sim {
                         // (`00649e00`, `docs/COMBAT.md` §61): a futile
                         // chase is refused before `near_o` is written, and
                         // an unarmed plane's search of a plane is futile.
-                        if std::env::var_os("RON_PROBE_5023_FNT").is_some()
-                            && let Obj::Unit(me) = attacker
-                            && self.units[me].owner == 1
-                            && self.units[me].index == 36
-                            && let Obj::Unit(c) = o
-                        {
-                            eprintln!(
-                                "FNT f{} cand {}/{} poor {} speed me {} them {} rings {} max_dist {}",
-                                self.frame, self.units[c].owner, self.units[c].index,
-                                self.poor_target(attacker, o), self.get_speed(me, 0), self.get_speed(c, 0), rings, max_dist
-                            );
-                        }
                         if leash != Some(Leash::Captain)
                             && !cavarch
                             && self.poor_target(attacker, o)
@@ -1376,20 +1364,6 @@ impl Sim {
                         }
                         if score == 0 && value != 0 {
                             score = 1;
-                        }
-                        if std::env::var_os("RON_PROBE_5023_FNT").is_some()
-                            && let Obj::Unit(me) = attacker
-                            && self.units[me].owner == 1
-                            && self.units[me].index == 36
-                        {
-                            let (ow, oi) = match o {
-                                Obj::Unit(c) => (self.units[c].owner as i64, self.units[c].index as i64),
-                                Obj::Building(b) => (self.buildings[b].owner as i64, 1000 + self.buildings[b].index as i64),
-                            };
-                            eprintln!(
-                                "FNT f{} {}/{} dist {} value {} score {} in_range {} targeted {} flags {:#x} cavarch {} best {:?}",
-                                self.frame, ow, oi, dist, value, score, in_range, targeted, flags, cavarch, best.map(|(b, _)| b)
-                            );
                         }
                         // `local_70`, seeded at 0 (`find_nearby_target@00648da0:232`) and taken past
                         // `jle` (`64987d`): a score of 0 — a candidate
