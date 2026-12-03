@@ -44241,6 +44241,27 @@ waited on with `waitrun.sh` in the background. `df -g ~` read 40 GB free before 
 
 **What it holds**: `docs/RECGAME.md` §19.6's value diff on 5344. Built, `print_ranges … 5343 5600` reads 0 ranges.
 
+## run1970 — parity held out, tenth battery, row 96's file to 6,494 with units' and guys' ranges (2026-12-02, item 5003, `att-5003`)
+
+`docs/RECGAME.md` §19.6. **What the disk could not answer**: run1954 holds sums only, and the solve on 6244
+(`gates/solve-row96-units6244.txt`) fits no one byte and fifty-nine two-byte pairs across eight records, so it names
+no record. The take is run1969's line with `--end-frame 6494` (250 past the word) and `--tracer-def RNG_MASK=0x41`
+(units and guys alone): `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh
+tools/explore/golden_capture.sh ~/ron-golden/run1970 --recording ~/ron-golden/recordings/item4951-row096-24000.rcx
+--end-frame 6494 --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def
+RON_RANGES --tracer-def RNG_MASK=0x41 --timeout 3600 --stall-seconds 120`, waited on with `waitrun.sh` in the
+background. `df -g ~` read 38 GB free before it and 35 after.
+- **The run**: pool lane 1, launched 18:43:20 −05:00, exited 18:57:54: **873.4 s**, exit 0, `success`, no page
+  fault, no relaunch, `last_frame` 6494, seed 12345, map 14. The recording is run1954's (`a817187a…`).
+- **The record**: `~/ron-golden/run1970/map-14/rontrace.ranges`, 1,889,735,040 bytes, SHA-256
+  `c90cb93f94d07030557f6f4814da0e0c901d5e9b566c2894fc1a08d5b8b41ffc`; `rontrace.log`, 254,655,168 bytes, SHA-256
+  `bbb59606ebdd7d053ac11187012729a8bdfae844bc050aa883aed6fc20667b2f`.
+- **Printed** (`print_ranges … run1970/map-14 6243 6245`): 6243 whole; on 6244 two ranges, who=1's Bomber `1/109`
+  (TI 304) `order.target` and `order.strafe`; on 6245 its flight (five ranges, units and guys).
+- Filed with `filerun.py run1970 heldout10-row096-ranges-6494`.
+
+**What it holds**: `docs/RECGAME.md` §19.6's value diff on 6244. Built, `print_ranges … 0 6494` reads 0 ranges.
+
 ## run1965 — parity held out, tenth battery, row 136's file to 22,566, a dead packet at logger frame 22560 (2026-12-02, item 4994, `att-4994`)
 
 `docs/RECGAME.md` §19.7 (the leaf is `docs/journal/2026-12-02-item-4994.md`). **What the disk could not answer**:
