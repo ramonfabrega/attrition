@@ -28827,7 +28827,18 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
         moved: None,
     }),
     // run1999
-    None,
+    // row 111, as found 2026-12-03: the original ended the game itself on 4673, 463 states
+    // after round 7's research (4,210); 12 lines whole, 4,674 of 4,674 states.
+    Some(FirstScore {
+        last: Some(4673),
+        found: Score {
+            states: 4674,
+            agreed: [4674; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2000
     None,
     // run2001
@@ -28836,7 +28847,7 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
 
 /// The twelfth battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (3, 5);
+pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (4, 6);
 
 /// The twelfth battery (item 5019; DECISIONS 172 §2): the eleventh's
 /// seats, team, length and building human on rows 11, 31, …, 151.
