@@ -104,7 +104,10 @@ def build(target):
 
 
 def names(exe):
-    listed = subprocess.check_output([str(exe), '--list', '--format', 'terse'], text=True)
+    # The listing is an instrumented run too: its profile goes nowhere the
+    # tree or the walks' directory would keep it.
+    env = dict(os.environ, LLVM_PROFILE_FILE=os.devnull)
+    listed = subprocess.check_output([str(exe), '--list', '--format', 'terse'], text=True, env=env)
     tests = [l[:-len(': test')] for l in listed.splitlines() if l.endswith(': test')]
     out = []
     for tail in WALKS:
