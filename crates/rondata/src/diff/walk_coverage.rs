@@ -21,7 +21,8 @@ mod tests {
     const WALK_FUNCTIONS: (u64, u64) = (8549, 7437);
 
     fn n(v: &serde_json::Value, k: &str) -> u64 {
-        v[k].as_u64().unwrap_or_else(|| panic!("report.json has no `{k}`"))
+        v[k].as_u64()
+            .unwrap_or_else(|| panic!("report.json has no `{k}`"))
     }
 
     /// **The walks' coverage is as pinned.** Ignored: it reads the report
@@ -48,7 +49,11 @@ mod tests {
         let never = missed.iter().filter(|e| e["entered"] == false).count();
         let classes = r["classes"].as_object().expect("classes");
         let by_class: u64 = classes.values().map(|v| v[1].as_u64().unwrap()).sum();
-        assert_eq!(by_class, got.1 - got.0, "the classes hold every line no walk runs");
+        assert_eq!(
+            by_class,
+            got.1 - got.0,
+            "the classes hold every line no walk runs"
+        );
         let classes: Vec<String> = classes
             .iter()
             .map(|(k, v)| format!("{k} {}, {}", v[0], v[1]))
