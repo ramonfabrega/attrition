@@ -18501,8 +18501,9 @@ pub(crate) mod tests {
     /// row 41 (first age, ages 0..1, parted on 4309). Item 5013: (1, 11) ->
     /// (1, 12) with row 61 (age 3, ended by the original on 5176, parted on
     /// 3938), (1, 12) -> (1, 13) with row 81 (age 4, parted on 3826), (1,
-    /// 13) -> (1, 14) with row 101 (age 3, parted on 15729).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(6, 16), (1, 14)];
+    /// 13) -> (1, 14) with row 101 (age 3, parted on 15729), (6, 16) -> (7,
+    /// 17) with row 121 (first age, whole).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(7, 17), (1, 14)];
 
     #[test]
     fn as_found_reads_by_start_age() {
@@ -27157,13 +27158,24 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         },
         moved: None,
     }),
-    None,
+    // run1980
+    // row 121, as found 2026-12-03: 12 lines whole; 24,001 of 24,001 states.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     None,
 ];
 
 /// The eleventh battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (1, 6);
+pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (2, 7);
 
 /// The eleventh battery (item 4998; DECISIONS 171 §5): the tenth's seats,
 /// team and length on rows 1, 21, …, 141, its human placing a building,

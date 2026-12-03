@@ -44525,3 +44525,22 @@ The take: run1974's line with `~/ron-golden/run1979`, sixth of the chain, waited
   `rontrace.log`, 316,669,120 bytes, SHA-256 `3f407e09783d53a64fdb20ea1576f8dec029353709eef05ae97a20e662bedad7`.
 
 **What it holds**: `diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned`, `SCORES_ELEVENTH[5]`.
+
+## run1980 — parity held out, eleventh battery, row 121: Batu Khan (tribe 17) added 17, the human building, training and researching, played to 24,000 (2026-12-03, item 5013, `att-4998`)
+
+`docs/RECGAME.md` §20; DECISIONS 171 §5, 172 §3. **What the disk could not answer**: as run1974's. The file:
+`~/ron-golden/recordings/item4998-row121-24000.rcx`, 61,373 bytes, SHA-256
+`ac8f293bf6de89c2e815d410f6219a78f4e0f7564dc8c7fba55ce63ad0be7b63`: the client's idle draft (`client --record
+<draft> --headless --page-of gamelog-run347-greatlakes-toughest-24k-trace.txt --seat 17 --team 0=0 --team 2=0
+--frame 1`, tribe 17 added, the human and the added computer on team 0) re-minted by
+`the_eleventh_s_files_are_minted` with the row's orders (`building_orders` to 23,400), closing on 24,000.
+
+The take: run1974's line with `~/ron-golden/run1980`, seventh of the chain, waited on with `waitrun.sh`.
+- **The run**: pool lane 1, launched 06:20:25 −05:00, exited 07:11:58 (3,093 s), exit 0, `success`, relaunched:
+  none. 24,001 frames, not ended early, map 14. The logged players are the declared row's: tribe 4 (`who` 0, the
+  human), 11 and 17. Disk 36 GB before, 35 GB after.
+- Filed with `filerun.py run1980 heldout11-row121-24000` (linked). In place, `~/ron-golden/run1980/map-14/`:
+  `gamelog_p.txt`, 2,881 bytes, SHA-256 `ffb41b5f0406e6b427715a30c324ba7f76641e3a1b4e129e95f32791e9917f7f`;
+  `rontrace.log`, 337,958,624 bytes, SHA-256 `6b5ff195633d4f454c7d13e53235bd4bc4ff24a22cf8a2c1b5d05d53d0aa3e6a`.
+
+**What it holds**: `diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned`, `SCORES_ELEVENTH[6]`.

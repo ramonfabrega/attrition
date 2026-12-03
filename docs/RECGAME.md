@@ -4124,6 +4124,7 @@ eight are pinned and minted (170 §4).
 | 61 | run1977 | 3 | 10, to the original's end on 5176 | units and guys 3938 (4,021 of 5,177 agree), 328 states after round 6's research |
 | 81 | run1978 | 4 | 1 (walls) | groups 3826, 216 states after round 6's research; world 5524 … items 5934; ours holds `game_over` from 22648 |
 | 101 | run1979 | 3 | 9 | leaders 15729 (15,729 agree), 119 states after round 26's research; builds and world 18685 |
+| 121 | run1980 | 0 | 12 | **whole, 24,001 of 24,001** |
 
 ## 21. The launch table whole: every release key of the install (item 5007)
 
