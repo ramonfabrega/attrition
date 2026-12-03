@@ -27285,12 +27285,13 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // attack: who=1's raiding Bark `1/36` takes the Merchant Fleet `2/162`, not `2/92`, on
         // 6910, run1992's packet): units 6,910 -> 24,001 and every other line but groups whole;
         // groups 6,931 -> 23,988, first 6930 -> 10293. The first parting goes 6910 -> 10293.
+        // Moved by item 5026 (the recount after `push_group`'s `Group::kill` leaves the list
+        // whole: who=2's army 0 group, record 129, keeps the dead `2/260` on 10293, run2004):
+        // groups 23,988 -> 24,001, first 10293 -> none. The row is whole, 12 of 12.
         moved: Some(Score {
             states: 24001,
-            agreed: [
-                24001, 24001, 24001, 24001, 24001, 23988, 24001, 24001, 24001, 24001, 24001, 24001,
-            ],
-            first: &[("groups", (10293, Some(2932528813), 2104153779))],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -27432,9 +27433,11 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
 /// Item 5014: a City's rally snaps to its Woodcutter across
 /// `find_building`'s ring of cells, so row 1 is whole to 24,000: (3, 8) ->
 /// (4, 8). Item 5021: a finished Red Fort takes its free techs before its
-/// sight, so row 101 is whole to 24,000: (4, 8) -> (5, 8).
+/// sight, so row 101 is whole to 24,000: (4, 8) -> (5, 8). Item 5026: the
+/// recount after a push's `Group::kill` leaves the army's dead listed, so
+/// row 41 is whole to 24,000: (5, 8) -> (6, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (5, 8);
+pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (6, 8);
 
 /// The eleventh battery (item 4998; DECISIONS 171 §5): the tenth's seats,
 /// team and length on rows 1, 21, …, 141, its human placing a building,
