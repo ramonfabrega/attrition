@@ -28840,14 +28840,43 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
         moved: None,
     }),
     // run2000
-    None,
+    // row 131, as found 2026-12-03: the original ended the game itself on 8831; ours holds
+    // game_over from 8704; 1 line whole (walls); units 2,098 of 8,832, first 2098; groups
+    // 2,099, first 2099; guys 2,099, first 2099; world 2,099, first 2099; leaders 2,123, first
+    // 2099; builds 2,119, first 2108; ammo 2,664, first 2119; deaths 2,805, first 2752; cities
+    // 2,353, first 2353; items 6,223, first 2464; goods 3,727, first 3387. First parting 2098,
+    // 288 states after round 3's research (1,810).
+    Some(FirstScore {
+        last: Some(8831),
+        found: Score {
+            states: 8832,
+            agreed: [
+                2098, 2119, 8832, 2664, 2805, 2099, 2099, 2123, 2353, 6223, 3727, 2099,
+            ],
+            first: &[
+                ("units", (2098, Some(1792532173), 2427521915)),
+                ("builds", (2108, Some(2947273704), 3203519017)),
+                ("ammo", (2119, Some(1), 1343519714)),
+                ("deaths", (2752, Some(3973123782), 3968732869)),
+                ("groups", (2099, Some(4124602007), 3330255090)),
+                ("guys", (2099, Some(1910631262), 945808030)),
+                ("leaders", (2099, Some(268134911), 2808572414)),
+                ("cities", (2353, Some(3978256407), 1702715159)),
+                ("items", (2464, Some(2806914703), 571351507)),
+                ("goods", (3387, Some(4152063818), 4178016076)),
+                ("world", (2099, Some(1869781983), 1319870306)),
+            ],
+            over: Some(8704),
+        },
+        moved: None,
+    }),
     // run2001
     None,
 ];
 
 /// The twelfth battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (4, 6);
+pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (4, 7);
 
 /// The twelfth battery (item 5019; DECISIONS 172 §2): the eleventh's
 /// seats, team, length and building human on rows 11, 31, …, 151.
