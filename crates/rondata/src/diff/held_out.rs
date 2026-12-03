@@ -27262,7 +27262,15 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Moved by item 5020 (piece 213's pivot row: the Gun Mahout bears its turret from its
+        // howdah, who=2's `2/63` on 3938, run1984): units 4,021 -> 5,177 and guys 4,021 ->
+        // 5,177, first 3938 -> none; the row is whole, 12 of 12 lines to the original's end.
+        moved: Some(Score {
+            states: 5177,
+            agreed: [5177; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1978
     // row 81, as found 2026-12-03: 1 line whole (walls); units 5,529 of 24,001, first 5529;
