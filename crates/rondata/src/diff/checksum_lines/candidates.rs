@@ -37,7 +37,14 @@ pub(super) struct TheirCall {
     pub call: Call,
     pub stop: String,
     pub list: Vec<Compare>,
+    /// `site t x y`: where the call reached `Objects::init_build`
+    /// (`006e2ca3`), a table written since item 5011; `None` in an older
+    /// table, or a call that placed nothing.
+    pub site: Option<Site>,
 }
+
+/// `(tree id, x, y)`, as `Objects::init_build` takes them.
+type Site = (i32, i32, i32);
 
 fn dir() -> std::path::PathBuf {
     std::env::var_os("RON_CANDIDATES_DIR").map_or_else(
@@ -82,6 +89,11 @@ pub(super) fn calls(sim: &sim::Sim) -> Vec<Call> {
 /// Ours: `call` made on a clone of `sim`, the compare list recorded.
 /// `None` when the state names no such building or type.
 pub(super) fn ours(sim: &sim::Sim, call: Call) -> Option<Vec<Compare>> {
+    ours_placed(sim, call).map(|o| o.0)
+}
+
+/// [`ours`], and the site the call placed at (`None`: it placed nothing).
+fn ours_placed(sim: &sim::Sim, call: Call) -> Option<(Vec<Compare>, Option<Site>)> {
     let rec = sim
         .tables
         .build_types
@@ -97,9 +109,11 @@ pub(super) fn ours(sim: &sim::Sim, call: Call) -> Option<Vec<Compare>> {
         .iter()
         .position(|c| c.alive && c.building == near);
     let mut s = sim.clone();
+    sim::ai::ai_place::compares::take_site();
     sim::ai::ai_place::compares::start();
     s.produce_building(call.who, rec, near, city, call.escrow != 0);
-    sim::ai::ai_place::compares::take()
+    let list = sim::ai::ai_place::compares::take()?;
+    Some((list, sim::ai::ai_place::compares::take_site()))
 }
 
 /// `theirs.tsv`, as the tool writes it: the logger frame, and the calls.
@@ -126,8 +140,10 @@ pub(super) fn read_theirs(text: &str) -> Option<(i64, Vec<TheirCall>)> {
                 },
                 stop: f.get(6)?.to_string(),
                 list: Vec::new(),
+                site: None,
             }),
             Some(&"cmp") => out.last_mut()?.list.push((n(1)?, n(2)?, n(3)?)),
+            Some(&"site") => out.last_mut()?.site = Some((n(1)?, n(2)?, n(3)?)),
             _ => return None,
         }
     }
@@ -158,13 +174,25 @@ pub(super) fn tally(sim: &sim::Sim, theirs: &[TheirCall]) -> Tally {
                 .push(format!("{:?}: theirs stopped at {}", th.call, th.stop));
             continue;
         }
-        let Some(o) = ours(sim, th.call) else {
+        let Some((o, placed)) = ours_placed(sim, th.call) else {
             t.parted
                 .push(format!("{:?}: ours has no such call", th.call));
             continue;
         };
-        if o == th.list {
+        // A table that names the site holds ours' to it: the oil arm
+        // compares nothing, and its site is the call's whole answer.
+        let site_agrees = th.site.is_none() || th.site == placed;
+        if o == th.list && site_agrees {
             t.agree += 1;
+            continue;
+        }
+        if o == th.list {
+            t.parted.push(format!(
+                "{:?}: the lists agree ({} compares); the site parts, ours {placed:?} theirs {:?}",
+                th.call,
+                o.len(),
+                th.site
+            ));
             continue;
         }
         let i = o.iter().zip(&th.list).take_while(|(a, b)| a == b).count();
@@ -387,9 +415,153 @@ fn melees() -> Vec<Family> {
 
 /// **Each packet's count, as found** (item 5011): `(run, calls whose lists
 /// agree, calls made)`, a packet of a whole game's walk. A regression gate
-/// rather than a target; a packet on disk with no row is measured and
-/// named `UNPINNED`, not held, until its batch lands.
-const PINNED: &[(&str, usize, usize)] = &[];
+/// rather than a target; a packet on disk with no row is red.
+///
+/// Item 5011: every packet of a word's, a chapter's and a melee's walk, 106
+/// rows, 66,950 of 66,951 calls agree. The one parted call is run1166's
+/// Oil Platform from `1/2015` (theirs compares (41, 58) at 1334, ours
+/// nothing; `docs/RECGAME.md` §22.2).
+const PINNED: &[(&str, usize, usize)] = &[
+    ("ch94p", 258, 258),
+    ("ch95pkt", 258, 258),
+    ("run1001d", 645, 645),
+    ("run1007b", 645, 645),
+    ("run1011b", 645, 645),
+    ("run1011c", 645, 645),
+    ("run1011d", 645, 645),
+    ("run1011e", 645, 645),
+    ("run1015b", 645, 645),
+    ("run1155c", 516, 516),
+    ("run1161", 258, 258),
+    ("run1164", 645, 645),
+    ("run1165", 645, 645),
+    ("run1166", 644, 645),
+    ("run1169", 516, 516),
+    ("run1185", 516, 516),
+    ("run1186b", 387, 387),
+    ("run1217", 1161, 1161),
+    ("run1220b", 516, 516),
+    ("run1221", 774, 774),
+    ("run1224b", 1161, 1161),
+    ("run1235b", 645, 645),
+    ("run1236", 903, 903),
+    ("run1237", 516, 516),
+    ("run1238c", 903, 903),
+    ("run1247", 774, 774),
+    ("run1254c", 516, 516),
+    ("run1263", 1032, 1032),
+    ("run1264b", 774, 774),
+    ("run1266c", 1161, 1161),
+    ("run1268", 645, 645),
+    ("run1293", 516, 516),
+    ("run1294", 516, 516),
+    ("run1296", 516, 516),
+    ("run1304", 645, 645),
+    ("run1305b", 645, 645),
+    ("run1320b", 903, 903),
+    ("run1323b", 516, 516),
+    ("run1324c", 516, 516),
+    ("run1325c", 903, 903),
+    ("run1326", 645, 645),
+    ("run1327", 1161, 1161),
+    ("run1332a", 645, 645),
+    ("run1351", 645, 645),
+    ("run1351c", 645, 645),
+    ("run1355", 516, 516),
+    ("run1357", 645, 645),
+    ("run1359", 903, 903),
+    ("run1359b", 903, 903),
+    ("run1359c", 903, 903),
+    ("run1361", 645, 645),
+    ("run1381", 516, 516),
+    ("run1382", 516, 516),
+    ("run1383", 258, 258),
+    ("run1385p", 516, 516),
+    ("run1391", 645, 645),
+    ("run1416", 645, 645),
+    ("run1417", 774, 774),
+    ("run1419b", 516, 516),
+    ("run1420", 774, 774),
+    ("run1424", 516, 516),
+    ("run1426b", 516, 516),
+    ("run1437", 645, 645),
+    ("run1438", 387, 387),
+    ("run1440", 387, 387),
+    ("run1441", 645, 645),
+    ("run1451", 387, 387),
+    ("run1457", 387, 387),
+    ("run1459", 387, 387),
+    ("run1460", 387, 387),
+    ("run1469", 387, 387),
+    ("run1469b", 387, 387),
+    ("run1472", 387, 387),
+    ("run1484", 387, 387),
+    ("run1487", 645, 645),
+    ("run1496", 645, 645),
+    ("run1559b", 645, 645),
+    ("run1564", 645, 645),
+    ("run1570", 645, 645),
+    ("run785", 774, 774),
+    ("run789", 903, 903),
+    ("run795", 903, 903),
+    ("run810", 1161, 1161),
+    ("run823", 1161, 1161),
+    ("run825", 1161, 1161),
+    ("run839", 258, 258),
+    ("run842", 387, 387),
+    ("run842b", 387, 387),
+    ("run854", 774, 774),
+    ("run865", 1161, 1161),
+    ("run870", 258, 258),
+    ("run882b", 1161, 1161),
+    ("run883b", 1161, 1161),
+    ("run893b", 387, 387),
+    ("run912e", 516, 516),
+    ("run938b", 258, 258),
+    ("run943c", 516, 516),
+    ("run946", 516, 516),
+    ("run954b", 516, 516),
+    ("run958b", 258, 258),
+    ("run959", 387, 387),
+    ("run973g", 645, 645),
+    ("run984b", 387, 387),
+    ("run984c", 387, 387),
+    ("run985b", 774, 774),
+    ("run991d", 645, 645),
+];
+
+/// **The count over every packet a whole game holds** (item 5011):
+/// `(calls whose lists agree, calls made)`, [`PINNED`] and run1967's row.
+const TOTAL: (usize, usize) = (67_853, 67_854);
+
+/// **Every held packet is pinned, once, and the total is theirs**: the
+/// rows are exactly the word, chapter and melee packets the packet tests
+/// hold, and with run1967's (903, 903) they sum to [`TOTAL`].
+#[test]
+fn every_held_packet_s_candidates_are_pinned() {
+    let mut held: Vec<&str> = super::packets::WORD_WALKS
+        .iter()
+        .flat_map(|w| w.2.iter().map(|p| p.0))
+        .chain(
+            super::packets::CHAPTER_WALKS
+                .iter()
+                .flat_map(|c| c.2.iter().map(|p| p.0)),
+        )
+        .chain(
+            super::packets::MELEE_WALKS
+                .iter()
+                .flat_map(|m| m.3.iter().map(|p| p.0)),
+        )
+        .collect();
+    held.sort_unstable();
+    let mut pinned: Vec<&str> = PINNED.iter().map(|p| p.0).collect();
+    pinned.sort_unstable();
+    assert_eq!(pinned, held, "the pinned packets are the held ones");
+    let sum = PINNED
+        .iter()
+        .fold((903, 903), |(a, m), p| (a + p.1, m + p.2));
+    assert_eq!(sum, TOTAL, "the candidates over every packet");
+}
 
 /// Hold every packet of `families` against [`PINNED`], one walk a game.
 /// `RON_CANDIDATES_CALLS=1` writes each packet's calls; `RON_CANDIDATES_PRINT`
@@ -424,10 +596,7 @@ fn sweep(families: &[Family]) {
                 match PINNED.iter().find(|p| p.0 == run) {
                     Some(p) if (p.1, p.2) == got => {}
                     Some(p) => here.push(format!("{run}: {got:?}, pinned {:?}", (p.1, p.2))),
-                    // A table the sweep has written and no landing has
-                    // pinned yet is measured and named, never held: the
-                    // sweep lands in batches (item 5011).
-                    None => eprintln!("UNPINNED\t{run}\t{got:?}"),
+                    None => here.push(format!("{run}: {got:?}, no pinned row")),
                 }
             }
             at += 1;
