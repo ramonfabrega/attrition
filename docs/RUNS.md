@@ -44633,6 +44633,173 @@ records changed against the state before. The take:
 
 **What it holds**: `docs/RECGAME.md` §20.4's value diff on 6910. Nothing is built on it yet.
 
+## run1994 — parity held out, twelfth battery, row 11: William the Conqueror (tribe 11) added 20, the human building, training and researching, played to 24,000 (2026-12-03, item 5019, `att-5019`)
+
+`docs/RECGAME.md` §24; DECISIONS 172 §2. **What the disk could not answer**: no take of this lobby with a person
+placing, training and researching through the game; the row was declared before any file (`f0a5c903b`). The file:
+`~/ron-golden/recordings/item5019-row011-24000.rcx`, 61,380 bytes, SHA-256 `8d5c8f9f6fb9a43431bc34e632f92a7d33f6800915764dd4d65bf4059f2a68f3`: the
+client's idle draft (`client --record <draft> --headless --page-of gamelog-run1025-chapter64-stance-cover1-clickfree.txt --seat 20 --team 0=0 --team 2=0
+--frame 1`, tribe 20 added, the human and the added computer on team 0) re-minted by `the_twelfth_s_files_are_minted` with the row's orders
+(`HELD_OUT_TWELFTH_HUMANS`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the eleventh's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window
+0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run1994`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5019/chain.sh 11`).
+- **The run**: pool lane 1, launched 14:57:13 −05:00, exited 15:25:38 (1,705 s), exit 0, `success` true, relaunched:
+  none. 24,001 frames, not ended early, map 14. The logged players are the declared row's: tribes 4, 11, 20
+  (`who` 0 the human). Disk 93 GB before, 90 GB after.
+- Filed with `filerun.py run1994 heldout12-row011-24000` (linked). In place, `~/ron-golden/run1994/map-14/`:
+  `gamelog_p.txt`, 2,887 bytes, SHA-256 `c032a450213eb62660bc4593fd40b798044393881266e975537c6b5ec8c39188`; `rontrace.log`, 261,171,072 bytes, SHA-256 `8b8f252b325e7fecd94948a6fd7d622c637140117b934d04d3b3ed9855b9059d`.
+
+**What it holds**: `diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned`, `SCORES_TWELFTH[0]`.
+
+## run1995 — parity held out, twelfth battery, row 31: Emperor Wu Di (tribe 14) added 21, the human building, training and researching, the original ended it on 3893 (2026-12-03, item 5019, `att-5019`)
+
+`docs/RECGAME.md` §24; DECISIONS 172 §2. **What the disk could not answer**: no take of this lobby with a person
+placing, training and researching through the game; the row was declared before any file (`f0a5c903b`). The file:
+`~/ron-golden/recordings/item5019-row031-24000.rcx`, 60,949 bytes, SHA-256 `245fe9c4afe25e931d4e56fceb370242b5a479730ea12fa300481fab25544afc`: the
+client's idle draft (`client --record <draft> --headless --page-of gamelog-run1154-greatsahara-chinese-industrial-start.txt --seat 21 --team 1=1 --team 2=1
+--frame 1`, tribe 21 added, the two computers on team 1) re-minted by `the_twelfth_s_files_are_minted` with the row's orders
+(`HELD_OUT_TWELFTH_HUMANS`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the eleventh's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window
+0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run1995`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5019/chain.sh 31`).
+- **The run**: pool lane 1, launched 15:33:43 −05:00, exited 15:38:32 (289 s), exit 0, `success` true, relaunched:
+  none. **3,894 frames, ended early**: the original closed the game on 3893 (the receipt's `ended_early`, `last_frame` 3893), under `--allow-early-end`; why is not read here. Map 7. The logged players are the declared row's: tribes 4, 14, 21
+  (`who` 0 the human). Disk 90 GB before, 96 GB after.
+- Filed with `filerun.py run1995 heldout12-row031-24000` (linked). In place, `~/ron-golden/run1995/map-7/`:
+  `gamelog_p.txt`, 2,857 bytes, SHA-256 `01f390bece9501d0920f25f4476b28e00fc9e6d807124e2be946e234b04151e1`; `rontrace.log`, 133,344,928 bytes, SHA-256 `a7fd99fef8a7f6ce76ef897b73ed4532e863dee24adfa87fff1ef242d346cb63`.
+
+**What it holds**: `diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned`, `SCORES_TWELFTH[1]`.
+
+## run1996 — parity held out, twelfth battery, row 51: Emperor Moctezuma (tribe 0) added 22, the human building, training and researching, the original ended it on 8811 (2026-12-03, item 5019, `att-5019`)
+
+`docs/RECGAME.md` §24; DECISIONS 172 §2. **What the disk could not answer**: no take of this lobby with a person
+placing, training and researching through the game; the row was declared before any file (`f0a5c903b`). The file:
+`~/ron-golden/recordings/item5019-row051-24000.rcx`, 61,006 bytes, SHA-256 `10b902d3d0b5f244e678880274236262a02bbd8e6c1160fd842fbf2105677aa0`: the
+client's idle draft (`client --record <draft> --headless --page-of gamelog-run1255-eastindies-aztec-ancient-start.txt --seat 22 --team 0=0 --team 2=0
+--frame 1`, tribe 22 added, the human and the added computer on team 0) re-minted by `the_twelfth_s_files_are_minted` with the row's orders
+(`HELD_OUT_TWELFTH_HUMANS`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the eleventh's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window
+0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run1996`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5019/chain.sh 51`).
+- **The run**: pool lane 1, launched 15:42:17 −05:00, exited 15:52:46 (629 s), exit 0, `success` true, relaunched:
+  none. **8,812 frames, ended early**: the original closed the game on 8811 (the receipt's `ended_early`, `last_frame` 8811), under `--allow-early-end`; why is not read here. Map 18. The logged players are the declared row's: tribes 4, 0, 22
+  (`who` 0 the human). Disk 94 GB before, 90 GB after.
+- Filed with `filerun.py run1996 heldout12-row051-24000` (linked). In place, `~/ron-golden/run1996/map-18/`:
+  `gamelog_p.txt`, 2,872 bytes, SHA-256 `394a93b8435290492ea7560b69791e0ab3ae4671e3160cd1e5c46db1b16dd0c9`; `rontrace.log`, 569,835,872 bytes, SHA-256 `2d4f8206908f8a29550bc6f09445248460039aa1a46b764477ba235dfa35f064`.
+
+**What it holds**: `diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned`, `SCORES_TWELFTH[2]`.
+
+## run1997 — parity held out, twelfth battery, row 71: King Jinheung (tribe 16) added 23, the human building, training and researching, the original ended it on 5422 (2026-12-03, item 5019, `att-5019`)
+
+`docs/RECGAME.md` §24; DECISIONS 172 §2. **What the disk could not answer**: no take of this lobby with a person
+placing, training and researching through the game; the row was declared before any file (`f0a5c903b`). The file:
+`~/ron-golden/recordings/item5019-row071-24000.rcx`, 60,977 bytes, SHA-256 `f1dd9ac954b7f7889a8176c392cd59d118bf3f860c65c9387e1a274a5bed3129`: the
+client's idle draft (`client --record <draft> --headless --page-of gamelog-run1330-greatlakes-korean-medieval-start.txt --seat 23 --team 1=1 --team 2=1
+--frame 1`, tribe 23 added, the two computers on team 1) re-minted by `the_twelfth_s_files_are_minted` with the row's orders
+(`HELD_OUT_TWELFTH_HUMANS`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the eleventh's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window
+0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run1997`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5019/chain.sh 71`).
+- **The run**: pool lane 1, launched 15:56:41 −05:00, exited 16:03:17 (396 s), exit 0, `success` true, relaunched:
+  none. **5,423 frames, ended early**: the original closed the game on 5422 (the receipt's `ended_early`, `last_frame` 5422), under `--allow-early-end`; why is not read here. Map 14. The logged players are the declared row's: tribes 4, 16, 23
+  (`who` 0 the human). Disk 90 GB before, 92 GB after.
+- Filed with `filerun.py run1997 heldout12-row071-24000` (linked). In place, `~/ron-golden/run1997/map-14/`:
+  `gamelog_p.txt`, 2,858 bytes, SHA-256 `fc47c1d68b8006643fb7eb6c20dfb77a28b9134cae57483d23f877958cdeda19`; `rontrace.log`, 410,148,192 bytes, SHA-256 `85dd8bc6043545e3c1eaf7b0cc8eb20fc86cf0a471130fed5bc3ff2f6b4cc4ce`.
+
+**What it holds**: `diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned`, `SCORES_TWELFTH[3]`.
+
+## run1998 — parity held out, twelfth battery, row 91: Emperor Napoleon (tribe 10) added 11, the human building, training and researching, the original ended it on 7027 (2026-12-03, item 5019, `att-5019`)
+
+`docs/RECGAME.md` §24; DECISIONS 172 §2. **What the disk could not answer**: no take of this lobby with a person
+placing, training and researching through the game; the row was declared before any file (`f0a5c903b`). The file:
+`~/ron-golden/recordings/item5019-row091-24000.rcx`, 60,970 bytes, SHA-256 `639a40a95e281a5edee488d19fb0bbdf6b28125441c3da6fbb5381d777abff50`: the
+client's idle draft (`client --record <draft> --headless --page-of gamelog-run1392-greatlakes-french-medieval-start.txt --seat 11 --team 0=0 --team 2=0
+--frame 1`, tribe 11 added, the human and the added computer on team 0) re-minted by `the_twelfth_s_files_are_minted` with the row's orders
+(`HELD_OUT_TWELFTH_HUMANS`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the eleventh's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window
+0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run1998`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5019/chain.sh 91`).
+- **The run**: pool lane 1, launched 16:04:08 −05:00, exited 16:12:32 (504 s), exit 0, `success` true, relaunched:
+  none. **7,028 frames, ended early**: the original closed the game on 7027 (the receipt's `ended_early`, `last_frame` 7027), under `--allow-early-end`; why is not read here. Map 14. The logged players are the declared row's: tribes 4, 10, 11
+  (`who` 0 the human). Disk 92 GB before, 94 GB after.
+- Filed with `filerun.py run1998 heldout12-row091-24000` (linked). In place, `~/ron-golden/run1998/map-14/`:
+  `gamelog_p.txt`, 2,867 bytes, SHA-256 `8ad7800b534de87891507a99a22869890cf34aaeaae225d53d6b6a57fe2967c4`; `rontrace.log`, 495,888,928 bytes, SHA-256 `2583bfa24b663acde18066d1657ab826dc10fa36435a3ed8b055169a2a3a46cd`.
+
+**What it holds**: `diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned`, `SCORES_TWELFTH[4]`.
+
+## run1999 — parity held out, twelfth battery, row 111: Queen Isabella (tribe 9) added 17, the human building, training and researching, the original ended it on 4673 (2026-12-03, item 5019, `att-5019`)
+
+`docs/RECGAME.md` §24; DECISIONS 172 §2. **What the disk could not answer**: no take of this lobby with a person
+placing, training and researching through the game; the row was declared before any file (`f0a5c903b`). The file:
+`~/ron-golden/recordings/item5019-row111-24000.rcx`, 60,937 bytes, SHA-256 `e3cf88f3525a1a6096eb063caabb5e1040410f3b1d12067ef7fe792150f89b9f`: the
+client's idle draft (`client --record <draft> --headless --page-of gamelog-run1488-greatlakes-spanish-information-start.txt --seat 17 --team 1=1 --team 2=1
+--frame 1`, tribe 17 added, the two computers on team 1) re-minted by `the_twelfth_s_files_are_minted` with the row's orders
+(`HELD_OUT_TWELFTH_HUMANS`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the eleventh's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window
+0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run1999`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5019/chain.sh 111`).
+- **The run**: pool lane 2, launched 16:13:18 −05:00, exited 16:19:05 (347 s), exit 0, `success` true, relaunched:
+  none. **4,674 frames, ended early**: the original closed the game on 4673 (the receipt's `ended_early`, `last_frame` 4673), under `--allow-early-end`; why is not read here. Map 14. The logged players are the declared row's: tribes 4, 9, 17
+  (`who` 0 the human). Disk 106 GB before, 103 GB after.
+- Filed with `filerun.py run1999 heldout12-row111-24000` (linked). In place, `~/ron-golden/run1999/map-14/`:
+  `gamelog_p.txt`, 2,852 bytes, SHA-256 `9c9b56096a49e638459ee038a7df54fe726f4f15fe36048f15311672a2915649`; `rontrace.log`, 262,502,752 bytes, SHA-256 `156c7e70b82dd431e73c6ade0a694f9817bb3d3efb99a8934258ea7b745c0427`.
+
+**What it holds**: `diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned`, `SCORES_TWELFTH[5]`.
+
+## run2000 — parity held out, twelfth battery, row 131: Cyrus the Great (tribe 23) added 17, the human building, training and researching, the original ended it on 8831 (2026-12-03, item 5019, `att-5019`)
+
+`docs/RECGAME.md` §24; DECISIONS 172 §2. **What the disk could not answer**: no take of this lobby with a person
+placing, training and researching through the game; the row was declared before any file (`f0a5c903b`). The file:
+`~/ron-golden/recordings/item5019-row131-24000.rcx`, 60,644 bytes, SHA-256 `9205e96b9ba228b6c7e8b32c1f48231eb928be85f4974861877964bd5926cb88`: the
+client's idle draft (`client --record <draft> --headless --page-of gamelog-run675-greatsahara-persian-alltech-start.txt --seat 17 --team 0=0 --team 2=0
+--frame 1`, tribe 17 added, the human and the added computer on team 0) re-minted by `the_twelfth_s_files_are_minted` with the row's orders
+(`HELD_OUT_TWELFTH_HUMANS`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the eleventh's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window
+0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run2000`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5019/chain.sh 131`).
+- **The run**: pool lane 2, launched 16:20:25 −05:00, exited 16:32:03 (698 s), exit 0, `success` true, relaunched:
+  none. **8,832 frames, ended early**: the original closed the game on 8831 (the receipt's `ended_early`, `last_frame` 8831), under `--allow-early-end`; why is not read here. Map 7. The logged players are the declared row's: tribes 4, 23, 17
+  (`who` 0 the human). Disk 103 GB before, 97 GB after.
+- Filed with `filerun.py run2000 heldout12-row131-24000` (linked). In place, `~/ron-golden/run2000/map-7/`:
+  `gamelog_p.txt`, 2,852 bytes, SHA-256 `9dfda7cbe0c43ddb78c2114ce9657b91053bcd7daddf8a6d5c6040d2068fe5c9`; `rontrace.log`, 726,415,008 bytes, SHA-256 `c4516cdb83f267310df4f1e0f7504724382261bdfdca3ecc0c029052d458514c`.
+
+**What it holds**: `diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned`, `SCORES_TWELFTH[6]`.
+
+## run2001 — parity held out, twelfth battery, row 151: Cyrus the Great (tribe 23) added 0, the human building, training and researching, the original ended it on 12752 (2026-12-03, item 5019, `att-5019`)
+
+`docs/RECGAME.md` §24; DECISIONS 172 §2. **What the disk could not answer**: no take of this lobby with a person
+placing, training and researching through the game; the row was declared before any file (`f0a5c903b`). The file:
+`~/ron-golden/recordings/item5019-row151-24000.rcx`, 61,379 bytes, SHA-256 `bcc2a92375ec871766e0abcc6e969abf896259521e82c8a9c39541a540388939`: the
+client's idle draft (`client --record <draft> --headless --page-of gamelog-run979-greatlakes-persian-diff2-start.txt --seat 0 --team 1=1 --team 2=1
+--frame 1`, tribe 0 added, the two computers on team 1) re-minted by `the_twelfth_s_files_are_minted` with the row's orders
+(`HELD_OUT_TWELFTH_HUMANS`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the eleventh's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window
+0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run2001`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5019/chain.sh 151`).
+- **The run**: pool lane 1, launched 16:41:10 −05:00, exited 16:56:23 (913 s), exit 0, `success` true, relaunched:
+  none. **12,753 frames, ended early**: the original closed the game on 12752 (the receipt's `ended_early`, `last_frame` 12752), under `--allow-early-end`; why is not read here. Map 14. The logged players are the declared row's: tribes 4, 23, 0
+  (`who` 0 the human). Disk 96 GB before, 97 GB after.
+- Filed with `filerun.py run2001 heldout12-row151-24000` (linked). In place, `~/ron-golden/run2001/map-14/`:
+  `gamelog_p.txt`, 2,862 bytes, SHA-256 `52397414ed63c6b160efb0fcf121450e64efe9ae2b30a38e94e6048d2a0849e8`; `rontrace.log`, 116,238,784 bytes, SHA-256 `970225abd51e68b82091136e3f5a87be632b1a3cd479181750a282720b0c2ffa`.
+
+**What it holds**: `diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned`, `SCORES_TWELFTH[7]`.
 ## run2003 — parity held out, eleventh battery, row 81's file to 6,257 with units', groups' and guys' ranges (2026-12-03, item 5027, `att-5027`)
 
 `docs/RECGAME.md` §20.5, "From 6007". **What the disk could not answer**: run1978 holds sums only and run2002's ranges
