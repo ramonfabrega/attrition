@@ -4108,7 +4108,8 @@ on every gate with the tables on disk.
   packet needs its walk added to `Walk`.
 - The anchors the callers never pass: a city's centre only. Items 4999 and 5006 met `near` as the slot's city's
   building and as an orphan's.
-- `t` 418's list in theirs (the `calc_gather` fault).
+- ~~`t` 418's list in theirs (the `calc_gather` fault).~~ The tool's, not a rule: the thread's TEB was never loaded
+  (§22.2).
 - Escrow 1: the spiral does not read it, which is not checked.
 
 ### 22.1 The Red Fort's site: the city-radius halving reads the cell's centre tile (item 5010)
@@ -4158,3 +4159,36 @@ type whose first candidate's centre tile alone, then its site tile alone, carrie
   differ. The lane gate's held-out and battery floors are the check; its verdict is the journal's.
 - The Airbase (5×9) is the other shipped type whose site leaves the centre tile on one axis, but it is its own
   lineage root (`AIRBASE`, `Ident::Airbase`), never `is(0x1bb)`, so it does not enter this arm.
+
+### 22.2 The packets past run1967, and `t` 418's fault (item 5011)
+
+**The walks.** `candidates::Walk` walks a held word's and a melee's packets from the lobby's built start
+(`Walk::Built`, `packets::built_to`, the walk `packets::walk_built` holds the twelve lines on, the melee's script
+staged) and a chapter's from its script's built start (`Walk::Chapter`, `golden::walk_script_built_to`). The
+packets are the ones the packet tests hold: 87 words' (`packets::WORD_WALKS`), 7 chapters'
+(`CHAPTER_WALKS`) and 12 melees' (`MELEE_WALKS`), 106 in all, one walk a game, eight word shards
+(`word_packets_0` to `_7`), `chapter_packets` and `melee_packets`. A game whose walk's draws part from its trace
+before its last packet is red: that is the lane's stop, never a count. On the base, all 106 walked with no parting,
+and `RON_CANDIDATES_CALLS=1` wrote 66,951 calls, 258 to 1,161 a packet.
+
+**`t` 418's fault was the tool's** (parked 5008a). `t` 418 is the Camp. `BuildTypeData::calc_gather` opens a
+function-local static's thread-safe guard at `0063aff7`: `mov edx, fs:[0x2c]` (the TEB's TLS array), then
+`mov eax, [edx]` at `0063affe`, and compares the block's epoch `+8` with the guard word `0xee14a4`. The packet holds
+the thread's TEB (run1967: `0x7ffc2000`, TLS array `0x117b18`), but its range (`0x7fde0000`, 2 MiB) overlaps
+`callfn`'s own stack mapping (`0x7ff00000`, 1 MiB), so `load_into_unicorn` skipped it. `fs:` therefore read zeros,
+and `[0]` faulted. `candidates.py` never runs on that stack, so it now writes the thread's TEB page over it from
+the packet. The seven Camp calls on run1967 then reach the spiral's tail (24 compares, two return 1), and **every
+one agrees with ours**: `row_136_s_candidates_on_run1967` **896 → 903 of 903**. On ch94p and ch95pkt the two
+Camp calls each go from unfinished to agreeing: 256 → 258 of 258.
+
+**The tables are re-run, not re-taken.** A call that never faulted on `fs:` never read the TEB, so its list
+stands. Only the calls written `before-tail` were run again with the fixed tool and spliced into their tables.
+
+**What a diff backs**: every pinned packet's count (`candidates::PINNED`), on every gate with the tables on disk.
+A packet with a table and no row is measured and printed `UNPINNED`, not held, until its batch lands.
+
+**What is not established.**
+
+- Every other tool that builds `step4.py`'s machine (`step4.py`, `difftest.py`) has the same zero TEB. A packet
+  run that reads `fs:` faults or reads zeros there. Only `candidates.py` is fixed.
+

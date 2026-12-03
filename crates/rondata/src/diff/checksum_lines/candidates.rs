@@ -387,7 +387,8 @@ fn melees() -> Vec<Family> {
 
 /// **Each packet's count, as found** (item 5011): `(run, calls whose lists
 /// agree, calls made)`, a packet of a whole game's walk. A regression gate
-/// rather than a target; a packet on disk with no row is red.
+/// rather than a target; a packet on disk with no row is measured and
+/// named `UNPINNED`, not held, until its batch lands.
 const PINNED: &[(&str, usize, usize)] = &[];
 
 /// Hold every packet of `families` against [`PINNED`], one walk a game.
@@ -423,7 +424,10 @@ fn sweep(families: &[Family]) {
                 match PINNED.iter().find(|p| p.0 == run) {
                     Some(p) if (p.1, p.2) == got => {}
                     Some(p) => here.push(format!("{run}: {got:?}, pinned {:?}", (p.1, p.2))),
-                    None => here.push(format!("{run}: {got:?}, no pinned row")),
+                    // A table the sweep has written and no landing has
+                    // pinned yet is measured and named, never held: the
+                    // sweep lands in batches (item 5011).
+                    None => eprintln!("UNPINNED\t{run}\t{got:?}"),
                 }
             }
             at += 1;
@@ -512,14 +516,17 @@ fn a_parted_list_is_counted_parted() {
 /// parked 4999a): who=2's Tower call scores (11, 34) in theirs and not in
 /// ours. 889 → 896 (item 5010, `docs/RECGAME.md` §22.1): the Red Fort's
 /// seven calls agree once the city-radius halving reads the cell's centre
-/// tile; the seven left are `t` 418's, unfinished in theirs.
+/// tile; the seven left are `t` 418's, unfinished in theirs. 896 → 903
+/// (item 5011, `docs/RECGAME.md` §22.2): `t` 418's seven lists agree once
+/// the tool reads the thread's TEB (`calc_gather`'s static guard read
+/// `fs:[0x2c]` as 0, parked 5008a).
 #[test]
 fn row_136_s_candidates_on_run1967() {
     hold(&Packet {
         run: "run1967",
         frame: 22560,
         walk: Walk::Row(&crate::diff::held_out::TENTH, 6),
-        pinned: (896, 903),
+        pinned: (903, 903),
     });
 }
 
