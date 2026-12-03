@@ -668,44 +668,6 @@ pub(in crate::diff) mod tests {
             eprintln!("SOLVE {name} on state {at} ({hook} frame {})", at - 1);
             eprint!("{}", solve::solve(Some(before), now, *theirs).report(cap));
         }
-        if std::env::var("RON_PROBE_5014").is_ok() {
-            // Probe (item 5014): theirs' gather point on record 2000's
-            // `gather[k]` ranges, brute-forced against the sum.
-            let (_, now, theirs) = &walked[0];
-            let m = 65521i64;
-            let ours = now.adler();
-            let da = ((*theirs & 0xffff) as i64 - (ours & 0xffff) as i64).rem_euclid(m);
-            let db = ((*theirs >> 16) as i64 - (ours >> 16) as i64).rem_euclid(m);
-            let n: i64 = now.ranges.iter().map(|r| r.bytes.len() as i64).sum();
-            let mut pos = 0i64;
-            for r in &now.ranges {
-                if r.record == 2000 && r.field == "gather[k]" {
-                    let x = i32::from_le_bytes(r.bytes[0..4].try_into().unwrap());
-                    let y = i32::from_le_bytes(r.bytes[4..8].try_into().unwrap());
-                    eprintln!("PROBE gather[k] at {pos} of {n}: x {x} y {y} action {} da {da} db {db}", r.bytes[8]);
-                    for act in 0..=3u8 {
-                        for dx in -20000i32..=20000 {
-                            for dy in -20000i32..=20000 {
-                                let mut b = r.bytes.clone();
-                                b[0..4].copy_from_slice(&(x + dx).to_le_bytes());
-                                b[4..8].copy_from_slice(&(y + dy).to_le_bytes());
-                                b[8] = act;
-                                let (mut a1, mut b1) = (0i64, 0i64);
-                                for (k, (t, o)) in b.iter().zip(&r.bytes).enumerate() {
-                                    let d = *t as i64 - *o as i64;
-                                    a1 += d;
-                                    b1 += (n - pos - k as i64) * d;
-                                }
-                                if a1.rem_euclid(m) == da && b1.rem_euclid(m) == db {
-                                    eprintln!("PROBE fit x {} y {} action {act}", x + dx, y + dy);
-                                }
-                            }
-                        }
-                    }
-                }
-                pos += r.bytes.len() as i64;
-            }
-        }
         // `RON_ADLER_SOLVE_RECORD=<o>`: every short range of each record
         // with that `o`, on each line, now — a unit's owner and type.
         if let Some(o) = std::env::var("RON_ADLER_SOLVE_RECORD")
