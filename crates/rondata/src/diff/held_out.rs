@@ -28743,12 +28743,38 @@ pub(crate) const HELD_OUT_TWELFTH_HUMANS: [Builds; 8] = [
 /// [`HELD_OUT_TWELFTH`], each pinned once from its take; none taken at
 /// the declaration.
 #[cfg(test)]
-pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] =
-    [None, None, None, None, None, None, None, None];
+pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
+    // run1994
+    // row 11, as found 2026-12-03: 12 lines whole; 24,001 of 24,001 states.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1995
+    None,
+    // run1996
+    None,
+    // run1997
+    None,
+    // run1998
+    None,
+    // run1999
+    None,
+    // run2000
+    None,
+    // run2001
+    None,
+];
 
 /// The twelfth battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (0, 0);
+pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (1, 1);
 
 /// The twelfth battery (item 5019; DECISIONS 172 §2): the eleventh's
 /// seats, team, length and building human on rows 11, 31, …, 151.

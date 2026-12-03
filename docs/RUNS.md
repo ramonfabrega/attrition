@@ -44610,3 +44610,24 @@ records changed against the state before. The take:
 - Filed with `filerun.py run1989 heldout11-row041-ranges-7160` (linked).
 
 **What it holds**: `docs/RECGAME.md` §20.4's value diff on 6910. Nothing is built on it yet.
+
+## run1994 — parity held out, twelfth battery, row 11: William the Conqueror (tribe 11) added 20, the human building, training and researching, played to 24,000 (2026-12-03, item 5019, `att-5019`)
+
+`docs/RECGAME.md` §24; DECISIONS 172 §2. **What the disk could not answer**: no take of this lobby with a person
+placing, training and researching through the game; the row was declared before any file (`f0a5c903b`). The file:
+`~/ron-golden/recordings/item5019-row011-24000.rcx`, 61,380 bytes, SHA-256 `8d5c8f9f6fb9a43431bc34e632f92a7d33f6800915764dd4d65bf4059f2a68f3`: the
+client's idle draft (`client --record <draft> --headless --page-of gamelog-run1025-chapter64-stance-cover1-clickfree.txt --seat 20 --team 0=0 --team 2=0
+--frame 1`, tribe 20 added, the human and the added computer on team 0) re-minted by `the_twelfth_s_files_are_minted` with the row's orders
+(`HELD_OUT_TWELFTH_HUMANS`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the eleventh's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window
+0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run1994`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5019/chain.sh 11`).
+- **The run**: pool lane 1, launched 14:57:13 −05:00, exited 15:25:38 (1,705 s), exit 0, `success` true, relaunched:
+  none. 24,001 frames, not ended early, map 14. The logged players are the declared row's: tribes 4, 11, 20
+  (`who` 0 the human). Disk 93 GB before, 90 GB after.
+- Filed with `filerun.py run1994 heldout12-row011-24000` (linked). In place, `~/ron-golden/run1994/map-14/`:
+  `gamelog_p.txt`, 2,887 bytes, SHA-256 `c032a450213eb62660bc4593fd40b798044393881266e975537c6b5ec8c39188`; `rontrace.log`, 261,171,072 bytes, SHA-256 `8b8f252b325e7fecd94948a6fd7d622c637140117b934d04d3b3ed9855b9059d`.
+
+**What it holds**: `diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned`, `SCORES_TWELFTH[0]`.
