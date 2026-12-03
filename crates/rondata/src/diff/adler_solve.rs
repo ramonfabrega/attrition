@@ -118,10 +118,23 @@ fn moved_fields(old: &[Range], new: &[Range]) -> Vec<String> {
     if old.len() != new.len() {
         out.push(format!("ranges {} -> {}", old.len(), new.len()));
     }
+    // A field a record repeats (leaders' 62 `encrypt` words) is named with
+    // its ordinal among the record's ranges of that name: `encrypt#4`.
+    let mut seen: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
     for (o, n) in old.iter().zip(new) {
+        let k = *seen
+            .entry(n.field)
+            .and_modify(|c| *c += 1)
+            .or_insert(0);
         if o == n {
             continue;
         }
+        let repeated = new.iter().filter(|r| r.field == n.field).count() > 1;
+        let name = if repeated {
+            format!("{}#{k}", n.field)
+        } else {
+            n.field.to_string()
+        };
         if o.field != n.field || o.bytes.len() != n.bytes.len() {
             out.push(format!(
                 "{}({}) -> {}({})",
@@ -142,7 +155,7 @@ fn moved_fields(old: &[Range], new: &[Range]) -> Vec<String> {
         };
         let (a, b) = (le(&o.bytes), le(&n.bytes));
         if a != i64::MIN {
-            out.push(format!("{} {a} -> {b}", n.field));
+            out.push(format!("{name} {a} -> {b}"));
         } else {
             let at: Vec<String> = o
                 .bytes
