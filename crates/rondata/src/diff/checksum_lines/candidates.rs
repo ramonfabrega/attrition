@@ -202,10 +202,29 @@ pub(super) fn tally(sim: &sim::Sim, theirs: &[TheirCall]) -> Tally {
 pub(super) enum Walk {
     /// A held-out battery's row `k`, played from its recording.
     Row(&'static crate::diff::held_out::Battery, usize),
+    /// A held word's or melee's lobby from its long capture's built start,
+    /// a melee's script staged (`packets::built_to`, the walk its packets'
+    /// own tests hold; item 5011).
+    Built {
+        name: &'static str,
+        long: (&'static str, &'static str),
+        staged: Option<fn() -> crate::golden::Script>,
+    },
+    /// A golden chapter's script walked from its lobby's built start
+    /// (`golden::walk_script_built_to`, `packets::hold_chapter`'s walk).
+    Chapter {
+        golden: &'static str,
+        stem: &'static str,
+    },
 }
 
 impl Walk {
-    fn to(&self, frame: i64) -> Option<Built> {
+    /// The walk ticked to each of `frames` (ascending), the probe handed
+    /// the state on each. `None` on a machine without the install or the
+    /// captures; `Some(Some(why))` when the walk's draws part from its
+    /// trace before the last frame — its packets' own tests hold it in
+    /// lockstep, so that is the lane's stop, never a count.
+    fn each(&self, frames: &[i64], probe: &mut dyn FnMut(i64, &Built)) -> Option<Option<String>> {
         match *self {
             Walk::Row(b, k) => {
                 let inst = crate::testenv::install()?;
@@ -216,13 +235,35 @@ impl Walk {
                 let loaded = crate::load::load(&inst).ok()?;
                 let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
                 let mut stream = crate::input::Stream::pump(&rec);
-                while built.sim.frame < frame {
-                    stream.apply(built.sim.frame as i32, &mut built);
-                    built.sim.command().tick();
+                for &frame in frames {
+                    while built.sim.frame < frame {
+                        stream.apply(built.sim.frame as i32, &mut built);
+                        built.sim.command().tick();
+                    }
+                    probe(frame, &built);
                 }
-                Some(built)
+                Some(None)
+            }
+            Walk::Built { name, long, staged } => {
+                let parts = super::packets::built_to(name, long, staged, frames, probe)?;
+                Some(parts.map(|at| format!("the built start's draws part on {at}")))
+            }
+            Walk::Chapter { golden, stem } => {
+                let parts = crate::diff::golden::walk_script_built_to(golden, stem, frames, probe)?;
+                Some(parts.map(|p| {
+                    format!(
+                        "the built start's draws part on {}: ours {} theirs {} at {}, ours {} theirs {}",
+                        p.0, p.1, p.2, p.3, p.4, p.5
+                    )
+                }))
             }
         }
+    }
+
+    fn to(&self, frame: i64) -> Option<Built> {
+        let mut out = None;
+        self.each(&[frame], &mut |_, b| out = Some(b.clone()))?;
+        out
     }
 }
 
@@ -236,17 +277,50 @@ pub(super) struct Packet {
     pub pinned: (usize, usize),
 }
 
+/// A packet's table of theirs, when it is on disk.
+fn table(run: &str) -> Option<String> {
+    std::fs::read_to_string(dir().join(run).join("theirs.tsv")).ok()
+}
+
+/// `RON_CANDIDATES_CALLS=1`: `<run>/calls.tsv`, the calls our state names.
+fn write_calls(run: &str, frame: i64, sim: &sim::Sim) {
+    let calls = calls(sim);
+    let mut out = format!("# {run} frame {frame}\n");
+    for c in &calls {
+        out.push_str(&format!("{}\t{}\t{}\t{}\n", c.who, c.t, c.near, c.escrow));
+    }
+    let at = dir().join(run);
+    std::fs::create_dir_all(&at).expect("the candidates directory");
+    std::fs::write(at.join("calls.tsv"), out).expect("calls.tsv");
+    eprintln!("{run}: {} calls written", calls.len());
+}
+
+/// One packet's tally on our state, its partings printed: `(agree, made)`.
+fn measure(run: &str, frame: i64, sim: &sim::Sim, text: &str) -> (usize, usize) {
+    let (logged, theirs) = read_theirs(text).expect("theirs.tsv parses");
+    assert_eq!(logged, frame, "{run}: the table's logger frame");
+    let t = tally(sim, &theirs);
+    for line in &t.parted {
+        eprintln!("CANDIDATES {run} {line}");
+    }
+    eprintln!(
+        "CANDIDATES {run}: {} of {} calls agree ({} unfinished in theirs)",
+        t.agree, t.made, t.unfinished
+    );
+    eprintln!("CPIN\t(\"{run}\", {}, {}),", t.agree, t.made);
+    (t.agree, t.made)
+}
+
 /// Hold one packet: skip without its table (writing the calls when asked),
 /// else every call compared and the count held against its pin.
 pub(super) fn hold(p: &Packet) {
-    let path = dir().join(p.run).join("theirs.tsv");
-    let text = std::fs::read_to_string(&path).ok();
+    let text = table(p.run);
     let want_calls = std::env::var_os("RON_CANDIDATES_CALLS").is_some();
     if text.is_none() && !want_calls {
         eprintln!(
             "skipping {}: no candidates table at {} (RON_CANDIDATES_DIR)",
             p.run,
-            path.display()
+            dir().join(p.run).display()
         );
         return;
     }
@@ -256,33 +330,172 @@ pub(super) fn hold(p: &Packet) {
     };
     assert_eq!(built.sim.frame, p.frame, "{}: the walk's frame", p.run);
     if want_calls {
-        let calls = calls(&built.sim);
-        let mut out = format!("# {} frame {}\n", p.run, p.frame);
-        for c in &calls {
-            out.push_str(&format!("{}\t{}\t{}\t{}\n", c.who, c.t, c.near, c.escrow));
-        }
-        let at = dir().join(p.run);
-        std::fs::create_dir_all(&at).expect("the candidates directory");
-        std::fs::write(at.join("calls.tsv"), out).expect("calls.tsv");
-        eprintln!("{}: {} calls written", p.run, calls.len());
+        write_calls(p.run, p.frame, &built.sim);
     }
     let Some(text) = text else { return };
-    let (frame, theirs) = read_theirs(&text).expect("theirs.tsv parses");
-    assert_eq!(frame, p.frame, "{}: the table's logger frame", p.run);
-    let t = tally(&built.sim, &theirs);
-    for line in &t.parted {
-        eprintln!("CANDIDATES {} {line}", p.run);
+    let got = measure(p.run, p.frame, &built.sim, &text);
+    assert_eq!(got, p.pinned, "{}: (calls agreeing, calls made)", p.run);
+}
+
+/// One game's packets: its name, its walk and `(run, logger frame)` each.
+type Family = (&'static str, Walk, &'static [(&'static str, i64)]);
+
+/// Every held word's packets (`packets::WORD_WALKS`), walked from the
+/// built start.
+fn words() -> Vec<Family> {
+    super::packets::WORD_WALKS
+        .iter()
+        .map(|&(name, long, packets)| {
+            (
+                name,
+                Walk::Built {
+                    name,
+                    long,
+                    staged: None,
+                },
+                packets,
+            )
+        })
+        .collect()
+}
+
+/// Every chapter's packets (`packets::CHAPTER_WALKS`).
+fn chapters() -> Vec<Family> {
+    super::packets::CHAPTER_WALKS
+        .iter()
+        .map(|&(golden, stem, packets)| (stem, Walk::Chapter { golden, stem }, packets))
+        .collect()
+}
+
+/// Every melee's packets (`packets::MELEE_WALKS`), its script staged.
+fn melees() -> Vec<Family> {
+    super::packets::MELEE_WALKS
+        .iter()
+        .map(|&(name, long, script, packets)| {
+            (
+                name,
+                Walk::Built {
+                    name,
+                    long,
+                    staged: Some(script),
+                },
+                packets,
+            )
+        })
+        .collect()
+}
+
+/// **Each packet's count, as found** (item 5011): `(run, calls whose lists
+/// agree, calls made)`, a packet of a whole game's walk. A regression gate
+/// rather than a target; a packet on disk with no row is red.
+const PINNED: &[(&str, usize, usize)] = &[];
+
+/// Hold every packet of `families` against [`PINNED`], one walk a game.
+/// `RON_CANDIDATES_CALLS=1` writes each packet's calls; `RON_CANDIDATES_PRINT`
+/// prints the counts (`CPIN` lines) and asserts none. A game whose walk
+/// parts from its trace before its last packet is red whatever is printed.
+fn sweep(families: &[Family]) {
+    let want_calls = std::env::var_os("RON_CANDIDATES_CALLS").is_some();
+    let print = std::env::var_os("RON_CANDIDATES_PRINT").is_some();
+    let mut wrong: Vec<String> = Vec::new();
+    let mut parted: Vec<String> = Vec::new();
+    for (name, walk, packets) in families {
+        let tables: Vec<Option<String>> = packets.iter().map(|p| table(p.0)).collect();
+        if !want_calls && tables.iter().all(Option::is_none) {
+            eprintln!("skipping {name}: no candidates table (RON_CANDIDATES_DIR)");
+            continue;
+        }
+        let frames: Vec<i64> = packets.iter().map(|p| p.1).collect();
+        let mut at = 0;
+        let mut here: Vec<String> = Vec::new();
+        let walked = walk.each(&frames, &mut |f, built| {
+            let (run, frame) = packets[at];
+            assert_eq!(
+                (f, built.sim.frame),
+                (frame, frame),
+                "{run}: the walk's frame"
+            );
+            if want_calls {
+                write_calls(run, frame, &built.sim);
+            }
+            if let Some(text) = &tables[at] {
+                let got = measure(run, frame, &built.sim, text);
+                match PINNED.iter().find(|p| p.0 == run) {
+                    Some(p) if (p.1, p.2) == got => {}
+                    Some(p) => here.push(format!("{run}: {got:?}, pinned {:?}", (p.1, p.2))),
+                    None => here.push(format!("{run}: {got:?}, no pinned row")),
+                }
+            }
+            at += 1;
+        });
+        match walked {
+            None => eprintln!("skipping {name}: no install or captures"),
+            Some(Some(why)) => parted.push(format!("{name}: {why}")),
+            Some(None) => wrong.extend(here),
+        }
     }
-    eprintln!(
-        "CANDIDATES {}: {} of {} calls agree ({} unfinished in theirs)",
-        p.run, t.agree, t.made, t.unfinished
+    assert!(
+        parted.is_empty(),
+        "a walk parts from its trace: {parted:#?}"
     );
-    assert_eq!(
-        (t.agree, t.made),
-        p.pinned,
-        "{}: (calls agreeing, calls made)",
-        p.run
-    );
+    if !print {
+        assert!(wrong.is_empty(), "the candidates' counts: {wrong:#?}");
+    }
+}
+
+/// The held words, split eight ways so the gate's threads share them.
+fn word_shard(k: usize) {
+    let all = words();
+    let mine: Vec<Family> = all
+        .into_iter()
+        .enumerate()
+        .filter(|(i, _)| i % 8 == k)
+        .map(|(_, f)| f)
+        .collect();
+    sweep(&mine);
+}
+
+#[test]
+fn word_packets_0() {
+    word_shard(0);
+}
+#[test]
+fn word_packets_1() {
+    word_shard(1);
+}
+#[test]
+fn word_packets_2() {
+    word_shard(2);
+}
+#[test]
+fn word_packets_3() {
+    word_shard(3);
+}
+#[test]
+fn word_packets_4() {
+    word_shard(4);
+}
+#[test]
+fn word_packets_5() {
+    word_shard(5);
+}
+#[test]
+fn word_packets_6() {
+    word_shard(6);
+}
+#[test]
+fn word_packets_7() {
+    word_shard(7);
+}
+
+#[test]
+fn chapter_packets() {
+    sweep(&chapters());
+}
+
+#[test]
+fn melee_packets() {
+    sweep(&melees());
 }
 
 #[test]
