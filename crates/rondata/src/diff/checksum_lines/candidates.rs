@@ -297,14 +297,16 @@ fn a_parted_list_is_counted_parted() {
 
 /// **The tenth's row 136 on run1967's packet** (item 5008's first act,
 /// parked 4999a): who=2's Tower call scores (11, 34) in theirs and not in
-/// ours.
+/// ours. 889 → 896 (item 5010, `docs/RECGAME.md` §22.1): the Red Fort's
+/// seven calls agree once the city-radius halving reads the cell's centre
+/// tile; the seven left are `t` 418's, unfinished in theirs.
 #[test]
 fn row_136_s_candidates_on_run1967() {
     hold(&Packet {
         run: "run1967",
         frame: 22560,
         walk: Walk::Row(&crate::diff::held_out::TENTH, 6),
-        pinned: (889, 903),
+        pinned: (896, 903),
     });
 }
 
