@@ -1221,10 +1221,17 @@ impl Sim {
     /// **A computer's bomber searches round itself**: `5eb96e`..`5eb98a` put the point on the plane
     /// for the unit's `unit_masks & 0x40000` (item 4508, `docs/RECGAME.md` §11, run1754's 3411).
     ///
+    /// **The candidates are `Objects::find_builds`' list, in its order**
+    /// (item 5003, `docs/RECGAME.md` §19.6): `5eb960`'s second arm walks
+    /// `find_builds(at, SEARCH_ENEMY, who, BOMBER_RESPOND_RANGE · 0xc0, 0,
+    /// FILTER_ALL)`'s array and keeps a later candidate only on a strictly
+    /// greater score, so a tie goes to the one the circle reaches first —
+    /// the nearer cell, then the newer object of a cell. run1970's 6244:
+    /// who=1's Bomber `1/109` scores who=2's buildings uid 214 (185 at
+    /// 1845) and uid 215 (148 at 1393) both 18, and strafes uid 215.
+    ///
     /// SEAM: the first arm (`param_3 ≥ 0`, a search round a current
-    /// target at five times the circle). The candidates are taken
-    /// in building order where `Objects::find_builds` walks its rings, so
-    /// a tie between two may part.
+    /// target at five times the circle).
     pub(crate) fn find_new_bomber_target(
         &mut self,
         u: usize,
@@ -1243,7 +1250,28 @@ impl Sim {
         let who = self.units[u].owner;
         let plane = crate::combat::Obj::Unit(u);
         let mut best: Option<(i32, crate::combat::Obj)> = None;
-        for b in 0..self.buildings.len() {
+        let found = {
+            use crate::cities::find_builds_view::{
+                FindBuildsArgs, SEARCH_ENEMY, SimFindBuilds, find_builds_steps,
+            };
+            let mut v = SimFindBuilds::enemy(self, usize::from(who));
+            find_builds_steps(
+                &mut v,
+                &FindBuildsArgs {
+                    x: at.x,
+                    y: at.y,
+                    search: SEARCH_ENEMY,
+                    who: i32::from(who),
+                    range: range * 0xc0,
+                    flags: 0,
+                    filter: 0,
+                    p8: 0,
+                    cont: 0,
+                },
+            );
+            v.out
+        };
+        for b in found {
             let (alive, owner, pos) = {
                 let bd = &self.buildings[b];
                 (bd.alive, bd.owner, bd.pos)
