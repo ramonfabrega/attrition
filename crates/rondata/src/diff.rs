@@ -327,6 +327,8 @@ mod turkish_information_pair;
 #[cfg(test)]
 mod turkish_word;
 mod unit;
+#[cfg(test)]
+mod walk_coverage;
 
 #[cfg(test)]
 mod ammo;

@@ -4399,3 +4399,84 @@ on that cell (2).
   cell reaches it.
 - `type_avail(g, 1)` is ours' `Holdings::available`, as every cost path reads it. A call where the two would part is
   not known.
+
+## 23. Our walk's coverage: the sim's lines no whole game executes (item 5009)
+
+**The measure** (DECISIONS 172 §4). It builds no rule. `tools/walk_coverage.py <install>` builds rondata's lib tests
+under `-C instrument-coverage`, in a target directory of their own under `$TMPDIR`, never the gate's. `llvm-tools`
+is earned in `rust-toolchain.toml`: `llvm-profdata` and `llvm-cov` at the compiler's own LLVM. The tool runs the
+eighteen tests that walk the headline's 88 whole games and nothing else: the ten batteries'
+`*_held_out_games_score_as_pinned` (80 rows), the Mesa game, the demand's game to its end (run1691), the four live
+windows (short, long, combat a and b), the minted game (`our_lines_part_from_the_hook_s_on_their_first_frame`, run1578's
+24,000 frames beside run1577's 120 of the same file), and the sample against run1662's hook. It merges their profiles
+and reads `llvm-cov export` over `crates/sim/src`. The sim is a dependency of that binary, so its `#[cfg(test)]` code is
+not compiled in: the count is the sim less its tests. The pin is
+`diff::walk_coverage::tests::our_walk_s_coverage_is_as_pinned`, ignored, run by the tool on the report it writes.
+
+**The instrumented walks are the plain ones.** Each of the eighteen asserts its game against the plain walk's pin, and
+the tool stops on a red test, on any `skipping:` line, or on a battery row count other than 80. On `d0062887e`'s
+build: exit 0, `18 passed`, 80 `HELD OUT row` prints, no skip, in 7,720 s on four threads.
+
+**The count** (`WALK_COVERAGE`, `WALK_FUNCTIONS`): **79,682 of 95,756 lines executed (83.2 %)**, these being lcov's `DA`
+rows, which are `llvm-cov`'s line count. Of 8,549 functions, 7,437 are entered and 1,098 never are (10,378 lines).
+A function here is a body `llvm-cov` maps whose `fn` the source names; closures fold into the function around them.
+
+**The list by function** is the tool's `report.txt` (each file's count, then each function with a line no walk runs:
+`never` or `part`, the lines missed of its lines, and its class), with `report.json` beside it. Both come from this
+crate's own source, so nothing from the install is in them; they are re-made on demand, not filed. The classes are
+read off each function's name, by its uses across `crates/*/{src,tests}`. Only a call or a path counts as a use (`name(`,
+`.name(` for a method, `::name`), with comments, string literals and `#[cfg(test)]` code set apart. A function never
+entered whose every caller in the sim's own code carries one of the classes below takes it too (a fixpoint).
+
+| class | functions | lines no walk runs | what it is |
+|---|---|---|---|
+| `seam` | 46 | 570 | a `SEAM` note or `seam!` on the missed lines: where this crate knowingly takes another path |
+| `const` | 2 | 75 | a `const fn` only `const` items use (`move_289`, `move_441`): the compiler runs it, no walk can |
+| `dead` | 17 | 65 | no use anywhere: `compute_region_territory`, `order_building_attack`, `epoch_base`, `site_value`, `goods_near`, `needs_city`, `order_garrison`, `pop_value` (the free fn; the trait method of that name is live), the four `*_order_is_pathed`/`_fleeing` flag reads, `at_least_military`, `TypeDef::preqs`/`jump`, … |
+| `outside` | 61 | 2,094 | used only by another crate: the survey's `Tuning::ron_slots` (1,031 lines), the six map scripts' `make_continents` the mapgen diff walks, `observe_*` the client reads, the type-index predicates |
+| `sweep` | 193 | 3,273 | used only by tests: the emulator sweeps' `*_view` ports (`action_spell_steps`, `is_castable_steps`, `action_gather_steps`, `type_calc_gather_steps` with its arms, `take_damage_view`, …), and Phase 1's free `supply::in_supply`, `reload_frames`, `attrition::resistance`, `take_damage` |
+| `reading` | 2,134 | 9,997 | everything else: an arm of a function a walk entered, or a function the walk's own code calls on a path no game took |
+
+**The `reading` lines by module, and what would reach them** (the order or lobby is read off the functions' names and
+their documents; none of it is walked):
+
+| module | lines | never entered (lines) | the largest never entered | the lobby or order that would reach it |
+|---|---|---|---|---|
+| `ai` | 1,639 | 79 (516) | `scenario_add_unit` 71, `produce_upgrade` 48, `group_action_transport` 30 | a scenario's added units (cut from v1); a computer that queues a unit upgrade; a water map where the computer ships an army |
+| `groups` | 1,559 | 163 (926) | `action_form_steps` 92, `redo_patrol_order_steps` 49, `action_board_ship_steps` 36, `action_repair_steps` 36, `group_action_patrol` 34, `action_trade_steps` 30 | the orders no battery's `kinded_rule` holds: the formation buttons, patrol, board ship, repair, trade |
+| `cities` | 1,012 | 102 (364) | `find_town_at` 22, `finish_arm` 21, `reprice` 21, `town_up` 14, `queue_disband` 10 | a person's town upgrade and a queued unit disbanded from its building; a rival wonder's refund arms past row 133's |
+| `leaders` | 794 | 45 (536) | `attack_terms` 42, `dow_price_from` 38, `alliance_asked` 36, `set_leader_levels` 36, `process_taunt` 32, `resign` 31, `treaty_and_hires` 31 | a lobby of three or more seats with an alliance asked and terms offered (4996a's allied game), a resign, a taunt, a game ended by its victory condition |
+| `orders` | 748 | 80 (322) | `kill_group_move_steps` 32, `add_patrol_order` 24, `group_member_walk` 16, `strafe_cargo` 10 | patrol; a group move killed mid-walk; a strafe with cargo |
+| `air` | 679 | 51 (450) | `group_action_launch_flight` 91, `launch_move` 40, `group_action_launch_patrol` 39, `train_first_point` 37, `group_action_recall_buildings` 31, `has_nuke` 20 | an Airbase's aircraft launched by a person's flight or patrol order and recalled; a nuke in a leader's hand |
+| `movement` | 604 | 37 (350) | `scan_colliders` 88, `birth_come_out` 31, `same_group_soft` 27, `soft_collision` 22 | `scan_colliders` is the old collision walk, run by `RON_COLLIDE_PROBE`'s watch (`sweep_verdict`) alone; a unit born where its come-out cell is held |
+| `units` | 581 | 55 (180) | `eject_hangar_now` 28, `set_guy` 14 | a hangar ejected (an Airbase or carrier lost with aircraft inside) |
+| `combat` | 503 | 46 (187) | `cruise_control_points` 36, `cast_sabotage_building` 19, `animal_is_seen` 8 | a cruise missile launched; Sabotage on a building; a hunt on an animal first seen |
+| `mapgen` | 390 | 7 (79) | `evict` 24, `is_near_ocean` 24 | arms of the map scripts the 88 games' maps do not take (the mapgen diff walks them on the fifteen maps) |
+| `economy` | 316 | 23 (91) | `seed_new_rares_from_fog` 17, `reveal_fog_goods` 10, `unpay` 7 | a rare good revealed out of the fog; a refund |
+| `spells` | 260 | 20 (143) | `cast_entrench` 44, `group_action_stop_spell` 16, `cast_civilian` 10, `cast_to_arms` 9 | Entrench (Marines), a spell stopped by a person, the bell's To Arms |
+| `tech` | 213 | 14 (116) | `lose` 39, `is_ultimate_preq` 12, `cheat_resource` 12 | a tech lost (a library or the capital taken); the console's resource cheat |
+| `command` | 152 | 31 (152) | `group_action_move_to` 13, `group_action_launch_flight` 11, `add_move_order` 10 | the client's command entry points; the walks' orders arrive through rondata's input pump instead |
+| `setup` | 99 | 31 (99) | `scenario_add_unit` 9, `farm_add_animals` 3, `claim_oil_from_owners` 3 | a scenario's start (cut from v1) and the start arms no lobby took |
+| the rest | 637 | 47 (390) | `observe_fog` 43, `reseat_animal` 14, `checksum::world::scalars` 19, `supply::find_general` 5 | the client's fog view; an animal reseated; the world line's scalars outside the twelve |
+
+**What it says.** One line in six of the sim runs in no whole game. Of those 16,074 lines, about two in five are
+accounted for: a seam, compile time, dead, another crate's, or a sweep's port (6,077 lines). The other 9,997 are rules
+written from a reading that no game's checksum has diffed. **The sweep class is a finding in its own right**: 193
+functions, 3,273 lines, are ports an emulator sweep holds against the original, and the walk runs a second
+implementation of the same mechanic beside them. `type_calc_gather_steps` and its arms are not what the game's gather
+rate calls, and `action_form_steps` is reached only from a formation order. A sweep's verdict says nothing of the
+walk's own copy.
+
+**What is not established.**
+- The classes are by name. A common name (`new`, `get`, `of`) reads as used and leans to `reading`. A function called
+  only through a trait object or a function pointer passed bare reads as unused. Read each `dead` row before deleting
+  it.
+- A `part` function's missed lines are all classed `reading` unless a seam stands within three lines above them. A
+  `debug_assert`, a defensive `return` or a probe's arm (`RON_COLLIDE_PROBE`'s `sweep_verdict`) is not set apart.
+- The reach column is read off names and documents, never walked. No lobby was minted to prove any row of it.
+- Coverage is of our walk only. The original's coverage of the same games is `docs/ORACLE.md`'s function grain
+  (DECISIONS 172 §5), and no line here is matched to a function of the original.
+
+**Coverage of this section.** The count and the walks' agreement are diff-backed: each of the eighteen tests asserts
+its game against the original's checksums, and the pin reads the report. The classes and the reach column rest on
+the tool's name reading alone.
