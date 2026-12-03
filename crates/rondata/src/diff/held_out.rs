@@ -21382,9 +21382,12 @@ pub(crate) const FIFTH: Battery = Battery {
 /// 2026-12-01, third, took it off (DECISIONS 170 §3, §4). It joined when
 /// item 4973 read row 16's leaf (the Scout's AUTO EXPLORE mark on 12001),
 /// after items 4971 to 4982 had pinned its six untaken rows as found.
+/// The eleventh joined when item 5017 read row 41's leaf (the unpacking
+/// Merchant `1/88`'s heading on 4309, run1988), all eight pinned as found
+/// by items 4998 and 5013 (DECISIONS 170 §3).
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
-    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH, &TENTH,
+    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH, &TENTH, &ELEVENTH,
 ];
 
 /// **The sixth eight, as declared** (item 4566, before any file): rows 13,
