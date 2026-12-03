@@ -4374,8 +4374,32 @@ original's normalize then keeps the pushed record as the army's group, and ours 
 orphan (no row has shown it). `Army::close` on a slot a push took, with no recount between: it halts the
 pushed record, and ours halts the army's list (not reached here; the recount drops the group first). Why
 `get_num` reads 0 on army 2/0's slot while 48 and 50 stand (ours: their `+0x80` no longer names it). Groups
-part again on 5573 and from 5584. The units, world and other lines part from 5524, and ours holds `game_over`
-from 22648. None of these is read here.
+part again on 5573 and from 5584. ~~The units, world and other lines part from 5524, and ours holds `game_over`
+from 22648. None of these is read here.~~ (Item 5025, below: a capture's close, and every line now agrees to 6007.)
+
+**The world on 5524: a Lakota captor's farms close with reason 0 (item 5025).** Run2002's ranges (`docs/RUNS.md`)
+name the parting. On 5523 who 1, the Lakota, take who 2's Village `2/2024`, which becomes `1/2052`. Its Farms
+`2/2044` (centre cell (17,32)) and `2/2045` ((16,32)) close on both sides. Ours closed them as a transfer:
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 5524 | world cell 1936, 1937 | `flags` | `0x4000` (`BUILDING`) | `0x2` (`CLOSED`) |
+| 5524 | world range 3624 | each farm's footprint, `mask & 3` | 3 | 0 |
+
+`Cities::capture_city@00733380`'s close loop over `local_74` (`00734e93`) skips a city centre and disbands an
+inactive member. Otherwise it calls `close` (vslot `0x150`) with `(reason, -1, 0)`, and the reason is **0** when
+the member is a Farm (`is(0x1a1)`) or Granary (`is(0x1a7)`) and the captor holds the Lakota bonus
+(`has_tribe_bonus(0x13)`). Every other active member gets **5**. These are the members that the head's walk does
+not swap, so nothing takes their footprint. Reason 0 unmasks the footprint and marks the centre's cell. Ours
+passed 5 to every member. The build is `Sim::capture_close_reason` (`crates/sim/src/cities/city.rs`), and the
+killer is `cities_tests::a_lakota_capture_closes_the_city_s_farm_and_unmasks_it`. With the arm mutated off by
+`tools/mutate.py`, it alone of `cities_tests::` fails. On the build, `print_ranges … 5523 5774` reads 0 ranges on
+units, guys and world. The 5529 units and guys parting (who 2's slot 254, a guy's `end_time`) went with it.
+
+The row moves on every line (`SCORES_ELEVENTH[4].moved`). Units, groups and guys first part on 6007, ammo on
+6008, world on 6011 and leaders on 6012. Ours' `game_over` moves from 22648 to 12058. **What is not established**:
+the 6007 parting and the 12058 end; a Granary under a Lakota capture (the export's arm, which no capture has shown);
+`refresh_nearby_tiles`, which reason 0 skips (the ranges agree to 5774, so nothing it would write differs there).
 
 ## 21. The launch table whole: every release key of the install (item 5007)
 
