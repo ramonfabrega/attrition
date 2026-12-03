@@ -4603,6 +4603,7 @@ fn a_bomber_takes_a_fighter_strafing_it_low() {
             sharp_turn: 0,
             returning: false,
             at: None,
+            cleared_uid: None,
         }),
     });
     assert!(sim.is_flying_low(fighter));

@@ -739,6 +739,12 @@ pub struct StrafeOrder {
     /// `StrafeOrder::xx/yy` (`+0x40/+0x44`): the target's point, `None`
     /// (−1) without one.
     pub at: Option<Pos>,
+    /// `TargetOrder::uid` (`+0x10`) **after `Unit::work`'s uid test cleared
+    /// the target** (`Unit::work@0060d180:319`–`:331`, item 5004,
+    /// `docs/RECGAME.md` §19.6): `ox` and `whom` are written −1 and the
+    /// `uid` is kept, so the walk prints `(−1, −1, uid)`. `None` while the
+    /// target stands, and on an order added with none.
+    pub cleared_uid: Option<u16>,
 }
 
 /// The fields of `AirPatrolOrder : PatrolOrder, AirOrder` (type 17,

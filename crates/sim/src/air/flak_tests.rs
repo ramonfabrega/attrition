@@ -65,6 +65,7 @@ fn strafe(target: Option<Obj>, home: Option<usize>, returning: bool) -> Order {
             sharp_turn: 0,
             returning,
             at: None,
+            cleared_uid: None,
         }),
     }
 }

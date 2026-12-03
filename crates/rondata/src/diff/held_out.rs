@@ -2922,7 +2922,15 @@ pub(crate) mod tests {
                     if bd.owner == 2 && (bd.uid == 188 || bd.index == 15) {
                         eprintln!(
                             "P5004 f{} b{} idx{} uid{} alive{} hits{} dmg{} ty{:?} pos{:?}",
-                            built.sim.frame, b, bd.index, bd.uid, bd.alive, bd.hits, bd.damage, bd.ty, bd.pos
+                            built.sim.frame,
+                            b,
+                            bd.index,
+                            bd.uid,
+                            bd.alive,
+                            bd.hits,
+                            bd.damage,
+                            bd.ty,
+                            bd.pos
                         );
                     }
                 }
@@ -2930,6 +2938,46 @@ pub(crate) mod tests {
             stream.apply(built.sim.frame as i32, &mut built);
             built.sim.command().tick();
         }
+    }
+
+    /// Row 96's six planes on 9361 (item 5004, `docs/RECGAME.md` §19.6):
+    /// who=1's `1/3` (TI 293) flies home on a strafe of who=2's dead
+    /// building number 2015 (uid 188). On 9360 that number is handed to a
+    /// newcomer, and `Unit::work@0060d180:319`–`:331`'s uid test writes the
+    /// strafe's `ox` and `whom` −1, keeps its `uid` and sets `returning`:
+    /// the original (run1971) prints `(−1, −1, 188)` on 9361. Ours kept
+    /// `(2015, 2, 188)`.
+    #[test]
+    fn row_96_s_strafe_on_a_reused_number_is_cleared() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&TENTH, 4) else {
+            eprintln!("skipping: row 96's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 96's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 9361 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let u = built.sim.unit_by_o(1, 3).expect("1/3 stands on 9361");
+        assert_eq!(built.sim.units[u].type_index, 293, "1/3's TypeIndex");
+        let Some(sim::orders::Body::Strafe(s)) = built.sim.units[u].orders.front().map(|o| o.body)
+        else {
+            panic!(
+                "1/3 holds a strafe on 9361: {:?}",
+                built.sim.units[u].orders.front()
+            );
+        };
+        assert_eq!(
+            (s.target, s.cleared_uid, s.returning),
+            (None, Some(188), true),
+            "1/3's strafe on 9361, theirs' (run1971): ox −1, whom −1, uid 188"
+        );
     }
 
     /// The tenth battery's line, from its table alone (item 4951).

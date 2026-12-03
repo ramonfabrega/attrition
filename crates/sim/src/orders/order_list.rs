@@ -896,6 +896,7 @@ impl Sim {
                     sharp_turn: 0,
                     returning,
                     at,
+                    cleared_uid: None,
                 }),
             },
             |_, o, on| {

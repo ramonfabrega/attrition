@@ -1035,7 +1035,7 @@ impl Sim {
                     None => {
                         put_raw(&mut t, 0, 4, -1);
                         put_raw(&mut t, 4, 4, -1);
-                        put_raw(&mut t, 8, 2, -1);
+                        put_raw(&mut t, 8, 2, st.cleared_uid.map_or(-1, i64::from)); // the uid test keeps it (item 5004)
                     }
                 }
                 put("order.target", t);
