@@ -1220,6 +1220,71 @@ fn a_human_s_build_drop_gives_each_citizen_a_move_then_the_build() {
     }
 }
 
+/// **A build group's non-builder walks to the site** (item 5027,
+/// `docs/RECGAME.md` §20.5). `Group::action_swarm_around@0070fbe0` gathers a
+/// `BUILD_AT` member that is no Citizen, carries none and casts nothing into
+/// its scratch group (`local_a58`) and ends with `action_move_to(site,
+/// QUEUE_NEW, MOVE_TO)`. Row 81's person groups the Caravan `0/12` under a
+/// build on 6006, and theirs walks it to the site on 6007; ours left it on
+/// its trade. Made to fail with the scratch group's move a no-op.
+#[test]
+fn a_build_group_s_non_builder_walks_to_the_site() {
+    use crate::tech::{TechTree, TypeDef};
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let mut tree = TechTree::new();
+    let barracks_t = tree.add(TypeDef::building("Barracks"));
+    sim.set_tech_tree(tree);
+    sim.tables.build_types[t.barracks].tree = Some(barracks_t);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    sim.cities.nation[0].human = true;
+    let mut ct = citizen_type(t.village);
+    ct.worker = Worker::Citizen;
+    let citizen = sim.add_unit_type(ct);
+    let other = sim.add_unit_type(citizen_type(t.village));
+    let c = spawn(&mut sim, 0, citizen, tile_pos(44, 44));
+    let o = spawn(&mut sim, 0, other, tile_pos(48, 44));
+    let stale = tile_pos(20, 20);
+    sim.add_move_facing_order(
+        o,
+        stale,
+        MoveKind::MoveTo,
+        QueuePos::New,
+        true,
+        movement::Angle(0),
+        None,
+        false,
+    );
+    let mut g = crate::groups::group::Group::stack(0);
+    for u in [c, o] {
+        sim.group_add(&mut g, u);
+    }
+    assert!(sim.push_group(&mut g, true));
+    let b = sim
+        .group_action_build(&g, tile_pos(40, 40), t.barracks, QueuePos::New)
+        .expect("the site is placed");
+    let orders = &sim.units[c].orders;
+    assert_eq!(
+        orders.len(),
+        2,
+        "the citizen's approach and build: {orders:?}"
+    );
+    assert!(matches!(orders[1].body, Body::Build(x) if x == b));
+    let site = sim.buildings[b].pos;
+    let orders = &sim.units[o].orders;
+    assert_eq!(orders.len(), 1, "the non-builder's walk alone: {orders:?}");
+    match orders[0].body {
+        Body::Move(m) => {
+            assert_eq!(m.kind, MoveKind::MoveTo, "{orders:?}");
+            assert!(
+                (m.dest.x - site.x).abs() < 0x300 && (m.dest.y - site.y).abs() < 0x300,
+                "the walk ends at the site {site:?}: {orders:?}"
+            );
+        }
+        _ => panic!("the non-builder walks: {orders:?}"),
+    }
+}
+
 /// **A human's one-unit swarm walks under a move** (item 779, run241's
 /// `0/8` on 1097). `find_build_spot`'s help and `do_build`'s re-entry are
 /// `action_swarm_around` on one citizen, and its approach is `local_40`'s
@@ -4558,6 +4623,60 @@ fn a_capture_remasks_the_swapped_farm_and_takes_the_road_off_its_footprint() {
             "{p:?}: still the farm's footprint"
         );
     }
+}
+
+/// **A Lakota captor's capture closes the city's farm with reason 0**
+/// (item 5025, `docs/RECGAME.md` §20.5; `Cities::capture_city@00733380`'s
+/// close loop at `00734e93`): a Farm or Granary member the head did not
+/// swap, because the captor is Lakota, is closed `(0, -1, 0)`, not as a
+/// transfer, so its footprint is unmasked, its centre's cell loses
+/// [`cell::BUILDING`] and takes [`cell::CLOSED`]. Row 81's 5523: the Lakota
+/// (who 1) take who 2's Village `2/2024`, and theirs' cells (16,32) and
+/// (17,32) under Farms `2/2045` and `2/2044` read `0x2` with mask 0, where a
+/// close(5) left `0x4000` and mask 3.
+#[test]
+fn a_lakota_capture_closes_the_city_s_farm_and_unmasks_it() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (b, _) = city_at(&mut sim, &t, 1, 32, 32);
+    sim.tech[1].epoch[crate::tech::Line::Civic as usize] = 1;
+    let _ = city_at(&mut sim, &t, 1, 8, 8);
+    let farm = sim.init_build(1, t.farm, tile_pos(38, 32), false);
+    finish(&mut sim, farm);
+    assert_eq!(sim.buildings[farm].city, sim.buildings[b].city);
+    let centre = sim.buildings[farm].pos.cell();
+    let corner = sim.tile_corner(t.farm, sim.buildings[farm].pos);
+    assert_ne!(
+        sim.world.cell_data(centre).flags & cell::BUILDING,
+        0,
+        "the standing farm marks its centre"
+    );
+    sim.cities.nation[0].lakota = true;
+    let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+    let bd = &mut sim.buildings[b];
+    bd.damage = bd.hits;
+    bd.sync_health();
+    sim.frame = 1000;
+    let hs: Vec<usize> = (0..3)
+        .map(|i| spawn(&mut sim, 0, hoplite, tile_pos(36, 28 + i)))
+        .collect();
+    assert!(sim.check_capture(b, hs[2]));
+    assert!(!sim.buildings[farm].alive, "the farm closed");
+    assert!(
+        !(0..sim.buildings.len()).any(|n| {
+            let x = &sim.buildings[n];
+            x.alive && x.owner == 0 && x.ty == Some(t.farm)
+        }),
+        "a Lakota captor takes no farm"
+    );
+    let flags = sim.world.cell_data(centre).flags;
+    assert_eq!(flags & cell::BUILDING, 0, "the close unmasked the centre");
+    assert_ne!(flags & cell::CLOSED, 0, "a close but 5 marks the cell");
+    assert_eq!(
+        sim.world.tile_mask(corner) & tile::OBJECT,
+        0,
+        "the footprint is gone"
+    );
 }
 
 /// **A capture's spoils skip Knowledge and reach Oil** (item 4533, the 2017

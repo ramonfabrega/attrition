@@ -4171,30 +4171,41 @@ test red.
 `Search::valid_filter`'s `FILTER_TYPE` arm is taken as the type's `is`, which no unit answers for a building
 ident.
 
-## 20.2 Row 61 on 3938: `1/63`'s guy, read from the sums alone (item 5015)
+## 20.2 Row 61 on 3938: the Gun Mahout bears from its howdah (items 5015, 5020)
 
-**The unit, named first** (`RON_DEBUG_UNIT='1/63@3930-3938'` through the solve's walk): `1/63` is a
-Crossbowman, `TY` 122, `TI` 172, land, army 1, idle at (14592, 30146) with no orders and no path, stance Raid, one
-guy. Ours holds it unchanged from 3930 to 3938.
+**Whole: twelve of twelve lines, 5,177 of 5,177 states** (item 5020). The original ends this game itself on 5176.
 
-**What the sums say** (`adler_solve.py … run1977 units,guys 3938`). The joint solve places the parting inside
-`1/63`'s guy run, with the same bytes and lengths on both lines. On 3938 each line fits one byte: units range
-6957 and guys range 1849, both record 63's `guy[34]` (`+0x2a`, the third byte of `turret_angles[2]`), 0 → 236.
-Theirs would read `0x00EC0000` there, ours 0.
+**The unit is who=2's `2/63`, not `1/63`** (run1984, `print_ranges … 3936 3941`). It is a **Gun Mahout**: `TY` 213,
+`TI` 263, land, piece 213, army 1, three guys. It walks west at 28 a frame under a move, with an attack on `0/10`
+(uid 17) and a group's `ATTACK_TO` behind it. On 3938 its guy 0 goes to animation 10, `CHAR_ATTACKWALK`, and its
+turret bears for the first time on both sides. Item 5015 named `1/63`, an idle Crossbowman, by reading the joint
+solve's `placed` key `(63, 1)` as who=1's; the ranges put the parted run in who=2's record 63. **A solve's
+record number names no owner**: name the unit off a ranges print before reading its chain.
 
-**That reading is killed.** Nothing in the original changes `turret_angles` alone:
-- `Guy::set_all_pivots@005d8bc0` writes `des_turret_angles`.
-- `Guy::process@005e0230` turns an angle toward its `des` and snaps it there within 15°.
-- A guy's data copy writes both arrays together.
+**The value diff** (units range 6957 and on, record 63, guy 0, `turret_angles[0]` = `des_turret_angles[0]`):
 
-The fit leaves `des` at ours' 0, and the guys line keeps parting with a different Δa each frame: 3939 −272, 3940
-−268, 3945 +260, with no one-byte fit on any of them. The only two-byte fits inside record 63 on 3938 split the
-`type` word or the `variation` word. So theirs changes several bytes of `1/63`'s guy over several frames, a clock or
-a turn by its drift, and the sums cannot name the field.
+| state | ours before | theirs (run1984) | ours now |
+|---|---|---|---|
+| 3938 | 142278656 | 150011904 | 150011904 |
+| 3939 | 143851520 | 151650304 | 151650304 |
+| 3940 | 145293312 | 153223168 | 153223168 |
+| 3941 | 146866176 | 154992640 | 154992640 |
 
-**What is not established.** The field, its writer and which side acted. The next act is run1984, held for it
-and not taken: run1977's file to 4188 with `RNG_MASK=0x01` (the units line carries each guy run). The disk stood at
-22 to 31 GB against the 32 the take asks, for an hour.
+**The direction: both sides aimed, and ours aimed from the wrong point.** `Guy::set_all_pivots@005d8bc0` measures
+each node's bearing from the unit's point plus the node's own vector (`docs/COMBAT.md` §54). `pivot::NODES` had no
+row for piece 213, so ours bore from the unit's square (the module's SEAM). The gap is about 0.65°, which is the
+sideways step of a vector a few tens of units long at the target's 1,872. That is the size of a howdah's offset.
+
+**The row** (no capture): `get_position.py … entries 213` on run1385p's packet, the lobby item 3713 read the
+musket's bays from. Node 4 at `(anim 0, time 0)` is `(5.76, −0.94, 62.36)` (`0x40b851eb`, `0xbf70a3d8`), with
+`RData +0x88` 1.0. run1579's frame-0 packet holds no stored row for the piece. Built as `NODES`' `(213, 4)`.
+`print_ranges … 3930 4188` then reads 0 ranges, and the eleventh's score test reads row 61 whole.
+
+**Item 5015's sums, read again**: the one-byte fit on `turret_angles[2]` and the drifting Δa on 3939, 3940 and
+3945 were `turret_angles[0]` and its `des` drifting by a few hundred thousand a frame, four bytes each, two fields.
+
+**What is not established.** The integer form's float lands for piece 213's node are not swept (the module's
+"its own sweep"); 3938..=4188 and the game's end agree, and the killer reads four frames.
 
 ## 20.3 Row 101 from 15729: the Forbidden City's city (item 5016)
 
@@ -4317,11 +4328,76 @@ or more), or its value fell to 162's, or a gate refused it: `check_target`'s reg
 `get_tregion` with 92 out of the Bark's range at 1,065), `poor_target`, or `valid_target`. Ours answers none of
 these on either ship: `poor_target` is 0 on both (Bark speed 56, the fleets 22). No dump prints theirs' terms.
 
-**What is not established.** Which term parts. The next instrument is a packet at the decision
-(`RON_STATE_FRAME=6909`, before the Bark's tick), with theirs' own `find_nearby_target@00648da0` entered for `1/36`
-and `check_target@00649e00` and `compare_target` hooked at their returns on `2/92` and `2/162`. Units part next on
-6911 and 6912 on the same three records (the chase that follows the two choices), guys on 6911 (`2/162`'s
-`guy_flags` 16 / 48).
+~~**What is not established.** Which term parts.~~ Read by item 5024, below. Units part next on 6911 and 6912 on
+the same three records (the chase that follows the two choices), guys on 6911 (`2/162`'s `guy_flags` 16 / 48).
+
+**The rule: the hit-point term is gated on the type record's attack** (item 5024; run1992, a packet at logger frame
+6909). `step4.py --entry 610bc0 --this 16a9a374` (the Bark's `Unit::process`, 48,826 instructions to its return)
+reaches `find_nearby_target` twice, as ours does. The first search is the fire on the move. The second (flags
+`0x20010`, `max_dist` `0x1200`) scores, at `64955d`..`64974e`:
+
+| candidate | `check_target`'s dist | + `(targeted+8)·0x30` | `compare_target` | score |
+|---|---|---|---|---|
+| `2/171` | 768 | 1,248 | 37,814 | 5,402 |
+| `2/162` | 1,036 | 1,420 | **152,320** | 19,040 |
+| `2/92` | 1,065 | 1,449 | **152,320** | 19,040 |
+
+The distances are ours'. The values are not, and they are equal: theirs never enters the hit-point block for either
+fleet. Inside `compare_target` (hooks `64e9e4`, `64ea06`, `64ec15`, `64f11b`): `v` is 200 (`cost·4`) on both,
+`64ea06` is never reached, `get_damage` answers 20, and the value before the full division is 36,160,000 =
+`(200·20 + 900,000)·40`. The gate at `64e9f9` is `cmpl $0, 0x1e8(type)`, the target type record's own attack. It is 0
+for the Merchant Fleet. The object's attack, `ObjectData::attack@006469f0`, adds the Dutch term (who=2 is tribe 22),
+and that 10 is what ours read. Inside the block the factor is `call *0x120` at `64ea9b`, the object's attack. So
+the gate reads the type and the factor reads the object. Two equal scores keep the first scanned (`local_70 <
+iVar8`), and that is 162.
+
+Built: `Sim::compare_target` gates the term on `profile(target).attack` and keeps `attack_of` as the factor.
+Killer: `row_41_s_bark_weighs_no_merchant_fleet_s_hit_points` (rondata): `targeted` (1, 0) on 162 and 92 on 6910.
+With the old gate it reads (0, 1).
+
+**Moved** (`SCORES_ELEVENTH[2].moved`): row 41's units 6,910 → 24,001 states. Builds, ammo, deaths, guys, leaders,
+cities, goods and world are whole too, so the row goes from 2 lines whole to 11 of 12. Groups go 6,931 → 23,988:
+**the first parting goes 6910 (units) → 10293 (groups)**, and that is the next word. No other row of the eleventh
+moved.
+
+**What is not established.** `find_nearby_target`'s guard arm makes the same test (`:346`, `piVar3[6] + 0x1e8`),
+and ours' `guard_reach` reads `attack_of` there. Only a guard searching a Dutch merchant or an armed caravan tells
+the two apart, and no capture shows that (parked 5024a).
+
+**The next word, 10293: a push's kill leaves the army's dead listed** (item 5026; run2004, groups' and units' ranges
+to 10,543). The solve on 10293 fits nothing, and its "changed" list is ours' own step: record 128 grows, `num` 1 → 3,
+and record 129 shrinks, 94 → 90. `print_ranges … 10291 10294` reads units whole and record 128 agreeing. One record
+parts, 129 (who=2's army 0, slot 1):
+
+| state | record | field | ours before | theirs (run2004) | ours now |
+|---|---|---|---|---|---|
+| 10293 | 129 | `num` | 90 | 91 | 91 |
+| 10293 | 129 | `list[16]`, and every later index one along | `2/261` | `2/260` (dead) | `2/260` |
+
+**The direction: both sides pushed, and ours pruned once more.** On 10292 who=2's Phalanx squad `2/32`, `2/93`, `2/98`
+(`TY` 83, `TI` 133, land, all three in army 0's group) is struck from the sea, and `target_opportunity` force-pushes
+the squad onto slot 0 (`last_group` 138 → 128). Record 128 is the original's. `2/260`, dead and gone from the objects
+before 10291 on both sides, was still listed in record 129 on 10292 on both sides. `Groups::push_group@0070f9e0`'s
+second walk calls the named group's vslot `+0x10`, `Group::kill@00714110`, for each member. `kill` finds the squad's
+index, shifts the six arrays, writes `stamp` and runs the speed tail. It prunes nothing else. Ours followed the kill
+with `army_normalize` (`Sim::army_recount_after_kill`, this crate's recount since item 350), whose `Group::normalize`
+half also dropped the dead `2/260`.
+
+**The rule.** The recount after a push's kill leaves the list as `kill` left it. The dead, and a member whose `+0x80`
+names another slot, stay listed until the record's own normalize. The counts are taken over the live members the
+group names, as before. Built: `Sim::army_normalize_as(who, slot, prune)`, with `army_recount_after_kill` passing
+`false`. The killer is `row_41_s_army_group_keeps_its_dead_through_a_push_s_kill` (rondata): record 129 on 10293 lists
+91 with the dead `2/260`.
+
+**Moved** (`SCORES_ELEVENTH[2].moved`): row 41's groups 23,988 → 24,001 states. **The row is whole, 12 of 12 lines
+to 24,000**, and the eleventh reads **7 of 8 whole** with item 5020's row 61 (`HELD_OUT_ELEVENTH_LINE` (6, 8) → (7, 8)
+on the merged tree). No other row of the
+eleventh moved. `print_ranges … 10287 10543` on the build reads 0 ranges.
+
+**What is not established.** The stale-pointer half of the prune went with the dead half, on the same reading of
+`kill`; no capture has parted on it. The army's counts after the kill are still this crate's, taken over the live
+members the group names (`docs/GROUPS.md` §3.4). The sea attacker that struck `2/32` is not named here: record 128
+agrees, so both sides pushed the same squad.
 
 ## 20.5 Row 81: the city alarm's building group takes a closing army's slot (items 5018, 5022)
 
@@ -4374,8 +4450,69 @@ original's normalize then keeps the pushed record as the army's group, and ours 
 orphan (no row has shown it). `Army::close` on a slot a push took, with no recount between: it halts the
 pushed record, and ours halts the army's list (not reached here; the recount drops the group first). Why
 `get_num` reads 0 on army 2/0's slot while 48 and 50 stand (ours: their `+0x80` no longer names it). Groups
-part again on 5573 and from 5584. The units, world and other lines part from 5524, and ours holds `game_over`
-from 22648. None of these is read here.
+part again on 5573 and from 5584. ~~The units, world and other lines part from 5524, and ours holds `game_over`
+from 22648. None of these is read here.~~ (Item 5025, below: a capture's close, and every line now agrees to 6007.)
+
+**The world on 5524: a Lakota captor's farms close with reason 0 (item 5025).** Run2002's ranges (`docs/RUNS.md`)
+name the parting. On 5523 who 1, the Lakota, take who 2's Village `2/2024`, which becomes `1/2052`. Its Farms
+`2/2044` (centre cell (17,32)) and `2/2045` ((16,32)) close on both sides. Ours closed them as a transfer:
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 5524 | world cell 1936, 1937 | `flags` | `0x4000` (`BUILDING`) | `0x2` (`CLOSED`) |
+| 5524 | world range 3624 | each farm's footprint, `mask & 3` | 3 | 0 |
+
+`Cities::capture_city@00733380`'s close loop over `local_74` (`00734e93`) skips a city centre and disbands an
+inactive member. Otherwise it calls `close` (vslot `0x150`) with `(reason, -1, 0)`, and the reason is **0** when
+the member is a Farm (`is(0x1a1)`) or Granary (`is(0x1a7)`) and the captor holds the Lakota bonus
+(`has_tribe_bonus(0x13)`). Every other active member gets **5**. These are the members that the head's walk does
+not swap, so nothing takes their footprint. Reason 0 unmasks the footprint and marks the centre's cell. Ours
+passed 5 to every member. The build is `Sim::capture_close_reason` (`crates/sim/src/cities/capture_view.rs`), and the
+killer is `cities_tests::a_lakota_capture_closes_the_city_s_farm_and_unmasks_it`. With the arm mutated off by
+`tools/mutate.py`, it alone of `cities_tests::` fails. On the build, `print_ranges … 5523 5774` reads 0 ranges on
+units, guys and world. The 5529 units and guys parting (who 2's slot 254, a guy's `end_time`) went with it.
+
+The row moves on every line (`SCORES_ELEVENTH[4].moved`). Units, groups and guys first part on 6007, ammo on
+6008, world on 6011 and leaders on 6012. Ours' `game_over` moves from 22648 to 12058. **What is not established**:
+~~the 6007 parting~~ (item 5027, below: a build group's non-builder walks to the site) and the 12058 end; a Granary under a Lakota capture (the export's arm, which no capture has shown);
+`refresh_nearby_tiles`, which reason 0 skips (the ranges agree to 5774, so nothing it would write differs there).
+
+**From 6007: a build group's non-builder walks to the site (item 5027).** Run2003's ranges (`docs/RUNS.md`) name
+the parting: 6005 and 6006 agree whole, and on 6007 one unit parts, the person's Caravan `0/12` (`TY` 9, `TI` 59,
+land; `RON_DEBUG_UNIT`). On 6006 the recording groups it alone and sends a `build` of type 437 at (44448, 40416):
+§20's build round names "§9's builder", and on this start object 12 is a Caravan. Both sides place the site
+(builds agree to 6044 as before). Both push the person's `[12]` onto groups record 1. **Theirs acted**: the Caravan
+takes a walk and turns; ours left it on its `Trade`:
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 6007 | units 12 (`0/12`) | `orders_x`, `orders_y` | 42360, 41736 | 44376, 40344 |
+| 6007 | units 12 | `form_mod`, `tolerance`, `unit_masks` | −1, 0, 0 | 50, 384, 10 |
+| 6007 | units 12 | `angle`, `dest_angle` | 1431655765, 1431655765 | −295960576, 650575872 |
+| 6007 | units 12 | `path.length`, the order list | 0, one `Trade` | 4, a walk |
+| 6007 | guys of 12 | `cur_anim`, `stopped` | 2, 1 | 7, 0 |
+| 6007 | groups 1 (`[12]`) | `facing` | 0 | 1 |
+
+`Group::action_build@00707510` places the site and calls `action_swarm_around(site, who, queue, BUILD_AT, 1)`.
+`Group::action_swarm_around@0070fbe0`'s member walk adds a `BUILD_AT` or `REPAIR` member whose `TypeIndex` is
+neither `0x32` nor `0x33`, that carries no peasants and has no Civilian spell to cast, to a scratch group on the
+stack (`local_a58`, `Group::add` at `00710207`). Its tail calls `action_move_to(&local_a58, site x, site y,
+QUEUE_NEW, 0, 0, MOVE_TO, 0, -1, -1, 0)` when the scratch group holds anyone. Ours modelled the scratch group as
+empty (a `SEAM`). `facing` is downstream: the Caravan turns past 90° under the walk, and `Unit::set_angle`'s
+group arm toggles its group's (record 1's) byte. The build is `SimSwarm`'s scratch group
+(`crates/sim/src/groups/swarm_around_view.rs`). The killer is `cities_tests::a_build_group_s_non_builder_walks_to_the_site`.
+With `scratch_num` mutated to 0 by `tools/mutate.py`, it alone of `cities_tests::` fails. On the build,
+`print_ranges … 6005 6257` reads 0 ranges on units, groups and guys.
+
+The row moves on every line but walls, whole already (`SCORES_ELEVENTH[4].moved`): units 6,007 → 13,045 (first
+11116), groups 6,007 → 13,230, guys 6,007 → 13,051 (first 11116), world 6,011 → 13,104 (first 7683), leaders
+6,020 → 9,827, items 7,761 → 23,937. The row's first parting is world on 7683 (ours 1410408702, theirs
+1778655502). Ours' `game_over` on 12058 (parked 5025a) is gone: ours plays to 24,000, as theirs does.
+
+**What is not established.** The member test reads ours' `worker_of` (a Citizen answers `0x32`, every other unit
+`0x7fff`), so a `0x33` builder that is no Citizen here would walk instead of build; no row has shown one.
+`Group::get_num` on the scratch group is read as its length. The `REPAIR` arm takes the same walk, and no capture
+has shown it.
 
 ## 21. The launch table whole: every release key of the install (item 5007)
 

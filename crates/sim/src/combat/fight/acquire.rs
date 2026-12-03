@@ -1614,7 +1614,15 @@ impl Sim {
         }
         let t_attack = self.attack_of(target);
         let left = self.hits_left(target);
-        if t_attack != 0 && left != 0 && !aa {
+        // **The gate is the type record's attack, the factor the object's**
+        // (item 5024, `docs/RECGAME.md` §20.4; `64e9f9`: `cmpl $0,
+        // 0x1e8(type)`, then `64ea9b`'s `call *0x120`, `UnitData::attack`).
+        // A Dutch Merchant Fleet's type carries no attack and its object
+        // ten (`ObjectData::attack@006469f0`'s Dutch term), so the original
+        // never weighs its hit points. run1992's packet at 6909: row 41's
+        // raiding Bark `1/36` values `2/162` (96 hp) and `2/92` (57 hp) both
+        // at 152,320, and the scan's first, 162, keeps the tie.
+        if tp.attack != 0 && left != 0 && !aa {
             // A raider looks at an active building's worth, not its threat:
             // `iVar5 == 0 || !bVar17 || iVar4 == 0` takes the formula, and
             // the one case left takes `/ 20` (`0064ea57`–`0064ea7a`).

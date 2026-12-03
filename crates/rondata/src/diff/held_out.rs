@@ -3513,6 +3513,144 @@ pub(crate) mod tests {
         );
     }
 
+    /// Row 61's Gun Mahout on 3938 (item 5020, `docs/RECGAME.md` §20.2):
+    /// who=2's `2/63` (TI 263, piece 213) walks west under an attack on
+    /// `0/10`, and on 3938 its turret first bears. `Guy::set_all_pivots`
+    /// measures the bearing from the unit's point plus node 4's vector,
+    /// the howdah's `(5.76, −0.94)` on run1385p's packet. Theirs (run1984)
+    /// prints guy 0's `turret_angles[0]` and `des_turret_angles[0]` as
+    /// these four values on 3938 to 3941. Ours bore from the unit's point
+    /// and read 142278656, 143851520, 145293312 and 146866176.
+    #[test]
+    fn row_61_s_gun_mahout_bears_from_its_howdah() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&ELEVENTH, 3) else {
+            eprintln!("skipping: row 61's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 61's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut seen = Vec::new();
+        while built.sim.frame <= 3941 {
+            if built.sim.frame >= 3938 {
+                let u = built.sim.unit_by_o(2, 63).expect("2/63 stands");
+                let unit = &built.sim.units[u];
+                assert_eq!(unit.type_index, 263, "2/63 is the Gun Mahout");
+                let t = unit.guys[0].turret;
+                seen.push((t.angles[0], t.des[0]));
+            }
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let theirs = [150_011_904, 151_650_304, 153_223_168, 154_992_640];
+        assert_eq!(
+            seen,
+            theirs.map(|a| (a, a)).to_vec(),
+            "2/63's guy 0 turret_angles[0] and des_turret_angles[0] on 3938..=3941, theirs' (run1984)"
+        );
+    }
+
+    /// **Row 41's raiding Bark weighs no Merchant Fleet's hit points**
+    /// (item 5024, `docs/RECGAME.md` §20.4): on 6910 who=1's Bark `1/36`
+    /// (TI 323) searches, and who=2's Merchant Fleets `2/162` (96 hp) and
+    /// `2/92` (57 hp) (TI 318) share a distance bucket. `compare_target`
+    /// gates its hit-point term on the type record's attack (`64e9f9`),
+    /// which is 0 for the Merchant Fleet; only the Dutch object attack is
+    /// 10. The original (run1992's packet at 6909) values both at
+    /// 152,320 and keeps the first scanned, 162: run1989 prints
+    /// `targeted` 1 on 162 and 0 on 92. Ours weighed the hit points and
+    /// took the more damaged 92.
+    #[test]
+    fn row_41_s_bark_weighs_no_merchant_fleet_s_hit_points() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&ELEVENTH, 2) else {
+            eprintln!("skipping: row 41's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 41's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 6910 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let bark = built.sim.unit_by_o(1, 36).expect("1/36 stands on 6910");
+        assert_eq!(built.sim.units[bark].type_index, 323, "1/36 is the Bark");
+        let targeted = |o: i16| {
+            let u = built.sim.unit_by_o(2, o).expect("the fleet stands on 6910");
+            let unit = &built.sim.units[u];
+            assert_eq!(unit.type_index, 318, "2/{o} is a Merchant Fleet");
+            unit.combat.targeted
+        };
+        assert_eq!(
+            (targeted(162), targeted(92)),
+            (1, 0),
+            "`targeted` on 2/162 and 2/92 on 6910, theirs' (run1989)"
+        );
+    }
+
+    /// Row 41's army group on 10293 (item 5026, `docs/RECGAME.md` §20.4):
+    /// who=2's Phalanx squad `2/32`, `2/93`, `2/98` (TI 133) steps away from
+    /// a sea attacker on 10292, and `push_group`'s `Group::kill@00714110`
+    /// takes it out of army 0's group (slot 1, record 129). The kill
+    /// prunes nothing else: run2004 lists the dead `2/260` on 10293, `num`
+    /// 91. Ours' recount after the kill pruned it (90).
+    #[test]
+    fn row_41_s_army_group_keeps_its_dead_through_a_push_s_kill() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&ELEVENTH, 2) else {
+            eprintln!("skipping: row 41's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 41's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 10293 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let army = &built.sim.ai.armies[2].list[0];
+        assert_eq!(
+            army.group.pool,
+            Some(1),
+            "army 2/0's group is slot 1, record 129"
+        );
+        let listed: Vec<i16> = army
+            .units
+            .iter()
+            .map(|&u| built.sim.units[u].index)
+            .collect();
+        let squad = |o: i16| listed.contains(&o);
+        assert_eq!(
+            (
+                listed.len(),
+                squad(260),
+                squad(32) || squad(93) || squad(98)
+            ),
+            (91, true, false),
+            "record 129 on 10293, theirs' (run2004): 91 listed, the dead 2/260 among them, \
+             the squad gone"
+        );
+        let dead = army
+            .units
+            .iter()
+            .find(|&&u| built.sim.units[u].index == 260);
+        assert!(
+            dead.is_some_and(|&u| !built.sim.units[u].alive()),
+            "the listed 2/260 is dead on 10293"
+        );
+    }
+
     /// Row 96's six planes on 9361 (item 5004, `docs/RECGAME.md` §19.6):
     /// who=1's `1/3` (TI 293) flies home on a strafe of who=2's dead
     /// building number 2015 (uid 188). On 9360 that number is handed to a
@@ -27289,23 +27427,17 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // Moved by item 5017 (an unpacking rare collector is seated with `set_new_location(…, 1, 1)`,
         // guy 0 and the crew snapped to the heading: who=1's Merchant `1/88` on 4309, run1988):
         // units 4,309 -> 6,910, first 4309 -> 6910; guys 4,309 -> 6,911, first 4309 -> 6911.
+        // Moved by item 5024 (`compare_target`'s hit-point term is gated on the type record's
+        // attack: who=1's raiding Bark `1/36` takes the Merchant Fleet `2/162`, not `2/92`, on
+        // 6910, run1992's packet): units 6,910 -> 24,001 and every other line but groups whole;
+        // groups 6,931 -> 23,988, first 6930 -> 10293. The first parting goes 6910 -> 10293.
+        // Moved by item 5026 (the recount after `push_group`'s `Group::kill` leaves the list
+        // whole: who=2's army 0 group, record 129, keeps the dead `2/260` on 10293, run2004):
+        // groups 23,988 -> 24,001, first 10293 -> none. The row is whole, 12 of 12.
         moved: Some(Score {
             states: 24001,
-            agreed: [
-                6910, 6955, 24001, 8911, 16344, 6931, 6911, 6938, 6961, 24001, 6986, 6915,
-            ],
-            first: &[
-                ("units", (6910, Some(1149335783), 860977457)),
-                ("builds", (6955, Some(3186971331), 1523011859)),
-                ("ammo", (6928, Some(84943489), 2960925551)),
-                ("deaths", (7035, Some(1454717878), 1690971414)),
-                ("groups", (6930, Some(324857462), 4021087912)),
-                ("guys", (6911, Some(2349546022), 1996438086)),
-                ("leaders", (6937, Some(446390846), 2692440642)),
-                ("cities", (6961, Some(561805881), 567769660)),
-                ("goods", (6986, Some(3850695386), 2178216644)),
-                ("world", (6915, Some(543801804), 1757529567)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -27326,7 +27458,15 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Moved by item 5020 (piece 213's pivot row: the Gun Mahout bears its turret from its
+        // howdah, who=2's `2/63` on 3938, run1984): units 4,021 -> 5,177 and guys 4,021 ->
+        // 5,177, first 3938 -> none; the row is whole, 12 of 12 lines to the original's end.
+        moved: Some(Score {
+            states: 5177,
+            agreed: [5177; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1978
     // row 81, as found 2026-12-03: 1 line whole (walls); units 5,529 of 24,001, first 5529;
@@ -27361,25 +27501,35 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // city alarm's building group `[2/2033]` (stamp 3825), not army 2/0's
         // emptied record; groups 5,541 -> 5,582, first 3826 -> 5573; the row's
         // first parting is world 5524 (`docs/RECGAME.md` §20.5).
+        // Item 5025: the Lakota capture of `2/2024` closes Farms `2/2044` and
+        // `2/2045` with reason 0, so their cells read `CLOSED` and unmasked
+        // on 5524; world 5,524 -> 6,011, first 5524 -> 6011; every line moves,
+        // the row's first parting units, groups and guys 6007; ours' end
+        // 22648 -> 12058.
+        // Item 5027: the swarm's scratch group walks the person's Caravan
+        // `0/12`, grouped under a build on 6006, to the site (run2003);
+        // units 6,007 -> 13,045, groups 6,007 -> 13,230, guys 6,007 ->
+        // 13,051, world 6,011 -> 13,104; every line moves, the row's first
+        // parting world 7683; ours' end 12058 -> none.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                5529, 5556, 24001, 7594, 5654, 5582, 5529, 5548, 5575, 6540, 5771, 5524,
+                13045, 13127, 24001, 15559, 13755, 13230, 13051, 9827, 13390, 23937, 16152, 13104,
             ],
             first: &[
-                ("units", (5529, Some(2441947718), 779954718)),
-                ("builds", (5540, Some(3054134086), 1699963409)),
-                ("ammo", (5529, Some(643443254), 37956070)),
-                ("deaths", (5654, Some(1327621696), 1034427835)),
-                ("groups", (5573, Some(701661053), 3475472245)),
-                ("guys", (5529, Some(1281002873), 3538849105)),
-                ("leaders", (5546, Some(1572275571), 2687174005)),
-                ("cities", (5575, Some(940596889), 3573702078)),
-                ("items", (5934, Some(1591810000), 1597577172)),
-                ("goods", (5771, Some(1685755146), 1692964111)),
-                ("world", (5524, Some(1376936934), 1320444682)),
+                ("units", (11116, Some(1886664613), 2111280)),
+                ("builds", (13127, Some(1826208816), 418561105)),
+                ("ammo", (13127, Some(2729596351), 907105557)),
+                ("deaths", (13133, Some(2910210440), 1357920942)),
+                ("groups", (13167, Some(1560260832), 3687362783)),
+                ("guys", (11116, Some(2893176800), 417423211)),
+                ("leaders", (9827, Some(156760085), 933230558)),
+                ("cities", (13351, Some(2579862671), 2543031438)),
+                ("items", (23937, Some(1), 872612887)),
+                ("goods", (16152, Some(2941556056), 2924254548)),
+                ("world", (7683, Some(1410408702), 1778655502)),
             ],
-            over: Some(22648),
+            over: None,
         }),
     }),
     // run1979
@@ -27447,9 +27597,13 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
 /// Item 5014: a City's rally snaps to its Woodcutter across
 /// `find_building`'s ring of cells, so row 1 is whole to 24,000: (3, 8) ->
 /// (4, 8). Item 5021: a finished Red Fort takes its free techs before its
-/// sight, so row 101 is whole to 24,000: (4, 8) -> (5, 8).
+/// sight, so row 101 is whole to 24,000: (4, 8) -> (5, 8). Item 5020: the
+/// Gun Mahout bears its turret from its howdah (piece 213's pivot row), so
+/// row 61 is whole to the original's own end on 5176: (5, 8) -> (6, 8).
+/// Item 5026: the recount after a push's `Group::kill` leaves the army's
+/// dead listed, so row 41 is whole to 24,000: (6, 8) -> (7, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (5, 8);
+pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (7, 8);
 
 /// The eleventh battery (item 4998; DECISIONS 171 §5): the tenth's seats,
 /// team and length on rows 1, 21, …, 141, its human placing a building,

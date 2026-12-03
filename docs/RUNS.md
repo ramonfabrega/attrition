@@ -44589,6 +44589,28 @@ on with `waitrun.sh`.
 **What it holds**: `docs/RECGAME.md` §20.4's value diff on 4309, and
 `diff::held_out::tests::row_41_s_merchant_unpacks_on_its_heading`. Built, `print_ranges … 4300 4559` reads 0 ranges.
 
+## run1984 — parity held out, eleventh battery, row 61's file to 4,188 with units' ranges (2026-12-03, item 5020, `att-5020`)
+
+`docs/RECGAME.md` §20.2. **What the disk could not answer**: run1977 holds sums only, and item 5015's solve on 3938
+put the change in record 63's guy run with a one-byte fit a reading killed. The take, as item 5015 held it:
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1984
+--recording ~/ron-golden/recordings/item4998-row061-24000.rcx --end-frame 4188 --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0x01 --timeout 3600
+--stall-seconds 120` (units alone, which carries each guy run; 250 past the word), waited on with `waitrun.sh` in the
+background.
+- **The disk**: 119 GB free before the take, 103 after filing.
+- **The run**: pool lane 1, launched 12:36:10 −05:00, exited 12:41:43 (333 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 4188, seed 12345, map 18. The recording is run1977's (`fc4c87c7…`). I waited on no other lane.
+- **The record**: `~/ron-golden/run1984/map-18/rontrace.ranges`, 1,027,223,736 bytes, SHA-256
+  `3e3c5e80afddcda57b2dfa91f51cf4cbf37c61a711f03cb528a8f3de95ecee24`; `rontrace.log`, 303,142,144 bytes, SHA-256
+  `fbba05479013b011fe9c71c1d0d03e45338e175a4cb10ae3ed01c22cf13cb9bb`.
+- **Printed** (`print_ranges … run1984/map-18 3936 3941`): one range a state, record 63 of **who=2** (unit slot 300,
+  type 263, the Gun Mahout), guy 0's `turret_angles[0]` and `des_turret_angles[0]`: 3938 ours 142278656 / theirs
+  150011904, then 143851520 / 151650304, 145293312 / 153223168, 146866176 / 154992640.
+- Filed with `filerun.py run1984 heldout11-row061-ranges-4188` (linked).
+
+**What it holds**: `docs/RECGAME.md` §20.2's value diff on 3938, and
+`diff::held_out::tests::row_61_s_gun_mahout_bears_from_its_howdah`. Built, `print_ranges … 3930 4188` reads 0 ranges.
 ## run1989 — parity held out, eleventh battery, row 41's file to 7,160 with units' and guys' ranges (2026-12-03, item 5023, `att-5023`)
 
 `docs/RECGAME.md` §20.4, "The next word". **What the disk could not answer**: run1976 holds sums only, and
@@ -44778,3 +44800,97 @@ The take: the eleventh's line (`--recording <file> --end-frame 24000 --allow-ear
   `gamelog_p.txt`, 2,862 bytes, SHA-256 `52397414ed63c6b160efb0fcf121450e64efe9ae2b30a38e94e6048d2a0849e8`; `rontrace.log`, 116,238,784 bytes, SHA-256 `970225abd51e68b82091136e3f5a87be632b1a3cd479181750a282720b0c2ffa`.
 
 **What it holds**: `diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned`, `SCORES_TWELFTH[7]`.
+## run2003 — parity held out, eleventh battery, row 81's file to 6,257 with units', groups' and guys' ranges (2026-12-03, item 5027, `att-5027`)
+
+`docs/RECGAME.md` §20.5, "From 6007". **What the disk could not answer**: run1978 holds sums only and run2002's ranges
+stop at 5774; the solve on 6007 (`units,guys`) fits no one byte, drop or revert, with 514 records changed against
+the state before. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh
+tools/explore/golden_capture.sh ~/ron-golden/run2003 --recording ~/ron-golden/recordings/item4998-row081-24000.rcx
+--end-frame 6257 --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def
+RON_RANGES --tracer-def RNG_MASK=0x61 --timeout 3600 --stall-seconds 120` (units, groups and guys, 250 past the
+word), waited on with `waitrun.sh` in the background.
+- **The disk**: 106 GB free before, 95 after filing.
+- **The run**: pool lane 1, launched 16:13:04 −05:00, exited 16:20:59 (475 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 6257, seed 12345, map 14. The recording is run1978's (`98f1f33a…`).
+- **The record**: `~/ron-golden/run2003/map-14/rontrace.ranges`, 2,697,332,988 bytes, SHA-256
+  `7baf555f46c37776884379b2233b797d23c77ff054a4a00a12d1bbba7c3b36e3` (3 pieces, 0.40 GiB on disk after filing);
+  `rontrace.log`, 478,022,016 bytes, SHA-256 `e871bf77988a16f9e934037c06b9c648f08b234a5409b085021a542331d1cfe0`.
+- **Printed** (`print_ranges … run2003/map-14 6005 6008`): 6005 and 6006 whole; on 6007 the person's Caravan `0/12`
+  (units record 12, type 59) takes a walk in theirs (`orders_x`/`orders_y` (44376, 40344), `form_mod` 50,
+  `tolerance` 384, `unit_masks` 10, a path of 4) and keeps its trade in ours; its guys turn; groups record 1, the
+  person's `[12]`, reads `facing` 1 in theirs and 0 in ours.
+- Filed with `filerun.py run2003 heldout11-row081-ranges-6257` (linked).
+
+**What it holds**: `docs/RECGAME.md` §20.5's value diff on 6007, and
+`cities_tests::a_build_group_s_non_builder_walks_to_the_site`. Built, `print_ranges … 6005 6257` reads 0 ranges.
+## run2002 — parity held out, eleventh battery, row 81's file to 5,774 with units', guys' and world's ranges (2026-12-03, item 5025, `att-5025`)
+
+`docs/RECGAME.md` §20.5, "The world on 5524". **What the disk could not answer**: run1978 holds sums only, and the
+solve on 5524 (`adler_solve.py … world 5524`) fits no one byte; its 27 two-byte fits are the near-free kind of a
+347,865-byte line, with 224 cell records changed against the state before. The take:
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2002
+--recording ~/ron-golden/recordings/item4998-row081-24000.rcx --end-frame 5774 --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0x841 --timeout 3600
+--stall-seconds 120` (units, guys and world, 250 past the word), waited on with `waitrun.sh` in the background.
+- **The disk**: 102 GB free before, 96 after filing.
+- **The run**: pool lane 1, launched 14:44:45 −05:00, exited 14:52:48 (483 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 5774, seed 12345, map 14. The recording is run1978's (`98f1f33a…`).
+- **The record**: `~/ron-golden/run2002/map-14/rontrace.ranges`, 4,661,991,560 bytes, SHA-256
+  `7bd6e8fb0ca0da36dadd9128d19f7dae1ae08a08e4959b3206bf436ad5619411` (5 pieces, 0.51 GiB on disk after filing);
+  `rontrace.log`, 397,355,168 bytes, SHA-256 `ea190b862615b328a26882329c141444f5f50184ac16cd18bc35e3924f076e10`.
+- **Printed** (`print_ranges … run2002/map-14 5523 5525`): 5523 whole; on 5524 three world ranges: cells 1936 and
+  1937, (16,32) and (17,32), `flags` ours `0x4000` (`BUILDING`), theirs `0x2` (`CLOSED`); and the tile masks under
+  them, ours 3 (a footprint), theirs 0. Units and guys part first on 5529 (who 2's slot 254, a guy's `end_time`).
+- Filed with `filerun.py run2002 heldout11-row081-ranges-5774` (linked).
+
+**What it holds**: `docs/RECGAME.md` §20.5's value diff on 5524, and
+`cities_tests::a_lakota_capture_closes_the_city_s_farm_and_unmasks_it`. Built, `print_ranges … 5523 5774` reads 0
+ranges.
+## run1992 — parity held out, eleventh battery, row 41's file to 6,915, a packet at logger frame 6909 (2026-12-03, item 5024, `att-5024`)
+
+`docs/RECGAME.md` §20.4, "The rule". **What the disk could not answer**: run1989's ranges print the Bark's choice on
+6910 and not the search's terms, and no dump prints `compare_target`. The deciding tick is 6909 (the choice first
+prints on 6910), so the packet is its input. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh
+tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1992 --recording
+~/ron-golden/recordings/item4998-row041-24000.rcx --end-frame 6915 --cover cover=1 --log-window 6903 6913 --detail
+end:MISC --timeout 3600 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=6909
+--tracer-def FS_MS=30000u --tracer-def 'RON_STATE_PLAN="<item 597's plan.h>"'`, waited on with `waitrun.sh` in the
+background. `df -g ~` read 96 GB free before it and 91 after.
+- **The run**: pool lane 1, launched 13:52:26 −05:00, exited 14:01:52 (566 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 6915, seed 12345, map 18. The recording is run1976's (`4d4f83a1…`).
+- **The packet**: `frame_snapshot.py` verified frame 6909 (trace frame 6908), copy 331 ms against a 30,000 ms
+  budget, 186 ranges. `frame-snapshot.bin`, 869,080,672 bytes, SHA-256
+  `f39874414fb3e0c016a1af13e0d0f0e938dc25dac68b72c2293a2e6cf573b648`. who=1's Bark `1/36` at `0x16a9a374` (at
+  (28738, 18947)); who=2's Merchant Fleets `2/92` at `0x14f4b1d4` (damage 125) and `2/162` at `0x14f516a4` (damage
+  86), `targeted` 0 on both.
+- **`step4.py --entry 610bc0 --this 16a9a374`** with `--poke 97fb30=31C0C3 --poke 704990=31C0C22C00 --poke
+  63c580=31C0C21800`: 48,826 instructions to the return. In its second search, `compare_target` values `2/162` and
+  `2/92` both at 152,320, because `64e9f9`'s type attack is 0 and `64ea06` is never reached. Scratch:
+  `$CLAUDE_JOB_DIR/tmp/p5024` (not kept).
+- Filed with `filerun.py run1992 heldout11-row041-packet6909` (linked).
+
+**What it holds**: why row 41's Bark took `2/162` on 6910. The rule is built (item 5024, `Sim::compare_target`'s
+gate); no test reads the packet; named in `checksum_lines::packets::NOT_HELD`.
+
+## run2004 — parity held out, eleventh battery, row 41's file to 10,543 with groups' and units' ranges (2026-12-03, item 5026, `att-5026`)
+
+`docs/RECGAME.md` §20.4, "The next word, 10293". **What the disk could not answer**: run1976 holds sums only, and
+run1989's ranges stop at 7,160 and keep units and guys, not groups. The solve on 10293 (`adler_solve.py … groups
+10293`) fits no record: ours' own step on the tick moves four members out of record 129 and three into 128. The take:
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2004
+--recording ~/ron-golden/recordings/item4998-row041-24000.rcx --end-frame 10543 --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0x21 --timeout 3600
+--stall-seconds 120` (units and groups, 250 past the word), waited on with `waitrun.sh` in the background.
+- **The disk**: 98 GB free before, 90 after the take.
+- **The run**: pool lane 2, launched 15:35:29 −05:00, exited 15:48:09 (760 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 10543, seed 12345, map 18. The recording is run1976's (`4d4f83a1…`).
+- **The record**: `~/ron-golden/run2004/map-18/rontrace.ranges`, 4,156,067,408 bytes in 4 pieces, SHA-256
+  `6c09b72bee745fe47b01c2e8ab6df84f55652377d4a6a9117e48fcbb32448f42` (0.61 GiB on disk after filing);
+  `rontrace.log`, 828,787,808 bytes, SHA-256 `2bd69e9e5cfcc07ef4295c04ceb92bae2bc2d5f796dd06bea07a0b805e6d9170`.
+- **Printed** (`print_ranges … run2004/map-18 10291 10294`, on the base): units whole; on 10293 and 10294 one record,
+  groups 129 (who=2's army 0, slot 1): `num` ours 90, theirs 91, theirs' list still holding the dead `2/260` at index
+  16. Record 128 agrees. On the build, `print_ranges … 10287 10543` reads 0 ranges.
+- Filed with `filerun.py run2004 heldout11-row041-ranges-10543` (linked).
+
+**What it holds**: `docs/RECGAME.md` §20.4's value diff on 10293, and the window the rule was read on. The rule is
+built (item 5026, `Sim::army_recount_after_kill`); the killer walks the file, not the record.
