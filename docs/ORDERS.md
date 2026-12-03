@@ -2494,9 +2494,17 @@ of the three takes this half. Then:
      the point is usually the one it already holds; what the call is *for*
      is its third argument, which teleports every tracked crew figure onto
      its offset with the driver's facing (`docs/MOVEMENT.md`, "Who writes
-     it, and when", last row).
+     it, and when", last row). **And its fourth** (`5ecbbb`/`5ecbbd` push
+     1 and 1; item 5017, `docs/RECGAME.md` §20.4): `param_4` opens the guy
+     half with `Guy::set_angle(guy 0, heading, 1)`, which **writes guy 0's
+     angle to the heading outright** before the crew is laid, so a caster
+     still turning when its unpack starts stands on its heading at once.
+     Row 41's Merchant `1/88` (TI 61) on 4309, run1988: a plain seat left
+     it at 1002159104 of a turn to 942342144, and laid its crew there.
    - `Unit::set_angle(guy 0's angle)` — the unit's **heading** set to its
      own facing, which also rewrites the crew's `des` from that angle.
+     After the seat that facing is the heading, so this changes nothing for
+     a rare collector.
 
    `UnitData::is_rare_collector@0046fae0` is the gate, and it is
    `is_merchant`'s three ids — `MERCHANT`, `MERCHANTDUTCH`, `FURTRAPPER` —

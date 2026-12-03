@@ -772,8 +772,9 @@ impl Sim {
     ///    and an unpack whose caster is **not** both die here, before the
     ///    clock starts. A **rare collector** unpacking is re-seated in
     ///    between: `good_merchant_spot` or the order dies, then
-    ///    `set_new_location(unit-cell centre, snap)` — which teleports
-    ///    every tracked crew figure onto its offset — then
+    ///    `set_new_location(unit-cell centre, 1, 1)` — whose `param_4`
+    ///    snaps guy 0 onto the heading and which teleports every tracked
+    ///    crew figure onto its offset (item 5017) — then
     ///    `set_angle(guy 0's angle)`;
     /// 3. on that same frame, and for `0x28a` alone, the shore test: no
     ///    water within `unit_board_distance` and the order dies here;

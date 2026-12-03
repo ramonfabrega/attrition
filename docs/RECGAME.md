@@ -4131,6 +4131,43 @@ eight are pinned and minted (170 §4).
 (21, 121, 141); none of the four later-age starts is whole. Row 61's original ends the game on 5176; row 81's
 ours holds `game_over` from 22648 while theirs plays on.
 
+### 20.4 Row 41: an unpacking Merchant stands on its heading (item 5017)
+
+**The parting** (run1988, units and guys ranges to 4,559; `print_ranges … 4307 4310`): 4308 whole; on 4309 five
+ranges, every one who=1's Merchant `1/88` (`TY` 11, `TI` 61, packed, slot 354), alone on the block:
+
+| record | field | ours before | theirs (run1988) | ours now |
+|---|---|---|---|---|
+| units 88 (`1/88`) | `angle` (the heading; `dest_angle` too from 4310) | 1002159104 | 942342144 | 942342144 |
+| guy 0 | `angle`, `last_angle`, `des_angle` | 1002159104 | 942342144 | 942342144 |
+| crew guy | `x`, `y`, `z` (and `des_`, `last_`) | 22673, 7059, 230 | 22666, 7043, 227 | 22666, 7043, 227 |
+
+The solve's units (9, 1) to (13, 1), (26, 0), (33, 0) and (34, 0) were the walk's own changes on 4309, not the
+parting. **The direction: both sides unpacked on 4309, and ours did it half turned.** `think_merchant` gives the
+unpack (`0x290`) on 4307 behind a move to (22488, 7128), where the Merchant already stands. Guy 0 turns toward the
+heading 942342144 at 381,774,848 a frame: 1765708800 on 4306, 1383933952 on 4307, 1002159104 on 4308. On the tick
+to 4309 the move is gone and `Unit::do_cast@005ebfe0`'s first frame re-seats the rare collector. Ours called
+`set_new_location(cell centre, 1)` and then `set_angle(guy 0's angle)`, so the heading took the half-turned
+1002159104. The crew figure is 197 units from the unit on both sides, ours at offset (185, −69) and theirs at
+(178, −85): the same track, laid on two angles.
+
+**The rule** (`do_cast@005ebfe0`, decompile `:226` and the listing): the re-seat is `set_new_location(x, y, 1, 1)`,
+and `5ecbbb`/`5ecbbd` push 1 and 1. `param_4` opens the guy half with `Guy::set_angle(guy 0, heading, 1)`
+(`005f8d20:156`), which writes guy 0's angle outright, so guy 0 and its crew stand on the heading before
+`set_angle(guy 0's angle)` reads it. `docs/ORDERS.md`'s untargeted arm, step 2, read the third argument and not the
+fourth. Built: `SimDoCast::seat_on_cell` takes `Sim::set_new_location_turning`, the arm `do_gather`'s oil-well stand
+already uses (item 4415).
+
+**Moved** (`SCORES_ELEVENTH[2].moved`): row 41's units 4,309 → 6,910 states, guys 4,309 → 6,911. **The first
+parting goes 4309 (units and guys) → 6910 (units)**, then guys 6911, world 6915; the row stays 2 lines whole.
+No other battery's row moved. `print_ranges … 4300 4559` on the build reads 0 ranges. Killer:
+`row_41_s_merchant_unpacks_on_its_heading` (rondata). With the plain seat back it reads (1002159104, 1002159104,
+[(22673, 7059)]), ours' old values.
+
+**What is not established.** Only a rare collector that is still turning when its unpack starts tells the two seats
+apart. A fishing boat (`is(FISHERMEN)`) takes the same arm, and no capture shows one doing that. Row 41's next word,
+units on 6910, is not read here.
+
 ## 21. The launch table whole: every release key of the install (item 5007)
 
 **No game.** The bays' lister (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`) read 699

@@ -44564,3 +44564,27 @@ on with `waitrun.sh`.
   `rontrace.log`, 190,213,440 bytes, SHA-256 `a924fe5cdd56393a29dabec06a61915653294b81ae49d3cc69a1168fb6e52943`.
 
 **What it holds**: `diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned`, `SCORES_ELEVENTH[7]`.
+
+## run1988 — parity held out, eleventh battery, row 41's file to 4,559 with units' and guys' ranges (2026-12-03, item 5017, `att-5017`)
+
+`docs/RECGAME.md` §20.4. **What the disk could not answer**: run1976 holds sums only, and the solve on 4309
+(`adler_solve.py … units,guys 4309`) fits no one or two bytes, no joint pair, and names 356 changed records. The take:
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1988
+--recording ~/ron-golden/recordings/item4998-row041-24000.rcx --end-frame 4559 --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0x41 --timeout 3600
+--stall-seconds 120` (units and guys alone; 250 past the word), waited on with `waitrun.sh` in the background.
+- **The disk**: 32 GB free. The runner sized a guys mask as the whole record (6 GB to 4,559, asking 36); run1970's
+  units-and-guys take, 1.89 GB to 6,494, measures guys at 1 tenth, and the estimate now reads it
+  (`RANGES_TENTHS_BY_LINE`, item 5017), asking 32. Nothing was freed.
+- **The run**: pool lane 1, launched 09:08:34 −05:00, exited 09:19:26 (652 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 4559, seed 12345, map 18. The recording is run1976's (`4d4f83a1…`).
+- **The record**: `~/ron-golden/run1988/map-18/rontrace.ranges`, 1,288,205,520 bytes (2.8 tenths a thousand frames
+  for the two lines), SHA-256 `62ce45731be4c5672aa3c358836a849da30c6a0a543902ef0ced8f9ba1d0a610`; `rontrace.log`,
+  156,625,824 bytes, SHA-256 `0975a2c3ecfc9ccd877668c5be78269df2a443f96898245b00e04767444584f7`. `df -g ~` read 29 GB
+  free after the run and 31 after filing.
+- **Printed** (`print_ranges … run1988/map-18 4307 4310`): 4307 and 4308 whole; on 4309, five ranges, all who=1's
+  Merchant record 88 (slot 354, TI 61): the heading and the crew figure's point.
+- Filed with `filerun.py run1988 heldout11-row041-ranges-4559` (linked).
+
+**What it holds**: `docs/RECGAME.md` §20.4's value diff on 4309, and
+`diff::held_out::tests::row_41_s_merchant_unpacks_on_its_heading`. Built, `print_ranges … 4300 4559` reads 0 ranges.
