@@ -59,6 +59,61 @@ fn the_ceo_s_city_takes_half_again_before_the_flats() {
     );
 }
 
+/// **A Forbidden City's city** (item 5016,
+/// `calc_city_resources@006d5530:159`–`165`, `:205`–`220`): the trade and
+/// the sites take `(FORBIDDEN_CITY_GATHER + 100) / 100`, each truncating
+/// and before the CEO's, and the flat gather is `FORBIDDEN_CITY_BASE_GATHER`
+/// — fifty — in place of each non-zero `CITY_GATHER`, and nothing of the
+/// four `CITY_GATHER` leaves at zero. run1979's who 0 on state 15729: an
+/// empty Forbidden City's food and timber `income` + 800, where + 160 parted
+/// the leaders line.
+#[test]
+fn a_forbidden_city_s_city_takes_a_quarter_and_fifty_for_ten() {
+    let t = Tuning::RON;
+    assert_eq!(
+        (t.forbidden_city_gather, t.forbidden_city_base_gather),
+        (25, 50)
+    );
+    let empty = City {
+        forbidden: true,
+        ..City::default()
+    };
+    let got = city_rates(&t, &empty);
+    assert_eq!(got[Resource::Food.index()], 50 * RATE_SCALE);
+    assert_eq!(got[Resource::Timber.index()], 50 * RATE_SCALE);
+    assert_eq!(
+        got[Resource::Metal.index()],
+        0,
+        "a zero CITY_GATHER stays zero"
+    );
+
+    let mut city = City {
+        trade_val: 530,
+        ..farm_city(3)
+    };
+    let plain = city_rates(&t, &city);
+    city.forbidden = true;
+    let fc = city_rates(&t, &city);
+    let flat = |v: i32| v * RATE_SCALE;
+    assert_eq!(
+        fc[Resource::Food.index()] - flat(50),
+        (plain[Resource::Food.index()] - flat(t.city_gather[0])) * 5 / 4,
+        "the walk scaled, the flat fifty not"
+    );
+    // The trade: 530 → 662, truncating.
+    assert_eq!(
+        fc[Resource::Wealth.index()] - plain[Resource::Wealth.index()],
+        662 - 530
+    );
+    // Before the CEO's: the two percentages compose, each truncating.
+    city.ceo = true;
+    let both = city_rates(&t, &city);
+    assert_eq!(
+        both[Resource::Wealth.index()] - (plain[Resource::Wealth.index()] - 530),
+        662 * 3 / 2
+    );
+}
+
 #[test]
 fn peasant_rate_is_ten_despite_being_written_as_ten() {
     // The trap: PEASANT_RATE reads "10 resources" and is loaded as 2560.
