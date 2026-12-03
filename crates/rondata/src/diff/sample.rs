@@ -682,7 +682,7 @@ pub(in crate::diff) mod tests {
                 if r.record == 2000 && r.field == "gather[k]" {
                     let x = i32::from_le_bytes(r.bytes[0..4].try_into().unwrap());
                     let y = i32::from_le_bytes(r.bytes[4..8].try_into().unwrap());
-                    eprintln!("SOLVE PROBE gather[k] at {pos} of {n}: x {x} y {y} action {} da {da} db {db}", r.bytes[8]);
+                    eprintln!("PROBE gather[k] at {pos} of {n}: x {x} y {y} action {} da {da} db {db}", r.bytes[8]);
                     for act in 0..=3u8 {
                         for dx in -20000i32..=20000 {
                             for dy in -20000i32..=20000 {
@@ -697,7 +697,7 @@ pub(in crate::diff) mod tests {
                                     b1 += (n - pos - k as i64) * d;
                                 }
                                 if a1.rem_euclid(m) == da && b1.rem_euclid(m) == db {
-                                    eprintln!("SOLVE PROBE fit x {} y {} action {act}", x + dx, y + dy);
+                                    eprintln!("PROBE fit x {} y {} action {act}", x + dx, y + dy);
                                 }
                             }
                         }
