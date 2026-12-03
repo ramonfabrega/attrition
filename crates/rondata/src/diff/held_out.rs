@@ -18498,8 +18498,10 @@ pub(crate) mod tests {
     /// (5, 13) with row 156 (first age, parted on 1375). Item 4998: (5, 13)
     /// -> (5, 14) with the eleventh's row 1 (first age, parted on 15603), (5,
     /// 14) -> (6, 15) with row 21 (first age, whole), (6, 15) -> (6, 16) with
-    /// row 41 (first age, ages 0..1, parted on 4309).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(6, 16), (1, 11)];
+    /// row 41 (first age, ages 0..1, parted on 4309). Item 5013: (1, 11) ->
+    /// (1, 12) with row 61 (age 3, ended by the original on 5176, parted on
+    /// 3938).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(6, 16), (1, 12)];
 
     #[test]
     fn as_found_reads_by_start_age() {
@@ -27084,7 +27086,25 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         },
         moved: None,
     }),
-    None,
+    // run1977
+    // row 61, as found 2026-12-03: the original ended the game itself on 5176; 10 lines whole;
+    // units 4,021 of 5,177, first 3938; guys 4,021, first 3938. First parting 3938, 328 states
+    // after round 6's research (3,610).
+    Some(FirstScore {
+        last: Some(5176),
+        found: Score {
+            states: 5177,
+            agreed: [
+                4021, 5177, 5177, 5177, 5177, 5177, 4021, 5177, 5177, 5177, 5177, 5177,
+            ],
+            first: &[
+                ("units", (3938, Some(194007383), 1078481475)),
+                ("guys", (3938, Some(2906640365), 2180305113)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
     None,
     None,
     None,
@@ -27093,7 +27113,7 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
 
 /// The eleventh battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (1, 3);
+pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (1, 4);
 
 /// The eleventh battery (item 4998; DECISIONS 171 §5): the tenth's seats,
 /// team and length on rows 1, 21, …, 141, its human placing a building,

@@ -44465,3 +44465,24 @@ guard held it from 03:01 to 03:11 with the disk under 31 GB.
   `rontrace.log`, 2,242,874,368 bytes, SHA-256 `09057d3c64ff355f2c11ef27f40302f662ac1b1c535d82907e9680e149511fbe`.
 
 **What it holds**: `diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned`, `SCORES_ELEVENTH[2]`.
+
+## run1977 — parity held out, eleventh battery, row 61: Cyrus the Great (tribe 23) added 23, the human building, training and researching; the original ended it on 5176 (2026-12-03, item 5013, `att-4998`)
+
+`docs/RECGAME.md` §20; DECISIONS 171 §5, 172 §3. **What the disk could not answer**: as run1974's. The file:
+`~/ron-golden/recordings/item4998-row061-24000.rcx`, 60,975 bytes, SHA-256
+`fc4c87c78730e2b6f6d7903413044752c7940deb0a19492b30d0f9beb6fa9acb`: the client's idle draft (`client --record
+<draft> --headless --page-of gamelog-run1286-eastindies-spanish-gunpowder-start.txt --seat 23 --team 1=1 --team
+2=1 --frame 1`, tribe 23 added, the two computers on team 1) re-minted by `the_eleventh_s_files_are_minted` with
+the row's orders (`building_orders` to 23,400), closing on 24,000.
+
+The take: run1974's line with `~/ron-golden/run1977`, fourth of the chain, waited on with `waitrun.sh`; the chain's
+guard held it from 03:58 to 04:23 with the disk under 31 GB.
+- **The run**: pool lane 1, launched 04:24:03 −05:00, exited 04:34:19 (616 s), exit 0, `success`, relaunched:
+  none. **5,177 frames, ended early**: the original closed the game on 5176 (the receipt's `ended_early`,
+  `last_frame` 5176), under `--allow-early-end`; why is not read here. Map 18. The logged players are the declared
+  row's: tribe 4 (`who` 0, the human), 9 and 23. Disk 30 GB before, 37 GB after.
+- Filed with `filerun.py run1977 heldout11-row061-24000` (linked). In place, `~/ron-golden/run1977/map-18/`:
+  `gamelog_p.txt`, 2,858 bytes, SHA-256 `cdb779d717a3540bb99eec54586cba1cf30fbe37d008637a41efcf73a02e753b`;
+  `rontrace.log`, 458,360,448 bytes, SHA-256 `8728bbc5456cce4031ca08506d59155b43d88293e17cbb1dda95e8a303fb35a5`.
+
+**What it holds**: `diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned`, `SCORES_ELEVENTH[3]`.
