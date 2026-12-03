@@ -4131,7 +4131,7 @@ eight are pinned and minted (170 §4).
 (21, 121, 141); none of the four later-age starts is whole. Row 61's original ends the game on 5176; row 81's
 ours holds `game_over` from 22648 while theirs plays on.
 
-### 20.1 Row 1: a City's rally snaps across `find_building`'s ring (item 5014)
+## 20.1 Row 1: a City's rally snaps across `find_building`'s ring (item 5014)
 
 **The parting.** Run1974's builds line parts on state 15603 and stays parted by one constant sum: Δa 57,
 Δb 60843 (theirs less ours) on 15603 and again on 15605. `tools/adler_solve.py` finds no one-byte fit and no
@@ -4171,7 +4171,7 @@ test red.
 `Search::valid_filter`'s `FILTER_TYPE` arm is taken as the type's `is`, which no unit answers for a building
 ident.
 
-### 20.2 Row 61 on 3938: `1/63`'s guy, read from the sums alone (item 5015)
+## 20.2 Row 61 on 3938: `1/63`'s guy, read from the sums alone (item 5015)
 
 **The unit, named first** (`RON_DEBUG_UNIT='1/63@3930-3938'` through the solve's walk): `1/63` is a
 Crossbowman, `TY` 122, `TI` 172, land, army 1, idle at (14592, 30146) with no orders and no path, stance Raid, one
@@ -4196,7 +4196,7 @@ a turn by its drift, and the sums cannot name the field.
 and not taken: run1977's file to 4188 with `RNG_MASK=0x01` (the units line carries each guy run). The disk stood at
 22 to 31 GB against the 32 the take asks, for an hour.
 
-### 20.3 Row 101 from 15729: the Forbidden City's city (item 5016)
+## 20.3 Row 101 from 15729: the Forbidden City's city (item 5016)
 
 **The parting, read off ours by name.** The solve on state 15729 (`adler_solve.py`, which now names a repeated
 field by its ordinal, `encrypt#k`) printed leaders 0, 1 and 2 changed against the state before; the leftovers move
@@ -4223,7 +4223,7 @@ neither (`docs/ECONOMY.md`, "`CITY_GATHER[t] * 16`").
 leaders 15,729 → 18,685 agree, and its first parting is 18685, builds, leaders and world together; still nine lines
 whole, and the eleventh 3 of 8. The percentage arm is one reading: the city it reached has no gatherer and no trade.
 
-### 20.4 Row 41: an unpacking Merchant stands on its heading (item 5017)
+## 20.4 Row 41: an unpacking Merchant stands on its heading (item 5017)
 
 **The parting** (run1988, units and guys ranges to 4,559; `print_ranges … 4307 4310`): 4308 whole; on 4309 five
 ranges, every one who=1's Merchant `1/88` (`TY` 11, `TI` 61, packed, slot 354), alone on the block:
@@ -4260,7 +4260,7 @@ No other battery's row moved. `print_ranges … 4300 4559` on the build reads 0 
 apart. A fishing boat (`is(FISHERMEN)`) takes the same arm, and no capture shows one doing that. Row 41's next word,
 units on 6910, is not read here.
 
-### 20.5 Row 81: the city alarm's building group takes a closing army's slot (item 5018, first act)
+## 20.5 Row 81: the city alarm's building group takes a closing army's slot (item 5018, first act)
 
 **The parting is a window, not a drift.** Run1978's groups line parts on state 3826 and agrees again from
 3867 to 5572: 41 states. Every other line agrees through them. So both sides do the same reorganisation on
