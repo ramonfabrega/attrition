@@ -275,7 +275,6 @@ impl Sim {
         // it (twenty-fourth pass, group 4; A5 #10). The crate's pool record
         // carries no `army` back-pointer, so the seat is the orphan's, the
         // same one `close_army` leaves — without its halt.
-        crate::groups::group::pool::probe_5018(self.frame, who, &format!("army_init {slot}"));
         if self.ai.armies[who as usize].list[slot].valid {
             let old = &mut self.ai.armies[who as usize].list[slot];
             let list = std::mem::take(&mut old.units);
@@ -315,7 +314,6 @@ impl Sim {
         if !self.ai.armies[who as usize].list[slot].valid {
             return;
         }
-        crate::groups::group::pool::probe_5018(self.frame, who, &format!("close_army {slot}"));
         let g = self.army_group(who, slot);
         self.group_action_halt(&g, 0);
         let a = &mut self.ai.armies[who as usize].list[slot];

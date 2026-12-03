@@ -69,7 +69,7 @@ pub mod seams {}
 // `actions` hold `impl Sim` methods and nothing named through this path, so
 // they take no glob.
 mod actions;
-pub(crate) mod pool;
+mod pool;
 mod query;
 mod state;
 #[cfg(test)]

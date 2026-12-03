@@ -1130,7 +1130,6 @@ impl Sim {
         } else {
             self.open_slot(who)
         };
-        probe_5018(self.frame, who, &format!("pool_slot_for -> {s} list {list:?}"));
         self.orders.last_group[w] = s;
         s
     }
@@ -1238,7 +1237,6 @@ impl Sim {
             return;
         }
         let pool = self.open_slot(who);
-        probe_5018(self.frame, who, &format!("push_buildings_group -> {pool} list {list:?}"));
         self.orders.last_group[w] = pool;
         let (slot, prev) = self.pool_record(who, pool);
         let state = GroupState {
@@ -1346,11 +1344,4 @@ impl Sim {
 /// bits. Equal below `0x8000`; never equal from it up.
 pub(crate) fn short_form_uid_matches(remembered: u16, live: u16) -> bool {
     i32::from(remembered as i16) == i32::from(live)
-}
-
-/// Probe 5018 (reverted whole).
-pub(crate) fn probe_5018(frame: i64, who: crate::Player, what: &str) {
-    if who == 2 && std::env::var("RON_PROBE_5018_SIM").is_ok_and(|v| v.parse::<i64>().ok() == Some(frame)) {
-        eprintln!("SIMPROBE f{frame} {what}\n{}", std::backtrace::Backtrace::force_capture());
-    }
 }
