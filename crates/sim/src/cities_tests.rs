@@ -1220,6 +1220,67 @@ fn a_human_s_build_drop_gives_each_citizen_a_move_then_the_build() {
     }
 }
 
+/// **A build group's non-builder walks to the site** (item 5027,
+/// `docs/RECGAME.md` §20.5). `Group::action_swarm_around@0070fbe0` gathers a
+/// `BUILD_AT` member that is no Citizen, carries none and casts nothing into
+/// its scratch group (`local_a58`) and ends with `action_move_to(site,
+/// QUEUE_NEW, MOVE_TO)`. Row 81's person groups the Caravan `0/12` under a
+/// build on 6006, and theirs walks it to the site on 6007; ours left it on
+/// its trade. Made to fail with the scratch group's move a no-op.
+#[test]
+fn a_build_group_s_non_builder_walks_to_the_site() {
+    use crate::tech::{TechTree, TypeDef};
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let mut tree = TechTree::new();
+    let barracks_t = tree.add(TypeDef::building("Barracks"));
+    sim.set_tech_tree(tree);
+    sim.tables.build_types[t.barracks].tree = Some(barracks_t);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    sim.cities.nation[0].human = true;
+    let mut ct = citizen_type(t.village);
+    ct.worker = Worker::Citizen;
+    let citizen = sim.add_unit_type(ct);
+    let other = sim.add_unit_type(citizen_type(t.village));
+    let c = spawn(&mut sim, 0, citizen, tile_pos(44, 44));
+    let o = spawn(&mut sim, 0, other, tile_pos(48, 44));
+    let stale = tile_pos(20, 20);
+    sim.add_move_facing_order(
+        o,
+        stale,
+        MoveKind::MoveTo,
+        QueuePos::New,
+        true,
+        movement::Angle(0),
+        None,
+        false,
+    );
+    let mut g = crate::groups::group::Group::stack(0);
+    for u in [c, o] {
+        sim.group_add(&mut g, u);
+    }
+    assert!(sim.push_group(&mut g, true));
+    let b = sim
+        .group_action_build(&g, tile_pos(40, 40), t.barracks, QueuePos::New)
+        .expect("the site is placed");
+    let orders = &sim.units[c].orders;
+    assert_eq!(orders.len(), 2, "the citizen's approach and build: {orders:?}");
+    assert!(matches!(orders[1].body, Body::Build(x) if x == b));
+    let site = sim.buildings[b].pos;
+    let orders = &sim.units[o].orders;
+    assert_eq!(orders.len(), 1, "the non-builder's walk alone: {orders:?}");
+    match orders[0].body {
+        Body::Move(m) => {
+            assert_eq!(m.kind, MoveKind::MoveTo, "{orders:?}");
+            assert!(
+                (m.dest.x - site.x).abs() < 0x300 && (m.dest.y - site.y).abs() < 0x300,
+                "the walk ends at the site {site:?}: {orders:?}"
+            );
+        }
+        _ => panic!("the non-builder walks: {orders:?}"),
+    }
+}
+
 /// **A human's one-unit swarm walks under a move** (item 779, run241's
 /// `0/8` on 1097). `find_build_spot`'s help and `do_build`'s re-entry are
 /// `action_swarm_around` on one citizen, and its approach is `local_40`'s
