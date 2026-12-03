@@ -303,6 +303,9 @@ pub mod search {
     pub const SEARCH_ALL: i32 = 0;
     /// `SEARCH_FRIENDLY`.
     pub const SEARCH_FRIENDLY: i32 = 1;
+    /// `SEARCH_ENEMY`: `Search::valid_search@0067daa0`'s case 3, the
+    /// object's player is an enemy of `who`.
+    pub const SEARCH_ENEMY: i32 = 3;
 }
 
 /// `CityData`'s flags at `+4`.

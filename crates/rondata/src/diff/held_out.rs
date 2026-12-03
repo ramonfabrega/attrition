@@ -2856,6 +2856,49 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 96's Bomber breaks a tie by `find_builds`' circle** (item
+    /// 5003, `docs/RECGAME.md` §19.6): on the tick to 6244 who=1's
+    /// Bomber `1/109` (TI 304), on air patrol, scores who=2's buildings
+    /// uid 214 at (24960, 6528) and uid 215 at (26688, 5952) both 18, and
+    /// the original (run1970) strafes uid 215, the nearer, which its
+    /// circle walk reaches first. Building order kept uid 214.
+    #[test]
+    fn row_96_s_bomber_breaks_a_tie_by_the_circle_walk() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&TENTH, 4) else {
+            eprintln!("skipping: row 96's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 96's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 6244 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let u = built.sim.unit_by_o(1, 109).expect("1/109 stands on 6244");
+        assert_eq!(built.sim.units[u].type_index, 304, "1/109 is the Bomber");
+        let Some(sim::orders::Body::Strafe(s)) = built.sim.units[u].orders.front().map(|o| o.body)
+        else {
+            panic!(
+                "1/109 holds a strafe on 6244, theirs': {:?}",
+                built.sim.units[u].orders.front()
+            );
+        };
+        let Some(sim::combat::Obj::Building(b)) = s.target else {
+            panic!("1/109's strafe names a building: {:?}", s.target);
+        };
+        let bd = &built.sim.buildings[b];
+        assert_eq!(
+            (bd.owner, bd.uid, s.at.map(|p| (p.x, p.y))),
+            (2, 215, Some((26688, 5952))),
+            "1/109's strafe on 6244, theirs' (run1970)"
+        );
+    }
+
     /// The tenth battery's line, from its table alone (item 4951).
     #[test]
     fn the_tenth_held_out_line_reads_as_pinned() {
@@ -25006,25 +25049,32 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
         // parting 5344 (units, groups) -> 6244 (units). Deaths 10,158 ->
         // 9,238 and items 16,140 -> 7,043 fall behind the new parting, and
         // ours' walk now holds `game_over` from 19628.
+        // Item 5003: `find_new_bomber_target` walks `find_builds`' circle,
+        // so the Bomber `1/109`'s tie on tick 6243 (who=2's uid 214 and
+        // 215, both 18) goes to uid 215, theirs' (`order.target` `ox` 2023
+        // -> 2032, `order.strafe` 24960 -> 26688, run1970): units 6,244 ->
+        // 12,917, guys 6,245 -> 12,993, every line's first past 9,361; the
+        // first parting 6244 (units) -> 9361 (units), and ours' walk no
+        // longer holds `game_over` (19628 -> none).
         moved: Some(Score {
             states: 24001,
             agreed: [
-                6244, 6695, 24001, 8599, 9238, 6817, 6245, 6751, 7086, 7043, 7566, 6434,
+                12917, 13022, 24001, 13828, 14693, 12992, 12993, 13002, 13072, 20984, 15941, 12993,
             ],
             first: &[
-                ("units", (6244, Some(672959968), 2986249583)),
-                ("builds", (6446, Some(4227982463), 93840912)),
-                ("ammo", (7011, Some(3642878666), 1845024088)),
-                ("deaths", (6844, Some(3578197324), 3651401037)),
-                ("groups", (6720, Some(175751689), 2145108484)),
-                ("guys", (6245, Some(860746944), 1118172584)),
-                ("leaders", (6751, Some(153614884), 2305227323)),
-                ("cities", (7086, Some(3634844211), 4136129099)),
-                ("items", (7043, Some(1975981109), 1978864695)),
-                ("goods", (7186, Some(206935385), 284792155)),
-                ("world", (6326, Some(3786311334), 996050606)),
+                ("units", (9361, Some(3962346456), 2064303672)),
+                ("builds", (13003, Some(1059978026), 927136554)),
+                ("ammo", (13018, Some(3062183173), 38024524)),
+                ("deaths", (13443, Some(3169324665), 1)),
+                ("groups", (12992, Some(3541981725), 1263932996)),
+                ("guys", (12993, Some(3619968228), 1769422028)),
+                ("leaders", (13002, Some(383660883), 1286222673)),
+                ("cities", (13023, Some(1104043418), 1140153820)),
+                ("items", (20984, Some(853279753), 847512581)),
+                ("goods", (15941, Some(985503094), 841323890)),
+                ("world", (12993, Some(2430008580), 3760455649)),
             ],
-            over: Some(19628),
+            over: None,
         }),
     }),
     // run1955

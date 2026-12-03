@@ -3861,6 +3861,39 @@ moves 5344 (units, groups) → 6244 (units). Deaths (10,158 → 9,238) and items
 and ours' walk holds `game_over` from 19628. No other battery's row moved under the build. The tenth stays 6 of 8
 whole.
 
+**From 6244: a Bomber's tie goes to the nearer cell** (item 5003). run1970 takes row 96's file to 6,494 with units'
+and guys' ranges (`RNG_MASK=0x41`). `print_ranges … 6243 6245` reads 6243 whole. On 6244 two ranges part, both on
+who=1's Bomber `1/109` (`TY` 254, `TypeIndex` 304, air), which is on air patrol at (25827, 4916). On 6245 its
+flight follows.
+
+| state | record | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 6244 | units 109 (`1/109`) | `order.target` `ox`, `uid` | 2023, 214 | 2032, 215 | 2032, 215 |
+| ″ | ″ | `order.strafe` x | 24960 | 26688 | 26688 |
+| 6245 | ″ | `path[k]` `to_x`, `to_y` | 24960, 6528 | 26688, 5952 | theirs' |
+
+**The direction: both sides acted, and the choice parts.** On tick 6243 the patrol's sixteen-frame search
+(`do_air_patrol@005ea620`, §34.7 of `docs/ORDERS.md`) asks `find_new_bomber_target@005eb960` round the plane (the
+`0x40000` arm). Ours' candidates within `BOMBER_RESPOND_RANGE · 0xc0` (2304) are who=2's buildings uid 214 at
+(24960, 6528), with `compare_target` 185 at distance 1845, and uid 215 at (26688, 5952), with 148 at 1393. Both
+score 18 (`185 / (1845 / 192 + 1)` and `148 / (1393 / 192 + 1)`); uid 213 fails `valid_target`. The function keeps
+a later candidate only when `local_c < score`, strictly. It walks the array `Objects::find_builds(at,
+SEARCH_ENEMY, who, range, 0, FILTER_ALL)` leaves (`5eba8e`'s loop over `objects +0x214`, length `+0x208`), and
+with this ring under `num_def_builds` that is the circle walk: the nearer cell first, then each cell's chain. Theirs
+reaches uid 215 first and keeps it. Ours walked by building slot, reached uid 214 first, and kept that.
+Built: `find_new_bomber_target` walks `find_builds_steps` over `SimFindBuilds::enemy` (`SEARCH_ENEMY` is
+`Search::valid_search@0067daa0`'s case 3). `print_ranges … 0 6494` on the build reads **0 ranges**.
+
+The killer: `rondata::diff::held_out::tests::row_96_s_bomber_breaks_a_tie_by_the_circle_walk` (the strafe on uid
+215 at (26688, 5952) on 6244). `tools/mutate.py` putting back the building-order walk: `mutation: held — zsh exited
+101`. *Diff-backed* by run1970's ranges. **Not established**: the list walk's arm (a ring past `num_def_builds`)
+under `SEARCH_ENEMY`, which no bomber's range reaches; it takes every player with a live building.
+
+**The score.** Row 96's units line agrees on 6,244 → 12,917 states, and guys on 6,245 → 12,993. Every other line's
+first parting moves past 12,991, items to 20,984. The row's first parting moves 6244 (units) → 9361 (units). **Ours'
+walk no longer holds `game_over`** (19628 → none). No other battery's row moved under the build. The tenth stays 6
+of 8 whole.
+
 ## 19.7 Row 136 from 22561: who=2's Tower in another city
 
 Item 4994; DECISIONS 170 §2, §5, 171 §4. Item 4973 took the row 12001 → 22561: units, builds, guys and world part on

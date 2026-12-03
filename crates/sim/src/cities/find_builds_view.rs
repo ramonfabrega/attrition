@@ -193,6 +193,8 @@ pub fn find_builds_steps(v: &mut impl FindBuildsView, a: &FindBuildsArgs) -> i32
     v.result_len()
 }
 
+/// `Search::valid_search`'s case 3, `SEARCH_ENEMY`.
+pub use crate::ids::search::SEARCH_ENEMY;
 /// `Search::valid_search`'s case 1, `SEARCH_FRIENDLY`.
 pub use crate::ids::search::SEARCH_FRIENDLY;
 /// `FILTER_CONSTRUCT`, arm 5 of `Search::valid_filter@0067dbb0` (`filter - FILTER_TYPE`
@@ -212,9 +214,17 @@ pub const FILTER_CONSTRUCT: i32 = 6;
 /// only the builder's own sites, so an ally's could never survive the second
 /// pass), `exists` is `alive`, `FILTER_CONSTRUCT` is `!active`, and
 /// `build_masks & 0x20` (under attack) drops a site with it.
+///
+/// **[`Self::enemy`] is the same walk under `SEARCH_ENEMY`** (item 5003,
+/// `docs/RECGAME.md` §19.6), for `Unit::find_new_bomber_target`'s search:
+/// a player is searchable when it is not `who` and is `who`'s enemy, and
+/// the list walk takes every player with a live building. The bomber
+/// passes `FILTER_ALL` (0), so `valid_filter` is never asked.
 pub struct SimFindBuilds<'a> {
     s: &'a crate::Sim,
     who: i32,
+    /// `SEARCH_FRIENDLY` or `SEARCH_ENEMY`.
+    search: i32,
     by_id: std::collections::BTreeMap<(i32, i32), usize>,
     chain: Vec<usize>,
     /// The sites found, as building slots, in the original's array order.
@@ -239,9 +249,30 @@ impl<'a> SimFindBuilds<'a> {
         Self {
             s,
             who: who as i32,
+            search: SEARCH_FRIENDLY,
             by_id,
             chain: Vec::new(),
             out: Vec::new(),
+        }
+    }
+
+    /// A view of `who`'s `SEARCH_ENEMY` search over `s`.
+    pub fn enemy(s: &'a crate::Sim, who: usize) -> Self {
+        Self {
+            search: SEARCH_ENEMY,
+            ..Self::new(s, who)
+        }
+    }
+
+    fn searchable(&self, player: i32) -> bool {
+        if self.search == SEARCH_ENEMY {
+            player != self.who
+                && (0..8).contains(&player)
+                && self
+                    .s
+                    .is_enemy(self.who as crate::Player, player as crate::Player)
+        } else {
+            player == self.who
         }
     }
 
@@ -321,7 +352,7 @@ impl FindBuildsView for SimFindBuilds<'_> {
             .map_or((-1, -1), |&b| self.ident(b))
     }
     fn valid_search(&mut self, player: i32, _search: i32, _who: i32) -> bool {
-        player == self.who
+        self.searchable(player)
     }
     fn exists(&mut self, player: i32, id: i32) -> bool {
         self.site(player, id).is_some()
@@ -341,7 +372,11 @@ impl FindBuildsView for SimFindBuilds<'_> {
         self.out.len() as i32
     }
     fn leader_in_game(&mut self, k: i32) -> bool {
-        k == self.who
+        if self.search == SEARCH_ENEMY {
+            self.by_id.keys().any(|&(p, _)| p == k)
+        } else {
+            k == self.who
+        }
     }
     fn count(&mut self, k: i32) -> i32 {
         self.by_id

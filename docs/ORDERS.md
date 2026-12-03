@@ -7679,7 +7679,9 @@ Fighter `2/116` (TI 295) sits 106 behind the Attack Helicopter `1/34` (TI 311),
   item 1182 and the tail by item 1200; the escort's stays) and the
   `semaphore & 2` fallback; the `FIGHTERBOMBER` and carrier-relative points;
   `find_new_bomber_target`'s `param_3 ≥ 0` arm and its `0x40000` arm;
-  `find_builds`' ring order, taken here as building order; ~~the
+  ~~`find_builds`' ring order, taken here as building order~~ (built by
+  item 5003, `docs/RECGAME.md` §19.6: the circle walk breaks run1970's
+  tie); ~~the
   `0x400000` pitch arm (the Bomber has only `h`)~~ (§39.1: the Fighter
   line's `w`); the tank (§32 piece 4).
 
