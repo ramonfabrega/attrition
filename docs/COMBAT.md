@@ -10530,8 +10530,13 @@ stays idle. Nothing is named for it.
 - **A row fitted at fewer headings than 361 can be a unit off at the
   rest** (item 4663): the Attack Helicopter's two `GUNS` rows (piece 261)
   were item 3804's centres at heading 0 alone, right at 201 and 197 of
-  361 headings; row 133 parted on 2547 at 319°. Which other rows no
-  361-heading sweep checks is not counted (parked 4663a).
+  361 headings; row 133 parted on 2547 at 319°. ~~Which other rows no
+  361-heading sweep checks is not counted (parked 4663a).~~ Counted by item 5007 (`docs/RECGAME.md` §21): 2,078 of the
+  2,079 held bay-arm keys agree at 361 of 361; the Carrack's one float
+  landing stays.
+- **Thirty `CHAR_ATTACKWALK` keys of pivot pieces have no row, and six
+  pivot pieces no turret node** (item 5007, parked 5007a, 5007b): no
+  packet on disk holds their animation, so `init_position` refuses them.
 
 ### 55.6 Coverage
 
