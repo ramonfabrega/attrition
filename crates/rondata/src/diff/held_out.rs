@@ -900,6 +900,291 @@ pub(crate) fn kinded_orders(k: &Kinded, round_last: i32) -> Vec<crate::recgame::
     out
 }
 
+/// **The eleventh's rows** (DECISIONS 171 §5, 172 §3, item 4998): rows 1,
+/// 21, …, 141 of the order `Start:` counts, a residue no battery has used,
+/// with the tenth's seats, team and length. The one change is the human:
+/// each round it also places a building, queues a unit and researches
+/// ([`Builds`], [`building_orders`]), beside the nineteen kinds.
+#[cfg(test)]
+pub(crate) const HELD_OUT_ELEVENTH_ROWS: [usize; 8] = [1, 21, 41, 61, 81, 101, 121, 141];
+
+/// **The eleventh's recordings close on frame 24,000**, as the tenth's.
+#[cfg(test)]
+pub(crate) const ELEVENTH_FRAMES: i32 = TENTH_FRAMES;
+
+/// The eleventh's last round's frame, the tenth's: thirty-nine rounds.
+#[cfg(test)]
+pub(crate) const ELEVENTH_ROUND_LAST: i32 = TENTH_ROUND_LAST;
+
+/// The rule's reach for a round's building site: tiles from the capital's.
+#[cfg(test)]
+const PLACE_REACH: i32 = 24;
+
+/// The least distance, in tiles on either axis, between two of the human's
+/// own sites (§9's Farm and every round's): its buildings are named apart
+/// on the start, so one round's site does not cover another's.
+#[cfg(test)]
+const PLACE_SPACING: i32 = 5;
+
+/// The end of the technologies a hall researches (`0x275`, where the
+/// spells start; `BuildOut::make_options`' research loop).
+#[cfg(test)]
+const TECHS_END: i32 = 0x275;
+
+/// The frames after a round's package that its three orders are sent on:
+/// the build, the train and the research, after the kinds' `+ 2` and `+ 4`.
+#[cfg(test)]
+pub(crate) const BUILD_AFTER: [i32; 3] = [6, 8, 10];
+
+/// **A row's building human** (item 4998; DECISIONS 171 §5): the tenth's
+/// [`Kinded`] human, and per round, `r` at index `r - 1`, the three orders
+/// a person's game is made of and none of the nineteen kinds gives. Read
+/// off the built start by [`building_rule`], not walked; nothing is
+/// filtered at play, so a site taken by the round's time, a price past
+/// the stock or a building gone is part of the test.
+#[cfg(test)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Builds {
+    /// The tenth's human: §9's orders, the square and the kinds' objects.
+    pub kinded: Kinded,
+    /// The building §9's builder places: its `TypeIndex` and site.
+    pub places: &'static [Option<(i32, sim::Pos)>],
+    /// The unit queued: slot 0's building (object number) and the type.
+    pub trains: &'static [Option<(i16, i32)>],
+    /// The technology researched: the building and the type.
+    pub researches: &'static [Option<(i16, i32)>],
+}
+
+/// **The rule that reads a row's building human off its built start**
+/// (item 4998): [`kinded_rule`], then each of the `round_last / 600`
+/// rounds' three orders, on a copy of the start where every research an
+/// earlier round named has been granted (`Sim::gain_tech`), so the panel a
+/// round reads is the one a person whose research landed would see. The
+/// halls are slot 0's live buildings on the start, by object number.
+///
+/// - **The research**: the first technology (`TypeIndex` from
+///   `BASE_TECHTYPES` to [`TECHS_END`]) available to slot 0 (`type_avail`
+///   4), neither held nor being researched, that a hall queues
+///   (`queue_here`), by hall and then type; granted after the round.
+/// - **The train**: of every unit type besides the Citizen (the round's
+///   own queue) that is available and a hall queues, by hall and then
+///   type, the `(r - 1)`-th, wrapping.
+/// - **The building**: of the building types available, by type, the
+///   `(r - 1)`-th, wrapping, or the next after it that has a site: the
+///   tile centre nearest the capital within [`PLACE_REACH`] tiles that our
+///   placement check calls clear and that stands [`PLACE_SPACING`] tiles
+///   from §9's Farm and every earlier round's site; placed by §9's
+///   builder.
+///
+/// A round with nothing offered sends nothing for that order, and says so
+/// by `None`.
+#[cfg(test)]
+pub(crate) fn building_rule(built: &crate::diff::Built, round_last: i32) -> Result<Builds, String> {
+    use crate::load::{BASE_BUILDTYPES, BASE_TECHTYPES, BASE_UNITTYPES};
+    use sim::ids::scale::{HALF_TILE, UNITS_PER_TILE};
+    let kinded = kinded_rule(built)?;
+    let mut s = built.sim.clone();
+    // Slot 0's halls by object number, each with its building's tree id.
+    let mut halls: Vec<(i16, usize)> = s
+        .buildings
+        .iter()
+        .filter(|b| b.owner == 0 && b.alive)
+        .filter_map(|b| {
+            b.ty.and_then(|t| s.tables.build_types[t].tree)
+                .map(|t| (b.index, t))
+        })
+        .collect();
+    halls.sort_unstable();
+    let capital_b = s
+        .building_by_o(0, kinded.ordering.first.capital)
+        .ok_or("slot 0 has no capital")?;
+    let c = s.buildings[capital_b].pos;
+    let centre = |v: i32| v.div_euclid(UNITS_PER_TILE) * UNITS_PER_TILE + HALF_TILE;
+    let (cx, cy) = (centre(c.x), centre(c.y));
+    let mut sites: Vec<(i64, i32, i32)> = Vec::new();
+    for j in -PLACE_REACH..=PLACE_REACH {
+        for i in -PLACE_REACH..=PLACE_REACH {
+            let (x, y) = (cx + i * UNITS_PER_TILE, cy + j * UNITS_PER_TILE);
+            let d = i64::from(x - c.x).pow(2) + i64::from(y - c.y).pow(2);
+            sites.push((d, y, x));
+        }
+    }
+    sites.sort_unstable();
+    let mut picked = vec![kinded.ordering.first.farm_at];
+    let apart = |p: sim::Pos, picked: &[sim::Pos]| {
+        picked
+            .iter()
+            .all(|q| (p.x - q.x).abs().max((p.y - q.y).abs()) >= PLACE_SPACING * UNITS_PER_TILE)
+    };
+    // Tree ids by `TypeIndex` (`load.rs`: a tech's tree id is not its
+    // `TypeIndex`), each kind's range.
+    let ids = |lo: i32, hi: i32| -> Vec<(usize, i32)> {
+        built
+            .type_index
+            .iter()
+            .enumerate()
+            .filter(|&(_, &ti)| (lo..hi).contains(&ti))
+            .map(|(t, &ti)| (t, ti))
+            .collect()
+    };
+    let (units, buildings, techs) = (
+        ids(BASE_UNITTYPES, BASE_BUILDTYPES),
+        ids(BASE_BUILDTYPES, BASE_TECHTYPES),
+        ids(BASE_TECHTYPES, TECHS_END),
+    );
+    // What a hall queues of `of`: available (`type_avail` 4), not held,
+    // not being researched, by hall and then type.
+    let offered = |s: &sim::Sim, of: &[(usize, i32)]| -> Vec<(i16, i32)> {
+        let (tree, setup) = (&s.tables.tech_tree, &s.tables.setup);
+        let mut v = Vec::new();
+        for &(o, here) in &halls {
+            for &(t, ti) in of {
+                if s.type_avail(0, t) == sim::tech::AVAILABLE
+                    && tree.queue_here(here, t)
+                    && (ti < BASE_TECHTYPES
+                        || !(tree.has_tech(setup, &s.tech[0], t) || s.researching(0, t)))
+                {
+                    v.push((o, ti));
+                }
+            }
+        }
+        v
+    };
+    let rounds = (round_last / ROUND_EVERY) as usize;
+    let (mut places, mut trains, mut researches) = (Vec::new(), Vec::new(), Vec::new());
+    for r in 0..rounds {
+        let types: Vec<(usize, i32)> = buildings
+            .iter()
+            .copied()
+            .filter(|&(t, _)| s.type_avail(0, t) == sim::tech::AVAILABLE)
+            .collect();
+        let mut place = None;
+        for k in 0..types.len() {
+            let (_, ti) = types[(r + k) % types.len()];
+            let ty = (ti - BASE_BUILDTYPES) as usize;
+            let site = sites.iter().map(|&(_, y, x)| sim::Pos { x, y }).find(|&p| {
+                apart(p, &picked)
+                    && s.blocked_site(Some(0), ty, p, None) == sim::cities::place::Blocked::Clear
+            });
+            if let Some(p) = site {
+                picked.push(p);
+                place = Some((ti, p));
+                break;
+            }
+        }
+        places.push(place);
+        let units: Vec<(i16, i32)> = offered(&s, &units)
+            .into_iter()
+            .filter(|&(_, ti)| ti != crate::script::CITIZEN)
+            .collect();
+        trains.push((!units.is_empty()).then(|| units[r % units.len()]));
+        let research = offered(&s, &techs).first().copied();
+        if let Some((_, ti)) = research {
+            let t = techs
+                .iter()
+                .find(|&&(_, x)| x == ti)
+                .map(|&(t, _)| t)
+                .unwrap();
+            s.gain_tech(0, t);
+        }
+        researches.push(research);
+    }
+    Ok(Builds {
+        kinded,
+        places: Box::leak(places.into_boxed_slice()),
+        trains: Box::leak(trains.into_boxed_slice()),
+        researches: Box::leak(researches.into_boxed_slice()),
+    })
+}
+
+/// The packages a [`Builds`] human issues: [`kinded_orders`] to
+/// `round_last`, and after round `r`'s, on `600 r +` [`BUILD_AFTER`]: §9's
+/// builder grouped and sent to place the round's building (`build`, the
+/// site's two corners the one point, `queued` 2, as §9's Farm); the hall
+/// grouped and the unit queued (`queue_up`, num 1); the hall grouped and
+/// the technology queued, which is how a research is ordered (`queue_up`
+/// of a tech type, as the attacked script's Art of War).
+#[cfg(test)]
+pub(crate) fn building_orders(b: &Builds, round_last: i32) -> Vec<crate::recgame::Order> {
+    use crate::commands::Command;
+    let group = |o: i16| Command::Group {
+        who: 0,
+        objects: vec![o],
+    };
+    let mut out = kinded_orders(&b.kinded, round_last);
+    let rounds = (round_last / ROUND_EVERY) as usize;
+    for r in 0..rounds {
+        let f = ROUND_EVERY * (r as i32 + 1);
+        if let Some((t, at)) = b.places[r] {
+            out.push((
+                f + BUILD_AFTER[0],
+                0,
+                vec![
+                    group(b.kinded.ordering.first.builder),
+                    Command::Build {
+                        x: at.x,
+                        y: at.y,
+                        x2: at.x,
+                        y2: at.y,
+                        build: t,
+                        queued: 2,
+                    },
+                ],
+            ));
+        }
+        for (k, q) in [(1, b.trains[r]), (2, b.researches[r])] {
+            if let Some((o, t)) = q {
+                out.push((
+                    f + BUILD_AFTER[k],
+                    0,
+                    vec![group(o), Command::QueueUp { unit: t, num: 1 }],
+                ));
+            }
+        }
+    }
+    out.sort_by_key(|o| o.0);
+    out
+}
+
+/// **A battery's human, as its rule reads it and its orders mint** (item
+/// 4998): the eighth's to the tenth's [`Kinded`], the eleventh's
+/// [`Builds`]; the declaration, minting and files helpers take either.
+#[cfg(test)]
+pub(crate) trait Human: Copy + PartialEq + std::fmt::Debug {
+    /// The rule on a row's built start.
+    fn rule(built: &crate::diff::Built) -> Result<Self, String>;
+    /// The packages, the last round on `round_last`.
+    fn orders(&self, round_last: i32) -> Vec<crate::recgame::Order>;
+    /// The kinds' human inside.
+    fn kinded(&self) -> &Kinded;
+}
+
+#[cfg(test)]
+impl Human for Kinded {
+    fn rule(built: &crate::diff::Built) -> Result<Self, String> {
+        kinded_rule(built)
+    }
+    fn orders(&self, round_last: i32) -> Vec<crate::recgame::Order> {
+        kinded_orders(self, round_last)
+    }
+    fn kinded(&self) -> &Kinded {
+        self
+    }
+}
+
+#[cfg(test)]
+impl Human for Builds {
+    fn rule(built: &crate::diff::Built) -> Result<Self, String> {
+        building_rule(built, ELEVENTH_ROUND_LAST)
+    }
+    fn orders(&self, round_last: i32) -> Vec<crate::recgame::Order> {
+        building_orders(self, round_last)
+    }
+    fn kinded(&self) -> &Kinded {
+        &self.kinded
+    }
+}
+
 #[cfg(test)]
 fn fnv(text: &str) -> u64 {
     text.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
@@ -1173,10 +1458,10 @@ pub(crate) mod tests {
     /// built from the page's block, against `humans`. Prints each row's
     /// unit `0` and crew by `TypeIndex` and name; `RON_HELD_OUT_PRINT=which`
     /// prints the humans as Rust.
-    fn kinded_rows_are_the_humans(
+    fn kinded_rows_are_the_humans<H: Human>(
         rows: &[usize; 8],
         seats: &[Seated; 8],
-        humans: &[Kinded; 8],
+        humans: &[H; 8],
         which: &str,
     ) {
         let Some(dir) = crate::testenv::gamelog_dir() else {
@@ -1204,7 +1489,7 @@ pub(crate) mod tests {
             let (info, players) = page.borrowed();
             let start = crate::diff::from_lobby(&loaded, &info, &players, sim::Tuning::RON);
             let built = crate::diff::built_from_lobby(&loaded, start).0;
-            let got = kinded_rule(&built);
+            let got = H::rule(&built);
             let name = |who: u8, o: i16| -> String {
                 built.sim.unit_by_o(who, o).map_or("gone".into(), |u| {
                     let ty = built.sim.units[u].ty.unwrap_or(0);
@@ -1214,28 +1499,41 @@ pub(crate) mod tests {
                     )
                 })
             };
-            let camp = got.as_ref().ok().and_then(|h| h.camp).and_then(|o| {
-                built.sim.building_by_o(0, o).map(|b| {
-                    let ty = built.sim.buildings[b].ty;
-                    format!("0/{o} type {ty:?}")
-                })
-            });
+            let camp = got
+                .as_ref()
+                .ok()
+                .and_then(|h| h.kinded().camp)
+                .and_then(|o| {
+                    built.sim.building_by_o(0, o).map(|b| {
+                        let ty = built.sim.buildings[b].ty;
+                        format!("0/{o} type {ty:?}")
+                    })
+                });
             eprintln!(
                 "row {row}: unit 0 {}; enemy {}; crew {:?}; camp {camp:?}; {}",
                 name(0, 0),
                 name(1, 0),
                 got.as_ref()
-                    .map(|h| h.crew.iter().map(|&o| name(0, o)).collect::<Vec<_>>())
+                    .map(|h| h
+                        .kinded()
+                        .crew
+                        .iter()
+                        .map(|&o| name(0, o))
+                        .collect::<Vec<_>>())
                     .unwrap_or_default(),
                 got.as_ref().map_or_else(
                     |why| format!("refused: {why}"),
-                    |h| format!("seats {}, capital uid {}", h.seats, h.capital_uid)
+                    |h| format!(
+                        "seats {}, capital uid {}",
+                        h.kinded().seats,
+                        h.kinded().capital_uid
+                    )
                 ),
             );
             if print {
                 println!("    // row {row}");
                 match &got {
-                    Ok(h) => println!("    {h:?},"),
+                    Ok(h) => println!("    {},", as_rust(&format!("{h:?}"))),
                     Err(why) => println!("    // refused: {why}"),
                 }
                 continue;
@@ -1445,7 +1743,7 @@ pub(crate) mod tests {
     /// `b.frames` and closing on `b.frames`,
     /// written to `item<N>-row<RRR>-<frames>.rcx`, never over a file. A row
     /// with no draft is skipped and named.
-    fn kinded_files_are_minted(b: &Battery, humans: &[Kinded; 8], drafts: &str, out: &str) {
+    fn kinded_files_are_minted<H: Human>(b: &Battery, humans: &[H; 8], drafts: &str, out: &str) {
         let (Some(drafts), Some(out)) = (std::env::var_os(drafts), std::env::var_os(out)) else {
             eprintln!("skipping: {drafts} and {out} name no directories");
             return;
@@ -1461,15 +1759,10 @@ pub(crate) mod tests {
             let mut rec = crate::recgame::read(&draft.to_string_lossy()).expect("the draft");
             let built = crate::checksum::playback::recording_start(&loaded, &rec);
             let h = humans[k];
-            assert_eq!(
-                kinded_rule(&built),
-                Ok(h),
-                "row {}: the file's start",
-                held.row
-            );
+            assert_eq!(H::rule(&built), Ok(h), "row {}: the file's start", held.row);
             let leader =
                 crate::commands::decode(&rec.packages[0].data).expect("frame 0")[0].clone();
-            let orders = kinded_orders(&h, b.frames - ROUND_EVERY);
+            let orders = h.orders(b.frames - ROUND_EVERY);
             rec.packages =
                 crate::recgame::minted_packages(leader, &orders, b.frames).expect("the kinds mint");
             let path = std::path::Path::new(&out).join(format!(
@@ -1495,7 +1788,10 @@ pub(crate) mod tests {
     /// its packages are the frame-0 order, [`kinded_orders`] of `humans[k]`
     /// to one round before `b.frames`, and the closing package on
     /// `b.frames`.
-    fn kinded_files_carry_the_declared_seats_team_and_orders(b: &Battery, humans: &[Kinded; 8]) {
+    fn kinded_files_carry_the_declared_seats_team_and_orders<H: Human>(
+        b: &Battery,
+        humans: &[H; 8],
+    ) {
         files_carry_the_declared_seats_and_team(b);
         for (k, held) in b.table.iter().enumerate() {
             let (Some(rcx), _) = paths(b, k) else {
@@ -1509,7 +1805,7 @@ pub(crate) mod tests {
                 .collect();
             assert_eq!(
                 orders,
-                kinded_orders(&h, b.frames - ROUND_EVERY),
+                h.orders(b.frames - ROUND_EVERY),
                 "row {}: the orders",
                 held.row
             );
@@ -2665,6 +2961,145 @@ pub(crate) mod tests {
                 "row {row}: round 39 adds no kind"
             );
         }
+    }
+
+    /// **The eleventh declaration** (item 4998's first act; DECISIONS 171
+    /// §5, 172 §3): rows 1, 21, …, 141, each with the seat and team
+    /// [`HELD_OUT_ELEVENTH_SEATS`] adds, and each row's human as
+    /// [`building_rule`] reads it off the row's start built from the page's
+    /// block, written out before any file is recorded.
+    /// `RON_HELD_OUT_PRINT=11` prints both tables as Rust.
+    #[test]
+    fn the_eleventh_held_out_eight_are_the_rows_the_rule_names_seated_and_building() {
+        seated_rows_are_the_table(
+            &HELD_OUT_ELEVENTH_ROWS,
+            &HELD_OUT_ELEVENTH_SEATS,
+            &HELD_OUT_ELEVENTH,
+            "11",
+        );
+        kinded_rows_are_the_humans(
+            &HELD_OUT_ELEVENTH_ROWS,
+            &HELD_OUT_ELEVENTH_SEATS,
+            &HELD_OUT_ELEVENTH_HUMANS,
+            "11",
+        );
+    }
+
+    /// **The eleventh's orders are the tenth's and three a round** (item
+    /// 4998): on each row's human, [`building_orders`] holds
+    /// [`kinded_orders`]' packages to [`ELEVENTH_ROUND_LAST`] in order, and
+    /// beside them, after round `r`'s package on `600 r`, only the round's
+    /// place, train and research, on `600 r +` [`BUILD_AFTER`], each as the
+    /// human names it; thirty-nine rounds, and every one minted.
+    #[test]
+    fn the_eleventh_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round() {
+        use crate::commands::Command;
+        for (k, h) in HELD_OUT_ELEVENTH_HUMANS.iter().enumerate() {
+            let row = HELD_OUT_ELEVENTH_ROWS[k];
+            let tenth = kinded_orders(&h.kinded, ELEVENTH_ROUND_LAST);
+            let orders = building_orders(h, ELEVENTH_ROUND_LAST);
+            let carried: Vec<_> = orders
+                .iter()
+                .filter(|o| tenth.contains(o))
+                .cloned()
+                .collect();
+            assert_eq!(carried, tenth, "row {row}: the tenth's packages, in order");
+            assert_eq!(h.places.len(), 39, "row {row}: thirty-nine rounds");
+            assert_eq!(h.trains.len(), 39, "row {row}: thirty-nine rounds");
+            assert_eq!(h.researches.len(), 39, "row {row}: thirty-nine rounds");
+            let added: Vec<_> = orders.iter().filter(|o| !tenth.contains(o)).collect();
+            let mut want = Vec::new();
+            for r in 0..39 {
+                let f = ROUND_EVERY * (r as i32 + 1);
+                if let Some((t, at)) = h.places[r] {
+                    want.push((
+                        f + BUILD_AFTER[0],
+                        h.kinded.ordering.first.builder,
+                        t,
+                        Some(at),
+                    ));
+                }
+                if let Some((o, t)) = h.trains[r] {
+                    want.push((f + BUILD_AFTER[1], o, t, None));
+                }
+                if let Some((o, t)) = h.researches[r] {
+                    want.push((f + BUILD_AFTER[2], o, t, None));
+                }
+            }
+            let got: Vec<_> = added
+                .iter()
+                .map(|o| match o.2.as_slice() {
+                    [
+                        Command::Group { who: 0, objects },
+                        Command::Build {
+                            x,
+                            y,
+                            x2,
+                            y2,
+                            build,
+                            queued: 2,
+                        },
+                    ] if objects.len() == 1 && (x, y) == (x2, y2) => {
+                        (o.0, objects[0], *build, Some(sim::Pos { x: *x, y: *y }))
+                    }
+                    [
+                        Command::Group { who: 0, objects },
+                        Command::QueueUp { unit, num: 1 },
+                    ] if objects.len() == 1 => (o.0, objects[0], *unit, None),
+                    other => panic!("row {row}: an added package {other:?}"),
+                })
+                .collect();
+            assert_eq!(got, want, "row {row}: the three a round");
+            crate::recgame::minted_packages(
+                crate::commands::Command::Pause { state: 0 },
+                &orders,
+                ELEVENTH_FRAMES,
+            )
+            .expect("the eleventh mints");
+        }
+    }
+
+    /// **The eleventh's files are minted** (item 4998): opt-in by
+    /// `RON_ELEVENTH_DRAFTS=<dir>` and `RON_ELEVENTH_OUT=<dir>`, as the
+    /// tenth's, written to `item4998-row<RRR>-24000.rcx`.
+    #[test]
+    fn the_eleventh_s_files_are_minted() {
+        kinded_files_are_minted(
+            &ELEVENTH,
+            &HELD_OUT_ELEVENTH_HUMANS,
+            "RON_ELEVENTH_DRAFTS",
+            "RON_ELEVENTH_OUT",
+        );
+    }
+
+    /// **The eleventh's files carry the declared seats, team and orders**
+    /// (item 4998), the orders [`building_orders`] to [`ELEVENTH_ROUND_LAST`].
+    #[test]
+    fn the_eleventh_s_files_carry_the_declared_seats_team_and_orders() {
+        kinded_files_carry_the_declared_seats_team_and_orders(&ELEVENTH, &HELD_OUT_ELEVENTH_HUMANS);
+    }
+
+    /// `HELD_OUT_ELEVENTH[k]` played as `run1974 + k` (item 4998), held as
+    /// the tenth's are, on every state to 24,000.
+    #[test]
+    fn the_eleventh_held_out_games_score_as_pinned() {
+        games_score_as_pinned(&ELEVENTH);
+    }
+
+    /// The eleventh battery's line, from its table alone (item 4998).
+    #[test]
+    fn the_eleventh_held_out_line_reads_as_pinned() {
+        line_reads_as_pinned(&ELEVENTH);
+    }
+
+    /// A human's `Debug` as the Rust its table is written in (item 4998):
+    /// `sim::Pos`, and the slices as `&[…]`.
+    fn as_rust(debug: &str) -> String {
+        let mut s = debug.replace("Pos {", "sim::Pos {");
+        for f in ["crew", "places", "trains", "researches"] {
+            s = s.replace(&format!("{f}: ["), &format!("{f}: &["));
+        }
+        s
     }
 
     /// **The tenth's files are minted** (item 4951): opt-in by
@@ -18060,8 +18495,16 @@ pub(crate) mod tests {
     /// (1, 10) -> (1, 11) with row 96 (age 6, parted on 2489); (5, 10) ->
     /// (5, 11) with row 116 (first age, parted on 12001). Item 4982: (5, 11)
     /// -> (5, 12) with row 136 (first age, parted on 12001), (5, 12) ->
-    /// (5, 13) with row 156 (first age, parted on 1375).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(5, 13), (1, 11)];
+    /// (5, 13) with row 156 (first age, parted on 1375). Item 4998: (5, 13)
+    /// -> (5, 14) with the eleventh's row 1 (first age, parted on 15603), (5,
+    /// 14) -> (6, 15) with row 21 (first age, whole), (6, 15) -> (6, 16) with
+    /// row 41 (first age, ages 0..1, parted on 4309). Item 5013: (1, 11) ->
+    /// (1, 12) with row 61 (age 3, ended by the original on 5176, parted on
+    /// 3938), (1, 12) -> (1, 13) with row 81 (age 4, parted on 3826), (1,
+    /// 13) -> (1, 14) with row 101 (age 3, parted on 15729), (6, 16) -> (7,
+    /// 17) with row 121 (first age, whole), (7, 17) -> (8, 18) with row 141
+    /// (first age, whole).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(8, 18), (1, 14)];
 
     #[test]
     fn as_found_reads_by_start_age() {
@@ -22338,7 +22781,7 @@ pub(crate) const SIXTH: Battery = Battery {
 /// the closed ones on one line and each open one on its own.
 #[cfg(test)]
 pub(crate) const BATTERIES: &[&Battery] = &[
-    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH, &TENTH,
+    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH, &TENTH, &ELEVENTH,
 ];
 
 /// **The seventh's additions** (DECISIONS 154 §7, item 4600), row for row
@@ -25320,4 +25763,1444 @@ pub(crate) const TENTH: Battery = Battery {
     scores_name: "SCORES_TENTH",
     line: HELD_OUT_TENTH_LINE,
     frames: TENTH_FRAMES,
+};
+
+/// **The eleventh's additions** (item 4998; DECISIONS 171 §5), row for
+/// row with [`HELD_OUT_ELEVENTH_ROWS`]: the tenth's
+/// ([`HELD_OUT_TENTH_SEATS`]), tribes 20, 21, 22, 23, 11, 17, 17 and 0,
+/// and the same teams, but for **row 101, which adds no seat**
+/// ([`NO_SEAT`]): its own lobby holds three (William the Conqueror, tribe
+/// 11, and Emperor Huayna Capac, tribe 2), the most its `MAP_SIZE 2`
+/// holds, so its two computers take team 1 alone, as the seventh's row 108
+/// did.
+#[cfg(test)]
+pub(crate) const HELD_OUT_ELEVENTH_SEATS: [Seated; 8] = {
+    let mut s = HELD_OUT_TENTH_SEATS;
+    s[5] = Seated {
+        tribe: NO_SEAT,
+        mates: [1, 2],
+        team: 1,
+    };
+    s
+};
+
+/// **The eleventh eight, as declared** (item 4998, before any file): rows
+/// 1, 21, …, 141 of `lobbies_on_disk`, each with
+/// [`HELD_OUT_ELEVENTH_SEATS`]' seat and team on the page. Each is played
+/// to [`ELEVENTH_FRAMES`] with the human of [`HELD_OUT_ELEVENTH_HUMANS`]
+/// ([`building_orders`]), as `run1974 + k` for `HELD_OUT_ELEVENTH[k]`.
+#[cfg(test)]
+pub(crate) const HELD_OUT_ELEVENTH: [HeldOut; 8] = [
+    HeldOut {
+        row: 1,
+        capture: "gamelog-run1-fulldump.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 14; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 0; DIFFICULTY 0; STARTING_TOWN 2; STARTING_RESOURCES 1; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 0; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 289",
+        players: &[
+            "flags 7; tribe 11; who 0; team 0; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 2; who 1; team 8; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Emperor Huayna Capac",
+            "flags 1; tribe 20; who 2; team 0; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; George Washington",
+        ],
+        digest: 0x0e3c1940d7f3078d,
+    },
+    HeldOut {
+        row: 21,
+        capture: "gamelog-run1124-colonialpowers-cover1-clickfree-diagonal.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 17; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 0; STARTING_TOWN 2; STARTING_RESOURCES 1; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 0; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 8; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 11; who 1; team 1; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; William the Conqueror",
+            "flags 1; tribe 21; who 2; team 1; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; King Vikramaditya VI",
+        ],
+        digest: 0x91cb8f695f646182,
+    },
+    HeldOut {
+        row: 41,
+        capture: "gamelog-run1205-eastindies-bantu-ancient-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 18; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 5; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 0; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 1; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 0; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 3; who 1; team 8; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; King Shaka",
+            "flags 1; tribe 22; who 2; team 0; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; Beatrix Wilhelmina Armgard",
+        ],
+        digest: 0x1adaf87562bdae0e,
+    },
+    HeldOut {
+        row: 61,
+        capture: "gamelog-run1286-eastindies-spanish-gunpowder-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 18; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 5; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 3; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 3; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 8; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 9; who 1; team 1; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Queen Isabella",
+            "flags 1; tribe 23; who 2; team 1; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; Darius",
+        ],
+        digest: 0x2f7ff5aa497da575,
+    },
+    HeldOut {
+        row: 81,
+        capture: "gamelog-run1363-greatlakes-lakota-enlightenment-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 14; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 5; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 4; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 4; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 0; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 19; who 1; team 8; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Sitting Bull",
+            "flags 1; tribe 11; who 2; team 0; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; King Henry VIII",
+        ],
+        digest: 0x899e13931a4a0b75,
+    },
+    HeldOut {
+        row: 101,
+        capture: "gamelog-run1412-greatsahara-gunpowder-melee-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 7; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 0; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 3; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 3; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 8; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 11; who 1; team 1; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; William the Conqueror",
+            "flags 1; tribe 2; who 2; team 1; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; Emperor Huayna Capac",
+        ],
+        digest: 0xa3d5a81c9963e53f,
+    },
+    HeldOut {
+        row: 121,
+        capture: "gamelog-run347-greatlakes-toughest-24k-trace.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 14; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 5; STARTING_TOWN 2; STARTING_RESOURCES 1; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 0; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 0; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 11; who 1; team 8; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; William the Conqueror",
+            "flags 1; tribe 17; who 2; team 0; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; Genghis Khan",
+        ],
+        digest: 0xc2f9787731c77082,
+    },
+    HeldOut {
+        row: 141,
+        capture: "gamelog-run955-eastindies-american-diff1-start.txt",
+        info: "TEAM_STYLE 1; MAP_STYLE 18; MAP_SIZE 2; PLAYERS 2; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 1; STARTING_TOWN 2; STARTING_RESOURCES 1; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 0; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        players: &[
+            "flags 7; tribe 4; who 0; team 8; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
+            "flags 1; tribe 20; who 1; team 1; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Abraham Lincoln",
+            "flags 1; tribe 0; who 2; team 1; handicap 0; play 2; pauses 0; diff 2; pop_cap_frame 0; Emperor Acamapichtli",
+        ],
+        digest: 0x6c15b3103311f61e,
+    },
+];
+
+/// **The eleventh's humans** (item 4998), row for row with
+/// [`HELD_OUT_ELEVENTH`]: each row's [`Builds`] as [`building_rule`] reads
+/// it off the row's start built from the page's block.
+#[cfg(test)]
+pub(crate) const HELD_OUT_ELEVENTH_HUMANS: [Builds; 8] = [
+    // row 1
+    Builds {
+        kinded: Kinded {
+            ordering: Ordering {
+                first: Scripted {
+                    scout: 0,
+                    scout_to: sim::Pos { x: 41016, y: 43416 },
+                    capital: 2000,
+                    builder: 5,
+                    farm_at: sim::Pos { x: 42912, y: 42144 },
+                },
+                square: [
+                    sim::Pos { x: 41016, y: 41016 },
+                    sim::Pos { x: 43416, y: 41016 },
+                    sim::Pos { x: 43416, y: 43416 },
+                    sim::Pos { x: 41016, y: 43416 },
+                ],
+            },
+            crew: &[1, 2, 3, 4],
+            camp: Some(2001),
+            capital_uid: 0,
+            seats: 3,
+        },
+        places: &[
+            Some((414, sim::Pos { x: 40608, y: 44832 })),
+            Some((417, sim::Pos { x: 45024, y: 41568 })),
+            Some((418, sim::Pos { x: 43872, y: 42720 })),
+            Some((419, sim::Pos { x: 44256, y: 39264 })),
+            Some((420, sim::Pos { x: 45024, y: 42528 })),
+            Some((423, sim::Pos { x: 45408, y: 40608 })),
+            Some((424, sim::Pos { x: 42912, y: 43104 })),
+            Some((425, sim::Pos { x: 41952, y: 41568 })),
+            Some((425, sim::Pos { x: 41952, y: 42528 })),
+            Some((437, sim::Pos { x: 41952, y: 40608 })),
+            Some((436, sim::Pos { x: 44832, y: 43488 })),
+            Some((436, sim::Pos { x: 45216, y: 39648 })),
+            Some((437, sim::Pos { x: 43488, y: 44064 })),
+            Some((438, sim::Pos { x: 41952, y: 43488 })),
+            Some((522, sim::Pos { x: 43296, y: 40032 })),
+            Some((526, sim::Pos { x: 40992, y: 41568 })),
+            Some((527, sim::Pos { x: 40992, y: 40608 })),
+            Some((531, sim::Pos { x: 39264, y: 40224 })),
+            Some((531, sim::Pos { x: 39648, y: 44832 })),
+            Some((534, sim::Pos { x: 40032, y: 41184 })),
+            Some((417, sim::Pos { x: 45792, y: 43488 })),
+            Some((417, sim::Pos { x: 41184, y: 39648 })),
+            Some((417, sim::Pos { x: 45600, y: 38688 })),
+            Some((417, sim::Pos { x: 43488, y: 45024 })),
+            Some((418, sim::Pos { x: 42528, y: 44448 })),
+            Some((418, sim::Pos { x: 45408, y: 44448 })),
+            Some((418, sim::Pos { x: 40608, y: 42528 })),
+            Some((418, sim::Pos { x: 40992, y: 43872 })),
+            Some((418, sim::Pos { x: 44448, y: 45408 })),
+            Some((418, sim::Pos { x: 45408, y: 45408 })),
+            Some((418, sim::Pos { x: 39648, y: 42144 })),
+            Some((418, sim::Pos { x: 45024, y: 37344 })),
+            Some((418, sim::Pos { x: 43488, y: 45984 })),
+            Some((418, sim::Pos { x: 39840, y: 43488 })),
+            Some((418, sim::Pos { x: 45984, y: 37152 })),
+            Some((419, sim::Pos { x: 44640, y: 38304 })),
+            Some((419, sim::Pos { x: 41376, y: 38688 })),
+            Some((419, sim::Pos { x: 41568, y: 37728 })),
+            Some((427, sim::Pos { x: 42528, y: 45792 })),
+        ],
+        trains: &[
+            None, None, None, None, None, None, None, None, None, None, None, None, None, None,
+            None, None, None, None, None, None, None, None, None, None, None, None, None, None,
+            None, None, None, None, None, None, None, None, None, None, None,
+        ],
+        researches: &[
+            Some((2005, 551)),
+            Some((2005, 552)),
+            Some((2005, 544)),
+            Some((2005, 553)),
+            Some((2005, 554)),
+            Some((2005, 555)),
+            Some((2005, 556)),
+            Some((2005, 545)),
+            Some((2005, 557)),
+            Some((2005, 558)),
+            Some((2005, 559)),
+            Some((2005, 560)),
+            Some((2005, 546)),
+            Some((2005, 561)),
+            Some((2005, 562)),
+            Some((2005, 563)),
+            Some((2005, 564)),
+            Some((2005, 547)),
+            Some((2005, 565)),
+            Some((2005, 566)),
+            Some((2005, 567)),
+            Some((2005, 568)),
+            Some((2005, 548)),
+            Some((2005, 569)),
+            Some((2005, 570)),
+            Some((2005, 571)),
+            Some((2005, 572)),
+            Some((2005, 549)),
+            Some((2005, 573)),
+            Some((2005, 574)),
+            Some((2005, 575)),
+            Some((2005, 576)),
+            Some((2005, 550)),
+            Some((2005, 577)),
+            Some((2005, 578)),
+            Some((2005, 579)),
+            Some((2005, 580)),
+            Some((2005, 581)),
+            Some((2005, 582)),
+        ],
+    },
+    // row 21
+    Builds {
+        kinded: Kinded {
+            ordering: Ordering {
+                first: Scripted {
+                    scout: 0,
+                    scout_to: sim::Pos { x: 34104, y: 36504 },
+                    capital: 2000,
+                    builder: 5,
+                    farm_at: sim::Pos { x: 35040, y: 33696 },
+                },
+                square: [
+                    sim::Pos { x: 34104, y: 34104 },
+                    sim::Pos { x: 36504, y: 34104 },
+                    sim::Pos { x: 36504, y: 36504 },
+                    sim::Pos { x: 34104, y: 36504 },
+                ],
+            },
+            crew: &[1, 2, 3, 4],
+            camp: Some(2001),
+            capital_uid: 0,
+            seats: 3,
+        },
+        places: &[
+            Some((414, sim::Pos { x: 32160, y: 37920 })),
+            Some((417, sim::Pos { x: 35424, y: 35808 })),
+            Some((418, sim::Pos { x: 36000, y: 33120 })),
+            Some((419, sim::Pos { x: 36000, y: 37152 })),
+            Some((420, sim::Pos { x: 36576, y: 35040 })),
+            Some((423, sim::Pos { x: 36384, y: 36000 })),
+            Some((424, sim::Pos { x: 34464, y: 36192 })),
+            Some((425, sim::Pos { x: 34080, y: 33312 })),
+            Some((425, sim::Pos { x: 35040, y: 32736 })),
+            Some((437, sim::Pos { x: 33504, y: 34272 })),
+            Some((437, sim::Pos { x: 37536, y: 34848 })),
+            Some((437, sim::Pos { x: 37344, y: 36000 })),
+            Some((437, sim::Pos { x: 35040, y: 37152 })),
+            Some((438, sim::Pos { x: 34080, y: 32352 })),
+            Some((522, sim::Pos { x: 37344, y: 33888 })),
+            Some((526, sim::Pos { x: 33120, y: 33312 })),
+            Some((527, sim::Pos { x: 33504, y: 36576 })),
+            Some((531, sim::Pos { x: 38688, y: 31200 })),
+            Some((531, sim::Pos { x: 37728, y: 30432 })),
+            Some((531, sim::Pos { x: 39648, y: 31200 })),
+            Some((531, sim::Pos { x: 38688, y: 30240 })),
+            Some((532, sim::Pos { x: 38496, y: 35040 })),
+            Some((534, sim::Pos { x: 34080, y: 37536 })),
+            Some((531, sim::Pos { x: 39648, y: 30240 })),
+            Some((534, sim::Pos { x: 33120, y: 32352 })),
+            Some((534, sim::Pos { x: 34272, y: 31392 })),
+            Some((534, sim::Pos { x: 32160, y: 33504 })),
+            Some((534, sim::Pos { x: 33120, y: 37728 })),
+            Some((534, sim::Pos { x: 33312, y: 31392 })),
+            Some((534, sim::Pos { x: 32160, y: 32544 })),
+            Some((534, sim::Pos { x: 39456, y: 35616 })),
+            Some((414, sim::Pos { x: 31200, y: 37728 })),
+            Some((417, sim::Pos { x: 37344, y: 32736 })),
+            Some((417, sim::Pos { x: 36960, y: 36960 })),
+            Some((417, sim::Pos { x: 38304, y: 36000 })),
+            Some((417, sim::Pos { x: 31968, y: 34656 })),
+            Some((417, sim::Pos { x: 35424, y: 38112 })),
+            Some((418, sim::Pos { x: 35232, y: 31776 })),
+            Some((418, sim::Pos { x: 32544, y: 36192 })),
+        ],
+        trains: &[
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+        ],
+        researches: &[
+            Some((2005, 551)),
+            Some((2005, 552)),
+            Some((2005, 544)),
+            Some((2005, 553)),
+            Some((2005, 554)),
+            Some((2005, 555)),
+            Some((2005, 556)),
+            Some((2005, 545)),
+            Some((2005, 557)),
+            Some((2005, 558)),
+            Some((2005, 559)),
+            Some((2005, 560)),
+            Some((2005, 546)),
+            Some((2005, 561)),
+            Some((2005, 562)),
+            Some((2005, 563)),
+            Some((2005, 564)),
+            Some((2005, 547)),
+            Some((2005, 565)),
+            Some((2005, 566)),
+            Some((2005, 567)),
+            Some((2005, 568)),
+            Some((2005, 548)),
+            Some((2005, 569)),
+            Some((2005, 570)),
+            Some((2005, 571)),
+            Some((2005, 572)),
+            Some((2005, 549)),
+            Some((2005, 573)),
+            Some((2005, 574)),
+            Some((2005, 575)),
+            Some((2005, 576)),
+            Some((2005, 550)),
+            Some((2005, 577)),
+            Some((2005, 578)),
+            Some((2005, 579)),
+            Some((2005, 580)),
+            Some((2005, 581)),
+            Some((2005, 582)),
+        ],
+    },
+    // row 41
+    Builds {
+        kinded: Kinded {
+            ordering: Ordering {
+                first: Scripted {
+                    scout: 0,
+                    scout_to: sim::Pos { x: 21240, y: 42648 },
+                    capital: 2000,
+                    builder: 9,
+                    farm_at: sim::Pos { x: 19680, y: 40800 },
+                },
+                square: [
+                    sim::Pos { x: 21240, y: 40248 },
+                    sim::Pos { x: 18840, y: 40248 },
+                    sim::Pos { x: 18840, y: 42648 },
+                    sim::Pos { x: 21240, y: 42648 },
+                ],
+            },
+            crew: &[1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13],
+            camp: Some(2001),
+            capital_uid: 0,
+            seats: 3,
+        },
+        places: &[
+            Some((414, sim::Pos { x: 23136, y: 39456 })),
+            Some((417, sim::Pos { x: 18528, y: 41952 })),
+            Some((418, sim::Pos { x: 20256, y: 38112 })),
+            Some((437, sim::Pos { x: 19680, y: 41760 })),
+            Some((437, sim::Pos { x: 17376, y: 39648 })),
+            Some((437, sim::Pos { x: 19872, y: 39840 })),
+            Some((521, sim::Pos { x: 17568, y: 41952 })),
+            Some((414, sim::Pos { x: 22944, y: 38304 })),
+            Some((417, sim::Pos { x: 16608, y: 40800 })),
+            Some((417, sim::Pos { x: 18912, y: 38880 })),
+            Some((418, sim::Pos { x: 19104, y: 37536 })),
+            Some((432, sim::Pos { x: 17760, y: 43488 })),
+            Some((437, sim::Pos { x: 18720, y: 42912 })),
+            Some((521, sim::Pos { x: 20640, y: 40800 })),
+            Some((526, sim::Pos { x: 19680, y: 42720 })),
+            Some((527, sim::Pos { x: 16416, y: 39840 })),
+            Some((528, sim::Pos { x: 20640, y: 41952 })),
+            Some((417, sim::Pos { x: 16608, y: 41760 })),
+            Some((417, sim::Pos { x: 17376, y: 38688 })),
+            Some((418, sim::Pos { x: 17952, y: 37344 })),
+            Some((419, sim::Pos { x: 22176, y: 36768 })),
+            Some((420, sim::Pos { x: 16608, y: 42720 })),
+            Some((423, sim::Pos { x: 16416, y: 38880 })),
+            Some((419, sim::Pos { x: 23136, y: 37344 })),
+            Some((418, sim::Pos { x: 16992, y: 37344 })),
+            Some((420, sim::Pos { x: 15648, y: 40800 })),
+            Some((420, sim::Pos { x: 20640, y: 42912 })),
+            Some((423, sim::Pos { x: 15648, y: 41760 })),
+            Some((424, sim::Pos { x: 21600, y: 40992 })),
+            Some((427, sim::Pos { x: 19680, y: 43680 })),
+            Some((427, sim::Pos { x: 21600, y: 41952 })),
+            Some((428, sim::Pos { x: 21216, y: 38880 })),
+            Some((430, sim::Pos { x: 21600, y: 42912 })),
+            Some((432, sim::Pos { x: 18720, y: 44064 })),
+            Some((439, sim::Pos { x: 15456, y: 39840 })),
+            Some((439, sim::Pos { x: 20640, y: 43872 })),
+            Some((439, sim::Pos { x: 15264, y: 42720 })),
+            Some((439, sim::Pos { x: 16032, y: 43680 })),
+            Some((439, sim::Pos { x: 21216, y: 37920 })),
+        ],
+        trains: &[
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+        ],
+        researches: &[
+            Some((2005, 551)),
+            Some((2005, 552)),
+            Some((2005, 553)),
+            Some((2005, 554)),
+            Some((2005, 555)),
+            Some((2005, 556)),
+            Some((2005, 557)),
+            Some((2005, 558)),
+            Some((2005, 559)),
+            Some((2005, 560)),
+            Some((2005, 561)),
+            Some((2005, 562)),
+            Some((2005, 544)),
+            Some((2005, 563)),
+            Some((2005, 564)),
+            Some((2005, 565)),
+            Some((2005, 566)),
+            Some((2005, 567)),
+            Some((2005, 568)),
+            Some((2005, 569)),
+            Some((2005, 570)),
+            Some((2005, 571)),
+            Some((2005, 572)),
+            Some((2005, 573)),
+            Some((2005, 574)),
+            Some((2005, 575)),
+            Some((2005, 576)),
+            Some((2005, 577)),
+            Some((2005, 578)),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        ],
+    },
+    // row 61
+    Builds {
+        kinded: Kinded {
+            ordering: Ordering {
+                first: Scripted {
+                    scout: 0,
+                    scout_to: sim::Pos { x: 11256, y: 10392 },
+                    capital: 2000,
+                    builder: 10,
+                    farm_at: sim::Pos { x: 9120, y: 10848 },
+                },
+                square: [
+                    sim::Pos { x: 11256, y: 12792 },
+                    sim::Pos { x: 8856, y: 12792 },
+                    sim::Pos { x: 8856, y: 10392 },
+                    sim::Pos { x: 11256, y: 10392 },
+                ],
+            },
+            crew: &[1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13],
+            camp: Some(2001),
+            capital_uid: 0,
+            seats: 3,
+        },
+        places: &[
+            Some((414, sim::Pos { x: 7584, y: 8352 })),
+            Some((415, sim::Pos { x: 12576, y: 8352 })),
+            Some((417, sim::Pos { x: 9696, y: 12000 })),
+            Some((418, sim::Pos { x: 7392, y: 10848 })),
+            Some((419, sim::Pos { x: 11424, y: 14880 })),
+            Some((420, sim::Pos { x: 11616, y: 10272 })),
+            Some((423, sim::Pos { x: 8736, y: 9888 })),
+            Some((424, sim::Pos { x: 8736, y: 11808 })),
+            Some((425, sim::Pos { x: 9696, y: 8928 })),
+            Some((433, sim::Pos { x: 7008, y: 7200 })),
+            Some((437, sim::Pos { x: 10656, y: 8928 })),
+            Some((437, sim::Pos { x: 12192, y: 11232 })),
+            Some((437, sim::Pos { x: 11616, y: 9312 })),
+            Some((438, sim::Pos { x: 8736, y: 8928 })),
+            Some((522, sim::Pos { x: 11040, y: 12576 })),
+            Some((526, sim::Pos { x: 7776, y: 9888 })),
+            Some((527, sim::Pos { x: 7776, y: 11808 })),
+            Some((528, sim::Pos { x: 12576, y: 10272 })),
+            Some((529, sim::Pos { x: 12576, y: 12192 })),
+            Some((530, sim::Pos { x: 10080, y: 7968 })),
+            Some((531, sim::Pos { x: 12576, y: 13344 })),
+            Some((532, sim::Pos { x: 7968, y: 12768 })),
+            Some((531, sim::Pos { x: 8928, y: 7392 })),
+            Some((531, sim::Pos { x: 11232, y: 7392 })),
+            Some((531, sim::Pos { x: 13536, y: 9696 })),
+            Some((531, sim::Pos { x: 13536, y: 12000 })),
+            Some((532, sim::Pos { x: 11040, y: 13536 })),
+            Some((533, sim::Pos { x: 11616, y: 8352 })),
+            Some((534, sim::Pos { x: 12576, y: 9312 })),
+            Some((414, sim::Pos { x: 7008, y: 12768 })),
+            Some((415, sim::Pos { x: 13728, y: 10848 })),
+            Some((417, sim::Pos { x: 6816, y: 9888 })),
+            Some((418, sim::Pos { x: 6816, y: 11808 })),
+            Some((419, sim::Pos { x: 10464, y: 15456 })),
+            Some((427, sim::Pos { x: 8160, y: 13728 })),
+            Some((427, sim::Pos { x: 6432, y: 10848 })),
+            Some((427, sim::Pos { x: 10272, y: 14496 })),
+            Some((427, sim::Pos { x: 10080, y: 7008 })),
+            Some((427, sim::Pos { x: 6624, y: 8928 })),
+        ],
+        trains: &[
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+        ],
+        researches: &[
+            Some((2005, 551)),
+            Some((2005, 552)),
+            Some((2005, 553)),
+            Some((2005, 554)),
+            Some((2005, 555)),
+            Some((2005, 556)),
+            Some((2005, 557)),
+            Some((2005, 558)),
+            Some((2005, 559)),
+            Some((2005, 560)),
+            Some((2005, 561)),
+            Some((2005, 562)),
+            Some((2005, 563)),
+            Some((2005, 564)),
+            Some((2005, 565)),
+            Some((2005, 566)),
+            Some((2005, 567)),
+            Some((2005, 568)),
+            Some((2005, 569)),
+            Some((2005, 570)),
+            Some((2005, 571)),
+            Some((2005, 572)),
+            Some((2005, 573)),
+            Some((2005, 574)),
+            Some((2005, 575)),
+            Some((2005, 576)),
+            Some((2005, 577)),
+            Some((2005, 578)),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        ],
+    },
+    // row 81
+    Builds {
+        kinded: Kinded {
+            ordering: Ordering {
+                first: Scripted {
+                    scout: 0,
+                    scout_to: sim::Pos { x: 43320, y: 41880 },
+                    capital: 2000,
+                    builder: 12,
+                    farm_at: sim::Pos { x: 42912, y: 42144 },
+                },
+                square: [
+                    sim::Pos { x: 43320, y: 39480 },
+                    sim::Pos { x: 45720, y: 39480 },
+                    sim::Pos { x: 45720, y: 41880 },
+                    sim::Pos { x: 43320, y: 41880 },
+                ],
+            },
+            crew: &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13],
+            camp: Some(2001),
+            capital_uid: 0,
+            seats: 3,
+        },
+        places: &[
+            Some((414, sim::Pos { x: 40608, y: 44832 })),
+            Some((415, sim::Pos { x: 39264, y: 40224 })),
+            Some((417, sim::Pos { x: 43872, y: 42720 })),
+            Some((418, sim::Pos { x: 44832, y: 42720 })),
+            Some((419, sim::Pos { x: 44256, y: 39264 })),
+            Some((420, sim::Pos { x: 42528, y: 40416 })),
+            Some((423, sim::Pos { x: 42912, y: 43104 })),
+            Some((424, sim::Pos { x: 41952, y: 41568 })),
+            Some((425, sim::Pos { x: 41952, y: 42528 })),
+            Some((437, sim::Pos { x: 44448, y: 40416 })),
+            Some((437, sim::Pos { x: 45792, y: 41376 })),
+            Some((437, sim::Pos { x: 45792, y: 42912 })),
+            Some((437, sim::Pos { x: 45408, y: 39648 })),
+            Some((438, sim::Pos { x: 41568, y: 40608 })),
+            Some((522, sim::Pos { x: 43872, y: 43680 })),
+            Some((526, sim::Pos { x: 40992, y: 41568 })),
+            Some((527, sim::Pos { x: 42912, y: 44064 })),
+            Some((531, sim::Pos { x: 39648, y: 44832 })),
+            Some((532, sim::Pos { x: 41952, y: 43488 })),
+            Some((534, sim::Pos { x: 40032, y: 41184 })),
+            Some((417, sim::Pos { x: 45792, y: 43872 })),
+            Some((417, sim::Pos { x: 41184, y: 39648 })),
+            Some((417, sim::Pos { x: 45600, y: 38688 })),
+            Some((417, sim::Pos { x: 43488, y: 45024 })),
+            Some((418, sim::Pos { x: 44832, y: 43680 })),
+            Some((418, sim::Pos { x: 40608, y: 42528 })),
+            Some((418, sim::Pos { x: 41952, y: 44448 })),
+            Some((418, sim::Pos { x: 45408, y: 44832 })),
+            Some((418, sim::Pos { x: 40992, y: 43872 })),
+            Some((418, sim::Pos { x: 44448, y: 45408 })),
+            Some((418, sim::Pos { x: 39648, y: 42144 })),
+            Some((418, sim::Pos { x: 45024, y: 37344 })),
+            Some((418, sim::Pos { x: 43488, y: 45984 })),
+            Some((418, sim::Pos { x: 39840, y: 43488 })),
+            Some((418, sim::Pos { x: 45408, y: 45792 })),
+            Some((419, sim::Pos { x: 44640, y: 38304 })),
+            Some((427, sim::Pos { x: 41184, y: 38688 })),
+            Some((427, sim::Pos { x: 42528, y: 45792 })),
+            Some((427, sim::Pos { x: 41376, y: 37728 })),
+        ],
+        trains: &[
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+        ],
+        researches: &[
+            Some((2005, 551)),
+            Some((2005, 552)),
+            Some((2005, 553)),
+            Some((2005, 554)),
+            Some((2005, 555)),
+            Some((2005, 556)),
+            Some((2005, 557)),
+            Some((2005, 558)),
+            Some((2005, 559)),
+            Some((2005, 560)),
+            Some((2005, 561)),
+            Some((2005, 562)),
+            Some((2005, 563)),
+            Some((2005, 564)),
+            Some((2005, 565)),
+            Some((2005, 566)),
+            Some((2005, 567)),
+            Some((2005, 568)),
+            Some((2005, 569)),
+            Some((2005, 570)),
+            Some((2005, 571)),
+            Some((2005, 572)),
+            Some((2005, 573)),
+            Some((2005, 574)),
+            Some((2005, 575)),
+            Some((2005, 576)),
+            Some((2005, 577)),
+            Some((2005, 578)),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        ],
+    },
+    // row 101
+    Builds {
+        kinded: Kinded {
+            ordering: Ordering {
+                first: Scripted {
+                    scout: 0,
+                    scout_to: sim::Pos { x: 10488, y: 30360 },
+                    capital: 2000,
+                    builder: 9,
+                    farm_at: sim::Pos { x: 5280, y: 30048 },
+                },
+                square: [
+                    sim::Pos { x: 10488, y: 27960 },
+                    sim::Pos { x: 8088, y: 27960 },
+                    sim::Pos { x: 8088, y: 30360 },
+                    sim::Pos { x: 10488, y: 30360 },
+                ],
+            },
+            crew: &[1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13],
+            camp: Some(2001),
+            capital_uid: 0,
+            seats: 3,
+        },
+        places: &[
+            Some((414, sim::Pos { x: 9504, y: 26784 })),
+            Some((415, sim::Pos { x: 2208, y: 32544 })),
+            Some((417, sim::Pos { x: 7392, y: 30048 })),
+            Some((418, sim::Pos { x: 5280, y: 29088 })),
+            Some((419, sim::Pos { x: 5088, y: 28128 })),
+            Some((420, sim::Pos { x: 5664, y: 31200 })),
+            Some((423, sim::Pos { x: 7584, y: 29088 })),
+            Some((424, sim::Pos { x: 4704, y: 31008 })),
+            Some((425, sim::Pos { x: 4320, y: 30048 })),
+            Some((437, sim::Pos { x: 6240, y: 28128 })),
+            Some((437, sim::Pos { x: 8352, y: 30048 })),
+            Some((437, sim::Pos { x: 6240, y: 32160 })),
+            Some((437, sim::Pos { x: 4320, y: 29088 })),
+            Some((438, sim::Pos { x: 5280, y: 32160 })),
+            Some((522, sim::Pos { x: 8544, y: 29088 })),
+            Some((526, sim::Pos { x: 3744, y: 31008 })),
+            Some((527, sim::Pos { x: 4320, y: 31968 })),
+            Some((528, sim::Pos { x: 6240, y: 27168 })),
+            Some((529, sim::Pos { x: 3360, y: 30048 })),
+            Some((530, sim::Pos { x: 9312, y: 30048 })),
+            Some((531, sim::Pos { x: 10272, y: 32544 })),
+            Some((532, sim::Pos { x: 5280, y: 27168 })),
+            Some((530, sim::Pos { x: 6240, y: 33120 })),
+            Some((531, sim::Pos { x: 8736, y: 34080 })),
+            Some((531, sim::Pos { x: 7584, y: 25440 })),
+            Some((531, sim::Pos { x: 10848, y: 28704 })),
+            Some((532, sim::Pos { x: 3360, y: 29088 })),
+            Some((533, sim::Pos { x: 7200, y: 32928 })),
+            Some((534, sim::Pos { x: 5280, y: 33120 })),
+            Some((414, sim::Pos { x: 1632, y: 28704 })),
+            Some((415, sim::Pos { x: 1632, y: 31392 })),
+            Some((417, sim::Pos { x: 8160, y: 27360 })),
+            Some((418, sim::Pos { x: 7200, y: 26784 })),
+            Some((419, sim::Pos { x: 2784, y: 28128 })),
+            Some((427, sim::Pos { x: 8160, y: 32544 })),
+            Some((427, sim::Pos { x: 9504, y: 29088 })),
+            Some((427, sim::Pos { x: 9504, y: 31008 })),
+            Some((427, sim::Pos { x: 9120, y: 28128 })),
+            Some((427, sim::Pos { x: 3360, y: 31968 })),
+        ],
+        trains: &[
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+        ],
+        researches: &[
+            Some((2005, 551)),
+            Some((2005, 552)),
+            Some((2005, 553)),
+            Some((2005, 554)),
+            Some((2005, 555)),
+            Some((2005, 556)),
+            Some((2005, 557)),
+            Some((2005, 558)),
+            Some((2005, 559)),
+            Some((2005, 560)),
+            Some((2005, 561)),
+            Some((2005, 562)),
+            Some((2005, 563)),
+            Some((2005, 564)),
+            Some((2005, 565)),
+            Some((2005, 566)),
+            Some((2005, 567)),
+            Some((2005, 568)),
+            Some((2005, 569)),
+            Some((2005, 570)),
+            Some((2005, 571)),
+            Some((2005, 572)),
+            Some((2005, 573)),
+            Some((2005, 574)),
+            Some((2005, 575)),
+            Some((2005, 576)),
+            Some((2005, 577)),
+            Some((2005, 578)),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        ],
+    },
+    // row 121
+    Builds {
+        kinded: Kinded {
+            ordering: Ordering {
+                first: Scripted {
+                    scout: 0,
+                    scout_to: sim::Pos { x: 42552, y: 40344 },
+                    capital: 2000,
+                    builder: 5,
+                    farm_at: sim::Pos { x: 42912, y: 41568 },
+                },
+                square: [
+                    sim::Pos { x: 42552, y: 37944 },
+                    sim::Pos { x: 44952, y: 37944 },
+                    sim::Pos { x: 44952, y: 40344 },
+                    sim::Pos { x: 42552, y: 40344 },
+                ],
+            },
+            crew: &[1, 2, 3, 4],
+            camp: Some(2001),
+            capital_uid: 0,
+            seats: 3,
+        },
+        places: &[
+            Some((414, sim::Pos { x: 40608, y: 44832 })),
+            Some((417, sim::Pos { x: 43872, y: 42720 })),
+            Some((418, sim::Pos { x: 42720, y: 42528 })),
+            Some((419, sim::Pos { x: 43872, y: 39072 })),
+            Some((420, sim::Pos { x: 42720, y: 40608 })),
+            Some((423, sim::Pos { x: 44832, y: 42912 })),
+            Some((424, sim::Pos { x: 45216, y: 40224 })),
+            Some((425, sim::Pos { x: 41952, y: 41568 })),
+            Some((425, sim::Pos { x: 42912, y: 43488 })),
+            Some((437, sim::Pos { x: 45792, y: 41184 })),
+            Some((437, sim::Pos { x: 41760, y: 40608 })),
+            Some((437, sim::Pos { x: 41760, y: 42528 })),
+            Some((437, sim::Pos { x: 45792, y: 42912 })),
+            Some((438, sim::Pos { x: 41952, y: 43488 })),
+            Some((522, sim::Pos { x: 43872, y: 40032 })),
+            Some((526, sim::Pos { x: 40992, y: 41568 })),
+            Some((531, sim::Pos { x: 39264, y: 40224 })),
+            Some((531, sim::Pos { x: 39648, y: 44832 })),
+            Some((534, sim::Pos { x: 40032, y: 41184 })),
+            Some((417, sim::Pos { x: 45600, y: 39264 })),
+            Some((417, sim::Pos { x: 43488, y: 44448 })),
+            Some((417, sim::Pos { x: 45792, y: 43872 })),
+            Some((417, sim::Pos { x: 41184, y: 39648 })),
+            Some((417, sim::Pos { x: 44832, y: 38304 })),
+            Some((418, sim::Pos { x: 42528, y: 44448 })),
+            Some((418, sim::Pos { x: 40608, y: 42528 })),
+            Some((418, sim::Pos { x: 45408, y: 44832 })),
+            Some((418, sim::Pos { x: 40992, y: 43872 })),
+            Some((418, sim::Pos { x: 43872, y: 45408 })),
+            Some((418, sim::Pos { x: 42912, y: 45600 })),
+            Some((418, sim::Pos { x: 39648, y: 42144 })),
+            Some((418, sim::Pos { x: 44832, y: 45792 })),
+            Some((418, sim::Pos { x: 45024, y: 37344 })),
+            Some((418, sim::Pos { x: 39840, y: 43488 })),
+            Some((418, sim::Pos { x: 45792, y: 45792 })),
+            Some((418, sim::Pos { x: 45984, y: 37152 })),
+            Some((419, sim::Pos { x: 41376, y: 38688 })),
+            Some((419, sim::Pos { x: 41568, y: 37728 })),
+            Some((427, sim::Pos { x: 45792, y: 38304 })),
+        ],
+        trains: &[
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+        ],
+        researches: &[
+            Some((2005, 551)),
+            Some((2005, 552)),
+            Some((2005, 544)),
+            Some((2005, 553)),
+            Some((2005, 554)),
+            Some((2005, 555)),
+            Some((2005, 556)),
+            Some((2005, 545)),
+            Some((2005, 557)),
+            Some((2005, 558)),
+            Some((2005, 559)),
+            Some((2005, 560)),
+            Some((2005, 546)),
+            Some((2005, 561)),
+            Some((2005, 562)),
+            Some((2005, 563)),
+            Some((2005, 564)),
+            Some((2005, 547)),
+            Some((2005, 565)),
+            Some((2005, 566)),
+            Some((2005, 567)),
+            Some((2005, 568)),
+            Some((2005, 548)),
+            Some((2005, 569)),
+            Some((2005, 570)),
+            Some((2005, 571)),
+            Some((2005, 572)),
+            Some((2005, 549)),
+            Some((2005, 573)),
+            Some((2005, 574)),
+            Some((2005, 575)),
+            Some((2005, 576)),
+            Some((2005, 550)),
+            Some((2005, 577)),
+            Some((2005, 578)),
+            Some((2005, 579)),
+            Some((2005, 580)),
+            Some((2005, 581)),
+            Some((2005, 582)),
+        ],
+    },
+    // row 141
+    Builds {
+        kinded: Kinded {
+            ordering: Ordering {
+                first: Scripted {
+                    scout: 0,
+                    scout_to: sim::Pos { x: 13560, y: 12696 },
+                    capital: 2000,
+                    builder: 4,
+                    farm_at: sim::Pos { x: 9120, y: 10848 },
+                },
+                square: [
+                    sim::Pos { x: 13560, y: 15096 },
+                    sim::Pos { x: 11160, y: 15096 },
+                    sim::Pos { x: 11160, y: 12696 },
+                    sim::Pos { x: 13560, y: 12696 },
+                ],
+            },
+            crew: &[1, 2, 3, 5],
+            camp: Some(2001),
+            capital_uid: 0,
+            seats: 3,
+        },
+        places: &[
+            Some((414, sim::Pos { x: 7584, y: 8352 })),
+            Some((417, sim::Pos { x: 11232, y: 10848 })),
+            Some((418, sim::Pos { x: 7392, y: 10848 })),
+            Some((419, sim::Pos { x: 11424, y: 14880 })),
+            Some((420, sim::Pos { x: 8928, y: 9888 })),
+            Some((423, sim::Pos { x: 8736, y: 11808 })),
+            Some((424, sim::Pos { x: 11424, y: 11808 })),
+            Some((425, sim::Pos { x: 11616, y: 9888 })),
+            Some((425, sim::Pos { x: 10848, y: 12768 })),
+            Some((437, sim::Pos { x: 10080, y: 8928 })),
+            Some((437, sim::Pos { x: 12192, y: 10848 })),
+            Some((437, sim::Pos { x: 9120, y: 8928 })),
+            Some((437, sim::Pos { x: 11040, y: 8928 })),
+            Some((438, sim::Pos { x: 7968, y: 9888 })),
+            Some((522, sim::Pos { x: 9312, y: 12768 })),
+            Some((526, sim::Pos { x: 7776, y: 11808 })),
+            Some((527, sim::Pos { x: 12384, y: 11808 })),
+            Some((528, sim::Pos { x: 11808, y: 12768 })),
+            Some((529, sim::Pos { x: 12576, y: 9888 })),
+            Some((530, sim::Pos { x: 12000, y: 8928 })),
+            Some((531, sim::Pos { x: 7392, y: 13152 })),
+            Some((532, sim::Pos { x: 10080, y: 7968 })),
+            Some((533, sim::Pos { x: 9120, y: 7968 })),
+            Some((530, sim::Pos { x: 13152, y: 10848 })),
+            Some((531, sim::Pos { x: 12768, y: 13152 })),
+            Some((532, sim::Pos { x: 11040, y: 7968 })),
+            Some((533, sim::Pos { x: 11040, y: 13728 })),
+            Some((531, sim::Pos { x: 12192, y: 7968 })),
+            Some((534, sim::Pos { x: 7008, y: 9888 })),
+            Some((531, sim::Pos { x: 13152, y: 8928 })),
+            Some((531, sim::Pos { x: 13536, y: 12000 })),
+            Some((531, sim::Pos { x: 13728, y: 9888 })),
+            Some((534, sim::Pos { x: 10080, y: 7008 })),
+            Some((534, sim::Pos { x: 9120, y: 7008 })),
+            Some((534, sim::Pos { x: 11040, y: 7008 })),
+            Some((414, sim::Pos { x: 8160, y: 7392 })),
+            Some((414, sim::Pos { x: 12384, y: 14112 })),
+            Some((414, sim::Pos { x: 14112, y: 10848 })),
+            Some((414, sim::Pos { x: 7392, y: 14112 })),
+        ],
+        trains: &[
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+            Some((2006, 61)),
+            Some((2006, 59)),
+        ],
+        researches: &[
+            Some((2005, 551)),
+            Some((2005, 552)),
+            Some((2005, 544)),
+            Some((2005, 553)),
+            Some((2005, 554)),
+            Some((2005, 555)),
+            Some((2005, 556)),
+            Some((2005, 545)),
+            Some((2005, 557)),
+            Some((2005, 558)),
+            Some((2005, 559)),
+            Some((2005, 560)),
+            Some((2005, 546)),
+            Some((2005, 561)),
+            Some((2005, 562)),
+            Some((2005, 563)),
+            Some((2005, 564)),
+            Some((2005, 547)),
+            Some((2005, 565)),
+            Some((2005, 566)),
+            Some((2005, 567)),
+            Some((2005, 568)),
+            Some((2005, 548)),
+            Some((2005, 569)),
+            Some((2005, 570)),
+            Some((2005, 571)),
+            Some((2005, 572)),
+            Some((2005, 549)),
+            Some((2005, 573)),
+            Some((2005, 574)),
+            Some((2005, 575)),
+            Some((2005, 576)),
+            Some((2005, 550)),
+            Some((2005, 577)),
+            Some((2005, 578)),
+            Some((2005, 579)),
+            Some((2005, 580)),
+            Some((2005, 581)),
+            Some((2005, 582)),
+        ],
+    },
+];
+
+/// **The eleventh's pins** (item 4998), row for row with
+/// [`HELD_OUT_ELEVENTH`], each pinned once from its take; none taken at
+/// the declaration.
+#[cfg(test)]
+pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
+    // run1974
+    // row 1, as found 2026-12-03: 11 lines whole; builds 22,801 of 24,001, first 15603, the state
+    // after round 26's kind (`paused`, 15,602) and before its build (15,606).
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [
+                24001, 22801, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[("builds", (15603, Some(3483589896), 3177012545))],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1975
+    // row 21, as found 2026-12-03: 12 lines whole; 24,001 of 24,001 states.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1976
+    // row 41, as found 2026-12-03: 2 lines whole (walls, items); units 4,309 of 24,001, first 4309;
+    // guys 4,309, first 4309; world 6,915, first 6915; ammo 8,911, first 6928; groups 6,931, first
+    // 6930; leaders 6,938, first 6937; builds 6,955, first 6955; cities 6,961, first 6961; goods
+    // 6,986, first 6986; deaths 16,344, first 7035. First parting 4309, 99 states after round 7's
+    // research (4,210).
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [
+                4309, 6955, 24001, 8911, 16344, 6931, 4309, 6938, 6961, 24001, 6986, 6915,
+            ],
+            first: &[
+                ("units", (4309, Some(118646233), 2318163045)),
+                ("builds", (6955, Some(3186971331), 1523011859)),
+                ("ammo", (6928, Some(84943489), 2960925551)),
+                ("deaths", (7035, Some(1454717878), 1690971414)),
+                ("groups", (6930, Some(324857462), 4021087912)),
+                ("guys", (4309, Some(4286577473), 218034972)),
+                ("leaders", (6937, Some(446390846), 2692440642)),
+                ("cities", (6961, Some(561805881), 567769660)),
+                ("goods", (6986, Some(3850695386), 2178216644)),
+                ("world", (6915, Some(543801804), 1757529567)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1977
+    // row 61, as found 2026-12-03: the original ended the game itself on 5176; 10 lines whole;
+    // units 4,021 of 5,177, first 3938; guys 4,021, first 3938. First parting 3938, 328 states
+    // after round 6's research (3,610).
+    Some(FirstScore {
+        last: Some(5176),
+        found: Score {
+            states: 5177,
+            agreed: [
+                4021, 5177, 5177, 5177, 5177, 5177, 4021, 5177, 5177, 5177, 5177, 5177,
+            ],
+            first: &[
+                ("units", (3938, Some(194007383), 1078481475)),
+                ("guys", (3938, Some(2906640365), 2180305113)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1978
+    // row 81, as found 2026-12-03: 1 line whole (walls); units 5,529 of 24,001, first 5529;
+    // builds 5,556, first 5540; ammo 7,594, first 5529; deaths 5,654, first 5654; groups
+    // 5,541, first 3826; guys 5,529, first 5529; leaders 5,548, first 5546; cities 5,575,
+    // first 5575; items 6,540, first 5934; goods 5,771, first 5771; world 5,524, first 5524.
+    // First parting groups 3826, 216 states after round 6's research (3,610); ours holds
+    // `game_over` from 22648, theirs plays to 24,000.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [
+                5529, 5556, 24001, 7594, 5654, 5541, 5529, 5548, 5575, 6540, 5771, 5524,
+            ],
+            first: &[
+                ("units", (5529, Some(2441947718), 779954718)),
+                ("builds", (5540, Some(3054134086), 1699963409)),
+                ("ammo", (5529, Some(643443254), 37956070)),
+                ("deaths", (5654, Some(1327621696), 1034427835)),
+                ("groups", (3826, Some(1911495189), 3828750593)),
+                ("guys", (5529, Some(1281002873), 3538849105)),
+                ("leaders", (5546, Some(1572275571), 2687174005)),
+                ("cities", (5575, Some(940596889), 3573702078)),
+                ("items", (5934, Some(1591810000), 1597577172)),
+                ("goods", (5771, Some(1685755146), 1692964111)),
+                ("world", (5524, Some(1376936934), 1320444682)),
+            ],
+            over: Some(22648),
+        },
+        moved: None,
+    }),
+    // run1979
+    // row 101, as found 2026-12-03: 9 lines whole; builds 18,685 of 24,001, first 18685;
+    // leaders 15,729, first 15729; world 18,685, first 18685. First parting leaders 15729, 119
+    // states after round 26's research (15,610).
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [
+                24001, 18685, 24001, 24001, 24001, 24001, 24001, 15729, 24001, 24001, 24001, 18685,
+            ],
+            first: &[
+                ("builds", (18685, Some(3726468175), 3616564305)),
+                ("leaders", (15729, Some(2267805591), 113178789)),
+                ("world", (18685, Some(756986355), 1404547591)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1980
+    // row 121, as found 2026-12-03: 12 lines whole; 24,001 of 24,001 states.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run1981
+    // row 141, as found 2026-12-03: 12 lines whole; 24,001 of 24,001 states.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+];
+
+/// The eleventh battery's line: games whole of the eight, and games taken.
+#[cfg(test)]
+pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (3, 8);
+
+/// The eleventh battery (item 4998; DECISIONS 171 §5): the tenth's seats,
+/// team and length on rows 1, 21, …, 141, its human placing a building,
+/// queuing a unit and researching each round beside the nineteen kinds.
+#[cfg(test)]
+pub(crate) const ELEVENTH: Battery = Battery {
+    label: "Parity held out, eleventh",
+    item: 4998,
+    run: 1974,
+    runs: &[],
+    table: &HELD_OUT_ELEVENTH,
+    scores: &SCORES_ELEVENTH,
+    scores_name: "SCORES_ELEVENTH",
+    line: HELD_OUT_ELEVENTH_LINE,
+    frames: ELEVENTH_FRAMES,
 };

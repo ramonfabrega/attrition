@@ -4053,6 +4053,84 @@ twelve lines on 22561 agree with run1965b's stream range for range: units 3,369,
 It cannot move this pick, and the refusing gate is not read.~~ Answered by item 5008 (§22): both sides score it on
 the packet; ours' list was taken after the head's Stable took the cell, theirs' before.
 
+## 20. Parity held out, eleventh: rows 1 to 141, declared as the tenth with a human who builds (item 4998)
+
+**The rule** (DECISIONS 171 §5, 172 §3): rows 1, 21, …, 141 of the order `Start:` counts, a residue no battery has
+used, with the tenth's seats, team and length (§19): each file closes on 24,000 (`ELEVENTH_FRAMES`), thirty-nine
+rounds to 23,400, the nineteen kinds twice. **The one change is the human**: each round it also places a building,
+queues a unit and researches, which none of the nineteen kinds does and most of a person's game is (171 §5; step
+4's `build` and `queue_up`, run1561). Its rule is `building_rule` and its orders `building_orders`
+(`crates/rondata/src/diff/held_out.rs`), read off each row's built start, not walked, on a copy where every
+research an earlier round named is granted (`Sim::gain_tech`), so a round reads the panel a person whose research
+landed would see. The halls are slot 0's live buildings on the start, by object number. Round `r`, on `600 r +`
+6, 8 and 10, after the kinds' `+ 2` and `+ 4`:
+
+- **The build**: §9's builder grouped and sent to place (`build`, the site's two corners the one point, `queued`
+  2, as §9's Farm) the `(r − 1)`-th building type available to slot 0 (`type_avail` 4), wrapping, or the next
+  after it that has a site: the tile centre nearest the capital within 24 tiles that our placement check calls
+  clear and that stands 5 tiles on either axis from §9's Farm and every earlier round's site.
+- **The train**: the hall grouped and one unit queued (`queue_up`, num 1): of every unit type besides the
+  Citizen (the round's own queue) that is available and a hall queues (`queue_here`), by hall and then type, the
+  `(r − 1)`-th, wrapping.
+- **The research**: the hall grouped and the technology queued, as the attacked script's Art of War is: the
+  first technology (`TypeIndex` `0x220` to `0x275`) available, neither held nor being researched, that a hall
+  queues, by hall and then type; granted on the copy after the round. **A technology's tree id is its
+  `TypeIndex` less one** (`load.rs`'s table): the rule works in tree ids and writes `TypeIndex`.
+
+Nothing is filtered at play: a site taken by the round's time, a price past the stock, a wonder another nation
+holds, a hall gone, is part of the test.
+
+**The seats.** The tenth's additions, tribes 20, 21, 22, 23, 11, 17, 17 and 0, and its alternating teams, but for
+**row 101, which adds no seat**: its own lobby holds three (William the Conqueror, tribe 11, and Emperor Huayna
+Capac, tribe 2), the most `MAP_SIZE 2` holds, so its two computers take team 1 alone, as the seventh's row 108 did
+(`NO_SEAT`). No added nation is already seated on its row; row 1's human is tribe 11, the page's own.
+
+| row | first capture | `MAP_STYLE` | `DIFFICULTY` | ages | unit `0` (and slot 1's) | crew | builds | trains | researches |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | run1 | 14 | 0 | 0..7 | Scout, TI 69 | 4 | 39 | none | 39 |
+| 21 | run1124 | 17 | 0 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+| 41 | run1205 | 18 | 5 | 0..1 | Scout, TI 69 | 12 | 39 | 39 | 29 |
+| 61 | run1286 | 18 | 5 | 3..3 | Explorer, TI 71 | 12 | 39 | 39 | 28 |
+| 81 | run1363 | 14 | 5 | 4..4 | Explorer, TI 71 | 12 | 39 | 39 | 28 |
+| 101 | run1412 | 7 | 0 | 3..3 | Explorer, TI 71 | 12 | 39 | 39 | 28 |
+| 121 | run347 | 14 | 5 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+| 141 | run955 | 18 | 1 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+
+The crew are Citizens (TI 50); the camp is `0/2001` (building type 4) on every row. **What the rule names, read
+off the eight starts**: every round places a building, of seventeen to twenty-three types a row: Farms,
+Woodcutters, Mines, Temples, Smelters, Granaries, Lumber Mills, a Senate, a second city, a Town on the later
+starts, Barracks once the Art of War is granted, Towers, a Dock, and the wonders the age offers. The train is the
+Market's, `0/2006`, Caravan (TI 59) and Merchant (TI 61) round about; **row 1's start has no Market and queues no
+unit**. The research is the Library's, `0/2005`, its lines and ages in order; a later-age start held to its age
+(61, 81, 101) and row 41 (ages 0..1) run out at 28 and 29.
+
+**The declaration is item 4998's first commit**: `HELD_OUT_ELEVENTH`, `HELD_OUT_ELEVENTH_SEATS` and
+`HELD_OUT_ELEVENTH_HUMANS`, held by `the_eleventh_held_out_eight_are_the_rows_the_rule_names_seated_and_building`;
+the orders by `the_eleventh_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round` (the tenth's
+packages in order, and beside them only the round's three, each minted). The battery `ELEVENTH` is `run1974 + k`,
+off `SPENT`, on `BATTERIES`, with its seam walk and an empty `FALLBACK` row. No `item4998-*` file existed before
+it. Its rows are taken sums alone, one game at a time, each waited on, and all eight pinned as found before a leaf
+is built off one (DECISIONS 170 §4).
+
+**As found** (items 4998 and 5013; `SCORES_ELEVENTH`, each row its run's `docs/RUNS.md` section). The frame a
+row first parts on, and the round it sits beside, is a booking's frame, not a reading: no row is read until all
+eight are pinned and minted (170 §4).
+
+| row | run | start age | lines whole | first parting |
+|---|---|---|---|---|
+| 1 | run1974 | 0 | 11 | builds 15603 (22,801 agree), after round 26's kind, before its build |
+| 21 | run1975 | 0 | 12 | **whole, 24,001 of 24,001** |
+| 41 | run1976 | 0 (ages 0..1) | 2 (walls, items) | units and guys 4309, 99 states after round 7's research; world 6915 … deaths 7035 |
+| 61 | run1977 | 3 | 10, to the original's end on 5176 | units and guys 3938 (4,021 of 5,177 agree), 328 states after round 6's research |
+| 81 | run1978 | 4 | 1 (walls) | groups 3826, 216 states after round 6's research; world 5524 … items 5934; ours holds `game_over` from 22648 |
+| 101 | run1979 | 3 | 9 | leaders 15729 (15,729 agree), 119 states after round 26's research; builds and world 18685 |
+| 121 | run1980 | 0 | 12 | **whole, 24,001 of 24,001** |
+| 141 | run1981 | 0 | 12 | **whole, 24,001 of 24,001** |
+
+**Three of eight whole** (`HELD_OUT_ELEVENTH_LINE` (3, 8)), all three first-age starts that run the ages 0..7
+(21, 121, 141); none of the four later-age starts is whole. Row 61's original ends the game on 5176; row 81's
+ours holds `game_over` from 22648 while theirs plays on.
+
 ## 21. The launch table whole: every release key of the install (item 5007)
 
 **No game.** The bays' lister (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`) read 699
