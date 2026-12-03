@@ -640,6 +640,19 @@ class RunnerTest(unittest.TestCase):
         self.assertIsNotNone(runner.refused_ranges_disk(ranges,None,55))
         self.assertIsNone(runner.refused_ranges_disk(ranges,None,56))
 
+    def test_a_ranges_take_of_units_and_groups_is_sized_by_its_mask(self):
+        # Item 5005: run1969 (units and groups) wrote 1.40 GB to 5,600 and
+        # run1971 (units) 2.40 GB to 9,611; the whole-record rate asked 12.
+        # A mask naming any line not measured is sized as the whole.
+        self.assertEqual(runner.ranges_mask(['RON_RANGES','RNG_MASK=0x21u']),0x21)
+        self.assertIsNone(runner.ranges_mask(['RON_RANGES']))
+        self.assertEqual(runner.ranges_peak_gb(13242,0x21),6)
+        self.assertEqual(runner.ranges_peak_gb(9611,0x01),3)
+        self.assertEqual(runner.ranges_peak_gb(13242,0x41),runner.ranges_peak_gb(13242))
+        self.assertEqual(runner.ranges_peak_gb(13242,0xfff),runner.ranges_peak_gb(13242))
+        self.assertIsNone(runner.refused_ranges_disk(['RON_RANGES','RNG_MASK=0x21'],13242,39))
+        self.assertIsNotNone(runner.refused_ranges_disk(['RON_RANGES','RNG_MASK=0x61'],13242,39))
+
     def test_a_take_that_exits_with_no_gamelog_is_retaken_once(self):
         # Parked 1987: run801's first take died on a Wine page fault before
         # frame 0, with no gamelog.txt, and the retake was by hand under

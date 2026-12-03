@@ -584,16 +584,43 @@ def refused_tracer_defs(defs):
 # run1799 13.1 GB to 12,000, run1797 6.3 GB to 6,084, run1844 22 GB to
 # 19,001. Filing splits and compresses it to about a seventh.
 RANGES_TENTHS_GB_PER_1000_FRAMES = 12  # 1.2 GB a thousand frames
+# The lines whose own rate is measured, by `RNG_MASK` bit (item 5005): a
+# units-and-groups take, run1969, 1.40 GB to 5,600; units alone, run1971,
+# 2.40 GB to 9,611 (12 GB was asked, Loop line of item 5004). Units 3
+# tenths, groups 1. A mask with any other line is sized as the whole.
+RANGES_TENTHS_BY_LINE = {0: 3, 5: 1}
 # What a ranges take with no `--end-frame` is sized as: the longest game on disk.
 RANGES_FRAMES_UNBOUNDED = 21044
 # `tools/disk.py`'s `LOW_GB`: under it a gate's own run can fill the disk.
 DISK_LOW_GB = 30
 
 
-def ranges_peak_gb(end_frame):
+def ranges_mask(defs):
+    """The `RNG_MASK` a take's tracer defs name, or None for the whole."""
+    for d in defs or ():
+        name, _, value = d.partition('=')
+        if name == 'RNG_MASK' and value:
+            try:
+                return int(value.rstrip('uUlL'), 0)
+            except ValueError:
+                return None
+    return None
+
+
+def ranges_tenths(mask):
+    """Tenths of a GB a thousand frames a take under `mask` writes raw."""
+    if mask is None:
+        return RANGES_TENTHS_GB_PER_1000_FRAMES
+    bits = {b for b in range(32) if (mask >> b) & 1}
+    if not bits <= set(RANGES_TENTHS_BY_LINE):
+        return RANGES_TENTHS_GB_PER_1000_FRAMES
+    return min(RANGES_TENTHS_GB_PER_1000_FRAMES, sum(RANGES_TENTHS_BY_LINE[b] for b in bits))
+
+
+def ranges_peak_gb(end_frame, mask=None):
     """The whole gigabytes a ranges take's raw record reaches by `end_frame`."""
     frames = end_frame or RANGES_FRAMES_UNBOUNDED
-    return -(-(frames * RANGES_TENTHS_GB_PER_1000_FRAMES) // 10000)
+    return -(-(frames * ranges_tenths(mask)) // 10000)
 
 
 def free_gb(path=None):
@@ -613,7 +640,7 @@ def refused_ranges_disk(defs, end_frame, free):
     names = {d.split('=', 1)[0] for d in defs or ()}
     if 'RON_RANGES' not in names:
         return None
-    peak = ranges_peak_gb(end_frame)
+    peak = ranges_peak_gb(end_frame, ranges_mask(defs))
     need = DISK_LOW_GB + peak
     if free >= need:
         return None
