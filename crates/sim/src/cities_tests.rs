@@ -9891,6 +9891,46 @@ fn a_city_s_rally_on_a_forest_takes_its_woodcutter_s_point() {
     );
 }
 
+/// **The City's snap reaches the ring's cells, measured in tiles, and
+/// only its own finished camps** (item 5014, `docs/RECGAME.md` §20.1):
+/// `ObjectsData::find_building@0065d260` with radius 0x600 walks
+/// `circle_radius[2]` cells round the point and compares `vector_dist`
+/// of the tile offsets. Run1974's capital rally on 15602 stood 1,416 and
+/// 936 units from the Woodcutter `0/2011` the original snapped it to —
+/// 1,725 by a world-unit distance, which never reached it. Here the camp
+/// is (7, 5) tiles off, 1,686 world units, two cells and one away; an
+/// ally's camp nearer (`SEARCH_FRIENDLY` is the asker alone, case 1 of
+/// `Search::valid_search@0067daa0`) and the asker's own unfinished one
+/// (vslot `+0x4c`, `WallData::is_active`) are passed over.
+#[test]
+fn a_city_s_rally_snaps_across_the_ring_s_cells_to_its_own_finished_camp() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (city, _) = city_at(&mut sim, &t, 0, 32, 32);
+    let camp_t = sim.add_build_type(bt(Ident::Woodcutter, None, "ga", 4, 4, 150, 400, 0));
+    let point = tile_pos(46, 40);
+    sim.world.set_tile_mask(point.tile(), 0x30);
+    let camp = sim.add_building(0, tile_pos(53, 45), 2);
+    sim.buildings[camp].ty = Some(camp_t);
+    let camp_at = sim.buildings[camp].pos;
+    let (dx, dy) = (camp_at.x - point.x, camp_at.y - point.y);
+    assert!(
+        crate::world::vector_dist(dx, dy) > 0x600,
+        "past 0x600 world units: ({dx}, {dy})"
+    );
+    sim.make_allies(0, 1);
+    let theirs = sim.add_building(1, tile_pos(48, 41), 2);
+    sim.buildings[theirs].ty = Some(camp_t);
+    let site = sim.add_building(0, tile_pos(47, 42), 2);
+    sim.buildings[site].ty = Some(camp_t);
+    sim.buildings[site].active = false;
+    sim.action_gather_point(0, &[city], point, 0, false);
+    assert_eq!(
+        sim.buildings[city].gather[0].pos, camp_at,
+        "its own finished camp, across the ring"
+    );
+}
+
 /// **A trained member's turn to its captain's gather bearing flips its
 /// mirror** (run312's `0/12` and `0/13` on 856): the member's angle is
 /// `Unit::set_angle`'s, whose `reversing` test flips the mirror past 90°;
