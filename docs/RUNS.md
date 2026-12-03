@@ -44374,3 +44374,30 @@ before it and 40 after (other lanes' cleanups between). No minutes were spent wa
 - Filed with `filerun.py run1967 heldout10-row136-packet22560`.
 
 **What it holds**: no test reads it; named in `checksum_lines::packets::NOT_HELD`.
+
+## run1973 — parity held out, tenth battery, row 96's file to 12,997, a packet at logger frame 12991 (2026-12-02, item 5006, `att-5006`)
+
+`docs/RECGAME.md` §19.6.1. **What the disk could not answer**: run1972 holds units' and groups' ranges and the draws,
+and no dump prints an army; the deciding tick is 12991 (the parting first prints on 12992), so the packet is its
+input. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh
+~/ron-golden/run1973 --recording ~/ron-golden/recordings/item4951-row096-24000.rcx --end-frame 12997 --cover cover=1
+--log-window 12985 12995 --detail end:MISC --timeout 3600 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def
+RON_STATE_FRAME=12991 --tracer-def FS_MS=30000u --tracer-def 'RON_STATE_PLAN="<item 597's plan.h>"'`, waited on with
+`waitrun.sh` in the background. Two launches died before the game: the plan path passed as `$P` expanded empty (the
+tracer build failed on `/plan.h`), then the dead staging blocked the name and was removed (12 MB, no game had run).
+`df -g ~` read 38 GB free before it and 33 after.
+- **The run**: pool lane 1, launched 22:06:19 −05:00, exited 22:34:37: **1,698.4 s**, exit 0, `success`, no page
+  fault, no relaunch, `last_frame` 12997, seed 12345, map 14. The recording is run1954's (`a817187a…`).
+- **The packet**: logger frame 12991. `frame-snapshot.bin`, 951,075,560 bytes, SHA-256
+  `9d9c10dc0d887657b3b5a2829b678991248b6b36d6afbd43726f962c05681e86`. who=1's army 0 at `0x16e7b0dc`, army 1 at
+  `0x16e7b18c`; group 64's record at `0x12bf7520`.
+- **`step4.py --entry 6f3b00 --then 65dce0 --then 65db70`** with `--poke 97fb30=31C0C3 --poke 63c580=31C0C21800` and
+  item 4231's TLS pokes (`7ffc202c`, `7ffc2f00`, `7ffc2f18`): 9.35 M instructions to the frame's return.
+  `Armies::emergency(1)` is reached from `do_damage` (`0064bc17`). Army 0's `do_forming` asks `find_building` at
+  (19004, 4956), radius `0x300`, and gets `0x7e5` (`006f450c`). It takes `action_siege_attack_to`: sub-group 3, anchor
+  `0x6c`, and the area test passes (`70de76`). Group 64's first `0x80` bytes are unchanged after the tick. Scratch:
+  `~/ron-data/lab-experiments/2026-12-02-item-5006/`.
+- Filed with `filerun.py run1973 heldout10-row096-packet12991`.
+
+**What it holds**: why row 96's group 64 parted on 12992. The writer is built (item 5006,
+`Sim::army_enemy_combat_building_near`); no test reads the packet; named in `checksum_lines::packets::NOT_HELD`.
