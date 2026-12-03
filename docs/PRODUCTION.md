@@ -1071,15 +1071,29 @@ action_gather_point(x, y, action, add):
     clamp (x, y) to the world
     add &= no member's head point is "inside"
     every member a City centre (COUNT_TYPE VILLAGE), action != 3:
-        forest tile (& 0x30 == 0x30) -> the nearest friendly Woodcutter
-        mountain (& 3 == 2)          -> the nearest friendly Mine
-        within 0x600: (x, y) = that building's point     # action kept
+        forest tile (& 0x30 == 0x30) -> the nearest own Woodcutter
+        mountain (& 3 == 2)          -> the nearest own Mine
+        find_building(…, 0x600): (x, y) = that building's point     # action kept
     building tile (& 3 == 3), !add, a member covers it:
         Terracotta/Kremlin/Senate: clear_gather(first member); done
         else inside = true
     each member (not an Airbase under action 3):
         add_gather_point(inside ? (-1, -1, 0), NEW : (x, y, action), add ? LAST : NEW)
 ```
+
+**The snap's search** (item 5014, `docs/RECGAME.md` §20.1) is
+`ObjectsData::find_building@0065d260(x, y, SEARCH_FRIENDLY, who, 0x600,
+0, FILTER_TYPE, id, 0)`. ~~"within 0x600" world units~~: the radius picks
+the ring, `(0x600 + 0x2ff) / 0x300` = 2, and the call walks the chains of
+`circle_radius[2]`'s cells round the point's cell (`div_3_table[v >> 8]`),
+measuring `vector_dist` of the **tile** offsets (`div_3_table[v >> 6]`),
+which 0x600 never bounds; the later of two at one distance wins (`<=`).
+~~Friendly~~ `SEARCH_FRIENDLY` is `Search::valid_search@0067daa0`'s case 1,
+**the owner alone**, no ally; and the camp must be in use and finished
+(vslots `+0xc`, `+0x4c`). run1974's capital rally on 15,602 snaps to
+`0/2011` (8, 5) tiles off, 1,725 world units. A ring past 9 takes the
+list arm, which no caller here asks for (`SEAM` in
+`Sim::nearest_friendly_building`).
 
 `Build::add_gather_point@00622e70` clears the list under `QUEUE_NEW` and
 appends; `Build::clear_gather@00623180` empties it. The list is

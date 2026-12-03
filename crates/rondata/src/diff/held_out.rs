@@ -3130,6 +3130,46 @@ pub(crate) mod tests {
         games_score_as_pinned(&TENTH);
     }
 
+    /// **Row 1's capital rally snaps to its Woodcutter across the ring**
+    /// (item 5014, `docs/RECGAME.md` §20.1). Round 26's `paused` package
+    /// on 15,602 rallies the capital `0/2000` on (41016, 43416), a forest
+    /// tile; `Group::action_gather_point@006ff1b0`'s City arm asks
+    /// `ObjectsData::find_building@0065d260` for who=0's Woodcutter within
+    /// 0x600, which walks `circle_radius[2]` cells and measures in tiles,
+    /// and takes `0/2011` at (42432, 44352), (8, 5) tiles off. run1974's
+    /// builds sum on 15603 fits that point alone among the lattice of
+    /// building points (Δa 57, Δb 60843 against ours'); ours before the
+    /// build kept the pressed point, 1,725 world units short of reach.
+    #[test]
+    fn row_1_s_capital_rally_snaps_to_its_woodcutter_across_the_ring() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&ELEVENTH, 0) else {
+            eprintln!("skipping: row 1's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 1's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 15603 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let capital = built.sim.building_by_o(0, 2000).expect("0/2000 stands");
+        let camp = built.sim.building_by_o(0, 2011).expect("0/2011 stands");
+        let camp_pos = built.sim.buildings[camp].pos;
+        assert_eq!((camp_pos.x, camp_pos.y), (42432, 44352), "0/2011's point");
+        let g = &built.sim.buildings[capital].gather;
+        assert_eq!(g.len(), 1, "one point: {g:?}");
+        assert_eq!(
+            (g[0].pos.x, g[0].pos.y, g[0].action),
+            (42432, 44352, 0),
+            "theirs' point on 15603, the Woodcutter's; ours before (41016, 43416)"
+        );
+    }
+
     /// **Row 16's Scout drops AUTO EXPLORE on round 20's right-press**
     /// (item 4973, `docs/RECGAME.md` §19.1). The first pass's
     /// `auto_explored` round set `unit_masks & 0x100` on who=0's `0/0`, the
@@ -21343,7 +21383,7 @@ pub(crate) const FIFTH: Battery = Battery {
 /// after items 4971 to 4982 had pinned its six untaken rows as found.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
-    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH, &TENTH,
+    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH, &TENTH, &ELEVENTH,
 ];
 
 /// **The sixth eight, as declared** (item 4566, before any file): rows 13,
@@ -27046,7 +27086,16 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
             first: &[("builds", (15603, Some(3483589896), 3177012545))],
             over: None,
         },
-        moved: None,
+        // Moved by item 5014: the capital's rally in round 26's `paused`
+        // package snaps to the Woodcutter `0/2011` across `find_building`'s
+        // ring, (41016, 43416) -> (42432, 44352): builds 22,801 -> 24,001,
+        // whole; the game is whole.
+        moved: Some(Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1975
     // row 21, as found 2026-12-03: 12 lines whole; 24,001 of 24,001 states.
@@ -27186,8 +27235,11 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
 ];
 
 /// The eleventh battery's line: games whole of the eight, and games taken.
+/// Item 5014: a City's rally snaps to its Woodcutter across
+/// `find_building`'s ring of cells, so row 1 is whole to 24,000: (3, 8) ->
+/// (4, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (3, 8);
+pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (4, 8);
 
 /// The eleventh battery (item 4998; DECISIONS 171 §5): the tenth's seats,
 /// team and length on rows 1, 21, …, 141, its human placing a building,
