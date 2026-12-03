@@ -4223,6 +4223,38 @@ neither (`docs/ECONOMY.md`, "`CITY_GATHER[t] * 16`").
 leaders 15,729 → 18,685 agree, and its first parting is 18685, builds, leaders and world together; still nine lines
 whole, and the eleventh 3 of 8. The percentage arm is one reading: the city it reached has no gatherer and no trade.
 
+### 20.3.1 From 18685: the Red Fort's free techs, before its sight (item 5021)
+
+**Which line leads.** The solve on 18685 (`adler_solve.py`, builds, then leaders): the builds line's one one-byte
+fit is range 804, record 2019, `myhits..launch_frames[28]` 20 → 22 — `ObjectData +0x3c`, `mylos` — on the frame the
+record goes `flags` 3 → 7, `job_counter` to 0: who 0's building `0/2019` finishes. `RON_ADLER_SOLVE_RECORD=2019`
+prints its `orig_type` `[22, 2]`, TypeIndex `0x216`, **the Red Fort** (`LOS 16`, `SCIENCE_LOS 0`, `X_SIZE 8`, `FROM
+Fort`): ours' 20 is 16 + 8/2 with no fort term, theirs' 22 the fort term at level 2 (`FORT_UPGRADE_LOS` `[0, 2, …]`;
+`Wall::update_los@0063eeb0` reads `fort_upgrade_range[get_fort_los + 4]`, which `types.txt` puts at
+`fort_upgrade_los[level − 1]`; the colosseum and furs terms ship 0). The leaders line moves on the same state (leader
+0's flags byte 3 to `0x0e`, a run of counts up, `last_building_finished` → 2019) with no fit that names a field, and
+the world line follows: the building leads, the leader is its cause.
+
+**The direction: theirs acted.** `Build::activate@00623e20`'s wonder arm (lines 1803–1951) walks, for a finished
+Colosseum (`COLOSSEUM_FORT_UPGRADES` 0), Red Fort (`RED_FORT_FORTIFICATION` 1 over `FORTIFICATION`, `0x251..0x254`;
+`RED_FORT_TACTICS` 1 over `END_FINALTYPES`, `0x247..0x24a`) or Tikal (`TIKAL_TEMPLE_UPGRADES` 0), every candidate
+with `has_preq`, not `has_tech` and `type_eligible(c, 1)`, and calls `Leader::gain_tech(c, 0, 0, c, 1)`; vslots
+`+0x15c` and `+0x160` (hits, sight) come after, at lines 2024–2025. Ours carried those ranges only as `gain_tech`'s
+wonder-gated free rules, which fire on a later gain, and refreshed hits and sight ahead of the wonder steps. So
+theirs' who 0 owns Fortification on 18685, `get_fort_los` answers 2, and the Red Fort sees two tiles further.
+
+| record | field | ours before | ours now | theirs |
+|---|---|---|---|---|
+| builds `0/2019` (Red Fort), state 18685 | `mylos` (`+0x3c`) | 20 | 22 | 22 (the one-byte fit; the line's sum 3616564305 on both sides now) |
+
+**Built** (`Sim::wonder_activation_grants`, `crate::cities::activate`; `Sim::activate`'s hits and sight moved after
+it): `a_finished_red_fort_takes_its_free_techs_before_its_sight`. **Row 101 is whole**: builds, leaders and world
+18,685 → 24,001, all twelve lines 24,001 of 24,001; the eleventh (4, 8) → (5, 8). The mutation (the arm answered
+false) turns `the_eleventh_held_out_games_score_as_pinned` red on row 101 alone, at exactly the as-found 18685
+triple. The Colosseum and Tikal arms are one reading (shipped off); the Hanging Gardens' arm (lines 1436–1660) and
+the Statue of Liberty's (lines 1863–1882, shipped on) take other shapes and are not built; the Red Fort's arm's
+second gate, `LeaderData +0x6d75 & 1` (in `conquest_wonders`, Conquer the World), is not carried.
+
 ## 20.4 Row 41: an unpacking Merchant stands on its heading (item 5017)
 
 **The parting** (run1988, units and guys ranges to 4,559; `print_ranges … 4307 4310`): 4308 whole; on 4309 five
