@@ -127,6 +127,10 @@ fn diff_sources() -> Vec<String> {
 #[cfg(test)]
 const NOT_A_DIFFER: &[(&str, &str)] = &[
     (
+        "diff/checksum_lines/candidates.rs",
+        "produce_building's candidates on the packets (item 5008): each call's spiral compare list, ours on a clone of the walk's state against candidates.py's on the packet; it reads no dumped record's fields",
+    ),
+    (
         "diff/adler_solve.rs",
         "the Adler solve (item 4899): a reading tool that names which bytes would turn ours' line into the hook's sum; it pins no record and compares no field",
     ),
