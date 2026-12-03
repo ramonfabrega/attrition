@@ -2899,6 +2899,46 @@ pub(crate) mod tests {
         );
     }
 
+    /// Row 96's six planes on 9361 (item 5004, `docs/RECGAME.md` §19.6):
+    /// who=1's `1/3` (TI 293) flies home on a strafe of who=2's dead
+    /// building number 2015 (uid 188). On 9360 that number is handed to a
+    /// newcomer, and `Unit::work@0060d180:319`–`:331`'s uid test writes the
+    /// strafe's `ox` and `whom` −1, keeps its `uid` and sets `returning`:
+    /// the original (run1971) prints `(−1, −1, 188)` on 9361. Ours kept
+    /// `(2015, 2, 188)`.
+    #[test]
+    fn row_96_s_strafe_on_a_reused_number_is_cleared() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&TENTH, 4) else {
+            eprintln!("skipping: row 96's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 96's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 9361 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let u = built.sim.unit_by_o(1, 3).expect("1/3 stands on 9361");
+        assert_eq!(built.sim.units[u].type_index, 293, "1/3's TypeIndex");
+        let Some(sim::orders::Body::Strafe(s)) = built.sim.units[u].orders.front().map(|o| o.body)
+        else {
+            panic!(
+                "1/3 holds a strafe on 9361: {:?}",
+                built.sim.units[u].orders.front()
+            );
+        };
+        assert_eq!(
+            (s.target, s.cleared_uid, s.returning),
+            (None, Some(188), true),
+            "1/3's strafe on 9361, theirs' (run1971): ox −1, whom −1, uid 188"
+        );
+    }
+
     /// The tenth battery's line, from its table alone (item 4951).
     #[test]
     fn the_tenth_held_out_line_reads_as_pinned() {
@@ -25056,13 +25096,18 @@ pub(crate) const SCORES_TENTH: [Option<FirstScore>; 8] = [
         // 12,917, guys 6,245 -> 12,993, every line's first past 9,361; the
         // first parting 6244 (units) -> 9361 (units), and ours' walk no
         // longer holds `game_over` (19628 -> none).
+        // Item 5004: `Unit::work`'s uid test clears a strafe whose target's
+        // number was handed on — six of who=1's TI-293 planes flying home on
+        // who=2's dead 2015 (uid 188), `order.target` `ox`/`whom` (2015, 2)
+        // -> (-1, -1) on 9361, theirs' (run1971): units 12,917 -> 12,992;
+        // the first parting 9361 (units) -> 12992 (units, groups).
         moved: Some(Score {
             states: 24001,
             agreed: [
-                12917, 13022, 24001, 13828, 14693, 12992, 12993, 13002, 13072, 20984, 15941, 12993,
+                12992, 13022, 24001, 13828, 14693, 12992, 12993, 13002, 13072, 20984, 15941, 12993,
             ],
             first: &[
-                ("units", (9361, Some(3962346456), 2064303672)),
+                ("units", (12992, Some(398142080), 394519241)),
                 ("builds", (13003, Some(1059978026), 927136554)),
                 ("ammo", (13018, Some(3062183173), 38024524)),
                 ("deaths", (13443, Some(3169324665), 1)),

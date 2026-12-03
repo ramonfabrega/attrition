@@ -170,10 +170,38 @@ impl Sim {
         // falls through. Row 88's Trebuchet `1/61` on 2984: its attack-ground
         // ends, the Attack under it names `2/63` at uid 93, and the barge now
         // numbered 63 is another; theirs prints `(−1, −1, 93)` on 2985 where
-        // ours retargeted `2/64`. SEAM: the strafe order's arm (type `0x10`,
-        // vslot `+0x88`) and the trade route's (`0xf`) after it are not built here;
-        // the build and gather orders' reuse test sits at the head of this
-        // function.
+        // ours retargeted `2/64`. SEAM: the trade route's arm (`0xf`, at
+        // `LAB_0060d8d8`) is not built here; the build and gather orders'
+        // reuse test sits at the head of this function.
+        //
+        // **The strafe's arm comes first** (`:323`–`:332`, item 5004,
+        // `docs/RECGAME.md` §19.6): on the same mismatch an action of type
+        // `0x10` has its strafe order's (vslot `+0x88`) `ox` and `whom`
+        // written −1, its `uid` kept, and its returning word (`+0x3c`) set to 1, and
+        // `work` **carries on** (`goto LAB_0060d8d8`) — it is not the
+        // current-order test, and nothing returns. Row 96's six planes of
+        // TI 293 fly home on who=2's dead number 2015 (uid 188); the number
+        // goes to a newcomer on 9360 and theirs prints `(−1, −1, 188)` on
+        // 9361 (run1971).
+        if let Some(a) = action
+            && let Body::Strafe(sf) = self.units[u].orders[a].body
+            && let Some(t) = sf.target
+        {
+            let (ox, whom) = match t {
+                Obj::Unit(v) => (self.units[v].index, self.units[v].owner),
+                Obj::Building(b) => (self.buildings[b].index, self.buildings[b].owner),
+            };
+            let uid = self.object_uid(t);
+            if ox >= 0
+                && let Some(h) = self.object_holding(whom, ox)
+                && self.object_uid(h) != uid
+                && let Body::Strafe(s) = &mut self.units[u].orders[a].body
+            {
+                s.target = None;
+                s.cleared_uid = Some(uid);
+                s.returning = true;
+            }
+        }
         if let (Some(a), Some((_, _, uid)), Some(t)) = (action, held, holder)
             && self.object_uid(t) != uid
             && a == 0

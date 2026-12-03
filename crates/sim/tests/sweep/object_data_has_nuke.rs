@@ -79,6 +79,7 @@ impl Lay {
                 sharp_turn: 0,
                 returning: true,
                 at: None,
+                cleared_uid: None,
             }),
         };
         let mut lay = |own: u8, alive: bool, nuke: bool, home: Option<i32>, inside: Option<i32>| {

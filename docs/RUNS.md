@@ -44241,6 +44241,32 @@ waited on with `waitrun.sh` in the background. `df -g ~` read 40 GB free before 
 
 **What it holds**: `docs/RECGAME.md` §19.6's value diff on 5344. Built, `print_ranges … 5343 5600` reads 0 ranges.
 
+## run1971 — parity held out, tenth battery, row 96's file to 9,611 with units' ranges (2026-12-02, item 5004, `att-5004`)
+
+`docs/RECGAME.md` §19.6. **What the disk could not answer**: run1954 holds sums only, and the solve on 9361
+(`gates/solve-row96-units9361.txt`) fits no one- or two-byte change across 371 records, so it names no field. The
+take is run1970's line with `--end-frame 9611` (250 past the word) and `--tracer-def RNG_MASK=0x01` (units alone):
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1971
+--recording ~/ron-golden/recordings/item4951-row096-24000.rcx --end-frame 9611 --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0x01 --timeout 3600
+--stall-seconds 120`, waited on with `waitrun.sh` in the background.
+- **The disk**: the first launch was refused before it took a lane: 36 GB free against the 42 the
+  mask-blind estimate asks for (12 GB raw by 9,611 over a floor of 30). `disk.py --lanes`/`--sha` found nothing to
+  reap and `--gc` freed nothing. Freed by hand: `$TMPDIR`'s `attrition-gate-*`/`attrition-client-*` directories
+  older than six hours (about 4 GB), and the integration tree's `target/debug/incremental` (3.6 GB, with no debug build
+  running there). The units-only record came to 2.4 GB raw, a fifth of the estimate.
+- **The run**: pool lane 1, launched 19:52:57 −05:00, exited 20:14:26: **1,289 s**, exit 0, `success`, no page
+  fault, no relaunch, `last_frame` 9611, seed 12345, map 14. The recording is run1954's (`a817187a…`).
+- **The record**: `~/ron-golden/run1971/map-14/rontrace.ranges`, 2,396,033,832 bytes, SHA-256
+  `44470ff37a30a661b0d74f6f2a1f06edfff655114dee919333c6af0cfc935774` (0.41 GiB on disk once filed);
+  `rontrace.log`, 444,871,424 bytes, SHA-256 `de7ab5b489290eb70a0f3c30c1c14dcbc6ef8cee54330df05db9759d153052b4`.
+- **Printed** (`print_ranges … run1971/map-14 9359 9362`): 9359 and 9360 whole. On 9361 six ranges part, one on each
+  of who=1's TI-293 planes in records 3, 4, 88, 103, 136 and 169: `order.target` `ox` 2015 against −1, `whom` 2
+  against −1. They part again on 9362.
+- Filed with `filerun.py run1971 heldout10-row096-ranges-9611`.
+
+**What it holds**: `docs/RECGAME.md` §19.6's value diff on 9361. Built, `print_ranges … 9355 9611` reads 0 ranges.
+
 ## run1970 — parity held out, tenth battery, row 96's file to 6,494 with units' and guys' ranges (2026-12-02, item 5003, `att-5003`)
 
 `docs/RECGAME.md` §19.6. **What the disk could not answer**: run1954 holds sums only, and the solve on 6244
