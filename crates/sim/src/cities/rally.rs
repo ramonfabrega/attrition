@@ -446,9 +446,35 @@ impl Sim {
             .is_some_and(|p| p.action != 3 && (p.pos.x < 0 || p.pos.y < 0))
     }
 
-    /// `ObjectsData::find_building(x, y, SEARCH_FRIENDLY, who, radius, …,
-    /// FILTER_TYPE, ident)` as `action_gather_point` asks it: the nearest
-    /// live building of `who` or an ally of that lineage within `radius`.
+    /// **`ObjectsData::find_building@0065d260(x, y, SEARCH_FRIENDLY, who,
+    /// radius, 0, FILTER_TYPE, ident, 0)`** as `action_gather_point` asks
+    /// it (item 5014, `docs/PRODUCTION.md` "The gather point"). With
+    /// `radius` 0x600 the ring is `(radius + 0x2ff) / 0x300` = 2, at most 9,
+    /// so the call takes its **circle** arm (`65d3a0`..`65d4e1`):
+    ///
+    /// - the cells are `circle_x`/`circle_y[..circle_radius[ring]]` round
+    ///   the point's cell (`div_3_table[v >> 8]`), each cell's whole chain
+    ///   from its head (`WData +0x8`/`+0xa`, then the object's `+0x2c`/`+0x2e`);
+    /// - an object passes when its owner is below 8 and `Search::
+    ///   valid_search@0067daa0`'s case 1 (`SEARCH_FRIENDLY`): **the owner is
+    ///   `who`**, no ally; it is in use (vslot `+0xc`, `SubObjectData::
+    ///   is_active`) and finished (vslot `+0x4c`, `WallData::is_active`);
+    ///   and its type answers `ident` (`Search::valid_filter`'s
+    ///   `FILTER_TYPE`, which no unit answers for a building ident);
+    /// - **the distance is in tiles**: `vector_dist(|tx − tx0|, |ty − ty0|)`
+    ///   over `div_3_table[v >> 6]` of the object's and the point's
+    ///   coordinates (`65d46b`..`65d4b5`), kept at `<= find_dist`, so the
+    ///   later of two at one distance wins, and `<= radius`, which in tiles
+    ///   the ring always meets.
+    ///
+    /// The reach is therefore the ring's cells, not `radius` world units:
+    /// run1974's capital rally on 15602 (§20.1 of `docs/RECGAME.md`) lands
+    /// 1,416 and 936 units from `0/2011`, the Woodcutter the original
+    /// snaps it to, 1,725 by a world-unit `vector_dist`.
+    ///
+    /// SEAM: a ring past 9 (a radius over 0x1b00, or a negative one) takes
+    /// the original's list arm, every leader's objects in order, which no
+    /// caller here asks for; it answers `None`.
     pub(crate) fn nearest_friendly_building(
         &self,
         who: Player,
@@ -456,22 +482,38 @@ impl Sim {
         ident: Ident,
         radius: i32,
     ) -> Option<usize> {
-        (0..self.buildings.len())
-            .filter(|&b| {
+        let ring = (radius + 0x2ff) / 0x300;
+        if radius < 0 || ring > 9 {
+            return None;
+        }
+        let circle = crate::ai::ai_place::circle();
+        let c0 = at.cell();
+        let t0 = at.tile();
+        let mut best: Option<(i32, usize)> = None;
+        for i in 0..circle.radius[ring as usize] {
+            let c = crate::world::Cell::new(c0.x + circle.x[i], c0.y + circle.y[i]);
+            for o in self.object_chain(c) {
+                let crate::combat::Obj::Building(b) = o else {
+                    continue;
+                };
                 let bd = &self.buildings[b];
-                bd.alive
-                    && (bd.owner == who || self.is_ally(who, bd.owner))
-                    && bd
+                if bd.owner != who
+                    || !bd.alive
+                    || !bd.active
+                    || !bd
                         .ty
                         .is_some_and(|t| build::is(&self.tables.build_types, t, ident))
-            })
-            .map(|b| {
-                let p = self.buildings[b].pos;
-                (crate::world::vector_dist(p.x - at.x, p.y - at.y), b)
-            })
-            .filter(|&(d, _)| d <= radius)
-            .min()
-            .map(|(_, b)| b)
+                {
+                    continue;
+                }
+                let t = bd.pos.tile();
+                let d = crate::world::vector_dist(t.x - t0.x, t.y - t0.y);
+                if best.is_none_or(|(f, _)| d <= f) && d <= radius {
+                    best = Some((d, b));
+                }
+            }
+        }
+        best.map(|(_, b)| b)
     }
 
     /// `ObjectsData::find_any_building_at(tx, ty, …, FILTER_SEEN, who)` as
