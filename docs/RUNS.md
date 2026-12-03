@@ -44588,3 +44588,25 @@ on with `waitrun.sh`.
 
 **What it holds**: `docs/RECGAME.md` §20.4's value diff on 4309, and
 `diff::held_out::tests::row_41_s_merchant_unpacks_on_its_heading`. Built, `print_ranges … 4300 4559` reads 0 ranges.
+
+## run1989 — parity held out, eleventh battery, row 41's file to 7,160 with units' and guys' ranges (2026-12-03, item 5023, `att-5023`)
+
+`docs/RECGAME.md` §20.4, "The next word". **What the disk could not answer**: run1976 holds sums only, and
+run1988's ranges stop at 4,559. The solve on 6910 (`adler_solve.py … units 6910`) fits one byte at two places,
+both the forced delta 74 at the two offsets the sum's `b` term allows, and no pair that names a record, with 499
+records changed against the state before. The take:
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run1989
+--recording ~/ron-golden/recordings/item4998-row041-24000.rcx --end-frame 7160 --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0x41 --timeout 3600
+--stall-seconds 120` (units and guys, 250 past the word), waited on with `waitrun.sh` in the background.
+- **The disk**: 119 GB free before, 103 after filing.
+- **The run**: pool lane 2, launched 12:38:49 −05:00, exited 12:47:27 (519 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 7160, seed 12345, map 18. The recording is run1976's (`4d4f83a1…`).
+- **The record**: `~/ron-golden/run1989/map-18/rontrace.ranges`, 2,671,022,612 bytes, SHA-256
+  `e6986e5a7b2bf363488c32db78a570d467c7f69ca6447b7a313631ffde1f5708` (0.37 GiB on disk after filing);
+  `rontrace.log`, 347,080,256 bytes, SHA-256 `570dbbd0053ffac95cdf2ebae885b24556a5c2b946f27bdd79ed6f282b4bec6d`.
+- **Printed** (`print_ranges … run1989/map-18 6908 6912`): 6908 and 6909 whole; on 6910 three ranges: who=1's Bark
+  `1/36`'s `order.target` (ours `2/92`, uid 281; theirs `2/162`, uid 285), and `targeted` on each Merchant Fleet.
+- Filed with `filerun.py run1989 heldout11-row041-ranges-7160` (linked).
+
+**What it holds**: `docs/RECGAME.md` §20.4's value diff on 6910. Nothing is built on it yet.
