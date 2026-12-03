@@ -27272,7 +27272,23 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5016: the Forbidden City's city pays `FORBIDDEN_CITY_BASE_GATHER`
+        // in place of `CITY_GATHER` and takes `FORBIDDEN_CITY_GATHER`
+        // (`calc_city_resources@006d5530`); who 0's food and timber `income`
+        // on 15729 read 1280 in ours and 1920 now, theirs' sum 113178789 on
+        // both sides. Leaders 15,729 -> 18,685, first beside builds and world.
+        moved: Some(Score {
+            states: 24001,
+            agreed: [
+                24001, 18685, 24001, 24001, 24001, 24001, 24001, 18685, 24001, 24001, 24001, 18685,
+            ],
+            first: &[
+                ("builds", (18685, Some(3726468175), 3616564305)),
+                ("leaders", (18685, Some(2815226664), 3359830957)),
+                ("world", (18685, Some(756986355), 1404547591)),
+            ],
+            over: None,
+        }),
     }),
     // run1980
     // row 121, as found 2026-12-03: 12 lines whole; 24,001 of 24,001 states.

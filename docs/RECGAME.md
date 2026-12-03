@@ -4171,6 +4171,58 @@ test red.
 `Search::valid_filter`'s `FILTER_TYPE` arm is taken as the type's `is`, which no unit answers for a building
 ident.
 
+### 20.2 Row 61 on 3938: `1/63`'s guy, read from the sums alone (item 5015)
+
+**The unit, named first** (`RON_DEBUG_UNIT='1/63@3930-3938'` through the solve's walk): `1/63` is a
+Crossbowman, `TY` 122, `TI` 172, land, army 1, idle at (14592, 30146) with no orders and no path, stance Raid, one
+guy. Ours holds it unchanged from 3930 to 3938.
+
+**What the sums say** (`adler_solve.py … run1977 units,guys 3938`). The joint solve places the parting inside
+`1/63`'s guy run, with the same bytes and lengths on both lines. On 3938 each line fits one byte: units range
+6957 and guys range 1849, both record 63's `guy[34]` (`+0x2a`, the third byte of `turret_angles[2]`), 0 → 236.
+Theirs would read `0x00EC0000` there, ours 0.
+
+**That reading is killed.** Nothing in the original changes `turret_angles` alone:
+- `Guy::set_all_pivots@005d8bc0` writes `des_turret_angles`.
+- `Guy::process@005e0230` turns an angle toward its `des` and snaps it there within 15°.
+- A guy's data copy writes both arrays together.
+
+The fit leaves `des` at ours' 0, and the guys line keeps parting with a different Δa each frame: 3939 −272, 3940
+−268, 3945 +260, with no one-byte fit on any of them. The only two-byte fits inside record 63 on 3938 split the
+`type` word or the `variation` word. So theirs changes several bytes of `1/63`'s guy over several frames, a clock or
+a turn by its drift, and the sums cannot name the field.
+
+**What is not established.** The field, its writer and which side acted. The next act is run1984, held for it
+and not taken: run1977's file to 4188 with `RNG_MASK=0x01` (the units line carries each guy run). The disk stood at
+22 to 31 GB against the 32 the take asks, for an hour.
+
+### 20.3 Row 101 from 15729: the Forbidden City's city (item 5016)
+
+**The parting, read off ours by name.** The solve on state 15729 (`adler_solve.py`, which now names a repeated
+field by its ordinal, `encrypt#k`) printed leaders 0, 1 and 2 changed against the state before; the leftovers move
+every frame, and the solve on 15728, which agrees, prints the same shape. What is new on 15729 is leader 0 alone:
+`flags[3]` 2 → 0 (`0x2000000`, the ledger's dirty bit), `gather_stamp` (`who..ally_mask[1956]`, +0x7ac) 15568 →
+15728, and food and timber `resources` and `income` (`encrypt#4`, `#6`, `#13`, `#15`) 1120 → 1280. Both sides hold
+the dirty bit on 15728, which agrees, and `(0 + 15728) % 8 == 0`: both recompute, and the rates differ.
+
+**What changed the rate.** A probe on `economy::process` (reverted whole) diffed ours' holdings between the dirty
+recomputes of 15568 and 15728: one city more, a centre and no site (`buildings` 1), and `wonders` 16 → 48 (bit 5,
+`0x213`). `RON_DEBUG_BUILDS` named it: who 0's Forbidden City `0/2018`, `jc` 499,823 of 500,000 on 15720, finished on
+15721 with city 5 of its own. **The direction: ours computed a city's ten** (`CITY_GATHER`, + 160 sixteenths on food
+and timber); `LeaderData::calc_city_resources@006d5530` pays a city whose centre `is(0x213, 0)`
+`FORBIDDEN_CITY_BASE_GATHER` (`50 resources`) in each non-zero `CITY_GATHER` slot (`:205`–`220`), and lays
+`FORBIDDEN_CITY_GATHER` (`25% bonus`) on the trade and the building walk before the CEO's (`:159`–`165`). Ours built
+neither (`docs/ECONOMY.md`, "`CITY_GATHER[t] * 16`").
+
+| record | field | ours before | ours now, and theirs' sum |
+|---|---|---|---|
+| leaders 0 (who 0), state 15729 | `resources[0]`, `income[0]`, `resources[1]`, `income[1]` | 1280 each | 1920 each; the line's sum 113,178,789 on both sides |
+
+**Built** (`economy::city_rates`, `City::forbidden`, `Tuning::forbidden_city_gather` and
+`forbidden_city_base_gather`): `a_forbidden_city_s_city_takes_a_quarter_and_fifty_for_ten`. **Row 101 moves**:
+leaders 15,729 → 18,685 agree, and its first parting is 18685, builds, leaders and world together; still nine lines
+whole, and the eleventh 3 of 8. The percentage arm is one reading: the city it reached has no gatherer and no trade.
+
 ### 20.4 Row 41: an unpacking Merchant stands on its heading (item 5017)
 
 **The parting** (run1988, units and guys ranges to 4,559; `print_ranges … 4307 4310`): 4308 whole; on 4309 five
@@ -4207,6 +4259,39 @@ No other battery's row moved. `print_ranges … 4300 4559` on the build reads 0 
 **What is not established.** Only a rare collector that is still turning when its unpack starts tells the two seats
 apart. A fishing boat (`is(FISHERMEN)`) takes the same arm, and no capture shows one doing that. Row 41's next word,
 units on 6910, is not read here.
+
+### 20.5 Row 81: the city alarm's building group takes a closing army's slot (item 5018, first act)
+
+**The parting is a window, not a drift.** Run1978's groups line parts on state 3826 and agrees again from
+3867 to 5572: 41 states. Every other line agrees through them. So both sides do the same reorganisation on
+3825, and they differ only in a record that the next push overwrites.
+
+**Ours on 3825** (its backtrace; the journal has the steps): a hit on who 2's city building runs
+`city_struck_alarm`, which pushes `[2/2033]` into slot 131, army 2/0's (`get_num` 0 there). Then
+`armies_emergency(2)` closes army 2/0, and ours' emitter prints the closed army's record on 131.
+
+**The value diff, from theirs' sum.** Ours' 3826 line with slot 131's ranges replaced by the building group's
+image fits theirs' Adler exactly (`groups` 3828750593), with `stamp` 3825. Seven other candidates don't fit
+(`stamp` 3824, 3826, 3866, and each with `order_num` 0). The image is the one ours itself prints on 3867 for
+the next push into the slot, with the stamp changed:
+
+| state | record | field | ours | theirs (the fit) |
+|---|---|---|---|---|
+| 3826 | 131 | `num`, `army`, `stamp`, `buildings` | 0, −1, 1658, 0 | 1, −1, 3825, 1 |
+| 3826 | 131 | `ox`, `oy`, `o_dist`, `o_angle` | 2665, 38207, 0, `0x84c20000` | 0, 0, 0, 0 |
+| 3826 | 131 | `order_num`, `think_frame`, `form_num`, `who` | 2, 3807, 19, 2 | 2, 3807, 19, 2 |
+| 3826 | 131 | `list` | none | `[2033]`, offsets and `angles` 0 |
+
+So in the original slot 131 is one record. `push_group`'s `copy_group` overwrites the army's group there,
+keeping `order_num`, `think_frame` and `form_num`. `Army::close` then writes `army` −1 on the record its
+`list[0]` names, which is now the building group. Ours keeps the army's `GroupState` apart and seats it as an
+orphan on the same slot (`close_army` → `seat_orphan`), and the emitter (`group_slot_image`) prefers it.
+
+**What is not established.** The rule is not built: which side yields when a push takes a slot that a live
+army still names (the army's record, the orphan seat, or the emitter's choice). Whether `Army::close`'s halt
+writes anything on the building group (the fit says no field it could write differs). Why `get_num` reads 0 on
+army 2/0's slot while 48 and 50 stand. Groups part again on 5573 and from 5584. The units, world and other
+lines part from 5524, and ours holds `game_over` from 22648. None of these is read here.
 
 ## 21. The launch table whole: every release key of the install (item 5007)
 

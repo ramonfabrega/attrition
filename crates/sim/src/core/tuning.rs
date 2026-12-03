@@ -294,6 +294,15 @@ pub struct Tuning {
     pub basic_gather: [i32; 6],
     /// What a city is worth per period before anybody works in it.
     pub city_gather: [i32; 6],
+    /// `FORBIDDEN_CITY_GATHER`, written `25% bonus`: the percentage
+    /// `LeaderData::calc_city_resources@006d5530` lays on all six goods of a
+    /// city whose centre is the Forbidden City (`0x213`), after the trade and
+    /// the building walk and before the CEO's (item 5016).
+    pub forbidden_city_gather: i32,
+    /// `FORBIDDEN_CITY_BASE_GATHER`, written `50 resources`: what such a city
+    /// pays in place of `CITY_GATHER[t]`, for each `t` whose `CITY_GATHER` is
+    /// not zero, and only while it is not zero itself (item 5016).
+    pub forbidden_city_base_gather: i32,
     /// Wealth a Roman city adds per period, flat
     /// (`LeaderData::calc_city_resources@006d5530`, `has_tribe_bonus(6)`).
     pub roman_city_gather: i32,
@@ -1608,6 +1617,8 @@ impl Tuning {
         persians_bonus_food: 50,
         basic_gather: [0, 0, 0, 0, 0, 0],
         city_gather: [10, 10, 0, 0, 0, 0],
+        forbidden_city_gather: 25,
+        forbidden_city_base_gather: 50,
         roman_city_gather: 10,
         german_city_gather: 5,
         peasant_rate: 2560,
@@ -2417,6 +2428,14 @@ impl Tuning {
             ("PERSIANS_BONUS_FOOD", Slot::Value(T.persians_bonus_food)),
             ("BASIC_GATHER", Slot::Entries(&T.basic_gather)),
             ("CITY_GATHER", Slot::Entries(&T.city_gather)),
+            (
+                "FORBIDDEN_CITY_GATHER",
+                Slot::Value(T.forbidden_city_gather),
+            ),
+            (
+                "FORBIDDEN_CITY_BASE_GATHER",
+                Slot::Value(T.forbidden_city_base_gather),
+            ),
             ("ROMAN_CITY_GATHER", Slot::Value(T.roman_city_gather)),
             ("GERMAN_CITY_GATHER", Slot::Value(T.german_city_gather)),
             ("FISHERMEN_BONUS", Slot::Entries(&T.fishermen_bonus)),

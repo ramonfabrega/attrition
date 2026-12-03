@@ -891,6 +891,20 @@ earlier draft of this document said.
   gatherers and nothing else: not the flat city gather, not the Roman or German
   per-city bonuses, not taxes, not literacy.
 
+**Built, item 5016, and diff-backed** (`economy::city_rates`, `City::forbidden`;
+`a_forbidden_city_s_city_takes_a_quarter_and_fifty_for_ten`). Both arms read
+the city's centre (`CityData +0x8`) and its own type: the percentage when that
+type's index is `0x213` (`calc_city_resources@006d5530:159`), the base gather
+when it answers `is(0x213, 0)` (`:211`) — on shipped data nothing has the
+Forbidden City in its `FROM` chain, so the two are one predicate. The
+percentage reaches the city's `trade_val` too, which is added before the walk
+(`:50`), and runs before the CEO's. run1979 (the eleventh's row 101) is the
+diff: who 0's Forbidden City (`0/2018`) finished on 15721 and took a city of
+its own, and the dirty recompute on 15728 read food and timber `resources` and
+`income` 1120 → 1280 in ours, ten for a city; with fifty, the leaders line on
+state 15729 is theirs' sum, 113,178,789, on both sides. The percentage is one
+reading: that city has no gatherer and no trade.
+
 Between those two sits one more multiplier of the same shape: a CEO hero
 (`TypeIndex 0x165`) standing in the city scales all six by
 `THECEO_PRODUCTION_BONUS`, with the same reach as the Forbidden City's — the
@@ -1868,7 +1882,7 @@ infinite-resources short-circuit; `base_rate`, which has no representation
 at all and is blind (`ScenarioFuncSet::set_base_rate@009fbb80`); the
 territory tax's three modifiers; the slot bound on the rate path; the flat
 branch's per-gatherer rate, a constant where this document has a footprint
-survey; the Forbidden City and the CEO hero; six nation terms inside the
+survey; ~~the Forbidden City and~~ the CEO hero (the Forbidden City built, item 5016, above); six nation terms inside the
 city and branch arithmetic; five of the thirteen assembly steps; four terms
 of the commerce cap; the Porcelain Tower's market-tax modifier and its
 `rare_owned` pass; a rare-mask change recomputing nothing but unit stats;
