@@ -28952,7 +28952,16 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
             first: &[("groups", (7156, Some(2744330176), 545403547))],
             over: None,
         },
-        moved: None,
+        // Moved by the integration branch's rules at item 5019's merge
+        // (2b2ca1cb9; items 5020 and 5024 to 5027 landed since its base, the
+        // one that moves it not bisected): groups 8,805 -> 8,812, the first
+        // parting on 7156 gone; the game is whole to the original's end.
+        moved: Some(Score {
+            states: 8812,
+            agreed: [8812; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1997
     // row 71, as found 2026-12-03: the original ended the game itself on 5422, 12 states after
@@ -29055,8 +29064,10 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
 ];
 
 /// The twelfth battery's line: games whole of the eight, and games taken.
+/// Item 5019's merge: row 51 is whole under the base's rules, (5, 8) ->
+/// (6, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (5, 8);
+pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (6, 8);
 
 /// The twelfth battery (item 5019; DECISIONS 172 §2): the eleventh's
 /// seats, team, length and building human on rows 11, 31, …, 151.

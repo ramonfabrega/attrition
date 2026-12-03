@@ -4928,3 +4928,7 @@ the eleventh's eight; only row 11 plays the length. Each was pinned with its `la
 early row agrees on every state the original dumped; **whether our walk ends the game on the same frame is not
 compared**: on the five whole rows ours holds no `game_over` inside the window (`over` None), and the state after the
 original's last is not dumped. Why the original closes each game is not read (parked 5019a).
+
+**At the item's merge** (`2b2ca1cb9`, the integration branch with items 5020 and 5024 to 5027) **row 51 is whole**:
+groups 8,805 → 8,812 of 8,812, the parting on 7156 gone (`SCORES_TWELFTH[2].moved`; which landing moves it is not
+bisected). The twelfth reads **6 of 8** (`HELD_OUT_TWELFTH_LINE` (6, 8)); rows 91 and 131 stand as found.
