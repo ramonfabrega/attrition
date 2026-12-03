@@ -4131,6 +4131,33 @@ eight are pinned and minted (170 §4).
 (21, 121, 141); none of the four later-age starts is whole. Row 61's original ends the game on 5176; row 81's
 ours holds `game_over` from 22648 while theirs plays on.
 
+### 20.3 Row 101 from 15729: the Forbidden City's city (item 5016)
+
+**The parting, read off ours by name.** The solve on state 15729 (`adler_solve.py`, which now names a repeated
+field by its ordinal, `encrypt#k`) printed leaders 0, 1 and 2 changed against the state before; the leftovers move
+every frame, and the solve on 15728, which agrees, prints the same shape. What is new on 15729 is leader 0 alone:
+`flags[3]` 2 → 0 (`0x2000000`, the ledger's dirty bit), `gather_stamp` (`who..ally_mask[1956]`, +0x7ac) 15568 →
+15728, and food and timber `resources` and `income` (`encrypt#4`, `#6`, `#13`, `#15`) 1120 → 1280. Both sides hold
+the dirty bit on 15728, which agrees, and `(0 + 15728) % 8 == 0`: both recompute, and the rates differ.
+
+**What changed the rate.** A probe on `economy::process` (reverted whole) diffed ours' holdings between the dirty
+recomputes of 15568 and 15728: one city more, a centre and no site (`buildings` 1), and `wonders` 16 → 48 (bit 5,
+`0x213`). `RON_DEBUG_BUILDS` named it: who 0's Forbidden City `0/2018`, `jc` 499,823 of 500,000 on 15720, finished on
+15721 with city 5 of its own. **The direction: ours computed a city's ten** (`CITY_GATHER`, + 160 sixteenths on food
+and timber); `LeaderData::calc_city_resources@006d5530` pays a city whose centre `is(0x213, 0)`
+`FORBIDDEN_CITY_BASE_GATHER` (`50 resources`) in each non-zero `CITY_GATHER` slot (`:205`–`220`), and lays
+`FORBIDDEN_CITY_GATHER` (`25% bonus`) on the trade and the building walk before the CEO's (`:159`–`165`). Ours built
+neither (`docs/ECONOMY.md`, "`CITY_GATHER[t] * 16`").
+
+| record | field | ours before | ours now, and theirs' sum |
+|---|---|---|---|
+| leaders 0 (who 0), state 15729 | `resources[0]`, `income[0]`, `resources[1]`, `income[1]` | 1280 each | 1920 each; the line's sum 113,178,789 on both sides |
+
+**Built** (`economy::city_rates`, `City::forbidden`, `Tuning::forbidden_city_gather` and
+`forbidden_city_base_gather`): `a_forbidden_city_s_city_takes_a_quarter_and_fifty_for_ten`. **Row 101 moves**:
+leaders 15,729 → 18,685 agree, and its first parting is 18685, builds, leaders and world together; still nine lines
+whole, and the eleventh 3 of 8. The percentage arm is one reading: the city it reached has no gatherer and no trade.
+
 ## 21. The launch table whole: every release key of the install (item 5007)
 
 **No game.** The bays' lister (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`) read 699
