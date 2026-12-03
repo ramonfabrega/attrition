@@ -27277,16 +27277,15 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // (`calc_city_resources@006d5530`); who 0's food and timber `income`
         // on 15729 read 1280 in ours and 1920 now, theirs' sum 113178789 on
         // both sides. Leaders 15,729 -> 18,685, first beside builds and world.
+        // Item 5021: who 0's Red Fort `0/2019` (TypeIndex 0x216) finishes on
+        // 18685 and takes `FORTIFICATION`'s line (`Build::activate@00623e20`
+        // :1890-1931) before its sight (:2025), so its `mylos` reads the
+        // fort level the grant raised: ours 20, theirs 22. Builds, leaders and
+        // world 18,685 -> 24,001: the row is whole.
         moved: Some(Score {
             states: 24001,
-            agreed: [
-                24001, 18685, 24001, 24001, 24001, 24001, 24001, 18685, 24001, 24001, 24001, 18685,
-            ],
-            first: &[
-                ("builds", (18685, Some(3726468175), 3616564305)),
-                ("leaders", (18685, Some(2815226664), 3359830957)),
-                ("world", (18685, Some(756986355), 1404547591)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -27319,9 +27318,10 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
 /// The eleventh battery's line: games whole of the eight, and games taken.
 /// Item 5014: a City's rally snaps to its Woodcutter across
 /// `find_building`'s ring of cells, so row 1 is whole to 24,000: (3, 8) ->
-/// (4, 8).
+/// (4, 8). Item 5021: a finished Red Fort takes its free techs before its
+/// sight, so row 101 is whole to 24,000: (4, 8) -> (5, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (4, 8);
+pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (5, 8);
 
 /// The eleventh battery (item 4998; DECISIONS 171 §5): the tenth's seats,
 /// team and length on rows 1, 21, …, 141, its human placing a building,
