@@ -677,22 +677,6 @@ pub(in crate::diff) mod tests {
             let da = ((*theirs & 0xffff) as i64 - (ours & 0xffff) as i64).rem_euclid(m);
             let db = ((*theirs >> 16) as i64 - (ours >> 16) as i64).rem_euclid(m);
             let n: i64 = now.ranges.iter().map(|r| r.bytes.len() as i64).sum();
-            let mut last: Option<(i64, i64, i64, i64)> = None;
-            for r in &now.ranges {
-                if r.field == "who..y_internal" {
-                    let f = crate::checksum::fields::build_range_fields(r.field, &r.bytes);
-                    let g = |k: &str| f.iter().find(|(n, _)| n == k).map_or(0, |(_, v)| *v);
-                    last = Some((g("who"), g("o"), g("x"), g("y")));
-                }
-                if r.field == "type" {
-                    if let Some((who, o, x, y)) = last.take() {
-                        let t = i32::from_le_bytes(r.bytes[..4].try_into().unwrap());
-                        if (x - 41016).abs() < 3000 && (y - 43416).abs() < 3000 {
-                            eprintln!("SOLVE PROBE near {who}/{o} at ({x}, {y}) type {t:#x}");
-                        }
-                    }
-                }
-            }
             let mut pos = 0i64;
             for r in &now.ranges {
                 if r.record == 2000 && r.field == "gather[k]" {
@@ -700,8 +684,8 @@ pub(in crate::diff) mod tests {
                     let y = i32::from_le_bytes(r.bytes[4..8].try_into().unwrap());
                     eprintln!("SOLVE PROBE gather[k] at {pos} of {n}: x {x} y {y} action {} da {da} db {db}", r.bytes[8]);
                     for act in 0..=3u8 {
-                        for dx in 0i32..=0 {
-                            for dy in 0i32..=0 {
+                        for dx in -20000i32..=20000 {
+                            for dy in -20000i32..=20000 {
                                 let mut b = r.bytes.clone();
                                 b[0..4].copy_from_slice(&(x + dx).to_le_bytes());
                                 b[4..8].copy_from_slice(&(y + dy).to_le_bytes());
