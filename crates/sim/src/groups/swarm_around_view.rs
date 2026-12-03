@@ -403,15 +403,15 @@ fn seeker_type<V: SwarmView>(v: &mut V, p: i32, m: i32, b: i32, who: i32) -> i32
 /// This crate's [`SwarmView`]: the group, the insert dance's copies and the
 /// world as the crate keeps it. A member is a unit index and the site a
 /// building index; the original's one object index is told apart by which
-/// method asks. Where the crate models less than the original:
+/// method asks. The scratch group is a group on the stack (item 5027,
+/// `docs/RECGAME.md` §20.5): the members the swarm does not take (not a
+/// citizen, carrying none, no Civilian to cast) are added to it and sent
+/// `MOVE_TO` the site at `QUEUE_NEW` ([`crate::Sim::group_action_move_to`]);
+/// row 81's person's Caravan, grouped under a build on 6006, walks on 6007.
+/// Where the crate models less than the original:
 ///
 /// - SEAM: the scenario's ignore-orders sweep and the group's refresh are
 ///   not modelled (no list, no slot).
-/// - SEAM: the scratch group is not modelled. The members the swarm does not
-///   take (not a citizen, carrying none, no Civilian to cast) are gathered
-///   by the original and sent `MOVE_TO` the site at `QUEUE_NEW`; here they
-///   are left alone, as the member arm always has (the orders this
-///   crate issues swarm builders only).
 /// - The busy test is the crate's own (item 3988): a pack or unpack at the
 ///   head, its entering/exiting half a SEAM where it is defined.
 /// - SEAM: the idle-citizens filter (the site's type's slot `+0x90` is not carried, so
@@ -428,14 +428,19 @@ pub struct SimSwarm<'a> {
     pub sim: &'a mut crate::Sim,
     pub g: &'a crate::groups::group::Group,
     insert: Option<crate::groups::group::Insert>,
+    /// `local_a58`: the members the swarm does not take, a group on the
+    /// stack (no seat), sent `MOVE_TO` the site at the walk's end.
+    scratch: crate::groups::group::Group,
 }
 
 impl<'a> SimSwarm<'a> {
     pub fn new(sim: &'a mut crate::Sim, g: &'a crate::groups::group::Group) -> Self {
+        let scratch = crate::groups::group::Group::stack(g.who);
         SimSwarm {
             sim,
             g,
             insert: None,
+            scratch,
         }
     }
 }
@@ -466,7 +471,9 @@ impl GarrisonHead for SimSwarm<'_> {
 }
 
 impl SwarmHead for SimSwarm<'_> {
-    fn scratch_clear(&mut self) {}
+    fn scratch_clear(&mut self) {
+        self.scratch = crate::groups::group::Group::stack(self.g.who);
+    }
     fn is_on_map(&mut self) -> bool {
         self.sim.group_is_on_map(self.g)
     }
@@ -479,11 +486,27 @@ impl SwarmHead for SimSwarm<'_> {
 }
 
 impl SwarmView for SimSwarm<'_> {
-    fn scratch_add(&mut self, _m: i32, _p: i32) {}
-    fn scratch_num(&mut self) -> i32 {
-        0
+    // `Group::add(&local_a58, m, p, 0, 0)` (`0071019f`, `00710207`).
+    fn scratch_add(&mut self, m: i32, _p: i32) {
+        self.sim.group_add(&mut self.scratch, m as usize);
     }
-    fn scratch_move_to(&mut self, _x: i32, _y: i32) {}
+    fn scratch_num(&mut self) -> i32 {
+        self.scratch.num()
+    }
+    // `0071063c`: `Group::action_move_to(&local_a58, x, y, QUEUE_NEW, 0, 0,
+    // MOVE_TO, 0, -1, -1, 0)`.
+    fn scratch_move_to(&mut self, x: i32, y: i32) {
+        let scratch = self.scratch.clone();
+        self.sim.group_action_move_to(
+            &scratch,
+            crate::Pos { x, y },
+            crate::orders::QueuePos::New,
+            false,
+            crate::movement::Angle(0),
+            crate::orders::MoveKind::MoveTo,
+            false,
+        );
+    }
     fn set_up_insert(&mut self) {
         self.insert = Some(self.sim.group_set_up_insert(self.g));
     }

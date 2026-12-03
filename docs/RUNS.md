@@ -44633,6 +44633,29 @@ records changed against the state before. The take:
 
 **What it holds**: `docs/RECGAME.md` §20.4's value diff on 6910. Nothing is built on it yet.
 
+## run2003 — parity held out, eleventh battery, row 81's file to 6,257 with units', groups' and guys' ranges (2026-12-03, item 5027, `att-5027`)
+
+`docs/RECGAME.md` §20.5, "From 6007". **What the disk could not answer**: run1978 holds sums only and run2002's ranges
+stop at 5774; the solve on 6007 (`units,guys`) fits no one byte, drop or revert, with 514 records changed against
+the state before. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh
+tools/explore/golden_capture.sh ~/ron-golden/run2003 --recording ~/ron-golden/recordings/item4998-row081-24000.rcx
+--end-frame 6257 --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def
+RON_RANGES --tracer-def RNG_MASK=0x61 --timeout 3600 --stall-seconds 120` (units, groups and guys, 250 past the
+word), waited on with `waitrun.sh` in the background.
+- **The disk**: 106 GB free before, 95 after filing.
+- **The run**: pool lane 1, launched 16:13:04 −05:00, exited 16:20:59 (475 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 6257, seed 12345, map 14. The recording is run1978's (`98f1f33a…`).
+- **The record**: `~/ron-golden/run2003/map-14/rontrace.ranges`, 2,697,332,988 bytes, SHA-256
+  `7baf555f46c37776884379b2233b797d23c77ff054a4a00a12d1bbba7c3b36e3` (3 pieces, 0.40 GiB on disk after filing);
+  `rontrace.log`, 478,022,016 bytes, SHA-256 `e871bf77988a16f9e934037c06b9c648f08b234a5409b085021a542331d1cfe0`.
+- **Printed** (`print_ranges … run2003/map-14 6005 6008`): 6005 and 6006 whole; on 6007 the person's Caravan `0/12`
+  (units record 12, type 59) takes a walk in theirs (`orders_x`/`orders_y` (44376, 40344), `form_mod` 50,
+  `tolerance` 384, `unit_masks` 10, a path of 4) and keeps its trade in ours; its guys turn; groups record 1, the
+  person's `[12]`, reads `facing` 1 in theirs and 0 in ours.
+- Filed with `filerun.py run2003 heldout11-row081-ranges-6257` (linked).
+
+**What it holds**: `docs/RECGAME.md` §20.5's value diff on 6007, and
+`cities_tests::a_build_group_s_non_builder_walks_to_the_site`. Built, `print_ranges … 6005 6257` reads 0 ranges.
 ## run2002 — parity held out, eleventh battery, row 81's file to 5,774 with units', guys' and world's ranges (2026-12-03, item 5025, `att-5025`)
 
 `docs/RECGAME.md` §20.5, "The world on 5524". **What the disk could not answer**: run1978 holds sums only, and the
