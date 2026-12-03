@@ -3334,6 +3334,47 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 41's Merchant unpacks on its heading** (item 5017,
+    /// `docs/RECGAME.md` §20.4): who=1's Merchant `1/88` (TI 61) takes
+    /// its unpack (`0x290`) on 4307 still turning to its heading 942342144.
+    /// `Unit::do_cast@005ebfe0`'s rare-collector re-seat is
+    /// `set_new_location(cell centre, 1, 1)`, whose `param_4` snaps guy 0
+    /// and the crew onto the heading before `set_angle(guy 0's angle)`:
+    /// the original (run1988) prints the heading 942342144 and the crew
+    /// figure at (22666, 7043) on 4309. Ours froze the half-turned
+    /// 1002159104 and laid the crew at (22673, 7059).
+    #[test]
+    fn row_41_s_merchant_unpacks_on_its_heading() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(&ELEVENTH, 2) else {
+            eprintln!("skipping: row 41's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 41's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 4309 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let u = built.sim.unit_by_o(1, 88).expect("1/88 stands on 4309");
+        let unit = &built.sim.units[u];
+        assert_eq!(unit.type_index, 61, "1/88 is the Merchant");
+        let crew: Vec<(i32, i32)> = unit
+            .guys
+            .iter()
+            .filter_map(|g| g.follow.map(|f| (f.body.pos.x, f.body.pos.y)))
+            .collect();
+        assert_eq!(
+            (unit.movement.heading.0, unit.movement.facing.0, crew),
+            (942_342_144, 942_342_144, vec![(22666, 7043)]),
+            "1/88's heading, facing and crew figure on 4309, theirs' (run1988)"
+        );
+    }
+
     /// Row 96's six planes on 9361 (item 5004, `docs/RECGAME.md` §19.6):
     /// who=1's `1/3` (TI 293) flies home on a strafe of who=2's dead
     /// building number 2015 (uid 188). On 9360 that number is handed to a
@@ -27087,7 +27128,28 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Moved by item 5017 (an unpacking rare collector is seated with `set_new_location(…, 1, 1)`,
+        // guy 0 and the crew snapped to the heading: who=1's Merchant `1/88` on 4309, run1988):
+        // units 4,309 -> 6,910, first 4309 -> 6910; guys 4,309 -> 6,911, first 4309 -> 6911.
+        moved: Some(Score {
+            states: 24001,
+            agreed: [
+                6910, 6955, 24001, 8911, 16344, 6931, 6911, 6938, 6961, 24001, 6986, 6915,
+            ],
+            first: &[
+                ("units", (6910, Some(1149335783), 860977457)),
+                ("builds", (6955, Some(3186971331), 1523011859)),
+                ("ammo", (6928, Some(84943489), 2960925551)),
+                ("deaths", (7035, Some(1454717878), 1690971414)),
+                ("groups", (6930, Some(324857462), 4021087912)),
+                ("guys", (6911, Some(2349546022), 1996438086)),
+                ("leaders", (6937, Some(446390846), 2692440642)),
+                ("cities", (6961, Some(561805881), 567769660)),
+                ("goods", (6986, Some(3850695386), 2178216644)),
+                ("world", (6915, Some(543801804), 1757529567)),
+            ],
+            over: None,
+        }),
     }),
     // run1977
     // row 61, as found 2026-12-03: the original ended the game itself on 5176; 10 lines whole;

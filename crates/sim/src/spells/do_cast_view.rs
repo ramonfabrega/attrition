@@ -348,7 +348,13 @@ impl DoCastClock for SimDoCast<'_> {
         let seat = crate::movement::collide::ucell_centre(crate::movement::collide::ucell(
             self.sim.units[self.u].pos,
         ));
-        self.sim.set_new_location(self.u, seat, true);
+        // `set_new_location(x, y, 1, 1)` (`5ecbbb`/`5ecbbd` push 1 and 1):
+        // with `param_4` set the guy half opens with `Guy::set_angle(guy 0,
+        // heading, 1)`, so guy 0 and its crew stand on the heading before
+        // `face_guy0` reads guy 0's angle. Row 41's Merchant `1/88` (TI 61)
+        // on 4309, still turning to its heading when the unpack began
+        // (item 5017, `docs/RECGAME.md` §20.4).
+        self.sim.set_new_location_turning(self.u, seat, true);
     }
     fn kill_current_order(&mut self) {
         self.sim.kill_current_order(self.u);
