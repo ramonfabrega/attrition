@@ -18500,8 +18500,9 @@ pub(crate) mod tests {
     /// 14) -> (6, 15) with row 21 (first age, whole), (6, 15) -> (6, 16) with
     /// row 41 (first age, ages 0..1, parted on 4309). Item 5013: (1, 11) ->
     /// (1, 12) with row 61 (age 3, ended by the original on 5176, parted on
-    /// 3938), (1, 12) -> (1, 13) with row 81 (age 4, parted on 3826).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(6, 16), (1, 13)];
+    /// 3938), (1, 12) -> (1, 13) with row 81 (age 4, parted on 3826), (1,
+    /// 13) -> (1, 14) with row 101 (age 3, parted on 15729).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(6, 16), (1, 14)];
 
     #[test]
     fn as_found_reads_by_start_age() {
@@ -27136,14 +27137,33 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         },
         moved: None,
     }),
-    None,
+    // run1979
+    // row 101, as found 2026-12-03: 9 lines whole; builds 18,685 of 24,001, first 18685;
+    // leaders 15,729, first 15729; world 18,685, first 18685. First parting leaders 15729, 119
+    // states after round 26's research (15,610).
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [
+                24001, 18685, 24001, 24001, 24001, 24001, 24001, 15729, 24001, 24001, 24001, 18685,
+            ],
+            first: &[
+                ("builds", (18685, Some(3726468175), 3616564305)),
+                ("leaders", (15729, Some(2267805591), 113178789)),
+                ("world", (18685, Some(756986355), 1404547591)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
     None,
     None,
 ];
 
 /// The eleventh battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (1, 5);
+pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (1, 6);
 
 /// The eleventh battery (item 4998; DECISIONS 171 §5): the tenth's seats,
 /// team and length on rows 1, 21, …, 141, its human placing a building,

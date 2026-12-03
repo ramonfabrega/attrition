@@ -44505,3 +44505,23 @@ The take: run1974's line with `~/ron-golden/run1978`, fifth of the chain, waited
   `rontrace.log`, 1,947,403,072 bytes, SHA-256 `4575d30bcb8de1b001dfb2b322cb2831dc9b46e210d60e49f1a3258b41526020`.
 
 **What it holds**: `diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned`, `SCORES_ELEVENTH[4]`.
+
+## run1979 — parity held out, eleventh battery, row 101: no seat added, the human building, training and researching, played to 24,000 (2026-12-03, item 5013, `att-4998`)
+
+`docs/RECGAME.md` §20; DECISIONS 171 §5, 172 §3. **What the disk could not answer**: as run1974's. The file:
+`~/ron-golden/recordings/item4998-row101-24000.rcx`, 60,981 bytes, SHA-256
+`c174b7f68f5eb1064a8a95115e468b4102c91194c7cd49209c55e170ab6bc42b`: the client's idle draft (`client --record
+<draft> --headless --page-of gamelog-run1412-greatsahara-gunpowder-melee-start.txt --team 1=1 --team 2=1 --frame
+1`, no seat added: the lobby's three are the most `MAP_SIZE 2` holds, so its two computers take team 1 alone,
+`NO_SEAT`) re-minted by `the_eleventh_s_files_are_minted` with the row's orders (`building_orders` to 23,400),
+closing on 24,000.
+
+The take: run1974's line with `~/ron-golden/run1979`, sixth of the chain, waited on with `waitrun.sh`.
+- **The run**: pool lane 1, launched 05:27:36 −05:00, exited 06:20:06 (3,150 s), exit 0, `success`, relaunched:
+  none. 24,001 frames, not ended early, map 7. The logged players are the declared row's: tribe 4 (`who` 0, the
+  human), 11 and 2. Disk 35 GB before, 36 GB after.
+- Filed with `filerun.py run1979 heldout11-row101-24000` (linked). In place, `~/ron-golden/run1979/map-7/`:
+  `gamelog_p.txt`, 2,890 bytes, SHA-256 `c3fb03732d133025b9bed8cf74391f74e3dc22796cabf5d8ada1412f298ae322`;
+  `rontrace.log`, 316,669,120 bytes, SHA-256 `3f407e09783d53a64fdb20ea1576f8dec029353709eef05ae97a20e662bedad7`.
+
+**What it holds**: `diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned`, `SCORES_ELEVENTH[5]`.
