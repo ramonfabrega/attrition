@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-12-02, tools/suite_timings.py (tree f76758d8).
+# Every rondata release test's peak resident set alone, 2026-12-03, tools/suite_timings.py (tree 6055e453).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5304	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 3662	diff::start::tests::every_lobby_s_start_built_from_its_choices
@@ -2207,6 +2207,7 @@
 65	diff::held_out::tests::row_58_s_army_walks_to_the_building_that_holds_its_target_s_number
 65	diff::held_out::tests::row_58_s_garrisoned_siege_paints_its_disc_as_it_dies_inside_on_9916
 65	diff::held_out::tests::row_58_s_capital_keeps_an_attacker_whose_head_is_no_move_on_8963
+64	diff::held_out::tests::row_96_s_bomber_breaks_a_tie_by_the_circle_walk
 64	diff::held_out::tests::row_66_s_india_carabineer_bears_from_its_saddle_on_4326
 64	diff::held_out::tests::row_58_s_abandoned_site_leaves_on_its_blow_on_run1903
 64	diff::held_out::tests::row_108_s_probe_marks_the_farm_seen_before_it_attacks_on_run1849
@@ -2258,6 +2259,7 @@
 63	diff::held_out::tests::row_103_s_armored_scout_car_fires_from_its_turret_on_run1783_s_ranges
 63	checksum::playback::window::tests::a_whole_game_prints_no_differing_range
 63	diff::held_out::tests::row_58_s_mine_pays_its_four_slots_under_five_miners_on_8008
+63	diff::held_out::tests::row_96_s_strafe_on_a_reused_number_is_cleared
 62	diff::held_out::tests::row_78_s_culverin_mahout_aims_from_its_node_on_3891
 62	diff::held_out::tests::the_seventh_held_out_eight_are_the_rows_the_rule_names_seated_and_ordering
 62	diff::held_out::tests::row_103_s_army_record_keeps_its_role_when_a_squad_leaves_on_run1783_s_ranges
@@ -2277,6 +2279,7 @@
 62	diff::held_out::tests::row_110_s_citizen_takes_the_civilian_heal_on_a_whole_unit_on_run1742_s_ranges
 62	diff::held_out::tests::row_23_s_fishermen_takes_copper_s_hit_points_on_run1781_s_ranges
 62	diff::held_out::tests::row_133_s_computer_offers_no_nuke_at_an_enemy_researching_the_shield_on_run1797_s_ranges
+61	diff::held_out::tests::row_96_s_caravan_with_no_partner_walks_to_the_next_city
 61	diff::held_out::tests::row_78_s_round_on_3600_moves_the_citizen_that_took_number_0
 61	diff::held_out::tests::row_148_s_aztec_slayer_marks_its_victim_on_run1836_s_ranges
 61	diff::held_out::tests::row_83_s_computer_lists_a_caravan_by_its_ally_s_city_on_run1784_s_ranges
@@ -2303,6 +2306,7 @@
 60	stores::tests::the_quiet_releases_writers_are_the_documented_ones
 60	diff::held_out::tests::row_33_s_musket_ball_leaves_from_the_original_s_socket_on_run1801_s_ranges
 60	diff::held_out::tests::row_16_s_scout_drops_auto_explore_on_round_20_s_right_press
+60	diff::held_out::tests::row_96_s_town_upgrade_remasks_its_footprint
 59	diff::held_out::tests::row_106_s_special_forces_attack_their_garrisoned_twin_on_1803
 59	diff::held_out::tests::row_140_s_dutch_seat_starts_with_both_stats_bits_on_run1725_s_ranges
 59	capture::archive::tests::byte_roundtrip_seeks_and_chunk_boundaries
@@ -2495,6 +2499,7 @@
 6	input::tests::the_short_form_drops_a_uid_from_0x8000_up
 6	diff::recording_orders::tests::the_orders_declaration_is_the_twenty_seven_step_4_played
 6	diff::held_out::tests::the_tenth_s_orders_are_the_ninth_s_run_on_with_the_kinds_twice
+5	diff::held_out::tests::a_free_seat_takes_the_successor
 5	diff::held_out::tests::as_found_reads_by_start_age
 5	diff::mesa_game::tests::the_mesa_game_is_the_draws_battery_s_ninth_and_row_115_s_lobby
 5	diff::held_out::tests::every_battery_has_its_seam_walk

@@ -73,19 +73,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **save and replay** | a game saved as seed plus orders, replayable here and written back into the original's recorded-game container | a saved game replays to the same hash; the original replays one of ours | the diff suite; the original on the capture lane | **step 3 stands** (`Recording:`): every recording on disk round-trips, and the original plays our order-free file for 24,000 of 24,000 frames (4058, run1560) |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-11-29, are in their records under `docs/audit/` and in entries 152 to 165.
-
-**At the pass of 2026-11-30** (entry 166): **checksum** — parity 61 of 63, the sixth's row 93 whole in two landings and the sixth
-closed (items 4861, 4869); the sample parts first on units 18784, draws 18783; parity held out 8, 8, 8, 8, 8, 8 and 7 of 8 now; twelve
-row landings bought 7,013 states (row 88 to 11992), and the two open games stand 2,270 states short, row 88 nine of them on one byte of
-one unit's damage; each keeps its seat (items 4882, 4881); the readings' ledger is empty, eighteen rows built in five landings that moved
-no game; the orders' files, played in lockstep by draws, were never scored on the twelve lines, and the ledger's seat scores them (item
-4884); the packets' lines, 968 of 1,053, take the seat row 88 frees (item 4885); the eighth battery, eight passes past its trigger, is
-booked with its human (item 4886), and a guard holds a battery past its trigger to an item in the queue; **orders** — whole by its
-counters, which are draws and dump records: item 4884 reads them on state; **renderer** — the nine boxes off the capital's frame and the
-HUD's mask at 367,470 of 370,292 on run1814b (items 4864, 4868), the clock's p99 at 22 ms (item 4866); the pass drew four selections
-more than the photograph's: a unit's leaves the art's panel empty and lays the plain HUD's rows over the minimap, and the client's seat
-takes a unit's selection, its photograph first (item 4883).
+Earlier passes' paragraphs, 2026-11-22 to 2026-11-30, are in their records under `docs/audit/` and in entries 152 to 166.
 
 **At the pass of 2026-11-30, second** (entry 167): **checksum** — parity 63 of 63, the seventh's row 88 whole in one landing and the
 2017 sample in six (items 4882, 4899), the seventh closed; seven row landings bought the last 2,270 states; the count says every game
@@ -147,6 +135,16 @@ added pins on three photographs and moved no K and no M, the line ended, and the
 building training a unit is taken; **the loop** — a held-out take no pin and no section names in a tree is another tree's and is
 skipped, after three gates went red on rows filed under them and the driver ran no gate for two and a half hours; five booking gates
 took twenty-one landings, 137.6 minutes against 369.0.
+
+**At the pass of 2026-12-03** (entry 172): **checksum** — parity 88 of 88, every battery closed: fifteen landings bought seven games
+(the tenth's rows 56, 76, 156, 136 and 96, the ninth's row 86, the eighth's row 98) and 39,036 states on twelve rules, none met before,
+seven of them a computer's decision and two the launch table (items 4990 to 5006); row 96 was one game and six rules, its eight landings
+in a line while three seats stood empty beside the queued eleventh, 24 of 52 seat-hours, so a booked battery waits on no word and a
+guard holds a free seat to it (`a_free_seat_takes_the_successor`); the eleventh takes the chain's seat as booked (item 4998), and the
+seats that find no row take instruments that need no game: the launch table whole, 699 install keys with no row (item 5007),
+`produce_building`'s candidates on the packets, opening on a cell theirs scores and ours refuses (item 5008), and our walk's coverage,
+the sim's lines no whole game executes (item 5009); **renderer** — nothing drawn and no seat, the client's next step still put to
+Ramon; **the loop** — fourteen booking gates took fifteen landings, 369.6 minutes against 137.6, one landing a gate on a line of one.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

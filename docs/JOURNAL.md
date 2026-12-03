@@ -23508,3 +23508,38 @@ The eleventh battery is booked: the tenth's games again, with a human
 who builds.
 
 **DECISIONS 171.** `docs/audit/2026-12-02-fable-pass-eleventh.md`.
+
+## 2026-12-03 — the pass: every game whole, and three seats that waited on a word (Fable 5.2, steering)
+
+Fifteen landings off the morning's pass, drained at 88 of 88. Every
+battery is closed: the eighth, the ninth and the tenth each read eight
+of eight. Seven games came whole on twelve rules, and none of the twelve
+had been met before. Five rows took one landing each. Row 136 took two.
+Row 96 took eight: one game with six rules in it, each visible only once
+the one before was built.
+
+That last row is what the day looked like from the afternoon on. By
+13:54 every open row had a seat; by 16:48 three seats had nothing, and
+row 96 went on alone until 23:22. Twenty-four of the tranche's fifty-two
+seat-hours stood empty. The eleventh battery was in the queue the whole
+time, marked unseated, its shape Ramon's. Nobody declared it because the
+sentence read like a hold. It was never one: it gives him the change
+until the declaration, and asks nobody to wait. The eleventh takes a
+seat now, and a guard reads the queue for a free seat beside an unseated
+successor. It was red on the drain's own queue.
+
+The count says nothing about what is left. Three batteries came three,
+two and one of eight as found, each harder than the last by design, and
+twenty-one builds over two tranches met no rule twice. A sample with no
+repeat puts no bound on what it was drawn from. So the seats that find
+no row do not wait for a game to ask the next question. One sweeps the
+launch table whole: 699 release keys of the install have no row, and a
+round from such a piece leaves from the wrong point the first time a
+game fires it. One sets the original's candidate list for a building
+beside ours on every packet a whole game holds, opening on a cell the
+last tranche already knows theirs scores and ours refuses. One measures
+which lines of our own simulation no whole game runs.
+
+The pass drew nothing and took no capture.
+
+**DECISIONS 172.** `docs/audit/2026-12-03-fable-pass-twelfth.md`.

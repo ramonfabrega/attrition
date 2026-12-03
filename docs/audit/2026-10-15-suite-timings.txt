@@ -1,7 +1,7 @@
-# Every rondata release test timed alone, 2026-12-02, tools/suite_timings.py (tree f76758d8).
+# Every rondata release test timed alone, 2026-12-03, tools/suite_timings.py (tree 6055e453).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 8,188 s over 2880 tests; --stale-only merged. Top 10 = 1917 s, top 30 = 3005, top 100 = 3785; 1209 tests under 1 s.
-# By module: held_out 2017 s / 249 tests, mapgen 687 s / 133 tests, sample 512 s / 52 tests, golden 363 s / 346 tests, audit 321 s / 124 tests.
+# Sum 8,202 s over 2885 tests; --stale-only merged. Top 10 = 1917 s, top 30 = 3005, top 100 = 3785; 1211 tests under 1 s.
+# By module: held_out 2031 s / 254 tests, mapgen 687 s / 133 tests, sample 512 s / 52 tests, golden 363 s / 346 tests, audit 321 s / 124 tests.
 287.17	diff::recording_orders::tests::the_orders_recordings_score_as_pinned
 216.02	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 211.47	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
@@ -118,6 +118,7 @@
 7.03	diff::british_classical_pair::british_classical_pair_first_parting
 6.78	mapgen::tests::east_indies_s_group_tail_is_the_traced_stream_and_7861_to_7870
 6.77	diff::harness::tests::run58_s_five_thousand_frames_stand_where_the_original_s_do
+6.74	diff::held_out::tests::row_96_s_strafe_on_a_reused_number_is_cleared
 6.72	diff::diplomacy_take::run1628_s_good_deeds_part_without_the_tributes
 6.69	mapgen::tests::great_lakes_s_mask_is_the_traced_7807
 6.68	diff::held_out::tests::row_93_s_scholar_leaving_a_university_dirties_its_economy_on_run1799_s_ranges
@@ -366,6 +367,7 @@
 3.89	mapgen::tests::african_watering_hole_s_values_and_make_stream_are_the_trace_s
 3.88	diff::mongol_pair::run838_s_word_frame_is_widened_whole
 3.87	diff::roman_medieval_pair::roman_medieval_pair_first_parting
+3.87	diff::held_out::tests::row_96_s_bomber_breaks_a_tie_by_the_circle_walk
 3.86	mapgen::tests::nile_delta_s_place_all_and_tail_are_7859_to_7870
 3.86	mapgen::tests::new_world_s_values_and_make_stream_are_the_trace_s
 3.85	mapgen::tests::mediterranean_s_mask_is_the_traced_7807_and_stream
@@ -688,6 +690,7 @@
 2.53	diff::persian_medieval_pair::run1181_persian_medieval_pair_closing_state
 2.53	diff::german_sahara_word::run1000b_german_sahara_closing_state
 2.53	diff::spanish_lakes_word::spanish_lakes_word_first_parting
+2.53	diff::held_out::tests::row_96_s_caravan_with_no_partner_walks_to_the_next_city
 2.52	diff::golden::chapter_two_s_frozen_frames_are_the_dump_s_on_every_unit_frame
 2.52	diff::third::tests::run458_s_word_frame_is_widened_whole
 2.52	diff::audit::roman_modern_pair_corrections_change_nothing
@@ -1873,6 +1876,7 @@
 0.77	diff::checksum_lines::the_items_line_is_the_original_s_range_by_range
 0.77	diff::golden::chapter_three_s_restage_holds_to_its_word
 0.77	diff::golden::chapter_twenty_holds_to_the_golden_word
+0.76	diff::held_out::tests::row_96_s_town_upgrade_remasks_its_footprint
 0.76	diff::held_out::tests::row_133_s_orphan_check_walks_its_sites_by_object_number_on_run1797_s_ranges
 0.76	diff::checksum_lines::deaths::the_disbanded_scout_and_dog_match_the_whole_packet
 0.76	diff::greek_word::run961b_s_word_frame_is_widened_whole
@@ -2792,6 +2796,7 @@
 0.01	diff::mesa_game::tests::the_mesa_file_is_minted
 0.01	diff::held_out::tests::as_found_reads_by_start_age
 0.01	diff::held_out::tests::the_tenth_held_out_line_reads_as_pinned
+0.01	diff::held_out::tests::a_free_seat_takes_the_successor
 0.00	diff::held_out::tests::the_tenth_s_orders_are_the_ninth_s_run_on_with_the_kinds_twice
 0.00	diff::held_out::tests::the_tenth_s_files_are_minted
 0.00	diff::held_out::tests::the_ninth_held_out_line_reads_as_pinned

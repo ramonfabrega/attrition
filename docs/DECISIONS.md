@@ -191,7 +191,8 @@ is append-only and amended in place, as it always was.
 - 168 extended by 169 — The pass of 2026-12-01: the eighth battery came 3 of 8 whole as found (42 of 96 lines, 72 % by reach) where the three before it came 1, and reads 5 of 8 after seven row landings and 6,277 states; the front half did not move (84 % against 85 % inside 6,001 states), and two of the five leaves built are the human's orders at work, three the computers' war; by the reading the record before gave Ramon, parity keeps its three rules seats on rows 78, 58 and 98 (items 4922, 4924, 4925) and the ninth is declared as the eighth, rows 6 to 146, with an ignored measure of which kinds take effect (item 4923), while what the headline is stays his; the Mesa game is counted (69 of 72, off its pin) and the draws battery's ninth, 24000 of 24,000, is spent; a booking gate's scope is the commit the last green gate ran on (`gate_run.sh --scope last`, a non-ancestor refused), after seventeen of seventeen booking gates widened on the pass's commit and a lane's wait went from 54 to 82 minutes a landing; a take with no recording holds lane 1; the reports keep one day; the client's seat takes the Library's page (item 4926)
 - 169 extended by 170 — The pass of 2026-12-01, second: the ninth battery came 2 of 8 whole as found (50 of 96 lines, 75 % by reach), and with the eighth, one rule taken twice, 5 of 16; by the age a lobby starts in the count is two counts, first-age starts 5 of 9 whole as found and later-age starts 0 of 7, each of those parting inside 4,326 states, held by a pinned measure; parity keeps its seats (thirteen row landings bought 9,995 states and rows 78 and 58, the ninth's row 126 in one); three of the ninth's rows part on 1803, the state after the human's attack order, and take one take between them (run1945), while the seam walk named two other first partings with none; the tenth is booked as the ninth at 24,000 frames, at the ninth's trigger, its shape Ramon's until its declaration; the kinds measure, carried by two items and begun by neither, is an item; the ninth was spent at item 4942 and folds, `Parity:` 74 of 80, and the guard that missed it takes a second key; `--scope last` scored, 416 minutes of booking gates against 480
 - 170 extended by 171 — The pass of 2026-12-01, third: the ninth reads 7 of 8 whole from 2 as found (thirteen row landings, 9,217 states, four games; two of rows 98, 46 and 66 whole and item 4949's one leaf moving three rows, as entry 169 §5 said it would be scored); the tenth was added to `SPENT` in the commit that declared it, six rows untaken and no leaf read, so `Parity:` reads 78 of 80 where the handoff read 79 of 88, and the guard holds the list both ways; a battery's rows are all pinned as found before its first leaf is seated (item 4971 before item 4973); the solve is the driver's at the minting, three seconds, where three landings ended at a first act; a ranges take past 12,000 keeps the lines of the first parting; the disk is the lanes' build trees, about 14 GB a lane against 59 free at rest, put to Ramon with nothing moved; the client's look: the Library, a group and the Market's grid are the photographs, four plain sale boxes and one line of text are not; a drain's whole gate runs once
-- 171 standing — The pass of 2026-12-02: twelve row landings bought 42,399 states and two games, both from one leaf (item 4973's clear made the tenth's rows 16 and 116 whole to 24,000 and took row 136 to 22561), while eleven landings on rows 86 and 98 bought 7,839 states and no game; the seam walk, run on the tenth for the first time, named row 56's leaf on its first parting where the solve fitted nothing (42 rounds through the launch table's fallback, piece 281, three keys; item 4995 seated ahead of the order); a held-out take with no pin and no section in a tree's own `docs/RUNS.md` is another tree's and is skipped (`held_out::unfiled_here`; three gates went red on rows filed under them and the driver ran no gate for two and a half hours); a pass's take names the game's own end, since the runner prices the frame it is given, and row 136, which runs to 24,000, holds no ranges take at this disk and opens on a packet; the tenth as found 1 of 8, 4 inside the first 12,001 states, and the eleventh is booked on the tenth's seats and length with a human who builds, trains and researches (item 4998), its shape Ramon's; item 4990's hypothesis is killed for the tech mask at the address and the item opens on a packet and `step4.py`; the seats 4995, 4993, 4990, 4994, unseated 4992, 4996, 4997, 4998, the client unseated.
+- 171 extended by 172 — The pass of 2026-12-02: twelve row landings bought 42,399 states and two games, both from one leaf (item 4973's clear made the tenth's rows 16 and 116 whole to 24,000 and took row 136 to 22561), while eleven landings on rows 86 and 98 bought 7,839 states and no game; the seam walk, run on the tenth for the first time, named row 56's leaf on its first parting where the solve fitted nothing (42 rounds through the launch table's fallback, piece 281, three keys; item 4995 seated ahead of the order); a held-out take with no pin and no section in a tree's own `docs/RUNS.md` is another tree's and is skipped (`held_out::unfiled_here`; three gates went red on rows filed under them and the driver ran no gate for two and a half hours); a pass's take names the game's own end, since the runner prices the frame it is given, and row 136, which runs to 24,000, holds no ranges take at this disk and opens on a packet; the tenth as found 1 of 8, 4 inside the first 12,001 states, and the eleventh is booked on the tenth's seats and length with a human who builds, trains and researches (item 4998), its shape Ramon's; item 4990's hypothesis is killed for the tech mask at the address and the item opens on a packet and `step4.py`; the seats 4995, 4993, 4990, 4994, unseated 4992, 4996, 4997, 4998, the client unseated.
+- 172 standing — The pass of 2026-12-03: fifteen landings bought seven games and 39,036 states on twelve rules, none met before, and every battery is closed at 88 of 88; row 96 was one game and six rules, its eight landings in a line while three seats stood empty for 24 of 52 seat-hours beside the queued eleventh, whose item read `unseated, its shape Ramon's`; a shape put to Ramon is his to change until the declaration's commit and holds no seat, a guard holds a free seat to the next battery's item (`a_free_seat_takes_the_successor`), and the eleventh takes the chain's seat as booked (item 4998); the count cannot say what is left (3, 2 and 1 of 8 as found, no rule met twice), so a seat that finds no row takes an instrument that needs no game: the launch table whole from the oracle's sweep, 699 install keys with no row (item 5007), `produce_building`'s candidates on the packets, opening on parked 4999a (item 5008), and our walk's coverage, the sim's lines no whole game executes (item 5009); the client takes no seat and the disk stays Ramon's
 
 ## 1. Fidelity before divergence
 
@@ -19751,3 +19752,178 @@ captures. Item 4990's lane is in no table: it did not land.
   three open rows not scanned; no lane row and no builder tree stood.
 - **The week** read 64 % at 09:17 −05:00, ninety-nine hours after its
   reset; Fable's read 38 at 08:17 and 41 at 09:29.
+
+## 172. Seven games came whole on twelve rules and every battery is closed, the last row ran alone beside three empty seats, a booked battery waits on no word, and a seat with no row takes an instrument that needs no game (2026-12-03)
+
+**What happened.** `commander` (Opus 5.5) booked fifteen landings off
+the pass of 2026-12-02 (`5980a7247`), between 11:25 and 23:22 −05:00,
+and handed over at `6055e4533`, gated whole (`gate-drain-1202b.log`,
+exit 0), with no lane out and one item queued. The pass ran on the
+`steer` row from 23:50 −05:00. The handoff read 88 of 88: the eighth,
+the ninth and the tenth closed. No fork, no reader and no capture. Its
+tables are in `docs/audit/2026-12-03-fable-pass-twelfth.md`.
+
+**§1. What the seats bought.** Fifteen landings: twelve builds and three
+first acts under entry 134 §9 (4994, 4997, 5005).
+
+| game | landings | first parting | states | USD at list |
+|---|---|---|---|---|
+| the tenth's row 56 (4995) | 1 | 4368 → whole, 6,875 | 2,507 | 3.62 |
+| the eighth's row 98 (4993) | 1 | 11787 → whole, 12,001 | 214 | 4.41 |
+| the tenth's row 76 (4990, two sessions) | 1 | 3971 → whole, 4,339 | 368 | 12.06 |
+| the tenth's row 156 (4996) | 1 | 1375 → whole, 12,667 | 11,292 | 4.29 |
+| the ninth's row 86 (4992) | 1 | 9467 → whole, 11,172 | 1,705 | 14.30 |
+| the tenth's row 136 (4994, 4999) | 2 | 22561 → whole, 24,000 | 1,439 | 19.40 |
+| the tenth's row 96 (4997, 5000 to 5006) | 8 | 2489 → 3604 → 5344 → 6244 → 9361 → 12992 → whole, 24,000 | 21,511 | 49.79 |
+
+- **39,036 states and seven games for 107.87 USD**, 0.28 cents a state
+  against 0.85 over the three tranches before. The seating of entry
+  171 §7 is scored: all four seated rows came whole, three in one
+  landing.
+- **Twelve builds were twelve rules**: three launch keys with no row, a
+  land figure's release ground, the Civic-4 arm's order, the merchant's
+  gate, a grouped move's leader, the near-Tower eighth of a spiral, a
+  Town upgrade's mask, a held bay row a unit off, a caravan with no
+  partner, a Bomber's tie, a strafe on a reused number, the forming
+  army's siege test. None was met before, and none by two rows.
+- **Seven of the twelve are a computer's decision** (4990, 4996, 4999,
+  5002, 5003, 5004, 5006) and **two are the launch table** (4995, 5001).
+- **Row 96 was one game and six rules.** Each showed only when the one
+  before it was built, and its eight landings ran one after another.
+
+**§2. The last row ran alone, and the eleventh waited on a word.** The
+pass's commit was pushed at 10:18 and the drain's at 23:22, thirteen
+hours and four minutes.
+
+| seat | out at | stood empty to the drain |
+|---|---|---|
+| the ledger's (4996 landed; "every open row is seated") | 13:54 | 9 h 28 min |
+| parity's (4992 landed) | 14:56 | 8 h 26 min |
+| the client's (4999 landed) | 16:48 | 6 h 34 min |
+| the chain's | row 96, eight landings, 12:48 to 23:22 | none |
+
+- **Twenty-four and a half of fifty-two seat-hours stood empty**, and
+  the tranche read 1.15 landings an hour against 2.5 and 3.1 before.
+- **Item 4998 stood in the queue the whole time**, "unseated, last, its
+  shape Ramon's". Its eight takes are seven hours of a game lane that
+  carried twelve short captures in thirteen hours.
+- **A shape put to Ramon is not a hold.** Entry 171 §5 wrote "the shape
+  is Ramon's until the declaration's commit", as entry 169 §4 did of the
+  tenth, which a lane declared in the tranche that booked it. The
+  sentence gives him the change until that commit. It does not ask the
+  loop to wait for his word, and the roster's own rule is that his
+  silence moves nothing reserved to him: a battery's shape was the
+  pass's to book and is the lane's to declare.
+- **Built, a guard** (`a_free_seat_takes_the_successor`): while the
+  open rows are fewer than the four seats and the queue holds the next
+  battery's item, that item does not read `unseated`. It was red on the
+  drain's own queue. `ORDINALS` reaches the twelfth.
+- **The rule** (`docs/LOOP.md`, "The lanes"): a seat that finds no row
+  takes the successor's item first and an instrument's after it.
+
+**§3. The eleventh is seated as booked.** Item 4998 takes the chain's
+seat: rows 1, 21, …, 141, the tenth's seats, team and length, the human
+placing a building, queuing a unit and researching each round beside
+the nineteen kinds. Its lane declares it in its first commit. Entry
+170 §4 stands: all eight are pinned as found before a leaf is built off
+it, so its rows reach the other seats about seven hours in.
+
+**§4. What the parity track does next: three instruments that need no
+game.** Every battery is closed, so the count says nothing of what is
+left, and the rules built say only that it is not small.
+
+- **No battery can forecast the next.** The as-found column read 3, 2
+  and 1 of 8, each battery harder than the last by design. The twelve
+  builds here and the nine of entry 171 §1 met no rule twice; what
+  repeats is one leaf across its own rows (4949, 4973). A sample with
+  no repeat in it puts no bound on what it was drawn from.
+- **So the seats that find no row hunt where a game is not needed.**
+  Each of the three below reads the original's own answer over a whole
+  domain, where a game asks one question of it a first parting at a
+  time.
+
+| item | what it reads | why it is owed |
+|---|---|---|
+| 5007, the launch table whole | every release key of the install at 361 headings, by `sweep_keys.py` and `fit_bay.py` on a packet | the bays' lister reads 443 bay-arm and 256 pivot-arm keys with no row (`6055e4533`); a key with none leaves from the figure's square, walks of the fifth to the tenth fired it, and two of this tranche's twelve builds were its rows |
+| 5008, `produce_building`'s candidates on the packets | theirs' compare list by `step4.py`'s hook against ours' at the same frame, for every building type a leader may place | seven of twelve rules were a decision's predicate; parked 4999a is a cell theirs scores and ours refuses, on disk, in a whole game |
+| 5009, our walk's coverage | the sim's lines the whole games' walks execute, by `-C instrument-coverage` | a line no whole game runs was written from a reading and diffed by nothing; nothing counts them |
+
+- **Item 5007 is a table the original builds before the first frame**
+  (entry 16's second shape). Item 4995 measured three keys with no
+  take, on run1579's packet, in eight and a half minutes of work. Its
+  second half is parked 4663a: the held rows no 361-heading sweep
+  checks, of which item 5001's was a unit off.
+- **Item 5008 opens on a known red.** Its first act reproduces parked
+  4999a on run1967's packet, so the sweep is seen to fail before it is
+  trusted to agree. It stops and says so when the packets on disk show
+  nothing but that cell.
+- **Item 5009 is a measure and builds no rule**, as item 4950 was. Its
+  product is a count and a list by function, the reading-only code the
+  coverage sections name by hand, and the lobbies and orders a later
+  battery would need to reach it.
+- **A row of the eleventh takes a freed seat ahead of an instrument's
+  next item**, but for a leaf an instrument names with both sides'
+  values, which seats ahead of the order (entry 162 §2).
+
+**§5. Not chosen.**
+
+- **A second game lane.** A second prefix would halve a battery's seven
+  hours. The lane lock is one game at a time by design, and the seats
+  did not wait on the lane: they waited on a word (§2).
+- **Rows fed to the seats as each game is taken.** A scorer frozen at
+  the declaration's commit would keep the found column honest with
+  entry 170 §4 lifted. With three instruments seated the seven hours
+  are not idle, and the rule stays.
+- **The original's coverage at block grain.** It would name a row's
+  rule at its minting, where a lane now spends a packet. It is a change
+  to the tracer, whose function grain already cost a fault to find
+  (`tools/trace/README.md`), and item 5009 reads our side for a build
+  flag. It waits on that count.
+- **The client's seat.** Its line ended under entry 145 §4, and what
+  it takes next was put to Ramon with the pass's word, a photograph of
+  a building training a unit. No word has come; the pass drew nothing
+  and seats four parity items again. This is his.
+- **A game an agent plays in the client.** The finish line names a
+  person. The record asks Ramon for his ten minutes again.
+
+**§6. The parked findings.** Six across fifteen journals, no `FABLE:`
+marker, the readings' ledger at 0 open. 4999a is item 5008's first act.
+The other five name no score and stay in their journals (4996a, 5000a,
+5004a, 5005a, 5006a). Two name the lobby that would part on them: an
+allied game whose census step 9 fires (4996a) and a Chinese founder
+(5000a).
+
+**§7. The tranche, measured, and the rest of the acts.** Fifteen
+landings in thirteen hours and four minutes, 107.87 USD at list over
+sixteen lane sessions; each read 95.5 minutes on the clock, 13.9 working
+and 81.6 waiting (its own gate 42.5, the suite 14.4, captures 11.1).
+Two went past 300 k (4992 at 341, 4999 at 312). Twelve captures.
+
+| | the tranche of 2026-12-02 | this tranche |
+|---|---|---|
+| booking gates | 5, 4 widened, 1 red | 14, 13 widened, 0 red |
+| their minutes | 137.6 | 369.6 |
+| landings a booking gate | 4.2 | 1.1 |
+| admission, summed | 12,346 s | 15,370 s |
+| a lane's wait a landing | 58.8 min, 32.8 on its own gate | 81.6 min, 42.5 on its own gate |
+| items an hour | 2.5 | 1.15 |
+| USD a landing | 5.62 | 7.19 |
+
+- **One landing a booking gate is what a line of one buys**: row 96's
+  eight each waited on the gate of the one before.
+- **One booking was pushed before its gate** (4996) and gated after,
+  green (`gate-book-4996b.log`).
+- **The drift**: nothing moved, ten batteries as pinned in 420 s. **The
+  draws battery**: nine as pinned. **The seam table**: 80 walks, 0 open,
+  the fallback fired by none.
+- **The rubric**: as the pass before's: ported 740, replaced by design
+  331, open 569, lockstep bytes 78.1 %, unit types seen 296 of 302, 293
+  dumps.
+- **The archives**: 0 damaged, 0 standing. The disk read 34 GB at the
+  handover, 46 after the compressor, 51 after the pass cleaned its
+  tree's debug profile (11.5 GiB) and 49 at the acts' end. Five stale
+  tests re-timed: 2,885 tests, 8,202 s. The ledger 0 open; the blind
+  list's three open rows not scanned; no lane row and no builder tree
+  stood.
+- **The week** read 69 % at 23:54 −05:00, 114 hours after its reset;
+  Fable's read 44 at 00:10.

@@ -673,6 +673,18 @@ range printer a landing cherry-picked from the landing before, pointed
 at its row by hand and reverted before its gate; a row's item names the
 example with its take and its states.
 
+**A seat that finds no row takes the next battery's item first, and an
+instrument's after it** (DECISIONS 172 §2, §4: on 2026-12-02 three seats
+stood empty for twenty-four seat-hours beside a queued battery marked
+`unseated, its shape Ramon's`, while one row's eight landings ran in a
+line). A shape put to Ramon is his to change until the declaration's
+commit and holds no seat; a guard reads the queue for it
+(`a_free_seat_takes_the_successor`). An instrument is an item that reads
+the original's answer over a whole domain with no game: a table swept on
+a packet, a decision function's candidates on the packets, a measure of
+our own walk. A row takes a freed seat ahead of an instrument's next
+item, but for a leaf the instrument named with both sides' values.
+
 ## Ratification, and the passes
 
 An Opus adjudication is acceptable under the marker discipline — append each

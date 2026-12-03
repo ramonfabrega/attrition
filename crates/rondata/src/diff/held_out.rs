@@ -17889,9 +17889,9 @@ pub(crate) mod tests {
     /// [`successor_owed`] has no name to ask the queue for: the list ended
     /// on the tenth, and the tenth's successor was owed by a clause alone
     /// (the pass of 2026-12-02, DECISIONS 171 §5).
-    const ORDINALS: [&str; 11] = [
+    const ORDINALS: [&str; 12] = [
         "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth",
-        "tenth", "eleventh",
+        "tenth", "eleventh", "twelfth",
     ];
 
     /// **Every battery has its seam walk** (the pass of 2026-12-01,
@@ -17969,6 +17969,56 @@ pub(crate) mod tests {
             "the newest battery reads {SUCCESSOR_AT} rows whole or more and docs/QUEUE.md books no \
              item titled `Parity held out, {}`: the next battery's declaration is owed",
             owed.unwrap_or("")
+        );
+    }
+
+    /// The seats a tranche fills (`tools/handover.py`'s `SEATS`).
+    const SEATS: usize = 4;
+
+    /// Whether `queue` books the battery `next` with no seat: its item's
+    /// paragraph, from `N. **Parity held out, <next>` to the blank line,
+    /// says `unseated`.
+    fn successor_unseated(queue: &str, next: &str) -> bool {
+        let head = format!(". **Parity held out, {next}");
+        queue
+            .lines()
+            .skip_while(|l| !l.contains(&head))
+            .take_while(|l| !l.trim().is_empty())
+            .any(|l| l.contains("unseated"))
+    }
+
+    /// **A free seat takes the successor** (the pass of 2026-12-03,
+    /// DECISIONS 172 §2). On 2026-12-02 every open row had a seat by 13:54
+    /// and three seats stood empty by 16:48, twenty-four seat-hours to the
+    /// drain, while the eleventh's item stood in the queue marked
+    /// `unseated, last; its shape Ramon's`. A shape put to Ramon is his to
+    /// change until the declaration's commit; it holds no seat. While the
+    /// open rows are fewer than [`SEATS`] and the queue books the next
+    /// battery, its item does not read `unseated`. Seen red on the drain's
+    /// own queue (`6055e4533`).
+    #[test]
+    fn a_free_seat_takes_the_successor() {
+        let booked = "4998. **Parity held out, eleventh: rows 1 to 141** (a rules item,\n\
+                      whole; unseated, last; its shape Ramon's).\n\n5007. **Another** (unseated)";
+        assert!(successor_unseated(booked, "eleventh"));
+        assert!(
+            !successor_unseated(
+                &booked.replace("unseated, last", "the chain's seat"),
+                "eleventh"
+            ),
+            "the item after it is not its paragraph"
+        );
+        assert!(!successor_unseated(booked, "twelfth"), "no item, no mark");
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/QUEUE.md");
+        let q = std::fs::read_to_string(path).expect("docs/QUEUE.md");
+        let Some(next) = ORDINALS.get(BATTERIES.len()) else {
+            return;
+        };
+        let open = open_rows().len();
+        assert!(
+            open >= SEATS || !successor_unseated(&q, next),
+            "{open} open rows for {SEATS} seats, and docs/QUEUE.md books `Parity held out, {next}` \
+             unseated: a seat that finds no row takes the next battery's item (DECISIONS 172 §2)"
         );
     }
 
