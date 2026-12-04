@@ -4970,6 +4970,15 @@ from its goal, two inside `0x480`, so ours repathed and theirs walked on. The ga
 `Sim::action_target_standing` (`TargetOrder::target_exists`, item 4793), the order's triple, and the arms below it
 read that target. Item 4771 made the same correction for a captain's reads.
 
+**And the retarget's compare is the order's too.** The first gate on the gate's fix was red on the sixth's row 93
+(run1792, whole → units 4838; fourteen of row 93's leaf tests on run1799). On 4837 its Volksgrenadiers `1/61` (TI
+109) heads a walk over an `ATTACK` on `2/79` (uid 117) while `combat.target` reads `2/96`. With the copy as `t`, the
+captain's retarget had called `change_target(2/96, c)` and popped the walk, which theirs does too. With the order's
+`2/79` as `t`, ours' `change_target` compared `old` with the copy, missed, and the walk went on.
+`Unit::change_target@005e36c0` compares the action's own `+8`/`+0xc` (vslot `+0x3c`) with the pair it is handed,
+and ours now does the same. Row 93 is whole again. `tools/mutate.py`, with the copy compare restored, scored
+`mutation: held — zsh exited 101` over `row_93_s_`, with 14 of 33 tests red.
+
 **Tests.** `combat::fight::tests::a_walk_over_an_attack_reads_the_order_s_target_not_the_copy` clears the copy and
 puts the walk's goal three tiles off. A living target keeps the walk, and a dead one pops it.
 `tools/mutate.py`, with the gate reading `combat.target` again, scored `mutation: held — zsh exited 101` over
@@ -4981,5 +4990,5 @@ guys 6,869 → 7,028 (first 6869 → none), ammo and deaths 6,870, world 6,871, 
 (`HELD_OUT_TWELFTH_LINE` (6, 8) → (7, 8)). Row 131 scores as pinned (units 2098).
 
 **What is not established.** Whether any other reader of `combat.target` in ours stands where the original reads
-the action order. `moving.rs` keeps one more, the group-move follower's in-range stop (`5e8611`), which this item
+the action order. Two such readers have now been found on one game each. `moving.rs` keeps one more, the group-move follower's in-range stop (`5e8611`), which this item
 did not read.
