@@ -339,7 +339,7 @@ left out; a constant with no reader in the export is dead there too.
 | `LAKOTA_RAZE_SPEED` | 100 | ObjectData::train_time | modelled at queue_disband.rs | `lakota_raze_speed` |
 | `LAKOTA_RAZE_PRICE` | 0 | Build::plunder, Object::disband | modelled at disband.rs | `lakota_raze_price` |
 | `LAKOTA_CAV_UPGRADES` | 1 | Leader::gain_tech | loaded at load.rs | `lakota_cav_upgrades` |
-| `LAKOTA_CAV_DMG_BONUS` | 1/3 | Object::do_damage | `Sim::sunkawakan_pay` (item 5045) | `lakota_cav_dmg_bonus` |
+| `LAKOTA_CAV_DMG_BONUS` | 1/3 | Object::do_damage | modelled at sunkawakan.rs | `lakota_cav_dmg_bonus` |
 | `AMERICANS_FREE_SCHOLAR` | 1 | Build::activate | modelled at nations.rs | `americans_free_scholar` |
 | `AMERICANS_FREE_BOMBER` | 1 | Build::activate, Leader::gain_tech, LeaderData::get_support_count | modelled at nations.rs | `americans_free_bomber` |
 | `AMERICANS_AIRCRAFT` | 20 | TypeData::get_cost | modelled at cost.rs | `americans_aircraft` |
