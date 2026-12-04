@@ -24,6 +24,17 @@ section with its exact run token: `## run1576 — …`, or two tokens by name
 ends alone. So the branch that files a capture writes its section and its
 re-pins together, and no other tree's gate sees the capture before the merge.
 
+**Records that left the archive** (`docs/DECISIONS.md` entry 174 §2). On
+2026-12-04, on Ramon's word, the `rontrace.ranges` records of thirty-five
+takes no test read were deleted, 14.1 GiB: run1597a, run1723, run1798,
+run1815, run1818, run1834, run1838, run1839, run1840, run1842, run1851,
+run1861, run1888, run1909, run1911, run1914, run1919, run1921, run1944,
+run1945, run1949, run1958, run1963, run1964, run1969, run1970, run1971,
+run1972, run1984, run1988, run1989, run2002, run2003, run2004, run2005. Each
+take keeps its log, its dump and its section, which still says what the
+record held; a record is taken again with the line its section gives.
+run1597's stays: three tests read it.
+
 ---
 
 ## The attrition run (run16, 2026-08-24) — the first of the blind runs

@@ -193,7 +193,8 @@ is append-only and amended in place, as it always was.
 - 170 extended by 171 — The pass of 2026-12-01, third: the ninth reads 7 of 8 whole from 2 as found (thirteen row landings, 9,217 states, four games; two of rows 98, 46 and 66 whole and item 4949's one leaf moving three rows, as entry 169 §5 said it would be scored); the tenth was added to `SPENT` in the commit that declared it, six rows untaken and no leaf read, so `Parity:` reads 78 of 80 where the handoff read 79 of 88, and the guard holds the list both ways; a battery's rows are all pinned as found before its first leaf is seated (item 4971 before item 4973); the solve is the driver's at the minting, three seconds, where three landings ended at a first act; a ranges take past 12,000 keeps the lines of the first parting; the disk is the lanes' build trees, about 14 GB a lane against 59 free at rest, put to Ramon with nothing moved; the client's look: the Library, a group and the Market's grid are the photographs, four plain sale boxes and one line of text are not; a drain's whole gate runs once
 - 171 extended by 172 — The pass of 2026-12-02: twelve row landings bought 42,399 states and two games, both from one leaf (item 4973's clear made the tenth's rows 16 and 116 whole to 24,000 and took row 136 to 22561), while eleven landings on rows 86 and 98 bought 7,839 states and no game; the seam walk, run on the tenth for the first time, named row 56's leaf on its first parting where the solve fitted nothing (42 rounds through the launch table's fallback, piece 281, three keys; item 4995 seated ahead of the order); a held-out take with no pin and no section in a tree's own `docs/RUNS.md` is another tree's and is skipped (`held_out::unfiled_here`; three gates went red on rows filed under them and the driver ran no gate for two and a half hours); a pass's take names the game's own end, since the runner prices the frame it is given, and row 136, which runs to 24,000, holds no ranges take at this disk and opens on a packet; the tenth as found 1 of 8, 4 inside the first 12,001 states, and the eleventh is booked on the tenth's seats and length with a human who builds, trains and researches (item 4998), its shape Ramon's; item 4990's hypothesis is killed for the tech mask at the address and the item opens on a packet and `step4.py`; the seats 4995, 4993, 4990, 4994, unseated 4992, 4996, 4997, 4998, the client unseated.
 - 172 extended by 173 — The pass of 2026-12-03: fifteen landings bought seven games and 39,036 states on twelve rules, none met before, and every battery is closed at 88 of 88; row 96 was one game and six rules, its eight landings in a line while three seats stood empty for 24 of 52 seat-hours beside the queued eleventh, whose item read `unseated, its shape Ramon's`; a shape put to Ramon is his to change until the declaration's commit and holds no seat, a guard holds a free seat to the next battery's item (`a_free_seat_takes_the_successor`), and the eleventh takes the chain's seat as booked (item 4998); the count cannot say what is left (3, 2 and 1 of 8 as found, no rule met twice), so a seat that finds no row takes an instrument that needs no game: the launch table whole from the oracle's sweep, 699 install keys with no row (item 5007), `produce_building`'s candidates on the packets, opening on parked 4999a (item 5008), and our walk's coverage, the sim's lines no whole game executes (item 5009); the client takes no seat and the disk stays Ramon's
-- 173 standing — The pass of 2026-12-03, second: the disk inventoried and budgeted at Ramon's ask (`tools/disk_inventory.py --check`: the project 243 → 203 GiB, the archives 172 → 132 against 140, a free floor of 100); 32.2 GiB of second copies folded into hard links after a byte compare (`tools/archive_dedup.py`, a step of the pass's acts); a ranges take starts at its word (`RNG_FROM`, sized by its window, unproven on a take); tests are to read windows and sums fixtures while a capture nothing reads goes cold under `zstd` (items 5032 to 5034), and deleting the 35 takes nothing asks for stays Ramon's; twenty-one landings bought four games and 41,457 states at 0.20 cents a state; the eleventh and twelfth came 3 and 5 of 8 as found on games the original ends early, and forty rows' ends are compared by nothing (item 5035); item 5032 seats ahead of row 81 once; `commander` is spawned on Ramon's call and no capture runs while he is at the machine
+- 173 extended by 174 — The pass of 2026-12-03, second: the disk inventoried and budgeted at Ramon's ask (`tools/disk_inventory.py --check`: the project 243 → 203 GiB, the archives 172 → 132 against 140, a free floor of 100); 32.2 GiB of second copies folded into hard links after a byte compare (`tools/archive_dedup.py`, a step of the pass's acts); a ranges take starts at its word (`RNG_FROM`, sized by its window, unproven on a take); tests are to read windows and sums fixtures while a capture nothing reads goes cold under `zstd` (items 5032 to 5034), and deleting the 35 takes nothing asks for stays Ramon's; twenty-one landings bought four games and 41,457 states at 0.20 cents a state; the eleventh and twelfth came 3 and 5 of 8 as found on games the original ends early, and forty rows' ends are compared by nothing (item 5035); item 5032 seats ahead of row 81 once; `commander` is spawned on Ramon's call and no capture runs while he is at the machine
+- 174 standing — Ramon's words of 2026-12-04: `commander` is spawned, captures run while he is away, and the stop is 100 for the window's last day alone; the ranges records no test reads are deleted after a check, 133 files and 14.10 GiB over 35 takes, moved out and gated whole with `--require-fixtures` before they went; run1597's stays, read by three tests that open it past the fixture audit and skip without it, and item 5032's first act routes that reader through the audit
 
 ## 1. Fidelity before divergence
 
@@ -20056,7 +20057,9 @@ dump 2.8 times smaller; a packet 202, 125 and 97.
 - **Compression is not deletion** (the ruling of 2026-10-12): a cold
   capture is every byte, and a lane that wants one thaws it.
 - **Deleting the 35 takes nothing asks for is Ramon's**, 14.7 GiB,
-  each re-taken from its file by the line in `docs/RUNS.md`. Not done.
+  each re-taken from its file by the line in `docs/RUNS.md`. ~~Not
+  done.~~ Done on his word, 2026-12-04, and one of them had a reader:
+  entry 174 §2.
 - **Not measured**: what release `incremental` costs a lane's tree
   (7.1 and 6.7 GiB of the two standing trees) against its rebuilds.
 
@@ -20114,3 +20117,49 @@ taken (§4). Nineteen gates, 561.2 minutes, four red; a lane waited
 109.4 minutes a landing, 41.6 on its own gate; 150.64 USD at list over
 22 sessions, 7.17 a landing. The week read 77 % at 19:55 −05:00 and
 Fable's 48.
+
+## 174. Commander is called, captures run while Ramon is away, the window's last day spends to 100, and the ranges records nothing reads are gone but one the audit could not see (2026-12-04)
+
+Ramon's words on the `steer` row, 09:45 −05:00, off the pass of
+2026-12-03, second. No pass ran: the row checked, deleted and handed
+over.
+
+**§1. The words.** `commander` is spawned. Captures run: he is away from
+the machine, and entry 173's rule stands as written, none while he is at
+it. **The stop is 100 for this window alone.** The week read 78 % at
+09:46 −05:00 with twenty hours to its reset (2026-12-05 06:00 −05:00),
+Fable's 51. The wall still kills what is in flight, so inside three
+points of it nothing is cut that cannot be booked before it; the window
+after reads 99 again (`docs/LOOP.md`).
+
+**§2. The unread takes, checked before they went.** Entry 173 §5 put 35
+ranges takes to him, 14.7 GiB, as asked for by no test. His word: delete
+them if they have no use.
+
+- **One had a use the audit cannot see.** run1597's record is step R's
+  (`docs/CHECKSUM.md` §25). Three tests in
+  `rondata::diff::checksum_frames::record` open it by a path of their
+  own and skip in silence without it; every other reader of a ranges
+  record in the crates asks through `testenv::experiment`. The fixture
+  audit counts requests, so a reader that asks nothing reads as no
+  reader. Kept, 0.55 GiB.
+- **Gone: 133 files, 14.10 GiB, the records of 35 takes**: the 34 left
+  of the list, and the stub of run2005, the take that died in its first
+  minute. Only `rontrace.ranges` and its pieces went; each take keeps
+  its log, its dump and its section. The names, sizes and inodes are
+  `~/Library/Caches/attrition/takes-1204/deleted-manifest.tsv`, and the
+  runs are named in `docs/RUNS.md`'s head.
+- **The proof is this entry's own gate.** The files were moved out of
+  the archive first; the gate runs whole with `--require-fixtures` on
+  the tree without them (`gate-steer-1204.log`); they are deleted on its
+  exit 0 and put back on anything else.
+- **Row 81's two went with them** (run2002 to 5,774, run2003 to 6,257):
+  the row agrees on every line to 7,682, and item 5028's take starts at
+  7,679.
+- **The ranges records hold 25.6 GiB over 62 takes**, from 39.7 over
+  97. Item 5032's count starts there.
+
+**§3. Item 5032's first act takes the reader in.** Its lister reads the
+fixture audit, which is blind to run1597's three tests. That path goes
+through `testenv::experiment` before the lister is written, or a record
+tests read goes cold and they skip.
