@@ -23543,3 +23543,53 @@ which lines of our own simulation no whole game runs.
 The pass drew nothing and took no capture.
 
 **DECISIONS 172.** `docs/audit/2026-12-03-fable-pass-twelfth.md`.
+
+## 2026-12-03, second — the pass: what the project holds, and the same bytes twice (Fable 5.2, steering)
+
+The tranche ended with the disk at 12 GB. Four lanes and a booking gate
+had outgrown it, a row's take had been refused for hours, and one
+landing ended at its first act because its take could not be afforded.
+Ramon cleared space outside the project and asked what attrition holds,
+what can be made smaller, and for a budget.
+
+Nothing had ever summed it. One tool reads the archives entry by entry
+and another clears two regenerable classes after a gate; the build
+trees, the caches, the prefixes and the temp directory were nobody's
+total. The walk took thirty seconds: 243 GiB, 172 of it the two
+archives, growing 35 GiB this week where it grew 20 three weeks ago.
+The rise is one class. A ranges take is the instrument a row's leaf is
+read with, every landing on a row takes one, and none is older than
+three weeks: 42 GiB.
+
+Two things in that were simply waste. The runner copies the game's
+executables into every take, so one file stood 1,560 times, and
+captures filed before the filing learned to link stood twice: 32 GiB of
+second copies. They are hard links now, each pair compared byte for
+byte first, and thirty-three pairs that matched at the sample and
+differed between were left alone. And a ranges take recorded every
+frame from the game's first, when the sums already agree on every
+state before the one it asks about. The tracer takes a start frame now,
+and a take of the 250 states past a word is a gigabyte where it was
+ten. That one is not proven: the take that would have shown it died in
+its first minute, as Ramon, at the machine, asked for the captures to
+stop.
+
+What is left is the shape of the tests. A test pins a raw capture, so
+a capture is hot for ever. The leaf tests read one set by its frame; a
+held-out row pinned on sums reads fifteen words a state out of a log of
+hundreds of megabytes. Three items give the tests windows and sums and
+send the raw capture cold, under a compressor that on trial files does
+two to six times better than the volume's own.
+
+The tranche itself bought four games and 41,457 states in thirteen row
+landings, and declared two batteries, which came three and five of
+eight as found. The five is not convergence. Seven of the twelfth's
+eight are ended early by the original, and inside the first 6,001
+states the two batteries read 89 and 91 %. Those early ends hold the
+pass's other finding: forty held-out games are closed by the original,
+and nothing checks that ours closes them on the same frame.
+
+The project reads 203 GiB against a budget of 220, with 148 GB free.
+`commander` waits on Ramon's call.
+
+**DECISIONS 173.** `docs/audit/2026-12-03-fable-pass-thirteenth.md`.

@@ -92,6 +92,13 @@ int main(void) {
     rng_header(&r, &s, &c);
     CHECK(s.flags == RNG_OVER, "384 bytes in a 256-byte buffer is over");
 
+    /* RNG_FROM: the default keeps every frame, state 0's on -1 among them;
+     * a later start drops the frames before it and keeps its own */
+    CHECK(rng_keeps(&r, -1) && rng_keeps(&r, 5), "the default start keeps every frame");
+    r.from = 6;
+    CHECK(!rng_keeps(&r, -1) && !rng_keeps(&r, 5), "a set before the start is not written");
+    CHECK(rng_keeps(&r, 6) && rng_keeps(&r, 7), "the start's own frame and the ones after are");
+
     /* a fold with no set open is not kept */
     rng_init(&r, entries, 64, bytes, 256);
     CHECK(!rng_wants(&r, 7), "no set open, nothing wanted");

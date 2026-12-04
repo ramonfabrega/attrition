@@ -1971,6 +1971,7 @@ static void rng_write(const void *p, u32 n) {
 /* A due set: its header, its ranges and its bytes, padded to a word. Past
  * the cap nothing more is written, and I_RNG says so at detach. */
 static void rng_flush_set(void) {
+    if (!rng_keeps(&g_rng, g_csum.last_frame)) return;
     RngSet s;
     rng_header(&g_rng, &s, &g_csum);
     u32 pad = (4 - (s.nbytes & 3)) & 3;

@@ -4,10 +4,11 @@
 #   zsh tools/pass_acts.sh <pass dir> "<the pass's name>" [--clean-under GB]
 #
 # `docs/LOOP.md`, "Ratification, and the passes": the archives' compression
-# (act 1), the debug profile's clean (3), the open rows scored and their
+# (act 1) and the second copies' fold after it, the debug profile's clean
+# (3), the open rows scored and their
 # leaves printed (9), the drift (9), the draws battery's measure, the seam
-# table (10), the rubric (7) and the suite's re-timing (2), one after
-# another, because the compressor never runs beside a take or a gate and the
+# table (10), the rubric (7), the suite's re-timing (2) and the disk's
+# inventory against its budget, one after another, because the compressor never runs beside a take or a gate and the
 # scorers read what it is writing.
 #
 # The draws battery's measure is an ignored test, "read at every pass"; its
@@ -58,6 +59,13 @@ python3 tools/archive_compress.py > "$dir/compress.log" 2>&1
 print "compress exit $?" >> "$acts"
 tail -2 "$dir/compress.log" >> "$acts"
 mark "after compress"
+
+# The second copies, after the compressor and never beside it: a keeper it
+# has compressed is one its workers skip (DECISIONS 173 §2).
+python3 tools/archive_dedup.py --link --manifest "$dir/dedup-manifest.tsv" > "$dir/dedup.log" 2>&1
+print "dedup exit $?" >> "$acts"
+tail -1 "$dir/dedup.log" >> "$acts"
+mark "after dedup"
 
 if (( $(free) < clean_under )); then
   cargo clean --profile dev 2>&1 | tail -1 >> "$acts"
@@ -113,5 +121,12 @@ mark timings
 python3 tools/suite_timings.py "$install" --stale-only > "$dir/timings.log" 2>&1
 print "timings exit $?" >> "$acts"
 tail -3 "$dir/timings.log" | cut -c1-400 >> "$acts"
+
+# What the project holds against its budget (DECISIONS 173 §3). A row
+# outside it is the pass's first ruling, and exit 1 here says there is one.
+mark inventory
+python3 tools/disk_inventory.py --check --json "$dir/inventory.json" > "$dir/inventory.txt" 2>&1
+print "inventory exit $?" >> "$acts"
+sed -n '/^the budget, at rest/,$p' "$dir/inventory.txt" | grep -v '^$' | head -14 >> "$acts"
 
 mark done

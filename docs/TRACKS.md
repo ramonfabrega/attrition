@@ -73,18 +73,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **save and replay** | a game saved as seed plus orders, replayable here and written back into the original's recorded-game container | a saved game replays to the same hash; the original replays one of ours | the diff suite; the original on the capture lane | **step 3 stands** (`Recording:`): every recording on disk round-trips, and the original plays our order-free file for 24,000 of 24,000 frames (4058, run1560) |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-11-30, are in their records under `docs/audit/` and in entries 152 to 166.
-
-**At the pass of 2026-11-30, second** (entry 167): **checksum** — parity 63 of 63, the seventh's row 88 whole in one landing and the
-2017 sample in six (items 4882, 4899), the seventh closed; seven row landings bought the last 2,270 states; the count says every game
-that was read is mended and nothing of a game nobody read: the fifth, sixth and seventh batteries each came 1 of 8 whole as found, the
-set's games stop at 12,000 and 24,000 frames, and the draws battery's ninth game, read by no pass since it was taken, still parts on
-15754; the eighth as found is the next number (item 4886, the chain's seat) and the Mesa game is taken on state (item 4905); the
-packets' lines 1,044 of 1,053, sixty-four of the seventy-six turned by walking a packet from its built start (item 4902 holds the
-nine left); a row that holds sums opens on the Adler solve; **orders** — the files scored on state, 24 of 27 whole, three on one
-leaf, a group's `form` (item 4904); **renderer** — a Citizen's and the Scout's selections read as the game on the binary's still
-(items 4887 to 4901: the bar's cells for 67 of 67 land units), a group's still lays the plain HUD over the minimap, and the client's
-seat takes it, a unit's photograph first (item 4903).
+Earlier passes' paragraphs, 2026-11-22 to 2026-11-30, second, are in their records under `docs/audit/` and in entries 152 to 167.
 
 **At the pass of 2026-12-01** (entry 168): **checksum** — parity 69 of 72: the eighth battery came 3 of 8 whole as found, 42 of 96
 lines and 72 % by reach, where the fifth, sixth and seventh each came 1 of 8, and reads 5 of 8 (rows 138 and 38 whole, items 4919, 4921);
@@ -145,6 +134,17 @@ seats that find no row take instruments that need no game: the launch table whol
 `produce_building`'s candidates on the packets, opening on a cell theirs scores and ours refuses (item 5008), and our walk's coverage,
 the sim's lines no whole game executes (item 5009); **renderer** — nothing drawn and no seat, the client's next step still put to
 Ramon; **the loop** — fourteen booking gates took fifteen landings, 369.6 minutes against 137.6, one landing a gate on a line of one.
+
+**At the pass of 2026-12-03, second** (entry 173): **checksum** — parity 101 of 104: the eleventh declared and taken, 3 of 8 whole as
+found and 7 of 8 now (rows 1, 101, 61 and 41: thirteen row landings, 41,457 states, four games; items 5014 to 5027), its row 81 on world
+from 7683 (item 5028); the twelfth declared and taken, 5 of 8 as found and 6 on the merged rules, rows 91 and 131 open (items 5029, 5030);
+the rise from 3 to 5 is games the original ends early, seven of the twelfth's eight, and inside the first 6,001 states the two read 89 and
+91 %; forty held-out rows are closed by the original and nothing compares where ours ends the game (item 5035); the three instruments
+landed, the bays' census 699 → 30, the candidates 67,854 of 67,854 calls, our walk 83.2 % of the sim's lines (items 5007 to 5012); the
+thirteenth takes parity's seat as booked (item 5031); **renderer** — nothing drawn and no seat; **the loop** — the disk, at Ramon's ask:
+the project inventoried and budgeted (`tools/disk_inventory.py --check`, 243 → 203 GiB, a free floor of 100), 32 GiB of second copies
+folded into links, a ranges take started at its word (`RNG_FROM`), and tests to read windows and sums while a capture nothing reads goes
+cold (items 5032 to 5034); nineteen gates took twenty-one landings, 561.2 minutes against 400.6.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

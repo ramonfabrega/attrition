@@ -192,7 +192,8 @@ is append-only and amended in place, as it always was.
 - 169 extended by 170 — The pass of 2026-12-01, second: the ninth battery came 2 of 8 whole as found (50 of 96 lines, 75 % by reach), and with the eighth, one rule taken twice, 5 of 16; by the age a lobby starts in the count is two counts, first-age starts 5 of 9 whole as found and later-age starts 0 of 7, each of those parting inside 4,326 states, held by a pinned measure; parity keeps its seats (thirteen row landings bought 9,995 states and rows 78 and 58, the ninth's row 126 in one); three of the ninth's rows part on 1803, the state after the human's attack order, and take one take between them (run1945), while the seam walk named two other first partings with none; the tenth is booked as the ninth at 24,000 frames, at the ninth's trigger, its shape Ramon's until its declaration; the kinds measure, carried by two items and begun by neither, is an item; the ninth was spent at item 4942 and folds, `Parity:` 74 of 80, and the guard that missed it takes a second key; `--scope last` scored, 416 minutes of booking gates against 480
 - 170 extended by 171 — The pass of 2026-12-01, third: the ninth reads 7 of 8 whole from 2 as found (thirteen row landings, 9,217 states, four games; two of rows 98, 46 and 66 whole and item 4949's one leaf moving three rows, as entry 169 §5 said it would be scored); the tenth was added to `SPENT` in the commit that declared it, six rows untaken and no leaf read, so `Parity:` reads 78 of 80 where the handoff read 79 of 88, and the guard holds the list both ways; a battery's rows are all pinned as found before its first leaf is seated (item 4971 before item 4973); the solve is the driver's at the minting, three seconds, where three landings ended at a first act; a ranges take past 12,000 keeps the lines of the first parting; the disk is the lanes' build trees, about 14 GB a lane against 59 free at rest, put to Ramon with nothing moved; the client's look: the Library, a group and the Market's grid are the photographs, four plain sale boxes and one line of text are not; a drain's whole gate runs once
 - 171 extended by 172 — The pass of 2026-12-02: twelve row landings bought 42,399 states and two games, both from one leaf (item 4973's clear made the tenth's rows 16 and 116 whole to 24,000 and took row 136 to 22561), while eleven landings on rows 86 and 98 bought 7,839 states and no game; the seam walk, run on the tenth for the first time, named row 56's leaf on its first parting where the solve fitted nothing (42 rounds through the launch table's fallback, piece 281, three keys; item 4995 seated ahead of the order); a held-out take with no pin and no section in a tree's own `docs/RUNS.md` is another tree's and is skipped (`held_out::unfiled_here`; three gates went red on rows filed under them and the driver ran no gate for two and a half hours); a pass's take names the game's own end, since the runner prices the frame it is given, and row 136, which runs to 24,000, holds no ranges take at this disk and opens on a packet; the tenth as found 1 of 8, 4 inside the first 12,001 states, and the eleventh is booked on the tenth's seats and length with a human who builds, trains and researches (item 4998), its shape Ramon's; item 4990's hypothesis is killed for the tech mask at the address and the item opens on a packet and `step4.py`; the seats 4995, 4993, 4990, 4994, unseated 4992, 4996, 4997, 4998, the client unseated.
-- 172 standing — The pass of 2026-12-03: fifteen landings bought seven games and 39,036 states on twelve rules, none met before, and every battery is closed at 88 of 88; row 96 was one game and six rules, its eight landings in a line while three seats stood empty for 24 of 52 seat-hours beside the queued eleventh, whose item read `unseated, its shape Ramon's`; a shape put to Ramon is his to change until the declaration's commit and holds no seat, a guard holds a free seat to the next battery's item (`a_free_seat_takes_the_successor`), and the eleventh takes the chain's seat as booked (item 4998); the count cannot say what is left (3, 2 and 1 of 8 as found, no rule met twice), so a seat that finds no row takes an instrument that needs no game: the launch table whole from the oracle's sweep, 699 install keys with no row (item 5007), `produce_building`'s candidates on the packets, opening on parked 4999a (item 5008), and our walk's coverage, the sim's lines no whole game executes (item 5009); the client takes no seat and the disk stays Ramon's
+- 172 extended by 173 — The pass of 2026-12-03: fifteen landings bought seven games and 39,036 states on twelve rules, none met before, and every battery is closed at 88 of 88; row 96 was one game and six rules, its eight landings in a line while three seats stood empty for 24 of 52 seat-hours beside the queued eleventh, whose item read `unseated, its shape Ramon's`; a shape put to Ramon is his to change until the declaration's commit and holds no seat, a guard holds a free seat to the next battery's item (`a_free_seat_takes_the_successor`), and the eleventh takes the chain's seat as booked (item 4998); the count cannot say what is left (3, 2 and 1 of 8 as found, no rule met twice), so a seat that finds no row takes an instrument that needs no game: the launch table whole from the oracle's sweep, 699 install keys with no row (item 5007), `produce_building`'s candidates on the packets, opening on parked 4999a (item 5008), and our walk's coverage, the sim's lines no whole game executes (item 5009); the client takes no seat and the disk stays Ramon's
+- 173 standing — The pass of 2026-12-03, second: the disk inventoried and budgeted at Ramon's ask (`tools/disk_inventory.py --check`: the project 243 → 203 GiB, the archives 172 → 132 against 140, a free floor of 100); 32.2 GiB of second copies folded into hard links after a byte compare (`tools/archive_dedup.py`, a step of the pass's acts); a ranges take starts at its word (`RNG_FROM`, sized by its window, unproven on a take); tests are to read windows and sums fixtures while a capture nothing reads goes cold under `zstd` (items 5032 to 5034), and deleting the 35 takes nothing asks for stays Ramon's; twenty-one landings bought four games and 41,457 states at 0.20 cents a state; the eleventh and twelfth came 3 and 5 of 8 as found on games the original ends early, and forty rows' ends are compared by nothing (item 5035); item 5032 seats ahead of row 81 once; `commander` is spawned on Ramon's call and no capture runs while he is at the machine
 
 ## 1. Fidelity before divergence
 
@@ -6212,7 +6213,7 @@ puts the question to Ramon.
 **The roster, lane by lane** (every session's model read from its
 transcript, every spawn's `--effort medium` from the commander's spawn
 lines; lore's list price at 2026-10-17's rates): the AI word on Opus 5.5
-medium, four landings, **9.56 USD and 39.8 minutes** waiting a landing
+medium, four landings, **9.56 USD and 39.7 minutes** waiting a landing
 (10.03 / 32.4 before), two of four drawn `DEEP`; the rules track on
 Sonnet 5.5 medium, six landings, **2.76 / 25.5** (3.58 / 39.2); the
 shape sweep on Sonnet, six, **3.97 / 17.7** (4.49 / 15.5); the harvest
@@ -6362,7 +6363,7 @@ nation and tier (2976).
 transcript; every spawn line `--effort medium`; lore's list price at
 2026-10-17's rates; USD and minutes waiting a landing against the
 tranche before): the AI word on Opus 5.5 medium, two landings, **12.31
-/ 114.6** (9.56 / 39.8) — its waiting is run912; the rules track on
+/ 114.6** (9.56 / 39.7) — its waiting is run912; the rules track on
 Sonnet 5.5 medium, three, **3.84 / 59.7** (2.76 / 25.5) — 3018's lost
 receipt; the shape sweep on Sonnet, five, **6.22 / 26.7** (3.97 /
 17.7); the harvest sweep on Sonnet, eight over two lanes once the
@@ -14098,7 +14099,7 @@ named; the scout's detour is its last.
 colour.** The pass drew run1665's still beside its photograph: the band
 carries theirs' lavender where the LDR blend was greyer and darker, and
 the value diff says the same on seven of seven sampled pixels
-(`RUN1665_3279_BORDER_ERROR` 45.1 → 39.8). The row fell because `band()`
+(`RUN1665_3279_BORDER_ERROR` 45.1 → 39.7). The row fell because `band()`
 finds the band by its colour, fit to the morph's. That is the second
 border row a colour threshold has blinded, so item 4385's reader takes
 its footprint from our strip's geometry and counts a pixel within a
@@ -19927,3 +19928,189 @@ Two went past 300 k (4992 at 341, 4999 at 312). Twelve captures.
   stood.
 - **The week** read 69 % at 23:54 −05:00, 114 hours after its reset;
   Fable's read 44 at 00:10.
+
+## 173. The project holds 205 GiB and has a budget, 32 GiB of the archives were second copies, a ranges take starts at its word, two batteries came 3 and 5 of 8 as found on games the original ends early, and nothing compares a game's end (2026-12-03, second)
+
+**What happened.** `commander` (Opus 5.5) booked twenty-one landings off
+the pass of 2026-12-03 (`9e4e3e3e8`), between 01:38 and 19:15 −05:00,
+and handed over at `d68da439a`, gated whole (`gate-drain-1203b.log`,
+exit 0), with no lane out. Inside the tranche the volume fell to 12 GB
+free; Ramon cleared space outside the project and asked the pass for an
+inventory, what can be compressed or reworked, and a budget. He was at
+the machine during the pass and said two more things: the project is to
+be more efficient with its gigabytes and he is fine with tests and
+archives being refactored for it; and `commander` is not spawned until
+he says, nor a capture launched while he is using the computer. The
+tables are in `docs/audit/2026-12-03-fable-pass-thirteenth.md`.
+
+**§1. What the project holds.** `python3 tools/disk_inventory.py`, new:
+one walk over every place the project writes, each file classed by what
+wrote it, a file with two names counted once. GiB allocated.
+
+| class | as found, 20:00 | at the pass's end |
+|---|---|---|
+| `~/ron-golden` | 128.2 | 110.2 |
+| `~/ron-data` | 44.0 | 21.3 |
+| the standing build trees (integration 13.2, gate 14.5, root 5.0) | 32.7 | 32.7 |
+| the caches (`emu-cache` 13.5) | 18.1 | 18.2 |
+| the transcripts, the harness's | 9.1 | 9.1 |
+| capture-lane prefixes, the wine prefix, Ghidra, scratch | 6.7 | 6.7 |
+| `$TMPDIR/attrition-*` | 4.3 | 4.3 |
+| **the project** | **243.3** | **202.7** |
+| free on the volume | 108 | 148 |
+
+- **The archives by class, as found**: ranges records 42.4, packets
+  37.2, trace logs 37.7, gamelog dumps 29.4, executables 11.7, the
+  decoded cache 5.3, images 3.5.
+- **The archives grew 20.4, 27.2 and 35.4 GiB in the last three weeks**
+  (by a file's last write), over 264, 266 and 156 landings: 0.08, 0.10
+  and 0.23 GiB a landing. Ranges records are the rise, 9.2, 17.6 and
+  13.3 GiB; none is older than three weeks.
+- **A tranche stands on top of this**: a lane's tree is about 8 GiB,
+  four of them 32, and a gate swings 10 to 18.
+- **What the whole gate asks for** (the drain's fixture audit, 3,178
+  fixtures): 65 GiB of the archives, as found. It asks for 61 ranges
+  takes, 26.9 GiB, and not for 35, 14.7 GiB. The audit does not claim
+  the corpus: the packets, which a test walks, are not in it.
+
+**§2. Thirty-two gigabytes were second copies.** The runner copies the
+game's three executables and the tracer's function list into every take,
+and a capture filed before 2026-11-23 was copied into the logs directory
+where one filed since is linked. One executable stood 1,560 times.
+
+- **Built, `tools/archive_dedup.py`**: candidates share a size and a
+  digest of three megabytes; before a name is replaced the two files
+  are compared byte for byte; every name of a duplicate becomes a hard
+  link to the keeper, by a link beside it and a rename over it. The
+  keeper is the name the tests ask for, then a compressed copy.
+- **Run**: 32.2 GiB folded over 2,378 sets and 8,881 names, 0 failed.
+  **Thirty-three pairs alike at the sample differed between and were
+  left**, which is what the compare is for; the test that holds it was
+  seen red with the compare removed. The archives' scan after it reads
+  0 damaged.
+- **It is a step of the pass's acts**, after the compressor and never
+  beside it. Entry 156 §6 stands: a file with two names is taken twice
+  by the compressor's workers unless it is already compressed.
+- **Ramon's word for it** is this pass's. The pass of 2026-11-23 had
+  put it to him; no content left the archive.
+- **One ranges record stood raw past 2^31 bytes** outside
+  `~/ron-golden`, where `split.py --archive` does not look. Split: 2.00
+  GiB to 0.20.
+
+**§3. The budget.** GiB allocated at rest: a pass's end, no lane out, no
+gate running. `tools/disk_inventory.py --check` exits 1 outside it, and
+the acts' script runs it.
+
+| row | holds | budget |
+|---|---|---|
+| the archives | 131.5 | 140 |
+| the standing build trees | 32.7 | 35 |
+| a lane's tree, each | about 8 | 10 |
+| the caches | 18.2 | 20 |
+| the temp directory | 4.3 | 6 |
+| prefixes, Ghidra, scratch | 6.7 | 8 |
+| the project | 202.7 | 220 |
+| free on the volume, a floor | 148 | 100 |
+
+- **The floor is what a tranche stands on**: four lanes at 10, a gate's
+  swing of 18 and a take's raw peak of 12 leave 30, the runner's own
+  line for a ranges take.
+- **A row outside it is the pass's first ruling** (`docs/LOOP.md`, act
+  11): it clears what is regenerable, folds a second copy, and books
+  what is neither ahead of a row, or puts it to Ramon with the figure.
+- **The archives' cap falls as §5's items land.** A pass lowers it to
+  what it measures plus a tranche's growth and does not raise it.
+- **Ramon's 200 free is not the project's to reach alone**: the project
+  is 26 % of what the volume uses.
+
+**§4. A ranges take starts at its word.** A row's sums agree on every
+state before its first parting, and the tracer wrote every frame's
+ranges from frame 0: run2003 is 2.7 GB to frame 6,257 for the 250 states
+past its word.
+
+- **Built, `RNG_FROM`** (`tools/trace/ranges.h`): a due set on an
+  earlier frame is not written. State S's set is frame S − 1, so a take
+  asks `RNG_FROM=S − 4` and keeps every line (`RNG_MASK=0xfff`).
+- **The runner sizes a take by its window**: 250 states of every line
+  is a gigabyte raw where the record to that frame was ten, so no disk
+  a tranche stands on refuses one. Entry 170 §5's "a take past 12,000
+  keeps the lines of the first parting" is not needed under it.
+- **Not proven on a take.** Row 91's, run2005, died a minute after its
+  launch with `extra lifecycle or fault records`, as Ramon stopped the
+  captures. Whether the build or a closed window ended it is not read.
+  Its first lane proves it, and falls back on the mask if it must.
+
+**§5. Tests read windows, and a capture nothing reads goes cold.** What
+is left of the rise is structural: a test pins a raw capture, so every
+capture stays hot for ever. Measured on one file of each class against
+the volume's own compression: a ranges piece 160 MB, 27 under `zstd -3
+--long=27` and 16 under `-19 --long=31`; a trace log 96, 73 and 45; a
+dump 2.8 times smaller; a packet 202, 125 and 97.
+
+| item | what | its count |
+|---|---|---|
+| 5032 | every leaf test reads its set by frame, `first_of(state − 1)`: a slice in the record's own format serves it, and the record goes cold under `zstd`, verified before any name goes, thawed by one command | the ranges records' GiB, 39.7 |
+| 5033 | a held-out row pinned on sums reads fifteen words a state from a trace log of 100 to 700 MB; a sums fixture serves it and the log goes cold | the trace logs' GiB, 23.1 |
+| 5034 | three files past 2^31 bytes stand raw, 9.2 GiB: two dumps no reader takes in pieces and run1976's trace (parked 4998a) | their GiB, 9.2 |
+
+- **Compression is not deletion** (the ruling of 2026-10-12): a cold
+  capture is every byte, and a lane that wants one thaws it.
+- **Deleting the 35 takes nothing asks for is Ramon's**, 14.7 GiB,
+  each re-taken from its file by the line in `docs/RUNS.md`. Not done.
+- **Not measured**: what release `incremental` costs a lane's tree
+  (7.1 and 6.7 GiB of the two standing trees) against its rebuilds.
+
+**§6. What the seats bought.** Twenty-one landings: thirteen on rows,
+six on the three instruments, two batteries declared and pinned.
+
+| game | landings | first parting | states | USD at list |
+|---|---|---|---|---|
+| the eleventh's row 1 (5014) | 1 | 15603 → whole, 24,001 | 8,398 | 8.99 |
+| row 101 (5016, 5021) | 2 | 15729 → 18685 → whole, 24,001 | 8,272 | 14.35 |
+| row 61 (5015, 5020) | 2 | 3938 → whole, 5,177 | 1,239 | 10.52 |
+| row 41 (5017, 5023, 5024, 5026) | 4 | 4309 → 6910 → 10293 → whole, 24,000 | 19,691 | 27.46 |
+| row 81 (5018, 5022, 5025, 5027) | 4 | 3826 → 5524 → 6007 → 7683 | 3,857 | 23.05 |
+
+- **41,457 states and four games for 84.37 USD**, 0.20 cents a state
+  against 0.28. The twelfth's row 51 came whole on the merged rules.
+- **The instruments**: the bays' census 699 → 30 (5007); the
+  candidates 67,854 of 67,854 calls on three rules, no whole game moved
+  (5008 to 5012); our walk runs 83.2 % of the sim's lines (5009).
+- **The as-found column read 3 and 5 of 8**, after 3, 2 and 1. It is
+  not the rules converging: seven of the twelfth's eight are ended by
+  the original between 3,893 and 12,752, and inside the first 6,001
+  states the two read 89 and 91 %.
+- **The disk cost a landing**: item 5015's take was refused at 19 to
+  31 GB against 32 and the landing ended at its first act.
+- **Fourteen seat-hours stood empty from 02:45 to 09:02** while the
+  eleventh's eight were pinned (entry 170 §4) and the instruments had
+  landed. The rule stays; four items stand unseated behind the seats
+  now, where one did.
+
+**§7. Nothing compares a game's end.** Forty of the ninety-six held-out
+rows are closed by the original before the file's closing package
+(`last: Some`). A row is whole when twelve lines agree to that state;
+whether ours ends the game on the next is asked by nothing (parked
+5019a). The victory and defeat predicates have forty answers on disk.
+Item 5035: the rows whose end ours holds where the original closes, of
+forty. No game.
+
+**§8. The seats, and the parked.** The chain's 5029, row 91; the
+ledger's 5030, row 131; parity's 5031, the thirteenth, as booked; the
+client's 5032. **Item 5032 seats ahead of row 81 once**, against entry
+172 §4: a refused take stops every row, and the archive's rise is its
+class. Unseated, in the seats' order: 5028, 5033, 5034, 5035. Nineteen
+parked findings over twenty-one journals, no `FABLE:` marker, the
+ledger 0 open: 5019a is item 5035, 4998a is in item 5034, 5008b stays
+an item nobody has minted, and sixteen name no score.
+
+**§9. The acts.** The compressor 108 → 115 GB, 0 damaged. The drift:
+nothing moved, twelve batteries in 616 s. The draws battery: nine as
+pinned. The seam table: 96 walks, 3 open, one hook an open row enters
+and no whole row does, 3,426 states past row 131's parting. The rubric
+as the pass before's. 32 stale tests re-timed: 2,917 tests, 9,192 s.
+The three rows score as the queue reads, and none of their takes was
+taken (§4). Nineteen gates, 561.2 minutes, four red; a lane waited
+109.4 minutes a landing, 41.6 on its own gate; 150.64 USD at list over
+22 sessions, 7.17 a landing. The week read 77 % at 19:55 −05:00 and
+Fable's 48.

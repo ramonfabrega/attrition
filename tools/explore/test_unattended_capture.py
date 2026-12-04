@@ -656,6 +656,20 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(runner.ranges_peak_gb(6494,0x41),3)
         self.assertIsNone(runner.refused_ranges_disk(['RON_RANGES','RNG_MASK=0x41'],4559,32))
 
+    def test_a_ranges_take_from_a_start_frame_is_sized_by_its_window(self):
+        # DECISIONS 173 §4: `RNG_FROM` writes no set before its frame, so a
+        # take of the 250 states past a word on 7,683 is a gigabyte where
+        # the whole record to that frame is ten, and no disk a tranche
+        # stands on refuses it.
+        window=['RON_CHECKSUMS','RON_RANGES','RNG_MASK=0xfffu','RNG_FROM=7679']
+        self.assertEqual(runner.ranges_from(window),7679)
+        self.assertEqual(runner.ranges_from(['RON_RANGES']),0)
+        self.assertEqual(runner.ranges_peak_gb(7933,0xfff),10)
+        self.assertEqual(runner.ranges_peak_gb(7933,0xfff,7679),1)
+        self.assertIsNotNone(runner.refused_ranges_disk(window[:3],7933,39))
+        self.assertIsNone(runner.refused_ranges_disk(window,7933,31))
+        self.assertIsNotNone(runner.refused_ranges_disk(window,7933,30))
+
     def test_a_take_that_exits_with_no_gamelog_is_retaken_once(self):
         # Parked 1987: run801's first take died on a Wine page fault before
         # frame 0, with no gamelog.txt, and the retake was by hand under

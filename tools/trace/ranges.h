@@ -28,10 +28,19 @@
  *   per due set, an `RngSet` (24 words), then `nranges` `RngEntry` (four
  *     words each), then `nbytes` bytes, padded with zeros to a word.
  * A set whose ranges did not fit carries `RNG_OVER` in `flags` and none of
- * its ranges. */
+ * its ranges. A set on a frame before `RNG_FROM` is not in the record. */
 
 #ifndef RNG_MASK
 #define RNG_MASK 0xffu /* lines 0..7: units, builds, walls, ammo, deaths, groups, guys, leaders */
+#endif
+/* The first tracer frame whose due set is written (the pass of 2026-12-03,
+ * second, DECISIONS 173 §4). State S's set is on frame S - 1, and a row's
+ * sums agree on every state before its first parting, so a take that asks
+ * what parted on S wants frames from about S - 4 and nothing before them:
+ * run2003 wrote 2.7 GB to frame 6,257 for the 250 states past its word.
+ * The default keeps every set, state 0's on frame -1 among them. */
+#ifndef RNG_FROM
+#define RNG_FROM (-2)
 #endif
 #define RNG_MAGIC 0x524e4752u /* "RGNR" */
 #define RNG_VERSION 1u
@@ -72,6 +81,7 @@ typedef struct {
     u32 tid;  /* the thread that opened the set */
     u32 over; /* this set's ranges did not fit */
     u32 sets, over_sets;
+    i32 from; /* RNG_FROM: a due set on an earlier frame is not written */
 } Rng;
 
 static void rng_init(Rng *r, RngEntry *e, u32 cap_e, u8 *b, u32 cap_b) {
@@ -80,6 +90,12 @@ static void rng_init(Rng *r, RngEntry *e, u32 cap_e, u8 *b, u32 cap_b) {
     r->b = b;
     r->cap_b = cap_b;
     r->n = r->nb = r->line = r->open = r->tid = r->over = r->sets = r->over_sets = 0;
+    r->from = RNG_FROM;
+}
+
+/* Whether a due set on `frame` is written at all. */
+static int rng_keeps(const Rng *r, i32 frame) {
+    return frame >= r->from;
 }
 
 /* check_all's entry: a fresh set on thread `tid`. */

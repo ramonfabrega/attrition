@@ -715,8 +715,8 @@ act and a landing on a term the ledger had held ratified for a day),
 builds the loop's tools and guards, and rewrites the queue and the loop's
 own clauses in this file — one commit a person can revert. Its first acts (the figures earlier passes
 read are in `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired
-2026-11-14: the pass's first acts, the figures"). **Acts 1, 2, 3, 7, 9
-and 10 are one script**, `zsh tools/pass_acts.sh <pass dir> "<the pass's
+2026-11-14: the pass's first acts, the figures"). **Acts 1, 2, 3, 7, 9,
+10 and 11 are one script**, `zsh tools/pass_acts.sh <pass dir> "<the pass's
 name>" [--clean-under GB]`, backgrounded, the open rows in `<pass
 dir>/rows.tsv` and the summary in its `acts.log` (DECISIONS 166 §6: three
 passes each wrote it in a job directory and lost it with the job), **and
@@ -857,6 +857,19 @@ the tree is removed, DECISIONS 151 §7).
    (DECISIONS 154 §2: eighteen landings after it landed the pin read 21
    where the tip fired 16, and the same run named row 133's first
    parting, a hook entered once on state 1906).
+11. **The disk against its budget** — `python3 tools/disk_inventory.py
+   --check`, its rows in `acts.log`: what the project holds by class
+   against `BUDGET`, the project's ceiling and the free floor (DECISIONS
+   173 §3: four lanes and a gate took the volume to 12 GB on 2026-12-03,
+   a row's take was refused for hours, and no tool summed what the
+   project held). A row outside it is the pass's first ruling: what is
+   regenerable it clears, a second copy it folds (`tools/archive_dedup.py`,
+   in the script after the compressor and never beside it, 173 §2), and
+   what is neither it books ahead of a row or puts to Ramon with the
+   figure. **A ranges take starts at its word** (`--tracer-def
+   RNG_FROM=<the word's state less four>`, every line kept, 173 §4): the
+   sums agree on every state before a first parting, and a take from
+   frame 0 wrote 2.7 GB for the 250 states past its word.
 
 **It never moves what is the user's**: the
 roster, the worker count, the phase, the finish

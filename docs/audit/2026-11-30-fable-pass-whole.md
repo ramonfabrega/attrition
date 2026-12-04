@@ -162,3 +162,18 @@ with its picture and one figure. The grid is empty. Two plain boxes,
 
 `gate-pass-1130b.log`, whole, on the pass's commit; its exit line is
 the handover's.
+
+## The tracks' paragraph, as it stood
+
+Moved here from `docs/TRACKS.md` by the pass of 2026-12-03, second.
+
+**At the pass of 2026-11-30, second** (entry 167): **checksum** — parity 63 of 63, the seventh's row 88 whole in one landing and the
+2017 sample in six (items 4882, 4899), the seventh closed; seven row landings bought the last 2,270 states; the count says every game
+that was read is mended and nothing of a game nobody read: the fifth, sixth and seventh batteries each came 1 of 8 whole as found, the
+set's games stop at 12,000 and 24,000 frames, and the draws battery's ninth game, read by no pass since it was taken, still parts on
+15754; the eighth as found is the next number (item 4886, the chain's seat) and the Mesa game is taken on state (item 4905); the
+packets' lines 1,044 of 1,053, sixty-four of the seventy-six turned by walking a packet from its built start (item 4902 holds the
+nine left); a row that holds sums opens on the Adler solve; **orders** — the files scored on state, 24 of 27 whole, three on one
+leaf, a group's `form` (item 4904); **renderer** — a Citizen's and the Scout's selections read as the game on the binary's still
+(items 4887 to 4901: the bar's cells for 67 of 67 land units), a group's still lays the plain HUD over the minimap, and the client's
+seat takes it, a unit's photograph first (item 4903).

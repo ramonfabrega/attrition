@@ -609,6 +609,19 @@ def ranges_mask(defs):
     return None
 
 
+def ranges_from(defs):
+    """The first tracer frame a take's `RNG_FROM` keeps, 0 with none
+    (`tools/trace/ranges.h`; DECISIONS 173 §4)."""
+    for d in defs or ():
+        name, _, value = d.partition('=')
+        if name == 'RNG_FROM' and value:
+            try:
+                return max(0, int(value.strip('()').rstrip('uUlL'), 0))
+            except ValueError:
+                return 0
+    return 0
+
+
 def ranges_tenths(mask):
     """Tenths of a GB a thousand frames a take under `mask` writes raw."""
     if mask is None:
@@ -619,9 +632,10 @@ def ranges_tenths(mask):
     return min(RANGES_TENTHS_GB_PER_1000_FRAMES, sum(RANGES_TENTHS_BY_LINE[b] for b in bits))
 
 
-def ranges_peak_gb(end_frame, mask=None):
-    """The whole gigabytes a ranges take's raw record reaches by `end_frame`."""
-    frames = end_frame or RANGES_FRAMES_UNBOUNDED
+def ranges_peak_gb(end_frame, mask=None, start=0):
+    """The whole gigabytes a ranges take's raw record reaches by
+    `end_frame`, its sets written from frame `start` (`RNG_FROM`)."""
+    frames = max(0, (end_frame or RANGES_FRAMES_UNBOUNDED) - start)
     return -(-(frames * ranges_tenths(mask)) // 10000)
 
 
@@ -642,7 +656,7 @@ def refused_ranges_disk(defs, end_frame, free):
     names = {d.split('=', 1)[0] for d in defs or ()}
     if 'RON_RANGES' not in names:
         return None
-    peak = ranges_peak_gb(end_frame, ranges_mask(defs))
+    peak = ranges_peak_gb(end_frame, ranges_mask(defs), ranges_from(defs))
     need = DISK_LOW_GB + peak
     if free >= need:
         return None
