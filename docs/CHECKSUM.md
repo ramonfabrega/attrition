@@ -3785,7 +3785,9 @@ words, the frame, the place and the caller, then the entries, then the bytes. A 
     `values.tsv`. `packet_stream_in` reads it unchanged.
   - `--frame` is the logger frame, our `sim.frame`; the set is the first of trace frame F − 1 (§24.1).
 - `rondata::trace::ranges` is the same reader in Rust. `diff::checksum_frames::record` holds the record
-  (`RON_RANGES_RECORD`, default `~/ron-golden/run1597/map-14/rontrace.ranges`).
+  (`RON_RANGES_RECORD`, default `~/ron-golden/run1597/map-14/rontrace.ranges`), asked through
+  `testenv::experiment` since item 5032, so the fixture audit counts its three tests. Under test,
+  `Record::open` refuses a path `experiment` never handed out.
 - **A record past two billion bytes is kept in pieces** (`tools/trace/split.py`, DECISIONS 149 §1):
   `rontrace.ranges`, `rontrace.ranges.1`, `rontrace.ranges.2`, …, a gigabyte each, because the archive's in-place
   compression takes no file of 2^31 bytes or more. The pieces in order are the record, byte for byte; both readers
@@ -3809,6 +3811,37 @@ reached.
   (`the_ranges_record_is_each_packet_s_stream`).
 - Mutations: one added to Adler's high half turns the take's test red; dropping one-byte ranges turns the packets'
   test red.
+
+**A test reads a slice, and the record goes cold** (item 5036; DECISIONS 173 §5, 174 §3).
+- **The lister.** Under test, `Record::first_of`, `Record::ranges` and `Record::sets` (the field is private behind
+  it) write a row each to `<RON_FIXTURE_AUDIT_DIR>/<pid>.sets`: `first` (the set found, or `-`), `body` (the set
+  whose ranges were read) and `headers` (every header handed out: the hook-take test and `sample.rs`' window). A
+  row names the record's path, the set's index and the test, once a process. The gate globs only `*.tsv`, so the
+  rows never enter its fixture list.
+- **The slice** (`tools/trace/slice.py --audit DIR --write`): `rontrace.ranges.slice` beside the record, in the
+  record's format, keeping **every header** and the ranges of every set a `body` row names, plus every set the
+  slice there already kept. Header word 4 is `SLCE` and word 5 the record's truncation; a set left in the record
+  carries flag 2 and no ranges. Every header is kept (96 bytes a set) so `first_of` and `sets` answer as the
+  record does on any frame. `Record::ranges` refuses a header-only set by its frame, so a test that asks a new set
+  fails loud. `slice.py` reads what it wrote back against the record, byte for byte, and against the rows
+  (every asked set kept) before it renames it in; `--check R --audit DIR` does both on a standing slice.
+  **A wide reader's record stays whole**: past `--max-share` (half) of the record's bytes no slice is written. A
+  slice is kept in gigabyte pieces past two billion bytes (`split.py`; `.slice.1`, …) and goes under the
+  archive's LZFSE, since the records stand about ten to one under it.
+- **The listing, 2026-12-04**: the whole rondata suite under the lister (2,914 tests) wrote 70,879 `body`,
+  70,373 `first` and 35 `headers` rows over 62 records, 250 GiB raw and 25.6 GiB allocated. **46 are narrow**:
+  23.3 GiB allocated, their slices 13.26 GiB raw and **1.62 GiB allocated** (56 files). **16 stay whole**, 2.3
+  GiB: the sample's ranges tests (runs 1678 to 1786, 91 % to 95 % of each record), the two combat windows
+  (`oracle-a`, `oracle-b`, every set), the demand's ranges (run1686) and five records of a few megabytes whose
+  headers alone pass half. run2007 and run2009 have no reader.
+- **The door.** `testenv::experiment` hands out `<record>.slice` for a `rontrace.ranges` where one stands, and the
+  audit's row names the slice. `RON_RANGES_WHOLE=1` asks the record, for the run that lists a new set.
+- **The cold record** (`tools/trace/freeze.py`): the pieces in order go through `zstd -T0 --long=31 -19` to
+  `rontrace.ranges.zst`; the compressed file is decompressed again and its SHA-256 held against the pieces';
+  `rontrace.ranges.frozen` keeps the SHA-256, the bytes and each piece's length; only then do the pieces go. It
+  refuses a file not named `rontrace.ranges`, a piece with a second name, a record with no slice (`--unsliced`
+  for one no test reads) and a slice that does not read back. `--thaw` writes the pieces at their lengths and
+  removes the `.zst` only after their SHA-256 is the note's.
 
 ## 25.4 The score: a parity item's first act is a diff
 
@@ -4003,4 +4036,7 @@ Not established:
   drops both. Every set's lines re-sum to its words, so none was dropped from a kept line in this take.
 - The `this` of each range's walker. `checksum.py` tracks the live walker frames and the hook does not; a slice
   writes it as 0. No reader of the Rust side uses it.
+- That a slice serves a test the listing run did not run. The lister writes what a run reads; a test filtered out
+  of that run, or one whose sets move with a later fix, finds its set header-only and fails by name. The remedy
+  is `freeze.py --thaw`, a run under `RON_RANGES_WHOLE=1` and `slice.py --write`.
 

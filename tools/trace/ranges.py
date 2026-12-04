@@ -45,6 +45,8 @@ MAGIC = 0x524E4752
 SET_MAGIC = 0x54455352
 VERSION = 1
 OVER = 1
+SLICE = 0x45434C53  # header word 4 of a slice (`tools/trace/slice.py`, item 5036)
+HEADER_ONLY = 2  # a slice's set whose ranges stayed in the record
 LINES = ["units", "builds", "walls", "ammo", "deaths", "groups", "guys", "leaders", "cities", "items",
          "goods", "world", "rules", "scenario_data", "script_run_time"]
 LABELS = ["Units", "Builds", "Walls", "Ammo", "Deaths", "Groups", "Guys", "Leaders", "Cities", "Items",
@@ -73,6 +75,10 @@ class Pieces:
     def seek(self, at):
         self.at = at
 
+    def close(self):
+        for f, _, _ in self.files:
+            f.close()
+
     def read(self, n):
         out = []
         while n > 0:
@@ -100,9 +106,12 @@ class Record:
         head = self.f.read(32)
         if len(head) < 32:
             raise SystemExit(f"{path}: no header")
-        magic, version, self.base, self.mask = struct.unpack("<4I", head[:16])
+        magic, version, self.base, self.mask, mark = struct.unpack("<5I", head[:20])
         if magic != MAGIC or version != VERSION:
             raise SystemExit(f"{path}: not a step R record (magic {magic:#x}, version {version})")
+        # A slice keeps every header and the ranges its tests read; a set
+        # whose ranges stayed in the record carries HEADER_ONLY and none.
+        self.slice = mark == SLICE
         self.size = self.f.size
 
     def kept(self):
@@ -117,7 +126,8 @@ class Record:
             if w[0] != SET_MAGIC:
                 raise SystemExit(f"{self.path}: no set at offset {at}")
             s = {"at": at, "frame": w[1], "ordinal": w[2], "caller": w[3], "count": w[4], "flags": w[5],
-                 "nranges": w[6], "nbytes": w[7], "v": list(w[8:24])}
+                 "nranges": w[6], "nbytes": w[7], "v": list(w[8:24]),
+                 "header_only": self.slice and bool(w[5] & HEADER_ONLY)}
             n = SET.size + s["nranges"] * ENTRY.size + s["nbytes"]
             n += (4 - (s["nbytes"] & 3)) & 3
             if at + n > self.size:
@@ -229,7 +239,7 @@ def summary(rec):
 
 def check(rec, hook):
     theirs = hook_sets(hook) if hook else None
-    sets = bad = over = 0
+    sets = bad = over = header_only = 0
     hook_bad = hook_missing = 0
     first_bad = None
     kept = rec.kept()
@@ -241,6 +251,9 @@ def check(rec, hook):
             break
         if s["flags"] & OVER:
             over += 1
+            continue
+        if s["header_only"]:
+            header_only += 1
             continue
         body = rec.body(s)
         for li in kept:
@@ -261,7 +274,8 @@ def check(rec, hook):
                 if hook_bad == 1:
                     parted = [LINES[i] if i < 15 else "total" for i in range(16) if t[i] != s["v"][i]]
                     print(f"first set parting from the hook's: frame {s['frame']} ordinal {s['ordinal']}: {parted}")
-    print(f"sets {sets}; over {over}; lines whose ranges do not sum to the set's word: {bad}")
+    print(f"sets {sets}; over {over}; lines whose ranges do not sum to the set's word: {bad}"
+          + (f"; {header_only} kept as headers only (a slice)" if rec.slice else ""))
     if first_bad:
         print(f"first: frame {first_bad[0]} ordinal {first_bad[1]} {first_bad[2]}: ranges {first_bad[3]}, "
               f"word {first_bad[4]}")
@@ -288,6 +302,8 @@ def pick(rec, frame, ordinal):
         raise SystemExit(f"no set on trace frame {frame - 1}" + (f" at ordinal {ordinal}" if ordinal is not None else ""))
     if s["flags"] & OVER:
         raise SystemExit(f"trace frame {frame - 1}'s set did not fit: no ranges")
+    if s["header_only"]:
+        raise SystemExit(f"trace frame {frame - 1}'s set is a header only in this slice: read the record")
     return s
 
 

@@ -889,12 +889,19 @@ impl Sim {
     /// wherever the action is an attack, which is every capture on file
     /// that reaches this at all; a `GATHER` or a `BUILD_AT` under a move
     /// would part.
+    ///
+    /// **The test is the action order's own pair, never `combat.target`**
+    /// (item 5029, `docs/RECGAME.md` §24.1): `005e36c0` asks the action's
+    /// vslot `+0x3c` and compares its `+8`/`+0xc` with the `(ox, whom)`
+    /// it was handed. Row 93's Volksgrenadiers `1/61` on 4837 holds `2/79`
+    /// on its action while its copy reads `2/96`.
     pub(super) fn change_target(&mut self, u: usize, old: Obj, new: Obj) {
+        let (ox, whom, _) = self.attack_target_id(old);
         let mut v = u;
         loop {
             if let Some(a) = self.update_action(v)
-                && matches!(self.units[v].orders[a].body, Body::Attack(_))
-                && self.units[v].combat.target == Some(old)
+                && let Body::Attack(x) = self.units[v].orders[a].body
+                && x.target.is_some_and(|(o, w, _)| (o, w) == (ox, whom))
             {
                 self.set_attack_target(v, Some(new));
                 while self.units[v]

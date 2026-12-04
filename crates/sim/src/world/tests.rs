@@ -101,6 +101,41 @@ fn coast_here_sees_a_shore_whose_water_half_is_a_land_cell() {
     assert_eq!(w.coast_here(land, sea, Cell::new(3, 3)), 4);
 }
 
+/// **`get_tregion` reads flat and unchecked** (`get_tregion@006b52e0`;
+/// item 5030, `docs/RECGAME.md` §24.2): `wdata[(ty >> 2) · xs + (tx >> 2)]`,
+/// so a tile one column west of the map reads the east edge's cell one
+/// row up, and one column east of it reads the west edge's cell one row
+/// down. Row 131 of the twelfth: who 2's group stood at x −4, its plan's
+/// start tile answered no region in ours, and `find_wpath`'s pull-back
+/// walk dragged the goal 2,405 back toward the start on 2098.
+#[test]
+fn get_tregion_off_the_west_edge_reads_the_east_edge_a_row_up() {
+    let mut w = World::new(8, 8);
+    let west = w.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(6, 7));
+    let east = w.fill_region(Terrain::Land, Cell::new(7, 0), Cell::new(7, 7));
+    let corner = w.add_region(Terrain::Land);
+    w.set_region(Cell::new(7, 2), corner);
+    // Tile (−1, 12) is cell (−1, 3): flat index 3·8 − 1 = 23, cell (7, 2).
+    assert_eq!(
+        w.tregion_alt(Pos::new(-1, 12)),
+        Some(corner),
+        "the row above's east cell"
+    );
+    assert_eq!(
+        w.tregion_alt(Pos::new(-1, 16)),
+        Some(east),
+        "row 4 reads row 3's east cell"
+    );
+    // One column east of the map reads the next row's west cell.
+    assert_eq!(w.tregion_alt(Pos::new(32, 4)), Some(west));
+    // In bounds, nothing moves.
+    assert_eq!(w.tregion_alt(Pos::new(28, 8)), Some(corner));
+    assert_eq!(w.tregion_alt(Pos::new(0, 0)), Some(west));
+    // A flat index outside the grid is memory that is not the grid's.
+    assert_eq!(w.tregion_alt(Pos::new(-1, 0)), None, "index −1");
+    assert_eq!(w.tregion_alt(Pos::new(0, 32)), None, "past the last row");
+}
+
 #[test]
 fn cell_centres_land_on_the_half_tile() {
     assert_eq!(Cell::new(0, 0).centre_tile(), Pos::new(2, 2));

@@ -961,7 +961,19 @@ impl Sim {
             && let Body::Attack(_) = self.units[u].orders[a].body
         {
             let me = Obj::Unit(u);
-            match self.units[u].combat.target {
+            // **The target is the action order's own triple, never
+            // `combat::State`'s copy** (item 5029, `docs/RECGAME.md`
+            // §24.1): `5f7eb1` calls `update_action`, `5f7eba` the
+            // action's vslot `+0x50`, and `5f7ec2`–`5f7f11` test that
+            // answer's `(ox, whom, uid)` (`+8`, `+0xc`, `+0x10`), which is
+            // [`Sim::action_target_standing`]. An ATTACK an AI's group
+            // queued behind a walk away holds its target from the first
+            // frame, while the copy stays `None` until `do_attack` heads
+            // the list: row 91's Spy `2/132`, walking to (16776, 28296)
+            // with `1/181` its action's target, read the copy, took the
+            // dead arm at `vector_dist` 1150 on 6868 and stood, where
+            // theirs walked on.
+            match self.action_target_standing(u) {
                 // **The gate is the slot, not `valid_target`** (item 1074,
                 // `docs/COMBAT.md` §77). `do_move@005f7b30`, `5f7ece`–`5f7f11`,
                 // asks of the action's target only that `o` and `who` be
@@ -969,9 +981,8 @@ impl Sim {
                 // up, and that its `uid` match the order's — no
                 // diplomacy, and no `is_seen`. A living target that has
                 // walked out of its chaser's sight keeps the chase: the
-                // planner walks on to the goal the order holds. This crate
-                // never recycles a slot, so the `uid` test is `alive`.
-                Some(t) if self.obj_alive(t) => {
+                // planner walks on to the goal the order holds.
+                Some(t) => {
                     // **The gate is a block, not a conjunct** (item 481).
                     // `do_move@005f7b30:207` opens
                     // `if (ptype->max_range != 0) { … }` and the brace
