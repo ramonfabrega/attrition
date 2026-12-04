@@ -2695,26 +2695,6 @@ pub(crate) mod tests {
         while built.sim.frame < stop {
             crate::diff::harness::debug_watch(&built, built.sim.frame);
             crate::diff::harness::debug_armies(&built, built.sim.frame);
-            if built.sim.frame >= 6011 {
-                let g = built.sim.army_group(2, 2);
-                for &m in &g.list {
-                    let u = &built.sim.units[m];
-                    if !u.alive() || u.o_up.is_some() || u.o_down.is_some() {
-                        eprintln!(
-                            "PROBE f{} m {} {}/{} alive {} captain {} o_up {:?} o_down {:?} ptr {:?}",
-                            built.sim.frame,
-                            m,
-                            u.owner,
-                            u.index,
-                            u.alive(),
-                            u.captain,
-                            u.o_up.map(|x| built.sim.units[x].index),
-                            u.o_down.map(|x| built.sim.units[x].index),
-                            u.group_ptr
-                        );
-                    }
-                }
-            }
             stream.apply(built.sim.frame as i32, &mut built);
             built.sim.command().tick();
         }
