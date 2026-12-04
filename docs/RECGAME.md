@@ -4551,6 +4551,58 @@ the reading; only this arm has a diff. Any other off-map figure step (a passenge
 moved that way) is not read. `coll_follow_off_map` asks `alive`; the original's `Guy::process` does not, and a unit
 its own work killed off the map is not read.
 
+### 20.5.1 From 9827: a Sunkawakan's blow on a Farm pays its owner food (item 5045)
+
+**The take.** Run2021 (`docs/RUNS.md`) holds every line's ranges from 9823 to 10077. `print_ranges … 9824 9830`
+names one record: leaders record 1 (who 1, the Lakota), `encrypt`'s food words. None of the solve's ten fits was
+it; the solve's candidates were all in record 0.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 9826 | leaders 1 | `bucket[0]`, `leftover[0]` | 1473, 6388 | 1473, 6388 |
+| 9827 | leaders 1 | `bucket[0]`, `leftover[0]` | 1475, 2528 | 1477, 2471 |
+| 9828.. | leaders 1 | `bucket[0]`, `leftover[0]` | theirs −2, +57 | |
+
+Both sides pay the same 10,540 a frame against a divisor of 7,200 (`GATHER_RATE` 450 × 16), before and after. So
+on 9826 theirs made a one-off grant of 14,343 sub-units, 2 × 7200 − 57, that ours did not. **The direction**:
+theirs acted.
+
+**The reading.** The writers of `LeaderDataEncrypt::leftover` (`+0x18`, XORed with `0x3421`) are
+`Leader::do_gather@006ce450` and `Object::do_damage@0064a480:1068`–`:1131`. The second arm is on the path that did
+not kill, after the Flamethrower's garrison arm and after the return a target that is not Build-proper (vslot
+`0x20`) takes. Its gate is the attacker's `is(SUNKAWAKAN, 0)` (`0xcd`, the lineage). The good is the target type's
+`get_good` when `build_flags & 0x40`, or else its `get_enhancing_good` when it is a gather enhancer, and it must be
+food, timber or metal. The pay goes to the attacker's own leader, with no owner, alliance or tribe gate:
+
+```text
+d = GATHER_RATE × 16
+leftover[good] += (LAKOTA_CAV_DMG_BONUS × d × local_28) / 256     (local_28: the whole hits take_damage was handed)
+while leftover[good] >= d: leftover[good] −= d; n += 1
+bucket[good] += n                                                 (collected is not written)
+```
+
+`LAKOTA_CAV_DMG_BONUS` is the file's `1/3`, which loads as 85 under `Fraction(256)`. The arithmetic closes exactly:
+`85 × 7200 × 6 / 256` = 14,343, and 86 would give 14,512. **The unit.** A probe (`ace8bb6ae`, reverted whole by
+`800961a2c`) printed the arm's one call to 9828: on 9826 who 1's `1/456`, `TypeIndex` 208 (`RIFLEHORSE`, land, in
+the Sunkawakan line), strikes who 2's Farm for 6 whole hits, and the pay is 14,343. `docs/NATIONS.md` had listed the
+constant as "not carried".
+
+**The build.** `Sim::sunkawakan_pay` (`crates/sim/src/combat/fight/sunkawakan.rs`), called from `do_damage_round`
+after `flame_garrison` on a Build-proper target that survived; `Tuning::lakota_cav_dmg_bonus` (85) and its
+`LAKOTA_CAV_DMG_BONUS` slot; `ids::ty::SUNKAWAKAN`. The killer is
+`cities_tests::a_sunkawakan_blow_on_a_farm_pays_its_owner_the_food`. With the call dropped by `tools/mutate.py`, it
+alone of `cities_tests::` fails (exit 101). On the build, `print_ranges … 9824 10077` reads **0 ranges** on every
+line.
+
+The row moves on leaders alone (`SCORES_ELEVENTH[4].moved`): leaders 9,827 → 13,136, first 9827 → 13133 (ours
+131726537, theirs 1432943687). The row's first parting is now units and guys on 11116 (units ours 1886664613,
+theirs 2111280).
+
+**What is not established.** The timber and metal arms, and the enhancer arm (a Granary, Lumber Mill or Smelter
+struck): the reading, with no diff. A blow from a projectile: `this` is the shooter whichever way the blow arrives,
+by the reading, and the Sunkawakan line is melee here. A wrapped product (a blow over about 3,500 whole hits) is
+carried as the original's 32-bit wrap; none has been seen.
+
 ## 21. The launch table whole: every release key of the install (item 5007)
 
 **No game.** The bays' lister (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`) read 699

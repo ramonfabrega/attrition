@@ -27528,10 +27528,15 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // world record 1659 `block.body` byte 26 0x10 (run2020); world
         // 13,104 -> 13,133, first 7683 -> 13133; the row's first parting
         // leaders 9827.
+        // Item 5045: the Lakota Rifle Horse `1/456`'s blow of 6 on who 2's
+        // Farm on 9826 pays who 1 food, `LAKOTA_CAV_DMG_BONUS` (run2021):
+        // record 1's `bucket[0]` 1475 -> 1477, `leftover[0]` 2528 -> 2471 on
+        // 9827; leaders 9,827 -> 13,136, first 9827 -> 13133; the row's first
+        // parting units and guys 11116.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                13045, 13127, 24001, 15559, 13755, 13230, 13051, 9827, 13390, 23937, 16152, 13133,
+                13045, 13127, 24001, 15559, 13755, 13230, 13051, 13136, 13390, 23937, 16152, 13133,
             ],
             first: &[
                 ("units", (11116, Some(1886664613), 2111280)),
@@ -27540,7 +27545,7 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
                 ("deaths", (13133, Some(2910210440), 1357920942)),
                 ("groups", (13167, Some(1560260832), 3687362783)),
                 ("guys", (11116, Some(2893176800), 417423211)),
-                ("leaders", (9827, Some(156760085), 933230558)),
+                ("leaders", (13133, Some(131726537), 1432943687)),
                 ("cities", (13351, Some(2579862671), 2543031438)),
                 ("items", (23937, Some(1), 872612887)),
                 ("goods", (16152, Some(2941556056), 2924254548)),
