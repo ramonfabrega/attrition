@@ -2096,6 +2096,68 @@ fn a_refresh_slides_by_the_taker_s_form_id_after_the_prune() {
     }
 }
 
+/// **Past a prune of several, every stale entry is the old last one**
+/// (item 5039, `docs/RECGAME.md` §24.2.1): `normalize@00711540` drops
+/// from the last member to the first, and each drop's copy loop
+/// (`a[i] = a[i + 1]` up to `num − 2`) leaves `a[num − 1]` where it was.
+/// So after two drops of five, entries 2, 3 and 4 all hold the old
+/// entry 4, and a taker whose pre-prune `form_id` is 3 reads it, not
+/// its own old entry 3. Row 131's army 0 on 4473 (run2010): three
+/// members leave, `1/158` takes the block with `form_id` 110, and theirs
+/// slides by the last member `1/155`'s (−6, 11), not `1/158`'s own
+/// (−25, −9).
+///
+/// **Made to fail on purpose**: reading the pre-prune entry at
+/// `form_id` slides by (18, 24).
+#[test]
+fn a_prune_of_several_leaves_the_old_last_entry_past_the_list() {
+    for (taker, want) in [
+        (3usize, vec![(-27, -30), (-9, -6), (0, 0)]),
+        (4, vec![(-27, -30), (-9, -6), (0, 0)]),
+    ] {
+        let mut s = sim();
+        let t = fighter(&mut s);
+        let us: Vec<usize> = (0..5)
+            .map(|k| spawn(&mut s, 1, t, Pos::new(0x1000 + 0x200 * k, 0x1000)))
+            .collect();
+        let slot = s.init_army(1, None);
+        for &u in &us {
+            s.army_add_unit(1, slot, u);
+        }
+        let g = s.army_group(1, slot);
+        s.group_action_move_to(
+            &g,
+            Pos::new(0x4000, 0x4000),
+            QueuePos::New,
+            true,
+            Angle(0),
+            MoveKind::MoveTo,
+            true,
+        );
+        let g = s.army_group(1, slot);
+        assert_eq!(g.list, us, "listed in the order they joined");
+        let st = &mut s.ai.armies[1].list[slot].group;
+        st.off = vec![(0, 0), (9, 9), (9, 24), (18, 24), (27, 30)];
+        st.form_num = 5;
+        for (k, &u) in us.iter().enumerate() {
+            for o in &mut s.units[u].orders {
+                if let Some(gm) = o.move_mut().and_then(|m| m.group.as_mut()) {
+                    gm.form_id = k;
+                }
+            }
+        }
+        // `us[1]` and `us[2]` die; `normalize` drops 2, then 1.
+        s.units[us[1]].health = 0;
+        s.units[us[2]].health = 0;
+        assert!(s.group_refresh_order(&g, us[taker]));
+        let st = &s.ai.armies[1].list[slot].group;
+        assert_eq!(
+            st.off, want,
+            "taker {taker}: slid by the old last entry the fixed array holds past the list"
+        );
+    }
+}
+
 /// An army of two on land takes **`GroupMoveOrder`s** and a lone one
 /// does not (`docs/ORDERS.md` §8.2's gate), and a group with no army
 /// takes none at all — this crate's own line, since a player's
