@@ -44927,3 +44927,25 @@ The take: the twelfth's line (`--recording <file> --end-frame 24000 --allow-earl
 
 **What it holds**: `diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned`, `SCORES_THIRTEENTH[0]`.
 
+
+## run2012 — parity held out, thirteenth battery, row 37: Batu Khan (tribe 17) added 21, the human building, training and researching, the original ended it on 6031 (2026-12-04, item 5031, `att-5031`)
+
+`docs/RECGAME.md` §25; DECISIONS 173 §8. **What the disk could not answer**: no take of this lobby with a person
+placing, training and researching through the game; the row was declared before any file (`fffd8bfaf`). The file:
+`~/ron-golden/recordings/item5031-row037-24000.rcx`, 60,962 bytes, SHA-256 `cbd0e8b47955348db9921e1095677bda2ab872ca865f51e408b66b283a791e34`: the
+client's idle draft (`client --record <draft> --headless --page-of gamelog-run1197-greatsahara-mongol-classical-start.txt --seat 21 --team 1=1 --team 2=1
+--frame 1`, tribe 21 added, the two computers on team 1) re-minted by `the_thirteenth_s_files_are_minted` with the row's orders
+(`HELD_OUT_THIRTEENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the twelfth's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window
+0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run2012`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5031/chain.sh 37`).
+- **The run**: pool lane 1, launched 11:21:35 −05:00, exited 11:29:16 (461 s), exit 0, `success` true, relaunched:
+  none. **6,032 frames, ended early**: the original closed the game on 6031 (the receipt's `ended_early`, `last_frame` 6031), under `--allow-early-end`; why is not read here. Map 7. The logged players are the declared row's: tribes 4, 17, 21
+  (`who` 0 the human). Disk 218 GB before, 216 GB after.
+- Filed with `filerun.py run2012 heldout13-row037-24000` (linked). In place, `~/ron-golden/run2012/map-7/`:
+  `gamelog_p.txt`, 2,853 bytes, SHA-256 `797a786ebe49b3f81dea3e0f2b278f739d476bce394d8b685e89e2e71823e244`; `rontrace.log`, 286,170,432 bytes, SHA-256 `97d2ef3088cc0cbfd61ebd006ef016db291e53987886112159abb2e5b9a4b346`.
+
+**What it holds**: `diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned`, `SCORES_THIRTEENTH[1]`.
+
