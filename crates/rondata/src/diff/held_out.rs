@@ -3129,66 +3129,6 @@ pub(crate) mod tests {
         games_score_as_pinned(&ELEVENTH);
     }
 
-    /// PROBE 5028 (reverted whole): row 81's units and buildings round
-    /// unit cell (637, 436), and the grid's column there.
-    #[test]
-    fn probe_5028_row_81_s_ucell() {
-        let Ok(spec) = std::env::var("RON_PROBE_5028") else {
-            return;
-        };
-        let (lo, hi): (i64, i64) = {
-            let (a, b) = spec.split_once('-').unwrap();
-            (a.parse().unwrap(), b.parse().unwrap())
-        };
-        let Some(root) = crate::testenv::install_root() else {
-            return;
-        };
-        let inst = crate::Install::new(std::path::Path::new(&root));
-        let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap());
-        let rcx = home.join("ron-golden/recordings/item4998-row081-24000.rcx");
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).unwrap();
-        let loaded = crate::load::load(&inst).unwrap();
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame <= hi {
-            if built.sim.frame >= lo {
-                let f = built.sim.frame;
-                for (u, x) in built.sim.units.iter().enumerate() {
-                    let (ux, uy) = (x.pos.x / 48, x.pos.y / 48);
-                    if (ux - 637).abs() > 8 || (uy - 436).abs() > 8 {
-                        continue;
-                    }
-                    let ti = x.ty.map(|t| built.sim.tables.unit_types[t].type_index);
-                    eprintln!(
-                        "P5028 s{f} u{u} {}/{} ti {ti:?} pos({},{}) ucell({ux},{uy}) on_map {} health {}",
-                        x.owner, x.index, x.pos.x, x.pos.y, x.on_map, x.health
-                    );
-                }
-                for (b, x) in built.sim.buildings.iter().enumerate() {
-                    let (cx, cy) = (x.pos.x / 0x300, x.pos.y / 0x300);
-                    if (cx - 39).abs() > 2 || (cy - 27).abs() > 2 {
-                        continue;
-                    }
-                    eprintln!(
-                        "P5028 s{f} b{b} {}/{} ty {:?} pos({},{}) alive {}",
-                        x.owner, x.index, x.ty, x.pos.x, x.pos.y, x.alive
-                    );
-                }
-                let coll = &built.sim.movement.coll;
-                let mut rows = String::new();
-                for y in 430..=440 {
-                    rows.push(' ');
-                    for xx in 632..=642 {
-                        rows.push(if coll.get(xx, y) { '#' } else { '.' });
-                    }
-                }
-                eprintln!("P5028 s{f} grid x632..642 y430..440:{rows}");
-            }
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-    }
-
     /// The eleventh battery's line, from its table alone (item 4998).
     #[test]
     fn the_eleventh_held_out_line_reads_as_pinned() {
