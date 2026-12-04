@@ -65,16 +65,6 @@ impl Sim {
         let d = t.gather_rate * RATE_SCALE;
         let add = shr8(t.lakota_cav_dmg_bonus.wrapping_mul(d).wrapping_mul(whole));
         let who = self.owner_of(attacker) as usize;
-        if std::env::var_os("RON_PROBE_5045").is_some() {
-            let bt = &self.tables.build_types[ty];
-            eprintln!(
-                "PROBE5045 frame {} att {}/{} ty {:?} tree {:?} -> bld {}/{} ty {} ident {:?} owner {} good {} whole {} add {}",
-                self.frame, who, self.units[a].uid, self.units[a].ty,
-                self.units[a].ty.and_then(|i| self.tables.unit_types[i].tree),
-                self.buildings[b].owner, self.buildings[b].uid, ty, bt.ident,
-                self.buildings[b].owner, g, whole, add
-            );
-        }
         let l = &mut self.economy.ledgers[who];
         l.leftover[g] = l.leftover[g].wrapping_add(add);
         let mut n = 0;
