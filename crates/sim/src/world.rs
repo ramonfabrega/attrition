@@ -1661,8 +1661,19 @@ impl World {
     /// `WorldData::get_tregion` with the coastal refinement: a cell flagged
     /// `0x100` answers its `region2` (the sea region) when the tile's own
     /// surface is ocean. `docs/AI.md` §2.3 step 10.
+    ///
+    /// **The original never bounds-checks** (`get_tregion@006b52e0`): the
+    /// cell is `wdata[(ty >> 2) · xs + (tx >> 2)]` and the tile
+    /// `tdata[tile_xs · ty + tx]`, flat. A tile one column west of the map
+    /// (`div_3_table[−1]` is −1) therefore reads the **last cell and tile
+    /// of the row above**, the east edge, and answers its region — which
+    /// is how a group standing at x −4 plans from the same land region as
+    /// its goal (item 5030, `docs/RECGAME.md` §24.2). So the read is
+    /// wrapped row-major here, as the original's index is. SEAM: a flat
+    /// index outside the grid reads memory that is not the grid's, which
+    /// this crate does not hold; it answers no region.
     pub fn tregion_alt(&self, t: Pos) -> Option<u16> {
-        let c = Self::cell_of_tile(t);
+        let (c, t) = self.flat_wrap(t)?;
         let d = self.cell_data(c);
         let coastal_water =
             d.flags & 0x100 != 0 && self.tile_mask(t) & tile::SURFACE == tile::SURFACE_OCEAN;
@@ -1670,6 +1681,24 @@ impl World {
             Some(r) if coastal_water => Some(r),
             _ => self.region_of(c),
         }
+    }
+
+    /// The cell and the tile a flat, unchecked `wdata`/`tdata` read lands
+    /// on, row-major (`get_tregion@006b52e0`): `None` when the flat cell
+    /// index falls outside the grid.
+    fn flat_wrap(&self, t: Pos) -> Option<(Cell, Pos)> {
+        let c = Self::cell_of_tile(t);
+        let (w, h) = (i64::from(self.width), i64::from(self.height));
+        let i = i64::from(c.y) * w + i64::from(c.x);
+        if w <= 0 || i < 0 || i >= w * h {
+            return None;
+        }
+        let tw = w * i64::from(TILES_PER_CELL);
+        let j = i64::from(t.y) * tw + i64::from(t.x);
+        let wrap = |k: i64, n: i64| (k.rem_euclid(n) as i32, k.div_euclid(n) as i32);
+        let (cx, cy) = wrap(i, w);
+        let (tx, ty) = wrap(j, tw);
+        Some((Cell::new(cx, cy), Pos::new(tx, ty)))
     }
 
     /// `reg_xs` — `World::init@006b76f0:49`: `(xs · 4) >> 3`, the tile
