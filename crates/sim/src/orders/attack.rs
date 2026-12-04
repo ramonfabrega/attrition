@@ -481,6 +481,13 @@ impl Sim {
         // still aimed at `combat.target`'s `2/58`. Theirs rolled the idle
         // and ours did not, one draw ahead of the road search's jitter,
         // which moved every round's scatter after it on 4812.
+        if std::env::var_os("RON_PROBE_5041").is_some()
+            && (22916..=22918).contains(&self.frame)
+            && self.units[u].owner == 1
+            && matches!(self.units[u].index, 50 | 49)
+        {
+            eprintln!("PROBE5041 gate f{} 1/{} recharging {} latch {} walks_on {} target {:?}", self.frame, self.units[u].index, state.recharging, latch, walks_on, a.target);
+        }
         if state.recharging != 0 && !latch && !walks_on {
             if a.new_ord
                 && let Some((ox, whom, _)) = a.target
@@ -540,6 +547,22 @@ impl Sim {
         // order. This one runs on the attack step of a unit that already
         // has an order, and it is why a squad does not lose a frame each
         // time its captain retargets.
+        // PROBE (item 5041): reverted whole.
+        if std::env::var_os("RON_PROBE_5041").is_some()
+            && (22916..=22918).contains(&self.frame)
+            && self.units[u].owner == 1
+            && matches!(self.units[u].index, 50 | 49)
+        {
+            let cap = self.squad_captain(u);
+            let ct = self.action_attack_target(cap);
+            let cid = self.action_attack_id(cap);
+            let vt = ct.and_then(|(t, _)| t).map(|t| (self.valid_target(me, t), self.is_in_range(me, t)));
+            eprintln!(
+                "PROBE5041 mirror f{} 1/{} captain {} collide {} cap {} ct {:?} cid {:?} entry {:?} valid,in_range {:?} stance {:?} recharging {} latch {} walks_on {}",
+                self.frame, self.units[u].index, self.units[u].captain, self.units[u].collide_frame,
+                self.units[cap].index, ct, cid, entry, vt, state.stance, state.recharging, latch, walks_on
+            );
+        }
         if !self.units[u].captain && self.units[u].collide_frame < frame - 1 {
             let cap = self.squad_captain(u);
             // The captain's pair is its action order's (`get_action`'s
