@@ -21682,6 +21682,7 @@ pub(crate) const FIFTH: Battery = Battery {
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH, &TENTH, &ELEVENTH,
+    &TWELFTH,
 ];
 
 /// **The sixth eight, as declared** (item 4566, before any file): rows 13,
