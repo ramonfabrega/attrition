@@ -763,21 +763,6 @@ impl Sim {
         target: Option<Obj>,
         id: Option<(i16, crate::Player, u16)>,
     ) {
-        // PROBE (item 5041): reverted whole.
-        if std::env::var_os("RON_PROBE_5041").is_some()
-            && (22915..=22918).contains(&self.frame)
-            && self.units[u].owner == 1
-            && matches!(self.units[u].index, 50 | 39 | 40 | 68)
-        {
-            eprintln!(
-                "PROBE5041 f{} {}/{} write_attack_target target {:?}\n{}",
-                self.frame,
-                self.units[u].owner,
-                self.units[u].index,
-                target,
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
         if let Some(k) = self.action_of(u)
             && let Body::Attack(a) = &mut self.units[u].orders[k].body
         {
@@ -805,21 +790,6 @@ impl Sim {
         mandatory: bool,
         action: bool,
     ) {
-        // PROBE (item 5041): reverted whole.
-        if std::env::var_os("RON_PROBE_5041").is_some()
-            && (22915..=22918).contains(&self.frame)
-            && self.units[u].owner == 1
-            && matches!(self.units[u].index, 50 | 39 | 40 | 68)
-        {
-            eprintln!(
-                "PROBE5041 f{} {}/{} add_attack_order target {:?}\n{}",
-                self.frame,
-                self.units[u].owner,
-                self.units[u].index,
-                Some(target),
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
         if pos == QueuePos::New {
             self.units[u].path.clear();
             self.close_orders(u);
