@@ -5103,7 +5103,7 @@ held to one age, researches on 28 rounds, and on all thirty-nine when it runs ev
 `the_thirteenth_held_out_eight_are_the_rows_the_rule_names_seated_and_building` (`RON_HELD_OUT_PRINT=13` prints
 both tables); the orders by `the_thirteenth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round`,
 the eleventh's body. The battery `THIRTEENTH` is `run2011 + k`, off `SPENT`, on `BATTERIES`, with its seam walk
-(`held_seams.rs`) and an empty `FALLBACK` row; `ORDINALS` names the fourteenth; `tools/repin_held.py` takes residue
+(`held_seams.rs`) and an empty `FALLBACK` row; `tools/repin_held.py` takes residue
 17 (`SCORES_THIRTEENTH`). No `item5031-*` file existed before it. Its rows are taken sums alone, one game at a time,
 each waited on, and all eight pinned as found before a leaf is built off one (DECISIONS 170 §4).
 
