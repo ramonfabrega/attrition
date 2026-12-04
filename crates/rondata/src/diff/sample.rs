@@ -1865,7 +1865,7 @@ pub(in crate::diff) mod tests {
         let mut compare = |sim: &sim::Sim, ordinal| {
             let state = sim.frame;
             let set = ranges
-                .sets
+                .sets()
                 .iter()
                 .find(|s| s.frame == state - 1 && s.ordinal == ordinal)
                 .expect("recorded checksum at the package boundary")
@@ -2063,7 +2063,7 @@ pub(in crate::diff) mod tests {
         let mut compare = |sim: &sim::Sim, ordinal: u32| {
             let state = sim.frame;
             let set = ranges
-                .sets
+                .sets()
                 .iter()
                 .find(|s| s.frame == state - 1 && s.ordinal == ordinal)
                 .expect("run1786's package boundary")
@@ -2153,7 +2153,10 @@ pub(in crate::diff) mod tests {
         assert!(!rec.truncated);
         // Check that the entire recorded extension is present, including
         // its final state and each intervening package boundary's payload.
-        let sets = rec.sets.iter().filter(|s| window.contains(&(s.frame + 1)));
+        let sets = rec
+            .sets()
+            .iter()
+            .filter(|s| window.contains(&(s.frame + 1)));
         assert!(sets.clone().all(|s| s.flags == 0));
         assert!(
             sets.filter(|s| s.ordinal == 0)

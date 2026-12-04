@@ -230,6 +230,93 @@ fn write(name: &str, present: bool) {
     .expect("cannot persist fixture-request audit");
 }
 
+/// **The ranges lister** (item 5036; DECISIONS 173 §5): which sets of
+/// which step R record a test read, so `tools/trace/slice.py` can keep
+/// those and the record can go cold. A row is `kind`, the record's path,
+/// the set's index in the record (`-` for none) and the test, path and
+/// test in hex as the `.tsv` rows are:
+/// - `first`: `Record::first_of` was asked, and the set it found;
+/// - `body`: `Record::ranges` read that set's ranges and bytes;
+/// - `headers`: `Record::sets` handed out every header (a wide reader).
+///
+/// They go to `<RON_FIXTURE_AUDIT_DIR>/<pid>.sets`, beside the requests:
+/// the gate globs only `*.tsv`, so they never enter its fixture list. A
+/// row is written once a process. A record under the temporary
+/// directory is a test's own and writes none.
+pub(crate) fn set_row(kind: &str, record: &Path, index: Option<usize>) {
+    let test = std::thread::current()
+        .name()
+        .unwrap_or("unnamed")
+        .to_owned();
+    let line = set_line(kind, record, index, &test);
+    let captured = SET_ROWS.with(|rows| {
+        rows.borrow_mut()
+            .as_mut()
+            .map(|rows| rows.push(line.clone()))
+            .is_some()
+    });
+    if captured || record.starts_with(std::env::temp_dir()) {
+        return;
+    }
+    let Some(directory) = std::env::var_os("RON_FIXTURE_AUDIT_DIR") else {
+        return;
+    };
+    static SEEN: Mutex<std::collections::BTreeSet<String>> =
+        Mutex::new(std::collections::BTreeSet::new());
+    if !SEEN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .insert(line.clone())
+    {
+        return;
+    }
+    let _guard = WRITER.lock().expect("fixture audit writer poisoned");
+    let path = Path::new(&directory).join(format!("{}.sets", std::process::id()));
+    std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .and_then(|mut file| file.write_all(line.as_bytes()))
+        .expect("cannot persist the ranges lister's rows");
+}
+
+fn set_line(kind: &str, record: &Path, index: Option<usize>, test: &str) -> String {
+    let index = index.map_or_else(|| "-".to_owned(), |i| i.to_string());
+    format!(
+        "{kind}\t{}\t{index}\t{}\n",
+        hex(&record.to_string_lossy()),
+        hex(test)
+    )
+}
+
+thread_local! {
+    /// The lister's rows this thread made, kept in place of the file while
+    /// a test turns it on ([`set_rows`]).
+    static SET_ROWS: std::cell::RefCell<Option<Vec<String>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// `body`'s value, and the lister rows this thread made while it ran,
+/// written nowhere (a test of the lister itself).
+pub(crate) fn set_rows<T>(body: impl FnOnce() -> T) -> (T, Vec<String>) {
+    SET_ROWS.with(|rows| *rows.borrow_mut() = Some(Vec::new()));
+    let value = body();
+    let rows = SET_ROWS.with(|rows| rows.borrow_mut().take().unwrap_or_default());
+    (value, rows)
+}
+
+#[test]
+fn a_lister_row_is_kind_record_index_and_test() {
+    assert_eq!(
+        set_line("body", Path::new("/a/r"), Some(7), "t"),
+        "body\t2f612f72\t7\t74\n"
+    );
+    assert_eq!(
+        set_line("headers", Path::new("/a/r"), None, "t"),
+        "headers\t2f612f72\t-\t74\n"
+    );
+}
+
 #[test]
 fn audit_rows_escape_names_and_record_both_outcomes() {
     let path = std::env::temp_dir().join(format!(

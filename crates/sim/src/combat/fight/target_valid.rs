@@ -8,15 +8,11 @@ impl Sim {
     /// a move nor an attack (`UnitOrder::is_move_attack@0047ff00`, vslot
     /// `+0x1c`). A list that is all moves and attacks answers its tail
     /// only for `ATTACK_TO` or `0x15`, never a `GUARD`, so that arm is not
-    /// carried.
-    ///
-    /// SEAM: `is_attack` (vslot `+0x18`) is taken as the attack and
-    /// ground-attack orders; its overrides are folded in the export.
+    /// carried. A ground attack stops the walk ([`crate::orders::Order::is_move_attack`],
+    /// the PE's vtable, item 5037).
     pub(crate) fn guard_activity(&self, u: usize) -> Option<crate::orders::GuardOrder> {
         use crate::orders::Body;
-        let o = self.units[u].orders.iter().find(|o| {
-            !(o.is_move() || matches!(o.body, Body::Attack(_) | Body::AttackGround(_)))
-        })?;
+        let o = self.units[u].orders.iter().find(|o| !o.is_move_attack())?;
         match o.body {
             Body::Guard(g) => Some(g),
             _ => None,

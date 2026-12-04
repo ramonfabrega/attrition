@@ -72,7 +72,7 @@ fn the_ranges_record_is_the_hook_s_take() {
         return;
     };
     assert!(!rec.truncated, "the record ends on a set");
-    let sets = rec.sets.clone();
+    let sets = rec.sets().to_vec();
     let seconds = sets.windows(2).filter(|w| w[0].frame == w[1].frame).count();
     let over = sets.iter().filter(|s| s.flags != 0).count();
     let seen = (
