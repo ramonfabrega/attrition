@@ -4932,3 +4932,52 @@ original's last is not dumped. Why the original closes each game is not read (pa
 **At the item's merge** (`2b2ca1cb9`, the integration branch with items 5020 and 5024 to 5027) **row 51 is whole**:
 groups 8,805 → 8,812 of 8,812, the parting on 7156 gone (`SCORES_TWELFTH[2].moved`; which landing moves it is not
 bisected). The twelfth reads **6 of 8** (`HELD_OUT_TWELFTH_LINE` (6, 8)); rows 91 and 131 stand as found.
+
+## 25. Parity held out, thirteenth: rows 17 to 157, declared as the twelfth (item 5031)
+
+**The rule** (DECISIONS 173 §8): rows 17, 37, …, 157 of the order `Start:` counts, residue 17, which no battery has
+used (the taken residues are 0, 1, 3, 5, 6, 8, 10, 11, 13, 15, 16 and 18), with the twelfth's seats, team, length and
+human (§24): each file closes on 24,000 (`THIRTEENTH_FRAMES`), thirty-nine rounds to 23,400, the nineteen kinds
+twice, and each round on `600 r +` 6, 8 and 10 a building placed, a unit queued and a technology researched
+(`building_rule`, `building_orders`), read off each row's built start. Nothing in the rule changes; only the rows.
+
+**Why residue 17, weighed against the twelfth's early closes** (parked 5019a). Of the sixteen rows the eleventh and
+twelfth played, the eight that close early are seven rows held to one or two ages at `DIFFICULTY` 3 to 5 (31, 51,
+61, 71, 91, 111, 131) and row 151, which runs every age from 0 at `DIFFICULTY` 2 and closed on 12752; every row
+that played to 24,000 but three (41, 81 and 101, held to their ages) starts in age 0 and runs every age. Every
+untaken residue holds four to six rows held to their ages, so no residue escapes them; what a residue can choose is
+its rows that run every age. Five hold four (2, 4, 14, 17 and 19), 7 and 9 three, 12 two. **Residue 2 was printed
+first and refused**: row 22 (East Meets West) has no unit `0` on slot 0, so `building_rule` names no human. Of the
+other four, residue 17's sit at `DIFFICULTY` 0, 0, 3 and 3, 19's at 0, 0, 2 and 1, 14's at 0, 2, 1 and 3, and 4's at
+3, 0, 5 and 2. Residue 17 and 4 alone each reach two starts the building human was never given: row 97 starts held
+in the Modern age (6), and row 37 held in the Classical (1), where the eleventh's and twelfth's rows 41 and 51 began
+in age 0 (14 reaches the Classical alone, 19 neither). Residue 17 was taken for the two new starts at the lower
+difficulties. That the early closes follow the held ages is a count over sixteen games, not a reading of why the
+original closes one.
+
+**The seats.** The twelfth's, which are the tenth's: tribes 20, 21, 22, 23, 11, 17, 17 and 0; on rows 17, 57, 97
+and 137 the human and the added computer are team 0, and on rows 37, 77, 117 and 157 the two computers are team 1.
+Every row's lobby holds two seats, and no added nation is already seated on its row.
+
+| row | first capture | `MAP_STYLE` | `DIFFICULTY` | ages | unit `0` | crew | builds | trains | researches |
+|---|---|---|---|---|---|---|---|---|---|
+| 17 | run1120 | 12 | 0 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+| 37 | run1197 | 7 | 5 | 1..1 | Scout, TI 69 | 12 | 39 | 39 | 28 |
+| 57 | run1278 | 18 | 5 | 3..3 | Explorer, TI 71 | 12 | 39 | 39 | 28 |
+| 77 | run1343 | 18 | 4 | 4..4 | Explorer, TI 71 | 12 | 39 | 39 | 28 |
+| 97 | run1404 | 14 | 5 | 6..6 | Special Forces, TI 75 | 12 | 39 | 39 | 28 |
+| 117 | run20 | 18 | 0 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+| 137 | run897 | 14 | 3 | 0..7 | Scout, TI 69 (slot 1's Iroquois, `takohs` TI 79) | 4 | 39 | 39 | 39 |
+| 157 | run992 | 18 | 3 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+
+The crew are Citizens (TI 50); the camp is `0/2001` (building type 4) on every row. Every row places, trains and,
+held to one age, researches on 28 rounds, and on all thirty-nine when it runs every age.
+
+**The declaration is item 5031's first commit**: `HELD_OUT_THIRTEENTH_ROWS`, `HELD_OUT_THIRTEENTH_SEATS`,
+`HELD_OUT_THIRTEENTH` and `HELD_OUT_THIRTEENTH_HUMANS`, held by
+`the_thirteenth_held_out_eight_are_the_rows_the_rule_names_seated_and_building` (`RON_HELD_OUT_PRINT=13` prints
+both tables); the orders by `the_thirteenth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round`,
+the eleventh's body. The battery `THIRTEENTH` is `run2011 + k`, off `SPENT`, on `BATTERIES`, with its seam walk
+(`held_seams.rs`) and an empty `FALLBACK` row; `ORDINALS` names the fourteenth; `tools/repin_held.py` takes residue
+17 (`SCORES_THIRTEENTH`). No `item5031-*` file existed before it. Its rows are taken sums alone, one game at a time,
+each waited on, and all eight pinned as found before a leaf is built off one (DECISIONS 170 §4).
