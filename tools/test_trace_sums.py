@@ -5,8 +5,10 @@ file and the lister of what each test takes from a log.
     checksum record of the log, in order, and nothing else;
 (b) `--check` catches a sums file that is not the log's: a dropped record,
     a draw let in, a header word;
-(c) the lister's rows sort each log: sums only, a draws or functions row
-    (whole), none (unread); a row naming the sums file counts for its log;
+(c) the lister's rows sort each log: sums only, sums and the setup path
+    (setup), a draws or functions row (whole), none (unread); a row naming
+    the sums file counts for its log, and a file under two names takes the
+    stronger class of the two;
 (d) `--write` writes only the sums logs' files;
 (e) a take's filing (`unattended_capture.file_sums`) writes every map's
     sums file, and says a log it cannot read rather than failing the take.
@@ -91,6 +93,16 @@ class Sums(unittest.TestCase):
         cls = sums.classes(listed, [os.path.realpath(p) for p in (self.log, other, third)])
         self.assertEqual(
             [cls[os.path.realpath(p)] for p in (self.log, other, third)], ['sums', 'whole', 'unread'])
+
+    def test_a_log_takes_the_strongest_class_of_its_names(self):
+        twin = self.root / 'Logs/rontrace-run1.log'
+        twin.parent.mkdir()
+        os.link(self.log, twin)
+        audit = self.root / 'audit'
+        audit.mkdir()
+        (audit / '1.logs').write_text(row('sums', self.log, 'a') + row('setup', twin, 'unnamed'))
+        cls = sums.classes(sums.rows([audit]), [os.path.realpath(self.log)])
+        self.assertEqual((cls[os.path.realpath(self.log)], cls[os.path.realpath(twin)]), ('setup', 'setup'))
 
     def test_write_takes_the_sums_logs_alone(self):
         other = self.root / 'run2/map-14/rontrace.log'

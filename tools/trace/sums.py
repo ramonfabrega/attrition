@@ -18,6 +18,9 @@ test and kind into `<RON_FIXTURE_AUDIT_DIR>/<pid>.logs`: `sums`, `draws` or
 `~/ron-data`) and sorts each log into one class:
 
   * `sums`: every row is `sums`, so a sums file serves every reader;
+  * `setup`: `sums` and `setup` rows only (`mapgen`'s streaming readers take
+    the draws before the first `FRAME`, by the archive's `rontrace-<run>.log`
+    name); a sums file does not serve them;
   * `whole`: a `draws` or `functions` row, so a reader needs the log;
   * `unread`: no row (no test read it on the listing run).
 
@@ -41,7 +44,7 @@ SUMS = 0x534D5553
 KEEP = (2, 5, 13)
 NAME = "rontrace.log"
 ROOTS = ("~/ron-golden", "~/ron-data")
-KINDS = ("sums", "draws", "functions")
+KINDS = ("sums", "draws", "functions", "setup")
 CHUNK = 1 << 22  # records a read: 128 MiB
 
 
@@ -149,13 +152,33 @@ def allocated(path):
         return 0
 
 
+RANK = ("unread", "sums", "setup", "whole")
+
+
+def inode(path):
+    try:
+        st = os.stat(path)
+        return (st.st_dev, st.st_ino)
+    except OSError:
+        return path
+
+
 def classes(listed, logs):
-    """`{log: class}` for every log on disk and every listed one."""
-    out = {}
+    """`{log: class}` for every log on disk and every listed one. **A log
+    is one file under every name it has** (the take's `rontrace.log` and the
+    archive's `rontrace-<run>.log` are hard links, `filerun.py`): each name
+    takes the strongest class of any name of its file."""
+    own = {}
     for log in set(logs) | set(listed):
         kinds = listed.get(log, {}).get("kinds", set())
-        out[log] = "unread" if not kinds else "sums" if kinds == {"sums"} else "whole"
-    return out
+        own[log] = ("unread" if not kinds else "sums" if kinds == {"sums"}
+                    else "setup" if kinds <= {"sums", "setup"} else "whole")
+    best = {}
+    for log, c in own.items():
+        k = inode(log)
+        if RANK.index(c) > RANK.index(best.get(k, "unread")):
+            best[k] = c
+    return {log: best.get(inode(log), "unread") for log in own}
 
 
 def main(argv=None):
@@ -179,14 +202,18 @@ def main(argv=None):
         return 0
     listed = rows(a.audit)
     cls = classes(listed, list(on_disk()))
-    gib = {c: 0 for c in ("sums", "whole", "unread")}
+    gib = {c: 0 for c in RANK}
     count = {c: 0 for c in gib}
+    seen = set()
     for log, c in cls.items():
+        if inode(log) in seen:
+            continue
+        seen.add(inode(log))
         gib[c] += allocated(log) / 2**30
         count[c] += 1
     for c in gib:
-        print(f"{c:7} {count[c]:5} logs {gib[c]:7.2f} GiB allocated")
-    for log in sorted(l for l, c in cls.items() if c != "unread"):
+        print(f"{c:7} {count[c]:5} logs {gib[c]:7.2f} GiB allocated (a file once, under every name)")
+    for log in sorted(l for l, c in cls.items() if c != "unread" and l in listed):
         row = listed[log]
         print(f"  {cls[log]:5} {allocated(log) / 2**20:8.1f} MiB  {log}  "
               f"{','.join(sorted(row['kinds']))}  {len(row['tests'])} tests")
@@ -197,7 +224,8 @@ def main(argv=None):
                   "tests": sorted(listed.get(log, {}).get("tests", ()))}
             for log, c in sorted(cls.items())}, indent=1) + "\n")
     if a.write:
-        for log in sorted(l for l, c in cls.items() if c == "sums" and os.path.isfile(l)):
+        for log in sorted(l for l, c in cls.items()
+                          if c == "sums" and os.path.basename(l) == NAME and os.path.isfile(l)):
             print(f"wrote {write(log)}")
     return 0
 

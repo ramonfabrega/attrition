@@ -5,8 +5,9 @@
 //! **sums** (`checksums`: the fifteen lines and their total a state, with
 //! the `FRAME` and `INFO` records that vouch for the take), the **draws**
 //! (`Trace::parse` and `card::draws`: every generator step, proxied call
-//! and card record) and the **function list** (`Trace::first_entry`: each
-//! function's first entry). A held-out row's pin reads only the sums, a
+//! and card record), the **function list** (`Trace::first_entry`: each
+//! function's first entry) and the **setup path** (`mapgen`'s streaming
+//! readers: the draws before the first `FRAME`, never the rest). A held-out row's pin reads only the sums, a
 //! few kilobytes, from a log of 100 to 700 MB.
 //!
 //! Every parser of a log takes a [`Log`], never bare bytes, so the
@@ -75,8 +76,8 @@ impl Log {
             .is_some_and(|w| u32::from_le_bytes(w.try_into().unwrap()) == SUMS)
     }
 
-    /// **A reader took `kind` from this log**: `sums`, `draws` or
-    /// `functions`. Writes the lister's row; a draws or function reader on a
+    /// **A reader took `kind` from this log**: `sums`, `draws`,
+    /// `functions` or `setup`. Writes the lister's row; a draws or function reader on a
     /// sums file panics, naming the log to ask whole.
     pub fn took(&self, kind: &str) {
         if kind != "sums" && self.is_sums() {
