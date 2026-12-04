@@ -1271,16 +1271,18 @@ impl Sim {
         let num = g.num();
         if std::env::var_os("RON_PROBE_5046").is_some() && self.frame == 6013 {
             eprintln!(
-                "PROBE record_form f{} who {} army {:?} num {} list {:?} bt {}",
+                "PROBE record_form f{} who {} army {:?} num {} seat {:?} list {:?} bt {}",
                 self.frame,
                 g.who,
                 g.army,
                 num,
+                g.army
+                    .map(|a| self.ai.armies[g.who as usize].list[a].units.len()),
                 g.list
                     .iter()
                     .map(|&u| self.units[u].index)
                     .collect::<Vec<_>>(),
-                std::backtrace::Backtrace::force_capture()
+                ""
             );
         }
         let angles = f.angles.clone();
