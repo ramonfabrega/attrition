@@ -321,6 +321,12 @@ impl Sim {
         // emergency and ahead of the capture check; `docs/COMBAT.md` §7.4).
         if !killed && let Obj::Building(b) = target {
             self.flame_garrison(attacker, b);
+            // **A Sunkawakan's blow pays its owner the building's good**
+            // (`do_damage@0064a480:1068`–`:1131`): after the flame arm, a
+            // target that is not Build-proper has already returned.
+            if tt.build_proper {
+                self.sunkawakan_pay(attacker, b, dealt.whole);
+            }
         }
         // Step 8 and 9 on a building: a kill by a non-air, non-splash,
         // non-allied attacker, unit or building, plunders it; a hit that did not kill a capturable
