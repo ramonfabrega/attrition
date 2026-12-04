@@ -5106,3 +5106,27 @@ the eleventh's body. The battery `THIRTEENTH` is `run2011 + k`, off `SPENT`, on 
 (`held_seams.rs`) and an empty `FALLBACK` row; `ORDINALS` names the fourteenth; `tools/repin_held.py` takes residue
 17 (`SCORES_THIRTEENTH`). No `item5031-*` file existed before it. Its rows are taken sums alone, one game at a time,
 each waited on, and all eight pinned as found before a leaf is built off one (DECISIONS 170 §4).
+
+**As found** (item 5031; `SCORES_THIRTEENTH`, each row its run's `docs/RUNS.md` section). As in §24, the frame a row
+first parts on, and the round it sits beside, is a booking's frame, not a reading: no row is read until all eight
+are pinned and minted (170 §4). A round `r`'s research is on `600 r + 10`.
+
+| row | run | start age | the original's last frame | lines whole | first parting |
+|---|---|---|---|---|---|
+| 17 | run2011 | 0 | 24000 | 12 | **whole, 24,001 of 24,001** |
+| 37 | run2012 | 1 (held) | 6031, ended early | 12 | **whole, 6,032 of 6,032** |
+| 57 | run2013 | 3 | 24000 | 2 (walls, items) | units and guys 7362, 152 states after round 12's research; ammo 7536, deaths, groups, leaders and world 7546, builds 7561, cities 7619, goods 7907 |
+| 77 | run2014 | 4 | 4213, ended early | 12 | **whole, 4,214 of 4,214** |
+| 97 | run2015 | 6 | 24000 | 1 (walls) | ammo 3919, 309 states after round 6's research; units and leaders 3926, guys and world 3953, groups 3959, builds 3970, deaths 4154, cities 4176, goods 4208, items 5077; ours holds `game_over` from 13947 |
+| 117 | run2016 | 0 | 24000 | 3 (walls, deaths, items) | units, groups and guys 11041, 231 states after round 18's research; world 11042, builds 11115, leaders 11139, cities 11151, ammo 11196, goods 11278 |
+| 137 | run2017 | 0 | 24000 | 2 (walls, items) | units, builds, guys, leaders and world 22918, 108 states after round 38's research; ammo 22977, groups and cities 23033, deaths 23262, goods 23549 |
+| 157 | run2018 | 0 | 24000 | 12 | **whole, 24,001 of 24,001** |
+
+**Four of eight whole** (`HELD_OUT_THIRTEENTH_LINE` (4, 8)): rows 17, 37, 77 and 157. **Two of the eight end
+before 24,000, by the original's own close**, against seven of the twelfth's: rows 37 and 77, both held to one age
+at `DIFFICULTY` 4 and 5, both whole to the close. The weighing held for the four every-age rows, which all play the
+length, and two of the four held rows play it too (57 and 97). Six rows play 24,000 against the twelfth's one, so the
+battery compares 154,252 states against the twelfth's 75,417. Whether our walk ends the game on the
+original's frame is still not compared on the two early rows (parked 5019a). The scores are the same on the
+integration branch at `76059cf52` (the merge `2bb2543c9`); `AS_FOUND_BY_START_AGE` [(10, 21), (4, 19)] → [(12, 25),
+(6, 23)].
