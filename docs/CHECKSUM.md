@@ -3478,6 +3478,20 @@ part: 3201 against 89, 9 of 15 (units, builds, groups, guys, leaders, world part
 seven packets (§24.4) the hook's set on the packet's trace frame is `tools/recomp/checksum.py`'s values, 15 of 15, and
 so is run1578's on that frame. The kill the item booked (the hook's values not the record's on frame 91) did not fire.
 
+**A pin reads a sums file, and the log can go cold** (item 5033; DECISIONS 173 §5). Every parser of a log takes a
+`trace::Log` (`trace/log.rs`), so each one writes a lister row naming the log, the test and what it took:
+`sums` (this hook's sets, `validated_frames`), `draws` (`Trace::parse`, `card::draws`), `functions`
+(`first_entry`) or `setup` (`mapgen`'s streaming readers, the records before the first `FRAME`). The rows go to
+`<RON_FIXTURE_AUDIT_DIR>/<pid>.logs`. `<log>.sums` (`tools/trace/sums.py`) is the log in its own format, keeping
+the header (word 7 `SUMS`) and every `FRAME`, `INFO` and checksum record: everything `complete_sets` vouches with,
+about 1.6 % of the log. `testenv::experiment` hands it out only once the log does not stand, or under
+`RON_LOG_SUMS=1`. A draws reader handed one panics. A take's filing writes its sums file
+(`unattended_capture.file_sums`). **The listing, 2026-12-04**, the rondata and client suites under the lister,
+with each file counted once under all its names: 65 logs whose readers take only the sums (0.61 GiB allocated,
+4.01 raw; their sums files 66 MiB); 794 whose files are also read for the setup head under the archive's
+`rontrace-<run>.log` name (13.27 GiB; the head is 8 to 9 MiB a log); 766 read for draws or functions (8.06);
+341 that no test read (8.64).
+
 ## 24.3 The score: `Checksum: frames`
 
 Per line our walk emits, the first of our frames whose Adler parts from the hook's first set of the frame before, on

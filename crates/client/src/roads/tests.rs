@@ -526,7 +526,7 @@ fn draw_91_s_state() {
             let home = std::env::var_os("HOME").unwrap_or_default();
             PathBuf::from(home).join("ron-golden/run1566b/map-14/rontrace.log")
         });
-    let Ok(bytes) = std::fs::read(&path) else {
+    let Ok(bytes) = rondata::trace::Log::read(&path) else {
         println!("skipping: no card trace at {}", path.display());
         return;
     };
@@ -908,7 +908,10 @@ fn the_plates_mesh_is_draw_81_s() {
             std::env::var_os("HOME")
                 .map(|h| PathBuf::from(h).join("ron-golden/run1833/map-14/rontrace.log"))
         });
-    let Some(bytes) = path.as_ref().and_then(|p| std::fs::read(p).ok()) else {
+    let Some(bytes) = path
+        .as_ref()
+        .and_then(|p| rondata::trace::Log::read(p).ok())
+    else {
         println!("skipping: no run1833 trace at {path:?}");
         return;
     };

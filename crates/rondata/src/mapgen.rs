@@ -322,6 +322,7 @@ pub fn setup_draws(path: &Path) -> io::Result<Option<Vec<SetupDraw>>> {
     if r.read_exact(&mut rec).is_err() || &rec[..4] != b"RONT" {
         return Ok(None);
     }
+    crate::trace::log::streamed("setup", path, &rec);
     let word = |b: &[u8; 32], i: usize| u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]);
     let base = word(&rec, 8);
     let norm = |va: u32| va.wrapping_sub(base).wrapping_add(IMAGE_BASE);
@@ -874,6 +875,7 @@ pub fn make_draws(path: &Path) -> io::Result<Option<Vec<SetupDraw>>> {
     if r.read_exact(&mut rec).is_err() || &rec[..4] != b"RONT" {
         return Ok(None);
     }
+    crate::trace::log::streamed("setup", path, &rec);
     let word = |b: &[u8; 32], i: usize| u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]);
     let base = word(&rec, 8);
     let norm = |va: u32| va.wrapping_sub(base).wrapping_add(IMAGE_BASE);

@@ -346,7 +346,7 @@ mod card {
                 let home = std::env::var_os("HOME").unwrap_or_default();
                 std::path::PathBuf::from(home).join("ron-golden/run1567/map-14/rontrace.log")
             });
-        let Ok(bytes) = std::fs::read(&path) else {
+        let Ok(bytes) = rondata::trace::Log::read(&path) else {
             println!("skipping: no card trace at {}", path.display());
             return;
         };
@@ -398,7 +398,7 @@ mod card {
         let mut seen = 0;
         for run in ["run1566b", "run1567"] {
             let path = home.join(format!("ron-golden/{run}/map-14/rontrace.log"));
-            let Ok(bytes) = std::fs::read(&path) else {
+            let Ok(bytes) = rondata::trace::Log::read(&path) else {
                 println!("skipping: no card trace at {}", path.display());
                 continue;
             };

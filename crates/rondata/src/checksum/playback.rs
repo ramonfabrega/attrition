@@ -131,7 +131,7 @@ fn score(
     for p in &rec.packages {
         crate::commands::decode(&p.data).map_err(|e| format!("frame {}: {e:?}", p.frame))?;
     }
-    let bytes = std::fs::read(trace).map_err(|e| format!("{}: {e}", trace.display()))?;
+    let bytes = crate::trace::Log::read(trace).map_err(|e| format!("{}: {e}", trace.display()))?;
     let observed_end = match end {
         Endpoint::Recording(_) => None,
         Endpoint::Capture(last) => Some(last),

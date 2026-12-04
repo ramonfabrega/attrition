@@ -1544,7 +1544,7 @@ pub(crate) mod recording {
             eprintln!("skipping: no install, no demand end file or no run1691 take");
             return;
         };
-        let bytes = std::fs::read(&take).expect("the take");
+        let bytes = crate::trace::Log::read(&take).expect("the take");
         let (_, theirs) = crate::trace::Trace::validated_frames(&bytes)
             .expect("a finalized trace")
             .expect("frames");
