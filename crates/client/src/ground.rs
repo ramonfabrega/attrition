@@ -2374,7 +2374,7 @@ pub(crate) mod tests {
                 let home = std::env::var_os("HOME").unwrap_or_default();
                 PathBuf::from(home).join("ron-golden/run1567/map-14/rontrace.log")
             });
-        let Ok(bytes) = std::fs::read(&path) else {
+        let Ok(bytes) = rondata::trace::Log::read(&path) else {
             println!("skipping: no card trace at {}", path.display());
             return;
         };
@@ -2521,7 +2521,7 @@ pub(crate) mod tests {
                 let home = std::env::var_os("HOME").unwrap_or_default();
                 PathBuf::from(home).join("ron-golden/run1567/map-14/rontrace.log")
             });
-        let Ok(bytes) = std::fs::read(&path) else {
+        let Ok(bytes) = rondata::trace::Log::read(&path) else {
             println!("skipping: no card trace at {}", path.display());
             return;
         };
@@ -4459,7 +4459,7 @@ pub(crate) mod tests {
             "every surf vertex at z 0"
         );
         let trace = home.join("ron-golden/run1567/map-14/rontrace.log");
-        if let Ok(bytes) = std::fs::read(&trace) {
+        if let Ok(bytes) = rondata::trace::Log::read(&trace) {
             let card: Vec<(String, String)> = rondata::trace::card::draws(&bytes)
                 .iter()
                 .filter(|d| d.frame == 3279 && d.file(0).starts_with("surf_"))
@@ -4974,7 +4974,7 @@ pub(crate) mod tests {
         use rondata::trace::card::{TEXADD_CLAMP, TEXADD_WRAP};
         let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
         let trace = home.join("ron-golden/run1567/map-14/rontrace.log");
-        if let Ok(bytes) = std::fs::read(&trace) {
+        if let Ok(bytes) = rondata::trace::Log::read(&trace) {
             let floor: Vec<_> = rondata::trace::card::draws(&bytes)
                 .into_iter()
                 .filter(|d| d.frame == 3279 && d.file(0) == "ocean_floor_5.tga")

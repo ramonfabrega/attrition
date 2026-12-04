@@ -65,7 +65,7 @@ fn records(name: &str) -> Option<Vec<Record>> {
 
 pub(in crate::diff) fn hook(name: &str) -> Option<Vec<Set>> {
     let path = crate::testenv::dump(name)?;
-    let bytes = std::fs::read(path).expect("a kept trace reads");
+    let bytes = crate::trace::Log::read(std::path::Path::new(&path)).expect("a kept trace reads");
     let (written, torn, ok) = summary(&bytes).expect("a RON_CHECKSUMS trace closes with I_CSUM");
     assert!(ok, "the hook's stub passed esp");
     let s = sets(&bytes);

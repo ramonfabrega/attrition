@@ -474,7 +474,7 @@ pub(in crate::diff) fn take_sets(
     } else {
         take.to_path_buf()
     };
-    let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let bytes = crate::trace::Log::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let (written, torn, ok) = crate::trace::checksums::summary(&bytes)
         .ok_or_else(|| format!("{}: no RON_CHECKSUMS close", path.display()))?;
     let sets = crate::trace::checksums::sets(&bytes);
@@ -619,7 +619,7 @@ mod tests {
         let loaded = crate::load::load(&inst).expect("the install loads");
         let built = crate::checksum::playback::recording_start(&loaded, &rec);
         let stream = crate::input::Stream::pump(&rec);
-        let bytes = std::fs::read(&take).expect("the take reads");
+        let bytes = crate::trace::Log::read(std::path::Path::new(&take)).expect("the take reads");
         let sets = crate::trace::checksums::complete_sets(&bytes, None).expect("the hook's sets");
         let cap = std::env::var("RON_ADLER_SOLVE_CAP")
             .ok()

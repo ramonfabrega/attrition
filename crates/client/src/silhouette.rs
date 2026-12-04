@@ -8275,7 +8275,7 @@ mod tests {
             TOP_MODULATE, TOP_SELECTARG2,
         };
         let tpath = card_trace_path();
-        let Ok(tbytes) = std::fs::read(&tpath) else {
+        let Ok(tbytes) = rondata::trace::Log::read(&tpath) else {
             println!("skipping: no card trace at {}", tpath.display());
             return;
         };
