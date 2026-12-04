@@ -973,22 +973,6 @@ impl Sim {
             // with `1/181` its action's target, read the copy, took the
             // dead arm at `vector_dist` 1150 on 6868 and stood, where
             // theirs walked on.
-            if std::env::var("RON_PROBE_5029").is_ok_and(|w| {
-                w == format!("{}/{}", self.units[u].owner, self.units[u].index)
-            }) {
-                let id = self.action_attack_id(u);
-                let held = id.and_then(|(ox, whom, _)| self.object_holding(whom, ox));
-                eprintln!(
-                    "PROBE5029 f{} gate standing {:?} id {:?} held {:?} uid {:?} alive {:?} copy {:?}",
-                    self.frame,
-                    self.action_target_standing(u),
-                    id,
-                    held,
-                    held.map(|t| self.object_uid(t)),
-                    held.map(|t| self.obj_alive(t)),
-                    self.units[u].combat.target
-                );
-            }
             match self.action_target_standing(u) {
                 // **The gate is the slot, not `valid_target`** (item 1074,
                 // `docs/COMBAT.md` §77). `do_move@005f7b30`, `5f7ece`–`5f7f11`,
