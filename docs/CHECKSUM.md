@@ -3834,6 +3834,11 @@ reached.
   GiB: the sample's ranges tests (runs 1678 to 1786, 91 % to 95 % of each record), the two combat windows
   (`oracle-a`, `oracle-b`, every set), the demand's ranges (run1686) and five records of a few megabytes whose
   headers alone pass half. run2007 and run2009 have no reader.
+- **The freeze, 2026-12-04** (item 5038): the 46 sliced records under `freeze.py`, 224.6 GiB raw, 23.29 GiB
+  allocated → 1.21 in 41.7 minutes, each SHA-256 read back before its pieces went; 44 of the 46 are the
+  SHA-256 `docs/RUNS.md` gives that take (the two codex lab records have no row there). By
+  `tools/disk_inventory.py`: the ranges records 28.4 → 6.2 GiB allocated (the 16 whole, the slices, the frozen
+  and the takes filed since), the archives 126.3 → 104.4.
 - **The door.** `testenv::experiment` hands out `<record>.slice` for a `rontrace.ranges` where one stands, and the
   audit's row names the slice. `RON_RANGES_WHOLE=1` asks the record, for the run that lists a new set.
 - **The cold record** (`tools/trace/freeze.py`): the pieces in order go through `zstd -T0 --long=31 -19` to
