@@ -3785,7 +3785,9 @@ words, the frame, the place and the caller, then the entries, then the bytes. A 
     `values.tsv`. `packet_stream_in` reads it unchanged.
   - `--frame` is the logger frame, our `sim.frame`; the set is the first of trace frame F − 1 (§24.1).
 - `rondata::trace::ranges` is the same reader in Rust. `diff::checksum_frames::record` holds the record
-  (`RON_RANGES_RECORD`, default `~/ron-golden/run1597/map-14/rontrace.ranges`).
+  (`RON_RANGES_RECORD`, default `~/ron-golden/run1597/map-14/rontrace.ranges`), asked through
+  `testenv::experiment` since item 5032, so the fixture audit counts its three tests. Under test,
+  `Record::open` refuses a path `experiment` never handed out.
 - **A record past two billion bytes is kept in pieces** (`tools/trace/split.py`, DECISIONS 149 §1):
   `rontrace.ranges`, `rontrace.ranges.1`, `rontrace.ranges.2`, …, a gigabyte each, because the archive's in-place
   compression takes no file of 2^31 bytes or more. The pieces in order are the record, byte for byte; both readers
