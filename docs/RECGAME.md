@@ -4535,7 +4535,7 @@ who 1's Supply Wagon `1/185`'s disc in both sides, so the one cell left apart is
 too, but `coll_follow` moved no bits for a unit off the map (a `SEAM`; `docs/COLLISION.md` §25.1 built only the
 scholar's seating).
 
-**The build.** `Sim::coll_follow_off_map` (`crates/sim/src/movement/collide.rs`), called from `process_movement_on`
+**The build.** `Sim::coll_follow_off_map` (`crates/sim/src/movement/step.rs`), called from `process_movement_on`
 beside `coll_follow` with the figure's point before the step: a unit alive, off the map and with no `coll_at`
 moves the disc from that point to the figure's new one. The killer is
 `cities_tests::a_figure_catching_up_after_its_unit_went_inside_paints_its_new_row`. With the `coll_move` dropped

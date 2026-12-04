@@ -1703,30 +1703,6 @@ impl Sim {
         self.coll_paint(u, at, true);
     }
 
-    /// **A figure off the map still moves the bits** (item 5028,
-    /// `docs/RECGAME.md` §20.5, `docs/COLLISION.md` §25.1):
-    /// `Guy::move@005d9240`'s guy 0 ends in `Guy::set_new_location(its
-    /// target, 0)` (`LAB_005d96cb`), and `Guy::set_new_location@005d86f0`
-    /// gates `CollCheck::move_unit(old, new, coll_size)` on the domain,
-    /// `guy_num < squad_size` and a unit-cell change, never on the unit
-    /// being on the map. A unit that went inside in its own work has had its
-    /// disc cleared by `remove_from_world` at guy 0's point, and its figures
-    /// still take `Guy::process` that frame ([`Sim::process_unit`]'s inside
-    /// arm): a figure a cell behind its unit steps onto it, and the set
-    /// pass paints the new disc's far row, owned by no one after. Row 81's
-    /// Supply Wagon `1/158` (TI 63, land) garrisons on 7683 with its figure
-    /// at unit cell (639, 433) and its unit at (639, 434); theirs holds
-    /// (637, 436), world record 1659, `block.body` byte 26 `0x10`.
-    /// `from` is the figure's point before the frame's step.
-    pub(crate) fn coll_follow_off_map(&mut self, u: usize, from: Pos) {
-        let unit = &self.units[u];
-        if !unit.alive() || unit.on_map || unit.coll_at.is_some() {
-            return;
-        }
-        let to = unit.movement.body.pos;
-        self.coll_move(u, from, to);
-    }
-
     /// `Object::remove_from_world`'s half — the clear pass with nowhere to
     /// move to.
     pub(crate) fn coll_remove(&mut self, u: usize) {
