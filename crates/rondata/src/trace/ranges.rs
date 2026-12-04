@@ -14,6 +14,15 @@
 //! The record is gigabytes and never enters the repo; it is opened by path
 //! and read set by set. Past a gigabyte it is kept in pieces beside that
 //! path ([`Pieces`]), which this reader opens as one.
+//!
+//! **A slice** (`rontrace.ranges.slice`, `tools/trace/slice.py`, item
+//! 5036) is a record in the same format that keeps every set's header and
+//! only the ranges its tests read: header word 4 is [`SLICE`], word 5 is 1
+//! when the record it was cut from ended inside a set, and a set whose
+//! ranges stayed in the record carries [`HEADER_ONLY`] and none. This
+//! reader opens a slice as the record; [`Record::ranges`] refuses a set
+//! the slice does not keep, so a test that asks a new set fails loud
+//! rather than reading nothing.
 
 use std::io::{Read, Seek, SeekFrom};
 
@@ -22,6 +31,11 @@ const SET_MAGIC: u32 = 0x5445_5352;
 const VERSION: u32 = 1;
 /// A set whose ranges did not fit the hook's buffer carries none.
 pub const OVER: u32 = 1;
+/// Header word 4 of a slice ("SLCE"); a record writes 0 there.
+const SLICE: u32 = 0x4543_4c53;
+/// A slice's set whose ranges stayed in the record. A record never
+/// writes it, and the reader takes it off [`RangeSet::flags`].
+const HEADER_ONLY: u32 = 2;
 const SET_WORDS: usize = 24;
 const ENTRY_BYTES: usize = 16;
 
@@ -45,6 +59,8 @@ pub struct RangeSet {
     offset: u64,
     nranges: u32,
     nbytes: u32,
+    /// False on a slice's set whose ranges stayed in the record.
+    kept: bool,
 }
 
 /// One range the fold took.
@@ -174,9 +190,10 @@ impl Record {
             )));
         }
         let (base, mask) = (h[2], h[3]);
+        let slice = h[4] == SLICE;
         let mut sets = Vec::new();
         let mut at = 32u64;
-        let mut truncated = false;
+        let mut truncated = slice && h[5] != 0;
         let mut raw = [0u8; SET_WORDS * 4];
         while at + raw.len() as u64 <= size {
             file.seek(SeekFrom::Start(at))?;
@@ -197,17 +214,19 @@ impl Record {
                 truncated = true;
                 break;
             }
+            let kept = !(slice && w[5] & HEADER_ONLY != 0);
             sets.push(RangeSet {
                 frame: i64::from(w[1] as i32),
                 ordinal: w[2],
                 caller: w[3].wrapping_sub(base).wrapping_add(super::IMAGE_BASE),
                 calls: w[4],
-                flags: w[5],
+                flags: if slice { w[5] & !HEADER_ONLY } else { w[5] },
                 lines: std::array::from_fn(|i| w[8 + i]),
                 total: w[23],
                 offset: at,
                 nranges,
                 nbytes,
+                kept,
             });
             at += len;
         }
@@ -264,6 +283,15 @@ impl Record {
     pub fn ranges(&mut self, set: &RangeSet) -> std::io::Result<Vec<Range>> {
         #[cfg(test)]
         crate::testenv::set_row("body", &self.path, self.index_of(set));
+        if !set.kept {
+            return Err(std::io::Error::other(format!(
+                "{}: the slice keeps trace frame {} ordinal {} as its header only; \
+                 thaw the record and re-slice it (tools/trace/slice.py, item 5036)",
+                self.path.display(),
+                set.frame,
+                set.ordinal
+            )));
+        }
         self.file
             .seek(SeekFrom::Start(set.offset + (SET_WORDS * 4) as u64))?;
         let mut ents = vec![0u8; set.nranges as usize * ENTRY_BYTES];
@@ -352,7 +380,10 @@ mod tests {
             b.resize(b.len() + ((4 - (data.len() & 3)) & 3), 0);
         }
         b.truncate(b.len() - cut);
-        let p = std::env::temp_dir().join(format!("ranges-{}-{cut}.bin", std::process::id()));
+        // One name a call: the tests run at once, and each removes its own.
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let p = std::env::temp_dir().join(format!("ranges-{}-{cut}-{n}.bin", std::process::id()));
         std::fs::write(&p, &b).unwrap();
         p
     }
@@ -454,6 +485,45 @@ mod tests {
             rows.iter()
                 .all(|row| row.split('\t').nth(1) == Some(&path[..]))
         );
+    }
+
+    /// **A slice** (item 5036): `slice.py` keeps every header and the
+    /// sets the lister named. Its sets are the record's for `first_of` and
+    /// `sets`, a kept set's ranges are the record's, and a header-only
+    /// set's refuse to read, naming the frame.
+    #[test]
+    fn a_slice_reads_as_its_record_and_refuses_a_set_it_left() {
+        let p = record(0);
+        let whole = std::fs::read(&p).unwrap();
+        let _ = std::fs::remove_file(&p);
+        // Set 0 is 96 + 16 + 4 bytes ("abc" padded), at offset 32; keep set 1.
+        let mut b = whole[..32].to_vec();
+        b[16..24].copy_from_slice(&[0x53, 0x4c, 0x43, 0x45, 0, 0, 0, 0]);
+        let mut first = whole[32..32 + 96].to_vec();
+        first[20] |= HEADER_ONLY as u8;
+        first[24..32].fill(0);
+        b.extend_from_slice(&first);
+        b.extend_from_slice(&whole[32 + 116..]);
+        let s = std::env::temp_dir().join(format!("ranges-{}-slice.bin", std::process::id()));
+        std::fs::write(&s, &b).unwrap();
+        let got = Record::open(&s).map(|mut r| {
+            let sets = r.sets().to_vec();
+            let left = r.first_of(-1).cloned().map(|x| r.ranges(&x).map(|_| ()));
+            let kept = r.first_of(0).cloned().map(|x| r.ranges(&x));
+            (r.truncated, sets, left, kept)
+        });
+        let _ = std::fs::remove_file(&s);
+        let (truncated, sets, left, kept) = got.unwrap();
+        assert!(!truncated);
+        assert_eq!(sets.len(), 2, "every header");
+        assert_eq!(sets[0].flags, 0, "HEADER_ONLY is taken off the flags");
+        assert_eq!((sets[0].frame, sets[1].frame), (-1, 0));
+        let err = left.unwrap().unwrap_err().to_string();
+        assert!(
+            err.contains("trace frame -1") && err.contains("header only"),
+            "{err}"
+        );
+        assert_eq!(kept.unwrap().unwrap()[0].bytes, b"wxyz");
     }
 
     #[test]
