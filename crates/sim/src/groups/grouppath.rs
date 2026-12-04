@@ -115,16 +115,6 @@ impl Sim {
                         .get(i)
                         .is_some_and(|a| !a.group.unlinked)
                 });
-                if std::env::var("RON_PROBE_GP").is_ok_and(|v| v == self.frame.to_string()) {
-                    eprintln!(
-                        "PROBE gp f{} who {} leader {} start {:?} goal {:?} rs {:?} rg {:?} on_map {} ct {} auto {} never {} dom {:?} linked {}",
-                        self.frame, g.who, l, start, goal,
-                        self.world.tregion_alt(start.tile()), self.world.tregion_alt(goal.tile()),
-                        self.units[l].on_map, self.unit_can_transport(l),
-                        self.units[l].auto_transport, self.units[l].never_transport,
-                        self.unit_domain_of(l), linked
-                    );
-                }
                 self.find_wpath_from(l, start, linked || self.slot_keeps_army_link(g));
                 chain = std::mem::replace(&mut self.units[l].path, saved).into_nodes();
             }
