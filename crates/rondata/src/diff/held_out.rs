@@ -30613,14 +30613,39 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         moved: None,
     }),
     // run2017
-    None,
+    // row 137, as found 2026-12-04: 2 lines whole (walls, items); units, builds, guys, leaders
+    // and world part first on 22918, 108 states after round 38's research; ammo 22977, groups
+    // and cities 23033, deaths 23262, goods 23549.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [
+                22918, 22960, 24001, 22977, 23262, 23064, 22918, 22939, 23055, 24001, 23549, 22953,
+            ],
+            first: &[
+                ("units", (22918, Some(1901738616), 3647291725)),
+                ("builds", (22918, Some(379527698), 864681705)),
+                ("ammo", (22977, Some(1863983870), 3663991985)),
+                ("deaths", (23262, Some(1), 2818247914)),
+                ("groups", (23033, Some(3764478170), 1646092507)),
+                ("guys", (22918, Some(507916212), 2191996161)),
+                ("leaders", (22918, Some(3580876635), 696702927)),
+                ("cities", (23033, Some(2549760587), 1687699923)),
+                ("goods", (23549, Some(2422510884), 2372048159)),
+                ("world", (22918, Some(2050872425), 1014089354)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2018
     None,
 ];
 
 /// The thirteenth battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_THIRTEENTH_LINE: (usize, usize) = (3, 6);
+pub(crate) const HELD_OUT_THIRTEENTH_LINE: (usize, usize) = (3, 7);
 
 /// The thirteenth battery (item 5031; DECISIONS 173 §8): the twelfth's
 /// seats, team, length and building human on rows 17, 37, …, 157.

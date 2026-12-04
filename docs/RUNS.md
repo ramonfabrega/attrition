@@ -45037,3 +45037,25 @@ The take: the twelfth's line (`--recording <file> --end-frame 24000 --allow-earl
 
 **What it holds**: `diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned`, `SCORES_THIRTEENTH[5]`.
 
+
+## run2017 — parity held out, thirteenth battery, row 137: Seneca (tribe 18) added 17, the human building, training and researching, played to 24,000 (2026-12-04, item 5031, `att-5031`)
+
+`docs/RECGAME.md` §25; DECISIONS 173 §8. **What the disk could not answer**: no take of this lobby with a person
+placing, training and researching through the game; the row was declared before any file (`fffd8bfaf`). The file:
+`~/ron-golden/recordings/item5031-row137-24000.rcx`, 61,372 bytes, SHA-256 `68e021e0e2b189545a8b941aad1ff932571f000ed8252804c4d5bdc70ecedccb`: the
+client's idle draft (`client --record <draft> --headless --page-of gamelog-run897-greatlakes-iroquois-diff3-start.txt --seat 17 --team 0=0 --team 2=0
+--frame 1`, tribe 17 added, the human and the added computer on team 0) re-minted by `the_thirteenth_s_files_are_minted` with the row's orders
+(`HELD_OUT_THIRTEENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the twelfth's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window
+0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run2017`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5031/chain.sh 137`).
+- **The run**: pool lane 1, launched 13:48:49 −05:00, exited 14:17:41 (1,732 s), exit 0, `success` true, relaunched:
+  none. 24,001 frames, not ended early. Map 14. The logged players are the declared row's: tribes 4, 18, 17
+  (`who` 0 the human). Disk 204 GB before, 211 GB after.
+- Filed with `filerun.py run2017 heldout13-row137-24000` (linked). In place, `~/ron-golden/run2017/map-14/`:
+  `gamelog_p.txt`, 2,866 bytes, SHA-256 `445fa459056b7965b96a6120ca60405ed0f2804cf18441d836bc9f1dce3b1b35`; `rontrace.log`, 351,427,712 bytes, SHA-256 `a44a71bfdb45b598c4710e2e3173dec58b604f1af55de329aec1e54b8d364ec4`.
+
+**What it holds**: `diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned`, `SCORES_THIRTEENTH[6]`.
+
