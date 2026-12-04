@@ -12042,6 +12042,57 @@ fn a_scholar_seated_on_its_host_paints_its_disc_there() {
     assert_eq!((old, host), (0, 0), "a militia going in paints nothing");
 }
 
+/// **A figure that steps after its unit went inside moves the bits**
+/// (item 5028, `docs/RECGAME.md` §20.5, `docs/COLLISION.md` §25.1):
+/// `Guy::set_new_location@005d86f0`'s `move_unit` asks nothing of the map,
+/// so a unit that garrisons in its own work with its figure a cell behind
+/// it paints the new disc's far row when the figure catches up in the same
+/// frame's `Guy::process`. Row 81's Supply Wagon `1/158` on 7683: theirs
+/// holds unit cell (637, 436), ours held it clear.
+///
+/// Made to fail with [`Sim::coll_follow_off_map`] answering nothing.
+#[test]
+fn a_figure_catching_up_after_its_unit_went_inside_paints_its_new_row() {
+    use crate::movement::collide::ucell;
+    let (mut sim, t, _, militia) = alarm_sim();
+    let (b, _) = city_at(&mut sim, &t, 0, 32, 32);
+    sim.tables.unit_types[militia].combat.block_radius = 48;
+    let m = sim.init_unit(0, militia, tile_pos(36, 36));
+    let size = sim.coll_size(m);
+    assert!(size > 0, "the fixture's unit occupies the grid");
+    let old = ucell(sim.units[m].movement.body.pos);
+    // The unit is a unit cell south of its figure, as `do_move` leaves a
+    // walker the frame before the figure follows.
+    sim.units[m].pos.y += 48;
+    sim.go_inside(m, b);
+    let disc = |sim: &Sim, c: crate::Pos| {
+        let mut n = 0;
+        for dy in -size..=size {
+            for dx in -size..=size {
+                n += i32::from(sim.movement.coll.get(c.x + dx, c.y + dy));
+            }
+        }
+        n
+    };
+    assert_eq!(disc(&sim, old), 0, "going inside clears the disc");
+    sim.process_movement(m);
+    let new = ucell(sim.units[m].movement.body.pos);
+    assert_eq!(
+        new,
+        crate::Pos::new(old.x, old.y + 1),
+        "the figure caught up"
+    );
+    let row: i32 = (-size..=size)
+        .map(|dx| i32::from(sim.movement.coll.get(new.x + dx, new.y + size)))
+        .sum();
+    assert_eq!(row, 2 * size + 1, "the new disc's far row is painted");
+    assert_eq!(
+        disc(&sim, new),
+        2 * size + 1,
+        "and nothing else: the clear pass found the old disc clear"
+    );
+}
+
 /// **A unit comes out facing its heading** (item 4751, `docs/RECGAME.md`
 /// §14.4): `Unit::come_out@00617c10:518`'s `set_new_location(spot, 1, 1)`
 /// hands `param_4` to `Guy::set_angle(guy, +0x50, 1)@005d9010` on each
