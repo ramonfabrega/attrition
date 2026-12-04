@@ -29084,19 +29084,24 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
         // reads the old last entry `normalize` left (army 0 on 4473, `1/158`
         // with `form_id` 110 slides by `1/155`'s (−6, 11)): groups first
         // 4473 → 6014, agreeing 5,882 → 6,014; the row's first parting is
-        // units on 4866.
+        // units on 4866. Item 5040 (run2019): a patrol's look
+        // (`find_building_at@0065ab40`) takes no unfinished site, so who=2's
+        // returning plane `2/95` pushes no strafe on who=1's `1/2076` on
+        // 4866: units first 4866 → 6014, agreeing 5,643 → 6,014; guys 4867 →
+        // 6015, agreeing 5,645 → 6,015; the row's first parting is units and
+        // groups on 6014.
         moved: Some(Score {
             states: 8832,
             agreed: [
-                5643, 6035, 8832, 6017, 6017, 6014, 5645, 6040, 6105, 8743, 6358, 6015,
+                6014, 6035, 8832, 6017, 6017, 6014, 6015, 6040, 6105, 8743, 6358, 6015,
             ],
             first: &[
-                ("units", (4866, Some(2983975014), 974310552)),
+                ("units", (6014, Some(3791197990), 1806293168)),
                 ("builds", (6035, Some(1559901141), 3542889433)),
                 ("ammo", (6017, Some(739119317), 2942373883)),
                 ("deaths", (6017, Some(3156059603), 3151668690)),
                 ("groups", (6014, Some(518987384), 2496532054)),
-                ("guys", (4867, Some(3632492769), 3673583773)),
+                ("guys", (6015, Some(859879815), 639874353)),
                 ("leaders", (6031, Some(3481219970), 1236218750)),
                 ("cities", (6105, Some(1818404124), 3915293806)),
                 ("items", (7322, Some(3729855852), 440277526)),

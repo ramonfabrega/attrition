@@ -1282,3 +1282,43 @@ fn a_plane_s_step_snaps_its_figure_s_last_angle_with_its_angle() {
         "last_angle snapped with the angle"
     );
 }
+
+/// **A patrol's look finds a finished enemy building, never a site**
+/// (item 5040, `docs/RECGAME.md` §24.2.2):
+/// `ObjectsData::find_building_at@0065ab40` opens only on a tile reading
+/// `mask & 3 == 3`, and takes only an object whose vslot `+0x4c`,
+/// `WallData::is_active@00472350` (`flags & 4`), answers. Row 131's who=2
+/// plane `2/95` (TI 299), its patrol returning on 4865, looks at who=1's
+/// unfinished `1/2076` (TI 114) at its waypoint: theirs adds no strafe,
+/// ours pushed one on 4866.
+///
+/// Made to fail first on the base: the site was found (the second
+/// assertion).
+#[test]
+fn a_patrol_s_look_finds_a_finished_enemy_building_and_never_a_site() {
+    use crate::world::tile;
+    let mut s = sim();
+    let (base, target) = base_and_target(&mut s);
+    let u = fighter_inside(&mut s, base, 400);
+    let at = s.buildings[target].pos;
+    s.world.set_tile_bits(at.tile(), tile::OBJECT_BUILDING);
+    assert_eq!(
+        s.enemy_building_on_tile(u, at),
+        Some(target),
+        "finished, on a started footprint's tile"
+    );
+    s.buildings[target].active = false;
+    assert_eq!(
+        s.enemy_building_on_tile(u, at),
+        None,
+        "a site: +0x4c answers 0"
+    );
+    s.buildings[target].active = true;
+    s.world.clear_tile_bits(at.tile(), tile::OBJECT);
+    s.world.set_tile_bits(at.tile(), tile::PLACED);
+    assert_eq!(
+        s.enemy_building_on_tile(u, at),
+        None,
+        "PLACED alone does not open the tile"
+    );
+}

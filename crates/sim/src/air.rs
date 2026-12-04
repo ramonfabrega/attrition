@@ -1111,18 +1111,47 @@ impl Sim {
         }
     }
 
-    /// `ObjectsData::find_building_at(tile, SEARCH_ENEMY, who, FILTER_ALL)`
-    /// — the enemy building whose footprint holds the point's tile.
+    /// `ObjectsData::find_building_at(tile, SEARCH_ENEMY, who,
+    /// FILTER_ALL)@0065ab40` — the enemy building whose footprint holds the
+    /// point's tile.
+    ///
+    /// **Two gates before the footprint** (item 5040, `docs/RECGAME.md`
+    /// §24.2.2): the tile must be on the map and read `mask & 3 == 3` (a
+    /// started footprint; `PLACED` alone does not open it), and the object
+    /// must answer vslot `+0x4c`, `WallData::is_active@00472350`
+    /// (`flags & 4`, construction finished) besides `+0xc`'s in-use. A site
+    /// is never found. Row 131's who=2 plane `2/95` (TI 299), its patrol
+    /// returning on 4865, looks at its waypoint (25536, 7872), where who=1's
+    /// site `1/2076` (TI 114) stands unfinished: theirs adds no strafe.
+    /// The walk is the nine cells round the tile's cell in `move_x`/`move_y`
+    /// order, as [`Sim::building_under`]'s.
+    ///
+    /// SEAM: each cell's object chain is taken in building order, not the
+    /// chain's (`WData +0x8`/`+0xa`, the sweep's note); a cell holding two
+    /// enemy buildings whose footprints both cover the tile cannot happen.
     fn enemy_building_on_tile(&self, u: usize, at: Pos) -> Option<usize> {
         let who = self.units[u].owner;
         let tile = at.tile();
-        (0..self.buildings.len()).find(|&b| {
-            let bd = &self.buildings[b];
-            bd.alive
-                && bd.owner != who
-                && usize::from(bd.owner) < crate::world::PLAYER_SLOTS as usize
-                && self.is_enemy(who, bd.owner)
-                && self.covers_tile(b, tile)
+        if self.world.tile_mask(tile) & crate::world::tile::OBJECT
+            != crate::world::tile::OBJECT_BUILDING
+        {
+            return None;
+        }
+        // The tile's cell, `tile >> 2`: the point's own on the map.
+        let cell = at.cell();
+        let (mx, my) = (crate::ai::ai_place::MOVE_X, crate::ai::ai_place::MOVE_Y);
+        mx.iter().zip(my).find_map(|(&dx, dy)| {
+            let c = crate::Cell::new(cell.x + dx, cell.y + dy);
+            (0..self.buildings.len()).find(|&b| {
+                let bd = &self.buildings[b];
+                bd.alive
+                    && bd.pos.cell() == c
+                    && bd.owner != who
+                    && usize::from(bd.owner) < crate::world::PLAYER_SLOTS as usize
+                    && self.is_enemy(who, bd.owner)
+                    && bd.active
+                    && self.covers_tile(b, tile)
+            })
         })
     }
 
