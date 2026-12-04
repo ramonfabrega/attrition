@@ -4797,6 +4797,92 @@ fn a_busy_unit_answers_a_hit_only_on_duty() {
     );
 }
 
+/// **A ground attack is a unit's activity, and off duty** (item 5037,
+/// `docs/RECGAME.md` §24.2): `UnitData::get_activity@00608370` walks past
+/// orders that answer `UnitOrder::is_move_attack@0047ff00`, and
+/// `AttackGroundOrder::vftable@00b49f1c` answers 0 to both its slots
+/// (`0041bff0`, `xor eax,eax; ret`). Row 131's Rocket Artillery `2/108`
+/// (TI 273), an `ATTACK_GROUND` over its army's `GROUP_ATTACK_TO`, struck by
+/// `1/137` on 4469, adds no `ATTACK` in theirs.
+///
+/// Made to fail first with `AttackGround` back in `is_move_attack`: the
+/// gunner answered.
+#[test]
+fn a_ground_attack_is_the_activity_and_takes_the_unit_off_duty() {
+    use crate::orders::{AttackGroundOrder, Body, MoveKind, Order, QueuePos};
+    let (mut sim, ty) = at_war();
+    sim.tables.unit_types[ty].combat.combat_role = true;
+    let me = put(&mut sim, 0, ty, Pos::new(0x4000, 0x4000));
+    let foe = put(&mut sim, 1, ty, Pos::new(0x4100, 0x4000));
+    sim.add_move_order(
+        me,
+        Pos::new(0x2000, 0x4000),
+        MoveKind::AttackTo,
+        QueuePos::First,
+        false,
+    );
+    assert!(sim.on_duty(me), "an attack-move alone is on duty");
+    sim.units[me].orders.push_front(Order {
+        flags: 0x80,
+        body: Body::AttackGround(AttackGroundOrder {
+            at: Pos::new(0x4800, 0x4000),
+            sea: false,
+            attack_unit: 1,
+        }),
+    });
+    assert!(!sim.on_duty(me), "a ground attack over it is the activity");
+    let before = sim.units[me].orders.clone();
+    sim.target_opportunity(me, Obj::Unit(foe), 10);
+    assert_eq!(sim.units[me].orders, before, "the gunner does not answer");
+}
+
+/// **The hit's answer goes in front whatever the list holds** (item 5037,
+/// `docs/RECGAME.md` §24.2): `Unit::target_opportunity@005fffc0`'s last
+/// line is `add_attack_order(ox, who, QUEUE_FIRST, 0, 0)` under a stance
+/// not 5, and neither it nor `Unit::add_attack_order@005e5410` asks
+/// whether an `ATTACK` is already queued. Row 131's Assault Infantry
+/// `1/100` (TI 104), an `ATTACK_TO` over an `ATTACK` on `2/29`, struck by
+/// `2/76` on 4241, holds nineteen orders in theirs, the new `ATTACK` first.
+///
+/// Made to fail first with the old tail (a queued attack only re-aimed).
+#[test]
+fn a_hit_pushes_an_attack_in_front_of_a_queued_one() {
+    use crate::orders::{Body, MoveKind, QueuePos};
+    let (mut sim, ty) = at_war();
+    sim.tables.unit_types[ty].combat.combat_role = true;
+    let me = put(&mut sim, 0, ty, Pos::new(0x4000, 0x4000));
+    let old = put(&mut sim, 1, ty, Pos::new(0x5000, 0x4000));
+    let foe = put(&mut sim, 1, ty, Pos::new(0x4100, 0x4000));
+    // Row 131's shape: `ATTACK_TO`s over and under the queued `ATTACK`, so
+    // the activity is the last `ATTACK_TO` and the unit is on duty.
+    sim.add_move_order(
+        me,
+        Pos::new(0x2000, 0x4000),
+        MoveKind::AttackTo,
+        QueuePos::First,
+        true,
+    );
+    sim.add_attack_order(me, Obj::Unit(old), QueuePos::First, false, false);
+    // The action, as row 131's `ATTACK_TO`s are (`flags` 5).
+    sim.add_move_order(
+        me,
+        Pos::new(0x2000, 0x4000),
+        MoveKind::AttackTo,
+        QueuePos::First,
+        true,
+    );
+    let n = sim.units[me].orders.len();
+    sim.target_opportunity(me, Obj::Unit(foe), 10);
+    assert_eq!(sim.units[me].orders.len(), n + 1, "one order added");
+    let attack = |k: usize| match sim.units[me].orders[k].body {
+        Body::Attack(a) => a.target.map(|(o, who, _)| (o, who)),
+        _ => None,
+    };
+    let id = |u: usize| Some((sim.units[u].index, sim.units[u].owner));
+    assert_eq!(attack(0), id(foe), "the new attack is in front");
+    assert_eq!(attack(2), id(old), "the queued one stays, one further down");
+}
+
 /// **A dead target outlives its order by the reload** —
 /// `docs/ORDERS.md` §7.12, and the arm is `Unit::fight@005fd4d0:102`
 /// returning before `:196`'s `Object::valid_target`.

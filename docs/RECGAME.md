@@ -4976,3 +4976,45 @@ gone. The twelfth stays at 6 of 8. The next word is units on 4241.
 **What is not established.** The original's read of a flat index outside the grid, before cell 0 or past the last
 cell, is not modelled. The other `tregion_alt` callers now read the wrap too. A caller whose original bounds the tile
 first would not have, and none was audited one by one. The plain `World::tregion` still bounds.
+
+**From 4241 (item 5037).** The take, run2010 (`docs/RUNS.md`): every line's ranges on 4237 to 4491 under
+`RNG_FROM=4237`. Two rules of `Unit::target_opportunity@005fffc0`, each found by one parting.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 4241 | units who 1 `o` 100 (Assault Infantry, TI 104, army 0) | `orders.count` | 18 | 19 |
+| 4241 | units who 1 `o` 100 | the front `order.type` | 2 (`ATTACK_TO` to (6792, 15672)) | 10, `ATTACK` on `2/76` (uid 127), `new_ord` 1, not mandatory |
+| 4469 | units who 2 `o` 108 (Rocket Artillery, TI 273, StandGround) | `orders.count` | 4 | 3 |
+| 4469 | units who 2 `o` 108 | the front `order.type` | 10, `ATTACK` on `1/137` | 23, its `ATTACK_GROUND` |
+
+**4241, the direction: theirs acted.** `1/100` holds sixteen `ATTACK_TO`s over an `ATTACK` on `2/29`, and `2/76`
+strikes it (hp 167 → 165). Both sides re-aim it at `2/76`; only theirs adds the order. The tail's last line is
+`if (get_combat_stance() != 5) add_attack_order(ox, who, QUEUE_FIRST, 0, 0)`, and neither it nor
+`Unit::add_attack_order@005e5410` asks whether the list already holds an attack. Ours' `Sim::retarget`, a stand-in from
+the first reading (`f8ea498e4`), only re-aimed a unit with an attack anywhere in its list. The tail now adds the
+order unless the stance is `HoldFire`, and `retarget` is gone.
+
+**4469, the direction: ours acted.** That build has `2/108`, which fires an `ATTACK_GROUND` over its army's
+`GROUP_ATTACK_TO` and is struck by `1/137` (hp 204 → 199), answer the hit. Theirs does not. `Unit::on_duty@005fff70`
+reads `UnitData::get_activity@00608370`, the first order that does not answer `UnitOrder::is_move_attack@0047ff00`
+(vslot `+0x14` or `+0x18`). **The PE settles both slots on a ground attack:** `AttackGroundOrder::vftable@00b49f1c`'s
+`+0x14` is `0041bff0` (`xor eax,eax; ret`), and its `+0x18` (`is_attack`) is the thunk `0048384b`, `sub ecx,[ecx-4];
+jmp 0041bff0`. So the activity is the `ATTACK_GROUND`, type 23 is not on the duty list, and the off-duty return
+(`600863`) is taken. The same zero closes the action-is-an-attack arm (`6002f4`) to a ground attack. Ours took both
+`is_attack` reads as attack-or-ground-attack (the seam `attack_action_no_target`, and the same `SEAM` in
+`guard_activity`). `Order::is_move_attack` is now the one predicate `on_duty` and `guard_activity` read, without the
+ground attack, and the seam is gone: once a `Body::Attack` action yields above, the gate is `on_duty` alone.
+
+**Tests** (sim): `combat::fight::tests::a_hit_pushes_an_attack_in_front_of_a_queued_one` and
+`a_ground_attack_is_the_activity_and_takes_the_unit_off_duty`. On the build, `print_ranges … run2010/map-7 4239 4491`
+reads no units range. 76 ranges differ, all groups record 64 from 4473 (`off_x`, `off_y`, `curr_x`, `curr_y`), the
+groups line's own parting.
+
+**The score** (`SCORES_TWELFTH[6].moved`, `repin_held.py --row 131`): units first 4241 → **4866**, agreeing 5,642 →
+5,643. Every other line, and every other row of the twelfth, scores as pinned. **The row's first parting is groups on
+4473.** The twelfth stays at 6 of 8.
+
+**What is not established.** `AttackOrder`'s own vslot `+0x18` is taken as 1, which every earlier attack yield
+measures but this item did not read in the PE. The other orders' `+0x14` is taken as `is_move` and was not read
+either. The Defensive arm still adds `QUEUE_NEW` only when a yield displaced an attack: the original adds it on any
+empty list, and copies the post only under `local_24` (parked 5037a).
