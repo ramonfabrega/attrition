@@ -4290,6 +4290,61 @@ fn a_dead_target_is_re_aimed_at_on_the_review_s_phase() {
     }
 }
 
+/// **`do_move`'s target is the action order's, never the copy** (item
+/// 5029, `docs/RECGAME.md` §24.1). `Unit::do_move@005f7b30` calls
+/// `update_action` and tests the ATTACK's own `(ox, whom, uid)`
+/// (`5f7eb1`–`5f7f11`); a gone target sends a walk within `0x480` of its
+/// goal to `repath`. Row 91's Spy `2/132` held `1/181` on its action
+/// while `combat.target` stayed `None`, and ours popped its walk on 6868
+/// at `vector_dist` 1150 where theirs walked on.
+///
+/// Two arms, the copy cleared in both and the walk's goal three tiles
+/// off: a living target keeps the walk; a dead one pops it. Made to fail
+/// on purpose by reading `combat.target` again: the first arm loses its
+/// walk.
+#[test]
+fn a_walk_over_an_attack_reads_the_order_s_target_not_the_copy() {
+    let (mut sim, ty) = at_war();
+    let spy = sim.add_unit_type(crate::UnitType {
+        hits: 15,
+        ..crate::UnitType::default()
+    });
+    let at = Pos::new(30 * 0x300 + 0x198, 30 * 0x300 + 0x198);
+    let foe = put(&mut sim, 0, ty, at);
+    let me = put(&mut sim, 1, spy, Pos::new(at.x + 20 * 0xc0, at.y));
+    let goal = Pos::new(at.x + 23 * 0xc0, at.y);
+    // Off the review's phase, so `check_target_path` stays out of it.
+    let frame = 17 - i64::from(sim.units[me].index);
+    let walk = |dead: bool| {
+        let mut s = sim.clone();
+        s.add_attack_order(
+            me,
+            Obj::Unit(foe),
+            crate::orders::QueuePos::First,
+            false,
+            true,
+        );
+        s.add_move_order(
+            me,
+            goal,
+            crate::orders::MoveKind::MoveTo,
+            crate::orders::QueuePos::First,
+            false,
+        );
+        s.units[me].combat.target = None;
+        if dead {
+            s.units[foe].health = 0;
+        }
+        s.work(me, frame);
+        s.units[me].orders.iter().any(|o| {
+            matches!(o.body, crate::orders::Body::Move(m)
+                if m.kind == crate::orders::MoveKind::MoveTo && m.dest == goal)
+        })
+    };
+    assert!(walk(false), "a living target's walk was popped");
+    assert!(!walk(true), "a dead target's walk within 0x480 was kept");
+}
+
 /// **A barge's corpse is still on the map to the chase review: it was
 /// inside nothing** (item 4789, `docs/RECGAME.md` §13.2).
 /// `Unit::check_target_path@005e22d0` asks the target's vslot `+0xbc`,
