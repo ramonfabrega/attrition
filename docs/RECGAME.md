@@ -4540,6 +4540,8 @@ beside `coll_follow` with the figure's point before the step: a unit alive, off 
 moves the disc from that point to the figure's new one. The killer is
 `cities_tests::a_figure_catching_up_after_its_unit_went_inside_paints_its_new_row`. With the `coll_move` dropped
 by `tools/mutate.py`, it alone of `cities_tests::` fails. On the build, `print_ranges … 7680 7933` reads 0 ranges.
+A second capture backs it: the Spanish gunpowder pair's run1304b widening parts 97 keys against 98. Who 1's `1/122`
+`half_step` on 4878 (ours 1, theirs 0) now agrees, and it parts again with the rule mutated off.
 
 The row moves on world alone (`SCORES_ELEVENTH[4].moved`): world 13,104 → 13,133, first 7683 → 13133 (ours
 3155325249, theirs 2407100797). The row's first parting is now leaders on 9827 (ours 156760085, theirs 933230558).
