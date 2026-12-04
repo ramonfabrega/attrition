@@ -3183,7 +3183,6 @@ pub(crate) mod tests {
                     }
                 }
                 eprintln!("P5028 s{f} grid x632..642 y430..440:{rows}");
-                crate::diff::harness::debug_watch(&built, f);
             }
             stream.apply(built.sim.frame as i32, &mut built);
             built.sim.command().tick();
