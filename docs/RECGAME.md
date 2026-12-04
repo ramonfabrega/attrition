@@ -5093,4 +5093,41 @@ is the predicate `on_duty` and `guard_activity` read; the seam `attack_action_no
 
 **The score**: units first 4241 → **4866**; the row's first parting is groups on 4473 (record 64's `off_x`, `off_y`,
 `curr_x`, `curr_y`). **Not established**: `AttackOrder`'s `+0x18` and the moves' `+0x14` are not read in the PE; the
-Defensive arm's `QUEUE_NEW` on any empty list is not built (parked 5037a).
+Defensive arm's `QUEUE_NEW` on any empty list is not built (parked 5037a). From 4473: §24.2.1.
+
+## 24.2.1 Row 131 from 4473: a prune of several leaves the old last entry (item 5039)
+
+**The booking**: groups first on 4473, inside run2010's ranges (4237 to 4491), so no take. The story is
+`docs/journal/2026-12-04-item-5039.md`.
+
+**The value diff on 4473.** Both sides drop the same three members of who 1's army group 64 (list entries 36 to 38,
+`o` 78, 79 and 80), so `num` 112 → 109 and `list` agree. What parts is the re-origin: every slot of `off_x` and
+`off_y` is shifted by one constant, and `curr_x`/`curr_y` follow it.
+
+| state | groups record 64 | ours | theirs |
+|---|---|---|---|
+| 4472 | `off_x[0]`, `off_y[0]` | 50, −24 | 50, −24 |
+| 4473 | `off_x[0]`, `off_y[0]` | 75, −15 (slid by (−25, −9)) | 56, −35 (slid by (−6, 11)) |
+| 4473 | `curr_x[0]`, `curr_y[0]` | 744, −3594 | 1698, −2675 |
+
+**The direction**: both sides ran `refresh_group_order@00713a50` with the same taker. Theirs' units record shows it:
+`1/158` (Advanced Machine Gun, TI 127, land) holds the group order, whose `oxx` goes 128 → 158 on 4473, with
+`form_id` 110. (−25, −9) is `1/158`'s own entry 110 before the prune. (−6, 11) is the last member's entry 111
+(`1/155`, Supply Wagon, TI 63, land).
+
+**The rule.** `normalize@00711540` walks from the last member to the first. Each drop at `h` copies `a[i] = a[i + 1]`
+while `i + 1 < num − 1` (`711624`) and leaves `a[num − 1]` alone, then `num −= 1`. After the three drops (38, 37,
+36), entries 108 to 111 of the fixed arrays all hold the old entry 111. A `form_id` past the shortened list reads
+that entry. Ours read the pre-prune entry at `form_id`, which is right only after one drop.
+`fixed_after_prune` (`groups/group/query.rs`) now replays the copies on the pre-prune table.
+
+**Tests**: `a_prune_of_several_leaves_the_old_last_entry_past_the_list` (sim). `tools/mutate.py`, reading the
+pre-prune table again, printed `mutation: held — zsh exited 101` over `groups::group::tests`, with the killer the
+only failure. On the build, `print_ranges … run2010/map-7 4237 4491` reads **0 ranges**.
+
+**The score** (`SCORES_TWELFTH[6].moved`, `repin_held.py --row 131`): groups first 4473 → **6014**, agreeing 5,882 →
+6,014. No other line or row moves. The row's first parting is units on 4866. The twelfth stays at 6 of 8.
+
+**What is not established.** The replay covers the off table alone. `curr_x`, `curr_y`, `angles` and `list` past
+the list are not read by any reader here. A `form_id` at or past the pre-prune `num` reads stale memory from an
+earlier prune. That memory is not modelled, and the slot is skipped as before.

@@ -870,12 +870,14 @@ impl Sim {
         // `[117, 119, 120, 121]`; a follower's `GROUP_MOVE`
         // refreshes the order the same tick, and run1751's record 68 reads
         // `num` 3, `[117, 119, 120]`.
-        // The table as the original's fixed arrays hold it before the
+        // The table as the original's fixed arrays hold it after the
         // prune: `normalize` shifts each entry past a dropped member down
         // one and leaves the old last entry where it was (`00711540`'s
         // copy loop stops at `num − 1`), so an index past the shortened
-        // list still reads the pre-prune entry there.
+        // list reads what the copies left there — after several drops,
+        // the old last entry at every one (item 5039).
         let before: Vec<(i32, i32)> = self.gstate(g).map(|st| st.off.clone()).unwrap_or_default();
+        let listed = g.list.clone();
         let pruned;
         let g = match Self::seat_of_group(g) {
             Some(seat) => {
@@ -907,10 +909,11 @@ impl Sim {
             }) => mo.group.map_or(i, |gm| gm.form_id),
             _ => i,
         };
+        let stale = fixed_after_prune(before, &listed, &g.list);
         let Some(st) = self.gstate_mut(g) else {
             return false;
         };
-        let Some(&by) = st.off.get(fid).or(before.get(fid)) else {
+        let Some(&by) = st.off.get(fid).or(stale.get(fid)) else {
             return false;
         };
         st.reorigin_by(by);
@@ -1345,4 +1348,35 @@ impl crate::groups::update_positions_view::UpdatePositionsView for SimUpdatePosi
             st.curr[i] = p;
         }
     }
+}
+
+/// The fixed arrays `Group::normalize@00711540` leaves behind, read past
+/// the shortened list (item 5039, `docs/RECGAME.md` §24.2.1).
+///
+/// The walk drops from the last member to the first. Each drop at `h`
+/// copies `a[i] = a[i + 1]` for `i` in `h..num − 1` (`711624`: the loop
+/// runs while the next index is below `num − 1`) and leaves `a[num − 1]`
+/// as it was, then `num −= 1`. So after `k` drops of `n` every index from
+/// `n − k − 1` up holds the old `a[n − 1]`, unless the last one dropped
+/// was the last member, whose own entry then stays. `listed` is the list
+/// before the prune and `kept` after it, in the same order; a member
+/// `kept` does not hold is a drop.
+fn fixed_after_prune(mut a: Vec<(i32, i32)>, listed: &[usize], kept: &[usize]) -> Vec<(i32, i32)> {
+    let mut rest = kept.iter().peekable();
+    let mut dropped = Vec::new();
+    for (h, u) in listed.iter().enumerate() {
+        if rest.peek() == Some(&u) {
+            rest.next();
+        } else {
+            dropped.push(h);
+        }
+    }
+    let mut num = a.len().min(listed.len());
+    for &h in dropped.iter().rev() {
+        if h + 1 < num {
+            a.copy_within(h + 1..num, h);
+        }
+        num = num.saturating_sub(1);
+    }
+    a
 }
