@@ -29014,7 +29014,15 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Moved by item 5029 (`do_move`'s target is the action order's, not
+        // `combat.target`): the Spy `2/132` walks on at 6868; every line
+        // 7,028 of 7,028, whole; the game is whole.
+        moved: Some(Score {
+            states: 7028,
+            agreed: [7028; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1999
     // row 111, as found 2026-12-03: the original ended the game itself on 4673, 463 states
@@ -29077,9 +29085,9 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
 
 /// The twelfth battery's line: games whole of the eight, and games taken.
 /// Item 5019's merge: row 51 is whole under the base's rules, (5, 8) ->
-/// (6, 8).
+/// (6, 8). Item 5029: row 91 is whole, (6, 8) -> (7, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (6, 8);
+pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (7, 8);
 
 /// The twelfth battery (item 5019; DECISIONS 172 §2): the eleventh's
 /// seats, team, length and building human on rows 11, 31, …, 151.
