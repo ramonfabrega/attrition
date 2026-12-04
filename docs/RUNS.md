@@ -44971,6 +44971,8 @@ background.
 - **Printed** (`print_ranges … run2010/map-7 4239 4241`): 8 ranges, all on units record 100 (who 1's Assault
   Infantry, TI 104): theirs adds an `ATTACK` on `2/76` in front of its `ATTACK_TO` (`orders.count` 19 against 18).
 - Filed with `filerun.py run2010 heldout12-row131-ranges-4491` (linked).
+- **Read again by item 5039** (`docs/RECGAME.md` §24.2.1): groups record 64 on 4473. On that build `print_ranges …
+  4237 4491` reads 0 ranges. Units record 158 shows the taker: `oxx` 128 → 158, `form_id` 110.
 
 **What it holds**: `docs/RECGAME.md` §24.2's value diffs on 4241 and 4469. On the build, `print_ranges … 4239 4491`
 reads no units range; 76 groups ranges on record 64 from 4473 stand.
