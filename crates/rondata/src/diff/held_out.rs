@@ -2666,33 +2666,6 @@ pub(crate) mod tests {
     /// `do_garrison@005e6b80` finds no free spot by the door: theirs asks
     /// again ignoring the units and puts a `MOVE_TO` to the bearing's
     /// point (23784, 25368) in front; ours killed the garrison.
-    /// PROBE (item 5046)
-    #[test]
-    fn probe_5046_row_131_group() {
-        if std::env::var_os("RON_PROBE_5046").is_none() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let k = TWELFTH
-            .table
-            .iter()
-            .position(|r| r.row == 131)
-            .expect("row 131");
-        let (Some(rcx), _) = paths(&TWELFTH, k) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 131's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame < 6014 {
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-    }
-
     #[test]
     fn row_58_s_trebuchet_walks_to_a_door_spot_that_ignores_the_units_on_8435() {
         let Some(inst) = crate::testenv::install() else {

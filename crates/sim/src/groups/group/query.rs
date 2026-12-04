@@ -1269,20 +1269,6 @@ impl Sim {
         let curr = Sim::form_update_positions(&off, theta);
         let (o_angle, o_dist) = leader_offset;
         let num = g.num();
-        if std::env::var_os("RON_PROBE_5046").is_some() && self.frame == 6013 {
-            eprintln!(
-                "PROBE record_form f{} who {} army {:?} num {} list {:?} bt {}",
-                self.frame,
-                g.who,
-                g.army,
-                num,
-                g.list
-                    .iter()
-                    .map(|&u| self.units[u].index)
-                    .collect::<Vec<_>>(),
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
         let angles = f.angles.clone();
         let Some(st) = self.gstate_mut(g) else { return };
         st.form_num = num;
