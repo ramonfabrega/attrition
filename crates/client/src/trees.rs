@@ -391,7 +391,7 @@ mod tests {
             self, TA_CURRENT, TA_TEXTURE, TA_TFACTOR, TOP_MODULATE, TOP_SELECTARG2,
         };
         const TOP_ADDSIGNED: i32 = 7;
-        let Ok(bytes) = std::fs::read(card_trace_path()) else {
+        let Ok(bytes) = rondata::trace::Log::read(&card_trace_path()) else {
             println!("skipping: no card trace at {}", card_trace_path().display());
             return;
         };
