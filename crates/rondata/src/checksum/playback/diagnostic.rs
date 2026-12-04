@@ -13,12 +13,12 @@ pub(super) fn verify_record(
     if record.truncated
         || !opened
         || due as usize != sets.len()
-        || record.sets.len() > sets.len()
-        || (!capped && record.sets.len() != sets.len())
+        || record.sets().len() > sets.len()
+        || (!capped && record.sets().len() != sets.len())
     {
         return Err("incomplete range capture".into());
     }
-    for (a, b) in record.sets.iter().zip(sets) {
+    for (a, b) in record.sets().iter().zip(sets) {
         if (a.frame, a.ordinal, a.caller, a.calls, a.lines, a.total)
             != (b.frame, b.ordinal, b.caller, b.calls, b.lines, b.total)
         {

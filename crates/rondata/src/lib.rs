@@ -428,7 +428,7 @@ pub(crate) fn parse<'a>(path: &Path, text: &'a str) -> Result<roxmltree::Documen
 #[cfg(test)]
 pub(crate) mod testenv {
     mod fixture_audit;
-    pub(crate) use fixture_audit::{Shared, Tape, replay, taped_requests};
+    pub(crate) use fixture_audit::{Shared, Tape, replay, set_row, set_rows, taped_requests};
     pub(crate) mod source;
     /// The install's root: `$RON_INSTALL`, else the checkout's `game/`, else
     /// — from a worktree under `.claude/worktrees/<name>/` — the main
@@ -461,8 +461,18 @@ pub(crate) mod testenv {
     }
 
     /// A kept experiment file outside Logs, reported to the same fixture audit.
+    ///
+    /// **A step R record is handed out as its slice** when one stands
+    /// beside it (`<record>.slice`, `tools/trace/slice.py`; item 5036): every
+    /// header and the sets the tests read, so the record itself can go cold
+    /// (`tools/trace/freeze.py`). The audit's row names the slice. With
+    /// `RON_RANGES_WHOLE` set the record is asked as before: the run that
+    /// lists a new set for a re-slice.
     pub(crate) fn experiment(dir: &std::path::Path, name: &str) -> Option<std::path::PathBuf> {
-        let path = dir.join(name);
+        let path = sliced(
+            dir.join(name),
+            std::env::var_os("RON_RANGES_WHOLE").is_some(),
+        );
         let found = checked_fixture(
             &path.to_string_lossy(),
             path.is_file().then(|| path.clone()),
@@ -472,6 +482,44 @@ pub(crate) mod testenv {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .insert(found.clone());
         Some(found)
+    }
+
+    /// `path`, or the slice standing beside it when `path` is a step R
+    /// record and the record is not asked `whole` (item 5036).
+    fn sliced(path: std::path::PathBuf, whole: bool) -> std::path::PathBuf {
+        if whole || path.file_name().is_none_or(|f| f != "rontrace.ranges") {
+            return path;
+        }
+        let mut slice = path.clone().into_os_string();
+        slice.push(".slice");
+        let slice = std::path::PathBuf::from(slice);
+        if slice.is_file() { slice } else { path }
+    }
+
+    /// The door hands out a record's slice where one stands, the record
+    /// where none does or the run asks it whole, and any other file as
+    /// named (item 5036).
+    #[test]
+    fn a_ranges_record_is_handed_out_as_its_slice() {
+        let dir = std::env::temp_dir().join(format!("door-5036-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let record = dir.join("rontrace.ranges");
+        let slice = dir.join("rontrace.ranges.slice");
+        let other = dir.join("rontrace.log");
+        for p in [&record, &other] {
+            std::fs::write(p, b"").unwrap();
+        }
+        assert_eq!(sliced(record.clone(), false), record, "no slice stands");
+        std::fs::write(&slice, b"").unwrap();
+        let other_slice = dir.join("rontrace.log.slice");
+        std::fs::write(&other_slice, b"").unwrap();
+        let got = (
+            sliced(record.clone(), false),
+            sliced(record.clone(), true),
+            sliced(other.clone(), false),
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(got, (slice, record, other));
     }
 
     /// Every path [`experiment`] has handed out in this process.
