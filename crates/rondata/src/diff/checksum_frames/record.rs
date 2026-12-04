@@ -9,19 +9,23 @@ use super::*;
 use crate::trace::ranges::{Range, Record as Ranges, adler};
 
 /// The record, outside git: `RON_RANGES_RECORD`, else run1597's take where
-/// the capture left it.
+/// the capture left it — asked for through [`crate::testenv::experiment`],
+/// so the fixture audit counts this reader and a gate run with
+/// `--require-fixtures` fails on its absence rather than skipping in
+/// silence (item 5032; DECISIONS 174 §2, §3: the three tests below once
+/// opened it by a path of their own, and the audit read them as no
+/// reader). A record that is there and does not open is a failure.
 fn record() -> Option<Ranges> {
-    let path = std::env::var("RON_RANGES_RECORD").unwrap_or_else(|_| {
+    let path = std::path::PathBuf::from(std::env::var("RON_RANGES_RECORD").unwrap_or_else(|_| {
         let home = std::env::var("HOME").unwrap_or_default();
         format!("{home}/ron-golden/run1597/map-14/rontrace.ranges")
-    });
-    match Ranges::open(std::path::Path::new(&path)) {
-        Ok(r) => Some(r),
-        Err(e) => {
-            eprintln!("skipping: no step R record at {path} ({e})");
-            None
-        }
-    }
+    }));
+    let (dir, name) = (path.parent()?, path.file_name()?.to_string_lossy());
+    let Some(path) = crate::testenv::experiment(dir, &name) else {
+        eprintln!("skipping: no step R record at {}", path.display());
+        return None;
+    };
+    Some(Ranges::open(&path).unwrap_or_else(|e| panic!("the step R record opens: {e}")))
 }
 
 /// The record's set for our frame `frame` — the first of trace frame

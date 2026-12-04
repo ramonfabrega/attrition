@@ -463,10 +463,33 @@ pub(crate) mod testenv {
     /// A kept experiment file outside Logs, reported to the same fixture audit.
     pub(crate) fn experiment(dir: &std::path::Path, name: &str) -> Option<std::path::PathBuf> {
         let path = dir.join(name);
-        checked_fixture(
+        let found = checked_fixture(
             &path.to_string_lossy(),
             path.is_file().then(|| path.clone()),
-        )
+        )?;
+        ASKED
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(found.clone());
+        Some(found)
+    }
+
+    /// Every path [`experiment`] has handed out in this process.
+    static ASKED: std::sync::Mutex<std::collections::BTreeSet<std::path::PathBuf>> =
+        std::sync::Mutex::new(std::collections::BTreeSet::new());
+
+    /// **Whether a test reached `path` through the fixture audit** (item
+    /// 5032; DECISIONS 174 §2): [`experiment`] handed it out, or it is a
+    /// file a test authored under the temporary directory. A ranges record
+    /// opened by a path of its own is a reader the audit cannot see, and
+    /// the record would read as unread and go cold under it; the record's
+    /// reader asks this before it opens one.
+    pub(crate) fn asked(path: &std::path::Path) -> bool {
+        path.starts_with(std::env::temp_dir())
+            || ASKED
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .contains(path)
     }
 
     fn checked_fixture<P>(name: &str, path: Option<P>) -> Option<P> {
