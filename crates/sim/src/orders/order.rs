@@ -959,6 +959,17 @@ impl Order {
         matches!(self.body, Body::Move(_))
     }
 
+    /// `UnitOrder::is_move_attack@0047ff00` (vslot `+0x1c`): vslot `+0x14`
+    /// or vslot `+0x18` (`is_attack`) — the test `UnitData::get_activity@
+    /// 00608370` walks past. **A ground attack is neither** (item 5037,
+    /// `docs/RECGAME.md` §24.2): `AttackGroundOrder::vftable@00b49f1c`'s
+    /// `+0x14` is `0041bff0` (`xor eax,eax; ret`) and its `+0x18` the thunk
+    /// `0048384b`, which jumps there. So `get_activity` stops at an
+    /// `ATTACK_GROUND` and answers it.
+    pub const fn is_move_attack(&self) -> bool {
+        matches!(self.body, Body::Move(_) | Body::Attack(_))
+    }
+
     /// A move order's destination — the `+0x4`/`+0x8` pair
     /// `Group::action_attack` reads off the current order (§10).
     pub const fn move_dest(&self) -> Option<Pos> {

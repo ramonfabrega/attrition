@@ -5036,3 +5036,24 @@ gone. The twelfth stays at 6 of 8. The next word is units on 4241.
 **What is not established.** The original's read of a flat index outside the grid, before cell 0 or past the last
 cell, is not modelled. The other `tregion_alt` callers now read the wrap too. A caller whose original bounds the tile
 first would not have, and none was audited one by one. The plain `World::tregion` still bounds.
+
+**From 4241 (item 5037; run2010, ranges 4237 to 4491).** Two rules of `Unit::target_opportunity@005fffc0`; the
+story is `docs/journal/2026-12-04-item-5037.md`.
+
+| state | units record | field | ours | theirs |
+|---|---|---|---|---|
+| 4241 | who 1 `o` 100 (Assault Infantry, TI 104) | `orders.count`; front `order.type` | 18; 2 | 19; 10, on `2/76` |
+| 4469 | who 2 `o` 108 (Rocket Artillery, TI 273) | `orders.count`; front `order.type` | 4; 10, on `1/137` | 3; 23 |
+
+**A hit's answer goes in front whatever the list holds.** The tail's last line is `if (get_combat_stance() != 5)
+add_attack_order(ox, who, QUEUE_FIRST, 0, 0)`; neither it nor `add_attack_order@005e5410` asks whether an `ATTACK` is
+queued. Ours' `retarget` (the first reading) only re-aimed such a unit. **A ground attack is the activity.**
+`AttackGroundOrder::vftable@00b49f1c`'s `+0x14` is `0041bff0` (`xor eax,eax; ret`) and its `+0x18` (`is_attack`) the
+thunk `0048384b` into it, so `is_move_attack@0047ff00` answers 0, `get_activity@00608370` stops there, `on_duty@005fff70`
+is 0 and the off-duty return is taken; the same zero shuts the action-is-an-attack arm (`6002f4`). `Order::is_move_attack`
+is the predicate `on_duty` and `guard_activity` read; the seam `attack_action_no_target` is gone. Tests (sim):
+`a_hit_pushes_an_attack_in_front_of_a_queued_one`, `a_ground_attack_is_the_activity_and_takes_the_unit_off_duty`.
+
+**The score**: units first 4241 → **4866**; the row's first parting is groups on 4473 (record 64's `off_x`, `off_y`,
+`curr_x`, `curr_y`). **Not established**: `AttackOrder`'s `+0x18` and the moves' `+0x14` are not read in the PE; the
+Defensive arm's `QUEUE_NEW` on any empty list is not built (parked 5037a).

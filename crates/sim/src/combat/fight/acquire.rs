@@ -173,18 +173,17 @@ impl Sim {
         // stored at `600150` — `jne 600b16`, the return. So a unit with
         // any order retaliates only if it is on duty. The one way round it
         // is the action-is-an-attack arm (`600516`, `jmp 600877`), which
-        // this crate carries as the `target` test above; a ground attack
-        // (`is_attack` taken as `Attack` and `AttackGround`) keeps the old
-        // path (SEAM). A cleared attack yields above (item 4978).
-        crate::seam!(
-            "attack_action_no_target",
-            held.is_none() && !cleared && self.action_is_attack(responder)
-        );
-        if !yielded
-            && front.is_some()
-            && !self.action_is_attack(responder)
-            && !self.on_duty(responder)
-        {
+        // this crate carries as `yielded` above (a cleared attack yields
+        // too, item 4978).
+        //
+        // **A ground attack is not that arm** (item 5037, `docs/RECGAME.md`
+        // §24.2): the arm's test is the action's vslot `+0x18` (`6002f4`),
+        // and `AttackGroundOrder::vftable@00b49f1c`'s `+0x18` is the thunk
+        // `0048384b`, `sub ecx,[ecx-4]; jmp 0041bff0` — `xor eax,eax; ret`.
+        // So an `ATTACK_GROUND` action falls to this gate as any order
+        // does. Row 131's who=2 `2/108` (type 273) under its
+        // `ATTACK_GROUND`, struck on 4469, adds no `ATTACK` in theirs.
+        if !yielded && front.is_some() && !self.on_duty(responder) {
             return;
         }
         // `LAB_00600877`'s own gate — `type->attack != 0`, the base column.
@@ -249,8 +248,26 @@ impl Sim {
             {
                 new.def = Some(post);
             }
-        } else {
-            self.retarget(me, Some(attacker), false);
+        } else if st.stance != Stance::HoldFire {
+            // **The tail's last line** (`005fffc0:469`–`:472`): past the
+            // `NONE` arm, `if (get_combat_stance() != 5) add_attack_order(
+            // ox, who, QUEUE_FIRST, 0, 0)` — and nothing asks whether the
+            // list already holds an attack. `Unit::add_attack_order@005e5410`
+            // has no such test either: it builds the order (`new_ord` 1 at
+            // `+0x20`) and links it in front. This crate only re-aimed a
+            // unit holding an attack anywhere in its list, a stand-in from
+            // the first reading (item 5037, `docs/RECGAME.md` §24.2): row
+            // 131's who=1 Assault Infantry `1/100` (TI 104) on 4241, an
+            // `ATTACK_TO` over sixteen more and an `ATTACK` on `2/29`, struck
+            // by `2/76`, pushes an `ATTACK` on `2/76` in theirs (`orders.count`
+            // 19 against 18).
+            self.add_attack_order(
+                responder,
+                attacker,
+                crate::orders::QueuePos::First,
+                false,
+                false,
+            );
         }
     }
 
@@ -512,18 +529,19 @@ impl Sim {
     ///
     /// The activity is `UnitData::get_activity@00608370`'s: the first
     /// order that is neither a move nor an attack (vslot `+0x1c`,
-    /// `is_move_attack`), and when every order is one, the last, answered
-    /// only if it is an `ATTACK_TO` or a `0x15`.
+    /// [`crate::orders::Order::is_move_attack`]), and when every order is
+    /// one, the last, answered only if it is an `ATTACK_TO` or a `0x15`.
+    /// **A ground attack is the activity** (item 5037, `docs/RECGAME.md`
+    /// §24.2): row 131's who=2 Rocket Artillery `2/108` (TI 273), struck by
+    /// `1/137` on 4469 with an `ATTACK_GROUND` over its army's
+    /// `GROUP_ATTACK_TO`, is off duty in theirs and adds no `ATTACK`.
     pub(crate) fn on_duty(&self, u: usize) -> bool {
-        use crate::orders::{Body, index};
+        use crate::orders::index;
         if !self.profile(Obj::Unit(u)).combat_role {
             return false;
         }
         let orders = &self.units[u].orders;
-        let move_attack = |o: &crate::orders::Order| {
-            o.is_move() || matches!(o.body, Body::Attack(_) | Body::AttackGround(_))
-        };
-        let activity = match orders.iter().find(|o| !move_attack(o)) {
+        let activity = match orders.iter().find(|o| !o.is_move_attack()) {
             Some(o) => Some(o.index()),
             None => orders
                 .back()
@@ -538,11 +556,6 @@ impl Sim {
         )
     }
 
-    /// `update_action`'s order answers `is_attack` (vslot `+0x18`): the
-    /// arm of `Unit::target_opportunity` that jumps past `on_duty`
-    /// (`600516`). SEAM: `is_attack`'s overrides are folded in the export,
-    /// so it is taken as the attack and ground-attack orders, as
-    /// [`Sim::guard_activity`] takes it.
     /// **Struck while moving in contact** — `Unit::target_opportunity@005fffc0`,
     /// `600175`..`6002c8`, after the head and ahead of `is_fleeing`
     /// (`docs/AI.md` §309). The responder's front order is a move
@@ -585,16 +598,6 @@ impl Sim {
             return;
         }
         self.units[u].contact = true;
-    }
-
-    pub(super) fn action_is_attack(&self, u: usize) -> bool {
-        use crate::orders::Body;
-        self.action_of(u).is_some_and(|k| {
-            matches!(
-                self.units[u].orders[k].body,
-                Body::Attack(_) | Body::AttackGround(_)
-            )
-        })
     }
 
     /// `Unit::target_opportunity`'s **flee arm** — `6006f0`..`60085b`, the

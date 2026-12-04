@@ -77,25 +77,6 @@ impl Sim {
         }
     }
 
-    /// Sets a unit's target, keeping the `targeted` counts.
-    pub(super) fn retarget(&mut self, attacker: Obj, target: Option<Obj>, mandatory: bool) {
-        let Obj::Unit(i) = attacker else { return };
-        let has_order = self.units[i]
-            .orders
-            .iter()
-            .any(|o| matches!(o.body, crate::orders::Body::Attack(_)));
-        if let Some(t) = target
-            && !has_order
-        {
-            // A target found by the unit itself becomes an attack order in
-            // front of whatever it was doing.
-            self.add_attack_order(i, t, crate::orders::QueuePos::First, mandatory, false);
-            return;
-        }
-        self.set_attack_target(i, target);
-        self.set_attack_mandatory(i, mandatory && target.is_some());
-    }
-
     // ------------------------------------------------------------------
     // The attack step
     // ------------------------------------------------------------------

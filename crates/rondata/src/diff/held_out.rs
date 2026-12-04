@@ -29070,14 +29070,19 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
         // `get_tregion@006b52e0` does, so who 2's group standing at x −4
         // plans from the goal's region and keeps its goal on 2098 (run2009,
         // `docs/RECGAME.md` §24.2). Every line but walls moves: units first
-        // 2098 → 4241, and ours' `game_over` on 8704 is gone.
+        // 2098 → 4241, and ours' `game_over` on 8704 is gone. Item 5037
+        // (run2010): a hit's answer goes in front whatever the list holds
+        // (`target_opportunity@005fffc0`'s `QUEUE_FIRST` tail) and a ground
+        // attack is the activity (`AttackGroundOrder`'s vtable answers 0 to
+        // `is_move_attack`): units first 4241 → 4866, agreeing 5,642 →
+        // 5,643; the row's first parting is groups on 4473.
         moved: Some(Score {
             states: 8832,
             agreed: [
-                5642, 6035, 8832, 6017, 6017, 5882, 5645, 6040, 6105, 8743, 6358, 6015,
+                5643, 6035, 8832, 6017, 6017, 5882, 5645, 6040, 6105, 8743, 6358, 6015,
             ],
             first: &[
-                ("units", (4241, Some(2861259090), 1545691775)),
+                ("units", (4866, Some(2983975014), 974310552)),
                 ("builds", (6035, Some(1559901141), 3542889433)),
                 ("ammo", (6017, Some(739119317), 2942373883)),
                 ("deaths", (6017, Some(3156059603), 3151668690)),
