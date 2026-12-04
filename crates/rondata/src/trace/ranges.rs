@@ -66,9 +66,12 @@ pub struct Range {
 pub struct Record {
     file: Pieces,
     base: u32,
+    /// The path it was opened by: the lister's rows name it.
+    path: std::path::PathBuf,
     /// The lines whose ranges the record keeps, a bit each.
     pub mask: u32,
-    pub sets: Vec<RangeSet>,
+    /// Every set's header, in the record's order: [`Record::sets`].
+    sets: Vec<RangeSet>,
     /// The record ends inside a set (a take killed mid-write).
     pub truncated: bool,
 }
@@ -212,6 +215,7 @@ impl Record {
         Ok(Record {
             file,
             base,
+            path: path.to_path_buf(),
             mask,
             sets,
             truncated,
@@ -223,15 +227,43 @@ impl Record {
         i < 32 && (self.mask >> i) & 1 == 1
     }
 
+    /// Every set's header, in the record's order. **A wide reader**: under
+    /// test it writes the lister's `headers` row (item 5036), since a
+    /// slice of the record must then keep every header.
+    pub fn sets(&self) -> &[RangeSet] {
+        #[cfg(test)]
+        crate::testenv::set_row("headers", &self.path, None);
+        &self.sets
+    }
+
     /// The first set of trace frame `frame`, as §24.1 pairs a set with a
     /// packet: logger frame `frame + 1`, our `sim.frame == frame + 1`.
     pub fn first_of(&self, frame: i64) -> Option<&RangeSet> {
         let i = self.sets.partition_point(|s| s.frame < frame);
-        self.sets.get(i).filter(|s| s.frame == frame)
+        let found = self.sets.get(i).filter(|s| s.frame == frame);
+        #[cfg(test)]
+        crate::testenv::set_row("first", &self.path, found.map(|_| i));
+        found
     }
 
-    /// A set's ranges, in fold order.
+    /// The path the record was opened by.
+    pub fn path(&self) -> &std::path::Path {
+        &self.path
+    }
+
+    /// `set`'s place in this record, by its offset.
+    #[cfg(test)]
+    fn index_of(&self, set: &RangeSet) -> Option<usize> {
+        self.sets
+            .binary_search_by_key(&set.offset, |s| s.offset)
+            .ok()
+    }
+
+    /// A set's ranges, in fold order. Under test it writes the lister's
+    /// `body` row for the set (item 5036): a slice keeps that set's ranges.
     pub fn ranges(&mut self, set: &RangeSet) -> std::io::Result<Vec<Range>> {
+        #[cfg(test)]
+        crate::testenv::set_row("body", &self.path, self.index_of(set));
         self.file
             .seek(SeekFrom::Start(set.offset + (SET_WORDS * 4) as u64))?;
         let mut ents = vec![0u8; set.nranges as usize * ENTRY_BYTES];
@@ -331,7 +363,7 @@ mod tests {
         let mut r = Record::open(&p).unwrap();
         let _ = std::fs::remove_file(&p);
         assert!(!r.truncated);
-        assert_eq!(r.sets.len(), 2);
+        assert_eq!(r.sets().len(), 2);
         assert!(r.keeps(7) && !r.keeps(8));
         let s = r.first_of(0).unwrap().clone();
         assert_eq!((s.frame, s.ordinal, s.caller), (0, 0, 0x43_fb68));
@@ -367,7 +399,7 @@ mod tests {
         }
         let r = Record::open(&whole);
         let got = r.and_then(|mut r| {
-            let sets = r.sets.clone();
+            let sets = r.sets().to_vec();
             let bodies: Vec<_> = sets.iter().map(|s| r.ranges(s)).collect::<Result<_, _>>()?;
             Ok((r.truncated, sets.len(), bodies))
         });
@@ -381,12 +413,55 @@ mod tests {
         assert_eq!(bodies[1][0].bytes, b"wxyz");
     }
 
+    /// **The lister** (item 5036): `first_of` names the set it found,
+    /// `ranges` the set it read, and `sets` the whole headers, each a row
+    /// naming the record — what `tools/trace/slice.py` keeps.
+    #[test]
+    fn a_record_s_readers_write_the_lister_s_rows() {
+        let p = record(0);
+        let (_, rows) = crate::testenv::set_rows(|| {
+            let mut r = Record::open(&p).unwrap();
+            let s = r.first_of(0).unwrap().clone();
+            r.ranges(&s).unwrap();
+            assert!(r.first_of(7).is_none());
+            assert_eq!(r.sets().len(), 2);
+        });
+        let _ = std::fs::remove_file(&p);
+        let named: Vec<(String, String)> = rows
+            .iter()
+            .map(|row| {
+                let cells: Vec<&str> = row.trim_end().split('\t').collect();
+                assert_eq!(cells.len(), 4, "{row}");
+                (cells[0].to_owned(), cells[2].to_owned())
+            })
+            .collect();
+        let want = [
+            ("first", "1"),
+            ("body", "1"),
+            ("first", "-"),
+            ("headers", "-"),
+        ];
+        assert_eq!(
+            named,
+            want.map(|(k, i)| (k.to_owned(), i.to_owned())).to_vec()
+        );
+        let path: String = p
+            .to_string_lossy()
+            .bytes()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        assert!(
+            rows.iter()
+                .all(|row| row.split('\t').nth(1) == Some(&path[..]))
+        );
+    }
+
     #[test]
     fn a_record_cut_inside_a_set_says_so() {
         let p = record(3);
         let r = Record::open(&p).unwrap();
         let _ = std::fs::remove_file(&p);
         assert!(r.truncated);
-        assert_eq!(r.sets.len(), 1, "the whole set before the cut is read");
+        assert_eq!(r.sets().len(), 1, "the whole set before the cut is read");
     }
 }

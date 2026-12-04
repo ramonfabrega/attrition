@@ -428,7 +428,7 @@ pub(crate) fn parse<'a>(path: &Path, text: &'a str) -> Result<roxmltree::Documen
 #[cfg(test)]
 pub(crate) mod testenv {
     mod fixture_audit;
-    pub(crate) use fixture_audit::{Shared, Tape, replay, taped_requests};
+    pub(crate) use fixture_audit::{Shared, Tape, replay, set_row, set_rows, taped_requests};
     pub(crate) mod source;
     /// The install's root: `$RON_INSTALL`, else the checkout's `game/`, else
     /// — from a worktree under `.claude/worktrees/<name>/` — the main
