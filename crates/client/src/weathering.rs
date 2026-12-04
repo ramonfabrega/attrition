@@ -396,7 +396,7 @@ pub(crate) mod tests {
     #[test]
     fn draw_90_is_the_weathering_s() {
         use rondata::trace::card;
-        let Ok(bytes) = std::fs::read(card_trace_path()) else {
+        let Ok(bytes) = rondata::trace::Log::read(&card_trace_path()) else {
             println!("skipping: no card trace at {}", card_trace_path().display());
             return;
         };

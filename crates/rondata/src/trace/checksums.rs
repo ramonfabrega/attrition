@@ -39,7 +39,9 @@ pub struct Set {
 /// The hook's attach-to-detach count: `(sets written, torn sets, whether
 /// the stub passed esp)` — `I_CSUM` (INFO 35), written at detach. `None`
 /// for a log that never detached or no `RON_CHECKSUMS` build wrote.
-pub fn summary(bytes: &[u8]) -> Option<(u32, u32, bool)> {
+pub fn summary(log: &super::Log) -> Option<(u32, u32, bool)> {
+    log.took("sums");
+    let bytes: &[u8] = log;
     records(bytes)
         .rfind(|r| r[0] == 5 && r[1] == 35)
         .map(|r| (r[2], r[3], r[4] == 1))
@@ -51,7 +53,9 @@ fn detached(bytes: &[u8]) -> bool {
 }
 
 /// Step R's detach receipt: sets due, file capped, file opened.
-pub(crate) fn ranges_summary(bytes: &[u8]) -> Option<(u32, bool, bool)> {
+pub(crate) fn ranges_summary(log: &super::Log) -> Option<(u32, bool, bool)> {
+    log.took("sums");
+    let bytes: &[u8] = log;
     records(bytes)
         .rfind(|r| r[0] == 5 && r[1] == 36)
         .map(|r| (r[2], r[5] != 0, r[6] == 1))
@@ -60,7 +64,9 @@ pub(crate) fn ranges_summary(bytes: &[u8]) -> Option<(u32, bool, bool)> {
 /// Every set the log holds, in log order. A set is four records, parts 0
 /// to 3, written back to back from one call; a part out of order drops
 /// the set it would have joined, so a set is whole or absent.
-pub fn sets(bytes: &[u8]) -> Vec<Set> {
+pub fn sets(log: &super::Log) -> Vec<Set> {
+    log.took("sums");
+    let bytes: &[u8] = log;
     let base = if bytes.len() >= 32 {
         u32::from_le_bytes(bytes[8..12].try_into().unwrap())
     } else {
@@ -107,8 +113,9 @@ pub fn sets(bytes: &[u8]) -> Vec<Set> {
 
 /// Verify transport, detach and the checksum hook's count before using its sets
 /// as an oracle. A capture receipt also fixes the inclusive native frame bounds.
-pub(crate) fn complete_sets(bytes: &[u8], last: Option<i32>) -> Result<Vec<Set>, String> {
-    let frames = super::Trace::validated_frames(bytes).map_err(|e| e.to_string())?;
+pub(crate) fn complete_sets(log: &super::Log, last: Option<i32>) -> Result<Vec<Set>, String> {
+    let frames = super::Trace::validated_frames(log).map_err(|e| e.to_string())?;
+    let bytes: &[u8] = log;
     if let Some(last) = last
         && frames != Some((0, i64::from(last)))
     {
@@ -119,8 +126,8 @@ pub(crate) fn complete_sets(bytes: &[u8], last: Option<i32>) -> Result<Vec<Set>,
     if !detached(bytes) {
         return Err("incomplete checksum take: missing trace detach".into());
     }
-    let trace_sets = sets(bytes);
-    if summary(bytes) != Some((trace_sets.len() as u32, 0, true)) {
+    let trace_sets = sets(log);
+    if summary(log) != Some((trace_sets.len() as u32, 0, true)) {
         return Err("incomplete checksum take".into());
     }
     if let Some(bad) = trace_sets
@@ -199,7 +206,7 @@ mod tests {
         recs.extend(set(91, 0, 400));
         recs.push(rec(5, 35, [3, 0, 1, 0, 0], 91));
         let bytes = log(recs);
-        let got = sets(&bytes);
+        let got = sets(&crate::trace::Log::authored((bytes).to_vec()));
         assert_eq!(got.len(), 3, "{got:?}");
         assert_eq!(got[0].frame, 90);
         assert_eq!(got[0].lines[0], 100);
@@ -210,7 +217,10 @@ mod tests {
         let first = per_frame(&got);
         assert_eq!(first[&90].lines[0], 100, "the frame's first set");
         assert_eq!(first[&91].lines[5], 405);
-        assert_eq!(summary(&bytes), Some((3, 0, true)));
+        assert_eq!(
+            summary(&crate::trace::Log::authored((bytes).to_vec())),
+            Some((3, 0, true))
+        );
     }
     #[test]
     fn a_receipted_trace_requires_its_endpoint_checksum_and_detach() {
@@ -223,22 +233,36 @@ mod tests {
             rec(5, 7, [0; 5], 0),
         ]);
         let bytes = log(rows);
-        assert_eq!(complete_sets(&bytes, Some(0)).unwrap().len(), 1);
+        assert_eq!(
+            complete_sets(&crate::trace::Log::authored((bytes).to_vec()), Some(0))
+                .unwrap()
+                .len(),
+            1
+        );
         assert!(
-            complete_sets(&bytes, Some(1))
+            complete_sets(&crate::trace::Log::authored((bytes).to_vec()), Some(1))
                 .unwrap_err()
                 .contains("receipt")
         );
-        assert!(complete_sets(&bytes[..bytes.len() - 1], Some(0)).is_err());
         assert!(
-            complete_sets(&bytes[..bytes.len() - 32], Some(0))
-                .unwrap_err()
-                .contains("detach")
+            complete_sets(
+                &crate::trace::Log::authored((bytes[..bytes.len() - 1]).to_vec()),
+                Some(0)
+            )
+            .is_err()
+        );
+        assert!(
+            complete_sets(
+                &crate::trace::Log::authored((bytes[..bytes.len() - 32]).to_vec()),
+                Some(0)
+            )
+            .unwrap_err()
+            .contains("detach")
         );
         let mut changed = bytes;
         changed[32 + 12] ^= 1;
         assert!(
-            complete_sets(&changed, Some(0))
+            complete_sets(&crate::trace::Log::authored((changed).to_vec()), Some(0))
                 .unwrap_err()
                 .contains("total")
         );

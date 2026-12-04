@@ -468,11 +468,21 @@ pub(crate) mod testenv {
     /// (`tools/trace/freeze.py`). The audit's row names the slice. With
     /// `RON_RANGES_WHOLE` set the record is asked as before: the run that
     /// lists a new set for a re-slice.
+    ///
+    /// **A trace log gone cold is handed out as its sums file**
+    /// (`<log>.sums`, `tools/trace/sums.py`; item 5033): the checksum
+    /// hook's records alone. While the log stands it is handed out itself,
+    /// so a sums file written at filing never reaches a draws reader; once
+    /// the log is frozen (`tools/trace/freeze.py`) a draws or function
+    /// reader handed the sums panics (`trace::Log::took`) and names the
+    /// thaw. `RON_LOG_SUMS` hands out the sums while the log stands: the
+    /// run that proves them before a freeze.
     pub(crate) fn experiment(dir: &std::path::Path, name: &str) -> Option<std::path::PathBuf> {
         let path = sliced(
             dir.join(name),
             std::env::var_os("RON_RANGES_WHOLE").is_some(),
         );
+        let path = summed(path, std::env::var_os("RON_LOG_SUMS").is_some());
         let found = checked_fixture(
             &path.to_string_lossy(),
             path.is_file().then(|| path.clone()),
@@ -494,6 +504,45 @@ pub(crate) mod testenv {
         slice.push(".slice");
         let slice = std::path::PathBuf::from(slice);
         if slice.is_file() { slice } else { path }
+    }
+
+    /// `path`, or the sums file standing beside it when `path` is a trace
+    /// log that does not stand, or the run `asks` the sums (item 5033).
+    fn summed(path: std::path::PathBuf, asks: bool) -> std::path::PathBuf {
+        if path.file_name().is_none_or(|f| f != "rontrace.log") || (path.is_file() && !asks) {
+            return path;
+        }
+        let mut sums = path.clone().into_os_string();
+        sums.push(".sums");
+        let sums = std::path::PathBuf::from(sums);
+        if sums.is_file() { sums } else { path }
+    }
+
+    /// The door hands out a standing log itself, its sums file once the log
+    /// is gone or the run asks the sums, and the log's name where no sums
+    /// file stands (item 5033).
+    #[test]
+    fn a_cold_trace_log_is_handed_out_as_its_sums() {
+        let dir = std::env::temp_dir().join(format!("door-5033-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let log = dir.join("rontrace.log");
+        let sums = dir.join("rontrace.log.sums");
+        let other = dir.join("rontrace.ranges");
+        std::fs::write(&log, b"").unwrap();
+        std::fs::write(&other, b"").unwrap();
+        assert_eq!(summed(log.clone(), true), log, "no sums file stands");
+        std::fs::write(&sums, b"").unwrap();
+        std::fs::write(dir.join("rontrace.ranges.sums"), b"").unwrap();
+        let hot = (
+            summed(log.clone(), false),
+            summed(log.clone(), true),
+            summed(other.clone(), true),
+        );
+        std::fs::remove_file(&log).unwrap();
+        let cold = summed(log.clone(), false);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(hot, (log, sums.clone(), other));
+        assert_eq!(cold, sums, "the log went cold");
     }
 
     /// The door hands out a record's slice where one stands, the record

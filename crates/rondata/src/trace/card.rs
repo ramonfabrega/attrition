@@ -286,7 +286,9 @@ fn name_of(raw: &[u8]) -> String {
 }
 
 /// Every draw the log's card records hold, in order.
-pub fn draws(bytes: &[u8]) -> Vec<CardDraw> {
+pub fn draws(log: &super::Log) -> Vec<CardDraw> {
+    log.took("draws");
+    let bytes: &[u8] = log;
     let mut out: Vec<CardDraw> = Vec::new();
     let mut names = [vec![0u8; 132], vec![0u8; 132]];
     let mut pending: Option<Stream> = None;
@@ -418,7 +420,7 @@ mod tests {
         b.extend(rec([K_CARD, 16, 0, f(1.0), f(2.0), f(3.0), f(4.0), 3279]));
         b.extend(rec([K_CARD, 16, 16, f(5.0), f(6.0), 0, 0, 3279]));
         b.extend(rec([K_CARD, 17, 0, 0x0001_0000, 0x0000_0001, 0, 0, 3279]));
-        let d = &draws(&b)[0];
+        let d = &draws(&crate::trace::Log::authored((b).to_vec()))[0];
         assert_eq!(
             (d.drawn.stride, d.drawn.index_count, d.drawn.dword),
             (12, 3, false)
@@ -466,7 +468,7 @@ mod tests {
             0,
             3279,
         ]));
-        let d = &draws(&b)[0];
+        let d = &draws(&crate::trace::Log::authored((b).to_vec()))[0];
         assert_eq!(
             (d.pass, d.index, d.frame, d.site, d.args_checked),
             (1, 7, 3279, 0, true)

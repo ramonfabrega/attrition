@@ -5183,3 +5183,113 @@ only failure. On the build, `print_ranges … run2010/map-7 4237 4491` reads **0
 **What is not established.** The replay covers the off table alone. `curr_x`, `curr_y`, `angles` and `list` past
 the list are not read by any reader here. A `form_id` at or past the pre-prune `num` reads stale memory from an
 earlier prune. That memory is not modelled, and the slot is skipped as before.
+
+## 24.2.2 Row 131 from 4866: a patrol's look finds no site (item 5040)
+
+**The booking**: units first on 4866, past run2010's ranges. The take, run2019 (`docs/RUNS.md`): every line's
+ranges on 4862 to 5116 under `RNG_FROM=4862`. The story is `docs/journal/2026-12-04-item-5040.md`.
+
+**The value diff on 4866.** Ten ranges, all on units record 95, who 2's `2/95` (TI 299, air, uid 153), a plane
+whose `AIR_PATROL` (17) is returning to its home `2/31`. Its point, altitude and every other field agree.
+
+| state | units who 2 `o` 95 | ours | theirs |
+|---|---|---|---|
+| 4865 | `orders.count`; front `order.type` | 1; 17, `returning` 1 | 1; 17, `returning` 1 |
+| 4866 | `orders.count`; front `order.type` | 2; 16 (`STRAFE`) on who 1's `1/2076`, mandatory | 1; 17 |
+
+**The direction**: ours acted. `do_air_patrol@005ea620`'s thirty-two-frame look runs for any patrol, returning or
+not (`o` 95 + frame 4865 is 0 mod 32). It asks `ObjectsData::find_building_at` at the waypoint, (25536, 7872).
+who 1's `1/2076` (TI 114) stands there, unfinished (`ever_seen_completed` 0). Ours found it and pushed
+`add_strafe_order(…, 1, QUEUE_FIRST, 0)`; theirs found nothing.
+
+**The rule.** `find_building_at@0065ab40` returns −1 unless the tile is on the map and its `TData` mask reads
+`& 3 == 3` (a started footprint; `PLACED` alone does not open it). It then walks the nine cells round `tile >> 2`
+and takes an object only if it answers vslot `+0xc` (`SubObjectData::is_active`, in use) and vslot `+0x4c`.
+`Build::vftable@00b42174`'s `+0x4c` is `WallData::is_active@00472350`, `flags & 4`: construction finished
+(`docs/CITIES.md` §1.2). The sweep `objects_data_find_building_at` holds both gates. Ours' `enemy_building_on_tile`
+(`air.rs`) scanned every building and asked neither; it now asks both, in the nine cells' order.
+
+**Tests**: `a_patrol_s_look_finds_a_finished_enemy_building_and_never_a_site` (sim). `tools/mutate.py`, dropping
+`active`, printed `mutation: held — zsh exited 101` over `air::`, the killer the only failure; dropping the tile
+gate, the same. On the build, `print_ranges … run2019/map-7 4862 5116` reads **0 ranges**.
+
+**The score** (`SCORES_TWELFTH[6].moved`, `repin_held.py --row 131`): units first 4866 → **6014**, agreeing
+5,643 → 6,014; guys 4867 → 6015, agreeing 5,645 → 6,015. No other line or row moves. The row's first parting is
+units and groups on 6014. The twelfth stays at 6 of 8.
+
+**What is not established.** Each cell's chain order (`WData +0x8`/`+0xa`) is taken as building order; two enemy
+buildings in one cell covering one tile cannot occur, so no score rests on it. `valid_search(SEARCH_ENEMY)` is
+taken as ours' `is_enemy`.
+
+## 25. Parity held out, thirteenth: rows 17 to 157, declared as the twelfth (item 5031)
+
+**The rule** (DECISIONS 173 §8): rows 17, 37, …, 157 of the order `Start:` counts, residue 17, which no battery has
+used (the taken residues are 0, 1, 3, 5, 6, 8, 10, 11, 13, 15, 16 and 18), with the twelfth's seats, team, length and
+human (§24): each file closes on 24,000 (`THIRTEENTH_FRAMES`), thirty-nine rounds to 23,400, the nineteen kinds
+twice, and each round on `600 r +` 6, 8 and 10 a building placed, a unit queued and a technology researched
+(`building_rule`, `building_orders`), read off each row's built start. Nothing in the rule changes; only the rows.
+
+**Why residue 17, weighed against the twelfth's early closes** (parked 5019a). Of the sixteen rows the eleventh and
+twelfth played, the eight that close early are seven rows held to one or two ages at `DIFFICULTY` 3 to 5 (31, 51,
+61, 71, 91, 111, 131) and row 151, which runs every age from 0 at `DIFFICULTY` 2 and closed on 12752; every row
+that played to 24,000 but three (41, 81 and 101, held to their ages) starts in age 0 and runs every age. Every
+untaken residue holds four to six rows held to their ages, so no residue escapes them; what a residue can choose is
+its rows that run every age. Five hold four (2, 4, 14, 17 and 19), 7 and 9 three, 12 two. **Residue 2 was printed
+first and refused**: row 22 (East Meets West) has no unit `0` on slot 0, so `building_rule` names no human. Of the
+other four, residue 17's sit at `DIFFICULTY` 0, 0, 3 and 3, 19's at 0, 0, 2 and 1, 14's at 0, 2, 1 and 3, and 4's at
+3, 0, 5 and 2. Residue 17 and 4 alone each reach two starts the building human was never given: row 97 starts held
+in the Modern age (6), and row 37 held in the Classical (1), where the eleventh's and twelfth's rows 41 and 51 began
+in age 0 (14 reaches the Classical alone, 19 neither). Residue 17 was taken for the two new starts at the lower
+difficulties. That the early closes follow the held ages is a count over sixteen games, not a reading of why the
+original closes one.
+
+**The seats.** The twelfth's, which are the tenth's: tribes 20, 21, 22, 23, 11, 17, 17 and 0; on rows 17, 57, 97
+and 137 the human and the added computer are team 0, and on rows 37, 77, 117 and 157 the two computers are team 1.
+Every row's lobby holds two seats, and no added nation is already seated on its row.
+
+| row | first capture | `MAP_STYLE` | `DIFFICULTY` | ages | unit `0` | crew | builds | trains | researches |
+|---|---|---|---|---|---|---|---|---|---|
+| 17 | run1120 | 12 | 0 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+| 37 | run1197 | 7 | 5 | 1..1 | Scout, TI 69 | 12 | 39 | 39 | 28 |
+| 57 | run1278 | 18 | 5 | 3..3 | Explorer, TI 71 | 12 | 39 | 39 | 28 |
+| 77 | run1343 | 18 | 4 | 4..4 | Explorer, TI 71 | 12 | 39 | 39 | 28 |
+| 97 | run1404 | 14 | 5 | 6..6 | Special Forces, TI 75 | 12 | 39 | 39 | 28 |
+| 117 | run20 | 18 | 0 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+| 137 | run897 | 14 | 3 | 0..7 | Scout, TI 69 (slot 1's Iroquois, `takohs` TI 79) | 4 | 39 | 39 | 39 |
+| 157 | run992 | 18 | 3 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+
+The crew are Citizens (TI 50); the camp is `0/2001` (building type 4) on every row. Every row places, trains and,
+held to one age, researches on 28 rounds, and on all thirty-nine when it runs every age.
+
+**The declaration is item 5031's first commit**: `HELD_OUT_THIRTEENTH_ROWS`, `HELD_OUT_THIRTEENTH_SEATS`,
+`HELD_OUT_THIRTEENTH` and `HELD_OUT_THIRTEENTH_HUMANS`, held by
+`the_thirteenth_held_out_eight_are_the_rows_the_rule_names_seated_and_building` (`RON_HELD_OUT_PRINT=13` prints
+both tables); the orders by `the_thirteenth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round`,
+the eleventh's body. The battery `THIRTEENTH` is `run2011 + k`, off `SPENT`, on `BATTERIES`, with its seam walk
+(`held_seams.rs`) and an empty `FALLBACK` row; `tools/repin_held.py` takes residue
+17 (`SCORES_THIRTEENTH`). No `item5031-*` file existed before it. Its rows are taken sums alone, one game at a time,
+each waited on, and all eight pinned as found before a leaf is built off one (DECISIONS 170 §4).
+
+**As found** (item 5031; `SCORES_THIRTEENTH`, each row its run's `docs/RUNS.md` section). As in §24, the frame a row
+first parts on, and the round it sits beside, is a booking's frame, not a reading: no row is read until all eight
+are pinned and minted (170 §4). A round `r`'s research is on `600 r + 10`.
+
+| row | run | start age | the original's last frame | lines whole | first parting |
+|---|---|---|---|---|---|
+| 17 | run2011 | 0 | 24000 | 12 | **whole, 24,001 of 24,001** |
+| 37 | run2012 | 1 (held) | 6031, ended early | 12 | **whole, 6,032 of 6,032** |
+| 57 | run2013 | 3 | 24000 | 2 (walls, items) | units and guys 7362, 152 states after round 12's research; ammo 7536, deaths, groups, leaders and world 7546, builds 7561, cities 7619, goods 7907 |
+| 77 | run2014 | 4 | 4213, ended early | 12 | **whole, 4,214 of 4,214** |
+| 97 | run2015 | 6 | 24000 | 1 (walls) | ammo 3919, 309 states after round 6's research; units and leaders 3926, guys and world 3953, groups 3959, builds 3970, deaths 4154, cities 4176, goods 4208, items 5077; ours holds `game_over` from 13947 |
+| 117 | run2016 | 0 | 24000 | 3 (walls, deaths, items) | units, groups and guys 11041, 231 states after round 18's research; world 11042, builds 11115, leaders 11139, cities 11151, ammo 11196, goods 11278 |
+| 137 | run2017 | 0 | 24000 | 2 (walls, items) | units, builds, guys, leaders and world 22918, 108 states after round 38's research; ammo 22977, groups and cities 23033, deaths 23262, goods 23549 |
+| 157 | run2018 | 0 | 24000 | 12 | **whole, 24,001 of 24,001** |
+
+**Four of eight whole** (`HELD_OUT_THIRTEENTH_LINE` (4, 8)): rows 17, 37, 77 and 157. **Two of the eight end
+before 24,000, by the original's own close**, against seven of the twelfth's: rows 37 and 77, both held to one age
+at `DIFFICULTY` 4 and 5, both whole to the close. The weighing held for the four every-age rows, which all play the
+length, and two of the four held rows play it too (57 and 97). Six rows play 24,000 against the twelfth's one, so the
+battery compares 154,252 states against the twelfth's 75,417. Whether our walk ends the game on the
+original's frame is still not compared on the two early rows (parked 5019a). The scores are the same on the
+integration branch at `76059cf52` (the merge `2bb2543c9`); `AS_FOUND_BY_START_AGE` [(10, 21), (4, 19)] → [(12, 25),
+(6, 23)].
