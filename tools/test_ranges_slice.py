@@ -104,6 +104,30 @@ class Slice(Case):
         code, out = self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write', '--max-share', '1'])
         self.assertTrue(slicer.slice_of(self.record).exists(), out)
 
+    def test_a_large_slice_is_kept_in_pieces_and_read_as_one(self):
+        self.rows(('body', self.record, 1), ('body', self.record, 3))
+        self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write', '--max-share', '1'])
+        sl = slicer.slice_of(self.record)
+        whole = sl.read_bytes()
+        real = slicer.splitter.PIECE
+        slicer.splitter.PIECE = 100
+        try:
+            slicer.store(sl, whole=100)
+        finally:
+            slicer.splitter.PIECE = real
+        parts = slicer.splitter.pieces(sl)
+        self.assertGreater(len(parts), 2)
+        self.assertEqual(b''.join(p.read_bytes() for p in parts), whole)
+        self.assertEqual(slicer.check(self.record, sl), [])
+        self.assertEqual(slicer.kept_in(sl), {1, 3})
+        # A re-slice removes the old pieces before it writes.
+        self.rows(('body', self.record, 0), name='2.sets')
+        code, out = self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write', '--max-share', '1'])
+        self.assertEqual(code, 0, out)
+        self.assertEqual(slicer.splitter.pieces(sl), [sl])
+        self.assertEqual(slicer.check(self.record, sl), [])
+        self.assertEqual(slicer.kept_in(sl), {0, 1, 3})
+
     def test_a_row_naming_the_slice_counts_for_its_record(self):
         self.rows(('body', self.record, 1))
         self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write', '--max-share', '1'])

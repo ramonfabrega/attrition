@@ -22,7 +22,10 @@ to read it, so a test that asks a new set fails loud.
 the slice would be the record again — and the record is not one to freeze.
 A slice is written with the archive's own compression (`afsctool -c -T
 LZFSE`, as `tools/archive_compress.py` runs it), since the records stand
-about ten to one under it and a raw slice would cost ten times its share.
+about ten to one under it and a raw slice would cost ten times its share; a
+slice past two billion bytes is kept in gigabyte pieces first
+(`tools/trace/split.py`, `rontrace.ranges.slice.1`, …), since the compressor
+takes no file of 2^31 bytes, and both readers open the pieces as one.
 
 Every header is kept because it is cheap (96 bytes a set) and it makes
 `first_of` and `sets()` the record's answers on any frame, asked or not.
@@ -51,6 +54,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import split as splitter  # noqa: E402
 from ranges import MAGIC, SET, SET_MAGIC, VERSION, Pieces  # noqa: E402
 
 SLICE = 0x45434C53
@@ -211,6 +215,13 @@ def compress(path):
     return True
 
 
+def store(sl, whole=None):
+    """Pieces past two billion bytes, then the archive's compression; False with no afsctool."""
+    done = splitter.split(sl, min_age=0, whole=whole,
+                          compress=lambda parts: all(compress(p) for p in parts))
+    return done["compressed"] if done else compress(sl)
+
+
 def plan(rows, only):
     out = []
     for record, row in sorted(rows.items()):
@@ -280,10 +291,14 @@ def main(argv=None):
             print(line + f": the slice does not read back: {'; '.join(problems)}")
             failed += 1
             continue
+        for old in reversed(splitter.pieces(sl) if sl.is_file() else []):
+            old.unlink()
         os.replace(tmp, sl)
-        packed = compress(sl)
-        print(line + f": wrote {sl}, {sl.stat().st_size} bytes, {sl.stat().st_blocks * 512} allocated"
-              + ("" if packed else " (no afsctool: raw)") + f", sha256 {sha}")
+        packed = store(sl)
+        parts = splitter.pieces(sl)
+        print(line + f": wrote {sl}, {sum(p.stat().st_size for p in parts)} bytes in {len(parts)} pieces, "
+              f"{splitter.allocated(parts)} allocated" + ("" if packed else " (no afsctool: raw)")
+              + f", sha256 {sha}")
     return int(bool(failed))
 
 
