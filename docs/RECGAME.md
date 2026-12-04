@@ -4932,3 +4932,47 @@ original's last is not dumped. Why the original closes each game is not read (pa
 **At the item's merge** (`2b2ca1cb9`, the integration branch with items 5020 and 5024 to 5027) **row 51 is whole**:
 groups 8,805 → 8,812 of 8,812, the parting on 7156 gone (`SCORES_TWELFTH[2].moved`; which landing moves it is not
 bisected). The twelfth reads **6 of 8** (`HELD_OUT_TWELFTH_LINE` (6, 8)); rows 91 and 131 stand as found.
+
+### 24.2 Row 131 from 2098: a group off the west edge keeps its goal (item 5030)
+
+**The booking**: units first on 2098, 288 states after round 3's research; the solve (`units 2098`) fit no byte.
+The take, run2009 (`docs/RUNS.md`): every line's ranges on 2094 to 2348 under `RNG_FROM=2094`.
+
+**The value diff on 2098.** Every one of the 1,621 ranges differing on 2096..2100 is who 2's (the added computer,
+Cyrus, tribe 23). Its army group takes an `AttackTo` on 2098 on both sides, and `orders_x`/`orders_y`, `dest_angle`
+and every unit's position agree. What parts is the **path node**: each member's theirs less (1465, 1908), x clamped
+at 0 in ours.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 2098 | units who 2 `o` 28 (BMP, TI 223, the group's leader #84, at (163, 34061)) | `path[0]` | (9, 33883) | (1474, 35791) |
+| 2098 | units who 2 `o` 28 | `path.length` | 1 | 2, a leg at (696, 35016) |
+| 2098 | units who 2 `o` 16 (Assault Infantry, TI 104) | `path[0]` | (0, 34826) | (299, 36734) |
+| 2098 | units who 2 `o` 41 (BMP) | `path[0]` | (363, 34293) | (1828, 36201) |
+
+**The direction**: both sides acted; ours moved the goal. `group_plan_path` (`docs/GROUPS.md` §6.7) plans from the
+group's location, which a `QUEUE_NEW` move takes from `get_loc` because the leader's stack is clear: (−4, 33864),
+one unit west of the map. `find_wpath@00688fc0` takes the start tile as `div_3_table[x >> 6]`, which is −1 there
+(`div_3_table[−1]` is −1, `harness_tests::every_unit_is_born_snapped_and_a_negative_point_floors`), and its
+pull-back walk asks `get_tregion` of the start and of the goal. Ours' `World::tregion_alt` answered an off-map tile
+with no region, the regions differed, and the walk stepped the goal 2,405 back toward the start. Every member's
+node is the goal shifted by its slot, so the whole army carried the same error.
+
+**The rule.** `WorldData::get_tregion@006b52e0` never bounds-checks: the cell is `wdata[(ty >> 2) · xs + (tx >> 2)]`
+and the tile `tdata[tile_xs · ty + tx]`, flat. Tile (−1, ty) is therefore the east edge's last cell and tile one row
+up, and on this map that is the goal's land region, so the original does not walk. `World::tregion_alt` now reads
+the same flat index (`World::flat_wrap`). A flat index outside the grid stays `None`, under a `SEAM`: that memory is
+not the grid's.
+
+**Tests**: `world::tests::get_tregion_off_the_west_edge_reads_the_east_edge_a_row_up` (sim). `tools/mutate.py`,
+restoring the bounds check on the cell's x, printed `mutation: held — zsh exited 101` over `world::tests::`, with
+the killer the only failure. On the build, `print_ranges … run2009/map-7 2096 2348` reads **0 ranges**.
+
+**The score** (`SCORES_TWELFTH[6].moved`, `repin_held.py --row 131`): every line but walls (already whole) moves,
+and none is made whole. Units 2,098 → 5,642, first 2098 → **4241**; groups first 4473; guys 4867; world 6015;
+ammo and deaths 6017; leaders 6031; builds 6035; cities 6105; goods 6358; items 7322. Ours' `game_over` from 8704 is
+gone. The twelfth stays at 6 of 8. The next word is units on 4241.
+
+**What is not established.** The original's read of a flat index outside the grid, before cell 0 or past the last
+cell, is not modelled. The other `tregion_alt` callers now read the wrap too. A caller whose original bounds the tile
+first would not have, and none was audited one by one. The plain `World::tregion` still bounds.

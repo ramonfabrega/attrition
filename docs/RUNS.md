@@ -44905,3 +44905,27 @@ run1989's ranges stop at 7,160 and keep units and guys, not groups. The solve on
 
 **What it holds**: `docs/RECGAME.md` §20.4's value diff on 10293, and the window the rule was read on. The rule is
 built (item 5026, `Sim::army_recount_after_kill`); the killer walks the file, not the record.
+
+## run2009 — parity held out, twelfth battery, row 131's file to 2,348 with every line's ranges from 2094, the first take under `RNG_FROM` (2026-12-04, item 5030, `att-5030`)
+
+`docs/RECGAME.md` §24.2. **What the disk could not answer**: run2000 holds sums alone, and the solve on 2098
+(`units`) fits no one byte, drop or revert. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh
+tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2009 --recording
+~/ron-golden/recordings/item5019-row131-24000.rcx --end-frame 2348 --cover cover=1 --log-window 0 31 --detail
+end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=2094
+--timeout 3600 --stall-seconds 120` (every line, 250 states past the word), waited on with `waitrun.sh` in the
+background.
+- **The disk**: 237 GB free before, 233 after filing.
+- **The run**: pool lane 2, launched 10:30:33 −05:00, ended by 10:34 (about 210 s), exit 0, `success`, no page fault,
+  no relaunch, seed 12345, map 7. The recording is run2000's (`9205e96b…`). **`RNG_FROM` is proven on a take**
+  (DECISIONS 173 §4 left it unproven): the record starts at its word, with no fallback to the mask.
+- **The record**: `~/ron-golden/run2009/map-7/rontrace.ranges`, 252,259,948 bytes, SHA-256
+  `66edd831f82417e3204dda4f0492853c92e6bdfda9e6fd1faf75092dfd1a2410`; `rontrace.log`, 134,161,632 bytes.
+- **Printed** (`print_ranges … run2009/map-7 2096 2100`): 1,621 ranges differ, all who 2's, first on 2098: its army's
+  units take an `AttackTo` with `orders_x/y` agreeing, and each one's path node is theirs less (1465, 1908), x
+  clamped at 0 (the leader, `2/28`, a BMP, TI 223: ours (9, 33883), theirs (1474, 35791)); theirs also holds a second
+  node on fifteen units (call site `0x46d980`).
+- Filed with `filerun.py run2009 heldout12-row131-ranges-2348` (linked).
+
+**What it holds**: `docs/RECGAME.md` §24.2's value diff on 2098. On the build (`World::tregion_alt` reading flat),
+`print_ranges … 2096 2348` reads 0 ranges.
