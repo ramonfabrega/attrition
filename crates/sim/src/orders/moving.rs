@@ -1805,6 +1805,18 @@ impl Sim {
         // back-pointer ([`crate::Unit::group_ptr`], `docs/GROUPS.md` §23)
         // names no seat — is the view's `group_unset`.
         let g = self.group_of(u);
+        if std::env::var_os("RON_PROBE_5046").is_some()
+            && self.frame == 6013
+            && self.units[u].owner == 2
+        {
+            eprintln!(
+                "PROBE dgm u {} seat {:?} glen {:?} army2 {}",
+                self.units[u].index,
+                self.seat_of(u),
+                g.as_ref().map(|g| (g.army, g.pushed, g.list.len())),
+                self.ai.armies[2].list[2].units.len()
+            );
+        }
         let mut view = crate::orders::group_move::SimGroupMove::new(self, u, frame, g, gm);
         crate::orders::group_move::do_group_move_steps(&mut view);
     }
