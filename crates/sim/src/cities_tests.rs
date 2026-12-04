@@ -12043,7 +12043,7 @@ fn a_scholar_seated_on_its_host_paints_its_disc_there() {
 }
 
 /// **A figure that steps after its unit went inside moves the bits**
-/// (item 5028, `docs/RECGAME.md` §20.5, `docs/COLLISION.md` §25.2):
+/// (item 5028, `docs/RECGAME.md` §20.5, `docs/COLLISION.md` §25.1):
 /// `Guy::set_new_location@005d86f0`'s `move_unit` asks nothing of the map,
 /// so a unit that garrisons in its own work with its figure a cell behind
 /// it paints the new disc's far row when the figure catches up in the same

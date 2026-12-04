@@ -1704,7 +1704,7 @@ impl Sim {
     }
 
     /// **A figure off the map still moves the bits** (item 5028,
-    /// `docs/RECGAME.md` §20.5, `docs/COLLISION.md` §25.2):
+    /// `docs/RECGAME.md` §20.5, `docs/COLLISION.md` §25.1):
     /// `Guy::move@005d9240`'s guy 0 ends in `Guy::set_new_location(its
     /// target, 0)` (`LAB_005d96cb`), and `Guy::set_new_location@005d86f0`
     /// gates `CollCheck::move_unit(old, new, coll_size)` on the domain,

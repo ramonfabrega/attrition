@@ -4335,11 +4335,16 @@ killer) and
 `diff::held_out::tests::row_93_s_scholar_seated_on_its_university_paints_its_disc_on_run1799_s_ranges`
 (every world range on 8178..8181).
 
-**What this has *not* established.** Only the scholar arm is built. The
-same `move_unit` runs for any off-map unit that `Unit::set_new_location`
+**What this has *not* established.** ~~Only the scholar arm is built.~~
+**Item 5028 builds the figure's own step** (`docs/RECGAME.md` §20.5): a
+unit that goes inside in its own work with guy 0 a unit cell behind it
+still takes `Guy::move`'s `set_new_location(target, 0)` that frame, and
+its `move_unit` paints the new disc's far row, owned by no one after
+(`Sim::coll_follow_off_map`, diff-backed on run2020's 7683). The same
+`move_unit` runs for any other off-map unit that `Unit::set_new_location`
 moves with `param_3` set: a passenger carried by its boat, say, if
-anything moves it that way. This crate's `coll_follow` answers nothing
-for those, and no capture has been read for one. **Diff-backed:** the
+anything moves it that way. This crate answers nothing for those, and no
+capture has been read for one. **Diff-backed:** the
 scholar arm, on run1799's 8180. **Reading alone:** the gate's three
 conditions (no score rests on the air and `squad_size` arms).
 

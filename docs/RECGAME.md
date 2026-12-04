@@ -4514,6 +4514,41 @@ The row moves on every line but walls, whole already (`SCORES_ELEVENTH[4].moved`
 `Group::get_num` on the scratch group is read as its length. The `REPAIR` arm takes the same walk, and no capture
 has shown it.
 
+**From 7683: a garrisoning wagon's figure catches up after its disc is cleared (item 5028).** Run2020's ranges
+(`docs/RUNS.md`) name one byte: 7680 to 7682 agree whole, and from 7683 world record 1659 (cell (39, 27)),
+`block.body` byte 26, is 0x00 in ours and 0x10 in theirs. That is unit cell (637, 436) (§26's `(x & 15)·16 + (y &
+15)`, bit 212). It holds to 7711, and nothing else parts to 7933. The solve's other four one-byte fits were not it.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 7683 | world 1659, unit cell (637, 436) | `block.body` byte 26 | 0x00 | 0x10 |
+
+**Theirs acted.** On 7683 who 1's Supply Wagon `1/158` (`TY` 13, `TI` 63, land; `RON_DEBUG_UNIT`), under `[Move,
+Garrison { building 74 }]`, goes inside in its own work: `on_map` false, its orders empty. On 7682 its unit stands
+at (30694, 20832), unit cell (639, 434), and guy 0 at (30696, 20831), (639, 433), a cell behind. Its `coll_size` is
+2. `Unit::go_inside@0061a2e0`'s `insert_inside` clears the disc round (639, 433) through `remove_from_world`.
+`Unit::process@00610bc0` then runs the figures with no test between, and guy 0's `Guy::move@005d9240` ends in
+`Guy::set_new_location(target, 0)` (`LAB_005d96cb`). `Guy::set_new_location@005d86f0` gates `CollCheck::move_unit(old,
+new, coll_size)` on the domain, `guy_num < squad_size` and a unit-cell change, and never asks for the map. The clear
+pass takes row 431, already clear. The set pass paints row 436, x 637..641. Of those cells, x 638..641 lie under
+who 1's Supply Wagon `1/185`'s disc in both sides, so the one cell left apart is (637, 436). Ours stepped the figure
+too, but `coll_follow` moved no bits for a unit off the map (a `SEAM`; `docs/COLLISION.md` §25.1 built only the
+scholar's seating).
+
+**The build.** `Sim::coll_follow_off_map` (`crates/sim/src/movement/collide.rs`), called from `process_movement_on`
+beside `coll_follow` with the figure's point before the step: a unit alive, off the map and with no `coll_at`
+moves the disc from that point to the figure's new one. The killer is
+`cities_tests::a_figure_catching_up_after_its_unit_went_inside_paints_its_new_row`. With the `coll_move` dropped
+by `tools/mutate.py`, it alone of `cities_tests::` fails. On the build, `print_ranges … 7680 7933` reads 0 ranges.
+
+The row moves on world alone (`SCORES_ELEVENTH[4].moved`): world 13,104 → 13,133, first 7683 → 13133 (ours
+3155325249, theirs 2407100797). The row's first parting is now leaders on 9827 (ours 156760085, theirs 933230558).
+
+**What is not established.** A unit going inside on a frame its figure stands on its target paints nothing new, by
+the reading; only this arm has a diff. Any other off-map figure step (a passenger carried by its boat, if one is
+moved that way) is not read. `coll_follow_off_map` asks `alive`; the original's `Guy::process` does not, and a unit
+its own work killed off the map is not read.
+
 ## 21. The launch table whole: every release key of the install (item 5007)
 
 **No game.** The bays' lister (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`) read 699
