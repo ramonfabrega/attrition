@@ -30491,12 +30491,38 @@ pub(crate) const HELD_OUT_THIRTEENTH_HUMANS: [Builds; 8] = [
 /// [`HELD_OUT_THIRTEENTH`], each pinned once from its take; none taken at
 /// the declaration.
 #[cfg(test)]
-pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] =
-    [None, None, None, None, None, None, None, None];
+pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
+    // run2011
+    // row 17, as found 2026-12-04: 12 lines whole; 24,001 of 24,001 states.
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2012
+    None,
+    // run2013
+    None,
+    // run2014
+    None,
+    // run2015
+    None,
+    // run2016
+    None,
+    // run2017
+    None,
+    // run2018
+    None,
+];
 
 /// The thirteenth battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_THIRTEENTH_LINE: (usize, usize) = (0, 0);
+pub(crate) const HELD_OUT_THIRTEENTH_LINE: (usize, usize) = (1, 1);
 
 /// The thirteenth battery (item 5031; DECISIONS 173 §8): the twelfth's
 /// seats, team, length and building human on rows 17, 37, …, 157.
