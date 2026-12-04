@@ -2666,6 +2666,51 @@ pub(crate) mod tests {
     /// `do_garrison@005e6b80` finds no free spot by the door: theirs asks
     /// again ignoring the units and puts a `MOVE_TO` to the bearing's
     /// point (23784, 25368) in front; ours killed the garrison.
+    /// PROBE (item 5040): row 131's `2/95` on 4866, ours' strafe.
+    #[test]
+    fn probe_5040_row_131_strafe() {
+        if std::env::var_os("RON_PROBE_5040").is_none() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = TWELFTH.table.iter().position(|r| r.row == 131).expect("row 131");
+        let (Some(rcx), _) = paths(&TWELFTH, k) else {
+            eprintln!("skipping: row 131's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 131's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 4867 {
+            if built.sim.frame >= 4862 {
+                let s = &built.sim;
+                if let Some(u) = s.unit_by_o(2, 95) {
+                    let un = &s.units[u];
+                    eprintln!("PROBE f{} 2/95 pos {:?} orders {:?}", s.frame, un.pos, un.orders);
+                }
+            }
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let s = &built.sim;
+        let u = s.unit_by_o(2, 95).expect("2/95");
+        eprintln!("PROBE f{} 2/95 orders {:?}", s.frame, s.units[u].orders);
+        for (b, bd) in s.buildings.iter().enumerate() {
+            if bd.alive && bd.owner != 2 {
+                let d = (bd.pos.x - 25536).abs() + (bd.pos.y - 7872).abs();
+                if d < 3000 {
+                    eprintln!(
+                        "PROBE building {b} {}/{} ty {:?} pos {:?} ever_seen {:#x} ever_seen_completed {:#x}",
+                        bd.owner, bd.index, bd.ty, bd.pos, bd.ever_seen, bd.ever_seen_completed
+                    );
+                }
+            }
+        }
+    }
+
     #[test]
     fn row_58_s_trebuchet_walks_to_a_door_spot_that_ignores_the_units_on_8435() {
         let Some(inst) = crate::testenv::install() else {
