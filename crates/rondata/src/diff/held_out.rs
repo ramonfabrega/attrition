@@ -30545,7 +30545,18 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         moved: None,
     }),
     // run2014
-    None,
+    // row 77, as found 2026-12-04: 12 lines whole; 4,214 of 4,214 states; the original ended
+    // the game on 4213.
+    Some(FirstScore {
+        last: Some(4213),
+        found: Score {
+            states: 4214,
+            agreed: [4214; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2015
     None,
     // run2016
@@ -30558,7 +30569,7 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
 
 /// The thirteenth battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_THIRTEENTH_LINE: (usize, usize) = (2, 3);
+pub(crate) const HELD_OUT_THIRTEENTH_LINE: (usize, usize) = (3, 4);
 
 /// The thirteenth battery (item 5031; DECISIONS 173 §8): the twelfth's
 /// seats, team, length and building human on rows 17, 37, …, 157.
