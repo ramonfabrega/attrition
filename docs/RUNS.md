@@ -44976,3 +44976,26 @@ background.
 
 **What it holds**: `docs/RECGAME.md` §24.2's value diffs on 4241 and 4469. On the build, `print_ranges … 4239 4491`
 reads no units range; 76 groups ranges on record 64 from 4473 stand.
+
+## run2019 — parity held out, twelfth battery, row 131's file to 5,116 with every line's ranges from 4862 (2026-12-04, item 5040, `att-5040`)
+
+`docs/RECGAME.md` §24.2.2. **What the disk could not answer**: run2000 holds sums alone past 4491, and run2010's
+ranges stop at 4491; the solve on 4866 (`units`) fits no record. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh
+tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2019 --recording
+~/ron-golden/recordings/item5019-row131-24000.rcx --end-frame 5116 --cover cover=1 --log-window 0 31 --detail
+end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=4862
+--timeout 3600 --stall-seconds 120` (every line, 250 states past the word), waited on with `waitrun.sh` in the
+background.
+- **The disk**: 220 GB free before, 230 after filing (other lanes' reaps between).
+- **The run**: pool lane 1, launched 15:19:25 −05:00, exited 15:26:53 (448 s), exit 0, `success`, no page fault, no
+  relaunch, seed 12345, map 7, 5,117 frames, not ended early. The recording is run2000's (`9205e96b…`). No wait on
+  another lane.
+- **The record**: `~/ron-golden/run2019/map-7/rontrace.ranges`, 327,242,700 bytes, SHA-256
+  `4fd2cf8ba4fa457f3fbac980a21509362fefb8945c1f1ef6ccbb041991ad01be`; `rontrace.log`, 319,091,232 bytes.
+- **Printed** (`print_ranges … run2019/map-7 4864 4867`): 10 ranges on 4866, all on units record 95 (who 2's plane
+  `2/95`, TI 299): ours pushes a `STRAFE` on `1/2076` in front of its returning `AIR_PATROL` (`orders.count` 2
+  against 1); on 4867 its guy's `z` and `pitch` follow.
+- Filed with `filerun.py run2019 heldout12-row131-ranges-5116` (linked).
+
+**What it holds**: `docs/RECGAME.md` §24.2.2's value diff on 4866. On the build, `print_ranges … 4862 5116` reads 0
+ranges.

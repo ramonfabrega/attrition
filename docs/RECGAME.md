@@ -5094,3 +5094,40 @@ only failure. On the build, `print_ranges … run2010/map-7 4237 4491` reads **0
 **What is not established.** The replay covers the off table alone. `curr_x`, `curr_y`, `angles` and `list` past
 the list are not read by any reader here. A `form_id` at or past the pre-prune `num` reads stale memory from an
 earlier prune. That memory is not modelled, and the slot is skipped as before.
+
+## 24.2.2 Row 131 from 4866: a patrol's look finds no site (item 5040)
+
+**The booking**: units first on 4866, past run2010's ranges. The take, run2019 (`docs/RUNS.md`): every line's
+ranges on 4862 to 5116 under `RNG_FROM=4862`. The story is `docs/journal/2026-12-04-item-5040.md`.
+
+**The value diff on 4866.** Ten ranges, all on units record 95, who 2's `2/95` (TI 299, air, uid 153), a plane
+whose `AIR_PATROL` (17) is returning to its home `2/31`. Its point, altitude and every other field agree.
+
+| state | units who 2 `o` 95 | ours | theirs |
+|---|---|---|---|
+| 4865 | `orders.count`; front `order.type` | 1; 17, `returning` 1 | 1; 17, `returning` 1 |
+| 4866 | `orders.count`; front `order.type` | 2; 16 (`STRAFE`) on who 1's `1/2076`, mandatory | 1; 17 |
+
+**The direction**: ours acted. `do_air_patrol@005ea620`'s thirty-two-frame look runs for any patrol, returning or
+not (`o` 95 + frame 4865 is 0 mod 32). It asks `ObjectsData::find_building_at` at the waypoint, (25536, 7872).
+who 1's `1/2076` (TI 114) stands there, unfinished (`ever_seen_completed` 0). Ours found it and pushed
+`add_strafe_order(…, 1, QUEUE_FIRST, 0)`; theirs found nothing.
+
+**The rule.** `find_building_at@0065ab40` returns −1 unless the tile is on the map and its `TData` mask reads
+`& 3 == 3` (a started footprint; `PLACED` alone does not open it). It then walks the nine cells round `tile >> 2`
+and takes an object only if it answers vslot `+0xc` (`SubObjectData::is_active`, in use) and vslot `+0x4c`.
+`Build::vftable@00b42174`'s `+0x4c` is `WallData::is_active@00472350`, `flags & 4`: construction finished
+(`docs/CITIES.md` §1.2). The sweep `objects_data_find_building_at` holds both gates. Ours' `enemy_building_on_tile`
+(`air.rs`) scanned every building and asked neither; it now asks both, in the nine cells' order.
+
+**Tests**: `a_patrol_s_look_finds_a_finished_enemy_building_and_never_a_site` (sim). `tools/mutate.py`, dropping
+`active`, printed `mutation: held — zsh exited 101` over `air::`, the killer the only failure; dropping the tile
+gate, the same. On the build, `print_ranges … run2019/map-7 4862 5116` reads **0 ranges**.
+
+**The score** (`SCORES_TWELFTH[6].moved`, `repin_held.py --row 131`): units first 4866 → **6014**, agreeing
+5,643 → 6,014; guys 4867 → 6015, agreeing 5,645 → 6,015. No other line or row moves. The row's first parting is
+units and groups on 6014. The twelfth stays at 6 of 8.
+
+**What is not established.** Each cell's chain order (`WData +0x8`/`+0xa`) is taken as building order; two enemy
+buildings in one cell covering one tile cannot occur, so no score rests on it. `valid_search(SEARCH_ENEMY)` is
+taken as ours' `is_enemy`.
