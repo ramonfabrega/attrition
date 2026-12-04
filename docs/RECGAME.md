@@ -4933,6 +4933,66 @@ original's last is not dumped. Why the original closes each game is not read (pa
 groups 8,805 → 8,812 of 8,812, the parting on 7156 gone (`SCORES_TWELFTH[2].moved`; which landing moves it is not
 bisected). The twelfth reads **6 of 8** (`HELD_OUT_TWELFTH_LINE` (6, 8)); rows 91 and 131 stand as found.
 
+### 24.1 Row 91: a walk over an attack reads the order's target (item 5029)
+
+**The take**, run2007: row 91's file (`item5019-row091-24000.rcx`) to 7,028 with every line's ranges from frame 6865
+(`RNG_MASK=0xfff`, `RNG_FROM=6865`; DECISIONS 173 §4). **The first take under `RNG_FROM`**: 516 s on the pool's lane
+1, the original's own close on 7027, and a record of 262 MB where run2003's, written from frame 0, was 2.7 GB to
+6,257.
+
+**The value diff** (`print_ranges … 6866 6869`): 6866 to 6868 whole; on 6869, twelve ranges, every one of them on one
+unit: who 2's units record 132, the Spy `2/132` (`TY` 8, `TI` 58, land, army 3, the added computer's), and its
+figure.
+
+| state | record | field | ours before | theirs = ours now |
+|---|---|---|---|---|
+| 6869 | units 132 (`2/132`, Spy, TI 58) | `x`, `y` | 17461, 29181 | 17446, 29163 |
+| 6869 | units 132 | `orders_x`, `orders_y` | 17461, 29181 | 16776, 28296 |
+| 6869 | units 132 | `angle`, `dest_angle` | −452198400, −452198400 | −451739648, −454098944 |
+| 6869 | units 132 | `path.length` | 1 | 2 |
+| 6869 | units 132 | the order list | Attack, AttackTo | MoveTo (16776, 28296), Attack, AttackTo |
+| 6869 | guys of 132 | `last_speed`, `stopped` | 0, 1 | 24, 0 |
+
+The units line on 6869 read ours 1701475670 against theirs 2668466746. The solve's 510 changed records were the
+frame's ordinary motion; the one record that parted is this Spy.
+
+**The direction: ours acted.** On 6868 the Spy heads a `MOVE_TO` toward (16776, 28296), `off` (648, 648), with an
+`ATTACK` on who 1's Crossbowmen `1/181` (uid 237, alive, 90 of 90) as its action. Both were queued after its
+group's attack hand-off cleared its orders on 6862 (the probe's stack); who queued the walk is not read. Ours' `kill_order` probe (one commit, reverted whole) named `do_move` → `repath` on 6868; theirs
+keeps the three orders and its path and steps on.
+
+**The rule.** `Unit::do_move@005f7b30` with an `ATTACK` action calls `update_action` (`5f7eb1`), the action's vslot
+`+0x50` (`5f7eba`), and tests that answer's `(ox, whom, uid)`: both non-negative, `objects[whom][ox]`'s `flags & 1`,
+and its `uid` (`5f7ec2`–`5f7f11`). A target that fails sends a walk within `vector_dist` `0x480` of its goal to
+`repath` (`5f8221`–`5f8261`). Ours asked `combat.target`, the unit's copy, which an order queued behind a walk never
+writes: it read `None` from 6863 to 6868 while the action held `1/181`. On 6868 the Spy stood at `vector_dist` 1150
+from its goal, two inside `0x480`, so ours repathed and theirs walked on. The gate is now
+`Sim::action_target_standing` (`TargetOrder::target_exists`, item 4793), the order's triple, and the arms below it
+read that target. Item 4771 made the same correction for a captain's reads.
+
+**And the retarget's compare is the order's too.** The first gate on the gate's fix was red on the sixth's row 93
+(run1792, whole → units 4838; fourteen of row 93's leaf tests on run1799). On 4837 its Volksgrenadiers `1/61` (TI
+109) heads a walk over an `ATTACK` on `2/79` (uid 117) while `combat.target` reads `2/96`. With the copy as `t`, the
+captain's retarget had called `change_target(2/96, c)` and popped the walk, which theirs does too. With the order's
+`2/79` as `t`, ours' `change_target` compared `old` with the copy, missed, and the walk went on.
+`Unit::change_target@005e36c0` compares the action's own `+8`/`+0xc` (vslot `+0x3c`) with the pair it is handed,
+and ours now does the same. Row 93 is whole again. `tools/mutate.py`, with the copy compare restored, scored
+`mutation: held — zsh exited 101` over `row_93_s_`, with 14 of 33 tests red.
+
+**Tests.** `combat::fight::tests::a_walk_over_an_attack_reads_the_order_s_target_not_the_copy` clears the copy and
+puts the walk's goal three tiles off. A living target keeps the walk, and a dead one pops it.
+`tools/mutate.py`, with the gate reading `combat.target` again, scored `mutation: held — zsh exited 101` over
+`combat::fight::tests::`, and the killer was the only test that failed.
+
+**The score.** Row 91 is whole: every line 7,028 of 7,028, up from 3 lines whole (walls, items and goods); units and
+guys 6,869 → 7,028 (first 6869 → none), ammo and deaths 6,870, world 6,871, builds 6,903, leaders 6,890, groups
+6,909 and cities 6,910, each → 7,028 (`SCORES_TWELFTH[4].moved`). The twelfth reads **7 of 8**
+(`HELD_OUT_TWELFTH_LINE` (6, 8) → (7, 8)). Row 131 scores as pinned (units 2098).
+
+**What is not established.** Whether any other reader of `combat.target` in ours stands where the original reads
+the action order. Two such readers have now been found on one game each. `moving.rs` keeps one more, the group-move
+follower's in-range stop (`5e8611`), which this item did not read.
+
 ### 24.2 Row 131 from 2098: a group off the west edge keeps its goal (item 5030)
 
 **The booking**: units first on 2098, 288 states after round 3's research; the solve (`units 2098`) fit no byte.
