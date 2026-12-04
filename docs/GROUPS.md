@@ -1403,8 +1403,11 @@ What the call does, in order:
    `1/69` drops, the President `1/17` takes over with `form_id` 31, and the
    block slides by the MG42 `1/53`'s (18, 15). A `form_id` past the
    shortened list reads the entry the fixed array still holds there: the
-   copy loop stops at `num − 1` (`00711540`). That case rests on the
-   reading alone;
+   copy loop stops at `num − 1` (`00711540`). **After several drops every
+   index past the list holds the old last entry**, since each drop leaves
+   `a[num − 1]` in place (item 5039, diff-backed: row 131's army 0 on
+   4473, three drops, `1/158`'s `form_id` 110 slides by the last member
+   `1/155`'s (−6, 11); `docs/RECGAME.md` §24.2.1);
 4. `Unit::modify_group_order` on every valid on-map member — this is what
    re-points `oxx` and rewrites the destinations;
 5. ~~off the taking unit's heading~~ `update_positions` whole (`713b94`),

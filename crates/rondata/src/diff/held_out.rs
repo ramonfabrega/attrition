@@ -27630,10 +27630,15 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // units 6,007 -> 13,045, groups 6,007 -> 13,230, guys 6,007 ->
         // 13,051, world 6,011 -> 13,104; every line moves, the row's first
         // parting world 7683; ours' end 12058 -> none.
+        // Item 5028: Supply Wagon `1/158` garrisons on 7683 with its figure a
+        // unit cell behind it, and the figure's catch-up paints (637, 436),
+        // world record 1659 `block.body` byte 26 0x10 (run2020); world
+        // 13,104 -> 13,133, first 7683 -> 13133; the row's first parting
+        // leaders 9827.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                13045, 13127, 24001, 15559, 13755, 13230, 13051, 9827, 13390, 23937, 16152, 13104,
+                13045, 13127, 24001, 15559, 13755, 13230, 13051, 9827, 13390, 23937, 16152, 13133,
             ],
             first: &[
                 ("units", (11116, Some(1886664613), 2111280)),
@@ -27646,7 +27651,7 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
                 ("cities", (13351, Some(2579862671), 2543031438)),
                 ("items", (23937, Some(1), 872612887)),
                 ("goods", (16152, Some(2941556056), 2924254548)),
-                ("world", (7683, Some(1410408702), 1778655502)),
+                ("world", (13133, Some(3155325249), 2407100797)),
             ],
             over: None,
         }),
@@ -29182,19 +29187,28 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
         // (`target_opportunity@005fffc0`'s `QUEUE_FIRST` tail) and a ground
         // attack is the activity (`AttackGroundOrder`'s vtable answers 0 to
         // `is_move_attack`): units first 4241 → 4866, agreeing 5,642 →
-        // 5,643; the row's first parting is groups on 4473.
+        // 5,643. Item 5039: `refresh_group_order` past a prune of three
+        // reads the old last entry `normalize` left (army 0 on 4473, `1/158`
+        // with `form_id` 110 slides by `1/155`'s (−6, 11)): groups first
+        // 4473 → 6014, agreeing 5,882 → 6,014; the row's first parting is
+        // units on 4866. Item 5040 (run2019): a patrol's look
+        // (`find_building_at@0065ab40`) takes no unfinished site, so who=2's
+        // returning plane `2/95` pushes no strafe on who=1's `1/2076` on
+        // 4866: units first 4866 → 6014, agreeing 5,643 → 6,014; guys 4867 →
+        // 6015, agreeing 5,645 → 6,015; the row's first parting is units and
+        // groups on 6014.
         moved: Some(Score {
             states: 8832,
             agreed: [
-                5643, 6035, 8832, 6017, 6017, 5882, 5645, 6040, 6105, 8743, 6358, 6015,
+                6014, 6035, 8832, 6017, 6017, 6014, 6015, 6040, 6105, 8743, 6358, 6015,
             ],
             first: &[
-                ("units", (4866, Some(2983975014), 974310552)),
+                ("units", (6014, Some(3791197990), 1806293168)),
                 ("builds", (6035, Some(1559901141), 3542889433)),
                 ("ammo", (6017, Some(739119317), 2942373883)),
                 ("deaths", (6017, Some(3156059603), 3151668690)),
-                ("groups", (4473, Some(1936272324), 2791606223)),
-                ("guys", (4867, Some(3632492769), 3673583773)),
+                ("groups", (6014, Some(518987384), 2496532054)),
+                ("guys", (6015, Some(859879815), 639874353)),
                 ("leaders", (6031, Some(3481219970), 1236218750)),
                 ("cities", (6105, Some(1818404124), 3915293806)),
                 ("items", (7322, Some(3729855852), 440277526)),

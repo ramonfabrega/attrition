@@ -577,7 +577,10 @@ fn spanish_gunpowder_pair_run1304b_s_word_frame_is_widened_whole() {
     // 4878 (ours 1, theirs 0).
     // Item 4159's residue: 136 -> 135, `score` agrees (the units and combat parts, docs/LEADERS.md §18.5).
     // Item 4435: 135 -> 98, a transport's birth `form` 0, `Unit::init`'s (`transport_boat`).
-    pin_eq!(w.firsts.len(), 98, "run1304b baseline");
+    // Item 5028: 98 -> 97, `1/122`'s `half_step` on 4878 (ours 1 -> 0,
+    // theirs 0): a figure off the map still moves the bits
+    // (`Sim::coll_follow_off_map`, `docs/RECGAME.md` §20.5).
+    pin_eq!(w.firsts.len(), 97, "run1304b baseline");
     // **Every round, both directions** (item 3645's walk, Loop 3644): 608
     // round-blocks a side. What parts is three rounds on block 5002 (`1/56`,
     // `1/57`, `1/73`) whose target `0/12` has left the dump: theirs keep

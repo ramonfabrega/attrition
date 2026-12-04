@@ -4514,6 +4514,43 @@ The row moves on every line but walls, whole already (`SCORES_ELEVENTH[4].moved`
 `Group::get_num` on the scratch group is read as its length. The `REPAIR` arm takes the same walk, and no capture
 has shown it.
 
+**From 7683: a garrisoning wagon's figure catches up after its disc is cleared (item 5028).** Run2020's ranges
+(`docs/RUNS.md`) name one byte: 7680 to 7682 agree whole, and from 7683 world record 1659 (cell (39, 27)),
+`block.body` byte 26, is 0x00 in ours and 0x10 in theirs. That is unit cell (637, 436) (§26's `(x & 15)·16 + (y &
+15)`, bit 212). It holds to 7711, and nothing else parts to 7933. The solve's other four one-byte fits were not it.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 7683 | world 1659, unit cell (637, 436) | `block.body` byte 26 | 0x00 | 0x10 |
+
+**Theirs acted.** On 7683 who 1's Supply Wagon `1/158` (`TY` 13, `TI` 63, land; `RON_DEBUG_UNIT`), under `[Move,
+Garrison { building 74 }]`, goes inside in its own work: `on_map` false, its orders empty. On 7682 its unit stands
+at (30694, 20832), unit cell (639, 434), and guy 0 at (30696, 20831), (639, 433), a cell behind. Its `coll_size` is
+2. `Unit::go_inside@0061a2e0`'s `insert_inside` clears the disc round (639, 433) through `remove_from_world`.
+`Unit::process@00610bc0` then runs the figures with no test between, and guy 0's `Guy::move@005d9240` ends in
+`Guy::set_new_location(target, 0)` (`LAB_005d96cb`). `Guy::set_new_location@005d86f0` gates `CollCheck::move_unit(old,
+new, coll_size)` on the domain, `guy_num < squad_size` and a unit-cell change, and never asks for the map. The clear
+pass takes row 431, already clear. The set pass paints row 436, x 637..641. Of those cells, x 638..641 lie under
+who 1's Supply Wagon `1/185`'s disc in both sides, so the one cell left apart is (637, 436). Ours stepped the figure
+too, but `coll_follow` moved no bits for a unit off the map (a `SEAM`; `docs/COLLISION.md` §25.1 built only the
+scholar's seating).
+
+**The build.** `Sim::coll_follow_off_map` (`crates/sim/src/movement/step.rs`), called from `process_movement_on`
+beside `coll_follow` with the figure's point before the step: a unit alive, off the map and with no `coll_at`
+moves the disc from that point to the figure's new one. The killer is
+`cities_tests::a_figure_catching_up_after_its_unit_went_inside_paints_its_new_row`. With the `coll_move` dropped
+by `tools/mutate.py`, it alone of `cities_tests::` fails. On the build, `print_ranges … 7680 7933` reads 0 ranges.
+A second capture backs it: the Spanish gunpowder pair's run1304b widening parts 97 keys against 98. Who 1's `1/122`
+`half_step` on 4878 (ours 1, theirs 0) now agrees, and it parts again with the rule mutated off.
+
+The row moves on world alone (`SCORES_ELEVENTH[4].moved`): world 13,104 → 13,133, first 7683 → 13133 (ours
+3155325249, theirs 2407100797). The row's first parting is now leaders on 9827 (ours 156760085, theirs 933230558).
+
+**What is not established.** A unit going inside on a frame its figure stands on its target paints nothing new, by
+the reading; only this arm has a diff. Any other off-map figure step (a passenger carried by its boat, if one is
+moved that way) is not read. `coll_follow_off_map` asks `alive`; the original's `Guy::process` does not, and a unit
+its own work killed off the map is not read.
+
 ## 21. The launch table whole: every release key of the install (item 5007)
 
 **No game.** The bays' lister (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`) read 699
@@ -5056,7 +5093,81 @@ is the predicate `on_duty` and `guard_activity` read; the seam `attack_action_no
 
 **The score**: units first 4241 → **4866**; the row's first parting is groups on 4473 (record 64's `off_x`, `off_y`,
 `curr_x`, `curr_y`). **Not established**: `AttackOrder`'s `+0x18` and the moves' `+0x14` are not read in the PE; the
-Defensive arm's `QUEUE_NEW` on any empty list is not built (parked 5037a).
+Defensive arm's `QUEUE_NEW` on any empty list is not built (parked 5037a). From 4473: §24.2.1.
+
+## 24.2.1 Row 131 from 4473: a prune of several leaves the old last entry (item 5039)
+
+**The booking**: groups first on 4473, inside run2010's ranges (4237 to 4491), so no take. The story is
+`docs/journal/2026-12-04-item-5039.md`.
+
+**The value diff on 4473.** Both sides drop the same three members of who 1's army group 64 (list entries 36 to 38,
+`o` 78, 79 and 80), so `num` 112 → 109 and `list` agree. What parts is the re-origin: every slot of `off_x` and
+`off_y` is shifted by one constant, and `curr_x`/`curr_y` follow it.
+
+| state | groups record 64 | ours | theirs |
+|---|---|---|---|
+| 4472 | `off_x[0]`, `off_y[0]` | 50, −24 | 50, −24 |
+| 4473 | `off_x[0]`, `off_y[0]` | 75, −15 (slid by (−25, −9)) | 56, −35 (slid by (−6, 11)) |
+| 4473 | `curr_x[0]`, `curr_y[0]` | 744, −3594 | 1698, −2675 |
+
+**The direction**: both sides ran `refresh_group_order@00713a50` with the same taker. Theirs' units record shows it:
+`1/158` (Advanced Machine Gun, TI 127, land) holds the group order, whose `oxx` goes 128 → 158 on 4473, with
+`form_id` 110. (−25, −9) is `1/158`'s own entry 110 before the prune. (−6, 11) is the last member's entry 111
+(`1/155`, Supply Wagon, TI 63, land).
+
+**The rule.** `normalize@00711540` walks from the last member to the first. Each drop at `h` copies `a[i] = a[i + 1]`
+while `i + 1 < num − 1` (`711624`) and leaves `a[num − 1]` alone, then `num −= 1`. After the three drops (38, 37,
+36), entries 108 to 111 of the fixed arrays all hold the old entry 111. A `form_id` past the shortened list reads
+that entry. Ours read the pre-prune entry at `form_id`, which is right only after one drop.
+`fixed_after_prune` (`groups/group/query.rs`) now replays the copies on the pre-prune table.
+
+**Tests**: `a_prune_of_several_leaves_the_old_last_entry_past_the_list` (sim). `tools/mutate.py`, reading the
+pre-prune table again, printed `mutation: held — zsh exited 101` over `groups::group::tests`, with the killer the
+only failure. On the build, `print_ranges … run2010/map-7 4237 4491` reads **0 ranges**.
+
+**The score** (`SCORES_TWELFTH[6].moved`, `repin_held.py --row 131`): groups first 4473 → **6014**, agreeing 5,882 →
+6,014. No other line or row moves. The row's first parting is units on 4866. The twelfth stays at 6 of 8.
+
+**What is not established.** The replay covers the off table alone. `curr_x`, `curr_y`, `angles` and `list` past
+the list are not read by any reader here. A `form_id` at or past the pre-prune `num` reads stale memory from an
+earlier prune. That memory is not modelled, and the slot is skipped as before.
+
+## 24.2.2 Row 131 from 4866: a patrol's look finds no site (item 5040)
+
+**The booking**: units first on 4866, past run2010's ranges. The take, run2019 (`docs/RUNS.md`): every line's
+ranges on 4862 to 5116 under `RNG_FROM=4862`. The story is `docs/journal/2026-12-04-item-5040.md`.
+
+**The value diff on 4866.** Ten ranges, all on units record 95, who 2's `2/95` (TI 299, air, uid 153), a plane
+whose `AIR_PATROL` (17) is returning to its home `2/31`. Its point, altitude and every other field agree.
+
+| state | units who 2 `o` 95 | ours | theirs |
+|---|---|---|---|
+| 4865 | `orders.count`; front `order.type` | 1; 17, `returning` 1 | 1; 17, `returning` 1 |
+| 4866 | `orders.count`; front `order.type` | 2; 16 (`STRAFE`) on who 1's `1/2076`, mandatory | 1; 17 |
+
+**The direction**: ours acted. `do_air_patrol@005ea620`'s thirty-two-frame look runs for any patrol, returning or
+not (`o` 95 + frame 4865 is 0 mod 32). It asks `ObjectsData::find_building_at` at the waypoint, (25536, 7872).
+who 1's `1/2076` (TI 114) stands there, unfinished (`ever_seen_completed` 0). Ours found it and pushed
+`add_strafe_order(…, 1, QUEUE_FIRST, 0)`; theirs found nothing.
+
+**The rule.** `find_building_at@0065ab40` returns −1 unless the tile is on the map and its `TData` mask reads
+`& 3 == 3` (a started footprint; `PLACED` alone does not open it). It then walks the nine cells round `tile >> 2`
+and takes an object only if it answers vslot `+0xc` (`SubObjectData::is_active`, in use) and vslot `+0x4c`.
+`Build::vftable@00b42174`'s `+0x4c` is `WallData::is_active@00472350`, `flags & 4`: construction finished
+(`docs/CITIES.md` §1.2). The sweep `objects_data_find_building_at` holds both gates. Ours' `enemy_building_on_tile`
+(`air.rs`) scanned every building and asked neither; it now asks both, in the nine cells' order.
+
+**Tests**: `a_patrol_s_look_finds_a_finished_enemy_building_and_never_a_site` (sim). `tools/mutate.py`, dropping
+`active`, printed `mutation: held — zsh exited 101` over `air::`, the killer the only failure; dropping the tile
+gate, the same. On the build, `print_ranges … run2019/map-7 4862 5116` reads **0 ranges**.
+
+**The score** (`SCORES_TWELFTH[6].moved`, `repin_held.py --row 131`): units first 4866 → **6014**, agreeing
+5,643 → 6,014; guys 4867 → 6015, agreeing 5,645 → 6,015. No other line or row moves. The row's first parting is
+units and groups on 6014. The twelfth stays at 6 of 8.
+
+**What is not established.** Each cell's chain order (`WData +0x8`/`+0xa`) is taken as building order; two enemy
+buildings in one cell covering one tile cannot occur, so no score rests on it. `valid_search(SEARCH_ENEMY)` is
+taken as ours' `is_enemy`.
 
 ## 25. Parity held out, thirteenth: rows 17 to 157, declared as the twelfth (item 5031)
 
