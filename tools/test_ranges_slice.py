@@ -81,7 +81,7 @@ class Slice(Case):
                   ('body', self.record, 4))
         self.assertEqual(self.run_quiet(slicer.main, ['--audit', str(self.audit)])[0], 0)
         self.assertFalse(slicer.slice_of(self.record).exists(), 'without --write nothing is written')
-        code, out = self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write'])
+        code, out = self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write', '--max-share', '1'])
         self.assertEqual(code, 0, out)
         sl = slicer.slice_of(self.record)
         self.assertEqual(slicer.kept_in(sl), {2, 4})
@@ -95,17 +95,26 @@ class Slice(Case):
         self.assertEqual(rec.body(sets[2])[0][5], b'CCCCC')
         self.assertLess(sl.stat().st_size, len(self.bytes))
 
+    def test_a_wide_reader_s_record_stays_whole(self):
+        self.rows(*[('body', self.record, i) for i in range(4)])
+        code, out = self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write'])
+        self.assertEqual(code, 0, out)
+        self.assertIn('stays whole', out)
+        self.assertFalse(slicer.slice_of(self.record).exists())
+        code, out = self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write', '--max-share', '1'])
+        self.assertTrue(slicer.slice_of(self.record).exists(), out)
+
     def test_a_row_naming_the_slice_counts_for_its_record(self):
         self.rows(('body', self.record, 1))
-        self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write'])
+        self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write', '--max-share', '1'])
         self.rows(('body', slicer.slice_of(self.record), 3), name='2.sets')
-        code, out = self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write'])
+        code, out = self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write', '--max-share', '1'])
         self.assertEqual(code, 0, out)
         self.assertEqual(slicer.kept_in(slicer.slice_of(self.record)), {1, 3}, 'a re-slice keeps what it kept')
 
     def test_a_slice_that_is_not_the_record_s_is_caught(self):
         self.rows(('body', self.record, 1))
-        self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write'])
+        self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write', '--max-share', '1'])
         sl = slicer.slice_of(self.record)
         good = sl.read_bytes()
         bad = bytearray(good)
@@ -126,19 +135,19 @@ class Slice(Case):
 
     def test_a_frozen_record_asked_a_new_set_is_refused(self):
         self.rows(('body', self.record, 1))
-        self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write'])
+        self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write', '--max-share', '1'])
         self.assertEqual(self.run_quiet(freeze.main, [str(self.record)])[0], 0)
-        code, out = self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write'])
+        code, out = self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write', '--max-share', '1'])
         self.assertEqual(code, 0, 'nothing new is asked')
         self.assertIn('nothing new', out)
         self.rows(('body', self.record, 2), name='2.sets')
-        code, out = self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write'])
+        code, out = self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write', '--max-share', '1'])
         self.assertEqual(code, 1)
         self.assertIn('thaw it', out)
 
     def test_a_short_slice_fails_against_the_rows(self):
         self.rows(('body', self.record, 1))
-        self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write'])
+        self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write', '--max-share', '1'])
         args = ['--check', str(self.record), '--audit', str(self.audit)]
         self.assertEqual(self.run_quiet(slicer.main, args)[0], 0)
         self.rows(('body', self.record, 3), name='2.sets')
@@ -152,7 +161,7 @@ class Slice(Case):
 
     def test_ranges_check_reads_a_slice(self):
         self.rows(('body', self.record, 0))
-        self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write'])
+        self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write', '--max-share', '1'])
         rec = ranges.Record(str(slicer.slice_of(self.record)))
         code, out = self.run_quiet(ranges.check, rec, None)
         rec.f.close()
@@ -163,7 +172,7 @@ class Slice(Case):
 class Freeze(Case):
     def sliced(self):
         self.rows(('body', self.record, 0))
-        self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write'])
+        self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write', '--max-share', '1'])
 
     def test_a_record_in_pieces_freezes_and_thaws_byte_for_byte(self):
         self.sliced()

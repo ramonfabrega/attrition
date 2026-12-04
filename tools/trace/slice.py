@@ -2,7 +2,7 @@
 """slice.py — a step R record cut to the sets its tests read (item 5036,
 `docs/CHECKSUM.md` §25.3; DECISIONS 173 §5).
 
-    python3 tools/trace/slice.py --audit DIR [--audit DIR …] [--record R …] [--write]
+    python3 tools/trace/slice.py --audit DIR [--audit DIR …] [--record R …] [--write] [--max-share F]
     python3 tools/trace/slice.py --check R [R …] [--audit DIR …]
 
 Under test, `rondata::trace::ranges::Record` writes the lister's rows to
@@ -16,6 +16,13 @@ row names**, and of every set the slice there already keeps. Header word 4
 is `SLCE`, word 5 is 1 when the record ended inside a set; a set whose
 ranges stayed in the record carries flag 2 and none, and the reader refuses
 to read it, so a test that asks a new set fails loud.
+
+**A wide reader's record stays whole**: when the sets to keep are more than
+`--max-share` of the record's bytes (half, by default) no slice is written —
+the slice would be the record again — and the record is not one to freeze.
+A slice is written with the archive's own compression (`afsctool -c -T
+LZFSE`, as `tools/archive_compress.py` runs it), since the records stand
+about ten to one under it and a raw slice would cost ten times its share.
 
 Every header is kept because it is cheap (96 bytes a set) and it makes
 `first_of` and `sets()` the record's answers on any frame, asked or not.
@@ -39,6 +46,7 @@ import argparse
 import hashlib
 import os
 import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -183,6 +191,26 @@ def short(slice_path, asked):
     return sorted(set(asked) - kept_in(slice_path))
 
 
+def share(record, keep):
+    """The part of `record`'s bytes a slice keeping `keep` would hold."""
+    f, _, sets, _ = scan(record)
+    f.close()
+    whole = 32 + sum(n for _, n, _ in sets)
+    return (32 + sum(n if i in keep else SET.size for i, (_, n, _) in enumerate(sets))) / whole
+
+
+AFSCTOOL = ("/opt/homebrew/bin/afsctool", "/usr/local/bin/afsctool")
+
+
+def compress(path):
+    """The archive's in-place compression on one new file; False with no afsctool."""
+    tool = next((t for t in AFSCTOOL if os.path.exists(t)), None)
+    if tool is None:
+        return False
+    subprocess.run([tool, "-c", "-T", "LZFSE", str(path)], check=True)
+    return True
+
+
 def plan(rows, only):
     out = []
     for record, row in sorted(rows.items()):
@@ -201,6 +229,8 @@ def main(argv=None):
     ap.add_argument("--record", action="append", default=[], help="slice only this record")
     ap.add_argument("--write", action="store_true", help="write the slices (else print the plan)")
     ap.add_argument("--check", nargs="+", metavar="RECORD", help="read each record's slice back against it")
+    ap.add_argument("--max-share", type=float, default=0.5,
+                    help="leave a record whole when its slice would keep more of it than this")
     a = ap.parse_args(argv)
     if a.check:
         rows = lister_rows(a.audit) if a.audit else {}
@@ -232,8 +262,12 @@ def main(argv=None):
                          "(tools/trace/freeze.py --thaw) and slice again")
             failed += 1
             continue
+        part = share(record, want)
+        if part > a.max_share and not sl.is_file():
+            print(line + f": a wide reader, {part:.0%} of the record: stays whole")
+            continue
         if not a.write:
-            print(line + ": would write")
+            print(line + f": would write, {part:.1%} of the record")
             continue
         tmp = Path(str(sl) + ".tmp")
         sha = write_slice(record, want, tmp)
@@ -247,7 +281,9 @@ def main(argv=None):
             failed += 1
             continue
         os.replace(tmp, sl)
-        print(line + f": wrote {sl}, {sl.stat().st_size} bytes, sha256 {sha}")
+        packed = compress(sl)
+        print(line + f": wrote {sl}, {sl.stat().st_size} bytes, {sl.stat().st_blocks * 512} allocated"
+              + ("" if packed else " (no afsctool: raw)") + f", sha256 {sha}")
     return int(bool(failed))
 
 
