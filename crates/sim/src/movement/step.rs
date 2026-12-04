@@ -189,6 +189,7 @@ impl Sim {
         // bits follow guy 0 here, not the unit's own step
         // (`docs/COLLISION.md` §16).
         self.coll_follow(i);
+        self.coll_follow_off_map(i, m.body.pos);
         // **Where a crew guy is told to be**, and it is written twice
         // over — the two arms of `Guy::move` reach it by different
         // functions and both end in the same rotation:
