@@ -149,6 +149,14 @@ fn words<const N: usize>(b: &[u8]) -> [u32; N] {
 impl Record {
     /// Opens a record and reads every set's header.
     pub fn open(path: &std::path::Path) -> std::io::Result<Record> {
+        // A test opens a record the fixture audit has counted, or the
+        // record reads as one no test asks for (item 5032).
+        #[cfg(test)]
+        assert!(
+            crate::testenv::asked(path),
+            "{} opened past `testenv::experiment`: the fixture audit cannot see this reader",
+            path.display()
+        );
         let mut file = Pieces::open(path)?;
         let size = file.len();
         let mut head = [0u8; 32];
