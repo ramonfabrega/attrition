@@ -29014,7 +29014,15 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Moved by item 5029 (`do_move`'s target is the action order's, not
+        // `combat.target`): the Spy `2/132` walks on at 6868; every line
+        // 7,028 of 7,028, whole; the game is whole.
+        moved: Some(Score {
+            states: 7028,
+            agreed: [7028; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run1999
     // row 111, as found 2026-12-03: the original ended the game itself on 4673, 463 states
@@ -29058,7 +29066,31 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
             ],
             over: Some(8704),
         },
-        moved: None,
+        // Item 5030: `World::tregion_alt` reads flat and unchecked, as
+        // `get_tregion@006b52e0` does, so who 2's group standing at x −4
+        // plans from the goal's region and keeps its goal on 2098 (run2009,
+        // `docs/RECGAME.md` §24.2). Every line but walls moves: units first
+        // 2098 → 4241, and ours' `game_over` on 8704 is gone.
+        moved: Some(Score {
+            states: 8832,
+            agreed: [
+                5642, 6035, 8832, 6017, 6017, 5882, 5645, 6040, 6105, 8743, 6358, 6015,
+            ],
+            first: &[
+                ("units", (4241, Some(2861259090), 1545691775)),
+                ("builds", (6035, Some(1559901141), 3542889433)),
+                ("ammo", (6017, Some(739119317), 2942373883)),
+                ("deaths", (6017, Some(3156059603), 3151668690)),
+                ("groups", (4473, Some(1936272324), 2791606223)),
+                ("guys", (4867, Some(3632492769), 3673583773)),
+                ("leaders", (6031, Some(3481219970), 1236218750)),
+                ("cities", (6105, Some(1818404124), 3915293806)),
+                ("items", (7322, Some(3729855852), 440277526)),
+                ("goods", (6358, Some(4158814285), 4205213776)),
+                ("world", (6015, Some(2246653227), 1093612569)),
+            ],
+            over: None,
+        }),
     }),
     // run2001
     // row 151, as found 2026-12-03: the original ended the game itself on 12752, 142 states
@@ -29077,9 +29109,9 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
 
 /// The twelfth battery's line: games whole of the eight, and games taken.
 /// Item 5019's merge: row 51 is whole under the base's rules, (5, 8) ->
-/// (6, 8).
+/// (6, 8). Item 5029: row 91 is whole, (6, 8) -> (7, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (6, 8);
+pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (7, 8);
 
 /// The twelfth battery (item 5019; DECISIONS 172 §2): the eleventh's
 /// seats, team, length and building human on rows 11, 31, …, 151.
