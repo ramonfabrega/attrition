@@ -1199,6 +1199,16 @@ impl Sim {
                             & crate::ai::ai_load::uflags::FLAG_TRANSPORT
                             != 0
                     });
+                    if std::env::var("RON_PROBE_5029").is_ok_and(|w| {
+                        w == format!("{}/{}", self.units[u].owner, self.units[u].index)
+                    }) {
+                        eprintln!(
+                            "PROBE5029 f{} dead arm d {d} combat.target {:?} action {:?}",
+                            self.frame,
+                            self.units[u].combat.target,
+                            self.units[u].orders[a]
+                        );
+                    }
                     if d <= 0x480 && !transport {
                         self.repath(u);
                         return Did::Nothing;
