@@ -1657,7 +1657,7 @@ impl Sim {
                 }
             }
         }
-        p5054!("hp", v);
+        p5054!(format!("hp held {:?} target {:?}", match attacker { Obj::Building(b) => self.buildings[b].target, _ => None }, target), v);
         if let Obj::Building(b) = attacker
             && self.buildings[b].target == Some(target)
         {
