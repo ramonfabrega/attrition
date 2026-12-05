@@ -6116,6 +6116,9 @@ fn a_building_heading_its_cell_is_met_before_the_ten_unit_stop() {
     // A unit worth something: `compare_target` starts from `cost × 4`, and
     // the stop needs a winner (`best`) as well as eleven units.
     sim.tables.unit_types[ty].combat.cost = 50;
+    // And one that reaches every candidate here, so none is skipped by the
+    // range gate before it is counted.
+    sim.tables.unit_types[ty].combat.max_range = 12;
     let c = UNITS_PER_CELL;
     let me = put(&mut sim, 0, ty, Pos::new(10 * c + c / 2, 10 * c + c / 2));
     // Ring 1's first cell, (9, 9), at its far corner: ten units, so the
