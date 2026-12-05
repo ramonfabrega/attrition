@@ -789,6 +789,29 @@ impl Sim {
         self.enqueue(u, order, pos);
     }
 
+    /// `ObjectData::get_inside@00651a80` for a unit: the climb up
+    /// `inside_up` while the container is a unit, ending on the first
+    /// container that is not one (a building) or that is on the map. `None`
+    /// when `v` is inside nothing. Ours holds a rider's boat in
+    /// [`crate::Unit::inside_unit`] directly, where theirs chains a squad's
+    /// figures through each other; the climb's top is the same object.
+    pub(crate) fn get_inside(&self, v: usize) -> Option<Obj> {
+        if let Some(b) = self.units[v].inside {
+            return Some(Obj::Building(b));
+        }
+        let mut h = self.units[v].inside_unit?;
+        for _ in 0..self.units.len() {
+            if let Some(b) = self.units[h].inside {
+                return Some(Obj::Building(b));
+            }
+            match self.units[h].inside_unit {
+                Some(next) => h = next,
+                None => return Some(Obj::Unit(h)),
+            }
+        }
+        Some(Obj::Unit(h))
+    }
+
     /// `Unit::do_cast@005ebfe0`'s **targeted half** (`spell_flags & 0xe`),
     /// one frame (`docs/GOLDEN.md` §27):
     ///
@@ -815,8 +838,7 @@ impl Sim {
     /// clock ([`crate::combat::umask2::BRIBE_MARK`], `5ec945`; item 4728,
     /// `docs/COMBAT.md` §90).
     ///
-    /// SEAM: the captain and inside re-reads of the target; Bribe's
-    /// territory refusal; `update_local_seen` when the
+    /// SEAM: Bribe's territory refusal; `update_local_seen` when the
     /// caster stands in the target owner's fog; (the cloak write is [`Sim::cast_blow`]) for a
     /// craft without `l`; a non-spy
     /// caster's animations; the messages and sounds.
@@ -857,6 +879,32 @@ impl Sim {
                 {
                     cast.target = target;
                 }
+            }
+        }
+        // **A target inside a container hands the cast to the container**
+        // (item 5068, `docs/RECGAME.md` §25.7): after the captain arm,
+        // `do_cast`'s targeted half asks the target's vslot `+0xbc`
+        // (`UnitData::is_on_map@0046ce30`, `inside_up < 0`; a building's
+        // slot is `0041e0e0`, a constant 1) and, off the map, takes
+        // `ObjectData::get_inside@00651a80`'s outermost container into the
+        // order's `+0x8`/`+0xc` with its `uid` at `+0x10` (`5ec1a0`..
+        // `5ec21b`); a negative answer kills. `is_valid_target` is then
+        // asked of the container. The craft was paid above, so a refusal's
+        // kill hands it back. Row 57's Spy `2/203` pays its Bribe on
+        // `1/192` on 10496 after the barge `1/180` took the figure, and the
+        // barge refuses (run2058's packet).
+        if let Some(Obj::Unit(v)) = target
+            && (self.units[v].inside.is_some() || self.units[v].inside_unit.is_some())
+        {
+            let Some(host) = self.get_inside(v) else {
+                self.kill_current_order(u);
+                return;
+            };
+            target = Some(host);
+            if let Some(front) = self.units[u].orders.front_mut()
+                && let Body::Cast(cast) = &mut front.body
+            {
+                cast.target = target;
             }
         }
         let Some(t) = target.filter(|&t| self.obj_alive(t)) else {
