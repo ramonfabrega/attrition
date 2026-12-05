@@ -3680,6 +3680,91 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 54's builders mend the camp when their site is done** (item
+    /// 5058, `docs/RECGAME.md` §26.3): on 13583 who 0's Citizens `0/25` and
+    /// `0/26` (TI 50, land, stance 1; slots 883 and 929) finish `0/2018`,
+    /// find nothing to build or gather, and `Unit::build_done@00603bf0`'s
+    /// `LAB_00603cf5` sends them to repair the camp `0/2001`: each holds a
+    /// `MOVE_TO` to (35496, 33528) and a `REPAIR` on it in run2045, where
+    /// ours held no order. Every units and guys range on 13583 is theirs'.
+    #[test]
+    fn row_54_s_builders_mend_the_camp_when_their_site_is_done_on_run2045() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let k = FOURTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 54)
+            .expect("row 54");
+        let (Some(rcx), _) = paths(&FOURTEENTH, k) else {
+            eprintln!("skipping: row 54's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2045/map-7"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2045's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 54's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        while built.sim.frame < 13583 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let camp = built.sim.building_by_o(0, 2001).expect("0/2001 on 13583");
+        for o in [25, 26] {
+            let c = built.sim.unit_by_o(0, o).expect("the Citizen on 13583");
+            let unit = &built.sim.units[c];
+            assert_eq!(unit.type_index, 50, "0/{o} a Citizen");
+            let orders: Vec<_> = unit
+                .orders
+                .iter()
+                .map(|x| match x.body {
+                    sim::orders::Body::Move(m) => (x.index(), Some(m.dest), None),
+                    sim::orders::Body::Repair(b) => (x.index(), None, Some(b)),
+                    _ => (x.index(), None, None),
+                })
+                .collect();
+            assert_eq!(
+                orders,
+                [
+                    (
+                        sim::ids::order::MOVE_TO,
+                        Some(sim::Pos::new(35496, 33528)),
+                        None
+                    ),
+                    (sim::ids::order::REPAIR, None, Some(camp)),
+                ],
+                "0/{o} walks to the camp and mends it"
+            );
+        }
+        let set = record.first_of(13582).expect("state 13583's set").clone();
+        let all = record.ranges(&set).expect("the set's ranges");
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        for (line, name) in [(0, "units"), (6, "guys")] {
+            let ours = lines[line].as_ref().expect("the line");
+            let theirs: Vec<_> = all.iter().filter(|r| r.line as usize == line).collect();
+            assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on 13583");
+            for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(a.bytes, b.bytes, "{name} range {k} on 13583");
+            }
+            assert_eq!(
+                ours.adler(),
+                crate::trace::ranges::adler(&all, line as u8),
+                "theirs' {name} sum on 13583"
+            );
+        }
+    }
+
     /// **Row 117's barge lands its Bowmen on its queued attack** (item
     /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
     /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →
