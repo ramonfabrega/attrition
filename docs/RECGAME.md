@@ -5327,6 +5327,59 @@ with walls the row has three whole lines. No other row moves. The row's first pa
   as the layout's own `stack` test is. A stack copy whose list equals its parent's would be re-read as the record.
 - The vslot `+0x18` read is the export's vtable name (`Unit::vftable@00b417d0`). The PE bytes were not read.
 
+## 24.2.4 Row 131 from 8719: a building heads its cell above the search's eleventh unit (item 5050)
+
+**The booking**: units and builds first on 8719, past run2022's ranges, 112 states before the original ends the game
+on 8831; the solve (`units,builds 8719`) fit no byte. The take, run2024 (`docs/RUNS.md`): every line's ranges on 8715
+to the original's close under `RNG_FROM=8715`. The story is `docs/journal/2026-12-04-item-5050.md`.
+
+**The value diff on 8719** (state 8719 is frame 8718's end). On 8718 the two sides agree on every record. Who 1's
+`1/236` (Assault Infantry, TI 104, land, army 9) heads an `ATTACK` on who 2's `2/247` (uid 496) over an `ATTACK_TO`;
+`2/247` is gone, and on frame 8718 the unit searches again. Twelve ranges part on 8719 and 8720, all on that search.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 8719 | units who 1 `o` 236 | `near_o` | 99 | 2067 |
+| 8719 | units who 1 `o` 236 | `order.target` (`ox`, `uid`) | 99, 240 | 2067, 593 |
+| 8719 | units who 2 `o` 99 (Assault Infantry, TI 104) | `targeted` | 1 | 0 |
+| 8719 | builds who 2 `o` 2067 (type 414, 10 hit points of 3,120 left) | `targeted` | 0 | 1 |
+
+**The direction**: both sides searched; the candidates differ. The search is `find_nearby_target(…, 4608)` with flags
+`0x20010`, centred on cell (21, 25). Ring 3 holds `2/99` (`attack_dist` 2462), which is who 2's first unit. Ring 4
+holds ten more, and the tenth of them, the eleventh unit counted, is the Anti-Tank Missile `2/17` (TI 141) on cell
+(22, 29). The building `2/2067` stands on that cell too, at the head of its chain: the dump's `up` −1, `down` 248,
+`down_who` 2. The chain on (22, 29) is `2/2067`, then `2/248`, then `2/17`.
+
+**The rule.** `Object::find_nearby_target@00648da0` walks each ring cell's `WData::down` and then each object's `down`.
+That walk meets a building in its place among the units, and the stop on more than ten units scored can end it
+inside a cell. Ours walked the cell's units (`Sim::cell_chain`) and appended the cell's buildings after them, which
+the code named as a stated seam. So the search stopped on `2/17` before `2/2067` was ever a candidate. Theirs scored
+the building first; it is nearer than `2/99` (`near_o` 2067) and it won. The search now walks `Sim::object_chain`,
+the whole chain item 4098 holds, which the dump already diffs word for word (`up`, `down`, `down_who`, `up_who`, on
+every unit and building). A unit on it passes `active` as before; a building passes the filter it passed before
+(`struck`, or a city a capture can take).
+
+**Tests** (sim): `a_building_heading_its_cell_is_met_before_the_ten_unit_stop`. `tools/mutate.py`, restoring the
+units' chain with the cell's buildings appended, printed `mutation: held — zsh exited 101` over
+`combat::fight::tests::`, with the killer the only failure of 177. On the build, `print_ranges … run2024/map-7 8715
+8831` reads **0 ranges**.
+
+**The score** (`SCORES_TWELFTH[6].moved`, `repin_held.py --row 131`): **row 131 is whole**, every line 8,832 of
+8,832. Units and builds first 8719 → none, agreeing 8,719 and 8,818 → 8,832; ammo 8732, deaths 8810, groups 8811,
+guys 8720, leaders 8736, cities 8736 and world 8764 → none. No other row of the twelfth moves. **The twelfth reads 8
+of 8** (`HELD_OUT_TWELFTH_LINE` (7, 8) → (8, 8)).
+
+**Where ours ends the game** (item 5035's question): the original closes on 8831, and ours holds no `game_over` in
+the window (`over` None). Every state the original dumped agrees; the frame where the original ends the game is not
+compared, and ours does not end it there.
+
+**What is not established.**
+- The four other walkers of the units' chain (`air.rs`, `combat/nuke.rs`, `combat/fight/delivery.rs`,
+  `orders/jobs.rs`) take units alone. Whether any of the original's walks behind them meets a building first, and
+  stops on it, was not read.
+- A building whose chain cell differs from its point's cell is not modelled. The old walk matched buildings by their
+  point's cell, and the chain threads them by the same point (`chain_slot`), so the two agree on every building here.
+
 ## 25. Parity held out, thirteenth: rows 17 to 157, declared as the twelfth (item 5031)
 
 **The rule** (DECISIONS 173 §8): rows 17, 37, …, 157 of the order `Start:` counts, residue 17, which no battery has
