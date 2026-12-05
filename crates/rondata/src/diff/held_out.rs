@@ -3877,7 +3877,7 @@ pub(crate) mod tests {
     }
 
     /// **Row 97's Tikal closed restarts the border pass** (item 5066,
-    /// `docs/ATTRITION.md`, "What restarts the pass"): who=2's Tikal
+    /// `docs/ATTRITION.md`, "What restarts the border pass"): who=2's Tikal
     /// `2/2030` (TI 0x214) dies on 5028, and `Build::close@00628980`'s
     /// wonder arm (`0x628f80`) calls `Region::fix_borders`. On 5029 theirs'
     /// pass zeroes `bordering` on cities 2, 4 and 8 (6 → 0), and who=1's

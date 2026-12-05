@@ -2974,7 +2974,7 @@ impl Sim {
         self.close_wonder(who, b);
         // `close:330`–`367`, the same arm: a border wonder on a cell with a
         // region fixes the borders (`0x628f80`; item 5066, `docs/ATTRITION.md`,
-        // "What restarts the pass": row 97's Tikal `2/2030` on 5028).
+        // "What restarts the border pass": row 97's Tikal `2/2030` on 5028).
         if holds_slot && self.is_border_wonder(self.buildings[b].ty) {
             let cell = self.buildings[b].pos.cell();
             if self.world.region_of(cell).is_some() {
