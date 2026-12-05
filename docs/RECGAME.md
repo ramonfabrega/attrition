@@ -5563,3 +5563,53 @@ score as pinned. **The thirteenth reads 6 of 8 whole** (`HELD_OUT_THIRTEENTH_LIN
 attack-ground, garrison) still reach no action here (`SimInsert`'s SEAM). `object_holding` resolves the pair by
 owner and number alone, as `action_attack@00712490` takes no uid; a copy whose slot was reused since its order was
 written is read at the call, not diffed.
+
+### 25.4 Row 97 from 3919: a Fighter strafing a city at its ceiling flies low (item 5044)
+
+**The booking**: ammo parts first on 3919 (run2015, sums alone; the Modern start), 309 states after round 6's
+research; the solve grew the ammo line 101 → 303 bytes against the state before, two records new ((1, 0), (2, 0)),
+no one-byte fit. **The take**: run2028, every line's ranges from 3915 to 4169 (`docs/RUNS.md`). `print_ranges …
+3915 3919`: 3916 to 3918 whole on every line; on 3919, 2 ranges.
+
+**The record and the direction: ours acted.** The two new records are rounds born on 3919 on both sides (`cur_time`
+1), every byte of their 99-byte bodies agreeing; only the `flags` byte parts, `0x12` in ours and `0x02` in theirs.
+Bit `0x10` is `Ammo::init@0067bbf0`'s miss: ours called both rounds misses. The shooters are who=1's Anti-Aircraft
+Batteries `1/79` and `1/93` (TI 282, `FLAKGUN`, land, `ANTI_AIR`; `FLY_LOW` 90 %, `FLY_HIGH` 50 %), the target
+who=2's Fighter `2/113` (TI 289, air). Theirs' trace draws at `Ammo::init+0x432`, the arm a **low** target takes,
+twice: 43388 and 7680, `r % 100` 88 and 80, both under 90, so both hit. Ours took the high arm, against 50, and both
+missed. The draw count agrees; the threshold is the term.
+
+**Why ours read the Fighter high.** On 3918 `2/113` holds a `STRAFE` (type 16) on who=1's city `1/2022` (type 414,
+uid 45, at (26208, 18528)), `damage` = `myhits` = 1200: a city at its ceiling, `health` 0. The plane stands at
+(24027, 18970), `vector_dist` 2,225 off, under `0x900`. `UnitData::is_flying_low@0060a140` reads the strafe's
+target off slot `0x100` and asks only that its index and owner are not negative and that its object slot holds
+`flags & 1` (`60a1a8`..`60a1d5`), then the slot's own x and y. This crate asked `Sim::active`, which wants a
+building's `health` above 0 (the target search's question), so the dying city was no strike, the air order's home
+(`2/2023`, returning) was far, and the plane read high.
+
+| state 3919 | ours (base) | theirs |
+|---|---|---|
+| ammo records 1, 2 `flags` | `0x12`, `0x12` | `0x02`, `0x02` |
+| the arm `Ammo::init` takes; the bar | high, `FLY_HIGH` 50 | low (`+0x432`), `FLY_LOW` 90 |
+| ammo line | 1123361525 | 805642965 |
+
+**The build**: the strike's target is filtered by `Sim::slot_live` (the slot's `flags & 1` alone, already written
+for `Ammo::init`'s own target test, item 4595) in place of `Sim::active` (`crates/sim/src/air.rs`,
+`is_flying_low`). Killers: `a_plane_strafing_a_city_at_its_ceiling_flies_low` (`crates/sim/src/air/flak_tests.rs`:
+low at `health` 0 and with no combat profile, not low once the slot closes; red on the base) and
+`row_97_s_fighter_strafing_a_city_at_its_ceiling_flies_low_on_run2015` (rondata: run2015's file to 3918, the
+Fighter strafing the city at `health` 0; on 3919 the ammo sum theirs'). `tools/mutate.py` with `active` restored:
+held (`zsh exited 101`), the rondata killer the only failure.
+
+**The value diff**: on 3919 the ammo line is theirs' (805642965), and `print_ranges … 3915 4169` on the build reads
+**0 ranges**. **Row 97 is not whole**: its first parting moves 3919 → 4183 (units), 264 states on
+(`SCORES_THIRTEENTH[4].moved`, `repin_held.py --row 97 --write`): units 3,926 → 4,183, builds 3,970 → 4,212, ammo
+3,919 → 4,236, groups 3,959 → 4,188, guys, leaders and world 4,187, cities 4,176 → 4,375, goods 4,208 → 5,031, deaths
+4,154 → 4,280, items 5,077 → 6,031; walls whole. Ours' early end moves 13947 → 22668 (parked 5031a stands, later).
+The other seven rows score as pinned. **The thirteenth still reads 6 of 8 whole** (`HELD_OUT_THIRTEENTH_LINE`
+unchanged). The next word is units on 4183, 14 states past this take's window.
+
+**What is not established.** The slot test reads the target's `flags & 1` as `slot_live` does: a unit's `alive()`,
+a building's `alive`; a unit target inside a building (slot open, off the map) reads as a strike here, as the
+listing says, and no capture has put a strafe on one. The air order's home test (`60a272`..) is unchanged
+(`buildings[b].alive`), read against the same bit and not diffed past this row.
