@@ -3894,8 +3894,18 @@ pub(crate) mod tests {
                 let b: Vec<i32> = built.sim.ai.ai.iter().flat_map(|a| a.city_ai.iter().map(|c| c.bordering)).collect();
                 eprintln!("PROBE5066 frame {} pass {} bordering {:?}", built.sim.frame, built.sim.territory.border_pass.is_some(), b);
             }
+            let before: Vec<_> = built.sim.buildings.iter().map(|b| (b.owner, b.index, b.ty, b.alive, b.active, b.activated, b.health, b.hits)).collect();
             stream.apply(built.sim.frame as i32, &mut built);
             built.sim.command().tick();
+            if built.sim.frame >= 5020 {
+                for (i, b) in built.sim.buildings.iter().enumerate() {
+                    let now = (b.owner, b.index, b.ty, b.alive, b.active, b.activated, b.health, b.hits);
+                    if before.get(i) != Some(&now) {
+                        let name = b.ty.map(|t| built.sim.tables.build_types[t].ident);
+                        eprintln!("PROBE5066 to {} building {i} {:?} -> {:?} {:?} pos {:?}", built.sim.frame, before.get(i), now, name, b.pos);
+                    }
+                }
+            }
         }
     }
 
