@@ -45714,5 +45714,6 @@ tools/explore/golden_capture.sh ~/ron-golden/run2052 --recording ~/ron-golden/re
 `held_out::tests::row_57_s_patriot_drops_its_ambush_on_the_first_cast_s_end_on_run2052`. On the build,
 `print_ranges … 9105 9358` reads 0 ranges on every line.
 guys range on 3444); run2044's by `held_out::tests::row_14_s_longbowman_posts_its_attack_on_its_own_cell_on_run2044`
-(item 5060, `docs/RECGAME.md` §26.2: both attacks' posts, every units and guys range on 7756); the other three, by
-no test yet.
+(item 5060, `docs/RECGAME.md` §26.2: both attacks' posts, every units and guys range on 7756); run2045's by
+`held_out::tests::row_54_s_builders_mend_the_camp_when_their_site_is_done_on_run2045` (item 5058, `docs/RECGAME.md`
+§26.3: both Citizens' orders, every units and guys range on 13583); the other two, by no test yet.

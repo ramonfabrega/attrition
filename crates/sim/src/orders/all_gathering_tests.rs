@@ -148,6 +148,55 @@ fn a_human_builder_with_nothing_to_build_repairs_and_keeps_its_mark() {
     assert!(!sim.units[u].was_builder, "the clear below the arm");
 }
 
+/// **A human builder that finishes a site and finds nothing to gather
+/// repairs** (item 5058, `Unit::build_done@00603bf0`'s `LAB_00603cf5`,
+/// `docs/ORDERS.md` §5.5): past the gather search, `stance ∈ {1, 2} and
+/// find_repair_spot()` comes before the finished site's tail. The
+/// fourteenth's row 54: on 13583 who 0's Citizens `0/25` and `0/26`
+/// (stance 1) finish `0/2018` and take `MOVE_TO` and `REPAIR` on the camp
+/// `0/2001` in run2045, none in ours. Made to fail by taking the arm out:
+/// the builder ends with no order.
+#[test]
+fn a_human_builder_done_with_nothing_to_gather_repairs() {
+    let mut world = World::new(60, 60);
+    world.fill_region(
+        crate::world::Terrain::Land,
+        crate::world::Cell::new(0, 0),
+        crate::world::Cell::new(59, 59),
+    );
+    let mut sim = Sim::new(crate::core::tuning::Tuning::RON, world, 2);
+    let citizen = sim.add_unit_type(crate::UnitType {
+        hits: 10,
+        worker: Worker::Citizen,
+        ..crate::UnitType::default()
+    });
+    let hurt = sim.add_building(1, Pos::new(0x1000, 0x1000), 1);
+    sim.buildings[hurt].active = true;
+    sim.buildings[hurt].damage = 5;
+    let mut u = crate::Unit::new(1, 0, Pos::new(0x1400, 0x1000), 10);
+    u.ty = Some(citizen);
+    u.on_map = true;
+    let u = sim.add_unit(u);
+    sim.cities.nation[1].human = true;
+    for stance in [0u8, 3] {
+        sim.units[u].stance = stance;
+        sim.build_done(u, None);
+        assert!(
+            sim.units[u].orders.is_empty(),
+            "stance {stance} does not repair"
+        );
+    }
+    sim.units[u].stance = 1;
+    sim.build_done(u, None);
+    assert!(
+        sim.units[u]
+            .orders
+            .iter()
+            .any(|o| matches!(o.body, Body::Repair(b) if b == hurt)),
+        "a repair order on the damaged building"
+    );
+}
+
 /// **`Build::all_gathering` prunes the chain before it walks it**
 /// (`62f573`: `check_gatherers` first; item 1248, `docs/GOLDEN.md`
 /// §52). A dead member still on the chain, its walk still at the front
