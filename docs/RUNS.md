@@ -45716,4 +45716,7 @@ tools/explore/golden_capture.sh ~/ron-golden/run2052 --recording ~/ron-golden/re
 guys range on 3444); run2044's by `held_out::tests::row_14_s_longbowman_posts_its_attack_on_its_own_cell_on_run2044`
 (item 5060, `docs/RECGAME.md` §26.2: both attacks' posts, every units and guys range on 7756); run2045's by
 `held_out::tests::row_54_s_builders_mend_the_camp_when_their_site_is_done_on_run2045` (item 5058, `docs/RECGAME.md`
-§26.3: both Citizens' orders, every units and guys range on 13583); the other two, by no test yet.
+§26.3: both Citizens' orders, every units and guys range on 13583); run2043's by
+`held_out::tests::row_94_s_round_chases_the_bomber_into_its_base_on_run2043` (item 5059, `docs/RECGAME.md` §26.4:
+the guided round's re-plan on 4500, every ammo range on 4500, and every units, ammo and guys range on 4501); the
+other one, by no test yet.
