@@ -3830,13 +3830,21 @@ const HOOKS: [(u32, u32); 5] = [
 /// `None` when the bytes are not a trace. Reads only the record kind and
 /// the `HIT` address, so a 93 MB trace costs one pass and no allocation
 /// beyond the set.
-pub fn entered(bytes: &[u8]) -> Option<std::collections::BTreeSet<u32>> {
+///
+/// **It takes the log through [`crate::trace::Log`] and writes a
+/// `functions` row** (item 5051): a reader of the bytes alone listed no
+/// row, so the blind list's traces read as unread and went cold under it,
+/// and a sums file handed out in their place (it holds no `HIT`) turned
+/// eight cited functions blind. A sums file now panics here, naming the thaw.
+pub fn entered(log: &crate::trace::Log) -> Option<std::collections::BTreeSet<u32>> {
+    let bytes: &[u8] = log;
     let word = |off: usize| {
         u32::from_le_bytes([bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]])
     };
     if bytes.len() < 32 || word(0) != 0x544E_4F52 {
         return None;
     }
+    log.took("functions");
     let base = word(8);
     let mut out = std::collections::BTreeSet::new();
     let mut kinds = [false; 16];
@@ -4005,8 +4013,9 @@ mod tests {
                 eprintln!("skipping: no {name} (set RON_GAMELOG_DIR)");
                 return;
             };
-            let bytes = std::fs::read(&path).expect("a kept trace is readable");
-            entered_any.extend(entered(&bytes).unwrap_or_else(|| panic!("{name} is not a trace")));
+            let log = crate::trace::Log::read(std::path::Path::new(&path))
+                .expect("a kept trace is readable");
+            entered_any.extend(entered(&log).unwrap_or_else(|| panic!("{name} is not a trace")));
         }
 
         let cites = citations();
@@ -4345,12 +4354,17 @@ mod tests {
         let mut bytes = rec([0x544E_4F52, 2, 0x0100_0000, 0, 0, 48_233, 0, 0]);
         bytes.extend(rec([0, 0x0120_0000, 0, 0, 0, 0, 0, u32::MAX]));
         bytes.extend(rec([2, 0, 0, 0, 0, 0, 0, 0]));
-        let got = entered(&bytes).expect("a trace");
+        let got = entered(&crate::trace::Log::authored(bytes)).expect("a trace");
         assert_eq!(
             got.into_iter().collect::<Vec<_>>(),
             vec![0x0059_1ef0, 0x0060_0000]
         );
-        assert!(entered(b"not a trace, not at all, no..........").is_none());
+        assert!(
+            entered(&crate::trace::Log::authored(
+                b"not a trace, not at all, no..........".to_vec()
+            ))
+            .is_none()
+        );
     }
 
     /// Item 3903 (`docs/AI.md` §389): route 1 to the `kill_group_order` pair
