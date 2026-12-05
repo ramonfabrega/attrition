@@ -3342,35 +3342,6 @@ pub(crate) mod tests {
         assert_eq!(builds, 864_681_705, "theirs' builds sum on 22918");
     }
 
-    /// PROBE 5042 (reverted whole): row 117's walk to 11041 under the
-    /// harness's `RON_DEBUG_UNIT` and `RON_DEBUG_ARMIES` probes.
-    #[test]
-    fn probe_5042_row_117() {
-        if std::env::var("RON_PROBE_5042").is_err() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let k = THIRTEENTH.table.iter().position(|r| r.row == 117).expect("row 117");
-        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 117's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        let end: i64 = std::env::var("RON_PROBE_END").ok().and_then(|v| v.parse().ok()).unwrap_or(11042);
-        while built.sim.frame < end {
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
-            crate::diff::harness::debug_armies(&built, built.sim.frame);
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-        crate::diff::harness::debug_watch(&built, built.sim.frame);
-        crate::diff::harness::debug_armies(&built, built.sim.frame);
-    }
-
     /// A human's `Debug` as the Rust its table is written in (item 4998):
     /// `sim::Pos`, and the slices as `&[…]`.
     fn as_rust(debug: &str) -> String {
