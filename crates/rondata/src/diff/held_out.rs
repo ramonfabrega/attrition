@@ -4232,6 +4232,49 @@ pub(crate) mod tests {
     /// ours kept the dead site's damage at its hits, took `do_repair`'s
     /// bare kill and held none: `orders.count` ours 0, theirs 2.
     #[test]
+    fn probe_5074() {
+        if std::env::var("RON_PROBE_5074").is_err() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH.table.iter().position(|r| r.row == 97).expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 8569 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+            let sim = &built.sim;
+            if sim.frame >= 8566 {
+                for (bi, b) in sim.buildings.iter().enumerate() {
+                    if b.owner == 1 && b.index == 2045 {
+                        let t = 0;
+                        eprintln!(
+                            "f{} b{bi} 1/2045 ty {:?} {:?} z {} pos {:?} tile_z {} object_z {} data_z {:?} garrison {} target {:?}",
+                            sim.frame, b.ty, t, b.z, b.pos,
+                            sim.world.tile_z(b.pos.tile()), sim.world.object_z(b.pos.tile()),
+                            sim.world.data_z(b.pos.x, b.pos.y), b.garrison_attack, b.target
+                        );
+                    }
+                }
+                for p in &sim.combat.projectiles {
+                    eprintln!(
+                        "f{} proj shooter {:?} launch {:?} sz {} ez {} landing {:?} t {}/{} data_z(launch) {:?}",
+                        sim.frame, p.shooter, p.launch, p.sz, p.ez, p.landing, p.cur_time, p.total_time,
+                        sim.world.data_z(p.launch.x, p.launch.y)
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn row_97_s_repairer_of_a_closed_tikal_finds_the_next_repair_on_run2055() {
         use sim::orders::Body;
         let Some(inst) = crate::testenv::install() else {
