@@ -3850,7 +3850,7 @@ pub(crate) mod tests {
                         let name = loaded.unit_names.get(u.type_index as usize).cloned().unwrap_or_default();
                         eprintln!(
                             "P5069 f{f} U2/{} slot {ui} TI {} {name} pos ({}, {}) orders {:?} gd {:?} on_map {} inside {:?} inside_unit {:?} links {:?}",
-                            u.index, u.type_index, u.pos.x, u.pos.y, u.orders, u.gather_down, u.on_map, u.inside, u.inside_unit, built.sim.garrison_links(ui)
+                            u.index, u.type_index, u.pos.x, u.pos.y, u.orders, u.gather_down, u.on_map, u.inside, u.inside_unit, "-"
                         );
                         for (bi, b) in built.sim.buildings.iter().enumerate().filter(|(_, b)| b.owner == 2 && b.index == 34) {
                             eprintln!("P5069 f{f} B2/34 slot {bi} orig {:?} {} alive {}", b.orig_ty, b.orig_ty.and_then(|t| loaded.build_names.get(t)).cloned().unwrap_or_default(), b.alive);
