@@ -3416,6 +3416,60 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 97's Fighter strafing a city at its ceiling flies low**
+    /// (item 5044, `docs/RECGAME.md` §25.4): on run2015's 3918 who=2's
+    /// Fighter `2/113` (TI 289, air) holds a `STRAFE` on who=1's city
+    /// `1/2022` (uid 45; `damage` = `myhits` = 1200, `health` 0), 2,225
+    /// away. On 3919 who=1's two Anti-Aircraft Batteries `1/79` and `1/93`
+    /// (TI 282, land) fire at it, and `Ammo::init`'s air arm rolls against
+    /// `FLY_LOW` 90 (88 and 80): both rounds hit, so neither carries the
+    /// miss flag `0x10`, and the ammo sum is theirs'. As found ours read the
+    /// strike gone (`active` asks a building for health) and both rounds
+    /// missed against `FLY_HIGH` 50: flags `0x12`, ammo 1123361525.
+    #[test]
+    fn row_97_s_fighter_strafing_a_city_at_its_ceiling_flies_low_on_run2015() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 97)
+            .expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 97's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 3918 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let fighter = built.sim.unit_by_o(2, 113).expect("2/113 on 3918");
+        let city = built.sim.building_by_o(1, 2022).expect("1/2022 on 3918");
+        assert_eq!(
+            built.sim.buildings[city].health, 0,
+            "the city at its ceiling"
+        );
+        let strike = built.sim.units[fighter].orders.front().map(|o| o.body);
+        assert!(
+            matches!(strike, Some(sim::orders::Body::Strafe(sf))
+                if sf.target == Some(sim::combat::Obj::Building(city))),
+            "2/113 strafes 1/2022: {strike:?}"
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let ammo = lines[3].as_ref().expect("the ammo line").adler();
+        assert_eq!(ammo, 805_642_965, "theirs' ammo sum on 3919");
+    }
+
     /// A human's `Debug` as the Rust its table is written in (item 4998):
     /// `sim::Pos`, and the slices as `&[…]`.
     fn as_rust(debug: &str) -> String {
