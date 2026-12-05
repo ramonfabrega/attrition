@@ -45690,3 +45690,27 @@ run2042).
 guys range on 3444); run2044's by `held_out::tests::row_14_s_longbowman_posts_its_attack_on_its_own_cell_on_run2044`
 (item 5060, `docs/RECGAME.md` §26.2: both attacks' posts, every units and guys range on 7756); the other three, by
 no test yet.
+
+## run2055 — parity held out, thirteenth battery, row 97's file from 5025 to 5279 with every line's ranges (2026-12-05, item 5066, `att-5066`)
+
+**What the disk could not answer**: run2050's ranges end on 4769, and row 97's cities and leaders parted first on
+5029 after item 5063. The take: `zsh tools/pass_takes.sh <job dir>` on one row (`run2055`,
+`item5031-row097-24000.rcx`, end 5279, word 5029), so the launch line is the pass's: `viadriver.sh golden_capture.sh
+~/ron-golden/run2055 --recording … --end-frame 5279 --allow-early-end --cover cover=1 --log-window 0 31 --detail
+end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=5025
+--timeout 3600 --stall-seconds 120`, `RON_LANE_WAIT=3600`, waited on with `waitrun.sh` in the background. 12:57:05 to
+13:04:46 (−05:00), exit 0, receipt `last_frame` 5279; the console idle 2,740 s before the launch
+(`tools/gamelog/away.sh`); disk 219 GB free before, 222 after. Map 14, seed 12345. No wait on another lane.
+
+- `rontrace.ranges` 303,548,332 bytes, SHA-256 `f1cf6801db123aa06fb0f001330c4008696357d3a9607e3b65bc82fbbb4b6085`;
+  `rontrace.log` 235,178,272 bytes and its sums file 9,311,008. Filed with `filerun.py run2055
+  heldout13-row097-ranges-5279` (linked).
+- **Printed** (`print_ranges … run2055/map-14 5025 5029`): on 5029 cities' `bordering` on records 2, 4 and 8 ours 6,
+  the original's 0; leaders' `reg_terr[1]` (who=0 216 | 0, who=1 1288 | 186, who=2 882 | 0) and `reg_known_rares[1]`
+  (who=1 6 | 0, who=2 2 | 0). 5026 to 5028 agree on every line.
+- **On the build** (item 5066, the Tikal's border fix): cities and leaders agree on 5029 to 5033 (cities to 5047,
+  leaders to 5034), world to 5035; units part first on 5034 (who=2's slot 388, type 50 as printed: `orders.count`
+  ours 0, the original's 2).
+
+**What it holds**: item 5066's leaf. `held_out::tests::row_97_s_tikal_closed_restarts_the_border_pass_on_run2055` pins
+both sums on 5029, which `print_ranges` read byte for byte equal; no test reads the take itself.

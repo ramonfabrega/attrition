@@ -31438,11 +31438,15 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // crater on 4519 (`TerrainOut::terraform_for_nuke@00869ca0`: fifteen
         // tiles in `nuke_hits`, their corners 30.0 lower): world first 4519 →
         // 5034, units 4530 → 5034, the row's first parting 4519 → 5029
-        // (cities and leaders, unmoved), ours' end none → 18243.
+        // (cities and leaders, unmoved), ours' end none → 18243. Item 5066
+        // (run2055): who=2's Tikal `2/2030` closed on 5028 restarts the
+        // border pass (`Build::close@00628980`'s wonder arm): cities first
+        // 5029 → 5048, leaders 5029 → 5035, world 5034 → 5036, the row's
+        // first parting 5029 → 5034 (units), ours' end 18243 unmoved.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                5034, 5035, 24001, 5647, 5359, 5048, 5035, 5029, 5078, 17722, 6813, 5034,
+                5034, 5035, 24001, 5647, 5359, 5048, 5035, 5041, 5084, 17722, 6813, 5036,
             ],
             first: &[
                 ("units", (5034, Some(4217713050), 2616085371)),
@@ -31451,11 +31455,11 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
                 ("deaths", (5048, Some(1830135019), 3798119117)),
                 ("groups", (5048, Some(1313065309), 490456960)),
                 ("guys", (5035, Some(2858894173), 931022094)),
-                ("leaders", (5029, Some(3398237296), 2418015176)),
-                ("cities", (5029, Some(22173112), 3863172518)),
+                ("leaders", (5035, Some(873920703), 2680354999)),
+                ("cities", (5048, Some(4146288064), 1890735616)),
                 ("items", (6264, Some(850402752), 833101244)),
                 ("goods", (6373, Some(985240922), 967939414)),
-                ("world", (5034, Some(3839218655), 1602016222)),
+                ("world", (5036, Some(2850934911), 1836765125)),
             ],
             over: Some(18243),
         }),
