@@ -3458,6 +3458,12 @@ pub(crate) mod tests {
         while built.sim.frame < 7546 {
             stream.apply(built.sim.frame as i32, &mut built);
             built.sim.command().tick();
+            for (i, p) in built.sim.combat.projectiles.iter().enumerate() {
+                let c = built.sim.unit_by_o(2, 32);
+                if c.is_some_and(|c| p.shooter == sim::combat::Obj::Unit(c)) && p.cur_time <= 1 {
+                    eprintln!("PROBE5056 state {} ammo[{i}] launch ({}, {}) sz {} land ({}, {}) ez {} total {} angle {}", built.sim.frame, p.launch.x, p.launch.y, p.sz, p.landing.x, p.landing.y, p.ez, p.total_time, p.angle.0);
+                }
+            }
         }
         for (i, u) in built.sim.units.iter().enumerate() {
             if u.owner == 2 && (u.index == 32) {
