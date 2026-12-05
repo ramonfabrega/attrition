@@ -3060,10 +3060,12 @@ impl Sim {
                 Some(Body::AirAttackGround(_)) => LowFront::AirAttackGround,
                 Some(_) => LowFront::Other,
             },
+            // The slot's `flags & 1` alone (`60a1a8`..`60a1d5`): a city
+            // at its ceiling, `health` 0, is still a strike (item 5044).
             |_| match front() {
                 Some(Body::Strafe(sf)) => sf
                     .target
-                    .filter(|&t| self.active(t))
+                    .filter(|&t| self.slot_live(t))
                     .map(|t| self.pos_of(t)),
                 _ => None,
             },

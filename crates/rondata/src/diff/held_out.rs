@@ -3432,6 +3432,56 @@ pub(crate) mod tests {
         assert_eq!(builds, 864_681_705, "theirs' builds sum on 22918");
     }
 
+    /// **Row 57's Armed Caravan bears its turret from its turret** (item
+    /// 5043, `docs/RECGAME.md` §25.3): on run2013's tick 7361 who=2's
+    /// trading Armed Caravan `2/32` (TI 60, piece 2122) re-aims its
+    /// turret on `1/84`, through the piece's node 4 (run2031's packet),
+    /// and its `des_turret_angles[0]` on 7362 is run2029's −1,621,759,744;
+    /// the units and guys sums are theirs'. As found ours bore from the
+    /// hull's square, −1,622,611,712, and read 3478634836 and 1776649089.
+    #[test]
+    fn row_57_s_armed_caravan_aims_from_its_turret_on_run2013() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 57)
+            .expect("row 57");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 57's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 57's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 7362 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let caravan = built.sim.unit_by_o(2, 32).expect("2/32 on 7362");
+        let unit = &built.sim.units[caravan];
+        assert_eq!(unit.type_index, 60, "an Armed Caravan");
+        assert_eq!(unit.guys[0].gpiece, 2122, "its age-1 piece");
+        assert_eq!(
+            unit.guys[0].turret.des[0], -1_621_759_744,
+            "run2029's des_turret_angles[0] on 7362"
+        );
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let units = lines[0].as_ref().expect("the units line").adler();
+        let guys = lines[6].as_ref().expect("the guys line").adler();
+        assert_eq!(
+            (units, guys),
+            (1_761_460_577, 1_479_312_270),
+            "theirs' units and guys sums on 7362"
+        );
+    }
+
     /// **Row 117's barge lands its Bowmen on its queued attack** (item
     /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
     /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →
@@ -3504,6 +3554,60 @@ pub(crate) mod tests {
             (21_427_313, 989_160_497),
             "theirs' units and groups sums on 11041"
         );
+    }
+
+    /// **Row 97's Fighter strafing a city at its ceiling flies low**
+    /// (item 5044, `docs/RECGAME.md` §25.4): on run2015's 3918 who=2's
+    /// Fighter `2/113` (TI 289, air) holds a `STRAFE` on who=1's city
+    /// `1/2022` (uid 45; `damage` = `myhits` = 1200, `health` 0), 2,225
+    /// away. On 3919 who=1's two Anti-Aircraft Batteries `1/79` and `1/93`
+    /// (TI 282, land) fire at it, and `Ammo::init`'s air arm rolls against
+    /// `FLY_LOW` 90 (88 and 80): both rounds hit, so neither carries the
+    /// miss flag `0x10`, and the ammo sum is theirs'. As found ours read the
+    /// strike gone (`active` asks a building for health) and both rounds
+    /// missed against `FLY_HIGH` 50: flags `0x12`, ammo 1123361525.
+    #[test]
+    fn row_97_s_fighter_strafing_a_city_at_its_ceiling_flies_low_on_run2015() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 97)
+            .expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 97's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 3918 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let fighter = built.sim.unit_by_o(2, 113).expect("2/113 on 3918");
+        let city = built.sim.building_by_o(1, 2022).expect("1/2022 on 3918");
+        assert_eq!(
+            built.sim.buildings[city].health, 0,
+            "the city at its ceiling"
+        );
+        let strike = built.sim.units[fighter].orders.front().map(|o| o.body);
+        assert!(
+            matches!(strike, Some(sim::orders::Body::Strafe(sf))
+                if sf.target == Some(sim::combat::Obj::Building(city))),
+            "2/113 strafes 1/2022: {strike:?}"
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let ammo = lines[3].as_ref().expect("the ammo line").adler();
+        assert_eq!(ammo, 805_642_965, "theirs' ammo sum on 3919");
     }
 
     /// A human's `Debug` as the Rust its table is written in (item 4998):
@@ -30852,7 +30956,28 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5043 (RECGAME §25.3): piece 2122's turret node off run2031's packet, so the Armed
+        // Caravan `2/32` bears on `1/84` from its turret on 7362: units and guys 7362 -> 7546
+        // (agreeing 7,469 -> 7,546); ammo 7536 now parts first.
+        moved: Some(Score {
+            states: 24001,
+            agreed: [
+                7546, 7564, 24001, 15600, 14290, 7546, 7546, 7551, 7619, 24001, 19250, 7548,
+            ],
+            first: &[
+                ("units", (7546, Some(2079743560), 1712259879)),
+                ("builds", (7561, Some(1369506203), 855245200)),
+                ("ammo", (7536, Some(701067987), 1478128547)),
+                ("deaths", (7546, Some(3429285668), 3698576730)),
+                ("groups", (7546, Some(2120572712), 2738446270)),
+                ("guys", (7546, Some(3498461144), 2654353611)),
+                ("leaders", (7546, Some(351238266), 3903682700)),
+                ("cities", (7619, Some(1125092076), 1476627059)),
+                ("goods", (7907, Some(4012438259), 3879793391)),
+                ("world", (7546, Some(2133790590), 4134014772)),
+            ],
+            over: None,
+        }),
     }),
     // run2014
     // row 77, as found 2026-12-04: 12 lines whole; 4,214 of 4,214 states; the original ended
@@ -30894,7 +31019,32 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
             ],
             over: Some(13947),
         },
-        moved: None,
+        // Item 5044 (run2028): `is_flying_low@0060a140` takes the
+        // `STRAFE` target by the slot's `flags & 1` alone, so the Fighter
+        // `2/113` (TI 289) strafing the city `1/2022` at its ceiling flies
+        // low and who=1's Anti-Aircraft Batteries `1/79`, `1/93` (TI 282)
+        // hit it on 3919: ammo first 3919 → 4236, the row's first parting
+        // 3919 → 4183 (units), ours' end 13947 → 22668.
+        moved: Some(Score {
+            states: 24001,
+            agreed: [
+                4183, 4212, 24001, 5028, 4377, 4188, 4187, 4328, 4375, 10147, 5031, 4187,
+            ],
+            first: &[
+                ("units", (4183, Some(2939058922), 1939109953)),
+                ("builds", (4212, Some(2334400780), 15999244)),
+                ("ammo", (4236, Some(1502875409), 4160229047)),
+                ("deaths", (4280, Some(1880022419), 2041699732)),
+                ("groups", (4188, Some(3266083572), 132348834)),
+                ("guys", (4187, Some(2627984096), 387965114)),
+                ("leaders", (4187, Some(2349409026), 1694507770)),
+                ("cities", (4375, Some(1340490978), 1626227950)),
+                ("items", (6031, Some(838868416), 833101244)),
+                ("goods", (5031, Some(1022727508), 944870738)),
+                ("world", (4187, Some(636314769), 3773785419)),
+            ],
+            over: Some(22668),
+        }),
     }),
     // run2016
     // row 117, as found 2026-12-04: 3 lines whole (walls, deaths, items); units, groups and

@@ -4649,6 +4649,50 @@ after the copy is `init_unit`'s packed piece's on both sides (guy 2's `track_dx`
 packed piece whose track differs from the plain one's has no diff yet. Neither does a bribed squad whose
 `guy_mark` is not 1.
 
+## 20.5.3 From 13127: who 2's city takes another target (item 5052, the first act)
+
+**The take.** Run2027 (`docs/RUNS.md`) holds every line's ranges from 13123 to 13377. `print_ranges … 13124
+13128` names one event: 13124 to 13126 agree whole. On 13127, who 2's city centre `2/2042` (build type 0, `max_range`
+15, `min_range` 0, at (23904, 25440)) fires its new round at another unit. The solve's one-byte builds fit was the
+parted field.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 13127 | builds 2042 (`2/2042`) | `attack_ox` | 83 | 116 |
+| 13127 | units 83 (`1/83`) | `targeted` | 3 | 2 |
+| 13127 | units 116 (`1/116`) | `targeted` | 0 | 1 |
+| 13127 | ammo 3 | `ox`, `land_x`, `land_y`, `total_time` | 83, 24123, 26567, 7 | 116, 24262, 23257, 9 |
+
+`1/83` is who 1's Fusiliers (`TY` 86, `TI` 136, land; `RON_DEBUG_UNIT`), standing with no orders at (24120, 26568),
+hp 135/200. `1/116` is who 1's Musketeers (`TY` 49, `TI` 99, land) at (24264, 23256), hp 111/142, under an `Attack`
+of `2/165`. Units part only on `targeted`, which is `find_nearby_target`'s bump on its winner (`00649ba6`). Its
+Δa of 0 is the bump moving from one record to another. **The direction**: both sides search, and they pick
+different winners.
+
+**Ours' search on 13126** (a probe, `ce9552784` to `bcc9511d3`, reverted whole by `911bcf9ef`). `2042`'s target is
+already 83 (picked on 13110 on both sides, since builds agree to 13126), and ours shoots 2 arrows (`base` 0,
+`most_shots` 2, the garrison's attack 70). Every candidate passes `is_in_range`:
+
+| candidate | raw `attack_dist` | dist + `(targeted + 8) × 0x30` | `compare_target` | score |
+|---|---|---|---|---|
+| `1/83` | 360 | 840 | 101,556 (the current-target /2 in) | **20,311** |
+| `1/116` | 1,464 | 1,848 | 121,351 | 12,135 |
+| `1/125` | 1,992 | 2,376 | 117,226 | 9,017 |
+
+So theirs' 116 needs 83's score under 12,135, or 83 refused. 116 is ours' second best. **What was ruled out by the
+reading** (`find_nearby_target@00648da0`, `check_target@00649e00`, `valid_target@00648ba0`,
+`valid_target_const@006472c0`, `is_in_range@006486b0`, `Build::find_target@00622c80`): the halving pair
+`local_68/local_6c` (`:392`) is set only for a unit searcher, so it is −1 here. `local_50` is unit-only too.
+`check_target`'s tail returns 1 for a unit candidate unless `poor_target` refuses, and ours asks the same. The seen
+test (vslot `0x48`) is carried (`target_is_seen`). The min-range arm is dead at `min_range` 0. The search's
+`max_dist` is ours' `radius`.
+
+**What is not established.** Which of theirs' terms puts 83 under 116. Run2030 is the packet at logger frame 13126
+that answers it, through `step4.py` on `Build::find_target@00622c80` with 5024's hooks (`64955d`, `649710`,
+`64974e`). Ours' 83 values 101,556 on both 13110 (not the target, not moving) and 13126 (the target, /2), so a
+term besides the /2 changed between the two. Read `compare_target`'s damage term (`dmg`, which reads the bearing)
+first.
+
 ## 21. The launch table whole: every release key of the install (item 5007)
 
 **No game.** The bays' lister (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`) read 699
@@ -4671,8 +4715,9 @@ with 160 float-landing cells, five take `NODES` rows off their `(4, 0, 0)`, and 
 refuses them everywhere. Eleven of them (329, 681, 1385's eight, 1547) resolve through a `SAME_AS` source whose every
 measured key agrees cell for cell: the walk is the source's by the art alone, not swept. The other 30 (148's two,
 1576's, 1737's and 4234's eight each, 340, 489, 492, 2122) have no row, and the lister pins exactly those (parked
-5007b). Six measured pieces have no `(4, 0, 0)` on any packet (339, 340, 492, 1576, 2122, 4234), so their turrets
-bear from the hull's square; `every_pivot_release_has_its_first_turret_s_node` names them (parked 5007a).
+5007b). Six measured pieces have no `(4, 0, 0)` on any packet (339, 340, 492, 1576, ~~2122~~, 4234), so their turrets
+bear from the hull's square; `every_pivot_release_has_its_first_turret_s_node` names them (parked 5007a). ~~2122~~:
+five since item 5043 read its row off run2031's packet (§25.3).
 
 **The held rows, parked 4663a** (`launch::tests::every_held_bay_arm_key_agrees_at_every_heading`): every key the
 lister finds held on the bay arm, 2,079, swept the same way. **2,078 agree at 361 of 361.** The one off is the
@@ -5444,7 +5489,7 @@ are pinned and minted (170 §4). A round `r`'s research is on `600 r + 10`.
 | 137 | run2017 | 0 | 24000 | 2 (walls, items) | units, builds, guys, leaders and world 22918, 108 states after round 38's research; ammo 22977, groups and cities 23033, deaths 23262, goods 23549 |
 | 157 | run2018 | 0 | 24000 | 12 | **whole, 24,001 of 24,001** |
 
-**Four of eight whole** as found (`HELD_OUT_THIRTEENTH_LINE` (4, 8); five since item 5041 made row 137 whole, §25.1, six since item 5042 made row 117 whole, §25.2): rows 17, 37, 77 and 157. **Two of the eight end
+**Four of eight whole** as found (`HELD_OUT_THIRTEENTH_LINE` (4, 8); five since item 5041 made row 137 whole, §25.1, six since item 5042 made row 117 whole, §25.2; row 57 parts first on 7536 since item 5043, §25.3): rows 17, 37, 77 and 157. **Two of the eight end
 before 24,000, by the original's own close**, against seven of the twelfth's: rows 37 and 77, both held to one age
 at `DIFFICULTY` 4 and 5, both whole to the close. The weighing held for the four every-age rows, which all play the
 length, and two of the four held rows play it too (57 and 97). Six rows play 24,000 against the twelfth's one, so the
@@ -5559,10 +5604,61 @@ twelve lines (`SCORES_THIRTEENTH[5].moved`, `repin_held.py --row 117 --write`): 
 11,042, builds 11,115, leaders 11,139, cities 11,151, goods 11,297 and ammo 22,810 → 24,001. The other seven rows
 score as pinned. **The thirteenth reads 6 of 8 whole** (`HELD_OUT_THIRTEENTH_LINE` (5, 8) → (6, 8)).
 
+## 25.3 Row 57 from 7362: an Armed Caravan bears its turret from its turret (item 5043)
+
+**The booking**: units and guys part first on 7362 (run2013, sums alone), 152 states after round 12's research;
+the solve fit four one-byte changes of +13, two `path[k]` bytes and two `guy` bytes, and two units records gone
+against the state before. **The take**: run2029, every line's ranges from 7358 to 7612 (`docs/RUNS.md`).
+`print_ranges … 7358 7362`: 7359 to 7361 whole on every line; on 7362, **2 ranges**, one field: the solve's
+`guy[42]` fit (record 32), the `path[k]` fits and the gone records were coincidences of the sum.
+
+| state 7362, who=2's `2/32` guy 0 | ours (base) | theirs |
+|---|---|---|
+| `des_turret_angles[0]` | −1,622,611,712 | −1,621,759,744 (`+13 << 16`) |
+| units line; guys line | 3478634836; 1776649089 | 1761460577; 1479312270 |
+
+**The unit, named**: `2/32` is who=2's Armed Caravan (TI 60, TY 10, land), trading (`MoveTo`, then `Trade` home 0
+to 12), guy 0 on piece 2122 (`ARMEDCARAVAN-DEFAULT-AGE1`). Its `combat.target` is none; the guy's own aim holds
+`1/84`. A probe (four commits from `6607ddde7`, reverted whole) printed ours' `set_all_pivots` on tick 7361: from
+(30684, 36854) to (29444, 36352), facing 812,652,288, piece 2122 at `offset_at`'s seam, so the vector (0, 0). **The
+direction: ours bore from the wrong point**: `facing` and the figure's angle agree on both sides, so the bearing is
+what parts, by a vector of a few units.
+
+**The rule**: `Guy::set_all_pivots@005d8bc0` bears from the unit's point plus node 4's `(4, 0, 0)` entry turned by
+the facing (`docs/COMBAT.md` §54). Piece 2122 had no row (parked 5007a): no packet on disk held its
+`CHAR_DEFAULT`. **run2031's packet** (row 57 at logger frame 7361; `frame_snapshot.py` verified the frame and its
+8 anchors) does: `get_position.py … entries 2122` reads `(4, 0, 0)` as `(−0.04, 0.59, 42.58)` (`0xbd23d70a
+0x3f170a27`), `RData +0x88` 1.09 — not the `(−0.04, 0.4818)` its `CHAR_ATTACK1`/`2` frame-12 pivot rows hold, which
+was the proxy a fit would have taken. At 812,652,288 the vector is (−2, 1), and the bearing is theirs'.
+
+**The build**: `NODES` row `(2122, 4)` (`crates/sim/src/data/pivot.rs`). Killers:
+`row_57_s_armed_caravan_bears_its_turret_from_its_turret` (sim: the tick's geometry, theirs' angle through the row,
+ours' without) and `row_57_s_armed_caravan_aims_from_its_turret_on_run2013` (rondata: run2013's file to 7362, the
+caravan's `des_turret_angles[0]` and theirs' units and guys sums). `tools/mutate.py` with the row keyed off 2122:
+held on each (`zsh exited 101`); in `pivot::` the killer and the census test fail, nothing else.
+
+**The value diff**: on 7362 the units line is theirs' (1761460577) and the guys line theirs' (1479312270);
+`print_ranges … 7359 7612` on the build reads nothing on any line before 7536. **Row 57 moves**
+(`SCORES_THIRTEENTH[2].moved`, `repin_held.py --row 57 --write`): units and guys 7362 → 7546 (agreeing 7,469 →
+7,546). The other seven rows score as pinned. The thirteenth stays 6 of 8 whole.
+
+**The next word: ammo 7536**, record 3, a round whose `launch_x`/`launch_y` (ours 31509, 38291; theirs 31498, 38159)
+and `sz` (61; 290) part, every later field with them: a release from the hull where theirs leaves from a muzzle. Not
+read here. Piece 2122's `CHAR_ATTACKWALK` key has no `RELEASES` row (parked 5007b), and run2031's packet stores its
+anim-10 frame-12 entries, node 4 `(−0.9435, 0.59, 42.71)` and node 0 `(4.2891, −23.9786, 1.1421)`: the shooter is
+to be named first.
+
+**What is not established.** Piece 4234 (the caravan's age-2 piece) still has no node; run2031's packet was not
+asked for it. Whether record 3's shooter on 7536 is `2/32` is not read.
+
 **What is not established.** `finish_insert`'s other unbuilt cases (gather, board, follow, spell, trade,
 attack-ground, garrison) still reach no action here (`SimInsert`'s SEAM). `object_holding` resolves the pair by
 owner and number alone, as `action_attack@00712490` takes no uid; a copy whose slot was reused since its order was
 written is read at the call, not diffed.
+
+### 25.4 Row 97 from 3919 (item 5044)
+
+The rule: `docs/COMBAT.md` §61.2. The story: `docs/journal/2026-12-04-item-5044.md`.
 
 ## 26. Parity held out, fourteenth: rows 14 to 154, declared as the thirteenth (item 5047)
 

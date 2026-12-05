@@ -686,6 +686,20 @@ const NODES: &[(i32, i32, Node)] = &[
             py: 1_019_999,
         },
     ),
+    // **Piece 2122, the Armed Caravan's age-1 piece** (`ARMEDCARAVAN-
+    // DEFAULT-AGE1`, type 60; item 5043, parked 5007a): run2031's packet
+    // (row 57 of the thirteenth at logger frame 7361) stores its `(4, 0,
+    // 0)` entry as `(−0.04, 0.59, 42.58)` (`0xbd23d70a 0x3f170a27`),
+    // `RData +0x88` 1.09 — not the `(−0.04, 0.4818)` its attack frames'
+    // pivot rows read. who=2's `2/32` bears on `1/84` through it on 7362.
+    (
+        2122,
+        4,
+        Node {
+            px: -40_000,
+            py: 589_999,
+        },
+    ),
     // **Piece 201, the Main Battle Tank `HEAVYTANK`** (unit type 251; item
     // 4656): run1472's packet stores its `(4, 0, 0)` entry as `(0.0, 0.0,
     // 27.11)` (`0x41d8e147`), the turret's `(4, 11, 11)` and `(4, 12, 23)`
