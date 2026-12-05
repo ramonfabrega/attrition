@@ -28184,10 +28184,15 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // 83 -> 116 on 13127; units 13,127 -> 16,340, builds 13,127 ->
         // 16,350, leaders 13,136 -> 15,394, world 13,133 -> 15,394, every
         // line moves; the row's first parting leaders and world 15394.
+        // Item 5065: who 0's Red Fort answers `RedFort`, so its fort source
+        // takes `compute_reg_territory`'s +4 (bonuses 16 -> 20 from 15384;
+        // run2053): leaders record 0 `reg_terr[1]` 54 -> 57 on 15394;
+        // leaders 15,394 -> 16,350, first 15394 -> 16348, world 15,394 ->
+        // 16,342; the row's first parting units 16340.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                16340, 16350, 24001, 17135, 16377, 16396, 16341, 15394, 16370, 24001, 16499, 15394,
+                16340, 16350, 24001, 17135, 16377, 16396, 16341, 16350, 16370, 24001, 16499, 16342,
             ],
             first: &[
                 ("units", (16340, Some(963678444), 2159893580)),
@@ -28196,10 +28201,10 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
                 ("deaths", (16377, Some(3997260497), 3542486842)),
                 ("groups", (16396, Some(2106560644), 3834810499)),
                 ("guys", (16341, Some(2921213892), 262810733)),
-                ("leaders", (15394, Some(73852228), 1510008132)),
+                ("leaders", (16348, Some(1289085542), 2408178280)),
                 ("cities", (16348, Some(2651693814), 2666242808)),
                 ("goods", (16473, Some(2950206810), 2932905302)),
-                ("world", (15394, Some(2390726008), 42832744)),
+                ("world", (16342, Some(1880491561), 1431898080)),
             ],
             over: None,
         }),
