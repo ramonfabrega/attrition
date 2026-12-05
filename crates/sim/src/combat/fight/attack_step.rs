@@ -481,22 +481,6 @@ impl Sim {
             None => self.units[i].movement.facing,
         };
         let piece = guy.map_or(-1, |x| x.gpiece);
-        if piece == 2122 && std::env::var("RON_PROBE_5043").is_ok() {
-            eprintln!(
-                "P PIVOTS f{} 2/{} g{g} from ({}, {}) to ({}, {}) facing {} piece {piece}",
-                self.frame, self.units[i].index, from.x, from.y, to.x, to.y, facing.0
-            );
-            for dy in -40..=40i32 {
-                for dx in -40..=40i32 {
-                    let d = crate::movement::find_angle(to.x - from.x - dx, to.y - from.y - dy)
-                        .0
-                        .wrapping_sub(facing.0);
-                    if d == -1_621_759_744 {
-                        eprintln!("P PIVOTS fit ({dx}, {dy})");
-                    }
-                }
-            }
-        }
         let turret = &mut self.units[i].guys[g].turret;
         pivot_steps(
             nodes.len(),
