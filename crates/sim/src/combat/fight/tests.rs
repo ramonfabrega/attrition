@@ -6113,6 +6113,9 @@ fn a_tied_target_goes_to_the_cell_chain_s_head() {
 #[test]
 fn a_building_heading_its_cell_is_met_before_the_ten_unit_stop() {
     let (mut sim, ty) = at_war();
+    // A unit worth something: `compare_target` starts from `cost × 4`, and
+    // the stop needs a winner (`best`) as well as eleven units.
+    sim.tables.unit_types[ty].combat.cost = 50;
     let c = UNITS_PER_CELL;
     let me = put(&mut sim, 0, ty, Pos::new(10 * c + c / 2, 10 * c + c / 2));
     // Ring 1's first cell, (9, 9), at its far corner: ten units, so the
@@ -6140,6 +6143,10 @@ fn a_building_heading_its_cell_is_met_before_the_ten_unit_stop() {
         "the building no longer heads its cell"
     );
     assert!(sim.valid_target(Obj::Unit(me), Obj::Building(b)));
+    assert!(
+        sim.compare_target(Obj::Unit(me), Obj::Unit(last), false, false) > 0,
+        "a unit scores nothing, so the ten-unit stop never fires"
+    );
     let _ = sim.find_nearby_target(Obj::Unit(me), 4608);
     assert_eq!(
         sim.units[me].near,
