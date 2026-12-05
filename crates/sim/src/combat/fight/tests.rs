@@ -6098,6 +6098,57 @@ fn a_tied_target_goes_to_the_cell_chain_s_head() {
     );
 }
 
+/// **A cell's building is met in its place on the chain, above the
+/// ten-unit stop** (item 5050, `docs/RECGAME.md` §24.2.4;
+/// `Object::find_nearby_target@00648da0` walks `WData::down` and each
+/// object's `down`, buildings among the units). Row 131's 8718: who 1's
+/// `1/236` loses its target and searches; who 2's `2/2067` heads cell
+/// (22, 29) above `2/851` and `2/850`, and `2/850` is the search's
+/// eleventh unit. Theirs scores the building before the stop and takes it
+/// (`near_o` 2067); ours walked a cell's units before its buildings and
+/// stopped first. Here ten enemies stand in the first cell of ring 1, and
+/// the last cell holds one more unit under a building threaded after it,
+/// nearer the searcher than any of them. Made to fail with the units'
+/// chain and the cell's buildings appended after it restored.
+#[test]
+fn a_building_heading_its_cell_is_met_before_the_ten_unit_stop() {
+    let (mut sim, ty) = at_war();
+    let c = UNITS_PER_CELL;
+    let me = put(&mut sim, 0, ty, Pos::new(10 * c + c / 2, 10 * c + c / 2));
+    // Ring 1's first cell, (9, 9), at its far corner: ten units, so the
+    // eleventh unit anywhere later ends the rings once it is scored.
+    for k in 0..10 {
+        put(&mut sim, 1, ty, Pos::new(9 * c + 10 + 8 * k, 9 * c + 10));
+    }
+    // Ring 1's last cell, (11, 11): the unit first, the building after
+    // it, so the building heads the chain, at the corner nearest the
+    // searcher.
+    let last = put(&mut sim, 1, ty, Pos::new(12 * c - 10, 12 * c - 10));
+    let b = sim.add_building(1, Pos::new(11 * c + 10, 11 * c + 10), 0);
+    sim.buildings[b].started = true;
+    sim.buildings[b].active = true;
+    sim.buildings[b].combat = Some(Profile {
+        x_size: 1,
+        y_size: 1,
+        ..Profile::default()
+    });
+    sim.buildings[b].health = 500;
+    let cell = crate::Cell::new(11, 11);
+    assert_eq!(
+        sim.object_chain(cell),
+        vec![Obj::Building(b), Obj::Unit(last)],
+        "the building no longer heads its cell"
+    );
+    assert!(sim.valid_target(Obj::Unit(me), Obj::Building(b)));
+    let _ = sim.find_nearby_target(Obj::Unit(me), 4608);
+    assert_eq!(
+        sim.units[me].near,
+        Some(Obj::Building(b)),
+        "the search stopped on the cell's eleventh unit before its \
+             building: the cell's units were walked ahead of the chain"
+    );
+}
+
 /// A shot with nothing to home on, from `launch` to `landing` over
 /// `total` frames, leaving at height `sz` and aimed at `ez`.
 fn shot(me: usize, launch: Pos, landing: Pos, total: i32, sz: i32, ez: i32) -> combat::Projectile {

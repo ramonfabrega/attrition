@@ -1149,29 +1149,20 @@ impl Sim {
         // same arm is a seam (`docs/COMBAT.md` §33.5).
         let ai = self.search_ai(self.owner_of(attacker));
 
-        // The buildings, which this crate does not thread onto the world
-        // cell's object chain (`Sim::cell_chain`). The original's chain
-        // holds every object; here a cell's units come off the chain and
-        // its buildings are appended after them, which is the order the
-        // index-ordered scan below this comment already had between the
-        // two classes and so changes nothing but the units among
-        // themselves. **Stated seam**: a cell holding both a building and
-        // a unit that tie can still be scanned in the wrong order.
-        let buildings: Vec<Obj> = (0..self.buildings.len())
-            .map(Obj::Building)
-            .filter(|&o| {
-                // A city at its ceiling is still on the chain, and the
-                // ring search's `valid_target` call is a capture attempt
-                // (`docs/CITIES.md` §7.1's fourth caller, item 1535). **And
-                // no building leaves the chain for its hit points** (item
-                // 4833, `docs/COMBAT.md` §94): the walk asks
-                // `valid_target`, which reads the slot's `flags & 1` and
-                // none, so a site whose `damage` passed its
-                // `construct_hits` is still found ([`Sim::struck`]).
-                o != attacker
-                    && (self.struck(o) || matches!(o, Obj::Building(b) if self.capture_eligible(b)))
-            })
-            .collect();
+        // **The buildings a cell's walk can meet.** A cell's objects come
+        // off the world cell's whole chain below, units and buildings in
+        // the chain's own order; this is the filter its buildings pass.
+        // A city at its ceiling is still on the chain, and the ring
+        // search's `valid_target` call is a capture attempt
+        // (`docs/CITIES.md` §7.1's fourth caller, item 1535). **And no
+        // building leaves the chain for its hit points** (item 4833,
+        // `docs/COMBAT.md` §94): the walk asks `valid_target`, which reads
+        // the slot's `flags & 1` and none, so a site whose `damage` passed
+        // its `construct_hits` is still found ([`Sim::struck`]).
+        let building_on_walk = |sim: &Self, o: Obj| match o {
+            Obj::Building(b) => o != attacker && (sim.struck(o) || sim.capture_eligible(b)),
+            Obj::Unit(_) => false,
+        };
         let mut best: Option<(i32, Obj)> = None;
         // **`ObjectData::near_o`/`near_who`, and it is not `best`**
         // (`docs/COMBAT.md` §37.1). `00649527`-`0064953f` keeps the
@@ -1203,17 +1194,22 @@ impl Sim {
                     // identical hoplites on one cell, two of which tie
                     // exactly, and index order hands the tie to the
                     // oldest where the chain hands it to the newest.
+                    // **And the buildings in their place on it** (item
+                    // 5050, `docs/RECGAME.md` §24.2.4): the walk is the
+                    // whole chain ([`Sim::object_chain`]), not the units'
+                    // with the cell's buildings after them, because the
+                    // ten-unit stop below can end the rings inside a cell.
+                    // Row 131's 8718: who 2's `2/2067` heads cell (22, 29)
+                    // above two of who 2's units, and the search of who 1's
+                    // `1/236` stops at the second of them, its eleventh
+                    // unit; theirs scored the building and took it.
                     let here: Vec<Obj> = self
-                        .cell_chain(cell)
+                        .object_chain(cell)
                         .into_iter()
-                        .map(Obj::Unit)
-                        .filter(|&o| o != attacker && self.active(o))
-                        .chain(
-                            buildings
-                                .iter()
-                                .copied()
-                                .filter(|&o| self.pos_of(o).cell() == cell),
-                        )
+                        .filter(|&o| match o {
+                            Obj::Unit(_) => o != attacker && self.active(o),
+                            Obj::Building(_) => building_on_walk(self, o),
+                        })
                         .collect();
                     for o in here {
                         if !self.valid_target(attacker, o) {

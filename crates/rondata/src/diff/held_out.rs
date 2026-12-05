@@ -29208,23 +29208,16 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
         // the last one sorted (army 2/2's dead `2/60` behind `2/64 → 2/73` on
         // 6013): units first 6014 → 8719, agreeing 6,014 → 8,719; groups
         // 6014 → 8811; items and goods whole, 8,832 of 8,832; every line
-        // moves; the row's first parting is units and builds on 8719.
+        // moves; the row's first parting is units and builds on 8719. Item
+        // 5050 (run2024): the ring search walks a cell's whole chain, so
+        // who=2's `2/2067`, heading cell (22, 29) above `2/851` and `2/850`,
+        // is scored before the ten-unit stop and who=1's `1/236` takes it
+        // on 8718 (`near_o` 99 → 2067): every line whole, 8,832 of 8,832;
+        // units first 8719 → none, agreeing 8,719 → 8,832.
         moved: Some(Score {
             states: 8832,
-            agreed: [
-                8719, 8818, 8832, 8791, 8810, 8827, 8727, 8782, 8799, 8832, 8832, 8764,
-            ],
-            first: &[
-                ("units", (8719, Some(1165544063), 2303445329)),
-                ("builds", (8719, Some(4009467666), 4166885139)),
-                ("ammo", (8732, Some(4190752330), 3733704291)),
-                ("deaths", (8810, Some(2566331763), 1561995773)),
-                ("groups", (8811, Some(739471199), 3474023435)),
-                ("guys", (8720, Some(2044648578), 2380061892)),
-                ("leaders", (8736, Some(1955136209), 1507590867)),
-                ("cities", (8736, Some(460630292), 2138745142)),
-                ("world", (8764, Some(3903129562), 1957955639)),
-            ],
+            agreed: [8832; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -29245,9 +29238,10 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
 
 /// The twelfth battery's line: games whole of the eight, and games taken.
 /// Item 5019's merge: row 51 is whole under the base's rules, (5, 8) ->
-/// (6, 8). Item 5029: row 91 is whole, (6, 8) -> (7, 8).
+/// (6, 8). Item 5029: row 91 is whole, (6, 8) -> (7, 8). Item 5050: row
+/// 131 is whole, (7, 8) -> (8, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (7, 8);
+pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (8, 8);
 
 /// The twelfth battery (item 5019; DECISIONS 172 §2): the eleventh's
 /// seats, team, length and building human on rows 11, 31, …, 151.
