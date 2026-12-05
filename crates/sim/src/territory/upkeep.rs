@@ -194,6 +194,21 @@ impl Sim {
         }
     }
 
+    /// A Colosseum, Eiffel Tower or Tikal: the three wonders
+    /// `compute_reg_territory` asks `has_wonder` for (item 2106), whose
+    /// activation (`Build::activate@00623e20`, `LAB_00626ac1`) and close
+    /// (`Build::close@00628980`, `0x628f80`; item 5066) fix the borders.
+    pub(crate) fn is_border_wonder(&self, ty: Option<usize>) -> bool {
+        let line = &self.tables.tech_tree.roles.wonder_line;
+        let borders = [
+            crate::tech::wonder::COLOSSEUM,
+            crate::tech::wonder::EIFFEL_TOWER,
+            crate::tech::wonder::TIKAL,
+        ];
+        ty.and_then(|t| self.tables.build_types[t].tree)
+            .is_some_and(|t| borders.iter().any(|&k| line.get(k) == Some(&t)))
+    }
+
     /// The per-player half of the border bonus, read from live state —
     /// `World::compute_reg_territory@006b0bb0`'s own opening loop, which
     /// rebuilds all eight rows on every pass.
