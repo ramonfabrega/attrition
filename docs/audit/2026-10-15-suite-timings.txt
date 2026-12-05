@@ -1,8 +1,10 @@
-# Every rondata release test timed alone, 2026-12-03, tools/suite_timings.py (tree d68da439).
+# Every rondata release test timed alone, 2026-12-05, tools/suite_timings.py (tree b4d19a1d).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 9,192 s over 2917 tests; --stale-only merged. Top 10 = 2483 s, top 30 = 3766, top 100 = 4653; 1221 tests under 1 s.
-# By module: held_out 2876 s / 271 tests, mapgen 687 s / 133 tests, sample 512 s / 52 tests, golden 363 s / 346 tests, checksum_lines 323 s / 117 tests.
+# Sum 10,086 s over 2945 tests; --stale-only merged. Top 10 = 3012 s, top 30 = 4580, top 100 = 5505; 1241 tests under 1 s.
+# By module: held_out 3769 s / 287 tests, mapgen 687 s / 134 tests, sample 512 s / 52 tests, golden 363 s / 346 tests, checksum_lines 323 s / 117 tests.
 581.62	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
+514.35	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
+352.49	diff::held_out::tests::the_fourteenth_held_out_games_score_as_pinned
 287.17	diff::recording_orders::tests::the_orders_recordings_score_as_pinned
 230.01	diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned
 216.02	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
@@ -84,6 +86,7 @@
 9.43	diff::second::tests::run589_s_word_frame_is_widened_whole
 9.41	mapgen::tests::great_lakes_s_values_are_the_traced_stream_and_7937_and_7945
 9.23	diff::persian_classical_pair::persian_classical_pair_first_parting
+9.23	diff::held_out::tests::row_57_s_armed_caravan_aims_from_its_turret_on_run2013
 9.07	diff::second::tests::run588_s_word_frame_is_widened_whole
 8.99	diff::sample::tests::the_sample_s_decoy_uses_the_stored_ally_mask_at_the_detector_boundary
 8.97	diff::dutch_word::run963c_s_word_frame_is_widened_whole
@@ -282,6 +285,7 @@
 4.48	diff::held_out::tests::row_53_s_village_keeps_the_round_that_came_down_on_itself_on_run1847_s_ranges
 4.48	diff::mongol_classical_pair::mongol_classical_pair_run1198b_s_word_frame_is_widened_whole
 4.48	diff::harness::checkpoint::tests::run69_intervention_effects_are_visible_beyond_player_comparisons
+4.48	diff::held_out::tests::the_fourteenth_held_out_eight_are_the_rows_the_rule_names_seated_and_building
 4.47	diff::second::tests::run583_s_word_frame_is_widened_whole
 4.47	mapgen::tests::east_indies_s_terrain_init_is_734_to_706_and_its_gate
 4.45	diff::held_out::tests::row_83_s_artillery_keeps_its_group_s_attack_move_under_a_re_search_on_run1784_s_ranges
@@ -298,6 +302,7 @@
 4.37	diff::sample::tests::the_sample_s_patriot_can_enter_a_full_town
 4.36	diff::diplomacy_take::run1628_s_window_diplomacy_is_read_off_its_record
 4.36	mapgen::tests::sea_power_s_terrain_init_without_heights_is_734_to_5012
+4.36	diff::held_out::tests::the_thirteenth_held_out_eight_are_the_rows_the_rule_names_seated_and_building
 4.35	diff::golden::run422_s_casts_are_the_original_s_field_for_field
 4.35	diff::audit::lakota_pair_corrections_change_nothing
 4.35	diff::golden::run430_s_casts_are_the_original_s_field_for_field
@@ -342,6 +347,7 @@
 4.09	mapgen::tests::african_watering_hole_s_mask_is_the_traced_7807_and_stream
 4.09	diff::audit::greek_medieval_pair_corrections_change_nothing
 4.08	diff::second::tests::run572_s_word_frame_is_widened_whole
+4.07	diff::held_out::tests::row_137_s_raiding_follower_strikes_its_captain_s_site_down_on_run2017
 4.07	mapgen::tests::colonial_powers_s_values_and_make_stream_are_the_trace_s
 4.07	diff::spanish_classical_pair::spanish_classical_pair_run1232_s_closing_state
 4.06	mapgen::tests::sea_power_s_rivers_are_5012_to_5118
@@ -848,6 +854,7 @@
 2.22	diff::turkish_information_pair::turkish_information_pair_run1452_s_word_frame_is_widened_whole
 2.22	diff::sahara_toughest::tests::run663_s_word_frame_is_widened_whole
 2.22	diff::corpse_melee::corpse_melee_staging_walk
+2.22	diff::held_out::tests::row_117_s_barge_lands_its_bowmen_on_its_queued_attack_on_run2016
 2.21	diff::held_out::tests::row_88_s_riders_closed_aboard_leave_their_owner_above_the_market_on_run1846_s_ranges
 2.21	diff::corpse_melee::corpse_melee_first_parting
 2.21	diff::indian_word::run970e_s_word_frame_is_widened_whole
@@ -1027,6 +1034,7 @@
 1.91	diff::minted::the_boxed_minted_script_s_effects_on_our_walk
 1.91	diff::third_pair::run625_s_hoplite_frame_is_widened_whole
 1.91	diff::audit::lakota_medieval_pair_corrections_change_nothing
+1.90	diff::held_out::tests::row_97_s_fighter_strafing_a_city_at_its_ceiling_flies_low_on_run2015
 1.90	diff::french_medieval_pair::french_medieval_pair_first_parting
 1.90	diff::bantu_ancient_pair::bantu_ancient_pair_the_long_s_stride_walks_back_from_5072
 1.90	diff::second::tests::run445_s_word_frame_is_widened_whole
@@ -2142,6 +2150,7 @@
 0.55	diff::setup::tests::the_install_s_gaia_lengths_match_the_dump_s
 0.54	diff::egyptian_classical_pair::egyptian_classical_pair_captures_say_their_lobby
 0.54	diff::greek_medieval_pair::greek_medieval_pair_captures_say_their_lobby
+0.53	trace::log::tests::every_streaming_reader_writes_its_row
 0.53	diff::russian_information_pair::russian_information_pair_captures_say_their_lobby
 0.53	diff::roman_medieval_pair::roman_medieval_pair_captures_say_their_lobby
 0.53	diff::held_out::tests::row_3_s_computer_blocks_on_its_captured_city_s_library_on_run1796_s_ranges
@@ -2448,6 +2457,8 @@
 0.04	diff::held_out::tests::the_eighth_s_files_carry_the_declared_seats_team_and_orders
 0.04	diff::held_out::tests::the_ninth_s_files_carry_the_declared_seats_team_and_orders
 0.04	diff::held_out::tests::the_tenth_s_files_carry_the_declared_seats_team_and_orders
+0.04	diff::held_out::tests::the_fourteenth_s_files_carry_the_declared_seats_team_and_orders
+0.04	diff::held_out::tests::the_thirteenth_s_files_carry_the_declared_seats_team_and_orders
 0.03	capture::archive::tests::excessive_expansion_is_bounded_and_wrong_logical_length_is_rejected
 0.03	ledger::tests::a_comparison_gated_on_both_sides_says_which_side_is_quiet
 0.03	diff::floors::tests::a_golden_widening_s_window_reaches_its_trace_s_end
@@ -2827,6 +2838,23 @@
 0.01	diff::held_out::tests::the_eleventh_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round
 0.01	diff::held_out::tests::the_twelfth_held_out_line_reads_as_pinned
 0.01	diff::checksum_lines::candidates::every_held_packet_s_candidates_are_pinned
+0.01	mapgen::tests::a_cold_trace_log_is_listed_by_its_own_name
+0.01	trace::log::tests::a_cold_log_read_by_its_path_is_its_sums_file
+0.01	trace::ranges::tests::a_record_s_readers_write_the_lister_s_rows
+0.01	trace::log::tests::a_sums_file_refuses_a_draws_reader
+0.01	trace::ranges::tests::a_slice_reads_as_its_record_and_refuses_a_set_it_left
+0.01	diff::held_out::tests::the_fourteenth_held_out_line_reads_as_pinned
+0.01	diff::held_out::tests::the_thirteenth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round
+0.01	testenv::a_cold_trace_log_is_handed_out_as_its_sums
+0.01	diff::held_out::tests::the_thirteenth_held_out_line_reads_as_pinned
+0.00	diff::held_out::tests::the_fourteenth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round
+0.00	testenv::a_ranges_record_is_handed_out_as_its_slice
+0.00	trace::log::tests::a_lister_row_is_kind_path_and_test
+0.00	trace::log::tests::each_reader_writes_what_it_takes
+0.00	testenv::fixture_audit::a_lister_row_is_kind_record_index_and_test
+0.00	diff::held_out::tests::the_thirteenth_s_files_are_minted
+0.00	trace::log::tests::a_setup_reader_takes_the_head_and_refuses_the_sums_alone
+0.00	diff::held_out::tests::the_fourteenth_s_files_are_minted
 0.00	diff::held_out::tests::the_twelfth_s_files_are_minted
 0.00	diff::held_out::tests::the_eleventh_s_files_are_minted
 0.00	diff::held_out::tests::the_tenth_s_orders_are_the_ninth_s_run_on_with_the_kinds_twice

@@ -18,7 +18,12 @@
 #
 # The open rows are `<pass dir>/rows.tsv`, one a line: a name, the game file
 # and the take's directory, tab-separated. A row's leaf is printed over the
-# three states that end on its first parting.
+# three states that end on its first parting. **The score's take is the
+# game whole, sums or ranges; a fourth column names the take the print
+# reads**, where the row's ranges are a window from its word (`RNG_FROM`,
+# DECISIONS 173 §4): the pass of 2026-12-05 gave rows 81 and 57 their
+# windowed takes in the third column and both scores exited 2, `incomplete
+# range capture`.
 #
 # Every output is `<pass dir>/…`, which must stand outside both archives: the
 # compressor takes a file that is open and every later write to it fails
@@ -76,8 +81,9 @@ zsh tools/check.sh build --release -p rondata --examples > "$dir/build.log" 2>&1
 print "build exit $?" >> "$acts"
 
 mark score
-while IFS=$'\t' read -r row rcx take; do
+while IFS=$'\t' read -r row rcx take window; do
   [[ -z "$row" || "$row" == \#* ]] && continue
+  window="${window:-$take}"
   start=$SECONDS
   target/release/examples/score_recording "$install" "$rcx" "$take" > "$dir/score-$row.txt" 2>&1
   code=$?
@@ -86,7 +92,7 @@ while IFS=$'\t' read -r row rcx take; do
   state="$(print -r -- "$first" | awk '{print $4}')"
   if [[ "$state" == <-> ]]; then
     lo=$(( state > 2 ? state - 2 : 0 ))
-    target/release/examples/print_ranges "$install" "$rcx" "$take" "$lo" "$state" > "$dir/print-$row.txt" 2>&1
+    target/release/examples/print_ranges "$install" "$rcx" "$window" "$lo" "$state" > "$dir/print-$row.txt" 2>&1
     print "print $row $lo..$state exit $?: $(grep -m1 'ranges differ' "$dir/print-$row.txt")" >> "$acts"
   fi
 done < "$rows"

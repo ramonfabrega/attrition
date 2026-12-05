@@ -23593,3 +23593,61 @@ The project reads 203 GiB against a budget of 220, with 148 GB free.
 `commander` waits on Ramon's call.
 
 **DECISIONS 173.** `docs/audit/2026-12-03-fable-pass-thirteenth.md`.
+
+## 2026-12-05 — the pass: five leaves, each one field, and a console that was touched (Fable 5.2, steering)
+
+The drain handed over at four in the morning with seven rows open and
+five of them holding nothing but sums. A row that holds sums says which
+state its lines first disagree on and nothing about why. Each of the
+five items opened on the same first act, a take of the game with every
+line's bytes from four states before that state, and the game lane
+stands idle through a pass. So the pass took them.
+
+The rule about captures is Ramon's: none while he is at the machine. It
+had been prose for two tranches, and nothing could ask it. The console
+keeps a clock of the last time a key or the pointer moved, a session
+over SSH does not move it, and at the pass's start it read five and a
+half hours. The takes ask it before every game now. It earned its keep
+inside the hour: something touched the console at 04:47, the chain
+stopped after the second game as written, and went on when a quarter of
+an hour had passed in quiet.
+
+The first game was refused by its own receipt after running whole. The
+item asked for a take to frame 4208 of a game the original closes on
+4207, and the runner counts frames. The record was complete, and the
+receipt verifies once it is asked with the game's own end, so the game
+was not played twice.
+
+The five leaves are small. A turret's angle on one unit. One job given
+to one Citizen where the original gave it to another. A round whose
+flight the original made again in mid-air. An attack order's defend
+point, the only range that differs on its state, in a game that
+disagrees on 31 states of 24,001. And the file's own order to two
+Citizens, taken by the original and dropped here. The seam walk named
+two of them from the other side: the turret's piece has no node in our
+table, which is the leaf the row beside it had on another piece a day
+earlier, and six rounds leave through the launch table's fallback on
+the state that row's ammo first parts.
+
+That repetition is the pass's other finding. Fourteen rules landed in
+the tranche and six were one kind, a test of a target read wrong: the
+slot's flag where ours asked for health, the order's target where ours
+read the unit's. Four of those landings mended one site and wrote down
+that its siblings were unread. They are one item now, a lister of every
+such site with the original's address beside it, ahead of the next
+battery, because eight more games would add four more leaves of a kind
+already met twice.
+
+The trace logs went cold at the pass, which is item 5053 done. The item
+wanted every lane to hold the reader's fix first: with no lane out, every lane that will
+ever be cut holds it. The listing came from the drain's own whole gate,
+which had kept the row of every log a test opened, and it reached the
+same plan the lane had reached by another road. Nine hundred and
+ninety-three logs, each read back against its hash before its name
+went, seven gigabytes freed. It took two and a half hours where the
+pass had reckoned one.
+
+The headline did not move, and the pass built no rule. Parity reads 109
+of 112, with a leaf named on every open row.
+
+**DECISIONS 175.** `docs/audit/2026-12-05-fable-pass-fourteenth.md`.

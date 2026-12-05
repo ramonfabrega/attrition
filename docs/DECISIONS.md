@@ -194,7 +194,8 @@ is append-only and amended in place, as it always was.
 - 171 extended by 172 — The pass of 2026-12-02: twelve row landings bought 42,399 states and two games, both from one leaf (item 4973's clear made the tenth's rows 16 and 116 whole to 24,000 and took row 136 to 22561), while eleven landings on rows 86 and 98 bought 7,839 states and no game; the seam walk, run on the tenth for the first time, named row 56's leaf on its first parting where the solve fitted nothing (42 rounds through the launch table's fallback, piece 281, three keys; item 4995 seated ahead of the order); a held-out take with no pin and no section in a tree's own `docs/RUNS.md` is another tree's and is skipped (`held_out::unfiled_here`; three gates went red on rows filed under them and the driver ran no gate for two and a half hours); a pass's take names the game's own end, since the runner prices the frame it is given, and row 136, which runs to 24,000, holds no ranges take at this disk and opens on a packet; the tenth as found 1 of 8, 4 inside the first 12,001 states, and the eleventh is booked on the tenth's seats and length with a human who builds, trains and researches (item 4998), its shape Ramon's; item 4990's hypothesis is killed for the tech mask at the address and the item opens on a packet and `step4.py`; the seats 4995, 4993, 4990, 4994, unseated 4992, 4996, 4997, 4998, the client unseated.
 - 172 extended by 173 — The pass of 2026-12-03: fifteen landings bought seven games and 39,036 states on twelve rules, none met before, and every battery is closed at 88 of 88; row 96 was one game and six rules, its eight landings in a line while three seats stood empty for 24 of 52 seat-hours beside the queued eleventh, whose item read `unseated, its shape Ramon's`; a shape put to Ramon is his to change until the declaration's commit and holds no seat, a guard holds a free seat to the next battery's item (`a_free_seat_takes_the_successor`), and the eleventh takes the chain's seat as booked (item 4998); the count cannot say what is left (3, 2 and 1 of 8 as found, no rule met twice), so a seat that finds no row takes an instrument that needs no game: the launch table whole from the oracle's sweep, 699 install keys with no row (item 5007), `produce_building`'s candidates on the packets, opening on parked 4999a (item 5008), and our walk's coverage, the sim's lines no whole game executes (item 5009); the client takes no seat and the disk stays Ramon's
 - 173 extended by 174 — The pass of 2026-12-03, second: the disk inventoried and budgeted at Ramon's ask (`tools/disk_inventory.py --check`: the project 243 → 203 GiB, the archives 172 → 132 against 140, a free floor of 100); 32.2 GiB of second copies folded into hard links after a byte compare (`tools/archive_dedup.py`, a step of the pass's acts); a ranges take starts at its word (`RNG_FROM`, sized by its window, unproven on a take); tests are to read windows and sums fixtures while a capture nothing reads goes cold under `zstd` (items 5032 to 5034), and deleting the 35 takes nothing asks for stays Ramon's; twenty-one landings bought four games and 41,457 states at 0.20 cents a state; the eleventh and twelfth came 3 and 5 of 8 as found on games the original ends early, and forty rows' ends are compared by nothing (item 5035); item 5032 seats ahead of row 81 once; `commander` is spawned on Ramon's call and no capture runs while he is at the machine
-- 174 standing — Ramon's words of 2026-12-04: `commander` is spawned, captures run while he is away, and the stop is 100 for the window's last day alone; the ranges records no test reads are deleted after a check, 133 files and 14.10 GiB over 35 takes, moved out and gated whole with `--require-fixtures` before they went; run1597's stays, read by three tests that open it past the fixture audit and skip without it, and item 5032's first act routes that reader through the audit
+- 174 extended by 175 — Ramon's words of 2026-12-04: `commander` is spawned, captures run while he is away, and the stop is 100 for the window's last day alone; the ranges records no test reads are deleted after a check, 133 files and 14.10 GiB over 35 takes, moved out and gated whole with `--require-fixtures` before they went; run1597's stays, read by three tests that open it past the fixture audit and skip without it, and item 5032's first act routes that reader through the audit
+- 175 standing — The pass of 2026-12-05: twenty-one landings took parity from 101 of 104 to 109 of 112 (four games and 26,818 states on fifteen row landings, the twelfth closed, two batteries declared at 4 of 8 as found each, four of those eight whole games running the full 24,001 states); the pass took the five open rows that held sums alone (`tools/pass_takes.sh`, runs 2041 to 2045) and each leaf is one field or one order list, pasted into its item; no capture is launched while a person is at the console (`tools/gamelog/away.sh`, asked before every game, after one touch at 04:47 stopped the chain as it should); the seam walk names row 34's piece with no turret node and row 57's six fallback rounds, and its empty pin for the thirteenth is re-pinned; four of the tranche's rules each moved one read and left siblings unread, listed as one item ahead of the fifteenth (item 5062); the trace logs are frozen at the pass, with no lane out, from the drain gate's own lister rows (993 logs, 14.15 → 6.85 GiB allocated, each read back against its SHA-256; item 5053); the re-pin tool keyed the fourteenth to a residue it was never taken on, mended and held by its test; the seats 5054, 5056, 5055, 5057, unseated 5060, 5058, 5059, 5062, 5061, 5034, 5035
 
 ## 1. Fidelity before divergence
 
@@ -20163,3 +20164,198 @@ them if they have no use.
 fixture audit, which is blind to run1597's three tests. That path goes
 through `testenv::experiment` before the lister is written, or a record
 tests read goes cold and they skip.
+
+## 175. Five rows are taken at the pass and each leaf is one field or one order list, four mended reads have unread siblings, the trace logs are frozen with no lane out, and no capture is launched at a touched console (2026-12-05)
+
+**What happened.** `commander` (Opus 5.5) booked twenty-one landings off
+Ramon's words of 2026-12-04 (`85e63885c`), between 10:45 on 2026-12-04
+and 03:52 −05:00 on 2026-12-05, and handed over at `b4d19a1d1`, gated
+whole on its second try (`gate-drain-1205b.log`, exit 0; the first red on
+a packet no list named), no lane out, the backstop's twenty passed. The
+pass ran from 04:36 with nobody at the machine: the console had been idle
+5.6 hours. The tables are in
+`docs/audit/2026-12-05-fable-pass-fourteenth.md`; `pass-1205/` is
+`~/Library/Caches/attrition/pass-1205/`.
+
+**§1. What the seats bought.** Twenty-three items over twenty-one
+sessions: fifteen on rows, two batteries declared and pinned, six on the
+archive's instruments.
+
+| game | landings | first parting | states | USD at list |
+|---|---|---|---|---|
+| the twelfth's row 91 (5029) | 1 | 6869 → whole, 7,028 | 159 | 9.46 |
+| the twelfth's row 131 (5030, 5037, 5039, 5040, 5046, 5050) | 6 | 2098 → 4241 → 4473 → 4866 → 6014 → 8719 → whole, 8,832 | 6,734 | 45.95 |
+| the eleventh's row 81 (5028, 5045, 5049, 5052) | 4 | 7683 → 9827 → 11116 → 13127, and a first act | 5,444 | 28.21 |
+| the thirteenth's row 137 (5041) | 1 | 22918 → whole, 24,001 | 1,083 | 9.27 |
+| the thirteenth's row 117 (5042) | 1 | 11041 → whole, 24,001 | 12,960 | 8.30 |
+| the thirteenth's row 57 (5043) | 1 | 7362 → 7536 | 174 | 6.78 |
+| the thirteenth's row 97 (5044) | 1 | 3919 → 4183 | 264 | 6.02 |
+
+- **26,818 states and four games for 113.99 USD**, 0.43 cents a state
+  against 0.20. The states are fewer because the games are short: the
+  twelfth's two rows end on 7,028 and 8,832.
+- **Fourteen rules, none met before**, and six of them are one kind: a
+  target's test read wrong (5029, 5037, 5040, 5041, 5044, 5050). Three
+  are groups and inserts (5039, 5042, 5046), two a table's row (5043,
+  5045), two the map's edge (5028, 5030), one the spy (5049).
+- **The archive's instruments**: the ranges records 28.4 → 6.2 GiB
+  allocated, sliced and frozen (5032, 5036 to 5038); every trace-log
+  reader behind one door and a sums file beside each served log (5033,
+  5048, 5051); the first freeze of the logs thawed whole after it took
+  the blind list's traces (item 5053, §6).
+
+**§2. The as-found column read 4 of 8 twice, and four of those eight
+ran the whole length.** The eleventh to the fourteenth came 3, 5, 4 and 4
+of 8; inside the first 6,001 states 89, 91, 95 and 94 %. Entry 173 §6
+read the twelfth's five as games the original ends early. Of the eight
+whole as found here, four are ended early (rows 37, 77, 74, 154) and
+four ran 24,001 states (rows 17, 157, 114, 134). That is the first time
+a game of the full length has come whole as found on these seats.
+
+**§3. The pass took the five rows that held sums alone, and nothing is
+launched at a touched console.** Each of items 5055 and 5057 to 5060 was
+minted with its take as its first act. `docs/LOOP.md` act 9 gives a row
+that holds sums to the pass, and the game lane stands idle through one.
+
+- **Built, `tools/pass_takes.sh`**: `<pass dir>/takes.tsv` names each
+  run, file, end frame and word; the record starts four states before
+  the word; one game at a time, behind the compressor and the fold. The
+  chain had been written in a job directory by items 5031 and 5047 and a
+  third time here.
+- **Built, `tools/gamelog/away.sh`**: the console's idle seconds, exit 0
+  at 900 or more. Entry 174 §1's rule, none while Ramon is at the
+  machine, was prose that no lane and no pass could ask. The takes ask
+  it before every game, and `--wait` asks again each minute. A session
+  over SSH does not move the reading. **It was touched at 04:47 and at
+  05:34**; the first stopped the chain after row 97, the second came
+  under row 54's take. By whom is not known. The takes' test was seen
+  red with the check removed.
+- **A game the original closes takes `--allow-early-end`.** Item 5057
+  asked `--end-frame 4208`; the original ends row 34 on frame 4207, and
+  the runner died at its receipt after the game had run whole. The
+  receipt, asked with the game's own end, verifies the lifecycle, 4,208
+  frames. run2041 stands as the take and was not taken twice.
+- **Runs 2041 to 2045**, 1.3 GiB allocated, 43 minutes of game.
+  `docs/RUNS.md` has the table.
+- **Not wired into the launch line.** A lane's capture does not ask
+  `away.sh` yet. `tools/gamelog/winelaunch.sh` is sourced by every
+  capture, and a pass with takes in flight is not the place to change
+  it. A lane's brief names the tool until then.
+
+**§4. The leaves, read against each other and the seam table.**
+
+| row | on | the leaf, ours against the original's | item |
+|---|---|---|---|
+| the fourteenth's 34 | 3444 | who 2's unit `2/247` (type 262): `turret_angles[0]`, `des_turret_angles[0]` 86,179,840 against 99,418,112 | 5057 |
+| the thirteenth's 97 | 4183 | who 1's Citizen `1/8` holds 2 orders against 4, Citizen `1/252` 3 against 1: one job, two Citizens | 5055 |
+| the fourteenth's 94 | 4500 | ammo record 1: `cur_time` 4 against 0, `total_time` 7 against 3, 7 spline vertices against 3 | 5059 |
+| the fourteenth's 14 | 7756 | who 1's unit `1/123` (type 177): `order.attack` `def_x`, `def_y` (24408, 32616) against (24360, 32328), its own place | 5060 |
+| the fourteenth's 54 | 13583 | who 0's Citizens `0/883`, `0/929`: 0 orders against 2 (a move, then type 13 on object 2001); who 0 is the human | 5058 |
+
+- **The seam walk, 112 walks, 7 open**, names three hooks an open row
+  enters and no whole row does. `pivot::offset_at_unpinned`, 1,734
+  times on row 34 from 3444, its first parting: the piece has no
+  `NODES` row, item 5043's leaf on another piece. `launch::fallback`,
+  six rounds on row 57 from 7536, its first parting. The thirteenth's
+  pin for it was declared empty and no gate builds the feature; it is
+  re-pinned at `(57, 6)`.
+- **`attack_pos::dead_zone_projection` is not minted**, against entry
+  157 §5's letter. Row 57 enters it four times on 6132, and every line
+  of the row agreed for the 1,230 states after, to 7362 as found. An
+  item would end at its first act. The hook is in item 5056's journal
+  to find if the row parts there again.
+- **Rows 97 and 54 are both a Citizen's order list and are two
+  seats**: one is a computer's pick between two Citizens, the other the
+  file's own order refused. Rows 34 and 57 are two tables.
+- **Row 14 is one field on 31 states of 24,001.** It stands first of
+  the unseated (entry 157 §2).
+
+**§5. Four mended reads have unread siblings: item 5062.** Entries 162
+§3 and 163 §3 book a leaf whose fix moves one read with a lister of
+every such read, crate-wide. Four of this tranche's rules moved one read
+and parked the rest: `Sim::active` against the slot's `flags & 1`
+(5041 and 5044, after items 1528 and 4595; thirteen `active(` sites in
+`crates/sim`, parked 5044a), `combat.target` against the action order's
+(5029; one reader left, parked 5029a), the units' chain walked without
+its buildings (5050; four walkers, parked 5050b), and `tregion_alt`'s
+callers (parked 5030a).
+
+- **One item, a lister and its readings**, each site with the
+  original's address, built where the original's test differs, held by
+  a test. Its count is the sites read at their address.
+- **It stands ahead of the fifteenth.** A battery's as-found count is
+  the measure, and this is the only item on the queue that can move it
+  before a row parts. Seven rows are open; eight more games would add
+  about four.
+- **It is a reading, and it lands under the whole gate**: 109 games
+  agree on every state and each is a diff a wrong predicate breaks.
+
+**§6. The trace logs are frozen at the pass: item 5053.** The item
+waited on every lane holding the reader's fix, after the first freeze
+took logs the blind list read past the door (item 5051). With no lane
+out, every lane cut from here holds it. The other price was a seat and
+a whole booking gate.
+
+- **The listing is the drain's own gate.** A whole gate keeps the
+  lister's row for every log a test opened (595 files under its
+  `fixture-requests`). The pass kept them, added the draws measure's,
+  which is an ignored test a pass reads, and wrote the twelve sums files
+  the newest takes lacked. Whole 933 logs, setup 655, sums 65, unread
+  335. The plan, 993 logs and 14.15 GiB allocated, is the plan item
+  5051 reached from two crates' suites.
+- **Frozen: 993 logs, 14.15 → 6.85 GiB allocated**, 79.5 GiB of log,
+  each `.zst` read back against its log's SHA-256 before a name went, 0
+  failed. 61 skipped: 59 written inside 24 hours, the 33 thawed among
+  them, and two dead takes with a second name. The trace logs hold 20.6
+  GiB from 28.1 and the archives 97.5 from 105.0.
+- **It took two hours and thirty-one minutes** on sixteen cores, where
+  the pass had reckoned one. Nothing else of the pass ran beside it.
+- **The proof is this pass's gate**, whole with `--require-fixtures`. A
+  reader that needs a cold log panics naming the thaw.
+- **Parked 5033a, 5033b and 5048a are closed by it.** 5051a's 167 sums
+  files that serve no reader stay: removing them is Ramon's.
+
+**§7. The seats, and the parked.** The chain's 5054, row 81; the
+ledger's 5056, row 57; parity's 5055, row 97; the client's 5057, row 34:
+as the drain's handoff asked. Unseated, in the seats' order: 5060 (row
+14), 5058 (row 54), 5059 (row 94), 5062, 5061 (the fifteenth), 5034,
+5035. Twenty-two parked findings over twenty-three journals, no
+`FABLE:` marker, the ledger 0 open: 5044a, 5029a, 5050b and 5030a are
+item 5062; 5033a, 5033b, 5048a and 5051a are §6; 5031a, 5047a and 5050a
+are item 5035's question; 5043a is in item 5057; the rest name no score.
+
+**§8. The loop's tools.**
+
+- **`tools/repin_held.py` keyed the fourteenth to residue 19**, the
+  residue item 5047 declared first and refused. The battery was taken on
+  14. Every row's re-pin was refused (`no battery holds rows of residue
+  14`), which the drift act printed eight times. Its test allowed the
+  newest battery rows it could not find, meant for rows no take had
+  scored. It now fails on a battery with eight scored rows and none
+  under its residue; seen red before the key was mended. Item 5061 keys
+  the fifteenth with its declaration.
+- **`rows.tsv` takes a fourth column**, the take the print reads. A
+  row's score wants the game whole and its ranges are a window since
+  entry 173 §4; rows 81 and 57 exited 2, `incomplete range capture`, on
+  the windowed take.
+- **The standing build trees read 36.3 GiB against 35.** The
+  integration tree's debug profile had grown 2.5 → 5.3 GiB on stale
+  artifacts. Cleared (`cargo clean --profile dev`); the reflex rebuilds
+  it.
+- **Act 8 runs when the open count has moved or an item books against
+  the blind list.** Four passes left it unrun at 4 open and wrote so.
+- **Measured, nothing moved**: a booking gate took 46.0 minutes against
+  29.5 (597.5 over 13 against 561.2 over 19), and a lane waited 135.1
+  minutes a landing against 104.4, 56.8 of them on its own gate against
+  41.6. The suite is 2,945 tests and 10,086 s against 2,917 and 9,192:
+  each battery adds eight walks to every widened gate. No ruling; the
+  figure is in "For Ramon".
+
+**§9. The acts.** The compressor and the fold 217 → 237 GB free, 0
+damaged, 0.3 GiB folded. The seven open rows score as the queue reads.
+The drift: nothing moved, fourteen batteries in 944 s. The draws
+battery: nine as pinned. The seam table as §4. The rubric as the pass
+before's. 28 stale tests re-timed. Twenty-one sessions, 167.50 USD at
+list, 7.98 a landing from 7.17; three past 300 k. The week read 86 % at
+04:40 −05:00, an hour and twenty minutes before its reset, and Fable's
+55.

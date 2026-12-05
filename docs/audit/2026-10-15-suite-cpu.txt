@@ -1,8 +1,10 @@
-# Every rondata release test's CPU alone, 2026-12-03, tools/suite_timings.py (tree d68da439).
+# Every rondata release test's CPU alone, 2026-12-05, tools/suite_timings.py (tree b4d19a1d).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 10,421 CPU-seconds and 218.56e12 instructions over 2917 tests; the host's load 4.0 at the start and 5.3 at the end.
+# Sum 11,313 CPU-seconds and 239.14e12 instructions over 2945 tests; the host's load 2.6 at the start and 5.0 at the end.
 678.60	11859.81	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 580.30	12983.42	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
+514.28	11714.76	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
+352.44	8335.14	diff::held_out::tests::the_fourteenth_held_out_games_score_as_pinned
 340.78	6474.38	free::ages::the_draw_list_across_the_ages_resolves
 286.74	7737.45	diff::recording_orders::tests::the_orders_recordings_score_as_pinned
 229.83	5154.48	diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned
@@ -201,6 +203,7 @@
 9.38	196.21	diff::dutch_word::run963d_s_word_frame_is_widened_whole
 9.30	193.42	diff::second::tests::run589_s_word_frame_is_widened_whole
 9.21	195.29	diff::persian_classical_pair::persian_classical_pair_first_parting
+9.21	165.80	diff::held_out::tests::row_57_s_armed_caravan_aims_from_its_turret_on_run2013
 9.03	192.27	diff::held_out::tests::row_93_s_flak_dies_by_a_sniper_with_the_sabotage_s_death_on_run1799_s_ranges
 9.01	192.28	diff::second::tests::run588_s_word_frame_is_widened_whole
 8.88	184.97	diff::dutch_word::run917_dutch_closing_state
@@ -341,6 +344,7 @@
 4.43	95.24	diff::harness::checkpoint::tests::run69_intervention_effects_are_visible_beyond_player_comparisons
 4.39	86.99	diff::russian_information_pair::russian_information_pair_run1423c_s_closing_frame_is_widened_whole
 4.38	72.75	diff::audit::russian_information_pair_corrections_change_nothing
+4.35	100.05	diff::held_out::tests::the_thirteenth_held_out_eight_are_the_rows_the_rule_names_seated_and_building
 4.35	87.88	diff::spanish_classical_pair::spanish_classical_pair_run1232b_s_closing_frame_is_widened_whole
 4.35	120.38	diff::diplomacy_take::run1628_s_window_diplomacy_is_read_off_its_record
 4.35	98.32	diff::sample::tests::the_sample_s_patriot_can_enter_a_full_town
@@ -370,6 +374,7 @@
 4.11	93.88	diff::sample::tests::the_sample_s_idle_general_finishes_the_forced_march_animation
 4.10	93.44	diff::sample::tests::the_sample_s_group_order_reaches_the_city_at_zero_health
 4.08	82.30	diff::audit::greek_medieval_pair_corrections_change_nothing
+4.06	84.05	diff::held_out::tests::row_137_s_raiding_follower_strikes_its_captain_s_site_down_on_run2017
 4.04	78.86	diff::audit::spanish_classical_pair_corrections_change_nothing
 4.04	82.88	diff::spanish_classical_pair::spanish_classical_pair_run1232_s_closing_state
 4.04	84.86	diff::third_pair::run642_s_word_frame_is_widened_whole
@@ -377,6 +382,7 @@
 4.02	81.92	diff::egyptian_classical_pair::egyptian_classical_pair_run1230b_s_word_frame_is_widened_whole
 4.02	80.43	diff::roman_medieval_pair::roman_medieval_pair_run1293b_s_word_frame_is_widened_whole
 4.01	91.77	diff::checksum_lines::candidates::chapter_packets
+4.01	93.35	diff::held_out::tests::the_fourteenth_held_out_eight_are_the_rows_the_rule_names_seated_and_building
 4.00	67.76	diff::audit::mongol_pair_corrections_change_nothing
 4.00	82.96	diff::russian_modern_pair::run1149_russian_modern_pair_closing_state
 4.00	81.71	diff::spanish_classical_pair::spanish_classical_pair_first_parting
@@ -885,6 +891,7 @@
 2.02	38.71	diff::third::tests::run457_s_gap_is_widened_whole
 2.02	40.29	diff::minted::the_renamed_minted_script_s_effects_on_our_walk
 2.02	46.80	diff::held_out::tests::row_93_s_howitzer_takes_the_unbuilt_city_mandatory_on_run1799_s_ranges
+2.02	42.97	diff::held_out::tests::row_117_s_barge_lands_its_bowmen_on_its_queued_attack_on_run2016
 2.01	42.93	diff::held_out::tests::row_133_s_captured_city_keeps_the_near_border_mark_on_run1797
 2.00	35.76	diff::audit::dutch_sahara_word_corrections_change_nothing
 2.00	39.96	diff::french_classical_pair::french_classical_pair_first_parting
@@ -959,6 +966,7 @@
 1.90	42.90	diff::harness::tests::great_lakes_9134_is_the_snap_arm_s_blocked_stand
 1.90	35.32	diff::mongol_gunpowder_pair::mongol_gunpowder_pair_the_long_s_stride_walks_back_from_4499
 1.90	38.33	diff::mongol_pair::run788_s_word_frame_is_widened_whole
+1.89	40.38	diff::held_out::tests::row_97_s_fighter_strafing_a_city_at_its_ceiling_flies_low_on_run2015
 1.89	38.55	diff::bantu_ancient_pair::bantu_ancient_pair_the_long_s_stride_walks_back_from_5072
 1.89	39.59	diff::dutch_sahara_word::run995d_s_walk_back_is_widened_whole
 1.89	30.18	diff::golden::chapter_one_hundred_s_window_is_widened_whole
@@ -2320,6 +2328,7 @@
 0.22	3.56	capture::indexed::tests::replay_setup_preserves_late_lookups_fields_and_roots
 0.22	4.68	checksum::tests::run1100_s_records_are_read_whole
 0.22	4.38	diff::sahara_toughest::tests::run666_s_decoy_rounds_strike_nothing
+0.21	1.90	trace::log::tests::every_streaming_reader_writes_its_row
 0.21	4.74	diff::german_alltech_pair::german_alltech_pair_captures_say_their_lobby
 0.21	3.65	gamelog::tests::the_lines_are_cut_as_they_always_were
 0.21	5.13	diff::setup::tests::the_style_s_six_territory_limits_are_the_start_dump_s
@@ -2431,6 +2440,8 @@
 0.03	0.53	diff::held_out::tests::the_tenth_s_files_carry_the_declared_seats_team_and_orders
 0.03	0.53	diff::held_out::tests::the_eleventh_s_files_carry_the_declared_seats_team_and_orders
 0.03	0.53	diff::held_out::tests::the_twelfth_s_files_carry_the_declared_seats_team_and_orders
+0.03	0.54	diff::held_out::tests::the_fourteenth_s_files_carry_the_declared_seats_team_and_orders
+0.03	0.54	diff::held_out::tests::the_thirteenth_s_files_carry_the_declared_seats_team_and_orders
 0.02	0.48	artdata::tests::a_release_keeps_its_node_and_its_ammo_s_damage
 0.02	0.17	diff::floors::tests::a_golden_widening_s_window_reaches_its_trace_s_end
 0.02	0.44	diff::german_industrial_moderate_pair::german_industrial_moderate_pair_s_computer_fields_the_german_machine_gun
@@ -2918,3 +2929,20 @@
 0.00	0.03	diff::held_out::tests::the_twelfth_held_out_line_reads_as_pinned
 0.00	0.03	diff::held_out::tests::the_twelfth_s_files_are_minted
 0.00	0.04	diff::held_out::tests::the_twelfth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round
+0.00	0.03	diff::held_out::tests::the_fourteenth_held_out_line_reads_as_pinned
+0.00	0.03	diff::held_out::tests::the_fourteenth_s_files_are_minted
+0.00	0.04	diff::held_out::tests::the_fourteenth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round
+0.00	0.03	diff::held_out::tests::the_thirteenth_held_out_line_reads_as_pinned
+0.00	0.03	diff::held_out::tests::the_thirteenth_s_files_are_minted
+0.00	0.04	diff::held_out::tests::the_thirteenth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round
+0.00	0.03	mapgen::tests::a_cold_trace_log_is_listed_by_its_own_name
+0.00	0.04	testenv::a_cold_trace_log_is_handed_out_as_its_sums
+0.00	0.03	testenv::a_ranges_record_is_handed_out_as_its_slice
+0.00	0.03	testenv::fixture_audit::a_lister_row_is_kind_record_index_and_test
+0.00	0.03	trace::log::tests::a_cold_log_read_by_its_path_is_its_sums_file
+0.00	0.03	trace::log::tests::a_lister_row_is_kind_path_and_test
+0.00	0.03	trace::log::tests::a_setup_reader_takes_the_head_and_refuses_the_sums_alone
+0.00	0.03	trace::log::tests::a_sums_file_refuses_a_draws_reader
+0.00	0.03	trace::log::tests::each_reader_writes_what_it_takes
+0.00	0.03	trace::ranges::tests::a_record_s_readers_write_the_lister_s_rows
+0.00	0.03	trace::ranges::tests::a_slice_reads_as_its_record_and_refuses_a_set_it_left

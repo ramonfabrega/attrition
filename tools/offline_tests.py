@@ -94,6 +94,7 @@ SUITES = (
     'test_shape',  # item 4008: the structure track's six counts
     'test_disk_inventory',  # DECISIONS 173 §3: the classes, a twin counted once, the budget's rows
     'test_archive_dedup',  # DECISIONS 173 §2: a second copy becomes a link after a byte compare
+    'test_pass_takes',  # DECISIONS 175 §3: the pass's takes launch nothing while a person is at the machine
     'test_disk',  # the steering pass of 2026-11-12: the gate's disk steps
     'test_repin_packets',  # the pass of 2026-11-19: the packets' PINNED from a print walk
     'test_archive_compress',  # the pass of 2026-11-23, third: one tree at a time, and the scan (DECISIONS 156 §6)

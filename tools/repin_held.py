@@ -36,7 +36,7 @@ BATTERIES = {0: 'SCORES', 10: 'SCORES_SECOND', 5: 'SCORES_THIRD', 15: 'SCORES_FO
              3: 'SCORES_FIFTH', 13: 'SCORES_SIXTH', 8: 'SCORES_SEVENTH', 18: 'SCORES_EIGHTH',
              6: 'SCORES_NINTH', 16: 'SCORES_TENTH', 1: 'SCORES_ELEVENTH',
              11: 'SCORES_TWELFTH', 17: 'SCORES_THIRTEENTH',
-             19: 'SCORES_FOURTEENTH'}
+             14: 'SCORES_FOURTEENTH'}
 LINES = ('units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leaders', 'cities',
          'items', 'goods', 'world')
 PRINT = re.compile(r'HELD OUT row (?P<row>\d+) run(?P<run>\w+): states (?P<states>\d+) '

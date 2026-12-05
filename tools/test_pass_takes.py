@@ -1,0 +1,85 @@
+"""The pass's takes: nothing is launched while a person is at the machine.
+
+`tools/pass_takes.sh` reads `<pass dir>/takes.tsv` and takes each row's
+ranges, one game at a time. Ramon's rule (DECISIONS 173, 174 §1) stood as
+prose until the pass of 2026-12-05; here it is asked before every game, off
+the console's idle seconds (`tools/gamelog/away.sh`). Every case runs dry:
+no game is launched by this suite.
+"""
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+TOOLS = Path(__file__).resolve().parent
+ROW = 'run9001\titem-row034.rcx\t4208\t3444\nrun9002\titem-row097.rcx\t4433\t4183\n'
+
+
+def takes(rows, idle, extra=()):
+    with tempfile.TemporaryDirectory() as tmp:
+        Path(tmp, 'takes.tsv').write_text(rows)
+        env = dict(os.environ, RON_PASS_TAKES_DRY='1', RON_HID_IDLE=str(idle), RON_GOLDEN='/golden')
+        done = subprocess.run(['zsh', str(TOOLS / 'pass_takes.sh'), tmp, *extra],
+                              env=env, capture_output=True, text=True)
+        return done.returncode, Path(tmp, 'takes.log').read_text()
+
+
+class TheAwayReading(unittest.TestCase):
+    def away(self, idle, *args):
+        env = dict(os.environ, RON_HID_IDLE=str(idle))
+        return subprocess.run(['zsh', str(TOOLS / 'gamelog' / 'away.sh'), *args],
+                              env=env, capture_output=True, text=True)
+
+    def test_a_console_touched_a_minute_ago_is_not_away(self):
+        done = self.away(60)
+        self.assertEqual(done.returncode, 1)
+        self.assertEqual(done.stdout.strip(), '60')
+
+    def test_a_console_idle_past_the_threshold_is_away(self):
+        self.assertEqual(self.away(900).returncode, 0)
+        self.assertEqual(self.away(900, '3600').returncode, 1)
+
+    def test_no_reading_is_not_away(self):
+        self.assertEqual(self.away('none').returncode, 2)
+
+
+class ThePassTakes(unittest.TestCase):
+    def test_each_row_is_taken_from_four_states_before_its_word(self):
+        code, log = takes(ROW, 20000)
+        self.assertEqual(code, 0, log)
+        self.assertIn('/golden/run9001 --recording /golden/recordings/item-row034.rcx --end-frame 4208 --allow-early-end', log)
+        self.assertIn('RNG_FROM=3440', log)
+        self.assertIn('RNG_FROM=4179', log)
+        self.assertEqual(log.count('RNG_MASK=0xfff'), 2)
+
+    def test_nothing_is_launched_while_a_person_is_at_the_machine(self):
+        code, log = takes(ROW, 120)
+        self.assertEqual(code, 3, log)
+        self.assertNotIn('--recording', log)
+        self.assertIn('run9001 not launched: the console was touched 120 s ago', log)
+        self.assertIn('run9002 not launched', log)
+
+    def test_the_threshold_is_the_caller_s(self):
+        code, log = takes(ROW, 1200, ('--away', '3600'))
+        self.assertEqual(code, 3, log)
+        self.assertNotIn('--recording', log)
+
+    def test_a_wait_asks_again_and_still_launches_nothing_at_a_touched_console(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, 'takes.tsv').write_text(ROW)
+            env = dict(os.environ, RON_PASS_TAKES_DRY='1', RON_HID_IDLE='30', RON_AWAY_POLL='1')
+            done = subprocess.run(['zsh', str(TOOLS / 'pass_takes.sh'), tmp, '--wait', '2'],
+                                  env=env, capture_output=True, text=True)
+            log = Path(tmp, 'takes.log').read_text()
+        self.assertEqual(done.returncode, 3, log)
+        self.assertNotIn('--recording', log)
+
+    def test_a_row_whose_end_is_not_past_its_word_is_refused(self):
+        code, log = takes('run9001\titem.rcx\t3444\t3444\n', 20000)
+        self.assertEqual(code, 2, log)
+        self.assertNotIn('--recording', log)
+
+
+if __name__ == '__main__':
+    unittest.main()

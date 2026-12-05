@@ -260,6 +260,12 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// 11, node 0) 14 and (anim 10, node 1) 4. Item 4995 measured them, the
 /// Brig's (`TypeIndex` 331, sea): 42 rounds → 0, and the fallback fires on
 /// none of the ten batteries' walks.
+///
+/// **The thirteenth's row 57 at the pass of 2026-12-05** (DECISIONS 175
+/// §4): six rounds, the first on 7536, the state its ammo line first parts
+/// on (record 3's launch, ours (31509, 38291) against (31498, 38159)). The
+/// battery was declared with an empty pin that no gate builds the feature
+/// to hold; item 5056 measures the six.
 const FALLBACK: [(&str, &[(usize, u64)]); 14] = [
     ("first", &[]),
     ("second", &[]),
@@ -273,7 +279,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 14] = [
     ("tenth", &[]),
     ("eleventh", &[]),
     ("twelfth", &[]),
-    ("thirteenth", &[]),
+    ("thirteenth", &[(57, 6)]),
     ("fourteenth", &[]),
 ];
 

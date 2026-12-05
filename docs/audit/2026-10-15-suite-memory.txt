@@ -1,11 +1,13 @@
-# Every rondata release test's peak resident set alone, 2026-12-03, tools/suite_timings.py (tree d68da439).
+# Every rondata release test's peak resident set alone, 2026-12-05, tools/suite_timings.py (tree b4d19a1d).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5304	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 3662	diff::start::tests::every_lobby_s_start_built_from_its_choices
+3397	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
 2826	free::ages::the_draw_list_across_the_ages_resolves
 2805	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
 2261	lobby::tests::the_page_starts_every_lobby_on_disk
 1932	diff::testkit::indexed_road_setups_preserve_every_initial_field_except_audit_bodies
+1806	diff::held_out::tests::the_fourteenth_held_out_games_score_as_pinned
 1753	diff::unit::tests::run89_s_window_is_great_lakes_word_frame
 1708	diff::held_out::tests::the_sixth_held_out_games_score_as_pinned
 1679	diff::unit::tests::the_install_s_piece_lengths_match_the_dumps
@@ -2162,6 +2164,7 @@
 69	diff::held_out::tests::row_133_s_aa_gun_bears_on_a_target_slot_off_the_map_on_run1797
 69	diff::held_out::tests::row_93_s_volksgrenadiers_chase_their_head_order_s_target_on_run1799_s_ranges
 69	diff::held_out::tests::row_93_s_scout_car_at_the_map_s_edge_takes_no_soft_one_shot_on_run1799_s_ranges
+69	diff::held_out::tests::row_57_s_armed_caravan_aims_from_its_turret_on_run2013
 68	diff::held_out::tests::row_93_s_flamethrowers_hold_the_one_attack_their_search_finds_on_run1799_s_ranges
 68	diff::held_out::tests::row_93_s_flak_rolls_the_reload_idle_on_its_order_s_target_on_run1799_s_ranges
 68	diff::held_out::tests::row_133_s_burned_assault_infantry_lies_on_its_scorched_body_on_run1797
@@ -2195,6 +2198,8 @@
 67	diff::held_out::tests::row_93_s_scholar_leaving_a_university_dirties_its_economy_on_run1799_s_ranges
 67	diff::checksum_lines::candidates::row_136_s_candidates_on_run1967
 67	diff::held_out::tests::the_twelfth_held_out_eight_are_the_rows_the_rule_names_seated_and_building
+67	diff::held_out::tests::the_fourteenth_held_out_eight_are_the_rows_the_rule_names_seated_and_building
+67	diff::held_out::tests::the_thirteenth_held_out_eight_are_the_rows_the_rule_names_seated_and_building
 66	diff::held_out::tests::row_58_s_archers_take_obsidian_on_6807
 66	diff::sample::tests::the_sample_s_start_is_the_playback_s
 66	diff::held_out::tests::row_133_s_bribed_bmp_keeps_its_own_node_flags_on_run1797
@@ -2209,6 +2214,7 @@
 66	diff::held_out::tests::row_95_s_ceo_dirties_its_economy_as_it_boards_its_freighter_on_run1770_s_ranges
 66	diff::held_out::tests::row_83_s_airbase_keeps_its_biplane_when_a_wonder_outscores_the_city_on_run1784_s_ranges
 66	diff::held_out::tests::row_93_s_dead_squad_s_round_strikes_under_its_own_number_on_run1799_s_ranges
+65	diff::held_out::tests::row_117_s_barge_lands_its_bowmen_on_its_queued_attack_on_run2016
 65	diff::held_out::tests::row_41_s_bark_weighs_no_merchant_fleet_s_hit_points
 65	diff::held_out::tests::row_61_s_gun_mahout_bears_from_its_howdah
 65	diff::held_out::tests::row_93_s_dead_missile_s_blow_costs_the_site_its_progress_on_run1799_s_ranges
@@ -2227,6 +2233,7 @@
 65	diff::held_out::tests::row_58_s_army_walks_to_the_building_that_holds_its_target_s_number
 65	diff::held_out::tests::row_58_s_garrisoned_siege_paints_its_disc_as_it_dies_inside_on_9916
 65	diff::held_out::tests::row_58_s_capital_keeps_an_attacker_whose_head_is_no_move_on_8963
+65	diff::held_out::tests::row_137_s_raiding_follower_strikes_its_captain_s_site_down_on_run2017
 64	diff::held_out::tests::row_96_s_bomber_breaks_a_tie_by_the_circle_walk
 64	diff::held_out::tests::row_66_s_india_carabineer_bears_from_its_saddle_on_4326
 64	diff::held_out::tests::row_58_s_abandoned_site_leaves_on_its_blow_on_run1903
@@ -2256,6 +2263,7 @@
 64	diff::held_out::tests::row_13_s_probe_marks_the_farm_seen_before_it_attacks_on_run1850
 64	diff::held_out::tests::row_58_s_trebuchet_walks_to_a_door_spot_that_ignores_the_units_on_8435
 64	diff::held_out::tests::row_58_s_trebuchet_crew_keeps_the_arrival_s_angle_on_7026
+63	diff::held_out::tests::row_97_s_fighter_strafing_a_city_at_its_ceiling_flies_low_on_run2015
 63	diff::held_out::tests::row_1_s_capital_rally_snaps_to_its_woodcutter_across_the_ring
 63	diff::held_out::tests::the_sixth_held_out_eight_are_the_rows_the_rule_names_seated_and_scripted
 63	diff::held_out::tests::row_43_s_unbuilt_village_close_fixes_the_borders_on_run1787_s_ranges
@@ -2460,6 +2468,8 @@
 9	diff::harness::trunk::tests::a_trunk_past_its_rungs_doubles_its_cadence
 9	diff::held_out::tests::the_twelfth_s_files_carry_the_declared_seats_team_and_orders
 9	diff::held_out::tests::the_eleventh_s_files_carry_the_declared_seats_team_and_orders
+9	diff::held_out::tests::the_thirteenth_s_files_carry_the_declared_seats_team_and_orders
+9	diff::held_out::tests::the_fourteenth_s_files_carry_the_declared_seats_team_and_orders
 8	diff::held_out::tests::an_unpinned_take_this_tree_does_not_head_is_another_tree_s_to_pin
 8	diff::held_out::tests::the_tenth_s_files_carry_the_declared_seats_team_and_orders
 8	diff::held_out::tests::the_ninth_s_files_carry_the_declared_seats_team_and_orders
@@ -2483,6 +2493,7 @@
 8	diff::held_out::tests::the_seventh_s_files_carry_the_declared_seats_team_and_orders
 8	gamelog::tests::figure_angles_keep_the_first_valid_tag_and_require_all_four_slots
 8	gamelog::tests::scalar_reads_keep_first_values_and_record_the_requested_names
+7	trace::log::tests::every_streaming_reader_writes_its_row
 7	diff::held_out::tests::the_fifth_s_files_carry_the_declared_seats_and_team
 7	artdata::tests::every_surf_section_model_the_install_ships_decodes
 7	artdata::tests::the_surf_s_sections_and_timings_are_the_packet_s
@@ -2501,6 +2512,8 @@
 7	diff::third_pair::replay::full_state_audit_accepts_only_future_inputs_and_rejects_value_changes
 7	artdata::tests::the_fog_ramp_is_the_tileset_s
 7	input::tests::a_move_on_a_selection_led_by_a_building_moves_no_unit
+6	diff::held_out::tests::the_fourteenth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round
+6	diff::held_out::tests::the_thirteenth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round
 6	diff::held_out::tests::the_twelfth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round
 6	diff::held_out::tests::the_eleventh_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round
 6	diff::harness::prefix::tests::the_overlap_checkpoint_keeps_the_earlier_start_and_group_boundary
@@ -2525,6 +2538,21 @@
 6	input::tests::the_short_form_drops_a_uid_from_0x8000_up
 6	diff::recording_orders::tests::the_orders_declaration_is_the_twenty_seven_step_4_played
 6	diff::held_out::tests::the_tenth_s_orders_are_the_ninth_s_run_on_with_the_kinds_twice
+6	trace::log::tests::a_sums_file_refuses_a_draws_reader
+6	trace::log::tests::a_setup_reader_takes_the_head_and_refuses_the_sums_alone
+6	trace::ranges::tests::a_record_s_readers_write_the_lister_s_rows
+5	trace::log::tests::each_reader_writes_what_it_takes
+5	trace::ranges::tests::a_slice_reads_as_its_record_and_refuses_a_set_it_left
+5	trace::log::tests::a_cold_log_read_by_its_path_is_its_sums_file
+5	testenv::fixture_audit::a_lister_row_is_kind_record_index_and_test
+5	mapgen::tests::a_cold_trace_log_is_listed_by_its_own_name
+5	trace::log::tests::a_lister_row_is_kind_path_and_test
+5	testenv::a_cold_trace_log_is_handed_out_as_its_sums
+5	testenv::a_ranges_record_is_handed_out_as_its_slice
+5	diff::held_out::tests::the_fourteenth_s_files_are_minted
+5	diff::held_out::tests::the_thirteenth_s_files_are_minted
+5	diff::held_out::tests::the_fourteenth_held_out_line_reads_as_pinned
+5	diff::held_out::tests::the_thirteenth_held_out_line_reads_as_pinned
 5	diff::checksum_lines::candidates::every_held_packet_s_candidates_are_pinned
 5	diff::checksum_lines::candidates::a_parted_list_is_counted_parted
 5	diff::held_out::tests::the_eleventh_s_files_are_minted

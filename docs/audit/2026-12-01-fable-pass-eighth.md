@@ -195,3 +195,19 @@ What it is was not read.
 
 `gate-pass-1201.log`, whole, on the pass's commit; its exit line is the
 handover's.
+
+## The tracks' paragraph
+
+Moved here from `docs/TRACKS.md` by the pass of 2026-12-05.
+
+**At the pass of 2026-12-01** (entry 168): **checksum** — parity 69 of 72: the eighth battery came 3 of 8 whole as found, 42 of 96
+lines and 72 % by reach, where the fifth, sixth and seventh each came 1 of 8, and reads 5 of 8 (rows 138 and 38 whole, items 4919, 4921);
+seven row landings bought 6,277 states; the Mesa game, 24,000 frames, came whole in two builds and is counted (items 4905 to 4916), and
+the draws battery's ninth reads 24000 of 24,000 with it, spent; the packets' lines whole, 1,053 of 1,053 (item 4907); rows 78, 58 and 98
+keep the three rules seats, each on a leaf the pass printed (items 4922, 4924, 4925), and the ninth is declared as the eighth behind them
+with a measure of which order kinds take effect (item 4923); what the headline is after it is Ramon's, asked with the pass's
+recommendation, parity until a battery reads six of eight as found; **orders** — the files whole on state, 27 of 27 (item 4906);
+**renderer** — a group's panel, the Camp's boxes off, the spell cell and the figure line (items 4903 to 4913); the pass drew six buildings
+more: the Library lays thirty plain boxes across the HUD, and the client's seat takes its page, its photograph first (item 4926); **the
+loop** — a booking gate's scope is the commit the last green gate ran on (`--scope last`), after a tranche whose seventeen booking gates
+each ran every timed test.

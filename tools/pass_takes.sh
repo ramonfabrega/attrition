@@ -1,0 +1,116 @@
+#!/bin/zsh
+# pass_takes.sh — the takes a pass owes its open rows, one game at a time.
+#
+#   zsh tools/pass_takes.sh <pass dir> [--away SECONDS] [--wait SECONDS]
+#
+# `docs/LOOP.md`, act 9: a row that holds sums alone is taken by the pass,
+# with every line's ranges from four states before its first parting
+# (DECISIONS 160 §4, 173 §4). Two lanes each wrote this chain in a job
+# directory for a battery's eight (items 5031, 5047) and the pass of
+# 2026-12-05 wrote it a third time; it is kept here.
+#
+# The takes are `<pass dir>/takes.tsv`, one a line, tab-separated: the run's
+# name, the game file under `~/ron-golden/recordings`, the take's end frame
+# (the first parting plus 250, or the game's own last frame where the
+# original closes it sooner, never the file's length: DECISIONS 171 §4) and
+# the first parting's state. The record starts four states before it. Row
+# 91's defines, the ones every row take since has used, **and
+# `--allow-early-end`**: the receipt counts frames 0 to the end frame, and a
+# game the original closed on 4207 was refused as a take to 4208 after it
+# had run whole (run2041, the pass of 2026-12-05). The receipt's last frame
+# is written beside each take's exit.
+#
+# It waits for the compressor and the fold (`== after dedup` in the pass's
+# `acts.log`, when one stands): neither runs beside a take. **It launches
+# nothing while a person is at the machine** (`tools/gamelog/away.sh`,
+# DECISIONS 174 §1), asked before every game, so a chain started at night
+# stops when the console wakes; `--wait` has it ask again each minute for
+# that long before it gives the game up (the pass of 2026-12-05: one touch
+# at 04:47 stopped four takes that the next quarter of an hour would have
+# let through). It stops at the first take that fails: a
+# permission-shaped failure is a question, never a retry.
+#
+# `<pass dir>/takes.log` is the summary; each take's waiter writes
+# `wait-<run>.txt`. `RON_PASS_TAKES_DRY=1` prints each launch line into the
+# log and launches nothing (`tools/test_pass_takes.py`).
+#
+# Exit 0: every take's waiter exited 0. 1: a take failed, named in the log.
+# 3: a person is at the machine; the takes not launched are named. 2: usage.
+set -u
+cd "$(dirname "$0")/.."
+export PATH=$HOME/.cargo/bin:$HOME/.bun/bin:/opt/homebrew/bin:$PATH
+
+dir="${1:?usage: pass_takes.sh <pass dir> [--away SECONDS] [--wait SECONDS]}"
+shift
+away=900
+wait_for=0
+while (( $# )); do
+  case "$1" in
+    --away) away="${2:?seconds}"; shift 2 ;;
+    --wait) wait_for="${2:?seconds}"; shift 2 ;;
+    *) print -u2 "pass_takes: $1?"; exit 2 ;;
+  esac
+done
+poll=${RON_AWAY_POLL:-60}
+dir="${dir:A}"
+takes="$dir/takes.tsv"
+[[ -f "$takes" ]] || { print -u2 "pass_takes: no $takes (run, game file, end frame, first parting)"; exit 2; }
+log="$dir/takes.log"
+: > "$log"
+golden="${RON_GOLDEN:-$HOME/ron-golden}"
+free() { df -g "$HOME" | awk 'NR==2 {print $4}'; }
+
+if [[ -f "$dir/acts.log" && -z "${RON_PASS_TAKES_DRY:-}" ]]; then
+  until grep -q '^== after dedup' "$dir/acts.log"; do sleep 30; done
+fi
+
+verdict=0
+while IFS=$'\t' read -r run rcx end word; do
+  [[ -z "$run" || "$run" == \#* ]] && continue
+  if [[ "$end" != <-> || "$word" != <-> ]] || (( word < 4 || end <= word )); then
+    print "$run: a row asks an end frame past its first parting, both numbers" >> "$log"
+    exit 2
+  fi
+  if (( verdict != 0 )); then
+    print "$run not launched" >> "$log"
+    continue
+  fi
+  waited=0
+  while true; do
+    idle=$(zsh tools/gamelog/away.sh "$away")
+    gone=$?
+    (( gone == 0 || waited >= wait_for )) && break
+    sleep $poll
+    (( waited += poll ))
+  done
+  if (( gone != 0 )); then
+    print "$run not launched: the console was touched ${idle:-?} s ago, under $away (DECISIONS 174 §1)" >> "$log"
+    verdict=3
+    continue
+  fi
+  line=(zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh "$golden/$run"
+        --recording "$golden/recordings/$rcx" --end-frame "$end" --allow-early-end --cover cover=1 --log-window 0 31
+        --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff
+        --tracer-def "RNG_FROM=$(( word - 4 ))" --timeout 3600 --stall-seconds 120)
+  print "== $run $rcx end $end from $(( word - 4 )) $(date +%H:%M:%S) $(free) GB idle $idle s" >> "$log"
+  if [[ -n "${RON_PASS_TAKES_DRY:-}" ]]; then
+    print -r -- "${line[*]}" >> "$log"
+    continue
+  fi
+  out=$(TMPDIR=$(mktemp -d /tmp/pass-take.XXXXXX) RON_LANE_WAIT=3600 "${line[@]}" 2>&1)
+  print -r -- "$out" >> "$log"
+  vlog=$(print -r -- "$out" | awk '/^log: / {print $2; exit}')
+  if [[ -z "$vlog" ]]; then
+    print "$run: the launch printed no log" >> "$log"
+    verdict=1
+    continue
+  fi
+  zsh tools/gamelog/waitrun.sh "$vlog" > "$dir/wait-$run.txt" 2>&1
+  code=$?
+  last=$(grep -o '"last_frame": *[0-9]*' "$dir/wait-$run.txt" | tail -1)
+  print "$run waitrun exit $code $(date +%H:%M:%S) $(free) GB ${last:-no receipt}" >> "$log"
+  (( code == 0 )) || verdict=1
+done < "$takes"
+
+print "== done $(date +%H:%M:%S) exit $verdict" >> "$log"
+exit $verdict

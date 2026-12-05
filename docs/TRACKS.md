@@ -73,19 +73,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **save and replay** | a game saved as seed plus orders, replayable here and written back into the original's recorded-game container | a saved game replays to the same hash; the original replays one of ours | the diff suite; the original on the capture lane | **step 3 stands** (`Recording:`): every recording on disk round-trips, and the original plays our order-free file for 24,000 of 24,000 frames (4058, run1560) |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-11-30, second, are in their records under `docs/audit/` and in entries 152 to 167.
-
-**At the pass of 2026-12-01** (entry 168): **checksum** — parity 69 of 72: the eighth battery came 3 of 8 whole as found, 42 of 96
-lines and 72 % by reach, where the fifth, sixth and seventh each came 1 of 8, and reads 5 of 8 (rows 138 and 38 whole, items 4919, 4921);
-seven row landings bought 6,277 states; the Mesa game, 24,000 frames, came whole in two builds and is counted (items 4905 to 4916), and
-the draws battery's ninth reads 24000 of 24,000 with it, spent; the packets' lines whole, 1,053 of 1,053 (item 4907); rows 78, 58 and 98
-keep the three rules seats, each on a leaf the pass printed (items 4922, 4924, 4925), and the ninth is declared as the eighth behind them
-with a measure of which order kinds take effect (item 4923); what the headline is after it is Ramon's, asked with the pass's
-recommendation, parity until a battery reads six of eight as found; **orders** — the files whole on state, 27 of 27 (item 4906);
-**renderer** — a group's panel, the Camp's boxes off, the spell cell and the figure line (items 4903 to 4913); the pass drew six buildings
-more: the Library lays thirty plain boxes across the HUD, and the client's seat takes its page, its photograph first (item 4926); **the
-loop** — a booking gate's scope is the commit the last green gate ran on (`--scope last`), after a tranche whose seventeen booking gates
-each ran every timed test.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-01, are in their records under `docs/audit/` and in entries 152 to 168.
 
 **At the pass of 2026-12-01, second** (entry 169): **checksum** — parity 74 of 80: the eighth's rows 78 and 58 whole (items 4922 to
 4944; thirteen row landings, 9,995 states), the ninth declared as the eighth and taken, 2 of 8 whole as found, 50 of 96 lines and 75 %
@@ -145,6 +133,17 @@ thirteenth takes parity's seat as booked (item 5031); **renderer** — nothing d
 the project inventoried and budgeted (`tools/disk_inventory.py --check`, 243 → 203 GiB, a free floor of 100), 32 GiB of second copies
 folded into links, a ranges take started at its word (`RNG_FROM`), and tests to read windows and sums while a capture nothing reads goes
 cold (items 5032 to 5034); nineteen gates took twenty-one landings, 561.2 minutes against 400.6.
+
+**At the pass of 2026-12-05** (entry 175): **checksum** — parity 109 of 112: fifteen row landings bought four games and 26,818 states on
+fourteen rules, six of them a target's test read wrong (the twelfth's rows 91 and 131, the thirteenth's 137 and 117; items 5029 to 5052);
+the twelfth is closed, 88 of 88 over eleven batteries; the thirteenth and the fourteenth were declared and taken, 4 of 8 whole as found
+each, and four of those eight ran the full 24,001 states, the first on these seats (items 5031, 5047); the pass took the five open rows
+that held sums alone and each leaf is one field or one order list (runs 2041 to 2045; items 5055, 5057 to 5060); the seam walk names row
+34's piece with no turret node and row 57's six fallback rounds; four mended reads have unread siblings and are one lister ahead of the
+fifteenth (item 5062); **renderer** — nothing drawn and no seat; **the loop** — the ranges records sliced and frozen, 28.4 → 6.2 GiB
+(items 5032 to 5038), and the trace logs frozen at the pass with no lane out (993 logs, 14.15 → 6.85 GiB, item 5053); no capture is launched while a person is
+at the console (`tools/gamelog/away.sh`, `tools/pass_takes.sh`); thirteen booking gates took twenty-one landings, 597.5 minutes against
+561.2 over nineteen.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

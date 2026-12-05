@@ -158,6 +158,14 @@ class RepinHeld(unittest.TestCase):
         self.assertGreaterEqual(seen, 56)
         # Only the newest battery may hold a row no take has scored.
         self.assertLessEqual({c for c, _ in untaken}, {list(rh.BATTERIES.values())[-1]})
+        # And a battery none of whose eight rows is found under its residue is keyed to the
+        # wrong one, unless no take has scored any: the fourteenth was declared on residue
+        # 19, taken on 14, and every row's re-pin was refused until the pass of 2026-12-05.
+        for const in {c for c, _ in untaken}:
+            if sum(c == const for c, _ in untaken) == 8:
+                head = text.index(f'const {const}:')
+                self.assertFalse('Some(FirstScore {' in text[head:text.index('\n];', head)],
+                                 f'{const}: eight scored rows and none under its residue')
 
 
 if __name__ == '__main__':

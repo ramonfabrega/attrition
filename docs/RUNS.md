@@ -45619,3 +45619,46 @@ The take: the thirteenth's line (`--recording <file> --end-frame 24000 --allow-e
 
 **What it holds**: `diff::held_out::tests::the_fourteenth_held_out_games_score_as_pinned`, `SCORES_FOURTEENTH[7]`.
 
+
+## run2041, run2042, run2043, run2044 and run2045 — parity held out, the five rows that held sums alone, each with every line's ranges from four states before its word (2026-12-05, the pass, DECISIONS 175 §3)
+
+`docs/LOOP.md`, act 9. **What the disk could not answer**: rows 34, 97, 94, 14 and 54 held sums alone (run2034,
+run2015, run2037, run2033, run2035), and each solve fitted nothing (`docs/QUEUE.md`, items 5055 and 5057 to 5060, as
+minted). The takes: `zsh tools/pass_takes.sh ~/Library/Caches/attrition/pass-1205 --wait 5400`, whose line for each
+row is `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh
+~/ron-golden/<run> --recording ~/ron-golden/recordings/<file> --end-frame <end> --allow-early-end --cover cover=1
+--log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff
+--tracer-def RNG_FROM=<word − 4> --timeout 3600 --stall-seconds 120`, each waited on with `waitrun.sh` in the
+background. One game at a time on pool lane 1, exit 0, `success`, no page fault, no relaunch, the console idle past
+900 s before every launch (`tools/gamelog/away.sh`). Disk 237 GB free before, 233 after.
+
+| run | row, file | end, from | launched to exited (−05:00) | `rontrace.ranges`, bytes and SHA-256 | `rontrace.log` | filed as |
+|---|---|---|---|---|---|---|
+| run2041, map 18 | the fourteenth's 34, `item5047-row034-24000.rcx` | 4208, 3440 | 04:39:59 to 04:45:20 | 1,106,409,228, `5c19b13742f63698d9fc11b58151e97267c291c2387b1e22ffb542e12eb87124` | 291,580,192 | `heldout14-row034-ranges-4207` |
+| run2042, map 14 | the thirteenth's 97, `item5031-row097-24000.rcx` | 4433, 4179 | 04:46:03 to 04:51:30 (327 s) | 301,757,340, `c85549c26ec5570acac5e5a3a0fde0b0b2ef47cd0e739b326bf69cad6ffd820d` | 181,096,672 | `heldout13-row097-ranges-4433` |
+| run2043, map 14 | the fourteenth's 94, `item5047-row094-24000.rcx` | 4750, 4496 | 05:02:17 to 05:08:10 (353 s) | 258,021,840, `cc72d1817a7bb18b821ae8db232e39cf5f96bf33d1e6aae13682cee20f07eef5` | 120,622,912 | `heldout14-row094-ranges-4750` |
+| run2044, map 6 | the fourteenth's 14, `item5047-row014-24000.rcx` | 8006, 7752 | 05:08:38 to 05:18:16 (578 s) | 185,869,468, `04c1ffd1efbe53e86e6ab4b019d39fa837fb25fdfe4dd9a95269f62a3e6d828f` | 59,061,504 | `heldout14-row014-ranges-8006` |
+| run2045, map 7 | the fourteenth's 54, `item5047-row054-24000.rcx` | 13833, 13579 | 05:18:39 to 05:35:04 (986 s) | 349,794,716, `16d82fba50a44e0494559d99121482d26ca8761a98415bfbf5b7ab667b4bfd32` | 816,496,192 | `heldout14-row054-ranges-13833` |
+
+- **run2041's receipt refused it, and the record is whole.** The item asked `--end-frame 4208` without
+  `--allow-early-end`; the original closes this game on frame 4207, so the runner counted 4,208 frames where it wanted
+  4,209 and died at the receipt (`missing, repeated, or unexpected simulation frames`) after the game had run to its
+  end. `autostart_receipt.receipt_file(<log>, 4207, 0, playback=True)` reads `lifecycle_verified`, 4,208 frames,
+  `last_frame` 4207. The runner wrote no sums file; `sums.py` wrote it and it is linked beside both names. A retake,
+  run2046, was queued and stopped before its launch. `pass_takes.sh` passes `--allow-early-end` since.
+- **Printed** (`print_ranges <install> <file> <take> <word − 2> <word>`; each is whole on the two states before):
+  - **row 34 on 3444**, 2 ranges: units record 45 and its guy, who 2's unit slot 247 (type 262) at (12721, 11004),
+    `turret_angles[0]` and `des_turret_angles[0]` ours 86,179,840, the original's 99,418,112.
+  - **row 97 on 4183**, 20 ranges: who 1's Citizen slot 8 at (28536, 19284), `orders.count` ours 2, the original's 4,
+    `guys.length` 1 against 3 (the original's two more orders: a move, then type 6 on object 2026); who 1's Citizen
+    slot 252 at (18646, 17789), `orders.count` ours 3, the original's 1 (ours' two more: a move, then a target order).
+  - **row 94 on 4500**, ammo, 40 ranges in ours and 32 in the original: record 1, `cur_time` ours 4, the original's
+    0; `total_time` 7 against 3; `land_x`, `land_y` (15643, 9460) against (15644, 9421); `ez` 192 against 177;
+    `spline_verts.length` 7 against 3.
+  - **row 14 on 7756**, 1 range: units record 30, who 1's unit slot 123 (type 177) at (24359, 32332), `order.attack`
+    `def_x`, `def_y` ours (24408, 32616), the original's (24360, 32328).
+  - **row 54 on 13583**, 20 ranges: who 0's Citizens slots 883 at (34920, 35400) and 929 at (35202, 35406),
+    `orders.count` ours 0, the original's 2 (a move to (35496, 33528), then type 13 on object 2001); `orders_x`,
+    `orders_y` ours each Citizen's own place, the original's (35496, 33528).
+
+**What they hold**: the leaves pasted into items 5055 and 5057 to 5060. No test reads them yet.

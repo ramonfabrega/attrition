@@ -776,7 +776,10 @@ the tree is removed, DECISIONS 151 §7).
    the list without knowing it (Loop 3465, the fiftieth pass, DECISIONS
    89); a residue row is a claim no capture can break, and one the
    console's `!eval` or an `@` line can reach is struck, never restated
-   on scope (Loop 3473).
+   on scope (Loop 3473). **It is run when the open count has moved since
+   the last scan or an item books a capture against the list** (DECISIONS
+   175 §6: four passes left it unrun at 4 open with no such item, and
+   each wrote that it had).
 9. **Its held-out rows scored by leaf** — `score_recording` on every
    row not whole, seconds each: a row whose ranges take is on disk names
    its leaves, a row that holds sums is solved first (`tools/adler_solve.py`:
@@ -785,7 +788,15 @@ the tree is removed, DECISIONS 151 §7).
    ask for when the solve fits nothing, **and the pass takes it, after act 10's
    walk has been read for that row** (168 §11: row 98's take confirmed a
    leaf the seam walk had named on its first parting), one game at a time behind the
-   compressor, each waited on and filed (DECISIONS 160 §4: the game lane
+   compressor, each waited on and filed, **through `zsh tools/pass_takes.sh
+   <pass dir> --wait <seconds>`** (DECISIONS 175 §3: `takes.tsv` names each
+   run, file, end frame and word; the record starts four states before the
+   word, the original's own close is allowed, since a game it ended on 4207
+   was refused as a take to 4208 after running whole, and **nothing is
+   launched while `tools/gamelog/away.sh` reads a person at the console**,
+   Ramon's rule of entry 174 §1, asked before every game; **a row whose
+   score's take holds sums alone names its ranges take in `rows.tsv`'s
+   fourth column**, which the print reads) (DECISIONS 160 §4: the game lane
    stands idle through a pass, and a row that opened on its take cost a
    lane a quarter of an hour of game before its first reading; **rows that
    part on one state and one set of lines take one take between them, the
