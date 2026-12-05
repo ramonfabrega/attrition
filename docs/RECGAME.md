@@ -6040,7 +6040,7 @@ Taking the step out turns both red (`tools/mutate.py`, `mutation: held`).
 effect and is not modelled. The original reads the stance through vslot `0xf8`. Ours reads `stance` as other readers
 of that slot do, and this row does not tell the slot's other overrides apart.
 
-### 26.4 Row 94 from 4500: a guided round chases a plane into its base (item 5059)
+## 26.4 Row 94 from 4500: a guided round chases a plane into its base (item 5059)
 
 **The round is who 2's `2/119`'s, in pool slot 1, guided at who 1's Strategic Bomber `1/94`** (`TypeIndex` 305,
 `STRATEGICBOMBER`, air), with a spline (`has_path` 1, `traj` 2). `print_ranges … 4496 4501 --rec ammo:1` holds the
