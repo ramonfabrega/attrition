@@ -4326,7 +4326,11 @@ pub(crate) mod tests {
             .position(|x| x.alive && x.owner == 1 && x.index == 2045)
             .expect("1/2045");
         assert_eq!(sim.buildings[b].z, 0, "1/2045's stored z");
-        assert_eq!(sim.world.tile_z(sim.buildings[b].pos.tile()), -10, "its tile");
+        assert_eq!(
+            sim.world.tile_z(sim.buildings[b].pos.tile()),
+            -10,
+            "its tile"
+        );
         let me = sim::combat::Obj::Building(b);
         let rounds: Vec<_> = sim
             .combat
@@ -31857,16 +31861,20 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // `damage`, so who=2's Citizen `2/133`, repairing that Tikal, takes
         // `find_repair_spot` on 5034 (`MOVE_TO` and `REPAIR` `2/2011`): units
         // first 5034 → 11596, the row's first parting 5034 → 8568 (ammo),
-        // ours' end 18243 → none.
+        // ours' end 18243 → none. Item 5074 (run2064): `Wall::inc_time`'s
+        // release leaves from the building's stored `z` (`+0xc`), so who=1's
+        // anti-air `1/2045`'s round on 8568 reads `sz` 227, not the tile's
+        // 217: ammo first 8568 → 11596 (agreeing 12,266 → 12,313), the row's
+        // first parting 8568 → 11596 (ammo, guys and units).
         moved: Some(Score {
             states: 24001,
             agreed: [
-                11596, 11606, 24001, 12266, 11914, 11625, 11596, 11611, 11661, 23797, 12249, 11599,
+                11596, 11606, 24001, 12313, 11914, 11625, 11596, 11611, 11661, 23797, 12249, 11599,
             ],
             first: &[
                 ("units", (11596, Some(2442836449), 1629141474)),
                 ("builds", (11603, Some(1474859677), 1135055106)),
-                ("ammo", (8568, Some(3145600101), 2811628369)),
+                ("ammo", (11596, Some(4054688671), 3228410947)),
                 ("deaths", (11620, Some(2660307356), 2164728117)),
                 ("groups", (11622, Some(1392545166), 256671262)),
                 ("guys", (11596, Some(4261380394), 2998305065)),
