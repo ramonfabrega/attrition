@@ -5607,3 +5607,7 @@ score as pinned. **The thirteenth reads 6 of 8 whole** (`HELD_OUT_THIRTEENTH_LIN
 attack-ground, garrison) still reach no action here (`SimInsert`'s SEAM). `object_holding` resolves the pair by
 owner and number alone, as `action_attack@00712490` takes no uid; a copy whose slot was reused since its order was
 written is read at the call, not diffed.
+
+### 25.4 Row 97 from 3919 (item 5044)
+
+The rule: `docs/COMBAT.md` §61.2. The story: `docs/journal/2026-12-04-item-5044.md`.
