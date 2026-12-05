@@ -5612,3 +5612,28 @@ eleventh's body. The battery `FOURTEENTH` is `run2033 + k`, off `SPENT`, on `BAT
 `ORDINALS` already names the fourteenth and no fifteenth. No `item5047-*` file existed before it. Its rows are taken
 sums alone, one game at a time, each waited on, and all eight pinned as found before a leaf is built off one
 (DECISIONS 170 §4).
+
+**As found** (item 5047; `SCORES_FOURTEENTH`, each row its run's `docs/RUNS.md` section). As in §25, the frame a row
+first parts on, and the round it sits beside, is a booking's frame, not a reading: no row is read until all eight
+are pinned and minted (170 §4). A round `r`'s research is on `600 r + 10`.
+
+| row | run | start age | the original's last frame | lines whole | first parting |
+|---|---|---|---|---|---|
+| 14 | run2033 | 0 | 24000 | 11 | units 7756, 546 states after round 12's research; the line disagrees on 31 states of 24,001 |
+| 34 | run2034 | 2 (held) | 4207, ended early | 10 | units and guys 3444, 434 states after round 5's research, apart to the close |
+| 54 | run2035 | 1 (held) | 24000 | 1 (walls) | units 13583, 373 states after round 22's research; guys and world 13584, builds 13589, leaders and cities 13601, groups 13663, ammo 14045, deaths 14851, items 15861, goods 22714 |
+| 74 | run2036 | 5 (held) | 4270, ended early | 12 | **whole, 4,271 of 4,271** |
+| 94 | run2037 | 7 (held) | 17052, ended early | 1 (walls) | ammo 4500, 290 states after round 7's research; units, builds, groups, guys, leaders and cities 4503, world 4504, deaths 4654, items 4866, goods 5183; ours holds `game_over` from 15314 |
+| 114 | run2038 | 0 | 24000 | 12 | **whole, 24,001 of 24,001** |
+| 134 | run2039 | 0 | 24000 | 12 | **whole, 24,001 of 24,001** |
+| 154 | run2040 | 0 | 11471, ended early | 12 | **whole, 11,472 of 11,472** |
+
+**Four of eight whole** as found (`HELD_OUT_FOURTEENTH_LINE` (4, 8)): rows 74, 114, 134 and 154; lines 71 of 96.
+**Three of the eight end before 24,000, by the original's own close**, against two of the thirteenth's: rows 34 and
+74, both held to one age at `DIFFICULTY` 5, close near 4,200 as the thirteenth's 37 and 77 did; row 94, held to age
+7, closes on 17052; and row 154, an every-age row at `DIFFICULTY` 3, closes on 11471, the first every-age row since
+the twelfth's 151 to close early. The weighing held for three of the four every-age rows, and two held rows play the
+length (54) or most of it (94). The battery compares 133,008 states against the thirteenth's 154,252. Whether our
+walk ends the game on the original's frame is still not compared on the early rows (parked 5019a); on row 94 ours
+holds `game_over` from 15314, 1,738 states before the original's close and 10,814 after the row's first parting.
+`AS_FOUND_BY_START_AGE` [(12, 25), (6, 23)] → [(15, 29), (7, 27)].

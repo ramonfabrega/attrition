@@ -19159,8 +19159,13 @@ pub(crate) mod tests {
     /// on 22918) and 157 (whole); later-age (4, 19) -> (6, 23) with rows 37
     /// (age 1, ended by the original on 6031, whole), 57 (age 3, parted on
     /// 7362), 77 (age 4, ended on 4213, whole) and 97 (age 6, parted on
-    /// 3919).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(12, 25), (6, 23)];
+    /// 3919). Item 5047, the fourteenth: first-age (12, 25) -> (15, 29) with
+    /// rows 14 (parted on 7756), 114 (whole), 134 (whole) and 154 (ended by
+    /// the original on 11471, whole); later-age (6, 23) -> (7, 27) with rows
+    /// 34 (age 2, ended on 4207, parted on 3444), 54 (age 1, parted on
+    /// 13583), 74 (age 5, ended on 4270, whole) and 94 (age 7, ended on
+    /// 17052, parted on 4500).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(15, 29), (7, 27)];
 
     #[test]
     fn as_found_reads_by_start_age() {
