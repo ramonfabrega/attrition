@@ -28178,23 +28178,28 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // 19226, 31898, 44570; units 13,045 -> 13,127, guys 13,051 ->
         // 13,133, first 11116 -> 13127 and 13133; the row's first parting
         // units, builds and ammo 13127.
+        // Item 5054: who 2's city `2/2042` holds `1/83` (Fusiliers) as its
+        // current target by number, re-made under a new slot on 13119, and
+        // takes the ÷2 (run2030's packet): builds record 2042 `attack_ox`
+        // 83 -> 116 on 13127; units 13,127 -> 16,340, builds 13,127 ->
+        // 16,350, leaders 13,136 -> 15,394, world 13,133 -> 15,394, every
+        // line moves; the row's first parting leaders and world 15394.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                13127, 13127, 24001, 15559, 13755, 13230, 13133, 13136, 13390, 23937, 16152, 13133,
+                16340, 16350, 24001, 17135, 16377, 16396, 16341, 15394, 16370, 24001, 16499, 15394,
             ],
             first: &[
-                ("units", (13127, Some(3868684181), 2688642965)),
-                ("builds", (13127, Some(1826208816), 418561105)),
-                ("ammo", (13127, Some(2729596351), 907105557)),
-                ("deaths", (13133, Some(2910210440), 1357920942)),
-                ("groups", (13167, Some(1560260832), 3687362783)),
-                ("guys", (13133, Some(3086244875), 1948673778)),
-                ("leaders", (13133, Some(131726537), 1432943687)),
-                ("cities", (13351, Some(2579862671), 2543031438)),
-                ("items", (23937, Some(1), 872612887)),
-                ("goods", (16152, Some(2941556056), 2924254548)),
-                ("world", (13133, Some(3155325249), 2407100797)),
+                ("units", (16340, Some(963678444), 2159893580)),
+                ("builds", (16348, Some(981885125), 929259716)),
+                ("ammo", (16341, Some(33376641), 1209158076)),
+                ("deaths", (16377, Some(3997260497), 3542486842)),
+                ("groups", (16396, Some(2106560644), 3834810499)),
+                ("guys", (16341, Some(2921213892), 262810733)),
+                ("leaders", (15394, Some(73852228), 1510008132)),
+                ("cities", (16348, Some(2651693814), 2666242808)),
+                ("goods", (16473, Some(2950206810), 2932905302)),
+                ("world", (15394, Some(2390726008), 42832744)),
             ],
             over: None,
         }),
