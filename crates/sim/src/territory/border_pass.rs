@@ -70,6 +70,9 @@ impl Sim {
             return;
         }
         let target = self.world.owners();
+        if std::env::var("RON_PROBE_5065").is_ok() {
+            eprintln!("PROBE5065 fix on frame {}", self.frame);
+        }
         self.world.set_owners(&before);
         let index = vec![0; self.world.region_count()];
         let won = self.territory.territory_won.clone();
@@ -261,6 +264,39 @@ impl Sim {
     /// [`CELLS_PER_FRAME`] cells, land regions in order, each from its
     /// resume index.
     pub(crate) fn advance_border_pass(&mut self) {
+        if let Some((lo, hi)) = std::env::var("RON_PROBE_5065").ok().and_then(|v| {
+            let (a, b) = v.split_once('-')?;
+            Some((a.parse::<i64>().ok()?, b.parse::<i64>().ok()?))
+        }) && (lo..=hi).contains(&self.frame)
+            && let Some(pass) = &self.territory.border_pass
+        {
+            let mut twin = self.clone();
+            twin.sync_territory();
+            let fresh = twin.territory.border_pass.as_ref().map(|p| p.target.clone());
+            let w = self.world.width();
+            let mut diff = Vec::new();
+            if let Some(fresh) = fresh {
+                for (i, (a, b)) in pass.target.iter().zip(fresh.iter()).enumerate() {
+                    if a != b {
+                        diff.push((i, i as i32 % w, i as i32 / w, *a, *b));
+                    }
+                }
+            }
+            let idx: Vec<(usize, i32)> = pass
+                .index
+                .iter()
+                .enumerate()
+                .filter(|(r, _)| self.world.region_size(*r as u16) > 0)
+                .map(|(r, &a)| (r, a))
+                .collect();
+            eprintln!(
+                "PROBE5065 frame {} width {w} index {:?} held-vs-fresh {} cells: {:?}",
+                self.frame,
+                idx,
+                diff.len(),
+                &diff[..diff.len().min(12)]
+            );
+        }
         let Some(mut pass) = self.territory.border_pass.take() else {
             return;
         };
