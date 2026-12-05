@@ -2092,6 +2092,34 @@ the round closed. No `hit_target`, no `check_hit`, no splash walk.
 and lays the crater (`TerrainOut::terraform_for_nuke`, the terrain's
 heights, which the simulation's `find_data_z` reads).
 
+**The crater, `TerrainOut::terraform_for_nuke@00869ca0`** (item 5063;
+`Sim::terraform_for_nuke`, `crates/sim/src/world/terrain.rs`), the tail of
+`add_nuke` before the reveal and the first strike. The landing's tile
+(`div_3_table[v >> 6]`) and the first `radius[nuke_crater_size]` entries of
+`move_x`/`move_y`, walked `<`: `nuke_crater_size` is `.data` `0003:0656`,
+shipped 3 (registered 1 to 10 for the debug window), so 49, the 7 × 7 in
+the spiral's order. A tile is taken when it is on the tile grid, off its
+first row and column and off x = `xs − 1`, y = `ys − 1` (the far edge
+measured against the **cell** counts, a quirk ported as is); its mask's
+object bits are 0 (`!= 3`, `!= 2`, then `WorldData::is_cliff_at@0046f8c0`'s
+`== 1`); its cell's `land` is 0; and `nuke_hits` (`Terrain +0x4bd4`, the
+world line's section 13) does not hold `x + 4·xs·y` yet (`find`, then
+`add`). Each taken tile lowers its corners `(x, y)`, `(x + 1, y)`, `(x, y +
+1)`, `(x + 1, y + 1)` of `master_land_heights` by `nuke_crater_depth`
+(`0003:0652`, 30.0): `subss`, then written only when `comiss` finds it above
+0 (`869e1c`..`869ed8`). The second walk, `radius[size + 4]`, is normals,
+tangents and `invalidate_wcoord`, the renderer's; `Terrain::refresh_good_z`
+after it is the goods' and items' heights, which this crate reads live off
+the grid. **Diff-backed** (run2050, row 97 of the thirteenth): who=1's nuke
+lands at (7392, 36576) on the tick to 4519 and both sides hold the same
+fifteen tiles in the same order, the 7 × 7 ring less its east side (the
+town's footprints, killed by the strike after, refuse the interior); two
+earlier blasts (4131, 4259) lay none on either side; world agrees on 4519
+and units on 4530, where a unit first reads the lowered ground; 0 ranges
+over 4515 to 4769 (`row_97_s_nuke_leaves_its_crater_in_nuke_hits_on_run2050`).
+The edge quirk and the `find` on a second nuke's overlap are the reading's
+alone: no take holds a crater at the far edge or two that overlap.
+
 **The blast, `Nuke::do_damage@0092bc80`**, the first statement of
 `Objects::inc_time@0065db70` on every frame, and once from the landing:
 - an effect is dropped once `frame ≥ start + 110 + 0x140` (the
@@ -2176,9 +2204,9 @@ damage 0 [destroyed]; 3218, `0/6` gone [alive]; 3240, `0/8` at 56 and
   diff-backed by run1721's circle walk on 2755); the list walk is built from
   the reading alone, no capture having entered it with two struck.
 - `action_declare` on a struck player at peace; the rush rules' exemption.
-- `World::set_seen2` and `update_local_seen`'s seen cells; the crater's
+- `World::set_seen2` and `update_local_seen`'s seen cells. ~~The crater's
   heights (`terraform_for_nuke`), which a figure standing in it after the
-  blast would read.
+  blast would read.~~ Built by item 5063 (the crater, below).
 - The ring for any pair but (100, 1920).
 - `nuke_stamp` and `nukes_used`: `LEADERS=2` does not print them, so
   this crate's are read by nothing (`sim::nuke::Nukes`); the market's

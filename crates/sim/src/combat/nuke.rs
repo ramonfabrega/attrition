@@ -119,9 +119,11 @@ impl Sim {
     /// laid (`Nuke::add_nuke@0092ba30`), and its first frame struck at once
     /// (`Nuke::do_damage`, `6785db`). No `hit_target`, no splash walk.
     ///
-    /// SEAM: the achievement, the sounds and the message, and
-    /// `TerrainOut::terraform_for_nuke` (the crater's heights,
-    /// which no figure reads before the blast has killed it).
+    /// `Nuke::add_nuke`'s tail is the crater
+    /// ([`Sim::terraform_for_nuke`], item 5063): `nuke_hits` and the
+    /// heights, before the reveal and the first strike.
+    ///
+    /// SEAM: the achievement, the sounds and the message.
     pub(crate) fn nuke_land(&mut self, p: crate::combat::Projectile, frame: i64) {
         let who = usize::from(p.owner);
         let n = &mut self.combat.nukes;
@@ -141,6 +143,7 @@ impl Sim {
             shooter: p.shooter,
             struck: Vec::new(),
         });
+        self.terraform_for_nuke(p.landing);
         self.nuke_reveal(p.landing, self.profile(p.shooter).splash_area);
         // `Ammo::do_damage:288` (item 4605): the blast's alert, `add_event`
         // -1, `WHITE`, at the landing, told every console.

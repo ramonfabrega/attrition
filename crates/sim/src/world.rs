@@ -390,6 +390,11 @@ pub struct World {
     /// ([`terrain::TileSetLand`]); `None` where no tileset was loaded, and
     /// then `Terrain::object_placed` writes nothing.
     land_set: Option<terrain::TileSetLand>,
+    /// `TerrainData::nuke_hits` (`+0x4b94`, `Terrain +0x4bd4`): every tile a
+    /// nuke's crater lowered, as `x + 4·xs·y`, in the order
+    /// `TerrainOut::terraform_for_nuke@00869ca0` appended them (item 5063,
+    /// [`crate::Sim::terraform_for_nuke`]). `TerrainOut::close` empties it.
+    nuke_hits: Vec<i32>,
 }
 
 /// **The parts of `WorldData` the map generator and the setup write once
@@ -406,8 +411,8 @@ pub struct WorldRecord {
     /// `halfland_subtypes` and `nuke_hits`: `Terrain::mark_halfwater`, the
     /// one appender, is reached from `Terrain::init`'s
     /// `check_and_set_halfland` alone in a game (and the scenario editor);
-    /// `TerrainOut::close` empties. `nuke_hits` is always empty (the
-    /// emitter's).
+    /// `TerrainOut::close` empties. `nuke_hits` here is the map
+    /// generator's empty list; a running game's is [`World::nuke_hits`].
     pub halfland: Option<crate::mapgen::terrain_init::HalfLand>,
     /// `map` (`+0x30`): the lobby's map style, `Setup::build_game`'s.
     pub map: Option<i32>,
@@ -933,7 +938,23 @@ impl World {
             territory_version: 0,
             record: WorldRecord::default(),
             land_set: None,
+            nuke_hits: Vec::new(),
         }
+    }
+
+    /// `TerrainData::nuke_hits` ([`World::add_nuke_hit`]).
+    pub fn nuke_hits(&self) -> &[i32] {
+        &self.nuke_hits
+    }
+
+    /// `terraform_for_nuke`'s `ArrayBase<int>::find`, then `add` on a miss:
+    /// whether the tile is new to the list (and so is lowered).
+    pub fn add_nuke_hit(&mut self, tile: i32) -> bool {
+        if self.nuke_hits.contains(&tile) {
+            return false;
+        }
+        self.nuke_hits.push(tile);
+        true
     }
 
     /// What the setup copied of `WorldData` ([`WorldRecord`]).
