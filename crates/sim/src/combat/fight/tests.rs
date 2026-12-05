@@ -8610,6 +8610,55 @@ fn a_building_weighs_a_target_by_its_damage_and_its_head_order() {
     );
 }
 
+/// **A building's held target is its object number, not its slot** (item
+/// 5054, `Object::compare_target@0064e5c0`, the listing `64eaf1`..`64eb29`):
+/// the current-target arm compares `attack_ox` and `attack_who` with the
+/// candidate's `o` and `who`. A dead slot holding the number counts as the
+/// live unit made again under it; the same number of another leader does
+/// not. Row 81's city `2/2042` on 13127, the Fusiliers `1/83` re-made on
+/// 13119 (run2030's packet: 58,888 with the arm, ours 101,556 without).
+#[test]
+fn a_building_s_held_target_is_its_object_number_not_its_slot() {
+    let (mut sim, _) = at_war();
+    let ty = sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        combat: Profile {
+            cost: 100,
+            attack: 15,
+            max_range: 4,
+            uber_size: 1,
+            ..Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let b = sim.add_building(1, Pos::new(3000, 3000), 0);
+    sim.buildings[b].started = true;
+    sim.buildings[b].active = true;
+    sim.buildings[b].health = 1200;
+    sim.buildings[b].combat = Some(Profile {
+        attack: 10,
+        max_range: 6,
+        cost: 100,
+        x_size: 2,
+        y_size: 2,
+        ..Profile::default()
+    });
+    let t = put(&mut sim, 0, ty, Pos::new(3400, 3000));
+    let gone = put(&mut sim, 0, ty, Pos::new(3500, 3000));
+    sim.units[gone].index = sim.units[t].index;
+    sim.units[gone].health = 0;
+    let weigh = |sim: &Sim| sim.compare_target(Obj::Building(b), Obj::Unit(t), false, false);
+    sim.buildings[b].target = None;
+    let free = weigh(&sim);
+    sim.buildings[b].target = Some(Obj::Unit(t));
+    let held = weigh(&sim);
+    assert_ne!(held, free, "the current-target arm moves the value");
+    sim.buildings[b].target = Some(Obj::Unit(gone));
+    assert_eq!(weigh(&sim), held, "the dead slot under the same number");
+    sim.units[gone].owner = 1;
+    assert_eq!(weigh(&sim), free, "the same number of another leader");
+}
+
 /// **A raider weighs an unfinished building by its threat, not `/ 20`**
 /// (item 4590, `docs/COMBAT.md` §68.1). `compare_target`'s raid arm at
 /// `0064ea57` asks `WallData::is_active` (vslot `+0x4c`, `flags & 4`,
