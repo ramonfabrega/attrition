@@ -1278,6 +1278,47 @@ fn a_squad_s_passenger_comes_ashore_with_the_boat_s_move_as_a_group() {
     );
 }
 
+/// **A landed squad takes the boat's queued attack off the copy, not off
+/// the boat's target** (item 5042, `docs/RECGAME.md` §25.2):
+/// `finish_insert@0070e620:124`'s case 10 calls `action_attack(this, +8,
+/// +0xc, +0x1c, QUEUE_LAST, 0)` on the copied order's own `(ox, whom)`
+/// and mandatory byte. run2016's 11041: who=2's Transport Barge `2/49`
+/// (TI 320) lands the Bowmen `2/32`, `2/34`, `2/35` (TI 170) holding a
+/// move and an action attack on `0/2007` with no target of its own; each
+/// lands with that attack alone, and group 133's `order_num` is 1.
+///
+/// Made to fail by reading the leader's own target, as this crate did:
+/// the boat holds none, and its passenger comes ashore with no order.
+#[test]
+fn a_landed_squad_takes_the_boat_s_queued_attack_off_the_copy() {
+    let mut f = fix();
+    let mut t = f.sim.tables.unit_types[f.citizen].clone();
+    t.combat.uber_size = 3;
+    let squad = f.sim.add_unit_type(t);
+    let rider = unit(&mut f.sim, 1, squad, tile_pos(30, 14));
+    let foe = unit(&mut f.sim, 0, f.citizen, tile_pos(20, 14));
+    let (boat, _) = landing(&mut f, rider, 25);
+    f.sim.add_attack_order(
+        boat,
+        crate::combat::Obj::Unit(foe),
+        crate::orders::QueuePos::Last,
+        true,
+        true,
+    );
+    f.sim.units[boat].combat.target = None;
+    let id = (f.sim.units[foe].index, 0, f.sim.units[foe].uid);
+    f.sim.process_unit(boat, 1, &mut Vec::new());
+    assert!(!f.sim.units[boat].alive(), "the boat stepped ashore");
+    assert!(f.sim.units[rider].on_map, "its passenger is out");
+    let orders: Vec<_> = f.sim.units[rider].orders.iter().map(|o| o.body).collect();
+    assert_eq!(orders.len(), 1, "the attack alone: {orders:?}");
+    let crate::orders::Body::Attack(a) = orders[0] else {
+        panic!("an attack, not {:?}", orders[0]);
+    };
+    assert_eq!(a.target, Some(id), "on the copy's own target");
+    assert!(a.mandatory, "with the copy's mandatory byte");
+}
+
 /// **A squad comes ashore whole on its captain's pass** (item 1291,
 /// `docs/TRANSPORT.md` §17, `docs/GOLDEN.md` §55): a captain's
 /// `come_out` calls itself down `o_down` with each member's host its

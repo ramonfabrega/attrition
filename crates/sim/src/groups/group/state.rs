@@ -40,7 +40,6 @@ pub(crate) enum Member {
 /// [`Sim::group_finish_insert`] re-issues (§6.2, §17).
 pub(crate) struct Insert {
     pub(super) saved: Vec<Order>,
-    pub(super) aim: Option<(Obj, bool)>,
 }
 
 impl Insert {
@@ -74,7 +73,6 @@ pub(super) struct SimInsert<'a> {
     pub(super) seated: bool,
     pub(super) saved: std::collections::VecDeque<Order>,
     pub(super) cur: Option<Order>,
-    pub(super) aim: Option<(Obj, bool)>,
 }
 
 impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
@@ -209,12 +207,25 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
 
     fn action_board_ship(&mut self, _a: [i32; 2]) {}
 
+    /// Case 10 (`finish_insert@0070e620:124`): `action_attack(this,
+    /// +8, +0xc, +0x1c, QUEUE_LAST, 0)` off **the copy itself** — its
+    /// `(ox, whom)` and its mandatory byte, never the leader's own target.
+    /// A cleared pair (`whom` −1) is refused by `action_attack`'s
+    /// `whom >= 0`. Item 5042: a transport barge's queued attack, copied
+    /// by `disembark_squad`'s insert, sends its Bowmen at the building
+    /// when the barge itself holds no target (`docs/RECGAME.md` §25.2).
     fn action_attack(&mut self, _a: [i32; 5]) {
-        // The target is the unit's, not the order's (`docs/GROUPS.md` §12).
-        if let Some((t, mandatory)) = self.aim {
-            self.sim
-                .group_action_attack(&self.g, t, mandatory, QueuePos::Last, 0);
-        }
+        let Some(Body::Attack(a)) = self.cur.map(|o| o.body) else {
+            return;
+        };
+        let Some(t) = a
+            .target
+            .and_then(|(ox, whom, _)| self.sim.object_holding(whom, ox))
+        else {
+            return;
+        };
+        self.sim
+            .group_action_attack(&self.g, t, a.mandatory, QueuePos::Last, 0);
     }
 
     fn action_follow(&mut self, _a: [i32; 3]) {}
