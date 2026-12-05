@@ -6088,6 +6088,23 @@ const RELEASES: &[(i32, i8, u32, Release)] = &[
             ],
         },
     ),
+    // **Piece 2122's walk** (item 5056, `docs/RECGAME.md` §25.5): the
+    // `CHAR_ATTACKWALK` key parked 5007b, read off run2031's packet
+    // (`init_position` answers it there, the caravan trading under fire on
+    // logger frame 7361). Its pivot entry is not the attack frames': the
+    // turret stands at `(−0.9435, 0.59, 42.71)` mid-stride.
+    (
+        2122,
+        crate::units::anim::ATTACKWALK,
+        12,
+        Release {
+            piece: 2122,
+            node: 0,
+            pivot: [-943_473, 589_999, 42_713_264],
+            at: [4_289_086, -23_978_632, 1_142_052],
+            float_lands: &[(59, 176, 90, -96), (180, 77, 122, -47)],
+        },
+    ),
     // **type 60 ARMEDCARAVAN DEFAULT age 2** (item 5007): measured, no held piece's rows answer it.
     (
         4234,

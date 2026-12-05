@@ -3503,13 +3503,15 @@ mod tests {
         // **What no packet answers** (item 5007, parked 5007b): 33 events
         // on 30 keys, every one a `CHAR_ATTACKWALK` key of a pivot piece
         // whose walk no packet on disk holds, so `init_position` refuses it
-        // everywhere. Any other key with no row fails here.
+        // everywhere. Any other key with no row fails here. 30 → 29 (item
+        // 5056): piece 2122's walk, read off run2031's packet, the six
+        // rounds row 57's Armed Caravan fires on the march.
         missing.sort();
         missing.dedup();
         let walks = missing.iter().filter(|m| m.contains(" pivot 10/")).count();
         assert_eq!(
             (missing.len(), walks),
-            (30, 30),
+            (29, 29),
             "keys with no row: {:?}",
             &missing[..missing.len().min(40)]
         );

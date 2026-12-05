@@ -3218,6 +3218,44 @@ fn the_original_s_release_agrees_on_every_cell_for_item_5007() {
     );
 }
 
+/// **Piece 2122's walk agrees with the original on every cell** (item
+/// 5056): `get_position`'s pivot arm under unicorn on run2031's packet
+/// (`~/ron-data/lab-experiments/2026-12-05-item-5056/cells`, item 5007's
+/// `pivot_measure.py`), 361 facings × 256 turret steps, against
+/// [`release_offset_at`] on the `(2122, CHAR_ATTACKWALK, 12)` row. Its two
+/// float landings are the only cells the exact form would miss.
+#[test]
+fn the_original_s_release_agrees_on_every_cell_for_piece_2122_s_walk() {
+    let Ok(dir) = std::env::var("RON_RELEASE_TABLE_5056") else {
+        eprintln!("skipping: set RON_RELEASE_TABLE_5056 (item 5056's oracle, run2031)");
+        return;
+    };
+    let table = std::fs::read_to_string(format!("{dir}/pivot-2122-n0-a10-t12.txt"))
+        .expect("RON_RELEASE_TABLE_5056");
+    let r = release_node(2122, crate::units::anim::ATTACKWALK, 12, 0).expect("the walk's row");
+    assert_eq!((r.piece, r.node), (2122, 0));
+    let (mut rows, mut off) = (0, Vec::new());
+    for line in table.lines() {
+        let c: Vec<i32> = line
+            .split_whitespace()
+            .take(7)
+            .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+            .collect();
+        assert_eq!(c[6], 0, "get_position answered {}", c[6]);
+        if release_offset_at(&r, c[0], c[2]) != (c[3], c[4], c[5]) {
+            off.push(format!("{} {}", c[0], c[2]));
+        }
+        rows += 1;
+    }
+    assert_eq!(rows, 256 * 361);
+    assert!(
+        off.is_empty(),
+        "{} cells disagree: {:?}",
+        off.len(),
+        &off[..off.len().min(20)]
+    );
+}
+
 /// **Every pivot release has its first turret's node** (item 4656): a
 /// [`RELEASES`] row is a piece with a `<RESTRICTION>`, whose first is
 /// node 4, and `set_all_pivots` bears that turret from its node's point
