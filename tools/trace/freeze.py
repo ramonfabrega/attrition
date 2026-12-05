@@ -33,6 +33,24 @@ and the `.frozen` go. A thaw that differs removes what it wrote.
 The tests read the slice (`testenv::experiment` hands it out), so a frozen
 record costs a test nothing; a test that needs a set the slice does not
 keep thaws the record and re-slices it.
+
+**A trace log goes cold the same way** (item 5051; `docs/CHECKSUM.md`
+§24.2), from a fresh listing (`tools/trace/sums.py --audit … --json`):
+
+    python3 tools/trace/freeze.py --logs <listing.json> [--dry-run] [--min-age H]
+    python3 tools/trace/freeze.py --thaw <log> [<log> …]
+
+A log is one file under every name it has (a take's `rontrace.log` and the
+archive's `Logs/rontrace-<run>.log`). It is frozen once, under the name its
+sums file was written beside (`sums.primary`), and its other names go
+after the read-back, written into the `.frozen` note so `--thaw` links
+them again. It is taken when the listing calls it `unread`, or `sums` or
+`setup` with a sums file serving every name (`sums.serves`); a `whole` log
+(a draws or functions reader) is never taken. It refuses, before anything
+is written: a log with a name the listing does not hold (`st_nlink`), a
+served class whose sums file does not stand beside every name, and a log
+any name of which changed in the last `--min-age` hours (24 by default: a
+capture writing it, or a lane's own take its branch may read).
 """
 import argparse
 import hashlib
@@ -47,6 +65,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import slice as slicer  # noqa: E402
 from ranges import MAGIC, VERSION  # noqa: E402
+import sums as sumsfile  # noqa: E402
 
 NAME = "rontrace.ranges"
 CHUNK = 1 << 24
@@ -116,7 +135,9 @@ def read_back(path):
     return digest.hexdigest(), n
 
 
-def freeze(record, level):
+def freeze(record, level, also=()):
+    """`record` to `<record>.zst`, read back; then the record and `also`, the
+    file's other names, go."""
     record = Path(record)
     parts = pieces(record)
     before = allocated(parts)
@@ -146,7 +167,7 @@ def freeze(record, level):
     if (back, m) != (sha, n):
         tmp.unlink()
         raise SystemExit(f"{record}: the read-back is {back} ({m} bytes) against {sha} ({n}); nothing removed")
-    note = {"record": NAME, "sha256": sha, "bytes": n, "pieces": lengths, "zstd": line[:-2],
+    note = {"record": record.name, "names": [str(n) for n in also], "sha256": sha, "bytes": n, "pieces": lengths, "zstd": line[:-2],
             "frozen": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "seconds": round(time.monotonic() - began, 1)}
     ftmp = Path(f"{frozen(record)}.tmp")
     ftmp.write_text(json.dumps(note, indent=1) + "\n")
@@ -154,6 +175,8 @@ def freeze(record, level):
     os.replace(ftmp, frozen(record))
     for part in parts:
         part.unlink()
+    for name in also:
+        Path(name).unlink()
     after = allocated([out, frozen(record)])
     print(f"{record}: frozen, {n} bytes in {len(parts)} pieces, sha256 {sha}; "
           f"{before / 2**30:.3f} GiB allocated → {after / 2**30:.3f} ({note['seconds']} s)")
@@ -195,6 +218,9 @@ def thaw(record):
         raise
     for tmp, name in zip(tmps, names):
         os.replace(tmp, name)
+    for name in note.get("names", ()):
+        if not Path(name).exists():
+            os.link(record, name)
     out.unlink()
     note_path.unlink()
     print(f"{record}: thawed, {n} bytes in {len(names)} pieces, sha256 {note['sha256']}")
@@ -220,6 +246,46 @@ def status(dirs):
     print("; ".join(f"{k} {v / 2**30:.2f} GiB" for k, v in sorted(total.items())))
 
 
+def log_plan(listing, min_age_hours, now=None):
+    """`([(primary, [other names], class, allocated)], [refusal])` from a
+    `sums.py --json` listing: every log file once, `whole` never."""
+    rows = json.loads(Path(listing).read_text())
+    now = now or time.time()
+    files = {}
+    for name, row in rows.items():
+        try:
+            st = os.stat(name)
+        except OSError:
+            continue
+        files.setdefault((st.st_dev, st.st_ino), []).append((name, row, st))
+    plan, refused = [], []
+    for group in files.values():
+        names = sorted(n for n, _, _ in group)
+        cls = group[0][1]["class"]
+        st = group[0][2]
+        if cls not in ("unread", "sums", "setup"):
+            continue
+        head = names[0]
+        if st.st_nlink != len(names):
+            refused.append(f"{head}: {st.st_nlink} names on disk, {len(names)} in the listing")
+            continue
+        if cls != "unread" and not sumsfile.serves(cls, names):
+            refused.append(f"{head}: {cls}, and no one sums file stands beside every name")
+            continue
+        if max(os.stat(n).st_mtime for n in names) > now - min_age_hours * 3600:
+            refused.append(f"{head}: changed in the last {min_age_hours} h")
+            continue
+        if sumsfile.header(head)[0] != sumsfile.MAGIC or sumsfile.header(head)[7] == sumsfile.SUMS:
+            refused.append(f"{head}: not a trace log by its header")
+            continue
+        if frozen(head).exists() or zst(head).exists():
+            refused.append(f"{head}: already frozen")
+            continue
+        primary = sumsfile.primary(names)
+        plan.append((primary, [n for n in names if n != primary], cls, st.st_blocks * 512))
+    return sorted(plan), refused
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("records", nargs="*")
@@ -227,7 +293,26 @@ def main(argv=None):
     ap.add_argument("--status", action="store_true", help="the records under each directory, frozen or whole")
     ap.add_argument("--level", type=int, default=19)
     ap.add_argument("--unsliced", action="store_true", help="freeze a record that has no slice (no test reads it)")
+    ap.add_argument("--logs", metavar="LISTING", help="freeze the trace logs a sums.py --json listing serves or calls unread")
+    ap.add_argument("--min-age", type=float, default=24, help="hours since any name of a log last changed (--logs)")
+    ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
+    if a.logs:
+        plan, refused = log_plan(a.logs, a.min_age)
+        for why in refused:
+            print(f"skipped: {why}")
+        by = {}
+        for _, _, cls, size in plan:
+            n, g = by.get(cls, (0, 0))
+            by[cls] = (n + 1, g + size)
+        print("; ".join(f"{c} {n} logs {g / 2**30:.2f} GiB allocated" for c, (n, g) in sorted(by.items())))
+        if a.dry_run:
+            for primary, also, cls, size in plan:
+                print(f"{cls}\t{size / 2**20:.1f} MiB\t{primary}\t{len(also)} more names")
+            return 0
+        saved = sum(freeze(primary, a.level, also) for primary, also, _, _ in plan)
+        print(f"{len(plan)} logs frozen; {saved / 2**30:.2f} GiB allocated freed; {len(refused)} skipped")
+        return 0
     if a.status:
         status(a.records)
         return 0
