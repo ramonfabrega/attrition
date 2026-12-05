@@ -1276,6 +1276,30 @@ and writes only `eax`, so the second call at `006e29a0` — Ghidra's
 uninitialised `this_03` — is the **same object**: the penalty ladder
 reads one good, not two.
 
+**A candidate's target is asked if it stands before it is read** (item
+5055, 2026-12-05). Both penalty arms first call the action's
+`TargetOrder` vslot `+4`, which is `TargetOrder::target_exists@0072ff10`:
+the PE's every vtable holding `get_target@0072ff60` at slot 0 holds it at
+`+4`. It asks `ox` and `whom` non-negative, the slot's `flags & 1` set
+and its `uid` the order's. In `GATHER`, a gone target jumps past the
+ladder (`006e293d`, `je 006e2a4f`), so the gatherer takes **no**
+penalty. In `BUILD_AT`, a gone site skips the Wonder test (`006e2a07`,
+`je 006e2a49`) and takes the `2 × radius` penalty, so a builder whose
+Wonder site has fallen is a candidate. Run2042's 4183 is the case (the
+thirteenth's row 97). Who=1 places `1/2026` (uid 220), and its Citizen
+`1/3` holds `[EXPLORE_TO, BUILD_AT 1/2040]`, where `1/2040` is a Wonder
+site gone from the builds record. The original scores `1/3` at 18 + 40
+against the corner (136, 88) and appends the approach and the build to
+it. This crate read the dead site's type, skipped it, and sent `1/63`
+(39 + 40). Built: the `standing` filter in `produce_building`'s loop
+(`ai_place.rs`), on a building index as `alive`, which is `check_build`'s
+port of the same slot (`orders::jobs`). Tests:
+`row_97_s_builder_on_a_fallen_wonder_site_is_counted_on_run2042`
+(rondata), and `print_ranges` over run2042's 4180 to 4433, 0 ranges.
+**Diff-backed**: the `BUILD_AT` arm. **One reading** (the listing's
+branch, no row enters it): the `GATHER` arm's gone target taking no
+penalty, where this crate priced the gone building's good.
+
 ## 3. The finding: the skirmish opening is the shipped script
 
 `CLAUDE.md` says the build order is "scripted in the open under
@@ -2061,6 +2085,9 @@ folded back into §2's prose.
 - **Parked 4525a.** The census's other `defeated` readers (meeting, the
   ally mask, the wars, the strategy's leader walks) may stand in for the
   slot's `leader_flags & 1` as step 7's did (§2.3); none parts on disk.
+- **Parked 5055a.** `produce_building`'s `GATHER` arm skipping the
+  penalty when the target is gone (§2.20) is built from the listing; no
+  row on file enters it.
 
 ## 14. ~~Corrections from the implementation, by module~~ — folded, 2026-08-25
 
