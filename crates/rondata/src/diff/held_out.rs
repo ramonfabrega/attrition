@@ -3610,6 +3610,63 @@ pub(crate) mod tests {
         assert_eq!(ammo, 805_642_965, "theirs' ammo sum on 3919");
     }
 
+    /// **Row 97's builder on a fallen Wonder site is counted** (item 5055,
+    /// `docs/AI.md` §13): on run2042's 4183 who=1 places the site `1/2026`
+    /// (uid 220) at (26496, 17280), and `produce_building@006e1400` picks
+    /// its builder among the Citizens. `1/3` (TI 0, at (28536, 19315))
+    /// holds `[EXPLORE_TO, BUILD_AT 1/2040]`, and `1/2040` is a Wonder site
+    /// that no longer stands. The original asks the order's
+    /// `TargetOrder::target_exists@0072ff10` before the Wonder test, so
+    /// `1/3` scores 18 + 40 and takes the job: it holds four orders, the
+    /// last a `BUILD_AT` on `1/2026`, and `1/63` keeps its one. As found
+    /// ours read the dead site's type, skipped `1/3`, and sent `1/63`
+    /// (39 + 40): 2 and 3 orders.
+    #[test]
+    fn row_97_s_builder_on_a_fallen_wonder_site_is_counted_on_run2042() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 97)
+            .expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 97's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 4182 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let b3 = built.sim.unit_by_o(1, 3).expect("1/3 on 4182");
+        let fallen = built.sim.building_by_o(1, 2040);
+        assert!(
+            built.sim.units[b3].orders.iter().any(|o| matches!(o.body,
+                sim::orders::Body::Build(b) if !built.sim.buildings[b].alive)),
+            "1/3 builds a site that no longer stands: {fallen:?}"
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        let site = built
+            .sim
+            .building_by_o(1, 2026)
+            .expect("1/2026 placed on 4183");
+        let b3 = built.sim.unit_by_o(1, 3).expect("1/3 on 4183");
+        let b63 = built.sim.unit_by_o(1, 63).expect("1/63 on 4183");
+        let orders = &built.sim.units[b3].orders;
+        assert_eq!(orders.len(), 4, "1/3 holds four orders on 4183");
+        assert!(
+            matches!(orders.back().map(|o| o.body), Some(sim::orders::Body::Build(b)) if b == site),
+            "1/3's last order builds 1/2026"
+        );
+        assert_eq!(built.sim.units[b63].orders.len(), 1, "1/63 keeps its one");
+    }
+
     /// A human's `Debug` as the Rust its table is written in (item 4998):
     /// `sim::Pos`, and the slices as `&[…]`.
     fn as_rust(debug: &str) -> String {
