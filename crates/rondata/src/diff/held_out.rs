@@ -3377,26 +3377,9 @@ pub(crate) mod tests {
                     );
                     for (g, gy) in x.guys.iter().enumerate() {
                         eprintln!(
-                            "P   guy {g} piece {} turret {:?} follow {:?} aim {:?}",
-                            gy.gpiece, gy.turret, gy.follow.map(|f| f.facing), gy.aim
+                            "P   guy {g} piece {} turret {:?} follow {:?}",
+                            gy.gpiece, gy.turret, gy.follow.map(|f| f.facing)
                         );
-                        if let Some(t) = gy.aim {
-                            let to = match t {
-                                sim::combat::Obj::Unit(v) => (s.units[v].owner as i32, s.units[v].index as i32, s.units[v].pos),
-                                sim::combat::Obj::Building(b) => (s.buildings[b].owner as i32, s.buildings[b].index as i32, s.buildings[b].pos),
-                            };
-                            let f = x.movement.facing;
-                            let des = |v: (i32, i32)| sim::movement::find_angle(to.2.x - x.pos.x - v.0, to.2.y - x.pos.y - v.1).0.wrapping_sub(f.0);
-                            let v10 = sim::data::pivot::offset(10, 4, f);
-                            eprintln!("P     aim {}/{} at ({}, {}); des none {} piece10 {:?} {}", to.0, to.1, to.2.x, to.2.y, des((0, 0)), v10, des(v10));
-                            for dy in -60..=60 {
-                                for dx in -60..=60 {
-                                    if des((dx, dy)) == -1_621_759_744 && dx.abs() + dy.abs() < 12 {
-                                        eprintln!("P     fit v ({dx}, {dy})");
-                                    }
-                                }
-                            }
-                        }
                     }
                     if let Some(t) = x.combat.target {
                         eprintln!("P   target {:?}", match t { sim::combat::Obj::Unit(v) => (s.units[v].owner as i32, s.units[v].index as i32, s.units[v].pos.x, s.units[v].pos.y), sim::combat::Obj::Building(b) => (s.buildings[b].owner as i32, s.buildings[b].index as i32, s.buildings[b].pos.x, s.buildings[b].pos.y) });
