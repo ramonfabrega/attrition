@@ -1096,14 +1096,16 @@ impl Sim {
                 let tile = unit.pos.tile();
                 let mut d = vector_dist(corner.x - tile.x, corner.y - tile.y);
                 // **Both arms ask the action's `TargetOrder` its vslot
-                // `+4` first** (`006e26f4`–`006e2788`),
-                // `TargetOrder::target_exists@0072ff10`: the slot's live
+                // `+4` first** (`006e2939`, `je 006e2a4f`; `006e2a03`, `je
+                // 006e2a49`), `TargetOrder::target_exists@0072ff10` (the
+                // PE's every vtable with `get_target` at slot 0 holds it at
+                // `+4`): the slot's live
                 // bit and its `uid`, which a building index answers as
                 // `alive` (`check_build`'s port, `orders::jobs`). Only a
                 // standing target is read: a gatherer whose building is
                 // gone takes no penalty, and a builder whose site is gone
                 // is never asked the Wonder test. Run2042's 4183 (item
-                // 5055, `docs/AI.md` §13): who=1's Citizen `1/3` holds a
+                // 5055, `docs/AI.md` §2.20): who=1's Citizen `1/3` holds a
                 // `BUILD_AT` on the fallen Wonder site `1/2040`; the
                 // original counts it at 18 + 40 and sends it to `1/2026`,
                 // where this crate read the dead site's type, skipped it,

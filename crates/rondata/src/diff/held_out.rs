@@ -3611,7 +3611,7 @@ pub(crate) mod tests {
     }
 
     /// **Row 97's builder on a fallen Wonder site is counted** (item 5055,
-    /// `docs/AI.md` §13): on run2042's 4183 who=1 places the site `1/2026`
+    /// `docs/AI.md` §2.20): on run2042's 4183 who=1 places the site `1/2026`
     /// (uid 220) at (26496, 17280), and `produce_building@006e1400` picks
     /// its builder among the Citizens. `1/3` (TI 0, at (28536, 19315))
     /// holds `[EXPLORE_TO, BUILD_AT 1/2040]`, and `1/2040` is a Wonder site
