@@ -508,9 +508,6 @@ pub(in crate::diff) fn walk(
         let f = built.sim.frame;
         #[cfg(test)]
         super::harness::debug_watch(&built, f);
-        if std::env::var_os("RON_PROBE_5073").is_some() && f + 4 >= at {
-            eprintln!("PROBE5073 f{f} seed {:08x}", built.sim.rng.seed);
-        }
         if f == at - 1 {
             before = lines
                 .iter()
