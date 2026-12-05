@@ -5985,3 +5985,66 @@ Taking the step out turns both red (`tools/mutate.py`, `mutation: held`).
 **What is not established.** `build_done`'s select-list call (`select_list` `+0x10`, on the gather arm) is a client
 effect and is not modelled. The original reads the stance through vslot `0xf8`. Ours reads `stance` as other readers
 of that slot do, and this row does not tell the slot's other overrides apart.
+
+### 26.4 Row 94 from 4500: a guided round chases a plane into its base (item 5059)
+
+**The round is who 2's `2/119`'s, in pool slot 1, guided at who 1's Strategic Bomber `1/94`** (`TypeIndex` 305,
+`STRATEGICBOMBER`, air), with a spline (`has_path` 1, `traj` 2). `print_ranges … 4496 4501 --rec ammo:1` holds the
+round alike on both sides through 4499: launched from (14869, 9910, 1797), re-planned on 4496 to (15643, 9460, 192)
+with seven points. On 4498 the bomber leaves the map at (15644, 9421) and lands in its base: its slot stays live
+(`flags & 1`), and `is_on_map` reads 0.
+
+**The value diff** (ammo record 1 on 4500, run2043):
+
+| state 4500 | ours before | theirs (run2043) | ours now |
+|---|---|---|---|
+| `land_x`, `land_y` | (15643, 9460) | (15644, 9421) | (15644, 9421) |
+| `ez` | 192 | 177 | 177 |
+| `cur_time`, `total_time` | 4, 7 | 0, 3 | 0, 3 |
+| `control_verts[0]` | (15273.0, 10051.0, 1268.0), the 4496 re-plan's start | (15505.0, 9717.0, 610.0), the old point 4 | the same |
+| `spline_verts.length` | 7 | 3 | 3 |
+| the round on 4501 | flying, 5 of 7 | gone | gone |
+
+**The direction: theirs acted, ours held.** No package is involved. `Ammo::inc_time@0067d380`'s spline arm
+(`67d3e6`–`67d57a`) tests the target slot with `test byte ptr [eax+8], 1` at `67d41e` and nothing else. It never
+asks `is_on_map`. On `cur` 4 (`cur ≠ 0`, `cur & 3 == 0`) the round is outside the close test, so it re-plans from
+point 4, its integers (15505, 9717, 610), to the plane's point and its figure's height, 177, giving three points.
+Ours' `guided_closes` (`crates/sim/src/combat/fight/projectiles.rs`) asked `Sim::active`, which is live and on the
+map, so it held the arc. It now asks `Sim::slot_live`, the slot's `flags & 1`.
+
+**The landing on 4501 takes the same test.** The new spline's point 1 falls inside the close test, so the round
+lands on 4501. `Ammo::do_damage@00678060:76`–`:81` clears the target pair only when `flags & 1` is clear, and
+the domain it hands `check_hit` is the target type's `+0x218` (air) while the pair stands. `hit_target@00678f90`
+refuses a target off the map (vslot `+0xbc`, `678fc2`). It returns 0 at `678fbc` and leaves the pair alone. So
+`check_hit(AIR)` finds no aircraft and the round punctures the ground. Ours' `land` handed `check_hit` GROUND once
+the target was off the map. Its ground search struck who 1's Citizen `1/1`: on 4501, `damage` 19,
+`damage_frame` 4500, `damage_who` 2, `damage_o` 119, where theirs' reads 0, 0, 0, −1. The domain now takes
+`slot_live` too.
+
+**Every line agrees from 4497 to 4750** (`print_ranges <install> item5047-row094-24000.rcx run2043 4497 4750`
+exits 0). Before the change, ammo parted on 4500 and units on 4501.
+
+**The row's score** (`the_fourteenth_held_out_games_score_as_pinned`, `SCORES_FOURTEENTH[4].moved`), over 17,053
+states, the original's end on 17052:
+
+| line | as found | now |
+|---|---|---|
+| units, groups, guys | 4,503 | 12,003, 12,004, 12,004 |
+| builds, leaders, cities | 4,503 | 12,028, 12,023, 12,033 |
+| ammo | 4,500 first, 6,110 agreeing | 12,008 first, 12,123 agreeing |
+| deaths | 5,736 | 12,030 |
+| world | 4,504 | 12,007 |
+| items, goods | 6,458, 5,183 | 16,553, 15,233 |
+| walls | 17,053 | 17,053 |
+| ours' end | `game_over` from 15314 | none, as theirs |
+
+The first parting moves from 4500 to 12003, units.
+
+**Tests.** `combat::fight::tests::a_guided_round_re_plans_on_a_target_off_the_map` (sim) and
+`held_out::tests::row_94_s_round_chases_the_bomber_into_its_base_on_run2043` (rondata). The rondata test checks the
+round's fields on 4500, and every ammo range on 4500, plus the units, ammo and guys ranges on 4501, against
+run2043's, byte for byte.
+
+**What is not established.** `hit_target`'s vslot `+0xbc` is read as `is_on_map` for a unit, as ours'
+`Sim::struck` already reads it. This row does not exercise a building target that is live with no combat record.
+Ours' `slot_live` answers `alive` for a building there, which is the original's `flags & 1`.
