@@ -45661,4 +45661,6 @@ background. One game at a time on pool lane 1, exit 0, `success`, no page fault,
     `orders.count` ours 0, the original's 2 (a move to (35496, 33528), then type 13 on object 2001); `orders_x`,
     `orders_y` ours each Citizen's own place, the original's (35496, 33528).
 
-**What they hold**: the leaves pasted into items 5055 and 5057 to 5060. No test reads them yet.
+**What they hold**: the leaves pasted into items 5055 and 5057 to 5060. run2041's ranges are read by
+`held_out::tests::row_34_s_mahout_aims_from_its_howdah_on_run2041` (item 5057, `docs/RECGAME.md` §26.1: every units and
+guys range on 3444); the other four, by no test yet.

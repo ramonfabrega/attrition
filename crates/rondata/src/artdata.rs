@@ -4280,6 +4280,74 @@ mod tests {
         assert!(rows > 60, "most of the 81 rows bind: {rows}");
     }
 
+    /// **The turreted pieces with no node** (item 5057): every guy-0 piece
+    /// the install holds for a type with a `<RESTRICTION>` row (each age,
+    /// style and gender `Sim::unit_gpiece` walks), against `pivot::NODES`
+    /// at each of the type's restricted nodes. A pair listed here bears
+    /// from the unit's point (`pivot::offset_at_unpinned`); a packet from a
+    /// game that fields the piece reads its row (`get_position.py …
+    /// entries <piece>`). Made to fail with the Mahout's piece 212 out of
+    /// `NODES`.
+    #[test]
+    fn the_turreted_pieces_with_no_node_are_counted() {
+        use sim::units::anim::{PIECES_PER_AGE, PIECES_PER_GENDER, PIECES_PER_STYLE};
+        let Some(inst) = crate::testenv::install() else {
+            eprintln!("skipping: no install");
+            return;
+        };
+        let units = inst.units().expect("unitrules.xml");
+        let graphs: Vec<String> = units
+            .records
+            .iter()
+            .map(|r| r.text("GRAPH").unwrap_or_default().trim().to_string())
+            .collect();
+        let pivots = pivot_restrictions(&inst, &graphs);
+        let lengths = piece_lengths(&inst, &graphs, &gender_packed(&inst));
+        let (mut all, mut missing) = (0, Vec::new());
+        for (&t, nodes) in &pivots {
+            for age in 0..3 {
+                for style in 0..6 {
+                    for gender in [0, PIECES_PER_GENDER] {
+                        let p = t - 0x32 + PIECES_PER_AGE * age + PIECES_PER_STYLE * style + gender;
+                        if !lengths.contains_key(&p) {
+                            continue;
+                        }
+                        for &n in nodes.keys() {
+                            all += 1;
+                            if sim::data::pivot::node(p, n).is_none() {
+                                missing.push((t, p, n));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(all, 127, "turreted (piece, node) pairs the install holds");
+        // `(TypeIndex, piece, node)`: the Armed Caravan's age-2 piece, the
+        // Arab Carabineer, the NA Armored Scout Car (and the Patrol Jeep's
+        // 1737, read as 1576), the Rocket Artillery's three sets past piece
+        // 223, Darius, the Patrol Boat's three nodes and the Humvee — ten
+        // pieces, twelve pairs.
+        assert_eq!(
+            missing,
+            [
+                (60, 4234, 4),
+                (190, 492, 4),
+                (218, 1576, 4),
+                (273, 6559, 4),
+                (273, 575, 4),
+                (273, 6911, 4),
+                (363, 313, 4),
+                (379, 1737, 4),
+                (389, 339, 4),
+                (389, 339, 5),
+                (389, 339, 6),
+                (390, 340, 4),
+            ],
+            "turreted pieces with no node"
+        );
+    }
+
     /// **Every release event is a round, and a `do_damage="0"` one is
     /// harmless** (item 853): `FIGHTER` fires eight frames on each of two
     /// nodes, all damaging; `FIGHTERBOMBER` the same sixteen with six
