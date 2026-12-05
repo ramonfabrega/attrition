@@ -30824,7 +30824,17 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5042 (run2026): `finish_insert@0070e620:124`'s attack copy
+        // re-issues its own `(ox, whom)` and mandatory byte, so the barge
+        // `2/49` (TI 320) lands its Bowmen `2/32`, `2/34`, `2/35` (TI 170)
+        // on its queued attack on `0/2007` on 11041: units and groups
+        // 11,041 → 24,001 and the rest to 24,001; whole.
+        moved: Some(Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2017
     // row 137, as found 2026-12-04: 2 lines whole (walls, items); units, builds, guys, leaders
@@ -30879,7 +30889,7 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
 
 /// The thirteenth battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_THIRTEENTH_LINE: (usize, usize) = (5, 8);
+pub(crate) const HELD_OUT_THIRTEENTH_LINE: (usize, usize) = (6, 8);
 
 /// The thirteenth battery (item 5031; DECISIONS 173 §8): the twelfth's
 /// seats, team, length and building human on rows 17, 37, …, 157.
