@@ -2947,16 +2947,7 @@ impl Sim {
         // script's probe-and-destroy of a Woodcutter's Camp on run970b's
         // 1176 leaves 2009 held, and the replacement is 2010.
         self.buildings[b].hold_frames = Self::CLOSE_HOLD;
-        // `Object::close@00647160` at `LAB_006471f6` zeroes `damage`
-        // (`+0x24`) on every close, active or not (item 5070). The one
-        // reader that parts on it is `Unit::do_repair@005ee420`'s first
-        // gate, `damage == 0` → `LAB_005eeb02`: a repairer whose site has
-        // closed takes `find_repair_spot` (AI) or the gather arm (a human)
-        // instead of a bare kill. Row 97's who=2 Citizen `2/133`, walking
-        // to the Tikal `2/2030` closed on 5028, takes a MOVE and a REPAIR
-        // of `2/2011` on 5034 in theirs. `health` is this crate's own
-        // figure and stays 0 on a dead building, as every reader has had it.
-        self.buildings[b].damage = 0;
+        self.buildings[b].damage = 0; // `Object::close`'s `+0x24 = 0` (`docs/ORDERS.md` §5.6)
         self.buildings[b].health = 0;
         self.cities.wall_stats_dirty[who as usize] = true;
         // `Build::close@00628980:319`: a wonder's close raises `0x4000000`
