@@ -78,6 +78,20 @@ impl Sim {
             for (w, b) in self.territory.borders.iter().enumerate() {
                 eprintln!("PROBE5065 borders {} {w} {:?}", self.frame, b);
             }
+            for b in 0..self.buildings.len() {
+                if let Some(si) = self.buildings[b].fort_source {
+                    let ty = self.buildings[b].ty;
+                    eprintln!(
+                        "PROBE5065 fortb {} src {si} b {b} owner {} ident {:?} ty {:?} orig {:?} is_redfort {}",
+                        self.frame,
+                        self.buildings[b].owner,
+                        self.building_ident(b),
+                        ty.map(|t| self.tables.build_types[t].ident.clone()),
+                        self.buildings[b].orig_ty,
+                        self.building_is(b, crate::cities::build::Ident::RedFort)
+                    );
+                }
+            }
             for i in [2451i32, 2447, 2446, 3039, 3098] {
                 let w = self.world.width();
                 let c = crate::world::Cell { x: i % w, y: i / w };
