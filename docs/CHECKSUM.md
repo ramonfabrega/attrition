@@ -2488,7 +2488,7 @@ journal.
 | `light` | `WData::WData` and `World::wipe` write 0. The export's `->light` names no other store; of the image's 29 byte stores at `+0xe` none other is to a cell, and no wider store covers `+0xe` in the `idx·0x1c` form. 0 on every cell of both frames; it agreed by default before it was read |
 | `danger` rows 2–7 | `World::init`'s zeroed allocation: `GameDaemon::calc_danger` clears and fills a row only for a leader with `leader_flags & 2`, and an unseated slot holds `0x2000000` alone (§20). Run1100's rows 3–7 are zero too |
 | `oil_x`, `oil_y` | their zero count: `World::init` and `World::close` empty them, and neither the export nor the listing holds a store that appends |
-| `nuke_hits` | its zero count: `TerrainOut::close` empties it, `TerrainOut::rebuild_nuke_craters` (a restore's, `WalkDataGame::walk_data`) reads it, and nothing appends |
+| `nuke_hits` | ~~its zero count: … nothing appends~~ (item 5063): `TerrainOut::terraform_for_nuke@00869ca0`, `Nuke::add_nuke`'s tail, appends each crater tile as `x + 4·xs·y`; it reaches the list as `Terrain +0x4bd4` (`TerrainData` sits at `Terrain +0x40`), which is why a grep for `+0x4b94` found no appender. `TerrainOut::close` empties it, `TerrainOut::rebuild_nuke_craters` (a restore's) reads it. Diff-backed by run2050: 15 tiles on row 97's 4519, 0 ranges over 4515 to 4769 (`docs/PRODUCTION.md`, "The nuke") |
 | the start arrays | `World::record` (`crates/sim/src/world.rs`): the composed chain's `MapGrid::starts` as it leaves them. The writers are map generation's (`World::add_starting_location`, `Map::place_start_in_region`) and `World::init`, `close` and `wipe`'s empties |
 | the half-land lists | `World::record`: `Terrain::init`'s lists at `Terrain.cpp` 720, unchanged to 894 by the setup trace's parts 10–12. `Terrain::mark_halfwater`, the one appender, is reached only from `check_and_set_halfland` (and the scenario editor); `TerrainOut::close` empties. Diff-backed through frame 91 |
 | `map`, `seed` | `World::record`: the lobby's style (14) and `world->seed`, `Setup::build_game`'s re-seed (7,236 on both frames) |
@@ -2549,8 +2549,9 @@ two region counts beyond Great Lakes rest on the reading.
   `seen2` without `was_seen`), and on a grid installed from a dump.
 - The blocks on a restored game, a dump-built one, and the one-block
   form's null return (`docs/COLLISION.md` §26).
-- `nuke_hits` after a nuke: the appender was not found, and a nuke's
-  terraform was not read.
+- ~~`nuke_hits` after a nuke: the appender was not found, and a nuke's
+  terraform was not read.~~ Read and built by item 5063 (the table above;
+  `docs/PRODUCTION.md`, "The nuke").
 - A store to a `WorldData` field by a pointer the nets do not name.
 
 ## 22. Coverage: the walks the whole lines diff (item 4170)

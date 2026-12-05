@@ -523,10 +523,10 @@ impl Sim {
                 )],
             });
         }
-        // 10–12: `Terrain::init`'s half-land lists. 13: `nuke_hits`, its
-        // zero count: `TerrainOut::close` empties it, `rebuild_nuke_craters`
-        // (a restore's) reads it, and neither the export nor the listing
-        // holds a store that appends to it.
+        // 10–12: `Terrain::init`'s half-land lists. 13: `nuke_hits`, the
+        // crater tiles `TerrainOut::terraform_for_nuke` appends (item 5063;
+        // it reaches the list as `Terrain +0x4bd4`, which is why a grep for
+        // `TerrainData`'s `+0x4b94` found no appender).
         let half = w.record().halfland.as_ref();
         let locs = half.map(|h| {
             ListImage::grown(
@@ -553,7 +553,7 @@ impl Sim {
             half.map(|h| ints(&h.subtypes)),
             None,
         );
-        list(out, 13, TERRAIN_ARRAYS[3], Some(ListImage::EMPTY), None);
+        list(out, 13, TERRAIN_ARRAYS[3], Some(ints(w.nuke_hits())), None);
     }
 
     /// `WorldData` `size`..`seed` as this crate holds it, `None` where it

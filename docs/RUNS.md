@@ -45661,6 +45661,30 @@ background. One game at a time on pool lane 1, exit 0, `success`, no page fault,
     `orders.count` ours 0, the original's 2 (a move to (35496, 33528), then type 13 on object 2001); `orders_x`,
     `orders_y` ours each Citizen's own place, the original's (35496, 33528).
 
+**What they hold**: the leaves pasted into items 5055 and 5057 to 5060. No test reads them yet.
+
+## run2050 — parity held out, thirteenth battery, row 97's file from 4515 to 4769 with every line's ranges (2026-12-05, item 5063, `att-5063`)
+
+**What the disk could not answer**: run2042's ranges end on 4433, and row 97's world parted first on 4519 after item
+5055. The take: `zsh tools/pass_takes.sh <job dir>` on one row (`run2050`, `item5031-row097-24000.rcx`, end 4769,
+word 4519), so the launch line is the pass's: `viadriver.sh golden_capture.sh ~/ron-golden/run2050 --recording …
+--end-frame 4769 --allow-early-end --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS
+--tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=4515 --timeout 3600 --stall-seconds 120`,
+`RON_LANE_WAIT=3600`, waited on with `waitrun.sh` in the background. 10:32:53 to 10:39:14 (−05:00), exit 0, receipt
+`last_frame` 4769; the console idle 16,336 s before the launch (`tools/gamelog/away.sh`); disk 213 GB free before,
+225 after. Map 14, seed 12345.
+
+- `rontrace.ranges` 305,004,432 bytes, SHA-256 `d8ec5d0cb3ddde0aab5e8cff8ff2b3bb49441672123a53f16a0ebdbd8719acd1`;
+  `rontrace.log` 204,948,800 bytes and its sums file 9,228,320. Filed with `filerun.py run2050
+  heldout13-row097-ranges-4769` (linked).
+- **Printed** (`print_ranges … run2050/map-14 4517 4519 --all`): world alone on 4519, `nuke_hits.num` ours 0, the
+  original's 15, and the list's four ranges the original alone holds (`SimpleArray<int>::walk_data@00473120`: size
+  16, grow `0xffff`, flags 0, then fifteen tiles as `x + 240·y`: (35..39, 187), (39..35, 193), (35, 192..188)).
+- **On the build** (item 5063, the crater): 0 ranges over 4515 to 4769.
+
+**What it holds**: item 5063's leaf. `row_97_s_nuke_leaves_its_crater_in_nuke_hits_on_run2050` pins the fifteen and
+both sums print_ranges read equal; no test reads the take itself (`runwiring.py run2050`: no widening wired, as
+run2042).
 **What they hold**: the leaves pasted into items 5055 and 5057 to 5060. run2041's ranges are read by
 `held_out::tests::row_34_s_mahout_aims_from_its_howdah_on_run2041` (item 5057, `docs/RECGAME.md` §26.1: every units and
 guys range on 3444); the other four, by no test yet.

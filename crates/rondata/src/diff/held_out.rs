@@ -3855,6 +3855,74 @@ pub(crate) mod tests {
         assert_eq!(ammo, 805_642_965, "theirs' ammo sum on 3919");
     }
 
+    /// **Row 97's nuke leaves its crater** (item 5063, `docs/PRODUCTION.md`,
+    /// "The nuke"): on the tick to 4519 who=1's nuke `Unit(427)` lands at (7392,
+    /// 36576), tile (38, 190), and `Nuke::add_nuke@0092ba30` ends in
+    /// `TerrainOut::terraform_for_nuke@00869ca0`: of the 7 × 7 round the
+    /// tile, in `move_x`/`move_y`'s order, each on the grid whose mask holds
+    /// no building, mountain or cliff and whose cell is `land` 0 is
+    /// appended to `nuke_hits` (world section 13) and its four corners
+    /// lowered by 30.0. Run2050's 4519 holds fifteen, the 7 × 7 ring less
+    /// its east side (the town's footprints refuse the rest); the two
+    /// earlier blasts (4131, 4259) laid none. As found ours laid none, and
+    /// world parted on 4519; the heights are what units first read, on 4530.
+    /// Both sums are theirs: `print_ranges` reads 0 ranges over 4515 to
+    /// 4769 against run2050.
+    #[test]
+    fn row_97_s_nuke_leaves_its_crater_in_nuke_hits_on_run2050() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 97)
+            .expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 97's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 4518 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        assert_eq!(
+            built.sim.combat.nukes.blasts.len(),
+            2,
+            "two blasts before 4518"
+        );
+        assert!(
+            built.sim.world.nuke_hits().is_empty(),
+            "neither laid a tile"
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        // Run2050's 4519, world range 8644, as `x + 240·y`.
+        const THEIRS: [i32; 15] = [
+            44915, 44916, 44917, 44918, 44919, 46359, 46358, 46357, 46356, 46355, 46115, 45875,
+            45635, 45395, 45155,
+        ];
+        assert_eq!(built.sim.world.nuke_hits(), THEIRS, "the crater on 4519");
+        assert_eq!(
+            built.sim.checksum_world().adler(),
+            3_457_121_747,
+            "theirs' world sum on 4519"
+        );
+        while built.sim.frame < 4530 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        assert_eq!(
+            built.sim.checksum_units().adler(),
+            3_459_391_404,
+            "theirs' units sum on 4530"
+        );
+    }
+
     /// **Row 97's builder on a fallen Wonder site is counted** (item 5055,
     /// `docs/AI.md` §2.20): on run2042's 4183 who=1 places the site `1/2026`
     /// (uid 220) at (26496, 17280), and `produce_building@006e1400` picks
@@ -31346,26 +31414,30 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // test, so who=1's Citizen `1/3`, building the fallen Wonder site
         // `1/2040`, takes the site `1/2026` on 4183 where ours sent `1/63`:
         // units first 4183 → 4530, the row's first parting 4183 → 4519
-        // (world), ours' end 22668 → none.
+        // (world), ours' end 22668 → none. Item 5063 laid who=1's nuke's
+        // crater on 4519 (`TerrainOut::terraform_for_nuke@00869ca0`: fifteen
+        // tiles in `nuke_hits`, their corners 30.0 lower): world first 4519 →
+        // 5034, units 4530 → 5034, the row's first parting 4519 → 5029
+        // (cities and leaders, unmoved), ours' end none → 18243.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                5019, 5035, 24001, 5275, 6334, 5048, 5019, 5029, 5078, 19118, 7303, 4519,
+                5034, 5035, 24001, 5647, 5359, 5048, 5035, 5029, 5078, 17722, 6813, 5034,
             ],
             first: &[
-                ("units", (4530, Some(3973390239), 3459391404)),
+                ("units", (5034, Some(4217713050), 2616085371)),
                 ("builds", (5035, Some(200281593), 1831669618)),
-                ("ammo", (5032, Some(285359919), 3959176893)),
-                ("deaths", (4541, Some(3466174122), 3170344576)),
+                ("ammo", (5036, Some(2998092523), 2492023641)),
+                ("deaths", (5048, Some(1830135019), 3798119117)),
                 ("groups", (5048, Some(1313065309), 490456960)),
-                ("guys", (4530, Some(1118886880), 2635389918)),
+                ("guys", (5035, Some(2858894173), 931022094)),
                 ("leaders", (5029, Some(3398237296), 2418015176)),
                 ("cities", (5029, Some(22173112), 3863172518)),
-                ("items", (7078, Some(833101244), 838868414)),
-                ("goods", (6382, Some(967939414), 985240922)),
-                ("world", (4519, Some(3663162695), 3457121747)),
+                ("items", (6264, Some(850402752), 833101244)),
+                ("goods", (6373, Some(985240922), 967939414)),
+                ("world", (5034, Some(3839218655), 1602016222)),
             ],
-            over: None,
+            over: Some(18243),
         }),
     }),
     // run2016
