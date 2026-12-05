@@ -45689,6 +45689,26 @@ run2042).
 `held_out::tests::row_34_s_mahout_aims_from_its_howdah_on_run2041` (item 5057, `docs/RECGAME.md` §26.1: every units and
 guys range on 3444); the other four, by no test yet.
 
+## run2053 — parity held out, eleventh battery, row 81's file to 15,644 with every line's ranges from 15390 (2026-12-05, item 5065, `att-5065`)
+
+`docs/RECGAME.md` §20.5.4. **What the disk could not answer**: run1978 holds sums only, and run2027's ranges stop at
+13377. The solve on 15394 (`leaders,world`) found no fit. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh
+tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2053 --recording
+~/ron-golden/recordings/item4998-row081-24000.rcx --end-frame 15644 --cover cover=1 --log-window 0 31 --detail
+end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=15390
+--timeout 3600 --stall-seconds 120` (every line, 250 states past the word), after `zsh tools/gamelog/away.sh` (exit 0,
+idle 19,097 s), waited on with `waitrun.sh` in the background.
+- **The disk**: 209 GB free before.
+- **The run**: pool lane 2, launched 11:19:08 −05:00, exited 11:40:03 (1,254 s), exit 0, `success`, no page fault, no
+  relaunch, no wait on another lane, `last_frame` 15644, seed 12345, map 14. The recording is run1978's (`98f1f33a…`).
+- **The record**: `~/ron-golden/run2053/map-14/rontrace.ranges`, 355,378,740 bytes, SHA-256
+  `cd923743d4886abde28de133f2971e8a7de7ae37aa1998ff2f1b32fb16275d58`; `rontrace.log`, 1,521,825,472 bytes.
+- **Printed** (`print_ranges … 15391 15395`): 15391 to 15393 whole. On 15394, leaders `reg_terr[1]` for who 0 is ours
+  54, theirs 57, and for who 1 ours 99, theirs 96; 25 region-1 cells' `who`/`who2` part. Over 15390 to 15644 the
+  world parting holds at 56 cells and no other line parts. On item 5065's build: 0 ranges.
+- Filed with `filerun.py run2053 heldout11-row081-ranges-15644` (linked).
+
+**What it holds**: `docs/RECGAME.md` §20.5.4's value diff on 15394.
 ## run2052 — parity held out, thirteenth battery, row 57's file to 9,358 with every line's ranges from 9104 (2026-12-05, item 5064, `att-5064`)
 
 `docs/RECGAME.md` §25.6. **What the disk could not answer**: run2013 holds sums alone on 9108, and run2029's ranges

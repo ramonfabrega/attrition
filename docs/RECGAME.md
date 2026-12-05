@@ -4722,12 +4722,66 @@ On the build, `print_ranges … 13123 13377` reads **0 ranges**.
 The row moves on every line (`SCORES_ELEVENTH[4].moved`, `tools/repin_held.py --row 81 --write`): units 13,127 →
 16,340, builds 13,127 → 16,350, leaders 13,136 → 15,394, world 13,133 → 15,394, items 23,937 → 24,001 (whole). The
 other seven rows score as pinned. The row's first parting is now leaders and world on 15394 (leaders ours 73852228,
-theirs 1510008132; world ours 2390726008, theirs 42832744).
+theirs 1510008132; world ours 2390726008, theirs 42832744). Item 5065 reads that parting in §20.5.4.
 
 **What is not established.** Other readers of a held target. Ours stores a target as a slot in more places than
 this arm (`valid_target` on a building's held target, a unit's `combat.target`). A building's are `attack_ox` and
 `attack_who` (`Build::find_target@00622c80` writes them), so its other readers likely see a re-made unit as the same
 target too; a unit's holder was not read. Only the arm above has a diff (parked 5054a).
+
+### 20.5.4 From 15394: the Red Fort's +4 (item 5065)
+
+**The take.** Run2053 (`docs/RUNS.md`) holds every line's ranges from 15390 to 15644. `print_ranges … 15391 15395`
+names one event. On 15394, leaders part on `reg_terr[1]` (`+0x1460`, range byte 5208): who 0 ours 54, theirs 57;
+who 1 ours 99, theirs 96. World parts on 25 cells of region 1. Each is ours' `who2` 1 (or `0xfe`) where theirs' is
+0, and three cells ((51, 40), (50, 41), (48, 42)) swap: ours `who` 1, `who2` 0; theirs `who` 0, `who2` 1. On 15395
+and 15396 the parting grows to 56 cells, and it holds at 56 to 15644. The other lines agree on every state of the
+window. Both sides' cells agree on 15393.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 15394 | leaders 0 | `reg_terr[1]` | 54 | 57 |
+| 15394 | leaders 1 | `reg_terr[1]` | 99 | 96 |
+| 15394 | world cell 2451 (51, 40) | `who`, `who2` | 1, 0 | 0, 1 |
+| 15394 | world cell 2447 (47, 40) | `who2` | 1 | 0 |
+| 15394 | world cell 2446 (46, 40) | `who2` | −2 | 0 |
+
+**The direction**: theirs acts. Its border pass writes these cells to who 0 on 15394; ours writes them unchanged.
+`reg_terr[1]` reads 0 on 15393 on both sides and the region's count on 15394: both run the same pass over region 1
+(`compute_reg_territory`'s zeroing at the region's first cell, the census at its end). The three-cell gap in the
+count is the three swapped `who` bytes.
+
+**Ours' pass** (a probe, `73f73abbb` to `a9d0ae390`, reverted whole by the next commit). The fix that starts it is on
+15384, on both sides: the pass reaches region 1's tail on 15394 at 256 cells a frame. Ours' held target equals a
+fresh fix on every frame from 15385 to 15393, so the sources do not move between the fix and the cell. The one source
+the 15384 fix adds over the 15208 fix's list is who 0's building at (39936, 41088) (ours' slot 184), orig type 120: `0x216`,
+**the Red Fort**. It is a fort source at bonuses 16 (`FORT_UPGRADE_TERR[0]` 2 + `CIVIC_UPGRADE_TERR[7]` 14), limit 72.
+At cell (51, 40), d 52, ours' cost is 5 × 52 × 256 / (11 + 4 × 16) = 887. Who 1's city wins there at 732 and who 0's
+city is runner-up at 749. Theirs gives who 0 the cell over who 1, so it needs a who 0 claim under 732. Bonuses of 20
+give 5 × 52 × 256 / 91 = 731. The fits on cells (47, 40), (39, 50) and (38, 51) need at least 19, 18 and 19.
+
+**Why.** `World::compute_reg_territory@006b0bb0`'s fort arm asks the fort `is(0x216, 0)` and adds 4 (the
+`local_38 + 4` beside the call). Ours carries the arm (`territory::fort_source`'s `red_fort`, `Tuning::red_fort_borders`
+4), keyed on `Ident::RedFort`. `rondata::load`'s `ident_of` sent every record of the wonder range but the Forbidden
+City to `Ident::Wonder` before its `"Red Fort"` arm, so no type ever answered `RedFort`. Theirs' bonus of 20 is the arm
+as read; the dump does not print it.
+
+**The build.** `ident_of` lets the Red Fort past the wonder shortcut. Two readers meant the range rather than the
+ident, and now read `BuildType::wonder`: `find_friends`' neighbour test (`TypeData::is_wonder_type@00470780`, the
+type's vslot `+0x1c`) and `produce_building`'s `BUILD_AT` arm (`BuildData::is_wonder@00472320`, vslot `+0x2c`). Both
+are `0x20e..=0x21e`, the Forbidden City and the Red Fort with it. The other `RedFort` readers start answering as their
+comments say. `num_wonders` leaves the Red Fort out, `blocked_location`'s wonder cap exempts it (`is(RED_FORT)`), and
+the garrison's heal reads its type. The killer is `load::tests::the_red_fort_answers_its_own_ident_and_the_wonder_range`.
+With the Red Fort put back under the shortcut by `tools/mutate.py`, it alone of the 30 `load::tests::` fails (exit
+101). On the build, `print_ranges … 15390 15644` reads **0 ranges**.
+
+The row moves on two lines (`SCORES_ELEVENTH[4].moved`, `tools/repin_held.py --row 81 --write`): leaders 15,394 →
+16,350 (first parting 16348), world 15,394 → 16,342. The other seven rows score as pinned. The row's first parting is
+now units on 16340 (ours 963678444, theirs 2159893580), with ammo and guys on 16341 and world on 16342.
+
+**What is not established.** Theirs' bonus of 20 is inferred from the cells and the window, not read off theirs'
+state. The Forbidden City's arms of the two range readers were not diffed: this item read no window where
+either one meets a Forbidden City (parked 5065a).
 
 ## 21. The launch table whole: every release key of the install (item 5007)
 
