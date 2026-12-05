@@ -3482,6 +3482,59 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 57's Armed Caravan fires on the march from its turret** (item
+    /// 5056, `docs/RECGAME.md` §25.4): on 7535 the caravan `2/32` (`TypeIndex`
+    /// 60, land, piece 2122) releases at start 12 of `CHAR_ATTACKWALK`, node
+    /// 0, the key parked 5007b. Through its `pivot::RELEASES` row the round
+    /// is run2029's record 3 on 7536: launch (31498, 38159), `sz` 290,
+    /// `total_time` 11. Without the row it left the figure's square,
+    /// (31509, 38291), `sz` 61, `total_time` 12.
+    #[test]
+    fn row_57_s_armed_caravan_fires_on_the_march_from_its_turret_on_run2013() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 57)
+            .expect("row 57");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 57's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 57's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 7536 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let caravan = built.sim.unit_by_o(2, 32).expect("2/32 on 7536");
+        let unit = &built.sim.units[caravan];
+        assert_eq!(unit.type_index, 60, "an Armed Caravan");
+        assert_eq!(
+            (unit.guys[0].gpiece, unit.guys[0].anim),
+            (2122, sim::units::anim::ATTACKWALK),
+            "its age-1 piece, firing on the march"
+        );
+        let rounds: Vec<_> = built
+            .sim
+            .combat
+            .projectiles
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.shooter == sim::combat::Obj::Unit(caravan))
+            .map(|(i, p)| (i, p.launch.x, p.launch.y, p.sz, p.total_time))
+            .collect();
+        assert_eq!(
+            rounds,
+            [(3, 31498, 38159, 290, 11)],
+            "run2029's record 3 on 7536: the round leaves the turret"
+        );
+    }
+
     /// **Row 117's barge lands its Bowmen on its queued attack** (item
     /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
     /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →
