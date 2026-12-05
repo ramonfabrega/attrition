@@ -45381,3 +45381,25 @@ The take: the thirteenth's line (`--recording <file> --end-frame 24000 --allow-e
 
 **What it holds**: `diff::held_out::tests::the_fourteenth_held_out_games_score_as_pinned`, `SCORES_FOURTEENTH[1]`.
 
+
+## run2035 — parity held out, fourteenth battery, row 54: Emperor Napoleon (tribe 10) added 22, the human building, training and researching, played to 24,000 (2026-12-05, item 5047, `att-5047`)
+
+`docs/RECGAME.md` §26; DECISIONS 166 §4, 169 §4, 172 §2. **What the disk could not answer**: no take of this lobby with a person
+placing, training and researching through the game; the row was declared before any file (`8f5965b88`). The file:
+`~/ron-golden/recordings/item5047-row054-24000.rcx`, 60,947 bytes, SHA-256 `3f8c64932b06b4cc85e03ab2a3cea5d1fac7f6e64802a21363796f8693325031`: the
+client's idle draft (`client --record <draft> --headless --page-of gamelog-run1261-greatsahara-french-classical-start.txt --seat 22 --team 0=0 --team 2=0
+--frame 1`, tribe 22 added, the human and the added computer on team 0) re-minted by `the_fourteenth_s_files_are_minted` with the row's orders
+(`HELD_OUT_FOURTEENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the thirteenth's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window
+0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run2035`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5047/chain.sh 54`).
+- **The run**: pool lane 1, launched 00:00:51 −05:00, exited 00:29:16 (1,705 s), exit 0, `success` true, relaunched:
+  none. 24,001 frames, not ended early. Map 7. The logged players are the declared row's: tribes 4, 10, 22
+  (`who` 0 the human). Disk 197 GB before, 202 GB after.
+- Filed with `filerun.py run2035 heldout14-row054-24000` (linked). In place, `~/ron-golden/run2035/map-7/`:
+  `gamelog_p.txt`, 2,892 bytes, SHA-256 `14d85e3fa1132276adf108ebd10d94d45832da56c74b4ba7aee6b966d7e57b35`; `rontrace.log`, 1,353,604,352 bytes, SHA-256 `33f3404252db52ff0fab79cd185ef5db9d64bccdb28bd2d0f719a08e9c5ea0c2`.
+
+**What it holds**: `diff::held_out::tests::the_fourteenth_held_out_games_score_as_pinned`, `SCORES_FOURTEENTH[2]`.
+
