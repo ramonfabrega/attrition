@@ -3535,6 +3535,53 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 57's patriot drops its Ambush on the first cast's end**
+    /// (item 5064, `docs/RECGAME.md` §25.6): who=2's `2/92` (TI 354, the
+    /// military patriot `0x162`, land) cast Ambush on 8207 and again on
+    /// 8851, and the original's `process_spells` clears `unit_masks &
+    /// 0x2800` on 9108, the first entry's expiry, while the second stands.
+    /// run2052's state 9108: `2/92`'s `unit_masks` 8650762 and
+    /// `mana_burn` 1999, and `2/157` (TI 321), cloaked in its aura as
+    /// found, 8650762. As found ours held the bits to 9750: 8661002,
+    /// 2000, and 8652810.
+    #[test]
+    fn row_57_s_patriot_drops_its_ambush_on_the_first_cast_s_end_on_run2052() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 57)
+            .expect("row 57");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 57's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 57's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 9108 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let hero = built.sim.unit_by_o(2, 92).expect("2/92 on 9108");
+        let aura = built.sim.unit_by_o(2, 157).expect("2/157 on 9108");
+        let (h, a) = (&built.sim.units[hero], &built.sim.units[aura]);
+        assert_eq!((h.type_index, a.type_index), (354, 321));
+        assert_eq!(
+            (h.ambushing.is_some(), h.cloak, h.mana_burn, a.cloak),
+            (false, false, 1999, false),
+            "run2052's 9108: the first cast's end took 0x2800 down"
+        );
+        assert_eq!(
+            h.active_spells.iter().map(|s| s.end).collect::<Vec<_>>(),
+            [9750],
+            "the second cast stands"
+        );
+    }
+
     /// **Row 34's Mahout bears its turret from its howdah** (item 5057,
     /// `docs/RECGAME.md` §26.1): on the fourteenth's row 34 who=2's
     /// Mahout `2/45` (TI 262, slot 247, piece 212) re-aims its turret on
