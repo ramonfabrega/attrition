@@ -5659,3 +5659,77 @@ written is read at the call, not diffed.
 ### 25.4 Row 97 from 3919 (item 5044)
 
 The rule: `docs/COMBAT.md` §61.2. The story: `docs/journal/2026-12-04-item-5044.md`.
+
+## 26. Parity held out, fourteenth: rows 14 to 154, declared as the thirteenth (item 5047)
+
+**The rule** (DECISIONS 166 §4, 169 §4, 172 §2): rows 14, 34, …, 154 of the order `Start:` counts, residue 14,
+which no battery has used (the taken residues are 0, 1, 3, 5, 6, 8, 10, 11, 13, 15, 16, 17 and 18), with the
+thirteenth's seats, team, length and human (§25): each file closes on 24,000 (`FOURTEENTH_FRAMES`), thirty-nine
+rounds to 23,400, the nineteen kinds twice, and each round on `600 r +` 6, 8 and 10 a building placed, a unit queued
+and a technology researched (`building_rule`, `building_orders`), read off each row's built start. Nothing in the
+rule changes; only the rows.
+
+**Why residue 14.** Item 5031's survey (§25) left three untaken residues with four rows that start in age 0 and run
+every age: 4, 14 and 19 (2 is refused; 7 and 9 hold three, 12 two). Such rows played the length in the twelfth and
+thirteenth, and the low difficulties among them most surely. **Residue 19 was printed first and refused**: row 119
+(Southwest Mesa) has no clear Farm site near the capital, so `building_rule` names no human, and row 159's slot 1 is
+already tribe 0, the nation its seat (`k` = 7) adds. Of the other two, residue 14's every-age rows sit at
+`DIFFICULTY` 0, 2, 1 and 3 and residue 4's at 3, 0, 5 and 2, so 14 was taken. Neither reaches a start the building
+human was never given: 14's held rows start in ages 2, 1, 5 and 7, which the twelfth's rows 71, 91 (2), 31 (5) and
+111 (7) and the thirteenth's row 37 (1) already gave. All four held rows sit at `DIFFICULTY` 5, where the twelfth and
+thirteenth closed early most; that is a count over twenty-four games, not a reading of why the original closes one.
+
+**The seats.** The thirteenth's, which are the tenth's: tribes 20, 21, 22, 23, 11, 17, 17 and 0; on rows 14, 54, 94
+and 134 the human and the added computer are team 0, and on rows 34, 74, 114 and 154 the two computers are team 1.
+Every row's lobby holds two seats, and no added nation is already seated on its row (row 34's slot 1 is tribe 23
+and its seat adds 21; row 74's is 20 and its seat adds 23).
+
+| row | first capture | `MAP_STYLE` | `DIFFICULTY` | ages | unit `0` | crew | builds | trains | researches |
+|---|---|---|---|---|---|---|---|---|---|
+| 14 | run1117 | 6 | 0 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+| 34 | run1180 | 18 | 5 | 2..2 | Explorer, TI 71 | 12 | 39 | 39 | 28 |
+| 54 | run1261 | 7 | 5 | 1..1 | Scout, TI 69 | 12 | 39 | 39 | 28 |
+| 74 | run1337 | 7 | 5 | 5..5 | Commando, TI 73 | 12 | 39 | 39 | 28 |
+| 94 | run1398 | 14 | 5 | 7..7 | Elite Special Forces, TI 77 | 12 | 39 | 39 | 32 |
+| 114 | run1525 | 10 | 2 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+| 134 | run887 | 14 | 1 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+| 154 | run986 | 18 | 3 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+
+The crew are Citizens (TI 50); the camp is `0/2001` (building type 4) on every row; slot 1's unit `0` is slot 0's
+type on every row. Every row places and trains on all thirty-nine rounds, and researches on all thirty-nine when it
+runs every age, on 28 held to ages 1, 2 and 5, and on 32 held to age 7.
+
+**The declaration is item 5047's first commit**: `HELD_OUT_FOURTEENTH_ROWS`, `HELD_OUT_FOURTEENTH_SEATS`,
+`HELD_OUT_FOURTEENTH` and `HELD_OUT_FOURTEENTH_HUMANS`, held by
+`the_fourteenth_held_out_eight_are_the_rows_the_rule_names_seated_and_building` (`RON_HELD_OUT_PRINT=14` prints both
+tables); the orders by `the_fourteenth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round`, the
+eleventh's body. The battery `FOURTEENTH` is `run2033 + k`, off `SPENT`, on `BATTERIES`, with its seam walk
+(`held_seams.rs`) and an empty `FALLBACK` row; `tools/repin_held.py` takes residue 14 (`SCORES_FOURTEENTH`).
+`ORDINALS` already names the fourteenth and no fifteenth. No `item5047-*` file existed before it. Its rows are taken
+sums alone, one game at a time, each waited on, and all eight pinned as found before a leaf is built off one
+(DECISIONS 170 §4).
+
+**As found** (item 5047; `SCORES_FOURTEENTH`, each row its run's `docs/RUNS.md` section). As in §25, the frame a row
+first parts on, and the round it sits beside, is a booking's frame, not a reading: no row is read until all eight
+are pinned and minted (170 §4). A round `r`'s research is on `600 r + 10`.
+
+| row | run | start age | the original's last frame | lines whole | first parting |
+|---|---|---|---|---|---|
+| 14 | run2033 | 0 | 24000 | 11 | units 7756, 546 states after round 12's research; the line disagrees on 31 states of 24,001 |
+| 34 | run2034 | 2 (held) | 4207, ended early | 10 | units and guys 3444, 434 states after round 5's research, apart to the close |
+| 54 | run2035 | 1 (held) | 24000 | 1 (walls) | units 13583, 373 states after round 22's research; guys and world 13584, builds 13589, leaders and cities 13601, groups 13663, ammo 14045, deaths 14851, items 15861, goods 22714 |
+| 74 | run2036 | 5 (held) | 4270, ended early | 12 | **whole, 4,271 of 4,271** |
+| 94 | run2037 | 7 (held) | 17052, ended early | 1 (walls) | ammo 4500, 290 states after round 7's research; units, builds, groups, guys, leaders and cities 4503, world 4504, deaths 4654, items 4866, goods 5183; ours holds `game_over` from 15314 |
+| 114 | run2038 | 0 | 24000 | 12 | **whole, 24,001 of 24,001** |
+| 134 | run2039 | 0 | 24000 | 12 | **whole, 24,001 of 24,001** |
+| 154 | run2040 | 0 | 11471, ended early | 12 | **whole, 11,472 of 11,472** |
+
+**Four of eight whole** as found (`HELD_OUT_FOURTEENTH_LINE` (4, 8)): rows 74, 114, 134 and 154; lines 71 of 96.
+**Three of the eight end before 24,000, by the original's own close**, against two of the thirteenth's: rows 34 and
+74, both held to one age at `DIFFICULTY` 5, close near 4,200 as the thirteenth's 37 and 77 did; row 94, held to age
+7, closes on 17052; and row 154, an every-age row at `DIFFICULTY` 3, closes on 11471, the first every-age row since
+the twelfth's 151 to close early. The weighing held for three of the four every-age rows, and two held rows play the
+length (54) or most of it (94). The battery compares 133,008 states against the thirteenth's 154,252. Whether our
+walk ends the game on the original's frame is still not compared on the early rows (parked 5019a); on row 94 ours
+holds `game_over` from 15314, 1,738 states before the original's close and 10,814 after the row's first parting.
+`AS_FOUND_BY_START_AGE` [(12, 25), (6, 23)] → [(15, 29), (7, 27)].
