@@ -45105,6 +45105,30 @@ background.
 
 **What it holds**: `docs/RECGAME.md` §24.2's value diff on 2098. On the build (`World::tregion_alt` reading flat),
 `print_ranges … 2096 2348` reads 0 ranges.
+## run2023 — parity held out, eleventh battery, row 81's file to 11,366 with every line's ranges from 11112 (2026-12-04, item 5049, `att-5049`)
+
+`docs/RECGAME.md` §20.5.2. **What the disk could not answer**: run1978 holds sums only and run2021's ranges stop at
+10077; the solve on 11116 (`units,guys`, Δa 65404) fits two one-byte candidates, neither the parted field.
+The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh
+~/ron-golden/run2023 --recording ~/ron-golden/recordings/item4998-row081-24000.rcx --end-frame 11366 --cover cover=1
+--log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff
+--tracer-def RNG_FROM=11112 --timeout 3600 --stall-seconds 120` (every line, 250 states past the word), waited on with
+`waitrun.sh` in the background.
+- **The disk**: 207 GB free before, 223 after (other lanes' reaps between).
+- **The run**: pool lane 1, launched 19:37:43 −05:00, exited 19:55:09 (1,046 s), exit 0, `success`, no page fault, no
+  relaunch, no wait on another lane, `last_frame` 11366, seed 12345, map 14. The recording is run1978's (`98f1f33a…`).
+  `RNG_FROM` held: the record is 387,805,036 bytes for 254 states.
+- **The record**: `~/ron-golden/run2023/map-14/rontrace.ranges`, 387,805,036 bytes, SHA-256
+  `3f0b0de4f0bc7db0b719f694f92cb2701322056292f9b5df3154d82c5134c260`; `rontrace.log`, 1,107,499,104 bytes, SHA-256
+  `b52543daf36a0e5dc712f735b965a1b852ccfbf59b5dcffad89f3c2e5c51dd46`.
+- **Printed** (`print_ranges … 11113 11118`): 11113 to 11115 whole; on 11116, units and guys record 26, who=2's
+  Bribe copy `2/26` of who=1's Cannon `1/29` (TypeIndex 268): guys 1 to 3's `gpiece` ours 12890, 25562, 38234,
+  theirs 19226, 31898, 44570 (each `+0x18c0`, the packed piece); guy 0 agrees at 218. Nothing else parts.
+- Filed with `filerun.py run2023 heldout11-row081-ranges-11366` (linked).
+
+**What it holds**: `docs/RECGAME.md` §20.5.2's value diff on 11116. On the build (`Sim::squad_update_gpiece`),
+`print_ranges … 11113 11366` reads 0 ranges. The killer is a unit test, so no test reads this record.
+
 ## run2021 — parity held out, eleventh battery, row 81's file to 10,077 with every line's ranges from 9823 (2026-12-04, item 5045, `att-5045`)
 
 `docs/RECGAME.md` §20.5.1. **What the disk could not answer**: run1978 holds sums only and run2020's ranges stop at

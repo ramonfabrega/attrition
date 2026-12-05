@@ -4603,6 +4603,52 @@ struck): the reading, with no diff. A blow from a projectile: `this` is the shoo
 by the reading, and the Sunkawakan line is melee here. A wrapped product (a blow over about 3,500 whole hits) is
 carried as the original's 32-bit wrap; none has been seen.
 
+## 20.5.2 From 11116: a bribed Cannon's crew keep their packed pieces (item 5049)
+
+**The take.** Run2023 (`docs/RUNS.md`) holds every line's ranges from 11112 to 11366. `print_ranges … 11113
+11118` names one record: units and guys record 26, who=2's `2/26`. It is who 2's Bribe copy of who 1's Cannon
+`1/29` (`TY` 218, `TypeIndex` 268, land, `PACKS`; `RON_DEBUG_UNIT`), at the old one's point (22056, 21624),
+with the old `damage` 12 and `unit_masks` `0x5108c`. Both sides bribe on the same frame and make the copy.
+Neither of the solve's two fits was the parted field.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 11115 | units 29 (`1/29`) | guys 0..3 `gpiece` | 1626, 14298, 26970, 39642 | the same |
+| 11116 | units 26 (`2/26`) | guy 0 `gpiece` | 218 | 218 |
+| 11116 | units 26 (`2/26`) | guys 1, 2, 3 `gpiece` | 12890, 25562, 38234 | 19226, 31898, 44570 |
+| 11117.. | units 26 | guys 1..3 `end_time` | the plain piece's | the packed piece's |
+
+Each crew figure of theirs sits `0x18c0` (`num_unit_pieces_per_gender`) above ours, and guy 0 does not.
+**The direction**: both sides act. Ours re-pieced the crew; theirs left them alone.
+
+**The reading.** `GraphicPieces::get_unit_gpiece@0090c030` takes the gender slot (`:153`–`:164`) when `param_5`,
+the packed bit, is set, or for a type that does not pack (`+0x2b8 & 4`) and an odd object number. A Cannon packs,
+so its gender slot is its packed piece. `Unit::init@00612100:376` sets `unit_masks |= 0x80000` for such a type,
+so `init_unit` pieces all four figures of the copy packed (`:530`–`:548`: `Guy::init_real`'s `update_gpiece`, then
+`Unit::update_gpiece`). `Unit::swap_team@006118d0` then copies the old unit's `unit_masks`, which clears the bit
+(`:62`–`:67`). Its per-guy loop (`:81`–`:105`) runs `0 .. guy_mark`, the old figure's `+0xb5` (1). That loop
+copies `stopped`, the point, the angle and the turret words, then calls **`Guy::update_gpiece`** on that figure
+alone. So guy 0 is re-pieced plain, and the crew keep `init_unit`'s packed pieces until the next
+`Unit::update_gpiece`. Ours' `copy_figure` called `Unit::update_gpiece`, which walks the crew too
+(`gpiece_walk`), and it copied `stopped` and the turret into every figure.
+
+**The build.** `Sim::squad_update_gpiece` (`crates/sim/src/spells/bribe.rs`) re-pieces `0 .. SQUAD_SIZE` with
+`Guy::update_gpiece`'s packed test. `copy_figure`'s per-guy copy is cut to the same figures. The killer is
+`spells::cast::tests::a_bribed_packer_s_crew_keep_their_packed_pieces`. With `copy_figure`'s re-piece put back as
+`update_gpiece` by `tools/mutate.py`, it alone of `spells::cast::` fails (exit 101). On the build,
+`print_ranges … 11113 11366` reads **0 ranges** on every line.
+
+The row moves on units and guys (`SCORES_ELEVENTH[4].moved`, `tools/repin_held.py --row 81 --write`): units
+13,045 → 13,127, first 11116 → 13127 (ours 3868684181, theirs 2688642965); guys 13,051 → 13,133, first 11116 →
+13133. The other seven rows score as pinned. The row's first parting is now units, builds and ammo on 13127
+(builds ours 1826208816, theirs 418561105; ammo ours 2729596351, theirs 907105557).
+
+**What is not established.** The per-guy copy's cut (`stopped` and the turret words) rests on the reading: on
+11116 the crew's `stopped` is 1 and their turret words are 0 on both sides either way. A crew figure's `track`
+after the copy is `init_unit`'s packed piece's on both sides (guy 2's `track_dx` 163, `track_dy` −24), so a
+packed piece whose track differs from the plain one's has no diff yet. Neither does a bribed squad whose
+`guy_mark` is not 1.
+
 ## 21. The launch table whole: every release key of the install (item 5007)
 
 **No game.** The bays' lister (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`) read 699

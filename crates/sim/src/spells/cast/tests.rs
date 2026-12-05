@@ -626,6 +626,64 @@ fn a_bribed_squad_s_dead_figure_leaves_the_world_and_a_live_one_turns() {
     assert_eq!(last, Some(heading), "`+0x1c` snapped to the unit's angle");
 }
 
+/// **A bribed packer's crew keep the packed pieces they were born on**
+/// (`Unit::swap_team@006118d0:81`–`105`, item 5049, `docs/RECGAME.md`
+/// §20.5.2). A type that packs is born packed (`Unit::init@00612100:376`),
+/// so `init_unit` pieces all four figures of the copy on the packed piece
+/// (`get_unit_gpiece`'s gender slot, `+0x18c0`). The masks copied from an
+/// unpacked old unit clear the bit, and `swap_team` re-pieces `0 ..
+/// guy_mark` alone: guy 0 goes back to the plain piece and the crew stay.
+/// Row 81's `2/26` on 11116: 218, 19226, 31898, 44570.
+///
+/// Made to fail with `copy_figure`'s re-piece put back as
+/// `Unit::update_gpiece` (the crew re-pieced plain).
+#[test]
+fn a_bribed_packer_s_crew_keep_their_packed_pieces() {
+    use crate::units::anim::{PIECES_PER_CREW, PIECES_PER_GENDER};
+    let (mut s, [_, spy, _, filler]) = casters(Tuning::RON);
+    let ty = s.units[filler].ty.expect("a type");
+    let t = 0x32 + 20;
+    s.tables.unit_types[ty].type_index = t;
+    s.tables.unit_types[ty].combat.crew_size = 3;
+    s.tables.unit_types[ty].combat.packs = true;
+    let plain = |n: i32| t - 0x32 + PIECES_PER_CREW * n;
+    for n in 0..4 {
+        for p in [plain(n), plain(n) + PIECES_PER_GENDER] {
+            s.roster.art.piece_lengths.insert(
+                p,
+                [(crate::units::anim::DEFAULT, 31u32)].into_iter().collect(),
+            );
+        }
+    }
+    let target = s.init_unit(0, ty, Pos::new(3 * 768 + 24, 3 * 768 + 24));
+    assert!(s.units[target].combat.packed, "born packed");
+    let born: Vec<i32> = s.units[target].guys.iter().map(|g| g.gpiece).collect();
+    assert_eq!(
+        born,
+        (0..4)
+            .map(|n| plain(n) + PIECES_PER_GENDER)
+            .collect::<Vec<_>>(),
+        "a packed figure's piece is the gender slot"
+    );
+    // Unpacked, as `cast_unpack` leaves it: every figure re-pieced plain.
+    s.units[target].combat.packed = false;
+    s.update_gpiece(target);
+    s.units[spy].owner = 1;
+    let n = s.cast_bribe_unit(spy, target).expect("a copy is born");
+    assert!(!s.units[n].combat.packed, "the old unit's mask copied");
+    let copy: Vec<i32> = s.units[n].guys.iter().map(|g| g.gpiece).collect();
+    assert_eq!(
+        copy,
+        vec![
+            plain(0),
+            plain(1) + PIECES_PER_GENDER,
+            plain(2) + PIECES_PER_GENDER,
+            plain(3) + PIECES_PER_GENDER,
+        ],
+        "guy 0 re-pieced, the crew left on init_unit's packed piece"
+    );
+}
+
 /// **A bribed figure's copy lights its disc where it is set down**
 /// (`Unit::set_new_location@005f8d20`'s `update_seen(param_3 == 0)`, item
 /// 4838, `docs/VISION.md` §6). `Unit::swap_team` moves each live copy from
