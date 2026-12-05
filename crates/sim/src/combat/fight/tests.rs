@@ -6103,8 +6103,8 @@ fn a_tied_target_goes_to_the_cell_chain_s_head() {
 /// `Object::find_nearby_target@00648da0` walks `WData::down` and each
 /// object's `down`, buildings among the units). Row 131's 8718: who 1's
 /// `1/236` loses its target and searches; who 2's `2/2067` heads cell
-/// (22, 29) above `2/851` and `2/850`, and `2/850` is the search's
-/// eleventh unit. Theirs scores the building before the stop and takes it
+/// (22, 29) above the Anti-Tank Missiles `2/248` and `2/17` (TI 141), and
+/// `2/17` is the search's eleventh unit. Theirs scores the building before the stop and takes it
 /// (`near_o` 2067); ours walked a cell's units before its buildings and
 /// stopped first. Here ten enemies stand in the first cell of ring 1, and
 /// the last cell holds one more unit under a building threaded after it,

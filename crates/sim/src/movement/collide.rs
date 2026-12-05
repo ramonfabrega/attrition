@@ -1910,11 +1910,12 @@ impl Sim {
     /// [`Self::chain_add`] pushes on the head, so the chain is newest
     /// first: chapter one's cell reads `1/8, 1/7, 1/6, 0/8, 0/7, 0/6`
     /// there and here alike. **Units only** — a building is an object on
-    /// the original's chain too, and this walk drops it, so a caller that
-    /// wants both appends the buildings itself. That seam is stated where
-    /// it is taken. The whole chain, buildings in their place, is held
-    /// beside it since item 4098 (`object_heads`, `docs/COLLISION.md`
-    /// §3.2); no reader takes it yet.
+    /// the original's chain too, and this walk drops it. The whole chain,
+    /// buildings in their place, is held beside it since item 4098
+    /// (`object_heads`, `docs/COLLISION.md` §3.2) and is
+    /// [`Sim::object_chain`]; a walker that meets buildings takes that one
+    /// (the ring search since item 5050, whose ten-unit stop can end a cell
+    /// before a building appended after its units).
     pub(crate) fn cell_chain(&self, c: crate::Cell) -> Vec<usize> {
         if c.x < 0 || c.y < 0 || c.x >= self.world.width() || c.y >= self.world.height() {
             return Vec::new();
@@ -2102,10 +2103,11 @@ impl Sim {
 
     /// The world cell's whole chain, head first, units and buildings —
     /// the order `Object::find_nearby_target` and every other walker of
-    /// `WData::down` meets them in. Its one reader is
+    /// `WData::down` meets them in. Its readers are
     /// [`Sim::refresh_nearby_tiles`]'s walk for the buildings in it
-    /// (item 4136); every other walks [`Sim::cell_chain`], the units of it
-    /// (§3.2).
+    /// (item 4136), the ring search [`Sim::find_nearby_target`] (item
+    /// 5050), the splash and the goody box; the rest walk
+    /// [`Sim::cell_chain`], the units of it (§3.2).
     pub(crate) fn object_chain(&self, c: crate::Cell) -> Vec<Obj> {
         if c.x < 0 || c.y < 0 || c.x >= self.world.width() || c.y >= self.world.height() {
             return Vec::new();

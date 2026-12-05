@@ -45242,3 +45242,25 @@ background.
 **What it holds**: `docs/RECGAME.md` §24.2.3's value diff on 6014. On the build, `print_ranges … 6010 6264` reads 0
 ranges. `RNG_FROM` is proven on a take: the record holds every line's ranges from 6010, and `print_ranges … 6000
 6009` reads `6009: the record holds no set`.
+
+## run2024 — parity held out, twelfth battery, row 131's file to the original's end on 8831 with every line's ranges from 8715 (2026-12-04, item 5050, `att-5050`)
+
+`docs/RECGAME.md` §24.2.4. **What the disk could not answer**: run2022's ranges stop at 6264 and run2000 holds only
+sums past it; the solve on 8719 (`units,builds`) fit no byte. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh
+tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2024 --recording
+~/ron-golden/recordings/item5019-row131-24000.rcx --end-frame 8832 --allow-early-end --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def
+RNG_FROM=8715 --timeout 3600 --stall-seconds 120` (every line, to the game's last frame). Waited on with `waitrun.sh`
+in the background.
+- **The disk**: 207 GB free before.
+- **The run**: pool lane 2, launched 19:37:54 −05:00, exited 19:49:15 (681 s), exit 0, `success`, no page fault, no
+  relaunch, seed 12345, map 7, last frame 8831, `ended_early` (the original's own close, as run2000). The recording
+  is run2000's (`9205e96b…`). No wait on another lane.
+- **The record**: `~/ron-golden/run2024/map-7/rontrace.ranges`, 167,829,592 bytes, SHA-256
+  `c05635baf2482cf44fd6a61eb583e99895c800cbef7eb28c2775e9e42dd4872a`; `rontrace.log`, 725,472,096 bytes.
+- **Printed** (`print_ranges … run2024/map-7 8716 8720`): 12 ranges, all on who 1's `1/236` (TI 104), its target
+  `2/99`, and who 2's building `2/2067`: theirs' `near_o` and order target 2067 (uid 593) against ours' 99 (uid 240).
+- Filed with `filerun.py run2024 heldout12-row131-ranges-8831` (linked).
+
+**What it holds**: `docs/RECGAME.md` §24.2.4's value diff on 8719. On the build, `print_ranges … 8715 8831` reads 0
+ranges, and row 131 agrees on all twelve lines to 8,832 of 8,832.

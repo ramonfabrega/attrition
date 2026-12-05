@@ -1200,9 +1200,9 @@ impl Sim {
                     // with the cell's buildings after them, because the
                     // ten-unit stop below can end the rings inside a cell.
                     // Row 131's 8718: who 2's `2/2067` heads cell (22, 29)
-                    // above two of who 2's units, and the search of who 1's
-                    // `1/236` stops at the second of them, its eleventh
-                    // unit; theirs scored the building and took it.
+                    // above who 2's `2/248` and `2/17`, and the search of
+                    // who 1's `1/236` stops at `2/17`, its eleventh unit;
+                    // theirs scored the building and took it.
                     let here: Vec<Obj> = self
                         .object_chain(cell)
                         .into_iter()

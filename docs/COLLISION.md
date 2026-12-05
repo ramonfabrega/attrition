@@ -1395,7 +1395,13 @@ found is the same. ~~What it costs is a diff: the dump's `down`/`down_who`
 cannot be compared field for field until buildings join the chain, which
 is why §8 does not claim it.~~ The whole chain, buildings with its stale
 words, is held beside it since item 4098, and its four words are the
-original's on run 1562's frame 91 (§3.2).
+original's on run 1562's frame 91 (§3.2). **A walker that meets
+buildings too walks the whole chain** (item 5050, `docs/RECGAME.md`
+§24.2.4): the ring search took a cell's units and then its buildings, which
+reorders the two classes, and its ten-unit stop can end the walk inside a
+cell. On row 131's 8718 that stop fell between a building heading its cell
+and the units under it, so `Sim::find_nearby_target` walks
+`Sim::object_chain` now.
 
 ## 8. Coverage
 

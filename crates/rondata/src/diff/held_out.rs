@@ -29210,7 +29210,7 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
         // 6014 → 8811; items and goods whole, 8,832 of 8,832; every line
         // moves; the row's first parting is units and builds on 8719. Item
         // 5050 (run2024): the ring search walks a cell's whole chain, so
-        // who=2's `2/2067`, heading cell (22, 29) above `2/851` and `2/850`,
+        // who=2's `2/2067`, heading cell (22, 29) above `2/248` and `2/17`,
         // is scored before the ten-unit stop and who=1's `1/236` takes it
         // on 8718 (`near_o` 99 → 2067): every line whole, 8,832 of 8,832;
         // units first 8719 → none, agreeing 8,719 → 8,832.
