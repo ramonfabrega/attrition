@@ -1379,9 +1379,19 @@ impl Sim {
                             );
                             if let Obj::Building(b) = attacker {
                                 eprintln!(
-                                    "PROBE5052   bty {:?} min {} max {} raw {} inr {}",
+                                    "PROBE5052   bty {:?} min {} max {} raw {} inr {} cur {:?} arrows {} base {} most {} gatt {} gsum {} moving {:?}",
                                     self.buildings[b].ty, ap.min_range, self.max_range_of(attacker),
-                                    self.attack_dist(attacker, o), self.is_in_range_struck(attacker, o)
+                                    self.attack_dist(attacker, o), self.is_in_range_struck(attacker, o),
+                                    self.buildings[b].target.map(|t| self.obj_o_who(t)),
+                                    combat::garrison_arrows(
+                                        self.attack_of(attacker),
+                                        self.base_garrison_arrows(b),
+                                        ap.most_shots,
+                                        self.buildings[b].garrison_attack + self.garrison_attack_sum(b),
+                                    ),
+                                    self.base_garrison_arrows(b), ap.most_shots,
+                                    self.buildings[b].garrison_attack, self.garrison_attack_sum(b),
+                                    match o { Obj::Unit(u) => Some(self.is_moving(u)), _ => None }
                                 );
                             }
                         }
