@@ -5894,3 +5894,39 @@ both attacks' posts on 7756, and every units and guys range on 7756 against run2
 **What is not established.** A defensive action attack whose `def` this crate holds as `None` returns nothing from
 ours' first arm and falls to the head; the original returns its `+0x14/+0x18` as they stand. No order this crate
 builds is defensive without a post. `action_of` does not skip type `0x12`, which `get_action`'s loop does.
+
+### 26.3 Row 54 from 13583: a builder done with nothing to gather mends the camp (item 5058)
+
+**The units are who 0's `0/25` and `0/26`, slots 883 and 929**: Citizens (`type` 50, the Citizen's `TypeIndex`),
+land, stance 1, the file's human's. `print_ranges … 13580 13583 --rec units:25` holds each under one `BUILD_AT` (type 6)
+on `0/2018` (uid 44) through 13582, both sides alike. On 13583 the site is done, and the order is gone on both sides.
+
+**The value diff** (units records 25 and 26 on 13583, run2045):
+
+| state 13583 | ours before | theirs (run2045) | ours now |
+|---|---|---|---|
+| `0/25` `orders.count` | 0 | 2 | 2 |
+| `0/25` orders | none | `MOVE_TO` (35496, 33528), then `REPAIR` (13) on `0/2001` | the same |
+| `0/25` `orders_x`, `orders_y` | (34920, 35400), its own place | (35496, 33528) | (35496, 33528) |
+| `0/26` `orders.count` | 0 | 2 | 2 |
+| `0/26` orders | none | `MOVE_TO` (35496, 33528), then `REPAIR` (13) on `0/2001` | the same |
+| `0/26` `orders_x`, `orders_y` | (35202, 35406), its own place | (35496, 33528) | (35496, 33528) |
+
+**The direction: theirs acted, and no package did.** 13583 is no round's frame. The booking guessed a human's order,
+but the file carries no package on that turn. The two Citizens were the round's builders. `Unit::do_build@005eebf0`,
+on `Wall::do_construct`'s completion with no order left, calls `Unit::build_done@00603bf0`. Its human arm runs
+`stance ∈ {1, 2} and find_build_spot()`, then `stance ∈ {0, 1} and find_gather_spot()`. If the gather search comes
+back empty, or the stance skips it, the arm goes on to `LAB_00603cf5`: `stance ∈ {1, 2} and find_repair_spot()`,
+and only then the finished site's gather tail (`docs/ORDERS.md` §5.5 states all four steps). Ours' human arm went
+from the gather search straight to the tail. `find_repair_spot` was already built and tested (item 3187, and the
+human arm of `think_peasant`, item 4859). The camp `0/2001` is damaged and in reach, so both Citizens walk to it
+and mend it. Built as that step in ours' `build_done` (`crates/sim/src/orders/jobs.rs`).
+
+**Tests.** `orders::all_gathering_tests::a_human_builder_done_with_nothing_to_gather_repairs` (sim: stances 0 and 3
+do not repair, and stance 1 repairs) and `held_out::tests::row_54_s_builders_mend_the_camp_when_their_site_is_done_on_run2045`
+(rondata: both Citizens' orders on 13583, and every units and guys range on 13583 against run2045's, byte for byte).
+Taking the step out turns both red (`tools/mutate.py`, `mutation: held`).
+
+**What is not established.** `build_done`'s select-list call (`select_list` `+0x10`, on the gather arm) is a client
+effect and is not modelled. The original reads the stance through vslot `0xf8`. Ours reads `stance` as other readers
+of that slot do, and this row does not tell the slot's other overrides apart.
