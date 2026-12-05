@@ -4722,12 +4722,66 @@ On the build, `print_ranges … 13123 13377` reads **0 ranges**.
 The row moves on every line (`SCORES_ELEVENTH[4].moved`, `tools/repin_held.py --row 81 --write`): units 13,127 →
 16,340, builds 13,127 → 16,350, leaders 13,136 → 15,394, world 13,133 → 15,394, items 23,937 → 24,001 (whole). The
 other seven rows score as pinned. The row's first parting is now leaders and world on 15394 (leaders ours 73852228,
-theirs 1510008132; world ours 2390726008, theirs 42832744).
+theirs 1510008132; world ours 2390726008, theirs 42832744). Item 5065 reads that parting in §20.5.4.
 
 **What is not established.** Other readers of a held target. Ours stores a target as a slot in more places than
 this arm (`valid_target` on a building's held target, a unit's `combat.target`). A building's are `attack_ox` and
 `attack_who` (`Build::find_target@00622c80` writes them), so its other readers likely see a re-made unit as the same
 target too; a unit's holder was not read. Only the arm above has a diff (parked 5054a).
+
+### 20.5.4 From 15394: the Red Fort's +4 (item 5065)
+
+**The take.** Run2053 (`docs/RUNS.md`) holds every line's ranges from 15390 to 15644. `print_ranges … 15391 15395`
+names one event. On 15394, leaders part on `reg_terr[1]` (`+0x1460`, range byte 5208): who 0 ours 54, theirs 57;
+who 1 ours 99, theirs 96. World parts on 25 cells of region 1. Each is ours' `who2` 1 (or `0xfe`) where theirs' is
+0, and three cells ((51, 40), (50, 41), (48, 42)) swap: ours `who` 1, `who2` 0; theirs `who` 0, `who2` 1. On 15395
+and 15396 the parting grows to 56 cells, and it holds at 56 to 15644. The other lines agree on every state of the
+window. Both sides' cells agree on 15393.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 15394 | leaders 0 | `reg_terr[1]` | 54 | 57 |
+| 15394 | leaders 1 | `reg_terr[1]` | 99 | 96 |
+| 15394 | world cell 2451 (51, 40) | `who`, `who2` | 1, 0 | 0, 1 |
+| 15394 | world cell 2447 (47, 40) | `who2` | 1 | 0 |
+| 15394 | world cell 2446 (46, 40) | `who2` | −2 | 0 |
+
+**The direction**: theirs acts. Its border pass writes these cells to who 0 on 15394; ours writes them unchanged.
+`reg_terr[1]` reads 0 on 15393 on both sides and the region's count on 15394: both run the same pass over region 1
+(`compute_reg_territory`'s zeroing at the region's first cell, the census at its end). The three-cell gap in the
+count is the three swapped `who` bytes.
+
+**Ours' pass** (a probe, `73f73abbb` to `a9d0ae390`, reverted whole by the next commit). The fix that starts it is on
+15384, on both sides: the pass reaches region 1's tail on 15394 at 256 cells a frame. Ours' held target equals a
+fresh fix on every frame from 15385 to 15393, so the sources do not move between the fix and the cell. The one source
+the 15384 fix adds over the 15208 fix's list is who 0's building at (39936, 41088) (ours' slot 184), orig type 120: `0x216`,
+**the Red Fort**. It is a fort source at bonuses 16 (`FORT_UPGRADE_TERR[0]` 2 + `CIVIC_UPGRADE_TERR[7]` 14), limit 72.
+At cell (51, 40), d 52, ours' cost is 5 × 52 × 256 / (11 + 4 × 16) = 887. Who 1's city wins there at 732 and who 0's
+city is runner-up at 749. Theirs gives who 0 the cell over who 1, so it needs a who 0 claim under 732. Bonuses of 20
+give 5 × 52 × 256 / 91 = 731. The fits on cells (47, 40), (39, 50) and (38, 51) need at least 19, 18 and 19.
+
+**Why.** `World::compute_reg_territory@006b0bb0`'s fort arm asks the fort `is(0x216, 0)` and adds 4 (the
+`local_38 + 4` beside the call). Ours carries the arm (`territory::fort_source`'s `red_fort`, `Tuning::red_fort_borders`
+4), keyed on `Ident::RedFort`. `rondata::load`'s `ident_of` sent every record of the wonder range but the Forbidden
+City to `Ident::Wonder` before its `"Red Fort"` arm, so no type ever answered `RedFort`. Theirs' bonus of 20 is the arm
+as read; the dump does not print it.
+
+**The build.** `ident_of` lets the Red Fort past the wonder shortcut. Two readers meant the range rather than the
+ident, and now read `BuildType::wonder`: `find_friends`' neighbour test (`TypeData::is_wonder_type@00470780`, the
+type's vslot `+0x1c`) and `produce_building`'s `BUILD_AT` arm (`BuildData::is_wonder@00472320`, vslot `+0x2c`). Both
+are `0x20e..=0x21e`, the Forbidden City and the Red Fort with it. The other `RedFort` readers start answering as their
+comments say. `num_wonders` leaves the Red Fort out, `blocked_location`'s wonder cap exempts it (`is(RED_FORT)`), and
+the garrison's heal reads its type. The killer is `load::tests::the_red_fort_answers_its_own_ident_and_the_wonder_range`.
+With the Red Fort put back under the shortcut by `tools/mutate.py`, it alone of the 30 `load::tests::` fails (exit
+101). On the build, `print_ranges … 15390 15644` reads **0 ranges**.
+
+The row moves on two lines (`SCORES_ELEVENTH[4].moved`, `tools/repin_held.py --row 81 --write`): leaders 15,394 →
+16,350 (first parting 16348), world 15,394 → 16,342. The other seven rows score as pinned. The row's first parting is
+now units on 16340 (ours 963678444, theirs 2159893580), with ammo and guys on 16341 and world on 16342.
+
+**What is not established.** Theirs' bonus of 20 is inferred from the cells and the window, not read off theirs'
+state. The Forbidden City's arms of the two range readers were not diffed: this item read no window where
+either one meets a Forbidden City (parked 5065a).
 
 ## 21. The launch table whole: every release key of the install (item 5007)
 
@@ -5735,8 +5789,63 @@ the row keyed to `CHAR_ATTACK3`: held (`zsh exited 101`), and the leaf reads our
 
 **The next word: units 9108.** run2013 holds sums alone there, and run2029's ranges end at 7612.
 
-**What is not established.** Units 9108 is not read: it needs a solve or a ranges take. Piece 4234's eight walk keys
+**What is not established.** ~~Units 9108 is not read: it needs a solve or a ranges take.~~ Read and built by
+item 5064 off run2052's ranges (§25.6): the patriot `2/92`'s re-cast Ambush. Piece 4234's eight walk keys
 (the caravan's age-2 piece) and its node are still unrowed. No packet on disk fields it.
+
+### 25.6 Row 57 from 9108: a re-cast Ambush drops its bits on the first cast's end (item 5064)
+
+**The booking**: units parts first on 9108 (§25.5's next word); run2013 holds sums alone there, and the solve fit
+one one-byte change and 161 two-byte changes. **The take**: run2052, every line's ranges from 9104 to 9358
+(`docs/RUNS.md`). `print_ranges … 9105 9108`: 9105 to 9107 whole on every line. On 9108, **2 ranges**, both on the
+units line, both who=2's:
+
+| state 9108 | ours (base) | theirs |
+|---|---|---|
+| `2/92` (slot 902, TI 354) `unit_masks` | 8661002 (`0x84280a`) | 8650762 (`0x84000a`) |
+| `2/92` `mana_burn` | 2000 | 1999 |
+| `2/157` (slot 1558, TI 321) `unit_masks` | 8652810 (`0x84080a`) | 8650762 (`0x84000a`) |
+
+**The units, named.** `2/92` is TI 354, `0x162`, a military patriot (land), a hero marching on an `AttackTo`.
+`2/157` is TI 321, a land soldier of the same owner. Ours holds `0x2000` (ambushing) and `0x800` (cloak) on the
+hero, and `0x800` on the soldier inside its aura (`process_cloak`). Theirs holds neither bit from 9108, and its
+`mana_burn` falls one a state (1999, 1998, …, 1986 on 9121), the recovery `recover_mana` gates on `0x2000`.
+
+**The direction: theirs acted.** A probe (`39e16aead` and `ba80620f2`, reverted whole) dated ours' casts. `2/92`
+cast Ambush on 8207 (end 9106, burn 1000) and again on 8851, still ambushing (burn 1000 → 2000, end 9750). Ours
+overwrote the end. The burn agrees to 9107 on both sides, so theirs paid the second cast too. Theirs then ends the
+Ambush on 9108, the first cast's expiry (`end < frame`), 642 frames before ours.
+
+**The rule.** `SpellType::cast_ambush@00671610` **appends** an `ActiveSpell` `{0x27b, frame, frame + extent}` to the
+hero's `Array<ActiveSpell>` (`increase_size` when full, then the entry at `count × 0xc`), whatever it holds, and
+ors `0x2800` into `unit_masks`. `cast_march@00671500` does the same with `0x27c` and `0x8000`.
+`Caster::process_spells@00739ad0` walks the array from its last entry. Each entry whose end has passed is removed,
+and its kind's arm clears the bits **unconditionally** (`&= 0xffffd7ff`, `&= 0xffff7fff`). A second Ambush entry
+does not keep `0x2000` up past the first's end. After the walk, `verify_spell_flags` runs if either arm did. The close
+(`param_3` 1) takes every entry, and its arms clear the bits of each kind the array held.
+
+**The build.** `Unit::active_spells` (`Vec<ActiveSpell>`, `{spell, end}`): `cast_ambush` and `cast_march` append,
+and `process_spells` and `close_hero_spells` walk the list. `ambushing` and `marching` stay the bits, each holding
+the end of the cast that last set it. Killers:
+`a_re_cast_ambush_drops_its_bits_on_the_first_cast_s_end` (sim: two casts 50 frames apart, the bits down on the
+first's end, the second entry standing) and
+`row_57_s_patriot_drops_its_ambush_on_the_first_cast_s_end_on_run2052` (rondata: row 57's file to 9108, `2/92`
+theirs' 1999 with the bits down, `2/157` uncloaked, one entry left, ending 9750). `tools/mutate.py` with a re-cast
+clearing the list first (ours' old overwrite): held (`zsh exited 101`), both killers red. The item-4400 test's second
+hero, whose bit was set by hand, takes the entry its cast would have made.
+
+**The value diff**: on 9108 `2/92`'s `unit_masks` is theirs' 8650762 and its `mana_burn` 1999, and `2/157`'s is
+8650762. On the build, `print_ranges … 9105 9358` reads 0 ranges on every line. **Row 57 moves**
+(`SCORES_THIRTEENTH[2].moved`, `repin_held.py --row 57 --write`): first parting 9108 → **10497** (units and
+guys), units agreeing 9,108 → 10,497, leaders 9608 → 10501 (agreeing 10,364 → 10,508). The other seven rows score
+as pinned. The thirteenth stays 6 of 8 whole.
+
+**The next word: units and guys 10497**, run2013 sums alone; run2052's ranges end at 9358.
+
+**What is not established.** The Forced March half (`0x27c`) is built from the same reading, and no diff backs it:
+no walk was found re-casting a march inside a march. Bribe's mask copy (`spells/bribe.rs`) carries `marching` and
+no list. A bribed hero, if one can be bribed, keeps its bit with no entry to expire it, as the original's copy of
+`unit_masks` would, but that is not read. `0x283`'s shockwave entry is not cast here.
 
 ## 26. Parity held out, fourteenth: rows 14 to 154, declared as the thirteenth (item 5047)
 
@@ -5894,3 +6003,39 @@ both attacks' posts on 7756, and every units and guys range on 7756 against run2
 **What is not established.** A defensive action attack whose `def` this crate holds as `None` returns nothing from
 ours' first arm and falls to the head; the original returns its `+0x14/+0x18` as they stand. No order this crate
 builds is defensive without a post. `action_of` does not skip type `0x12`, which `get_action`'s loop does.
+
+### 26.3 Row 54 from 13583: a builder done with nothing to gather mends the camp (item 5058)
+
+**The units are who 0's `0/25` and `0/26`, slots 883 and 929**: Citizens (`type` 50, the Citizen's `TypeIndex`),
+land, stance 1, the file's human's. `print_ranges … 13580 13583 --rec units:25` holds each under one `BUILD_AT` (type 6)
+on `0/2018` (uid 44) through 13582, both sides alike. On 13583 the site is done, and the order is gone on both sides.
+
+**The value diff** (units records 25 and 26 on 13583, run2045):
+
+| state 13583 | ours before | theirs (run2045) | ours now |
+|---|---|---|---|
+| `0/25` `orders.count` | 0 | 2 | 2 |
+| `0/25` orders | none | `MOVE_TO` (35496, 33528), then `REPAIR` (13) on `0/2001` | the same |
+| `0/25` `orders_x`, `orders_y` | (34920, 35400), its own place | (35496, 33528) | (35496, 33528) |
+| `0/26` `orders.count` | 0 | 2 | 2 |
+| `0/26` orders | none | `MOVE_TO` (35496, 33528), then `REPAIR` (13) on `0/2001` | the same |
+| `0/26` `orders_x`, `orders_y` | (35202, 35406), its own place | (35496, 33528) | (35496, 33528) |
+
+**The direction: theirs acted, and no package did.** 13583 is no round's frame. The booking guessed a human's order,
+but the file carries no package on that turn. The two Citizens were the round's builders. `Unit::do_build@005eebf0`,
+on `Wall::do_construct`'s completion with no order left, calls `Unit::build_done@00603bf0`. Its human arm runs
+`stance ∈ {1, 2} and find_build_spot()`, then `stance ∈ {0, 1} and find_gather_spot()`. If the gather search comes
+back empty, or the stance skips it, the arm goes on to `LAB_00603cf5`: `stance ∈ {1, 2} and find_repair_spot()`,
+and only then the finished site's gather tail (`docs/ORDERS.md` §5.5 states all four steps). Ours' human arm went
+from the gather search straight to the tail. `find_repair_spot` was already built and tested (item 3187, and the
+human arm of `think_peasant`, item 4859). The camp `0/2001` is damaged and in reach, so both Citizens walk to it
+and mend it. Built as that step in ours' `build_done` (`crates/sim/src/orders/jobs.rs`).
+
+**Tests.** `orders::all_gathering_tests::a_human_builder_done_with_nothing_to_gather_repairs` (sim: stances 0 and 3
+do not repair, and stance 1 repairs) and `held_out::tests::row_54_s_builders_mend_the_camp_when_their_site_is_done_on_run2045`
+(rondata: both Citizens' orders on 13583, and every units and guys range on 13583 against run2045's, byte for byte).
+Taking the step out turns both red (`tools/mutate.py`, `mutation: held`).
+
+**What is not established.** `build_done`'s select-list call (`select_list` `+0x10`, on the gather arm) is a client
+effect and is not modelled. The original reads the stance through vslot `0xf8`. Ours reads `stance` as other readers
+of that slot do, and this row does not tell the slot's other overrides apart.

@@ -45687,6 +45687,52 @@ both sums print_ranges read equal; no test reads the take itself (`runwiring.py 
 run2042).
 **What they hold**: the leaves pasted into items 5055 and 5057 to 5060. run2041's ranges are read by
 `held_out::tests::row_34_s_mahout_aims_from_its_howdah_on_run2041` (item 5057, `docs/RECGAME.md` §26.1: every units and
+guys range on 3444); the other four, by no test yet.
+
+## run2053 — parity held out, eleventh battery, row 81's file to 15,644 with every line's ranges from 15390 (2026-12-05, item 5065, `att-5065`)
+
+`docs/RECGAME.md` §20.5.4. **What the disk could not answer**: run1978 holds sums only, and run2027's ranges stop at
+13377. The solve on 15394 (`leaders,world`) found no fit. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh
+tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2053 --recording
+~/ron-golden/recordings/item4998-row081-24000.rcx --end-frame 15644 --cover cover=1 --log-window 0 31 --detail
+end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=15390
+--timeout 3600 --stall-seconds 120` (every line, 250 states past the word), after `zsh tools/gamelog/away.sh` (exit 0,
+idle 19,097 s), waited on with `waitrun.sh` in the background.
+- **The disk**: 209 GB free before.
+- **The run**: pool lane 2, launched 11:19:08 −05:00, exited 11:40:03 (1,254 s), exit 0, `success`, no page fault, no
+  relaunch, no wait on another lane, `last_frame` 15644, seed 12345, map 14. The recording is run1978's (`98f1f33a…`).
+- **The record**: `~/ron-golden/run2053/map-14/rontrace.ranges`, 355,378,740 bytes, SHA-256
+  `cd923743d4886abde28de133f2971e8a7de7ae37aa1998ff2f1b32fb16275d58`; `rontrace.log`, 1,521,825,472 bytes.
+- **Printed** (`print_ranges … 15391 15395`): 15391 to 15393 whole. On 15394, leaders `reg_terr[1]` for who 0 is ours
+  54, theirs 57, and for who 1 ours 99, theirs 96; 25 region-1 cells' `who`/`who2` part. Over 15390 to 15644 the
+  world parting holds at 56 cells and no other line parts. On item 5065's build: 0 ranges.
+- Filed with `filerun.py run2053 heldout11-row081-ranges-15644` (linked).
+
+**What it holds**: `docs/RECGAME.md` §20.5.4's value diff on 15394.
+## run2052 — parity held out, thirteenth battery, row 57's file to 9,358 with every line's ranges from 9104 (2026-12-05, item 5064, `att-5064`)
+
+`docs/RECGAME.md` §25.6. **What the disk could not answer**: run2013 holds sums alone on 9108, and run2029's ranges
+end at 7612. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh
+tools/explore/golden_capture.sh ~/ron-golden/run2052 --recording ~/ron-golden/recordings/item5031-row057-24000.rcx
+--end-frame 9358 --allow-early-end --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS
+--tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=9104 --timeout 3600 --stall-seconds 120`
+(every line, 250 states past the word), after `zsh tools/gamelog/away.sh` (19,090 s idle, exit 0), waited on with
+`waitrun.sh` in the background.
+- **The disk**: 209 GB free before.
+- **The run**: pool lane 1, launched 11:19:00 −05:00, exited 11:34:03 (903 s), exit 0, `success`, no page fault, no
+  relaunch, seed 12345, map 18, 9,359 frames, not ended early. The recording's SHA-256 is `623ae85c…`. No wait on
+  another lane.
+- **The record**: `~/ron-golden/run2052/map-18/rontrace.ranges`, 410,021,212 bytes, SHA-256
+  `fa19306558f353abf73556af80bba70c15d205bdbdbbf451da123abac2b94087`; `rontrace.log`, 752,864,512 bytes.
+- **Printed** (`print_ranges … run2052/map-18 9105 9108`): 9105 to 9107 whole; on 9108, 2 ranges, both on the units
+  line: who=2's unit slot 902 (`2/92`, type 354) `unit_masks` ours 8661002, the original's 8650762, and `mana_burn`
+  2000 against 1999; who=2's unit slot 1558 (`2/157`, type 321) `unit_masks` 8652810 against 8650762. The original's
+  `mana_burn` runs 1999, 1998, … one a state from there; ours holds 2000.
+- Filed with `filerun.py run2052 heldout13-row057-ranges-9358` (linked).
+
+**What it holds**: `docs/RECGAME.md` §25.6's value diff on 9108, read by
+`held_out::tests::row_57_s_patriot_drops_its_ambush_on_the_first_cast_s_end_on_run2052`. On the build,
+`print_ranges … 9105 9358` reads 0 ranges on every line.
 guys range on 3444); run2044's by `held_out::tests::row_14_s_longbowman_posts_its_attack_on_its_own_cell_on_run2044`
 (item 5060, `docs/RECGAME.md` §26.2: both attacks' posts, every units and guys range on 7756); the other three, by
 no test yet.
@@ -45714,3 +45760,30 @@ end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MAS
 
 **What it holds**: item 5066's leaf. `held_out::tests::row_97_s_tikal_closed_restarts_the_border_pass_on_run2055` pins
 both sums on 5029, which `print_ranges` read byte for byte equal; no test reads the take itself.
+## run2056 — parity held out, thirteenth battery, row 57's file to 10,747 with every line's ranges from 10493 (2026-12-05, item 5067, `att-5067`)
+
+`docs/journal/2026-12-05-item-5067.md`. **What the disk could not answer**: run2013 holds sums alone on 10497, and
+run2052's ranges end at 9358. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh
+tools/explore/golden_capture.sh ~/ron-golden/run2056 --recording ~/ron-golden/recordings/item5031-row057-24000.rcx
+--end-frame 10747 --allow-early-end --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS
+--tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=10493 --timeout 3600 --stall-seconds 120`
+(every line, 250 states past the word), after `zsh tools/gamelog/away.sh` (3,050 s idle, exit 0), waited on with
+`waitrun.sh` in the background.
+- **The disk**: 224 GB free before.
+- **The run**: pool lane 2, launched 13:02:30 −05:00, exited 13:16:29 (839 s), exit 0, `success`, no page fault, no
+  relaunch, seed 12345, map 18, 10,748 frames, not ended early. The recording's SHA-256 is `623ae85c…`. No wait on
+  another lane.
+- **The record**: `~/ron-golden/run2056/map-18/rontrace.ranges`, 439,597,264 bytes, SHA-256
+  `56fe49f1271138928641a381fad27f2d59ae03c08da66f20294d5ce01fad551c`; `rontrace.log`, 908,915,616 bytes.
+- **Printed** (`print_ranges … run2056/map-18 10494 10497`): 10494 to 10496 whole; on 10497, 12 ranges, all on
+  who=2's Spy `2/203` (slot 1236, TI 58, uid 675): 11 on the units line, 1 on the guys line. Units 17,663 ranges
+  ours, 17,658 the original's (the 5 are ours' second order). Ours holds a Bribe cast at the head on who=1's `1/192`
+  (TI 135, uid 568), with `mana_burn` 1000, `spell_time` 1, `unit_masks` `0x86000a` against `0x84000a`, `visible` 2
+  against 0, the guy's `cur_anim` 13 against 0, and `cavarch_o`/`uid` 192/568 against 45/670. The original's Spy keeps
+  its one move order to (24792, 23016).
+- Filed with `filerun.py run2056 heldout13-row057-ranges-10747` (linked).
+
+**What it holds**: the journal's value diff on 10497. No test reads it yet; the item that builds the leaf pins it.
+(item 5060, `docs/RECGAME.md` §26.2: both attacks' posts, every units and guys range on 7756); run2045's by
+`held_out::tests::row_54_s_builders_mend_the_camp_when_their_site_is_done_on_run2045` (item 5058, `docs/RECGAME.md`
+§26.3: both Citizens' orders, every units and guys range on 13583); the other two, by no test yet.

@@ -381,8 +381,8 @@ impl Sim {
     /// **The AI's arm is its own and stops there.** `unit_masks & 0x40000`
     /// takes `find_build_spot` → `find_repair_spot` → `find_gather_spot`
     /// with **no stance gate** and, crucially, **without the tail** that
-    /// hands a human builder the site it has just finished. The two object
-    /// searches are the unmodelled seams; the gather search is not.
+    /// hands a human builder the site it has just finished. The human arm
+    /// is build, gather, repair, then the site (item 5058).
     pub(super) fn build_done(&mut self, u: usize, site: Option<usize>) {
         if self.units[u].orders.len() > 1 {
             return;
@@ -416,6 +416,14 @@ impl Sim {
             // run430's `0/9` on 1075, a Barracks finished and a Woodcutter's
             // Camp taken — item 1167).
             self.units[u].group_ptr = None;
+            return;
+        }
+        // `LAB_00603cf5`: a gather search that came back empty, or a
+        // stance that skipped it, asks for a repair before the finished
+        // site's tail (`00603cf5`..`00603d14`; §5.5). The fourteenth's row
+        // 54: who 0's `0/25` and `0/26` finish `0/2018` on 13583 and walk to
+        // mend the camp `0/2001` (run2045; item 5058).
+        if (stance == 1 || stance == 2) && self.find_repair_spot(u) {
             return;
         }
         if let Some(b) = site

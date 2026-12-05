@@ -185,9 +185,11 @@ impl FriendsView for SimFriends<'_> {
             build::is_gather_enhancer_by(|i| build::is(&self.sim.tables.build_types, t, i))
         })
     }
+    /// `TypeData::is_wonder_type@00470780` (the type's vslot `+0x1c`): the
+    /// range `0x20e..=0x21e`, the Forbidden City and the Red Fort with it
+    /// (item 5065) — [`build::BuildType::wonder`], never `Ident::Wonder`.
     fn nb_wonder(&mut self, nb: i32) -> bool {
-        self.sim
-            .building_ident(usize::try_from(nb).expect("a building"))
-            == Ident::Wonder
+        self.ty(nb)
+            .is_some_and(|t| self.sim.tables.build_types[t].wonder)
     }
 }

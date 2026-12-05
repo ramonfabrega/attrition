@@ -35,6 +35,16 @@ impl Eq for HeadSerial {}
 /// cadence; the squad is what the player selects, the figure is what bleeds.
 /// This struct is the figure. [`Unit::squad_size`] is how many figures its
 /// squad currently has, which is what sets its share of the damage.
+/// One entry of a hero's `Array<ActiveSpell>` ([`Unit::active_spells`]):
+/// the craft (`0x27b` Ambush, `0x27c` Forced March) and the frame it ends
+/// on (`+0x8`). Its start (`+0x4`) is read only by a craft this crate
+/// does not cast (`0x283`'s shockwave, a graphic).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ActiveSpell {
+    pub spell: i32,
+    pub end: i64,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Unit {
     pub owner: Player,
@@ -293,6 +303,18 @@ pub struct Unit {
     /// third of the three bits that stop mana recovering (`docs/AI.md`
     /// §261).
     pub ambushing: Option<i64>,
+    /// **The hero record's `ActiveSpell`s** (`HeroData +0x4`, an
+    /// `Array<ActiveSpell>` of `{spell, start, end}` at stride `0xc`):
+    /// `SpellType::cast_ambush@00671610` and `cast_march@00671500` each
+    /// **append** one, whatever the hero already holds, and
+    /// `Caster::process_spells@00739ad0` removes each whose end has
+    /// passed, its kind's arm clearing that kind's `unit_masks` bits as it
+    /// goes (item 5064, `docs/RECGAME.md` §25.6). A re-cast is a second
+    /// entry, so the first's expiry takes [`Self::ambushing`] or
+    /// [`Self::marching`] down while the second still stands. The bits
+    /// are those two fields; their payload is the end of the cast that
+    /// last set them, and the expiry reads this list alone.
+    pub active_spells: Vec<ActiveSpell>,
     /// **`ObjectData::infiltrated` (`+0x3a`)** — the players who have an
     /// informer in this object, one bit per `who`: `cast_double_agent`
     /// sets the caster's (`docs/GOLDEN.md` §27).
@@ -1098,6 +1120,7 @@ impl Unit {
             casting: false,
             marching: None,
             ambushing: None,
+            active_spells: Vec::new(),
             infiltrated: 0,
             airframe: air::Airframe::default(),
             was_builder: false,
