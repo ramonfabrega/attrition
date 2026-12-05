@@ -45663,4 +45663,6 @@ background. One game at a time on pool lane 1, exit 0, `success`, no page fault,
 
 **What they hold**: the leaves pasted into items 5055 and 5057 to 5060. run2041's ranges are read by
 `held_out::tests::row_34_s_mahout_aims_from_its_howdah_on_run2041` (item 5057, `docs/RECGAME.md` §26.1: every units and
-guys range on 3444); the other four, by no test yet.
+guys range on 3444); run2044's by `held_out::tests::row_14_s_longbowman_posts_its_attack_on_its_own_cell_on_run2044`
+(item 5060, `docs/RECGAME.md` §26.2: both attacks' posts, every units and guys range on 7756); the other three, by
+no test yet.
