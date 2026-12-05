@@ -28685,22 +28685,28 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // repair arm the likeliest): units 16,340 -> 22,938, world 16,342
         // -> 22,941, leaders 16,350 -> 23,033, every line moves; the row's
         // first parting builds and units 22938.
+        // Item 5069: `find_gather_spot` walks the owner's buildings by `o`,
+        // so the tie at 37 goes to Farm 2035 (slot 116) over Farm 2050
+        // (slot 113; run2059): units `o` 169 `order.target` 2050 -> 2035 on
+        // 22938; units 22,938 -> 23,014, builds 22,938 -> 23,029, cities
+        // 22,951 -> 23,151, every line but groups and leaders moves; the
+        // row's first parting ammo, guys, units and world 23014.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                22938, 22938, 24001, 23114, 23061, 23033, 22940, 23033, 22951, 24001, 23805, 22941,
+                23014, 23029, 24001, 23126, 23062, 23033, 23014, 23033, 23151, 24001, 23828, 23014,
             ],
             first: &[
-                ("units", (22938, Some(2954231117), 3414752835)),
-                ("builds", (22938, Some(2614023312), 1960760890)),
+                ("units", (23014, Some(2205403477), 32178996)),
+                ("builds", (23015, Some(2514024650), 2586900683)),
                 ("ammo", (23014, Some(1452353267), 1546790591)),
-                ("deaths", (23061, Some(2884823381), 3819297969)),
+                ("deaths", (23062, Some(1145497973), 1986321617)),
                 ("groups", (23033, Some(3411708446), 3629140768)),
-                ("guys", (22940, Some(3797612028), 3986946052)),
+                ("guys", (23014, Some(775513209), 1896374588)),
                 ("leaders", (23029, Some(2246636435), 3366515605)),
-                ("cities", (22951, Some(1864083903), 1822599614)),
-                ("goods", (23805, Some(3058341217), 3029505375)),
-                ("world", (22941, Some(2564640165), 1058098681)),
+                ("cities", (23151, Some(3861948800), 3883379073)),
+                ("goods", (23828, Some(3058341217), 3029505375)),
+                ("world", (23014, Some(2999150254), 3598541546)),
             ],
             over: None,
         }),

@@ -7817,6 +7817,51 @@ fn a_citizen_gathers_where_the_cap_has_the_most_room_left() {
     );
 }
 
+/// **`find_gather_spot` walks the owner's objects by `o`, so a tie goes to
+/// the lower `o`** (item 5069, `docs/RECGAME.md` §20.5.5): the original's
+/// loop is `objects[who][i]` from `obj_base[1]` up (`005f5170`) and keeps
+/// its best on a strict `<`. A reused `o` puts a building in a later slot
+/// than one with a higher `o`; run2059's who 2 Farm 2035 (slot 116) and
+/// Farm 2050 (slot 113) both score 37 for the Citizen `2/169` on 22938, and
+/// the original takes 2035.
+///
+/// Two farms six tiles either side of the citizen, a dead heat, with the
+/// `o` written across the slots both ways: the lower `o` wins each time,
+/// whichever slot it sits in.
+#[test]
+fn a_tied_gather_spot_goes_to_the_lower_o_whatever_its_slot() {
+    fn pick(west_o: i16, east_o: i16) -> i16 {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let citizen = sim.add_unit_type(citizen_type(t.village));
+        sim.tables.unit_types[citizen].worker = Worker::Citizen;
+        city_at(&mut sim, &t, 0, 30, 30);
+        let west = sim.place_building(0, t.farm, tile_pos(24, 30)).unwrap();
+        let east = sim.place_building(0, t.farm, tile_pos(36, 30)).unwrap();
+        assert!(west < east, "the west farm takes the lower slot");
+        for (b, o) in [(west, west_o), (east, east_o)] {
+            finish(&mut sim, b);
+            sim.buildings[b].gather_max = Some(4);
+            sim.buildings[b].index = o;
+        }
+        let l = &mut sim.economy.ledgers[0];
+        l.cap = [70 * economy::RATE_SCALE; economy::RESOURCES];
+        l.income = [0; economy::RESOURCES];
+        l.over_cap = [economy::OverCap::Under; economy::RESOURCES];
+        // Midway between the two farms' own points: the distance term ties.
+        let (w, e) = (sim.buildings[west].pos, sim.buildings[east].pos);
+        let u = spawn(&mut sim, 0, citizen, Pos::new((w.x + e.x) / 2, w.y));
+        let range = sim.tables.tuning.unit_gather_respond_range * TILE;
+        assert!(sim.find_gather_spot(u, range), "a farm is found");
+        match sim.units[u].orders.front().map(|o| o.body) {
+            Some(Body::Gather(g)) => sim.buildings[g.building].index,
+            other => panic!("a gather order was expected, got {other:?}"),
+        }
+    }
+    assert_eq!(pick(2035, 2050), 2035, "the lower o in the lower slot");
+    assert_eq!(pick(2050, 2035), 2035, "the lower o in the higher slot");
+}
+
 /// **A walk goes in front of the order that issued it, and the order is
 /// still the order** (`docs/ORDERS.md` §6.4).
 ///

@@ -4783,6 +4783,40 @@ now units on 16340 (ours 963678444, theirs 2159893580), with ammo and guys on 16
 state. The Forbidden City's arms of the two range readers were not diffed: this item read no window where
 either one meets a Forbidden City (parked 5065a).
 
+### 20.5.5 From 22938: a tied gather spot goes to the lower `o` (item 5069)
+
+**The take.** Run2059 (`docs/RUNS.md`) holds every line's ranges from 22934 to 23188. On 22938 three ranges part, and
+they are one event. Who 2's Citizen `2/169` (`TI` 50, born on 22937 at (3528, 31704)) takes its first order, a gather.
+Ours sends it to Farm 2050 (uid 270, at (5184, 25152)). Theirs sends it to Farm 2035 (uid 276, at (4224, 24960)). Each
+farm's `gather_down` follows the order.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 22938 | units, who 2 `o` 169 | `order.target` `ox`, `uid` | 2050, 270 | 2035, 276 |
+| 22938 | builds, who 2 `o` 2035 (Farm) | `gather_down` | 84 | 169 |
+| 22938 | builds, who 2 `o` 2050 (Farm) | `gather_down` | 169 | −1 |
+
+**Direction**: both sides act, and they pick different buildings. Farm 2035 already holds `2/84` (`gather_max` 1), but
+`2/84` is garrisoned. Its `inside_up` is 34 on both sides, so `is_on_map` (`inside_up >> 15`) is 0 and
+`UnitData::is_gathering_at@00608880` answers 0. Both sides therefore count Farm 2035 as having room. Theirs'
+`Build::add_gatherer@0062f640` runs `check_gatherers@0062f710`, which prunes `2/84`, and then pushes `2/169` with link
+−1. That is theirs' `gather_down` 169 above, and `2/169`'s own link agrees at −1 on both sides.
+
+**Why the choice differs.** `Unit::find_gather_spot@005f5170` scores the two farms equally. Farm 2035 has
+`vector_dist(696, 6744)` 6,779, Farm 2050 has `vector_dist(1656, 6552)` 6,761, and both are `/ 192 + 2` = 37. The food
+headroom is the same for both. The best score is kept on a strict `<`, so the first farm walked wins the tie. The
+original walks `objects[who][i]` from `obj_base[1]` up, which is by `o`. Ours walked building slots. Farm 2035 reuses
+the dead Hanging Gardens' `o` and sits in slot 116, after Farm 2050 in slot 113.
+
+**The build.** `GatherSpotSim` walks the owner's building slots sorted by `o` (`orders/jobs.rs`, `find_gather_spot`).
+The killer is `cities_tests::a_tied_gather_spot_goes_to_the_lower_o_whatever_its_slot`: two farms tie, with their `o`s
+written across the slots both ways. With the sort removed by `tools/mutate.py`, it alone of the 115 `gather` tests
+fails (exit 101). On the build, `print_ranges … 22934 23188` reads its first parting on 23014: who 1's units `o` 11
+and 62 (`TI` 230), whose `up` parts, and `o` 77 (`TI` 54), whose position parts.
+
+**What is not established.** The other ported searches over the player's buildings (`find_build_spot`,
+`find_repair_spot` and their kin) were not read for the same slot-order walk (parked 5069a).
+
 ## 21. The launch table whole: every release key of the install (item 5007)
 
 **No game.** The bays' lister (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`) read 699
