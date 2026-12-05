@@ -8063,6 +8063,8 @@ the blast's run under the emulator (`tools/emu/nuke_blast.py`;
 - **`TerrainOut::terraform_for_nuke` and `NukeOut::graph_do_damage`**:
   the terrain's heights and the particles, which no dump prints; a figure
   standing in the crater after the blast would read them, and none does.
+  (The crater's heights and `nuke_hits` are built by item 5063,
+  `docs/PRODUCTION.md`, "The nuke"; the particles stay the renderer's.)
 
 **The `NEVER` rows the staging names**: `Nuke::add_nuke@0092ba30`, on
 the landing (3200). No other row of the 145 is on the path. So run397 at

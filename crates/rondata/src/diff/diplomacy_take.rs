@@ -2101,8 +2101,12 @@ pub(crate) fn run1646() -> Option<(String, String)> {
 /// ×10 ×100 / 6; run1667's packet holds that ammo's ground), so on 5667
 /// the ring struck `1/2000` first here and `1/2033` there. On 5677 ours
 /// 1748, theirs 1608, at index 1598 ours `PathFinder::calc_road_cost+0x46`,
-/// theirs `Guy::set_anim+0x97a < Guy::inc_time+0x271`.
-pub(crate) const RUN1646_WORD: i64 = 5677;
+/// theirs `Guy::set_anim+0x97a < Guy::inc_time+0x271`; **5704** (+27,
+/// item 5063) with the silo strike's crater (`TerrainOut::terraform_for_nuke`,
+/// `docs/PRODUCTION.md` "The nuke"): the road cost reads the lowered
+/// corners. On 5704 ours 197, theirs 207, at index 47 ours
+/// `Guy::set_anim+0x97a < Unit::do_idle+0x7d`, theirs `Unit::do_move+0xe84`.
+pub(crate) const RUN1646_WORD: i64 = 5704;
 
 /// **run1646 walks to [`RUN1646_WORD`]**, its head word agreeing on every
 /// frame walked, with the alliance staged off `alliance4316.cmd`. The
