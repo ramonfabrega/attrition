@@ -22181,7 +22181,9 @@ pub(crate) const FIFTH: Battery = Battery {
 /// read row 41's (the unpacking Merchant `1/88`'s heading on 4309).
 /// The thirteenth joined when item 5041 read row 137's leaf (a Raiding
 /// follower's mirror onto a site at its ceiling on 22917), all eight
-/// pinned as found by item 5031.
+/// pinned as found by item 5031. The fourteenth joined when item 5057
+/// read row 34's leaf (the Mahout `2/45`'s howdah node on 3443), all
+/// eight pinned as found by item 5047.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -22197,6 +22199,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &ELEVENTH,
     &TWELFTH,
     &THIRTEENTH,
+    &FOURTEENTH,
 ];
 
 /// **The sixth eight, as declared** (item 4566, before any file): rows 13,
@@ -32545,7 +32548,15 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5057 (`docs/RECGAME.md` §26.1): who=2's Mahout `2/45` (TI
+        // 262, piece 212) bears its turret from its howdah's node on 3443:
+        // units and guys 3,444 → 4,208, the original's own close; whole.
+        moved: Some(Score {
+            states: 4208,
+            agreed: [4208; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2035
     // row 54, as found 2026-12-05: one line whole (walls); units first parts on 13583, 373
@@ -32657,8 +32668,11 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
 ];
 
 /// The fourteenth battery's line: games whole of the eight, and games taken.
+/// Item 5057: the Mahout bears its turret from its howdah (piece 212's
+/// pivot row), so row 34 is whole to the original's own end on 4207:
+/// (4, 8) -> (5, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_FOURTEENTH_LINE: (usize, usize) = (4, 8);
+pub(crate) const HELD_OUT_FOURTEENTH_LINE: (usize, usize) = (5, 8);
 
 /// The fourteenth battery (item 5047): the thirteenth's seats, team, length
 /// and building human on rows 14, 34, …, 154.

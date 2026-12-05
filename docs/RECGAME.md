@@ -5733,3 +5733,54 @@ length (54) or most of it (94). The battery compares 133,008 states against the 
 walk ends the game on the original's frame is still not compared on the early rows (parked 5019a); on row 94 ours
 holds `game_over` from 15314, 1,738 states before the original's close and 10,814 after the row's first parting.
 `AS_FOUND_BY_START_AGE` [(12, 25), (6, 23)] → [(15, 29), (7, 27)].
+
+### 26.1 Row 34 from 3444: the Mahout bears from its howdah (item 5057)
+
+**Whole: twelve of twelve lines, 4,208 of 4,208 states**, to the original's own close on 4207. The fourteenth reads
+5 of 8 whole (`HELD_OUT_FOURTEENTH_LINE` (4, 8) → (5, 8)). This is its first leaf, so it joins `SPENT` (DECISIONS
+170 §3, the first-leaf rule; the battery is not whole).
+
+**The unit is who=2's `2/45`, slot 247.** The pass's print (run2041, §26's row 34) names the record by slot, and
+`unit_by_o(2, 247)` finds nothing. `RON_DEBUG_UNIT=2/**@3443-3443` names it by its point: a **Mahout**, `TY` 212,
+`TI` 262, land, army 0, three guys, guy 0 on **piece 212**. On 3443 it stands at (12747, 10992), facing
+−1,023,016,960, under a move to (11256, 10872), with an attack order and a guard behind it. Its turret bears for the first
+time on tick 3443, on (11256, 10680).
+
+**The value diff** (units record 45, guy 0; `turret_angles[0]` = `des_turret_angles[0]`):
+
+| state 3444 | ours before | theirs (run2041) | ours now |
+|---|---|---|---|
+| `turret_angles[0]` | 86,179,840 | 99,418,112 | 99,418,112 |
+| `des_turret_angles[0]` | 86,179,840 | 99,418,112 | 99,418,112 |
+
+**The direction: both sides aimed, and ours aimed from the wrong point.** `pivot::NODES` had no row for piece 212,
+so `offset_at` answered `(0, 0)` at its seam and ours bore from the unit's point. This is the same defect §20.2
+fixed for the Gun Mahout's piece 213. The seam walk's 1,734 entries on this row from 3444 are this figure.
+
+**The row** (no capture; run2049 not taken): run1007b's packet (logger frame 15915, the Indian Great Sahara game)
+already held piece 212. Item 3555 had read the piece's node-1 bays off it. `get_position.py … entries 212` reads
+eleven rows, `RData +0x88` 1.0, and `(4, 0, 0)` `(5.76, −0.94, 62.36)` (`0x40b851eb 0xbf70a3d8 0x427970a4`). That is
+piece 213's point bit for bit. Built as `NODES`' `(212, 4)`. `print_ranges … 3440 4207` then reads 0 ranges.
+
+**Tests.** `pivot::tests::row_34_s_mahout_bears_its_turret_from_its_howdah` (sim: the bearing on the tick's own
+inputs, both values) and `held_out::tests::row_34_s_mahout_aims_from_its_howdah_on_run2041` (rondata: the turret on
+3444, and every units and guys range on 3444 against run2041's, byte for byte). With the row keyed to 211,
+`tools/mutate.py` turns both red. The first test fails at its node, and the second at its turret with the as-found
+86,179,840. `artdata::tests::the_turreted_pieces_with_no_node_are_counted` pins the census below.
+
+**The census.** For every type with a `<RESTRICTION>` row, the test walks each guy-0 piece the install holds (each
+age, style and gender `Sim::unit_gpiece` walks) and checks it against `NODES` at every restricted node. That gives
+127 (piece, node) pairs, 12 of them with no row, on ten pieces:
+- the Armed Caravan's age-2 piece 4234 (parked 5043a);
+- the Arab Carabineer 492;
+- the NA Armored Scout Car 1576, and the Patrol Jeep's 1737, read as 1576;
+- the Rocket Artillery's three sets past piece 223: 575, 6559 and 6911;
+- Darius 313;
+- the Patrol Boat 339, on nodes 4, 5 and 6;
+- the Humvee 340.
+
+Before this row there were 13. No open row's walk is known to enter one of the twelve.
+
+**What is not established.** The integer form's float lands for piece 212's node are not swept, as for 213 (§20.2).
+The census reads guy 0 only, the ages `0..3` and the styles `0..6` that the piece arithmetic spans, and the pieces the
+install's piece table holds. A piece the art binds some other way (a gaia arm, a merchant's stall) is not in it.
