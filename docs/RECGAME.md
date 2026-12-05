@@ -4603,7 +4603,7 @@ struck): the reading, with no diff. A blow from a projectile: `this` is the shoo
 by the reading, and the Sunkawakan line is melee here. A wrapped product (a blow over about 3,500 whole hits) is
 carried as the original's 32-bit wrap; none has been seen.
 
-### 20.5.2 From 11116: a bribed Cannon's crew keep their packed pieces (item 5049)
+## 20.5.2 From 11116: a bribed Cannon's crew keep their packed pieces (item 5049)
 
 **The take.** Run2023 (`docs/RUNS.md`) holds every line's ranges from 11112 to 11366. `print_ranges … 11113
 11118` names one record: units and guys record 26, who=2's `2/26`. It is who 2's Bribe copy of who 1's Cannon
