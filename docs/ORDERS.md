@@ -6323,6 +6323,12 @@ spends a draw in the capture.
   §19.6: `ox`/`whom` −1, `uid` kept, `returning` set, no return). The
   trade route's arm after it, and a mandatory order's search on a cleared
   pair, are not built.
+- **The uid test's non-attack arm is not built** (item 5073, parked 5073a):
+  an action that `is_targeted` (vslot `+0x20`) and is not `is_attack`
+  (`+0x18`) takes `LAB_0060d948` on a mismatch: `repath`, then
+  `kill_current_order(0)`, then return. A `GUARD` takes it, because neither
+  `GuardOrder` nor `TargetOrder` overrides `is_attack` in the PDB. Row 81
+  parts on it on 23014. `FOLLOW`, `REPAIR`, `GARRISON` and `CAST` are not read.
 
 ## 23. A human's fishing boat deploys itself, above `ai off` (item 543, 2026-09-22)
 
