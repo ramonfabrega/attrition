@@ -30852,7 +30852,32 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
             ],
             over: Some(13947),
         },
-        moved: None,
+        // Item 5044 (run2028): `is_flying_low@0060a140` takes the
+        // `STRAFE` target by the slot's `flags & 1` alone, so the Fighter
+        // `2/113` (TI 289) strafing the city `1/2022` at its ceiling flies
+        // low and who=1's Anti-Aircraft Batteries `1/79`, `1/93` (TI 282)
+        // hit it on 3919: ammo first 3919 → 4236, the row's first parting
+        // 3919 → 4183 (units), ours' end 13947 → 22668.
+        moved: Some(Score {
+            states: 24001,
+            agreed: [
+                4183, 4212, 24001, 5028, 4377, 4188, 4187, 4328, 4375, 10147, 5031, 4187,
+            ],
+            first: &[
+                ("units", (4183, Some(2939058922), 1939109953)),
+                ("builds", (4212, Some(2334400780), 15999244)),
+                ("ammo", (4236, Some(1502875409), 4160229047)),
+                ("deaths", (4280, Some(1880022419), 2041699732)),
+                ("groups", (4188, Some(3266083572), 132348834)),
+                ("guys", (4187, Some(2627984096), 387965114)),
+                ("leaders", (4187, Some(2349409026), 1694507770)),
+                ("cities", (4375, Some(1340490978), 1626227950)),
+                ("items", (6031, Some(838868416), 833101244)),
+                ("goods", (5031, Some(1022727508), 944870738)),
+                ("world", (4187, Some(636314769), 3773785419)),
+            ],
+            over: Some(22668),
+        }),
     }),
     // run2016
     // row 117, as found 2026-12-04: 3 lines whole (walls, deaths, items); units, groups and
