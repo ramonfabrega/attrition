@@ -32878,7 +32878,16 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5058 (`docs/RECGAME.md` §26.3): `build_done`'s human arm asks
+        // `find_repair_spot` past the gather search, so who 0's Citizens
+        // `0/25` and `0/26` finish `0/2018` on 13583 and mend the camp
+        // `0/2001`: units 13,583 → 24,001, every line; whole.
+        moved: Some(Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2036
     // row 74, as found 2026-12-05: the original ended it on 4270; whole, 4,271 of 4,271 on all
@@ -32966,8 +32975,10 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
 /// pivot row), so row 34 is whole to the original's own end on 4207:
 /// (4, 8) -> (5, 8). Item 5060: a defensive attack's post is asked of the
 /// action and the head (`find_def_pos`), so row 14 is whole: (5, 8) -> (6, 8).
+/// Item 5058: a human builder done with nothing to gather repairs
+/// (`build_done`'s `LAB_00603cf5`), so row 54 is whole: (6, 8) -> (7, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_FOURTEENTH_LINE: (usize, usize) = (6, 8);
+pub(crate) const HELD_OUT_FOURTEENTH_LINE: (usize, usize) = (7, 8);
 
 /// The fourteenth battery (item 5047): the thirteenth's seats, team, length
 /// and building human on rows 14, 34, …, 154.
