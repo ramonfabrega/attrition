@@ -3339,6 +3339,55 @@ mod tests {
         assert_eq!((n(-1), n(0), n(1), n(2)), (0, 18, 93, 18));
     }
 
+    /// **The Red Fort answers `RedFort`, and the range answers `wonder`**
+    /// (item 5065, `docs/RECGAME.md` §20.5.4). `World::compute_reg_territory@006b0bb0`'s
+    /// fort arm adds 4 to a fort source that answers `is(REDFORT 0x216)`;
+    /// the wonder shortcut in `ident_of` sent record 120 to `Wonder`, so
+    /// run1978's who 0 Red Fort (on 15384) priced its cells at bonuses 16
+    /// where theirs priced them at 20, and region 1's tail parted on
+    /// 15394. Every other record of `0x20e..=0x21e` but the Forbidden City
+    /// stays `Wonder`, and all seventeen are `wonder` — the range
+    /// `TypeData::is_wonder_type@00470780` and `BuildData::is_wonder@00472320`
+    /// read.
+    #[test]
+    fn the_red_fort_answers_its_own_ident_and_the_wonder_range() {
+        let Some(i) = install() else { return };
+        let l = load(&i).unwrap();
+        let rec = |ti: i32| (ti - 0x19e) as usize;
+        assert_eq!(l.build_types[rec(0x216)].ident, Ident::RedFort, "REDFORT");
+        assert_eq!(
+            l.build_types[rec(0x213)].ident,
+            Ident::ForbiddenCity,
+            "FORBIDDENCITY"
+        );
+        assert!(
+            build::is_fort(&l.build_types, rec(0x216)),
+            "a Red Fort is a fort"
+        );
+        for ti in 0x20e..=0x21e {
+            let b = &l.build_types[rec(ti)];
+            assert!(b.wonder, "{ti:#x} is in the wonder range");
+            if ti != 0x213 && ti != 0x216 {
+                assert_eq!(b.ident, Ident::Wonder, "{ti:#x}");
+            }
+        }
+        let t = sim::Tuning::RON;
+        let b = sim::territory::PlayerBorders::plain(&t);
+        let at = |red_fort| {
+            sim::territory::fort_source(
+                &t,
+                0,
+                &b,
+                &sim::territory::Fort {
+                    pos: sim::world::Pos { x: 0, y: 0 },
+                    red_fort,
+                },
+            )
+            .bonuses
+        };
+        assert_eq!(at(true) - at(false), t.red_fort_borders);
+    }
+
     /// **`BuildTypeData::to` skips a hero-masked record** (item 1326,
     /// `docs/CITIES.md` §13 item 14): the Forbidden City (record 117, `FROM`
     /// the Small City) and the Red Fort (120, `FROM` the Fort) carry
