@@ -4291,6 +4291,57 @@ pub(crate) mod tests {
         assert_eq!((held[0].0, held[1].0), (0, 0), "both orders' flags");
     }
 
+    /// **Row 97's anti-air round leaves from the building's stored `z`**
+    /// (item 5074, `docs/COMBAT.md` §84.3): `Wall::inc_time@0063fb60`'s
+    /// release package takes `z` from `SubObjectData::z_internal` (`+0xc`).
+    /// On run2064's 8568 who=1's `1/2045` (stored `z` 0, its tile −10)
+    /// fires at who=2's unit 49: theirs' round reads `sz` 227 (0 + the
+    /// node's 227) and `v1z` 1121885207, where ours read the tile, 217.
+    #[test]
+    fn row_97_s_anti_air_round_leaves_from_the_stored_z_on_run2064() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 97)
+            .expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 97's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 8568 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let sim = &built.sim;
+        let b = sim
+            .buildings
+            .iter()
+            .position(|x| x.alive && x.owner == 1 && x.index == 2045)
+            .expect("1/2045");
+        assert_eq!(sim.buildings[b].z, 0, "1/2045's stored z");
+        assert_eq!(sim.world.tile_z(sim.buildings[b].pos.tile()), -10, "its tile");
+        let me = sim::combat::Obj::Building(b);
+        let rounds: Vec<_> = sim
+            .combat
+            .projectiles
+            .iter()
+            .filter(|p| p.shooter == me && !p.spent)
+            .map(|p| (p.launch.x, p.launch.y, p.sz, p.ez, p.v1z.bits(), p.cur_time))
+            .collect();
+        assert_eq!(
+            rounds,
+            [(16840, 8696, 227, 804, 1_121_885_207, 1)],
+            "1/2045's round on 8568"
+        );
+    }
+
     /// **Row 97's builder on a fallen Wonder site is counted** (item 5055,
     /// `docs/AI.md` §2.20): on run2042's 4183 who=1 places the site `1/2026`
     /// (uid 220) at (26496, 17280), and `produce_building@006e1400` picks
