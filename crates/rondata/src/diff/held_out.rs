@@ -3440,6 +3440,33 @@ pub(crate) mod tests {
     /// the units and guys sums are theirs'. As found ours bore from the
     /// hull's square, −1,622,611,712, and read 3478634836 and 1776649089.
     #[test]
+    fn probe5056_row_57_to_7546() {
+        if std::env::var_os("RON_PROBE_5056").is_none() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH.table.iter().position(|r| r.row == 57).expect("row 57");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 57's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 7546 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        for (i, u) in built.sim.units.iter().enumerate() {
+            if u.owner == 2 && (u.index == 32) {
+                eprintln!("PROBE5056 unit {i} {}/{} ti {} pos ({}, {}) guys {:?}", u.owner, u.index, u.type_index, u.pos.x, u.pos.y, u.guys.iter().map(|g| (g.gpiece, g.anim, g.cur_time)).collect::<Vec<_>>());
+            }
+        }
+    }
+
+    #[test]
     fn row_57_s_armed_caravan_aims_from_its_turret_on_run2013() {
         let Some(inst) = crate::testenv::install() else {
             return;
