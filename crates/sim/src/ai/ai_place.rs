@@ -1095,30 +1095,39 @@ impl Sim {
                 // divide gave 28 against 25 and sent the wrong citizen.
                 let tile = unit.pos.tile();
                 let mut d = vector_dist(corner.x - tile.x, corner.y - tile.y);
+                // **Both arms ask the action's `TargetOrder` its vslot
+                // `+4` first** (`006e2939`, `je 006e2a4f`; `006e2a03`, `je
+                // 006e2a49`), `TargetOrder::target_exists@0072ff10` (the
+                // PE's every vtable with `get_target` at slot 0 holds it at
+                // `+4`): the slot's live
+                // bit and its `uid`, which a building index answers as
+                // `alive` (`check_build`'s port, `orders::jobs`). Only a
+                // standing target is read: a gatherer whose building is
+                // gone takes no penalty, and a builder whose site is gone
+                // is never asked the Wonder test. Run2042's 4183 (item
+                // 5055, `docs/AI.md` §2.20): who=1's Citizen `1/3` holds a
+                // `BUILD_AT` on the fallen Wonder site `1/2040`; the
+                // original counts it at 18 + 40 and sends it to `1/2026`,
+                // where this crate read the dead site's type, skipped it,
+                // and sent `1/63` at 39 + 40.
+                let target = self.action_of(u).and_then(|i| match unit.orders[i].body {
+                    Body::Gather(g) => Some(g.building),
+                    Body::Build(b) => Some(b),
+                    _ => None,
+                });
+                let standing = target.filter(|&b| self.buildings.get(b).is_some_and(|x| x.alive));
                 match kind {
                     index::GATHER => {
-                        let target = self.action_of(u).and_then(|i| match unit.orders[i].body {
-                            Body::Gather(g) => Some(g.building),
-                            _ => None,
-                        });
-                        let good = target
-                            .and_then(|b| self.buildings.get(b))
-                            .map(|_| self.building_ident(target.unwrap()))
-                            .and_then(gather_good);
-                        d += match good {
-                            Some(0) => radius * 3 / 2,
-                            Some(1) => radius / 2,
-                            _ => radius / 3,
-                        };
+                        if let Some(b) = standing {
+                            d += match gather_good(self.building_ident(b)) {
+                                Some(0) => radius * 3 / 2,
+                                Some(1) => radius / 2,
+                                _ => radius / 3,
+                            };
+                        }
                     }
                     index::BUILD_AT => {
-                        let wonder = self
-                            .action_of(u)
-                            .is_some_and(|i| match unit.orders[i].body {
-                                Body::Build(b) => self.building_ident(b) == Ident::Wonder,
-                                _ => false,
-                            });
-                        if wonder {
+                        if standing.is_some_and(|b| self.building_ident(b) == Ident::Wonder) {
                             continue;
                         }
                         d += radius * 2;
