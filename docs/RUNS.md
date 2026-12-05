@@ -45219,3 +45219,26 @@ background.
 
 **What it holds**: `docs/RECGAME.md` §24.2.2's value diff on 4866. On the build, `print_ranges … 4862 5116` reads 0
 ranges.
+
+## run2022 — parity held out, twelfth battery, row 131's file to 6,264 with every line's ranges from 6010 (2026-12-04, item 5046, `att-5046`)
+
+`docs/RECGAME.md` §24.2.3. **What the disk could not answer**: run2019's ranges stop at 5116 and run2000 holds only
+sums past 4491; the solve on 6014 (`units,groups`) fit no record. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh
+tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2022 --recording
+~/ron-golden/recordings/item5019-row131-24000.rcx --end-frame 6264 --cover cover=1 --log-window 0 31 --detail
+end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=6010
+--timeout 3600 --stall-seconds 120` (every line, 250 states past the word). Waited on with `waitrun.sh` in the
+background.
+- **The disk**: 218 GB free before.
+- **The run**: pool lane 1, launched 17:07:07 −05:00, exited 17:14:56 (469 s), exit 0, `success`, no page fault, no
+  relaunch, seed 12345, map 7, 6,265 frames, not ended early. The recording is run2000's (`9205e96b…`). No wait on
+  another lane.
+- **The record**: `~/ron-golden/run2022/map-7/rontrace.ranges`, 370,051,140 bytes, SHA-256
+  `42ccc3ca72d547ec5dbedea5ca85f6ddc53d1f34d3822431cc7c8f3e9d55e0fd`; `rontrace.log`, 431,613,152 bytes.
+- **Printed** (`print_ranges … run2022/map-7 6012 6015`): 3,184 ranges, all who 2's army 2/2 (group record 130) and
+  its members: theirs' stamp 6013, its list re-sorted with `2/64 → 2/73` at the end, and `2/64` naming no group.
+- Filed with `filerun.py run2022 heldout12-row131-ranges-6264` (linked).
+
+**What it holds**: `docs/RECGAME.md` §24.2.3's value diff on 6014. On the build, `print_ranges … 6010 6264` reads 0
+ranges. `RNG_FROM` is proven on a take: the record holds every line's ranges from 6010, and `print_ranges … 6000
+6009` reads `6009: the record holds no set`.

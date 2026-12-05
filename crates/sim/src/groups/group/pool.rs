@@ -915,9 +915,15 @@ impl Sim {
         if list.is_empty() {
             st.who_zero = false;
         }
-        if !self.units[o].alive() {
-            return;
-        }
+        // The captain arms ask vslot `+0x18` of the object, which a unit
+        // answers 1 dead or alive (`Buffer::is_pending_load@0041e0e0`, a
+        // folded `return 1`): a dead follower still climbs to its captain.
+        // Only the role and the subordinate below ask `is_active` (`+0x8`,
+        // `flags & 1`). Row 131's dead `2/60`, behind `2/64 → 2/73`, is the
+        // follower `Group::sort` re-adds on 6013, and the squad comes back
+        // at the end of army 2/2's list (item 5046, `docs/RECGAME.md`
+        // §24.2.3).
+        let active = self.units[o].alive();
         if !keep_captain && !self.units[o].captain {
             // The tail call: `add(unit +0x8e, who, 0, const)`.
             if let Some(up) = self.units[o].o_up {
@@ -934,7 +940,11 @@ impl Sim {
         // not only `find_role` writes it (`docs/GROUPS.md` §3.4, item
         // 4258). Army 1/1's 18 Longbowmen on the minted game take three
         // Hoplites (TI 132) on 9809, no normalize: 0x150c00 → 0x150c03.
-        let added_role = self.group_find_role(&[o]);
+        let added_role = if active {
+            self.group_find_role(&[o])
+        } else {
+            0
+        };
         let (list, st) = self.seat_parts(seat);
         if list.contains(&o) || list.len() >= 128 {
             return;
@@ -954,7 +964,8 @@ impl Sim {
         }
         list.push(o);
         st.stamp = frame;
-        if let Some(d) = self.units[o].o_down
+        if active
+            && let Some(d) = self.units[o].o_down
             && self.units[d].alive()
         {
             self.seat_add(seat, d, true, konst);

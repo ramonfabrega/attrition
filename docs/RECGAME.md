@@ -5221,6 +5221,66 @@ units and groups on 6014. The twelfth stays at 6 of 8.
 buildings in one cell covering one tile cannot occur, so no score rests on it. `valid_search(SEARCH_ENEMY)` is
 taken as ours' `is_enemy`.
 
+## 24.2.3 Row 131 from 6014: a dead head sorts behind its new captain (item 5046)
+
+**The booking**: units and groups first on 6014, past run2019's ranges. The take, run2022 (`docs/RUNS.md`): every
+line's ranges on 6010 to 6264 under `RNG_FROM=6010`. The story is `docs/journal/2026-12-04-item-5046.md`.
+
+**The value diff on 6014** (state 6014 is frame 6013's end). Both sides lay out who 2's army group, record 130 (army
+2/2, 42 listed), on frame 6013, and `order_num` 145 → 162 and `form_num` 43 → 42 agree. What parts is the record's
+list and stamp, and who 2's `2/64` (Assault Infantry, TI 104, land, uid 231).
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 6013 | groups 130 | `list[3..5]`; `stamp` | 60, 64, 62; 5736 | 60, 64, 62; 5736 |
+| 6014 | groups 130 | `list[3]`; `list[40..42]`; `stamp` | 60; 118, 180; 5736 | 62; 64, 73; 6013 |
+| 6014 | units who 2 `o` 64 | `group` (`+0x80`) | 130 | −1 |
+| 6014 | units who 2 `o` 73 | `path.length`; first node | 11; (15288, 23832) | 27; (16236, 22285) |
+
+Every other member's `order.move` and path follow the layout's offsets. On 6013 the squad is `2/64 → 2/73 → 2/60`,
+`2/60` dead and listed, `2/73` not listed (`o_up` 64, `group` −1).
+
+**The direction**: theirs acted. The record's stamp 6013, the dead `2/60` gone and `2/64 → 2/73` at the end, `2/64`
+naming no group: that is `Group::sort@00708090`, which `Form::categorize` runs first on every layout. Its walk takes
+the first member that is no captain (`UnitData::is_captain`, `+0x8e >> 15`, `o_up < 0`) and whose captain is not the
+last captain seen. That member is `2/60`, after `2/40`, and its captain up the chain is `2/64`. The sort then runs
+`kill(60, 0)`, which as a follower's kill takes its captain `2/64` out and clears its `+0x80`, then `normalize`,
+which drops the dead `2/60`, then `add(60, 0, const 1)`.
+
+**The rules**, three, each red on its own:
+
+- **A dead head linked behind the tail is no captain.** `Unit::close` hands a squad whose head dies to the figure
+  below and links the dead head after the tail (`o_up` set). `2/60` had been the head of `60 → 64 → 73`. Ours' cache
+  `Unit::captain` kept the head's `true`, so the sort never saw a follower. `relink_squad` now clears it.
+- **`Group::add` climbs from a dead follower.** Its captain arms ask vslot `+0x18` of the object. A unit answers 1
+  dead or alive (`Buffer::is_pending_load@0041e0e0`, a folded `return 1`). Only the role OR and the recursion to
+  `+0x90` ask `is_active` (`+0x8`, `flags & 1`). So `add(60)` goes to `add(73)` and then to `add(64)`, which lists
+  `2/64` and then `2/73`, writing no pointer. Ours' `seat_add` returned at once on a dead unit.
+- **`finish_insert` lays each copy out over the record.** The attack that `2/108`'s group move hands off on 6013
+  (`QUEUE_FIRST`) saves 17 copies. The loop at `0070e620` re-issues each to `this`, the record. The first copy's
+  layout sorts it, and the other sixteen are laid out over the sorted 42. Ours' `SimInsert` held the list from
+  before the sort. Every later copy saw a list unlike the seat's and took it for a stack copy (`stack_sort`, §27 of
+  `docs/GROUPS.md`), laying out 40 (`form_num` 40 against 42). A seated record is now re-read before each copy.
+
+**Tests** (sim): `a_squad_whose_head_died_is_sorted_behind_its_new_captain` and
+`a_re_issued_copy_is_laid_out_over_the_record_the_last_one_sorted`. `tools/mutate.py` over `groups::group::tests`:
+leaving the dead head a captain, `mutation: held — zsh exited 101`, both killers failing; `seat_add` returning on a
+dead unit, the same; `SimInsert` keeping its list, `held`, the second killer alone. On the build, `print_ranges …
+run2022/map-7 6010 6264` reads **0 ranges**.
+
+**The score** (`SCORES_TWELFTH[6].moved`, `repin_held.py --row 131`): every line moves. Units first 6014 → **8719**,
+agreeing 6,014 → 8,719. Groups 6014 → 8811, guys 6015 → 8720, world 6015 → 8764, ammo 6017 → 8732, deaths 6017 →
+8810, builds 6035 → 8719, leaders 6031 → 8736, cities 6105 → 8736. **Items and goods are whole**, 8,832 of 8,832, so
+with walls the row has three whole lines. No other row moves. The row's first parting is units and builds on 8719,
+112 states before the original ends the game itself on 8831. The twelfth stays at 6 of 8.
+
+**What is not established.**
+- `seat_add` now lists a dead captain that is asked for directly, as the original's add would. No caller here asks
+  for one: the sort re-adds only a follower.
+- "A seated record" is still told from a stack copy by list equality at the insert's start (`SimInsert::seated`),
+  as the layout's own `stack` test is. A stack copy whose list equals its parent's would be re-read as the record.
+- The vslot `+0x18` read is the export's vtable name (`Unit::vftable@00b417d0`). The PE bytes were not read.
+
 ## 25. Parity held out, thirteenth: rows 17 to 157, declared as the twelfth (item 5031)
 
 **The rule** (DECISIONS 173 §8): rows 17, 37, …, 157 of the order `Start:` counts, residue 17, which no battery has

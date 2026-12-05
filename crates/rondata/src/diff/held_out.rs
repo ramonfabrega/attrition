@@ -29202,24 +29202,28 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
         // returning plane `2/95` pushes no strafe on who=1's `1/2076` on
         // 4866: units first 4866 → 6014, agreeing 5,643 → 6,014; guys 4867 →
         // 6015, agreeing 5,645 → 6,015; the row's first parting is units and
-        // groups on 6014.
+        // groups on 6014. Item 5046 (run2022): a dying squad head linked
+        // behind its tail is no captain, `Group::add` climbs from a dead
+        // follower, and `finish_insert` lays each copy out over the record
+        // the last one sorted (army 2/2's dead `2/60` behind `2/64 → 2/73` on
+        // 6013): units first 6014 → 8719, agreeing 6,014 → 8,719; groups
+        // 6014 → 8811; items and goods whole, 8,832 of 8,832; every line
+        // moves; the row's first parting is units and builds on 8719.
         moved: Some(Score {
             states: 8832,
             agreed: [
-                6014, 6035, 8832, 6017, 6017, 6014, 6015, 6040, 6105, 8743, 6358, 6015,
+                8719, 8818, 8832, 8791, 8810, 8827, 8727, 8782, 8799, 8832, 8832, 8764,
             ],
             first: &[
-                ("units", (6014, Some(3791197990), 1806293168)),
-                ("builds", (6035, Some(1559901141), 3542889433)),
-                ("ammo", (6017, Some(739119317), 2942373883)),
-                ("deaths", (6017, Some(3156059603), 3151668690)),
-                ("groups", (6014, Some(518987384), 2496532054)),
-                ("guys", (6015, Some(859879815), 639874353)),
-                ("leaders", (6031, Some(3481219970), 1236218750)),
-                ("cities", (6105, Some(1818404124), 3915293806)),
-                ("items", (7322, Some(3729855852), 440277526)),
-                ("goods", (6358, Some(4158814285), 4205213776)),
-                ("world", (6015, Some(2246653227), 1093612569)),
+                ("units", (8719, Some(1165544063), 2303445329)),
+                ("builds", (8719, Some(4009467666), 4166885139)),
+                ("ammo", (8732, Some(4190752330), 3733704291)),
+                ("deaths", (8810, Some(2566331763), 1561995773)),
+                ("groups", (8811, Some(739471199), 3474023435)),
+                ("guys", (8720, Some(2044648578), 2380061892)),
+                ("leaders", (8736, Some(1955136209), 1507590867)),
+                ("cities", (8736, Some(460630292), 2138745142)),
+                ("world", (8764, Some(3903129562), 1957955639)),
             ],
             over: None,
         }),
