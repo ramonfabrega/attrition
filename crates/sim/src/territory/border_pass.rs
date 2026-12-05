@@ -282,6 +282,9 @@ impl Sim {
                 continue;
             }
             if *at == 0 {
+                if std::env::var_os("RON_PROBE_5066").is_some() {
+                    eprintln!("PROBE5066 pass region {r} starts frame {}", self.frame);
+                }
                 self.clear_bordering();
                 self.zero_region_rares(r);
                 self.zero_reg_terr(r);

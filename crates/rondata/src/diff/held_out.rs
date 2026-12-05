@@ -3876,6 +3876,29 @@ pub(crate) mod tests {
         );
     }
 
+    #[test]
+    fn probe_5066_row_97_border_pass() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH.table.iter().position(|r| r.row == 97).expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 5034 {
+            if built.sim.frame >= 5020 {
+                let b: Vec<i32> = built.sim.ai.ai.iter().flat_map(|a| a.city_ai.iter().map(|c| c.bordering)).collect();
+                eprintln!("PROBE5066 frame {} pass {} bordering {:?}", built.sim.frame, built.sim.territory.border_pass.is_some(), b);
+            }
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+    }
+
     /// **Row 97's builder on a fallen Wonder site is counted** (item 5055,
     /// `docs/AI.md` §2.20): on run2042's 4183 who=1 places the site `1/2026`
     /// (uid 220) at (26496, 17280), and `produce_building@006e1400` picks
