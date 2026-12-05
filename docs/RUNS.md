@@ -45105,6 +45105,42 @@ background.
 
 **What it holds**: `docs/RECGAME.md` §24.2's value diff on 2098. On the build (`World::tregion_alt` reading flat),
 `print_ranges … 2096 2348` reads 0 ranges.
+## run2030 — parity held out, eleventh battery, row 81's file to 13,132, a packet at logger frame 13126 (2026-12-04, item 5052, `att-5052`)
+
+`docs/RECGAME.md` §20.5.3. **What the disk could not answer**: run2027's ranges print the city's choice on 13127
+and not the search's terms, and no dump prints `compare_target`. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh
+tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2030 --recording
+~/ron-golden/recordings/item4998-row081-24000.rcx --end-frame 13132 --cover cover=1 --log-window 13120 13130 --detail
+end:MISC --timeout 3600 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=13126
+--tracer-def FS_MS=30000u --tracer-def 'RON_STATE_PLAN="<item 597's plan.h>"'`, waited on with `waitrun.sh`.
+- **The run**: pool lane 1, launched 22:49:12 −05:00, exited 23:07:14 (1,082 s), exit 0, `success`, no relaunch,
+  `last_frame` 13132, seed 12345, map 14.
+- **The packet**: `~/ron-golden/run2030/map-14/frame-snapshot.bin`, 927,481,928 bytes, SHA-256
+  `ad78452bba664d7d9d230903390791646ac53d31166dccddd0ddf867f87a0a5b`. who 2's city `2/2042` at `0x16995954`
+  (`unitaddr.py … 23904 25440`, one hit). Not yet stepped.
+- Filed with `filerun.py run2030 heldout11-row081-packet13126` (linked).
+
+## run2027 — parity held out, eleventh battery, row 81's file to 13,377 with every line's ranges from 13123 (2026-12-04, item 5052, `att-5052`)
+
+`docs/RECGAME.md` §20.5.3. **What the disk could not answer**: run1978 holds sums only and run2023's ranges stop at
+11366; the solve on 13127 (`units,builds,ammo`) gave units Δa 0 and one builds fit. The take: `TMPDIR=<fresh>
+RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2027 --recording
+~/ron-golden/recordings/item4998-row081-24000.rcx --end-frame 13377 --cover cover=1 --log-window 0 31 --detail
+end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=13123
+--timeout 3600 --stall-seconds 120` (every line, 250 states past the word), waited on with `waitrun.sh` in the
+background.
+- **The disk**: 213 GB free before.
+- **The run**: pool lane 1, launched 22:11:50 −05:00, exited 22:29:03 (1,033 s), exit 0, `success`, no page fault, no
+  relaunch, no wait on another lane, `last_frame` 13377, seed 12345, map 14. The recording is run1978's (`98f1f33a…`).
+- **The record**: `~/ron-golden/run2027/map-14/rontrace.ranges`, 361,672,504 bytes, SHA-256
+  `4b9cd7df792d37cc69873b2832fb41989af9f1879933ce929819590bec846ee3`; `rontrace.log`, 1,425,021,824 bytes.
+- **Printed** (`print_ranges … 13124 13128`): 13124 to 13126 whole; on 13127 who 2's city `2/2042` `attack_ox` ours
+  83, theirs 116; `1/83` `targeted` ours 3, theirs 2; `1/116` `targeted` ours 0, theirs 1; ammo 3 aimed at each.
+  8 ranges over the five states.
+- Filed with `filerun.py run2027 heldout11-row081-ranges-13377` (linked).
+
+**What it holds**: `docs/RECGAME.md` §20.5.3's value diff on 13127. No test reads it yet.
+
 ## run2023 — parity held out, eleventh battery, row 81's file to 11,366 with every line's ranges from 11112 (2026-12-04, item 5049, `att-5049`)
 
 `docs/RECGAME.md` §20.5.2. **What the disk could not answer**: run1978 holds sums only and run2021's ranges stop at
