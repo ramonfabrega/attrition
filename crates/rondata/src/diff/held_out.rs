@@ -3974,7 +3974,7 @@ pub(crate) mod tests {
         let loaded = crate::load::load(&inst).expect("the install loads");
         let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
         let mut stream = crate::input::Stream::pump(&rec);
-        for i in crate::input::input(&rec).iter().filter(|i| (lo - 20..=hi).contains(&i64::from(i.frame))) {
+        for i in stream.input.iter().filter(|i| (lo - 20..=hi).contains(&i64::from(i.frame))) {
             eprintln!("  input f{} play {} who {}: {:?}", i.frame, i.play, i.who, i.cmd);
         }
         while built.sim.frame <= hi {
