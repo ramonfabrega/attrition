@@ -3248,7 +3248,12 @@ fn the_original_s_release_agrees_on_every_cell_for_piece_2122_s_walk() {
         rows += 1;
     }
     assert_eq!(rows, 256 * 361);
-    assert!(off.is_empty(), "{} cells disagree: {:?}", off.len(), &off[..off.len().min(20)]);
+    assert!(
+        off.is_empty(),
+        "{} cells disagree: {:?}",
+        off.len(),
+        &off[..off.len().min(20)]
+    );
 }
 
 /// **Every pivot release has its first turret's node** (item 4656): a

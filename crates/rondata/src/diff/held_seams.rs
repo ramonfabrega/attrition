@@ -266,6 +266,11 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// on (record 3's launch, ours (31509, 38291) against (31498, 38159)). The
 /// battery was declared with an empty pin that no gate builds the feature
 /// to hold; item 5056 measures the six.
+///
+/// **Item 5056: six rounds → 0.** All six are the Armed Caravan `2/32`'s
+/// (`TypeIndex` 60, land) on piece 2122's `CHAR_ATTACKWALK` at start 12,
+/// node 0, the key parked 5007b; run2031's packet answers it, and its
+/// `pivot::RELEASES` row agrees with the original on every cell.
 const FALLBACK: [(&str, &[(usize, u64)]); 14] = [
     ("first", &[]),
     ("second", &[]),
@@ -279,7 +284,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 14] = [
     ("tenth", &[]),
     ("eleventh", &[]),
     ("twelfth", &[]),
-    ("thirteenth", &[(57, 6)]),
+    ("thirteenth", &[]),
     ("fourteenth", &[]),
 ];
 

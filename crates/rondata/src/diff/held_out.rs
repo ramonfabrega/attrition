@@ -3447,7 +3447,11 @@ pub(crate) mod tests {
         let Some(inst) = crate::testenv::install() else {
             return;
         };
-        let k = THIRTEENTH.table.iter().position(|r| r.row == 57).expect("row 57");
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 57)
+            .expect("row 57");
         let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
             return;
         };
@@ -3461,13 +3465,35 @@ pub(crate) mod tests {
             for (i, p) in built.sim.combat.projectiles.iter().enumerate() {
                 let c = built.sim.unit_by_o(2, 32);
                 if c.is_some_and(|c| p.shooter == sim::combat::Obj::Unit(c)) && p.cur_time <= 1 {
-                    eprintln!("PROBE5056 state {} ammo[{i}] launch ({}, {}) sz {} land ({}, {}) ez {} total {} angle {}", built.sim.frame, p.launch.x, p.launch.y, p.sz, p.landing.x, p.landing.y, p.ez, p.total_time, p.angle.0);
+                    eprintln!(
+                        "PROBE5056 state {} ammo[{i}] launch ({}, {}) sz {} land ({}, {}) ez {} total {} angle {}",
+                        built.sim.frame,
+                        p.launch.x,
+                        p.launch.y,
+                        p.sz,
+                        p.landing.x,
+                        p.landing.y,
+                        p.ez,
+                        p.total_time,
+                        p.angle.0
+                    );
                 }
             }
         }
         for (i, u) in built.sim.units.iter().enumerate() {
             if u.owner == 2 && (u.index == 32) {
-                eprintln!("PROBE5056 unit {i} {}/{} ti {} pos ({}, {}) guys {:?}", u.owner, u.index, u.type_index, u.pos.x, u.pos.y, u.guys.iter().map(|g| (g.gpiece, g.anim, g.cur_time)).collect::<Vec<_>>());
+                eprintln!(
+                    "PROBE5056 unit {i} {}/{} ti {} pos ({}, {}) guys {:?}",
+                    u.owner,
+                    u.index,
+                    u.type_index,
+                    u.pos.x,
+                    u.pos.y,
+                    u.guys
+                        .iter()
+                        .map(|g| (g.gpiece, g.anim, g.cur_time))
+                        .collect::<Vec<_>>()
+                );
             }
         }
     }
@@ -30992,23 +31018,25 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         },
         // Item 5043 (RECGAME §25.3): piece 2122's turret node off run2031's packet, so the Armed
         // Caravan `2/32` bears on `1/84` from its turret on 7362: units and guys 7362 -> 7546
-        // (agreeing 7,469 -> 7,546); ammo 7536 now parts first.
+        // (agreeing 7,469 -> 7,546). Item 5056 (RECGAME §25.4): piece 2122's `CHAR_ATTACKWALK`
+        // row off the same packet, so the caravan's six rounds on the march leave its turret, record
+        // 3 on 7536 at theirs' (31498, 38159) and `sz` 290: ammo 7536 -> 10505, the row's first
+        // parting 7536 -> 9108 (units), goods whole (7907 -> none).
         moved: Some(Score {
             states: 24001,
             agreed: [
-                7546, 7564, 24001, 15600, 14290, 7546, 7546, 7551, 7619, 24001, 19250, 7548,
+                9108, 10519, 24001, 18075, 17678, 10516, 10497, 10364, 10667, 24001, 24001, 10499,
             ],
             first: &[
-                ("units", (7546, Some(2079743560), 1712259879)),
-                ("builds", (7561, Some(1369506203), 855245200)),
-                ("ammo", (7536, Some(701067987), 1478128547)),
-                ("deaths", (7546, Some(3429285668), 3698576730)),
-                ("groups", (7546, Some(2120572712), 2738446270)),
-                ("guys", (7546, Some(3498461144), 2654353611)),
-                ("leaders", (7546, Some(351238266), 3903682700)),
-                ("cities", (7619, Some(1125092076), 1476627059)),
-                ("goods", (7907, Some(4012438259), 3879793391)),
-                ("world", (7546, Some(2133790590), 4134014772)),
+                ("units", (9108, Some(1538158453), 3186782020)),
+                ("builds", (10515, Some(2809095526), 3704579430)),
+                ("ammo", (10505, Some(3250340014), 997078948)),
+                ("deaths", (10579, Some(3355829225), 1868551079)),
+                ("groups", (10511, Some(2764406541), 1476362218)),
+                ("guys", (10497, Some(1283036016), 3275068405)),
+                ("leaders", (9608, Some(3521288804), 582916644)),
+                ("cities", (10574, Some(1805553249), 115314302)),
+                ("world", (10499, Some(308579376), 3256650464)),
             ],
             over: None,
         }),
