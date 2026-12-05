@@ -17,8 +17,10 @@
 //!     unit_masks = new & 0x40000 | old & ~0x40000   (the AI bit stays new's)
 //!     flags: active/on-map from old; off the map -> remove_from_world,
 //!            else set_new_location(old pos)
-//!     per guy: stopped, x, y, z, angle, turret angles copied (not
-//!              node_flags / des_node_flags); update_gpiece
+//!     per squad guy, 0 .. guy_mark (the old figure's +0xb5): stopped, x, y,
+//!              z, angle, turret angles copied (not node_flags /
+//!              des_node_flags); Guy::update_gpiece. The crew past it
+//!              keep init_unit's (item 5049)
 //!   the old squad closed, captain first, until a closed figure is a captain
 //! ```
 //!
@@ -38,6 +40,7 @@
 //! ([`crate::Unit::ambushing`]) carries a payload the word does not; the
 //! cast's messages and sounds (`S_SPY_OURS_DONE_BRIBE`).
 
+use crate::units::anim::SQUAD_SIZE;
 use crate::{Player, Sim};
 
 impl Sim {
@@ -153,7 +156,11 @@ impl Sim {
         // `des_node_flags` its own `Unit::init` left it. run1797's BMP
         // `2/50`, bribed on 4058, prints 0 and 0 on 4059 where the old
         // figure held 15 and 1.
-        for (g, (stopped, turret)) in n.guys.iter_mut().zip(guys) {
+        // **The per-guy loop is the squad's alone** (item 5049,
+        // `docs/RECGAME.md` §20.5.2): `006118d0:81`–`105` copies the old
+        // figure's `guy_mark` (`+0xb5`) and walks `0 .. guy_mark`, so a
+        // crew figure keeps what its own `Unit::init` gave it.
+        for (g, (stopped, turret)) in n.guys.iter_mut().zip(guys).take(SQUAD_SIZE) {
             g.stopped = stopped;
             g.turret.angles = turret.angles;
             g.turret.des = turret.des;
@@ -199,7 +206,30 @@ impl Sim {
         } else {
             self.units[m].on_map = false;
         }
-        self.update_gpiece(m);
+        self.squad_update_gpiece(m);
+    }
+
+    /// `swap_team`'s `Guy::update_gpiece@005d8530` (`006118d0:103`), asked
+    /// of the squad's figures alone, `0 .. guy_mark` ([`SQUAD_SIZE`]), and
+    /// never `Unit::update_gpiece`'s crew walk (item 5049,
+    /// `docs/RECGAME.md` §20.5.2). A type that packs is born packed
+    /// (`Unit::init@00612100:376`), so `init_unit` pieces every figure of
+    /// the copy on the packed piece (`GraphicPieces::get_unit_gpiece
+    /// @0090c030`'s gender slot, `param_5`); the masks then copied from an
+    /// unpacked old unit clear the bit, and only guy 0 is re-pieced. The
+    /// crew stay on the packed piece until the next `Unit::update_gpiece`.
+    /// Row 81's who=2 bribes `1/29` (TypeIndex 268's record) on 11116: the
+    /// copy `2/26`'s guy 0 reads 218 both sides and its crew 19226, 31898,
+    /// 44570 in theirs, where ours re-pieced them to 12890, 25562, 38234.
+    fn squad_update_gpiece(&mut self, m: usize) {
+        let Some(ty) = self.units[m].ty else { return };
+        let (who, o) = (self.units[m].owner, self.units[m].index);
+        let packed = self.units[m].combat.packed || (self.is_merchant(m) && self.is_packing(m));
+        let squad = SQUAD_SIZE.min(self.units[m].guys.len());
+        for n in 0..squad {
+            let piece = self.piece_of(who, ty, o, n as u8, packed).unwrap_or(-1);
+            self.units[m].guys[n].gpiece = piece;
+        }
     }
 
     /// `LeaderData::current_upgrade(a, type)` as a unit record.
