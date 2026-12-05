@@ -4649,6 +4649,50 @@ after the copy is `init_unit`'s packed piece's on both sides (guy 2's `track_dx`
 packed piece whose track differs from the plain one's has no diff yet. Neither does a bribed squad whose
 `guy_mark` is not 1.
 
+## 20.5.3 From 13127: who 2's city takes another target (item 5052, the first act)
+
+**The take.** Run2027 (`docs/RUNS.md`) holds every line's ranges from 13123 to 13377. `print_ranges … 13124
+13128` names one event: 13124 to 13126 agree whole. On 13127, who 2's city centre `2/2042` (build type 0, `max_range`
+15, `min_range` 0, at (23904, 25440)) fires its new round at another unit. The solve's one-byte builds fit was the
+parted field.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 13127 | builds 2042 (`2/2042`) | `attack_ox` | 83 | 116 |
+| 13127 | units 83 (`1/83`) | `targeted` | 3 | 2 |
+| 13127 | units 116 (`1/116`) | `targeted` | 0 | 1 |
+| 13127 | ammo 3 | `ox`, `land_x`, `land_y`, `total_time` | 83, 24123, 26567, 7 | 116, 24262, 23257, 9 |
+
+`1/83` is who 1's Fusiliers (`TY` 86, `TI` 136, land; `RON_DEBUG_UNIT`), standing with no orders at (24120, 26568),
+hp 135/200. `1/116` is who 1's Musketeers (`TY` 49, `TI` 99, land) at (24264, 23256), hp 111/142, under an `Attack`
+of `2/165`. Units part only on `targeted`, which is `find_nearby_target`'s bump on its winner (`00649ba6`). Its
+Δa of 0 is the bump moving from one record to another. **The direction**: both sides search, and they pick
+different winners.
+
+**Ours' search on 13126** (a probe, `ce9552784` to `bcc9511d3`, reverted whole by `911bcf9ef`). `2042`'s target is
+already 83 (picked on 13110 on both sides, since builds agree to 13126), and ours shoots 2 arrows (`base` 0,
+`most_shots` 2, the garrison's attack 70). Every candidate passes `is_in_range`:
+
+| candidate | raw `attack_dist` | dist + `(targeted + 8) × 0x30` | `compare_target` | score |
+|---|---|---|---|---|
+| `1/83` | 360 | 840 | 101,556 (the current-target /2 in) | **20,311** |
+| `1/116` | 1,464 | 1,848 | 121,351 | 12,135 |
+| `1/125` | 1,992 | 2,376 | 117,226 | 9,017 |
+
+So theirs' 116 needs 83's score under 12,135, or 83 refused. 116 is ours' second best. **What was ruled out by the
+reading** (`find_nearby_target@00648da0`, `check_target@00649e00`, `valid_target@00648ba0`,
+`valid_target_const@006472c0`, `is_in_range@006486b0`, `Build::find_target@00622c80`): the halving pair
+`local_68/local_6c` (`:392`) is set only for a unit searcher, so it is −1 here. `local_50` is unit-only too.
+`check_target`'s tail returns 1 for a unit candidate unless `poor_target` refuses, and ours asks the same. The seen
+test (vslot `0x48`) is carried (`target_is_seen`). The min-range arm is dead at `min_range` 0. The search's
+`max_dist` is ours' `radius`.
+
+**What is not established.** Which of theirs' terms puts 83 under 116. Run2030 is the packet at logger frame 13126
+that answers it, through `step4.py` on `Build::find_target@00622c80` with 5024's hooks (`64955d`, `649710`,
+`64974e`). Ours' 83 values 101,556 on both 13110 (not the target, not moving) and 13126 (the target, /2), so a
+term besides the /2 changed between the two. Read `compare_target`'s damage term (`dmg`, which reads the bearing)
+first.
+
 ## 21. The launch table whole: every release key of the install (item 5007)
 
 **No game.** The bays' lister (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`) read 699
