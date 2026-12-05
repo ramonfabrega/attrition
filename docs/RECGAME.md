@@ -5862,3 +5862,35 @@ Before this row there were 13. No open row's walk is known to enter one of the t
 **What is not established.** The integer form's float lands for piece 212's node are not swept, as for 213 (§20.2).
 The census reads guy 0 only, the ages `0..3` and the styles `0..6` that the piece arithmetic spans, and the pieces the
 install's piece table holds. A piece the art binds some other way (a gaia arm, a merchant's stall) is not in it.
+
+### 26.2 Row 14 from 7756: a defensive attack's post is asked of the action and the head (item 5060)
+
+**The unit is who=1's `1/30`, slot 123.** `RON_DEBUG_UNIT=1/**@7755-7756` names it: **Longbowmen**, `TY` 127,
+`TI` 177, land, army 1, `DEFENSIVE`. On 7755 it stands at (24359, 32344) under an `ATTACK_TO` to (24168, 31416)
+(`flags` 5, the action bit set), with an `ATTACK` on `0/0` (uid 6) queued behind it, posted at (24408, 32616). On
+7756 it adds an `ATTACK` on the same target in front (`QUEUE_FIRST`, `add_attack_order`, defensive, not an action).
+
+**The value diff** (units record 30, the current order's `order.attack`):
+
+| state 7756 | ours before | theirs (run2044) | ours now |
+|---|---|---|---|
+| `def_x` | 24408 | 24360 | 24360 |
+| `def_y` | 32616 | 32328 | 32328 |
+
+**The direction: both sides added the attack, and ours took the post from the wrong order.** Theirs' post is the
+unit's own `0x30` cell centre: `div_3_table[x >> 4] × 0x30 + 0x18` on (24359, 32332) is (24360, 32328), the
+fallback of `UnitData::find_def_pos@00608560`, which `add_attack_order` asks for a defensive order. The function
+asks **two orders**, never the list: `get_action@00608450`'s order (the first that is not a transit move) when its
+type (vslot `+0x10`) is 10 and its `+0x1d` is set, then the list's **head** when it is a move (vslot `+0x14`) with
+`flags & 8`. Here the action is the `ATTACK_TO` and the head carries no `POST`, so neither answers. Ours'
+`def_post` scanned every order and returned the first defensive attack's post anywhere in the list: the queued one.
+Built as `def_post`'s two arms (`crates/sim/src/orders/attack.rs`); `find_new_target`'s defensive-post arm reads the
+same function and follows.
+
+**Tests.** `orders::chase_tests::a_new_attack_posts_on_its_own_cell_past_a_queued_one` (sim: the two posts on the
+claim's own shape) and `held_out::tests::row_14_s_longbowman_posts_its_attack_on_its_own_cell_on_run2044` (rondata:
+both attacks' posts on 7756, and every units and guys range on 7756 against run2044's, byte for byte).
+
+**What is not established.** A defensive action attack whose `def` this crate holds as `None` returns nothing from
+ours' first arm and falls to the head; the original returns its `+0x14/+0x18` as they stand. No order this crate
+builds is defensive without a post. `action_of` does not skip type `0x12`, which `get_action`'s loop does.
