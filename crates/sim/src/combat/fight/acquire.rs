@@ -1657,6 +1657,12 @@ impl Sim {
                 }
             }
         }
+        if probe {
+            for u in [1227usize, 1228] {
+                let x = &self.units[u];
+                eprintln!("PROBE5054 f{} slot {} o {} who {} hp {} ty {:?} on_map {} pos {:?}", self.frame, u, x.index, x.owner, x.health, x.ty, x.on_map, x.pos);
+            }
+        }
         p5054!(format!("hp held {:?} target {:?}", match attacker { Obj::Building(b) => self.buildings[b].target, _ => None }, target), v);
         if let Obj::Building(b) = attacker
             && self.buildings[b].target == Some(target)
