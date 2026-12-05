@@ -27790,18 +27790,24 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // record 1's `bucket[0]` 1475 -> 1477, `leftover[0]` 2528 -> 2471 on
         // 9827; leaders 9,827 -> 13,136, first 9827 -> 13133; the row's first
         // parting units and guys 11116.
+        // Item 5049: who=2 bribes the Cannon `1/29` on 11116 and `swap_team`
+        // re-pieces the copy `2/26`'s guy 0 alone, so its crew keep the
+        // packed pieces (run2023): guys 1..3 `gpiece` 12890, 25562, 38234 ->
+        // 19226, 31898, 44570; units 13,045 -> 13,127, guys 13,051 ->
+        // 13,133, first 11116 -> 13127 and 13133; the row's first parting
+        // units, builds and ammo 13127.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                13045, 13127, 24001, 15559, 13755, 13230, 13051, 13136, 13390, 23937, 16152, 13133,
+                13127, 13127, 24001, 15559, 13755, 13230, 13133, 13136, 13390, 23937, 16152, 13133,
             ],
             first: &[
-                ("units", (11116, Some(1886664613), 2111280)),
+                ("units", (13127, Some(3868684181), 2688642965)),
                 ("builds", (13127, Some(1826208816), 418561105)),
                 ("ammo", (13127, Some(2729596351), 907105557)),
                 ("deaths", (13133, Some(2910210440), 1357920942)),
                 ("groups", (13167, Some(1560260832), 3687362783)),
-                ("guys", (11116, Some(2893176800), 417423211)),
+                ("guys", (13133, Some(3086244875), 1948673778)),
                 ("leaders", (13133, Some(131726537), 1432943687)),
                 ("cities", (13351, Some(2579862671), 2543031438)),
                 ("items", (23937, Some(1), 872612887)),
