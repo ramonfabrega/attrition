@@ -14,19 +14,25 @@ file and the lister of what each test takes from a log.
 (d) `--write` writes only the sums and setup logs' files, one file beside
     every name of the log (item 5048), and leaves a log it serves alone;
 (e) a take's filing (`unattended_capture.file_sums`) writes every map's
-    sums file, and says a log it cannot read rather than failing the take.
+    sums file, and says a log it cannot read rather than failing the take;
+(f) `freeze.py --logs` (item 5051) takes a served or unread log under every
+    name and never a whole one, refuses a log with a name the listing does
+    not hold, a served log without its sums beside every name and a fresh
+    one, and its thaw brings back every name.
 """
 import io
 import os
 import struct
 import sys
 import tempfile
+import time
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'trace'))
 import sums  # noqa: E402
+import freeze  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'explore'))
 import unattended_capture  # noqa: E402
@@ -180,6 +186,56 @@ class Sums(unittest.TestCase):
         self.assertEqual(sums.check(self.log), [])
         self.assertFalse(Path(f'{bad}.sums').exists())
         self.assertIn('no sums file', said.getvalue())
+
+
+    def test_the_log_freeze_takes_served_and_unread_logs_under_every_name(self):
+        def take(run, records=RECORDS):
+            p = self.root / f'{run}/map-14/rontrace.log'
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(pack(HEAD, records))
+            return p
+        logs = self.root / 'Logs'
+        logs.mkdir()
+        setup, whole, unread, fresh, stray = (take(r) for r in ('run2', 'run3', 'run4', 'run5', 'run6'))
+        twin = logs / 'rontrace-run2.log'
+        os.link(setup, twin)
+        os.link(stray, self.root / 'elsewhere.log')  # a name no listing holds
+        old = time.time() - 2 * 86400
+        for p in (self.log, setup, whole, unread, stray):
+            os.utime(p, (old, old))
+        audit = self.root / 'audit'
+        audit.mkdir()
+        (audit / '1.logs').write_text(
+            row('sums', self.log, 'a') + row('setup', twin, 'unnamed') + row('draws', whole, 'b'))
+        listing = self.root / 'listing.json'
+        saved = sums.ROOTS
+        sums.ROOTS = (str(self.root),)
+        try:
+            with redirect_stdout(io.StringIO()):
+                sums.main(['--audit', str(audit), '--write'])
+                for p in (self.log, setup):
+                    os.utime(p, (old, old))
+                sums.main(['--audit', str(audit), '--json', str(listing)])
+        finally:
+            sums.ROOTS = saved
+        real = os.path.realpath
+        plan, refused = freeze.log_plan(listing, 24)
+        self.assertEqual(sorted((real(p), [real(a) for a in also], c) for p, also, c, _ in plan), sorted([
+            (real(self.log), [], 'sums'), (real(setup), [real(twin)], 'setup'), (real(unread), [], 'unread')]))
+        self.assertEqual(len(refused), 2, refused)  # the fresh one and the stray name
+        self.assertTrue(any('changed in the last' in r for r in refused))
+        self.assertTrue(any('names on disk' in r for r in refused))
+        body = setup.read_bytes()
+        with redirect_stdout(io.StringIO()):
+            freeze.main(['--logs', str(listing), '--level', '3'])
+        for p in (self.log, setup, twin, unread):
+            self.assertFalse(p.exists(), p)
+        self.assertTrue(whole.exists() and fresh.exists())
+        self.assertTrue(Path(f'{twin}.sums').is_file() and Path(f'{setup}.sums').is_file())
+        with redirect_stdout(io.StringIO()):
+            freeze.main(['--thaw', str(setup)])
+        self.assertEqual(setup.read_bytes(), body)
+        self.assertTrue(os.path.samefile(setup, twin))
 
 
 if __name__ == '__main__':

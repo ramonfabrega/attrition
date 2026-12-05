@@ -56,7 +56,23 @@ impl std::ops::Deref for Log {
 
 impl Log {
     /// The log at `path`, read whole. The lister's rows name `path`.
+    ///
+    /// **A log gone cold is read as its sums file** (item 5051): where
+    /// `path` does not stand and `<path>.sums` does, the sums file is read
+    /// and the rows name it. A reader that opens a log by a path of its own
+    /// (the client's, `adler_solve`'s take) is then served as the door's
+    /// readers are: a sums reader reads on, and a draws or function reader
+    /// panics in [`Log::took`] naming the thaw, where it would have read a
+    /// missing file as a skip and passed on nothing.
     pub fn read(path: &Path) -> std::io::Result<Log> {
+        let mut sums = path.as_os_str().to_owned();
+        sums.push(".sums");
+        let sums = PathBuf::from(sums);
+        let path = if !path.exists() && sums.is_file() {
+            sums.as_path()
+        } else {
+            path
+        };
         Ok(Log {
             bytes: std::fs::read(path)?,
             path: Some(path.to_path_buf()),
@@ -246,9 +262,14 @@ mod tests {
 
     /// **Every reader that streams a log by its path names what it takes**
     /// (item 5033): a file outside `trace` that checks a log's `RONT`
-    /// header itself calls [`streamed`] as often, so a new streaming reader
-    /// cannot read a log the lister never sees. Seen red by deleting one of
-    /// `mapgen`'s two calls.
+    /// header itself calls [`streamed`] or [`Log::took`] as often, so a new
+    /// reader of a log's bytes cannot read a log the lister never sees.
+    /// Seen red by deleting one of `mapgen`'s two calls. **The header in
+    /// every spelling** (item 5051): `blind::entered` checked it as
+    /// `0x544E_4F52`, which this guard did not count, and the blind list's
+    /// traces went cold under it. A spelling inside a test's authored
+    /// bytes is not a reader: a comparison is counted (`!=` or `==` before
+    /// the header), and the file's `#[cfg(test)]` tail is not read.
     #[test]
     fn every_streaming_reader_writes_its_row() {
         let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -262,10 +283,22 @@ mod tests {
                         stack.push(p);
                     }
                 } else if p.extension().is_some_and(|x| x == "rs") {
-                    let src = std::fs::read_to_string(&p).unwrap();
-                    let checks = src.matches("!= b\"RONT\"").count();
-                    let rows = src.matches("log::streamed(").count();
-                    if checks != rows {
+                    let whole = std::fs::read_to_string(&p).unwrap();
+                    let src = whole.split("#[cfg(test)]").next().unwrap_or_default();
+                    let checks = [
+                        "b\"RONT\"",
+                        "0x544E_4F52",
+                        "0x544e_4f52",
+                        "0x544E4F52",
+                        "0x544e4f52",
+                    ]
+                    .iter()
+                    .flat_map(|s| [format!("!= {s}"), format!("== {s}")])
+                    .map(|s| src.matches(&s).count())
+                    .sum::<usize>();
+                    let rows =
+                        src.matches("log::streamed(").count() + src.matches(".took(\"").count();
+                    if checks > rows {
                         off.push(format!(
                             "{}: {checks} header checks, {rows} rows",
                             p.display()
@@ -294,6 +327,29 @@ mod tests {
             "a draws reader took a sums file"
         );
         assert!(!Log::authored(log(&[], false)).is_sums());
+    }
+
+    /// **A log gone cold is read as its sums file** (item 5051): a reader by
+    /// a path of its own is served as the door's readers are, and a draws
+    /// reader is refused loudly rather than skipping on a missing file.
+    #[test]
+    fn a_cold_log_read_by_its_path_is_its_sums_file() {
+        let dir = std::env::temp_dir().join(format!("read-5051-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("rontrace-run1.log");
+        let sums = dir.join("rontrace-run1.log.sums");
+        std::fs::write(&path, log(&[], false)).unwrap();
+        std::fs::write(&sums, log(&[[2, 0, 0, 0, 0, 0, 0, 0]], true)).unwrap();
+        let hot = Log::read(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        let cold = Log::read(&path).unwrap();
+        std::fs::remove_file(&sums).unwrap();
+        let gone = Log::read(&path);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(!hot.is_sums() && hot.path() == Some(path.as_path()));
+        assert!(cold.is_sums() && cold.path() == Some(sums.as_path()));
+        assert!(std::panic::catch_unwind(|| cold.took("draws")).is_err());
+        assert!(gone.is_err(), "no log and no sums file is a missing file");
     }
 
     /// **A setup reader takes a sums file that keeps the head and refuses
