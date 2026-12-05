@@ -71,6 +71,11 @@ impl Sim {
                     eprintln!("SLOTPROBE f{} pushed list {:?} builds {:?} stamp {} unlinked {} form {}", self.frame, p.list, p.builds, p.state.stamp, p.state.unlinked, p.state.form);
                 }
                 eprintln!("SLOTPROBE f{} last_group {}", self.frame, self.orders.last_group[w as usize]);
+                if let Some(ar) = self.ai.armies.get(w as usize) {
+                    for (k, a) in ar.list.iter().enumerate() {
+                        eprintln!("SLOTPROBE f{} list[{}] army {} valid {} pool {:?} units {} stamp {} unlinked {}", self.frame, k, a.army, a.valid, a.group.pool, a.units.len(), a.group.stamp, a.group.unlinked);
+                    }
+                }
             }
         }
         let mut ranges = Vec::new();
