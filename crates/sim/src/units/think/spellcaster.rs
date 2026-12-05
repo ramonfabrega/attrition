@@ -440,7 +440,7 @@ impl Sim {
         let who = self.units[u].owner;
         if std::env::var_os("RON_SPY_PROBE").is_some() && self.unit_line_is(u, SPY) {
             let f = self.frame;
-            if (10400..=10500).contains(&f) {
+            if (0..=10500).contains(&f) {
                 let cl = self.unit_is_cloaked(u);
                 let ca = self.spell_castable(craft::BRIBE, u);
                 let mana = self.unit_mana(u);
@@ -459,12 +459,18 @@ impl Sim {
         let mine = (0..self.units.len())
             .filter(|&i| self.units[i].owner == who)
             .collect();
-        think_spellcaster_steps(&mut SimCaster {
+        let probe = std::env::var_os("RON_SPY_PROBE").is_some() && self.unit_line_is(u, SPY);
+        let r = think_spellcaster_steps(&mut SimCaster {
             s: self,
             u,
             mine,
             found: None,
-        })
+        });
+        if probe {
+            let head = self.units[u].orders.front().map(|o| format!("{o:?}"));
+            eprintln!("SPYPROBE f{} {who}/{} returned {r} orders {} head {:?}", self.frame, self.units[u].index, self.units[u].orders.len(), head.map(|h| h.chars().take(160).collect::<String>()));
+        }
+        r
     }
 
     /// `Search::valid_search@0067daa0(leader, mode, who)`: whether a
