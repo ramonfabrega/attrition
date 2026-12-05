@@ -4008,6 +4008,76 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 97's Tikal closed restarts the border pass** (item 5066,
+    /// `docs/ATTRITION.md`, "What restarts the border pass"): who=2's Tikal
+    /// `2/2030` (TI 0x214) dies on 5028, and `Build::close@00628980`'s
+    /// wonder arm (`0x628f80`) calls `Region::fix_borders`. On 5029 theirs'
+    /// pass zeroes `bordering` on cities 2, 4 and 8 (6 → 0), and who=1's
+    /// and who=2's `reg_terr[1]` and `reg_known_rares[1]`. As found, ours
+    /// fixed nothing on the close and kept 6 (run2055, `print_ranges`).
+    #[test]
+    fn row_97_s_tikal_closed_restarts_the_border_pass_on_run2055() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 97)
+            .expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 97's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 5027 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let tikal = built
+            .sim
+            .buildings
+            .iter()
+            .position(|b| b.owner == 2 && b.index == 2030)
+            .expect("2/2030");
+        assert!(built.sim.buildings[tikal].alive, "Tikal stands on 5027");
+        assert!(built.sim.territory.border_pass.is_none(), "no pass on 5027");
+        let bordering = |sim: &sim::Sim| {
+            [2usize, 4, 8].map(|c| {
+                let w = sim.cities.cities[c].owner as usize;
+                sim.ai.ai[w].city_ai[c].bordering
+            })
+        };
+        assert_eq!(bordering(&built.sim), [6, 6, 6], "bordering on 5027");
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        assert!(!built.sim.buildings[tikal].alive, "Tikal falls on 5028");
+        assert!(
+            built.sim.territory.border_pass.is_some(),
+            "the close restarts the pass"
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        assert_eq!(
+            bordering(&built.sim),
+            [0, 0, 0],
+            "theirs' bordering on 5029"
+        );
+        assert_eq!(
+            built.sim.checksum_cities().adler(),
+            3_863_172_518,
+            "theirs' cities sum on 5029"
+        );
+        assert_eq!(
+            built.sim.checksum_leaders().adler(),
+            2_418_015_176,
+            "theirs' leaders sum on 5029"
+        );
+    }
+
     /// **Row 97's builder on a fallen Wonder site is counted** (item 5055,
     /// `docs/AI.md` §2.20): on run2042's 4183 who=1 places the site `1/2026`
     /// (uid 220) at (26496, 17280), and `produce_building@006e1400` picks
@@ -31514,11 +31584,15 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // crater on 4519 (`TerrainOut::terraform_for_nuke@00869ca0`: fifteen
         // tiles in `nuke_hits`, their corners 30.0 lower): world first 4519 →
         // 5034, units 4530 → 5034, the row's first parting 4519 → 5029
-        // (cities and leaders, unmoved), ours' end none → 18243.
+        // (cities and leaders, unmoved), ours' end none → 18243. Item 5066
+        // (run2055): who=2's Tikal `2/2030` closed on 5028 restarts the
+        // border pass (`Build::close@00628980`'s wonder arm): cities first
+        // 5029 → 5048, leaders 5029 → 5035, world 5034 → 5036, the row's
+        // first parting 5029 → 5034 (units), ours' end 18243 unmoved.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                5034, 5035, 24001, 5647, 5359, 5048, 5035, 5029, 5078, 17722, 6813, 5034,
+                5034, 5035, 24001, 5647, 5359, 5048, 5035, 5041, 5084, 17722, 6813, 5036,
             ],
             first: &[
                 ("units", (5034, Some(4217713050), 2616085371)),
@@ -31527,11 +31601,11 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
                 ("deaths", (5048, Some(1830135019), 3798119117)),
                 ("groups", (5048, Some(1313065309), 490456960)),
                 ("guys", (5035, Some(2858894173), 931022094)),
-                ("leaders", (5029, Some(3398237296), 2418015176)),
-                ("cities", (5029, Some(22173112), 3863172518)),
+                ("leaders", (5035, Some(873920703), 2680354999)),
+                ("cities", (5048, Some(4146288064), 1890735616)),
                 ("items", (6264, Some(850402752), 833101244)),
                 ("goods", (6373, Some(985240922), 967939414)),
-                ("world", (5034, Some(3839218655), 1602016222)),
+                ("world", (5036, Some(2850934911), 1836765125)),
             ],
             over: Some(18243),
         }),

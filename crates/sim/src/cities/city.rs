@@ -2570,16 +2570,7 @@ impl Sim {
             // Colosseum, Eiffel Tower or Tikal zeroes every region's border
             // stamp, as a fort does — the three wonders
             // `compute_reg_territory` asks `has_wonder` for (item 2106).
-            let line = &self.tables.tech_tree.roles.wonder_line;
-            let borders = [
-                crate::tech::wonder::COLOSSEUM,
-                crate::tech::wonder::EIFFEL_TOWER,
-                crate::tech::wonder::TIKAL,
-            ];
-            if self.tables.build_types[ty]
-                .tree
-                .is_some_and(|t| borders.iter().any(|&k| line.get(k) == Some(&t)))
-            {
+            if self.is_border_wonder(Some(ty)) {
                 self.sync_territory();
             }
         }
@@ -2981,6 +2972,15 @@ impl Sim {
         // entry and walks the owner's `wonder_mark` down now, not at the
         // objects' pass end (item 4692).
         self.close_wonder(who, b);
+        // `close:330`–`367`, the same arm: a border wonder on a cell with a
+        // region fixes the borders (`0x628f80`; item 5066, `docs/ATTRITION.md`,
+        // "What restarts the border pass": row 97's Tikal `2/2030` on 5028).
+        if holds_slot && self.is_border_wonder(self.buildings[b].ty) {
+            let cell = self.buildings[b].pos.cell();
+            if self.world.region_of(cell).is_some() {
+                self.sync_territory();
+            }
+        }
         self.forbidden_city_close(b);
         // `Build::close@00628980:326`–`328`: so does a Colossus closed, in
         // the same `wonder >= 0` arm; `0x20f` is inside the arm's type range,
