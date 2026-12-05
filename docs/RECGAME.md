@@ -5371,6 +5371,59 @@ with walls the row has three whole lines. No other row moves. The row's first pa
   as the layout's own `stack` test is. A stack copy whose list equals its parent's would be re-read as the record.
 - The vslot `+0x18` read is the export's vtable name (`Unit::vftable@00b417d0`). The PE bytes were not read.
 
+## 24.2.4 Row 131 from 8719: a building heads its cell above the search's eleventh unit (item 5050)
+
+**The booking**: units and builds first on 8719, past run2022's ranges, 112 states before the original ends the game
+on 8831; the solve (`units,builds 8719`) fit no byte. The take, run2024 (`docs/RUNS.md`): every line's ranges on 8715
+to the original's close under `RNG_FROM=8715`. The story is `docs/journal/2026-12-04-item-5050.md`.
+
+**The value diff on 8719** (state 8719 is frame 8718's end). On 8718 the two sides agree on every record. Who 1's
+`1/236` (Assault Infantry, TI 104, land, army 9) heads an `ATTACK` on who 2's `2/247` (uid 496) over an `ATTACK_TO`;
+`2/247` is gone, and on frame 8718 the unit searches again. Twelve ranges part on 8719 and 8720, all on that search.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 8719 | units who 1 `o` 236 | `near_o` | 99 | 2067 |
+| 8719 | units who 1 `o` 236 | `order.target` (`ox`, `uid`) | 99, 240 | 2067, 593 |
+| 8719 | units who 2 `o` 99 (Assault Infantry, TI 104) | `targeted` | 1 | 0 |
+| 8719 | builds who 2 `o` 2067 (type 414, 10 hit points of 3,120 left) | `targeted` | 0 | 1 |
+
+**The direction**: both sides searched; the candidates differ. The search is `find_nearby_target(…, 4608)` with flags
+`0x20010`, centred on cell (21, 25). Ring 3 holds `2/99` (`attack_dist` 2462), which is who 2's first unit. Ring 4
+holds ten more, and the tenth of them, the eleventh unit counted, is the Anti-Tank Missile `2/17` (TI 141) on cell
+(22, 29). The building `2/2067` stands on that cell too, at the head of its chain: the dump's `up` −1, `down` 248,
+`down_who` 2. The chain on (22, 29) is `2/2067`, then `2/248`, then `2/17`.
+
+**The rule.** `Object::find_nearby_target@00648da0` walks each ring cell's `WData::down` and then each object's `down`.
+That walk meets a building in its place among the units, and the stop on more than ten units scored can end it
+inside a cell. Ours walked the cell's units (`Sim::cell_chain`) and appended the cell's buildings after them, which
+the code named as a stated seam. So the search stopped on `2/17` before `2/2067` was ever a candidate. Theirs scored
+the building first; it is nearer than `2/99` (`near_o` 2067) and it won. The search now walks `Sim::object_chain`,
+the whole chain item 4098 holds, which the dump already diffs word for word (`up`, `down`, `down_who`, `up_who`, on
+every unit and building). A unit on it passes `active` as before; a building passes the filter it passed before
+(`struck`, or a city a capture can take).
+
+**Tests** (sim): `a_building_heading_its_cell_is_met_before_the_ten_unit_stop`. `tools/mutate.py`, restoring the
+units' chain with the cell's buildings appended, printed `mutation: held — zsh exited 101` over
+`combat::fight::tests::`, with the killer the only failure of 177. On the build, `print_ranges … run2024/map-7 8715
+8831` reads **0 ranges**.
+
+**The score** (`SCORES_TWELFTH[6].moved`, `repin_held.py --row 131`): **row 131 is whole**, every line 8,832 of
+8,832. Units and builds first 8719 → none, agreeing 8,719 and 8,818 → 8,832; ammo 8732, deaths 8810, groups 8811,
+guys 8720, leaders 8736, cities 8736 and world 8764 → none. No other row of the twelfth moves. **The twelfth reads 8
+of 8** (`HELD_OUT_TWELFTH_LINE` (7, 8) → (8, 8)).
+
+**Where ours ends the game** (item 5035's question): the original closes on 8831, and ours holds no `game_over` in
+the window (`over` None). Every state the original dumped agrees; the frame where the original ends the game is not
+compared, and ours does not end it there.
+
+**What is not established.**
+- The four other walkers of the units' chain (`air.rs`, `combat/nuke.rs`, `combat/fight/delivery.rs`,
+  `orders/jobs.rs`) take units alone. Whether any of the original's walks behind them meets a building first, and
+  stops on it, was not read.
+- A building whose chain cell differs from its point's cell is not modelled. The old walk matched buildings by their
+  point's cell, and the chain threads them by the same point (`chain_slot`), so the two agree on every building here.
+
 ## 25. Parity held out, thirteenth: rows 17 to 157, declared as the twelfth (item 5031)
 
 **The rule** (DECISIONS 173 §8): rows 17, 37, …, 157 of the order `Start:` counts, residue 17, which no battery has
@@ -5435,7 +5488,7 @@ are pinned and minted (170 §4). A round `r`'s research is on `600 r + 10`.
 | 137 | run2017 | 0 | 24000 | 2 (walls, items) | units, builds, guys, leaders and world 22918, 108 states after round 38's research; ammo 22977, groups and cities 23033, deaths 23262, goods 23549 |
 | 157 | run2018 | 0 | 24000 | 12 | **whole, 24,001 of 24,001** |
 
-**Four of eight whole** as found (`HELD_OUT_THIRTEENTH_LINE` (4, 8); five since item 5041 made row 137 whole, §25.1): rows 17, 37, 77 and 157. **Two of the eight end
+**Four of eight whole** as found (`HELD_OUT_THIRTEENTH_LINE` (4, 8); five since item 5041 made row 137 whole, §25.1, six since item 5042 made row 117 whole, §25.2): rows 17, 37, 77 and 157. **Two of the eight end
 before 24,000, by the original's own close**, against seven of the twelfth's: rows 37 and 77, both held to one age
 at `DIFFICULTY` 4 and 5, both whole to the close. The weighing held for the four every-age rows, which all play the
 length, and two of the four held rows play it too (57 and 97). Six rows play 24,000 against the twelfth's one, so the
@@ -5500,3 +5553,57 @@ parted and whole now (DECISIONS 169 §10, 170 §3).
 **What is not established.** The rest of this crate's `is_in_range` callers still ask the health term where the
 original asks `006486b0` or `00648d70` (`is_in_range_at_margin`'s SEAM, parked 2051); this landing changes the
 mirror alone.
+
+### 25.2 Row 117 from 11041: a landed squad takes its barge's queued attack (item 5042)
+
+**The booking**: units, groups and guys part first on 11041 (run2016, sums alone), 231 states after round 18's
+research; the solve fit no units record (one gone against the state before, `(49, 1)`, 248 changed) and one groups
+byte (record 133's `id..march[40]`, `order_num` 0 → 1). **The take**: run2026, every line's ranges from 11037 to
+11291 (`docs/RUNS.md`). `print_ranges … 11037 11041`: 11038 to 11040 whole on every line; on 11041, 29 ranges.
+
+**The record and the direction: theirs acted.** On 11041 group 133 (who=2, `stamp` 11040, `num` 3, list 32, 34, 35)
+agrees on everything but `order_num`, 0 in ours and 1 in theirs; its three members, the Bowmen squad `2/32` →
+`2/34` → `2/35` (TI 170, `Bowmen`, land, stance 5), each hold one order in theirs and none in ours. The original's
+bytes for each order are written at `AttackOrder::walk_data@0047f260`: `ox` 2007, `whom` 0, `uid` 13, the human's
+`0/2007`. The `(49, 1)` record gone is who=2's Transport Barge `2/49` (TI 320), gone on both sides: on 11040 it
+stands at (15269, 12477) carrying the squad, and on 11041 the squad is ashore at (15144, 12552) on both. The two
+figures' parts (`1/166`'s and `2/45`'s `end_time`, `cur_anim`) go with it: neither is read past the build, which
+clears them.
+
+| state 11041 | ours (base) | theirs |
+|---|---|---|
+| groups record 133 `order_num` | 0 | 1 |
+| units `2/32`, `2/34`, `2/35`: `orders.count`; the order | 0; none | 1; `ATTACK 0/2007 uid 13` |
+| units `2/32` `dest_angle` | −693370880 | −1466236928 |
+| units line; groups line | 4219263361; 3474154544 | 21427313; 989160497 |
+
+**The unit, named, and its chain.** A probe (one commit, `78ec49093`, reverted whole) printed ours' barge on
+11040: orders `[MoveTo (11016, 11976) flags 1, Attack (2007, 0, 13) flags 0x14 mandatory, group MoveTo flags 1]`,
+`combat.target` none. Its landing is `disembark_squad`'s arm (`Object::eject_contents@0064cd20`, `uber_size > 1`):
+a stack group of the boat, `Group::set_up_insert@0070e520` (the leader's orders with `flags & 4`, so the attack
+alone), the squad added, `push_group` (group 133), and `Group::finish_insert@0070e620`.
+
+**The rule**: `finish_insert`'s case 10 (`0070e620:122`–`:125`) calls `action_attack(this, *(copy + 8), *(copy +
+0xc), *(byte *)(copy + 0x1c), QUEUE_LAST, 0)` — the copy's own `ox`, `whom` and mandatory byte (`AttackOrder +0x1c`,
+`types.txt`). This crate's view (`SimInsert::action_attack`) read the target off the **leader's** `combat.target`,
+written when `AttackOrder` held no target of its own (item 3372); the barge's is none, so ours issued nothing.
+
+**The build**: case 10 resolves the copy's `(ox, whom)` (`object_holding`) and passes its `mandatory`
+(`crates/sim/src/groups/group/state.rs`); `Insert` no longer carries the leader's aim. A cleared pair issues
+nothing, as `action_attack`'s `whom >= 0` refuses it. Killers: `a_landed_squad_takes_the_boat_s_queued_attack_off_the_copy`
+(`crates/sim/src/ai/transport/tests.rs`: a barge holding a move and an action attack and no target lands a squad,
+which holds that attack alone, on the copy's triple and mandatory) and
+`row_117_s_barge_lands_its_bowmen_on_its_queued_attack_on_run2016` (rondata: run2016's file to 11040, the barge's
+attack queued and its target none; on 11041 each Bowman holds that attack alone, units and groups sums theirs').
+`tools/mutate.py` with the leader's target restored: held on each (`zsh exited 101`), the killer the only failure.
+
+**The value diff**: on 11041 the units line is theirs' (21427313) and the groups line theirs' (989160497), and
+`print_ranges … 11037 11291` on the build reads **0 ranges**. **Row 117 is whole**: 24,001 of 24,001 states on all
+twelve lines (`SCORES_THIRTEENTH[5].moved`, `repin_held.py --row 117 --write`): units, groups and guys 11,041, world
+11,042, builds 11,115, leaders 11,139, cities 11,151, goods 11,297 and ammo 22,810 → 24,001. The other seven rows
+score as pinned. **The thirteenth reads 6 of 8 whole** (`HELD_OUT_THIRTEENTH_LINE` (5, 8) → (6, 8)).
+
+**What is not established.** `finish_insert`'s other unbuilt cases (gather, board, follow, spell, trade,
+attack-ground, garrison) still reach no action here (`SimInsert`'s SEAM). `object_holding` resolves the pair by
+owner and number alone, as `action_attack@00712490` takes no uid; a copy whose slot was reused since its order was
+written is read at the call, not diffed.

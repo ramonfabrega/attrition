@@ -3342,6 +3342,80 @@ pub(crate) mod tests {
         assert_eq!(builds, 864_681_705, "theirs' builds sum on 22918");
     }
 
+    /// **Row 117's barge lands its Bowmen on its queued attack** (item
+    /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
+    /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →
+    /// `2/34` → `2/35` (TI 170) with an action attack on the human's
+    /// `0/2007` (uid 13) queued behind its move and no target of its own.
+    /// On 11041 it lands them, and `finish_insert`'s case 10 re-issues the
+    /// copy's own pair: each Bowman holds that attack alone, and the units
+    /// and groups sums are theirs'. As found ours' read 4219263361 and
+    /// 3474154544, the Bowmen with no order and group 133's `order_num` 0.
+    #[test]
+    fn row_117_s_barge_lands_its_bowmen_on_its_queued_attack_on_run2016() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 117)
+            .expect("row 117");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 117's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 117's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 11040 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let target = (2007, 0, 13);
+        let barge = built.sim.unit_by_o(2, 49).expect("2/49 on 11040");
+        assert_eq!(
+            built.sim.units[barge].combat.target, None,
+            "the barge aims at nothing"
+        );
+        let queued = built.sim.units[barge].orders.iter().any(|o| {
+            o.has(sim::orders::flag::ACTION)
+                && matches!(o.body, sim::orders::Body::Attack(a) if a.target == Some(target))
+        });
+        assert!(queued, "the barge's action attack on 0/2007");
+        let bowmen: Vec<usize> = [32, 34, 35]
+            .into_iter()
+            .map(|o| built.sim.unit_by_o(2, o).expect("a Bowman"))
+            .collect();
+        assert!(
+            bowmen
+                .iter()
+                .all(|&u| built.sim.units[u].inside_unit == Some(barge))
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        for &u in &bowmen {
+            let orders: Vec<_> = built.sim.units[u].orders.iter().map(|o| o.body).collect();
+            assert!(
+                matches!(orders[..], [sim::orders::Body::Attack(a)] if a.target == Some(target)),
+                "2/{} on 11041: {orders:?}",
+                built.sim.units[u].index
+            );
+        }
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let units = lines[0].as_ref().expect("the units line").adler();
+        let groups = lines[5].as_ref().expect("the groups line").adler();
+        assert_eq!(
+            (units, groups),
+            (21_427_313, 989_160_497),
+            "theirs' units and groups sums on 11041"
+        );
+    }
+
     /// A human's `Debug` as the Rust its table is written in (item 4998):
     /// `sim::Pos`, and the slices as `&[…]`.
     fn as_rust(debug: &str) -> String {
@@ -29289,23 +29363,16 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
         // the last one sorted (army 2/2's dead `2/60` behind `2/64 → 2/73` on
         // 6013): units first 6014 → 8719, agreeing 6,014 → 8,719; groups
         // 6014 → 8811; items and goods whole, 8,832 of 8,832; every line
-        // moves; the row's first parting is units and builds on 8719.
+        // moves; the row's first parting is units and builds on 8719. Item
+        // 5050 (run2024): the ring search walks a cell's whole chain, so
+        // who=2's `2/2067`, heading cell (22, 29) above `2/248` and `2/17`,
+        // is scored before the ten-unit stop and who=1's `1/236` takes it
+        // on 8718 (`near_o` 99 → 2067): every line whole, 8,832 of 8,832;
+        // units first 8719 → none, agreeing 8,719 → 8,832.
         moved: Some(Score {
             states: 8832,
-            agreed: [
-                8719, 8818, 8832, 8791, 8810, 8827, 8727, 8782, 8799, 8832, 8832, 8764,
-            ],
-            first: &[
-                ("units", (8719, Some(1165544063), 2303445329)),
-                ("builds", (8719, Some(4009467666), 4166885139)),
-                ("ammo", (8732, Some(4190752330), 3733704291)),
-                ("deaths", (8810, Some(2566331763), 1561995773)),
-                ("groups", (8811, Some(739471199), 3474023435)),
-                ("guys", (8720, Some(2044648578), 2380061892)),
-                ("leaders", (8736, Some(1955136209), 1507590867)),
-                ("cities", (8736, Some(460630292), 2138745142)),
-                ("world", (8764, Some(3903129562), 1957955639)),
-            ],
+            agreed: [8832; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -29326,9 +29393,10 @@ pub(crate) const SCORES_TWELFTH: [Option<FirstScore>; 8] = [
 
 /// The twelfth battery's line: games whole of the eight, and games taken.
 /// Item 5019's merge: row 51 is whole under the base's rules, (5, 8) ->
-/// (6, 8). Item 5029: row 91 is whole, (6, 8) -> (7, 8).
+/// (6, 8). Item 5029: row 91 is whole, (6, 8) -> (7, 8). Item 5050: row
+/// 131 is whole, (7, 8) -> (8, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (7, 8);
+pub(crate) const HELD_OUT_TWELFTH_LINE: (usize, usize) = (8, 8);
 
 /// The twelfth battery (item 5019; DECISIONS 172 §2): the eleventh's
 /// seats, team, length and building human on rows 11, 31, …, 151.
@@ -30756,7 +30824,17 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5042 (run2026): `finish_insert@0070e620:124`'s attack copy
+        // re-issues its own `(ox, whom)` and mandatory byte, so the barge
+        // `2/49` (TI 320) lands its Bowmen `2/32`, `2/34`, `2/35` (TI 170)
+        // on its queued attack on `0/2007` on 11041: units and groups
+        // 11,041 → 24,001 and the rest to 24,001; whole.
+        moved: Some(Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2017
     // row 137, as found 2026-12-04: 2 lines whole (walls, items); units, builds, guys, leaders
@@ -30811,7 +30889,7 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
 
 /// The thirteenth battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_THIRTEENTH_LINE: (usize, usize) = (5, 8);
+pub(crate) const HELD_OUT_THIRTEENTH_LINE: (usize, usize) = (6, 8);
 
 /// The thirteenth battery (item 5031; DECISIONS 173 §8): the twelfth's
 /// seats, team, length and building human on rows 17, 37, …, 157.
