@@ -28558,11 +28558,13 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // takes `compute_reg_territory`'s +4 (bonuses 16 -> 20 from 15384;
         // run2053): leaders record 0 `reg_terr[1]` 54 -> 57 on 15394;
         // leaders 15,394 -> 16,350, first 15394 -> 16348, world 15,394 ->
-        // 16,342; the row's first parting units 16340. Item 5059: a guided
-        // round's target is live on its slot's `flags & 1` alone (re-plan
-        // and landing domain; `docs/RECGAME.md` §26.4), measured by this
-        // score alone (no take read at 16340): units 16,340 -> 22,938, every
-        // line moves; the row's first parting units and builds 22938.
+        // 16,342; the row's first parting units 16340.
+        // The driver's re-pin on the merged tree (5065 and 5067 over 5058,
+        // 5063 and 5064; DECISIONS 161 §2): a landing 5065's last update
+        // did not hold moves the row on, not bisected (5058's `build_done`
+        // repair arm the likeliest): units 16,340 -> 22,938, world 16,342
+        // -> 22,941, leaders 16,350 -> 23,033, every line moves; the row's
+        // first parting builds and units 22938.
         moved: Some(Score {
             states: 24001,
             agreed: [
