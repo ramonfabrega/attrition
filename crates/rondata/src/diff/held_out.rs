@@ -31489,23 +31489,17 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // parting 7536 -> 9108 (units), goods whole (7907 -> none). Item 5064 (RECGAME §25.6): a
         // re-cast Ambush is a second `ActiveSpell`, and the first's expiry clears `0x2800`
         // (`Caster::process_spells@00739ad0`), so the patriot `2/92` drops its Ambush on 9108:
-        // units 9108 -> 10497 (and the first parting, with guys), leaders 9608 -> 10501.
+        // units 9108 -> 10497 (and the first parting, with guys), leaders 9608 -> 10501. Item
+        // 5068 (RECGAME §25.7): a cast whose target went inside a container takes the container
+        // (`do_cast`'s `get_inside` re-read), so the Spy `2/203`'s Bribe on `1/192`, boarded by
+        // the barge `1/180` on 10496, is refused and handed back: eleven lines whole for 24,001
+        // states, the row's first parting 10497 -> 13053 (groups, agreeing 10,516 -> 23,750).
         moved: Some(Score {
             states: 24001,
             agreed: [
-                10497, 10519, 24001, 18075, 17678, 10516, 10497, 10508, 10667, 24001, 24001, 10499,
+                24001, 24001, 24001, 24001, 24001, 23750, 24001, 24001, 24001, 24001, 24001, 24001,
             ],
-            first: &[
-                ("units", (10497, Some(3399030857), 1526469457)),
-                ("builds", (10515, Some(2809095526), 3704579430)),
-                ("ammo", (10505, Some(3250340014), 997078948)),
-                ("deaths", (10579, Some(3355829225), 1868551079)),
-                ("groups", (10511, Some(2764406541), 1476362218)),
-                ("guys", (10497, Some(1283036016), 3275068405)),
-                ("leaders", (10501, Some(4077679354), 1541305083)),
-                ("cities", (10574, Some(1805553249), 115314302)),
-                ("world", (10499, Some(308579376), 3256650464)),
-            ],
+            first: &[("groups", (13053, Some(3962160292), 2074723574))],
             over: None,
         }),
     }),
