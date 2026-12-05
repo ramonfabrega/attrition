@@ -45689,3 +45689,6 @@ tools/explore/golden_capture.sh ~/ron-golden/run2052 --recording ~/ron-golden/re
 **What it holds**: `docs/RECGAME.md` §25.6's value diff on 9108, read by
 `held_out::tests::row_57_s_patriot_drops_its_ambush_on_the_first_cast_s_end_on_run2052`. On the build,
 `print_ranges … 9105 9358` reads 0 ranges on every line.
+guys range on 3444); run2044's by `held_out::tests::row_14_s_longbowman_posts_its_attack_on_its_own_cell_on_run2044`
+(item 5060, `docs/RECGAME.md` §26.2: both attacks' posts, every units and guys range on 7756); the other three, by
+no test yet.
