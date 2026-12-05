@@ -78,6 +78,21 @@ impl Sim {
             for (w, b) in self.territory.borders.iter().enumerate() {
                 eprintln!("PROBE5065 borders {} {w} {:?}", self.frame, b);
             }
+            for i in [2451i32, 2447, 2446, 3039, 3098] {
+                let w = self.world.width();
+                let c = crate::world::Cell { x: i % w, y: i / w };
+                let r = self.world.region_of(c);
+                let lim = r.and_then(|r| self.world.region_territory_limits(r));
+                let here = c.centre_tile();
+                eprintln!("PROBE5065 cell {} {i} ({},{}) region {:?} limits {:?} owners {:?}", self.frame, c.x, c.y, r, lim, target.get(i as usize));
+                for (si, src) in self.territory.sources.iter().enumerate() {
+                    let d = crate::world::vector_dist(here.x - src.pos.tile().x, here.y - src.pos.tile().y);
+                    let l = lim.map_or(src.limit, |l| src.limit_in(l));
+                    if d > l + 30 { continue; }
+                    let cost = crate::territory::cost(&self.tables.tuning, src.kind, crate::territory::contract(d), src.bonuses);
+                    eprintln!("PROBE5065   src {si} owner {} {:?} d {d} limit {l} cost {:?}", src.owner, src.kind, cost);
+                }
+            }
         }
         self.world.set_owners(&before);
         let index = vec![0; self.world.region_count()];
