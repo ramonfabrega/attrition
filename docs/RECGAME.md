@@ -5881,6 +5881,59 @@ no walk was found re-casting a march inside a march. Bribe's mask copy (`spells/
 no list. A bribed hero, if one can be bribed, keeps its bit with no entry to expire it, as the original's copy of
 `unit_masks` would, but that is not read. `0x283`'s shockwave entry is not cast here.
 
+### 25.7 Row 57 from 10497: a Spy's Bribe on a figure its barge took is handed back (item 5068)
+
+**The booking**: units and guys part first on 10497 (§25.6's next word). Item 5067's first act, on run2056's ranges
+(10493 to 10747), found **12 ranges, all on who=2's Spy `2/203`** (slot 1236, TI 58, the Spy, land):
+
+| state 10497, `2/203` | ours (base) | theirs |
+|---|---|---|
+| `orders.count`, head `order.type` | 2, 14 (Bribe `0x275` on `1/192`) | 1, 2 (its move to (24792, 23016)) |
+| `mana_burn`, `spell_time` | 1000, 1 | 0, 0 |
+| `unit_masks` | 8781834 (`0x86000a`) | 8650762 (`0x84000a`) |
+| `visible`, `cavarch_o`/`uid` | 2, 192/568 | 0, 45/670 |
+| guy `cur_anim`, `angle` | 13, −509214720 | 0, −539361280 |
+
+**The units, named.** `1/192` is TI 135, a land soldier, the middle figure of the squad `1/187 → 1/192 → 1/201`. On
+10497 it and its captain are inside `1/180`, a new boat of type 321, on both sides. **The direction: ours acted**
+(5067): the cast order is ours alone, paid.
+
+**The term** (run2058's packet at logger frame 10496; the reading step by step is in `docs/RUNS.md` and the journal).
+Theirs orders the Bribe too (`think_spellcaster` returns 1 on `2/203`), and pays it in the walk (`mana_burn` 1000).
+Its re-read then finds `1/192` off the map, and `get_inside` hands it the barge `0xb4`. `is_valid_target(2, 180, 1)`
+answers 0. `kill_current_order`'s `unpay_cast_costs` writes the burn back to 0. 5067's "theirs pays first, so 0 means
+never reached" missed the refund.
+
+**The rule.** `Unit::do_cast@005ebfe0`'s targeted half, after the payment and the captain arm (`5ec151`..`5ec182`,
+item 4765), asks the target's vslot `+0xbc`. A building's slot is `0041e0e0`, a constant 1, so only a unit is ever
+re-read. A unit off the map is replaced by `get_inside`'s answer. That answer is the climb up `inside_up` while the
+container is a unit (vslot `+0x18`), ending on the first container that is not a unit or whose `inside_up` is
+negative. The container is written into the order with its `uid`. A negative answer kills (`5ec1a0`..`5ec21b`).
+`is_valid_target` is then asked of the container, so a craft that takes it is cast on the container.
+
+**The build.** `Sim::get_inside` (`crates/sim/src/spells/cast.rs`): a building garrison answers its building. A
+rider climbs `inside_unit` to the top, or to the first building. `do_cast_targeted` takes the arm between the
+captain hand-over and `spell_valid_target`. The SEAM "the captain and inside re-reads of the target" is closed.
+Ours' `kill_current_order` already refunds a paid cast (item 1302). Killers:
+`a_target_inside_a_boat_hands_the_cast_to_the_boat` (sim: a Sniper on a rider two boats deep is cast on the outer
+one; that boat refused, the order dies and the 1000 comes back) and
+`row_57_s_spy_s_bribe_on_a_boarded_figure_is_handed_back_on_run2056` (rondata: row 57's file to 10497, `2/203` holds
+its one move with burn 0 and clock 0, `1/192` inside `1/180`). `tools/mutate.py` with the arm switched off (`&& false`): held (`zsh exited 101`) on each killer, run apart.
+
+**The value diff**: on 10497 `2/203`'s `orders.count` is theirs' 1 with the move at the head, `mana_burn` 0,
+`spell_time` 0, `unit_masks` 8650762, `visible` 0 and guy `cur_anim` 0. On the build, `print_ranges … run2056/map-18
+10494 10747` reads **0 ranges** on every line. **Row 57 moves** (`SCORES_THIRTEENTH[2].moved`, `repin_held.py --row
+57 --write`): **eleven lines whole for all 24,001 states**. The row's first parting moves 10497 → **13053** (groups,
+agreeing 10,516 → 23,750; the old `groups` first, 10511, was downstream of the Spy). Units, builds, ammo, deaths, guys,
+leaders, cities and world are whole. The other seven rows score as pinned. The thirteenth stays 6 of 8 whole, and row
+57 is one line from whole.
+
+**The next word: groups 13053**, row 57. run2013 holds sums alone there, and no ranges on disk reach it.
+
+**What is not established.** No capture shows a cast the container *takes* (a craft valid on a boat, or a unit
+garrisoned in a building, retargeted to the building). That half is built from the reading, and only the sim test
+reaches it. The climb through a building with a unit inside it, and a boat inside a building, are read and not run.
+
 ## 26. Parity held out, fourteenth: rows 14 to 154, declared as the thirteenth (item 5047)
 
 **The rule** (DECISIONS 166 §4, 169 §4, 172 §2): rows 14, 34, …, 154 of the order `Start:` counts, residue 14,
@@ -6073,3 +6126,66 @@ Taking the step out turns both red (`tools/mutate.py`, `mutation: held`).
 **What is not established.** `build_done`'s select-list call (`select_list` `+0x10`, on the gather arm) is a client
 effect and is not modelled. The original reads the stance through vslot `0xf8`. Ours reads `stance` as other readers
 of that slot do, and this row does not tell the slot's other overrides apart.
+
+## 26.4 Row 94 from 4500: a guided round chases a plane into its base (item 5059)
+
+**The round is who 2's `2/119`'s, in pool slot 1, guided at who 1's Strategic Bomber `1/94`** (`TypeIndex` 305,
+`STRATEGICBOMBER`, air), with a spline (`has_path` 1, `traj` 2). `print_ranges … 4496 4501 --rec ammo:1` holds the
+round alike on both sides through 4499: launched from (14869, 9910, 1797), re-planned on 4496 to (15643, 9460, 192)
+with seven points. On 4498 the bomber leaves the map at (15644, 9421) and lands in its base: its slot stays live
+(`flags & 1`), and `is_on_map` reads 0.
+
+**The value diff** (ammo record 1 on 4500, run2043):
+
+| state 4500 | ours before | theirs (run2043) | ours now |
+|---|---|---|---|
+| `land_x`, `land_y` | (15643, 9460) | (15644, 9421) | (15644, 9421) |
+| `ez` | 192 | 177 | 177 |
+| `cur_time`, `total_time` | 4, 7 | 0, 3 | 0, 3 |
+| `control_verts[0]` | (15273.0, 10051.0, 1268.0), the 4496 re-plan's start | (15505.0, 9717.0, 610.0), the old point 4 | the same |
+| `spline_verts.length` | 7 | 3 | 3 |
+| the round on 4501 | flying, 5 of 7 | gone | gone |
+
+**The direction: theirs acted, ours held.** No package is involved. `Ammo::inc_time@0067d380`'s spline arm
+(`67d3e6`–`67d57a`) tests the target slot with `test byte ptr [eax+8], 1` at `67d41e` and nothing else. It never
+asks `is_on_map`. On `cur` 4 (`cur ≠ 0`, `cur & 3 == 0`) the round is outside the close test, so it re-plans from
+point 4, its integers (15505, 9717, 610), to the plane's point and its figure's height, 177, giving three points.
+Ours' `guided_closes` (`crates/sim/src/combat/fight/projectiles.rs`) asked `Sim::active`, which is live and on the
+map, so it held the arc. It now asks `Sim::slot_live`, the slot's `flags & 1`.
+
+**The landing on 4501 takes the same test.** The new spline's point 1 falls inside the close test, so the round
+lands on 4501. `Ammo::do_damage@00678060:76`–`:81` clears the target pair only when `flags & 1` is clear, and
+the domain it hands `check_hit` is the target type's `+0x218` (air) while the pair stands. `hit_target@00678f90`
+refuses a target off the map (vslot `+0xbc`, `678fc2`). It returns 0 at `678fbc` and leaves the pair alone. So
+`check_hit(AIR)` finds no aircraft and the round punctures the ground. Ours' `land` handed `check_hit` GROUND once
+the target was off the map. Its ground search struck who 1's Citizen `1/1`: on 4501, `damage` 19,
+`damage_frame` 4500, `damage_who` 2, `damage_o` 119, where theirs' reads 0, 0, 0, −1. The domain now takes
+`slot_live` too.
+
+**Every line agrees from 4497 to 4750** (`print_ranges <install> item5047-row094-24000.rcx run2043 4497 4750`
+exits 0). Before the change, ammo parted on 4500 and units on 4501.
+
+**The row's score** (`the_fourteenth_held_out_games_score_as_pinned`, `SCORES_FOURTEENTH[4].moved`), over 17,053
+states, the original's end on 17052:
+
+| line | as found | now |
+|---|---|---|
+| units, groups, guys | 4,503 | 12,003, 12,004, 12,004 |
+| builds, leaders, cities | 4,503 | 12,028, 12,023, 12,033 |
+| ammo | 4,500 first, 6,110 agreeing | 12,008 first, 12,123 agreeing |
+| deaths | 5,736 | 12,030 |
+| world | 4,504 | 12,007 |
+| items, goods | 6,458, 5,183 | 16,553, 15,233 |
+| walls | 17,053 | 17,053 |
+| ours' end | `game_over` from 15314 | none, as theirs |
+
+The first parting moves from 4500 to 12003, units.
+
+**Tests.** `combat::fight::tests::a_guided_round_re_plans_on_a_target_off_the_map` (sim) and
+`held_out::tests::row_94_s_round_chases_the_bomber_into_its_base_on_run2043` (rondata). The rondata test checks the
+round's fields on 4500, and every ammo range on 4500, plus the units, ammo and guys ranges on 4501, against
+run2043's, byte for byte.
+
+**What is not established.** `hit_target`'s vslot `+0xbc` is read as `is_on_map` for a unit, as ours'
+`Sim::struck` already reads it. This row does not exercise a building target that is live with no combat record.
+Ours' `slot_live` answers `alive` for a building there, which is the original's `flags & 1`.

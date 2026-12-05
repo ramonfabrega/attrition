@@ -3582,6 +3582,56 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 57's Spy pays its Bribe on a figure its barge took, and the
+    /// barge hands it back** (item 5068, `docs/RECGAME.md` §25.7): on the
+    /// thirteenth's row 57 who=2's Spy `2/203` (TI 58) orders a Bribe on
+    /// `1/192` (TI 135) in the armies phase of tick 10496, and the barge
+    /// `1/180` boards `1/192`'s squad in the unit walk ahead of the Spy's
+    /// visit. `do_cast` pays, re-reads the target off the map to the barge
+    /// (`get_inside`), `is_valid_target` refuses it, and the kill hands the
+    /// 1000 back (run2058's packet). run2056's state 10497: `2/203` holds
+    /// its one move order with `mana_burn` 0 and `spell_time` 0. As found
+    /// ours held the Bribe at the head, paid: two orders, 1000 and 1.
+    #[test]
+    fn row_57_s_spy_s_bribe_on_a_boarded_figure_is_handed_back_on_run2056() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 57)
+            .expect("row 57");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 57's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 57's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 10497 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let spy = built.sim.unit_by_o(2, 203).expect("2/203 on 10497");
+        let fig = built.sim.unit_by_o(1, 192).expect("1/192 on 10497");
+        let boat = built.sim.unit_by_o(1, 180).expect("1/180 on 10497");
+        let (u, f) = (&built.sim.units[spy], &built.sim.units[fig]);
+        assert_eq!((u.type_index, f.type_index), (58, 135));
+        assert_eq!(f.inside_unit, Some(boat), "the barge took the figure");
+        let casts = u
+            .orders
+            .iter()
+            .filter(|o| matches!(o.body, sim::orders::Body::Cast(_)))
+            .count();
+        assert_eq!(
+            (u.orders.len(), casts, u.mana_burn, u.spell_time),
+            (1, 0, 0, 0),
+            "run2056's 10497: the move alone, the Bribe handed back"
+        );
+    }
+
     /// **Row 34's Mahout bears its turret from its howdah** (item 5057,
     /// `docs/RECGAME.md` §26.1): on the fourteenth's row 34 who=2's
     /// Mahout `2/45` (TI 262, slot 247, piece 212) re-aims its turret on
@@ -3812,6 +3862,99 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 94's guided round chases a plane into its base** (item 5059,
+    /// `docs/RECGAME.md` §26.4): who=2's `2/119` round in pool slot 1 is
+    /// guided at who=1's Strategic Bomber `1/94` (TI 305, air), which leaves
+    /// the map on 4498 at (15644, 9421). `Ammo::inc_time@0067d380`'s spline
+    /// arm asks the target's `flags & 1` alone (`67d41e`), so on 4500, at
+    /// `cur` 4, the round re-plans to the plane's point: `land` (15644,
+    /// 9421), `ez` 177, `cur_time` 0, `total_time` 3, three points
+    /// (run2043), where ours held its arc to (15643, 9460, 192), 4 of 7.
+    /// Every ammo range on 4500 is theirs'. On 4501 `do_damage` keeps the
+    /// pair (`flags & 1`), `hit_target` refuses the plane off the map and
+    /// `check_hit` searches the air for it: the round strikes nothing, and
+    /// the units line is theirs', where ours' ground search struck the
+    /// Citizen `1/1`.
+    #[test]
+    fn row_94_s_round_chases_the_bomber_into_its_base_on_run2043() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let k = FOURTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 94)
+            .expect("row 94");
+        let (Some(rcx), _) = paths(&FOURTEENTH, k) else {
+            eprintln!("skipping: row 94's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2043/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2043's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 94's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        let mut check = |built: &crate::diff::setup::Built, state: i64, lines: &[(usize, &str)]| {
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let ours_all = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for &(line, name) in lines {
+                let ours = ours_all[line].as_ref().expect("the line");
+                let theirs: Vec<_> = all.iter().filter(|r| r.line as usize == line).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(a.bytes, b.bytes, "{name} range {k} on {state}");
+                }
+                assert_eq!(
+                    ours.adler(),
+                    crate::trace::ranges::adler(&all, line as u8),
+                    "theirs' {name} sum on {state}"
+                );
+            }
+        };
+        while built.sim.frame < 4500 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let bomber = built.sim.unit_by_o(1, 94).expect("1/94 on 4500");
+        let plane = &built.sim.units[bomber];
+        assert_eq!(plane.type_index, 305, "1/94 a Strategic Bomber");
+        assert!(plane.alive() && !plane.on_map, "1/94 live, in its base");
+        let round = built
+            .sim
+            .combat
+            .projectiles
+            .iter()
+            .find(|p| p.slot == 1)
+            .expect("slot 1's round on 4500");
+        assert_eq!(round.target, Some(sim::combat::Obj::Unit(bomber)));
+        assert_eq!(
+            (
+                round.landing,
+                round.ez,
+                round.cur_time,
+                round.total_time,
+                round.spline.map(|s| s.len())
+            ),
+            (sim::Pos::new(15644, 9421), 177, 0, 3, Some(3)),
+            "the round re-plans to the plane's point"
+        );
+        check(&built, 4500, &[(3, "ammo")]);
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        check(&built, 4501, &[(0, "units"), (3, "ammo"), (6, "guys")]);
+    }
+
     /// **Row 117's barge lands its Bowmen on its queued attack** (item
     /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
     /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →
@@ -4005,6 +4148,76 @@ pub(crate) mod tests {
             built.sim.checksum_units().adler(),
             3_459_391_404,
             "theirs' units sum on 4530"
+        );
+    }
+
+    /// **Row 97's Tikal closed restarts the border pass** (item 5066,
+    /// `docs/ATTRITION.md`, "What restarts the border pass"): who=2's Tikal
+    /// `2/2030` (TI 0x214) dies on 5028, and `Build::close@00628980`'s
+    /// wonder arm (`0x628f80`) calls `Region::fix_borders`. On 5029 theirs'
+    /// pass zeroes `bordering` on cities 2, 4 and 8 (6 → 0), and who=1's
+    /// and who=2's `reg_terr[1]` and `reg_known_rares[1]`. As found, ours
+    /// fixed nothing on the close and kept 6 (run2055, `print_ranges`).
+    #[test]
+    fn row_97_s_tikal_closed_restarts_the_border_pass_on_run2055() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 97)
+            .expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 97's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 5027 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let tikal = built
+            .sim
+            .buildings
+            .iter()
+            .position(|b| b.owner == 2 && b.index == 2030)
+            .expect("2/2030");
+        assert!(built.sim.buildings[tikal].alive, "Tikal stands on 5027");
+        assert!(built.sim.territory.border_pass.is_none(), "no pass on 5027");
+        let bordering = |sim: &sim::Sim| {
+            [2usize, 4, 8].map(|c| {
+                let w = sim.cities.cities[c].owner as usize;
+                sim.ai.ai[w].city_ai[c].bordering
+            })
+        };
+        assert_eq!(bordering(&built.sim), [6, 6, 6], "bordering on 5027");
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        assert!(!built.sim.buildings[tikal].alive, "Tikal falls on 5028");
+        assert!(
+            built.sim.territory.border_pass.is_some(),
+            "the close restarts the pass"
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        assert_eq!(
+            bordering(&built.sim),
+            [0, 0, 0],
+            "theirs' bordering on 5029"
+        );
+        assert_eq!(
+            built.sim.checksum_cities().adler(),
+            3_863_172_518,
+            "theirs' cities sum on 5029"
+        );
+        assert_eq!(
+            built.sim.checksum_leaders().adler(),
+            2_418_015_176,
+            "theirs' leaders sum on 5029"
         );
     }
 
@@ -31445,23 +31658,17 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // parting 7536 -> 9108 (units), goods whole (7907 -> none). Item 5064 (RECGAME §25.6): a
         // re-cast Ambush is a second `ActiveSpell`, and the first's expiry clears `0x2800`
         // (`Caster::process_spells@00739ad0`), so the patriot `2/92` drops its Ambush on 9108:
-        // units 9108 -> 10497 (and the first parting, with guys), leaders 9608 -> 10501.
+        // units 9108 -> 10497 (and the first parting, with guys), leaders 9608 -> 10501. Item
+        // 5068 (RECGAME §25.7): a cast whose target went inside a container takes the container
+        // (`do_cast`'s `get_inside` re-read), so the Spy `2/203`'s Bribe on `1/192`, boarded by
+        // the barge `1/180` on 10496, is refused and handed back: eleven lines whole for 24,001
+        // states, the row's first parting 10497 -> 13053 (groups, agreeing 10,516 -> 23,750).
         moved: Some(Score {
             states: 24001,
             agreed: [
-                10497, 10519, 24001, 18075, 17678, 10516, 10497, 10508, 10667, 24001, 24001, 10499,
+                24001, 24001, 24001, 24001, 24001, 23750, 24001, 24001, 24001, 24001, 24001, 24001,
             ],
-            first: &[
-                ("units", (10497, Some(3399030857), 1526469457)),
-                ("builds", (10515, Some(2809095526), 3704579430)),
-                ("ammo", (10505, Some(3250340014), 997078948)),
-                ("deaths", (10579, Some(3355829225), 1868551079)),
-                ("groups", (10511, Some(2764406541), 1476362218)),
-                ("guys", (10497, Some(1283036016), 3275068405)),
-                ("leaders", (10501, Some(4077679354), 1541305083)),
-                ("cities", (10574, Some(1805553249), 115314302)),
-                ("world", (10499, Some(308579376), 3256650464)),
-            ],
+            first: &[("groups", (13053, Some(3962160292), 2074723574))],
             over: None,
         }),
     }),
@@ -31520,11 +31727,15 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // crater on 4519 (`TerrainOut::terraform_for_nuke@00869ca0`: fifteen
         // tiles in `nuke_hits`, their corners 30.0 lower): world first 4519 →
         // 5034, units 4530 → 5034, the row's first parting 4519 → 5029
-        // (cities and leaders, unmoved), ours' end none → 18243.
+        // (cities and leaders, unmoved), ours' end none → 18243. Item 5066
+        // (run2055): who=2's Tikal `2/2030` closed on 5028 restarts the
+        // border pass (`Build::close@00628980`'s wonder arm): cities first
+        // 5029 → 5048, leaders 5029 → 5035, world 5034 → 5036, the row's
+        // first parting 5029 → 5034 (units), ours' end 18243 unmoved.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                5034, 5035, 24001, 5647, 5359, 5048, 5035, 5029, 5078, 17722, 6813, 5034,
+                5034, 5035, 24001, 5647, 5359, 5048, 5035, 5041, 5084, 17722, 6813, 5036,
             ],
             first: &[
                 ("units", (5034, Some(4217713050), 2616085371)),
@@ -31533,11 +31744,11 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
                 ("deaths", (5048, Some(1830135019), 3798119117)),
                 ("groups", (5048, Some(1313065309), 490456960)),
                 ("guys", (5035, Some(2858894173), 931022094)),
-                ("leaders", (5029, Some(3398237296), 2418015176)),
-                ("cities", (5029, Some(22173112), 3863172518)),
+                ("leaders", (5035, Some(873920703), 2680354999)),
+                ("cities", (5048, Some(4146288064), 1890735616)),
                 ("items", (6264, Some(850402752), 833101244)),
                 ("goods", (6373, Some(985240922), 967939414)),
-                ("world", (5034, Some(3839218655), 1602016222)),
+                ("world", (5036, Some(2850934911), 1836765125)),
             ],
             over: Some(18243),
         }),
@@ -33068,7 +33279,31 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
             ],
             over: Some(15314),
         },
-        moved: None,
+        // Item 5059 (`docs/RECGAME.md` §26.4): a guided round's target is live
+        // on its slot's `flags & 1` alone, so `2/119`'s round chases the
+        // Strategic Bomber `1/94` into its base on 4500 and strikes nothing on
+        // 4501: every line 4503 -> 12003 and on (ammo 4500 -> 12008), and ours
+        // no longer ends the game on 15314.
+        moved: Some(Score {
+            states: 17053,
+            agreed: [
+                12003, 12028, 17053, 12123, 12030, 12004, 12004, 12023, 12033, 16553, 15233, 12007,
+            ],
+            first: &[
+                ("units", (12003, Some(1221710697), 3790926570)),
+                ("builds", (12028, Some(58686985), 996179466)),
+                ("ammo", (12008, Some(2259387382), 2324268113)),
+                ("deaths", (12030, Some(388080487), 2645468123)),
+                ("groups", (12004, Some(3471037355), 1714148268)),
+                ("guys", (12004, Some(2174570240), 3973665007)),
+                ("leaders", (12022, Some(298320164), 1419378982)),
+                ("cities", (12033, Some(1482778689), 3519965451)),
+                ("items", (16553, Some(3333427123), 3339194295)),
+                ("goods", (14916, Some(2068026765), 1918080393)),
+                ("world", (12007, Some(3506183736), 3180273187)),
+            ],
+            over: None,
+        }),
     }),
     // run2038
     // row 114, as found 2026-12-05: whole, 24,001 of 24,001 on all twelve lines
