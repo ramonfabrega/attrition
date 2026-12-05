@@ -32838,14 +32838,7 @@ mod probe_5064 {
             stream.apply(built.sim.frame as i32, &mut built);
             built.sim.command().tick();
             let f = built.sim.frame;
-            if let Some(u) = built.sim.units.get(902) {
-                let key = (u.ambushing, u.mana_burn, u.index);
-                thread_local!(static LAST: std::cell::Cell<Option<(Option<i64>, i16, i16)>> = const { std::cell::Cell::new(None) });
-                if LAST.with(|l| l.replace(Some(key))) != Some(key) && (u.ambushing.is_some() || u.mana_burn != 0) {
-                    eprintln!("chg f{f} 902 {}/{} TI {} amb {:?} burn {} spell {:?}", u.owner, u.index, u.type_index, u.ambushing, u.mana_burn, built.sim.spell(sim::orders::spell::AMBUSH).map(|d| (d.duration, d.duration_upgrade, d.mana)));
-                }
-            }
-            if f >= 9106 {
+            if f >= 9040 {
                 for s in [902usize, 1558] {
                     let Some(u) = built.sim.units.get(s) else { continue };
                     eprintln!(
