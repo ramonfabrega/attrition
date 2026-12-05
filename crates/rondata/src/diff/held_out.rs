@@ -3582,6 +3582,56 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 57's Spy pays its Bribe on a figure its barge took, and the
+    /// barge hands it back** (item 5068, `docs/RECGAME.md` §25.7): on the
+    /// thirteenth's row 57 who=2's Spy `2/203` (TI 58) orders a Bribe on
+    /// `1/192` (TI 135) in the armies phase of tick 10496, and the barge
+    /// `1/180` boards `1/192`'s squad in the unit walk ahead of the Spy's
+    /// visit. `do_cast` pays, re-reads the target off the map to the barge
+    /// (`get_inside`), `is_valid_target` refuses it, and the kill hands the
+    /// 1000 back (run2058's packet). run2056's state 10497: `2/203` holds
+    /// its one move order with `mana_burn` 0 and `spell_time` 0. As found
+    /// ours held the Bribe at the head, paid: two orders, 1000 and 1.
+    #[test]
+    fn row_57_s_spy_s_bribe_on_a_boarded_figure_is_handed_back_on_run2056() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 57)
+            .expect("row 57");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 57's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 57's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 10497 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let spy = built.sim.unit_by_o(2, 203).expect("2/203 on 10497");
+        let fig = built.sim.unit_by_o(1, 192).expect("1/192 on 10497");
+        let boat = built.sim.unit_by_o(1, 180).expect("1/180 on 10497");
+        let (u, f) = (&built.sim.units[spy], &built.sim.units[fig]);
+        assert_eq!((u.type_index, f.type_index), (58, 135));
+        assert_eq!(f.inside_unit, Some(boat), "the barge took the figure");
+        let casts = u
+            .orders
+            .iter()
+            .filter(|o| matches!(o.body, sim::orders::Body::Cast(_)))
+            .count();
+        assert_eq!(
+            (u.orders.len(), casts, u.mana_burn, u.spell_time),
+            (1, 0, 0, 0),
+            "run2056's 10497: the move alone, the Bribe handed back"
+        );
+    }
+
     /// **Row 34's Mahout bears its turret from its howdah** (item 5057,
     /// `docs/RECGAME.md` §26.1): on the fourteenth's row 34 who=2's
     /// Mahout `2/45` (TI 262, slot 247, piece 212) re-aims its turret on
