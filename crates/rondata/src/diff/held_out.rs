@@ -3812,6 +3812,55 @@ pub(crate) mod tests {
         }
     }
 
+    /// PROBE 5069: row 81's who 2 unit 169 and buildings 2035/2050, reverted whole.
+    #[test]
+    fn probe_5069_row_81() {
+        if std::env::var("RON_PROBE_5069").is_err() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = ELEVENTH.table.iter().position(|r| r.row == 81).expect("row 81");
+        let (Some(rcx), _) = paths(&ELEVENTH, k) else {
+            eprintln!("skipping: row 81's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 81's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let lo: i64 = std::env::var("RON_PROBE_LO").ok().and_then(|v| v.parse().ok()).unwrap_or(22934);
+        let hi: i64 = std::env::var("RON_PROBE_HI").ok().and_then(|v| v.parse().ok()).unwrap_or(22939);
+        while built.sim.frame <= hi {
+            if built.sim.frame >= lo {
+                let f = built.sim.frame;
+                for (bi, b) in built.sim.buildings.iter().enumerate() {
+                    if b.owner == 2 && (b.index == 2035 || b.index == 2050) {
+                        let name = b.orig_ty.and_then(|t| loaded.build_names.get(t)).cloned().unwrap_or_default();
+                        let chain: Vec<(i16, i16)> = built.sim.gather_chain(bi).iter().map(|&u| (built.sim.units[u].index, built.sim.units[u].type_index as i16)).collect();
+                        eprintln!(
+                            "P5069 f{f} B2/{} slot {bi} ty {:?} orig {:?} {name} pos ({}, {}) head {:?} max {:?} chain {:?} alive {}",
+                            b.index, b.ty, b.orig_ty, b.pos.x, b.pos.y, b.gather_head, b.gather_max, chain, b.alive
+                        );
+                    }
+                }
+                for (ui, u) in built.sim.units.iter().enumerate() {
+                    if u.alive() && ((u.owner == 2 && u.index == 169) || (u.owner == 2 && u.index == 84)) {
+                        let name = loaded.unit_names.get(u.type_index as usize).cloned().unwrap_or_default();
+                        eprintln!(
+                            "P5069 f{f} U2/{} slot {ui} TI {} {name} pos ({}, {}) orders {:?} gd {:?}",
+                            u.index, u.type_index, u.pos.x, u.pos.y, u.orders, u.gather_down
+                        );
+                    }
+                }
+                crate::diff::harness::debug_watch(&built, built.sim.frame);
+            }
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+    }
+
     /// **Row 117's barge lands its Bowmen on its queued attack** (item
     /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
     /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →
