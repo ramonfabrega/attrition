@@ -438,6 +438,24 @@ impl Sim {
     /// the unit. Returns whether a cast was ordered (the original's 1).
     pub fn think_spellcaster(&mut self, u: usize) -> bool {
         let who = self.units[u].owner;
+        if std::env::var_os("RON_SPY_PROBE").is_some() && self.unit_line_is(u, SPY) {
+            let f = self.frame;
+            if (10400..=10500).contains(&f) {
+                let cl = self.unit_is_cloaked(u);
+                let ca = self.spell_castable(craft::BRIBE, u);
+                let mana = self.unit_mana(u);
+                let burn = self.units[u].mana_burn;
+                let need = self.spell(craft::BRIBE).map_or(0, |d| d.mana);
+                let r = self.spell_range_at(craft::BRIBE, who, None);
+                let at = self.units[u].pos;
+                let t = self.caster_find_unit(craft::BRIBE, who, at, r.wrapping_mul(5));
+                eprintln!(
+                    "SPYPROBE f{f} {who}/{} cloaked {cl} castable {ca} mana {mana} burn {burn} need {need} range {r} found {:?}",
+                    self.units[u].index,
+                    t.map(|k| (self.units[k].owner, self.units[k].index, self.units[k].type_index))
+                );
+            }
+        }
         let mine = (0..self.units.len())
             .filter(|&i| self.units[i].owner == who)
             .collect();
