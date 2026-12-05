@@ -27,8 +27,8 @@
 
 use crate::diff::held_out::tests::paths;
 use crate::diff::held_out::{
-    Battery, EIGHTH, ELEVENTH, FIFTH, FIRST, FOURTH, NINTH, SECOND, SEVENTH, SIXTH, TENTH, THIRD,
-    THIRTEENTH, TWELFTH,
+    Battery, EIGHTH, ELEVENTH, FIFTH, FIRST, FOURTEENTH, FOURTH, NINTH, SECOND, SEVENTH, SIXTH,
+    TENTH, THIRD, THIRTEENTH, TWELFTH,
 };
 
 /// `launch_point`'s fallback, the one seam counted at run time before this
@@ -260,7 +260,7 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// 11, node 0) 14 and (anim 10, node 1) 4. Item 4995 measured them, the
 /// Brig's (`TypeIndex` 331, sea): 42 rounds → 0, and the fallback fires on
 /// none of the ten batteries' walks.
-const FALLBACK: [(&str, &[(usize, u64)]); 13] = [
+const FALLBACK: [(&str, &[(usize, u64)]); 14] = [
     ("first", &[]),
     ("second", &[]),
     ("third", &[]),
@@ -274,6 +274,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 13] = [
     ("eleventh", &[]),
     ("twelfth", &[]),
     ("thirteenth", &[]),
+    ("fourteenth", &[]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {
@@ -392,5 +393,14 @@ fn the_twelfth_held_out_walks_list_the_seams_they_enter() {
 fn the_thirteenth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&THIRTEENTH, "thirteenth") {
         fallback_as_pinned("thirteenth", &w);
+    }
+}
+
+/// The fourteenth joined at its declaration (item 5047), before any take,
+/// as the thirteenth did.
+#[test]
+fn the_fourteenth_held_out_walks_list_the_seams_they_enter() {
+    if let Some(w) = count_battery(&FOURTEENTH, "fourteenth") {
+        fallback_as_pinned("fourteenth", &w);
     }
 }

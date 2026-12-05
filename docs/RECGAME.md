@@ -5563,3 +5563,52 @@ score as pinned. **The thirteenth reads 6 of 8 whole** (`HELD_OUT_THIRTEENTH_LIN
 attack-ground, garrison) still reach no action here (`SimInsert`'s SEAM). `object_holding` resolves the pair by
 owner and number alone, as `action_attack@00712490` takes no uid; a copy whose slot was reused since its order was
 written is read at the call, not diffed.
+
+## 26. Parity held out, fourteenth: rows 14 to 154, declared as the thirteenth (item 5047)
+
+**The rule** (DECISIONS 166 §4, 169 §4, 172 §2): rows 14, 34, …, 154 of the order `Start:` counts, residue 14,
+which no battery has used (the taken residues are 0, 1, 3, 5, 6, 8, 10, 11, 13, 15, 16, 17 and 18), with the
+thirteenth's seats, team, length and human (§25): each file closes on 24,000 (`FOURTEENTH_FRAMES`), thirty-nine
+rounds to 23,400, the nineteen kinds twice, and each round on `600 r +` 6, 8 and 10 a building placed, a unit queued
+and a technology researched (`building_rule`, `building_orders`), read off each row's built start. Nothing in the
+rule changes; only the rows.
+
+**Why residue 14.** Item 5031's survey (§25) left three untaken residues with four rows that start in age 0 and run
+every age: 4, 14 and 19 (2 is refused; 7 and 9 hold three, 12 two). Such rows played the length in the twelfth and
+thirteenth, and the low difficulties among them most surely. **Residue 19 was printed first and refused**: row 119
+(Southwest Mesa) has no clear Farm site near the capital, so `building_rule` names no human, and row 159's slot 1 is
+already tribe 0, the nation its seat (`k` = 7) adds. Of the other two, residue 14's every-age rows sit at
+`DIFFICULTY` 0, 2, 1 and 3 and residue 4's at 3, 0, 5 and 2, so 14 was taken. Neither reaches a start the building
+human was never given: 14's held rows start in ages 2, 1, 5 and 7, which the twelfth's rows 71, 91 (2), 31 (5) and
+111 (7) and the thirteenth's row 37 (1) already gave. All four held rows sit at `DIFFICULTY` 5, where the twelfth and
+thirteenth closed early most; that is a count over twenty-four games, not a reading of why the original closes one.
+
+**The seats.** The thirteenth's, which are the tenth's: tribes 20, 21, 22, 23, 11, 17, 17 and 0; on rows 14, 54, 94
+and 134 the human and the added computer are team 0, and on rows 34, 74, 114 and 154 the two computers are team 1.
+Every row's lobby holds two seats, and no added nation is already seated on its row (row 34's slot 1 is tribe 23
+and its seat adds 21; row 74's is 20 and its seat adds 23).
+
+| row | first capture | `MAP_STYLE` | `DIFFICULTY` | ages | unit `0` | crew | builds | trains | researches |
+|---|---|---|---|---|---|---|---|---|---|
+| 14 | run1117 | 6 | 0 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+| 34 | run1180 | 18 | 5 | 2..2 | Explorer, TI 71 | 12 | 39 | 39 | 28 |
+| 54 | run1261 | 7 | 5 | 1..1 | Scout, TI 69 | 12 | 39 | 39 | 28 |
+| 74 | run1337 | 7 | 5 | 5..5 | Commando, TI 73 | 12 | 39 | 39 | 28 |
+| 94 | run1398 | 14 | 5 | 7..7 | Elite Special Forces, TI 77 | 12 | 39 | 39 | 32 |
+| 114 | run1525 | 10 | 2 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+| 134 | run887 | 14 | 1 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+| 154 | run986 | 18 | 3 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+
+The crew are Citizens (TI 50); the camp is `0/2001` (building type 4) on every row; slot 1's unit `0` is slot 0's
+type on every row. Every row places and trains on all thirty-nine rounds, and researches on all thirty-nine when it
+runs every age, on 28 held to ages 1, 2 and 5, and on 32 held to age 7.
+
+**The declaration is item 5047's first commit**: `HELD_OUT_FOURTEENTH_ROWS`, `HELD_OUT_FOURTEENTH_SEATS`,
+`HELD_OUT_FOURTEENTH` and `HELD_OUT_FOURTEENTH_HUMANS`, held by
+`the_fourteenth_held_out_eight_are_the_rows_the_rule_names_seated_and_building` (`RON_HELD_OUT_PRINT=14` prints both
+tables); the orders by `the_fourteenth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round`, the
+eleventh's body. The battery `FOURTEENTH` is `run2033 + k`, off `SPENT`, on `BATTERIES`, with its seam walk
+(`held_seams.rs`) and an empty `FALLBACK` row; `tools/repin_held.py` takes residue 14 (`SCORES_FOURTEENTH`).
+`ORDINALS` already names the fourteenth and no fifteenth. No `item5047-*` file existed before it. Its rows are taken
+sums alone, one game at a time, each waited on, and all eight pinned as found before a leaf is built off one
+(DECISIONS 170 §4).
