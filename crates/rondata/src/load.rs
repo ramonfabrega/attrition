@@ -1727,8 +1727,18 @@ pub fn load_tables(
     }
 
     // ---- the building types ----
+    // **The Red Fort keeps its own ident** (item 5065): it is a wonder by
+    // the type range (`0x20e..=0x21e`, `wonder`) and answers `is(REDFORT
+    // 0x216)` too, which `World::compute_reg_territory@006b0bb0`'s fort arm
+    // asks for its `+4` and `blocked_location` for its wonder exemption.
+    // The shortcut took it to `Wonder` ahead of its own arm, so nothing
+    // here ever answered `RedFort`. A reader that means the range reads
+    // `BuildType::wonder`, as the Forbidden City's always had to.
     let ident_of = |i: usize| -> Ident {
-        if WONDERS.contains(&i) && !build_names[i].eq_ignore_ascii_case("Forbidden City") {
+        if WONDERS.contains(&i)
+            && !build_names[i].eq_ignore_ascii_case("Forbidden City")
+            && !build_names[i].eq_ignore_ascii_case("Red Fort")
+        {
             return Ident::Wonder;
         }
         match build_names[i].as_str() {

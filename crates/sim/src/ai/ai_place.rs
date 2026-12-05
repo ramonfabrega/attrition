@@ -1127,7 +1127,14 @@ impl Sim {
                         }
                     }
                     index::BUILD_AT => {
-                        if standing.is_some_and(|b| self.building_ident(b) == Ident::Wonder) {
+                        // `BuildData::is_wonder@00472320` (vslot `+0x2c`):
+                        // the type range `0x20e..=0x21e`, the
+                        // Forbidden City and the Red Fort with it (item 5065).
+                        if standing.is_some_and(|b| {
+                            self.buildings[b]
+                                .ty
+                                .is_some_and(|t| self.tables.build_types[t].wonder)
+                        }) {
                             continue;
                         }
                         d += radius * 2;
