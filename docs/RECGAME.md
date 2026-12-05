@@ -5847,6 +5847,59 @@ no walk was found re-casting a march inside a march. Bribe's mask copy (`spells/
 no list. A bribed hero, if one can be bribed, keeps its bit with no entry to expire it, as the original's copy of
 `unit_masks` would, but that is not read. `0x283`'s shockwave entry is not cast here.
 
+### 25.7 Row 57 from 10497: a Spy's Bribe on a figure its barge took is handed back (item 5068)
+
+**The booking**: units and guys part first on 10497 (§25.6's next word). Item 5067's first act, on run2056's ranges
+(10493 to 10747), found **12 ranges, all on who=2's Spy `2/203`** (slot 1236, TI 58, the Spy, land):
+
+| state 10497, `2/203` | ours (base) | theirs |
+|---|---|---|
+| `orders.count`, head `order.type` | 2, 14 (Bribe `0x275` on `1/192`) | 1, 2 (its move to (24792, 23016)) |
+| `mana_burn`, `spell_time` | 1000, 1 | 0, 0 |
+| `unit_masks` | 8781834 (`0x86000a`) | 8650762 (`0x84000a`) |
+| `visible`, `cavarch_o`/`uid` | 2, 192/568 | 0, 45/670 |
+| guy `cur_anim`, `angle` | 13, −509214720 | 0, −539361280 |
+
+**The units, named.** `1/192` is TI 135, a land soldier, the middle figure of the squad `1/187 → 1/192 → 1/201`. On
+10497 it and its captain are inside `1/180`, a new boat of type 321, on both sides. **The direction: ours acted**
+(5067): the cast order is ours alone, paid.
+
+**The term** (run2058's packet at logger frame 10496; the reading step by step is in `docs/RUNS.md` and the journal).
+Theirs orders the Bribe too (`think_spellcaster` returns 1 on `2/203`), and pays it in the walk (`mana_burn` 1000).
+Its re-read then finds `1/192` off the map, and `get_inside` hands it the barge `0xb4`. `is_valid_target(2, 180, 1)`
+answers 0. `kill_current_order`'s `unpay_cast_costs` writes the burn back to 0. 5067's "theirs pays first, so 0 means
+never reached" missed the refund.
+
+**The rule.** `Unit::do_cast@005ebfe0`'s targeted half, after the payment and the captain arm (`5ec151`..`5ec182`,
+item 4765), asks the target's vslot `+0xbc`. A building's slot is `0041e0e0`, a constant 1, so only a unit is ever
+re-read. A unit off the map is replaced by `get_inside`'s answer. That answer is the climb up `inside_up` while the
+container is a unit (vslot `+0x18`), ending on the first container that is not a unit or whose `inside_up` is
+negative. The container is written into the order with its `uid`. A negative answer kills (`5ec1a0`..`5ec21b`).
+`is_valid_target` is then asked of the container, so a craft that takes it is cast on the container.
+
+**The build.** `Sim::get_inside` (`crates/sim/src/spells/cast.rs`): a building garrison answers its building. A
+rider climbs `inside_unit` to the top, or to the first building. `do_cast_targeted` takes the arm between the
+captain hand-over and `spell_valid_target`. The SEAM "the captain and inside re-reads of the target" is closed.
+Ours' `kill_current_order` already refunds a paid cast (item 1302). Killers:
+`a_target_inside_a_boat_hands_the_cast_to_the_boat` (sim: a Sniper on a rider two boats deep is cast on the outer
+one; that boat refused, the order dies and the 1000 comes back) and
+`row_57_s_spy_s_bribe_on_a_boarded_figure_is_handed_back_on_run2056` (rondata: row 57's file to 10497, `2/203` holds
+its one move with burn 0 and clock 0, `1/192` inside `1/180`). `tools/mutate.py` with the arm switched off (`&& false`): held (`zsh exited 101`) on each killer, run apart.
+
+**The value diff**: on 10497 `2/203`'s `orders.count` is theirs' 1 with the move at the head, `mana_burn` 0,
+`spell_time` 0, `unit_masks` 8650762, `visible` 0 and guy `cur_anim` 0. On the build, `print_ranges … run2056/map-18
+10494 10747` reads **0 ranges** on every line. **Row 57 moves** (`SCORES_THIRTEENTH[2].moved`, `repin_held.py --row
+57 --write`): **eleven lines whole for all 24,001 states**. The row's first parting moves 10497 → **13053** (groups,
+agreeing 10,516 → 23,750; the old `groups` first, 10511, was downstream of the Spy). Units, builds, ammo, deaths, guys,
+leaders, cities and world are whole. The other seven rows score as pinned. The thirteenth stays 6 of 8 whole, and row
+57 is one line from whole.
+
+**The next word: groups 13053**, row 57. run2013 holds sums alone there, and no ranges on disk reach it.
+
+**What is not established.** No capture shows a cast the container *takes* (a craft valid on a boat, or a unit
+garrisoned in a building, retargeted to the building). That half is built from the reading, and only the sim test
+reaches it. The climb through a building with a unit inside it, and a boat inside a building, are read and not run.
+
 ## 26. Parity held out, fourteenth: rows 14 to 154, declared as the thirteenth (item 5047)
 
 **The rule** (DECISIONS 166 §4, 169 §4, 172 §2): rows 14, 34, …, 154 of the order `Start:` counts, residue 14,
