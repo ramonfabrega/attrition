@@ -11401,6 +11401,41 @@ fn a_militia_s_gather_puts_the_civilian_in_front_of_the_gather() {
     assert_eq!(sim.units[m].ty, Some(citizen), "a Citizen five frames on");
 }
 
+/// **A gather's member the spiral never places walks near the building**
+/// (item 5071, `docs/RECGAME.md` §26.5; `Group::action_gather@00700b90`'s
+/// tail): a Citizen gathered onto a Barracks with no gather building on
+/// any of the spiral's 0x78 steps joins the scratch group at the 0x79th,
+/// and the scratch group is sent `action_move_near(b's point, 0xc0,
+/// QUEUE_NEW, MOVE_TO)`: one `MOVE_TO`, whose goal carries tolerance 0xc0
+/// (run2061: row 94's Citizen `0/1` on 12003, its goal's 192).
+///
+/// Made to fail with the scratch group's walk dropped, and with its
+/// tolerance at `action_move_to`'s 0.
+#[test]
+fn a_gather_s_unplaced_citizen_walks_near_the_building_with_tolerance_0xc0() {
+    use crate::orders::{QueuePos, index};
+    let (mut sim, t, citizen, _) = alarm_sim();
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let b = sim.place_building(0, t.barracks, tile_pos(44, 32)).unwrap();
+    finish(&mut sim, b);
+    assert!(!sim.is_gather_type(b));
+    let c = sim.init_unit(0, citizen, tile_pos(44, 44));
+    assert!(matches!(sim.units[c].type_index, 0x32 | 0x33), "a gatherer");
+    let mut g = crate::groups::group::Group::stack(0);
+    sim.group_add(&mut g, c);
+    assert!(sim.push_group(&mut g, true));
+    sim.group_gather(&g, b, QueuePos::New);
+    let kinds: Vec<u8> = sim.units[c].orders.iter().map(|o| o.index()).collect();
+    assert_eq!(kinds, vec![index::MOVE_TO], "the scratch group's walk");
+    let goal = sim.units[c]
+        .path
+        .iter()
+        .find(|n| n.flags & crate::orders::path_flag::FINAL != 0)
+        .copied()
+        .expect("a goal near the building");
+    assert_eq!(goal.tolerance, 0xc0, "action_gather's tolerance on the goal");
+}
+
 /// **The alarm rings, then sounds the all-clear** (item 1167,
 /// `docs/GOLDEN.md` §49; `Group::action_alarm@0070ec30`, run430's blocks
 /// 882 and 902: `city_flags` 18449 → 18513 → 18449). The bell sends every
