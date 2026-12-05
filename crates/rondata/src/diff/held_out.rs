@@ -3610,6 +3610,63 @@ pub(crate) mod tests {
         assert_eq!(ammo, 805_642_965, "theirs' ammo sum on 3919");
     }
 
+    /// **Row 97's builder on a fallen Wonder site is counted** (item 5055,
+    /// `docs/AI.md` §2.20): on run2042's 4183 who=1 places the site `1/2026`
+    /// (uid 220) at (26496, 17280), and `produce_building@006e1400` picks
+    /// its builder among the Citizens. `1/3` (TI 0, at (28536, 19315))
+    /// holds `[EXPLORE_TO, BUILD_AT 1/2040]`, and `1/2040` is a Wonder site
+    /// that no longer stands. The original asks the order's
+    /// `TargetOrder::target_exists@0072ff10` before the Wonder test, so
+    /// `1/3` scores 18 + 40 and takes the job: it holds four orders, the
+    /// last a `BUILD_AT` on `1/2026`, and `1/63` keeps its one. As found
+    /// ours read the dead site's type, skipped `1/3`, and sent `1/63`
+    /// (39 + 40): 2 and 3 orders.
+    #[test]
+    fn row_97_s_builder_on_a_fallen_wonder_site_is_counted_on_run2042() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 97)
+            .expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 97's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 4182 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let b3 = built.sim.unit_by_o(1, 3).expect("1/3 on 4182");
+        let fallen = built.sim.building_by_o(1, 2040);
+        assert!(
+            built.sim.units[b3].orders.iter().any(|o| matches!(o.body,
+                sim::orders::Body::Build(b) if !built.sim.buildings[b].alive)),
+            "1/3 builds a site that no longer stands: {fallen:?}"
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        let site = built
+            .sim
+            .building_by_o(1, 2026)
+            .expect("1/2026 placed on 4183");
+        let b3 = built.sim.unit_by_o(1, 3).expect("1/3 on 4183");
+        let b63 = built.sim.unit_by_o(1, 63).expect("1/63 on 4183");
+        let orders = &built.sim.units[b3].orders;
+        assert_eq!(orders.len(), 4, "1/3 holds four orders on 4183");
+        assert!(
+            matches!(orders.back().map(|o| o.body), Some(sim::orders::Body::Build(b)) if b == site),
+            "1/3's last order builds 1/2026"
+        );
+        assert_eq!(built.sim.units[b63].orders.len(), 1, "1/63 keeps its one");
+    }
+
     /// A human's `Debug` as the Rust its table is written in (item 4998):
     /// `sim::Pos`, and the slices as `&[…]`.
     fn as_rust(debug: &str) -> String {
@@ -31030,26 +31087,32 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // `2/113` (TI 289) strafing the city `1/2022` at its ceiling flies
         // low and who=1's Anti-Aircraft Batteries `1/79`, `1/93` (TI 282)
         // hit it on 3919: ammo first 3919 → 4236, the row's first parting
-        // 3919 → 4183 (units), ours' end 13947 → 22668.
+        // 3919 → 4183 (units), ours' end 13947 → 22668. Item 5055
+        // (run2042): `produce_building@006e1400`'s builder loop asks the
+        // action's `TargetOrder::target_exists@0072ff10` before the Wonder
+        // test, so who=1's Citizen `1/3`, building the fallen Wonder site
+        // `1/2040`, takes the site `1/2026` on 4183 where ours sent `1/63`:
+        // units first 4183 → 4530, the row's first parting 4183 → 4519
+        // (world), ours' end 22668 → none.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                4183, 4212, 24001, 5028, 4377, 4188, 4187, 4328, 4375, 10147, 5031, 4187,
+                5019, 5035, 24001, 5275, 6334, 5048, 5019, 5029, 5078, 19118, 7303, 4519,
             ],
             first: &[
-                ("units", (4183, Some(2939058922), 1939109953)),
-                ("builds", (4212, Some(2334400780), 15999244)),
-                ("ammo", (4236, Some(1502875409), 4160229047)),
-                ("deaths", (4280, Some(1880022419), 2041699732)),
-                ("groups", (4188, Some(3266083572), 132348834)),
-                ("guys", (4187, Some(2627984096), 387965114)),
-                ("leaders", (4187, Some(2349409026), 1694507770)),
-                ("cities", (4375, Some(1340490978), 1626227950)),
-                ("items", (6031, Some(838868416), 833101244)),
-                ("goods", (5031, Some(1022727508), 944870738)),
-                ("world", (4187, Some(636314769), 3773785419)),
+                ("units", (4530, Some(3973390239), 3459391404)),
+                ("builds", (5035, Some(200281593), 1831669618)),
+                ("ammo", (5032, Some(285359919), 3959176893)),
+                ("deaths", (4541, Some(3466174122), 3170344576)),
+                ("groups", (5048, Some(1313065309), 490456960)),
+                ("guys", (4530, Some(1118886880), 2635389918)),
+                ("leaders", (5029, Some(3398237296), 2418015176)),
+                ("cities", (5029, Some(22173112), 3863172518)),
+                ("items", (7078, Some(833101244), 838868414)),
+                ("goods", (6382, Some(967939414), 985240922)),
+                ("world", (4519, Some(3663162695), 3457121747)),
             ],
-            over: Some(22668),
+            over: None,
         }),
     }),
     // run2016
