@@ -45664,3 +45664,28 @@ background. One game at a time on pool lane 1, exit 0, `success`, no page fault,
 **What they hold**: the leaves pasted into items 5055 and 5057 to 5060. run2041's ranges are read by
 `held_out::tests::row_34_s_mahout_aims_from_its_howdah_on_run2041` (item 5057, `docs/RECGAME.md` §26.1: every units and
 guys range on 3444); the other four, by no test yet.
+
+## run2052 — parity held out, thirteenth battery, row 57's file to 9,358 with every line's ranges from 9104 (2026-12-05, item 5064, `att-5064`)
+
+`docs/RECGAME.md` §25.6. **What the disk could not answer**: run2013 holds sums alone on 9108, and run2029's ranges
+end at 7612. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh
+tools/explore/golden_capture.sh ~/ron-golden/run2052 --recording ~/ron-golden/recordings/item5031-row057-24000.rcx
+--end-frame 9358 --allow-early-end --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS
+--tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=9104 --timeout 3600 --stall-seconds 120`
+(every line, 250 states past the word), after `zsh tools/gamelog/away.sh` (19,090 s idle, exit 0), waited on with
+`waitrun.sh` in the background.
+- **The disk**: 209 GB free before.
+- **The run**: pool lane 1, launched 11:19:00 −05:00, exited 11:34:03 (903 s), exit 0, `success`, no page fault, no
+  relaunch, seed 12345, map 18, 9,359 frames, not ended early. The recording's SHA-256 is `623ae85c…`. No wait on
+  another lane.
+- **The record**: `~/ron-golden/run2052/map-18/rontrace.ranges`, 410,021,212 bytes, SHA-256
+  `fa19306558f353abf73556af80bba70c15d205bdbdbbf451da123abac2b94087`; `rontrace.log`, 752,864,512 bytes.
+- **Printed** (`print_ranges … run2052/map-18 9105 9108`): 9105 to 9107 whole; on 9108, 2 ranges, both on the units
+  line: who=2's unit slot 902 (`2/92`, type 354) `unit_masks` ours 8661002, the original's 8650762, and `mana_burn`
+  2000 against 1999; who=2's unit slot 1558 (`2/157`, type 321) `unit_masks` 8652810 against 8650762. The original's
+  `mana_burn` runs 1999, 1998, … one a state from there; ours holds 2000.
+- Filed with `filerun.py run2052 heldout13-row057-ranges-9358` (linked).
+
+**What it holds**: `docs/RECGAME.md` §25.6's value diff on 9108, read by
+`held_out::tests::row_57_s_patriot_drops_its_ambush_on_the_first_cast_s_end_on_run2052`. On the build,
+`print_ranges … 9105 9358` reads 0 ranges on every line.

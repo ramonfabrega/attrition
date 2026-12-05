@@ -31195,20 +31195,23 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // (agreeing 7,469 -> 7,546). Item 5056 (RECGAME §25.5): piece 2122's `CHAR_ATTACKWALK`
         // row off the same packet, so the caravan's six rounds on the march leave its turret, record
         // 3 on 7536 at theirs' (31498, 38159) and `sz` 290: ammo 7536 -> 10505, the row's first
-        // parting 7536 -> 9108 (units), goods whole (7907 -> none).
+        // parting 7536 -> 9108 (units), goods whole (7907 -> none). Item 5064 (RECGAME §25.6): a
+        // re-cast Ambush is a second `ActiveSpell`, and the first's expiry clears `0x2800`
+        // (`Caster::process_spells@00739ad0`), so the patriot `2/92` drops its Ambush on 9108:
+        // units 9108 -> 10497 (and the first parting, with guys), leaders 9608 -> 10501.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                9108, 10519, 24001, 18075, 17678, 10516, 10497, 10364, 10667, 24001, 24001, 10499,
+                10497, 10519, 24001, 18075, 17678, 10516, 10497, 10508, 10667, 24001, 24001, 10499,
             ],
             first: &[
-                ("units", (9108, Some(1538158453), 3186782020)),
+                ("units", (10497, Some(3399030857), 1526469457)),
                 ("builds", (10515, Some(2809095526), 3704579430)),
                 ("ammo", (10505, Some(3250340014), 997078948)),
                 ("deaths", (10579, Some(3355829225), 1868551079)),
                 ("groups", (10511, Some(2764406541), 1476362218)),
                 ("guys", (10497, Some(1283036016), 3275068405)),
-                ("leaders", (9608, Some(3521288804), 582916644)),
+                ("leaders", (10501, Some(4077679354), 1541305083)),
                 ("cities", (10574, Some(1805553249), 115314302)),
                 ("world", (10499, Some(308579376), 3256650464)),
             ],
