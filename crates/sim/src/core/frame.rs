@@ -384,9 +384,6 @@ impl Sim {
                     if !self.units[i].alive() && self.units[i].hold_frames != 0 {
                         self.units[i].hold_frames -= 1;
                     }
-                    if std::env::var_os("RON_SPY_PROBE").is_some() && frame == 10496 && (o == 187 || o == 203) {
-                        eprintln!("SPYPROBE walk f{frame} slot {slot} {who}/{o}");
-                    }
                     self.process_unit(i, frame, &mut events);
                 } else if let Some(&i) = dead[w].get(&o)
                     && self.units[i].hold_frames != 0

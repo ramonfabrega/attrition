@@ -1281,17 +1281,6 @@ impl Sim {
     /// SEAM: the `+0x68 & ~0x4000000` beside that clear (the move-facing
     /// bit `add_move_facing_order` sets) is state this crate does not keep.
     pub(crate) fn board(&mut self, u: usize, boat: usize) {
-        if std::env::var_os("RON_SPY_PROBE").is_some() && (10490..=10500).contains(&self.frame) {
-            eprintln!(
-                "SPYPROBE board f{} {}/{} into {}/{} ty {}",
-                self.frame,
-                self.units[u].owner,
-                self.units[u].index,
-                self.units[boat].owner,
-                self.units[boat].index,
-                self.units[boat].type_index
-            );
-        }
         // Each figure goes in by its own `insert_inside`, so each is
         // stamped at the chain's bottom ([`Unit::boarded`], item 4511).
         let mut head = u;

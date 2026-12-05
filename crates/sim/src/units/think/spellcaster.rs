@@ -438,63 +438,15 @@ impl Sim {
     /// the unit. Returns whether a cast was ordered (the original's 1).
     pub fn think_spellcaster(&mut self, u: usize) -> bool {
         let who = self.units[u].owner;
-        if std::env::var_os("RON_SPY_PROBE").is_some() && self.unit_line_is(u, SPY) {
-            let f = self.frame;
-            if (0..=10500).contains(&f) {
-                let cl = self.unit_is_cloaked(u);
-                let ca = self.spell_castable(craft::BRIBE, u);
-                let mana = self.unit_mana(u);
-                let burn = self.units[u].mana_burn;
-                let need = self.spell(craft::BRIBE).map_or(0, |d| d.mana);
-                let r = self.spell_range_at(craft::BRIBE, who, None);
-                let at = self.units[u].pos;
-                let t = self.caster_find_unit(craft::BRIBE, who, at, r.wrapping_mul(5));
-                eprintln!(
-                    "SPYPROBE f{f} {who}/{} cloaked {cl} castable {ca} mana {mana} burn {burn} need {need} range {r} found {:?}",
-                    self.units[u].index,
-                    t.map(|k| (self.units[k].owner, self.units[k].index, self.units[k].type_index))
-                );
-                if f == 10496 && let Some(k) = t {
-                    let tp = self.units[k].pos;
-                    for h in 0..self.units.len() {
-                        let x = &self.units[h];
-                        if x.owner == self.units[k].owner && x.alive() && self.is_hero_unit(h) {
-                            eprintln!(
-                                "SPYPROBE hero {}/{} TI {:#x} on_map {} dist {} radius {}",
-                                x.owner, x.index, x.type_index, x.on_map,
-                                crate::world::vector_dist((x.pos.x - tp.x).abs(), (x.pos.y - tp.y).abs()),
-                                self.hero_radius(h) * 0xc0
-                            );
-                        }
-                    }
-                }
-                if let Some(k) = t {
-                    let tu = &self.units[k];
-                    eprintln!(
-                        "SPYPROBE   target on_map {} inside {:?} inside_unit {:?} links {:?}",
-                        tu.on_map,
-                        tu.inside.map(|b| (self.buildings[b].owner, self.buildings[b].index)),
-                        tu.inside_unit.map(|h| (self.units[h].owner, self.units[h].index, self.units[h].type_index)),
-                        self.garrison_links(k).map(|(a, b)| (a.0, a.1, b.map(|x| (x.0, x.1)))),
-                    );
-                }
-            }
-        }
         let mine = (0..self.units.len())
             .filter(|&i| self.units[i].owner == who)
             .collect();
-        let probe = std::env::var_os("RON_SPY_PROBE").is_some() && self.unit_line_is(u, SPY);
-        let r = think_spellcaster_steps(&mut SimCaster {
+        think_spellcaster_steps(&mut SimCaster {
             s: self,
             u,
             mine,
             found: None,
-        });
-        if probe {
-            let head = self.units[u].orders.front().map(|o| format!("{o:?}"));
-            eprintln!("SPYPROBE f{} {who}/{} returned {r} orders {} head {:?}", self.frame, self.units[u].index, self.units[u].orders.len(), head.map(|h| h.chars().take(160).collect::<String>()));
-        }
-        r
+        })
     }
 
     /// `Search::valid_search@0067daa0(leader, mode, who)`: whether a
