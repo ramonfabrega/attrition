@@ -1059,25 +1059,6 @@ impl Sim {
             order.sort_by_key(|&u| self.units[u].index);
             for u in order {
                 let unit = &self.units[u];
-                if std::env::var_os("RON_PROBE_5055").is_some() && unit.owner == 1 && unit.alive() {
-                    let ai = self.action_of(u);
-                    let k = ai.map(|i| unit.orders[i].index());
-                    let tb = ai.and_then(|i| match unit.orders[i].body {
-                        Body::Build(b) => Some(b),
-                        _ => None,
-                    });
-                    let tinfo = tb.map(|b| {
-                        let x = &self.buildings[b];
-                        (b, x.owner, x.index, x.alive, x.ty, self.building_ident(b))
-                    });
-                    let t = unit.pos.tile();
-                    eprintln!(
-                        "P5055 f{} rec{} o{} ty{:?} on_map{} kind{:?} reg{:?}/{:?} d{} pos{:?} orders{} build{:?}",
-                        frame, rec, unit.index, unit.ty, unit.on_map, k,
-                        self.world.region_of(unit.pos.cell()), areg,
-                        vector_dist(corner.x - t.x, corner.y - t.y), unit.pos, unit.orders.len(), tinfo
-                    );
-                }
                 if !unit.alive() || !unit.on_map {
                     continue;
                 }
@@ -1148,9 +1129,6 @@ impl Sim {
                     best_d = d;
                     builder = Some((u, kind));
                 }
-            }
-            if std::env::var_os("RON_PROBE_5055").is_some() && who == 1 {
-                eprintln!("P5055 f{frame} rec{rec} corner{corner:?} radius{radius} pick{:?}", builder.map(|(u, k)| (self.units[u].index, k, best_d)));
             }
             if builder.is_none() {
                 return false;
