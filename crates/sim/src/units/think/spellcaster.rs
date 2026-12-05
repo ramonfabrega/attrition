@@ -454,6 +454,9 @@ impl Sim {
                     self.units[u].index,
                     t.map(|k| (self.units[k].owner, self.units[k].index, self.units[k].type_index))
                 );
+                if f == 10496 {
+                    eprintln!("SPYPROBE bt {}", std::backtrace::Backtrace::force_capture());
+                }
                 if let Some(k) = t {
                     let tu = &self.units[k];
                     eprintln!(
