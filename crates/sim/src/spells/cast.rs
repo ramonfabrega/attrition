@@ -1441,6 +1441,12 @@ impl Sim {
         };
         let level = self.general_upgrade_level(self.units[g].owner);
         let end = self.frame + i64::from(march_extent(d.duration, d.duration_upgrade, level));
+        self.units[g]
+            .active_spells
+            .push(crate::units::unit::ActiveSpell {
+                spell: crate::orders::spell::FORCED_MARCH,
+                end,
+            });
         self.units[g].marching = Some(end);
         let who = self.units[g].owner as usize;
         self.leaders.forced_march[who] = true;
@@ -1551,22 +1557,41 @@ impl Sim {
     }
 
     /// `Caster::process_spells(o, who, 0)@00739ad0` on a hero, from the
-    /// head of `Unit::process`: a spell whose end frame has passed is
-    /// removed, and a Forced March's takes `unit_masks & 0x8000` with it;
-    /// then `Leader::verify_spell_flags@006ce190` drops the leader's
-    /// `0x8000` when none of its heroes still marches.
+    /// head of `Unit::process`: the hero's `ActiveSpell`s are walked from
+    /// the last, and each whose end frame has passed is removed, an
+    /// Ambush's taking `unit_masks & 0x2800` with it and a Forced March's
+    /// `0x8000`; then `Leader::verify_spell_flags@006ce190` drops the
+    /// leader's `0x4000` when none of its heroes still ambushes and its
+    /// `0x8000` when none still marches.
+    ///
+    /// **An expiry clears its kind's bits whatever else the list holds**
+    /// (item 5064, `docs/RECGAME.md` §25.6): the arm is `&= 0xffffd7ff`,
+    /// unconditional, so a hero that cast Ambush twice drops the bits on
+    /// the first cast's end and recovers mana from there, while the second
+    /// entry stands to its own end. Row 57's `2/92` cast on 8207 and 8851,
+    /// and theirs ends the Ambush on 9108, not 9751.
     pub(crate) fn process_spells(&mut self, u: usize, frame: i64) {
-        // An Ambush's `0x27b` arm: `unit_masks &= 0xffffd7ff`.
         let mut expired = false;
-        if self.units[u].ambushing.is_some_and(|end| end < frame) {
-            self.units[u].ambushing = None;
-            self.units[u].cloak = false;
-            expired = true;
-        }
-        // A Forced March's `0x27c` arm: `unit_masks &= 0xffff7fff`.
-        if self.units[u].marching.is_some_and(|end| end < frame) {
-            self.units[u].marching = None;
-            expired = true;
+        for k in (0..self.units[u].active_spells.len()).rev() {
+            let s = self.units[u].active_spells[k];
+            if s.end >= frame {
+                continue;
+            }
+            match s.spell {
+                // An Ambush's `0x27b` arm: `unit_masks &= 0xffffd7ff`.
+                crate::orders::spell::AMBUSH => {
+                    self.units[u].ambushing = None;
+                    self.units[u].cloak = false;
+                    expired = true;
+                }
+                // A Forced March's `0x27c` arm: `unit_masks &= 0xffff7fff`.
+                crate::orders::spell::FORCED_MARCH => {
+                    self.units[u].marching = None;
+                    expired = true;
+                }
+                _ => {}
+            }
+            self.units[u].active_spells.remove(k);
         }
         // Either arm runs `Leader::verify_spell_flags@006ce190` (`:81–82`),
         // which drops the leader's `0x4000` when no hero still ambushes
@@ -1585,11 +1610,20 @@ impl Sim {
     /// leader's `0x8000` with it on its own frame, not on another hero's
     /// expiry.
     pub(crate) fn close_hero_spells(&mut self, u: usize) {
-        let ambushed = self.units[u].ambushing.take().is_some();
+        let spells = std::mem::take(&mut self.units[u].active_spells);
+        let ambushed = spells
+            .iter()
+            .any(|s| s.spell == crate::orders::spell::AMBUSH);
+        let marched = spells
+            .iter()
+            .any(|s| s.spell == crate::orders::spell::FORCED_MARCH);
         if ambushed {
+            self.units[u].ambushing = None;
             self.units[u].cloak = false;
         }
-        let marched = self.units[u].marching.take().is_some();
+        if marched {
+            self.units[u].marching = None;
+        }
         if ambushed || marched {
             self.verify_spell_flags(self.units[u].owner);
         }
@@ -1982,7 +2016,15 @@ impl AmbushView for SimAmbush<'_> {
     fn parmenio_ambush_time(&self) -> i32 {
         self.sim.tables.tuning.parmenio_ambush_time
     }
+    /// Appended beside any the hero holds (`00671610`: `increase_size`,
+    /// then the entry at `count × 0xc`), a re-cast included (item 5064).
     fn push_active_spell(&mut self, _start: i32, end: i32) {
+        self.sim.units[self.g]
+            .active_spells
+            .push(crate::units::unit::ActiveSpell {
+                spell: crate::orders::spell::AMBUSH,
+                end: i64::from(end),
+            });
         self.sim.units[self.g].ambushing = Some(i64::from(end));
     }
     /// `unit_masks |= 0x2800`: the `0x2000` is `ambushing`, the `0x800`

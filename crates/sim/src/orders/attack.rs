@@ -1594,19 +1594,33 @@ impl Sim {
     /// `UnitData::find_def_pos@00608560`'s two answering arms: a DEFENSIVE
     /// attack's post (`+0x1d`, `+0x14/+0x18`), else a move carrying the
     /// post flag (`flags & 8`); `None` where the original returns 0.
+    ///
+    /// **Two orders are asked, not the list** (item 5060, `docs/RECGAME.md`
+    /// §26.2): the first arm reads `get_action@00608450` — the first order
+    /// that is not a transit move ([`Self::action_of`]) — and answers only
+    /// when its type (vslot `+0x10`) is `ATTACK` (10) with `+0x1d` set; the
+    /// second reads the list's **head** (`orderlist+0x14`'s first node),
+    /// a move (vslot `+0x14`) with `flags & 8`. An attack queued behind an
+    /// `ATTACK_TO` is neither. Row 14 of the fourteenth: who=1's
+    /// Longbowmen `1/30` (slot 123, TI 177, land, `DEFENSIVE`) on 7756,
+    /// under an `ATTACK_TO` with an `ATTACK` queued behind it, adds an
+    /// `ATTACK` whose post is its own `0x30` cell centre (24360, 32328) in
+    /// theirs (run2044), where ours took the queued attack's (24408, 32616).
     pub(super) fn def_post(&self, u: usize) -> Option<Pos> {
-        for o in &self.units[u].orders {
-            match o.body {
-                Body::Attack(a) if a.defensive => {
-                    if let Some(p) = a.def {
-                        return Some(p);
-                    }
-                }
-                Body::Move(m) if o.has(flag::POST) => return Some(m.dest),
-                _ => {}
-            }
+        let orders = &self.units[u].orders;
+        if let Some(Body::Attack(a)) = self.action_of(u).map(|k| orders[k].body)
+            && a.defensive
+            && let Some(p) = a.def
+        {
+            return Some(p);
         }
-        None
+        match orders.front() {
+            Some(o) if o.has(flag::POST) => match o.body {
+                Body::Move(m) => Some(m.dest),
+                _ => None,
+            },
+            _ => None,
+        }
     }
 
     /// **`find_melee_target(−1, NULL, 0, 1, 0)` whole, the squad head

@@ -362,6 +362,10 @@ fn the_leader_s_ambush_bit_stands_while_a_hero_ambushes() {
     let mut other = crate::Unit::new(1, 2, sim.units[g].pos, 20);
     other.ty = sim.units[g].ty;
     other.ambushing = Some(end + 100);
+    other.active_spells.push(crate::units::unit::ActiveSpell {
+        spell: crate::orders::spell::AMBUSH,
+        end: end + 100,
+    });
     let h = sim.add_unit(other);
     sim.process_spells(g, end);
     assert!(sim.leaders.ambush[1], "held through its end frame");
@@ -371,6 +375,48 @@ fn the_leader_s_ambush_bit_stands_while_a_hero_ambushes() {
     sim.process_spells(h, end + 101);
     assert!(!sim.leaders.ambush[1], "the last expiry drops it");
     assert_eq!(word(&sim), 0);
+}
+
+/// **A re-cast Ambush is a second `ActiveSpell`, and the first's expiry
+/// drops the bits** (item 5064, `docs/RECGAME.md` §25.6):
+/// `SpellType::cast_ambush@00671610` appends to the hero's array, and
+/// `Caster::process_spells@00739ad0`'s `0x27b` arm clears `unit_masks &
+/// 0x2800` on each entry's expiry whatever else stands. Row 57's `2/92`
+/// cast on 8207 and 8851; theirs ends the Ambush on 9108 and recovers
+/// mana from there. Ours, as found, overwrote the end and held it to 9750.
+#[test]
+fn a_re_cast_ambush_drops_its_bits_on_the_first_cast_s_end() {
+    let (mut sim, g, _) = ai_general();
+    let row = (crate::orders::spell::AMBUSH - crate::orders::spell::FIRST) as usize;
+    sim.orders.spells[row].duration = 150;
+    sim.cast_ambush(g);
+    let first = sim.units[g].ambushing.unwrap();
+    sim.frame += 50;
+    sim.cast_ambush(g);
+    let second = sim.units[g].ambushing.unwrap();
+    assert_eq!(second, first + 50);
+    assert_eq!(sim.units[g].active_spells.len(), 2, "the re-cast appends");
+    sim.process_spells(g, first);
+    assert!(sim.units[g].ambushing.is_some() && sim.units[g].cloak);
+    sim.process_spells(g, first + 1);
+    assert!(
+        sim.units[g].ambushing.is_none() && !sim.units[g].cloak,
+        "the first cast's end takes 0x2800 down"
+    );
+    assert!(
+        !sim.leaders.ambush[1],
+        "and verify_spell_flags the leader's"
+    );
+    assert_eq!(
+        sim.units[g].active_spells,
+        [crate::units::unit::ActiveSpell {
+            spell: crate::orders::spell::AMBUSH,
+            end: second,
+        }],
+        "the second entry stands to its own end"
+    );
+    sim.process_spells(g, second + 1);
+    assert!(sim.units[g].active_spells.is_empty());
 }
 
 /// **A computer's cloaked Spy bribes** (item 4675, `docs/RECGAME.md`

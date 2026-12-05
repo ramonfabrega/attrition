@@ -203,6 +203,67 @@ impl Sim {
         }
     }
 
+    /// **`TerrainOut::terraform_for_nuke@00869ca0`**, `Nuke::add_nuke`'s
+    /// tail (item 5063): the crater. The landing's tile (`div_3_table[v >>
+    /// 6]`, [`Pos::tile`]) and the first `radius[nuke_crater_size]` entries
+    /// of `move_x`/`move_y` round it — `nuke_crater_size` 3 (`.data`
+    /// `0003:0656`, registered 1 to 10 and shipped 3), so the 7 × 7 of
+    /// [`crate::world::MOVE_49`], walked `<` — each taken when:
+    /// - it is on the tile grid and off its first row and column, and its
+    ///   x is not `xs − 1` nor its y `ys − 1` — the original measures the
+    ///   far edge against the **cell** counts (`worldc[0]`, `[1]`);
+    /// - its mask's object bits are 0: not a building (3), a mountain (2)
+    ///   nor a cliff (`WorldData::is_cliff_at@0046f8c0`, 1);
+    /// - its cell's `land` is 0 (`wdata +2`);
+    /// - and `nuke_hits` does not hold it yet (`find`, then `add`), as
+    ///   `x + 4·xs·y`.
+    ///
+    /// Each tile taken lowers its four corners of `master_land_heights` —
+    /// `(x, y)`, `(x + 1, y)`, `(x, y + 1)`, `(x + 1, y + 1)`, in that
+    /// order — by `nuke_crater_depth` (`0003:0652`, 30.0), `subss` and
+    /// written only when `comiss` finds it above 0 (`869e1c`..`869ed8`).
+    /// The second walk (`radius[size + 4]`) is the normals', tangents' and
+    /// the renderer's; `refresh_good_z` after it is the items' and goods'
+    /// heights, which this crate reads live off the grid.
+    pub(crate) fn terraform_for_nuke(&mut self, at: Pos) {
+        /// `nuke_crater_depth`, 30.0 (`0x41f00000`).
+        const DEPTH: Single = Single::from_bits(0x41f0_0000);
+        /// `radius[nuke_crater_size]`, `(2·3 + 1)²`.
+        const CRATER: usize = 49;
+        let t = at.tile();
+        let (xs, ys) = (self.world.width(), self.world.height());
+        let (gw, gh) = (xs * TILES_PER_CELL, ys * TILES_PER_CELL);
+        for &(dx, dy) in &crate::world::MOVE_49[..CRATER] {
+            let (x, y) = (t.x + dx, t.y + dy);
+            if x <= 0 || y <= 0 || x >= gw || y >= gh || x == xs - 1 || y == ys - 1 {
+                continue;
+            }
+            if self.world.tile_mask(Pos::new(x, y)) & tile::OBJECT != 0 {
+                continue;
+            }
+            if self.world.cell_data(Cell::new(x >> 2, y >> 2)).land != 0 {
+                continue;
+            }
+            if !self.world.add_nuke_hit(x + xs * TILES_PER_CELL * y) {
+                continue;
+            }
+            for (cx, cy) in [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)] {
+                let Some((was, known)) = self.world.corner_z(cx, cy) else {
+                    continue;
+                };
+                let z = was.subss(DEPTH);
+                if z.gt(Single::ZERO) {
+                    self.world.set_corner_z(cx, cy, z, known);
+                }
+            }
+        }
+        for y in (t.y - 4).max(0)..(t.y + 5).min(gh) {
+            for x in (t.x - 4).max(0)..(t.x + 5).min(gw) {
+                self.world.retile_z(Pos::new(x, y));
+            }
+        }
+    }
+
     /// `ObjectsData::find_good_at(x, y, −1, 0, 0)` — the terraform's own
     /// call, whose `who` is `−1` and so asks nothing about availability.
     fn good_here(&self, c: Cell) -> bool {

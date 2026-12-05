@@ -283,3 +283,78 @@ fn a_refused_chase_walks_home_with_no_action_bit() {
         "the walk home, flagged POST and not ACTION"
     );
 }
+
+/// **A defensive attack's post is asked of the action and the head, not
+/// the list** (`UnitData::find_def_pos@00608560`; item 5060,
+/// `docs/RECGAME.md` §26.2). A `DEFENSIVE` unit under an `ATTACK_TO`
+/// (action bit set) with an `ATTACK` posted elsewhere queued behind it
+/// adds an attack in front: the action is the move, not type 10, and the
+/// head carries no `POST` flag, so the new attack's post is the unit's
+/// own `0x30` cell centre. Row 14 of the fourteenth: who=1's Longbowmen
+/// `1/30` on 7756, theirs (24360, 32328), ours (24408, 32616) before.
+///
+/// Made to fail by scanning the whole list again: the queued post.
+#[test]
+fn a_new_attack_posts_on_its_own_cell_past_a_queued_one() {
+    let mut sim = Sim::new(crate::core::tuning::Tuning::RON, World::new(60, 60), 2);
+    sim.leaders.at_war[0][1] = true;
+    sim.leaders.at_war[1][0] = true;
+    let ty = sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        combat: Profile {
+            attack: 15,
+            max_range: 4,
+            uber_size: 1,
+            ..Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let put = |sim: &mut Sim, who: Player, index: i16, p: Pos| {
+        let mut u = crate::Unit::new(who, index, p, 100);
+        u.ty = Some(ty);
+        u.on_map = true;
+        u.kind = sim.tables.unit_types[ty].kind;
+        sim.add_unit(u)
+    };
+    let me = put(&mut sim, 1, 30, Pos::new(24359, 32332));
+    let foe = put(&mut sim, 0, 5, Pos::new(25400, 32332));
+    sim.units[me].combat.stance = crate::combat::Stance::Defensive;
+    let queued = Pos::new(24408, 32616);
+    sim.add_move_order(
+        me,
+        Pos::new(24168, 31416),
+        MoveKind::AttackTo,
+        QueuePos::New,
+        true,
+    );
+    sim.add_attack_order(me, Obj::Unit(foe), QueuePos::Last, false, false);
+    if let Some(Order {
+        body: Body::Attack(a),
+        ..
+    }) = sim.units[me].orders.back_mut()
+    {
+        a.def = Some(queued);
+    }
+    assert_eq!(
+        sim.units[me]
+            .orders
+            .front()
+            .map(|o| (o.index(), o.has(flag::ACTION))),
+        Some((index::ATTACK_TO, true)),
+        "the action is the ATTACK_TO"
+    );
+    sim.add_attack_order(me, Obj::Unit(foe), QueuePos::First, false, false);
+    let posts: Vec<_> = sim.units[me]
+        .orders
+        .iter()
+        .filter_map(|o| match o.body {
+            Body::Attack(a) => Some(a.def),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        posts,
+        [Some(Pos::new(24360, 32328)), Some(queued)],
+        "its own cell's centre; the queued attack keeps its post"
+    );
+}
