@@ -11601,6 +11601,9 @@ names the Bomber at eight tiles.
 - **Other readers of a bare `flags & 1`** (parked 5044a): `is_flying_low`'s
   strike now asks `slot_live`; any other caller of `Sim::active` standing in
   for the slot bit alone would part on a city at its ceiling the same way.
+- **A strike on a unit inside a building**: the slot is open and the unit
+  off the map, so `is_flying_low` reads it as a strike, as the listing says;
+  no capture has put a strafe on one (item 5044).
 
 ### 61.6 Coverage
 
