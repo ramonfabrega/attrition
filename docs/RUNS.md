@@ -45741,3 +45741,6 @@ tools/explore/golden_capture.sh ~/ron-golden/run2056 --recording ~/ron-golden/re
 - Filed with `filerun.py run2056 heldout13-row057-ranges-10747` (linked).
 
 **What it holds**: the journal's value diff on 10497. No test reads it yet; the item that builds the leaf pins it.
+(item 5060, `docs/RECGAME.md` §26.2: both attacks' posts, every units and guys range on 7756); run2045's by
+`held_out::tests::row_54_s_builders_mend_the_camp_when_their_site_is_done_on_run2045` (item 5058, `docs/RECGAME.md`
+§26.3: both Citizens' orders, every units and guys range on 13583); the other two, by no test yet.
