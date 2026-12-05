@@ -2418,18 +2418,6 @@ impl Sim {
                             (Pos::new(at.x + x, at.y + y), z)
                         }
                         None => (
-                            {
-                            if std::env::var_os("RON_PROBE_5056").is_some()
-                                && crate::data::launch::bay(guy.gpiece, guy.anim, start, node).is_none()
-                                && crate::data::launch::node(guy.gpiece, guy.anim, start).is_none()
-                            {
-                                eprintln!(
-                                    "PROBE5056 frame {} {}/{} ti {} guy {} piece {} anim {} start {} node {} at ({}, {}) facing {} cur {} last {}",
-                                    self.frame, self.units[u].owner, self.units[u].index,
-                                    self.units[u].type_index, g, guy.gpiece, guy.anim, start, node,
-                                    at.x, at.y, self.units[u].movement.facing.0, guy.cur_time, guy.last_time
-                                );
-                            }
                             crate::data::launch::launch_point(
                                 at,
                                 self.units[u].movement.facing,
@@ -2437,7 +2425,7 @@ impl Sim {
                                 guy.anim,
                                 start,
                                 node,
-                            )},
+                            ),
                             // And it leaves from the node's height over
                             // the figure's own `z` (`docs/COMBAT.md`
                             // §46.1). That is `Guy::update_z@005d9950`'s:
