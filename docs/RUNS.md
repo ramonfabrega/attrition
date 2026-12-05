@@ -45244,6 +45244,51 @@ background.
 **What it holds**: `docs/RECGAME.md` §24.2.2's value diff on 4866. On the build, `print_ranges … 4862 5116` reads 0
 ranges.
 
+## run2031 — parity held out, thirteenth battery, row 57's file to 7,368, a packet at logger frame 7361 (2026-12-04, item 5043, `att-5043`)
+
+`docs/RECGAME.md` §25.3. **What the disk could not answer**: piece 2122's `(4, 0, 0)` node, which no packet on disk
+held (parked 5007a), and which run2029's ranges name as the turret's parting. The take: `TMPDIR=<fresh>
+RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2031 --recording
+~/ron-golden/recordings/item5031-row057-24000.rcx --end-frame 7368 --cover cover=1 --log-window 7356 7366 --detail
+end:MISC --timeout 3600 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=7361
+--tracer-def "RON_STATE_PLAN=\"$P/plan.h\""`, `P=~/ron-data/lab-experiments/2026-09-23-item-597/plan`, waited on
+with `waitrun.sh` in the background.
+- **The run**: pool lane 2, launched 23:27:08 −05:00, exited 23:35:57 (529 s), exit 0, `success`, seed 12345, map 18,
+  `last_frame` 7368. No wait on another lane.
+- **The packet**: `frame_snapshot.py ~/ron-golden/run2031/map-18 $P/plan.json` verified frame 7361 and its 8 anchors,
+  the logger return and the completion receipt. `map-18/frame-snapshot.bin`, 959,849,064 bytes, SHA-256
+  `fd450484ce482d2d4c2bd96d971b1e02af44fd12dc428e48e11c66b6f4bad7f7`.
+- **Read off it**: `get_position.py … entries 2122`: seven rows, `RData +0x88` 1.09; `(4, 0, 0)` `(−0.04, 0.59,
+  42.58)` (`0xbd23d70a 0x3f170a27 0x422a51ea`); `(4, 10, 12)` `(−0.9435, 0.59, 42.71)` and `(0, 10, 12)` `(4.2891,
+  −23.9786, 1.1421)`, the `CHAR_ATTACKWALK` key 5007b lacks; `(4, 11|12, 12)` and `(0, 11|12, 12)` the rows
+  `RELEASES` holds.
+- Filed with `filerun.py run2031 heldout13-row057-packet-7361` (linked).
+
+**What it holds**: `NODES`' `(2122, 4)` row.
+
+## run2029 — parity held out, thirteenth battery, row 57's file to 7,612 with every line's ranges from 7358 (2026-12-04, item 5043, `att-5043`)
+
+`docs/RECGAME.md` §25.3. **What the disk could not answer**: run2013 holds sums alone, and the solve on 7362 fits
+four one-byte changes and two records gone. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh
+tools/explore/golden_capture.sh ~/ron-golden/run2029 --recording ~/ron-golden/recordings/item5031-row057-24000.rcx
+--end-frame 7612 --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def
+RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=7358 --timeout 3600 --stall-seconds 120` (every line,
+250 states past the word), waited on with `waitrun.sh` in the background.
+- **The disk**: 199 GB free before, 214 after (other lanes' clears between).
+- **The run**: pool lane 2, launched 22:59:31 −05:00, exited 23:10:50 (678 s), exit 0, `success`, no page fault, no
+  relaunch, seed 12345, map 18, 7,613 frames, not ended early. The recording's SHA-256 is `623ae85c…`. No wait on
+  another lane.
+- **The record**: `~/ron-golden/run2029/map-18/rontrace.ranges`, 416,634,284 bytes, SHA-256
+  `466282c9f5abec58f22f71e4b43739ba832dbf0b5c0d0905c03681de3d062fc6`; `rontrace.log`, 614,454,432 bytes. Its first
+  set is tagged 7358, so state 7359 is the first it compares.
+- **Printed** (`print_ranges … run2029/map-18 7358 7362`): 7359 to 7361 whole; on 7362, 2 ranges: who=2's Armed
+  Caravan `2/32` (TI 60) guy 0's `des_turret_angles[0]`, ours −1,622,611,712, theirs −1,621,759,744, on the units
+  and the guys lines.
+- Filed with `filerun.py run2029 heldout13-row057-ranges-7612` (linked).
+
+**What it holds**: `docs/RECGAME.md` §25.3's value diff on 7362. On the build, `print_ranges … 7359 7612` reads
+nothing before ammo on 7536 (record 3's launch), then deaths, groups, guys, leaders, units and world on 7546.
+
 ## run2026 — parity held out, thirteenth battery, row 117's file to 11,291 with every line's ranges from 11037 (2026-12-04, item 5042, `att-5042`)
 
 `docs/RECGAME.md` §25.2. **What the disk could not answer**: run2016 holds sums alone, and the solve on 11041 fits no
