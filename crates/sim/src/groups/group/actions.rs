@@ -110,9 +110,9 @@ impl Sim {
     }
 
     /// `Group::set_up_insert@0070e520` (§6.2, §17): the **leader's**
-    /// action-flagged orders, copied aside ahead of a halt, and the target
-    /// an attack copy needs — this crate keeps it on the unit rather than on
-    /// the order (`docs/GROUPS.md` §12), and the halt clears it.
+    /// action-flagged orders, copied aside ahead of a halt. An attack copy
+    /// carries its own `(ox, whom, uid)` and mandatory byte, which
+    /// `finish_insert`'s case 10 re-issues (item 5042).
     pub(crate) fn group_set_up_insert(&self, g: &Group) -> Insert {
         let leader = self.group_find_leader(g);
         let saved: Vec<Order> = leader
@@ -125,14 +125,7 @@ impl Sim {
                     .collect()
             })
             .unwrap_or_default();
-        // The target goes with the copies: this crate keeps it on the
-        // unit rather than on the attack order (`docs/GROUPS.md` §12),
-        // and the halt below clears it.
-        let aim = leader.and_then(|l| {
-            let unit = &self.units[l];
-            unit.combat.target.map(|t| (t, unit.combat.mandatory))
-        });
-        Insert { saved, aim }
+        Insert { saved }
     }
 
     /// `Group::finish_insert@0070e620` (§6.2, §17): each copy
@@ -142,7 +135,7 @@ impl Sim {
     /// original (item 3372); this crate's view over the copies is
     /// [`SimInsert`].
     pub(crate) fn group_finish_insert(&mut self, g: &Group, insert: Insert) {
-        let Insert { saved, aim } = insert;
+        let Insert { saved } = insert;
         let seated = Self::seat_of_group(g).is_some_and(|seat| *self.seat_list(seat) == g.list);
         let mut v = SimInsert {
             sim: self,
@@ -150,7 +143,6 @@ impl Sim {
             seated,
             saved: saved.into(),
             cur: None,
-            aim,
         };
         crate::groups::finish_insert_view::finish_insert(&mut v);
     }
