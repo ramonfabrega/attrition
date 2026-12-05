@@ -5560,7 +5560,7 @@ twelve lines (`SCORES_THIRTEENTH[5].moved`, `repin_held.py --row 117 --write`): 
 11,042, builds 11,115, leaders 11,139, cities 11,151, goods 11,297 and ammo 22,810 → 24,001. The other seven rows
 score as pinned. **The thirteenth reads 6 of 8 whole** (`HELD_OUT_THIRTEENTH_LINE` (5, 8) → (6, 8)).
 
-### 25.3 Row 57 from 7362: an Armed Caravan bears its turret from its turret (item 5043)
+## 25.3 Row 57 from 7362: an Armed Caravan bears its turret from its turret (item 5043)
 
 **The booking**: units and guys part first on 7362 (run2013, sums alone), 152 states after round 12's research;
 the solve fit four one-byte changes of +13, two `path[k]` bytes and two `guy` bytes, and two units records gone
