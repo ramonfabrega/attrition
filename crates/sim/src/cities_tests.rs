@@ -6005,7 +6005,7 @@ fn a_follower_bumped_by_an_enemy_takes_its_captains_city_at_its_ceiling() {
 }
 
 /// **A Raiding follower mirrors its captain's target at its ceiling**
-/// (item 5041, `docs/COMBAT.md` §44.2, `docs/RECGAME.md` §25.1):
+/// (item 5041, `docs/COMBAT.md` §97, `docs/RECGAME.md` §25.1):
 /// `Unit::fight@005fd4d0:168`–`:173` asks `get_combat_stance() < 2`, else
 /// the eight-argument `ObjectData::is_in_range@006486b0`, whose head tests
 /// the slot and never the health. Row 137's Raiding `IRQSPEAR` `1/50` (TI

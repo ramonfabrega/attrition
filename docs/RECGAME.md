@@ -5273,7 +5273,7 @@ each, `200667c80` and `dc53e739a`, reverted whole) printed ours' stack: `do_atta
 printed `fight`'s follower mirror refusing on 22917: captain `1/49`, its pair `(2033, 2, 100)` against the entry's
 `(1, 2)`, `valid_target` yes, stance Raid, `is_in_range` **no**.
 
-**The rule**: `Unit::fight@005fd4d0:165`–`:173` (COMBAT §44.2) takes the captain's pair when `valid_target` passes
+**The rule**: `Unit::fight@005fd4d0:165`–`:173` (COMBAT §44.2, §97) takes the captain's pair when `valid_target` passes
 and `get_combat_stance() < 2` (`UnitData::get_combat_stance@00610a30`, the raw stance for a type with stances)
 **or** the eight-argument `ObjectData::is_in_range@006486b0` from the unit's own point answers. Its head tests the
 target's `flags & 1` and, for a unit, `is_on_map` — never the health. This crate asked `Sim::is_in_range`, whose

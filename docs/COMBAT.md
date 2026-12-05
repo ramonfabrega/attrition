@@ -8332,22 +8332,6 @@ It is a **second** captain mirror and it is not §21's: that one is
 `QUEUE_NEW` order. This one runs on the attack step of a unit that
 already has one.
 
-**Its `is_in_range` is the slot's, never the health's** (item 5041,
-diff-backed; `docs/RECGAME.md` §25.1). `fight:168`–`:173` calls the
-eight-argument `ObjectData::is_in_range@006486b0` from the unit's own
-point, whose head tests the target's `flags & 1` and, for a unit,
-`is_on_map` — no health. This crate asked the health-gated form, so a
-stance at or above `STAND_GROUND` refused a captain's target at its
-ceiling. run2025 (row 137 of the thirteenth, ranges from 22914): the
-Raiding `IRQSPEAR` `1/50` (TI 166, land, stance 3) loses `2/1` on 22917
-while its captain `1/49` strikes who=2's site `2/2033` (type 444,
-`damage` 6 at `construct_hits` 6). Theirs mirrors, keeps `in_range 1`,
-`ever_in_range 1`, `new_ord 0` and strikes the site down that frame
-(`buildings_razed` 1 → 2 for who=1); ours searched, added a fresh order
-and took the frozen mark. Killer:
-`a_raiding_follower_mirrors_its_captain_s_site_at_its_ceiling`
-(`crates/sim/src/cities_tests.rs`).
-
 **The write lands in the order and stays there** (item 4396,
 diff-backed). `Sim::do_attack_fight` works on a copy of the attack order
 taken at entry and stores the copy back after the range test. The
@@ -15382,3 +15366,20 @@ staged Sabotage arm still dies at 3. **Diff-backed** on row 93 (run1799): a Snip
 turns both red, and Sabotage's fixed 3 turns the killer red. **Not established**: Sabotage on a non-vehicle (a
 craft carrying `b`) is the listing's alone, since no capture has staged one. The `dtype` passed to `die` is the
 only part of the arm read here; the message and sounds stay SEAMs.
+
+## 97. The follower mirror's range test is the slot's, never the health's (item 5041, 2026-12-04)
+
+**Diff-backed** (`docs/RECGAME.md` §25.1). The follower mirror of §44.2: `fight:168`–`:173` calls the
+eight-argument `ObjectData::is_in_range@006486b0` from the unit's own
+point, whose head tests the target's `flags & 1` and, for a unit,
+`is_on_map` — no health. This crate asked the health-gated form, so a
+stance at or above `STAND_GROUND` refused a captain's target at its
+ceiling. run2025 (row 137 of the thirteenth, ranges from 22914): the
+Raiding `IRQSPEAR` `1/50` (TI 166, land, stance 3) loses `2/1` on 22917
+while its captain `1/49` strikes who=2's site `2/2033` (type 444,
+`damage` 6 at `construct_hits` 6). Theirs mirrors, keeps `in_range 1`,
+`ever_in_range 1`, `new_ord 0` and strikes the site down that frame
+(`buildings_razed` 1 → 2 for who=1); ours searched, added a fresh order
+and took the frozen mark. Killer:
+`a_raiding_follower_mirrors_its_captain_s_site_at_its_ceiling`
+(`crates/sim/src/cities_tests.rs`).
