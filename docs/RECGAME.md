@@ -4714,8 +4714,8 @@ with 160 float-landing cells, five take `NODES` rows off their `(4, 0, 0)`, and 
 **What no packet answers.** 41 pivot keys are `CHAR_ATTACKWALK` keys no packet on disk holds, so `init_position`
 refuses them everywhere. Eleven of them (329, 681, 1385's eight, 1547) resolve through a `SAME_AS` source whose every
 measured key agrees cell for cell: the walk is the source's by the art alone, not swept. The other 30 (148's two,
-1576's, 1737's and 4234's eight each, 340, 489, 492, 2122) have no row, and the lister pins exactly those (parked
-5007b). Six measured pieces have no `(4, 0, 0)` on any packet (339, 340, 492, 1576, ~~2122~~, 4234), so their turrets
+1576's, 1737's and 4234's eight each, 340, 489, 492, ~~2122~~) have no row, and the lister pins exactly those (parked
+5007b). ~~2122~~: 29 since item 5056 read its row off run2031's packet (§25.5). Six measured pieces have no `(4, 0, 0)` on any packet (339, 340, 492, 1576, ~~2122~~, 4234), so their turrets
 bear from the hull's square; `every_pivot_release_has_its_first_turret_s_node` names them (parked 5007a). ~~2122~~:
 five since item 5043 read its row off run2031's packet (§25.3).
 
@@ -4737,7 +4737,7 @@ two's ten golden tests hold. `MEASURED` is empty. One held game's window moved t
 Car `1/82`'s walk round of 4367 (piece 520, now 168's rows) used to leave its own square at (6987, 30793, 230). It
 now leaves theirs at (6864, 30683, 384), so the rounds that part go 7 → 2.
 
-**What is not established.** The 30 walk keys and the six turret nodes wait on a packet from a game that fields the
+**What is not established.** The 30 walk keys (29 since item 5056, §25.5) and the six turret nodes wait on a packet from a game that fields the
 unit. The eleven aliased walk keys are not swept.
 
 ## 22. `produce_building`'s candidates on the packets (item 5008)
@@ -5659,6 +5659,48 @@ written is read at the call, not diffed.
 ### 25.4 Row 97 from 3919 (item 5044)
 
 The rule: `docs/COMBAT.md` §61.2. The story: `docs/journal/2026-12-04-item-5044.md`.
+
+### 25.5 Row 57 from 7536: the Armed Caravan fires on the march from its turret (item 5056)
+
+**The booking**: ammo parts first on 7536 (§25.3's next word), record 3: launch ours (31509, 38291) against theirs
+(31498, 38159), `sz` 61 against 290, `total_time` 12 against 11. The pass's seam walk: `launch_point`'s fallback fires
+six rounds on this row, the first on 7536, and on no other walk of 112.
+
+**The rounds, named** (a probe at the fallback, `f183a16ed` and `00582186a`, reverted whole): the first is who=2's
+Armed Caravan `2/32` (`TypeIndex` 60, land), guy 0 on piece 2122, `CHAR_ATTACKWALK` (anim 10) at start 12, node 0,
+released on tick 7535 from the figure's square (31509, 38291), facing −1,229,783,040. That is the key parked 5007b.
+**The direction: ours made the round from the wrong point.** Both sides made it on the same tick, and theirs left
+the turret. The seam walk on the build reads none of the six (`held_seams::FALLBACK`'s thirteenth 6 → 0), so all
+six took this key.
+
+**The row** (`pivot::RELEASES`, `(2122, CHAR_ATTACKWALK, 12)`, node 0): item 5007's `pivot_measure.py` on run2031's
+packet (`init_position` answers the key there; the scripts and cells are under
+`~/ron-data/lab-experiments/2026-12-05-item-5056/`). The pivot entry `(4, 10, 12)` is `(−0.9435, 0.59, 42.71)`
+(`0xbf71876b 0x3f170a27 0x422ada62`), not the attack frames' `(−0.04, 0.4818)`. The release entry `(0, 10, 12)` is
+`(4.2891, −23.9786, 1.1421)`, and `RData +0x88` is 1.09, as for the other rows. `get_position`'s pivot arm was swept
+over 361 facings × 256 turret steps: **92,416 of 92,416 cells** agree with `release_offset_at`, two of them float
+landings, `(59, 176)` and `(180, 77)`
+(`the_original_s_release_agrees_on_every_cell_for_piece_2122_s_walk`, `RON_RELEASE_TABLE_5056`). The turret node
+`(4, 0, 0)` agrees with `NODES`' `(2122, 4)` (§25.3). The bays' lister's walk keys go 30 → 29.
+
+**The value diff**, state 7536, the caravan's round (`row_57_s_armed_caravan_fires_on_the_march_from_its_turret_on_run2013`):
+
+| record 3 | ours (base) | theirs | ours now |
+|---|---|---|---|
+| `launch_x`, `launch_y` | 31509, 38291 | 31498, 38159 | 31498, 38159 |
+| `sz` | 61 | 290 | 290 |
+| `total_time` | 12 | 11 | 11 |
+
+**Row 57 moves** (`SCORES_THIRTEENTH[2].moved`, `repin_held.py --row 57 --write`): first parting 7536 → **9108**
+(units), and every line's with it: ammo 7536 → 10505, units 7546 → 9108, leaders 7546 → 9608, guys 7546 → 10497,
+world 7546 → 10499, groups 7546 → 10511, builds 7561 → 10515, cities 7619 → 10574, deaths 7546 → 10579. Goods comes
+whole (7907 → none). The other seven rows score as pinned. The thirteenth stays 6 of 8 whole. `tools/mutate.py` with
+the row keyed to `CHAR_ATTACK3`: held (`zsh exited 101`), and the leaf reads ours' old (31509, 38291), `sz` 61.
+
+**The next word: units 9108.** run2013 holds sums alone there, and run2029's ranges end at 7612.
+
+**What is not established.** Units 9108 is not read: it needs a solve or a ranges take. Piece 4234's eight walk keys
+(the caravan's age-2 piece) and its node are still unrowed. No packet on disk fields it.
 
 ## 26. Parity held out, fourteenth: rows 14 to 154, declared as the thirteenth (item 5047)
 

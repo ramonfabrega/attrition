@@ -3483,7 +3483,7 @@ pub(crate) mod tests {
     }
 
     /// **Row 57's Armed Caravan fires on the march from its turret** (item
-    /// 5056, `docs/RECGAME.md` §25.4): on 7535 the caravan `2/32` (`TypeIndex`
+    /// 5056, `docs/RECGAME.md` §25.5): on 7535 the caravan `2/32` (`TypeIndex`
     /// 60, land, piece 2122) releases at start 12 of `CHAR_ATTACKWALK`, node
     /// 0, the key parked 5007b. Through its `pivot::RELEASES` row the round
     /// is run2029's record 3 on 7536: launch (31498, 38159), `sz` 290,
@@ -31012,7 +31012,7 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         },
         // Item 5043 (RECGAME §25.3): piece 2122's turret node off run2031's packet, so the Armed
         // Caravan `2/32` bears on `1/84` from its turret on 7362: units and guys 7362 -> 7546
-        // (agreeing 7,469 -> 7,546). Item 5056 (RECGAME §25.4): piece 2122's `CHAR_ATTACKWALK`
+        // (agreeing 7,469 -> 7,546). Item 5056 (RECGAME §25.5): piece 2122's `CHAR_ATTACKWALK`
         // row off the same packet, so the caravan's six rounds on the march leave its turret, record
         // 3 on 7536 at theirs' (31498, 38159) and `sz` 290: ammo 7536 -> 10505, the row's first
         // parting 7536 -> 9108 (units), goods whole (7907 -> none).

@@ -6072,7 +6072,7 @@ const RELEASES: &[(i32, i8, u32, Release)] = &[
             ],
         },
     ),
-    // **Piece 2122's walk** (item 5056, `docs/RECGAME.md` §25.4): the
+    // **Piece 2122's walk** (item 5056, `docs/RECGAME.md` §25.5): the
     // `CHAR_ATTACKWALK` key parked 5007b, read off run2031's packet
     // (`init_position` answers it there, the caravan trading under fire on
     // logger frame 7361). Its pivot entry is not the attack frames': the
