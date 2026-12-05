@@ -3281,6 +3281,67 @@ pub(crate) mod tests {
         line_reads_as_pinned(&THIRTEENTH);
     }
 
+    /// **Row 137's Raiding follower takes its captain's site at its
+    /// ceiling** (item 5041, `docs/RECGAME.md` §25.1). On 22917 the
+    /// `IRQSPEAR` `1/50` (TI 166, stance 3) loses its target `2/1`;
+    /// its captain `1/49` strikes who=2's site `2/2033` (type 444),
+    /// `damage` 6 at `construct_hits` 6. `fight@005fd4d0:168`–`:173`'s
+    /// mirror asks `is_in_range@006486b0`, the slot and never the health,
+    /// so theirs' `1/50` takes the site into its own order and strikes it
+    /// down that frame. Ours' builds line on 22918 is theirs' as found,
+    /// 864681705.
+    #[test]
+    fn row_137_s_raiding_follower_strikes_its_captain_s_site_down_on_run2017() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 137)
+            .expect("row 137");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 137's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 137's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 22917 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let site = |s: &sim::Sim| {
+            s.buildings
+                .iter()
+                .position(|x| x.alive && x.owner == 2 && x.index == 2033)
+        };
+        let at = site(&built.sim).expect("2/2033 stands on 22917");
+        let bd = &built.sim.buildings[at];
+        assert!(!bd.active, "an unfinished site");
+        assert_eq!(
+            (bd.damage, bd.construct_hits),
+            (6, 6),
+            "22917's damage at its ceiling"
+        );
+        let follower = built.sim.unit_by_o(1, 50).expect("1/50");
+        assert_eq!(
+            built.sim.units[follower].combat.stance,
+            sim::combat::Stance::Raid,
+            "1/50 raids"
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        assert_eq!(site(&built.sim), None, "2/2033 is struck down on 22918");
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let builds = lines[1].as_ref().expect("the builds line").adler();
+        assert_eq!(builds, 864_681_705, "theirs' builds sum on 22918");
+    }
+
     /// A human's `Debug` as the Rust its table is written in (item 4998):
     /// `sim::Pos`, and the slices as `&[…]`.
     fn as_rust(debug: &str) -> String {
@@ -21776,10 +21837,24 @@ pub(crate) const FIFTH: Battery = Battery {
 /// across `find_building`'s ring on 15603), all eight pinned as found by
 /// items 4998 and 5013 (DECISIONS 170 §3); item 5017, landing beside it,
 /// read row 41's (the unpacking Merchant `1/88`'s heading on 4309).
+/// The thirteenth joined when item 5041 read row 137's leaf (a Raiding
+/// follower's mirror onto a site at its ceiling on 22917), all eight
+/// pinned as found by item 5031.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
-    &FIRST, &SECOND, &THIRD, &FOURTH, &FIFTH, &SIXTH, &SEVENTH, &EIGHTH, &NINTH, &TENTH, &ELEVENTH,
+    &FIRST,
+    &SECOND,
+    &THIRD,
+    &FOURTH,
+    &FIFTH,
+    &SIXTH,
+    &SEVENTH,
+    &EIGHTH,
+    &NINTH,
+    &TENTH,
+    &ELEVENTH,
     &TWELFTH,
+    &THIRTEENTH,
 ];
 
 /// **The sixth eight, as declared** (item 4566, before any file): rows 13,
@@ -30702,7 +30777,17 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5041 (run2025): `fight`'s follower mirror asks
+        // `is_in_range@006486b0`'s slot, never the health, so the Raiding
+        // `1/50` (TI 166) takes its captain `1/49`'s site `2/2033` at its
+        // ceiling on 22917 and strikes it down: every line agrees, units
+        // 22,918 → 24,001 and the rest to 24,001; whole.
+        moved: Some(Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2018
     // row 157, as found 2026-12-04: 12 lines whole; 24,001 of 24,001 states.
@@ -30720,7 +30805,7 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
 
 /// The thirteenth battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_THIRTEENTH_LINE: (usize, usize) = (4, 8);
+pub(crate) const HELD_OUT_THIRTEENTH_LINE: (usize, usize) = (5, 8);
 
 /// The thirteenth battery (item 5031; DECISIONS 173 §8): the twelfth's
 /// seats, team, length and building human on rows 17, 37, …, 157.

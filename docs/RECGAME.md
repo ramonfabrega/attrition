@@ -5345,7 +5345,7 @@ are pinned and minted (170 §4). A round `r`'s research is on `600 r + 10`.
 | 137 | run2017 | 0 | 24000 | 2 (walls, items) | units, builds, guys, leaders and world 22918, 108 states after round 38's research; ammo 22977, groups and cities 23033, deaths 23262, goods 23549 |
 | 157 | run2018 | 0 | 24000 | 12 | **whole, 24,001 of 24,001** |
 
-**Four of eight whole** (`HELD_OUT_THIRTEENTH_LINE` (4, 8)): rows 17, 37, 77 and 157. **Two of the eight end
+**Four of eight whole** as found (`HELD_OUT_THIRTEENTH_LINE` (4, 8); five since item 5041 made row 137 whole, §25.1): rows 17, 37, 77 and 157. **Two of the eight end
 before 24,000, by the original's own close**, against seven of the twelfth's: rows 37 and 77, both held to one age
 at `DIFFICULTY` 4 and 5, both whole to the close. The weighing held for the four every-age rows, which all play the
 length, and two of the four held rows play it too (57 and 97). Six rows play 24,000 against the twelfth's one, so the
@@ -5353,3 +5353,60 @@ battery compares 154,252 states against the twelfth's 75,417. Whether our walk e
 original's frame is still not compared on the two early rows (parked 5019a). The scores are the same on the
 integration branch at `76059cf52` (the merge `2bb2543c9`); `AS_FOUND_BY_START_AGE` [(10, 21), (4, 19)] → [(12, 25),
 (6, 23)].
+
+### 25.1 Row 137 from 22918: a Raiding follower mirrors its captain's site at its ceiling (item 5041)
+
+**The booking**: units, builds, guys, leaders and world part first on 22918 (run2017, sums alone), 108 states
+after round 38's research; the solve fit no units, builds, guys or world record and one leaders byte (record 1,
+`reg_buildings`, a coincidence: four leaders bytes part). **The take**: run2025, every line's ranges from 22914 to
+23168 (`docs/RUNS.md`). `print_ranges … 22914 22918`: 22915 to 22917 whole on every line; on 22918, 56 ranges.
+
+**The record and the direction: theirs acted.** On 22918 theirs' builds line holds one building fewer: who=2's site
+`2/2033` (type 444, `Other#30`; placed 22864 at (19104, 21216), `job_counter` 500 of 200,000, `construct_hits` 6,
+`damage` 6, `build_masks` 48), which agrees on 22917 and stands in ours. The leaders line says how it went:
+who=1's `buildings_razed` 1 → 2, `hits_current_frame` 2 → 3 and `score_combat`; who=2's `buildings_lost` 1 → 2,
+`damage_current_frame` 2 → 3 and `num_queued[444]` 2 → 1 — one more blow by who=1 than ours, through the ordinary
+kill (`buildings_lost` steps, so not §17.2's disband). The world line's ranges are the footprint's cells and mask.
+
+**The unit, named**: who=1's squad 49 → 50 → 51 (`o_up`/`o_down`, group 66), the Iroquois `IRQSPEAR` (TI 166,
+land), stance 3 (Raid) on all three. The captain `1/49` has struck `2/2033` since before 22916; `1/39` and `1/40`
+(TI 171) are mid-swing on it and strike nothing on 22918 on either side. On 22917 `1/50`'s attack on `2/1` (uid 7)
+ends and its target dies. On 22918 both sides' `1/50` hold `ATTACK 2/2033 uid 100`, and the fields part:
+
+| state 22918, units `1/50` | ours | theirs |
+|---|---|---|
+| `order.flags`; `in_range`, `ever_in_range`, `new_ord` | 0; 0, 0, 1 | 16; 1, 1, 0 |
+| `recharging`; `unit_masks2` | 0; 144 (`0x10`, the frozen mark) | 32; 128 |
+| guy `ox`, `cur_time`/`end_time`, `hold_attack`, `angle` | 1, 31/32, 0, 2101346304 | 2033, 0/33, 1, −181600256 |
+
+Theirs' `1/50` took the site **into its existing order** and struck at once; ours searched. A probe (one commit
+each, `200667c80` and `dc53e739a`, reverted whole) printed ours' stack: `do_attack_fight` → `find_new_target` →
+`find_melee_target_headed` → `squad_head_add` → `add_attack_order` on 22917, a fresh order and the mark. The second
+printed `fight`'s follower mirror refusing on 22917: captain `1/49`, its pair `(2033, 2, 100)` against the entry's
+`(1, 2)`, `valid_target` yes, stance Raid, `is_in_range` **no**.
+
+**The rule**: `Unit::fight@005fd4d0:165`–`:173` (COMBAT §44.2, §97) takes the captain's pair when `valid_target` passes
+and `get_combat_stance() < 2` (`UnitData::get_combat_stance@00610a30`, the raw stance for a type with stances)
+**or** the eight-argument `ObjectData::is_in_range@006486b0` from the unit's own point answers. Its head tests the
+target's `flags & 1` and, for a unit, `is_on_map` — never the health. This crate asked `Sim::is_in_range`, whose
+building slot also asks `health > 0`; `2/2033` sits at `damage` 6 of `construct_hits` 6, health 0. Item 4856 built
+the same reading for `resolve_unit_collision`'s arm C (`is_in_range_struck`).
+
+**The build**: the mirror asks `is_in_range_struck` (`crates/sim/src/orders/attack.rs`). Killers:
+`a_raiding_follower_mirrors_its_captain_s_site_at_its_ceiling` (`crates/sim/src/cities_tests.rs`: a barracks site
+at its ceiling, the health term refusing and the slot keeping it; the follower's order takes the site, `in_range`
+1, `new_ord` 0) and `row_137_s_raiding_follower_strikes_its_captain_s_site_down_on_run2017` (rondata: run2017's
+file to 22917, the site at 6 of 6 and `1/50` raiding; gone on 22918, the builds sum theirs' 864681705, ours as
+found 379527698). `tools/mutate.py` with the health-gated form restored: held on each (`zsh exited 101`), the
+killer the only failure of 301 `cities_tests::`.
+
+**The value diff**: on 22918 the builds line is theirs' (864681705), and `print_ranges … 22915 23168` on the build
+reads **0 ranges**. **Row 137 is whole**: 24,001 of 24,001 states on all twelve lines (`SCORES_THIRTEENTH[6].moved`,
+`repin_held.py --row 137 --write`): units 22,918, builds 22,960, ammo 22,977, deaths 23,262, groups 23,064, guys
+22,918, leaders 22,939, cities 23,055, goods 23,549 and world 22,953 → 24,001. The other seven rows score as pinned.
+**The thirteenth reads 5 of 8 whole** (`HELD_OUT_THIRTEENTH_LINE` (4, 8) → (5, 8)) and joins `SPENT`, a row found
+parted and whole now (DECISIONS 169 §10, 170 §3).
+
+**What is not established.** The rest of this crate's `is_in_range` callers still ask the health term where the
+original asks `006486b0` or `00648d70` (`is_in_range_at_margin`'s SEAM, parked 2051); this landing changes the
+mirror alone.
