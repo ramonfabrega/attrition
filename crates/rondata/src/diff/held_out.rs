@@ -31156,26 +31156,30 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // test, so who=1's Citizen `1/3`, building the fallen Wonder site
         // `1/2040`, takes the site `1/2026` on 4183 where ours sent `1/63`:
         // units first 4183 → 4530, the row's first parting 4183 → 4519
-        // (world), ours' end 22668 → none.
+        // (world), ours' end 22668 → none. Item 5063 laid who=1's nuke's
+        // crater on 4519 (`TerrainOut::terraform_for_nuke@00869ca0`: fifteen
+        // tiles in `nuke_hits`, their corners 30.0 lower): world first 4519 →
+        // 5034, units 4530 → 5034, the row's first parting 4519 → 5029
+        // (cities and leaders, unmoved), ours' end none → 18243.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                5019, 5035, 24001, 5275, 6334, 5048, 5019, 5029, 5078, 19118, 7303, 4519,
+                5034, 5035, 24001, 5647, 5359, 5048, 5035, 5029, 5078, 17722, 6813, 5034,
             ],
             first: &[
-                ("units", (4530, Some(3973390239), 3459391404)),
+                ("units", (5034, Some(4217713050), 2616085371)),
                 ("builds", (5035, Some(200281593), 1831669618)),
-                ("ammo", (5032, Some(285359919), 3959176893)),
-                ("deaths", (4541, Some(3466174122), 3170344576)),
+                ("ammo", (5036, Some(2998092523), 2492023641)),
+                ("deaths", (5048, Some(1830135019), 3798119117)),
                 ("groups", (5048, Some(1313065309), 490456960)),
-                ("guys", (4530, Some(1118886880), 2635389918)),
+                ("guys", (5035, Some(2858894173), 931022094)),
                 ("leaders", (5029, Some(3398237296), 2418015176)),
                 ("cities", (5029, Some(22173112), 3863172518)),
-                ("items", (7078, Some(833101244), 838868414)),
-                ("goods", (6382, Some(967939414), 985240922)),
-                ("world", (4519, Some(3663162695), 3457121747)),
+                ("items", (6264, Some(850402752), 833101244)),
+                ("goods", (6373, Some(985240922), 967939414)),
+                ("world", (5034, Some(3839218655), 1602016222)),
             ],
-            over: None,
+            over: Some(18243),
         }),
     }),
     // run2016
