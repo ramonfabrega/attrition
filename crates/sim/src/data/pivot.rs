@@ -802,6 +802,22 @@ const NODES: &[(i32, i32, Node)] = &[
             py: -940_000,
         },
     ),
+    // **Piece 212, the Mahout** (item 5057, unit type 262, land;
+    // `docs/RECGAME.md` §26.1): run1007b's packet (logger frame 15915, the
+    // Indian Great Sahara game item 3555 read the piece's node-1 bays from)
+    // stores its `(4, 0, 0)` as `(5.76, −0.94, 62.36)` (`0x40b851eb`,
+    // `0xbf70a3d8`), `RData +0x88` 1.0: piece 213's point, bit for bit.
+    // Without the row the fourteenth's row 34 parts on 3444: who=2's `2/45`
+    // bears from the unit's point, `des_turret_angles[0]` 86179840 where
+    // theirs is 99418112.
+    (
+        212,
+        4,
+        Node {
+            px: 5_760_000,
+            py: -940_000,
+        },
+    ),
 ];
 
 /// `guy_scale` (`0xc06244`, `4.8f`), as the rational it was typed as.

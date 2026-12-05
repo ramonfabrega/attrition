@@ -3482,6 +3482,74 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 34's Mahout bears its turret from its howdah** (item 5057,
+    /// `docs/RECGAME.md` §26.1): on the fourteenth's row 34 who=2's
+    /// Mahout `2/45` (TI 262, slot 247, piece 212) re-aims its turret on
+    /// tick 3443 through the piece's node 4 (run1007b's packet), and its
+    /// `turret_angles[0]` and `des_turret_angles[0]` on 3444 are run2041's
+    /// 99,418,112. Every units and guys range on 3444 is theirs', and the
+    /// two lines' sums with them. As found ours bore from the unit's point,
+    /// 86,179,840.
+    #[test]
+    fn row_34_s_mahout_aims_from_its_howdah_on_run2041() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let k = FOURTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 34)
+            .expect("row 34");
+        let (Some(rcx), _) = paths(&FOURTEENTH, k) else {
+            eprintln!("skipping: row 34's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2041/map-18"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2041's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 34's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        while built.sim.frame < 3444 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let mahout = built.sim.unit_by_o(2, 45).expect("2/45 on 3444");
+        let unit = &built.sim.units[mahout];
+        assert_eq!(unit.type_index, 262, "a Mahout");
+        assert_eq!(unit.guys[0].gpiece, 212, "its piece");
+        assert_eq!(
+            (unit.guys[0].turret.angles[0], unit.guys[0].turret.des[0]),
+            (99_418_112, 99_418_112),
+            "run2041's turret_angles[0] and des_turret_angles[0] on 3444"
+        );
+        let set = record.first_of(3443).expect("state 3444's set").clone();
+        let all = record.ranges(&set).expect("the set's ranges");
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        for (line, name) in [(0, "units"), (6, "guys")] {
+            let ours = lines[line].as_ref().expect("the line");
+            let theirs: Vec<_> = all.iter().filter(|r| r.line as usize == line).collect();
+            assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on 3444");
+            for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(a.bytes, b.bytes, "{name} range {k} on 3444");
+            }
+            assert_eq!(
+                ours.adler(),
+                crate::trace::ranges::adler(&all, line as u8),
+                "theirs' {name} sum on 3444"
+            );
+        }
+    }
+
     /// **Row 117's barge lands its Bowmen on its queued attack** (item
     /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
     /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →
