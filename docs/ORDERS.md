@@ -1575,6 +1575,23 @@ period, helpers++, amount, the price, T.repair_damage(amount)        — exactly
 (\*the `is(…)` literal is lost in the decompile; UNIVERSITY by analogy with
 `do_build` — one listing look.)
 
+**A closed site reads `damage == 0`** (item 5070): `T` is the slot
+`objects[who].list[o]` (`local_1c`), dead or alive, and its `+0x24` is
+`ObjectData::damage` (`types.txt`). `Object::close@00647160` writes
+`damage = 0` at `LAB_006471f6`, on every close, so a repairer whose site has
+closed takes the first line — kill, then `find_repair_spot` for an AI unit —
+and never reaches the `+0x1c`/`is_active` kill below it. This crate had kept
+a closed building's `damage` at its hits and took the bare kill;
+`Sim::close_building_for` now zeroes it (`health`, this crate's own figure,
+stays 0). Row 97's who=2 Citizen `2/133`, holding a `REPAIR` of the Tikal
+`2/2030` closed on 5028, takes `MOVE_TO` (2520, 32904) and `REPAIR` `2/2011`
+on 5034 as theirs does. *Diff-backed*
+(`row_97_s_repairer_of_a_closed_tikal_finds_the_next_repair_on_run2055`;
+`print_ranges` on run2055 reads 0 ranges over 5033..=5279). **Not
+established**: the same write zeroes a closed unit's `damage`; whether
+ours' dead units read 0 to every reader is not checked, and no reader of a
+dead unit's has parted (5070a).
+
 ## 5.7 `Unit::do_garrison(order)@005e6b80`, `kill_garrison_order`
 
 The gates are `docs/CITIES.md` §6.4 verbatim. The order-side facts it does not
@@ -4533,6 +4550,8 @@ moves fall out of dispatching once on the front at the top of `work`.
   diff-backed (run1679, 7162 to 7200). `Army::remove_group@006f8b50:35`
   writes −1, and what that does to a record the army still holds is not
   read.
+- **A closed unit's `damage`** (§5.6, item 5070; parked 5070a): `Object::close`
+  zeroes it on a unit as on a building; only the building's is built.
 
 **Not established — the order system**
 

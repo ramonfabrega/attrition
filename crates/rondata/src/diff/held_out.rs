@@ -4078,6 +4078,76 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 97's repairer of a closed Tikal looks for the next repair**
+    /// (item 5070, `docs/ORDERS.md` §5.6): `Object::close@00647160` zeroes
+    /// `damage` (`+0x24`) on every close, and `Unit::do_repair@005ee420`'s
+    /// first gate reads it, so an AI repairer whose site has closed takes
+    /// `find_repair_spot`. who=2's Citizen `2/133` (TI 0x32, land) arrives
+    /// on 5033 holding one order, a `REPAIR` of the Tikal `2/2030` closed on
+    /// 5028; on 5034 theirs holds a `MOVE_TO` (2520, 32904) and a `REPAIR`
+    /// of `2/2011` (uid 26, damage 856), both flags 0 (run2055). As found
+    /// ours kept the dead site's damage at its hits, took `do_repair`'s
+    /// bare kill and held none: `orders.count` ours 0, theirs 2.
+    #[test]
+    fn row_97_s_repairer_of_a_closed_tikal_finds_the_next_repair_on_run2055() {
+        use sim::orders::Body;
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 97)
+            .expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 97's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 5033 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let sim = &built.sim;
+        let find = |o: i16| {
+            sim.buildings
+                .iter()
+                .position(|b| b.owner == 2 && b.index == o)
+        };
+        let tikal = find(2030).expect("2/2030");
+        let next = find(2011).expect("2/2011");
+        let u = sim
+            .units
+            .iter()
+            .position(|x| x.alive() && x.owner == 2 && x.index == 133)
+            .expect("2/133");
+        assert!(!sim.buildings[tikal].alive, "the Tikal has closed");
+        assert_eq!(sim.buildings[tikal].damage, 0, "a closed site's damage");
+        let held: Vec<_> = sim.units[u].orders.iter().map(|o| o.body).collect();
+        assert!(
+            matches!(held.as_slice(), [Body::Repair(b)] if *b == tikal),
+            "2/133 on 5033: {held:?}"
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        let sim = &built.sim;
+        let held: Vec<_> = sim.units[u]
+            .orders
+            .iter()
+            .map(|o| (o.flags, o.body))
+            .collect();
+        assert_eq!(held.len(), 2, "theirs' orders.count on 5034: {held:?}");
+        let (Body::Move(m), Body::Repair(b)) = (held[0].1, held[1].1) else {
+            panic!("2/133 on 5034: {held:?}");
+        };
+        assert_eq!((m.dest.x, m.dest.y), (2520, 32904), "the approach move");
+        assert_eq!(b, next, "the repair's site");
+        assert_eq!((held[0].0, held[1].0), (0, 0), "both orders' flags");
+    }
+
     /// **Row 97's builder on a fallen Wonder site is counted** (item 5055,
     /// `docs/AI.md` §2.20): on run2042's 4183 who=1 places the site `1/2026`
     /// (uid 220) at (26496, 17280), and `produce_building@006e1400` picks
