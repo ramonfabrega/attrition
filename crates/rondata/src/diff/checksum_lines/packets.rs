@@ -1633,6 +1633,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          5024): step4.py on the Bark 1/36's process values the Merchant Fleets 2/162 and 2/92 \
          both at 152,320, compare_target's hit-point gate on the type's attack; no word walks it",
     ),
+    (
+        "run2031",
+        7361,
+        "the thirteenth battery's row 57 with a packet at 7361 (item 5043): get_position.py's \
+         entries for piece 2122, the Armed Caravan's (4, 0, 0) node (-0.04, 0.59) its turret \
+         bears from; no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1700,7 +1707,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5001: run1968's packet at 3604 named, not held, (169, …, 59).
 // Item 5006: run1973's packet at 12991 named, not held, (170, …, 60).
 // Item 5024: run1992's packet at 6909 named, not held, (171, …, 61).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (171, 87, 7, 12, 1, 3, 61);
+// Item 5043: run2031's packet at 7361 named, not held, (172, …, 62).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (172, 87, 7, 12, 1, 3, 62);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
