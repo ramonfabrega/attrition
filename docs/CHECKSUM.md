@@ -3478,6 +3478,33 @@ part: 3201 against 89, 9 of 15 (units, builds, groups, guys, leaders, world part
 seven packets (§24.4) the hook's set on the packet's trace frame is `tools/recomp/checksum.py`'s values, 15 of 15, and
 so is run1578's on that frame. The kill the item booked (the hook's values not the record's on frame 91) did not fire.
 
+**A pin reads a sums file, and the log can go cold** (item 5033; DECISIONS 173 §5). Every parser of a log takes a
+`trace::Log` (`trace/log.rs`), so each one writes a lister row naming the log, the test and what it took:
+`sums` (this hook's sets, `validated_frames`), `draws` (`Trace::parse`, `card::draws`), `functions`
+(`first_entry`) or `setup` (`mapgen`'s streaming readers, the records before the first `FRAME`). The rows go to
+`<RON_FIXTURE_AUDIT_DIR>/<pid>.logs`. `<log>.sums` (`tools/trace/sums.py`) is the log in its own format, keeping
+the header (word 7 `SUMS`) and every `FRAME`, `INFO` and checksum record: everything `complete_sets` vouches with,
+about 1.6 % of the log. `testenv::experiment` hands it out only once the log does not stand, or under
+`RON_LOG_SUMS=1`. A draws reader handed one panics. A take's filing writes its sums file
+(`unattended_capture.file_sums`). **The listing, 2026-12-04**, the rondata and client suites under the lister,
+with each file counted once under all its names: 65 logs whose readers take only the sums (0.61 GiB allocated,
+4.01 raw; their sums files 66 MiB); 794 whose files are also read for the setup head under the archive's
+`rontrace-<run>.log` name (13.27 GiB; the head is 8 to 9 MiB a log); 766 read for draws or functions (8.06);
+341 that no test read (8.64).
+
+**The sums file keeps the head, and stands beside every name of its log** (item 5048). With the head (the default
+since) it also keeps every record before the first `FRAME` whole, the setup path `mapgen`'s `setup_draws` and
+`make_draws` take; its header's word 6 is `HEAD` (words 6 and 7 of a log are its frame window, which no reader of
+a sums file takes). `Log::took("setup")` takes such a file and panics on the sums alone. A filed take is one file
+under two names, the take's `rontrace.log` and the archive's `Logs/rontrace-<run>.log`, so the sums file is
+written beside the take's name and hard-linked beside the archive's (`filerun.py` links it at filing): each name's
+readers ask `<name>.sums`, through `testenv::experiment` or `testenv::dump`, and the door needs no map from one
+name to the other; a log the freeze takes one name from (`freeze.py` refuses a second) still finds its sums under
+the name left. `mapgen`'s walk lists a sums file whose log has gone as the log's name. **Written 2026-12-04**: 820
+files, so that the 65 sums-class and 794 setup-class logs (13.88 GiB allocated) are served by 859 sums files, 7.09
+GiB raw and 1.36 GiB allocated under the archive's compression. Under `RON_LOG_SUMS=1` the `mapgen::` tests ran
+134 green, and every one of the 794 setup files was read through its `.sums`.
+
 ## 24.3 The score: `Checksum: frames`
 
 Per line our walk emits, the first of our frames whose Adler parts from the hook's first set of the frame before, on

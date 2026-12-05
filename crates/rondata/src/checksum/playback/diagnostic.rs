@@ -6,7 +6,7 @@ use sim::checksum::Line;
 pub(super) fn verify_record(
     record: &ranges::Record,
     sets: &[Set],
-    trace: &[u8],
+    trace: &crate::trace::Log,
 ) -> Result<(), String> {
     let (due, capped, opened) = crate::trace::checksums::ranges_summary(trace)
         .ok_or("range file supplied but the checksum trace has no range summary")?;

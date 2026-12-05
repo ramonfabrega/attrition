@@ -299,6 +299,7 @@ mod delivery;
 mod flame;
 mod projectiles;
 mod stats;
+mod sunkawakan;
 mod target_valid;
 #[cfg(test)]
 mod tests;

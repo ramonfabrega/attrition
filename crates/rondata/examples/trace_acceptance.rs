@@ -17,7 +17,7 @@ fn main() {
         ("partial_record", truncated),
         ("123_dropped_records", loss),
     ] {
-        let trace = Trace::parse(&bytes);
+        let trace = Trace::parse(&rondata::trace::Log::authored(bytes));
         println!("{name}: accepted={}", trace.is_some());
     }
 }

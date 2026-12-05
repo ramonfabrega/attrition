@@ -1294,7 +1294,7 @@ of the item that found it, under `## Parked`, as `- **<item><letter>. title**`
 - (3641a) `PlayerSupply::terra_cotta` has no writer.
 - (3643a) The Frigate's left broadside is the packet's alone.
 - (3645a) Four guards' `dest_angle` on an idle turn
-- (3645b) who=1's food bucket from 4219
+- ~~(3645b) who=1's food bucket from 4219~~ (item 5045: a Sunkawakan-line blow on a food building pays the Lakota food, `docs/RECGAME.md` §20.5.1)
 - (3645c) Two Arquebusier rounds at the building `0/2004` hold no target in ours
 - (3646a) The shutdown tick's births read as extras.
 - (3646b) A round keeps its gone target in theirs.

@@ -1462,7 +1462,28 @@ def capture_all(args):
             try: made.rmdir()
             except OSError: pass
         raise
+    file_sums(args.output)
     (args.output/'receipt.json').write_text(json.dumps(reports,indent=2)+'\n')
+
+
+def file_sums(output, out=None):
+    """Each take's sums file, written at filing (item 5033; DECISIONS 173 §5):
+    `<log>.sums` beside every `map-*/rontrace.log`, read back before it is
+    renamed into place (`tools/trace/sums.py`). A held-out row's pin reads
+    it once the log is frozen. A take whose sums cannot be written is said
+    and still filed: the log is every byte."""
+    import sys
+    trace_tools = str(Path(__file__).resolve().parents[1] / 'trace')
+    if trace_tools not in sys.path:
+        sys.path.append(trace_tools)
+    import sums
+    for log in sorted(Path(output).glob('map-*/rontrace.log')):
+        try:
+            made = sums.write(log)
+        except (SystemExit, OSError) as e:
+            print(f'{log}: no sums file: {e}', file=out or sys.stdout, flush=True)
+        else:
+            print(f'{made}: {made.stat().st_size} bytes', file=out or sys.stdout, flush=True)
 
 
 def interrupted(signum, frame):

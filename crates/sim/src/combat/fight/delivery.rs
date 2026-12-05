@@ -321,6 +321,12 @@ impl Sim {
         // emergency and ahead of the capture check; `docs/COMBAT.md` §7.4).
         if !killed && let Obj::Building(b) = target {
             self.flame_garrison(attacker, b);
+            // **A Sunkawakan's blow pays its owner the building's good**
+            // (`do_damage@0064a480:1068`–`:1131`): after the flame arm, a
+            // target that is not Build-proper has already returned.
+            if tt.build_proper {
+                self.sunkawakan_pay(attacker, b, dealt.whole);
+            }
         }
         // Step 8 and 9 on a building: a kill by a non-air, non-splash,
         // non-allied attacker, unit or building, plunders it; a hit that did not kill a capturable
@@ -1706,6 +1712,12 @@ impl Sim {
         if tail != i {
             self.units[tail].o_down = Some(i);
             self.units[i].o_up = Some(tail);
+            // `o_up` set: no captain, `UnitData::is_captain` reads the link
+            // live. A dying head keeps no flag of its own once it is the
+            // tail, so `Group::sort` takes it for the follower it is (item
+            // 5046: row 131's `2/60`, head of `2/64 → 2/73`, `docs/RECGAME.md`
+            // §24.2.3).
+            self.units[i].captain = false;
         } else if let Some(a) = up {
             self.units[a].o_down = Some(i);
         }

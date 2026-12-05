@@ -4551,6 +4551,58 @@ the reading; only this arm has a diff. Any other off-map figure step (a passenge
 moved that way) is not read. `coll_follow_off_map` asks `alive`; the original's `Guy::process` does not, and a unit
 its own work killed off the map is not read.
 
+### 20.5.1 From 9827: a Sunkawakan's blow on a Farm pays its owner food (item 5045)
+
+**The take.** Run2021 (`docs/RUNS.md`) holds every line's ranges from 9823 to 10077. `print_ranges … 9824 9830`
+names one record: leaders record 1 (who 1, the Lakota), `encrypt`'s food words. None of the solve's ten fits was
+it; the solve's candidates were all in record 0.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 9826 | leaders 1 | `bucket[0]`, `leftover[0]` | 1473, 6388 | 1473, 6388 |
+| 9827 | leaders 1 | `bucket[0]`, `leftover[0]` | 1475, 2528 | 1477, 2471 |
+| 9828.. | leaders 1 | `bucket[0]`, `leftover[0]` | theirs −2, +57 | |
+
+Both sides pay the same 10,540 a frame against a divisor of 7,200 (`GATHER_RATE` 450 × 16), before and after. So
+on 9826 theirs made a one-off grant of 14,343 sub-units, 2 × 7200 − 57, that ours did not. **The direction**:
+theirs acted.
+
+**The reading.** The writers of `LeaderDataEncrypt::leftover` (`+0x18`, XORed with `0x3421`) are
+`Leader::do_gather@006ce450` and `Object::do_damage@0064a480:1068`–`:1131`. The second arm is on the path that did
+not kill, after the Flamethrower's garrison arm and after the return a target that is not Build-proper (vslot
+`0x20`) takes. Its gate is the attacker's `is(SUNKAWAKAN, 0)` (`0xcd`, the lineage). The good is the target type's
+`get_good` when `build_flags & 0x40`, or else its `get_enhancing_good` when it is a gather enhancer, and it must be
+food, timber or metal. The pay goes to the attacker's own leader, with no owner, alliance or tribe gate:
+
+```text
+d = GATHER_RATE × 16
+leftover[good] += (LAKOTA_CAV_DMG_BONUS × d × local_28) / 256     (local_28: the whole hits take_damage was handed)
+while leftover[good] >= d: leftover[good] −= d; n += 1
+bucket[good] += n                                                 (collected is not written)
+```
+
+`LAKOTA_CAV_DMG_BONUS` is the file's `1/3`, which loads as 85 under `Fraction(256)`. The arithmetic closes exactly:
+`85 × 7200 × 6 / 256` = 14,343, and 86 would give 14,512. **The unit.** A probe (`ace8bb6ae`, reverted whole by
+`800961a2c`) printed the arm's one call to 9828: on 9826 who 1's `1/456`, `TypeIndex` 208 (`RIFLEHORSE`, land, in
+the Sunkawakan line), strikes who 2's Farm for 6 whole hits, and the pay is 14,343. `docs/NATIONS.md` had listed the
+constant as "not carried".
+
+**The build.** `Sim::sunkawakan_pay` (`crates/sim/src/combat/fight/sunkawakan.rs`), called from `do_damage_round`
+after `flame_garrison` on a Build-proper target that survived; `Tuning::lakota_cav_dmg_bonus` (85) and its
+`LAKOTA_CAV_DMG_BONUS` slot; `ids::ty::SUNKAWAKAN`. The killer is
+`cities_tests::a_sunkawakan_blow_on_a_farm_pays_its_owner_the_food`. With the call dropped by `tools/mutate.py`, it
+alone of `cities_tests::` fails (exit 101). On the build, `print_ranges … 9824 10077` reads **0 ranges** on every
+line.
+
+The row moves on leaders alone (`SCORES_ELEVENTH[4].moved`): leaders 9,827 → 13,136, first 9827 → 13133 (ours
+131726537, theirs 1432943687). The row's first parting is now units and guys on 11116 (units ours 1886664613,
+theirs 2111280).
+
+**What is not established.** The timber and metal arms, and the enhancer arm (a Granary, Lumber Mill or Smelter
+struck): the reading, with no diff. A blow from a projectile: `this` is the shooter whichever way the blow arrives,
+by the reading, and the Sunkawakan line is melee here. A wrapped product (a blow over about 3,500 whole hits) is
+carried as the original's 32-bit wrap; none has been seen.
+
 ## 21. The launch table whole: every release key of the install (item 5007)
 
 **No game.** The bays' lister (`rondata::artdata`'s `every_release_of_a_bay_piece_s_family_has_its_row`) read 699
@@ -5168,6 +5220,66 @@ units and groups on 6014. The twelfth stays at 6 of 8.
 **What is not established.** Each cell's chain order (`WData +0x8`/`+0xa`) is taken as building order; two enemy
 buildings in one cell covering one tile cannot occur, so no score rests on it. `valid_search(SEARCH_ENEMY)` is
 taken as ours' `is_enemy`.
+
+## 24.2.3 Row 131 from 6014: a dead head sorts behind its new captain (item 5046)
+
+**The booking**: units and groups first on 6014, past run2019's ranges. The take, run2022 (`docs/RUNS.md`): every
+line's ranges on 6010 to 6264 under `RNG_FROM=6010`. The story is `docs/journal/2026-12-04-item-5046.md`.
+
+**The value diff on 6014** (state 6014 is frame 6013's end). Both sides lay out who 2's army group, record 130 (army
+2/2, 42 listed), on frame 6013, and `order_num` 145 → 162 and `form_num` 43 → 42 agree. What parts is the record's
+list and stamp, and who 2's `2/64` (Assault Infantry, TI 104, land, uid 231).
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 6013 | groups 130 | `list[3..5]`; `stamp` | 60, 64, 62; 5736 | 60, 64, 62; 5736 |
+| 6014 | groups 130 | `list[3]`; `list[40..42]`; `stamp` | 60; 118, 180; 5736 | 62; 64, 73; 6013 |
+| 6014 | units who 2 `o` 64 | `group` (`+0x80`) | 130 | −1 |
+| 6014 | units who 2 `o` 73 | `path.length`; first node | 11; (15288, 23832) | 27; (16236, 22285) |
+
+Every other member's `order.move` and path follow the layout's offsets. On 6013 the squad is `2/64 → 2/73 → 2/60`,
+`2/60` dead and listed, `2/73` not listed (`o_up` 64, `group` −1).
+
+**The direction**: theirs acted. The record's stamp 6013, the dead `2/60` gone and `2/64 → 2/73` at the end, `2/64`
+naming no group: that is `Group::sort@00708090`, which `Form::categorize` runs first on every layout. Its walk takes
+the first member that is no captain (`UnitData::is_captain`, `+0x8e >> 15`, `o_up < 0`) and whose captain is not the
+last captain seen. That member is `2/60`, after `2/40`, and its captain up the chain is `2/64`. The sort then runs
+`kill(60, 0)`, which as a follower's kill takes its captain `2/64` out and clears its `+0x80`, then `normalize`,
+which drops the dead `2/60`, then `add(60, 0, const 1)`.
+
+**The rules**, three, each red on its own:
+
+- **A dead head linked behind the tail is no captain.** `Unit::close` hands a squad whose head dies to the figure
+  below and links the dead head after the tail (`o_up` set). `2/60` had been the head of `60 → 64 → 73`. Ours' cache
+  `Unit::captain` kept the head's `true`, so the sort never saw a follower. `relink_squad` now clears it.
+- **`Group::add` climbs from a dead follower.** Its captain arms ask vslot `+0x18` of the object. A unit answers 1
+  dead or alive (`Buffer::is_pending_load@0041e0e0`, a folded `return 1`). Only the role OR and the recursion to
+  `+0x90` ask `is_active` (`+0x8`, `flags & 1`). So `add(60)` goes to `add(73)` and then to `add(64)`, which lists
+  `2/64` and then `2/73`, writing no pointer. Ours' `seat_add` returned at once on a dead unit.
+- **`finish_insert` lays each copy out over the record.** The attack that `2/108`'s group move hands off on 6013
+  (`QUEUE_FIRST`) saves 17 copies. The loop at `0070e620` re-issues each to `this`, the record. The first copy's
+  layout sorts it, and the other sixteen are laid out over the sorted 42. Ours' `SimInsert` held the list from
+  before the sort. Every later copy saw a list unlike the seat's and took it for a stack copy (`stack_sort`, §27 of
+  `docs/GROUPS.md`), laying out 40 (`form_num` 40 against 42). A seated record is now re-read before each copy.
+
+**Tests** (sim): `a_squad_whose_head_died_is_sorted_behind_its_new_captain` and
+`a_re_issued_copy_is_laid_out_over_the_record_the_last_one_sorted`. `tools/mutate.py` over `groups::group::tests`:
+leaving the dead head a captain, `mutation: held — zsh exited 101`, both killers failing; `seat_add` returning on a
+dead unit, the same; `SimInsert` keeping its list, `held`, the second killer alone. On the build, `print_ranges …
+run2022/map-7 6010 6264` reads **0 ranges**.
+
+**The score** (`SCORES_TWELFTH[6].moved`, `repin_held.py --row 131`): every line moves. Units first 6014 → **8719**,
+agreeing 6,014 → 8,719. Groups 6014 → 8811, guys 6015 → 8720, world 6015 → 8764, ammo 6017 → 8732, deaths 6017 →
+8810, builds 6035 → 8719, leaders 6031 → 8736, cities 6105 → 8736. **Items and goods are whole**, 8,832 of 8,832, so
+with walls the row has three whole lines. No other row moves. The row's first parting is units and builds on 8719,
+112 states before the original ends the game itself on 8831. The twelfth stays at 6 of 8.
+
+**What is not established.**
+- `seat_add` now lists a dead captain that is asked for directly, as the original's add would. No caller here asks
+  for one: the sort re-adds only a follower.
+- "A seated record" is still told from a stack copy by list equality at the insert's start (`SimInsert::seated`),
+  as the layout's own `stack` test is. A stack copy whose list equals its parent's would be re-read as the record.
+- The vslot `+0x18` read is the export's vtable name (`Unit::vftable@00b417d0`). The PE bytes were not read.
 
 ## 25. Parity held out, thirteenth: rows 17 to 157, declared as the twelfth (item 5031)
 

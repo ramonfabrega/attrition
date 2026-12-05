@@ -2881,6 +2881,126 @@ fn the_sort_re_seats_a_stray_follower_s_squad_and_clears_its_pointer() {
     assert_eq!(s.ai.armies[1].list[slot].units, vec![a, b, cap, mid]);
 }
 
+/// **A squad whose head died sorts behind its new captain** (item 5046,
+/// `docs/RECGAME.md` §24.2.3). `Unit::close` hands the squad to the
+/// figure below a dying head and links the dead head behind the tail, so
+/// `UnitData::is_captain` (`o_up < 0`) reads it as a follower of the new
+/// captain. `Group::sort` finds it after a captain not its own, kills
+/// the squad out of the list, normalizes the dead head away and re-adds
+/// it with `const`: the add climbs from the dead follower (vslot `+0x18`
+/// answers 1 for any unit) to the captain, which comes back at the end
+/// with its tail, both naming nothing. Row 131's army 2/2 on 6013:
+/// `2/60` dead behind `2/64 → 2/73`. Red with the dead head left a
+/// captain (the list stands), and red with the add refusing the dead
+/// follower (the squad is lost).
+#[test]
+fn a_squad_whose_head_died_is_sorted_behind_its_new_captain() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1100, 0x1000));
+    let c = spawn(&mut s, 1, t, Pos::new(0x1200, 0x1000));
+    let head = spawn(&mut s, 1, t, Pos::new(0x2000, 0x2000));
+    let mid = spawn(&mut s, 1, t, Pos::new(0x2030, 0x2000));
+    let tail = spawn(&mut s, 1, t, Pos::new(0x2060, 0x2000));
+    for (f, up) in [(mid, head), (tail, mid)] {
+        s.units[f].captain = false;
+        s.units[f].o_up = Some(up);
+        s.units[up].o_down = Some(f);
+    }
+    let slot = s.init_army(1, None);
+    for u in [a, b, c, head] {
+        s.army_add_unit(1, slot, u);
+    }
+    assert_eq!(
+        s.ai.armies[1].list[slot].units,
+        vec![a, b, c, head, mid, tail]
+    );
+    let pool = s.ai.armies[1].list[slot].group.pool;
+    s.units[head].health = 0;
+    s.relink_squad(head);
+    assert_eq!(s.units[head].o_up, Some(tail), "the dead head goes behind");
+    assert!(s.units[mid].captain, "the figure below heads the squad");
+    assert!(!s.units[head].captain, "and the dead head follows it");
+    let g = s.army_group(1, slot);
+    s.group_action_move_to(
+        &g,
+        Pos::new(0x4000, 0x4000),
+        QueuePos::New,
+        true,
+        Angle(0),
+        MoveKind::MoveTo,
+        true,
+    );
+    assert_eq!(
+        s.ai.armies[1].list[slot].units,
+        vec![a, b, c, mid, tail],
+        "the dead head pruned, the squad re-added at the end"
+    );
+    assert_eq!(s.units[mid].group_ptr, None, "the kill cleared it");
+    assert_eq!(s.units[tail].group_ptr, None, "and the add wrote none");
+    assert_eq!(s.units[a].group_ptr, pool);
+}
+
+/// **`finish_insert` lays each copy out over the record as the copy
+/// before it left it** (item 5046, `docs/RECGAME.md` §24.2.3). A squad
+/// whose head died sits ahead of its captain in an army holding two
+/// queued group moves; a `QUEUE_FIRST` attack saves both, and the first
+/// copy's layout sorts the record (the dead head pruned, the squad at the
+/// end, 5 of 6). The second copy is laid out over those 5, as the
+/// original's loop at `0070e620` passes the record to every action. Red
+/// with the list held from before the sort: the second copy then takes the
+/// record for a stack copy, sorts that alone, and lays out 3.
+#[test]
+fn a_re_issued_copy_is_laid_out_over_the_record_the_last_one_sorted() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1100, 0x1000));
+    let c = spawn(&mut s, 1, t, Pos::new(0x1200, 0x1000));
+    let head = spawn(&mut s, 1, t, Pos::new(0x1300, 0x1000));
+    let mid = spawn(&mut s, 1, t, Pos::new(0x1330, 0x1000));
+    let tail = spawn(&mut s, 1, t, Pos::new(0x1360, 0x1000));
+    let foe = spawn(&mut s, 2, t, Pos::new(0x1600, 0x1400));
+    for (f, up) in [(mid, head), (tail, mid)] {
+        s.units[f].captain = false;
+        s.units[f].o_up = Some(up);
+        s.units[up].o_down = Some(f);
+    }
+    let slot = s.init_army(1, None);
+    for u in [a, b, c, head] {
+        s.army_add_unit(1, slot, u);
+    }
+    let g = s.army_group(1, slot);
+    for (to, q) in [(0x4000, QueuePos::New), (0x5000, QueuePos::Last)] {
+        s.group_action_move_to(
+            &g,
+            Pos::new(to, to),
+            q,
+            true,
+            Angle(0),
+            MoveKind::MoveTo,
+            true,
+        );
+    }
+    s.units[head].health = 0;
+    s.relink_squad(head);
+    let g = s.army_group(1, slot);
+    assert_eq!(g.list, vec![a, b, c, head, mid, tail], "not yet sorted");
+    s.group_action_attack(&g, Obj::Unit(foe), false, QueuePos::First, 0);
+    assert_eq!(
+        s.ai.armies[1].list[slot].units,
+        vec![a, b, c, mid, tail],
+        "the first copy's layout sorted the record"
+    );
+    let g = s.army_group(1, slot);
+    assert_eq!(
+        s.gstate(&g).map(|st| st.form_num),
+        Some(5),
+        "the last copy laid out the sorted record"
+    );
+}
+
 /// `ungroup_move_order` walks **up to the captain and back down every
 /// subordinate**, so one member's ungroup is the squad's.
 #[test]

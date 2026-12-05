@@ -593,7 +593,7 @@ pub(crate) mod tests {
         let path = std::env::var_os("RON_CARD_TRACE_1567")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| home.join("ron-golden/run1567/map-14/rontrace.log"));
-        let Ok(bytes) = std::fs::read(&path) else {
+        let Ok(bytes) = rondata::trace::Log::read(&path) else {
             println!("skipping: no card trace at {}", path.display());
             return;
         };

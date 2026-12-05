@@ -31387,7 +31387,8 @@ After both, run1289b's rounds read 222 a side, and its keys fall from 2311
 to 55. Two rows part, on 4409, `whom`/`ox` (parked 3645c). Everything left
 in run1289b's firsts is a standing row: the standing families, four
 guards' `dest_angle` from 4214 (parked 3645a) and who=1's food bucket from
-4219 (parked 3645b).
+4219 (parked 3645b; ~~open~~ closed by item 5045, `LAKOTA_CAV_DMG_BONUS`,
+`docs/RECGAME.md` §20.5.1).
 
 **The word: 4187 → 4477**, by the count and the sequence. On 4477 ours
 spends 73 draws against 83, parting at index 56: ours `Guy::set_anim <

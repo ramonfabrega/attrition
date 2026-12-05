@@ -419,6 +419,9 @@ pub mod ty {
     /// `docs/CLIENT_INPUT.md` §37); the Spy arm's is
     /// `crate::units::think::scout::SPY`.
     pub const COMMANDO: TypeId = 0x49;
+    /// `SUNKAWAKAN`, the Lakota cavalry line whose blow on a resource
+    /// building pays its owner (`Object::do_damage@0064a480`, item 5045).
+    pub const SUNKAWAKAN: TypeId = 0xcd;
     /// `PEASANTS`, the Koreans' from a city.
     pub const PEASANTS: TypeId = 0x32;
     /// `SCHOLARS`, the Americans' from a University.

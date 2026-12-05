@@ -40,8 +40,12 @@
 pub mod card;
 /// The checksum hook's records (item 4214): `check_all`'s fifteen, every frame.
 pub mod checksums;
+/// A log's bytes and the lister of what each reader takes (item 5033).
+pub mod log;
 /// Step R's record (item 4248): every range the fold takes on the open lines, every frame.
 pub mod ranges;
+
+pub use log::Log;
 
 use std::path::Path;
 
@@ -924,6 +928,8 @@ pub struct AirFrame {
 pub struct Trace {
     /// The image base the run reported.
     pub base: u32,
+    /// The file the log was read from, for the lister's `functions` row.
+    path: Option<std::path::PathBuf>,
     /// Every draw, in file order.
     draws: Vec<Draw>,
     // Draws are immutable after parsing, so this ordering fact cannot go stale.
@@ -994,7 +1000,8 @@ impl Trace {
 
     /// Permissive diagnostic parser; use `parse_finalized` or `read` for evidence.
     /// `None` if the header is not a trace.
-    pub fn parse(bytes: &[u8]) -> Option<Trace> {
+    pub fn parse(log: &Log) -> Option<Trace> {
+        let bytes: &[u8] = log;
         if bytes.len() < 32 {
             return None;
         }
@@ -1004,6 +1011,7 @@ impl Trace {
         if word(0) != MAGIC {
             return None;
         }
+        log.took("draws");
         let base = word(8);
         // A run that loaded elsewhere is folded back, so a site is the
         // same number as the Ghidra export's.
@@ -1016,6 +1024,7 @@ impl Trace {
         };
         let mut t = Trace {
             base,
+            path: log.path().map(Path::to_path_buf),
             draws: Vec::new(),
             draw_frames_ordered: true,
             frames: Vec::new(),
@@ -1096,14 +1105,20 @@ impl Trace {
 
     /// Validate a finalized trace before it can serve as fidelity evidence.
     /// `parse` remains permissive for inspecting incomplete diagnostic streams.
-    pub fn parse_finalized(bytes: &[u8]) -> std::io::Result<Trace> {
-        Self::validated_frames(bytes)?;
-        Self::parse(bytes)
+    pub fn parse_finalized(log: &Log) -> std::io::Result<Trace> {
+        Self::frames_of(log)?;
+        Self::parse(log)
             .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidData, "not a trace"))
     }
 
-    /// Check transport integrity without materializing every draw and call.
-    pub(crate) fn validated_frames(bytes: &[u8]) -> std::io::Result<Option<(i64, i64)>> {
+    /// Check transport integrity without materializing every draw and call:
+    /// the `FRAME` and `INFO` records, which a sums file keeps.
+    pub(crate) fn validated_frames(log: &Log) -> std::io::Result<Option<(i64, i64)>> {
+        log.took("sums");
+        Self::frames_of(log)
+    }
+
+    fn frames_of(bytes: &[u8]) -> std::io::Result<Option<(i64, i64)>> {
         let invalid = |message| std::io::Error::new(std::io::ErrorKind::InvalidData, message);
         if bytes.len() < 32 || !bytes.len().is_multiple_of(32) {
             return Err(invalid("incomplete trace header or record"));
@@ -1144,7 +1159,7 @@ impl Trace {
     /// Read finalized evidence. Unrecognized files remain `Ok(None)`;
     /// recognized but malformed or lossy traces return `InvalidData`.
     pub fn read(path: &Path) -> std::io::Result<Option<Trace>> {
-        let bytes = std::fs::read(path)?;
+        let bytes = Log::read(path)?;
         if !bytes.starts_with(&MAGIC.to_le_bytes()) {
             return Ok(None);
         }
@@ -1206,6 +1221,9 @@ impl Trace {
     /// The address is the Ghidra export's — [`Trace::parse`] folds a run
     /// that loaded elsewhere back onto [`IMAGE_BASE`].
     pub fn first_entry(&self, va: u32) -> Option<i64> {
+        if let Some(path) = &self.path {
+            log::row("functions", path);
+        }
         self.hits
             .iter()
             .filter(|(a, _)| *a == va)
@@ -1441,35 +1459,50 @@ mod tests {
             let header = [MAGIC, version, IMAGE_BASE, 0, 0, 0, 0, 0];
             let valid = bytes(&[header, [2, 7, 123, 0, 0, 0, 0, 7]]);
             assert_eq!(
-                Trace::parse_finalized(&valid).unwrap().frames,
+                Trace::parse_finalized(&crate::trace::Log::authored((valid).to_vec()))
+                    .unwrap()
+                    .frames,
                 vec![(7, 123)]
             );
             for cut in 1..32 {
                 let truncated = &valid[..valid.len() - cut];
-                assert!(Trace::parse(truncated).unwrap().frames.is_empty());
-                assert!(Trace::parse_finalized(truncated).is_err());
+                assert!(
+                    Trace::parse(&crate::trace::Log::authored(truncated.to_vec()))
+                        .unwrap()
+                        .frames
+                        .is_empty()
+                );
+                assert!(
+                    Trace::parse_finalized(&crate::trace::Log::authored(truncated.to_vec()))
+                        .is_err()
+                );
             }
             let lost = bytes(&[header, [5, 14, 3, 0, 0, 0, 0, 7]]);
             assert!(
-                Trace::parse(&lost).is_some(),
+                Trace::parse(&crate::trace::Log::authored((lost).to_vec())).is_some(),
                 "diagnostics remain inspectable"
             );
             assert!(
-                Trace::parse_finalized(&lost)
+                Trace::parse_finalized(&crate::trace::Log::authored((lost).to_vec()))
                     .unwrap_err()
                     .to_string()
                     .contains("dropped")
             );
-            assert!(Trace::parse_finalized(&bytes(&[header, [5, 14, 0, 0, 0, 0, 0, 7]])).is_ok());
+            assert!(
+                Trace::parse_finalized(&crate::trace::Log::authored(
+                    (bytes(&[header, [5, 14, 0, 0, 0, 0, 0, 7]])).to_vec()
+                ))
+                .is_ok()
+            );
         }
         let unknown = bytes(&[[MAGIC, 99, IMAGE_BASE, 0, 0, 0, 0, 0]]);
         assert!(
-            Trace::parse_finalized(&unknown)
+            Trace::parse_finalized(&crate::trace::Log::authored((unknown).to_vec()))
                 .unwrap_err()
                 .to_string()
                 .contains("version")
         );
-        assert!(Trace::parse_finalized(b"RONT").is_err());
+        assert!(Trace::parse_finalized(&crate::trace::Log::authored(b"RONT".to_vec())).is_err());
     }
 
     #[test]
@@ -1479,27 +1512,43 @@ mod tests {
             let frame = |n: u32| [2, n, 123, 0, 0, 0, 0, n];
             // Arbitrary starts and non-frame records between frames are valid.
             let valid = bytes(&[header, frame(71), [5, 14, 0, 0, 0, 0, 0, 71], frame(72)]);
-            assert_eq!(Trace::parse_finalized(&valid).unwrap().frames.len(), 2);
+            assert_eq!(
+                Trace::parse_finalized(&crate::trace::Log::authored((valid).to_vec()))
+                    .unwrap()
+                    .frames
+                    .len(),
+                2
+            );
             for next in [71, 73, 0] {
                 let invalid = bytes(&[header, frame(71), frame(next)]);
-                assert!(Trace::parse(&invalid).is_some());
+                assert!(Trace::parse(&crate::trace::Log::authored((invalid).to_vec())).is_some());
                 assert_eq!(
-                    Trace::parse_finalized(&invalid).unwrap_err().kind(),
+                    Trace::parse_finalized(&crate::trace::Log::authored((invalid).to_vec()))
+                        .unwrap_err()
+                        .kind(),
                     std::io::ErrorKind::InvalidData,
                     "duplicate, gap, or reset ending at {next}"
                 );
             }
             let mut mismatched = frame(71);
             mismatched[7] = 72;
-            assert!(Trace::parse_finalized(&bytes(&[header, mismatched])).is_err());
-            // Interpret the writer's frame as signed, without integer overflow.
-            assert!(Trace::parse_finalized(&bytes(&[header, frame(u32::MAX), frame(0)])).is_ok());
             assert!(
-                Trace::parse_finalized(&bytes(&[
-                    header,
-                    frame(i32::MAX as u32),
-                    frame(i32::MIN as u32)
-                ]))
+                Trace::parse_finalized(&crate::trace::Log::authored(
+                    (bytes(&[header, mismatched])).to_vec()
+                ))
+                .is_err()
+            );
+            // Interpret the writer's frame as signed, without integer overflow.
+            assert!(
+                Trace::parse_finalized(&crate::trace::Log::authored(
+                    (bytes(&[header, frame(u32::MAX), frame(0)])).to_vec()
+                ))
+                .is_ok()
+            );
+            assert!(
+                Trace::parse_finalized(&crate::trace::Log::authored(
+                    (bytes(&[header, frame(i32::MAX as u32), frame(i32::MIN as u32)])).to_vec()
+                ))
                 .is_err()
             );
         }
@@ -1544,7 +1593,8 @@ mod tests {
                     frame as u32,
                 ]);
             }
-            let trace = Trace::parse(&bytes(&records)).unwrap();
+            let trace =
+                Trace::parse(&crate::trace::Log::authored((bytes(&records)).to_vec())).unwrap();
             assert_eq!(
                 trace.draw_frames_ordered,
                 frames.windows(2).all(|p| p[0] <= p[1])
@@ -1604,7 +1654,7 @@ mod tests {
             [3, 0x005f_6468, GAME_RANDOM, 0x70fc_74f0, 0, 0, 0, 0],
             [0, 0x005f_6010, 7, 0, 0, 0, 0, 0],
         ]);
-        let t = Trace::parse(&log).expect("a trace");
+        let t = Trace::parse(&crate::trace::Log::authored((log).to_vec())).expect("a trace");
         assert_eq!(t.base, IMAGE_BASE);
         assert_eq!(t.frames, vec![(0, 0x1111_1111)]);
         assert_eq!(t.draws.len(), 3, "the HIT and the FRAME are not draws");
@@ -1720,7 +1770,7 @@ mod tests {
             [MAGIC, 1, base, 0x1000, 0x2000, 1, 0, 0xffff_ffff],
             [3, base + 0x001f_6446, base + RVA_GAME_RANDOM, 7, 0, 0, 0, 0],
         ]);
-        let t = Trace::parse(&log).expect("a trace");
+        let t = Trace::parse(&crate::trace::Log::authored((log).to_vec())).expect("a trace");
         assert_eq!(t.draws[0].site, 0x005f_6446);
         assert!(t.draws[0].sync(), "and it is still the sync stream");
     }
@@ -1736,7 +1786,7 @@ mod tests {
             [0, base + 0x002c_1be0, 7, 0, 0, 0, 0, 12],
             [0, base + 0x002c_1be0, 7, 0, 0, 0, 0, 13],
         ]);
-        let t = Trace::parse(&log).expect("a trace");
+        let t = Trace::parse(&crate::trace::Log::authored((log).to_vec())).expect("a trace");
         assert_eq!(t.hits.len(), 2);
         assert_eq!(t.first_entry(0x006c_1be0), Some(12));
     }
@@ -1755,7 +1805,7 @@ mod tests {
             d(0x005f_2800),
             d(0x005f_665c),
         ]);
-        let t = Trace::parse(&log).expect("a trace");
+        let t = Trace::parse(&crate::trace::Log::authored((log).to_vec())).expect("a trace");
         let mine = t.run_in(0, 0x005f_6010, 0x005f_6e40);
         assert_eq!(
             mine.iter().map(|d| d.site).collect::<Vec<_>>(),
@@ -1782,7 +1832,7 @@ mod tests {
             setup(ADD_ANIMALS_Y, 0x588a_6adf),
             setup(ADD_ANIMALS_X, 0x51d2_3ab2),
         ]);
-        let t = Trace::parse(&log).expect("a trace");
+        let t = Trace::parse(&crate::trace::Log::authored((log).to_vec())).expect("a trace");
         assert_eq!(
             t.draws.iter().map(Draw::value).collect::<Vec<_>>(),
             vec![Some(27358), Some(15025), Some(55912)],
@@ -1800,7 +1850,8 @@ mod tests {
             recs.push(setup(ADD_ANIMALS_Y, 0x588a_6adf));
             recs.push(setup(ADD_ANIMALS_X, 0x51d2_3ab2));
         }
-        let five = Trace::parse(&bytes(&recs)).expect("a trace");
+        let five =
+            Trace::parse(&crate::trace::Log::authored((bytes(&recs)).to_vec())).expect("a trace");
         let got = five.add_animals();
         assert_eq!(got.len(), 1, "one pasture");
         assert_eq!(
@@ -1818,8 +1869,13 @@ mod tests {
 
     #[test]
     fn something_that_is_not_a_trace_is_refused() {
-        assert!(Trace::parse(b"not a trace at all, no header here").is_none());
-        assert!(Trace::parse(b"short").is_none());
+        assert!(
+            Trace::parse(&crate::trace::Log::authored(
+                b"not a trace at all, no header here".to_vec()
+            ))
+            .is_none()
+        );
+        assert!(Trace::parse(&crate::trace::Log::authored(b"short".to_vec())).is_none());
     }
 }
 
