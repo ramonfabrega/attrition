@@ -447,6 +447,40 @@ fn a_plane_flies_low_within_0x900_of_its_strike_or_its_home_returning() {
     assert!(!s.is_flying_low(b), "no order");
 }
 
+/// **A strike's target is the slot's `flags & 1` alone** (item 5044):
+/// `UnitData::is_flying_low@0060a140` reads the `STRAFE`'s target off
+/// slot `0x100` and asks only that its index and owner are not negative
+/// and its object slot's `flags & 1` is set — no hit points, no combat
+/// profile. run2015's (row 97 of the thirteenth) Fighter `2/113` strafes
+/// who=1's city `1/2022`, at its ceiling (`damage` = `myhits` = 1200),
+/// from 2,225 away: low in theirs, so who=1's two Anti-Aircraft Batteries
+/// roll against `FLY_LOW` 90 on 3919 (`Ammo::init+0x432`, 88 and 80) and
+/// hit.
+#[test]
+fn a_plane_strafing_a_city_at_its_ceiling_flies_low() {
+    let mut s = sim();
+    let t = building(
+        &mut s,
+        1,
+        Pos::new(26208, 18528),
+        combat::Profile::default(),
+    );
+    let b = unit(&mut s, 0, Pos::new(24027, 18970), bomber());
+    s.units[b]
+        .orders
+        .push_back(strafe(Some(Obj::Building(t)), None, false));
+    assert!(s.is_flying_low(b), "2,225 off a live target");
+    s.buildings[t].health = 0;
+    assert!(
+        s.is_flying_low(b),
+        "a city at its ceiling is still a strike"
+    );
+    s.buildings[t].combat = None;
+    assert!(s.is_flying_low(b), "the slot's flag asks no combat profile");
+    s.buildings[t].alive = false;
+    assert!(!s.is_flying_low(b), "a closed slot is not a strike");
+}
+
 /// **An `ANTI_AIR` shooter rolls once, against its own figure by the
 /// target's altitude** (item 1102): run under `tools/emu/flak_arm.py`,
 /// a Battery (50/90) hits a low Bomber on 89 and misses on 90, and a

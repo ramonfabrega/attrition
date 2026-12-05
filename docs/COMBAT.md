@@ -11509,7 +11509,10 @@ is bringing it down to its target. ~~This crate gives no player's unit an
 air order, so every plane on the map is high.~~ The crate's air orders read
 it since item 4007 (`docs/GOLDEN.md` §194): the ladder asks the target's own
 `is_flying_high` and `is_flying_low`, and chapter 134's Bomber takes the
-Fighter strafing it from 900 off.
+Fighter strafing it from 900 off. The `STRAFE`'s point is its target's whenever the target's index
+and owner are not negative and its object slot holds `flags & 1`
+(`60a1a8`..`60a1d5`): no hit points are asked, so a city at its ceiling
+(`health` 0) is still a strike (item 5044, `docs/RECGAME.md` §25.4).
 
 The Bomber (`FLY_HIGH` 0, not `ANTI_AIR`) is therefore refused the Fighter
 twice: on the target's own row (`T.fly_high == 0`, and high), and on its
@@ -11595,6 +11598,12 @@ names the Bomber at eight tiles.
   apart.
 - **`check_target`'s other gates** in the ring search are still not built:
   the region test and the DEFENSIVE-with-an-order test (§12.2).
+- **Other readers of a bare `flags & 1`** (parked 5044a): `is_flying_low`'s
+  strike now asks `slot_live`; any other caller of `Sim::active` standing in
+  for the slot bit alone would part on a city at its ceiling the same way.
+- **A strike on a unit inside a building**: the slot is open and the unit
+  off the map, so `is_flying_low` reads it as a strike, as the listing says;
+  no capture has put a strafe on one (item 5044).
 
 ### 61.6 Coverage
 
