@@ -32306,7 +32306,23 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
         moved: None,
     }),
     // run2034
-    None,
+    // row 34, as found 2026-12-05: the original ended it on 4207; ten lines whole; units and
+    // guys first part on 3444, 434 states after round 5's research
+    Some(FirstScore {
+        last: Some(4207),
+        found: Score {
+            states: 4208,
+            agreed: [
+                3444, 4208, 4208, 4208, 4208, 4208, 3444, 4208, 4208, 4208, 4208, 4208,
+            ],
+            first: &[
+                ("units", (3444, Some(2576397708), 4248811296)),
+                ("guys", (3444, Some(2425676828), 3373983152)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2035
     None,
     // run2036
@@ -32323,7 +32339,7 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
 
 /// The fourteenth battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_FOURTEENTH_LINE: (usize, usize) = (0, 1);
+pub(crate) const HELD_OUT_FOURTEENTH_LINE: (usize, usize) = (0, 2);
 
 /// The fourteenth battery (item 5047): the thirteenth's seats, team, length
 /// and building human on rows 14, 34, …, 154.
