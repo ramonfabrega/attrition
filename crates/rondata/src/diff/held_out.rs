@@ -32365,7 +32365,34 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
         moved: None,
     }),
     // run2037
-    None,
+    // row 94, as found 2026-12-05: the original ended it on 17052; one line whole (walls); ammo
+    // first parts on 4500, 290 states after round 7's research; units, builds, groups, guys,
+    // leaders and cities 4503, world 4504, deaths 4654, items 4866, goods 5183; ours holds
+    // game_over from 15314
+    Some(FirstScore {
+        last: Some(17052),
+        found: Score {
+            states: 17053,
+            agreed: [
+                4503, 4503, 17053, 6110, 5736, 4503, 4503, 4503, 4503, 6458, 5183, 4504,
+            ],
+            first: &[
+                ("units", (4503, Some(2048319618), 54109675)),
+                ("builds", (4503, Some(578707855), 204693773)),
+                ("ammo", (4500, Some(2759095404), 3735373271)),
+                ("deaths", (4654, Some(3991038846), 3957156733)),
+                ("groups", (4503, Some(303602286), 2745560045)),
+                ("guys", (4503, Some(1970757948), 3129827612)),
+                ("leaders", (4503, Some(285297495), 3336194678)),
+                ("cities", (4503, Some(2438151010), 909326982)),
+                ("items", (4866, Some(856895924), 873280756)),
+                ("goods", (5183, Some(1491572063), 634492242)),
+                ("world", (4504, Some(2009332216), 585037681)),
+            ],
+            over: Some(15314),
+        },
+        moved: None,
+    }),
     // run2038
     None,
     // run2039
@@ -32376,7 +32403,7 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
 
 /// The fourteenth battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_FOURTEENTH_LINE: (usize, usize) = (1, 4);
+pub(crate) const HELD_OUT_FOURTEENTH_LINE: (usize, usize) = (1, 5);
 
 /// The fourteenth battery (item 5047): the thirteenth's seats, team, length
 /// and building human on rows 14, 34, …, 154.
