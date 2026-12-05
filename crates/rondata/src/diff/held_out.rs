@@ -3361,7 +3361,7 @@ pub(crate) mod tests {
         let mut stream = crate::input::Stream::pump(&rec);
         let lo: i64 = std::env::var("RON_PROBE_LO").ok().and_then(|v| v.parse().ok()).unwrap_or(7355);
         let hi: i64 = std::env::var("RON_PROBE_HI").ok().and_then(|v| v.parse().ok()).unwrap_or(7362);
-        let o: i16 = std::env::var("RON_PROBE_O").ok().and_then(|v| v.parse().ok()).unwrap_or(32);
+        let o: i32 = std::env::var("RON_PROBE_O").ok().and_then(|v| v.parse().ok()).unwrap_or(32);
         while built.sim.frame <= hi {
             if built.sim.frame >= lo {
                 let s = &built.sim;
@@ -3382,7 +3382,7 @@ pub(crate) mod tests {
                         );
                     }
                     if let Some(t) = x.combat.target {
-                        eprintln!("P   target {:?}", match t { sim::combat::Obj::Unit(v) => (s.units[v].owner as i32, s.units[v].index as i32, s.units[v].pos.x, s.units[v].pos.y), sim::combat::Obj::Building(b) => (s.buildings[b].owner as i32, s.buildings[b].index as i32, s.buildings[b].pos.x, s.buildings[b].pos.y) });
+                        eprintln!("P   target pos {:?}", s.pos_of(t));
                     }
                 }
             }
