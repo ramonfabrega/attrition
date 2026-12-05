@@ -554,6 +554,18 @@ impl Sim {
             // holding the number, so a stale uid goes down with the pair.
             // run1857b's packet: the follower `3/122` takes `0x1234` from
             // its captain `3/121`'s poked order while `0/33` reads 247.
+            //
+            // **The range half is the slot's, never the health's** (item
+            // 5041, `docs/RECGAME.md` §25.1): `fight:168`–`:173` asks
+            // `get_combat_stance() < 2`, else the eight-argument
+            // `ObjectData::is_in_range@006486b0` from the unit's own point,
+            // whose head tests `flags & 1` alone
+            // ([`Self::is_in_range_struck`]). Row 137's Raiding
+            // `IRQSPEAR` `1/50` (TI 166, land) on run2025's 22917: its
+            // target `2/1` dead, its captain `1/49` on who=2's site
+            // `2/2033` (type 444) with `damage` 6 at `construct_hits` 6;
+            // theirs mirrors, keeps `in_range` and strikes the site down
+            // that frame, where the health term refused and ours searched.
             if cap != u
                 && let Some((Some(t), _)) = self.action_attack_target(cap)
                 && let Some(id) = self.action_attack_id(cap)
@@ -562,7 +574,7 @@ impl Sim {
                 && (matches!(
                     state.stance,
                     combat::Stance::Aggressive | combat::Stance::Defensive
-                ) || self.is_in_range(me, t))
+                ) || self.is_in_range_struck(me, t))
             {
                 self.set_attack_target_as(u, t, id);
                 // The pair is written into the order itself, and the
