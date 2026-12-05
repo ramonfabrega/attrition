@@ -1172,24 +1172,6 @@ impl Sim {
                     && (self.struck(o) || matches!(o, Obj::Building(b) if self.capture_eligible(b)))
             })
             .collect();
-        let probe5050 = std::env::var("RON_PROBE_5050").ok().is_some_and(|v| {
-            v == format!("{}@{}", match attacker { Obj::Unit(i) => format!("{}/{}", self.units[i].owner, self.units[i].index), Obj::Building(b) => format!("b{}", b) }, self.frame)
-        });
-        if probe5050 {
-            eprintln!("P5050 search f{} max_dist {max_dist} flags {flags:#x} cavarch {cavarch} rings {rings} centre {centre:?} at {at:?} must_reach {must_reach} duty {duty} guard {}", self.frame, guard.is_some());
-            for &o in &buildings {
-                let p = self.pos_of(o);
-                if (p.x - at.x).abs() < 6000 && (p.y - at.y).abs() < 6000 {
-                    eprintln!("P5050   bld {o:?} owner {} idx {} pos {p:?} cell {:?} ty {:?}", self.owner_of(o), match o { Obj::Building(b) => self.buildings[b].index as i64, _ => -1 }, p.cell(), match o { Obj::Building(b) => self.buildings[b].ty, _ => None });
-                }
-            }
-            for b in 0..self.buildings.len() {
-                let p = self.pos_of(Obj::Building(b));
-                if self.buildings[b].index == 2067 {
-                    eprintln!("P5050   all-bld b{b} owner {} idx 2067 alive {} combat {} struck {} pos {p:?}", self.buildings[b].owner, self.buildings[b].alive, self.buildings[b].combat.is_some(), self.struck(Obj::Building(b)));
-                }
-            }
-        }
         let mut best: Option<(i32, Obj)> = None;
         // **`ObjectData::near_o`/`near_who`, and it is not `best`**
         // (`docs/COMBAT.md` §37.1). `00649527`-`0064953f` keeps the
@@ -1234,10 +1216,6 @@ impl Sim {
                         )
                         .collect();
                     for o in here {
-                        if probe5050 {
-                            let p = self.pos_of(o);
-                            eprintln!("P5050  cand r{r} {o:?} owner {} pos {p:?} valid {} admits {} reaches {} poor {} dist {} inrange {}", self.owner_of(o), self.valid_target(attacker, o), self.search_admits(o, flags), match attacker { Obj::Unit(i) => self.check_target_reaches(i, o, duty), _ => true }, self.poor_target(attacker, o), self.attack_dist(attacker, o), self.is_in_range_struck(attacker, o));
-                        }
                         if !self.valid_target(attacker, o) {
                             continue;
                         }
@@ -1423,9 +1401,6 @@ impl Sim {
         // it standing. A building carries the pair too, and
         // `Build::process` reads it ([`Sim::process_building_combat`],
         // item 1415).
-        if probe5050 {
-            eprintln!("P5050 out best {best:?} near {near:?}");
-        }
         let near = near.filter(|&(d, _)| d <= 0xf00).map(|(_, o)| o);
         match attacker {
             Obj::Unit(me) => self.units[me].near = near,
