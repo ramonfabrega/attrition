@@ -2653,7 +2653,11 @@ did until this item, having passed the queue position straight down to
 `finish_insert@0070e620` re-issues each copy as a **group** action at
 `QUEUE_LAST`, switching on the order's own index over twenty-one cases.
 `crates/sim/src/groups/group.rs` carries the move and the attack arms and stands
-in for the rest; ~~no capture on disk reaches a group `QUEUE_FIRST` whose
+in for the rest. **The attack arm reads the copy, not the leader** (item 5042,
+`docs/RECGAME.md` §25.2): case 10 calls `action_attack(this, +8, +0xc, +0x1c,
+QUEUE_LAST, 0)` on the copied order's own `(ox, whom)` and mandatory byte; this
+crate read the leader's own target until then, and a transport barge with a
+queued attack and no target of its own landed its squad with no order; ~~no capture on disk reaches a group `QUEUE_FIRST` whose
 leader holds one of the others~~ run157 reaches the `BUILD_AT` case, which
 §24 builds; `army_charge` is the only other caller.
 

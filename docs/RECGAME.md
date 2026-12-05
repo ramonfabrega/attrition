@@ -5345,7 +5345,7 @@ are pinned and minted (170 §4). A round `r`'s research is on `600 r + 10`.
 | 137 | run2017 | 0 | 24000 | 2 (walls, items) | units, builds, guys, leaders and world 22918, 108 states after round 38's research; ammo 22977, groups and cities 23033, deaths 23262, goods 23549 |
 | 157 | run2018 | 0 | 24000 | 12 | **whole, 24,001 of 24,001** |
 
-**Four of eight whole** as found (`HELD_OUT_THIRTEENTH_LINE` (4, 8); five since item 5041 made row 137 whole, §25.1): rows 17, 37, 77 and 157. **Two of the eight end
+**Four of eight whole** as found (`HELD_OUT_THIRTEENTH_LINE` (4, 8); five since item 5041 made row 137 whole, §25.1, six since item 5042 made row 117 whole, §25.2): rows 17, 37, 77 and 157. **Two of the eight end
 before 24,000, by the original's own close**, against seven of the twelfth's: rows 37 and 77, both held to one age
 at `DIFFICULTY` 4 and 5, both whole to the close. The weighing held for the four every-age rows, which all play the
 length, and two of the four held rows play it too (57 and 97). Six rows play 24,000 against the twelfth's one, so the
@@ -5410,3 +5410,57 @@ parted and whole now (DECISIONS 169 §10, 170 §3).
 **What is not established.** The rest of this crate's `is_in_range` callers still ask the health term where the
 original asks `006486b0` or `00648d70` (`is_in_range_at_margin`'s SEAM, parked 2051); this landing changes the
 mirror alone.
+
+### 25.2 Row 117 from 11041: a landed squad takes its barge's queued attack (item 5042)
+
+**The booking**: units, groups and guys part first on 11041 (run2016, sums alone), 231 states after round 18's
+research; the solve fit no units record (one gone against the state before, `(49, 1)`, 248 changed) and one groups
+byte (record 133's `id..march[40]`, `order_num` 0 → 1). **The take**: run2026, every line's ranges from 11037 to
+11291 (`docs/RUNS.md`). `print_ranges … 11037 11041`: 11038 to 11040 whole on every line; on 11041, 29 ranges.
+
+**The record and the direction: theirs acted.** On 11041 group 133 (who=2, `stamp` 11040, `num` 3, list 32, 34, 35)
+agrees on everything but `order_num`, 0 in ours and 1 in theirs; its three members, the Bowmen squad `2/32` →
+`2/34` → `2/35` (TI 170, `Bowmen`, land, stance 5), each hold one order in theirs and none in ours. The original's
+bytes for each order are written at `AttackOrder::walk_data@0047f260`: `ox` 2007, `whom` 0, `uid` 13, the human's
+`0/2007`. The `(49, 1)` record gone is who=2's Transport Barge `2/49` (TI 320), gone on both sides: on 11040 it
+stands at (15269, 12477) carrying the squad, and on 11041 the squad is ashore at (15144, 12552) on both. The two
+figures' parts (`1/166`'s and `2/45`'s `end_time`, `cur_anim`) go with it: neither is read past the build, which
+clears them.
+
+| state 11041 | ours (base) | theirs |
+|---|---|---|
+| groups record 133 `order_num` | 0 | 1 |
+| units `2/32`, `2/34`, `2/35`: `orders.count`; the order | 0; none | 1; `ATTACK 0/2007 uid 13` |
+| units `2/32` `dest_angle` | −693370880 | −1466236928 |
+| units line; groups line | 4219263361; 3474154544 | 21427313; 989160497 |
+
+**The unit, named, and its chain.** A probe (one commit, `78ec49093`, reverted whole) printed ours' barge on
+11040: orders `[MoveTo (11016, 11976) flags 1, Attack (2007, 0, 13) flags 0x14 mandatory, group MoveTo flags 1]`,
+`combat.target` none. Its landing is `disembark_squad`'s arm (`Object::eject_contents@0064cd20`, `uber_size > 1`):
+a stack group of the boat, `Group::set_up_insert@0070e520` (the leader's orders with `flags & 4`, so the attack
+alone), the squad added, `push_group` (group 133), and `Group::finish_insert@0070e620`.
+
+**The rule**: `finish_insert`'s case 10 (`0070e620:122`–`:125`) calls `action_attack(this, *(copy + 8), *(copy +
+0xc), *(byte *)(copy + 0x1c), QUEUE_LAST, 0)` — the copy's own `ox`, `whom` and mandatory byte (`AttackOrder +0x1c`,
+`types.txt`). This crate's view (`SimInsert::action_attack`) read the target off the **leader's** `combat.target`,
+written when `AttackOrder` held no target of its own (item 3372); the barge's is none, so ours issued nothing.
+
+**The build**: case 10 resolves the copy's `(ox, whom)` (`object_holding`) and passes its `mandatory`
+(`crates/sim/src/groups/group/state.rs`); `Insert` no longer carries the leader's aim. A cleared pair issues
+nothing, as `action_attack`'s `whom >= 0` refuses it. Killers: `a_landed_squad_takes_the_boat_s_queued_attack_off_the_copy`
+(`crates/sim/src/ai/transport/tests.rs`: a barge holding a move and an action attack and no target lands a squad,
+which holds that attack alone, on the copy's triple and mandatory) and
+`row_117_s_barge_lands_its_bowmen_on_its_queued_attack_on_run2016` (rondata: run2016's file to 11040, the barge's
+attack queued and its target none; on 11041 each Bowman holds that attack alone, units and groups sums theirs').
+`tools/mutate.py` with the leader's target restored: held on each (`zsh exited 101`), the killer the only failure.
+
+**The value diff**: on 11041 the units line is theirs' (21427313) and the groups line theirs' (989160497), and
+`print_ranges … 11037 11291` on the build reads **0 ranges**. **Row 117 is whole**: 24,001 of 24,001 states on all
+twelve lines (`SCORES_THIRTEENTH[5].moved`, `repin_held.py --row 117 --write`): units, groups and guys 11,041, world
+11,042, builds 11,115, leaders 11,139, cities 11,151, goods 11,297 and ammo 22,810 → 24,001. The other seven rows
+score as pinned. **The thirteenth reads 6 of 8 whole** (`HELD_OUT_THIRTEENTH_LINE` (5, 8) → (6, 8)).
+
+**What is not established.** `finish_insert`'s other unbuilt cases (gather, board, follow, spell, trade,
+attack-ground, garrison) still reach no action here (`SimInsert`'s SEAM). `object_holding` resolves the pair by
+owner and number alone, as `action_attack@00712490` takes no uid; a copy whose slot was reused since its order was
+written is read at the call, not diffed.
