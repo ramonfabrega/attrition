@@ -1542,6 +1542,16 @@ impl Sim {
         let is_build = matches!(target, Obj::Building(_));
         let aa = is_build && tp.has(mask::ANTI_AIR);
         let mut v: i32 = tp.cost.wrapping_mul(4);
+        let probe = std::env::var_os("RON_PROBE_5054").is_some()
+            && matches!(attacker, Obj::Building(b) if self.buildings[b].index == 2042);
+        macro_rules! p5054 {
+            ($tag:expr, $v:expr) => {
+                if probe {
+                    eprintln!("PROBE5054 f{} cand {:?} {} {}", self.frame, self.obj_o_who(target), $tag, $v);
+                }
+            };
+        }
+        p5054!("base", v);
         // **A wonder's worth is a twenty-fifth** (`0064e783`–`0064e799`, the
         // target's vslot `+0x2c`, `BuildData::is_wonder`): `cost × 4 / 25`,
         // signed, ahead of every multiplier below.
@@ -1613,6 +1623,7 @@ impl Sim {
         }
         let t_attack = self.attack_of(target);
         let left = self.hits_left(target);
+        p5054!(format!("class t_attack {} tp.attack {} left {}", t_attack, tp.attack, left), v);
         // **The gate is the type record's attack, the factor the object's**
         // (item 5024, `docs/RECGAME.md` §20.4; `64e9f9`: `cmpl $0,
         // 0x1e8(type)`, then `64ea9b`'s `call *0x120`, `UnitData::attack`).
@@ -1646,6 +1657,7 @@ impl Sim {
                 }
             }
         }
+        p5054!("hp", v);
         if let Obj::Building(b) = attacker
             && self.buildings[b].target == Some(target)
         {
@@ -1674,6 +1686,7 @@ impl Sim {
         // `2/2010` held the wounded Spearmen `1/46` (damage 4, its
         // `myhits` 126 over the type's 120) over `1/49`, whose head order
         // is a move and which held no destination, on run1787's 3298.
+        p5054!("cur", v);
         if matches!(attacker, Obj::Building(_)) {
             let damaged = match target {
                 Obj::Unit(u) => self.units[u].max_health != self.units[u].health,
@@ -1722,6 +1735,7 @@ impl Sim {
                 &self.mods_of(self.owner_of(attacker) as usize),
             )
         };
+        p5054!(format!("pre-dmg dmg {}", dmg), v);
         // **`0064ef4b`, both arms.** A human multiplies; a computer
         // leader on the lobby's own difficulty divides, and a candidate it
         // cannot hurt at all scores zero rather than dividing by nothing.
@@ -1733,6 +1747,7 @@ impl Sim {
         } else {
             v = v.wrapping_mul(dmg);
         }
+        p5054!("post-dmg", v);
         if is_build {
             // **Armed buildings, a computer's weight** (`0064f124`–`0064f1ed`,
             // item 1131, `docs/COMBAT.md` §12.3): `param_4` is the target
@@ -1913,6 +1928,7 @@ impl Sim {
                 v /= i32::from(self.units[u].full) + 1;
             }
         }
+        p5054!("tail", v);
         if v < 0 {
             v = 9_999_999;
         }
@@ -1951,6 +1967,7 @@ impl Sim {
         if matches!(tp.domain, Domain::Air) && !ap.has(mask::ANTI_AIR) {
             v = 2;
         }
+        p5054!("final", v);
         v
     }
 }
