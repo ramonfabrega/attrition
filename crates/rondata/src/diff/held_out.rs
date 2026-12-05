@@ -30806,7 +30806,28 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5043 (RECGAME §25.3): piece 2122's turret node off run2031's packet, so the Armed
+        // Caravan `2/32` bears on `1/84` from its turret on 7362: units and guys 7362 -> 7546
+        // (agreeing 7,469 -> 7,546); ammo 7536 now parts first.
+        moved: Some(Score {
+            states: 24001,
+            agreed: [
+                7546, 7564, 24001, 15600, 14290, 7546, 7546, 7551, 7619, 24001, 19250, 7548,
+            ],
+            first: &[
+                ("units", (7546, Some(2079743560), 1712259879)),
+                ("builds", (7561, Some(1369506203), 855245200)),
+                ("ammo", (7536, Some(701067987), 1478128547)),
+                ("deaths", (7546, Some(3429285668), 3698576730)),
+                ("groups", (7546, Some(2120572712), 2738446270)),
+                ("guys", (7546, Some(3498461144), 2654353611)),
+                ("leaders", (7546, Some(351238266), 3903682700)),
+                ("cities", (7619, Some(1125092076), 1476627059)),
+                ("goods", (7907, Some(4012438259), 3879793391)),
+                ("world", (7546, Some(2133790590), 4134014772)),
+            ],
+            over: None,
+        }),
     }),
     // run2014
     // row 77, as found 2026-12-04: 12 lines whole; 4,214 of 4,214 states; the original ended
