@@ -990,6 +990,86 @@ fn a_dead_target_hands_the_sniper_to_its_squad_s_captain() {
     );
 }
 
+/// **A target inside a container hands the cast to the container**
+/// (item 5068, `docs/RECGAME.md` §25.7; `Unit::do_cast@005ebfe0` at
+/// `5ec1a0`..`5ec21b`): after the captain arm, a target off the map
+/// (`inside_up >= 0`) is replaced by `ObjectData::get_inside`'s
+/// outermost container, written into the order, and `is_valid_target`
+/// is asked of that. A container the craft takes keeps the paid order;
+/// one it refuses kills it and hands the craft back. Row 57's Spy
+/// `2/203` and the figure `1/192` its barge `1/180` took on 10496
+/// (run2058's packet: `get_inside` answers `0xb4`, `is_valid_target`
+/// 0). Made to fail with the arm dropped (the order stays on the rider).
+#[test]
+fn a_target_inside_a_boat_hands_the_cast_to_the_boat() {
+    use crate::combat::Obj;
+    use crate::orders::{Body, CastOrder, Order, SpellType, spell};
+    let (mut s, [_, _, _, caster]) = casters(Tuning::RON);
+    s.orders.spells =
+        vec![SpellType::default(); usize::try_from(spell::LAST - spell::FIRST + 1).unwrap()];
+    let sniper = usize::try_from(0x281 - spell::FIRST).unwrap();
+    s.orders.spells[sniper].flags = 0x2 | 0x20;
+    s.orders.spells[sniper].range = 192;
+    s.orders.spells[sniper].mana = 1000;
+    s.orders.spells[sniper].job_time = 150;
+    s.declare_war(0, 1);
+    let ty = s.units[caster].ty;
+    s.tables.unit_types[ty.unwrap()].combat.attack = 5;
+    let enemy = |s: &mut Sim, x: i32| {
+        s.add_unit({
+            let mut u = Unit::new(0, 0, Pos::new(x, 3 * 768), 20);
+            u.ty = ty;
+            u
+        })
+    };
+    let rider = enemy(&mut s, 3 * 768 + 1200);
+    let inner = enemy(&mut s, 3 * 768 + 1300);
+    let outer = enemy(&mut s, 3 * 768 + 1400);
+    s.units[rider].inside_unit = Some(inner);
+    s.units[rider].on_map = false;
+    s.units[inner].inside_unit = Some(outer);
+    s.units[inner].on_map = false;
+    let cast_on = |s: &mut Sim, t: usize| {
+        let order = CastOrder {
+            spell: 0x281,
+            paid: true,
+            target: Some(Obj::Unit(t)),
+            at: s.units[caster].pos,
+        };
+        s.units[caster].orders.clear();
+        s.units[caster].orders.push_back(Order {
+            flags: 0,
+            body: Body::Cast(order),
+        });
+        s.units[caster].mana_burn = 1000;
+        s.do_cast_targeted(caster, order);
+    };
+    let held = |s: &Sim| -> Vec<_> {
+        s.units[caster]
+            .orders
+            .iter()
+            .filter_map(|o| match o.body {
+                Body::Cast(c) => Some((c.target, c.paid)),
+                _ => None,
+            })
+            .collect()
+    };
+    cast_on(&mut s, rider);
+    assert_eq!(
+        held(&s),
+        vec![(Some(Obj::Unit(outer)), true)],
+        "the climb's top, written into the order"
+    );
+    assert_eq!(s.units[caster].mana_burn, 1000, "paid, kept");
+    s.units[outer].ty = None;
+    cast_on(&mut s, rider);
+    assert!(
+        held(&s).is_empty(),
+        "a container the craft refuses: the order goes"
+    );
+    assert_eq!(s.units[caster].mana_burn, 0, "and the craft is handed back");
+}
+
 /// **`cast_sabotage`'s unit arm picks the death by the target** (item
 /// 4843, `docs/RECGAME.md` §13.3; `cast_sabotage@006720e0` at `6723ed`..
 /// `672466`): the target's `has_objmask(0x200000)` answers `Unit::die(3,

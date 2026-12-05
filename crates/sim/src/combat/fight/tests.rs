@@ -1782,6 +1782,41 @@ fn a_guided_round_re_plans_to_its_unit_target_s_figure_height() {
     assert_eq!(end[2].to_i32(), figure, "the end point's z");
 }
 
+/// **A guided round chases a target off the map** (item 5059,
+/// `docs/RECGAME.md` §26.4): `Ammo::inc_time@0067d380`'s spline arm asks
+/// the target slot's `flags & 1` alone (`67d41e`), and never
+/// `is_on_map`, so a plane landed in its base still draws the round's
+/// re-plan on `cur_time` 4, to its point. Row 94's round on the Strategic
+/// Bomber `1/94` on 4500 (run2043).
+#[test]
+fn a_guided_round_re_plans_on_a_target_off_the_map() {
+    let (mut sim, ty) = at_war();
+    let shooter = put(&mut sim, 0, ty, Pos::new(0x2000, 0x2000));
+    let target = put(&mut sim, 1, ty, Pos::new(0x2000 + 2100 + 150, 0x2000));
+    let at = sim.units[target].movement.body.pos;
+    let speed = crate::num::single::Single::from_i32(200 * combat::UNIT_MOVE_SPEED);
+    let s = crate::num::single::Single::from_i32;
+    let path = combat::Spline::from_dir(
+        [s(0x2000), s(0x2000), s(100)],
+        [s(0x2000 + 400), s(0x2000), s(400)],
+        [s(at.x + 300), s(at.y), s(0)],
+        speed,
+    );
+    assert!(path.len() > 6, "a long enough flight: {}", path.len());
+    let mut p = round(&sim, shooter, Some(Obj::Unit(target)), at, 0);
+    p.graphic.guided = true;
+    p.spline = Some(path);
+    p.cur_time = 4;
+    p.total_time = i32::try_from(path.len()).unwrap();
+    sim.combat.projectiles.push(p);
+    sim.units[target].on_map = false;
+    assert!(sim.units[target].alive(), "live on its slot");
+    assert!(!sim.guided_closes(0), "too far to close");
+    let q = sim.combat.projectiles[0];
+    assert_eq!(q.cur_time, 0, "re-planned on a target off the map");
+    assert_eq!(q.landing, at, "to the target's point");
+}
+
 /// **A hit is answered by the victim's captain, never by the figure that
 /// took it.** `Unit::target_opportunity@005fffc0`'s opening `while`
 /// breaks on `is_captain` and otherwise re-enters on

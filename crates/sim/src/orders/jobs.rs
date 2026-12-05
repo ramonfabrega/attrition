@@ -1549,11 +1549,16 @@ impl Sim {
     pub(crate) fn find_gather_spot(&mut self, u: usize, range: i32) -> bool {
         let who = self.units[u].owner;
         let here = self.units[u].pos;
+        let mut order: Vec<usize> = (0..self.buildings.len())
+            .filter(|&b| self.buildings[b].owner == who)
+            .collect();
+        order.sort_by_key(|&b| (self.buildings[b].index, !self.buildings[b].alive));
         let mut v = GatherSpotSim {
             sim: self,
             u,
             who,
             here,
+            order,
         };
         find_gather_spot_steps(&mut v, range)
     }
@@ -3305,14 +3310,24 @@ pub fn find_gather_spot_steps<V: GatherSpotView>(v: &mut V, range: i32) -> bool 
 }
 
 /// [`GatherSpotView`] over the live [`Sim`]: the buildings are the objects
-/// (an index that is not the owner's, or dead, answers `alive` no), the six
-/// goods are the ledger's, and the city counters are the census's
-/// `free + gatherers` (an absent record is zero, as for a human leader).
+/// (a dead one answers `alive` no), the six goods are the ledger's, and the
+/// city counters are the census's `free + gatherers` (an absent record is
+/// zero, as for a human leader).
+///
+/// **The walk is the owner's objects by `o`** (item 5069): the original's
+/// loop runs `objects[who][i]` from `obj_base[1]` to the player's count
+/// (`005f5170`), and the best score is kept on a strict `<`, so a tie goes
+/// to the lower `o`. This crate's building slots are not in `o` order once
+/// an `o` is reused: run2059's who 2 Farm 2035 (slot 116, the dead Hanging
+/// Gardens' `o`) ties Farm 2050 (slot 113) at 37 on 22938, and the
+/// original sends the new Citizen `2/169` to 2035.
 pub(super) struct GatherSpotSim<'a> {
     pub(super) sim: &'a mut Sim,
     pub(super) u: usize,
     pub(super) who: Player,
     pub(super) here: Pos,
+    /// The owner's building slots by `o`; the view's index is a place in it.
+    pub(super) order: Vec<usize>,
 }
 
 impl GatherSpotView for GatherSpotSim<'_> {
@@ -3320,7 +3335,7 @@ impl GatherSpotView for GatherSpotSim<'_> {
         0
     }
     fn count(&mut self) -> i32 {
-        self.sim.buildings.len() as i32
+        self.order.len() as i32
     }
     fn scholar(&mut self) -> bool {
         self.sim.worker_of(self.u) == Worker::Scholar
@@ -3345,14 +3360,14 @@ impl GatherSpotView for GatherSpotSim<'_> {
         (self.here.x, self.here.y)
     }
     fn alive(&mut self, i: i32) -> bool {
-        let b = &self.sim.buildings[i as usize];
+        let b = &self.sim.buildings[self.order[i as usize]];
         b.alive && b.owner == self.who
     }
     fn active(&mut self, i: i32) -> bool {
-        self.sim.buildings[i as usize].active
+        self.sim.buildings[self.order[i as usize]].active
     }
     fn gather_type(&mut self, i: i32) -> bool {
-        self.sim.is_gather_type(i as usize)
+        self.sim.is_gather_type(self.order[i as usize])
     }
     fn neutralized(&mut self, _i: i32) -> bool {
         // SEAM: a wall is not a gather type here, so the slot's `WallData`
@@ -3360,28 +3375,31 @@ impl GatherSpotView for GatherSpotSim<'_> {
         false
     }
     fn is_university(&mut self, i: i32) -> bool {
-        self.sim.building_ident(i as usize) == Ident::University
+        self.sim.building_ident(self.order[i as usize]) == Ident::University
     }
     fn num_gatherers(&mut self, i: i32) -> i32 {
-        self.sim.num_gatherers(i as usize, false, false)
+        self.sim.num_gatherers(self.order[i as usize], false, false)
     }
     fn max_gatherers(&mut self, i: i32) -> i32 {
         // `None` is uncapped.
-        self.sim.buildings[i as usize]
+        self.sim.buildings[self.order[i as usize]]
             .gather_max
             .unwrap_or(i32::MAX)
     }
     fn gathering_at(&mut self, i: i32) -> bool {
-        self.sim.is_gathering_at(self.u, i as usize, false)
+        self.sim
+            .is_gathering_at(self.u, self.order[i as usize], false)
     }
     fn region_of(&mut self, i: i32) -> i32 {
         self.sim
             .world
-            .tregion_alt(self.sim.buildings[i as usize].pos.tile())
+            .tregion_alt(self.sim.buildings[self.order[i as usize]].pos.tile())
             .map_or(-1, i32::from)
     }
     fn city_of(&mut self, i: i32) -> i32 {
-        self.sim.buildings[i as usize].city.map_or(-1, |c| c as i32)
+        self.sim.buildings[self.order[i as usize]]
+            .city
+            .map_or(-1, |c| c as i32)
     }
     fn city_pop(&mut self, c: i32) -> i32 {
         // `city_ai` only exists as far as the last census reached, and a
@@ -3393,14 +3411,14 @@ impl GatherSpotView for GatherSpotSim<'_> {
             .map_or(0, |r| i32::from(r.free) + i32::from(r.gatherers))
     }
     fn pos_of(&mut self, i: i32) -> (i32, i32) {
-        let p = self.sim.buildings[i as usize].pos;
+        let p = self.sim.buildings[self.order[i as usize]].pos;
         (p.x, p.y)
     }
     fn good_avail(&mut self, g: usize) -> bool {
         self.sim.economy.holdings[self.who as usize].available[g]
     }
     fn gathers(&mut self, i: i32, g: usize) -> bool {
-        crate::ai::ai_place::gather_good(self.sim.building_ident(i as usize)) == Some(g)
+        crate::ai::ai_place::gather_good(self.sim.building_ident(self.order[i as usize])) == Some(g)
     }
     fn under_cap(&mut self, g: usize) -> bool {
         self.sim.economy.ledgers[self.who as usize].over_cap[g] == economy::OverCap::Under
@@ -3418,7 +3436,7 @@ impl GatherSpotView for GatherSpotSim<'_> {
     }
     fn add_gather_order(&mut self, i: i32) {
         self.sim
-            .add_gather_order(self.u, i as usize, QueuePos::Last, false);
+            .add_gather_order(self.u, self.order[i as usize], QueuePos::Last, false);
     }
 }
 

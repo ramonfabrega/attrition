@@ -526,9 +526,15 @@ impl Sim {
     /// short of `total_time`, for a round with a spline. It answers whether
     /// the round closes now.
     ///
-    /// - With no target, or one no longer active, or no point past this
-    ///   one (`len ≤ cur + 1`), it holds: the round flies on to
-    ///   `total_time` and lands on its end point.
+    /// - With no target, or one whose slot is no longer live, or no point
+    ///   past this one (`len ≤ cur + 1`), it holds: the round flies on to
+    ///   `total_time` and lands on its end point. **Live is the slot's
+    ///   `flags & 1` alone** (item 5059, `67d41e`: `test byte ptr [eax+8],
+    ///   1`, and no `is_on_map`): a plane that has landed in its base is
+    ///   still chased. Row 94's Strategic Bomber `1/94` (TI 305) leaves the
+    ///   map on 4498 at (15644, 9421); `2/119`'s round re-plans on 4500 at
+    ///   `cur` 4 to that point and `ez` 177, three points (run2043), where
+    ///   ours held its arc to 7.
     /// - Point `cur`, truncated, is measured against the target's point:
     ///   `vector_dist(|dx|, |dy|)` under the target type's `target_size`
     ///   (`UnitTypeData +0x300`; `0xc0` for a building), and `|dz| < 0xc0`
@@ -563,7 +569,7 @@ impl Sim {
         let Some(path) = p.spline else {
             return false;
         };
-        let Some(t) = p.target.filter(|&t| self.active(t)) else {
+        let Some(t) = p.target.filter(|&t| self.slot_live(t)) else {
             return false;
         };
         let cur = usize::try_from(p.cur_time).unwrap_or(0);
@@ -757,8 +763,15 @@ impl Sim {
         {
             q.left = None;
         }
+        // **The domain's test is the slot's `flags & 1` alone** (item 5059,
+        // `do_damage@00678060:76`–`:81`): a plane landed in its base keeps
+        // its pair, `hit_target`'s `is_on_map` (vslot `+0xbc`) refuses it,
+        // and `check_hit` is handed the plane's own domain. Row 94's round
+        // on the Strategic Bomber `1/94`, off the map from 4498, finds no
+        // aircraft on 4501 and punctures the ground (run2043), where ours'
+        // GROUND search struck the Citizen `1/1`.
         let p = combat::Projectile {
-            air: p.air && target.is_some(),
+            air: p.air && p.target.is_some_and(|t| self.slot_live(t)),
             left: None,
             ..p
         };

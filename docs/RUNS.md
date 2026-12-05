@@ -45789,6 +45789,57 @@ tools/explore/golden_capture.sh ~/ron-golden/run2056 --recording ~/ron-golden/re
 - Filed with `filerun.py run2056 heldout13-row057-ranges-10747` (linked).
 
 **What it holds**: the journal's value diff on 10497. No test reads it yet; the item that builds the leaf pins it.
+## run2059 — parity held out, eleventh battery, row 81's file to 23,188 with every line's ranges from 22934 (2026-12-05, item 5069, `att-5069`)
+
+`docs/RECGAME.md` §20.5.5. **What the disk could not answer**: run1978 holds sums only, and run2053's ranges stop at
+15644. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh
+~/ron-golden/run2059 --recording ~/ron-golden/recordings/item4998-row081-24000.rcx --end-frame 23188 --allow-early-end
+--cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def
+RNG_MASK=0xfff --tracer-def RNG_FROM=22934 --timeout 3600 --stall-seconds 120` (every line, 250 states past the word),
+run after `zsh tools/gamelog/away.sh` (exit 0, idle 1,384 s) and waited on with `waitrun.sh` in the background.
+- **The disk**: 218 GB free before.
+- **The run**: pool lane 1, launched 14:37:00 −05:00, exited 15:08:49 (1,909 s), exit 0, `success`, no page fault, no
+  relaunch, seed 12345, map 14, `last_frame` 23188, not ended early. The recording is run1978's (`98f1f33a…`).
+- **The record**: `~/ron-golden/run2059/map-14/rontrace.ranges`, 396,721,744 bytes, SHA-256
+  `db66cbfc3ba6d18ad8dc6b2d320eafd303be214f1c59dc22cb5d25d1316dc0db`; `rontrace.log`, 1,850,278,432 bytes.
+- **Printed** (`print_ranges … 22935 22938`): 22935 to 22937 whole. On 22938 there are 3 ranges. Who 2's Citizen `o` 169
+  (slot 1582) has `order.target` ours 2050/uid 270, theirs 2035/uid 276. Who 2's Farm 2035 has `gather_down` ours 84,
+  theirs 169, and Farm 2050 ours 169, theirs −1. On item 5069's build, the first parting is 23014.
+- Filed with `filerun.py run2059 heldout11-row081-ranges-23188` (linked).
+
+**What it holds**: `docs/RECGAME.md` §20.5.5's value diff on 22938.
 (item 5060, `docs/RECGAME.md` §26.2: both attacks' posts, every units and guys range on 7756); run2045's by
 `held_out::tests::row_54_s_builders_mend_the_camp_when_their_site_is_done_on_run2045` (item 5058, `docs/RECGAME.md`
+§26.3: both Citizens' orders, every units and guys range on 13583); run2043's by
+`held_out::tests::row_94_s_round_chases_the_bomber_into_its_base_on_run2043` (item 5059, `docs/RECGAME.md` §26.4:
+the guided round's re-plan on 4500, every ammo range on 4500, and every units, ammo and guys range on 4501); the
+other one, by no test yet.
 §26.3: both Citizens' orders, every units and guys range on 13583); the other two, by no test yet.
+
+## run2058 — parity held out, thirteenth battery, row 57's file to 10,503, a packet at logger frame 10496 (2026-12-05, item 5068, `att-5068`)
+
+`docs/RECGAME.md` §25.7. **What the disk could not answer**: no packet of row 57 on disk sits at 10496. run2056's
+ranges print the parted Spy, not the armies phase or the walk that dropped theirs' Bribe. The take:
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2058
+--recording ~/ron-golden/recordings/item5031-row057-24000.rcx --end-frame 10503 --cover cover=1 --log-window 10490
+10500 --detail end:MISC --timeout 3600 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def
+RON_STATE_FRAME=10496 --tracer-def "RON_STATE_PLAN=\"$P/plan.h\""`, `P=~/ron-data/lab-experiments/2026-09-23-item-597/plan`,
+after `zsh tools/gamelog/away.sh` (1,389 s idle, exit 0), waited on with `waitrun.sh` in the background. The brief
+named 10495. The packet at logger frame N holds state N, and state 10496 is whole on both sides while 10497 parts
+(EMULATOR §8), so 10496 is the state just before the parting tick.
+- **The disk**: 218 GB free before.
+- **The run**: pool lane 2, launched 14:37:04 −05:00, exited 14:50:22 (797 s), exit 0, `success`, no page fault, no
+  relaunch, seed 12345, map 18, `last_frame` 10503. No wait on another lane.
+- **The packet**: `frame_snapshot.py ~/ron-golden/run2058/map-18 $P/plan.json` verified frame 10496, its anchors, the
+  logger return and the completion receipt. `map-18/frame-snapshot.bin`, 940,581,476 bytes, SHA-256
+  `0c287d7089de852db8b94a37c7044467a3fea1985b7a7d1c8a3455209091e4ef`. `2/203` at `0x3923e634` (`unitaddr.py …
+  25585 23426`); the capturing thread's TEB `7ffc2000`.
+- **Read off it** (`step4.py`, under `uv run --locked --project tools/emu`): `--entry 5f27a0 --this 3923e634` returns
+  1, `find_unit` answers `0xc0` (who 1) and `add_cast_order(192, 1, …, 0x275, QUEUE_FIRST, 0)`. `--entry 6f3b00
+  --then 65dce0` with the `97fb30`, `63c580` and TLS pokes (5.13 M instructions to the frame's return) reaches
+  `do_cast` on `2/203`. `pay_cast_costs` writes `+0x96` 1000. `get_inside` (`5ec1c0`) answers `0xb4`.
+  `is_valid_target(2, 180, 1)` answers 0 at `5ec233`. `kill_current_order(0)` from `do_cast+0xec6`, then
+  `unpay_cast_costs` writes `+0x96` 0, and the order leaves the list (count 2 → 1).
+- Filed with `filerun.py run2058 heldout13-row057-packet-10496` (linked).
+
+**What it holds**: §25.7's term. The killers walk the recording and run2056's ranges, so no test reads the packet.
