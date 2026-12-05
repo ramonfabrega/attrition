@@ -3342,6 +3342,55 @@ pub(crate) mod tests {
         assert_eq!(builds, 864_681_705, "theirs' builds sum on 22918");
     }
 
+    /// PROBE 5043: row 57's 2/32 over 7355..7362. Reverted whole.
+    #[test]
+    fn probe_5043_row_57() {
+        if std::env::var("RON_PROBE_5043").is_err() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH.table.iter().position(|r| r.row == 57).expect("row 57");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 57's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let lo: i64 = std::env::var("RON_PROBE_LO").ok().and_then(|v| v.parse().ok()).unwrap_or(7355);
+        let hi: i64 = std::env::var("RON_PROBE_HI").ok().and_then(|v| v.parse().ok()).unwrap_or(7362);
+        let o: i32 = std::env::var("RON_PROBE_O").ok().and_then(|v| v.parse().ok()).unwrap_or(32);
+        while built.sim.frame <= hi {
+            if built.sim.frame >= lo {
+                let s = &built.sim;
+                if let Some(u) = s.unit_by_o(2, o) {
+                    let x = &s.units[u];
+                    let ty = x.ty.unwrap();
+                    eprintln!(
+                        "P f{} 2/{} slot {u} TI {} TY {ty} name {} pos ({}, {}) facing {:?} target {:?} orders {:?}",
+                        s.frame, x.index, x.type_index,
+                        loaded.unit_names.get(ty).cloned().unwrap_or_default(),
+                        x.pos.x, x.pos.y, x.movement.facing, x.combat.target,
+                        x.orders.iter().map(|o| format!("{:?}", o.body)).collect::<Vec<_>>()
+                    );
+                    for (g, gy) in x.guys.iter().enumerate() {
+                        eprintln!(
+                            "P   guy {g} piece {} turret {:?} follow {:?}",
+                            gy.gpiece, gy.turret, gy.follow.map(|f| f.facing)
+                        );
+                    }
+                    if let Some(t) = x.combat.target {
+                        eprintln!("P   target pos {:?}", s.pos_of(t));
+                    }
+                }
+            }
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+    }
+
     /// **Row 117's barge lands its Bowmen on its queued attack** (item
     /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
     /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →
