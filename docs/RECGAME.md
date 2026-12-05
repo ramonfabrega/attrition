@@ -5864,18 +5864,11 @@ no list. A bribed hero, if one can be bribed, keeps its bit with no entry to exp
 10497 it and its captain are inside `1/180`, a new boat of type 321, on both sides. **The direction: ours acted**
 (5067): the cast order is ours alone, paid.
 
-**The term** (the packet, run2058 at logger frame 10496, `docs/RUNS.md`). 5067 left two candidates: theirs orders no
-cast, or it drops the order unpaid. The packet killed the first and corrected the second:
-
-- `step4.py --entry 5f27a0 --this 3923e634` (`Unit::think_spellcaster` on `2/203`) returns 1. `find_unit` answers
-  `0xc0` (who 1), then `add_cast_order(192, 1, …, 0x275, QUEUE_FIRST, 0)`. **Theirs orders the Bribe too.**
-- `--entry 6f3b00 --then 65dce0` (`Armies::process_all`, then `Objects::process_all`) reaches `do_cast` on `2/203`
-  in the walk. **Theirs pays**: `pay_cast_costs` writes `mana_burn` 1000. It then re-reads the target.
-  `1/192`'s vslot `+0xbc` (`UnitData::is_on_map@0046ce30`, `inside_up < 0`) answers 0.
-  `ObjectData::get_inside@00651a80` (`5ec1c0`) answers `0xb4`, the barge, who 1, and the order's `+0x8`/`+0xc`/`+0x10`
-  take it. `SpellTypeData::is_valid_target(2, 180, 1)` answers 0 at `5ec233`. `goto LAB_005ece9f` reaches
-  `kill_current_order(0)` (`do_cast+0xec6`), whose `unpay_cast_costs` writes `mana_burn` 0. The order leaves the list.
-  5067's "theirs pays first, so 0 means never reached" missed the refund.
+**The term** (run2058's packet at logger frame 10496; the reading step by step is in `docs/RUNS.md` and the journal).
+Theirs orders the Bribe too (`think_spellcaster` returns 1 on `2/203`), and pays it in the walk (`mana_burn` 1000).
+Its re-read then finds `1/192` off the map, and `get_inside` hands it the barge `0xb4`. `is_valid_target(2, 180, 1)`
+answers 0. `kill_current_order`'s `unpay_cast_costs` writes the burn back to 0. 5067's "theirs pays first, so 0 means
+never reached" missed the refund.
 
 **The rule.** `Unit::do_cast@005ebfe0`'s targeted half, after the payment and the captain arm (`5ec151`..`5ec182`,
 item 4765), asks the target's vslot `+0xbc`. A building's slot is `0041e0e0`, a constant 1, so only a unit is ever
