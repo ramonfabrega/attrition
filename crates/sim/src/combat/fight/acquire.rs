@@ -1377,6 +1377,13 @@ impl Sim {
                                 self.frame, at, ow, oo, self.pos_of(o), dist, targeted, value, score, in_range,
                                 best.map(|(s, b)| (s, self.obj_o_who(b)))
                             );
+                            if let Obj::Building(b) = attacker {
+                                eprintln!(
+                                    "PROBE5052   bty {:?} min {} max {} raw {} inr {}",
+                                    self.buildings[b].ty, ap.min_range, self.max_range_of(attacker),
+                                    self.attack_dist(attacker, o), self.is_in_range_struck(attacker, o)
+                                );
+                            }
                         }
                         // `local_70`, seeded at 0 (`find_nearby_target@00648da0:232`) and taken past
                         // `jle` (`64987d`): a score of 0 — a candidate
