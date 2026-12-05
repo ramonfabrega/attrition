@@ -45491,3 +45491,25 @@ The take: the thirteenth's line (`--recording <file> --end-frame 24000 --allow-e
 
 **What it holds**: `diff::held_out::tests::the_fourteenth_held_out_games_score_as_pinned`, `SCORES_FOURTEENTH[6]`.
 
+
+## run2040 — parity held out, fourteenth battery, row 154: Queen Isabella (tribe 9) added 0, the human building, training and researching, the original ended it on 11471 (2026-12-05, item 5047, `att-5047`)
+
+`docs/RECGAME.md` §26; DECISIONS 166 §4, 169 §4, 172 §2. **What the disk could not answer**: no take of this lobby with a person
+placing, training and researching through the game; the row was declared before any file (`8f5965b88`). The file:
+`~/ron-golden/recordings/item5047-row154-24000.rcx`, 61,377 bytes, SHA-256 `ddfff5f0e6db5c567914be96a3cfea60163d8662b4866f9fe13fab0b5648d00d`: the
+client's idle draft (`client --record <draft> --headless --page-of gamelog-run986-eastindies-spanish-diff3-start.txt --seat 0 --team 1=1 --team 2=1
+--frame 1`, tribe 0 added, the two computers on team 1) re-minted by `the_fourteenth_s_files_are_minted` with the row's orders
+(`HELD_OUT_FOURTEENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the thirteenth's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window
+0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run2040`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5047/chain.sh 154`).
+- **The run**: pool lane 1, launched 02:16:50 −05:00, exited 02:30:08 (798 s), exit 0, `success` true, relaunched:
+  none. **11,472 frames, ended early**: the original closed the game on 11471 (the receipt's `ended_early`, `last_frame` 11471), under `--allow-early-end`; why is not read here. Map 18. The logged players are the declared row's: tribes 4, 9, 0
+  (`who` 0 the human). Disk 208 GB before, 208 GB after.
+- Filed with `filerun.py run2040 heldout14-row154-24000` (linked). In place, `~/ron-golden/run2040/map-18/`:
+  `gamelog_p.txt`, 2,860 bytes, SHA-256 `dd9003b96607de1bf316fbdea83d81941e65264918a5a1d48ed54844fe859d8d`; `rontrace.log`, 84,976,896 bytes, SHA-256 `1c9ca5d82710bd694a7c870e40fe4c77ad0563a5291628db647d4824a6c6b1b0`.
+
+**What it holds**: `diff::held_out::tests::the_fourteenth_held_out_games_score_as_pinned`, `SCORES_FOURTEENTH[7]`.
+
