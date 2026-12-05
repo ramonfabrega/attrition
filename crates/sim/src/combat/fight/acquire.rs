@@ -1657,9 +1657,9 @@ impl Sim {
                 }
             }
         }
-        if probe {
+        if probe && self.frame >= 13100 {
             for u in [1227usize, 1228] {
-                let x = &self.units[u];
+                let Some(x) = self.units.get(u) else { continue };
                 eprintln!("PROBE5054 f{} slot {} o {} who {} hp {} ty {:?} on_map {} pos {:?}", self.frame, u, x.index, x.owner, x.health, x.ty, x.on_map, x.pos);
             }
         }
