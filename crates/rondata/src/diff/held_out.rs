@@ -3955,6 +3955,43 @@ pub(crate) mod tests {
         check(&built, 4501, &[(0, "units"), (3, "ammo"), (6, "guys")]);
     }
 
+    /// PROBE 5071 (reverted whole): row 94's draws around 12003, ours.
+    #[test]
+    fn probe_5071_row_94_draws() {
+        let Ok(win) = std::env::var("RON_PROBE_5071") else {
+            return;
+        };
+        let (lo, hi) = win.split_once('-').expect("lo-hi");
+        let (lo, hi): (i64, i64) = (lo.parse().unwrap(), hi.parse().unwrap());
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = FOURTEENTH.table.iter().position(|r| r.row == 94).expect("row 94");
+        let (Some(rcx), _) = paths(&FOURTEENTH, k) else {
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 94's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame <= hi {
+            let f = built.sim.frame;
+            if f + 2 >= lo {
+                built.sim.trace.trace_phases = true;
+            }
+            crate::diff::harness::debug_watch(&built, f);
+            stream.apply(f as i32, &mut built);
+            let seed = built.sim.rng.seed;
+            built.sim.command().tick();
+            if f >= lo {
+                eprintln!("  f{f} seed {seed:#010x}");
+                for (label, who) in crate::diff::harness::attributed_sites(&built) {
+                    eprintln!("  f{f} {who}: {label}");
+                }
+            }
+        }
+    }
+
     /// **Row 117's barge lands its Bowmen on its queued attack** (item
     /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
     /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →
