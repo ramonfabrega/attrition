@@ -5735,8 +5735,63 @@ the row keyed to `CHAR_ATTACK3`: held (`zsh exited 101`), and the leaf reads our
 
 **The next word: units 9108.** run2013 holds sums alone there, and run2029's ranges end at 7612.
 
-**What is not established.** Units 9108 is not read: it needs a solve or a ranges take. Piece 4234's eight walk keys
+**What is not established.** ~~Units 9108 is not read: it needs a solve or a ranges take.~~ Read and built by
+item 5064 off run2052's ranges (§25.6): the patriot `2/92`'s re-cast Ambush. Piece 4234's eight walk keys
 (the caravan's age-2 piece) and its node are still unrowed. No packet on disk fields it.
+
+### 25.6 Row 57 from 9108: a re-cast Ambush drops its bits on the first cast's end (item 5064)
+
+**The booking**: units parts first on 9108 (§25.5's next word); run2013 holds sums alone there, and the solve fit
+one one-byte change and 161 two-byte changes. **The take**: run2052, every line's ranges from 9104 to 9358
+(`docs/RUNS.md`). `print_ranges … 9105 9108`: 9105 to 9107 whole on every line. On 9108, **2 ranges**, both on the
+units line, both who=2's:
+
+| state 9108 | ours (base) | theirs |
+|---|---|---|
+| `2/92` (slot 902, TI 354) `unit_masks` | 8661002 (`0x84280a`) | 8650762 (`0x84000a`) |
+| `2/92` `mana_burn` | 2000 | 1999 |
+| `2/157` (slot 1558, TI 321) `unit_masks` | 8652810 (`0x84080a`) | 8650762 (`0x84000a`) |
+
+**The units, named.** `2/92` is TI 354, `0x162`, a military patriot (land), a hero marching on an `AttackTo`.
+`2/157` is TI 321, a land soldier of the same owner. Ours holds `0x2000` (ambushing) and `0x800` (cloak) on the
+hero, and `0x800` on the soldier inside its aura (`process_cloak`). Theirs holds neither bit from 9108, and its
+`mana_burn` falls one a state (1999, 1998, …, 1986 on 9121), the recovery `recover_mana` gates on `0x2000`.
+
+**The direction: theirs acted.** A probe (`39e16aead` and `ba80620f2`, reverted whole) dated ours' casts. `2/92`
+cast Ambush on 8207 (end 9106, burn 1000) and again on 8851, still ambushing (burn 1000 → 2000, end 9750). Ours
+overwrote the end. The burn agrees to 9107 on both sides, so theirs paid the second cast too. Theirs then ends the
+Ambush on 9108, the first cast's expiry (`end < frame`), 642 frames before ours.
+
+**The rule.** `SpellType::cast_ambush@00671610` **appends** an `ActiveSpell` `{0x27b, frame, frame + extent}` to the
+hero's `Array<ActiveSpell>` (`increase_size` when full, then the entry at `count × 0xc`), whatever it holds, and
+ors `0x2800` into `unit_masks`. `cast_march@00671500` does the same with `0x27c` and `0x8000`.
+`Caster::process_spells@00739ad0` walks the array from its last entry. Each entry whose end has passed is removed,
+and its kind's arm clears the bits **unconditionally** (`&= 0xffffd7ff`, `&= 0xffff7fff`). A second Ambush entry
+does not keep `0x2000` up past the first's end. After the walk, `verify_spell_flags` runs if either arm did. The close
+(`param_3` 1) takes every entry, and its arms clear the bits of each kind the array held.
+
+**The build.** `Unit::active_spells` (`Vec<ActiveSpell>`, `{spell, end}`): `cast_ambush` and `cast_march` append,
+and `process_spells` and `close_hero_spells` walk the list. `ambushing` and `marching` stay the bits, each holding
+the end of the cast that last set it. Killers:
+`a_re_cast_ambush_drops_its_bits_on_the_first_cast_s_end` (sim: two casts 50 frames apart, the bits down on the
+first's end, the second entry standing) and
+`row_57_s_patriot_drops_its_ambush_on_the_first_cast_s_end_on_run2052` (rondata: row 57's file to 9108, `2/92`
+theirs' 1999 with the bits down, `2/157` uncloaked, one entry left, ending 9750). `tools/mutate.py` with a re-cast
+clearing the list first (ours' old overwrite): held (`zsh exited 101`), both killers red. The item-4400 test's second
+hero, whose bit was set by hand, takes the entry its cast would have made.
+
+**The value diff**: on 9108 `2/92`'s `unit_masks` is theirs' 8650762 and its `mana_burn` 1999, and `2/157`'s is
+8650762. On the build, `print_ranges … 9105 9358` reads 0 ranges on every line. **Row 57 moves**
+(`SCORES_THIRTEENTH[2].moved`, `repin_held.py --row 57 --write`): first parting 9108 → **10497** (units and
+guys), units agreeing 9,108 → 10,497, leaders 9608 → 10501 (agreeing 10,364 → 10,508). The other seven rows score
+as pinned. The thirteenth stays 6 of 8 whole.
+
+**The next word: units and guys 10497**, run2013 sums alone; run2052's ranges end at 9358.
+
+**What is not established.** The Forced March half (`0x27c`) is built from the same reading, and no diff backs it:
+no walk was found re-casting a march inside a march. Bribe's mask copy (`spells/bribe.rs`) carries `marching` and
+no list. A bribed hero, if one can be bribed, keeps its bit with no entry to expire it, as the original's copy of
+`unit_masks` would, but that is not read. `0x283`'s shockwave entry is not cast here.
 
 ## 26. Parity held out, fourteenth: rows 14 to 154, declared as the thirteenth (item 5047)
 
