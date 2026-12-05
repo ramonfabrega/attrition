@@ -666,10 +666,7 @@ Bonuses accumulate from:
   temple, raised by 50% by **Tikal**.
 - `FORT_UPGRADE_TERR` by fort border tech level, plus `COLOSSEUM_FORT_BORDERS`
   and `ROMAN_FORT_BORDERS`, plus a flat **4** for the **Red Fort** — a literal
-  in the code with no constant behind it. *Diff-backed since item 5065*
-  (`docs/RECGAME.md` §20.5.4): the loader had sent the Red Fort to `Wonder`,
-  so the arm never fired. Run1978's who 0 Red Fort then parted the border
-  on 15394.
+  in the code with no constant behind it (diff-backed, `docs/RECGAME.md` §20.5.4).
 - `CIVIC_UPGRADE_TERR` by civic tech level, for cities and forts alike.
 - Flat additions from the Colosseum, the Eiffel Tower, gems, and Russian
   borders (which also scale per age). The Russians take half of each of the
