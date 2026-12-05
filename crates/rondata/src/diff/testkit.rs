@@ -7695,8 +7695,11 @@ pub(crate) const GROUND_INEXACT: &[(&str, u32)] = &[
     // corners (0 with the arm off, by `tools/mutate.py`). Item 5007's
     // launch and pivot rows (the bays' census 699 -> 30) move the word
     // 5230 -> 5711, and the longer walk reads 52 (the booking gate of
-    // 5010, 5007 and 5011).
-    ("recon4300_2_walks_to_its_word_at_difficulty_4", 52),
+    // 5010, 5007 and 5011). Item 5059: a guided round chases a live target
+    // off the map and its landing searches the target's own domain: the
+    // word moves 5711 -> 6568, and the longer walk reads 195 (the lane
+    // gate of 5059).
+    ("recon4300_2_walks_to_its_word_at_difficulty_4", 195),
     // Item 3984: run1075 walked from the coverage pair's start with its
     // eleven staged Battleships, whose shells land on the corners the zero
     // stands over: 85 to the capture's last block 2820. Item 4159's fourth

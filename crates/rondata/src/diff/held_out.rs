@@ -3812,6 +3812,99 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 94's guided round chases a plane into its base** (item 5059,
+    /// `docs/RECGAME.md` §26.4): who=2's `2/119` round in pool slot 1 is
+    /// guided at who=1's Strategic Bomber `1/94` (TI 305, air), which leaves
+    /// the map on 4498 at (15644, 9421). `Ammo::inc_time@0067d380`'s spline
+    /// arm asks the target's `flags & 1` alone (`67d41e`), so on 4500, at
+    /// `cur` 4, the round re-plans to the plane's point: `land` (15644,
+    /// 9421), `ez` 177, `cur_time` 0, `total_time` 3, three points
+    /// (run2043), where ours held its arc to (15643, 9460, 192), 4 of 7.
+    /// Every ammo range on 4500 is theirs'. On 4501 `do_damage` keeps the
+    /// pair (`flags & 1`), `hit_target` refuses the plane off the map and
+    /// `check_hit` searches the air for it: the round strikes nothing, and
+    /// the units line is theirs', where ours' ground search struck the
+    /// Citizen `1/1`.
+    #[test]
+    fn row_94_s_round_chases_the_bomber_into_its_base_on_run2043() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let k = FOURTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 94)
+            .expect("row 94");
+        let (Some(rcx), _) = paths(&FOURTEENTH, k) else {
+            eprintln!("skipping: row 94's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2043/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2043's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 94's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        let mut check = |built: &crate::diff::setup::Built, state: i64, lines: &[(usize, &str)]| {
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let ours_all = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for &(line, name) in lines {
+                let ours = ours_all[line].as_ref().expect("the line");
+                let theirs: Vec<_> = all.iter().filter(|r| r.line as usize == line).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(a.bytes, b.bytes, "{name} range {k} on {state}");
+                }
+                assert_eq!(
+                    ours.adler(),
+                    crate::trace::ranges::adler(&all, line as u8),
+                    "theirs' {name} sum on {state}"
+                );
+            }
+        };
+        while built.sim.frame < 4500 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let bomber = built.sim.unit_by_o(1, 94).expect("1/94 on 4500");
+        let plane = &built.sim.units[bomber];
+        assert_eq!(plane.type_index, 305, "1/94 a Strategic Bomber");
+        assert!(plane.alive() && !plane.on_map, "1/94 live, in its base");
+        let round = built
+            .sim
+            .combat
+            .projectiles
+            .iter()
+            .find(|p| p.slot == 1)
+            .expect("slot 1's round on 4500");
+        assert_eq!(round.target, Some(sim::combat::Obj::Unit(bomber)));
+        assert_eq!(
+            (
+                round.landing,
+                round.ez,
+                round.cur_time,
+                round.total_time,
+                round.spline.map(|s| s.len())
+            ),
+            (sim::Pos::new(15644, 9421), 177, 0, 3, Some(3)),
+            "the round re-plans to the plane's point"
+        );
+        check(&built, 4500, &[(3, "ammo")]);
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        check(&built, 4501, &[(0, "units"), (3, "ammo"), (6, "guys")]);
+    }
+
     /// **Row 117's barge lands its Bowmen on its queued attack** (item
     /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
     /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →
@@ -33136,7 +33229,31 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
             ],
             over: Some(15314),
         },
-        moved: None,
+        // Item 5059 (`docs/RECGAME.md` §26.4): a guided round's target is live
+        // on its slot's `flags & 1` alone, so `2/119`'s round chases the
+        // Strategic Bomber `1/94` into its base on 4500 and strikes nothing on
+        // 4501: every line 4503 -> 12003 and on (ammo 4500 -> 12008), and ours
+        // no longer ends the game on 15314.
+        moved: Some(Score {
+            states: 17053,
+            agreed: [
+                12003, 12028, 17053, 12123, 12030, 12004, 12004, 12023, 12033, 16553, 15233, 12007,
+            ],
+            first: &[
+                ("units", (12003, Some(1221710697), 3790926570)),
+                ("builds", (12028, Some(58686985), 996179466)),
+                ("ammo", (12008, Some(2259387382), 2324268113)),
+                ("deaths", (12030, Some(388080487), 2645468123)),
+                ("groups", (12004, Some(3471037355), 1714148268)),
+                ("guys", (12004, Some(2174570240), 3973665007)),
+                ("leaders", (12022, Some(298320164), 1419378982)),
+                ("cities", (12033, Some(1482778689), 3519965451)),
+                ("items", (16553, Some(3333427123), 3339194295)),
+                ("goods", (14916, Some(2068026765), 1918080393)),
+                ("world", (12007, Some(3506183736), 3180273187)),
+            ],
+            over: None,
+        }),
     }),
     // run2038
     // row 114, as found 2026-12-05: whole, 24,001 of 24,001 on all twelve lines
