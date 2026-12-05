@@ -70,44 +70,6 @@ impl Sim {
             return;
         }
         let target = self.world.owners();
-        if std::env::var("RON_PROBE_5065").is_ok() {
-            eprintln!("PROBE5065 fix on frame {}", self.frame);
-            for (k, src) in self.territory.sources.iter().enumerate() {
-                eprintln!("PROBE5065 src {} {k} {:?}", self.frame, src);
-            }
-            for (w, b) in self.territory.borders.iter().enumerate() {
-                eprintln!("PROBE5065 borders {} {w} {:?}", self.frame, b);
-            }
-            for b in 0..self.buildings.len() {
-                if let Some(si) = self.buildings[b].fort_source {
-                    let ty = self.buildings[b].ty;
-                    eprintln!(
-                        "PROBE5065 fortb {} src {si} b {b} owner {} ident {:?} ty {:?} orig {:?} is_redfort {}",
-                        self.frame,
-                        self.buildings[b].owner,
-                        self.building_ident(b),
-                        ty.map(|t| self.tables.build_types[t].ident.clone()),
-                        self.buildings[b].orig_ty,
-                        self.building_is(b, crate::cities::build::Ident::RedFort)
-                    );
-                }
-            }
-            for i in [2451i32, 2447, 2446, 3039, 3098] {
-                let w = self.world.width();
-                let c = crate::world::Cell { x: i % w, y: i / w };
-                let r = self.world.region_of(c);
-                let lim = r.and_then(|r| self.world.region_territory_limits(r));
-                let here = c.centre_tile();
-                eprintln!("PROBE5065 cell {} {i} ({},{}) region {:?} limits {:?} owners {:?}", self.frame, c.x, c.y, r, lim, target.get(i as usize));
-                for (si, src) in self.territory.sources.iter().enumerate() {
-                    let d = crate::world::vector_dist(here.x - src.pos.tile().x, here.y - src.pos.tile().y);
-                    let l = lim.map_or(src.limit, |l| src.limit_in(l));
-                    if d > l + 30 { continue; }
-                    let cost = crate::territory::cost(&self.tables.tuning, src.kind, crate::territory::contract(d), src.bonuses);
-                    eprintln!("PROBE5065   src {si} owner {} {:?} d {d} limit {l} cost {:?}", src.owner, src.kind, cost);
-                }
-            }
-        }
         self.world.set_owners(&before);
         let index = vec![0; self.world.region_count()];
         let won = self.territory.territory_won.clone();
@@ -299,39 +261,6 @@ impl Sim {
     /// [`CELLS_PER_FRAME`] cells, land regions in order, each from its
     /// resume index.
     pub(crate) fn advance_border_pass(&mut self) {
-        if let Some((lo, hi)) = std::env::var("RON_PROBE_5065").ok().and_then(|v| {
-            let (a, b) = v.split_once('-')?;
-            Some((a.parse::<i64>().ok()?, b.parse::<i64>().ok()?))
-        }) && (lo..=hi).contains(&self.frame)
-            && let Some(pass) = &self.territory.border_pass
-        {
-            let mut twin = self.clone();
-            twin.sync_territory();
-            let fresh = twin.territory.border_pass.as_ref().map(|p| p.target.clone());
-            let w = self.world.width();
-            let mut diff = Vec::new();
-            if let Some(fresh) = fresh {
-                for (i, (a, b)) in pass.target.iter().zip(fresh.iter()).enumerate() {
-                    if a != b {
-                        diff.push((i, i as i32 % w, i as i32 / w, *a, *b));
-                    }
-                }
-            }
-            let idx: Vec<(usize, i32)> = pass
-                .index
-                .iter()
-                .enumerate()
-                .filter(|(r, _)| self.world.region_size(*r as u16) > 0)
-                .map(|(r, &a)| (r, a))
-                .collect();
-            eprintln!(
-                "PROBE5065 frame {} width {w} index {:?} held-vs-fresh {} cells: {:?}",
-                self.frame,
-                idx,
-                diff.len(),
-                &diff[..diff.len().min(12)]
-            );
-        }
         let Some(mut pass) = self.territory.border_pass.take() else {
             return;
         };
