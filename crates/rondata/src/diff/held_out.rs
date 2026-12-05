@@ -3482,6 +3482,43 @@ pub(crate) mod tests {
         );
     }
 
+    /// PROBE 5057: row 34's `2/247` named, reverted whole.
+    #[test]
+    fn probe_5057_row_34() {
+        if std::env::var("RON_PROBE_5057").is_err() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = FOURTEENTH.table.iter().position(|r| r.row == 34).expect("row 34");
+        let (Some(rcx), _) = paths(&FOURTEENTH, k) else {
+            eprintln!("skipping: row 34's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 34's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 3445 {
+            if built.sim.frame >= 3400 {
+                if let Some(i) = built.sim.unit_by_o(2, 247) {
+                    let u = &built.sim.units[i];
+                    for (g, guy) in u.guys.iter().enumerate() {
+                        eprintln!(
+                            "P5057 f{} 2/247 TI {} pos ({}, {}) guy {} gpiece {} ang {:?} des {:?} flags {} facing {}",
+                            built.sim.frame, u.type_index, u.pos.x, u.pos.y, g, guy.gpiece,
+                            guy.turret.angles, guy.turret.des, guy.turret.node_flags, u.movement.facing.0
+                        );
+                    }
+                }
+                crate::diff::harness::debug_watch(&built, built.sim.frame);
+            }
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+    }
+
     /// **Row 117's barge lands its Bowmen on its queued attack** (item
     /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
     /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →
