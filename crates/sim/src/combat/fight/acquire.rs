@@ -1646,8 +1646,19 @@ impl Sim {
                 }
             }
         }
+        // **The held target is an object number, not a slot** (item 5054,
+        // `docs/RECGAME.md` §20.5.3; `64eaf1`..`64eb29`): the arm compares
+        // the building's `attack_ox` (`+0x7c`) and `attack_who` (`+0x81`)
+        // with the candidate's `o` and `who`. A unit that leaves the map and
+        // is made again under its number takes a new slot here, and is
+        // still the current target there. Row 81's city `2/2042` held the
+        // Fusiliers `1/83` from 13110 and searched on 13127 with them re-made
+        // (slot 1227 → 1228 on 13119): run2030's packet values them at
+        // 58,888, the ÷2 taken, and the Musketeers `1/116` win at 12,135.
         if let Obj::Building(b) = attacker
-            && self.buildings[b].target == Some(target)
+            && self.buildings[b]
+                .target
+                .is_some_and(|held| self.obj_o_who(held) == self.obj_o_who(target))
         {
             // `get_base_garrison_arrows` and the squads inside, as
             // `do_attack` counts them (item 3970).

@@ -802,6 +802,22 @@ const NODES: &[(i32, i32, Node)] = &[
             py: -940_000,
         },
     ),
+    // **Piece 212, the Mahout** (item 5057, unit type 262, land;
+    // `docs/RECGAME.md` §26.1): run1007b's packet (logger frame 15915, the
+    // Indian Great Sahara game item 3555 read the piece's node-1 bays from)
+    // stores its `(4, 0, 0)` as `(5.76, −0.94, 62.36)` (`0x40b851eb`,
+    // `0xbf70a3d8`), `RData +0x88` 1.0: piece 213's point, bit for bit.
+    // Without the row the fourteenth's row 34 parts on 3444: who=2's `2/45`
+    // bears from the unit's point, `des_turret_angles[0]` 86179840 where
+    // theirs is 99418112.
+    (
+        212,
+        4,
+        Node {
+            px: 5_760_000,
+            py: -940_000,
+        },
+    ),
 ];
 
 /// `guy_scale` (`0xc06244`, `4.8f`), as the rational it was typed as.
@@ -6070,6 +6086,23 @@ const RELEASES: &[(i32, i8, u32, Release)] = &[
                 (274, 4, 124, -4),
                 (309, 125, -116, 55),
             ],
+        },
+    ),
+    // **Piece 2122's walk** (item 5056, `docs/RECGAME.md` §25.5): the
+    // `CHAR_ATTACKWALK` key parked 5007b, read off run2031's packet
+    // (`init_position` answers it there, the caravan trading under fire on
+    // logger frame 7361). Its pivot entry is not the attack frames': the
+    // turret stands at `(−0.9435, 0.59, 42.71)` mid-stride.
+    (
+        2122,
+        crate::units::anim::ATTACKWALK,
+        12,
+        Release {
+            piece: 2122,
+            node: 0,
+            pivot: [-943_473, 589_999, 42_713_264],
+            at: [4_289_086, -23_978_632, 1_142_052],
+            float_lands: &[(59, 176, 90, -96), (180, 77, 122, -47)],
         },
     ),
     // **type 60 ARMEDCARAVAN DEFAULT age 2** (item 5007): measured, no held piece's rows answer it.

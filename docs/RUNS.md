@@ -45685,3 +45685,8 @@ word 4519), so the launch line is the pass's: `viadriver.sh golden_capture.sh ~/
 **What it holds**: item 5063's leaf. `row_97_s_nuke_leaves_its_crater_in_nuke_hits_on_run2050` pins the fifteen and
 both sums print_ranges read equal; no test reads the take itself (`runwiring.py run2050`: no widening wired, as
 run2042).
+**What they hold**: the leaves pasted into items 5055 and 5057 to 5060. run2041's ranges are read by
+`held_out::tests::row_34_s_mahout_aims_from_its_howdah_on_run2041` (item 5057, `docs/RECGAME.md` §26.1: every units and
+guys range on 3444); run2044's by `held_out::tests::row_14_s_longbowman_posts_its_attack_on_its_own_cell_on_run2044`
+(item 5060, `docs/RECGAME.md` §26.2: both attacks' posts, every units and guys range on 7756); the other three, by
+no test yet.

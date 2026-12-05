@@ -3482,6 +3482,204 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 57's Armed Caravan fires on the march from its turret** (item
+    /// 5056, `docs/RECGAME.md` §25.5): on 7535 the caravan `2/32` (`TypeIndex`
+    /// 60, land, piece 2122) releases at start 12 of `CHAR_ATTACKWALK`, node
+    /// 0, the key parked 5007b. Through its `pivot::RELEASES` row the round
+    /// is run2029's record 3 on 7536: launch (31498, 38159), `sz` 290,
+    /// `total_time` 11. Without the row it left the figure's square,
+    /// (31509, 38291), `sz` 61, `total_time` 12.
+    #[test]
+    fn row_57_s_armed_caravan_fires_on_the_march_from_its_turret_on_run2013() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 57)
+            .expect("row 57");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 57's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 57's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 7536 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let caravan = built.sim.unit_by_o(2, 32).expect("2/32 on 7536");
+        let unit = &built.sim.units[caravan];
+        assert_eq!(unit.type_index, 60, "an Armed Caravan");
+        assert_eq!(
+            (unit.guys[0].gpiece, unit.guys[0].anim),
+            (2122, sim::units::anim::ATTACKWALK),
+            "its age-1 piece, firing on the march"
+        );
+        let rounds: Vec<_> = built
+            .sim
+            .combat
+            .projectiles
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.shooter == sim::combat::Obj::Unit(caravan))
+            .map(|(i, p)| (i, p.launch.x, p.launch.y, p.sz, p.total_time))
+            .collect();
+        assert_eq!(
+            rounds,
+            [(3, 31498, 38159, 290, 11)],
+            "run2029's record 3 on 7536: the round leaves the turret"
+        );
+    }
+
+    /// **Row 34's Mahout bears its turret from its howdah** (item 5057,
+    /// `docs/RECGAME.md` §26.1): on the fourteenth's row 34 who=2's
+    /// Mahout `2/45` (TI 262, slot 247, piece 212) re-aims its turret on
+    /// tick 3443 through the piece's node 4 (run1007b's packet), and its
+    /// `turret_angles[0]` and `des_turret_angles[0]` on 3444 are run2041's
+    /// 99,418,112. Every units and guys range on 3444 is theirs', and the
+    /// two lines' sums with them. As found ours bore from the unit's point,
+    /// 86,179,840.
+    #[test]
+    fn row_34_s_mahout_aims_from_its_howdah_on_run2041() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let k = FOURTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 34)
+            .expect("row 34");
+        let (Some(rcx), _) = paths(&FOURTEENTH, k) else {
+            eprintln!("skipping: row 34's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2041/map-18"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2041's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 34's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        while built.sim.frame < 3444 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let mahout = built.sim.unit_by_o(2, 45).expect("2/45 on 3444");
+        let unit = &built.sim.units[mahout];
+        assert_eq!(unit.type_index, 262, "a Mahout");
+        assert_eq!(unit.guys[0].gpiece, 212, "its piece");
+        assert_eq!(
+            (unit.guys[0].turret.angles[0], unit.guys[0].turret.des[0]),
+            (99_418_112, 99_418_112),
+            "run2041's turret_angles[0] and des_turret_angles[0] on 3444"
+        );
+        let set = record.first_of(3443).expect("state 3444's set").clone();
+        let all = record.ranges(&set).expect("the set's ranges");
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        for (line, name) in [(0, "units"), (6, "guys")] {
+            let ours = lines[line].as_ref().expect("the line");
+            let theirs: Vec<_> = all.iter().filter(|r| r.line as usize == line).collect();
+            assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on 3444");
+            for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(a.bytes, b.bytes, "{name} range {k} on 3444");
+            }
+            assert_eq!(
+                ours.adler(),
+                crate::trace::ranges::adler(&all, line as u8),
+                "theirs' {name} sum on 3444"
+            );
+        }
+    }
+
+    /// **Row 14's Longbowman posts its attack on its own cell** (item
+    /// 5060, `docs/RECGAME.md` §26.2): on 7756 who=1's Longbowmen `1/30`
+    /// (slot 123, TI 177, land, `DEFENSIVE`), under an `ATTACK_TO` with an
+    /// `ATTACK` queued behind it, adds an `ATTACK` in front, and
+    /// `find_def_pos@00608560` asks the action and the head, neither the
+    /// queued attack: its post is its own `0x30` cell centre (24360, 32328)
+    /// in run2044, where ours read the queued attack's (24408, 32616).
+    #[test]
+    fn row_14_s_longbowman_posts_its_attack_on_its_own_cell_on_run2044() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let k = FOURTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 14)
+            .expect("row 14");
+        let (Some(rcx), _) = paths(&FOURTEENTH, k) else {
+            eprintln!("skipping: row 14's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2044/map-6"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2044's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 14's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        while built.sim.frame < 7756 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let bow = built.sim.unit_by_o(1, 30).expect("1/30 on 7756");
+        let unit = &built.sim.units[bow];
+        assert_eq!(unit.type_index, 177, "a Longbowman");
+        let posts: Vec<_> = unit
+            .orders
+            .iter()
+            .filter_map(|o| match o.body {
+                sim::orders::Body::Attack(a) => Some(a.def),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            posts,
+            [
+                Some(sim::Pos::new(24360, 32328)),
+                Some(sim::Pos::new(24408, 32616))
+            ],
+            "the new attack's post is its own cell; the queued one keeps its own"
+        );
+        let set = record.first_of(7755).expect("state 7756's set").clone();
+        let all = record.ranges(&set).expect("the set's ranges");
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        for (line, name) in [(0, "units"), (6, "guys")] {
+            let ours = lines[line].as_ref().expect("the line");
+            let theirs: Vec<_> = all.iter().filter(|r| r.line as usize == line).collect();
+            assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on 7756");
+            for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(a.bytes, b.bytes, "{name} range {k} on 7756");
+            }
+            assert_eq!(
+                ours.adler(),
+                crate::trace::ranges::adler(&all, line as u8),
+                "theirs' {name} sum on 7756"
+            );
+        }
+    }
+
     /// **Row 117's barge lands its Bowmen on its queued attack** (item
     /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
     /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →
@@ -22238,7 +22436,9 @@ pub(crate) const FIFTH: Battery = Battery {
 /// read row 41's (the unpacking Merchant `1/88`'s heading on 4309).
 /// The thirteenth joined when item 5041 read row 137's leaf (a Raiding
 /// follower's mirror onto a site at its ceiling on 22917), all eight
-/// pinned as found by item 5031.
+/// pinned as found by item 5031. The fourteenth joined when item 5057
+/// read row 34's leaf (the Mahout `2/45`'s howdah node on 3443), all
+/// eight pinned as found by item 5047.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -22254,6 +22454,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &ELEVENTH,
     &TWELFTH,
     &THIRTEENTH,
+    &FOURTEENTH,
 ];
 
 /// **The sixth eight, as declared** (item 4566, before any file): rows 13,
@@ -28122,23 +28323,28 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // 19226, 31898, 44570; units 13,045 -> 13,127, guys 13,051 ->
         // 13,133, first 11116 -> 13127 and 13133; the row's first parting
         // units, builds and ammo 13127.
+        // Item 5054: who 2's city `2/2042` holds `1/83` (Fusiliers) as its
+        // current target by number, re-made under a new slot on 13119, and
+        // takes the ÷2 (run2030's packet): builds record 2042 `attack_ox`
+        // 83 -> 116 on 13127; units 13,127 -> 16,340, builds 13,127 ->
+        // 16,350, leaders 13,136 -> 15,394, world 13,133 -> 15,394, every
+        // line moves; the row's first parting leaders and world 15394.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                13127, 13127, 24001, 15559, 13755, 13230, 13133, 13136, 13390, 23937, 16152, 13133,
+                16340, 16350, 24001, 17135, 16377, 16396, 16341, 15394, 16370, 24001, 16499, 15394,
             ],
             first: &[
-                ("units", (13127, Some(3868684181), 2688642965)),
-                ("builds", (13127, Some(1826208816), 418561105)),
-                ("ammo", (13127, Some(2729596351), 907105557)),
-                ("deaths", (13133, Some(2910210440), 1357920942)),
-                ("groups", (13167, Some(1560260832), 3687362783)),
-                ("guys", (13133, Some(3086244875), 1948673778)),
-                ("leaders", (13133, Some(131726537), 1432943687)),
-                ("cities", (13351, Some(2579862671), 2543031438)),
-                ("items", (23937, Some(1), 872612887)),
-                ("goods", (16152, Some(2941556056), 2924254548)),
-                ("world", (13133, Some(3155325249), 2407100797)),
+                ("units", (16340, Some(963678444), 2159893580)),
+                ("builds", (16348, Some(981885125), 929259716)),
+                ("ammo", (16341, Some(33376641), 1209158076)),
+                ("deaths", (16377, Some(3997260497), 3542486842)),
+                ("groups", (16396, Some(2106560644), 3834810499)),
+                ("guys", (16341, Some(2921213892), 262810733)),
+                ("leaders", (15394, Some(73852228), 1510008132)),
+                ("cities", (16348, Some(2651693814), 2666242808)),
+                ("goods", (16473, Some(2950206810), 2932905302)),
+                ("world", (15394, Some(2390726008), 42832744)),
             ],
             over: None,
         }),
@@ -31084,23 +31290,25 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         },
         // Item 5043 (RECGAME §25.3): piece 2122's turret node off run2031's packet, so the Armed
         // Caravan `2/32` bears on `1/84` from its turret on 7362: units and guys 7362 -> 7546
-        // (agreeing 7,469 -> 7,546); ammo 7536 now parts first.
+        // (agreeing 7,469 -> 7,546). Item 5056 (RECGAME §25.5): piece 2122's `CHAR_ATTACKWALK`
+        // row off the same packet, so the caravan's six rounds on the march leave its turret, record
+        // 3 on 7536 at theirs' (31498, 38159) and `sz` 290: ammo 7536 -> 10505, the row's first
+        // parting 7536 -> 9108 (units), goods whole (7907 -> none).
         moved: Some(Score {
             states: 24001,
             agreed: [
-                7546, 7564, 24001, 15600, 14290, 7546, 7546, 7551, 7619, 24001, 19250, 7548,
+                9108, 10519, 24001, 18075, 17678, 10516, 10497, 10364, 10667, 24001, 24001, 10499,
             ],
             first: &[
-                ("units", (7546, Some(2079743560), 1712259879)),
-                ("builds", (7561, Some(1369506203), 855245200)),
-                ("ammo", (7536, Some(701067987), 1478128547)),
-                ("deaths", (7546, Some(3429285668), 3698576730)),
-                ("groups", (7546, Some(2120572712), 2738446270)),
-                ("guys", (7546, Some(3498461144), 2654353611)),
-                ("leaders", (7546, Some(351238266), 3903682700)),
-                ("cities", (7619, Some(1125092076), 1476627059)),
-                ("goods", (7907, Some(4012438259), 3879793391)),
-                ("world", (7546, Some(2133790590), 4134014772)),
+                ("units", (9108, Some(1538158453), 3186782020)),
+                ("builds", (10515, Some(2809095526), 3704579430)),
+                ("ammo", (10505, Some(3250340014), 997078948)),
+                ("deaths", (10579, Some(3355829225), 1868551079)),
+                ("groups", (10511, Some(2764406541), 1476362218)),
+                ("guys", (10497, Some(1283036016), 3275068405)),
+                ("leaders", (9608, Some(3521288804), 582916644)),
+                ("cities", (10574, Some(1805553249), 115314302)),
+                ("world", (10499, Some(308579376), 3256650464)),
             ],
             over: None,
         }),
@@ -32594,7 +32802,16 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
             first: &[("units", (7756, Some(4066444948), 3692561987))],
             over: None,
         },
-        moved: None,
+        // Item 5060 (`docs/RECGAME.md` §26.2): who=1's Longbowmen `1/30`
+        // (TI 177) posts its new attack on its own cell on 7756, `def`
+        // (24360, 32328) where ours read the queued attack's (24408,
+        // 32616): units 23,970 → 24,001; whole.
+        moved: Some(Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2034
     // row 34, as found 2026-12-05: the original ended it on 4207; ten lines whole; units and
@@ -32612,7 +32829,15 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5057 (`docs/RECGAME.md` §26.1): who=2's Mahout `2/45` (TI
+        // 262, piece 212) bears its turret from its howdah's node on 3443:
+        // units and guys 3,444 → 4,208, the original's own close; whole.
+        moved: Some(Score {
+            states: 4208,
+            agreed: [4208; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2035
     // row 54, as found 2026-12-05: one line whole (walls); units first parts on 13583, 373
@@ -32724,8 +32949,12 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
 ];
 
 /// The fourteenth battery's line: games whole of the eight, and games taken.
+/// Item 5057: the Mahout bears its turret from its howdah (piece 212's
+/// pivot row), so row 34 is whole to the original's own end on 4207:
+/// (4, 8) -> (5, 8). Item 5060: a defensive attack's post is asked of the
+/// action and the head (`find_def_pos`), so row 14 is whole: (5, 8) -> (6, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_FOURTEENTH_LINE: (usize, usize) = (4, 8);
+pub(crate) const HELD_OUT_FOURTEENTH_LINE: (usize, usize) = (6, 8);
 
 /// The fourteenth battery (item 5047): the thirteenth's seats, team, length
 /// and building human on rows 14, 34, …, 154.

@@ -3218,6 +3218,44 @@ fn the_original_s_release_agrees_on_every_cell_for_item_5007() {
     );
 }
 
+/// **Piece 2122's walk agrees with the original on every cell** (item
+/// 5056): `get_position`'s pivot arm under unicorn on run2031's packet
+/// (`~/ron-data/lab-experiments/2026-12-05-item-5056/cells`, item 5007's
+/// `pivot_measure.py`), 361 facings × 256 turret steps, against
+/// [`release_offset_at`] on the `(2122, CHAR_ATTACKWALK, 12)` row. Its two
+/// float landings are the only cells the exact form would miss.
+#[test]
+fn the_original_s_release_agrees_on_every_cell_for_piece_2122_s_walk() {
+    let Ok(dir) = std::env::var("RON_RELEASE_TABLE_5056") else {
+        eprintln!("skipping: set RON_RELEASE_TABLE_5056 (item 5056's oracle, run2031)");
+        return;
+    };
+    let table = std::fs::read_to_string(format!("{dir}/pivot-2122-n0-a10-t12.txt"))
+        .expect("RON_RELEASE_TABLE_5056");
+    let r = release_node(2122, crate::units::anim::ATTACKWALK, 12, 0).expect("the walk's row");
+    assert_eq!((r.piece, r.node), (2122, 0));
+    let (mut rows, mut off) = (0, Vec::new());
+    for line in table.lines() {
+        let c: Vec<i32> = line
+            .split_whitespace()
+            .take(7)
+            .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+            .collect();
+        assert_eq!(c[6], 0, "get_position answered {}", c[6]);
+        if release_offset_at(&r, c[0], c[2]) != (c[3], c[4], c[5]) {
+            off.push(format!("{} {}", c[0], c[2]));
+        }
+        rows += 1;
+    }
+    assert_eq!(rows, 256 * 361);
+    assert!(
+        off.is_empty(),
+        "{} cells disagree: {:?}",
+        off.len(),
+        &off[..off.len().min(20)]
+    );
+}
+
 /// **Every pivot release has its first turret's node** (item 4656): a
 /// [`RELEASES`] row is a piece with a `<RESTRICTION>`, whose first is
 /// node 4, and `set_all_pivots` bears that turret from its node's point
@@ -3271,6 +3309,28 @@ fn row_57_s_armed_caravan_bears_its_turret_from_its_turret() {
     eprintln!("2122's vector at 812652288: {:?}", offset(2122, 4, facing));
     assert_eq!(bear(2122), -1_621_759_744, "run2029's angle on 7362");
     assert_eq!(bear(-1), -1_622_611_712, "ours with no row");
+}
+
+/// **Row 34's Mahout bears its turret from its howdah** (item 5057,
+/// `docs/RECGAME.md` §26.1): on the fourteenth's row 34, tick 3443,
+/// who=2's `2/45` (TI 262, piece 212) at (12747, 10992), facing
+/// −1,023,016,960, bears on (11256, 10680). run2041's ranges read its
+/// `des_turret_angles[0]` 99,418,112 on state 3444; ours with no row bore
+/// from the unit's point, 86,179,840. run1007b's packet stores the piece's
+/// `(4, 0, 0)` as piece 213's point, bit for bit. Made to fail with 212's
+/// row out of `NODES`.
+#[test]
+fn row_34_s_mahout_bears_its_turret_from_its_howdah() {
+    let facing = Angle(-1_023_016_960);
+    let bear = |piece| {
+        let (vx, vy) = offset(piece, 4, facing);
+        let (dx, dy) = (11256 - 12747 - vx, 10680 - 10992 - vy);
+        crate::movement::find_angle(dx, dy).0.wrapping_sub(facing.0)
+    };
+    assert_eq!(node(212, 4), node(213, 4), "the Gun Mahout's howdah");
+    assert_eq!(scale(212), SCALE);
+    assert_eq!(bear(212), 99_418_112, "run2041's angle on 3444");
+    assert_eq!(bear(-1), 86_179_840, "ours with no row");
 }
 
 /// **The Main Battle Tank bears its turret from its own square** (item

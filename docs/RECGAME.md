@@ -4687,11 +4687,47 @@ reading** (`find_nearby_target@00648da0`, `check_target@00649e00`, `valid_target
 test (vslot `0x48`) is carried (`target_is_seen`). The min-range arm is dead at `min_range` 0. The search's
 `max_dist` is ours' `radius`.
 
-**What is not established.** Which of theirs' terms puts 83 under 116. Run2030 is the packet at logger frame 13126
-that answers it, through `step4.py` on `Build::find_target@00622c80` with 5024's hooks (`64955d`, `649710`,
-`64974e`). Ours' 83 values 101,556 on both 13110 (not the target, not moving) and 13126 (the target, /2), so a
-term besides the /2 changed between the two. Read `compare_target`'s damage term (`dmg`, which reads the bearing)
-first.
+~~**What is not established.** Which of theirs' terms puts 83 under 116.~~ Answered by item 5054, below: the
+current-target ÷2, which ours skipped on a re-made unit.
+
+**The packet** (item 5054). `step4.py --entry 622c80 --this 16995954` on run2030's packet runs theirs' search to its
+return, with 5024's hooks and more inside `compare_target@0064e5c0`. `1/116` agrees term for term with ours:
+dist + term 1,848, value 121,351, score 12,135. `1/83` parts at the current-target arm:
+
+| term (theirs' site) | theirs | ours |
+|---|---|---|
+| `v × attack × 100 / hits_left` (`64eabd`) | 440 × 200 × 100 / 135 = 65,185 | 65,185 |
+| current target, `+0x1b8` arrows 2 → ÷2 (`64eb6e`) | **32,592** | 65,185 (arm skipped) |
+| `damage` ≠ 0 → ×3/2; not moving, not supply (`64ebc6`) | 48,888 | 97,777 |
+| × `get_damage` 5 (`64ec31`) | 244,440 | 488,885 |
+| combat role ×20, +1,000,000, ÷(`full` 0 + 1) (`64f11d`) | 5,888,800 | 10,777,700 |
+| ÷100, the cap past 100,000 | **58,888** (score 11,777) | 101,556 (score 20,311) |
+
+So theirs takes 116 at 12,135 over 83 at 11,777.
+
+**Why ours skipped the arm.** The arm (`64eaf1`..`64eb29`) compares the building's `attack_ox` (`+0x7c`) and
+`attack_who` (`+0x81`) with the candidate's `o` and `who`: an object number, not an object. The city picked `1/83`
+on 13110 and recharged to 13127. In between, ours' `1/83` left the map on 13116 and was made again under its number
+on 13119, at (24120, 26568) with the same type and hp 135 (`RON_DEBUG_UNIT`). `add_unit` gives the new one a new
+slot (1227 → 1228), and the city kept `Obj::Unit(1227)`, the dead slot, so ours' `target == Some(candidate)`
+read false. Units and builds agree to 13126, so the re-make is the same on both sides; only the identity the arm
+reads differs.
+
+**The build.** `Sim::compare_target`'s arm compares `obj_o_who` of the held target and the candidate. The killer is
+`combat::fight::tests::a_building_s_held_target_is_its_object_number_not_its_slot`: a dead slot under the
+candidate's number counts as the current target, and the same number of another leader does not. With the slot
+compare put back by `tools/mutate.py`, it alone of the seven `combat::fight::tests::a_building*` fails (exit 101).
+On the build, `print_ranges … 13123 13377` reads **0 ranges**.
+
+The row moves on every line (`SCORES_ELEVENTH[4].moved`, `tools/repin_held.py --row 81 --write`): units 13,127 →
+16,340, builds 13,127 → 16,350, leaders 13,136 → 15,394, world 13,133 → 15,394, items 23,937 → 24,001 (whole). The
+other seven rows score as pinned. The row's first parting is now leaders and world on 15394 (leaders ours 73852228,
+theirs 1510008132; world ours 2390726008, theirs 42832744).
+
+**What is not established.** Other readers of a held target. Ours stores a target as a slot in more places than
+this arm (`valid_target` on a building's held target, a unit's `combat.target`). A building's are `attack_ox` and
+`attack_who` (`Build::find_target@00622c80` writes them), so its other readers likely see a re-made unit as the same
+target too; a unit's holder was not read. Only the arm above has a diff (parked 5054a).
 
 ## 21. The launch table whole: every release key of the install (item 5007)
 
@@ -4714,8 +4750,8 @@ with 160 float-landing cells, five take `NODES` rows off their `(4, 0, 0)`, and 
 **What no packet answers.** 41 pivot keys are `CHAR_ATTACKWALK` keys no packet on disk holds, so `init_position`
 refuses them everywhere. Eleven of them (329, 681, 1385's eight, 1547) resolve through a `SAME_AS` source whose every
 measured key agrees cell for cell: the walk is the source's by the art alone, not swept. The other 30 (148's two,
-1576's, 1737's and 4234's eight each, 340, 489, 492, 2122) have no row, and the lister pins exactly those (parked
-5007b). Six measured pieces have no `(4, 0, 0)` on any packet (339, 340, 492, 1576, ~~2122~~, 4234), so their turrets
+1576's, 1737's and 4234's eight each, 340, 489, 492, ~~2122~~) have no row, and the lister pins exactly those (parked
+5007b). ~~2122~~: 29 since item 5056 read its row off run2031's packet (§25.5). Six measured pieces have no `(4, 0, 0)` on any packet (339, 340, 492, 1576, ~~2122~~, 4234), so their turrets
 bear from the hull's square; `every_pivot_release_has_its_first_turret_s_node` names them (parked 5007a). ~~2122~~:
 five since item 5043 read its row off run2031's packet (§25.3).
 
@@ -4737,7 +4773,7 @@ two's ten golden tests hold. `MEASURED` is empty. One held game's window moved t
 Car `1/82`'s walk round of 4367 (piece 520, now 168's rows) used to leave its own square at (6987, 30793, 230). It
 now leaves theirs at (6864, 30683, 384), so the rounds that part go 7 → 2.
 
-**What is not established.** The 30 walk keys and the six turret nodes wait on a packet from a game that fields the
+**What is not established.** The 30 walk keys (29 since item 5056, §25.5) and the six turret nodes wait on a packet from a game that fields the
 unit. The eleven aliased walk keys are not swept.
 
 ## 22. `produce_building`'s candidates on the packets (item 5008)
@@ -5660,6 +5696,48 @@ written is read at the call, not diffed.
 
 The rule: `docs/COMBAT.md` §61.2. The story: `docs/journal/2026-12-04-item-5044.md`.
 
+### 25.5 Row 57 from 7536: the Armed Caravan fires on the march from its turret (item 5056)
+
+**The booking**: ammo parts first on 7536 (§25.3's next word), record 3: launch ours (31509, 38291) against theirs
+(31498, 38159), `sz` 61 against 290, `total_time` 12 against 11. The pass's seam walk: `launch_point`'s fallback fires
+six rounds on this row, the first on 7536, and on no other walk of 112.
+
+**The rounds, named** (a probe at the fallback, `f183a16ed` and `00582186a`, reverted whole): the first is who=2's
+Armed Caravan `2/32` (`TypeIndex` 60, land), guy 0 on piece 2122, `CHAR_ATTACKWALK` (anim 10) at start 12, node 0,
+released on tick 7535 from the figure's square (31509, 38291), facing −1,229,783,040. That is the key parked 5007b.
+**The direction: ours made the round from the wrong point.** Both sides made it on the same tick, and theirs left
+the turret. The seam walk on the build reads none of the six (`held_seams::FALLBACK`'s thirteenth 6 → 0), so all
+six took this key.
+
+**The row** (`pivot::RELEASES`, `(2122, CHAR_ATTACKWALK, 12)`, node 0): item 5007's `pivot_measure.py` on run2031's
+packet (`init_position` answers the key there; the scripts and cells are under
+`~/ron-data/lab-experiments/2026-12-05-item-5056/`). The pivot entry `(4, 10, 12)` is `(−0.9435, 0.59, 42.71)`
+(`0xbf71876b 0x3f170a27 0x422ada62`), not the attack frames' `(−0.04, 0.4818)`. The release entry `(0, 10, 12)` is
+`(4.2891, −23.9786, 1.1421)`, and `RData +0x88` is 1.09, as for the other rows. `get_position`'s pivot arm was swept
+over 361 facings × 256 turret steps: **92,416 of 92,416 cells** agree with `release_offset_at`, two of them float
+landings, `(59, 176)` and `(180, 77)`
+(`the_original_s_release_agrees_on_every_cell_for_piece_2122_s_walk`, `RON_RELEASE_TABLE_5056`). The turret node
+`(4, 0, 0)` agrees with `NODES`' `(2122, 4)` (§25.3). The bays' lister's walk keys go 30 → 29.
+
+**The value diff**, state 7536, the caravan's round (`row_57_s_armed_caravan_fires_on_the_march_from_its_turret_on_run2013`):
+
+| record 3 | ours (base) | theirs | ours now |
+|---|---|---|---|
+| `launch_x`, `launch_y` | 31509, 38291 | 31498, 38159 | 31498, 38159 |
+| `sz` | 61 | 290 | 290 |
+| `total_time` | 12 | 11 | 11 |
+
+**Row 57 moves** (`SCORES_THIRTEENTH[2].moved`, `repin_held.py --row 57 --write`): first parting 7536 → **9108**
+(units), and every line's with it: ammo 7536 → 10505, units 7546 → 9108, leaders 7546 → 9608, guys 7546 → 10497,
+world 7546 → 10499, groups 7546 → 10511, builds 7561 → 10515, cities 7619 → 10574, deaths 7546 → 10579. Goods comes
+whole (7907 → none). The other seven rows score as pinned. The thirteenth stays 6 of 8 whole. `tools/mutate.py` with
+the row keyed to `CHAR_ATTACK3`: held (`zsh exited 101`), and the leaf reads ours' old (31509, 38291), `sz` 61.
+
+**The next word: units 9108.** run2013 holds sums alone there, and run2029's ranges end at 7612.
+
+**What is not established.** Units 9108 is not read: it needs a solve or a ranges take. Piece 4234's eight walk keys
+(the caravan's age-2 piece) and its node are still unrowed. No packet on disk fields it.
+
 ## 26. Parity held out, fourteenth: rows 14 to 154, declared as the thirteenth (item 5047)
 
 **The rule** (DECISIONS 166 §4, 169 §4, 172 §2): rows 14, 34, …, 154 of the order `Start:` counts, residue 14,
@@ -5733,3 +5811,86 @@ length (54) or most of it (94). The battery compares 133,008 states against the 
 walk ends the game on the original's frame is still not compared on the early rows (parked 5019a); on row 94 ours
 holds `game_over` from 15314, 1,738 states before the original's close and 10,814 after the row's first parting.
 `AS_FOUND_BY_START_AGE` [(12, 25), (6, 23)] → [(15, 29), (7, 27)].
+
+### 26.1 Row 34 from 3444: the Mahout bears from its howdah (item 5057)
+
+**Whole: twelve of twelve lines, 4,208 of 4,208 states**, to the original's own close on 4207. The fourteenth reads
+5 of 8 whole (`HELD_OUT_FOURTEENTH_LINE` (4, 8) → (5, 8)). This is its first leaf, so it joins `SPENT` (DECISIONS
+170 §3, the first-leaf rule; the battery is not whole).
+
+**The unit is who=2's `2/45`, slot 247.** The pass's print (run2041, §26's row 34) names the record by slot, and
+`unit_by_o(2, 247)` finds nothing. `RON_DEBUG_UNIT=2/**@3443-3443` names it by its point: a **Mahout**, `TY` 212,
+`TI` 262, land, army 0, three guys, guy 0 on **piece 212**. On 3443 it stands at (12747, 10992), facing
+−1,023,016,960, under a move to (11256, 10872), with an attack order and a guard behind it. Its turret bears for the first
+time on tick 3443, on (11256, 10680).
+
+**The value diff** (units record 45, guy 0; `turret_angles[0]` = `des_turret_angles[0]`):
+
+| state 3444 | ours before | theirs (run2041) | ours now |
+|---|---|---|---|
+| `turret_angles[0]` | 86,179,840 | 99,418,112 | 99,418,112 |
+| `des_turret_angles[0]` | 86,179,840 | 99,418,112 | 99,418,112 |
+
+**The direction: both sides aimed, and ours aimed from the wrong point.** `pivot::NODES` had no row for piece 212,
+so `offset_at` answered `(0, 0)` at its seam and ours bore from the unit's point. This is the same defect §20.2
+fixed for the Gun Mahout's piece 213. The seam walk's 1,734 entries on this row from 3444 are this figure.
+
+**The row** (no capture; run2049 not taken): run1007b's packet (logger frame 15915, the Indian Great Sahara game)
+already held piece 212. Item 3555 had read the piece's node-1 bays off it. `get_position.py … entries 212` reads
+eleven rows, `RData +0x88` 1.0, and `(4, 0, 0)` `(5.76, −0.94, 62.36)` (`0x40b851eb 0xbf70a3d8 0x427970a4`). That is
+piece 213's point bit for bit. Built as `NODES`' `(212, 4)`. `print_ranges … 3440 4207` then reads 0 ranges.
+
+**Tests.** `pivot::tests::row_34_s_mahout_bears_its_turret_from_its_howdah` (sim: the bearing on the tick's own
+inputs, both values) and `held_out::tests::row_34_s_mahout_aims_from_its_howdah_on_run2041` (rondata: the turret on
+3444, and every units and guys range on 3444 against run2041's, byte for byte). With the row keyed to 211,
+`tools/mutate.py` turns both red. The first test fails at its node, and the second at its turret with the as-found
+86,179,840. `artdata::tests::the_turreted_pieces_with_no_node_are_counted` pins the census below.
+
+**The census.** For every type with a `<RESTRICTION>` row, the test walks each guy-0 piece the install holds (each
+age, style and gender `Sim::unit_gpiece` walks) and checks it against `NODES` at every restricted node. That gives
+127 (piece, node) pairs, 12 of them with no row, on ten pieces:
+- the Armed Caravan's age-2 piece 4234 (parked 5043a);
+- the Arab Carabineer 492;
+- the NA Armored Scout Car 1576, and the Patrol Jeep's 1737, read as 1576;
+- the Rocket Artillery's three sets past piece 223: 575, 6559 and 6911;
+- Darius 313;
+- the Patrol Boat 339, on nodes 4, 5 and 6;
+- the Humvee 340.
+
+Before this row there were 13. No open row's walk is known to enter one of the twelve.
+
+**What is not established.** The integer form's float lands for piece 212's node are not swept, as for 213 (§20.2).
+The census reads guy 0 only, the ages `0..3` and the styles `0..6` that the piece arithmetic spans, and the pieces the
+install's piece table holds. A piece the art binds some other way (a gaia arm, a merchant's stall) is not in it.
+
+### 26.2 Row 14 from 7756: a defensive attack's post is asked of the action and the head (item 5060)
+
+**The unit is who=1's `1/30`, slot 123.** `RON_DEBUG_UNIT=1/**@7755-7756` names it: **Longbowmen**, `TY` 127,
+`TI` 177, land, army 1, `DEFENSIVE`. On 7755 it stands at (24359, 32344) under an `ATTACK_TO` to (24168, 31416)
+(`flags` 5, the action bit set), with an `ATTACK` on `0/0` (uid 6) queued behind it, posted at (24408, 32616). On
+7756 it adds an `ATTACK` on the same target in front (`QUEUE_FIRST`, `add_attack_order`, defensive, not an action).
+
+**The value diff** (units record 30, the current order's `order.attack`):
+
+| state 7756 | ours before | theirs (run2044) | ours now |
+|---|---|---|---|
+| `def_x` | 24408 | 24360 | 24360 |
+| `def_y` | 32616 | 32328 | 32328 |
+
+**The direction: both sides added the attack, and ours took the post from the wrong order.** Theirs' post is the
+unit's own `0x30` cell centre: `div_3_table[x >> 4] × 0x30 + 0x18` on (24359, 32332) is (24360, 32328), the
+fallback of `UnitData::find_def_pos@00608560`, which `add_attack_order` asks for a defensive order. The function
+asks **two orders**, never the list: `get_action@00608450`'s order (the first that is not a transit move) when its
+type (vslot `+0x10`) is 10 and its `+0x1d` is set, then the list's **head** when it is a move (vslot `+0x14`) with
+`flags & 8`. Here the action is the `ATTACK_TO` and the head carries no `POST`, so neither answers. Ours'
+`def_post` scanned every order and returned the first defensive attack's post anywhere in the list: the queued one.
+Built as `def_post`'s two arms (`crates/sim/src/orders/attack.rs`); `find_new_target`'s defensive-post arm reads the
+same function and follows.
+
+**Tests.** `orders::chase_tests::a_new_attack_posts_on_its_own_cell_past_a_queued_one` (sim: the two posts on the
+claim's own shape) and `held_out::tests::row_14_s_longbowman_posts_its_attack_on_its_own_cell_on_run2044` (rondata:
+both attacks' posts on 7756, and every units and guys range on 7756 against run2044's, byte for byte).
+
+**What is not established.** A defensive action attack whose `def` this crate holds as `None` returns nothing from
+ours' first arm and falls to the head; the original returns its `+0x14/+0x18` as they stand. No order this crate
+builds is defensive without a post. `action_of` does not skip type `0x12`, which `get_action`'s loop does.
