@@ -454,6 +454,16 @@ impl Sim {
                     self.units[u].index,
                     t.map(|k| (self.units[k].owner, self.units[k].index, self.units[k].type_index))
                 );
+                if let Some(k) = t {
+                    let tu = &self.units[k];
+                    eprintln!(
+                        "SPYPROBE   target on_map {} inside {:?} inside_unit {:?} links {:?}",
+                        tu.on_map,
+                        tu.inside.map(|b| (self.buildings[b].owner, self.buildings[b].index)),
+                        tu.inside_unit.map(|h| (self.units[h].owner, self.units[h].index, self.units[h].type_index)),
+                        self.garrison_links(k).map(|(a, b)| (a.0, a.1, b.map(|x| (x.0, x.1)))),
+                    );
+                }
             }
         }
         let mine = (0..self.units.len())
