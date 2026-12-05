@@ -2207,6 +2207,8 @@ damage 0 [destroyed]; 3218, `0/6` gone [alive]; 3240, `0/8` at 56 and
 - `World::set_seen2` and `update_local_seen`'s seen cells. ~~The crater's
   heights (`terraform_for_nuke`), which a figure standing in it after the
   blast would read.~~ Built by item 5063 (the crater, below).
+- The crater's far-edge test against the cell counts and a second crater's
+  overlap (`find`), the listing's alone (parked 5063a).
 - The ring for any pair but (100, 1920).
 - `nuke_stamp` and `nukes_used`: `LEADERS=2` does not print them, so
   this crate's are read by nothing (`sim::nuke::Nukes`); the market's
