@@ -1368,6 +1368,16 @@ impl Sim {
                         if score == 0 && value != 0 {
                             score = 1;
                         }
+                        if std::env::var_os("RON_PROBE_5052").is_some()
+                            && matches!(attacker, Obj::Building(b) if self.buildings[b].index == 2042)
+                        {
+                            let (oo, ow) = self.obj_o_who(o);
+                            eprintln!(
+                                "PROBE5052 f{} at {:?} cand {}/{} pos {:?} dist {} targeted {} value {} score {} in_range {} best {:?}",
+                                self.frame, at, ow, oo, self.pos_of(o), dist, targeted, value, score, in_range,
+                                best.map(|(s, b)| (s, self.obj_o_who(b)))
+                            );
+                        }
                         // `local_70`, seeded at 0 (`find_nearby_target@00648da0:232`) and taken past
                         // `jle` (`64987d`): a score of 0 — a candidate
                         // `compare_target` answered 0 for — is never the
