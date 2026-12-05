@@ -3273,6 +3273,28 @@ fn row_57_s_armed_caravan_bears_its_turret_from_its_turret() {
     assert_eq!(bear(-1), -1_622_611_712, "ours with no row");
 }
 
+/// **Row 34's Mahout bears its turret from its howdah** (item 5057,
+/// `docs/RECGAME.md` §26.1): on the fourteenth's row 34, tick 3443,
+/// who=2's `2/45` (TI 262, piece 212) at (12747, 10992), facing
+/// −1,023,016,960, bears on (11256, 10680). run2041's ranges read its
+/// `des_turret_angles[0]` 99,418,112 on state 3444; ours with no row bore
+/// from the unit's point, 86,179,840. run1007b's packet stores the piece's
+/// `(4, 0, 0)` as piece 213's point, bit for bit. Made to fail with 212's
+/// row out of `NODES`.
+#[test]
+fn row_34_s_mahout_bears_its_turret_from_its_howdah() {
+    let facing = Angle(-1_023_016_960);
+    let bear = |piece| {
+        let (vx, vy) = offset(piece, 4, facing);
+        let (dx, dy) = (11256 - 12747 - vx, 10680 - 10992 - vy);
+        crate::movement::find_angle(dx, dy).0.wrapping_sub(facing.0)
+    };
+    assert_eq!(node(212, 4), node(213, 4), "the Gun Mahout's howdah");
+    assert_eq!(scale(212), SCALE);
+    assert_eq!(bear(212), 99_418_112, "run2041's angle on 3444");
+    assert_eq!(bear(-1), 86_179_840, "ours with no row");
+}
+
 /// **The Main Battle Tank bears its turret from its own square** (item
 /// 4656): piece 201's `(4, 0, 0)` on run1472's packet is `(0.0, 0.0,
 /// 27.11)`, so the row's vector is `(0, 0)` at every degree: the seam's
