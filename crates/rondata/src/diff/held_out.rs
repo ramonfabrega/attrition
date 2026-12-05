@@ -3876,6 +3876,76 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 97's Tikal closed restarts the border pass** (item 5066,
+    /// `docs/ATTRITION.md`, "What restarts the pass"): who=2's Tikal
+    /// `2/2030` (TI 0x214) dies on 5028, and `Build::close@00628980`'s
+    /// wonder arm (`0x628f80`) calls `Region::fix_borders`. On 5029 theirs'
+    /// pass zeroes `bordering` on cities 2, 4 and 8 (6 → 0), and who=1's
+    /// and who=2's `reg_terr[1]` and `reg_known_rares[1]`. As found, ours
+    /// fixed nothing on the close and kept 6 (run2055, `print_ranges`).
+    #[test]
+    fn row_97_s_tikal_closed_restarts_the_border_pass_on_run2055() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 97)
+            .expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 97's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 5027 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let tikal = built
+            .sim
+            .buildings
+            .iter()
+            .position(|b| b.owner == 2 && b.index == 2030)
+            .expect("2/2030");
+        assert!(built.sim.buildings[tikal].alive, "Tikal stands on 5027");
+        assert!(built.sim.territory.border_pass.is_none(), "no pass on 5027");
+        let bordering = |sim: &sim::Sim| {
+            [2usize, 4, 8].map(|c| {
+                let w = sim.cities.cities[c].owner as usize;
+                sim.ai.ai[w].city_ai[c].bordering
+            })
+        };
+        assert_eq!(bordering(&built.sim), [6, 6, 6], "bordering on 5027");
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        assert!(!built.sim.buildings[tikal].alive, "Tikal falls on 5028");
+        assert!(
+            built.sim.territory.border_pass.is_some(),
+            "the close restarts the pass"
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        assert_eq!(
+            bordering(&built.sim),
+            [0, 0, 0],
+            "theirs' bordering on 5029"
+        );
+        assert_eq!(
+            built.sim.checksum_cities().adler(),
+            3_863_172_518,
+            "theirs' cities sum on 5029"
+        );
+        assert_eq!(
+            built.sim.checksum_leaders().adler(),
+            2_418_015_176,
+            "theirs' leaders sum on 5029"
+        );
+    }
+
     /// **Row 97's builder on a fallen Wonder site is counted** (item 5055,
     /// `docs/AI.md` §2.20): on run2042's 4183 who=1 places the site `1/2026`
     /// (uid 220) at (26496, 17280), and `produce_building@006e1400` picks

@@ -2570,16 +2570,7 @@ impl Sim {
             // Colosseum, Eiffel Tower or Tikal zeroes every region's border
             // stamp, as a fort does — the three wonders
             // `compute_reg_territory` asks `has_wonder` for (item 2106).
-            let line = &self.tables.tech_tree.roles.wonder_line;
-            let borders = [
-                crate::tech::wonder::COLOSSEUM,
-                crate::tech::wonder::EIFFEL_TOWER,
-                crate::tech::wonder::TIKAL,
-            ];
-            if self.tables.build_types[ty]
-                .tree
-                .is_some_and(|t| borders.iter().any(|&k| line.get(k) == Some(&t)))
-            {
+            if self.is_border_wonder(Some(ty)) {
                 self.sync_territory();
             }
         }
@@ -2830,6 +2821,21 @@ impl Sim {
         }
     }
 
+    /// A Colosseum, Eiffel Tower or Tikal: the three wonders
+    /// `compute_reg_territory` asks `has_wonder` for (item 2106), whose
+    /// activation (`Build::activate@00623e20`, `LAB_00626ac1`) and close
+    /// (`Build::close@00628980`, `0x628f80`; item 5066) fix the borders.
+    fn is_border_wonder(&self, ty: Option<usize>) -> bool {
+        let line = &self.tables.tech_tree.roles.wonder_line;
+        let borders = [
+            crate::tech::wonder::COLOSSEUM,
+            crate::tech::wonder::EIFFEL_TOWER,
+            crate::tech::wonder::TIKAL,
+        ];
+        ty.and_then(|t| self.tables.build_types[t].tree)
+            .is_some_and(|t| borders.iter().any(|&k| line.get(k) == Some(&t)))
+    }
+
     /// `Build::close` / `Wall::close`. `silent` is reason 5, a transfer:
     /// the footprint stays marked for the copy that replaces it; otherwise
     /// reason 1, a building's ordinary close. [`Sim::close_building_for`]
@@ -2981,6 +2987,21 @@ impl Sim {
         // entry and walks the owner's `wonder_mark` down now, not at the
         // objects' pass end (item 4692).
         self.close_wonder(who, b);
+        // `close:330`–`367`, still inside the `wonder >= 0` arm: a
+        // Colosseum (`is(0x212)`), Eiffel Tower (`0x21c`) or Tikal (`0x214`)
+        // closed calls `Region::fix_borders` when its cell has a region
+        // (`CellData +0x4 >= 0`, `0x628f80`), the close's twin of
+        // `Build::activate`'s arm below: these are the three wonders
+        // `compute_reg_territory` asks `has_wonder` for (item 5066,
+        // `docs/RECGAME.md` §25.4). Row 97's who=2 Tikal `2/2030` dies on
+        // 5028 and theirs' pass restarts on 5029, zeroing `bordering` on
+        // three cities and `reg_terr[1]`; ours restarted nothing.
+        if holds_slot && self.is_border_wonder(self.buildings[b].ty) {
+            let cell = self.buildings[b].pos.cell();
+            if self.world.region_of(cell).is_some() {
+                self.sync_territory();
+            }
+        }
         self.forbidden_city_close(b);
         // `Build::close@00628980:326`–`328`: so does a Colossus closed, in
         // the same `wonder >= 0` arm; `0x20f` is inside the arm's type range,

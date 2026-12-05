@@ -598,6 +598,18 @@ setup's and lands whole. `reg_terr` is still read off the visible owners
 rather than zeroed and recounted (§84.7). (An earlier draft said the original
 recomputed wholesale too. It does not.)
 
+**What restarts the pass** (every region's resume index to 0: `Region::fix_borders@00680f60` and
+`Regions::fix_all_borders@0067f7d0` are the same loop). The export's callers are `Build::activate`, `Build::close`,
+`Build::finished`, `City::check_upgrade`, `City::assimilate`, `SpellType::cast_assimilate`, `Forts::close_fort`,
+`Leader::gain_tech`, `Leader::calc_gather` (the gem bit) and `Leader::fix_tech_flags` (from `lose_tech`). `Build::close`
+has four arms: a city (built or not), a fort, a Temple, and the wonder arm. **The wonder arm** (`0x628f80`, item 5066)
+covers a Colosseum, Eiffel Tower or Tikal closed while it holds its wonder slot (`BuildData::wonder >= 0`) on a cell
+with a region. It mirrors `Build::activate`'s fix for the same three wonders, which are the ones
+`compute_reg_territory` asks `has_wonder` for. **Diff-backed** on row 97 of the thirteenth (run2055). Who=2's Tikal
+`2/2030` dies on 5028. On 5029 theirs' pass zeroes `bordering` on cities 2, 4 and 8 (6 → 0) and who=1's and who=2's
+`reg_terr[1]` and `reg_known_rares[1]`. Before item 5066, ours had no fix and kept 6. `City::check_upgrade`'s,
+`City::assimilate`'s and `cast_assimilate`'s fixes are not compared here.
+
 ### The shape of it
 
 - The map is divided into at most 64 land regions and 64 sea regions — hence
