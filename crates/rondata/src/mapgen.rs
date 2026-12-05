@@ -1931,13 +1931,67 @@ mod tests {
     /// this tree's `docs/RUNS.md` does not head is skipped and named
     /// ([`crate::corpus`]), so it moves no count or census here. `None`
     /// without the archive.
+    ///
+    /// **A trace log gone cold is listed under its own name** (item
+    /// 5048): `rontrace-<run>.log.sums` whose log no longer stands is
+    /// `rontrace-<run>.log` here, and [`crate::testenv::dump`] hands that
+    /// name out as the sums file, whose head serves [`setup_draws`] and
+    /// [`make_draws`]. A sums file beside a standing log is its own name.
     fn filed_names(wanted: impl Fn(&str) -> bool) -> Option<Vec<String>> {
         let dir = gamelog_dir();
         let listed =
             crate::corpus::listed(Path::new(&dir), crate::corpus::Ledger::of_tree(), |p| {
-                p.file_name().and_then(|n| n.to_str()).is_some_and(&wanted)
+                p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| wanted(&cold_name(Path::new(&dir), n)))
             });
-        listed.ok().map(|l| l.kept)
+        listed.ok().map(|l| {
+            let mut names: Vec<String> = l
+                .kept
+                .iter()
+                .map(|n| cold_name(Path::new(&dir), n))
+                .collect();
+            names.sort();
+            names.dedup();
+            names
+        })
+    }
+
+    /// `name` as [`filed_names`] lists it: a trace log's sums file whose
+    /// log does not stand in `dir` is the log's name.
+    fn cold_name(dir: &Path, name: &str) -> String {
+        match name.strip_suffix(".sums") {
+            Some(log) if crate::testenv::is_trace_log(log) && !dir.join(log).is_file() => {
+                log.to_owned()
+            }
+            _ => name.to_owned(),
+        }
+    }
+
+    /// The walk lists a cold log by its own name and a hot log's sums file
+    /// by its own (item 5048).
+    #[test]
+    fn a_cold_trace_log_is_listed_by_its_own_name() {
+        let dir = std::env::temp_dir().join(format!("walk-5048-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("rontrace-run2.log"), b"").unwrap();
+        let got = [
+            "rontrace-run1.log.sums",
+            "rontrace-run2.log.sums",
+            "rontrace-run1.ranges.sums",
+            "gamelog-run1-x.txt",
+        ]
+        .map(|n| cold_name(&dir, n));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(
+            got,
+            [
+                "rontrace-run1.log",
+                "rontrace-run2.log.sums",
+                "rontrace-run1.ranges.sums",
+                "gamelog-run1-x.txt"
+            ]
+        );
     }
 
     /// The Great Sahara traces whose `place_all` segment the stream check

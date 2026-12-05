@@ -35,6 +35,11 @@ use std::sync::Mutex;
 /// A sums file's header word 7: `SUMS`, little-endian.
 pub const SUMS: u32 = 0x534d_5553;
 
+/// A sums file's header word 6 when it keeps **the head** (item 5048):
+/// every record before the first `FRAME`, whole, which is the setup path
+/// `mapgen`'s streaming readers take. `HEAD`, little-endian.
+pub const HEAD: u32 = 0x4441_4548;
+
 /// A trace log's bytes and the path they came from.
 #[derive(Clone, Debug)]
 pub struct Log {
@@ -71,16 +76,28 @@ impl Log {
 
     /// Whether this is a sums file: header word 7 is [`SUMS`].
     pub fn is_sums(&self) -> bool {
+        self.word(7) == Some(SUMS)
+    }
+
+    /// Whether this is a sums file that keeps the head: word 6 is
+    /// [`HEAD`] as well (item 5048).
+    pub fn has_head(&self) -> bool {
+        self.is_sums() && self.word(6) == Some(HEAD)
+    }
+
+    fn word(&self, i: usize) -> Option<u32> {
         self.bytes
-            .get(28..32)
-            .is_some_and(|w| u32::from_le_bytes(w.try_into().unwrap()) == SUMS)
+            .get(4 * i..4 * i + 4)
+            .map(|w| u32::from_le_bytes(w.try_into().unwrap()))
     }
 
     /// **A reader took `kind` from this log**: `sums`, `draws`,
-    /// `functions` or `setup`. Writes the lister's row; a draws or function reader on a
-    /// sums file panics, naming the log to ask whole.
+    /// `functions` or `setup`. Writes the lister's row; a draws or function
+    /// reader on a sums file panics, naming the log to ask whole, and so
+    /// does a setup reader on one that does not keep the head (item 5048).
     pub fn took(&self, kind: &str) {
-        if kind != "sums" && self.is_sums() {
+        let served = kind == "sums" || (kind == "setup" && self.has_head());
+        if !served && self.is_sums() {
             panic!(
                 "{}: a sums file holds no {kind}; this reader needs the log whole \
                  (thaw it, tools/trace/freeze.py --thaw, or unset RON_LOG_SUMS; item 5033)",
@@ -277,5 +294,26 @@ mod tests {
             "a draws reader took a sums file"
         );
         assert!(!Log::authored(log(&[], false)).is_sums());
+    }
+
+    /// **A setup reader takes a sums file that keeps the head and refuses
+    /// one that does not** (item 5048): the sums-only form holds no draw
+    /// before the first `FRAME`, and `setup_draws` would read an empty
+    /// setup path from it and pass on nothing.
+    #[test]
+    fn a_setup_reader_takes_the_head_and_refuses_the_sums_alone() {
+        let mut head = log(&[[2, 0, 0, 0, 0, 0, 0, 0]], true);
+        head[24..28].copy_from_slice(&HEAD.to_le_bytes());
+        let head = Log {
+            bytes: head,
+            path: Some(PathBuf::from("/nonexistent-5048/rontrace-run1.log.sums")),
+        };
+        let bare = Log::authored(log(&[[2, 0, 0, 0, 0, 0, 0, 0]], true));
+        assert!(head.has_head() && !bare.has_head());
+        let ((), got) = rows(|| head.took("setup"));
+        assert_eq!(got.len(), 1, "the setup row is written");
+        assert!(std::panic::catch_unwind(|| bare.took("setup")).is_err());
+        assert!(std::panic::catch_unwind(|| head.took("draws")).is_err());
+        assert!(!Log::authored(log(&[], false)).has_head());
     }
 }

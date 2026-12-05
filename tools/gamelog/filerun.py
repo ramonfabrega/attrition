@@ -12,7 +12,8 @@ under the harness's names, from the runner's output directory.
 name, and no tool owned the step; `archive.sh` is `live.sh`'s). A
 destination that exists is refused, never overwritten (`--force` moves it
 aside as `<name>.replaced-<time>` first). **A filed capture is one file
-under two names**: the archive's name is a hard link to the take's file,
+under two names**: the archive's name is a hard link to the take's file
+(and the take's `rontrace.log.sums`, where it stands, beside it: item 5048),
 and a copy only where a link cannot be made (another volume), which the
 line it prints says. A copy held every capture twice: 1,785 twins, 19.2
 GiB on disk, on 2026-11-23 (item 4600a; DECISIONS 155 §6). The archive's
@@ -70,6 +71,12 @@ def plan(golden, logs, run, tag, style=None):
     for src, _ in pairs:
         if not src.is_file():
             raise Refused(f'no {src}')
+    # The take's sums file, where its filing wrote one, stands beside the
+    # archive's name too: one file under both names, as the log is, so a
+    # reader of either name finds `<name>.sums` (item 5048; `tools/trace/sums.py`).
+    sums = d / 'rontrace.log.sums'
+    if sums.is_file():
+        pairs.append((sums, logs / f'rontrace-{run}.log.sums'))
     return pairs
 
 

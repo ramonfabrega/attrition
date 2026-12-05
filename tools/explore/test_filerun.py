@@ -52,6 +52,16 @@ class FileRun(unittest.TestCase):
             self.assertEqual(src.stat().st_ino, dst.stat().st_ino, f'{dst.name} is a second copy')
         self.assertIn('linked', out.getvalue())
 
+    def test_a_take_s_sums_file_is_linked_beside_the_archive_s_name(self):
+        # Item 5048: each name's readers ask `<name>.sums`, so the take's
+        # sums file stands beside the archive's name as one file.
+        d = self.golden / 'run893c' / 'map-18'
+        (d / 'rontrace.log.sums').write_bytes(b'RONT' + bytes(28))
+        pairs = filerun.file_run(self.golden, self.logs, 'run893c', 'tag', out=io.StringIO())
+        sums = self.logs / 'rontrace-run893c.log.sums'
+        self.assertEqual(pairs[-1], (d / 'rontrace.log.sums', sums))
+        self.assertEqual(sums.stat().st_ino, (d / 'rontrace.log.sums').stat().st_ino)
+
     def test_a_link_that_fails_is_a_copy_and_says_so(self):
         out = io.StringIO()
 
