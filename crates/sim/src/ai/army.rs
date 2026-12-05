@@ -323,30 +323,6 @@ impl Sim {
         self.seat_closed_group(who, list, state);
     }
 
-    /// The group a closed or taken-over army leaves on its pool index
-    /// (`docs/ARMY.md` §22): `Army::close@006f8ea0` and `Army::init@006f9000`
-    /// free no group, so the record stays as it stands — **an empty one
-    /// too**, its `stamp` and counts unwritten — and moves to the index's
-    /// own [`crate::groups::group::Pushed`] seat. A list with no live member
-    /// defers to a push stamped at or after the record: that push's
-    /// `copy_group` wrote the slot's one record while the army still named
-    /// it, as `remove_group`'s arm reads (item 5022). Row 57's who=1 army 0,
-    /// emptied by `Group::kill` on 12832, closes on 13053, and run2062's
-    /// record 66 keeps `stamp` 12832 where ours printed `Groups::clear`'s 0.
-    fn seat_closed_group(&mut self, who: Player, list: Vec<usize>, state: crate::groups::group::GroupState) {
-        if state.pool.is_none() {
-            return;
-        }
-        let live = list.iter().any(|&u| self.units[u].alive());
-        let pushed = !live
-            && self.orders.pushed.iter().any(|x| {
-                x.who == who && x.state.pool == state.pool && x.state.stamp >= state.stamp
-            });
-        if !pushed {
-            self.seat_orphan(who, list, state);
-        }
-    }
-
     // ---- membership and the counts (§3) ----
 
     /// `UnitData::is_captain@0046ceb0`: **`o_up < 0`** and nothing else —

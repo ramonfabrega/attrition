@@ -548,13 +548,15 @@ pub const MAPGEN: Mapgen = Mapgen {
 // Item 5026: `largest` 3,739 -> 3,741 (+2), a named rise, the file now `ai/army.rs`:
 // `Army::normalize`'s `prune` arm (the recount after `push_group`'s `Group::kill` keeps the list
 // whole); its `army_normalize` wrapper moved to `groups/group/pool.rs` beside that recount.
+// Item 5072: `largest` 3,741 -> 3,740 (-1), the file now `movement/collide.rs`: `ai/army.rs`'
+// `close_army` and `army_init`'s takeover share `seat_closed_group`, in `groups/group/pool.rs`.
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 11),
     ("test-tails", 0),
     ("sweep-lines", 17_310),
     ("names", 15),
     ("fields", 22),
-    ("largest", 3_741),
+    ("largest", 3_740),
 ];
 
 /// **The queue's line as the seventy-fourth pass wrote it, before

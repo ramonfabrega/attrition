@@ -3632,6 +3632,53 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 57's closed army leaves its emptied group on its index** (item
+    /// 5072, `docs/ARMY.md` §22): on the thirteenth's row 57 who=1's army 0
+    /// holds pool slot 2, its group emptied by `Group::kill` on 12832, and
+    /// closes on tick 13052. `Army::close` frees no group, so run2062's
+    /// record 66 on 13053 is `army` −1, `num` 0, `form` −1, `stamp` 12832.
+    /// As found ours dropped the empty record with the army and printed
+    /// `Groups::clear`'s image, `stamp` 0.
+    #[test]
+    fn row_57_s_closed_army_keeps_its_emptied_group_s_stamp_on_run2062() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 57)
+            .expect("row 57");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 57's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 57's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 13053 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        assert!(
+            !built.sim.ai.armies[1].list[0].valid,
+            "who=1's army 0 closed on 13052"
+        );
+        let line = built.sim.checksum_groups();
+        let r = line
+            .ranges
+            .iter()
+            .find(|r| r.record == 66 && r.field == "id..march")
+            .expect("record 66");
+        let word = |o: usize| i32::from_le_bytes(r.bytes[o..o + 4].try_into().unwrap());
+        assert_eq!(
+            (word(0x4), word(0x8), word(0xc), word(0x10)),
+            (-1, 0, -1, 12832),
+            "run2062's record 66 on 13053: army, num, form, stamp"
+        );
+    }
+
     /// **Row 34's Mahout bears its turret from its howdah** (item 5057,
     /// `docs/RECGAME.md` §26.1): on the fourteenth's row 34 who=2's
     /// Mahout `2/45` (TI 262, slot 247, piece 212) re-aims its turret on
@@ -31663,12 +31710,13 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // (`do_cast`'s `get_inside` re-read), so the Spy `2/203`'s Bribe on `1/192`, boarded by
         // the barge `1/180` on 10496, is refused and handed back: eleven lines whole for 24,001
         // states, the row's first parting 10497 -> 13053 (groups, agreeing 10,516 -> 23,750).
+        // Item 5072 (ARMY §22): `Army::close` frees no group, so who=1's army 0, its group
+        // emptied on 12832, leaves record 66 on its index when it closes on 13053, `stamp` 12832
+        // as run2062's: the row is whole, twelve lines for 24,001 states (groups 13053 -> none).
         moved: Some(Score {
             states: 24001,
-            agreed: [
-                24001, 24001, 24001, 24001, 24001, 23750, 24001, 24001, 24001, 24001, 24001, 24001,
-            ],
-            first: &[("groups", (13053, Some(3962160292), 2074723574))],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
