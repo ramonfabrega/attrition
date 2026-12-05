@@ -844,14 +844,6 @@ impl Sim {
     /// the daemon's pace, 256 cells a frame ([`crate::territory::border_pass`], item
     /// 1106); [`Sim::settle_borders`] is setup's wholesale pass.
     pub fn sync_territory(&mut self) {
-        if std::env::var_os("RON_PROBE_5066").is_some() {
-            eprintln!(
-                "PROBE5066 sync_territory frame {} in_play {}\n{}",
-                self.frame,
-                self.in_play,
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
         self.fix_borders();
         if !self.in_play && !self.cities.walks_setup {
             self.analyze_player_regions();
