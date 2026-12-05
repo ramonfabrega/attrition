@@ -4687,11 +4687,47 @@ reading** (`find_nearby_target@00648da0`, `check_target@00649e00`, `valid_target
 test (vslot `0x48`) is carried (`target_is_seen`). The min-range arm is dead at `min_range` 0. The search's
 `max_dist` is ours' `radius`.
 
-**What is not established.** Which of theirs' terms puts 83 under 116. Run2030 is the packet at logger frame 13126
-that answers it, through `step4.py` on `Build::find_target@00622c80` with 5024's hooks (`64955d`, `649710`,
-`64974e`). Ours' 83 values 101,556 on both 13110 (not the target, not moving) and 13126 (the target, /2), so a
-term besides the /2 changed between the two. Read `compare_target`'s damage term (`dmg`, which reads the bearing)
-first.
+~~**What is not established.** Which of theirs' terms puts 83 under 116.~~ Answered by item 5054, below: the
+current-target ÷2, which ours skipped on a re-made unit.
+
+**The packet** (item 5054). `step4.py --entry 622c80 --this 16995954` on run2030's packet runs theirs' search to its
+return, with 5024's hooks and more inside `compare_target@0064e5c0`. `1/116` agrees term for term with ours:
+dist + term 1,848, value 121,351, score 12,135. `1/83` parts at the current-target arm:
+
+| term (theirs' site) | theirs | ours |
+|---|---|---|
+| `v × attack × 100 / hits_left` (`64eabd`) | 440 × 200 × 100 / 135 = 65,185 | 65,185 |
+| current target, `+0x1b8` arrows 2 → ÷2 (`64eb6e`) | **32,592** | 65,185 (arm skipped) |
+| `damage` ≠ 0 → ×3/2; not moving, not supply (`64ebc6`) | 48,888 | 97,777 |
+| × `get_damage` 5 (`64ec31`) | 244,440 | 488,885 |
+| combat role ×20, +1,000,000, ÷(`full` 0 + 1) (`64f11d`) | 5,888,800 | 10,777,700 |
+| ÷100, the cap past 100,000 | **58,888** (score 11,777) | 101,556 (score 20,311) |
+
+So theirs takes 116 at 12,135 over 83 at 11,777.
+
+**Why ours skipped the arm.** The arm (`64eaf1`..`64eb29`) compares the building's `attack_ox` (`+0x7c`) and
+`attack_who` (`+0x81`) with the candidate's `o` and `who`: an object number, not an object. The city picked `1/83`
+on 13110 and recharged to 13127. In between, ours' `1/83` left the map on 13116 and was made again under its number
+on 13119, at (24120, 26568) with the same type and hp 135 (`RON_DEBUG_UNIT`). `add_unit` gives the new one a new
+slot (1227 → 1228), and the city kept `Obj::Unit(1227)`, the dead slot, so ours' `target == Some(candidate)`
+read false. Units and builds agree to 13126, so the re-make is the same on both sides; only the identity the arm
+reads differs.
+
+**The build.** `Sim::compare_target`'s arm compares `obj_o_who` of the held target and the candidate. The killer is
+`combat::fight::tests::a_building_s_held_target_is_its_object_number_not_its_slot`: a dead slot under the
+candidate's number counts as the current target, and the same number of another leader does not. With the slot
+compare put back by `tools/mutate.py`, it alone of the seven `combat::fight::tests::a_building*` fails (exit 101).
+On the build, `print_ranges … 13123 13377` reads **0 ranges**.
+
+The row moves on every line (`SCORES_ELEVENTH[4].moved`, `tools/repin_held.py --row 81 --write`): units 13,127 →
+16,340, builds 13,127 → 16,350, leaders 13,136 → 15,394, world 13,133 → 15,394, items 23,937 → 24,001 (whole). The
+other seven rows score as pinned. The row's first parting is now leaders and world on 15394 (leaders ours 73852228,
+theirs 1510008132; world ours 2390726008, theirs 42832744).
+
+**What is not established.** Other readers of a held target. Ours stores a target as a slot in more places than
+this arm (`valid_target` on a building's held target, a unit's `combat.target`). A building's are `attack_ox` and
+`attack_who` (`Build::find_target@00622c80` writes them), so its other readers likely see a re-made unit as the same
+target too; a unit's holder was not read. Only the arm above has a diff (parked 5054a).
 
 ## 21. The launch table whole: every release key of the install (item 5007)
 
