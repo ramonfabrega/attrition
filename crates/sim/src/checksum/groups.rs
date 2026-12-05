@@ -58,6 +58,21 @@ type SlotImage = ([i64; 21], Vec<(i16, i32, i32, i32, i32, i8)>);
 impl Sim {
     /// **The groups line** (`docs/CHECKSUM.md` §19).
     pub fn checksum_groups(&self) -> Line {
+        if let Ok(v) = std::env::var("RON_SLOT_PROBE") {
+            let mut it = v.split(':').map(|x| x.parse::<i64>().unwrap_or(-1));
+            let (w, s, lo, hi) = (it.next().unwrap_or(-1), it.next().unwrap_or(-1), it.next().unwrap_or(0), it.next().unwrap_or(0));
+            if self.frame >= lo && self.frame <= hi {
+                if let Some(ar) = self.ai.armies.get(w as usize) {
+                    for a in ar.list.iter().filter(|a| a.group.pool == Some(s as u8)) {
+                        eprintln!("SLOTPROBE f{} army {} valid {} units {:?} stamp {} unlinked {} form {}", self.frame, a.army, a.valid, a.units, a.group.stamp, a.group.unlinked, a.group.form);
+                    }
+                }
+                for p in self.orders.pushed.iter().filter(|p| i64::from(p.who) == w && p.state.pool == Some(s as u8)) {
+                    eprintln!("SLOTPROBE f{} pushed list {:?} builds {:?} stamp {} unlinked {} form {}", self.frame, p.list, p.builds, p.state.stamp, p.state.unlinked, p.state.form);
+                }
+                eprintln!("SLOTPROBE f{} last_group {}", self.frame, self.orders.last_group[w as usize]);
+            }
+        }
         let mut ranges = Vec::new();
         for id in 0..GROUP_SLOTS {
             let (f, members) = self.group_slot_image(id);
