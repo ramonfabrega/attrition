@@ -28466,22 +28466,28 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // run2053): leaders record 0 `reg_terr[1]` 54 -> 57 on 15394;
         // leaders 15,394 -> 16,350, first 15394 -> 16348, world 15,394 ->
         // 16,342; the row's first parting units 16340.
+        // The driver's re-pin on the merged tree (5065 and 5067 over 5058,
+        // 5063 and 5064; DECISIONS 161 §2): a landing 5065's last update
+        // did not hold moves the row on, not bisected (5058's `build_done`
+        // repair arm the likeliest): units 16,340 -> 22,938, world 16,342
+        // -> 22,941, leaders 16,350 -> 23,033, every line moves; the row's
+        // first parting builds and units 22938.
         moved: Some(Score {
             states: 24001,
             agreed: [
-                16340, 16350, 24001, 17135, 16377, 16396, 16341, 16350, 16370, 24001, 16499, 16342,
+                22938, 22938, 24001, 23114, 23061, 23033, 22940, 23033, 22951, 24001, 23805, 22941,
             ],
             first: &[
-                ("units", (16340, Some(963678444), 2159893580)),
-                ("builds", (16348, Some(981885125), 929259716)),
-                ("ammo", (16341, Some(33376641), 1209158076)),
-                ("deaths", (16377, Some(3997260497), 3542486842)),
-                ("groups", (16396, Some(2106560644), 3834810499)),
-                ("guys", (16341, Some(2921213892), 262810733)),
-                ("leaders", (16348, Some(1289085542), 2408178280)),
-                ("cities", (16348, Some(2651693814), 2666242808)),
-                ("goods", (16473, Some(2950206810), 2932905302)),
-                ("world", (16342, Some(1880491561), 1431898080)),
+                ("units", (22938, Some(2954231117), 3414752835)),
+                ("builds", (22938, Some(2614023312), 1960760890)),
+                ("ammo", (23014, Some(1452353267), 1546790591)),
+                ("deaths", (23061, Some(2884823381), 3819297969)),
+                ("groups", (23033, Some(3411708446), 3629140768)),
+                ("guys", (22940, Some(3797612028), 3986946052)),
+                ("leaders", (23029, Some(2246636435), 3366515605)),
+                ("cities", (22951, Some(1864083903), 1822599614)),
+                ("goods", (23805, Some(3058341217), 3029505375)),
+                ("world", (22941, Some(2564640165), 1058098681)),
             ],
             over: None,
         }),
