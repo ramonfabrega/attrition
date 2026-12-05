@@ -454,8 +454,19 @@ impl Sim {
                     self.units[u].index,
                     t.map(|k| (self.units[k].owner, self.units[k].index, self.units[k].type_index))
                 );
-                if f == 10496 {
-                    eprintln!("SPYPROBE bt {}", std::backtrace::Backtrace::force_capture());
+                if f == 10496 && let Some(k) = t {
+                    let tp = self.units[k].pos;
+                    for h in 0..self.units.len() {
+                        let x = &self.units[h];
+                        if x.owner == self.units[k].owner && x.alive() && self.is_hero_unit(h) {
+                            eprintln!(
+                                "SPYPROBE hero {}/{} TI {:#x} on_map {} dist {} radius {}",
+                                x.owner, x.index, x.type_index, x.on_map,
+                                crate::world::vector_dist((x.pos.x - tp.x).abs(), (x.pos.y - tp.y).abs()),
+                                self.hero_radius(h) * 0xc0
+                            );
+                        }
+                    }
                 }
                 if let Some(k) = t {
                     let tu = &self.units[k];
