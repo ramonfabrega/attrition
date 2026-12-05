@@ -32289,12 +32289,41 @@ pub(crate) const HELD_OUT_FOURTEENTH_HUMANS: [Builds; 8] = [
 /// [`HELD_OUT_FOURTEENTH`], each pinned once from its take; none taken at
 /// the declaration.
 #[cfg(test)]
-pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] =
-    [None, None, None, None, None, None, None, None];
+pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
+    // run2033
+    // row 14, as found 2026-12-04: eleven lines whole; units first parts on 7756, 546 states
+    // after round 12's research, and disagrees on 31 states of 24,001
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [
+                23970, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[("units", (7756, Some(4066444948), 3692561987))],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2034
+    None,
+    // run2035
+    None,
+    // run2036
+    None,
+    // run2037
+    None,
+    // run2038
+    None,
+    // run2039
+    None,
+    // run2040
+    None,
+];
 
 /// The fourteenth battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_FOURTEENTH_LINE: (usize, usize) = (0, 0);
+pub(crate) const HELD_OUT_FOURTEENTH_LINE: (usize, usize) = (0, 1);
 
 /// The fourteenth battery (item 5047): the thirteenth's seats, team, length
 /// and building human on rows 14, 34, …, 154.
