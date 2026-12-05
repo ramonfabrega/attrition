@@ -2085,6 +2085,9 @@ folded back into §2's prose.
 - **Parked 4525a.** The census's other `defeated` readers (meeting, the
   ally mask, the wars, the strategy's leader walks) may stand in for the
   slot's `leader_flags & 1` as step 7's did (§2.3); none parts on disk.
+- **Parked 5055a.** `produce_building`'s `GATHER` arm skipping the
+  penalty when the target is gone (§2.20) is built from the listing; no
+  row on file enters it.
 
 ## 14. ~~Corrections from the implementation, by module~~ — folded, 2026-08-25
 
