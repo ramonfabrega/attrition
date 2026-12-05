@@ -1368,33 +1368,6 @@ impl Sim {
                         if score == 0 && value != 0 {
                             score = 1;
                         }
-                        if std::env::var_os("RON_PROBE_5052").is_some()
-                            && matches!(attacker, Obj::Building(b) if self.buildings[b].index == 2042)
-                        {
-                            let (oo, ow) = self.obj_o_who(o);
-                            eprintln!(
-                                "PROBE5052 f{} at {:?} cand {}/{} pos {:?} dist {} targeted {} value {} score {} in_range {} best {:?}",
-                                self.frame, at, ow, oo, self.pos_of(o), dist, targeted, value, score, in_range,
-                                best.map(|(s, b)| (s, self.obj_o_who(b)))
-                            );
-                            if let Obj::Building(b) = attacker {
-                                eprintln!(
-                                    "PROBE5052   bty {:?} min {} max {} raw {} inr {} cur {:?} arrows {} base {} most {} gatt {} gsum {} moving {:?}",
-                                    self.buildings[b].ty, ap.min_range, self.max_range_of(attacker),
-                                    self.attack_dist(attacker, o), self.is_in_range_struck(attacker, o),
-                                    self.buildings[b].target.map(|t| self.obj_o_who(t)),
-                                    combat::garrison_arrows(
-                                        self.attack_of(attacker),
-                                        self.base_garrison_arrows(b),
-                                        ap.most_shots,
-                                        self.buildings[b].garrison_attack + self.garrison_attack_sum(b),
-                                    ),
-                                    self.base_garrison_arrows(b), ap.most_shots,
-                                    self.buildings[b].garrison_attack, self.garrison_attack_sum(b),
-                                    match o { Obj::Unit(u) => Some(self.is_moving(u)), _ => None }
-                                );
-                            }
-                        }
                         // `local_70`, seeded at 0 (`find_nearby_target@00648da0:232`) and taken past
                         // `jle` (`64987d`): a score of 0 — a candidate
                         // `compare_target` answered 0 for — is never the
