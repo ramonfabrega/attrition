@@ -859,6 +859,30 @@ The record is `race` (`+0x5f`), and a capture makes the case: `docs/LEADERS.md` 
 
 ---
 
+## What restarts the border pass
+
+A border fix puts every region's resume index back to 0 (`Region::fix_borders@00680f60` and
+`Regions::fix_all_borders@0067f7d0` are the same loop), and the pass of "Territory" starts again. The export's callers are `Build::activate`, `Build::close`,
+`Build::finished`, `City::check_upgrade`, `City::assimilate`, `SpellType::cast_assimilate`, `Forts::close_fort`,
+`Leader::gain_tech`, `Leader::calc_gather` (the gem bit) and `Leader::fix_tech_flags` (from `lose_tech`). `Build::close`
+has four arms: a city (built or not), a fort, a Temple, and the wonder arm. **The wonder arm** (`0x628f80`, item 5066)
+covers a Colosseum, Eiffel Tower or Tikal closed while it holds its wonder slot (`BuildData::wonder >= 0`) on a cell
+with a region. It mirrors `Build::activate`'s fix for the same three wonders, which are the ones
+`compute_reg_territory` asks `has_wonder` for. **Diff-backed** on row 97 of the thirteenth (run2055). Who=2's Tikal
+`2/2030` dies on 5028. On 5029 theirs' pass zeroes `bordering` on cities 2, 4 and 8 (6 → 0) and who=1's and who=2's
+`reg_terr[1]` and `reg_known_rares[1]`. Before item 5066, ours had no fix and kept 6.
+
+**What a diff backs, and what rests on a reading alone.** run2055 backs, by a diff, the Tikal's close restarting the
+pass on the tick after it. That covers the three cities' `bordering` and region 1's leader slots on 5029, and both
+sums, pinned by `held_out::tests::row_97_s_tikal_closed_restarts_the_border_pass_on_run2055`. A reading of the listing
+alone backs the rest:
+- the Colosseum's and the Eiffel Tower's arms, which take the same branch, though no capture closes either;
+- the `wonder >= 0` gate, so an unfinished wonder site's close fixes nothing;
+- the region gate on the wonder's cell;
+- the list of callers above.
+
+`City::check_upgrade`'s, `City::assimilate`'s and `cast_assimilate`'s fixes are not compared against a dump.
+
 ## The building half
 
 Units are not the only things that bleed. `Wall::process` — `docs/CITIES.md`
