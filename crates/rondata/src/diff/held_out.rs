@@ -33116,3 +33116,51 @@ pub(crate) const FOURTEENTH: Battery = Battery {
     line: HELD_OUT_FOURTEENTH_LINE,
     frames: FOURTEENTH_FRAMES,
 };
+
+#[cfg(test)]
+mod probe_5059 {
+    use super::*;
+
+    #[test]
+    fn probe_5059_row_94_round() {
+        if std::env::var_os("RON_PROBE_5059").is_none() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = FOURTEENTH.table.iter().position(|r| r.row == 94).expect("row 94");
+        let (Some(rcx), _) = paths(&FOURTEENTH, k) else {
+            eprintln!("skipping: row 94's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 94's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 4501 {
+            if built.sim.frame >= 4490 {
+                crate::diff::harness::debug_ammo(&built, built.sim.frame);
+                for p in &built.sim.combat.projectiles {
+                    if let Some(sim::combat::Obj::Unit(u)) = p.target {
+                        let t = &built.sim.units[u];
+                        eprintln!(
+                            "  f{} probe tgt {}/{} TI {} alive {} on_map {} pos {:?} guys {} spline {:?}",
+                            built.sim.frame,
+                            t.owner,
+                            t.index,
+                            t.type_index,
+                            t.alive(),
+                            t.on_map,
+                            t.pos,
+                            t.guys.len(),
+                            p.spline.map(|s| s.len())
+                        );
+                    }
+                }
+            }
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+    }
+}
