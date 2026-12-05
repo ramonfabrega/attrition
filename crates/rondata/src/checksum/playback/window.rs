@@ -178,7 +178,7 @@ pub fn print_ranges(
                              call site {:#x}, {:?}",
                             r.bytes.len(),
                             r.site,
-                            &r.bytes[..r.bytes.len().min(24)]
+                            &r.bytes[..r.bytes.len().min(if w.all { usize::MAX } else { 24 })]
                         ));
                     }
                     Step::Both(i, j) => {

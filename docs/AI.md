@@ -13208,7 +13208,9 @@ March and Rally (`0x279`) on `CHAR_ATTACK1..3` — no idle roll, where
 `CHAR_DEFAULT` rolls one. `cast_march@00671500`: an `ActiveSpell` to
 `frame + duration + general_upgrade × duration_upgrade` (`DURATION`,
 `DURATION_UPGRADE` × 15), `unit_masks |= 0x8000`, `leader_flags |=
-0x8000`; `Caster::process_spells@00739ad0` expires it and
+0x8000`; `Caster::process_spells@00739ad0` expires it (an entry
+appended beside any the hero holds, each expiry clearing `0x8000`;
+item 5064, `docs/RECGAME.md` §25.6) and
 `Leader::verify_spell_flags@006ce190` drops the leader's bit when no hero
 marches (and the Ambush's `0x4000`: §296). The unit bit holds mana recovery (`& 0x2a000`).
 `sim::cast::Sim::cast_march`, `process_spells`. A hero's close runs the same strip with
@@ -23684,7 +23686,9 @@ The original's Despot reads 1000 on every block of run943, under `unit_masks` `0
 `0x40008`. Ours took craft back from 10521, the frame it cast on the move in enemy ground: Ambush (`0x27b`, the
 hero arm's moving branch, §99.13). `SpellType::cast_ambush@00671610` lays an `ActiveSpell` to `frame + duration +
 general_upgrade × duration_upgrade` (`this +0x1d4`, `+0x1d8`) and sets `unit_masks |= 0x2800`.
-`Caster::process_spells@00739ad0`'s `0x27b` arm clears `& 0xffffd7ff` at the end frame, and `Unit::process`'s
+`Caster::process_spells@00739ad0`'s `0x27b` arm clears `& 0xffffd7ff` at the end frame (each entry's, whatever
+else the hero's array holds: a re-cast appends a second entry and the first's expiry drops the bits, item 5064,
+`docs/RECGAME.md` §25.6), and `Unit::process`'s
 caster arm takes nothing back while `0x2a000` holds a bit (`cast.rs`'s `recover_mana`, whose `0x2000` SEAM this
 closes). Built: `Unit::ambushing`, `Sim::cast_ambush`, the dispatch in `do_cast`'s untargeted tail and the
 expiry in `process_spells`. **Value diff**: `1/46`'s `mana_burn` is 1000 on 10689 and 10945, 392 on 11579 and
