@@ -218,7 +218,7 @@ impl Sim {
     /// @0090c030`'s gender slot, `param_5`); the masks then copied from an
     /// unpacked old unit clear the bit, and only guy 0 is re-pieced. The
     /// crew stay on the packed piece until the next `Unit::update_gpiece`.
-    /// Row 81's who=2 bribes `1/29` (TypeIndex 268's record) on 11116: the
+    /// Row 81's who=2 bribes the Cannon `1/29` (TypeIndex 268) on 11116: the
     /// copy `2/26`'s guy 0 reads 218 both sides and its crew 19226, 31898,
     /// 44570 in theirs, where ours re-pieced them to 12890, 25562, 38234.
     fn squad_update_gpiece(&mut self, m: usize) {
