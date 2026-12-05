@@ -72,6 +72,12 @@ impl Sim {
         let target = self.world.owners();
         if std::env::var("RON_PROBE_5065").is_ok() {
             eprintln!("PROBE5065 fix on frame {}", self.frame);
+            for (k, src) in self.territory.sources.iter().enumerate() {
+                eprintln!("PROBE5065 src {} {k} {:?}", self.frame, src);
+            }
+            for (w, b) in self.territory.borders.iter().enumerate() {
+                eprintln!("PROBE5065 borders {} {w} {:?}", self.frame, b);
+            }
         }
         self.world.set_owners(&before);
         let index = vec![0; self.world.region_count()];
