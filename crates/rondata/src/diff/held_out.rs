@@ -3342,6 +3342,80 @@ pub(crate) mod tests {
         assert_eq!(builds, 864_681_705, "theirs' builds sum on 22918");
     }
 
+    /// **Row 117's barge lands its Bowmen on its queued attack** (item
+    /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
+    /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →
+    /// `2/34` → `2/35` (TI 170) with an action attack on the human's
+    /// `0/2007` (uid 13) queued behind its move and no target of its own.
+    /// On 11041 it lands them, and `finish_insert`'s case 10 re-issues the
+    /// copy's own pair: each Bowman holds that attack alone, and the units
+    /// and groups sums are theirs'. As found ours' read 4219263361 and
+    /// 3474154544, the Bowmen with no order and group 133's `order_num` 0.
+    #[test]
+    fn row_117_s_barge_lands_its_bowmen_on_its_queued_attack_on_run2016() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 117)
+            .expect("row 117");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 117's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 117's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 11040 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let target = (2007, 0, 13);
+        let barge = built.sim.unit_by_o(2, 49).expect("2/49 on 11040");
+        assert_eq!(
+            built.sim.units[barge].combat.target, None,
+            "the barge aims at nothing"
+        );
+        let queued = built.sim.units[barge].orders.iter().any(|o| {
+            o.has(sim::orders::flag::ACTION)
+                && matches!(o.body, sim::orders::Body::Attack(a) if a.target == Some(target))
+        });
+        assert!(queued, "the barge's action attack on 0/2007");
+        let bowmen: Vec<usize> = [32, 34, 35]
+            .into_iter()
+            .map(|o| built.sim.unit_by_o(2, o).expect("a Bowman"))
+            .collect();
+        assert!(
+            bowmen
+                .iter()
+                .all(|&u| built.sim.units[u].inside_unit == Some(barge))
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        for &u in &bowmen {
+            let orders: Vec<_> = built.sim.units[u].orders.iter().map(|o| o.body).collect();
+            assert!(
+                matches!(orders[..], [sim::orders::Body::Attack(a)] if a.target == Some(target)),
+                "2/{} on 11041: {orders:?}",
+                built.sim.units[u].index
+            );
+        }
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let units = lines[0].as_ref().expect("the units line").adler();
+        let groups = lines[5].as_ref().expect("the groups line").adler();
+        assert_eq!(
+            (units, groups),
+            (21_427_313, 989_160_497),
+            "theirs' units and groups sums on 11041"
+        );
+    }
+
     /// A human's `Debug` as the Rust its table is written in (item 4998):
     /// `sim::Pos`, and the slices as `&[…]`.
     fn as_rust(debug: &str) -> String {
