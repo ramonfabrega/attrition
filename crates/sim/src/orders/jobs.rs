@@ -3387,7 +3387,8 @@ impl GatherSpotView for GatherSpotSim<'_> {
             .unwrap_or(i32::MAX)
     }
     fn gathering_at(&mut self, i: i32) -> bool {
-        self.sim.is_gathering_at(self.u, self.order[i as usize], false)
+        self.sim
+            .is_gathering_at(self.u, self.order[i as usize], false)
     }
     fn region_of(&mut self, i: i32) -> i32 {
         self.sim
@@ -3396,7 +3397,9 @@ impl GatherSpotView for GatherSpotSim<'_> {
             .map_or(-1, i32::from)
     }
     fn city_of(&mut self, i: i32) -> i32 {
-        self.sim.buildings[self.order[i as usize]].city.map_or(-1, |c| c as i32)
+        self.sim.buildings[self.order[i as usize]]
+            .city
+            .map_or(-1, |c| c as i32)
     }
     fn city_pop(&mut self, c: i32) -> i32 {
         // `city_ai` only exists as far as the last census reached, and a
