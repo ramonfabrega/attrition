@@ -33120,6 +33120,7 @@ pub(crate) const FOURTEENTH: Battery = Battery {
 #[cfg(test)]
 mod probe_5059 {
     use super::*;
+    use super::tests::paths;
 
     #[test]
     fn probe_5059_row_94_round() {
