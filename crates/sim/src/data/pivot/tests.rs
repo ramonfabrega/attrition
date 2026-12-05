@@ -3228,10 +3228,11 @@ fn the_original_s_release_agrees_on_every_cell_for_item_5007() {
 /// entries past their restrictions, nodes no turret bears from. Made to
 /// fail with 201's row out of `NODES`.
 ///
-/// **Six pieces item 5007 measured have no node** (parked 5007a): the
+/// **Five pieces item 5007 measured have no node** (parked 5007a): the
 /// Patrol Boat (339), the Humvee (340), the Arab Carabineer (492), the NA
-/// Armored Car (1576), and the Dutch Armed Caravan's age-1 and age-2
-/// pieces (2122, 4234). Their release keys are measured
+/// Armored Car (1576), and the Dutch Armed Caravan's age-2 piece (4234);
+/// its age-1 piece (2122) has its row since item 5043 read run2031's
+/// packet. Their release keys are measured
 /// cell for cell, but no packet on disk answers `init_position` for their
 /// `(4, 0, 0)`: none holds their `CHAR_DEFAULT`. They bear from the hull's
 /// square, as every piece did before its node was read.
@@ -3245,9 +3246,31 @@ fn every_pivot_release_has_its_first_turret_s_node() {
     missing.dedup();
     assert_eq!(
         missing,
-        [339, 340, 492, 1576, 2122, 4234],
+        [339, 340, 492, 1576, 4234],
         "pieces with a release and no node 4"
     );
+}
+
+/// **Row 57's Armed Caravan bears its turret from its turret** (item
+/// 5043, `docs/RECGAME.md` §25.3): on the thirteenth's row 57, tick 7361,
+/// who=2's `2/32` (TI 60, piece 2122) at (30684, 36854), facing
+/// 812,652,288, bears on `1/84` at (29444, 36352). run2029's ranges read
+/// its `des_turret_angles[0]` −1,621,759,744 on state 7362; ours with no
+/// row bore from the hull's square, −1,622,611,712 (`13 << 16` short).
+/// run2031's packet stores the piece's `(4, 0, 0)`. Made to fail with
+/// 2122's row out of `NODES`.
+#[test]
+fn row_57_s_armed_caravan_bears_its_turret_from_its_turret() {
+    let facing = Angle(812_652_288);
+    let bear = |piece| {
+        let (vx, vy) = offset(piece, 4, facing);
+        let (dx, dy) = (29444 - 30684 - vx, 36352 - 36854 - vy);
+        crate::movement::find_angle(dx, dy).0.wrapping_sub(facing.0)
+    };
+    assert_eq!(scale(2122), (SCALE.0 * 109, SCALE.1 * 100));
+    eprintln!("2122's vector at 812652288: {:?}", offset(2122, 4, facing));
+    assert_eq!(bear(2122), -1_621_759_744, "run2029's angle on 7362");
+    assert_eq!(bear(-1), -1_622_611_712, "ours with no row");
 }
 
 /// **The Main Battle Tank bears its turret from its own square** (item

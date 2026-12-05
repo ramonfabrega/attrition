@@ -3342,6 +3342,56 @@ pub(crate) mod tests {
         assert_eq!(builds, 864_681_705, "theirs' builds sum on 22918");
     }
 
+    /// **Row 57's Armed Caravan bears its turret from its turret** (item
+    /// 5043, `docs/RECGAME.md` §25.3): on run2013's tick 7361 who=2's
+    /// trading Armed Caravan `2/32` (TI 60, piece 2122) re-aims its
+    /// turret on `1/84`, through the piece's node 4 (run2031's packet),
+    /// and its `des_turret_angles[0]` on 7362 is run2029's −1,621,759,744;
+    /// the units and guys sums are theirs'. As found ours bore from the
+    /// hull's square, −1,622,611,712, and read 3478634836 and 1776649089.
+    #[test]
+    fn row_57_s_armed_caravan_aims_from_its_turret_on_run2013() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 57)
+            .expect("row 57");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 57's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 57's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 7362 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let caravan = built.sim.unit_by_o(2, 32).expect("2/32 on 7362");
+        let unit = &built.sim.units[caravan];
+        assert_eq!(unit.type_index, 60, "an Armed Caravan");
+        assert_eq!(unit.guys[0].gpiece, 2122, "its age-1 piece");
+        assert_eq!(
+            unit.guys[0].turret.des[0], -1_621_759_744,
+            "run2029's des_turret_angles[0] on 7362"
+        );
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let units = lines[0].as_ref().expect("the units line").adler();
+        let guys = lines[6].as_ref().expect("the guys line").adler();
+        assert_eq!(
+            (units, guys),
+            (1_761_460_577, 1_479_312_270),
+            "theirs' units and guys sums on 7362"
+        );
+    }
+
     /// **Row 117's barge lands its Bowmen on its queued attack** (item
     /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
     /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →
@@ -30810,7 +30860,28 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5043 (RECGAME §25.3): piece 2122's turret node off run2031's packet, so the Armed
+        // Caravan `2/32` bears on `1/84` from its turret on 7362: units and guys 7362 -> 7546
+        // (agreeing 7,469 -> 7,546); ammo 7536 now parts first.
+        moved: Some(Score {
+            states: 24001,
+            agreed: [
+                7546, 7564, 24001, 15600, 14290, 7546, 7546, 7551, 7619, 24001, 19250, 7548,
+            ],
+            first: &[
+                ("units", (7546, Some(2079743560), 1712259879)),
+                ("builds", (7561, Some(1369506203), 855245200)),
+                ("ammo", (7536, Some(701067987), 1478128547)),
+                ("deaths", (7546, Some(3429285668), 3698576730)),
+                ("groups", (7546, Some(2120572712), 2738446270)),
+                ("guys", (7546, Some(3498461144), 2654353611)),
+                ("leaders", (7546, Some(351238266), 3903682700)),
+                ("cities", (7619, Some(1125092076), 1476627059)),
+                ("goods", (7907, Some(4012438259), 3879793391)),
+                ("world", (7546, Some(2133790590), 4134014772)),
+            ],
+            over: None,
+        }),
     }),
     // run2014
     // row 77, as found 2026-12-04: 12 lines whole; 4,214 of 4,214 states; the original ended
