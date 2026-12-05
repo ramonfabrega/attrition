@@ -867,6 +867,11 @@ pub struct Tuning {
     pub red_fort_tactics: i32,
     /// Lakota: cavalry and armoured-car upgrades free.
     pub lakota_cav_upgrades: i32,
+    /// `LAKOTA_CAV_DMG_BONUS`, 8.8: the share of a Sunkawakan's blow on a
+    /// food, timber or metal building its owner takes as that good
+    /// (`Object::do_damage@0064a480`, item 5045). The file's `1/3`,
+    /// truncated to 85.
+    pub lakota_cav_dmg_bonus: i32,
     /// Iroquois: scout upgrades free.
     pub iroquois_scout_upgrades: i32,
     /// Indians: elephant upgrades free.
@@ -1810,6 +1815,7 @@ impl Tuning {
         red_fort_fortification: 1,
         red_fort_tactics: 1,
         lakota_cav_upgrades: 1,
+        lakota_cav_dmg_bonus: 85,
         iroquois_scout_upgrades: 1,
         indians_elephant_upgrades: 1,
         korean_militia_upgrades: 1,
@@ -2624,6 +2630,10 @@ impl Tuning {
             ),
             ("RED_FORT_TACTICS", Slot::Value(T.red_fort_tactics)),
             ("LAKOTA_CAV_UPGRADES", Slot::Value(T.lakota_cav_upgrades)),
+            (
+                "LAKOTA_CAV_DMG_BONUS",
+                Slot::Ratio256(T.lakota_cav_dmg_bonus),
+            ),
             (
                 "IROQUOIS_SCOUT_UPGRADES",
                 Slot::Value(T.iroquois_scout_upgrades),

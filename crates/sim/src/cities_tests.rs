@@ -6004,6 +6004,84 @@ fn a_follower_bumped_by_an_enemy_takes_its_captains_city_at_its_ceiling() {
     assert_eq!(sim.units[f].collide, 0, "no count");
 }
 
+/// **A Raiding follower mirrors its captain's target at its ceiling**
+/// (item 5041, `docs/COMBAT.md` §97, `docs/RECGAME.md` §25.1):
+/// `Unit::fight@005fd4d0:168`–`:173` asks `get_combat_stance() < 2`, else
+/// the eight-argument `ObjectData::is_in_range@006486b0`, whose head tests
+/// the slot and never the health. Row 137's Raiding `IRQSPEAR` `1/50` (TI
+/// 166) on run2025's 22917 takes its captain `1/49`'s site `2/2033`
+/// (`damage` at `construct_hits`) into its own order, `new_ord` 0, and
+/// strikes; the health-gated form kept its old target.
+#[test]
+fn a_raiding_follower_mirrors_its_captain_s_site_at_its_ceiling() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let b = sim.init_build(1, t.barracks, tile_pos(32, 32), false);
+    let bd = &mut sim.buildings[b];
+    assert!(!bd.active, "a site");
+    bd.job_counter = 500;
+    bd.construct_hits = 6;
+    bd.damage = 6;
+    bd.sync_health();
+    assert_eq!(sim.buildings[b].health, 0, "at its ceiling");
+    let ty = sim.add_unit_type(UnitType {
+        hits: 100,
+        combat: combat::Profile {
+            attack: 15,
+            max_range: 6,
+            uber_size: 1,
+            block_radius: 48,
+            big_radius: 48,
+            combat_role: true,
+            ..combat::Profile::default()
+        },
+        ..UnitType::default()
+    });
+    let city = Obj::Building(b);
+    let cap = spawn(&mut sim, 0, ty, tile_pos(38, 31));
+    sim.units[cap].captain = true;
+    sim.add_attack_order(cap, city, crate::orders::QueuePos::New, false, false);
+    let f = spawn(&mut sim, 0, ty, tile_pos(36, 33));
+    sim.units[f].captain = false;
+    sim.units[f].o_up = Some(cap);
+    sim.units[cap].o_down = Some(f);
+    let far = spawn(&mut sim, 1, ty, tile_pos(60, 60));
+    for u in [cap, f, far] {
+        sim.units[u].on_map = true;
+    }
+    assert!(
+        !sim.is_in_range(Obj::Unit(f), city),
+        "the health term refuses it"
+    );
+    assert!(
+        sim.is_in_range_struck(Obj::Unit(f), city),
+        "the slot keeps it"
+    );
+    assert!(sim.valid_target(Obj::Unit(f), city));
+    sim.add_attack_order(
+        f,
+        Obj::Unit(far),
+        crate::orders::QueuePos::New,
+        false,
+        false,
+    );
+    sim.units[f].combat.stance = combat::Stance::Raid;
+    sim.units[f].collide_frame = 0;
+    sim.do_attack_fight(f, 100);
+    let held = sim.units[f].orders.iter().find_map(|o| match o.body {
+        crate::orders::Body::Attack(a) => Some((a.target, a.in_range, a.new_ord)),
+        _ => None,
+    });
+    let id = sim.buildings[b].index;
+    // Theirs' `1/50` on 22918: `in_range 1`, `new_ord 0`, the site struck.
+    assert_eq!(
+        held.map(|(t, r, n)| (t.map(|(ox, whom, _)| (ox, whom)), r, n)),
+        Some((Some((id, 1)), true, false)),
+        "the follower's own order takes the captain's site and strikes: {:?}",
+        sim.units[f].orders
+    );
+}
+
 /// **A packed engine unpacks on a city at its ceiling** (item 2864,
 /// `docs/AI.md` §238): `do_attack`'s in-range test is
 /// `fight@005fd4d0:482`'s eight-argument `is_in_range@006486b0`, whose
@@ -14909,6 +14987,75 @@ fn a_flamethrower_burns_stand_in_citizens_out_of_a_garrisoned_city() {
     blow(&mut sim, flamer, 103);
     assert!(sim.buildings[b].eject_pending, "0x4000 again");
     assert_eq!(sim.units.len(), before, "three scorched bodies: no more");
+}
+
+/// **A Sunkawakan's blow on a Farm pays its owner food** (item 5045,
+/// `docs/RECGAME.md` §20.5.1; `Object::do_damage@0064a480:1068`–`:1131`).
+/// A blow of `w` whole hits adds `85 × 7200 × w / 256` to the attacker's
+/// food `leftover` and carries each whole 7200 into `bucket`, leaving
+/// `collected` alone. A Hoplite's blow on the same Farm pays nothing, and
+/// a Sunkawakan's on a Barracks (no good) pays nothing.
+///
+/// Made to fail by dropping the `sunkawakan_pay` call in `do_damage`.
+#[test]
+fn a_sunkawakan_blow_on_a_farm_pays_its_owner_the_food() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    sim.tables.build_types[t.farm].flags |= flags::GATHERER;
+    let _ = city_at(&mut sim, &t, 1, 32, 32);
+    let farm = sim.place_building(1, t.farm, tile_pos(44, 20)).unwrap();
+    let barracks = sim.place_building(1, t.barracks, tile_pos(44, 30)).unwrap();
+    for b in [farm, barracks] {
+        finish(&mut sim, b);
+        // A building is struck only with a profile (`Sim::struck`).
+        sim.buildings[b].combat = Some(combat::Profile::default());
+    }
+    let hop = sim.add_unit_type(hoplite_type(t.barracks));
+    let cav = sim.add_unit_type(hoplite_type(t.barracks));
+    let rider = spawn(&mut sim, 0, cav, tile_pos(40, 20));
+    let soldier = spawn(&mut sim, 0, hop, tile_pos(40, 21));
+    // The lineage `unit_is` asks, written after the birth (the fixture has
+    // no tech tree for a birth to read it from).
+    sim.tables.unit_types[cav].tree = Some(crate::ids::ty::SUNKAWAKAN);
+    let food = crate::economy::Resource::Food.index();
+    let hit = |s: &mut Sim, by: usize, b: usize, f: i64| {
+        s.frame = f;
+        let bd = &mut s.buildings[b];
+        bd.damage = 0;
+        bd.sync_health();
+        s.do_damage(
+            combat::Obj::Unit(by),
+            combat::Obj::Building(b),
+            movement::Angle(0),
+            false,
+            256,
+            false,
+            true,
+            f,
+        );
+        s.combat.hits.last().map_or(0, |h| h.dealt.whole)
+    };
+    let ledger = |s: &Sim| {
+        let l = &s.economy.ledgers[0];
+        (l.bucket[food], l.leftover[food], l.collected[food])
+    };
+    let start = ledger(&sim);
+    hit(&mut sim, soldier, farm, 100);
+    assert_eq!(ledger(&sim), start, "a Hoplite's blow pays nothing");
+    hit(&mut sim, rider, barracks, 101);
+    assert_eq!(ledger(&sim), start, "a Barracks has no good");
+    let n = sim.combat.hits.len();
+    let w = hit(&mut sim, rider, farm, 102);
+    assert_eq!(sim.combat.hits.len(), n + 1, "the blow lands");
+    assert!(w > 0, "for whole hits");
+    let d = sim.tables.tuning.gather_rate * crate::economy::RATE_SCALE;
+    let add = combat::shr8(85 * d * w);
+    let total = start.1 + add;
+    assert_eq!(
+        ledger(&sim),
+        (start.0 + total / d, total % d, start.2),
+        "leftover takes the share, bucket the whole units, collected nothing"
+    );
 }
 
 /// **A terraform rewrites only the heights `Wall::init` refreshes** (item

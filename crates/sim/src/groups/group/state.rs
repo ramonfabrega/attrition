@@ -61,7 +61,17 @@ impl Insert {
 /// reaches a group `QUEUE_FIRST` carrying one.
 pub(super) struct SimInsert<'a> {
     pub(super) sim: &'a mut Sim,
-    pub(super) g: &'a Group,
+    /// The group the copies are re-issued to. **A seated record is read
+    /// afresh before each copy** (`seated`): the original's loop at
+    /// `0070e620` passes `this`, the record, to every action, so the
+    /// `Group::sort` the first copy's layout runs is the list the second
+    /// copy is laid out over. Holding the list from before the sort, a
+    /// later copy took the record for a stack copy and sorted that alone
+    /// (item 5046: row 131's army 2/2 on 6013, `docs/RECGAME.md` §24.2.3).
+    pub(super) g: Group,
+    /// `g` was its seat's own list when the insert began, not a stack copy
+    /// carrying the seat's `army`.
+    pub(super) seated: bool,
     pub(super) saved: std::collections::VecDeque<Order>,
     pub(super) cur: Option<Order>,
     pub(super) aim: Option<(Obj, bool)>,
@@ -76,6 +86,11 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
 
     fn take(&mut self) -> bool {
         self.cur = self.saved.pop_front();
+        if self.seated
+            && let Some(seat) = Sim::seat_of_group(&self.g)
+        {
+            self.g.list = self.sim.seat_list(seat).clone();
+        }
         self.cur.is_some()
     }
 
@@ -158,7 +173,7 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
             _ => MoveKind::MoveTo,
         };
         self.sim.group_action_move_to(
-            self.g,
+            &self.g,
             Pos { x: a[0], y: a[1] },
             QueuePos::Last,
             a[4] != 0,
@@ -187,7 +202,7 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
             Body::Build(now)
         };
         self.sim
-            .group_action_swarm_around(self.g, now, QueuePos::Last, body, a[4] != 0);
+            .group_action_swarm_around(&self.g, now, QueuePos::Last, body, a[4] != 0);
     }
 
     fn action_gather(&mut self, _a: [i32; 2]) {}
@@ -198,7 +213,7 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
         // The target is the unit's, not the order's (`docs/GROUPS.md` §12).
         if let Some((t, mandatory)) = self.aim {
             self.sim
-                .group_action_attack(self.g, t, mandatory, QueuePos::Last, 0);
+                .group_action_attack(&self.g, t, mandatory, QueuePos::Last, 0);
         }
     }
 
@@ -207,7 +222,7 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
     fn action_guard(&mut self, _a: [i32; 4]) {
         if let Some(Body::Guard(gd)) = self.cur.map(|o| o.body) {
             self.sim
-                .group_action_guard(self.g, gd.target, QueuePos::Last, false);
+                .group_action_guard(&self.g, gd.target, QueuePos::Last, false);
         }
     }
 
@@ -217,13 +232,13 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
 
     fn action_form(&mut self, a: [i32; 5]) {
         // `a[3]` is the leftover `ecx` (parked 3372f): the listing never reads it.
-        let mut v = crate::groups::form_view::SimActionForm::new(&mut *self.sim, self.g);
+        let mut v = crate::groups::form_view::SimActionForm::new(&mut *self.sim, &self.g);
         crate::groups::form_view::action_form_steps(&mut v, a[0], a[1], a[2], a[4]);
     }
 
     fn redo_patrol_order(&mut self, _a: [i32; 2]) {
         if let Some(Body::Patrol(p)) = self.cur.map(|o| o.body) {
-            self.sim.group_redo_patrol_order(self.g, p);
+            self.sim.group_redo_patrol_order(&self.g, p);
         }
     }
 

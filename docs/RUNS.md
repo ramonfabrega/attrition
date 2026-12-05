@@ -45105,6 +45105,30 @@ background.
 
 **What it holds**: `docs/RECGAME.md` §24.2's value diff on 2098. On the build (`World::tregion_alt` reading flat),
 `print_ranges … 2096 2348` reads 0 ranges.
+## run2021 — parity held out, eleventh battery, row 81's file to 10,077 with every line's ranges from 9823 (2026-12-04, item 5045, `att-5045`)
+
+`docs/RECGAME.md` §20.5.1. **What the disk could not answer**: run1978 holds sums only and run2020's ranges stop at
+7933; the solve on 9827 (`leaders`, Δa 65466) fits one one-byte and nine two-byte candidates, none a word's value.
+The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh
+~/ron-golden/run2021 --recording ~/ron-golden/recordings/item4998-row081-24000.rcx --end-frame 10077 --cover cover=1
+--log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff
+--tracer-def RNG_FROM=9823 --timeout 3600 --stall-seconds 120` (every line, 250 states past the word), waited on with
+`waitrun.sh` in the background.
+- **The disk**: 213 GB free before, 219 after filing.
+- **The run**: pool lane 1, launched 16:11:02 −05:00, exited 16:24:15 (792 s), exit 0, `success`, no page fault, no
+  relaunch, no wait on another lane, `last_frame` 10077, seed 12345, map 14. The recording is run1978's (`98f1f33a…`).
+  `RNG_FROM` held: the record is 387,682,520 bytes for 254 states.
+- **The record**: `~/ron-golden/run2021/map-14/rontrace.ranges`, 387,682,520 bytes, SHA-256
+  `78b204c0b69c8d826ac3fc42ecdfd24acb3beb81fcba54fbe32de41989f0a302`; `rontrace.log`, 915,889,856 bytes, SHA-256
+  `1ee671d4c3928ca686cd6308c6e81e076805dda887b5910843bba3ecd98ea644`.
+- **Printed** (`print_ranges … 9824 9830`): 9824 to 9826 whole; from 9827, leaders record 1 (who 1, the Lakota),
+  `encrypt` `bucket[0]` ours 1475 theirs 1477 and `leftover[0]` ours 2528 theirs 2471, held at +2 and −57 on every
+  state after; nothing else parts.
+- Filed with `filerun.py run2021 heldout11-row081-ranges-10077` (linked).
+
+**What it holds**: `docs/RECGAME.md` §20.5.1's value diff on 9827. On the build (`Sim::sunkawakan_pay`),
+`print_ranges … 9824 10077` reads 0 ranges. The killer is a unit test, so no test reads this record.
+
 ## run2020 — parity held out, eleventh battery, row 81's file to 7,933 with every line's ranges from 7679 (2026-12-04, item 5028, `att-5028`)
 
 `docs/RECGAME.md` §20.5, "From 7683". **What the disk could not answer**: run1978 holds sums only, run2002's ranges
@@ -45195,3 +45219,50 @@ background.
 
 **What it holds**: `docs/RECGAME.md` §24.2.2's value diff on 4866. On the build, `print_ranges … 4862 5116` reads 0
 ranges.
+
+## run2025 — parity held out, thirteenth battery, row 137's file to 23,168 with every line's ranges from 22914 (2026-12-04, item 5041, `att-5041`)
+
+`docs/RECGAME.md` §25.1. **What the disk could not answer**: run2017 holds sums alone, and the solve on 22918 fits no
+units, builds or guys record, with 250 units records changed against the state before. The take: `TMPDIR=<fresh>
+RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2025 --recording
+~/ron-golden/recordings/item5031-row137-24000.rcx --end-frame 23168 --cover cover=1 --log-window 0 31 --detail
+end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=22914
+--timeout 7200 --stall-seconds 120` (every line, 250 states past the word), waited on with `waitrun.sh` in the
+background.
+- **The disk**: 223 GB free before, 219 after filing.
+- **The run**: pool lane 1, launched 18:01:36 −05:00, done by 18:30:37 (about 1,741 s), exit 0, `success`, no page
+  fault, no relaunch, seed 12345, map 14, not ended early. The recording is run2017's (`68e021e0…`). No wait on
+  another lane.
+- **The record**: `~/ron-golden/run2025/map-14/rontrace.ranges`, 261,802,064 bytes, SHA-256
+  `a0b2655224ada54eb61f4ab88e983d133816027060dd43c056d19a86df0fb28f`; `rontrace.log`, 326,234,304 bytes. Its
+  first set is tagged 22914, so state 22915 is the first it compares.
+- **Printed** (`print_ranges … run2025/map-14 22914 22918`): 22915 to 22917 whole; on 22918, 56 ranges: who=2's
+  site `2/2033` (type 444) in ours alone (builds), the Raiding `IRQSPEAR` `1/50`'s order and guy (units, guys),
+  `1/39`'s `down`, `1/63`'s guy, both leaders' kill and loss counters, and the site's cells (world).
+- Filed with `filerun.py run2025 heldout13-row137-ranges-23168` (linked).
+
+**What it holds**: `docs/RECGAME.md` §25.1's value diff on 22918. On the build, `print_ranges … 22915 23168` reads
+0 ranges.
+
+## run2022 — parity held out, twelfth battery, row 131's file to 6,264 with every line's ranges from 6010 (2026-12-04, item 5046, `att-5046`)
+
+`docs/RECGAME.md` §24.2.3. **What the disk could not answer**: run2019's ranges stop at 5116 and run2000 holds only
+sums past 4491; the solve on 6014 (`units,groups`) fit no record. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh
+tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2022 --recording
+~/ron-golden/recordings/item5019-row131-24000.rcx --end-frame 6264 --cover cover=1 --log-window 0 31 --detail
+end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=6010
+--timeout 3600 --stall-seconds 120` (every line, 250 states past the word). Waited on with `waitrun.sh` in the
+background.
+- **The disk**: 218 GB free before.
+- **The run**: pool lane 1, launched 17:07:07 −05:00, exited 17:14:56 (469 s), exit 0, `success`, no page fault, no
+  relaunch, seed 12345, map 7, 6,265 frames, not ended early. The recording is run2000's (`9205e96b…`). No wait on
+  another lane.
+- **The record**: `~/ron-golden/run2022/map-7/rontrace.ranges`, 370,051,140 bytes, SHA-256
+  `42ccc3ca72d547ec5dbedea5ca85f6ddc53d1f34d3822431cc7c8f3e9d55e0fd`; `rontrace.log`, 431,613,152 bytes.
+- **Printed** (`print_ranges … run2022/map-7 6012 6015`): 3,184 ranges, all who 2's army 2/2 (group record 130) and
+  its members: theirs' stamp 6013, its list re-sorted with `2/64 → 2/73` at the end, and `2/64` naming no group.
+- Filed with `filerun.py run2022 heldout12-row131-ranges-6264` (linked).
+
+**What it holds**: `docs/RECGAME.md` §24.2.3's value diff on 6014. On the build, `print_ranges … 6010 6264` reads 0
+ranges. `RNG_FROM` is proven on a take: the record holds every line's ranges from 6010, and `print_ranges … 6000
+6009` reads `6009: the record holds no set`.

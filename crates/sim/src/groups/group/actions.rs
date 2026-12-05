@@ -143,9 +143,11 @@ impl Sim {
     /// [`SimInsert`].
     pub(crate) fn group_finish_insert(&mut self, g: &Group, insert: Insert) {
         let Insert { saved, aim } = insert;
+        let seated = Self::seat_of_group(g).is_some_and(|seat| *self.seat_list(seat) == g.list);
         let mut v = SimInsert {
             sim: self,
-            g,
+            g: g.clone(),
+            seated,
             saved: saved.into(),
             cur: None,
             aim,
