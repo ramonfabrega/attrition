@@ -6101,7 +6101,9 @@ differ on states 23577..=24000**.
 | 2130 | `city_down` | −1 | 2128 | 2128 |
 | units 39 (who 1, TI 50) | `damage`, `damage_frac` | 0, 0 | 2, 4 | 2, 4 |
 
-ROW_SCORE_PLACEHOLDER
+**Row 97 is whole** (`SCORES_THIRTEENTH[4].moved`, `repin_held.py --row 97 --write`): every line agrees on 24,001 of
+24,001 states (units, builds, guys, leaders and world from 23,580; ammo 23,581, cities 23,598, groups 23,607, deaths
+23,609), so the row's first parting goes 23580 → none. The other rows score as pinned.
 
 **What is not established.**
 - The attacker is named by ours' slot alone (`Building(117)`); its owner and type were not printed.
