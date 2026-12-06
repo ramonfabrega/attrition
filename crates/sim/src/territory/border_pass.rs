@@ -70,38 +70,6 @@ impl Sim {
             return;
         }
         let target = self.world.owners();
-        if std::env::var_os("RON_PROBE_5090").is_some() && (300..=400).contains(&self.frame) {
-            let changed = target.iter().zip(&before).filter(|(a, b)| a != b).count();
-            eprintln!("P5090 fix frame {} changed {} pass_open {}", self.frame, changed, self.territory.border_pass.is_some());
-            if self.frame == 382 {
-                for k in [595i32, 642, 665, 712, 735, 783, 853, 924, 995, 996, 1011] {
-                    let w = self.world.width();
-                    let c = crate::world::Cell::new(k % w, k / w);
-                    let r = self.world.region_of(c);
-                    let pos = r.map(|r| (0..self.world.region_size(r)).position(|i| self.world.region_coord(r, i) == Some(c)));
-                    eprintln!("P5090 cell {} ({},{}) region {:?} at {:?} before {:?} target {:?}", k, c.x, c.y, r, pos, before[k as usize], target[k as usize]);
-                }
-            }
-            if self.frame == 382 {
-                let w = self.world.width();
-                let mut sea_owned = 0; let mut sea = 0;
-                for (i, o) in before.iter().enumerate() {
-                    let c = crate::world::Cell::new(i as i32 % w, i as i32 / w);
-                    if self.world.region_of(c) == Some(0) { sea += 1; if o.0.player().is_some() { sea_owned += 1; } }
-                }
-                let none = self.world.owners().len() - self.world.region_sizes_sum();
-                eprintln!("P5090 sea {} owned {} unregioned {}", sea, sea_owned, none);
-                for (r, t) in self.world.regions() {
-                    eprintln!("P5090 region {} number {} {:?} size {}", r, self.world.region_number(r), t, self.world.region_size(r));
-                }
-                for (p, row) in self.territory.reg_terr.iter().enumerate() {
-                    eprintln!("P5090 reg_terr who {} {:?}", p, &row[..row.len().min(16)]);
-                }
-            }
-            let bt = std::backtrace::Backtrace::force_capture().to_string();
-            let frames: Vec<&str> = bt.lines().filter(|l| l.contains("sim::") && !l.contains("border_pass")).take(6).collect();
-            eprintln!("P5090 stack {}", frames.join(" | "));
-        }
         self.world.set_owners(&before);
         let index = vec![0; self.world.region_count()];
         let won = self.territory.territory_won.clone();
@@ -341,9 +309,6 @@ impl Sim {
                     *at += 1;
                     budget += 1;
                 }
-            }
-            if std::env::var_os("RON_PROBE_5090").is_some() && (300..=400).contains(&self.frame) {
-                eprintln!("P5090 pass frame {} region {} at {} size {} budget {}", self.frame, r, *at, size, budget);
             }
             if *at >= size {
                 // `compute_reg_territory`'s tail: `leader_flags |= 0x2000000`
