@@ -4346,6 +4346,72 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 97's Flamethrower staggers off a dead Tank's slot** (item
+    /// 5076, `docs/COLLISION.md` §6): on run2066's tick to 11596 who=1's
+    /// Flamethrower `1/109` (TI 131, land) resolves its collision with
+    /// who=2's Tank `2/62` (TI 244, land), dead, whose slot still names
+    /// `1/109` back. `resolve_unit_collision@005f9d30:494` reads
+    /// `units.list[2][62]` with no liveness test, so theirs rolls the pause
+    /// (`+0xb52`, 27442 → `% 9 + 1` = 2) and spends 57 draws; ours asked
+    /// `alive()`, rolled nothing, and spent 55, every later draw of the
+    /// frame one early (the ammo scatter and the idle anims).
+    #[test]
+    fn row_97_s_flamethrower_staggers_off_a_dead_tank_s_slot_on_run2066() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 97)
+            .expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 97's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 11595 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let sim = &built.sim;
+        let tank = sim
+            .units
+            .iter()
+            .rposition(|x| x.owner == 2 && x.index == 62)
+            .expect("2/62");
+        assert!(!sim.units[tank].alive(), "2/62 is dead on 11595");
+        assert_eq!(
+            (sim.units[tank].collide_o, sim.units[tank].collide_who),
+            (109, 1),
+            "2/62's slot names 1/109"
+        );
+        let me = sim.unit_by_o(1, 109).expect("1/109");
+        assert_eq!(
+            (sim.units[me].collide_o, sim.units[me].collide_who),
+            (62, 2),
+            "1/109 names 2/62"
+        );
+        let before = sim.rng.seed;
+        assert_eq!(before, 0xecae_7bf0, "the stream at 11595");
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        let sim = &built.sim;
+        let pause = match sim.units[me].orders.front().map(|o| o.body) {
+            Some(sim::orders::Body::Move(m)) => Some(m.pause),
+            _ => None,
+        };
+        assert_eq!(pause, Some(2), "1/109's pause on 11596");
+        assert_eq!(
+            crate::diff::report::draws_between(before, sim.rng.seed),
+            Some(57),
+            "the tick's draws"
+        );
+    }
+
     /// **Row 97's builder on a fallen Wonder site is counted** (item 5055,
     /// `docs/AI.md` §2.20): on run2042's 4183 who=1 places the site `1/2026`
     /// (uid 220) at (26496, 17280), and `produce_building@006e1400` picks
