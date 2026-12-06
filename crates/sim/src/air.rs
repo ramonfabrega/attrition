@@ -2316,16 +2316,20 @@ impl Sim {
         self.work(u, frame);
     }
 
-    /// `check_fuel@005e9be0:150`–`:156`'s test of the order's home: the
-    /// object answers vslot `+0x4c` (alive) and `can_carry`s the plane.
+    /// `check_fuel@005e9be0:146`–`:154`'s test of the order's home, and
+    /// its re-home loop's of each candidate (`5e9d0e`): the object answers
+    /// vslot `+0x4c` — for a `Build` `0x472350`, `WallData::is_active`,
+    /// `flags & 4`, construction finished (item 5091) — and `can_carry`s
+    /// the plane. `alive` stands for the object's place in the array.
     fn home_carries(&self, b: usize, u: usize) -> bool {
-        self.buildings[b].alive && self.base_can_carry(b, u)
+        let bd = &self.buildings[b];
+        bd.alive && bd.active && self.base_can_carry(b, u)
     }
 
     /// **`Unit::check_fuel@005e9be0`'s re-home** (`:60`–`:136`, item 3990,
     /// `docs/GOLDEN.md` §183): a returning plane whose home is gone or will
     /// not take it searches its owner's buildings in object order (from
-    /// 2000) for one alive that `can_carry`s it, the nearest by
+    /// 2000) for one finished that `can_carry`s it, the nearest by
     /// `vector_dist` from the plane (a tie keeps the first), and writes it
     /// into the order's `oxx`/`whose`. SEAM: the second loop, over the
     /// owner's units (a carrier home), which this crate keeps no hangar for.

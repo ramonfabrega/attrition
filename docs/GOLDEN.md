@@ -19266,7 +19266,8 @@ the scale, with the attacker's point.
 - `Sim::attempt_launch` (`air.rs`), called from `do_damage_round`. SEAM: a carrier struck, since this crate keeps no
   unit hangar.
 - `check_fuel`'s re-home and death (`air.rs`: `plane_air_physics`, `rehome`, `home_carries`, `out_of_fuel`). A
-  returning plane whose home is dead or will not `can_carry` it takes the owner's nearest carrying building. With
+  returning plane whose home is dead, unfinished or will not `can_carry` it takes the owner's nearest finished carrying
+  building: both tests call vslot `+0x4c`, `0x472350`, `flags & 4` (item 5091; row 107 of the sixteenth). With
   none, a fixed-wing plane dies (`die_with(u, 2)`) and a helicopter aims at its own point. SEAM: the carrier loop.
 - `do_garrison`'s helicopter arm (`orders.rs`, `do_garrison_order`), on `is(AIRBASE 0x1bf)` read off the listing at
   `5e6bf4`. A base that will not take the helicopter gives a `QUEUE_FIRST` move; that rests on a reading alone.
