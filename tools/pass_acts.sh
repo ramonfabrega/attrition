@@ -93,7 +93,10 @@ while IFS=$'\t' read -r row rcx take window; do
   if [[ "$state" == <-> ]]; then
     lo=$(( state > 2 ? state - 2 : 0 ))
     target/release/examples/print_ranges "$install" "$rcx" "$window" "$lo" "$state" > "$dir/print-$row.txt" 2>&1
-    print "print $row $lo..$state exit $?: $(grep -m1 'ranges differ' "$dir/print-$row.txt")" >> "$acts"
+    # A state the take holds no set for prints as nothing differing: the
+    # pass of 2026-12-06 read "0 ranges differ", exit 0, off a take still
+    # being played. The count of such states goes beside the line.
+    print "print $row $lo..$state exit $?: $(grep -m1 'ranges differ' "$dir/print-$row.txt"); $(grep -c 'holds no set' "$dir/print-$row.txt") state(s) with no set" >> "$acts"
   fi
 done < "$rows"
 

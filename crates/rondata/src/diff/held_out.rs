@@ -5537,8 +5537,13 @@ pub(crate) mod tests {
                 .iter()
                 .find(|b| b.table.iter().any(|h| h.row == row))
                 .unwrap_or_else(|| panic!("row {row} has a leaf test and is in no battery"));
+            // A battery whole as found already folds (DECISIONS 176 §2); a
+            // leaf read off a row a later rule parted leaves it on its list.
             assert!(
-                SPENT.iter().any(|s| s.label == b.label),
+                SPENT
+                    .iter()
+                    .chain(WHOLE_AS_FOUND)
+                    .any(|s| s.label == b.label),
                 "row {row} has a leaf test, so `{}` is spent (entry 145 §2) and folds \
                  (entry 150 §1): add it to SPENT and write the `Parity:` line",
                 b.label
@@ -5588,6 +5593,57 @@ pub(crate) mod tests {
                 s.label
             );
         }
+    }
+
+    /// Whether every row of `b` is taken and agrees on every state as
+    /// found: its found column alone, whatever a later rule moved.
+    fn whole_as_found(b: &Battery) -> bool {
+        b.scores.iter().all(|p| {
+            p.as_ref().is_some_and(|p| {
+                let f = &p.found;
+                f.first.is_empty() && f.agreed == [f.states; 12]
+            })
+        })
+    }
+
+    /// **A battery whole as found folds at its last row's pin** (the pass
+    /// of 2026-12-06, DECISIONS 176 §2). The fifteenth read 8 of 8 as found
+    /// and stood off the headline: [`SPENT`] wants a row that parted and a
+    /// leaf read off it, and a battery that agrees has neither, so `Parity:`
+    /// read 118 of 120 over a declared set of 128. Both ways: a battery
+    /// with every row taken and whole as found is on [`WHOLE_AS_FOUND`],
+    /// and a battery on it has no row untaken and none that parted as
+    /// found; none is on both lists, which would fold its rows twice. Seen
+    /// red with the fifteenth off the list, and with the fourteenth on it.
+    #[test]
+    fn a_battery_whole_as_found_folds_at_its_last_pin() {
+        for b in BATTERIES {
+            let listed = WHOLE_AS_FOUND.iter().any(|w| w.label == b.label);
+            let spent = SPENT.iter().any(|s| s.label == b.label);
+            assert!(
+                !(listed && spent),
+                "`{}` is on SPENT and on WHOLE_AS_FOUND: the headline would fold its rows twice",
+                b.label
+            );
+            assert_eq!(
+                listed,
+                whole_as_found(b),
+                "`{}`: a battery is on WHOLE_AS_FOUND when every row of it is taken and agrees \
+                 on every state as found, and only then (DECISIONS 176 §2); move it and write \
+                 the `Parity:` line",
+                b.label
+            );
+        }
+        for w in WHOLE_AS_FOUND {
+            assert!(
+                BATTERIES.iter().any(|b| b.label == w.label),
+                "`{}` is on WHOLE_AS_FOUND and not on BATTERIES",
+                w.label
+            );
+        }
+        // The predicate reads the found column: the first battery, whole
+        // now on its moved column, parted as found.
+        assert!(FIRST.closed() && !whole_as_found(&FIRST));
     }
 
     /// **Row 23's setup claims oil under the colonized limit** (item 4534,
@@ -20143,7 +20199,7 @@ pub(crate) mod tests {
     /// [`successor_owed`] has no name to ask the queue for: the list ended
     /// on the tenth, and the tenth's successor was owed by a clause alone
     /// (the pass of 2026-12-02, DECISIONS 171 §5).
-    const ORDINALS: [&str; 15] = [
+    const ORDINALS: [&str; 16] = [
         "first",
         "second",
         "third",
@@ -20159,6 +20215,7 @@ pub(crate) mod tests {
         "thirteenth",
         "fourteenth",
         "fifteenth",
+        "sixteenth",
     ];
 
     /// **Every battery has its seam walk** (the pass of 2026-12-01,
@@ -23219,6 +23276,26 @@ pub(crate) const SPENT: &[&Battery] = &[
     &THIRTEENTH,
     &FOURTEENTH,
 ];
+
+/// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176
+/// §2). A battery whose eight rows are all taken and all agree on every
+/// state as found has no parting for a lane to read, so entry 150 §1's test
+/// never spends it: the fifteenth came 8 of 8 (item 5061) and its eight
+/// games stood off a headline that counts the declared set. Such a battery
+/// folds at its last row's pin, by its `now` column as every folded battery
+/// does, so a row of it that a later rule parts is a game the headline
+/// loses. It stays off [`SPENT`]: nothing was read off it, and its found
+/// column is the estimate entry 150 §1 keeps. A battery is on one list or
+/// the other, never both (`a_battery_whole_as_found_folds_at_its_last_pin`).
+#[cfg(test)]
+pub(crate) const WHOLE_AS_FOUND: &[&Battery] = &[&FIFTEENTH];
+
+/// **The batteries the headline folds**: [`SPENT`], then
+/// [`WHOLE_AS_FOUND`] (DECISIONS 150 §1, 176 §2).
+#[cfg(test)]
+pub(crate) fn folded() -> Vec<&'static Battery> {
+    SPENT.iter().chain(WHOLE_AS_FOUND).copied().collect()
+}
 
 /// **The sixth eight, as declared** (item 4566, before any file): rows 13,
 /// 33, …, 153 of `lobbies_on_disk`, each the human (tribe 4, slot 0)

@@ -45687,7 +45687,9 @@ both sums print_ranges read equal; no test reads the take itself (`runwiring.py 
 run2042).
 **What they hold**: the leaves pasted into items 5055 and 5057 to 5060. run2041's ranges are read by
 `held_out::tests::row_34_s_mahout_aims_from_its_howdah_on_run2041` (item 5057, `docs/RECGAME.md` §26.1: every units and
-guys range on 3444); the other four, by no test yet.
+guys range on 3444); run2044's by `held_out::tests::row_14_s_longbowman_posts_its_attack_on_its_own_cell_on_run2044`
+(item 5060, `docs/RECGAME.md` §26.2: both attacks' posts, every units and guys range on 7756); the other three, by
+no test yet.
 
 ## run2053 — parity held out, eleventh battery, row 81's file to 15,644 with every line's ranges from 15390 (2026-12-05, item 5065, `att-5065`)
 
@@ -45733,9 +45735,6 @@ tools/explore/golden_capture.sh ~/ron-golden/run2052 --recording ~/ron-golden/re
 **What it holds**: `docs/RECGAME.md` §25.6's value diff on 9108, read by
 `held_out::tests::row_57_s_patriot_drops_its_ambush_on_the_first_cast_s_end_on_run2052`. On the build,
 `print_ranges … 9105 9358` reads 0 ranges on every line.
-guys range on 3444); run2044's by `held_out::tests::row_14_s_longbowman_posts_its_attack_on_its_own_cell_on_run2044`
-(item 5060, `docs/RECGAME.md` §26.2: both attacks' posts, every units and guys range on 7756); the other three, by
-no test yet.
 
 ## run2055 — parity held out, thirteenth battery, row 97's file from 5025 to 5279 with every line's ranges (2026-12-05, item 5066, `att-5066`)
 
@@ -46139,3 +46138,32 @@ RNG_MASK=0xfff --tracer-def RNG_FROM=15076 --timeout 3600 --stall-seconds 120`, 
 
 **What it holds**: item 5077's leaf (who 1's Oil Well `1/309`, its footprint in who 2's territory, paid by ours and
 not by theirs). No test reads the take yet; the build that reads it is 5077's successor.
+## run2076 — parity held out, thirteenth battery, row 97's file from 16548 to 16802 with every line's ranges (2026-12-06, the pass, item 5078's take)
+
+`docs/DECISIONS.md` entry 176 §4. **What the disk could not answer**: run2066's ranges end on 11846, and row 97's
+ammo, builds and units parted first on 16552 after item 5076 (run2015's sums alone; the solve fitted one byte on
+builds and nothing on ammo). The take: `zsh tools/pass_takes.sh ~/Library/Caches/attrition/pass-1206 --wait 3600` on
+one row (`run2076`, `item5031-row097-24000.rcx`, end 16802, word 16552), so the launch line is the pass's:
+`viadriver.sh golden_capture.sh ~/ron-golden/run2076 --recording … --end-frame 16802 --allow-early-end --cover cover=1
+--log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff
+--tracer-def RNG_FROM=16548 --timeout 3600 --stall-seconds 120`, `RON_LANE_WAIT=3600`, waited on with `waitrun.sh` in
+the background. Pool lane 1, 01:53:03 to 02:13:05 (−05:00, 1,190 s launch to exit), exit 0, `success`, no page fault,
+no relaunch, receipt `last_frame` 16802, not ended early; the console idle 41,961 s before the launch
+(`tools/gamelog/away.sh`); disk 246 GB free before, 245 after. Map 14, seed 12345. No lane was out.
+
+- `rontrace.ranges` 308,153,516 bytes, SHA-256 `89530a1cf4ab22db5c0a4f1a65ab900c618d7a285f82945565127ba2ac47141d`;
+  `rontrace.log` 1,129,563,552 bytes and its sums file 11,164,352. Filed with `filerun.py run2076
+  heldout13-row097-ranges-16802` (linked).
+- **Printed** (`print_ranges … run2076/map-14 16549 16553`): 16549 to 16551 agree on every line. On 16552 four
+  ranges: builds record 2011 holds `attack_ox` 225 in ours, 223 in the original's; ammo record 3 flies at `ox` 225
+  against 223 (`land_x`, `land_y` (40196, 38663) against (40292, 38615)); and who 1's units `1/225` (slot 634, type
+  102, at (40200, 38664)) and `1/223` (slot 632, type 102, at (40296, 38616)) swap `targeted`, 1 and 0 in ours, 0 and
+  1 in the original's. One building picks between two like units 107 apart, and the solve's one one-byte fit (225 → 223 in
+  `gather_down..infiltrate2`) was this field.
+- **The pass's first print read the take in flight**: `the record holds no set` on each state and `0 ranges
+  differ`, exit 0. `tools/pass_acts.sh` now writes the count of such states beside the line.
+
+**What it holds**: item 5078's leaf. No test reads the take yet.
+
+**Reserved and not taken, never reused**: runs 2046 to 2049, 2051, 2054, 2057, 2060, 2063 and 2065, numbers the
+tranche of 2026-12-05 gave an item that needed no take (entry 176 §6).

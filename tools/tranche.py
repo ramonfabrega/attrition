@@ -299,7 +299,8 @@ BOOK_PLAIN = re.compile(r"^Book(?:ing)? (\d.*)")
 # and counts, and what follows the semicolon is minted or carried.
 QUEUE_BOOK = re.compile(r"^[^:]*: book (\d.*)")
 PARENTHESIS = re.compile(r"\([^()]*\)")
-ITEM = re.compile(r"(?<![\w.])(\d{4,})(?:r\w+|[a-z]\d?)?(?!\w)(?! of\b)")
+# A date's year is no item (`the drain of 2026-12-06`; the pass of 2026-12-06).
+ITEM = re.compile(r"(?<![\w.])(\d{4,})(?:r\w+|[a-z]\d?)?(?!\w)(?! of\b)(?!-\d\d-\d\d)")
 
 
 def booked_text(subject: str) -> str | None:

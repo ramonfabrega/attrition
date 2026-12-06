@@ -347,6 +347,16 @@ class TheHandoff(unittest.TestCase):
                     "narrowed to the results paragraph"]
         self.assertEqual(tranche.booked_items(subjects), [4413, 4414, 4417, 4419, 4424, 4425, 4429])
 
+    def test_a_date_s_year_is_not_an_item(self):
+        # The pass of 2026-12-06: the drain's own booking read `Book 5061
+        # and the drain of 2026-12-06 at the backstop: …`, the list took the
+        # year for item 2026, found a lane of that number from October and
+        # priced it into the handoff (8.28 USD, a twenty-fourth landing of
+        # twenty-three).
+        subjects = ["Book 5061 and the drain of 2026-12-06 at the backstop: the fifteenth declared",
+                    "Book 5075, 5076 and 5077: Unit::work's uid test's guard arm"]
+        self.assertEqual(tranche.booked_items(subjects), [5075, 5076, 5077, 5061])
+
     def test_the_handoff_s_line_is_the_table_s_counts(self):
         rows = [{'item': 3567, 'session': 'a', 'peak_k': 328, 'price': 11.91, 'waiting_min': 21.0},
                 {'item': 3567, 'session': 'b', 'peak_k': 146, 'price': 2.75, 'waiting_min': 90.9},

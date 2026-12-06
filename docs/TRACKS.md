@@ -73,19 +73,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **save and replay** | a game saved as seed plus orders, replayable here and written back into the original's recorded-game container | a saved game replays to the same hash; the original replays one of ours | the diff suite; the original on the capture lane | **step 3 stands** (`Recording:`): every recording on disk round-trips, and the original plays our order-free file for 24,000 of 24,000 frames (4058, run1560) |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-01, are in their records under `docs/audit/` and in entries 152 to 168.
-
-**At the pass of 2026-12-01, second** (entry 169): **checksum** — parity 74 of 80: the eighth's rows 78 and 58 whole (items 4922 to
-4944; thirteen row landings, 9,995 states), the ninth declared as the eighth and taken, 2 of 8 whole as found, 50 of 96 lines and 75 %
-by reach, and spent at its first leaf (row 126, item 4942), which the fold's guard missed by a test's name; the eighth and the ninth are
-one rule taken twice, 5 of 16 whole as found, and by the age a lobby starts in they are two counts, first-age starts 5 of 9 and
-later-age starts 0 of 7, pinned (`as_found_reads_by_start_age`); the ninth's rows 66 and 46 and the eighth's row 98 keep the three
-rules seats (items 4946, 4948, 4947), rows 106, 26 and 86 part on one state after the human's attack order and stand on one take
-(item 4949, run1945), the kinds measure is an item of its own (4950), and the tenth is booked as the ninth at 24,000 frames (item
-4951), its shape Ramon's until its declaration; **renderer** — the Library's window and a group's panel read as run1935's and run1936's
-photographs (items 4926 to 4943); the pass drew ten stills: a raze button missing beside a building's picture, a plain `BUILD` box on a
-mixed group and four plain sale boxes on a Market, the client's seat's (item 4945); **the loop** — `--scope last` scored, 416 minutes
-of booking gates against 480 and a lane's wait 67 minutes a landing against 82.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-01, second, are in their records under `docs/audit/` and in entries 152 to 169.
 
 **At the pass of 2026-12-01, third** (entry 170): **checksum** — parity 78 of 80, corrected from the handoff's 79 of 88: the tenth was
 added to the headline's set in the commit that declared it, six of its rows untaken and no leaf read off it, and it folds at its first
@@ -144,6 +132,18 @@ fifteenth (item 5062); **renderer** — nothing drawn and no seat; **the loop** 
 (items 5032 to 5038), and the trace logs frozen at the pass with no lane out (993 logs, 14.15 → 6.85 GiB, item 5053); no capture is launched while a person is
 at the console (`tools/gamelog/away.sh`, `tools/pass_takes.sh`); thirteen booking gates took twenty-one landings, 597.5 minutes against
 561.2 over nineteen.
+
+**At the pass of 2026-12-06** (entry 176): **checksum** — parity 126 of 128: twenty-two row landings bought five games and 77,715 states
+on nineteen rules (the eleventh's row 81, the thirteenth's row 57, the fourteenth's rows 34, 14 and 54; items 5054 to 5077), the
+eleventh closed; the fifteenth was declared and taken, 8 of 8 whole as found, three of the eight at the full 24,001 states and five closed
+early by the original (item 5061); a battery whole as found folds at its last row's pin, where the fold had asked for a parting it could
+never have (`held_out::WHOLE_AS_FOUND`), so its eight count and the headline moved by a rule, Ramon's to reverse; all 120 held-out games
+and every capture on disk are the small map with three seats at most, and the sixteenth is booked on the Standard map with four seats
+(item 5080), its shape Ramon's until its declaration; five of the nineteen rules were an object dead or made again under its number, the
+siblings' kind, and the lister takes them (item 5062); the pass took row 97 from 16548 and its leaf is one building's pick between two
+like units (run2076, item 5078); row 94 builds an oil well's footprint first (item 5079); **renderer** — nothing drawn and no seat;
+**the loop** — the trace logs' freeze is a kept tool run last at a pass (`tools/pass_freeze.sh`); eleven booking gates took twenty-three
+landings, 454.1 minutes against 597.5 over thirteen, and a lane waited 105.4 minutes a landing against 135.1.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

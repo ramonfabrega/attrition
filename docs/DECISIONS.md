@@ -195,7 +195,8 @@ is append-only and amended in place, as it always was.
 - 172 extended by 173 — The pass of 2026-12-03: fifteen landings bought seven games and 39,036 states on twelve rules, none met before, and every battery is closed at 88 of 88; row 96 was one game and six rules, its eight landings in a line while three seats stood empty for 24 of 52 seat-hours beside the queued eleventh, whose item read `unseated, its shape Ramon's`; a shape put to Ramon is his to change until the declaration's commit and holds no seat, a guard holds a free seat to the next battery's item (`a_free_seat_takes_the_successor`), and the eleventh takes the chain's seat as booked (item 4998); the count cannot say what is left (3, 2 and 1 of 8 as found, no rule met twice), so a seat that finds no row takes an instrument that needs no game: the launch table whole from the oracle's sweep, 699 install keys with no row (item 5007), `produce_building`'s candidates on the packets, opening on parked 4999a (item 5008), and our walk's coverage, the sim's lines no whole game executes (item 5009); the client takes no seat and the disk stays Ramon's
 - 173 extended by 174 — The pass of 2026-12-03, second: the disk inventoried and budgeted at Ramon's ask (`tools/disk_inventory.py --check`: the project 243 → 203 GiB, the archives 172 → 132 against 140, a free floor of 100); 32.2 GiB of second copies folded into hard links after a byte compare (`tools/archive_dedup.py`, a step of the pass's acts); a ranges take starts at its word (`RNG_FROM`, sized by its window, unproven on a take); tests are to read windows and sums fixtures while a capture nothing reads goes cold under `zstd` (items 5032 to 5034), and deleting the 35 takes nothing asks for stays Ramon's; twenty-one landings bought four games and 41,457 states at 0.20 cents a state; the eleventh and twelfth came 3 and 5 of 8 as found on games the original ends early, and forty rows' ends are compared by nothing (item 5035); item 5032 seats ahead of row 81 once; `commander` is spawned on Ramon's call and no capture runs while he is at the machine
 - 174 extended by 175 — Ramon's words of 2026-12-04: `commander` is spawned, captures run while he is away, and the stop is 100 for the window's last day alone; the ranges records no test reads are deleted after a check, 133 files and 14.10 GiB over 35 takes, moved out and gated whole with `--require-fixtures` before they went; run1597's stays, read by three tests that open it past the fixture audit and skip without it, and item 5032's first act routes that reader through the audit
-- 175 standing — The pass of 2026-12-05: twenty-one landings took parity from 101 of 104 to 109 of 112 (four games and 26,818 states on fifteen row landings, the twelfth closed, two batteries declared at 4 of 8 as found each, four of those eight whole games running the full 24,001 states); the pass took the five open rows that held sums alone (`tools/pass_takes.sh`, runs 2041 to 2045) and each leaf is one field or one order list, pasted into its item; no capture is launched while a person is at the console (`tools/gamelog/away.sh`, asked before every game, after one touch at 04:47 stopped the chain as it should); the seam walk names row 34's piece with no turret node and row 57's six fallback rounds, and its empty pin for the thirteenth is re-pinned; four of the tranche's rules each moved one read and left siblings unread, listed as one item ahead of the fifteenth (item 5062); the trace logs are frozen at the pass, with no lane out, from the drain gate's own lister rows (993 logs, 14.15 → 6.85 GiB allocated, each read back against its SHA-256; item 5053); the re-pin tool keyed the fourteenth to a residue it was never taken on, mended and held by its test; the seats 5054, 5056, 5055, 5057, unseated 5060, 5058, 5059, 5062, 5061, 5034, 5035
+- 175 extended by 176 — The pass of 2026-12-05: twenty-one landings took parity from 101 of 104 to 109 of 112 (four games and 26,818 states on fifteen row landings, the twelfth closed, two batteries declared at 4 of 8 as found each, four of those eight whole games running the full 24,001 states); the pass took the five open rows that held sums alone (`tools/pass_takes.sh`, runs 2041 to 2045) and each leaf is one field or one order list, pasted into its item; no capture is launched while a person is at the console (`tools/gamelog/away.sh`, asked before every game, after one touch at 04:47 stopped the chain as it should); the seam walk names row 34's piece with no turret node and row 57's six fallback rounds, and its empty pin for the thirteenth is re-pinned; four of the tranche's rules each moved one read and left siblings unread, listed as one item ahead of the fifteenth (item 5062); the trace logs are frozen at the pass, with no lane out, from the drain gate's own lister rows (993 logs, 14.15 → 6.85 GiB allocated, each read back against its SHA-256; item 5053); the re-pin tool keyed the fourteenth to a residue it was never taken on, mended and held by its test; the seats 5054, 5056, 5055, 5057, unseated 5060, 5058, 5059, 5062, 5061, 5034, 5035
+- 176 standing — The pass of 2026-12-06: twenty-three landings took parity from 109 of 112 to 118 of 120 (five games and 77,715 states on twenty-two row landings, the eleventh closed, the fifteenth declared and 8 of 8 whole as found); a battery whole as found folds at its last row's pin (`held_out::WHOLE_AS_FOUND`, a guard both ways), so `Parity:` reads 126 of 128, Ramon's to reverse; all 120 held-out games and every capture on disk are `MAP_SIZE 2` with three seats at most, and the sixteenth is booked on the Standard map with four seats (item 5080, its shape Ramon's); five of the tranche's nineteen rules were an object dead or made again under its number, and item 5062's lister takes them; the pass took row 97 from 16548 (run2076: one building picks between two like units); the trace logs' freeze is `tools/pass_freeze.sh`, act 12; row 81's unexplained move was item 5058's rule, by `git log`; ten reserved run numbers stand empty and are not reused
 
 ## 1. Fidelity before divergence
 
@@ -20359,3 +20360,186 @@ before's. 28 stale tests re-timed. Twenty-one sessions, 167.50 USD at
 list, 7.98 a landing from 7.17; three past 300 k. The week read 86 % at
 04:40 −05:00, an hour and twenty minutes before its reset, and Fable's
 55.
+
+## 176. A battery whole as found folds at its last pin, every game on disk is the small map, five more rules were one kind and the lister takes them, and the freeze is a kept tool (2026-12-06)
+
+**What happened.** `commander` (Opus 5.5) booked twenty-three landings
+off the pass of 2026-12-05 (`fcae23576`), between 10:32 on 2026-12-05 and
+01:05 −05:00 on 2026-12-06, and handed over at `e656c38f8` at the
+backstop, gated whole (`gate-drain-1206.log`, exit 0, 0 missing
+fixtures), no lane out. The pass ran from 01:48 with nobody at the
+machine: the console had been idle 11.6 hours. The tables are in
+`docs/audit/2026-12-06-fable-pass-fifteenth.md`; `pass-1206/` is
+`~/Library/Caches/attrition/pass-1206/`.
+
+**§1. What the seats bought.** Twenty-two landings on seven rows, three
+of them first acts alone (5067, 5073, 5077; entry 134 §9), and one
+battery.
+
+| game | landings | first parting | states | USD at list |
+|---|---|---|---|---|
+| the eleventh's row 81 (5054, 5065, 5069, 5073, 5075) | 5 | 13127 → 15394 → 22938 → 23014 → whole, 24,001 | 10,874 | 38.46 |
+| the thirteenth's row 57 (5056, 5064, 5067, 5068, 5072) | 5 | 7536 → 9108 → 10497 → 13053 → whole, 24,001 | 16,465 | 31.98 |
+| the thirteenth's row 97 (5055, 5063, 5066, 5070, 5074, 5076) | 6 | 4183 → 4519 → 5029 → 5034 → 8568 → 11596 → 16552 | 12,369 | 41.61 |
+| the fourteenth's row 34 (5057) | 1 | 3444 → whole, 4,208 | 764 | 5.50 |
+| the fourteenth's row 14 (5060) | 1 | 7756 → whole, 24,001 | 16,245 | 4.19 |
+| the fourteenth's row 54 (5058) | 1 | 13583 → whole, 24,001 | 10,418 | 5.36 |
+| the fourteenth's row 94 (5059, 5071, 5077) | 3 | 4500 → 12003 → 15080 | 10,580 | 22.16 |
+| the fifteenth, declared and taken (5061) | 1 | 8 of 8 whole as found | | 6.71 |
+
+- **77,715 states and five games for 149.26 USD**, 0.19 cents a state
+  against 0.43. The eleventh is closed, 8 of 8; the thirteenth and the
+  fourteenth read 7 of 8 each.
+- **Nineteen rules built, none met before.** Five are one kind, §4.
+- **Twenty-three sessions, 155.97 USD at list, 6.78 a landing** from
+  7.98; none past 300 k. A lane waited 105.4 minutes a landing from
+  135.1, 43.6 of them on its own gate. Eleven booking gates took the
+  twenty-three, 454.1 minutes, 41.3 a gate from 46.0.
+
+**§2. A battery whole as found folds at its last row's pin.** The
+fifteenth came 8 of 8 as found and the drain left its eight off the
+headline: `Parity:` folds the batteries on `SPENT`, and entry 150 §1
+spends a battery when a lane reads a parting off one of its rows. A
+battery that agrees has no parting, so by that test it never folds. The
+handoff put the rule to the pass.
+
+- **The ruling: it folds.** The finish line counts a declared set
+  (`docs/TRACKS.md`), and the fifteenth was declared before any file.
+  Entry 170 §3 kept a battery off the fold until every row was pinned as
+  found, so that no untaken row was counted; a battery whole as found
+  meets that at its eighth pin. Entry 150 §1 keeps the found column as
+  the estimate, and the fold never read it: the fifteenth's found column
+  stays 8 of 8 in its table and in `AS_FOUND_BY_START_AGE`.
+- **`Parity:` reads 126 of 128 whole, held out 118 of 120**, from 118 of
+  120 and 110 of 112. No game moved; eight that agreed are counted.
+- **Built, `held_out::WHOLE_AS_FOUND`** beside `SPENT`, the fold reading
+  both (`held_out::folded`). `a_battery_whole_as_found_folds_at_its_last_pin`
+  holds the list both ways: a battery with every row taken and whole as
+  found is on it, a battery on it has no row untaken or parted as found,
+  and none is on both lists. Seen red with the fifteenth off it, and
+  with the fourteenth on it. It folds by its `now` column, so a row a
+  later rule parts is a game the headline loses, and a leaf read off
+  such a row leaves the battery where it is.
+- **It is Ramon's to reverse**: entry 150 §1 was his word, and this
+  extends it to a case it did not name. One list entry undoes it.
+
+**§3. Every game on disk is the small map, and the sixteenth leaves
+it.** The eleventh to the fifteenth, one recipe on five residues, came
+3, 5, 4, 4 and 8 of 8 as found. Three of the fifteenth's eight ran
+24,001 states and five were closed early by the original (rows 44, 64,
+84, 104 and 124, on 5478, 4234, 9121, 3444 and 5569).
+
+- **All 120 held-out rows are `MAP_SIZE 2`**, "Small (2/3-player)" in
+  `rules.xml`, 60 by 60, and three seats is the most a row's lobby
+  holds (`held_out::Seated`). `docs/MAPGEN.md` reads its draws on the
+  same size. No game here has been played on a larger map or with a
+  fourth player, and the finish line's lobby asks a person for both.
+- **Item 5080, the sixteenth: residue 7's rows on the Standard map
+  with four seats, two teams of two**, the fifteenth's length and
+  human. Its first act reads whether the page sets the size and seats
+  the fourth, then declares one row, mints it and has the original play
+  it. A start that parts on state 0 is the finding, and the item then
+  stops and books the start's leaf.
+- **It takes the ledger's seat**, which the drain left empty (entry 172
+  §2). Its shape is Ramon's until its declaration. `ORDINALS` names the
+  sixteenth, so the successor's guard holds the item in the queue.
+- **Not ruled: a longer game or a human who fights.** Either is a
+  seventeenth. Residues 9 and 12 are the last two of this row rule.
+
+**§4. Five more rules were one kind, and item 5062 takes them.** Entry
+175 §5 booked the siblings of four mended reads as one lister, ahead of
+the fifteenth. It was seated at the tranche's last booking and did not
+run. Five of the tranche's nineteen rules were of its kind, found one
+row at a time: an object that is dead, or made again under its number.
+
+| item | the read | ours asked | the original asks |
+|---|---|---|---|
+| 5054 | `compare_target`'s current target | the slot | the object number |
+| 5069 | `find_gather_spot`'s walk, on a tie | slot order | object number order |
+| 5075 | `Unit::work`'s uid test, a guard | nothing | the target's uid |
+| 5059 | a guided round's target | `alive` | the slot's flag |
+| 5076 | a collision's pause guard | `alive` | the slot, dead or not |
+
+- **The lister gains two families**: a slot where the original holds an
+  object number (parked 5054a, 5069a, 5073a and 5075a), and a dead
+  slot's fields read past `alive()` (5076a, 5070a, and 5059's building
+  target). Its count stays the sites read at their address.
+- **Row 97 on 16552** (item 5078), off the pass's take, run2076
+  (1,190 s, exit 0): building 2011 holds `attack_ox` 225 in ours and
+  223 in the original's, ammo record 3 flies at the same, and who 1's
+  units `1/225` and `1/223`, one type, 107 apart, swap `targeted`. The
+  solve's one one-byte fit was this field. A building's pick between
+  two like units; item 5054 mended one arm of `compare_target`, and
+  whether this is another is the item's to read.
+- **Row 94 builds first** (item 5079), as the drain booked it: the leaf
+  is named with both sides' values and the function is swept.
+
+**§5. The freeze is a kept tool.** Entry 175 §6 made the freeze the
+pass's. The drain thawed run1978's log for a reader, built a listing by
+hand, saw it span 995 logs and left the log raw, 1.86 GiB.
+
+- **Built, `tools/pass_freeze.sh`**: the drain gate's lister rows, the
+  draws measure's beside them, the sums files the newest takes lack,
+  the listing, the plan, the freeze. `freeze.py` leaves a log changed
+  inside 24 hours and a log already cold, so a listing that spans every
+  log freezes only what stands raw and old. Act 12 of `docs/LOOP.md`.
+- **Frozen at this pass: 54 logs, 2.31 → 1.22 GiB allocated**, all of
+  the `setup` class, each read back against its SHA-256, 0 failed, in
+  fifteen minutes. 29 skipped: 27 changed inside 24 hours and two with
+  a name the listing does not hold. The archives hold 96.9 GiB.
+- **run1978's log stays whole**, under the 24-hour rule: it was thawed
+  inside the day. The same rule keeps the tranche's takes, run2076
+  among them, whole for the lane that reads their draws. It holds 235.8
+  MiB allocated after the compressor, and the next pass's freeze takes
+  it.
+
+**§6. Three things the drain left the pass.**
+
+- **Row 81's move on the merged tree was item 5058's rule.** Item
+  5065's lane read units from 16340; the merged tree read 22938, and
+  the driver re-pinned (entry 161 §2), not bisected. `git log` names
+  one landing between the lane's last update and its merge: 5058, a
+  human builder's repair arm, booked on the fourteenth's row 54. The
+  eleventh's human builds every round. No tree was rebuilt to show it;
+  the row came whole two landings later.
+- **A run number reserved and not taken is not reused.** Ten of the
+  tranche's stand empty: 2046 to 2049, 2051, 2054, 2057, 2060, 2063 and
+  2065. The handoff's list named 2052 and 2053, which were taken.
+  `docs/RUNS.md` says so beside run2076.
+- **The pass's own print read a take in flight as agreeing.**
+  `print_ranges` printed "the record holds no set" for each state and
+  then "0 ranges differ", exit 0, and `pass_acts.sh` kept the last
+  line. The script now writes the count of such states beside it.
+
+**§7. The seats, and the parked.** The chain's 5062; parity's 5078, row
+97; the client's 5079, row 94; the ledger's 5080, the sixteenth.
+Unseated, in the order a freed seat takes them: 5035 and 5034.
+Eighteen parked findings over twenty-three journals, no `FABLE:`
+marker, the ledger 0 open: six are item 5062's (§4); 5067a, three lines
+a merge displaced in `docs/RUNS.md`, is mended here, and 5061a in its
+own item; the rest name no score (5055a, 5056a, 5057a, 5058a, 5060a,
+5063a, 5064a, 5065a, 5066a, 5068a).
+
+**§8. The loop's tools.**
+
+- **`tools/tranche.py` read a date's year as an item.** The drain's
+  booking began "Book 5061 and the drain of 2026-12-06", and the table
+  priced a lane of October, item 2026, into the tranche: 8.28 USD and a
+  twenty-fourth landing. Its test was seen red first.
+- **Act 8 was not run**: the blind list reads 4 open, as at the scan
+  before, and no item books a capture against it (entry 175 §8).
+
+**§9. The acts.** The compressor and the fold 220 → 239 GB free, 0
+damaged, 0.2 GiB folded; the debug profile cleared, 15.1 GiB. The two
+open rows score as the queue reads: row 97 on 16552 (units, builds,
+ammo), row 94 on 15080 (leaders). The drift: nothing moved, fifteen
+batteries in 935 s. The draws battery: nine as pinned. The seam table:
+120 walks, 2 open, no hook an open row enters and no whole row does.
+The rubric as the pass before's. 24 stale tests re-timed, the suite
+2,969 tests and 10,461 s from 2,945 and 10,086. The inventory within
+its budget: the project 169.0 GiB, the archives 98.1, 242 GB free. The
+week read 7 % at 01:59 −05:00, six days before its reset, and Fable's 3.
+**The acts' script ran its last step twice**: the pass edited
+`pass_acts.sh` while it ran, zsh read on from a moved offset, and the
+inventory, which writes nothing, printed again. A running script is
+not edited.

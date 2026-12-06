@@ -125,7 +125,7 @@ pub fn compare_lobby(a: &Lobby, b: LobbyRef<'_, '_>) -> Vec<String> {
 pub(in crate::diff) mod tests {
     use super::super::*;
     use super::*;
-    use crate::diff::held_out::{Battery, SPENT, Score};
+    use crate::diff::held_out::{Battery, SPENT, Score, WHOLE_AS_FOUND, folded};
     use crate::testenv::install;
 
     /// The sample, under the install's `external-recgames/` (the one `.rcx`
@@ -1291,24 +1291,35 @@ pub(in crate::diff) mod tests {
     /// else** (item 4528, DECISIONS 150 §1). Off the pins: the six, the
     /// sample, and each spent battery's rows whole now, which its own
     /// pinned line ([`Battery::line`]) states and `line_reads_as_pinned`
-    /// checks against its table. A battery off [`SPENT`] adds nothing, and
-    /// dropping one from the list drops exactly its rows.
+    /// checks against its table. A battery off [`SPENT`] and off
+    /// [`WHOLE_AS_FOUND`] adds nothing, and dropping one from the fold
+    /// drops exactly its rows. **A battery whole as found folds beside the
+    /// spent** (the pass of 2026-12-06, DECISIONS 176 §2): the fifteenth's
+    /// eight count in both halves of the line.
     #[test]
     fn the_fold_counts_the_spent_batteries_whole_rows() {
         let base = (
             PARITY_OTHERS_WHOLE + usize::from(sample_whole()) + mesa_count().0,
             PARITY_OTHERS_WHOLE + 1 + mesa_count().1,
         );
-        let pinned: usize = SPENT.iter().map(|b| b.line.0).sum();
-        let rows: usize = SPENT.iter().map(|b| b.scores.len()).sum();
+        let folded = folded();
+        let pinned: usize = folded.iter().map(|b| b.line.0).sum();
+        let rows: usize = folded.iter().map(|b| b.scores.len()).sum();
         assert_eq!(
-            parity_count(SPENT),
+            parity_count(&folded),
             (base.0 + pinned, base.1 + rows),
             "the headline folds each spent battery's whole rows"
         );
         assert_eq!(parity_count(&[]), base, "no battery spent, none folds");
-        let (last, rest) = SPENT.split_last().expect("a battery spent");
-        let (w, of) = parity_count(SPENT);
+        let spent_rows: usize = SPENT.iter().map(|b| b.scores.len()).sum();
+        let found_rows: usize = WHOLE_AS_FOUND.iter().map(|b| b.scores.len()).sum();
+        assert_eq!(
+            parity_count(&folded).1,
+            parity_count(SPENT).1 + found_rows,
+            "the batteries whole as found add their rows to the spent's {spent_rows}"
+        );
+        let (last, rest) = folded.split_last().expect("a battery folded");
+        let (w, of) = parity_count(&folded);
         assert_eq!(
             parity_count(rest),
             (w - last.whole_now(), of - last.scores.len()),
@@ -1333,7 +1344,9 @@ pub(in crate::diff) mod tests {
     /// instrument and the first parting is the score: four landings moved
     /// the word 4328 -> 5273 while units stood on 4248, and only the
     /// prose said so (DECISIONS 148 §5). Since item 4528 the count folds
-    /// each spent battery's rows whole now ([`SPENT`], DECISIONS 150 §1),
+    /// each spent battery's rows whole now ([`SPENT`], DECISIONS 150 §1)
+    /// and each battery's that came whole as found ([`WHOLE_AS_FOUND`],
+    /// 176 §2),
     /// and the held-out half beside it says how many of the count are
     /// theirs.
     fn parity_line() -> String {
@@ -1342,8 +1355,9 @@ pub(in crate::diff) mod tests {
             .iter()
             .min_by_key(|(_, f)| *f)
             .expect("twelve lines");
-        let (whole, of) = parity_count(SPENT);
-        let (held, held_of) = held_out_count(SPENT);
+        let folded = folded();
+        let (whole, of) = parity_count(&folded);
+        let (held, held_of) = held_out_count(&folded);
         let sample = if *first >= frames {
             "the sample whole".to_string()
         } else {

@@ -597,7 +597,7 @@ sample parts past the end of every held-out game; Ramon, 2026-11-22);
 the seventh (rows 8 to 148) when the sixth reads 4 of 8 (DECISIONS 153
 §6), its human ordering through the game (154 §7; item 4600); the
 eighth (rows 18 to 158) when the seventh reads 4 of 8 (DECISIONS 155 §2); the ninth (rows 6 to 146) when the
-eighth does (168 §4); the tenth (rows 16 to 156, to 24,000) when the ninth does (169 §4); the eleventh (rows 1 to 141, the tenth's seats and length, its human building, training and researching as well) when the tenth does (171 §5), its shape Ramon's until its declaration. **A battery's first leaf is seated after its last row is pinned as found, and the battery joins `SPENT` at that leaf, never at its declaration** (170 §3, §4: the tenth was folded in the commit that declared it, six rows untaken, and the headline read 79 of 88 where the rule reads 78 of 80; `a_battery_with_a_row_s_leaf_test_is_spent` holds the list both ways). **A battery past its trigger has its
+eighth does (168 §4); the tenth (rows 16 to 156, to 24,000) when the ninth does (169 §4); the eleventh (rows 1 to 141, the tenth's seats and length, its human building, training and researching as well) when the tenth does (171 §5), its shape Ramon's until its declaration. **A battery's first leaf is seated after its last row is pinned as found, and the battery joins `SPENT` at that leaf, never at its declaration** (170 §3, §4: the tenth was folded in the commit that declared it, six rows untaken, and the headline read 79 of 88 where the rule reads 78 of 80; `a_battery_with_a_row_s_leaf_test_is_spent` holds the list both ways). **A battery whose eight read whole as found folds at its last row's pin, on `held_out::WHOLE_AS_FOUND`** (176 §2: the fifteenth's eight agreed and stood off a headline that counts the declared set; `a_battery_whole_as_found_folds_at_its_last_pin` holds that list both ways). **The sixteenth (rows 7 to 147) leaves the small map**: the Standard size and four seats, its shape Ramon's until its declaration (176 §3: all 120 held-out games and every capture on disk are `MAP_SIZE 2`). **A battery past its trigger has its
 successor's item in the queue, and a guard holds it there** (`a_battery_past_its_trigger_has_its_successor_in_the_queue`,
 DECISIONS 166 §4: the seventh read 4 of 8 or more at eight passes from 2026-11-25 and the eighth was neither taken nor refused),
 **and a pass that finds the newest battery one row from its trigger books that item itself** (169 §4: the guard turns
@@ -729,11 +729,7 @@ the pass re-pins it with the move's reason, 168 §3):
    tools/archive_compress.py`, which splits, compresses one tree at a
    time and scans for a file left reading empty, never beside a gate or
    a take, **and never `afsctool` on both trees in one run** (DECISIONS
-   77; 149 §1: `afsctool` skips a file of 2^31 bytes, and fourteen
-   records stood raw, 48.8 GiB, until they were split; 156 §6: a filed
-   take is a hard link, two of the compressor's workers took one inode
-   by its two names, and four trace logs read zero bytes until
-   `--repair` set their flag back). **Nothing of the pass writes under
+   77, 149 §1, 156 §6). **Nothing of the pass writes under
    either tree until it exits**, its own output included (DECISIONS 158
    §5: the compressor takes a file that is open, every later write to it
    fails, and the pass's acts and the tool's own log ended with nothing
@@ -881,6 +877,10 @@ the tree is removed, DECISIONS 151 §7).
    RNG_FROM=<the word's state less four>`, every line kept, 173 §4): the
    sums agree on every state before a first parting, and a take from
    frame 0 wrote 2.7 GB for the 250 states past its word.
+12. **The trace logs' freeze, last and alone** — `zsh tools/pass_freeze.sh
+   <pass dir> <the drain gate's temp dir>` (DECISIONS 175 §6, 176 §5):
+   the listing off that gate's lister rows and the draws measure's, then
+   `freeze.py --logs`, which leaves a log changed inside 24 hours.
 
 **It never moves what is the user's**: the
 roster, the worker count, the phase, the finish

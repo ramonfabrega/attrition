@@ -182,3 +182,19 @@ game. No plain box.
 
 `gate-pass-1201b.log`, whole, on the pass's commit; its exit line is the
 handover's.
+
+## The tracks' paragraph
+
+Moved here from `docs/TRACKS.md` by the pass of 2026-12-06.
+
+**At the pass of 2026-12-01, second** (entry 169): **checksum** — parity 74 of 80: the eighth's rows 78 and 58 whole (items 4922 to
+4944; thirteen row landings, 9,995 states), the ninth declared as the eighth and taken, 2 of 8 whole as found, 50 of 96 lines and 75 %
+by reach, and spent at its first leaf (row 126, item 4942), which the fold's guard missed by a test's name; the eighth and the ninth are
+one rule taken twice, 5 of 16 whole as found, and by the age a lobby starts in they are two counts, first-age starts 5 of 9 and
+later-age starts 0 of 7, pinned (`as_found_reads_by_start_age`); the ninth's rows 66 and 46 and the eighth's row 98 keep the three
+rules seats (items 4946, 4948, 4947), rows 106, 26 and 86 part on one state after the human's attack order and stand on one take
+(item 4949, run1945), the kinds measure is an item of its own (4950), and the tenth is booked as the ninth at 24,000 frames (item
+4951), its shape Ramon's until its declaration; **renderer** — the Library's window and a group's panel read as run1935's and run1936's
+photographs (items 4926 to 4943); the pass drew ten stills: a raze button missing beside a building's picture, a plain `BUILD` box on a
+mixed group and four plain sale boxes on a Market, the client's seat's (item 4945); **the loop** — `--scope last` scored, 416 minutes
+of booking gates against 480 and a lane's wait 67 minutes a landing against 82.

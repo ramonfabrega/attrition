@@ -23651,3 +23651,48 @@ The headline did not move, and the pass built no rule. Parity reads 109
 of 112, with a leaf named on every open row.
 
 **DECISIONS 175.** `docs/audit/2026-12-05-fable-pass-fourteenth.md`.
+
+## 2026-12-06 — the pass: eight games that agreed, and a map nobody has left (Fable 5.2, steering)
+
+The drain handed over at the backstop with twenty-three landings and one
+question it could not answer itself. The fifteenth battery had come back
+eight of eight: every game agreeing with the original on every state it
+played, three of them for the full 24,001. And the headline had not
+moved, because the rule that folds a held-out battery into it waits for
+a lane to read a parting off one of its rows, and a battery that agrees
+has none to read. Eight declared games stood whole and uncounted.
+
+The pass ruled that such a battery folds when its last row is pinned.
+The finish line counts a declared set and these were declared; the found
+column, which is the estimate, is never touched by the fold. `Parity:`
+reads 126 of 128 for it. No game moved to make that number, and the
+record says so; the rule was Ramon's word extended to a case it did not
+name, so it is his to take back.
+
+Reading why eight came whole turned up the larger thing. The last five
+batteries are one recipe on five sets of rows, and every row of every
+battery, 120 games, is the same small map: sixty by sixty, three seats at
+most, because a fourth would change the map's size and leave the lobby
+the row was taken from. Every capture on disk is that size too. The
+finish line's lobby asks a person for a map and for opponents, and no
+game here has been played on a larger one or against three. So the
+sixteenth is booked on the Standard map with four seats, on the seat the
+drain left empty, and told to stop and say so if a start parts on state
+zero, which would be the finding.
+
+Nineteen rules landed in the tranche and five were one kind again: an
+object that is dead, or made again under its old number, asked for by
+its slot where the original asks by its number or does not ask whether
+it lives. The pass before had booked a lister for exactly that kind and
+it never ran; it was seated at the tranche's last booking. It takes the
+five and their parked siblings now.
+
+The pass took row 97 from four states before its word. One building
+aims at one of two like units a hundred and seven apart, and ours takes
+the other; the solve had named the byte and could not say what it was.
+The drain's one unexplained move, row 81 jumping 6,598 states on the
+merged tree, has one landing between the lane's last update and its
+merge, by `git log`: a human builder's repair arm, and that battery's
+human builds every round.
+
+**DECISIONS 176.** `docs/audit/2026-12-06-fable-pass-fifteenth.md`.
