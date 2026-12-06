@@ -46171,8 +46171,8 @@ DECISIONS 176 §3. **What the disk could not answer**: no game on disk is larger
 the row was declared before any file (`06ee1e4a7`). The file: `~/ron-golden/recordings/item5080-row127-24000.rcx`,
 61,408 bytes, SHA-256 `0d143fc70488727758449b1028bb5ed3aa63470a2294fe807f5aa6e1829e34ba`: the client's idle draft (`client
 --record <draft> --headless --page-of gamelog-run643-eastindies-german-diff3-24k-trace.txt --set MAP_SIZE=3 --seat 20 --seat 21
---team 0=0 --team 1=1 --team 2=0 --team 3=1 --frame 1`) re-minted by `the_sixteenth_s_file_is_minted` with the row's orders
-(`SIXTEENTH_HUMAN`, `building_orders` to 23,400), closing on 24,000.
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --frame 1`) re-minted by `the_sixteenth_s_file_is_minted` (since item 5083,
+`the_sixteenth_s_files_are_minted`) with the row's orders (`SIXTEENTH_HUMAN`, since 5083 `SIXTEENTH_HUMANS[4]`, `building_orders` to 23,400), closing on 24,000.
 
 The take: the fifteenth's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window 0 31
 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
@@ -46184,7 +46184,8 @@ The take: the fifteenth's line (`--recording <file> --end-frame 24000 --allow-ea
   `gamelog_p.txt`, 3,300 bytes, SHA-256 `67fb9aa2f452ad20623c0c37adc13846f6d98ed47e46569c423ccf647768d55d`; `rontrace.log`,
   171,904,864 bytes, SHA-256 `60183b7816feeedf1205b3ee963a6b1b7a07a103340e04a978ef5d0cbb11e233`.
 
-**What it holds**: `diff::held_sixteenth::tests::the_sixteenth_held_out_game_scores_as_pinned`, `SIXTEENTH_SCORE`: ten
+**What it holds**: `diff::held_sixteenth::tests::the_sixteenth_held_out_game_scores_as_pinned`, `SIXTEENTH_SCORE` (since item 5083,
+`the_sixteenth_held_out_games_score_as_pinned`, `SIXTEENTH_SCORES[4]`): ten
 lines whole on 14,886 states, leaders and world first parting on 384.
 
 **Reserved and not taken, never reused**: runs 2046 to 2049, 2051, 2054, 2057, 2060, 2063, 2065, 2077 (item 5078) and 2080 (item 5080), numbers the
