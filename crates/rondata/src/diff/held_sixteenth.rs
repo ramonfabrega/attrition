@@ -1374,7 +1374,8 @@ pub(crate) const SIXTEENTH_HUMANS: [Builds; 8] = [
 /// 14,880, each first parting on state 384. Row 27 (run2082) moved whole
 /// with item 5089: leaders 4,099 -> 4,292 of 4,292. Rows 127 and 147 moved
 /// whole with item 5090, and row 67's leaders and world 411 -> 5080 and
-/// 5021.
+/// 5021. Row 107 moved with item 5091: eleven lines whole, its first
+/// parting 3532 (units) -> 4414 (leaders).
 pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     Some(super::held_out::FirstScore {
         last: Some(6376),
@@ -1502,7 +1503,18 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: Some(6249),
         },
-        moved: None,
+        // Moved by item 5091 (a re-homing plane passes over an unfinished
+        // base): eleven lines whole on 7,161 states, units 3,532 -> 7,161;
+        // leaders 3,723 -> 4,414, first parting 3532 -> 4414 (leaders);
+        // ours' end 6249 -> none.
+        moved: Some(super::held_out::Score {
+            states: 7161,
+            agreed: [
+                7161, 7161, 7161, 7161, 7161, 7161, 7161, 4414, 7161, 7161, 7161, 7161,
+            ],
+            first: &[("leaders", (4414, Some(1073538001), 3908363221))],
+            over: None,
+        }),
     }),
     Some(super::held_out::FirstScore {
         last: Some(14885),
