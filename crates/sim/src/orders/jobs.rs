@@ -2153,15 +2153,6 @@ pub fn do_repair_steps<V: DoRepairView>(v: &mut V) {
             return;
         }
     }
-    if std::env::var_os("RON_PROBE_PAY").is_some() && (4300..=4415).contains(&v.frame()) {
-        let prices: Vec<i32> = (0..6).map(|g| v.price(g)).collect();
-        eprintln!(
-            "PROBE repair f{} leader {} amount {amount} left {left} hits {} prices {prices:?} due {due:?}",
-            v.frame(),
-            v.leader_id(),
-            v.good_hits()
-        );
-    }
     for g in 0..6 {
         if v.good_avail(g) {
             v.charge(g, due[g]);
