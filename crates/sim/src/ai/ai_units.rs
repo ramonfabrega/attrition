@@ -1062,6 +1062,12 @@ impl Sim {
                     continue;
                 }
                 let mut out = offer_value(fac, want, val, divisor);
+                if std::env::var("RON_PROBE_5089").ok().and_then(|x| x.parse::<i64>().ok()) == Some(self.frame) {
+                    eprintln!(
+                        "P5089 offer who={who} c={c} t={t} cat={cat} v={v} val={val} cap={cap} remaining={remaining} fac={fac} want={want} queued={queued_now} units={units_now} out={out} num={num} city_num={city_num} pop={} wonder={}",
+                        self.ai.ai[w].census.pop, self.ai.ai[w].wonder_mod
+                    );
+                }
                 if self.ai.ai[w].wonder_mod != 0 {
                     out /= 2;
                 }
@@ -1810,6 +1816,16 @@ impl Sim {
             v /= 2;
         }
         let _ = t;
+        if std::env::var("RON_PROBE_5089").ok().and_then(|x| x.parse::<i64>().ok()) == Some(self.frame) {
+            let cn = &self.ai.ai[w].census;
+            eprintln!(
+                "P5089 cit who={who} c={c} t={t} base={base} b0={} infra={} r={r} slots={slots} free={free} busy={busy} gatherers={gatherers} q={q} gath={} gslots={} rpeas={} rfree={} rland={} rcities={} n={n} cap={} v={v} num={}",
+                base, self.ai.ai[w].infra_mod, gath, gslots,
+                Census::reg(&cn.reg_peasants, r), Census::reg(&cn.reg_free_peasants, r),
+                Census::reg(&cn.reg_land, r), Census::reg(&cn.reg_cities, r),
+                self.roster.muster[w].cap, *num
+            );
+        }
         Some((v, 5, want_civ))
     }
 
