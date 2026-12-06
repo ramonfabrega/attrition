@@ -1586,10 +1586,13 @@ impl Sim {
                     break;
                 }
                 next = self.units[m].o_down;
+                // `00672820:114`–`:124`: the action's own `(ox, whom)`,
+                // re-added when `ox` is non-negative, as `objects[whom][ox]`
+                // holds it (item 5084).
                 let keep = self
-                    .action_of(m)
-                    .filter(|&k| matches!(self.units[m].orders[k].body, Body::Attack(_)))
-                    .and_then(|_| self.units[m].combat.target);
+                    .action_attack_pair(m)
+                    .filter(|&(ox, _)| ox >= 0)
+                    .and_then(|(ox, whom)| self.object_holding(whom, ox));
                 self.clear_orders(m);
                 if let Some(t) = keep {
                     self.add_attack_order(m, t, QueuePos::New, false, false);

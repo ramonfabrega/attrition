@@ -700,12 +700,17 @@ impl AttackView for SimAttack<'_> {
         o.map_or(-1, |_| ORDER_ATTACK)
     }
     fn update_action_rec(&mut self, h: usize) -> (i32, i32, i32) {
-        match self.sim.units[h].combat.target {
-            Some(t) => {
+        // `00712490:381`–`:384`: vslot `+0x50`'s record on the action —
+        // its `(ox, whom)` as `objects[whom][ox]` holds it and its byte
+        // `+0x1c` — never the copy (item 5084). An action that is not an
+        // `ATTACK` answers no pair, so the block is skipped as theirs skips
+        // it on `+0x10 != 10` (`ord_type` answers `ATTACK` for any action).
+        match self.sim.action_attack_target(h) {
+            Some((Some(t), mandatory)) => {
                 let (w, ww) = obj_key(self.sim, t);
-                (w, ww, i32::from(self.sim.units[h].combat.mandatory))
+                (w, ww, i32::from(mandatory))
             }
-            None => (-2, -2, 0),
+            _ => (-2, -2, 0),
         }
     }
     fn u_d8(&mut self, h: usize) -> i32 {

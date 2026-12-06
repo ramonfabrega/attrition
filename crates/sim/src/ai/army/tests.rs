@@ -1008,8 +1008,13 @@ fn engagement_yields_nothing_when_the_last_qualifier_s_target_is_gone() {
     let wall = armed_wall(&mut sim, Pos::new(p.x + 0x100, p.y));
     sim.add_attack_order(a, Obj::Building(wall), QueuePos::New, true, true);
     // `b` qualifies — it carries an attack action — but its target
-    // order has gone negative, as an attack whose target died reads.
+    // order has gone negative, as an attack whose target died reads: the
+    // order's own pair is cleared (`Unit::work`'s uid arm), the copy with
+    // it — the seed reads the pair (item 5084).
     sim.add_attack_order(b, Obj::Building(wall), QueuePos::New, true, true);
+    if let crate::orders::Body::Attack(o) = &mut sim.units[b].orders[0].body {
+        o.target = None;
+    }
     sim.units[b].combat.target = None;
     sim.engagement(1, slot);
     assert_eq!(
@@ -2784,4 +2789,33 @@ fn a_marching_army_drops_a_friendly_target_off_the_map() {
         let kept = sim.ai.armies[1].list[slot].target == Some(Obj::Unit(held));
         assert_eq!(kept, closed, "closed {closed}: the target kept");
     }
+}
+
+/// **`Army::engagement@006f5160`'s seed reads the action's own pair**
+/// (`6f5333`–`6f5369`, vslot `+0x3c`'s `+8`/`+0xc`, item 5084): a
+/// fighter whose head attack is on one foe, with a mandatory attack on
+/// another queued behind it, seeds the army with the head's foe, not the
+/// copy's.
+#[test]
+fn the_engagement_seed_is_the_action_s_target_not_the_queued_one() {
+    let (mut sim, c) = sim_with_city();
+    let t = soldier_type(&mut sim);
+    let slot = sim.init_army(1, Some(c));
+    let p = Pos::new(0x5000, 0x5000);
+    sim.ai.armies[1].list[slot].pos = p;
+    let mine: Vec<usize> = (0..3)
+        .map(|k| put(&mut sim, 1, t, Pos::new(p.x + k * 0x40, p.y)))
+        .collect();
+    for &u in &mine {
+        sim.army_add_unit(1, slot, u);
+    }
+    let foe = put(&mut sim, 0, t, Pos::new(p.x + 0x100, p.y));
+    let queued = put(&mut sim, 0, t, Pos::new(p.x + 0x200, p.y));
+    sim.add_attack_order(mine[0], Obj::Unit(foe), QueuePos::New, false, true);
+    sim.add_attack_order(mine[0], Obj::Unit(queued), QueuePos::Last, true, false);
+    assert_eq!(sim.units[mine[0]].combat.target, Some(Obj::Unit(queued)));
+    assert_eq!(
+        sim.army_engagement_seed(1, slot),
+        Some((mine[0], Obj::Unit(foe)))
+    );
 }
