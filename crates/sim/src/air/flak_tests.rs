@@ -541,6 +541,24 @@ fn an_anti_air_round_draws_once_against_its_own_fly_figure() {
         s.air_round_misses(Obj::Building(radar), Obj::Building(t)),
         None
     );
+    // **Off the map, the plane still takes the arm** (item 5082):
+    // `Ammo::init@0067bbf0:179` asks the slot's `+8 & 1` alone, so a
+    // fixed-wing parked in an airbase draws as it would in the air.
+    s.units[b].on_map = false;
+    s.units[b].pos = Pos::new(21120, 16512);
+    let mut probe = s.rng;
+    let r = probe.roll() % 100;
+    assert_eq!(
+        s.air_round_misses(Obj::Building(radar), Obj::Unit(b)),
+        Some(r >= 75),
+        "off the map: the arm, roll {r}"
+    );
+    assert_eq!(s.rng.seed, probe.seed, "one draw off the map");
+    // A closed slot takes no arm and draws nothing.
+    s.units[b].health = 0;
+    let seed = s.rng.seed;
+    assert_eq!(s.air_round_misses(Obj::Building(radar), Obj::Unit(b)), None);
+    assert_eq!(s.rng.seed, seed, "no draw on a closed slot");
 }
 
 /// **An `ANTI_AIR` attacker spends the jam roll, and nothing else
@@ -1278,4 +1296,40 @@ fn a_building_s_arrow_into_the_ground_sticks_when_its_piece_punctures() {
     );
     let p = fired(true).expect("a puncturing piece: the spent arrow");
     assert!(p.spent && p.cur_time == 0, "flags 1, its clock reset");
+}
+
+/// **A plane that left the map still takes the swing's round** (item 5082):
+/// `Wall::inc_time@0063fb60:294` packs `attack_ox`/`whom` unread,
+/// `execute_game_events@008e48e0:53` refuses only a negative pair, and
+/// `Ammo::init@0067bbf0:179` asks the slot's `+8 & 1` alone. A held plane
+/// that landed between the building's search and its swing is still shot
+/// at; a closed slot is not.
+///
+/// Made to fail first: with `active` in the arm's filter, the off-map
+/// plane takes no round on frame 20.
+#[test]
+fn an_anti_air_building_s_swing_shoots_a_plane_off_the_map() {
+    for closed in [false, true] {
+        let mut s = sim();
+        let r = radar(&mut s, true);
+        let plane = unit(&mut s, 0, Pos::new(21600, 16400), bomber());
+        s.buildings[r].target = Some(Obj::Unit(plane));
+        s.buildings[r].near = Some(Obj::Unit(plane));
+        for f in 0..20 {
+            s.frame = f;
+            s.walls_inc_time(1);
+        }
+        assert!(s.combat.projectiles.is_empty(), "the fixture: no round yet");
+        s.units[plane].on_map = false;
+        if closed {
+            s.units[plane].health = 0;
+        }
+        s.frame = 20;
+        s.walls_inc_time(1);
+        assert_eq!(
+            s.combat.projectiles.len(),
+            usize::from(!closed),
+            "closed {closed}: the swing's round on frame 20"
+        );
+    }
 }

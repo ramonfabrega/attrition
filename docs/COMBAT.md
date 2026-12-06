@@ -13178,9 +13178,10 @@ to the idle. Both sides spend `1/24`'s `fight+0x9b0` first (roll 54128,
 - **A Slinger at a heading run17 never shows.** The bays are exact on
   twenty headings. The rotation is `get_position`'s, and it is read, not
   measured, between them.
-- **Vslot `+0xc` on a building** is taken as `Sim::active`. The folded
-  `SubObjectData::is_active` was not read for the flag it tests. A
-  building under construction is the case that could differ.
+- ~~**Vslot `+0xc` on a building** is taken as `Sim::active`.~~ Read
+  (item 5082): `SubObjectData::is_active@0046cda0` is `flags & 1`, and
+  `building_side` asks `Sim::slot_live`, so a city at its ceiling is
+  struck square too.
 - **The side arm's west, north and east answers** have no capture. Only
   the south face is struck on disk (§70.6).
 
@@ -14423,8 +14424,9 @@ run404's Battery spends it on 742, `Unit::fight+0x9b0`'s draw first.
 
 ### 81.2 The flak roll
 
-`Ammo::init@0067bbf0`'s air arm (`67bef8`..`67c16a`) runs for a live
-fixed-wing target (`+0x218` 2, not `unit_flags & 0x20`, not a missile),
+`Ammo::init@0067bbf0`'s air arm (`67bef8`..`67c16a`) runs for a
+fixed-wing target whose slot's `+8 & 1` is set (`:179`; on the map or not,
+item 5082) (`+0x218` 2, not `unit_flags & 0x20`, not a missile),
 entered from `67be7e` (a shooter whose vslot `0x18` answers 0, a
 building) and `67bec4` (a unit not on `0x17`/`0x18`), with `esi` 100
 from `67be77`. An `ANTI_AIR` shooter of the air domain takes no roll. Any
@@ -14607,7 +14609,10 @@ record on the next block with `cur_time 1`. The three that do not (817,
 - while the count is negative: a package with `cur_anim 0xc`, `cur_time
   = −recharging`, `last_time` one under it, `ox`/`whom` the target's, and
   `angle 0x20000000` (`64039d`), handed to `execute_game_events`
-  (`640414`) unless the jam bit is set (`640409`).
+  (`640414`) unless the jam bit is set (`640409`). The gate refuses only a
+  negative pair; `Ammo::init@0067bbf0:179` then asks the slot's `+8 & 1`
+  alone, so a plane that landed since the search still takes the round
+  (item 5082).
 
 **Its order** is `Objects::inc_time@0065db70`'s: per leader, each unit's
 `inc_time` and `execute_events`, then each building's `+0xa0`
@@ -14755,6 +14760,9 @@ and `cargo test --release -p rondata chapter_thirty_eight`:
   a round by `(who, o, slot)` only), so the sign rests on one printed
   round and the loader's test; and past 779 the stream has parted, so
   the Radar's landings cannot be value-compared on run404.
+- A swing at a closed slot: theirs' `Objects::add_ammo` bumps the ammo
+  serial (`objects +0x1f8`) before `Ammo::init` refuses; ours makes no call
+  (parked 5082a).
 
 ### 84.8 Coverage
 
