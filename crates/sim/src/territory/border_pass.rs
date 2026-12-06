@@ -73,9 +73,9 @@ impl Sim {
         if std::env::var_os("RON_PROBE_5090").is_some() && (300..=400).contains(&self.frame) {
             let changed = target.iter().zip(&before).filter(|(a, b)| a != b).count();
             eprintln!("P5090 fix frame {} changed {} pass_open {}", self.frame, changed, self.territory.border_pass.is_some());
-            for (r, t) in self.world.regions() {
-                eprintln!("P5090 region {} {:?} size {}", r, t, self.world.region_size(r));
-            }
+            let bt = std::backtrace::Backtrace::force_capture().to_string();
+            let frames: Vec<&str> = bt.lines().filter(|l| l.contains("sim::") && !l.contains("border_pass")).take(6).collect();
+            eprintln!("P5090 stack {}", frames.join(" | "));
         }
         self.world.set_owners(&before);
         let index = vec![0; self.world.region_count()];
