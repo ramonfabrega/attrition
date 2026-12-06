@@ -39,6 +39,50 @@ pub(crate) const BY_SIZE_LOBBIES: usize = 90;
 /// 90 at its first act, every `from_lobby` step carried on each).
 pub(crate) const BY_SIZE_BUILT: usize = 90;
 
+/// **The Standard size's takes** (item 5095), row for row with
+/// [`crate::lobby::WHOLE_GAME_STYLES`]: the run the original plays each
+/// map's file as, `run2098` to `run2112`. The file is the client's idle
+/// draft of [`sized`]'s lobby at size 3, closing on [`TAKE_FRAMES`]
+/// ([`file_name`]).
+pub(crate) const STANDARD_RUNS: [usize; 15] = [
+    2098, 2099, 2100, 2101, 2102, 2103, 2104, 2105, 2106, 2107, 2108, 2109, 2110, 2111, 2112,
+];
+
+/// The frame each take's file closes on: past `unattended_capture.py`'s
+/// least end frame (36); only state 0 is scored.
+pub(crate) const TAKE_FRAMES: i32 = 100;
+
+/// **Each Standard take's state 0**, row for row with [`STANDARD_RUNS`]:
+/// how many of the twelve lines agree, `None` while untaken.
+pub(crate) const STANDARD_STATE0: [Option<usize>; 15] = [None; 15];
+
+/// The Standard takes whose state 0 agrees on all twelve lines, and the
+/// takes: the count's two sides, from the pins alone.
+pub(crate) fn standard_line() -> (usize, usize) {
+    let taken = STANDARD_STATE0.iter().flatten().count();
+    let whole = STANDARD_STATE0
+        .iter()
+        .flatten()
+        .filter(|&&n| n == 12)
+        .count();
+    (whole, taken)
+}
+
+/// Map `style`'s Standard file's name under `~/ron-golden/recordings`.
+pub(crate) fn file_name(style: i32) -> String {
+    format!("item5095-style{style:02}-standard-{TAKE_FRAMES}.rcx")
+}
+
+/// Row `k`'s file and its run's trace, each when on disk.
+fn paths(k: usize) -> (Option<std::path::PathBuf>, Option<std::path::PathBuf>) {
+    let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+    let style = crate::lobby::WHOLE_GAME_STYLES[k];
+    let rcx = crate::testenv::experiment(&home.join("ron-golden/recordings"), &file_name(style));
+    let run = home.join(format!("ron-golden/run{}", STANDARD_RUNS[k]));
+    let take = crate::testenv::experiment(&run.join(format!("map-{style}")), "rontrace.log");
+    (rcx, take)
+}
+
 /// The lobby of map `style` at size `size`: the harness's choices, the
 /// size and the map set, then the seats added.
 pub(crate) fn sized(roster: &Roster, style: i32, size: u8) -> Result<Choices, String> {
@@ -192,5 +236,112 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// **Each Standard file is the census's lobby** (item 5095): the start
+    /// [`recording_start`](crate::checksum::playback::recording_start)
+    /// builds from a drafted file's header is the start [`census`] built
+    /// from [`sized`]'s choices, field for field.
+    #[test]
+    fn each_standard_file_is_the_census_s_lobby() {
+        let Some(inst) = crate::testenv::install() else {
+            eprintln!("skipping: no install (set RON_INSTALL)");
+            return;
+        };
+        let roster = Roster::read(inst.root()).expect("the roster");
+        let loaded = crate::load::load(&inst).unwrap();
+        for (k, &style) in crate::lobby::WHOLE_GAME_STYLES.iter().enumerate() {
+            let (Some(rcx), _) = paths(k) else {
+                eprintln!("skipping: no {}", file_name(style));
+                continue;
+            };
+            let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
+            let theirs = crate::checksum::playback::recording_start(&loaded, &rec);
+            let c = sized(&roster, style, 3).unwrap();
+            let page = c.lobby();
+            let (info, players) = page.borrowed();
+            let start = crate::diff::from_lobby(&loaded, &info, &players, sim::Tuning::RON);
+            let ours = crate::diff::built_from_lobby(&loaded, start).0;
+            let seats = c.seats.len();
+            let parted = crate::diff::compare_start(
+                &crate::diff::start_block(&ours.sim, seats),
+                &crate::diff::start_block(&theirs.sim, seats),
+            );
+            assert!(
+                parted.is_empty(),
+                "style {style}: the file's start parts from the census's: {:?}",
+                &parted[..parted.len().min(5)]
+            );
+        }
+    }
+
+    /// **The Standard size's takes score as pinned** (item 5095): each
+    /// map's file against its run's take, state 0 alone, the lines that
+    /// agree held to [`STANDARD_STATE0`]. A take with no pin is red,
+    /// unless it is in flight or another tree's.
+    #[test]
+    fn the_standard_size_s_takes_score_as_pinned() {
+        use crate::diff::held_out::tests::{in_flight, unfiled_here};
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let mut wrong: Vec<String> = Vec::new();
+        for (k, &style) in crate::lobby::WHOLE_GAME_STYLES.iter().enumerate() {
+            let run = STANDARD_RUNS[k];
+            let (Some(rcx), Some(take)) = paths(k) else {
+                eprintln!("skipping: style {style} has no file or no run{run} take");
+                continue;
+            };
+            let pin = STANDARD_STATE0[k];
+            if pin.is_none() && in_flight(&take) {
+                eprintln!("skipping: style {style} run{run} has no receipt, in flight");
+                continue;
+            }
+            if pin.is_none() && unfiled_here(crate::corpus::Ledger::of_tree(), run) {
+                eprintln!("skipping: style {style} run{run} is another tree's take");
+                continue;
+            }
+            let score =
+                match crate::checksum::playback::compare_until(inst.root(), &rcx, &take, Some(0)) {
+                    Ok(s) => s,
+                    Err(e) => {
+                        wrong.push(format!("style {style} run{run}: not scored: {e}"));
+                        continue;
+                    }
+                };
+            let whole = score.agreed.iter().filter(|&&a| a == score.states).count();
+            eprintln!(
+                "BY SIZE style {style} run{run}: states {} whole {whole} agreed {:?}",
+                score.states, score.agreed
+            );
+            for ((line, f), d) in crate::checksum::CHECKSUM_LINES
+                .iter()
+                .zip(&score.first)
+                .zip(&score.details)
+            {
+                if let Some((state, ours, theirs)) = f {
+                    eprintln!("  {}: state {state} ours {ours:?} theirs {theirs}", line.0);
+                }
+                if let Some(d) = d {
+                    eprintln!("    {d}");
+                }
+            }
+            if score.states != 1 {
+                wrong.push(format!(
+                    "style {style} run{run}: {} states scored, not 1",
+                    score.states
+                ));
+            }
+            match pin {
+                None => wrong.push(format!(
+                    "style {style}: run{run} is taken and STANDARD_STATE0[{k}] is unpinned ({whole})"
+                )),
+                Some(p) if p != whole => wrong.push(format!(
+                    "style {style} run{run}: {whole} lines whole, pinned {p}"
+                )),
+                Some(_) => {}
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
     }
 }
