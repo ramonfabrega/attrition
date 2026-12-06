@@ -28761,23 +28761,15 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // 22938; units 22,938 -> 23,014, builds 22,938 -> 23,029, cities
         // 22,951 -> 23,151, every line but groups and leaders moves; the
         // row's first parting ammo, guys, units and world 23014.
+        // Item 5075: who 1's army 2 guards the Cannon `1/18` (uid 721), gone
+        // on 22976, and a new Cannon takes `o` 18 on 23013; `Unit::work`'s
+        // uid test drops `[ATTACK_TO, GUARD]` by its guard arm (run2059):
+        // units record 78 (Musketeers) `orders.count` 2 -> 0 on 23014;
+        // every line 23,014..23,828 -> 24,001; the row whole.
         moved: Some(Score {
             states: 24001,
-            agreed: [
-                23014, 23029, 24001, 23126, 23062, 23033, 23014, 23033, 23151, 24001, 23828, 23014,
-            ],
-            first: &[
-                ("units", (23014, Some(2205403477), 32178996)),
-                ("builds", (23015, Some(2514024650), 2586900683)),
-                ("ammo", (23014, Some(1452353267), 1546790591)),
-                ("deaths", (23062, Some(1145497973), 1986321617)),
-                ("groups", (23033, Some(3411708446), 3629140768)),
-                ("guys", (23014, Some(775513209), 1896374588)),
-                ("leaders", (23029, Some(2246636435), 3366515605)),
-                ("cities", (23151, Some(3861948800), 3883379073)),
-                ("goods", (23828, Some(3058341217), 3029505375)),
-                ("world", (23014, Some(2999150254), 3598541546)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
