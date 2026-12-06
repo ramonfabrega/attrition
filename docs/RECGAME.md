@@ -5934,7 +5934,7 @@ leaders, cities and world are whole. The other seven rows score as pinned. The t
 garrisoned in a building, retargeted to the building). That half is built from the reading, and only the sim test
 reaches it. The climb through a building with a unit inside it, and a boat inside a building, are read and not run.
 
-### 25.8 Row 97 from 16552: a unit healed past its hits weighs its hits (item 5078)
+## 25.8 Row 97 from 16552: a unit healed past its hits weighs its hits (item 5078)
 
 **The booking**: run2076's ranges (the pass's take, 16548 to 16802) agree on 16549 to 16551; on 16552 the building
 `0/2011` holds `attack_ox` 225 in ours and 223 in theirs, its round (ammo record 3) flies at the same, and `1/225`
