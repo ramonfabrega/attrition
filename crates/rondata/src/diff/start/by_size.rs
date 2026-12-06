@@ -148,7 +148,7 @@ mod tests {
 
     /// **A built lobby is the size's, seated** (item 5095): the start
     /// [`census`] calls built for each of the fifteen maps at each size is
-    /// the `mapsizes` row's extent a side (Old World, style 16, a tenth
+    /// the `mapsizes` row's extent a side (New World, style 16, a tenth
     /// more, even, and capped at 100), carries [`SIZE_SEATS`] nations, and its map chain
     /// laid the start cells of every one.
     #[test]
@@ -165,7 +165,7 @@ mod tests {
                 let page = c.lobby();
                 let (info, players) = page.borrowed();
                 let b = crate::diff::from_lobby(&loaded, &info, &players, sim::Tuning::RON);
-                // `rules.xml`'s `mapsizes` sides, and Old World's
+                // `rules.xml`'s `mapsizes` sides, and New World's
                 // `× 11 / 10`, even, at most 100, written out: not
                 // `world_extent` again, which the walk itself calls.
                 let n = if style == 16 {
