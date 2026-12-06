@@ -1293,6 +1293,12 @@ pub fn goods_picture(leader: &mut Leader, ledger: &mut Ledger, s: &GoodsSetup) {
             for g in 0..RESOURCES {
                 let bucket = ledger.bucket[g];
                 if m < bucket {
+                    if std::env::var_os("RON_PROBE_PAY").is_some() && ledger.escrow[g] != 0 {
+                        eprintln!(
+                            "PROBE clamp g {g} m {m} bucket {:?} escrow {:?} diff {}",
+                            ledger.bucket, ledger.escrow, s.difficulty
+                        );
+                    }
                     ledger.escrow[g] = ledger.escrow[g] * m / bucket;
                     ledger.bucket[g] = m;
                 }
