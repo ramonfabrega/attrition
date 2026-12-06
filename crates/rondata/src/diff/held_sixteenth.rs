@@ -367,44 +367,6 @@ mod tests {
     fn the_sixteenth_row_is_the_rule_s_on_the_standard_map_with_four_seats() {
         let Some(d) = desk() else { return };
         let print = std::env::var("RON_HELD_OUT_PRINT").is_ok_and(|v| v == "16");
-        if print {
-            for row in [27usize, 47, 67, 87, 107, 127, 147] {
-                let c = match seated_page(&d.roster, &d.lobbies, row, &SIXTEENTH_FOURS) {
-                    Ok(c) => c,
-                    Err(why) => {
-                        println!("// row {row}: refused on the page: {why}");
-                        continue;
-                    }
-                };
-                let (info, players, digest) = super::super::held_out::columns(&c.lines());
-                let (b, notes) = built(&d, &c);
-                println!(
-                    "// row {row}: seats {} extent {:?} notes {}",
-                    c.seats.len(),
-                    (b.sim.world.width(), b.sim.world.height()),
-                    notes.len()
-                );
-                println!("    HeldOut {{");
-                println!("        row: {row},");
-                println!("        capture: {:?},", d.lobbies[row].captures[0]);
-                println!("        info: {info:?},");
-                println!("        players: &[");
-                for p in &players {
-                    println!("            {p:?},");
-                }
-                println!("        ],");
-                println!("        digest: {digest:#018x},");
-                println!("    }},");
-                match super::super::held_out::building_rule(&b, SIXTEENTH_ROUND_LAST) {
-                    Ok(h) => println!(
-                        "HUMAN {row} {}",
-                        super::super::held_out::as_rust(&format!("{h:?}"))
-                    ),
-                    Err(why) => println!("// row {row}: the rule refused: {why}; notes {notes:?}"),
-                }
-            }
-            return;
-        }
         let row = SIXTEENTH_ROW;
         let c = seated_page(&d.roster, &d.lobbies, row, &SIXTEENTH_FOURS).expect("the page");
         assert_eq!(c.seats.len(), 4, "four seats");
