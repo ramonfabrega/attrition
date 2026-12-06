@@ -262,14 +262,6 @@ pub(crate) const SITES: &[Site] = &[
     ),
     site(
         Struck,
-        "combat/fight/delivery.rs",
-        "do_damage_round",
-        1,
-        "Object::do_damage@0064a480:133",
-        Differs("A-live#A19"),
-    ),
-    site(
-        Struck,
         "combat/fight/projectiles.rs",
         "building_under",
         1,
@@ -330,7 +322,7 @@ pub(crate) const SITES: &[Site] = &[
         "group_action_attack",
         1,
         "Group::action_attack@00712490:67",
-        Differs("A-live#A18"),
+        Differs("A-live#A18; built by item 5087, it parted run1994 and run1954 at 13203"),
     ),
     site(
         Struck,
@@ -421,6 +413,16 @@ pub(crate) const SITES: &[Site] = &[
         "Guy::execute_events@005d99c0:184; Guy::execute_events@005d99c0:193",
         Agrees,
     ),
+    // SlotLive, built by item 5087: `do_damage`'s head asked `struck` where
+    // the original asks nothing, and `take_damage`'s own `& 1` answers.
+    site(
+        SlotLive,
+        "combat/fight/delivery.rs",
+        "take_damage_typed",
+        1,
+        "Object::take_damage@00652020:56; Object::do_damage@0064a480:133",
+        Built("5087 A-live#A19"),
+    ),
     // SlotLive, built by item 5082: the six `Sim::active` callers where the
     // original asks the slot's `+8 & 1` alone.
     site(
@@ -476,9 +478,9 @@ pub(crate) const SITES: &[Site] = &[
         ColliderOf,
         "movement/collide.rs",
         "enemy_ladder_arm_c",
-        2,
+        1,
         "Unit::resolve_unit_collision@005f9d30:194; Unit::resolve_unit_collision@005f9d30:242",
-        Differs("A-live#A34"),
+        Built("5087 A-live#A34"),
     ),
     site(
         ColliderOf,
@@ -1205,8 +1207,9 @@ const READ_AT_ADDRESS: (usize, usize) = (128, 133);
 /// 83 at item 5062's first act; 89 with the six `slot_live` swaps; 101
 /// with the attack copy's twelve read off the action order (item 5084);
 /// 111 with `Unit::work`'s uid test for `FOLLOW` and `CAST` and the eight
-/// building walks by `o` and by chain (item 5088).
-const AGREE: (usize, usize) = (111, 133);
+/// building walks by `o` and by chain (item 5088); 113 with item 5087's
+/// two (A34, A19; A18's build parted two whole games).
+const AGREE: (usize, usize) = (113, 133);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.
@@ -1313,10 +1316,8 @@ fn every_site_of_a_listed_family_is_a_row() {
     }
     let sources: std::collections::BTreeMap<String, String> =
         source_files().into_iter().map(|(f, _, t)| (f, t)).collect();
-    for s in SITES
-        .iter()
-        .filter(|s| matches!(s.family, ObjectNumber | ActionOrder))
-    {
+    // Every row held by its needle: `ObjectNumber` and `ActionOrder`.
+    for s in SITES.iter().filter(|s| !s.needle.is_empty()) {
         let held = sources.get(s.file).is_some_and(|t| {
             production_lines(t)
                 .iter()

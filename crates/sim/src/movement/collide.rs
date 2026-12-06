@@ -3283,9 +3283,9 @@ impl Sim {
         let Ok(them) = u8::try_from(self.units[u].collide_who) else {
             return false;
         };
-        // Run1844, 14549: the horse archer's step hits animal 8/8.
-        // The collision uses the same gaia owner test as the wait arm.
-        let animal = self.collider_of(u).is_some_and(|c| self.units[c].is_gaia());
+        // `is_enemy(collide_who)` (`:194`, COLLISION §14.1) reads the number:
+        // gaia's 8 is an enemy, open or closed (items 4711, 5087 A34).
+        let animal = them >= crate::world::PLAYER_SLOTS;
         if !animal && !self.is_enemy(who, them) {
             return false;
         }
