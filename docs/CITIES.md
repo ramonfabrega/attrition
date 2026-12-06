@@ -2443,6 +2443,11 @@ heal, ejection), then the sites' `construct_hits` refresh.
 
 ## 12. What is not established
 
+- **The building lookups' predicates, beside their walk order** (item 5088, parked 5088a, 5088b): the
+  walks now take the original's order (`Sim::buildings_on_chain`, `buildings_round_tile`,
+  `buildings_by_number`), but `find_building_placed_at@00658c80` asks no `!started`, admits any owner on
+  `who < 0` and excludes by `(o, who)`, where ours asks `!started` and `who` exactly; and both tile lookups
+  open on the tile's mask (`& 3 == 3 || & 0x80`), which ours does not read. No capture on disk parts on either.
 - **`Build::activate`'s Chinese arm's `Wall::mask_me(1, REGEN_NONE)`** (item 5000, parked 5000a): the
   conversion to the Town re-types the building and ours' `SimHead::mask_me` re-masks nothing;
   `City::check_upgrade`'s same call is built (`docs/RECGAME.md` §19.6). No diff reaches the Chinese arm yet.

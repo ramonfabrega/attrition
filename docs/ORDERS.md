@@ -6351,7 +6351,19 @@ spends a draw in the capture.
   neither `GuardOrder` nor `TargetOrder` overrides `is_attack` in the PDB,
   and row 81's army 2 on run2059 drops `[ATTACK_TO, GUARD 1/18]` on 23014 as
   theirs does. The arm is not gated on the current order, unlike the attack's.
-  `FOLLOW`, `REPAIR`, `GARRISON` and `CAST` are not read, and they are not built.
+  ~~`FOLLOW`, `REPAIR`, `GARRISON` and `CAST` are not read, and they are not built.~~
+  **`FOLLOW` and `CAST` take it** (item 5088, killer
+  `reused_target_tests::a_follow_or_a_cast_on_a_reused_number_drops_its_attack_to_and_itself`),
+  read off the PE: the constructors install `UnitOrder` vtables `0xb49a40`
+  (`FollowOrder@00486cb0`, `486d4d`) and `0xb4976c` (`CastOrder@00486390`,
+  `48642d`), whose `+0x20` is the folded `return 1` (`0x41e0e0`, through
+  thunks `486c2e` and `47ef96`), `+0x18` is `xor eax, eax` (`0x41bff0`),
+  `+0x10` answers 0xb and 0xe, and `+0x3c` is
+  `TargetOrder::get_target_order@0047ff40`. A ground cast (`ox` −1) fails
+  `:301`'s `-1 < ox` and is not tested. `REPAIR` and `GARRISON` reach the
+  same label through this crate's head-of-`work` reuse test (5062's B 3.2,
+  3.3 read them agreeing). *One reading* (the PE's bytes): no capture on
+  file parts on a follow's or a cast's reused number.
 
 ## 23. A human's fishing boat deploys itself, above `ai off` (item 543, 2026-09-22)
 
