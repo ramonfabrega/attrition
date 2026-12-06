@@ -73,6 +73,15 @@ impl Sim {
         if std::env::var_os("RON_PROBE_5090").is_some() && (300..=400).contains(&self.frame) {
             let changed = target.iter().zip(&before).filter(|(a, b)| a != b).count();
             eprintln!("P5090 fix frame {} changed {} pass_open {}", self.frame, changed, self.territory.border_pass.is_some());
+            if self.frame == 382 {
+                for k in [595i32, 642, 665, 712, 735, 783, 853, 924, 995, 996, 1011] {
+                    let w = self.world.width();
+                    let c = crate::world::Cell::new(k % w, k / w);
+                    let r = self.world.region_of(c);
+                    let pos = r.map(|r| (0..self.world.region_size(r)).position(|i| self.world.region_coord(r, i) == Some(c)));
+                    eprintln!("P5090 cell {} ({},{}) region {:?} at {:?} before {:?} target {:?}", k, c.x, c.y, r, pos, before[k as usize], target[k as usize]);
+                }
+            }
             let bt = std::backtrace::Backtrace::force_capture().to_string();
             let frames: Vec<&str> = bt.lines().filter(|l| l.contains("sim::") && !l.contains("border_pass")).take(6).collect();
             eprintln!("P5090 stack {}", frames.join(" | "));
