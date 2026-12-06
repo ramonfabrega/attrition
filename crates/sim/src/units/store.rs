@@ -355,6 +355,24 @@ impl Sim {
             .map(crate::combat::Obj::Building)
     }
 
+    /// `units.list[collide_who][collide_o]`: the unit the original's table
+    /// holds at a unit's collider's number, **alive or not**, where
+    /// `Sim::collider_of` asks `alive()`. `resolve_unit_collision@005f9d30`
+    /// copies the two fields at entry (`:75`–`:78`) and its pause guard
+    /// dereferences the slot with no liveness test (`:494`; item 5076,
+    /// `docs/COLLISION.md` §6): row 97's Flamethrower `1/109` rolls off
+    /// the dead Tank `2/62`, whose slot still names it back (run2066).
+    pub(crate) fn collide_slot(&self, u: usize) -> Option<usize> {
+        let (o, who) = (self.units[u].collide_o, self.units[u].collide_who);
+        if o < 0 || who < 0 {
+            return None;
+        }
+        match self.object_holding(who as Player, o) {
+            Some(crate::combat::Obj::Unit(c)) => Some(c),
+            _ => None,
+        }
+    }
+
     /// The object's `uid` (`Object +0x30`).
     pub(crate) fn object_uid(&self, t: crate::combat::Obj) -> u16 {
         match t {

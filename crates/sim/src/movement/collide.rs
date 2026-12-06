@@ -3356,13 +3356,7 @@ impl Sim {
 
         let who = self.units[u].owner;
         let other = self.collider_of(u);
-        // The pause roll's guard reads `units.list[collide_who][collide_o]`
-        // as the table holds it, alive or not: `005f9d30:75`–`:78` copy the
-        // two fields at entry and `:494` dereferences the slot with no
-        // liveness test (item 5076, `docs/COLLISION.md` §6). Row 97's 11595
-        // (run2066): who=1's Flamethrower `1/109` names who=2's Tank `2/62`,
-        // dead, whose slot still names `1/109` back, and theirs rolls.
-        let slot = self.collide_slot(u);
+        let slot = self.collide_slot(u); // the pause guard's, alive or not (§6)
         // Step 1: **a self-destructing unit rams what it ran into**
         // (item 4667, `docs/COLLISION.md` §6; `005f9d30:79`–`:94`). A type
         // whose `unit_flags` (`UnitType +0x2b4`) carries `n` (`0x2000`, the
@@ -3578,21 +3572,6 @@ impl Sim {
             return None;
         }
         self.unit_by_o(self.units[u].collide_who as Player, self.units[u].collide_o)
-    }
-
-    /// `units.list[collide_who][collide_o]`: the unit the original's table
-    /// holds at the collider's number, **alive or not** — where
-    /// [`Self::collider_of`] asks `alive()`. `resolve_unit_collision`'s
-    /// pause guard reads it so (`005f9d30:494`, item 5076).
-    pub(crate) fn collide_slot(&self, u: usize) -> Option<usize> {
-        let (o, who) = (self.units[u].collide_o, self.units[u].collide_who);
-        if o < 0 || who < 0 {
-            return None;
-        }
-        match self.object_holding(who as Player, o) {
-            Some(Obj::Unit(c)) => Some(c),
-            _ => None,
-        }
     }
 
     /// The current order's `MoveOrder`, copied.
