@@ -22,7 +22,8 @@
 /// **The game's end, compared** (item 5035): the closed rows our walk is
 /// over on the state the original's last tick makes and on none before, of
 /// the rows the original closes (`FirstScore::last`, every battery).
-pub const GAME_END: (usize, usize) = (51, 51);
+#[cfg(test)]
+pub(crate) const GAME_END: (usize, usize) = (51, 51);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
