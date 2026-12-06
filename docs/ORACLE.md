@@ -2972,8 +2972,20 @@ with unsupportable size`; the pass of 2026-11-21, second, DECISIONS 149
 two billion bytes is kept in gigabyte pieces, which compress
 (`tools/trace/split.py`; `docs/CHECKSUM.md` §25.2): `filerun.py` splits a
 take's record when it files it, and a pass runs `python3
-tools/trace/split.py --archive` ahead of the line above. Three text dumps
-over the limit stay raw; no reader of a dump takes pieces.
+tools/trace/split.py --archive --dumps` ahead of the line above
+(`tools/archive_compress.py`, act 1). ~~Three text dumps over the limit
+stay raw; no reader of a dump takes pieces.~~ **A text dump past two
+billion bytes is kept the same way** (item 5034): `gamelog-….txt`,
+`.txt.1`, …, the first piece under the dump's own name, so the walkers
+that list `gamelog-*.txt` and `mapgen`'s readers of the head before the
+first `BEGIN FRAME` read it unchanged; `rondata::capture`'s source and
+`tools/rubric_states.py` read the pieces as the dump, and a dump's second
+name (a take's `map-<N>/gamelog.txt`) is linked to the same pieces. On
+clones of the two that stood raw, run178's 4.00 GiB read 0.10 in five
+pieces and run1018's 3.07 read 0.06 in four, and every reader of them read
+the pieces as it read the whole file (`docs/journal/2026-12-06-item-5034.md`).
+A tool that takes a dump by path and is not named here reads the first
+piece only: `split.py --join` it first.
 
 ## The archive's census (2026-10-19)
 
