@@ -70,6 +70,10 @@ impl Sim {
             return;
         }
         let target = self.world.owners();
+        if std::env::var_os("RON_PROBE_5090").is_some() && (300..=400).contains(&self.frame) {
+            let changed = target.iter().zip(&before).filter(|(a, b)| a != b).count();
+            eprintln!("P5090 fix frame {} changed {} pass_open {}", self.frame, changed, self.territory.border_pass.is_some());
+        }
         self.world.set_owners(&before);
         let index = vec![0; self.world.region_count()];
         let won = self.territory.territory_won.clone();
@@ -309,6 +313,9 @@ impl Sim {
                     *at += 1;
                     budget += 1;
                 }
+            }
+            if std::env::var_os("RON_PROBE_5090").is_some() && (300..=400).contains(&self.frame) {
+                eprintln!("P5090 pass frame {} region {} at {} size {} budget {}", self.frame, r, *at, size, budget);
             }
             if *at >= size {
                 // `compute_reg_territory`'s tail: `leader_flags |= 0x2000000`
