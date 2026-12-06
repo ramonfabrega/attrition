@@ -35014,12 +35014,38 @@ pub(crate) const HELD_OUT_FIFTEENTH_HUMANS: [Builds; 8] = [
 /// [`HELD_OUT_FIFTEENTH`], each pinned once from its take; none taken at
 /// the declaration.
 #[cfg(test)]
-pub(crate) const SCORES_FIFTEENTH: [Option<FirstScore>; 8] =
-    [None, None, None, None, None, None, None, None];
+pub(crate) const SCORES_FIFTEENTH: [Option<FirstScore>; 8] = [
+    // run2068
+    // row 4, as found 2026-12-05: twelve lines whole, 24,001 of 24,001 states
+    Some(FirstScore {
+        last: None,
+        found: Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2069
+    None,
+    // run2070
+    None,
+    // run2071
+    None,
+    // run2072
+    None,
+    // run2073
+    None,
+    // run2074
+    None,
+    // run2075
+    None,
+];
 
 /// The fifteenth battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_FIFTEENTH_LINE: (usize, usize) = (0, 0);
+pub(crate) const HELD_OUT_FIFTEENTH_LINE: (usize, usize) = (1, 1);
 
 /// The fifteenth battery (item 5061): the fourteenth's seats, team, length
 /// and building human on rows 4, 24, …, 144.
