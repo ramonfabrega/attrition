@@ -11433,7 +11433,10 @@ fn a_gather_s_unplaced_citizen_walks_near_the_building_with_tolerance_0xc0() {
         .find(|n| n.flags & crate::orders::path_flag::FINAL != 0)
         .copied()
         .expect("a goal near the building");
-    assert_eq!(goal.tolerance, 0xc0, "action_gather's tolerance on the goal");
+    assert_eq!(
+        goal.tolerance, 0xc0,
+        "action_gather's tolerance on the goal"
+    );
 }
 
 /// **The alarm rings, then sounds the all-clear** (item 1167,

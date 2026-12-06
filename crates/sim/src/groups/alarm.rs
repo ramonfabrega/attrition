@@ -12,8 +12,8 @@
 
 use crate::Sim;
 use crate::groups::group::Group;
-use crate::orders::{QueuePos, index, spell};
 use crate::movement::Angle;
+use crate::orders::{QueuePos, index, spell};
 use crate::world::{Player, Pos};
 
 impl Sim {
