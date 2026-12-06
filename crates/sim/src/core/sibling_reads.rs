@@ -93,6 +93,9 @@ pub(crate) enum Verdict {
     Agrees,
     /// The original's read differs and this crate now reads it (the item
     /// that built it named).
+    // No row carries it at the first act: the build list's sites take it
+    // as they land (`docs/journal/2026-12-06-item-5062.md`).
+    #[allow(dead_code)]
     Built(&'static str),
     /// Read at its address: no original at this site (a view, a seam that
     /// answers in place of an arm this crate does not carry).
@@ -1338,10 +1341,10 @@ fn every_row_cites_its_function_by_the_export() {
     let mut funcs = std::collections::BTreeMap::new();
     for line in index.lines() {
         let mut it = line.split('\t');
-        if let (Some(a), Some(n)) = (it.next(), it.next()) {
-            if let Ok(a) = u32::from_str_radix(a, 16) {
-                funcs.insert(a, n.to_string());
-            }
+        if let (Some(a), Some(n)) = (it.next(), it.next())
+            && let Ok(a) = u32::from_str_radix(a, 16)
+        {
+            funcs.insert(a, n.to_string());
         }
     }
     let mut failures = Vec::new();
