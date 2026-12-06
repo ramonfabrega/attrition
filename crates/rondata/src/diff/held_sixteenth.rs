@@ -1371,7 +1371,8 @@ pub(crate) const SIXTEENTH_HUMANS: [Builds; 8] = [
 /// and 6,750 states, state 0 included. Row 127 (run2079, 2026-12-06): the
 /// original closed the game on 14885 (`ended_early`), so 14,886 states; the
 /// start holds on state 0 and ten lines are whole; leaders 14,837 and world
-/// 14,880, each first parting on state 384.
+/// 14,880, each first parting on state 384. Row 27 (run2082) moved whole
+/// with item 5089: leaders 4,099 -> 4,292 of 4,292.
 pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     Some(super::held_out::FirstScore {
         last: Some(6376),
@@ -1395,7 +1396,17 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             first: &[("leaders", (2759, Some(3065464404), 1905477334))],
             over: None,
         },
-        moved: None,
+        // Moved by item 5089 (run2091, state 2759, leaders range 311,
+        // record 2, who=2's `make_list[k]`, a Citizen offer at city 16:
+        // `val` ours 15105, theirs 5035; `create_units` reads
+        // `reg_gatherers[0]`, −1, as the `ushort` 65535): leaders 4,099 ->
+        // 4,292, whole; the game is whole.
+        moved: Some(super::held_out::Score {
+            states: 4292,
+            agreed: [4292; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     Some(super::held_out::FirstScore {
         last: Some(4631),
@@ -1504,7 +1515,8 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 
 /// **The sixteenth's line**: the games whole of those taken, and the games
 /// taken, from [`SIXTEENTH_SCORES`] alone.
-pub(crate) const SIXTEENTH_LINE: (usize, usize) = (3, 8);
+/// Item 5089: (3, 8) -> (4, 8), row 27 whole.
+pub(crate) const SIXTEENTH_LINE: (usize, usize) = (4, 8);
 
 /// Where row `k`'s file and take sit: `item<N>-row<RRR>-24000.rcx` under
 /// `~/ron-golden/recordings/`, and its run's `map-*/rontrace.log`, each
