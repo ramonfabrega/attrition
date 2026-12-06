@@ -1235,7 +1235,7 @@ fn scan() -> std::collections::BTreeMap<(Family, String, String), Vec<usize>> {
     ];
     let mut out = std::collections::BTreeMap::new();
     for (file, test, text) in source_files() {
-        if test || file == "sibling_reads.rs" {
+        if test || file == "core/sibling_reads.rs" {
             continue;
         }
         for (n, line, func) in production_lines(&text) {

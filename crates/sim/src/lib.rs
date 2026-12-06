@@ -454,10 +454,6 @@ mod docs_guard;
 mod memcap_guard;
 #[cfg(test)]
 mod no_float;
-// Item 5062's lister: the siblings of nine mended reads, each beside the
-// original's read at its address, held to the source.
-#[cfg(test)]
-mod sibling_reads;
 
 // Generated games, each played twice: determinism on paths no hand-written
 // scenario walks, and a panic hunt on the way.
