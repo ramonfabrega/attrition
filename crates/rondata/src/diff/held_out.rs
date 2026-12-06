@@ -4368,6 +4368,19 @@ pub(crate) mod tests {
             let at = built.sim.frame;
             stream.apply(at as i32, &mut built);
             built.sim.trace.trace_phases = at >= lo;
+            if at >= lo {
+                let sim = &built.sim;
+                for (i, x) in sim.units.iter().enumerate() {
+                    if (x.owner == 2 && x.index == 62) || (x.owner == 1 && x.index == 109) {
+                        let name = x.ty.map(|t| sim.tables.unit_types[t].name.clone());
+                        eprintln!(
+                            "P5076 state {at} slot {i} {}/{} alive {} ty {:?} {:?} pos ({}, {}) collide_o {} collide_who {} collide {} waiting_on {} orders {}",
+                            x.owner, x.index, x.alive(), x.ty, name, x.pos.x, x.pos.y,
+                            x.collide_o, x.collide_who, x.collide, x.waiting_on, x.orders.len()
+                        );
+                    }
+                }
+            }
             built.sim.trace.phase_marks.clear();
             let before = built.sim.rng.seed;
             built.sim.command().tick();
