@@ -616,7 +616,10 @@ impl Sim {
                         .regions()
                         .any(|(i, t)| i == r && t == crate::world::Terrain::Land) =>
                 {
-                    land.push(((r, (c.y * self.world.width() + c.x) as usize), gi));
+                    // By the region's own number, as the scan walks them
+                    // ([`crate::world::World::land_regions_by_number`]).
+                    let n = self.world.region_number(r);
+                    land.push(((n, (c.y * self.world.width() + c.x) as usize), gi));
                 }
                 _ => rest.push(gi),
             }
@@ -646,12 +649,7 @@ impl Sim {
     /// [`Sim::claim_oil_from_owners`]'; the two write different lists, so
     /// their order against each other is no state.
     pub fn claim_rares_from_owners(&mut self) {
-        let lands: Vec<u16> = self
-            .world
-            .regions()
-            .filter(|&(_, t)| t == crate::world::Terrain::Land)
-            .map(|(r, _)| r)
-            .collect();
+        let lands = self.world.land_regions_by_number();
         for r in lands {
             for c in self.world.region_coords_strided(r, 0, 1) {
                 let Some(p) = self.world.owner(c).player() else {

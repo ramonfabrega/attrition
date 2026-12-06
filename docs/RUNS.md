@@ -46398,3 +46398,31 @@ Map 7, seed 12345; the logged players tribes 4, 0, 20, 21 (`who` 0 the human). N
   2756 4291` reads 0 ranges on every line (exit 0).
 
 **What it holds**: item 5089's leaf (`docs/RECGAME.md` §28.1). No test reads the take itself.
+
+## run2092 — parity held out, sixteenth, row 127's file from 380 to 634 with every line's ranges (2026-12-06, item 5090, `att-5090`)
+
+`docs/journal/2026-12-06-item-5090.md`. **What the disk could not answer**: run2079 holds row 127's sums alone, and its
+leaders and world lines parted first on 384 (world ours 2950465754, theirs 986026937, run2086's row 147 the same); the
+solve fitted no byte of the world line (Δa 2783, db 35546) and only adjacent-pair coincidences on the leaders line. The
+take: `zsh tools/pass_takes.sh ~/Library/Caches/attrition/lane-5090 --wait 3600` on one row (`run2092`,
+`item5080-row127-24000.rcx`, end 634, word 384), `RON_LANE_WAIT=3600`, so the launch line is the pass's:
+`viadriver.sh golden_capture.sh ~/ron-golden/run2092 --recording … --end-frame 634 --allow-early-end --cover cover=1
+--log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff
+--tracer-def RNG_FROM=380 --timeout 3600 --stall-seconds 120`, waited on with `waitrun.sh` in the background. Pool lane
+1, 13:31:07 to 13:32:07 (−05:00, 60 s launch to exit), exit 0, `success`, no page fault, no relaunch, receipt
+`last_frame` 634, 635 frames, not ended early. The console was idle 3,820 s before the launch (`tools/gamelog/away.sh`).
+Disk 207 GB free before, 206 after. Map 18, seed 12345; the logged players tribes 4, 12, 20, 21 (`who` 0 the human). No
+wait on another lane.
+
+- `rontrace.ranges` 263,967,544 bytes, SHA-256 `66ad60c9dfb40496d3215f3dce9c0de9db58a31587edd6e2a48d39c845dee16b`;
+  `rontrace.log` 15,128,768 bytes, SHA-256 `484bbda9b3d69c409b7cbbb912394f8390cb1e3c4a01b290264991f1eabe9a40`, and its
+  sums file 12,403,296. Filed with `filerun.py run2092 heldout16-row127-ranges-634` (linked).
+- **Printed** (`print_ranges … run2092/map-18 381 385 --all`): 381 to 383 agree on every line. On 384 fourteen ranges
+  part: world records 595, 642, 665, 712, 735, 783, 853, 924, 995, 996 and 1011, `cell` byte 15 (`who`), ours 2 and
+  theirs `0xff`; leaders records 0 and 1, `flags` byte 3, ours `0x00`, `0x01` and theirs `0x02`, `0x03`; leaders
+  record 2's `who..ally_mask` byte 5212, `0xed` against `0x5e`. On 385 to 392 one range: leaders record 0's
+  `who..ally_mask` byte 1956 (`gather_stamp`), `0x70` against `0x80`. 22 ranges differ over 381..=634 on the base.
+- **On item 5090's build** (the land regions walked by the original's number): `print_ranges … run2092/map-18 381
+  634` reads 0 ranges on every line.
+
+**What it holds**: item 5090's leaf (`docs/RECGAME.md` §28.2). No test reads the take itself.
