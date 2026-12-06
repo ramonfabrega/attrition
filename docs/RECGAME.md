@@ -6189,3 +6189,66 @@ run2043's, byte for byte.
 **What is not established.** `hit_target`'s vslot `+0xbc` is read as `is_on_map` for a unit, as ours'
 `Sim::struck` already reads it. This row does not exercise a building target that is live with no combat record.
 Ours' `slot_live` answers `alive` for a building there, which is the original's `flags & 1`.
+
+## 26.5 Row 94 from 12003: a gather's unplaced members walk near the building (item 5071)
+
+**The package is the human's.** On 12002 the file groups who 0's Citizen `0/1` (`TypeIndex` 50, slot 858, at (45096,
+41592), idle) and gathers it onto `0/2001`, the Senate (`TypeIndex` 438, `SENATE`) at (41088, 40608). The draws
+agree on trace frames 12002 and 12003 site by site (28 and 30 game draws, run2037's trace against ours' attributed
+sites), and theirs' 12004 opens on `15062642` as ours does. So the parting is a value, not a draw.
+
+**The value diff** (units record of `0/1` on 12003, run2061):
+
+| state 12003, `0/1` | ours before | theirs (run2061) | ours now |
+|---|---|---|---|
+| `orders.count`, `order.type` | 0, none | 1, 1 (`MOVE_TO`) | 1, 1 |
+| `order.move` `x`, `y`; `orig_x`, `orig_y` | none | (41112, 40632); (41088, 40608) | the same |
+| `orders_x`, `orders_y` | (45096, 41592) | (41112, 40632) | (41112, 40632) |
+| `path.length`; the goal | 0 | 4; (41088, 40608), tolerance 192, `FINAL` | the same |
+| the three waypoints | none | (42648, 41400), (43416, 40632), (44184, 40632), tolerance 384 | the same |
+| `group`, `form_mod`, `tolerance` | −1, −1, 0 | 1, 50, 384 | 1, 50, 384 |
+| `flags`, `unit_masks`, `idle` | 9, 10, 7 | 1, 2, 0 | 1, 2, 0 |
+| position | (45096, 41592) | (45096, 41592) | (45096, 41592) |
+
+**The direction: theirs acted, ours held.** `Group::action_gather@00700b90` is the command's one call
+(`action_gather_view.rs` holds its steps, swept against the emulated original by item 3386). A Citizen is the
+building's kind for any building but a University, so `0/1` reaches the spiral. No object of the player's that
+gathers lies on any of the 0x78 steps round the Senate (`MOVE_289`, `0x300` apart). On the 0x79th, every member
+left that is live, on the map, and not a busy gatherer while any is free joins a scratch group (`add_local`). A
+scratch group with anyone in it is sent `action_move_near(b's point, 0xc0, QUEUE_NEW, 0, 0, MOVE_TO, 0, −1, −1,
+0)`. Ours' `Sim::group_gather` (`crates/sim/src/groups/alarm.rs`) ended its walk at the 0x79th step with no movers,
+and its SEAM named the movers' `action_move_near`. Now a Scholar, a non-gatherer, and the members left at the
+0x79th step join the movers in the listing's order, and the movers walk.
+
+**The tolerance is the call's third argument.** `action_move_near`'s `param_3` is written to the group path's
+goal and to each member's own goal (`pPVar21->tolerance = param_3`, `:942`, `:1012`). `action_move_to` passes 0,
+which is what ours fixed as the group path's `TOLERANCE`. `Sim::group_action_move_near` now takes it, and
+`group_action_move_formed` passes 0. The goal's 192 is theirs, and the waypoints' 384 is `find_wpath`'s own.
+
+**Every line agrees from 12001 to 12253** (`print_ranges <install> item5047-row094-24000.rcx run2061 12001 12253`
+exits 0). Before the change, units parted on 12003.
+
+**The row's score** (`the_fourteenth_held_out_games_score_as_pinned`, `SCORES_FOURTEENTH[4].moved`), over 17,053
+states, the original's end on 17052:
+
+| line | as found (item 5059) | now |
+|---|---|---|
+| units, groups, guys | 12,003, 12,004, 12,004 | 17,053 |
+| builds, cities, deaths | 12,028, 12,033, 12,030 | 17,053 |
+| ammo, world | 12,123 (first 12,008), 12,007 | 17,053 |
+| items, goods | 16,553, 15,233 (first 14,916) | 17,053 |
+| leaders | 12,023 (first 12,022) | 15,080 (first 15,080) |
+| walls | 17,053 | 17,053 |
+
+Eleven lines are whole. The row's first parting moves from 12003 to 15080, leaders.
+
+**Tests.** `cities_tests::a_gather_s_unplaced_citizen_walks_near_the_building_with_tolerance_0xc0` (sim) and
+`held_out::tests::row_94_s_citizen_walks_near_the_building_it_was_gathered_onto_on_run2061` (rondata). The rondata
+test checks `0/1`'s order and path on 12003, and every range of every line on 12003, with its sum, against run2061's.
+
+**What is not established.** The movers' order is the listing's (`add_local` from the last member, then the
+0x79th's from the current member down), but no capture holds a gather with two or more movers, so the formation
+they walk in rests on the reading. The scratch group is ours' stack group. `0/1` stands in group 1 on 12003 on
+both sides, and the units, groups and guys ranges agree, but which call seats the scratch group's member is not
+read here. The University's Scholar arm, the `type_avail` good test, and the stale `bp`/`bo` the `0x1a4` test reads after a chain
+walk stay unbuilt, as the SEAM says.

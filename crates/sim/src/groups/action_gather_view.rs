@@ -10,7 +10,9 @@
 //! gather and move orders to every capture whose human clicks a group onto a
 //! building, so it is parked rather than done here. The chain pieces the crate
 //! does have (`Sim::add_gather_order`, `rally::action_gather_point`) are the
-//! callees' twins, not this function.
+//! callees' twins, not this function. Since item 5071 `Sim::group_gather`
+//! sends its movers through `Sim::group_action_move_near` at this tail's
+//! `0xc0` (`docs/RECGAME.md` §26.5); this view stays unwired.
 //!
 //! ```text
 //! head      a scratch group is cleared; the scenario's ignore-orders sweep and the group's refresh
