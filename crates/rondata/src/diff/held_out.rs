@@ -4346,45 +4346,6 @@ pub(crate) mod tests {
         );
     }
 
-    /// Probe 5076: ours' draw sites on row 97's ticks to 11595 and 11596.
-    #[test]
-    fn probe_5076() {
-        let Ok(lo) = std::env::var("RON_PROBE_5076") else {
-            return;
-        };
-        let lo: i64 = lo.parse().unwrap();
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let k = THIRTEENTH.table.iter().position(|r| r.row == 97).unwrap();
-        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).unwrap();
-        let loaded = crate::load::load(&inst).unwrap();
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame < lo + 3 {
-            let at = built.sim.frame;
-            stream.apply(at as i32, &mut built);
-            built.sim.trace.trace_phases = at >= lo;
-            built.sim.trace.phase_marks.clear();
-            let before = built.sim.rng.seed;
-            built.sim.command().tick();
-            if at >= lo {
-                eprintln!("P5076 tick {at} -> {} seed {before:08x} -> {:08x}", at + 1, built.sim.rng.seed);
-                for (label, seed) in &built.sim.trace.phase_marks {
-                    eprintln!("P5076 mark {seed:08x} {label}");
-                }
-                for (i, (label, who)) in
-                    crate::diff::harness::attributed_sites(&built).iter().enumerate()
-                {
-                    eprintln!("P5076 f{at} {i} {who}: {label}");
-                }
-            }
-        }
-    }
-
     /// **Row 97's builder on a fallen Wonder site is counted** (item 5055,
     /// `docs/AI.md` §2.20): on run2042's 4183 who=1 places the site `1/2026`
     /// (uid 220) at (26496, 17280), and `produce_building@006e1400` picks
