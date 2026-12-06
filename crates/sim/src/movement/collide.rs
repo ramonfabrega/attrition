@@ -3284,8 +3284,11 @@ impl Sim {
             return false;
         };
         // Run1844, 14549: the horse archer's step hits animal 8/8.
-        // The collision uses the same gaia owner test as the wait arm.
-        let animal = self.collider_of(u).is_some_and(|c| self.units[c].is_gaia());
+        // `LeaderData::is_enemy(collide_who)` (`005f9d30:194`–`:195`) reads
+        // the number alone: for gaia's 8 it reads past `diplos int[8]`,
+        // and gaia's reverse word is zero (item 4711), so it answers enemy
+        // whether the animal's slot is open or closed (item 5087, A34).
+        let animal = them >= crate::world::PLAYER_SLOTS;
         if !animal && !self.is_enemy(who, them) {
             return false;
         }

@@ -158,7 +158,22 @@ impl Sim {
     ) -> Option<Taken> {
         let ammo = matches!(source, HitSource::Round(_));
         let flame = matches!(source, HitSource::Round(Some(p)) if p.flame);
-        if count < 1 || !self.struck(target) {
+        // **No test of the target at the head** (`Object::do_damage@0064a480
+        // :133`–`:145`, item 5087, A19): `param_6 < 1`, then the decoy.
+        // A target whose slot has closed — the Immortals' second blow
+        // after its first killed (`Unit::fight@005fd4d0:787`–`:792`) —
+        // runs the body: `get_damage`, the opportunity and its overkill
+        // record, the blow's counters and the treaty bit, and
+        // `take_damage`'s own `flags & 1` ([`Self::take_damage_typed`])
+        // answers it with nothing. A unit off the map is struck too.
+        if count < 1 {
+            return None;
+        }
+        // The crate's own: a building with no combat columns neither
+        // shoots nor is shot at, and no table prices a blow on it.
+        if let Obj::Building(b) = target
+            && self.buildings.get(b).is_none_or(|b| b.combat.is_none())
+        {
             return None;
         }
         // **A decoy's blow is no blow** (`Object::do_damage@0064a480`'s head,
@@ -452,8 +467,9 @@ impl Sim {
         if att == vic {
             return false;
         }
+        // `:334`: the slot's `flags & 1`, then a Build, then `is_active`.
         let heavy = match target {
-            Obj::Building(b) if self.buildings[b].active => {
+            Obj::Building(b) if self.buildings[b].alive && self.buildings[b].active => {
                 (matches!(attacker, Obj::Unit(_)) && siege) || {
                     let bd = &self.buildings[b];
                     let defense = bd.ty.is_some_and(|t| {
@@ -472,7 +488,7 @@ impl Sim {
         };
         let mut alarm = false;
         match target {
-            Obj::Building(b) if self.buildings[b].active => {
+            Obj::Building(b) if self.buildings[b].alive && self.buildings[b].active => {
                 if let Some(c) = self.buildings[b].city {
                     if !heavy {
                         self.light_city_stamps(att, vic, c, target, frame);
@@ -709,6 +725,13 @@ impl Sim {
         splash: bool,
         source: Option<(HitSource<'_>, Angle)>,
     ) -> Taken {
+        // `Object::take_damage@00652020:56`–`:58`, its head: a closed slot
+        // (`flags & 1` clear) takes nothing and returns 0, before the log
+        // line and every stamp below (item 5087, A19: `do_damage` itself
+        // asks nothing of its target).
+        if !self.slot_live(target) {
+            return Taken::Alive { lost: 0 };
+        }
         // `Object::take_damage@00652020:67-71`, first after the sixteenth
         // floor: a hit by anything but attrition (`param_5 == 0`), at
         // difficulty below 2, stamps the **struck object's owner's**

@@ -1702,6 +1702,90 @@ fn a_captain_bumped_by_another_enemy_strikes_what_it_can_reach() {
     assert!(matches!(sim.units[f].orders[0].body, Body::Attack(_)));
 }
 
+/// **Arm C asks the collider's number, never its slot** (item 5087, A34;
+/// `Unit::resolve_unit_collision@005f9d30:194`–`:195`):
+/// `LeaderData::is_enemy(collide_who)` reads gaia's 8 past `diplos[8]` and
+/// answers enemy (item 4711: gaia's reverse word is zero), whether the
+/// animal that bumped me is alive or was hunted since. A captain under ten
+/// retargets takes the arm (`find_new_target`) and returns; this crate
+/// asked `collider_of`, which answers nothing for a closed slot, and fell
+/// to §6 and its count.
+///
+/// Both directions: an open animal and a closed one both take the arm; a
+/// closed player's unit at peace takes §6 as before.
+#[test]
+fn a_captain_bumped_by_a_hunted_animal_takes_arm_c_by_the_number() {
+    let tile = 0xc0;
+    let here = Pos::new(0x1000 + 24, 0x1000 + 24);
+    let setup = |owner: Player, dead: bool| {
+        let mut sim = Sim::new(Tuning::RON, World::new(60, 60), 2);
+        sim.world
+            .fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(59, 59));
+        sim.leaders.at_war[0][1] = true;
+        sim.leaders.at_war[1][0] = true;
+        let ty = sim.add_unit_type(UnitType {
+            hits: 100,
+            moves: 25,
+            combat: crate::combat::Profile {
+                attack: 15,
+                max_range: 4,
+                uber_size: 1,
+                block_radius: 48,
+                big_radius: 48,
+                combat_role: true,
+                ..crate::combat::Profile::default()
+            },
+            ..UnitType::default()
+        });
+        let put = |sim: &mut Sim, who: Player, at: Pos| {
+            let index = i16::try_from(sim.units.len()).unwrap();
+            let mut u = Unit::new(who, index, at, 100);
+            u.ty = Some(ty);
+            u.on_map = true;
+            u.kind = sim.tables.unit_types[ty].kind;
+            sim.add_unit(u)
+        };
+        let me = put(&mut sim, 0, here);
+        sim.units[me].captain = true;
+        let far = put(&mut sim, 1, Pos::new(here.x - 20 * tile, here.y));
+        let bump = put(&mut sim, owner, Pos::new(here.x - tile, here.y));
+        if dead {
+            sim.units[bump].health = 0;
+        }
+        sim.add_attack_order(me, Obj::Unit(far), QueuePos::New, false, false);
+        sim.add_move_order(
+            me,
+            Pos::new(here.x - 19 * tile, here.y),
+            crate::orders::MoveKind::MoveTo,
+            QueuePos::First,
+            false,
+        );
+        sim.units[me].collide_o = sim.units[bump].index;
+        sim.units[me].collide_who = owner as i8;
+        sim.combat.retargets[0] = 9;
+        (sim, me)
+    };
+    for dead in [false, true] {
+        let (mut sim, me) = setup(8, dead);
+        sim.resolve_unit_collision(me);
+        assert_eq!(
+            sim.units[me].collide, 0,
+            "an animal (closed: {dead}) is an enemy by its number: arm C, no §6 count"
+        );
+        assert!(
+            sim.units[me].orders.len() < 2,
+            "the walk is dropped where it stands"
+        );
+        assert_eq!(sim.units[me].pos, here, "no snap");
+    }
+    // A closed slot of a player at peace with me is no enemy: §6.
+    let (mut sim, me) = setup(1, true);
+    sim.leaders.at_war[0][1] = false;
+    sim.leaders.at_war[1][0] = false;
+    sim.resolve_unit_collision(me);
+    assert_eq!(sim.units[me].collide, 1, "§6 step 5's count");
+}
+
 /// The throttle of §6 step 6 is a **rate**, not a lifetime count:
 /// `GameDaemon::process_all` halves every player's `repaths` at the top
 /// of each frame and snaps it to zero under three

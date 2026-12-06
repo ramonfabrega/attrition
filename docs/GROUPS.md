@@ -1599,7 +1599,9 @@ Then:
 for `engagement` (`docs/ARMY.md` §11), which calls it with `mandatory = 0`,
 `QUEUE_NEW`, `ignore = 0`:
 
-- `is_on_map()` and `o >= 0`; a **building group** writes the three `Build`
+- `is_on_map()` and `o >= 0`, and **nothing of the target** (`:67`–`:68`):
+  an object whose slot has closed is ordered (item 5087; `finish_insert`'s
+  case 10 hands one), and a unit at any place (item 4949); a **building group** writes the three `Build`
   fields per member instead and returns;
 - `QUEUE_FIRST` is `set_up_insert` / `action_halt(ignore)` / recurse
   `QUEUE_NEW` / `finish_insert`;

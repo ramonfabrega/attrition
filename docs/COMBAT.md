@@ -849,7 +849,13 @@ count except through the table.
 Returns at once if `count < 1` or if A is a decoy. The decoy test reads A's
 `unit_masks & 1` at impact, and `Unit::close@0060ee50:603` clears the bit on
 every path: a round a decoy fired that lands after its shooter closed is a
-**real blow**, priced on the dead slot (run959; `docs/AI.md` §265). Then:
+**real blow**, priced on the dead slot (run959; `docs/AI.md` §265). **Nothing
+of the target is asked at the head** (`0064a480:133`–`:145`; item 5087): a
+target whose slot has closed — the Immortals' later `guy_mark` blows once the
+first has killed (`Unit::fight@005fd4d0:787`–`:792`) — runs the steps below,
+the counters and the treaty bit with them, and §7.2's step 1 takes nothing.
+The city alarm's building arm asks the slot's `& 1` first (`:334`), so a
+closed building raises none; the worker arm asks nothing of the slot. Then:
 
 1. `dmg = get_damage(o, who, angle, splash, 1, &dtype)` — §6.
 2. If the target is a unit and `!quiet`: the target's **captain** runs
@@ -917,7 +923,9 @@ every path: a round a decoy fired that lands after its shooter closed is a
 combat passes 0. Returns 0 (alive), 1 (died), 2 (died and the overflow was
 passed on).
 
-1. Not active → 0.
+1. The slot's `flags & 1` clear → 0, before the log line and every stamp
+   (`00652020:56`–`:58`; not `is_on_map`: a unit off the map takes the
+   blow). This is the only slot test on the blow's path (item 5087).
 2. If `whole < 1` and `frac < 1`: `frac = 1`. Every hit that reaches here
    takes at least a sixteenth.
 3. Combat only (`attrition == 0`): the owner's last-attacked frame (~~AI,

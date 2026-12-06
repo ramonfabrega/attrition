@@ -8534,6 +8534,58 @@ fn the_blows_and_the_kill_fold_into_the_rates_on_the_fiftieth_frame() {
     );
 }
 
+/// **`do_damage` asks nothing of its target; `take_damage` asks the slot**
+/// (item 5087, A19; `Object::do_damage@0064a480:133`–`:145`,
+/// `Object::take_damage@00652020:56`–`:58`). The Immortals' special strike
+/// lands `guy_mark` blows with no test between them (`Unit::fight@005fd4d0
+/// :787`–`:792`): when the first kills, the rest run `do_damage`'s body on
+/// the closed slot — the blow's counters and the treaty bit — and the take
+/// answers with nothing. This crate returned at the head on a closed slot.
+///
+/// Both directions: a blow on the live target counts and takes; a blow on
+/// the closed one counts and takes nothing, and kills nothing again.
+#[test]
+fn a_blow_after_the_kill_counts_and_takes_nothing() {
+    let (mut sim, ty) = at_war();
+    let me = put(&mut sim, 0, ty, Pos::new(0x1000, 0x1000));
+    let foe = put(&mut sim, 1, ty, Pos::new(0x1100, 0x1000));
+    let blow = |sim: &mut Sim| {
+        sim.do_damage(
+            Obj::Unit(foe),
+            Obj::Unit(me),
+            crate::movement::Angle(0),
+            false,
+            0x100,
+            false,
+            true,
+            40,
+        )
+    };
+    assert!(matches!(blow(&mut sim), Some(Taken::Alive { lost }) if lost > 0));
+    let kill = combat::Sixteenths {
+        whole: 5000,
+        frac: 0,
+    };
+    assert!(matches!(
+        sim.take_damage(Obj::Unit(me), kill, Obj::Unit(foe), 40),
+        Taken::Died { .. }
+    ));
+    let health = sim.units[me].health;
+    assert_eq!(
+        blow(&mut sim),
+        Some(Taken::Alive { lost: 0 }),
+        "the closed slot's blow runs to the take, which takes nothing"
+    );
+    assert_eq!(sim.units[me].health, health);
+    let (v, k) = (sim.leader_rates(0), sim.leader_rates(1));
+    assert_eq!(k.current, [0, 1, 2, 0], "the attacker: one kill, two hits");
+    assert_eq!(v.current, [1, 0, 0, 2], "the victim: one death, two blows");
+    assert!(matches!(
+        sim.take_damage(Obj::Unit(me), kill, Obj::Unit(foe), 41),
+        Taken::Alive { lost: 0 }
+    ));
+}
+
 /// **A citizen's think raises its leader's `0x80000`, and the live slot's
 /// step clears it** (item 4332, `docs/CHECKSUM.md` §25.4):
 /// `Unit::think@005f6e40:84` stores `leader_flags |= 0x80000` for a

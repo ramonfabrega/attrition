@@ -4718,6 +4718,45 @@ fn attack_keeps_a_lone_shot_and_a_march_into_range_and_re_orders_the_rest() {
     );
 }
 
+/// **`Group::action_attack` asks nothing of its target** (item 5087, A18;
+/// `Group::action_attack@00712490:67`–`:68`): the group's `is_on_map` and
+/// `whom >= 0`. An object whose slot has closed — `finish_insert`'s case
+/// 10 hands `object_holding`'s object alive or not — still has its order
+/// issued, and the member's own `do_attack` ends it. This crate refused a
+/// closed unit at the head and issued nothing.
+///
+/// Both directions: a live target and a closed one are both ordered; a
+/// group off the map (the head's own test) is not.
+#[test]
+fn a_group_s_attack_on_a_closed_slot_is_issued() {
+    for dead in [false, true] {
+        let mut s = sim();
+        let foot = fighter(&mut s);
+        let a = spawn(&mut s, 1, foot, Pos::new(0x1000, 0x1000));
+        let foe = spawn(&mut s, 0, foot, Pos::new(0x1400, 0x1000));
+        if dead {
+            s.units[foe].health = 0;
+        }
+        let g = group_of(1, &[a]);
+        s.group_action_attack(&g, Obj::Unit(foe), true, QueuePos::New, 0);
+        assert!(
+            s.units[a]
+                .orders
+                .iter()
+                .any(|o| matches!(o.body, crate::orders::Body::Attack(_))),
+            "the attack is issued on a closed slot too (closed: {dead})"
+        );
+    }
+    let mut s = sim();
+    let foot = fighter(&mut s);
+    let a = spawn(&mut s, 1, foot, Pos::new(0x1000, 0x1000));
+    let foe = spawn(&mut s, 0, foot, Pos::new(0x1400, 0x1000));
+    s.units[a].on_map = false;
+    let g = group_of(1, &[a]);
+    s.group_action_attack(&g, Obj::Unit(foe), true, QueuePos::New, 0);
+    assert!(s.units[a].orders.is_empty(), "a group off the map is not");
+}
+
 #[test]
 fn the_siege_anchor_scores_only_members_that_are_on_the_map() {
     // `action_siege_attack_to@0070d830:194` gates every summed member on

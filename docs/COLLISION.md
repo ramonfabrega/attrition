@@ -3369,7 +3369,11 @@ read off the listing at `005f9ee0`–`005fa052`. It is reached when my
 action is an attack, the collider is another player's, and arms A and B
 of `docs/COMBAT.md` §48.3 have not returned. Then, when the action's
 attack is not `mandatory` (`+0x1c`), the current order is not a group's
-(vslot `+0x2c`), and `LeaderData::is_enemy(collide_who)`:
+(vslot `+0x2c`), and `LeaderData::is_enemy(collide_who)`, **of the number
+alone** (`:194`–`:195`): no read of the collider's slot, so gaia's 8 answers
+enemy whether the animal is alive or was hunted since (it reads past `diplos
+int[8]`, and gaia's reverse word is zero, item 4711; item 5087 built it as
+`collide_who >= 8`, where this crate had asked the live collider's owner):
 
 - **A follower** (`is_captain`, `+0x8e >> 15`, clear). Its captain's
   (vslot `+0xe4`) action is tested for `ATTACK` (`0x60a850`, `cmp eax,

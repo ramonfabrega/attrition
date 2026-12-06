@@ -150,6 +150,26 @@ const fn site(
     }
 }
 
+/// A row whose every site its build removed (item 5087): no line of the
+/// family is left in the function, which must still exist.
+const fn gone(
+    family: Family,
+    file: &'static str,
+    func: &'static str,
+    original: &'static str,
+    verdict: Verdict,
+) -> Site {
+    Site {
+        family,
+        file,
+        func,
+        hits: 0,
+        original,
+        verdict,
+        needle: func,
+    }
+}
+
 /// A [`Family::ObjectNumber`] row, held by its function's presence.
 const fn obj(
     file: &'static str,
@@ -233,14 +253,6 @@ pub(crate) const SITES: &[Site] = &[
     ),
     site(
         Struck,
-        "combat/fight/delivery.rs",
-        "do_damage_round",
-        1,
-        "Object::do_damage@0064a480:133",
-        Differs("A-live#A19"),
-    ),
-    site(
-        Struck,
         "combat/fight/projectiles.rs",
         "building_under",
         1,
@@ -295,13 +307,12 @@ pub(crate) const SITES: &[Site] = &[
         "Nuke::do_damage@0092bc80:229",
         Agrees,
     ),
-    site(
+    gone(
         Struck,
         "groups/group/actions.rs",
         "group_action_attack",
-        1,
         "Group::action_attack@00712490:67",
-        Differs("A-live#A18"),
+        Built("5087 A-live#A18"),
     ),
     site(
         Struck,
@@ -392,6 +403,16 @@ pub(crate) const SITES: &[Site] = &[
         "Guy::execute_events@005d99c0:184; Guy::execute_events@005d99c0:193",
         Agrees,
     ),
+    // SlotLive, built by item 5087: `do_damage`'s head asked `struck` where
+    // the original asks nothing, and `take_damage`'s own `& 1` answers.
+    site(
+        SlotLive,
+        "combat/fight/delivery.rs",
+        "take_damage_typed",
+        1,
+        "Object::take_damage@00652020:56; Object::do_damage@0064a480:133",
+        Built("5087 A-live#A19"),
+    ),
     // SlotLive, built by item 5082: the six `Sim::active` callers where the
     // original asks the slot's `+8 & 1` alone.
     site(
@@ -447,9 +468,9 @@ pub(crate) const SITES: &[Site] = &[
         ColliderOf,
         "movement/collide.rs",
         "enemy_ladder_arm_c",
-        2,
+        1,
         "Unit::resolve_unit_collision@005f9d30:194; Unit::resolve_unit_collision@005f9d30:242",
-        Differs("A-live#A34"),
+        Built("5087 A-live#A34"),
     ),
     site(
         ColliderOf,
@@ -1183,8 +1204,9 @@ const READ_AT_ADDRESS: (usize, usize) = (128, 133);
 
 /// The build's count (item 5082): the sites that agree with the original —
 /// [`Verdict::Agrees`] and [`Verdict::Built`] — of the lister's total.
-/// 83 at item 5062's first act; 89 with the six `slot_live` swaps.
-const AGREE: (usize, usize) = (89, 133);
+/// 83 at item 5062's first act; 89 with the six `slot_live` swaps; 92
+/// with item 5087's three (A34, A19, A18).
+const AGREE: (usize, usize) = (92, 133);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.
@@ -1281,7 +1303,10 @@ fn every_site_of_a_listed_family_is_a_row() {
             ));
         }
     }
-    for s in SITES.iter().filter(|s| s.family.spelling().is_some()) {
+    for s in SITES
+        .iter()
+        .filter(|s| s.family.spelling().is_some() && s.hits > 0)
+    {
         if !found.contains_key(&(s.family, s.file.to_string(), s.func.to_string())) {
             failures.push(format!(
                 "{:?} {} `{}`: a row with no site (moved or gone: re-read it)",
@@ -1291,7 +1316,7 @@ fn every_site_of_a_listed_family_is_a_row() {
     }
     let sources: std::collections::BTreeMap<String, String> =
         source_files().into_iter().map(|(f, _, t)| (f, t)).collect();
-    for s in SITES.iter().filter(|s| s.family == ObjectNumber) {
+    for s in SITES.iter().filter(|s| !s.needle.is_empty()) {
         let held = sources.get(s.file).is_some_and(|t| {
             production_lines(t)
                 .iter()
@@ -1299,8 +1324,8 @@ fn every_site_of_a_listed_family_is_a_row() {
         });
         if !held {
             failures.push(format!(
-                "ObjectNumber {} `{}`: needle `{}` not in the function",
-                s.file, s.func, s.needle
+                "{:?} {} `{}`: needle `{}` not in the function",
+                s.family, s.file, s.func, s.needle
             ));
         }
     }
