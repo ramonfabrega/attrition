@@ -91,6 +91,9 @@ impl Sim {
                 }
                 let none = self.world.owners().len() - self.world.region_sizes_sum();
                 eprintln!("P5090 sea {} owned {} unregioned {}", sea, sea_owned, none);
+                for (r, t) in self.world.regions() {
+                    eprintln!("P5090 region {} number {} {:?} size {}", r, self.world.region_number(r), t, self.world.region_size(r));
+                }
                 for (p, row) in self.territory.reg_terr.iter().enumerate() {
                     eprintln!("P5090 reg_terr who {} {:?}", p, &row[..row.len().min(16)]);
                 }
