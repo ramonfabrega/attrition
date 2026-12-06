@@ -3569,7 +3569,7 @@ impl Sim {
             }
         }
 
-        self.collide_repath(u, other);
+        self.collide_repath(u, other, slot);
     }
 
     /// The unit named by `collide_o`/`collide_who`, if it is still alive.
@@ -3651,7 +3651,7 @@ impl Sim {
 
     /// §6 step 6: unwind the path stack to something worth walking, snap
     /// onto the cell centre, and plan on the 48-grid.
-    fn collide_repath(&mut self, u: usize, other: Option<usize>) {
+    fn collide_repath(&mut self, u: usize, other: Option<usize>, slot: Option<usize>) {
         if self.units[u].path.is_empty() {
             return;
         }
