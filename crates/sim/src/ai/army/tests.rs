@@ -1008,8 +1008,13 @@ fn engagement_yields_nothing_when_the_last_qualifier_s_target_is_gone() {
     let wall = armed_wall(&mut sim, Pos::new(p.x + 0x100, p.y));
     sim.add_attack_order(a, Obj::Building(wall), QueuePos::New, true, true);
     // `b` qualifies — it carries an attack action — but its target
-    // order has gone negative, as an attack whose target died reads.
+    // order has gone negative, as an attack whose target died reads: the
+    // order's own pair is cleared (`Unit::work`'s uid arm), the copy with
+    // it — the seed reads the pair (item 5084).
     sim.add_attack_order(b, Obj::Building(wall), QueuePos::New, true, true);
+    if let crate::orders::Body::Attack(o) = &mut sim.units[b].orders[0].body {
+        o.target = None;
+    }
     sim.units[b].combat.target = None;
     sim.engagement(1, slot);
     assert_eq!(
