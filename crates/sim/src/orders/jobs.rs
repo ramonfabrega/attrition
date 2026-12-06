@@ -714,7 +714,8 @@ impl Sim {
         };
         let mut order: Vec<usize> = Vec::new();
         if range < 0 || (range + 0x2ff) / 0x300 > 9 {
-            order.extend(0..self.buildings.len());
+            // By `(who, o)`, not by slot (item 5088, 5062's B 4.19).
+            order.extend(self.buildings_by_number());
         } else {
             let circle = crate::ai::ai_place::circle();
             let ring = Self::ring_index(range);

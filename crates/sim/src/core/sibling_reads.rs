@@ -1024,7 +1024,7 @@ pub(crate) const SITES: &[Site] = &[
         "orders/think.rs",
         "work",
         "Unit::work@0060d180:296",
-        Differs("B-holder#3.1"),
+        Built("5088 B-holder#3.1"),
     ), // 3.1
     obj("orders/think.rs", "work", "Unit::work@0060d180:318", Agrees), // 3.2
     obj("orders/think.rs", "work", "Unit::work@0060d180:318", Agrees), // 3.3
@@ -1032,7 +1032,7 @@ pub(crate) const SITES: &[Site] = &[
         "orders/think.rs",
         "work",
         "Unit::work@0060d180:347",
-        Differs("B-holder#3.4"),
+        Built("5088 B-holder#3.4"),
     ), // 3.4
     obj(
         "combat/fight/projectiles.rs",
@@ -1146,7 +1146,7 @@ pub(crate) const SITES: &[Site] = &[
         "orders/jobs.rs",
         "find_repair_spot",
         "ObjectsData::find_any_building@00659ca0:44",
-        Differs("B-holder#4.19"),
+        Built("5088 B-holder#4.19"),
     ), // 4.19
     obj(
         "orders/jobs.rs",
@@ -1158,43 +1158,43 @@ pub(crate) const SITES: &[Site] = &[
         "cities/farms.rs",
         "nearest_farm_type",
         "FarmsData::get_nearest_farm_type@008d73a0",
-        Differs("B-holder#4.21"),
+        Built("5088 B-holder#4.21"),
     ), // 4.21
     obj(
         "ai/army.rs",
         "find_probe_farm",
         "ObjectsData::find_building@0065d260",
-        Differs("B-holder#4.22"),
+        Built("5088 B-holder#4.22"),
     ), // 4.22
     obj(
         "ai/ai_units.rs",
         "find_dock_near",
         "ObjectsData::find_building@0065d260:130",
-        Differs("B-holder#4.23"),
+        Built("5088 B-holder#4.23"),
     ), // 4.23
     obj(
         "cities/place.rs",
         "find_building_placed_at",
         "ObjectsData::find_building_placed_at@00658c80",
-        Differs("B-holder#4.24"),
+        Built("5088 B-holder#4.24"),
     ), // 4.24
     obj(
         "ai/army/muster.rs",
         "find_enemy_combat_building",
         "ObjectsData::find_building@0065d260:130",
-        Differs("B-holder#4.25"),
+        Built("5088 B-holder#4.25"),
     ), // 4.25
     obj(
         "orders/moving.rs",
         "find_any_building_at",
         "ObjectsData::find_any_building_at@00659180",
-        Differs("B-holder#4.26"),
+        Built("5088 B-holder#4.26"),
     ), // 4.26
     obj(
         "cities/rally.rs",
         "building_at_tile",
         "ObjectsData::find_any_building_at@00659180",
-        Differs("B-holder#4.27"),
+        Built("5088 B-holder#4.27"),
     ), // 4.27
 ];
 
@@ -1206,8 +1206,10 @@ const READ_AT_ADDRESS: (usize, usize) = (128, 133);
 /// [`Verdict::Agrees`] and [`Verdict::Built`] — of the lister's total.
 /// 83 at item 5062's first act; 89 with the six `slot_live` swaps; 101
 /// with the attack copy's twelve read off the action order (item 5084);
-/// 103 with item 5087's two (A34, A19; A18's build parted two whole games).
-const AGREE: (usize, usize) = (103, 133);
+/// 111 with `Unit::work`'s uid test for `FOLLOW` and `CAST` and the eight
+/// building walks by `o` and by chain (item 5088); 113 with item 5087's
+/// two (A34, A19; A18's build parted two whole games).
+const AGREE: (usize, usize) = (113, 133);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.

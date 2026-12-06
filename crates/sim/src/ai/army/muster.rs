@@ -655,7 +655,9 @@ impl Sim {
     ///   (`<= 9`), so the walk is the cells
     ///   `circle_x/y[..circle_radius[6]]` round `at`'s cell, in bounds,
     ///   each cell's building chain; a building lies in its centre's cell
-    ///   (the arm `Sim::find_dock_near`'s sea search already walks).
+    ///   (the arm `Sim::find_dock_near`'s sea search already walks), from
+    ///   its head, so a tie in one cell keeps the oldest (item 5088, 5062's
+    ///   B 4.25; this walked the cell by slot).
     /// - **`0x200`, the region flag**: a cell whose `WData` region (`+4`)
     ///   is not `at`'s cell's is skipped whole.
     /// - **The gates**: a leader below eight that `valid_search` admits as
@@ -678,21 +680,16 @@ impl Sim {
         radius: i32,
     ) -> Option<usize> {
         let types = &self.tables.build_types;
-        let cands: Vec<usize> = (0..self.buildings.len())
-            .filter(|&b| {
-                let bd = &self.buildings[b];
-                bd.alive
-                    && bd.active
-                    && bd.owner < crate::world::PLAYER_SLOTS
-                    && self.is_enemy(who, bd.owner)
-                    && !self.building_is_city(b)
-                    && bd.ty.is_some_and(|t| types[t].attack != 0)
-                    && bd.health > 0
-            })
-            .collect();
-        if cands.is_empty() {
-            return None;
-        }
+        let cand = |b: usize| {
+            let bd = &self.buildings[b];
+            bd.alive
+                && bd.active
+                && bd.owner < crate::world::PLAYER_SLOTS
+                && self.is_enemy(who, bd.owner)
+                && !self.building_is_city(b)
+                && bd.ty.is_some_and(|t| types[t].attack != 0)
+                && bd.health > 0
+        };
         let circ = crate::ai::ai_place::circle();
         let home = at.cell();
         let region = self.world.region_of(home);
@@ -707,12 +704,8 @@ impl Sim {
             if self.world.region_of(cell) != region {
                 continue;
             }
-            for &b in &cands {
-                let bd = &self.buildings[b];
-                if bd.pos.cell() != cell {
-                    continue;
-                }
-                let p = bd.pos.tile();
+            for b in self.buildings_on_chain(cell).filter(|&b| cand(b)) {
+                let p = self.buildings[b].pos.tile();
                 let d = vector_dist((p.x - a.x).abs(), (p.y - a.y).abs());
                 if d <= radius && best.is_none_or(|(e, _)| d <= e) {
                     best = Some((d, b));

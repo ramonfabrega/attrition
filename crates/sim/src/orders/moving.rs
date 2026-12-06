@@ -2815,9 +2815,11 @@ impl Sim {
     /// the chains of the nine cells round it. A candidate is a player's
     /// (`owner < 8`), in use, and **started, or `who`'s own** (vslot
     /// `+0x50`, `is_started`): another player's placed site is not found.
-    /// Footprints do not overlap, so the walk's order does not choose.
+    /// The first found in the nine cells' chains wins: started footprints
+    /// do not overlap, but two of `who`'s sites can (`PLACED_TWICE`; item
+    /// 5088, 5062's B 4.26; this answered the lowest slot).
     pub(crate) fn find_any_building_at(&self, t: Pos, who: Player) -> Option<usize> {
-        (0..self.buildings.len()).find(|&b| {
+        self.buildings_round_tile(t).into_iter().find(|&b| {
             let bd = &self.buildings[b];
             bd.alive
                 && bd.owner < crate::world::PLAYER_SLOTS
