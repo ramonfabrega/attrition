@@ -2845,6 +2845,19 @@ impl Sim {
             return;
         }
         let who = self.buildings[b].owner;
+        if std::env::var_os("RON_PROBE_5085").is_some() && self.buildings[b].uid == 773 {
+            eprintln!(
+                "PROBE5085 f{} close b{} who {} uid 773 reason {} ty {:?} ident {:?} built {:?}\n{}",
+                self.frame,
+                b,
+                who,
+                reason,
+                self.buildings[b].ty,
+                self.buildings[b].ty.map(|t| self.tables.build_types[t].ident),
+                self.buildings[b].orig_ty,
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         // `Build::close@00628980`'s entry (`0x628a2d`, the listing; the
         // decompile's `pLStack_38`): whether this building is the owner's
         // first library, asked before anything closes. Only that one hands
