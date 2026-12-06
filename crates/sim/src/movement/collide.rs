@@ -3301,9 +3301,6 @@ impl Sim {
                 return false;
             }
             self.update_action(cap);
-            // `:205`–`:208`: vslot `+0x50`'s record asked `target_exists`
-            // (vslot `+4`), then its `(ox, whom)`; never the copy (item
-            // 5084).
             let Some(t) = self.action_target_standing(cap) else {
                 return false;
             };
@@ -3414,10 +3411,8 @@ impl Sim {
         //   `retargets` is under ten, and past that takes the collider
         //   unless it is siege.
         if i16::from(self.units[u].collide_who) != i16::from(who) && attacking {
-            // Arm A compares the action's raw `(ox, whom)` (vslot
-            // `+0x3c`) with `collide_o`/`collide_who`; a cleared pair is
-            // `(−1, −1)`. Arm B asks `target_exists` (vslot `+0xb4`, `+4`)
-            // first. Neither reads the copy (item 5084).
+            // A, B and C read the action's record (a cleared pair is
+            // `(−1, −1)`), never the copy (item 5084).
             let (ox, whom) = self
                 .action_attack_pair(u)
                 .map_or((-1, -1), |(o, w)| (o, i16::from(w)));
