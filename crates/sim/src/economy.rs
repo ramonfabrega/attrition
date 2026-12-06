@@ -391,6 +391,12 @@ pub struct Site {
     /// tribe bonus 2 (`INCA_WEALTH_PER_MINER`; item 3360, `docs/AI.md`
     /// §281). Zero is the identity.
     pub miner_wealth: i32,
+    /// `BuildTypeData::calc_gather@00639e40`'s **flat arm** (the farm, the
+    /// oil well and the platform): the footprint's `num_make` sum of the
+    /// good, owned-or-allied tiles only, rivers multiplied
+    /// ([`crate::Sim::flat_sum`]; item 5079). `None` is any other arm, whose
+    /// rate is [`per_gatherer`]'s.
+    pub flat: Option<i32>,
 }
 
 impl Site {
@@ -402,7 +408,27 @@ impl Site {
             nation_pct: 0,
             farm_wealth: 0,
             miner_wealth: 0,
+            flat: None,
         }
+    }
+}
+
+/// One site's per-gatherer rate, in sixteenths, before the enhancer: the
+/// flat arm's `max(sum × rate >> 8, 0)` (`639fa1…63a06b`, `OIL_RATE` for oil
+/// and `PEASANT_RATE` for the rest) where the site carries a footprint sum,
+/// and [`per_gatherer`] otherwise (item 5079).
+pub fn site_rate(t: &Tuning, site: &Site) -> i32 {
+    match site.flat {
+        Some(sum) => {
+            let base = if site.resource == Resource::Oil {
+                t.oil_rate
+            } else {
+                t.peasant_rate
+            };
+            let v = sum.wrapping_mul(base);
+            (v.wrapping_add((v >> 31) & 0xff) >> 8).max(0)
+        }
+        None => per_gatherer(t, site.resource, site.level),
     }
 }
 
@@ -791,8 +817,8 @@ impl Ledger {
 /// doubling river tcoords by `RIVER_RESOURCE_VALUE` and skipping tcoords owned
 /// by a non-ally, and only then multiplies by the rate and shifts. 160 is what
 /// that comes to for a farm whose sixteen tcoords each make one food; a farm
-/// straddling a border yields less. Reproducing it needs the tile survey that
-/// [`Site::gatherers`] is an input to stand in for, so it is deferred with it.
+/// straddling a border yields less. That arm is [`site_rate`] over a site's
+/// [`Site::flat`] (item 5079); this is the rate of a site that carries none.
 pub fn per_gatherer(t: &Tuning, r: Resource, level: i32) -> i32 {
     match r {
         Resource::Knowledge => {
@@ -822,7 +848,7 @@ pub fn city_rates(t: &Tuning, city: &City) -> [i32; RESOURCES] {
     // truncated twelve, not a truncated twelve hundred.
     for site in &city.sites {
         let i = site.resource.index();
-        let mut rate = city.enhancer_amount(i as i32, per_gatherer(t, site.resource, site.level));
+        let mut rate = city.enhancer_amount(i as i32, site_rate(t, site));
         if site.nation_pct != 0 {
             rate = (site.nation_pct + 100) * rate / 100;
         }
@@ -961,7 +987,7 @@ pub fn assemble(t: &Tuning, h: &Holdings) -> [i32; RESOURCES] {
     // Steps 4 and 5: the sites outside every city, at the bare rate.
     for site in &h.outside {
         let i = site.resource.index();
-        out[i] += per_gatherer(t, site.resource, site.level) * site.gatherers;
+        out[i] += site_rate(t, site) * site.gatherers;
         // Step 5 runs the same `BuildData::calc_gather` a city member does
         // (`Leader::calc_gather@006ceee0:211`–`222`), so the Inca's wealth
         // per miner (`BuildTypeData::calc_gather@00639e40:849`–`856`) reaches

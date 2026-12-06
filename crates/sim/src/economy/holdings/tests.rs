@@ -265,6 +265,7 @@ fn a_farm_with_one_gathering_citizen_pays_the_peasant_rate() {
             nation_pct: 0,
             farm_wealth: 0,
             miner_wealth: 0,
+            flat: Some(16),
         }],
         "the farm is a site the moment it is finished, with nobody on it"
     );
@@ -326,6 +327,58 @@ fn a_japanese_farmer_gathers_a_quarter_more_food() {
     assert_eq!(sim.economy.holdings[0].cities[0].sites[0].nation_pct, 25);
     sim.set_tribe(0, 16);
     assert_eq!(rate(&mut sim), plain, "the Koreans farm at cost");
+}
+
+/// **A farm pays by its footprint's tiles** (`BuildTypeData::calc_gather@00639e40`'s
+/// flat arm, item 5079): every tile whose cell another leader holds, not
+/// an ally, is skipped, so a farm a rival's border crosses pays for the
+/// tiles left; a river tile counts `RIVER_RESOURCE_VALUE` times; and an
+/// ally's tiles count as the owner's.
+#[test]
+fn a_farm_pays_by_the_tiles_no_rival_holds_and_doubles_a_river() {
+    let mut sim = world_sim();
+    let t = install(&mut sim);
+    build(&mut sim, 0, t.village, 32, 32);
+    let farm = build(&mut sim, 0, t.farm, 40, 32);
+    let u = spawn(&mut sim, 0, t.citizen, tile_pos(44, 32));
+    gather_until_arrived(&mut sim, u, farm);
+    let rate = |sim: &mut Sim| {
+        sim.assemble_holdings(0);
+        economy::city_rates(&sim.tables.tuning, &sim.economy.holdings[0].cities[0])[0]
+            - sim.tables.tuning.city_gather[0] * RATE_SCALE
+    };
+    assert_eq!(rate(&mut sim), 160, "sixteen tiles of plain land");
+
+    // A rival's border over the cell of the footprint's first tile.
+    let ty = sim.buildings[farm].ty.expect("the farm's type");
+    let corner = sim.tile_corner(ty, sim.buildings[farm].pos);
+    let tiles = sim.footprint(ty, corner);
+    let lost = World::cell_of_tile(tiles[0]);
+    let n = tiles
+        .iter()
+        .filter(|&&p| World::cell_of_tile(p) == lost)
+        .count() as i32;
+    assert!((1..16).contains(&n), "the footprint straddles cells: {n}");
+    sim.world.set_owner(
+        lost,
+        crate::world::Owner::Player(1),
+        crate::world::Owner::None,
+    );
+    assert_eq!(sim.flat_sum(ty, 0, corner, 0), 16 - n);
+    assert_eq!(rate(&mut sim), (16 - n) * 10, "PEASANT_RATE per tile left");
+
+    // A river tile among those left counts twice.
+    let kept = *tiles
+        .iter()
+        .find(|&&p| World::cell_of_tile(p) != lost)
+        .expect("a kept tile");
+    sim.world.set_tile_bits(kept, crate::world::tile::RIVER);
+    assert_eq!(sim.tables.tuning.river_resource_value, 2);
+    assert_eq!(rate(&mut sim), (16 - n + 1) * 10, "the river tile twice");
+
+    // An ally's border takes nothing.
+    sim.make_allies(0, 1);
+    assert_eq!(rate(&mut sim), 170, "all sixteen, one doubled");
 }
 
 /// `BuildTypeData::calc_gather@00639e40:997`–`1005`: an Egyptian Farm
