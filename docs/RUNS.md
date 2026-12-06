@@ -46215,6 +46215,30 @@ Disk 231 GB free before, 219 after. Map 14, seed 12345. No wait on another lane.
 **Reserved and not taken, never reused**: runs 2046 to 2049, 2051, 2054, 2057, 2060, 2063, 2065, 2077 (item 5078), 2080 (item 5080) and 2087 (item 5083), numbers the
 tranche of 2026-12-05 gave an item that needed no take (entry 176 §6).
 
+## run2088 — parity held out, thirteenth battery, row 97's file from 23576 to 24000 with every line's ranges (2026-12-06, item 5085, `att-5085`)
+
+`docs/journal/2026-12-06-item-5085.md`. **What the disk could not answer**: run2081's ranges end at 21038, and row 97
+parted first on 23580 after item 5081, five lines together (run2015's sums alone). The take: `zsh tools/pass_takes.sh
+~/Library/Caches/attrition/lane-5085 --wait 3600` on one row (`run2088`, `item5031-row097-24000.rcx`, end 24000, word
+23580), so the launch line is the pass's: `viadriver.sh golden_capture.sh ~/ron-golden/run2088 --recording …
+--end-frame 24000 --allow-early-end --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS
+--tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=23576 --timeout 3600 --stall-seconds 120`.
+The booking asked for 24001. `unattended_capture.py` refuses an end frame past 24000 (`invalid frame, timeout, or seed
+bound`, at argument parsing, nothing launched), and 24000 is the file's own length. Pool lane 1, 07:55:50 to 08:25:30
+(−05:00, 1,780 s launch to exit), exit 0, `success`, no page fault, no relaunch, receipt `last_frame` 24000, not ended
+early. The console was idle 63,719 s before the launch. Disk 224 GB free before, 217 after. Map 14, seed 12345. No
+wait on another lane.
+
+- `rontrace.ranges` 528,761,852 bytes, SHA-256 `c5d8bf311bd83baaf8d5826ab4096b95e3f6659a51ec4ff5ffb0b7f7bcb058a1`;
+  `rontrace.log` 1,595,430,976 bytes and its sums file 12,325,120. Filed with `filerun.py run2088
+  heldout13-row097-ranges-24000` (linked).
+- **Printed** (`print_ranges … run2088/map-14 23577 23581`): 23577 to 23579 agree on every line. On 23580 ours' builds
+  line lacks record 2128, who=1's site of TI 446 at (6048, 20640) (38 ranges in the original alone), and units, guys,
+  leaders and world part with it.
+- **On item 5085's build** (a building's blow on a site quadrupled once): `print_ranges … run2088/map-14 23577 24000`
+  reads 0 ranges on every line (exit 0).
+
+**What it holds**: item 5085's leaf (`docs/RECGAME.md` §25.10). No test reads the take itself.
 ## run2082 — parity held out, sixteenth, row 27 on the Standard map with four seats: the human building, training and researching, closed by the original on 4291 (2026-12-06, item 5083, `att-5083`)
 
 DECISIONS 176 §3; item 5083 declared rows 27, 47, 67, 107 and 147 as item 5080 declared row 127, before any file
@@ -46309,3 +46333,42 @@ The take: run2079's line with `~/ron-golden/run2086`, waited on with `waitrun.sh
 
 **What it holds**: `diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned`, `SIXTEENTH_SCORES[5]`: nine lines whole on 24,001 states; leaders and world first parting on 384 (world's two values row 127's on 384), units on 22160.
 
+
+## run2089 — parity held out, sixteenth, row 7 on the Standard map with four seats, Great Lakes: the human building, training and researching, closed by the original on 6376 (2026-12-06, item 5086, `att-5086`)
+
+DECISIONS 176 §3; item 5086 declared rows 7 and 87 as item 5083 declared its five, before any file (`d579dc875`),
+once Great Lakes' trough chain handed `move_goody`'s good arm its footprints. The file:
+`~/ron-golden/recordings/item5086-row007-24000.rcx`, 61,396 bytes, SHA-256
+`3426782b48d2ac0fe4d82036af10e65578575d3c94c507011ee65ef4a31f6daa`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run1008-greatlakes-spanish-diff4-start.txt --set MAP_SIZE=3 --seat 20
+--seat 21 --team 0=0 --team 1=1 --team 2=0 --team 3=1 --frame 1`) re-minted by `the_sixteenth_s_files_are_minted` with the row's
+orders (`SIXTEENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000. The row's computer: Queen Isabella (tribe 9).
+
+The take: run2079's line with `~/ron-golden/run2089`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5086/take.sh`, two games one at a time).
+- **The run**: pool lane 1, launched 09:01:34 −05:00, exited 09:10:34 (541 s), exit 0, `success` true, relaunched: none.
+  6,377 frames, ended early on 6376. Map 14. The logged players: tribes 4, 9, 20, 21 (`who` 0 the human).
+- Filed with `filerun.py run2089 heldout16-row007-24000` (linked). In place, `~/ron-golden/run2089/map-14/`:
+  `gamelog_p.txt`, 3,295 bytes, SHA-256 `c0df2436ea70def3df5ed94e2389fd3ec1aa2bdfc7e7258b899cef60b609a579`; `rontrace.log`,
+  63,272,512 bytes, SHA-256 `501f21d2e5f407c896cce580352c169f9edc019c47c3932b7c7f786f8076262d`.
+
+**What it holds**: `diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned`, `SIXTEENTH_SCORES[0]`: twelve lines whole on 6,377 states, the game whole as found; the world line agrees from state 0, so the good `move_goody` moved off the river at (63, 28) stands where the original put it.
+
+
+## run2090 — parity held out, sixteenth, row 87 on the Standard map with four seats, Great Lakes: the human building, training and researching, closed by the original on 6749 (2026-12-06, item 5086, `att-5086`)
+
+DECISIONS 176 §3; item 5086 declared rows 7 and 87 as item 5083 declared its five, before any file (`d579dc875`),
+once Great Lakes' trough chain handed `move_goody`'s good arm its footprints. The file:
+`~/ron-golden/recordings/item5086-row087-24000.rcx`, 61,011 bytes, SHA-256
+`348aec5bc42fc9bc75dd5ccd7721e0d645374e9b185a1482e7435cc4346643aa`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run1375-greatlakes-british-medieval-start.txt --set MAP_SIZE=3 --seat 20
+--seat 21 --team 0=0 --team 1=1 --team 2=0 --team 3=1 --frame 1`) re-minted by `the_sixteenth_s_files_are_minted` with the row's
+orders (`SIXTEENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000. The row's computer: William the Conqueror (tribe 11).
+
+The take: run2079's line with `~/ron-golden/run2090`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5086/take.sh`, two games one at a time).
+- **The run**: pool lane 1, launched 09:10:54 −05:00, exited 09:19:03 (489 s), exit 0, `success` true, relaunched: none.
+  6,750 frames, ended early on 6749. Map 14. The logged players: tribes 4, 11, 20, 21 (`who` 0 the human).
+- Filed with `filerun.py run2090 heldout16-row087-24000` (linked). In place, `~/ron-golden/run2090/map-14/`:
+  `gamelog_p.txt`, 3,301 bytes, SHA-256 `17b50fe8d459f0eb8527f686dd9180d4455d53045c2a14fabc969d732691d73d`; `rontrace.log`,
+  631,326,688 bytes, SHA-256 `e7a5962dda14b01a83116dd19286831a183a899f47d2298b0b1ffc92a466a03d`.
+
+**What it holds**: `diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned`, `SIXTEENTH_SCORES[4]`: twelve lines whole on 6,750 states, the game whole as found; the world line agrees from state 0.

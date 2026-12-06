@@ -947,7 +947,13 @@ passed on).
    at zero, and the *next* hit draws again. §20 is the frame where that
    matters.
 4. **Accumulate**: `t = T.damage_frac + frac; whole += t / 16 (sign-fixed);
-   T.damage_frac = t % 16 (sign-fixed); T.damage += whole`.
+   T.damage_frac = t % 16 (sign-fixed); T.damage += whole`. **The blow is
+   taken as it comes**: a building's blow on a site was quadrupled once
+   already, in `ObjectData::get_damage@00644130` (`iVar8 << 2`, §6 step 6, the
+   building-on-site rule), and nothing here multiplies it again (item 5085:
+   ours quadrupled it twice, and row 97's who=1 site `1/2128` took 280
+   where theirs took 70, `docs/RECGAME.md` §25.10). **Diff-backed** on
+   run2088's ranges, 23577 to 24000.
 5. A building under construction (not `WallData::is_active`), hit by
    something other than an aircraft, in combat, with `whole > 0`: its
    `WallData::job_counter` loses `whole * 50` (clamped at 0). Hits knock

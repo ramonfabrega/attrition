@@ -814,8 +814,10 @@ h ≤ damage and a garrison and not can_carry(AIR) → eject_contents(1, −1, 0
 
 An ordinary site's health grows **linearly from ~0 to full**; a **wonder site
 starts at half**. `Object::take_damage` (`docs/COMBAT.md` §7.2) takes `whole ×
-50` off `job_counter` per hit — a site loses progress — quadruples a
-building's damage to a site, and kills the site when `damage ≥ hits(0)`. The
+50` off `job_counter` per hit — a site loses progress — ~~quadruples a
+building's damage to a site~~ (it multiplies nothing: the one quadrupling is
+`ObjectData::get_damage@00644130`'s, `docs/COMBAT.md` §7.2, item 5085), and
+kills the site when `damage ≥ hits(0)`. The
 Senate bonus: **every non-defensive member of a Large City has 35 % more hit
 points, of a Major City 70 %** (`SENATE_HP_BONUS` 35); `BUILDING_HP_UPGRADE`
 is 10 % per level. `town_hits` in the data is dead.

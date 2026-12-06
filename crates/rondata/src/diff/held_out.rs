@@ -32308,22 +32308,16 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // on (15, 180) and off (16, 179) and (27, 184) as theirs does: world
         // first 20788 → 23580 (agreeing 20,788 → 23,580), the row's first
         // parting 20788 → 23580 (builds, guys, leaders, units and world).
+        // Item 5085 (run2088): a building's blow on a site is quadrupled
+        // once, in `ObjectData::get_damage@00644130`, and
+        // `damage_building` takes it as it comes, so who=1's site `1/2128`
+        // (TI 446) keeps a blow of 70 on 23580 where ours took 280 and
+        // closed it: every line whole, 24,001 of 24,001 (the row's first
+        // parting 23580 → none).
         moved: Some(Score {
             states: 24001,
-            agreed: [
-                23580, 23580, 24001, 23581, 23609, 23607, 23580, 23580, 23598, 24001, 24001, 23580,
-            ],
-            first: &[
-                ("units", (23580, Some(3132897153), 1049769915)),
-                ("builds", (23580, Some(3389087535), 840335747)),
-                ("ammo", (23581, Some(3980211991), 979777041)),
-                ("deaths", (23609, Some(1764387017), 485644834)),
-                ("groups", (23607, Some(3213853680), 1310426419)),
-                ("guys", (23580, Some(2173248119), 2796102295)),
-                ("leaders", (23580, Some(2659699332), 2017643262)),
-                ("cities", (23598, Some(1383039063), 4037771412)),
-                ("world", (23580, Some(1910682577), 2012922411)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -32417,8 +32411,10 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
 /// The thirteenth battery's line: games whole of the eight, and games taken.
 /// Item 5072: (6, 8) -> (7, 8), row 57 whole (a closed army's emptied group
 /// keeps its record, ARMY §22.3), and the headline's fold 116 -> 117 of 120.
+/// Item 5085: (7, 8) -> (8, 8), row 97 whole (a building's blow on a site is
+/// quadrupled once, in `get_damage`; COMBAT §7.2).
 #[cfg(test)]
-pub(crate) const HELD_OUT_THIRTEENTH_LINE: (usize, usize) = (7, 8);
+pub(crate) const HELD_OUT_THIRTEENTH_LINE: (usize, usize) = (8, 8);
 
 /// The thirteenth battery (item 5031; DECISIONS 173 §8): the twelfth's
 /// seats, team, length and building human on rows 17, 37, …, 157.
