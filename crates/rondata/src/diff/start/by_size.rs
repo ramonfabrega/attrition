@@ -148,8 +148,8 @@ mod tests {
 
     /// **A built lobby is the size's, seated** (item 5095): the start
     /// [`census`] calls built for each of the fifteen maps at each size is
-    /// the `mapsizes` row's extent a side (Big Huge on Old World, style
-    /// 16, 100 capped), carries [`SIZE_SEATS`] nations, and its map chain
+    /// the `mapsizes` row's extent a side (Old World, style 16, a tenth
+    /// more, even, and capped at 100), carries [`SIZE_SEATS`] nations, and its map chain
     /// laid the start cells of every one.
     #[test]
     fn a_built_lobby_is_the_size_s_extent_and_seats() {
@@ -165,7 +165,14 @@ mod tests {
                 let page = c.lobby();
                 let (info, players) = page.borrowed();
                 let b = crate::diff::from_lobby(&loaded, &info, &players, sim::Tuning::RON);
-                let n = crate::diff::world_extent(inst.root(), i32::from(size), style).unwrap();
+                // `rules.xml`'s `mapsizes` sides, and Old World's
+                // `× 11 / 10`, even, at most 100, written out: not
+                // `world_extent` again, which the walk itself calls.
+                let n = if style == 16 {
+                    [44, 56, 78, 88, 100, 100][k]
+                } else {
+                    [40, 50, 70, 80, 90, 100][k]
+                };
                 assert_eq!(
                     (b.sim.world.width(), b.sim.world.height()),
                     (n, n),
