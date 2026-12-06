@@ -24,7 +24,7 @@
 //! gate of `think_civilian_transport` reads that byte (`docs/AI.md` §84).
 
 use crate::Sim;
-use crate::world::{Owner, REGION_VERIFY_GATHER, Terrain};
+use crate::world::{Owner, REGION_VERIFY_GATHER};
 
 /// The fixed pass's own state: the owners it writes and every region's
 /// resume index.
@@ -183,12 +183,7 @@ impl Sim {
         for row in self.territory.reg_terr.iter_mut().take(seats) {
             row.iter_mut().for_each(|x| *x = 0);
         }
-        let lands: Vec<u16> = self
-            .world
-            .regions()
-            .filter(|&(_, t)| t == Terrain::Land)
-            .map(|(r, _)| r)
-            .collect();
+        let lands = self.world.land_regions_by_number();
         for r in lands {
             if self.world.region_size(r) == 0 {
                 continue;
@@ -206,12 +201,7 @@ impl Sim {
     /// each clearing every city's `bordering` and then marking its own
     /// cells.
     fn wholesale_bordering(&mut self, target: &[(Owner, Owner)], won: &[i32]) {
-        let lands: Vec<u16> = self
-            .world
-            .regions()
-            .filter(|&(_, t)| t == Terrain::Land)
-            .map(|(r, _)| r)
-            .collect();
+        let lands = self.world.land_regions_by_number();
         for r in lands {
             self.clear_bordering();
             for c in self.world.region_coords_strided(r, 0, 1) {
@@ -266,12 +256,7 @@ impl Sim {
         };
         let mut budget = 0;
         let mut finished_one = false;
-        let lands: Vec<u16> = self
-            .world
-            .regions()
-            .filter(|&(_, t)| t == Terrain::Land)
-            .map(|(r, _)| r)
-            .collect();
+        let lands = self.world.land_regions_by_number();
         let mut open = false;
         for r in lands {
             let size = self.world.region_size(r);

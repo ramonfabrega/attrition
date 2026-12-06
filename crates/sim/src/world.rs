@@ -2026,6 +2026,25 @@ impl World {
         self.region_numbers[region as usize]
     }
 
+    /// **The land regions in the original's slot order** (item 5090):
+    /// `GameDaemon::check_borders@00732060` and
+    /// `World::compute_all_territory@006b5700` walk `Regions`' records by
+    /// number, 0 to 0x3f, where this crate's indices are the order a
+    /// loader first met each number (`world_from_grid` reads `region2`
+    /// beside `region`, so the sea and an empty land 0 come first). On
+    /// East Indies at the Standard size the original's regions 1 and 2
+    /// follow its region 3 in that scan, and a pass walked by index gave
+    /// region 3's cells a frame early (`docs/RECGAME.md` §28.2).
+    pub fn land_regions_by_number(&self) -> Vec<u16> {
+        let mut lands: Vec<u16> = self
+            .regions()
+            .filter(|&(_, t)| t == Terrain::Land)
+            .map(|(r, _)| r)
+            .collect();
+        lands.sort_by_key(|&r| (self.region_number(r), r));
+        lands
+    }
+
     /// Puts a cell in a region, replacing any previous membership.
     pub fn set_region(&mut self, c: Cell, region: u16) {
         assert!(
