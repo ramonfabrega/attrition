@@ -2947,8 +2947,8 @@ impl Sim {
         // script's probe-and-destroy of a Woodcutter's Camp on run970b's
         // 1176 leaves 2009 held, and the replacement is 2010.
         self.buildings[b].hold_frames = Self::CLOSE_HOLD;
-        self.buildings[b].damage = self.buildings[b].hits_now();
-        self.buildings[b].sync_health();
+        self.buildings[b].damage = 0; // `Object::close`'s `+0x24 = 0` (`docs/ORDERS.md` §5.6)
+        self.buildings[b].health = 0;
         self.cities.wall_stats_dirty[who as usize] = true;
         // `Build::close@00628980:319`: a wonder's close raises `0x4000000`
         // beside `Wonders::close_wonder` (`docs/VISION.md` §2) — **only for

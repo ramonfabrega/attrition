@@ -4268,6 +4268,131 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 97's repairer of a closed Tikal looks for the next repair**
+    /// (item 5070, `docs/ORDERS.md` §5.6): `Object::close@00647160` zeroes
+    /// `damage` (`+0x24`) on every close, and `Unit::do_repair@005ee420`'s
+    /// first gate reads it, so an AI repairer whose site has closed takes
+    /// `find_repair_spot`. who=2's Citizen `2/133` (TI 0x32, land) arrives
+    /// on 5033 holding one order, a `REPAIR` of the Tikal `2/2030` closed on
+    /// 5028; on 5034 theirs holds a `MOVE_TO` (2520, 32904) and a `REPAIR`
+    /// of `2/2011` (uid 26, damage 856), both flags 0 (run2055). As found
+    /// ours kept the dead site's damage at its hits, took `do_repair`'s
+    /// bare kill and held none: `orders.count` ours 0, theirs 2.
+    #[test]
+    fn row_97_s_repairer_of_a_closed_tikal_finds_the_next_repair_on_run2055() {
+        use sim::orders::Body;
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 97)
+            .expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 97's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 5033 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let sim = &built.sim;
+        let find = |o: i16| {
+            sim.buildings
+                .iter()
+                .position(|b| b.owner == 2 && b.index == o)
+        };
+        let tikal = find(2030).expect("2/2030");
+        let next = find(2011).expect("2/2011");
+        let u = sim
+            .units
+            .iter()
+            .position(|x| x.alive() && x.owner == 2 && x.index == 133)
+            .expect("2/133");
+        assert!(!sim.buildings[tikal].alive, "the Tikal has closed");
+        assert_eq!(sim.buildings[tikal].damage, 0, "a closed site's damage");
+        let held: Vec<_> = sim.units[u].orders.iter().map(|o| o.body).collect();
+        assert!(
+            matches!(held.as_slice(), [Body::Repair(b)] if *b == tikal),
+            "2/133 on 5033: {held:?}"
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        let sim = &built.sim;
+        let held: Vec<_> = sim.units[u]
+            .orders
+            .iter()
+            .map(|o| (o.flags, o.body))
+            .collect();
+        assert_eq!(held.len(), 2, "theirs' orders.count on 5034: {held:?}");
+        let (Body::Move(m), Body::Repair(b)) = (held[0].1, held[1].1) else {
+            panic!("2/133 on 5034: {held:?}");
+        };
+        assert_eq!((m.dest.x, m.dest.y), (2520, 32904), "the approach move");
+        assert_eq!(b, next, "the repair's site");
+        assert_eq!((held[0].0, held[1].0), (0, 0), "both orders' flags");
+    }
+
+    /// **Row 97's anti-air round leaves from the building's stored `z`**
+    /// (item 5074, `docs/COMBAT.md` §84.3): `Wall::inc_time@0063fb60`'s
+    /// release package takes `z` from `SubObjectData::z_internal` (`+0xc`).
+    /// On run2064's 8568 who=1's `1/2045` (stored `z` 0, its tile −10)
+    /// fires at who=2's unit 49: theirs' round reads `sz` 227 (0 + the
+    /// node's 227) and `v1z` 1121885207, where ours read the tile, 217.
+    #[test]
+    fn row_97_s_anti_air_round_leaves_from_the_stored_z_on_run2064() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 97)
+            .expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 97's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 8568 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let sim = &built.sim;
+        let b = sim
+            .buildings
+            .iter()
+            .position(|x| x.alive && x.owner == 1 && x.index == 2045)
+            .expect("1/2045");
+        assert_eq!(sim.buildings[b].z, 0, "1/2045's stored z");
+        assert_eq!(
+            sim.world.tile_z(sim.buildings[b].pos.tile()),
+            -10,
+            "its tile"
+        );
+        let me = sim::combat::Obj::Building(b);
+        let rounds: Vec<_> = sim
+            .combat
+            .projectiles
+            .iter()
+            .filter(|p| p.shooter == me && !p.spent)
+            .map(|p| (p.launch.x, p.launch.y, p.sz, p.ez, p.v1z.bits(), p.cur_time))
+            .collect();
+        assert_eq!(
+            rounds,
+            [(16840, 8696, 227, 804, 1_121_885_207, 1)],
+            "1/2045's round on 8568"
+        );
+    }
+
     /// **Row 97's builder on a fallen Wonder site is counted** (item 5055,
     /// `docs/AI.md` §2.20): on run2042's 4183 who=1 places the site `1/2026`
     /// (uid 220) at (26496, 17280), and `produce_building@006e1400` picks
@@ -31779,26 +31904,35 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // (run2055): who=2's Tikal `2/2030` closed on 5028 restarts the
         // border pass (`Build::close@00628980`'s wonder arm): cities first
         // 5029 → 5048, leaders 5029 → 5035, world 5034 → 5036, the row's
-        // first parting 5029 → 5034 (units), ours' end 18243 unmoved.
+        // first parting 5029 → 5034 (units), ours' end 18243 unmoved. Item
+        // 5070 (run2055): `Object::close@00647160` zeroes a closed site's
+        // `damage`, so who=2's Citizen `2/133`, repairing that Tikal, takes
+        // `find_repair_spot` on 5034 (`MOVE_TO` and `REPAIR` `2/2011`): units
+        // first 5034 → 11596, the row's first parting 5034 → 8568 (ammo),
+        // ours' end 18243 → none. Item 5074 (run2064): `Wall::inc_time`'s
+        // release leaves from the building's stored `z` (`+0xc`), so who=1's
+        // anti-air `1/2045`'s round on 8568 reads `sz` 227, not the tile's
+        // 217: ammo first 8568 → 11596 (agreeing 12,266 → 12,313), the row's
+        // first parting 8568 → 11596 (ammo, guys and units).
         moved: Some(Score {
             states: 24001,
             agreed: [
-                5034, 5035, 24001, 5647, 5359, 5048, 5035, 5041, 5084, 17722, 6813, 5036,
+                11596, 11606, 24001, 12313, 11914, 11625, 11596, 11611, 11661, 23797, 12249, 11599,
             ],
             first: &[
-                ("units", (5034, Some(4217713050), 2616085371)),
-                ("builds", (5035, Some(200281593), 1831669618)),
-                ("ammo", (5036, Some(2998092523), 2492023641)),
-                ("deaths", (5048, Some(1830135019), 3798119117)),
-                ("groups", (5048, Some(1313065309), 490456960)),
-                ("guys", (5035, Some(2858894173), 931022094)),
-                ("leaders", (5035, Some(873920703), 2680354999)),
-                ("cities", (5048, Some(4146288064), 1890735616)),
-                ("items", (6264, Some(850402752), 833101244)),
-                ("goods", (6373, Some(985240922), 967939414)),
-                ("world", (5036, Some(2850934911), 1836765125)),
+                ("units", (11596, Some(2442836449), 1629141474)),
+                ("builds", (11603, Some(1474859677), 1135055106)),
+                ("ammo", (11596, Some(4054688671), 3228410947)),
+                ("deaths", (11620, Some(2660307356), 2164728117)),
+                ("groups", (11622, Some(1392545166), 256671262)),
+                ("guys", (11596, Some(4261380394), 2998305065)),
+                ("leaders", (11609, Some(2913584995), 1790035809)),
+                ("cities", (11625, Some(2609085263), 2537388878)),
+                ("items", (12433, Some(844628995), 847512581)),
+                ("goods", (12143, Some(1194169719), 1096127859)),
+                ("world", (11599, Some(3891020991), 3888268479)),
             ],
-            over: Some(18243),
+            over: None,
         }),
     }),
     // run2016

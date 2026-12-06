@@ -2992,6 +2992,8 @@ impl Sim {
     /// the building's own `x/y/z` plus the measured node vector
     /// ([`WALL_LAUNCH`]). The package's `num_guys` is the building's 0,
     /// which run404's rounds print; a missile flies a spline (item 4604).
+    /// The `z` is the stored `z_internal` (`+0xc`), not the tile's (item
+    /// 5074, `docs/COMBAT.md` §84.3).
     fn wall_round(
         &mut self,
         b: usize,
@@ -3003,7 +3005,7 @@ impl Sim {
     ) {
         let me = crate::combat::Obj::Building(b);
         let at = self.buildings[b].pos;
-        let z = self.world.tile_z(at.tile());
+        let z = self.buildings[b].z;
         let (dx, dy, dz) = launch.unwrap_or((0, 0, 0));
         let from = Pos::new(at.x + dx, at.y + dy);
         let to = self.pos_of(t);
