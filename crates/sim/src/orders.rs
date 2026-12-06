@@ -167,6 +167,9 @@ mod chase_tests;
 mod reused_target_tests;
 
 #[cfg(test)]
+mod squad_walk_tests;
+
+#[cfg(test)]
 mod resolve_block_tests;
 
 #[cfg(test)]

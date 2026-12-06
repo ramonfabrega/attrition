@@ -846,6 +846,25 @@ land-independent; a farm straddling an enemy border earns strictly less, and an
 oil well on a rich site earns more. (An earlier draft stated 160 and 560 as the
 rule. They are one case of it.)
 
+**Built, item 5079, and diff-backed on run2067's state 15080** (`Sim::flat_sum`,
+`economy::Site::flat`, `economy::site_rate`; `site_of` asks it of every type
+carrying `FLAT`). The listing's predicate is `get_whose < 0 || == who ||
+is_ally(who, whose)` per tile (`00639e40`'s flat arm, `goto LAB_0063a012` on a
+non-ally), so an ambiguous cell (`-2`) counts as unowned. The land is the
+**tile** form of `get_land` with 1 (`WorldData::get_land@006b4c70`, ours'
+`World::land_class_tile`), its four `(good, num_make)` slots read from the
+shipped `LANDS` table, and `is_river` is the tile's `0x800`.
+`RIVER_RESOURCE_VALUE` is a plain `get_item` at `constants +0xc40`; the file's
+"2 times basic rate (does this do anything anymore?)" reads 2. The rate is
+`max(sum × rate >> 8, 0)`, then the enhancer and the Japanese term as before.
+The value diff: on 15080, who 1's reassembly, its Oil Well `1/309` (b218,
+corner (4, 4), in no city, one worker arrived) stands on sixteen tiles of who
+2's territory, so it sums 0 and pays nothing. Who 1's oil `resources[5]` and
+`income[5]` read 2720 on both sides: Capitalism's 1600 and two wells of 560.
+Ours had read 3280, three wells (`row_94_s_oil_well_on_another_s_land_pays_by_its_tiles_on_15080`;
+`a_farm_pays_by_the_tiles_no_rival_holds_and_doubles_a_river` is the farm,
+the river and the ally).
+
 Two further terms live in the same branch: the Japanese scale food by
 `(JAPANESE_FISHING_BOATS + 100) / 100`, and the Egyptians add
 `EGYPTIAN_FARM_WEALTH * 16` of wealth per farm — flat, once for a farm with any
@@ -1880,9 +1899,9 @@ tech-cost penalty; the fast-economy option and `ai_speed` in the income
 multiplier chain, where `pay` scales by the handicap and nothing else; the
 infinite-resources short-circuit; `base_rate`, which has no representation
 at all and is blind (`ScenarioFuncSet::set_base_rate@009fbb80`); the
-territory tax's three modifiers; the slot bound on the rate path; the flat
+territory tax's three modifiers; the slot bound on the rate path; ~~the flat
 branch's per-gatherer rate, a constant where this document has a footprint
-survey; ~~the Forbidden City and~~ the CEO hero (the Forbidden City built, item 5016, above); six nation terms inside the
+survey~~ (built, item 5079, "What a city gives"); ~~the Forbidden City and~~ the CEO hero (the Forbidden City built, item 5016, above); six nation terms inside the
 city and branch arithmetic; five of the thirteen assembly steps; four terms
 of the commerce cap; the Porcelain Tower's market-tax modifier and its
 `rare_owned` pass; a rare-mask change recomputing nothing but unit stats;

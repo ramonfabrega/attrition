@@ -833,8 +833,8 @@ is what item 317 closed (§16.8).
 With `target_o >= 0`, `t = objects[target_who][target_o].data()` (vslot
 `+0xac`):
 
-- `t.flags & OBJECT_VALID`, else *keep marching* (a dead target is left
-  to `find_muster_spot`); and
+- `t.flags & OBJECT_VALID` alone, else *keep marching* (a dead target is
+  left to `find_muster_spot`; an off-map unit is validated, item 5082); and
 - `OBJECT_CITY` clear (not a city centre — a fort, or a unit): if the
   owner is not an enemy, the object must answer its "under attack" slot
   (`Build::vftable` → `build_masks & 0x20`; else vslot `0x188`), or →
@@ -893,7 +893,7 @@ everything the simulation builds; the flag is the original's answer.
 
 **`Army::do_defending@006f4070`**: `count(COUNT_ATTACK) < 5` → `close()`.
 If not engaged: `status &= ~4`; then, marching with a valid target whose
-object is active: a **building target whose city is active and attacked
+slot's `+8 & 1` is set (item 5082: no `is_on_map`, no health): a **building target whose city is active and attacked
 → return** (keep it); otherwise drop the target (`−1, −1`), `muster =
 cell(x, y)`, `status = (status & ~0x22) | 0x10` — forming where it stands
 — and return. Then `find_besieged_city()` (below) → `status |= 2`, return.

@@ -312,6 +312,7 @@ fn the_commerce_cap_bites_and_knowledge_escapes_it() {
             nation_pct: 0,
             farm_wealth: 0,
             miner_wealth: 0,
+            flat: None,
         }],
         ..City::default()
     });
@@ -393,6 +394,7 @@ fn the_knowledge_exemption_is_a_ceiling_of_999_not_infinity() {
             nation_pct: 0,
             farm_wealth: 0,
             miner_wealth: 0,
+            flat: None,
         }],
         ..City::default()
     });

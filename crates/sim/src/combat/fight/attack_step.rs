@@ -511,7 +511,7 @@ impl Sim {
         let Obj::Building(b) = target else {
             return None;
         };
-        if !self.active(target) {
+        if !self.slot_live(target) {
             return None;
         }
         let here = self.units[i].pos;

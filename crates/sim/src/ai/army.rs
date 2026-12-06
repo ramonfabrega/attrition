@@ -1486,7 +1486,7 @@ impl Sim {
         };
         if st & status::MARCHING != 0
             && let Some(t) = target
-            && self.active(t)
+            && self.slot_live(t)
         {
             if let Obj::Building(b) = t
                 && let Some(c) = self.buildings[b].city
@@ -3216,7 +3216,7 @@ impl MarchView for MarchSim<'_> {
         self.sim.ai.armies[self.who as usize].list[self.slot].status = s;
     }
     fn target_valid(&mut self) -> bool {
-        self.t.is_some_and(|t| self.sim.active(t))
+        self.t.is_some_and(|t| self.sim.slot_live(t))
     }
     fn target_city_centre(&mut self) -> bool {
         matches!(self.t, Some(Obj::Building(_)))

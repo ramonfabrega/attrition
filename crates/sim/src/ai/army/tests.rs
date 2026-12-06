@@ -2706,3 +2706,82 @@ fn the_army_finders_ask_the_point_s_get_tregion() {
         "`find_useful_army`: the sea's army"
     );
 }
+
+/// **A defending army's target is asked the slot's `+8 & 1` alone** (item
+/// 5082): `Army::do_defending@006f4070:26`–`:29` reads the target's pair,
+/// then its `flags & 1`, and enters the block on it — a held unit that
+/// boarded or garrisoned (off the map) is cleared and the army musters
+/// where it stands, without the friendly-city walk. A closed slot falls
+/// through to that walk, which moves the army to its city.
+///
+/// Made to fail first: with `active` in the test, the off-map target falls
+/// through and the army moves to its city.
+#[test]
+fn a_defending_army_clears_a_target_off_the_map_and_musters_in_place() {
+    for closed in [false, true] {
+        let (mut sim, c) = sim_with_city();
+        let t = soldier_type(&mut sim);
+        let slot = sim.init_army(1, Some(c));
+        for k in 0..5 {
+            let u = put(&mut sim, 1, t, Pos::new(0x1000 + k * 0x200, 0x1000));
+            sim.army_add_unit(1, slot, u);
+        }
+        let held = put(&mut sim, 1, t, Pos::new(0x5000, 0x5000));
+        sim.units[held].on_map = false;
+        if closed {
+            sim.units[held].health = 0;
+        }
+        let here = Pos::new(0x1400, 0x1000);
+        {
+            let a = &mut sim.ai.armies[1].list[slot];
+            a.target = Some(Obj::Unit(held));
+            a.pos = here;
+            a.status = status::MARCHING | status::DEFENDING;
+        }
+        sim.do_defending(1, slot);
+        let a = &sim.ai.armies[1].list[slot];
+        assert_eq!(a.target, None, "closed {closed}: the target is cleared");
+        if closed {
+            assert_ne!(a.pos, here, "a closed slot: the walk to the city");
+        } else {
+            assert_eq!(
+                (
+                    a.pos,
+                    a.muster,
+                    a.status & (status::FORMING | status::MARCHING | status::DEFENDING)
+                ),
+                (here, here.cell(), status::FORMING),
+                "off the map: mustered where it stands"
+            );
+        }
+    }
+}
+
+/// **A marching army validates a target off the map** (item 5082):
+/// `Army::do_marching@006f3df0:25`–`:27` asks the data record's `+8 & 1`
+/// alone before the validation, so an own unit that boarded is a non-enemy
+/// not under attack and is dropped (`find_target` retried); a closed slot
+/// skips the validation and the army keeps it and marches.
+///
+/// Made to fail first: with `active` in `target_valid`, the off-map unit is
+/// kept.
+#[test]
+fn a_marching_army_drops_a_friendly_target_off_the_map() {
+    for closed in [false, true] {
+        let (mut sim, c) = sim_with_city();
+        let t = soldier_type(&mut sim);
+        let slot = sim.init_army(1, Some(c));
+        let u = put(&mut sim, 1, t, Pos::new(0x1000, 0x1000));
+        sim.army_add_unit(1, slot, u);
+        let held = put(&mut sim, 1, t, Pos::new(0x5000, 0x5000));
+        sim.units[held].on_map = false;
+        if closed {
+            sim.units[held].health = 0;
+        }
+        sim.ai.armies[1].list[slot].target = Some(Obj::Unit(held));
+        sim.ai.armies[1].list[slot].status = status::MARCHING;
+        sim.do_marching(1, slot);
+        let kept = sim.ai.armies[1].list[slot].target == Some(Obj::Unit(held));
+        assert_eq!(kept, closed, "closed {closed}: the target kept");
+    }
+}

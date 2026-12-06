@@ -3518,6 +3518,29 @@ fn a_building_is_struck_square_to_its_side() {
         None,
         "a covered tile that is not blocked"
     );
+    // **The slot's `+8 & 1` alone** (item 5082): vslot `+0xc` at `5fe8a7`
+    // is `SubObjectData::is_active@0046cda0`, `flags & 1`. A city building
+    // at its ceiling (`health` 0), or one with no combat record, is still
+    // struck square to its side.
+    sim.buildings[b].health = 0;
+    assert_eq!(
+        side(&mut sim, tile(cx + 2, cy + 3)),
+        Some(0),
+        "at its ceiling: north"
+    );
+    sim.buildings[b].combat = None;
+    assert_eq!(
+        side(&mut sim, tile(cx + 2, cy + 3)),
+        Some(0),
+        "no combat record: north"
+    );
+    sim.buildings[b].alive = false;
+    assert_eq!(
+        side(&mut sim, tile(cx + 2, cy + 3)),
+        None,
+        "a closed slot: the bearing"
+    );
+    sim.buildings[b].alive = true;
     let foe = put(&mut sim, 0, ty, at);
     sim.units[me].pos = tile(cx, cy - 1);
     assert_eq!(sim.building_side(me, Obj::Unit(foe)), None, "a unit target");
