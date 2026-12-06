@@ -149,7 +149,9 @@ def main(argv=None):
                   'outside the trees.', file=sys.stderr)
             return 2
         if not args.trees:
-            subprocess.run([sys.executable, str(ROOT / 'trace/split.py'), '--archive'], check=False)
+            # The ranges records and the text dumps past two billion bytes
+            # (DECISIONS 149 §1; item 5034), each in pieces the compressor takes.
+            subprocess.run([sys.executable, str(ROOT / 'trace/split.py'), '--archive', '--dumps'], check=False)
         if not compress(trees):
             print('afsctool is not on this PATH: nothing compressed')
     found = scan(trees)

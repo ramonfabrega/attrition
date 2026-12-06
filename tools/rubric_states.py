@@ -170,8 +170,10 @@ class Dump:
             self.units[wo] = (uid, x, y, dmg, inside)
             self.cur = None
 
-    def feed(self, buf):
-        for m in SCAN.finditer(buf):
+    def feed(self, buf, pos=0, endpos=None, last=True):
+        """Scan `buf[pos:endpos]`; `last` closes the dump. A segment starts
+        and ends at a line, and no record's lines cross a `BEGIN FRAME`."""
+        for m in SCAN.finditer(buf, pos, len(buf) if endpos is None else endpos):
             i = m.lastindex
             if i <= 2:
                 self.boundary(True)
@@ -193,7 +195,8 @@ class Dump:
                     self.cur[4][DMG[m.group(13)]] = int(m.group(14))
                 else:
                     self.cur = self.cur[:5] + (int(m.group(15)),)
-        self.boundary(b"GameInfo closing" in buf[max(0, len(buf) - 400):])
+        if last:
+            self.boundary(b"GameInfo closing" in buf[max(0, len(buf) - 400):])
 
     def result(self):
         out = {k: sorted(t for t in v if t is not None) for k, v in self.sets.items()}
@@ -204,18 +207,61 @@ class Dump:
         return out
 
 
+def pieces(path):
+    """`[path, path.1, …]`: a dump past 2^31 bytes is kept in pieces the
+    archive's compressor takes, the first under the dump's name
+    (`tools/trace/split.py`, item 5034); one file is one piece."""
+    out, k = [path], 1
+    while os.path.isfile(f"{path}.{k}"):
+        out.append(f"{path}.{k}")
+        k += 1
+    return out
+
+
+FRAME = re.compile(rb"^ *BEGIN FRAME ", re.M)
+
+
+def frame_cuts(mm):
+    """`(first, last)`: the offsets of the piece's first and last `BEGIN
+    FRAME` lines, or `None` when it holds none."""
+    first = FRAME.search(mm)
+    if first is None:
+        return None
+    at = mm.rfind(b"BEGIN FRAME ")
+    return first.start(), mm.rfind(b"\n", 0, at) + 1
+
+
 def scan_dump(path):
-    """`(path, result)` — one dump, one pass."""
+    """`(path, result)` — one dump, one pass. A dump in pieces is fed in
+    segments that each end before a `BEGIN FRAME` line: what follows a
+    piece's last one is carried into the next, so no record is cut."""
     d = Dump()
-    if os.path.getsize(path):
+    parts = [p for p in pieces(path) if os.path.getsize(p)]
+    if len(parts) == 1:
         with open(path, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
             d.feed(mm)
+    if len(parts) > 1:
+        carry, tail = b"", b""
+        for k, p in enumerate(parts):
+            with open(p, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+                tail = (tail + mm[-400:])[-400:]
+                cuts = frame_cuts(mm)
+                if cuts is None:
+                    carry += mm[:]
+                    continue
+                first, cut = cuts if k < len(parts) - 1 else (cuts[0], len(mm))
+                d.feed(carry + mm[:first], last=False)
+                d.feed(mm, first, cut, last=False)
+                carry = mm[cut:]
+        d.feed(carry, last=False)
+        d.boundary(b"GameInfo closing" in tail)
     return path, d.result()
 
 
 def cache_key(path):
     st = os.stat(path)
-    return f"v{VERSION}|{os.path.basename(path)}|{st.st_size}|{st.st_mtime_ns}"
+    size = sum(os.path.getsize(p) for p in pieces(path))
+    return f"v{VERSION}|{os.path.basename(path)}|{size}|{st.st_mtime_ns}"
 
 
 def scan_all(paths, jobs=4, cache=CACHE):

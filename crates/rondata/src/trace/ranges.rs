@@ -93,7 +93,7 @@ pub struct Record {
 }
 
 /// Piece `k` of the record at `path`: the path itself, then `.1`, `.2`, ….
-fn piece(path: &std::path::Path, k: usize) -> std::path::PathBuf {
+pub(crate) fn piece(path: &std::path::Path, k: usize) -> std::path::PathBuf {
     if k == 0 {
         return path.to_path_buf();
     }
@@ -107,14 +107,19 @@ fn piece(path: &std::path::Path, k: usize) -> std::path::PathBuf {
 /// record past a gigabyte is kept as `rontrace.ranges`,
 /// `rontrace.ranges.1`, … (`tools/trace/split.py`, DECISIONS 149 §1). The
 /// pieces in order are the record; one file is one piece.
-struct Pieces {
+///
+/// **A text dump past 2^31 bytes is kept the same way** (item 5034,
+/// `tools/trace/split.py`), and [`crate::capture`]'s source opens it here:
+/// the first piece keeps the dump's name, so a walker that lists names and
+/// a reader of the head before the first `FRAME` read it unchanged.
+pub(crate) struct Pieces {
     /// Each piece, the offset it starts at and its length.
     files: Vec<(std::fs::File, u64, u64)>,
     at: u64,
 }
 
 impl Pieces {
-    fn open(path: &std::path::Path) -> std::io::Result<Pieces> {
+    pub(crate) fn open(path: &std::path::Path) -> std::io::Result<Pieces> {
         let mut files = Vec::new();
         let mut start = 0u64;
         for k in 0.. {
@@ -130,7 +135,13 @@ impl Pieces {
         Ok(Pieces { files, at: 0 })
     }
 
-    fn len(&self) -> u64 {
+    /// The first piece: the file the path names, whose metadata keys the
+    /// capture index's caches.
+    pub(crate) fn first(&self) -> &std::fs::File {
+        &self.files[0].0
+    }
+
+    pub(crate) fn len(&self) -> u64 {
         self.files.last().map_or(0, |(_, start, len)| start + len)
     }
 }
