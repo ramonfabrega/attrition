@@ -15337,8 +15337,14 @@ took the gone arm (a count, no round); theirs' ammo record 5 on 4839 is
 4839 → whole; row 93's first parting 4839 → 6058. **Killer**:
 `an_attack_s_release_is_aimed_at_the_head_order_s_target_not_the_copy`;
 **widening**: `row_93_s_scout_car_fires_at_its_head_order_s_target_on_run1799_s_ranges`.
-**Not established**: the copy's other readers outside the attack step
-(parked 4797a) are unlisted against the original still.
+~~**Not established**: the copy's other readers outside the attack step
+(parked 4797a) are unlisted against the original still.~~ Listed by item
+5062 (`core/sibling_reads.rs`, the `AttackCopy` family); the twelve that
+differed read the action order's record since item 5084 (the
+`ActionOrder` rows: the enemy ladder's arms A to C, `do_move`'s four
+mandatory gates, the group move's two, `Group::action_attack`'s record,
+`check_target_path`, `work`'s danger mark, the site recruit's filter, the
+attack-move's kept target, Entrench and the army's seed).
 
 ## 94. A standing building is a target whatever its hit points (item 4833, 2026-11-29)
 

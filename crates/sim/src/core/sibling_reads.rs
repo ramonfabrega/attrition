@@ -54,6 +54,14 @@ pub(crate) enum Family {
     /// A slot where the original holds an object number — named sites, not
     /// a spelling: held by their needle's presence, not exhaustively.
     ObjectNumber,
+    /// A former [`Family::AttackCopy`] site that now reads the action
+    /// order's own attack (`action_attack_pair`, `_target`, `_mandatory`,
+    /// `action_target_standing`, or the order's pair through
+    /// `object_holding`), as the original reads vslot `+0x3c`/`+0x50`/
+    /// `+0xb4`/`+0xcc`'s record (item 5084). Named sites held by their
+    /// needle, as [`Family::ObjectNumber`]'s are: the helpers have callers
+    /// no reading of this lister covers.
+    ActionOrder,
 }
 
 impl Family {
@@ -80,7 +88,7 @@ impl Family {
             ),
             Family::CellChain => (&["cell_chain("], &["fn cell_chain("]),
             Family::Tregion => (&["tregion_alt("], &["fn tregion_alt("]),
-            Family::ObjectNumber => return None,
+            Family::ObjectNumber | Family::ActionOrder => return None,
         })
     }
 }
@@ -127,7 +135,8 @@ pub(crate) struct Site {
     /// instruction address; empty for [`Verdict::NoCounterpart`].
     pub original: &'static str,
     pub verdict: Verdict,
-    /// [`Family::ObjectNumber`] only: a spelling the function must hold.
+    /// [`Family::ObjectNumber`] and [`Family::ActionOrder`] only: a spelling
+    /// the function must hold.
     pub needle: &'static str,
 }
 
@@ -185,6 +194,26 @@ const fn obj(
         original,
         verdict,
         needle: func,
+    }
+}
+
+/// A [`Family::ActionOrder`] row (item 5084), held by `needle` in its
+/// function.
+const fn act(
+    file: &'static str,
+    func: &'static str,
+    needle: &'static str,
+    original: &'static str,
+    verdict: Verdict,
+) -> Site {
+    Site {
+        family: Family::ActionOrder,
+        file,
+        func,
+        hits: 1,
+        original,
+        verdict,
+        needle,
     }
 }
 
@@ -508,14 +537,6 @@ pub(crate) const SITES: &[Site] = &[
     site(
         AttackCopy,
         "ai/army.rs",
-        "army_engagement_seed",
-        1,
-        "Army::engagement@006f5160",
-        Differs("B-holder#1.20"),
-    ),
-    site(
-        AttackCopy,
-        "ai/army.rs",
         "think_attack_merchant",
         1,
         "Unit::think_attack@005f5a80:150",
@@ -528,14 +549,6 @@ pub(crate) const SITES: &[Site] = &[
         1,
         "",
         Unread,
-    ),
-    site(
-        AttackCopy,
-        "cities/site_recruit.rs",
-        "action_targets_building",
-        1,
-        "Search::valid_filter@0067dbb0",
-        Differs("B-holder#1.2"),
     ),
     site(
         AttackCopy,
@@ -555,70 +568,6 @@ pub(crate) const SITES: &[Site] = &[
     ),
     site(
         AttackCopy,
-        "groups/attack_view.rs",
-        "update_action_rec",
-        2,
-        "Group::action_attack@00712490:374",
-        Differs("B-holder#1.1"),
-    ),
-    site(
-        AttackCopy,
-        "movement/collide.rs",
-        "enemy_ladder_arm_c",
-        2,
-        "Unit::resolve_unit_collision@005f9d30:184; Unit::resolve_unit_collision@005f9d30:198",
-        Differs("B-holder#1.4 B-holder#1.5"),
-    ),
-    site(
-        AttackCopy,
-        "movement/collide.rs",
-        "resolve_unit_collision",
-        1,
-        "Unit::resolve_unit_collision@005f9d30:156",
-        Differs("B-holder#1.3"),
-    ),
-    site(
-        AttackCopy,
-        "orders/group_move.rs",
-        "action_target_dist",
-        1,
-        "Unit::do_group_move@005e79a0:58",
-        Differs("B-holder#1.17"),
-    ),
-    site(
-        AttackCopy,
-        "orders/moving.rs",
-        "do_move",
-        4,
-        "Unit::do_move@005f7b30:196; Unit::do_move@005f7b30:224; Unit::do_move@005f7b30:91",
-        Differs("B-holder#1.12 B-holder#1.13 B-holder#1.14 B-holder#1.15"),
-    ),
-    site(
-        AttackCopy,
-        "orders/moving.rs",
-        "group_move_follower",
-        1,
-        "Unit::do_group_move@005e79a0:189",
-        Differs("B-holder#1.16"),
-    ),
-    site(
-        AttackCopy,
-        "orders/order_list.rs",
-        "add_move_facing_order_grouped",
-        1,
-        "Unit::add_move_facing_order@005e55c0",
-        Differs("B-holder#1.18"),
-    ),
-    site(
-        AttackCopy,
-        "orders/think.rs",
-        "check_target_path",
-        2,
-        "Unit::check_target_path@005e22d0:36",
-        Differs("B-holder#1.11"),
-    ),
-    site(
-        AttackCopy,
         "orders/think.rs",
         "think_past_gate",
         2,
@@ -627,27 +576,97 @@ pub(crate) const SITES: &[Site] = &[
     ),
     site(
         AttackCopy,
-        "orders/think.rs",
-        "work",
-        1,
-        "Unit::work@0060d180:296",
-        Differs("B-holder#1.9"),
-    ),
-    site(
-        AttackCopy,
-        "spells/cast.rs",
-        "cast_entrench",
-        1,
-        "SpellType::cast_entrench@00672820:110",
-        Differs("B-holder#1.19"),
-    ),
-    site(
-        AttackCopy,
         "units/process.rs",
         "process_unit",
         1,
         "",
         Unread,
+    ),
+    // ActionOrder, built by item 5084: the attack copy's twelve differing
+    // sites now read the action order's own record.
+    act(
+        "ai/army.rs",
+        "army_engagement_seed",
+        "action_attack_pair(",
+        "Army::engagement@006f5160",
+        Built("5084 B-holder#1.20"),
+    ),
+    act(
+        "cities/site_recruit.rs",
+        "action_targets_building",
+        "action_attack_pair(",
+        "Search::valid_filter@0067dbb0",
+        Built("5084 B-holder#1.2"),
+    ),
+    act(
+        "groups/attack_view.rs",
+        "update_action_rec",
+        "action_attack_target(",
+        "Group::action_attack@00712490:374",
+        Built("5084 B-holder#1.1"),
+    ),
+    act(
+        "movement/collide.rs",
+        "enemy_ladder_arm_c",
+        "action_attack_mandatory(",
+        "Unit::resolve_unit_collision@005f9d30:184; Unit::resolve_unit_collision@005f9d30:198",
+        Built("5084 B-holder#1.4 B-holder#1.5"),
+    ),
+    act(
+        "movement/collide.rs",
+        "resolve_unit_collision",
+        "action_attack_pair(",
+        "Unit::resolve_unit_collision@005f9d30:156",
+        Built("5084 B-holder#1.3"),
+    ),
+    act(
+        "orders/group_move.rs",
+        "action_target_dist",
+        "object_holding(",
+        "Unit::do_group_move@005e79a0:58",
+        Built("5084 B-holder#1.17"),
+    ),
+    act(
+        "orders/moving.rs",
+        "do_move",
+        "action_attack_mandatory(",
+        "Unit::do_move@005f7b30:196; Unit::do_move@005f7b30:224; Unit::do_move@005f7b30:91",
+        Built("5084 B-holder#1.12 B-holder#1.13 B-holder#1.14 B-holder#1.15"),
+    ),
+    act(
+        "orders/moving.rs",
+        "group_move_follower",
+        "action_attack_target(",
+        "Unit::do_group_move@005e79a0:189",
+        Built("5084 B-holder#1.16"),
+    ),
+    act(
+        "orders/order_list.rs",
+        "add_move_facing_order_grouped",
+        "object_holding(",
+        "Unit::add_move_facing_order@005e55c0",
+        Built("5084 B-holder#1.18"),
+    ),
+    act(
+        "orders/think.rs",
+        "check_target_path",
+        "Body::Attack(_) => return false",
+        "Unit::check_target_path@005e22d0:36",
+        Built("5084 B-holder#1.11"),
+    ),
+    act(
+        "orders/think.rs",
+        "work",
+        "let Some(t) = holder",
+        "Unit::work@0060d180:296",
+        Built("5084 B-holder#1.9"),
+    ),
+    act(
+        "spells/cast.rs",
+        "cast_entrench",
+        "action_attack_pair(",
+        "SpellType::cast_entrench@00672820:110",
+        Built("5084 B-holder#1.19"),
     ),
     // CellChain
     site(
@@ -1204,9 +1223,10 @@ const READ_AT_ADDRESS: (usize, usize) = (128, 133);
 
 /// The build's count (item 5082): the sites that agree with the original —
 /// [`Verdict::Agrees`] and [`Verdict::Built`] — of the lister's total.
-/// 83 at item 5062's first act; 89 with the six `slot_live` swaps; 92
-/// with item 5087's three (A34, A19, A18).
-const AGREE: (usize, usize) = (92, 133);
+/// 83 at item 5062's first act; 89 with the six `slot_live` swaps; 101
+/// with the attack copy's twelve read off the action order (item 5084);
+/// 104 with item 5087's three (A34, A19, A18).
+const AGREE: (usize, usize) = (104, 133);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.
@@ -1316,6 +1336,8 @@ fn every_site_of_a_listed_family_is_a_row() {
     }
     let sources: std::collections::BTreeMap<String, String> =
         source_files().into_iter().map(|(f, _, t)| (f, t)).collect();
+    // Every row held by its needle: `ObjectNumber`, `ActionOrder`, and a
+    // row whose build removed every site (`gone`).
     for s in SITES.iter().filter(|s| !s.needle.is_empty()) {
         let held = sources.get(s.file).is_some_and(|t| {
             production_lines(t)
