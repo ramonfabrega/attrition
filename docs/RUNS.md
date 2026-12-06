@@ -46348,3 +46348,29 @@ The take: run2079's line with `~/ron-golden/run2090`, waited on with `waitrun.sh
   631,326,688 bytes, SHA-256 `e7a5962dda14b01a83116dd19286831a183a899f47d2298b0b1ffc92a466a03d`.
 
 **What it holds**: `diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned`, `SIXTEENTH_SCORES[4]`: twelve lines whole on 6,750 states, the game whole as found; the world line agrees from state 0.
+
+
+## run2091 — parity held out, sixteenth, row 27's file from 2755 to 4291 with every line's ranges (2026-12-06, item 5089, `att-5089`)
+
+`docs/journal/2026-12-06-item-5089.md`. **What the disk could not answer**: run2082 holds row 27's sums alone, and its
+leaders line parted first on 2759 (ours 3065464404, theirs 1905477334); the solve's two one-byte fits (record 1's
+`who..ally_mask[12572]`, record 3's `[19427]`, 0 → 130) named no field. The take: `zsh tools/pass_takes.sh
+~/Library/Caches/attrition/lane-5089 --wait 3600` on one row (`run2091`, `item5083-row027-24000.rcx`, end 4291, word
+2759), `RON_LANE_WAIT=3600`, so the launch line is the pass's: `viadriver.sh golden_capture.sh ~/ron-golden/run2091
+--recording … --end-frame 4291 --allow-early-end --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def
+RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=2755 --timeout 3600
+--stall-seconds 120`, waited on with `waitrun.sh` in the background. Pool lane 1, 11:29:55 to 11:35:12 (−05:00, 317 s
+launch to exit), exit 0, `success`, no page fault, no relaunch, receipt `last_frame` 4291, 4,292 frames, not ended
+early. The console was idle 2,090 s before the launch (`tools/gamelog/away.sh`). Disk 197 GB free before, 191 after.
+Map 7, seed 12345; the logged players tribes 4, 0, 20, 21 (`who` 0 the human). No wait on another lane.
+
+- `rontrace.ranges` 2,763,141,156 bytes, SHA-256 `cad8c0c547a9bb0dbacbad59fd9235d19ed3270da47f01db1e87a4896acbe174`, in
+  3 pieces; `rontrace.log` 534,325,152 bytes and its sums file 11,715,520. Filed with `filerun.py run2091
+  heldout16-row027-ranges-4291` (linked).
+- **Printed** (`print_ranges … run2091/map-7 2756 2760 --all`): 2756 to 2758 agree on every line. On 2759 one range
+  parts: leaders range 311, record 2 (`who` 2), `make_list[k]`, a Citizen (`t` 50, `cat` 5, `city` 6, `num` 1): `val`
+  ours 15105, theirs 5035, every other leaf equal. 193 ranges differ over 2756..=4291 on the base.
+- **On item 5089's build** (`create_units` reads the region's gatherer slots unsigned): `print_ranges … run2091/map-7
+  2756 4291` reads 0 ranges on every line (exit 0).
+
+**What it holds**: item 5089's leaf (`docs/RECGAME.md` §28.1). No test reads the take itself.

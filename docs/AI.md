@@ -3554,6 +3554,10 @@ carries every input. `create_units`' citizen branch (§2.18, the
 | `queued + units` against `pop_cap / 2` and 40 | 22 against 25 and 40, neither | 1500 |
 | **the tail**, `(check_income × ((want × v) / (want + units + queued))) >> 8` | `want_civ = pop_cap × 2 / 5 = 20`, `units 22`, `queued 0`: `20 × 1500 / 42` | **714** |
 
+**Both region tests are unsigned** (item 5089; `docs/RECGAME.md` §28.1): `reg_gatherers` and `reg_gather_slots`
+are read `movzwl` and compared `jae` (`006c5091`, `006c50ab`), so a region whose gatherer count went below zero (the
+slot `0xffff`) takes neither the `× 3/2` nor the `× 2` ([`gatherer_region_value`](../crates/sim/src/ai/ai_units.rs)).
+
 The dump's slot 5 reads `val 714` at that frame and `val 7` after the buy
 (`val /= 100`, §15.4). This crate now reads 714 as well, and its
 `make_stuff` at 6582 spends the `+0x63d` the original does.
