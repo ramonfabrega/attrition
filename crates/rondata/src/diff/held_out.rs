@@ -1264,9 +1264,20 @@ fn fnv(text: &str) -> u64 {
     })
 }
 
+/// A human's `Debug` as the Rust its table is written in (item 4998):
+/// `sim::Pos`, and the slices as `&[…]`.
+#[cfg(test)]
+pub(crate) fn as_rust(debug: &str) -> String {
+    let mut s = debug.replace("Pos {", "sim::Pos {");
+    for f in ["crew", "places", "trains", "researches"] {
+        s = s.replace(&format!("{f}: ["), &format!("{f}: &["));
+    }
+    s
+}
+
 /// A lobby's block in [`HeldOut`]'s columns: `(info, players, digest)`.
 #[cfg(test)]
-fn columns(lines: &[String]) -> (String, Vec<String>, u64) {
+pub(crate) fn columns(lines: &[String]) -> (String, Vec<String>, u64) {
     let start = lines
         .iter()
         .position(|l| l.starts_with("TEAM_STYLE"))
@@ -4690,16 +4701,6 @@ pub(crate) mod tests {
             "1/3's last order builds 1/2026"
         );
         assert_eq!(built.sim.units[b63].orders.len(), 1, "1/63 keeps its one");
-    }
-
-    /// A human's `Debug` as the Rust its table is written in (item 4998):
-    /// `sim::Pos`, and the slices as `&[…]`.
-    fn as_rust(debug: &str) -> String {
-        let mut s = debug.replace("Pos {", "sim::Pos {");
-        for f in ["crew", "places", "trains", "researches"] {
-            s = s.replace(&format!("{f}: ["), &format!("{f}: &["));
-        }
-        s
     }
 
     /// **The tenth's files are minted** (item 4951): opt-in by
