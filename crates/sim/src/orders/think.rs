@@ -941,7 +941,7 @@ impl Sim {
             let Some(next) = self.units[v].o_down else {
                 return;
             };
-            if !self.active(Obj::Unit(next)) {
+            if !self.slot_live(Obj::Unit(next)) {
                 return;
             }
             v = next;

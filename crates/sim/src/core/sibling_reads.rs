@@ -93,9 +93,6 @@ pub(crate) enum Verdict {
     Agrees,
     /// The original's read differs and this crate now reads it (the item
     /// that built it named).
-    // No row carries it at the first act: the build list's sites take it
-    // as they land (`docs/journal/2026-12-06-item-5062.md`).
-    #[allow(dead_code)]
     Built(&'static str),
     /// Read at its address: no original at this site (a view, a seam that
     /// answers in place of an arm this crate does not carry).
@@ -179,38 +176,6 @@ pub(crate) const SITES: &[Site] = &[
     // Active
     site(
         Active,
-        "ai/army.rs",
-        "do_defending",
-        1,
-        "Army::do_defending@006f4070:26",
-        Differs("A-live#A11"),
-    ),
-    site(
-        Active,
-        "ai/army.rs",
-        "target_valid",
-        1,
-        "Army::do_marching@006f3df0:25",
-        Differs("A-live#A12"),
-    ),
-    site(
-        Active,
-        "air.rs",
-        "air_round_misses",
-        1,
-        "Ammo::init@0067bbf0:179",
-        Differs("A-live#A2"),
-    ),
-    site(
-        Active,
-        "air.rs",
-        "wall_anti_air",
-        1,
-        "Wall::inc_time@0063fb60:~290",
-        Differs("A-live#A1"),
-    ),
-    site(
-        Active,
         "air/airbase.rs",
         "train_first_point",
         1,
@@ -224,14 +189,6 @@ pub(crate) const SITES: &[Site] = &[
         1,
         "Object::find_nearby_target@00648da0:283",
         Agrees,
-    ),
-    site(
-        Active,
-        "combat/fight/attack_step.rs",
-        "building_side",
-        1,
-        "Unit::fight@005fd4d0",
-        Differs("A-live#A3"),
     ),
     site(
         Active,
@@ -264,14 +221,6 @@ pub(crate) const SITES: &[Site] = &[
         1,
         "Unit::do_move@005f7b30",
         Agrees,
-    ),
-    site(
-        Active,
-        "orders/think.rs",
-        "change_target",
-        1,
-        "Unit::change_target@005e36c0:39",
-        Differs("A-live#A14"),
     ),
     // Struck
     site(
@@ -442,6 +391,56 @@ pub(crate) const SITES: &[Site] = &[
         2,
         "Guy::execute_events@005d99c0:184; Guy::execute_events@005d99c0:193",
         Agrees,
+    ),
+    // SlotLive, built by item 5082: the six `Sim::active` callers where the
+    // original asks the slot's `+8 & 1` alone.
+    site(
+        SlotLive,
+        "ai/army.rs",
+        "do_defending",
+        1,
+        "Army::do_defending@006f4070:26",
+        Built("5082 A-live#A11"),
+    ),
+    site(
+        SlotLive,
+        "ai/army.rs",
+        "target_valid",
+        1,
+        "Army::do_marching@006f3df0:25",
+        Built("5082 A-live#A12"),
+    ),
+    site(
+        SlotLive,
+        "air.rs",
+        "air_round_misses",
+        1,
+        "Ammo::init@0067bbf0:179",
+        Built("5082 A-live#A2"),
+    ),
+    site(
+        SlotLive,
+        "air.rs",
+        "wall_anti_air",
+        1,
+        "Wall::inc_time@0063fb60:~290",
+        Built("5082 A-live#A1"),
+    ),
+    site(
+        SlotLive,
+        "combat/fight/attack_step.rs",
+        "building_side",
+        1,
+        "Unit::fight@005fd4d0",
+        Built("5082 A-live#A3"),
+    ),
+    site(
+        SlotLive,
+        "orders/think.rs",
+        "change_target",
+        1,
+        "Unit::change_target@005e36c0:39",
+        Built("5082 A-live#A14"),
     ),
     // ColliderOf
     site(
@@ -1182,6 +1181,11 @@ pub(crate) const SITES: &[Site] = &[
 /// total (rows; a row is one function's lines of one family).
 const READ_AT_ADDRESS: (usize, usize) = (128, 133);
 
+/// The build's count (item 5082): the sites that agree with the original —
+/// [`Verdict::Agrees`] and [`Verdict::Built`] — of the lister's total.
+/// 83 at item 5062's first act; 89 with the six `slot_live` swaps.
+const AGREE: (usize, usize) = (89, 133);
+
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.
 fn production_lines(text: &str) -> Vec<(usize, &str, String)> {
@@ -1306,6 +1310,19 @@ fn every_site_of_a_listed_family_is_a_row() {
          at the original's address (`crates/sim/src/core/sibling_reads.rs`):\n{}",
         failures.len(),
         failures.join("\n")
+    );
+}
+
+#[test]
+fn the_sites_that_agree_are_pinned() {
+    let agree = SITES
+        .iter()
+        .filter(|s| matches!(s.verdict, Agrees | Built(_)))
+        .count();
+    assert_eq!(
+        (agree, SITES.len()),
+        AGREE,
+        "the sites that agree with the original, of the lister's total"
     );
 }
 
