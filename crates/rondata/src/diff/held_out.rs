@@ -28843,8 +28843,11 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
 /// row 61 is whole to the original's own end on 5176: (5, 8) -> (6, 8).
 /// Item 5026: the recount after a push's `Group::kill` leaves the army's
 /// dead listed, so row 41 is whole to 24,000: (6, 8) -> (7, 8).
+/// Item 5075: a guard whose escort's number is re-used drops its orders
+/// by `Unit::work`'s guard arm, so row 81 is whole to 24,000: (7, 8) ->
+/// (8, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (7, 8);
+pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (8, 8);
 
 /// The eleventh battery (item 4998; DECISIONS 171 §5): the tenth's seats,
 /// team and length on rows 1, 21, …, 141, its human placing a building,
