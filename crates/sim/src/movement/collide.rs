@@ -3355,8 +3355,7 @@ impl Sim {
         }
 
         let who = self.units[u].owner;
-        let other = self.collider_of(u);
-        let slot = self.collide_slot(u); // the pause guard's, alive or not (§6)
+        let (other, slot) = (self.collider_of(u), self.collide_slot(u)); // slot: §6's pause
         // Step 1: **a self-destructing unit rams what it ran into**
         // (item 4667, `docs/COLLISION.md` §6; `005f9d30:79`–`:94`). A type
         // whose `unit_flags` (`UnitType +0x2b4`) carries `n` (`0x2000`, the
