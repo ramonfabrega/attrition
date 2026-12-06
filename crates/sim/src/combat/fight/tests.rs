@@ -9527,3 +9527,58 @@ fn a_lethal_turn_lays_the_crew_on_the_turned_offset() {
         assert_eq!(d.figures.place[k].angle, turned, "figure {k} faces away");
     }
 }
+
+/// **A unit healed past its hits weighs its hits** (item 5078,
+/// `docs/RECGAME.md` §25.8): `compare_target@0064e5c0` divides by
+/// `ObjectData::hits_left@006535c0`, `min(hits, hits − damage)`, so a
+/// negative `damage` reads the type's hits. Row 97's building `0/2011` on
+/// run2076's 16552 took `1/223` at `damage` −7 over `1/225` at −3, the
+/// two at 161 and a bearing apart.
+#[test]
+fn a_unit_healed_past_its_hits_weighs_its_hits() {
+    let (mut sim, _) = at_war();
+    let ty = sim.add_unit_type(crate::UnitType {
+        hits: 161,
+        combat: Profile {
+            cost: 100,
+            attack: 15,
+            max_range: 4,
+            uber_size: 1,
+            ..Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let b = sim.add_building(1, Pos::new(3000, 3000), 0);
+    sim.buildings[b].started = true;
+    sim.buildings[b].active = true;
+    sim.buildings[b].health = 1200;
+    sim.buildings[b].combat = Some(Profile {
+        attack: 10,
+        max_range: 6,
+        cost: 100,
+        x_size: 2,
+        y_size: 2,
+        ..Profile::default()
+    });
+    let t = put(&mut sim, 0, ty, Pos::new(3400, 3000));
+    let weigh = |sim: &mut Sim, health: i32| {
+        sim.units[t].health = health;
+        sim.compare_target(Obj::Building(b), Obj::Unit(t), false, false)
+    };
+    let max = sim.units[t].max_health;
+    assert_eq!(max, 161);
+    // Each of these is 'damaged' (health ≠ hits): only the divisor moves.
+    let wounded = weigh(&mut sim, 160);
+    let minus_7 = weigh(&mut sim, 168);
+    let minus_3 = weigh(&mut sim, 164);
+    assert_eq!(minus_7, minus_3, "−7 and −3 both weigh 161");
+    assert!(
+        minus_7 < wounded,
+        "161 is over 160: {minus_7} against {wounded}"
+    );
+    assert!(
+        minus_7 > wounded * 160 / 168,
+        "and under 168 the value would be lower still: {minus_7}"
+    );
+    assert_eq!(weigh(&mut sim, -5), weigh(&mut sim, 0), "floored at 0");
+}

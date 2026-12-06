@@ -168,6 +168,8 @@ mod held_probe;
 #[cfg(all(test, feature = "seam-count"))]
 mod held_seams;
 #[cfg(test)]
+mod held_sixteenth;
+#[cfg(test)]
 mod inca_classical_pair;
 #[cfg(test)]
 mod inca_enlightenment_pair;

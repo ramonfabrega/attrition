@@ -46165,5 +46165,27 @@ no relaunch, receipt `last_frame` 16802, not ended early; the console idle 41,96
 
 **What it holds**: item 5078's leaf. No test reads the take yet.
 
-**Reserved and not taken, never reused**: runs 2046 to 2049, 2051, 2054, 2057, 2060, 2063 and 2065, numbers the
+## run2079 — parity held out, sixteenth, row 127 on the Standard map with four seats: the human building, training and researching, closed by the original on 14885 (2026-12-06, item 5080, `att-5080`)
+
+DECISIONS 176 §3. **What the disk could not answer**: no game on disk is larger than `MAP_SIZE 2` or seats a fourth player;
+the row was declared before any file (`06ee1e4a7`). The file: `~/ron-golden/recordings/item5080-row127-24000.rcx`,
+61,408 bytes, SHA-256 `0d143fc70488727758449b1028bb5ed3aa63470a2294fe807f5aa6e1829e34ba`: the client's idle draft (`client
+--record <draft> --headless --page-of gamelog-run643-eastindies-german-diff3-24k-trace.txt --set MAP_SIZE=3 --seat 20 --seat 21
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --frame 1`) re-minted by `the_sixteenth_s_file_is_minted` with the row's orders
+(`SIXTEENTH_HUMAN`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the fifteenth's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run2079`, waited on with `waitrun.sh` in the background (`~/Library/Caches/attrition/gates/item-5080/take.sh`).
+- **The run**: pool lane 1, launched 03:54:06 −05:00, exited 04:11:31 (1,044 s), exit 0, `success` true, relaunched: none.
+  14,886 frames, ended early on 14885. Map 18. The logged lobby is the declared row's: `MAP_SIZE 3`, `PLAYERS 3`, tribes 4,
+  12, 20, 21 on teams 0, 1, 0, 1 (`who` 0 the human). Disk 233 GB before.
+- Filed with `filerun.py run2079 heldout16-row127-24000` (linked). In place, `~/ron-golden/run2079/map-18/`:
+  `gamelog_p.txt`, 3,300 bytes, SHA-256 `67fb9aa2f452ad20623c0c37adc13846f6d98ed47e46569c423ccf647768d55d`; `rontrace.log`,
+  171,904,864 bytes, SHA-256 `60183b7816feeedf1205b3ee963a6b1b7a07a103340e04a978ef5d0cbb11e233`.
+
+**What it holds**: `diff::held_sixteenth::tests::the_sixteenth_held_out_game_scores_as_pinned`, `SIXTEENTH_SCORE`: ten
+lines whole on 14,886 states, leaders and world first parting on 384.
+
+**Reserved and not taken, never reused**: runs 2046 to 2049, 2051, 2054, 2057, 2060, 2063, 2065, 2077 (item 5078) and 2080 (item 5080), numbers the
 tranche of 2026-12-05 gave an item that needed no take (entry 176 §6).

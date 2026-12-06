@@ -3,6 +3,10 @@
 pub mod flag_reads;
 pub mod frame;
 pub mod seam;
+// Item 5062's lister: the siblings of nine mended reads, each beside the
+// original's read at its address, held to the source.
+#[cfg(test)]
+mod sibling_reads;
 pub mod tuning;
 pub mod type_index;
 
