@@ -2526,10 +2526,28 @@ the content is the finding.
 
 ### 22.3 The cause, and this crate
 
-`close_army` now halts the group and then, if the group has a pool slot
-and a live member, moves its record and list to a
+`close_army` now halts the group and then, if the group has a pool slot,
+moves its record and list to a
 [`crate::group::Pushed`] seat on the same index (`Sim::seat_orphan`). It
-takes a dead entry as `push_group` does, else a new one. From then on the
+takes a dead entry as `push_group` does, else a new one.
+
+**An emptied group stays too** (item 5072, `Sim::seat_closed_group`, which
+`army_init`'s takeover shares). Until item 5072 the seat also wanted a live
+member, and an army whose group `Group::kill` had emptied lost its record
+at close, so the slot printed `Groups::clear`'s image, `stamp` 0.
+`Army::close` frees no group either way. A group already reading `army` −1
+(unlinked) is one its loop never touches. Row 57's who=1 army 0 holds
+slot 2, emptied on 12832, and closes on tick 13052. run2062's record 66 on
+13053 reads `army` −1, `num` 0, `form` −1 and `stamp` **12832**, where
+ours read 0. That was the row's one parted range over 13053..13060, and
+the build reads 0 over 13049..13303. A list with no live member defers to
+a push stamped at or after the record, as `remove_group`'s arm does (item
+5022): that push's `copy_group` wrote the slot's one record while the army
+still named it. No capture has reached this deferral yet. Killers:
+`a_closed_army_s_emptied_group_keeps_its_record_on_its_index` (sim) and
+`row_57_s_closed_army_keeps_its_emptied_group_s_stamp_on_run2062`
+(rondata). Each fails with the live-member condition restored
+(`tools/mutate.py`, exit 101). From then on the
 orphan is the pool's like any pushed group. `groups_process` prunes it to
 the members still pointing at it. `pool_members` counts it, so
 `get_open_slot` passes its index by while a live member lists and names it.
@@ -2581,6 +2599,9 @@ No mechanism is named.
   none of its members holds an order that reads them. The army's own
   `GroupState` is what closes, so this is the army group's record, which
   §17 already says is partly carried.
+- **The dead list's deferral** (item 5072). A closing army whose list is
+  dead, on a slot a push took later, leaves the push's entry standing. That
+  comes from `remove_group`'s reading (item 5022), and no capture reaches it.
 - **The other closes.** Every close on both maps now leaves an orphan.
   Only 18682's is compared: its block on run261 and its effect on 18933
   on run257.
