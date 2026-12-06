@@ -3411,8 +3411,7 @@ impl Sim {
         //   `retargets` is under ten, and past that takes the collider
         //   unless it is siege.
         if i16::from(self.units[u].collide_who) != i16::from(who) && attacking {
-            // A, B and C read the action's record (a cleared pair is
-            // `(−1, −1)`), never the copy (item 5084).
+            // A, B and C read the action's record, never the copy (5084).
             let (ox, whom) = self
                 .action_attack_pair(u)
                 .map_or((-1, -1), |(o, w)| (o, i16::from(w)));

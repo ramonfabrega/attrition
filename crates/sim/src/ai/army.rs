@@ -1668,13 +1668,9 @@ impl Sim {
             // side effects too, as the original does (twice, once per
             // half of the pair).
             self.update_action(u);
-            // `6f5333`–`6f5369`: vslot `+0x3c`'s `(ox, whom)`, then
-            // `objects[whom][ox]`, never the copy (item 5084).
-            let Some(t) = self
-                .action_attack_pair(u)
-                .filter(|&(ox, _)| ox >= 0)
-                .and_then(|(ox, whom)| self.object_holding(whom, ox))
-            else {
+            // `6f5333`: vslot `+0x3c`'s pair, never the copy (item 5084).
+            let pair = self.action_attack_pair(u).filter(|&(ox, _)| ox >= 0);
+            let Some(t) = pair.and_then(|(ox, whom)| self.object_holding(whom, ox)) else {
                 // `6f5345`/`6f5349`: a negative `ox`/`whom` goes to the
                 // next iteration without restoring the spills, so a
                 // qualifying unit whose target has gone erases an earlier
