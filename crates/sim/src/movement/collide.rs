@@ -3355,7 +3355,7 @@ impl Sim {
         }
 
         let who = self.units[u].owner;
-        let other = self.collider_of(u);
+        let (other, slot) = (self.collider_of(u), self.collide_slot(u)); // slot: §6's pause
         // Step 1: **a self-destructing unit rams what it ran into**
         // (item 4667, `docs/COLLISION.md` §6; `005f9d30:79`–`:94`). A type
         // whose `unit_flags` (`UnitType +0x2b4`) carries `n` (`0x2000`, the
@@ -3562,7 +3562,7 @@ impl Sim {
             }
         }
 
-        self.collide_repath(u, other);
+        self.collide_repath(u, other, slot);
     }
 
     /// The unit named by `collide_o`/`collide_who`, if it is still alive.
@@ -3629,7 +3629,7 @@ impl Sim {
 
     /// §6 step 6: unwind the path stack to something worth walking, snap
     /// onto the cell centre, and plan on the 48-grid.
-    fn collide_repath(&mut self, u: usize, other: Option<usize>) {
+    fn collide_repath(&mut self, u: usize, other: Option<usize>, slot: Option<usize>) {
         if self.units[u].path.is_empty() {
             return;
         }
@@ -3708,7 +3708,7 @@ impl Sim {
             m.has_waypoint = false;
         }
         if r != 0 {
-            self.collide_pause(u, other);
+            self.collide_pause(u, slot);
         }
     }
 
