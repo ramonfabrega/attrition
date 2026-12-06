@@ -3143,7 +3143,7 @@ run1113/1114. `wonderwin_timer` 1 in 30 captures (run652 … run1423c).
 
 - **The stop, the banked stamp, the pay-back** (and the crate's missing
   alive gate): no capture holds a negative `wonderwin_stamp`.
-- **A wonder win.** No `victory_type` 1 in the archive. ~~Nor
+- **A wonder win.** No `victory_type` 1 in the archive. Item 5035 found three in our walk, each on the tick the original closes the game (§10.7), and still no dump of one. ~~Nor
   `wonder_timer`'s `M` and `world[0]`~~ — read by item 4185 (§10.3's
   `scaled_timer`); a capture that runs the clock out would back it.
 - **A re-stamp.** No file shows two `defeat_stamp` values.
@@ -3170,6 +3170,55 @@ run1113/1114. `wonderwin_timer` 1 in 30 captures (run652 … run1423c).
 - **The pins:** run1200's loss is held by `korean_ancient_pair`'s closing
   walk since item 4185, and run600's closing block by `third_pair` since
   item 4189.
+
+## 10.7 The end of a game the original closes (item 5035)
+
+**The score: 51 of 51.** These are the held-out rows the original closes before the file's closing package (`last:
+Some(l)` across all fifteen batteries). In each, our walk is first over (`Sim::game_over`) on state `l + 1`, the
+state made by the tick the original stops on, and on no state before it. `rondata::diff::game_end`'s `GAME_END`
+pins the count, and `ENDS` pins how ours ends each row. The test walks the row's own file with no set read, and it
+takes 58 s for the 51 rows on four threads. Its mutation, `Sim::check_victory` leaving the game unended, turns it red: `GAME_END` reads (9, 51). DECISIONS 173 §7 counted forty of ninety-six. The count is now fifty-one of the 120 pinned rows, and every one
+is whole on all twelve lines except row 133.
+
+**How the original's close reads** (run1702, row 40, a `cover=1` take; `tools/trace/report.py … coverage 4973`):
+- **The receipt:** `ended_early` true, `last_frame` 4973, `closing_frame` 4974. The gamelog's last lines are
+  `BEGIN FRAME 4974`, `Creating Report` and `GameInfo closing`.
+- **The take's last checksum set** is tagged 4972, which is state 4973.
+- **Frame 4973** ran, and no set was printed for it. Its coverage enters these for the first time in the game:
+  `Cities::capture_city`, `City::capture`, `Leader::lost_capital`, `Leader::lost_a_city`, `Leader::defeat_by`,
+  `Leader::defeat`, `Game::check_victory`, `Leader::victory`, `Player::win`, `Player::lose` and
+  `Game::process_end_game`. Then comes the teardown (`RecordGame::finalize`, the destructors).
+
+So the game ends on a conquest, decided inside the one tick no set dumps. Every one of the 51 receipts reads
+`ended_early` with `last_frame` equal to the pin's `last`, and the test holds that too. run1691's demand game
+(`RUN1691_END`, DECISIONS 144 §1) was the first case of this measure, on a single game.
+
+**Who won, by ours** (`ENDS`):
+
+| how ours ends | rows |
+|---|---|
+| a computer's conquest of the human (`victory_type` 0, the human `defeat_type` 0), with its ally where seated | 40 |
+| no winner: the human falls and the two live computers are not allied, so `check_victory` ends the game with no `victory` | 7 (rows 133, 56, 51, 91, 44, 84, 124) |
+| a wonder win, the losers by the cascade (`victory_type` 1, `defeat_type` 5) | 3 (run1940, run2000; row 94's run2037, where the human and its ally win) |
+| a territory win (`victory_type` 2, cascade 5) | 1 (run1951) |
+
+**The original agrees where its coverage can say.**
+- run1952 (row 56) is a no-winner end in ours. The original never enters `Leader::victory` or `Player::win` in that
+  game, and its last frame, 6875, runs capture → `defeat` → `check_victory` → `process_end_game`.
+- run2037 (row 94) is a wonder win in ours. The original enters `Leader::victory`, `Leader::defeat` and
+  `Game::check_victory` first on 17052, and that frame has no capture: `Leader::lost_capital` is never entered
+  that game, and `lost_a_city` is first entered on 9246.
+- **Which seat won, the take cannot say.** `Player::win` and `Player::lose` call `Player::end_game`, which tests
+  the console player for both, so their coverage carries no seat. The sets stop one state short of the decision.
+
+**What is not established.**
+- **Theirs' winner and types on 50 of the 51 rows.** They are ours' word, behind an end on the same tick. Of the
+  coverage takes, only run1702, run1952 and run2037 were read. A read of `victory_type` on the closing tick would
+  take a packet at `RON_STATE_FRAME = l`, stepped through `Game::do_frame`.
+- **The three wonder wins.** They are the first `victory_type` 1 the port has reached. They agree with the
+  original on the tick, and run2037's coverage fits a victory with no capture. No dump prints the type (§10.6).
+- **Row 133 (run1794)** parts on units and leaders before its end and still ends on the tick. Its end is not
+  checked beyond the tick.
 
 ## 11. The lost capital
 
