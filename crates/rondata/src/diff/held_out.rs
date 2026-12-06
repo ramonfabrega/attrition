@@ -32411,8 +32411,10 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
 /// The thirteenth battery's line: games whole of the eight, and games taken.
 /// Item 5072: (6, 8) -> (7, 8), row 57 whole (a closed army's emptied group
 /// keeps its record, ARMY §22.3), and the headline's fold 116 -> 117 of 120.
+/// Item 5085: (7, 8) -> (8, 8), row 97 whole (a building's blow on a site is
+/// quadrupled once, in `get_damage`; COMBAT §7.2).
 #[cfg(test)]
-pub(crate) const HELD_OUT_THIRTEENTH_LINE: (usize, usize) = (7, 8);
+pub(crate) const HELD_OUT_THIRTEENTH_LINE: (usize, usize) = (8, 8);
 
 /// The thirteenth battery (item 5031; DECISIONS 173 §8): the twelfth's
 /// seats, team, length and building human on rows 17, 37, …, 157.
