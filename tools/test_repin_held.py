@@ -16,6 +16,7 @@ A two-entry table in a temporary file, rows 13 and 33 of a sixth battery, and lo
 """
 import contextlib
 import io
+import re
 import sys
 import tempfile
 import unittest
@@ -144,8 +145,16 @@ class RepinHeld(unittest.TestCase):
                     start, end, named = rh.entry_span(text, residue + 20 * k)
                 except ValueError as e:
                     # A battery declared and not all taken holds a bare `None,` for a row no
-                    # take has scored, under no comment (the tenth's six, 2026-12-01).
-                    self.assertIn('names no row', str(e))
+                    # take has scored, under no comment (the tenth's six, 2026-12-01); one
+                    # declared and none taken is `[None, …]` on one line, as `cargo fmt`
+                    # leaves it, which no entry spans (the fifteenth, item 5061).
+                    head = text.index(f'const {const}:')
+                    bare = re.match(rf'const {const}: \[Option<FirstScore>; 8\] =\n    \[None(, None){{7}}\];',
+                                    text[head:])
+                    if bare:
+                        self.assertIn(f'no `{const}` table', str(e))
+                    else:
+                        self.assertIn('names no row', str(e))
                     untaken.append((const, residue + 20 * k))
                     continue
                 self.assertEqual(named, const)
@@ -164,7 +173,7 @@ class RepinHeld(unittest.TestCase):
         for const in {c for c, _ in untaken}:
             if sum(c == const for c, _ in untaken) == 8:
                 head = text.index(f'const {const}:')
-                self.assertFalse('Some(FirstScore {' in text[head:text.index('\n];', head)],
+                self.assertFalse('Some(FirstScore {' in text[head:text.index('];', head)],
                                  f'{const}: eight scored rows and none under its residue')
 
 
