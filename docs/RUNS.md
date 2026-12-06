@@ -45867,3 +45867,27 @@ RNG_FROM=11999 --timeout 3600 --stall-seconds 120` (every line, 250 states past 
 
 **What it holds**: `held_out::tests::row_94_s_citizen_walks_near_the_building_it_was_gathered_onto_on_run2061` (item
 5071, `docs/RECGAME.md` §26.5: `0/1`'s order and path, and every range of every line on 12003).
+## run2064 — parity held out, thirteenth battery, row 97's file from 8564 to 8818 with every line's ranges (2026-12-05, item 5074, `att-5074`)
+
+`docs/journal/2026-12-05-item-5074.md`. **What the disk could not answer**: run2055's ranges end on 5279, and row 97's
+ammo parted first on 8568 after item 5070 (the solve on run2015's sums fitted nothing). The take: `zsh
+tools/pass_takes.sh <job dir>` on one row (`run2064`, `item5031-row097-24000.rcx`, end 8818, word 8568), so the
+launch line is the pass's: `viadriver.sh golden_capture.sh ~/ron-golden/run2064 --recording … --end-frame 8818
+--allow-early-end --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def
+RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=8564 --timeout 3600 --stall-seconds 120`,
+`RON_LANE_WAIT=3600`, waited on with `waitrun.sh` in the background. Pool lane 1, 18:21:51 to 18:32:29 (−05:00, 638
+s), exit 0, `success`, no page fault, no relaunch, receipt `last_frame` 8818, not ended early; the console idle 14,881
+s before the launch (`tools/gamelog/away.sh`); disk 221 GB free before, 215 after. Map 14, seed 12345. No wait on
+another lane.
+
+- `rontrace.ranges` 335,220,596 bytes, SHA-256 `cc7c95e5a1ed8fc1cf4c6f53412709986a111190709d3b745d095103083d2ec6`;
+  `rontrace.log` 575,072,160 bytes and its sums file 9,878,848. Filed with `filerun.py run2064
+  heldout13-row097-ranges-8818` (linked).
+- **Printed** (`print_ranges … run2064/map-14 8564 8572 --all`): on 8568 ammo record 0 alone, who=1's `1/2045` (the
+  anti-air building, stored `z` 0, its tile −10) on who=2's unit 49: `sz` ours 217, the original's 227; `v1z` ours
+  1122030843, the original's 1121885207. Every other field of the round agrees. 8565 to 8567 agree on every line.
+- **On item 5074's build** (`Wall::inc_time`'s release leaves from the stored `z`): `print_ranges … run2064/map-14
+  8564 8818` reads 0 ranges on every line (exit 0).
+
+**What it holds**: item 5074's leaf. `held_out::tests::row_97_s_anti_air_round_leaves_from_the_stored_z_on_run2064`
+pins the round on 8568 as the original prints it. No test reads the take itself.
