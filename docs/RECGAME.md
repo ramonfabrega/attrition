@@ -6252,3 +6252,48 @@ they walk in rests on the reading. The scratch group is ours' stack group. `0/1`
 both sides, and the units, groups and guys ranges agree, but which call seats the scratch group's member is not
 read here. The University's Scholar arm, the `type_avail` good test, and the stale `bp`/`bo` the `0x1a4` test reads after a chain
 walk stay unbuilt, as the SEAM says.
+
+## 27. Parity held out, fifteenth: rows 4 to 144, declared as the fourteenth (item 5061)
+
+**The rule** (DECISIONS 166 §4, 169 §4, 172 §2, 175 §5): rows 4, 24, …, 144 of the order `Start:` counts, residue 4,
+which no battery has used (the taken residues are 0, 1, 3, 5, 6, 8, 10, 11, 13, 14, 15, 16, 17 and 18), with the
+fourteenth's seats, team, length and human (§26, which are §25's): each file closes on 24,000 (`FIFTEENTH_FRAMES`),
+thirty-nine rounds to 23,400, and each round on `600 r +` 6, 8 and 10 a building placed, a unit queued and a
+technology researched (`building_rule`, `building_orders`), read off each row's built start. Nothing in the rule
+changes; only the rows.
+
+**Why residue 4.** Of item 5031's survey (§25), residue 4 is the one left with four rows that start in age 0 and run
+every age: 14 was taken by item 5047, 2 and 19 stay refused (§26), 7 and 9 hold three such rows and 12 two. Its
+every-age rows, 4, 24, 124 and 144, sit at `DIFFICULTY` 3, 0, 5 and 2. Its held rows start in ages 1, 2, 3 and 6
+(rows 44, 64, 84, 104), each a start the building human was given by the twelfth or thirteenth (item 5047's check);
+row 84 sits at `DIFFICULTY` 4 and the other three at 5. Printed with `RON_HELD_OUT_PRINT=15`, no row refuses.
+
+**The seats.** The fourteenth's, which are the tenth's: tribes 20, 21, 22, 23, 11, 17, 17 and 0; on rows 4, 44, 84
+and 124 the human and the added computer are team 0, and on rows 24, 64, 104 and 144 the two computers are team 1.
+Every row's lobby holds two seats, and **no added nation is already seated on its row**, read off each row's own
+slot 1 before the commit (item 5047's parked 5047b, which the table's test does not assert): 21 against 20, 11 against
+21, 7 against 22, 0 against 23, 23 against 11, 11 against 17, 11 against 17, 21 against 0.
+
+| row | first capture | `MAP_STYLE` | `DIFFICULTY` | ages | unit `0` | crew | builds | trains | researches |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 | run1002 | 7 | 3 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+| 24 | run1127 | 22 | 0 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+| 44 | run1229 | 18 | 5 | 1..1 | Scout, TI 69 | 12 | 39 | 39 | 28 |
+| 64 | run1307 | 7 | 5 | 2..2 | Explorer, TI 71 | 12 | 39 | 39 | 28 |
+| 84 | run1369 | 18 | 4 | 3..3 | Explorer, TI 71 | 12 | 39 | 39 | 28 |
+| 104 | run1432 | 14 | 5 | 6..6 | Special Forces, TI 75 | 12 | 39 | 39 | 28 |
+| 124 | run468 | 7 | 5 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+| 144 | run962 | 18 | 2 | 0..7 | Scout, TI 69 | 4 | 39 | 39 | 39 |
+
+The crew are Citizens (TI 50); the camp is `0/2001` (building type 4) on every row; slot 1's unit `0` is slot 0's
+type on every row. Row 24 is the first held-out row on British Isles (`MAP_STYLE` 22).
+
+**The declaration is item 5061's first commit**: `HELD_OUT_FIFTEENTH_ROWS`, `HELD_OUT_FIFTEENTH_SEATS`,
+`HELD_OUT_FIFTEENTH` and `HELD_OUT_FIFTEENTH_HUMANS`, held by
+`the_fifteenth_held_out_eight_are_the_rows_the_rule_names_seated_and_building`; the orders by
+`the_fifteenth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round`. The battery `FIFTEENTH` is
+`run2068 + k`, off `SPENT`, on `BATTERIES`, with its seam walk (`held_seams.rs`) and an empty `FALLBACK` row;
+`tools/repin_held.py` takes residue 4 (`SCORES_FIFTEENTH`, DECISIONS 175 §8), and its real-table test now reads a
+battery declared with no take, `[None, …]` on one line, as untaken. `ORDINALS` ends at the fifteenth and names no
+sixteenth. No `item5061-*` file existed before it. Its rows are taken sums alone, one game at a time, each waited on,
+and all eight pinned as found before a leaf is built off one (DECISIONS 170 §4).
