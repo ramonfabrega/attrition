@@ -35066,7 +35066,18 @@ pub(crate) const SCORES_FIFTEENTH: [Option<FirstScore>; 8] = [
         moved: None,
     }),
     // run2072
-    None,
+    // row 84, as found 2026-12-05: twelve lines whole to the original's own close on 9121,
+    // 9,122 of 9,122 states
+    Some(FirstScore {
+        last: Some(9121),
+        found: Score {
+            states: 9122,
+            agreed: [9122; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2073
     None,
     // run2074
@@ -35077,7 +35088,7 @@ pub(crate) const SCORES_FIFTEENTH: [Option<FirstScore>; 8] = [
 
 /// The fifteenth battery's line: games whole of the eight, and games taken.
 #[cfg(test)]
-pub(crate) const HELD_OUT_FIFTEENTH_LINE: (usize, usize) = (4, 4);
+pub(crate) const HELD_OUT_FIFTEENTH_LINE: (usize, usize) = (5, 5);
 
 /// The fifteenth battery (item 5061): the fourteenth's seats, team, length
 /// and building human on rows 4, 24, …, 144.
