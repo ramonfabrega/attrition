@@ -338,6 +338,9 @@ impl Sim {
                     ),
                     _ => false,
                 };
+            if std::env::var_os("RON_PROBE_5090").is_some() && (300..=400).contains(&self.frame) {
+                eprintln!("P5090 gain frame {} who {} tech {} {:?} preq {} owed {}", self.frame, who, t, self.tables.tech_tree.types[t].name, preq, owed);
+            }
             self.territory.gain_fix_owed |= owed;
         }
         // `:437`–`:452`: gaining `ALLY_LOS`'s prerequisite (Mathematics) ORs
@@ -803,6 +806,9 @@ impl Sim {
         // level rather than a cached bonus. Guarded on the table actually
         // changing so an ordinary tech does not repaint 3,600 cells.
         let owed = self.territory.gain_fix_owed;
+        if std::env::var_os("RON_PROBE_5090").is_some() && (300..=400).contains(&self.frame) {
+            eprintln!("P5090 gained frame {} who {} owed {} table_moved {} borders {:?} -> {:?}", self.frame, who, owed, self.territory.borders[who as usize] != self.player_borders(who), self.territory.borders[who as usize], self.player_borders(who));
+        }
         self.territory.gain_fix_owed = false;
         if owed || self.territory.borders[who as usize] != self.player_borders(who) {
             self.sync_territory();
