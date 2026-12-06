@@ -222,9 +222,9 @@ impl Sim {
         // then the head, and `work` **returns**. Row 81's army 2 on run2059
         // guards the Cannon `1/18` (uid 721), gone on 22976; a new Cannon
         // takes the number on 23013, and on 23014 theirs' guards hold
-        // nothing where `[ATTACK_TO, GUARD]` stood. SEAM: the `Follow`,
-        // `Repair`, `Garrison` and `Cast` actions that reach the same label
-        // are not built (parked 5073a).
+        // nothing where `[ATTACK_TO, GUARD]` stood. SEAM: the other targeted
+        // order classes that reach the same label are not built (parked
+        // 5073a, 5075a).
         if let Some(a) = action
             && let Body::Guard(g) = self.units[u].orders[a].body
         {
