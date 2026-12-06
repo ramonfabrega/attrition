@@ -4372,7 +4372,7 @@ pub(crate) mod tests {
                 let sim = &built.sim;
                 for (i, x) in sim.units.iter().enumerate() {
                     if (x.owner == 2 && x.index == 62) || (x.owner == 1 && x.index == 109) {
-                        let name = x.ty.map(|t| sim.tables.unit_types[t].name.clone());
+                        let name = x.ty.map(|t| sim.tables.unit_types[t].kind);
                         eprintln!(
                             "P5076 state {at} slot {i} {}/{} alive {} ty {:?} {:?} pos ({}, {}) collide_o {} collide_who {} collide {} waiting_on {} orders {}",
                             x.owner, x.index, x.alive(), x.ty, name, x.pos.x, x.pos.y,
