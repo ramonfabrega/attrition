@@ -1022,7 +1022,7 @@ pub(crate) const SITES: &[Site] = &[
         "orders/think.rs",
         "work",
         "Unit::work@0060d180:296",
-        Differs("B-holder#3.1"),
+        Built("5088 B-holder#3.1"),
     ), // 3.1
     obj("orders/think.rs", "work", "Unit::work@0060d180:318", Agrees), // 3.2
     obj("orders/think.rs", "work", "Unit::work@0060d180:318", Agrees), // 3.3
@@ -1030,7 +1030,7 @@ pub(crate) const SITES: &[Site] = &[
         "orders/think.rs",
         "work",
         "Unit::work@0060d180:347",
-        Differs("B-holder#3.4"),
+        Built("5088 B-holder#3.4"),
     ), // 3.4
     obj(
         "combat/fight/projectiles.rs",
