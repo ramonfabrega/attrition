@@ -593,7 +593,9 @@ reproducing until a recorded-game diff says it matters.~~ **A diff said so on
 2026-09-28** (item 1106, `docs/AI.md` §84): East Indies' AI citizen reads its
 new city's cell in the colonist gate, and the pass reaches it four ticks after
 the fix. `crates/sim::border_pass` now copies the fix's owners onto the map at
-256 cells a frame, land regions in order; a fix before the first frame is
+256 cells a frame, land regions in the original's numbered order (item 5090,
+`docs/RECGAME.md` §28.2: by number, never by the order a loader first met
+them); a fix before the first frame is
 setup's and lands whole. `reg_terr` is still read off the visible owners
 rather than zeroed and recounted (§84.7). (An earlier draft said the original
 recomputed wholesale too. It does not.)

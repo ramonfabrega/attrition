@@ -6507,3 +6507,42 @@ took both. `gatherer_region_value` now casts both slots to the stored `ushort`, 
 
 **What is not established.** Why region 0's `reg_gatherers` is below zero on 2759: both sides hold −1, so the
 decrement without a matching count is the original's and ours agrees; its writer was not read.
+
+### 28.2 Rows 127 and 147 from 384: the land regions walked by the original's number (item 5090)
+
+**The take** (run2092, every line's ranges from 380 to 634, row 127's file). The solve on run2079's sums fitted no
+byte of the world line (Δa 2783) and only coincidences on the leaders line. On 384 fourteen ranges part, and on 385 to
+392 one; from 393 to 634 none. World: eleven cells' `cell[15]`, `WData::who` (+0xf), ours 2 and theirs `0xff`
+(records 595, 642, 665, 712, 735, 783, 853, 924, 995, 996 and 1011); on 385 theirs reads 2 as well. Leaders: records 0
+and 1's `leader_flags` byte 3, ours `0x00` and `0x01`, theirs `0x02` and `0x03`, the economy's `dirty`
+(`0x2000000`); record 2's `who..ally_mask` byte 5212; and on 385 to 392 record 0's byte 1956, `gather_stamp`
+(+0x7ac), ours 368 and theirs 384: theirs reassembled leader 0's economy on 384 off that `dirty`.
+
+**The direction.** Both sides gain City State on 382 for leaders 1, 2 and 3 (`leader_flags` `0x0f` on all three at
+383 on both), and each gain fixes the borders (`Leader::gain_tech@006dcb60:1305`–`:1322`, a Civic epoch), so both
+passes start from 0 on 383. Ours walked its region index 2 for 256 cells and ended none; theirs ended a region on 383
+(`World::compute_reg_territory@006b0bb0:266`–`:276` raises `0x2000000` on every seated leader when a region's walk
+reaches its end) and wrote the eleven cells on 384.
+
+**The rule.** `GameDaemon::check_borders@00732060` walks `Regions`' records by number, 0 to 0x3f (`0x2200 / 0x88`),
+and `World::compute_all_territory@006b5700` the same; the sea's numbers (0x40 on) are never reached, so the sea is
+never walked. This crate's region indices are the order `world_from_grid` first met each number in the cell scan,
+`region2` beside `region`. On this map that order is: index 0 the sea (65), 1 land 0 (no cell), 2 the original's 3
+(273 cells), 3 its 1 (111), 4 its 2 (51), and 5 on its 4 on. The original's pass on 383: region 1 whole (111, the
+`dirty`), region 2 whole (51), region 3 to its place 93; the eleven cells are region 3's places 109 to 242, written on
+384. `World::land_regions_by_number` puts the land regions in number order, and `advance_border_pass`,
+`wholesale_bordering`, `wholesale_reg_terr`, `claim_rares_from_owners` and `claim_oil_from_owners`' sort key take it.
+Every map before the sixteenth met its regions in number order, so no game on disk could tell the two apart.
+
+**The value diff.** Row 127 (run2079): leaders 14,837 → 14,886 and world 14,880 → 14,886, the game whole. Row 147
+(run2086), the same map and seed, world's sums the same on 384: units 23,993, leaders 23,838 and world 23,987 → 24,001,
+whole. Row 67 (run2084, East Indies, `STARTING_TECHNOLOGY 4`): leaders 4,953 → 5,080 and world 5,007 → 5,021, first
+parting 411 → 5080 and 5021; its first parting is now units' 5020. `print_ranges … run2092/map-18 381 634` reads 0
+ranges (22 on the base). The sixteenth reads 6 of 8 whole (`SIXTEENTH_LINE` (4, 8) → (6, 8)). Tests:
+`the_pass_walks_the_land_regions_by_their_own_numbers` (sim) and `the_sixteenth_held_out_games_score_as_pinned`
+(rondata); a mutation dropping the number sort turns both red.
+
+**What is not established.** The setup scans' order (`compute_all_territory`'s) is built on the same reading and no
+diff on disk has parted on it; on this map setup's start agrees either way (parked 5090a). Four walks still go by this
+crate's index: the AI's candidate regions (`ai/army.rs`), the carriers' land bands (`carry_civ.rs`,
+`civ_transport.rs`) and `analyze.rs`' region lists (parked 5090b).
