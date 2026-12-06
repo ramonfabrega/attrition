@@ -531,12 +531,14 @@ impl Sim {
     /// `+0x114`: the type's hits (vslot `+0x11c`(0)) less `damage`
     /// (`+0x24`), **capped at the hits** and 0 when either is negative.
     ///
-    /// **The cap** (item 5078, `docs/RECGAME.md` §13.6): a unit healed past
+    /// **The cap** (item 5078, `docs/RECGAME.md` §25.8): a unit healed past
     /// its hits carries a negative `damage` and reads its hits, not its
     /// health. `compare_target@0064e5c0` inlines this body (`64ea06`..),
-    /// so row 97's two Type 102 units at `damage` −7 and −3 both weigh 161
-    /// for the building `0/2011` on run2076's 16552, where this crate
-    /// weighed 168 and 164 and took the nearer by a bucket's tie.
+    /// so row 97's two Infantry `1/223` and `1/225` (`TI` 102, land) at
+    /// `damage` −7 and −3 weigh 161 for the building `0/2011` on run2076's
+    /// 16552: both score 14,435 in one distance bucket and the scan's
+    /// first, `1/223`, keeps the tie. Weighed at 168 and 164, `1/225`'s
+    /// 14,296 beat `1/223`'s 14,119.
     ///
     /// SEAM: a building's hits are `BuildData::hits@0062e740`, `+0x54`
     /// with a queue arm this crate does not carry; it keeps its health,

@@ -9529,7 +9529,7 @@ fn a_lethal_turn_lays_the_crew_on_the_turned_offset() {
 }
 
 /// **A unit healed past its hits weighs its hits** (item 5078,
-/// `docs/RECGAME.md` §13.6): `compare_target@0064e5c0` divides by
+/// `docs/RECGAME.md` §25.8): `compare_target@0064e5c0` divides by
 /// `ObjectData::hits_left@006535c0`, `min(hits, hits − damage)`, so a
 /// negative `damage` reads the type's hits. Row 97's building `0/2011` on
 /// run2076's 16552 took `1/223` at `damage` −7 over `1/225` at −3, the
