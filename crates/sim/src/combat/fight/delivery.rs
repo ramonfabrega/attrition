@@ -1450,6 +1450,12 @@ impl Sim {
         let bd = &self.buildings[b];
         let share = bd.health;
         let (taken, _, frac) = combat::take(0, bd.damage_frac, share, hit);
+        if std::env::var_os("RON_PROBE_5085").is_some() && bd.uid == 773 {
+            eprintln!(
+                "PROBE5085 f{frame} damage_building b{b} hit {:?} by {:?} attrition {attrition} site {site} health {} damage {} frac {} construct_hits {} hits {} job {} active {} no_builder {} taken {:?}",
+                hit, by, bd.health, bd.damage, bd.damage_frac, bd.construct_hits, bd.hits, bd.job_counter, bd.active, bd.no_builder, taken
+            );
+        }
         let lost = match taken {
             Taken::Alive { lost } | Taken::Died { lost, .. } => lost,
         };
