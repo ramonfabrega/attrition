@@ -1303,7 +1303,7 @@ fn every_site_of_a_listed_family_is_a_row() {
     assert!(
         failures.is_empty(),
         "item 5062's lister and the source disagree ({}); a new site lands with its reading \
-         at the original's address (`crates/sim/src/sibling_reads.rs`):\n{}",
+         at the original's address (`crates/sim/src/core/sibling_reads.rs`):\n{}",
         failures.len(),
         failures.join("\n")
     );
