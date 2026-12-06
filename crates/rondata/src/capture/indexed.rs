@@ -856,6 +856,51 @@ mod tests {
         }
     }
 
+    /// **A dump kept in pieces reads as the whole one** (item 5034): the
+    /// archive's compressor takes no file of 2^31 bytes or more, so a dump
+    /// past it is stored as `<name>`, `<name>.1`, … (`tools/trace/split.py`).
+    /// Cut every 37 bytes, so cuts fall inside lines, records and frames;
+    /// every frame, the setup and the closing read as the whole file's.
+    #[test]
+    fn a_dump_in_pieces_reads_as_the_whole_one() {
+        let text = "CHECKSUM 0\r\nBEGIN GAME\r\n BEGIN CONSTANTS\r\n  tuning 5\r\n BEGIN FRAME 3\r\n  BEGIN UNITDATA\r\n   BEGIN OBJECT\r\n    BEGIN SUBOBJECT\r\n     flags 1\r\n     o 1\r\n     who 0\r\n     x_internal 234\r\n     y_internal 567\r\n BEGIN FRAME 4\r\n  BEGIN UNITDATA\r\n   BEGIN OBJECT\r\n    BEGIN SUBOBJECT\r\n     flags 1\r\n     o 2\r\n     who 1\r\n     x_internal 999\r\n BEGIN UNITDATA\r\n  closing 1\r\nGameInfo closing\r\nBEGIN FRAME 99\r\n";
+        let whole = Input::new(text);
+        let split = Input::new("");
+        let names: Vec<_> = (0..text.len().div_ceil(37))
+            .map(|k| crate::trace::ranges::piece(&split.0, k))
+            .collect();
+        for (name, part) in names.iter().zip(text.as_bytes().chunks(37)) {
+            std::fs::write(name, part).unwrap();
+        }
+        let read = |path: &Path| {
+            let mut c = IndexedCapture::open(path).unwrap();
+            let frames: Vec<_> = (0..c.frames().len())
+                .map(|i| c.read_frame(i).unwrap())
+                .collect();
+            let states = c.frame_states().collect::<io::Result<Vec<_>>>().unwrap();
+            (
+                c.source_bytes(),
+                c.frames().to_vec(),
+                frames,
+                states,
+                c.read_replay_setup().unwrap(),
+                c.read_shutdown().unwrap(),
+            )
+        };
+        let (got, want) = (read(&split.0), read(&whole.0));
+        for name in &names[1..] {
+            let _ = std::fs::remove_file(name);
+        }
+        assert!(
+            names.len() > 10,
+            "the text is cut in {} pieces",
+            names.len()
+        );
+        assert_eq!(got.0, text.len() as u64, "the pieces' bytes are the dump's");
+        assert_eq!(got.1.len(), 2);
+        assert_eq!(got, want);
+    }
+
     #[test]
     fn reused_frame_tree_still_requires_one_matching_frame() {
         for text in [
