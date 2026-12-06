@@ -46309,3 +46309,42 @@ The take: run2079's line with `~/ron-golden/run2086`, waited on with `waitrun.sh
 
 **What it holds**: `diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned`, `SIXTEENTH_SCORES[5]`: nine lines whole on 24,001 states; leaders and world first parting on 384 (world's two values row 127's on 384), units on 22160.
 
+
+## run2089 — parity held out, sixteenth, row 7 on the Standard map with four seats, Great Lakes: the human building, training and researching, closed by the original on 6376 (2026-12-06, item 5086, `att-5086`)
+
+DECISIONS 176 §3; item 5086 declared rows 7 and 87 as item 5083 declared its five, before any file (`d579dc875`),
+once Great Lakes' trough chain handed `move_goody`'s good arm its footprints. The file:
+`~/ron-golden/recordings/item5086-row007-24000.rcx`, 61,396 bytes, SHA-256
+`3426782b48d2ac0fe4d82036af10e65578575d3c94c507011ee65ef4a31f6daa`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run1008-greatlakes-spanish-diff4-start.txt --set MAP_SIZE=3 --seat 20
+--seat 21 --team 0=0 --team 1=1 --team 2=0 --team 3=1 --frame 1`) re-minted by `the_sixteenth_s_files_are_minted` with the row's
+orders (`SIXTEENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000. The row's computer: Queen Isabella (tribe 9).
+
+The take: run2079's line with `~/ron-golden/run2089`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5086/take.sh`, two games one at a time).
+- **The run**: pool lane 1, launched 09:01:34 −05:00, exited 09:10:34 (541 s), exit 0, `success` true, relaunched: none.
+  6,377 frames, ended early on 6376. Map 14. The logged players: tribes 4, 9, 20, 21 (`who` 0 the human).
+- Filed with `filerun.py run2089 heldout16-row007-24000` (linked). In place, `~/ron-golden/run2089/map-14/`:
+  `gamelog_p.txt`, 3,295 bytes, SHA-256 `c0df2436ea70def3df5ed94e2389fd3ec1aa2bdfc7e7258b899cef60b609a579`; `rontrace.log`,
+  63,272,512 bytes, SHA-256 `501f21d2e5f407c896cce580352c169f9edc019c47c3932b7c7f786f8076262d`.
+
+**What it holds**: `diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned`, `SIXTEENTH_SCORES[0]`: twelve lines whole on 6,377 states, the game whole as found; the world line agrees from state 0, so the good `move_goody` moved off the river at (63, 28) stands where the original put it.
+
+
+## run2090 — parity held out, sixteenth, row 87 on the Standard map with four seats, Great Lakes: the human building, training and researching, closed by the original on 6749 (2026-12-06, item 5086, `att-5086`)
+
+DECISIONS 176 §3; item 5086 declared rows 7 and 87 as item 5083 declared its five, before any file (`d579dc875`),
+once Great Lakes' trough chain handed `move_goody`'s good arm its footprints. The file:
+`~/ron-golden/recordings/item5086-row087-24000.rcx`, 61,011 bytes, SHA-256
+`348aec5bc42fc9bc75dd5ccd7721e0d645374e9b185a1482e7435cc4346643aa`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run1375-greatlakes-british-medieval-start.txt --set MAP_SIZE=3 --seat 20
+--seat 21 --team 0=0 --team 1=1 --team 2=0 --team 3=1 --frame 1`) re-minted by `the_sixteenth_s_files_are_minted` with the row's
+orders (`SIXTEENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000. The row's computer: William the Conqueror (tribe 11).
+
+The take: run2079's line with `~/ron-golden/run2090`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5086/take.sh`, two games one at a time).
+- **The run**: pool lane 1, launched 09:10:54 −05:00, exited 09:19:03 (489 s), exit 0, `success` true, relaunched: none.
+  6,750 frames, ended early on 6749. Map 14. The logged players: tribes 4, 11, 20, 21 (`who` 0 the human).
+- Filed with `filerun.py run2090 heldout16-row087-24000` (linked). In place, `~/ron-golden/run2090/map-14/`:
+  `gamelog_p.txt`, 3,301 bytes, SHA-256 `17b50fe8d459f0eb8527f686dd9180d4455d53045c2a14fabc969d732691d73d`; `rontrace.log`,
+  631,326,688 bytes, SHA-256 `e7a5962dda14b01a83116dd19286831a183a899f47d2298b0b1ffc92a466a03d`.
+
+**What it holds**: `diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned`, `SIXTEENTH_SCORES[4]`: twelve lines whole on 6,750 states, the game whole as found; the world line agrees from state 0.
