@@ -1577,6 +1577,46 @@ fn a_closed_army_s_group_keeps_its_slot_its_list_and_its_pointers() {
     );
 }
 
+/// **An emptied group stays on its index when its army closes** (§22,
+/// item 5072). `Army::close@006f8ea0` frees no group, live members or
+/// none, so the record `Group::kill` cleared keeps its `stamp` and counts.
+/// Row 57's who=1 army 0 held slot 2 emptied since 12832 and closed on
+/// 13053; run2062's record 66 reads `stamp` 12832 there, where ours
+/// imaged `Groups::clear`'s 0 once the army no longer held it.
+#[test]
+fn a_closed_army_s_emptied_group_keeps_its_record_on_its_index() {
+    let (mut sim, c) = sim_with_city();
+    let slot = sim.init_army(1, Some(c));
+    sim.frame = 13052;
+    {
+        let g = &mut sim.ai.armies[1].list[slot].group;
+        g.pool = Some(2);
+        g.clear(12832);
+    }
+    sim.close_army(1, slot);
+    assert!(!sim.ai.armies[1].list[slot].valid);
+    let (entry, rec) = sim.pool_record(1, 2);
+    assert!(entry.is_some(), "the record is seated on its own index");
+    assert_eq!(rec.stamp, 12832, "with the stamp kill wrote");
+    assert_eq!(rec.form, -1);
+    let line = sim.checksum_groups();
+    let r = line
+        .ranges
+        .iter()
+        .find(|r| r.record == 66 && r.field == "id..march")
+        .expect("record 66");
+    assert_eq!(
+        i32::from_le_bytes(r.bytes[0x10..0x14].try_into().unwrap()),
+        12832,
+        "the groups line prints it"
+    );
+    assert_eq!(
+        i32::from_le_bytes(r.bytes[0x4..0x8].try_into().unwrap()),
+        -1,
+        "army −1"
+    );
+}
+
 #[test]
 fn release_mustering_wants_five_and_the_city_count_before_the_thresholds() {
     let (mut sim, c) = sim_with_city();

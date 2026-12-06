@@ -45867,6 +45867,28 @@ RNG_FROM=11999 --timeout 3600 --stall-seconds 120` (every line, 250 states past 
 
 **What it holds**: `held_out::tests::row_94_s_citizen_walks_near_the_building_it_was_gathered_onto_on_run2061` (item
 5071, `docs/RECGAME.md` §26.5: `0/1`'s order and path, and every range of every line on 12003).
+## run2062 — parity held out, thirteenth battery, row 57's file to 13,303 with every line's ranges from 13049 (2026-12-05, item 5072, `att-5072`)
+
+`docs/ARMY.md` §22.3. **What the disk could not answer**: run2013 holds sums alone on 13053, and its solve's fits
+(one byte at record 450's `id..march[53]`, 57 two-byte pairs) name no range. The take: `TMPDIR=<fresh>
+RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2062 --recording
+~/ron-golden/recordings/item5031-row057-24000.rcx --end-frame 13303 --allow-early-end --cover cover=1 --log-window 0 31
+--detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def
+RNG_FROM=13049 --timeout 3600 --stall-seconds 120` (row 91's defines, 250 states past the word), after `zsh
+tools/gamelog/away.sh` (13,680 s idle, exit 0), waited on with `waitrun.sh` in the background.
+- **The disk**: 220 GB free before, 208 after.
+- **The run**: pool lane 2, launched 18:02:00 −05:00, exited 18:17:58 (957 s), exit 0, `success`, no page fault, one
+  relaunch (`exit_before_frame_zero` after 3 s, exit 5), seed 12345, map 18, `last_frame` 13303, not ended early. The
+  recording's SHA-256 is `623ae85c…`. No wait on another lane.
+- **The record**: `~/ron-golden/run2062/map-18/rontrace.ranges`, 372,863,216 bytes, SHA-256
+  `31df16ee68d45560e3aad33289c86f22170f9abc5af8037e59d4c42eda439555`; `rontrace.log`, 1,096,103,776 bytes.
+- **Printed** (`print_ranges … run2062/map-18 13050 13053 --all`): 13050 to 13052 whole; on 13053, one range, groups
+  record 66 (who=1's pool slot 2) `id..march`: `stamp` 0 ours, 12832 the original's, every other field equal (`army`
+  −1, `num` 0, `form` −1). `--rec groups:66` over 13049..13060 reads 12832 on both sides to 13052, and ours 0 from 13053.
+- Filed with `filerun.py run2062 heldout13-row057-ranges-13303` (linked).
+
+**What it holds**: §22.3's value diff on 13053. `row_57_s_closed_army_keeps_its_emptied_group_s_stamp_on_run2062`
+walks the recording to the same state; the build reads 0 ranges over 13049..13303.
 ## run2064 — parity held out, thirteenth battery, row 97's file from 8564 to 8818 with every line's ranges (2026-12-05, item 5074, `att-5074`)
 
 `docs/journal/2026-12-05-item-5074.md`. **What the disk could not answer**: run2055's ranges end on 5279, and row 97's

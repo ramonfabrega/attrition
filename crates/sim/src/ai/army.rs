@@ -279,9 +279,7 @@ impl Sim {
             let old = &mut self.ai.armies[who as usize].list[slot];
             let list = std::mem::take(&mut old.units);
             let state = std::mem::take(&mut old.group);
-            if state.pool.is_some() && list.iter().any(|&u| self.units[u].alive()) {
-                self.seat_orphan(who, list, state);
-            }
+            self.seat_closed_group(who, list, state);
         }
         let mut a = Army::empty(slot, who);
         a.valid = true;
@@ -322,9 +320,7 @@ impl Sim {
         a.human_frame = 0;
         let list = std::mem::take(&mut a.units);
         let state = std::mem::take(&mut a.group);
-        if state.pool.is_some() && list.iter().any(|&u| self.units[u].alive()) {
-            self.seat_orphan(who, list, state);
-        }
+        self.seat_closed_group(who, list, state);
     }
 
     // ---- membership and the counts (§3) ----
