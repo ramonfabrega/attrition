@@ -633,8 +633,8 @@ impl Sim {
         // capped count (`:854`). Row 58's 8008: who=1's Mine `1/2067`, five
         // arrived miners, slots 5 → 4, metal 6720 → 6560. SEAM: the three
         // terms are not carried, here or in the count `gather_max` takes,
-        // so no chain here outgrows the cap; oil's
-        // `local_14 == 5` arm is its own.
+        // so no chain here outgrows the cap. Oil's `local_14 == 5` is the
+        // flat arm's, below (item 5079).
         if matches!(resource, Resource::Timber | Resource::Metal)
             && let Some(ty) = bd.ty
         {
@@ -681,7 +681,18 @@ impl Sim {
         } else {
             0
         };
+        // `calc_gather@00639e40`'s flat arm (`is_flat`, slot `+0x94`): the
+        // footprint's sum in place of a fixed sixteen (item 5079).
+        let flat = bd.ty.and_then(|ty| {
+            self.tables.build_types[ty]
+                .has(crate::cities::build::flags::FLAT)
+                .then(|| {
+                    let corner = self.tile_corner(ty, bd.pos);
+                    self.flat_sum(ty, bd.owner, corner, resource.index())
+                })
+        });
         Site {
+            flat,
             resource,
             gatherers,
             level: if resource == Resource::Knowledge {

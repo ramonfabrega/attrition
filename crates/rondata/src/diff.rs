@@ -132,6 +132,7 @@ mod french_information_pair;
 mod french_medieval_pair;
 #[cfg(test)]
 mod french_word;
+mod game_end;
 #[cfg(test)]
 mod german_alltech_pair;
 #[cfg(test)]

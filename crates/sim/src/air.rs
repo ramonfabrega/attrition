@@ -2971,9 +2971,10 @@ impl Sim {
             return;
         }
         // `execute_game_events` refuses a package whose `ox`/`whom` is
-        // negative; SEAM, as for a unit's (`guy_release_events`): a target
-        // that is no longer active is refused too.
-        let Some(t) = target.filter(|&t| self.active(t)) else {
+        // negative, and `Ammo::init@0067bbf0:179` a target whose slot's
+        // `+8 & 1` is clear: a plane off the map (landed in the same frame)
+        // still takes the round (item 5082).
+        let Some(t) = target.filter(|&t| self.slot_live(t)) else {
             return;
         };
         let cur = -r;
@@ -3286,7 +3287,7 @@ impl Sim {
         let Obj::Unit(t) = target else {
             return None;
         };
-        if !self.active(target) || !self.is_fixed_wing(t) {
+        if !self.slot_live(target) || !self.is_fixed_wing(t) {
             return None;
         }
         if let Obj::Unit(s) = shooter

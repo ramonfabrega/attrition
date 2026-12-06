@@ -1001,10 +1001,19 @@ impl Sim {
             }
             if let Some(n) = self.swap_team(b, by) {
                 self.activate(n, false, false);
-                // `Leader::defeat_by@006d1c80:195` closes the old half with
-                // reason 0, which flags its cell.
-                self.mark_closed_cell(b);
-                self.close_building(b, true);
+                // `Leader::defeat_by@006d1c80:195`–`:200` (the listing,
+                // `6d20e2`..`6d213b`): the old half closes with reason 0
+                // (`0x150(0, −1, 0)`), which flags its cell and, unlike a
+                // transfer's 5, unmasks its footprint (`Wall::close@0063f6e0:86`);
+                // then `Wall::mask_me(new, 1, 1)` masks the new one, the push
+                // `capture_city`'s remask makes (`735016`). The footprint is
+                // the same; the order is not: a blocked tile clears its own
+                // `BAD_PATH` and sets its neighbours', so the last column
+                // walked keeps the bit off (item 5081: row 97's who=2 falls on
+                // 20788, and its AutoPlant `1/266` and Factory `1/274` leave
+                // (16, 179) and (27, 184) without it, and (15, 180) with it).
+                self.close_building_for(b, 0);
+                self.remask_swapped(vec![n]);
                 continue;
             }
             self.die_building(b);
