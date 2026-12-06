@@ -3843,6 +3843,30 @@ pub(crate) mod tests {
     /// queued attack: its post is its own `0x30` cell centre (24360, 32328)
     /// in run2044, where ours read the queued attack's (24408, 32616).
     #[test]
+    fn probe_5078_row_97() {
+        if std::env::var("RON_PROBE_5078").is_err() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH.table.iter().position(|r| r.row == 97).expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let end: i64 = std::env::var("RON_PROBE_END").ok().and_then(|v| v.parse().ok()).unwrap_or(16553);
+        while built.sim.frame < end {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+            crate::diff::harness::debug_watch(&built, built.sim.frame as i64);
+        }
+    }
+
+    #[test]
     fn row_14_s_longbowman_posts_its_attack_on_its_own_cell_on_run2044() {
         let Some(inst) = crate::testenv::install() else {
             return;
