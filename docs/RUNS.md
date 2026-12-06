@@ -46212,7 +46212,7 @@ Disk 231 GB free before, 219 after. Map 14, seed 12345. No wait on another lane.
 
 **What it holds**: item 5081's leaf (`docs/RECGAME.md` §25.9). No test reads the take itself.
 
-**Reserved and not taken, never reused**: runs 2046 to 2049, 2051, 2054, 2057, 2060, 2063, 2065, 2077 (item 5078), 2080 (item 5080) and 2087 (item 5083), numbers the
+**Reserved and not taken, never reused**: runs 2046 to 2049, 2051, 2054, 2057, 2060, 2063, 2065, 2077 (item 5078), 2080 (item 5080), 2087 (item 5083) and 2093 (item 5090), numbers the
 tranche of 2026-12-05 gave an item that needed no take (entry 176 §6).
 
 ## run2088 — parity held out, thirteenth battery, row 97's file from 23576 to 24000 with every line's ranges (2026-12-06, item 5085, `att-5085`)
