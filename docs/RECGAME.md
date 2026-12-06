@@ -6046,8 +6046,8 @@ the reason-0 close sets it. `print_ranges … run2081/map-14 20785 21038` on the
 (agreeing 20,788 → 23,580), so the row's first parting goes 20788 → 23580: builds, guys, leaders, units and world
 together. Every other row and battery scores as pinned (`held_out_games_score_as_pinned`, fifteen tests).
 
-**The next word: 23580**, row 97, five lines on one state. run2015 holds sums alone there, and run2081's ranges end
-at 21038.
+~~**The next word: 23580**, row 97, five lines on one state. run2015 holds sums alone there, and run2081's ranges end
+at 21038.~~ Answered by item 5085 (§25.10): a building's blow on a site, quadrupled twice in ours.
 
 **What is not established.**
 - The reason-0 close also differs from reason 5 in ours' `clean_queue(b, !silent)`: reason 0 refunds. The original's
@@ -6057,6 +6057,59 @@ at 21038.
 - `Wall::close@0063f6e0:65` calls `Doober::add_cover_doober` for a started building on any reason but 5, so the
   old half now takes one in theirs. No crate code carries cover doobers (`grep cover_doober`), and no line has parted
   on one. Reason 0 skips `refresh_nearby_tiles` (`:156`), and ours already does.
+
+## 25.10 Row 97 from 23580: a building's blow on a site is quadrupled once (item 5085)
+
+**The booking**: builds, guys, leaders, units and world part together on 23580 (run2015's sums alone). The solve read
+"record 2128 gone in theirs". **The take**: run2088, row 97's file from 23576 to 24000 with every line's ranges
+(`docs/RUNS.md`). The booking's 24001 is past what the runner takes, and 24000 is the file's length.
+
+**Printed** (`print_ranges … run2088/map-14 23577 23581`): 23577 to 23579 agree. On 23579 both sides hold builds
+record 2128, who=1's site of TI 446 at (6048, 20640): `frame_started` 23561, `construct_hits` 168, `damage` 0, city 7.
+On 23580 **ours' builds line lacks it and theirs' keeps it** (6,074 ranges against 6,112, 38 in the original alone),
+so the booking's direction was the other way: the record is gone in ours. Theirs' record carries `damage` 70.
+Record 2130's `city_down` reads 2128 in theirs and −1 in ours, unit 39 (who 1, TI 50) is wounded in theirs, and on
+23581 it targets `1/2128` in theirs and `1/2080` in ours. The world's four cells under the footprint, the leaders'
+counts and nine buildings' `build_masks` `0x100` follow from the one close.
+
+**The event** (a probe walk, `e38f22fc1` and `e65f78ddd`, reverted whole as `a00b2cb4b`): on the tick 23580 records,
+a round lands and closes ours' site with reason 1: `land` → `do_damage_round` → `damage_building` →
+`close_building_for`. The blow is a building's (`by` a building, ours' slot 117), and `damage_building` took it as
+**280 whole** against `construct_hits` 177: `Died`, 103 over.
+
+**The reading.** `ObjectData::get_damage@00644130` quadruples a blow (`iVar8 << 2`) when the attacker's vslot `0x20`
+and the target's both answer 1 (a `Build`, not a `Wall` or a unit: `Buffer::is_pending_load` on `Build`,
+`Window::get_button` on the rest, `vtables.txt`) and the target's `flags & 4` is clear. `docs/COMBAT.md` §6 step 6
+carries it, and `combat::damage` built it (item 3356). `Object::take_damage@00652020` multiplies nothing: its blow
+is `param_1` plus the carry (`0065230b`). Ours' `damage_building` quadrupled the same blow a second time, a rule from
+the crate's first cities commit, written before `get_damage` was a port. So ours' 70 became 280, where theirs took 70.
+
+**The build.** `damage_building`'s ×4 is gone. `print_ranges … run2088/map-14 23577 24000` on the build: **0 ranges
+differ on states 23577..=24000**.
+
+- Killer: `cities_tests::a_building_s_blow_on_a_site_is_taken_as_it_comes` (a building's 70 on a site of 177: `damage`
+  70, health 107, the site standing, its `job_counter` 3,500 lower).
+- Mutation: `tools/mutate.py --edit crates/sim/src/combat/fight/delivery.rs`, putting back the ×4 for a site struck by
+  a building, over `cities_tests::`: `mutation: held — zsh exited 101`, the killer alone of 306 failing.
+
+**The value diff**, state 23580 (builds line, the original's coordinates):
+
+| record | field | ours (base) | theirs | ours now |
+|---|---|---|---|---|
+| 2128 (who 1, TI 446) | in the line | closed | open | open |
+| 2128 | `damage` | 280, closed | 70 | 70 |
+| 2130 | `city_down` | −1 | 2128 | 2128 |
+| units 39 (who 1, TI 50) | `damage`, `damage_frac` | 0, 0 | 2, 4 | 2, 4 |
+
+**Row 97 is whole** (`SCORES_THIRTEENTH[4].moved`, `repin_held.py --row 97 --write`): every line agrees on 24,001 of
+24,001 states (units, builds, guys, leaders and world from 23,580; ammo 23,581, cities 23,598, groups 23,607, deaths
+23,609), so the row's first parting goes 23580 → none. The other rows score as pinned.
+
+**What is not established.**
+- The attacker is named by ours' slot alone (`Building(117)`); its owner and type were not printed.
+- Every path ours sends to `damage_building` with a building as `by` comes through `get_damage` (the landing and the
+  direct blow). A building blow that skipped `get_damage` would now take no ×4 where the original's caller might
+  apply one. None is known.
 
 ## 26. Parity held out, fourteenth: rows 14 to 154, declared as the thirteenth (item 5047)
 

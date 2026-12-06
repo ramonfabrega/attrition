@@ -630,7 +630,9 @@ pub fn composed_map(
     make_rivers(&mut grid, &mut regions, &phase, &mut d, |line, g, d| {
         say("map.cpp", line, g, &d.rng, lists)
     });
-    // §17: the troughs, then `adjust_for_mountains` (894).
+    // §17: the troughs with `move_goody`'s good arm (item 5086: Great Lakes
+    // at 70 by 70 sends a river past a good), then `adjust_for_mountains`
+    // (894).
     sim::mapgen::map_troughs::calculate_all(
         &mut grid,
         &mut coord,
@@ -638,7 +640,7 @@ pub fn composed_map(
         ts.riverbase,
         combo,
         depth,
-        None,
+        Some(&rows.goods),
     )
     .map_err(|e| Refusal::Unported(format!("the troughs: {e:?}")))?;
     sim::mapgen::map_heights::adjust_for_mountains(&grid, &mut z, &groups.templates, &meshes);
