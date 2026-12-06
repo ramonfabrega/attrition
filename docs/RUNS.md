@@ -46187,5 +46187,5 @@ The take: the fifteenth's line (`--recording <file> --end-frame 24000 --allow-ea
 **What it holds**: `diff::held_sixteenth::tests::the_sixteenth_held_out_game_scores_as_pinned`, `SIXTEENTH_SCORE`: ten
 lines whole on 14,886 states, leaders and world first parting on 384.
 
-**Reserved and not taken, never reused**: runs 2046 to 2049, 2051, 2054, 2057, 2060, 2063 and 2065, numbers the
+**Reserved and not taken, never reused**: runs 2046 to 2049, 2051, 2054, 2057, 2060, 2063, 2065, 2077 (item 5078) and 2080 (item 5080), numbers the
 tranche of 2026-12-05 gave an item that needed no take (entry 176 §6).
