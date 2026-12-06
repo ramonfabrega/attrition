@@ -46089,3 +46089,53 @@ The take: the fourteenth's line (`--recording <file> --end-frame 24000 --allow-e
 
 **What it holds**: `diff::held_out::tests::the_fifteenth_held_out_games_score_as_pinned`, `SCORES_FIFTEENTH[7]`.
 
+## run2066 — parity held out, thirteenth battery, row 97's file from 11592 to 11846 with every line's ranges (2026-12-05, item 5076, `att-5076`)
+
+`docs/journal/2026-12-05-item-5076.md`. **What the disk could not answer**: run2064's ranges end on 8818, and row
+97's ammo, guys and units parted first on 11596 after item 5074 (run2015's sums alone). The take: `zsh
+tools/pass_takes.sh <job dir>` on one row (`run2066`, `item5031-row097-24000.rcx`, end 11846, word 11596), so the
+launch line is the pass's: `viadriver.sh golden_capture.sh ~/ron-golden/run2066 --recording … --end-frame 11846
+--allow-early-end --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def
+RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=11592 --timeout 3600 --stall-seconds 120`,
+`RON_LANE_WAIT=3600`, waited on with `waitrun.sh` in the background. Pool lane 1, 19:40:49 to 19:55:39 (−05:00, 890
+s), exit 0, `success`, no page fault, no relaunch, receipt `last_frame` 11846, not ended early; the console idle
+19,618 s before the launch (`tools/gamelog/away.sh`); disk 208 GB free before, 203 after. Map 14, seed 12345. No
+wait on another lane.
+
+- `rontrace.ranges` 349,025,548 bytes, SHA-256 `9864b786ce9fbb083897260fb5191a5a2ff4e9ef36913cdfcd3062b549313782`;
+  `rontrace.log` 932,410,624 bytes and its sums file 10,367,744. Filed with `filerun.py run2066
+  heldout13-row097-ranges-11846` (linked).
+- **Printed** (`print_ranges … run2066/map-14 11593 11596`): on 11596 twelve ranges, every one fed by a draw: five
+  of who=1's rounds on who=2's unit 59 part `land_x`/`land_y` by a few units (ammo records 0, 1, 5, 10, 11), and
+  the guys `1/17` and `1/199` swap their idle anims (29 against 30), `1/268`'s reads 2 against 1; and units
+  record `1/109` (the Flamethrower, TI 131), on a `MOVE`, holds `order.move.pause` 0 ours, 2 the original's.
+  11593 to 11595 agree on every line.
+- **The draws** (`report.py … draws 11595`): theirs spends 57 game draws on the tick to 11596, ours 55, both from
+  `ecae7bf0`; theirs' fifth is `Unit::resolve_unit_collision+0xb52` (27442, `% 9 + 1` = 2), which ours has not.
+- **On item 5076's build** (the pause guard reads the collider's slot alive or not): `print_ranges … run2066/map-14
+  11592 11846` reads 0 ranges on every line (exit 0; 11592 holds no set).
+
+**What it holds**: item 5076's leaf.
+`held_out::tests::row_97_s_flamethrower_staggers_off_a_dead_tank_s_slot_on_run2066` pins the pause and the tick's
+57 draws. No test reads the take itself.
+## run2067 — parity held out, fourteenth battery, row 94's file to 15,330 with every line's ranges from 15076 (2026-12-05, item 5077, `att-5077`)
+
+`docs/journal/2026-12-05-item-5077.md`. **What the disk could not answer**: run2037 holds sums only, and run2061's
+ranges stop at 12253; row 94's leaders parted first on 15080 after item 5071. The take: `zsh tools/pass_takes.sh <job
+dir> --away 900` on one row (`run2067`, `item5047-row094-24000.rcx`, end 15330, word 15080), so the launch line is the
+pass's: `viadriver.sh golden_capture.sh ~/ron-golden/run2067 --recording … --end-frame 15330 --allow-early-end --cover
+cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def
+RNG_MASK=0xfff --tracer-def RNG_FROM=15076 --timeout 3600 --stall-seconds 120`, run after `tools/gamelog/away.sh` (idle
+24,268 s) and waited on in the background.
+- **The disk**: 200 GB free before, 197 after.
+- **The run**: pool lane 1, launched 20:58:10 −05:00, waiter exited 21:16:52 (1,122 s), exit 0, `success`, no
+  relaunch, `last_frame` 15330, not ended early. The recording is run2037's.
+- **The record**: `~/ron-golden/run2067/map-14/rontrace.ranges`, 247,109,324 bytes, SHA-256
+  `c1c7b75f7d71aa039957813d83fcf3763c732fcccdaaa58762d7dece44fb4ea2`; `rontrace.log`, 819,214,400 bytes.
+- **Printed** (`print_ranges … 15076 15330`): only the leaders line parts, from 15080 to the window's end. On 15080
+  who 1's record: oil (`resources[5]`, `income[5]`) 3280 in ours against 2720 in theirs, `leftover[5]` 3768 against
+  2928, and `score` 15487 against 15480 with `score_economy` 373 against 366 (`income / 80`: 41 against 34).
+- Filed with `filerun.py run2067 heldout14-row094-ranges-15330` (linked).
+
+**What it holds**: item 5077's leaf (who 1's Oil Well `1/309`, its footprint in who 2's territory, paid by ours and
+not by theirs). No test reads the take yet; the build that reads it is 5077's successor.

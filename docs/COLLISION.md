@@ -1290,6 +1290,14 @@ In order, with the first that fires winning:
      `other.collide_o == my o`, `other.collide_who == my who`, and
      `other.unit_masks & 0x40` clear. Site
      `Unit::resolve_unit_collision+0xb52`, `sim::collide::SITE_PAUSE`.
+     **The unit handed is the table's slot, alive or not** (item 5076):
+     `:75`–`:78` copy `collide_o`/`collide_who` at entry and `:494`
+     dereferences `units.list[collide_who][collide_o]` with no liveness
+     test, so a dead collider whose slot still names me back is rolled for
+     too (`Sim::collide_slot`; `Sim::collider_of`, which asks `alive()`,
+     still serves steps 1 and 3 and the `anti` conjunct). Row 97's 11595
+     (run2066): who=1's Flamethrower `1/109` (TI 131) on who=2's dead
+     Tank `2/62` (TI 244); theirs rolls 27442, pause 2.
 
 `Unit::do_idle` zeroes `collide`.
 
@@ -2600,6 +2608,9 @@ three clauses rests on `get_action@00608450` read against the dump's own
 
 ## 10. What is not established
 
+- **Steps 1 and 3 and the `anti` conjunct on a dead collider (§6, parked 5076a).** The original reads the same
+  slot, alive or not, for each; this crate asks `collider_of` (`alive()`). On a dead slot `valid_target` refuses
+  and a dead unit holds no order, so the answers agree as read; no run has put a dead collider there.
 - **A plane killed inside its carrier building (§3.2, parked 4693a).** A rider dying aboard a unit heads its boarding
   cell's chain and leaves it (`remove_from_inside`'s `add_to_world`); a building's `kill_contents` is not built.
 - **The stored heights' edges (§3.3, item 4660).** A figure's held `z` is read only while its body stands on the

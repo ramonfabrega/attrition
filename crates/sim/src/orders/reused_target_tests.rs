@@ -218,3 +218,65 @@ fn the_frame_a_reused_number_is_cleared_keeps_the_cooldown_and_idle() {
     assert_eq!(sim.units[me].safe, 1, "and the next frame counts down");
     assert_eq!(sim.units[me].idle, 0, "and zeroes idle under an order");
 }
+
+/// **A guard whose escorted unit's number went to another object loses its
+/// head and itself, and `work` returns** (`Unit::work@0060d180:341`–`:352`,
+/// `LAB_0060d948`, item 5075, `docs/ORDERS.md` §22.5): the guard
+/// `is_targeted` and not `is_attack`, so the mismatch is not the attack's
+/// current-order test — `repath` pops the `ATTACK_TO` above it and
+/// `kill_current_order(0)` pops the guard. While the dead unit still holds
+/// the number its own `uid` matches and nothing fires. Row 81's army 2 on
+/// run2059: `[ATTACK_TO, GUARD 1/18]` at uid 721, the Cannon gone on 22976,
+/// a new Cannon at `o` 18 on 23013, and theirs' list empty on 23014.
+///
+/// Made to fail by dropping the guard's arm: both orders stand.
+#[test]
+fn a_guard_on_a_reused_number_drops_its_attack_to_and_itself() {
+    use crate::orders::MoveKind;
+    for reused in [false, true] {
+        let mut sim = Sim::new(crate::core::tuning::Tuning::RON, World::new(60, 60), 2);
+        let ty = sim.add_unit_type(crate::UnitType {
+            hits: 100,
+            ..crate::UnitType::default()
+        });
+        let put = |sim: &mut Sim, who: Player, index: i16, p: Pos| {
+            let mut u = crate::Unit::new(who, index, p, 100);
+            u.ty = Some(ty);
+            u.on_map = true;
+            u.kind = sim.tables.unit_types[ty].kind;
+            sim.add_unit(u)
+        };
+        let c = 30 * 0x300 + 0x198;
+        let me = put(&mut sim, 1, 78, Pos::new(c, c));
+        let cannon = put(&mut sim, 1, 18, Pos::new(c + 8 * 0xc0, c));
+        sim.units[cannon].uid = 721;
+        sim.add_guard_order(me, cannon, -1, -1, QueuePos::New);
+        sim.add_move_order(
+            me,
+            Pos::new(c, c + 12 * 0xc0),
+            MoveKind::AttackTo,
+            QueuePos::First,
+            false,
+        );
+        let kinds =
+            |sim: &Sim| -> Vec<u8> { sim.units[me].orders.iter().map(|o| o.index()).collect() };
+        assert_eq!(kinds(&sim), vec![index::ATTACK_TO, index::GUARD]);
+        sim.units[cannon].health = 0;
+        if reused {
+            let fresh = put(&mut sim, 1, 18, Pos::new(c - 20 * 0xc0, c));
+            sim.units[fresh].uid = 815;
+        }
+        // Off the review's phase, `(frame + o) % 16 != 0`.
+        let frame = 17 - i64::from(sim.units[me].index);
+        sim.work(me, frame);
+        if reused {
+            assert_eq!(kinds(&sim), Vec::<u8>::new(), "both orders are gone");
+        } else {
+            assert_eq!(
+                kinds(&sim).last().copied(),
+                Some(index::GUARD),
+                "the dead holder's own uid matches: the guard stands"
+            );
+        }
+    }
+}

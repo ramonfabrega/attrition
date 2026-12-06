@@ -213,6 +213,32 @@ impl Sim {
             self.units[u].combat.target = None;
             return;
         }
+        // **The guard's arm** (`:341`–`:352`, `LAB_0060d948`, item 5075,
+        // `docs/ORDERS.md` §22.5): on the same mismatch an action that
+        // `is_targeted` (vslot `+0x20`, `TargetOrder`'s) and not
+        // `is_attack` (vslot `+0x18`, which `GuardOrder` does not
+        // override) is not the current-order test: `repath` pops the
+        // move-family head over it, `kill_current_order(0)` pops what is
+        // then the head, and `work` **returns**. Row 81's army 2 on run2059
+        // guards the Cannon `1/18` (uid 721), gone on 22976; a new Cannon
+        // takes the number on 23013, and on 23014 theirs' guards hold
+        // nothing where `[ATTACK_TO, GUARD]` stood. SEAM: the other targeted
+        // order classes that reach the same label are not built (parked
+        // 5073a, 5075a).
+        if let Some(a) = action
+            && let Body::Guard(g) = self.units[u].orders[a].body
+        {
+            let t = Obj::Unit(g.target);
+            let (ox, whom) = (self.units[g.target].index, self.units[g.target].owner);
+            if ox >= 0
+                && let Some(h) = self.object_holding(whom, ox)
+                && self.object_uid(h) != self.object_uid(t)
+            {
+                self.repath(u);
+                self.kill_current_order(u);
+                return;
+            }
+        }
         // `Unit::work@0060d180:377`–`:386`, **after the uid test's return**
         // and before the boat arm: the collision cooldown a failed 48-grid
         // search bought counts down (`docs/COLLISION.md` §4.1), an order

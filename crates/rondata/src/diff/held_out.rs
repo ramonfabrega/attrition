@@ -4569,6 +4569,72 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 97's Flamethrower staggers off a dead Tank's slot** (item
+    /// 5076, `docs/COLLISION.md` §6): on run2066's tick to 11596 who=1's
+    /// Flamethrower `1/109` (TI 131, land) resolves its collision with
+    /// who=2's Tank `2/62` (TI 244, land), dead, whose slot still names
+    /// `1/109` back. `resolve_unit_collision@005f9d30:494` reads
+    /// `units.list[2][62]` with no liveness test, so theirs rolls the pause
+    /// (`+0xb52`, 27442 → `% 9 + 1` = 2) and spends 57 draws; ours asked
+    /// `alive()`, rolled nothing, and spent 55, every later draw of the
+    /// frame one early (the ammo scatter and the idle anims).
+    #[test]
+    fn row_97_s_flamethrower_staggers_off_a_dead_tank_s_slot_on_run2066() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 97)
+            .expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 97's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 11595 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let sim = &built.sim;
+        let tank = sim
+            .units
+            .iter()
+            .rposition(|x| x.owner == 2 && x.index == 62)
+            .expect("2/62");
+        assert!(!sim.units[tank].alive(), "2/62 is dead on 11595");
+        assert_eq!(
+            (sim.units[tank].collide_o, sim.units[tank].collide_who),
+            (109, 1),
+            "2/62's slot names 1/109"
+        );
+        let me = sim.unit_by_o(1, 109).expect("1/109");
+        assert_eq!(
+            (sim.units[me].collide_o, sim.units[me].collide_who),
+            (62, 2),
+            "1/109 names 2/62"
+        );
+        let before = sim.rng.seed;
+        assert_eq!(before, 0xecae_7bf0, "the stream at 11595");
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        let sim = &built.sim;
+        let pause = match sim.units[me].orders.front().map(|o| o.body) {
+            Some(sim::orders::Body::Move(m)) => Some(m.pause),
+            _ => None,
+        };
+        assert_eq!(pause, Some(2), "1/109's pause on 11596");
+        assert_eq!(
+            crate::diff::report::draws_between(before, sim.rng.seed),
+            Some(57),
+            "the tick's draws"
+        );
+    }
+
     /// **Row 97's builder on a fallen Wonder site is counted** (item 5055,
     /// `docs/AI.md` §2.20): on run2042's 4183 who=1 places the site `1/2026`
     /// (uid 220) at (26496, 17280), and `produce_building@006e1400` picks
@@ -29044,23 +29110,15 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
         // 22938; units 22,938 -> 23,014, builds 22,938 -> 23,029, cities
         // 22,951 -> 23,151, every line but groups and leaders moves; the
         // row's first parting ammo, guys, units and world 23014.
+        // Item 5075: who 1's army 2 guards the Cannon `1/18` (uid 721), gone
+        // on 22976, and a new Cannon takes `o` 18 on 23013; `Unit::work`'s
+        // uid test drops `[ATTACK_TO, GUARD]` by its guard arm (run2059):
+        // units record 78 (Musketeers) `orders.count` 2 -> 0 on 23014;
+        // every line 23,014..23,828 -> 24,001; the row whole.
         moved: Some(Score {
             states: 24001,
-            agreed: [
-                23014, 23029, 24001, 23126, 23062, 23033, 23014, 23033, 23151, 24001, 23828, 23014,
-            ],
-            first: &[
-                ("units", (23014, Some(2205403477), 32178996)),
-                ("builds", (23015, Some(2514024650), 2586900683)),
-                ("ammo", (23014, Some(1452353267), 1546790591)),
-                ("deaths", (23062, Some(1145497973), 1986321617)),
-                ("groups", (23033, Some(3411708446), 3629140768)),
-                ("guys", (23014, Some(775513209), 1896374588)),
-                ("leaders", (23029, Some(2246636435), 3366515605)),
-                ("cities", (23151, Some(3861948800), 3883379073)),
-                ("goods", (23828, Some(3058341217), 3029505375)),
-                ("world", (23014, Some(2999150254), 3598541546)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -29134,8 +29192,11 @@ pub(crate) const SCORES_ELEVENTH: [Option<FirstScore>; 8] = [
 /// row 61 is whole to the original's own end on 5176: (5, 8) -> (6, 8).
 /// Item 5026: the recount after a push's `Group::kill` leaves the army's
 /// dead listed, so row 41 is whole to 24,000: (6, 8) -> (7, 8).
+/// Item 5075: a guard whose escort's number is re-used drops its orders
+/// by `Unit::work`'s guard arm, so row 81 is whole to 24,000: (7, 8) ->
+/// (8, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (7, 8);
+pub(crate) const HELD_OUT_ELEVENTH_LINE: (usize, usize) = (8, 8);
 
 /// The eleventh battery (item 4998; DECISIONS 171 §5): the tenth's seats,
 /// team and length on rows 1, 21, …, 141, its human placing a building,
@@ -32094,24 +32155,28 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // release leaves from the building's stored `z` (`+0xc`), so who=1's
         // anti-air `1/2045`'s round on 8568 reads `sz` 227, not the tile's
         // 217: ammo first 8568 → 11596 (agreeing 12,266 → 12,313), the row's
-        // first parting 8568 → 11596 (ammo, guys and units).
+        // first parting 8568 → 11596 (ammo, guys and units). Item 5076
+        // (run2066): `resolve_unit_collision@005f9d30:494`'s pause guard
+        // reads the collider's slot alive or not, so who=1's Flamethrower
+        // `1/109` rolls its pause off who=2's dead Tank `2/62` on 11596 (57
+        // draws, not 55): the row's first parting 11596 → 16552 (ammo,
+        // builds and units), items whole (first 12433 → none).
         moved: Some(Score {
             states: 24001,
             agreed: [
-                11596, 11606, 24001, 12313, 11914, 11625, 11596, 11611, 11661, 23797, 12249, 11599,
+                16553, 16640, 24001, 16653, 16886, 16772, 16698, 16697, 16735, 24001, 23165, 16708,
             ],
             first: &[
-                ("units", (11596, Some(2442836449), 1629141474)),
-                ("builds", (11603, Some(1474859677), 1135055106)),
-                ("ammo", (11596, Some(4054688671), 3228410947)),
-                ("deaths", (11620, Some(2660307356), 2164728117)),
-                ("groups", (11622, Some(1392545166), 256671262)),
-                ("guys", (11596, Some(4261380394), 2998305065)),
-                ("leaders", (11609, Some(2913584995), 1790035809)),
-                ("cities", (11625, Some(2609085263), 2537388878)),
-                ("items", (12433, Some(844628995), 847512581)),
-                ("goods", (12143, Some(1194169719), 1096127859)),
-                ("world", (11599, Some(3891020991), 3888268479)),
+                ("units", (16552, Some(1884108636), 1935882076)),
+                ("builds", (16552, Some(1979307681), 3363690143)),
+                ("ammo", (16552, Some(2024486148), 3210950233)),
+                ("deaths", (16761, Some(1353734453), 3125824000)),
+                ("groups", (16772, Some(3954934974), 3573188424)),
+                ("guys", (16698, Some(3909992249), 2497559972)),
+                ("leaders", (16697, Some(169327981), 1491713393)),
+                ("cities", (16729, Some(929987365), 1025407788)),
+                ("goods", (20746, Some(1644008840), 1607964039)),
+                ("world", (16705, Some(764495634), 4008462273)),
             ],
             over: None,
         }),
