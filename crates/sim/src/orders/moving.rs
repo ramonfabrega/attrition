@@ -836,7 +836,7 @@ impl Sim {
                 if elapsed > 0
                     && elapsed % 4 == 0
                     && self.movement.repaths[who] != 0
-                    && !self.units[u].combat.mandatory
+                    && !self.action_attack_mandatory(u)
                 {
                     self.find_new_target(u, true);
                     self.units[u].collide_frame = frame;
@@ -1063,7 +1063,7 @@ impl Sim {
                         // planner. run976's Slinger `1/22` stands in reach
                         // of `0/5` on 6561 with a mate in its block, and
                         // walks on.
-                        let margin = !self.units[u].combat.mandatory;
+                        let margin = !self.action_attack_mandatory(u);
                         let at = self.units[u].pos;
                         if !self.chase_target_flees(u, t)
                             && self.is_in_range_at_margin(me, at, t, margin)
@@ -1120,7 +1120,7 @@ impl Sim {
                         // The Russian pair's Cruiser `1/25` is the same
                         // shape on 5815, its search finding `0/0` itself
                         // (item 3527, §304).
-                        let searched = if !self.units[u].combat.mandatory
+                        let searched = if !self.action_attack_mandatory(u)
                             && self.units[u].captain
                             && self.units[u].phase(frame) % 16 == 0
                         {
@@ -1138,7 +1138,7 @@ impl Sim {
                         } else {
                             None
                         };
-                        if !self.units[u].combat.mandatory
+                        if !self.action_attack_mandatory(u)
                             && self.units[u].captain
                             && let Some(near) = self.units[u].near
                             && let c = searched
@@ -1861,9 +1861,9 @@ impl Sim {
         }
         // 3. An attacking follower whose target is already in range stops
         //    marching (`5e8611`).
-        if let Some(a) = self.action_of(u)
-            && matches!(self.units[u].orders[a].body, Body::Attack(_))
-            && let Some(t) = self.units[u].combat.target
+        //    The target is the action's own (vslot `+0xcc`'s `+8`/`+0xc`,
+        //    `objects[whom][ox]`), never the copy (item 5084).
+        if let Some((Some(t), _)) = self.action_attack_target(u)
             && self.is_in_range(Obj::Unit(u), t)
         {
             self.kill_current_order(u);

@@ -11,7 +11,9 @@ GiB, stood uncompressed past `afsctool`'s 2^31 bytes).
     stands whole;
 (e) `join` is the undo;
 (f) `tools/trace/ranges.py` reads a split record as it reads the whole one;
-(g) `tools/gamelog/filerun.py` splits the take's record when it files it.
+(g) `tools/gamelog/filerun.py` splits the take's record when it files it;
+(h) a text dump with a second name has its pieces linked under both, and
+    one with a name outside the two trees is refused (item 5034).
 """
 import hashlib
 import io
@@ -155,6 +157,67 @@ class TheReader(unittest.TestCase):
             self.assertIsNotNone(split.split(path, piece=100, compress=None, min_age=0, whole=0))
             self.assertEqual(len(split.pieces(path)), 3)
             self.assertEqual(read(), whole)
+
+
+class ADump(unittest.TestCase):
+    """Item 5034: a text dump past the line, kept in pieces under every name."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name)
+        self.logs, self.golden = base / 'Logs', base / 'golden'
+        self.logs.mkdir()
+        (self.golden / 'run9' / 'map-14').mkdir(parents=True)
+        self.bytes = b'BEGIN GAME\r\n' + b''.join(b' BEGIN FRAME %d\r\n  x 1\r\n' % f for f in range(60))
+        self.name = self.logs / 'gamelog-run9-window.txt'
+        self.take = self.golden / 'run9' / 'map-14' / 'gamelog.txt'
+        self.name.write_bytes(self.bytes)
+        os.link(self.name, self.take)
+        (self.logs / 'gamelog-run8-small.txt').write_bytes(b'BEGIN GAME\r\n')
+        old = time.time() - 3600
+        os.utime(self.name, (old, old))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_both_names_hold_the_pieces_and_the_whole_file_goes(self):
+        self.assertEqual(split.dumps(self.logs, self.golden, whole=200), [(self.name, [self.take])])
+        done = split.split(self.name, piece=300, compress=None, whole=200, names=[self.take])
+        self.assertEqual(done['names'], [str(self.take)])
+        for n in (self.name, self.take):
+            parts = split.pieces(n)
+            self.assertEqual(len(parts), len(self.bytes) // 300 + 1)
+            self.assertEqual(b''.join(q.read_bytes() for q in parts), self.bytes)
+            self.assertTrue(all(q.stat().st_nlink == 2 for q in parts), 'each piece is one file under two names')
+        self.assertEqual(split.dumps(self.logs, self.golden, whole=200), [(self.name, [self.take])],
+                         'a dump in pieces is still listed, for --check and --join')
+        self.assertEqual(split.join(self.name, names=[self.take]), (len(self.bytes), hashlib.sha256(self.bytes).hexdigest()))
+        for n in (self.name, self.take):
+            self.assertEqual(split.pieces(n), [n])
+            self.assertEqual(n.read_bytes(), self.bytes)
+        self.assertEqual(self.name.stat().st_ino, self.take.stat().st_ino)
+
+    def test_a_name_outside_the_two_trees_is_refused(self):
+        os.link(self.name, Path(self.tmp.name) / 'elsewhere.txt')
+        with self.assertRaises(split.Refused):
+            split.split(self.name, piece=300, compress=None, whole=200, names=[self.take])
+        self.assertEqual(split.pieces(self.name), [self.name])
+        self.assertEqual(self.name.read_bytes(), self.bytes)
+
+    def test_the_command_splits_every_dump_past_the_line(self):
+        real = (split.PIECE, split.WHOLE)
+        split.PIECE, split.WHOLE = 300, 200
+        self.addCleanup(lambda: (setattr(split, 'PIECE', real[0]), setattr(split, 'WHOLE', real[1])))
+        out, sys.stdout = sys.stdout, io.StringIO()
+        try:
+            code = split.main(['--dumps', '--logs', str(self.logs), '--golden', str(self.golden)])
+            text = sys.stdout.getvalue()
+        finally:
+            sys.stdout = out
+        self.assertEqual(code, 0, text)
+        self.assertIn(f'linked under {self.take}', text)
+        self.assertEqual(len(split.pieces(self.take)), len(self.bytes) // 300 + 1)
+        self.assertEqual(split.pieces(self.logs / 'gamelog-run8-small.txt'), [self.logs / 'gamelog-run8-small.txt'])
 
 
 class TheFiling(unittest.TestCase):

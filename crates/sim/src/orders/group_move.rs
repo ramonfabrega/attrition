@@ -245,11 +245,21 @@ impl GroupMoveView for SimGroupMove<'_> {
         self.action = self.sim.update_action(self.u);
     }
     fn action_target_dist(&mut self) -> i32 {
-        let attacking = self
+        // `005e79a0:67`–`:72`: vslot `+0x50`'s `(ox, whom)` read through
+        // `objects[whom][ox]`, never the copy (item 5084). A cleared pair
+        // is the original's read off the table's end; it measures nothing
+        // here.
+        let held = self
             .action
-            .is_some_and(|a| matches!(self.sim.units[self.u].orders[a].body, Body::Attack(_)));
-        match self.sim.units[self.u].combat.target {
-            Some(t) if attacking => {
+            .and_then(|a| match self.sim.units[self.u].orders[a].body {
+                Body::Attack(crate::orders::AttackOrder {
+                    target: Some((ox, whom, _)),
+                    ..
+                }) if ox >= 0 => self.sim.object_holding(whom, ox),
+                _ => None,
+            });
+        match held {
+            Some(t) => {
                 let p = self.sim.pos_of(t);
                 let here = self.sim.units[self.u].pos;
                 vector_dist(p.x - here.x, p.y - here.y)

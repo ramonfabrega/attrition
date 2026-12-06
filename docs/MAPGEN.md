@@ -1637,13 +1637,19 @@ reading-only, the route's falsifier a `cover=1` take §22.3 writes.
 
 ## 14. What is not established
 
-- **Great Lakes on the Standard size refuses** (item 5080, parked 5080a):
-  row 7's lobby at `MAP_SIZE 3`, 70 by 70 with four seats, sends a river
-  past a good, and `move_goody`'s arm with no footprints handed is not
-  built (`map_troughs::Unported::Goody`, cells (63, 28)), so the chain
-  refuses and no village is built
-  (`row_7_s_great_lakes_on_the_standard_map_is_refused_by_the_troughs`).
-  No game on disk is larger than `MAP_SIZE 2`.
+- ~~**Great Lakes on the Standard size refuses** (items 5080 and 5083,
+  parked 5080a): rows 7 and 87's lobbies at `MAP_SIZE 3`, 70 by 70 with
+  four seats, send a river past a good, and `move_goody`'s arm with no
+  footprints handed is not built (`map_troughs::Unported::Goody`, cells
+  (63, 28) on both), so the chain refuses and no village is built.~~
+  **Answered by item 5086**: the arm was built (item 3944, Old World's
+  rivers) and Great Lakes' own chain handed it no footprints; it now hands
+  the style's resource rows' (`rondata::mapgen::lakes`), as every other
+  style's chain did, so rows 7 and 87 build their village and are the
+  sixteenth's (`residue_7_is_the_sixteenth_s_rows`). No game on disk
+  before the sixteenth is larger than `MAP_SIZE 2`, and no smaller Great
+  Lakes or East Indies map reaches a good with a river, so the arm moves
+  nothing on them.
 - That map generation holds §19's P1 and P2 before `Terrain::init`'s
   transitions is measured on four lobbies and 86 dumps, not read. Whether
   `verify_land`'s depth ever saturates in a v1 game is not read either

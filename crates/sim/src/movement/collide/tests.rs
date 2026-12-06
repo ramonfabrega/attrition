@@ -3350,3 +3350,140 @@ fn a_step_off_the_map_is_never_probed_and_leaves_no_soft_one_shot() {
     assert_eq!(probe.detect_unit_collision(x, past), None);
     assert!(probe.units[x].half_step, "so a probe there would raise it");
 }
+
+/// **The enemy ladder reads the action's record, never the copy** (item
+/// 5084): `resolve_unit_collision@005f9d30:156`–`:214`. Arm A compares
+/// the action's raw `(ox, whom)` (vslot `+0x3c`) with the collider, arm B
+/// asks the action's `target_exists` and range (`+0xb4`), arm C's head
+/// reads the action's mandatory byte (`+0x50`, `+0x1c`), and a follower
+/// takes its captain's action target. Each case holds an attack appended
+/// `QUEUE_LAST` and mandatory behind the head, so the copy names another
+/// target, mandatory.
+///
+/// Made to fail first: reading the copy, every case sidesteps.
+#[test]
+fn the_enemy_ladder_reads_the_action_s_target_not_the_copy() {
+    let tile = 0xc0;
+    let here = Pos::new(0x1000 + 24, 0x1000 + 24);
+    let walk = Pos::new(here.x - 19 * tile, here.y);
+    // `head`: 0 the bump, 1 a target in reach, 2 the far one.
+    let setup = |head: usize| {
+        let mut sim = Sim::new(Tuning::RON, World::new(60, 60), 2);
+        sim.world
+            .fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(59, 59));
+        sim.leaders.at_war[0][1] = true;
+        sim.leaders.at_war[1][0] = true;
+        let ty = sim.add_unit_type(UnitType {
+            hits: 100,
+            moves: 25,
+            combat: crate::combat::Profile {
+                attack: 15,
+                max_range: 4,
+                uber_size: 1,
+                block_radius: 48,
+                big_radius: 48,
+                combat_role: true,
+                ..crate::combat::Profile::default()
+            },
+            ..UnitType::default()
+        });
+        let put = |sim: &mut Sim, who: Player, at: Pos| {
+            let index = i16::try_from(sim.units.len()).unwrap();
+            let mut u = Unit::new(who, index, at, 100);
+            u.ty = Some(ty);
+            u.on_map = true;
+            u.kind = sim.tables.unit_types[ty].kind;
+            sim.add_unit(u)
+        };
+        let me = put(&mut sim, 0, here);
+        sim.units[me].captain = true;
+        let far = put(&mut sim, 1, Pos::new(here.x - 20 * tile, here.y));
+        let bump = put(&mut sim, 1, Pos::new(here.x - tile, here.y));
+        let reach = put(&mut sim, 1, Pos::new(here.x, here.y + 2 * tile));
+        let far2 = put(&mut sim, 1, Pos::new(here.x + 20 * tile, here.y));
+        let first = [bump, reach, far][head];
+        sim.add_attack_order(me, Obj::Unit(first), QueuePos::New, false, false);
+        sim.add_attack_order(me, Obj::Unit(far2), QueuePos::Last, true, false);
+        sim.add_move_order(
+            me,
+            walk,
+            crate::orders::MoveKind::MoveTo,
+            QueuePos::First,
+            false,
+        );
+        sim.units[me].collide_o = sim.units[bump].index;
+        sim.units[me].collide_who = 1;
+        sim.combat.retargets[0] = 9;
+        assert_eq!(sim.units[me].combat.target, Some(Obj::Unit(far2)));
+        assert!(sim.units[me].combat.mandatory);
+        (sim, me, bump, reach)
+    };
+    let walking = |sim: &Sim, u: usize| {
+        sim.units[u]
+            .orders
+            .iter()
+            .any(|o| matches!(o.body, Body::Move(_)))
+    };
+
+    // Arm A: the collider is the action's target.
+    let (mut sim, me, _, _) = setup(0);
+    sim.resolve_unit_collision(me);
+    assert_eq!(sim.units[me].collide_o, -1, "arm A forgets the collider");
+    assert!(!walking(&sim, me), "and kills the walk");
+    assert_eq!(sim.units[me].collide, 0, "no count");
+
+    // Arm B: the action's target is in reach from here. At ten retargets
+    // arm C would queue the collider in front; arm B leaves the action on
+    // the target in reach.
+    let (mut sim, me, bump, reach) = setup(1);
+    sim.combat.retargets[0] = 10;
+    sim.resolve_unit_collision(me);
+    assert_eq!(
+        sim.action_attack_target(me).and_then(|(t, _)| t),
+        Some(Obj::Unit(reach)),
+        "arm B: the action stands on the target in reach"
+    );
+    assert!(!walking(&sim, me), "arm B kills the walk");
+    assert_eq!(
+        sim.units[me].collide_o, sim.units[bump].index,
+        "keeps the collider"
+    );
+    assert_eq!(sim.units[me].collide, 0, "no count");
+
+    // Arm C: the action is not mandatory, so a captain re-searches.
+    let (mut sim, me, _, _) = setup(2);
+    sim.resolve_unit_collision(me);
+    assert!(!walking(&sim, me), "arm C drops the walk");
+    assert_eq!(sim.units[me].collide, 0, "no count");
+
+    // Arm C's follower: the captain's action target, not its copy.
+    let (mut sim, cap, bump, _) = setup(0);
+    sim.units[cap]
+        .orders
+        .retain(|o| !matches!(o.body, Body::Move(_)));
+    let index = i16::try_from(sim.units.len()).unwrap();
+    let mut f = sim.units[cap].clone();
+    f.index = index;
+    f.captain = false;
+    f.orders.clear();
+    f.o_up = Some(cap);
+    let f = sim.add_unit(f);
+    let far = Obj::Unit(1);
+    sim.add_attack_order(f, far, QueuePos::New, false, false);
+    sim.add_move_order(
+        f,
+        walk,
+        crate::orders::MoveKind::MoveTo,
+        QueuePos::First,
+        false,
+    );
+    sim.units[f].collide_o = sim.units[bump].index;
+    sim.units[f].collide_who = 1;
+    sim.resolve_unit_collision(f);
+    assert_eq!(
+        sim.units[f].combat.target,
+        Some(Obj::Unit(bump)),
+        "the follower takes the captain's action target"
+    );
+    assert!(!walking(&sim, f));
+}

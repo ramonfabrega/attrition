@@ -382,6 +382,11 @@ def log_rows(logs, refs):
         if '.ronidx' in name:
             base = name[:name.index('.ronidx')]
             notes.append('index of ' + base + ' (regenerable)')
+        elif (piece := re.fullmatch(r'(.+\.txt)\.(\d+)', name)) and os.path.isfile(os.path.join(logs, piece[1])):
+            # A dump past 2^31 bytes in pieces (`tools/trace/split.py`, item 5034):
+            # a piece is the dump's, never a file of its own to prune.
+            base = piece[1]
+            notes.append(f'piece {piece[2]} of {base} (never alone)')
         row = _row(entry, 'log', sum_sizes([path]), path, notes)
         m = TAG.search(base)
         _classify(row, refs, [base], m.group() if m else '')

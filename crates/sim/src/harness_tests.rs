@@ -5446,6 +5446,63 @@ fn an_entrench_digs_in_each_idle_armed_captain_on_friendly_ground() {
     );
 }
 
+/// **An entrenched squad member re-adds its action's own target**
+/// (`SpellType::cast_entrench@00672820:110`–`:136`, item 5084): the
+/// action's vslot `+0xcc` pair, read before the clear and re-added
+/// `QUEUE_NEW` when `ox` is non-negative. A member whose head attack is on
+/// one foe, with a mandatory attack on another queued behind it, keeps the
+/// head's foe, not the copy's.
+#[test]
+fn an_entrenched_member_keeps_its_action_s_target_not_the_queued_one() {
+    let mut sim = arena();
+    for y in 0..16 {
+        for x in 0..16 {
+            sim.world
+                .set_owner(Cell::new(x, y), Owner::Player(0), Owner::None);
+        }
+    }
+    let hop = sim.add_unit_type(hoplite_type());
+    let unarmed = sim.add_unit_type(UnitType {
+        combat: combat::Profile {
+            attack: 0,
+            ..hoplite_type().combat
+        },
+        ..hoplite_type()
+    });
+    let n = movement::Angle::NORTH;
+    let g = combatant(&mut sim, 0, unarmed, Pos::new(2000, 2000), n);
+    let dug = combatant(&mut sim, 0, hop, Pos::new(2384, 2000), n);
+    let member = combatant(&mut sim, 0, hop, Pos::new(2480, 2000), n);
+    sim.units[member].captain = false;
+    sim.units[dug].o_down = Some(member);
+    let head = combatant(&mut sim, 1, unarmed, Pos::new(2384, 4400), n);
+    let queued = combatant(&mut sim, 1, unarmed, Pos::new(2384, 5400), n);
+    sim.add_attack_order(
+        member,
+        Obj::Unit(head),
+        crate::orders::QueuePos::New,
+        false,
+        true,
+    );
+    sim.add_attack_order(
+        member,
+        Obj::Unit(queued),
+        crate::orders::QueuePos::Last,
+        true,
+        false,
+    );
+    assert_eq!(sim.units[member].combat.target, Some(Obj::Unit(queued)));
+    sim.cast_entrench(g);
+    assert!(sim.units[member].combat.entrenched, "the chain digs in");
+    assert_eq!(
+        sim.action_attack_target(member),
+        Some((Some(Obj::Unit(head)), false)),
+        "the head's target, re-added: {:?}",
+        sim.units[member].orders
+    );
+    assert_eq!(sim.units[member].orders.len(), 1);
+}
+
 /// **The marines dig in at idle 7, and a step leaves the trench** (item
 /// 3661, `check_idle@006032c0:33`–`41`, `move_step@005faf30:60`–`65`): a
 /// unit carrying `unit_masks2 & 0x800` takes the trench on the frame its
