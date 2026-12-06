@@ -4396,6 +4396,52 @@ fn a_countdown_s_captor_arm_runs_before_the_guard_and_spares_the_keep() {
     );
 }
 
+/// **A defeat's hand-over unmasks the old half and masks the new one**
+/// (item 5081, `docs/RECGAME.md` §25.9): `Leader::defeat_by@006d1c80`
+/// closes the old half with reason 0, which unmasks it, then calls
+/// `Wall::mask_me(new, 1, 1)`. The footprint walk is column by column, and a
+/// tile it blocks clears its own `BAD_PATH`, so the last tile walked ends
+/// without the bit whatever it held before. Row 97's who=2 falls on 20788:
+/// its Factory's last tile (27, 184) loses the bit in the original's world
+/// line, where a silent close with no remask left it.
+#[test]
+fn a_defeat_s_hand_over_remasks_the_new_half() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let _ = city_at(&mut sim, &t, 1, 32, 32);
+    let store_t = sim.add_build_type(bt(Ident::Granary, None, "ean", 4, 4, 420, 1200, 0));
+    let granary = sim.init_build(1, store_t, tile_pos(6, 6), false);
+    finish(&mut sim, granary);
+    let corner = sim.tile_corner(store_t, sim.buildings[granary].pos);
+    let last = Pos::new(corner.x + 3, corner.y + 3);
+    assert!(sim.world.tile_mask(last) & tile::BLOCKED != 0, "the footprint blocks");
+    assert_eq!(sim.world.tile_mask(last) & tile::BAD_PATH, 0, "the walk left it off");
+    // A neighbour's later walk put it back on (row 97: the AutoPlant beside
+    // the Oil Well).
+    sim.world.set_bad_path(last, true);
+    let bad = sim.world.cell_data(crate::world::World::cell_of_tile(last)).bad;
+    sim.frame = 2000;
+    sim.defeat(1, crate::leaders::endgame::DEFEAT_ELIMINATION, Some(0));
+    assert!(!sim.buildings[granary].alive, "the old half closes");
+    assert!(
+        (0..sim.buildings.len()).any(|b| sim.buildings[b].alive
+            && sim.buildings[b].owner == 0
+            && sim.buildings[b].ty == Some(store_t)),
+        "the Granary is the captor's"
+    );
+    assert!(sim.world.tile_mask(last) & tile::BLOCKED != 0, "the new half blocks");
+    assert_eq!(
+        sim.world.tile_mask(last) & tile::BAD_PATH,
+        0,
+        "the remask's last tile clears its own bit"
+    );
+    assert_eq!(
+        sim.world.cell_data(crate::world::World::cell_of_tile(last)).bad,
+        bad - 1,
+        "and the cell's count with it"
+    );
+}
+
 /// **A defeat cleans the loser's queues with no refund, ahead of the
 /// hand-over** (item 4875, `docs/LEADERS.md` §10.2): `Leader::defeat@006ecb00`
 /// walks the loser's buildings from 2000 and calls `Build::clean_queue(this,
