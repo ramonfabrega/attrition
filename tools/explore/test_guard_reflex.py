@@ -99,5 +99,34 @@ class TheReflex(unittest.TestCase):
         self.assertIn('a_battery_past_its_trigger_has_its_successor_in_the_queue', missed)
 
 
+def debug_library_lines(script=None):
+    """`(line, gated)` for each line of `tools/guard.sh` that runs the sim's
+    library tests on the debug profile (no `${PROFILE[@]}`), `gated` when
+    it runs only under `--built`."""
+    text = (script if script is not None else GUARD.read_text())
+    return [(l, l.lstrip().startswith('if [ -n "$BUILT" ]; then'))
+            for l in code(text).splitlines()
+            if re.search(r'cargo test -q -p sim --lib\b', l) and 'PROFILE' not in l]
+
+
+class TheGuardStep(unittest.TestCase):
+    """Item 5096 (DECISIONS 177 §6): the gate's guard step (`guard.sh
+    --built`) runs the sim's library in debug, where its `debug_assert`s
+    stand, and the reflex (no `--built`) stays seconds and does not."""
+
+    def test_the_built_step_runs_the_sim_library_in_debug_and_the_reflex_does_not(self):
+        lines = debug_library_lines()
+        self.assertEqual(len(lines), 1, f'one debug sim --lib line in tools/guard.sh: {lines}')
+        self.assertTrue(lines[0][1], 'the debug sim --lib run is under `--built` alone: the reflex stays seconds')
+        self.assertIn('BUILT=1', GUARD.read_text().split('PROFILE=(--release)')[1].splitlines()[0])
+
+    def test_an_ungated_or_dropped_run_is_named(self):
+        text = GUARD.read_text()
+        ungated = text.replace('if [ -n "$BUILT" ]; then cargo test -q -p sim --lib', 'cargo test -q -p sim --lib')
+        self.assertFalse(debug_library_lines(ungated)[0][1])
+        dropped = '\n'.join(l for l in text.splitlines() if 'cargo test -q -p sim --lib' not in l)
+        self.assertEqual(debug_library_lines(dropped), [])
+
+
 if __name__ == '__main__':
     unittest.main()
