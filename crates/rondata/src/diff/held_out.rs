@@ -4291,6 +4291,61 @@ pub(crate) mod tests {
         assert_eq!((held[0].0, held[1].0), (0, 0), "both orders' flags");
     }
 
+    /// **Row 97's anti-air round leaves from the building's stored `z`**
+    /// (item 5074, `docs/COMBAT.md` §84.3): `Wall::inc_time@0063fb60`'s
+    /// release package takes `z` from `SubObjectData::z_internal` (`+0xc`).
+    /// On run2064's 8568 who=1's `1/2045` (stored `z` 0, its tile −10)
+    /// fires at who=2's unit 49: theirs' round reads `sz` 227 (0 + the
+    /// node's 227) and `v1z` 1121885207, where ours read the tile, 217.
+    #[test]
+    fn row_97_s_anti_air_round_leaves_from_the_stored_z_on_run2064() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 97)
+            .expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            eprintln!("skipping: row 97's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 8568 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let sim = &built.sim;
+        let b = sim
+            .buildings
+            .iter()
+            .position(|x| x.alive && x.owner == 1 && x.index == 2045)
+            .expect("1/2045");
+        assert_eq!(sim.buildings[b].z, 0, "1/2045's stored z");
+        assert_eq!(
+            sim.world.tile_z(sim.buildings[b].pos.tile()),
+            -10,
+            "its tile"
+        );
+        let me = sim::combat::Obj::Building(b);
+        let rounds: Vec<_> = sim
+            .combat
+            .projectiles
+            .iter()
+            .filter(|p| p.shooter == me && !p.spent)
+            .map(|p| (p.launch.x, p.launch.y, p.sz, p.ez, p.v1z.bits(), p.cur_time))
+            .collect();
+        assert_eq!(
+            rounds,
+            [(16840, 8696, 227, 804, 1_121_885_207, 1)],
+            "1/2045's round on 8568"
+        );
+    }
+
     /// **Row 97's builder on a fallen Wonder site is counted** (item 5055,
     /// `docs/AI.md` §2.20): on run2042's 4183 who=1 places the site `1/2026`
     /// (uid 220) at (26496, 17280), and `produce_building@006e1400` picks
@@ -31806,16 +31861,20 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // `damage`, so who=2's Citizen `2/133`, repairing that Tikal, takes
         // `find_repair_spot` on 5034 (`MOVE_TO` and `REPAIR` `2/2011`): units
         // first 5034 → 11596, the row's first parting 5034 → 8568 (ammo),
-        // ours' end 18243 → none.
+        // ours' end 18243 → none. Item 5074 (run2064): `Wall::inc_time`'s
+        // release leaves from the building's stored `z` (`+0xc`), so who=1's
+        // anti-air `1/2045`'s round on 8568 reads `sz` 227, not the tile's
+        // 217: ammo first 8568 → 11596 (agreeing 12,266 → 12,313), the row's
+        // first parting 8568 → 11596 (ammo, guys and units).
         moved: Some(Score {
             states: 24001,
             agreed: [
-                11596, 11606, 24001, 12266, 11914, 11625, 11596, 11611, 11661, 23797, 12249, 11599,
+                11596, 11606, 24001, 12313, 11914, 11625, 11596, 11611, 11661, 23797, 12249, 11599,
             ],
             first: &[
                 ("units", (11596, Some(2442836449), 1629141474)),
                 ("builds", (11603, Some(1474859677), 1135055106)),
-                ("ammo", (8568, Some(3145600101), 2811628369)),
+                ("ammo", (11596, Some(4054688671), 3228410947)),
                 ("deaths", (11620, Some(2660307356), 2164728117)),
                 ("groups", (11622, Some(1392545166), 256671262)),
                 ("guys", (11596, Some(4261380394), 2998305065)),

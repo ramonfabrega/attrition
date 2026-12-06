@@ -14651,7 +14651,12 @@ then the scatter's two draws. The launch is the package's `x/y/z` plus
 the node vector at the package's fixed `angle`. So it does not turn with
 the target: all twenty printed rounds leave from (22408, 16376, 235), the
 building at (22272, 16512, 8) plus (136, −136, 227). The round's
-`num_guys` is 0, the building's.
+`num_guys` is 0, the building's. **The package's `z` is the building's
+stored `SubObjectData::z_internal` (`+0xc`), not the tile under its
+centre** (item 5074, `Wall::inc_time@0063fb60`'s release block): run2064's
+8568, who=1's `1/2045` stored at 0 over a tile at −10 fires at who=2's
+unit 49, and theirs' round leaves at `sz` 227 where ours read the tile and
+left at 217. *Diff-backed* (run2064, 0 ranges over 8564 to 8818).
 
 **The SAM's rocket is a missile** (item 4604, `docs/RECGAME.md` §13.5).
 The `SAM Rocket` is `missile="1"`, so `Ammo::init` lays it a
