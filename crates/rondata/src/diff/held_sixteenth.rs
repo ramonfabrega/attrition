@@ -1365,13 +1365,26 @@ pub(crate) const SIXTEENTH_HUMANS: [Builds; 8] = [
 ];
 
 /// **The sixteenth's pins**, row for row with [`SIXTEENTH_ROWS`], each
-/// pinned once from its take as found; rows 7 and 87 stand `None` until
-/// their takes (item 5086). Row 127 (run2079, 2026-12-06): the
+/// pinned once from its take as found. Rows 7 and 87 (runs 2089 and
+/// 2090, item 5086, 2026-12-06): Great Lakes, each closed early by the
+/// original (on 6376 and 6749), whole as found, every line on all 6,377
+/// and 6,750 states, state 0 included. Row 127 (run2079, 2026-12-06): the
 /// original closed the game on 14885 (`ended_early`), so 14,886 states; the
 /// start holds on state 0 and ten lines are whole; leaders 14,837 and world
 /// 14,880, each first parting on state 384.
 pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(6376),
+        found: super::held_out::Score {
+            states: 6377,
+            agreed: [
+                6377, 6377, 6377, 6377, 6377, 6377, 6377, 6377, 6377, 6377, 6377, 6377,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     Some(super::held_out::FirstScore {
         last: Some(4291),
         found: super::held_out::Score {
@@ -1420,7 +1433,18 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         },
         moved: None,
     }),
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(6749),
+        found: super::held_out::Score {
+            states: 6750,
+            agreed: [
+                6750, 6750, 6750, 6750, 6750, 6750, 6750, 6750, 6750, 6750, 6750, 6750,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     Some(super::held_out::FirstScore {
         last: Some(7160),
         found: super::held_out::Score {
@@ -1480,7 +1504,7 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 
 /// **The sixteenth's line**: the games whole of those taken, and the games
 /// taken, from [`SIXTEENTH_SCORES`] alone.
-pub(crate) const SIXTEENTH_LINE: (usize, usize) = (1, 6);
+pub(crate) const SIXTEENTH_LINE: (usize, usize) = (3, 8);
 
 /// Where row `k`'s file and take sit: `item<N>-row<RRR>-24000.rcx` under
 /// `~/ron-golden/recordings/`, and its run's `map-*/rontrace.log`, each
