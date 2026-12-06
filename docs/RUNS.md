@@ -45979,3 +45979,25 @@ The take: the fourteenth's line (`--recording <file> --end-frame 24000 --allow-e
 
 **What it holds**: `diff::held_out::tests::the_fifteenth_held_out_games_score_as_pinned`, `SCORES_FIFTEENTH[2]`.
 
+
+## run2071 — parity held out, fifteenth battery, row 64: Emperor Moctezuma (tribe 0) added 23, the human building, training and researching, the original ended it on 4234 (2026-12-05, item 5061, `att-5061`)
+
+`docs/RECGAME.md` §27; DECISIONS 166 §4, 169 §4, 172 §2, 175 §5. **What the disk could not answer**: no take of this lobby with a person
+placing, training and researching through the game; the row was declared before any file (`d2cea57ca`). The file:
+`~/ron-golden/recordings/item5061-row064-24000.rcx`, 60,980 bytes, SHA-256 `a9b21965f3cd98826a869412bc3fada1f0f4a88bc8ba21a81e101bcc962d9fe2`: the
+client's idle draft (`client --record <draft> --headless --page-of gamelog-run1307-greatsahara-aztec-medieval-start.txt --seat 23 --team 1=1 --team 2=1
+--frame 1`, tribe 23 added, the two computers on team 1) re-minted by `the_fifteenth_s_files_are_minted` with the row's orders
+(`HELD_OUT_FIFTEENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000.
+
+The take: the fourteenth's line (`--recording <file> --end-frame 24000 --allow-early-end --cover cover=1 --log-window
+0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 120`, `RON_LANE_WAIT=3600`) with
+`~/ron-golden/run2071`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5061/chain.sh 64`).
+- **The run**: pool lane 1, launched 23:05:33 −05:00, exited 23:10:35 (302 s), exit 0, `success` true, relaunched:
+  none. **4,235 frames, ended early**: the original closed the game on 4234 (the receipt's `ended_early`, `last_frame` 4234), under `--allow-early-end`; why is not read here. Map 7. The logged players are the declared row's: tribes 4, 0, 23
+  (`who` 0 the human). Disk 216 GB before, 215 GB after.
+- Filed with `filerun.py run2071 heldout15-row064-24000` (linked). In place, `~/ron-golden/run2071/map-7/`:
+  `gamelog_p.txt`, 2,860 bytes, SHA-256 `ea09e47575a380ff947dc4af957af213692abdba236e8660d0ffd4c2c98d4f22`; `rontrace.log`, 162,523,168 bytes, SHA-256 `dec09b6538b4152e4e7a026a78af77b9d73b8810319266b8c8ca006d01cee5b2`.
+
+**What it holds**: `diff::held_out::tests::the_fifteenth_held_out_games_score_as_pinned`, `SCORES_FIFTEENTH[3]`.
+
