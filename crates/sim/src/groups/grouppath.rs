@@ -52,6 +52,7 @@ impl Sim {
     /// (`local_38`); `members` is the per-member decision the order loop
     /// already made (§6.5), which is the same predicate this loop
     /// re-derives — see [`Sim::group_plan_takes`].
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn group_plan_path(
         &mut self,
         g: &Group,
