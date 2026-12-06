@@ -70,7 +70,7 @@ ours lacks (B 3.1, 3.4; parked 5073a, 5075a); the building walks by `o` where ou
 4.27: ties, a chain read in reverse, a doubly placed tile). Its count is `AGREE`, of 133. It stops at a site whose
 build parts a whole game.
 
-5086. **The sixteenth's Great Lakes rows: a river past a good on the Standard map** (a rules item, whole; the
+5086. **Parity held out, sixteenth: rows 7 and 87, a river past a good on the Standard map** (a rules item, whole; the
 ledger's seat; DECISIONS 170 §4, 176 §3). Item 5083 took rows 27, 47, 67, 107 and 147 (runs 2082 to 2086): the
 sixteenth reads 6 taken, 1 whole as found (row 47), and rows 7 and 87, Great Lakes at 70 by 70, are refused by our
 troughs (`map_troughs::Unported::Goody`, a river past a good at (63, 28); `SIXTEENTH_REFUSED`, parked 5080a, 5083a;
