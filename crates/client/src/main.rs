@@ -207,6 +207,9 @@ struct Args {
     /// own keys, and the game started from it (item 4215): in a window the
     /// page opens on it; off-screen the game starts at once.
     page_of: Option<String>,
+    /// `--set NAME=VALUE`: a setting pressed on a `--page-of` page before
+    /// its seats are added (item 5080: `MAP_SIZE=3`, the Standard map).
+    sets: Vec<(usize, u8)>,
     /// Seats added to the `--page-of` lobby, by nation (item 4527).
     seats: Vec<u8>,
     /// Teams set on the `--page-of` lobby, `(seat, team)` (item 4527).
@@ -251,6 +254,7 @@ fn parse() -> Result<Args, String> {
         headless: false,
         page_still: None,
         page_of: None,
+        sets: Vec::new(),
         seats: Vec::new(),
         teams: Vec::new(),
         fog: false,
@@ -296,6 +300,16 @@ fn parse() -> Result<Args, String> {
             "--headless" => a.headless = true,
             "--page-still" => a.page_still = Some(v()?.into()),
             "--page-of" => a.page_of = Some(v()?),
+            "--set" => {
+                let s = v()?;
+                let (name, value) = s.split_once('=').ok_or("--set NAME=VALUE")?;
+                let setting = rondata::lobby::SETTINGS
+                    .iter()
+                    .position(|k| *k == name)
+                    .ok_or(format!("--set: no setting {name}"))?;
+                a.sets
+                    .push((setting, value.parse().map_err(|e| format!("--set: {e}"))?));
+            }
             "--seat" => a
                 .seats
                 .push(v()?.parse().map_err(|e| format!("--seat: {e}"))?),
@@ -346,8 +360,8 @@ fn parse() -> Result<Args, String> {
             _ => return Err(format!("unknown argument {k}")),
         }
     }
-    if a.page_of.is_none() && !(a.seats.is_empty() && a.teams.is_empty()) {
-        return Err("--seat and --team add to a --page-of lobby".into());
+    if a.page_of.is_none() && !(a.seats.is_empty() && a.teams.is_empty() && a.sets.is_empty()) {
+        return Err("--set, --seat and --team add to a --page-of lobby".into());
     }
     a.frame = initial_frame.unwrap_or(if a.record.is_some() { 1 } else { 3294 });
     if let Some(path) = &a.record {
@@ -1410,6 +1424,9 @@ fn main() {
         let made = match &args.page_of {
             Some(name) => roster.and_then(|r| {
                 let mut page = lobby::Page::of_capture(&args.logs.join(name), r)?;
+                for &(setting, value) in &args.sets {
+                    page.press(&rondata::lobby::Event::Set { setting, value })?;
+                }
                 for &tribe in &args.seats {
                     let seat = page.choices.seats.len();
                     page.press(&rondata::lobby::Event::AddSeat)?;

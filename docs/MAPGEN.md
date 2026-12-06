@@ -1637,6 +1637,13 @@ reading-only, the route's falsifier a `cover=1` take §22.3 writes.
 
 ## 14. What is not established
 
+- **Great Lakes on the Standard size refuses** (item 5080, parked 5080a):
+  row 7's lobby at `MAP_SIZE 3`, 70 by 70 with four seats, sends a river
+  past a good, and `move_goody`'s arm with no footprints handed is not
+  built (`map_troughs::Unported::Goody`, cells (63, 28)), so the chain
+  refuses and no village is built
+  (`row_7_s_great_lakes_on_the_standard_map_is_refused_by_the_troughs`).
+  No game on disk is larger than `MAP_SIZE 2`.
 - That map generation holds §19's P1 and P2 before `Terrain::init`'s
   transitions is measured on four lobbies and 86 dumps, not read. Whether
   `verify_land`'s depth ever saturates in a v1 game is not read either
