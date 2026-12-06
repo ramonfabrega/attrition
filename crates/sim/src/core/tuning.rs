@@ -549,6 +549,12 @@ pub struct Tuning {
     pub americans_marine_entrench: i32,
     /// Extra timber-worker capacity before the gather-access cap.
     pub french_woodies: i32,
+    /// `RIVER_RESOURCE_VALUE` (`constants +0xc40`, a plain `get_item`):
+    /// what a river tile of a flat building's footprint multiplies its
+    /// land's `num_make` by (`calc_gather@00639e40`'s flat arm; item 5079).
+    /// The file writes "2 times basic rate (does this do anything
+    /// anymore?)", which reads 2.
+    pub river_resource_value: i32,
     /// The same, for the Inca on wealth.
     pub inca_wealth_cap: i32,
     /// Percentage increase from Diamonds, before flat commerce-cap bonuses.
@@ -1705,6 +1711,7 @@ impl Tuning {
         americans_marine_speed_bonus: 2,
         americans_marine_entrench: 5,
         french_woodies: 1,
+        river_resource_value: 2,
         inca_wealth_cap: 33,
         diamonds_commerce: 10,
         inca_refund: 25,
@@ -2244,6 +2251,7 @@ impl Tuning {
             ("UNIT_PACK_TURN_BONUS", Slot::Value(T.unit_pack_turn_bonus)),
             ("GATHER_RATE", Slot::Value(T.gather_rate)),
             ("FRENCH_WOODIES", Slot::Value(T.french_woodies)),
+            ("RIVER_RESOURCE_VALUE", Slot::Value(T.river_resource_value)),
             ("BRITISH_COMMERCE", Slot::Value(T.british_commerce)),
             ("BRITISH_TAXATION", Slot::Value(T.british_taxation)),
             ("MONGOL_NOMADIC_FOOD", Slot::Value(T.mongol_nomadic_food)),

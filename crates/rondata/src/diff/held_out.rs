@@ -4178,6 +4178,64 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 94's oil well on another's land pays by its tiles** (item 5079,
+    /// `docs/ECONOMY.md` "What a city gives"): on run2067's 15080, who 1's
+    /// dirty-grid reassembly, its Oil Well `1/309` (b218, corner (4, 4), in
+    /// no city, one worker arrived) stands on sixteen tiles of who 2's
+    /// territory. `BuildTypeData::calc_gather@00639e40`'s flat arm skips a
+    /// tile whose `get_whose` is neither the owner nor an ally, so the
+    /// footprint's sum is 0 and the well pays nothing: who 1's oil
+    /// `resources[5]` 2720 (Capitalism's 1600 and two wells of 560), where a
+    /// fixed sixteen read 3280.
+    #[test]
+    fn row_94_s_oil_well_on_another_s_land_pays_by_its_tiles_on_15080() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = FOURTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 94)
+            .expect("row 94");
+        let (Some(rcx), _) = paths(&FOURTEENTH, k) else {
+            eprintln!("skipping: row 94's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 94's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut step_to = |built: &mut crate::diff::Built, f: i64| {
+            while built.sim.frame < f {
+                stream.apply(built.sim.frame as i32, built);
+                built.sim.command().tick();
+            }
+        };
+        let oil = sim::economy::Resource::Oil as usize;
+        step_to(&mut built, 15079);
+        assert_eq!(built.sim.economy.ledgers[1].rate[oil], 3280, "15079, both");
+        step_to(&mut built, 15080);
+        let sim = &built.sim;
+        let b = (0..sim.buildings.len())
+            .find(|&b| {
+                let bd = &sim.buildings[b];
+                bd.alive && bd.owner == 1 && bd.uid == 309
+            })
+            .expect("1/309 stands on 15080");
+        let ty = sim.buildings[b].ty.expect("1/309's type");
+        let corner = sim.tile_corner(ty, sim.buildings[b].pos);
+        assert_eq!((corner.x, corner.y), (4, 4), "1/309's corner");
+        assert_eq!(sim.flat_sum(ty, 1, corner, oil), 0, "1/309's footprint sum");
+        assert_eq!(
+            (
+                sim.economy.ledgers[1].rate[oil],
+                sim.economy.ledgers[1].income[oil]
+            ),
+            (2720, 2720),
+            "who 1's oil on 15080, theirs'"
+        );
+    }
+
     /// **Row 117's barge lands its Bowmen on its queued attack** (item
     /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
     /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →

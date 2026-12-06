@@ -681,7 +681,18 @@ impl Sim {
         } else {
             0
         };
+        // `calc_gather@00639e40`'s flat arm (`is_flat`, slot `+0x94`): the
+        // footprint's sum in place of a fixed sixteen (item 5079).
+        let flat = bd.ty.and_then(|ty| {
+            self.tables.build_types[ty]
+                .has(crate::cities::build::flags::FLAT)
+                .then(|| {
+                    let corner = self.tile_corner(ty, bd.pos);
+                    self.flat_sum(ty, bd.owner, corner, resource.index())
+                })
+        });
         Site {
+            flat,
             resource,
             gatherers,
             level: if resource == Resource::Knowledge {
