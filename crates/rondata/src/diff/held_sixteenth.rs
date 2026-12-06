@@ -1058,10 +1058,78 @@ pub(crate) const SIXTEENTH_HUMANS: [Builds; 6] = [
 /// start holds on state 0 and ten lines are whole; leaders 14,837 and world
 /// 14,880, each first parting on state 384.
 pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 6] = [
-    None,
-    None,
-    None,
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(4291),
+        found: super::held_out::Score {
+            states: 4292,
+            agreed: [
+                4292, 4292, 4292, 4292, 4292, 4292, 4292, 4099, 4292, 4292, 4292, 4292,
+            ],
+            first: &[("leaders", (2759, Some(3065464404), 1905477334))],
+            over: None,
+        },
+        moved: None,
+    }),
+    Some(super::held_out::FirstScore {
+        last: Some(4631),
+        found: super::held_out::Score {
+            states: 4632,
+            agreed: [
+                4632, 4632, 4632, 4632, 4632, 4632, 4632, 4632, 4632, 4632, 4632, 4632,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    Some(super::held_out::FirstScore {
+        last: Some(6070),
+        found: super::held_out::Score {
+            states: 6071,
+            agreed: [
+                5020, 5025, 6071, 5048, 5080, 5022, 5021, 4953, 5111, 5978, 5274, 5007,
+            ],
+            first: &[
+                ("units", (5020, Some(1909811445), 1216835964)),
+                ("builds", (5025, Some(3832191691), 3293289229)),
+                ("ammo", (5048, Some(3264826552), 4189342757)),
+                ("deaths", (5080, Some(2069476941), 2049291848)),
+                ("groups", (5022, Some(911849750), 2917710103)),
+                ("guys", (5021, Some(459139219), 1755570635)),
+                ("leaders", (411, Some(3713299253), 2084598440)),
+                ("cities", (5111, Some(2882106483), 4050220147)),
+                ("items", (5534, Some(2938439451), 2949973791)),
+                ("goods", (5214, Some(4170201001), 239548333)),
+                ("world", (411, Some(3907879790), 1010273869)),
+            ],
+            over: Some(5961),
+        },
+        moved: None,
+    }),
+    Some(super::held_out::FirstScore {
+        last: Some(7160),
+        found: super::held_out::Score {
+            states: 7161,
+            agreed: [
+                3532, 3870, 7161, 4382, 4158, 4140, 3542, 3723, 4161, 4498, 4147, 3546,
+            ],
+            first: &[
+                ("units", (3532, Some(381369064), 725891833)),
+                ("builds", (3588, Some(3239719711), 1869820290)),
+                ("ammo", (3731, Some(555909909), 3091694337)),
+                ("deaths", (4158, Some(2199601009), 2292465522)),
+                ("groups", (4092, Some(1300603230), 2892865887)),
+                ("guys", (3542, Some(2515263608), 3478577266)),
+                ("leaders", (3723, Some(1458499396), 1357442847)),
+                ("cities", (4161, Some(2674876875), 2775015886)),
+                ("items", (4427, Some(1595749185), 1618817859)),
+                ("goods", (4076, Some(1038030244), 915477919)),
+                ("world", (3546, Some(1413019983), 367655247)),
+            ],
+            over: Some(6249),
+        },
+        moved: None,
+    }),
     Some(super::held_out::FirstScore {
         last: Some(14885),
         found: super::held_out::Score {
@@ -1077,12 +1145,27 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 6] = [
         },
         moved: None,
     }),
-    None,
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                23993, 24001, 24001, 24001, 24001, 24001, 24001, 23838, 24001, 24001, 24001, 23987,
+            ],
+            first: &[
+                ("units", (22160, Some(1715740366), 2020482768)),
+                ("leaders", (384, Some(2664580333), 3814933602)),
+                ("world", (384, Some(2950465754), 986026937)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
 ];
 
 /// **The sixteenth's line**: the games whole of those taken, and the games
 /// taken, from [`SIXTEENTH_SCORES`] alone.
-pub(crate) const SIXTEENTH_LINE: (usize, usize) = (0, 1);
+pub(crate) const SIXTEENTH_LINE: (usize, usize) = (1, 6);
 
 /// Where row `k`'s file and take sit: `item<N>-row<RRR>-24000.rcx` under
 /// `~/ron-golden/recordings/`, and its run's `map-*/rontrace.log`, each
@@ -1434,6 +1517,21 @@ mod tests {
         }
     }
 
+    /// The last state of a take the original closed early, off its run's
+    /// `receipt.json` (`ended_early`, `last_frame`): an unpinned take is
+    /// scored to its own close, never past its last checksum set.
+    fn closed_on(take: &std::path::Path) -> Option<i32> {
+        let run = take.parent()?.parent()?;
+        let text = std::fs::read_to_string(run.join("receipt.json")).ok()?;
+        let v: serde_json::Value = serde_json::from_str(&text).ok()?;
+        let r = v.as_array().and_then(|a| a.last()).unwrap_or(&v);
+        if r.get("ended_early")?.as_bool()? {
+            i32::try_from(r.get("last_frame")?.as_i64()?).ok()
+        } else {
+            None
+        }
+    }
+
     /// **The sixteenth's games score as pinned** (items 5080 and 5083):
     /// each row's file against its run's take, every state to the pin's
     /// last, held by [`held_verdict`](super::super::held_out::held_verdict).
@@ -1462,7 +1560,7 @@ mod tests {
                 );
                 continue;
             }
-            let until = pin.as_ref().and_then(|p| p.last);
+            let until = pin.as_ref().map_or_else(|| closed_on(&take), |p| p.last);
             let score =
                 match crate::checksum::playback::compare_until(inst.root(), &rcx, &take, until) {
                     Ok(s) => s,
