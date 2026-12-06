@@ -141,6 +141,37 @@ impl BuildSpotView for SimBuildSpot<'_> {
     }
     fn swarm(&mut self, site: i32) {
         let b = site as usize;
+        if std::env::var_os("RON_PROBE_5092").is_some() && self.s.units[self.u].owner == 2 {
+            let mut line = String::new();
+            for &st in &self.sites {
+                let n = self
+                    .units
+                    .iter()
+                    .filter(|&&o| {
+                        self.s.action_of(o).is_some_and(|k| {
+                            self.s.units[o].orders[k].body == crate::orders::Body::Build(st)
+                        })
+                    })
+                    .count();
+                let who: Vec<String> = self
+                    .units
+                    .iter()
+                    .filter(|&&o| {
+                        self.s.action_of(o).is_some_and(|k| {
+                            self.s.units[o].orders[k].body == crate::orders::Body::Build(st)
+                        })
+                    })
+                    .map(|&o| format!("{}/{}", self.s.units[o].owner, self.s.units[o].index))
+                    .collect();
+                line += &format!(" site o {} builders {n} {who:?};", self.s.buildings[st].index);
+            }
+            eprintln!(
+                "P5092S f{} unit 2/{} sites:{line} units in range {}",
+                self.s.frame,
+                self.s.units[self.u].index,
+                self.units.len()
+            );
+        }
         self.s
             .swarm_around(self.u, b, crate::orders::Body::Build(b), false);
     }

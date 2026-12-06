@@ -456,6 +456,17 @@ impl Sim {
 
     /// `Unit::clear_orders`: the `QUEUE_NEW` clear without the add.
     pub fn clear_orders(&mut self, u: usize) {
+        if std::env::var_os("RON_PROBE_5092").is_some()
+            && (5018..=5020).contains(&self.frame)
+            && self.units[u].owner == 2
+        {
+            eprintln!(
+                "P5092C f{} clear 2/{} slot {u}\n{}",
+                self.frame,
+                self.units[u].index,
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         self.units[u].path.clear();
         self.close_orders(u);
         self.clear_partial_path(u);
