@@ -31931,24 +31931,28 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // release leaves from the building's stored `z` (`+0xc`), so who=1's
         // anti-air `1/2045`'s round on 8568 reads `sz` 227, not the tile's
         // 217: ammo first 8568 → 11596 (agreeing 12,266 → 12,313), the row's
-        // first parting 8568 → 11596 (ammo, guys and units).
+        // first parting 8568 → 11596 (ammo, guys and units). Item 5076
+        // (run2066): `resolve_unit_collision@005f9d30:494`'s pause guard
+        // reads the collider's slot alive or not, so who=1's Flamethrower
+        // `1/109` rolls its pause off who=2's dead Tank `2/62` on 11596 (57
+        // draws, not 55): the row's first parting 11596 → 16552 (ammo,
+        // builds and units), items whole (first 12433 → none).
         moved: Some(Score {
             states: 24001,
             agreed: [
-                11596, 11606, 24001, 12313, 11914, 11625, 11596, 11611, 11661, 23797, 12249, 11599,
+                16553, 16640, 24001, 16653, 16886, 16772, 16698, 16697, 16735, 24001, 23165, 16708,
             ],
             first: &[
-                ("units", (11596, Some(2442836449), 1629141474)),
-                ("builds", (11603, Some(1474859677), 1135055106)),
-                ("ammo", (11596, Some(4054688671), 3228410947)),
-                ("deaths", (11620, Some(2660307356), 2164728117)),
-                ("groups", (11622, Some(1392545166), 256671262)),
-                ("guys", (11596, Some(4261380394), 2998305065)),
-                ("leaders", (11609, Some(2913584995), 1790035809)),
-                ("cities", (11625, Some(2609085263), 2537388878)),
-                ("items", (12433, Some(844628995), 847512581)),
-                ("goods", (12143, Some(1194169719), 1096127859)),
-                ("world", (11599, Some(3891020991), 3888268479)),
+                ("units", (16552, Some(1884108636), 1935882076)),
+                ("builds", (16552, Some(1979307681), 3363690143)),
+                ("ammo", (16552, Some(2024486148), 3210950233)),
+                ("deaths", (16761, Some(1353734453), 3125824000)),
+                ("groups", (16772, Some(3954934974), 3573188424)),
+                ("guys", (16698, Some(3909992249), 2497559972)),
+                ("leaders", (16697, Some(169327981), 1491713393)),
+                ("cities", (16729, Some(929987365), 1025407788)),
+                ("goods", (20746, Some(1644008840), 1607964039)),
+                ("world", (16705, Some(764495634), 4008462273)),
             ],
             over: None,
         }),
