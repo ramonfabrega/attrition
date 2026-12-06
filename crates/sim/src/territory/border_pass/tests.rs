@@ -1,5 +1,5 @@
 use super::*;
-use crate::world::{Cell, World};
+use crate::world::{Cell, Terrain, World};
 
 /// A world of `n` land regions, each one row of `w` cells.
 fn rows(w: i32, n: i32) -> World {
@@ -257,4 +257,49 @@ fn a_region_walked_to_its_end_takes_the_verify_bit_that_frame() {
     assert_eq!(verify(&sim, 0), 0, "a finished region is not walked again");
     assert_ne!(verify(&sim, 1), 0, "region 1 ends on frame two");
     assert_eq!(verify(&sim, 2), 0);
+}
+
+/// **The pass walks the land regions by the original's number** (item
+/// 5090; `GameDaemon::check_borders@00732060`'s slot loop), never by this
+/// crate's index: run2092's East Indies at the Standard size holds the
+/// original's region 3 at index 2 and its regions 1 and 2 at indices 3 and
+/// 4, and on 383 theirs ends region 1 — every seated leader's `0x2000000` —
+/// and reaches only region 3's place 93, where a walk by index wrote region
+/// 3's places 109 to 242 a frame early. Here index 0 is number 3.
+#[test]
+fn the_pass_walks_the_land_regions_by_their_own_numbers() {
+    let mut world = rows(200, 3);
+    world.set_region_number(0, 3);
+    world.set_region_number(1, 1);
+    world.set_region_number(2, 2);
+    assert_eq!(world.land_regions_by_number(), vec![1, 2, 0]);
+    let mut sim = Sim::new(crate::Tuning::RON, world, 2);
+    sim.in_play = true;
+    let before = sim.world.owners();
+    let mut target = before.clone();
+    target.fill((Owner::Player(1), Owner::None));
+    sim.world.set_owners(&target);
+    sim.start_border_pass(before);
+    for l in &mut sim.economy.ledgers {
+        l.dirty = false;
+    }
+    sim.advance_border_pass();
+    // Frame one: number 1 (index 1) whole, number 2 (index 2) to 56, and
+    // number 3 (index 0) not reached.
+    assert_eq!(sim.world.owner(Cell::new(199, 1)), Owner::Player(1));
+    assert_eq!(sim.world.owner(Cell::new(55, 2)), Owner::Player(1));
+    assert_eq!(sim.world.owner(Cell::new(56, 2)), Owner::None);
+    assert_eq!(
+        sim.world.owner(Cell::new(0, 0)),
+        Owner::None,
+        "number 3 waits its turn"
+    );
+    assert!(
+        sim.economy.ledgers.iter().all(|l| l.dirty),
+        "number 1 ended on frame one: every leader's 0x2000000"
+    );
+    assert_eq!(
+        sim.territory.border_pass.as_ref().unwrap().index,
+        vec![0, 200, 56]
+    );
 }

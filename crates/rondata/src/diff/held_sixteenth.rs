@@ -1372,7 +1372,9 @@ pub(crate) const SIXTEENTH_HUMANS: [Builds; 8] = [
 /// original closed the game on 14885 (`ended_early`), so 14,886 states; the
 /// start holds on state 0 and ten lines are whole; leaders 14,837 and world
 /// 14,880, each first parting on state 384. Row 27 (run2082) moved whole
-/// with item 5089: leaders 4,099 -> 4,292 of 4,292.
+/// with item 5089: leaders 4,099 -> 4,292 of 4,292. Rows 127 and 147 moved
+/// whole with item 5090, and row 67's leaders and world 411 -> 5080 and
+/// 5021.
 pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     Some(super::held_out::FirstScore {
         last: Some(6376),
@@ -1442,7 +1444,29 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: Some(5961),
         },
-        moved: None,
+        // Moved by item 5090 (the land regions walked by the original's
+        // number): leaders 4,953 -> 5,080 and world 5,007 -> 5,021, each
+        // first parting 411 -> 5080 and 5021; units' 5020 is the first.
+        moved: Some(super::held_out::Score {
+            states: 6071,
+            agreed: [
+                5020, 5025, 6071, 5048, 5080, 5022, 5021, 5080, 5111, 5978, 5274, 5021,
+            ],
+            first: &[
+                ("units", (5020, Some(1909811445), 1216835964)),
+                ("builds", (5025, Some(3832191691), 3293289229)),
+                ("ammo", (5048, Some(3264826552), 4189342757)),
+                ("deaths", (5080, Some(2069476941), 2049291848)),
+                ("groups", (5022, Some(911849750), 2917710103)),
+                ("guys", (5021, Some(459139219), 1755570635)),
+                ("leaders", (5080, Some(3153618400), 4271400418)),
+                ("cities", (5111, Some(2882106483), 4050220147)),
+                ("items", (5534, Some(2938439451), 2949973791)),
+                ("goods", (5214, Some(4170201001), 239548333)),
+                ("world", (5021, Some(809177168), 2550469060)),
+            ],
+            over: Some(5961),
+        }),
     }),
     Some(super::held_out::FirstScore {
         last: Some(6749),
@@ -1493,7 +1517,16 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Moved by item 5090 (run2092, state 384: the original's region 1
+        // ends first and raises every seated leader's 0x2000000; region 3's
+        // eleven cells take `who` 2 on 385, not 384): leaders 14,837 and
+        // world 14,880 -> 14,886, whole; the game is whole.
+        moved: Some(super::held_out::Score {
+            states: 14886,
+            agreed: [14886; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     Some(super::held_out::FirstScore {
         last: None,
@@ -1509,14 +1542,23 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Moved by item 5090 (row 127's leaf on the same map and seed, the
+        // world's sums the same on 384): units 23,993, leaders 23,838 and
+        // world 23,987 -> 24,001, whole; the game is whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
 ];
 
 /// **The sixteenth's line**: the games whole of those taken, and the games
 /// taken, from [`SIXTEENTH_SCORES`] alone.
-/// Item 5089: (3, 8) -> (4, 8), row 27 whole.
-pub(crate) const SIXTEENTH_LINE: (usize, usize) = (4, 8);
+/// Item 5089: (3, 8) -> (4, 8), row 27 whole. Item 5090: (4, 8) -> (6, 8),
+/// rows 127 and 147 whole.
+pub(crate) const SIXTEENTH_LINE: (usize, usize) = (6, 8);
 
 /// Where row `k`'s file and take sit: `item<N>-row<RRR>-24000.rcx` under
 /// `~/ron-golden/recordings/`, and its run's `map-*/rontrace.log`, each
