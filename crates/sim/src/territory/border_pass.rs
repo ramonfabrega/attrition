@@ -82,6 +82,19 @@ impl Sim {
                     eprintln!("P5090 cell {} ({},{}) region {:?} at {:?} before {:?} target {:?}", k, c.x, c.y, r, pos, before[k as usize], target[k as usize]);
                 }
             }
+            if self.frame == 382 {
+                let w = self.world.width();
+                let mut sea_owned = 0; let mut sea = 0;
+                for (i, o) in before.iter().enumerate() {
+                    let c = crate::world::Cell::new(i as i32 % w, i as i32 / w);
+                    if self.world.region_of(c) == Some(0) { sea += 1; if o.0.player().is_some() { sea_owned += 1; } }
+                }
+                let none = self.world.owners().len() - self.world.region_sizes_sum();
+                eprintln!("P5090 sea {} owned {} unregioned {}", sea, sea_owned, none);
+                for (p, row) in self.territory.reg_terr.iter().enumerate() {
+                    eprintln!("P5090 reg_terr who {} {:?}", p, &row[..row.len().min(16)]);
+                }
+            }
             let bt = std::backtrace::Backtrace::force_capture().to_string();
             let frames: Vec<&str> = bt.lines().filter(|l| l.contains("sim::") && !l.contains("border_pass")).take(6).collect();
             eprintln!("P5090 stack {}", frames.join(" | "));

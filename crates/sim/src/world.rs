@@ -2339,6 +2339,8 @@ impl World {
         self.region_of(Self::cell_of_tile(t))
     }
 
+    pub fn region_sizes_sum(&self) -> usize { self.region_sizes.iter().map(|&s| s as usize).sum() }
+
     /// How many cells a region has — `Region.size`.
     pub fn region_size(&self, region: u16) -> i32 {
         self.region_sizes.get(region as usize).copied().unwrap_or(0)
