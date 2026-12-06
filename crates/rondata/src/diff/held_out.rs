@@ -32244,11 +32244,16 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // `1/223` and `1/225` both at 161 and keeps `1/223`, the scan's
         // first, on 16552: the row's first parting 16552 → 20788 (world),
         // units, builds, guys and leaders → 23580, goods whole (first 20746
-        // → none).
+        // → none). Item 5081 (run2081): `Leader::defeat_by@006d1c80`'s swap
+        // closes the old half with reason 0 (unmasked) and masks the new one
+        // (`Wall::mask_me(1, 1)`), so who=2's fall on 20788 leaves `BAD_PATH`
+        // on (15, 180) and off (16, 179) and (27, 184) as theirs does: world
+        // first 20788 → 23580 (agreeing 20,788 → 23,580), the row's first
+        // parting 20788 → 23580 (builds, guys, leaders, units and world).
         moved: Some(Score {
             states: 24001,
             agreed: [
-                23580, 23580, 24001, 23581, 23609, 23607, 23580, 23580, 23598, 24001, 24001, 20788,
+                23580, 23580, 24001, 23581, 23609, 23607, 23580, 23580, 23598, 24001, 24001, 23580,
             ],
             first: &[
                 ("units", (23580, Some(3132897153), 1049769915)),
@@ -32259,7 +32264,7 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
                 ("guys", (23580, Some(2173248119), 2796102295)),
                 ("leaders", (23580, Some(2659699332), 2017643262)),
                 ("cities", (23598, Some(1383039063), 4037771412)),
-                ("world", (20788, Some(724919251), 3254281138)),
+                ("world", (23580, Some(1910682577), 2012922411)),
             ],
             over: None,
         }),

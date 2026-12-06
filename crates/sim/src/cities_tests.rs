@@ -4414,12 +4414,22 @@ fn a_defeat_s_hand_over_remasks_the_new_half() {
     finish(&mut sim, granary);
     let corner = sim.tile_corner(store_t, sim.buildings[granary].pos);
     let last = Pos::new(corner.x + 3, corner.y + 3);
-    assert!(sim.world.tile_mask(last) & tile::BLOCKED != 0, "the footprint blocks");
-    assert_eq!(sim.world.tile_mask(last) & tile::BAD_PATH, 0, "the walk left it off");
+    assert!(
+        sim.world.tile_mask(last) & tile::BLOCKED != 0,
+        "the footprint blocks"
+    );
+    assert_eq!(
+        sim.world.tile_mask(last) & tile::BAD_PATH,
+        0,
+        "the walk left it off"
+    );
     // A neighbour's later walk put it back on (row 97: the AutoPlant beside
     // the Oil Well).
     sim.world.set_bad_path(last, true);
-    let bad = sim.world.cell_data(crate::world::World::cell_of_tile(last)).bad;
+    let bad = sim
+        .world
+        .cell_data(crate::world::World::cell_of_tile(last))
+        .bad;
     sim.frame = 2000;
     sim.defeat(1, crate::leaders::endgame::DEFEAT_ELIMINATION, Some(0));
     assert!(!sim.buildings[granary].alive, "the old half closes");
@@ -4429,14 +4439,19 @@ fn a_defeat_s_hand_over_remasks_the_new_half() {
             && sim.buildings[b].ty == Some(store_t)),
         "the Granary is the captor's"
     );
-    assert!(sim.world.tile_mask(last) & tile::BLOCKED != 0, "the new half blocks");
+    assert!(
+        sim.world.tile_mask(last) & tile::BLOCKED != 0,
+        "the new half blocks"
+    );
     assert_eq!(
         sim.world.tile_mask(last) & tile::BAD_PATH,
         0,
         "the remask's last tile clears its own bit"
     );
     assert_eq!(
-        sim.world.cell_data(crate::world::World::cell_of_tile(last)).bad,
+        sim.world
+            .cell_data(crate::world::World::cell_of_tile(last))
+            .bad,
         bad - 1,
         "and the cell's count with it"
     );
