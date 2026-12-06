@@ -3432,9 +3432,17 @@ fn the_enemy_ladder_reads_the_action_s_target_not_the_copy() {
     assert!(!walking(&sim, me), "and kills the walk");
     assert_eq!(sim.units[me].collide, 0, "no count");
 
-    // Arm B: the action's target is in reach from here.
-    let (mut sim, me, bump, _) = setup(1);
+    // Arm B: the action's target is in reach from here. At ten retargets
+    // arm C would queue the collider in front; arm B leaves the action on
+    // the target in reach.
+    let (mut sim, me, bump, reach) = setup(1);
+    sim.combat.retargets[0] = 10;
     sim.resolve_unit_collision(me);
+    assert_eq!(
+        sim.action_attack_target(me).and_then(|(t, _)| t),
+        Some(Obj::Unit(reach)),
+        "arm B: the action stands on the target in reach"
+    );
     assert!(!walking(&sim, me), "arm B kills the walk");
     assert_eq!(
         sim.units[me].collide_o, sim.units[bump].index,
