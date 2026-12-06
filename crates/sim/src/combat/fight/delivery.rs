@@ -1417,7 +1417,6 @@ impl Sim {
         if !self.buildings[b].alive {
             return Taken::Alive { lost: 0 };
         }
-        let mut hit = hit;
         let owner = self.buildings[b].owner;
         if !attrition
             && let Some(by) = by
@@ -1443,10 +1442,14 @@ impl Sim {
         }
         self.first_wound_draws(b, by, attrition);
         let site = !self.buildings[b].active && self.buildings[b].ty.is_some();
-        if site && matches!(by, Some(Obj::Building(_))) {
-            hit.whole *= 4;
-            hit.frac *= 4;
-        }
+        // **No quadrupling here** (item 5085): a building's blow on a site
+        // is quadrupled once, in `ObjectData::get_damage@00644130`'s
+        // `iVar8 << 2` (attacker vslot `0x20`, a `Build`; the target's too,
+        // and its `flags & 4` clear), which `combat::damage` step 6
+        // carries. `Object::take_damage@00652020` multiplies nothing. Row
+        // 97's who=1 site `1/2128` (TI 446) on 23580 (run2088): a
+        // building's blow of 70, theirs' `damage` 70 and the site alive;
+        // ours quadrupled it again to 280 against 177 and closed it.
         let bd = &self.buildings[b];
         let share = bd.health;
         let (taken, _, frac) = combat::take(0, bd.damage_frac, share, hit);
