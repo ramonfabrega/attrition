@@ -1218,6 +1218,14 @@ pub fn pay(
     available: &[bool; RESOURCES],
     from_escrow: bool,
 ) {
+    if std::env::var_os("RON_PROBE_PAY").is_some() && charges.iter().sum::<i32>() <= 2 {
+        eprintln!(
+            "PROBE pay charges {charges:?} from_escrow {from_escrow} bucket {:?} escrow {:?}\n{}",
+            ledger.bucket,
+            ledger.escrow,
+            std::backtrace::Backtrace::force_capture()
+        );
+    }
     for r in Resource::ALL {
         let i = r.index();
         if !available[i] {
