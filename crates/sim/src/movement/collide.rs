@@ -3283,11 +3283,8 @@ impl Sim {
         let Ok(them) = u8::try_from(self.units[u].collide_who) else {
             return false;
         };
-        // Run1844, 14549: the horse archer's step hits animal 8/8.
-        // `LeaderData::is_enemy(collide_who)` (`005f9d30:194`–`:195`) reads
-        // the number alone: for gaia's 8 it reads past `diplos int[8]`,
-        // and gaia's reverse word is zero (item 4711), so it answers enemy
-        // whether the animal's slot is open or closed (item 5087, A34).
+        // `is_enemy(collide_who)` (`:194`, COLLISION §14.1) reads the number:
+        // gaia's 8 is an enemy, open or closed (items 4711, 5087 A34).
         let animal = them >= crate::world::PLAYER_SLOTS;
         if !animal && !self.is_enemy(who, them) {
             return false;
