@@ -245,8 +245,26 @@ pub(crate) const SIXTEENTH_HUMAN: Builds = Builds {
     ],
 };
 
-/// **The sixteenth's pin**: `None` until the original has played it.
-pub(crate) const SIXTEENTH_SCORE: Option<super::held_out::FirstScore> = None;
+/// **The sixteenth's pin** (run2079, as found 2026-12-06): the original
+/// closed the game on 14885 (`ended_early`), so 14,886 states; the start
+/// holds on state 0 and ten lines are whole; leaders 14,837 and world
+/// 14,880, each first parting on state 384.
+pub(crate) const SIXTEENTH_SCORE: Option<super::held_out::FirstScore> =
+    Some(super::held_out::FirstScore {
+        last: Some(14885),
+        found: super::held_out::Score {
+            states: 14886,
+            agreed: [
+                14886, 14886, 14886, 14886, 14886, 14886, 14886, 14837, 14886, 14886, 14886, 14880,
+            ],
+            first: &[
+                ("leaders", (384, Some(3095086625), 4245439894)),
+                ("world", (384, Some(2950465754), 986026937)),
+            ],
+            over: None,
+        },
+        moved: None,
+    });
 
 /// Where the row's file and take sit: `item5080-row127-24000.rcx` under
 /// `~/ron-golden/recordings/`, and `run2079`'s `map-*/rontrace.log`, each
