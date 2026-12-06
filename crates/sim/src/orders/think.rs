@@ -222,14 +222,26 @@ impl Sim {
         // then the head, and `work` **returns**. Row 81's army 2 on run2059
         // guards the Cannon `1/18` (uid 721), gone on 22976; a new Cannon
         // takes the number on 23013, and on 23014 theirs' guards hold
-        // nothing where `[ATTACK_TO, GUARD]` stood. SEAM: the other targeted
-        // order classes that reach the same label are not built (parked
-        // 5073a, 5075a).
-        if let Some(a) = action
-            && let Body::Guard(g) = self.units[u].orders[a].body
-        {
-            let t = Obj::Unit(g.target);
-            let (ox, whom) = (self.units[g.target].index, self.units[g.target].owner);
+        // nothing where `[ATTACK_TO, GUARD]` stood.
+        //
+        // **`FOLLOW` and `CAST` take the same arm** (item 5088, `docs/ORDERS.md`
+        // §22.5; 5062's B 3.1, 3.4): read off the PE, `FollowOrder`'s
+        // `UnitOrder` vtable `0xb49a40` and `CastOrder`'s `0xb4976c` answer
+        // `+0x20` through the folded `return 1` (`0x41e0e0`), `+0x18` through
+        // `xor eax, eax` (`0x41bff0`), `+0x10` 0xb and 0xe (neither the
+        // strafe's 0x10), and `+0x3c` is `TargetOrder::get_target_order`. A
+        // cast on the ground holds `ox` −1 and is not tested (`:301`).
+        let tested = action.and_then(|a| match self.units[u].orders[a].body {
+            Body::Guard(g) => Some(Obj::Unit(g.target)),
+            Body::Follow(f) => Some(Obj::Unit(f.target)),
+            Body::Cast(c) => c.target,
+            _ => None,
+        });
+        if let Some(t) = tested {
+            let (ox, whom) = match t {
+                Obj::Unit(v) => (self.units[v].index, self.units[v].owner),
+                Obj::Building(b) => (self.buildings[b].index, self.buildings[b].owner),
+            };
             if ox >= 0
                 && let Some(h) = self.object_holding(whom, ox)
                 && self.object_uid(h) != self.object_uid(t)

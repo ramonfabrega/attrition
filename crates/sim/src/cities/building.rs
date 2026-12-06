@@ -5,6 +5,9 @@
 
 use crate::*;
 
+#[cfg(test)]
+mod walk_tests;
+
 /// A building: a production queue, a combat profile, and — when it has a
 /// type — a footprint, a construction clock, a city and a garrison.
 /// `docs/CITIES.md` §1.
@@ -389,6 +392,48 @@ pub struct Produced {
 }
 
 impl Sim {
+    /// **The buildings in the exhaustive walk's order** (item 5088, 5062's
+    /// B 4.19, 4.22): `ObjectsData::find_any_building@00659ca0:44`–`:93`
+    /// and `find_building@0065d260:42`–`:120` take leader by leader, each
+    /// one's objects in `o` order over the two building bands
+    /// (`obj_base[1..3]`), so a tie kept by `<=` is the later `(owner,
+    /// index)`, never the later slot. A number given on puts its newcomer
+    /// after the dead one here, which every caller refuses as not alive.
+    pub(crate) fn buildings_by_number(&self) -> Vec<usize> {
+        let mut order: Vec<usize> = (0..self.buildings.len()).collect();
+        order.sort_by_key(|&b| (self.buildings[b].owner, self.buildings[b].index));
+        order
+    }
+
+    /// **The buildings threaded on a cell's chain, head first** (item
+    /// 5088, 5062's B 4.21, 4.23, 4.25): the circle arms of
+    /// `find_any_building@00659ca0:96`–`:130` and
+    /// `find_building@0065d260:130`–`:160` read `WData +8/+10` and walk
+    /// each object's `+0x2c/+0x2e` down, so the newest threaded is met
+    /// first and a `<=` keeps the oldest. Units on the chain fail the
+    /// walks' vslot `+0xc`.
+    pub(crate) fn buildings_on_chain(&self, c: Cell) -> impl Iterator<Item = usize> + use<> {
+        self.object_chain(c).into_iter().filter_map(|o| match o {
+            crate::combat::Obj::Building(b) => Some(b),
+            crate::combat::Obj::Unit(_) => None,
+        })
+    }
+
+    /// **The buildings round a tile, in the tile lookups' order** (item
+    /// 5088, 5062's B 4.24, 4.26, 4.27): `find_any_building_at@00659180:28`
+    /// –`:83` and `find_building_placed_at@00658c80:28`–`:69` walk the nine
+    /// cells `move_x/move_y` names round the tile's cell (`t >> 2`), its
+    /// own first, each chain from its head, and answer the **first**
+    /// covering object.
+    pub(crate) fn buildings_round_tile(&self, t: Pos) -> Vec<usize> {
+        use crate::ai::ai_place::{MOVE_X, MOVE_Y};
+        (0..9)
+            .flat_map(|d| {
+                self.buildings_on_chain(Cell::new((t.x >> 2) + MOVE_X[d], (t.y >> 2) + MOVE_Y[d]))
+            })
+            .collect()
+    }
+
     /// **`Setup::reinit_game_units@005abf90`** (item 4397; `docs/START.md`
     /// §2 step 8), `Game::init@0058c480:629`'s call after `build_game`:
     /// for each seated leader, every live object (`ObjectData +0x8 & 1`)

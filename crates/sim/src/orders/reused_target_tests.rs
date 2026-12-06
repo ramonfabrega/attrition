@@ -280,3 +280,91 @@ fn a_guard_on_a_reused_number_drops_its_attack_to_and_itself() {
         }
     }
 }
+
+/// **A follow and a targeted cast on a reused number take the guard's arm**
+/// (`Unit::work@0060d180:318`–`:352`, `LAB_0060d948`; item 5088, 5062's
+/// B 3.1 and 3.4, `docs/ORDERS.md` §22.5). Read off the PE: `FollowOrder`'s
+/// and `CastOrder`'s `UnitOrder` vtables answer `is_targeted` (`+0x20`) 1
+/// and `is_attack` (`+0x18`) 0, and neither is the strafe's type, so on the
+/// uid mismatch `repath` pops the `ATTACK_TO` above the action and
+/// `kill_current_order(0)` pops the action itself, and `work` returns. While
+/// the dead object still holds the number its own `uid` matches and both
+/// stand.
+///
+/// Made to fail by dropping the `Follow` or the `Cast` arm of the test:
+/// that action and the move over it stand.
+#[test]
+fn a_follow_or_a_cast_on_a_reused_number_drops_its_attack_to_and_itself() {
+    use crate::orders::{CastOrder, MoveKind};
+    for cast in [false, true] {
+        for reused in [false, true] {
+            let mut sim = Sim::new(crate::core::tuning::Tuning::RON, World::new(60, 60), 2);
+            let ty = sim.add_unit_type(crate::UnitType {
+                hits: 100,
+                ..crate::UnitType::default()
+            });
+            let put = |sim: &mut Sim, who: Player, index: i16, p: Pos| {
+                let mut u = crate::Unit::new(who, index, p, 100);
+                u.ty = Some(ty);
+                u.on_map = true;
+                u.kind = sim.tables.unit_types[ty].kind;
+                sim.add_unit(u)
+            };
+            let c = 30 * 0x300 + 0x198;
+            let me = put(&mut sim, 1, 78, Pos::new(c, c));
+            let them = put(&mut sim, 0, 18, Pos::new(c + 8 * 0xc0, c));
+            sim.units[them].uid = 721;
+            let action = if cast {
+                let at = sim.units[them].pos;
+                sim.enqueue(
+                    me,
+                    Order {
+                        flags: 0,
+                        body: Body::Cast(CastOrder {
+                            spell: 0x100,
+                            paid: false,
+                            target: Some(Obj::Unit(them)),
+                            at,
+                        }),
+                    },
+                    QueuePos::New,
+                );
+                index::CAST_SPELL
+            } else {
+                sim.add_follow_order(me, them, QueuePos::New);
+                index::FOLLOW
+            };
+            sim.add_move_order(
+                me,
+                Pos::new(c, c + 12 * 0xc0),
+                MoveKind::AttackTo,
+                QueuePos::First,
+                false,
+            );
+            let kinds =
+                |sim: &Sim| -> Vec<u8> { sim.units[me].orders.iter().map(|o| o.index()).collect() };
+            assert_eq!(kinds(&sim), vec![index::ATTACK_TO, action]);
+            sim.units[them].health = 0;
+            if reused {
+                let fresh = put(&mut sim, 0, 18, Pos::new(c - 20 * 0xc0, c));
+                sim.units[fresh].uid = 815;
+            }
+            // Off the review's phase, `(frame + o) % 16 != 0`.
+            let frame = 17 - i64::from(sim.units[me].index);
+            sim.work(me, frame);
+            if reused {
+                assert_eq!(
+                    kinds(&sim),
+                    Vec::<u8>::new(),
+                    "cast {cast}: both orders are gone"
+                );
+            } else {
+                assert_eq!(
+                    kinds(&sim).last().copied(),
+                    Some(action),
+                    "cast {cast}: the dead holder's own uid matches: the action stands"
+                );
+            }
+        }
+    }
+}

@@ -518,9 +518,12 @@ impl Sim {
 
     /// `ObjectsData::find_any_building_at(tx, ty, …, FILTER_SEEN, who)` as
     /// `come_out`'s routing asks it: a live building whose footprint
-    /// covers the tile. SEAM: the seen filter.
-    fn building_at_tile(&self, tile: crate::Pos) -> Option<usize> {
-        (0..self.buildings.len()).find(|&b| self.buildings[b].alive && self.covers_tile(b, tile))
+    /// covers the tile, the first in the nine cells' chains (item 5088,
+    /// 5062's B 4.27; this answered the lowest slot). SEAM: the seen filter.
+    pub(crate) fn building_at_tile(&self, tile: crate::Pos) -> Option<usize> {
+        self.buildings_round_tile(tile)
+            .into_iter()
+            .find(|&b| self.buildings[b].alive && self.covers_tile(b, tile))
     }
 
     /// `BuildData::get_first_gather@0046f140`: the building's first gather point, or none when the list is

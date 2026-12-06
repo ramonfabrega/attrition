@@ -2284,11 +2284,17 @@ fn a_siege_army_musters_at_the_enemy_combat_building_beside_its_damaged_city() {
     assert!(sim.find_muster_spot(1, slot, Obj::Building(b), false));
     assert_eq!(sim.ai.armies[1].list[slot].muster, tower_cell);
     // Seven cells out is past `circle_radius[6]`; six is in.
+    // A building is moved off its cell's chain and onto the new one, as
+    // `remove_from_world`/`add_to_world` do (the walk is by chain, item 5088).
+    sim.object_chain_remove(Obj::Building(tower));
     sim.buildings[tower].pos.x = 0x3000 + 7 * UNITS_PER_CELL;
+    sim.object_chain_add(Obj::Building(tower));
     sim.world.set_region(sim.buildings[tower].pos.cell(), land);
     sim.find_muster_spot(1, slot, Obj::Building(b), false);
     assert_eq!(sim.ai.armies[1].list[slot].hurry, 0, "seven cells");
+    sim.object_chain_remove(Obj::Building(tower));
     sim.buildings[tower].pos.x = 0x3000 + 6 * UNITS_PER_CELL;
+    sim.object_chain_add(Obj::Building(tower));
     sim.world.set_region(sim.buildings[tower].pos.cell(), land);
     assert!(sim.find_muster_spot(1, slot, Obj::Building(b), false));
     assert_eq!(
