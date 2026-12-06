@@ -6474,3 +6474,36 @@ type on every row. Row 24 is the first held-out row on British Isles (`MAP_STYLE
 battery declared with no take, `[None, …]` on one line, as untaken. `ORDINALS` ends at the fifteenth and names no
 sixteenth. No `item5061-*` file existed before it. Its rows are taken sums alone, one game at a time, each waited on,
 and all eight pinned as found before a leaf is built off one (DECISIONS 170 §4).
+
+
+## 28. Parity held out, sixteenth: the Standard map with four seats (items 5080, 5083, 5086)
+
+The declaration and the takes are `docs/RUNS.md`' run2079, run2082 to run2086, run2089 and run2090, and the rows'
+pins `held_sixteenth::SIXTEENTH_SCORES`; as found, rows 7, 47 and 87 whole, 8 taken (DECISIONS 176 §3).
+
+### 28.1 Row 27 from 2759: a region's gatherers below zero read as the `ushort` (item 5089)
+
+**The take** (run2091, leaders' and every line's ranges from 2755 to the row's close, 4291). On 2759 one range parts:
+leaders range 311, record 2, who=2's `make_list[k]`, a Citizen offer (`t` 50, `cat` 5): `val` ours 15105, theirs 5035,
+every other leaf equal. The sums' solve had fitted two single bytes in `reg_buildings`; neither was the parting.
+
+**The direction.** Ours offered three times theirs. The offer is `create_units`' citizen arm
+(`Leader::create_units@006c40a0`, `docs/AI.md` §27.2) at city 16 (the dump's `city` 6, its slot among who=2's), region 0: base 1857 (`pop` 13, `city_num` 7), `busy`
+2, `q` 1, `slots` 0, so `v = b = 1857`; the tail is `256 × (80 × v / 118) >> 8` (`want_civ` 80, `queued` 9, `units`
+29). Ours took `× 3/2`, `× 2`, `× 2` (no gatherers in the city) and `× 2` (no free peasant in the region): 22280 and
+15105. Theirs' 5035 fits `v` 7427 or 7428, and 7428 is 1857 × 4: the two last multipliers alone.
+
+**The rule.** Region 0's `reg_gatherers` is −1 on 2759 on both sides (the leaders line prints the slot `0xffff` and
+agrees to 2758). The two region tests read it with `movzwl` and compare with `jae` (`006c507e`, `006c5091`, `006c50a6`,
+`006c50ab`): 65535 is below neither 11 nor 11 halved, so neither multiplier fires. This crate read the `i32` −1 and
+took both. `gatherer_region_value` now casts both slots to the stored `ushort`, as `Census::reg_u16` does for
+`reg_free_peasants` (`docs/AI.md` §158). The other readers of `reg_gatherers` (`ai_make`'s and `ai_sites`' `!= 0` and
+`== 0`) are blind to the sign.
+
+**The value diff.** Row 27 (run2082): leaders 4,099 → 4,292 of 4,292, every line whole; the game is whole.
+`print_ranges … run2091/map-7 2756 4291` reads 0 ranges (193 on the base). The sixteenth reads 4 of 8 whole
+(`SIXTEENTH_LINE` (3, 8) → (4, 8)). Tests: `a_region_s_gatherers_below_zero_take_neither_multiplier` (sim) and
+`the_sixteenth_held_out_games_score_as_pinned` (rondata); a mutation reading `reg_gatherers` signed turns the latter red.
+
+**What is not established.** Why region 0's `reg_gatherers` is below zero on 2759: both sides hold −1, so the
+decrement without a matching count is the original's and ours agrees; its writer was not read.

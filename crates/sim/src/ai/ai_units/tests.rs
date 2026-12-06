@@ -1074,3 +1074,23 @@ fn produce_unit_queues_the_whole_batch_down_the_city_walk() {
     assert!(sim.produce_unit(0, ids.unit, Some(0), 1, 0));
     assert_eq!(sim.buildings[ids.b].queue.items.len(), 4);
 }
+
+/// Item 5089: `create_units`' citizen arm reads `reg_gatherers` and
+/// `reg_gather_slots` as the stored `ushort`, so a region whose gatherer
+/// count went below zero takes neither multiplier (`006c5091`, `006c50ab`,
+/// both `jae`). run2091's state 2759: who=2's Citizen offer at a city in
+/// region 0, `reg_gatherers` −1 against 11 slots; base 1857, ×2 for no
+/// gatherers in the city and ×2 for no free peasant in the region is the
+/// original's 7428, and its tail `80 × 7428 / 118` is the dumped 5035.
+#[test]
+fn a_region_s_gatherers_below_zero_take_neither_multiplier() {
+    // The wrapped slot: 65535 is not below 11.
+    assert_eq!(gatherer_region_value(1857, -1, 11), 1857);
+    // run18b's 6580 (`docs/AI.md` §27.2): 19 < 22 takes × 3/2, 38 < 22 not.
+    assert_eq!(gatherer_region_value(1000, 19, 22), 1500);
+    // Both: 5 < 11 and 10 < 11.
+    assert_eq!(gatherer_region_value(1000, 5, 11), 3000);
+    let v = gatherer_region_value(1857, -1, 11) * 2 * 2;
+    assert_eq!(v, 7428);
+    assert_eq!(offer_value(256, 80, v, 80 + 9 + 29), 5035);
+}

@@ -511,6 +511,39 @@ pub fn offer_value(fac: i32, want: i32, val: i32, divisor: i32) -> i32 {
     if out < 0 { 9_999_999 } else { out }
 }
 
+/// `create_units`' citizen arm, its two region multipliers
+/// (`006c507e..006c50af`): `reg_gatherers[r] < reg_gather_slots[r]` takes
+/// `× 3/2`, and `reg_gatherers[r] × 2 < reg_gather_slots[r]` takes `× 2`.
+///
+/// ```text
+/// 006c507e  movzwl 0x115e(%ebx,%eax,2), %ecx   ; reg_gatherers[r], ushort
+/// 006c5086  movzwl 0x11de(%ebx,%eax,2), %eax   ; reg_gather_slots[r], ushort
+/// 006c5091  cmpw %ax, %cx ; jae               ; unsigned: × 3/2 when below
+/// 006c50a6  addl %ecx, %ecx                    ; gatherers × 2, as uint
+/// 006c50ab  cmpl %eax, %ecx ; jae              ; unsigned: × 2 when below
+/// ```
+///
+/// **Both operands are the stored `ushort`, compared unsigned** (item 5089).
+/// `reg_gatherers` goes below zero — a gatherer leaving a region no one was
+/// counted in — and the leaders line prints the slot `0xffff` on both
+/// sides; the original reads it as 65535, so neither multiplier fires. This
+/// crate read the `i32` −1 and took both: run2091's state 2759, who=2's
+/// Citizen offer at city 16 (region 0, `reg_gatherers` −1 against
+/// `reg_gather_slots` 11) carried `val` 15105 against the original's 5035,
+/// the value 1857 × 12 against 1857 × 4.
+pub fn gatherer_region_value(v: i32, reg_gatherers: i32, reg_gather_slots: i32) -> i32 {
+    let gath = reg_gatherers as u16 as i32;
+    let gslots = reg_gather_slots as u16 as i32;
+    let mut v = v;
+    if gath < gslots {
+        v = wm(v, 3) / 2;
+    }
+    if gath * 2 < gslots {
+        v = wm(v, 2);
+    }
+    v
+}
+
 /// `create_units`' **scholar arm**, from `k` to the `val` the tail is
 /// handed — the listing over `006c528c..006c52f5`, as one function so the
 /// claim has something to assert against.
@@ -1770,14 +1803,11 @@ impl Sim {
             v = wm(v, 10);
         }
         let cn = &self.ai.ai[w].census;
-        let gath = Census::reg(&cn.reg_gatherers, r);
-        let gslots = Census::reg(&cn.reg_gather_slots, r);
-        if gath < gslots {
-            v = wm(v, 3) / 2;
-        }
-        if gath * 2 < gslots {
-            v = wm(v, 2);
-        }
+        v = gatherer_region_value(
+            v,
+            Census::reg(&cn.reg_gatherers, r),
+            Census::reg(&cn.reg_gather_slots, r),
+        );
         if gatherers == 0 {
             v = wm(v, 2);
         }
