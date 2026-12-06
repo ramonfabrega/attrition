@@ -2133,6 +2133,15 @@ impl Sim {
         let Some(ty) = self.buildings[b].ty else {
             return;
         };
+        if std::env::var("RON_PROBE_5081").is_ok() && self.frame >= 20787 {
+            let corner = self.tile_corner(ty, self.buildings[b].pos);
+            let t = &self.tables.build_types[ty];
+            eprintln!(
+                "PROBE5081 mask_building frame {} b {} o/who {}/{} ty {} ident {:?} pos ({}, {}) corner ({}, {}) size {}x{} on {} alive {} city {:?}",
+                self.frame, b, self.obj_o_who(crate::combat::Obj::Building(b)).0, self.buildings[b].owner, ty, t.ident, self.buildings[b].pos.x, self.buildings[b].pos.y,
+                corner.x, corner.y, t.x_size, t.y_size, on, self.buildings[b].alive, self.buildings[b].city
+            );
+        }
         // `mask_me@006312a0`'s **first** write, before the footprint walk:
         // the flag on the cell holding the building's own position
         // (`cells[y / 0x300 * xs + x / 0x300].flags |= 0x4000`, and

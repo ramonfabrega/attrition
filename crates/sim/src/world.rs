@@ -2190,6 +2190,18 @@ impl World {
     /// cell's [`CellData::bad`] count.
     fn set_bad_path_bit(&mut self, t: Pos, on: bool) {
         let Some(i) = self.tile_index(t) else { return };
+        if std::env::var("RON_PROBE_5081").is_ok()
+            && [(16, 179), (15, 180), (27, 184)].contains(&(t.x, t.y))
+            && (self.tiles[i] & tile::BAD_PATH != 0) != on
+        {
+            let bt = std::backtrace::Backtrace::force_capture().to_string();
+            let frames: Vec<&str> = bt
+                .lines()
+                .filter(|l| l.contains("sim::") && !l.contains("backtrace"))
+                .take(8)
+                .collect();
+            eprintln!("PROBE5081 bad_path ({}, {}) {} {:?}", t.x, t.y, on, frames);
+        }
         let c = Self::cell_of_tile(t);
         let mut d = self.cell_data(c);
         let (mask, bad) = bad_path_step(self.tiles[i], d.bad, on);

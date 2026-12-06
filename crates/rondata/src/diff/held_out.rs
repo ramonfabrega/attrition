@@ -3854,6 +3854,54 @@ pub(crate) mod tests {
     /// queued attack: its post is its own `0x30` cell centre (24360, 32328)
     /// in run2044, where ours read the queued attack's (24408, 32616).
     #[test]
+    fn probe_5081_row_97() {
+        if std::env::var("RON_PROBE_5081").is_err() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = THIRTEENTH.table.iter().position(|r| r.row == 97).expect("row 97");
+        let (Some(rcx), _) = paths(&THIRTEENTH, k) else {
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 97's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let end: i64 = std::env::var("RON_PROBE_END").ok().and_then(|v| v.parse().ok()).unwrap_or(20789);
+        let tiles = [(16, 179), (15, 180), (27, 184)];
+        let mut last: Vec<u16> = tiles.iter().map(|&(x, y)| built.sim.world.tile_mask(sim::world::Pos::new(x, y))).collect();
+        while built.sim.frame < end {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+            let now: Vec<u16> = tiles.iter().map(|&(x, y)| built.sim.world.tile_mask(sim::world::Pos::new(x, y))).collect();
+            if now != last {
+                eprintln!("PROBE5081 state {} masks {:04x?} -> {:04x?}", built.sim.frame, last, now);
+                last = now;
+            }
+            if built.sim.frame == 20787 || built.sim.frame == 20788 {
+                let sim = &built.sim;
+                for b in 0..sim.buildings.len() {
+                    let Some(ty) = sim.buildings[b].ty else { continue };
+                    let t = &sim.tables.build_types[ty];
+                    let c = sim.tile_corner(ty, sim.buildings[b].pos);
+                    for &(x, y) in &tiles {
+                        if x >= c.x - 1 && x <= c.x + t.x_size && y >= c.y - 1 && y <= c.y + t.y_size {
+                            let rows: Vec<String> = (0..t.y_size).map(|v| (0..t.x_size).map(|u| if t.blocks(u, v) { '1' } else { '0' }).collect()).collect();
+                            eprintln!(
+                                "PROBE5081 near state {} tile ({}, {}) b {} who {} ty {} {:?} corner ({}, {}) {}x{} alive {} started {} active {} blocks {:?}",
+                                sim.frame, x, y, b, sim.buildings[b].owner, ty, t.ident, c.x, c.y, t.x_size, t.y_size,
+                                sim.buildings[b].alive, sim.buildings[b].started, sim.buildings[b].active, rows
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn row_14_s_longbowman_posts_its_attack_on_its_own_cell_on_run2044() {
         let Some(inst) = crate::testenv::install() else {
             return;
