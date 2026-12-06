@@ -151,7 +151,11 @@ def main(argv=None):
         if not args.trees:
             # The ranges records and the text dumps past two billion bytes
             # (DECISIONS 149 §1; item 5034), each in pieces the compressor takes.
-            subprocess.run([sys.executable, str(ROOT / 'trace/split.py'), '--archive', '--dumps'], check=False)
+            # `--dumps` is off until item 5097 lands (the pass of 2026-12-06,
+            # second; DECISIONS 177 §9): the split of run178's and run1018's
+            # dumps turned that pass's gate red, `diff::transfer`'s reader
+            # opening the path itself and reading the first piece.
+            subprocess.run([sys.executable, str(ROOT / 'trace/split.py'), '--archive'], check=False)
         if not compress(trees):
             print('afsctool is not on this PATH: nothing compressed')
     found = scan(trees)

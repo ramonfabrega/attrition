@@ -55,6 +55,8 @@ pass before it is `2026-12-06-fable-pass-fifteenth.md`.*
 | the suite re-timed (`suite_timings.py --stale-only`) | 9 stale tests re-timed: 2,978 tests, 10,798 s, from 2,969 and 10,461 |
 | the rubric (`rubric.py --record`) | as the pass before's: ported 740, replaced by design 331, open 569, lockstep bytes 78.1 %, unit types seen 296 of 302, 293 dumps |
 | act 1 (`pass-1206b/compress.log`, `acts.log`) | run178's dump 4.00 → 0.10 GiB in five pieces and run1018's 3.07 → 0.06 in four, each concatenation's SHA-256 the whole file's; 0 damaged; 217 → 237 GB free; the fold 0.1 GiB; the debug profile's clean 11.8 GiB |
+| the pass's first gate (`gate-pass-1206b.log` on `56c4ecbac`) | `gate exit 1` at the merge pins, 7 of 9 steps: `diff::transfer::the_held_leaves_transfer_on_the_original_s_printed_inputs`, 470,512 pairs against a pin of 481,848 |
+| the join (`pass-1206b/join.log`, `join2.log`) | both dumps one file again, 4,297,129,978 and 3,291,280,258 bytes, SHA-256 `041237f6…` and `deb94bc1…` as before the split; the test green on them |
 | the debug profile (`pass-1206b/debug-sim-lib.log`) | `zsh tools/check.sh test -p sim --lib`: 2,922 passed, 4 failed, 118 s |
 | the inventory (`pass-1206b/inventory.txt`) | exit 1: the temp directory 7.2 GiB against 6; the project 168.7 against 220, the archives 97.1 against 140, the build trees 29.7 against 35; 242 GB free |
 | the freeze (`pass-1206b/freeze-acts.log`, the drain gate's 2,062 lister files) | 16:13 to 16:19 −05:00, exit 0: 13 logs frozen, 0.59 GiB allocated freed, each read back against its SHA-256, 31 skipped |
@@ -77,6 +79,9 @@ pass before it is `2026-12-06-fable-pass-fifteenth.md`.*
 - **The four debug reds are fixtures** (§6), item 5096.
 - **The seventeenth is the Standard map again** (§7), its shape Ramon's;
   the start is counted by size beside it.
+- **Act 1's dump split is undone until its readers are listed** (§9):
+  it turned the pass's gate red on a reader that opens a path itself;
+  item 5097.
 - **The temp directory is cleared of finished gates' directories**
   (§9): regenerable, 7.2 GiB against 6.
 
@@ -90,6 +95,7 @@ pass before it is `2026-12-06-fable-pass-fifteenth.md`.*
 | 5094 the seventeenth | rules, whole; the chain's, after 5093 | its line as found | the declaration, before any file | — |
 | 5095 the start by size | start, whole; the client's | starts built, and whole on state 0, of ninety | the census with no game | a refusal is not an unported arm |
 | 5096 the debug profile | rules, scoped; unseated | four reds to 0, on the gate | the four fixtures | a mended fixture's test fails in release |
+| 5097 the dumps' readers | rules, scoped; unseated | the two dumps' 7.07 GiB, split at the pass after | a lister of every reader that opens a dump's path itself | — |
 
 ## Built
 
@@ -131,6 +137,6 @@ pass before it is `2026-12-06-fable-pass-fifteenth.md`.*
 
 ## The gate
 
-`gate-pass-1206b.log`, whole with `--require-fixtures`, on the pass's
-commit. Its exit line is the handover's: the opener names the log, and
+`gate-pass-1206c.log`, whole with `--require-fixtures`, on the pass's
+second commit; `gate-pass-1206b.log`, on its first, is the red one above. Its exit line is the handover's: the opener names the log, and
 the driver's first act reads it.

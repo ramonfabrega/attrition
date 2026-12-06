@@ -20565,7 +20565,7 @@ is `~/Library/Caches/attrition/pass-1206b/`.
 | the sixteenth (5080, 5083, 5086, 5089, 5090) | 5 | declared, 8 taken, 3 of 8 whole as found, 6 of 8 now; three rules and one arm of the map chain | 31.10 |
 | the siblings (5062, 5082, 5084, 5087, 5088) | 5 | `sibling_reads::AGREE` 83 → 113 of 133; no game moved; one build parted two whole games and was reverted | 38.48 |
 | the end of a game the original closes (5035) | 1 | ours ends 51 of 51 such rows on the original's state, pinned with no build | 5.21 |
-| the dumps past 2^31 bytes (5034) | 1 | a dump read in pieces; split at this pass, §9 | 7.86 |
+| the dumps past 2^31 bytes (5034) | 1 | a dump read in pieces; the split taken at this pass and undone, §9 | 7.86 |
 
 - **Two games for 25.86 USD on the small map, and the fifteen closed
   batteries read 120 of 120.** `Parity:` reached 128 of 128 at item
@@ -20711,12 +20711,11 @@ Item 5088 found them on its base. `zsh tools/check.sh test -p sim
 **§8. The seats, and the parked.** The ledger's 5091, row 107; parity's
 5092, row 67; the chain's 5093, the sixteenth as a `Battery`, and 5094,
 the seventeenth, after it on the same seat; the client's 5095, the start
-by size. Unseated: 5096, the debug profile. Twenty-three parked findings
+by size. Unseated: 5096, the debug profile, then 5097, the dumps' readers. Twenty-three parked findings
 over sixteen journals, no `FABLE:` marker, the ledger 0 open: 5080a and
 5083a were mended by item 5086; 5090b and the lister's unbuilt rows rest
 under §4; 5034a (a tool that takes a dump by path reads its first
-piece) is live on two dumps since this pass's split and `split.py
---join` restores either; the rest name no score (5035a, 5062a to 5062e,
+piece) is what turned this pass's gate red, in a test (§9, item 5097); the rest name no score (5035a, 5062a to 5062e,
 5078a, 5081a, 5082a, 5084a to 5084c, 5085a, 5087a, 5088a to 5088c,
 5089a, 5090a). Two notes for the loop's tools stand unbuilt:
 `tools/mutate.py --batch` scores a break that forces a debug rebuild as
@@ -20726,8 +20725,17 @@ first run waits on admission inside its own clock (5088).
 **§9. The acts.** Act 1 split the two dumps item 5034's reader takes in
 pieces, with no lane out: run178's 4.00 → 0.10 GiB in five pieces and
 run1018's 3.07 → 0.06 in four, each concatenation's SHA-256 the whole
-file's; the compressor after it 0 damaged, 217 → 237 GB free; the fold
-0.1 GiB; the debug profile cleared, 11.8 GiB. The two open rows score as
+file's. **The split turned the pass's first gate red and was undone.**
+`gate-pass-1206b.log` on `56c4ecbac` stopped at its merge pins:
+`diff::transfer`'s leaf test read 470,512 pairs against a pin of
+481,848, because its `extract` opens a dump's path itself and read the
+first piece of each. Item 5034 had measured four tests and the map
+chain's on clones and listed no reader outside `capture::Source`; its
+parked 5034a named the same fault in the Python tools. Both dumps were
+joined back (`split.py --join`), their SHA-256s the whole files',
+`archive_compress.py` passes no `--dumps`, and item 5097 lists the
+readers before the split is taken again. The compressor 0 damaged, 217 →
+237 GB free; the fold 0.1 GiB; the debug profile cleared, 11.8 GiB. The two open rows score as
 pinned. The drift: nothing moved, sixteen tests in 944 s, and
 `repin_held.py` refused the sixteenth's eight rows by their residue
 (§2). The draws battery: nine as pinned. The seam table: 120 walks, 0
