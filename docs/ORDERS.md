@@ -1555,6 +1555,13 @@ FILTER_BUILDREPAIR)`, keeping a unit whose **action** is a `BUILD_AT` on
 one of them and counting it once (the scan `break`s on its first match);
 take the fewest — ties → first, the min-search being a strict `<` up from
 index 0 — and `swarm_around(site, QUEUE_LAST, BUILD_AT, 0)`; return 1.
+**The two passes meet on numbers** (item 5092): the kept list is each
+site's `+10` (`o`), and a unit counts when its action's target (`+0xd8`)
+holds that number at `+8` and the builder's owner at `+0xc`. No `uid` is
+read, so a `BUILD_AT` on a dead site counts on the newer site that took its
+number. Diff-backed: run2095's `2/39`, `2/43` and `2/53` hold `(2032, uid
+85)` on 5019 where 2032 is a fresh site of uid 243, and theirs sends `2/9`
+to 2041; row 67 of the sixteenth comes whole on all 6,071 states with it.
 
 `find_repair_spot@00604320` is §5.10 too; `find_gather_spot` is §6.6.
 
@@ -4536,6 +4543,11 @@ moves fall out of dispatching once on the front at the top of `work`.
   `find_construct_sites` takes descending slot order there instead. Neither
   has a capture behind it; two of a player's sites in one four-tile cell,
   with equal builder counts, is what would tell them apart.
+- **`check_build_order`'s crowd count by number** (§5.3; parked 5092a):
+  `SimCheckBuild::found_target` hands back the order's building slot, where
+  `find_build_spot`'s count (§5.5) now meets on the site's number. Whether
+  `00603470`'s count reads `+8` as `find_build_spot`'s does is unread; no
+  first parting names it.
 - **`find_repair_spot` is still absent**, on all four of its arms
   (§5.5, §5.6, §5.9). It needs `FILTER_DAMAGED` and the difficulty gate,
   and it only ever runs when the build search comes back empty.

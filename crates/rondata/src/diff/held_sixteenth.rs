@@ -1374,7 +1374,8 @@ pub(crate) const SIXTEENTH_HUMANS: [Builds; 8] = [
 /// 14,880, each first parting on state 384. Row 27 (run2082) moved whole
 /// with item 5089: leaders 4,099 -> 4,292 of 4,292. Rows 127 and 147 moved
 /// whole with item 5090, and row 67's leaders and world 411 -> 5080 and
-/// 5021.
+/// 5021; row 67 whole with item 5092. Row 107 moved with item 5091: eleven
+/// lines whole, its first parting 3532 (units) -> 4414 (leaders).
 pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     // run2089: row 7
     Some(super::held_out::FirstScore {
@@ -1451,25 +1452,17 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // Moved by item 5090 (the land regions walked by the original's
         // number): leaders 4,953 -> 5,080 and world 5,007 -> 5,021, each
         // first parting 411 -> 5080 and 5021; units' 5020 is the first.
+        // Moved whole by item 5092 (run2095, state 5020, units record 9,
+        // who 2's Citizen `2/9`: `order.target` ox ours 2032 uid 243,
+        // theirs 2041 uid 244; `find_build_spot` counts a builder by the
+        // site's number, so `2/39`, `2/43` and `2/53`'s stale `(2032, uid
+        // 85)` crowd the new 2032): every line 6,071 of 6,071, ours' end
+        // 5961 -> none; the game is whole.
         moved: Some(super::held_out::Score {
             states: 6071,
-            agreed: [
-                5020, 5025, 6071, 5048, 5080, 5022, 5021, 5080, 5111, 5978, 5274, 5021,
-            ],
-            first: &[
-                ("units", (5020, Some(1909811445), 1216835964)),
-                ("builds", (5025, Some(3832191691), 3293289229)),
-                ("ammo", (5048, Some(3264826552), 4189342757)),
-                ("deaths", (5080, Some(2069476941), 2049291848)),
-                ("groups", (5022, Some(911849750), 2917710103)),
-                ("guys", (5021, Some(459139219), 1755570635)),
-                ("leaders", (5080, Some(3153618400), 4271400418)),
-                ("cities", (5111, Some(2882106483), 4050220147)),
-                ("items", (5534, Some(2938439451), 2949973791)),
-                ("goods", (5214, Some(4170201001), 239548333)),
-                ("world", (5021, Some(809177168), 2550469060)),
-            ],
-            over: Some(5961),
+            agreed: [6071; 12],
+            first: &[],
+            over: None,
         }),
     }),
     // run2090: row 87
@@ -1508,7 +1501,18 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: Some(6249),
         },
-        moved: None,
+        // Moved by item 5091 (a re-homing plane passes over an unfinished
+        // base): eleven lines whole on 7,161 states, units 3,532 -> 7,161;
+        // leaders 3,723 -> 4,414, first parting 3532 -> 4414 (leaders);
+        // ours' end 6249 -> none.
+        moved: Some(super::held_out::Score {
+            states: 7161,
+            agreed: [
+                7161, 7161, 7161, 7161, 7161, 7161, 7161, 4414, 7161, 7161, 7161, 7161,
+            ],
+            first: &[("leaders", (4414, Some(1073538001), 3908363221))],
+            over: None,
+        }),
     }),
     // run2079: row 127
     Some(super::held_out::FirstScore {
@@ -1565,8 +1569,8 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// **The sixteenth's line**: the games whole of those taken, and the games
 /// taken, from [`SIXTEENTH_SCORES`] alone.
 /// Item 5089: (3, 8) -> (4, 8), row 27 whole. Item 5090: (4, 8) -> (6, 8),
-/// rows 127 and 147 whole.
-pub(crate) const SIXTEENTH_LINE: (usize, usize) = (6, 8);
+/// rows 127 and 147 whole. Item 5092: (6, 8) -> (7, 8), row 67 whole.
+pub(crate) const SIXTEENTH_LINE: (usize, usize) = (7, 8);
 
 /// **The sixteenth battery** (item 5093; DECISIONS 177 §2): its table,
 /// pins and line as the fifteen's, so `held_out::BATTERIES` reads it and

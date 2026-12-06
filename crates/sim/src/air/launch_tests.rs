@@ -1241,6 +1241,43 @@ fn a_plane_whose_home_is_razed_flies_to_the_nearest_base_or_dies() {
     assert!(!s.obj_alive(Obj::Unit(u)), "no base: it dies");
 }
 
+/// **A re-homing plane passes over an unfinished base** (item 5091,
+/// `docs/AI.md` §236): `Unit::check_fuel@005e9be0`'s loop over the owner's
+/// buildings (`5e9d0e`) and its test of the order's own home (`:146`) each
+/// call vslot `+0x4c`, which for a `Build` is `0x472350`,
+/// `WallData::is_active` (`flags & 4`, construction finished), before
+/// `can_carry`. Row 107 of the sixteenth (run2094): who=1's Mirage `1/97`
+/// (TI 296) loses its home 2026 on 3532 and theirs writes the finished
+/// Airbase `1/2037` at (11232, 32352), passing over the nearer site
+/// `1/2041` at (16608, 44064) (flags 1, `construct_hits` 1); ours wrote
+/// the site. Made to fail on the base: the site was written (the first
+/// assertion).
+#[test]
+fn a_re_homing_plane_passes_over_an_unfinished_base() {
+    let mut s = sim();
+    let (base, _) = base_and_target(&mut s);
+    let airbase = s.buildings[base].ty;
+    let far = s.add_building(0, Pos::new(11616, 30000), 0);
+    s.buildings[far].ty = airbase;
+    let site = s.add_building(0, Pos::new(11616, 21000), 0);
+    s.buildings[site].ty = airbase;
+    s.buildings[site].active = false;
+    let u = returning_from(&mut s, base, Pos::new(11616, 17000));
+    s.buildings[base].alive = false;
+    s.plane_air_physics(u, None, 1201);
+    assert_eq!(
+        patrol_home(&s, u),
+        Some(far),
+        "the finished base, not the site"
+    );
+    s.buildings[far].active = false;
+    s.plane_air_physics(u, None, 1202);
+    assert!(
+        !s.obj_alive(Obj::Unit(u)),
+        "its home unfinished and no other finished: it dies"
+    );
+}
+
 /// **A plane's step snaps its figure's `last_angle` with its `angle`**
 /// (item 4725, `docs/RECGAME.md` §13.3): `Unit::do_air_physics@005e86d0:219`
 /// calls `Guy::set_angle(guy 0, heading, 1)`, which writes `+0x18` and

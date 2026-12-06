@@ -7010,6 +7010,31 @@ fn an_ai_builder_takes_the_next_site_nearest_first_and_least_crowded() {
         !sim.find_build_spot(u),
         "a site under attack is not offered to a free builder"
     );
+
+    // 6. **The count is by number** (item 5092): the second pass compares
+    //    the action's target `ox` and `whom` with the sites' numbers and
+    //    reads no `uid`, so a builder still holding a `BUILD_AT` on a dead
+    //    site counts on the newer site that took its number. run2095's
+    //    `2/39`, `2/43` and `2/53` hold `(2032, uid 85)` on 5019 where 2032
+    //    is a fresh site of uid 243, and theirs sends `2/9` to 2041.
+    let (mut sim, t, citizen) = ground();
+    let old = sim.place_building(0, t.farm, tile_pos(38, 32)).unwrap();
+    sim.close_building(old, true);
+    let close = sim.place_building(0, t.farm, tile_pos(38, 32)).unwrap();
+    let further = sim.place_building(0, t.farm, tile_pos(48, 32)).unwrap();
+    assert_ne!(close, old, "the new site is another building");
+    // `Objects::find_free` hands a closed number to a later object; this
+    // ground's placer numbers onward, so the reuse is written in.
+    sim.buildings[close].index = sim.buildings[old].index;
+    let stale = spawn(&mut sim, 0, citizen, tile_pos(38, 34));
+    sim.add_build_order(stale, old, QueuePos::New, false);
+    let u = spawn(&mut sim, 0, citizen, tile_pos(36, 32));
+    assert!(sim.find_build_spot(u));
+    let held: Vec<Body> = sim.units[u].orders.iter().map(|o| o.body).collect();
+    assert!(
+        held.contains(&Body::Build(further)) && !held.contains(&Body::Build(close)),
+        "a stale order on the number crowds the near site: {held:?}"
+    );
 }
 
 /// **`game->total_units` counts owners below nine** (`Unit::init@00612100
