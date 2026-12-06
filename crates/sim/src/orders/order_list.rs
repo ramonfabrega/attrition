@@ -625,6 +625,7 @@ impl Sim {
 
     /// `Unit::add_build_order`.
     pub fn add_build_order(&mut self, u: usize, b: usize, pos: QueuePos, action: bool) {
+        self.probe_5092("add_build_order", u, b);
         self.units[u].was_builder = true;
         let order = Order {
             flags: if action { flag::ACTION } else { 0 },
@@ -2076,4 +2077,24 @@ pub(crate) fn add_air_attack_ground_steps<C, O>(
         rotate(cx);
     }
     update(cx);
+}
+
+impl crate::Sim {
+    /// PROBE item 5092, reverted whole: who builds on 5019..=5022.
+    pub(crate) fn probe_5092(&self, tag: &str, u: usize, b: usize) {
+        if std::env::var_os("RON_PROBE_5092").is_none() || !(5018..=5022).contains(&self.frame) {
+            return;
+        }
+        let unit = &self.units[u];
+        if unit.owner != 2 {
+            return;
+        }
+        eprintln!(
+            "P5092 f{} {tag} unit 2/{} slot {u} -> building o {} \n{}",
+            self.frame,
+            unit.index,
+            self.buildings[b].index,
+            std::backtrace::Backtrace::force_capture()
+        );
+    }
 }

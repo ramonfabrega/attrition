@@ -234,6 +234,7 @@ impl Sim {
         if new {
             self.clear_orders(u);
         }
+        self.probe_5092("swarm_member", u, b);
         self.add_move_facing_order(u, spot, kind, QueuePos::First, false, facing, None, false);
         // **The builder's mark.** `action_swarm_around@0070fbe0` has one
         // arm for `QUEUE_NEW` and `QUEUE_LAST` (`QUEUE_FIRST` re-enters
@@ -294,6 +295,7 @@ impl Sim {
         let Some((spot, facing)) = self.swarm_spot(u, b, building) else {
             return;
         };
+        self.probe_5092("swarm_around_last", u, b);
         let gathering = self
             .action_of(u)
             .is_some_and(|i| self.units[u].orders[i].index() == index::GATHER);
