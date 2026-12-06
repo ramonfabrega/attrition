@@ -22,13 +22,13 @@
 /// **The game's end, compared** (item 5035): the closed rows our walk is
 /// over on the state the original's last tick makes and on none before, of
 /// the rows the original closes (`FirstScore::last`, every battery).
-/// Item 5093: (51, 51) -> (56, 58), the sixteenth's seven closed rows once
-/// it is a battery. Rows 7, 27, 47, 87 and 127 end on their tick; rows 67
-/// and 107, the two that part, end early in ours: over on 5961 where the
-/// original closes on 6070 (run2084), on 6249 where it closes on 7160
-/// (run2085), each past its first parting (5020, 3532).
+/// Item 5093: (51, 51) -> (58, 58), the sixteenth's seven closed rows once
+/// it is a battery, each on its tick. On its own base it read (56, 58):
+/// rows 67 and 107 ended early in ours, over on 5961 against the original's
+/// 6070 (run2084) and on 6249 against 7160 (run2085); items 5091 and 5092,
+/// merged before its gate, end both on the tick.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (56, 58);
+pub(crate) const GAME_END: (usize, usize) = (58, 58);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
