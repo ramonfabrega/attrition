@@ -784,6 +784,52 @@ impl Sim {
         }
     }
 
+    /// **The flat arm's footprint sum** (`BuildTypeData::calc_gather@00639e40`,
+    /// `639fa1…63a01d`; item 5079): over every valid tile of the footprint
+    /// whose cell `WorldData::get_whose` names no one, the owner or an ally
+    /// of the owner (`LeaderData::is_ally`), the land's `num_make` of `good`
+    /// (`WorldData::get_land@006b4c70` with 1, the tile form), times
+    /// `RIVER_RESOURCE_VALUE` on a river tile (`is_river`, `0x800`). A tile
+    /// another leader holds is skipped whole (`goto LAB_0063a012`).
+    ///
+    /// run2067's state 15080: who 1's Oil Well `1/309` at corner (4, 4)
+    /// stands on sixteen tiles of who 2's territory, so its sum is 0 and it
+    /// pays no oil, where a fixed sixteen read who 1's `resources[5]` 3280
+    /// against theirs' 2720.
+    pub fn flat_sum(&self, ty: usize, who: Player, corner: Pos, good: usize) -> i32 {
+        let river_value = self.tables.tuning.river_resource_value;
+        let mut sum = 0i32;
+        for t in self.footprint(ty, corner) {
+            if !self.world.tile_in_bounds(t) {
+                continue;
+            }
+            if let Some(o) = self.world.owner(World::cell_of_tile(t)).player()
+                && o != who
+                && !self.is_ally(who, o)
+            {
+                continue;
+            }
+            let Some(land) = usize::try_from(self.world.land_class_tile(t))
+                .ok()
+                .and_then(|i| crate::world::LANDS.get(i))
+            else {
+                continue;
+            };
+            let river = self.world.tile_mask(t) & tile::RIVER != 0;
+            for k in 0..crate::world::MAKES_PER_LAND {
+                if usize::try_from(land.good[k]).ok() != Some(good) {
+                    continue;
+                }
+                let mut amount = land.amount[k];
+                if river {
+                    amount = amount.wrapping_mul(river_value);
+                }
+                sum = sum.wrapping_add(amount);
+            }
+        }
+        sum
+    }
+
     /// Step 7: river tiles under the footprint (`calc_gather` lines 428–450).
     fn footprint_rivers(&self, ty: usize, corner: Pos) -> i32 {
         self.footprint(ty, corner)

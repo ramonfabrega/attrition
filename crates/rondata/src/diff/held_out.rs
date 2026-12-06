@@ -4189,6 +4189,64 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 94's oil well on another's land pays by its tiles** (item 5079,
+    /// `docs/ECONOMY.md` "What a city gives"): on run2067's 15080, who 1's
+    /// dirty-grid reassembly, its Oil Well `1/309` (b218, corner (4, 4), in
+    /// no city, one worker arrived) stands on sixteen tiles of who 2's
+    /// territory. `BuildTypeData::calc_gather@00639e40`'s flat arm skips a
+    /// tile whose `get_whose` is neither the owner nor an ally, so the
+    /// footprint's sum is 0 and the well pays nothing: who 1's oil
+    /// `resources[5]` 2720 (Capitalism's 1600 and two wells of 560), where a
+    /// fixed sixteen read 3280.
+    #[test]
+    fn row_94_s_oil_well_on_another_s_land_pays_by_its_tiles_on_15080() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = FOURTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 94)
+            .expect("row 94");
+        let (Some(rcx), _) = paths(&FOURTEENTH, k) else {
+            eprintln!("skipping: row 94's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 94's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut step_to = |built: &mut crate::diff::Built, f: i64| {
+            while built.sim.frame < f {
+                stream.apply(built.sim.frame as i32, built);
+                built.sim.command().tick();
+            }
+        };
+        let oil = sim::economy::Resource::Oil as usize;
+        step_to(&mut built, 15079);
+        assert_eq!(built.sim.economy.ledgers[1].rate[oil], 3280, "15079, both");
+        step_to(&mut built, 15080);
+        let sim = &built.sim;
+        let b = (0..sim.buildings.len())
+            .find(|&b| {
+                let bd = &sim.buildings[b];
+                bd.alive && bd.owner == 1 && bd.uid == 309
+            })
+            .expect("1/309 stands on 15080");
+        let ty = sim.buildings[b].ty.expect("1/309's type");
+        let corner = sim.tile_corner(ty, sim.buildings[b].pos);
+        assert_eq!((corner.x, corner.y), (4, 4), "1/309's corner");
+        assert_eq!(sim.flat_sum(ty, 1, corner, oil), 0, "1/309's footprint sum");
+        assert_eq!(
+            (
+                sim.economy.ledgers[1].rate[oil],
+                sim.economy.ledgers[1].income[oil]
+            ),
+            (2720, 2720),
+            "who 1's oil on 15080, theirs'"
+        );
+    }
+
     /// **Row 117's barge lands its Bowmen on its queued attack** (item
     /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
     /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →
@@ -33800,13 +33858,14 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
         // member the spiral never places walks near the building at tolerance
         // 0xc0, so the human Citizen `0/1` gathered onto the Senate `0/2001` on
         // 12002 walks: eleven lines whole for 17,053 states, leaders
-        // 12022 -> 15080.
+        // 12022 -> 15080. Item 5079: `calc_gather`'s flat arm skips a
+        // non-ally's tile, so who 1's Oil Well `1/309` on who 2's land pays
+        // nothing on 15080 (oil 3280 -> 2720): leaders 15080 -> whole, all
+        // twelve lines for 17,053 states.
         moved: Some(Score {
             states: 17053,
-            agreed: [
-                17053, 17053, 17053, 17053, 17053, 17053, 17053, 15080, 17053, 17053, 17053, 17053,
-            ],
-            first: &[("leaders", (15080, Some(2711679251), 2797727830))],
+            agreed: [17053; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -33856,8 +33915,10 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
 /// action and the head (`find_def_pos`), so row 14 is whole: (5, 8) -> (6, 8).
 /// Item 5058: a human builder done with nothing to gather repairs
 /// (`build_done`'s `LAB_00603cf5`), so row 54 is whole: (6, 8) -> (7, 8).
+/// Item 5079: `calc_gather`'s flat arm skips a non-ally's tile, so row 94's
+/// Oil Well `1/309` pays nothing on 15080 and row 94 is whole: (7, 8) -> (8, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_FOURTEENTH_LINE: (usize, usize) = (7, 8);
+pub(crate) const HELD_OUT_FOURTEENTH_LINE: (usize, usize) = (8, 8);
 
 /// The fourteenth battery (item 5047): the thirteenth's seats, team, length
 /// and building human on rows 14, 34, …, 154.
