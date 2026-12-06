@@ -102,6 +102,7 @@ def make_archive(base):
                  'gamelog-run100-greatlakes-24k-trace.txt'):
         write(logs / name, 4096)
     write(logs / 'gamelog-run500-exact.txt.ronidx-v1-1-2-3', 100)
+    write(logs / 'gamelog-run500-exact.txt.1', 4096)
     write(logs / '.ron-oracle-v1' / 'cache.bin', 4096)
     write(data / 'recomp' / 'a' / 'b.bin', 2 * 4096)
     write(data / 'sweep-trial-1' / 'c.bin', 4096)
@@ -163,6 +164,12 @@ class Classes(Archive):
         row = self.by['logs/gamelog-run500-exact.txt.ronidx-v1-1-2-3']
         self.assertEqual(row['class'], 'pinned')
         self.assertIn('index of', '; '.join(row['notes']))
+
+    def test_a_dump_s_piece_follows_its_dump(self):
+        row = self.by['logs/gamelog-run500-exact.txt.1']
+        self.assertEqual(row['class'], 'pinned')
+        self.assertIn('exact', '; '.join(row['notes']), 'pinned by the dump\'s own name, not a tag')
+        self.assertIn('piece 1 of gamelog-run500-exact.txt', '; '.join(row['notes']))
 
     def test_a_rust_comment_is_not_a_pin(self):
         self.assertEqual(self.cls('logs/gamelog-run800-commented.txt'), 'rust-comment')
