@@ -45891,3 +45891,24 @@ another lane.
 
 **What it holds**: item 5074's leaf. `held_out::tests::row_97_s_anti_air_round_leaves_from_the_stored_z_on_run2064`
 pins the round on 8568 as the original prints it. No test reads the take itself.
+## run2067 — parity held out, fourteenth battery, row 94's file to 15,330 with every line's ranges from 15076 (2026-12-05, item 5077, `att-5077`)
+
+`docs/journal/2026-12-05-item-5077.md`. **What the disk could not answer**: run2037 holds sums only, and run2061's
+ranges stop at 12253; row 94's leaders parted first on 15080 after item 5071. The take: `zsh tools/pass_takes.sh <job
+dir> --away 900` on one row (`run2067`, `item5047-row094-24000.rcx`, end 15330, word 15080), so the launch line is the
+pass's: `viadriver.sh golden_capture.sh ~/ron-golden/run2067 --recording … --end-frame 15330 --allow-early-end --cover
+cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def
+RNG_MASK=0xfff --tracer-def RNG_FROM=15076 --timeout 3600 --stall-seconds 120`, run after `tools/gamelog/away.sh` (idle
+24,268 s) and waited on in the background.
+- **The disk**: 200 GB free before, 197 after.
+- **The run**: pool lane 1, launched 20:58:10 −05:00, waiter exited 21:16:52 (1,122 s), exit 0, `success`, no
+  relaunch, `last_frame` 15330, not ended early. The recording is run2037's.
+- **The record**: `~/ron-golden/run2067/map-14/rontrace.ranges`, 247,109,324 bytes, SHA-256
+  `c1c7b75f7d71aa039957813d83fcf3763c732fcccdaaa58762d7dece44fb4ea2`; `rontrace.log`, 819,214,400 bytes.
+- **Printed** (`print_ranges … 15076 15330`): only the leaders line parts, from 15080 to the window's end. On 15080
+  who 1's record: oil (`resources[5]`, `income[5]`) 3280 in ours against 2720 in theirs, `leftover[5]` 3768 against
+  2928, and `score` 15487 against 15480 with `score_economy` 373 against 366 (`income / 80`: 41 against 34).
+- Filed with `filerun.py run2067 heldout14-row094-ranges-15330` (linked).
+
+**What it holds**: item 5077's leaf (who 1's Oil Well `1/309`, its footprint in who 2's territory, paid by ours and
+not by theirs). No test reads the take yet; the build that reads it is 5077's successor.
