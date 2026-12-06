@@ -52,6 +52,7 @@ impl Sim {
     /// (`local_38`); `members` is the per-member decision the order loop
     /// already made (§6.5), which is the same predicate this loop
     /// re-derives — see [`Sim::group_plan_takes`].
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn group_plan_path(
         &mut self,
         g: &Group,
@@ -60,13 +61,12 @@ impl Sim {
         kind: MoveKind,
         formation: i32,
         from: Pos,
+        tolerance: i32,
     ) {
-        // `Group::action_move_to@0070fba0` is the only caller the
-        // simulation has, and it is one line: `action_move_near(this, x, y,
-        // tolerance 0, …)` (§2). The tolerance rides on every entry pushed
-        // below, and is what run20's dump prints as the goal's
-        // `tolerance 0`.
-        const TOLERANCE: i32 = 0;
+        // `Group::action_move_to@0070fba0` is one line: `action_move_near(this,
+        // x, y, tolerance 0, …)` (§2), and run20's dump prints the goal's
+        // `tolerance 0`; `Group::action_gather@00700b90`'s walkers pass
+        // `0xc0` (item 5071). The tolerance rides on every goal pushed below.
 
         let Some(base) = f.to.get(f.idx).copied() else {
             return;
@@ -93,7 +93,7 @@ impl Sim {
             let goal = base;
             chain.push(PathData {
                 to: goal,
-                tolerance: TOLERANCE,
+                tolerance,
                 flags: path_flag::FINAL,
             });
             if vector_dist(start.x - goal.x, start.y - goal.y) < NO_PLAN_WITHIN {
@@ -124,7 +124,7 @@ impl Sim {
         // (an off-map goal returns −1 with nothing on it). Then every
         // member plans its own.
         let (Some(leader), false) = (leader, chain.is_empty()) else {
-            self.group_plan_each(g, f, members, from, TOLERANCE);
+            self.group_plan_each(g, f, members, from, tolerance);
             return;
         };
 
