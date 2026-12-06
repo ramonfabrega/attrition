@@ -2785,3 +2785,32 @@ fn a_marching_army_drops_a_friendly_target_off_the_map() {
         assert_eq!(kept, closed, "closed {closed}: the target kept");
     }
 }
+
+/// **`Army::engagement@006f5160`'s seed reads the action's own pair**
+/// (`6f5333`–`6f5369`, vslot `+0x3c`'s `+8`/`+0xc`, item 5084): a
+/// fighter whose head attack is on one foe, with a mandatory attack on
+/// another queued behind it, seeds the army with the head's foe, not the
+/// copy's.
+#[test]
+fn the_engagement_seed_is_the_action_s_target_not_the_queued_one() {
+    let (mut sim, c) = sim_with_city();
+    let t = soldier_type(&mut sim);
+    let slot = sim.init_army(1, Some(c));
+    let p = Pos::new(0x5000, 0x5000);
+    sim.ai.armies[1].list[slot].pos = p;
+    let mine: Vec<usize> = (0..3)
+        .map(|k| put(&mut sim, 1, t, Pos::new(p.x + k * 0x40, p.y)))
+        .collect();
+    for &u in &mine {
+        sim.army_add_unit(1, slot, u);
+    }
+    let foe = put(&mut sim, 0, t, Pos::new(p.x + 0x100, p.y));
+    let queued = put(&mut sim, 0, t, Pos::new(p.x + 0x200, p.y));
+    sim.add_attack_order(mine[0], Obj::Unit(foe), QueuePos::New, false, true);
+    sim.add_attack_order(mine[0], Obj::Unit(queued), QueuePos::Last, true, false);
+    assert_eq!(sim.units[mine[0]].combat.target, Some(Obj::Unit(queued)));
+    assert_eq!(
+        sim.army_engagement_seed(1, slot),
+        Some((mine[0], Obj::Unit(foe)))
+    );
+}

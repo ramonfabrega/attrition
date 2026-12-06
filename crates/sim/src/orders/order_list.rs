@@ -571,8 +571,14 @@ impl Sim {
                 if !plain {
                     return None;
                 }
+                // `005e55c0:34`–`:42`: the current order's own `(ox, whom)`
+                // (vslot `+0xcc`), both non-negative, as `objects[whom][ox]`
+                // holds it now (item 5084).
                 match sim.current_order(u).map(|o| o.body) {
-                    Some(Body::Attack(_)) => sim.units[u].combat.target,
+                    Some(Body::Attack(AttackOrder {
+                        target: Some((ox, whom, _)),
+                        ..
+                    })) if ox >= 0 => sim.object_holding(whom, ox),
                     _ => None,
                 }
             },
@@ -726,6 +732,16 @@ impl Sim {
             return None;
         };
         a.target.map(|(ox, whom, _)| (ox, whom))
+    }
+
+    /// The action order's mandatory byte `+0x1c` when it is an `ATTACK`
+    /// (vslot `+0x50`/`+0xcc`'s record), `false` for any other action:
+    /// the byte the original reads beside the action's target, never
+    /// [`combat::State`]'s copy, which a `QUEUE_LAST` append behind the
+    /// head rewrites and a front kill clears (item 5084).
+    pub(crate) fn action_attack_mandatory(&self, u: usize) -> bool {
+        self.action_of(u)
+            .is_some_and(|k| matches!(self.units[u].orders[k].body, Body::Attack(a) if a.mandatory))
     }
 
     /// The action order's raw `(ox, whom, uid)` when it is an `ATTACK`

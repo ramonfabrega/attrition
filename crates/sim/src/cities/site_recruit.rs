@@ -178,7 +178,12 @@ impl Sim {
             Body::Build(t) | Body::Repair(t) => t == b,
             Body::Garrison { building, .. } => building == b,
             Body::Gather(g) => g.building == b,
-            Body::Attack(_) => unit.combat.target == Some(Obj::Building(b)),
+            // vslot `+0xb4`'s raw `(ox, whom)` against the site's own
+            // `(o, who)`: the action's pair, never the copy (item 5084).
+            Body::Attack(_) => {
+                self.action_attack_pair(u)
+                    == Some((self.buildings[b].index, self.buildings[b].owner))
+            }
             Body::Cast(c) => c.target == Some(Obj::Building(b)),
             _ => false,
         }

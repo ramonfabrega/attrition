@@ -167,6 +167,9 @@ mod chase_tests;
 mod reused_target_tests;
 
 #[cfg(test)]
+pub(crate) mod action_copy_tests;
+
+#[cfg(test)]
 mod squad_walk_tests;
 
 #[cfg(test)]

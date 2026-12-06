@@ -139,7 +139,7 @@ impl Sim {
         });
         let holder = held.and_then(|(ox, whom, _)| self.object_holding(whom, ox));
         if action.is_some_and(|a| self.units[u].orders[a].index() == index::ATTACK)
-            && let Some(t) = holder.or(self.units[u].combat.target)
+            && let Some(t) = holder
         {
             self.set_in_danger(u);
             if let Obj::Unit(v) = t {
@@ -969,8 +969,8 @@ impl Sim {
     /// who=1's Albatross (TI 288, `uid` 0xcc) takes number 38 on 3773, so on 3774's
     /// review theirs asks the live newcomer at (29688, 5688) and returns 0,
     /// the move standing in its collision wait, where the corpse took arm 8
-    /// and re-aimed. SEAM: an attack order whose target is cleared (`ox`
-    /// −1, the original's first return) still reviews the combat target.
+    /// and re-aimed. An attack order whose target is cleared (`ox` −1)
+    /// takes the original's first return and reviews nothing (item 5084).
     pub(super) fn check_target_path(&mut self, u: usize) -> bool {
         let Some(a) = self.action_of(u) else {
             return false;
@@ -979,13 +979,10 @@ impl Sim {
             Body::Attack(AttackOrder {
                 target: Some((ox, whom, _)),
                 ..
-            }) => (
-                10,
-                self.object_holding(whom, ox)
-                    .or(self.units[u].combat.target),
-                0,
-            ),
-            Body::Attack(_) => (10, self.units[u].combat.target, 0),
+            }) if ox >= 0 => (10, self.object_holding(whom, ox), 0),
+            // `005e22d0:37`: a cleared pair (`ox` −1) returns at once,
+            // nothing reviewed (item 5084).
+            Body::Attack(_) => return false,
             Body::Follow(f) => (0xb, Some(Obj::Unit(f.target)), 0),
             Body::Cast(c) => (0xe, c.target, c.spell),
             Body::Garrison { building, .. } => (0x1a, Some(Obj::Building(building)), 0),

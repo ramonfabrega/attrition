@@ -3271,7 +3271,7 @@ impl Sim {
     ///
     /// Anything else falls through to the sidestep.
     fn enemy_ladder_arm_c(&mut self, u: usize) -> bool {
-        if self.units[u].combat.mandatory
+        if self.action_attack_mandatory(u)
             || matches!(
                 self.order_type(u),
                 index::GROUP_MOVE | index::GROUP_ATTACK_TO
@@ -3301,7 +3301,10 @@ impl Sim {
                 return false;
             }
             self.update_action(cap);
-            let Some(t) = self.units[cap].combat.target else {
+            // `:205`–`:208`: vslot `+0x50`'s record asked `target_exists`
+            // (vslot `+4`), then its `(ox, whom)`; never the copy (item
+            // 5084).
+            let Some(t) = self.action_target_standing(cap) else {
                 return false;
             };
             if !self.is_in_range_struck(Obj::Unit(u), t) {
@@ -3411,11 +3414,14 @@ impl Sim {
         //   `retargets` is under ten, and past that takes the collider
         //   unless it is siege.
         if i16::from(self.units[u].collide_who) != i16::from(who) && attacking {
-            let target = self.units[u].combat.target;
-            if let Some(Obj::Unit(t)) = target
-                && self.units[t].index == self.units[u].collide_o
-                && i16::from(self.units[t].owner) == i16::from(self.units[u].collide_who)
-            {
+            // Arm A compares the action's raw `(ox, whom)` (vslot
+            // `+0x3c`) with `collide_o`/`collide_who`; a cleared pair is
+            // `(−1, −1)`. Arm B asks `target_exists` (vslot `+0xb4`, `+4`)
+            // first. Neither reads the copy (item 5084).
+            let (ox, whom) = self
+                .action_attack_pair(u)
+                .map_or((-1, -1), |(o, w)| (o, i16::from(w)));
+            if ox == self.units[u].collide_o && whom == i16::from(self.units[u].collide_who) {
                 // vslot `+0x2c`, `is_group`, on the current order.
                 // SEAM: `GroupPatrolOrder` and `GroupAttackOrder` are group
                 // classes this crate has no order for.
@@ -3431,7 +3437,7 @@ impl Sim {
                 self.kill_current_order(u);
                 return;
             }
-            if let Some(t) = target
+            if let Some(t) = self.action_target_standing(u)
                 && self.is_in_range_struck(Obj::Unit(u), t)
             {
                 self.kill_current_order(u);
