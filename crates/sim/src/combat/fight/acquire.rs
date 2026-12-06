@@ -1306,24 +1306,6 @@ impl Sim {
                         dist += (targeted + 8) * 0x30;
                         let value = self.compare_target(attacker, o, in_range, ai);
                         let mut score = value / (dist / 0xc0 + 1);
-                        if std::env::var("RON_PROBE_5078").is_ok()
-                            && self.obj_o_who(attacker).0 == 2011
-                        {
-                            let (oo, ow) = self.obj_o_who(o);
-                            let (slot, hp, mhp, mv) = match o {
-                                Obj::Unit(u) => (u, self.units[u].health, self.units[u].max_health, self.is_moving(u)),
-                                Obj::Building(b) => (b, 0, 0, false),
-                            };
-                            let held = match attacker {
-                                Obj::Building(b) => self.buildings[b].target.map(|h| self.obj_o_who(h)),
-                                _ => None,
-                            };
-                            eprintln!(
-                                "PROBE5078 f{} cand {ow}/{oo} slot {slot} at {:?} dist {dist} targeted {targeted} in_range {in_range} ai {ai} value {value} score {score} hp {hp}/{mhp} moving {mv} held {held:?} best {best:?}",
-                                self.frame,
-                                self.pos_of(o)
-                            );
-                        }
                         // **The `flags` preferences** (`00649766`–
                         // `006497b2`): `0x10` halves what is not a unit,
                         // else `0x20` what is not a `Build` (a wall
