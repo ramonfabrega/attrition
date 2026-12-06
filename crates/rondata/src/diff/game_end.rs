@@ -1,0 +1,268 @@
+//! **The end of a game the original closes** (item 5035, DECISIONS 173 §7;
+//! `docs/LEADERS.md` §10.7).
+//!
+//! A held-out row carries `last: Some(l)` when the original ended the game
+//! before the file's closing package. The take's receipt says so
+//! (`ended_early`, `last_frame` = `l`), and the checksum hook prints no set
+//! after the tick that ends the game: the last set is state `l`, and frame
+//! `l` is the tick that ran and was never dumped. On run1702 (row 40) that
+//! frame's coverage enters `City::capture`, `Leader::lost_a_city`,
+//! `Leader::lost_capital`, `Leader::defeat_by`, `Leader::defeat`,
+//! `Game::check_victory`, `Leader::victory` and `Game::process_end_game`
+//! for the first time in the game: a conquest, decided on the tick the
+//! original stops on.
+//!
+//! So the score asks of every such row whether our walk is over on the
+//! state that tick makes, `l + 1`, and on none before: [`GAME_END`], the
+//! rows whose `game_over` ours holds there, of the rows the original
+//! closes. run1691's demand game was the same measure on one game
+//! (`start_walk::the_demand_s_game_ends_on_the_tick_the_original_stops_on`).
+//! [`ENDS`] pins how ours ends each: who won, who lost, and by what.
+
+/// **The game's end, compared** (item 5035): the closed rows our walk is
+/// over on the state the original's last tick makes and on none before, of
+/// the rows the original closes (`FirstScore::last`, every battery).
+pub const GAME_END: (usize, usize) = (51, 51);
+
+/// How ours ends each closed row, run for run: `(run, won, defeated,
+/// victory_type, defeat_type)`, the two slot masks and the types of the
+/// lowest slot of each on the state ours is first over (−1 where none).
+/// Who won is ours' word: the original's coverage takes say only that a
+/// victory ran (run1702, run2037) or never did (run1952), and its sets stop
+/// one state short of the decision.
+#[cfg(test)]
+pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
+    (1702, 2, 1, 0, 0),
+    (1703, 2, 1, 0, 0),
+    (1704, 2, 1, 0, 0),
+    (1705, 2, 1, 0, 0),
+    (1731, 2, 1, 0, 0),
+    (1732, 2, 1, 0, 0),
+    (1733, 2, 1, 0, 0),
+    (1736, 2, 1, 0, 0),
+    (1746, 2, 1, 0, 0),
+    (1747, 2, 1, 0, 0),
+    (1748, 2, 1, 0, 0),
+    (1763, 2, 1, 0, 0),
+    (1776, 6, 1, 0, 0),
+    (1778, 6, 1, 0, 0),
+    (1789, 6, 1, 0, 0),
+    (1791, 6, 1, 0, 0),
+    (1793, 6, 1, 0, 0),
+    (1794, 0, 1, -1, 0),
+    (1805, 6, 1, 0, 0),
+    (1807, 6, 1, 0, 0),
+    (1902, 6, 1, 0, 0),
+    (1904, 6, 1, 0, 0),
+    (1908, 6, 1, 0, 0),
+    (1937, 6, 1, 0, 0),
+    (1939, 6, 1, 0, 0),
+    (1940, 2, 5, 1, 5),
+    (1941, 6, 1, 0, 0),
+    (1943, 6, 1, 0, 0),
+    (1951, 6, 1, 2, 5),
+    (1952, 0, 1, -1, 0),
+    (1953, 6, 1, 0, 0),
+    (1957, 6, 1, 0, 0),
+    (1977, 6, 1, 0, 0),
+    (1995, 6, 1, 0, 0),
+    (1996, 0, 1, -1, 0),
+    (1997, 6, 1, 0, 0),
+    (1998, 0, 1, -1, 0),
+    (1999, 6, 1, 0, 0),
+    (2000, 2, 5, 1, 5),
+    (2001, 6, 1, 0, 0),
+    (2012, 6, 1, 0, 0),
+    (2014, 6, 1, 0, 0),
+    (2034, 6, 1, 0, 0),
+    (2036, 6, 1, 0, 0),
+    (2037, 5, 2, 1, 5),
+    (2040, 6, 1, 0, 0),
+    (2070, 0, 1, -1, 0),
+    (2071, 6, 1, 0, 0),
+    (2072, 0, 1, -1, 0),
+    (2073, 6, 1, 0, 0),
+    (2074, 0, 1, -1, 0),
+];
+
+#[cfg(test)]
+mod tests {
+    use super::{ENDS, GAME_END};
+    use crate::diff::held_out::tests::paths;
+    use crate::diff::held_out::{BATTERIES, Battery};
+
+    /// One closed row, as both sides end it.
+    #[derive(Clone, Debug)]
+    struct End {
+        row: usize,
+        run: usize,
+        /// The pin's `last`: theirs' last state, and its last frame entered.
+        last: i32,
+        /// The receipt's `(ended_early, last_frame)`, when one stands.
+        receipt: Option<(bool, i32)>,
+        /// The first state our walk holds `game_over` on, walked to `last + 1`
+        /// and at most [`SLACK`] past it.
+        over: Option<i32>,
+        won: u8,
+        defeated: u8,
+        victory_type: i32,
+        defeat_type: i32,
+    }
+
+    /// How far past theirs' close our walk is stepped looking for its own.
+    const SLACK: i32 = 64;
+
+    /// The receipt's word for the close: `(ended_early, last_frame)`.
+    fn receipt(run: usize) -> Option<(bool, i32)> {
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let text =
+            std::fs::read_to_string(home.join(format!("ron-golden/run{run}/receipt.json"))).ok()?;
+        let v: serde_json::Value = serde_json::from_str(&text).ok()?;
+        let r = v.as_array()?.last()?;
+        Some((
+            r.get("ended_early")?.as_bool()?,
+            i32::try_from(r.get("last_frame")?.as_i64()?).ok()?,
+        ))
+    }
+
+    fn walk(loaded: &crate::load::Loaded, b: &Battery, k: usize, last: i32) -> Option<End> {
+        let (Some(rcx), _) = paths(b, k) else {
+            return None;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).ok()?;
+        let mut built = crate::checksum::playback::recording_start(loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut over = None;
+        let mut frame = 0;
+        loop {
+            if built.sim.game_over() {
+                over = Some(frame);
+                break;
+            }
+            if frame > last + SLACK {
+                break;
+            }
+            stream.apply(frame, &mut built);
+            built.sim.command().tick();
+            frame += 1;
+        }
+        let l = &built.sim.leaders;
+        let mask = |f: &dyn Fn(usize) -> bool| {
+            (0..l.endgame.len().min(8))
+                .filter(|&j| f(j))
+                .fold(0u8, |m, j| m | (1 << j))
+        };
+        let won = mask(&|j| l.endgame[j].won);
+        let defeated = mask(&|j| l.defeated.get(j).copied().unwrap_or(false));
+        let lowest = |m: u8| (m != 0).then(|| m.trailing_zeros() as usize);
+        Some(End {
+            row: b.table[k].row,
+            run: b.run_of(k),
+            last,
+            receipt: receipt(b.run_of(k)),
+            over,
+            won,
+            defeated,
+            victory_type: lowest(won).map_or(-1, |j| l.endgame[j].victory_type),
+            defeat_type: lowest(defeated).map_or(-1, |j| l.endgame[j].defeat_type),
+        })
+    }
+
+    /// Every closed row walked, four at a time; `None` without an install.
+    fn ends() -> Option<(usize, Vec<End>)> {
+        let inst = crate::testenv::install()?;
+        let loaded = crate::load::load(&inst).ok()?;
+        let mut rows: Vec<(&Battery, usize, i32)> = Vec::new();
+        for b in BATTERIES {
+            for k in 0..8 {
+                if let Some(last) = b.scores[k].as_ref().and_then(|p| p.last) {
+                    rows.push((b, k, last));
+                }
+            }
+        }
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let out = std::sync::Mutex::new(Vec::new());
+        std::thread::scope(|s| {
+            for _ in 0..4 {
+                s.spawn(|| {
+                    loop {
+                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        let Some(&(b, k, last)) = rows.get(i) else {
+                            break;
+                        };
+                        match walk(&loaded, b, k, last) {
+                            Some(e) => out
+                                .lock()
+                                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                                .push(e),
+                            None => eprintln!(
+                                "skipping: row {} run{} has no file",
+                                b.table[k].row,
+                                b.run_of(k)
+                            ),
+                        }
+                    }
+                });
+            }
+        });
+        let mut v = out
+            .into_inner()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        v.sort_by_key(|e| e.run);
+        Some((rows.len(), v))
+    }
+
+    /// **Every game the original closes ends on the same tick in ours**
+    /// (item 5035): for each row with `last: Some(l)`, the receipt says the
+    /// original ended the game (`ended_early`) on frame `l`, and our walk on
+    /// the row's file is first over on state `l + 1`. [`GAME_END`] counts
+    /// them; [`ENDS`] pins who won and who lost in ours. A mutation that
+    /// leaves `Sim::check_victory`'s game unended turns it red.
+    #[test]
+    fn every_game_the_original_closes_ends_on_its_tick_in_ours() {
+        let Some((closed, ends)) = ends() else {
+            eprintln!("skipping: no install");
+            return;
+        };
+        let mut wrong = Vec::new();
+        for e in &ends {
+            eprintln!(
+                "GAME END row {} run{} last {} receipt {:?} over {:?} won {:#04x} defeated {:#04x} \
+                 victory_type {} defeat_type {}",
+                e.row,
+                e.run,
+                e.last,
+                e.receipt,
+                e.over,
+                e.won,
+                e.defeated,
+                e.victory_type,
+                e.defeat_type
+            );
+            if let Some(r) = e.receipt
+                && r != (true, e.last)
+            {
+                wrong.push(format!(
+                    "row {} run{}: the receipt reads {r:?}, the pin's last {}",
+                    e.row, e.run, e.last
+                ));
+            }
+        }
+        let got: Vec<(usize, u8, u8, i32, i32)> = ends
+            .iter()
+            .map(|e| (e.run, e.won, e.defeated, e.victory_type, e.defeat_type))
+            .collect();
+        eprintln!("ENDS paste: {got:?}");
+        let whole = ends.iter().filter(|e| e.over == Some(e.last + 1)).count();
+        if ends.len() == closed {
+            assert_eq!((whole, closed), GAME_END, "GAME_END");
+            assert_eq!(got, ENDS, "ENDS");
+        } else {
+            eprintln!(
+                "GAME END: {} of {closed} closed rows have a file here, {whole} end on the tick",
+                ends.len()
+            );
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+}
