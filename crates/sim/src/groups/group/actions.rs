@@ -309,6 +309,29 @@ impl Sim {
         form: i32,
         width: i32,
     ) {
+        self.group_action_move_near(g, to, 0, queue, set_angle, angle, kind, action, form, width);
+    }
+
+    /// `Group::action_move_near@00704990` with its third argument, the
+    /// goal's `tolerance` (`:942`, `:1012`: `pPVar21->tolerance = param_3`
+    /// on the group path's entry and on each member's own). Every move a
+    /// player or the computer issues passes 0 through `action_move_to`;
+    /// `Group::action_gather@00700b90`'s tail passes `0xc0` (item 5071,
+    /// `docs/RECGAME.md` §26.5). The recursions carry it whole.
+    #[allow(clippy::too_many_arguments)]
+    pub fn group_action_move_near(
+        &mut self,
+        g: &Group,
+        to: Pos,
+        tolerance: i32,
+        queue: QueuePos,
+        set_angle: bool,
+        angle: Angle,
+        kind: MoveKind,
+        action: bool,
+        form: i32,
+        width: i32,
+    ) {
         if !self.group_is_on_map(g) || g.list.is_empty() {
             return;
         }
@@ -321,7 +344,7 @@ impl Sim {
             // at `704c76` and `704ccd`), not a member's (GROUPS §6.1).
             for part in [first, second] {
                 self.push_move_part(
-                    g, part, to, queue, set_angle, angle, kind, action, form, width,
+                    g, part, to, tolerance, queue, set_angle, angle, kind, action, form, width,
                 );
             }
             if let Some(p) = g.pushed {
@@ -383,9 +406,10 @@ impl Sim {
                 _ => g,
             };
             self.group_action_halt(g, 0);
-            self.group_action_move_formed(
+            self.group_action_move_near(
                 g,
                 to,
+                tolerance,
                 QueuePos::New,
                 set_angle,
                 angle,
@@ -938,7 +962,7 @@ impl Sim {
                 st
             );
         }
-        self.group_plan_path(g, &slots, &plan, kind, form, from.unwrap_or(to));
+        self.group_plan_path(g, &slots, &plan, kind, form, from.unwrap_or(to), tolerance);
         self.bump_order_num(g);
         // The order matters and run31 settles it: `Form::compute`'s tail
         // writes `o_angle` and `o_dist` from the leader's slot, and then
@@ -963,6 +987,7 @@ impl Sim {
         g: &Group,
         part: Vec<Obj>,
         to: Pos,
+        tolerance: i32,
         queue: QueuePos,
         set_angle: bool,
         angle: Angle,
@@ -1004,8 +1029,8 @@ impl Sim {
                 if let Some(state) = self.gstate_mut(&units) {
                     state.facing = facing;
                 }
-                self.group_action_move_formed(
-                    &units, to, queue, set_angle, angle, kind, action, form, width,
+                self.group_action_move_near(
+                    &units, to, tolerance, queue, set_angle, angle, kind, action, form, width,
                 );
             }
             None => {}

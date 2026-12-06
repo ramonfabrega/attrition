@@ -12,6 +12,7 @@
 
 use crate::Sim;
 use crate::groups::group::Group;
+use crate::movement::Angle;
 use crate::orders::{QueuePos, index, spell};
 use crate::world::{Player, Pos};
 
@@ -350,12 +351,19 @@ impl Sim {
     /// the movers: action_move_near(b's point, 0xc0, QUEUE_NEW, MOVE_TO)
     /// ```
     ///
+    /// **The movers walk** (item 5071, `docs/RECGAME.md` §26.5): a member
+    /// the spiral never placed — a Scholar, a non-gatherer, or every member
+    /// left when the 0x79th step comes (`Group::action_gather@00700b90`'s
+    /// `add_local`s, `action_gather_view.rs`) — joins a scratch group, and
+    /// a scratch group with anyone in it is sent `action_move_near(b's
+    /// point, 0xc0, QUEUE_NEW, 0, 0, MOVE_TO, 0, -1, -1, 0)`. Row 94's human
+    /// Citizen `0/1`, gathered onto `0/2001` on 12002, walks (run2061).
+    ///
     /// SEAM, read and not staged by chapter forty: a University target and
     /// its Scholars' arm; the good's `type_avail` test; the probe cell's
     /// objects are its buildings in this crate (`Sim::cell_chain` threads
     /// units, and a unit is never a gather building); the non-castable
-    /// arm's oil-rig boarding and `Build::check_gatherers`; the movers'
-    /// `action_move_near`.
+    /// arm's oil-rig boarding and `Build::check_gatherers`.
     pub fn group_gather(&mut self, g: &Group, b: usize, queued: QueuePos) {
         let pos = if queued == QueuePos::First {
             QueuePos::New
@@ -380,6 +388,7 @@ impl Sim {
             })
             .count();
         let mut members = g.list.clone();
+        let mut movers: Vec<usize> = Vec::new();
         let mut k = 0usize;
         let mut i = members.len();
         'members: while i > 0 {
@@ -390,12 +399,14 @@ impl Sim {
             }
             let ti = self.units[u].type_index;
             if matches!(ti, 0x34 | 0x35) {
+                movers.push(u);
                 i -= 1;
                 continue;
             }
             let gatherer =
                 matches!(ti, 0x32 | 0x33) || self.spell_castable(spell::CAST_CIVILIAN, u);
             if !gatherer {
+                movers.push(u);
                 i -= 1;
                 continue;
             }
@@ -411,13 +422,22 @@ impl Sim {
                 continue;
             }
             loop {
-                let Some(&(dx, dy)) = crate::world::MOVE_289.get(k) else {
+                let step = crate::world::MOVE_289.get(k).copied();
+                k += 1;
+                let Some((dx, dy)) = step.filter(|_| k <= 0x78) else {
+                    // `701254`: the 0x79th step hands every member left,
+                    // this one first, to the scratch group — live, on the
+                    // map, and not a busy gatherer while any is free.
+                    for &m in members[..i].iter().rev() {
+                        let busy = self
+                            .action_of(m)
+                            .is_some_and(|a| self.units[m].orders[a].index() == index::GATHER);
+                        if self.units[m].alive() && self.units[m].on_map && (idle == 0 || !busy) {
+                            movers.push(m);
+                        }
+                    }
                     break 'members;
                 };
-                k += 1;
-                if k > 0x78 {
-                    break 'members;
-                }
                 let probe = Pos::new(target.x + dx * 0x300, target.y + dy * 0x300);
                 let (w, h) = (self.world.width() * 0x300, self.world.height() * 0x300);
                 if probe.x < 0 || probe.y < 0 || probe.x >= w || probe.y >= h {
@@ -473,6 +493,24 @@ impl Sim {
                 i -= 1;
                 continue 'members;
             }
+        }
+        if !movers.is_empty() {
+            let mut scratch = Group::stack(who);
+            for &m in &movers {
+                self.group_add(&mut scratch, m);
+            }
+            self.group_action_move_near(
+                &scratch,
+                target,
+                0xc0,
+                QueuePos::New,
+                false,
+                Angle(0),
+                crate::orders::MoveKind::MoveTo,
+                false,
+                -1,
+                -1,
+            );
         }
     }
 }
