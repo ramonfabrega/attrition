@@ -590,14 +590,18 @@ impl Sim {
     }
 
     /// `ObjectsData::find_building_placed_at`: a placed, not-started building
-    /// of `who` whose footprint covers `t`, other than `exclude`.
+    /// of `who` whose footprint covers `t`, other than `exclude` — the
+    /// **first in the nine cells' chains** (`:28`–`:69`), so a tile placed
+    /// twice answers the newest site of the first cell holding one (item
+    /// 5088, 5062's B 4.24; this answered the lowest slot).
     pub(crate) fn find_building_placed_at(
         &self,
         who: Player,
         t: Pos,
         exclude: Option<usize>,
     ) -> Option<usize> {
-        self.buildings.iter().enumerate().position(|(i, b)| {
+        self.buildings_round_tile(t).into_iter().find(|&i| {
+            let b = &self.buildings[i];
             Some(i) != exclude && b.alive && !b.started && b.owner == who && {
                 self.build_covers_tile(i, t)
             }

@@ -1444,8 +1444,10 @@ impl Sim {
     /// `0065d471`–`0065d4b5`: `sar $6` through `div_3_table` on both
     /// operands) and the winner test is `<=`, so a tie goes to the last
     /// candidate in walk order. The `<= 0x1800` bound is in those tiles
-    /// and never binds inside eight cells.
-    fn find_dock_near(&self, who: Player, at: crate::world::Pos) -> Option<usize> {
+    /// and never binds inside eight cells. Each cell's chain is walked from
+    /// its head, so of two docks at one distance in a cell the older wins
+    /// (item 5088, 5062's B 4.23; this walked the cell by slot).
+    pub(crate) fn find_dock_near(&self, who: Player, at: crate::world::Pos) -> Option<usize> {
         const RADIUS: i32 = 0x1800;
         let circ = crate::ai::ai_place::circle();
         let home = at.cell();
@@ -1453,11 +1455,11 @@ impl Sim {
         let mut best: Option<(i32, usize)> = None;
         for k in 0..circ.radius[((RADIUS + 0x2ff) / 0x300) as usize] {
             let cell = crate::world::Cell::new(home.x + circ.x[k], home.y + circ.y[k]);
-            for (b, bd) in self.buildings.iter().enumerate() {
+            for b in self.buildings_on_chain(cell) {
+                let bd = &self.buildings[b];
                 if bd.owner != who
                     || !bd.alive
                     || !bd.active
-                    || bd.pos.cell() != cell
                     || !bd
                         .ty
                         .is_some_and(|rec| self.build_is_ident(rec, Ident::Dock))

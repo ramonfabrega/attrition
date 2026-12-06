@@ -13872,6 +13872,47 @@ fn a_computer_s_abandoned_site_is_disbanded_by_the_blow_past_half() {
     assert!(!sim.buildings[b].alive, "disbanded");
 }
 
+/// **A building's blow on a site is quadrupled once, upstream** (item
+/// 5085, `docs/COMBAT.md` §7.2): `ObjectData::get_damage@00644130`'s
+/// `iVar8 << 2` is the only quadrupling (`combat::damage` step 6), and
+/// `Object::take_damage@00652020` takes the blow as it comes. Row 97's
+/// who=1 site `1/2128` (TI 446, run2088) took a building's 70 on 23580 with
+/// `construct_hits` 177: theirs' `damage` 70 and the site standing, where
+/// ours quadrupled it again to 280 and closed it.
+#[test]
+fn a_building_s_blow_on_a_site_is_taken_as_it_comes() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let site = sim.init_build(1, t.barracks, tile_pos(6, 14), false);
+    let by = sim.init_build(0, t.barracks, tile_pos(18, 14), false);
+    sim.buildings[by].active = true;
+    let bd = &mut sim.buildings[site];
+    assert!(!bd.active, "a site");
+    bd.job_counter = 5000;
+    bd.construct_hits = 177;
+    bd.damage = 0;
+    bd.sync_health();
+    let taken = sim.damage_building(
+        site,
+        combat::Sixteenths { whole: 70, frac: 0 },
+        Some(combat::Obj::Building(by)),
+        23579,
+        false,
+    );
+    assert!(
+        matches!(taken, combat::Taken::Alive { lost: 70 }),
+        "{taken:?}"
+    );
+    let bd = &sim.buildings[site];
+    assert!(bd.alive, "the site stands");
+    assert_eq!((bd.damage, bd.health), (70, 107));
+    assert_eq!(
+        bd.job_counter,
+        5000 - 70 * 50,
+        "its progress loses the blow's 70"
+    );
+}
+
 /// **Relics take a third off a research job, read live** (item 3318,
 /// `docs/AI.md` §264): `train_time@006508c0`'s research block scales the
 /// time by `100 − RELICS_RESEARCH_SPEED` while the leader holds Relics, so a

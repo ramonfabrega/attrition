@@ -523,28 +523,33 @@ fn the_sea_branch_s_dock_is_the_nearest_of_mine_around_the_city() {
         sim.buildings[b].ty = Some(dock);
         b
     };
-    let city = Pos::new(40 * UNITS_PER_TILE, 40 * UNITS_PER_TILE);
+    let city = Pos::new(8 * UNITS_PER_TILE, 40 * UNITS_PER_TILE);
     assert_eq!(sim.find_dock_near(0, city), None, "no dock at all");
     // A dock of no city, twelve tiles out: found, although no city's
     // chain holds it — East Indies' `1/2010`.
-    let far = add(&mut sim, 0, (52, 40));
+    let far = add(&mut sim, 0, (20, 40));
     assert_eq!(sim.find_dock_near(0, city), Some(far));
     // A nearer one of mine wins; a nearer one of another leader's does
     // not; an unfinished one is not a candidate.
-    let rival = add(&mut sim, 1, (42, 40));
-    let near = add(&mut sim, 0, (46, 40));
-    let site = add(&mut sim, 0, (44, 40));
+    let rival = add(&mut sim, 1, (10, 40));
+    let near = add(&mut sim, 0, (14, 40));
+    let site = add(&mut sim, 0, (12, 40));
     sim.buildings[site].active = false;
     assert_eq!(sim.find_dock_near(0, city), Some(near));
     let _ = rival;
-    // Nine cells out is past `circle_radius[8]`: not found, however
+    // Nine cells out is past `circle_radius[8]`, on the map (16 cells;
+    // an off-map cell is never walked, item 5088): not found, however
     // near it would be in tiles to nothing else.
     for b in [far, near] {
         sim.buildings[b].alive = false;
     }
-    let beyond = add(&mut sim, 0, (40 + 9 * UNITS_PER_CELL / UNITS_PER_TILE, 40));
+    let beyond = add(&mut sim, 0, (8 + 9 * UNITS_PER_CELL / UNITS_PER_TILE, 40));
     assert_eq!(sim.find_dock_near(0, city), None);
+    // Moved off its cell's chain and onto the new one, as
+    // `remove_from_world`/`add_to_world` do (the walk is by chain, item 5088).
+    sim.object_chain_remove(crate::combat::Obj::Building(beyond));
     sim.buildings[beyond].pos.x -= UNITS_PER_CELL;
+    sim.object_chain_add(crate::combat::Obj::Building(beyond));
     assert_eq!(
         sim.find_dock_near(0, city),
         Some(beyond),

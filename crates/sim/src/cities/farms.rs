@@ -771,25 +771,29 @@ impl Sim {
     /// beside it can fall through to the `others == 3` pasture
     /// (`docs/AI.md` §79).
     ///
-    /// The original reaches it through `ObjectsData::find_any_building`,
-    /// which walks the cell-circle table and keeps the running minimum with
-    /// `<=`, so the *last* candidate at the winning distance wins. This
-    /// walks the building list in index order and keeps the first, which
-    /// parts from the original only when two farms of different types sit
-    /// at exactly the same distance — `docs/SYNC.md` §3.8's open list.
+    /// The original reaches it through `ObjectsData::find_any_building`'s
+    /// circle arm (`0x480` is ring 2, `:96`–`:130`): the cells
+    /// `circle_x/y[..circle_radius[2]]` round the farm's cell, each chain
+    /// from its head, the running minimum kept with `<=`, so the *last*
+    /// candidate at the winning distance wins — two farms of different
+    /// types at exactly one distance (item 5088, 5062's B 4.21; this walked
+    /// the list by slot and kept the first, `docs/SYNC.md` §3.8).
     pub fn nearest_farm_type(&self, b: usize) -> Option<u8> {
         let at = self.buildings[b].pos;
+        let circle = crate::ai::ai_place::circle();
+        let c0 = at.cell();
         let mut best: Option<(i32, u8)> = None;
-        for (m, bd) in self.buildings.iter().enumerate() {
-            if m == b || !self.is_farm_record(m) || !bd.started {
-                continue;
-            }
-            let d = crate::world::vector_dist(bd.pos.x - at.x, bd.pos.y - at.y);
-            if d > NEAREST_FARM_RANGE {
-                continue;
-            }
-            if best.is_none_or(|(seen, _)| d < seen) {
-                best = Some((d, bd.farm.farm_type & ANIMAL_FARM));
+        for i in 0..circle.radius[Self::ring_index(NEAREST_FARM_RANGE)] {
+            let c = crate::world::Cell::new(c0.x + circle.x[i], c0.y + circle.y[i]);
+            for m in self.buildings_on_chain(c) {
+                let bd = &self.buildings[m];
+                if m == b || !self.is_farm_record(m) || !bd.started {
+                    continue;
+                }
+                let d = crate::world::vector_dist(bd.pos.x - at.x, bd.pos.y - at.y);
+                if d <= NEAREST_FARM_RANGE && best.is_none_or(|(seen, _)| d <= seen) {
+                    best = Some((d, bd.farm.farm_type & ANIMAL_FARM));
+                }
             }
         }
         best.map(|(_, t)| t)

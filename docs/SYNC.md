@@ -503,11 +503,13 @@ settles the type without one.
 - **`Farms::remove`'s freed slot.** The original refills the first record
   whose `valid` is clear; `Sim::farms_add` appends. Nothing on any capture
   has demolished a farm, so nothing separates the two yet.
-- **A tie in `get_nearest_farm_type`.** `find_any_building` walks the
+- ~~**A tie in `get_nearest_farm_type`.** `find_any_building` walks the
   cell-circle table and keeps its running minimum with `<=`, so the *last*
   candidate at the winning distance wins; `Sim::nearest_farm_type` walks
   the building list and keeps the first. It parts from the original only
-  where two farms of **different types** sit at exactly the same distance.
+  where two farms of **different types** sit at exactly the same distance.~~
+  Closed by item 5088: `Sim::nearest_farm_type` walks ring 2's cells and
+  each chain from its head with `<=` (`Sim::buildings_on_chain`).
 - **`Farms::add_animals` is called from `Build::activate@00623e20` (line
   1209), not from `Farms::add`** — corrected here, and §3.6's "spent where
   the farm is built" holds only because a *starting* pasture is placed and

@@ -2008,12 +2008,12 @@ impl Sim {
     /// (`65d2f4`: `div_3_table[x >> 6]` on both operands before the
     /// octagonal approximation), and the winner test is `<=` on both the
     /// running best and the bound, so a tie goes to the **last**
-    /// candidate in walk order rather than the first.
-    fn find_probe_farm(&self, at: Pos, who: Player) -> Option<usize> {
-        let reg = self.world.tregion(at.tile());
-        let a = at.tile();
+    /// candidate in walk order — by `(who, o)`, not slot (item 5088).
+    pub(crate) fn find_probe_farm(&self, at: Pos, who: Player) -> Option<usize> {
+        let (reg, a) = (self.world.tregion(at.tile()), at.tile());
         let mut best: Option<(i32, usize)> = None;
-        for (b, bd) in self.buildings.iter().enumerate() {
+        for b in self.buildings_by_number() {
+            let bd = &self.buildings[b];
             if bd.owner != who || !bd.alive || self.building_ident(b) != Ident::Farm {
                 continue;
             }

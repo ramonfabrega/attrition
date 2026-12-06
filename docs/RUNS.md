@@ -46215,6 +46215,30 @@ Disk 231 GB free before, 219 after. Map 14, seed 12345. No wait on another lane.
 **Reserved and not taken, never reused**: runs 2046 to 2049, 2051, 2054, 2057, 2060, 2063, 2065, 2077 (item 5078), 2080 (item 5080) and 2087 (item 5083), numbers the
 tranche of 2026-12-05 gave an item that needed no take (entry 176 §6).
 
+## run2088 — parity held out, thirteenth battery, row 97's file from 23576 to 24000 with every line's ranges (2026-12-06, item 5085, `att-5085`)
+
+`docs/journal/2026-12-06-item-5085.md`. **What the disk could not answer**: run2081's ranges end at 21038, and row 97
+parted first on 23580 after item 5081, five lines together (run2015's sums alone). The take: `zsh tools/pass_takes.sh
+~/Library/Caches/attrition/lane-5085 --wait 3600` on one row (`run2088`, `item5031-row097-24000.rcx`, end 24000, word
+23580), so the launch line is the pass's: `viadriver.sh golden_capture.sh ~/ron-golden/run2088 --recording …
+--end-frame 24000 --allow-early-end --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS
+--tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff --tracer-def RNG_FROM=23576 --timeout 3600 --stall-seconds 120`.
+The booking asked for 24001. `unattended_capture.py` refuses an end frame past 24000 (`invalid frame, timeout, or seed
+bound`, at argument parsing, nothing launched), and 24000 is the file's own length. Pool lane 1, 07:55:50 to 08:25:30
+(−05:00, 1,780 s launch to exit), exit 0, `success`, no page fault, no relaunch, receipt `last_frame` 24000, not ended
+early. The console was idle 63,719 s before the launch. Disk 224 GB free before, 217 after. Map 14, seed 12345. No
+wait on another lane.
+
+- `rontrace.ranges` 528,761,852 bytes, SHA-256 `c5d8bf311bd83baaf8d5826ab4096b95e3f6659a51ec4ff5ffb0b7f7bcb058a1`;
+  `rontrace.log` 1,595,430,976 bytes and its sums file 12,325,120. Filed with `filerun.py run2088
+  heldout13-row097-ranges-24000` (linked).
+- **Printed** (`print_ranges … run2088/map-14 23577 23581`): 23577 to 23579 agree on every line. On 23580 ours' builds
+  line lacks record 2128, who=1's site of TI 446 at (6048, 20640) (38 ranges in the original alone), and units, guys,
+  leaders and world part with it.
+- **On item 5085's build** (a building's blow on a site quadrupled once): `print_ranges … run2088/map-14 23577 24000`
+  reads 0 ranges on every line (exit 0).
+
+**What it holds**: item 5085's leaf (`docs/RECGAME.md` §25.10). No test reads the take itself.
 ## run2082 — parity held out, sixteenth, row 27 on the Standard map with four seats: the human building, training and researching, closed by the original on 4291 (2026-12-06, item 5083, `att-5083`)
 
 DECISIONS 176 §3; item 5083 declared rows 27, 47, 67, 107 and 147 as item 5080 declared row 127, before any file
