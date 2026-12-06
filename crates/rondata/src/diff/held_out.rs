@@ -33909,8 +33909,10 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
 /// action and the head (`find_def_pos`), so row 14 is whole: (5, 8) -> (6, 8).
 /// Item 5058: a human builder done with nothing to gather repairs
 /// (`build_done`'s `LAB_00603cf5`), so row 54 is whole: (6, 8) -> (7, 8).
+/// Item 5079: `calc_gather`'s flat arm skips a non-ally's tile, so row 94's
+/// Oil Well `1/309` pays nothing on 15080 and row 94 is whole: (7, 8) -> (8, 8).
 #[cfg(test)]
-pub(crate) const HELD_OUT_FOURTEENTH_LINE: (usize, usize) = (7, 8);
+pub(crate) const HELD_OUT_FOURTEENTH_LINE: (usize, usize) = (8, 8);
 
 /// The fourteenth battery (item 5047): the thirteenth's seats, team, length
 /// and building human on rows 14, 34, …, 154.
