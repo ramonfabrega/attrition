@@ -4043,67 +4043,6 @@ pub(crate) mod tests {
         }
     }
 
-    /// PROBE 5077 (reverted whole): row 94's who 1 oil wells around 15080.
-    #[test]
-    fn probe_5077_row_94_oil() {
-        let Ok(win) = std::env::var("RON_PROBE_5077") else {
-            return;
-        };
-        let (lo, hi) = win.split_once('-').expect("lo-hi");
-        let (lo, hi): (i64, i64) = (lo.parse().unwrap(), hi.parse().unwrap());
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let k = FOURTEENTH.table.iter().position(|r| r.row == 94).expect("row 94");
-        let (Some(rcx), _) = paths(&FOURTEENTH, k) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 94's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame <= hi {
-            let f = built.sim.frame;
-            stream.apply(f as i32, &mut built);
-            built.sim.command().tick();
-            if f >= lo {
-                let s = &built.sim;
-                let l = &s.economy.ledgers[1];
-                eprintln!("f{f} who1 dirty {} rate {:?} income {:?}", l.dirty, l.rate, l.income);
-                for b in 0..s.buildings.len() {
-                    let bd = &s.buildings[b];
-                    if bd.owner != 1 || !bd.alive || s.gather_good(b) != Some(sim::economy::Resource::Oil) {
-                        continue;
-                    }
-                    let Some(ty) = bd.ty else { continue };
-                    let corner = s.tile_corner(ty, bd.pos);
-                    let owners: Vec<String> = s
-                        .footprint(ty, corner)
-                        .into_iter()
-                        .map(|t| format!("{:?}", s.world.owner(sim::World::cell_of_tile(t))))
-                        .collect();
-                    let chain: Vec<String> = s
-                        .gather_chain(b)
-                        .into_iter()
-                        .map(|u| format!("{}:{}", s.units[u].uid, s.is_gathering_at(u, b, true)))
-                        .collect();
-                    eprintln!(
-                        "  b{b} uid {} ty {ty} {:?} pos {:?} corner {:?} active {} city {:?} n {} chain {:?} owners {:?}",
-                        bd.uid,
-                        s.building_ident(b),
-                        bd.pos,
-                        corner,
-                        bd.active,
-                        bd.city,
-                        s.num_gatherers(b, true, true),
-                        chain,
-                        owners
-                    );
-                }
-            }
-        }
-    }
-
     /// **Row 117's barge lands its Bowmen on its queued attack** (item
     /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
     /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →
