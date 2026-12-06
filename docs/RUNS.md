@@ -46466,4 +46466,5 @@ after. Map 18, seed 12345.
   `order.move` and `orders_x`, `orders_y`, `dest_angle` follow the target. On 5021 a fifth unit (slot 12) the same way,
   and the paths part. 61 ranges differ over 5017..=5021.
 
-**What it holds**: item 5092's leaf. No test reads the take itself.
+**What it holds**: item 5092's leaf. No test reads the take itself. Item 5092 read it: `find_build_spot`'s count by the
+site's number (`docs/ORDERS.md` §5.5) takes `print_ranges … run2095/map-18 5017 5270` from 61 ranges to 0.
