@@ -53,8 +53,26 @@ pub(crate) const STANDARD_RUNS: [usize; 15] = [
 pub(crate) const TAKE_FRAMES: i32 = 100;
 
 /// **Each Standard take's state 0**, row for row with [`STANDARD_RUNS`]:
-/// how many of the twelve lines agree, `None` while untaken.
-pub(crate) const STANDARD_STATE0: [Option<usize>; 15] = [None; 15];
+/// the lines that part there, by `CHECKSUM_LINES`' name, `None` while
+/// untaken (item 5095: thirteen of fifteen whole; Mediterranean parts on
+/// `items`, New World, 78 a side, on `units`, `items` and `goods`).
+pub(crate) const STANDARD_STATE0: [Option<&[&str]>; 15] = [
+    Some(&[]),
+    Some(&[]),
+    Some(&[]),
+    Some(&[]),
+    Some(&[]),
+    Some(&[]),
+    Some(&[]),
+    Some(&[]),
+    Some(&["items"]),
+    Some(&[]),
+    Some(&["units", "items", "goods"]),
+    Some(&[]),
+    Some(&[]),
+    Some(&[]),
+    Some(&[]),
+];
 
 /// The Standard takes whose state 0 agrees on all twelve lines, and the
 /// takes: the count's two sides, from the pins alone.
@@ -63,7 +81,7 @@ pub(crate) fn standard_line() -> (usize, usize) {
     let whole = STANDARD_STATE0
         .iter()
         .flatten()
-        .filter(|&&n| n == 12)
+        .filter(|p| p.is_empty())
         .count();
     (whole, taken)
 }
@@ -332,16 +350,29 @@ mod tests {
                     score.states
                 ));
             }
+            let parted: Vec<&str> = crate::checksum::CHECKSUM_LINES
+                .iter()
+                .zip(&score.agreed)
+                .filter(|(_, a)| **a != score.states)
+                .map(|(l, _)| l.0)
+                .collect();
             match pin {
                 None => wrong.push(format!(
-                    "style {style}: run{run} is taken and STANDARD_STATE0[{k}] is unpinned ({whole})"
+                    "style {style}: run{run} is taken and STANDARD_STATE0[{k}] is unpinned ({parted:?})"
                 )),
-                Some(p) if p != whole => wrong.push(format!(
-                    "style {style} run{run}: {whole} lines whole, pinned {p}"
+                Some(p) if p != parted.as_slice() => wrong.push(format!(
+                    "style {style} run{run}: parts on {parted:?}, pinned {p:?}"
                 )),
                 Some(_) => {}
             }
         }
         assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    /// **The Standard line, from its pins alone** (item 5095): thirteen
+    /// of the fifteen takes whole at state 0.
+    #[test]
+    fn the_standard_line_reads_as_pinned() {
+        assert_eq!(standard_line(), (13, 15));
     }
 }
