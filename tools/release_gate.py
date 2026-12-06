@@ -1394,6 +1394,8 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         # debug build a gate was three minutes, forty-four gates a tranche);
         # before the release step since Loop 4070, so its build is the
         # release step's and its reds come before the suite's fifty minutes.
+        # It also runs the sim's library in debug (item 5096, DECISIONS 177
+        # §6), the one place a `debug_assert` a fixture trips is a red.
         ['zsh', 'tools/guard.sh', '--built'],
     ]
     # The booking gate's two (the pass of 2026-11-15): the pins a merge moves
