@@ -5982,7 +5982,8 @@ groups → 23607, deaths → 23609. Goods comes whole (first 20746 → none), be
 seven rows score as pinned, and every other battery as pinned (`held_out_games_score_as_pinned`, fifteen tests,
 1,239 s). The thirteenth stays 7 of 8 whole.
 
-**The next word: world 20788**, row 97. run2015 holds sums alone there, and run2076's ranges end at 16802.
+~~**The next word: world 20788**, row 97. run2015 holds sums alone there, and run2076's ranges end at 16802.~~
+Taken by item 5081: §25.9.
 
 **What is not established.**
 - A building's hits left keeps its health, floored at 0 and uncapped: `BuildData::hits@0062e740` reads `+0x54`
@@ -5991,6 +5992,71 @@ seven rows score as pinned, and every other battery as pinned (`held_out_games_s
   A `SEAM` in `Sim::hits_left` says so.
 - `ObjectData::hits_left`'s other callers in the original are not listed here; ours has two readers
   (`compare_target` and the shot's zero test in `projectiles.rs`), and the cap moves only the first.
+
+## 25.9 Row 97 from 20788: a defeat's hand-over remasks the new half (item 5081)
+
+**The booking**: world parts first on 20788, every other line agreeing (ours 724919251, theirs 3254281138). The
+solve on run2015's sums fitted no single byte. **The take**: run2081, row 97's file from 20784 to 21038 with every
+line's ranges (`docs/RUNS.md`).
+
+**Printed** (`print_ranges … run2081/map-14 20785 20789`): 20785 to 20787 agree. On 20788 four world ranges part:
+cells 2644, 2703 and 2766 at byte 18, `WData.bad` (8|7, 14|15, 8|7), and the tile masks at bytes 85953, 86431 and
+88375, bit `0x2000` (`tile::BAD_PATH`) of tiles (16, 179), (15, 180) and (27, 184). Those are the three cells' tiles.
+Ours sets the bit on (16, 179) and (27, 184) and clears it on (15, 180); theirs does the opposite. `BLOCKED` agrees on
+every tile.
+
+**The event** (a probe walk, `c79178a29`, reverted whole as `39fa25e44`): on 20788 who 2 falls (`Sim::defeat` →
+`defeat_captor_arm`). Its five cities go to who 1 by `capture_city`, which remasks every swapped building through
+`remask_swapped`, among them the Oil Well `1/2085` (corner (12, 180), 4×4, template `1001 0110 0110 1001`). That
+remask clears (15, 180) and sets (16, 179) in ours. Then the walk hands over who 2's buildings outside any city:
+the AutoPlant `1/266` (corner (13, 176), 4×4, all blocking), the Factory `1/274` ((24, 181), 4×4) and the Airbase
+`1/271` ((28, 176), 5×9). Ours swapped each, closed the old half silently (reason 5) and masked nothing.
+
+**The reading.** `Leader::defeat_by@006d1c80:186`–`:200`, the listing at `6d20b6`..`6d213b`: `swap_team` (`+0x94`),
+the new half's `activate` (`+0x1a8`, `(0, 1, 0)`), the old half's `close` (`+0x150`, **`(0, −1, 0)`**, reason 0),
+then **`Wall::mask_me(new, 1, 1)`**, the push `capture_city`'s own remask makes (`735016`). `Wall::close@0063f6e0:86`
+unmasks a started building on every reason but 5, so the old footprint is unmasked before the new one is masked.
+`BuildType::mask_me@006312a0` walks the footprint column by column, and `World::set_blocked_at@006b4900` on a tile it
+blocks clears that tile's `BAD_PATH` and sets its eight neighbours'. So the AutoPlant's last tile (16, 179) and the
+Factory's last tile (27, 184) end without the bit. (15, 180), a neighbour of the AutoPlant's blocked column, gets
+its bit back after the Oil Well's remask cleared it.
+
+**The build.** `defeat_captor_arm`'s swap arm calls `close_building_for(b, 0)` (the cell's `CLOSED` flag, and the
+unmask that reason 5 skips) and then `remask_swapped(vec![n])`. The explicit `mark_closed_cell` is gone, because
+the reason-0 close sets it. `print_ranges … run2081/map-14 20785 21038` on the build: **0 ranges differ on states
+20785..=21038**.
+
+- Killer: `cities_tests::a_defeat_s_hand_over_remasks_the_new_half` (a Granary handed over by `defeat`, its last
+  tile's `BAD_PATH` put back on before the fall: the remask clears it, and the cell's `bad` with it).
+- Mutation: `tools/mutate.py --edit crates/sim/src/cities/capture.rs` dropping `self.remask_swapped(vec![n]);`,
+  over `cities_tests::`: `mutation: held — zsh exited 101`, the killer alone of 305 failing.
+
+**The value diff**, state 20788 (world line, the original's coordinates):
+
+| range | field | ours (base) | theirs | ours now |
+|---|---|---|---|---|
+| cell 2644 (4, 44) | `bad` | 8 | 7 | 7 |
+| cell 2703 (3, 45) | `bad` | 14 | 15 | 15 |
+| cell 2766 (6, 46) | `bad` | 8 | 7 | 7 |
+| mask, tile (16, 179) | high byte | `0x61` | `0x41` | `0x41` |
+| mask, tile (15, 180) | high byte | `0x41` | `0x61` | `0x61` |
+| mask, tile (27, 184) | high byte | `0x61` | `0x41` | `0x41` |
+
+**Row 97 moves** (`SCORES_THIRTEENTH[4].moved`, `repin_held.py --row 97 --write`): world first 20788 → **23580**
+(agreeing 20,788 → 23,580), so the row's first parting goes 20788 → 23580: builds, guys, leaders, units and world
+together. Every other row and battery scores as pinned (`held_out_games_score_as_pinned`, fifteen tests).
+
+**The next word: 23580**, row 97, five lines on one state. run2015 holds sums alone there, and run2081's ranges end
+at 21038.
+
+**What is not established.**
+- The reason-0 close also differs from reason 5 in ours' `clean_queue(b, !silent)`: reason 0 refunds. The original's
+  refund reads the game's semaphore (`Build::close@00628980`, `clean_queue(this, ~(sem[1] >> 3) & 1)`), not the
+  reason. `Leader::defeat` has already emptied the loser's queues (item 4875), so here nothing is refunded either
+  way. A capture's reason-5 close that still holds a queue would part on it.
+- `Wall::close@0063f6e0:65` calls `Doober::add_cover_doober` for a started building on any reason but 5, so the
+  old half now takes one in theirs. No crate code carries cover doobers (`grep cover_doober`), and no line has parted
+  on one. Reason 0 skips `refresh_nearby_tiles` (`:156`), and ours already does.
 
 ## 26. Parity held out, fourteenth: rows 14 to 154, declared as the thirteenth (item 5047)
 

@@ -46187,5 +46187,29 @@ The take: the fifteenth's line (`--recording <file> --end-frame 24000 --allow-ea
 **What it holds**: `diff::held_sixteenth::tests::the_sixteenth_held_out_game_scores_as_pinned`, `SIXTEENTH_SCORE`: ten
 lines whole on 14,886 states, leaders and world first parting on 384.
 
+## run2081 — parity held out, thirteenth battery, row 97's file from 20784 to 21038 with every line's ranges (2026-12-06, item 5081, `att-5081`)
+
+`docs/journal/2026-12-06-item-5081.md`. **What the disk could not answer**: run2076's ranges end at 16802, and row
+97's world parted first on 20788 after item 5078 (run2015's sums alone; the solve fitted no single byte). The take:
+`zsh tools/pass_takes.sh ~/Library/Caches/attrition/lane-5081 --wait 3600` on one row (`run2081`,
+`item5031-row097-24000.rcx`, end 21038, word 20788), `RON_LANE_WAIT=3600`, so the launch line is the pass's:
+`viadriver.sh golden_capture.sh ~/ron-golden/run2081 --recording … --end-frame 21038 --allow-early-end --cover cover=1
+--log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff
+--tracer-def RNG_FROM=20784 --timeout 3600 --stall-seconds 120`, waited on with `waitrun.sh` in the background.
+Pool lane 1, 05:28:59 to 05:58:26 (−05:00, 1,767 s launch to exit), exit 0, `success`, no page fault, no relaunch,
+receipt `last_frame` 21038, not ended early. The console was idle 54,917 s before the launch (`tools/gamelog/away.sh`).
+Disk 231 GB free before, 219 after. Map 14, seed 12345. No wait on another lane.
+
+- `rontrace.ranges` 304,887,416 bytes, SHA-256 `7eb77bfd0c8b72de9706c46d6b11eef040c78c71c049e647d1c1d305c88311f9`;
+  `rontrace.log` 1,447,498,624 bytes and its sums file 11,846,400. Filed with `filerun.py run2081
+  heldout13-row097-ranges-21038` (linked).
+- **Printed** (`print_ranges … run2081/map-14 20785 20789`): 20785 to 20787 agree on every line. On 20788 four world
+  ranges part: cells 2644, 2703 and 2766, byte 18 (`bad`: 8|7, 14|15, 8|7), and the masks' `BAD_PATH` bit on tiles
+  (16, 179), (15, 180) and (27, 184).
+- **On item 5081's build** (the defeat's swap closes with reason 0 and remasks): `print_ranges … run2081/map-14 20785
+  21038` reads 0 ranges on every line (exit 0).
+
+**What it holds**: item 5081's leaf (`docs/RECGAME.md` §25.9). No test reads the take itself.
+
 **Reserved and not taken, never reused**: runs 2046 to 2049, 2051, 2054, 2057, 2060, 2063, 2065, 2077 (item 5078) and 2080 (item 5080), numbers the
 tranche of 2026-12-05 gave an item that needed no take (entry 176 §6).
