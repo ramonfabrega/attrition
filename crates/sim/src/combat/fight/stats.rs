@@ -527,9 +527,30 @@ impl Sim {
             })
     }
 
+    /// `ObjectData::hits_left@006535c0`, every object class's vslot
+    /// `+0x114`: the type's hits (vslot `+0x11c`(0)) less `damage`
+    /// (`+0x24`), **capped at the hits** and 0 when either is negative.
+    ///
+    /// **The cap** (item 5078, `docs/RECGAME.md` §13.6): a unit healed past
+    /// its hits carries a negative `damage` and reads its hits, not its
+    /// health. `compare_target@0064e5c0` inlines this body (`64ea06`..),
+    /// so row 97's two Type 102 units at `damage` −7 and −3 both weigh 161
+    /// for the building `0/2011` on run2076's 16552, where this crate
+    /// weighed 168 and 164 and took the nearer by a bucket's tie.
+    ///
+    /// SEAM: a building's hits are `BuildData::hits@0062e740`, `+0x54`
+    /// with a queue arm this crate does not carry; it keeps its health,
+    /// floored at 0, uncapped.
     pub(super) fn hits_left(&self, o: Obj) -> i32 {
         match o {
-            Obj::Unit(i) => self.units[i].health.max(0),
+            Obj::Unit(i) => {
+                let (hits, left) = (self.units[i].max_health, self.units[i].health);
+                if hits < 0 || left < 0 {
+                    0
+                } else {
+                    left.min(hits)
+                }
+            }
             Obj::Building(b) => self.buildings[b].health.max(0),
         }
     }
