@@ -33852,13 +33852,14 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
         // member the spiral never places walks near the building at tolerance
         // 0xc0, so the human Citizen `0/1` gathered onto the Senate `0/2001` on
         // 12002 walks: eleven lines whole for 17,053 states, leaders
-        // 12022 -> 15080.
+        // 12022 -> 15080. Item 5079: `calc_gather`'s flat arm skips a
+        // non-ally's tile, so who 1's Oil Well `1/309` on who 2's land pays
+        // nothing on 15080 (oil 3280 -> 2720): leaders 15080 -> whole, all
+        // twelve lines for 17,053 states.
         moved: Some(Score {
             states: 17053,
-            agreed: [
-                17053, 17053, 17053, 17053, 17053, 17053, 17053, 15080, 17053, 17053, 17053, 17053,
-            ],
-            first: &[("leaders", (15080, Some(2711679251), 2797727830))],
+            agreed: [17053; 12],
+            first: &[],
             over: None,
         }),
     }),
