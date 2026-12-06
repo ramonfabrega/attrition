@@ -3955,6 +3955,94 @@ pub(crate) mod tests {
         check(&built, 4501, &[(0, "units"), (3, "ammo"), (6, "guys")]);
     }
 
+    /// **Row 94's human Citizen walks near the building it was gathered
+    /// onto** (item 5071, `docs/RECGAME.md` §26.5): the file groups who=0's
+    /// Citizen `0/1` (TI 50) on 12002 and gathers it onto `0/2001`. No gather
+    /// building lies on the spiral's 0x78 steps, so `Group::action_gather
+    /// @00700b90` hands it to its scratch group, which walks
+    /// `action_move_near(2001's point, 0xc0, QUEUE_NEW, MOVE_TO)`. On 12003
+    /// (run2061) it holds one `MOVE_TO` to (41112, 40632), in group 1, with
+    /// a path of four to (41088, 40608) whose goal's tolerance is 192, and
+    /// stands at (45096, 41592). As found ours held no order, no path and no
+    /// group. Every range of every line on 12003, and its sum, is theirs'.
+    #[test]
+    fn row_94_s_citizen_walks_near_the_building_it_was_gathered_onto_on_run2061() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let k = FOURTEENTH
+            .table
+            .iter()
+            .position(|r| r.row == 94)
+            .expect("row 94");
+        let (Some(rcx), _) = paths(&FOURTEENTH, k) else {
+            eprintln!("skipping: row 94's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2061/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2061's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 94's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        while built.sim.frame < 12003 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let c = built.sim.unit_by_o(0, 1).expect("0/1 on 12003");
+        let u = &built.sim.units[c];
+        assert_eq!(u.type_index, 50, "0/1 a Citizen");
+        assert_eq!(
+            u.pos,
+            sim::Pos::new(45096, 41592),
+            "0/1 has not stepped yet"
+        );
+        let kinds: Vec<u8> = u.orders.iter().map(|o| o.index()).collect();
+        assert_eq!(kinds, vec![sim::orders::index::MOVE_TO], "one walk");
+        let nodes: Vec<(sim::Pos, i32)> = u.path.iter().map(|n| (n.to, n.tolerance)).collect();
+        assert_eq!(
+            nodes,
+            vec![
+                (sim::Pos::new(41088, 40608), 192),
+                (sim::Pos::new(42648, 41400), 384),
+                (sim::Pos::new(43416, 40632), 384),
+                (sim::Pos::new(44184, 40632), 384),
+            ],
+            "theirs' path, the goal at action_gather's 0xc0"
+        );
+        let set = record.first_of(12002).expect("state 12003's set").clone();
+        let all = record.ranges(&set).expect("the set's ranges");
+        let ours_all = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        for (line, ours) in ours_all.iter().enumerate() {
+            let Some(ours) = ours else {
+                continue;
+            };
+            let theirs: Vec<_> = all.iter().filter(|r| r.line as usize == line).collect();
+            assert_eq!(
+                ours.ranges.len(),
+                theirs.len(),
+                "line {line}'s ranges on 12003"
+            );
+            for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(a.bytes, b.bytes, "line {line} range {k} on 12003");
+            }
+            assert_eq!(
+                ours.adler(),
+                crate::trace::ranges::adler(&all, line as u8),
+                "theirs' line {line} sum on 12003"
+            );
+        }
+    }
+
     /// **Row 117's barge lands its Bowmen on its queued attack** (item
     /// 5042, `docs/RECGAME.md` §25.2): on run2016's 11040 who=2's
     /// Transport Barge `2/49` (TI 320) carries the Bowmen squad `2/32` →
@@ -33417,25 +33505,17 @@ pub(crate) const SCORES_FOURTEENTH: [Option<FirstScore>; 8] = [
         // on its slot's `flags & 1` alone, so `2/119`'s round chases the
         // Strategic Bomber `1/94` into its base on 4500 and strikes nothing on
         // 4501: every line 4503 -> 12003 and on (ammo 4500 -> 12008), and ours
-        // no longer ends the game on 15314.
+        // no longer ends the game on 15314. Item 5071 (§26.5): a gather's
+        // member the spiral never places walks near the building at tolerance
+        // 0xc0, so the human Citizen `0/1` gathered onto the Senate `0/2001` on
+        // 12002 walks: eleven lines whole for 17,053 states, leaders
+        // 12022 -> 15080.
         moved: Some(Score {
             states: 17053,
             agreed: [
-                12003, 12028, 17053, 12123, 12030, 12004, 12004, 12023, 12033, 16553, 15233, 12007,
+                17053, 17053, 17053, 17053, 17053, 17053, 17053, 15080, 17053, 17053, 17053, 17053,
             ],
-            first: &[
-                ("units", (12003, Some(1221710697), 3790926570)),
-                ("builds", (12028, Some(58686985), 996179466)),
-                ("ammo", (12008, Some(2259387382), 2324268113)),
-                ("deaths", (12030, Some(388080487), 2645468123)),
-                ("groups", (12004, Some(3471037355), 1714148268)),
-                ("guys", (12004, Some(2174570240), 3973665007)),
-                ("leaders", (12022, Some(298320164), 1419378982)),
-                ("cities", (12033, Some(1482778689), 3519965451)),
-                ("items", (16553, Some(3333427123), 3339194295)),
-                ("goods", (14916, Some(2068026765), 1918080393)),
-                ("world", (12007, Some(3506183736), 3180273187)),
-            ],
+            first: &[("leaders", (15080, Some(2711679251), 2797727830))],
             over: None,
         }),
     }),
