@@ -46060,7 +46060,7 @@ The take: the fourteenth's line (`--recording <file> --end-frame 24000 --allow-e
 `~/ron-golden/run2074`, waited on with `waitrun.sh` in the background
 (`~/Library/Caches/attrition/gates/item-5061/chain.sh 124`).
 - **The run**: pool lane 1, launched 23:27:31 −05:00, exited 23:34:07 (396 s), exit 0, `success` true, relaunched:
-  1. **5,570 frames, ended early**: the original closed the game on 5569 (the receipt's `ended_early`, `last_frame` 5569), under `--allow-early-end`; why is not read here. Map 7. The logged players are the declared row's: tribes 4, 11, 17
+  once, a Wine page fault 2.5 s in (`wine-fault-1.log`, exit 41; the receipt's `relaunches`). **5,570 frames, ended early**: the original closed the game on 5569 (the receipt's `ended_early`, `last_frame` 5569), under `--allow-early-end`; why is not read here. Map 7. The logged players are the declared row's: tribes 4, 11, 17
   (`who` 0 the human). Disk 215 GB before, 214 GB after.
 - Filed with `filerun.py run2074 heldout15-row124-24000` (linked). In place, `~/ron-golden/run2074/map-7/`:
   `gamelog_p.txt`, 2,860 bytes, SHA-256 `513adbf72d19bd22108b8bdb7be2940585e658b6f00b044ddcc2be8fce13d253`; `rontrace.log`, 45,580,832 bytes, SHA-256 `f5b716dbbb24094828bdae6348ed7788984b7588a078874950208d16d5265592`.
