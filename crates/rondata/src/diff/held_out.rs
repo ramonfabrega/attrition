@@ -32238,23 +32238,28 @@ pub(crate) const SCORES_THIRTEENTH: [Option<FirstScore>; 8] = [
         // reads the collider's slot alive or not, so who=1's Flamethrower
         // `1/109` rolls its pause off who=2's dead Tank `2/62` on 11596 (57
         // draws, not 55): the row's first parting 11596 → 16552 (ammo,
-        // builds and units), items whole (first 12433 → none).
+        // builds and units), items whole (first 12433 → none). Item 5078
+        // (run2076): `ObjectData::hits_left@006535c0` caps a unit's hits
+        // left at its hits, so who=0's `0/2011` weighs the healed Infantry
+        // `1/223` and `1/225` both at 161 and keeps `1/223`, the scan's
+        // first, on 16552: the row's first parting 16552 → 20788 (world),
+        // units, builds, guys and leaders → 23580, goods whole (first 20746
+        // → none).
         moved: Some(Score {
             states: 24001,
             agreed: [
-                16553, 16640, 24001, 16653, 16886, 16772, 16698, 16697, 16735, 24001, 23165, 16708,
+                23580, 23580, 24001, 23581, 23609, 23607, 23580, 23580, 23598, 24001, 24001, 20788,
             ],
             first: &[
-                ("units", (16552, Some(1884108636), 1935882076)),
-                ("builds", (16552, Some(1979307681), 3363690143)),
-                ("ammo", (16552, Some(2024486148), 3210950233)),
-                ("deaths", (16761, Some(1353734453), 3125824000)),
-                ("groups", (16772, Some(3954934974), 3573188424)),
-                ("guys", (16698, Some(3909992249), 2497559972)),
-                ("leaders", (16697, Some(169327981), 1491713393)),
-                ("cities", (16729, Some(929987365), 1025407788)),
-                ("goods", (20746, Some(1644008840), 1607964039)),
-                ("world", (16705, Some(764495634), 4008462273)),
+                ("units", (23580, Some(3132897153), 1049769915)),
+                ("builds", (23580, Some(3389087535), 840335747)),
+                ("ammo", (23581, Some(3980211991), 979777041)),
+                ("deaths", (23609, Some(1764387017), 485644834)),
+                ("groups", (23607, Some(3213853680), 1310426419)),
+                ("guys", (23580, Some(2173248119), 2796102295)),
+                ("leaders", (23580, Some(2659699332), 2017643262)),
+                ("cities", (23598, Some(1383039063), 4037771412)),
+                ("world", (20788, Some(724919251), 3254281138)),
             ],
             over: None,
         }),

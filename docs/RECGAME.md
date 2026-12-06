@@ -5934,6 +5934,64 @@ leaders, cities and world are whole. The other seven rows score as pinned. The t
 garrisoned in a building, retargeted to the building). That half is built from the reading, and only the sim test
 reaches it. The climb through a building with a unit inside it, and a boat inside a building, are read and not run.
 
+## 25.8 Row 97 from 16552: a unit healed past its hits weighs its hits (item 5078)
+
+**The booking**: run2076's ranges (the pass's take, 16548 to 16802) agree on 16549 to 16551; on 16552 the building
+`0/2011` holds `attack_ox` 225 in ours and 223 in theirs, its round (ammo record 3) flies at the same, and `1/225`
+and `1/223` swap `targeted`. On 16549 to 16551 both sides hold `attack_ox` 224; on 16552 its `recharging` runs out
+and it searches again.
+
+**The units, named** (`RON_DEBUG_UNIT` through a probe walk, `42fde837c`, reverted whole as `37426bb8c`): `1/223`
+(slot 632), `1/224` (633) and `1/225` (634) are Infantry, `TY` 52, `TI` 102, land, army 3, standing on a guard. Each
+is healed past its hits: `myhits` 161, `damage` −7, −11 and −3 (health 168, 172 and 164). **Theirs' pick stands on
+the same frame as ours'** (the search on tick 16551), so the term is the search's.
+
+**Ours' search** (the same probe, each candidate in `find_nearby_target_as` for `0/2011`): eleven candidates, every
+one out of range, `targeted` 0. `1/223` at dist 2232 weighs 169,429 and scores 14,119; `1/225` at 2184 weighs 171,561
+and scores 14,296; both in the bucket `/ 12`. The held `1/224` takes the current-target arm's `/ 2` (10,391).
+
+**The reading.** `compare_target@0064e5c0` divides by the target's hits left (`64ea06`..), and inlines
+`ObjectData::hits_left@006535c0` when the vslot is that function (it is, at `+0x114`, on all fifteen object
+vtables): the type's hits (`+0x11c`(0), `UnitData::hits@00610890`, `+0x20`, the dump's `myhits`) less `damage`
+(`+0x24`), 0 when either is negative, **and capped at the hits**. Ours read the health, `myhits − damage`, floored at
+0 and never capped, so a negative `damage` weighed more health than the unit has. Both units weigh 161 in theirs.
+
+**The build.** `Sim::hits_left` caps a unit's at its `max_health` (the dump's `myhits`, checksum-backed) and answers 0
+when either is negative. On the build `1/223` and `1/225` both weigh 173,229 and score 14,435; the scan meets
+`1/223` first and keeps the tie (`find_nearby_target`'s `>`), as theirs does.
+
+- Killer: `combat::fight::tests::a_unit_healed_past_its_hits_weighs_its_hits` (a building weighs one unit at health
+  160, 164 and 168 of 161; the last two must agree).
+- Mutation: `tools/mutate.py --edit crates/sim/src/combat/fight/stats.rs 'left.min(hits)' 'left'` over
+  `combat::fight::tests::`: `mutation: held — zsh exited 101`, the killer alone of 180 failing.
+- `print_ranges … run2076/map-14 16549 16802` on the build: **0 ranges differ on states 16549..=16802**.
+
+**The value diff**, state 16552:
+
+| record | field | ours (base) | theirs | ours now |
+|---|---|---|---|---|
+| builds 2011 (`0/2011`) | `attack_ox` | 225 | 223 | 223 |
+| ammo 3 | `ox` | 225 | 223 | 223 |
+| ammo 3 | `land_x`, `land_y` | 40196, 38663 | 40292, 38615 | 40292, 38615 |
+| units 223 (`1/223`, slot 632) | `targeted` | 0 | 1 | 1 |
+| units 225 (`1/225`, slot 634) | `targeted` | 1 | 0 | 0 |
+
+**Row 97 moves** (`SCORES_THIRTEENTH[4].moved`, `repin_held.py --row 97 --write`): first parting 16552 → **20788**
+(world, agreeing 16,708 → 20,788); units, builds, guys and leaders 16552..16698 → 23580, ammo → 23581, cities → 23598,
+groups → 23607, deaths → 23609. Goods comes whole (first 20746 → none), beside items and walls. The other
+seven rows score as pinned, and every other battery as pinned (`held_out_games_score_as_pinned`, fifteen tests,
+1,239 s). The thirteenth stays 7 of 8 whole.
+
+**The next word: world 20788**, row 97. run2015 holds sums alone there, and run2076's ranges end at 16802.
+
+**What is not established.**
+- A building's hits left keeps its health, floored at 0 and uncapped: `BuildData::hits@0062e740` reads `+0x54`
+  (`construct_hits`) with a queue arm (types `0x29a`, `0x286`) this crate does not carry, and `do_attack`'s inline
+  copy for a `Build` (`622983`..`6229be`) is the same cap. No diff has shown a building healed past its hits.
+  A `SEAM` in `Sim::hits_left` says so.
+- `ObjectData::hits_left`'s other callers in the original are not listed here; ours has two readers
+  (`compare_target` and the shot's zero test in `projectiles.rs`), and the cap moves only the first.
+
 ## 26. Parity held out, fourteenth: rows 14 to 154, declared as the thirteenth (item 5047)
 
 **The rule** (DECISIONS 166 §4, 169 §4, 172 §2): rows 14, 34, …, 154 of the order `Start:` counts, residue 14,
