@@ -295,6 +295,18 @@ impl Sim {
         let Some(order) = self.units[u].orders.front().copied() else {
             return;
         };
+        if std::env::var_os("RON_PROBE_5092").is_some()
+            && self.frame == 5019
+            && self.units[u].owner == 2
+            && matches!(order.body, Body::Build(_))
+        {
+            eprintln!(
+                "P5092K f{} kill build 2/{} slot {u}\n{}",
+                self.frame,
+                self.units[u].index,
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         // Before the teardown: a dying **move** carries the mirror its
         // formation was laid out with, and the group's leader hands it back
         // (`docs/GROUPS.md` §6.3). This is the write that makes a group's
