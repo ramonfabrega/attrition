@@ -240,6 +240,9 @@ COMMANDERS_LINES = (
     # closed line, and each open battery's own (item 4566; 151 §6, 152 §4).
     'the_handoff_s_closed_parity_held_out_line_is_the_whole_batteries',
     'the_handoff_s_open_parity_held_out_lines_are_the_pinned_scores',
+    # The sixteenth's own line, while it stands outside `BATTERIES` (the
+    # pass of 2026-12-06, second; DECISIONS 177 §2).
+    'the_handoff_s_sixteenth_line_is_the_pinned_scores',
     # The unseated rows' order (the pass of 2026-11-25; DECISIONS 157 §2): a
     # landing that moves a row's first parting, or leaves it one line from
     # whole, moves where its item stands, and the paragraph is the

@@ -186,8 +186,8 @@ permission-shaped block, and a gate still red after its second commit.
 
 **`origin/main` is the trunk, and it is always a gated tip.** The driver's
 branch is `worktree-replan-pdb` for history's sake. After every green gate
-it pushes that branch and fast-forwards main — `git push origin
-worktree-replan-pdb:main`, a fast-forward only — because a harness-made
+it pushes the gated commit to that branch and to main — `python3
+tools/handover.py push <log>`, a fast-forward only — because a harness-made
 worktree branches from `origin/main`, and a main left behind starts a
 builder on a stale base. The root checkout is Ramon's to pull. Renaming the
 branch is his: a remote branch delete is refused from every row. **The gate
@@ -435,18 +435,14 @@ on a merge, and the whole gate, no `--scope`, at the drain and at a pass** (DECI
 commit the last green gate ran on, whole or scoped, which the runner reads off the logs beside its own; it
 refuses a base that is no ancestor, exit 91** (DECISIONS 168 §5: the clause named the last whole gate, a
 tranche of seventeen booking gates was scoped to the pass's commit, and every one ran every timed test, five
-client landings among them, 479.9 minutes against 294.9) — **`git push origin
-worktree-replan-pdb`, read back by `git rev-parse HEAD
-origin/worktree-replan-pdb`** — `ccc push <ref> --base` pushes the
-row's *base*, which for the integration row is `main` (parked 1742),
-and the bare verb once answered "nothing to push" with origin two
-commits behind (parked 1492) —
-`ccc rm <ref>` —
-**the push reads the gate log's own `gate exit 0` line first, never
-the background task's exit** (Loop 3997: the seventy-second's drain
-pushed a tip whose whole gate was red on `diff::audit::`, its check
-keyed on the harness's exit line; a red tip on origin is a red tip the
-next spawn inherits) — a worker pushes its branch and `ccc rm` deletes
+client landings among them, 479.9 minutes against 294.9) — **`python3 tools/handover.py
+push <the gate's log>`**, which sends the commit the log's green verdict
+stands on to the branch and to `main`, reads both back, and refuses a red
+log, a lane's and a commit off HEAD's line (DECISIONS 177 §5: a booking
+went out a minute before its gate and `origin/main` stood red for seven;
+Loop 3997: a drain pushed a tip whose whole gate was red, its check keyed
+on the harness's exit line; never `ccc push`, parked 1742, 1492) —
+`ccc rm <ref>` — a worker pushes its branch and `ccc rm` deletes
 only the worktree and the local branch: **the merged branches on origin
 are Ramon's to delete or to allow** (DECISIONS 129 §9; the classifier
 refuses a session the delete, `[Git Destructive]`, Loop 3848), and the

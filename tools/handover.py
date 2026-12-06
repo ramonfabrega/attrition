@@ -28,13 +28,23 @@ act reaps the old one. No pane is typed into and no row rests.
       stands — another model, a conversation — so the wake is a spawn.
       The row it fires into is usually `commander` itself, so the spawn
       says `--allow-duplicate` (`spawn_argv`) and the new row reaps the old.
-  handover.py check [--scoped] [--tip <sha>]
+  handover.py check [--scoped] [--tip <sha>] [--gates <dir>]
       `tools/gate_run.sh` runs it before a gate, and it prints the `Rows:`
       and `Driver:` lines the log carries. Exit 1 when two driver rows of
       this tree have a process; 3 when a scoped gate is asked for more than
       BACKSTOP + SEATS landings after the last pass; 4 when the calling
       row's next turn carries more than CEILING_K; 5 when `origin/main` is
-      behind the pushed integration branch (the `Trunk:` line).
+      behind the pushed integration branch (the `Trunk:` line). With
+      `--gates`, a `Pushed:` line says whether the tip on origin is one a
+      green gate under that directory ran on; it refuses nothing, since
+      the way out of an ungated tip is this gate.
+  handover.py push <gate log>
+      The driver's push, and the only one: the commit the log's green
+      verdict stands on goes to the integration branch and to `main` on
+      origin, and both are read back. It refuses a log that does not end
+      `gate exit 0` on a green receipt, a lane's log, and a commit off
+      HEAD's line. HEAD may be past the gated commit; what is past it
+      stays here until its own gate.
 
 The driver's two lines (`docs/DECISIONS.md` entry 135). The tranche of
 2026-11-14 and 15 booked fifty landings without a pass against a backstop
@@ -198,6 +208,85 @@ def trunk_line(behind, branch):
         return True, f'Trunk: origin/main is origin/{branch}'
     return False, (f'Trunk: origin/main is {behind} commits behind origin/{branch} — '
                    f'`git push origin {branch}:main` (a fast-forward of the last gated tip), then gate')
+
+
+def gated_tip(log):
+    """`(sha, name, why)`: the commit a gate log's green verdict stands on,
+    by `tools/gates.py`'s own reading of a log (the one `--scope last` is
+    read with), or `None` and why not: a log `gate_run.sh` did not open, a
+    lane's, a red one, one still being written."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import gates
+    try:
+        row = gates.row(log)
+    except OSError as e:
+        return None, os.path.basename(str(log)), f'{log}: {e.strerror}'
+    name = row['name']
+    if not row['sha']:
+        return None, name, f'{name} names no commit on its first line: it is not a log `tools/gate_run.sh` opened'
+    if row['scope'] == 'lane':
+        return None, name, f"{name} is a lane's gate, which ran no corpus"
+    if row['exit'] != '0' or row['verdict'] != 'green':
+        return None, name, (f"{name} does not end `gate exit 0` on a green receipt "
+                            f"(its last line's exit: {row['exit']}; its receipt: {row['verdict']})")
+    return row['sha'], name, ''
+
+
+def push_gated(log, cwd=None, integration=INTEGRATION, remote='origin'):
+    """`(exit, lines)`: **the commit a green gate ran on, pushed to the
+    integration branch and to `main`, and nothing else** (the pass of
+    2026-12-06, second). The push was two bare `git push` lines after a
+    prose rule to read the log first, and on 2026-12-06 a booking went to
+    both refs a minute before its gate opened: `origin/main` stood red on
+    the census line from 05:27 to the mend at 05:34, where a
+    harness-made worktree branches. The commit pushed is the log's, never
+    HEAD: a merge made while the gate ran stays local until its own."""
+    def git(*a):
+        return subprocess.run(['git', *a], cwd=cwd, capture_output=True, text=True)
+    branch = git('rev-parse', '--abbrev-ref', 'HEAD').stdout.strip()
+    if branch != integration:
+        return 2, [f"handover: push is the integration tree's ({integration}); this tree is on {branch or 'no branch'}"]
+    sha, name, why = gated_tip(log)
+    if sha is None:
+        return 1, [f'handover: nothing pushed: {why}']
+    if git('merge-base', '--is-ancestor', sha, 'HEAD').returncode != 0:
+        return 1, [f"handover: nothing pushed: {sha[:9]}, the commit {name} gated, is not on HEAD's line"]
+    for ref in (branch, 'main'):
+        out = git('push', '-q', remote, f'{sha}:refs/heads/{ref}')
+        if out.returncode != 0:
+            return 1, [f'handover: `git push {remote} {sha[:9]}:{ref}` exited {out.returncode}: '
+                       f'{(out.stderr or out.stdout).strip()[:400]}']
+    tips = [git('rev-parse', f'{remote}/{ref}').stdout.strip() for ref in (branch, 'main')]
+    if tips != [sha, sha]:
+        return 1, [f'handover: pushed {sha[:9]} and read back {remote}/{branch} {tips[0][:9]}, {remote}/main {tips[1][:9]}']
+    lines = [f'Pushed: {sha[:9]}, the commit {name} gated green, is {remote}/{branch} and {remote}/main']
+    ahead = git('rev-list', '--count', f'{sha}..HEAD').stdout.strip()
+    if ahead not in ('', '0'):
+        lines.append(f'Pushed: HEAD is {ahead} commit(s) past it; they stay here until a gate of their own')
+    return 0, lines
+
+
+def pushed_line(tip, greens, branch):
+    """The `Pushed:` line of a gate log: whether the tip on origin is a
+    commit a green gate ran on. It refuses nothing: a tip pushed ahead of
+    its gate is mended by gating it, and this is the line that says a
+    gate opened on one."""
+    if not tip or greens is None:
+        return f'Pushed: origin/{branch} against the green gates could not be read'
+    if tip in greens:
+        return f'Pushed: origin/{branch} {tip[:9]} is a gated tip'
+    return (f'Pushed: origin/{branch} {tip[:9]} is on origin and no green gate here ran on it: '
+            'a tip goes out by `python3 tools/handover.py push <its gate log>`, after its gate')
+
+
+def green_commits(directory):
+    """The commits the green booking and whole gates under `directory` ran
+    on (`gates.last_green`), or `None` where it holds no log."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import gates
+    from pathlib import Path
+    logs = sorted(Path(directory).glob('gate-*.log')) if directory and os.path.isdir(directory) else []
+    return set(gates.last_green(gates.rows(logs))) if logs else None
 
 
 ASTRA_WAIVER = 'ATTRITION_ASTRA_WAIVED'
@@ -461,7 +550,13 @@ def main(argv=None):
     check = sub.add_parser('check')
     check.add_argument('--scoped', action='store_true')
     check.add_argument('--tip', default='HEAD')
+    check.add_argument('--gates')
+    sub.add_parser('push').add_argument('log')
     args = parser.parse_args(argv)
+    if args.verb == 'push':
+        code, lines = push_gated(args.log)
+        print('\n'.join(lines))
+        return code
     if args.verb == 'check':
         ok, line = check_line(roster(), tree())
         print(line)
@@ -469,8 +564,12 @@ def main(argv=None):
         landed, landings = landings_line(count, args.scoped, os.environ.get(WAIVER))
         shallow, depth = depth_line(own_ctx())
         print(f'Driver: {landings} · {depth}')
-        trunk, trunk_says = trunk_line(*trunk_behind())
+        behind, branch = trunk_behind()
+        trunk, trunk_says = trunk_line(behind, branch)
         print(trunk_says)
+        if args.gates and behind is not None:
+            tip = run(['git', 'rev-parse', f'origin/{branch}']).stdout.strip()
+            print(pushed_line(tip, green_commits(args.gates), branch))
         return 1 if not ok else 3 if not landed else 4 if not shallow else 5 if not trunk else 0
     if args.verb == 'reap':
         return reap(args.ref)

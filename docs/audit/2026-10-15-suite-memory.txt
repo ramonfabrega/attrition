@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-12-06, tools/suite_timings.py (tree e656c38f).
+# Every rondata release test's peak resident set alone, 2026-12-06, tools/suite_timings.py (tree 2f5588da).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5304	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 3662	diff::start::tests::every_lobby_s_start_built_from_its_choices
@@ -124,6 +124,7 @@
 1245	diff::lakota_pair::run882_s_word_frame_is_widened_whole
 1244	diff::lakota_pair::run883_s_closing_frame_is_widened_whole
 1244	diff::aztec_ancient_pair::aztec_ancient_pair_run1256_s_closing_state
+1235	diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned
 1223	diff::greek_classical_pair::greek_classical_pair_first_parting
 1200	diff::harness::tests::run71_s_five_thousand_frames_reach_past_the_word
 1177	diff::dutch_medieval_pair::dutch_medieval_pair_run1273_s_closing_state
@@ -2078,6 +2079,7 @@
 113	diff::minted::the_renamed_minted_packages_round_trip
 113	diff::minted::the_hotkeyed_minted_packages_round_trip
 112	diff::sample::tests::the_sample_s_regrown_figure_matches_its_recorded_move
+112	diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours
 111	checksum::playback::tests::the_long_window_game_agrees_through_its_closing_state
 111	diff::start_walk::recording::the_lobby_s_recording_is_written_and_reads_back
 108	diff::setup::tests::the_style_s_limits_give_the_start_dump_s_owners
@@ -2157,6 +2159,7 @@
 70	diff::checksum_lines::candidates::parked_4999a_is_the_stable_placed_first
 70	diff::held_out::tests::row_34_s_mahout_aims_from_its_howdah_on_run2041
 70	diff::held_out::tests::row_54_s_builders_mend_the_camp_when_their_site_is_done_on_run2045
+69	diff::held_out::tests::row_94_s_oil_well_on_another_s_land_pays_by_its_tiles_on_15080
 69	diff::held_out::tests::row_38_s_citizen_0_19_is_set_down_where_theirs_is_on_run1918_s_ranges
 69	diff::held_out::tests::row_88_s_tower_seats_a_sixth_citizen_at_its_owners_garrison_level_on_run1846_s_ranges
 69	diff::held_out::tests::row_93_s_supply_wagon_stands_off_its_head_order_s_target_on_run1799_s_ranges
@@ -2276,6 +2279,7 @@
 64	diff::held_out::tests::row_13_s_probe_marks_the_farm_seen_before_it_attacks_on_run1850
 64	diff::held_out::tests::row_58_s_trebuchet_walks_to_a_door_spot_that_ignores_the_units_on_8435
 64	diff::held_out::tests::row_58_s_trebuchet_crew_keeps_the_arrival_s_angle_on_7026
+63	diff::held_sixteenth::tests::the_sixteenth_rows_are_the_rule_s_on_the_standard_map_with_four_seats
 63	diff::held_out::tests::row_97_s_fighter_strafing_a_city_at_its_ceiling_flies_low_on_run2015
 63	diff::held_out::tests::row_1_s_capital_rally_snaps_to_its_woodcutter_across_the_ring
 63	diff::held_out::tests::the_sixth_held_out_eight_are_the_rows_the_rule_names_seated_and_scripted
@@ -2490,6 +2494,8 @@
 9	diff::held_out::tests::the_thirteenth_s_files_carry_the_declared_seats_team_and_orders
 9	diff::held_out::tests::the_fourteenth_s_files_carry_the_declared_seats_team_and_orders
 9	diff::held_out::tests::the_fifteenth_s_files_carry_the_declared_seats_team_and_orders
+9	capture::indexed::tests::a_dump_in_pieces_reads_as_the_whole_one
+9	diff::held_sixteenth::tests::the_sixteenth_s_files_carry_the_declared_lobby_and_orders
 8	diff::held_out::tests::an_unpinned_take_this_tree_does_not_head_is_another_tree_s_to_pin
 8	diff::held_out::tests::the_tenth_s_files_carry_the_declared_seats_team_and_orders
 8	diff::held_out::tests::the_ninth_s_files_carry_the_declared_seats_team_and_orders
@@ -2562,6 +2568,9 @@
 6	trace::log::tests::a_sums_file_refuses_a_draws_reader
 6	trace::log::tests::a_setup_reader_takes_the_head_and_refuses_the_sums_alone
 6	trace::ranges::tests::a_record_s_readers_write_the_lister_s_rows
+5	diff::held_sixteenth::tests::residue_7_is_the_sixteenth_s_rows
+5	diff::held_sixteenth::tests::the_sixteenth_s_files_are_minted
+5	diff::held_sixteenth::tests::the_sixteenth_held_out_line_reads_as_pinned
 5	diff::held_out::tests::a_battery_whole_as_found_folds_at_its_last_pin
 5	diff::held_out::tests::the_fifteenth_s_files_are_minted
 5	diff::held_out::tests::the_fifteenth_held_out_line_reads_as_pinned

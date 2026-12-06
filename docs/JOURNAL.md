@@ -23696,3 +23696,36 @@ merge, by `git log`: a human builder's repair arm, and that battery's
 human builds every round.
 
 **DECISIONS 176.** `docs/audit/2026-12-06-fable-pass-fifteenth.md`.
+
+## 2026-12-06 — the pass, second: two games counted that part, and two buildings (Fable 5.2, steering)
+
+The drain handed over at 128 of 128, every game of the fifteen closed
+batteries whole, and beside that line a sixteenth battery, the first off
+the small map, with two of its eight games parted and none of the eight
+counted. It had been written in a module of its own when it was one row,
+and the guard that folds a battery at its first leaf walks a table it is
+not in. The pass counted it: 134 of 136. Nothing moved but the
+denominator, and the headline now says what the declared set holds.
+
+The Standard map with four seats came 3 of 8 on its first try, where
+the same recipe on the small map had just come 8 of 8. The pass took the
+two rows still open. In one an aircraft takes building 2041 for its
+mission where the original's takes 2037; in the other four units of one
+group hold buildings 2032 and 2041 the other way round. These are the
+first games on disk with two enemies to a side, and that the two
+candidates are one building of each is a guess the items open on.
+
+Five landings read and built the siblings of four mended reads: 133
+sites listed, thirty built, and not one of 128 games moved. The
+thirty-first parted two whole games and was reverted; a reading says the
+original issues an order that two dumps say it does not. The line rests,
+and a row that lands on a listed site finds its reading there.
+
+Two slips of the driver became tools. A booking reached origin a minute
+before its gate opened and the trunk stood red for seven, so the push
+now takes the gate's log and sends the commit that log gated. A battery's
+item was titled outside a guard's form and its gate found out at minute
+44, so the reflex runs every test that reads the queue, and a test holds
+its filters to them.
+
+**DECISIONS 177.** `docs/audit/2026-12-06-fable-pass-sixteenth.md`.

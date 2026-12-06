@@ -1,11 +1,12 @@
-# Every rondata release test timed alone, 2026-12-06, tools/suite_timings.py (tree e656c38f).
+# Every rondata release test timed alone, 2026-12-06, tools/suite_timings.py (tree 2f5588da).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 10,461 s over 2969 tests; --stale-only merged. Top 10 = 3049 s, top 30 = 4785, top 100 = 5788; 1249 tests under 1 s.
-# By module: held_out 4144 s / 309 tests, mapgen 687 s / 134 tests, sample 512 s / 52 tests, golden 363 s / 346 tests, checksum_lines 323 s / 117 tests.
+# Sum 10,798 s over 2978 tests; --stale-only merged. Top 10 = 3109 s, top 30 = 5035, top 100 = 6093; 1254 tests under 1 s.
+# By module: held_out 4154 s / 310 tests, mapgen 687 s / 134 tests, sample 512 s / 52 tests, golden 363 s / 346 tests, checksum_lines 323 s / 117 tests.
 581.62	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
 514.35	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
 352.49	diff::held_out::tests::the_fourteenth_held_out_games_score_as_pinned
 287.17	diff::recording_orders::tests::the_orders_recordings_score_as_pinned
+269.15	diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned
 236.69	diff::held_out::tests::the_fifteenth_held_out_games_score_as_pinned
 230.01	diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned
 216.02	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
@@ -26,6 +27,7 @@
 65.26	checksum::playback::combat::the_combat_window_b_matches_every_line_through_closing
 55.97	checksum::playback::combat::the_combat_window_a_matches_every_line_through_closing
 54.95	diff::start::tests::every_lobby_s_start_built_from_its_choices
+51.86	diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours
 50.51	diff::start_walk::recording::the_demand_s_game_to_its_end_on_run1691
 50.39	diff::sample::tests::the_sample_s_ranges_from_11501_to_19001_name_each_first_parting
 49.73	diff::coverage::every_key_the_dump_prints_is_read_or_pinned
@@ -81,6 +83,7 @@
 10.73	diff::held_out::tests::row_93_s_flak_dies_by_a_sniper_with_the_sabotage_s_death_on_run1799_s_ranges
 10.70	diff::checksum_lines::candidates::word_packets_2
 10.56	diff::held_out::tests::row_93_s_infantry_takes_the_number_a_regrown_figure_freed_on_run1799_s_ranges
+10.41	diff::held_out::tests::row_94_s_oil_well_on_another_s_land_pays_by_its_tiles_on_15080
 10.27	diff::persian_classical_pair::persian_classical_pair_run1318b_s_word_frame_is_widened_whole
 10.21	mapgen::tests::great_lakes_s_group_tail_is_the_traced_stream_and_7861_to_7870
 10.09	diff::checksum_lines::candidates::word_packets_4
@@ -169,6 +172,7 @@
 5.97	diff::checksum_lines::packets::building_slots::building_slots_match_the_original_build_data
 5.95	diff::harness::tests::run135_s_word_frame_is_widened_whole
 5.92	diff::sample::tests::the_sample_s_builder_keeps_its_health_when_the_site_is_lost
+5.92	diff::held_sixteenth::tests::the_sixteenth_rows_are_the_rule_s_on_the_standard_map_with_four_seats
 5.91	diff::leader::tests::the_merchant_slots_are_the_original_s_own
 5.90	diff::third_pair::run600_french_east_indies_word
 5.90	diff::audit::inca_word_corrections_change_nothing
@@ -2444,6 +2448,7 @@
 0.06	diff::world::tests::run61_s_birds_fly_where_the_original_s_do
 0.06	diff::floors::tests::an_ai_line_is_read_against_its_rows
 0.06	capture::indexed::tests::changed_source_refuses_setup_scan
+0.06	capture::indexed::tests::a_dump_in_pieces_reads_as_the_whole_one
 0.05	capture::indexed::tests::a_corrupted_persisted_offset_is_refused
 0.05	diff::shutdown::tests::the_closing_dump_lags_one_tick_on_one_unit
 0.05	capture::indexed::tests::eof_is_a_valid_boundary_but_a_changed_file_is_not
@@ -2488,6 +2493,7 @@
 0.03	diff::spanish_modern_pair::spanish_modern_pair_is_no_other_lobby
 0.03	capture::archive::tests::publication_never_overwrites_and_interrupted_partial_is_preserved
 0.03	typesdump::tests::reads_types_and_the_table_from_a_small_dump
+0.02	diff::held_sixteenth::tests::the_sixteenth_s_files_carry_the_declared_lobby_and_orders
 0.02	diff::held_out::tests::the_fifth_s_files_carry_the_declared_seats_and_team
 0.02	diff::oracle::gc::mark_touches_once_per_process_and_the_store_marks_what_it_reads
 0.02	artdata::tests::every_turn_slot_names_a_looping_file
@@ -2868,6 +2874,9 @@
 0.01	testenv::a_cold_trace_log_is_handed_out_as_its_sums
 0.01	diff::held_out::tests::the_thirteenth_held_out_line_reads_as_pinned
 0.01	diff::held_out::tests::a_battery_whole_as_found_folds_at_its_last_pin
+0.01	diff::held_sixteenth::tests::residue_7_is_the_sixteenth_s_rows
+0.00	diff::held_sixteenth::tests::the_sixteenth_s_files_are_minted
+0.00	diff::held_sixteenth::tests::the_sixteenth_held_out_line_reads_as_pinned
 0.00	diff::held_out::tests::the_fifteenth_held_out_line_reads_as_pinned
 0.00	diff::held_out::tests::the_fifteenth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round
 0.00	diff::held_out::tests::the_fifteenth_s_files_are_minted

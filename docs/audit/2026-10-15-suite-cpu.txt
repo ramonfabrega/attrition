@@ -1,12 +1,13 @@
-# Every rondata release test's CPU alone, 2026-12-06, tools/suite_timings.py (tree e656c38f).
+# Every rondata release test's CPU alone, 2026-12-06, tools/suite_timings.py (tree 2f5588da).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 11,688 CPU-seconds and 248.12e12 instructions over 2969 tests; the host's load 2.3 at the start and 2.6 at the end.
+# Sum 12,147 CPU-seconds and 258.70e12 instructions over 2978 tests; the host's load 1.9 at the start and 2.5 at the end.
 678.60	11859.81	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 580.30	12983.42	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
 514.28	11714.76	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
 352.44	8335.14	diff::held_out::tests::the_fourteenth_held_out_games_score_as_pinned
 340.78	6474.38	free::ages::the_draw_list_across_the_ages_resolves
 286.74	7737.45	diff::recording_orders::tests::the_orders_recordings_score_as_pinned
+269.10	6850.23	diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned
 236.60	6101.72	diff::held_out::tests::the_fifteenth_held_out_games_score_as_pinned
 229.83	5154.48	diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned
 211.18	4446.25	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
@@ -14,6 +15,7 @@
 208.59	5170.02	diff::held_out::tests::the_eighth_held_out_games_score_as_pinned
 199.37	4888.75	diff::held_out::tests::the_held_out_games_score_as_pinned
 189.74	4639.69	diff::held_out::tests::the_sixth_held_out_games_score_as_pinned
+174.54	3373.51	diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours
 148.65	4234.56	diff::sample::tests::the_sample_s_lines_against_the_hook
 144.32	3295.19	diff::checksum_frames::our_lines_part_from_the_hook_s_on_their_first_frame
 100.05	2424.64	diff::held_out::tests::the_fifth_held_out_games_score_as_pinned
@@ -180,6 +182,7 @@
 10.43	195.45	mapgen::tests::southwest_mesa_s_terrain_init_without_heights_is_734_to_5012
 10.41	194.73	mapgen::tests::old_world_s_values_and_make_stream_are_the_trace_s
 10.40	199.10	mapgen::tests::himalayas_s_mask_is_the_traced_7807_and_stream
+10.40	229.63	diff::held_out::tests::row_94_s_oil_well_on_another_s_land_pays_by_its_tiles_on_15080
 10.39	198.98	mapgen::tests::himalayas_s_values_and_make_stream_are_the_trace_s
 10.38	199.12	mapgen::tests::himalayas_s_resources_are_7877_to_7927
 10.36	199.16	mapgen::tests::himalayas_s_place_all_and_tail_are_7859_to_7870
@@ -281,6 +284,7 @@
 5.47	118.00	diff::held_out::tests::row_41_s_bark_weighs_no_merchant_fleet_s_hit_points
 5.46	102.91	diff::greek_medieval_pair::greek_medieval_pair_run1388_s_closing_frame_is_widened_whole
 5.45	109.49	diff::dutch_medieval_pair::dutch_medieval_pair_run1273b_s_word_frame_is_widened_whole
+5.43	130.65	diff::held_sixteenth::tests::the_sixteenth_rows_are_the_rule_s_on_the_standard_map_with_four_seats
 5.41	115.14	diff::spanish_east_word::run986b_spanish_east_closing_state
 5.38	113.15	diff::spanish_east_word::spanish_east_word_first_parting
 5.36	110.55	diff::korean_classical_pair::run1250_korean_classical_pair_closing_state
@@ -2487,6 +2491,7 @@
 0.01	0.43	typesdump::tests::reads_types_and_the_table_from_a_small_dump
 0.01	0.27	diff::held_out::tests::the_fifth_s_files_carry_the_declared_seats_and_team
 0.01	0.20	artdata::tests::the_fog_ramp_is_the_tileset_s
+0.01	0.29	diff::held_sixteenth::tests::the_sixteenth_s_files_carry_the_declared_lobby_and_orders
 0.00	0.03	artdata::tests::a_building_piece_names_its_build_entry
 0.00	0.02	artdata::tests::a_chunk_whose_keys_do_not_fill_it_is_refused
 0.00	0.03	artdata::tests::a_gaia_entry_s_piece_is_the_bird_range_s
@@ -2970,3 +2975,7 @@
 0.00	0.03	diff::held_out::tests::the_fifteenth_held_out_line_reads_as_pinned
 0.00	0.03	diff::held_out::tests::the_fifteenth_s_files_are_minted
 0.00	0.04	diff::held_out::tests::the_fifteenth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round
+0.00	0.20	capture::indexed::tests::a_dump_in_pieces_reads_as_the_whole_one
+0.00	0.03	diff::held_sixteenth::tests::residue_7_is_the_sixteenth_s_rows
+0.00	0.03	diff::held_sixteenth::tests::the_sixteenth_held_out_line_reads_as_pinned
+0.00	0.03	diff::held_sixteenth::tests::the_sixteenth_s_files_are_minted

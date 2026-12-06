@@ -168,3 +168,19 @@ pass before.
 
 `gate-pass-1201c.log`, whole, on the pass's commit; its exit line is the
 handover's.
+
+## The tracks' paragraph
+
+Moved here from `docs/TRACKS.md` by the pass of 2026-12-06, second.
+
+**At the pass of 2026-12-01, third** (entry 170): **checksum** — parity 78 of 80, corrected from the handoff's 79 of 88: the tenth was
+added to the headline's set in the commit that declared it, six of its rows untaken and no leaf read off it, and it folds at its first
+leaf as every battery has (`a_battery_with_a_row_s_leaf_test_is_spent` holds the list both ways); the ninth reads 7 of 8 whole from 2 as
+found (rows 46, 106, 66 and 26: thirteen row landings, 9,217 states, four games; items 4946 to 4967), its row 86 from 3685 on its own
+take (item 4969, run1958) and the eighth's row 98 on one world block on 9730 (item 4972); the tenth's row 16 came whole for the ninth's
+whole length and parts on 12001, on an order to a Citizen the script had disbanded, and row 36 whole to its end; its six untaken rows
+are pinned as found before a leaf is built off it (item 4971 before item 4973); the plain-region reads are a lister (item 4974);
+**renderer** — the Library's window, five Citizens and the Market's grid read as run1935's, run1936's and run1947's photographs (items
+4945 to 4966); the pass drew ten stills: four plain sale boxes across the bar and one line of the Market's text missing, the client's
+seat's (item 4970); **the loop** — the solve is the driver's at the minting, three seconds, where three landings ended at a first act;
+the disk is the lanes' build trees, about 14 GB a lane against 59 free at rest, put to Ramon; 369 minutes of booking gates against 416.

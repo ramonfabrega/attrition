@@ -61,9 +61,11 @@ install="${RON_INSTALL:-$root/game}"
 # seats, and any gate, exit 94, from a row past its context ceiling. The
 # whole gate is the way out of the first and `handover.py to commander
 # --ungated` of the second. And the trunk (entry 151 §3): any gate, exit 92,
-# while origin/main is behind the pushed integration branch.
+# while origin/main is behind the pushed integration branch. Its `Pushed:`
+# line (the pass of 2026-12-06, second) says whether the tip on origin is one
+# a green gate beside this log ran on; the push itself is `handover.py push`.
 scoped=""; for a in "$@"; do [ "$a" = "--scope" ] && scoped="--scoped"; done
-rows="$(cd "$(dirname "$0")/.." && python3 tools/handover.py check $scoped --tip "$sha" 2>&1)"
+rows="$(cd "$(dirname "$0")/.." && python3 tools/handover.py check $scoped --tip "$sha" --gates "$(dirname "$log")" 2>&1)"
 case $? in
   0) ;;
   3) printf '%s\ngate exit 93 (the backstop: gate whole and hand over to steer)\n' "$rows" > "$log"; exit 93 ;;

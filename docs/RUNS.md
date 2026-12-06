@@ -46426,3 +46426,44 @@ wait on another lane.
   634` reads 0 ranges on every line.
 
 **What it holds**: item 5090's leaf (`docs/RECGAME.md` §28.2). No test reads the take itself.
+
+## run2094 — parity held out, sixteenth, row 107's file from 3528 to 3782 with every line's ranges (2026-12-06, the pass of 2026-12-06, second)
+
+`docs/audit/2026-12-06-fable-pass-sixteenth.md`. **What the disk could not answer**: run2085 holds row 107's sums alone,
+and its units line parts first on 3532 (ours 381369064, theirs 725891833). The solve (`adler_solve.py … run2085/map-7
+units 3532`) fitted two single bytes, record 97's `path.size..increment[2]` and record 40's `guys.increment[1]`, each 0
+→ 17, and 130 adjacent pairs: no one answer. The take: `zsh tools/pass_takes.sh ~/Library/Caches/attrition/pass-1206b
+--wait 1800`, the launch line `pass_takes.sh`'s own (`--end-frame 3782 --allow-early-end`, `RNG_FROM=3528`,
+`RNG_MASK=0xfff`). Pool lane 1, 15:18:47 to 15:23:48 (−05:00), exit 0, receipt `last_frame` 3782, not ended early, no
+relaunch. The console was idle 10,288 s before the launch (`tools/gamelog/away.sh`). Disk 243 GB free before, 242
+after. Map 7, seed 12345. Runs 2077, 2080, 2087 and 2093 stay reserved and empty (DECISIONS 176 §6).
+
+- `rontrace.ranges` 338,149,784 bytes, SHA-256 `413617500bc257c4bcfb09f6803d682186a5e989e39530f2ef8ed33cec3051de`;
+  `rontrace.log` 169,476,224 bytes, SHA-256 `e9cb07a441bcc0559dcc8d9aa7c4871d9c48cc3c92b681ccb47547733186d617`, and its
+  sums file 11,668,576. Filed with `filerun.py run2094 heldout16-row107-ranges-3782` (linked).
+- **Printed** (`print_ranges … run2094/map-7 3529 3533`): 3529 to 3531 agree on every line. On 3532 two ranges of the
+  units line part, both record 97, who 1's unit slot 381, type 296, at (50167, 25752): `order.air`'s `oxx` ours 2041,
+  theirs 2037; `path[k]`'s node to (16416, 40992) in ours and (11040, 35424) in theirs. The same two on 3533. 4 ranges
+  differ over 3529..=3533.
+
+**What it holds**: item 5091's leaf. No test reads the take itself.
+
+## run2095 — parity held out, sixteenth, row 67's file from 5016 to 5270 with every line's ranges (2026-12-06, the pass of 2026-12-06, second)
+
+`docs/audit/2026-12-06-fable-pass-sixteenth.md`. **What the disk could not answer**: run2084 holds row 67's sums alone,
+and since item 5090 its units line parts first on 5020 (ours 1909811445, theirs 1216835964). The solve fitted no byte
+and no adjacent pair (Δa 2183; 587 records changed against the state before). The take: the same `pass_takes.sh` run,
+second in its file (`--end-frame 5270 --allow-early-end`, `RNG_FROM=5016`). Pool lane 1, 15:23:48 to 15:30:29, exit 0,
+receipt `last_frame` 5270, not ended early, no relaunch; idle 10,589 s before the launch. Disk 242 GB free before, 241
+after. Map 18, seed 12345.
+
+- `rontrace.ranges` 504,820,868 bytes, SHA-256 `73f8c05f1662c641c0621c89ad94ccc7cf831d3d8db9c49a4370913ed769dea0`;
+  `rontrace.log` 391,325,952 bytes, SHA-256 `cbcbe97b79f4b7dbe033703b3c268b33fd5042a0f9dc970ab4709892affc34a6`, and its
+  sums file 13,153,152. Filed with `filerun.py run2095 heldout16-row067-ranges-5270` (linked).
+- **Printed** (`print_ranges … run2095/map-18 5017 5021`): 5017 to 5019 agree on every line. On 5020 twelve ranges of
+  the units line part, three on each of four of who 2's units of type 50 (slots 14, 15, 298 and 344): `order.target`
+  holds `ox` 2032, `uid` 243 in ours and 2041, 244 in theirs on slots 14, 15 and 344, and the reverse on slot 298;
+  `order.move` and `orders_x`, `orders_y`, `dest_angle` follow the target. On 5021 a fifth unit (slot 12) the same way,
+  and the paths part. 61 ranges differ over 5017..=5021.
+
+**What it holds**: item 5092's leaf. No test reads the take itself.

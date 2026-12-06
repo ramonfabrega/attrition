@@ -212,6 +212,92 @@ class TrunkTests(unittest.TestCase):
             self.assertEqual(handover.trunk_behind(cwd=work, integration='integration'), (0, 'integration'))
 
 
+class PushTests(unittest.TestCase):
+    """The pass of 2026-12-06, second: a booking went to origin a minute
+    before its gate opened, and `origin/main` stood red for seven."""
+
+    def repo(self, d):
+        origin, work = os.path.join(d, 'origin.git'), os.path.join(d, 'work')
+
+        def git(*a, cwd=work):
+            return subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', *a], cwd=cwd,
+                                  check=True, capture_output=True, text=True).stdout.strip()
+        subprocess.run(['git', 'init', '-q', '--bare', '-b', 'main', origin], check=True, capture_output=True)
+        subprocess.run(['git', 'init', '-q', '-b', 'main', work], check=True, capture_output=True)
+        git('remote', 'add', 'origin', origin)
+        git('commit', '-q', '--allow-empty', '-m', 'the last gated tip')
+        git('push', '-q', 'origin', 'main')
+        git('checkout', '-q', '-b', 'integration')
+        git('push', '-q', 'origin', 'integration')
+        git('commit', '-q', '--allow-empty', '-m', 'a booking')
+        return work, git
+
+    def log(self, d, name, sha, last='gate exit 0', steps='9 of 9 ran (pins, release)', lane=False):
+        path = os.path.join(d, name)
+        with open(path, 'w') as f:
+            f.write(f'Gate tree: /gate at {sha}\nGate start: 1 x\nGate pid: 7\n'
+                    + ('Lane suite: 3 filters\n' if lane else '')
+                    + f'Gate steps: {steps}\n{last}\n')
+        return path
+
+    def test_a_green_log_s_commit_goes_to_both_refs_and_head_past_it_stays(self):
+        with tempfile.TemporaryDirectory() as d:
+            work, git = self.repo(d)
+            gated = git('rev-parse', 'HEAD')
+            git('commit', '-q', '--allow-empty', '-m', 'a merge made while the gate ran')
+            code, lines = handover.push_gated(self.log(d, 'gate-book-a.log', gated), cwd=work,
+                                              integration='integration')
+            self.assertEqual(code, 0, lines)
+            self.assertEqual(git('rev-parse', 'origin/integration'), gated)
+            self.assertEqual(git('rev-parse', 'origin/main'), gated)
+            self.assertIn('gate-book-a gated green', lines[0])
+            self.assertIn('1 commit(s) past it', lines[1])
+
+    def test_a_red_log_a_lane_s_and_one_in_flight_push_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            work, git = self.repo(d)
+            base, head = git('rev-parse', 'origin/main'), git('rev-parse', 'HEAD')
+            for name, kw, word in (
+                    ('gate-red.log', dict(last='gate exit 1'), 'does not end `gate exit 0`'),
+                    ('gate-not-reached.log', dict(steps='6 of 9 ran (pins); not reached: release'),
+                     'green receipt'),
+                    ('gate-in-flight.log', dict(last='test result: ok'), 'does not end `gate exit 0`'),
+                    ('gate-lane.log', dict(lane=True), "a lane's gate")):
+                code, lines = handover.push_gated(self.log(d, name, head, **kw), cwd=work,
+                                                  integration='integration')
+                self.assertEqual(code, 1, name)
+                self.assertIn('nothing pushed', lines[0])
+                self.assertIn(word, lines[0], name)
+                self.assertEqual(git('rev-parse', 'origin/integration'), base, name)
+                self.assertEqual(git('rev-parse', 'origin/main'), base, name)
+
+    def test_a_commit_off_head_s_line_and_another_tree_are_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            work, git = self.repo(d)
+            code, lines = handover.push_gated(self.log(d, 'gate-other.log', 'a' * 40), cwd=work,
+                                              integration='integration')
+            self.assertEqual(code, 1)
+            self.assertIn("not on HEAD's line", lines[0])
+            code, lines = handover.push_gated(self.log(d, 'gate-x.log', git('rev-parse', 'HEAD')), cwd=work,
+                                              integration='elsewhere')
+            self.assertEqual(code, 2)
+            code, lines = handover.push_gated(os.path.join(d, 'gate-none.log'), cwd=work, integration='integration')
+            self.assertEqual(code, 1)
+
+    def test_the_pushed_line_names_a_tip_no_green_gate_ran_on(self):
+        with tempfile.TemporaryDirectory() as d:
+            sha, other = 'b' * 40, 'c' * 40
+            self.log(d, 'gate-book-a.log', sha)
+            self.log(d, 'gate-book-b.log', other, last='gate exit 1')
+            greens = handover.green_commits(d)
+            self.assertEqual(greens, {sha})
+            self.assertIn('is a gated tip', handover.pushed_line(sha, greens, 'integration'))
+            line = handover.pushed_line(other, greens, 'integration')
+            self.assertIn('no green gate here ran on it', line)
+            self.assertIn('handover.py push', line)
+            self.assertIn('could not be read', handover.pushed_line(sha, handover.green_commits(d + '/none'), 'x'))
+
+
 class SpawnTests(unittest.TestCase):
     def test_a_handover_to_the_row_s_own_name_says_it_means_the_duplicate(self):
         # The wake of 2026-11-16 was armed and fired at 06:07, and

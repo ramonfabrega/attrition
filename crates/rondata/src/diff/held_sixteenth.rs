@@ -1560,6 +1560,25 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// rows 127 and 147 whole.
 pub(crate) const SIXTEENTH_LINE: (usize, usize) = (6, 8);
 
+/// **The sixteenth is spent, and folds into the headline** (the pass of
+/// 2026-12-06, second; DECISIONS 177 §2): the item whose landing built the
+/// first leaf read off one of its rows, with all eight pinned as found,
+/// which is where every battery has folded (entries 150 §1, 170 §3). The
+/// drain left it off `Parity:` because it stands outside
+/// `held_out::BATTERIES`, whose guard holds `SPENT`; its own guard is
+/// `the_sixteenth_folds_at_its_first_leaf`. `None` is a battery no leaf was
+/// built off, which adds nothing.
+pub(crate) const SIXTEENTH_SPENT: Option<u32> = Some(5089);
+
+/// `(whole now, declared)` for the headline (`sample::parity_line`):
+/// [`SIXTEENTH_LINE`] once the battery is spent, nothing before.
+pub(crate) fn folded_line() -> (usize, usize) {
+    match SIXTEENTH_SPENT {
+        Some(_) => SIXTEENTH_LINE,
+        None => (0, 0),
+    }
+}
+
 /// Where row `k`'s file and take sit: `item<N>-row<RRR>-24000.rcx` under
 /// `~/ron-golden/recordings/`, and its run's `map-*/rontrace.log`, each
 /// asked of the fixture audit.
@@ -1976,5 +1995,91 @@ mod tests {
             .filter(|s| s.first.is_empty() && s.agreed.iter().all(|&a| a == s.states))
             .count();
         assert_eq!((whole, taken), SIXTEENTH_LINE, "N whole, T taken");
+    }
+
+    /// **The sixteenth folds at its first leaf, with every row pinned**
+    /// (the pass of 2026-12-06, second; DECISIONS 177 §2, on entries 150 §1
+    /// and 170 §3). A row's `moved` column is a leaf a landing built off
+    /// it. Held both ways: spent with a row untaken or no leaf built is
+    /// red, and so is a leaf built on eight pins with the battery left off
+    /// the headline, which is how the drain of 2026-12-06 read 128 of 128
+    /// with two of these eight parted.
+    #[test]
+    fn the_sixteenth_folds_at_its_first_leaf() {
+        let taken = SIXTEENTH_SCORES.iter().all(Option::is_some);
+        let leaf = SIXTEENTH_SCORES.iter().flatten().any(|p| p.moved.is_some());
+        assert_eq!(
+            SIXTEENTH_SPENT.is_some(),
+            taken && leaf,
+            "SIXTEENTH_SPENT names the first leaf's item when all eight rows are pinned as found \
+             and a leaf was built off one (every row taken: {taken}; a leaf built: {leaf})"
+        );
+        assert_eq!(
+            folded_line(),
+            if SIXTEENTH_SPENT.is_some() {
+                SIXTEENTH_LINE
+            } else {
+                (0, 0)
+            },
+            "the headline takes the pinned line, or nothing"
+        );
+    }
+
+    /// The queue's line for the sixteenth, from its pins alone: the games
+    /// whole now, the games taken, the games whole as found, and each
+    /// row's first parting now, in [`SIXTEENTH_ROWS`]' order.
+    fn sixteenth_line() -> String {
+        let whole = |s: &super::super::held_out::Score| {
+            s.first.is_empty() && s.agreed.iter().all(|&a| a == s.states)
+        };
+        let found = SIXTEENTH_SCORES
+            .iter()
+            .flatten()
+            .filter(|p| whole(&p.found))
+            .count();
+        let now: Vec<String> = SIXTEENTH_SCORES
+            .iter()
+            .map(|p| match p {
+                None => "untaken".to_string(),
+                Some(p) => {
+                    let s = p.moved.unwrap_or(p.found);
+                    s.first
+                        .iter()
+                        .map(|(_, (state, _, _))| *state)
+                        .min()
+                        .map_or_else(|| "whole".to_string(), |f| f.to_string())
+                }
+            })
+            .collect();
+        format!(
+            "Parity held out, sixteenth: {} of {} whole \u{b7} {} taken \u{b7} {found} of {} as found \u{b7} \
+             first partings {} now",
+            SIXTEENTH_LINE.0,
+            SIXTEENTH_ROWS.len(),
+            SIXTEENTH_LINE.1,
+            SIXTEENTH_ROWS.len(),
+            now.join(" ")
+        )
+    }
+
+    /// **The handoff carries the sixteenth's line** (the pass of
+    /// 2026-12-06, second): the battery stands outside
+    /// `held_out::BATTERIES`, so no guard of that table reads the queue for
+    /// it, and its count stood in an item's prose. A worker re-pins the
+    /// scores; the driver writes this line at the booking.
+    #[test]
+    fn the_handoff_s_sixteenth_line_is_the_pinned_scores() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/QUEUE.md");
+        let q = std::fs::read_to_string(path).expect("docs/QUEUE.md");
+        let want = sixteenth_line();
+        let line = q
+            .lines()
+            .find(|l| l.starts_with("Parity held out, sixteenth:"));
+        assert_eq!(
+            line.map(str::trim_end),
+            Some(want.as_str()),
+            "docs/QUEUE.md's handoff carries `{want}` (`diff::held_sixteenth::SIXTEENTH_SCORES`), \
+             under the `Parity held out, closed:` line"
+        );
     }
 }

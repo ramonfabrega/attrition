@@ -73,19 +73,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **save and replay** | a game saved as seed plus orders, replayable here and written back into the original's recorded-game container | a saved game replays to the same hash; the original replays one of ours | the diff suite; the original on the capture lane | **step 3 stands** (`Recording:`): every recording on disk round-trips, and the original plays our order-free file for 24,000 of 24,000 frames (4058, run1560) |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-01, second, are in their records under `docs/audit/` and in entries 152 to 169.
-
-**At the pass of 2026-12-01, third** (entry 170): **checksum** — parity 78 of 80, corrected from the handoff's 79 of 88: the tenth was
-added to the headline's set in the commit that declared it, six of its rows untaken and no leaf read off it, and it folds at its first
-leaf as every battery has (`a_battery_with_a_row_s_leaf_test_is_spent` holds the list both ways); the ninth reads 7 of 8 whole from 2 as
-found (rows 46, 106, 66 and 26: thirteen row landings, 9,217 states, four games; items 4946 to 4967), its row 86 from 3685 on its own
-take (item 4969, run1958) and the eighth's row 98 on one world block on 9730 (item 4972); the tenth's row 16 came whole for the ninth's
-whole length and parts on 12001, on an order to a Citizen the script had disbanded, and row 36 whole to its end; its six untaken rows
-are pinned as found before a leaf is built off it (item 4971 before item 4973); the plain-region reads are a lister (item 4974);
-**renderer** — the Library's window, five Citizens and the Market's grid read as run1935's, run1936's and run1947's photographs (items
-4945 to 4966); the pass drew ten stills: four plain sale boxes across the bar and one line of the Market's text missing, the client's
-seat's (item 4970); **the loop** — the solve is the driver's at the minting, three seconds, where three landings ended at a first act;
-the disk is the lanes' build trees, about 14 GB a lane against 59 free at rest, put to Ramon; 369 minutes of booking gates against 416.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-01, third, are in their records under `docs/audit/` and in entries 152 to 170.
 
 **At the pass of 2026-12-02** (entry 171): **checksum** — parity 81 of 88: the tenth battery was taken whole, pinned as found (1 of 8
 at its last state, 4 inside the first 12,001 states beside the eighth's 3 and the ninth's 2, 39 of 96 lines) and folded at its first
@@ -144,6 +132,18 @@ siblings' kind, and the lister takes them (item 5062); the pass took row 97 from
 like units (run2076, item 5078); row 94 builds an oil well's footprint first (item 5079); **renderer** — nothing drawn and no seat;
 **the loop** — the trace logs' freeze is a kept tool run last at a pass (`tools/pass_freeze.sh`); eleven booking gates took twenty-three
 landings, 454.1 minutes against 597.5 over thirteen, and a lane waited 105.4 minutes a landing against 135.1.
+
+**At the pass of 2026-12-06, second** (entry 177): **checksum** — parity 134 of 136: four row landings made the small map whole, 128 of
+128 over the fifteen closed batteries (the thirteenth's row 97 on three rules, the fourteenth's row 94 on one; items 5078 to 5085); the
+sixteenth, the first battery on the Standard map with four seats, was declared and taken, 3 of 8 whole as found and 6 now on three rules
+and one arm of the map chain (items 5080 to 5090), and it folds at its first leaf as every battery has, where the drain had left it off
+the headline in a module of its own (item 5093 makes it a `Battery`); the pass took its two open rows and each parts on a unit's pick
+between two buildings (runs 2094, 2095; items 5091, 5092); the siblings' lister read 128 of 133 sites and thirty builds moved no game, so
+the line rests (items 5062 to 5088); the seventeenth is booked on the sixteenth's recipe (item 5094), its shape Ramon's; **start** — every
+start on disk but the sixteenth's eight is the small map, and the starts are counted by size, fifteen maps at six other sizes (item 5095);
+**renderer** — nothing drawn and no seat; **the loop** — the push takes a gate's log (`handover.py push`), after a booking reached origin
+a minute before its gate, and the reflex runs every test that reads the queue; ten booking gates took sixteen landings, 416.4 minutes
+against 454.1 over eleven, and a lane waited 115.5 minutes a landing against 105.4.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

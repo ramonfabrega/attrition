@@ -43,7 +43,7 @@ sh tools/source_pins.sh
 # only place its tree is asked, and it was not. Item 4551's merge went red
 # on `cargo fmt --check` at the booking gate's fourth step. About a second.
 cargo fmt --check
-(cd tools/explore && python3 -m unittest -q test_brief test_queueledger test_sweep_gen.FamilyRegistrations)
+(cd tools/explore && python3 -m unittest -q test_brief test_queueledger test_guard_reflex test_sweep_gen.FamilyRegistrations)
 if [ -n "$RON_LANE" ]; then
   # The journal's gate quote cannot exist before the lane's gate has run (3277).
   cargo test -q "${PROFILE[@]}" -p sim docs_guard -- --skip an_item_number_is_minted_once_and_in_its_file_s_form --skip a_journal_quotes_its_lane_verdict_and_gate_minutes
@@ -65,7 +65,12 @@ RON_DIFF_DEBUG=1 cargo test -q "${PROFILE[@]}" -p rondata blind::tests::the_blin
 # library the blind list just built. They read source, never a kept dump, so
 # no `RON_DIFF_DEBUG`: one that ever reaches a dump refuses here, loudly.
 cargo test -q "${PROFILE[@]}" -p rondata --lib -- writers:: ledger:: diff::floors::tests::the_pinned_shape_is_the_tree_s
-if [ -z "$RON_LANE" ]; then cargo test -q "${PROFILE[@]}" -p rondata the_handoff; fi
+# The queue's lines against their pins, the driver's: `the_handoff`, and the
+# battery's successor and the free seat (the pass of 2026-12-06, second: a
+# booking's title missed the successor's form and its gate went red on the
+# release step, 44 minutes in, where this step is minutes in).
+# `tools/explore/test_guard_reflex.py` holds the filters to the tests.
+if [ -z "$RON_LANE" ]; then cargo test -q "${PROFILE[@]}" -p rondata -- the_handoff successor; fi
 # The nations census round-trips (Loop 3972): `docs/NATIONS.md`'s generated
 # tables are what `nations_census.py` emits on this tree, so a lane that runs
 # `--write` to re-pin its row carries no churn it did not cause. ~3 s; it

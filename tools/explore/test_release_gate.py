@@ -236,7 +236,7 @@ class SharedEntryPoints(unittest.TestCase):
                 'import sys,subprocess,json\nfrom pathlib import Path\n'
                 'with Path("admissions").open("a") as f: f.write(json.dumps(sys.argv[1:])+"\\n")\n'
                 'raise SystemExit(subprocess.run(sys.argv[sys.argv.index("--")+1:]).returncode)\n')
-            for name in ['test_brief', 'test_queueledger']:
+            for name in ['test_brief', 'test_queueledger', 'test_guard_reflex']:
                 (tools/'explore'/f'{name}.py').write_text('import unittest\nclass Authored(unittest.TestCase):\n def test_ok(self): self.assertTrue(True)\n')
             (tools/'explore'/'test_sweep_gen.py').write_text('import unittest\nclass FamilyRegistrations(unittest.TestCase):\n def test_ok(self): self.assertTrue(True)\n')
             (tools/'queueledger.py').write_text('')
@@ -299,7 +299,7 @@ class SharedEntryPoints(unittest.TestCase):
             (tools/'resource_budget.py').write_text(
                 'import sys,subprocess\n'
                 'raise SystemExit(subprocess.run(sys.argv[sys.argv.index("--")+1:]).returncode)\n')
-            for name in ['test_brief', 'test_queueledger']:
+            for name in ['test_brief', 'test_queueledger', 'test_guard_reflex']:
                 (tools/'explore'/f'{name}.py').write_text('import unittest\nclass Authored(unittest.TestCase):\n def test_ok(self): self.assertTrue(True)\n')
             (tools/'explore'/'test_sweep_gen.py').write_text('import unittest\nclass FamilyRegistrations(unittest.TestCase):\n def test_ok(self): self.assertTrue(True)\n')
             (tools/'queueledger.py').write_text('')
@@ -873,6 +873,7 @@ garbage line
             root/'crates/rondata/src/diff/floors.rs',
             root/'crates/rondata/src/diff/endpoint.rs',
             root/'crates/rondata/src/diff/held_out.rs',
+            root/'crates/rondata/src/diff/held_sixteenth.rs',
             root/'crates/rondata/src/diff/sample.rs',
             root/'crates/rondata/src/census.rs',
             root/'crates/sim/src/docs_guard.rs'])
