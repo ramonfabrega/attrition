@@ -817,8 +817,8 @@ impl Ledger {
 /// doubling river tcoords by `RIVER_RESOURCE_VALUE` and skipping tcoords owned
 /// by a non-ally, and only then multiplies by the rate and shifts. 160 is what
 /// that comes to for a farm whose sixteen tcoords each make one food; a farm
-/// straddling a border yields less. Reproducing it needs the tile survey that
-/// [`Site::gatherers`] is an input to stand in for, so it is deferred with it.
+/// straddling a border yields less. That arm is [`site_rate`] over a site's
+/// [`Site::flat`] (item 5079); this is the rate of a site that carries none.
 pub fn per_gatherer(t: &Tuning, r: Resource, level: i32) -> i32 {
     match r {
         Resource::Knowledge => {

@@ -633,8 +633,8 @@ impl Sim {
         // capped count (`:854`). Row 58's 8008: who=1's Mine `1/2067`, five
         // arrived miners, slots 5 → 4, metal 6720 → 6560. SEAM: the three
         // terms are not carried, here or in the count `gather_max` takes,
-        // so no chain here outgrows the cap; oil's
-        // `local_14 == 5` arm is its own.
+        // so no chain here outgrows the cap. Oil's `local_14 == 5` is the
+        // flat arm's, below (item 5079).
         if matches!(resource, Resource::Timber | Resource::Metal)
             && let Some(ty) = bd.ty
         {
