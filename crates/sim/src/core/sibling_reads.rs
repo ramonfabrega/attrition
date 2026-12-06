@@ -159,26 +159,6 @@ const fn site(
     }
 }
 
-/// A row whose every site its build removed (item 5087): no line of the
-/// family is left in the function, which must still exist.
-const fn gone(
-    family: Family,
-    file: &'static str,
-    func: &'static str,
-    original: &'static str,
-    verdict: Verdict,
-) -> Site {
-    Site {
-        family,
-        file,
-        func,
-        hits: 0,
-        original,
-        verdict,
-        needle: func,
-    }
-}
-
 /// A [`Family::ObjectNumber`] row, held by its function's presence.
 const fn obj(
     file: &'static str,
@@ -336,12 +316,13 @@ pub(crate) const SITES: &[Site] = &[
         "Nuke::do_damage@0092bc80:229",
         Agrees,
     ),
-    gone(
+    site(
         Struck,
         "groups/group/actions.rs",
         "group_action_attack",
+        1,
         "Group::action_attack@00712490:67",
-        Built("5087 A-live#A18"),
+        Differs("A-live#A18; built by item 5087, it parted run1994 and run1954 at 13203"),
     ),
     site(
         Struck,
@@ -1225,8 +1206,8 @@ const READ_AT_ADDRESS: (usize, usize) = (128, 133);
 /// [`Verdict::Agrees`] and [`Verdict::Built`] — of the lister's total.
 /// 83 at item 5062's first act; 89 with the six `slot_live` swaps; 101
 /// with the attack copy's twelve read off the action order (item 5084);
-/// 104 with item 5087's three (A34, A19, A18).
-const AGREE: (usize, usize) = (104, 133);
+/// 103 with item 5087's two (A34, A19; A18's build parted two whole games).
+const AGREE: (usize, usize) = (103, 133);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.
@@ -1323,10 +1304,7 @@ fn every_site_of_a_listed_family_is_a_row() {
             ));
         }
     }
-    for s in SITES
-        .iter()
-        .filter(|s| s.family.spelling().is_some() && s.hits > 0)
-    {
+    for s in SITES.iter().filter(|s| s.family.spelling().is_some()) {
         if !found.contains_key(&(s.family, s.file.to_string(), s.func.to_string())) {
             failures.push(format!(
                 "{:?} {} `{}`: a row with no site (moved or gone: re-read it)",
@@ -1336,8 +1314,7 @@ fn every_site_of_a_listed_family_is_a_row() {
     }
     let sources: std::collections::BTreeMap<String, String> =
         source_files().into_iter().map(|(f, _, t)| (f, t)).collect();
-    // Every row held by its needle: `ObjectNumber`, `ActionOrder`, and a
-    // row whose build removed every site (`gone`).
+    // Every row held by its needle: `ObjectNumber` and `ActionOrder`.
     for s in SITES.iter().filter(|s| !s.needle.is_empty()) {
         let held = sources.get(s.file).is_some_and(|t| {
             production_lines(t)
