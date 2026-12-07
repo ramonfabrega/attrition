@@ -921,11 +921,6 @@ impl Sim {
         }
         let wealth = Resource::Wealth as usize;
         let knowledge = Resource::Knowledge as usize;
-        if std::env::var("RON_DEBUG_MARKET").ok().and_then(|v| v.parse::<i64>().ok()) == Some(i64::from(who)) {
-            let l = &self.economy.ledgers[w];
-            let pr: Vec<_> = (0..RESOURCES).map(|g| (self.economy.market.price[g], self.economy.market.flux[g], self.calc_market_prices(who, g), self.good_avail(who, g))).collect();
-            eprintln!("MARKET f{} who {} tier {} bucket {:?} escrow {:?} price,flux,(buy,sell),avail {:?}", self.frame, who, tier, l.bucket, l.escrow, pr);
-        }
         // The sell pass. `2000 / (1 << tier)` in the original, which is the
         // shift for every tier it can produce.
         for g in 0..RESOURCES {
