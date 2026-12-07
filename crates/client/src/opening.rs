@@ -44,8 +44,9 @@ mod tests {
     /// ([`super::camera`]). Minted at its found value, 95, on [`crate::pinned_camera`]
     /// (run1559b's packet's camera on Great Lakes, [`CAPITAL_IN_FRAME_PINNED`]);
     /// 95 → 161 on [`super::camera`]; 163 at item 5099 (run2113's and
-    /// run2114's Standard lobbies, both in frame).
-    const CAPITAL_IN_FRAME: usize = 163;
+    /// run2114's Standard lobbies, both in frame); 164 at item 5107 (run2219's
+    /// Mediterranean at Tiny, in frame).
+    const CAPITAL_IN_FRAME: usize = 164;
 
     /// The same count on [`crate::pinned_camera`], the camera every lobby
     /// opened on before item 4437: the comparison seen able to fail.

@@ -6633,7 +6633,48 @@ takes a gathering citizen off its farm only then. `tools/mutate.py` putting the 
 
 **What is not established.** The quotients are compared as exact rationals; the original's are `float`, and a site
 pair whose rounding lands on the other side of a bound is not reached by any diff (the SEAM in `rival_wonders`). Row
-109's leaders part on 5977, past run2199's ranges (2801); no ranges on disk reach it.
+109's leaders part on 5977, past run2199's ranges (2801); ~~no ranges on disk reach it~~ (run2215 does: §30.1).
+
+### 30.1 Row 109 from 5977: a held Supercollider's market clamp (item 5108)
+
+**The word.** After item 5106, row 109 (run2195) agrees on eleven of twelve lines to its last state and leaders part on
+5977 (sums ours 1805489724, theirs 1580504841). The drain's solve fitted two one-byte changes, `reg_buildings` in
+records 0 and 2, 0 → 205; both were Adler aliases. Run2215 (`--end-frame 6227`, `RNG_FROM=5973`, row 91's defines)
+gives the value diff on 5977, one record, two `LeaderDataEncrypt` words:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| leaders, record 1 (Napoleon, who 1) | `bucket[2]` (wealth) | 6411 | 6461 |
+| | `bucket[5]` (oil) | 10066 | 9966 |
+
+The offset holds unchanged to 5990; 5974 to 5976 agree on every line.
+
+**The direction.** Theirs acted: a hundred oil sold for fifty wealth, on a frame that spends no extra draw. On 5976
+Napoleon's `production_ai` is at its Setup step, which ends in `Leader::market_speculation@006c8110` (ECONOMY §13).
+His knowledge bucket is 184, under 200, so tier 1: a good sells when its unescrowed pile clears 1000 and its sell
+price clears 37. Both sides sell food, timber and metal at 59, 59 and 58 (6235 → 6411). Oil's own price is 52 and
+its flux −16, a sell price of 36 in ours, short of 37. Theirs sold it at exactly 50.
+
+**The rule.** `LeaderData::calc_market_prices@006dc2a0`, after the three floors, on `has_wonder(this, 0x21d)` (the
+Supercollider): the buy price `min SUPER_BUY`, the sell price `min SUPER_BUY − 1`, the buy price `max SUPER_SELL +
+1`, the sell price `max SUPER_SELL`, in that order. `SUPER_SELL` ships as 50 and `SUPER_BUY` as 125. Napoleon holds
+a finished Supercollider on 5976 (`Sim::wonders_held` bit 15) and not on his call at 5776, so oil sells at 50.
+`Sim::calc_market_prices` (`crates/sim/src/ai/ai_make.rs`) now carries the clamp on `wonders_held`. The SEAM that
+stated it held `PlayerTech::wonders` had no writer, and that clause had gone stale. ECONOMY §12.5 is struck.
+
+**The score.** Row 109 (run2195, 9,658 states): twelve lines whole, leaders 5,977 → 9,658, first parting 5977 →
+none. The seventeenth reads 8 of 8 whole (`SEVENTEENTH_LINE` (7, 8) → (8, 8)); the other seven rows printed their
+pins unchanged.
+
+**Tests.** `a_held_supercollider_sells_oil_at_super_sell_under_the_tier_price` (sim): row 109's buckets, prices and
+fluxes on 5976. Without a Supercollider, oil prices at (88, 36) and is not sold. With one held, it prices at (88, 50)
+and sells, and the buckets are theirs' 5977. `tools/mutate.py` dropping `sell = sell.max(ss)` turns it red (exit 101).
+The pin is `SEVENTEENTH_SCORES[5].moved`, held by `the_seventeenth_held_out_games_score_as_pinned`.
+
+**What is not established.** The buy half of the clamp, and the sell price's ceiling at `SUPER_BUY − 1`, are not
+reached by any diff: no trade on disk prices over 124 or buys under 51 with the wonder held. Which side of the
+frame the Supercollider's completion falls on is ours' reading (`wonders_held` between 5776 and 5976). No line
+dumps the market's `price` or `flux` (`Game::market`), so a price walk could still part unseen.
 
 ## 31. Parity held out, eighteenth: the Huge map with eight seats (item 5103)
 

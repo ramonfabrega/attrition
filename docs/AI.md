@@ -4944,9 +4944,9 @@ thing the word was waiting on a second time. `docs/ECONOMY.md` §12.
   (§12.3). 9182's three draws are **above** the word at 9134 and still
   unexplained: this crate spends one there.
 
-What remains open is not the sell branch but the Supercollider clamp and
-CtW's bonus, both listed in `docs/ECONOMY.md` §12.5 with the capture that
-would refuse them.
+What remains open is not the sell branch but ~~the Supercollider clamp and~~
+CtW's bonus, listed in `docs/ECONOMY.md` §12.5 with the capture that
+would refuse it (the clamp: built by item 5108, `docs/RECGAME.md` §30.1).
 
 The gate's other two terms are unchanged seams: `get_nuke_embargo` is
 taken as zero, and `has_market@006d5410` is still read as "an active

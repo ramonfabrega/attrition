@@ -48430,6 +48430,27 @@ The take: run2079's line with `~/ron-golden/run2212`, waited on with `waitrun.sh
 
 **What it holds**: `diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned`, `EIGHTEENTH_SCORES[7]`: twelve lines whole on 7,517 states, to the original's close on 7516; ours' game is over on 7517, the original's tick (`game_end`).
 
+## run2215 — parity held out, seventeenth, row 109's file from 5973 to 6227 with every line's ranges (2026-12-07, item 5108, `att-5108`)
+
+DECISIONS 170 §2, §4, 178 §3. **What the disk could not answer**: run2195 holds row 109's sums alone, and after item
+5106 its leaders line alone parts, first on 5977 (ours 1805489724, theirs 1580504841); run2199's ranges stop at 2801.
+The drain's solve fitted two one-byte changes (`reg_buildings` of records 0 and 2, 0 → 205), which the take showed to be
+Adler aliases. The take: `tools/pass_takes.sh` with one row (`item5094-row109-24000.rcx`, end 6227, first parting
+5977, so `RNG_FROM=5973`; row 91's defines, `--allow-early-end`). Pool lane 1, 14:40:10 to 14:47:51, exit 0, receipt
+`last_frame` 6227, not ended early, no relaunch; idle 6,564 s before the launch. Disk 218 GB free before, 217 after.
+Map 7, seed 12345.
+
+- `rontrace.ranges` 353,047,476 bytes, SHA-256 `bd22b65400f828193f19a15358964bc503d5c5e4c45194c56386e1ddec4a9c9f`;
+  `rontrace.log` 260,845,632 bytes, SHA-256 `6aad3afa8b75a31d2881b789ed82103eeaccdd5c00b3de704f1de3002040ee65`, and its
+  sums file 12,062,656. Filed with `filerun.py run2215 heldout17-row109-leaders-6227` (linked).
+- **Printed** (`print_ranges … run2215/map-7 5975 5977`): 5973 holds no set; 5974 to 5976 agree on every line. On 5977
+  two ranges part, both in leaders record 1 (Napoleon, who 1), both `LeaderDataEncrypt` words: `bucket[2]` (wealth)
+  6411 in ours, 6461 in theirs; `bucket[5]` (oil) 10066 in ours, 9966 in theirs. The offset holds unchanged to 5990.
+
+**What it holds**: item 5108's leaf, a hundred oil theirs' `market_speculation` sells at `SUPER_SELL` (50) under a held
+Supercollider, and ours priced at 36 without the clamp (`docs/RECGAME.md` §30.1). No test reads the take itself.
+
+
 ## run2217 — the start by size, New World (style 16) on the Standard map with four seats: every line's ranges from the start to 36 (2026-12-07, item 5101, `att-5101`)
 
 DECISIONS 177 §7, 178 §6. **What the disk could not answer**: run2108 holds state 0's sums alone, and its `units` line
