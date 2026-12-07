@@ -1355,7 +1355,17 @@ pub(crate) const SEVENTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Moved by item 5104 (run2198, state 6701, units range 11173,
+        // record 98, who 3's Citizen `3/98`: `z` ours 83, theirs 143; a
+        // nuke's crater refreshes no stored height, so the six Citizens in
+        // it keep 143 until their next `set_new_location`): units and guys
+        // 9,607 -> 9,610, first parting 6701 -> none; the game is whole.
+        moved: Some(super::held_out::Score {
+            states: 9610,
+            agreed: [9610; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2192: row 49
     Some(super::held_out::FirstScore {
@@ -1451,8 +1461,9 @@ pub(crate) const SEVENTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
 
 /// **The seventeenth's line**: the games whole of those taken, and the
 /// games taken, from [`SEVENTEENTH_SCORES`] alone. Item 5094: (0, 0) ->
-/// (6, 8), all eight taken and pinned as found.
-pub(crate) const SEVENTEENTH_LINE: (usize, usize) = (6, 8);
+/// (6, 8), all eight taken and pinned as found. Item 5104: (6, 8) -> (7,
+/// 8), row 29 whole (a nuke's crater holds the heights it moves).
+pub(crate) const SEVENTEENTH_LINE: (usize, usize) = (7, 8);
 
 /// **The seventeenth battery** (item 5094; DECISIONS 177 §7), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
