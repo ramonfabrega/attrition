@@ -28,6 +28,9 @@ pub(crate) struct Fours {
 impl Fours {
     /// The page's events after a lobby of `seats` seats: the size first,
     /// as a person sets it before seating, then the seats, then the teams.
+    /// A lobby of three seats takes the second computer alone, as the
+    /// seventh's `NO_SEAT` row took the team alone (the seventeenth's row
+    /// 109, item 5094): four seats either way.
     pub(crate) fn events(&self, seats: usize) -> Vec<Event> {
         let setting = crate::lobby::SETTINGS
             .iter()
@@ -37,7 +40,7 @@ impl Fours {
             setting,
             value: self.size,
         }];
-        for (i, &tribe) in self.tribes.iter().enumerate() {
+        for (i, &tribe) in self.tribes.iter().skip(seats.saturating_sub(2)).enumerate() {
             e.push(Event::AddSeat);
             e.push(Event::Nation {
                 seat: seats + i,
@@ -1606,12 +1609,15 @@ fn file_name(k: usize) -> String {
     )
 }
 
-/// The row's block on the page after [`SIXTEENTH_FOURS`].
-fn seated_page(
+/// The row's block on the page after [`SIXTEENTH_FOURS`], from `own`
+/// seats as the row stands (two on every sixteenth row; the seventeenth's,
+/// `held_seventeenth`, three on row 109).
+pub(crate) fn seated_page(
     roster: &crate::lobby::Roster,
     lobbies: &[crate::lobby::OnDisk],
     row: usize,
     fours: &Fours,
+    own: usize,
 ) -> Result<crate::lobby::Choices, String> {
     let lobby = crate::lobby::Lobby::parse(&lobbies[row].block).ok_or("the row's block")?;
     let mut c = crate::lobby::Choices::blank();
@@ -1622,8 +1628,8 @@ fn seated_page(
     if !partings.is_empty() {
         return Err(format!("the page parts from the row: {partings:?}"));
     }
-    if c.seats.len() != 2 {
-        return Err(format!("{} seats as it stands, not two", c.seats.len()));
+    if c.seats.len() != own {
+        return Err(format!("{} seats as it stands, not {own}", c.seats.len()));
     }
     for e in fours.events(c.seats.len()) {
         c.apply(&e, roster).map_err(|why| format!("{e:?}: {why}"))?;
@@ -1632,16 +1638,18 @@ fn seated_page(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
-    struct Desk {
-        roster: crate::lobby::Roster,
-        lobbies: Vec<crate::lobby::OnDisk>,
-        loaded: crate::load::Loaded,
+    /// The roster, the 161 rows and the loaded install a declaration reads
+    /// (the seventeenth's too).
+    pub(crate) struct Desk {
+        pub(crate) roster: crate::lobby::Roster,
+        pub(crate) lobbies: Vec<crate::lobby::OnDisk>,
+        pub(crate) loaded: crate::load::Loaded,
     }
 
-    fn desk() -> Option<Desk> {
+    pub(crate) fn desk() -> Option<Desk> {
         let Some(dir) = crate::testenv::gamelog_dir() else {
             eprintln!("skipping: no gamelog directory (set RON_GAMELOG_DIR)");
             return None;
@@ -1666,7 +1674,7 @@ mod tests {
         })
     }
 
-    fn built(d: &Desk, c: &crate::lobby::Choices) -> (crate::diff::Built, Vec<String>) {
+    pub(crate) fn built(d: &Desk, c: &crate::lobby::Choices) -> (crate::diff::Built, Vec<String>) {
         let page = c.lobby();
         let (info, players) = page.borrowed();
         let start = crate::diff::from_lobby(&d.loaded, &info, &players, sim::Tuning::RON);
@@ -1690,7 +1698,7 @@ mod tests {
         let mut table = Vec::new();
         let mut humans = Vec::new();
         for (k, &row) in SIXTEENTH_ROWS.iter().enumerate() {
-            let c = seated_page(&d.roster, &d.lobbies, row, &SIXTEENTH_FOURS).expect("the page");
+            let c = seated_page(&d.roster, &d.lobbies, row, &SIXTEENTH_FOURS, 2).expect("the page");
             assert_eq!(c.seats.len(), 4, "row {row}: four seats");
             let teams: Vec<i32> = c.seats.iter().map(|s| s.team).collect();
             assert_eq!(
