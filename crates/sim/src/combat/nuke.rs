@@ -143,7 +143,11 @@ impl Sim {
             shooter: p.shooter,
             struck: Vec::new(),
         });
+        // The crater writes no unit's stored height (item 5104,
+        // `crate::units::stored_z`).
+        let before = self.height_snapshot();
         self.terraform_for_nuke(p.landing);
+        self.hold_heights(before);
         self.nuke_reveal(p.landing, self.profile(p.shooter).splash_area);
         // `Ammo::do_damage:288` (item 4605): the blast's alert, `add_event`
         // -1, `WHITE`, at the landing, told every console.
