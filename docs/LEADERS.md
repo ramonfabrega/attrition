@@ -3173,8 +3173,9 @@ run1113/1114. `wonderwin_timer` 1 in 30 captures (run652 … run1423c).
 
 ## 10.7 The end of a game the original closes (item 5035)
 
-**The score: 51 of 51.** These are the held-out rows the original closes before the file's closing package (`last:
-Some(l)` across all fifteen batteries). In each, our walk is first over (`Sim::game_over`) on state `l + 1`, the
+**The score: 58 of 58** (51 of 51 until item 5093 made the sixteenth a battery and its seven closed rows joined; rows
+67 and 107 ended early in ours until items 5091 and 5092). These are the held-out rows
+the original closes before the file's closing package (`last: Some(l)` across all sixteen batteries). In each, our walk is first over (`Sim::game_over`) on state `l + 1`, the
 state made by the tick the original stops on, and on no state before it. `rondata::diff::game_end`'s `GAME_END`
 pins the count, and `ENDS` pins how ours ends each row. The test walks the row's own file with no set read, and it
 takes 58 s for the 51 rows on four threads. Its mutation, `Sim::check_victory` leaving the game unended, turns it red: `GAME_END` reads (9, 51). DECISIONS 173 §7 counted forty of ninety-six. The count is now fifty-one of the 120 pinned rows, and every one
@@ -3199,6 +3200,7 @@ So the game ends on a conquest, decided inside the one tick no set dumps. Every 
 |---|---|
 | a computer's conquest of the human (`victory_type` 0, the human `defeat_type` 0), with its ally where seated | 40 |
 | no winner: the human falls and the two live computers are not allied, so `check_victory` ends the game with no `victory` | 7 (rows 133, 56, 51, 91, 44, 84, 124) |
+| no winner, four seats on two teams: the human falls (item 5093) | 7 (the sixteenth's rows 7, 27, 47, 67, 87, 107, 127) |
 | a wonder win, the losers by the cascade (`victory_type` 1, `defeat_type` 5) | 3 (run1940, run2000; row 94's run2037, where the human and its ally win) |
 | a territory win (`victory_type` 2, cascade 5) | 1 (run1951) |
 
