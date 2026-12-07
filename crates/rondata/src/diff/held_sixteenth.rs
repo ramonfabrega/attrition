@@ -1375,7 +1375,8 @@ pub(crate) const SIXTEENTH_HUMANS: [Builds; 8] = [
 /// with item 5089: leaders 4,099 -> 4,292 of 4,292. Rows 127 and 147 moved
 /// whole with item 5090, and row 67's leaders and world 411 -> 5080 and
 /// 5021; row 67 whole with item 5092. Row 107 moved with item 5091: eleven
-/// lines whole, its first parting 3532 (units) -> 4414 (leaders).
+/// lines whole, its first parting 3532 (units) -> 4414 (leaders); whole
+/// with item 5098, leaders 4,414 -> 7,161 of 7,161.
 pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     Some(super::held_out::FirstScore {
         last: Some(6376),
@@ -1498,13 +1499,15 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // Moved by item 5091 (a re-homing plane passes over an unfinished
         // base): eleven lines whole on 7,161 states, units 3,532 -> 7,161;
         // leaders 3,723 -> 4,414, first parting 3532 -> 4414 (leaders);
-        // ours' end 6249 -> none.
+        // ours' end 6249 -> none. Moved by item 5098 (a repair prices its
+        // mending against `hits_left`, never below 0): leaders 4,414 ->
+        // 7,161, whole on all twelve lines, first parting 4414 -> none.
         moved: Some(super::held_out::Score {
             states: 7161,
             agreed: [
-                7161, 7161, 7161, 7161, 7161, 7161, 7161, 4414, 7161, 7161, 7161, 7161,
+                7161, 7161, 7161, 7161, 7161, 7161, 7161, 7161, 7161, 7161, 7161, 7161,
             ],
-            first: &[("leaders", (4414, Some(1073538001), 3908363221))],
+            first: &[],
             over: None,
         }),
     }),
@@ -1562,7 +1565,8 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// taken, from [`SIXTEENTH_SCORES`] alone.
 /// Item 5089: (3, 8) -> (4, 8), row 27 whole. Item 5090: (4, 8) -> (6, 8),
 /// rows 127 and 147 whole. Item 5092: (6, 8) -> (7, 8), row 67 whole.
-pub(crate) const SIXTEENTH_LINE: (usize, usize) = (7, 8);
+/// Item 5098: (7, 8) -> (8, 8), row 107 whole.
+pub(crate) const SIXTEENTH_LINE: (usize, usize) = (8, 8);
 
 /// **The sixteenth is spent, and folds into the headline** (the pass of
 /// 2026-12-06, second; DECISIONS 177 §2): the item whose landing built the
