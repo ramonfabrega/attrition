@@ -2481,6 +2481,9 @@ fn attackers_on_a_dead_target_are_hard_to_each_other() {
     e.owner = 1;
     e.index = 0;
     e.pos = Pos::new(4 * 0x30 + 0x18, 4 * 0x30 + 0x18);
+    // A new unit has painted no disc: the clone's `coll_at` is `y`'s,
+    // and `coll_add` refuses a second disc at a moved point (Loop 2132).
+    e.coll_at = None;
     let t = sim.add_unit(e);
     let named = Some((sim.units[t].index, sim.units[t].owner, sim.units[t].uid));
     for (u, to) in [(x, b), (y, a)] {
@@ -2540,11 +2543,15 @@ fn attackers_measure_their_overreach_to_the_order_s_target() {
     far.owner = 1;
     far.index = 0;
     far.pos = Pos::new(4 * 0x30 + 0x18, 4 * 0x30 + 0x18);
+    // A new unit has painted no disc: the clone's `coll_at` is `y`'s,
+    // and `coll_add` refuses a second disc at a moved point (Loop 2132).
+    far.coll_at = None;
     let t = sim.add_unit(far);
     let mut near = sim.units[y].clone();
     near.owner = 1;
     near.index = 1;
     near.pos = Pos::new(28 * 0x30 + 0x18, 20 * 0x30 + 0x18);
+    near.coll_at = None;
     let n = sim.add_unit(near);
     let named = Some((sim.units[t].index, sim.units[t].owner, sim.units[t].uid));
     for (u, to) in [(x, b), (y, a)] {
@@ -3322,6 +3329,9 @@ fn a_building_on_the_chain_keeps_the_owner_of_the_unit_that_left_it() {
     u.owner = 1;
     u.index = 5;
     u.pos = centre(there);
+    // A new unit has painted no disc: the clone's `coll_at` is `y`'s,
+    // and `coll_add` refuses a second disc at a moved point (Loop 2132).
+    u.coll_at = None;
     let v = sim.add_unit(u);
     assert!(sim.set_new_location(v, centre(here), true));
     assert_eq!(words(&sim.units[v].chain), (-1, o, 1, -1));

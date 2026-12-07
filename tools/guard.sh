@@ -31,7 +31,8 @@ fi
 # build. Since Loop 4070 the gate runs this step before the release step, so
 # it is where the release test binaries are built.
 PROFILE=()
-if [ "$1" = "--built" ]; then PROFILE=(--release); shift; fi
+BUILT=
+if [ "$1" = "--built" ]; then PROFILE=(--release); BUILT=1; shift; fi
 # The source pins, with nothing built (Loop 4070): 4063's builder ended a
 # production file in an inline test tail, this reflex reported nothing on
 # `diff::start`, and a whole gate went red on the pin at minute 49. Under a
@@ -76,6 +77,14 @@ if [ -z "$RON_LANE" ]; then cargo test -q "${PROFILE[@]}" -p rondata -- the_hand
 # `--write` to re-pin its row carries no churn it did not cause. ~3 s; it
 # skips, exit 0, without the decompile export or the install's rules.
 python3 -I tools/nations_census.py --check
+# The sim's library in debug, the gate's guard step only (item 5096, DECISIONS
+# 177 §6): a `debug_assert` is a guard the release suite compiles out, and
+# four fixtures stood red against two of them (`coll_add`'s second disc,
+# `PathData::assign`'s short source) while every gate was green. ~2 min on
+# the profile the reflex already builds (2,886 tests, 108 s with the
+# install); the reflex itself stays seconds and never runs it. `docs_guard`
+# and `no_float` ran above on the release profile.
+if [ -n "$BUILT" ]; then cargo test -q -p sim --lib -- --skip docs_guard --skip no_float; fi
 # The item's filters, each against both crates (Loop 4040, the seventy-sixth
 # pass): this ran `-p sim` alone, so a filter whose tests live in `rondata` —
 # every render and diff item's — ran nothing and the reflex exited green. A
