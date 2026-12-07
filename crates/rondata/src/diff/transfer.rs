@@ -217,7 +217,7 @@ fn int(b: &[u8]) -> Option<i64> {
 /// **Reads one dump's leader records**, every frame's first per leader (as
 /// `Log::leader_block` takes the first), and its units' supply records.
 pub(crate) fn extract(path: &Path) -> std::io::Result<Vec<Rec>> {
-    let f = std::fs::File::open(path)?;
+    let f = crate::capture::open(path)?;
     let mut r = std::io::BufReader::with_capacity(1 << 20, f);
     let mut buf = Vec::with_capacity(256);
     let mut out: Vec<Rec> = Vec::new();
@@ -530,7 +530,11 @@ fn records(name: &str) -> Option<Vec<Rec>> {
         .duration_since(std::time::UNIX_EPOCH)
         .ok()?
         .as_secs();
-    let key = cache_dir().join(format!("{name}.{}.{mtime}", meta.len()));
+    // The whole dump's length, every piece's (item 5097): keyed on the
+    // path's own `len` a split dump's key was its first piece's, and the
+    // pass of 2026-12-06 left the first piece's pairs cached under it.
+    let len = crate::capture::open(&path).ok()?.len().ok()?;
+    let key = cache_dir().join(format!("{name}.{len}.{mtime}"));
     if let Ok(text) = std::fs::read_to_string(&key)
         && let Some(r) = decode(&text)
     {
@@ -964,20 +968,23 @@ fn read_corpus() -> Vec<(String, Vec<Rec>)> {
 // Items 4641–4648 add 21 pairs per leaf. One further supply-mark pair moves.
 // The two previously named queue partings are still the only partings.
 // Item 4698: run1844 adds seven pairs per leaf.
+// Item 5099: run2113's and run2114's start dumps (four leaders each, the
+// Standard size) add 24 pairs per leaf, 922 -> 924 dumps; no moving pair
+// and no parting added (with the two runs unheaded, the old counts).
 const PINNED: &[(&str, usize, usize, usize)] = &[
-    ("air_queued", 481_848, 288, 0),
-    ("average_damage_rate", 481_614, 1482, 0),
-    ("average_death_rate", 481_614, 1419, 0),
-    ("average_hit_rate", 481_614, 1286, 0),
-    ("average_kill_rate", 481_614, 1527, 0),
-    ("barracks_queued", 481_848, 704, 1),
-    ("combat_queued", 481_848, 985, 1),
-    ("dock_queued", 481_848, 136, 0),
-    ("factory_queued", 481_848, 188, 0),
-    ("high_buildings", 481_646, 739, 0),
-    ("stable_queued", 481_848, 348, 0),
-    ("supply_mark", 480_108, 83, 0),
-    ("territory_high", 481_850, 292, 0),
+    ("air_queued", 481_872, 288, 0),
+    ("average_damage_rate", 481_638, 1482, 0),
+    ("average_death_rate", 481_638, 1419, 0),
+    ("average_hit_rate", 481_638, 1286, 0),
+    ("average_kill_rate", 481_638, 1527, 0),
+    ("barracks_queued", 481_872, 704, 1),
+    ("combat_queued", 481_872, 985, 1),
+    ("dock_queued", 481_872, 136, 0),
+    ("factory_queued", 481_872, 188, 0),
+    ("high_buildings", 481_670, 739, 0),
+    ("stable_queued", 481_872, 348, 0),
+    ("supply_mark", 480_132, 83, 0),
+    ("territory_high", 481_874, 292, 0),
 ];
 
 /// The leaves released on transfer: each transfers on every pair (no

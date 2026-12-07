@@ -46890,3 +46890,1341 @@ The take: run2079's line with `~/ron-golden/run2197`, waited on with `waitrun.sh
   119,849,888 bytes, SHA-256 `49684089592f81462a85ac1a1039cf9bb5be1dbe8071e209eef9b9535c44a05b`.
 
 **What it holds**: `diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned`, `SEVENTEENTH_SCORES[7]`: twelve lines whole on 12,800 states, to the original's close on 12799.
+## run2120 — the start by size, Great Lakes (style 14) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style14-tiny-100.rcx`, 59,213 bytes, SHA-256
+`b16bd28137c0d26af0410547b3f49e20e94e64bd1dad493fbf32d3debf007553`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=14 --set MAP_SIZE=0 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2120`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 2, launched 21:13:05 −05:00, exited 21:13:23 (18 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 14. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2120 bysize-style14-tiny-100` (linked). In place, `~/ron-golden/run2120/map-14/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `9e6d0f6de38a2f78c2e0ee3ef411e8f7291ee262f062d6819e6f727229549c8a`; `rontrace.log`,
+  4,577,504 bytes, SHA-256 `c21a9c68ebd72bef5f1eece1f211d171e0c7218ece81f105c9784502079be57e`.
+
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][0]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
+
+## run2121 — the start by size, East Indies (style 18) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style18-tiny-100.rcx`, 59,213 bytes, SHA-256
+`ee1d6db8cd4a746129556aa5c2dfc83afb11d0b689c7b2a66c83aaa6cac78446`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=18 --set MAP_SIZE=0 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2121`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 2, launched 21:13:46 −05:00, exited 21:14:27 (41 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 18. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2121 bysize-style18-tiny-100` (linked). In place, `~/ron-golden/run2121/map-18/`:
+  `gamelog_p.txt`, 2,447 bytes, SHA-256 `faf90041fb553d46cb25e46c615938cc0a318aa07c30dd4ef8a779851ecc8b62`; `rontrace.log`,
+  4,807,424 bytes, SHA-256 `5bead691cf7bea84b3a0c03f418cfb2e610f78d4f06d3d492ccc84bf4cab8eb1`.
+
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][1]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2122 — the start by size, Great Sahara (style 7) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style07-tiny-100.rcx`, 59,212 bytes, SHA-256
+`bf979e066c754c0a654e5373c5e8d2e7818bf5169cbb732e5803aa25e5de9d99`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=7 --set MAP_SIZE=0 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2122`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 2, launched 21:14:47 −05:00, exited 21:15:04 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 7. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2122 bysize-style07-tiny-100` (linked). In place, `~/ron-golden/run2122/map-7/`:
+  `gamelog_p.txt`, 2,447 bytes, SHA-256 `289b5d159d4be0dda2ca33f50844cef97fcaa9dfa3f31faec7bab500a4185739`; `rontrace.log`,
+  4,292,544 bytes, SHA-256 `59dd469292af1820fbe46e18cd560aa214b82429c97841712d1fcaf9b7b38fd4`.
+
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][2]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2123 — the start by size, Southwest Mesa (style 10) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style10-tiny-100.rcx`, 59,213 bytes, SHA-256
+`39da724fd9a474d32aa125dcdf066d35c9a599707fd6f3d764678de87327d5e3`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=10 --set MAP_SIZE=0 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2123`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 2, launched 21:15:28 −05:00, exited 21:15:44 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 10. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2123 bysize-style10-tiny-100` (linked). In place, `~/ron-golden/run2123/map-10/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `3e402fe56bee14230b80b84885b2e8d1d403dddfe44b3e40d1b7be9eca6f2964`; `rontrace.log`,
+  4,510,272 bytes, SHA-256 `e5f873ff8b6fc8e329eec9fc7a592b54eb0b75ecf2664a1b0552d8ae8a2440e6`.
+
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][3]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2124 — the start by size, Old World (style 6) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style06-tiny-100.rcx`, 59,213 bytes, SHA-256
+`2fbba8f8dd1b8925d90691758c984451f221555be86e8735ff0866fb28694712`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=6 --set MAP_SIZE=0 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2124`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 2, launched 21:16:09 −05:00, exited 21:16:26 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 6. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2124 bysize-style06-tiny-100` (linked). In place, `~/ron-golden/run2124/map-6/`:
+  `gamelog_p.txt`, 2,447 bytes, SHA-256 `05b1b2060c08b47155e38a3c85c77342f58dc3577d2e677f3af673e29c32561b`; `rontrace.log`,
+  4,694,688 bytes, SHA-256 `bb5081c8a211570aa47b2a470efbd53ab882cddfba704d5baa68f9363c38ad86`.
+
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][4]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2125 — the start by size, Amazon Basin (style 8) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style08-tiny-100.rcx`, 59,210 bytes, SHA-256
+`2dd2e6cf407b820213804684c7d765408def203694209fc31111f87a3ae99531`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=8 --set MAP_SIZE=0 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2125`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:16:51 −05:00, exited 21:17:13 (23 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 8. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2125 bysize-style08-tiny-100` (linked). In place, `~/ron-golden/run2125/map-8/`:
+  `gamelog_p.txt`, 2,447 bytes, SHA-256 `a7aac25b01735231e2db14f4c54927609f3c8ed416f29ea180e72f4f0fd4c9fb`; `rontrace.log`,
+  13,852,960 bytes, SHA-256 `7faaa747590acc37725d076d5e0563a28952e08199d5aa6af29ec68db618f4cd`.
+
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][5]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2126 — the start by size, Himalayas (style 9) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style09-tiny-100.rcx`, 59,213 bytes, SHA-256
+`5a2b45d2665dc0083bcf84b3f107f7f2b27323b51d302394a5627ae43f96effb`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=9 --set MAP_SIZE=0 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2126`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:17:33 −05:00, exited 21:18:18 (45 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 9. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2126 bysize-style09-tiny-100` (linked). In place, `~/ron-golden/run2126/map-9/`:
+  `gamelog_p.txt`, 2,447 bytes, SHA-256 `2a42c5c21edf2c2d5ebaa90643af908de5240a8472c55552aa4381c6b597a24f`; `rontrace.log`,
+  9,471,648 bytes, SHA-256 `bd3293c7ccf05dd3c1161151f15fddc644a3925ba1cb70255faed8ac057a4d12`.
+
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][6]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2127 — the start by size, African Watering Hole (style 11) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style11-tiny-100.rcx`, 59,212 bytes, SHA-256
+`34bae8a4fee6df6692f4ab0474459b2cdf25238d323b7d6472cfabbe2ed5f692`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=11 --set MAP_SIZE=0 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2127`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:18:34 −05:00, exited 21:20:26 (112 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 11. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2127 bysize-style11-tiny-100` (linked). In place, `~/ron-golden/run2127/map-11/`:
+  `gamelog_p.txt`, 2,450 bytes, SHA-256 `90042a9c908edcf95bd32d97d07550e078dcba04d4c91c0981f9201a69b566d9`; `rontrace.log`,
+  4,100,512 bytes, SHA-256 `2ce66416c34879b3d3712b50f17cd1e84cfb9f2a981952b1ff587aaeeab38c93`.
+
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][7]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2128 — the start by size, Mediterranean (style 12) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style12-tiny-100.rcx`, 59,213 bytes, SHA-256
+`3edf7bf61581634cfc3766879389858c5bea378f7458bc104b734556e2ad4618`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=12 --set MAP_SIZE=0 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2128`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The first launch failed** on lane 1 at 21:20:29: an exit before frame 0 (wine's `secur32.dll.QueryContextAttributesW`
+  abort), then two stalls of 120 s before frame 0; `waitrun.sh` exit 2, no take. Its directory is kept, unfiled, as
+  `~/ron-golden/run2128-stalled/`. Lane 1 relaunched six other takes of the block the same way (stalls, page faults),
+  and the second launch, below, took on lane 2 with none.
+- **The run**: pool lane 2, launched 22:19:21 −05:00, exited 22:19:37 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 12. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2128 bysize-style12-tiny-100` (linked). In place, `~/ron-golden/run2128/map-12/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `64cef1053603572aeb1426ae9c6488c7a439a3207e381f30478093ad8859656d`; `rontrace.log`,
+  4,537,600 bytes, SHA-256 `b7e014c92a46c0f828d3fc397671793002db70605007e799211e36dba224bec0`.
+
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][8]`: state 0 parts on `units`, `builds`, `guys`, `leaders`, `cities`, `items`, `goods`, `world`, the other lines agreeing (on the tree merged with item 5099).
+
+## run2129 — the start by size, Australian Outback (style 13) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style13-tiny-100.rcx`, 59,213 bytes, SHA-256
+`a8aa82d379dbb7b9237a39e5d3edda876118cadaa2c043950cd656b5c453fbc8`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=13 --set MAP_SIZE=0 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2129`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:26:08 −05:00, exited 21:26:27 (19 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 13. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2129 bysize-style13-tiny-100` (linked). In place, `~/ron-golden/run2129/map-13/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `7bfc7f0adab1df529e3bab5df5c6aee501c9cdea696d1b22b6d3ef69ec22bcb6`; `rontrace.log`,
+  4,984,256 bytes, SHA-256 `c18964403875f76cfba2681f9135489aca985703cbe5db21548fcf438ac07ce9`.
+
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][9]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2130 — the start by size, New World (style 16) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style16-tiny-100.rcx`, 59,213 bytes, SHA-256
+`250c8420959f78e784ecaed8b3857d64569f4524cda220b74bd61e018f0bba17`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=16 --set MAP_SIZE=0 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2130`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:26:49 −05:00, exited 21:27:23 (35 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 16. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2130 bysize-style16-tiny-100` (linked). In place, `~/ron-golden/run2130/map-16/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `facee60d0e14410bc51cfeb7db39299e2a6cbde9642977701912dc60a7d92050`; `rontrace.log`,
+  5,932,256 bytes, SHA-256 `afabd2cf55d19c18722a0cebf40e73d4af488af4f6f6b45d2735a8d7e4c7493e`.
+
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][10]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
+
+## run2131 — the start by size, Colonial Powers (style 17) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style17-tiny-100.rcx`, 59,213 bytes, SHA-256
+`8f5def9e3a281a0ed9aab87e815a90e74b426b264c990962992162386a83904e`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=17 --set MAP_SIZE=0 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2131`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:27:52 −05:00, exited 21:28:09 (17 s), exit 0, `success` true, relaunched: page_fault after 2 s.
+  101 frames, `last_frame` 100, not ended early. Map 17. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2131 bysize-style17-tiny-100` (linked). In place, `~/ron-golden/run2131/map-17/`:
+  `gamelog_p.txt`, 2,449 bytes, SHA-256 `39feabc2697fda9a8f469fbc6153acaf60354495f7ee1d762c9971bdca02731e`; `rontrace.log`,
+  4,481,504 bytes, SHA-256 `beb11972be3b8024302722d66420fc23209dd6c19c97313f66413d39ebafc3d0`.
+
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][11]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2132 — the start by size, East Meets West (style 19) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style19-tiny-100.rcx`, 59,213 bytes, SHA-256
+`2457213ebcf4960e6977aa38de6911bdfc43bc7b6337a4aac50eb0aa3a59cfc5`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=19 --set MAP_SIZE=0 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2132`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:28:31 −05:00, exited 21:28:48 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 19. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2132 bysize-style19-tiny-100` (linked). In place, `~/ron-golden/run2132/map-19/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `425274f7119a35af7e40ac539f9cc143213f8646169f247c5b534b0afb85536d`; `rontrace.log`,
+  4,507,040 bytes, SHA-256 `a8c4e487346ae88022d33634dbfe240ab944c7c99c9dc03746eb95c129a05598`.
+
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][12]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2133 — the start by size, Sea Power (style 20) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style20-tiny-100.rcx`, 59,214 bytes, SHA-256
+`b98683113fd0897d813cadc100305a7d32e4e02eb790a9980d5dc64124617893`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=20 --set MAP_SIZE=0 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2133`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:31:12 −05:00, exited 21:31:30 (18 s), exit 0, `success` true, relaunched: stall after 120 s.
+  101 frames, `last_frame` 100, not ended early. Map 20. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2133 bysize-style20-tiny-100` (linked). In place, `~/ron-golden/run2133/map-20/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `330ae14d93cbad0120a7fe4d5c2e48ea9f7cfef1b29b7114ee0f3933b8f09b59`; `rontrace.log`,
+  4,529,952 bytes, SHA-256 `e0a5fd488a0bbfa0b458d44369496131c6aa3cc5caf56a3dd8675764d56957cd`.
+
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][13]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2134 — the start by size, Nile Delta (style 21) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style21-tiny-100.rcx`, 59,213 bytes, SHA-256
+`0c23f0b1f086c1866a43d1156aa006055428b1ff9ab1b10b5f16f87ed5357d3d`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=21 --set MAP_SIZE=0 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2134`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:31:55 −05:00, exited 21:33:57 (122 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 21. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2134 bysize-style21-tiny-100` (linked). In place, `~/ron-golden/run2134/map-21/`:
+  `gamelog_p.txt`, 2,449 bytes, SHA-256 `3dc8b887c6ae1e2944a86d8c943d7ebabbd81c7ac253d783b873d1f52ecf3f94`; `rontrace.log`,
+  4,514,752 bytes, SHA-256 `321cd5d365d93cc6236411e36fa9b8970d96543c06e8e0829f6a8da6880e505c`.
+
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][14]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2135 — the start by size, Great Lakes (style 14) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style14-arena-100.rcx`, 59,213 bytes, SHA-256
+`c82ada1bdf2beb27905c575a56ca2a4b99738dbf836138428562ba3528e72015`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=14 --set MAP_SIZE=1 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2135`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:34:17 −05:00, exited 21:34:35 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 14. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2135 bysize-style14-arena-100` (linked). In place, `~/ron-golden/run2135/map-14/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `d6f75d525e6a5d511e367e0386468a192fdd2ff08306993bce7bced66ddcbe73`; `rontrace.log`,
+  6,618,688 bytes, SHA-256 `2a0ee519e2215e6319ffdf6ca89e1bee5a91e7ec3748b6ea3d25e58e043fc813`.
+
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][0]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2136 — the start by size, East Indies (style 18) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style18-arena-100.rcx`, 59,213 bytes, SHA-256
+`e7a09388e7ab737dd7a62ca20393bf86c5964953a5b7f25439297111e6f00524`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=18 --set MAP_SIZE=1 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2136`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:34:58 −05:00, exited 21:35:15 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 18. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2136 bysize-style18-arena-100` (linked). In place, `~/ron-golden/run2136/map-18/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `02cf6b37549a04f931645fda349cc2e7f37265daa1daafef4c00e240cd0cf30a`; `rontrace.log`,
+  7,407,872 bytes, SHA-256 `4ec6f4abef0dea4fbee45c7e25b6fe0f043942a878b8e38cd2f9c002943b3197`.
+
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][1]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2137 — the start by size, Great Sahara (style 7) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style07-arena-100.rcx`, 59,211 bytes, SHA-256
+`21d6dc706e69bc801535b6ac922fbd8a12f32c1ed484d3008fa6b802f16c1861`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=7 --set MAP_SIZE=1 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2137`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:35:39 −05:00, exited 21:35:55 (16 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 7. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2137 bysize-style07-arena-100` (linked). In place, `~/ron-golden/run2137/map-7/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `69ba86bee3135c94ec6dff68e09a2d1be9ba72caaf3fee5553d9896807a67087`; `rontrace.log`,
+  6,251,936 bytes, SHA-256 `d49c5312691ba2985b5cf02ac2c0a65d4faa9bc8047765c1bea2bbf9901cb64c`.
+
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][2]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2138 — the start by size, Southwest Mesa (style 10) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style10-arena-100.rcx`, 59,213 bytes, SHA-256
+`78af4b7eaea5c52240a456e318d2499737063c159a6116a0dc30420a00ae1377`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=10 --set MAP_SIZE=1 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2138`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:36:20 −05:00, exited 21:36:35 (15 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 10. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2138 bysize-style10-arena-100` (linked). In place, `~/ron-golden/run2138/map-10/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `1f295adaa565b1a0b502300c6fdf8f51fc0ce1ef2b6030d399c3fc5e7cdf3fcf`; `rontrace.log`,
+  6,537,056 bytes, SHA-256 `43dbec249523b82688a2a8f0113ce237e76fcc72caf8944d3a3746e1af2c0280`.
+
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][3]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2139 — the start by size, Old World (style 6) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style06-arena-100.rcx`, 59,213 bytes, SHA-256
+`c83be2c8b20f54dc1a4798ad4df212327ec893248824274561ac65bfc71466d3`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=6 --set MAP_SIZE=1 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2139`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:37:01 −05:00, exited 21:37:16 (16 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 6. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2139 bysize-style06-arena-100` (linked). In place, `~/ron-golden/run2139/map-6/`:
+  `gamelog_p.txt`, 2,447 bytes, SHA-256 `31cc5c24dc4ab869ef785118a5dedb5b9984f9a675f44c44d4794bad36354a09`; `rontrace.log`,
+  6,401,408 bytes, SHA-256 `04d35e1f18a34e5144eea554625c271e1e9ec2d4e8f883dd9948bd7d8742e64c`.
+
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][4]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2140 — the start by size, Amazon Basin (style 8) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style08-arena-100.rcx`, 59,211 bytes, SHA-256
+`2f10d90a6b0229d766d5ff21abe4548327da9292b930d05af46e9d36b52c7add`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=8 --set MAP_SIZE=1 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2140`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:37:42 −05:00, exited 21:37:59 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 8. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2140 bysize-style08-arena-100` (linked). In place, `~/ron-golden/run2140/map-8/`:
+  `gamelog_p.txt`, 2,447 bytes, SHA-256 `9eb3f880d73dabf3a6ed3d263ede885996dd5b3992d6059fc3ee04c88eb5a76f`; `rontrace.log`,
+  7,615,104 bytes, SHA-256 `fe3d6a2ab5ff3a753c1c5a6a7297cc648a18dcc17bd248527963989ce9104ae0`.
+
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][5]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2141 — the start by size, Himalayas (style 9) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style09-arena-100.rcx`, 59,213 bytes, SHA-256
+`f48cca960b89ed5a0a21b1fddedfa83d14838b903bb99ffb90d9225fcf315230`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=9 --set MAP_SIZE=1 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2141`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:38:25 −05:00, exited 21:38:47 (22 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 9. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2141 bysize-style09-arena-100` (linked). In place, `~/ron-golden/run2141/map-9/`:
+  `gamelog_p.txt`, 2,447 bytes, SHA-256 `009ee51c4ae55baba26527fb27b9b452c792c55807d1282eb18cd2955401b8e0`; `rontrace.log`,
+  7,235,328 bytes, SHA-256 `9fc0764594e0e907f887e9c0c6299b140e71c1fac0d6fb03295440c09f88d97d`.
+
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][6]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2142 — the start by size, African Watering Hole (style 11) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style11-arena-100.rcx`, 59,212 bytes, SHA-256
+`f3d73738755c047efa7da73a7b2e57296c24161ce98274bf58ee20b8354b2746`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=11 --set MAP_SIZE=1 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2142`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:39:06 −05:00, exited 21:39:22 (16 s), exit 0, `success` true, relaunched: exit_before_frame_zero after 2 s.
+  101 frames, `last_frame` 100, not ended early. Map 11. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2142 bysize-style11-arena-100` (linked). In place, `~/ron-golden/run2142/map-11/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `45e12b3c69c2bbe3d9f70badcd6f1b7ff35bcb3e0fec90c60bca51dd000a07e5`; `rontrace.log`,
+  6,360,704 bytes, SHA-256 `06248bcda50969cfa4d9a83f64b60bb3f13c5975c1b62d82896752ab1db9dc5d`.
+
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][7]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2143 — the start by size, Mediterranean (style 12) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style12-arena-100.rcx`, 59,213 bytes, SHA-256
+`3eb39dd6285691c1359d34c5ddb8b05c2950da6063bf7a0fb5b65015e3118b7a`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=12 --set MAP_SIZE=1 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2143`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:39:48 −05:00, exited 21:40:04 (16 s), exit 0, `success` true, relaunched: page_fault after 3 s.
+  101 frames, `last_frame` 100, not ended early. Map 12. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2143 bysize-style12-arena-100` (linked). In place, `~/ron-golden/run2143/map-12/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `cb64832edde5c66445f860c5441fd4c0a3e0f44bc2a94786d91400ba0acba330`; `rontrace.log`,
+  6,619,360 bytes, SHA-256 `ba8ccb727311f0e29635e83cdaff7f4c7a781d575049c49cd7c178ea1bc309de`.
+
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][8]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2144 — the start by size, Australian Outback (style 13) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style13-arena-100.rcx`, 59,213 bytes, SHA-256
+`68211ea37721403b079cabd5bcf7858c47c3334d13b37320868d18367bb8fa3d`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=13 --set MAP_SIZE=1 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2144`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:40:27 −05:00, exited 21:40:43 (16 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 13. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2144 bysize-style13-arena-100` (linked). In place, `~/ron-golden/run2144/map-13/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `8d09ec8b34f2920f620bc2998b72dab4830861afce4e91843b433c8fa255ab9c`; `rontrace.log`,
+  6,778,656 bytes, SHA-256 `a424e46f9627e4e7663152330522dc6b08caff0c3bcfa9a725e5516c69ede9de`.
+
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][9]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2145 — the start by size, New World (style 16) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style16-arena-100.rcx`, 59,213 bytes, SHA-256
+`28d81f61dcbe72f7b92f0ce8b51b02328a6b270bebd4ab1c58597e4a484066dc`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=16 --set MAP_SIZE=1 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2145`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:41:08 −05:00, exited 21:41:26 (18 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 16. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2145 bysize-style16-arena-100` (linked). In place, `~/ron-golden/run2145/map-16/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `e9e934d756226a674719b86a127ed8faf3204bc9f42460ce864af1c3bf04c28d`; `rontrace.log`,
+  9,752,736 bytes, SHA-256 `ecf20dd06cea0cd1179c963b190446b527eff9dacf582a8598b6705f83c94861`.
+
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][10]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
+
+## run2146 — the start by size, Colonial Powers (style 17) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style17-arena-100.rcx`, 59,213 bytes, SHA-256
+`a497a2c5005acd00c3976c1cca958b1c85252bf4c19f569a433d2599741a5608`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=17 --set MAP_SIZE=1 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2146`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:41:49 −05:00, exited 21:42:07 (18 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 17. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2146 bysize-style17-arena-100` (linked). In place, `~/ron-golden/run2146/map-17/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `6aa85efd13ff0c7e811d586a19abcd2ce400e0dc34f4baaeab87d810b774da22`; `rontrace.log`,
+  6,615,232 bytes, SHA-256 `1ccdddc483e5a7cb51d9fd0de42263ee62d4302f015be2a7bc52aa67747d8fec`.
+
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][11]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2147 — the start by size, East Meets West (style 19) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style19-arena-100.rcx`, 59,213 bytes, SHA-256
+`8e882a6a374623c1607df8f65994ce81e92319431a9ead19699862c613f90fd5`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=19 --set MAP_SIZE=1 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2147`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:42:30 −05:00, exited 21:42:48 (18 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 19. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2147 bysize-style19-arena-100` (linked). In place, `~/ron-golden/run2147/map-19/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `1411a4bdfb01c94fce9d79e7af5b09b31f00d3fa7f503bc285e1a4af92761bc8`; `rontrace.log`,
+  6,516,416 bytes, SHA-256 `33044a0acd8d39bf369dd1b7c84005f44b788e9ffe37ea72b5e2cfaa0a5bee1c`.
+
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][12]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2148 — the start by size, Sea Power (style 20) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style20-arena-100.rcx`, 59,214 bytes, SHA-256
+`505263979324d36a6597d15a1c19fc41f98e6227e734144a0bb08d8bbe85e7ba`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=20 --set MAP_SIZE=1 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2148`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:43:11 −05:00, exited 21:43:29 (18 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 20. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2148 bysize-style20-arena-100` (linked). In place, `~/ron-golden/run2148/map-20/`:
+  `gamelog_p.txt`, 2,448 bytes, SHA-256 `e106e16a2b107dd23850edb79e0994f2a70b2e51f20e3b71d119f7722436d55c`; `rontrace.log`,
+  6,569,600 bytes, SHA-256 `4e0451719563195812e3f5225ecbbe569896192c2656a090a003addab5045c29`.
+
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][13]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2149 — the start by size, Nile Delta (style 21) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style21-arena-100.rcx`, 59,213 bytes, SHA-256
+`179fcc523ad402dd78d0db341966f8bfe910c9f4c3146441659603f17aee9b7d`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=21 --set MAP_SIZE=1 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2149`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:43:54 −05:00, exited 21:45:30 (96 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 21. The logged players: tribes 4, 11 (`who` 0 the human).
+- Filed with `filerun.py run2149 bysize-style21-arena-100` (linked). In place, `~/ron-golden/run2149/map-21/`:
+  `gamelog_p.txt`, 2,449 bytes, SHA-256 `739718ceb587e0279ea2fb371db0f1595fcbe23938f4be8e93d13cb6d12d5d7f`; `rontrace.log`,
+  6,597,504 bytes, SHA-256 `5fd9c1e5d97ec322d60b9dbe60f9099289faf2d9c1dcf9d2a6925cd070fea16d`.
+
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][14]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2150 — the start by size, Great Lakes (style 14) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style14-large-100.rcx`, 59,265 bytes, SHA-256
+`f052c59aaa0662175826ff9d183ab18be8eb3099aa65b0632fa3870f711cb713`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=14 --set MAP_SIZE=4 --seat 20 --seat 21 --seat 12 --seat 10 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2150`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:45:54 −05:00, exited 21:46:12 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 14. The logged players: tribes 4, 11, 20, 21, 12, 10 (`who` 0 the human).
+- Filed with `filerun.py run2150 bysize-style14-large-100` (linked). In place, `~/ron-golden/run2150/map-14/`:
+  `gamelog_p.txt`, 4,193 bytes, SHA-256 `e2d04170c7e434811677d2ecd2a838d303f37c2ad633dc2dc76c65d90078ae0b`; `rontrace.log`,
+  16,184,352 bytes, SHA-256 `3a1857c457256a2e313fd48b06f2577cda8303c3d8eea95e0360fd374633a09f`.
+
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][0]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
+
+## run2151 — the start by size, East Indies (style 18) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style18-large-100.rcx`, 59,265 bytes, SHA-256
+`186af1c308313a7ee757c098b897b3ba05af8a7432c5c58d3ec78149ce038a4b`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=18 --set MAP_SIZE=4 --seat 20 --seat 21 --seat 12 --seat 10 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2151`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:46:36 −05:00, exited 21:46:53 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 18. The logged players: tribes 4, 11, 20, 21, 12, 10 (`who` 0 the human).
+- Filed with `filerun.py run2151 bysize-style18-large-100` (linked). In place, `~/ron-golden/run2151/map-18/`:
+  `gamelog_p.txt`, 4,194 bytes, SHA-256 `78cdba14deacb7f883fda96f25f4739b3f81b05dbee751babc377d3d0114ed15`; `rontrace.log`,
+  16,233,952 bytes, SHA-256 `51c42dc2897114f50dc688d9644bbe1e9e25d58f51e1402c59ce230df9fd3064`.
+
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][1]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2152 — the start by size, Great Sahara (style 7) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style07-large-100.rcx`, 59,264 bytes, SHA-256
+`bdb27bb4469a7860aefb3f8cc866f0b868bf5fa951fa3a277b593b739d9b3f09`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=7 --set MAP_SIZE=4 --seat 20 --seat 21 --seat 12 --seat 10 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2152`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:47:17 −05:00, exited 21:47:34 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 7. The logged players: tribes 4, 11, 20, 21, 12, 10 (`who` 0 the human).
+- Filed with `filerun.py run2152 bysize-style07-large-100` (linked). In place, `~/ron-golden/run2152/map-7/`:
+  `gamelog_p.txt`, 4,192 bytes, SHA-256 `42fa00a36326b3343941c2a3e27fa64d973ee245594f9c4347ebd53c7fde00d3`; `rontrace.log`,
+  15,327,456 bytes, SHA-256 `f8c6c1c547661df1b2d42d80d8a875a5df23906b3a0e2bca6eb41c2bb8015b1c`.
+
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][2]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2153 — the start by size, Southwest Mesa (style 10) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style10-large-100.rcx`, 59,264 bytes, SHA-256
+`fca843da1ba30a4ad7017de2ae80fe0db1fe0326bd7512b76b0d31dee8bb4482`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=10 --set MAP_SIZE=4 --seat 20 --seat 21 --seat 12 --seat 10 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2153`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:47:58 −05:00, exited 21:48:15 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 10. The logged players: tribes 4, 11, 20, 21, 12, 10 (`who` 0 the human).
+- Filed with `filerun.py run2153 bysize-style10-large-100` (linked). In place, `~/ron-golden/run2153/map-10/`:
+  `gamelog_p.txt`, 4,194 bytes, SHA-256 `acf0b1cc32064605b3afa5926109c018f8db7581a493c78daa5f764db90e92bf`; `rontrace.log`,
+  15,655,008 bytes, SHA-256 `035171f15a5c6332926c5c9744f2c5fef4707561fa427b1bcebaa0724b0c2437`.
+
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][3]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2154 — the start by size, Old World (style 6) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style06-large-100.rcx`, 59,265 bytes, SHA-256
+`088cf9c3b12c8f060d9fd119ca178761f9619f53191ca2df79cac383b19811b0`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=6 --set MAP_SIZE=4 --seat 20 --seat 21 --seat 12 --seat 10 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2154`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:48:39 −05:00, exited 21:48:58 (19 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 6. The logged players: tribes 4, 11, 20, 21, 12, 10 (`who` 0 the human).
+- Filed with `filerun.py run2154 bysize-style06-large-100` (linked). In place, `~/ron-golden/run2154/map-6/`:
+  `gamelog_p.txt`, 4,193 bytes, SHA-256 `9e1c0601c96b7e18dbea7217d8cfbe58c6fce5576a92d3ae1a58ed17213bfd05`; `rontrace.log`,
+  15,569,632 bytes, SHA-256 `9bc717627b2f1da23066720ee8aa584d787f58e96af054f911eebc8b3675395c`.
+
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][4]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2155 — the start by size, Amazon Basin (style 8) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style08-large-100.rcx`, 59,263 bytes, SHA-256
+`c40832ba7749d53f94cc200658639038cfec2ab170a9ffbb5dd1ac189425e48c`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=8 --set MAP_SIZE=4 --seat 20 --seat 21 --seat 12 --seat 10 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2155`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:49:21 −05:00, exited 21:49:38 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 8. The logged players: tribes 4, 11, 20, 21, 12, 10 (`who` 0 the human).
+- Filed with `filerun.py run2155 bysize-style08-large-100` (linked). In place, `~/ron-golden/run2155/map-8/`:
+  `gamelog_p.txt`, 4,193 bytes, SHA-256 `0389495c66c8c09b4467d27ed6376be161e47efe05332775b7e6e97d231aee3d`; `rontrace.log`,
+  22,642,848 bytes, SHA-256 `fd0748296a60434a78e24dc71057ddf17675dac92dbb403de98f0d8c578da391`.
+
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][5]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2156 — the start by size, Himalayas (style 9) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style09-large-100.rcx`, 59,265 bytes, SHA-256
+`801342e62c5b919f26ce3148bd0187c78a8ba66f84c156b6169e4e3f74c2ec3c`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=9 --set MAP_SIZE=4 --seat 20 --seat 21 --seat 12 --seat 10 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2156`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:50:02 −05:00, exited 21:50:19 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 9. The logged players: tribes 4, 11, 20, 21, 12, 10 (`who` 0 the human).
+- Filed with `filerun.py run2156 bysize-style09-large-100` (linked). In place, `~/ron-golden/run2156/map-9/`:
+  `gamelog_p.txt`, 4,193 bytes, SHA-256 `638f7c6d9f6d8dd1be12f0b8876b71e333565b8ead09727f9a84fd9693536359`; `rontrace.log`,
+  16,464,384 bytes, SHA-256 `5b6bdf6afd000dbccc606d4d6bd2a70e1e2d7ee33fd82488a258022c59403f14`.
+
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][6]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2157 — the start by size, African Watering Hole (style 11) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style11-large-100.rcx`, 59,264 bytes, SHA-256
+`a4f94162469f18d05bb56afdf1018486f9d606db8fb7cca4ad56901b622dbdb9`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=11 --set MAP_SIZE=4 --seat 20 --seat 21 --seat 12 --seat 10 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2157`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:50:43 −05:00, exited 21:51:00 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 11. The logged players: tribes 4, 11, 20, 21, 12, 10 (`who` 0 the human).
+- Filed with `filerun.py run2157 bysize-style11-large-100` (linked). In place, `~/ron-golden/run2157/map-11/`:
+  `gamelog_p.txt`, 4,193 bytes, SHA-256 `11a8dc2d7cb0c99cab1786d72d970da41425d4428dfef76ba6c83e3f44131adf`; `rontrace.log`,
+  15,196,608 bytes, SHA-256 `7df433a38683417c407d629ae35861f286dbcf4040f6885e65891e659c51c6fe`.
+
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][7]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2158 — the start by size, Mediterranean (style 12) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style12-large-100.rcx`, 59,264 bytes, SHA-256
+`c5c56baa14d936ccd9fcc453632909505a4ce501ae3b0fb5fec0f791e2925383`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=12 --set MAP_SIZE=4 --seat 20 --seat 21 --seat 12 --seat 10 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2158`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:51:24 −05:00, exited 21:51:41 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 12. The logged players: tribes 4, 11, 20, 21, 12, 10 (`who` 0 the human).
+- Filed with `filerun.py run2158 bysize-style12-large-100` (linked). In place, `~/ron-golden/run2158/map-12/`:
+  `gamelog_p.txt`, 4,193 bytes, SHA-256 `61e8432f4f494022e4177978482c0e6772fe1ae73c9532dbfa3f1dfade17e3a8`; `rontrace.log`,
+  15,766,240 bytes, SHA-256 `06de8eda1e0612f1aa44b82ff570367d1b000d7b744c28dbfe176d6dec0da2e8`.
+
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][8]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2159 — the start by size, Australian Outback (style 13) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style13-large-100.rcx`, 59,265 bytes, SHA-256
+`80bdc6313620711cf5470b8bf36d557ccdeffc608e35eb41123a62ca09f66a3d`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=13 --set MAP_SIZE=4 --seat 20 --seat 21 --seat 12 --seat 10 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2159`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:52:05 −05:00, exited 21:52:22 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 13. The logged players: tribes 4, 11, 20, 21, 12, 10 (`who` 0 the human).
+- Filed with `filerun.py run2159 bysize-style13-large-100` (linked). In place, `~/ron-golden/run2159/map-13/`:
+  `gamelog_p.txt`, 4,193 bytes, SHA-256 `fd35cbee1ec87a6d9e39c2c3f2b2c069d110ac80b25209ff0515e89a75469acf`; `rontrace.log`,
+  15,943,328 bytes, SHA-256 `cb16a8a4394aded43db9904de1fb28a45e440f5ab32c0ee61dd89e1cb744a2ee`.
+
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][9]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2160 — the start by size, New World (style 16) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style16-large-100.rcx`, 59,265 bytes, SHA-256
+`baad0cdbafaae9c4f49e8562e1d4cffdb56fc2791c773c95d0bce831fc3bdd41`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=16 --set MAP_SIZE=4 --seat 20 --seat 21 --seat 12 --seat 10 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2160`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:52:47 −05:00, exited 21:53:04 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 16. The logged players: tribes 4, 11, 20, 21, 12, 10 (`who` 0 the human).
+- Filed with `filerun.py run2160 bysize-style16-large-100` (linked). In place, `~/ron-golden/run2160/map-16/`:
+  `gamelog_p.txt`, 4,193 bytes, SHA-256 `23160f6a4374e83449a1da78b777d6abd024c3dbf55d21ce089ad6b491b13af7`; `rontrace.log`,
+  20,857,632 bytes, SHA-256 `4863e7f2536fb138721e159d65e1d35dfa16cd6a0d5f14af613c8248946fcd5e`.
+
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][10]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2161 — the start by size, Colonial Powers (style 17) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style17-large-100.rcx`, 59,265 bytes, SHA-256
+`a3249fe8f1d0de47f235be8bc583c568c83ed9a7b2d0c83143627616cb4fdc89`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=17 --set MAP_SIZE=4 --seat 20 --seat 21 --seat 12 --seat 10 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2161`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:55:28 −05:00, exited 21:55:47 (19 s), exit 0, `success` true, relaunched: stall after 120 s.
+  101 frames, `last_frame` 100, not ended early. Map 17. The logged players: tribes 4, 11, 20, 21, 12, 10 (`who` 0 the human).
+- Filed with `filerun.py run2161 bysize-style17-large-100` (linked). In place, `~/ron-golden/run2161/map-17/`:
+  `gamelog_p.txt`, 4,192 bytes, SHA-256 `480fd3ccb0aebf85e464a82141719f73fd1a4496de3ac67682f960b2f5b5377e`; `rontrace.log`,
+  15,603,808 bytes, SHA-256 `091589bc0671da7d59056205c0954278efc14304e8d7f8a861389f3bc5a019f7`.
+
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][11]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2162 — the start by size, East Meets West (style 19) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style19-large-100.rcx`, 59,265 bytes, SHA-256
+`6fc304cdce8159ee8f73c2f5a4df7cbe708b5f8c3845d8175081a39c267aac10`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=19 --set MAP_SIZE=4 --seat 20 --seat 21 --seat 12 --seat 10 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2162`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:56:10 −05:00, exited 21:56:28 (18 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 19. The logged players: tribes 4, 11, 20, 21, 12, 10 (`who` 0 the human).
+- Filed with `filerun.py run2162 bysize-style19-large-100` (linked). In place, `~/ron-golden/run2162/map-19/`:
+  `gamelog_p.txt`, 4,193 bytes, SHA-256 `0b36ec73bcec0c198aa2f3cb6c14b544ea2961c5e11b5963a6df53d4f606e7f1`; `rontrace.log`,
+  17,198,464 bytes, SHA-256 `57d696c6598ecaf7dd2a95388ca4c02f08d7a29c249b811b84026db5fbaa95a7`.
+
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][12]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2163 — the start by size, Sea Power (style 20) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style20-large-100.rcx`, 59,265 bytes, SHA-256
+`279bda90ad492ff6ccf8c04f745567ba320359a1a673b8bf0dc0da9188230f30`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=20 --set MAP_SIZE=4 --seat 20 --seat 21 --seat 12 --seat 10 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2163`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:56:52 −05:00, exited 21:57:11 (20 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 20. The logged players: tribes 4, 11, 20, 21, 12, 10 (`who` 0 the human).
+- Filed with `filerun.py run2163 bysize-style20-large-100` (linked). In place, `~/ron-golden/run2163/map-20/`:
+  `gamelog_p.txt`, 4,193 bytes, SHA-256 `5fdca960b4663d96d08bef34e6c234f664f3596e96e5c1d33bbc2a95d3cabc6e`; `rontrace.log`,
+  16,315,808 bytes, SHA-256 `32c46e89d8430e94b0877704810e38ab3aaa6c459021afbd1c21f83d07157e9f`.
+
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][13]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2164 — the start by size, Nile Delta (style 21) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style21-large-100.rcx`, 59,264 bytes, SHA-256
+`680e5555198795940602598fd251cd9f3919b603aee7651771d51a218eabc0dd`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=21 --set MAP_SIZE=4 --seat 20 --seat 21 --seat 12 --seat 10 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2164`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:57:36 −05:00, exited 21:57:54 (17 s), exit 0, `success` true, relaunched: page_fault after 3 s.
+  101 frames, `last_frame` 100, not ended early. Map 21. The logged players: tribes 4, 11, 20, 21, 12, 10 (`who` 0 the human).
+- Filed with `filerun.py run2164 bysize-style21-large-100` (linked). In place, `~/ron-golden/run2164/map-21/`:
+  `gamelog_p.txt`, 4,193 bytes, SHA-256 `129ff7c3bb5d33da14af79edf70f3d6b0eb3203d336824b5aec4437f104188c6`; `rontrace.log`,
+  16,571,552 bytes, SHA-256 `9560780030f70fef2838e8f8a7b0594489e50082161d7acf2b87bd3c0ab2065d`.
+
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][14]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2165 — the start by size, Great Lakes (style 14) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style14-huge-100.rcx`, 59,292 bytes, SHA-256
+`fe4299baeceb4fa56cfa5ce53e0321a0539eaefd51d6549a99001533c85a45a6`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=14 --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2165`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:58:15 −05:00, exited 21:58:38 (23 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 14. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2165 bysize-style14-huge-100` (linked). In place, `~/ron-golden/run2165/map-14/`:
+  `gamelog_p.txt`, 5,064 bytes, SHA-256 `fca7ccf74028d1915c06f473543a690baa04712b4cf20811efa03bdbe43db5e6`; `rontrace.log`,
+  20,182,528 bytes, SHA-256 `f53a052b6db4b39d50e7e2bd3bb11cb892e1e3a2d1e465c075a3cabc761b6cb9`.
+
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][0]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2166 — the start by size, East Indies (style 18) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style18-huge-100.rcx`, 59,292 bytes, SHA-256
+`ad4a95cb802d2f69b3a9ecbb694c1cfe24b85d7c4af4400aea8872eed66589fd`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=18 --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2166`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:58:57 −05:00, exited 21:59:14 (18 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 18. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2166 bysize-style18-huge-100` (linked). In place, `~/ron-golden/run2166/map-18/`:
+  `gamelog_p.txt`, 5,065 bytes, SHA-256 `e3ae0dccc7a0442509b54f75d1fa3b8fc41d990b84b722666d51ad7043b4ad89`; `rontrace.log`,
+  20,608,352 bytes, SHA-256 `251f09ebfc4f66750ab54fcf5684483e7851992662e1a1546cb83f50ea78bfef`.
+
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][1]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
+
+## run2167 — the start by size, Great Sahara (style 7) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style07-huge-100.rcx`, 59,290 bytes, SHA-256
+`7853d4188ede1c083e170753e1c023af1fdb84a4e1746e7e97e52a8de310c7be`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=7 --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2167`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 21:59:37 −05:00, exited 21:59:55 (18 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 7. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2167 bysize-style07-huge-100` (linked). In place, `~/ron-golden/run2167/map-7/`:
+  `gamelog_p.txt`, 5,063 bytes, SHA-256 `9b5f2770c90fdd017d2b6d5ea6a30e639445dbda453fc2e322b3edef02ee06ec`; `rontrace.log`,
+  19,417,280 bytes, SHA-256 `893010f22bb8720404422d4d1d0d7fb8ffcbe1d7ba48505374e94daab6a4b379`.
+
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][2]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2168 — the start by size, Southwest Mesa (style 10) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style10-huge-100.rcx`, 59,291 bytes, SHA-256
+`137a902aee7f6111eccbee94052c40e8e5c10801d9689645e950e540dee1fd62`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=10 --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2168`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 22:00:18 −05:00, exited 22:00:36 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 10. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2168 bysize-style10-huge-100` (linked). In place, `~/ron-golden/run2168/map-10/`:
+  `gamelog_p.txt`, 5,065 bytes, SHA-256 `aab509001691aa0b5c98abe78ce1a9fe609a16601a290b9f2a9db5315527037f`; `rontrace.log`,
+  19,632,000 bytes, SHA-256 `75f83700a0a95f850c526ecb650260a6618bf0fd55d8ff9f2ac726620fbf9370`.
+
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][3]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2169 — the start by size, Old World (style 6) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style06-huge-100.rcx`, 59,292 bytes, SHA-256
+`6cc5c610151db9bddfc93d465c28b210995d26cb0defc34ac12f90df5cc38304`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=6 --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2169`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 22:01:00 −05:00, exited 22:01:17 (18 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 6. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2169 bysize-style06-huge-100` (linked). In place, `~/ron-golden/run2169/map-6/`:
+  `gamelog_p.txt`, 5,063 bytes, SHA-256 `8db934e29d7b76288cf4c28baa52fe16ad9d0599bea9744d3a4fb020c584fff3`; `rontrace.log`,
+  20,343,104 bytes, SHA-256 `3645927f75aeab854d71d4804011211e3a37a4b441f0d03dec32dd6e61140dab`.
+
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][4]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2170 — the start by size, Amazon Basin (style 8) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style08-huge-100.rcx`, 59,291 bytes, SHA-256
+`f19b9f72db1225db723fefad678dbfaee8b021f4ea4c5605fd163d3033d6fd5e`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=8 --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2170`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 22:01:41 −05:00, exited 22:01:59 (18 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 8. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2170 bysize-style08-huge-100` (linked). In place, `~/ron-golden/run2170/map-8/`:
+  `gamelog_p.txt`, 5,063 bytes, SHA-256 `d5c52fb1ef95a411454a22d3248f8b518c217c3cc30c6694428f18dd461abc58`; `rontrace.log`,
+  25,577,024 bytes, SHA-256 `61b8eeaefb0d152cbaaaffaefc27483158122cd659c0b74866bb9a08876b90f7`.
+
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][5]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2171 — the start by size, Himalayas (style 9) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style09-huge-100.rcx`, 59,292 bytes, SHA-256
+`9fa2555402650ec13950842e04a29bde0e1d9f302ecde0b94c0b7820b109b709`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=9 --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2171`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 22:02:23 −05:00, exited 22:02:44 (22 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 9. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2171 bysize-style09-huge-100` (linked). In place, `~/ron-golden/run2171/map-9/`:
+  `gamelog_p.txt`, 5,063 bytes, SHA-256 `9c9cc080ece9cce77a7a8322e542612f7e70eec5975255e715834c30c10f1928`; `rontrace.log`,
+  20,319,360 bytes, SHA-256 `c8d89705c3c05e24d1ade80275afddf4f99ff008a13c5bdd742ca672dfe9781b`.
+
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][6]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2172 — the start by size, African Watering Hole (style 11) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style11-huge-100.rcx`, 59,292 bytes, SHA-256
+`fc6f1024c4972e265e234282af1d164b39ddbde43a0dd0b0955beae8d614285b`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=11 --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2172`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 22:03:04 −05:00, exited 22:03:21 (18 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 11. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2172 bysize-style11-huge-100` (linked). In place, `~/ron-golden/run2172/map-11/`:
+  `gamelog_p.txt`, 5,064 bytes, SHA-256 `eba6a71ab3f3ab770a5aabea9743441be9a65901872f224316d04070cc7d693e`; `rontrace.log`,
+  19,178,592 bytes, SHA-256 `7a32b9864cff87162ccd7c34caf30f0768e91537060ee61e64935b9ed02ae528`.
+
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][7]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2173 — the start by size, Mediterranean (style 12) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style12-huge-100.rcx`, 59,292 bytes, SHA-256
+`17f9502b1ce10d9c40a28f4e36c9e4deeb4a4d07d764ead5ea1c78b483d608bb`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=12 --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2173`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 22:03:45 −05:00, exited 22:04:02 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 12. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2173 bysize-style12-huge-100` (linked). In place, `~/ron-golden/run2173/map-12/`:
+  `gamelog_p.txt`, 5,065 bytes, SHA-256 `aefab62c0d8a7902dec11367426bcf43d30500c04628f36a56fe9548bb06142c`; `rontrace.log`,
+  19,863,776 bytes, SHA-256 `5485a04d4452a12bed4723e3ea46ae0dc886b6c6110726fe8d2a6778ae7c2bae`.
+
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][8]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2174 — the start by size, Australian Outback (style 13) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style13-huge-100.rcx`, 59,292 bytes, SHA-256
+`b8f0691b7dbcf733635a83035b4c211a8110561d66e84fa71247098a1e246857`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=13 --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2174`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 22:04:26 −05:00, exited 22:04:42 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 13. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2174 bysize-style13-huge-100` (linked). In place, `~/ron-golden/run2174/map-13/`:
+  `gamelog_p.txt`, 5,064 bytes, SHA-256 `46a148ffd6726a853800c577726d47c3ebe78bf3492723d695b4edbdf353e08d`; `rontrace.log`,
+  20,125,344 bytes, SHA-256 `1fd6943d089701bd15b722975077b74d7d8917a541f41f13059ae6086854873f`.
+
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][9]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2175 — the start by size, New World (style 16) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style16-huge-100.rcx`, 59,292 bytes, SHA-256
+`9889156b3b313004e477f6bd3d0f1ccb0016168d9eb8f4437837716b6616fb61`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=16 --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2175`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 22:05:08 −05:00, exited 22:05:25 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 16. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2175 bysize-style16-huge-100` (linked). In place, `~/ron-golden/run2175/map-16/`:
+  `gamelog_p.txt`, 5,065 bytes, SHA-256 `2b3699ecff7f4faa23b678c70dfa6cfa948ca0c54d9fcbd84ce4e338114db6cf`; `rontrace.log`,
+  26,153,120 bytes, SHA-256 `7a0c401f935b7b40012e715cf9b81be703455a57dcbed0bba747d6c48213f2e7`.
+
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][10]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2176 — the start by size, Colonial Powers (style 17) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style17-huge-100.rcx`, 59,292 bytes, SHA-256
+`b3bb9d12b69c6507ea8a7407cff4d94d242e6d9561b5c93e3dab4c5dcb8a924c`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=17 --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2176`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 22:05:49 −05:00, exited 22:06:06 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 17. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2176 bysize-style17-huge-100` (linked). In place, `~/ron-golden/run2176/map-17/`:
+  `gamelog_p.txt`, 5,064 bytes, SHA-256 `b3d0088525f80c10dfb2f10ffd0ad3325b5805b8b0142bbbfe25ab0b6aa99b42`; `rontrace.log`,
+  19,588,832 bytes, SHA-256 `29a94a42dfadd66e179654b9d3e4ba92e25544d9f136d64f0351e5525d8b4a11`.
+
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][11]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2177 — the start by size, East Meets West (style 19) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style19-huge-100.rcx`, 59,292 bytes, SHA-256
+`dcc73c52b9fbbeed54c7043f7b434a8ed21aa9791498330dcce2b425a81c389c`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=19 --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2177`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 22:06:31 −05:00, exited 22:06:48 (18 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 19. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2177 bysize-style19-huge-100` (linked). In place, `~/ron-golden/run2177/map-19/`:
+  `gamelog_p.txt`, 5,064 bytes, SHA-256 `aa3abaf51438cdfc11d68d13373053a0eba5ebd42fb70fdad00baff2efb91ed2`; `rontrace.log`,
+  22,477,856 bytes, SHA-256 `d642f038013a2d1d2f4af823d7ffeeb414f88b850380985f15d604bcd39602f4`.
+
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][12]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
+
+## run2178 — the start by size, Sea Power (style 20) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style20-huge-100.rcx`, 59,292 bytes, SHA-256
+`de7fb36c1fc976d92723e1db7d4ab0b9550a201fcc5f322bfaf028576dd7cade`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=20 --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2178`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 22:07:12 −05:00, exited 22:07:30 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 20. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2178 bysize-style20-huge-100` (linked). In place, `~/ron-golden/run2178/map-20/`:
+  `gamelog_p.txt`, 5,064 bytes, SHA-256 `b68d7c345cf2355324020dd5d8e0d5b64c3e6ebd124ea8ca3d5d888a9eb44069`; `rontrace.log`,
+  20,582,400 bytes, SHA-256 `1a5e2b6d97865c5b53f2e66ef77965e7e1966d600ce2bee35b5e2e6b7faf6ab5`.
+
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][13]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2179 — the start by size, Nile Delta (style 21) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style21-huge-100.rcx`, 59,292 bytes, SHA-256
+`ddaf36625af9392d33a3574ed9fe73bcdeb73b6695c527012d3cde5f2f70e693`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=21 --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2179`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 22:07:54 −05:00, exited 22:08:11 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 21. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2179 bysize-style21-huge-100` (linked). In place, `~/ron-golden/run2179/map-21/`:
+  `gamelog_p.txt`, 5,064 bytes, SHA-256 `789f86500025a4b5a31cddd644b569ea2bd3c72037c8a5df0b547c2c98fbc96b`; `rontrace.log`,
+  20,285,408 bytes, SHA-256 `54584d40e9868ffdf3a0e310925c5db00e68fab997ae0af135df0d0e4729c33b`.
+
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][14]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2180 — the start by size, Great Lakes (style 14) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style14-bighuge-100.rcx`, 59,292 bytes, SHA-256
+`01d250e01a016f96ef318e6d0a0563eba20fdff6d8d017614d3d9eef1024206a`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=14 --set MAP_SIZE=6 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2180`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 22:08:35 −05:00, exited 22:08:53 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 14. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2180 bysize-style14-bighuge-100` (linked). In place, `~/ron-golden/run2180/map-14/`:
+  `gamelog_p.txt`, 5,064 bytes, SHA-256 `3a4ad57f0d51634f971b93ccd3e797bbb0e321a36d0b19e7ab0244b6bc7c9014`; `rontrace.log`,
+  24,834,432 bytes, SHA-256 `4407d0338a3891c81a399c3c7b5ff18ae57d236f141dbb938c42764c45773a83`.
+
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][0]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2181 — the start by size, East Indies (style 18) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style18-bighuge-100.rcx`, 59,293 bytes, SHA-256
+`275c27a78afc9ca369070a5bc5c9bb6b9c02312c7dcdc30d08324466c87f6874`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=18 --set MAP_SIZE=6 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2181`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 22:09:17 −05:00, exited 22:09:36 (19 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 18. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2181 bysize-style18-bighuge-100` (linked). In place, `~/ron-golden/run2181/map-18/`:
+  `gamelog_p.txt`, 5,064 bytes, SHA-256 `32589ef48cf4fa7241b394282f0721d495dc3ed761cf8e71a9721862813a2910`; `rontrace.log`,
+  25,011,456 bytes, SHA-256 `02c72e6889bef9f6ab8312ee219341945a0629c947cc622e71c1547667364f67`.
+
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][1]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
+
+## run2182 — the start by size, Great Sahara (style 7) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style07-bighuge-100.rcx`, 59,290 bytes, SHA-256
+`ccc06fcceab6d7d426b783b8c1e7078a1e9f42b479058875fc14751a30d279c9`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=7 --set MAP_SIZE=6 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2182`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 22:10:01 −05:00, exited 22:10:17 (17 s), exit 0, `success` true, relaunched: page_fault after 3 s.
+  101 frames, `last_frame` 100, not ended early. Map 7. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2182 bysize-style07-bighuge-100` (linked). In place, `~/ron-golden/run2182/map-7/`:
+  `gamelog_p.txt`, 5,063 bytes, SHA-256 `b7f763c77cee7b82758c613ed489bf8af80a82fabccbfc6448e68fe070e007c7`; `rontrace.log`,
+  23,757,440 bytes, SHA-256 `ce3c13e6c4d520eb83c3309ba0e67715278b2054b8f89bb335915452735b13c7`.
+
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][2]`: state 0 parts on `units`, `world`, the other lines agreeing (on the tree merged with item 5099).
+
+## run2183 — the start by size, Southwest Mesa (style 10) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style10-bighuge-100.rcx`, 59,292 bytes, SHA-256
+`b84d358be1905d67066c5ee20774a1c87db06fe3ad0603501ed94347d7d1ca09`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=10 --set MAP_SIZE=6 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2183`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 22:10:39 −05:00, exited 22:10:56 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 10. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2183 bysize-style10-bighuge-100` (linked). In place, `~/ron-golden/run2183/map-10/`:
+  `gamelog_p.txt`, 5,064 bytes, SHA-256 `466036686b3449807dbc42563eca90a19926f64863279c82d43ad87d0906008d`; `rontrace.log`,
+  23,665,440 bytes, SHA-256 `bd5d313bcf6f104e3e944e01feab87a937e97d1cc87fa552c1fa1103c7bca049`.
+
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][3]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2184 — the start by size, Old World (style 6) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style06-bighuge-100.rcx`, 59,292 bytes, SHA-256
+`2029616f24b739c030b08bb3a7c9b8d25e16216e2cbdcb4765e408f46ac627bf`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=6 --set MAP_SIZE=6 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2184`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 1, launched 22:11:20 −05:00, exited 22:11:37 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 6. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2184 bysize-style06-bighuge-100` (linked). In place, `~/ron-golden/run2184/map-6/`:
+  `gamelog_p.txt`, 5,064 bytes, SHA-256 `b7529c1fccd3f9c3d06839ac8acf1cf4cc6fd96189e8fe0286d0acc07a108280`; `rontrace.log`,
+  24,920,704 bytes, SHA-256 `2517ef3cacf72e107d9ece03096c63e9ecb41c9ba6e1c4dcf0334b0599b92e97`.
+
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][4]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2185 — the start by size, Amazon Basin (style 8) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style08-bighuge-100.rcx`, 59,291 bytes, SHA-256
+`4dab881029e2316517ae5499fe300c2b4447366573aac923b4306d919c273c73`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=8 --set MAP_SIZE=6 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2185`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 2, launched 22:12:02 −05:00, exited 22:12:20 (18 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 8. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2185 bysize-style08-bighuge-100` (linked). In place, `~/ron-golden/run2185/map-8/`:
+  `gamelog_p.txt`, 5,063 bytes, SHA-256 `5d0319515cc045039cc2d707803ab74eb7bab71559c86431e979f143476a770e`; `rontrace.log`,
+  35,755,328 bytes, SHA-256 `480a31e3cd5804666cf2647df230860bf7eb23c687cd06f977358bc2b56393b4`.
+
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][5]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2186 — the start by size, Himalayas (style 9) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style09-bighuge-100.rcx`, 59,292 bytes, SHA-256
+`ae1b942f0c5ecbedd3892f2e81796865abd001b2781bb523702986bfb8f7e767`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=9 --set MAP_SIZE=6 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2186`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 2, launched 22:12:43 −05:00, exited 22:13:00 (18 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 9. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2186 bysize-style09-bighuge-100` (linked). In place, `~/ron-golden/run2186/map-9/`:
+  `gamelog_p.txt`, 5,064 bytes, SHA-256 `faf251caa65af66a2a0e11205cba269d4f5b682bdec05951a9400659cda74325`; `rontrace.log`,
+  24,898,208 bytes, SHA-256 `f346d6da8e1a7b5b1dd5fe0cf155f9cc2e36cc7ba1e6dc3c8364c4596dd19477`.
+
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][6]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2187 — the start by size, African Watering Hole (style 11) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style11-bighuge-100.rcx`, 59,292 bytes, SHA-256
+`a9aab5443fc872be56b4ed19b8f02fb534cc4fe5343eb46e1c743d0fc33382e0`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=11 --set MAP_SIZE=6 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2187`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 2, launched 22:13:24 −05:00, exited 22:13:40 (16 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 11. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2187 bysize-style11-bighuge-100` (linked). In place, `~/ron-golden/run2187/map-11/`:
+  `gamelog_p.txt`, 5,065 bytes, SHA-256 `f26beacd338ef18de54e05d8d1ec6f128aaef22fb06936eb9cf30b361cdc286a`; `rontrace.log`,
+  23,234,560 bytes, SHA-256 `c0fd47b2a41a61e35c322a067ac4328851dfc73dc27fd9ae7374d6e341710cea`.
+
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][7]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2188 — the start by size, Mediterranean (style 12) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style12-bighuge-100.rcx`, 59,292 bytes, SHA-256
+`3cd7eb79ea83b35106cc6c7b9c5658713331942197c9c1fa092c30fe0cce0029`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=12 --set MAP_SIZE=6 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2188`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 2, launched 22:14:05 −05:00, exited 22:14:22 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 12. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2188 bysize-style12-bighuge-100` (linked). In place, `~/ron-golden/run2188/map-12/`:
+  `gamelog_p.txt`, 5,065 bytes, SHA-256 `643b36266f16617ea38575d0beb790e98097eaa3abc1e5ff6566438ecb50e4db`; `rontrace.log`,
+  24,055,552 bytes, SHA-256 `5ee55e2626763b9635515441808119ad5a98a7cd464c6f1883d49a3c9c70e26e`.
+
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][8]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2189 — the start by size, Australian Outback (style 13) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style13-bighuge-100.rcx`, 59,293 bytes, SHA-256
+`835cc0b0bd884b727b6412f19bc59303581eecc77228bd583cf878b2a40dc7b0`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=13 --set MAP_SIZE=6 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2189`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 2, launched 22:14:47 −05:00, exited 22:15:04 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 13. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2189 bysize-style13-bighuge-100` (linked). In place, `~/ron-golden/run2189/map-13/`:
+  `gamelog_p.txt`, 5,064 bytes, SHA-256 `08b3cf89a59c20a1fe101344b6582931ac39544a78c94b63dd83cfb3405885e5`; `rontrace.log`,
+  24,419,392 bytes, SHA-256 `37f9114fb288ee251f643e985ee0be9fd4b81837f31e04e9735992bdff036557`.
+
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][9]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
+
+## run2200 — the start by size, New World (style 16) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style16-bighuge-100.rcx`, 59,292 bytes, SHA-256
+`49d27d091fda5aaff2d104e4d2612fbd3714d3d9fa8b2afaf9a775378b8e63d0`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=16 --set MAP_SIZE=6 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2200`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 2, launched 22:15:28 −05:00, exited 22:15:46 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 16. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2200 bysize-style16-bighuge-100` (linked). In place, `~/ron-golden/run2200/map-16/`:
+  `gamelog_p.txt`, 5,064 bytes, SHA-256 `5c75477271b6d6eb1c5356168918f16f00b5ca8bb6a3d169145b218cec3d32b1`; `rontrace.log`,
+  26,151,584 bytes, SHA-256 `3e6f8448d85872b897ea653b0eac4a7aa85e16939e9cb510c4c8a655d18ff56e`.
+
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][10]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2201 — the start by size, Colonial Powers (style 17) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style17-bighuge-100.rcx`, 59,292 bytes, SHA-256
+`94e97fcbce189ebee07fb5a12ff65c9d04c5b3c75edeb5b703873549a9fadd7b`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=17 --set MAP_SIZE=6 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2201`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 2, launched 22:16:10 −05:00, exited 22:16:27 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 17. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2201 bysize-style17-bighuge-100` (linked). In place, `~/ron-golden/run2201/map-17/`:
+  `gamelog_p.txt`, 5,064 bytes, SHA-256 `e42f4415eea6348a0b766c3433f19a283a5dfec546777dae22707d41012174d4`; `rontrace.log`,
+  23,786,400 bytes, SHA-256 `1572936fe3427f3b430cf78fff6b9eeb55b43fe475c5cf4f889bbddcbb3982d1`.
+
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][11]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+## run2202 — the start by size, East Meets West (style 19) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style19-bighuge-100.rcx`, 59,293 bytes, SHA-256
+`ebed0e0a1a5bbacd20b57ab9c2863acce20ba8c453edbf259bff5ee10fca566f`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=19 --set MAP_SIZE=6 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2202`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 2, launched 22:16:52 −05:00, exited 22:17:12 (20 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 19. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2202 bysize-style19-bighuge-100` (linked). In place, `~/ron-golden/run2202/map-19/`:
+  `gamelog_p.txt`, 5,065 bytes, SHA-256 `4210f9e4ece08f993c29f2b8b9445e95c3bc0bc033082e963a6cc394d72694d2`; `rontrace.log`,
+  27,253,472 bytes, SHA-256 `3d5231ef929a9130b824710853747e085f51e90ca3df8f66638ec6d864634d5b`.
+
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][12]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
+
+## run2203 — the start by size, Sea Power (style 20) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style20-bighuge-100.rcx`, 59,292 bytes, SHA-256
+`a56ce2eedd767f51c2392baefe0b721fcd0a85e557ccb1016415a7b16d447507`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=20 --set MAP_SIZE=6 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2203`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 2, launched 22:17:33 −05:00, exited 22:17:53 (19 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 20. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2203 bysize-style20-bighuge-100` (linked). In place, `~/ron-golden/run2203/map-20/`:
+  `gamelog_p.txt`, 5,065 bytes, SHA-256 `2cb33cb2cba16b321adf5a23505f9b1b1de430105fe1bab59417cecbbfebdf7f`; `rontrace.log`,
+  24,880,064 bytes, SHA-256 `70092cec977da4f0cec626762d9f951e531cc7c364b1733a78667544955bb0d4`.
+
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][13]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
+
+## run2204 — the start by size, Nile Delta (style 21) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
+
+DECISIONS 177 §7; item 5100 declared the seventy-five takes of the other five sizes before any file (`ec7295583`). The file:
+`~/ron-golden/recordings/item5100-style21-bighuge-100.rcx`, 59,292 bytes, SHA-256
+`17810214ca133dac0c4c73f917d19635bf795a0e3ff7fb999bab9eba8ff2fbf0`: the client's idle draft of `by_size::sized`'s lobby (`client --record <file> --headless --page-of
+gamelog-run53-greatlakes-24k-trace.txt --set MAP_STYLE=21 --set MAP_SIZE=6 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --frame 100`), closing on 100.
+
+The take: item 5095's line with `~/ron-golden/run2204`, `--end-frame 100`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5100/take.sh`, seventy-five games one at a time).
+- **The run**: pool lane 2, launched 22:18:15 −05:00, exited 22:18:32 (17 s), exit 0, `success` true, relaunched: none.
+  101 frames, `last_frame` 100, not ended early. Map 21. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2204 bysize-style21-bighuge-100` (linked). In place, `~/ron-golden/run2204/map-21/`:
+  `gamelog_p.txt`, 5,064 bytes, SHA-256 `d2a5bbfbfd660b6d73d8bfad5d8c10512c084d2f1f864d5ddcebc0fb8dad08f7`; `rontrace.log`,
+  24,465,568 bytes, SHA-256 `39649dcb70686941c259dab14c42e317931411aff783f3d8664028a19ae11a28`.
+
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][14]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
+
+
+## run2113 — the start by size, Mediterranean (style 12) on the Standard map: the start dump (2026-12-06, item 5099, `att-5099`)
+
+DECISIONS 177 §7; `docs/START.md` §5. **What the disk could not answer**: run2106 (item 5095) is a one-state take, its
+twelve sums and no record, and no capture on disk prints a Standard lobby's start block. The file is run2106's:
+`~/ron-golden/recordings/item5095-style12-standard-100.rcx`, 59,242 bytes, SHA-256
+`8e73d7fae119846ac3d4085085efed4a47b1072842ffd713c16a7b887ede7b34`.
+- **The line**: `viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2113 --recording <that file> --end-frame 36
+  --timeout 1200 --dump-all-start --cover cover=0` (run1650's line; `check_all_level` 14, `CHECKSUM` 2, a start `WORLD` 6,
+  log window 0 2), launched with `RON_LANE_WAIT=3600` after `away.sh` exit 0, waited on with `waitrun.sh`
+  (`~/Library/Caches/attrition/gates/item-5099/start.sh`).
+- **The run**: pool lane 1, launched 19:48:15 −05:00, exited 19:49:13 (57.8 s), exit 0, `success` true, relaunched: none,
+  page faults 0. 37 frames, `last_frame` 36, not ended early. Map 12, seed 12345. The logged players: tribes 4, 11, 20, 21
+  (`who` 0 the human, flags 7; the computers flags 1).
+- Filed with `filerun.py run2113 bysize-style12-standard-start` (linked). In place, `~/ron-golden/run2113/map-12/`:
+  `gamelog_p.txt`, 180,059,721 bytes, SHA-256 `96dc7aad3d4bb178dce5977997a481b69d6d424fa1c34dcf489f58356cb86259`;
+  `rontrace.log`, 11,732,640 bytes, SHA-256 `39c517fc816c8c9b7ca750ae88bdb61cd2d6d55444aa92d5e70809c7026e24aa`.
+
+**What it holds**: a lobby of the start census (`diff::start::tests::every_lobby_s_start_built_from_its_choices`,
+`START_LOBBIES`), the Standard Mediterranean's start block against `from_lobby`'s.
+
+## run2114 — the start by size, New World (style 16) on the Standard map: the start dump (2026-12-06, item 5099, `att-5099`)
+
+DECISIONS 177 §7; `docs/START.md` §5. **What the disk could not answer**: run2108 (item 5095) is a one-state take, its
+twelve sums and no record. The file is run2108's: `~/ron-golden/recordings/item5095-style16-standard-100.rcx`, 59,242
+bytes, SHA-256 `eddb096f437d502af6226db5852bc0aabbcab32c27d0180cd8d3e3860409b2cb`.
+- **The line**: run2113's, with `~/ron-golden/run2114` and that file (`~/Library/Caches/attrition/gates/item-5099/start.sh`).
+- **The run**: pool lane 1, launched 20:14:34 −05:00, exited 20:15:03 (28.9 s), exit 0, `success` true, relaunched: none,
+  page faults 0. 37 frames, `last_frame` 36, not ended early. Map 16, seed 12345. The logged players: tribes 4, 11, 20, 21
+  (`who` 0 the human, flags 7; the computers flags 1).
+- Filed with `filerun.py run2114 bysize-style16-standard-start` (linked). In place, `~/ron-golden/run2114/map-16/`:
+  `gamelog_p.txt`, 198,530,142 bytes, SHA-256 `82a889ebafa1f993cedb9febaa028239b9b213224063f783cc6bc1d5bf33c0a7`;
+  `rontrace.log`, 15,340,800 bytes, SHA-256 `ffe6973dac5f7c83f37ba4c0ea6fbddc7eabf74149e0221477fe288d9c46b6ac`.
+
+**What it holds**: a lobby of the start census (`every_lobby_s_start_built_from_its_choices`, `START_LOBBIES`), the
+Standard New World's start block against `from_lobby`'s.
+## run2096 — parity held out, sixteenth, row 107's file from 4410 to 7160 with every line's ranges (2026-12-06, item 5098, `att-5098`)
+
+DECISIONS 177 §3, item 5098. **What the disk could not answer**: run2085 holds row 107's sums alone, and on item 5091's
+tree its leaders line parts first on 4414 (ours 1073538001, theirs 3908363221); run2094's ranges end on 3782. The solve
+(`adler_solve.py … run2085/map-7 leaders 4414`) fitted two one-byte fits and ten adjacent pairs, four records changed
+against 4413: no one answer. The take: `zsh tools/pass_takes.sh ~/Library/Caches/attrition/gates/item-5098 --wait 1800`,
+one row (`run2096`, `item5083-row107-24000.rcx`, end 7160, word 4414), the launch line `pass_takes.sh`'s own
+(`--end-frame 7160 --allow-early-end`, `RNG_FROM=4410`, `RNG_MASK=0xfff`). Pool lane 1, launched 18:21:23, exited
+18:30:07 (−05:00; 524 s), exit 0, receipt `last_frame` 7160, not ended early, no relaunch, no page fault. The console
+was idle 21,235 s before the launch (`tools/gamelog/away.sh`). Disk 220 GB free before, 181 after the take and before
+the split. Map 7, seed 12345.
+
+- `rontrace.ranges` 3,740,405,488 bytes, SHA-256 `eb206598033583e7f619c127f5814e573a15f7164c3e64b7a045551c876add64`,
+  split by `filerun.py` into 4 pieces (3.48 GiB on disk before, 0.41 GiB after); `rontrace.log` 393,235,904 bytes,
+  SHA-256 `0a99e4237f38bdbde8dfc9db4f0606e86588e2912b00c1a56e4097b0bb47350a`, and its sums file 12,210,208. Filed with
+  `filerun.py run2096 heldout16-row107-ranges-7160` (linked).
+- **Printed** (`print_ranges … run2096/map-7 4411 4416` on the base): 4411 to 4413 agree on every line. On 4414 three
+  ranges of the leaders line part, all record 2 (who 2): `LeaderData` `+0x468` and `+0x46c`, `escrow[0]` and
+  `escrow[1]`, ours 0, 0 and theirs 1, 1; the decrypted buckets, food ours 6000 theirs 6001, wood ours 12026 theirs
+  12027. The same three on 4415 and 4416. 9 ranges differ over 4411..=4416.
+
+**What it holds**: item 5098's leaf. No test reads the take itself. Item 5098 read it: `Unit::do_repair`'s price reads
+`ObjectData::hits_left`, never below 0 (`docs/CITIES.md` §9.3).

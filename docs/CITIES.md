@@ -2235,6 +2235,28 @@ near) mends at period 418 on 4153 to 4156, every builds range byte for byte
 (`diff::held_out`, row 93's city repair); the shortened 40601 gave 314 and a
 point ahead on 4154.
 
+**`hits_left` is never below 0** (item 5098): the price's `left` is the
+site's vslot `+0x114`, `ObjectData::hits_left@006535c0` (named off
+`Build::vftable`), which answers 0 when `hits(0) − damage` or `hits(0)` is
+negative and `min(hits(0), hits(0) − damage)` otherwise. A building damaged
+past its hits prices its one mending step from there (`repair_damage` clamps
+the damage to the hits first) at nothing: `trunc(0 / q)` and `trunc(amount
+/ q)` are both 0 while `amount < q`. This crate read `hits(0) − damage`
+unclamped; row 107's who 2 (run2096, state 4414) mended a building at hits
+2500 and damage 3750 for amount 2 at price 220 (`q` 2500/220): `left` −1250
+gave `before` −110 and `after` −109, and ours charged one food and one wood
+through the escrow (`Unit::do_repair`'s charge draws the escrow down by the
+same amount, `docs/AI.md` §98). On 4414 ours read escrow 0, 0, food 6000 and
+wood 12026 where theirs kept escrow 1, 1, food 6001 and wood 12027
+(`LeaderData` `+0x468`, `+0x46c`, and the decrypted buckets). `Building::hits_left`
+carries the clamp. *Diff-backed* (`print_ranges` on run2096 reads 0 ranges over
+4411..=7160 with it, 9 over 4411..=4416 without; test
+`a_repair_past_the_building_s_hits_is_charged_nothing_until_it_is_back_under_them`).
+**Not established**: why that building's damage stood 1,250 past its hits;
+the builds line agrees on it, so both sides hold it. `BuildData::hits@0062e740`'s
+queue arm (a building training a `0x29a` or `0x286` scales its hits by the
+entry's progress) is not carried, a SEAM at `Building::hits_left`.
+
 ### 9.4 Cancelling a start — `kill_competing_buildings`
 
 Two players (or one player twice) may place on the same tiles; the first

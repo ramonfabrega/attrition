@@ -10,6 +10,9 @@ art data — the length of each (gpiece, anim) and whether it loops.
 
 Frame blocks are `BEGIN FRAME n`; the start-of-game dump is frame 0 here.
 """
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import re
 import sys
 from collections import defaultdict
@@ -33,7 +36,7 @@ keys = {
     "type", "who", "o", "guy_num", "gpiece", "cur_anim", "cur_time",
     "end_time", "guy_flags", "stopped", "last_time",
 }
-with open(path, encoding="latin-1") as f:
+with dumpfile.open_dump(path, encoding="latin-1") as f:
     for line in f:
         s = line.lstrip()
         if s.startswith("BEGIN "):

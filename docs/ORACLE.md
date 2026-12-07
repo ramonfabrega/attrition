@@ -2984,8 +2984,18 @@ name (a take's `map-<N>/gamelog.txt`) is linked to the same pieces. On
 clones of the two that stood raw, run178's 4.00 GiB read 0.10 in five
 pieces and run1018's 3.07 read 0.06 in four, and every reader of them read
 the pieces as it read the whole file (`docs/journal/2026-12-06-item-5034.md`).
-A tool that takes a dump by path and is not named here reads the first
-piece only: `split.py --join` it first.
+~~A tool that takes a dump by path and is not named here reads the first
+piece only: `split.py --join` it first.~~ **Every reader of a dump's path
+opens its pieces** (item 5097): in `rondata`, `capture::open`,
+`read_bytes` and `read_string`, and `capture::readers`' lister holds every
+other raw open in the crate to a reason; under `tools/gamelog/`,
+`dumpfile.open_dump` and `dumpfile.size`, held the same way by
+`tools/explore/test_dumpfile.py`. The pass of 2026-12-06, second, split
+the two dumps and turned its gate red on a reader that opened the path
+itself (`diff::transfer`, 470,512 pairs of 481,848; DECISIONS 177 §9), and
+joined them back: `archive_compress.py` passes `--dumps` again from the
+pass after item 5097's merge. A tool outside the two listers (the rest of
+`tools/`) is not held: `docs/journal/2026-12-06-item-5097.md`, 5097a.
 
 ## The archive's census (2026-10-19)
 

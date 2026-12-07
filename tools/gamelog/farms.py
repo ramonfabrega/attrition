@@ -2,6 +2,9 @@
 """farms.py <gamelog> block [block ...] -- the Farms list at the first pass of
 each frame block: per farm (in list order) who/o, empties, and every
 non-empty cell as (print-index, status, percent)."""
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import sys
 
 path = sys.argv[1]
@@ -15,7 +18,7 @@ def farms_at(block):
     grab = False
     cur = None
     n = None
-    with open(path, encoding="latin-1") as f:
+    with dumpfile.open_dump(path, encoding="latin-1") as f:
         for line in f:
             s = line.strip()
             if s.startswith("BEGIN FRAME"):

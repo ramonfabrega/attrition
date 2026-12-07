@@ -488,6 +488,7 @@ impl<'a> Pass<'a> {
             self.g.cells[i].flags &= 0x7fff;
             self.g.cells[i].down = -1;
             self.g.cells[i].down_who = -1;
+            let mut taken = false;
             for k in 9..25 {
                 let (nx, ny) = (x + MOVE[k].0, y + MOVE[k].1);
                 if lands[k] != 0 || edge(nx, ny, self.g.xs) {
@@ -507,7 +508,13 @@ impl<'a> Pass<'a> {
                 m.flags |= 0x8000;
                 m.down = -3;
                 m.down_who = goody as i16;
+                taken = true;
                 break;
+            }
+            // Closed and not re-opened: the slot stays, dead, on the cell
+            // it was closed on (item 5099).
+            if !taken {
+                self.g.dead_boxes.push((goody as i16, x, y));
             }
         }
         if good >= 0 {

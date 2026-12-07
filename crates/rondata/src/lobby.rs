@@ -822,6 +822,26 @@ pub struct OnDisk {
     pub captures: Vec<String>,
 }
 
+/// **The lobbies the batteries' rules enumerate** (item 5099): those
+/// [`lobbies_on_disk`] finds less the start track's by-size dumps, each a
+/// lobby whose every capture is filed `-bysize-` (run2113, run2114:
+/// `docs/START.md` §5, the start by size). A held-out row is an index into
+/// this list, and the sets are declared before their takes, so the list
+/// must not grow when the start corpus does: the by-size dumps sort among
+/// the rows (`gamelog-run2113-…` before `gamelog-run316-…`) and would
+/// shift every row past them. `Start:` and the `Lobby:` counts keep
+/// [`lobbies_on_disk`]'s whole list.
+pub fn rule_lobbies(dir: &Path, ledger: &crate::corpus::Ledger) -> std::io::Result<Vec<OnDisk>> {
+    Ok(lobbies_on_disk(dir, ledger)?
+        .into_iter()
+        .filter(|l| !l.captures.iter().all(|c| c.contains("-bysize-")))
+        .collect())
+}
+
+/// **[`rule_lobbies`]' count**, frozen: the 161 lobbies every battery's
+/// rule was declared over (item 5099).
+pub const RULE_LOBBIES: usize = 161;
+
 /// **The lobbies on disk with a `[Start Game]` dump**
 /// (`tools/start_lobbies.py`'s scan, `docs/START.md` §5): every
 /// `gamelog-*.txt` under `dir` whose `GAME` carries start records ahead of
@@ -859,7 +879,7 @@ pub fn lobbies_on_disk(dir: &Path, ledger: &crate::corpus::Ledger) -> std::io::R
 /// start dump: the text from `BEGIN GAME INFO` to `BEGIN GAME`, and the
 /// `GAMEINFO` block's lines with their indentation off.
 fn head(path: &Path) -> std::io::Result<Option<(String, String)>> {
-    let mut r = std::io::BufReader::new(std::fs::File::open(path)?);
+    let mut r = std::io::BufReader::new(crate::capture::open(path)?);
     let mut raw = Vec::new();
     let (mut block, mut key) = (String::new(), Vec::<String>::new());
     let (mut in_root, mut info_depth, mut in_game) = (false, None::<usize>, false);
@@ -917,16 +937,17 @@ fn head(path: &Path) -> std::io::Result<Option<(String, String)>> {
 /// field — `GAMEINFO`'s and every `PLAYER` row's — of
 /// [`crate::diff::START_LOBBIES`]. The harness lobby is first, and its
 /// start built from the page is the built one
-/// (`tests::the_page_s_harness_lobby_builds_the_built_start`).
-pub const LOBBY_PAGE: usize = 161;
+/// (`tests::the_page_s_harness_lobby_builds_the_built_start`). 163 at item
+/// 5099: run2113's and run2114's lobbies, the client's own drafts.
+pub const LOBBY_PAGE: usize = 161 + 2;
 
 /// **The page's starts** (item 4215, `docs/LOBBY.md` §5): the lobbies on
 /// disk whose start built from the page's choices
 /// ([`crate::free::FreeRunner::from_choices`]) is the lobby's built start
 /// ([`crate::free::FreeRunner::from_lobby`] on its capture), whole, on
 /// frame 0 and again after [`LOBBY_WALK`] frames, of
-/// [`crate::diff::START_LOBBIES`].
-pub const LOBBY_STARTS: usize = 161;
+/// [`crate::diff::START_LOBBIES`]. 163 at item 5099 (run2113, run2114).
+pub const LOBBY_STARTS: usize = 161 + 2;
 
 /// The frames [`LOBBY_STARTS`] walks each start before comparing again.
 pub const LOBBY_WALK: usize = 600;
@@ -937,8 +958,8 @@ pub const LOBBY_WALK: usize = 600;
 /// walks [`LOBBY_WALK`] frames with its logs directory empty, of
 /// [`crate::diff::START_LOBBIES`]. Counted by the client crate's
 /// `lobby::tests::every_lobby_starts_from_the_install_alone`; 0 -> 161 at
-/// item 4780.
-pub const LOBBY_FROM_INSTALL: usize = 161;
+/// item 4780; 163 at item 5099 (run2113, run2114).
+pub const LOBBY_FROM_INSTALL: usize = 161 + 2;
 
 /// **The map scripts a whole game is walked on** (item 4799,
 /// `docs/START.md` §5): the fifteen styles the `Mapgen:` line composes,

@@ -47,9 +47,9 @@ mod bodies {
             return;
         };
         let loaded = crate::load::load(&inst).unwrap();
-        let text = std::fs::read_to_string(&path).unwrap();
+        let text = crate::capture::read_string(&path).unwrap();
         let log = Log::parse(&text);
-        let sibling_text = std::fs::read_to_string(sibling).unwrap();
+        let sibling_text = crate::capture::read_string(sibling).unwrap();
         let sibling_log = Log::parse(&sibling_text);
         let initial = sibling_log.initial().unwrap();
         for limit in [0, 12] {
@@ -87,7 +87,7 @@ mod bodies {
             return;
         };
         let loaded = crate::load::load(&inst).unwrap();
-        let text = std::fs::read_to_string(path).unwrap();
+        let text = crate::capture::read_string(path).unwrap();
         let log = Log::parse(&text);
         let mut complete_setup = log.initial().unwrap();
         assert!(

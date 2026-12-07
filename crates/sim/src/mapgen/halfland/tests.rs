@@ -208,6 +208,33 @@ fn a_goody_moves_off_a_cell_turning_wet() {
     // move[9] is (−1, −2) from the cell.
     let new = g.cells[at(2, 1)];
     assert_eq!((new.flags, new.down, new.down_who), (0x8000, -3, 5));
+    assert!(g.dead_boxes.is_empty(), "a box that moved is not dead");
+}
+
+/// A goody box with no cell of `move[9..25]` to take it: `move_goody`
+/// closed it first (its vtable +0x90) and re-opens it nowhere, so it
+/// stays in its slot, dead, on the cell it was closed on
+/// (`MapGrid::dead_boxes`; item 5099, run2113's slot 16), and the cell no
+/// longer marks it.
+#[test]
+fn a_goody_with_nowhere_to_go_stays_dead_in_its_slot() {
+    let mut g = MapGrid::new(7, 7);
+    let at = |x: i32, y: i32| (y * 7 + x) as usize;
+    for c in g.cells.iter_mut() {
+        c.flags = 0x10;
+    }
+    let c = &mut g.cells[at(3, 3)];
+    c.flags = 0x8000;
+    c.down = -3;
+    c.down_who = 5;
+    let mut coord = vec![0; 49];
+    let z = flat(7, 7, DRY);
+    let mut p = Pass::new(&mut g, &mut coord, &z, COMBO);
+    p.move_ocean_goody(3, 3);
+    let old = g.cells[at(3, 3)];
+    assert_eq!((old.flags, old.down, old.down_who), (0, -1, -1));
+    assert!(g.cells.iter().all(|c| c.down != -3), "no cell marks it");
+    assert_eq!(g.dead_boxes, vec![(5, 3, 3)]);
 }
 
 /// Oil on a cell turning wet: the cell loses 0x800, 0x8 and its good

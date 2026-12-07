@@ -62,7 +62,7 @@ pub fn cell_part(cells: &[WCell]) -> u32 {
 /// its first few thousand lines. A file with no `WORLD` before its first
 /// frame is returned to that frame.
 pub fn start_head(path: &Path) -> io::Result<Option<String>> {
-    let mut r = BufReader::with_capacity(1 << 20, std::fs::File::open(path)?);
+    let mut r = BufReader::with_capacity(1 << 20, crate::capture::open(path)?);
     let mut out = String::new();
     let mut line = Vec::new();
     let mut in_preamble = true;
@@ -2768,7 +2768,7 @@ mod tests {
     /// `IndexedCapture::read_replay_setup` closes it with.
     fn start_prefix(path: &Path) -> Option<String> {
         use std::io::BufRead;
-        let mut r = std::io::BufReader::with_capacity(1 << 20, std::fs::File::open(path).ok()?);
+        let mut r = std::io::BufReader::with_capacity(1 << 20, crate::capture::open(path).ok()?);
         let mut out = String::new();
         let mut line = Vec::new();
         loop {
@@ -9046,6 +9046,12 @@ mod tests {
     /// good's cell. The troughs reach a good here first, and
     /// `move_goody`'s good arm moves it.
     fn chain_s_troughs_are_894_and_the_start_dump_s_grid(c: &'static Chain) {
+        // **The lobbies whose troughs move a good against their chain's
+        // `moves_a_good`** (item 5099): the Standard New World (run2114,
+        // 78 a side) moves one where the Small map's lobbies do not; its
+        // old cell is held to the start dump below like any other.
+        const MOVES_A_GOOD_OFF_THE_SMALL_MAP: &[&str] =
+            &["gamelog-run2114-bysize-style16-standard-start.txt"];
         let Some(walks) = chain_walks(c) else {
             eprintln!("skipped: no kept dumps or no install on this machine");
             return;
@@ -9064,7 +9070,7 @@ mod tests {
             );
             assert_eq!(
                 !t.moved_goods.is_empty(),
-                c.moves_a_good,
+                c.moves_a_good != MOVES_A_GOOD_OFF_THE_SMALL_MAP.contains(&w.name.as_str()),
                 "{}: a good moved off a trough",
                 w.name
             );

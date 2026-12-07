@@ -766,7 +766,7 @@ const ISSUER: sim::Player = 0;
 pub(crate) fn take_diplomacy(capture: &str) -> Option<Vec<TakeDiplo>> {
     use std::io::BufRead;
     let path = take_file(capture)?;
-    let file = std::fs::File::open(&path).ok()?;
+    let file = crate::capture::open(&path).ok()?;
     let mut out = Vec::new();
     for line in std::io::BufReader::new(file).split(b'\n') {
         let line = line.ok()?;
