@@ -34,7 +34,14 @@
 //! point with no `param_3` (the moving arm of `Guy::move` on a body that
 //! did not move) keeps it where the original's would rewrite it. The
 //! renderer and the movement read the ground, not the stored height.
-//! `TerrainOut::terraform_for_nuke`'s crater refreshes nothing here.
+//!
+//! **A nuke's crater holds every height it moves** (item 5104,
+//! `docs/RECGAME.md` §29): `TerrainOut::terraform_for_nuke@00869ca0`
+//! lowers `master_land_heights` and refreshes no unit (`Nuke::add_nuke`'s
+//! tail, [`Sim::nuke_land`]), so a unit standing in the crater keeps the
+//! height it stood at until its next `set_new_location`. run2198's six
+//! type-50 units of who 3 on 6701 read 143 in the original where the
+//! crater's ground reads 83 to 128.
 
 use crate::Sim;
 use crate::territory::attrition::Domain;
@@ -116,23 +123,7 @@ impl Sim {
     /// did (a farm, a restore).
     pub(crate) fn wall_init_z(&mut self, b: usize, before: Option<HeightSnapshot>) {
         if let Some(before) = before {
-            for (u, (z, guys)) in before.into_iter().enumerate() {
-                if self.units[u].z_held.is_none() && self.unit_stored_z(u) != z {
-                    self.units[u].z_held = Some(z);
-                }
-                for (g, (gz, glast)) in guys.into_iter().enumerate() {
-                    if g >= self.units[u].guys.len() {
-                        break;
-                    }
-                    let (body, _) = self.guy_points(u, g);
-                    if self.guy_stored_z(u, g).0 != gz {
-                        self.units[u].guys[g].z_held = Some((body, gz));
-                    }
-                    if self.guy_stored_z(u, g).1 != glast {
-                        self.units[u].guys[g].last_z_held = Some(glast);
-                    }
-                }
-            }
+            self.hold_heights(before);
         }
         let cells = if self.building_is_city(b) { 81 } else { 25 };
         let at = self.buildings[b].pos.cell();
@@ -147,6 +138,32 @@ impl Sim {
                 next = self.units[u].down;
                 if self.units[u].alive() && self.unit_domain_of(u) == Domain::Land {
                     self.unit_update_z(u);
+                }
+            }
+        }
+    }
+
+    /// **A terraform writes no stored height**: every unit's `z` and every
+    /// figure's `z` and `last_z` that the new ground would move is held at
+    /// what `before` read, until the original writes the field again.
+    /// `Wall::init` then refreshes its chained land units
+    /// ([`Sim::wall_init_z`]); `TerrainOut::terraform_for_nuke@00869ca0`
+    /// refreshes none (item 5104, `docs/RECGAME.md` §29).
+    pub(crate) fn hold_heights(&mut self, before: HeightSnapshot) {
+        for (u, (z, guys)) in before.into_iter().enumerate() {
+            if self.units[u].z_held.is_none() && self.unit_stored_z(u) != z {
+                self.units[u].z_held = Some(z);
+            }
+            for (g, (gz, glast)) in guys.into_iter().enumerate() {
+                if g >= self.units[u].guys.len() {
+                    break;
+                }
+                let (body, _) = self.guy_points(u, g);
+                if self.guy_stored_z(u, g).0 != gz {
+                    self.units[u].guys[g].z_held = Some((body, gz));
+                }
+                if self.guy_stored_z(u, g).1 != glast {
+                    self.units[u].guys[g].last_z_held = Some(glast);
                 }
             }
         }
