@@ -79,21 +79,27 @@ fn opening(g: &mut Grower<'_>, (sx, sy): (u32, u32)) -> (i32, i32) {
 /// `edge`, or met while `near` is still clear, walks on; any other is the
 /// start.
 ///
+/// **A turn is the seat loop's own angle** (item 5107, run2219): the
+/// listing turns the one slot the seat loop steps (`-0x1c`, `addl` at
+/// 0x69b1f9 and 0x69b23e), so the next seat starts from this seat's
+/// turned angle plus the step. `angle` is that slot; the walk leaves it
+/// turned.
+///
 /// The original clears `near` once a seat, not once a step, and the turning
 /// step tests the point with `edge` as the step before left it (one stack
 /// slot for every seat). Neither is ever read: a step that sets `near`
 /// passes every later test and is the start, so `near` is clear on every
 /// step that reaches the refusal, the turning step's among them, and the
 /// turning step is refused whatever `edge` holds.
-fn walk_in(grid: &MapGrid, sea: (i32, i32), angle: i32, reach: i32) -> (i32, i32) {
+fn walk_in(grid: &MapGrid, sea: (i32, i32), angle: &mut i32, reach: i32) -> (i32, i32) {
     let (xs, ys) = (grid.xs, grid.ys);
     let far = xs * 3 / 2;
-    let (mut a, mut radius, mut near, mut edge) = (angle, far, false, false);
+    let (mut radius, mut near, mut edge) = (far, false, false);
     loop {
-        let (x, y) = project(sea.0, sea.1, Angle(a), radius);
+        let (x, y) = project(sea.0, sea.1, Angle(*angle), radius);
         radius -= 3;
         if radius < reach {
-            a = a.wrapping_add(0x071c_71c6);
+            *angle = angle.wrapping_add(0x071c_71c6);
             radius = far;
         } else {
             edge = ORTHOG.iter().any(|&(dx, dy)| {
@@ -122,7 +128,7 @@ fn walk_in(grid: &MapGrid, sea: (i32, i32), angle: i32, reach: i32) -> (i32, i32
 ///
 /// Then `eliminate_pools` over the world, `invert_land`, and again; each
 /// seat's start by [`walk_in`], the angle stepping by `0xffffffff /
-/// players`; `check_player_land`'s disc of land to `start_land` round each
+/// players` from the last seat's turned angle; `check_player_land`'s disc of land to `start_land` round each
 /// start-city cell; and the island: `max(75, scale_land_area(150))` cells,
 /// region 0x20 opened like the sea and grown within `reach`. An island that
 /// ends short starts a fresh generation from the sea's wipe; one that grows
@@ -180,7 +186,7 @@ pub fn mediterranean_make_continents(
         let mut starts = Vec::new();
         for _ in 0..players {
             angle = angle.wrapping_add(step);
-            let (x, y) = walk_in(g.grid, sea, angle, reach);
+            let (x, y) = walk_in(g.grid, sea, &mut angle, reach);
             g.grid.add_starting_location(x, y);
             starts.push((x, y));
         }

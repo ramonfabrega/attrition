@@ -3461,7 +3461,12 @@ the listing. The shape is Great Lakes' (§5), inverted:
    reaches the call (`sim::map_mediterranean::walk_in`). A radius that falls
    under `reach` turns the angle by 0x71c71c6 and starts again. A step is the
    start when its five orthogonal cells are all inside the outer ring, it is
-   land, and it is `is_near_ocean(…, 3, 9)`.
+   land, and it is `is_near_ocean(…, 3, 9)`. **The turn is written to the seat
+   loop's own angle** (`-0x1c`: `addl` of the step at 0x69b1f9, of the turn at
+   0x69b23e), so the next seat starts from this seat's turned angle plus the
+   step (item 5107). Diff-backed on run2219 (Tiny): its first seat turns once,
+   and with the turn dropped the second seat's start is (29, 3) against the
+   original's (34, 2).
 5. `check_player_land` with `ecx` 1 (the guard), `edx` = `avoid_continent`,
    and the ring = `start_land` (unit type 349's `max_range` quartered, 6),
    not East Meets West's −1. Every `region` is 0 after step 3's last
@@ -3485,6 +3490,11 @@ the start. So `near` is clear on every step that reaches the refusal, and the
 turning step is refused whatever `edge` holds. The port keeps both per step.
 
 ### 29.2 The walk
+
+**Three traces now** (item 5107): run1531, run2113 (the Standard, four
+seats) and run2219 (Tiny, 40×40, two seats; 5,311 mask draws, sea
+(20, 21), starts (9, 36) and (34, 2)). Every checkpoint of all three agrees.
+Only run2219's walk turns.
 
 run1531: 2 nations, 60×60, seed 12345. The tileset is `jungle`, drawn from
 `default.xml` (the style carries no `TILESET`). `SEA_MAP` 1. The first walk

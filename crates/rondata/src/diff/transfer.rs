@@ -971,20 +971,22 @@ fn read_corpus() -> Vec<(String, Vec<Rec>)> {
 // Item 5099: run2113's and run2114's start dumps (four leaders each, the
 // Standard size) add 24 pairs per leaf, 922 -> 924 dumps; no moving pair
 // and no parting added (with the two runs unheaded, the old counts).
+// Item 5107: run2219's start dump (two leaders, the Tiny size) adds 8
+// pairs per leaf, 924 -> 925 dumps; no moving pair and no parting added.
 const PINNED: &[(&str, usize, usize, usize)] = &[
-    ("air_queued", 481_872, 288, 0),
-    ("average_damage_rate", 481_638, 1482, 0),
-    ("average_death_rate", 481_638, 1419, 0),
-    ("average_hit_rate", 481_638, 1286, 0),
-    ("average_kill_rate", 481_638, 1527, 0),
-    ("barracks_queued", 481_872, 704, 1),
-    ("combat_queued", 481_872, 985, 1),
-    ("dock_queued", 481_872, 136, 0),
-    ("factory_queued", 481_872, 188, 0),
-    ("high_buildings", 481_670, 739, 0),
-    ("stable_queued", 481_872, 348, 0),
-    ("supply_mark", 480_132, 83, 0),
-    ("territory_high", 481_874, 292, 0),
+    ("air_queued", 481_880, 288, 0),
+    ("average_damage_rate", 481_646, 1482, 0),
+    ("average_death_rate", 481_646, 1419, 0),
+    ("average_hit_rate", 481_646, 1286, 0),
+    ("average_kill_rate", 481_646, 1527, 0),
+    ("barracks_queued", 481_880, 704, 1),
+    ("combat_queued", 481_880, 985, 1),
+    ("dock_queued", 481_880, 136, 0),
+    ("factory_queued", 481_880, 188, 0),
+    ("high_buildings", 481_678, 739, 0),
+    ("stable_queued", 481_880, 348, 0),
+    ("supply_mark", 480_140, 83, 0),
+    ("territory_high", 481_882, 292, 0),
 ];
 
 /// The leaves released on transfer: each transfers on every pair (no

@@ -558,7 +558,20 @@ fields, not one:**
   Great Sahara at Big Huge's `world` with them: the world line reads the
   same word through the cell's object head.
 
-Mediterranean at Tiny (run2128) is the one row left, on eight lines.
+**Mediterranean at Tiny** (item 5107): **Tiny 15 of 15, the other five
+75 of 75.** Its start dump (run2219, `START_LOBBIES` 164) first parted at
+`CELL 7 1 val`, 6,730 of 8,208 fields agreeing. The setup trace placed
+it in the mask: at 7807 the seed agreed, and so did all 5,311 mask draws,
+site and word, but part 2 (the starts) and part 5 did not. A seat's
+start walk turns the angle slot that the seat loop steps
+(`MapMediterranean::make_continents@0069add0`, `addl` at 0x69b1f9 and
+0x69b23e), so the next seat starts from the turned angle. The port
+restarted from the untouched one. At 40 a side, the first seat turns
+once to (9, 36). The second then walked to (29, 3), where the
+original's is (34, 2). run1531 and run2113 never turn. With the turn
+carried, run2219 is built whole (8,208 of 8,208, `START_BUILT` 164), the
+Mediterranean chain holds at every checkpoint of the three traces, and
+run2128 agrees on all twelve lines.
 
 ## 6. Confidence, and what is not established
 
@@ -648,8 +661,9 @@ Mediterranean at Tiny (run2128) is the one row left, on eight lines.
   to every start dump's `HERDS` inside the census. The other ten rows
   item 5101 moved, of twelve, are sums.
 - **Not established**: ~~the five other sizes past the census (built, never
-  taken)~~ (taken, item 5100, §5); Mediterranean at Tiny's eight lines
-  by record and field (a map not the original's at state 0);
+  taken)~~ (taken, item 5100, §5); ~~Mediterranean at Tiny's eight lines
+  by record and field~~ (item 5107, §5: a seat's turns carry to the next
+  seat's walk; run2219's start dump and setup trace);
   ~~Great Sahara at Big Huge on `world`, and ten more on `units`
   alone~~ (item 5101, §5: a dead herd's number and `down_who`'s width);
   ~~Mediterranean's `items` and New World's `items` and
