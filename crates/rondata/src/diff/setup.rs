@@ -388,7 +388,7 @@ pub fn world_from(
                     solid: c.solid as i8,
                     bad: c.bad as u8,
                     down: c.down as i16,
-                    down_who: c.down_who as i8,
+                    down_who: c.down_who as i16,
                 },
             );
         }

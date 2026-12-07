@@ -60,7 +60,10 @@ pub(crate) const TAKE_FRAMES: i32 = 100;
 /// `move_goody` closed and found no cell for keeps its slot, dead
 /// (Mediterranean's slot 16), and a dead goods slot is laid (New World's
 /// 83), so the boxes and goods after each keep the original's index;
-/// New World parts on `units` alone.
+/// New World parts on `units` alone. Item 5101, from run2217's ranges:
+/// fifteen. Its nine fish herds' animals carried a herd number one low,
+/// because the herd `init_good` founded for the fish at good 83 dies with
+/// that good and keeps its number ([`sim::mapgen::MapGrid::herds`]).
 pub(crate) const STANDARD_STATE0: [Option<&[&str]>; 15] = [
     Some(&[]),
     Some(&[]),
@@ -72,7 +75,7 @@ pub(crate) const STANDARD_STATE0: [Option<&[&str]>; 15] = [
     Some(&[]),
     Some(&[]),
     Some(&[]),
-    Some(&["units"]),
+    Some(&[]),
     Some(&[]),
     Some(&[]),
     Some(&[]),
@@ -125,11 +128,16 @@ pub(crate) const OTHER_RUNS: [[usize; 15]; 5] = [
 /// Large 14, Huge 13 and Big Huge 10 of 15 whole, every parting `units`
 /// but two, which part on a line neither Standard parting did:
 /// Mediterranean at Tiny (run2128) on eight, `world` among them, and
-/// Great Sahara at Big Huge (run2182) on `units` and `world`.
+/// Great Sahara at Big Huge (run2182) on `units` and `world`. Item 5101:
+/// Tiny 14, Arena 15, Large 15, Huge 15 and Big Huge 15. A dead herd keeps
+/// its number (Great Lakes at Tiny and Large, New World at Tiny and Arena;
+/// run2217), and a cell's `down_who` is a `short`, so a good past index
+/// 127 under an animal no longer wraps (the eight-seat maps, Great Sahara's
+/// `world` with them; run2218). Mediterranean at Tiny is left.
 pub(crate) const OTHER_STATE0: [[Option<&[&str]>; 15]; 5] = [
-    // Tiny: 12 of 15 whole.
+    // Tiny: 14 of 15 whole.
     [
-        Some(&["units"]),
+        Some(&[]),
         Some(&[]),
         Some(&[]),
         Some(&[]),
@@ -141,33 +149,15 @@ pub(crate) const OTHER_STATE0: [[Option<&[&str]>; 15]; 5] = [
             "units", "builds", "guys", "leaders", "cities", "items", "goods", "world",
         ]),
         Some(&[]),
-        Some(&["units"]),
+        Some(&[]),
         Some(&[]),
         Some(&[]),
         Some(&[]),
         Some(&[]),
     ],
-    // Arena: 14 of 15 whole.
+    // Arena: 15 of 15 whole.
     [
         Some(&[]),
-        Some(&[]),
-        Some(&[]),
-        Some(&[]),
-        Some(&[]),
-        Some(&[]),
-        Some(&[]),
-        Some(&[]),
-        Some(&[]),
-        Some(&[]),
-        Some(&["units"]),
-        Some(&[]),
-        Some(&[]),
-        Some(&[]),
-        Some(&[]),
-    ],
-    // Large: 14 of 15 whole.
-    [
-        Some(&["units"]),
         Some(&[]),
         Some(&[]),
         Some(&[]),
@@ -183,10 +173,9 @@ pub(crate) const OTHER_STATE0: [[Option<&[&str]>; 15]; 5] = [
         Some(&[]),
         Some(&[]),
     ],
-    // Huge: 13 of 15 whole.
+    // Large: 15 of 15 whole.
     [
         Some(&[]),
-        Some(&["units"]),
         Some(&[]),
         Some(&[]),
         Some(&[]),
@@ -197,26 +186,45 @@ pub(crate) const OTHER_STATE0: [[Option<&[&str]>; 15]; 5] = [
         Some(&[]),
         Some(&[]),
         Some(&[]),
-        Some(&["units"]),
+        Some(&[]),
+        Some(&[]),
         Some(&[]),
         Some(&[]),
     ],
-    // Big Huge: 10 of 15 whole.
+    // Huge: 15 of 15 whole.
     [
         Some(&[]),
-        Some(&["units"]),
-        Some(&["units", "world"]),
         Some(&[]),
         Some(&[]),
         Some(&[]),
         Some(&[]),
         Some(&[]),
         Some(&[]),
-        Some(&["units"]),
         Some(&[]),
         Some(&[]),
-        Some(&["units"]),
-        Some(&["units"]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+    ],
+    // Big Huge: 15 of 15 whole.
+    [
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
         Some(&[]),
     ],
 ];
@@ -634,11 +642,11 @@ mod tests {
 
     /// **The other sizes' lines, from their pins alone** (item 5100):
     /// Tiny, Arena, Large, Huge and Big Huge, each whole of taken: 12,
-    /// 14, 14, 13 and 10 of 15.
+    /// 14, 14, 13 and 10 of 15; at item 5101 14, 15, 15, 15 and 15.
     #[test]
     fn the_other_sizes_lines_read_as_pinned() {
         let lines: Vec<(usize, usize)> = (0..5).map(other_line).collect();
-        assert_eq!(lines, [(12, 15), (14, 15), (14, 15), (13, 15), (10, 15)]);
+        assert_eq!(lines, [(14, 15), (15, 15), (15, 15), (15, 15), (15, 15)]);
     }
 
     /// The other sizes' runs are the item's block, each once.
@@ -651,9 +659,10 @@ mod tests {
     }
 
     /// **The Standard line, from its pins alone** (item 5095): thirteen
-    /// of the fifteen takes whole at state 0; fourteen at item 5099.
+    /// of the fifteen takes whole at state 0; fourteen at item 5099;
+    /// fifteen at item 5101.
     #[test]
     fn the_standard_line_reads_as_pinned() {
-        assert_eq!(standard_line(), (14, 15));
+        assert_eq!(standard_line(), (15, 15));
     }
 }

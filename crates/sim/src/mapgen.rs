@@ -261,11 +261,57 @@ pub struct MapGrid {
     /// stays in its slot, dead, where it stood; the cells no longer mark
     /// it (item 5099). No part walks it.
     pub dead_boxes: Vec<(i16, i32, i32)>,
+    /// `Herds::herds`, as map generation leaves it: each herd good's herd,
+    /// founded by [`MapGrid::init_good`] in the order the goods are made
+    /// and closed with its good ([`MapGrid::close_herd_of`]). A herd's
+    /// index is the tag (`UnitData+0x86`) its animals carry, so a herd a
+    /// closed good left dead still holds its number (item 5101: New
+    /// World's fish at good 83, herd 42). No part walks it.
+    pub herds: Vec<GridHerd>,
+}
+
+/// The seven herd goods and the herd type each founds:
+/// `Objects::init_good@00653f30`'s `Herds::init_herd(cell, HERD<type>,
+/// slot)` for a good whose type `GoodTypeData::is_herd_type`, by the
+/// switch on the type's own index: FISH 6 → `HERDFISH` 0x19b, 0xe →
+/// `HERDHORSE` 0x197, 0x15 → `HERDBEAR` 0x19a, 0x17 → `HERDBISON` 0x199,
+/// 0x19 → `HERDPEACOCK` 0x19d, WHALES 0x1f → `HERDWHALE` 0x19c, 0x21 →
+/// `HERDSHEEP` 0x198.
+pub const HERD_OF_GOOD: [(i32, i32); 7] = [
+    (6, 0x19b),
+    (0xe, 0x197),
+    (0x15, 0x19a),
+    (0x17, 0x199),
+    (0x19, 0x19d),
+    (0x1f, 0x19c),
+    (0x21, 0x198),
+];
+
+/// The herd type a good of type `ty` founds, if it is a herd good.
+pub fn herd_of_good(ty: i32) -> Option<i32> {
+    HERD_OF_GOOD
+        .iter()
+        .find(|(g, _)| *g == ty)
+        .map(|&(_, kind)| kind)
+}
+
+/// One `Herd` record as `Herds::init_herd@00741bb0` writes it: the cell
+/// (+0x0, +0x4; the walk centre +0x8, +0xc starts there), the herd type
+/// (+0x10), the good's index (+0x14) and the alive bit (+0x1a & 1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GridHerd {
+    pub cx: i32,
+    pub cy: i32,
+    pub kind: i32,
+    pub good_o: usize,
+    pub alive: bool,
 }
 
 impl MapGrid {
     /// **`Objects::init_good@00653f30`**'s slot: the first dead one, else a
-    /// new one. Returns the good's index.
+    /// new one. Returns the good's index. A herd good founds its herd
+    /// there too: `Herds::init_herd@00741bb0` takes the first herd whose
+    /// alive bit is clear, else appends one.
     pub fn init_good(&mut self, ty: i32, x: i32, y: i32) -> usize {
         let i = self
             .goods
@@ -276,7 +322,36 @@ impl MapGrid {
             self.goods.push(None);
         }
         self.goods[i] = Some((ty, x, y));
+        if let Some(kind) = herd_of_good(ty) {
+            let h = GridHerd {
+                cx: x,
+                cy: y,
+                kind,
+                good_o: i,
+                alive: true,
+            };
+            match self.herds.iter().position(|h| !h.alive) {
+                Some(k) => self.herds[k] = h,
+                None => self.herds.push(h),
+            }
+        }
         i
+    }
+
+    /// **`Good::close@0066d860`**'s herd arm, for the good in `slot`: when
+    /// its type is a herd good, the first live herd whose `good_o` is the
+    /// slot is closed (`Herd::close@00741a60`, which clears the alive bit;
+    /// no animal stands yet in map generation).
+    pub fn close_herd_of(&mut self, slot: usize) {
+        let Some(Some((ty, _, _))) = self.goods.get(slot) else {
+            return;
+        };
+        if herd_of_good(*ty).is_none() {
+            return;
+        }
+        if let Some(h) = self.herds.iter_mut().find(|h| h.alive && h.good_o == slot) {
+            h.alive = false;
+        }
     }
 
     /// A grid of `xs × ys` default cells and empty start arrays growing by
@@ -294,6 +369,7 @@ impl MapGrid {
             rivers: Vec::new(),
             cliffs: Vec::new(),
             dead_boxes: Vec::new(),
+            herds: Vec::new(),
         }
     }
 

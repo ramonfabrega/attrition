@@ -247,7 +247,8 @@ impl Sim {
             return Some((self.units[o].index, self.units[o].owner as i8));
         }
         let d = self.world.cell_data(c);
-        (d.down >= 0).then_some((d.down, d.down_who))
+        // A unit's chain: `down_who` is its owner, a player.
+        (d.down >= 0).then_some((d.down, d.down_who as i8))
     }
 }
 
