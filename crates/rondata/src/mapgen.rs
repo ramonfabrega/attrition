@@ -9046,6 +9046,12 @@ mod tests {
     /// good's cell. The troughs reach a good here first, and
     /// `move_goody`'s good arm moves it.
     fn chain_s_troughs_are_894_and_the_start_dump_s_grid(c: &'static Chain) {
+        // **The lobbies whose troughs move a good against their chain's
+        // `moves_a_good`** (item 5099): the Standard New World (run2114,
+        // 78 a side) moves one where the Small map's lobbies do not; its
+        // old cell is held to the start dump below like any other.
+        const MOVES_A_GOOD_OFF_THE_SMALL_MAP: &[&str] =
+            &["gamelog-run2114-bysize-style16-standard-start.txt"];
         let Some(walks) = chain_walks(c) else {
             eprintln!("skipped: no kept dumps or no install on this machine");
             return;
@@ -9064,7 +9070,7 @@ mod tests {
             );
             assert_eq!(
                 !t.moved_goods.is_empty(),
-                c.moves_a_good,
+                c.moves_a_good != MOVES_A_GOOD_OFF_THE_SMALL_MAP.contains(&w.name.as_str()),
                 "{}: a good moved off a trough",
                 w.name
             );

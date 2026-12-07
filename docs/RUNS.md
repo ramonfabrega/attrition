@@ -46740,6 +46740,41 @@ The take: run2089's line with `~/ron-golden/run2112`, `--end-frame 100`, waited 
 **What it holds**: item 5092's leaf. No test reads the take itself. Item 5092 read it: `find_build_spot`'s count by the
 site's number (`docs/ORDERS.md` §5.5) takes `print_ranges … run2095/map-18 5017 5270` from 61 ranges to 0.
 
+## run2113 — the start by size, Mediterranean (style 12) on the Standard map: the start dump (2026-12-06, item 5099, `att-5099`)
+
+DECISIONS 177 §7; `docs/START.md` §5. **What the disk could not answer**: run2106 (item 5095) is a one-state take, its
+twelve sums and no record, and no capture on disk prints a Standard lobby's start block. The file is run2106's:
+`~/ron-golden/recordings/item5095-style12-standard-100.rcx`, 59,242 bytes, SHA-256
+`8e73d7fae119846ac3d4085085efed4a47b1072842ffd713c16a7b887ede7b34`.
+- **The line**: `viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2113 --recording <that file> --end-frame 36
+  --timeout 1200 --dump-all-start --cover cover=0` (run1650's line; `check_all_level` 14, `CHECKSUM` 2, a start `WORLD` 6,
+  log window 0 2), launched with `RON_LANE_WAIT=3600` after `away.sh` exit 0, waited on with `waitrun.sh`
+  (`~/Library/Caches/attrition/gates/item-5099/start.sh`).
+- **The run**: pool lane 1, launched 19:48:15 −05:00, exited 19:49:13 (57.8 s), exit 0, `success` true, relaunched: none,
+  page faults 0. 37 frames, `last_frame` 36, not ended early. Map 12, seed 12345. The logged players: tribes 4, 11, 20, 21
+  (`who` 0 the human, flags 7; the computers flags 1).
+- Filed with `filerun.py run2113 bysize-style12-standard-start` (linked). In place, `~/ron-golden/run2113/map-12/`:
+  `gamelog_p.txt`, 180,059,721 bytes, SHA-256 `96dc7aad3d4bb178dce5977997a481b69d6d424fa1c34dcf489f58356cb86259`;
+  `rontrace.log`, 11,732,640 bytes, SHA-256 `39c517fc816c8c9b7ca750ae88bdb61cd2d6d55444aa92d5e70809c7026e24aa`.
+
+**What it holds**: a lobby of the start census (`diff::start::tests::every_lobby_s_start_built_from_its_choices`,
+`START_LOBBIES`), the Standard Mediterranean's start block against `from_lobby`'s.
+
+## run2114 — the start by size, New World (style 16) on the Standard map: the start dump (2026-12-06, item 5099, `att-5099`)
+
+DECISIONS 177 §7; `docs/START.md` §5. **What the disk could not answer**: run2108 (item 5095) is a one-state take, its
+twelve sums and no record. The file is run2108's: `~/ron-golden/recordings/item5095-style16-standard-100.rcx`, 59,242
+bytes, SHA-256 `eddb096f437d502af6226db5852bc0aabbcab32c27d0180cd8d3e3860409b2cb`.
+- **The line**: run2113's, with `~/ron-golden/run2114` and that file (`~/Library/Caches/attrition/gates/item-5099/start.sh`).
+- **The run**: pool lane 1, launched 20:14:34 −05:00, exited 20:15:03 (28.9 s), exit 0, `success` true, relaunched: none,
+  page faults 0. 37 frames, `last_frame` 36, not ended early. Map 16, seed 12345. The logged players: tribes 4, 11, 20, 21
+  (`who` 0 the human, flags 7; the computers flags 1).
+- Filed with `filerun.py run2114 bysize-style16-standard-start` (linked). In place, `~/ron-golden/run2114/map-16/`:
+  `gamelog_p.txt`, 198,530,142 bytes, SHA-256 `82a889ebafa1f993cedb9febaa028239b9b213224063f783cc6bc1d5bf33c0a7`;
+  `rontrace.log`, 15,340,800 bytes, SHA-256 `ffe6973dac5f7c83f37ba4c0ea6fbddc7eabf74149e0221477fe288d9c46b6ac`.
+
+**What it holds**: a lobby of the start census (`every_lobby_s_start_built_from_its_choices`, `START_LOBBIES`), the
+Standard New World's start block against `from_lobby`'s.
 ## run2096 — parity held out, sixteenth, row 107's file from 4410 to 7160 with every line's ranges (2026-12-06, item 5098, `att-5098`)
 
 DECISIONS 177 §3, item 5098. **What the disk could not answer**: run2085 holds row 107's sums alone, and on item 5091's
