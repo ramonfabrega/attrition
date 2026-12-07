@@ -26,7 +26,8 @@ written. `cargo fmt` afterwards. Tests: `tools/test_repin_held.py`.
 
 The sixteenth's table stands in its own module, `held_sixteenth.rs`
 ([`FILES`]), and names its types by path (`super::held_out::Score`); a row
-of residue 7 is read and written there, in that spelling (item 5093).
+of residue 7 is read and written there, in that spelling (item 5093);
+the seventeenth's, residue 9, in `held_seventeenth.rs` (item 5094).
 """
 import argparse
 import re
@@ -40,9 +41,11 @@ BATTERIES = {0: 'SCORES', 10: 'SCORES_SECOND', 5: 'SCORES_THIRD', 15: 'SCORES_FO
              3: 'SCORES_FIFTH', 13: 'SCORES_SIXTH', 8: 'SCORES_SEVENTH', 18: 'SCORES_EIGHTH',
              6: 'SCORES_NINTH', 16: 'SCORES_TENTH', 1: 'SCORES_ELEVENTH',
              11: 'SCORES_TWELFTH', 17: 'SCORES_THIRTEENTH',
-             14: 'SCORES_FOURTEENTH', 4: 'SCORES_FIFTEENTH', 7: 'SIXTEENTH_SCORES'}
+             14: 'SCORES_FOURTEENTH', 4: 'SCORES_FIFTEENTH', 7: 'SIXTEENTH_SCORES',
+             9: 'SEVENTEENTH_SCORES'}
 # A table outside `held_out.rs`, by its const (item 5093: the sixteenth's).
-FILES = {'SIXTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_sixteenth.rs'}
+FILES = {'SIXTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_sixteenth.rs',
+         'SEVENTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_seventeenth.rs'}
 # How a table outside `held_out.rs` spells the types: by path.
 QUAL = r'(?:super::held_out::)?'
 LINES = ('units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leaders', 'cities',

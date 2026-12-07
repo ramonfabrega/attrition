@@ -30,6 +30,7 @@ use crate::diff::held_out::{
     Battery, EIGHTH, ELEVENTH, FIFTEENTH, FIFTH, FIRST, FOURTEENTH, FOURTH, NINTH, SECOND, SEVENTH,
     SIXTH, TENTH, THIRD, THIRTEENTH, TWELFTH,
 };
+use crate::diff::held_seventeenth::SEVENTEENTH;
 use crate::diff::held_sixteenth::SIXTEENTH;
 
 /// `launch_point`'s fallback, the one seam counted at run time before this
@@ -272,7 +273,7 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// (`TypeIndex` 60, land) on piece 2122's `CHAR_ATTACKWALK` at start 12,
 /// node 0, the key parked 5007b; run2031's packet answers it, and its
 /// `pivot::RELEASES` row agrees with the original on every cell.
-const FALLBACK: [(&str, &[(usize, u64)]); 16] = [
+const FALLBACK: [(&str, &[(usize, u64)]); 17] = [
     ("first", &[]),
     ("second", &[]),
     ("third", &[]),
@@ -289,6 +290,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 16] = [
     ("fourteenth", &[]),
     ("fifteenth", &[]),
     ("sixteenth", &[]),
+    ("seventeenth", &[]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {
@@ -435,5 +437,14 @@ fn the_fifteenth_held_out_walks_list_the_seams_they_enter() {
 fn the_sixteenth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&SIXTEENTH, "sixteenth") {
         fallback_as_pinned("sixteenth", &w);
+    }
+}
+
+/// The seventeenth, a battery from its declaration (item 5094; DECISIONS
+/// 177 §7).
+#[test]
+fn the_seventeenth_held_out_walks_list_the_seams_they_enter() {
+    if let Some(w) = count_battery(&SEVENTEENTH, "seventeenth") {
+        fallback_as_pinned("seventeenth", &w);
     }
 }
