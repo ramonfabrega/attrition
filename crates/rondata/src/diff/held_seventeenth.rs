@@ -1731,6 +1731,32 @@ mod tests {
         super::super::held_out::tests::games_score_as_pinned(&SEVENTEENTH);
     }
 
+    /// PROBE (item 5105, reverted whole): row 109 played to 2552 under
+    /// `RON_PROBE_5105`, so `RON_DEBUG_ORPHAN` and `RON_DEBUG_UNIT` print.
+    #[test]
+    fn probe_5105_row_109_to_2552() {
+        if std::env::var("RON_PROBE_5105").is_err() {
+            return;
+        }
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(5) else {
+            eprintln!("skipping: row 109's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 109's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 2552 {
+            crate::diff::harness::debug_watch(&built, built.sim.frame);
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        crate::diff::harness::debug_watch(&built, built.sim.frame);
+    }
+
     /// **The seventeenth's line, from its pins alone**: the games whole now
     /// of those taken, and the games taken.
     #[test]
