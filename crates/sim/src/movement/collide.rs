@@ -2008,7 +2008,7 @@ impl Sim {
             }
             None => {
                 let d = self.world.cell_data(c);
-                (d.down, i16::from(d.down_who))
+                (d.down, d.down_who)
             }
         }
     }
@@ -2071,7 +2071,7 @@ impl Sim {
                         let c = pos.cell();
                         let mut d = self.world.cell_data(c);
                         d.down = w.down;
-                        d.down_who = w.down_who as _;
+                        d.down_who = w.down_who;
                         self.world.set_cell_data(c, d);
                     }
                 }

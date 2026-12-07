@@ -249,11 +249,14 @@ it (**not built**).
    sea class; the ten equal the function counted over the installed
    start's frame-0 state (`diff::start_walk`), and the start dump prints
    eight of them. **The herds built** (item 4063):
-   `herds_from_goods` — one herd per herd good of the composed map
-   (`Objects::init_good@00653f30`'s `Herds::init_herd`: FISH →
+   `MapGrid::herds` — one herd per herd good the map makes
+   (`Objects::init_good@00653f30`'s `Herds::init_herd@00741bb0`: FISH →
    `HERDFISH` 0x19b, WHALES → `HERDWHALE` 0x19c, 0x21 → `HERDSHEEP`
-   0x198, and the four others), numbered in the goods list's slot order;
-   then `Setup::build_game@005ac190`'s own loop over the herd list (the
+   0x198, and the four others), in the order the goods are made, each
+   taking the first dead herd or else appending; `Good::close@0066d860`
+   closes the first live herd whose `good_o` is the good's index, and the
+   dead herd keeps its number, which is the tag its animals would carry
+   (item 5101; `herds_to_found` tags the live ones by it); then `Setup::build_game@005ac190`'s own loop over the herd list (the
    body of `Herds::start_herds`, inlined: the function itself is entered
    only by the scenario editor's load) founds each live one through
    `Sim::found_herd`, the crate's view over item 3391's swept
@@ -534,6 +537,35 @@ Great Sahara at Big Huge (run2182) on `units` and `world`. A `world`
 parting is the composed map itself, so those two lobbies' maps are not
 the original's at state 0.
 
+**The `units` line at state 0** (item 5101): **Standard 15 of 15, the
+other five 74 of 75** (Tiny 14, Arena 15, Large 15, Huge 15, Big Huge
+15). Two ranges takes of the files themselves named the fields, every
+range of all twelve lines on states 0 to 3 (run2217, run2108's New World
+Standard; run2218, run2166's East Indies Huge; `print_ranges`). **Two
+fields, not one:**
+
+- **A dead herd keeps its number** (run2217): the 27 animals of New
+  World's nine fish herds (type 411, `who` 8) part on `UnitData+0x86`,
+  the herd tag, ours 42 to 50 and the original's 43 to 51. Run2114's
+  start dump prints the herd that is missing: herd 42, `t` 411,
+  `good_o` 83, `herd_flags` 0, at cell (56, 57). `init_good` founded a
+  fish herd for good 83 inside `Terrain::init`, and the good's
+  `Good::close` closed it; good 83 is the dead slot item 5099 laid. Ours
+  numbered the herds over the live herd goods alone. `MapGrid::herds` now
+  keeps the original's list (§2 step 8). This rule closes the four
+  four-seat-or-fewer rows: New World at the Standard, Tiny and Arena, and
+  Great Lakes at Tiny and Large.
+- **A cell's `down_who` is a `short`** (run2218): East Indies at Huge
+  parted on 21 fish's `down_who` (`UnitData+0x2e`), ours −128 to −108
+  and the original's 128 to 148. A fish founded on its good's cell
+  chains onto the good, and `World`'s cell kept `WData.down_who` (+0xa,
+  `short` in the type record) as a byte, so a good past index 127
+  wrapped. It is an `i16` now. That closes the six eight-seat rows, and
+  Great Sahara at Big Huge's `world` with them: the world line reads the
+  same word through the cell's object head.
+
+Mediterranean at Tiny (run2128) is the one row left, on eight lines.
+
 ## 6. Confidence, and what is not established
 
 - **Diff-backed** (the comparison above): the extent on Small, the
@@ -616,14 +648,22 @@ the original's at state 0.
 - **Diff-backed by sums at the other five sizes, on 63 of 75** (item
   5100, §5): Tiny 12, Arena 14, Large 14, Huge 13, Big Huge 10 of 15,
   state 0's twelve checksums, one lobby each; the line, not the record.
+- **Diff-backed by range at state 0 to 3, on two lobbies** (item 5101,
+  §5): run2217 (New World, Standard) and run2218 (East Indies, Huge),
+  every range of the twelve lines, field by field. The herd list is held
+  to every start dump's `HERDS` inside the census. The other ten rows
+  item 5101 moved, of twelve, are sums.
 - **Not established**: ~~the five other sizes past the census (built, never
-  taken)~~ (taken, item 5100, §5); the 12 of them that part, by record and
-  field: Mediterranean at Tiny on eight lines and Great Sahara at Big Huge
-  on `world`, maps not the original's at state 0, and ten more on `units`
-  alone (a start-dump take names each); ~~Mediterranean's `items` and New World's `items` and
-  `goods`~~ (item 5099, §5: a dead box's and a dead good's slot); New
-  World's `units` at the Standard size (the start dump's block agrees,
-  so the parting is in a field the block does not compare); whether a
+  taken)~~ (taken, item 5100, §5); Mediterranean at Tiny's eight lines
+  by record and field (a map not the original's at state 0);
+  ~~Great Sahara at Big Huge on `world`, and ten more on `units`
+  alone~~ (item 5101, §5: a dead herd's number and `down_who`'s width);
+  ~~Mediterranean's `items` and New World's `items` and
+  `goods`~~ (item 5099, §5: a dead box's and a dead good's slot); ~~New
+  World's `units` at the Standard size~~ (item 5101, §5); whether a dead
+  herd's number is re-taken by a herd good made later in map generation
+  (`init_herd` takes the first dead herd; no dump on disk shows one, and
+  the census holds every lobby's list as it stands); whether a
   dead box's slot is ever re-taken by a later `Item::init`; the team
   assignment and the handicaps; Warring
   States and British Isles past two nations or past 60×60, a Warring
@@ -719,7 +759,7 @@ an assumption the dump cannot settle.
 | the scout's `squad_size` | the dump's figure count, 2 | 1 | not established which the walk reads; the walk agrees |
 | farms: type, heights, list order | `FARMS` | `Farms::add`, creation order | built; whole comparison, keyed |
 | pasture animals | the trace | none here | not this lobby's (no pasture on it; §2 step 7) |
-| herds | `HERDS` | `herds_from_goods` | built; §4 |
+| herds | `HERDS` | `MapGrid::herds`, `herds_to_found` | built; held to every start dump's `HERDS` in the census (item 5101) |
 | goody boxes | `ITEM` | the cells' `down` −3, by `down_who` | built, red first (22 absent); wide |
 | building `ever_seen` | the dump's | `update_seen_ally`'s mask | built, red first (2 part); wide |
 | `new_rares` | a replay off the dump's fog | the walk's own reveals and setup's goods scan (item 4093) | dump-only: ~~the installer's replay gives seat 1 rare 15 and the walk none~~ both give seat 1 `[15]` (item 4093); the original's frame-0 list is in no dump, and its `ever_seen` bit is: run9's `GOOD 15` 2, ours 2 |
