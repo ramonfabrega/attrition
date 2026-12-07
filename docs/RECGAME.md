@@ -6580,7 +6580,7 @@ after. `3/114` stood still on 6702, so its `z` stayed held a state longer, as th
 **The value diff.** Row 29 (run2191): units and guys 9,607 → 9,610 of 9,610, the game whole. `print_ranges …
 run2198/map-7 6697 6951` reads 0 ranges (18 on 6701 on the base). On 6701 units range 11173, record 98, `z` ours 83
 → 143, theirs 143; guys range 2852, record 98, `z` 99 → 143 and `last_z` 102 → 143, theirs 143 and 143. The
-seventeenth reads 7 of 8 whole (`SEVENTEENTH_LINE` (6, 8) → (7, 8)). Tests:
+seventeenth reads 7 of 8 whole (`SEVENTEENTH_LINE` (6, 8) → (7, 8)), and joins `SPENT` at this leaf (DECISIONS 170 §3). Tests:
 `row_29_s_citizens_keep_their_height_over_a_nuke_s_crater_on_run2198` (rondata: the blast on the tick to 6701,
 `3/98`'s held `z` and its figure's held `z` and `last_z`, theirs' units sum 2035516494 and guys sum 688905157 on
 6701) and `the_seventeenth_held_out_games_score_as_pinned`. A mutation that drops the hold in `nuke_land` turns the
