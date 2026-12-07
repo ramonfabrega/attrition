@@ -120,15 +120,16 @@ pub(crate) const OTHER_RUNS: [[usize; 15]; 5] = [
 
 /// **Each other size's takes' state 0** (item 5100), size by size as
 /// [`OTHER_RUNS`] and row for row as [`STANDARD_STATE0`]: the lines that
-/// part there, `None` while untaken. Item 5100 took all seventy-five:
-/// Tiny 10, Arena 13, Large 10, Huge 10 and Big Huge 9 of 15 whole. Two
-/// part on a line neither Standard parting does: Mediterranean at Tiny
-/// (run2128) on eight, `world` among them, and Great Sahara at Big Huge
-/// (run2182) on `units` and `world`.
+/// part there, `None` while untaken. Item 5100 took all seventy-five,
+/// and on the tree merged with item 5099's dead slots: Tiny 12, Arena 14,
+/// Large 14, Huge 13 and Big Huge 10 of 15 whole, every parting `units`
+/// but two, which part on a line neither Standard parting did:
+/// Mediterranean at Tiny (run2128) on eight, `world` among them, and
+/// Great Sahara at Big Huge (run2182) on `units` and `world`.
 pub(crate) const OTHER_STATE0: [[Option<&[&str]>; 15]; 5] = [
-    // Tiny: 10 of 15 whole.
+    // Tiny: 12 of 15 whole.
     [
-        Some(&["units", "goods"]),
+        Some(&["units"]),
         Some(&[]),
         Some(&[]),
         Some(&[]),
@@ -139,14 +140,14 @@ pub(crate) const OTHER_STATE0: [[Option<&[&str]>; 15]; 5] = [
         Some(&[
             "units", "builds", "guys", "leaders", "cities", "items", "goods", "world",
         ]),
-        Some(&["items"]),
-        Some(&["units", "goods"]),
+        Some(&[]),
+        Some(&["units"]),
         Some(&[]),
         Some(&[]),
         Some(&[]),
-        Some(&["items"]),
+        Some(&[]),
     ],
-    // Arena: 13 of 15 whole.
+    // Arena: 14 of 15 whole.
     [
         Some(&[]),
         Some(&[]),
@@ -158,31 +159,31 @@ pub(crate) const OTHER_STATE0: [[Option<&[&str]>; 15]; 5] = [
         Some(&[]),
         Some(&[]),
         Some(&[]),
-        Some(&["units", "goods"]),
+        Some(&["units"]),
         Some(&[]),
         Some(&[]),
         Some(&[]),
-        Some(&["items"]),
+        Some(&[]),
     ],
-    // Large: 10 of 15 whole.
+    // Large: 14 of 15 whole.
     [
-        Some(&["units", "goods"]),
+        Some(&["units"]),
         Some(&[]),
         Some(&[]),
         Some(&[]),
         Some(&[]),
-        Some(&["items"]),
         Some(&[]),
         Some(&[]),
         Some(&[]),
-        Some(&["items"]),
         Some(&[]),
         Some(&[]),
-        Some(&["items"]),
         Some(&[]),
-        Some(&["items"]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
     ],
-    // Huge: 10 of 15 whole.
+    // Huge: 13 of 15 whole.
     [
         Some(&[]),
         Some(&["units"]),
@@ -192,15 +193,15 @@ pub(crate) const OTHER_STATE0: [[Option<&[&str]>; 15]; 5] = [
         Some(&[]),
         Some(&[]),
         Some(&[]),
-        Some(&["items"]),
-        Some(&["items"]),
         Some(&[]),
         Some(&[]),
-        Some(&["units", "items"]),
         Some(&[]),
-        Some(&["items"]),
+        Some(&[]),
+        Some(&["units"]),
+        Some(&[]),
+        Some(&[]),
     ],
-    // Big Huge: 9 of 15 whole.
+    // Big Huge: 10 of 15 whole.
     [
         Some(&[]),
         Some(&["units"]),
@@ -214,9 +215,9 @@ pub(crate) const OTHER_STATE0: [[Option<&[&str]>; 15]; 5] = [
         Some(&["units"]),
         Some(&[]),
         Some(&[]),
-        Some(&["units", "items"]),
         Some(&["units"]),
-        Some(&["items"]),
+        Some(&["units"]),
+        Some(&[]),
     ],
 ];
 
@@ -632,12 +633,12 @@ mod tests {
     }
 
     /// **The other sizes' lines, from their pins alone** (item 5100):
-    /// Tiny, Arena, Large, Huge and Big Huge, each whole of taken: 10,
-    /// 13, 10, 10 and 9 of 15.
+    /// Tiny, Arena, Large, Huge and Big Huge, each whole of taken: 12,
+    /// 14, 14, 13 and 10 of 15.
     #[test]
     fn the_other_sizes_lines_read_as_pinned() {
         let lines: Vec<(usize, usize)> = (0..5).map(other_line).collect();
-        assert_eq!(lines, [(10, 15), (13, 15), (10, 15), (10, 15), (9, 15)]);
+        assert_eq!(lines, [(12, 15), (14, 15), (14, 15), (13, 15), (10, 15)]);
     }
 
     /// The other sizes' runs are the item's block, each once.

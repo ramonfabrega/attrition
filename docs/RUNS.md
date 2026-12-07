@@ -46754,7 +46754,7 @@ The take: item 5095's line with `~/ron-golden/run2120`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `9e6d0f6de38a2f78c2e0ee3ef411e8f7291ee262f062d6819e6f727229549c8a`; `rontrace.log`,
   4,577,504 bytes, SHA-256 `c21a9c68ebd72bef5f1eece1f211d171e0c7218ece81f105c9784502079be57e`.
 
-**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][0]`: state 0 parts on `units`, `goods`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][0]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
 
 ## run2121 — the start by size, East Indies (style 18) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -46771,7 +46771,7 @@ The take: item 5095's line with `~/ron-golden/run2121`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,447 bytes, SHA-256 `faf90041fb553d46cb25e46c615938cc0a318aa07c30dd4ef8a779851ecc8b62`; `rontrace.log`,
   4,807,424 bytes, SHA-256 `5bead691cf7bea84b3a0c03f418cfb2e610f78d4f06d3d492ccc84bf4cab8eb1`.
 
-**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][1]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][1]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2122 — the start by size, Great Sahara (style 7) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -46788,7 +46788,7 @@ The take: item 5095's line with `~/ron-golden/run2122`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,447 bytes, SHA-256 `289b5d159d4be0dda2ca33f50844cef97fcaa9dfa3f31faec7bab500a4185739`; `rontrace.log`,
   4,292,544 bytes, SHA-256 `59dd469292af1820fbe46e18cd560aa214b82429c97841712d1fcaf9b7b38fd4`.
 
-**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][2]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][2]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2123 — the start by size, Southwest Mesa (style 10) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -46805,7 +46805,7 @@ The take: item 5095's line with `~/ron-golden/run2123`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `3e402fe56bee14230b80b84885b2e8d1d403dddfe44b3e40d1b7be9eca6f2964`; `rontrace.log`,
   4,510,272 bytes, SHA-256 `e5f873ff8b6fc8e329eec9fc7a592b54eb0b75ecf2664a1b0552d8ae8a2440e6`.
 
-**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][3]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][3]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2124 — the start by size, Old World (style 6) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -46822,7 +46822,7 @@ The take: item 5095's line with `~/ron-golden/run2124`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,447 bytes, SHA-256 `05b1b2060c08b47155e38a3c85c77342f58dc3577d2e677f3af673e29c32561b`; `rontrace.log`,
   4,694,688 bytes, SHA-256 `bb5081c8a211570aa47b2a470efbd53ab882cddfba704d5baa68f9363c38ad86`.
 
-**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][4]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][4]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2125 — the start by size, Amazon Basin (style 8) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -46839,7 +46839,7 @@ The take: item 5095's line with `~/ron-golden/run2125`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,447 bytes, SHA-256 `a7aac25b01735231e2db14f4c54927609f3c8ed416f29ea180e72f4f0fd4c9fb`; `rontrace.log`,
   13,852,960 bytes, SHA-256 `7faaa747590acc37725d076d5e0563a28952e08199d5aa6af29ec68db618f4cd`.
 
-**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][5]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][5]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2126 — the start by size, Himalayas (style 9) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -46856,7 +46856,7 @@ The take: item 5095's line with `~/ron-golden/run2126`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,447 bytes, SHA-256 `2a42c5c21edf2c2d5ebaa90643af908de5240a8472c55552aa4381c6b597a24f`; `rontrace.log`,
   9,471,648 bytes, SHA-256 `bd3293c7ccf05dd3c1161151f15fddc644a3925ba1cb70255faed8ac057a4d12`.
 
-**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][6]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][6]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2127 — the start by size, African Watering Hole (style 11) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -46873,7 +46873,7 @@ The take: item 5095's line with `~/ron-golden/run2127`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,450 bytes, SHA-256 `90042a9c908edcf95bd32d97d07550e078dcba04d4c91c0981f9201a69b566d9`; `rontrace.log`,
   4,100,512 bytes, SHA-256 `2ce66416c34879b3d3712b50f17cd1e84cfb9f2a981952b1ff587aaeeab38c93`.
 
-**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][7]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][7]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2128 — the start by size, Mediterranean (style 12) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -46894,7 +46894,7 @@ The take: item 5095's line with `~/ron-golden/run2128`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `64cef1053603572aeb1426ae9c6488c7a439a3207e381f30478093ad8859656d`; `rontrace.log`,
   4,537,600 bytes, SHA-256 `b7e014c92a46c0f828d3fc397671793002db70605007e799211e36dba224bec0`.
 
-**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][8]`: state 0 parts on `units`, `builds`, `guys`, `leaders`, `cities`, `items`, `goods`, `world`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][8]`: state 0 parts on `units`, `builds`, `guys`, `leaders`, `cities`, `items`, `goods`, `world`, the other lines agreeing (on the tree merged with item 5099).
 
 ## run2129 — the start by size, Australian Outback (style 13) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -46911,7 +46911,7 @@ The take: item 5095's line with `~/ron-golden/run2129`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `7bfc7f0adab1df529e3bab5df5c6aee501c9cdea696d1b22b6d3ef69ec22bcb6`; `rontrace.log`,
   4,984,256 bytes, SHA-256 `c18964403875f76cfba2681f9135489aca985703cbe5db21548fcf438ac07ce9`.
 
-**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][9]`: state 0 parts on `items`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][9]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2130 — the start by size, New World (style 16) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -46928,7 +46928,7 @@ The take: item 5095's line with `~/ron-golden/run2130`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `facee60d0e14410bc51cfeb7db39299e2a6cbde9642977701912dc60a7d92050`; `rontrace.log`,
   5,932,256 bytes, SHA-256 `afabd2cf55d19c18722a0cebf40e73d4af488af4f6f6b45d2735a8d7e4c7493e`.
 
-**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][10]`: state 0 parts on `units`, `goods`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][10]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
 
 ## run2131 — the start by size, Colonial Powers (style 17) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -46945,7 +46945,7 @@ The take: item 5095's line with `~/ron-golden/run2131`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,449 bytes, SHA-256 `39feabc2697fda9a8f469fbc6153acaf60354495f7ee1d762c9971bdca02731e`; `rontrace.log`,
   4,481,504 bytes, SHA-256 `beb11972be3b8024302722d66420fc23209dd6c19c97313f66413d39ebafc3d0`.
 
-**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][11]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][11]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2132 — the start by size, East Meets West (style 19) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -46962,7 +46962,7 @@ The take: item 5095's line with `~/ron-golden/run2132`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `425274f7119a35af7e40ac539f9cc143213f8646169f247c5b534b0afb85536d`; `rontrace.log`,
   4,507,040 bytes, SHA-256 `a8c4e487346ae88022d33634dbfe240ab944c7c99c9dc03746eb95c129a05598`.
 
-**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][12]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][12]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2133 — the start by size, Sea Power (style 20) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -46979,7 +46979,7 @@ The take: item 5095's line with `~/ron-golden/run2133`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `330ae14d93cbad0120a7fe4d5c2e48ea9f7cfef1b29b7114ee0f3933b8f09b59`; `rontrace.log`,
   4,529,952 bytes, SHA-256 `e0a5fd488a0bbfa0b458d44369496131c6aa3cc5caf56a3dd8675764d56957cd`.
 
-**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][13]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][13]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2134 — the start by size, Nile Delta (style 21) on the Tiny map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -46996,7 +46996,7 @@ The take: item 5095's line with `~/ron-golden/run2134`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,449 bytes, SHA-256 `3dc8b887c6ae1e2944a86d8c943d7ebabbd81c7ac253d783b873d1f52ecf3f94`; `rontrace.log`,
   4,514,752 bytes, SHA-256 `321cd5d365d93cc6236411e36fa9b8970d96543c06e8e0829f6a8da6880e505c`.
 
-**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][14]`: state 0 parts on `items`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned`, `OTHER_STATE0[0][14]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2135 — the start by size, Great Lakes (style 14) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47013,7 +47013,7 @@ The take: item 5095's line with `~/ron-golden/run2135`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `d6f75d525e6a5d511e367e0386468a192fdd2ff08306993bce7bced66ddcbe73`; `rontrace.log`,
   6,618,688 bytes, SHA-256 `2a0ee519e2215e6319ffdf6ca89e1bee5a91e7ec3748b6ea3d25e58e043fc813`.
 
-**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][0]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][0]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2136 — the start by size, East Indies (style 18) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47030,7 +47030,7 @@ The take: item 5095's line with `~/ron-golden/run2136`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `02cf6b37549a04f931645fda349cc2e7f37265daa1daafef4c00e240cd0cf30a`; `rontrace.log`,
   7,407,872 bytes, SHA-256 `4ec6f4abef0dea4fbee45c7e25b6fe0f043942a878b8e38cd2f9c002943b3197`.
 
-**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][1]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][1]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2137 — the start by size, Great Sahara (style 7) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47047,7 +47047,7 @@ The take: item 5095's line with `~/ron-golden/run2137`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `69ba86bee3135c94ec6dff68e09a2d1be9ba72caaf3fee5553d9896807a67087`; `rontrace.log`,
   6,251,936 bytes, SHA-256 `d49c5312691ba2985b5cf02ac2c0a65d4faa9bc8047765c1bea2bbf9901cb64c`.
 
-**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][2]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][2]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2138 — the start by size, Southwest Mesa (style 10) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47064,7 +47064,7 @@ The take: item 5095's line with `~/ron-golden/run2138`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `1f295adaa565b1a0b502300c6fdf8f51fc0ce1ef2b6030d399c3fc5e7cdf3fcf`; `rontrace.log`,
   6,537,056 bytes, SHA-256 `43dbec249523b82688a2a8f0113ce237e76fcc72caf8944d3a3746e1af2c0280`.
 
-**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][3]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][3]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2139 — the start by size, Old World (style 6) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47081,7 +47081,7 @@ The take: item 5095's line with `~/ron-golden/run2139`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,447 bytes, SHA-256 `31cc5c24dc4ab869ef785118a5dedb5b9984f9a675f44c44d4794bad36354a09`; `rontrace.log`,
   6,401,408 bytes, SHA-256 `04d35e1f18a34e5144eea554625c271e1e9ec2d4e8f883dd9948bd7d8742e64c`.
 
-**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][4]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][4]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2140 — the start by size, Amazon Basin (style 8) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47098,7 +47098,7 @@ The take: item 5095's line with `~/ron-golden/run2140`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,447 bytes, SHA-256 `9eb3f880d73dabf3a6ed3d263ede885996dd5b3992d6059fc3ee04c88eb5a76f`; `rontrace.log`,
   7,615,104 bytes, SHA-256 `fe3d6a2ab5ff3a753c1c5a6a7297cc648a18dcc17bd248527963989ce9104ae0`.
 
-**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][5]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][5]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2141 — the start by size, Himalayas (style 9) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47115,7 +47115,7 @@ The take: item 5095's line with `~/ron-golden/run2141`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,447 bytes, SHA-256 `009ee51c4ae55baba26527fb27b9b452c792c55807d1282eb18cd2955401b8e0`; `rontrace.log`,
   7,235,328 bytes, SHA-256 `9fc0764594e0e907f887e9c0c6299b140e71c1fac0d6fb03295440c09f88d97d`.
 
-**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][6]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][6]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2142 — the start by size, African Watering Hole (style 11) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47132,7 +47132,7 @@ The take: item 5095's line with `~/ron-golden/run2142`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `45e12b3c69c2bbe3d9f70badcd6f1b7ff35bcb3e0fec90c60bca51dd000a07e5`; `rontrace.log`,
   6,360,704 bytes, SHA-256 `06248bcda50969cfa4d9a83f64b60bb3f13c5975c1b62d82896752ab1db9dc5d`.
 
-**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][7]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][7]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2143 — the start by size, Mediterranean (style 12) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47149,7 +47149,7 @@ The take: item 5095's line with `~/ron-golden/run2143`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `cb64832edde5c66445f860c5441fd4c0a3e0f44bc2a94786d91400ba0acba330`; `rontrace.log`,
   6,619,360 bytes, SHA-256 `ba8ccb727311f0e29635e83cdaff7f4c7a781d575049c49cd7c178ea1bc309de`.
 
-**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][8]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][8]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2144 — the start by size, Australian Outback (style 13) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47166,7 +47166,7 @@ The take: item 5095's line with `~/ron-golden/run2144`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `8d09ec8b34f2920f620bc2998b72dab4830861afce4e91843b433c8fa255ab9c`; `rontrace.log`,
   6,778,656 bytes, SHA-256 `a424e46f9627e4e7663152330522dc6b08caff0c3bcfa9a725e5516c69ede9de`.
 
-**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][9]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][9]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2145 — the start by size, New World (style 16) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47183,7 +47183,7 @@ The take: item 5095's line with `~/ron-golden/run2145`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `e9e934d756226a674719b86a127ed8faf3204bc9f42460ce864af1c3bf04c28d`; `rontrace.log`,
   9,752,736 bytes, SHA-256 `ecf20dd06cea0cd1179c963b190446b527eff9dacf582a8598b6705f83c94861`.
 
-**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][10]`: state 0 parts on `units`, `goods`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][10]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
 
 ## run2146 — the start by size, Colonial Powers (style 17) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47200,7 +47200,7 @@ The take: item 5095's line with `~/ron-golden/run2146`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `6aa85efd13ff0c7e811d586a19abcd2ce400e0dc34f4baaeab87d810b774da22`; `rontrace.log`,
   6,615,232 bytes, SHA-256 `1ccdddc483e5a7cb51d9fd0de42263ee62d4302f015be2a7bc52aa67747d8fec`.
 
-**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][11]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][11]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2147 — the start by size, East Meets West (style 19) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47217,7 +47217,7 @@ The take: item 5095's line with `~/ron-golden/run2147`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `1411a4bdfb01c94fce9d79e7af5b09b31f00d3fa7f503bc285e1a4af92761bc8`; `rontrace.log`,
   6,516,416 bytes, SHA-256 `33044a0acd8d39bf369dd1b7c84005f44b788e9ffe37ea72b5e2cfaa0a5bee1c`.
 
-**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][12]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][12]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2148 — the start by size, Sea Power (style 20) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47234,7 +47234,7 @@ The take: item 5095's line with `~/ron-golden/run2148`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,448 bytes, SHA-256 `e106e16a2b107dd23850edb79e0994f2a70b2e51f20e3b71d119f7722436d55c`; `rontrace.log`,
   6,569,600 bytes, SHA-256 `4e0451719563195812e3f5225ecbbe569896192c2656a090a003addab5045c29`.
 
-**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][13]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][13]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2149 — the start by size, Nile Delta (style 21) on the Arena map with 2 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47251,7 +47251,7 @@ The take: item 5095's line with `~/ron-golden/run2149`, `--end-frame 100`, waite
   `gamelog_p.txt`, 2,449 bytes, SHA-256 `739718ceb587e0279ea2fb371db0f1595fcbe23938f4be8e93d13cb6d12d5d7f`; `rontrace.log`,
   6,597,504 bytes, SHA-256 `5fd9c1e5d97ec322d60b9dbe60f9099289faf2d9c1dcf9d2a6925cd070fea16d`.
 
-**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][14]`: state 0 parts on `items`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned`, `OTHER_STATE0[1][14]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2150 — the start by size, Great Lakes (style 14) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47268,7 +47268,7 @@ The take: item 5095's line with `~/ron-golden/run2150`, `--end-frame 100`, waite
   `gamelog_p.txt`, 4,193 bytes, SHA-256 `e2d04170c7e434811677d2ecd2a838d303f37c2ad633dc2dc76c65d90078ae0b`; `rontrace.log`,
   16,184,352 bytes, SHA-256 `3a1857c457256a2e313fd48b06f2577cda8303c3d8eea95e0360fd374633a09f`.
 
-**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][0]`: state 0 parts on `units`, `goods`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][0]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
 
 ## run2151 — the start by size, East Indies (style 18) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47285,7 +47285,7 @@ The take: item 5095's line with `~/ron-golden/run2151`, `--end-frame 100`, waite
   `gamelog_p.txt`, 4,194 bytes, SHA-256 `78cdba14deacb7f883fda96f25f4739b3f81b05dbee751babc377d3d0114ed15`; `rontrace.log`,
   16,233,952 bytes, SHA-256 `51c42dc2897114f50dc688d9644bbe1e9e25d58f51e1402c59ce230df9fd3064`.
 
-**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][1]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][1]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2152 — the start by size, Great Sahara (style 7) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47302,7 +47302,7 @@ The take: item 5095's line with `~/ron-golden/run2152`, `--end-frame 100`, waite
   `gamelog_p.txt`, 4,192 bytes, SHA-256 `42fa00a36326b3343941c2a3e27fa64d973ee245594f9c4347ebd53c7fde00d3`; `rontrace.log`,
   15,327,456 bytes, SHA-256 `f8c6c1c547661df1b2d42d80d8a875a5df23906b3a0e2bca6eb41c2bb8015b1c`.
 
-**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][2]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][2]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2153 — the start by size, Southwest Mesa (style 10) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47319,7 +47319,7 @@ The take: item 5095's line with `~/ron-golden/run2153`, `--end-frame 100`, waite
   `gamelog_p.txt`, 4,194 bytes, SHA-256 `acf0b1cc32064605b3afa5926109c018f8db7581a493c78daa5f764db90e92bf`; `rontrace.log`,
   15,655,008 bytes, SHA-256 `035171f15a5c6332926c5c9744f2c5fef4707561fa427b1bcebaa0724b0c2437`.
 
-**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][3]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][3]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2154 — the start by size, Old World (style 6) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47336,7 +47336,7 @@ The take: item 5095's line with `~/ron-golden/run2154`, `--end-frame 100`, waite
   `gamelog_p.txt`, 4,193 bytes, SHA-256 `9e1c0601c96b7e18dbea7217d8cfbe58c6fce5576a92d3ae1a58ed17213bfd05`; `rontrace.log`,
   15,569,632 bytes, SHA-256 `9bc717627b2f1da23066720ee8aa584d787f58e96af054f911eebc8b3675395c`.
 
-**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][4]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][4]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2155 — the start by size, Amazon Basin (style 8) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47353,7 +47353,7 @@ The take: item 5095's line with `~/ron-golden/run2155`, `--end-frame 100`, waite
   `gamelog_p.txt`, 4,193 bytes, SHA-256 `0389495c66c8c09b4467d27ed6376be161e47efe05332775b7e6e97d231aee3d`; `rontrace.log`,
   22,642,848 bytes, SHA-256 `fd0748296a60434a78e24dc71057ddf17675dac92dbb403de98f0d8c578da391`.
 
-**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][5]`: state 0 parts on `items`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][5]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2156 — the start by size, Himalayas (style 9) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47370,7 +47370,7 @@ The take: item 5095's line with `~/ron-golden/run2156`, `--end-frame 100`, waite
   `gamelog_p.txt`, 4,193 bytes, SHA-256 `638f7c6d9f6d8dd1be12f0b8876b71e333565b8ead09727f9a84fd9693536359`; `rontrace.log`,
   16,464,384 bytes, SHA-256 `5b6bdf6afd000dbccc606d4d6bd2a70e1e2d7ee33fd82488a258022c59403f14`.
 
-**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][6]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][6]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2157 — the start by size, African Watering Hole (style 11) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47387,7 +47387,7 @@ The take: item 5095's line with `~/ron-golden/run2157`, `--end-frame 100`, waite
   `gamelog_p.txt`, 4,193 bytes, SHA-256 `11a8dc2d7cb0c99cab1786d72d970da41425d4428dfef76ba6c83e3f44131adf`; `rontrace.log`,
   15,196,608 bytes, SHA-256 `7df433a38683417c407d629ae35861f286dbcf4040f6885e65891e659c51c6fe`.
 
-**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][7]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][7]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2158 — the start by size, Mediterranean (style 12) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47404,7 +47404,7 @@ The take: item 5095's line with `~/ron-golden/run2158`, `--end-frame 100`, waite
   `gamelog_p.txt`, 4,193 bytes, SHA-256 `61e8432f4f494022e4177978482c0e6772fe1ae73c9532dbfa3f1dfade17e3a8`; `rontrace.log`,
   15,766,240 bytes, SHA-256 `06de8eda1e0612f1aa44b82ff570367d1b000d7b744c28dbfe176d6dec0da2e8`.
 
-**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][8]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][8]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2159 — the start by size, Australian Outback (style 13) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47421,7 +47421,7 @@ The take: item 5095's line with `~/ron-golden/run2159`, `--end-frame 100`, waite
   `gamelog_p.txt`, 4,193 bytes, SHA-256 `fd35cbee1ec87a6d9e39c2c3f2b2c069d110ac80b25209ff0515e89a75469acf`; `rontrace.log`,
   15,943,328 bytes, SHA-256 `cb16a8a4394aded43db9904de1fb28a45e440f5ab32c0ee61dd89e1cb744a2ee`.
 
-**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][9]`: state 0 parts on `items`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][9]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2160 — the start by size, New World (style 16) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47438,7 +47438,7 @@ The take: item 5095's line with `~/ron-golden/run2160`, `--end-frame 100`, waite
   `gamelog_p.txt`, 4,193 bytes, SHA-256 `23160f6a4374e83449a1da78b777d6abd024c3dbf55d21ce089ad6b491b13af7`; `rontrace.log`,
   20,857,632 bytes, SHA-256 `4863e7f2536fb138721e159d65e1d35dfa16cd6a0d5f14af613c8248946fcd5e`.
 
-**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][10]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][10]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2161 — the start by size, Colonial Powers (style 17) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47455,7 +47455,7 @@ The take: item 5095's line with `~/ron-golden/run2161`, `--end-frame 100`, waite
   `gamelog_p.txt`, 4,192 bytes, SHA-256 `480fd3ccb0aebf85e464a82141719f73fd1a4496de3ac67682f960b2f5b5377e`; `rontrace.log`,
   15,603,808 bytes, SHA-256 `091589bc0671da7d59056205c0954278efc14304e8d7f8a861389f3bc5a019f7`.
 
-**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][11]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][11]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2162 — the start by size, East Meets West (style 19) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47472,7 +47472,7 @@ The take: item 5095's line with `~/ron-golden/run2162`, `--end-frame 100`, waite
   `gamelog_p.txt`, 4,193 bytes, SHA-256 `0b36ec73bcec0c198aa2f3cb6c14b544ea2961c5e11b5963a6df53d4f606e7f1`; `rontrace.log`,
   17,198,464 bytes, SHA-256 `57d696c6598ecaf7dd2a95388ca4c02f08d7a29c249b811b84026db5fbaa95a7`.
 
-**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][12]`: state 0 parts on `items`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][12]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2163 — the start by size, Sea Power (style 20) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47489,7 +47489,7 @@ The take: item 5095's line with `~/ron-golden/run2163`, `--end-frame 100`, waite
   `gamelog_p.txt`, 4,193 bytes, SHA-256 `5fdca960b4663d96d08bef34e6c234f664f3596e96e5c1d33bbc2a95d3cabc6e`; `rontrace.log`,
   16,315,808 bytes, SHA-256 `32c46e89d8430e94b0877704810e38ab3aaa6c459021afbd1c21f83d07157e9f`.
 
-**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][13]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][13]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2164 — the start by size, Nile Delta (style 21) on the Large map with 6 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47506,7 +47506,7 @@ The take: item 5095's line with `~/ron-golden/run2164`, `--end-frame 100`, waite
   `gamelog_p.txt`, 4,193 bytes, SHA-256 `129ff7c3bb5d33da14af79edf70f3d6b0eb3203d336824b5aec4437f104188c6`; `rontrace.log`,
   16,571,552 bytes, SHA-256 `9560780030f70fef2838e8f8a7b0594489e50082161d7acf2b87bd3c0ab2065d`.
 
-**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][14]`: state 0 parts on `items`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned`, `OTHER_STATE0[2][14]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2165 — the start by size, Great Lakes (style 14) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47523,7 +47523,7 @@ The take: item 5095's line with `~/ron-golden/run2165`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,064 bytes, SHA-256 `fca7ccf74028d1915c06f473543a690baa04712b4cf20811efa03bdbe43db5e6`; `rontrace.log`,
   20,182,528 bytes, SHA-256 `f53a052b6db4b39d50e7e2bd3bb11cb892e1e3a2d1e465c075a3cabc761b6cb9`.
 
-**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][0]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][0]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2166 — the start by size, East Indies (style 18) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47540,7 +47540,7 @@ The take: item 5095's line with `~/ron-golden/run2166`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,065 bytes, SHA-256 `e3ae0dccc7a0442509b54f75d1fa3b8fc41d990b84b722666d51ad7043b4ad89`; `rontrace.log`,
   20,608,352 bytes, SHA-256 `251f09ebfc4f66750ab54fcf5684483e7851992662e1a1546cb83f50ea78bfef`.
 
-**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][1]`: state 0 parts on `units`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][1]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
 
 ## run2167 — the start by size, Great Sahara (style 7) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47557,7 +47557,7 @@ The take: item 5095's line with `~/ron-golden/run2167`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,063 bytes, SHA-256 `9b5f2770c90fdd017d2b6d5ea6a30e639445dbda453fc2e322b3edef02ee06ec`; `rontrace.log`,
   19,417,280 bytes, SHA-256 `893010f22bb8720404422d4d1d0d7fb8ffcbe1d7ba48505374e94daab6a4b379`.
 
-**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][2]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][2]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2168 — the start by size, Southwest Mesa (style 10) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47574,7 +47574,7 @@ The take: item 5095's line with `~/ron-golden/run2168`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,065 bytes, SHA-256 `aab509001691aa0b5c98abe78ce1a9fe609a16601a290b9f2a9db5315527037f`; `rontrace.log`,
   19,632,000 bytes, SHA-256 `75f83700a0a95f850c526ecb650260a6618bf0fd55d8ff9f2ac726620fbf9370`.
 
-**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][3]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][3]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2169 — the start by size, Old World (style 6) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47591,7 +47591,7 @@ The take: item 5095's line with `~/ron-golden/run2169`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,063 bytes, SHA-256 `8db934e29d7b76288cf4c28baa52fe16ad9d0599bea9744d3a4fb020c584fff3`; `rontrace.log`,
   20,343,104 bytes, SHA-256 `3645927f75aeab854d71d4804011211e3a37a4b441f0d03dec32dd6e61140dab`.
 
-**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][4]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][4]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2170 — the start by size, Amazon Basin (style 8) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47608,7 +47608,7 @@ The take: item 5095's line with `~/ron-golden/run2170`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,063 bytes, SHA-256 `d5c52fb1ef95a411454a22d3248f8b518c217c3cc30c6694428f18dd461abc58`; `rontrace.log`,
   25,577,024 bytes, SHA-256 `61b8eeaefb0d152cbaaaffaefc27483158122cd659c0b74866bb9a08876b90f7`.
 
-**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][5]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][5]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2171 — the start by size, Himalayas (style 9) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47625,7 +47625,7 @@ The take: item 5095's line with `~/ron-golden/run2171`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,063 bytes, SHA-256 `9c9cc080ece9cce77a7a8322e542612f7e70eec5975255e715834c30c10f1928`; `rontrace.log`,
   20,319,360 bytes, SHA-256 `c8d89705c3c05e24d1ade80275afddf4f99ff008a13c5bdd742ca672dfe9781b`.
 
-**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][6]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][6]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2172 — the start by size, African Watering Hole (style 11) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47642,7 +47642,7 @@ The take: item 5095's line with `~/ron-golden/run2172`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,064 bytes, SHA-256 `eba6a71ab3f3ab770a5aabea9743441be9a65901872f224316d04070cc7d693e`; `rontrace.log`,
   19,178,592 bytes, SHA-256 `7a32b9864cff87162ccd7c34caf30f0768e91537060ee61e64935b9ed02ae528`.
 
-**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][7]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][7]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2173 — the start by size, Mediterranean (style 12) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47659,7 +47659,7 @@ The take: item 5095's line with `~/ron-golden/run2173`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,065 bytes, SHA-256 `aefab62c0d8a7902dec11367426bcf43d30500c04628f36a56fe9548bb06142c`; `rontrace.log`,
   19,863,776 bytes, SHA-256 `5485a04d4452a12bed4723e3ea46ae0dc886b6c6110726fe8d2a6778ae7c2bae`.
 
-**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][8]`: state 0 parts on `items`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][8]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2174 — the start by size, Australian Outback (style 13) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47676,7 +47676,7 @@ The take: item 5095's line with `~/ron-golden/run2174`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,064 bytes, SHA-256 `46a148ffd6726a853800c577726d47c3ebe78bf3492723d695b4edbdf353e08d`; `rontrace.log`,
   20,125,344 bytes, SHA-256 `1fd6943d089701bd15b722975077b74d7d8917a541f41f13059ae6086854873f`.
 
-**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][9]`: state 0 parts on `items`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][9]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2175 — the start by size, New World (style 16) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47693,7 +47693,7 @@ The take: item 5095's line with `~/ron-golden/run2175`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,065 bytes, SHA-256 `2b3699ecff7f4faa23b678c70dfa6cfa948ca0c54d9fcbd84ce4e338114db6cf`; `rontrace.log`,
   26,153,120 bytes, SHA-256 `7a0c401f935b7b40012e715cf9b81be703455a57dcbed0bba747d6c48213f2e7`.
 
-**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][10]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][10]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2176 — the start by size, Colonial Powers (style 17) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47710,7 +47710,7 @@ The take: item 5095's line with `~/ron-golden/run2176`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,064 bytes, SHA-256 `b3d0088525f80c10dfb2f10ffd0ad3325b5805b8b0142bbbfe25ab0b6aa99b42`; `rontrace.log`,
   19,588,832 bytes, SHA-256 `29a94a42dfadd66e179654b9d3e4ba92e25544d9f136d64f0351e5525d8b4a11`.
 
-**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][11]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][11]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2177 — the start by size, East Meets West (style 19) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47727,7 +47727,7 @@ The take: item 5095's line with `~/ron-golden/run2177`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,064 bytes, SHA-256 `aa3abaf51438cdfc11d68d13373053a0eba5ebd42fb70fdad00baff2efb91ed2`; `rontrace.log`,
   22,477,856 bytes, SHA-256 `d642f038013a2d1d2f4af823d7ffeeb414f88b850380985f15d604bcd39602f4`.
 
-**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][12]`: state 0 parts on `units`, `items`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][12]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
 
 ## run2178 — the start by size, Sea Power (style 20) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47744,7 +47744,7 @@ The take: item 5095's line with `~/ron-golden/run2178`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,064 bytes, SHA-256 `b68d7c345cf2355324020dd5d8e0d5b64c3e6ebd124ea8ca3d5d888a9eb44069`; `rontrace.log`,
   20,582,400 bytes, SHA-256 `1a5e2b6d97865c5b53f2e66ef77965e7e1966d600ce2bee35b5e2e6b7faf6ab5`.
 
-**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][13]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][13]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2179 — the start by size, Nile Delta (style 21) on the Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47761,7 +47761,7 @@ The take: item 5095's line with `~/ron-golden/run2179`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,064 bytes, SHA-256 `789f86500025a4b5a31cddd644b569ea2bd3c72037c8a5df0b547c2c98fbc96b`; `rontrace.log`,
   20,285,408 bytes, SHA-256 `54584d40e9868ffdf3a0e310925c5db00e68fab997ae0af135df0d0e4729c33b`.
 
-**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][14]`: state 0 parts on `items`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[3][14]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2180 — the start by size, Great Lakes (style 14) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47778,7 +47778,7 @@ The take: item 5095's line with `~/ron-golden/run2180`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,064 bytes, SHA-256 `3a4ad57f0d51634f971b93ccd3e797bbb0e321a36d0b19e7ab0244b6bc7c9014`; `rontrace.log`,
   24,834,432 bytes, SHA-256 `4407d0338a3891c81a399c3c7b5ff18ae57d236f141dbb938c42764c45773a83`.
 
-**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][0]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][0]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2181 — the start by size, East Indies (style 18) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47795,7 +47795,7 @@ The take: item 5095's line with `~/ron-golden/run2181`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,064 bytes, SHA-256 `32589ef48cf4fa7241b394282f0721d495dc3ed761cf8e71a9721862813a2910`; `rontrace.log`,
   25,011,456 bytes, SHA-256 `02c72e6889bef9f6ab8312ee219341945a0629c947cc622e71c1547667364f67`.
 
-**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][1]`: state 0 parts on `units`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][1]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
 
 ## run2182 — the start by size, Great Sahara (style 7) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47812,7 +47812,7 @@ The take: item 5095's line with `~/ron-golden/run2182`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,063 bytes, SHA-256 `b7f763c77cee7b82758c613ed489bf8af80a82fabccbfc6448e68fe070e007c7`; `rontrace.log`,
   23,757,440 bytes, SHA-256 `ce3c13e6c4d520eb83c3309ba0e67715278b2054b8f89bb335915452735b13c7`.
 
-**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][2]`: state 0 parts on `units`, `world`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][2]`: state 0 parts on `units`, `world`, the other lines agreeing (on the tree merged with item 5099).
 
 ## run2183 — the start by size, Southwest Mesa (style 10) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47829,7 +47829,7 @@ The take: item 5095's line with `~/ron-golden/run2183`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,064 bytes, SHA-256 `466036686b3449807dbc42563eca90a19926f64863279c82d43ad87d0906008d`; `rontrace.log`,
   23,665,440 bytes, SHA-256 `bd5d313bcf6f104e3e944e01feab87a937e97d1cc87fa552c1fa1103c7bca049`.
 
-**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][3]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][3]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2184 — the start by size, Old World (style 6) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47846,7 +47846,7 @@ The take: item 5095's line with `~/ron-golden/run2184`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,064 bytes, SHA-256 `b7529c1fccd3f9c3d06839ac8acf1cf4cc6fd96189e8fe0286d0acc07a108280`; `rontrace.log`,
   24,920,704 bytes, SHA-256 `2517ef3cacf72e107d9ece03096c63e9ecb41c9ba6e1c4dcf0334b0599b92e97`.
 
-**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][4]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][4]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2185 — the start by size, Amazon Basin (style 8) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47863,7 +47863,7 @@ The take: item 5095's line with `~/ron-golden/run2185`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,063 bytes, SHA-256 `5d0319515cc045039cc2d707803ab74eb7bab71559c86431e979f143476a770e`; `rontrace.log`,
   35,755,328 bytes, SHA-256 `480a31e3cd5804666cf2647df230860bf7eb23c687cd06f977358bc2b56393b4`.
 
-**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][5]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][5]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2186 — the start by size, Himalayas (style 9) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47880,7 +47880,7 @@ The take: item 5095's line with `~/ron-golden/run2186`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,064 bytes, SHA-256 `faf251caa65af66a2a0e11205cba269d4f5b682bdec05951a9400659cda74325`; `rontrace.log`,
   24,898,208 bytes, SHA-256 `f346d6da8e1a7b5b1dd5fe0cf155f9cc2e36cc7ba1e6dc3c8364c4596dd19477`.
 
-**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][6]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][6]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2187 — the start by size, African Watering Hole (style 11) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47897,7 +47897,7 @@ The take: item 5095's line with `~/ron-golden/run2187`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,065 bytes, SHA-256 `f26beacd338ef18de54e05d8d1ec6f128aaef22fb06936eb9cf30b361cdc286a`; `rontrace.log`,
   23,234,560 bytes, SHA-256 `c0fd47b2a41a61e35c322a067ac4328851dfc73dc27fd9ae7374d6e341710cea`.
 
-**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][7]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][7]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2188 — the start by size, Mediterranean (style 12) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47914,7 +47914,7 @@ The take: item 5095's line with `~/ron-golden/run2188`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,065 bytes, SHA-256 `643b36266f16617ea38575d0beb790e98097eaa3abc1e5ff6566438ecb50e4db`; `rontrace.log`,
   24,055,552 bytes, SHA-256 `5ee55e2626763b9635515441808119ad5a98a7cd464c6f1883d49a3c9c70e26e`.
 
-**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][8]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][8]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2189 — the start by size, Australian Outback (style 13) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47931,7 +47931,7 @@ The take: item 5095's line with `~/ron-golden/run2189`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,064 bytes, SHA-256 `08b3cf89a59c20a1fe101344b6582931ac39544a78c94b63dd83cfb3405885e5`; `rontrace.log`,
   24,419,392 bytes, SHA-256 `37f9114fb288ee251f643e985ee0be9fd4b81837f31e04e9735992bdff036557`.
 
-**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][9]`: state 0 parts on `units`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][9]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
 
 ## run2200 — the start by size, New World (style 16) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47948,7 +47948,7 @@ The take: item 5095's line with `~/ron-golden/run2200`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,064 bytes, SHA-256 `5c75477271b6d6eb1c5356168918f16f00b5ca8bb6a3d169145b218cec3d32b1`; `rontrace.log`,
   26,151,584 bytes, SHA-256 `3e6f8448d85872b897ea653b0eac4a7aa85e16939e9cb510c4c8a655d18ff56e`.
 
-**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][10]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][10]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2201 — the start by size, Colonial Powers (style 17) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47965,7 +47965,7 @@ The take: item 5095's line with `~/ron-golden/run2201`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,064 bytes, SHA-256 `e42f4415eea6348a0b766c3433f19a283a5dfec546777dae22707d41012174d4`; `rontrace.log`,
   23,786,400 bytes, SHA-256 `1572936fe3427f3b430cf78fff6b9eeb55b43fe475c5cf4f889bbddcbb3982d1`.
 
-**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][11]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][11]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 ## run2202 — the start by size, East Meets West (style 19) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47982,7 +47982,7 @@ The take: item 5095's line with `~/ron-golden/run2202`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,065 bytes, SHA-256 `4210f9e4ece08f993c29f2b8b9445e95c3bc0bc033082e963a6cc394d72694d2`; `rontrace.log`,
   27,253,472 bytes, SHA-256 `3d5231ef929a9130b824710853747e085f51e90ca3df8f66638ec6d864634d5b`.
 
-**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][12]`: state 0 parts on `units`, `items`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][12]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
 
 ## run2203 — the start by size, Sea Power (style 20) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -47999,7 +47999,7 @@ The take: item 5095's line with `~/ron-golden/run2203`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,065 bytes, SHA-256 `2cb33cb2cba16b321adf5a23505f9b1b1de430105fe1bab59417cecbbfebdf7f`; `rontrace.log`,
   24,880,064 bytes, SHA-256 `70092cec977da4f0cec626762d9f951e531cc7c364b1733a78667544955bb0d4`.
 
-**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][13]`: state 0 parts on `units`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][13]`: state 0 parts on `units`, the other lines agreeing (on the tree merged with item 5099).
 
 ## run2204 — the start by size, Nile Delta (style 21) on the Big Huge map with 8 seats: a one-state take (2026-12-06, item 5100, `att-5100`)
 
@@ -48016,7 +48016,7 @@ The take: item 5095's line with `~/ron-golden/run2204`, `--end-frame 100`, waite
   `gamelog_p.txt`, 5,064 bytes, SHA-256 `d2a5bbfbfd660b6d73d8bfad5d8c10512c084d2f1f864d5ddcebc0fb8dad08f7`; `rontrace.log`,
   24,465,568 bytes, SHA-256 `39649dcb70686941c259dab14c42e317931411aff783f3d8664028a19ae11a28`.
 
-**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][14]`: state 0 parts on `items`, the other lines agreeing.
+**What it holds**: `diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned`, `OTHER_STATE0[4][14]`: state 0 agrees with the census's start on all twelve lines (on the tree merged with item 5099).
 
 
 ## run2113 — the start by size, Mediterranean (style 12) on the Standard map: the start dump (2026-12-06, item 5099, `att-5099`)
