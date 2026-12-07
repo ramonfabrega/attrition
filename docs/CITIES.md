@@ -2249,8 +2249,8 @@ through the escrow (`Unit::do_repair`'s charge draws the escrow down by the
 same amount, `docs/AI.md` §98). On 4414 ours read escrow 0, 0, food 6000 and
 wood 12026 where theirs kept escrow 1, 1, food 6001 and wood 12027
 (`LeaderData` `+0x468`, `+0x46c`, and the decrypted buckets). `Building::hits_left`
-carries the clamp. *Diff-backed* (`print_ranges` on run2096 over 4411..=4416
-reads 0 ranges with it; test
+carries the clamp. *Diff-backed* (`print_ranges` on run2096 reads 0 ranges over
+4411..=7160 with it, 9 over 4411..=4416 without; test
 `a_repair_past_the_building_s_hits_is_charged_nothing_until_it_is_back_under_them`).
 **Not established**: why that building's damage stood 1,250 past its hits;
 the builds line agrees on it, so both sides hold it. `BuildData::hits@0062e740`'s
