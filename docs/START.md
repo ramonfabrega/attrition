@@ -249,14 +249,8 @@ it (**not built**).
    sea class; the ten equal the function counted over the installed
    start's frame-0 state (`diff::start_walk`), and the start dump prints
    eight of them. **The herds built** (item 4063):
-   `MapGrid::herds` — one herd per herd good the map makes
-   (`Objects::init_good@00653f30`'s `Herds::init_herd@00741bb0`: FISH →
-   `HERDFISH` 0x19b, WHALES → `HERDWHALE` 0x19c, 0x21 → `HERDSHEEP`
-   0x198, and the four others), in the order the goods are made, each
-   taking the first dead herd or else appending; `Good::close@0066d860`
-   closes the first live herd whose `good_o` is the good's index, and the
-   dead herd keeps its number, which is the tag its animals would carry
-   (item 5101; `herds_to_found` tags the live ones by it); then `Setup::build_game@005ac190`'s own loop over the herd list (the
+   `MapGrid::herds`, one per herd good `init_good` makes, dead ones
+   keeping their number (§5, item 5101); then `Setup::build_game@005ac190`'s own loop over the herd list (the
    body of `Herds::start_herds`, inlined: the function itself is entered
    only by the scenario editor's load) founds each live one through
    `Sim::found_herd`, the crate's view over item 3391's swept
