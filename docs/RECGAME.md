@@ -6675,3 +6675,49 @@ The pin is `SEVENTEENTH_SCORES[5].moved`, held by `the_seventeenth_held_out_game
 reached by any diff: no trade on disk prices over 124 or buys under 51 with the wonder held. Which side of the
 frame the Supercollider's completion falls on is ours' reading (`wonders_held` between 5776 and 5976). No line
 dumps the market's `price` or `flux` (`Game::market`), so a price walk could still part unseen.
+
+## 31. Parity held out, eighteenth: the Huge map with eight seats (item 5103)
+
+**The rule** (DECISIONS 178 §5; Ramon's word of 2026-12-07): residue 12's eight rows, the last of the row rule (rows
+12, 32, …, 152: one Nile Delta, three East Indies, two Great Sahara, two Great Lakes), on `MAP_SIZE` 5 (Huge, 90 by
+90) with eight seats, four teams of two, to 24,000 with the fifteenth's human (`building_rule`, `building_orders`,
+thirty-nine rounds to 23,400). The seats are the lobby's own two and the six nations item 5100's Huge lobbies add
+(`by_size::ADDED_TRIBES`: Americans, Indians, Germans, French, Chinese, Egyptians), teams 0, 1, 0, 1, 2, 3, 2, 3 by
+place: the sixteenth's four, then two more pairs. No row's lobby holds more than two seats, so every row takes all
+six. Before it, nothing on disk played more than four seats past state 0.
+
+**The declaration is item 5103's first commit** (`d407f799a`, pushed before any file): `held_eighteenth.rs`,
+`EIGHTEENTH_EIGHTS`, `HELD_OUT_EIGHTEENTH` and `EIGHTEENTH_HUMANS`, printed by `RON_HELD_OUT_PRINT=18` and held by
+`the_eighteenth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats`. Every row builds in this crate's map chain at
+90 by 90 and gives the rule a human; none refuses. `Fours` takes slices for it, the sixteenth's and the seventeenth's
+unchanged. The battery `EIGHTEENTH` is `run2205 + k`, off `SPENT`, on `BATTERIES`, with its seam walk and an empty
+`FALLBACK` row; `repin_held.py` takes residue 12; `ORDINALS` names the nineteenth.
+
+**As found, 1 of 8 whole** (`EIGHTEENTH_LINE` (0, 0) → (1, 8); runs 2205 to 2212, `docs/RUNS.md`). Each row's
+first parting, ours then theirs:
+
+| row | map, start age | run | states | whole | first parting |
+|---|---|---|---|---|---|
+| 12 | Nile Delta, 0 | 2205 | 24,001 | 2 | units 12280 (3577975538, 824742817) |
+| 32 | East Indies, 4 | 2206 | 4,680 (closed on 4679) | 1 | units 0 (649169129, 2281731070); the rest from 3670 |
+| 52 | Great Sahara, 2 | 2207 | 4,685 (closed on 4684) | 1 | world 2637 (2940976891, 3055140636) |
+| 72 | Great Lakes, 5 | 2208 | 6,154 (closed on 6153) | 1 | units, leaders 5254 (484536694, 358773072; 118177947, 3216195737) |
+| 92 | East Indies, 6 | 2209 | 24,001 | 1 | units 0 (984888535, 2617450476); world 3503 |
+| 112 | Great Lakes, 5 | 2210 | 13,014 (closed on 13013) | 1 | ammo 8043 (1895796068, 1785237222) |
+| 132 | East Indies, 8 | 2211 | 11,846 (closed on 11845) | 1 | units 0 (3947756331, 1286334016); leaders 1134 |
+| 152 | Great Sahara, 0 | 2212 | 7,517 (closed on 7516) | 12 | none |
+
+- **The three East Indies rows part on units at state 0**, as item 5101's census did at this size; they are pinned
+  as found there. **Item 5101 landed before this item's gate and moved all three** (`moved`): units agree to 3670,
+  7030 and 3465, and the first partings are now 3670 (units and leaders), 3503 (world) and 1134 (leaders). The
+  line stays 1 of 8 whole.
+- **The game's end** (`GAME_END` (63, 64) → (64, 70)): row 152 ends on the original's tick. Rows 32 and 52 end late
+  in ours (4695 and 4732), rows 72 and 112 early (6061 and 12544), and row 132 is not over in ours by 11845.
+- **The strata** (`AS_FOUND_BY_START_AGE`): first-age (25, 41) → (26, 43), later-age (14, 39) → (14, 45).
+- **The takes' length and size.** The eight ran 12:27 to 14:39 −05:00, one at a time, every one `success` on lane 1
+  with no relaunch and no page fault. The two that ran to 24,000 took 1,751 s (Nile Delta) and 1,784 s (East Indies),
+  about 11 frames a second, against the seventeenth's 965 s for a 12,800-state Standard game. The take directories
+  hold 186 MiB to 5.4 GiB (run2211, 11,846 states), 15.2 GiB together by `du`.
+
+**What is not established.** Whether the five rows that part past state 0 part on one rule or several: no leaf is
+read before the last pin (DECISIONS 170 §4), and every row holds sums alone. The solves are in item 5103's journal.

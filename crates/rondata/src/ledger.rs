@@ -155,6 +155,10 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "parity held out's eight lobbies (item 4413): the pinned table of rows the rule names, and each client-recorded game scored by checksum::playback's twelve state checksums; it reads no dumped record's fields",
     ),
     (
+        "diff/held_eighteenth.rs",
+        "parity held out's eighteenth (item 5103): eight rows of residue 12 declared on the Huge map with eight seats, a battery of held_out's, each client-recorded game scored by checksum::playback's twelve state checksums; it reads no dumped record's fields",
+    ),
+    (
         "diff/held_seventeenth.rs",
         "parity held out's seventeenth (item 5094): eight rows of residue 9 declared on the Standard map with four seats, a battery of held_out's, each client-recorded game scored by checksum::playback's twelve state checksums; it reads no dumped record's fields",
     ),

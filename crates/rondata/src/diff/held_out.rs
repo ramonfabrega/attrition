@@ -15693,11 +15693,22 @@ pub(crate) mod tests {
     }
 
     pub(crate) fn games_score_as_pinned(b: &Battery) {
+        games_score_rows_as_pinned(b, &[0, 1, 2, 3, 4, 5, 6, 7]);
+    }
+
+    /// [`games_score_as_pinned`] on the battery's games `ks` alone (item
+    /// 5103): the eighteenth's eight Huge games walked 1,735 s in one test,
+    /// past the isolated runner's 1800 s under a gate's load, so its test is
+    /// two, each half its states.
+    pub(crate) fn games_score_rows_as_pinned(b: &Battery, ks: &[usize]) {
         let Some(inst) = crate::testenv::install() else {
             return;
         };
         let mut wrong: Vec<String> = Vec::new();
         for (k, held) in b.table.iter().enumerate() {
+            if !ks.contains(&k) {
+                continue;
+            }
             let (Some(rcx), Some(take)) = paths(b, k) else {
                 eprintln!(
                     "skipping: row {} has no file or no run{} take",
@@ -20278,7 +20289,7 @@ pub(crate) mod tests {
     /// [`successor_owed`] has no name to ask the queue for: the list ended
     /// on the tenth, and the tenth's successor was owed by a clause alone
     /// (the pass of 2026-12-02, DECISIONS 171 §5).
-    const ORDINALS: [&str; 18] = [
+    const ORDINALS: [&str; 19] = [
         "first",
         "second",
         "third",
@@ -20297,6 +20308,7 @@ pub(crate) mod tests {
         "sixteenth",
         "seventeenth",
         "eighteenth",
+        "nineteenth",
     ];
 
     /// **Every battery has its seam walk** (the pass of 2026-12-01,
@@ -20505,8 +20517,13 @@ pub(crate) mod tests {
     /// and 149 (ended on 12799), every one whole; later-age (12, 35) -> (14,
     /// 39) with rows 29 (age 6, ended on 9609, parted on 6701), 69 (age 1,
     /// whole), 89 (age 2, ended on 6343, whole) and 109 (age 7, ended on
-    /// 9657, parted on 2551).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(25, 41), (14, 39)];
+    /// 9657, parted on 2551). Item 5103, the eighteenth, on the Huge map:
+    /// first-age (25, 41) -> (26, 43) with rows 12 (parted on 12280) and
+    /// 152 (ended by the original on 7516, whole); later-age (14, 39) ->
+    /// (14, 45) with rows 32 (age 4, ended on 4679), 52 (age 2, ended on
+    /// 4684), 72 (age 5, ended on 6153), 92 (age 6), 112 (age 5, ended on
+    /// 13013) and 132 (age 8, ended on 11845), none whole.
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(26, 43), (14, 45)];
 
     #[test]
     fn as_found_reads_by_start_age() {
@@ -24867,6 +24884,7 @@ pub(crate) const BATTERIES: &[&Battery] = &[
     &FIFTEENTH,
     &super::held_sixteenth::SIXTEENTH,
     &super::held_seventeenth::SEVENTEENTH,
+    &super::held_eighteenth::EIGHTEENTH,
 ];
 
 /// **The seventh's additions** (DECISIONS 154 §7, item 4600), row for row

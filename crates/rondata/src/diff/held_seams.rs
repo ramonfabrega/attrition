@@ -25,6 +25,7 @@
 //! `sim::orders::jobs::computer_repair_explore` entered once, on state 1906,
 //! where the units line parts on `order.type` 3 against 1.
 
+use crate::diff::held_eighteenth::EIGHTEENTH;
 use crate::diff::held_out::tests::paths;
 use crate::diff::held_out::{
     Battery, EIGHTH, ELEVENTH, FIFTEENTH, FIFTH, FIRST, FOURTEENTH, FOURTH, NINTH, SECOND, SEVENTH,
@@ -273,7 +274,7 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// (`TypeIndex` 60, land) on piece 2122's `CHAR_ATTACKWALK` at start 12,
 /// node 0, the key parked 5007b; run2031's packet answers it, and its
 /// `pivot::RELEASES` row agrees with the original on every cell.
-const FALLBACK: [(&str, &[(usize, u64)]); 17] = [
+const FALLBACK: [(&str, &[(usize, u64)]); 18] = [
     ("first", &[]),
     ("second", &[]),
     ("third", &[]),
@@ -291,6 +292,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 17] = [
     ("fifteenth", &[]),
     ("sixteenth", &[]),
     ("seventeenth", &[]),
+    ("eighteenth", &[]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {
@@ -446,5 +448,14 @@ fn the_sixteenth_held_out_walks_list_the_seams_they_enter() {
 fn the_seventeenth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&SEVENTEENTH, "seventeenth") {
         fallback_as_pinned("seventeenth", &w);
+    }
+}
+
+/// The eighteenth, a battery from its declaration (item 5103; DECISIONS
+/// 178 §5).
+#[test]
+fn the_eighteenth_held_out_walks_list_the_seams_they_enter() {
+    if let Some(w) = count_battery(&EIGHTEENTH, "eighteenth") {
+        fallback_as_pinned("eighteenth", &w);
     }
 }
