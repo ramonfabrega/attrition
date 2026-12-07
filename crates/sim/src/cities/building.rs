@@ -282,6 +282,27 @@ impl Building {
         }
     }
 
+    /// `ObjectData::hits_left@006535c0`, the building's vslot `+0x114`:
+    /// `hits_now − damage`, capped at `hits_now`, and 0 when either is
+    /// negative — a building damaged past its hits has none left, not a
+    /// negative count. `Unit::do_repair@005ee420` prices its mending
+    /// against it (item 5098).
+    ///
+    /// SEAM: the hits are `BuildData::hits@0062e740`'s, `+0x54`, with a
+    /// queue arm (a building training a `0x29a`/`0x286` scales them by the
+    /// entry's progress) this crate does not carry.
+    pub const fn hits_left(&self) -> i32 {
+        let hits = self.hits_now();
+        let left = hits - self.damage;
+        if left < 0 || hits < 0 {
+            0
+        } else if hits < left {
+            hits
+        } else {
+            left
+        }
+    }
+
     /// Keeps `health` — combat's share — equal to `hits_now − damage`.
     pub(crate) const fn sync_health(&mut self) {
         self.health = self.hits_now() - self.damage;

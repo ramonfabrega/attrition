@@ -46739,3 +46739,27 @@ The take: run2089's line with `~/ron-golden/run2112`, `--end-frame 100`, waited 
 **What it holds**: `diff::start::by_size::tests::the_standard_size_s_takes_score_as_pinned`, `STANDARD_STATE0[14]`: state 0 agrees with the census's start on all twelve lines.
 **What it holds**: item 5092's leaf. No test reads the take itself. Item 5092 read it: `find_build_spot`'s count by the
 site's number (`docs/ORDERS.md` §5.5) takes `print_ranges … run2095/map-18 5017 5270` from 61 ranges to 0.
+
+## run2096 — parity held out, sixteenth, row 107's file from 4410 to 7160 with every line's ranges (2026-12-06, item 5098, `att-5098`)
+
+DECISIONS 177 §3, item 5098. **What the disk could not answer**: run2085 holds row 107's sums alone, and on item 5091's
+tree its leaders line parts first on 4414 (ours 1073538001, theirs 3908363221); run2094's ranges end on 3782. The solve
+(`adler_solve.py … run2085/map-7 leaders 4414`) fitted two one-byte fits and ten adjacent pairs, four records changed
+against 4413: no one answer. The take: `zsh tools/pass_takes.sh ~/Library/Caches/attrition/gates/item-5098 --wait 1800`,
+one row (`run2096`, `item5083-row107-24000.rcx`, end 7160, word 4414), the launch line `pass_takes.sh`'s own
+(`--end-frame 7160 --allow-early-end`, `RNG_FROM=4410`, `RNG_MASK=0xfff`). Pool lane 1, launched 18:21:23, exited
+18:30:07 (−05:00; 524 s), exit 0, receipt `last_frame` 7160, not ended early, no relaunch, no page fault. The console
+was idle 21,235 s before the launch (`tools/gamelog/away.sh`). Disk 220 GB free before, 181 after the take and before
+the split. Map 7, seed 12345.
+
+- `rontrace.ranges` 3,740,405,488 bytes, SHA-256 `eb206598033583e7f619c127f5814e573a15f7164c3e64b7a045551c876add64`,
+  split by `filerun.py` into 4 pieces (3.48 GiB on disk before, 0.41 GiB after); `rontrace.log` 393,235,904 bytes,
+  SHA-256 `0a99e4237f38bdbde8dfc9db4f0606e86588e2912b00c1a56e4097b0bb47350a`, and its sums file 12,210,208. Filed with
+  `filerun.py run2096 heldout16-row107-ranges-7160` (linked).
+- **Printed** (`print_ranges … run2096/map-7 4411 4416` on the base): 4411 to 4413 agree on every line. On 4414 three
+  ranges of the leaders line part, all record 2 (who 2): `LeaderData` `+0x468` and `+0x46c`, `escrow[0]` and
+  `escrow[1]`, ours 0, 0 and theirs 1, 1; the decrypted buckets, food ours 6000 theirs 6001, wood ours 12026 theirs
+  12027. The same three on 4415 and 4416. 9 ranges differ over 4411..=4416.
+
+**What it holds**: item 5098's leaf. No test reads the take itself. Item 5098 read it: `Unit::do_repair`'s price reads
+`ObjectData::hits_left`, never below 0 (`docs/CITIES.md` §9.3).
