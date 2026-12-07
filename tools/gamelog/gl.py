@@ -7,6 +7,7 @@ gl.py frames [file]                   count BEGIN FRAME and print first/last fra
 gl.py grep <regex> [max] [file]       grep with line numbers
 gl.py lines <a> <b> [file]            print lines a..b
 """
+import dumpfile
 import sys, os, re
 LOGS = os.path.expanduser("~/ron-data/AppData/Roaming/Microsoft Games/Rise of Nations/Logs")
 DEFAULT = os.path.join(LOGS, "gamelog.txt")
@@ -28,7 +29,7 @@ if cmd in ("first", "nth"):
     f = path(rest[1] if len(rest) > 1 else None)
     pat = "BEGIN " + block
     buf = []; seen = -1; grab = 0
-    with open(f, encoding="utf-8", errors="replace") as fh:
+    with dumpfile.open_dump(f, encoding="utf-8", errors="replace") as fh:
         for i, line in enumerate(fh):
             if grab:
                 buf.append(line); grab -= 1
@@ -44,17 +45,17 @@ if cmd in ("first", "nth"):
 elif cmd == "frames":
     f = path(sys.argv[2] if len(sys.argv) > 2 else None)
     first = last = None; c = 0
-    with open(f, encoding="utf-8", errors="replace") as fh:
+    with dumpfile.open_dump(f, encoding="utf-8", errors="replace") as fh:
         for line in fh:
             if line.lstrip().startswith("BEGIN FRAME"):
                 c += 1; last = line.strip()
                 if first is None: first = last
-    print(c, first, last, os.path.getsize(f))
+    print(c, first, last, dumpfile.size(f))
 elif cmd == "grep":
     rx = re.compile(sys.argv[2]); mx = int(sys.argv[3]) if len(sys.argv) > 3 else 50
     f = path(sys.argv[4] if len(sys.argv) > 4 else None)
     c = 0
-    with open(f, encoding="utf-8", errors="replace") as fh:
+    with dumpfile.open_dump(f, encoding="utf-8", errors="replace") as fh:
         for i, line in enumerate(fh):
             if rx.search(line):
                 print(i + 1, line.rstrip()); c += 1
@@ -62,7 +63,7 @@ elif cmd == "grep":
 elif cmd == "lines":
     a, b = int(sys.argv[2]), int(sys.argv[3])
     f = path(sys.argv[4] if len(sys.argv) > 4 else None)
-    with open(f, encoding="utf-8", errors="replace") as fh:
+    with dumpfile.open_dump(f, encoding="utf-8", errors="replace") as fh:
         for i, line in enumerate(fh):
             if a <= i + 1 <= b: sys.stdout.write(line)
             if i + 1 > b: break

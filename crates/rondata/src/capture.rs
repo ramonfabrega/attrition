@@ -126,7 +126,7 @@ pub fn read(path: impl AsRef<Path>) -> Text {
         }
         drop(shared);
         counted(false);
-        let text = Arc::new(std::fs::read_to_string(path).unwrap_or_default());
+        let text = Arc::new(read_string(path).unwrap_or_default());
         let mut shared = SHARED.lock().unwrap_or_else(|e| e.into_inner());
         let map = shared.get_or_insert_with(HashMap::new);
         map.retain(|_, (_, _, w)| w.strong_count() > 0);
@@ -182,4 +182,7 @@ mod tests {
 
 /// Experimental opt-in archive writer; indexed reads accept explicit `.rcap` paths.
 pub mod archive;
+#[cfg(test)]
+mod readers;
 mod source;
+pub use source::{Dump, open, read_bytes, read_string};

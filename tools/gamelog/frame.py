@@ -25,6 +25,7 @@ block is `BEGIN FRAME 701`; a cut that waited for `652` ran to the dump's
 end — 2.0 M lines for 651 on run1542, forty frames, and `one.py --file`
 read the last record in the file rather than the frame's (Loop 3977).
 """
+import dumpfile
 import os
 import sys
 
@@ -39,7 +40,7 @@ os.makedirs(os.path.dirname(out), exist_ok=True)
 
 start = f"BEGIN FRAME {frame}"
 keep, n = False, 0
-with open(path, errors="replace") as fh, open(out, "w") as w:
+with dumpfile.open_dump(path, errors="replace") as fh, open(out, "w") as w:
     for line in fh:
         s = line.strip()
         if s.startswith("BEGIN FRAME"):

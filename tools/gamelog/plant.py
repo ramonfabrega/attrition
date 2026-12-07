@@ -29,6 +29,7 @@ the grids, and plants every cell under `COAST_BASE` 3 and 0 (the shipped
 tilesets: four `BASELAND` bases, one `SANDY`, one `OCEAN`). `cell` plants in
 the order given, each on the grid the one before left.
 """
+import dumpfile
 import os, sys, hashlib, collections
 from multiprocessing import Pool
 
@@ -416,7 +417,7 @@ def first_grid(path, cap=6_000_000):
     info = {"players": 0, "frame": None}
     gi = None
     try:
-        with open(path, "rb") as f:
+        with dumpfile.open_dump(path, "rb") as f:
             for n, raw in enumerate(f):
                 if n > cap:
                     break
@@ -493,7 +494,7 @@ def scan(style=None):
 
 def printed_writes(path):
     import re
-    with open(path, "rb") as f:
+    with dumpfile.open_dump(path, "rb") as f:
         for raw in f:
             s = raw.decode("latin-1")
             if "Set edge" in s:
@@ -505,7 +506,7 @@ def printed_writes(path):
 def printed_corners(path):
     """check_for_diagonal's own prints (TERRAIN detail 0x24), in order."""
     import re
-    with open(path, "rb") as f:
+    with dumpfile.open_dump(path, "rb") as f:
         for raw in f:
             s = raw.decode("latin-1")
             if "Set edge" in s:

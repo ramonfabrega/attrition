@@ -62,6 +62,7 @@ belongs to it: the dump indents a leader's `who` one deeper than its `BEGIN
 LEADERDATA` but its `leader_flags` at the same depth, and both are the
 leader's.
 """
+import dumpfile
 import hashlib
 import os
 import sys
@@ -78,7 +79,7 @@ def digests(path, exclude=(), drop=()):
     heads = tuple(b"BEGIN " + e.encode() for e in exclude)
     keys = tuple(k.encode() for k in drop)
     skip_depth = None
-    with open(path, "rb") as f:
+    with dumpfile.open_dump(path, "rb") as f:
         for line in f:
             s = line.rstrip(b"\r\n")
             t = s.lstrip(b" ")

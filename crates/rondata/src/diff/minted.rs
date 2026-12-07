@@ -3076,7 +3076,7 @@ fn rounds_at(script: &[Order], frame: i64) -> Option<Vec<Round>> {
 
 /// A take's dumped window, from its first `BEGIN FRAME` line to its end.
 fn window_bytes(take: &str) -> Option<Vec<u8>> {
-    let bytes = std::fs::read(dump(take)?).unwrap();
+    let bytes = crate::capture::read_bytes(dump(take)?).unwrap();
     let at = bytes
         .windows(13)
         .position(|w| w == b" BEGIN FRAME ")
@@ -3405,7 +3405,7 @@ fn market_effects_ours(orders: &[Order], at: &[i64]) -> Vec<MarketEffect> {
 /// `at`. `None` when the take is not filed or prints no bucket.
 fn market_effects_theirs(take: &str, at: &[i64]) -> Option<Vec<MarketEffect>> {
     use std::io::BufRead;
-    let file = std::fs::File::open(dump(take)?).ok()?;
+    let file = crate::capture::open(dump(take)?).ok()?;
     let mut out = Vec::new();
     let (mut frame, mut who, mut got) = (-1i64, -1i64, Vec::new());
     for line in std::io::BufReader::new(file).lines() {
@@ -4195,7 +4195,7 @@ fn name_effects_ours(orders: &[Order], at: &[i64]) -> Vec<NameEffect> {
 /// `who`. The block parser keeps a bare line as a key with an empty value
 /// and the rest of the line, past its first space, as the value.
 fn name_effects_theirs(take: &str, at: &[i64]) -> Option<Vec<NameEffect>> {
-    let text = std::fs::read_to_string(dump(take)?).unwrap();
+    let text = crate::capture::read_string(dump(take)?).unwrap();
     let log = crate::gamelog::Log::parse(&text);
     let mut theirs = Vec::new();
     for (n, frame) in log.frames() {

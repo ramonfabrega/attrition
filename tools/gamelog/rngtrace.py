@@ -11,6 +11,7 @@ number of `Random::get` draws since the previous record (a forward walk of
 the 32-bit LCG, capped). `docs/ORACLE.md`, "The setup path's checksum trace
 is the RNG state".
 """
+import dumpfile
 import os
 import re
 import sys
@@ -34,7 +35,7 @@ def steps(a, b, cap=CAP):
 rows = []
 cur = None
 frame = None
-with open(path, encoding="latin-1") as f:
+with dumpfile.open_dump(path, encoding="latin-1") as f:
     for lineno, l in enumerate(f, 1):
         s = l.strip()
         if l.startswith("BEGIN FRAME") or l.startswith(" BEGIN FRAME"):

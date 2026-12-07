@@ -8,6 +8,7 @@ inside ANIMALDATA) with position, orders_x/y, idle/waiting, the order stack
 (type + each order's scalar fields, first wins) and each GUY's
 type/cur_anim/cur_time/end_time/stopped.
 """
+import dumpfile
 import json
 import sys
 
@@ -49,7 +50,7 @@ def close_to(indent):
             build = None
 
 
-with open(path, encoding="latin-1") as f:
+with dumpfile.open_dump(path, encoding="latin-1") as f:
     for line in f:
         if not line.strip():
             continue

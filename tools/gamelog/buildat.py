@@ -19,6 +19,7 @@ the slots are cut at `queued`. A dump with CRLF line ends reads the same
 the type number stands alone. Exits 2 when no named building is on any
 frame asked.
 """
+import dumpfile
 import os
 import sys
 
@@ -31,7 +32,7 @@ def buildings(path, lo, hi):
     frame = None
     block = None
     depth = None
-    with open(path, encoding='utf-8', errors='replace') as fh:
+    with dumpfile.open_dump(path, encoding='utf-8', errors='replace') as fh:
         for line in fh:
             s = line.rstrip('\r\n')
             stripped = s.lstrip(' ')

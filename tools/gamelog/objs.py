@@ -9,6 +9,7 @@ player**: units count from 0 and buildings from 2000, so a line is identified
 by (kind, who, o) and not by o alone. `guy` is the unit's TypeIndex, and is
 only filled in when gamelog.ini has GUYS at 1 or more under the phase.
 """
+import dumpfile
 import os
 import sys
 
@@ -18,7 +19,7 @@ RECORDS = ("UNITDATA", "BUILDDATA", "ANIMALDATA", "CITYDATA", "LEADERDATA")
 path = sys.argv[1] if len(sys.argv) > 1 else DEFAULT
 cur = None
 recs = []
-for line in open(path):
+for line in dumpfile.open_dump(path):
     s = line.strip()
     if s.startswith("BEGIN "):
         name = s[6:]

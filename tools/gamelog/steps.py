@@ -15,6 +15,7 @@ printed only when something in that set changed since the previous frame;
 `--all` prints every frame. `--names` takes a `index<TAB>name` file to
 label `t` (the `TypeIndex` enum; `rondata` can write one).
 """
+import dumpfile
 import os
 import re
 import sys
@@ -38,7 +39,7 @@ def leaders(path, who, lo, hi):
     frame = None
     block = None
     block_indent = 0
-    with open(path, encoding="utf-8", errors="replace") as f:
+    with dumpfile.open_dump(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             s = line.rstrip("\n")
             st = s.strip()

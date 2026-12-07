@@ -7,6 +7,7 @@ KIND is the record's BEGIN name (UNITDATA, BUILDDATA, CITYDATA, LEADERDATA).
 With no fields the whole record is printed. Exits non-zero when the object is
 absent, which is itself the answer to "was the site disbanded?".
 """
+import dumpfile
 import os
 import sys
 
@@ -24,7 +25,7 @@ want = argv[3:]
 
 cur = None
 recs = []
-for line in open(path):
+for line in dumpfile.open_dump(path):
     s = line.strip()
     if s.startswith("BEGIN "):
         if s[6:] in RECORDS:

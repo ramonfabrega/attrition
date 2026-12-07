@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Raw per-frame trace of one unit: damage, frac, hits, angle, damage_* fields."""
+import dumpfile
 import sys
 
 path, who, o = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -15,7 +16,7 @@ def deg(a):
 cur = None
 frame = None
 last = None
-for line in open(path):
+for line in dumpfile.open_dump(path):
     s = line.strip()
     if s.startswith("BEGIN "):
         name = s[6:]

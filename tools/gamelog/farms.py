@@ -2,6 +2,7 @@
 """farms.py <gamelog> block [block ...] -- the Farms list at the first pass of
 each frame block: per farm (in list order) who/o, empties, and every
 non-empty cell as (print-index, status, percent)."""
+import dumpfile
 import sys
 
 path = sys.argv[1]
@@ -15,7 +16,7 @@ def farms_at(block):
     grab = False
     cur = None
     n = None
-    with open(path, encoding="latin-1") as f:
+    with dumpfile.open_dump(path, encoding="latin-1") as f:
         for line in f:
             s = line.strip()
             if s.startswith("BEGIN FRAME"):

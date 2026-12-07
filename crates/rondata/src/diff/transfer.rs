@@ -217,7 +217,7 @@ fn int(b: &[u8]) -> Option<i64> {
 /// **Reads one dump's leader records**, every frame's first per leader (as
 /// `Log::leader_block` takes the first), and its units' supply records.
 pub(crate) fn extract(path: &Path) -> std::io::Result<Vec<Rec>> {
-    let f = std::fs::File::open(path)?;
+    let f = crate::capture::open(path)?;
     let mut r = std::io::BufReader::with_capacity(1 << 20, f);
     let mut buf = Vec::with_capacity(256);
     let mut out: Vec<Rec> = Vec::new();
@@ -530,7 +530,11 @@ fn records(name: &str) -> Option<Vec<Rec>> {
         .duration_since(std::time::UNIX_EPOCH)
         .ok()?
         .as_secs();
-    let key = cache_dir().join(format!("{name}.{}.{mtime}", meta.len()));
+    // The whole dump's length, every piece's (item 5097): keyed on the
+    // path's own `len` a split dump's key was its first piece's, and the
+    // pass of 2026-12-06 left the first piece's pairs cached under it.
+    let len = crate::capture::open(&path).ok()?.len().ok()?;
+    let key = cache_dir().join(format!("{name}.{len}.{mtime}"));
     if let Ok(text) = std::fs::read_to_string(&key)
         && let Some(r) = decode(&text)
     {

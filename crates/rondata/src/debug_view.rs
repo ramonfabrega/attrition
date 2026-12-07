@@ -400,7 +400,7 @@ mod tests {
             return;
         };
         let loaded = crate::load::load(&install).unwrap();
-        let text = std::fs::read_to_string(&path).unwrap();
+        let text = crate::capture::read_string(&path).unwrap();
         let log = crate::gamelog::Log::parse(&text);
         let expected =
             crate::diff::run_traced(&loaded, &log, sim::Tuning::RON, Some(20), None, &[], None)

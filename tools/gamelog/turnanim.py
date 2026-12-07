@@ -20,6 +20,7 @@ that did not reach what it was staged for.
 the last of them. At `GUYS=2` — run39's setting — a `GUY` block stops after
 `ox` and the question cannot be asked of the file at all.
 """
+import dumpfile
 import os
 import sys
 
@@ -42,7 +43,7 @@ def main():
     hits = []
     in_guy = False
 
-    with open(path, encoding="utf-8", errors="replace") as f:
+    with dumpfile.open_dump(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             s = line.strip()
             if s.startswith("BEGIN FRAME "):
