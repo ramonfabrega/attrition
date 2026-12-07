@@ -20278,7 +20278,7 @@ pub(crate) mod tests {
     /// [`successor_owed`] has no name to ask the queue for: the list ended
     /// on the tenth, and the tenth's successor was owed by a clause alone
     /// (the pass of 2026-12-02, DECISIONS 171 §5).
-    const ORDINALS: [&str; 18] = [
+    const ORDINALS: [&str; 19] = [
         "first",
         "second",
         "third",
@@ -20297,6 +20297,7 @@ pub(crate) mod tests {
         "sixteenth",
         "seventeenth",
         "eighteenth",
+        "nineteenth",
     ];
 
     /// **Every battery has its seam walk** (the pass of 2026-12-01,
@@ -24864,6 +24865,7 @@ pub(crate) const BATTERIES: &[&Battery] = &[
     &FIFTEENTH,
     &super::held_sixteenth::SIXTEENTH,
     &super::held_seventeenth::SEVENTEENTH,
+    &super::held_eighteenth::EIGHTEENTH,
 ];
 
 /// **The seventh's additions** (DECISIONS 154 §7, item 4600), row for row

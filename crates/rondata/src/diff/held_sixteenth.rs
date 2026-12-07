@@ -17,12 +17,14 @@ use crate::lobby::Event;
 /// nations, and each of the four seats on one of two teams.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Fours {
-    /// The `mapsizes` entry (`MAP_SIZE`): 3, "Standard (4-player)", 70.
+    /// The `mapsizes` entry (`MAP_SIZE`): 3, "Standard (4-player)", 70;
+    /// 5, "Huge", 90, for the eighteenth (item 5103).
     pub size: u8,
-    /// The two added computers' nations (`PLAYER tribe`).
-    pub tribes: [u8; 2],
-    /// Each seat's team, by place.
-    pub teams: [i32; 4],
+    /// The added computers' nations (`PLAYER tribe`), in seat order: two
+    /// here, six for the eighteenth.
+    pub tribes: &'static [u8],
+    /// Each seat's team, by place: four here, eight for the eighteenth.
+    pub teams: &'static [i32],
 }
 
 impl Fours {
@@ -30,7 +32,8 @@ impl Fours {
     /// as a person sets it before seating, then the seats, then the teams.
     /// A lobby of three seats takes the second computer alone, as the
     /// seventh's `NO_SEAT` row took the team alone (the seventeenth's row
-    /// 109, item 5094): four seats either way.
+    /// 109, item 5094): four seats either way. A lobby of `seats` skips the
+    /// first `seats − 2` additions, so every row reaches `teams.len()`.
     pub(crate) fn events(&self, seats: usize) -> Vec<Event> {
         let setting = crate::lobby::SETTINGS
             .iter()
@@ -66,8 +69,8 @@ pub(crate) const SIXTEENTH_ROWS: [usize; 8] = [7, 27, 47, 67, 87, 107, 127, 147]
 /// added computer team 0, the row's computer and the second team 1.
 pub(crate) const SIXTEENTH_FOURS: Fours = Fours {
     size: 3,
-    tribes: [20, 21],
-    teams: [0, 1, 0, 1],
+    tribes: &[20, 21],
+    teams: &[0, 1, 0, 1],
 };
 
 /// The item whose recording each row's is (`item<N>-row<RRR>-24000.rcx`),
