@@ -291,7 +291,10 @@ fn a_closed_herd_good_leaves_its_herd_dead_at_its_number() {
     g.goods[0] = None;
     assert_eq!(g.init_good(stone, 3, 3), 0, "the dead slot, no herd");
     let row = |g: &MapGrid| -> Vec<(i32, i32, usize, bool)> {
-        g.herds.iter().map(|h| (h.cx, h.kind, h.good_o, h.alive)).collect()
+        g.herds
+            .iter()
+            .map(|h| (h.cx, h.kind, h.good_o, h.alive))
+            .collect()
     };
     assert_eq!(row(&g), [(1, 0x19b, 0, false), (2, 0x198, 1, true)]);
     // Closing a good that is not a herd good closes no herd.
