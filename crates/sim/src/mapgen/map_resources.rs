@@ -765,8 +765,9 @@ pub(crate) fn place_good(g: &mut MapGrid, fp: Footprint, ty: i32, x: i32, y: i32
 /// 0x200 cleared and, where the type blocks, `set_blocked_at(.., 0)`, x
 /// outer; flag 1 off the cell of the footprint's first tile; then
 /// `World::clear_down@006b3ad0` on the centre's cell, whose `down` and
-/// `down_who` go to −1 when no object chain hangs there. A herd type's
-/// `Herd::close` is not reached: no herd exists inside `Terrain::init`.
+/// `down_who` go to −1 when no object chain hangs there; then a herd
+/// good's herd is closed ([`MapGrid::close_herd_of`]): `init_good` founded
+/// it inside `Terrain::init`, and it stays dead at its index (item 5101).
 pub(crate) fn close_good(g: &mut MapGrid, fp: Footprint, slot: usize) {
     let Some((_, x, y)) = g.goods[slot] else {
         return;
@@ -788,5 +789,6 @@ pub(crate) fn close_good(g: &mut MapGrid, fp: Footprint, slot: usize) {
         c.down = -1;
         c.down_who = -1;
     }
+    g.close_herd_of(slot);
     g.goods[slot] = None;
 }

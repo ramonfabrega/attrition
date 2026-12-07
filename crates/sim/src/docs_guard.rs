@@ -2665,7 +2665,6 @@ const UNSCANNED_SEAMS: &[(&str, usize)] = &[
     ("crates/sim/src/orders/order.rs", 2),
     ("crates/sim/src/orders/think.rs", 3),
     ("crates/sim/src/cities/rally.rs", 3),
-    ("crates/sim/src/cities/site_recruit.rs", 1),
 ];
 
 /// **A `SEAM` that says "no capture has X" names the scan that found

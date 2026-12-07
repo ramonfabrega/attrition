@@ -235,8 +235,10 @@ pub struct CellData {
     /// and maintained so the dump's own column can be compared.
     pub bad: u8,
     /// `WData.down`, `WData.down_who`: the object chained at this cell.
+    /// Both are `short` (+0x8, +0xa): a good's index past 127 is a
+    /// `down_who` past a byte (item 5101: the Huge map's fish).
     pub down: i16,
-    pub down_who: i8,
+    pub down_who: i16,
 }
 
 /// The world: a grid of cells, each in at most one region, each with a primary

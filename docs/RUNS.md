@@ -48429,3 +48429,67 @@ The take: run2079's line with `~/ron-golden/run2212`, waited on with `waitrun.sh
   145,931,104 bytes, SHA-256 `892edf9589942aefdd1a288af4e771f969c42679dd45c442cebdbc3f84e9e210`.
 
 **What it holds**: `diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned`, `EIGHTEENTH_SCORES[7]`: twelve lines whole on 7,517 states, to the original's close on 7516; ours' game is over on 7517, the original's tick (`game_end`).
+
+## run2217 — the start by size, New World (style 16) on the Standard map with four seats: every line's ranges from the start to 36 (2026-12-07, item 5101, `att-5101`)
+
+DECISIONS 177 §7, 178 §6. **What the disk could not answer**: run2108 holds state 0's sums alone, and its `units` line
+parts there (ours 1193826507, theirs 1336432870); the start dump of the same lobby (run2114) agrees on the whole block,
+and the installer is no oracle for the line's runtime fields (item 5099). A packet cannot stand at frame 0 (`docs/CHECKSUM.md`
+§24), so the take is a ranges record, whose first set is the start's. The file: run2108's,
+`~/ron-golden/recordings/item5095-style16-standard-100.rcx`. The take: run2108's line with `--end-frame 36`, `--tracer-def
+RON_RANGES --tracer-def RNG_MASK=0xfff` and `RNG_FROM` at its default (−2), waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5101/take.sh`). `away.sh` read the console touched 426 s before; the script
+waited 600 s for it.
+- **The run**: pool lane 2, launched 12:29:46 −05:00, exited 12:30:26, exit 0, `success` true, relaunched: none. 37
+  frames, `last_frame` 36, not ended early. Map 16. The logged players: tribes 4, 11, 20, 21 (`who` 0 the human).
+- Filed with `filerun.py run2217 bysize-style16-standard-ranges-36` (linked). In place, `~/ron-golden/run2217/map-16/`:
+  `rontrace.ranges` 40,561,528 bytes, SHA-256 `872530d47101b52bc81464b9f22a436f2bf3cbeaa62824731c60995b48975838`;
+  `rontrace.log` 15,552,096 bytes, SHA-256 `d07838937e9644ede7e152cb32f99e01f57923b8a1d52f4a8c57c03032f77ac2`;
+  `gamelog_p.txt` 3,316 bytes, SHA-256 `927bc90c86edfc842e0df67142cc06e7b1c0c35b1b69257c6852de47c0f0614a`.
+- **Printed** (`print_ranges … run2217/map-16 0 0`): 27 ranges part, all on the units line, all `collide_frame..play`'s
+  `u86` (`UnitData+0x86`, the herd tag) of `who` 8's type 411 (the fish, nine herds of three, records 111 to 137): ours
+  42 to 50, the original's 43 to 51. After item 5101's dead herd, 0 ranges differ on states 0 to 3.
+
+**What it holds**: item 5101's first leaf, the herd a closed fish good leaves dead. No test reads the take itself.
+
+## run2218 — the start by size, East Indies (style 18) on the Huge map with eight seats: every line's ranges from the start to 36 (2026-12-07, item 5101, `att-5101`)
+
+DECISIONS 177 §7, 178 §6. **What the disk could not answer**: run2166 holds state 0's sums alone, and after run2217's
+rule its `units` line still parts there. No start dump of an eight-seat lobby is on disk. The file: run2166's,
+`~/ron-golden/recordings/item5100-style18-huge-100.rcx`. The take: run2217's line on that file
+(`take.sh 2218 item5100-style18-huge-100.rcx bysize-style18-huge-ranges-36`). The console was idle 1,481 s before the
+launch.
+- **The run**: pool lane 2, launched 12:37:05 −05:00, exited 12:37:45, exit 0, `success` true, relaunched: none. 37
+  frames, `last_frame` 36, not ended early. Map 18. The logged players: tribes 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0
+  the human).
+- Filed with `filerun.py run2218 bysize-style18-huge-ranges-36` (linked). In place, `~/ron-golden/run2218/map-18/`:
+  `rontrace.ranges` 60,750,172 bytes, SHA-256 `e30a75f6ff2208e1dba4600551cb8afc8c9de8c438030c4324bcec77d5c36d6b`;
+  `rontrace.log` 20,376,032 bytes, SHA-256 `92ee87bb4dca1e237d065ff77d7dfc2057af67e073cb11f5c43725173440684c`;
+  `gamelog_p.txt` 5,062 bytes, SHA-256 `064ff230bdb6e15fc50fca0c5138b02171feb8538f4596a6071ba65448d6b25f`.
+- **Printed** (`print_ranges … run2218/map-18 0 0`, on the dead herd's tree): 21 ranges part, all on the units line,
+  all `myhits..launch_frames`' `down_who` (`UnitData+0x2e`) of `who` 8's type 411: ours −128 to −108, the original's
+  128 to 148, the fish chained onto goods past index 127 through a cell `down_who` kept as a byte. After
+  `sim::world::CellData::down_who` became an `i16` (`WData+0xa`, `short`), 0 ranges differ on states 0 to 3.
+
+**What it holds**: item 5101's second leaf, `down_who`'s width. No test reads the take itself.
+
+## run2219 — the start by size, Mediterranean (style 12) on the Tiny map with two seats: the start dump (2026-12-07, item 5107, `att-5107`)
+
+DECISIONS 177 §7, 178 §6; `docs/START.md` §5. **What the disk could not answer**: run2128 (item 5100) holds state 0's
+sums alone, and on item 5101's tree it parts on eight lines (`units`, `builds`, `guys`, `leaders`, `cities`, `items`,
+`goods`, `world`). No start dump or setup trace of a Tiny lobby is on disk. The file is run2128's:
+`~/ron-golden/recordings/item5100-style12-tiny-100.rcx`, 59,213 bytes, SHA-256
+`3edf7bf61581634cfc3766879389858c5bea378f7458bc104b734556e2ad4618`.
+- **The line**: run2113's (`--end-frame 36 --timeout 1200 --dump-all-start --cover cover=0`; `check_all_level` 14,
+  `CHECKSUM` 2, a start `WORLD` 6, log window 0 2), launched with `RON_LANE_WAIT=3600` after `away.sh` exit 0, waited on
+  with `waitrun.sh` (`~/Library/Caches/attrition/gates/item-5107/start.sh`).
+- **The run**: pool lane 2, launched 13:37:13 −05:00, exited 13:40:32 (155 s from the game's launch), exit 0, `success`
+  true, **relaunched once** (`exit_before_frame_zero` after 34.7 s, exit 9; the lane's, as run2128's first launch),
+  page faults 0. 37 frames, `last_frame` 36, not ended early. Map 12, seed 12345. The logged players: tribes 4, 11
+  (`who` 0 the human, flags 7; the computer flags 1).
+- Filed with `filerun.py run2219 bysize-style12-tiny-start` (linked). In place, `~/ron-golden/run2219/map-12/`:
+  `gamelog_p.txt`, 120,448,922 bytes, SHA-256 `c56ae84bab093dfeee372c9c3201c146d53ab934d8c5072d2c006a70aac0e2c1`;
+  `rontrace.log`, 4,232,480 bytes, SHA-256 `9dbebd5bd168d0587f24ceb38392c71eb16daf90331d329e29a1ae29eec64882`.
+
+**What it holds**: a lobby of the start census (`every_lobby_s_start_built_from_its_choices`, `START_LOBBIES` 164), the
+Tiny Mediterranean's start block and setup trace against `from_lobby`'s.

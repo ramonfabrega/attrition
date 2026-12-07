@@ -1121,3 +1121,85 @@ fn a_human_leader_is_skipped() {
     s.check_orphaned_buildings(0);
     assert!(s.buildings[b].alive);
 }
+
+/// **A wonder site counts its rival on the live clock** (item 5106,
+/// `docs/RECGAME.md` §30; `Wall::process@00640450`'s leader loop over
+/// `unbuilt_wonders.lists`): each site's progress is `job_counter /
+/// construct_time(0)` (Build vslot `+0x18c`,
+/// `BuildData::construct_time@0062d5c0`), the live clock with the President
+/// near, never the stored `constr_time`. Row 109's 2550: Napoleon's Space
+/// Program `1/2026` at 152,313 of 1,080,000 (0.141), five builders; Ivan's
+/// `2/2035` at 137,000 of 1,200,000 — behind on the stored clock (0.114),
+/// ahead on the live one with his President by it (902,255, 0.152) — so
+/// `want` is six and the gathering Citizen `1/59` leaves its Farm `1/2002`
+/// for the site on 2551. Made to fail with `rival_wonders` back on the
+/// stored `constr_time` (no recruit with the President near).
+#[test]
+fn a_wonder_site_counts_a_rival_ahead_on_the_live_clock_and_pulls_a_gatherer() {
+    let mut f = fx();
+    let s = &mut f.sim;
+    let wonder_rec = s
+        .tables
+        .build_types
+        .iter()
+        .position(|t| t.ident == Ident::Wonder)
+        .expect("the fixture's wonder");
+    s.tables.build_types[wonder_rec].wonder = true;
+    // The two sites: who 1's (the computer recruiting) and who 0's rival.
+    let mine = s.init_build(1, wonder_rec, tile_pos(4, 4), false);
+    let theirs = s.init_build(0, wonder_rec, tile_pos(11, 11), false);
+    assert!(!s.buildings[mine].active && !s.buildings[theirs].active);
+    s.buildings[mine].job_counter = 152_313;
+    s.buildings[mine].constr_time = 1_080_000;
+    s.buildings[mine].helpers = 5;
+    s.buildings[theirs].job_counter = 137_000;
+    s.buildings[theirs].constr_time = 1_200_000;
+    // The gatherer: who 1's Citizen on its Farm, inside the recruit's reach.
+    let farm = s.init_build(1, f.farm_rec, tile_pos(4, 8), false);
+    s.activate(farm, false, true);
+    let mut u = crate::Unit::new(1, 0, tile_pos(4, 7), 40);
+    // The tree's first unit type: the `is(PEASANTS, 1)` lineage.
+    u.ty = Some(0);
+    u.on_map = true;
+    let u = s.add_unit(u);
+    s.add_gather_order(u, farm, crate::orders::QueuePos::New, false);
+    let builds = |s: &Sim| {
+        s.units[u]
+            .orders
+            .iter()
+            .filter(|o| matches!(o.body, Body::Build(x) if x == mine))
+            .count()
+    };
+    s.site_recruit(mine);
+    assert_eq!(
+        builds(s),
+        0,
+        "the rival behind on its clock (0.114 < 0.141): five builders are enough"
+    );
+    // Who 0's President by its site: 1,200,000 × 100 / 133 = 902,255.
+    let president = s.add_unit_type(UnitType {
+        hits: 100,
+        type_index: 0x163,
+        cols: crate::ai::ai_load::UnitCols {
+            unit_flags2: crate::ai::ai_load::uflags2::FLAG2_GENERAL,
+            ..crate::ai::ai_load::UnitCols::default()
+        },
+        ..UnitType::default()
+    });
+    let _ = s.init_unit(0, president, tile_pos(11, 12));
+    assert_eq!(
+        s.construct_time_of(theirs),
+        902_255,
+        "the President's clock"
+    );
+    assert_eq!(
+        s.buildings[theirs].constr_time, 1_200_000,
+        "the stored one stands"
+    );
+    s.site_recruit(mine);
+    assert_eq!(
+        builds(s),
+        1,
+        "the rival ahead on the live clock (0.152 > 0.141): six wanted, the gatherer sent"
+    );
+}
