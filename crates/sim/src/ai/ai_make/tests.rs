@@ -765,6 +765,73 @@ fn market_speculation_clamps_escrow_behind_the_gate() {
     assert_eq!(s.economy.ledgers[1].escrow[Resource::Timber as usize], 3999);
 }
 
+/// **A held Supercollider pins the sell price at `SUPER_SELL` or over**
+/// (item 5108, `LeaderData::calc_market_prices@006dc2a0`, the
+/// `has_wonder(this, 0x21d)` arm after the three floors): row 109's
+/// Napoleon on 5976, tier 1 off a knowledge bucket of 184, sells food,
+/// timber and metal at 59, 59 and 58, and oil at the clamp's 50 where its
+/// own price and flux make 36, short of the tier's 37. The original's
+/// 5977 holds wealth 6461 and oil 9966; without the clamp this crate
+/// held 6411 and 10066 (run2215).
+#[test]
+fn a_held_supercollider_sells_oil_at_super_sell_under_the_tier_price() {
+    let held = |collider: bool| -> ([i32; RESOURCES], (i32, i32)) {
+        let mut f = fx();
+        let wonder = f.wonder;
+        let off = f.tech;
+        let s = &mut f.sim;
+        give_a_market(s);
+        s.tech[1].epoch[Line::Commerce.index()] = BUY_SELL_COMMERCE_LEVEL;
+        // The seventeen wonders' tree entries, the fixture's one wonder
+        // standing in the Supercollider's place and a tech (which no
+        // building names) in every other.
+        s.tables.tech_tree.roles.wonder_line = (0..17)
+            .map(|k| if k == crate::tech::wonder::SUPERCOLLIDER { wonder } else { off })
+            .collect();
+        if collider {
+            let rec = s
+                .tables
+                .build_types
+                .iter()
+                .position(|b| b.tree == Some(wonder))
+                .unwrap();
+            let b = s.init_build(1, rec, tile_pos(16, 16), false);
+            s.activate(b, false, true);
+            s.buildings[b].city = Some(0);
+            assert_ne!(
+                s.wonders_held(1) & (1 << crate::tech::wonder::SUPERCOLLIDER),
+                0,
+                "the Supercollider is held"
+            );
+        }
+        for (g, (price, flux)) in [(56, 3), (62, -3), (65, -20), (65, -19), (55, 3), (52, -16)]
+            .into_iter()
+            .enumerate()
+        {
+            s.economy.market.price[g] = price;
+            s.economy.market.flux[g] = flux;
+        }
+        s.economy.ledgers[1].bucket = [3023, 3931, 6235, 184, 7244, 10066];
+        let oil = s.calc_market_prices(1, Resource::Oil as usize);
+        s.market_speculation(1);
+        (s.economy.ledgers[1].bucket, oil)
+    };
+    let (bare, oil) = held(false);
+    assert_eq!(oil, (88, 36), "oil's own prices on 5976");
+    assert_eq!(
+        bare,
+        [2923, 3831, 6411, 184, 7144, 10066],
+        "no Supercollider: oil's 36 is short of the tier's 37"
+    );
+    let (collider, oil) = held(true);
+    assert_eq!(oil, (88, 50), "the clamp lifts the sell price to SUPER_SELL");
+    assert_eq!(
+        collider,
+        [2923, 3831, 6461, 184, 7144, 9966],
+        "the original's 5977: oil sold at 50"
+    );
+}
+
 /// **`use_market` spends one draw on a wealth shortfall, and none on
 /// anything else** — item 348, `docs/AI.md` §40.
 ///
