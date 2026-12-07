@@ -1355,7 +1355,17 @@ pub(crate) const SEVENTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Moved by item 5104 (run2198, state 6701, units range 11173,
+        // record 98, who 3's Citizen `3/98`: `z` ours 83, theirs 143; a
+        // nuke's crater refreshes no stored height, so the six Citizens in
+        // it keep 143 until their next `set_new_location`): units and guys
+        // 9,607 -> 9,610, first parting 6701 -> none; the game is whole.
+        moved: Some(super::held_out::Score {
+            states: 9610,
+            agreed: [9610; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2192: row 49
     Some(super::held_out::FirstScore {
@@ -1465,8 +1475,9 @@ pub(crate) const SEVENTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
 
 /// **The seventeenth's line**: the games whole of those taken, and the
 /// games taken, from [`SEVENTEENTH_SCORES`] alone. Item 5094: (0, 0) ->
-/// (6, 8), all eight taken and pinned as found.
-pub(crate) const SEVENTEENTH_LINE: (usize, usize) = (6, 8);
+/// (6, 8), all eight taken and pinned as found. Item 5104: (6, 8) -> (7,
+/// 8), row 29 whole (a nuke's crater holds the heights it moves).
+pub(crate) const SEVENTEENTH_LINE: (usize, usize) = (7, 8);
 
 /// **The seventeenth battery** (item 5094; DECISIONS 177 §7), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
@@ -1743,6 +1754,74 @@ mod tests {
     #[test]
     fn the_seventeenth_held_out_games_score_as_pinned() {
         super::super::held_out::tests::games_score_as_pinned(&SEVENTEENTH);
+    }
+
+    /// **Row 29's crater holds the heights it moves** (item 5104,
+    /// `docs/RECGAME.md` §29): on the tick to 6701 a nuke lands among six
+    /// of who=3's Citizens (TI 50, `PEASANTS`) round (36300, 49900), and
+    /// `Nuke::add_nuke@0092ba30`'s tail, `TerrainOut::terraform_for_nuke@00869ca0`,
+    /// lowers the ground under them and refreshes no stored height. Theirs
+    /// reads `3/98`'s `z` 143 on 6701 where the crater's ground reads 83,
+    /// and its figure's `z` and `last_z` 143; each is written again at the
+    /// unit's next `set_new_location`. As found ours read the ground live
+    /// and parted units and guys on 6701 to 6703 (run2198, eighteen ranges
+    /// on 6701); both sums are theirs now.
+    #[test]
+    fn row_29_s_citizens_keep_their_height_over_a_nuke_s_crater_on_run2198() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let k = SEVENTEENTH_ROWS
+            .iter()
+            .position(|&r| r == 29)
+            .expect("row 29");
+        let (Some(rcx), _) = paths(k) else {
+            eprintln!("skipping: row 29's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 29's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 6700 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let blasts = built.sim.combat.nukes.blasts.len();
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.sim.command().tick();
+        assert_eq!(
+            built.sim.combat.nukes.blasts.len(),
+            blasts + 1,
+            "a nuke lands on the tick to 6701"
+        );
+        let u = built
+            .sim
+            .units
+            .iter()
+            .position(|u| u.owner == 3 && u.index == 98 && u.alive())
+            .expect("3/98 stands on 6701");
+        assert_eq!(built.sim.units[u].z_held, Some(143), "3/98's `z` held");
+        assert_eq!(
+            built.sim.units[u].guys[0].z_held.map(|(_, z)| z),
+            Some(143),
+            "its figure's `z` held"
+        );
+        assert_eq!(
+            built.sim.units[u].guys[0].last_z_held,
+            Some(143),
+            "its figure's `last_z` held"
+        );
+        assert_eq!(
+            built.sim.checksum_units().adler(),
+            2_035_516_494,
+            "theirs' units sum on 6701"
+        );
+        assert_eq!(
+            built.sim.checksum_guys().adler(),
+            688_905_157,
+            "theirs' guys sum on 6701"
+        );
     }
 
     /// **The seventeenth's line, from its pins alone**: the games whole now

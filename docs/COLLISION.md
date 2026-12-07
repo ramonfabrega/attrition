@@ -2616,7 +2616,8 @@ three clauses rests on `get_action@00608450` read against the dump's own
 - **The stored heights' edges (§3.3, item 4660).** A figure's held `z` is read only while its body stands on the
   point it was held at, so a `Guy::set_new_location` onto the same point without `param_3` keeps it here where the
   original rewrites it. A stand-up from a dump holds no height. The renderer, the movement and a building target's
-  aim read the ground; `TerrainOut::terraform_for_nuke`'s crater refreshes nothing here.
+  aim read the ground. ~~`TerrainOut::terraform_for_nuke`'s crater refreshes nothing here~~: held since item 5104
+  (`docs/RECGAME.md` §29).
 - **The never-entered functions this document cites (item 3414).** Two are in `blind::NEVER` on the base
   `6d3ffc37`. `Leader::process@006b88b0` is accepted residue. `Unit::do_form_change@005e8670` is read in
   `docs/GROUPS.md` §38 (item 3413), which proposes it for `RESIDUE`: no site makes a `CHANGE_FORM` order. It is
