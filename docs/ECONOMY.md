@@ -1831,9 +1831,9 @@ far as anything read goes they are as dead as `calc_support`.
   `MARKET_SUPPLY_DEMAND`) is still unread — and **it is now what the AI's
   own market is waiting on**.~~ **The trade is read and landed, 2026-09-18
   — §12 below** (item 358): `calc_market_prices`, `do_buy` and `do_sell`,
-  and `use_market`'s own loop over them. What is left of the seam is the
-  Supercollider's clamp and Conquer-the-World's bonus, neither of which
-  any capture on disk reaches.
+  and `use_market`'s own loop over them. What is left of the seam is
+  ~~the Supercollider's clamp and~~ Conquer-the-World's bonus, which no
+  capture on disk reaches (the clamp: item 5108, §12.5).
 - ~~**Costs.**~~ and ~~**Population.**~~ Closed by `docs/COSTS.md`, which
   specifies `UNIT_COST_FACTOR` and its siblings, the ramp, the
   unavailable-resource redirect, the discount tail, `Leader::can_pay` and
@@ -2305,15 +2305,21 @@ capture-free.
 
 **Not established**, and each names the capture that would refuse it:
 
-- **The Supercollider's clamp.** `has_wonder(0x21d)` — building type index
+- ~~**The Supercollider's clamp.** `has_wonder(0x21d)` — building type index
   541 — pins the buy price under `SUPER_BUY` (125) and the sell price over
   `SUPER_SELL` (50). `tech::PlayerTech::wonders` has no writer in this
   crate at all, so the predicate could only be a constant `false`; it is
   stated instead. A capture that reaches the Information age with that
   wonder standing, dumping `LEADERS=9` across a `use_market` frame, would
-  refuse it. Nothing on disk is past the Classical age.
+  refuse it. Nothing on disk is past the Classical age.~~ **Built, item
+  5108** (`docs/RECGAME.md` §30.1): on `Sim::wonders_held`, after the three
+  floors — buy `min SUPER_BUY`, sell `min SUPER_BUY − 1`, buy `max
+  SUPER_SELL + 1`, sell `max SUPER_SELL`. Row 109's Napoleon sells oil at 50
+  on 5976 (run2215), diff-backed.
 - **Conquer-the-World's per-leader market bonus**, behind
   `semaphore[2] & 2`. CtW is cut from v1.
+- **The market's `price` and `flux` are on no checksum line** (parked
+  5108a): a price walk that parts is seen only when a trade lands on it.
 - **`RUSSIAN_COMMUNISM`** ships as **0**, which switches its own arm off in
   the original too — the flat 100/100 it would impose on a Russian past the
   fifth age is dead data rather than a seam.

@@ -1435,13 +1435,17 @@ pub(crate) const SEVENTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
         // recruiter measures Ivan's rival `2/2035` on its live clock, 902,255
         // with the President near, not the stored 1,200,000): eleven lines
         // whole on 9,658 states, units 2,551 -> 9,658; leaders 2,551 ->
-        // 5,977, first parting 2551 -> 5977 (leaders).
+        // 5,977, first parting 2551 -> 5977 (leaders). Moved by item 5108
+        // (run2215, state 5977, leaders record 1, Napoleon's `bucket[2]`
+        // wealth ours 6411 theirs 6461, `bucket[5]` oil ours 10066 theirs
+        // 9966: `market_speculation` sells a hundred oil at `SUPER_SELL` 50
+        // under his held Supercollider, the clamp `calc_market_prices` did
+        // not carry): twelve lines whole on 9,658 states, leaders 5,977 ->
+        // 9,658, first parting 5977 -> none.
         moved: Some(super::held_out::Score {
             states: 9658,
-            agreed: [
-                9658, 9658, 9658, 9658, 9658, 9658, 9658, 5977, 9658, 9658, 9658, 9658,
-            ],
-            first: &[("leaders", (5977, Some(1805489724), 1580504841))],
+            agreed: [9658; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1476,8 +1480,10 @@ pub(crate) const SEVENTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
 /// **The seventeenth's line**: the games whole of those taken, and the
 /// games taken, from [`SEVENTEENTH_SCORES`] alone. Item 5094: (0, 0) ->
 /// (6, 8), all eight taken and pinned as found. Item 5104: (6, 8) -> (7,
-/// 8), row 29 whole (a nuke's crater holds the heights it moves).
-pub(crate) const SEVENTEENTH_LINE: (usize, usize) = (7, 8);
+/// 8), row 29 whole (a nuke's crater holds the heights it moves). Item
+/// 5108: (7, 8) -> (8, 8), row 109 whole (a held Supercollider's market
+/// clamp).
+pub(crate) const SEVENTEENTH_LINE: (usize, usize) = (8, 8);
 
 /// **The seventeenth battery** (item 5094; DECISIONS 177 §7), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
