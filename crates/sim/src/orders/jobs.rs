@@ -58,7 +58,7 @@ impl Sim {
     /// the same two locals because the pair travels in `ecx`/`edx`, and
     /// they are not the same pair: the first is `find_angle(unit − site)`
     /// (`71021a`), the ring's sweep bearing, and this is the second.
-    pub(crate) fn swarm_spot(&self, u: usize, b: usize, building: bool) -> Option<(Pos, Angle)> {
+    pub(super) fn swarm_spot(&self, u: usize, b: usize, building: bool) -> Option<(Pos, Angle)> {
         let bd = &self.buildings[b];
         let (xs, ys) = bd.ty.map_or((1, 1), |t| {
             (

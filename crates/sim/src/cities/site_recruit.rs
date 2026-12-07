@@ -58,14 +58,6 @@ impl Sim {
         // — the Forbidden City's `Ident` is not `Wonder`, its flag is (group
         // 5; A8 row 29).
         let wonder = self.is_wonder_site(b);
-        if std::env::var("RON_DEBUG_ORPHAN")
-            .is_ok_and(|s| crate::ai::ai_make::debug_make_wanted(&s, self.frame))
-        {
-            eprintln!(
-                "RECRUIT f{} enter o={} who={} wonder={wonder} helpers={} damage={}",
-                self.frame, bd.index, bd.owner, bd.helpers, bd.damage
-            );
-        }
         let fort = bd
             .ty
             .is_some_and(|t| crate::cities::build::is_fort(&self.tables.build_types, t))
@@ -78,77 +70,13 @@ impl Sim {
         if wonder {
             want += self.rival_wonders(b);
         }
-        let early_out = helpers >= want;
-        let (who, at) = (bd.owner, bd.pos);
-        let probe = std::env::var("RON_DEBUG_ORPHAN")
-            .is_ok_and(|s| crate::ai::ai_make::debug_make_wanted(&s, self.frame));
-        if probe {
-            let me = &self.buildings[b];
-            for bd in self.buildings.iter() {
-                if bd.ty == me.ty {
-                    eprintln!(
-                        "RECRUIT   same-type o={}/{} alive={} active={} jc={} ct={} ally={} clock={:?} live_ct={}",
-                        bd.owner,
-                        bd.index,
-                        bd.alive,
-                        bd.active,
-                        bd.job_counter,
-                        bd.constr_time,
-                        self.is_ally(bd.owner, who),
-                        bd.clock,
-                        self.construct_time_of(self.building_by_o(bd.owner, bd.index).unwrap())
-                    );
-                }
-            }
-            for (w, e) in self.leaders.endgame.iter().enumerate() {
-                eprintln!(
-                    "RECRUIT   leader {w} defeated={:?} timer={} ally={}",
-                    self.leaders.defeated.get(w),
-                    e.wonderwin_timer,
-                    self.is_ally(w as crate::Player, who)
-                );
-            }
-        }
-        if probe {
-            eprintln!(
-                "RECRUIT f{} who={who} site o={} helpers={helpers} want={want} at=({},{}) reg={:?}",
-                self.frame,
-                self.buildings[b].index,
-                at.x,
-                at.y,
-                self.world.region_of(at.cell())
-            );
-            for u in self.units_by_o(who) {
-                let un = &self.units[u];
-                let d = vector_dist((un.pos.x - at.x).abs(), (un.pos.y - at.y).abs());
-                if d > 2 * RECRUIT_RANGE {
-                    continue;
-                }
-                eprintln!(
-                    "RECRUIT   u o={} ty={:?} alive={} on_map={} pos=({},{}) reg={:?} d={d} action={:?}",
-                    un.index,
-                    un.ty,
-                    un.alive(),
-                    un.on_map,
-                    un.pos.x,
-                    un.pos.y,
-                    self.world.region_of(un.pos.cell()),
-                    self.action_of(u).map(|i| un.orders[i].index())
-                );
-            }
-        }
-        if early_out {
+        if helpers >= want {
             return;
         }
+        let (who, at) = (bd.owner, bd.pos);
         let Some(u) = self.find_idle_citizen(who, at, RECRUIT_RANGE) else {
-            if probe {
-                eprintln!("RECRUIT f{} none found", self.frame);
-            }
             return;
         };
-        if probe {
-            eprintln!("RECRUIT f{} pick o={}", self.frame, self.units[u].index);
-        }
         self.add_build_order(u, b, QueuePos::New, false);
     }
 

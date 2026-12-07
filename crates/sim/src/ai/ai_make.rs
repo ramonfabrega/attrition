@@ -995,51 +995,10 @@ impl Sim {
             .filter(|&b| self.buildings[b].owner == who)
             .collect();
         order.sort_by_key(|&b| self.buildings[b].index);
-        let probe = std::env::var("RON_DEBUG_ORPHAN")
-            .is_ok_and(|s| debug_make_wanted(&s, self.frame));
-        if probe {
-            eprintln!("ORPHAN f{} who={who} sweep", self.frame);
-        }
         for b in order {
             let bd = &self.buildings[b];
             if !bd.alive || bd.owner != who || bd.active {
                 continue;
-            }
-            if probe {
-                let sr = self.world.region_of(bd.pos.cell());
-                let land = bd
-                    .ty
-                    .is_none_or(|r| self.tables.build_types[r].domain() == BuildDomain::Land);
-                eprintln!(
-                    "ORPHAN f{} who={who} site o={} ty={:?} pos=({},{}) reg={:?} land={land} jc={} danger={} no_builder={}",
-                    self.frame,
-                    bd.index,
-                    bd.ty,
-                    bd.pos.x,
-                    bd.pos.y,
-                    sr,
-                    bd.job_counter,
-                    self.world.danger_at(who, bd.pos),
-                    bd.no_builder
-                );
-                for u in self.units_by_o(who) {
-                    let un = &self.units[u];
-                    let kind = self
-                        .action_of(u)
-                        .and_then(|i| un.orders.get(i))
-                        .map(|o| (o.index(), format!("{:?}", o.body)));
-                    eprintln!(
-                        "ORPHAN   u o={} alive={} on_map={} worker={:?} pos=({},{}) reg={:?} action={:?}",
-                        un.index,
-                        un.alive(),
-                        un.on_map,
-                        self.worker_of(u),
-                        un.pos.x,
-                        un.pos.y,
-                        self.world.region_of(un.pos.cell()),
-                        kind
-                    );
-                }
             }
             let site_reg = self.world.region_of(bd.pos.cell());
             // Is the site a land building? A water one may be built from
@@ -1148,17 +1107,7 @@ impl Sim {
         let Some(u) = pick else { return false };
         // A ring with no spot leaves the pick's orders alone
         // ([`Sim::swarm_around_new`]); the site is still taken as served.
-        let sent = self.swarm_around_new(u, b, Body::Build(b), true);
-        if std::env::var("RON_DEBUG_ORPHAN").is_ok_and(|s| debug_make_wanted(&s, self.frame)) {
-            eprintln!(
-                "ORPHAN f{} who={who} recruit site={} pick o={} sent={sent} spot={:?} orders={:?}",
-                self.frame,
-                self.buildings[b].index,
-                self.units[u].index,
-                self.swarm_spot(u, b, true),
-                self.units[u].orders
-            );
-        }
+        self.swarm_around_new(u, b, Body::Build(b), true);
         true
     }
 
