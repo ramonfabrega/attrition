@@ -46739,3 +46739,154 @@ The take: run2089's line with `~/ron-golden/run2112`, `--end-frame 100`, waited 
 **What it holds**: `diff::start::by_size::tests::the_standard_size_s_takes_score_as_pinned`, `STANDARD_STATE0[14]`: state 0 agrees with the census's start on all twelve lines.
 **What it holds**: item 5092's leaf. No test reads the take itself. Item 5092 read it: `find_build_spot`'s count by the
 site's number (`docs/ORDERS.md` §5.5) takes `print_ranges … run2095/map-18 5017 5270` from 61 ranges to 0.
+
+## run2190 — parity held out, seventeenth, row 9 on the Standard map with four seats: the human building, training and researching, closed by the original on 7225 (2026-12-06, item 5094, `att-5094`)
+
+DECISIONS 177 §7; item 5094 declared residue 9's eight rows, before any file (`4f5e17022`). The file:
+`~/ron-golden/recordings/item5094-row009-24000.rcx`, 61,414 bytes, SHA-256
+`857a0a9aa2023eac939b400799ceba43d04fd2753d4599630dbb0371a61706a3`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run1012-greatlakes-dutch-diff4-start.txt --set MAP_SIZE=3 --seat 20
+--seat 21
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --frame 1`) re-minted by `the_seventeenth_s_files_are_minted` with the row's
+orders (`SEVENTEENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000. The row's computer: Beatrix Wilhelmina Armgard (tribe 22).
+
+The take: run2079's line with `~/ron-golden/run2190`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5094/take.sh`, eight games one at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 1, launched 20:46:51 -05:00, exited 20:55:43 (532 s), exit 0, `success` true, relaunched: none, page faults 0.
+  7,226 frames, ended early on 7225. Map 14 (Great Lakes). The logged players: tribes 4, 22, 20, 21 (`who` 0 the human).
+- Filed with `filerun.py run2190 heldout17-row009-24000` (linked). In place, `~/ron-golden/run2190/map-14/`:
+  `gamelog_p.txt`, 3,307 bytes, SHA-256 `e8d4487860138165a7b39a661cedd08cd88d39ef48035e64266f08fa3e4f9d8d`; `rontrace.log`,
+  83,864,032 bytes, SHA-256 `b7cee16cfaabd46cdd5f07168aa460865f9bc699ed67fda9dda7e9535ca4f46b`.
+
+**What it holds**: `diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned`, `SEVENTEENTH_SCORES[0]`: twelve lines whole on 7,226 states, to the original's close on 7225.
+
+## run2191 — parity held out, seventeenth, row 29 on the Standard map with four seats: the human building, training and researching, closed by the original on 9609 (2026-12-06, item 5094, `att-5094`)
+
+DECISIONS 177 §7; item 5094 declared residue 9's eight rows, before any file (`4f5e17022`). The file:
+`~/ron-golden/recordings/item5094-row029-24000.rcx`, 60,972 bytes, SHA-256
+`e0aec5776b838885de5f2987e3b0c5bc71b5fb0e42d5694ef041a701187b0b5a`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run1150-greatsahara-american-modern-start.txt --set MAP_SIZE=3 --seat 20
+--seat 21
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --frame 1`) re-minted by `the_seventeenth_s_files_are_minted` with the row's
+orders (`SEVENTEENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000. The row's computer: Abraham Lincoln (tribe 20).
+
+The take: run2079's line with `~/ron-golden/run2191`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5094/take.sh`, eight games one at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 1, launched 20:55:53 -05:00, exited 21:08:03 (731 s), exit 0, `success` true, relaunched: none, page faults 0.
+  9,610 frames, ended early on 9609. Map 7 (Great Sahara). The logged players: tribes 4, 20, 20, 21 (`who` 0 the human).
+- Filed with `filerun.py run2191 heldout17-row029-24000` (linked). In place, `~/ron-golden/run2191/map-7/`:
+  `gamelog_p.txt`, 3,298 bytes, SHA-256 `d2ed33fd7b051be4f530f93c861ac6542441af8f6a8309a01a1b1b03c5afd11e`; `rontrace.log`,
+  843,815,968 bytes, SHA-256 `3238e35c2741cba3353ee638a24e04aa14552eb7892808fe7c1301fa53784758`.
+
+**What it holds**: `diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned`, `SEVENTEENTH_SCORES[1]`: ten lines whole on 9,610 states; units and guys 9,607, each first parting on 6701 (units ours 1249608092, theirs 2035516494; guys ours 1244715552, theirs 688905157).
+
+## run2192 — parity held out, seventeenth, row 49 on the Standard map with four seats: the human building, training and researching, closed by the original on 6274 (2026-12-06, item 5094, `att-5094`)
+
+DECISIONS 177 §7; item 5094 declared residue 9's eight rows, before any file (`4f5e17022`). The file:
+`~/ron-golden/recordings/item5094-row049-24000.rcx`, 61,024 bytes, SHA-256
+`7960d15e91332ce863c5a248b70dd2d2de919eb1ff7e8b2e877313ac95a96e16`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run1251-eastindies-japanese-ancient-start.txt --set MAP_SIZE=3 --seat 20
+--seat 21
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --frame 1`) re-minted by `the_seventeenth_s_files_are_minted` with the row's
+orders (`SEVENTEENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000. The row's computer: Shogun Takauji Ashikaga (tribe 15).
+
+The take: run2079's line with `~/ron-golden/run2192`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5094/take.sh`, eight games one at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 1, launched 21:08:16 -05:00, exited 21:16:39 (503 s), exit 0, `success` true, relaunched: none, page faults 0.
+  6,275 frames, ended early on 6274. Map 18 (East Indies). The logged players: tribes 4, 15, 20, 21 (`who` 0 the human).
+- Filed with `filerun.py run2192 heldout17-row049-24000` (linked). In place, `~/ron-golden/run2192/map-18/`:
+  `gamelog_p.txt`, 3,303 bytes, SHA-256 `b7ff5ac1455701a45e26835039b4807016b12d76c318af7b2f17d3de41c4f793`; `rontrace.log`,
+  469,408,192 bytes, SHA-256 `7eee2d172def97cb3bf752dce927933744b575a2929cb72a6bfca687a4cc3c75`.
+
+**What it holds**: `diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned`, `SEVENTEENTH_SCORES[2]`: twelve lines whole on 6,275 states, to the original's close on 6274.
+
+## run2193 — parity held out, seventeenth, row 69 on the Standard map with four seats: the human building, training and researching, played to 24,000 (2026-12-06, item 5094, `att-5094`)
+
+DECISIONS 177 §7; item 5094 declared residue 9's eight rows, before any file (`4f5e17022`). The file:
+`~/ron-golden/recordings/item5094-row069-24000.rcx`, 60,987 bytes, SHA-256
+`676043a5603fc086594d33fa74be2a263e1ccf93410bd774ae6533a91cc49ea6`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run1317-greatlakes-persian-classical-start.txt --set MAP_SIZE=3 --seat 20
+--seat 21
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --frame 1`) re-minted by `the_seventeenth_s_files_are_minted` with the row's
+orders (`SEVENTEENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000. The row's computer: Cyrus the Great (tribe 23).
+
+The take: run2079's line with `~/ron-golden/run2193`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5094/take.sh`, eight games one at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 2, launched 21:16:57 -05:00, exited 21:49:27 (1950 s), exit 0, `success` true, relaunched: none, page faults 0.
+  24,001 frames, to 24000, not ended early. Map 14 (Great Lakes). The logged players: tribes 4, 23, 20, 21 (`who` 0 the human).
+- Filed with `filerun.py run2193 heldout17-row069-24000` (linked). In place, `~/ron-golden/run2193/map-14/`:
+  `gamelog_p.txt`, 3,316 bytes, SHA-256 `c620e392df9fbf70733da7f4d82c8730fd2188e903657d9e427a581eb7930dbb`; `rontrace.log`,
+  2,734,411,392 bytes, SHA-256 `746ee79973b32bf7c094cb839514472c424fdb08108a57f8731772c6ebac6ac4`.
+
+**What it holds**: `diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned`, `SEVENTEENTH_SCORES[3]`: twelve lines whole on 24,001 states.
+
+## run2194 — parity held out, seventeenth, row 89 on the Standard map with four seats: the human building, training and researching, closed by the original on 6343 (2026-12-06, item 5094, `att-5094`)
+
+DECISIONS 177 §7; item 5094 declared residue 9's eight rows, before any file (`4f5e17022`). The file:
+`~/ron-golden/recordings/item5094-row089-24000.rcx`, 61,002 bytes, SHA-256
+`bf71bec81e0a4ef8d54ee9cd199205bce7872fa8a2f2475ada4acadd97c7a255`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run1379-eastindies-greek-medieval-start.txt --set MAP_SIZE=3 --seat 20
+--seat 21
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --frame 1`) re-minted by `the_seventeenth_s_files_are_minted` with the row's
+orders (`SEVENTEENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000. The row's computer: Pericles (tribe 5).
+
+The take: run2079's line with `~/ron-golden/run2194`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5094/take.sh`, eight games one at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 2, launched 21:49:43 -05:00, exited 21:58:05 (501 s), exit 0, `success` true, relaunched: none, page faults 0.
+  6,344 frames, ended early on 6343. Map 18 (East Indies). The logged players: tribes 4, 5, 20, 21 (`who` 0 the human).
+- Filed with `filerun.py run2194 heldout17-row089-24000` (linked). In place, `~/ron-golden/run2194/map-18/`:
+  `gamelog_p.txt`, 3,288 bytes, SHA-256 `54ced9e7657c2584d6a7323d5c4776a0354eef4969404196e8fd3fb5ffb75a8b`; `rontrace.log`,
+  764,896,224 bytes, SHA-256 `6b57c671b9709b572c4f703dbe2f94bbe6ddf4fe8fb2c04653213b555e742476`.
+
+**What it holds**: `diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned`, `SEVENTEENTH_SCORES[4]`: twelve lines whole on 6,344 states, to the original's close on 6343.
+
+## run2195 — parity held out, seventeenth, row 109 on the Standard map with four seats: the human building, training and researching, closed by the original on 9657 (2026-12-06, item 5094, `att-5094`)
+
+DECISIONS 177 §7; item 5094 declared residue 9's eight rows, before any file (`4f5e17022`). The file:
+`~/ron-golden/recordings/item5094-row109-24000.rcx`, 60,941 bytes, SHA-256
+`ccecb93ba0cf539cc87a4fb90f9fef0fd8dd7d2708f8ffffef4c525d1714fd1a`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run1467-greatsahara-information-melee-start.txt --set MAP_SIZE=3 --seat 21
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --frame 1`) re-minted by `the_seventeenth_s_files_are_minted` with the row's
+orders (`SEVENTEENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000. The row's computer: Emperor Napoleon (tribe 10), and Tsar Ivan the Terrible (tribe 13) on the row's own third seat.
+
+The take: run2079's line with `~/ron-golden/run2195`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5094/take.sh`, eight games one at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 2, launched 21:58:25 -05:00, exited 22:11:24 (779 s), exit 0, `success` true, relaunched: none, page faults 0.
+  9,658 frames, ended early on 9657. Map 7 (Great Sahara). The logged players: tribes 4, 10, 13, 21 (`who` 0 the human).
+- Filed with `filerun.py run2195 heldout17-row109-24000` (linked). In place, `~/ron-golden/run2195/map-7/`:
+  `gamelog_p.txt`, 3,302 bytes, SHA-256 `8070f40a36905092b1af0cdf2647cd3c6ff061b7ad7f9b7d07d4c6df04f99a9e`; `rontrace.log`,
+  325,335,744 bytes, SHA-256 `7345ac0a2179bb19afca70076d5928590ad4b479af276b7c86031789491a6563`.
+
+**What it holds**: `diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned`, `SEVENTEENTH_SCORES[5]`: walls alone whole on 9,658 states; units, builds and leaders first part on 2551 (units ours 2238867990, theirs 1607688648; builds 2719239891, 1586188438; leaders 1817215640, 450200218), guys 2553, world 2554, cities 2576, groups 2610, items 2865, ammo 3041, deaths 3077, goods 3114.
+
+## run2196 — parity held out, seventeenth, row 129 on the Standard map with four seats: the human building, training and researching, played to 24,000 (2026-12-06, item 5094, `att-5094`)
+
+DECISIONS 177 §7; item 5094 declared residue 9's eight rows, before any file (`4f5e17022`). The file:
+`~/ron-golden/recordings/item5094-row129-24000.rcx`, 61,397 bytes, SHA-256
+`1ad97510884e3f64e9292a54264ee362ab371441394937ec1e9f579d6c45e4fb`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run645-greatsahara-egyptian-diff4-24k-trace.txt --set MAP_SIZE=3 --seat 20
+--seat 21
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --frame 1`) re-minted by `the_seventeenth_s_files_are_minted` with the row's
+orders (`SEVENTEENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000. The row's computer: Pharaoh Ramesses II (tribe 7).
+
+The take: run2079's line with `~/ron-golden/run2196`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5094/take.sh`, eight games one at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 1, launched 22:11:46 -05:00, exited 22:41:22 (1776 s), exit 0, `success` true, relaunched: none, page faults 0.
+  24,001 frames, to 24000, not ended early. Map 7 (Great Sahara). The logged players: tribes 4, 7, 20, 21 (`who` 0 the human).
+- Filed with `filerun.py run2196 heldout17-row129-24000` (linked). In place, `~/ron-golden/run2196/map-7/`:
+  `gamelog_p.txt`, 3,319 bytes, SHA-256 `fa5e1268cd7456c38ecd93ab28f9dc38ade092c80cd8171d78f238518a7206d1`; `rontrace.log`,
+  488,336,736 bytes, SHA-256 `cae912f4ae6d47f184b09f35bcdc2bf36c3e77f2c675776c9d66666f2d8bbfdf`.
+
+**What it holds**: `diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned`, `SEVENTEENTH_SCORES[6]`: twelve lines whole on 24,001 states.
+
+## run2197 — parity held out, seventeenth, row 149 on the Standard map with four seats: the human building, training and researching, closed by the original on 12799 (2026-12-06, item 5094, `att-5094`)
+
+DECISIONS 177 §7; item 5094 declared residue 9's eight rows, before any file (`4f5e17022`). The file:
+`~/ron-golden/recordings/item5094-row149-24000.rcx`, 61,396 bytes, SHA-256
+`71fb3fd69082dde894d3440348aeb74b920d60c6fb53eca5de09aeaa5e3bdbb6`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run975-greatlakes-lakota-diff2-start.txt --set MAP_SIZE=3 --seat 20
+--seat 21
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --frame 1`) re-minted by `the_seventeenth_s_files_are_minted` with the row's
+orders (`SEVENTEENTH_HUMANS`, `building_orders` to 23,400), closing on 24,000. The row's computer: Sitting Bull (tribe 19).
+
+The take: run2079's line with `~/ron-golden/run2197`, waited on with `waitrun.sh` in the background
+(`~/Library/Caches/attrition/gates/item-5094/take.sh`, eight games one at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 1, launched 22:56:32 -05:00, exited 23:12:37 (965 s), exit 0, `success` true, relaunched: none, page faults 0.
+  12,800 frames, ended early on 12799. Map 14 (Great Lakes). The logged players: tribes 4, 19, 20, 21 (`who` 0 the human).
+- Filed with `filerun.py run2197 heldout17-row149-24000` (linked). In place, `~/ron-golden/run2197/map-14/`:
+  `gamelog_p.txt`, 3,292 bytes, SHA-256 `ed1199e884bb63363ca6707ff9fd57da7efcee1aca3cf38f0174e5afdd695cab`; `rontrace.log`,
+  119,849,888 bytes, SHA-256 `49684089592f81462a85ac1a1039cf9bb5be1dbe8071e209eef9b9535c44a05b`.
+
+**What it holds**: `diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned`, `SEVENTEENTH_SCORES[7]`: twelve lines whole on 12,800 states, to the original's close on 12799.
