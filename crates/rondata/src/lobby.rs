@@ -822,6 +822,26 @@ pub struct OnDisk {
     pub captures: Vec<String>,
 }
 
+/// **The lobbies the batteries' rules enumerate** (item 5099): those
+/// [`lobbies_on_disk`] finds less the start track's by-size dumps, each a
+/// lobby whose every capture is filed `-bysize-` (run2113, run2114:
+/// `docs/START.md` §5, the start by size). A held-out row is an index into
+/// this list, and the sets are declared before their takes, so the list
+/// must not grow when the start corpus does: the by-size dumps sort among
+/// the rows (`gamelog-run2113-…` before `gamelog-run316-…`) and would
+/// shift every row past them. `Start:` and the `Lobby:` counts keep
+/// [`lobbies_on_disk`]'s whole list.
+pub fn rule_lobbies(dir: &Path, ledger: &crate::corpus::Ledger) -> std::io::Result<Vec<OnDisk>> {
+    Ok(lobbies_on_disk(dir, ledger)?
+        .into_iter()
+        .filter(|l| !l.captures.iter().all(|c| c.contains("-bysize-")))
+        .collect())
+}
+
+/// **[`rule_lobbies`]' count**, frozen: the 161 lobbies every battery's
+/// rule was declared over (item 5099).
+pub const RULE_LOBBIES: usize = 161;
+
 /// **The lobbies on disk with a `[Start Game]` dump**
 /// (`tools/start_lobbies.py`'s scan, `docs/START.md` §5): every
 /// `gamelog-*.txt` under `dir` whose `GAME` carries start records ahead of

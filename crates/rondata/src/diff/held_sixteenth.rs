@@ -1655,11 +1655,11 @@ mod tests {
             return None;
         };
         let roster = crate::lobby::Roster::read(inst.root()).expect("the roster");
-        let lobbies = crate::lobby::lobbies_on_disk(&dir, crate::corpus::Ledger::of_tree())
-            .expect("the logs");
+        let lobbies =
+            crate::lobby::rule_lobbies(&dir, crate::corpus::Ledger::of_tree()).expect("the logs");
         assert_eq!(
             lobbies.len(),
-            crate::diff::START_LOBBIES,
+            crate::lobby::RULE_LOBBIES,
             "the rows are of 161"
         );
         let loaded = crate::load::load(&inst).unwrap();
@@ -1777,7 +1777,7 @@ mod tests {
     #[test]
     fn residue_7_is_the_sixteenth_s_rows() {
         let all = SIXTEENTH_ROWS.to_vec();
-        let residue: Vec<usize> = (0..crate::diff::START_LOBBIES)
+        let residue: Vec<usize> = (0..crate::lobby::RULE_LOBBIES)
             .filter(|r| r % 20 == 7)
             .collect();
         assert_eq!(all, residue);
