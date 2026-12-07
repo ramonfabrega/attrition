@@ -704,16 +704,15 @@ impl Sim {
     /// at least 1, a buy price of at least `MARKET_BASEMENT × 2`, and a
     /// buy price at least ten over the sell price.
     ///
-    /// Two arms are **stated rather than modelled**, and neither is
-    /// reachable by any capture on disk:
+    /// The **Supercollider**'s clamp (`has_wonder(0x21d)`, building type
+    /// index 541) closes it: the buy price within `[SUPER_SELL + 1,
+    /// SUPER_BUY]`, the sell price within `[SUPER_SELL, SUPER_BUY − 1]`,
+    /// on [`Sim::wonders_held`] (item 5108, `docs/RECGAME.md` §30.1: row
+    /// 109's Napoleon sells oil at 50 on 5976).
     ///
-    /// - the Conquer-the-World per-leader market bonus, behind
-    ///   `semaphore[2] & 2` — CtW is cut from v1 (`CLAUDE.md`);
-    /// - the **Supercollider**'s clamp (`has_wonder(0x21d)`, building type
-    ///   index 541), which pins the buy price under `SUPER_BUY` and the
-    ///   sell price over `SUPER_SELL`. [`crate::tech::PlayerTech::wonders`]
-    ///   has no writer in this crate at all, so the predicate could only be
-    ///   written as a constant `false`; it is a seam instead.
+    /// One arm is **stated rather than modelled**: the Conquer-the-World
+    /// per-leader market bonus, behind `semaphore[2] & 2` — CtW is cut
+    /// from v1 (`CLAUDE.md`).
     ///
     /// `RUSSIAN_COMMUNISM` ships as **0**, which switches its own arm off
     /// in the original too, so the flat 100/100 it would impose is dead
@@ -742,6 +741,17 @@ impl Sim {
         sell = sell.max(1);
         buy = buy.max(self.tables.tuning.market_basement * 2);
         buy = buy.max(sell + 10);
+        // The Supercollider's clamp (`has_wonder(this, 0x21d)`), after the
+        // three floors and in this order: the buy price under `SUPER_BUY`,
+        // the sell price under `SUPER_BUY − 1`, the buy price over
+        // `SUPER_SELL`, the sell price at `SUPER_SELL` or over (item 5108).
+        if self.wonders_held(who) & (1 << crate::tech::wonder::SUPERCOLLIDER) != 0 {
+            let (sb, ss) = (self.tables.tuning.super_buy, self.tables.tuning.super_sell);
+            buy = buy.min(sb);
+            sell = sell.min(sb - 1);
+            buy = buy.max(ss + 1);
+            sell = sell.max(ss);
+        }
         (buy, sell)
     }
 
