@@ -25,8 +25,8 @@ const OURS: &str = "this repository's own text";
 /// A lab experiment's table, a packet's `values.tsv` or `stream.tsv`, a
 /// JSON report, a take's `receipt.json`. Never a dump.
 const TABLE: &str = "a lab table, a packet's print or a receipt";
-/// A take's `receipt.json` and the queue.
-const RECEIPT_QUEUE: &str = "a take's receipt and the queue";
+/// A take's `receipt.json`, the queue, and the crate's own source.
+const RECEIPT_QUEUE: &str = "a take's receipt, the queue and our source";
 /// The coverage scripts under `tools/gamelog/coverage/` and the install's
 /// `sound.xml`; the take's own dump goes through the door.
 const SCRIPTS: &str = "a coverage script and the install's sound table";
@@ -79,8 +79,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("diff/floors.rs", 26, OURS),
     ("diff/game_end.rs", 1, TABLE),
     ("diff/golden/cases_setup.rs", 1, INSTALL),
-    ("diff/held_out.rs", 6, OURS),
-    ("diff/held_sixteenth.rs", 2, RECEIPT_QUEUE),
+    ("diff/held_out.rs", 7, RECEIPT_QUEUE),
     ("diff/oracle.rs", 2, CACHE),
     ("diff/oracle/gc.rs", 1, SCRATCH),
     ("diff/recording_orders.rs", 2, RECORDING),
