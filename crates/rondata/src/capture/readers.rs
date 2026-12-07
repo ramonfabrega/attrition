@@ -60,6 +60,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("capture/indexed/observations/persistent.rs", 2, CACHE),
     ("capture/readers.rs", 5, LISTER),
     ("capture/source.rs", 1, DOOR),
+    ("census.rs", 1, OURS),
     ("checksum/tests.rs", 1, TABLE),
     ("corpus.rs", 1, OURS),
     ("debug_view.rs", 2, SCRATCH),

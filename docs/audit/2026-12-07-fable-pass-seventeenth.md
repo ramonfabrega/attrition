@@ -70,6 +70,7 @@ outside both archives. The pass before it is
 | the dumps' split (`pass-1207/compress2-acts.log`) | run178's 4,297,129,978 bytes in five pieces, 0.10 GiB on disk, and run1018's 3,291,280,258 in four, 0.06; each concatenation's SHA-256 the whole file's (`041237f6…`, `deb94bc1…`); 0 damaged; 269 → 277 GB free |
 | the inventory (`pass-1207/inventory.txt`) | exit 1: the standing build trees 36.9 GiB against 35, the gate tree's debug profile 7.8 of it; the project 182.4 against 220, the archives 107.8 against 140, the caches 18.6 against 20; 270 GB free |
 | the freeze (`pass-1207/freeze-acts.log`, the drain gate's 2,079 lister files) | 10:24 to 10:36 −05:00, exit 0: 25 logs frozen, 0.92 GiB allocated freed, each read back against its SHA-256, 110 skipped; 277 → 279 GB free |
+| the pass's first gate (`gate-pass-1207.log` on `6c2e65481`) | `gate exit 1`, 8 of 9 steps, 42 minutes: `capture::readers::every_reader_of_a_path_opens_a_dump_through_the_door_or_names_its_reason`, one raw open listed nowhere, `census.rs:771`; 250,093 fixture requests, 0 missing |
 | the parked findings (the journals' `## Parked`) | five over ten journals; no `FABLE:` marker |
 | the ledger (`python3 tools/ledger.py`) | 0 open |
 | the week (`lore limits`) | 16 % at 00:21 −05:00 and 17 % at 10:22, its reset on 2026-12-12 at 06:00; Fable's 7 and 9 |
@@ -92,6 +93,8 @@ outside both archives. The pass before it is
 - **The standing build trees' cap is 40** (§8): the gate tree has built
   the debug profile since item 5096.
 - **The territory's pins follow the record** (§8), by a test.
+- **Every lane gate runs the lister of raw opens** (§8), after it
+  turned the pass's own gate red.
 - **A driver row stopped on an API error is spawned fresh** (§9), never
   woken into its old conversation.
 
@@ -152,7 +155,10 @@ outside both archives. The pass before it is
 
 ## The gate
 
-`gate-pass-1207.log`, whole with `--require-fixtures`, on the pass's
-commit; `gate-pass-1207b.log`, scoped on it, on the watcher's. The
-second's exit line is the handover's: the opener names the log, and the
-driver's first act reads it.
+`gate-pass-1207b.log`, whole with `--require-fixtures`, on the pass's
+third commit. `gate-pass-1207.log`, on its first, is red on one test of
+2,996 in `rondata`, 42 minutes in: the lister of raw opens (item 5097),
+on the new census test's read of `docs/audit/rubric.tsv`. The third
+commit names that open and puts the lister on every lane gate. The
+second log's exit line is the handover's: the opener names the log, and
+the driver's first act reads it.

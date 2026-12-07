@@ -1968,6 +1968,17 @@ garbage line
             row = [n for _, n in gate._timed_rows(gate.TIMINGS.read_text()) if n == name]
             self.assertEqual(row, [name], 'the pin is a test the suite still has')
 
+    # The pass of 2026-12-07, DECISIONS 178 §8: gate-pass-1207 went red on the
+    # lister for one open the pass's own test added. Both sides.
+    def test_a_lane_gate_keeps_the_lister_of_raw_opens(self):
+        name = 'capture::readers::every_reader_of_a_path_opens_a_dump_through_the_door_or_names_its_reason'
+        timings = f'0.07\t{name}\n'
+        self.assertEqual(gate.lane_skips(timings, [], gate.LANE_OWN_BUDGET_SECONDS, gate.LANE_KEPT), [])
+        without = tuple(k for k in gate.LANE_KEPT if k not in gate.READERS_PIN)
+        self.assertEqual(gate.lane_skips(timings, [], gate.LANE_OWN_BUDGET_SECONDS, without), [name])
+        row = [n for _, n in gate._timed_rows(gate.TIMINGS.read_text()) if n == name]
+        self.assertEqual(row, [name], 'the pin is a test the suite still has')
+
     def test_a_lane_s_own_budget_keeps_the_paperwork_its_filters_and_the_pins_its_rows_answer_to(self):
         kept = [n for _, n in gate._timed_rows(self.BUDGET_TIMINGS)
                 if n not in gate.lane_skips(self.BUDGET_TIMINGS, ['run589'], gate.LANE_OWN_BUDGET_SECONDS,

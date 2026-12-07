@@ -369,8 +369,13 @@ PAPERWORK_GUARDS = ('writers::', 'ledger::', 'docs_guard', 'the_handoff_s_')
 # that lists the corpus to this set or to a list with its reason.
 CORPUS_PINS = ('diff::transfer::', 'lobby::tests::the_page_sets_every_lobby_on_disk',
                'the_rule_s_names_are_start_dumps_of_as_many_lobbies')
+# **And the lister of raw opens** (the same pass, DECISIONS 178 §8): the
+# pass's own whole gate went red on it, 42 minutes in, for a test that
+# reads `docs/audit/rubric.tsv` and was not named in `READERS`. It reads
+# the crate's source, 0.07 s, and a new open in any file moves it.
+READERS_PIN = ('capture::readers::',)
 LANE_PINS = ('diff::floors::', 'the_census_s_simulation_share_is_pinned',
-             'every_packet_is_wired_to_its_game_or_named') + CORPUS_PINS
+             'every_packet_is_wired_to_its_game_or_named') + CORPUS_PINS + READERS_PIN
 LANE_KEPT = PAPERWORK_GUARDS + LANE_PINS
 
 

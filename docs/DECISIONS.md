@@ -20963,6 +20963,15 @@ hook an open row enters that a whole row does not, seventeen tests in
   wake makes sense, and it must not fire into a stale conversation, a
   deep context read uncached.
 
+- **The pass's first gate went red on one test**, 42 minutes in
+  (`gate-pass-1207.log` on `6c2e65481`, 8 of 9 steps): item 5097's
+  lister of raw opens, a day old, on the new census test's read of
+  `docs/audit/rubric.tsv`, which `capture::readers::READERS` did not
+  name. Every other test passed, 2,995 of the crate's 2,996 and 250,093
+  fixture requests with 0 missing. Named, and the lister is on every
+  lane gate (`release_gate.READERS_PIN`): it reads source, 0.07 s. The
+  gate that stands is `gate-pass-1207b.log`, whole, on the third commit.
+
 The week read 16 % at 00:21 −05:00 and 17 % at 10:22, five days before
 its reset, and Fable's 7 and 9. Act 8 was not run: 4 open, unmoved, no
 item books against it.
