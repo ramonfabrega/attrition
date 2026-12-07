@@ -253,6 +253,14 @@ pub struct MapGrid {
     /// template index, for `Cliffs::init@008a8020` to place in
     /// `Terrain::init` (`docs/MAPGEN.md` §18.3). No part walks it.
     pub cliffs: Vec<(i32, i32, usize, usize)>,
+    /// The goody boxes `Terrain::move_goody@0084a3d0` (and
+    /// `move_ocean_goody`) closed and found no cell for: the box's index in
+    /// `items` and the cell it was closed on. The original closes the box
+    /// (its vtable +0x90) before it looks, and re-opens the same slot
+    /// (+0x8c) only where a cell takes it, so a box with nowhere to go
+    /// stays in its slot, dead, where it stood; the cells no longer mark
+    /// it (item 5099). No part walks it.
+    pub dead_boxes: Vec<(i16, i32, i32)>,
 }
 
 impl MapGrid {
@@ -285,6 +293,7 @@ impl MapGrid {
             mountains: Vec::new(),
             rivers: Vec::new(),
             cliffs: Vec::new(),
+            dead_boxes: Vec::new(),
         }
     }
 

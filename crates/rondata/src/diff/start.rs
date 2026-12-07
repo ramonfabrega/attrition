@@ -40,8 +40,11 @@ use super::*;
 /// (`docs/MAPGEN.md` §37) — lobby 24 (run1127) whole on the mask alone,
 /// lobbies 19 (run1122) and 119 (run316, a Large Town, its
 /// `large_city_buildings` list built) once `CELL flags` is held to the
-/// dump's printed word rather than the installer's re-laid roads.
-pub const START_BUILT: usize = 161;
+/// dump's printed word rather than the installer's re-laid roads. 163 at
+/// item 5099: the Standard Mediterranean's and New World's start dumps
+/// (run2113, run2114), each whole on its first reading (25,290 and 31,214
+/// fields).
+pub const START_BUILT: usize = 163;
 
 /// **The lobby's word on the built start** (`docs/START.md` §7.4, item
 /// 4057): `(map, word, length)` — the harness lobby's long capture (run53,
@@ -53,8 +56,9 @@ pub const START_WALKED: (&str, i64, i64) = ("GreatLakes", 24_000, 24_000);
 /// The lobbies on disk with a `[Start Game]` dump: `tools/start_lobbies.py`
 /// on 2026-11-09 — 645 captures whose `GAME` carries start records ahead
 /// of its first frame, 161 distinct `GAMEINFO` blocks (`same_lobby`'s
-/// key). A capture added re-pins it in the landing that files it.
-pub const START_LOBBIES: usize = 161;
+/// key). A capture added re-pins it in the landing that files it: 163 at
+/// item 5099 (run2113, run2114, the first two off the Small map).
+pub const START_LOBBIES: usize = 163;
 
 /// One record field of the start block: the record (`LEADER 1`, `WORLD`,
 /// `CELL 12 40`, `BUILD 0/2001`, `UNIT 1/3`, …), the field, its value.
@@ -791,13 +795,14 @@ pub fn herds_from_goods(
 
 /// Each of [`herds_from_goods`]' herds' `good_o` (`HerdData +0x14`,
 /// item 4229): `Objects::init_good@00653f30:113` hands `init_herd` the
-/// good's own index, here the good's index among the live slots, which is
-/// its [`sim::World::goods`] index once [`lay_map_objects`] has laid them.
+/// good's own index: its slot, dead slots counted, which is its
+/// [`sim::World::goods`] index once [`lay_map_objects`] has laid every slot
+/// (item 5099: run2114's slot 83 is dead).
 pub fn herd_goods_of(goods: &[Option<(i32, i32, i32)>]) -> Vec<i32> {
     goods
         .iter()
-        .flatten()
         .enumerate()
+        .filter_map(|(gi, g)| g.map(|g| (gi, g)))
         .filter(|(_, (ty, _, _))| HERD_OF_GOOD.iter().any(|(g, _)| g == ty))
         .map(|(gi, _)| gi as i32)
         .collect()
@@ -949,14 +954,21 @@ pub fn world_from_grid(
 /// slot of the goods list as `Objects::init_good` made it, at its cell's
 /// centre, in slot order (the order `down_who` indexes); each goody box
 /// the cells mark (`Item::init`: `down` −3, the box's index in
-/// `down_who`), in that index's order; and the generator's placed
+/// `down_who`), in that index's order, with each box `move_goody` closed
+/// and found no cell for laid dead in its own slot where it stood
+/// (`MapGrid::dead_boxes`, item 5099); and the generator's placed
 /// mountains laid from their templates, as [`build_sim`] lays a dump's.
-/// A dead goods slot is refused by name: the grid keeps no type or cell
-/// for it.
+/// A dead goods slot is laid dead, in its slot, at `(−1, −1)` as the
+/// original prints a closed good (run2114's slot 83, New World at the
+/// Standard size: no type line, `flags 0`, `x_internal −1`; item 5099):
+/// the grid keeps no type for it, and every slot it holds dead is one
+/// `World::set_oil_at` made and unmade, so it is laid as oil, which no
+/// cell's chain indexes. The live goods after it keep their index.
 pub fn lay_map_objects(
     sim: &mut Sim,
     loaded: &Loaded,
     goods: &[Option<(i32, i32, i32)>],
+    dead_boxes: &[(i16, i32, i32)],
     mountains: &[(i32, i32, usize)],
 ) -> Vec<String> {
     let mut notes = Vec::new();
@@ -986,21 +998,28 @@ pub fn lay_map_objects(
                     alive: true,
                 });
             }
-            None => notes.push(format!("goods: slot {slot} is dead and not laid")),
+            None => {
+                sim.world.add_good(sim::world::Good {
+                    pos: Pos::new(-1, -1),
+                    ty: sim::world::OIL_GOOD,
+                    alive: false,
+                });
+            }
         }
     }
-    let mut boxes: Vec<(i8, i32, i32)> = Vec::new();
+    let mut boxes: Vec<(i16, i32, i32, bool)> = Vec::new();
     for y in 0..sim.world.height() {
         for x in 0..sim.world.width() {
             let d = sim.world.cell_data(sim::world::Cell::new(x, y));
             if d.down == -3 {
-                boxes.push((d.down_who, x, y));
+                boxes.push((i16::from(d.down_who), x, y, true));
             }
         }
     }
+    boxes.extend(dead_boxes.iter().map(|&(o, x, y)| (o, x, y, false)));
     boxes.sort();
-    for (_, x, y) in boxes {
-        sim.setup().add_goody_item(centre(x, y), true, 0);
+    for (_, x, y, alive) in boxes {
+        sim.setup().add_goody_item(centre(x, y), alive, 0);
     }
     if !mountains.is_empty() && !loaded.mountain_templates.is_empty() {
         let placed: Vec<(sim::world::Cell, usize)> = mountains
@@ -1157,6 +1176,7 @@ pub fn from_lobby(
     let mut starts: Vec<(i32, i32)> = Vec::new();
     let mut goods: Vec<Option<(i32, i32, i32)>> = Vec::new();
     let mut mountains: Vec<(i32, i32, usize)> = Vec::new();
+    let mut dead_boxes: Vec<(i16, i32, i32)> = Vec::new();
     let mut region_map: Vec<(i64, u16)> = Vec::new();
     let mut cliff_mining: Option<Vec<Vec<(i32, i32)>>> = None;
     let mut ground = None;
@@ -1179,6 +1199,7 @@ pub fn from_lobby(
                 sea,
             );
             mountains = m.grid.mountains.clone();
+            dead_boxes = m.grid.dead_boxes.clone();
             let (mut w, rm) = world_from_grid(&m.grid, m.z, sea);
             region_map = rm;
             // The parts of `WorldData` the generator and `build_game` write
@@ -1210,7 +1231,13 @@ pub fn from_lobby(
     // piece table (`Sim::piece_of`) as each figure is born (§7.1).
     install_art(&mut sim, loaded, &mut notes);
     if map_built {
-        notes.extend(lay_map_objects(&mut sim, loaded, &goods, &mountains));
+        notes.extend(lay_map_objects(
+            &mut sim,
+            loaded,
+            &goods,
+            &dead_boxes,
+            &mountains,
+        ));
         // A Southwest Mesa map's cliffs (item 4196): `Cliffs::init`'s
         // mining lists by queue index, as `build_sim` lays them from the
         // same chain at the setup trace's 7805 seed (item 3943) — here at
@@ -2156,7 +2183,7 @@ mod tests {
     /// Spanish, American, Dutch, Korean or Greek seat on Great Lakes (8),
     /// East Indies (11, one the fuzz lobby) and Great Sahara (10, one a
     /// classical melee).
-    const START_CENSUS: &[(&str, usize)] = &[("built", 161)];
+    const START_CENSUS: &[(&str, usize)] = &[("built", 163)];
 
     /// A computer leader's `PERSONALITY` block under the start dump's
     /// `LEADERDATA` (`LEADERS=9`), as the crate's record; none below that

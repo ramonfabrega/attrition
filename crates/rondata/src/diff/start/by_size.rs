@@ -54,8 +54,13 @@ pub(crate) const TAKE_FRAMES: i32 = 100;
 
 /// **Each Standard take's state 0**, row for row with [`STANDARD_RUNS`]:
 /// the lines that part there, by `CHECKSUM_LINES`' name, `None` while
-/// untaken (item 5095: thirteen of fifteen whole; Mediterranean parts on
-/// `items`, New World, 78 a side, on `units`, `items` and `goods`).
+/// untaken (item 5095: thirteen of fifteen whole; Mediterranean parted on
+/// `items`, New World, 78 a side, on `units`, `items` and `goods`). Item
+/// 5099, from run2113's and run2114's start dumps: fourteen. A goody box
+/// `move_goody` closed and found no cell for keeps its slot, dead
+/// (Mediterranean's slot 16), and a dead goods slot is laid (New World's
+/// 83), so the boxes and goods after each keep the original's index;
+/// New World parts on `units` alone.
 pub(crate) const STANDARD_STATE0: [Option<&[&str]>; 15] = [
     Some(&[]),
     Some(&[]),
@@ -65,9 +70,9 @@ pub(crate) const STANDARD_STATE0: [Option<&[&str]>; 15] = [
     Some(&[]),
     Some(&[]),
     Some(&[]),
-    Some(&["items"]),
     Some(&[]),
-    Some(&["units", "items", "goods"]),
+    Some(&[]),
+    Some(&["units"]),
     Some(&[]),
     Some(&[]),
     Some(&[]),
@@ -370,9 +375,9 @@ mod tests {
     }
 
     /// **The Standard line, from its pins alone** (item 5095): thirteen
-    /// of the fifteen takes whole at state 0.
+    /// of the fifteen takes whole at state 0; fourteen at item 5099.
     #[test]
     fn the_standard_line_reads_as_pinned() {
-        assert_eq!(standard_line(), (13, 15));
+        assert_eq!(standard_line(), (14, 15));
     }
 }
