@@ -1358,12 +1358,6 @@ pub(in crate::diff) mod tests {
         let folded = folded();
         let (whole, of) = parity_count(&folded);
         let (held, held_of) = held_out_count(&folded);
-        // The sixteenth, which stands outside `BATTERIES` (the pass of
-        // 2026-12-06, second; DECISIONS 177 §2): its rows whole now of its
-        // eight, once it is spent.
-        let (six, six_of) = crate::diff::held_sixteenth::folded_line();
-        let (whole, of) = (whole + six, of + six_of);
-        let (held, held_of) = (held + six, held_of + six_of);
         let sample = if *first >= frames {
             "the sample whole".to_string()
         } else {

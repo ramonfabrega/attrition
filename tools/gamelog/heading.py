@@ -6,6 +6,9 @@ heading.py frames.txt who o
 Compares the logged `angle` against find_angle of the per-frame position
 delta. Binary angles: full circle 2**32, north 0, east 0x40000000, y southward.
 """
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import math
 import sys
 
@@ -22,7 +25,7 @@ def deg(a):
 cur = None
 frame = None
 rows = []
-for line in open(path):
+for line in dumpfile.open_dump(path):
     s = line.strip()
     if s.startswith("BEGIN "):
         name = s[6:]

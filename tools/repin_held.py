@@ -23,6 +23,10 @@ comment above `moved` where it stands: the landing's sentence there is the
 worker's to write. A row is found by its battery (`row % 20`) and its place
 (`row // 20`), and the entry's own comment must name the row or nothing is
 written. `cargo fmt` afterwards. Tests: `tools/test_repin_held.py`.
+
+The sixteenth's table stands in its own module, `held_sixteenth.rs`
+([`FILES`]), and names its types by path (`super::held_out::Score`); a row
+of residue 7 is read and written there, in that spelling (item 5093).
 """
 import argparse
 import re
@@ -36,13 +40,17 @@ BATTERIES = {0: 'SCORES', 10: 'SCORES_SECOND', 5: 'SCORES_THIRD', 15: 'SCORES_FO
              3: 'SCORES_FIFTH', 13: 'SCORES_SIXTH', 8: 'SCORES_SEVENTH', 18: 'SCORES_EIGHTH',
              6: 'SCORES_NINTH', 16: 'SCORES_TENTH', 1: 'SCORES_ELEVENTH',
              11: 'SCORES_TWELFTH', 17: 'SCORES_THIRTEENTH',
-             14: 'SCORES_FOURTEENTH', 4: 'SCORES_FIFTEENTH'}
+             14: 'SCORES_FOURTEENTH', 4: 'SCORES_FIFTEENTH', 7: 'SIXTEENTH_SCORES'}
+# A table outside `held_out.rs`, by its const (item 5093: the sixteenth's).
+FILES = {'SIXTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_sixteenth.rs'}
+# How a table outside `held_out.rs` spells the types: by path.
+QUAL = r'(?:super::held_out::)?'
 LINES = ('units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leaders', 'cities',
          'items', 'goods', 'world')
 PRINT = re.compile(r'HELD OUT row (?P<row>\d+) run(?P<run>\w+): states (?P<states>\d+) '
                    r'agreed \[(?P<agreed>[\d, ]+)\] first \[(?P<first>.*)\] over (?P<over>None|Some\(-?\d+\))\s*$')
 FIRST = re.compile(r'\("(\w+)", \((-?\d+), (None|Some\(\d+\)), (\d+)\)\)')
-ENTRY = re.compile(r'^    (?:Some\(FirstScore \{|None,)$', re.M)
+ENTRY = re.compile(r'^    (?:Some\(' + QUAL + r'FirstScore \{|None,)$', re.M)
 
 
 def parse(log):
@@ -65,7 +73,7 @@ def entry_span(text, row):
     const = BATTERIES.get(row % 20)
     if const is None:
         raise ValueError(f'row {row}: no battery holds rows of residue {row % 20}')
-    head = re.search(rf'^pub\(crate\) const {const}: \[Option<FirstScore>; 8\] = \[$', text, re.M)
+    head = re.search(rf'^pub\(crate\) const {const}: \[Option<{QUAL}FirstScore>; 8\] = \[$', text, re.M)
     if not head:
         raise ValueError(f'row {row}: no `{const}` table')
     close = text.index('\n];', head.end())
@@ -86,7 +94,7 @@ def moved_span(text, start, end):
     m = re.compile(r'^        moved: None,\n', re.M).search(text, start, end)
     if m:
         return m.start(), m.end()
-    m = re.compile(r'^        moved: Some\(Score \{\n', re.M).search(text, start, end)
+    m = re.compile(r'^        moved: Some\(' + QUAL + r'Score \{\n', re.M).search(text, start, end)
     if not m:
         raise ValueError('the entry holds no `moved`')
     tail = re.compile(r'^        \}\),\n', re.M).search(text, m.end(), end)
@@ -95,8 +103,13 @@ def moved_span(text, start, end):
     return m.start(), tail.end()
 
 
-def literal(states, agreed, first, over):
-    """The `moved` lines as `cargo fmt` leaves them, but for a long `agreed`."""
+def qual(entry):
+    """The path an entry spells its types by: `super::held_out::` in the sixteenth's."""
+    return 'super::held_out::' if 'super::held_out::FirstScore' in entry else ''
+
+
+def literal(states, agreed, first, over, q=''):
+    """The `moved` lines as `cargo fmt` leaves them, but for a long `agreed`; `q` the types' path."""
     if len(set(agreed)) == 1:
         arr = f'            agreed: [{agreed[0]}; 12],\n'
     else:
@@ -106,7 +119,7 @@ def literal(states, agreed, first, over):
         fst = f'            first: &[\n{rows}            ],\n'
     else:
         fst = '            first: &[],\n'
-    return (f'        moved: Some(Score {{\n            states: {states},\n{arr}{fst}'
+    return (f'        moved: Some({q}Score {{\n            states: {states},\n{arr}{fst}'
             f'            over: {over},\n        }}),\n')
 
 
@@ -127,7 +140,7 @@ def read_moved(block):
 
 def found_score(text, start, end):
     """The entry's `found` score: what a row with `moved: None` is held to."""
-    m = re.compile(r'^        found: Score \{\n', re.M).search(text, start, end)
+    m = re.compile(r'^        found: ' + QUAL + r'Score \{\n', re.M).search(text, start, end)
     tail = m and re.compile(r'^        \},\n', re.M).search(text, m.end(), end)
     if not tail:
         raise ValueError('the entry holds no `found`')
@@ -172,7 +185,7 @@ def repin(text, got, rows):
         changed = moves(read_moved(text[a:b]) or found_score(text, start, end), new)
         if not changed:
             continue
-        text = text[:a] + literal(*new) + text[b:]
+        text = text[:a] + literal(*new, q=qual(text[start:end])) + text[b:]
         report.append(f'row {row} ({const}[{row // 20}].moved): ' + '; '.join(changed))
     return text, report, refused
 
@@ -182,27 +195,38 @@ def main(argv=None):
     ap.add_argument('log')
     ap.add_argument('--row', type=int, action='append', help='a row to re-pin (default: every row the log scores)')
     ap.add_argument('--write', action='store_true')
-    ap.add_argument('--file', default=str(HELD), help=argparse.SUPPRESS)
+    ap.add_argument('--file', default=None, help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
     got = parse(Path(args.log).read_text(errors='replace'))
     if not got:
         print(f'{args.log}: no `HELD OUT row` line; run the score test with --nocapture', file=sys.stderr)
         return 2
-    path = Path(args.file)
-    text = path.read_text()
-    new, report, refused = repin(text, got, args.row or sorted(got))
-    for line in report:
-        print(line)
-    for line in refused:
-        print(f'refused: {line}', file=sys.stderr)
-    if not report and not refused:
+    # Each row to its table's file: `held_out.rs`, or the one `FILES` names.
+    by_file = {}
+    for row in args.row or sorted(got):
+        path = Path(args.file) if args.file else FILES.get(BATTERIES.get(row % 20), HELD)
+        by_file.setdefault(path, []).append(row)
+    edits, any_report, any_refused = [], False, False
+    for path, rows in by_file.items():
+        text = path.read_text()
+        new, report, refused = repin(text, got, rows)
+        for line in report:
+            print(line)
+        for line in refused:
+            print(f'refused: {line}', file=sys.stderr)
+        any_report |= bool(report)
+        any_refused |= bool(refused)
+        edits.append((path, text, new))
+    if not any_report and not any_refused:
         print('nothing moved')
-    if args.write and new != text and not refused:
-        path.write_text(new)
-        print(f'wrote {path} — `cargo fmt`, and the sentence above each `moved` is yours')
-    elif new != text and not args.write:
+    changed = [(p, n) for p, o, n in edits if n != o]
+    if args.write and changed and not any_refused:
+        for path, new in changed:
+            path.write_text(new)
+            print(f'wrote {path} — `cargo fmt`, and the sentence above each `moved` is yours')
+    elif changed and not args.write:
         print('(nothing written; --write)')
-    return 1 if refused else 0
+    return 1 if any_refused else 0
 
 
 if __name__ == '__main__':

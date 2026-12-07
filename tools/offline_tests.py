@@ -90,6 +90,7 @@ SUITES = (
     'test_archive_census',
     'test_rubric',  # the forty-eighth pass's scorecard
     'test_rubric_states',  # item 5034: a dump in pieces scans as the whole one
+    'test_dumpfile',  # item 5097: tools/gamelog opens a dump through dumpfile
     'test_frame_cut',  # item 3977
     'test_nations_census',  # Loop 3972: the census's --check
     'test_paths',  # item 4008: the cited source paths, checked and moved

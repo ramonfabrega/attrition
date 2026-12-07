@@ -59,7 +59,7 @@ const HOOK_TAKE: (usize, u32, usize, i64, i64, &[i64]) = (124, 0, 121, -1, 119, 
 
 fn records(name: &str) -> Option<Vec<Record>> {
     let path = crate::testenv::dump(name)?;
-    let file = std::fs::File::open(path).expect("a kept dump opens");
+    let file = crate::capture::open(path).expect("a kept dump opens");
     Some(crate::checksum::records(std::io::BufReader::new(file)).expect("a kept dump reads"))
 }
 

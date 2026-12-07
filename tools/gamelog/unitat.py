@@ -21,6 +21,9 @@ Several units, comma-separated, are read in one pass over the dump (Loop
 eighteen, when each was a scan of its own). Exits 2 when every unit asked
 is absent on every frame asked; an absent unit is named either way.
 """
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import os
 import sys
 
@@ -33,7 +36,7 @@ def type_names(enums):
     path = os.path.join(enums, 'TypeIndex.txt')
     if not os.path.isfile(path):
         return names
-    for line in open(path):
+    for line in dumpfile.open_dump(path):
         parts = line.strip().split('\t')
         if len(parts) == 3 and parts[0].lstrip('-').isdigit():
             n = int(parts[0])
@@ -72,7 +75,7 @@ def units(path, lo, hi):
     frame = None
     block = None
     depth = None
-    with open(path, encoding='utf-8', errors='replace') as fh:
+    with dumpfile.open_dump(path, encoding='utf-8', errors='replace') as fh:
         for line in fh:
             s = line.rstrip('\n')
             stripped = s.lstrip(' ')

@@ -9,6 +9,9 @@ FIELDS: comma list of keys; nested GUY fields as guy.x etc.
 --changes: print a record only when its selected fields differ from its previous frame
 Prints: frame <n> | <key=val ...> per matching record.
 """
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import sys, os, re
 LOGS = os.path.expanduser("~/ron-data/AppData/Roaming/Microsoft Games/Rise of Nations/Logs")
 DEFAULT = os.path.join(LOGS, "gamelog.txt")
@@ -107,7 +110,7 @@ def records(fh, kind):
 def main():
     kind, fields, o = parse_args(sys.argv[1:])
     last = {}
-    with open(o["file"], encoding="utf-8", errors="replace") as fh:
+    with dumpfile.open_dump(o["file"], encoding="utf-8", errors="replace") as fh:
         for frame, r in records(fh, kind):
             if o["frames"] and not (o["frames"][0] <= frame <= o["frames"][1]):
                 continue

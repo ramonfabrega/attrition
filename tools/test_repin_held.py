@@ -12,7 +12,9 @@ A two-entry table in a temporary file, rows 13 and 33 of a sixth battery, and lo
 (f) a row the log does not score is refused;
 (g) the real table parses: 56 entries, each under a comment that names its row, and each
     `moved` read back as the values it holds; only the newest battery may hold a row no take
-    has scored (the tenth's six, the pass of 2026-12-01, third).
+    has scored (the tenth's six, the pass of 2026-12-01, third);
+(h) residue 7 is the sixteenth's, in its own file and spelling its types by path: a row's
+    `moved` is written there as `super::held_out::Score` (item 5093).
 """
 import contextlib
 import io
@@ -133,11 +135,26 @@ class RepinHeld(unittest.TestCase):
         self.assertEqual((code, text), (1, TABLE))
         self.assertIn('row 33: the log prints no score', err)
 
+    def test_the_sixteenth_s_rows_are_written_in_its_own_spelling(self):
+        table = (TABLE.replace('Option<FirstScore>', 'Option<super::held_out::FirstScore>')
+                 .replace('Some(FirstScore {', 'Some(super::held_out::FirstScore {')
+                 .replace('found: Score {', 'found: super::held_out::Score {')
+                 .replace('moved: Some(Score {', 'moved: Some(super::held_out::Score {')
+                 .replace('SCORES_SIXTH', 'SIXTEENTH_SCORES')
+                 .replace('row 13', 'row 7').replace('row 33', 'row 27'))
+        log = LOG_33.replace('row 33', 'row 27').replace('[12001, 12001,', '[11000, 12001,')
+        code, text, out, err = self.run_tool(table, log, '--write')
+        self.assertEqual(code, 0, err)
+        self.assertIn('row 27 (SIXTEENTH_SCORES[1].moved): units agreeing 12,001 -> 11,000', out)
+        self.assertIn('        moved: Some(super::held_out::Score {\n            states: 12001,', text)
+        self.assertNotIn('Some(Score {', text)
+        self.assertEqual(rh.FILES[rh.BATTERIES[7]].name, 'held_sixteenth.rs')
+
     def test_the_real_table_parses(self):
-        text = rh.HELD.read_text()
         seen = 0
         untaken = []
         for residue, const in rh.BATTERIES.items():
+            text = rh.FILES.get(const, rh.HELD).read_text()
             if f'const {const}:' not in text:
                 continue
             for k in range(8):
@@ -149,7 +166,7 @@ class RepinHeld(unittest.TestCase):
                     # declared and none taken is `[None, …]` on one line, as `cargo fmt`
                     # leaves it, which no entry spans (the fifteenth, item 5061).
                     head = text.index(f'const {const}:')
-                    bare = re.match(rf'const {const}: \[Option<FirstScore>; 8\] =\n    \[None(, None){{7}}\];',
+                    bare = re.match(rf'const {const}: \[Option<{rh.QUAL}FirstScore>; 8\] =\n    \[None(, None){{7}}\];',
                                     text[head:])
                     if bare:
                         self.assertIn(f'no `{const}` table', str(e))
@@ -172,8 +189,9 @@ class RepinHeld(unittest.TestCase):
         # 19, taken on 14, and every row's re-pin was refused until the pass of 2026-12-05.
         for const in {c for c, _ in untaken}:
             if sum(c == const for c, _ in untaken) == 8:
+                text = rh.FILES.get(const, rh.HELD).read_text()
                 head = text.index(f'const {const}:')
-                self.assertFalse('Some(FirstScore {' in text[head:text.index('];', head)],
+                self.assertFalse('FirstScore {' in text[head:text.index('];', head)],
                                  f'{const}: eight scored rows and none under its residue')
 
 

@@ -1850,7 +1850,9 @@ pub(crate) mod tests {
                 crate::recgame::minted_packages(leader, &orders, b.frames).expect("the kinds mint");
             let path = std::path::Path::new(&out).join(format!(
                 "item{}-row{:03}-{}.rcx",
-                b.item, held.row, b.frames
+                b.item_of(k),
+                held.row,
+                b.frames
             ));
             let mut f = std::fs::File::create_new(&path).expect("an unused path");
             std::io::Write::write_all(&mut f, &crate::recgame::write_gz(&rec)).unwrap();
@@ -2134,7 +2136,12 @@ pub(crate) mod tests {
         let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
         let rcx = crate::testenv::experiment(
             &home.join("ron-golden/recordings"),
-            &format!("item{}-row{:03}-{}.rcx", b.item, b.table[k].row, b.frames),
+            &format!(
+                "item{}-row{:03}-{}.rcx",
+                b.item_of(k),
+                b.table[k].row,
+                b.frames
+            ),
         );
         let run = home.join(format!("ron-golden/run{}", b.run_of(k)));
         let map = std::fs::read_dir(&run)
@@ -15674,7 +15681,23 @@ pub(crate) mod tests {
         }
     }
 
-    fn games_score_as_pinned(b: &Battery) {
+    /// The last state of a take the original closed early, off its run's
+    /// `receipt.json` (`ended_early`, `last_frame`): an unpinned take is
+    /// scored to its own close, never past its last checksum set (item
+    /// 5080's, moved here with the sixteenth by item 5093).
+    fn closed_on(take: &std::path::Path) -> Option<i32> {
+        let run = take.parent()?.parent()?;
+        let text = std::fs::read_to_string(run.join("receipt.json")).ok()?;
+        let v: serde_json::Value = serde_json::from_str(&text).ok()?;
+        let r = v.as_array().and_then(|a| a.last()).unwrap_or(&v);
+        if r.get("ended_early")?.as_bool()? {
+            i32::try_from(r.get("last_frame")?.as_i64()?).ok()
+        } else {
+            None
+        }
+    }
+
+    pub(crate) fn games_score_as_pinned(b: &Battery) {
         let Some(inst) = crate::testenv::install() else {
             return;
         };
@@ -15706,7 +15729,9 @@ pub(crate) mod tests {
                 );
                 continue;
             }
-            let until = pin.as_ref().and_then(|p| p.last);
+            // An unpinned take is scored to the original's own close, never
+            // past its last checksum set (the sixteenth's, item 5080).
+            let until = pin.as_ref().map_or_else(|| closed_on(&take), |p| p.last);
             let score =
                 match crate::checksum::playback::compare_until(inst.root(), &rcx, &take, until) {
                     Ok(s) => s,
@@ -19870,7 +19895,7 @@ pub(crate) mod tests {
         line_reads_as_pinned(&FIFTH);
     }
 
-    fn line_reads_as_pinned(b: &Battery) {
+    pub(crate) fn line_reads_as_pinned(b: &Battery) {
         let taken = b.scores.iter().flatten().count();
         assert_eq!(
             (b.whole_now(), taken),
@@ -20064,7 +20089,7 @@ pub(crate) mod tests {
         assert!(!SIXTH.closed() || SIXTH.whole_now() == 8);
     }
 
-    fn handoff_line_is_the_pinned_scores(b: &Battery) {
+    pub(crate) fn handoff_line_is_the_pinned_scores(b: &Battery) {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/QUEUE.md");
         let q = std::fs::read_to_string(path).expect("docs/QUEUE.md");
         let want = queue_line(b);
@@ -20258,7 +20283,7 @@ pub(crate) mod tests {
     /// [`successor_owed`] has no name to ask the queue for: the list ended
     /// on the tenth, and the tenth's successor was owed by a clause alone
     /// (the pass of 2026-12-02, DECISIONS 171 §5).
-    const ORDINALS: [&str; 16] = [
+    const ORDINALS: [&str; 17] = [
         "first",
         "second",
         "third",
@@ -20275,6 +20300,7 @@ pub(crate) mod tests {
         "fourteenth",
         "fifteenth",
         "sixteenth",
+        "seventeenth",
     ];
 
     /// **Every battery has its seam walk** (the pass of 2026-12-01,
@@ -20471,8 +20497,15 @@ pub(crate) mod tests {
     /// first-age (15, 29) -> (19, 33) with rows 4, 24, 124 (ended by the
     /// original on 5569) and 144; later-age (7, 27) -> (11, 31) with rows 44
     /// (age 1, ended on 5478), 64 (age 2, ended on 4234), 84 (age 3, ended
-    /// on 9121) and 104 (age 6, ended on 3444).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(19, 33), (11, 31)];
+    /// on 9121) and 104 (age 6, ended on 3444). Item 5093, the sixteenth,
+    /// on this table once it is a battery: first-age (19, 33) -> (21, 37)
+    /// with rows 7 (ended by the original on 6376, whole), 47 (ended on
+    /// 4631, whole), 127 (ended on 14885, parted on 384) and 147 (parted on
+    /// 384); later-age (11, 31) -> (12, 35) with rows 27 (age 8, ended on
+    /// 4291, parted on 2759), 67 (age 4, ended on 6070, parted on 411), 87
+    /// (age 2, ended on 6749, whole) and 107 (age 7, ended on 7160, parted
+    /// on 3532).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(21, 37), (12, 35)];
 
     #[test]
     fn as_found_reads_by_start_age() {
@@ -22058,6 +22091,11 @@ pub(crate) struct Battery {
     /// number is reserved once and 4923's unspent stay its own); empty
     /// where every game is `run + k`.
     pub runs: &'static [usize],
+    /// Each game's recording's item, row for row with `table`, for a
+    /// battery whose files were minted by more than one item (item 5093:
+    /// the sixteenth's rows 7 and 87 are item 5086's, row 127 item 5080's,
+    /// the rest item 5083's); empty where every file is [`Self::item`]'s.
+    pub items: &'static [u32],
     pub table: &'static [HeldOut; 8],
     pub scores: &'static [Option<FirstScore>; 8],
     /// The pins' name, for a failure's message.
@@ -22074,6 +22112,12 @@ impl Battery {
     /// `run + k`.
     pub(crate) fn run_of(&self, k: usize) -> usize {
         self.runs.get(k).copied().unwrap_or(self.run + k)
+    }
+
+    /// Game `k`'s recording's item: [`Self::items`]' when it names one,
+    /// else [`Self::item`].
+    pub(crate) fn item_of(&self, k: usize) -> u32 {
+        self.items.get(k).copied().unwrap_or(self.item)
     }
 }
 
@@ -22184,6 +22228,7 @@ pub(crate) const FIRST: Battery = Battery {
     item: 4413,
     run: 1700,
     runs: &[],
+    items: &[],
     table: &HELD_OUT,
     scores: &SCORES,
     scores_name: "SCORES",
@@ -22198,6 +22243,7 @@ pub(crate) const SECOND: Battery = Battery {
     item: 4462,
     run: 1730,
     runs: &[],
+    items: &[],
     table: &HELD_OUT_SECOND,
     scores: &SCORES_SECOND,
     scores_name: "SCORES_SECOND",
@@ -22402,6 +22448,7 @@ pub(crate) const THIRD: Battery = Battery {
     item: 4487,
     run: 1743,
     runs: &[],
+    items: &[],
     table: &HELD_OUT_THIRD,
     scores: &SCORES_THIRD,
     scores_name: "SCORES_THIRD",
@@ -22589,6 +22636,7 @@ pub(crate) const FOURTH: Battery = Battery {
     item: 4510,
     run: 1760,
     runs: &[],
+    items: &[],
     table: &HELD_OUT_FOURTH,
     scores: &SCORES_FOURTH,
     scores_name: "SCORES_FOURTH",
@@ -23281,6 +23329,7 @@ pub(crate) const FIFTH: Battery = Battery {
     item: 4527,
     run: 1773,
     runs: &[],
+    items: &[],
     table: &HELD_OUT_FIFTH,
     scores: &SCORES_FIFTH,
     scores_name: "SCORES_FIFTH",
@@ -23317,7 +23366,11 @@ pub(crate) const FIFTH: Battery = Battery {
 /// follower's mirror onto a site at its ceiling on 22917), all eight
 /// pinned as found by item 5031. The fourteenth joined when item 5057
 /// read row 34's leaf (the Mahout `2/45`'s howdah node on 3443), all
-/// eight pinned as found by item 5047.
+/// eight pinned as found by item 5047. The sixteenth joined when item 5089
+/// read row 27's leaf (who=2's `make_list` Citizen offer on 2759), all
+/// eight pinned as found by items 5080, 5083 and 5086; it stood off this
+/// list behind a shim of its own until item 5093 made it a battery
+/// (DECISIONS 177 §2).
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -23334,6 +23387,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &TWELFTH,
     &THIRTEENTH,
     &FOURTEENTH,
+    &super::held_sixteenth::SIXTEENTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176
@@ -24780,6 +24834,7 @@ pub(crate) const SIXTH: Battery = Battery {
     item: 4566,
     run: 1788,
     runs: &[],
+    items: &[],
     table: &HELD_OUT_SIXTH,
     scores: &SCORES_SIXTH,
     scores_name: "SCORES_SIXTH",
@@ -24806,6 +24861,7 @@ pub(crate) const BATTERIES: &[&Battery] = &[
     &THIRTEENTH,
     &FOURTEENTH,
     &FIFTEENTH,
+    &super::held_sixteenth::SIXTEENTH,
 ];
 
 /// **The seventh's additions** (DECISIONS 154 §7, item 4600), row for row
@@ -26166,6 +26222,7 @@ pub(crate) const SEVENTH: Battery = Battery {
     item: 4600,
     run: 1804,
     runs: &[],
+    items: &[],
     table: &HELD_OUT_SEVENTH,
     scores: &SCORES_SEVENTH,
     scores_name: "SCORES_SEVENTH",
@@ -26530,6 +26587,7 @@ pub(crate) const EIGHTH: Battery = Battery {
     item: 4886,
     run: 1901,
     runs: &[],
+    items: &[],
     table: &HELD_OUT_EIGHTH,
     scores: &SCORES_EIGHTH,
     scores_name: "SCORES_EIGHTH",
@@ -27149,6 +27207,7 @@ pub(crate) const NINTH: Battery = Battery {
     item: 4923,
     run: 1925,
     runs: &HELD_OUT_NINTH_RUNS,
+    items: &[],
     table: &HELD_OUT_NINTH,
     scores: &SCORES_NINTH,
     scores_name: "SCORES_NINTH",
@@ -27782,6 +27841,7 @@ pub(crate) const TENTH: Battery = Battery {
     item: 4951,
     run: 1950,
     runs: &[],
+    items: &[],
     table: &HELD_OUT_TENTH,
     scores: &SCORES_TENTH,
     scores_name: "SCORES_TENTH",
@@ -29343,6 +29403,7 @@ pub(crate) const ELEVENTH: Battery = Battery {
     item: 4998,
     run: 1974,
     runs: &[],
+    items: &[],
     table: &HELD_OUT_ELEVENTH,
     scores: &SCORES_ELEVENTH,
     scores_name: "SCORES_ELEVENTH",
@@ -30850,6 +30911,7 @@ pub(crate) const TWELFTH: Battery = Battery {
     item: 5019,
     run: 1994,
     runs: &[],
+    items: &[],
     table: &HELD_OUT_TWELFTH,
     scores: &SCORES_TWELFTH,
     scores_name: "SCORES_TWELFTH",
@@ -32424,6 +32486,7 @@ pub(crate) const THIRTEENTH: Battery = Battery {
     item: 5031,
     run: 2011,
     runs: &[],
+    items: &[],
     table: &HELD_OUT_THIRTEENTH,
     scores: &SCORES_THIRTEENTH,
     scores_name: "SCORES_THIRTEENTH",
@@ -33929,6 +33992,7 @@ pub(crate) const FOURTEENTH: Battery = Battery {
     item: 5047,
     run: 2033,
     runs: &[],
+    items: &[],
     table: &HELD_OUT_FOURTEENTH,
     scores: &SCORES_FOURTEENTH,
     scores_name: "SCORES_FOURTEENTH",
@@ -35344,6 +35408,7 @@ pub(crate) const FIFTEENTH: Battery = Battery {
     item: 5061,
     run: 2068,
     runs: &[],
+    items: &[],
     table: &HELD_OUT_FIFTEENTH,
     scores: &SCORES_FIFTEENTH,
     scores_name: "SCORES_FIFTEENTH",

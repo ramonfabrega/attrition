@@ -859,7 +859,7 @@ pub fn lobbies_on_disk(dir: &Path, ledger: &crate::corpus::Ledger) -> std::io::R
 /// start dump: the text from `BEGIN GAME INFO` to `BEGIN GAME`, and the
 /// `GAMEINFO` block's lines with their indentation off.
 fn head(path: &Path) -> std::io::Result<Option<(String, String)>> {
-    let mut r = std::io::BufReader::new(std::fs::File::open(path)?);
+    let mut r = std::io::BufReader::new(crate::capture::open(path)?);
     let mut raw = Vec::new();
     let (mut block, mut key) = (String::new(), Vec::<String>::new());
     let (mut in_root, mut info_depth, mut in_game) = (false, None::<usize>, false);
