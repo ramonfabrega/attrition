@@ -71,6 +71,11 @@ impl Dump {
     pub fn len(&self) -> io::Result<u64> {
         self.0.length()
     }
+
+    /// Whether the dump holds no bytes, in any piece.
+    pub fn is_empty(&self) -> io::Result<bool> {
+        Ok(self.len()? == 0)
+    }
 }
 
 impl Read for Dump {
