@@ -92,7 +92,7 @@ pub(in crate::diff) fn stream_lines_of(
 /// run 1562's archived log.
 fn printed(label: &str) -> Option<u32> {
     let path = crate::testenv::dump(RUN1562)?;
-    let file = std::fs::File::open(path).expect("a kept dump opens");
+    let file = crate::capture::open(path).expect("a kept dump opens");
     let recs = crate::checksum::records(std::io::BufReader::new(file)).expect("a kept dump reads");
     recs.iter()
         .find(|r| r.number == CHECKSUM_PACKET.2)
@@ -857,7 +857,8 @@ fn every_building_s_recharging_is_the_original_s_on_every_frame_of_the_playback(
         eprintln!("skipping: no {RUN1561A} (set RON_GAMELOG_DIR)");
         return;
     };
-    let theirs = recharging_by_frame(&std::fs::read_to_string(path).expect("a kept dump reads"));
+    let theirs =
+        recharging_by_frame(&crate::capture::read_string(path).expect("a kept dump reads"));
     let Some((_, mut built, _)) = built_start() else {
         eprintln!("skipping: no install or lobby dump (RON_INSTALL, RON_GAMELOG_DIR)");
         return;

@@ -4698,7 +4698,7 @@ mod tests {
         let Some(path) = crate::testenv::dump("gamelog-run13-window-95-105.txt") else {
             return;
         };
-        let text = std::fs::read_to_string(path).unwrap();
+        let text = crate::capture::read_string(path).unwrap();
         let log = Log::parse(&text);
         let mut full = log.initial().unwrap();
         assert!(!full.frame_seeds.is_empty());

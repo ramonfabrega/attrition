@@ -30,6 +30,9 @@ The half-cell is `danger[who][reg_xs * div3(y >> 9) + div3(x >> 9)]` with
 `reg_xs = xs * 4 >> 3`, one entry per two cells each way, so 30 x 30 on a
 60 x 60 map. `docs/DANGER.md` sections 1 and 2.
 """
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import hashlib
 import os
 import sys
@@ -61,7 +64,7 @@ def block(path, frame):
     match is on the stripped text while the line is kept whole.
     """
     want, out, on = "BEGIN FRAME %d" % frame, [], False
-    with open(path, errors="replace") as f:
+    with dumpfile.open_dump(path, errors="replace") as f:
         for line in f:
             line = line.rstrip("\r\n")
             s = line.strip()
@@ -141,7 +144,7 @@ def records(lines):
 def military_types(path):
     """Types whose `role` has the military bit, from the first `UNITTYPE` table."""
     mil, cur, seen = set(), None, False
-    with open(path, errors="replace") as f:
+    with dumpfile.open_dump(path, errors="replace") as f:
         for line in f:
             s = line.strip()
             if s.startswith("BEGIN "):

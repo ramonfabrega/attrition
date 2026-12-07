@@ -39,9 +39,11 @@ unchanged; `rondata::capture`'s source and `tools/rubric_states.py` read
 the pieces as the dump. **A dump with a second name** (a take's
 `map-<N>/gamelog.txt` hard-linked to the archive's `Logs` name) has its
 pieces linked under every name, so the whole file's last link goes and its
-space with it; a name outside the two trees refuses (`st_nlink`). A tool
-that reads a dump by path and is not named above reads the first piece
-only: `--join` it first.
+space with it; a name outside the two trees refuses (`st_nlink`). Every
+reader of a dump's path in `rondata` goes through `capture::open` and
+every one under `tools/gamelog/` through `dumpfile.open_dump`, each held
+by a lister (item 5097); a tool elsewhere in `tools/` that reads a dump by
+path reads the first piece only: `--join` it first.
 """
 import argparse
 import hashlib

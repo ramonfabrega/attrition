@@ -278,7 +278,7 @@ fn printed_world_parts() -> Vec<u32> {
 /// Record `number`'s sixteen `World` lines.
 fn printed_world_parts_of(number: u64) -> Vec<u32> {
     let path = crate::testenv::dump(super::RUN1562).expect("the kept dump");
-    let file = std::fs::File::open(path).expect("a kept dump opens");
+    let file = crate::capture::open(path).expect("a kept dump opens");
     let recs = crate::checksum::records(std::io::BufReader::new(file)).expect("a kept dump reads");
     recs.iter()
         .find(|r| r.number == number)

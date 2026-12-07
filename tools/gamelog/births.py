@@ -45,6 +45,9 @@ hand-written radius scan over `BUILDDATA` (the twenty-eighth pass, from
 their Loop lines, oh 1654 and om 1659). A birth no queue holds is read
 off the building beside it.
 """
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import sys
 
 RECORDS = ("UNITDATA", "BUILDDATA", "ANIMALDATA", "CITYDATA", "LEADERDATA")
@@ -123,7 +126,7 @@ cur = None
 recs = []
 prev = {}
 nframes = 0
-with open(path, errors="replace") as fh:
+with dumpfile.open_dump(path, errors="replace") as fh:
     for line in fh:
         s = line.strip()
         if s.startswith("BEGIN FRAME "):
