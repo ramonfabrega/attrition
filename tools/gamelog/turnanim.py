@@ -20,7 +20,9 @@ that did not reach what it was staged for.
 the last of them. At `GUYS=2` — run39's setting — a `GUY` block stops after
 `ox` and the question cannot be asked of the file at all.
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import os
 import sys
 

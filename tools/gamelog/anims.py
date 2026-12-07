@@ -10,7 +10,9 @@ art data — the length of each (gpiece, anim) and whether it loops.
 
 Frame blocks are `BEGIN FRAME n`; the start-of-game dump is frame 0 here.
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import re
 import sys
 from collections import defaultdict

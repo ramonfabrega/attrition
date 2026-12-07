@@ -62,7 +62,9 @@ belongs to it: the dump indents a leader's `who` one deeper than its `BEGIN
 LEADERDATA` but its `leader_flags` at the same depth, and both are the
 leader's.
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import hashlib
 import os
 import sys

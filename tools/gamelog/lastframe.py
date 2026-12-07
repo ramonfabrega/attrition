@@ -7,7 +7,9 @@ Reads only the tail, so it costs nothing on a multi-gigabyte log. `n` is how
 many frames back to start (default 1, i.e. the last complete frame). The
 result is small enough to grep or hand to objs.py / one.py.
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import os
 import sys
 

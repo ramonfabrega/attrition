@@ -15,7 +15,9 @@ printed only when something in that set changed since the previous frame;
 `--all` prints every frame. `--names` takes a `index<TAB>name` file to
 label `t` (the `TypeIndex` enum; `rondata` can write one).
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import os
 import re
 import sys

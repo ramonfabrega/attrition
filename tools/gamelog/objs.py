@@ -9,7 +9,9 @@ player**: units count from 0 and buildings from 2000, so a line is identified
 by (kind, who, o) and not by o alone. `guy` is the unit's TypeIndex, and is
 only filled in when gamelog.ini has GUYS at 1 or more under the phase.
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import os
 import sys
 

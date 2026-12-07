@@ -8,7 +8,9 @@ inside ANIMALDATA) with position, orders_x/y, idle/waiting, the order stack
 (type + each order's scalar fields, first wins) and each GUY's
 type/cur_anim/cur_time/end_time/stopped.
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import json
 import sys
 

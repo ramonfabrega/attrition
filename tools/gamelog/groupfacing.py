@@ -28,7 +28,9 @@ Needs `GROUPS=1` under `[End Frame]`, which `GameLog::full_dump` gates
 `dump_groups` on: without it there is no `GROUPDATA` at all, which is what
 run30 discovered by not having any.
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import collections
 import os
 import sys

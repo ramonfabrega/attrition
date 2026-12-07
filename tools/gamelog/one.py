@@ -7,7 +7,9 @@ KIND is the record's BEGIN name (UNITDATA, BUILDDATA, CITYDATA, LEADERDATA).
 With no fields the whole record is printed. Exits non-zero when the object is
 absent, which is itself the answer to "was the site disbanded?".
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import os
 import sys
 

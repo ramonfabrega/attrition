@@ -7,7 +7,9 @@ gl.py frames [file]                   count BEGIN FRAME and print first/last fra
 gl.py grep <regex> [max] [file]       grep with line numbers
 gl.py lines <a> <b> [file]            print lines a..b
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import sys, os, re
 LOGS = os.path.expanduser("~/ron-data/AppData/Roaming/Microsoft Games/Rise of Nations/Logs")
 DEFAULT = os.path.join(LOGS, "gamelog.txt")

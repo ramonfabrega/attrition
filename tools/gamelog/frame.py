@@ -25,7 +25,9 @@ block is `BEGIN FRAME 701`; a cut that waited for `652` ran to the dump's
 end — 2.0 M lines for 651 on run1542, forty frames, and `one.py --file`
 read the last record in the file rather than the frame's (Loop 3977).
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import os
 import sys
 

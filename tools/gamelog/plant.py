@@ -29,7 +29,9 @@ the grids, and plants every cell under `COAST_BASE` 3 and 0 (the shipped
 tilesets: four `BASELAND` bases, one `SANDY`, one `OCEAN`). `cell` plants in
 the order given, each on the grid the one before left.
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import os, sys, hashlib, collections
 from multiprocessing import Pool
 

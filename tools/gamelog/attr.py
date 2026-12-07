@@ -18,7 +18,9 @@ ever changes, prints
 Reads `UNITS=3` records (attrition, supply, damage, damage_frac, myhits are
 level-3 fields). Frames are the log's labels; `sim = label - 1`.
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import os
 import sys
 

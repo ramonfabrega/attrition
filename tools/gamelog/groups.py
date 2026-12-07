@@ -17,7 +17,9 @@ gates `dump_groups` on `details[mode][0x12]`, so `[End Frame] GROUPS=1`
 in gamelog.ini is enough (docs/ORACLE.md, "The group pool is a cheap
 per-frame record"). `docs/GROUPS.md` §1 names every scalar.
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import os
 import re
 import sys

@@ -11,7 +11,9 @@ number of `Random::get` draws since the previous record (a forward walk of
 the 32-bit LCG, capped). `docs/ORACLE.md`, "The setup path's checksum trace
 is the RNG state".
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import os
 import re
 import sys

@@ -27,7 +27,9 @@ Given tiles, it reports whether every moved corner lies in one of their
 boxes — which is the half of §7.1's claim that a single frame pair can
 falsify.
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import os
 import sys
 

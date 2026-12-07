@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Raw per-frame trace of one unit: damage, frac, hits, angle, damage_* fields."""
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import sys
 
 path, who, o = sys.argv[1], sys.argv[2], sys.argv[3]

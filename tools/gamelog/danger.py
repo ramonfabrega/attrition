@@ -30,7 +30,9 @@ The half-cell is `danger[who][reg_xs * div3(y >> 9) + div3(x >> 9)]` with
 `reg_xs = xs * 4 >> 3`, one entry per two cells each way, so 30 x 30 on a
 60 x 60 map. `docs/DANGER.md` sections 1 and 2.
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import hashlib
 import os
 import sys

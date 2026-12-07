@@ -21,7 +21,9 @@ Several units, comma-separated, are read in one pass over the dump (Loop
 eighteen, when each was a scan of its own). Exits 2 when every unit asked
 is absent on every frame asked; an absent unit is named either way.
 """
-import dumpfile
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import os
 import sys
 
