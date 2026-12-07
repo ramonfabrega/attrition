@@ -485,6 +485,24 @@ once to frame 100 (run2098 to run2112). **State 0 agrees on all twelve
 lines on 13 of the 15** (`STANDARD_STATE0`): Mediterranean parts on
 `items` alone, and New World (78 a side) on `units`, `items` and
 `goods`. The takes hold sums only, so the parting fields are not named.
+The other five sizes were drafted and taken the same way (item 5100;
+`--set MAP_SIZE=<k>` with the size's added seats; run2120 to run2189 and
+run2200 to run2204), every file the census's lobby
+(`each_other_size_s_file_is_the_census_s_lobby`). **State 0 agrees on
+all twelve lines on 52 of the 75** (`OTHER_STATE0`, `other_line`): Tiny
+10, Arena 13, Large 10, Huge 10, Big Huge 9 of 15. The partings: `items`
+alone on 11 (Nile Delta at all five, though whole at the Standard;
+Australian Outback at Tiny, Large and Huge; Amazon Basin and East Meets
+West at Large; Mediterranean at Huge); `units` and `goods` on 4
+(Great Lakes at Tiny and Large, New World at Tiny and Arena); `units`
+alone on 4 (East Indies at Huge and Big Huge, Australian Outback and
+Sea Power at Big Huge); `units` and `items` on 2 (East Meets West at
+Huge and Big Huge). **Two part on a line neither Standard parting
+touches**: Mediterranean at Tiny (run2128) on eight lines, `units`,
+`builds`, `guys`, `leaders`, `cities`, `items`, `goods` and `world`, and
+Great Sahara at Big Huge (run2182) on `units` and `world`. A `world`
+parting is the composed map itself, so those two lobbies' maps are not
+the original's at state 0.
 
 ## 6. Confidence, and what is not established
 
@@ -565,8 +583,14 @@ lines on 13 of the 15** (`STANDARD_STATE0`): Mediterranean parts on
 - **Diff-backed by sums at the Standard size, on 13 maps** (item 5095,
   §5): one lobby each, four seats, state 0's twelve checksums. That is
   the line, not the record: no start dump of these lobbies is on disk.
-- **Not established**: the five other sizes past the census (built, never
-  taken); Mediterranean's `items` and New World's `units`, `items` and
+- **Diff-backed by sums at the other five sizes, on 52 of 75** (item
+  5100, §5): Tiny 10, Arena 13, Large 10, Huge 10, Big Huge 9 of 15,
+  state 0's twelve checksums, one lobby each; the line, not the record.
+- **Not established**: ~~the five other sizes past the census (built, never
+  taken)~~ (taken, item 5100, §5); the 23 of them that part, by record and
+  field: Mediterranean at Tiny on eight lines and Great Sahara at Big Huge
+  on `world`, maps not the original's at state 0, and 21 more on `units`,
+  `items` or `goods` (a start-dump take names each); Mediterranean's `items` and New World's `units`, `items` and
   `goods` at the Standard size (a start-dump take of each names the
   field); the team assignment and the handicaps; Warring
   States and British Isles past two nations or past 60×60, a Warring

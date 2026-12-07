@@ -115,8 +115,105 @@ pub(crate) const OTHER_RUNS: [[usize; 15]; 5] = [
 
 /// **Each other size's takes' state 0** (item 5100), size by size as
 /// [`OTHER_RUNS`] and row for row as [`STANDARD_STATE0`]: the lines that
-/// part there, `None` while untaken.
-pub(crate) const OTHER_STATE0: [[Option<&[&str]>; 15]; 5] = [[None; 15]; 5];
+/// part there, `None` while untaken. Item 5100 took all seventy-five:
+/// Tiny 10, Arena 13, Large 10, Huge 10 and Big Huge 9 of 15 whole. Two
+/// part on a line neither Standard parting does: Mediterranean at Tiny
+/// (run2128) on eight, `world` among them, and Great Sahara at Big Huge
+/// (run2182) on `units` and `world`.
+pub(crate) const OTHER_STATE0: [[Option<&[&str]>; 15]; 5] = [
+    // Tiny: 10 of 15 whole.
+    [
+        Some(&["units", "goods"]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[
+            "units", "builds", "guys", "leaders", "cities", "items", "goods", "world",
+        ]),
+        Some(&["items"]),
+        Some(&["units", "goods"]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&["items"]),
+    ],
+    // Arena: 13 of 15 whole.
+    [
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&["units", "goods"]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&["items"]),
+    ],
+    // Large: 10 of 15 whole.
+    [
+        Some(&["units", "goods"]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&["items"]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&["items"]),
+        Some(&[]),
+        Some(&[]),
+        Some(&["items"]),
+        Some(&[]),
+        Some(&["items"]),
+    ],
+    // Huge: 10 of 15 whole.
+    [
+        Some(&[]),
+        Some(&["units"]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&["items"]),
+        Some(&["items"]),
+        Some(&[]),
+        Some(&[]),
+        Some(&["units", "items"]),
+        Some(&[]),
+        Some(&["items"]),
+    ],
+    // Big Huge: 9 of 15 whole.
+    [
+        Some(&[]),
+        Some(&["units"]),
+        Some(&["units", "world"]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&[]),
+        Some(&["units"]),
+        Some(&[]),
+        Some(&[]),
+        Some(&["units", "items"]),
+        Some(&["units"]),
+        Some(&["items"]),
+    ],
+];
 
 /// Size `i` of [`OTHER_SIZES`]' takes whose state 0 agrees on all twelve
 /// lines, and its takes, from the pins alone.
@@ -530,11 +627,12 @@ mod tests {
     }
 
     /// **The other sizes' lines, from their pins alone** (item 5100):
-    /// Tiny, Arena, Large, Huge and Big Huge, each whole of taken.
+    /// Tiny, Arena, Large, Huge and Big Huge, each whole of taken: 10,
+    /// 13, 10, 10 and 9 of 15.
     #[test]
     fn the_other_sizes_lines_read_as_pinned() {
         let lines: Vec<(usize, usize)> = (0..5).map(other_line).collect();
-        assert_eq!(lines, [(0, 0), (0, 0), (0, 0), (0, 0), (0, 0)]);
+        assert_eq!(lines, [(10, 15), (13, 15), (10, 15), (10, 15), (9, 15)]);
     }
 
     /// The other sizes' runs are the item's block, each once.
