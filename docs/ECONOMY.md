@@ -2318,6 +2318,8 @@ capture-free.
   on 5976 (run2215), diff-backed.
 - **Conquer-the-World's per-leader market bonus**, behind
   `semaphore[2] & 2`. CtW is cut from v1.
+- **The market's `price` and `flux` are on no checksum line** (parked
+  5108a): a price walk that parts is seen only when a trade lands on it.
 - **`RUSSIAN_COMMUNISM`** ships as **0**, which switches its own arm off in
   the original too — the flat 100/100 it would impose on a Russian past the
   fifth age is dead data rather than a seam.

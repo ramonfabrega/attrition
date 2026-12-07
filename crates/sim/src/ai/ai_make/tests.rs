@@ -786,7 +786,13 @@ fn a_held_supercollider_sells_oil_at_super_sell_under_the_tier_price() {
         // standing in the Supercollider's place and a tech (which no
         // building names) in every other.
         s.tables.tech_tree.roles.wonder_line = (0..17)
-            .map(|k| if k == crate::tech::wonder::SUPERCOLLIDER { wonder } else { off })
+            .map(|k| {
+                if k == crate::tech::wonder::SUPERCOLLIDER {
+                    wonder
+                } else {
+                    off
+                }
+            })
             .collect();
         if collider {
             let rec = s
@@ -824,7 +830,11 @@ fn a_held_supercollider_sells_oil_at_super_sell_under_the_tier_price() {
         "no Supercollider: oil's 36 is short of the tier's 37"
     );
     let (collider, oil) = held(true);
-    assert_eq!(oil, (88, 50), "the clamp lifts the sell price to SUPER_SELL");
+    assert_eq!(
+        oil,
+        (88, 50),
+        "the clamp lifts the sell price to SUPER_SELL"
+    );
     assert_eq!(
         collider,
         [2923, 3831, 6461, 184, 7144, 9966],
