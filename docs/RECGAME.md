@@ -6590,3 +6590,47 @@ former red (`left: None, right: Some(143)`).
 cell chain does not matter here, since the crater refreshes none. `Wall::init`'s refresh does depend on the chain.
 §26's row 97 crater (run2050) was already whole with the ground read live. Its units first read the new heights on
 4530, eleven states after the blast, and no unit stood in it unmoved; the score tests on the gate hold it.
+
+## 30. Parity held out, seventeenth: row 109 from 2551 (item 5106)
+
+**The word.** Row 109 (run2195's sums, `gamelog-run1467-greatsahara-information-melee-start`'s lobby, three seats:
+the human, Napoleon who 1 and Ivan who 2) parted on units, builds and leaders on 2551, and on every line but walls
+after. Run2199's ranges (2547 to 2801), read by item 5105 (`docs/journal/2026-12-07-item-5105.md`), give the value
+diff on 2551:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| units, `1/59` (TI 50 Citizen, land) | `order.type` | 7 (gather) | 6 (build) |
+| | `order.target` | `ox` 2002 (Farm, TI 417) | `ox` 2026 (Space Program, type 542) |
+| | `unit_masks` | 262152 | 263176 (`+0x400`) |
+| builds, `1/2002` | `gather_down` | 59 | −1 |
+| leaders, record 1 | `leader_flags` byte 3 | `0x00` | `0x02` (`0x2000000`, the economy's `dirty`) |
+
+**The direction.** Theirs acted: `Wall::process@00640450`'s site recruiter fires for `1/2026` on 2550 ((2550 +
+2026) & 31 = 0) and hands the nearest citizen not busy a bare `add_build_order(QUEUE_NEW, 0)`; a gatherer is not
+busy. The leader's bit is the effect: the farmer leaving raises it. Ours' recruiter ran too and wanted five against
+five helpers.
+
+**The rule.** The recruiter wants `max(4, helpers)` builders plus one for each rival's unbuilt wonder of the same type
+ahead of this site but under twice its progress (or under `0.35`). Progress is `job_counter / construct_time(0)` on
+both sites, and `construct_time(0)` is Build vslot `+0x18c`, `BuildData::construct_time@0062d5c0`: the stored
+`constr_time` with the live terms applied (the American first wonder, the Hanging Gardens, the President near, the
+Iroquois senate). On 2550 Napoleon's `1/2026` is at 152,313 of 1,080,000 (0.1410). Ivan's `2/2035` is at 137,000 of
+a stored 1,200,000 (0.1142, behind) and a live 902,255 (1,200,000 × 100 / 133, his President near; 0.1518, ahead and
+close). Theirs counts one rival and wants six. Ours read the stored clock, counted none and wanted five.
+`Sim::rival_wonders` (`crates/sim/src/cities/site_recruit.rs`) now reads `Sim::construct_time_of` on both sites, the
+function `do_construct` already uses; its floor of 1 retires the zero-clock arms.
+
+**The score.** Row 109 (run2195, 9,658 states): eleven lines whole, units, builds, groups, guys, cities, items, goods
+and world 2,551–3,499 → 9,658, ammo 9,376 and deaths 6,868 → 9,658; leaders 2,551 → 5,977, the first parting 2551 →
+5977 on leaders alone. The other seven rows did not move. The seventeenth reads 6 of 8 whole still.
+
+**Tests.** `a_wonder_site_counts_a_rival_ahead_on_the_live_clock_and_pulls_a_gatherer` (sim): two rival sites of one
+wonder type, the rival behind on its stored clock and ahead once its owner's President stands by it; the recruiter
+takes a gathering citizen off its farm only then. `tools/mutate.py` putting the rival's quotient back on
+`constr_time` turns it red (exit 101). The pin is `SEVENTEENTH_SCORES[5].moved`, held by
+`the_seventeenth_held_out_games_score_as_pinned`.
+
+**What is not established.** The quotients are compared as exact rationals; the original's are `float`, and a site
+pair whose rounding lands on the other side of a bound is not reached by any diff (the SEAM in `rival_wonders`). Row
+109's leaders part on 5977, past run2199's ranges (2801); no ranges on disk reach it.

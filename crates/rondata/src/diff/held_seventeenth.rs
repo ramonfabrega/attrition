@@ -1429,7 +1429,21 @@ pub(crate) const SEVENTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Moved by item 5106 (run2199, state 2551, units record `1/59`,
+        // Napoleon's Citizen: `order.type` ours 7 gather on Farm `1/2002`,
+        // theirs 6 build on Space Program `1/2026`; `Wall::process`'s site
+        // recruiter measures Ivan's rival `2/2035` on its live clock, 902,255
+        // with the President near, not the stored 1,200,000): eleven lines
+        // whole on 9,658 states, units 2,551 -> 9,658; leaders 2,551 ->
+        // 5,977, first parting 2551 -> 5977 (leaders).
+        moved: Some(super::held_out::Score {
+            states: 9658,
+            agreed: [
+                9658, 9658, 9658, 9658, 9658, 9658, 9658, 5977, 9658, 9658, 9658, 9658,
+            ],
+            first: &[("leaders", (5977, Some(1805489724), 1580504841))],
+            over: None,
+        }),
     }),
     // run2196: row 129
     Some(super::held_out::FirstScore {

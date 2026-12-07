@@ -8966,9 +8966,16 @@ owed. The coverage driver reads run202 15382..15387.
 - **The circle walk's tie order within a cell** is this crate's
   `chain_heads` order, which is the original's object chain for units. A
   tie at equal `vector_dist` is the only place it matters.
-- **The rival-wonder walk is dormant**: no capture on file has two leaders
+- ~~**The rival-wonder walk is dormant**: no capture on file has two leaders
   building one wonder. It is reading-only, and so is the oil-platform arm
-  (not built).
+  (not built).~~ **Diff-backed by item 5106** (`docs/RECGAME.md` §30):
+  run2199's Ivan and Napoleon each build a Space Program, and on 2550
+  Napoleon's `1/2026` counts Ivan's `2/2035` ahead on `construct_time(0)`,
+  the live clock (902,255 with the President near), never the stored
+  `constr_time` (1,200,000), so it takes its Citizen `1/59` off its Farm
+  (`a_wonder_site_counts_a_rival_ahead_on_the_live_clock_and_pulls_a_gatherer`).
+  The quotients' rounding to `float` is still not reached by a diff; the
+  oil-platform arm was built by item 1588 (§162).
 - ~~**`wonderwin_timer`** is not carried; a leader whose wonder window is open
   would add one without its wonders being walked.~~ **Built and diff-backed
   by item 4766** (`docs/RECGAME.md` §13.5): run1797's who=1 starts its clock
