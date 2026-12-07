@@ -156,7 +156,7 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
     ),
     (
         "diff/held_sixteenth.rs",
-        "parity held out's sixteenth (item 5080): one row declared on the Standard map with four seats, its client-recorded game scored by checksum::playback's twelve state checksums; it reads no dumped record's fields",
+        "parity held out's sixteenth (items 5080, 5093): eight rows declared on the Standard map with four seats, a battery of held_out's, each client-recorded game scored by checksum::playback's twelve state checksums; it reads no dumped record's fields",
     ),
     (
         "diff/mesa_game.rs",
