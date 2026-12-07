@@ -515,6 +515,25 @@ the block. Both were an index, after a slot the original keeps dead:
   run2113's own dump, its units line parts from ours on the
   Mediterranean too, where ours is the original's.
 
+The other five sizes were drafted and taken the same way (item 5100;
+`--set MAP_SIZE=<k>` with the size's added seats; run2120 to run2189 and
+run2200 to run2204), every file the census's lobby
+(`each_other_size_s_file_is_the_census_s_lobby`). **State 0 agrees on
+all twelve lines on 63 of the 75** (`OTHER_STATE0`, `other_line`): Tiny
+12, Arena 14, Large 14, Huge 13, Big Huge 10 of 15. Before item 5099's
+dead slots, 52: its fix closed every `items` and `goods` parting of the
+75 (eleven `items` alone, among them Nile Delta at all five sizes; and
+`goods` on four, `items` on two beside `units`). Ten part on `units`
+alone: Great Lakes at Tiny and Large, New World at Tiny and Arena, East
+Indies at Huge and Big Huge, East Meets West at Huge and Big Huge,
+Australian Outback and Sea Power at Big Huge. That is the line New World
+at the Standard still parts on. **Two part on a line neither Standard
+parting touches**: Mediterranean at Tiny (run2128) on eight lines, `units`,
+`builds`, `guys`, `leaders`, `cities`, `items`, `goods` and `world`, and
+Great Sahara at Big Huge (run2182) on `units` and `world`. A `world`
+parting is the composed map itself, so those two lobbies' maps are not
+the original's at state 0.
+
 ## 6. Confidence, and what is not established
 
 - **Diff-backed** (the comparison above): the extent on Small, the
@@ -594,8 +613,14 @@ the block. Both were an index, after a slot the original keeps dead:
 - **Diff-backed by sums at the Standard size, on 13 maps** (item 5095,
   §5): one lobby each, four seats, state 0's twelve checksums. That is
   the line, not the record: no start dump of these lobbies is on disk.
-- **Not established**: the five other sizes past the census (built, never
-  taken); ~~Mediterranean's `items` and New World's `items` and
+- **Diff-backed by sums at the other five sizes, on 63 of 75** (item
+  5100, §5): Tiny 12, Arena 14, Large 14, Huge 13, Big Huge 10 of 15,
+  state 0's twelve checksums, one lobby each; the line, not the record.
+- **Not established**: ~~the five other sizes past the census (built, never
+  taken)~~ (taken, item 5100, §5); the 12 of them that part, by record and
+  field: Mediterranean at Tiny on eight lines and Great Sahara at Big Huge
+  on `world`, maps not the original's at state 0, and ten more on `units`
+  alone (a start-dump take names each); ~~Mediterranean's `items` and New World's `items` and
   `goods`~~ (item 5099, §5: a dead box's and a dead good's slot); New
   World's `units` at the Standard size (the start dump's block agrees,
   so the parting is in a field the block does not compare); whether a
