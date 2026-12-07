@@ -1378,6 +1378,7 @@ pub(crate) const SIXTEENTH_HUMANS: [Builds; 8] = [
 /// lines whole, its first parting 3532 (units) -> 4414 (leaders); whole
 /// with item 5098, leaders 4,414 -> 7,161 of 7,161.
 pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
+    // run2089: row 7
     Some(super::held_out::FirstScore {
         last: Some(6376),
         found: super::held_out::Score {
@@ -1390,6 +1391,7 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         },
         moved: None,
     }),
+    // run2082: row 27
     Some(super::held_out::FirstScore {
         last: Some(4291),
         found: super::held_out::Score {
@@ -1412,6 +1414,7 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             over: None,
         }),
     }),
+    // run2083: row 47
     Some(super::held_out::FirstScore {
         last: Some(4631),
         found: super::held_out::Score {
@@ -1424,6 +1427,7 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         },
         moved: None,
     }),
+    // run2084: row 67
     Some(super::held_out::FirstScore {
         last: Some(6070),
         found: super::held_out::Score {
@@ -1462,6 +1466,7 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             over: None,
         }),
     }),
+    // run2090: row 87
     Some(super::held_out::FirstScore {
         last: Some(6749),
         found: super::held_out::Score {
@@ -1474,6 +1479,7 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         },
         moved: None,
     }),
+    // run2085: row 107
     Some(super::held_out::FirstScore {
         last: Some(7160),
         found: super::held_out::Score {
@@ -1511,6 +1517,7 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             over: None,
         }),
     }),
+    // run2079: row 127
     Some(super::held_out::FirstScore {
         last: Some(14885),
         found: super::held_out::Score {
@@ -1535,6 +1542,7 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             over: None,
         }),
     }),
+    // run2086: row 147
     Some(super::held_out::FirstScore {
         last: None,
         found: super::held_out::Score {
@@ -1568,42 +1576,30 @@ pub(crate) const SIXTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// Item 5098: (7, 8) -> (8, 8), row 107 whole.
 pub(crate) const SIXTEENTH_LINE: (usize, usize) = (8, 8);
 
-/// **The sixteenth is spent, and folds into the headline** (the pass of
-/// 2026-12-06, second; DECISIONS 177 §2): the item whose landing built the
-/// first leaf read off one of its rows, with all eight pinned as found,
-/// which is where every battery has folded (entries 150 §1, 170 §3). The
-/// drain left it off `Parity:` because it stands outside
-/// `held_out::BATTERIES`, whose guard holds `SPENT`; its own guard is
-/// `the_sixteenth_folds_at_its_first_leaf`. `None` is a battery no leaf was
-/// built off, which adds nothing.
-pub(crate) const SIXTEENTH_SPENT: Option<u32> = Some(5089);
+/// **The sixteenth battery** (item 5093; DECISIONS 177 §2): its table,
+/// pins and line as the fifteen's, so `held_out::BATTERIES` reads it and
+/// every instrument of that table with it: the fold (`SPENT`, at item
+/// 5089's first leaf, all eight pinned as found), the seam walk
+/// (`held_seams`), the game-end walk (`game_end`), the as-found strata and
+/// the open line. Its files were minted by three items, so it names each
+/// row's ([`SIXTEENTH_ITEMS`]) and each row's run ([`SIXTEENTH_RUNS`]).
+pub(crate) const SIXTEENTH: super::held_out::Battery = super::held_out::Battery {
+    label: "Parity held out, sixteenth",
+    item: 5080,
+    run: 2079,
+    runs: &SIXTEENTH_RUNS,
+    items: &SIXTEENTH_ITEMS,
+    table: &HELD_OUT_SIXTEENTH,
+    scores: &SIXTEENTH_SCORES,
+    scores_name: "SIXTEENTH_SCORES",
+    line: SIXTEENTH_LINE,
+    frames: SIXTEENTH_FRAMES,
+};
 
-/// `(whole now, declared)` for the headline (`sample::parity_line`):
-/// [`SIXTEENTH_LINE`] once the battery is spent, nothing before.
-pub(crate) fn folded_line() -> (usize, usize) {
-    match SIXTEENTH_SPENT {
-        Some(_) => SIXTEENTH_LINE,
-        None => (0, 0),
-    }
-}
-
-/// Where row `k`'s file and take sit: `item<N>-row<RRR>-24000.rcx` under
-/// `~/ron-golden/recordings/`, and its run's `map-*/rontrace.log`, each
-/// asked of the fixture audit.
+/// Where row `k`'s file and take sit: `held_out::tests::paths`, off
+/// [`SIXTEENTH`]'s items and runs.
 fn paths(k: usize) -> (Option<std::path::PathBuf>, Option<std::path::PathBuf>) {
-    let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
-    let rcx = crate::testenv::experiment(&home.join("ron-golden/recordings"), &file_name(k));
-    let run = home.join(format!("ron-golden/run{}", SIXTEENTH_RUNS[k]));
-    let map = std::fs::read_dir(&run)
-        .ok()
-        .and_then(|d| {
-            d.filter_map(Result::ok).map(|e| e.path()).find(|p| {
-                p.file_name()
-                    .is_some_and(|n| n.to_string_lossy().starts_with("map-"))
-            })
-        })
-        .unwrap_or_else(|| run.join("map-0"));
-    (rcx, crate::testenv::experiment(&map, "rontrace.log"))
+    super::held_out::tests::paths(&SIXTEENTH, k)
 }
 
 /// Row `k`'s recording's name.
@@ -1642,7 +1638,6 @@ fn seated_page(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diff::held_out::tests::{in_flight, unfiled_here};
 
     struct Desk {
         roster: crate::lobby::Roster,
@@ -1904,190 +1899,19 @@ mod tests {
         }
     }
 
-    /// The last state of a take the original closed early, off its run's
-    /// `receipt.json` (`ended_early`, `last_frame`): an unpinned take is
-    /// scored to its own close, never past its last checksum set.
-    fn closed_on(take: &std::path::Path) -> Option<i32> {
-        let run = take.parent()?.parent()?;
-        let text = std::fs::read_to_string(run.join("receipt.json")).ok()?;
-        let v: serde_json::Value = serde_json::from_str(&text).ok()?;
-        let r = v.as_array().and_then(|a| a.last()).unwrap_or(&v);
-        if r.get("ended_early")?.as_bool()? {
-            i32::try_from(r.get("last_frame")?.as_i64()?).ok()
-        } else {
-            None
-        }
-    }
-
     /// **The sixteenth's games score as pinned** (items 5080 and 5083):
     /// each row's file against its run's take, every state to the pin's
     /// last, held by [`held_verdict`](super::super::held_out::held_verdict).
     /// A take with no pin is red, unless it is in flight or another tree's.
     #[test]
     fn the_sixteenth_held_out_games_score_as_pinned() {
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let mut wrong: Vec<String> = Vec::new();
-        for (k, &row) in SIXTEENTH_ROWS.iter().enumerate() {
-            let run = SIXTEENTH_RUNS[k];
-            let (Some(rcx), Some(take)) = paths(k) else {
-                eprintln!("skipping: row {row} has no file or no run{run} take");
-                continue;
-            };
-            let pin = &SIXTEENTH_SCORES[k];
-            if pin.is_none() && in_flight(&take) {
-                eprintln!("skipping: row {row} run{run} has no receipt and no pin, in flight");
-                continue;
-            }
-            if pin.is_none() && unfiled_here(crate::corpus::Ledger::of_tree(), run) {
-                eprintln!(
-                    "skipping: row {row} run{run} has no pin and no section in this tree's \
-                     docs/RUNS.md, another tree's take"
-                );
-                continue;
-            }
-            let until = pin.as_ref().map_or_else(|| closed_on(&take), |p| p.last);
-            let score =
-                match crate::checksum::playback::compare_until(inst.root(), &rcx, &take, until) {
-                    Ok(s) => s,
-                    Err(e) => {
-                        wrong.push(format!("row {row} run{run}: not scored: {e}"));
-                        continue;
-                    }
-                };
-            let first: Vec<super::super::held_out::First> = crate::checksum::CHECKSUM_LINES
-                .iter()
-                .zip(&score.first)
-                .filter_map(|(l, f)| f.map(|f| (l.0, f)))
-                .collect();
-            eprintln!(
-                "HELD OUT row {row} run{run}: states {} agreed {:?} first {first:?} over {:?}",
-                score.states, score.agreed, score.over
-            );
-            for (line, d) in crate::checksum::CHECKSUM_LINES.iter().zip(&score.details) {
-                if let Some(d) = d {
-                    eprintln!("  {}: {d}", line.0);
-                }
-            }
-            let Some(pin) = pin else {
-                wrong.push(format!(
-                    "row {row}: run{run} is taken and SIXTEENTH_SCORES[{k}] is unpinned"
-                ));
-                continue;
-            };
-            let want = pin.moved.unwrap_or(pin.found);
-            let got = (score.states, score.agreed, first, score.over);
-            let (fails, drift) = super::super::held_out::held_verdict(&want, &got);
-            for d in &drift {
-                eprintln!("HELD OUT DRIFT row {row} run{run}: {d} (printed, not held)");
-            }
-            wrong.extend(
-                fails
-                    .into_iter()
-                    .map(|f| format!("row {row} run{run}: {f}")),
-            );
-        }
-        assert!(wrong.is_empty(), "{wrong:#?}");
+        super::super::held_out::tests::games_score_as_pinned(&SIXTEENTH);
     }
 
     /// **The sixteenth's line, from its pins alone** (item 5083): the
     /// games whole now of those taken, and the games taken.
     #[test]
     fn the_sixteenth_held_out_line_reads_as_pinned() {
-        let taken = SIXTEENTH_SCORES.iter().flatten().count();
-        let whole = SIXTEENTH_SCORES
-            .iter()
-            .flatten()
-            .map(|p| p.moved.unwrap_or(p.found))
-            .filter(|s| s.first.is_empty() && s.agreed.iter().all(|&a| a == s.states))
-            .count();
-        assert_eq!((whole, taken), SIXTEENTH_LINE, "N whole, T taken");
-    }
-
-    /// **The sixteenth folds at its first leaf, with every row pinned**
-    /// (the pass of 2026-12-06, second; DECISIONS 177 §2, on entries 150 §1
-    /// and 170 §3). A row's `moved` column is a leaf a landing built off
-    /// it. Held both ways: spent with a row untaken or no leaf built is
-    /// red, and so is a leaf built on eight pins with the battery left off
-    /// the headline, which is how the drain of 2026-12-06 read 128 of 128
-    /// with two of these eight parted.
-    #[test]
-    fn the_sixteenth_folds_at_its_first_leaf() {
-        let taken = SIXTEENTH_SCORES.iter().all(Option::is_some);
-        let leaf = SIXTEENTH_SCORES.iter().flatten().any(|p| p.moved.is_some());
-        assert_eq!(
-            SIXTEENTH_SPENT.is_some(),
-            taken && leaf,
-            "SIXTEENTH_SPENT names the first leaf's item when all eight rows are pinned as found \
-             and a leaf was built off one (every row taken: {taken}; a leaf built: {leaf})"
-        );
-        assert_eq!(
-            folded_line(),
-            if SIXTEENTH_SPENT.is_some() {
-                SIXTEENTH_LINE
-            } else {
-                (0, 0)
-            },
-            "the headline takes the pinned line, or nothing"
-        );
-    }
-
-    /// The queue's line for the sixteenth, from its pins alone: the games
-    /// whole now, the games taken, the games whole as found, and each
-    /// row's first parting now, in [`SIXTEENTH_ROWS`]' order.
-    fn sixteenth_line() -> String {
-        let whole = |s: &super::super::held_out::Score| {
-            s.first.is_empty() && s.agreed.iter().all(|&a| a == s.states)
-        };
-        let found = SIXTEENTH_SCORES
-            .iter()
-            .flatten()
-            .filter(|p| whole(&p.found))
-            .count();
-        let now: Vec<String> = SIXTEENTH_SCORES
-            .iter()
-            .map(|p| match p {
-                None => "untaken".to_string(),
-                Some(p) => {
-                    let s = p.moved.unwrap_or(p.found);
-                    s.first
-                        .iter()
-                        .map(|(_, (state, _, _))| *state)
-                        .min()
-                        .map_or_else(|| "whole".to_string(), |f| f.to_string())
-                }
-            })
-            .collect();
-        format!(
-            "Parity held out, sixteenth: {} of {} whole \u{b7} {} taken \u{b7} {found} of {} as found \u{b7} \
-             first partings {} now",
-            SIXTEENTH_LINE.0,
-            SIXTEENTH_ROWS.len(),
-            SIXTEENTH_LINE.1,
-            SIXTEENTH_ROWS.len(),
-            now.join(" ")
-        )
-    }
-
-    /// **The handoff carries the sixteenth's line** (the pass of
-    /// 2026-12-06, second): the battery stands outside
-    /// `held_out::BATTERIES`, so no guard of that table reads the queue for
-    /// it, and its count stood in an item's prose. A worker re-pins the
-    /// scores; the driver writes this line at the booking.
-    #[test]
-    fn the_handoff_s_sixteenth_line_is_the_pinned_scores() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/QUEUE.md");
-        let q = std::fs::read_to_string(path).expect("docs/QUEUE.md");
-        let want = sixteenth_line();
-        let line = q
-            .lines()
-            .find(|l| l.starts_with("Parity held out, sixteenth:"));
-        assert_eq!(
-            line.map(str::trim_end),
-            Some(want.as_str()),
-            "docs/QUEUE.md's handoff carries `{want}` (`diff::held_sixteenth::SIXTEENTH_SCORES`), \
-             under the `Parity held out, closed:` line"
-        );
+        super::super::held_out::tests::line_reads_as_pinned(&SIXTEENTH);
     }
 }

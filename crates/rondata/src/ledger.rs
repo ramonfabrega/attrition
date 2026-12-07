@@ -127,6 +127,10 @@ fn diff_sources() -> Vec<String> {
 #[cfg(test)]
 const NOT_A_DIFFER: &[(&str, &str)] = &[
     (
+        "diff/start/by_size.rs",
+        "the start by size (item 5095): a census of from_lobby's steps at the six sizes and state 0's twelve checksums of the Standard takes; it reads no dumped record's fields",
+    ),
+    (
         "diff/game_end.rs",
         "the end of a game the original closes (item 5035): our walk's first game_over against the take's receipt, one tick past its last set; it reads no dumped record's fields",
     ),
@@ -152,7 +156,7 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
     ),
     (
         "diff/held_sixteenth.rs",
-        "parity held out's sixteenth (item 5080): one row declared on the Standard map with four seats, its client-recorded game scored by checksum::playback's twelve state checksums; it reads no dumped record's fields",
+        "parity held out's sixteenth (items 5080, 5093): eight rows declared on the Standard map with four seats, a battery of held_out's, each client-recorded game scored by checksum::playback's twelve state checksums; it reads no dumped record's fields",
     ),
     (
         "diff/mesa_game.rs",

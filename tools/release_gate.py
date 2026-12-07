@@ -240,9 +240,6 @@ COMMANDERS_LINES = (
     # closed line, and each open battery's own (item 4566; 151 §6, 152 §4).
     'the_handoff_s_closed_parity_held_out_line_is_the_whole_batteries',
     'the_handoff_s_open_parity_held_out_lines_are_the_pinned_scores',
-    # The sixteenth's own line, while it stands outside `BATTERIES` (the
-    # pass of 2026-12-06, second; DECISIONS 177 §2).
-    'the_handoff_s_sixteenth_line_is_the_pinned_scores',
     # The unseated rows' order (the pass of 2026-11-25; DECISIONS 157 §2): a
     # landing that moves a row's first parting, or leaves it one line from
     # whole, moves where its item stands, and the paragraph is the
@@ -1394,6 +1391,8 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         # debug build a gate was three minutes, forty-four gates a tranche);
         # before the release step since Loop 4070, so its build is the
         # release step's and its reds come before the suite's fifty minutes.
+        # It also runs the sim's library in debug (item 5096, DECISIONS 177
+        # §6), the one place a `debug_assert` a fixture trips is a red.
         ['zsh', 'tools/guard.sh', '--built'],
     ]
     # The booking gate's two (the pass of 2026-11-15): the pins a merge moves

@@ -1605,6 +1605,11 @@ pub fn built_from_lobby(loaded: &Loaded, built: FromLobby) -> (Built, Vec<String
     (built, notes)
 }
 
+/// The fifteen maps at the six sizes other than the Small (item 5095): a
+/// census and its takes, read by tests alone.
+#[cfg(test)]
+pub(crate) mod by_size;
+
 #[cfg(test)]
 mod tests {
     use super::*;
