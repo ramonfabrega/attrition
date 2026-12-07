@@ -6546,3 +6546,47 @@ ranges (22 on the base). The sixteenth reads 6 of 8 whole (`SIXTEENTH_LINE` (4, 
 diff on disk has parted on it; on this map setup's start agrees either way (parked 5090a). Four walks still go by this
 crate's index: the AI's candidate regions (`ai/army.rs`), the carriers' land bands (`carry_civ.rs`,
 `civ_transport.rs`) and `analyze.rs`' region lists (parked 5090b).
+
+## 29. Parity held out, seventeenth: row 29 from 6701
+
+The declaration and the takes are `docs/RUNS.md`' run2190 to run2197 (item 5094), and the rows' pins
+`held_seventeenth::SEVENTEENTH_SCORES`; as found, 6 of 8 whole (DECISIONS 178 §3).
+
+### 29.1 Row 29 from 6701: a nuke's crater holds the heights it moves (item 5104)
+
+**The take** (run2198, every line's ranges from 6697 to 6951, the pass's). 6699 and 6700 agree on every line. On 6701
+eighteen ranges part, all of them heights: six of who=3's Citizens (TI 50, `PEASANTS`), `3/15`, `3/98`, `3/107`,
+`3/114`, `3/118` and `3/128`, within 1,400 of (36300, 49900). The unit's `z` and its figure's `z` and `last_z` read
+143, 83, 80, 113, 128 and 128 in ours and 158, 143, 140, 143, 143 and 143 in theirs. On 6702 the six figures'
+`last_z` and `3/114`'s `z` part; on 6703 `3/114`'s `last_z`; 6704 to 6951 agree.
+
+**The direction.** The booking had ours a state late. It is the other way round. `print_ranges … --rec units:98` on
+6697 to 6703 shows `3/98` walking: 143 on both sides to 6700. On 6701 ours reads 83, and its figure `z` 99 and `last_z`
+102. Theirs reads 143, 143 and 143 at the same new point, (36363, 50178). On 6702 theirs reads `z` 83 and the figure
+`z` 98, the ground at the next point, and `last_z` 143, the stored `z` its `Guy::move` head copied. Ours had already
+read the new ground a state before the original. The world line agrees on every state, so the ground is the same on
+both sides at each state's end. What differs is when the stored heights read it.
+
+**The rule.** On the tick to 6701 a nuke lands among them. `Ammo::do_damage@00678060`'s nuke arm calls
+`Nuke::add_nuke@0092ba30`, whose tail, `TerrainOut::terraform_for_nuke@00869ca0`, lowers `master_land_heights` under
+the crater (item 5063, §26's thirteenth). It refreshes no unit. A unit's `z` (`ObjectData +0xc`) and each figure's `z`
+and `last_z` (`GuyData +0x14`, `+0x70`) are stored fields. They are written at the unit's next
+`Unit::set_new_location@005f8d20` and `Guy::set_new_location@005d86f0`, and at `Guy::move@005d9240`'s head
+(`last_z = z`) (`docs/COLLISION.md` §3.3, item 4660). This crate reads them live off the ground and holds a height
+only where it differs. Before this item it held heights for `Wall::init`'s terraform alone. `Sim::hold_heights` is
+`wall_init_z`'s hold, split out, and `Sim::nuke_land` now takes a `height_snapshot` before the crater and holds it
+after. `3/114` stood still on 6702, so its `z` stayed held a state longer, as theirs did.
+
+**The value diff.** Row 29 (run2191): units and guys 9,607 → 9,610 of 9,610, the game whole. `print_ranges …
+run2198/map-7 6697 6951` reads 0 ranges (18 on 6701 on the base). On 6701 units range 11173, record 98, `z` ours 83
+→ 143, theirs 143; guys range 2852, record 98, `z` 99 → 143 and `last_z` 102 → 143, theirs 143 and 143. The
+seventeenth reads 7 of 8 whole (`SEVENTEENTH_LINE` (6, 8) → (7, 8)), and joins `SPENT` at this leaf (DECISIONS 170 §3). Tests:
+`row_29_s_citizens_keep_their_height_over_a_nuke_s_crater_on_run2198` (rondata: the blast on the tick to 6701,
+`3/98`'s held `z` and its figure's held `z` and `last_z`, theirs' units sum 2035516494 and guys sum 688905157 on
+6701) and `the_seventeenth_held_out_games_score_as_pinned`. A mutation that drops the hold in `nuke_land` turns the
+former red (`left: None, right: Some(143)`).
+
+**What is not established.** The shooter and the landing point were not read. Which of the six Citizens stand on a
+cell chain does not matter here, since the crater refreshes none. `Wall::init`'s refresh does depend on the chain.
+§26's row 97 crater (run2050) was already whole with the ground read live. Its units first read the new heights on
+4530, eleven states after the blast, and no unit stood in it unmoved; the score tests on the gate hold it.
