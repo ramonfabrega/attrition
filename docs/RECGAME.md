@@ -6666,8 +6666,10 @@ first parting, ours then theirs:
 | 132 | East Indies, 8 | 2211 | 11,846 (closed on 11845) | 1 | units 0 (3947756331, 1286334016); leaders 1134 |
 | 152 | Great Sahara, 0 | 2212 | 7,517 (closed on 7516) | 12 | none |
 
-- **The three East Indies rows part on units at state 0**, as item 5101's census does at this size; they are pinned
-  as found there and move when 5101 lands. Their later partings (3670, 3503 and 1134) stand behind that one.
+- **The three East Indies rows part on units at state 0**, as item 5101's census did at this size; they are pinned
+  as found there. **Item 5101 landed before this item's gate and moved all three** (`moved`): units agree to 3670,
+  7030 and 3465, and the first partings are now 3670 (units and leaders), 3503 (world) and 1134 (leaders). The
+  line stays 1 of 8 whole.
 - **The game's end** (`GAME_END` (63, 64) → (64, 70)): row 152 ends on the original's tick. Rows 32 and 52 end late
   in ours (4695 and 4732), rows 72 and 112 early (6061 and 12544), and row 132 is not over in ours by 11845.
 - **The strata** (`AS_FOUND_BY_START_AGE`): first-age (25, 41) → (26, 43), later-age (14, 39) → (14, 45).

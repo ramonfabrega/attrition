@@ -1360,7 +1360,9 @@ pub(crate) const EIGHTEENTH_HUMANS: [Builds; 8] = [
 /// rows 12 and 92 ran to 24,000. **One of eight whole as found**: row 152
 /// agrees on all twelve lines on every state. The three East Indies rows
 /// (32, 92, 132) part on units at state 0, item 5101's line, and on every
-/// other line but walls later (from 3670, 3503 and 1134). Row 12 (Nile
+/// other line but walls later (from 3670, 3503 and 1134); item 5101, merged
+/// before item 5103's gate, takes all three off state 0 (each row's
+/// `moved`: first parting 3670, 3503 and 1134), none whole. Row 12 (Nile
 /// Delta) agrees on every line to 12279 and parts on units on 12280; row 52
 /// parts on world on 2637, row 72 on units and leaders on 5254, row 112 on
 /// ammo on 8043 (units and leaders on 8090). Ours' game is over before the original's
@@ -1414,7 +1416,29 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5101 (merged at item 5103's gate: a dead herd keeps its
+        // number, and `WData.down_who` is a short, the eight-seat rows):
+        // units 0 -> 3,670, first parting 0 -> 3670 (units and leaders).
+        moved: Some(super::held_out::Score {
+            states: 4680,
+            agreed: [
+                3670, 3683, 4680, 3671, 3676, 3673, 3671, 3670, 3691, 3959, 3782, 3681,
+            ],
+            first: &[
+                ("units", (3670, Some(1349099657), 4205289900)),
+                ("builds", (3673, Some(2167868797), 1970474360)),
+                ("ammo", (3671, Some(1594334426), 2380373392)),
+                ("deaths", (3676, Some(76242583), 144531096)),
+                ("groups", (3671, Some(3485112039), 3030161384)),
+                ("guys", (3671, Some(4026302530), 1192919106)),
+                ("leaders", (3670, Some(3494721409), 465319807)),
+                ("cities", (3677, Some(1682892812), 2348214287)),
+                ("items", (3959, Some(4193719680), 4199486852)),
+                ("goods", (3782, Some(1320886483), 2615943299)),
+                ("world", (3681, Some(1548341335), 1545588823)),
+            ],
+            over: None,
+        }),
     }),
     // run2207: row 52
     Some(super::held_out::FirstScore {
@@ -1489,7 +1513,28 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5101 (merged at item 5103's gate): units 0 -> 7,030; the
+        // first parting 0 -> 3503 (world).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                7030, 8727, 24001, 8897, 8786, 6979, 8757, 8756, 8796, 14855, 8879, 4211,
+            ],
+            first: &[
+                ("units", (7030, Some(2093272202), 229493905)),
+                ("builds", (8727, Some(364489780), 149531120)),
+                ("ammo", (8757, Some(2061775125), 1873486246)),
+                ("deaths", (8786, Some(626096012), 528316299)),
+                ("groups", (6979, Some(305559799), 2888464810)),
+                ("guys", (8757, Some(3457123278), 1034917260)),
+                ("leaders", (8631, Some(2521170127), 3699441960)),
+                ("cities", (8796, Some(4100719093), 3687842290)),
+                ("items", (11090, Some(13504072), 59641432)),
+                ("goods", (8879, Some(3718663461), 808799541)),
+                ("world", (3503, Some(135158862), 2534497391)),
+            ],
+            over: None,
+        }),
     }),
     // run2210: row 112
     Some(super::held_out::FirstScore {
@@ -1539,7 +1584,28 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5101 (merged at item 5103's gate): units 0 -> 3,465; the
+        // first parting 0 -> 1134 (leaders).
+        moved: Some(super::held_out::Score {
+            states: 11846,
+            agreed: [
+                3465, 3109, 11846, 3465, 3476, 3475, 3465, 1775, 3512, 8930, 3546, 3465,
+            ],
+            first: &[
+                ("units", (3465, Some(655459898), 1591790991)),
+                ("builds", (3109, Some(1830627663), 1491151215)),
+                ("ammo", (3465, Some(4202046580), 2137793033)),
+                ("deaths", (3476, Some(163191632), 187243345)),
+                ("groups", (3472, Some(725749458), 2045578946)),
+                ("guys", (3465, Some(567117219), 1945737259)),
+                ("leaders", (1134, Some(4220342679), 4236595607)),
+                ("cities", (3512, Some(2088264976), 3259589849)),
+                ("items", (3590, Some(1590432382), 1567363702)),
+                ("goods", (3546, Some(3785376456), 269959890)),
+                ("world", (3465, Some(4029890903), 1013794515)),
+            ],
+            over: None,
+        }),
     }),
     // run2212: row 152
     Some(super::held_out::FirstScore {
@@ -1828,9 +1894,20 @@ mod tests {
     /// its run's take, every state to the pin's last, held by
     /// [`held_verdict`](super::super::held_out::held_verdict). A take with
     /// no pin is red, unless it is in flight or another tree's.
+    ///
+    /// Two tests, each about half the states (item 5103): rows 12, 32, 52,
+    /// 72 and 152 walk 47,037, rows 92, 112 and 132 48,861. The eight in one
+    /// walked 1,735 s, past the isolated runner's 1800 s under a gate.
     #[test]
-    fn the_eighteenth_held_out_games_score_as_pinned() {
-        super::super::held_out::tests::games_score_as_pinned(&EIGHTEENTH);
+    fn the_eighteenth_held_out_games_score_as_pinned_rows_12_to_72_and_152() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&EIGHTEENTH, &[0, 1, 2, 3, 7]);
+    }
+
+    /// The other half of [`the_eighteenth_held_out_games_score_as_pinned_rows_12_to_72_and_152`]:
+    /// rows 92, 112 and 132.
+    #[test]
+    fn the_eighteenth_held_out_games_score_as_pinned_rows_92_to_132() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&EIGHTEENTH, &[4, 5, 6]);
     }
 
     /// **The eighteenth's line, from its pins alone**: the games whole now

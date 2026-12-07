@@ -15693,11 +15693,22 @@ pub(crate) mod tests {
     }
 
     pub(crate) fn games_score_as_pinned(b: &Battery) {
+        games_score_rows_as_pinned(b, &[0, 1, 2, 3, 4, 5, 6, 7]);
+    }
+
+    /// [`games_score_as_pinned`] on the battery's games `ks` alone (item
+    /// 5103): the eighteenth's eight Huge games walked 1,735 s in one test,
+    /// past the isolated runner's 1800 s under a gate's load, so its test is
+    /// two, each half its states.
+    pub(crate) fn games_score_rows_as_pinned(b: &Battery, ks: &[usize]) {
         let Some(inst) = crate::testenv::install() else {
             return;
         };
         let mut wrong: Vec<String> = Vec::new();
         for (k, held) in b.table.iter().enumerate() {
+            if !ks.contains(&k) {
+                continue;
+            }
             let (Some(rcx), Some(take)) = paths(b, k) else {
                 eprintln!(
                     "skipping: row {} has no file or no run{} take",
