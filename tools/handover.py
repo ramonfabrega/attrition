@@ -489,6 +489,16 @@ def spawn_argv(name, cwd, own_name=None):
             + (['--allow-duplicate'] if own_name == name else []) + ['--json', '-'])
 
 
+def watch_argv(ref):
+    """The watcher on a spawned driver row (`tools/driver_watch.py`;
+    DECISIONS 178 §9): a row whose turn ends on an API error is stopped and
+    spawned fresh, where the pass of 2026-12-07 stood eight hours on two
+    `529 Overloaded` answers. Detached by its own `start`, so it outlives
+    the row that hands over."""
+    return [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'driver_watch.py'),
+            'start', ref]
+
+
 def hand_to(name, opener_file, ungated=False, opener=None):
     cwd = tree()
     me = own_ref()
@@ -534,6 +544,9 @@ def hand_to(name, opener_file, ungated=False, opener=None):
     if answer.get('worktree'):
         raise SystemExit(f'handover: the spawn cut a worktree, which a driver row never has: {out.stdout[:400]}')
     print(f"handover: spawned {name} on {model}: {json.dumps(answer)[:400]}")
+    # A handover never fails on its watcher: the row is spawned already.
+    watched = run(watch_argv(answer['ref'])) if answer.get('ref') else None
+    print(f"handover: {(watched.stdout or watched.stderr).strip()[:300] if watched else 'no ref in the answer; no watcher'}")
     print('handover: this row is reaped by the new one; end the turn now, asking nothing')
     return 0
 

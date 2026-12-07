@@ -56,6 +56,7 @@ SUITES = (
     'test_handover',  # the pass of 2026-11-13, DECISIONS 131 §8
     'test_guard_reflex',  # the pass of 2026-12-06, second: the reflex runs every test that reads the queue
     'test_corpus_pins',  # the pass of 2026-12-07: a lane gate runs every test that counts the shared corpus
+    'test_driver_watch',  # the same pass, DECISIONS 178 §9: a driver row stopped on an API error is spawned fresh
     'test_book',  # the pass of 2026-11-26, DECISIONS 159: a booking touches one item
     'test_isolated_tests',
     'test_runtime_policy',

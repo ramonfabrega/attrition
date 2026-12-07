@@ -23767,6 +23767,10 @@ the pins; a test now reads the pins against the record.
 The pass stopped at 02:21 on two overloaded answers from the API, its
 work uncommitted, and was picked up at 10:22 by the same row from its
 transcript and its directory. The acts' logs stood outside the job, as
-entry 166 §6 put them, and nothing was run twice.
+entry 166 §6 put them, and nothing was run twice. Ramon's care was a
+wake that fires into a stale conversation, so the mend has no model in
+it: a small process reads the driver's transcript, and a row that ends
+on an API error and stays quiet ten minutes is stopped and started
+fresh.
 
 **DECISIONS 178.** `docs/audit/2026-12-07-fable-pass-seventeenth.md`.

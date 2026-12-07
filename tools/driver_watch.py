@@ -1,0 +1,383 @@
+#!/usr/bin/env python3
+"""driver_watch.py — a driver row whose turn ended on an API error is replaced by a fresh one.
+
+`docs/DECISIONS.md` entry 178 §9 (Ramon, 2026-12-07). The pass of that day
+ran unattended from 01:11, and at 02:20 and 02:21 two requests running were
+answered `529 Overloaded`. The harness writes such an answer into the
+transcript as the assistant's own message and ends the turn; nothing then
+wakes the row. It stood eight hours with its work uncommitted until a
+person looked.
+
+A cron is not the mend: it fires its prompt into the row as it stands, and
+a row that has stood for hours answers by reading its whole conversation
+again, uncached (Ramon's word: never wake a stale context). So the wake is
+a process with no model in it. It reads the row's transcript, and when the
+last thing in it is an API error with nothing after it for `QUIET_S`, it
+stops that row and spawns a fresh one of the same name, the way a handover
+does. The fresh row reads the tree and what the old one left (`notes`),
+and never the old conversation.
+
+  driver_watch.py start [<ref>]
+      Detach a watcher on the driver row <ref>, this row when none is
+      given. `tools/handover.py to` starts one on the row it spawns. One
+      watcher a row: a second `start` says who holds it.
+  driver_watch.py run <ref>
+      The loop, in the foreground: what `start` detaches.
+  driver_watch.py check <ref>
+      One poll, printed. Stops and spawns nothing.
+  driver_watch.py notes <transcript>
+      What a resuming row reads first: the old row's opener, what it last
+      said, and its last tool calls.
+  driver_watch.py status
+      The watchers that have a process, and each one's log.
+
+It wakes only when all of these hold, and says which does not otherwise:
+the row is a driver of this tree with a process; its turn is over
+(`job.tempo` is not `active`); the last record of its conversation is the
+harness's `API Error` message; that message and the file are `QUIET_S`
+old; and no command is running under the row, since a stop would kill it
+and a command that ends re-invokes the row by itself. A fresh row that
+stops the same way is replaced after twice the quiet, `MAX_WAKES` times at
+most. `touch ~/Library/Caches/attrition/watch-off` holds every watcher
+still.
+"""
+import glob
+import json
+import os
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import handover  # noqa: E402
+
+POLL_S = 300
+QUIET_S = 600
+MAX_WAKES = 4
+# A row just spawned is not on ccc's roster at once: this many polls may
+# miss it before a row never seen is taken for gone.
+GRACE_POLLS = 3
+STATE = os.path.expanduser('~/Library/Caches/attrition/watch')
+SWITCH = os.path.expanduser('~/Library/Caches/attrition/watch-off')
+PROJECTS = os.path.expanduser('~/.claude/projects')
+ERROR_PREFIX = 'API Error'
+SYNTHETIC = '<synthetic>'
+TAIL_BYTES = 4 << 20
+
+
+def tail_records(path, limit=TAIL_BYTES):
+    """The records in the last `limit` bytes of a transcript, oldest first.
+    A first line cut by the seek is dropped; a line that is no JSON is
+    skipped."""
+    with open(path, 'rb') as f:
+        f.seek(0, os.SEEK_END)
+        size = f.tell()
+        f.seek(max(0, size - limit))
+        data = f.read().decode('utf-8', 'replace')
+    lines = data.split('\n')
+    if size > limit:
+        lines = lines[1:]
+    records = []
+    for line in lines:
+        if not line.strip():
+            continue
+        try:
+            records.append(json.loads(line))
+        except ValueError:
+            continue
+    return records
+
+
+def text_of(record):
+    content = (record.get('message') or {}).get('content')
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return '\n'.join(b.get('text', '') for b in content if isinstance(b, dict) and b.get('type') == 'text')
+    return ''
+
+
+def spoken(records):
+    """The records of the conversation itself: a user's or the assistant's,
+    on the main thread."""
+    return [r for r in records if r.get('type') in ('user', 'assistant') and not r.get('isSidechain')]
+
+
+def epoch(stamp):
+    """Seconds since the epoch of a transcript's `2026-12-07T07:21:41.349Z`."""
+    import calendar
+    return calendar.timegm(time.strptime(stamp[:19], '%Y-%m-%dT%H:%M:%S'))
+
+
+def stalled(records):
+    """`(error, at)` when the last record of the conversation is the
+    harness's API error, written as the assistant's message under the
+    model `<synthetic>`; None otherwise. A user's record after it is a
+    request on its way, and a limit's message is no API error: a fresh row
+    would meet the same limit."""
+    said = spoken(records)
+    if not said:
+        return None
+    last = said[-1]
+    message = last.get('message') or {}
+    text = text_of(last).strip()
+    if last.get('type') != 'assistant' or message.get('model') != SYNTHETIC or not text.startswith(ERROR_PREFIX):
+        return None
+    try:
+        at = epoch(last.get('timestamp') or '')
+    except ValueError:
+        return None
+    return text.split('\n')[0][:200], at
+
+
+def verdict(row, records, mtime, now, running, quiet=QUIET_S):
+    """`(act, why)` for one poll: `gone` (the watch is over), `wake`, or
+    `wait` with the condition that does not hold."""
+    session = (row or {}).get('session') or {}
+    if row is None or session.get('state') == 'stopped' or row.get('archived'):
+        return 'gone', 'the row is off the roster or stopped'
+    if session.get('name') not in handover.DRIVERS:
+        return 'gone', f"{session.get('name')} is no driver row"
+    if (row.get('job') or {}).get('tempo') == 'active':
+        return 'wait', 'its turn is running'
+    if records is None:
+        return 'wait', 'no transcript found for its session'
+    found = stalled(records)
+    if found is None:
+        return 'wait', 'its conversation does not end on an API error'
+    error, at = found
+    still = now - max(at, mtime)
+    if still < quiet:
+        return 'wait', f'{error}: {int(still)} s ago, under {quiet} s'
+    if running:
+        return 'wait', f'{error}: {len(running)} command(s) still run under it, and each re-invokes it when it ends'
+    return 'wake', f'{error}: nothing after it for {int(still)} s'
+
+
+def transcript_of(session_id, projects=PROJECTS):
+    found = glob.glob(os.path.join(projects, '*', f'{session_id}.jsonl')) if session_id else []
+    return found[0] if found else None
+
+
+HARNESS_TEXT = ('<local-command', '<command-name>', '<task-notification>', '<system-reminder>')
+
+
+def opener_of(records):
+    """The first thing a person or a handing row said to it: the first
+    user text that is not the harness's own (a `/clear`'s caveat, a task's
+    notification)."""
+    for r in spoken(records):
+        text = text_of(r).strip()
+        if r.get('type') == 'user' and text and not text.startswith(HARNESS_TEXT):
+            return text
+    return ''
+
+
+def notes(path, texts=10, calls=14):
+    """What a resuming row reads of the row it replaces."""
+    records = tail_records(path, limit=64 << 20)
+    said = spoken(records)
+    out = [f'# {path}', '']
+    out += ['## What it was opened with', '', opener_of(records)[:4000], '']
+    words = [(r.get('timestamp', '')[:19], text_of(r).strip()) for r in said
+             if r.get('type') == 'assistant' and text_of(r).strip()]
+    out += [f'## What it last said ({min(texts, len(words))} of {len(words)} messages, times in UTC)', '']
+    for stamp, text in words[-texts:]:
+        out += [f'### {stamp}', '', text[:1500], '']
+    used = []
+    for r in said:
+        content = (r.get('message') or {}).get('content')
+        if r.get('type') != 'assistant' or not isinstance(content, list):
+            continue
+        for block in content:
+            if isinstance(block, dict) and block.get('type') == 'tool_use':
+                used.append((r.get('timestamp', '')[:19], block.get('name'), json.dumps(block.get('input'))[:400]))
+    out += [f'## Its last tool calls ({min(calls, len(used))} of {len(used)})', '']
+    out += [f'- {stamp} {name}: {given}' for stamp, name, given in used[-calls:]]
+    return '\n'.join(out) + '\n'
+
+
+def resume_prompt(name, ref, transcript, error, at, now, opener):
+    stamp = time.strftime('%Y-%m-%d %H:%M:%S %z', time.localtime(at))
+    return (
+        f'You are `{name}`, started fresh by `tools/driver_watch.py` to resume. The row `{ref}` ended its turn at '
+        f'{stamp} on `{error}` and nothing followed for {int((now - at) / 60)} minutes, so the watcher stopped it '
+        f'and spawned you (docs/DECISIONS.md entry 178 §9). Its conversation is not yours and is not to be '
+        f'reloaded. Read what it left, in this order: `git status --short` and `git log -3 --oneline`, since its '
+        f'work may stand uncommitted in the tree; `python3 tools/driver_watch.py notes {transcript}`, its opener, '
+        f'what it last said and its last tool calls; and, for a pass, its directory under '
+        f'`~/Library/Caches/attrition/`. No command of its was running when it was stopped. Carry on from where '
+        f'it stopped, run nothing again that a log shows done, and say in your first line that you are a resumed '
+        f'row. What it was opened with:\n\n{opener.strip()[:6000]}\n')
+
+
+class Host:
+    """What the loop asks of the machine, one method each, so a test can
+    stand in for it."""
+
+    def now(self):
+        return time.time()
+
+    def sleep(self, seconds):
+        time.sleep(seconds)
+
+    def held(self):
+        return os.path.exists(SWITCH)
+
+    def row(self, ref):
+        return next((r for r in handover.roster() if (r.get('session') or {}).get('id') == ref), None)
+
+    def transcript(self, row):
+        return transcript_of(((row or {}).get('session') or {}).get('sessionId'))
+
+    def read(self, path):
+        return tail_records(path), os.path.getmtime(path)
+
+    def opener(self, path):
+        return opener_of(tail_records(path, limit=64 << 20))
+
+    def running(self, row):
+        pid = ((row or {}).get('session') or {}).get('pid')
+        return handover.strays(pid, handover.process_table(), os.getpid()) if pid else []
+
+    def reap(self, ref):
+        return handover.reap(ref)
+
+    def spawn(self, name, cwd, prompt):
+        out = handover.run(handover.spawn_argv(name, cwd), stdin=prompt)
+        if out.returncode != 0:
+            raise RuntimeError(f'ccc spawn exited {out.returncode}: {(out.stderr or out.stdout).strip()[:400]}')
+        return json.loads(out.stdout).get('ref')
+
+    def follow(self, ref):
+        """The watch moves to the row it spawned: `holder` answers for it."""
+        os.makedirs(STATE, exist_ok=True)
+        with open(pid_file(ref), 'w') as f:
+            f.write(str(os.getpid()))
+
+    def log(self, line):
+        print(f"{time.strftime('%Y-%m-%d %H:%M:%S %z')} {line}", flush=True)
+
+
+def poll(host, ref, quiet=QUIET_S):
+    """One poll of the row `ref`: `(act, why, facts)`."""
+    row = host.row(ref)
+    path = host.transcript(row) if row is not None else None
+    records, mtime = host.read(path) if path else (None, 0)
+    running = host.running(row) if row is not None else []
+    act, why = verdict(row, records, mtime, host.now(), running, quiet)
+    return act, why, {'row': row, 'transcript': path, 'records': records}
+
+
+def watch(host, ref, poll_s=POLL_S, quiet=QUIET_S, max_wakes=MAX_WAKES):
+    """The loop. 0: the row is gone, the watch over. 1: `max_wakes` fresh
+    rows each stopped on an API error, and no more is spawned."""
+    wakes = 0
+    said = None
+    seen, misses = False, 0
+    while True:
+        if host.held():
+            act, why, facts = 'wait', f'{SWITCH} holds every watcher', {}
+        else:
+            try:
+                act, why, facts = poll(host, ref, quiet * (2 ** wakes))
+            except (SystemExit, OSError, ValueError, RuntimeError) as e:
+                act, why, facts = 'wait', f'the poll failed: {e}', {}
+        if facts.get('row') is not None:
+            seen = True
+        elif act == 'gone' and not seen and misses < GRACE_POLLS:
+            misses += 1
+            act, why = 'wait', 'not on the roster yet'
+        if (act, why.split(':')[0]) != said:
+            host.log(f'{ref}: {act}: {why}')
+            said = (act, why.split(':')[0])
+        if act == 'gone':
+            return 0
+        if act == 'wake':
+            if wakes >= max_wakes:
+                host.log(f'{ref}: {wakes} fresh rows each stopped on an API error; no more is spawned')
+                return 1
+            session = facts['row']['session']
+            name, cwd = session['name'], session['cwd']
+            error, at = stalled(facts['records'])
+            prompt = resume_prompt(name, ref, facts['transcript'], error, at, host.now(),
+                                   host.opener(facts['transcript']))
+            try:
+                code = host.reap(ref)
+                if code != 0:
+                    raise RuntimeError(f'the reap of {ref} exited {code}')
+                new = host.spawn(name, cwd, prompt)
+            except (SystemExit, OSError, ValueError, RuntimeError) as e:
+                host.log(f'{ref}: the wake failed and the watch ends: {e}')
+                return 1
+            wakes += 1
+            host.log(f'{ref}: stopped, and `{name}` spawned fresh as {new} (wake {wakes} of {max_wakes})')
+            if not new:
+                return 1
+            ref, said, seen, misses = new, None, False, 0
+            host.follow(ref)
+        host.sleep(poll_s)
+
+
+def pid_file(ref):
+    return os.path.join(STATE, f'{ref}.pid')
+
+
+def holder(ref):
+    """The pid of the watcher on `ref` when it has a process, else None."""
+    try:
+        pid = int(open(pid_file(ref)).read().strip())
+        os.kill(pid, 0)
+    except (OSError, ValueError):
+        return None
+    command = handover.run(['ps', '-o', 'command=', '-p', str(pid)]).stdout
+    return pid if 'driver_watch.py' in command else None
+
+
+def start(ref):
+    """Detach `run <ref>`: its own session, no terminal, its output in
+    `STATE/<ref>.log`. The row that calls this can end, be stopped or be
+    forgotten without it."""
+    os.makedirs(STATE, exist_ok=True)
+    pid = holder(ref)
+    if pid is not None:
+        print(f'driver_watch: {ref} is watched already, pid {pid}, log {STATE}/{ref}.log')
+        return 0
+    log = open(os.path.join(STATE, f'{ref}.log'), 'a')
+    child = subprocess.Popen([sys.executable, os.path.abspath(__file__), 'run', ref], stdin=subprocess.DEVNULL,
+                             stdout=log, stderr=log, start_new_session=True, cwd=handover.tree() or None)
+    print(f'driver_watch: watching {ref}, pid {child.pid}, log {log.name}')
+    return 0
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    verb = argv[0] if argv else ''
+    if verb == 'notes' and len(argv) == 2:
+        sys.stdout.write(notes(argv[1]))
+        return 0
+    if verb == 'status' and len(argv) == 1:
+        for path in sorted(glob.glob(os.path.join(STATE, '*.pid'))):
+            ref = os.path.basename(path)[:-4]
+            pid = holder(ref)
+            if pid is not None:
+                print(f'{ref}: pid {pid}, log {STATE}/{ref}.log')
+        return 0
+    ref = argv[1] if len(argv) == 2 else handover.own_ref() if len(argv) == 1 else None
+    if verb not in ('start', 'run', 'check') or not ref:
+        print(__doc__.split('\n\n')[0] + '\n\nusage: driver_watch.py start [<ref>] | run <ref> | check <ref> | '
+              'notes <transcript> | status', file=sys.stderr)
+        return 2
+    if verb == 'start':
+        return start(ref)
+    if verb == 'check':
+        act, why, facts = poll(Host(), ref)
+        print(f"{ref}: {act}: {why} (transcript {facts.get('transcript')})")
+        return 0
+    host = Host()
+    host.follow(ref)
+    return watch(host, ref)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

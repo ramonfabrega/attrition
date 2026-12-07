@@ -32,6 +32,14 @@ prompt onto a row that is already empty (the pass armed at 01:30 on
 2026-11-13 never started). `tools/gate_run.sh` asks `handover.py check`
 before every gate and refuses, exit 95, while two driver rows hold the
 tree. `steer` writes in the tree only on a turn a handover opened.
+**A driver row whose turn ends on an API error is spawned fresh by a
+watcher with no model in it** (`tools/driver_watch.py`, DECISIONS 178 §9:
+the pass of 2026-12-07 stood eight hours on two `529 Overloaded`
+answers). `handover.py to` starts one on the row it spawns, and a row
+born any other way runs `python3 tools/driver_watch.py start`. It stops
+the stalled row and spawns its name again, never a prompt into the old
+conversation, and the fresh row reads `driver_watch.py notes <the old
+transcript>` first.
 
 **Ramon steers at will, in this row.** A message he types here arrives
 inside the running turn and is answered in it. A decision of his is written

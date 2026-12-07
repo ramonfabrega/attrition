@@ -198,7 +198,7 @@ is append-only and amended in place, as it always was.
 - 175 extended by 176 — The pass of 2026-12-05: twenty-one landings took parity from 101 of 104 to 109 of 112 (four games and 26,818 states on fifteen row landings, the twelfth closed, two batteries declared at 4 of 8 as found each, four of those eight whole games running the full 24,001 states); the pass took the five open rows that held sums alone (`tools/pass_takes.sh`, runs 2041 to 2045) and each leaf is one field or one order list, pasted into its item; no capture is launched while a person is at the console (`tools/gamelog/away.sh`, asked before every game, after one touch at 04:47 stopped the chain as it should); the seam walk names row 34's piece with no turret node and row 57's six fallback rounds, and its empty pin for the thirteenth is re-pinned; four of the tranche's rules each moved one read and left siblings unread, listed as one item ahead of the fifteenth (item 5062); the trace logs are frozen at the pass, with no lane out, from the drain gate's own lister rows (993 logs, 14.15 → 6.85 GiB allocated, each read back against its SHA-256; item 5053); the re-pin tool keyed the fourteenth to a residue it was never taken on, mended and held by its test; the seats 5054, 5056, 5055, 5057, unseated 5060, 5058, 5059, 5062, 5061, 5034, 5035
 - 176 extended by 177 — The pass of 2026-12-06: twenty-three landings took parity from 109 of 112 to 118 of 120 (five games and 77,715 states on twenty-two row landings, the eleventh closed, the fifteenth declared and 8 of 8 whole as found); a battery whole as found folds at its last row's pin (`held_out::WHOLE_AS_FOUND`, a guard both ways), so `Parity:` reads 126 of 128, Ramon's to reverse; all 120 held-out games and every capture on disk are `MAP_SIZE 2` with three seats at most, and the sixteenth is booked on the Standard map with four seats (item 5080, its shape Ramon's); five of the tranche's nineteen rules were an object dead or made again under its number, and item 5062's lister takes them; the pass took row 97 from 16548 (run2076: one building picks between two like units); the trace logs' freeze is `tools/pass_freeze.sh`, act 12; row 81's unexplained move was item 5058's rule, by `git log`; ten reserved run numbers stand empty and are not reused
 - 177 extended by 178 — The pass of 2026-12-06, second: sixteen landings made the small map whole, 128 of 128 over the fifteen closed batteries, and took the sixteenth, the first battery on the Standard map with four seats, from declared to 6 of 8 (3 as found); the sixteenth folds at its first leaf with all eight pinned, as every battery has (`held_sixteenth::SIXTEENTH_SPENT`, a guard both ways), so `Parity:` reads 134 of 136, Ramon's to reverse; the pass took rows 107 and 67 (runs 2094, 2095) and each parts on a unit's pick between two buildings, in the first games with two enemies to a side; thirty sibling reads moved no game and one build parted two whole games, so no sibling build is seated ahead of a row, a battery or an instrument; the driver's push is `handover.py push <gate log>`, the commit a green log gated and never HEAD; the reflex runs every test that reads the queue (`test_guard_reflex.py`); four debug-profile reds are fixtures and no gate runs the profile (item 5096); every start but the sixteenth's eight is the small map, and the starts are counted by size (item 5095); the seventeenth is the Standard map again (item 5094), its shape Ramon's
-- 178 standing — The pass of 2026-12-07: ten landings closed the sixteenth, 8 of 8, and `Parity:` reads 136 of 136 (rows 107 and 67 on three rules); the seventeenth was declared and taken on the sixteenth's recipe, 6 of 8 whole as found from the sixteenth's 3, and the pass took its two open rows (runs 2198, 2199): row 29 is six units' height for three states and row 109 one unit's order on 2551; a battery's rule reads its lobbies by name (`lobby::rule::NAMES`), so no dump filed later moves a row, after item 5099's two start dumps shifted every battery's rows at its booking gate; every lane gate runs the pins that count the shared corpus (`CORPUS_PINS`), held to the tests that list it; the dumps' split is taken again; the eighteenth is booked on the Huge map with eight seats, Ramon's word of 2026-12-07, and the row rule ends with it; the start by size takes the client's seat with the units line at state 0
+- 178 standing — The pass of 2026-12-07: ten landings closed the sixteenth, 8 of 8, and `Parity:` reads 136 of 136 (rows 107 and 67 on three rules); the seventeenth was declared and taken on the sixteenth's recipe, 6 of 8 whole as found from the sixteenth's 3, and the pass took its two open rows (runs 2198, 2199): row 29 is six units' height for three states and row 109 one unit's order on 2551; a battery's rule reads its lobbies by name (`lobby::rule::NAMES`), so no dump filed later moves a row, after item 5099's two start dumps shifted every battery's rows at its booking gate; every lane gate runs the pins that count the shared corpus (`CORPUS_PINS`), held to the tests that list it; the dumps' split is taken again; the eighteenth is booked on the Huge map with eight seats, Ramon's word of 2026-12-07, and the row rule ends with it; the start by size takes the client's seat with the units line at state 0; a driver row whose turn ends on an API error is stopped and spawned fresh by a process with no model in it (`tools/driver_watch.py`), after the pass stood eight hours on two 529 answers
 
 ## 1. Fidelity before divergence
 
@@ -20966,3 +20966,40 @@ hook an open row enters that a whole row does not, seventeen tests in
 The week read 16 % at 00:21 −05:00 and 17 % at 10:22, five days before
 its reset, and Fable's 7 and 9. Act 8 was not run: 4 open, unmoved, no
 item books against it.
+
+**§9. A driver row that stops on an API error is spawned fresh, by a
+process with no model in it** (the pass's second commit). Ramon's word
+at 10:37 −05:00: a wake makes sense, and his care with a cron is one
+that fires into a stale conversation, a deep context read uncached.
+
+- **What a cron would have done.** A session's cron types its prompt
+  into the row as it stands. After eight hours that row's cache is gone,
+  and its first act would have been its whole conversation read again at
+  the uncached price, to learn that it should carry on.
+- **Built, `tools/driver_watch.py`**: a detached process that polls the
+  driver row every 300 s. It wakes when the row's turn is over, the last
+  record of its conversation is the harness's `API Error` message
+  (written as the assistant's, under the model `<synthetic>`), that
+  message and the file are 600 s old, and no command runs under the row:
+  a stop would kill it, and a command that ends re-invokes the row
+  anyway, as the second 529 at 02:21 was. The wake is a handover's own
+  two calls from outside any row: `handover.reap` on the stalled row,
+  then `ccc spawn` of the same name. The prompt names the old transcript
+  and `driver_watch.py notes`, which prints the old row's opener, what
+  it last said and its last tool calls. The fresh row reads the tree and
+  those notes, and the old conversation is never loaded.
+- **Bounded.** A fresh row that stops the same way waits twice the
+  quiet, four wakes at most. A limit's message is no API error and wakes
+  nothing. `~/Library/Caches/attrition/watch-off` holds every watcher.
+- **`handover.py to` starts one on the row it spawns**, so a driver row
+  born of a handover has one; a row born any other way runs
+  `driver_watch.py start`.
+- **Held by** `tools/explore/test_driver_watch.py`, twenty-four tests in
+  the offline step, seen red on nine breaks of the tool, one test each
+  or two. **Read against the morning's own transcript** cut at 02:21: it
+  waits at 120 s and wakes at 700, and reads no stall between the two
+  errors, when a notification's request was on its way.
+- **What is not established.** It has not fired. A watcher ran on the
+  pass's own row from 10:42 and logged `wait: its turn is running`; no
+  row has been stopped or spawned by one. A lane's row is not watched:
+  the driver watches its lanes.

@@ -35,10 +35,10 @@ outside both archives. The pass before it is
   Two booking gates went red on one fault, a list computed from the
   files on disk; the list is now written out and every lane gate runs
   the three tests that count the shared files.
-- **The pass lost eight hours to an API error.** Nothing wakes a row
+- **The pass lost eight hours to an API error.** Nothing woke a row
   whose turn ended on one. You asked that a wake never fire into a
-  stale, uncached conversation: so it is a fresh row, never a cron's
-  prompt into the old one.
+  stale, uncached conversation, so I built a watcher with no model in
+  it: it stops such a row and starts a fresh one. It has not fired yet.
 - **I took two captures while you were away**, thirteen minutes of game,
   after the console check. The week read 17 % at 10:22; Fable's 9.
 
@@ -92,6 +92,8 @@ outside both archives. The pass before it is
 - **The standing build trees' cap is 40** (§8): the gate tree has built
   the debug profile since item 5096.
 - **The territory's pins follow the record** (§8), by a test.
+- **A driver row stopped on an API error is spawned fresh** (§9), never
+  woken into its old conversation.
 
 ## The queue's items
 
@@ -120,6 +122,10 @@ outside both archives. The pass before it is
   seen red on the stale pins.
 - `archive_compress.py` passes `--dumps`; `disk_inventory.BUDGET`'s
   build-tree cap and its test.
+- `tools/driver_watch.py` (`start`, `run`, `check`, `notes`, `status`)
+  and `handover.py to`'s start of one, the pass's second commit;
+  `test_driver_watch.py`, twenty-four tests, seen red on nine breaks,
+  and read against this pass's own transcript cut at 02:21.
 - The paperwork: entry 178, its index row, this record, the queue's
   handoff, lines, seats and items, two clauses of `docs/LOOP.md`, the
   tracks' paragraph, the journal's entry, runs 2198 and 2199 in
@@ -136,8 +142,8 @@ outside both archives. The pass before it is
 - **The scan for tests that list the corpus follows a helper inside its
   own file only**, and the client crate's twelve stay the booking
   gate's.
-- **Nothing wakes a pass whose turn ended on an API error.** This one
-  sat eight hours. No tool was built for it.
+- **The watcher has not fired.** No row has been stopped or spawned by
+  one; its reap and its spawn are the calls every handover makes.
 - **`rontrace-run2193.log`, 2.7 GB, stands raw**: past the size
   `afsctool` takes, and inside the 24 hours the freeze leaves alone.
 - **Act 8 was not run**: 4 open, unmoved, no item books against it.
@@ -147,5 +153,6 @@ outside both archives. The pass before it is
 ## The gate
 
 `gate-pass-1207.log`, whole with `--require-fixtures`, on the pass's
-commit. Its exit line is the handover's: the opener names the log, and
-the driver's first act reads it.
+commit; `gate-pass-1207b.log`, scoped on it, on the watcher's. The
+second's exit line is the handover's: the opener names the log, and the
+driver's first act reads it.
