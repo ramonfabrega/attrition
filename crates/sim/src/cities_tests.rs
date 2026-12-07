@@ -2786,6 +2786,59 @@ fn a_repair_takes_twice_the_build_time_and_costs_the_price_again() {
     );
 }
 
+/// **A repair prices the hits it mends against `hits_left`, which is never
+/// below 0** (item 5098, `docs/ORDERS.md` §5.6): `Unit::do_repair@005ee420`
+/// asks the site's vslot `+0x114`, `ObjectData::hits_left@006535c0`, which
+/// answers 0 when `hits − damage` is negative and `min(hits, hits −
+/// damage)` otherwise. Row 107's who 2 (run2096, state 4414) mended a
+/// building at `hits` 2500 and `damage` 3750: read unclamped, `left` −1250
+/// put `before` at −110 and `after` (−1248) at −109, and ours charged a
+/// food and a wood from the escrow that theirs kept (`escrow` 1, 1; food
+/// 6001, wood 12027). Clamped, both quotients are 0 and nothing is due on
+/// the step that mends from past the hits (`repair_damage` clamps the
+/// damage to the hits first, so it is one step). Here the Barracks' 1200
+/// hits at 100 wood price twelve hits a wood: unclamped, `left` −300 puts
+/// `before` at −25 and `after` at −24.
+///
+/// Made to fail with the view's `hits_left` back at `hits_now() − damage`.
+#[test]
+fn a_repair_past_the_building_s_hits_is_charged_nothing_until_it_is_back_under_them() {
+    let mut sim = world_sim();
+    sim.tables.tuning.city_gather = [0; 6];
+    let t = install_types(&mut sim);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let citizen = sim.add_unit_type(citizen_type(t.village));
+    let b = sim.place_building(0, t.barracks, tile_pos(40, 40)).unwrap();
+    finish(&mut sim, b);
+    let hits = sim.buildings[b].hits_now();
+    sim.buildings[b].damage = hits + 300;
+    sim.buildings[b].sync_health();
+    assert_eq!(sim.buildings[b].hits_left(), 0, "hits_left floors at 0");
+    let u = spawn(&mut sim, 0, citizen, tile_pos(40, 40));
+    sim.order_repair(u, b);
+    let before = sim.economy.ledgers[0].bucket[1];
+    let mut frames = 0;
+    while sim.buildings[b].damage > hits {
+        sim.tick();
+        frames += 1;
+        assert!(frames < 10, "the first mending step clamps the damage");
+    }
+    assert_eq!(
+        sim.economy.ledgers[0].bucket[1], before,
+        "nothing is due on the step from past the hits"
+    );
+    while sim.buildings[b].damage > hits - 600 {
+        sim.tick();
+        frames += 1;
+        assert!(frames < 4000);
+    }
+    assert_eq!(
+        before - sim.economy.ledgers[0].bucket[1],
+        50,
+        "under the hits, half of them cost half the price, as before"
+    );
+}
+
 /// **A repair's period reads `construct_time(1)`, which the President does
 /// not shorten** (item 4720, `docs/RECGAME.md` §13.3):
 /// `Unit::do_repair@005ee420` pushes 1 to the site's vslot `+0x18c`

@@ -2315,9 +2315,11 @@ impl DoRepairView for SimDoRepair<'_> {
     fn frame(&mut self) -> i32 {
         self.frame
     }
+    /// The site's vslot `+0x114`, `ObjectData::hits_left@006535c0`: never
+    /// below 0, so a building damaged past its hits prices its first
+    /// mending step at nothing (item 5098).
     fn hits_left(&mut self) -> i32 {
-        let bd = &self.s.buildings[self.b];
-        bd.hits_now() - bd.damage
+        self.s.buildings[self.b].hits_left()
     }
     fn good_avail(&mut self, good: usize) -> bool {
         self.s.economy.holdings[self.s.units[self.u].owner as usize].available[good]

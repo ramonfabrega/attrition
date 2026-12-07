@@ -482,9 +482,39 @@ Standard size's fifteen were then drafted by the client
 20 --seat 21 --frame 100`), each file's start equal to the census's
 field for field (`each_standard_file_is_the_census_s_lobby`), and taken
 once to frame 100 (run2098 to run2112). **State 0 agrees on all twelve
-lines on 13 of the 15** (`STANDARD_STATE0`): Mediterranean parts on
+lines on 13 of the 15** (`STANDARD_STATE0`): Mediterranean parted on
 `items` alone, and New World (78 a side) on `units`, `items` and
-`goods`. The takes hold sums only, so the parting fields are not named.
+`goods`. The takes hold sums only, so they did not name the parting
+fields.
+
+**14 of 15** at item 5099, from the two lobbies' start dumps (run2113,
+run2114; `START_LOBBIES` 161 → 163, both whole on the start block,
+25,290 and 31,214 fields, `START_BUILT` 163). Neither parting was in
+the block. Both were an index, after a slot the original keeps dead:
+
+- **Mediterranean, `items`**: the dump prints 33 goody boxes, and slot
+  16 at cell (42, 51) has `flags 0`. Ours laid 32 live boxes, so our
+  boxes 16 to 31 were the original's 17 to 32, one index low.
+  `Terrain::move_goody@0084a3d0` closes the box (its vtable +0x90)
+  before it searches `move[9..25]`. It re-opens the same slot (+0x8c)
+  only on a cell that takes it. A box with nowhere to go stays dead in
+  its slot, where it stood, and no cell marks it any more. Our
+  `move_any` now records such a box (`MapGrid::dead_boxes`), and
+  `lay_map_objects` lays it dead at its index. Run2106 then agrees on
+  all twelve lines.
+- **New World, `goods`**: the dump prints 93 goods, and slot 83 has no
+  type line, `flags 0` and `x_internal −1`. That is the dead slot the
+  grid already keeps as `None`, an oil `World::set_oil_at` made and
+  unmade. `lay_map_objects` used to skip it, so the nine fish after it
+  sat one index low. It is now laid dead, as oil, at (−1, −1).
+  `herd_goods_of` counts dead slots too. New World's `items` closed
+  with Mediterranean's: it has a dead box as well.
+- **New World, `units`**: still parted, ours 1193826507 against the
+  original's 1336432870. The start block's unit fields all agree. The
+  dump installer is no oracle for the line's other fields: built from
+  run2113's own dump, its units line parts from ours on the
+  Mediterranean too, where ours is the original's.
+
 The other five sizes were drafted and taken the same way (item 5100;
 `--set MAP_SIZE=<k>` with the size's added seats; run2120 to run2189 and
 run2200 to run2204), every file the census's lobby
@@ -590,9 +620,12 @@ the original's at state 0.
   taken)~~ (taken, item 5100, §5); the 23 of them that part, by record and
   field: Mediterranean at Tiny on eight lines and Great Sahara at Big Huge
   on `world`, maps not the original's at state 0, and 21 more on `units`,
-  `items` or `goods` (a start-dump take names each); Mediterranean's `items` and New World's `units`, `items` and
-  `goods` at the Standard size (a start-dump take of each names the
-  field); the team assignment and the handicaps; Warring
+  `items` or `goods` (a start-dump take names each); ~~Mediterranean's `items` and New World's `items` and
+  `goods`~~ (item 5099, §5: a dead box's and a dead good's slot); New
+  World's `units` at the Standard size (the start dump's block agrees,
+  so the parting is in a field the block does not compare); whether a
+  dead box's slot is ever re-taken by a later `Item::init`; the team
+  assignment and the handicaps; Warring
   States and British Isles past two nations or past 60×60, a Warring
   States team game, and either style's restart arms (§37 there);
   East Meets West in a team game and Colonial Powers' outsiders (both
