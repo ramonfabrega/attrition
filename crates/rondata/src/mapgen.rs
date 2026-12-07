@@ -8161,7 +8161,9 @@ mod tests {
     };
 
     /// Mediterranean (style 12, §29): run1531, item 3948 — its own
-    /// `make_continents` ported (`sim::mapgen::map_mediterranean`).
+    /// `make_continents` ported (`sim::mapgen::map_mediterranean`); run2113
+    /// (the Standard, item 5099) and run2219 (Tiny, item 5107, whose first
+    /// seat's walk turns) since.
     static MEDITERRANEAN: Chain = Chain {
         label: "Mediterranean",
         map: "Mediterranean",
@@ -8169,8 +8171,8 @@ mod tests {
         xml: "MEDITERRANEAN.xml",
         mask: mediterranean_part,
         port: MaskPort::Mediterranean,
-        files: 1,
-        traces: 1,
+        files: 3,
+        traces: 3,
         checked: 8,
         terrain_records: 22,
         river_records: 5,

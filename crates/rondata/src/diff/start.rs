@@ -43,8 +43,9 @@ use super::*;
 /// dump's printed word rather than the installer's re-laid roads. 163 at
 /// item 5099: the Standard Mediterranean's and New World's start dumps
 /// (run2113, run2114), each whole on its first reading (25,290 and 31,214
-/// fields).
-pub const START_BUILT: usize = 163;
+/// fields). 164 at item 5107: the Tiny Mediterranean's (run2219), whole
+/// (8,208 fields) once a seat's turns carry to the next seat's walk.
+pub const START_BUILT: usize = 164;
 
 /// **The lobby's word on the built start** (`docs/START.md` §7.4, item
 /// 4057): `(map, word, length)` — the harness lobby's long capture (run53,
@@ -57,8 +58,9 @@ pub const START_WALKED: (&str, i64, i64) = ("GreatLakes", 24_000, 24_000);
 /// on 2026-11-09 — 645 captures whose `GAME` carries start records ahead
 /// of its first frame, 161 distinct `GAMEINFO` blocks (`same_lobby`'s
 /// key). A capture added re-pins it in the landing that files it: 163 at
-/// item 5099 (run2113, run2114, the first two off the Small map).
-pub const START_LOBBIES: usize = 163;
+/// item 5099 (run2113, run2114, the first two off the Small map); 164 at
+/// item 5107 (run2219, Mediterranean at Tiny).
+pub const START_LOBBIES: usize = 164;
 
 /// One record field of the start block: the record (`LEADER 1`, `WORLD`,
 /// `CELL 12 40`, `BUILD 0/2001`, `UNIT 1/3`, …), the field, its value.
@@ -2190,8 +2192,8 @@ mod tests {
     /// **The lobbies whose herd list is held to the start dump's `HERDS`**
     /// (item 5101): every herd's cell, walk centre, type, good and alive
     /// bit, in order, inside the census, so a lobby whose herds part is
-    /// not built.
-    const HERD_LOBBIES: usize = 154;
+    /// not built. 155 at item 5107 (run2219).
+    const HERD_LOBBIES: usize = 155;
 
     /// **The census**: every lobby's first parting by record and field,
     /// counted (items 4034, 4186; the value diff per lobby is each item's
@@ -2205,7 +2207,7 @@ mod tests {
     /// Spanish, American, Dutch, Korean or Greek seat on Great Lakes (8),
     /// East Indies (11, one the fuzz lobby) and Great Sahara (10, one a
     /// classical melee).
-    const START_CENSUS: &[(&str, usize)] = &[("built", 163)];
+    const START_CENSUS: &[(&str, usize)] = &[("built", 164)];
 
     /// A computer leader's `PERSONALITY` block under the start dump's
     /// `LEADERDATA` (`LEADERS=9`), as the crate's record; none below that

@@ -133,9 +133,13 @@ pub(crate) const OTHER_RUNS: [[usize; 15]; 5] = [
 /// its number (Great Lakes at Tiny and Large, New World at Tiny and Arena;
 /// run2217), and a cell's `down_who` is a `short`, so a good past index
 /// 127 under an animal no longer wraps (the eight-seat maps, Great Sahara's
-/// `world` with them; run2218). Mediterranean at Tiny is left.
+/// `world` with them; run2218). Item 5107, from run2219's start dump and
+/// setup trace: Tiny 15. Mediterranean's start walk turns the angle the
+/// seat loop steps, so a seat's turns carry to the next seat
+/// (`sim::mapgen::map_mediterranean`); at Tiny the first seat turns once,
+/// and the second's start was (29, 3) where the original's is (34, 2).
 pub(crate) const OTHER_STATE0: [[Option<&[&str]>; 15]; 5] = [
-    // Tiny: 14 of 15 whole.
+    // Tiny: 15 of 15 whole.
     [
         Some(&[]),
         Some(&[]),
@@ -145,9 +149,7 @@ pub(crate) const OTHER_STATE0: [[Option<&[&str]>; 15]; 5] = [
         Some(&[]),
         Some(&[]),
         Some(&[]),
-        Some(&[
-            "units", "builds", "guys", "leaders", "cities", "items", "goods", "world",
-        ]),
+        Some(&[]),
         Some(&[]),
         Some(&[]),
         Some(&[]),
@@ -642,11 +644,12 @@ mod tests {
 
     /// **The other sizes' lines, from their pins alone** (item 5100):
     /// Tiny, Arena, Large, Huge and Big Huge, each whole of taken: 12,
-    /// 14, 14, 13 and 10 of 15; at item 5101 14, 15, 15, 15 and 15.
+    /// 14, 14, 13 and 10 of 15; at item 5101 14, 15, 15, 15 and 15; at
+    /// item 5107 every one 15 (Mediterranean at Tiny).
     #[test]
     fn the_other_sizes_lines_read_as_pinned() {
         let lines: Vec<(usize, usize)> = (0..5).map(other_line).collect();
-        assert_eq!(lines, [(14, 15), (15, 15), (15, 15), (15, 15), (15, 15)]);
+        assert_eq!(lines, [(15, 15), (15, 15), (15, 15), (15, 15), (15, 15)]);
     }
 
     /// The other sizes' runs are the item's block, each once.

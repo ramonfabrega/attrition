@@ -48321,3 +48321,24 @@ launch.
   `sim::world::CellData::down_who` became an `i16` (`WData+0xa`, `short`), 0 ranges differ on states 0 to 3.
 
 **What it holds**: item 5101's second leaf, `down_who`'s width. No test reads the take itself.
+
+## run2219 — the start by size, Mediterranean (style 12) on the Tiny map with two seats: the start dump (2026-12-07, item 5107, `att-5107`)
+
+DECISIONS 177 §7, 178 §6; `docs/START.md` §5. **What the disk could not answer**: run2128 (item 5100) holds state 0's
+sums alone, and on item 5101's tree it parts on eight lines (`units`, `builds`, `guys`, `leaders`, `cities`, `items`,
+`goods`, `world`). No start dump or setup trace of a Tiny lobby is on disk. The file is run2128's:
+`~/ron-golden/recordings/item5100-style12-tiny-100.rcx`, 59,213 bytes, SHA-256
+`3edf7bf61581634cfc3766879389858c5bea378f7458bc104b734556e2ad4618`.
+- **The line**: run2113's (`--end-frame 36 --timeout 1200 --dump-all-start --cover cover=0`; `check_all_level` 14,
+  `CHECKSUM` 2, a start `WORLD` 6, log window 0 2), launched with `RON_LANE_WAIT=3600` after `away.sh` exit 0, waited on
+  with `waitrun.sh` (`~/Library/Caches/attrition/gates/item-5107/start.sh`).
+- **The run**: pool lane 2, launched 13:37:13 −05:00, exited 13:40:32 (155 s from the game's launch), exit 0, `success`
+  true, **relaunched once** (`exit_before_frame_zero` after 34.7 s, exit 9; the lane's, as run2128's first launch),
+  page faults 0. 37 frames, `last_frame` 36, not ended early. Map 12, seed 12345. The logged players: tribes 4, 11
+  (`who` 0 the human, flags 7; the computer flags 1).
+- Filed with `filerun.py run2219 bysize-style12-tiny-start` (linked). In place, `~/ron-golden/run2219/map-12/`:
+  `gamelog_p.txt`, 120,448,922 bytes, SHA-256 `c56ae84bab093dfeee372c9c3201c146d53ab934d8c5072d2c006a70aac0e2c1`;
+  `rontrace.log`, 4,232,480 bytes, SHA-256 `9dbebd5bd168d0587f24ceb38392c71eb16daf90331d329e29a1ae29eec64882`.
+
+**What it holds**: a lobby of the start census (`every_lobby_s_start_built_from_its_choices`, `START_LOBBIES` 164), the
+Tiny Mediterranean's start block and setup trace against `from_lobby`'s.
