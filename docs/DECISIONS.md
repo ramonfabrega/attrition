@@ -20687,6 +20687,11 @@ Item 5088 found them on its base. `zsh tools/check.sh test -p sim
   filters. Item 5096 mends the four and puts the sim's library tests in
   debug on the gate's guard step: two minutes, on the profile the reflex
   already builds.
+- **Built by item 5096** (`docs/journal/2026-12-06-item-5096.md`): the
+  three collide fixtures' clones carry no `coll_at`, the caravan fixture
+  grows its `road_size` as `find_road` does, and `guard.sh --built` runs
+  `cargo test -p sim --lib` in debug (2,886 tests with the install, 108 s),
+  held by `tools/explore/test_guard_reflex.py`'s `TheGuardStep`.
 
 **§7. The start by size, and the seventeenth.**
 

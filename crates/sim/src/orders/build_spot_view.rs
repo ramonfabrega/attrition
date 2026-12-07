@@ -126,9 +126,20 @@ impl BuildSpotView for SimBuildSpot<'_> {
     fn count(&self) -> usize {
         self.sites.len() + self.units.len()
     }
+    /// The site's **object number** (`+10`, a `short`), as the original
+    /// keeps it: the two passes meet on numbers, never on objects.
     fn site(&mut self, i: usize) -> Option<i32> {
-        self.sites.get(i).map(|&b| b as i32)
+        self.sites
+            .get(i)
+            .map(|&b| i32::from(self.s.buildings[b].index))
     }
+    /// The action's target **number** (`+0xd8`'s `+8`) when its owner
+    /// (`+0xc`) is mine. **No `uid` is read** (item 5092): a builder whose
+    /// `BUILD_AT` names a dead site whose number a newer site now holds
+    /// counts on the newer one. run2095's `2/39`, `2/43` and `2/53` hold
+    /// `(2032, uid 85)` on 5019 while 2032 is a fresh site of uid 243, and
+    /// theirs counts them, so `2/9` takes 2041 where this crate, matching
+    /// the order's building rather than its number, took 2032.
     fn building_at(&mut self, i: usize) -> Option<i32> {
         let o = *self.units.get(i.checked_sub(self.sites.len())?)?;
         let who = self.s.units[self.u].owner;
@@ -136,11 +147,14 @@ impl BuildSpotView for SimBuildSpot<'_> {
         let crate::orders::Body::Build(b) = self.s.units[o].orders[k].body else {
             return None;
         };
-        self.s.buildings.get(b).filter(|bd| bd.owner == who)?;
-        Some(b as i32)
+        let bd = self.s.buildings.get(b).filter(|bd| bd.owner == who)?;
+        Some(i32::from(bd.index))
     }
     fn swarm(&mut self, site: i32) {
-        let b = site as usize;
+        let who = self.s.units[self.u].owner;
+        let Some(b) = self.s.building_by_o(who, site as i16) else {
+            return;
+        };
         self.s
             .swarm_around(self.u, b, crate::orders::Body::Build(b), false);
     }

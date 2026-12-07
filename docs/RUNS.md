@@ -46737,3 +46737,5 @@ The take: run2089's line with `~/ron-golden/run2112`, `--end-frame 100`, waited 
   12,278,080 bytes, SHA-256 `5c71e592739da328c09ce81981195cab5ce87f8d892d787b08dc7eec25875621`.
 
 **What it holds**: `diff::start::by_size::tests::the_standard_size_s_takes_score_as_pinned`, `STANDARD_STATE0[14]`: state 0 agrees with the census's start on all twelve lines.
+**What it holds**: item 5092's leaf. No test reads the take itself. Item 5092 read it: `find_build_spot`'s count by the
+site's number (`docs/ORDERS.md` §5.5) takes `print_ranges … run2095/map-18 5017 5270` from 61 ranges to 0.

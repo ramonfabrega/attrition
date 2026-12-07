@@ -385,6 +385,12 @@ fn a_leg_whose_next_node_is_a_coastal_cell_s_water_takes_the_transport_bit() {
         node(at(shore).x, here.y),
         node(here.x, here.y),
     ];
+    // The road stack's allocation, as `find_road` leaves it: its two ends,
+    // then the road's pushes (`PathData::assign` refuses a source smaller
+    // than its nodes).
+    let size = &mut sim.economy.caravans[1].slots[v].road_size;
+    road_grow(size, 2);
+    road_grow(size, 3);
     sim.trade_walk(u, v, 0, 0);
     let top = *sim.units[u].path.last().expect("two nodes left");
     assert_eq!(top.to, at(shore), "the shore's node is next");
