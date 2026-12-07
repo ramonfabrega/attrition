@@ -962,16 +962,18 @@ fn head(path: &Path) -> std::io::Result<Option<(String, String)>> {
 /// [`crate::diff::START_LOBBIES`]. The harness lobby is first, and its
 /// start built from the page is the built one
 /// (`tests::the_page_s_harness_lobby_builds_the_built_start`). 163 at item
-/// 5099: run2113's and run2114's lobbies, the client's own drafts.
-pub const LOBBY_PAGE: usize = 161 + 2;
+/// 5099: run2113's and run2114's lobbies, the client's own drafts; 164 at
+/// item 5107 (run2219).
+pub const LOBBY_PAGE: usize = 161 + 3;
 
 /// **The page's starts** (item 4215, `docs/LOBBY.md` §5): the lobbies on
 /// disk whose start built from the page's choices
 /// ([`crate::free::FreeRunner::from_choices`]) is the lobby's built start
 /// ([`crate::free::FreeRunner::from_lobby`] on its capture), whole, on
 /// frame 0 and again after [`LOBBY_WALK`] frames, of
-/// [`crate::diff::START_LOBBIES`]. 163 at item 5099 (run2113, run2114).
-pub const LOBBY_STARTS: usize = 161 + 2;
+/// [`crate::diff::START_LOBBIES`]. 163 at item 5099 (run2113, run2114);
+/// 164 at item 5107 (run2219).
+pub const LOBBY_STARTS: usize = 161 + 3;
 
 /// The frames [`LOBBY_STARTS`] walks each start before comparing again.
 pub const LOBBY_WALK: usize = 600;
@@ -982,8 +984,9 @@ pub const LOBBY_WALK: usize = 600;
 /// walks [`LOBBY_WALK`] frames with its logs directory empty, of
 /// [`crate::diff::START_LOBBIES`]. Counted by the client crate's
 /// `lobby::tests::every_lobby_starts_from_the_install_alone`; 0 -> 161 at
-/// item 4780; 163 at item 5099 (run2113, run2114).
-pub const LOBBY_FROM_INSTALL: usize = 161 + 2;
+/// item 4780; 163 at item 5099 (run2113, run2114); 164 at item 5107
+/// (run2219).
+pub const LOBBY_FROM_INSTALL: usize = 161 + 3;
 
 /// **The map scripts a whole game is walked on** (item 4799,
 /// `docs/START.md` §5): the fifteen styles the `Mapgen:` line composes,

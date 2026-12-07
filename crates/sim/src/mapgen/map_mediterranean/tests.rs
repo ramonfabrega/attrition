@@ -78,9 +78,15 @@ fn the_walk_in_is_the_listing_s_candidates() {
         let mut band = 0;
         for k in 0..64 {
             let angle = (k as u32).wrapping_mul(0x0400_0000) as i32;
-            let (x, y) = walk_in(&grid, (15, 15), angle, reach);
+            let mut turned_angle = angle;
+            let (x, y) = walk_in(&grid, (15, 15), &mut turned_angle, reach);
             let (want, turns) = listed_start(&grid, (15, 15), angle, reach);
             assert_eq!((x, y), want, "pond {radius}, angle {k}");
+            assert_eq!(
+                turned_angle,
+                angle.wrapping_add(turns.wrapping_mul(0x071c_71c6)),
+                "pond {radius}, angle {k}: the walk leaves its turns in the angle"
+            );
             turned += usize::from(turns > 0);
             band += usize::from(x == 2 || y == 2 || x == 27 || y == 27);
         }
@@ -98,12 +104,42 @@ fn the_walk_in_is_the_listing_s_candidates() {
 fn a_halfland_cell_is_land_to_the_walk() {
     let mut grid = pond();
     let angle = 0x4000_0000; // due east: x grows, y holds.
-    let (x, y) = walk_in(&grid, (15, 15), angle, 4);
+    let (x, y) = walk_in(&grid, (15, 15), &mut { angle }, 4);
     grid.cell_mut(x, y).flags |= 0x100;
     grid.cell_mut(x, y).land = 2;
-    assert_eq!(walk_in(&grid, (15, 15), angle, 4), (x, y));
+    assert_eq!(walk_in(&grid, (15, 15), &mut { angle }, 4), (x, y));
     grid.cell_mut(x, y).flags &= !0x100;
-    assert_ne!(walk_in(&grid, (15, 15), angle, 4), (x, y));
+    assert_ne!(walk_in(&grid, (15, 15), &mut { angle }, 4), (x, y));
+}
+
+/// **A seat's turns carry to the next seat** (item 5107, run2219): the
+/// listing turns the slot the seat loop steps, so the second seat walks
+/// from the first's turned angle plus the step, not from the first's
+/// angle untouched. On the pond of 7 with `reach` 12, a first seat that
+/// turns moves the second's start.
+#[test]
+fn a_seat_s_turns_carry_to_the_next_seat() {
+    let (grid, reach, step) = (pond_of(7), 12, (u32::MAX / 2) as i32);
+    let mut moved = 0;
+    for k in 0..64 {
+        let first = (k as u32).wrapping_mul(0x0400_0000) as i32;
+        let (_, turns) = listed_start(&grid, (15, 15), first, reach);
+        let mut angle = first;
+        walk_in(&grid, (15, 15), &mut angle, reach);
+        angle = angle.wrapping_add(step);
+        let second = walk_in(&grid, (15, 15), &mut angle, reach);
+        let carried = first
+            .wrapping_add(turns.wrapping_mul(0x071c_71c6))
+            .wrapping_add(step);
+        assert_eq!(
+            second,
+            listed_start(&grid, (15, 15), carried, reach).0,
+            "angle {k}"
+        );
+        let unturned = listed_start(&grid, (15, 15), first.wrapping_add(step), reach).0;
+        moved += usize::from(second != unturned);
+    }
+    assert!(moved > 0, "no first seat's turn moved the second's start");
 }
 
 /// The whole mask on a Standard two-nation map: the sea is region 1
