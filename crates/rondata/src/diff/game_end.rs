@@ -30,9 +30,15 @@
 /// (63, 64), the seventeenth's six closed rows: rows 9, 29, 49, 89 and 149
 /// each on its tick (run2190 on 7226, run2191 on 9610, run2192 on 6275,
 /// run2194 on 6344, run2197 on 12800); row 109 (run2195, parted on 2551)
-/// is not over in ours by the original's close on 9657.
+/// is not over in ours by the original's close on 9657. Item 5103: (63,
+/// 64) -> (64, 70), the eighteenth's six closed rows: row 152 on its tick
+/// (run2212 on 7517); rows 32 and 52 end late in ours, over on 4695
+/// against the original's close on 4679 (run2206) and on 4732 against 4684
+/// (run2207); rows 72 and 112 end early, on 6061 against 6153 (run2208)
+/// and on 12544 against 13013 (run2210); row 132 (run2211) is not over in
+/// ours by the original's close on 11845.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (63, 64);
+pub(crate) const GAME_END: (usize, usize) = (64, 70);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -106,6 +112,12 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2194, 0, 1, -1, 0),
     (2195, 0, 0, -1, -1),
     (2197, 0, 1, -1, 0),
+    (2206, 0, 1, -1, 0),
+    (2207, 0, 1, -1, 0),
+    (2208, 0, 1, -1, 0),
+    (2210, 0, 1, -1, 0),
+    (2211, 0, 0, -1, -1),
+    (2212, 0, 1, -1, 0),
 ];
 
 #[cfg(test)]
