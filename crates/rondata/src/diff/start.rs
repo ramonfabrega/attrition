@@ -971,14 +971,14 @@ pub fn lay_map_objects(
     dead_boxes: &[(i16, i32, i32)],
     mountains: &[(i32, i32, usize)],
 ) -> Vec<String> {
-    let mut notes = Vec::new();
+    let notes = Vec::new();
     let centre = |x: i32, y: i32| Pos::new(x * 0x300 + 0x180, y * 0x300 + 0x180);
     let footprints = loaded
         .install_root
         .as_deref()
         .and_then(crate::mapgen::good_footprints)
         .unwrap_or_default();
-    for (slot, g) in goods.iter().enumerate() {
+    for g in goods {
         match *g {
             Some((ty, x, y)) => {
                 // `GoodTypeData::snap_center@0066fcb0`: the cell centre for
