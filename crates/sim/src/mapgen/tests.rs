@@ -275,3 +275,33 @@ fn mark_forest_shades_twelve_tiles_up_and_left() {
     want.sort_by_key(|&(x, y)| (y, x));
     assert_eq!(marked, want);
 }
+
+/// **A closed herd good leaves its herd dead at its number** (item 5101):
+/// `Herds::init_herd` founds a herd per herd good `init_good` makes, and
+/// `Good::close` closes it. The dead herd keeps its index, so the herds
+/// after it keep theirs. A good that is not a herd good founds nothing,
+/// and the next herd good takes the first dead herd.
+#[test]
+fn a_closed_herd_good_leaves_its_herd_dead_at_its_number() {
+    let mut g = MapGrid::new(8, 8);
+    let (fish, sheep, stone) = (6, 0x21, 2);
+    assert_eq!(g.init_good(fish, 1, 1), 0);
+    assert_eq!(g.init_good(sheep, 2, 2), 1);
+    g.close_herd_of(0);
+    g.goods[0] = None;
+    assert_eq!(g.init_good(stone, 3, 3), 0, "the dead slot, no herd");
+    let row = |g: &MapGrid| -> Vec<(i32, i32, usize, bool)> {
+        g.herds
+            .iter()
+            .map(|h| (h.cx, h.kind, h.good_o, h.alive))
+            .collect()
+    };
+    assert_eq!(row(&g), [(1, 0x19b, 0, false), (2, 0x198, 1, true)]);
+    // Closing a good that is not a herd good closes no herd.
+    g.close_herd_of(0);
+    g.goods[0] = None;
+    assert_eq!(row(&g)[1], (2, 0x198, 1, true));
+    // The next herd good takes the dead herd's number.
+    assert_eq!(g.init_good(fish, 4, 4), 0);
+    assert_eq!(row(&g), [(4, 0x19b, 0, true), (2, 0x198, 1, true)]);
+}

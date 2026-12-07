@@ -748,63 +748,30 @@ pub fn build_units(
     Ok(())
 }
 
-/// The herd each herd good founds: `Objects::init_good@00653f30`'s
-/// `Herds::init_herd(cell, HERD<type>, slot)` for a good whose type is one
-/// of the seven herd goods (`GoodTypeData::is_herd_type`, then the switch
-/// on the type's own index): FISH 6 → `HERDFISH` 0x19b, 0xe → `HERDHORSE`
-/// 0x197, 0x15 → `HERDBEAR` 0x19a, 0x17 → `HERDBISON` 0x199, 0x19 →
-/// `HERDPEACOCK` 0x19d, WHALES 0x1f → `HERDWHALE` 0x19c, 0x21 →
-/// `HERDSHEEP` 0x198.
-pub const HERD_OF_GOOD: [(i32, i32); 7] = [
-    (6, 0x19b),
-    (0xe, 0x197),
-    (0x15, 0x19a),
-    (0x17, 0x199),
-    (0x19, 0x19d),
-    (0x1f, 0x19c),
-    (0x21, 0x198),
-];
+/// The herd each herd good founds (`Objects::init_good@00653f30`'s
+/// `Herds::init_herd`), by good type: the grid's own table.
+pub use sim::mapgen::HERD_OF_GOOD;
 
-/// **The map's herds** (`docs/START.md` §2 step 8): one per live herd good
-/// of the composed map, in the goods list's slot order, each numbered by
-/// its place (`Herds::init_herd` takes the first dead herd, and none dies
-/// in map generation here). SEAM: the original numbers herds in the order
-/// `init_good` ran, which is the slot order unless a slot was reused —
-/// the test holds the list against the start dump's `HERDS`.
-pub fn herds_from_goods(
-    goods: &[Option<(i32, i32, i32)>],
+/// **The map's herds, founded** (`docs/START.md` §2 step 8): each live
+/// herd of the grid's list ([`sim::mapgen::MapGrid::herds`]), tagged with
+/// its index in the list. The list is the original's `Herds::herds`: one
+/// herd per herd good `init_good` made, in the order it made them, the
+/// first dead herd re-taken; a herd whose good `Good::close` closed in map
+/// generation stays dead at its index and founds nothing, so every herd
+/// after it keeps its number (item 5101: New World's fish at good 83).
+pub fn herds_to_found(
+    herds: &[sim::mapgen::GridHerd],
 ) -> Vec<sim::gaia::herd_create_view::HerdRec> {
-    goods
+    herds
         .iter()
-        .flatten()
-        .filter_map(|&(ty, x, y)| {
-            HERD_OF_GOOD
-                .iter()
-                .find(|(g, _)| *g == ty)
-                .map(|&(_, kind)| (kind, x, y))
-        })
         .enumerate()
-        .map(|(i, (kind, cx, cy))| sim::gaia::herd_create_view::HerdRec {
-            cx,
-            cy,
-            kind,
+        .filter(|(_, h)| h.alive)
+        .map(|(i, h)| sim::gaia::herd_create_view::HerdRec {
+            cx: h.cx,
+            cy: h.cy,
+            kind: h.kind,
             tag: i as i16,
         })
-        .collect()
-}
-
-/// Each of [`herds_from_goods`]' herds' `good_o` (`HerdData +0x14`,
-/// item 4229): `Objects::init_good@00653f30:113` hands `init_herd` the
-/// good's own index: its slot, dead slots counted, which is its
-/// [`sim::World::goods`] index once [`lay_map_objects`] has laid every slot
-/// (item 5099: run2114's slot 83 is dead).
-pub fn herd_goods_of(goods: &[Option<(i32, i32, i32)>]) -> Vec<i32> {
-    goods
-        .iter()
-        .enumerate()
-        .filter_map(|(gi, g)| g.map(|g| (gi, g)))
-        .filter(|(_, (ty, _, _))| HERD_OF_GOOD.iter().any(|(g, _)| g == ty))
-        .map(|(gi, _)| gi as i32)
         .collect()
 }
 
@@ -936,7 +903,7 @@ pub fn world_from_grid(
                 solid: c.solid,
                 bad: c.bad,
                 down: c.down,
-                down_who: c.down_who as i8,
+                down_who: c.down_who,
             },
         );
     }
@@ -1012,7 +979,7 @@ pub fn lay_map_objects(
         for x in 0..sim.world.width() {
             let d = sim.world.cell_data(sim::world::Cell::new(x, y));
             if d.down == -3 {
-                boxes.push((i16::from(d.down_who), x, y, true));
+                boxes.push((d.down_who, x, y, true));
             }
         }
     }
@@ -1177,6 +1144,7 @@ pub fn from_lobby(
     let mut goods: Vec<Option<(i32, i32, i32)>> = Vec::new();
     let mut mountains: Vec<(i32, i32, usize)> = Vec::new();
     let mut dead_boxes: Vec<(i16, i32, i32)> = Vec::new();
+    let mut grid_herds: Vec<sim::mapgen::GridHerd> = Vec::new();
     let mut region_map: Vec<(i64, u16)> = Vec::new();
     let mut cliff_mining: Option<Vec<Vec<(i32, i32)>>> = None;
     let mut ground = None;
@@ -1186,6 +1154,7 @@ pub fn from_lobby(
             ground = Some((m.tileset.clone(), game_seed as u32));
             cliff_mining = m.cliffs.map(|c| c.mining);
             goods = m.grid.goods.clone();
+            grid_herds = m.grid.herds.clone();
             // `World.start_x/start_y` (+0x80, +0x9c): the map maker's
             // start cells, which `build_cities` reads by slot.
             starts = m.grid.starts[0]
@@ -1505,21 +1474,22 @@ pub fn from_lobby(
         words.push(("setup.cpp", 1169, sim.rng.seed));
         // `Setup::build_game`'s herd loop: each live herd's
         // `Herd::create_units`, in the herd list's order.
-        let herds = herds_from_goods(&goods);
-        let herd_goods = herd_goods_of(&goods);
+        // Each herd's `good_o` (`HerdData +0x14`, item 4229) is its good's
+        // slot, dead slots counted, which is its [`sim::World::goods`] index
+        // once [`lay_map_objects`] has laid every slot (item 5099).
         let mut herds_built = true;
-        for (h, &good_o) in herds.iter().zip(&herd_goods) {
+        for h in &grid_herds {
             sim.gaia.gaia.herds.push(sim::gaia::Herd {
                 cx: h.cx,
                 cy: h.cy,
                 wx: h.cx,
                 wy: h.cy,
                 kind: h.kind,
-                alive: true,
-                good_o,
+                alive: h.alive,
+                good_o: h.good_o as i32,
             });
         }
-        for h in &herds {
+        for h in &herds_to_found(&grid_herds) {
             let (_, done) = sim.setup().found_herd(h);
             if !done {
                 notes.push(format!("Herd::create_units refused herd {}", h.tag));
@@ -1933,6 +1903,8 @@ mod tests {
         let print = std::env::var_os("RON_START_DIFF").is_some();
         let mut census: std::collections::BTreeMap<String, usize> = Default::default();
         let mut built = 0;
+        // The lobbies whose start dump prints `HERDS`, held herd for herd.
+        let mut herd_lobbies = 0usize;
         let only: Option<Vec<usize>> = std::env::var("RON_START_LOBBY")
             .ok()
             .map(|v| v.split(',').filter_map(|s| s.trim().parse().ok()).collect());
@@ -2106,6 +2078,46 @@ mod tests {
                     });
                 }
             }
+            // The herd list against the start dump's own `HERDS` where it
+            // prints one (item 5101): each herd's cell, walk centre, type,
+            // good and alive bit, in the list's order, which is the number
+            // each animal carries (`UnitData+0x86`). A dead herd holds its
+            // index: New World's fish at good 83 (run2114, herd 42).
+            if !init.herds.is_empty() {
+                herd_lobbies += 1;
+                let mine: Vec<String> = ours
+                    .sim
+                    .gaia
+                    .gaia
+                    .herds
+                    .iter()
+                    .map(|h| {
+                        let (c, w, k, g, a) =
+                            ((h.cx, h.cy), (h.wx, h.wy), h.kind, h.good_o, h.alive);
+                        format!("{c:?} {w:?} {k} {g} {a}")
+                    })
+                    .collect();
+                let yours: Vec<String> = init
+                    .herds
+                    .iter()
+                    .map(|h| {
+                        let c = (h.cx as i32, h.cy as i32);
+                        let w = (h.wx as i32, h.wy as i32);
+                        let a = h.herd_flags & 1 != 0;
+                        format!("{c:?} {w:?} {} {} {a}", h.t, h.good_o)
+                    })
+                    .collect();
+                for k in 0..mine.len().max(yours.len()) {
+                    if mine.get(k) != yours.get(k) {
+                        parted.push(Parting {
+                            record: format!("HERD {k}"),
+                            field: "cell walk type good alive",
+                            ours: mine.get(k).cloned(),
+                            theirs: yours.get(k).cloned(),
+                        });
+                    }
+                }
+            }
             let parted: Vec<Parting> = parted
                 .into_iter()
                 .filter(|p| {
@@ -2169,7 +2181,17 @@ mod tests {
             "Start: N of 161 and each lobby's first parting by record and field \
              (RON_START_DIFF=1 prints the census)"
         );
+        assert_eq!(
+            herd_lobbies, HERD_LOBBIES,
+            "the lobbies whose start dump's HERDS the census holds"
+        );
     }
+
+    /// **The lobbies whose herd list is held to the start dump's `HERDS`**
+    /// (item 5101): every herd's cell, walk centre, type, good and alive
+    /// bit, in order, inside the census, so a lobby whose herds part is
+    /// not built.
+    const HERD_LOBBIES: usize = 154;
 
     /// **The census**: every lobby's first parting by record and field,
     /// counted (items 4034, 4186; the value diff per lobby is each item's

@@ -105,7 +105,7 @@ impl Sim {
             }
             None => {
                 let d = self.world.cell_data(c);
-                (d.down, i16::from(d.down_who))
+                (d.down, d.down_who)
             }
         }
     }
