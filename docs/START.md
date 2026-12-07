@@ -466,6 +466,26 @@ and Warring States, a person's orders, and any comparison past the end
 frame — a walk that agrees with no capture on its way is only a walk that
 did not stop.
 
+**The start, by size** (item 5095; DECISIONS 177 §7). Every lobby above
+is `MAP_SIZE 2`, 60 by 60, but the sixteenth's eight. The census
+(`diff::start::by_size`) takes the harness lobby, sets `MAP_STYLE` to
+each of the fifteen maps and `MAP_SIZE` to each of the other six sizes,
+and adds computers up to `Map::get_player_overage`'s nations for the
+size (Tiny and Arena 2, Standard 4, Large 6, Huge and Big Huge 8;
+`ADDED_TRIBES` 20, 21, 12, 10, 14, 7, no teams). **`from_lobby` builds
+90 of the 90** (`BY_SIZE_BUILT`), every step carried, each at its side
+(40, 50, 70, 80, 90, 100; New World 44, 56, 78, 88, 100, 100) and with
+a start cell for each seat. Seen red: the map step refused past 80 a
+side reads 60 of 90, and New World capped at 90 parts the extent. The
+Standard size's fifteen were then drafted by the client
+(`--page-of <run53's capture> --set MAP_STYLE=<s> --set MAP_SIZE=3 --seat
+20 --seat 21 --frame 100`), each file's start equal to the census's
+field for field (`each_standard_file_is_the_census_s_lobby`), and taken
+once to frame 100 (run2098 to run2112). **State 0 agrees on all twelve
+lines on 13 of the 15** (`STANDARD_STATE0`): Mediterranean parts on
+`items` alone, and New World (78 a side) on `units`, `items` and
+`goods`. The takes hold sums only, so the parting fields are not named.
+
 ## 6. Confidence, and what is not established
 
 - **Diff-backed** (the comparison above): the extent on Small, the
@@ -542,7 +562,13 @@ did not stop.
   trace); each mask's draws site for site against its trace (§37 there).
   The Large Town list on lobby 119's buildings and units. `CELL flags` on
   every lobby that prints cells is now the dump's own word.
-- **Not established**: the team assignment and the handicaps; Warring
+- **Diff-backed by sums at the Standard size, on 13 maps** (item 5095,
+  §5): one lobby each, four seats, state 0's twelve checksums. That is
+  the line, not the record: no start dump of these lobbies is on disk.
+- **Not established**: the five other sizes past the census (built, never
+  taken); Mediterranean's `items` and New World's `units`, `items` and
+  `goods` at the Standard size (a start-dump take of each names the
+  field); the team assignment and the handicaps; Warring
   States and British Isles past two nations or past 60×60, a Warring
   States team game, and either style's restart arms (§37 there);
   East Meets West in a team game and Colonial Powers' outsiders (both
