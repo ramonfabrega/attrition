@@ -214,17 +214,25 @@ impl Sim {
     /// `2/40` off its gather.
     ///
     /// Progress is `job_counter / construct_time(0)` in the original, two
-    /// `float` quotients. Here each comparison is the exact rational one,
-    /// cross-multiplied in `i64`; a zero construct time compares false
-    /// everywhere, as the float's infinity or NaN does, and leaves the
-    /// timer arm's count. SEAM: the two part only where a quotient's
-    /// rounding to `float` lands it on the other side of a bound, and
-    /// `construct_time(0)` (Build vslot `+0x18c`) is read as the stored
-    /// `constr_time`; no capture on file has two leaders building the same
-    /// wonder.
+    /// `float` quotients, and `construct_time(0)` is Build vslot `+0x18c`,
+    /// `BuildData::construct_time@0062d5c0`: **the live clock**, the stored
+    /// `+0x50` with the American first wonder, the Hanging Gardens, the
+    /// President near and the Iroquois senate applied — here
+    /// [`Sim::construct_time_of`], whose floor of 1 keeps every divisor
+    /// positive (item 5106, `docs/RECGAME.md` §30). Row 109's 2550: Ivan's
+    /// Space Program `2/2035` at 137,000 is behind Napoleon's `1/2026`
+    /// (152,313 of 1,080,000) on its stored 1,200,000 and ahead on its
+    /// live 902,255 with the President near, so `1/2026` wants six and
+    /// pulls its gathering Citizen `1/59` off its Farm. Each comparison is
+    /// the exact rational one, cross-multiplied in `i64`. SEAM: the two
+    /// part only where a quotient's rounding to `float` lands it on the
+    /// other side of a bound.
     fn rival_wonders(&self, b: usize) -> i32 {
         let me = &self.buildings[b];
-        let (j0, c0) = (i64::from(me.job_counter), i64::from(me.constr_time));
+        let (j0, c0) = (
+            i64::from(me.job_counter),
+            i64::from(self.construct_time_of(b)),
+        );
         let who = me.owner;
         let rival = |w: usize| {
             !self.leaders.defeated.get(w).copied().unwrap_or(true)
@@ -239,9 +247,6 @@ impl Sim {
         let mut extra = (0..self.leaders.endgame.len())
             .filter(|&w| rival(w) && clock(w))
             .count() as i32;
-        if c0 <= 0 {
-            return extra;
-        }
         for (o, bd) in self.buildings.iter().enumerate() {
             if o == b || !bd.alive || bd.active || bd.ty != me.ty || bd.owner == who {
                 continue;
@@ -250,10 +255,10 @@ impl Sim {
             if !rival(w) || clock(w) {
                 continue;
             }
-            let (j, c) = (i64::from(bd.job_counter), i64::from(bd.constr_time));
-            if c <= 0 {
-                continue;
-            }
+            let (j, c) = (
+                i64::from(bd.job_counter),
+                i64::from(self.construct_time_of(o)),
+            );
             let ahead = j0 * c < j * c0;
             let close = j * c0 < 2 * j0 * c;
             let early = j * RIVAL_EARLY.1 < RIVAL_EARLY.0 * c;
