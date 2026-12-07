@@ -62,7 +62,7 @@ pub fn cell_part(cells: &[WCell]) -> u32 {
 /// its first few thousand lines. A file with no `WORLD` before its first
 /// frame is returned to that frame.
 pub fn start_head(path: &Path) -> io::Result<Option<String>> {
-    let mut r = BufReader::with_capacity(1 << 20, std::fs::File::open(path)?);
+    let mut r = BufReader::with_capacity(1 << 20, crate::capture::open(path)?);
     let mut out = String::new();
     let mut line = Vec::new();
     let mut in_preamble = true;
@@ -2768,7 +2768,7 @@ mod tests {
     /// `IndexedCapture::read_replay_setup` closes it with.
     fn start_prefix(path: &Path) -> Option<String> {
         use std::io::BufRead;
-        let mut r = std::io::BufReader::with_capacity(1 << 20, std::fs::File::open(path).ok()?);
+        let mut r = std::io::BufReader::with_capacity(1 << 20, crate::capture::open(path).ok()?);
         let mut out = String::new();
         let mut line = Vec::new();
         loop {

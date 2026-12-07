@@ -93,7 +93,7 @@ const RUN1100: &str = "gamelog-run1100-greatlakes-team-herd-packet-5408.txt";
 
 fn run1100() -> Option<Vec<Record>> {
     let path = crate::testenv::dump(RUN1100)?;
-    let file = std::fs::File::open(&path).expect("a kept dump opens");
+    let file = crate::capture::open(&path).expect("a kept dump opens");
     Some(records(std::io::BufReader::new(file)).expect("a kept dump reads"))
 }
 
@@ -146,7 +146,7 @@ fn run1100_s_records_are_read_whole() {
             "{busy} is busy on 5408"
         );
     }
-    let text = std::fs::read_to_string(crate::testenv::dump(RUN1100).unwrap()).unwrap();
+    let text = crate::capture::read_string(crate::testenv::dump(RUN1100).unwrap()).unwrap();
     let log = crate::gamelog::Log::parse(&text);
     let (begin, _) = frame(&recs, 5409);
     let seed = begin.unwrap().get("game_random seed").unwrap();
@@ -163,7 +163,7 @@ const RUN1562: &str = "gamelog-run1562-greatlakes-playback-of-minted-packet-91.t
 
 fn run1562() -> Option<Vec<Record>> {
     let path = crate::testenv::dump(RUN1562)?;
-    let file = std::fs::File::open(&path).expect("a kept dump opens");
+    let file = crate::capture::open(&path).expect("a kept dump opens");
     Some(records(std::io::BufReader::new(file)).expect("a kept dump reads"))
 }
 

@@ -13,6 +13,9 @@ normalised to a signed binary angle and shown in degrees. Angles are binary:
 the full circle is 2**32, north is 0, east is 0x40000000, and y increases
 southward (docs/MOVEMENT.md).
 """
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import math
 import sys
 
@@ -24,7 +27,7 @@ def frames(path):
     cur = None
     frame = None
     recs = []
-    for line in open(path):
+    for line in dumpfile.open_dump(path):
         s = line.strip()
         if s.startswith("BEGIN "):
             name = s[6:]

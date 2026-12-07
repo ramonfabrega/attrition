@@ -15,6 +15,9 @@ The record's two layout traps (`docs/ORACLE.md`): `leader_flags` and
 block that follows; nested `BEGIN` blocks (`PERSONALITY`, the encrypted
 goods, `SITES`, `MAKELIST`) are prefixed with their block name.
 """
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import os
 import re
 import sys
@@ -40,7 +43,7 @@ def main():
     pending_flags = []
     block = None  # list of (indent, line) while inside the wanted block
     depth_stack = []
-    with open(path, encoding="utf-8", errors="replace") as f:
+    with dumpfile.open_dump(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             s = line.rstrip("\n")
             st = s.strip()

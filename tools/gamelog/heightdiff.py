@@ -27,6 +27,9 @@ Given tiles, it reports whether every moved corner lies in one of their
 boxes — which is the half of §7.1's claim that a single frame pair can
 falsify.
 """
+import os, sys  # noqa: E401 (dumpfile stands beside this script, `python3 -I` too)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dumpfile  # noqa: E402
 import os
 import sys
 
@@ -52,7 +55,7 @@ def heights_of(path, want):
     block = None
     pending = None      # values being collected
     need = 0
-    with open(path, encoding="utf-8", errors="replace") as f:
+    with dumpfile.open_dump(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             s = line.strip()
             if s.startswith("BEGIN FRAME "):
