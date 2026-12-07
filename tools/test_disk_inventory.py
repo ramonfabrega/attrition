@@ -69,7 +69,7 @@ class TheBudget(unittest.TestCase):
         }
         rows = {label: (held, cap, over) for label, held, cap, over in inv.budget_rows(sums)}
         self.assertEqual(rows["the archives"], (133 * GIB, 140, False))
-        self.assertEqual(rows["the standing build trees"], (32 * GIB, 35, False))
+        self.assertEqual(rows["the standing build trees"], (32 * GIB, 40, False))
         self.assertEqual(rows["a lane's tree, each (att-5029)"], (11 * GIB, 10, True))
         self.assertEqual(rows["a lane's tree, each (att-5030)"], (8 * GIB, 10, False))
         self.assertFalse(any("transcripts" in label for label in rows))

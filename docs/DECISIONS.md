@@ -197,7 +197,8 @@ is append-only and amended in place, as it always was.
 - 174 extended by 175 — Ramon's words of 2026-12-04: `commander` is spawned, captures run while he is away, and the stop is 100 for the window's last day alone; the ranges records no test reads are deleted after a check, 133 files and 14.10 GiB over 35 takes, moved out and gated whole with `--require-fixtures` before they went; run1597's stays, read by three tests that open it past the fixture audit and skip without it, and item 5032's first act routes that reader through the audit
 - 175 extended by 176 — The pass of 2026-12-05: twenty-one landings took parity from 101 of 104 to 109 of 112 (four games and 26,818 states on fifteen row landings, the twelfth closed, two batteries declared at 4 of 8 as found each, four of those eight whole games running the full 24,001 states); the pass took the five open rows that held sums alone (`tools/pass_takes.sh`, runs 2041 to 2045) and each leaf is one field or one order list, pasted into its item; no capture is launched while a person is at the console (`tools/gamelog/away.sh`, asked before every game, after one touch at 04:47 stopped the chain as it should); the seam walk names row 34's piece with no turret node and row 57's six fallback rounds, and its empty pin for the thirteenth is re-pinned; four of the tranche's rules each moved one read and left siblings unread, listed as one item ahead of the fifteenth (item 5062); the trace logs are frozen at the pass, with no lane out, from the drain gate's own lister rows (993 logs, 14.15 → 6.85 GiB allocated, each read back against its SHA-256; item 5053); the re-pin tool keyed the fourteenth to a residue it was never taken on, mended and held by its test; the seats 5054, 5056, 5055, 5057, unseated 5060, 5058, 5059, 5062, 5061, 5034, 5035
 - 176 extended by 177 — The pass of 2026-12-06: twenty-three landings took parity from 109 of 112 to 118 of 120 (five games and 77,715 states on twenty-two row landings, the eleventh closed, the fifteenth declared and 8 of 8 whole as found); a battery whole as found folds at its last row's pin (`held_out::WHOLE_AS_FOUND`, a guard both ways), so `Parity:` reads 126 of 128, Ramon's to reverse; all 120 held-out games and every capture on disk are `MAP_SIZE 2` with three seats at most, and the sixteenth is booked on the Standard map with four seats (item 5080, its shape Ramon's); five of the tranche's nineteen rules were an object dead or made again under its number, and item 5062's lister takes them; the pass took row 97 from 16548 (run2076: one building picks between two like units); the trace logs' freeze is `tools/pass_freeze.sh`, act 12; row 81's unexplained move was item 5058's rule, by `git log`; ten reserved run numbers stand empty and are not reused
-- 177 standing — The pass of 2026-12-06, second: sixteen landings made the small map whole, 128 of 128 over the fifteen closed batteries, and took the sixteenth, the first battery on the Standard map with four seats, from declared to 6 of 8 (3 as found); the sixteenth folds at its first leaf with all eight pinned, as every battery has (`held_sixteenth::SIXTEENTH_SPENT`, a guard both ways), so `Parity:` reads 134 of 136, Ramon's to reverse; the pass took rows 107 and 67 (runs 2094, 2095) and each parts on a unit's pick between two buildings, in the first games with two enemies to a side; thirty sibling reads moved no game and one build parted two whole games, so no sibling build is seated ahead of a row, a battery or an instrument; the driver's push is `handover.py push <gate log>`, the commit a green log gated and never HEAD; the reflex runs every test that reads the queue (`test_guard_reflex.py`); four debug-profile reds are fixtures and no gate runs the profile (item 5096); every start but the sixteenth's eight is the small map, and the starts are counted by size (item 5095); the seventeenth is the Standard map again (item 5094), its shape Ramon's
+- 177 extended by 178 — The pass of 2026-12-06, second: sixteen landings made the small map whole, 128 of 128 over the fifteen closed batteries, and took the sixteenth, the first battery on the Standard map with four seats, from declared to 6 of 8 (3 as found); the sixteenth folds at its first leaf with all eight pinned, as every battery has (`held_sixteenth::SIXTEENTH_SPENT`, a guard both ways), so `Parity:` reads 134 of 136, Ramon's to reverse; the pass took rows 107 and 67 (runs 2094, 2095) and each parts on a unit's pick between two buildings, in the first games with two enemies to a side; thirty sibling reads moved no game and one build parted two whole games, so no sibling build is seated ahead of a row, a battery or an instrument; the driver's push is `handover.py push <gate log>`, the commit a green log gated and never HEAD; the reflex runs every test that reads the queue (`test_guard_reflex.py`); four debug-profile reds are fixtures and no gate runs the profile (item 5096); every start but the sixteenth's eight is the small map, and the starts are counted by size (item 5095); the seventeenth is the Standard map again (item 5094), its shape Ramon's
+- 178 standing — The pass of 2026-12-07: ten landings closed the sixteenth, 8 of 8, and `Parity:` reads 136 of 136 (rows 107 and 67 on three rules); the seventeenth was declared and taken on the sixteenth's recipe, 6 of 8 whole as found from the sixteenth's 3, and the pass took its two open rows (runs 2198, 2199): row 29 is six units' height for three states and row 109 one unit's order on 2551; a battery's rule reads its lobbies by name (`lobby::rule::NAMES`), so no dump filed later moves a row, after item 5099's two start dumps shifted every battery's rows at its booking gate; every lane gate runs the pins that count the shared corpus (`CORPUS_PINS`), held to the tests that list it; the dumps' split is taken again; the eighteenth is booked on the Huge map with eight seats, Ramon's word of 2026-12-07, and the row rule ends with it; the start by size takes the client's seat with the units line at state 0
 
 ## 1. Fidelity before divergence
 
@@ -20755,3 +20756,213 @@ free. The freeze: 16:13 to 16:19, exit 0, 13 logs frozen, 0.59 GiB
 allocated freed, each read back against its SHA-256, 31 skipped. The week read 12 % at 15:11 −05:00,
 six days before its reset, and Fable's 4. Act 8 was not run: 4 open,
 unmoved, no item books against it.
+
+## 178. A rule reads its lobbies by name, a lane gate runs the pins that count the corpus, the seventeenth's two rows are one field and one order, and the eighteenth goes to the Huge map (2026-12-07)
+
+**What happened.** `commander` (Opus 5.5) booked ten landings off the
+pass of 2026-12-06, second (`c6b26050a`), between 18:20 on 2026-12-06 and
+00:21 −05:00 on 2026-12-07, and handed over at `1792e2607` with every
+game of the sixteen closed batteries whole, gated whole
+(`gate-drain-1207.log`, exit 0, 249,805 fixture requests, 0 missing), no
+lane out. The pass ran from 01:11 with nobody at the machine: the
+console had been idle 5,254 s. The tables are in
+`docs/audit/2026-12-07-fable-pass-seventeenth.md`; `pass-1207/` is
+`~/Library/Caches/attrition/pass-1207/`.
+
+**§1. What the seats bought.**
+
+| line | landings | what moved | USD at list |
+|---|---|---|---|
+| the sixteenth's rows 107 and 67 (5091, 5092, 5098) | 3 | row 107 3532 → 4414 → whole, 7,161; row 67 5020 → whole, 6,071: 4,680 states, two games, three rules | 18.19 |
+| the start by size (5095, 5099, 5100) | 3 | 90 of 90 lobbies built at the six other sizes; ninety one-state takes, the Standard 14 of 15 whole at state 0 and the other five 63 of 75; `Start:` 161 → 163 | 24.03 |
+| the batteries (5093, 5094) | 2 | the sixteenth a `Battery`; the seventeenth declared, 8 taken, 6 of 8 whole as found | 14.55 |
+| the loop's two (5096, 5097) | 2 | the debug profile's four reds to 0 and on the gate's guard step; every reader of a dump's path behind one door, two listers | 8.74 |
+
+- **Two games for 18.19 USD, and the sixteenth closed 8 of 8.** `Parity:`
+  reads 136 of 136, held out 128 of 128, at item 5098's booking. Neither
+  leaf was the pick between two buildings the pass before had guessed:
+  a re-homing plane passes over an unfinished base, a builder's crowd is
+  counted by the site's number, and a repair is priced against hits that
+  never go below 0.
+- **Ten sessions, 65.51 USD at list, 6.55 a landing**, from 6.78. A lane
+  waited 122.9 minutes a landing from 115.5: 43.4 on its own gate from
+  60.1, 41.0 on its own suite from 22.2, and 14.8 on captures, 101 of
+  them. Nine booking gates took the ten, 295.6 minutes, two red (§2).
+
+**§2. A rule reads its lobbies by name, and a lane gate runs the pins
+that count the corpus.** Item 5099 filed two start dumps of the start
+track. Its lane gates ran its filters and were green. Its booking went
+red twice:
+
+| gate | minutes | red on | why |
+|---|---|---|---|
+| `gate-book-1206p` | 6.3 | `diff::transfer`'s leaf pins, +24 pairs a leaf | the test reads every kept dump that prints the leaders record, and two more were headed |
+| `gate-book-1206q` | 31.3 | sixteen batteries' rule tests and the client's `CAPITAL_IN_FRAME` | a held-out row was an index into the lobbies on disk in name order, and `gamelog-run2113-…` sorts ahead of `gamelog-run316-…` |
+
+The drain's mend took the by-size dumps off the batteries' list by their
+file name and froze its count at 161. That holds while every later start
+dump carries that name. A second capture of a listed lobby under an
+earlier-sorting name would have moved its row whatever it was called,
+and item 5102 opens on two more start dumps.
+
+- **Built, `lobby::rule::NAMES`**: the first capture of each of the 161
+  lobbies, written out in the listing's order at `1792e2607`, and
+  `lobby::rule_lobbies` reads each from its own file. Nothing filed
+  later enters the list or moves a row, by construction. The seventeen
+  batteries' rule tests, each of which names its rows' captures, are
+  green on it: the named list is the computed one at the freeze.
+  `a_dump_filed_later_moves_no_row_of_a_rule` files three dumps into a
+  scratch directory and holds both sides: the listing less the by-size
+  dumps puts a stranger in row 0, and the named list reads what it read.
+- **Built, `release_gate.CORPUS_PINS`, on every lane gate** whatever its
+  filters: `diff::transfer::` (8.0 test-seconds), the lobby count
+  (`lobby::tests::the_page_sets_every_lobby_on_disk`, 0.66 s, whose red
+  now names the six pins a new start dump moves) and the named list's
+  own test. Their reds are the worker's. This is entry 140 §3's rule for
+  packets, extended to dumps.
+- **Built, `tools/explore/test_corpus_pins.py`**, in the offline step and
+  the reflex: every test that lists the shared corpus, through
+  `corpus::listed` or `lobbies_on_disk`, itself or through a function of
+  its file, is kept by the lane gate or stands on a list with why a lane
+  may leave it. Seventy-one tests today: five kept, forty-nine of
+  `mapgen` (each its own map's dumps), five more of `rondata` by name and
+  twelve of the client's. A new test that lists the corpus is classed before
+  its gate is green.
+- **What it does not reach.** The client crate's twelve are the booking
+  gate's unless the lane touches the crate (entry 132 §6), so
+  `CAPITAL_IN_FRAME` is still seen there first; the lobby count's red
+  names it. The scan follows a helper inside its own file only.
+
+**§3. The seventeenth read 6 of 8 as found, and its two open rows are
+one field and one order.** Item 5094 declared it before any file on the
+sixteenth's recipe, as booked (entry 177 §7): residue 9, the Standard
+map, four seats, two teams of two. Row 109's own lobby seats three, so
+it took one added seat (the seventh's precedent).
+
+| battery | recipe | whole as found | reach as found |
+|---|---|---|---|
+| the fifteenth | the small map, the lobby's own seats | 8 of 8 | 100 % |
+| the sixteenth | the Standard map, four seats | 3 of 8 | — |
+| the seventeenth | the same, five rules later | 6 of 8 | 89 % |
+
+- **The Standard map is converging as the small map did.** Its two
+  parted rows are both later-age starts; the four first-age rows are
+  whole.
+- **The pass took both rows** (runs 2198 and 2199, `pass_takes.sh`,
+  thirteen minutes of game, the console idle 7,920 s at the first
+  launch). The drain's solves had fitted nothing, and this pass's seam
+  walk names no hook either row enters that a whole row does not.
+
+| row | first parting | the leaf, off the take |
+|---|---|---|
+| 29 (Great Sahara, age 6) | units, guys 6701 | six of who 3's units of type 50 within 1,400 of (36300, 49900): `z` 143, 83, 80, 113, 128, 128 ours and 158, 143, 140, 143, 143, 143 theirs; `last_z` follows on 6702 and one unit's on 6703; 6704 on agrees |
+| 109 (Great Sahara, age 7) | units, builds, leaders 2551 | who 1's unit slot 239, type 50: `order.type` 7 ours, 6 theirs; `order.target` 2002, uid 2 ours and 2026, uid 53 theirs; building 2002's `gather_down` 59 ours, −1 theirs; leader 1's `flags` byte 3, 0x00 ours, 0x02 theirs |
+
+- **Row 29 is three states.** Its units and guys lines agree on 9,607
+  of 9,610 states and every other line on all of them, the world line
+  included: the ground agrees on 6701 and six units standing on it read
+  its height a state late in ours.
+- **Row 109 is a decision.** The original's leader sets a flag and sends
+  a unit to object 2026 on the state ours sends it to gather; eleven
+  lines follow within 600 states.
+- **The seventeenth folds at its first leaf**, as every battery has
+  (entries 150 §1, 170 §3): `Parity:` then reads 142 of 144 until rows
+  29 and 109 land. The headline of 136 of 136 is over the sixteen.
+
+**§4. The dumps' split is taken again.** The pass before took it and
+undid it on a red gate (entry 177 §9). Item 5097 moved the 21 sites in
+`rondata` and the 36 under `tools/gamelog/` that opened a dump's path
+onto one door each and holds every other open to a count.
+`archive_compress.py` passes `--dumps` again.
+
+**§5. The eighteenth is booked on the Huge map with eight seats.** The
+drain put the seventeenth's shape and this one to Ramon and neither was
+answered; the pass booked it and put it to him again, and his word at
+10:37 −05:00 on 2026-12-07 was "huge map makes sense / eight seats".
+
+- **What the Standard repeat was booked to read, it read**: 3 of 8, then
+  6 of 8 on the same recipe. A third battery there would most likely
+  read 6 to 8 and buy two leaves at most, and two Standard leaves are
+  already in hand.
+- **Nothing on disk plays more than four seats past state 0.** Item 5100
+  took the fifteen maps at the Huge size for one state each: 13 of 15
+  whole, East Indies and East Meets West parting on the units line.
+  Three of residue 12's eight lobbies are East Indies. A take is the
+  original's game whatever ours reads, so those rows part at state 0 as
+  found and move when item 5101 lands; nothing is taken twice.
+- **The recipe as booked**: residue 12's eight rows (one Nile Delta,
+  three East Indies, two Great Sahara, two Great Lakes), `MAP_SIZE` 5,
+  the lobby's own seats and the six nations item 5100's Huge lobbies
+  added up to eight, four teams of two, to 24,000 with the fifteenth's
+  human. A row whose lobby holds more than two seats takes fewer
+  additions.
+- **Residue 12 is the last of the row rule.** The nineteenth needs a new
+  one, the next pass's to write; the 161 named lobbies at another size
+  is the obvious candidate.
+
+**§6. The seats.** The ledger's 5104, row 29; parity's 5105, row 109;
+the chain's 5103, the eighteenth; the client's 5101, the units line at
+state 0. Unseated: 5102, the two maps not the original's at state 0.
+
+- **5101 ahead of 5102**: eleven of the thirteen open starts part on
+  the units line alone, three of the eighteenth's rows will meet it, and
+  the two maps of 5102 are one lobby each.
+- **The client's seat is the start track's a second tranche.** Nothing
+  was drawn; the renderer's next step is still Ramon's.
+
+**§7. The parked.** Five findings over ten journals, no `FABLE:` marker,
+the ledger 0 open. 5094a (the seventeenth's seam row pinned empty
+unwalked) is closed by this pass's walk: seventeen tests green, the
+seventeenth's eight rows walked, its fallback row empty as pinned. 5092a
+(`check_build_order`'s crowd count by number) rests under entry 177 §4.
+5097a (a dump reader outside `rondata` and `tools/gamelog/` is held by
+no lister) stands beside §4: a tool elsewhere in `tools/` that opens a
+split dump by its path reads its first piece. 5099a and 5093a name no
+score. The two notes for `tools/mutate.py` of entry 177 §8 stand
+unbuilt.
+
+**§8. The acts.** The compressor 0 damaged and the fold 0.4 GiB of 0.6,
+258 → 271 GB free. The two open rows score as pinned, row 29 on 6701 and
+row 109 on 2551. The drift: nothing moved, seventeen tests in 1,044 s.
+The draws battery: nine as pinned. The seam table: 136 walks, 2 open, no
+hook an open row enters that a whole row does not, seventeen tests in
+1,150 s. Twenty-four untimed tests timed, the suite 3,002 tests and
+11,411 s from 2,978 and 10,798. The takes: §3.
+
+- **The rubric's pins had not followed its record.** The pass of
+  2026-12-06, second, recorded ported 747, replaced by design 331 and
+  open 562, and left `census::RUBRIC_TERRITORY_*` and the queue's
+  `Rubric:` line at 740 and 569. The handoff's test stayed green through
+  a tranche because it reads the line against the pins. Re-pinned, and
+  `the_territory_s_pins_are_the_rubric_record_s_last_row` reads the pins
+  against `docs/audit/rubric.tsv`, seen red on (740, 331, 569).
+- **The guard of §2 seen red**: with two adjacent names of
+  `lobby::rule::NAMES` swapped, the named list's test fails on its order
+  and the sixteenth's rule test on row 7; restored, both green.
+- **The dumps' split** (§4): run178's 4,297,129,978 bytes in five pieces
+  and run1018's 3,291,280,258 in four, 0.10 and 0.06 GiB on disk, each
+  concatenation's SHA-256 the whole file's, 0 damaged, 269 → 277 GB
+  free.
+- **The inventory exited 1 on one row**: the standing build trees, 36.9
+  GiB against 35. The gate tree's debug profile is 7.8 of it, built
+  there since item 5096 put the profile on the gate's guard step, and
+  the cap of 2026-12-03 was set before it. The cap is 40. The project
+  read 182.4 GiB against 220, the archives 107.8 against 140, 270 GB
+  free.
+- **The freeze**: 10:24 to 10:36 −05:00, exit 0, 25 logs frozen, 0.92
+  GiB allocated freed, each read back against its SHA-256, 110 skipped,
+  277 → 279 GB free.
+- **The pass sat in two parts.** It ran from 01:11 to 02:21 −05:00, when
+  two requests running were answered `529 Overloaded`: the acts done,
+  the takes filed, the tree uncommitted. Nothing wakes a row whose turn
+  ended on an error, and it stood eight hours. It was picked up at 10:22
+  on Ramon's word from its transcript and `pass-1207/`, which entry 166
+  §6 had put outside the job; no act was run twice. The red runs, the
+  re-pin, the freeze and the paperwork are the second sitting's. No
+  tool was built for the wake at this commit. Ramon's word on it: a
+  wake makes sense, and it must not fire into a stale conversation, a
+  deep context read uncached.
+
+The week read 16 % at 00:21 −05:00 and 17 % at 10:22, five days before
+its reset, and Fable's 7 and 9. Act 8 was not run: 4 open, unmoved, no
+item books against it.

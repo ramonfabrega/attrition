@@ -362,9 +362,14 @@ pub const RUBRIC_GROUPS: usize = 112;
 // (`tools/rubric.py --record`, after item 4541's `ObjectData::is_jammed`).
 // 739 → 740 ported and 570 → 569 open at the pass of 2026-12-01, second:
 // item 4927's term of `UnitData::attack` (`docs/audit/rubric.tsv`).
-pub const RUBRIC_TERRITORY_PORTED: usize = 740;
+// 740 → 747 ported and 569 → 562 open at the pass of 2026-12-07, a pass
+// late: the pass of 2026-12-06, second, recorded the row after its sixteen
+// landings and left these and the queue's line as they stood, and
+// `the_territory_s_pins_are_the_rubric_record_s_last_row` now holds them to
+// the record (`docs/DECISIONS.md` entry 178 §8).
+pub const RUBRIC_TERRITORY_PORTED: usize = 747;
 pub const RUBRIC_TERRITORY_REPLACED: usize = 331;
-pub const RUBRIC_TERRITORY_OPEN: usize = 569;
+pub const RUBRIC_TERRITORY_OPEN: usize = 562;
 /// **Lockstep since the fifty-first pass** (Ramon, 2026-10-22: the rubric
 /// answers how close the port is to a 1:1 sim). The ages and the unit types
 /// below are read from the dumps of **lockstep games** only — a game whose
@@ -750,6 +755,52 @@ mod tests {
             .next()?
             .parse()
             .ok()
+    }
+
+    /// **The territory's pins are the rubric record's last row** (the pass
+    /// of 2026-12-07, `docs/DECISIONS.md` entry 178 §8). A pass records its
+    /// row with `tools/rubric.py --record` and re-pins `RUBRIC_TERRITORY_*`
+    /// and the queue's `Rubric:` line from it by hand; the pass of
+    /// 2026-12-06, second, recorded 747 · 331 · 562 and left the pins and
+    /// the line at 740 · 331 · 569, and the handoff's own test agreed, since
+    /// it reads the line against the pins. Read off `docs/audit/rubric.tsv`
+    /// by its header's column names. Seen red on that row before the re-pin.
+    #[test]
+    fn the_territory_s_pins_are_the_rubric_record_s_last_row() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/audit/rubric.tsv");
+        let tsv = std::fs::read_to_string(path).expect("docs/audit/rubric.tsv");
+        let mut rows = tsv.lines().filter(|l| !l.starts_with('#') && !l.is_empty());
+        let header: Vec<&str> = rows.next().expect("a header").split('\t').collect();
+        let last: Vec<&str> = rows
+            .next_back()
+            .expect("a pass's row")
+            .split('\t')
+            .collect();
+        assert_eq!(
+            header.len(),
+            last.len(),
+            "the last row has the header's columns"
+        );
+        let cell = |name: &str| -> usize {
+            let at = header
+                .iter()
+                .position(|h| *h == name)
+                .unwrap_or_else(|| panic!("no column `{name}`"));
+            last[at]
+                .parse()
+                .unwrap_or_else(|_| panic!("`{name}` of {}: {}", last[1], last[at]))
+        };
+        assert_eq!(
+            (cell("ported"), cell("replaced"), cell("open")),
+            (
+                RUBRIC_TERRITORY_PORTED,
+                RUBRIC_TERRITORY_REPLACED,
+                RUBRIC_TERRITORY_OPEN
+            ),
+            "`{}` recorded this territory and `census::RUBRIC_TERRITORY_*` reads another: the pass \
+             re-pins the three and the queue's `Rubric:` line from its own row (docs/LOOP.md, act 7)",
+            last[1]
+        );
     }
 
     /// **The simulation layer's backed share is the pinned one**, measured

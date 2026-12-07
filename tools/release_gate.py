@@ -355,8 +355,22 @@ PAPERWORK_GUARDS = ('writers::', 'ledger::', 'docs_guard', 'the_handoff_s_')
 # files a packet wires it or names it, the pin reads the tree's own ledger
 # and is timed at 1.12 s, and gate-1117p went red on it at the booking gate
 # after a green lane gate (4343's two packets). Its red is the worker's.
+# **And the pins that count the shared corpus** (the pass of 2026-12-07,
+# DECISIONS 178 §2): item 5099 filed two start dumps, its lane gates ran
+# its filters green, and its booking gate went red twice: `diff::transfer`'s
+# leaf pins read 24 more pairs each (gate-book-1206p, at the merge pins),
+# then sixteen batteries' rule tests and the client's capital count
+# (gate-book-1206q, 31 minutes in). A capture a branch heads joins every
+# list its tree's ledger admits, whatever the lane's filters name. Three
+# sentinels, under ten test-seconds: the transfer's leaves (8.0 s, a merge
+# pin since gate-4205b), the lobby count (0.66 s, whose red names the six
+# pins a new start dump moves) and the batteries' named list. Their reds
+# are the worker's. `tools/explore/test_corpus_pins.py` holds every test
+# that lists the corpus to this set or to a list with its reason.
+CORPUS_PINS = ('diff::transfer::', 'lobby::tests::the_page_sets_every_lobby_on_disk',
+               'the_rule_s_names_are_start_dumps_of_as_many_lobbies')
 LANE_PINS = ('diff::floors::', 'the_census_s_simulation_share_is_pinned',
-             'every_packet_is_wired_to_its_game_or_named')
+             'every_packet_is_wired_to_its_game_or_named') + CORPUS_PINS
 LANE_KEPT = PAPERWORK_GUARDS + LANE_PINS
 
 

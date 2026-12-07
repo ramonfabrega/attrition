@@ -44,7 +44,7 @@ sh tools/source_pins.sh
 # only place its tree is asked, and it was not. Item 4551's merge went red
 # on `cargo fmt --check` at the booking gate's fourth step. About a second.
 cargo fmt --check
-(cd tools/explore && python3 -m unittest -q test_brief test_queueledger test_guard_reflex test_sweep_gen.FamilyRegistrations)
+(cd tools/explore && python3 -m unittest -q test_brief test_queueledger test_guard_reflex test_corpus_pins test_sweep_gen.FamilyRegistrations)
 if [ -n "$RON_LANE" ]; then
   # The journal's gate quote cannot exist before the lane's gate has run (3277).
   cargo test -q "${PROFILE[@]}" -p sim docs_guard -- --skip an_item_number_is_minted_once_and_in_its_file_s_form --skip a_journal_quotes_its_lane_verdict_and_gate_minutes

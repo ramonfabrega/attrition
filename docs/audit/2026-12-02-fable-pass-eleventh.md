@@ -129,3 +129,21 @@ as a pass record (`handover.py`'s `PASS_RECORDS` is `*-fable-pass-*.md`),
 and the gate's `Driver:` line still read 22 landings. The rename is a
 second commit, gated scoped on the whole gate's commit
 (`gate-pass-1202b.log`); its exit line is the handover's.
+
+## The tracks' paragraph
+
+Moved here from `docs/TRACKS.md` by the pass of 2026-12-07.
+
+**At the pass of 2026-12-02** (entry 171): **checksum** — parity 81 of 88: the tenth battery was taken whole, pinned as found (1 of 8
+at its last state, 4 inside the first 12,001 states beside the eighth's 3 and the ninth's 2, 39 of 96 lines) and folded at its first
+leaf, a Scout's auto-explore bit cleared under a person's order, which made rows 16 and 116 whole to 24,000 and took row 136 to 22561
+(item 4973); eleven landings on the ninth's row 86 and the eighth's row 98 bought 7,839 states and no game, row 98 one line from whole
+(ammo, 11787) and row 86 on 9467; the seam walk, run on the tenth for the first time, named row 56's leaf on its first parting, three
+launch keys of one piece, where the solve fitted nothing (item 4995); the pass took rows 56 and 156 with their ranges (run1963,
+run1964), and row 136, which runs to 24,000, was refused on the disk and opens on a packet (item 4994); item 4990's Civic-4 arm makes
+row 76 whole and parts three whole rows for one state, and opens on a packet and `step4.py`; the eleventh is booked on the tenth's
+seats and length with a human who builds, trains and researches (item 4998), its shape Ramon's; **renderer** — six client landings
+added pins on three photographs and moved no K and no M, the line ended, and the client takes no seat until a photograph of a
+building training a unit is taken; **the loop** — a held-out take no pin and no section names in a tree is another tree's and is
+skipped, after three gates went red on rows filed under them and the driver ran no gate for two and a half hours; five booking gates
+took twenty-one landings, 137.6 minutes against 369.0.

@@ -1380,8 +1380,7 @@ pub(crate) mod tests {
             return;
         };
         let roster = crate::lobby::Roster::read(inst.root()).expect("the roster");
-        let lobbies =
-            crate::lobby::rule_lobbies(&dir, crate::corpus::Ledger::of_tree()).expect("the logs");
+        let lobbies = crate::lobby::rule_lobbies(&dir).expect("the logs");
         let loaded = crate::load::load(&inst).unwrap();
         let print = std::env::var("RON_HELD_OUT_PRINT").is_ok_and(|v| v == "6");
         for (k, &row) in HELD_OUT_SIXTH_ROWS.iter().enumerate() {
@@ -1445,8 +1444,7 @@ pub(crate) mod tests {
             return;
         };
         let roster = crate::lobby::Roster::read(inst.root()).expect("the roster");
-        let lobbies =
-            crate::lobby::rule_lobbies(&dir, crate::corpus::Ledger::of_tree()).expect("the logs");
+        let lobbies = crate::lobby::rule_lobbies(&dir).expect("the logs");
         let loaded = crate::load::load(&inst).unwrap();
         let print = std::env::var("RON_HELD_OUT_PRINT").is_ok_and(|v| v == "7");
         for (k, &row) in HELD_OUT_SEVENTH_ROWS.iter().enumerate() {
@@ -1555,8 +1553,7 @@ pub(crate) mod tests {
             return;
         };
         let roster = crate::lobby::Roster::read(inst.root()).expect("the roster");
-        let lobbies =
-            crate::lobby::rule_lobbies(&dir, crate::corpus::Ledger::of_tree()).expect("the logs");
+        let lobbies = crate::lobby::rule_lobbies(&dir).expect("the logs");
         let loaded = crate::load::load(&inst).unwrap();
         let print = std::env::var("RON_HELD_OUT_PRINT").is_ok_and(|v| v == which);
         for (k, &row) in rows.iter().enumerate() {
@@ -2008,8 +2005,7 @@ pub(crate) mod tests {
             return;
         };
         let roster = crate::lobby::Roster::read(std::path::Path::new(&root)).expect("the roster");
-        let lobbies =
-            crate::lobby::rule_lobbies(&dir, crate::corpus::Ledger::of_tree()).expect("the logs");
+        let lobbies = crate::lobby::rule_lobbies(&dir).expect("the logs");
         assert_eq!(
             lobbies.len(),
             crate::lobby::RULE_LOBBIES,
@@ -2081,8 +2077,7 @@ pub(crate) mod tests {
             eprintln!("skipping: no gamelog directory (set RON_GAMELOG_DIR)");
             return;
         };
-        let lobbies =
-            crate::lobby::rule_lobbies(&dir, crate::corpus::Ledger::of_tree()).expect("the logs");
+        let lobbies = crate::lobby::rule_lobbies(&dir).expect("the logs");
         assert_eq!(
             lobbies.len(),
             crate::lobby::RULE_LOBBIES,

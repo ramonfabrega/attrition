@@ -1,7 +1,8 @@
-# Every rondata release test's peak resident set alone, 2026-12-06, tools/suite_timings.py (tree 2f5588da).
+# Every rondata release test's peak resident set alone, 2026-12-07, tools/suite_timings.py (tree 1792e260).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5304	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 3662	diff::start::tests::every_lobby_s_start_built_from_its_choices
+3481	diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned
 3397	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
 2826	free::ages::the_draw_list_across_the_ages_resolves
 2805	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
@@ -1965,6 +1966,7 @@
 166	diff::sample::tests::the_sample_s_ranges_from_11501_to_19001_name_each_first_parting
 165	diff::checksum_lines::the_ported_lines_are_checksum_state
 165	diff::checksum_lines::packets::minted_packet
+164	diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned
 163	diff::checksum_lines::packets::persian_word_packets
 162	diff::checksum_frames::record::the_ranges_record_names_each_first_parting
 162	diff::checksum_lines::the_builds_line_is_the_original_s_range_by_range
@@ -1972,6 +1974,7 @@
 161	debug_view::tests::selected_failure_exports_actual_replay_context
 161	diff::minted::the_bucket_reader_reads_a_known_dump
 160	diff::minted::the_city_gathered_minted_script_s_effects_on_our_walk
+160	diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned
 159	diff::minted::what_the_picks_do_on_both_sides
 159	diff::checksum_lines::the_items_line_is_the_original_s_range_by_range
 159	diff::checksum_lines::the_units_four_chain_words_are_the_original_s
@@ -2034,6 +2037,7 @@
 127	diff::sample::tests::the_sample_s_garrison_order_keeps_the_active_siege_packing_cast
 126	diff::start_walk::the_built_start_s_goods_ever_seen_is_the_start_dump_s
 125	diff::minted::the_garrisoned_minted_packages_round_trip
+124	diff::start::by_size::tests::the_standard_size_s_takes_score_as_pinned
 123	census::tests::the_census_s_simulation_share_is_pinned
 123	diff::diplomacy_take::run1645_s_taunt_parts_from_the_old_seat
 123	diff::sample::tests::the_sample_s_ranges_from_8001_to_10000_name_each_first_parting
@@ -2047,6 +2051,7 @@
 120	diff::minted::the_city_gathered_minted_packages_round_trip
 119	diff::sample::tests::the_sample_s_ordered_target_changes_on_the_tick_after_the_package
 119	diff::roman_medieval_pair::roman_medieval_pair_is_no_other_lobby
+119	diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned
 118	diff::sample::tests::the_sample_s_shortened_gather_list_keeps_its_recorded_allocation
 118	checksum::tests::run1100_s_records_are_read_whole
 118	diff::sample::tests::the_sample_s_senator_and_crew_match_the_recorded_city_exit
@@ -2094,10 +2099,12 @@
 100	diff::sample::tests::diamonds_raise_the_sample_s_commerce_caps_on_acquisition
 96	diff::checksum_lines::packets::run1645_take_packet
 96	diff::sample::tests::the_sample_s_ranges_to_6400_name_each_first_parting
+95	diff::start::by_size::tests::each_other_size_s_file_is_the_census_s_lobby
 94	diff::sample::tests::the_sample_s_ranges_to_8000_name_each_first_parting
 93	diff::sample::tests::the_sample_s_ranges_to_5350_name_each_first_parting
 93	diff::japanese_gunpowder_pair::japanese_gunpowder_pair_is_no_other_lobby
 89	diff::start_walk::recording::the_demand_s_game_is_whole_on_run1683
+88	diff::start::by_size::tests::each_standard_file_is_the_census_s_lobby
 85	diff::checksum_frames::the_world_is_the_original_s_on_the_start_by_section
 83	diff::held_out::tests::the_ordering_rule_is_the_script_and_a_closed_square_on_run53_s_start
 82	diff::sample::tests::the_sample_s_ranges_to_4130_name_each_first_parting
@@ -2106,6 +2113,7 @@
 81	diff::held_out::tests::the_kinded_rule_adds_one_kind_a_round_on_run53_s_start
 80	diff::held_out::tests::the_script_rule_gives_run53_s_lobby_the_minted_script
 80	writers::a_field_the_sim_writes_is_read_by_something
+80	diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned
 79	diff::build::tests::a_british_barracks_pays_one_bowmen_as_three_chained_units
 77	diff::turkish_enlightenment_pair::turkish_enlightenment_pair_is_no_other_lobby
 76	diff::setup::tests::a_leader_s_opening_units_are_its_own_nation_s
@@ -2176,6 +2184,8 @@
 69	diff::held_out::tests::row_93_s_volksgrenadiers_chase_their_head_order_s_target_on_run1799_s_ranges
 69	diff::held_out::tests::row_93_s_scout_car_at_the_map_s_edge_takes_no_soft_one_shot_on_run1799_s_ranges
 69	diff::held_out::tests::row_57_s_armed_caravan_aims_from_its_turret_on_run2013
+69	diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned
+68	diff::start::by_size::tests::the_census_of_the_fifteen_maps_at_the_six_sizes
 68	diff::held_out::tests::row_93_s_flamethrowers_hold_the_one_attack_their_search_finds_on_run1799_s_ranges
 68	diff::held_out::tests::row_93_s_flak_rolls_the_reload_idle_on_its_order_s_target_on_run1799_s_ranges
 68	diff::held_out::tests::row_133_s_burned_assault_infantry_lies_on_its_scorched_body_on_run1797
@@ -2189,6 +2199,8 @@
 68	diff::held_out::tests::row_93_s_scout_car_fires_at_its_head_order_s_target_on_run1799_s_ranges
 68	diff::held_out::tests::the_eleventh_held_out_eight_are_the_rows_the_rule_names_seated_and_building
 68	diff::held_out::tests::the_fifteenth_held_out_eight_are_the_rows_the_rule_names_seated_and_building
+68	diff::start::by_size::tests::a_built_lobby_is_the_size_s_extent_and_seats
+68	diff::held_seventeenth::tests::the_seventeenth_rows_are_the_rule_s_on_the_standard_map_with_four_seats
 67	diff::held_out::tests::row_133_s_rival_wonder_refund_takes_marble_s_tenth_on_run1797_s_ranges
 67	diff::held_out::tests::row_93_s_marchers_measure_their_overreach_to_their_order_s_target_on_run1799_s_ranges
 67	diff::held_out::tests::row_93_s_army_slides_by_the_taker_s_form_id_on_run1799_s_ranges
@@ -2445,6 +2457,7 @@
 14	blind::tests::the_pointed_at_rows_are_never_called
 14	input::tests::every_recorded_pause_holds_its_frame
 14	input::tests::no_group_on_disk_names_another_who
+13	lobby::tests::the_rule_s_names_are_start_dumps_of_as_many_lobbies
 13	recgame::tests::a_recording_cut_before_finalize_keeps_its_partial_record
 13	recgame::tests::every_recording_on_disk_round_trips_byte_for_byte
 13	capture::indexed::observations::persistent::tests::streamed_observations_preserve_every_field_and_duplicate_order
@@ -2496,6 +2509,7 @@
 9	diff::held_out::tests::the_fifteenth_s_files_carry_the_declared_seats_team_and_orders
 9	capture::indexed::tests::a_dump_in_pieces_reads_as_the_whole_one
 9	diff::held_sixteenth::tests::the_sixteenth_s_files_carry_the_declared_lobby_and_orders
+9	diff::held_seventeenth::tests::the_seventeenth_s_files_carry_the_declared_lobby_and_orders
 8	diff::held_out::tests::an_unpinned_take_this_tree_does_not_head_is_another_tree_s_to_pin
 8	diff::held_out::tests::the_tenth_s_files_carry_the_declared_seats_team_and_orders
 8	diff::held_out::tests::the_ninth_s_files_carry_the_declared_seats_team_and_orders
@@ -2519,6 +2533,7 @@
 8	diff::held_out::tests::the_seventh_s_files_carry_the_declared_seats_team_and_orders
 8	gamelog::tests::figure_angles_keep_the_first_valid_tag_and_require_all_four_slots
 8	gamelog::tests::scalar_reads_keep_first_values_and_record_the_requested_names
+7	capture::readers::every_reader_of_a_path_opens_a_dump_through_the_door_or_names_its_reason
 7	trace::log::tests::every_streaming_reader_writes_its_row
 7	diff::held_out::tests::the_fifth_s_files_carry_the_declared_seats_and_team
 7	artdata::tests::every_surf_section_model_the_install_ships_decodes
@@ -2538,6 +2553,7 @@
 7	diff::third_pair::replay::full_state_audit_accepts_only_future_inputs_and_rejects_value_changes
 7	artdata::tests::the_fog_ramp_is_the_tileset_s
 7	input::tests::a_move_on_a_selection_led_by_a_building_moves_no_unit
+6	lobby::tests::a_dump_filed_later_moves_no_row_of_a_rule
 6	diff::held_out::tests::the_fifteenth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round
 6	diff::held_out::tests::the_fourteenth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round
 6	diff::held_out::tests::the_thirteenth_s_orders_are_the_tenth_s_and_a_build_a_train_and_a_research_a_round
@@ -2568,6 +2584,14 @@
 6	trace::log::tests::a_sums_file_refuses_a_draws_reader
 6	trace::log::tests::a_setup_reader_takes_the_head_and_refuses_the_sums_alone
 6	trace::ranges::tests::a_record_s_readers_write_the_lister_s_rows
+5	census::tests::the_territory_s_pins_are_the_rubric_record_s_last_row
+5	capture::readers::the_door_reads_every_piece_and_a_raw_open_reads_the_first
+5	diff::held_seventeenth::tests::residue_9_is_the_seventeenth_s_rows
+5	diff::held_seventeenth::tests::the_seventeenth_s_files_are_minted
+5	diff::held_seventeenth::tests::the_seventeenth_held_out_line_reads_as_pinned
+5	diff::start::by_size::tests::the_other_sizes_runs_are_the_block_each_once
+5	diff::start::by_size::tests::the_other_sizes_lines_read_as_pinned
+5	diff::start::by_size::tests::the_standard_line_reads_as_pinned
 5	diff::held_sixteenth::tests::residue_7_is_the_sixteenth_s_rows
 5	diff::held_sixteenth::tests::the_sixteenth_s_files_are_minted
 5	diff::held_sixteenth::tests::the_sixteenth_held_out_line_reads_as_pinned

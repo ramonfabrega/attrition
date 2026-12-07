@@ -23729,3 +23729,44 @@ item was titled outside a guard's form and its gate found out at minute
 its filters to them.
 
 **DECISIONS 177.** `docs/audit/2026-12-06-fable-pass-sixteenth.md`.
+
+## 2026-12-07 — the pass: a list written out by name, and two rows that are one field and one order (Fable 5.2, steering)
+
+The drain handed over at the milestone: 136 of 136, every game of the
+sixteen closed batteries whole. The sixteenth closed on three rules, and
+none was the pick between two buildings the pass before had guessed: a
+plane re-homing over an unfinished base, a builder's crowd counted by
+the site's number, a repair priced against hits that never go below 0.
+Beside it the seventeenth, declared on the same recipe five rules later,
+read 6 of 8 as found where the sixteenth had read 3.
+
+The tranche's two red gates were one fault. A held-out row was an index
+into the lobbies on disk in name order, and item 5099 filed two start
+dumps whose names sort ahead of the rows. Its lane's gates ran its own
+filters and were green; the booking gate found sixteen batteries' rows
+shifted, thirty-one minutes in. The drain took the new dumps off the
+list by their file name. The pass wrote the list out, 161 names each
+read from its own file, so nothing filed later can enter it; and every
+lane gate now runs three pins that count the shared corpus, with a test
+that holds every test listing the corpus to that set or to a reason.
+
+The pass took the seventeenth's two open rows, thirteen minutes of game
+with nobody at the machine. Row 29 parts for three states: six units
+standing where the ground's height changed read the new height a state
+after the original's do, and the game agrees again for the rest of its
+9,610 states. Row 109 is a decision: on state 2551 the original's
+leader sets a flag and sends a unit to an object, and ours sends it to
+gather.
+
+The dumps' split, taken and undone by the pass before on a red gate, is
+taken again now that every reader goes through one door. The rubric's
+territory pins had stood seven behind the record since that pass, and
+the handoff's test agreed, because it reads the queue's line against
+the pins; a test now reads the pins against the record.
+
+The pass stopped at 02:21 on two overloaded answers from the API, its
+work uncommitted, and was picked up at 10:22 by the same row from its
+transcript and its directory. The acts' logs stood outside the job, as
+entry 166 §6 put them, and nothing was run twice.
+
+**DECISIONS 178.** `docs/audit/2026-12-07-fable-pass-seventeenth.md`.

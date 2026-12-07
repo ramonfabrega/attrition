@@ -73,21 +73,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **save and replay** | a game saved as seed plus orders, replayable here and written back into the original's recorded-game container | a saved game replays to the same hash; the original replays one of ours | the diff suite; the original on the capture lane | **step 3 stands** (`Recording:`): every recording on disk round-trips, and the original plays our order-free file for 24,000 of 24,000 frames (4058, run1560) |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-01, third, are in their records under `docs/audit/` and in entries 152 to 170.
-
-**At the pass of 2026-12-02** (entry 171): **checksum** — parity 81 of 88: the tenth battery was taken whole, pinned as found (1 of 8
-at its last state, 4 inside the first 12,001 states beside the eighth's 3 and the ninth's 2, 39 of 96 lines) and folded at its first
-leaf, a Scout's auto-explore bit cleared under a person's order, which made rows 16 and 116 whole to 24,000 and took row 136 to 22561
-(item 4973); eleven landings on the ninth's row 86 and the eighth's row 98 bought 7,839 states and no game, row 98 one line from whole
-(ammo, 11787) and row 86 on 9467; the seam walk, run on the tenth for the first time, named row 56's leaf on its first parting, three
-launch keys of one piece, where the solve fitted nothing (item 4995); the pass took rows 56 and 156 with their ranges (run1963,
-run1964), and row 136, which runs to 24,000, was refused on the disk and opens on a packet (item 4994); item 4990's Civic-4 arm makes
-row 76 whole and parts three whole rows for one state, and opens on a packet and `step4.py`; the eleventh is booked on the tenth's
-seats and length with a human who builds, trains and researches (item 4998), its shape Ramon's; **renderer** — six client landings
-added pins on three photographs and moved no K and no M, the line ended, and the client takes no seat until a photograph of a
-building training a unit is taken; **the loop** — a held-out take no pin and no section names in a tree is another tree's and is
-skipped, after three gates went red on rows filed under them and the driver ran no gate for two and a half hours; five booking gates
-took twenty-one landings, 137.6 minutes against 369.0.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-02, are in their records under `docs/audit/` and in entries 152 to 170.
 
 **At the pass of 2026-12-03** (entry 172): **checksum** — parity 88 of 88, every battery closed: fifteen landings bought seven games
 (the tenth's rows 56, 76, 156, 136 and 96, the ninth's row 86, the eighth's row 98) and 39,036 states on twelve rules, none met before,
@@ -144,6 +130,18 @@ start on disk but the sixteenth's eight is the small map, and the starts are cou
 **renderer** — nothing drawn and no seat; **the loop** — the push takes a gate's log (`handover.py push`), after a booking reached origin
 a minute before its gate, and the reflex runs every test that reads the queue; ten booking gates took sixteen landings, 416.4 minutes
 against 454.1 over eleven, and a lane waited 115.5 minutes a landing against 105.4.
+
+**At the pass of 2026-12-07** (entry 178): **checksum** — parity 136 of 136: three row landings closed the sixteenth, 8 of 8 (row 107 on
+two rules, row 67 on one; items 5091, 5092, 5098), every game of the sixteen closed batteries whole; the seventeenth was declared and
+taken on the sixteenth's recipe, 6 of 8 whole as found from the sixteenth's 3 (item 5094), and the pass took its two open rows: row 29 is
+six units' height for three states and row 109 one unit's order (runs 2198, 2199; items 5104, 5105); a battery's rule reads its lobbies
+by name (`lobby::rule::NAMES`), after two start dumps shifted every battery's rows at a booking gate; the eighteenth is booked on the Huge
+map with eight seats (item 5103), Ramon's word, and the row rule ends with it; **start** — the starts are
+counted by size: 90 of 90 lobbies built at the six other sizes, the Standard 14 of 15 whole at state 0 and the other five 63 of 75 (items
+5095, 5099, 5100), and the units line at state 0 takes the client's seat (item 5101); **renderer** — nothing drawn and no seat; **the
+loop** — every lane gate runs the pins that count the shared corpus (`release_gate.CORPUS_PINS`), held to the tests that list it; the
+dumps' split is taken again behind item 5097's one door; the territory's pins are held to the rubric's record; nine booking gates took
+ten landings, 295.6 minutes against 416.4 over ten, and a lane waited 122.9 minutes a landing against 115.5.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

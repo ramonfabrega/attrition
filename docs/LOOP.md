@@ -544,7 +544,12 @@ in the job's temp directory, which the new row's reap removes
 armed with `--deep 400`** (DECISIONS 131 §6). **A `--no-widen` lane gate
 keeps the widenings itself when its branch moves the sim's source**
 (DECISIONS 134 §3; every test ending `_widened_whole` or `_walked_whole`
-since 135 §6): a brief carries no line for it. **A lane lands one act, so
+since 135 §6): a brief carries no line for it. **And it keeps the pins
+that count the shared corpus, whatever its filters**
+(`release_gate.CORPUS_PINS`, DECISIONS 178 §2: item 5099's two start
+dumps passed its lane gates and turned its booking red twice); their
+reds are the worker's, and a test that lists the corpus is classed in
+`tools/explore/test_corpus_pins.py` before a gate is green. **A lane lands one act, so
 an item's stop rule is the driver's to count** (DECISIONS 145 §4): two
 landings running on one item's line that move no number end the line. The
 driver says so at the second booking and seats what the queue's order names
@@ -759,7 +764,8 @@ the tree is removed, DECISIONS 151 §7).
    the queue's `Rubric:` line are the pass's to re-pin from it and never a
    booking's (Ramon, the forty-ninth steer, DECISIONS 88), but for
    `RUBRIC_UNIT_TYPES_SEEN`, which the worker re-pins and the commander
-   writes at the booking (DECISIONS 90).
+   writes at the booking (DECISIONS 90). A test holds the
+   territory's pins to its last row (178 §8).
 8. **Its blind list's open rows scanned for references** —
    `tools/trace/report.py <exe> refs -` over `blind::NEVER` net of
    `RESIDUE` — **and the dead ratified by family, each row with the

@@ -236,7 +236,7 @@ class SharedEntryPoints(unittest.TestCase):
                 'import sys,subprocess,json\nfrom pathlib import Path\n'
                 'with Path("admissions").open("a") as f: f.write(json.dumps(sys.argv[1:])+"\\n")\n'
                 'raise SystemExit(subprocess.run(sys.argv[sys.argv.index("--")+1:]).returncode)\n')
-            for name in ['test_brief', 'test_queueledger', 'test_guard_reflex']:
+            for name in ['test_brief', 'test_queueledger', 'test_guard_reflex', 'test_corpus_pins']:
                 (tools/'explore'/f'{name}.py').write_text('import unittest\nclass Authored(unittest.TestCase):\n def test_ok(self): self.assertTrue(True)\n')
             (tools/'explore'/'test_sweep_gen.py').write_text('import unittest\nclass FamilyRegistrations(unittest.TestCase):\n def test_ok(self): self.assertTrue(True)\n')
             (tools/'queueledger.py').write_text('')
@@ -299,7 +299,7 @@ class SharedEntryPoints(unittest.TestCase):
             (tools/'resource_budget.py').write_text(
                 'import sys,subprocess\n'
                 'raise SystemExit(subprocess.run(sys.argv[sys.argv.index("--")+1:]).returncode)\n')
-            for name in ['test_brief', 'test_queueledger', 'test_guard_reflex']:
+            for name in ['test_brief', 'test_queueledger', 'test_guard_reflex', 'test_corpus_pins']:
                 (tools/'explore'/f'{name}.py').write_text('import unittest\nclass Authored(unittest.TestCase):\n def test_ok(self): self.assertTrue(True)\n')
             (tools/'explore'/'test_sweep_gen.py').write_text('import unittest\nclass FamilyRegistrations(unittest.TestCase):\n def test_ok(self): self.assertTrue(True)\n')
             (tools/'queueledger.py').write_text('')
@@ -1949,6 +1949,24 @@ garbage line
         self.assertFalse(any(line in self.PACKETS_PIN for line in gate.COMMANDERS_LINES))
         row = [n for _, n in gate._timed_rows(gate.TIMINGS.read_text()) if n == self.PACKETS_PIN]
         self.assertEqual(row, [self.PACKETS_PIN], 'the pin is a test the suite still has')
+
+    # The pass of 2026-12-07, DECISIONS 178 §2: gate-book-1206p and -1206q
+    # went red on pins that count the shared corpus after item 5099's green
+    # lane gates; the lane's zero budget left each to the booking gate. Red
+    # first: with `CORPUS_PINS` off `LANE_KEPT` both timed rows are skipped.
+    def test_a_lane_gate_keeps_the_pins_that_count_the_corpus(self):
+        transfer = 'diff::transfer::the_held_leaves_transfer_on_the_original_s_printed_inputs'
+        lobbies = 'lobby::tests::the_page_sets_every_lobby_on_disk'
+        timings = f'1.62\t{transfer}\n0.66\t{lobbies}\n91.51\tlobby::tests::the_page_starts_every_lobby_on_disk\n'
+        self.assertEqual(gate.lane_skips(timings, [], gate.LANE_OWN_BUDGET_SECONDS, gate.LANE_KEPT),
+                         ['lobby::tests::the_page_starts_every_lobby_on_disk'])
+        without = tuple(k for k in gate.LANE_KEPT if k not in gate.CORPUS_PINS)
+        self.assertEqual(len(gate.lane_skips(timings, [], gate.LANE_OWN_BUDGET_SECONDS, without)), 3)
+        self.assertTrue(any(pin in transfer for pin in gate.MERGE_PINS))
+        for name in (transfer, lobbies):
+            self.assertFalse(any(line in name for line in gate.COMMANDERS_LINES), 'the worker\'s red')
+            row = [n for _, n in gate._timed_rows(gate.TIMINGS.read_text()) if n == name]
+            self.assertEqual(row, [name], 'the pin is a test the suite still has')
 
     def test_a_lane_s_own_budget_keeps_the_paperwork_its_filters_and_the_pins_its_rows_answer_to(self):
         kept = [n for _, n in gate._timed_rows(self.BUDGET_TIMINGS)

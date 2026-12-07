@@ -1,9 +1,10 @@
-# Every rondata release test's CPU alone, 2026-12-06, tools/suite_timings.py (tree 2f5588da).
+# Every rondata release test's CPU alone, 2026-12-07, tools/suite_timings.py (tree 1792e260).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 12,147 CPU-seconds and 258.70e12 instructions over 2978 tests; the host's load 1.9 at the start and 2.5 at the end.
+# Sum 12,759 CPU-seconds and 272.74e12 instructions over 3002 tests; the host's load 6.4 at the start and 6.4 at the end.
 678.60	11859.81	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 580.30	12983.42	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
 514.28	11714.76	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
+512.17	11803.49	diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned
 352.44	8335.14	diff::held_out::tests::the_fourteenth_held_out_games_score_as_pinned
 340.78	6474.38	free::ages::the_draw_list_across_the_ages_resolves
 286.74	7737.45	diff::recording_orders::tests::the_orders_recordings_score_as_pinned
@@ -33,6 +34,7 @@
 44.27	1057.79	checksum::playback::tests::the_long_window_game_agrees_through_its_closing_state
 37.14	947.88	diff::mesa_game::tests::the_mesa_game_scores_as_pinned
 33.37	785.24	diff::sample::tests::the_sample_s_ranges_to_8000_name_each_first_parting
+31.78	713.22	diff::start::by_size::tests::each_other_size_s_file_is_the_census_s_lobby
 30.98	712.98	diff::start_walk::recording::the_demand_s_game_is_whole_on_run1683
 27.16	494.21	diff::held_out::tests::row_57_s_closed_army_keeps_its_emptied_group_s_stamp_on_run2062
 26.48	492.07	mapgen::tests::east_indies_s_heights_at_894_are_the_start_dump_s_grid
@@ -50,8 +52,10 @@
 19.23	271.89	mapgen::tests::east_indies_s_resources_are_the_traced_stream_and_7927
 19.01	449.25	diff::sample::tests::the_sample_s_ranges_to_5350_name_each_first_parting
 18.93	275.64	mapgen::tests::east_indies_s_group_tail_is_the_traced_stream_and_7861_to_7870
+18.76	412.82	diff::start::by_size::tests::a_built_lobby_is_the_size_s_extent_and_seats
 18.71	426.62	diff::checksum_lines::candidates::word_packets_3
 18.57	271.09	mapgen::tests::east_indies_s_values_are_the_traced_stream_and_7937_and_7945
+18.33	412.63	diff::start::by_size::tests::the_census_of_the_fifteen_maps_at_the_six_sizes
 18.08	269.11	mapgen::tests::great_lakes_s_group_tail_is_the_traced_stream_and_7861_to_7870
 17.87	416.40	diff::checksum_lines::candidates::word_packets_5
 17.79	270.47	mapgen::tests::east_indies_s_place_all_is_the_traced_stream_and_7859
@@ -279,6 +283,8 @@
 5.52	103.01	diff::greek_medieval_pair::greek_medieval_pair_run1380b_s_word_frame_is_widened_whole
 5.51	101.17	diff::audit::dutch_medieval_pair_corrections_change_nothing
 5.50	106.18	diff::lakota_pair::run881_s_word_frame_is_widened_whole
+5.50	125.70	diff::start::by_size::tests::each_standard_file_is_the_census_s_lobby
+5.50	120.50	diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned
 5.48	115.83	diff::third_pair::run661_s_word_frame_is_widened_whole
 5.47	115.43	diff::third_pair::run657_s_word_frame_is_widened_whole
 5.47	118.00	diff::held_out::tests::row_41_s_bark_weighs_no_merchant_fleet_s_hit_points
@@ -314,6 +320,7 @@
 5.05	121.65	diff::harness::tests::run57_s_four_thousand_frames_stand_where_the_original_s_do
 5.03	105.00	diff::audit::korean_classical_pair_corrections_change_nothing
 5.03	113.71	diff::sample::tests::the_sample_s_chariot_reuses_the_merchants_figure_slots
+5.02	106.90	diff::start::by_size::tests::the_huge_size_s_takes_score_as_pinned
 5.01	103.92	diff::mongol_classical_pair::mongol_classical_pair_first_parting
 5.01	103.26	diff::mongol_classical_pair::mongol_classical_pair_run1222_walks_the_gap_before_9744
 4.99	96.73	diff::minted::the_original_s_playback_of_the_minted_file_walks_in_lockstep
@@ -404,6 +411,7 @@
 3.98	96.09	diff::checksum_lines::packets::run1575_take_packet
 3.97	81.73	diff::minted::the_original_s_playback_of_the_clicked_minted_file_walks_in_lockstep
 3.95	81.19	diff::roman_medieval_pair::roman_medieval_pair_run1295_s_word_frame_is_widened_whole
+3.95	87.51	diff::start::by_size::tests::the_large_size_s_takes_score_as_pinned
 3.94	81.76	diff::second::tests::run572_s_word_frame_is_widened_whole
 3.93	81.26	diff::russian_modern_pair::russian_modern_pair_first_parting
 3.90	92.43	diff::build::tests::run56_s_buildings_stand_where_the_original_s_do
@@ -470,6 +478,7 @@
 3.41	68.45	diff::egyptian_word::run967g_s_word_frame_is_widened_whole
 3.41	71.22	diff::inca_word::run987b_s_word_frame_is_widened_whole
 3.40	65.59	diff::iroquois_ancient_pair::iroquois_ancient_pair_run1228b_s_closing_frame_is_widened_whole
+3.40	79.06	diff::held_seventeenth::tests::the_seventeenth_rows_are_the_rule_s_on_the_standard_map_with_four_seats
 3.39	67.77	diff::coverage_pair::run763_s_closing_frame_is_widened_whole
 3.35	59.80	diff::audit::spanish_gunpowder_pair_corrections_change_nothing
 3.35	67.42	diff::sahara_coverage::run817_s_word_frame_is_widened_whole
@@ -509,6 +518,7 @@
 3.14	70.47	diff::build::tests::great_lakes_first_mine_lists_its_mountain_range
 3.14	59.59	diff::held_out::tests::row_53_s_dromon_looses_from_its_figure_s_own_point_on_run1847_s_ranges
 3.13	63.82	diff::start_walk::the_original_s_playback_of_our_file_walks_in_lockstep
+3.13	70.87	diff::start::by_size::tests::the_standard_size_s_takes_score_as_pinned
 3.12	62.44	diff::held_out::tests::row_133_s_wonder_site_counts_a_rival_s_running_clock_on_run1797
 3.11	56.25	diff::british_medieval_pair::british_medieval_pair_run1376b_s_closing_frame_is_widened_whole
 3.09	63.49	diff::russian_information_pair::russian_information_pair_run1423b_s_gap_is_widened_whole
@@ -844,6 +854,7 @@
 2.12	42.85	diff::spanish_lakes_word::run1013b_s_gap_is_widened_whole
 2.12	46.82	diff::harness::tests::run80_s_word_frame_is_widened_whole
 2.12	45.59	diff::held_out::tests::row_28_s_round_at_the_capital_on_run1820_s_ranges
+2.12	48.98	diff::start::by_size::tests::the_arena_size_s_takes_score_as_pinned
 2.11	50.16	diff::setup::tests::the_map_s_tallies_are_every_start_dump_s
 2.11	44.96	diff::mongol_enlightenment_pair::mongol_enlightenment_pair_run1346_s_closing_state
 2.11	39.60	diff::transfer::the_held_leaves_transfer_on_the_original_s_printed_inputs
@@ -915,6 +926,7 @@
 2.00	39.96	diff::french_classical_pair::french_classical_pair_first_parting
 2.00	39.82	diff::japanese_industrial_pair::japanese_industrial_pair_run1171_s_word_frame_is_widened_whole
 2.00	37.29	diff::sample::tests::diamonds_raise_the_sample_s_commerce_caps_on_acquisition
+2.00	44.28	diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned
 1.99	40.58	diff::battery::battery_captures_are_complete_and_say_their_lobby
 1.99	39.72	diff::russian_medieval_pair::russian_medieval_pair_run1268b_s_word_frame_is_widened_whole
 1.99	35.92	diff::held_out::tests::row_53_s_rammed_fire_raft_plunders_nothing_on_run1835_s_ranges
@@ -2332,6 +2344,7 @@
 0.25	4.33	diff::minted::the_hotkeyed_minted_packages_round_trip
 0.25	4.32	diff::minted::the_repair_minted_packages_round_trip
 0.25	4.24	diff::held_out::tests::the_second_held_out_eight_are_the_rows_the_rule_names
+0.25	5.04	lobby::tests::the_rule_s_names_are_start_dumps_of_as_many_lobbies
 0.24	4.23	diff::minted::the_chatted_minted_packages_round_trip
 0.24	4.22	diff::minted::the_gathered_minted_packages_round_trip
 0.24	4.22	diff::minted::the_paused_minted_packages_round_trip
@@ -2438,6 +2451,7 @@
 0.05	1.03	writers::every_exemption_still_names_a_field
 0.05	1.02	writers::every_no_reader_row_still_names_a_field
 0.05	0.51	artdata::tests::every_surf_section_model_the_install_ships_decodes
+0.05	0.85	capture::readers::every_reader_of_a_path_opens_a_dump_through_the_door_or_names_its_reason
 0.04	0.90	capture::indexed::tests::ambiguous_tail_is_rejected_instead_of_silently_losing_a_frame
 0.04	0.90	capture::indexed::tests::reopening_shares_offsets_and_a_changed_length_invalidates_them
 0.04	1.06	diff::checksum_lines::the_coverage_section_is_the_whole_lines_walkers
@@ -2492,6 +2506,7 @@
 0.01	0.27	diff::held_out::tests::the_fifth_s_files_carry_the_declared_seats_and_team
 0.01	0.20	artdata::tests::the_fog_ramp_is_the_tileset_s
 0.01	0.29	diff::held_sixteenth::tests::the_sixteenth_s_files_carry_the_declared_lobby_and_orders
+0.01	0.29	diff::held_seventeenth::tests::the_seventeenth_s_files_carry_the_declared_lobby_and_orders
 0.00	0.03	artdata::tests::a_building_piece_names_its_build_entry
 0.00	0.02	artdata::tests::a_chunk_whose_keys_do_not_fill_it_is_refused
 0.00	0.03	artdata::tests::a_gaia_entry_s_piece_is_the_bird_range_s
@@ -2979,3 +2994,12 @@
 0.00	0.03	diff::held_sixteenth::tests::residue_7_is_the_sixteenth_s_rows
 0.00	0.03	diff::held_sixteenth::tests::the_sixteenth_held_out_line_reads_as_pinned
 0.00	0.03	diff::held_sixteenth::tests::the_sixteenth_s_files_are_minted
+0.00	0.04	capture::readers::the_door_reads_every_piece_and_a_raw_open_reads_the_first
+0.00	0.03	diff::held_seventeenth::tests::residue_9_is_the_seventeenth_s_rows
+0.00	0.03	diff::held_seventeenth::tests::the_seventeenth_held_out_line_reads_as_pinned
+0.00	0.03	diff::held_seventeenth::tests::the_seventeenth_s_files_are_minted
+0.00	0.03	diff::start::by_size::tests::the_other_sizes_lines_read_as_pinned
+0.00	0.03	diff::start::by_size::tests::the_other_sizes_runs_are_the_block_each_once
+0.00	0.03	diff::start::by_size::tests::the_standard_line_reads_as_pinned
+0.00	0.04	lobby::tests::a_dump_filed_later_moves_no_row_of_a_rule
+0.00	0.03	census::tests::the_territory_s_pins_are_the_rubric_record_s_last_row

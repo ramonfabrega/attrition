@@ -1663,8 +1663,7 @@ pub(crate) mod tests {
             return None;
         };
         let roster = crate::lobby::Roster::read(inst.root()).expect("the roster");
-        let lobbies =
-            crate::lobby::rule_lobbies(&dir, crate::corpus::Ledger::of_tree()).expect("the logs");
+        let lobbies = crate::lobby::rule_lobbies(&dir).expect("the logs");
         assert_eq!(
             lobbies.len(),
             crate::lobby::RULE_LOBBIES,

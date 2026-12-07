@@ -48228,3 +48228,52 @@ the split. Map 7, seed 12345.
 
 **What it holds**: item 5098's leaf. No test reads the take itself. Item 5098 read it: `Unit::do_repair`'s price reads
 `ObjectData::hits_left`, never below 0 (`docs/CITIES.md` §9.3).
+
+## run2198 — parity held out, seventeenth, row 29's file from 6697 to 6951 with every line's ranges (2026-12-07, the pass of 2026-12-07)
+
+`docs/audit/2026-12-07-fable-pass-seventeenth.md`. **What the disk could not answer**: run2191 holds row 29's sums
+alone, and its units and guys lines part first on 6701 (units ours 1249608092, theirs 2035516494; guys 1244715552,
+688905157). The drain's solve (`units,guys 6701`, against run2191) fitted no byte, no adjacent pair and no revert, and
+the seam walk of this pass names no hook the row enters that a whole row does not (`pass-1207/seam-table.txt`: 136
+walks, 2 open, none). The take: `zsh tools/pass_takes.sh ~/Library/Caches/attrition/pass-1207 --wait 1800`, the launch
+line `pass_takes.sh`'s own (`--end-frame 6951 --allow-early-end`, `RNG_FROM=6697`, `RNG_MASK=0xfff`). Pool lane 1,
+01:57:09 to 02:05:50 (−05:00), exit 0, receipt `last_frame` 6951, not ended early, no relaunch, no page fault. The
+console was idle 7,920 s before the launch (`tools/gamelog/away.sh`). Disk 271 GB free before, 270 after. Map 7, seed
+12345.
+
+- `rontrace.ranges` 405,600,868 bytes, SHA-256 `34ea5891688e9c8132d3be5b812a9af56475201ae8f2c61607cd4095746e42ae`;
+  `rontrace.log` 477,899,680 bytes, SHA-256 `a0730c2be2698e82b0843b5adca12c990415129a34589da938cd94cd18ab81ef`, and its
+  sums file 12,139,328. Filed with `filerun.py run2198 heldout17-row029-ranges-6951` (linked).
+- **Printed** (`print_ranges … run2198/map-7 6699 6701`, then `6702 6705`): 6699 and 6700 agree on every line. On 6701
+  eighteen ranges part, all of them the height of six of who 3's units of type 50 (slots 105, 395, 428, 488, 451 and
+  510, records 15, 98, 107, 114, 118 and 128) standing within 1,400 of (36300, 49900): the unit's `z` and its guy's `z`
+  and `last_z` read 143, 83, 80, 113, 128 and 128 in ours and 158, 143, 140, 143, 143 and 143 in theirs. On 6702 the
+  six guys' `last_z` alone and slot 488's `z` (113 against 143); on 6703 slot 488's `last_z` alone; 6704 and 6705
+  agree. 15 ranges differ over 6702..=6705. The units and guys lines agree on 9,607 of the row's 9,610 states and every
+  other line on all of them: the row is these three states.
+
+**What it holds**: item 5104's leaf, six units that take a ground's new height a state after the original's do. No
+test reads the take itself.
+
+## run2199 — parity held out, seventeenth, row 109's file from 2547 to 2801 with every line's ranges (2026-12-07, the pass of 2026-12-07)
+
+`docs/audit/2026-12-07-fable-pass-seventeenth.md`. **What the disk could not answer**: run2195 holds row 109's sums
+alone, and its units, builds and leaders lines part first on 2551 (units ours 2238867990, theirs 1607688648; builds
+2719239891, 1586188438; leaders 1817215640, 450200218). The drain's solve (`units 2551`, against run2195) fitted no
+byte, no adjacent pair and no revert, and the seam walk names no hook. The take: the same `pass_takes.sh` run, second
+in its file (`--end-frame 2801 --allow-early-end`, `RNG_FROM=2547`). Pool lane 1, 02:05:50 to 02:09:31, exit 0,
+receipt `last_frame` 2801, not ended early, no relaunch; idle 8,441 s before the launch. Disk 270 GB free before, 269
+after. Map 7, seed 12345.
+
+- `rontrace.ranges` 299,118,616 bytes, SHA-256 `8a984c6d13316652705f21eab3c8796ed5b0ff8028a690934f7fd3a2e7794c49`;
+  `rontrace.log` 85,796,352 bytes, SHA-256 `2143be884757df75016204307896fc6d2a1bc67083b6592653c5fa16012e30ad`, and its
+  sums file 11,510,688. Filed with `filerun.py run2199 heldout17-row109-ranges-2801` (linked).
+- **Printed** (`print_ranges … run2199/map-7 2549 2551`): 2549 and 2550 agree on every line. On 2551 six ranges part,
+  one order of one unit and what follows from it. Who 1's unit slot 239 (record 59, type 50, at (8088, 34392)):
+  `order.type` 7 in ours and 6 in theirs; `order.target`'s `ox` 2002, `uid` 2 in ours and 2026, 53 in theirs; an
+  `order.gather` of 20 bytes in ours alone; `unit_masks` 262152 against 263176. The builds line's record 2002:
+  `gather_down` 59 in ours, −1 in theirs. The leaders line's record 1: `flags` byte 3 reads 0x00 in ours and 0x02 in
+  theirs. The units line holds 5,903 ranges in ours and 5,902 in theirs.
+
+**What it holds**: item 5105's leaf, a unit ours sends to gather at building 2002 on the state the original's sends it
+to object 2026. No test reads the take itself.

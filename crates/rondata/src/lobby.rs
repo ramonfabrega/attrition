@@ -802,6 +802,8 @@ pub fn events_for(lobby: &Lobby, roster: &Roster) -> Vec<Event> {
     e
 }
 
+pub mod rule;
+
 /// The kids of `GAME` that mark a start dump (`tools/start_lobbies.py`):
 /// `GameLog::begin_game`'s records ahead of the first frame.
 const START_KIDS: [&str; 4] = [
@@ -822,25 +824,47 @@ pub struct OnDisk {
     pub captures: Vec<String>,
 }
 
-/// **The lobbies the batteries' rules enumerate** (item 5099): those
-/// [`lobbies_on_disk`] finds less the start track's by-size dumps, each a
-/// lobby whose every capture is filed `-bysize-` (run2113, run2114:
-/// `docs/START.md` §5, the start by size). A held-out row is an index into
-/// this list, and the sets are declared before their takes, so the list
-/// must not grow when the start corpus does: the by-size dumps sort among
-/// the rows (`gamelog-run2113-…` before `gamelog-run316-…`) and would
-/// shift every row past them. `Start:` and the `Lobby:` counts keep
-/// [`lobbies_on_disk`]'s whole list.
-pub fn rule_lobbies(dir: &Path, ledger: &crate::corpus::Ledger) -> std::io::Result<Vec<OnDisk>> {
-    Ok(lobbies_on_disk(dir, ledger)?
-        .into_iter()
-        .filter(|l| !l.captures.iter().all(|c| c.contains("-bysize-")))
-        .collect())
+/// **The lobbies the batteries' rules enumerate**: the 161 of
+/// [`rule::NAMES`], each read from its own file, in that order (the pass
+/// of 2026-12-07, `docs/DECISIONS.md` entry 178 §2; item 5099 computed it
+/// from the listing less the by-size dumps). A held-out row is an index
+/// into this list and the sets are declared before their takes, so
+/// nothing filed later enters it or moves a row. `Start:` and the
+/// `Lobby:` counts keep [`lobbies_on_disk`]'s whole list.
+pub fn rule_lobbies(dir: &Path) -> std::io::Result<Vec<OnDisk>> {
+    rule_lobbies_of(dir, &rule::NAMES)
+}
+
+/// [`rule_lobbies`] over `names`: each file's own head, in the order
+/// given, its name the lobby's one capture. A name that is gone, or is no
+/// start dump, is an error that says which.
+pub fn rule_lobbies_of(dir: &Path, names: &[&str]) -> std::io::Result<Vec<OnDisk>> {
+    names
+        .iter()
+        .map(|name| {
+            let path = dir.join(name);
+            let said =
+                |kind, why: String| std::io::Error::new(kind, format!("{}: {why}", path.display()));
+            let (block, key) = head(&path)
+                .map_err(|e| said(e.kind(), e.to_string()))?
+                .ok_or_else(|| {
+                    said(
+                        std::io::ErrorKind::InvalidData,
+                        "a rule's lobby, and no start dump".to_string(),
+                    )
+                })?;
+            Ok(OnDisk {
+                block,
+                lines: key.split('\n').map(str::to_string).collect(),
+                captures: vec![(*name).to_string()],
+            })
+        })
+        .collect()
 }
 
 /// **[`rule_lobbies`]' count**, frozen: the 161 lobbies every battery's
-/// rule was declared over (item 5099).
-pub const RULE_LOBBIES: usize = 161;
+/// rule was declared over (item 5099), the length of [`rule::NAMES`].
+pub const RULE_LOBBIES: usize = rule::NAMES.len();
 
 /// **The lobbies on disk with a `[Start Game]` dump**
 /// (`tools/start_lobbies.py`'s scan, `docs/START.md` §5): every
@@ -1003,6 +1027,100 @@ mod tests {
         Some(Roster::read(Path::new(&root)).expect("the install's roster"))
     }
 
+    /// A start dump's head as [`head`] reads one, its `GAMEINFO` the one
+    /// line `key`.
+    fn start_dump(dir: &Path, name: &str, key: &str) {
+        let text = format!(
+            "BEGIN GAME INFO\n  BEGIN GAMEINFO\n    {key}\n  END GAMEINFO\nEND GAME INFO\nBEGIN GAME\n  BEGIN WORLD\n"
+        );
+        std::fs::write(dir.join(name), text).expect("a scratch dump");
+    }
+
+    /// **A dump filed later moves no row of a rule** (the pass of
+    /// 2026-12-07, `docs/DECISIONS.md` entry 178 §2). Two lobbies stand;
+    /// then three dumps are filed that each sort ahead of them: a new
+    /// lobby under the by-size name, a new lobby under another name, and a
+    /// second capture of the first lobby. The listing less the by-size
+    /// dumps, item 5099's mend, puts the stranger in row 0; the named list
+    /// reads what it read.
+    #[test]
+    fn a_dump_filed_later_moves_no_row_of_a_rule() {
+        let dir = std::env::temp_dir().join(format!(
+            "attrition-rule-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        std::fs::create_dir_all(&dir).expect("a temp directory");
+        let names = ["gamelog-run316-a.txt", "gamelog-run347-b.txt"];
+        start_dump(&dir, names[0], "MAP_STYLE 1");
+        start_dump(&dir, names[1], "MAP_STYLE 2");
+        let ledger = crate::corpus::Ledger::parse("");
+        let keys =
+            |l: Vec<OnDisk>| -> Vec<String> { l.iter().map(|l| l.lines.join("|")).collect() };
+        let less_by_size = |dir: &Path| -> Vec<String> {
+            keys(
+                lobbies_on_disk(dir, &ledger)
+                    .expect("the listing")
+                    .into_iter()
+                    .filter(|l| !l.captures.iter().all(|c| c.contains("-bysize-")))
+                    .collect(),
+            )
+        };
+        let before = keys(rule_lobbies_of(&dir, &names).expect("two start dumps"));
+        assert_eq!(before, ["MAP_STYLE 1", "MAP_STYLE 2"]);
+        assert_eq!(
+            less_by_size(&dir),
+            before,
+            "the two agree before anything is filed"
+        );
+
+        start_dump(&dir, "gamelog-run1500-bysize-c.txt", "MAP_STYLE 3");
+        start_dump(&dir, "gamelog-run1501-another-kind.txt", "MAP_STYLE 4");
+        start_dump(&dir, "gamelog-run1502-a-again.txt", "MAP_STYLE 1");
+        assert_eq!(
+            less_by_size(&dir),
+            ["MAP_STYLE 4", "MAP_STYLE 1", "MAP_STYLE 2"],
+            "the listing shifts on a start dump of any other name"
+        );
+        let after = rule_lobbies_of(&dir, &names).expect("the same two");
+        assert_eq!(after[0].captures, [names[0]]);
+        assert_eq!(keys(after), before, "the named list does not");
+        let gone = rule_lobbies_of(&dir, &["gamelog-run9-gone.txt"]).expect_err("no such file");
+        assert!(gone.to_string().contains("gamelog-run9-gone.txt"), "{gone}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// **The rule's names are start dumps of as many lobbies**, each in
+    /// this tree's corpus under its own name, in the listing's order by
+    /// name: the order the rows were declared in. Every lane gate runs it
+    /// (`tools/release_gate.py`, `LANE_PINS`).
+    #[test]
+    fn the_rule_s_names_are_start_dumps_of_as_many_lobbies() {
+        let Some(dir) = crate::testenv::gamelog_dir() else {
+            eprintln!("skipping: no gamelog directory (set RON_GAMELOG_DIR)");
+            return;
+        };
+        let lobbies = rule_lobbies(&dir).expect("every name a start dump on disk");
+        assert_eq!(lobbies.len(), RULE_LOBBIES);
+        assert_eq!(RULE_LOBBIES, 161, "the rows are of 161");
+        let distinct: std::collections::BTreeSet<&Vec<String>> =
+            lobbies.iter().map(|l| &l.lines).collect();
+        assert_eq!(distinct.len(), RULE_LOBBIES, "two names of one lobby");
+        assert!(rule::NAMES.is_sorted(), "the listing's order, by name");
+        let listing = lobbies_on_disk(&dir, crate::corpus::Ledger::of_tree()).expect("the logs");
+        for l in &lobbies {
+            assert!(
+                listing
+                    .iter()
+                    .any(|o| o.lines == l.lines && o.captures.contains(&l.captures[0])),
+                "{}: not in this tree's corpus under its lobby",
+                l.captures[0]
+            );
+        }
+    }
+
     /// **The counter**: every lobby on disk, set on a blank page by the
     /// events a person makes, printed and parsed as the dump's block is,
     /// against that block field for field. The harness lobby first.
@@ -1017,7 +1135,11 @@ mod tests {
         assert_eq!(
             lobbies.len(),
             crate::diff::START_LOBBIES,
-            "tools/start_lobbies.py's count"
+            "tools/start_lobbies.py's count. A start dump this tree heads is a new lobby, and these \
+             move with it: diff::START_LOBBIES and START_BUILT, lobby::LOBBY_PAGE, LOBBY_STARTS and \
+             LOBBY_FROM_INSTALL, client::opening::CAPITAL_IN_FRAME, and diff::transfer's pairs with \
+             any dump that prints the leaders record. The batteries' rows read lobby::rule::NAMES \
+             and do not move"
         );
         let harness = lobbies
             .iter()

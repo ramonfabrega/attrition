@@ -64,7 +64,10 @@ HOME = os.path.expanduser("~")
 # it measures plus a tranche's growth, and never raises it without a ruling.
 BUDGET = (
     ("the archives", 140, ("archive: ",), False),                      # 133
-    ("the standing build trees", 35,                                    # 33
+    # 35 → 40 at the pass of 2026-12-07 (DECISIONS 178 §8): the three held
+    # 36.9 at rest, 7.8 of it the gate tree's debug profile, which item 5096
+    # put on the gate's guard step; 31 with this tree's own profile cleaned.
+    ("the standing build trees", 40,                                    # 33
      ("tree: the root checkout", "tree: replan-pdb", "tree: gate"), False),
     ("a lane's tree, each", 10, ("tree: ",), True),                     # 8
     ("the caches", 20, ("caches ",), False),                            # 18
