@@ -48640,3 +48640,25 @@ alone (Nile Delta, age 0, the Huge map with eight seats), and its units line par
   12280 one range parts: who 6's unit slot 446, type 324, record 25, at (53485, 13127), `near_o` 46 in ours and 2009 in
   theirs, `near_who` 5 and 2. Ours names a unit of who 5 as the nearest and the original a building of who 2. The same
   record parts alone on 12281; on 12282 its guy and its `collide_frame..play` follow: 83 ranges over 12281 to 12284.
+
+## run2236 — parity held out, eighteenth, row 112's file from 8692 to 13013 with every line's ranges (2026-12-08, item 5116, `att-5116`)
+
+`docs/RECGAME.md` §34.1. **What the disk could not answer**: run2226's ranges stop at 8293, and row 112 parted first on
+8696 after item 5112. The take: `~/Library/Caches/attrition/gates/item-5116/take.sh`, run2226's line with
+`--end-frame 13013 --allow-early-end`, `RNG_FROM=8692`, `RNG_MASK=0xfff`, launched with `RON_LANE_WAIT=3600` through
+`viadriver.sh golden_capture.sh`, waited on with `waitrun.sh` in the background. Pool lane 1, 01:45:47 to 02:02:07
+(−05:00), exit 0, receipt `last_frame` 13013, not ended early, no relaunch, no page fault. The console was idle 4,607 s
+before the launch (`tools/gamelog/away.sh`). Disk 234 GB free before, 212 after. Map 14. No minutes waited on another
+lane.
+
+- `rontrace.ranges` 17,487,856,892 bytes in 17 pieces, SHA-256
+  `2c6ed329c6eb2008eb862ef995fe9fd7d666dbd000d34d39832a58b941cc3935` (16.30 GiB on disk before compression, 2.34 GiB
+  after); `rontrace.log` 3,333,850,400 bytes, SHA-256
+  `60a06927599160c6d9de35d603f10d8fee01d67ddff160c766165c9b584a5b4b`, and its sums file 21,078,592. Filed with
+  `filerun.py run2236 heldout18-row112-ranges-13013` (linked). **`rontrace.log` is past 2^31 bytes** and stands raw.
+- **Printed** (`print_ranges … run2236/map-14 8693 8697` on the base): 8693 to 8695 agree on every line. On 8696 ten of
+  who=2's Biplanes in its Airbase `2/2025` each take one order in theirs (`orders.count` 0 and 1, `guys.length` 1 and
+  17); on 8697 `2/63` leaves the base, and builds, guys and world follow: 370 ranges over 8693 to 8697.
+- **Read by item 5116** (`docs/RECGAME.md` §34.1): the base's sortie on 8695 skips who=1's wonder `1/2041`, guarded by
+  the Air Defense Gun `1/2097` three cells off. With the search on `circle_radius[3]` cells, 0 ranges differ over 8697
+  to 8771; on 8772 units record 75 (who 4, slot 823, type 242) parts on `collide_o`, ours 49 and theirs 56.
