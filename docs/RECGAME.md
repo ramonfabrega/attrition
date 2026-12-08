@@ -7225,6 +7225,54 @@ refuses it. Not read.
 11845, through `pass_takes.sh` (`docs/RUNS.md`).
 
 **What is not established.**
-- The attacker of `5/2028` on 3152, and whether `:953`'s arm is the writer. `RON_DEBUG_AMMO` over 3152 names it.
+- ~~The attacker of `5/2028` on 3152, and whether `:953`'s arm is the writer.~~ The Mig `1/117`'s crash round, and
+  `:953` is not the writer (§35.3).
 - `BuildData::check_capture_eligible` asks `level > 5` of a city centre (`flags & 0x20`) and `level > 4` of anything
   else. Ours' `Sim::capture_eligible` asks `> 5` of every building. Not reached on row 132; parked as 5122a.
+
+### 35.3 Row 132 from 3153: a dead Mig's crash strikes the city, and no writer the export holds fits (item 5124)
+
+**The blow** (`RON_DEBUG_AMMO=3133-3153` and `RON_DEBUG_UNIT=1/117@3125-3140` on our walk of row 132, no capture).
+who=1's Mig `1/117` (`TY` 249, `TI` 299, `MIG`, air) dies on 3134 to `5/96`'s round. On 3135 its crash round (slot
+4, target none, launched from (64087, 26083, 1756), 18 frames) is in flight. It drifts on its bank and comes down on 3152
+at (66156, 25363), inside seat 5's Small City `5/2028` (66048, 26112). `Ammo::do_damage@00678060`'s ground arm
+finds the city there and calls `Object::do_damage` on `objects[+0x3c][+0x40]`, the shooter's slot, whatever its state.
+The city takes 2 of 5,304. No other round lands near the city on 3152. The only Flamethrowers in reach are seat 5's own
+(`5/100`, `5/107`, `5/125`, `5/170`).
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 3152 | ammo, the crash round (slot 4) | shooter `owner`/`o` | 1/117 | 1/117 (the ammo line agrees on run2246) |
+| 3153 | builds `5/2028` | `damage`, `construct_hits` | 2, 5,304 | 2, 5,304 (the range agrees) |
+| 3153 | builds `5/2028` | `build_masks` | `0x1030` | `0x5030` |
+
+**The attacker is no Flamethrower, so `:953` is not the writer.** The listing at `64bc17`–`64bc3d` asks `is(0x83, 0)`
+(`FLAMETHROWER`) of `%edi`, the attacker, before it reads the target. The Mig is `0x12b`.
+
+**And no writer the export holds fits on the reading.** Every `| 0x4000` on a `+0x60` short and every store to
+`build_masks` or its `+0x61` byte, by name and by address (12 `call 0x64cd20` sites in the listing, every one named):
+
+- `do_damage:1136` reads the target type's slot `+0x108`. The PE resolves it on both of `BuildType`'s `Type` vtables
+  (`b42b94`, `b428d4`) to `BuildTypeData::is_dock@00472a70`, `is(0x1b0)`. A Small City (0x19e) is no dock.
+- `take_damage:288` and `Wall::update_hits:198` compare `damage` with `hits(0)`. `BuildData::hits@0062e740` reads
+  `+0x54`, `construct_hits`, which is 5,304, and the latter also needs a garrison.
+- `check_capture:363` needs `check_capture_eligible@0062d1d0`: `health_level` (`Build` slot `0x118`,
+  `ObjectData::health_level`) above 5 or 4. Damage 2 of 5,304 is level 0.
+- `Group::action_alarm` passes `param_2` 0x32, the undeferred arm. `Group::action_buildmask` passes only what
+  `WallData::valid_buildmask@0063e2a0` admits, `0x40` or `0x80`. `Unit::think_carry`, `think_carry_military` and
+  `set_new_location` eject a unit. `Object::close`, `action_eject_all`, `swap_team` and `blow_up_units` need a
+  garrison, a capture or a defeat.
+- `Build::process:562` and `City::init:52` write a `City`'s `+0x61`, not a `WallData`'s.
+
+So the premise has a hole: an input this reading takes as agreeing does not agree, or a writer this grep misses
+exists. Its next step is a packet, not a further reading.
+
+**The assertion.** `row_132_s_city_5_2028_is_struck_by_the_mig_1_117_s_crash_on_3152` (rondata, `held_eighteenth`):
+the round's shooter is the dead `1/117` with `TI` 299, the city is whole on 3152, and it reads damage 2 and
+`construct_hits` 5,304 on 3153.
+
+**What is not established.**
+- Which function writes theirs' `0x4000` on hook frame 3152. A packet at `RON_STATE_FRAME=3151`, with `step4.py
+  --watch` on `5/2028`'s `+0x60` over `Objects::process_all`, names it.
+- Whether theirs' Mig record at `objects[1][117]` still reads `MIG` on 3152. A unit born into a freed slot would change
+  `this`, but ours holds no live `1/117`, and the units line agrees.
