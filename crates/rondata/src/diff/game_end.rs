@@ -39,7 +39,8 @@
 /// over on 4695 against the original's close on 4679 (run2206) and on 4732
 /// against 4684 (run2207); rows 72 and 112 end early, on 6061 against 6153
 /// (run2208) and on 12544 against 13013 (run2210); row 132 (run2211) is
-/// not over in ours by the original's close on 11845.
+/// not over in ours by the original's close on 11845. Item 5112: (65, 70)
+/// stands; row 112 still ends early in ours, now on 12864 (run2210).
 #[cfg(test)]
 pub(crate) const GAME_END: (usize, usize) = (65, 70);
 

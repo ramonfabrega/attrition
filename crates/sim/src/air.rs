@@ -2877,7 +2877,11 @@ pub struct WallCycle {
 /// `0x20000000`, so the vector does not turn with the target: all twenty
 /// of run404's Radar rounds leave from (22408, 16376, 235), the building at
 /// (22272, 16512, 8) plus this row. The SAM's three: run1797 (item 4604, §84.3).
+/// The Air Defense Gun's one: run2226 (item 5112, `docs/RECGAME.md` §34),
+/// row 112's `6/2090` at (7296, 38208), `z` 71, fires its `FlakShell` from
+/// node 0 at (7397, 38107, 258) on 8042; with no row it left the centre.
 pub const WALL_LAUNCH: &[(i32, i8, (i32, i32, i32))] = &[
+    (AIRDEFENSE, 0, (101, -101, 187)),
     (RADAR, 0, (136, -136, 227)),
     (SAM, 0, (55, 6, 209)),
     (SAM, 1, (16, -16, 223)),
