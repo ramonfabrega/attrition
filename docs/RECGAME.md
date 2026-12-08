@@ -7393,10 +7393,11 @@ derived from the lobby and the constants, not fitted to the two sweeps.
 the embargo's world term (`NUKE_EMBARGO_WORLD × armageddon`, shipped 0).
 
 **The score.** `print_ranges … run2270/map-18 8627 8800` reads **0 ranges** (units, groups, leaders). Row 92 against
-run2209's sums: leaders 8,631 → 10,447 states, units 8,726 → 10,438, groups 8,787 → 10,438, world 8,788 → 10,440, and
-the first parting moves 8631 (leaders) → **8801 (builds)**, a line run2270 does not hold. Tests:
+run2209's sums: leaders 8,756 → 10,447 states, units 8,726 → 10,438, groups 8,787 → 10,438, builds 8,727 → 10,473,
+world 8,788 → 10,440, and the first parting moves 8631 (leaders) → **8801 (builds**, first parted on 8727 before), a line run2270 does not hold. Tests:
 `row_92_s_armageddon_is_sixty`, `the_count_moves_on_an_effect_s_110th_frame_and_shuts_the_nuke`,
-`the_missile_shield_turns_the_clock_back_two` (sim, `combat::nuke::tests`).
+`the_missile_shield_turns_the_clock_back_two` (sim, `combat::nuke::tests`). `tools/mutate.py` opening the nuke arm's
+call site exits 101: row 92's leaders part on 8631 again.
 
 **What is not established.**
 - `semaphore[0] & 4`, the other half of the count's `or`, is not carried; every game on file has more than one nation.
