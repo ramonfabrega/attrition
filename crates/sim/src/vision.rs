@@ -825,6 +825,26 @@ impl Sim {
         )
     }
 
+    /// `bleeds_in_enemy_land` with `Wall::process@00640450:230`–`:233`
+    /// (item 5118, `docs/RECGAME.md` §35.1): past the three refusals and
+    /// before the started test, a rival holding the territory reveal
+    /// (`leader_flags & 0x2000`, Computerization) has its bit ored into
+    /// `ever_seen`, and the building asks who has looked, forced
+    /// (`check_ever_seen(this, 1)`). Answers whether the building bleeds.
+    pub(crate) fn enemy_land_revealed(&mut self, b: usize) -> bool {
+        let Some(rival) = self.enemy_land_owner(b) else {
+            return false;
+        };
+        let bit = 1u8 << (rival & 7);
+        if self.buildings[b].ever_seen & bit == 0
+            && self.holds_bonus(rival, self.tables.tech_tree.roles.territory_reveal_preq)
+        {
+            self.buildings[b].ever_seen |= bit;
+            self.check_ever_seen(b, true);
+        }
+        true
+    }
+
     /// `Wall::check_ever_seen@0063ce70` — who has ever *looked* at this
     /// building.
     ///

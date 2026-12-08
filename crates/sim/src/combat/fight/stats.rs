@@ -580,16 +580,28 @@ impl Sim {
     /// ways (item 3992, `docs/GOLDEN.md` §185). `get_damage`'s armour read
     /// ([`Self::in_unfriendly_territory`], `WallData::in_unfriendly_territory`)
     /// asks the own cell for a dock too.
+    #[cfg(test)]
     pub(crate) fn bleeds_in_enemy_land(&self, b: usize) -> bool {
+        self.enemy_land_owner(b).is_some()
+    }
+
+    /// [`Self::bleeds_in_enemy_land`]'s owner: the rival whose land the
+    /// building stands on (`uVar8` past the three refusals), which
+    /// `Wall::process` then asks for the territory reveal (item 5118).
+    pub(crate) fn enemy_land_owner(&self, b: usize) -> Option<crate::Player> {
         let dock = self.buildings[b]
             .ty
             .is_some_and(|t| crate::cities::build::is_dock(&self.tables.build_types, t));
-        if !dock {
-            return self.in_unfriendly_territory(b);
-        }
         let who = self.buildings[b].owner;
-        let o = self.check_enemy_adjacent(b);
-        u8::try_from(o).is_ok_and(|p| {
+        let o = if dock {
+            self.check_enemy_adjacent(b)
+        } else {
+            match self.world.owner_at(self.buildings[b].pos) {
+                crate::Owner::Player(t) => i32::from(t),
+                _ => -1,
+            }
+        };
+        u8::try_from(o).ok().filter(|&p| {
             !crate::cities::place::friendly_ground(
                 o,
                 i32::from(who),

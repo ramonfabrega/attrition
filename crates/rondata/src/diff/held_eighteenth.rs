@@ -1647,14 +1647,17 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // 3,465, the first parting 1134 -> 3109 (builds); `update_all_seen`
         // walks seat by seat and object number (`docs/RECGAME.md` §35), so
         // records 5 and 7 take `new_rares` 62, 67, 49 on 1134 as theirs.
+        // Item 5118: builds 3,109 -> 3,464, the first parting 3109 -> 3153
+        // (builds); `Wall::process`'s territory reveal (`docs/RECGAME.md`
+        // §35.1) gives seat 1's city 2044 on seat 5's land `ever_seen` 234.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                3465, 3109, 11846, 3465, 3476, 3475, 3465, 3465, 3512, 8930, 3546, 3465,
+                3465, 3464, 11846, 3465, 3476, 3475, 3465, 3465, 3512, 8930, 3546, 3465,
             ],
             first: &[
                 ("units", (3465, Some(655459898), 1591790991)),
-                ("builds", (3109, Some(1830627663), 1491151215)),
+                ("builds", (3153, Some(3410455255), 639068951)),
                 ("ammo", (3465, Some(4202046580), 2137793033)),
                 ("deaths", (3476, Some(163191632), 187243345)),
                 ("groups", (3472, Some(725749458), 2045578946)),

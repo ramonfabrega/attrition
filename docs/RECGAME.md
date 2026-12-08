@@ -6995,4 +6995,57 @@ each over its own rare. The resync gives both lists `[seat 0's, seat 1's object 
   (`+0xc`, `+0x4c`, `+0x10`, `+0x2c`) are the arms item 1446 ported, unchanged here.
 - The original's unit loop runs over eight seats (`0x15c..0x17c`). Ours sorts every owner and leaves seats 8 and 9
   to `update_seen`'s own `who >= 8` refusal. The two agree while no unit of those seats lights fog.
-- Row 132's next word, builds on 3109, is past run2221's ranges (1384), and nothing on disk reaches it.
+- ~~Row 132's next word, builds on 3109, is past run2221's ranges (1384), and nothing on disk reaches it.~~ Read off the
+  sums alone and closed by §35.1 (item 5118).
+
+### 35.1 Row 132 from 3109: a rival with Computerization has seen a building on its land (item 5118)
+
+**The word.** Row 132 (run2211's sums) parted first on builds on 3109: ours 1830627663, theirs 1491151215, the line
+145,474 bytes long in both. Run2221's ranges stop at 1384, so the leaf was read off the sums. `tools/adler_solve.py
+… builds 3109` fits one byte twice, each +32: record 2044's `job_counter..demolition[26]` 202 → 234, and record 2010's
+`who..y_internal[9]` 6 → 38. The second is byte 2 of a standing building's masked `x`, a move of `0x200000`, and it
+leaves the fits by 3112. The first holds on 3110 and 3112. Byte 26 of the `WallData` range is `+0x62`, `ever_seen`.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 3109 to 3112 | builds `1/2044` (seat 1's city, type 414, under construction) | `ever_seen` | 202 (seats 1, 3, 6, 7) | 234 (and seat 5) |
+
+On 3109 ours prints the same record's `flags` 35 → 51 (`damage_marked`) and `construct_hits` 14 → 18. That is the
+building's eight-point bleed on a rival's land, which ours already makes. So the city stands on seat 5's ground on
+both sides.
+
+**The direction.** Theirs wrote seat 5's bit and ours did not. `ever_seen` has four writers in the export:
+`Wall::check_ever_seen@0063ce70` (the scan of the current sight over the footprint, ported), two arms of
+`Wall::process@00640450` (`:230`–`:233` and `:266`–`:269`, one for each side of the rush-rules branch), and
+`Build::process@0061edf0:574` (a leader targeting the city under `team_style == 2`). The `Wall::process` arm runs on
+`(frame + o) % 32 == 0`, and `3108 + 2044 = 5152 = 161 × 32`: the hook frame our state 3109 pairs with.
+
+**The rule.** `Wall::process` takes the land's owner (the cell under the building, or for a dock
+`check_enemy_adjacent`'s ring) through three refusals: below 0, the owner's own, an ally. Before the started test
+that disbands a site or bleeds a building, it then reads that owner's `leader_flags & 0x2000`. That bit is
+Computerization's territory reveal (`holds_bonus(…, territory_reveal_preq)`; the leaders line's own bit,
+`checksum/leaders.rs`). When it is set and the owner's bit is not yet in `ever_seen`, the arm ors it in and calls
+`check_ever_seen(this, 1)`. Ours carried the bleed and dropped this arm. `Sim::enemy_land_owner`
+(`combat/fight/stats.rs`) now returns the rival that `bleeds_in_enemy_land` refused on.
+`Sim::enemy_land_revealed` (`vision.rs`) sets the bit and calls `check_ever_seen(b, true)`. `Sim::process_building`
+(`cities/city.rs`) asks it in place of `bleeds_in_enemy_land`, ahead of the disband and the bleed.
+
+**The score.** Row 132 (run2211, 11,846 states): builds 3,109 → 3,464; the first parting 3109 → 3153, on builds
+(units 3,465 unchanged). Rows 92 and 112 did not move. `EIGHTEENTH_SCORES[6].moved`, re-pinned by
+`repin_held.py --row 132 --write`.
+
+**Tests.** `a_building_on_a_computerized_rival_s_ground_is_ever_seen_by_it` (sim, `cities_tests.rs`), written red
+first on the base (`left: 0, right: 2` at the bonus's step): a finished barracks on seat 1's land bleeds 8 on its
+32-frame step without the bit. Off the step, with Computerization held, nothing is written. On the next step the
+bit is set and the bleed still lands.
+
+**What is not established.**
+- The rush-rules branch (`:266`, every 16 frames while war is not allowed) is not modelled, as
+  `ENEMY_TERRITORY_PERIOD` already says. The arm rides the 32-frame step alone.
+- `Build::process`'s `team_style == 2` writer (`:574`) is not ported. No row of the eighteenth plays that style.
+- The arm's forced `check_ever_seen` returns early in ours when the world has no fog (`has_fog`), and the original
+  has no such gate. The bit is set either way; on a fogless map ours skips the meet loop.
+- Row 132's next word, builds on 3153 (ours 3410455255, theirs 639068951), is past run2221's ranges. The solve fits
+  record 2028's `job_counter..demolition[25]` 16 → 80, the high byte of `build_masks`, on seat 7's city `7/2028`:
+  ours 0x1000 (`activated`), theirs 0x5000, with `eject_pending` (0x4000) set. It also fits record 2020's `type[1]`
+  1 → 65, a type moved by `0x4000`. Both are candidates.
