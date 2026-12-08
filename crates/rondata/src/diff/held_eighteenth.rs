@@ -1577,25 +1577,13 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // sortie's air-defense search on `circle_radius[3]` cells; ours is
         // no longer over before the original's close on 13013. Item 5123:
         // 8772 -> 8890 (units, leaders), the collision scan's whole chain,
-        // a wreck in its place (units agreeing 8,887 -> 8,890).
+        // a wreck in its place (units agreeing 8,887 -> 8,890). Item 5127:
+        // 8890 -> whole (13,014 of 13,014 on all twelve lines), a bribed
+        // decoy's closed slot is no decoy, so its round in flight strikes.
         moved: Some(super::held_out::Score {
             states: 13014,
-            agreed: [
-                8890, 8903, 13014, 8896, 8899, 8916, 8892, 8890, 8910, 10117, 9962, 8897,
-            ],
-            first: &[
-                ("units", (8890, Some(4058958843), 3849702515)),
-                ("builds", (8903, Some(2121272591), 2029587724)),
-                ("ammo", (8896, Some(3379990034), 2849935708)),
-                ("deaths", (8899, Some(4036601184), 4168787297)),
-                ("groups", (8916, Some(2355794127), 3001523570)),
-                ("guys", (8892, Some(3248303746), 1280126290)),
-                ("leaders", (8890, Some(3368455542), 3117256056)),
-                ("cities", (8907, Some(3192113363), 3904096469)),
-                ("items", (10117, Some(1045824682), 1040057510)),
-                ("goods", (9962, Some(1972791579), 680945819)),
-                ("world", (8897, Some(811890465), 4051335131)),
-            ],
+            agreed: [13014; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1673,8 +1661,9 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// §32). Item 5119: (2, 8) -> (3, 8), row 52 whole (the Russian Cossack
 /// arm read live, `docs/RECGAME.md` §33.1). Item 5121: (3, 8) -> (4, 8),
 /// row 72 whole (the muster's enemy search keeps the last of a tie,
-/// `docs/RECGAME.md` §32.2).
-pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (4, 8);
+/// `docs/RECGAME.md` §32.2). Item 5127: (4, 8) -> (5, 8), row 112 whole
+/// (a bribed decoy's closed slot is no decoy, `docs/RECGAME.md` §34.4).
+pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (5, 8);
 
 /// **The eighteenth battery** (item 5103; DECISIONS 178 §5), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
