@@ -1955,8 +1955,8 @@ impl Sim {
     /// **The radius is cells, not tiles** (item 5116, `docs/RECGAME.md`
     /// §34.1). `(0x900 + 0x2ff) / 0x300` is 3, not above 9, so the search
     /// takes its circle arm (`65d2dd`–`65d300`): the cells
-    /// `circle_x/y[..circle_radius[3]]` round `at`'s cell (`div_3_table[v
-    /// >> 8]`, 768 units), in bounds, each cell's chain from its head
+    /// `circle_x/y[..circle_radius[3]]` round `at`'s cell
+    /// (`div_3_table[v >> 8]`, 768 units), in bounds, each cell's chain from its head
     /// ([`Sim::buildings_on_chain`], the walk
     /// [`Sim::find_enemy_combat_building`] already takes). Its distance is
     /// `vector_dist` of the two points' tiles (`65d471`–`65d4b5`, `sar 6`
@@ -1981,7 +1981,7 @@ impl Sim {
         let circ = crate::ai::ai_place::circle();
         let home = at.cell();
         let (w, h) = (self.world.width(), self.world.height());
-        (0..circ.radius[(0x900 + 0x2ff) / 0x300]).any(|k| {
+        (0..circ.radius[0x900_usize.div_ceil(0x300)]).any(|k| {
             let cell = crate::world::Cell::new(home.x + circ.x[k], home.y + circ.y[k]);
             if cell.x < 0 || cell.y < 0 || cell.x >= w || cell.y >= h {
                 return false;
