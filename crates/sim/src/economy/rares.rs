@@ -739,6 +739,25 @@ impl Sim {
     ///   (`LeaderData::calc_rare` pays them to a boat, not to a merchant),
     ///   so a coast full of fish never buys a merchant.
     pub(crate) fn new_rare(&mut self, who: Player, gi: usize) {
+        if std::env::var("RON_DEBUG_RARES").is_ok() {
+            let g = self.world.goods().get(gi).map(|g| (g.ty, g.pos.cell()));
+            let bt = std::backtrace::Backtrace::force_capture().to_string();
+            let chain: Vec<&str> = bt
+                .lines()
+                .filter(|l| l.contains("sim::") && !l.contains("backtrace"))
+                .map(str::trim)
+                .take(6)
+                .collect();
+            eprintln!(
+                "RARES f{} who {} gi {} good {:?} human {} | {}",
+                self.frame,
+                who,
+                gi,
+                g,
+                self.cities.nation[who as usize].human,
+                chain.join(" < ")
+            );
+        }
         if self.cities.nation[who as usize].human {
             return;
         }
