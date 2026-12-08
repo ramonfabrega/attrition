@@ -45,9 +45,11 @@
 /// and row 32 (run2206) is over on 4680, its tick; row 72 (run2208) ends
 /// early still, on 6138 against 6153 (6061 before). `ENDS` unchanged. Item
 /// 5116: (66, 70) stands; row 112 is not over in ours by the original's
-/// close on 13013 (run2210, parted on 8772).
+/// close on 13013 (run2210, parted on 8772). Item 5121: (66, 70) -> (67,
+/// 70): the muster's enemy search keeps the last of a tie, and row 72
+/// (run2208) is over on 6154, its tick (6138 before). `ENDS` unchanged.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (66, 70);
+pub(crate) const GAME_END: (usize, usize) = (67, 70);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the

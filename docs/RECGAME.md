@@ -6831,8 +6831,9 @@ the order does not change.
 **The score.** Row 72 (run2208's sums) closes **whole**: all twelve lines agree on 6,154 of 6,154 states (units and
 groups 5,611, builds and deaths 5,614, ammo, guys and world 5,612, leaders 5,623, cities 5,633, goods 5,880, items
 6,154, all → 6,154). The first parting moves from 5611 to none, and ours' end from 6138 to none. The eighteenth reads
-**3 of 8 whole** (`EIGHTEENTH_LINE` (2, 8) → (3, 8)). Rows 12, 32, 52 and 152 hold their pins; rows 92, 112 and 132
-are the gate's.
+**3 of 8 whole** (`EIGHTEENTH_LINE` (2, 8) → (3, 8)). Rows 12, 32, 52 and 152 hold their pins, and so do rows 92,
+112 and 132. Row 72 is over in ours on 6154, the original's tick, where it ended early on 6138: `GAME_END` (66, 70) →
+(67, 70).
 
 **Tests.** `row_72_s_muster_keeps_the_last_of_a_tied_enemy_on_5611` (rondata) plays row 72's file to 5611 and holds
 groups 320 and 328 at theirs' `ox`, `oy` and 328's `o_dist`. `tools/mutate.py` putting back the storage-order scan with
