@@ -1666,38 +1666,6 @@ mod tests {
         )
     }
 
-    /// PROBE (item 5112, reverted whole): row 112 to 8043, the shooter of
-    /// ammo slot 33 and every building of its index.
-    #[test]
-    fn probe_5112() {
-        let Ok(to) = std::env::var("RON_PROBE_5112") else { return };
-        let to: i64 = to.parse().unwrap();
-        let Some(inst) = crate::testenv::install() else { return };
-        let (Some(rcx), _) = paths(5) else { panic!("row 112's file") };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("file");
-        let loaded = crate::load::load(&inst).expect("install");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame < to {
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
-            crate::diff::harness::debug_ammo(&built, built.sim.frame);
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-            let s = &built.sim;
-            for p in &s.combat.projectiles {
-                if p.slot == 33 && p.cur_time <= 1 {
-                    if let sim::combat::Obj::Building(b) = p.shooter {
-                        let bd = &s.buildings[b];
-                        let ident = bd.ty.map(|t| format!("{:?}#{t}", s.tables.build_types[t].ident));
-                        eprintln!("PROBE f{} slot33 shooter b{b} {}/{} ty {:?} pos {:?} z {} piece {} launch {:?} sz {} cyc {:?}",
-                            s.frame, bd.owner, bd.index, ident, bd.pos, bd.z, p.gpiece, p.launch, p.sz,
-                            bd.ty.and_then(|t| s.tables.build_types[t].tree).and_then(|id| s.tables.tech_tree.types[id].wall_cycle.clone()));
-                    }
-                }
-            }
-        }
-    }
-
     /// **The eighteenth declaration** (item 5103's first act, before any
     /// file): each row of [`EIGHTEENTH_ROWS`] with [`EIGHTEENTH_EIGHTS`]
     /// on the page, from its own two seats, holds `MAP_SIZE 5` and eight
