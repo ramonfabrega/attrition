@@ -415,7 +415,7 @@ start builder (`Setup::`), whose state the harness takes from the dump.
 | `Wall::update_construct_time@0063d560` | 1 6 11 22 | carried at build.rs | `0063d560` |
 | `Wall::update_hits@0063f0d0` | 1 4 6 | carried at build.rs | `0063f0d0` |
 | `Wall::do_construct@006434d0` | 7 | carried at construct.rs | `006434d0` |
-| `ObjectData::get_damage@00644130` | 15 | carried at damage.rs | `00644130` |
+| `ObjectData::get_damage@00644130` | 15 | carried at stats.rs | `00644130` |
 | `Object::disband@006455c0` | 0 19 | carried at disband.rs | `006455c0` |
 | `Object::insert_inside@00647e90` | 19 20 | carried at holdings.rs | `00647e90` |
 | `Object::remove_from_inside@006480f0` | 19 20 | carried at object_remove_from_inside.rs | `006480f0` |

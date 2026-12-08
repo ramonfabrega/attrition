@@ -6866,6 +6866,35 @@ already cleared. A silent close (reason 5, a transfer) of a city runs the loop t
 where ours re-laid the circles only on an ordinary close before. No take reads that arm, and the score tests on the
 gate are its check.
 
+### 33.1 Row 52 from 3315: the Russian Cossack arm, read live (item 5119)
+
+**The leaf, both sides** (run2242's ranges from 3311 to the original's close on 4684). `print_ranges … run2242 3311
+3316` on the base: 3312 to 3314 agree on every line. On 3315 one range parts, units record 19, `6/19`: `damage` ours
+61, theirs 69, from 8 on both on 3314, and `damage_frac` 14 on both. `6/19` is a **Trebuchet** (TI 266, TY 216,
+land, packed, `HITS` 120). The solve's one byte, +8, was this.
+
+**The blows** (an env-guarded probe on ours, reverted whole). On the tick that writes 3315 three blows land on
+`6/19`: the Rusiny Lancer `1/27` (TI 224, TY 174, land, Raid stance; `rech` 0 → 22) for 35 whole, and two Elite
+Javelineers' rounds (`1/30` and `1/28`, TI 84) for 8 + 10/16 and 9 + 10/16. Theirs is 8 whole more with the same
+fraction, so one blow was larger by a whole 8. The Lancer at 125 % is `(25 + 100) × 35 / 100` = 43, which is +8.
+
+**The rule** (`ObjectData::get_damage@00644130:448`–`:458`, §6 step 25 of `docs/COMBAT.md`). The arm asks
+`russian_cossack_damage != 0` (25 in `rules.xml`), `has_tribe_bonus(0xd)` of the attacker's leader (`this +0x9`),
+the attacker a unit made at the Stable (`0x1ac`), and the target supply or of a siege type. The Rusiny Lancer is the
+Russians' Stable unit (`TRIBE_MASK`, `WHERE Stable`). Ours carried every input but the first:
+`combat::Modifiers::russian` had no writer anywhere in the crate, so the arm never fired. `Sim::mods_of` now asks
+`has_tribe_bonus(0xd)` on the blow, beside the Japanese `0xf` it already read live (item 3590).
+
+**The value diff.** On 3315: units range 18889, record 19, `damage` 61 → 69, theirs 69. `print_ranges … run2242 3311
+4684` reads **0 ranges** on every state to the close. Row 52 (run2207) agrees on all twelve lines for 4,685 of 4,685
+states: units 3,315 → 4,685, and every other line from its 3343-to-4085 count to 4,685. **The row is whole**, and the
+eighteenth reads 3 of 8 (`EIGHTEENTH_LINE` (2, 8) → (3, 8)). Test: `a_russian_owner_s_blow_carries_the_cossack_bonus`
+(sim).
+
+**What is not established.** The arm's other inputs (`IS_STABLE_MADE`, the target's siege and supply flags) were not
+read against the listing here; the whole game agreeing is their check on this row. `Modifiers::gunpowder` (§6
+step 1) and `Modifiers::wellington` (step 12) have no writer either (parked 5119a).
+
 ## 34. Parity held out, eighteenth: row 112 from 8043 (item 5112)
 
 Row 112 (Great Lakes, age 5, the Huge map with eight seats; run2210's sums, 13,014 states; run2226's ranges from 8039

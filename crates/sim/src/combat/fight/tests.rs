@@ -13,6 +13,22 @@ fn a_gaia_owner_has_no_modifiers() {
     assert_eq!(sim.mods_of(1), sim.combat.mods[1]);
 }
 
+/// **The Russian Cossack arm is the leader's own, read on the blow** (item
+/// 5119, `get_damage@00644130:448`–`458`): `has_tribe_bonus(0xd)` of the
+/// attacker's leader, asked live as the Japanese arm asks `0xf`. Nothing
+/// wrote [`combat::Modifiers::russian`] before, so the arm never fired:
+/// row 52 of the eighteenth's Rusiny Lancer `1/27` struck the packed
+/// Trebuchet `6/19` for 35 where the original's 125 % struck 43 (3315).
+#[test]
+fn a_russian_owner_s_blow_carries_the_cossack_bonus() {
+    let mut sim = Sim::new(crate::core::tuning::Tuning::RON, World::new(8, 8), 2);
+    assert!(!sim.mods_of(1).russian, "no bonus, no arm");
+    sim.tech[1].power = Some(crate::cities::nations::power::RUSSIANS);
+    assert!(sim.mods_of(1).russian, "the Russians' leader");
+    assert!(!sim.mods_of(0).russian, "the other player");
+    assert!(!sim.mods_of(9).russian, "a gaia owner");
+}
+
 /// **The Japanese level is the leader's own, read on the blow** (item
 /// 3590, `get_damage@00644130:243`–`262`): `min(ages, epoch[0])` for an
 /// owner with tribe bonus `0xf`, nothing for another nation. run1208d's
