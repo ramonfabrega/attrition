@@ -7281,7 +7281,7 @@ the round's shooter is the dead `1/117` with `TI` 299, the city is whole on 3152
 - ~~Whether theirs' Mig record at `objects[1][117]` still reads `MIG` on 3152.~~ It does: the packet's hook at
   `64c0dd` reads the attacker's `TypeIndex` `0x12b` (§35.4).
 
-### 35.4 Row 132 from 3465: a dock struck from the air defers its ejection (item 5128)
+## 35.4 Row 132 from 3465: a dock struck from the air defers its ejection (item 5128)
 
 **The packet** (run2268, logger frame 3152, `docs/RUNS.md`). The state first parts on 3153, so the tick that writes
 it is trace tick 3152 and the packet is logger frame 3152 (`docs/EMULATOR.md` §8), not the 3151 the booking named.

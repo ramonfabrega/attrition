@@ -1089,7 +1089,7 @@ the build, and has all of them now.
   `a_flamethrower_burns_stand_in_citizens_out_of_a_garrisoned_city` is a
   hand-built case.
 
-### 7.5 A dock struck by a Fire Raft or from the air defers its ejection
+## 7.5 A dock struck by a Fire Raft or from the air defers its ejection
 
 *Item 5128, 2026-12-08, Opus 5.5. Named by a packet and diff-backed on row 132
 of the eighteenth (run2268, run2246's 3153;
@@ -1124,7 +1124,7 @@ dead on 3134, its crash round landing on the Shipyard `5/2028` on 3152).
 called from `do_damage+0x1c8c`. Hooks on `64c0a2`/`64c0a8` show vtable
 `b42b94`'s slot `+0x108` (`0x472a70`, the PE) answering 1 on the type object
 `0x36c10e4`, `TypeIndex` 434, `SHIPYARD`, whose `is_list` reads 432, 433,
-434; `64c0dd` shows the attacker's `TypeIndex` `0x12b` (`MIG`), so the
+434; `64c0dd` shows the attacker's `TypeIndex` 299 (`MIG`), so the
 domain test decided it.
 
 **Not established.** No capture has shown the Fire Raft arm, nor a garrisoned
