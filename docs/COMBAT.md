@@ -1619,7 +1619,7 @@ Hit → 1; miss → forget the target, 0.
 
 `check_hit(domain)`: `ObjectsData::find_unit` at the landing point, radius
 `0x180` (two tiles), not its own for an aircraft
-(search 6), and
+(search 6), **its shooter not left out** (item 5109, §39.4), and
 filtered to the ammo's domain class (AIR → only air; land/sea → not air);
 a found unit whose `target_size` is less than the search's own distance
 is rejected; failing a unit, `find_building_at` on the landing tile; failing
@@ -7066,8 +7066,19 @@ leave the shooter out. run1847's 4091: who=1's Village `1/2013` drops
 its round at `2/78` inside its own footprint, and theirs spends
 `+0xc59` and `+0xc7e` and keeps the round in slot 1 as `flags 1`,
 `whom 1 ox 2013`, on 4092. `Sim::land` now sends a pair that is the
-shooter's to the puncture arm. Whether the splash arm (`splash_area >
-0`) treats a shooter's pair the same way is not read.
+shooter's to the puncture arm. ~~Whether the splash arm (`splash_area >
+0`) treats a shooter's pair the same way is not read.~~ **And for a unit
+(item 5109, `docs/RECGAME.md` §32).** `find_unit` is not filtered by the
+shooter's owner: `check_hit@00678d90` searches `SEARCH_ALL` (6 only for a
+non-missile aircraft) and passes the round's `who` only to
+`valid_search`, and `find_unit@0065ca80` leaves no object out. A round
+whose target has died before it lands finds the nearest unit to the
+landing, its shooter among them, and a point-blank shooter is nearest:
+row 72's 5253, who=2's Greyhound `2/52` 24 from its round's landing,
+punctures the ground, where this crate's shooter skip struck `2/88` 90
+off. The skip is gone. The splash arm reads the found pair only as "the
+round's own target" and skips the shooter object by object (`6787be`),
+so a shooter's pair there strikes nothing more.
 
 Nor does this section establish anything about the *arithmetic* the two
 draws feed: this crate discards both rolls, because `puncture_ground`
