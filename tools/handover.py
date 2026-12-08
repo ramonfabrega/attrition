@@ -438,7 +438,14 @@ def said(out):
 
 
 def reap(ref):
-    """Stop the row and drop it from the roster, keeping the tree."""
+    """Stop the row and drop it from the roster, keeping the tree. The
+    watcher on it is stopped first, and whether or not the row is still
+    listed: between this stop and this forget the roster shows a row with
+    no turn running, and the watcher of f36321f8 took that for a row stalled
+    on its 529 of ten hours before and spawned a second `steer`
+    (2026-12-07, DECISIONS 179 §2)."""
+    out = run(watch_argv(ref, 'stop'))
+    print(f'handover: {(out.stdout or out.stderr).strip()[:300]}')
     deadline = time.time() + IDLE_WAIT_S
     while True:
         rows = roster()
@@ -489,14 +496,14 @@ def spawn_argv(name, cwd, own_name=None):
             + (['--allow-duplicate'] if own_name == name else []) + ['--json', '-'])
 
 
-def watch_argv(ref):
+def watch_argv(ref, verb='start'):
     """The watcher on a spawned driver row (`tools/driver_watch.py`;
     DECISIONS 178 §9): a row whose turn ends on an API error is stopped and
     spawned fresh, where the pass of 2026-12-07 stood eight hours on two
     `529 Overloaded` answers. Detached by its own `start`, so it outlives
-    the row that hands over."""
+    the row that hands over; `stop` is the reap's."""
     return [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'driver_watch.py'),
-            'start', ref]
+            verb, ref]
 
 
 def hand_to(name, opener_file, ungated=False, opener=None):

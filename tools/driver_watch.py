@@ -31,19 +31,35 @@ and never the old conversation.
   driver_watch.py status
       The watchers that have a process, and each one's log.
 
+  driver_watch.py stop <ref>
+      Stop the watcher on <ref>: what `tools/handover.py reap` does first.
+
 It wakes only when all of these hold, and says which does not otherwise:
-the row is a driver of this tree with a process; its turn is over
-(`job.tempo` is not `active`); the last record of its conversation is the
-harness's `API Error` message; that message and the file are `QUIET_S`
-old; and no command is running under the row, since a stop would kill it
-and a command that ends re-invokes the row by itself. A fresh row that
-stops the same way is replaced after twice the quiet, `MAX_WAKES` times at
-most. `touch ~/Library/Caches/attrition/watch-off` holds every watcher
-still.
+the row is a driver of this tree with a process; no driver row started
+after it holds the tree; its turn is over (`job.tempo` is not `active`);
+the last record of its conversation is the harness's `API Error` message;
+that message and the file are `QUIET_S` old; and no command is running
+under the row, since a stop would kill it and a command that ends
+re-invokes the row by itself. A fresh row that stops the same way is
+replaced after twice the quiet, `MAX_WAKES` times at most. `touch
+~/Library/Caches/attrition/watch-off` holds every watcher still.
+
+Its first firing was false (DECISIONS 179 §2). The pass's row stopped on
+the 529 at 02:21 on 2026-12-07, a person cleared it at 10:22, and it
+worked on to 12:11 and handed over. A `/clear` starts a new session file;
+the roster names the new one while the row runs and the first one again
+once the row is stopped. At 12:12:39, between the new driver's stop of the
+row and its forget, this read the first file, found the 529 with nothing
+after it for 6,630 s, and spawned a second `steer` beside the driver.
+Three things hold it now, each alone enough for that sequence: the
+conversation is the newest of the row's session files, no row is woken
+while a later driver row holds the tree, and a reap stops the reaped row's
+watcher before it stops the row.
 """
 import glob
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -63,6 +79,8 @@ PROJECTS = os.path.expanduser('~/.claude/projects')
 ERROR_PREFIX = 'API Error'
 SYNTHETIC = '<synthetic>'
 TAIL_BYTES = 4 << 20
+# How much of a file's end is read for the row it belongs to.
+ROW_BYTES = 1 << 20
 
 
 def tail_records(path, limit=TAIL_BYTES):
@@ -130,7 +148,26 @@ def stalled(records):
     return text.split('\n')[0][:200], at
 
 
-def verdict(row, records, mtime, now, running, quiet=QUIET_S):
+def successors(row, rows):
+    """The driver rows of `row`'s tree that have a process and were started
+    after it, each described. A wake spawns a driver row, and a tree holds
+    one: a row with a successor has handed over, whatever its conversation
+    ends on. The row a fresh one is spawned over was started before it and
+    is no successor, or the fresh row would go unwatched until its first
+    act had reaped the old one. A row with no start time counts."""
+    session = row.get('session') or {}
+    mine = session.get('startedAt') or ''
+    found = []
+    for other in handover.driver_rows(rows, session.get('cwd') or ''):
+        theirs = other.get('session') or {}
+        if theirs.get('id') == session.get('id'):
+            continue
+        if not mine or not theirs.get('startedAt') or theirs['startedAt'] > mine:
+            found.append(handover.describe(other))
+    return found
+
+
+def verdict(row, records, mtime, now, running, quiet=QUIET_S, successors=()):
     """`(act, why)` for one poll: `gone` (the watch is over), `wake`, or
     `wait` with the condition that does not hold."""
     session = (row or {}).get('session') or {}
@@ -138,6 +175,8 @@ def verdict(row, records, mtime, now, running, quiet=QUIET_S):
         return 'gone', 'the row is off the roster or stopped'
     if session.get('name') not in handover.DRIVERS:
         return 'gone', f"{session.get('name')} is no driver row"
+    if successors:
+        return 'wait', f'a later driver row holds the tree, {successors[0]}: a wake would spawn a second'
     if (row.get('job') or {}).get('tempo') == 'active':
         return 'wait', 'its turn is running'
     if records is None:
@@ -154,9 +193,35 @@ def verdict(row, records, mtime, now, running, quiet=QUIET_S):
     return 'wake', f'{error}: nothing after it for {int(still)} s'
 
 
+def first_session_of(path):
+    """The first session of the row a transcript belongs to. The harness
+    writes it as `session_id` on every assistant record and keeps it across
+    a `/clear`, which starts a new file under a new `sessionId`. The file's
+    own name when no record in its last `ROW_BYTES` says."""
+    for record in reversed(tail_records(path, limit=ROW_BYTES)):
+        if record.get('session_id'):
+            return record['session_id']
+    return os.path.basename(path)[:-len('.jsonl')]
+
+
 def transcript_of(session_id, projects=PROJECTS):
+    """The row's conversation as it stands: the newest of its session
+    files. `session_id` is the roster's, which names the row's current
+    session while it runs and its first once it is stopped; the others are
+    the files beside it, written since, whose records name the same first
+    session."""
     found = glob.glob(os.path.join(projects, '*', f'{session_id}.jsonl')) if session_id else []
-    return found[0] if found else None
+    if not found:
+        return None
+    named = found[0]
+    first = first_session_of(named)
+    well = os.path.dirname(named)
+    family = {named} | set(glob.glob(os.path.join(well, f'{first}.jsonl')))
+    since = min(os.path.getmtime(path) for path in family)
+    for path in glob.glob(os.path.join(well, '*.jsonl')):
+        if path not in family and os.path.getmtime(path) >= since and first_session_of(path) == first:
+            family.add(path)
+    return max(family, key=os.path.getmtime)
 
 
 HARNESS_TEXT = ('<local-command', '<command-name>', '<task-notification>', '<system-reminder>')
@@ -225,7 +290,12 @@ class Host:
         return os.path.exists(SWITCH)
 
     def row(self, ref):
-        return next((r for r in handover.roster() if (r.get('session') or {}).get('id') == ref), None)
+        self.rows = handover.roster()
+        return next((r for r in self.rows if (r.get('session') or {}).get('id') == ref), None)
+
+    def successors(self, row):
+        """Read off the roster `row` was found on."""
+        return successors(row, self.rows)
 
     def transcript(self, row):
         return transcript_of(((row or {}).get('session') or {}).get('sessionId'))
@@ -255,6 +325,17 @@ class Host:
         with open(pid_file(ref), 'w') as f:
             f.write(str(os.getpid()))
 
+    def leave(self, ref):
+        """The row it moved on from is no longer its: a reap of that ref
+        stops the watcher its pid file names."""
+        try:
+            with open(pid_file(ref)) as f:
+                mine = f.read().strip() == str(os.getpid())
+            if mine:
+                os.remove(pid_file(ref))
+        except OSError:
+            pass
+
     def log(self, line):
         print(f"{time.strftime('%Y-%m-%d %H:%M:%S %z')} {line}", flush=True)
 
@@ -265,7 +346,8 @@ def poll(host, ref, quiet=QUIET_S):
     path = host.transcript(row) if row is not None else None
     records, mtime = host.read(path) if path else (None, 0)
     running = host.running(row) if row is not None else []
-    act, why = verdict(row, records, mtime, host.now(), running, quiet)
+    after = host.successors(row) if row is not None else []
+    act, why = verdict(row, records, mtime, host.now(), running, quiet, after)
     return act, why, {'row': row, 'transcript': path, 'records': records}
 
 
@@ -314,6 +396,7 @@ def watch(host, ref, poll_s=POLL_S, quiet=QUIET_S, max_wakes=MAX_WAKES):
             host.log(f'{ref}: stopped, and `{name}` spawned fresh as {new} (wake {wakes} of {max_wakes})')
             if not new:
                 return 1
+            host.leave(ref)
             ref, said, seen, misses = new, None, False, 0
             host.follow(ref)
         host.sleep(poll_s)
@@ -332,6 +415,35 @@ def holder(ref):
         return None
     command = handover.run(['ps', '-o', 'command=', '-p', str(pid)]).stdout
     return pid if 'driver_watch.py' in command else None
+
+
+def lineage(table, me):
+    """`me` and its ancestors in `table`, `{pid: (ppid, command)}`."""
+    seen, walk = set(), me
+    while walk in table and walk not in seen:
+        seen.add(walk)
+        walk = table[walk][0]
+    return seen
+
+
+def stop(ref, held=holder, table=None, me=None, kill=os.kill):
+    """Stop the watcher on `ref` and say what was done. A reap of the row
+    calls it (`handover.reap`): the watcher of a reaped row otherwise
+    polls on, and f36321f8's woke its row a minute after the reap. A
+    watcher that reaps its own row to spawn it fresh is this call's
+    ancestor, and is left."""
+    pid = held(ref)
+    if pid is None:
+        return f'driver_watch: no watcher on {ref}'
+    table = handover.process_table() if table is None else table
+    if pid in lineage(table, os.getpid() if me is None else me):
+        return f'driver_watch: the watcher on {ref}, pid {pid}, is the one reaping it; left'
+    kill(pid, signal.SIGTERM)
+    try:
+        os.remove(pid_file(ref))
+    except OSError:
+        pass
+    return f'driver_watch: stopped the watcher on {ref}, pid {pid}'
 
 
 def start(ref):
@@ -364,12 +476,15 @@ def main(argv=None):
                 print(f'{ref}: pid {pid}, log {STATE}/{ref}.log')
         return 0
     ref = argv[1] if len(argv) == 2 else handover.own_ref() if len(argv) == 1 else None
-    if verb not in ('start', 'run', 'check') or not ref:
+    if verb not in ('start', 'run', 'check', 'stop') or not ref or (verb == 'stop' and len(argv) != 2):
         print(__doc__.split('\n\n')[0] + '\n\nusage: driver_watch.py start [<ref>] | run <ref> | check <ref> | '
-              'notes <transcript> | status', file=sys.stderr)
+              'stop <ref> | notes <transcript> | status', file=sys.stderr)
         return 2
     if verb == 'start':
         return start(ref)
+    if verb == 'stop':
+        print(stop(ref))
+        return 0
     if verb == 'check':
         act, why, facts = poll(Host(), ref)
         print(f"{ref}: {act}: {why} (transcript {facts.get('transcript')})")

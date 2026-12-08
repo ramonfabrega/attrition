@@ -42,16 +42,28 @@ def error(stamp='2026-12-07T07:21:41.349Z'):
     return said('assistant', ERROR, model='<synthetic>', stamp=stamp)
 
 
+def of_row(record, first):
+    """The record as the harness writes it: `session_id` is the row's first
+    session on every assistant record, across a `/clear`."""
+    return dict(record, session_id=first)
+
+
+def write(path, records, mtime):
+    path.write_text(''.join(json.dumps(r) + '\n' for r in records))
+    os.utime(path, (mtime, mtime))
+    return str(path)
+
+
 TURN = {'type': 'system', 'subtype': 'turn_duration', 'timestamp': '2026-12-07T07:21:41.385Z'}
 OPENER = said('user', 'Opener: the pass (`steer`), off the drain.', stamp='2026-12-07T06:11:57.000Z')
 WORK = said('assistant', 'Waiting on the acts.', stamp='2026-12-07T07:14:28.000Z')
 STOPPED = [OPENER, WORK, error(), TURN]
 
 
-def row(name='steer', tempo='idle', state='idle', ref='f36321f8'):
+def row(name='steer', tempo='idle', state='idle', ref='f36321f8', started='2026-12-07T06:11:57Z'):
     return {'job': {'tempo': tempo},
             'session': {'id': ref, 'name': name, 'state': state, 'pid': 50366, 'sessionId': f'{ref}-session',
-                        'cwd': '/tree'}}
+                        'cwd': '/tree', 'startedAt': started}}
 
 
 class TheReading(unittest.TestCase):
@@ -92,6 +104,55 @@ class TheReading(unittest.TestCase):
         self.assertEqual(watch.opener_of([caveat, OPENER, WORK]), 'Opener: the pass (`steer`), off the drain.')
 
 
+class TheTranscript(unittest.TestCase):
+    """The false wake of 2026-12-07 at 12:12:39 −05:00 (DECISIONS 179 §2):
+    the row f36321f8 stopped on a 529 at 02:21, a person cleared it at
+    10:22 and it worked on in a second file to 12:11, and once it was
+    stopped the roster named its first session again."""
+    FIRST, SECOND = 'f36321f8-186f-4e16-9458-b0113ab88d45', '5990d139-04f1-4237-8d85-ff1dfbeb7bff'
+
+    def files(self, tmp):
+        well = Path(tmp) / '-tree'
+        well.mkdir()
+        first = write(well / f'{self.FIRST}.jsonl', [OPENER, of_row(WORK, self.FIRST), of_row(error(), self.FIRST), TURN],
+                      AT + 10800)
+        second = write(well / f'{self.SECOND}.jsonl',
+                       [said('user', 'pick back up'), of_row(WORK, self.FIRST), TURN], AT + 17400)
+        other = 'aa96f038-0000-4000-8000-000000000000'
+        write(well / f'{other}.jsonl', [OPENER, of_row(WORK, other)], AT + 17500)
+        return first, second
+
+    def test_the_transcript_is_the_row_s_newest_session_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first, second = self.files(tmp)
+            self.assertEqual(watch.transcript_of(self.FIRST, projects=tmp), second,
+                             'the roster names the first session once the row is stopped')
+            self.assertEqual(watch.transcript_of(self.SECOND, projects=tmp), second)
+            self.assertIsNone(watch.transcript_of('0000', projects=tmp))
+            self.assertIsNone(watch.transcript_of(None, projects=tmp))
+
+    def test_a_file_of_another_row_written_later_is_not_its(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first, second = self.files(tmp)
+            os.remove(second)
+            self.assertEqual(watch.transcript_of(self.FIRST, projects=tmp), first)
+
+    def test_the_row_that_worked_on_in_a_second_file_is_not_stalled(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first, second = self.files(tmp)
+            host = watch.Host()
+            host.row = lambda ref: row()
+            host.transcript = lambda the_row: watch.transcript_of(self.FIRST, projects=tmp)
+            host.running = lambda the_row: []
+            host.successors = lambda the_row: []
+            host.now = lambda: AT + 17400 + 6630
+            act, why, facts = watch.poll(host, 'f36321f8')
+            self.assertEqual((act, why), ('wait', 'its conversation does not end on an API error'))
+            self.assertEqual(facts['transcript'], second)
+            # The reading the watcher made that day: the first file alone.
+            self.assertEqual(watch.verdict(row(), *host.read(first), AT + 17400 + 6630, [])[0], 'wake')
+
+
 class TheVerdict(unittest.TestCase):
     def verdict(self, the_row=None, records=STOPPED, after=700, running=(), **kw):
         return watch.verdict(row() if the_row is None else the_row, records, AT, AT + after, list(running), **kw)[0]
@@ -119,6 +180,26 @@ class TheVerdict(unittest.TestCase):
         self.assertEqual(self.verdict(records=[OPENER, WORK]), 'wait')
         self.assertEqual(self.verdict(records=None), 'wait')
 
+    def test_it_wakes_no_row_while_a_later_driver_row_holds_the_tree(self):
+        act, why = watch.verdict(row(), STOPPED, AT, AT + 700, [], successors=['commander aa96f038 (working)'])
+        self.assertEqual(act, 'wait')
+        self.assertIn('commander aa96f038', why)
+
+    def test_a_successor_is_a_driver_row_of_its_tree_started_after_it(self):
+        mine = row()
+        later = row('commander', state='working', ref='aa96f038', started='2026-12-07T17:11:40Z')
+        earlier = row('commander', ref='fe1ffb09', started='2026-12-07T01:00:00Z')
+        lane = row('att-5104', ref='0a0a0a0a', started='2026-12-07T18:00:00Z')
+        stopped = row('commander', state='stopped', ref='0b0b0b0b', started='2026-12-07T18:00:00Z')
+        elsewhere = row('commander', ref='0c0c0c0c', started='2026-12-07T18:00:00Z')
+        elsewhere['session']['cwd'] = '/another'
+        rows = [mine, later, earlier, lane, stopped, elsewhere]
+        self.assertEqual(watch.successors(mine, rows), ['commander aa96f038 (working)'])
+        # The row a fresh one is spawned over is no successor of the fresh one.
+        self.assertEqual(watch.successors(later, rows), [])
+        undated = row('commander', ref='0d0d0d0d', started=None)
+        self.assertEqual(watch.successors(mine, [mine, undated]), ['commander 0d0d0d0d (idle)'])
+
     def test_the_watch_is_over_when_the_row_is_gone_stopped_or_no_driver(self):
         self.assertEqual(watch.verdict(None, STOPPED, AT, AT + 700, [])[0], 'gone')
         self.assertEqual(self.verdict(the_row=row(state='stopped')), 'gone')
@@ -129,11 +210,11 @@ class FakeHost:
     """Rows by ref, each a list of `(row, records)` served one poll at a
     time, the last one repeating; a ref with no list is off the roster."""
 
-    def __init__(self, scripts, held=False, reap_code=0):
+    def __init__(self, scripts, held=False, reap_code=0, after=()):
         self.scripts = {ref: list(polls) for ref, polls in scripts.items()}
         self.clock = AT + 700
-        self.is_held, self.reap_code = held, reap_code
-        self.reaped, self.spawned, self.lines, self.followed, self.slept = [], [], [], [], 0
+        self.is_held, self.reap_code, self.after = held, reap_code, list(after)
+        self.reaped, self.spawned, self.lines, self.followed, self.slept, self.left = [], [], [], [], 0, []
 
     def now(self):
         return self.clock
@@ -179,8 +260,14 @@ class FakeHost:
         self.spawned.append((name, cwd, prompt, new))
         return new
 
+    def successors(self, the_row):
+        return self.after
+
     def follow(self, ref):
         self.followed.append(ref)
+
+    def leave(self, ref):
+        self.left.append(ref)
 
     def log(self, line):
         self.lines.append(line)
@@ -200,6 +287,13 @@ class TheLoop(unittest.TestCase):
         self.assertIn('not to be reloaded', prompt)
         self.assertNotIn('handover.py reap', prompt, 'the watcher stopped the old row; the fresh one reaps nothing')
         self.assertEqual(host.followed, ['fresh1'])
+        self.assertEqual(host.left, ['f36321f8'], 'a reap of the old ref must not find this watcher under it')
+
+    def test_a_stalled_row_under_a_successor_is_left_alone(self):
+        host = FakeHost({'f36321f8': [(row(), STOPPED), (row(), STOPPED), (None, None)]},
+                        after=['commander aa96f038 (working)'])
+        self.assertEqual(watch.watch(host, 'f36321f8'), 0)
+        self.assertEqual((host.reaped, host.spawned), ([], []))
 
     def test_a_row_just_spawned_and_not_yet_on_the_roster_is_waited_for(self):
         late = FakeHost({'new1': [(None, None), (None, None), (row(ref='new1'), [OPENER, WORK]), (None, None)]})
@@ -251,6 +345,59 @@ class TheHandover(unittest.TestCase):
         self.assertEqual(argv[1:], [str(ROOT / 'tools/driver_watch.py'), 'start', 'abc12345'])
         body = inspect.getsource(handover.hand_to)
         self.assertLess(body.index('spawn_argv('), body.index("watch_argv(answer['ref'])"))
+
+    def test_a_reap_stops_the_watcher_on_the_row_before_the_row(self):
+        calls = []
+        real = handover.run
+        handover.run = lambda argv, stdin=None: calls.append(argv) or type(
+            'Out', (), {'returncode': 0, 'stdout': '[]', 'stderr': ''})()
+        try:
+            self.assertEqual(handover.reap('abc12345'), 0)
+        finally:
+            handover.run = real
+        self.assertEqual(calls[0][1:], [str(ROOT / 'tools/driver_watch.py'), 'stop', 'abc12345'],
+                         'a row off the roster may still have a watcher: f36321f8 had')
+        self.assertEqual(calls[1][:2], ['ccc', 'list'])
+
+    def test_a_stop_ends_the_watcher_on_a_row_and_never_the_one_that_calls_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            real, watch.STATE = watch.STATE, tmp
+            try:
+                Path(watch.pid_file('abc12345')).write_text('700')
+                table = {900: (800, 'python3 driver_watch.py stop abc12345'), 800: (700, 'python3 handover'),
+                         700: (1, 'python3 driver_watch.py run abc12345'), 600: (1, 'zsh')}
+                killed = []
+                kill = lambda pid, sig: killed.append(pid)  # noqa: E731
+                # The watcher reaps its own row to spawn it fresh: the stop is its grandchild.
+                said_own = watch.stop('abc12345', held=lambda ref: 700, table=table, me=900, kill=kill)
+                self.assertEqual(killed, [])
+                self.assertIn('left', said_own)
+                self.assertTrue(os.path.exists(watch.pid_file('abc12345')))
+                # A new row reaps the one that handed over.
+                said_other = watch.stop('abc12345', held=lambda ref: 700, table=table, me=600, kill=kill)
+                self.assertEqual(killed, [700])
+                self.assertIn('stopped', said_other)
+                self.assertFalse(os.path.exists(watch.pid_file('abc12345')))
+                self.assertIn('no watcher', watch.stop('abc12345', held=lambda ref: None, table=table, me=600, kill=kill))
+                self.assertEqual(killed, [700])
+            finally:
+                watch.STATE = real
+
+    def test_a_watcher_that_moves_on_leaves_the_old_row_s_pid_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            real, watch.STATE = watch.STATE, tmp
+            try:
+                host = watch.Host()
+                host.follow('old00001')
+                host.follow('new00001')
+                host.leave('old00001')
+                self.assertFalse(os.path.exists(watch.pid_file('old00001')))
+                self.assertEqual(Path(watch.pid_file('new00001')).read_text(), str(os.getpid()))
+                Path(watch.pid_file('else0001')).write_text('1')
+                host.leave('else0001')
+                self.assertTrue(os.path.exists(watch.pid_file('else0001')), 'another watcher\'s file is not its to remove')
+            finally:
+                watch.STATE = real
 
     def test_the_spawn_is_the_handover_s_own_and_never_a_duplicate(self):
         calls = []
