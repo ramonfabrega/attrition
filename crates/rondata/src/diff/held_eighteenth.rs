@@ -1455,25 +1455,13 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         },
         // Item 5111 (`docs/RECGAME.md` §33): a city's close re-masks every
         // other city whole; world 2,637 -> 3,343, the first parting 2637
-        // (world) -> 3315 (units).
+        // (world) -> 3315 (units). Item 5119 (`docs/RECGAME.md` §33.1):
+        // the Russian Cossack arm reads `has_tribe_bonus(0xd)` live; units
+        // 3,315 -> 4,685, the game whole on all twelve lines.
         moved: Some(super::held_out::Score {
             states: 4685,
-            agreed: [
-                3315, 3355, 4685, 3343, 3343, 3345, 3343, 3343, 3361, 3764, 4085, 3343,
-            ],
-            first: &[
-                ("units", (3315, Some(3329311817), 530924625)),
-                ("builds", (3352, Some(324207569), 2449081361)),
-                ("ammo", (3343, Some(2547964482), 4207663481)),
-                ("deaths", (3343, Some(113206629), 3632830753)),
-                ("groups", (3345, Some(941062654), 2604889369)),
-                ("guys", (3343, Some(2288811808), 3450287613)),
-                ("leaders", (3343, Some(4035140653), 4012793071)),
-                ("cities", (3361, Some(1320211363), 1727452070)),
-                ("items", (3603, Some(3813367308), 3721092612)),
-                ("goods", (3559, Some(2571738214), 2701499496)),
-                ("world", (3343, Some(1061847620), 3538910038)),
-            ],
+            agreed: [4685; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1683,8 +1671,9 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// games taken, from [`EIGHTEENTH_SCORES`] alone. Item 5103: (0, 0) ->
 /// (1, 8), all eight taken and pinned as found. Item 5109: (1, 8) ->
 /// (2, 8), row 32 whole (`check_hit` finds the shooter, `docs/RECGAME.md`
-/// §32).
-pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (2, 8);
+/// §32). Item 5119: (2, 8) -> (3, 8), row 52 whole (the Russian Cossack
+/// arm read live, `docs/RECGAME.md` §33.1).
+pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (3, 8);
 
 /// **The eighteenth battery** (item 5103; DECISIONS 178 §5), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the

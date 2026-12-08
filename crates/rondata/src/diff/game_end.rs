@@ -44,8 +44,11 @@
 /// 5109: (65, 70) -> (66, 70): `check_hit` finds the shooter like any unit,
 /// and row 32 (run2206) is over on 4680, its tick; row 72 (run2208) ends
 /// early still, on 6138 against 6153 (6061 before). `ENDS` unchanged.
+/// Item 5119: (66, 70) -> (67, 70): the Russian Cossack arm is read live,
+/// and row 52 (run2207) is over on 4685, its tick (4732 before). `ENDS`
+/// unchanged.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (66, 70);
+pub(crate) const GAME_END: (usize, usize) = (67, 70);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
