@@ -739,6 +739,15 @@ impl Sim {
     /// `FILTER_DOMAIN, d` when `domain` is `Some(d)`:
     /// `Search::valid_filter@0067dbb0`'s arm for it (`0067e06b`) is
     /// `type +0x218 == d`, [`crate::Unit::kind`]'s domain.
+    ///
+    /// **The walk is [`Self::find_unit_walk`]'s, and a tie goes to the last**
+    /// (item 5121, `docs/RECGAME.md` §32.2): `ObjectsData::find_unit@0065ca80`
+    /// compares `<=` on both of its walks. This crate scanned storage order
+    /// and kept the first of a tie. Row 72's 5611 tick (run2208): who=5's
+    /// `find_muster_spot` on its element `5/2037` found who=2's `2/19` and
+    /// `2/151` both at `vector_dist` 1932; ours took `2/19`, cell (80, 50),
+    /// and the original `2/151`, cell (80, 49), so armies 2 and 4 formed
+    /// 192 off a different cell's centre.
     pub(crate) fn nearest_enemy_attacker_in(
         &self,
         who: Player,
@@ -746,23 +755,17 @@ impl Sim {
         range: i32,
         domain: Option<crate::territory::attrition::Domain>,
     ) -> Option<usize> {
-        let mut best: Option<(i32, usize)> = None;
-        for (i, u) in self.units.iter().enumerate() {
-            if !u.alive() || !u.on_map || u.is_gaia() || !self.is_enemy(who, u.owner) {
-                continue;
-            }
-            if domain.is_some_and(|d| u.kind.domain != d) {
-                continue;
-            }
-            if self.attack_of(Obj::Unit(i)) == 0 || !self.profile(Obj::Unit(i)).combat_role {
-                continue;
-            }
-            let d = super::dist(u.pos, p);
-            if d <= range && best.is_none_or(|(bd, _)| d < bd) {
-                best = Some((d, i));
-            }
-        }
-        best.map(|(_, i)| i)
+        self.find_unit_walk(p, range, |i| {
+            let u = &self.units[i];
+            u.alive()
+                && u.on_map
+                && !u.is_gaia()
+                && self.is_enemy(who, u.owner)
+                && domain.is_none_or(|d| u.kind.domain == d)
+                && self.attack_of(Obj::Unit(i)) != 0
+                && self.profile(Obj::Unit(i)).combat_role
+        })
+        .map(|(_, i)| i)
     }
 }
 
