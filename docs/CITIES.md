@@ -2620,6 +2620,10 @@ heal, ejection), then the sites' `construct_hits` refresh.
     5122a): the original asks `level > 4` of a building without `flags &
     0x20`, and `Sim::capture_eligible` asks `> 5` of every building.
 
+18. **A dock's deferred ejection on a blow** (item 5122, parked 5122b):
+    `do_damage@0064a480:1136`–`:1154` defers `eject_contents` on a dock
+    struck by the Fire Raft line or an air attacker; not built.
+
 ## 12.1 The docs-versus-code pass, 2026-09-05
 
 `docs/audit/2026-09-05-cities-vs-code.md` (Opus reader, Opus adjudication).
