@@ -6772,6 +6772,46 @@ on the score alone. The puncture draws on 5253 are inferred from the twelve line
 on the trace. An air shooter's round, searching `SEARCH_NON_FRIENDLY`, could not find its shooter before or after
 this item; no diff reaches that arm.
 
+### 32.1 Row 72 from 5611: the muster's enemy search keeps the last of a tie (item 5117)
+
+**The word.** Row 72 (run2208's sums) parts on units and groups on 5611. Run2238's ranges (5607 to 6153,
+`docs/RUNS.md`) agree on every line from 5608 to 5610. On 5611:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| groups 320 (who=5, army 2, 6 units) | `ox`, `oy` | 61961, 38920 | 61939, 38170 |
+| | `o_angle` | 1605566464 | 1706491904 |
+| groups 328 (who=5, army 4, 75 units) | `ox`, `oy`, `o_dist` | 61961, 38920, 222 | 61939, 38170, 216 |
+| | `o_angle` | 1605566464 | 1706491904 |
+| units, the 61 members' `order.move` (e.g. record 20, `5/20`) | `x`, `y` | 61224, 39672 | 61080, 38808 |
+
+**The direction.** Both sides acted. Each re-forms both armies on 5611 (`order_num` 4 → 6 and 21 → 23), and the order's
+point differs. `RON_DEBUG_ARMIES` on the solve walk shows both armies at status 18 (forming and marching) on who=5's own
+building `5/2024` at (63840, 40800), hurry 1, muster (80, 50). `Army::do_forming@006f43c0` orders at the muster cell's
+centre projected `0xc0` along `muster_angle` (`do_forming_steps`). Ours' point is cell (80, 50)'s centre (61824, 38784)
+plus (137, 136); theirs fits cell (80, 49)'s centre (61824, 38016) plus (115, 154), the same 192 along a steeper angle.
+So the original's `find_muster_spot` put the muster at (80, 49) on 5611, and ours at (80, 50).
+
+**The leaf.** The target is a friend's city, so `Army::find_muster_spot@006f5cc0` walks the city's chain. At the first
+element that is damaged and under attack, `5/2037` at (63360, 39552), it asks `find_unit(point, SEARCH_ENEMY, who,
+0x900, 0x200, FILTER_COMBAT, …, FILTER_DOMAIN, 0, 0)` and musters at the found unit's cell (`MusterView::find_combat`).
+A probe (`RON_PROBE_MUSTER`, one commit, reverted whole as `a094802c6`) printed the candidates on the 5611 tick. Two of
+who=2's units stand at `vector_dist` 1932 from the element: Marine Riflemen `2/19` at (61848, 38424), cell (80, 50), and
+`2/151` at (62040, 38280), cell (80, 49). Ours' `Sim::nearest_enemy_attacker_in` scans storage order and keeps the first
+of a tie, `2/19`. `ObjectsData::find_unit@0065ca80` compares with `<=` on both of its walks, so a tie goes to the last in
+walk order. `Sim::find_unit_walk`, with the same filters, returns `2/151`, theirs' cell. This is parked 4691a's walk
+order (`docs/ARMY.md`, "What is not established"), and row 72 is the first walk known to reach it.
+
+**Not built here.** The context passed 200 k before the build began (DECISIONS 134 §9). The build is one change:
+`nearest_enemy_attacker_in` walks `find_unit_walk` with its own filters (enemy by `valid_search` 3, land, attack and the
+combat role, `0x900`). `find_target` beside it already does (item 4794). Its killer is a row 72 test played to 5611,
+holding groups 320 and 328's `ox`, `oy` at (61939, 38170), with a mutation that keeps the first of a tie.
+
+**What is not established.** That the walk order alone closes 5611: the probe shows `find_unit_walk` naming theirs'
+cell, but the twelve lines past 5611 were not walked on it. `find_unit`'s `0x200` region test (`param_6 & 0x200`: the
+candidate's cell region equal to the element's, on both walks) is read, not built; whether the two tied units stand in
+the element's region was not printed.
+
 ## 34. Parity held out, eighteenth: row 112 from 8043 (item 5112)
 
 Row 112 (Great Lakes, age 5, the Huge map with eight seats; run2210's sums, 13,014 states; run2226's ranges from 8039

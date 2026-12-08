@@ -48640,3 +48640,23 @@ alone (Nile Delta, age 0, the Huge map with eight seats), and its units line par
   12280 one range parts: who 6's unit slot 446, type 324, record 25, at (53485, 13127), `near_o` 46 in ours and 2009 in
   theirs, `near_who` 5 and 2. Ours names a unit of who 5 as the nearest and the original a building of who 2. The same
   record parts alone on 12281; on 12282 its guy and its `collide_frame..play` follow: 83 ranges over 12281 to 12284.
+
+## run2238 — parity held out, eighteenth, row 72's file from 5607 to 6153 with every line's ranges (2026-12-08, item 5117)
+
+`docs/journal/2026-12-08-item-5117.md`, `docs/RECGAME.md` §32.1. **What the disk could not answer**: run2225's ranges
+stop at 5504, and row 72 (run2208's sums, Great Lakes, age 5, the Huge map with eight seats) first parts on 5611 after
+item 5109 (units and groups). The take: `zsh tools/pass_takes.sh <job dir> --wait 1800` on a one-line `takes.tsv`
+(`run2238`, `item5103-row072-24000.rcx`, end 6153, word 5611), so the launch line is `pass_takes.sh`'s own: `--end-frame
+6153 --allow-early-end`, `RNG_FROM=5607`, `RNG_MASK=0xfff`, `--cover cover=1`. Pool lane 1, 03:18:59 to 03:27:00
+(−05:00), `waitrun.sh` exit 0, receipt `last_frame` 6153, no relaunch, no page fault. The console was idle 10,198 s before
+the launch (`tools/gamelog/away.sh`). Disk 222 GB free before, 236 after. Map 14, seed 12345.
+
+- `rontrace.ranges` 2,104,628,196 bytes in two pieces, SHA-256
+  `74ca97ce3ce32e853033a38b6513024acb9abe4a3b8b52d21d4d392a4aa5f97d`; `rontrace.log` 1,355,127,040 bytes, SHA-256
+  `bdb2352e1dc411d51f979f62cec28b03bc720336b8f48eee279848237ae2857b`, and its sums file 19,967,936. Filed with
+  `filerun.py run2238 heldout18-row072-ranges-6153` (linked).
+- **Printed** (`print_ranges … run2238/map-14 5607 5611`): the set starts on 5608; 5608 to 5610 agree on every line. On
+  5611, 268 ranges part, all who=5's: groups 320 (army 2) and 328 (army 4) on `ox`, `oy`, `o_angle` (and 328's
+  `o_dist`), ours (61961, 38920), 1605566464, 222; theirs (61939, 38170), 1706491904, 216. Their 61 units' move orders
+  follow (`order.move`, `path[k]`, `order.group`); the original holds 22 path ranges more (call site `0x46d980`). Both
+  sides issue the two orders on 5611 (`order_num` 4 → 6 and 21 → 23).

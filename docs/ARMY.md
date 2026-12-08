@@ -1980,6 +1980,8 @@ Checks, cheapest first (`rondata::diff`, `army_tests`):
   journal): `enemy_combat_building_near` tests the attack alone; no walk is known to reach the difference.
 - **§13's chase search lacks `find_unit`'s `0x200` region test and its walk order** (4691a, item 4691's journal):
   `nearest_enemy_attacker_in` keeps the first nearest by object number; no walk is known to reach either.
+  **Amended** (item 5117, `docs/RECGAME.md` §32.1): row 72 of the eighteenth reaches the walk order on 5611, a tie at
+  1932 between `2/19` and `2/151` that `find_unit_walk` gives to theirs' `2/151`; found, not yet built.
 - ~~**Which city Great Lakes 8442 picks, and where the army musters on
   it**~~ — **settled by item 352 (§16.9)**, and without an `ARMYDATA`
   record: the order's `orig` reconstructs the muster cell uniquely through
