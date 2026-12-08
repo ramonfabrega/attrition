@@ -6772,6 +6772,46 @@ on the score alone. The puncture draws on 5253 are inferred from the twelve line
 on the trace. An air shooter's round, searching `SEARCH_NON_FRIENDLY`, could not find its shooter before or after
 this item; no diff reaches that arm.
 
+### 32.1 Row 72 from 5611: the muster's enemy search keeps the last of a tie (item 5117)
+
+**The word.** Row 72 (run2208's sums) parts on units and groups on 5611. Run2238's ranges (5607 to 6153,
+`docs/RUNS.md`) agree on every line from 5608 to 5610. On 5611:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| groups 320 (who=5, army 2, 6 units) | `ox`, `oy` | 61961, 38920 | 61939, 38170 |
+| | `o_angle` | 1605566464 | 1706491904 |
+| groups 328 (who=5, army 4, 75 units) | `ox`, `oy`, `o_dist` | 61961, 38920, 222 | 61939, 38170, 216 |
+| | `o_angle` | 1605566464 | 1706491904 |
+| units, the 61 members' `order.move` (e.g. record 20, `5/20`) | `x`, `y` | 61224, 39672 | 61080, 38808 |
+
+**The direction.** Both sides acted. Each re-forms both armies on 5611 (`order_num` 4 → 6 and 21 → 23), and the order's
+point differs. `RON_DEBUG_ARMIES` on the solve walk shows both armies at status 18 (forming and marching) on who=5's own
+building `5/2024` at (63840, 40800), hurry 1, muster (80, 50). `Army::do_forming@006f43c0` orders at the muster cell's
+centre projected `0xc0` along `muster_angle` (`do_forming_steps`). Ours' point is cell (80, 50)'s centre (61824, 38784)
+plus (137, 136); theirs fits cell (80, 49)'s centre (61824, 38016) plus (115, 154), the same 192 along a steeper angle.
+So the original's `find_muster_spot` put the muster at (80, 49) on 5611, and ours at (80, 50).
+
+**The leaf.** The target is a friend's city, so `Army::find_muster_spot@006f5cc0` walks the city's chain. At the first
+element that is damaged and under attack, `5/2037` at (63360, 39552), it asks `find_unit(point, SEARCH_ENEMY, who,
+0x900, 0x200, FILTER_COMBAT, …, FILTER_DOMAIN, 0, 0)` and musters at the found unit's cell (`MusterView::find_combat`).
+A probe (`RON_PROBE_MUSTER`, one commit, reverted whole as `a094802c6`) printed the candidates on the 5611 tick. Two of
+who=2's units stand at `vector_dist` 1932 from the element: Marine Riflemen `2/19` at (61848, 38424), cell (80, 50), and
+`2/151` at (62040, 38280), cell (80, 49). Ours' `Sim::nearest_enemy_attacker_in` scans storage order and keeps the first
+of a tie, `2/19`. `ObjectsData::find_unit@0065ca80` compares with `<=` on both of its walks, so a tie goes to the last in
+walk order. `Sim::find_unit_walk`, with the same filters, returns `2/151`, theirs' cell. This is parked 4691a's walk
+order (`docs/ARMY.md`, "What is not established"), and row 72 is the first walk known to reach it.
+
+**Not built here.** The context passed 200 k before the build began (DECISIONS 134 §9). The build is one change:
+`nearest_enemy_attacker_in` walks `find_unit_walk` with its own filters (enemy by `valid_search` 3, land, attack and the
+combat role, `0x900`). `find_target` beside it already does (item 4794). Its killer is a row 72 test played to 5611,
+holding groups 320 and 328's `ox`, `oy` at (61939, 38170), with a mutation that keeps the first of a tie.
+
+**What is not established.** That the walk order alone closes 5611: the probe shows `find_unit_walk` naming theirs'
+cell, but the twelve lines past 5611 were not walked on it. `find_unit`'s `0x200` region test (`param_6 & 0x200`: the
+candidate's cell region equal to the element's, on both walks) is read, not built; whether the two tied units stand in
+the element's region was not printed.
+
 ## 33. Parity held out, eighteenth: row 52 from 2637 (item 5111)
 
 **The leaf, both sides** (row 52, Great Sahara, age 2, Huge; run2207's sums, run2222's ranges from 2633 to 2887).
@@ -6890,6 +6930,56 @@ read: 8696 lies past run2226's 8293, so its next word needs a ranges take from 8
 the package's fixed one (the cycle's package carries no other), and that the Air Defense Gun has no second node in any
 age (the shipped art's `<UNIT>` names node 0 alone).
 
+### 34.1 Row 112 from 8696: the sortie's air-defense search walks cells (item 5116)
+
+run2236 is row 112's file from 8692 to the original's close on 13013 with every line's ranges (`RNG_FROM=8692`,
+`RNG_MASK=0xfff`). **The leaf is the computer's sortie, and its air-defense search's radius.** 8693 to 8695 agree on
+every line. On 8696 ten units records part on `orders.count` (ours 0, theirs 1) and `guys.length` (ours 1, theirs 17):
+records 34, 45, 63, 77, 88, 99, 105, 114, 123 and 127, each who=2's Biplane (TI 287), each inside who=2's Airbase
+`2/2025` (`inside_up` 2025). Theirs' order is one `AIRPATROL` to (63840, 30048), home 2025. On 8697 `2/63` leaves the
+base in theirs (`inside_up` −1, `path.length` 1, `pitch` 0x40000000), and builds record 2025's `inside_down` is 77
+against ours' 63. **The direction**: theirs acted, ours made nothing. `(8695 + 2025) % 32 == 0`, the base's sortie
+phase (`Object::do_launch@0064f3b0`, item 4736, §12.3).
+
+A probe on ours' sortie (three commits, reverted whole) printed every candidate on 8695. Ours' best was who=1's wonder
+`1/2041` (19968, 21504) at 172: 1000 × 10 (who=2's team holds 0 wonder points against the enemies' 37) / (44256 / 768 +
+1). That is past the planes' reach of 16,500, so all ten are cleared and none goes. Next is who=2's own Metropolis
+`2/2012` at (63840, 30048), alive and under attack, damage 0: 2000 / (8456 / 768 + 1) = 166, in reach. That is
+theirs' order. Ours scored the same on every phase from 8471. Theirs sent none on 8663 and all ten on 8695. Between
+the two, who=1's Air Defense Gun `1/2097` (21888, 19776) was finished (`active` false on 8663, true on 8695). It is 14
+tiles from the wonder by `vector_dist` of the tiles, outside this crate's twelve.
+
+**The search is cells, not tiles.** `ObjectsData::find_building@0065d260` at radius 0x900 takes its circle arm:
+`(0x900 + 0x2ff) / 0x300` is 3, not above 9 (`65d2dd`–`65d300`). It walks the cells `circle_x/y[..circle_radius[3]]`
+round the point's cell (`div_3_table[v >> 8]`, 768 units, `65d306`–`65d311`) and each cell's chain. Each object passes
+vslots `0xc` and `0x4c` (`65d41f`, `65d42f`), then the type filter. Its distance is `vector_dist` of the two points'
+tiles (`65d471`–`65d4b5`, `sar 6` through `div_3_table`) against 0x900. That is a bound in tiles, and inside three
+cells it never binds. The wonder's cell is (26, 28) and the gun's (28, 25), offset (2, −3), `vector_dist` 3: on the
+circle. `Sim::enemy_air_defense_near` now walks it through `buildings_on_chain`, as `find_enemy_combat_building`
+does. The twelve-tile reading was the function's `SEAM` ("read and not run") and is gone.
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 112 | units 63 (`2/63`, Biplane), 8696 | `orders.count`, `guys.length` | 0, 1 | 1, 17 | as theirs |
+| 112 | units 34 … 127 (the base's other nine), 8696 | `orders.count`, `guys.length` | 0, 1 | 1, 17 | as theirs |
+| 112 | builds 2025 (who=2's Airbase), 8697 | `inside_down` | 63 | 77 | as theirs |
+
+The killer is `diff::held_eighteenth::tests::row_112_s_airbase_skips_a_wonder_an_air_defense_gun_three_cells_off_guards_on_run2236`.
+It compares every units, builds, guys and world range on 8696 and 8697, and checks `2/63`'s one order on theirs. It is
+red on the base ("units' ranges on 8696"). The mutation walking `circle_radius[2]` held (`tools/mutate.py`, `zsh
+exited 101`, the same assertion). `print_ranges … run2236/map-14 8697 8773` finds 0 ranges differing over 8697 to
+8771. Against run2210's sums the row's first parting moves **8696 → 8772** (units): units agreeing 8,696 → 8,887,
+builds 8,697 → 8,903, ammo 8,698 → 8,896, deaths 8,711 → 8,899, groups 8,717 → 8,916, guys 8,697 → 8,892, leaders
+8,701 → 8,890, cities 8,719 → 8,910, items 9,839 → 10,117, goods 8,998 → 9,962, world 8,697 → 8,897. Ours is no
+longer over before the original's close (12864 → not over, `ENDS`' `(2210, 0, 0, −1, −1)`). Not whole.
+
+**The next word**: on 8772 units record 75, who=4's unit slot 823 (type 242, at (29656, 68173)), `collide_o` ours 49
+and theirs 56, alone; the same on 8773. run2236 holds it.
+
+*Diff-backed*: the row, by run2236's 8696 to 8771. *Read, not diffed*: that the filter is the Air Defense Gun's ident
+and not its lineage (`docs/GOLDEN.md` §50); the `SEARCH_ENEMY` predicate's direction (`is_enemy(owner, who)`, as it
+stood).
+
 ## 35. Parity held out, eighteenth: row 132 from 1134 (item 5113)
 
 **The word.** Row 132 (run2211's sums: East Indies, age 8, the Huge map, eight seats in four teams of two; 11,846
@@ -6934,4 +7024,57 @@ each over its own rare. The resync gives both lists `[seat 0's, seat 1's object 
   (`+0xc`, `+0x4c`, `+0x10`, `+0x2c`) are the arms item 1446 ported, unchanged here.
 - The original's unit loop runs over eight seats (`0x15c..0x17c`). Ours sorts every owner and leaves seats 8 and 9
   to `update_seen`'s own `who >= 8` refusal. The two agree while no unit of those seats lights fog.
-- Row 132's next word, builds on 3109, is past run2221's ranges (1384), and nothing on disk reaches it.
+- ~~Row 132's next word, builds on 3109, is past run2221's ranges (1384), and nothing on disk reaches it.~~ Read off the
+  sums alone and closed by §35.1 (item 5118).
+
+### 35.1 Row 132 from 3109: a rival with Computerization has seen a building on its land (item 5118)
+
+**The word.** Row 132 (run2211's sums) parted first on builds on 3109: ours 1830627663, theirs 1491151215, the line
+145,474 bytes long in both. Run2221's ranges stop at 1384, so the leaf was read off the sums. `tools/adler_solve.py
+… builds 3109` fits one byte twice, each +32: record 2044's `job_counter..demolition[26]` 202 → 234, and record 2010's
+`who..y_internal[9]` 6 → 38. The second is byte 2 of a standing building's masked `x`, a move of `0x200000`, and it
+leaves the fits by 3112. The first holds on 3110 and 3112. Byte 26 of the `WallData` range is `+0x62`, `ever_seen`.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 3109 to 3112 | builds `1/2044` (seat 1's city, type 414, under construction) | `ever_seen` | 202 (seats 1, 3, 6, 7) | 234 (and seat 5) |
+
+On 3109 ours prints the same record's `flags` 35 → 51 (`damage_marked`) and `construct_hits` 14 → 18. That is the
+building's eight-point bleed on a rival's land, which ours already makes. So the city stands on seat 5's ground on
+both sides.
+
+**The direction.** Theirs wrote seat 5's bit and ours did not. `ever_seen` has four writers in the export:
+`Wall::check_ever_seen@0063ce70` (the scan of the current sight over the footprint, ported), two arms of
+`Wall::process@00640450` (`:230`–`:233` and `:266`–`:269`, one for each side of the rush-rules branch), and
+`Build::process@0061edf0:574` (a leader targeting the city under `team_style == 2`). The `Wall::process` arm runs on
+`(frame + o) % 32 == 0`, and `3108 + 2044 = 5152 = 161 × 32`: the hook frame our state 3109 pairs with.
+
+**The rule.** `Wall::process` takes the land's owner (the cell under the building, or for a dock
+`check_enemy_adjacent`'s ring) through three refusals: below 0, the owner's own, an ally. Before the started test
+that disbands a site or bleeds a building, it then reads that owner's `leader_flags & 0x2000`. That bit is
+Computerization's territory reveal (`holds_bonus(…, territory_reveal_preq)`; the leaders line's own bit,
+`checksum/leaders.rs`). When it is set and the owner's bit is not yet in `ever_seen`, the arm ors it in and calls
+`check_ever_seen(this, 1)`. Ours carried the bleed and dropped this arm. `Sim::enemy_land_owner`
+(`combat/fight/stats.rs`) now returns the rival that `bleeds_in_enemy_land` refused on.
+`Sim::enemy_land_revealed` (`vision.rs`) sets the bit and calls `check_ever_seen(b, true)`. `Sim::process_building`
+(`cities/city.rs`) asks it in place of `bleeds_in_enemy_land`, ahead of the disband and the bleed.
+
+**The score.** Row 132 (run2211, 11,846 states): builds 3,109 → 3,464; the first parting 3109 → 3153, on builds
+(units 3,465 unchanged). Rows 92 and 112 did not move. `EIGHTEENTH_SCORES[6].moved`, re-pinned by
+`repin_held.py --row 132 --write`.
+
+**Tests.** `a_building_on_a_computerized_rival_s_ground_is_ever_seen_by_it` (sim, `cities_tests.rs`), written red
+first on the base (`left: 0, right: 2` at the bonus's step): a finished barracks on seat 1's land bleeds 8 on its
+32-frame step without the bit. Off the step, with Computerization held, nothing is written. On the next step the
+bit is set and the bleed still lands.
+
+**What is not established.**
+- The rush-rules branch (`:266`, every 16 frames while war is not allowed) is not modelled, as
+  `ENEMY_TERRITORY_PERIOD` already says. The arm rides the 32-frame step alone.
+- `Build::process`'s `team_style == 2` writer (`:574`) is not ported. No row of the eighteenth plays that style.
+- The arm's forced `check_ever_seen` returns early in ours when the world has no fog (`has_fog`), and the original
+  has no such gate. The bit is set either way; on a fogless map ours skips the meet loop.
+- Row 132's next word, builds on 3153 (ours 3410455255, theirs 639068951), is past run2221's ranges. The solve fits
+  record 2028's `job_counter..demolition[25]` 16 → 80, the high byte of `build_masks`, on seat 7's city `7/2028`:
+  ours 0x1000 (`activated`), theirs 0x5000, with `eject_pending` (0x4000) set. It also fits record 2020's `type[1]`
+  1 → 65, a type moved by `0x4000`. Both are candidates.

@@ -9136,8 +9136,10 @@ Item 1200's nine, on `f937c042`, the same way:
 **What is not established.**
 - The silo's sortie arm, ~~the forts' and wonders' values~~ (built,
   item 4562; the wonders' held by run1784, `docs/RECGAME.md` §12.3, the
-  forts' from the listing alone), the `AIRDEFENSE` search's radius and
-  `STEALTHBOMBER`: no staging reaches them.
+  forts' from the listing alone), ~~the `AIRDEFENSE` search's radius~~
+  (`circle_radius[3]` cells of 768 units, not twelve tiles; held by
+  run2236, item 5116, `docs/RECGAME.md` §34.1) and `STEALTHBOMBER`: no
+  staging reaches them.
 - Whether `find_building`'s `AIRDEFENSE` filter is the lineage or the
   type: ours asks the Air Defense Gun's ident, so a Radar or a SAM is no
   defence here (item 4941 found the clock and the price ask the lineage;

@@ -43,10 +43,11 @@
 /// stands; row 112 still ends early in ours, now on 12864 (run2210). Item
 /// 5109: (65, 70) -> (66, 70): `check_hit` finds the shooter like any unit,
 /// and row 32 (run2206) is over on 4680, its tick; row 72 (run2208) ends
-/// early still, on 6138 against 6153 (6061 before). `ENDS` unchanged.
-/// Item 5119: (66, 70) -> (67, 70): the Russian Cossack arm is read live,
-/// and row 52 (run2207) is over on 4685, its tick (4732 before). `ENDS`
-/// unchanged.
+/// early still, on 6138 against 6153 (6061 before). `ENDS` unchanged. Item
+/// 5116: (66, 70) stands; row 112 is not over in ours by the original's
+/// close on 13013 (run2210, parted on 8772). Item 5119: (66, 70) -> (67,
+/// 70): the Russian Cossack arm is read live, and row 52 (run2207) is over
+/// on 4685, its tick (4732 before). `ENDS` unchanged.
 #[cfg(test)]
 pub(crate) const GAME_END: (usize, usize) = (67, 70);
 
@@ -125,7 +126,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2206, 0, 1, -1, 0),
     (2207, 0, 1, -1, 0),
     (2208, 0, 1, -1, 0),
-    (2210, 0, 1, -1, 0),
+    (2210, 0, 0, -1, -1),
     (2211, 0, 0, -1, -1),
     (2212, 0, 1, -1, 0),
 ];

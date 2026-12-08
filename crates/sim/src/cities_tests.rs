@@ -1930,6 +1930,52 @@ fn a_building_bleeds_in_enemy_territory_and_a_ghost_is_removed() {
     assert_eq!(sim.economy.ledgers[0].bucket[1], before + 100);
 }
 
+/// **A building on the ground of a leader holding Computerization is seen
+/// by that leader** (item 5118, `docs/RECGAME.md` §35.1):
+/// `Wall::process@00640450`, between the enemy-land refusals and the
+/// started test, ors the land's owner into `ever_seen` (`+0x62`) when
+/// `leader_flags & 0x2000` (the territory reveal) is set, then calls
+/// `check_ever_seen(this, 1)`. Row 132's seat-1 city `1/2044` on seat 5's
+/// land read `ever_seen` 202 in ours and 234 in the original from 3109.
+#[test]
+fn a_building_on_a_computerized_rival_s_ground_is_ever_seen_by_it() {
+    use crate::tech::{Kind, TypeDef};
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let b = sim.place_building(0, t.barracks, tile_pos(40, 40)).unwrap();
+    finish(&mut sim, b);
+    let mut tree = sim.tables.tech_tree.clone();
+    let computerization = tree.types.len();
+    tree.types
+        .push(TypeDef::new("Computerization", Kind::Final));
+    tree.roles.territory_reveal_preq = Some(computerization);
+    sim.set_tech_tree(tree);
+    for p in &mut sim.tech {
+        p.tech.resize(computerization + 1, false);
+    }
+    sim.world
+        .set_owner(tile_pos(40, 40).cell(), Owner::Player(1), Owner::None);
+    let f = (1000..)
+        .find(|f| sim.buildings[b].phase(*f) % 32 == 0)
+        .unwrap();
+    let before = sim.buildings[b].ever_seen & 2;
+    assert_eq!(before, 0, "nobody of seat 1 has looked");
+    sim.process_building(b, f);
+    assert_eq!(sim.buildings[b].damage, 8, "the bleed's step");
+    assert_eq!(sim.buildings[b].ever_seen & 2, 0, "without the bonus");
+    sim.tech[1].tech[computerization] = true;
+    sim.process_building(b, f + 16);
+    assert_eq!(sim.buildings[b].ever_seen & 2, 0, "off the 32-frame step");
+    sim.process_building(b, f + 32);
+    assert_eq!(
+        sim.buildings[b].ever_seen & 2,
+        2,
+        "the land's owner holds Computerization: its bit"
+    );
+    assert_eq!(sim.buildings[b].damage, 16, "and the bleed still lands");
+}
+
 #[test]
 fn the_clock_is_rebaked_when_the_wall_stats_go_stale() {
     // Two land regions, so a nomad may place a foothold city in each.

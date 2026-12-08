@@ -3119,7 +3119,7 @@ impl Sim {
         let who = self.buildings[b].owner;
         if phase % build::ENEMY_TERRITORY_PERIOD == 0
             && !self.cities.nation[who as usize].disable_building_attrition
-            && self.bleeds_in_enemy_land(b)
+            && self.enemy_land_revealed(b)
         {
             // `attrition_stamp3` (`Wall::process@00640450`, `docs/LEADERS.md`
             // §5.2): an unstarted site's disband re-stamps every time; a
