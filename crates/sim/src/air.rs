@@ -1635,7 +1635,8 @@ impl Sim {
     ///   owner is not at peace with, best = -1, strictly greater replaces:
     ///   L's cities with city_flags & 3 == 3 (alive and under attack):
     ///     skipped when the owner lacks STEALTHBOMBER and an AIRDEFENSE of
-    ///     an enemy's stands within 0x900 (find_building, SEARCH_ENEMY);
+    ///     an enemy's stands on the 0x900 search's circle of cells
+    ///     (find_building, SEARCH_ENEMY);
     ///     (damage / 100 + 1000), doubled when L is_ally the owner,
     ///     / (vector_dist(city building - base) / 768 + 1)
     ///   when L is_enemy the owner, the same skip, L's forts below its
@@ -1656,8 +1657,8 @@ impl Sim {
     /// reach: the plane's orders are cleared and it takes none.
     ///
     /// SEAM: `leader_flags2 & 8`, the combat AI's scenario switch, which
-    /// no staging sets; the AIRDEFENSE search's radius, read as twelve
-    /// tiles from `find_building`'s tile arithmetic and not run.
+    /// no staging sets. The AIRDEFENSE search walks `circle_radius[3]`
+    /// cells ([`Sim::enemy_air_defense_near`], item 5116).
     fn computer_sortie(&mut self, b: usize) {
         let owner = self.buildings[b].owner;
         if self
@@ -1949,29 +1950,50 @@ impl Sim {
     /// `ObjectsData::find_building(x, y, SEARCH_ENEMY, who, 0x900, 0,
     /// FILTER_TYPE, AIRDEFENSE, 0)@0065d260 >= 0`, as the sortie asks it:
     /// a live, **built** building of the AIRDEFENSE line whose owner is an
-    /// enemy of `who`'s, within twelve tiles. SEAM: the radius's unit, read
-    /// and not run (no staging has put one beside a city).
+    /// enemy of `who`'s, on a cell of the search's circle.
+    ///
+    /// **The radius is cells, not tiles** (item 5116, `docs/RECGAME.md`
+    /// §34.1). `(0x900 + 0x2ff) / 0x300` is 3, not above 9, so the search
+    /// takes its circle arm (`65d2dd`–`65d300`): the cells
+    /// `circle_x/y[..circle_radius[3]]` round `at`'s cell (`div_3_table[v
+    /// >> 8]`, 768 units), in bounds, each cell's chain from its head
+    /// ([`Sim::buildings_on_chain`], the walk
+    /// [`Sim::find_enemy_combat_building`] already takes). Its distance is
+    /// `vector_dist` of the two points' tiles (`65d471`–`65d4b5`, `sar 6`
+    /// through `div_3_table`) against 0x900, a bound in tiles that never
+    /// binds inside three cells. run2236: who=1's Air Defense Gun `1/2097`
+    /// (21888, 19776), finished between 8663 and 8695, is 14 tiles from
+    /// the wonder `1/2041` (19968, 21504) and three cells off it; on 8695
+    /// who=2's Airbase `2/2025` skips the wonder and sends its ten Biplanes
+    /// to its own Metropolis `2/2012`. This crate's twelve-tile disc kept
+    /// the wonder at 172 over the city's 166 and sent none.
     ///
     /// **A site is not a defense** (item 4736, `docs/RECGAME.md` §12.3):
     /// the search's circle arm calls each object's vslot `0xc` and then
-    /// `0x4c`, and skips it on a zero from either (`65d57e`, `65d58d` `je
-    /// 0x65d6da`). On `Build` those are `0x46cda0` (`flags & 1`, alive) and
+    /// `0x4c`, and skips it on a zero from either (`65d41f`, `65d42f` `je
+    /// 0x65d4df`). On `Build` those are `0x46cda0` (`flags & 1`, alive) and
     /// `0x472350` (`movzbl 0x8(%ecx); and $4`, the built bit), read off the
     /// PE's vtable at `0xb42174`. run1784: who=1 places the AIRDEFENSE site
     /// `1/2046` on 3783, `flags` 0x41 on both sides through 3792, nine tiles
     /// from its wonder `1/2026`; on 3791 who=2's Airbase `2/2033` still
     /// scores the wonder, out of reach, and sends none of its five planes.
     fn enemy_air_defense_near(&self, who: crate::Player, at: Pos) -> bool {
-        let a = at.tile();
-        self.buildings.iter().enumerate().any(|(x, bd)| {
-            bd.alive
-                && bd.active
-                && self.is_enemy(bd.owner, who)
-                && self.building_ident(x) == crate::cities::build::Ident::AirDefense
-                && {
-                    let p = bd.pos.tile();
-                    vector_dist(p.x - a.x, p.y - a.y) <= 0x900 / 0xc0
-                }
+        let circ = crate::ai::ai_place::circle();
+        let home = at.cell();
+        let (w, h) = (self.world.width(), self.world.height());
+        (0..circ.radius[(0x900 + 0x2ff) / 0x300]).any(|k| {
+            let cell = crate::world::Cell::new(home.x + circ.x[k], home.y + circ.y[k]);
+            if cell.x < 0 || cell.y < 0 || cell.x >= w || cell.y >= h {
+                return false;
+            }
+            self.buildings_on_chain(cell).any(|x| {
+                let bd = &self.buildings[x];
+                bd.alive
+                    && bd.active
+                    && bd.owner < crate::world::PLAYER_SLOTS
+                    && self.is_enemy(bd.owner, who)
+                    && self.building_ident(x) == crate::cities::build::Ident::AirDefense
+            })
         })
     }
 
