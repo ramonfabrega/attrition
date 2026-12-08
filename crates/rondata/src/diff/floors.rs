@@ -550,13 +550,15 @@ pub const MAPGEN: Mapgen = Mapgen {
 // whole); its `army_normalize` wrapper moved to `groups/group/pool.rs` beside that recount.
 // Item 5072: `largest` 3,741 -> 3,740 (-1), the file now `movement/collide.rs`: `ai/army.rs`'
 // `close_army` and `army_init`'s takeover share `seat_closed_group`, in `groups/group/pool.rs`.
+// Item 5123: `largest` 3,740 -> 3,739 (-1), `movement/collide.rs`: the collision scan's
+// `chain_from` walks the whole chain, where `wreck_from` walked the death list after the units.
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 11),
     ("test-tails", 0),
     ("sweep-lines", 17_310),
     ("names", 15),
     ("fields", 22),
-    ("largest", 3_740),
+    ("largest", 3_739),
 ];
 
 /// **The queue's line as the seventy-fourth pass wrote it, before
