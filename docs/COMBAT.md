@@ -1089,6 +1089,47 @@ the build, and has all of them now.
   `a_flamethrower_burns_stand_in_citizens_out_of_a_garrisoned_city` is a
   hand-built case.
 
+### 7.5 A dock struck by a Fire Raft or from the air defers its ejection
+
+*Item 5128, 2026-12-08, Opus 5.5. Named by a packet and diff-backed on row 132
+of the eighteenth (run2268, run2246's 3153;
+`row_132_s_shipyard_5_2028_defers_its_ejection_under_the_mig_1_117_s_crash_on_3152`);
+built in `sim::combat::fight::dock`. `docs/RECGAME.md` §35.4.*
+
+`Object::do_damage@0064a480:1136`–`:1154` (`LAB_0064c089`, listing
+`64c089`..`64c107`), on a hit that `take_damage` did not kill, after the
+Sunkawakan's pay (`:1068`–`:1131`) and ahead of the capture check. Only a
+target that passed `:1070`'s vslot `0x20` (a Build proper) reaches it:
+
+```text
+if T's type is_dock                          (type vslot 0x108 → BuildTypeData::is_dock@00472a70
+                                              → vslot 0x60 ObjectTypeData::is(DOCK 0x1b0, 0): the type
+                                              itself, or its is_list — Dock, Anchorage, Shipyard)
+  and ( A's TypeIndex is FIRERAFT 0x14e      (units[A.who][A.o] +0x18 → +4, by equality)
+        or A's TypeIndex is HEAVYFIRERAFT 0x14f
+        or A's type domain (+0x218) is 2 )   (air: a fighter, a bomber, a crash round's dead shooter)
+  T.eject_contents(1, -1, 0, 1)              (a building: build_masks |= 0x4000, eject_pending)
+```
+
+Unlike the Flamethrower's arm (§7.4), it asks nothing of the garrison and
+nothing of the hangar test. The attacker is `do_damage`'s `this`, the
+shooter's slot as the round holds it, so a crash round whose plane died
+frames earlier still answers the domain test (row 132: the Mig `1/117`,
+dead on 3134, its crash round landing on the Shipyard `5/2028` on 3152).
+
+**How it was established.** run2268 is a packet at logger frame 3152;
+`step4.py --entry 65dce0 --then 65db70 --watch <5/2028>+0x60:2` over tick
+3152 records four writes: `Wall::process` twice (`0x1000`),
+`take_damage+0x4c9` (`0x1030`), and `eject_contents+0x8a` (`0x5030`),
+called from `do_damage+0x1c8c`. Hooks on `64c0a2`/`64c0a8` show vtable
+`b42b94`'s slot `+0x108` (`0x472a70`, the PE) answering 1 on the type object
+`0x36c10e4`, `TypeIndex` 434, `SHIPYARD`, whose `is_list` reads 432, 433,
+434; `64c0dd` shows the attacker's `TypeIndex` `0x12b` (`MIG`), so the
+domain test decided it.
+
+**Not established.** No capture has shown the Fire Raft arm, nor a garrisoned
+dock's ejection carried out on a later frame by this arm's bit.
+
 ---
 
 ## 8. The firing cadence
