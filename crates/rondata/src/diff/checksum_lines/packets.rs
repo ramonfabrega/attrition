@@ -1662,6 +1662,14 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          set_blocked_at's neighbour arm under Build::close's re-mask of who=3's city; no word \
          walks it",
     ),
+    (
+        "run2266",
+        8889,
+        "the eighteenth battery's row 112 with a packet at 8889, the blow's own tick (item \
+         5127): step4.py over Objects::process_all then inc_time watches who=5's cast_bribe \
+         swap 2/130 and Unit::close clear its decoy bit before its round strikes 5/122; no word \
+         walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk

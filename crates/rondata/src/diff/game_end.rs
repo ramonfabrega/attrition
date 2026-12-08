@@ -50,8 +50,11 @@
 /// on 4685, its tick (4732 before). `ENDS` unchanged. Item 5121: (67, 70)
 /// -> (68, 70): the muster's enemy search keeps the last of a tie, and row
 /// 72 (run2208) is over on 6154, its tick (6138 before). `ENDS` unchanged.
+/// Item 5127: (68, 70) -> (69, 70): a bribed decoy's closed slot is no
+/// decoy, and row 112 (run2210) is over on 13014, its tick (not over by
+/// the original's close before). `ENDS` unchanged.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (68, 70);
+pub(crate) const GAME_END: (usize, usize) = (69, 70);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
