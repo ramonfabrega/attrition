@@ -160,7 +160,8 @@ impl Sim {
         let flame = matches!(source, HitSource::Round(Some(p)) if p.flame);
         if std::env::var("RON_PROBE_5125").is_ok() && (8820..8891).contains(&frame) && matches!(target, Obj::Unit(u) if self.units[u].owner == 5 && self.units[u].index == 122) {
             let a = match attacker { Obj::Unit(u) => format!("{}/{}", self.units[u].owner, self.units[u].index), Obj::Building(b) => format!("b{b}") };
-            eprintln!("PROBE5125 blow f{frame} on 5/122 by {a} ammo {ammo} count {count} splash {splash} quiet {quiet}");
+            let dec = matches!(attacker, Obj::Unit(u) if self.units[u].decoy);
+            eprintln!("PROBE5125 blow f{frame} on 5/122 by {a} ammo {ammo} count {count} splash {splash} quiet {quiet} decoy {dec}");
         }
         // **No test of the target at the head** (`Object::do_damage@0064a480
         // :133`–`:145`, item 5087, A19): `param_6 < 1`, then the decoy.
@@ -261,6 +262,10 @@ impl Sim {
             let at = self.pos_of(attacker);
             self.attempt_launch(b, at);
         }
+        if std::env::var("RON_PROBE_5125").is_ok() && (8820..8891).contains(&frame) && matches!(target, Obj::Unit(u) if self.units[u].owner == 5 && self.units[u].index == 122) {
+            let Obj::Unit(t) = target else { unreachable!() };
+            eprintln!("PROBE5125 dmg f{frame} dmg {dmg} contact {} damage_frame {} damage_o {} overkill_frames {} captain {} pct {pct}", self.units[t].contact, self.units[t].combat.damage_frame, self.units[t].combat.damage_o, self.tables.tuning.overkill_frames, at.captain);
+        }
         // Step 5: scale.
         let dealt = combat::scale(
             dmg,
@@ -320,6 +325,10 @@ impl Sim {
             splash,
             Some((source, angle)),
         );
+        if std::env::var("RON_PROBE_5125").is_ok() && (8820..8891).contains(&frame) && matches!(target, Obj::Unit(u) if self.units[u].owner == 5 && self.units[u].index == 122) {
+            let Obj::Unit(t) = target else { unreachable!() };
+            eprintln!("PROBE5125 took f{frame} dealt {dealt:?} health now {:?} frac {}", self.units[t].health, self.units[t].damage_frac);
+        }
         let killed = matches!(taken, Taken::Died { .. });
         // **`Armies::emergency` is the CITY alarm's, and a unit never
         // reaches it** (`docs/ARMY.md` §15.8, item 399). The call at
