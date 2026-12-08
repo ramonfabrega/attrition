@@ -259,15 +259,25 @@ impl Sim {
     /// `japanese_level` at all (parked 3510a), and run1208d's Arquebusiers
     /// `1/20` struck the Citizen `0/12` for 12 where the original's +15 %
     /// (ages 3, `epoch[0]` 3) struck 13 + 10/16 (`docs/AI.md` §316).
+    ///
+    /// **The Cossack arm is read live too** (item 5119): `get_damage@
+    /// 00644130:448`–`458` asks `has_tribe_bonus(0xd)` of the attacker's
+    /// leader on the blow. Nothing wrote `russian` before, so a Russian
+    /// stable unit never took its 25 % on siege or supply: row 52 of the
+    /// eighteenth's Rusiny Lancer struck a packed Trebuchet for 35 where
+    /// the original struck 43 (`docs/RECGAME.md` §33.1).
     pub(super) fn mods_of(&self, owner: usize) -> combat::Modifiers {
         let mut m = self.combat.mods.get(owner).copied().unwrap_or_default();
-        if let Some(p) = self.tech.get(owner)
-            && self
-                .tables
-                .tech_tree
-                .has_tribe_bonus(&self.tables.setup, p, 0xf)
-        {
-            m.japanese_level = Some(p.ages.min(p.epoch[crate::tech::Line::Military.index()]));
+        if let Some(p) = self.tech.get(owner) {
+            let bonus = |b| {
+                self.tables
+                    .tech_tree
+                    .has_tribe_bonus(&self.tables.setup, p, b)
+            };
+            if bonus(0xf) {
+                m.japanese_level = Some(p.ages.min(p.epoch[crate::tech::Line::Military.index()]));
+            }
+            m.russian = bonus(0xd);
         }
         m
     }
