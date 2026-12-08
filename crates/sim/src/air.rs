@@ -1761,6 +1761,17 @@ impl Sim {
                 eprintln!("PROBE5116   wonders L{l} pts {} {:?}", self.wonder_points(l), ws);
             }
             for (x, bd) in self.buildings.iter().enumerate() {
+                let d = vector_dist(bd.pos.x - 19968, bd.pos.y - 21504);
+                if d < 4000 && bd.alive {
+                    let (pt, at) = (bd.pos.tile(), crate::Pos { x: 19968, y: 21504 }.tile());
+                    eprintln!(
+                        "PROBE5116   near-2041 b{}/{} ty {:?} at {:?} ident {:?} active {} d {} dtile {} enemy {}",
+                        bd.owner, bd.index, bd.ty, bd.pos, self.building_ident(x), bd.active, d,
+                        vector_dist(pt.x - at.x, pt.y - at.y), self.is_enemy(bd.owner, owner)
+                    );
+                }
+            }
+            for (x, bd) in self.buildings.iter().enumerate() {
                 let near = vector_dist(bd.pos.x - 63840, bd.pos.y - 30048) < 800;
                 if bd.alive && near {
                     eprintln!(
