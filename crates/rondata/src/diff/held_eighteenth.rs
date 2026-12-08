@@ -1937,4 +1937,89 @@ mod tests {
     fn the_eighteenth_held_out_line_reads_as_pinned() {
         super::super::held_out::tests::line_reads_as_pinned(&EIGHTEENTH);
     }
+
+    /// **Row 112's Airbase sees the Air Defense Gun three cells off**
+    /// (item 5116, `docs/RECGAME.md` §34.1). On 8695, `(8695 + 2025) % 32
+    /// == 0`, who=2's Airbase `2/2025` runs the computer's sortie. who=1's
+    /// Air Defense Gun `1/2097` (21888, 19776) was finished since the
+    /// phase before, 14 tiles from who=1's wonder `1/2041` (19968, 21504)
+    /// and three cells (768 units) off it. `find_building@0065d260`'s
+    /// circle arm walks `circle_radius[3]` cells, so the original skips the
+    /// wonder (172 by the ×10 arm, out of reach) and sends the ten Biplanes
+    /// to who=2's own Metropolis `2/2012` (166, 8,456 off, in reach). On
+    /// 8696 each holds one `AIRPATROL` order to (63840, 30048); on 8697
+    /// `2/63` is out of the base. Every units, builds, guys and world range
+    /// on 8696 and 8697 against run2236's.
+    #[test]
+    fn row_112_s_airbase_skips_a_wonder_an_air_defense_gun_three_cells_off_guards_on_run2236() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(5) else {
+            eprintln!("skipping: row 112's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2236/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2236's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 112's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 8696..=8697 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for (li, name) in [(0u8, "units"), (1, "builds"), (6, "guys"), (11, "world")] {
+                let ours = lines[usize::from(li)].as_ref().expect(name);
+                let theirs: Vec<_> = all.iter().filter(|r| r.line == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {k} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+            // The Biplane by name, the lines aligned: who=2's unit record
+            // 63, one order on 8696.
+            let units = lines[0].as_ref().expect("units");
+            let theirs: Vec<_> = all.iter().filter(|r| r.line == 0).collect();
+            if state == 8696 {
+                let k = units
+                    .ranges
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, r)| r.record == 63 && r.field == "who..y_internal")
+                    .find(|(k, _)| theirs[*k].bytes[0] == 2)
+                    .map(|(k, _)| k)
+                    .expect("2/63");
+                let j = (k..units.ranges.len())
+                    .find(|&j| units.ranges[j].field == "orders.count")
+                    .expect("2/63's orders");
+                assert_eq!(&theirs[j].bytes[..], &[1, 0, 0, 0], "2/63's orders on {state}");
+            }
+        }
+        // The gun and the wonder by name, on ours.
+        let gun = built.sim.building_by_o(1, 2097).expect("1/2097");
+        let (g, w) = (
+            &built.sim.buildings[gun],
+            &built.sim.buildings[built.sim.building_by_o(1, 2041).expect("1/2041")],
+        );
+        assert!(g.alive && g.active, "1/2097 stands finished");
+        assert_eq!((g.pos.x, g.pos.y, w.pos.x, w.pos.y), (21888, 19776, 19968, 21504));
+    }
 }
