@@ -48666,6 +48666,9 @@ lane.
   `4/49` on world cell (38, 88)'s whole chain. With the collision scan on the whole chain, `print_ranges … 8886 8891`
   agrees through 8889; on 8890 units record 122 (who 5, slot 1795, type 281) parts on `damage` (ours 69, theirs 81),
   `damage_o` (74, 130) and `damage_frame` (8837, 8889), and leaders records 2 and 5 at bytes 2644 and 2646.
+- **Read by item 5125** (`docs/RECGAME.md` §34.3): the 8889 blow is who=2's decoy Light Tank `2/130`'s round,
+  `--rec ammo:13`, agreeing on 8888 and 8889. Ours refuses it at `do_damage`'s decoy head; theirs deals 12. Its
+  8852 round (slot 10) is refused on both sides.
 ## run2238 — parity held out, eighteenth, row 72's file from 5607 to 6153 with every line's ranges (2026-12-08, item 5117)
 
 `docs/journal/2026-12-08-item-5117.md`, `docs/RECGAME.md` §32.1. **What the disk could not answer**: run2225's ranges

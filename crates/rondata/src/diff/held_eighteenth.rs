@@ -2232,4 +2232,74 @@ mod tests {
             "4/75 names the wreck on 8772"
         );
     }
+
+    /// **Row 132's struck city is struck by a dead Mig's crash on 3152**
+    /// (item 5124, `docs/RECGAME.md` §35.3). On 3153 seat 5's Small City
+    /// `5/2028` reads `build_masks` `0x5030` in run2246's builds range
+    /// 8939, ours `0x1030` (`eject_pending`, `0x4000`). The blow is the
+    /// crash round of who=1's Mig `1/117` (`TypeIndex` 299, `MIG`, shot
+    /// down on 3134), which comes down on (66156, 25363) on 3152 and
+    /// takes 2 of 5,304 off the city. run2246's ammo line agrees on 3152,
+    /// the round's `owner` and `o` with it, so theirs' blow is the same
+    /// round. The attacker is no Flamethrower (`0x83`), so
+    /// `do_damage@0064a480:953`'s arm cannot set the bit, and the city is
+    /// no dock (`is_dock`, `is(0x1b0)`), so `:1136`'s cannot either.
+    #[test]
+    fn row_132_s_city_5_2028_is_struck_by_the_mig_1_117_s_crash_on_3152() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(6) else {
+            eprintln!("skipping: row 132's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 132's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 3152 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        let round = built
+            .sim
+            .combat
+            .projectiles
+            .iter()
+            .find(|p| p.crash.is_some() && p.landing.x == 66156 && p.landing.y == 25363)
+            .copied()
+            .expect("the crash round in flight on 3152");
+        let sim::combat::Obj::Unit(u) = round.shooter else {
+            panic!("the crash round's shooter is a unit");
+        };
+        let mig = &built.sim.units[u];
+        let ti = mig.ty.map(|t| built.sim.tables.unit_types[t].type_index);
+        assert_eq!(
+            (mig.owner, mig.index, mig.alive(), ti),
+            (1, 117, false, Some(299)),
+            "the round's shooter is the dead Mig 1/117"
+        );
+        let b = built
+            .sim
+            .building_by_o(5, 2028)
+            .expect("5/2028 stands on 3152");
+        assert_eq!(built.sim.buildings[b].damage, 0, "5/2028 whole on 3152");
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.tick();
+        assert!(
+            !built
+                .sim
+                .combat
+                .projectiles
+                .iter()
+                .any(|p| p.slot == round.slot && p.crash.is_some()),
+            "the crash round has come down on 3152"
+        );
+        let bd = &built.sim.buildings[b];
+        assert_eq!(
+            (bd.damage, bd.construct_hits),
+            (2, 5304),
+            "5/2028 on 3153: struck for 2, far from `hits(0)`"
+        );
+    }
 }
