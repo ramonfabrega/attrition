@@ -1742,6 +1742,24 @@ impl Sim {
                     );
                 }
             }
+            eprintln!(
+                "PROBE5116   wp team {} enemy {} winning {} diff {}",
+                self.team_wonder_points(owner),
+                self.enemy_wonder_points(owner),
+                self.wonder_winning(),
+                self.ai_difficulty()
+            );
+            for l in 0..self.territory.players.len() as crate::Player {
+                let ws: Vec<_> = self
+                    .wonders_of(l)
+                    .iter()
+                    .map(|&w| {
+                        let bd = &self.buildings[w];
+                        (bd.index, bd.alive, bd.active, bd.ty.map(|t| self.tables.build_types[t].wonder_points()))
+                    })
+                    .collect();
+                eprintln!("PROBE5116   wonders L{l} pts {} {:?}", self.wonder_points(l), ws);
+            }
             for (x, bd) in self.buildings.iter().enumerate() {
                 let near = vector_dist(bd.pos.x - 63840, bd.pos.y - 30048) < 800;
                 if bd.alive && near {
