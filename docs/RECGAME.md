@@ -6812,6 +6812,38 @@ cell, but the twelve lines past 5611 were not walked on it. `find_unit`'s `0x200
 candidate's cell region equal to the element's, on both walks) is read, not built; whether the two tied units stand in
 the element's region was not printed.
 
+### 32.2 Row 72 closes whole: the muster's enemy search on `find_unit_walk` (item 5121)
+
+**The build.** `Sim::nearest_enemy_attacker_in` (`crates/sim/src/ai/army/muster.rs`) now asks `find_unit_walk` with its
+filters unchanged: alive and on the map, not gaia, an enemy of `who`, the domain when one is given, an attack and the
+combat role. The walk is `find_unit@0065ca80`'s: the lists by leader and `o` while `total_units` is under the ring's
+`circle_radius`, else the ring's cells, each compared `<=`, so a tie goes to the last. The scan it replaces took storage
+order and kept the first. Its other caller, `nearest_enemy_attacker` in `spells/cast.rs`, reads only `is_some`, which
+the order does not change.
+
+**The value diff.** On 5611, against run2238's ranges:
+
+| record | field | ours before | theirs | ours now |
+|---|---|---|---|---|
+| groups 320 (who=5, army 2) | `ox`, `oy` | 61961, 38920 | 61939, 38170 | 61939, 38170 |
+| groups 328 (who=5, army 4) | `ox`, `oy`, `o_dist` | 61961, 38920, 222 | 61939, 38170, 216 | 61939, 38170, 216 |
+
+**The score.** Row 72 (run2208's sums) closes **whole**: all twelve lines agree on 6,154 of 6,154 states (units and
+groups 5,611, builds and deaths 5,614, ammo, guys and world 5,612, leaders 5,623, cities 5,633, goods 5,880, items
+6,154, all → 6,154). The first parting moves from 5611 to none, and ours' end from 6138 to none. The eighteenth reads
+**4 of 8 whole** with item 5119's row 52 (`EIGHTEENTH_LINE` (3, 8) → (4, 8) on the merged tree; (2, 8) → (3, 8) on
+this item's base). Rows 12, 32, 52 and 152 held their pins on the base, and so did rows 92, 112 and 132. Row 72 is
+over in ours on 6154, the original's tick, where it ended early on 6138: `GAME_END` (67, 70) → (68, 70) on the merged
+tree.
+
+**Tests.** `row_72_s_muster_keeps_the_last_of_a_tied_enemy_on_5611` (rondata) plays row 72's file to 5611 and holds
+groups 320 and 328 at theirs' `ox`, `oy` and 328's `o_dist`. `tools/mutate.py` putting back the storage-order scan with
+its strict compare turns it red (exit 101), reading ours' old (61961, 38920). The pin is `EIGHTEENTH_SCORES[3].moved`.
+
+**What is not established.** `find_unit`'s `0x200` region test is still unbuilt. Row 72's whole score says the two tied
+units' regions did not decide 5611, but no walk is known to need the test. That the walk order changed none of the
+muster's four earlier calls in this game (4832, 4879, 5038, 5309) rests on the score, which agrees through them.
+
 ## 33. Parity held out, eighteenth: row 52 from 2637 (item 5111)
 
 **The leaf, both sides** (row 52, Great Sahara, age 2, Huge; run2207's sums, run2222's ranges from 2633 to 2887).
@@ -7023,6 +7055,29 @@ holds it.
 *Diff-backed*: the wreck's place in the scan, by run2236's 8771 to 8889. *Read, not diffed*: a building met by the
 scan (`docs/COLLISION.md` §3.2, "Not established").
 
+### 34.3 Row 112 from 8890: a decoy's round strikes in theirs (item 5125, first act)
+
+**The record.** `print_ranges … run2236/map-14 8886 8890 --rec units:122`: 8886 to 8889 agree. On 8890 who=5's
+`5/122` (TI 281, the Anti-Aircraft Gun, land) parts on `damage` (ours 69, theirs 81), `damage_frame` (8837, 8889)
+and `damage_o` (74, 130). `damage_who` is 2 on both sides. The striker is who=2's `2/130`, a decoy Light Tank
+(TI 239, land). Its `unit_masks` reads 0x51005 (bit 0 set) on both sides, its `o_up` is −1, and its order is an
+attack on `5/122` (uid 325). Its record agrees on both sides through 8890.
+
+**The direction: theirs acted.** `--rec ammo:13` agrees on 8888 and 8889 and lands on 8889: `owner` 2, `o` 130,
+`whom` 5, `ox` 122, `cur_time` 5 of 6, landing (60364, 38485). A probe (`RON_PROBE_5125`, `bbf53943b`,
+`e22461354`, reverted whole) shows ours' round reach `do_damage_round` with `hit_target` true. Ours then returns at
+the decoy head before `get_damage`, `note_blow` and the overkill record. Theirs dealt 12 and counted the blow
+(leaders bytes 2644 and 2646, each +1). The 8889 blow is not theirs' first by this decoy: on 8852 slot 10
+(`owner` 2, `o` 130, the same target) lands and both sides refuse it, the states agreeing on 8853. Between the
+two frames `2/130`'s dumped record changes only `mana_burn` (29 → 66), `recharging` and the turret.
+
+**Not established.** Why `Object::do_damage@0064a480`'s head passes on 8889. The listing (`64a4b4`..`64a4dc`)
+tests `units[this->who][this->o] + 0x68 & 1` after vslot `+0x18` (the folded `return 1`), and `this` is
+`objects[+0x3c][+0x40]`. The only decompiled writers of bit 0 are `SpellType::cast_create_decoy@00674370` (`|= 1`)
+and `Group::action_unitmask@006fcb90` (sets or clears `param_1`). The next act is a packet at
+`RON_STATE_FRAME=8888`, hooked at `64a4d8` on the slot 13 landing. It reads `eax`, `[eax+0x68]` and `objects[2][130]`,
+which tells whether the bit reads 0 there or the pointer is not `2/130`'s.
+
 ## 35. Parity held out, eighteenth: row 132 from 1134 (item 5113)
 
 **The word.** Row 132 (run2211's sums: East Indies, age 8, the Huge map, eight seats in four teams of two; 11,846
@@ -7170,9 +7225,57 @@ refuses it. Not read.
 11845, through `pass_takes.sh` (`docs/RUNS.md`).
 
 **What is not established.**
-- The attacker of `5/2028` on 3152, and whether `:953`'s arm is the writer. `RON_DEBUG_AMMO` over 3152 names it.
+- ~~The attacker of `5/2028` on 3152, and whether `:953`'s arm is the writer.~~ The Mig `1/117`'s crash round, and
+  `:953` is not the writer (§35.3).
 - `BuildData::check_capture_eligible` asks `level > 5` of a city centre (`flags & 0x20`) and `level > 4` of anything
   else. Ours' `Sim::capture_eligible` asks `> 5` of every building. Not reached on row 132; parked as 5122a.
+
+### 35.3 Row 132 from 3153: a dead Mig's crash strikes the city, and no writer the export holds fits (item 5124)
+
+**The blow** (`RON_DEBUG_AMMO=3133-3153` and `RON_DEBUG_UNIT=1/117@3125-3140` on our walk of row 132, no capture).
+who=1's Mig `1/117` (`TY` 249, `TI` 299, `MIG`, air) dies on 3134 to `5/96`'s round. On 3135 its crash round (slot
+4, target none, launched from (64087, 26083, 1756), 18 frames) is in flight. It drifts on its bank and comes down on 3152
+at (66156, 25363), inside seat 5's Small City `5/2028` (66048, 26112). `Ammo::do_damage@00678060`'s ground arm
+finds the city there and calls `Object::do_damage` on `objects[+0x3c][+0x40]`, the shooter's slot, whatever its state.
+The city takes 2 of 5,304. No other round lands near the city on 3152. The only Flamethrowers in reach are seat 5's own
+(`5/100`, `5/107`, `5/125`, `5/170`).
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 3152 | ammo, the crash round (slot 4) | shooter `owner`/`o` | 1/117 | 1/117 (the ammo line agrees on run2246) |
+| 3153 | builds `5/2028` | `damage`, `construct_hits` | 2, 5,304 | 2, 5,304 (the range agrees) |
+| 3153 | builds `5/2028` | `build_masks` | `0x1030` | `0x5030` |
+
+**The attacker is no Flamethrower, so `:953` is not the writer.** The listing at `64bc17`–`64bc3d` asks `is(0x83, 0)`
+(`FLAMETHROWER`) of `%edi`, the attacker, before it reads the target. The Mig is `0x12b`.
+
+**And no writer the export holds fits on the reading.** Every `| 0x4000` on a `+0x60` short and every store to
+`build_masks` or its `+0x61` byte, by name and by address (12 `call 0x64cd20` sites in the listing, every one named):
+
+- `do_damage:1136` reads the target type's slot `+0x108`. The PE resolves it on both of `BuildType`'s `Type` vtables
+  (`b42b94`, `b428d4`) to `BuildTypeData::is_dock@00472a70`, `is(0x1b0)`. A Small City (0x19e) is no dock.
+- `take_damage:288` and `Wall::update_hits:198` compare `damage` with `hits(0)`. `BuildData::hits@0062e740` reads
+  `+0x54`, `construct_hits`, which is 5,304, and the latter also needs a garrison.
+- `check_capture:363` needs `check_capture_eligible@0062d1d0`: `health_level` (`Build` slot `0x118`,
+  `ObjectData::health_level`) above 5 or 4. Damage 2 of 5,304 is level 0.
+- `Group::action_alarm` passes `param_2` 0x32, the undeferred arm. `Group::action_buildmask` passes only what
+  `WallData::valid_buildmask@0063e2a0` admits, `0x40` or `0x80`. `Unit::think_carry`, `think_carry_military` and
+  `set_new_location` eject a unit. `Object::close`, `action_eject_all`, `swap_team` and `blow_up_units` need a
+  garrison, a capture or a defeat.
+- `Build::process:562` and `City::init:52` write a `City`'s `+0x61`, not a `WallData`'s.
+
+So the premise has a hole: an input this reading takes as agreeing does not agree, or a writer this grep misses
+exists. Its next step is a packet, not a further reading.
+
+**The assertion.** `row_132_s_city_5_2028_is_struck_by_the_mig_1_117_s_crash_on_3152` (rondata, `held_eighteenth`):
+the round's shooter is the dead `1/117` with `TI` 299, the city is whole on 3152, and it reads damage 2 and
+`construct_hits` 5,304 on 3153.
+
+**What is not established.**
+- Which function writes theirs' `0x4000` on hook frame 3152. A packet at `RON_STATE_FRAME=3151`, with `step4.py
+  --watch` on `5/2028`'s `+0x60` over `Objects::process_all`, names it.
+- Whether theirs' Mig record at `objects[1][117]` still reads `MIG` on 3152. A unit born into a freed slot would change
+  `this`, but ours holds no live `1/117`, and the units line agrees.
 
 ## 36. Parity held out, eighteenth: row 12 from 12280 (item 5114)
 

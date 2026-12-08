@@ -1499,24 +1499,14 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // Item 5109 (`check_hit` finds the shooter like any unit,
         // `docs/RECGAME.md` §32): units 5,254 -> 5,611, first parting 5254
         // -> 5611 (units and groups); items whole; ours' end 6061 -> 6138.
+        // Item 5121 (the muster's enemy search keeps the last of a tie,
+        // `docs/RECGAME.md` §32.2): every line 6,154 of 6,154, whole; first
+        // parting 5611 (units and groups) -> none; ours' end 6138 -> none.
         moved: Some(super::held_out::Score {
             states: 6154,
-            agreed: [
-                5611, 5614, 6154, 5612, 5614, 5611, 5612, 5623, 5633, 6154, 5880, 5612,
-            ],
-            first: &[
-                ("units", (5611, Some(1165063782), 2434126678)),
-                ("builds", (5614, Some(3162924182), 2325963927)),
-                ("ammo", (5612, Some(2305717667), 2648209765)),
-                ("deaths", (5614, Some(3433360179), 3226921779)),
-                ("groups", (5611, Some(294943316), 2427026514)),
-                ("guys", (5612, Some(1689367617), 2054009767)),
-                ("leaders", (5620, Some(829505891), 2012758369)),
-                ("cities", (5633, Some(105266466), 572014111)),
-                ("goods", (5784, Some(2388615079), 2503958519)),
-                ("world", (5612, Some(1759783836), 1699753596)),
-            ],
-            over: Some(6138),
+            agreed: [6154; 12],
+            first: &[],
+            over: None,
         }),
     }),
     // run2209: row 92
@@ -1689,10 +1679,12 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// (1, 8), all eight taken and pinned as found. Item 5109: (1, 8) ->
 /// (2, 8), row 32 whole (`check_hit` finds the shooter, `docs/RECGAME.md`
 /// §32). Item 5119: (2, 8) -> (3, 8), row 52 whole (the Russian Cossack
-/// arm read live, `docs/RECGAME.md` §33.1). Item 5114: (3, 8) -> (4, 8),
-/// row 12 whole (a computer's units-only search walks buildings too,
-/// `docs/RECGAME.md` §36).
-pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (4, 8);
+/// arm read live, `docs/RECGAME.md` §33.1). Item 5121: (3, 8) -> (4, 8),
+/// row 72 whole (the muster's enemy search keeps the last of a tie,
+/// `docs/RECGAME.md` §32.2). Item 5114: (4, 8) -> (5, 8), row 12 whole (a
+/// computer's units-only search walks buildings too, `docs/RECGAME.md`
+/// §36).
+pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (5, 8);
 
 /// **The eighteenth battery** (item 5103; DECISIONS 178 §5), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
@@ -2024,6 +2016,56 @@ mod tests {
         );
     }
 
+    /// **Row 72's muster keeps the last of a tie** (item 5121,
+    /// `docs/RECGAME.md` §32.2). On the 5611 tick who=5's armies 2 and 4
+    /// form on `5/2024`, and `Army::find_muster_spot@006f5cc0` musters at
+    /// the cell of the enemy combat unit `find_unit` finds nearest the
+    /// damaged element `5/2037`. who=2's Marine Riflemen `2/19` (cell
+    /// (80, 50)) and `2/151` (cell (80, 49)) tie at `vector_dist` 1932, and
+    /// `ObjectsData::find_unit@0065ca80` compares `<=`, so the last in walk
+    /// order wins. Run2238's groups records 320 and 328 on 5611 read `ox`,
+    /// `oy` (61939, 38170), cell (80, 49)'s centre plus 192 along the
+    /// muster angle; ours read (61961, 38920) off (80, 50).
+    #[test]
+    fn row_72_s_muster_keeps_the_last_of_a_tied_enemy_on_5611() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(3) else {
+            eprintln!("skipping: row 72's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 72's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 5611 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        let groups = built.sim.checksum_groups();
+        let field = |record: i16, off: usize| {
+            let r = groups
+                .ranges
+                .iter()
+                .find(|r| r.record == record && r.field == "id..march")
+                .expect("the group's record");
+            i32::from_le_bytes(r.bytes[off..off + 4].try_into().unwrap())
+        };
+        // `ox`, `oy`, `o_dist` at `+0x18`, `+0x1c`, `+0x20`: bytes 0x14,
+        // 0x18 and 0x1c of the walked `+0x4..` record.
+        assert_eq!(
+            (field(320, 0x14), field(320, 0x18)),
+            (61939, 38170),
+            "group 320's order point on 5611, theirs' (run2238)"
+        );
+        assert_eq!(
+            (field(328, 0x14), field(328, 0x18), field(328, 0x1c)),
+            (61939, 38170, 216),
+            "group 328's order point and o_dist on 5611, theirs' (run2238)"
+        );
+    }
+
     /// **The eighteenth's line, from its pins alone**: the games whole now
     /// of those taken, and the games taken.
     #[test]
@@ -2195,6 +2237,76 @@ mod tests {
             (u.collide_o, u.collide_who, u.collide_frame),
             (56, 4, 8442),
             "4/75 names the wreck on 8772"
+        );
+    }
+
+    /// **Row 132's struck city is struck by a dead Mig's crash on 3152**
+    /// (item 5124, `docs/RECGAME.md` §35.3). On 3153 seat 5's Small City
+    /// `5/2028` reads `build_masks` `0x5030` in run2246's builds range
+    /// 8939, ours `0x1030` (`eject_pending`, `0x4000`). The blow is the
+    /// crash round of who=1's Mig `1/117` (`TypeIndex` 299, `MIG`, shot
+    /// down on 3134), which comes down on (66156, 25363) on 3152 and
+    /// takes 2 of 5,304 off the city. run2246's ammo line agrees on 3152,
+    /// the round's `owner` and `o` with it, so theirs' blow is the same
+    /// round. The attacker is no Flamethrower (`0x83`), so
+    /// `do_damage@0064a480:953`'s arm cannot set the bit, and the city is
+    /// no dock (`is_dock`, `is(0x1b0)`), so `:1136`'s cannot either.
+    #[test]
+    fn row_132_s_city_5_2028_is_struck_by_the_mig_1_117_s_crash_on_3152() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(6) else {
+            eprintln!("skipping: row 132's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 132's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 3152 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        let round = built
+            .sim
+            .combat
+            .projectiles
+            .iter()
+            .find(|p| p.crash.is_some() && p.landing.x == 66156 && p.landing.y == 25363)
+            .copied()
+            .expect("the crash round in flight on 3152");
+        let sim::combat::Obj::Unit(u) = round.shooter else {
+            panic!("the crash round's shooter is a unit");
+        };
+        let mig = &built.sim.units[u];
+        let ti = mig.ty.map(|t| built.sim.tables.unit_types[t].type_index);
+        assert_eq!(
+            (mig.owner, mig.index, mig.alive(), ti),
+            (1, 117, false, Some(299)),
+            "the round's shooter is the dead Mig 1/117"
+        );
+        let b = built
+            .sim
+            .building_by_o(5, 2028)
+            .expect("5/2028 stands on 3152");
+        assert_eq!(built.sim.buildings[b].damage, 0, "5/2028 whole on 3152");
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.tick();
+        assert!(
+            !built
+                .sim
+                .combat
+                .projectiles
+                .iter()
+                .any(|p| p.slot == round.slot && p.crash.is_some()),
+            "the crash round has come down on 3152"
+        );
+        let bd = &built.sim.buildings[b];
+        assert_eq!(
+            (bd.damage, bd.construct_hits),
+            (2, 5304),
+            "5/2028 on 3153: struck for 2, far from `hits(0)`"
         );
     }
 }
