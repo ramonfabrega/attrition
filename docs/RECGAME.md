@@ -6763,11 +6763,15 @@ with its `set_blocked_at`s and road arms, then `mask_city`'s circle. The closing
 **The value diff.** On 2637: world range 1949, record 1925, `cell` byte 18 (`bad`) 0x0f → 0x10, theirs 0x10; range
 8124, `mask` byte 60767 0x41 → 0x61, theirs 0x61. `print_ranges … run2222 2634 2643` reads 0 ranges (2 on 2637 on
 the base, 2 a state to 2643). Row 52's world line agrees 2637 → 3343 states. Its first parting moves 2637 (world) →
-3315 (units), where its units line already parted on the base. Every other line holds its base's count. Test:
-`a_city_s_close_remasks_the_other_cities_whole` (sim). A mutation that drops the call turns it red.
+3315 (units), where its units line already parted on the base. Every other line holds its base's count. Row 92
+(run2209, East Indies, age 6) moves too, its world line 4,211 → 8,788 and its first parting 3503 (world) → 6979
+(groups). Its leaf at 3503 was the same byte, item 5115's booking. The eighteenth's other six rows print their pins,
+and it stays 1 of 8 whole. Test: `a_city_s_close_remasks_the_other_cities_whole` (sim). `tools/mutate.py` dropping
+the call exits 101, the killer red on `the kept city's re-mask sets it again`.
 
 **What is not established.** Which city closed on tick 2636 was not read; the hooks give the eight re-masks and not
 the caller's `this`. Whether the closing city's own object still answers vslot `+0xc` there was not read on the
 listing. Its cells agree on both sides, so it is not re-blocked. Ours excludes it by `alive`, which the close has
-already cleared. A silent close (reason 5, a transfer) of a city runs the loop too, in the original as in ours now. No
-row in this tree had a capture's city close past the old radius re-lay, so the score tests on the gate are its check.
+already cleared. A silent close (reason 5, a transfer) of a city runs the loop too, in the original as in ours now,
+where ours re-laid the circles only on an ordinary close before. No take reads that arm, and the score tests on the
+gate are its check.
