@@ -1308,3 +1308,50 @@ fn setup_s_pass_claims_oil_after_the_reveals() {
         "then the pass, once each"
     );
 }
+
+/// **`update_all_seen` meets rares seat by seat, then by object number**
+/// (item 5113, `docs/RECGAME.md` §35): `GameDaemon::update_all_seen
+/// @00732840`'s unit loop walks each leader's `lists[who]` over
+/// `0..unit_mark[who]`, so of two allies the lower seat's finds enter
+/// `new_rares` first, and within a seat the lower object number's —
+/// whatever order the units were created in. run2211 on 1133: seat 5's
+/// goods 62 and 67 before seat 6's 49. Built red: the `Vec` walk reads
+/// `[hi, lo, seat 0's]`.
+#[test]
+fn update_all_seen_meets_rares_by_seat_then_object_number() {
+    let (mut s, hi) = sea_sim();
+    let t = s.units[hi].ty.expect("the boat's type");
+    s.tables.unit_types[t].los = 4;
+    s.cities.nation[0].human = false;
+    s.leaders.allied[0][1] = true;
+    s.leaders.allied[1][0] = true;
+    let boat = |s: &mut Sim, who: u8, o: i16, cx: i32| {
+        let at = Pos::new(cx * 768 + 384, 20 * 768 + 384);
+        let mut u = crate::Unit::new(who, o, at, 20);
+        u.ty = Some(t);
+        let i = s.add_unit(u);
+        s.units[i].combat.packed = false;
+        i
+    };
+    // Created after the boat at object number 14: seat 1's number 3,
+    // then seat 0's number 7.
+    let lo = boat(&mut s, 1, 3, 8);
+    let zero = boat(&mut s, 0, 7, 32);
+    assert_eq!((s.units[hi].index, s.units[lo].index), (14, 3));
+    for u in [hi, lo, zero] {
+        s.units[u].mylos = 4;
+    }
+    let g_hi = good_under(&mut s, hi, 26);
+    let g_lo = good_under(&mut s, lo, 27);
+    let g_zero = good_under(&mut s, zero, 28);
+    // The fog last: a unit placed under it sweeps at once, before its
+    // good is down.
+    assert!(s.world.set_fog(vec![0; 80 * 80]));
+    s.update_all_seen();
+    assert_eq!(
+        s.ai.ai[1].new_rares,
+        vec![g_zero, g_lo, g_hi],
+        "seat 0's find, then seat 1's by object number"
+    );
+    assert_eq!(s.ai.ai[0].new_rares, s.ai.ai[1].new_rares, "one list each");
+}
