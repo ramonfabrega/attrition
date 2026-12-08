@@ -7078,3 +7078,29 @@ bit is set and the bleed still lands.
   record 2028's `job_counter..demolition[25]` 16 → 80, the high byte of `build_masks`, on seat 7's city `7/2028`:
   ours 0x1000 (`activated`), theirs 0x5000, with `eject_pending` (0x4000) set. It also fits record 2020's `type[1]`
   1 → 65, a type moved by `0x4000`. Both are candidates.
+
+## 36. Parity held out, eighteenth: row 12 from 12280 (item 5114)
+
+**The leaf, both sides** (row 12, Nile Delta, age 0, Huge, eight seats; run2205's sums, run2227's ranges from 12276
+to 12530). `score_recording` on the base: every line agrees to 12279, and units parts first on 12280.
+`print_ranges … run2227 12277 12280 --rec units:25`: who 6's `6/25` (unit slot 446) is a **Dromon** (TI 324,
+`DROMON`, sea). Through 12279 it holds a move to (53448, 13608) over a non-mandatory attack on who 5's `5/46`, with
+`near_o` 2009 and `near_who` 2 on both sides. On 12280 ours reads `near_o` 46, `near_who` 5, and theirs still 2009
+and 2. `5/46` is a **Transport Barge** (TI 320). On 12281 ours' captain retarget pops the move and takes the Barge
+in reach. Theirs keeps the move, and the guy parts on 12282.
+
+**The writer.** An env probe on ours (reverted whole) printed `6/25`'s search on 12279, `do_move`'s chase look
+(`25 + 12279 ≡ 0 mod 16`). It runs from (53489, 13071) with `max_dist` 4608 and the word 1, `UNITS`. Who 2's
+`2/2009` at (52992, 11520), 936 off, is valid and refused by the word. The Barge, 1296 off, is the first candidate
+kept, so ours wrote 46. An empty search would have cleared theirs to −1, so theirs either did not search or searched
+with a word that walks buildings. `find_nearby_target@00648da0`'s computer arm (`648fe5`–`648ff6`, `docs/COMBAT.md`
+§33.7) rewrites a word of exactly 1 to 0 for a computer at difficulty 0. Who 6 is one. §33.5 had carried that step
+as not taken, "nothing on disk passes `flags = 1`", from before item 3355 gave the chase look its word.
+
+**The value diff.** On 12280: units range 5995, record 25 (`6/25`), `near_o` 46 → 2009 and `near_who` 5 → 2, theirs
+2009 and 2. `score_recording` reads **24,001 of 24,001 states on all twelve lines**: units 12,280 → 24,001, and
+every other line to its end. Row 12 is whole. Test: `a_computer_s_units_only_search_walks_buildings_too` (sim).
+`tools/mutate.py` with the rewrite's condition made false exits 101, the killer red on its first assertion.
+
+**What is not established.** The arm's semaphore term is not modelled (`docs/COMBAT.md` §33.5). Which of who 2's
+buildings `2/2009` is was not read. Ours' slot is `Building(96)`, `valid_target` true and unarmed.
