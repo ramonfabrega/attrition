@@ -6861,6 +6861,56 @@ read: 8696 lies past run2226's 8293, so its next word needs a ranges take from 8
 the package's fixed one (the cycle's package carries no other), and that the Air Defense Gun has no second node in any
 age (the shipped art's `<UNIT>` names node 0 alone).
 
+### 34.1 Row 112 from 8696: the sortie's air-defense search walks cells (item 5116)
+
+run2236 is row 112's file from 8692 to the original's close on 13013 with every line's ranges (`RNG_FROM=8692`,
+`RNG_MASK=0xfff`). **The leaf is the computer's sortie, and its air-defense search's radius.** 8693 to 8695 agree on
+every line. On 8696 ten units records part on `orders.count` (ours 0, theirs 1) and `guys.length` (ours 1, theirs 17):
+records 34, 45, 63, 77, 88, 99, 105, 114, 123 and 127, each who=2's Biplane (TI 287), each inside who=2's Airbase
+`2/2025` (`inside_up` 2025). Theirs' order is one `AIRPATROL` to (63840, 30048), home 2025. On 8697 `2/63` leaves the
+base in theirs (`inside_up` −1, `path.length` 1, `pitch` 0x40000000), and builds record 2025's `inside_down` is 77
+against ours' 63. **The direction**: theirs acted, ours made nothing. `(8695 + 2025) % 32 == 0`, the base's sortie
+phase (`Object::do_launch@0064f3b0`, item 4736, §12.3).
+
+A probe on ours' sortie (three commits, reverted whole) printed every candidate on 8695. Ours' best was who=1's wonder
+`1/2041` (19968, 21504) at 172: 1000 × 10 (who=2's team holds 0 wonder points against the enemies' 37) / (44256 / 768 +
+1). That is past the planes' reach of 16,500, so all ten are cleared and none goes. Next is who=2's own Metropolis
+`2/2012` at (63840, 30048), alive and under attack, damage 0: 2000 / (8456 / 768 + 1) = 166, in reach. That is
+theirs' order. Ours scored the same on every phase from 8471. Theirs sent none on 8663 and all ten on 8695. Between
+the two, who=1's Air Defense Gun `1/2097` (21888, 19776) was finished (`active` false on 8663, true on 8695). It is 14
+tiles from the wonder by `vector_dist` of the tiles, outside this crate's twelve.
+
+**The search is cells, not tiles.** `ObjectsData::find_building@0065d260` at radius 0x900 takes its circle arm:
+`(0x900 + 0x2ff) / 0x300` is 3, not above 9 (`65d2dd`–`65d300`). It walks the cells `circle_x/y[..circle_radius[3]]`
+round the point's cell (`div_3_table[v >> 8]`, 768 units, `65d306`–`65d311`) and each cell's chain. Each object passes
+vslots `0xc` and `0x4c` (`65d41f`, `65d42f`), then the type filter. Its distance is `vector_dist` of the two points'
+tiles (`65d471`–`65d4b5`, `sar 6` through `div_3_table`) against 0x900. That is a bound in tiles, and inside three
+cells it never binds. The wonder's cell is (26, 28) and the gun's (28, 25), offset (2, −3), `vector_dist` 3: on the
+circle. `Sim::enemy_air_defense_near` now walks it through `buildings_on_chain`, as `find_enemy_combat_building`
+does. The twelve-tile reading was the function's `SEAM` ("read and not run") and is gone.
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 112 | units 63 (`2/63`, Biplane), 8696 | `orders.count`, `guys.length` | 0, 1 | 1, 17 | as theirs |
+| 112 | units 34 … 127 (the base's other nine), 8696 | `orders.count`, `guys.length` | 0, 1 | 1, 17 | as theirs |
+| 112 | builds 2025 (who=2's Airbase), 8697 | `inside_down` | 63 | 77 | as theirs |
+
+The killer is `diff::held_eighteenth::tests::row_112_s_airbase_skips_a_wonder_an_air_defense_gun_three_cells_off_guards_on_run2236`.
+It compares every units, builds, guys and world range on 8696 and 8697, and checks `2/63`'s one order on theirs. It is
+red on the base ("units' ranges on 8696"). The mutation walking `circle_radius[2]` held (`tools/mutate.py`, `zsh
+exited 101`, the same assertion). `print_ranges … run2236/map-14 8697 8773` finds 0 ranges differing over 8697 to
+8771. Against run2210's sums the row's first parting moves **8696 → 8772** (units): units agreeing 8,696 → 8,887,
+builds 8,697 → 8,903, ammo 8,698 → 8,896, deaths 8,711 → 8,899, groups 8,717 → 8,916, guys 8,697 → 8,892, leaders
+8,701 → 8,890, cities 8,719 → 8,910, items 9,839 → 10,117, goods 8,998 → 9,962, world 8,697 → 8,897. Ours is no
+longer over before the original's close (12864 → not over, `ENDS`' `(2210, 0, 0, −1, −1)`). Not whole.
+
+**The next word**: on 8772 units record 75, who=4's unit slot 823 (type 242, at (29656, 68173)), `collide_o` ours 49
+and theirs 56, alone; the same on 8773. run2236 holds it.
+
+*Diff-backed*: the row, by run2236's 8696 to 8771. *Read, not diffed*: that the filter is the Air Defense Gun's ident
+and not its lineage (`docs/GOLDEN.md` §50); the `SEARCH_ENEMY` predicate's direction (`is_enemy(owner, who)`, as it
+stood).
+
 ## 35. Parity held out, eighteenth: row 132 from 1134 (item 5113)
 
 **The word.** Row 132 (run2211's sums: East Indies, age 8, the Huge map, eight seats in four teams of two; 11,846
