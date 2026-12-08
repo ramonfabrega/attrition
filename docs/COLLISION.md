@@ -440,9 +440,11 @@ units' chain (`Sim::cell_chain`, `chain_heads`, `Unit::up`/`down`), which
 is the whole chain with its buildings dropped — dropping members of a
 linked list does not reorder the rest, and both chains change in the same
 calls. The one unit on the whole chain and off the units' is a blocking
-wreck, which the collision probe already meets through its own path
-(`DetectNode::Wreck`). So no reader meets a building it did not meet
-before, and none loses one. The seams each reader already states stand
+wreck, which the collision probe ~~already meets through its own path
+(`DetectNode::Wreck`)~~ met last, after the units; **since item 5123 it
+walks the whole chain and meets the wreck in its place**, buildings
+passed over (`docs/RECGAME.md` §34.2). So no reader meets a building it
+did not meet before, and none loses one. The seams each reader already states stand
 where they were: `find_nearby_target`'s port appends the cell's buildings
 after its units (`docs/COMBAT.md` §32.1), where the original meets a
 building in chain order; the alarm walk's `get_down`/`cell_first`
@@ -495,6 +497,8 @@ holds the rule's arms on a hand-built map.
   carried; ours reads the cell's live pair.
 - `World::cell_data`'s `down_who` is an `i8` where `WData`'s is a short:
   a good's index past 127 would wrap at the tail.
+- A building on `detect_unit_collision`'s chain: the original asks its
+  vslots; ours passes over it (item 5123).
 - The original keys `remove_from_world`'s head arm on `up < 0` alone; a
   second removal there would write a stale `down` over a live head. Ours
   touches the cell only when the object heads it, the guard

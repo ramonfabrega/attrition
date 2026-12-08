@@ -6980,6 +6980,49 @@ and theirs 56, alone; the same on 8773. run2236 holds it.
 and not its lineage (`docs/GOLDEN.md` §50); the `SEARCH_ENEMY` predicate's direction (`is_enemy(owner, who)`, as it
 stood).
 
+### 34.2 Row 112 from 8772: a refused step names the wreck in its place on the chain (item 5123)
+
+run2236 holds the word (§34.1). **The leaf is `Unit::detect_unit_collision@00617060`'s scan order.** `print_ranges …
+run2236/map-14 8768 8772 --rec units:75`: 8768 to 8771 agree. On 8772 units range 20484, record 75 parts alone on
+`collide_o`, ours 49 and theirs 56. `collide_who` (4) and `collide_frame` (8442) agree. The unit is who=4's A7V `4/75`
+(TI 242, land), at (29656, 68173). It holds a move, an attack on `7/112` and a move. **The direction**: on 8772 both
+sides' front move order holds `coll` (29666, 68156), 8771's proposed point. So both had a hard hit on tick 8771 at the
+same point and stamped it. Theirs named `4/56`, ours `4/49`.
+
+A probe (two commits, reverted whole) printed the scan on ours. Point (29666, 68156), hit unit cell (620, 1421),
+`will_be_corner` 5, action ATTACK, overreach 85, world cell (38, 88). That cell's chain as ours walked it: 136, 135,
+43 and 22, none on the hit cell; then 49, on it, `is_corner` 7, |5 − 7| ≠ 4, so hard. On 8770 ours walked the same
+cell to its end and met **`4/56` last: a second A7V, dead, its disc kept** (`blocks_while_dead`).
+
+The original's nine-cell loop walks one chain, `WData::get_down` and each object's `+0x2c`/`+0x2e`, and records the
+first hard candidate. A blocking wreck stays on that chain until `DeathObj::clear_blocking`, **at the place it held
+when it died** (`docs/COLLISION.md` §3.2). This crate holds that whole chain (`object_heads`, item 4098). But the scan
+walked the units' chain and then the death list's wrecks (item 3233, `docs/GOLDEN.md` §131), so a wreck always came
+last. In theirs `4/56` stands above `4/49` and is named first. **Built**: `SimDetect` walks `object_heads` and
+`chain.below` (`chain_from`). A live unit is a node; a dead one that passes item 3233's wreck filters is a wreck node;
+a building is passed over. That last is a SEAM: the original asks a building's vslots too, and the scan met no
+building before this change either.
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 112 | units 75 (`4/75`, A7V), 8772 | `collide_o` | 49 | 56 | 56 |
+
+The killer is `diff::held_eighteenth::tests::row_112_s_a7v_names_the_wreck_above_its_neighbour_on_the_whole_chain_on_run2236`:
+every units, builds, guys and world range on 8771 and 8772, then the three by name. It is red on the base, on "units
+range 20484 on 8772" (49 against 56). The mutation that hands a live unit further down the chain ahead of a wreck held
+(`tools/mutate.py`, `zsh exited 101`). It went red earlier, on 8771's units range count (44,800 against 46,639): the
+wreck's place already orders earlier steps in this row. Against run2210's sums the row's first parting moves **8772 →
+8890** (units, leaders): units agreeing 8,887 → 8,890; the other lines as they stood. Not whole.
+
+**The next word**: `print_ranges … 8886 8891` agrees through 8889. On 8890 units record 122 parts: who=5's slot 1795,
+type 281, at (60360, 38732). `damage` is ours 69, theirs 81; `damage_o` 74 and 130; `damage_frame` 8837 and 8889.
+Leaders records 2 and 5 part at bytes 2644 (0x17 and 0x18) and 2646 (0x15 and 0x16). Theirs struck `5/122` on 8889 and
+ours did not. On 8891 who=2's slots 2453 and 2461 (type 269) take `order.target` `ox` 196 ours, 122 theirs. run2236
+holds it.
+
+*Diff-backed*: the wreck's place in the scan, by run2236's 8771 to 8889. *Read, not diffed*: a building met by the
+scan (`docs/COLLISION.md` §3.2, "Not established").
+
 ## 35. Parity held out, eighteenth: row 132 from 1134 (item 5113)
 
 **The word.** Row 132 (run2211's sums: East Indies, age 8, the Huge map, eight seats in four teams of two; 11,846
@@ -7075,9 +7118,61 @@ bit is set and the bleed still lands.
 - The arm's forced `check_ever_seen` returns early in ours when the world has no fog (`has_fog`), and the original
   has no such gate. The bit is set either way; on a fogless map ours skips the meet loop.
 - Row 132's next word, builds on 3153 (ours 3410455255, theirs 639068951), is past run2221's ranges. The solve fits
-  record 2028's `job_counter..demolition[25]` 16 → 80, the high byte of `build_masks`, on seat 7's city `7/2028`:
-  ours 0x1000 (`activated`), theirs 0x5000, with `eject_pending` (0x4000) set. It also fits record 2020's `type[1]`
+  record 2028's `job_counter..demolition[25]` 16 → 80, the high byte of `build_masks`, on ~~seat 7's city `7/2028`:
+  ours 0x1000 (`activated`), theirs 0x5000~~ seat 5's city `5/2028`, ours 0x1030, theirs 0x5030 (§35.2), with `eject_pending` (0x4000) set. It also fits record 2020's `type[1]`
   1 → 65, a type moved by `0x4000`. Both are candidates.
+
+### 35.2 Row 132 from 3153: seat 5's struck city defers an ejection in theirs (item 5122, a first act)
+
+**The word.** Row 132 (run2211's sums) parts first on builds on 3153: ours 3410455255, theirs 639068951, the line
+145,980 bytes on both sides, `Δa` 64, `Δb` 23233. `tools/adler_solve.py … builds 3153` fits two single bytes, both
+`+0x4000` on a short: record 2020's `type[1]` 1 → 65 (range 2965), and record 2028's `job_counter..demolition[25]`
+16 → 80 (range 8939), the high byte of `build_masks` (`WallData +0x61`). The line is longer than twice Adler's modulus,
+so each byte value has two or three places that fit, and a fit is a candidate (item 4953). No record is new, gone or
+resized against 3152, and 92 change on ours' side.
+
+**The print** (`print_ranges … run2246/map-18 3149 3153`; the set starts on 3150). 3150 to 3152 agree on every line.
+On 3153 one range parts: builds range 8939, record 2028, `build_masks`, ours 4144 (`0x1030`), theirs 20528
+(`0x5030`). The `type` fit was noise.
+
+**Whose city** (a probe in the solve walk, reverted whole). Every seat holds an `o` 2028, a city. On 3153 only seat
+5's, `5/2028` (`b174`, hits 5304, at (66048, 26112)), holds `under_attack` 3 (`0x30`): it takes 2 damage on 3152 and
+is marked. Seat 7's (`b215`) reads `0x1000`. So the record is seat 5's, not seat 7's as §35.1 read it.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 3153 | builds `5/2028` (seat 5's city, struck on 3152, damage 0 → 2) | `build_masks` | `0x1030` | `0x5030` (`eject_pending`) |
+
+**The writers of a building's `0x4000`** (the export, every `| 0x4000` near `+0x60`):
+
+- `Build::check_capture@006276a0`, its `else` arm: eligible (`BuildData::check_capture_eligible@0062d1d0`) and
+  `inside_down` (`+0x28`) not negative. Ours' city is level 0 and empty, so neither input holds. Of its four callers,
+  `Build::process@0061edf0:643` runs on `(frame + o) % 64 == 0`, and 3152 + 2028 is 60 mod 64. `Object::do_damage`,
+  `Object::valid_target` and `Group::action_attack` each need the city to be eligible first.
+- `Object::eject_contents@0064cd20`, `param_2 < 0` on a building that cannot carry air. It never reads the garrison.
+  Its callers on a building: `Object::take_damage@00652020:290` (damage at `hits(0)`, ported; the city's damage is 2
+  of 5304); `Wall::update_hits@0063f0d0:198` and `Object::close@00647160:24` (each needs a garrison);
+  `Build::swap_team@00628210` (a capture); `Leader::blow_up_units` (a defeat, from `Leader::defeat_by`);
+  `Group::action_eject_all@00710b40` (`num_inside > 0`); `Group::action_alarm@0070ec30` (`param_2` 0x32, the
+  undeferred arm); `Object::do_damage@0064a480:953` (the Flamethrower's, ported in `combat::fight::flame`) and
+  `:1136`–`:1154` (the target type's vslot `+0x108`, `is_dock`, struck by the Fire Raft line or an air attacker; not
+  ported; parked as 5122b). `Unit::set_new_location@005f8d20:104` ejects a boat, which is no building.
+- `Build::activate@00623e20:529` and `BuildType::mask_me@006312a0:96` write `0x4000` to a `CityData` word and a
+  world cell. `SpellType::cast_ambush@00671610:52` writes `leader_flags`. None of the three is `build_masks`.
+
+**The direction.** Theirs set `0x4000` on hook frame 3152 and ours did not. The city is struck that frame on both
+sides, not killed, at level 0 with damage 2 of 5304. Of the writers above, a hit with no ceiling reached and no capture
+leaves `do_damage@0064a480:953`, the Flamethrower's arm, which sets the bit whatever the garrison holds. Ours carries
+that arm (`Sim::flame_garrison`), so the question is the attacker: who struck `5/2028` on 3152, and why ours' arm
+refuses it. Not read.
+
+**The take.** Run2246, row 132's file with every line's ranges from 3149 (`RNG_FROM`) to the original's close on
+11845, through `pass_takes.sh` (`docs/RUNS.md`).
+
+**What is not established.**
+- The attacker of `5/2028` on 3152, and whether `:953`'s arm is the writer. `RON_DEBUG_AMMO` over 3152 names it.
+- `BuildData::check_capture_eligible` asks `level > 5` of a city centre (`flags & 0x20`) and `level > 4` of anything
+  else. Ours' `Sim::capture_eligible` asks `> 5` of every building. Not reached on row 132; parked as 5122a.
 
 ## 36. Parity held out, eighteenth: row 12 from 12280 (item 5114)
 
