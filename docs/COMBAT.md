@@ -14699,6 +14699,11 @@ run1797's `2/2027` at (9024, 27264, 479) launches nodes 0, 1 and 2 from
 (+55, +6, +209), (+16, −16, +223) and (−7, −55, +209), the same on both
 of its swings. *Diff-backed*.
 
+**The Air Defense Gun's one node** (item 5112, `docs/RECGAME.md` §34): its
+`FlakShell` leaves node 0 at the building plus (+101, −101, +187). Row 112's
+`6/2090` at (7296, 38208), stored `z` 71, fires from (7397, 38107, 258) on
+run2226's 8042. *Diff-backed* (0 ranges over 8040 to 8293).
+
 ### 84.4 A building's `ATTENUATE` is signed
 
 `BuildType::init@00632340` stores `ATTENUATE` at `+0x1f0` as read, where
@@ -14775,8 +14780,10 @@ and `cargo test --release -p rondata chapter_thirty_eight`:
   is built beside it.
 - The string `verify_load` appends (`int_str_array +0x122f0`) is read as
   `-DEFAULT-AGE0`, and only the three numbers above back it.
-- The Air Defense Gun's launch vector (the SAM's: §84.3); a jammed building;
-  a piece outside the first `0x81` (not reachable with the shipped art).
+- ~~The Air Defense Gun's launch vector (the SAM's: §84.3).~~ Measured by item
+  5112 (`docs/RECGAME.md` §34): (+101, −101, +187) from node 0, run2226.
+- A jammed building; a piece outside the first `0x81` (not reachable with
+  the shipped art).
 - ~~`do_attack`'s out-of-range arm clears the target (`622c1c`), which
   `process_building_combat` does not; nothing on disk parts on it yet.~~
   Built by item 1131 with the rest of `do_attack`'s target flow (§8.6).
