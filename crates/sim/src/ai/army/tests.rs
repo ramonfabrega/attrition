@@ -465,6 +465,50 @@ fn a_building_push_onto_an_army_s_emptied_slot_keeps_the_slot_when_the_recount_d
     assert_eq!(rec.bytes[0x49 - 4], 1, "`buildings`");
 }
 
+/// **A building pushed again onto an army's emptied slot equals the record
+/// there** (item 5120, `docs/RECGAME.md` §37): `Groups::push_group@0070f9e0`
+/// asks `Group::equals_group@00708000` of `last_group`'s record alone —
+/// `who`, the count, `buildings` and the list — and no army. Row 92's who=7
+/// pushed `[7/2000]` onto army 2's emptied slot 8 (record 456) on 6942,
+/// and the AI's `queue_up` on 6978 pushes `[7/2000]` again before the
+/// army's recount: theirs reuses 456 and writes nothing (run2209's groups
+/// sum on 6979 is ours with record 463 and `last_group[7]` held at 6978),
+/// where ours refused the army's slot and seated record 463.
+///
+/// Made to fail with the army refusal restored: the second push takes
+/// another slot.
+#[test]
+fn a_building_pushed_again_onto_an_army_s_emptied_slot_reuses_it() {
+    let (mut sim, c) = sim_with_city();
+    let t = soldier_type(&mut sim);
+    let slot = sim.init_army(1, Some(c));
+    let u = put(&mut sim, 1, t, Pos::new(0x3000, 0x3000));
+    sim.army_add_unit(1, slot, u);
+    let s = sim.ai.armies[1].list[slot].group.pool.expect("seated");
+    sim.units[u].group_ptr = None;
+    sim.ai.armies[1].list[slot].units.clear();
+    sim.orders.last_group[1] = if s == 0 { 45 } else { 0 };
+    let b = sim.add_building(1, Pos::new(0x2000, 0x2000), 0);
+    sim.frame = 6942;
+    sim.push_buildings_group(1, &[b]);
+    assert_eq!(sim.orders.last_group[1], s, "the push took the army's slot");
+    assert!(sim.ai.armies[1].list[slot].valid, "the army still names it");
+    let pushed = sim.orders.pushed.len();
+    let before = sim.checksum_groups();
+    sim.frame = 6978;
+    sim.push_buildings_group(1, &[b]);
+    assert_eq!(
+        sim.orders.last_group[1], s,
+        "equals_group reuses the army's slot"
+    );
+    assert_eq!(sim.orders.pushed.len(), pushed, "no slot is seated");
+    assert_eq!(
+        sim.checksum_groups().adler(),
+        before.adler(),
+        "the groups line is unchanged"
+    );
+}
+
 #[test]
 fn target_strength_counts_living_nondecoy_cavalry_lineage() {
     use crate::tech::{TypeDef, UnitTraits};

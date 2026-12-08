@@ -1283,12 +1283,17 @@ impl Sim {
         // crate waited for `Groups::process`' turn on 65.
         // Its `get_num` on the same slot follows (§36.2), as there.
         self.push_equals_last(who, last);
+        // `equals_group` reads the slot's one record and asks no army: an
+        // army that names the slot with no member left (its group emptied,
+        // a building pushed onto it) holds no record there, as
+        // [`Sim::checksum_groups`]' image reads it (item 5120, row 92's
+        // record 456 on 6978).
         let equal = self.orders.pushed.iter().any(|x| {
             x.who == who && x.state.pool == Some(last) && x.builds == list && x.list.is_empty()
         }) && !self.ai.armies[w]
             .list
             .iter()
-            .any(|a| a.valid && a.group.pool == Some(last));
+            .any(|a| a.valid && a.group.pool == Some(last) && !a.units.is_empty());
         if equal {
             return;
         }
