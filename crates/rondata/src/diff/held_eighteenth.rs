@@ -1503,24 +1503,14 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // Item 5109 (`check_hit` finds the shooter like any unit,
         // `docs/RECGAME.md` §32): units 5,254 -> 5,611, first parting 5254
         // -> 5611 (units and groups); items whole; ours' end 6061 -> 6138.
+        // Item 5121 (the muster's enemy search keeps the last of a tie,
+        // `docs/RECGAME.md` §32.2): every line 6,154 of 6,154, whole; first
+        // parting 5611 (units and groups) -> none; ours' end 6138 -> none.
         moved: Some(super::held_out::Score {
             states: 6154,
-            agreed: [
-                5611, 5614, 6154, 5612, 5614, 5611, 5612, 5623, 5633, 6154, 5880, 5612,
-            ],
-            first: &[
-                ("units", (5611, Some(1165063782), 2434126678)),
-                ("builds", (5614, Some(3162924182), 2325963927)),
-                ("ammo", (5612, Some(2305717667), 2648209765)),
-                ("deaths", (5614, Some(3433360179), 3226921779)),
-                ("groups", (5611, Some(294943316), 2427026514)),
-                ("guys", (5612, Some(1689367617), 2054009767)),
-                ("leaders", (5620, Some(829505891), 2012758369)),
-                ("cities", (5633, Some(105266466), 572014111)),
-                ("goods", (5784, Some(2388615079), 2503958519)),
-                ("world", (5612, Some(1759783836), 1699753596)),
-            ],
-            over: Some(6138),
+            agreed: [6154; 12],
+            first: &[],
+            over: None,
         }),
     }),
     // run2209: row 92
@@ -1690,8 +1680,9 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// games taken, from [`EIGHTEENTH_SCORES`] alone. Item 5103: (0, 0) ->
 /// (1, 8), all eight taken and pinned as found. Item 5109: (1, 8) ->
 /// (2, 8), row 32 whole (`check_hit` finds the shooter, `docs/RECGAME.md`
-/// §32).
-pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (2, 8);
+/// §32). Item 5121: (2, 8) -> (3, 8), row 72 whole (the muster's enemy
+/// search keeps the last of a tie, `docs/RECGAME.md` §32.2).
+pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (3, 8);
 
 /// **The eighteenth battery** (item 5103; DECISIONS 178 §5), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
