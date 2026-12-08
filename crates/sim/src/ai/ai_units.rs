@@ -368,6 +368,17 @@ impl Sim {
             vulnerable = true;
             max_enemy = max_enemy.max(self.get_nukes(jw));
         }
+        if std::env::var("RON_PROBE_5129").is_ok() {
+            for j in 0..self.territory.players.len() {
+                let jw = j as Player;
+                eprintln!(
+                    "PROBE5129 frame {} who {} j {} defeated {} ally {} defense {} shield_q {} nukes {}",
+                    self.frame, who, j, self.leaders.defeated[j], self.is_ally(who, jw),
+                    self.missile_defense_held(jw), shield.is_some_and(|t| self.researching(jw, t)),
+                    self.get_nukes(jw)
+                );
+            }
+        }
         (mine, max_enemy, vulnerable)
     }
 
