@@ -7302,3 +7302,43 @@ every other line to its end. Row 12 is whole. Test: `a_computer_s_units_only_sea
 
 **What is not established.** The arm's semaphore term is not modelled (`docs/COMBAT.md` §33.5). Which of who 2's
 buildings `2/2009` is was not read. Ours' slot is `Building(96)`, `valid_target` true and unarmed.
+
+## 37. Parity held out, eighteenth: row 92 from 6979 (item 5120)
+
+**The word.** Row 92 (run2209's sums, East Indies, age 6) parts first on groups on 6979: ours 305559799, theirs
+2888464810, on this item's base as pinned (`score_recording`, every line at its pin). The driver's solve fitted one
+byte, record 417's `id..march[48]` 0 → 179, the low byte of `role` (`+0x34`) on a cleared slot of seat 6. Ours'
+record 417 reads `Groups::clear`'s image on 6977 to 6980 and changes on none of them, so the fit was noise.
+
+**The direction.** Of the eleven records ours changes on 6979, record 463 (seat 7, slot 15) is new: a one-building
+group, `num` 1, `buildings` 1, `list[0]` 2000, `stamp` 6978, with `last_group[7]` moving 456 → 463. **Theirs' sum is
+ours with record 463 and `last_group[7]` both held at 6978**, an exact fit (a probe reverting every subset of the
+changed records against theirs' sum; one subset fits). So theirs wrote no group on that tick. The two other
+hypotheses tested, the same group in another of seat 7's free slots and another building in it (1900 to 2399), fit
+nowhere.
+
+| state | record | field | ours (base) | theirs | ours (this tree) |
+|---|---|---|---|---|---|
+| 6979 | groups 463 (seat 7, slot 15) | `num`, `stamp`, `buildings`, `list` | 1, 6978, 1, [2000] | 0, 6902, 0, none | 0, 6902, 0, none |
+| 6979 | groups −1 | `last_group[7]` | 463 | 456 | 456 |
+
+**The rule.** Record 456 (seat 7, slot 8) holds, from 6942, the building group `[7/2000]` pushed onto army 7/2's
+emptied slot. Its `army` is 2, which `copy_group@006fa690` leaves. Army 7/2 is still valid and names slot 8, with no
+member. On 6978 the AI pushes `[7/2000]` again. `Groups::push_group@0070f9e0` asks
+`Group::equals_group@00708000` of `last_group`'s record: `who`, the count after `normalize` on both, `buildings`
+(`+0x49`) and the list, member by member. It asks nothing of an army. The record equals the push, so the slot is
+reused and nothing is written. Ours' `push_buildings_group` refused equality whenever a valid army named the slot.
+It now refuses only an army with a member left. That is the case in which `group_slot_image` prints the army's
+record, not the pushed one.
+
+**The score.** Row 92: groups agree 6,979 → 8,787 states, units 7,030 → 8,726, and the first parting moves 6979
+(groups) → 8631 (leaders). Every other line holds its pin. Test: `a_building_pushed_again_onto_an_army_s_emptied_slot_reuses_it`
+(sim). `tools/mutate.py` restoring the army refusal exits 101, and the killer goes red on `equals_group reuses the
+army's slot`.
+
+**What is not established.**
+- The caller of either push of `[7/2000]` (6942, 6978) was not read in theirs. Ours seats both through
+  `push_buildings_group`, and theirs' sum agrees on 6942's record.
+- When an army with members names the slot, ours still refuses equality. The record there is the army's own units
+  group, whose `buildings` byte is 0, so `equals_group` refuses it in theirs too. This holds unless an army's group
+  carries a building, which no take shows.

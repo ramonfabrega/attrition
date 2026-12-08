@@ -1536,17 +1536,20 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // first parting 0 -> 3503 (world). Item 5111 (`docs/RECGAME.md`
         // §33), a city's close re-masking every other city whole: world
         // 4,211 -> 8,788, the first parting 3503 (world) -> 6979 (groups).
+        // Item 5120 (§37), a building pushed again onto an army's emptied
+        // slot equals its record: groups 6,979 -> 8,787, units 7,030 ->
+        // 8,726, the first parting 6979 (groups) -> 8631 (leaders).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                7030, 8727, 24001, 8897, 8786, 6979, 8757, 8756, 8796, 14855, 8879, 8788,
+                8726, 8727, 24001, 8897, 8786, 8787, 8757, 8756, 8796, 14855, 8879, 8788,
             ],
             first: &[
-                ("units", (7030, Some(2093272202), 229493905)),
+                ("units", (8726, Some(4088151871), 3549836538)),
                 ("builds", (8727, Some(364489780), 149531120)),
                 ("ammo", (8757, Some(2061775125), 1873486246)),
                 ("deaths", (8786, Some(626096012), 528316299)),
-                ("groups", (6979, Some(305559799), 2888464810)),
+                ("groups", (8787, Some(4047277664), 3235024391)),
                 ("guys", (8757, Some(3457123278), 1034917260)),
                 ("leaders", (8631, Some(2521170127), 3699441960)),
                 ("cities", (8796, Some(4100719093), 3687842290)),
