@@ -195,9 +195,6 @@ impl Sim {
         }
         n.stamp[who] = frame;
         n.used[who] += 1;
-        if std::env::var("RON_PROBE_5129").is_ok() {
-            eprintln!("PROBE5129 land frame {frame} who {who} used {}", n.used[who]);
-        }
         let max = self.profile(p.shooter).splash_area * RING_PER_SPLASH;
         self.combat.nukes.blasts.push(Blast {
             at: p.landing,
