@@ -1088,6 +1088,9 @@ the build, and has all of them now.
 - No capture has shown the cap refuse. The second blow in
   `a_flamethrower_burns_stand_in_citizens_out_of_a_garrisoned_city` is a
   hand-built case.
+- **The dock's ejection is not built** (`do_damage@0064a480:1136`–`:1154`):
+  a dock struck by the Fire Raft line or an air attacker defers its
+  `eject_contents`. Item 5122's journal, parked 5122b.
 
 ---
 
