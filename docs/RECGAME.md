@@ -7075,6 +7075,58 @@ bit is set and the bleed still lands.
 - The arm's forced `check_ever_seen` returns early in ours when the world has no fog (`has_fog`), and the original
   has no such gate. The bit is set either way; on a fogless map ours skips the meet loop.
 - Row 132's next word, builds on 3153 (ours 3410455255, theirs 639068951), is past run2221's ranges. The solve fits
-  record 2028's `job_counter..demolition[25]` 16 → 80, the high byte of `build_masks`, on seat 7's city `7/2028`:
-  ours 0x1000 (`activated`), theirs 0x5000, with `eject_pending` (0x4000) set. It also fits record 2020's `type[1]`
+  record 2028's `job_counter..demolition[25]` 16 → 80, the high byte of `build_masks`, on ~~seat 7's city `7/2028`:
+  ours 0x1000 (`activated`), theirs 0x5000~~ seat 5's city `5/2028`, ours 0x1030, theirs 0x5030 (§35.2), with `eject_pending` (0x4000) set. It also fits record 2020's `type[1]`
   1 → 65, a type moved by `0x4000`. Both are candidates.
+
+### 35.2 Row 132 from 3153: seat 5's struck city defers an ejection in theirs (item 5122, a first act)
+
+**The word.** Row 132 (run2211's sums) parts first on builds on 3153: ours 3410455255, theirs 639068951, the line
+145,980 bytes on both sides, `Δa` 64, `Δb` 23233. `tools/adler_solve.py … builds 3153` fits two single bytes, both
+`+0x4000` on a short: record 2020's `type[1]` 1 → 65 (range 2965), and record 2028's `job_counter..demolition[25]`
+16 → 80 (range 8939), the high byte of `build_masks` (`WallData +0x61`). The line is longer than twice Adler's modulus,
+so each byte value has two or three places that fit, and a fit is a candidate (item 4953). No record is new, gone or
+resized against 3152, and 92 change on ours' side.
+
+**The print** (`print_ranges … run2246/map-18 3149 3153`; the set starts on 3150). 3150 to 3152 agree on every line.
+On 3153 one range parts: builds range 8939, record 2028, `build_masks`, ours 4144 (`0x1030`), theirs 20528
+(`0x5030`). The `type` fit was noise.
+
+**Whose city** (a probe in the solve walk, reverted whole). Every seat holds an `o` 2028, a city. On 3153 only seat
+5's, `5/2028` (`b174`, hits 5304, at (66048, 26112)), holds `under_attack` 3 (`0x30`): it takes 2 damage on 3152 and
+is marked. Seat 7's (`b215`) reads `0x1000`. So the record is seat 5's, not seat 7's as §35.1 read it.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 3153 | builds `5/2028` (seat 5's city, struck on 3152, damage 0 → 2) | `build_masks` | `0x1030` | `0x5030` (`eject_pending`) |
+
+**The writers of a building's `0x4000`** (the export, every `| 0x4000` near `+0x60`):
+
+- `Build::check_capture@006276a0`, its `else` arm: eligible (`BuildData::check_capture_eligible@0062d1d0`) and
+  `inside_down` (`+0x28`) not negative. Ours' city is level 0 and empty, so neither input holds. Of its four callers,
+  `Build::process@0061edf0:643` runs on `(frame + o) % 64 == 0`, and 3152 + 2028 is 60 mod 64. `Object::do_damage`,
+  `Object::valid_target` and `Group::action_attack` each need the city to be eligible first.
+- `Object::eject_contents@0064cd20`, `param_2 < 0` on a building that cannot carry air. It never reads the garrison.
+  Its callers on a building: `Object::take_damage@00652020:290` (damage at `hits(0)`, ported; the city's damage is 2
+  of 5304); `Wall::update_hits@0063f0d0:198` and `Object::close@00647160:24` (each needs a garrison);
+  `Build::swap_team@00628210` (a capture); `Leader::blow_up_units` (a defeat, from `Leader::defeat_by`);
+  `Group::action_eject_all@00710b40` (`num_inside > 0`); `Group::action_alarm@0070ec30` (`param_2` 0x32, the
+  undeferred arm); `Object::do_damage@0064a480:953` (the Flamethrower's, ported in `combat::fight::flame`) and
+  `:1136`–`:1154` (the target type's vslot `+0x108`, `is_dock`, struck by the Fire Raft line or an air attacker; not
+  ported; parked as 5122b). `Unit::set_new_location@005f8d20:104` ejects a boat, which is no building.
+- `Build::activate@00623e20:529` and `BuildType::mask_me@006312a0:96` write `0x4000` to a `CityData` word and a
+  world cell. `SpellType::cast_ambush@00671610:52` writes `leader_flags`. None of the three is `build_masks`.
+
+**The direction.** Theirs set `0x4000` on hook frame 3152 and ours did not. The city is struck that frame on both
+sides, not killed, at level 0 with damage 2 of 5304. Of the writers above, a hit with no ceiling reached and no capture
+leaves `do_damage@0064a480:953`, the Flamethrower's arm, which sets the bit whatever the garrison holds. Ours carries
+that arm (`Sim::flame_garrison`), so the question is the attacker: who struck `5/2028` on 3152, and why ours' arm
+refuses it. Not read.
+
+**The take.** Run2246, row 132's file with every line's ranges from 3149 (`RNG_FROM`) to the original's close on
+11845, through `pass_takes.sh` (`docs/RUNS.md`).
+
+**What is not established.**
+- The attacker of `5/2028` on 3152, and whether `:953`'s arm is the writer. `RON_DEBUG_AMMO` over 3152 names it.
+- `BuildData::check_capture_eligible` asks `level > 5` of a city centre (`flags & 0x20`) and `level > 4` of anything
+  else. Ours' `Sim::capture_eligible` asks `> 5` of every building. Not reached on row 132; parked as 5122a.

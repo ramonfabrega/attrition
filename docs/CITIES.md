@@ -2616,6 +2616,14 @@ heal, ejection), then the sites' `construct_hits` refresh.
     `inside_down`; `insert_inside` appends at the bottom there too. No
     record has a unit holding another on a scored frame.
 
+17. **`check_capture_eligible`'s level off a centre** (item 5122, parked
+    5122a): the original asks `level > 4` of a building without `flags &
+    0x20`, and `Sim::capture_eligible` asks `> 5` of every building.
+
+18. **A dock's deferred ejection on a blow** (item 5122, parked 5122b):
+    `do_damage@0064a480:1136`–`:1154` defers `eject_contents` on a dock
+    struck by the Fire Raft line or an air attacker; not built.
+
 ## 12.1 The docs-versus-code pass, 2026-09-05
 
 `docs/audit/2026-09-05-cities-vs-code.md` (Opus reader, Opus adjudication).

@@ -48708,6 +48708,26 @@ background. The console was idle 24,632 s before the launch (`tools/gamelog/away
 **What it holds**: who writes row 52's tile (143, 84) on the tick to 2637. The rule is built (item 5111,
 `Sim::remask_other_cities`); no test reads the packet.
 
+## run2246 — parity held out, eighteenth, row 132's file from 3149 to 11845 with every line's ranges (2026-12-08, item 5122, `att-5122`)
+
+`docs/journal/2026-12-08-item-5122.md`, `docs/RECGAME.md` §35.2. **What the disk could not answer**: run2221's ranges
+stop at 1384, and row 132 (run2211's sums, East Indies, age 8, the Huge map with eight seats) first parts on 3153
+after item 5118 (builds), with units on 3465. The take: `zsh tools/pass_takes.sh <job dir> --wait 1800` on a one-line
+`takes.tsv` (`run2246`, `item5103-row132-24000.rcx`, end 11845, word 3153), so the launch line is `pass_takes.sh`'s
+own: `--end-frame 11845 --allow-early-end`, `RNG_FROM=3149`, `RNG_MASK=0xfff`, `--cover cover=1`. The end is the
+original's close, as the brief booked it, so every later word of row 132 is on disk. Pool lane 1, 07:45:14 to 08:00:16
+(−05:00), `waitrun.sh` exit 0, receipt `last_frame` 11845, not ended early, no relaunch, no page fault. The console was
+idle 1,434 s before the launch (`tools/gamelog/away.sh`). Disk 227 GB free before, 202 after. Map 18.
+
+- `rontrace.ranges` 21,471,395,504 bytes in 20 pieces, SHA-256
+  `38028e4160a13a7ed5ccb70baf555bcc7d7c671102f6d83ad9da9a74c8ef66b8` (20.00 GiB on disk before compression, 2.94 GiB
+  after); `rontrace.log` 5,759,638,688 bytes, SHA-256
+  `74ca1e687451628b49c5a982086d7351029c2223a6dc3130540c7343df297470`, past 2^31 bytes, and its sums file 21,388,320.
+  `gamelog_p.txt` 5,056 bytes, SHA-256 `ba5ec568d9bba29b457b1f97f95fd989d51195a0781cdfaff83dfb94f8dafcd9`. Filed with
+  `filerun.py run2246 heldout18-row132-ranges-11845` (linked).
+- **Printed** (`print_ranges … run2246/map-18 3149 3153`): 3149 holds no set; 3150 to 3152 agree on every line. On
+  3153 one range parts: builds range 8939, record 2028, `build_masks`, ours 4144 (`0x1030`), theirs 20528 (`0x5030`),
+  seat 5's city `5/2028`, struck on 3152.
 ## run2242 — parity held out, eighteenth, row 52's file from 3311 to its close on 4684 with every line's ranges (2026-12-08, item 5119, `att-5119`)
 
 `docs/RECGAME.md` §33.1. **What the disk could not answer**: run2207 holds row 52's sums alone, and run2222's ranges
