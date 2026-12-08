@@ -1670,6 +1670,14 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          swap 2/130 and Unit::close clear its decoy bit before its round strikes 5/122; no word \
          walks it",
     ),
+    (
+        "run2268",
+        3152,
+        "the eighteenth battery's row 132 with a packet at 3152, the deciding tick's input (item \
+         5128): step4.py over Objects::process_all and inc_time watches who 5's Shipyard 5/2028 \
+         take eject_pending from do_damage's dock arm under the dead Mig 1/117's crash round; no \
+         word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1742,7 +1750,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5068: run2058's packet at 10496 named, not held, (174, …, 64).
 // Item 5111: run2230's packet at 2636 named, not held, (175, …, 65).
 // Item 5127: run2266's packet at 8889 named, not held, (176, …, 66).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (176, 87, 7, 12, 1, 3, 66);
+// Item 5128: run2268's packet at 3152 named, not held, (177, …, 67).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (177, 87, 7, 12, 1, 3, 67);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
