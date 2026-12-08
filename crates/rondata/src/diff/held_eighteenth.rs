@@ -1597,14 +1597,16 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // Item 5112: the first parting 8043 (ammo) -> 8696 (units), the Air
         // Defense Gun's launch row. Item 5116: 8696 -> 8772 (units), the
         // sortie's air-defense search on `circle_radius[3]` cells; ours is
-        // no longer over before the original's close on 13013.
+        // no longer over before the original's close on 13013. Item 5123:
+        // 8772 -> 8890 (units, leaders), the collision scan's whole chain,
+        // a wreck in its place (units agreeing 8,887 -> 8,890).
         moved: Some(super::held_out::Score {
             states: 13014,
             agreed: [
-                8887, 8903, 13014, 8896, 8899, 8916, 8892, 8890, 8910, 10117, 9962, 8897,
+                8890, 8903, 13014, 8896, 8899, 8916, 8892, 8890, 8910, 10117, 9962, 8897,
             ],
             first: &[
-                ("units", (8772, Some(2529092824), 3570722015)),
+                ("units", (8890, Some(4058958843), 3849702515)),
                 ("builds", (8903, Some(2121272591), 2029587724)),
                 ("ammo", (8896, Some(3379990034), 2849935708)),
                 ("deaths", (8899, Some(4036601184), 4168787297)),
