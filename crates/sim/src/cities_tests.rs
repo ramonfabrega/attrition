@@ -4495,6 +4495,58 @@ fn a_countdown_s_captor_arm_runs_before_the_guard_and_spares_the_keep() {
     );
 }
 
+/// **A city's close re-masks every other city whole** (item 5111,
+/// `docs/RECGAME.md` §33): `Build::close@00628980`'s city arm hands each
+/// in-use, active city building, leader by leader from object 2000, to
+/// `Wall::mask_me(1, REGEN_NONE)`, whose footprint walk re-runs
+/// `set_blocked_at` and so puts `BAD_PATH` back on every neighbour,
+/// blocked or not. Row 52's who=3 building at (140, 81) blocked its tile
+/// (143, 84) on 1745, clearing the tile's own bit; on 2637 (run2230's
+/// packet) a city's close re-masked who=3's city at (141, 85) below it, and
+/// the tile reads `0x6107` and its cell's `bad` 16 in the original's world
+/// line. A re-lay of the circle alone left `0x4107` and 15.
+#[test]
+fn a_city_s_close_remasks_the_other_cities_whole() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (gone, _) = city_at(&mut sim, &t, 1, 8, 8);
+    let (kept, _) = city_at(&mut sim, &t, 0, 32, 32);
+    let ty = sim.buildings[kept].ty.unwrap();
+    let corner = sim.tile_corner(ty, sim.buildings[kept].pos);
+    // The tile just above the footprint's first tile, which blocks.
+    let edge = Pos::new(corner.x, corner.y - 1);
+    assert!(
+        sim.world.tile_mask(corner) & tile::BLOCKED != 0,
+        "the city's first tile blocks"
+    );
+    // Something blocks it after the city: its own bit goes, its cell's
+    // count with it (row 52's (140, 81) building on 1745).
+    sim.world.set_blocked_at(edge, true);
+    assert_eq!(
+        sim.world.tile_mask(edge) & tile::BAD_PATH,
+        0,
+        "blocking clears its own bit"
+    );
+    let cell = crate::world::World::cell_of_tile(edge);
+    let bad = sim.world.cell_data(cell).bad;
+    sim.close_building(gone, false);
+    assert!(!sim.buildings[gone].alive, "the other city closes");
+    assert_ne!(
+        sim.world.tile_mask(edge) & tile::BAD_PATH,
+        0,
+        "the kept city's re-mask sets it again"
+    );
+    assert_eq!(
+        sim.world.cell_data(cell).bad,
+        bad + 1,
+        "and the cell counts it"
+    );
+    assert!(
+        sim.world.tile_mask(edge) & tile::BLOCKED != 0,
+        "still blocked"
+    );
+}
+
 /// **A defeat's hand-over unmasks the old half and masks the new one**
 /// (item 5081, `docs/RECGAME.md` §25.9): `Leader::defeat_by@006d1c80`
 /// closes the old half with reason 0, which unmasks it, then calls

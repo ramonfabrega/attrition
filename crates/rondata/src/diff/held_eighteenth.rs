@@ -1453,7 +1453,29 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5111 (`docs/RECGAME.md` §33): a city's close re-masks every
+        // other city whole; world 2,637 -> 3,343, the first parting 2637
+        // (world) -> 3315 (units).
+        moved: Some(super::held_out::Score {
+            states: 4685,
+            agreed: [
+                3315, 3355, 4685, 3343, 3343, 3345, 3343, 3343, 3361, 3764, 4085, 3343,
+            ],
+            first: &[
+                ("units", (3315, Some(3329311817), 530924625)),
+                ("builds", (3352, Some(324207569), 2449081361)),
+                ("ammo", (3343, Some(2547964482), 4207663481)),
+                ("deaths", (3343, Some(113206629), 3632830753)),
+                ("groups", (3345, Some(941062654), 2604889369)),
+                ("guys", (3343, Some(2288811808), 3450287613)),
+                ("leaders", (3343, Some(4035140653), 4012793071)),
+                ("cities", (3361, Some(1320211363), 1727452070)),
+                ("items", (3603, Some(3813367308), 3721092612)),
+                ("goods", (3559, Some(2571738214), 2701499496)),
+                ("world", (3343, Some(1061847620), 3538910038)),
+            ],
+            over: None,
+        }),
     }),
     // run2208: row 72
     Some(super::held_out::FirstScore {
@@ -1525,11 +1547,13 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             over: None,
         },
         // Item 5101 (merged at item 5103's gate): units 0 -> 7,030; the
-        // first parting 0 -> 3503 (world).
+        // first parting 0 -> 3503 (world). Item 5111 (`docs/RECGAME.md`
+        // §33), a city's close re-masking every other city whole: world
+        // 4,211 -> 8,788, the first parting 3503 (world) -> 6979 (groups).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                7030, 8727, 24001, 8897, 8786, 6979, 8757, 8756, 8796, 14855, 8879, 4211,
+                7030, 8727, 24001, 8897, 8786, 6979, 8757, 8756, 8796, 14855, 8879, 8788,
             ],
             first: &[
                 ("units", (7030, Some(2093272202), 229493905)),
@@ -1542,7 +1566,7 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
                 ("cities", (8796, Some(4100719093), 3687842290)),
                 ("items", (11090, Some(13504072), 59641432)),
                 ("goods", (8879, Some(3718663461), 808799541)),
-                ("world", (3503, Some(135158862), 2534497391)),
+                ("world", (8788, Some(3669810944), 3036995268)),
             ],
             over: None,
         }),

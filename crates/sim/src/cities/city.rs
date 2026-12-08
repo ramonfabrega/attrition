@@ -2235,17 +2235,10 @@ impl Sim {
                     self.world.clear_tile_bits(t, tile::CITY_RADIUS);
                 }
             }
-            if !on {
-                // `Build::close`: every other alive started city re-lays its
-                // mask, so an overlap survives.
-                for o in 0..self.cities.cities.len() {
-                    if self.cities.cities[o].alive
-                        && o != self.buildings[b].city.unwrap_or(usize::MAX)
-                    {
-                        self.mask_city(o, true);
-                    }
-                }
-            }
+            // The unmask clears this city's circle alone (`Wall::mask_city`
+            // from `mask_me@006312a0:253`); the other cities lay theirs
+            // again in `Build::close`'s city arm, the whole `mask_me`
+            // ([`Sim::remask_other_cities`], item 5111).
         }
         // `mask_me`'s last statement on the unmask: `place_roads(…, 0,
         // REGEN_SIMPLE)` takes the ring road away (`docs/ROADS.md` §13).
@@ -3014,6 +3007,7 @@ impl Sim {
                 // own fix, so the arm above needs no second.
                 self.sync_territory();
             }
+            self.remask_other_cities(b);
         } else {
             // An active Temple in a city fixes the borders there already.
             temple_fixed = self.buildings[b].active && self.buildings[b].city.is_some();
