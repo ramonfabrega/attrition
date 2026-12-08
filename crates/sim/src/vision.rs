@@ -754,7 +754,23 @@ impl Sim {
         // @00732840`: the building loop closes before the unit loop;
         // twenty-fourth pass, group 18; A8 row 12). Every write is an OR, so
         // only `reveal_fog`'s order of discovery can show it.
-        for b in 0..self.buildings.len() {
+        //
+        // **And each loop is by seat, then by object number** (item 5113,
+        // `docs/RECGAME.md` §35): the building loop walks leader by leader,
+        // and within a leader `lists[who]` over `2000..build_mark[who]` and
+        // then `3000..wall_mark[who]` (`ObjectsData::obj_mark[1]`, `[2]`);
+        // the unit loop walks leader by leader over `0..unit_mark[who]`
+        // (`ObjectsData +0x15c`). Neither is the `Vec`'s creation order:
+        // `reveal_fog` hands a found rare to `Leader::new_rare`, which
+        // appends it to the finder's and every ally's `new_rares`, so the
+        // order of discovery is the list's order (run2211, 1133: seat 5's
+        // goods 62 and 67 before seat 6's 49).
+        let mut builds: Vec<usize> = (0..self.buildings.len()).collect();
+        builds.sort_by_key(|&b| {
+            let bd = &self.buildings[b];
+            (bd.owner, bd.index >= crate::WALL_BASE, bd.index)
+        });
+        for b in builds {
             let bd = &self.buildings[b];
             if bd.alive && bd.active {
                 self.update_seen_build(b);
@@ -765,7 +781,9 @@ impl Sim {
                 self.update_local_seen_build(b);
             }
         }
-        for u in 0..self.units.len() {
+        let mut units: Vec<usize> = (0..self.units.len()).collect();
+        units.sort_by_key(|&u| (self.units[u].owner, self.units[u].index));
+        for u in units {
             self.update_seen(u, false);
         }
         if self.frame == 0 {

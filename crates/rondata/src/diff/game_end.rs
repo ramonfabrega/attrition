@@ -41,10 +41,13 @@
 /// (run2208) and on 12544 against 13013 (run2210); row 132 (run2211) is
 /// not over in ours by the original's close on 11845. Item 5112: (65, 70)
 /// stands; row 112 still ends early in ours, now on 12864 (run2210). Item
-/// 5116: (65, 70) stands; row 112 is not over in ours by the original's
+/// 5109: (65, 70) -> (66, 70): `check_hit` finds the shooter like any unit,
+/// and row 32 (run2206) is over on 4680, its tick; row 72 (run2208) ends
+/// early still, on 6138 against 6153 (6061 before). `ENDS` unchanged. Item
+/// 5116: (66, 70) stands; row 112 is not over in ours by the original's
 /// close on 13013 (run2210, parted on 8772).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (65, 70);
+pub(crate) const GAME_END: (usize, usize) = (66, 70);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
