@@ -151,8 +151,8 @@ rows are a residue at a map size, held by two tests, and the nineteenth is booke
 Ramon's; **start** — whole: `Start:` 164 of 164 and the six size lines 90 of 90 (items 5101, 5107), no item stands; **renderer** —
 nothing drawn and no seat; **the loop** — the watcher's first firing was false, a second `steer` beside the driver off a session file a
 `/clear` had left behind, and three things hold it; the seam table names a battery whose walk wrote no file, after the eighteenth's
-outran its runner; three booking gates took seven landings, 132.4 minutes, and the whole gate's release step grew from 33.7 to 55.3
-minutes with the eighteenth's two score tests.
+outran its runner; three booking gates took seven landings, 132.4 minutes; the whole gate's release step read 33.7, 55.3 and 38.6
+minutes on three tips, so the eighteenth costs it about five.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

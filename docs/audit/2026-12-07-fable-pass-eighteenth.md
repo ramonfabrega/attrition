@@ -33,8 +33,9 @@ before it is `2026-12-07-fable-pass-seventeenth.md`.*
   another eight lobbies, to be taken when the eighteenth reads 4 of 8.
   It reads whether these rules hold on games they were not learned on,
   as the Standard repeat did (3 of 8, then 6). Another size is one word.
-- **What a Huge battery costs**: 2 h 12 min of game, 15 GiB, and 21
-  minutes on every whole gate, which now runs 64.
+- **What a Huge battery costs**: 2 h 12 min of game, 15 GiB, and about
+  five minutes on a whole gate, which ran 47. I first wrote 21 minutes,
+  off one slow gate; the pass's own gate corrected it.
 - **Yours: the renderer.** Nothing was drawn again, an eighth pass. The
   start track is whole, so the client's seat takes a row.
 - **The loop:** 7 landings in 5 h, 48.75 USD at list, 6.96 a landing.
@@ -68,7 +69,8 @@ before it is `2026-12-07-fable-pass-seventeenth.md`.*
 | the eighteenth's walk alone (`pass-1207b/held-seams-eighteenth.log`) | 1,646 s, exit 0, its fallback row empty as pinned; the table 144 walks, 7 open, one hook an open row enters and no whole row does: row 132's `sim::ai::army::muster_fallback`, first on 4323, 3,189 past its parting, five entries; no hook on a row's own first parting |
 | the row rule (`held_out::tests`) | `a_battery_s_rows_are_the_row_rule_s` red on the pass's own pin, the small map "spent": `Some(7)` against `None`; re-pinned, both green |
 | the suite timed (`suite_timings.py --stale-only`) | 10 untimed tests timed, the pass's two among them: 3,012 tests, 13,042 s, from 3,002 and 11,411 |
-| the whole gate's release step | 33.7 minutes on `f5e837ba1`, 55.3 on `f84d4747c`; the eighteenth's two score tests are 1,297 s |
+| the whole gate's release step | 33.7 minutes on `f5e837ba1`, 55.3 on `f84d4747c`, 38.6 on `0f1c5c606`; the eighteenth's two score tests are 1,297 s and cost about five minutes of wall |
+| the pass's gate (`gate-pass-1207c.log` on `0f1c5c606`) | `gate exit 0`, 9 of 9 steps, 47 minutes from 22:06; 252,884 fixture requests, 0 missing; pushed, origin/main = origin/worktree-replan-pdb |
 | the rubric (`rubric.py --record`) | ported 747, replaced by design 331, open 562, lockstep bytes 78.1 %, unit types seen 296 of 302, 293 dumps: unmoved |
 | act 1 (`pass-1207b/acts.log`) | 0 damaged; the fold 0.2 GiB of 0.3; 259 → 263 GB free |
 | the inventory (`pass-1207b/inventory.txt`) | exit 1: the standing build trees 40.4 GiB against 40, the gate tree 17.7 and the integration tree 17.4; the project 195.5 against 220, the archives 115.8 against 140, the caches 18.7 against 20; 253 GB free |
@@ -100,6 +102,8 @@ before it is `2026-12-07-fable-pass-seventeenth.md`.*
   closed. 5108a stands as a class.
 - **The takes went out before the walk was read** (§3), with the game
   lane idle.
+- **A battery costs a whole gate about five minutes** (§8): the pass's
+  first figure, twenty-one, was one gate's.
 
 ## The queue's items
 
@@ -140,8 +144,9 @@ before it is `2026-12-07-fable-pass-seventeenth.md`.*
   each of residue 0's eight lobbies builds there and takes a human is
   the declaration's first act; a refused row passes the residue over.
 - **The watcher has still not woken a stalled row.**
-- **The whole gate's release step grew 21.6 minutes with one battery**,
-  the sum of its two score tests, and nothing was built against it.
+- **Why `gate-tranche-1207c`'s release step ran 55.3 minutes was not
+  read.** The pass wrote it down as the eighteenth's cost and its own
+  gate, 38.6 on the same tests, said otherwise (entry 179 §8).
 - **`rontrace-run2226.log`, 2.1 GB, and run2211's, 5.8 GB, stand raw**:
   past the size `afsctool` takes, and inside the 24 hours the freeze
   leaves alone.
@@ -152,5 +157,8 @@ before it is `2026-12-07-fable-pass-seventeenth.md`.*
 ## The gate
 
 `gate-pass-1207c.log`, whole with `--require-fixtures`, on the pass's
-second commit. Its exit line is the handover's: the opener names the
-log, and the driver's first act reads it.
+second commit `0f1c5c606`: exit 0, pushed. `gate-pass-1207d.log`,
+scoped to that gate, on the third commit, which corrects the gate's
+cost in four documents and touches no code. Its exit line is the
+handover's: the opener names the log, and the driver's first act reads
+it.

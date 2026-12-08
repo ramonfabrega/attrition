@@ -21156,7 +21156,7 @@ lobbies in the order `Start:` counts them. Eighteen are used and 2 and
   were not learned on. The size and the seats were Ramon's word for the
   eighteenth and are his to change for this one.
 - **What it costs**, measured on the eighteenth: 2 h 12 min of game,
-  15.2 GiB of takes, and 1,297 test-seconds on every whole gate (§8).
+  15.2 GiB of takes, and about five minutes on a whole gate (§8).
 
 **§5. The seats.** Six rows in four seats, by leaf: the ledger's 5109,
 row 72 with row 32's leaf beside it; parity's 5111, row 52 with row
@@ -21227,17 +21227,24 @@ The week read 21 % at 19:20 −05:00 and 22 % at 21:27, four and a half
 days before its reset, and Fable's 13 and 15. Act 8 was not run: 4 open, unmoved, no item books
 against it.
 
-**§8. The whole gate grew 21.6 minutes with one battery.** Its release
-step read 33.7 minutes on the pass's tip of the morning and 55.3 on the
-tranche's, and the eighteenth's two score tests are 1,297 s between
-them: the isolated tests run one after another, so a battery's test
-seconds are the gate's wall seconds. The whole gate is 63.9 minutes.
+**§8. The whole gate did not grow by a battery's test seconds, and the
+pass wrote that it had.** The whole gate's release step read 33.7
+minutes on the morning's tip and 55.3 on the tranche's, and the
+eighteenth's two score tests are 1,297 s between them. The pass read the
+difference as the battery's and wrote it into this entry, the record and
+the nineteenth's price. Its own gate, on the tree with the battery in
+it, read 38.6 (`gate-pass-1207c.log`, 47 minutes whole).
 
-- **No tool is built against it at this pass.** A lane's gate runs its
-  own filters; the whole gate runs at a pass and a drain.
-- **It is in the nineteenth's price** (§4): a second Huge battery of
-  the same weight takes the whole gate to about 85 minutes. The pass
-  that declares it rules first on running the isolated batteries two at
-  a time; whether the runner's memory cap allows that was not read (the
-  seventeenth's score test peaked at 3.4 GB).
+| gate | tip | release step, minutes |
+|---|---|---|
+| `gate-pass-1207b` | `f5e837ba1`, before the eighteenth | 33.7 |
+| `gate-tranche-1207c` | `f84d4747c`, the eighteenth in | 55.3 |
+| `gate-pass-1207c` | `0f1c5c606`, the same tests and ten more | 38.6 |
 
+- **The battery costs about five minutes of a whole gate**, not
+  twenty-one. The isolated tests do not run one after another.
+- **The 55.3 was one gate's, and its cause was not read.** It was the
+  first gate to read the eighteenth's eight takes; a first decode into
+  the oracle's cache is the candidate and nothing here shows it.
+- **Two readings of one figure were a difference, and a third was the
+  check.** The correction is this entry's second commit, gated scoped.
