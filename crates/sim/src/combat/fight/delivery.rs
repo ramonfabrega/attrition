@@ -198,19 +198,6 @@ impl Sim {
         // "has struck" bit beside `meet`'s bit 0. Unconditional on what the
         // hit does, so a nuke's ring marks the struck leader's row.
         let (hit_by, hit_who) = (self.owner_of(attacker), self.owner_of(target));
-        // PROBE 5109
-        if std::env::var("RON_PROBE_BLOW").is_ok_and(|v| v.parse::<i64>().ok() == Some(frame)) {
-            let nm = |o: Obj| match o {
-                Obj::Unit(u) => format!("{}/{}", self.units[u].owner, self.units[u].index),
-                Obj::Building(b) => format!("b{b}"),
-            };
-            eprintln!(
-                "PROBE blow f{frame} {} -> {} ammo {ammo} splash {splash} quiet {quiet} count {count}\n{}",
-                nm(attacker),
-                nm(target),
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
         // **W1, the blow** (`do_damage@0064a480`, `64a8b3..64a91e`, just
         // ahead of the treaty test): `hits_current_frame[attacker] += s`,
         // `damage_current_frame[victim] += s`, `s = 5` for an `is_siege`
