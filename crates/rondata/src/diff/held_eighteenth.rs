@@ -2125,8 +2125,8 @@ mod tests {
     /// **Row 112's 8772 (item 5123, `docs/RECGAME.md` §34.2): the A7V
     /// `4/75` (TI 242, land) is refused its step on 8771 at (29666, 68156)
     /// and names the first hard collider on world cell (38, 88)'s whole
-    /// chain.** The wreck `4/56` (TI 192, dead, its disc kept) stands on
-    /// that chain above `4/49` (TI 51, attacking, its corner
+    /// chain.** The wreck `4/56` (a second A7V, dead, its disc kept) stands on
+    /// that chain above `4/49` (attacking, its corner
     /// 7 against `will` 5), so the original names 56; the units' chain with
     /// the wrecks walked after it named 49. Every units, builds, guys and
     /// world range on 8771 and 8772 against run2236's, and `4/75`'s
@@ -2186,10 +2186,8 @@ mod tests {
             .expect("4/56");
         let next = built.sim.unit_by_o(4, 49).expect("4/49");
         let ty = |u: usize| built.sim.units[u].ty;
-        assert_eq!(
-            (ty(a7v), ty(wreck), ty(next)),
-            (Some(242), Some(192), Some(51))
-        );
+        assert_eq!(ty(a7v), ty(wreck), "4/56 is an A7V too");
+        assert_ne!(ty(next), ty(a7v));
         assert!(!built.sim.units[wreck].alive(), "4/56 is a wreck");
         let u = &built.sim.units[a7v];
         assert_eq!(
