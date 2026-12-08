@@ -1721,26 +1721,6 @@ mod tests {
         )
     }
 
-    /// PROBE (item 5114, reverted whole): row 12 to `RON_PROBE_5114`, with
-    /// `RON_DEBUG_UNIT` on each tick.
-    #[test]
-    fn probe_5114() {
-        let Ok(to) = std::env::var("RON_PROBE_5114") else { return };
-        let to: i64 = to.parse().unwrap();
-        let Some(inst) = crate::testenv::install() else { return };
-        let (Some(rcx), _) = paths(0) else { panic!("row 12's file") };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("file");
-        let loaded = crate::load::load(&inst).expect("install");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame < to {
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-        crate::diff::harness::debug_watch(&built, built.sim.frame);
-    }
-
     /// **The eighteenth declaration** (item 5103's first act, before any
     /// file): each row of [`EIGHTEENTH_ROWS`] with [`EIGHTEENTH_EIGHTS`]
     /// on the page, from its own two seats, holds `MAP_SIZE 5` and eight
