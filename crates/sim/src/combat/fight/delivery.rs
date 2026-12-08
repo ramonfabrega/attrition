@@ -732,6 +732,18 @@ impl Sim {
         if !self.slot_live(target) {
             return Taken::Alive { lost: 0 };
         }
+        if std::env::var("RON_PROBE_5119").is_ok() {
+            if let Obj::Unit(i) = target {
+                let u = &self.units[i];
+                if u.owner == 6 && u.index == 19 {
+                    let by = match _by {
+                        Obj::Unit(k) => format!("{}/{} ty {:?}", self.units[k].owner, self.units[k].index, self.units[k].ty),
+                        other => format!("{other:?}"),
+                    };
+                    eprintln!("PROBE5119 f{_frame} hit {hit:?} by {by} dtype {dtype} splash {splash} hp {}/{} frac {}", u.health, u.max_health, u.damage_frac);
+                }
+            }
+        }
         // `Object::take_damage@00652020:67-71`, first after the sixteenth
         // floor: a hit by anything but attrition (`param_5 == 0`), at
         // difficulty below 2, stamps the **struck object's owner's**
