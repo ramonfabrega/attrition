@@ -115,7 +115,12 @@ print "battery measure exit $?" >> "$acts"
 grep '^BATTERY' "$dir/battery-measure.log" | cut -c1-160 >> "$acts"
 
 mark seams
-RON_SEAMS_DIR="$dir" zsh tools/check.sh test --release -p rondata --features seam-count -- held_seams --test-threads 6 \
+# The runner's own line with a timeout that fits: `check.sh test` scales its
+# 1,800 s floor by the timed tests it selects, and no gate times a test under
+# this feature. The eighteenth's walk, eight games on the Huge map, outran it
+# and the table read "0 open" over seven open rows (DECISIONS 179 §7).
+RON_SEAMS_DIR="$dir" CARGO_BUILD_JOBS=8 python3 tools/resource_budget.py --cpu 8 --memory-mib 32768 --timeout 7200 -- \
+  cargo test --jobs 8 --release -p rondata --features seam-count -- held_seams --test-threads 6 \
   > "$dir/held-seams.log" 2>&1
 print "seams exit $?" >> "$acts"
 grep -nE '^test result|FAILED|panicked| left: |right: ' "$dir/held-seams.log" >> "$acts"

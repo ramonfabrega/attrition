@@ -20339,6 +20339,172 @@ pub(crate) mod tests {
         }
     }
 
+    /// **The residues in the order the batteries first took them**
+    /// (DECISIONS 179 §4): battery `k`'s rows are `RESIDUE_ORDER[k] + 20 j`
+    /// of the order `Start:` counts. Residues 2 and 19 were printed and
+    /// refused (`docs/RECGAME.md` §26, §27) and are in no battery. The
+    /// eighteenth took the last, so the rule's first form is spent: no
+    /// residue is new. Fifteen were played at the small map, 7 and 9 at
+    /// the Standard and 12 at the Huge.
+    const RESIDUE_ORDER: [usize; 18] = [
+        0, 10, 5, 15, 3, 13, 8, 18, 6, 16, 1, 11, 17, 14, 4, 7, 9, 12,
+    ];
+
+    /// A held-out game as the row rule counts it: its row and its block's
+    /// `MAP_SIZE`. The seats, the teams, the human and the length are the
+    /// recipe's and follow the size; a row played again at one size under
+    /// another human is still that lobby's map twice.
+    fn rule_key(h: &HeldOut) -> (usize, u32) {
+        let size = h
+            .info
+            .split("; ")
+            .find_map(|l| l.strip_prefix("MAP_SIZE "))
+            .and_then(|v| v.parse().ok())
+            .unwrap_or_else(|| panic!("row {}: its block names no MAP_SIZE", h.row));
+        (h.row, size)
+    }
+
+    /// The games more than one battery names, each with the batteries that
+    /// name it.
+    fn replayed(batteries: &[(&str, &[HeldOut])]) -> Vec<String> {
+        let mut seen: std::collections::BTreeMap<(usize, u32), Vec<&str>> = Default::default();
+        for (label, table) in batteries {
+            for h in table.iter() {
+                seen.entry(rule_key(h)).or_default().push(label);
+            }
+        }
+        seen.into_iter()
+            .filter(|(_, labels)| labels.len() > 1)
+            .map(|((row, size), labels)| {
+                format!("row {row} at MAP_SIZE {size}: {}", labels.join(", "))
+            })
+            .collect()
+    }
+
+    /// **The row rule's second form: the residue the next battery at
+    /// `size` takes** (DECISIONS 179 §4), the first of [`RESIDUE_ORDER`]
+    /// no game in `played` holds at that size. `None` when the size is
+    /// spent.
+    fn next_residue(played: &[(usize, u32)], size: u32) -> Option<usize> {
+        RESIDUE_ORDER
+            .iter()
+            .copied()
+            .find(|r| !played.iter().any(|&(row, s)| row % 20 == *r && s == size))
+    }
+
+    fn tables(batteries: &[&'static Battery]) -> Vec<(&'static str, &'static [HeldOut])> {
+        batteries.iter().map(|b| (b.label, &b.table[..])).collect()
+    }
+
+    /// **No two batteries play one row at one map size** (the pass of
+    /// 2026-12-07, second; DECISIONS 179 §4). Held out means the original
+    /// had not played the game when its rows were named. The first
+    /// eighteen batteries held that by never sharing a row; the residues
+    /// are spent, so a battery from the nineteenth on shares its rows with
+    /// an earlier one and must differ from it in size. Held both ways: two
+    /// tables that share row 12 at one size are named, and the same row at
+    /// two sizes is not.
+    #[test]
+    fn no_two_batteries_play_one_row_at_one_map_size() {
+        let game = |row, info| HeldOut {
+            row,
+            capture: "",
+            info,
+            players: &[],
+            digest: 0,
+        };
+        let huge = [game(12, "TEAM_STYLE 1; MAP_SIZE 5; PLAYERS 7")];
+        let again = [game(12, "TEAM_STYLE 0; MAP_SIZE 5; PLAYERS 3")];
+        let small = [game(12, "TEAM_STYLE 1; MAP_SIZE 2; PLAYERS 1")];
+        assert_eq!(
+            replayed(&[
+                ("eighteenth", &huge),
+                ("nineteenth", &again),
+                ("first", &small)
+            ]),
+            ["row 12 at MAP_SIZE 5: eighteenth, nineteenth"]
+        );
+        assert!(replayed(&[("eighteenth", &huge), ("first", &small)]).is_empty());
+        let twice = replayed(&tables(BATTERIES));
+        assert!(
+            twice.is_empty(),
+            "a held-out game is one the original had not played when it was named, and these are \
+             named twice (DECISIONS 179 §4): {twice:?}"
+        );
+    }
+
+    /// **A battery's rows are the rule's** (DECISIONS 179 §4). The first
+    /// eighteen are [`RESIDUE_ORDER`]'s residues in turn, eight rows each,
+    /// at one map size a battery. A battery after them takes
+    /// [`next_residue`] at its own size, over the batteries before it, so
+    /// its rows are arithmetic and never a pick; a residue the recipe
+    /// refuses is passed over by adding it to the batteries' own record of
+    /// refusals here, with the refusal's print. Pinned beside it: the next
+    /// battery on the Huge map, on the Standard and on any size not yet
+    /// played takes residue 0, and one on the small map residue 7, the
+    /// first the small map has not played.
+    #[test]
+    fn a_battery_s_rows_are_the_row_rule_s() {
+        let mut played: Vec<(usize, u32)> = Vec::new();
+        for (k, b) in BATTERIES.iter().enumerate() {
+            let keys: Vec<(usize, u32)> = b.table.iter().map(rule_key).collect();
+            let size = keys[0].1;
+            assert!(
+                keys.iter().all(|k| k.1 == size),
+                "{}: its games are of one map size",
+                b.label
+            );
+            let residue = match RESIDUE_ORDER.get(k) {
+                Some(r) => *r,
+                None => next_residue(&played, size)
+                    .unwrap_or_else(|| panic!("{}: MAP_SIZE {size} is spent", b.label)),
+            };
+            let want: Vec<usize> = (0..8).map(|j| residue + 20 * j).collect();
+            let rows: Vec<usize> = keys.iter().map(|k| k.0).collect();
+            assert_eq!(
+                rows, want,
+                "{}: residue {residue} at MAP_SIZE {size}",
+                b.label
+            );
+            played.extend(keys);
+        }
+        assert_eq!(
+            BATTERIES.len(),
+            18,
+            "the pins below are the nineteenth's; move them with it"
+        );
+        assert_eq!(
+            next_residue(&played, 5),
+            Some(0),
+            "the Huge map: the eighteenth played residue 12"
+        );
+        assert_eq!(
+            next_residue(&played, 3),
+            Some(0),
+            "the Standard map: residues 7 and 9 are played"
+        );
+        assert_eq!(
+            next_residue(&played, 6),
+            Some(0),
+            "a size no battery has played"
+        );
+        assert_eq!(
+            next_residue(&played, 2),
+            Some(7),
+            "the small map: the first fifteen are played"
+        );
+        let spent: Vec<(usize, u32)> = RESIDUE_ORDER.iter().map(|r| (*r, 4)).collect();
+        assert_eq!(
+            next_residue(&spent, 4),
+            None,
+            "a size with every residue played has no next"
+        );
+        let mut sorted = RESIDUE_ORDER;
+        sorted.sort_unstable();
+        let refused: Vec<usize> = (0..20).filter(|r| !sorted.contains(r)).collect();
+        assert_eq!(refused, [2, 19]);
+    }
+
     /// The rows whole in the newest battery at which the next is taken
     /// (`docs/LOOP.md`, "The lanes"; DECISIONS 151 §6, 153 §6, 155 §2).
     const SUCCESSOR_AT: usize = 4;

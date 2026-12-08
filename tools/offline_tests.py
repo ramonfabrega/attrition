@@ -107,6 +107,7 @@ SUITES = (
     'test_ledger',  # the pass of 2026-11-29, second: the readings' ledger on a row lane's desk (DECISIONS 165 §3)
     'test_prune_origin',  # 2026-11-30: only a merged branch no worktree holds is deleted on origin
     'test_adler_solve',  # the pass of 2026-12-01, third: the caution under a one-byte fit on a short line (DECISIONS 170 §2)
+    'test_seam_table',  # the pass of 2026-12-07, second: a battery whose walk wrote no file is named (DECISIONS 179 §7)
     'test_trace_sums',  # item 5033: a trace log's sums file and the lister of what each test takes from a log (DECISIONS 173 §5)
     'test_ranges_slice',  # item 5036: a ranges record sliced to what its tests read, frozen and thawed (DECISIONS 173 §5)
 )

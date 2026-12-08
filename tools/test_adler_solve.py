@@ -34,5 +34,19 @@ class Caution(unittest.TestCase):
         self.assertIsNone(solve.caution([]))
 
 
+class StateZero(unittest.TestCase):
+    """Parked 5103a: three of the eighteenth's rows parted on state 0, and
+    the solver printed nothing and exited 1."""
+
+    def test_state_0_is_refused_with_the_reason_and_the_read_that_answers_it(self):
+        why = solve.unsolvable(0)
+        self.assertIn('frame −1', why)
+        self.assertIn('print_ranges', why)
+
+    def test_a_state_past_0_is_solved(self):
+        self.assertIsNone(solve.unsolvable(1))
+        self.assertIsNone(solve.unsolvable(3670))
+
+
 if __name__ == '__main__':
     unittest.main()

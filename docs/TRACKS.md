@@ -143,6 +143,17 @@ loop** — every lane gate runs the pins that count the shared corpus (`release_
 dumps' split is taken again behind item 5097's one door; the territory's pins are held to the rubric's record; nine booking gates took
 ten landings, 295.6 minutes against 416.4 over ten, and a lane waited 122.9 minutes a landing against 115.5.
 
+**At the pass of 2026-12-07, second** (entry 179): **checksum** — parity 144 of 144: four row landings closed the seventeenth, 8 of 8 (row
+29 on a nuke's crater, row 109 on a wonder site's rival and a held Supercollider's market clamp; items 5104 to 5108); the eighteenth was
+declared and taken on the Huge map with eight seats, 1 of 8 whole as found (item 5103), and the pass took its seven open rows (runs 2221
+to 2227): five leaves, each one or two fields, rows 72 and 32 one shape and rows 52 and 92 one byte (items 5109 to 5115); a battery's
+rows are a residue at a map size, held by two tests, and the nineteenth is booked on the eighteenth's recipe at its 4 of 8, its shape
+Ramon's; **start** — whole: `Start:` 164 of 164 and the six size lines 90 of 90 (items 5101, 5107), no item stands; **renderer** —
+nothing drawn and no seat; **the loop** — the watcher's first firing was false, a second `steer` beside the driver off a session file a
+`/clear` had left behind, and three things hold it; the seam table names a battery whose walk wrote no file, after the eighteenth's
+outran its runner; three booking gates took seven landings, 132.4 minutes, and the whole gate's release step grew from 33.7 to 55.3
+minutes with the eighteenth's two score tests.
+
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it
 on one lane, taking textures and team colours next; then the lobby screen

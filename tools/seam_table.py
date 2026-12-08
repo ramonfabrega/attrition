@@ -11,6 +11,12 @@ its row's first parting first, and marks the ones inside DECISIONS 157 §5's
 reach: entered before the first parting or within 100 states past it. Four
 passes built this table by hand before it was a file (the pass of
 2026-11-27).
+
+**A battery whose walk wrote no file is named, exit 1** (the pass of
+2026-12-07, second; DECISIONS 179 §7): the batteries are the ones
+`held_seams.rs` walks, read from its source. The eighteenth's walk outran
+the runner's 1,800 s and the table read "136 walks, 0 open", exit 0, over
+seven open rows.
 """
 import re
 import sys
@@ -19,6 +25,19 @@ from pathlib import Path
 ROW = re.compile(r'^row (\d+) run\w+: \d+ states, (?:first parting state (\d+)|whole)')
 HOOK = re.compile(r'^\s+([<=>])\s+(\d+)\s+(\d+)\s+(\S+)$')
 REACH = 100
+SOURCE = Path(__file__).resolve().parents[1] / 'crates/rondata/src/diff/held_seams.rs'
+WALKED = re.compile(r'count_battery\(&\w+, "(\w+)"\)')
+
+
+def walked(source):
+    """The batteries `held_seams.rs` walks, in its order."""
+    return WALKED.findall(source)
+
+
+def missing(directory, source):
+    """The walked batteries with no `seams-<battery>.txt` in `directory`."""
+    have = {path.stem.split('-', 1)[1] for path in Path(directory).glob('seams-*.txt')}
+    return [battery for battery in walked(source) if battery not in have]
 
 
 def read(directory):
@@ -46,7 +65,7 @@ def table(walks):
     return sorted(rows)
 
 
-def main(argv):
+def main(argv, source=None):
     if len(argv) != 2:
         print(__doc__, file=sys.stderr)
         return 64
@@ -62,6 +81,11 @@ def main(argv):
         print(f'{battery:8} row {row:3} parting {parting:5}  first {first:5} ({past:+6}) {entries:7}  {hook}  {mark}'.rstrip())
     if not rows:
         print('none')
+    absent = missing(argv[1], SOURCE.read_text() if source is None else source)
+    if absent:
+        print(f"NOT WALKED: {', '.join(absent)} — `held_seams` wrote no file for it, so the table above lists none "
+              'of its rows; read the walk\'s log (a run that outran its runner exits 124)')
+        return 1
     return 0
 
 

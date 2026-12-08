@@ -1,10 +1,12 @@
-# Every rondata release test's CPU alone, 2026-12-07, tools/suite_timings.py (tree 1792e260).
+# Every rondata release test's CPU alone, 2026-12-07, tools/suite_timings.py (tree 5d71125a).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 12,759 CPU-seconds and 272.74e12 instructions over 3002 tests; the host's load 6.4 at the start and 6.4 at the end.
+# Sum 14,389 CPU-seconds and 303.79e12 instructions over 3012 tests; the host's load 9.7 at the start and 2.2 at the end.
+1263.98	22105.42	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_rows_92_to_132
 678.60	11859.81	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 580.30	12983.42	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
 514.28	11714.76	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
 512.17	11803.49	diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned
+353.12	8636.97	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_rows_12_to_72_and_152
 352.44	8335.14	diff::held_out::tests::the_fourteenth_held_out_games_score_as_pinned
 340.78	6474.38	free::ages::the_draw_list_across_the_ages_resolves
 286.74	7737.45	diff::recording_orders::tests::the_orders_recordings_score_as_pinned
@@ -250,6 +252,7 @@
 7.05	148.12	diff::held_out::tests::row_93_s_scholar_seated_on_its_university_paints_its_disc_on_run1799_s_ranges
 7.03	147.08	diff::checksum_lines::packets::aztec_ancient_pair_packets
 7.00	142.43	diff::checksum_lines::packets::greek_classical_pair_packets
+6.87	168.73	diff::held_seventeenth::tests::row_29_s_citizens_keep_their_height_over_a_nuke_s_crater_on_run2198
 6.80	130.71	diff::british_classical_pair::british_classical_pair_first_parting
 6.75	113.76	diff::harness::tests::great_lakes_run163_through_run226_are_widened_whole
 6.73	155.15	diff::held_out::tests::row_96_s_strafe_on_a_reused_number_is_cleared
@@ -264,6 +267,7 @@
 6.26	170.64	diff::diplomacy_take::run1628_s_good_deeds_are_the_french_answer
 6.14	128.34	diff::inca_word::inca_word_first_parting
 6.08	126.91	diff::held_out::tests::row_93_s_new_library_takes_the_first_s_queue_on_run1799_s_ranges
+6.05	144.05	diff::held_eighteenth::tests::the_eighteenth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 6.05	128.82	diff::inca_word::run969b_inca_closing_state
 6.04	131.00	diff::harness::tests::run136_s_word_frame_is_widened_whole
 6.03	124.41	diff::third_pair::run600_s_closing_frame_is_widened_whole
@@ -2507,6 +2511,7 @@
 0.01	0.20	artdata::tests::the_fog_ramp_is_the_tileset_s
 0.01	0.29	diff::held_sixteenth::tests::the_sixteenth_s_files_carry_the_declared_lobby_and_orders
 0.01	0.29	diff::held_seventeenth::tests::the_seventeenth_s_files_carry_the_declared_lobby_and_orders
+0.01	0.29	diff::held_eighteenth::tests::the_eighteenth_s_files_carry_the_declared_lobby_and_orders
 0.00	0.03	artdata::tests::a_building_piece_names_its_build_entry
 0.00	0.02	artdata::tests::a_chunk_whose_keys_do_not_fill_it_is_refused
 0.00	0.03	artdata::tests::a_gaia_entry_s_piece_is_the_bird_range_s
@@ -3003,3 +3008,8 @@
 0.00	0.03	diff::start::by_size::tests::the_standard_line_reads_as_pinned
 0.00	0.04	lobby::tests::a_dump_filed_later_moves_no_row_of_a_rule
 0.00	0.03	census::tests::the_territory_s_pins_are_the_rubric_record_s_last_row
+0.00	0.03	diff::held_eighteenth::tests::residue_12_is_the_eighteenth_s_rows
+0.00	0.03	diff::held_eighteenth::tests::the_eighteenth_held_out_line_reads_as_pinned
+0.00	0.03	diff::held_eighteenth::tests::the_eighteenth_s_files_are_minted
+0.00	0.03	diff::held_out::tests::a_battery_s_rows_are_the_row_rule_s
+0.00	0.03	diff::held_out::tests::no_two_batteries_play_one_row_at_one_map_size

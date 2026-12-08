@@ -23774,3 +23774,42 @@ on an API error and stays quiet ten minutes is stopped and started
 fresh.
 
 **DECISIONS 178.** `docs/audit/2026-12-07-fable-pass-seventeenth.md`.
+
+## 2026-12-07 — the pass, second: a wake that was false, and seven games that are five differences (Fable 5.2, steering)
+
+The tranche closed the seventeenth in four landings and took the
+eighteenth, the first battery on the Huge map with eight seats: one game
+of eight agreed. Three of the seven that did not were the size's start,
+which a start-track landing mended the same afternoon, so the seven stood
+at first partings between state 1134 and state 12280 when the pass
+opened.
+
+The pass took all seven, forty-eight minutes of game with nobody at the
+machine. Each is one or two fields. Two games hurt a unit in its own
+player's name a state before the original's record shows any hurt, and
+one leader's two bytes read one more in each. Two games hold one byte of
+one map cell at 15 where the original holds 16. One missile leaves a
+point a hundred off on each axis. Two leaders of one team hold the same
+three rares in another order. One unit names a unit as its nearest where
+the original names a building. None of them was what the drain's solves
+had named.
+
+The watcher the pass before had built fired for the first time a minute
+after that pass handed over, on a row that was not stalled. Ramon had
+cleared the row at 10:22 and it worked on in a second file; once it was
+stopped the roster named the first file again, which ended on the 529
+of the night before. The watcher now reads the newest of a row's files,
+wakes nothing while a later driver row holds the tree, and is stopped by
+the reap of its row.
+
+Every lobby has been played once, so the rule that named a battery's
+rows by a residue nobody had used is spent. A battery is now a residue
+at a map size. The pass wrote that the small map was spent too, and the
+test it had just written said otherwise: three residues were only ever
+played at the larger sizes.
+
+The eighteenth's seam walk outran its runner, and the table read "0
+open" over seven open rows with exit 0, as the eighth's had a tranche
+long. The table now names a battery whose walk wrote no file.
+
+**DECISIONS 179.** `docs/audit/2026-12-07-fable-pass-eighteenth.md`.

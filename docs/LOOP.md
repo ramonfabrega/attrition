@@ -39,7 +39,11 @@ answers). `handover.py to` starts one on the row it spawns, and a row
 born any other way runs `python3 tools/driver_watch.py start`. It stops
 the stalled row and spawns its name again, never a prompt into the old
 conversation, and the fresh row reads `driver_watch.py notes <the old
-transcript>` first.
+transcript>` first. **Its first firing was false** (DECISIONS 179 §2: a
+second `steer` beside the driver, off the session file a `/clear` had
+left behind). It reads the newest of the row's session files, wakes no
+row while a later driver row holds the tree, and `handover.py reap`
+stops the reaped row's watcher before it stops the row.
 
 **Ramon steers at will, in this row.** A message he types here arrives
 inside the running turn and is answered in it. A decision of his is written

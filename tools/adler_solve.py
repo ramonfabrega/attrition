@@ -91,6 +91,18 @@ def caution(out):
             "the frame's seed against the trace's stepped seeds, before it is called the leaf")
 
 
+def unsolvable(state):
+    """Why `state` has no solve, or None. Our state pairs with the hook's
+    frame one less, and no take holds frame −1: three of the eighteenth's
+    rows parted on state 0 and the solver printed nothing, exit 1 (parked
+    5103a). A state-0 parting is read off a ranges take from the start."""
+    if state < 1:
+        return (f'state {state} pairs with the hook\'s frame −1, which no take holds: read a state-0 parting '
+                'off a ranges take from the start instead (`RNG_FROM` at its default, then `print_ranges … 0 0`; '
+                'item 5101)')
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('args', nargs='+', metavar='[GAME.rcx TAKE] LINE STATE',
@@ -114,6 +126,8 @@ def main():
         state = int(state)
     except ValueError:
         ap.error(f'{state}: the state is a number')
+    if unsolvable(state):
+        ap.error(unsolvable(state))
     cmd, extra = command(line, state, *given)
     env = dict(os.environ, **extra, RON_ADLER_SOLVE_CAP=str(a.cap))
     if a.record is not None:
