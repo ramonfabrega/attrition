@@ -33,7 +33,7 @@ Rubric: ported 747 · replaced by design 331 · open 562 of 3611 · lockstep byt
 Held-out: 9 of 9 whole · shortest 6147
 Parity: 150 of 152 whole · held out 142 of 144 · the sample whole
 Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth · 136 of 136 whole · lines 1040 of 1632 as found, 1632 now · reach 67 % of states as found, 100 % now
-Parity held out, eighteenth: 6 of 8 whole · 8 taken · lines 20 of 96 as found, 74 now · first partings 12280 0 2637 5254 0 8043 0 whole as found, whole whole whole whole 8631 whole 3465 whole now · reach 37 % of states as found, 74 % now · reach in the first 6,001 states 57 % as found, 93 % now
+Parity held out, eighteenth: 6 of 8 whole · 8 taken · lines 20 of 96 as found, 74 now · first partings 12280 0 2637 5254 0 8043 0 whole as found, whole whole whole whole 8631 whole 3465 whole now · reach 37 % of states as found, 75 % now · reach in the first 6,001 states 57 % as found, 94 % now
 Orders parity: 27 of 27 taken whole, of 27
 Structure: flat 11 · test-tails 0k · sweep-lines 17.3k · names 15 · fields 22 · largest 3739
 Renderer: K 59 of M 60 · frames 35 of 35 · pieces 1471 of 1484 · resolved 1,237,714 of 1,237,729 objects over 110 lobbies
