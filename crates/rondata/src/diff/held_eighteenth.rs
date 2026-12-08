@@ -2023,6 +2023,56 @@ mod tests {
         );
     }
 
+    /// **Row 72's muster keeps the last of a tie** (item 5121,
+    /// `docs/RECGAME.md` §32.2). On the 5611 tick who=5's armies 2 and 4
+    /// form on `5/2024`, and `Army::find_muster_spot@006f5cc0` musters at
+    /// the cell of the enemy combat unit `find_unit` finds nearest the
+    /// damaged element `5/2037`. who=2's Marine Riflemen `2/19` (cell
+    /// (80, 50)) and `2/151` (cell (80, 49)) tie at `vector_dist` 1932, and
+    /// `ObjectsData::find_unit@0065ca80` compares `<=`, so the last in walk
+    /// order wins. Run2238's groups records 320 and 328 on 5611 read `ox`,
+    /// `oy` (61939, 38170), cell (80, 49)'s centre plus 192 along the
+    /// muster angle; ours read (61961, 38920) off (80, 50).
+    #[test]
+    fn row_72_s_muster_keeps_the_last_of_a_tied_enemy_on_5611() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(3) else {
+            eprintln!("skipping: row 72's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 72's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 5611 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        let groups = built.sim.checksum_groups();
+        let field = |record: i16, off: usize| {
+            let r = groups
+                .ranges
+                .iter()
+                .find(|r| r.record == record && r.field == "id..march")
+                .expect("the group's record");
+            i32::from_le_bytes(r.bytes[off..off + 4].try_into().unwrap())
+        };
+        // `ox`, `oy`, `o_dist` at `+0x18`, `+0x1c`, `+0x20`: bytes 0x14,
+        // 0x18 and 0x1c of the walked `+0x4..` record.
+        assert_eq!(
+            (field(320, 0x14), field(320, 0x18)),
+            (61939, 38170),
+            "group 320's order point on 5611, theirs' (run2238)"
+        );
+        assert_eq!(
+            (field(328, 0x14), field(328, 0x18), field(328, 0x1c)),
+            (61939, 38170, 216),
+            "group 328's order point and o_dist on 5611, theirs' (run2238)"
+        );
+    }
+
     /// **The eighteenth's line, from its pins alone**: the games whole now
     /// of those taken, and the games taken.
     #[test]
