@@ -262,6 +262,11 @@ pub fn detect_unit_collision_steps<V: DetectCollisionView>(
     }
     let (w, h) = v.world_size();
     let mut soft = false;
+    let probe = std::env::var("RON_PROBE_5123").is_ok() && (8770..8772).contains(&v.frame());
+    let mut log = String::new();
+    if probe {
+        log += &format!("point ({},{}) cell {:?} own {:?} hit {:?} will {} action {} extra {} wcell ({},{})\n", a.x, a.y, cell, own, hit, will, my_action, extra, wx, wy);
+    }
     for (dx, dy) in RING1 {
         let c = (wx + dx, wy + dy);
         if c.0 < 0 || c.1 < 0 || c.0 >= w || c.1 >= h {
@@ -270,6 +275,16 @@ pub fn detect_unit_collision_steps<V: DetectCollisionView>(
         let Some(mut n) = v.get_down(c) else { continue };
         while v.node_id(n).0 >= 0 {
             let next = v.node_next(n);
+            if probe {
+                let id = v.node_id(n);
+                let me = v.node_is_me(n);
+                let al = v.node_alive(n);
+                let air = v.node_air(n);
+                let om = v.node_on_map(n);
+                let here = v.node_is_here(n, hit);
+                let corner = v.node_corner(n, hit);
+                log += &format!("  ring ({dx},{dy}) node {:?} me {me} alive {al} air {air} on_map {om} here {here} corner {corner} theirs_action {}\n", id, v.node_action_type(n));
+            }
             if !v.node_is_me(n)
                 && v.node_alive(n)
                 && !v.node_air(n)
@@ -284,6 +299,9 @@ pub fn detect_unit_collision_steps<V: DetectCollisionView>(
                         will.wrapping_sub(theirs).wrapping_abs() != 4
                     };
                     if hard {
+                        if probe && (v.node_id(n) == (49, 4) || v.node_id(n) == (56, 4)) {
+                            eprintln!("PROBE5123 scan f{}\n{log}", v.frame());
+                        }
                         v.record_hit(n);
                         if a.nocoll || !v.front_is_moving() {
                             return (1, Some(n));
