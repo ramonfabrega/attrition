@@ -1561,25 +1561,29 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: Some(12544),
         },
+        // Item 5112: the first parting 8043 (ammo) -> 8696 (units), the Air
+        // Defense Gun's launch row. Item 5116: 8696 -> 8772 (units), the
+        // sortie's air-defense search on `circle_radius[3]` cells; ours is
+        // no longer over before the original's close on 13013.
         moved: Some(super::held_out::Score {
             states: 13014,
             agreed: [
-                8696, 8697, 13014, 8698, 8711, 8717, 8697, 8701, 8719, 9839, 8998, 8697,
+                8887, 8903, 13014, 8896, 8899, 8916, 8892, 8890, 8910, 10117, 9962, 8897,
             ],
             first: &[
-                ("units", (8696, Some(1286180965), 702798613)),
-                ("builds", (8697, Some(898843019), 472137675)),
-                ("ammo", (8698, Some(2129705876), 1134344801)),
-                ("deaths", (8711, Some(275683653), 3681920817)),
-                ("groups", (8710, Some(1029274345), 2838002387)),
-                ("guys", (8697, Some(2877113490), 2982166922)),
-                ("leaders", (8701, Some(3666187197), 824480779)),
-                ("cities", (8715, Some(3703161768), 3461137054)),
-                ("items", (9839, Some(1045824682), 1040057510)),
-                ("goods", (8998, Some(1839491347), 646342803)),
-                ("world", (8697, Some(2638625207), 3721345286)),
+                ("units", (8772, Some(2529092824), 3570722015)),
+                ("builds", (8903, Some(2121272591), 2029587724)),
+                ("ammo", (8896, Some(3379990034), 2849935708)),
+                ("deaths", (8899, Some(4036601184), 4168787297)),
+                ("groups", (8916, Some(2355794127), 3001523570)),
+                ("guys", (8892, Some(3248303746), 1280126290)),
+                ("leaders", (8890, Some(3368455542), 3117256056)),
+                ("cities", (8907, Some(3192113363), 3904096469)),
+                ("items", (10117, Some(1045824682), 1040057510)),
+                ("goods", (9962, Some(1972791579), 680945819)),
+                ("world", (8897, Some(811890465), 4051335131)),
             ],
-            over: Some(12864),
+            over: None,
         }),
     }),
     // run2211: row 132
@@ -2010,7 +2014,11 @@ mod tests {
                 let j = (k..units.ranges.len())
                     .find(|&j| units.ranges[j].field == "orders.count")
                     .expect("2/63's orders");
-                assert_eq!(&theirs[j].bytes[..], &[1, 0, 0, 0], "2/63's orders on {state}");
+                assert_eq!(
+                    &theirs[j].bytes[..],
+                    &[1, 0, 0, 0],
+                    "2/63's orders on {state}"
+                );
             }
         }
         // The gun and the wonder by name, on ours.
@@ -2020,6 +2028,9 @@ mod tests {
             &built.sim.buildings[built.sim.building_by_o(1, 2041).expect("1/2041")],
         );
         assert!(g.alive && g.active, "1/2097 stands finished");
-        assert_eq!((g.pos.x, g.pos.y, w.pos.x, w.pos.y), (21888, 19776, 19968, 21504));
+        assert_eq!(
+            (g.pos.x, g.pos.y, w.pos.x, w.pos.y),
+            (21888, 19776, 19968, 21504)
+        );
     }
 }
