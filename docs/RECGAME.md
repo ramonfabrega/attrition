@@ -6812,6 +6812,38 @@ cell, but the twelve lines past 5611 were not walked on it. `find_unit`'s `0x200
 candidate's cell region equal to the element's, on both walks) is read, not built; whether the two tied units stand in
 the element's region was not printed.
 
+### 32.2 Row 72 closes whole: the muster's enemy search on `find_unit_walk` (item 5121)
+
+**The build.** `Sim::nearest_enemy_attacker_in` (`crates/sim/src/ai/army/muster.rs`) now asks `find_unit_walk` with its
+filters unchanged: alive and on the map, not gaia, an enemy of `who`, the domain when one is given, an attack and the
+combat role. The walk is `find_unit@0065ca80`'s: the lists by leader and `o` while `total_units` is under the ring's
+`circle_radius`, else the ring's cells, each compared `<=`, so a tie goes to the last. The scan it replaces took storage
+order and kept the first. Its other caller, `nearest_enemy_attacker` in `spells/cast.rs`, reads only `is_some`, which
+the order does not change.
+
+**The value diff.** On 5611, against run2238's ranges:
+
+| record | field | ours before | theirs | ours now |
+|---|---|---|---|---|
+| groups 320 (who=5, army 2) | `ox`, `oy` | 61961, 38920 | 61939, 38170 | 61939, 38170 |
+| groups 328 (who=5, army 4) | `ox`, `oy`, `o_dist` | 61961, 38920, 222 | 61939, 38170, 216 | 61939, 38170, 216 |
+
+**The score.** Row 72 (run2208's sums) closes **whole**: all twelve lines agree on 6,154 of 6,154 states (units and
+groups 5,611, builds and deaths 5,614, ammo, guys and world 5,612, leaders 5,623, cities 5,633, goods 5,880, items
+6,154, all → 6,154). The first parting moves from 5611 to none, and ours' end from 6138 to none. The eighteenth reads
+**4 of 8 whole** with item 5119's row 52 (`EIGHTEENTH_LINE` (3, 8) → (4, 8) on the merged tree; (2, 8) → (3, 8) on
+this item's base). Rows 12, 32, 52 and 152 held their pins on the base, and so did rows 92, 112 and 132. Row 72 is
+over in ours on 6154, the original's tick, where it ended early on 6138: `GAME_END` (67, 70) → (68, 70) on the merged
+tree.
+
+**Tests.** `row_72_s_muster_keeps_the_last_of_a_tied_enemy_on_5611` (rondata) plays row 72's file to 5611 and holds
+groups 320 and 328 at theirs' `ox`, `oy` and 328's `o_dist`. `tools/mutate.py` putting back the storage-order scan with
+its strict compare turns it red (exit 101), reading ours' old (61961, 38920). The pin is `EIGHTEENTH_SCORES[3].moved`.
+
+**What is not established.** `find_unit`'s `0x200` region test is still unbuilt. Row 72's whole score says the two tied
+units' regions did not decide 5611, but no walk is known to need the test. That the walk order changed none of the
+muster's four earlier calls in this game (4832, 4879, 5038, 5309) rests on the score, which agrees through them.
+
 ## 33. Parity held out, eighteenth: row 52 from 2637 (item 5111)
 
 **The leaf, both sides** (row 52, Great Sahara, age 2, Huge; run2207's sums, run2222's ranges from 2633 to 2887).

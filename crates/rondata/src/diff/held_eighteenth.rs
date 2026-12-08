@@ -1491,24 +1491,14 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // Item 5109 (`check_hit` finds the shooter like any unit,
         // `docs/RECGAME.md` §32): units 5,254 -> 5,611, first parting 5254
         // -> 5611 (units and groups); items whole; ours' end 6061 -> 6138.
+        // Item 5121 (the muster's enemy search keeps the last of a tie,
+        // `docs/RECGAME.md` §32.2): every line 6,154 of 6,154, whole; first
+        // parting 5611 (units and groups) -> none; ours' end 6138 -> none.
         moved: Some(super::held_out::Score {
             states: 6154,
-            agreed: [
-                5611, 5614, 6154, 5612, 5614, 5611, 5612, 5623, 5633, 6154, 5880, 5612,
-            ],
-            first: &[
-                ("units", (5611, Some(1165063782), 2434126678)),
-                ("builds", (5614, Some(3162924182), 2325963927)),
-                ("ammo", (5612, Some(2305717667), 2648209765)),
-                ("deaths", (5614, Some(3433360179), 3226921779)),
-                ("groups", (5611, Some(294943316), 2427026514)),
-                ("guys", (5612, Some(1689367617), 2054009767)),
-                ("leaders", (5620, Some(829505891), 2012758369)),
-                ("cities", (5633, Some(105266466), 572014111)),
-                ("goods", (5784, Some(2388615079), 2503958519)),
-                ("world", (5612, Some(1759783836), 1699753596)),
-            ],
-            over: Some(6138),
+            agreed: [6154; 12],
+            first: &[],
+            over: None,
         }),
     }),
     // run2209: row 92
@@ -1681,8 +1671,10 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// (1, 8), all eight taken and pinned as found. Item 5109: (1, 8) ->
 /// (2, 8), row 32 whole (`check_hit` finds the shooter, `docs/RECGAME.md`
 /// §32). Item 5119: (2, 8) -> (3, 8), row 52 whole (the Russian Cossack
-/// arm read live, `docs/RECGAME.md` §33.1).
-pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (3, 8);
+/// arm read live, `docs/RECGAME.md` §33.1). Item 5121: (3, 8) -> (4, 8),
+/// row 72 whole (the muster's enemy search keeps the last of a tie,
+/// `docs/RECGAME.md` §32.2).
+pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (4, 8);
 
 /// **The eighteenth battery** (item 5103; DECISIONS 178 §5), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
@@ -2011,6 +2003,56 @@ mod tests {
             ),
             (164, 0, 5213, 64, 5),
             "2/88 on 5254, theirs' units record 88"
+        );
+    }
+
+    /// **Row 72's muster keeps the last of a tie** (item 5121,
+    /// `docs/RECGAME.md` §32.2). On the 5611 tick who=5's armies 2 and 4
+    /// form on `5/2024`, and `Army::find_muster_spot@006f5cc0` musters at
+    /// the cell of the enemy combat unit `find_unit` finds nearest the
+    /// damaged element `5/2037`. who=2's Marine Riflemen `2/19` (cell
+    /// (80, 50)) and `2/151` (cell (80, 49)) tie at `vector_dist` 1932, and
+    /// `ObjectsData::find_unit@0065ca80` compares `<=`, so the last in walk
+    /// order wins. Run2238's groups records 320 and 328 on 5611 read `ox`,
+    /// `oy` (61939, 38170), cell (80, 49)'s centre plus 192 along the
+    /// muster angle; ours read (61961, 38920) off (80, 50).
+    #[test]
+    fn row_72_s_muster_keeps_the_last_of_a_tied_enemy_on_5611() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(3) else {
+            eprintln!("skipping: row 72's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 72's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 5611 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        let groups = built.sim.checksum_groups();
+        let field = |record: i16, off: usize| {
+            let r = groups
+                .ranges
+                .iter()
+                .find(|r| r.record == record && r.field == "id..march")
+                .expect("the group's record");
+            i32::from_le_bytes(r.bytes[off..off + 4].try_into().unwrap())
+        };
+        // `ox`, `oy`, `o_dist` at `+0x18`, `+0x1c`, `+0x20`: bytes 0x14,
+        // 0x18 and 0x1c of the walked `+0x4..` record.
+        assert_eq!(
+            (field(320, 0x14), field(320, 0x18)),
+            (61939, 38170),
+            "group 320's order point on 5611, theirs' (run2238)"
+        );
+        assert_eq!(
+            (field(328, 0x14), field(328, 0x18), field(328, 0x1c)),
+            (61939, 38170, 216),
+            "group 328's order point and o_dist on 5611, theirs' (run2238)"
         );
     }
 
