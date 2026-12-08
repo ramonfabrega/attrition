@@ -830,9 +830,6 @@ impl Sim {
     /// wall-stats flag on the next `calc_wall_stats` (item 3336: run967g's
     /// who=1 cities on block 20036, ours 12000 a frame early).
     pub(crate) fn set_type(&mut self, b: usize, ty: usize) {
-        if std::env::var_os("RON_PROBE_5111").is_some() {
-            eprintln!("PROBE5111 f{} set_type b={} ty={} from={:?} owner={} pos=({},{})", self.frame, b, ty, self.buildings[b].ty, self.buildings[b].owner, self.buildings[b].pos.x, self.buildings[b].pos.y);
-        }
         self.mil_trainer_set_type(b, ty);
         self.buildings[b].combat = Some(self.tables.build_types[ty].combat.unwrap_or_default());
     }
@@ -2136,13 +2133,6 @@ impl Sim {
         let Some(ty) = self.buildings[b].ty else {
             return;
         };
-        if std::env::var_os("RON_PROBE_5111").is_some() {
-            let c = self.tile_corner(ty, self.buildings[b].pos);
-            let (xs, ys) = (self.tables.build_types[ty].x_size, self.tables.build_types[ty].y_size);
-            if c.x - 3 <= 143 && 143 <= c.x + xs + 2 && c.y - 3 <= 84 && 84 <= c.y + ys + 2 {
-                eprintln!("PROBE5111 f{} mask_building b={} ty={} owner={} on={} corner=({},{}) size={}x{}", self.frame, b, ty, self.buildings[b].owner, on, c.x, c.y, xs, ys);
-            }
-        }
         // `mask_me@006312a0`'s **first** write, before the footprint walk:
         // the flag on the cell holding the building's own position
         // (`cells[y / 0x300 * xs + x / 0x300].flags |= 0x4000`, and
