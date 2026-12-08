@@ -50,8 +50,12 @@
 /// on 4685, its tick (4732 before). `ENDS` unchanged. Item 5121: (67, 70)
 /// -> (68, 70): the muster's enemy search keeps the last of a tie, and row
 /// 72 (run2208) is over on 6154, its tick (6138 before). `ENDS` unchanged.
+/// Item 5127: (68, 70) -> (69, 70): a bribed decoy's closed slot is no
+/// decoy, and row 112 (run2210) is over on 13014, its tick (not over by
+/// the original's close before). `ENDS`: run2210 (0, 0, -1, -1) -> (0, 1,
+/// -1, 0), seat 1 defeated on the tick as in the original's receipt.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (68, 70);
+pub(crate) const GAME_END: (usize, usize) = (69, 70);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -128,7 +132,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2206, 0, 1, -1, 0),
     (2207, 0, 1, -1, 0),
     (2208, 0, 1, -1, 0),
-    (2210, 0, 0, -1, -1),
+    (2210, 0, 1, -1, 0),
     (2211, 0, 0, -1, -1),
     (2212, 0, 1, -1, 0),
 ];

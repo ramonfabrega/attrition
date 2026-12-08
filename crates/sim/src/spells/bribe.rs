@@ -89,6 +89,12 @@ impl Sim {
             self.units[cur].hold_frames = Self::CLOSE_HOLD;
             self.close_supply(cur);
             self.forget(crate::combat::Obj::Unit(cur));
+            // `Unit::close`'s last statement, `unit_masks &= ~1` (`0060fa35`):
+            // the old slot is no decoy once closed, so a round a bribed decoy
+            // fired lands as a real blow. run2266's packet (item 5127): who=5's
+            // bribe of `2/130` on 8889 clears 0x51005 → 0x51004 inside
+            // `cast_bribe+0x385`'s `swap_team`, and slot 13 strikes `5/122`.
+            self.clear_decoy_at_close(cur);
             if self.units[cur].o_up.is_none() {
                 break;
             }

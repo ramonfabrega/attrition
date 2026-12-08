@@ -7078,6 +7078,42 @@ and `Group::action_unitmask@006fcb90` (sets or clears `param_1`). The next act i
 `RON_STATE_FRAME=8888`, hooked at `64a4d8` on the slot 13 landing. It reads `eax`, `[eax+0x68]` and `objects[2][130]`,
 which tells whether the bit reads 0 there or the pointer is not `2/130`'s.
 
+### 34.4 Row 112 from 8890: a bribed decoy's closed slot is no decoy (item 5127)
+
+**The packet.** run2266 (`docs/RUNS.md`) at logger frame 8889, the blow's own tick (`damage_frame` 8889; a packet
+at logger frame N runs tick N, so 34.3's 8888 would have left two ticks). On it `units[2][130]` and
+`objects[2][130]` are one object, `unit_masks` 0x51005. `Objects::inc_time` alone refuses the round at
+`do_damage`'s head (`64a4dc`). The whole tick (`process_all`, then `inc_time`; the TEB's TLS pointer poked back,
+`docs/RUNS.md`) strikes: `Unit::close+0xbe5` (`0060fa35`) writes `2/130`'s `unit_masks` 0x51005 → 0x51004 inside
+`process_all`, through `Unit::swap_team+0x762`, which `SpellType::cast_bribe+0x385` calls with who=5. Then
+`do_damage+0x197` stamps `5/122`'s `damage_frame` 8889.
+
+**The direction and the rule.** Both sides bribe `2/130` on 8889 (its record and the copy's agree). The predicate the
+head reads is the shooter slot's own bit 0, and `Unit::close`'s last statement clears it on every path, the bribe's
+included (COMBAT §7.1). Ours' `Sim::unit_swap_team` (`crates/sim/src/spells/bribe.rs`) closed the old squad without
+`clear_decoy_at_close`, which every other close path calls, so the closed `2/130` still read as a decoy and its round
+in flight struck nothing. It now clears it. The new unit keeps bit 0 on both sides (`swap_team` copies every mask
+but `0x40000`), so the bribed decoy stays a decoy under who=5.
+
+**The value diff.** On 8890, units record 122 (`5/122`): `damage` ours 69 → 81, theirs 81; `damage_frame` 8837 →
+8889; `damage_o` 74 → 130. Leaders 2 and 5, bytes 2644 and 2646 (the blow's counters): 0x17 → 0x18 and 0x15 → 0x16,
+theirs'.
+
+**The score.** Row 112 (run2210, 13,014 states): **whole**, all twelve lines 13,014 of 13,014 (units and leaders
+8,890, builds 8,903, ammo 8,896, deaths 8,899, groups 8,916, guys 8,892, cities 8,910, items 10,117, goods 9,962,
+world 8,897 → 13,014). The first parting 8890 → none. `EIGHTEENTH_LINE` (5, 8) → (6, 8)
+on the merged tree (item 5114 took row 12 whole beside it). Rows 92 and 132 did not
+move.
+
+**Tests.** `diff::held_eighteenth::tests::row_112_s_bribed_decoy_s_round_strikes_5_122_on_run2236` (rondata): every
+units and leaders range on 8889 and 8890 against run2236's, the closed `2/130` no decoy, and `5/122`'s
+`(damage_frame, damage_o, damage_who)` (8889, 130, 2). Red on the base on units range 27623 (record 122, `damage`
+69 against 81); `tools/mutate.py` dropping the new `clear_decoy_at_close` turns it red the same way (`zsh exited
+101`). The pin is `EIGHTEENTH_SCORES[5].moved`.
+
+**What is not established.** Which of who=5's units cast the bribe, and why on 8889: both sides agree, so it was not
+read.
+
 ## 35. Parity held out, eighteenth: row 132 from 1134 (item 5113)
 
 **The word.** Row 132 (run2211's sums: East Indies, age 8, the Huge map, eight seats in four teams of two; 11,846
