@@ -7080,7 +7080,7 @@ is marked. Seat 7's (`b215`) reads `0x1000`. So the record is seat 5's, not seat
 - `Object::eject_contents@0064cd20`, `param_2 < 0` on a building that cannot carry air. It never reads the garrison.
   Its callers on a building: `Object::take_damage@00652020:290` (damage at `hits(0)`, ported; the city's damage is 2
   of 5304); `Wall::update_hits@0063f0d0:198` and `Object::close@00647160:24` (each needs a garrison);
-  `Build::swap_team@00628210` (a capture); `Leader::blow_up_units@006d2170` (a defeat);
+  `Build::swap_team@00628210` (a capture); `Leader::blow_up_units` (a defeat, from `Leader::defeat_by`);
   `Group::action_eject_all@00710b40` (`num_inside > 0`); `Group::action_alarm@0070ec30` (`param_2` 0x32, the
   undeferred arm); `Object::do_damage@0064a480:953` (the Flamethrower's, ported in `combat::fight::flame`) and
   `:1136`–`:1154` (the target type's vslot `+0x108`, `is_dock`, struck by the Fire Raft line or an air attacker; not
