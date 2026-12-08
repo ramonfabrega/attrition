@@ -7698,8 +7698,11 @@ pub(crate) const GROUND_INEXACT: &[(&str, u32)] = &[
     // 5010, 5007 and 5011). Item 5059: a guided round chases a live target
     // off the map and its landing searches the target's own domain: the
     // word moves 5711 -> 6568, and the longer walk reads 195 (the lane
-    // gate of 5059).
-    ("recon4300_2_walks_to_its_word_at_difficulty_4", 195),
+    // gate of 5059). Item 5119: a Russian Stable unit's blow on siege or
+    // supply takes the Cossack 25 % (`get_damage@00644130:448`): the
+    // word moves 6568 -> 7000, the recording's whole length, and the
+    // longer walk reads 326 (the lane gate of 5119).
+    ("recon4300_2_walks_to_its_word_at_difficulty_4", 326),
     // Item 3984: run1075 walked from the coverage pair's start with its
     // eleven staged Battleships, whose shells land on the corners the zero
     // stands over: 85 to the capture's last block 2820. Item 4159's fourth
