@@ -5702,14 +5702,73 @@ on every commit — the hoplites' three `Target` rows are gone from 635 and
   here. It can only *clear* the flag, so this errs toward the AI arm on a
   setting no capture uses, and `get_diff`'s own multiplayer branches
   (`multi_diff`, the three semaphore reads) are not carried either.
-- **`find_nearby_target`'s `flags` are adjusted on the AI arm too**
+- ~~**`find_nearby_target`'s `flags` are adjusted on the AI arm too**
   (`00648e85`: `local_30 = 0` unless `param_5 != 1`). This crate computes
   its `anything` bits from the searcher's stance instead, and does not
-  take that step. Nothing on disk passes `flags = 1`.
+  take that step. Nothing on disk passes `flags = 1`.~~ **Built, item
+  5114: §33.7.** `do_move`'s chase look passes 1 since item 3355, and row
+  12 of the eighteenth parted on it.
 - **`Wall::process`'s decay is not modelled**, so a *building*'s
   `targeted` now grows without bound. It never had a decay here either;
   what changed is that the bump moved to the search, so a building's count
   is no longer inflated by its own `add_attack_order` as well.
+
+## 33.7 The computer arm drops a units-only word (item 5114, 2026-12-08)
+
+`Object::find_nearby_target@00648da0` computes `local_40` (§33.2's `ai`)
+on one arm: the searcher's leader is not human (`leader_flags & 4`
+clear), `LeaderData::get_diff` answers 0, and `game.semaphore[1] & 2` is
+clear. **The same arm rewrites the `flags` word every filter reads.** The
+listing, `648fb0`–`648ff6`:
+
+```text
+648fe0  mov edi, 1
+648fe5  xor ecx, ecx
+648fe7  cmp [ebp+0x18], edi      ; param_5, the caller's word
+648fea  mov [ebp-0x3c], edi      ; local_40 = 1
+648fed  cmovne ecx, [ebp+0x18]
+648ff1  jmp 648ff6
+648ff3  mov ecx, [ebp+0x18]      ; off the arm: the word stands
+648ff6  mov [ebp-0x2c], ecx      ; local_30
+```
+
+So on the computer arm a word of exactly 1 (`UNITS`, "units only")
+becomes 0, and any other word stands. A word of 1 comes from
+`do_move@005f7b30:250`'s chase look on every sixteenth `o + frame` (item
+3355, §37.2), for a captain whose type is not siege, and from the
+group's member search in `groups/attack_view.rs`. Its 0 walks
+buildings with the units, so the nearest candidate that passes
+`check_target`, which is the one `near_o/near_who` keeps (§37.1), can be
+a building. `find_melee_target`'s own rewrite of the word for an
+attack-move (§64.1) never yields 1, so it is not touched.
+
+**The case** (row 12 of the eighteenth: Nile Delta, age 0, Huge,
+`item5103-row012-24000.rcx`, run2205's sums, run2227's ranges). Who 6
+is a computer at difficulty 0. Its Dromon `6/25` (TI 324, `DROMON`,
+sea; unit slot 446) holds a move to (53448, 13608) over an attack on
+who 5's Transport Barge `5/46` (TI 320), with `near_o` 2009, `near_who`
+2 on both sides through 12279. On 12279 (`25 + 12279 ≡ 0 mod 16`) its
+chase look runs from (53489, 13071) with `max_dist` 4608. An env probe
+on ours, reverted whole, printed the rings. Who 2's `2/2009` lies at
+(52992, 11520), 936 off, valid, and was refused by ours' `UNITS` filter.
+The Barge at (53327, 14752), 1296 off, was the first candidate kept.
+Ours wrote `near_o` 46, `near_who` 5; theirs kept 2009 and 2. On 12281
+ours' captain retarget took the Barge, now `near` and in reach, and
+popped the move. Theirs' `near` is a building, so the retarget's unit
+test refuses it, and theirs walks on.
+
+**Built** in `Sim::find_nearby_target_as`, after `search_ai`. Test:
+`a_computer_s_units_only_search_walks_buildings_too` (sim): the arm's
+search keeps the nearer building; a difficulty-1 computer and a human
+keep the unit; `BUILDINGS` stands. `tools/mutate.py` with the condition
+made false exits 101, the killer red on its first assertion.
+
+**Diff-backed**: row 12 of the eighteenth walks 24,001 of 24,001 states
+on all twelve lines (units 12,280 → 24,001). **Listing-backed**: the
+rewrite and its gate. **Not established**: the semaphore term is still
+not modelled (§33.5), so a game that sets it would keep its word here
+where ours drops it. No capture has had a computer's search on a word of
+1 with a building nearer than every unit outside row 12.
 
 ---
 

@@ -1145,9 +1145,22 @@ impl Sim {
         // **`local_40`, computed once before the rings** (`00648e6e`), off
         // the *searcher's* own leader and not the candidate's. It is
         // `compare_target`'s fourth argument and nothing else here reads
-        // it; `00648e85`'s companion adjustment of the `flags` word on the
-        // same arm is a seam (`docs/COMBAT.md` §33.5).
+        // it.
         let ai = self.search_ai(self.owner_of(attacker));
+        // **And the same arm drops a units-only word** (item 5114,
+        // `docs/COMBAT.md` §33.7): `648fe5`–`648ff6` read `xor ecx, ecx;
+        // cmp [ebp+0x18], 1; cmovne ecx, [ebp+0x18]` into `local_30`, the
+        // word every filter below reads, so a computer's search that asks
+        // for units alone (`do_move`'s chase look, the group's) walks
+        // every object, buildings with them; off that arm the word stands.
+        // Row 12's 12279: who 6's `6/25` chasing the Transport Barge
+        // `5/46` keeps who 2's `2/2009`, 936 off, as its `near_o`, where
+        // ours refused the building and wrote the Barge at 1296.
+        let flags = if ai && flags == search::UNITS {
+            0
+        } else {
+            flags
+        };
 
         // **The buildings a cell's walk can meet.** A cell's objects come
         // off the world cell's whole chain below, units and buildings in
