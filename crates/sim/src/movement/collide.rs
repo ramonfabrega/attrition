@@ -902,9 +902,6 @@ impl BoatView for SimBoat<'_> {
         self.0.moved_to(o, from, true);
     }
     fn name_pusher(&mut self, o: usize, by: usize) {
-        if std::env::var("RON_PROBE_5123").is_ok() && self.0.units[o].index == 75 && (8760..8780).contains(&self.0.frame) {
-            eprintln!("PROBE5123 name_pusher f{} o {}/{} by {}/{} ty {:?}\n{}", self.0.frame, self.0.units[o].owner, self.0.units[o].index, self.0.units[by].owner, self.0.units[by].index, self.0.units[by].ty, std::backtrace::Backtrace::force_capture());
-        }
         self.0.units[o].collide_o = self.0.units[by].index;
         self.0.units[o].collide_who = self.0.units[by].owner as i8;
     }
@@ -1215,9 +1212,6 @@ impl DetectCollisionView for SimDetect<'_> {
     fn record_hit(&mut self, n: Self::Node) {
         let other = self.unit_of(n);
         let (index, owner) = (self.sim.units[other].index, self.sim.units[other].owner);
-        if std::env::var("RON_PROBE_5123").is_ok() && self.sim.units[self.u].index == 75 && (8760..8780).contains(&self.sim.frame) {
-            eprintln!("PROBE5123 record_hit f{} me {}/{} other {}/{} ty {:?} pos {:?} other pos {:?}\n{}", self.sim.frame, self.sim.units[self.u].owner, self.sim.units[self.u].index, owner, index, self.sim.units[other].ty, self.sim.units[self.u].pos, self.sim.units[other].pos, std::backtrace::Backtrace::force_capture());
-        }
         let me = &mut self.sim.units[self.u];
         me.collide_o = index;
         me.collide_who = owner as i8;
