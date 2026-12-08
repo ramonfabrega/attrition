@@ -6721,3 +6721,38 @@ first parting, ours then theirs:
 
 **What is not established.** Whether the five rows that part past state 0 part on one rule or several: no leaf is
 read before the last pin (DECISIONS 170 §4), and every row holds sums alone. The solves are in item 5103's journal.
+
+## 34. Parity held out, eighteenth: row 112 from 8043 (item 5112)
+
+Row 112 (Great Lakes, age 5, the Huge map with eight seats; run2210's sums, 13,014 states; run2226's ranges from 8039
+to 8293). **The leaf is an Air Defense Gun's flak round, and its node had no launch row.** On 8043 ammo record 33,
+`rolling..start_roll_angle`, parts alone (`print_ranges … run2226/map-14 8039 8043 --rec ammo:33 --all`): the round
+was born on 8042 (`cur_time` 1), `owner` 6, `o` 2090, `num_guys` 0, at `1/53` (`whom` 1, `ox` 53), `flags` 18 on both
+sides. `o` 2090 is a building, not a missile: a probe on the walk (one commit, reverted whole) names it who=6's
+`AirDefense` (build #109, `AIRDEFENSE` `0x20b`) at (7296, 38208), stored `z` 71, its `Wall::inc_time` cycle 20 and 10
+frames with one release, the `FlakShell` (piece 60163) on node 0 at frame 2 — the Radar's release (§13.5,
+`docs/COMBAT.md` §84) — and **an empty `launch` list**. `WALL_LAUNCH` held the Radar's row and the SAM's three; for any
+other node `Sim::wall_round` leaves from the building's centre at its `z`. It carries no `seam!`, which is why the seam
+walk named nothing on the row: the fallback here is `launch.unwrap_or((0, 0, 0))`, not `launch::fallback`.
+
+Theirs leaves from (7397, 38107, 258): the building plus **(+101, −101, +187)**, the Radar's shape at the package's
+fixed `angle` `0x20000000` (its (+136, −136, +227)), shorter and lower. `COMBAT.md` §84 listed the Air Defense Gun's
+vector as not established. The row is now `WALL_LAUNCH`'s first, and the loader's test asks every node an anti-air
+cycle releases from for its row (`load::tests::the_radar_air_defense_winds_up_on_its_unit_s_packet`, red without it on
+`launch: []`).
+
+| row | record, state | field | ours before | theirs | ours now |
+|---|---|---|---|---|---|
+| 112 | ammo 33 (`6/2090`'s round), 8043 | `launch_x`, `launch_y`, `sz` | 7296, 38208, 71 | 7397, 38107, 258 | as theirs |
+| 112 | ammo 33, 8043 | `land_x`, `land_y`, `total_time` | 7952, 37536, 4 | 7915, 37549, 3 | as theirs |
+| 112 | ammo 33, 8043 | `angle`, `v1z`, `dx` | 403177472, 1130314138, 1131071176 | 375652352, 1130303624, 1132317299 | as theirs |
+
+`print_ranges … run2226/map-14 8040 8293` finds **0 ranges differing** over the take's whole window (on the base: one
+on 8043, four over 8044 to 8049). Against run2210's sums the row's first parting moves **8043 → 8696** (units,
+ours 1286180965 against 702798613): units agreeing 8,627 → 8,696, ammo 8,588 → 8,698, leaders 8,698 → 8,701;
+builds, guys and world stand on 8697, groups 8710, deaths 8711, cities 8715, goods 8998, items 9839. Not whole. Not
+read: 8696 lies past run2226's 8293, so its next word needs a ranges take from 8692.
+
+*Diff-backed*: the row, by run2226's 254 states. *Read, not diffed*: that the vector holds at any `angle` other than
+the package's fixed one (the cycle's package carries no other), and that the Air Defense Gun has no second node in any
+age (the shipped art's `<UNIT>` names node 0 alone).
