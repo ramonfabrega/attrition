@@ -29,6 +29,12 @@ The sixteenth's table stands in its own module, `held_sixteenth.rs`
 of residue 7 is read and written there, in that spelling (item 5093);
 the seventeenth's, residue 9, in `held_seventeenth.rs` (item 5094);
 the eighteenth's, residue 12, in `held_eighteenth.rs` (item 5103).
+
+**A residue played again at another map size** (DECISIONS 179 §4) is a
+second table for one residue: the nineteenth's, residue 0 on the Huge map,
+in `held_nineteenth.rs` (item 5126). Its rows are the first battery's
+numbers, so the print's run says which table a row is ([`REPLAYED`]), and
+the log is keyed by row and run: a log scoring both holds both.
 """
 import argparse
 import re
@@ -47,7 +53,14 @@ BATTERIES = {0: 'SCORES', 10: 'SCORES_SECOND', 5: 'SCORES_THIRD', 15: 'SCORES_FO
 # A table outside `held_out.rs`, by its const (item 5093: the sixteenth's).
 FILES = {'SIXTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_sixteenth.rs',
          'SEVENTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_seventeenth.rs',
-         'EIGHTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_eighteenth.rs'}
+         'EIGHTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_eighteenth.rs',
+         'NINETEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_nineteenth.rs'}
+# A battery that plays a residue again at another map size, by its const:
+# the residue and the runs its takes are (item 5126: the nineteenth, residue 0
+# on the Huge map, run2258 + k). Its rows are found by run, the rest by residue.
+REPLAYED = {'NINETEENTH_SCORES': (0, range(2258, 2266))}
+# The newest battery's table: the only one that may hold a row no take has scored.
+NEWEST = 'NINETEENTH_SCORES'
 # How a table outside `held_out.rs` spells the types: by path.
 QUAL = r'(?:super::held_out::)?'
 LINES = ('units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leaders', 'cities',
@@ -58,8 +71,17 @@ FIRST = re.compile(r'\("(\w+)", \((-?\d+), (None|Some\(\d+\)), (\d+)\)\)')
 ENTRY = re.compile(r'^    (?:Some\(' + QUAL + r'FirstScore \{|None,)$', re.M)
 
 
+def battery_of(row, run=None):
+    """The table that holds `row` played as `run`: a [`REPLAYED`] battery's when
+    the run is one of its takes, else the residue's."""
+    for const, (residue, runs) in REPLAYED.items():
+        if row % 20 == residue and run is not None and str(run).isdigit() and int(run) in runs:
+            return const
+    return BATTERIES.get(row % 20)
+
+
 def parse(log):
-    """`{row: (run, states, agreed, first, over)}`, the last print of each row."""
+    """`{(row, run): (run, states, agreed, first, over)}`, the last print of each."""
     got = {}
     for line in log.splitlines():
         m = PRINT.search(line)
@@ -69,13 +91,14 @@ def parse(log):
         if len(agreed) != 12:
             continue
         first = [(n, int(f), ours, int(theirs)) for n, f, ours, theirs in FIRST.findall(m['first'])]
-        got[int(m['row'])] = (m['run'], int(m['states']), agreed, first, m['over'])
+        got[(int(m['row']), m['run'])] = (m['run'], int(m['states']), agreed, first, m['over'])
     return got
 
 
-def entry_span(text, row):
-    """`(start, end, const)` of the row's entry in its battery's table."""
-    const = BATTERIES.get(row % 20)
+def entry_span(text, row, const=None):
+    """`(start, end, const)` of the row's entry in its battery's table: `const`'s,
+    or the residue's."""
+    const = const or BATTERIES.get(row % 20)
     if const is None:
         raise ValueError(f'row {row}: no battery holds rows of residue {row % 20}')
     head = re.search(rf'^pub\(crate\) const {const}: \[Option<{QUAL}FirstScore>; 8\] = \[$', text, re.M)
@@ -171,16 +194,17 @@ def moves(old, new):
     return out
 
 
-def repin(text, got, rows):
-    """The file's text with each row's `moved` rewritten; `(text, report, refused)`."""
+def repin(text, got, keys):
+    """The file's text with each `(row, run)`'s `moved` rewritten; `(text, report, refused)`."""
     report, refused = [], []
-    for row in rows:
-        if row not in got:
+    for key in keys:
+        row, run = key
+        if key not in got:
             refused.append(f'row {row}: the log prints no score for it')
             continue
-        _, states, agreed, first, over = got[row]
+        _, states, agreed, first, over = got[key]
         try:
-            start, end, const = entry_span(text, row)
+            start, end, const = entry_span(text, row, battery_of(row, run))
             a, b = moved_span(text, start, end)
         except ValueError as e:
             refused.append(str(e))
@@ -207,10 +231,14 @@ def main(argv=None):
         print(f'{args.log}: no `HELD OUT row` line; run the score test with --nocapture', file=sys.stderr)
         return 2
     # Each row to its table's file: `held_out.rs`, or the one `FILES` names.
+    keys = sorted(got)
+    if args.row:
+        keys = [k for k in keys if k[0] in args.row]
+        keys += [(r, None) for r in args.row if not any(k[0] == r for k in keys)]
     by_file = {}
-    for row in args.row or sorted(got):
-        path = Path(args.file) if args.file else FILES.get(BATTERIES.get(row % 20), HELD)
-        by_file.setdefault(path, []).append(row)
+    for row, run in keys:
+        path = Path(args.file) if args.file else FILES.get(battery_of(row, run), HELD)
+        by_file.setdefault(path, []).append((row, run))
     edits, any_report, any_refused = [], False, False
     for path, rows in by_file.items():
         text = path.read_text()
