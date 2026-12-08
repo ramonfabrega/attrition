@@ -3951,6 +3951,57 @@ fn an_attack_move_passes_over_an_unarmed_building() {
     );
 }
 
+/// **A computer's units-only search walks buildings too** (item 5114,
+/// `docs/COMBAT.md` §33.7). `find_nearby_target@00648da0`'s computer arm
+/// (`leader_flags & 4` clear, `get_diff` 0) reads `local_30 = (param_5 ==
+/// 1) ? 0 : param_5` at `648fe5`–`648ff6`, so `do_move`'s chase look,
+/// which asks for units alone, keeps the nearer building as its `near`.
+/// Row 12's 12279: who 6's Dromon `6/25` keeps who 2's `2/2009`, 936 off,
+/// where ours wrote the Transport Barge `5/46` at 1296.
+///
+/// Made to fail by dropping the rewrite: the first assertion names the
+/// unit.
+#[test]
+fn a_computer_s_units_only_search_walks_buildings_too() {
+    let (mut sim, ty) = at_war();
+    sim.cities.nation[0].human = true;
+    sim.cities.nation[1].human = false;
+    sim.ai.lobby.difficulty = 0;
+    let bt = sim.add_build_type(crate::cities::build::BuildType {
+        x_size: 2,
+        y_size: 2,
+        ..crate::cities::build::BuildType::default()
+    });
+    let at = Pos::new(30 * 0x300 + 0x180, 30 * 0x300 + 0x180);
+    let camp = sim.add_building(0, at, 0);
+    sim.buildings[camp].ty = Some(bt);
+    sim.buildings[camp].hits = 800;
+    sim.buildings[camp].health = 800;
+    sim.buildings[camp].combat = Some(Profile::default());
+    let me = put(&mut sim, 1, ty, Pos::new(at.x + 5 * 0xc0, at.y));
+    let them = put(&mut sim, 0, ty, Pos::new(at.x + 12 * 0xc0, at.y));
+    let near = |mut s: Sim| {
+        s.find_nearby_target_with(Obj::Unit(me), 4608, search::UNITS);
+        s.units[me].near
+    };
+    assert_eq!(
+        near(sim.clone()),
+        Some(Obj::Building(camp)),
+        "a computer at difficulty 0 kept its units-only word"
+    );
+    // Off the arm the word stands: a harder computer, and a human.
+    let mut harder = sim.clone();
+    harder.ai.lobby.difficulty = 1;
+    assert_eq!(near(harder), Some(Obj::Unit(them)));
+    let mut human = sim.clone();
+    human.cities.nation[1].human = true;
+    assert_eq!(near(human), Some(Obj::Unit(them)));
+    // And only a word of exactly 1: `BUILDINGS` stands on the arm.
+    let mut b = sim.clone();
+    b.find_nearby_target_with(Obj::Unit(me), 4608, search::BUILDINGS);
+    assert_eq!(b.units[me].near, Some(Obj::Building(camp)));
+}
+
 /// **A ranged chase on a building stops at the edge of its reach**
 /// (`do_move@005f7b30`, the listing `5f7f27`–`5f7faa`; `docs/COMBAT.md`
 /// §65). The target's vslot `+0x1c` splits the kill: a unit target is
