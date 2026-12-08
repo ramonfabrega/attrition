@@ -1687,100 +1687,6 @@ impl Sim {
             });
         let mut best = -1;
         let mut target: Option<(crate::Player, usize)> = None;
-        let probe = std::env::var("RON_PROBE_5116").is_ok();
-        if probe {
-            eprintln!(
-                "PROBE5116 f{} base {}/{} at {:?} stealth {stealth} garrison {:?}",
-                self.frame,
-                owner,
-                id,
-                base,
-                self.buildings[b]
-                    .garrison
-                    .iter()
-                    .map(|&u| (self.units[u].owner, self.units[u].index, self.unit_domain_of(u) == crate::territory::attrition::Domain::Air, self.get_speed(u, 1) * self.unit_mana(u), self.units[u].orders.len()))
-                    .collect::<Vec<_>>()
-            );
-            for l in 0..self.territory.players.len() as crate::Player {
-                eprintln!(
-                    "PROBE5116   L{l} defeated {} peace {} enemy {} ally {}",
-                    self.leaders.defeated[l as usize],
-                    self.is_peace(owner, l),
-                    self.is_enemy(l, owner),
-                    self.is_ally(l, owner)
-                );
-                for c in 0..self.cities.cities.len() {
-                    let city = &self.cities.cities[c];
-                    if city.owner != l {
-                        continue;
-                    }
-                    let cb = city.building;
-                    let bd = &self.buildings[cb];
-                    eprintln!(
-                        "PROBE5116     city {c} b{} at {:?} alive {} no_heal {} hits {} health {} ad_near {} d {}",
-                        bd.index, bd.pos, city.alive, city.no_heal, bd.hits, bd.health,
-                        self.enemy_air_defense_near(owner, bd.pos),
-                        vector_dist(bd.pos.x - base.x, bd.pos.y - base.y)
-                    );
-                }
-                for f in self.forts_of(l) {
-                    let bd = &self.buildings[f];
-                    eprintln!(
-                        "PROBE5116     fort b{} at {:?} damage {} ad_near {} d {}",
-                        bd.index, bd.pos, bd.damage,
-                        self.enemy_air_defense_near(owner, bd.pos),
-                        vector_dist(bd.pos.x - base.x, bd.pos.y - base.y)
-                    );
-                }
-                for w in self.wonders_of(l) {
-                    let bd = &self.buildings[w];
-                    eprintln!(
-                        "PROBE5116     wonder b{} at {:?} damage {} ad_near {} d {}",
-                        bd.index, bd.pos, bd.damage,
-                        self.enemy_air_defense_near(owner, bd.pos),
-                        vector_dist(bd.pos.x - base.x, bd.pos.y - base.y)
-                    );
-                }
-            }
-            eprintln!(
-                "PROBE5116   wp team {} enemy {} winning {} diff {}",
-                self.team_wonder_points(owner),
-                self.enemy_wonder_points(owner),
-                self.wonder_winning(),
-                self.ai_difficulty()
-            );
-            for l in 0..self.territory.players.len() as crate::Player {
-                let ws: Vec<_> = self
-                    .wonders_of(l)
-                    .iter()
-                    .map(|&w| {
-                        let bd = &self.buildings[w];
-                        (bd.index, bd.alive, bd.active, bd.ty.map(|t| self.tables.build_types[t].wonder_points()))
-                    })
-                    .collect();
-                eprintln!("PROBE5116   wonders L{l} pts {} {:?}", self.wonder_points(l), ws);
-            }
-            for (x, bd) in self.buildings.iter().enumerate() {
-                let d = vector_dist(bd.pos.x - 19968, bd.pos.y - 21504);
-                if d < 4000 && bd.alive {
-                    let (pt, at) = (bd.pos.tile(), crate::Pos { x: 19968, y: 21504 }.tile());
-                    eprintln!(
-                        "PROBE5116   near-2041 b{}/{} ty {:?} at {:?} ident {:?} active {} d {} dtile {} enemy {}",
-                        bd.owner, bd.index, bd.ty, bd.pos, self.building_ident(x), bd.active, d,
-                        vector_dist(pt.x - at.x, pt.y - at.y), self.is_enemy(bd.owner, owner)
-                    );
-                }
-            }
-            for (x, bd) in self.buildings.iter().enumerate() {
-                let near = vector_dist(bd.pos.x - 63840, bd.pos.y - 30048) < 800;
-                if bd.alive && near {
-                    eprintln!(
-                        "PROBE5116   near-target b{}/{} at {:?} ident {:?} active {}",
-                        bd.owner, bd.index, bd.pos, self.building_ident(x), bd.active
-                    );
-                }
-            }
-        }
         for l in 0..self.territory.players.len() as crate::Player {
             if self.leaders.defeated[l as usize] || self.is_peace(owner, l) {
                 continue;
@@ -1848,9 +1754,6 @@ impl Sim {
                     target = Some((l, w));
                 }
             }
-        }
-        if probe {
-            eprintln!("PROBE5116   best {best} target {target:?}");
         }
         let Some((l, t)) = target else {
             return;
