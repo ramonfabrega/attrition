@@ -517,6 +517,64 @@ impl MusterView for SimMuster<'_> {
         // ship `0/20` beside a damaged building of who=1's capital hurried
         // army 0 on its 2300 tick in this crate alone.
         let land = Some(crate::territory::attrition::Domain::Land);
+        if std::env::var("RON_PROBE_MUSTER").is_ok() {
+            let sim = &*self.sim;
+            let who = self.who;
+            let ours = sim.nearest_enemy_attacker_in(who, p, 0x900, land);
+            let walk = sim.find_unit_walk(p, 0x900, |k| {
+                let u = &sim.units[k];
+                u.alive()
+                    && u.on_map
+                    && sim.valid_search(3, who, u.owner)
+                    && u.kind.domain == crate::territory::attrition::Domain::Land
+                    && sim.attack_of(Obj::Unit(k)) != 0
+                    && sim.profile(Obj::Unit(k)).combat_role
+            });
+            let name = |u: usize| {
+                let x = &sim.units[u];
+                format!(
+                    "{}/{} at ({},{}) cell {:?} d {}",
+                    x.owner,
+                    x.index,
+                    x.pos.x,
+                    x.pos.y,
+                    x.pos.cell(),
+                    super::dist(x.pos, p)
+                )
+            };
+            let e = &self.elems[i as usize];
+            eprintln!(
+                "PROBE f{} muster who {who} slot {} elem {i} b {:?} at ({},{}) cell {:?} dmg {} ua {} total {} ours {:?} walk {:?}",
+                sim.frame,
+                self.slot,
+                e.b.map(|b| (sim.buildings[b].owner, sim.buildings[b].index)),
+                p.x,
+                p.y,
+                p.cell(),
+                e.damaged,
+                e.under_attack,
+                sim.total_units(),
+                ours.map(name),
+                walk.map(|(_, u)| name(u))
+            );
+            let mut all: Vec<(i32, usize)> = (0..sim.units.len())
+                .filter(|&k| {
+                    let u = &sim.units[k];
+                    u.alive()
+                        && u.on_map
+                        && sim.valid_search(3, who, u.owner)
+                        && u.kind.domain == crate::territory::attrition::Domain::Land
+                        && sim.attack_of(Obj::Unit(k)) != 0
+                        && sim.profile(Obj::Unit(k)).combat_role
+                        && super::dist(u.pos, p) <= 0x900
+                })
+                .map(|k| (super::dist(sim.units[k].pos, p), k))
+                .collect();
+            all.sort();
+            for (_, k) in all.iter().take(6) {
+                eprintln!("PROBE   cand {}", name(*k));
+            }
+        }
         match self.sim.nearest_enemy_attacker_in(self.who, p, 0x900, land) {
             Some(u) => {
                 let c = self.sim.units[u].pos.cell();
