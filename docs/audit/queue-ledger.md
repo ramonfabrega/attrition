@@ -174,3 +174,8 @@ file; each one is a ten-minute read of the code the row names.
   `find_new_target` whole, for row 83's Artillery on 4624, and on 9896 run1851's units record 50 took
   `orders.count` 1 -> 3 as theirs; row 8 agrees on all twelve lines for 12,001 of 12,001 states
   (`~/ron-data/lane-4770/held-out-scores-7fcbdf279.log`, the merged tree), the headline 52 -> 53.
+- **5110** dropped at the merge of item 5109, 2026-12-08, unbuilt: its row came whole on another
+  item's rule. It was the eighteenth's row 32 from units 3670. Item 5109 made `Ammo::check_hit` never
+  find the round's own shooter (`00678d90`), which was row 72's leaf on 5254 and row 32's on 3670;
+  row 32 agrees on all twelve lines for 4,680 of 4,680 states on the merged tree (the eighteenth's
+  line 1 -> 2 of 8, `gate-tranche-1208b`'s rerun), the headline 144 -> 146 of 152.

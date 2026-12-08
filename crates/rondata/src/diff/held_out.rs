@@ -23575,6 +23575,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &FOURTEENTH,
     &super::held_sixteenth::SIXTEENTH,
     &super::held_seventeenth::SEVENTEENTH,
+    &super::held_eighteenth::EIGHTEENTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

@@ -1421,24 +1421,12 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // Item 5101 (merged at item 5103's gate: a dead herd keeps its
         // number, and `WData.down_who` is a short, the eight-seat rows):
         // units 0 -> 3,670, first parting 0 -> 3670 (units and leaders).
+        // Item 5109 (`check_hit` finds the shooter like any unit,
+        // `docs/RECGAME.md` §32): every line 4,680 of 4,680, the game whole.
         moved: Some(super::held_out::Score {
             states: 4680,
-            agreed: [
-                3670, 3683, 4680, 3671, 3676, 3673, 3671, 3670, 3691, 3959, 3782, 3681,
-            ],
-            first: &[
-                ("units", (3670, Some(1349099657), 4205289900)),
-                ("builds", (3673, Some(2167868797), 1970474360)),
-                ("ammo", (3671, Some(1594334426), 2380373392)),
-                ("deaths", (3676, Some(76242583), 144531096)),
-                ("groups", (3671, Some(3485112039), 3030161384)),
-                ("guys", (3671, Some(4026302530), 1192919106)),
-                ("leaders", (3670, Some(3494721409), 465319807)),
-                ("cities", (3677, Some(1682892812), 2348214287)),
-                ("items", (3959, Some(4193719680), 4199486852)),
-                ("goods", (3782, Some(1320886483), 2615943299)),
-                ("world", (3681, Some(1548341335), 1545588823)),
-            ],
+            agreed: [4680; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1512,7 +1500,28 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: Some(6061),
         },
-        moved: None,
+        // Item 5109 (`check_hit` finds the shooter like any unit,
+        // `docs/RECGAME.md` §32): units 5,254 -> 5,611, first parting 5254
+        // -> 5611 (units and groups); items whole; ours' end 6061 -> 6138.
+        moved: Some(super::held_out::Score {
+            states: 6154,
+            agreed: [
+                5611, 5614, 6154, 5612, 5614, 5611, 5612, 5623, 5633, 6154, 5880, 5612,
+            ],
+            first: &[
+                ("units", (5611, Some(1165063782), 2434126678)),
+                ("builds", (5614, Some(3162924182), 2325963927)),
+                ("ammo", (5612, Some(2305717667), 2648209765)),
+                ("deaths", (5614, Some(3433360179), 3226921779)),
+                ("groups", (5611, Some(294943316), 2427026514)),
+                ("guys", (5612, Some(1689367617), 2054009767)),
+                ("leaders", (5620, Some(829505891), 2012758369)),
+                ("cities", (5633, Some(105266466), 572014111)),
+                ("goods", (5784, Some(2388615079), 2503958519)),
+                ("world", (5612, Some(1759783836), 1699753596)),
+            ],
+            over: Some(6138),
+        }),
     }),
     // run2209: row 92
     Some(super::held_out::FirstScore {
@@ -1630,11 +1639,14 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             over: None,
         },
         // Item 5101 (merged at item 5103's gate): units 0 -> 3,465; the
-        // first parting 0 -> 1134 (leaders).
+        // first parting 0 -> 1134 (leaders). Item 5113: leaders 1,775 ->
+        // 3,465, the first parting 1134 -> 3109 (builds); `update_all_seen`
+        // walks seat by seat and object number (`docs/RECGAME.md` §35), so
+        // records 5 and 7 take `new_rares` 62, 67, 49 on 1134 as theirs.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                3465, 3109, 11846, 3465, 3476, 3475, 3465, 1775, 3512, 8930, 3546, 3465,
+                3465, 3109, 11846, 3465, 3476, 3475, 3465, 3465, 3512, 8930, 3546, 3465,
             ],
             first: &[
                 ("units", (3465, Some(655459898), 1591790991)),
@@ -1643,7 +1655,7 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
                 ("deaths", (3476, Some(163191632), 187243345)),
                 ("groups", (3472, Some(725749458), 2045578946)),
                 ("guys", (3465, Some(567117219), 1945737259)),
-                ("leaders", (1134, Some(4220342679), 4236595607)),
+                ("leaders", (3465, Some(1249179157), 4046912145)),
                 ("cities", (3512, Some(2088264976), 3259589849)),
                 ("items", (3590, Some(1590432382), 1567363702)),
                 ("goods", (3546, Some(3785376456), 269959890)),
@@ -1669,8 +1681,10 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 
 /// **The eighteenth's line**: the games whole of those taken, and the
 /// games taken, from [`EIGHTEENTH_SCORES`] alone. Item 5103: (0, 0) ->
-/// (1, 8), all eight taken and pinned as found.
-pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (1, 8);
+/// (1, 8), all eight taken and pinned as found. Item 5109: (1, 8) ->
+/// (2, 8), row 32 whole (`check_hit` finds the shooter, `docs/RECGAME.md`
+/// §32).
+pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (2, 8);
 
 /// **The eighteenth battery** (item 5103; DECISIONS 178 §5), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
@@ -1953,6 +1967,53 @@ mod tests {
     #[test]
     fn the_eighteenth_held_out_games_score_as_pinned_rows_92_to_132() {
         super::super::held_out::tests::games_score_rows_as_pinned(&EIGHTEENTH, &[4, 5, 6]);
+    }
+
+    /// **Row 72's Greyhound finds itself when its target has gone** (item
+    /// 5109, `docs/RECGAME.md` §32). On 5253 who=2's Greyhound `2/52` (TI
+    /// 217) fires point blank at who=5's Marine Riflemen `5/206`, which
+    /// `2/20`'s round kills first in the same tick. `check_hit@00678d90`
+    /// hands `find_unit` no object to leave out, so the nearest unit to the
+    /// landing is `2/52` itself, and `do_damage@00678060:98`–`:100`
+    /// punctures the ground. Ours left the shooter out and struck who=2's
+    /// own Marine Riflemen `2/88` (TI 120): run2225's units record 88 on
+    /// 5254 reads `damage` 1, `damage_frame` 5213, `damage_o` 64,
+    /// `damage_who` 5 in theirs, where ours read 11, 5253, 52 and 2.
+    #[test]
+    fn row_72_s_greyhound_finds_itself_when_its_target_has_gone_on_5253() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(3) else {
+            eprintln!("skipping: row 72's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 72's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 5254 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        assert!(
+            built.sim.unit_by_o(5, 206).is_none(),
+            "5/206 has died on 5253"
+        );
+        let u = built.sim.unit_by_o(2, 88).expect("2/88 stands on 5254");
+        let unit = &built.sim.units[u];
+        let c = &unit.combat;
+        assert_eq!(
+            (
+                unit.health,
+                unit.damage_frac,
+                c.damage_frame,
+                c.damage_o,
+                c.damage_who
+            ),
+            (164, 0, 5213, 64, 5),
+            "2/88 on 5254, theirs' units record 88"
+        );
     }
 
     /// **The eighteenth's line, from its pins alone**: the games whole now
