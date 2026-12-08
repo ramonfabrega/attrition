@@ -2235,17 +2235,10 @@ impl Sim {
                     self.world.clear_tile_bits(t, tile::CITY_RADIUS);
                 }
             }
-            if !on {
-                // `Build::close`: every other alive started city re-lays its
-                // mask, so an overlap survives.
-                for o in 0..self.cities.cities.len() {
-                    if self.cities.cities[o].alive
-                        && o != self.buildings[b].city.unwrap_or(usize::MAX)
-                    {
-                        self.mask_city(o, true);
-                    }
-                }
-            }
+            // The unmask clears this city's circle alone (`Wall::mask_city`
+            // from `mask_me@006312a0:253`); the other cities lay theirs
+            // again in `Build::close`'s city arm, the whole `mask_me`
+            // ([`Sim::remask_other_cities`], item 5111).
         }
         // `mask_me`'s last statement on the unmask: `place_roads(…, 0,
         // REGEN_SIMPLE)` takes the ring road away (`docs/ROADS.md` §13).
@@ -2281,6 +2274,40 @@ impl Sim {
                 if self.world.tile_mask(t) & tile::SURFACE == tile::SURFACE_OCEAN {
                     self.world.set_bad_path(t, on);
                 }
+            }
+        }
+    }
+
+    /// **`Build::close@00628980:179`–`:203`, the city arm's last loop**
+    /// (item 5111, `docs/RECGAME.md` §33): after `close_city` and
+    /// `Region::fix_borders`, every leader slot in order, every building of
+    /// that leader from object 2000 up that is in use (vslot `+0xc`),
+    /// active (`+0x4c`, `WallData::is_active`, `flags & 4`) and a city
+    /// (`SubObjectData::flags & 0x20`) is handed to `Wall::mask_me(1,
+    /// REGEN_NONE)` — **the whole mask, not the circle alone**: the
+    /// footprint walk re-runs `set_blocked_at` on each blocked tile, so
+    /// every neighbour takes `BAD_PATH` again, a blocked one too, and a
+    /// tile the footprint's own walk cleared keeps it only when a later
+    /// tile re-sets it. Run2230's packet (logger frame 2636): `close+0x2f1`
+    /// calls `Wall::mask_me` eight times, and who=3's city at (141, 85)
+    /// gives who=3's building at (140, 81) its tile (143, 84) `0x4107` →
+    /// `0x6107` through `set_blocked_at+0x1cb`; cell 1925's `bad` 15 → 16.
+    /// The closing building has left the array (`alive` is cleared above).
+    pub(crate) fn remask_other_cities(&mut self, closing: usize) {
+        for who in 0..8 {
+            let mut list: Vec<usize> = (0..self.buildings.len())
+                .filter(|&o| {
+                    let x = &self.buildings[o];
+                    o != closing
+                        && x.alive
+                        && x.owner == who
+                        && x.active
+                        && self.building_is_city(o)
+                })
+                .collect();
+            list.sort_by_key(|&o| self.buildings[o].index);
+            for o in list {
+                self.mask_building(o, true);
             }
         }
     }
@@ -3014,6 +3041,7 @@ impl Sim {
                 // own fix, so the arm above needs no second.
                 self.sync_territory();
             }
+            self.remask_other_cities(b);
         } else {
             // An active Temple in a city fixes the borders there already.
             temple_fixed = self.buildings[b].active && self.buildings[b].city.is_some();
