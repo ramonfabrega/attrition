@@ -1286,6 +1286,12 @@ impl Sim {
             v = wm(v, 2);
         }
         let _ = f;
+        if std::env::var("RON_PROBE_5129").is_ok() {
+            eprintln!(
+                "PROBE5129 frame {} who {} t {} wars {} b {} mine {} max_enemy {} vulnerable {} silos {} escrow {} pers.nukes {} rush {} army_size {} diff {} v {}",
+                self.frame, who, t, self.ai.ai[w].census.wars, b, mine, max_enemy, vulnerable, silos, *escrow, pers.nukes, pers.rush, pers.army_size, self.ai_difficulty(), v
+            );
+        }
         Some(v)
     }
 
