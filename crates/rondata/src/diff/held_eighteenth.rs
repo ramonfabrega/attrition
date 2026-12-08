@@ -2056,43 +2056,6 @@ mod tests {
         );
     }
 
-    /// Item 5120's probe (reverted whole): `RON_PROBE_5120=<lo>-<hi>:<rec>,<rec>`
-    /// prints row 92's groups records whole, ours, over the window.
-    #[test]
-    fn probe_5120_row_92_groups() {
-        let Some(v) = std::env::var("RON_PROBE_5120").ok() else {
-            return;
-        };
-        let (win, recs) = v.split_once(':').expect("lo-hi:recs");
-        let (lo, hi) = win.split_once('-').expect("lo-hi");
-        let (lo, hi): (i64, i64) = (lo.parse().unwrap(), hi.parse().unwrap());
-        let recs: Vec<i16> = recs.split(',').map(|r| r.parse().unwrap()).collect();
-        let inst = crate::testenv::install().expect("an install");
-        let (Some(rcx), _) = paths(4) else {
-            panic!("row 92's recording is missing");
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 92's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame <= hi {
-            if built.sim.frame >= lo {
-                let groups = built.sim.checksum_groups();
-                for &r in &recs {
-                    for x in groups.ranges.iter().filter(|x| x.record == r) {
-                        let f = crate::checksum::fields::group_range_fields(x.field, &x.bytes);
-                        let f: Vec<String> = f.iter().map(|(k, v)| format!("{k}={v}")).collect();
-                        eprintln!("P5120 s{} rec {r} {}: {}", built.sim.frame, x.field, f.join(" "));
-                    }
-                }
-                crate::diff::harness::debug_armies(&built, built.sim.frame);
-                crate::diff::harness::debug_watch(&built, built.sim.frame);
-            }
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.tick();
-        }
-    }
-
     /// **The eighteenth's line, from its pins alone**: the games whole now
     /// of those taken, and the games taken.
     #[test]
