@@ -7228,7 +7228,9 @@ On 3153 one range parts: builds range 8939, record 2028, `build_masks`, ours 414
 
 **Whose city** (a probe in the solve walk, reverted whole). Every seat holds an `o` 2028, a city. On 3153 only seat
 5's, `5/2028` (`b174`, hits 5304, at (66048, 26112)), holds `under_attack` 3 (`0x30`): it takes 2 damage on 3152 and
-is marked. Seat 7's (`b215`) reads `0x1000`. So the record is seat 5's, not seat 7's as §35.1 read it.
+is marked. Seat 7's (`b215`) reads `0x1000`. So the record is seat 5's, not seat 7's as §35.1 read it. **And it
+is seat 5's Shipyard (`TypeIndex` 434), not a city** (item 5128's packet, §35.4): every reading below that calls it
+the city is of the wrong type.
 
 | state | record | field | ours | theirs |
 |---|---|---|---|---|
@@ -7303,15 +7305,50 @@ The city takes 2 of 5,304. No other round lands near the city on 3152. The only 
 So the premise has a hole: an input this reading takes as agreeing does not agree, or a writer this grep misses
 exists. Its next step is a packet, not a further reading.
 
-**The assertion.** `row_132_s_city_5_2028_is_struck_by_the_mig_1_117_s_crash_on_3152` (rondata, `held_eighteenth`):
+**The assertion.** `row_132_s_city_5_2028_is_struck_by_the_mig_1_117_s_crash_on_3152` (rondata, `held_eighteenth`;
+renamed by item 5128 to `row_132_s_shipyard_5_2028_defers_its_ejection_under_the_mig_1_117_s_crash_on_3152`):
 the round's shooter is the dead `1/117` with `TI` 299, the city is whole on 3152, and it reads damage 2 and
 `construct_hits` 5,304 on 3153.
 
 **What is not established.**
-- Which function writes theirs' `0x4000` on hook frame 3152. A packet at `RON_STATE_FRAME=3151`, with `step4.py
-  --watch` on `5/2028`'s `+0x60` over `Objects::process_all`, names it.
-- Whether theirs' Mig record at `objects[1][117]` still reads `MIG` on 3152. A unit born into a freed slot would change
-  `this`, but ours holds no live `1/117`, and the units line agrees.
+- ~~Which function writes theirs' `0x4000` on hook frame 3152. A packet at `RON_STATE_FRAME=3151`, with `step4.py
+  --watch` on `5/2028`'s `+0x60` over `Objects::process_all`, names it.~~ `do_damage:1136`'s dock arm: `5/2028` is a
+  Shipyard, not a city, so `is_dock` holds (§35.4).
+- ~~Whether theirs' Mig record at `objects[1][117]` still reads `MIG` on 3152.~~ It does: the packet's hook at
+  `64c0dd` reads the attacker's `TypeIndex` `0x12b` (§35.4).
+
+## 35.4 Row 132 from 3465: a dock struck from the air defers its ejection (item 5128)
+
+**The packet** (run2268, logger frame 3152, `docs/RUNS.md`). The state first parts on 3153, so the tick that writes
+it is trace tick 3152 and the packet is logger frame 3152 (`docs/EMULATOR.md` §8), not the 3151 the booking named.
+`unitaddr.py` at (66048, 26112) finds one object, who 5, `o` 2028, `build_masks` `0x1000`. Its type data (`+0x18`)
+is `TypeIndex` 434, **`SHIPYARD`**, `is_list` DOCK, ANCHORAGE, SHIPYARD. §35.2 and §35.3 read it as a Small City.
+
+**The writer.** `step4.py --entry 65dce0 --then 65db70 --watch 0x15125e5c+0x60:2` over tick 3152 records four
+writes: `Wall::process` twice (`0x1000`), `Object::take_damage+0x4c9` (`0x1030`, the blow's `under_attack`), and
+`Object::eject_contents+0x8a` (`0x5030`). The last is `eject_contents(1, -1, 0, 1)` called from
+`do_damage+0x1c8c`, the `:1136`–`:1154` arm §35.3 ruled out on the city's type. Hooks: vtable `b42b94`'s slot
+`+0x108` (`BuildTypeData::is_dock@00472a70`, the PE) answers 1 on the Shipyard's type, and the attacker's
+`TypeIndex` is `0x12b`, the Mig, so the arm's air test (`domain`, `+0x218` == 2) decides it. The rule is
+`docs/COMBAT.md` §7.5.
+
+| state | record | field | ours (base) | ours (5128) | theirs |
+|---|---|---|---|---|---|
+| 3153 | builds `5/2028` (seat 5's Shipyard, struck by `1/117`'s crash round on 3152) | `build_masks` | `0x1030` | `0x5030` | `0x5030` |
+
+**The build.** `Sim::dock_struck_from_the_air` (`crates/sim/src/combat/fight/dock.rs`), called from `deliver` on a
+Build-proper hit that did not kill, after `sunkawakan_pay` and ahead of the capture check. Red first:
+`row_132_s_shipyard_5_2028_defers_its_ejection_under_the_mig_1_117_s_crash_on_3152` failed on its last assertion
+(`eject_pending` on 3153) on the base. A mutation through `tools/mutate.py` that drops the air test turns it red
+(`mutation: held`).
+
+**The score.** Row 132's builds line agreed 3,464 of 11,846 states, parting on 3153 alone. With the arm it agrees
+3,465. The row's first parting moves **3153 → 3465**, where units, builds, ammo, guys and world part together
+(`EIGHTEENTH_SCORES[6].moved`, re-pinned by `repin_held.py`).
+
+**What is not established.**
+- The Fire Raft and Heavy Fire Raft arm: no capture shows it.
+- Row 132's parting on 3465: not read.
 
 ## 36. Parity held out, eighteenth: row 12 from 12280 (item 5114)
 

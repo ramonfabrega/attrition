@@ -341,6 +341,10 @@ impl Sim {
             // target that is not Build-proper has already returned.
             if tt.build_proper {
                 self.sunkawakan_pay(attacker, b, dealt.whole);
+                // **A dock struck by a Fire Raft or from the air defers
+                // its ejection** (`:1136`–`:1154`, after the pay and ahead
+                // of the capture check; `docs/COMBAT.md` §7.5).
+                self.dock_struck_from_the_air(attacker, b);
             }
         }
         // Step 8 and 9 on a building: a kill by a non-air, non-splash,

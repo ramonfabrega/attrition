@@ -48781,6 +48781,33 @@ minutes waited on another lane.
   0 ranges. The row's next parting, 8801, is builds, which this record does not hold.
 
 Run 2271 was reserved for a packet and not taken.
+## run2268 — parity held out, eighteenth, row 132's file to 3,158, a packet at logger frame 3152 (2026-12-08, item 5128, `att-5128`)
+
+`docs/journal/2026-12-08-item-5128.md`, `docs/RECGAME.md` §35.4. **What the disk could not answer**: run2246's ranges
+print `5/2028`'s `build_masks` `0x5030` on 3153 and not what set it, and item 5124's reading found no writer that fits.
+The state first parts on 3153, so the tick that writes it is trace tick 3152 and the packet is logger frame 3152
+(`docs/EMULATOR.md` §8; the brief's 3151 would have left two ticks to emulate). The take: `TMPDIR=<fresh>
+RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2268 --recording
+~/ron-golden/recordings/item5103-row132-24000.rcx --end-frame 3158 --cover cover=1 --log-window 3146 3156 --detail
+end:MISC --timeout 3600 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=3152
+--tracer-def FS_MS=30000u --tracer-def 'RON_STATE_PLAN="<item 597's plan.h>"'`, waited on with `waitrun.sh` in the
+background. `tools/gamelog/away.sh` exited 0 before the launch. Disk 228 GB free before.
+
+- **The run**: pool lane 1, launched 12:13:07 −05:00, exited 12:18:43 (335 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 3158, seed 12345, map 18. The recording is `5f05e5b1…`.
+- **The packet**: `frame-snapshot.bin`, 997,401,964 bytes, SHA-256
+  `587bfba7acc47e390008ce13d2562d31672d3e309aa70bf1ebcf165600f5ea4b`. `unitaddr.py` at (66048, 26112) finds one
+  object, `0x15125e5c`: who 5, `o` 2028, `+0x60` `0x1000`, its type data `+0x18` `0x36c10e4`, `TypeIndex` 434
+  (`SHIPYARD`), `is_list` 432, 433, 434.
+- **`step4.py --entry 65dce0 --then 65db70 --watch 0x15125e5c+0x60:2`** with the three pokes: 7,199,049 instructions
+  to the return. Four writes: `Wall::process+0x3ff` and `+0x41b` (`0x1000`), `take_damage+0x4c9` (`0x1030`), and
+  `eject_contents+0x8a` (`0x5030`). `--hook 64cd20` shows `eject_contents(1, -1, 0, 1)` on the object, returning to
+  `do_damage+0x1c8c`; `--hook 64c0a2/64c0a8/64c0dd`: vtable `b42b94`'s slot `+0x108` (the PE: `0x472a70`,
+  `is_dock`) answers 1, and the attacker's `TypeIndex` is `0x12b` (`MIG`). Scratch: `$CLAUDE_JOB_DIR/tmp` (not kept).
+- Filed with `filerun.py run2268 heldout18-row132-packet3152` (linked).
+
+**What it holds**: the writer of row 132's 3153 word, `do_damage:1136`'s dock arm. The rule is built (item 5128,
+`Sim::dock_struck_from_the_air`); no test reads the packet. Run 2269 was reserved for a second packet and not taken.
 ## run2266 — parity held out, eighteenth, row 112's file to 8,895, a packet at logger frame 8889 (2026-12-08, item 5127, `att-5127`)
 
 `docs/RECGAME.md` §34.4. **What the disk could not answer**: run2236's ranges show `2/130`'s round strike `5/122` on

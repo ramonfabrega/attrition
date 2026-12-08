@@ -1633,14 +1633,19 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // Item 5118: builds 3,109 -> 3,464, the first parting 3109 -> 3153
         // (builds); `Wall::process`'s territory reveal (`docs/RECGAME.md`
         // §35.1) gives seat 1's city 2044 on seat 5's land `ever_seen` 234.
+        // Item 5128: builds 3,464 -> 3,465, the first parting 3153 -> 3465
+        // (units, builds, ammo, guys, world); `do_damage`'s dock arm
+        // (`docs/COMBAT.md` §7.5, `docs/RECGAME.md` §35.4) gives seat 5's
+        // Shipyard 2028, struck by the dead Mig 1/117's crash round,
+        // `build_masks` 0x5030 on 3153.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                3465, 3464, 11846, 3465, 3476, 3475, 3465, 3465, 3512, 8930, 3546, 3465,
+                3465, 3465, 11846, 3465, 3476, 3475, 3465, 3465, 3512, 8930, 3546, 3465,
             ],
             first: &[
                 ("units", (3465, Some(655459898), 1591790991)),
-                ("builds", (3153, Some(3410455255), 639068951)),
+                ("builds", (3465, Some(3875447888), 4122584369)),
                 ("ammo", (3465, Some(4202046580), 2137793033)),
                 ("deaths", (3476, Some(163191632), 187243345)),
                 ("groups", (3472, Some(725749458), 2045578946)),
@@ -2317,10 +2322,19 @@ mod tests {
     /// takes 2 of 5,304 off the city. run2246's ammo line agrees on 3152,
     /// the round's `owner` and `o` with it, so theirs' blow is the same
     /// round. The attacker is no Flamethrower (`0x83`), so
-    /// `do_damage@0064a480:953`'s arm cannot set the bit, and the city is
-    /// no dock (`is_dock`, `is(0x1b0)`), so `:1136`'s cannot either.
+    /// `do_damage@0064a480:953`'s arm cannot set the bit.
+    ///
+    /// **And `5/2028` is no city: it is seat 5's Shipyard** (item 5128,
+    /// run2268's packet at logger frame 3152: the object's `+0x18` is
+    /// `TypeIndex` 434, `SHIPYARD`, `is_list` DOCK, ANCHORAGE, SHIPYARD).
+    /// `step4.py --watch` over tick 3152 names the writer: `take_damage`
+    /// stores `0x1030`, then `eject_contents(1, -1, 0, 1)` from
+    /// `do_damage+0x1c8c` stores `0x5030` — `:1136`'s arm, the target
+    /// `is(DOCK)` and the attacker's `domain` air
+    /// ([`sim::Sim::dock_struck_from_the_air`]). A mutation that drops the
+    /// arm turns the last assertion red.
     #[test]
-    fn row_132_s_city_5_2028_is_struck_by_the_mig_1_117_s_crash_on_3152() {
+    fn row_132_s_shipyard_5_2028_defers_its_ejection_under_the_mig_1_117_s_crash_on_3152() {
         let Some(inst) = crate::testenv::install() else {
             return;
         };
@@ -2359,6 +2373,20 @@ mod tests {
             .building_by_o(5, 2028)
             .expect("5/2028 stands on 3152");
         assert_eq!(built.sim.buildings[b].damage, 0, "5/2028 whole on 3152");
+        let ty = built.sim.buildings[b].ty.expect("5/2028 has a type");
+        let types = &built.sim.tables.build_types;
+        assert_eq!(
+            (
+                sim::cities::build::is(types, ty, sim::cities::build::Ident::Dock),
+                sim::cities::build::is(types, ty, sim::cities::build::Ident::Village),
+            ),
+            (true, false),
+            "5/2028 is of the Dock's line (theirs' Shipyard, 434), no city"
+        );
+        assert!(
+            !built.sim.buildings[b].eject_pending,
+            "5/2028 holds no ejection on 3152"
+        );
         stream.apply(built.sim.frame as i32, &mut built);
         built.tick();
         assert!(
@@ -2375,6 +2403,11 @@ mod tests {
             (bd.damage, bd.construct_hits),
             (2, 5304),
             "5/2028 on 3153: struck for 2, far from `hits(0)`"
+        );
+        assert!(
+            bd.eject_pending,
+            "5/2028 on 3153: `build_masks` 0x5030 in run2246, the dock's \
+             ejection deferred by an air attacker's blow"
         );
     }
 }
