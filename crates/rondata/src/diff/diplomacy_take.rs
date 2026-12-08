@@ -1941,7 +1941,11 @@ pub(crate) fn recon4300_2() -> Option<(String, String)> {
 /// not read past. **6568** (+857, item 5059): a guided round's target is
 /// live on its slot's `flags & 1` alone, re-plan and landing domain
 /// (`docs/RECGAME.md` §26.4); found at 5059's lane gate, not read past.
-pub(crate) const RECON4300_2_WORD: i64 = 6568;
+/// **7000** (+432, item 5119, the whole recording): a Russian Stable
+/// unit's blow on siege or supply takes the Cossack 25 %
+/// (`get_damage@00644130:448`, `docs/RECGAME.md` §33.1); found at 5119's
+/// lane gate.
+pub(crate) const RECON4300_2_WORD: i64 = 7000;
 
 /// A recon of run1575's lobby, walked from run1482's start re-read at style
 /// 0 and at `difficulty`, with `script` staged and no window command (item

@@ -2135,6 +2135,11 @@ members, which `Unit::do_attack` uses to stand an unarmed group member off at
    §12.3 and §18.1 have it, and the constants are now diff-backed as
    well: the run's `attack_dist`, `max_dist` and per-candidate `value` are
    all on the record.
+10. **§6 steps 1 and 12 have no input in this crate** (item 5119, parked
+   5119a): `combat::Modifiers::gunpowder` and `::wellington` have no
+   writer, so the castle's gunpowder bullets and Wellington's siege
+   addition never fire. Step 25's `russian` had none either until item
+   5119 read it live (`docs/RECGAME.md` §33.1).
 
 ---
 

@@ -48707,3 +48707,25 @@ background. The console was idle 24,632 s before the launch (`tools/gamelog/away
 
 **What it holds**: who writes row 52's tile (143, 84) on the tick to 2637. The rule is built (item 5111,
 `Sim::remask_other_cities`); no test reads the packet.
+
+## run2242 — parity held out, eighteenth, row 52's file from 3311 to its close on 4684 with every line's ranges (2026-12-08, item 5119, `att-5119`)
+
+`docs/RECGAME.md` §33.1. **What the disk could not answer**: run2207 holds row 52's sums alone, and run2222's ranges
+stop at 2887; item 5111's rule moved the row's first parting to 3315 (units), past both. The take: `zsh
+tools/pass_takes.sh <job dir> --wait 3600` on one line, `run2242 item5103-row052-24000.rcx 4684 3315`, so the
+launch line is `pass_takes.sh`'s own (`--end-frame 4684 --allow-early-end`, `RNG_FROM=3311`, `RNG_MASK=0xfff`,
+`--cover cover=1`, `RON_LANE_WAIT=3600`). The console was idle 13,522 s before the launch (`tools/gamelog/away.sh`).
+Disk 222 GB free before, 227 after (other lanes' traffic between).
+
+- **The run**: pool lane 1, launched 04:15:13 −05:00, waiter done 04:21:44, `waitrun.sh` exit 0, `success`, no page
+  fault, one relaunch (`exit_before_frame_zero` after 41 s, wine exit 5), `last_frame` 4684, not ended early. Map 7.
+- `rontrace.ranges` 4,469,409,848 bytes, SHA-256 `113ebf5e875ac28d1b19976587211d1ae7bd6bd9910a58adef0c8d238eb65761`
+  (five pieces, 0.57 GiB on disk); `rontrace.log` 619,431,680 bytes, SHA-256
+  `933f5905d9a81feb718d1ebcbce4ef619e7f1386b36015e137d6201feead4a06`, its sums file 19,110,368. Filed with
+  `filerun.py run2242 heldout18-row052-ranges-4684` (linked).
+- **Printed** on the base (`print_ranges … run2242/map-7 3311 3316`): 3312 to 3314 agree on every line. On 3315 one
+  range parts, units record 19, who 6's packed Trebuchet (`o` 19, type 266, slot 986), `damage` ours 61 and theirs
+  69, from 8 on both on 3314; `damage_frac` 14 on both. It stands alone on 3316.
+- **On item 5119's tree**: `print_ranges … run2242/map-7 3311 4684` reads **0 ranges** on every state to the close.
+
+Run 2243 was reserved for a packet and not taken.
