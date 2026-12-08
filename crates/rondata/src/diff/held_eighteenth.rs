@@ -1606,11 +1606,14 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             over: None,
         },
         // Item 5101 (merged at item 5103's gate): units 0 -> 3,465; the
-        // first parting 0 -> 1134 (leaders).
+        // first parting 0 -> 1134 (leaders). Item 5113: leaders 1,775 ->
+        // 3,465, the first parting 1134 -> 3109 (builds); `update_all_seen`
+        // walks seat by seat and object number (`docs/RECGAME.md` §35), so
+        // records 5 and 7 take `new_rares` 62, 67, 49 on 1134 as theirs.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                3465, 3109, 11846, 3465, 3476, 3475, 3465, 1775, 3512, 8930, 3546, 3465,
+                3465, 3109, 11846, 3465, 3476, 3475, 3465, 3465, 3512, 8930, 3546, 3465,
             ],
             first: &[
                 ("units", (3465, Some(655459898), 1591790991)),
@@ -1619,7 +1622,7 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
                 ("deaths", (3476, Some(163191632), 187243345)),
                 ("groups", (3472, Some(725749458), 2045578946)),
                 ("guys", (3465, Some(567117219), 1945737259)),
-                ("leaders", (1134, Some(4220342679), 4236595607)),
+                ("leaders", (3465, Some(1249179157), 4046912145)),
                 ("cities", (3512, Some(2088264976), 3259589849)),
                 ("items", (3590, Some(1590432382), 1567363702)),
                 ("goods", (3546, Some(3785376456), 269959890)),
