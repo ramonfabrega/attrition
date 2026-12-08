@@ -580,6 +580,7 @@ impl Sim {
     /// ways (item 3992, `docs/GOLDEN.md` §185). `get_damage`'s armour read
     /// ([`Self::in_unfriendly_territory`], `WallData::in_unfriendly_territory`)
     /// asks the own cell for a dock too.
+    #[cfg(test)]
     pub(crate) fn bleeds_in_enemy_land(&self, b: usize) -> bool {
         self.enemy_land_owner(b).is_some()
     }

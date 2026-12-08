@@ -825,7 +825,7 @@ impl Sim {
         )
     }
 
-    /// [`Sim::bleeds_in_enemy_land`] with `Wall::process@00640450:230`–`:233`
+    /// `bleeds_in_enemy_land` with `Wall::process@00640450:230`–`:233`
     /// (item 5118, `docs/RECGAME.md` §35.1): past the three refusals and
     /// before the started test, a rival holding the territory reveal
     /// (`leader_flags & 0x2000`, Computerization) has its bit ored into
