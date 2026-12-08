@@ -3125,20 +3125,8 @@ impl Sim {
         let who = self.buildings[b].owner;
         if phase % build::ENEMY_TERRITORY_PERIOD == 0
             && !self.cities.nation[who as usize].disable_building_attrition
-            && let Some(rival) = self.enemy_land_owner(b)
+            && self.enemy_land_revealed(b)
         {
-            // `Wall::process@00640450:230`–`:233` (item 5118, `docs/RECGAME.md`
-            // §35.1): before the started test, a rival holding the territory
-            // reveal (`leader_flags & 0x2000`, Computerization) has its bit
-            // ored into `ever_seen` and the building asks who has looked,
-            // forced (`check_ever_seen(this, 1)`).
-            let bit = 1u8 << (rival & 7);
-            if self.buildings[b].ever_seen & bit == 0
-                && self.holds_bonus(rival, self.tables.tech_tree.roles.territory_reveal_preq)
-            {
-                self.buildings[b].ever_seen |= bit;
-                self.check_ever_seen(b, true);
-            }
             // `attrition_stamp3` (`Wall::process@00640450`, `docs/LEADERS.md`
             // §5.2): an unstarted site's disband re-stamps every time; a
             // started building stamps a zero word only when it survives.

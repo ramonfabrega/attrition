@@ -6882,8 +6882,9 @@ that disbands a site or bleeds a building, it then reads that owner's `leader_fl
 Computerization's territory reveal (`holds_bonus(…, territory_reveal_preq)`; the leaders line's own bit,
 `checksum/leaders.rs`). When it is set and the owner's bit is not yet in `ever_seen`, the arm ors it in and calls
 `check_ever_seen(this, 1)`. Ours carried the bleed and dropped this arm. `Sim::enemy_land_owner`
-(`combat/fight/stats.rs`) now returns the rival that `bleeds_in_enemy_land` refused on. `Sim::process_building`
-(`cities/city.rs`) sets the bit and calls `check_ever_seen(b, true)` ahead of the disband and the bleed.
+(`combat/fight/stats.rs`) now returns the rival that `bleeds_in_enemy_land` refused on.
+`Sim::enemy_land_revealed` (`vision.rs`) sets the bit and calls `check_ever_seen(b, true)`. `Sim::process_building`
+(`cities/city.rs`) asks it in place of `bleeds_in_enemy_land`, ahead of the disband and the bleed.
 
 **The score.** Row 132 (run2211, 11,846 states): builds 3,109 → 3,464; the first parting 3109 → 3153, on builds
 (units 3,465 unchanged). Rows 92 and 112 did not move. `EIGHTEENTH_SCORES[6].moved`, re-pinned by
