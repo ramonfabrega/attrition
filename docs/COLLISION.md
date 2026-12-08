@@ -441,15 +441,10 @@ is the whole chain with its buildings dropped — dropping members of a
 linked list does not reorder the rest, and both chains change in the same
 calls. The one unit on the whole chain and off the units' is a blocking
 wreck, which the collision probe ~~already meets through its own path
-(`DetectNode::Wreck`)~~ walked from the death list *after* each cell's
-units — **in the wrong place** (item 5123, `docs/RECGAME.md` §34.2): the
-original's wreck stands where it stood when it died, and a refused step
-names the first hard collider in chain order. **Since item 5123 the
-collision scan (`SimDetect`) walks the whole chain** (`object_heads`,
-`chain.below`), passing over buildings (a SEAM: the original asks a
-building's vslots too) and meeting a wreck in its place. Diff-backed on
-run2236's 8772: the A7V `4/75` names the wreck `4/56` above `4/49`. So no
-reader meets a building it did not meet before, and none loses one. The seams each reader already states stand
+(`DetectNode::Wreck`)~~ met last, after the units; **since item 5123 it
+walks the whole chain and meets the wreck in its place**, buildings
+passed over (`docs/RECGAME.md` §34.2). So no reader meets a building it
+did not meet before, and none loses one. The seams each reader already states stand
 where they were: `find_nearby_target`'s port appends the cell's buildings
 after its units (`docs/COMBAT.md` §32.1), where the original meets a
 building in chain order; the alarm walk's `get_down`/`cell_first`
@@ -502,10 +497,8 @@ holds the rule's arms on a hand-built map.
   carried; ours reads the cell's live pair.
 - `World::cell_data`'s `down_who` is an `i8` where `WData`'s is a short:
   a good's index past 127 would wrap at the tail.
-- A building met by `detect_unit_collision`'s scan (item 5123): the
-  original reads `units[who][o]` of it, and vslots `0x18`, `0xbc` and
-  `is_here`; the scan passes over it. No capture has named a building as
-  a collider.
+- A building on `detect_unit_collision`'s chain: the original asks its
+  vslots; ours passes over it (item 5123).
 - The original keys `remove_from_world`'s head arm on `up < 0` alone; a
   second removal there would write a stale `down` over a live head. Ours
   touches the cell only when the object heads it, the guard
