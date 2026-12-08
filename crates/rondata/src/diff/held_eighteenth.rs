@@ -1592,25 +1592,13 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // sortie's air-defense search on `circle_radius[3]` cells; ours is
         // no longer over before the original's close on 13013. Item 5123:
         // 8772 -> 8890 (units, leaders), the collision scan's whole chain,
-        // a wreck in its place (units agreeing 8,887 -> 8,890).
+        // a wreck in its place (units agreeing 8,887 -> 8,890). Item 5127:
+        // 8890 -> whole (13,014 of 13,014 on all twelve lines), a bribed
+        // decoy's closed slot is no decoy, so its round in flight strikes.
         moved: Some(super::held_out::Score {
             states: 13014,
-            agreed: [
-                8890, 8903, 13014, 8896, 8899, 8916, 8892, 8890, 8910, 10117, 9962, 8897,
-            ],
-            first: &[
-                ("units", (8890, Some(4058958843), 3849702515)),
-                ("builds", (8903, Some(2121272591), 2029587724)),
-                ("ammo", (8896, Some(3379990034), 2849935708)),
-                ("deaths", (8899, Some(4036601184), 4168787297)),
-                ("groups", (8916, Some(2355794127), 3001523570)),
-                ("guys", (8892, Some(3248303746), 1280126290)),
-                ("leaders", (8890, Some(3368455542), 3117256056)),
-                ("cities", (8907, Some(3192113363), 3904096469)),
-                ("items", (10117, Some(1045824682), 1040057510)),
-                ("goods", (9962, Some(1972791579), 680945819)),
-                ("world", (8897, Some(811890465), 4051335131)),
-            ],
+            agreed: [13014; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1690,8 +1678,9 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// row 72 whole (the muster's enemy search keeps the last of a tie,
 /// `docs/RECGAME.md` §32.2). Item 5114: (4, 8) -> (5, 8), row 12 whole (a
 /// computer's units-only search walks buildings too, `docs/RECGAME.md`
-/// §36).
-pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (5, 8);
+/// §36). Item 5127: (5, 8) -> (6, 8), row 112 whole (a bribed decoy's
+/// closed slot is no decoy, `docs/RECGAME.md` §34.4).
+pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (6, 8);
 
 /// **The eighteenth battery** (item 5103; DECISIONS 178 §5), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
@@ -2244,6 +2233,78 @@ mod tests {
             (u.collide_o, u.collide_who, u.collide_frame),
             (56, 4, 8442),
             "4/75 names the wreck on 8772"
+        );
+    }
+
+    /// **Row 112's 8890 (item 5127, `docs/RECGAME.md` §34.4): a bribed
+    /// decoy's round in flight is a real blow.** On 8889 who=5 bribes
+    /// who=2's decoy Light Tank `2/130` (run2266's packet:
+    /// `SpellType::cast_bribe+0x385` calls `Unit::swap_team`, whose
+    /// `Unit::close+0xbe5` writes the old slot's `unit_masks` 0x51005 →
+    /// 0x51004). Its round, slot 13, lands on `5/122` in the same tick's
+    /// `Objects::inc_time`, and `Object::do_damage`'s decoy head reads the
+    /// closed slot's bit clear: 12 dealt, `damage_frame` 8889,
+    /// `damage_o` 130. Every units and leaders range on 8889 and 8890
+    /// against run2236's, and the three fields by name.
+    #[test]
+    fn row_112_s_bribed_decoy_s_round_strikes_5_122_on_run2236() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(5) else {
+            eprintln!("skipping: row 112's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2236/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2236's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 112's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 8889..=8890 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for (li, name) in [(0u8, "units"), (7, "leaders")] {
+                let ours = lines[usize::from(li)].as_ref().expect(name);
+                let theirs: Vec<_> = all.iter().filter(|r| r.line == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {k} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+        }
+        let sim = &built.sim;
+        let old = sim
+            .units
+            .iter()
+            .rposition(|u| u.owner == 2 && u.index == 130)
+            .expect("2/130");
+        assert!(!sim.units[old].alive(), "2/130 is closed by the bribe");
+        assert!(!sim.units[old].decoy, "a closed slot is no decoy");
+        let aa = sim.unit_by_o(5, 122).expect("5/122");
+        let c = &sim.units[aa].combat;
+        assert_eq!(
+            (c.damage_frame, c.damage_o, c.damage_who),
+            (8889, 130, 2),
+            "5/122's overkill record names the bribed decoy's round"
         );
     }
 
