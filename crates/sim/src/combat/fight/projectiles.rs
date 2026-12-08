@@ -1034,9 +1034,19 @@ impl Sim {
         // 3032, its Pikeman gone, comes down 144 from both Light Cavalry
         // `1/66` and `1/83` in one cell, and theirs strikes `1/83`, the later
         // on the chain, where the first by index took `1/66`.
+        // **The shooter is found like any unit** (item 5109,
+        // `docs/RECGAME.md` §32): `check_hit@00678d90` hands `find_unit`
+        // the round's `who` and no object to leave out, and
+        // `find_unit@0065ca80` tests none; the shooter's pair is the
+        // puncture arm's (`do_damage@00678060:98`–`:100`) and the splash
+        // walk's own skip (`6787be`). Row 72's 5253: who=2's Greyhound
+        // `2/52` fires point blank at `5/206`, which `2/20`'s round kills
+        // first; its round finds `2/52` itself, 24 off, and punctures the
+        // ground in theirs, where ours struck its Marine Riflemen `2/88`,
+        // 90 off, for 10 in its own player's name.
         let found = self.find_unit_walk(p.landing, 0x180, |i| {
             let u = &self.units[i];
-            if !(u.alive() && u.on_map) || Obj::Unit(i) == p.shooter {
+            if !(u.alive() && u.on_map) {
                 return false;
             }
             if own_passed && u.owner == p.owner {
