@@ -6721,3 +6721,53 @@ first parting, ours then theirs:
 
 **What is not established.** Whether the five rows that part past state 0 part on one rule or several: no leaf is
 read before the last pin (DECISIONS 170 §4), and every row holds sums alone. The solves are in item 5103's journal.
+
+## 33. Parity held out, eighteenth: row 52 from 2637 (item 5111)
+
+**The leaf, both sides** (row 52, Great Sahara, age 2, Huge; run2207's sums, run2222's ranges from 2633 to 2887).
+`print_ranges … run2222 2633 2637 --rec world:1925`: cell 1925, at (35, 21) on the 90-by-90 map, reads `flags`
+0x80, `who` 3, `blocked` 13 and `solid` 13 on both sides from 2634 to 2637. Its byte 18 is `bad` (`WData +0x12`, the
+cell's count of `BAD_PATH` tiles), 15 on both sides to 2636, then ours 15 (0x0f) and theirs 16 (0x10) on 2637. The
+`mask` record's byte 60767 is the high byte of tile word 30383, tile (143, 84) at 360 tiles a row, and its bit 0x20 is
+the word's `0x2000`, `BAD_PATH` (`World::set_bad_path@006b4610`). The word reads ours `0x4107`, theirs `0x6107`:
+`BLOCKED`, `CITY_RADIUS`, a building's object bits and the behind bit 0x4, with `BAD_PATH` in theirs alone. The two
+leaves are one fact: one already-blocked tile took `BAD_PATH` on 2637 in the original and not in ours. Nothing else
+parts on the ranges from 2633 to 2887.
+
+**What can set it.** The cell's `blocked` does not move, and the tile is not ocean (`mask & 0x30` is 0), so the
+dock's margin in `BuildType::mask_me` cannot set it. In a running game `World::set_blocked_at@006b4900` is the only
+other writer of `+0x12`: `adjust_for_blocking` and `Docks::remask_docks` are the rest, and the first is map
+generation's. Its neighbour loop sets `BAD_PATH` on all eight neighbours whenever it blocks, whether or not the tile
+was blocked before. A tile it blocks loses its own bit. An env-guarded probe on ours (reverted whole) shows who=3's
+type-16 building with its corner at (140, 81), 4 by 4, blocking (143, 84) on 1745. That is the walk's last tile, so
+the tile loses its bit. Who=3's city with its corner at (141, 85), 7 by 7, was masked on 986, and it touches nothing
+on the tile after.
+
+**The writer: a packet.** Run2230 is the original's state at logger frame 2636, before the tick that writes 2637.
+There the tile reads `0x4107` and the cell's `bad` 15, as ours does. `step4.py --entry 65dce0` (`Objects::process_all`)
+with `--watch` on the tile's word logs three writes of `0x6107` from `set_blocked_at+0x1cb` (the neighbour arm),
+then `Wall::mask_city`. Hooks on `Wall::mask_me` and `BuildType::mask_me` give eight calls, every one
+`Wall::mask_me(1, REGEN_NONE)` from `Build::close+0x2f1`. `GameDaemon`, `Leaders::process_all`, `strategy_all`
+and `end_process_all`, `Armies::process_all` and `Objects::inc_time` write nothing there.
+
+**The rule** (`Build::close@00628980:163`–`:209`). When a city building closes (`SubObjectData::flags & 0x20`), the
+arm runs `close_city` and `Region::fix_borders`. It then walks every leader slot in order, and each building of that
+leader from object 2000 up that is in use (vslot `+0xc`), active (`+0x4c`, `WallData::is_active`, `flags & 4`) and a
+city. It hands each to `Wall::mask_me(1, REGEN_NONE)`. That is the whole mask: `BuildType::mask_me`'s footprint walk
+with its `set_blocked_at`s and road arms, then `mask_city`'s circle. The closing city's own unmask, inside
+`Wall::close`'s `mask_me(0, REGEN_SIMPLE)`, clears only its own circle. Ours re-laid each other city's circle alone
+(`mask_city`) from inside the unmask. So who=3's city never re-blocked its top row, (142..144, 85), and never gave
+(143, 84) its bit back. `Sim::remask_other_cities` is now the loop, called in `close_building_for`'s city arm after
+`close_city` or the border fix, and `mask_building`'s unmask clears its own circle and nothing else.
+
+**The value diff.** On 2637: world range 1949, record 1925, `cell` byte 18 (`bad`) 0x0f → 0x10, theirs 0x10; range
+8124, `mask` byte 60767 0x41 → 0x61, theirs 0x61. `print_ranges … run2222 2634 2643` reads 0 ranges (2 on 2637 on
+the base, 2 a state to 2643). Row 52's world line agrees 2637 → 3343 states. Its first parting moves 2637 (world) →
+3315 (units), where its units line already parted on the base. Every other line holds its base's count. Test:
+`a_city_s_close_remasks_the_other_cities_whole` (sim). A mutation that drops the call turns it red.
+
+**What is not established.** Which city closed on tick 2636 was not read; the hooks give the eight re-masks and not
+the caller's `this`. Whether the closing city's own object still answers vslot `+0xc` there was not read on the
+listing. Its cells agree on both sides, so it is not re-blocked. Ours excludes it by `alive`, which the close has
+already cleared. A silent close (reason 5, a transfer) of a city runs the loop too, in the original as in ours now. No
+row in this tree had a capture's city close past the old radius re-lay, so the score tests on the gate are its check.
