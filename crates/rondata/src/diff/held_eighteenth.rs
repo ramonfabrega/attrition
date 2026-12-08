@@ -1419,24 +1419,12 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // Item 5101 (merged at item 5103's gate: a dead herd keeps its
         // number, and `WData.down_who` is a short, the eight-seat rows):
         // units 0 -> 3,670, first parting 0 -> 3670 (units and leaders).
+        // Item 5109 (`check_hit` finds the shooter like any unit,
+        // `docs/RECGAME.md` §32): every line 4,680 of 4,680, the game whole.
         moved: Some(super::held_out::Score {
             states: 4680,
-            agreed: [
-                3670, 3683, 4680, 3671, 3676, 3673, 3671, 3670, 3691, 3959, 3782, 3681,
-            ],
-            first: &[
-                ("units", (3670, Some(1349099657), 4205289900)),
-                ("builds", (3673, Some(2167868797), 1970474360)),
-                ("ammo", (3671, Some(1594334426), 2380373392)),
-                ("deaths", (3676, Some(76242583), 144531096)),
-                ("groups", (3671, Some(3485112039), 3030161384)),
-                ("guys", (3671, Some(4026302530), 1192919106)),
-                ("leaders", (3670, Some(3494721409), 465319807)),
-                ("cities", (3677, Some(1682892812), 2348214287)),
-                ("items", (3959, Some(4193719680), 4199486852)),
-                ("goods", (3782, Some(1320886483), 2615943299)),
-                ("world", (3681, Some(1548341335), 1545588823)),
-            ],
+            agreed: [4680; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1488,7 +1476,28 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: Some(6061),
         },
-        moved: None,
+        // Item 5109 (`check_hit` finds the shooter like any unit,
+        // `docs/RECGAME.md` §32): units 5,254 -> 5,611, first parting 5254
+        // -> 5611 (units and groups); items whole; ours' end 6061 -> 6138.
+        moved: Some(super::held_out::Score {
+            states: 6154,
+            agreed: [
+                5611, 5614, 6154, 5612, 5614, 5611, 5612, 5623, 5633, 6154, 5880, 5612,
+            ],
+            first: &[
+                ("units", (5611, Some(1165063782), 2434126678)),
+                ("builds", (5614, Some(3162924182), 2325963927)),
+                ("ammo", (5612, Some(2305717667), 2648209765)),
+                ("deaths", (5614, Some(3433360179), 3226921779)),
+                ("groups", (5611, Some(294943316), 2427026514)),
+                ("guys", (5612, Some(1689367617), 2054009767)),
+                ("leaders", (5620, Some(829505891), 2012758369)),
+                ("cities", (5633, Some(105266466), 572014111)),
+                ("goods", (5784, Some(2388615079), 2503958519)),
+                ("world", (5612, Some(1759783836), 1699753596)),
+            ],
+            over: Some(6138),
+        }),
     }),
     // run2209: row 92
     Some(super::held_out::FirstScore {
@@ -1624,8 +1633,10 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 
 /// **The eighteenth's line**: the games whole of those taken, and the
 /// games taken, from [`EIGHTEENTH_SCORES`] alone. Item 5103: (0, 0) ->
-/// (1, 8), all eight taken and pinned as found.
-pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (1, 8);
+/// (1, 8), all eight taken and pinned as found. Item 5109: (1, 8) ->
+/// (2, 8), row 32 whole (`check_hit` finds the shooter, `docs/RECGAME.md`
+/// §32).
+pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (2, 8);
 
 /// **The eighteenth battery** (item 5103; DECISIONS 178 §5), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
