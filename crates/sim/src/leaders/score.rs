@@ -20,7 +20,7 @@
 //!
 //! SEAM: the Armageddon arm (every part but `score_units_2` zeroed once
 //! `Game::armageddon`, carried as `Nukes::armageddon` since item 5129,
-//! reaches `get_armageddon()`) is not built: no game on file reaches the
+//! reaches the world's limit) is not built: no game on file reaches the
 //! count, which shuts the silos two short of it. The
 //! `Game+0x820 & 0x40` latch (game over, pause, a playback's `read_package`) that forces a
 //! recompute every frame is not carried either.

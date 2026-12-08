@@ -262,9 +262,8 @@ impl Sim {
     /// - on `t == NUKE_FRAMES` (`do_damage@0092bc80:118`: `(t − 1) / 110 < 1 ≤ t / 110`, the
     ///   floats exact on these integers) the Armageddon count
     ///   ([`Nukes::armageddon`]) takes one, unless `STARTING_RESOURCES` is 8,
-    ///   when the game has more than one nation (item 5129). SEAM: the
-    ///   other half of that `or`, `semaphore[0] & 4`, is not carried; a
-    ///   one-nation game reads it clear;
+    ///   when the game has more than one nation (item 5129; the other half
+    ///   of that `or` is in the last paragraph);
     /// - while the ring lives ([`ring_radius`]), every unit of the eight
     ///   players (`find_units`' last argument 1: `who < 8`, item 1591)
     ///   that is active, on the map, not a nuke and not struck before by
@@ -285,7 +284,9 @@ impl Sim {
     /// blow, as `92c03d` takes it.
     ///
     /// SEAM: a struck player at peace declaring war (`92c502`, `92c71e`),
-    /// and the rush rules' early-age exemption.
+    /// the rush rules' early-age exemption, and `semaphore[0] & 4`, the
+    /// other half of the Armageddon count's `or`, which a one-nation game
+    /// reads clear.
     pub(crate) fn nuke_do_damage(&mut self, frame: i64) {
         let mut i = 0;
         while i < self.combat.nukes.blasts.len() {
