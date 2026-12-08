@@ -1370,6 +1370,9 @@ pub(crate) const EIGHTEENTH_HUMANS: [Builds; 8] = [
 /// 13013). Item 5112 (`docs/RECGAME.md` §34) gives the Air Defense Gun its
 /// launch row: row 112's `moved` parts first on units on 8696 (ammo 8043 →
 /// 8698, units and leaders 8090 → 8696 and 8701), ours' end 12544 → 12864.
+/// Item 5114 (`docs/RECGAME.md` §36) has a computer's units-only search
+/// walk buildings too: row 12's `moved` is whole, 24,001 of 24,001 states
+/// on all twelve lines (units 12,280 → 24,001, `6/25`'s `near_o` on 12280).
 pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     // run2205: row 12
     Some(super::held_out::FirstScore {
@@ -1393,7 +1396,12 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2206: row 32
     Some(super::held_out::FirstScore {
@@ -1676,8 +1684,10 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// §32). Item 5119: (2, 8) -> (3, 8), row 52 whole (the Russian Cossack
 /// arm read live, `docs/RECGAME.md` §33.1). Item 5121: (3, 8) -> (4, 8),
 /// row 72 whole (the muster's enemy search keeps the last of a tie,
-/// `docs/RECGAME.md` §32.2).
-pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (4, 8);
+/// `docs/RECGAME.md` §32.2). Item 5114: (4, 8) -> (5, 8), row 12 whole (a
+/// computer's units-only search walks buildings too, `docs/RECGAME.md`
+/// §36).
+pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (5, 8);
 
 /// **The eighteenth battery** (item 5103; DECISIONS 178 §5), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
