@@ -48662,6 +48662,10 @@ lane.
 - **Read by item 5116** (`docs/RECGAME.md` §34.1): the base's sortie on 8695 skips who=1's wonder `1/2041`, guarded by
   the Air Defense Gun `1/2097` three cells off. With the search on `circle_radius[3]` cells, 0 ranges differ over 8697
   to 8771; on 8772 units record 75 (who 4, slot 823, type 242) parts on `collide_o`, ours 49 and theirs 56.
+- **Read by item 5123** (`docs/RECGAME.md` §34.2): on 8771 the A7V `4/75` names the wreck `4/56`, which stands above
+  `4/49` on world cell (38, 88)'s whole chain. With the collision scan on the whole chain, `print_ranges … 8886 8891`
+  agrees through 8889; on 8890 units record 122 (who 5, slot 1795, type 281) parts on `damage` (ours 69, theirs 81),
+  `damage_o` (74, 130) and `damage_frame` (8837, 8889), and leaders records 2 and 5 at bytes 2644 and 2646.
 ## run2238 — parity held out, eighteenth, row 72's file from 5607 to 6153 with every line's ranges (2026-12-08, item 5117)
 
 `docs/journal/2026-12-08-item-5117.md`, `docs/RECGAME.md` §32.1. **What the disk could not answer**: run2225's ranges
