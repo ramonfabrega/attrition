@@ -3449,7 +3449,33 @@ mod tests {
                 launch: vec![(0, (136, -136, 227))],
             })
         );
-        assert!(cycle(sim::air::AIRDEFENSE).is_some_and(|c| c.releases.len() == 1));
+        // Item 5112 (`docs/RECGAME.md` §34): the Air Defense Gun's one
+        // release, the Radar's `FlakShell` on node 0 at frame 2, leaves
+        // from run2226's measured row, (+101, −101, +187): row 112's
+        // `6/2090` at (7296, 38208), `z` 71, fires from (7397, 38107, 258)
+        // on 8042. Ours had no row and left from the building's centre.
+        assert_eq!(
+            cycle(sim::air::AIRDEFENSE),
+            Some(sim::air::WallCycle {
+                wind: 20,
+                swing: 10,
+                releases: vec![(2, 0, false, 60163, false)],
+                launch: vec![(0, (101, -101, 187))],
+            })
+        );
+        // Every node an anti-air cycle releases from has its row: a node
+        // without one leaves from the building's centre, a seam no walk
+        // counts (`Sim::wall_round`).
+        for t in [sim::air::AIRDEFENSE, sim::air::RADAR, sim::air::SAM] {
+            let c = cycle(t).unwrap();
+            for r in &c.releases {
+                assert!(
+                    c.launch.iter().any(|l| l.0 == r.1),
+                    "type {t:#x}'s node {} has no launch row",
+                    r.1
+                );
+            }
+        }
         assert!(cycle(sim::air::SAM).is_some_and(|c| c.releases.len() == 3));
         // Item 4604: the SAM Rocket is `missile="1"`, and each of its three
         // nodes has run1797's launch row; the Radar's `FlakShell` is not.
