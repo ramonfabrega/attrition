@@ -1654,6 +1654,14 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          Bribe on 1/192, paid in do_cast, re-read to the barge 1/180 by get_inside, refused by \
          is_valid_target and handed back; no word walks it",
     ),
+    (
+        "run2230",
+        2636,
+        "the eighteenth battery's row 52 with a packet at 2636, the deciding tick's input (item \
+         5111): step4.py over Objects::process_all watches tile (143, 84) take BAD_PATH from \
+         set_blocked_at's neighbour arm under Build::close's re-mask of who=3's city; no word \
+         walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1724,7 +1732,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5043: run2031's packet at 7361 named, not held, (172, …, 62).
 // Item 5052: run2030's packet at 13126 named, not held, (173, …, 63).
 // Item 5068: run2058's packet at 10496 named, not held, (174, …, 64).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (174, 87, 7, 12, 1, 3, 64);
+// Item 5111: run2230's packet at 2636 named, not held, (175, …, 65).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (175, 87, 7, 12, 1, 3, 65);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
