@@ -510,6 +510,10 @@ pub(in crate::diff) fn walk(
         super::harness::debug_watch(&built, f);
         #[cfg(test)]
         super::harness::debug_ammo(&built, f);
+        #[cfg(test)]
+        super::harness::debug_armies(&built, f);
+        #[cfg(test)]
+        super::harness::debug_leader(&built, f);
         if f == at - 1 {
             before = lines
                 .iter()
