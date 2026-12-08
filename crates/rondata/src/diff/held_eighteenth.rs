@@ -2075,6 +2075,7 @@ mod tests {
         let loaded = crate::load::load(&inst).expect("the install loads");
         let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
         let mut stream = crate::input::Stream::pump(&rec);
+        let mut before = None;
         while built.sim.frame <= hi {
             if built.sim.frame >= lo {
                 let groups = built.sim.checksum_groups();
@@ -2088,8 +2089,107 @@ mod tests {
                 crate::diff::harness::debug_armies(&built, built.sim.frame);
                 crate::diff::harness::debug_watch(&built, built.sim.frame);
             }
+            if built.sim.frame == hi {
+                break;
+            }
+            if let Ok(t) = std::env::var("RON_PROBE_5120_THEIRS") {
+                let (sl, th) = t.split_once(':').unwrap();
+                let st: i64 = sl.parse().unwrap();
+                let theirs: u32 = th.parse().unwrap();
+                if built.sim.frame == st - 1 {
+                    before = Some(built.sim.checksum_groups());
+                }
+                if built.sim.frame == st {
+                    hypotheses_5120(before.as_ref().unwrap(), &built.sim.checksum_groups(), theirs);
+                }
+            }
             stream.apply(built.sim.frame as i32, &mut built);
             built.tick();
+        }
+    }
+
+    fn hypotheses_5120(before: &sim::checksum::Line, now: &sim::checksum::Line, theirs: u32) {
+        type Rec = (i16, Vec<sim::checksum::Range>);
+        let recs = |l: &sim::checksum::Line| -> Vec<Rec> {
+            let mut out: Vec<Rec> = Vec::new();
+            for r in &l.ranges {
+                match out.last_mut() {
+                    Some((o, v)) if *o == r.record && r.field != "id..march" => v.push(r.clone()),
+                    _ => out.push((r.record, vec![r.clone()])),
+                }
+            }
+            out
+        };
+        let sum = |v: &[Rec]| {
+            v.iter()
+                .flat_map(|(_, x)| x)
+                .fold(1u32, |a, r| sim::checksum::adler32(a, &r.bytes))
+        };
+        let (rb, rn) = (recs(before), recs(now));
+        eprintln!("P5120H ours {} theirs {theirs} records {}", sum(&rn), rn.len());
+        // Which records changed against the state before, by index.
+        let changed: Vec<usize> = (0..rn.len())
+            .filter(|&k| rb.get(k).map(|x| x.1 != rn[k].1).unwrap_or(true))
+            .collect();
+        eprintln!("P5120H changed {:?}", changed.iter().map(|&k| (rn[k].0, rn[k].1.len())).collect::<Vec<_>>());
+        // (1) every subset of the changed records reverted.
+        let n = changed.len().min(16);
+        for mask in 1u32..(1 << n) {
+            let mut m = rn.clone();
+            for (j, &k) in changed.iter().take(n).enumerate() {
+                if mask & (1 << j) != 0 && k < rb.len() {
+                    m[k] = rb[k].clone();
+                }
+            }
+            if sum(&m) == theirs {
+                let which: Vec<i16> = changed.iter().take(n).enumerate().filter(|(j, _)| mask & (1 << j) != 0).map(|(_, &k)| rn[k].0).collect();
+                eprintln!("P5120H FIT revert subset {which:?}");
+            }
+        }
+        // (2) the building group seated in another slot of who 7, list[0] any of 1900..2400.
+        let at = |v: &[Rec], o: i16| v.iter().position(|(r, x)| *r == o && x[0].field == "id..march");
+        let Some(k463) = at(&rn, 463) else { return };
+        let lg = rn.iter().position(|(r, _)| *r == -1);
+        for slot in 448i16..512 {
+            for b in std::iter::once(2000i16).chain(1900..2400) {
+                let mut m = rn.clone();
+                // 463 as before.
+                m[k463] = rb[k463].clone();
+                let Some(ks) = at(&m, slot) else { continue };
+                let mut rec = rn[k463].1.clone();
+                // id from the slot; the fields `copy_group` keeps from the slot's own record.
+                let prev = &m[ks].1[0].bytes;
+                let mut head = rec[0].bytes.clone();
+                head[0..4].copy_from_slice(&i32::from(slot).to_le_bytes());
+                for off in [0x10 - 4, 0x28 - 4, 0x2c - 4, 0x30 - 4, 0x34 - 4, 0x38 - 4, 0x3c - 4, 0x44 - 4] {
+                    head[off..off + 4].copy_from_slice(&prev[off..off + 4]);
+                }
+                head[0x48 - 4] = prev[0x48 - 4];
+                head[0x4b - 4] = prev[0x4b - 4];
+                rec[0].bytes = head;
+                rec[1].bytes = b.to_le_bytes().to_vec();
+                if m[ks].1.len() > 1 {
+                    continue;
+                }
+                m[ks].1 = rec;
+                if let Some(l) = lg {
+                    // last_group#7: the eighth word.
+                    let mut w = m[l].1.clone();
+                    let i = w.iter().position(|_| true).unwrap();
+                    let _ = i;
+                    let total: usize = w.iter().map(|r| r.bytes.len()).sum();
+                    if total == 32 && w.len() == 8 {
+                        w[7].bytes = i32::from(slot).to_le_bytes().to_vec();
+                    }
+                    m[l].1 = w;
+                }
+                if sum(&m) == theirs {
+                    eprintln!("P5120H FIT slot {slot} building {b}");
+                }
+                if slot == 463 && b == 2000 {
+                    eprintln!("P5120H control slot 463 b 2000 -> {}", sum(&m) == sum(&rn));
+                }
+            }
         }
     }
 
