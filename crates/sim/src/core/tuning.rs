@@ -406,6 +406,12 @@ pub struct Tuning {
     pub nuke_embargo_base: i32,
     pub nuke_embargo_nation: i32,
     pub nuke_embargo_world: i32,
+    /// `ARMAGEDDON`, `_PER_NATION` and `_PER_TEAM` (nukes, `4 1 2`): the
+    /// Armageddon count's terms (`Game::get_armageddon@00594020`,
+    /// [`crate::Sim::get_armageddon`]).
+    pub armageddon: i32,
+    pub armageddon_per_nation: i32,
+    pub armageddon_per_team: i32,
     /// Wealth for a city with a temple. Ships as zero.
     pub temple_taxes: i32,
     /// Knowledge per city, unconditionally. Ships as zero.
@@ -1666,6 +1672,9 @@ impl Tuning {
         nuke_embargo_base: 900,
         nuke_embargo_nation: 900,
         nuke_embargo_world: 0,
+        armageddon: 4,
+        armageddon_per_nation: 1,
+        armageddon_per_team: 2,
         temple_taxes: 0,
         village_literacy: 0,
         university_literacy: 10,
@@ -2434,6 +2443,9 @@ impl Tuning {
             ("NUKE_EMBARGO_BASE", Slot::Value(T.nuke_embargo_base)),
             ("NUKE_EMBARGO_NATION", Slot::Value(T.nuke_embargo_nation)),
             ("NUKE_EMBARGO_WORLD", Slot::Value(T.nuke_embargo_world)),
+            ("ARMAGEDDON", Slot::Value(T.armageddon)),
+            ("ARMAGEDDON_PER_NATION", Slot::Value(T.armageddon_per_nation)),
+            ("ARMAGEDDON_PER_TEAM", Slot::Value(T.armageddon_per_team)),
             ("TEMPLE_TAXES", Slot::Value(T.temple_taxes)),
             ("VILLAGE_LITERACY", Slot::Value(T.village_literacy)),
             ("UNIVERSITY_LITERACY", Slot::Value(T.university_literacy)),

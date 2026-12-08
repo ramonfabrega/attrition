@@ -74,6 +74,14 @@ pub struct Nukes {
     pub stamp: Vec<i64>,
     /// `LeaderData +0x7bc nukes_used` (`6784c8`), by player.
     pub used: Vec<i32>,
+    /// `Game::armageddon` (`+0x6e0`), the world's Armageddon count (item
+    /// 5129, `docs/RECGAME.md` §37.1): one for every effect that reaches its
+    /// `NUKE_FRAMES`th frame ([`Sim::nuke_do_damage`]), two off when a
+    /// leader gains the Missile Shield, floored at 0 (`gain_tech@006dcb60`,
+    /// [`Sim::armageddon_turned_back`]); `Game::clear` zeroes it. Read
+    /// against [`Sim::get_armageddon`] by `create_units`' nuke arm and the
+    /// silo's strike.
+    pub armageddon: i32,
 }
 
 impl Nukes {
@@ -109,6 +117,60 @@ pub const fn struck_count(d: i32, max: i32) -> i32 {
 }
 
 impl Sim {
+    /// **`Game::get_armageddon@00594020`**, the count at which the world
+    /// ends: `ARMAGEDDON_PER_TEAM × num_sides + ARMAGEDDON_PER_NATION ×
+    /// num_nations + ARMAGEDDON`, tripled under `STARTING_RESOURCES` 7,
+    /// doubled under 5, 6, 11 and 12, and at least 100 under 8 (the
+    /// emulator's sweep `game_get_armageddon` holds the arithmetic).
+    /// `num_sides` is `Game::init_teams@0058ae70`'s: the lobby teams 0 to 3
+    /// that hold a seat, plus every seat on no team (`:147`, `:695`).
+    /// `num_nations` is the seats, as [`crate::economy::Holdings`] reads it.
+    /// Row 92 of the eighteenth (East Indies, eight seats on four teams,
+    /// `STARTING_RESOURCES` 7): `(2 × 4 + 1 × 8 + 4) × 3 = 60`.
+    pub fn get_armageddon(&self) -> i32 {
+        let t = &self.tables.tuning;
+        let seats = self.territory.players.len().min(8);
+        let mut teams = [false; 4];
+        let mut teamless = 0;
+        for s in 0..seats {
+            match self.leaders.team.get(s).copied().unwrap_or(8) {
+                k @ 0..=3 => teams[k as usize] = true,
+                _ => teamless += 1,
+            }
+        }
+        let sides = teams.iter().filter(|&&b| b).count() as i32 + teamless;
+        let v = t.armageddon_per_team * sides + t.armageddon_per_nation * seats as i32 + t.armageddon;
+        match self.ai.lobby.starting_resources {
+            7 => v * 3,
+            5 | 6 | 11 | 12 => v * 2,
+            8 => v.max(100),
+            _ => v,
+        }
+    }
+
+    /// `create_units@006c40a0:526`–`:532`: the nuke arm offers a nuke only
+    /// while `mine` (my [`Sim::get_nukes`]) and the world's count stay under
+    /// `get_armageddon() − 1`.
+    pub(crate) fn nuke_arm_open(&self, mine: i32) -> bool {
+        mine + self.combat.nukes.armageddon < self.get_armageddon() - 1
+    }
+
+    /// `Object::do_launch@0064f3b0:445`–`:449`: a silo whose head is a nuke
+    /// orders nothing once the world's count reaches `get_armageddon() − 2`.
+    pub(crate) fn silo_may_launch(&self) -> bool {
+        self.combat.nukes.armageddon < self.get_armageddon() - 2
+    }
+
+    /// `gain_tech@006dcb60:505`–`:513`: a leader gaining the bonus's
+    /// prerequisite — the Missile Shield, whose bonus reads "Armageddon clock
+    /// turned back by 2" (`rules.xml`) — takes two off the count, floored at 0.
+    pub(crate) fn armageddon_turned_back(&mut self, t: crate::tech::TypeId) {
+        if self.missile_shield() == Some(t) {
+            let n = &mut self.combat.nukes.armageddon;
+            *n = (*n - 2).max(0);
+        }
+    }
+
     /// Whether a unit is of the nuke's line (`is(0x13b)`).
     pub(crate) fn is_nuke(&self, o: Obj) -> bool {
         matches!(o, Obj::Unit(u) if self.air_line_is(u, crate::air::airbase::NUCLEARMISSILE))
@@ -199,11 +261,12 @@ impl Sim {
     /// `Objects::inc_time@0065db70` and once from the landing:
     /// - an effect whose frame is past `NUKE_FRAMES + NUKE_LINGER` (or
     ///   before its start) is dropped, the last moved into its place;
-    /// - on `t == NUKE_FRAMES` the original moves the Armageddon counter
-    ///   (`Game +0x6e0`), which is not carried here: no dump prints it and
-    ///   nothing built reads it but the computer's silo strike, whose gate
-    ///   reads it as open (a gap `Sim::silo_strike` names; the game's end at
-    ///   `get_armageddon` is not built);
+    /// - on `t == NUKE_FRAMES` (`do_damage@0092bc80:118`: `(t − 1) / 110 < 1 ≤ t / 110`, the
+    ///   floats exact on these integers) the Armageddon count
+    ///   ([`Nukes::armageddon`]) takes one, unless `STARTING_RESOURCES` is 8,
+    ///   when the game has more than one nation (item 5129). SEAM: the
+    ///   other half of that `or`, `semaphore[0] & 4`, is not carried; a
+    ///   one-nation game reads it clear;
     /// - while the ring lives ([`ring_radius`]), every unit of the eight
     ///   players (`find_units`' last argument 1: `who < 8`, item 1591)
     ///   that is active, on the map, not a nuke and not struck before by
@@ -235,8 +298,13 @@ impl Sim {
                 i += 1;
             }
         }
+        let world_counts =
+            !self.ai.lobby.resources_unlimited() && self.territory.players.len() > 1;
         for i in 0..self.combat.nukes.blasts.len() {
             let t = frame - self.combat.nukes.blasts[i].start;
+            if t == NUKE_FRAMES && world_counts {
+                self.combat.nukes.armageddon += 1;
+            }
             let (at, min, max, shooter) = {
                 let b = &self.combat.nukes.blasts[i];
                 (b.at, b.min, b.max, b.shooter)

@@ -546,7 +546,8 @@ impl Sim {
             return 0;
         }
         let t = &self.tables.tuning;
-        let v = i64::from(t.nuke_embargo_nation) * i64::from(self.combat.nukes.used_of(who))
+        let v = i64::from(t.nuke_embargo_world) * i64::from(self.combat.nukes.armageddon)
+            + i64::from(t.nuke_embargo_nation) * i64::from(self.combat.nukes.used_of(who))
             - self.frame
             + i64::from(t.nuke_embargo_base)
             + stamp;

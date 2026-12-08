@@ -1784,7 +1784,7 @@ impl Sim {
     /// (frame + base id) % 128 == 0, and num_inside(1) != 0
     /// m = the chain's head (inside_down: the first to have entered)
     /// m is(NUCLEARMISSILE) → the nuke arm (an ICBM is one by its line)
-    ///   (armageddon >= get_armageddon() - 2 → nothing: SEAM, below)
+    ///   (armageddon >= get_armageddon() - 2 → nothing, `do_launch@0064f3b0:445`; item 5129)
     /// reach = get_speed(m, at m, 1) * mana(m)       # the vslot 0x17c
     /// over the eight leaders L with leader_flags & 1, is_enemy(owner, L)
     ///   and not has_preq(L, MISSILE_DEFENSE_BONUS), best = -1:
@@ -1821,8 +1821,7 @@ impl Sim {
     /// `do_launch` in any — the arm's `% 10` roll is its only draw, so a
     /// V2 at a silo's head over an unflagged city was never met), whose
     /// forts' and wonders' loops differ from the nuke's; `get_diff` read
-    /// as the game's difficulty; the Armageddon counter (`Game +0x6e0`), which
-    /// no field here holds (`crate::combat::nuke`), so the gate is read as open; and the friendly search's cell ring,
+    /// as the game's difficulty; and the friendly search's cell ring,
     /// walked here as every object of the owner's within the radius
     /// ([`Sim::enemy_object_within`]'s same reading).
     fn silo_strike(&mut self, b: usize) {
@@ -1834,6 +1833,9 @@ impl Sim {
             return;
         };
         if !self.air_line_is(m, crate::air::airbase::NUCLEARMISSILE) {
+            return;
+        }
+        if !self.silo_may_launch() {
             return;
         }
         let owner = self.buildings[b].owner;

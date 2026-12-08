@@ -1274,6 +1274,12 @@ impl Sim {
             200_000
         };
         let (mine, max_enemy, vulnerable) = self.nuke_standing(who);
+        // `create_units@006c40a0:530`: no nuke once my count and the world's
+        // reach `get_armageddon() − 1` (item 5129, `docs/RECGAME.md` §37.1):
+        // row 92's who=7 on 8630, one queued and 58 landed against 60.
+        if !self.nuke_arm_open(mine) {
+            return None;
+        }
         if !vulnerable {
             return None;
         }
