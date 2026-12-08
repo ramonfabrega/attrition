@@ -6721,3 +6721,53 @@ first parting, ours then theirs:
 
 **What is not established.** Whether the five rows that part past state 0 part on one rule or several: no leaf is
 read before the last pin (DECISIONS 170 §4), and every row holds sums alone. The solves are in item 5103's journal.
+
+## 32. Parity held out, eighteenth: row 72 from 5254 (item 5109)
+
+**The word.** Row 72 (Great Lakes, age 5, run2208's sums, 6,154 states) parted on units and leaders on 5254.
+Run2225's ranges (5250 to 5504), `print_ranges … --rec units:88` and `--rec leaders:2` over 5250 to 5254, agree
+whole through 5253. On 5254:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| units, `2/88` (TI 120, Marine Riflemen, land; slot 1358) | `damage` | 11 | 1 |
+| | `damage_frac` | 3 | 0 |
+| | `damage_frame` | 5253 | 5213 |
+| | `damage_o`, `damage_who` | 52, 2 | 64, 5 |
+| leaders, record 2 | `hits_current_frame` (byte 2644, `+0xa5c`) | 6 | 5 |
+| | `damage_current_frame` (byte 2646, `+0xa5e`) | 2 | 1 |
+
+**The direction.** Ours acted: one extra `do_damage` blow on 5253, who=2's attacker on who=2's own unit, W1 adding
+one to the same leader's hits and damage (`docs/LEADERS.md` §3.2). The blow is a round's, through `Sim::land`: who=2's
+Greyhound `2/52` (TI 217, at 60600, 38040) fires point blank at who=5's Marine Riflemen `5/206` (at 60579, 38052),
+and `2/20`'s round, landing earlier in the same tick, kills `5/206`. `2/52`'s round then finds no target, and
+`check_hit` searches round its landing. Ours left the shooter out of that search and found `2/88`, 90 away;
+`2/88` was hit for 10.
+
+**The rule.** `Ammo::check_hit@00678d90` searches `SEARCH_ALL`, or `SEARCH_NON_FRIENDLY` for a non-missile aircraft.
+It gives `find_unit` the round's `who` and nothing to skip, and `ObjectsData::find_unit@0065ca80` tests no object
+against the searcher. So the nearest unit to the landing is found, the shooter included. `Ammo::do_damage@00678060`
+`:98`–`:100` sends a pair equal to the shooter's to the puncture arm, two draws (COMBAT §39.4, built for a building
+by item 4749). `Sim::check_hit` (`crates/sim/src/combat/fight/projectiles.rs`) no longer skips the shooter. The splash
+arm reads the found pair only as the round's own target and skips the shooter at `6787be`, as `splash_enters`
+already did. The draws were not read from the trace; what shows them is indirect. Before the fix, ammo, guys and
+planes' `cruising_alt` parted from 5255 on units nowhere near `2/88`. After it, all twelve lines agree to 5611.
+
+**The score.** Row 72 (run2208): units 5,254 → 5,611, leaders 5,254 → 5,623, builds 5,260 → 5,614, ammo 5,255 →
+5,612, deaths 5,258 → 5,614, groups 5,277 → 5,611, guys 5,255 → 5,612, cities 5,282 → 5,633, goods 5,742 → 5,880,
+world 5,258 → 5,612, and items 5,834 → 6,154, whole. The first parting moves from 5254 to 5611 (units and groups),
+and ours' end from 6061 to 6138. **Row 32 (run2206) closes whole**, 4,680 of 4,680 on every line; its first parting
+3670 (units and leaders, the parked leaf of item 5110) moves to none. The same rule closes it; its value diff on 3670
+was not read here. The eighteenth reads **2 of 8 whole** (`EIGHTEENTH_LINE` (1, 8) → (2, 8)). It joins `SPENT` at this leaf
+(DECISIONS 150 §1, 170 §3): row 32 is found parted and whole now, the second key's (169 §10), so the battery folds
+into `Parity:`. Rows 12, 52 and 152 did not move.
+
+**Tests.** `row_72_s_greyhound_finds_itself_when_its_target_has_gone_on_5253` (rondata) plays row 72's file to 5254.
+It holds `5/206` gone and `2/88` at theirs: health 164, `damage_frac` 0, `damage_frame` 5213, `damage_o` 64,
+`damage_who` 5. `tools/mutate.py` putting the shooter skip back turns it red (exit 101), reading ours' old `(154, 3,
+5253, 52, 2)`. The pins are `EIGHTEENTH_SCORES[1]` and `[3].moved`, held by the eighteenth's two score tests.
+
+**What is not established.** Row 32's own leaf on 3670 was not printed; that the shooter rule is what closed it rests
+on the score alone. The puncture draws on 5253 are inferred from the twelve lines agreeing afterwards, not counted
+on the trace. An air shooter's round, searching `SEARCH_NON_FRIENDLY`, could not find its shooter before or after
+this item; no diff reaches that arm.
