@@ -1910,6 +1910,53 @@ mod tests {
         super::super::held_out::tests::games_score_rows_as_pinned(&EIGHTEENTH, &[4, 5, 6]);
     }
 
+    /// **Row 72's Greyhound finds itself when its target has gone** (item
+    /// 5109, `docs/RECGAME.md` §32). On 5253 who=2's Greyhound `2/52` (TI
+    /// 217) fires point blank at who=5's Marine Riflemen `5/206`, which
+    /// `2/20`'s round kills first in the same tick. `check_hit@00678d90`
+    /// hands `find_unit` no object to leave out, so the nearest unit to the
+    /// landing is `2/52` itself, and `do_damage@00678060:98`–`:100`
+    /// punctures the ground. Ours left the shooter out and struck who=2's
+    /// own Marine Riflemen `2/88` (TI 120): run2225's units record 88 on
+    /// 5254 reads `damage` 1, `damage_frame` 5213, `damage_o` 64,
+    /// `damage_who` 5 in theirs, where ours read 11, 5253, 52 and 2.
+    #[test]
+    fn row_72_s_greyhound_finds_itself_when_its_target_has_gone_on_5253() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(3) else {
+            eprintln!("skipping: row 72's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 72's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 5254 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        assert!(
+            built.sim.unit_by_o(5, 206).is_none(),
+            "5/206 has died on 5253"
+        );
+        let u = built.sim.unit_by_o(2, 88).expect("2/88 stands on 5254");
+        let unit = &built.sim.units[u];
+        let c = &unit.combat;
+        assert_eq!(
+            (
+                unit.health,
+                unit.damage_frac,
+                c.damage_frame,
+                c.damage_o,
+                c.damage_who
+            ),
+            (164, 0, 5213, 64, 5),
+            "2/88 on 5254, theirs' units record 88"
+        );
+    }
+
     /// **The eighteenth's line, from its pins alone**: the games whole now
     /// of those taken, and the games taken.
     #[test]
