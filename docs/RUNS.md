@@ -48621,6 +48621,8 @@ alone (Great Lakes, age 5, the Huge map with eight seats), and its ammo line par
   and `dx` following. One missile leaves a point 101 off on each axis in ours. It parts alone on 8044; on
   8045 its `flags` and `has_path` part too and ours holds a record 99 theirs does not: 4 ranges over 8044 to 8049.
   **`rontrace.log` is past 2^31 bytes**, as run2211's, and stands raw.
+- **Read by item 5112** (`docs/RECGAME.md` §34): record 33 is who=6's Air Defense Gun `6/2090`'s `FlakShell`, not a
+  missile, from node 0 with no launch row. With the row (+101, −101, +187), 0 ranges differ over 8040 to 8293.
 
 ## run2227 — parity held out, eighteenth, row 12's file from 12276 to 12530 with every line's ranges (2026-12-07, the pass of 2026-12-07, second)
 

@@ -1367,7 +1367,9 @@ pub(crate) const EIGHTEENTH_HUMANS: [Builds; 8] = [
 /// parts on world on 2637, row 72 on units and leaders on 5254, row 112 on
 /// ammo on 8043 (units and leaders on 8090). Ours' game is over before the original's
 /// close on rows 72 (6061, the original 6153) and 112 (12544, the original
-/// 13013).
+/// 13013). Item 5112 (`docs/RECGAME.md` §34) gives the Air Defense Gun its
+/// launch row: row 112's `moved` parts first on units on 8696 (ammo 8043 →
+/// 8698, units and leaders 8090 → 8696 and 8701), ours' end 12544 → 12864.
 pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     // run2205: row 12
     Some(super::held_out::FirstScore {
@@ -1583,7 +1585,26 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: Some(12544),
         },
-        moved: None,
+        moved: Some(super::held_out::Score {
+            states: 13014,
+            agreed: [
+                8696, 8697, 13014, 8698, 8711, 8717, 8697, 8701, 8719, 9839, 8998, 8697,
+            ],
+            first: &[
+                ("units", (8696, Some(1286180965), 702798613)),
+                ("builds", (8697, Some(898843019), 472137675)),
+                ("ammo", (8698, Some(2129705876), 1134344801)),
+                ("deaths", (8711, Some(275683653), 3681920817)),
+                ("groups", (8710, Some(1029274345), 2838002387)),
+                ("guys", (8697, Some(2877113490), 2982166922)),
+                ("leaders", (8701, Some(3666187197), 824480779)),
+                ("cities", (8715, Some(3703161768), 3461137054)),
+                ("items", (9839, Some(1045824682), 1040057510)),
+                ("goods", (8998, Some(1839491347), 646342803)),
+                ("world", (8697, Some(2638625207), 3721345286)),
+            ],
+            over: Some(12864),
+        }),
     }),
     // run2211: row 132
     Some(super::held_out::FirstScore {
