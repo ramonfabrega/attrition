@@ -158,10 +158,6 @@ impl Sim {
     ) -> Option<Taken> {
         let ammo = matches!(source, HitSource::Round(_));
         let flame = matches!(source, HitSource::Round(Some(p)) if p.flame);
-        if std::env::var("RON_PROBE_5125").is_ok() && (8820..8891).contains(&frame) && matches!(target, Obj::Unit(u) if self.units[u].owner == 5 && self.units[u].index == 122) {
-            let a = match attacker { Obj::Unit(u) => format!("{}/{}", self.units[u].owner, self.units[u].index), Obj::Building(b) => format!("b{b}") };
-            eprintln!("PROBE5125 blow f{frame} on 5/122 by {a} ammo {ammo} count {count} splash {splash} quiet {quiet}");
-        }
         // **No test of the target at the head** (`Object::do_damage@0064a480
         // :133`–`:145`, item 5087, A19): `param_6 < 1`, then the decoy.
         // A target whose slot has closed — the Immortals' second blow

@@ -368,17 +368,6 @@ impl Sim {
     /// whatever `check_hit` finds there, or into the ground if nothing.
     pub(crate) fn process_projectiles(&mut self, frame: i64) {
         let mut i = 0;
-        if std::env::var("RON_PROBE_5125").is_ok() && (8820..8891).contains(&frame) {
-            let nm = |s: &Self, o: Obj| match o { Obj::Unit(u) => format!("{}/{}", s.units[u].owner, s.units[u].index), Obj::Building(b) => format!("b{b}") };
-            for q in &self.combat.projectiles {
-                let hit = q.target.is_some_and(|t| matches!(t, Obj::Unit(u) if self.units[u].owner == 5 && self.units[u].index == 122));
-                let sh = matches!(q.shooter, Obj::Unit(u) if self.units[u].owner == 2 && self.units[u].index == 130);
-                if hit || sh {
-                    let tpos = q.target.map(|t| self.pos_of(t));
-                    eprintln!("PROBE5125 f{frame} slot {} shooter {} target {:?} tpos {:?} launch {:?} landing {:?} cur {} total {} acc {} splash {} rolling {} missed {} harmless {} spent {} spline {}", q.slot, nm(self, q.shooter), q.target.map(|t| nm(self, t)), tpos, q.launch, q.landing, q.cur_time, q.total_time, q.accuracy, q.splash_area, q.rolling, q.missed, q.harmless, q.spent, q.spline.is_some());
-                }
-            }
-        }
         while i < self.combat.projectiles.len() {
             self.combat.projectiles[i].cur_time += 1;
             let p = self.combat.projectiles[i];
@@ -786,10 +775,6 @@ impl Sim {
             left: None,
             ..p
         };
-        if std::env::var("RON_PROBE_5125").is_ok() && (8820..8891).contains(&frame) && matches!(p.shooter, Obj::Unit(u) if self.units[u].owner == 2 && self.units[u].index == 130) {
-            let ts = p.target.map(|t| (self.profile(t).target_size, self.pos_of(t)));
-            eprintln!("PROBE5125 land f{frame} slot {} landing {:?} hit_target {} check_hit {:?} target_size,pos {:?} struck {:?}", p.slot, p.landing, self.hit_target(&p), self.check_hit(&p), ts, p.target.map(|t| self.struck(t)));
-        }
         if !self.hit_target(&p) {
             target = self.check_hit(&p);
             // **`check_hit` writes the round's pair whatever it finds**
