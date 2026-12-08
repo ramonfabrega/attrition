@@ -918,29 +918,28 @@ impl BoatView for SimBoat<'_> {
 }
 
 /// A place in a world cell's chain for [`SimDetect`]: a live unit, a wreck the
-/// original still has on its chain (item 3233, `docs/GOLDEN.md` §131) — the
-/// unit and its place in [`Sim::deaths`] — or the end of the chain.
+/// original still has on its chain (item 3233, `docs/GOLDEN.md` §131), or the
+/// end of the chain.
 #[derive(Clone, Copy, Debug)]
 enum DetectNode {
     End,
     Live(usize),
-    Wreck(usize, usize),
+    Wreck(usize),
 }
 
 /// [`Sim`] behind [`DetectCollisionView`]: the unit `u` asking.
 ///
 /// Where the original reads the objects table and a unit's vslots, this reads
 /// the unit's own fields; **the node's `(o, who)` is the unit's `index` and
-/// `owner`**. The wrecks that are still on the original's chain are walked
-/// from the death list after each cell's live chain, because this crate
-/// unlinks a unit at its death and keeps the disc beside it.
+/// `owner`**. **The chain is the whole one** (`object_heads`, each object's
+/// `chain.below`; `docs/COLLISION.md` §3.2), so a wreck the original still
+/// has on its chain is met at its own place in it, where the units' chain
+/// has dropped it (item 5123, `docs/RECGAME.md` §34.2).
 struct SimDetect<'a> {
     sim: &'a mut Sim,
     u: usize,
     /// The hit cell `collide_here` answered, which a wreck is tested against.
     hit: Pos,
-    /// The world cell `get_down` last opened.
-    cell: Cell,
     /// `set_move_x`'s word, held for `set_move_y`.
     move_x: i32,
 }
@@ -951,7 +950,6 @@ impl<'a> SimDetect<'a> {
             sim,
             u,
             hit: Pos::new(0, 0),
-            cell: Cell { x: 0, y: 0 },
             move_x: 0,
         }
     }
@@ -959,38 +957,38 @@ impl<'a> SimDetect<'a> {
     /// The unit a node names.
     fn unit_of(&self, n: DetectNode) -> usize {
         match n {
-            DetectNode::Live(i) | DetectNode::Wreck(i, _) => i,
+            DetectNode::Live(i) | DetectNode::Wreck(i) => i,
             DetectNode::End => unreachable!("the end of a chain names no unit"),
         }
     }
 
-    /// The first wreck of the open cell from the death list's entry `from`
-    /// that the original's chain would still hold and whose block covers the
-    /// hit cell.
-    fn wreck_from(&self, from: usize) -> DetectNode {
+    /// **The node at `next` on the whole chain, or the first after it this
+    /// walk keeps** (`docs/COLLISION.md` §3.2): a live unit; a dead one the
+    /// original still holds there — a combat death whose type blocks while
+    /// dead, its disc kept, on the map and covering the hit cell — as a
+    /// wreck. SEAM: a building on the chain is passed over, where
+    /// `detect_unit_collision@00617060` asks the object's vslots of it too;
+    /// the walk met none before the whole chain was taken (item 3233's
+    /// wrecks came from the death list after each cell's units).
+    fn chain_from(&self, mut next: Option<Obj>) -> DetectNode {
         let s = &*self.sim;
-        for (di, d) in s.combat.deaths.iter().enumerate().skip(from) {
-            let Some(w) = s
-                .units
-                .iter()
-                .rposition(|x| i32::from(x.owner) == d.who && i32::from(x.index) == d.o)
-            else {
-                continue;
-            };
-            if s.units[w].alive()
-                || !s.units[w].on_map
-                || s.units[w].coll_at.is_some()
-                || s.units[w].pos.cell() != self.cell
-                || !s.units[w].ty.is_some_and(|t| {
+        while let Some(o) = next {
+            next = s.chain_words(o).below;
+            let Obj::Unit(w) = o else { continue };
+            if s.units[w].alive() {
+                return DetectNode::Live(w);
+            }
+            let wreck = s.units[w].on_map
+                && s.units[w].coll_at.is_none()
+                && s.units[w].ty.is_some_and(|t| {
                     s.tables.unit_types[t].cols.unit_flags
                         & crate::ai::ai_load::uflags::BLOCKS_WHILE_DEAD
                         != 0
                 })
-                || !s.unit_is_here(w, self.hit)
-            {
-                continue;
+                && s.unit_is_here(w, self.hit);
+            if wreck {
+                return DetectNode::Wreck(w);
             }
-            return DetectNode::Wreck(w, di);
         }
         DetectNode::End
     }
@@ -1074,20 +1072,13 @@ impl DetectCollisionView for SimDetect<'_> {
         (self.sim.world.width(), self.sim.world.height())
     }
     fn get_down(&mut self, cell: (i32, i32)) -> Option<Self::Node> {
-        self.cell = Cell {
-            x: cell.0,
-            y: cell.1,
-        };
         let slot = (cell.1 as usize) * (self.sim.world.width() as usize) + (cell.0 as usize);
-        Some(match self.sim.terrain.chain_heads[slot] {
-            Some(h) => DetectNode::Live(h),
-            None => self.wreck_from(0),
-        })
+        Some(self.chain_from(self.sim.terrain.object_heads[slot]))
     }
     fn node_id(&mut self, n: Self::Node) -> (i32, i32) {
         match n {
             DetectNode::End => (-1, -1),
-            DetectNode::Live(i) | DetectNode::Wreck(i, _) => (
+            DetectNode::Live(i) | DetectNode::Wreck(i) => (
                 i32::from(self.sim.units[i].index),
                 i32::from(self.sim.units[i].owner),
             ),
@@ -1096,11 +1087,9 @@ impl DetectCollisionView for SimDetect<'_> {
     fn node_next(&mut self, n: Self::Node) -> Self::Node {
         match n {
             DetectNode::End => DetectNode::End,
-            DetectNode::Live(i) => match self.sim.units[i].down {
-                Some(d) => DetectNode::Live(d),
-                None => self.wreck_from(0),
-            },
-            DetectNode::Wreck(_, di) => self.wreck_from(di + 1),
+            DetectNode::Live(i) | DetectNode::Wreck(i) => {
+                self.chain_from(self.sim.units[i].chain.below)
+            }
         }
     }
     fn node_is_me(&mut self, n: Self::Node) -> bool {
@@ -1166,7 +1155,7 @@ impl DetectCollisionView for SimDetect<'_> {
     // third. So a dead group-mate is a nudge, not a wall: run1476's `2/22`
     // steps onto the dead Main Battle Tank `2/21`'s cell on 761.
     fn groups_shared(&mut self, n: Self::Node) -> bool {
-        let (DetectNode::Live(i) | DetectNode::Wreck(i, _)) = n else {
+        let (DetectNode::Live(i) | DetectNode::Wreck(i)) = n else {
             return false;
         };
         let (me, other) = (&self.sim.units[self.u], &self.sim.units[i]);
@@ -1174,10 +1163,10 @@ impl DetectCollisionView for SimDetect<'_> {
         me.owner == other.owner && me.group_ptr.is_some() && me.group_ptr == other.group_ptr
     }
     fn node_searching(&mut self, n: Self::Node) -> bool {
-        matches!(n, DetectNode::Live(i) | DetectNode::Wreck(i, _) if self.sim.units[i].search.is_some())
+        matches!(n, DetectNode::Live(i) | DetectNode::Wreck(i) if self.sim.units[i].search.is_some())
     }
     fn node_front_order(&mut self, n: Self::Node) -> Option<i32> {
-        let (DetectNode::Live(i) | DetectNode::Wreck(i, _)) = n else {
+        let (DetectNode::Live(i) | DetectNode::Wreck(i)) = n else {
             return None;
         };
         let front = self.sim.units[i].orders.front()?;
@@ -1940,9 +1929,9 @@ impl Sim {
     /// The units' half of [`Self::chain_remove`] alone — for a combat death
     /// whose type blocks while dead, which `Object::close@00647160` leaves
     /// on the original's chain until `DeathObj::clear_blocking` takes it
-    /// off (`docs/COLLISION.md` §3.2). Every reader here walks the units'
-    /// chain and meets the wreck through its own path
-    /// (`DetectNode::Wreck`), so the wreck stays on the whole chain only.
+    /// off (`docs/COLLISION.md` §3.2). The wreck stays on the whole chain
+    /// only, where the collision scan meets it in its place
+    /// (`DetectNode::Wreck`, item 5123).
     pub(crate) fn unit_chain_remove(&mut self, u: usize) {
         if !threads(self.units[u].owner) {
             return;
