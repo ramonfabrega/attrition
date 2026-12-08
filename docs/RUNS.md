@@ -48660,3 +48660,29 @@ the launch (`tools/gamelog/away.sh`). Disk 222 GB free before, 236 after. Map 14
   `o_dist`), ours (61961, 38920), 1605566464, 222; theirs (61939, 38170), 1706491904, 216. Their 61 units' move orders
   follow (`order.move`, `path[k]`, `order.group`); the original holds 22 path ranges more (call site `0x46d980`). Both
   sides issue the two orders on 5611 (`order_num` 4 → 6 and 21 → 23).
+## run2230 — parity held out, eighteenth, row 52's file to 2,642, a packet at logger frame 2636 (2026-12-07, item 5111, `att-5111`)
+
+`docs/RECGAME.md` §33. **What the disk could not answer**: run2222's ranges print the tile's `BAD_PATH` appearing
+on 2637 and not what set it, and no dump prints a `set_blocked_at` call. The tick that writes 2637 is trace tick
+2636, so the packet is logger frame 2636 (`docs/EMULATOR.md` §8). The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh
+tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2230 --recording
+~/ron-golden/recordings/item5103-row052-24000.rcx --end-frame 2642 --cover cover=1 --log-window 2630 2640 --detail
+end:MISC --timeout 3600 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=2636
+--tracer-def FS_MS=30000u --tracer-def 'RON_STATE_PLAN="<item 597's plan.h>"'`, waited on with `waitrun.sh` in the
+background. The console was idle 24,632 s before the launch (`tools/gamelog/away.sh`). Disk 258 GB free before.
+
+- **The run**: pool lane 1, launched 23:14:09 −05:00, exited 23:17:31 (202 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 2642, seed 12345, map 7. The recording is run2207's (`0b73e394…`).
+- **The packet**: `frame-snapshot.bin`, 932,061,548 bytes, SHA-256
+  `6c82b709ddc8dcb9373745555a574fb49008e04aaf6f8b31fe94b5a06657f38d`. `GameAccess::world` (cell `0xc06188`) is
+  `0xc097e8`; the tile masks at `0x1683abc8`, 360 a row; tile (143, 84)'s word at `0x16849926` reads `0x4107`, and
+  cell 1925's `bad` 15, as ours does.
+- **`step4.py --entry 65dce0 --watch 0x16849926+2`** with `--poke 97fb30=31C0C3 --poke 704990=31C0C22C00 --poke
+  63c580=31C0C21800`: 4,684,176 instructions to the return. Three writes of `0x6107` from `set_blocked_at+0x1cb`,
+  then one from `Wall::mask_city+0x5f`. `--hook 642fc0:8 --hook 6312a0:8`: eight `Wall::mask_me(1, 0)` calls, each
+  returning to `Build::close+0x2f1`. Entries `732700`, `6ed430`, `6f3b00`, `65db70`, `6ed2a0` and `6ed070` write
+  nothing to the word. Scratch: `$CLAUDE_JOB_DIR/tmp` (not kept).
+- Filed with `filerun.py run2230 heldout18-row052-packet2636` (linked).
+
+**What it holds**: who writes row 52's tile (143, 84) on the tick to 2637. The rule is built (item 5111,
+`Sim::remask_other_cities`); no test reads the packet.
