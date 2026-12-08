@@ -1076,6 +1076,9 @@ impl Sim {
     /// goes through here; the world's own half stays for the map loader and
     /// the tests, which have no mesh.
     pub(crate) fn set_blocked_at(&mut self, t: Pos, on: bool) {
+        if std::env::var_os("RON_PROBE_5111").is_some() && (t.x - 143).abs() <= 1 && (t.y - 84).abs() <= 1 {
+            eprintln!("PROBE5111 f{} set_blocked_at ({},{}) on={} mask={:#06x}", self.frame, t.x, t.y, on, self.world.tile_mask(t));
+        }
         self.world.set_blocked_at(t, on);
         if on && self.world.tile_in_bounds(t) {
             self.world_set_road_at(t, false, 0, 0);
