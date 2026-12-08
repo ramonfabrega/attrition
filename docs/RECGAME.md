@@ -7023,6 +7023,29 @@ holds it.
 *Diff-backed*: the wreck's place in the scan, by run2236's 8771 to 8889. *Read, not diffed*: a building met by the
 scan (`docs/COLLISION.md` §3.2, "Not established").
 
+### 34.3 Row 112 from 8890: a decoy's round strikes in theirs (item 5125, first act)
+
+**The record.** `print_ranges … run2236/map-14 8886 8890 --rec units:122`: 8886 to 8889 agree. On 8890 who=5's
+`5/122` (TI 281, the Anti-Aircraft Gun, land) parts on `damage` (ours 69, theirs 81), `damage_frame` (8837, 8889)
+and `damage_o` (74, 130). `damage_who` is 2 on both sides. The striker is who=2's `2/130`, a decoy Light Tank
+(TI 239, land). Its `unit_masks` reads 0x51005 (bit 0 set) on both sides, its `o_up` is −1, and its order is an
+attack on `5/122` (uid 325). Its record agrees on both sides through 8890.
+
+**The direction: theirs acted.** `--rec ammo:13` agrees on 8888 and 8889 and lands on 8889: `owner` 2, `o` 130,
+`whom` 5, `ox` 122, `cur_time` 5 of 6, landing (60364, 38485). A probe (`RON_PROBE_5125`, `bbf53943b`,
+`e22461354`, reverted whole) shows ours' round reach `do_damage_round` with `hit_target` true. Ours then returns at
+the decoy head before `get_damage`, `note_blow` and the overkill record. Theirs dealt 12 and counted the blow
+(leaders bytes 2644 and 2646, each +1). The 8889 blow is not theirs' first by this decoy: on 8852 slot 10
+(`owner` 2, `o` 130, the same target) lands and both sides refuse it, the states agreeing on 8853. Between the
+two frames `2/130`'s dumped record changes only `mana_burn` (29 → 66), `recharging` and the turret.
+
+**Not established.** Why `Object::do_damage@0064a480`'s head passes on 8889. The listing (`64a4b4`..`64a4dc`)
+tests `units[this->who][this->o] + 0x68 & 1` after vslot `+0x18` (the folded `return 1`), and `this` is
+`objects[+0x3c][+0x40]`. The only decompiled writers of bit 0 are `SpellType::cast_create_decoy@00674370` (`|= 1`)
+and `Group::action_unitmask@006fcb90` (sets or clears `param_1`). The next act is a packet at
+`RON_STATE_FRAME=8888`, hooked at `64a4d8` on the slot 13 landing. It reads `eax`, `[eax+0x68]` and `objects[2][130]`,
+which tells whether the bit reads 0 there or the pointer is not `2/130`'s.
+
 ## 35. Parity held out, eighteenth: row 132 from 1134 (item 5113)
 
 **The word.** Row 132 (run2211's sums: East Indies, age 8, the Huge map, eight seats in four teams of two; 11,846
