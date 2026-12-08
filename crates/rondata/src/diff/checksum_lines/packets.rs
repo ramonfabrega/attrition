@@ -1741,7 +1741,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5052: run2030's packet at 13126 named, not held, (173, …, 63).
 // Item 5068: run2058's packet at 10496 named, not held, (174, …, 64).
 // Item 5111: run2230's packet at 2636 named, not held, (175, …, 65).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (175, 87, 7, 12, 1, 3, 65);
+// Item 5127: run2266's packet at 8889 named, not held, (176, …, 66).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (176, 87, 7, 12, 1, 3, 66);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
