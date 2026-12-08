@@ -2121,4 +2121,81 @@ mod tests {
             (21888, 19776, 19968, 21504)
         );
     }
+
+    /// **Row 112's 8772 (item 5123, `docs/RECGAME.md` §34.2): the A7V
+    /// `4/75` (TI 242, land) is refused its step on 8771 at (29666, 68156)
+    /// and names the first hard collider on world cell (38, 88)'s whole
+    /// chain.** The wreck `4/56` (TI 192, dead, its disc kept) stands on
+    /// that chain above `4/49` (TI 51, attacking, its corner
+    /// 7 against `will` 5), so the original names 56; the units' chain with
+    /// the wrecks walked after it named 49. Every units, builds, guys and
+    /// world range on 8771 and 8772 against run2236's, and `4/75`'s
+    /// `collide_o`/`collide_who` by name.
+    #[test]
+    fn row_112_s_a7v_names_the_wreck_above_its_neighbour_on_the_whole_chain_on_run2236() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(5) else {
+            eprintln!("skipping: row 112's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2236/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2236's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 112's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 8771..=8772 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for (li, name) in [(0u8, "units"), (1, "builds"), (6, "guys"), (11, "world")] {
+                let ours = lines[usize::from(li)].as_ref().expect(name);
+                let theirs: Vec<_> = all.iter().filter(|r| r.line == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {k} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+        }
+        // The three by name, on ours, on 8772.
+        let a7v = built.sim.unit_by_o(4, 75).expect("4/75");
+        let wreck = built
+            .sim
+            .units
+            .iter()
+            .rposition(|u| u.owner == 4 && u.index == 56)
+            .expect("4/56");
+        let next = built.sim.unit_by_o(4, 49).expect("4/49");
+        let ty = |u: usize| built.sim.units[u].ty;
+        assert_eq!(
+            (ty(a7v), ty(wreck), ty(next)),
+            (Some(242), Some(192), Some(51))
+        );
+        assert!(!built.sim.units[wreck].alive(), "4/56 is a wreck");
+        let u = &built.sim.units[a7v];
+        assert_eq!(
+            (u.collide_o, u.collide_who, u.collide_frame),
+            (56, 4, 8442),
+            "4/75 names the wreck on 8772"
+        );
+    }
 }
