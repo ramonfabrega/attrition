@@ -139,7 +139,8 @@ impl Sim {
             }
         }
         let sides = teams.iter().filter(|&&b| b).count() as i32 + teamless;
-        let v = t.armageddon_per_team * sides + t.armageddon_per_nation * seats as i32 + t.armageddon;
+        let v =
+            t.armageddon_per_team * sides + t.armageddon_per_nation * seats as i32 + t.armageddon;
         match self.ai.lobby.starting_resources {
             7 => v * 3,
             5 | 6 | 11 | 12 => v * 2,
@@ -295,8 +296,7 @@ impl Sim {
                 i += 1;
             }
         }
-        let world_counts =
-            !self.ai.lobby.resources_unlimited() && self.territory.players.len() > 1;
+        let world_counts = !self.ai.lobby.resources_unlimited() && self.territory.players.len() > 1;
         for i in 0..self.combat.nukes.blasts.len() {
             let t = frame - self.combat.nukes.blasts[i].start;
             if t == NUKE_FRAMES && world_counts {

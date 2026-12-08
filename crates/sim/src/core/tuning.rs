@@ -2444,7 +2444,10 @@ impl Tuning {
             ("NUKE_EMBARGO_NATION", Slot::Value(T.nuke_embargo_nation)),
             ("NUKE_EMBARGO_WORLD", Slot::Value(T.nuke_embargo_world)),
             ("ARMAGEDDON", Slot::Value(T.armageddon)),
-            ("ARMAGEDDON_PER_NATION", Slot::Value(T.armageddon_per_nation)),
+            (
+                "ARMAGEDDON_PER_NATION",
+                Slot::Value(T.armageddon_per_nation),
+            ),
             ("ARMAGEDDON_PER_TEAM", Slot::Value(T.armageddon_per_team)),
             ("TEMPLE_TAXES", Slot::Value(T.temple_taxes)),
             ("VILLAGE_LITERACY", Slot::Value(T.village_literacy)),

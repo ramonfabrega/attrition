@@ -1539,23 +1539,27 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // Item 5120 (§37), a building pushed again onto an army's emptied
         // slot equals its record: groups 6,979 -> 8,787, units 7,030 ->
         // 8,726, the first parting 6979 (groups) -> 8631 (leaders).
+        // Item 5129 (§37.1), the Armageddon count shutting who=7's nuke on
+        // 8630 (1 + 58 against 60): leaders 8,756 -> 10,447, units 8,726 ->
+        // 10,438, groups 8,787 -> 10,438, builds 8,727 -> 10,473, world
+        // 8,788 -> 10,440, the first parting 8631 (leaders) -> 8801 (builds).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                8726, 8727, 24001, 8897, 8786, 8787, 8757, 8756, 8796, 14855, 8879, 8788,
+                10438, 10473, 24001, 11043, 10730, 10438, 10439, 10447, 10479, 23488, 10785, 10440,
             ],
             first: &[
-                ("units", (8726, Some(4088151871), 3549836538)),
-                ("builds", (8727, Some(364489780), 149531120)),
-                ("ammo", (8757, Some(2061775125), 1873486246)),
-                ("deaths", (8786, Some(626096012), 528316299)),
-                ("groups", (8787, Some(4047277664), 3235024391)),
-                ("guys", (8757, Some(3457123278), 1034917260)),
-                ("leaders", (8631, Some(2521170127), 3699441960)),
-                ("cities", (8796, Some(4100719093), 3687842290)),
+                ("units", (10438, Some(3091524892), 3297831361)),
+                ("builds", (8801, Some(699519199), 3277639967)),
+                ("ammo", (10447, Some(1400979103), 4231085933)),
+                ("deaths", (10456, Some(2045878642), 2036572529)),
+                ("groups", (10438, Some(3797074771), 2614673656)),
+                ("guys", (10439, Some(2275178866), 1981381138)),
+                ("leaders", (10447, Some(976405666), 3547317408)),
+                ("cities", (10456, Some(4074051537), 1473583037)),
                 ("items", (11090, Some(13504072), 59641432)),
-                ("goods", (8879, Some(3718663461), 808799541)),
-                ("world", (8788, Some(3669810944), 3036995268)),
+                ("goods", (10785, Some(4246556859), 390877387)),
+                ("world", (10440, Some(4231565377), 155291473)),
             ],
             over: None,
         }),

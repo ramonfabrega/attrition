@@ -398,7 +398,11 @@ fn row_92_s_armageddon_is_sixty() {
     let mut s = eight_seats();
     assert_eq!(s.get_armageddon(), 60);
     s.leaders.team = vec![0, 8, 0, 8, 2, 3, 2, 3];
-    assert_eq!(s.get_armageddon(), (2 * 5 + 8 + 4) * 3, "two seats on no team");
+    assert_eq!(
+        s.get_armageddon(),
+        (2 * 5 + 8 + 4) * 3,
+        "two seats on no team"
+    );
     s.ai.lobby.starting_resources = 5;
     assert_eq!(s.get_armageddon(), (2 * 5 + 8 + 4) * 2);
     s.ai.lobby.starting_resources = 8;
@@ -460,7 +464,10 @@ fn the_missile_shield_turns_the_clock_back_two() {
         "Missile Shield",
         crate::tech::Kind::Final,
     ));
-    let other = tree.add(crate::tech::TypeDef::new("Satellites", crate::tech::Kind::Final));
+    let other = tree.add(crate::tech::TypeDef::new(
+        "Satellites",
+        crate::tech::Kind::Final,
+    ));
     tree.finalize();
     s.set_tech_tree(tree);
     s.combat.nukes.armageddon = 5;
