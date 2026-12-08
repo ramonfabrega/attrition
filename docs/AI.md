@@ -17570,12 +17570,12 @@ make row 5 stayed the stale `(-1, val 145)` until 1986. `Census::reg_u16`; held 
 **Mutations** (`tools/mutate.py`, each held but the last): the air cap's assignment, the military level's slot, `get_nukes`' body, the census' two halves, the silo arm and its friendly-object test (on this lane's own build, before the merge took item 1591's), the gaia fallback, the Spy arm,
 its gate, `reg_u16`, and its call site (`sahara_coverage_first_parting`). `research_modifiers`' call to `military_level_in` **failed nothing**: reading-only, as above.
 
-**What is not established.** The nuke's flight reads **five** corners that are not known to be the original's single (`COMBAT.md` §46.3), in run702 (and three in the newest pair's run710): `testkit::GROUND_INEXACT` pins them. The strike's fall time reads the height as a bomb's does; its landing frame is not compared with the original's (no dump prints it). `game.armageddon` (the count of nukes landed) is not carried, so its check always passes; a missile that is not a nuke (V2, cruise)
+**What is not established.** The nuke's flight reads **five** corners that are not known to be the original's single (`COMBAT.md` §46.3), in run702 (and three in the newest pair's run710): `testkit::GROUND_INEXACT` pins them. The strike's fall time reads the height as a bomb's does; its landing frame is not compared with the original's (no dump prints it). ~~`game.armageddon` (the count of nukes landed) is not carried, so its check always passes~~ (carried, both gates built: item 5129, `docs/RECGAME.md` §37.1); a missile that is not a nuke (V2, cruise)
 takes a different arm of `do_launch`, not built; the forts' and wonders' target loops are not built; the mid-game nuke in flight is not counted by `get_nukes`. The air-order fields (`ag_*`, `air_*`, `waypoint`, ...) are
 compared now (the compared pin lost thirteen names, `coverage.rs`).
 
 **Coverage.** Diff-backed: 1, 2 (price arm), 4, 5, 6 (all through the make list and the queue's costs on run702); 3 by unit test and the census alone. Reading-only: the research-arm level, the
-cruise-missile arm, `game.armageddon`.
+cruise-missile arm. `game.armageddon`: diff-backed since item 5129 (row 92 of the eighteenth, `docs/RECGAME.md` §37.1).
 
 ## 159. An upgraded building weighs its basic type's trainer bit, a Spy trains in half the time, and the word at 2048 (2026-10-07, item 1584)
 

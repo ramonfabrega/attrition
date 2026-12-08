@@ -18,9 +18,10 @@
 //! `LeaderData::log_data` prints `score` alone; the eleven parts have the
 //! checksum's leaders line as their only oracle.
 //!
-//! SEAM: `Game::armageddon` (`+0x6e0`) is not carried, so the Armageddon arm
-//! (every part but `score_units_2` zeroed once the count reaches
-//! `get_armageddon()`) never fires: it needs nukes used past the count. The
+//! SEAM: the Armageddon arm (every part but `score_units_2` zeroed once
+//! `Game::armageddon`, carried as `Nukes::armageddon` since item 5129,
+//! reaches `get_armageddon()`) is not built: no game on file reaches the
+//! count, which shuts the silos two short of it. The
 //! `Game+0x820 & 0x40` latch (game over, pause, a playback's `read_package`) that forces a
 //! recompute every frame is not carried either.
 

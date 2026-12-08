@@ -254,8 +254,9 @@ impl Sim {
     ///
     /// SEAM: the armageddon gate (`game.armageddon < A`, `A` from
     /// `ARMAGEDDON`, `_PER_NATION` and `_PER_TEAM` and the starting
-    /// resources) is read as passing: `Game::armageddon` is not carried, so
-    /// it is 0 against the shipped `A ≥ 4`. Balance mode
+    /// resources, [`Sim::get_armageddon`]) is read as passing: the count is
+    /// carried (`Nukes::armageddon`, item 5129) but its world's end is not
+    /// built, and the silos stop two short of `A`. Balance mode
     /// (`semaphore[1] & 2`), the `0x80` mark, the drop window and the
     /// GameSpy tail are not carried.
     pub(crate) fn check_victory(&mut self) {
