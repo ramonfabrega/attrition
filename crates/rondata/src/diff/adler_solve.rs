@@ -514,34 +514,6 @@ pub(in crate::diff) fn walk(
         super::harness::debug_armies(&built, f);
         #[cfg(test)]
         super::harness::debug_leader(&built, f);
-        #[cfg(test)]
-        super::harness::debug_builds(&built, f);
-        // PROBE 5122: one building's capture inputs over a window.
-        #[cfg(test)]
-        if let Some((spec, lo, hi)) = std::env::var("RON_PROBE_5122").ok().and_then(|v| {
-            let (s, w) = v.split_once('@')?;
-            let (a, b) = w.split_once('-')?;
-            Some((s.to_string(), a.parse::<i64>().ok()?, b.parse::<i64>().ok()?))
-        }) && (lo..=hi).contains(&f)
-        {
-            let (w, o) = spec.split_once('/').unwrap();
-            let (w, o): (u8, i16) = (w.parse().unwrap(), o.parse().unwrap());
-            for (i, b) in built.sim.buildings.iter().enumerate() {
-                if b.index == o && (w == 255 || b.owner as u8 == w) {
-                    let g: Vec<String> = b.garrison.iter().map(|&u| {
-                        let x = &built.sim.units[u];
-                        format!("{}/{}ty{:?}", x.owner, x.index, x.ty)
-                    }).collect();
-                    eprintln!(
-                        "SOLVE PROBE f{f} b{i} {}/{o} alive{} active{} hits{} dmg{} level{} elig{} garrison{:?} eject{} ua{} marked{} city{:?} pos({},{})",
-                        b.owner, u8::from(b.alive), u8::from(b.active), b.hits_now(), b.damage,
-                        sim::cities::city::health_level(b.hits_now(), b.damage),
-                        u8::from(built.sim.capture_eligible(i)), g, u8::from(b.eject_pending),
-                        b.under_attack, u8::from(b.damage_marked), b.city, b.pos.x, b.pos.y
-                    );
-                }
-            }
-        }
         if f == at - 1 {
             before = lines
                 .iter()
