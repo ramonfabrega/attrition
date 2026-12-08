@@ -1630,14 +1630,19 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // Item 5118: builds 3,109 -> 3,464, the first parting 3109 -> 3153
         // (builds); `Wall::process`'s territory reveal (`docs/RECGAME.md`
         // §35.1) gives seat 1's city 2044 on seat 5's land `ever_seen` 234.
+        // Item 5128: builds 3,464 -> 3,465, the first parting 3153 -> 3465
+        // (units, builds, ammo, guys, world); `do_damage`'s dock arm
+        // (`docs/COMBAT.md` §7.5, `docs/RECGAME.md` §35.4) gives seat 5's
+        // Shipyard 2028, struck by the dead Mig 1/117's crash round,
+        // `build_masks` 0x5030 on 3153.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                3465, 3464, 11846, 3465, 3476, 3475, 3465, 3465, 3512, 8930, 3546, 3465,
+                3465, 3465, 11846, 3465, 3476, 3475, 3465, 3465, 3512, 8930, 3546, 3465,
             ],
             first: &[
                 ("units", (3465, Some(655459898), 1591790991)),
-                ("builds", (3153, Some(3410455255), 639068951)),
+                ("builds", (3465, Some(3875447888), 4122584369)),
                 ("ammo", (3465, Some(4202046580), 2137793033)),
                 ("deaths", (3476, Some(163191632), 187243345)),
                 ("groups", (3472, Some(725749458), 2045578946)),
