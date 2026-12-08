@@ -1109,6 +1109,13 @@ impl Sim {
                 if self.ai.ai[w].wonder_mod != 0 {
                     out /= 2;
                 }
+                if std::env::var("RON_PROBE_5129").is_ok() && (t == 315 || who == 7) {
+                    eprintln!(
+                        "PROBE5129 tail frame {} who {} c {} t {} v {} val {} cap {} remaining {} num {} fac {} afford {} want {} q {} u {} escrow {} out {} eff_pop {} pop_cap {}",
+                        self.frame, who, c, t, v, val, cap, remaining, num, fac, afford, want, queued_now, units_now, escrow, out,
+                        self.ai.ai[w].effective_pop, pop_cap
+                    );
+                }
                 self.ai.ai[w].unit_offers.push(crate::ai::MakeObject {
                     t: t as i32,
                     val: out,
