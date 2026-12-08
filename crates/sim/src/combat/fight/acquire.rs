@@ -1175,6 +1175,15 @@ impl Sim {
         // nearest one it saw is inside `0xf00`.
         let mut near: Option<(i32, Obj)> = None;
         let mut unit_candidates = 0;
+        let probe = std::env::var("RON_PROBE_5114").is_ok()
+            && (self.obj_o_who(attacker).1 == 6 && matches!(attacker, Obj::Unit(446)))
+            && (12276..=12282).contains(&self.frame);
+        if probe {
+            eprintln!(
+                "P5114 {} search at {:?} centre {:?} rings {} max_dist {} flags {:#x} guard {} cavarch {}",
+                self.frame, at, centre, rings, max_dist, flags, guard.is_some(), cavarch
+            );
+        }
         'rings: for r in 0..=rings {
             for dx in -r..=r {
                 for dy in -r..=r {
@@ -1203,6 +1212,17 @@ impl Sim {
                     // above who 2's `2/248` and `2/17`, and the search of
                     // who 1's `1/236` stops at `2/17`, its eleventh unit;
                     // theirs scored the building and took it.
+                    if probe {
+                        for o in self.object_chain(cell) {
+                            let (oo, ow) = self.obj_o_who(o);
+                            eprintln!(
+                                "P5114   r{} cell ({},{}) {}/{} {:?} pos {:?} active {} walk {} valid {} admits {} dist {}",
+                                r, cell.x, cell.y, ow, oo, o, self.pos_of(o), self.active(o),
+                                match o { Obj::Unit(_) => o != attacker && self.active(o), Obj::Building(_) => building_on_walk(self, o) },
+                                self.valid_target(attacker, o), self.search_admits(o, flags), self.attack_dist(attacker, o)
+                            );
+                        }
+                    }
                     let here: Vec<Obj> = self
                         .object_chain(cell)
                         .into_iter()
@@ -1252,6 +1272,9 @@ impl Sim {
                         // `00649527`'s conjunct: one of the two ends has
                         // to be a unit, so a building's search of another
                         // building records no incumbent.
+                        if probe {
+                            eprintln!("P5114     reached near: {:?} dist {}", self.obj_o_who(o), dist);
+                        }
                         if (matches!(attacker, Obj::Unit(_)) || is_unit)
                             && near.is_none_or(|(d, _)| dist < d)
                         {
@@ -1397,6 +1420,9 @@ impl Sim {
         // it standing. A building carries the pair too, and
         // `Build::process` reads it ([`Sim::process_building_combat`],
         // item 1415).
+        if probe {
+            eprintln!("P5114 {} near {:?} best {:?}", self.frame, near.map(|(d, o)| (d, self.obj_o_who(o))), best.map(|(s, o)| (s, self.obj_o_who(o))));
+        }
         let near = near.filter(|&(d, _)| d <= 0xf00).map(|(_, o)| o);
         match attacker {
             Obj::Unit(me) => self.units[me].near = near,
