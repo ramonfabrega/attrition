@@ -49186,3 +49186,28 @@ at 15:42:38 (−05:00), receipt `last_frame` 5388, no relaunch. The console was 
   ranges part, all from one shot: builds record 2000 (`founder` 4, `attack_whom` 2) `attack_ox` ours 68, theirs
   28; ammo record 37 (launched from (7206, 22201)) lands at ours (6473, 23644), theirs (6988, 23499); and units
   `2/68` (TI 64) and `2/28` (TI 84) swap `targeted`, 1 and 0 against 0 and 1.
+
+## run2319 — parity held out, nineteenth, row 40's file to 5145, a packet at logger frame 5137 (2026-12-09, item 5153, `att-5153`)
+
+`docs/RECGAME.md` §40. **What the disk could not answer**: who=4's capital `4/2000` picks `2/68` (TI 64) on 5137
+in ours and `2/28` (TI 84) in theirs, and ours' scores are 26,880 against 26,411. The ranges print the
+pick, not the terms (`compare_target`'s value and its `get_damage`), and no packet of row 40's file is on disk.
+The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh
+~/ron-golden/run2319 --recording ~/ron-golden/recordings/item5126-row040-24000.rcx --end-frame 5145 --cover cover=1
+--log-window 5132 5142 --detail end:MISC --timeout 3600 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def
+RON_STATE_FRAME=5137 --tracer-def "RON_STATE_PLAN=\"$P/plan.h\""`, `P=~/ron-data/lab-experiments/2026-09-23-item-597/plan`
+(run2283's recipe), waited on with `waitrun.sh` in the background.
+
+- **The run**: pool lane 1, launched 18:16:48 −05:00, exited 18:23:09 (381 s), exit 0, `success`, seed 12345, map
+  18, `last_frame` 5145, not ended early, no relaunch, no page fault. Disk 200 GB free before.
+- **The packet**: `frame_snapshot.py ~/ron-golden/run2319/map-18 $P/plan.json` verified frame 5137 (trace frame
+  5136), the logger return and the completion receipt. `map-18/frame-snapshot.bin`, 1,001,407,240 bytes, SHA-256
+  `73c6cd9b7f563a7c0c518a5502064c357c01592ce3e1eab4eaa6115d8c27bbc1`.
+- Filed with `filerun.py run2319 heldout19-row040-packet-5137` (linked): `rontrace-run2319.log` 1,192,291,264 bytes
+  and its sums file 20,290,368.
+- **Read off it**: `unitaddr.py` puts `4/2000` at `14ebdec4`, `2/68` at `1681505c` and `2/28` at `14f1fc64`, at ours'
+  5137 positions. `step4.py --entry 622c80 --this 14ebdec4` (`Build::find_target`), hooked at `649715`
+  (`compare_target`'s value) and `64ec15` (its `get_damage`): eight candidates, `dmg` 5, 8, 8, 25, 8, 8, 5, 5 where
+  ours reads 6, 9, 9, 29, 9, 10, 6, 6; `2/68` values 128,000 (ours 134,400) and `2/28` 103,019 (ours 105,646).
+  Hooked at `6441c4` the attacker's `attack` is 90; inside `BuildData::attack@0062e610`, `ObjectData::attack` is
+  90, the General's `count_inside` is 0 with type `0x39` pushed at `62e6a5`, and no Obsidian.
