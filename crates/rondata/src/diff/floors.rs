@@ -552,13 +552,15 @@ pub const MAPGEN: Mapgen = Mapgen {
 // `close_army` and `army_init`'s takeover share `seat_closed_group`, in `groups/group/pool.rs`.
 // Item 5123: `largest` 3,740 -> 3,739 (-1), `movement/collide.rs`: the collision scan's
 // `chain_from` walks the whole chain, where `wreck_from` walked the death list after the units.
+// Item 5133: `largest` 3,739 -> 3,736 (-3), `ai/army.rs`: `Army::add_unit`'s seated arm is
+// `groups/group/pool.rs`' `army_join_record`, beside the `pool_army` it reads.
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 11),
     ("test-tails", 0),
     ("sweep-lines", 17_310),
     ("names", 15),
     ("fields", 22),
-    ("largest", 3_739),
+    ("largest", 3_736),
 ];
 
 /// **The queue's line as the seventy-fourth pass wrote it, before
