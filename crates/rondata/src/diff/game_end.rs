@@ -62,9 +62,12 @@
 /// by leader, and row 60 (run2261) is over on 6063, its tick (6062 before).
 /// `ENDS` unchanged. Item 5132: (72, 74) stands; row 132 (run2211) is
 /// over in ours on 11773, early against 11845 (not over before): `come_out`'s
-/// Oil Platform arm moved its first parting 3465 -> 3831.
+/// Oil Platform arm moved its first parting 3465 -> 3831. Item 5149:
+/// (72, 74) -> (73, 74): an upgrade seats the figure on its point
+/// (`docs/RECGAME.md` §42), and row 132 (run2211) is over on 11846, its
+/// tick (11773 before). `ENDS` unchanged.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (72, 74);
+pub(crate) const GAME_END: (usize, usize) = (73, 74);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the

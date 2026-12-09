@@ -8094,7 +8094,9 @@ and no reading has been done on them.~~ (Answered by §42: an upgrade seats the 
 
 **Row 140 is whole: 24,001 of 24,001 states on all twelve lines** (`score_recording` on run2265). Units and guys
 go from 23,994 to 24,001, and the first parting from 9055 to none. The nineteenth reads **5 of 8 whole**
-(`NINETEENTH_LINE` (4, 8) → (5, 8)).
+(`NINETEENTH_LINE` (4, 8) → (5, 8)). The same rule moves row 132 of the eighteenth (run2211): units 4,328 →
+4,873, the first parting 4328 → 4873 (units), and ours' end 11773 → none, over on 11846, its tick (`GAME_END`
+(72, 74) → (73, 74)). Lane 5146 had named the same site on that row (a Senator, `TypeIndex` 353 → 355).
 
 **The solve** (`tools/adler_solve.py … run2265/map-18 units,guys 9055`): units and guys part with the same
 `Δa` 19, and the joint solve places the change inside one record's guys run alone, key (53, 3): seat 4's unit
