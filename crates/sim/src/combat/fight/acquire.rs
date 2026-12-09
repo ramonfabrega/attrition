@@ -1377,6 +1377,34 @@ impl Sim {
                         if score == 0 && value != 0 {
                             score = 1;
                         }
+                        if std::env::var("RON_PROBE_5153").is_ok()
+                            && (5130..=5140).contains(&self.frame)
+                            && let Obj::Building(pb) = attacker
+                            && self.buildings[pb].owner == 4
+                            && self.buildings[pb].index == 2000
+                        {
+                            let (ow, ix, ti, hp, pos) = match o {
+                                Obj::Unit(u) => (
+                                    self.units[u].owner,
+                                    self.units[u].index as i64,
+                                    self.units[u].ty.map_or(-1, |t| self.tables.unit_types[t].type_index as i64),
+                                    self.hits_left(o) as i64,
+                                    self.units[u].pos,
+                                ),
+                                Obj::Building(bb) => (
+                                    self.buildings[bb].owner,
+                                    self.buildings[bb].index as i64,
+                                    -1,
+                                    self.hits_left(o) as i64,
+                                    self.pos_of(o),
+                                ),
+                            };
+                            eprintln!(
+                                "P5153 frame {} cand {}/{} ti {} hp {} pos {:?} dist {} raw {} targeted {} in_range {} value {} score {} best {:?} near {:?}",
+                                self.frame, ow, ix, ti, hp, pos, dist, self.attack_dist(attacker, o), targeted, in_range, value, score,
+                                best.map(|(s, b)| (s, self.obj_number(b))), near.map(|(d, n)| (d, self.obj_number(n)))
+                            );
+                        }
                         // `local_70`, seeded at 0 (`find_nearby_target@00648da0:232`) and taken past
                         // `jle` (`64987d`): a score of 0 — a candidate
                         // `compare_target` answered 0 for — is never the
