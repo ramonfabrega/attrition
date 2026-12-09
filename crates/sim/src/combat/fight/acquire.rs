@@ -1782,14 +1782,6 @@ impl Sim {
             && let Obj::Unit(u) = target
         {
             eprintln!(
-                "P5153a attack_of {} object_attack {} mods {} family {} type_attack {}",
-                self.attack_of(attacker),
-                self.object_attack(attacker),
-                self.mods_of(self.owner_of(attacker) as usize).attack,
-                self.build_attack_terms(pb),
-                ap.attack
-            );
-            eprintln!(
                 "P5153v frame {} cand {} cost {} t_attack {} type_attack {} left {} health {} max {} moving {} supply {} dmg {} v_before_dmg {} ai {} order {:?} armor {:?}",
                 self.frame, self.units[u].index, tp.cost, t_attack, tp.attack, left, self.units[u].health, self.units[u].max_health,
                 self.is_moving(u), tp.is(role::IS_SUPPLY), dmg, v, ai, self.current_order(u).map(|o| format!("{:?}", o.body)),
