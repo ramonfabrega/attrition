@@ -595,13 +595,26 @@ impl Sim {
             self.army_add_group_get_num_cap(who, slot, &chain, s);
             s
         } else {
-            let seat = crate::groups::group::Seat::Army(who, slot);
-            let before = self.ai.armies[w].list[slot].units.len() as i32;
+            // **The record is the index's, not the army's** (item 5133,
+            // `docs/RECGAME.md` §37.3): `add_unit` calls `Group::add` on
+            // `groups[+0x54]`, the one record at the army's first index. An
+            // army whose group `Group::kill` unlinked still lists that
+            // index after another army's push took it, so its join lands in
+            // the linked army's record ([`Self::pool_army`]); the count
+            // deltas stay this army's (`+0x10`, `+0x14`).
+            let s = group.pool.expect("a live group has a slot");
+            let into = self
+                .pool_army(who, s)
+                .filter(|_| group.unlinked)
+                .unwrap_or(slot);
+            let seat = crate::groups::group::Seat::Army(who, into);
+            let before = self.ai.armies[w].list[into].units.len() as i32;
             self.seat_add(seat, u, false, false);
+            let grew = self.ai.armies[w].list[into].units.len() as i32 - before;
             let a = &mut self.ai.armies[w].list[slot];
-            a.num_units += a.units.len() as i32 - before;
+            a.num_units += grew;
             a.num_captains += 1;
-            a.group.pool.expect("a live group has a slot")
+            s
         };
         self.set_group(u, Some(pool));
     } // absorbs Army::member
