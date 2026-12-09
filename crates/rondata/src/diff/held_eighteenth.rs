@@ -1652,19 +1652,23 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // Item 5132: units 3,465 -> 4,327, the first parting 3465 -> 3831
         // (ammo); `come_out`'s Oil Platform arm (`docs/RECGAME.md` §35.6)
         // puts seat 6's Citizen 36 aboard a new Freighter 247 on 3465.
+        // Item 5142: ammo 4,213 -> 4,337, the first parting 3831 -> 4328
+        // (units, guys, world); piece 280's `float_lands` (`docs/RECGAME.md`
+        // §35.7) put seat 4's Missile Cruiser 140's node-3 missile at
+        // launch_x 51207 on 3831, the original's float, not the exact 51208.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                4327, 4351, 11846, 4213, 4345, 4338, 4328, 4348, 4364, 5521, 4767, 4331,
+                4328, 4351, 11846, 4337, 4345, 4338, 4328, 4349, 4364, 5521, 4767, 4331,
             ],
             first: &[
-                ("units", (4232, Some(1874798281), 1404380861)),
+                ("units", (4328, Some(2683995576), 1220052470)),
                 ("builds", (4348, Some(3980992905), 589439790)),
-                ("ammo", (3831, Some(1319898688), 3746105663)),
+                ("ammo", (4337, Some(1229551751), 2812704465)),
                 ("deaths", (4345, Some(4242329595), 4237938682)),
                 ("groups", (4338, Some(3479305989), 3041853186)),
                 ("guys", (4328, Some(1409830486), 973950612)),
-                ("leaders", (4232, Some(940091434), 2623252520)),
+                ("leaders", (4347, Some(2344719712), 3277362532)),
                 ("cities", (4364, Some(3989534620), 1133410118)),
                 ("items", (4727, Some(1165952196), 3616934152)),
                 ("goods", (4621, Some(3185723419), 602032123)),
