@@ -7484,6 +7484,40 @@ _launches_from_the_float_s_cell_on_3831` (rondata, `held_eighteenth`): `tools/mu
 - Piece 300's (Advanced Battleship) twelve `float_lands`, the other half of parked 3849c: the same sweep on the same
   packet, `pivot 300 <node> <anim> <time> <restrictions>`; no word has named them.
 
+### 35.8 Row 132 from 4328: a re-typed patriot's figure stands on its point (item 5146)
+
+**The unit** (`print_ranges … run2246/map-18 4324 4328 --rec units:153 --all`, no take). `4/153` is The Senator
+(TI 353, land, three figures) to 4327 and The President (355, one figure) on 4328, on both sides: seat 4's Senate
+re-types its patriot ([`Sim::senate_gov_hero`]). Both put the unit on (13674, 26949), the point it stepped to that
+frame, and both write the figure's `des` and `last` there. Only guy 0's `x`, `y`, `z` part: ours (13656, 26904, 27),
+the point 4327's figure held; theirs (13674, 26949, 26). World records 3077 and 3167 are its collision disc.
+
+**The rule** (`Unit::set_type@00612fa0:303`–`310`, `Guy::set_new_location@005d86f0`). The `NORMAL` tail calls
+`set_new_location(guy i, x, y, 1)` for `i < guy_mark`; it carries the disc by `CollCheck::move_unit` (not air, a
+squad figure), writes `+0xc`/`+0x10` from its arguments and `+0x14` from the ground for a land type, then `last`.
+Guy 0 trails its unit by one `Guy::move`, so on a frame the unit stepped the figure stood behind it. Ours' seat wrote
+`last` alone. Built: `seat_guy(0)` puts `movement.body` on the unit's point, then [`Sim::coll_follow`] and
+`coll_follow_off_map` carry the disc as a step's do. The speeds are not written.
+
+**The value diff** (run2246, 4328). Units range 17627 and guys range 4640, `4/153` guy 0: `x` ours 13656 → 13674,
+`y` 26904 → 26949, `z` 27 → 26, theirs 13674, 26949, 26; world 3077 bytes 23, 25, 27 `0xfe` → `0x7e` and 3167 bytes
+22, 24, 26 `0x23`/`0x3b` → `0x27`/`0x3f`, theirs. `print_ranges … 4326 4340` reads 0 ranges.
+
+**The score.** Row 132 (run2211, 11,846 states): units 4,328 → 4,873, the first parting 4328 → 4873 (units); every
+line moves (guys and world 4,874, ammo 4,893, items 9,162), and ours no longer ends on 11773. `repin_held.py --row
+132 --write`.
+
+**Tests.** `row_132_s_senator_4_153_re_typed_the_president_stands_on_its_point_on_4328` (rondata, `held_eighteenth`):
+`tools/mutate.py` dropping the body's seat holds, `((13674, 26949), (13656, 26904))`.
+
+**The next word.** 4873, units record 0: who=0's `0/0` (TI 77, at (24168, 63336)) holds one order in theirs, none
+in ours (`orders.count` 0|1; theirs' ranges 12 to 16 alone, call sites `0x4860c3`..`0x4860df`, `0x7303be`,
+`0x46df67`); `print_ranges … run2246/map-18 4869 4873`.
+
+**What is not established.**
+- A squad figure past guy 0 below `guy_mark`: the loop seats it on the unit's point too; ours' `seat_guys` seats the
+  followers by their tracks. No word has walked a re-type with `guy_mark > 1`.
+
 ## 36. Parity held out, eighteenth: row 12 from 12280 (item 5114)
 
 **The leaf, both sides** (row 12, Nile Delta, age 0, Huge, eight seats; run2205's sums, run2227's ranges from 12276
