@@ -1543,14 +1543,17 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // 8630 (1 + 58 against 60): leaders 8,756 -> 10,447, units 8,726 ->
         // 10,438, groups 8,787 -> 10,438, builds 8,727 -> 10,473, world
         // 8,788 -> 10,440, the first parting 8631 (leaders) -> 8801 (builds).
+        // Item 5128's dock arm (§35.4), merged at item 5129's gate: builds
+        // 10,473 -> 10,476, its first 8801 -> 10456; the row's first parting
+        // 8801 (builds) -> 10438 (units, groups).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                10438, 10473, 24001, 11043, 10730, 10438, 10439, 10447, 10479, 23488, 10785, 10440,
+                10438, 10476, 24001, 11043, 10730, 10438, 10439, 10447, 10479, 23488, 10785, 10440,
             ],
             first: &[
                 ("units", (10438, Some(3091524892), 3297831361)),
-                ("builds", (8801, Some(699519199), 3277639967)),
+                ("builds", (10456, Some(472451271), 4280092851)),
                 ("ammo", (10447, Some(1400979103), 4231085933)),
                 ("deaths", (10456, Some(2045878642), 2036572529)),
                 ("groups", (10438, Some(3797074771), 2614673656)),

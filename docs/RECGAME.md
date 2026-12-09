@@ -7467,7 +7467,9 @@ the embargo's world term (`NUKE_EMBARGO_WORLD × armageddon`, shipped 0).
 
 **The score.** `print_ranges … run2270/map-18 8627 8800` reads **0 ranges** (units, groups, leaders). Row 92 against
 run2209's sums: leaders 8,756 → 10,447 states, units 8,726 → 10,438, groups 8,787 → 10,438, builds 8,727 → 10,473,
-world 8,788 → 10,440, and the first parting moves 8631 (leaders) → **8801 (builds**, first parted on 8727 before), a line run2270 does not hold. Tests:
+world 8,788 → 10,440, and the first parting moves 8631 (leaders) → 8801 (builds, first parted on 8727 before). With item
+5128's dock arm merged (§35.4), builds agrees 10,476 and first parts on 10456, so the row's first parting is **10438
+(units and groups)**, lines run2270 holds, a line run2270 does not hold. Tests:
 `row_92_s_armageddon_is_sixty`, `the_count_moves_on_an_effect_s_110th_frame_and_shuts_the_nuke`,
 `the_missile_shield_turns_the_clock_back_two` (sim, `combat::nuke::tests`). `tools/mutate.py` opening the nuke arm's
 call site exits 101: row 92's leaders part on 8631 again.
