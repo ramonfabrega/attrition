@@ -60,7 +60,9 @@
 /// on 5815); row 40 early, on 9671 against 15334 (run2260, parted on 4134).
 /// Item 5135: (71, 74) -> (72, 74): the caravan's partner walk goes leader
 /// by leader, and row 60 (run2261) is over on 6063, its tick (6062 before).
-/// `ENDS` unchanged.
+/// `ENDS` unchanged. Item 5132: (72, 74) stands; row 132 (run2211) is
+/// over in ours on 11773, early against 11845 (not over before): `come_out`'s
+/// Oil Platform arm moved its first parting 3465 -> 3831.
 #[cfg(test)]
 pub(crate) const GAME_END: (usize, usize) = (72, 74);
 
@@ -140,7 +142,9 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2207, 0, 1, -1, 0),
     (2208, 0, 1, -1, 0),
     (2210, 0, 1, -1, 0),
-    (2211, 0, 0, -1, -1),
+    // Item 5132: row 132 is first over on 11773 in ours (no end before),
+    // 72 states short of the original's 11845; its first parting is 3831.
+    (2211, 10, 245, 1, 5),
     (2212, 0, 1, -1, 0),
     (2260, 0, 1, -1, 0),
     (2261, 0, 1, -1, 0),

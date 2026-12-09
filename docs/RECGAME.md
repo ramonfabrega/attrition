@@ -7395,10 +7395,55 @@ caller `Leader::set_diplo`. Still open: `Group::action_eject_all@00710b40` (from
 before the watched `inside_up` is written; the caller is the next lane's first act.
 
 **What is not established.**
-- Which caller asks the Citizen's `come_out` on 3464, and so why ours does not.
+- ~~Which caller asks the Citizen's `come_out` on 3464, and so why ours does not.~~ `Group::action_alarm`'s
+  `eject_contents(0, PEASANTS, 0, 0)`, which ours reaches too; ours refused at the arm (§35.6).
 - What the unit type's `+0x218` is (zero for a Citizen, non-zero for a boat, by the arm's use).
-- `come_out(boat, 0)`'s spot for a Freighter leaving a platform: (34200, 8136) is the platform's point plus
-  (24, 840).
+- ~~`come_out(boat, 0)`'s spot for a Freighter leaving a platform: (34200, 8136) is the platform's point plus
+  (24, 840).~~ The boat's own `come_out` sweeps the sea ring round the platform and finds it (§35.6).
+
+### 35.6 Row 132 from 3465: a Citizen leaves an Oil Platform aboard a new Freighter, built (item 5132)
+
+**The caller, ours' side.** On tick 3464 ours' `Group::action_alarm` reaches who=6's Oil Platform `6/2031` as
+theirs does (run2272's packet, DECISIONS 180 §4): [`Sim::eject_citizens_now`] is `eject_contents(0, PEASANTS, 0,
+0)`, and it asked `come_out(6/36)`. Ours' [`Sim::come_out`] then answered `host_is(0x1a6)` no for a land unit and swept
+the land ring round a platform at sea, which refused; `come_out` failing ends the walk, so `6/36` stayed inside.
+Nothing upstream of the arm was missing.
+
+**The arm, built** (`Unit::come_out@00617c10`, `617e35`–`617fb5`, the decompile and §35.5's listing read). The
+view's `host_is(0x1a6)` now answers by lineage for every unit, and its `barge` leaf births
+`current_upgrade(who, TRANSPORTBARGE)` (the barge itself when that is negative) on the platform's point through
+[`Sim::transport_boat`], `Objects::init_unit`'s port. [`Sim::come_out_by_barge`] runs the rest in the listing's
+order: `same_damage(boat, unit)`; `insert_inside(boat, unit)`, which hangs the boat under the unit, so the boat's
+`get_inside` (`ObjectData::get_inside@00651a80` climbs unit hosts to the first building) is the platform; and
+`come_out(boat, 0)`, the sea arm round the platform. On 0, `remove_from_inside(unit)` and `insert_inside(unit,
+boat)` put the unit aboard. On 1, the boat takes `die(0, −1, 0)` and the unit stays.
+
+**The value diff** (run2246, 3465). Ours on the base: no `6/247`; `6/36` `inside_up` 2031; `6/2031` `inside_down` 36.
+Ours built, as theirs: `6/247`, TI 322 (`TRANSPORTFREIGHTER`), at (34200, 8136), `damage` 118 (`same_damage` of the
+Citizen's 78 of 85); `6/36` aboard it; `6/2031` empty.
+
+**The chain's stale words.** With the arm alone, units still parted on 3465 by two words: `6/36`'s `down_who` (range
+23478) ours 0, theirs 6, and the Citizen `6/135`'s `up_who` (range 26233), at (31512, 8616), ours 4, theirs 6.
+`remove_from_inside@006480f0` ends in `add_to_world`, on the point the unit went in at, (32254, 9080), so `6/36`
+heads that cell's chain for a moment over `6/135`; `insert_inside` then opens on `remove_from_world`, and both words
+stay stale, the same splice [`Sim::boat_dies_into`] leaves (item 4530). Built as `chain_add` then `chain_remove` on
+the unit. `print_ranges … run2246/map-18 3464 3470` reads 0 ranges.
+
+**The score.** Row 132 (run2211, 11,846 states): units 3,465 → 4,327, and the first parting 3465 → 3831, on ammo.
+Every line moves: builds 4,351, ammo 4,213, deaths 4,345, groups 4,338, guys 4,328, leaders 4,348, cities 4,364,
+items 5,521, goods 4,767, world 4,331; ours' game ends on 11773. `repin_held.py --row 132 --write`.
+
+**Tests.** `row_132_s_citizen_6_36_leaves_the_oil_platform_aboard_a_new_freighter_on_3464` (rondata,
+`held_eighteenth`): red on the base at "6/247 born on 3464", green built. `tools/mutate.py`: `host_is(0x1a6)` answering no for a land unit (the base's rule) holds at "6/247
+born on 3464"; dropping the `chain_add` holds at the chain words, `(0, 4)` against `(6, 6)`.
+
+**The next word.** Ammo on 3831, record 64: the round's `launch_x` ours 51208, theirs 51207, and its spline after
+it (`print_ranges … run2246/map-18 3829 3831`).
+
+**What is not established.**
+- A squad (`uber_size > 1`) leaving a platform this way: the listing moves `this` aboard alone, and what becomes of
+  its `o_down` figures is not read; row 132's Citizen is one figure (the SEAM on [`Sim::come_out_by_barge`]).
+- The refusal arm (no free unit slot, or no spot on the sea ring) is built from the listing and walked by no capture.
 
 ## 36. Parity held out, eighteenth: row 12 from 12280 (item 5114)
 
