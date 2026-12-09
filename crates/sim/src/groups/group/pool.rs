@@ -195,6 +195,10 @@ impl Sim {
         // `+0x80 = −1` on every active member and touches no list — the unit
         // stays wherever it was listed, naming nothing (§23); past it the
         // slot is chosen and every active member pointed at it.
+        if std::env::var("RON_PROBE_5133").is_ok() && self.frame == 10438 && g.who == 5 {
+            let l: Vec<i16> = g.list.iter().map(|&u| self.units[u].index as i16).collect();
+            eprintln!("P5133 push_group f{} list {:?}\n{}", self.frame, l, std::backtrace::Backtrace::force_capture());
+        }
         let n = g.num();
         let mut cx = (self, g);
         let s = push_group_steps(

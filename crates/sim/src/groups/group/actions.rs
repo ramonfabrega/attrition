@@ -332,6 +332,10 @@ impl Sim {
         form: i32,
         width: i32,
     ) {
+        if std::env::var("RON_PROBE_5133").is_ok() && self.frame == 10438 && g.who == 5 {
+            let l: Vec<i16> = g.list.iter().map(|&u| self.units[u].index as i16).collect();
+            eprintln!("P5133 move_near f{} army {:?} pushed {:?} list {:?} to ({},{})\n{}", self.frame, g.army, g.pushed, l, to.x, to.y, std::backtrace::Backtrace::force_capture());
+        }
         if !self.group_is_on_map(g) || g.list.is_empty() {
             return;
         }
