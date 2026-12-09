@@ -955,17 +955,6 @@ impl Sim {
                 }
             }
         }
-        if !greet.is_empty() && std::env::var("RON_PROBE_5137").is_ok() {
-            eprintln!(
-                "PROBE5137 frame {} b {b} who {who} ty {ty} pos ({},{}) old {old:#x} now {now:#x} force {force} started {started} greet {greet:?} masks {:?}",
-                self.frame,
-                self.buildings[b].pos.x,
-                self.buildings[b].pos.y,
-                (0..self.territory.players.len().min(8))
-                    .map(|o| self.stored_ally_mask(o as crate::Player))
-                    .collect::<Vec<_>>()
-            );
-        }
         for o in greet {
             self.meet(who, o);
         }
