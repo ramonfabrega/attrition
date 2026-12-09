@@ -642,11 +642,24 @@ comparison. `a_building_seen_by_the_enemy_is_first_contact` and
 the standing oracle is `treaties` in the leader-record comparison across
 the four windows above.
 
-**The attrition path is a stated seam.** Its three sites are read and not
+~~**The attrition path is a stated seam.** Its three sites are read and not
 wired, because instrumented over run53's 24,000 frames **no unit of
 either leader reaches a non-exempt attrition outcome** (item 382), so no
 capture on this disk can tell whether it is right. A map where an army
-campaigns abroad would; that is when to wire it.
+campaigns abroad would; that is when to wire it.~~ **Wired by item 5138**
+(`docs/RECGAME.md` §41). The Huge map's run2265 is that map. Past every
+exemption, the peace arm (`process_attrition@005e11a0:251`), the assassin arm (`:283`)
+and the generic arm under `get_attrition() != 0` (`:315`) each call
+`Leader::meet(owner, ground)` unless the owner's `treaties[ground] & 1` is
+set. That bit is read raw, with no defeated test. In ours this is every
+`Outcome::Period` on ground a player owns, in `Sim::process_attrition`'s
+refresh. Seat 7's Citizen, at war on seat 6's ground, meets them on 5956
+on both sides. The leaders line goes from 5957 to whole, and nothing else
+meets. `a_bleed_on_another_player_s_ground_is_first_contact` is the test.
+Two things stay unread. The peace arm meets even inside the war grace,
+where it returns 0, and ours' `in_war_grace` is never set. A unit on
+unowned ground under a non-zero `neutral_attrition` reaches `Leader::meet`
+with `ground` −1, and ours does not call it.
 
 ## 6.3 The contact frame itself — 7945, on both sides (2026-09-21)
 

@@ -420,6 +420,50 @@ fn an_allys_ground_takes_no_attrition_and_one_way_is_no_alliance() {
     assert!(!ticks.is_empty());
 }
 
+/// **A bleed is first contact** (`Unit::process_attrition@005e11a0:251`,
+/// `:283`, `:315`; item 5138, `docs/VISION.md` §6.2): past every exemption,
+/// each arm that gives a period calls `Leader::meet(owner, ground)`, both
+/// ways, unless the owner's met bit is set. Run2265's seat 7 Citizen, at war
+/// on seat 6's ground, met them on 5956 in theirs and never in ours before.
+#[test]
+fn a_bleed_on_another_player_s_ground_is_first_contact() {
+    let met = |sim: &Sim| {
+        (
+            sim.leaders.treaties[0][1] & 1,
+            sim.leaders.treaties[1][0] & 1,
+        )
+    };
+
+    // At war, inside the border: the generic arm, on the first refresh.
+    let mut sim = skirmish(1);
+    sim.add_unit(Unit::new(0, 0, centre_of(Cell::new(15, 0)), 100));
+    assert_eq!(met(&sim), (0, 0));
+    run(&mut sim, 1);
+    assert_eq!(met(&sim), (1, 1), "a war bleed did not meet");
+
+    // Outside the border, nothing bleeds and nothing meets.
+    let mut sim = skirmish(1);
+    sim.add_unit(Unit::new(0, 0, centre_of(Cell::new(8, 0)), 100));
+    run(&mut sim, 600);
+    assert_eq!(met(&sim), (0, 0), "unowned ground met");
+
+    // At peace, not allied: the peace arm meets.
+    let mut sim = skirmish(1);
+    sim.leaders.at_war = vec![vec![false; 2]; 2];
+    sim.add_unit(Unit::new(0, 0, centre_of(Cell::new(15, 0)), 1000));
+    run(&mut sim, 1);
+    assert_eq!(sim.units[0].attrition, T_PEACE);
+    assert_eq!(met(&sim), (1, 1), "a peace bleed did not meet");
+
+    // An ally's ground is exempt before any arm: no meeting.
+    let mut sim = skirmish(1);
+    sim.leaders.at_war = vec![vec![false; 2]; 2];
+    sim.leaders.allied = vec![vec![true; 2]; 2];
+    sim.add_unit(Unit::new(0, 0, centre_of(Cell::new(15, 0)), 1000));
+    run(&mut sim, 96);
+    assert_eq!(met(&sim), (0, 0), "an exempt unit met");
+}
+
 /// **The period's two `unit_masks` bits** (`Unit::process_attrition@005e11a0`,
 /// item 4514, `docs/CHECKSUM.md` §18.3): the refresh clears `0x400080`, the war
 /// arm's period sets `0x80`, and the peace and assassin arms set both, the

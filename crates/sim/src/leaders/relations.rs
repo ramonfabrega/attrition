@@ -60,10 +60,10 @@ impl Sim {
     /// the reason this hangs off the fog (`docs/VISION.md` §6.2) — and
     /// `Unit::process_attrition@005e11a0`, at **three** sites — its war
     /// arm, its assassin arm, and the generic one under
-    /// `get_attrition() != 0`, each after every exemption. That path is
-    /// dead in every capture this crate is diffed against — 0 non-exempt
-    /// outcomes over run53's 24,000 frames, measured by item 382 — and is
-    /// not wired here; the seam is stated in `docs/VISION.md` §6.2.
+    /// `get_attrition() != 0`, each after every exemption, wired in
+    /// [`Sim::process_attrition`]'s refresh (item 5138: dead over run53's
+    /// 24,000 frames by item 382, live on the Huge map's run2265, where
+    /// seat 7's Citizen bleeding on seat 6's ground meets them on 5956).
     ///
     /// `RON_DEBUG_MEET` prints the frame each contact lands on, which is
     /// the only thing about this mechanic no capture on this disk pins:
