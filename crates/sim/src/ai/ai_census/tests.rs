@@ -1176,5 +1176,5 @@ fn an_ally_lends_its_sight_only_from_its_own_turn_in_the_meeting_loop() {
     sim.census_meet(3);
     assert!(sim.has_met(3, 2), "ally 1's bit is in by i = 2");
     assert!(sim.has_met(2, 3), "the met bit is set both ways");
-    assert!(!sim.has_met(3, 0), "seat 0's building holds 3's own bit");
+    assert!(sim.has_met(3, 0), "seat 0's building holds 3's own bit");
 }

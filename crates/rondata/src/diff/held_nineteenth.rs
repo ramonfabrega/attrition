@@ -1415,7 +1415,15 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5137: 8376 → none, every line 24,001 of 24,001; the census's
+        // meeting ors each ally's bit in at its own turn of the loop
+        // (`plan_strategy@006b9620:212`–`218`, `docs/RECGAME.md` §38.4).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2260: row 40
     Some(super::held_out::FirstScore {
@@ -1567,8 +1575,10 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// (1, 8), all eight taken and pinned as found. Item 5135: (1, 8) ->
 /// (2, 8), row 60 whole (the caravan's partner walk goes leader by
 /// leader, `docs/RECGAME.md` §38.1). Item 5134: (2, 8) -> (3, 8), row 80
-/// whole (the Royal Mameluke's walking release, §38.2).
-pub(crate) const NINETEENTH_LINE: (usize, usize) = (3, 8);
+/// whole (the Royal Mameluke's walking release, §38.2). Item 5137: (3, 8)
+/// -> (4, 8), row 20 whole (the census's meeting reads the ally mask as it
+/// grows, §38.4).
+pub(crate) const NINETEENTH_LINE: (usize, usize) = (4, 8);
 
 /// **The nineteenth battery** (item 5126; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
