@@ -2446,6 +2446,11 @@ Closed by the second reading, struck here and answered where they belong:
   item 4746 that slot is the army's record alone, so `push_group_slot`'s
   equal arm finds no `Pushed` entry and copies again, where the listing
   keeps the record. No capture has been shown to reach it.
+- **An unlinked army still listing a slot another army's push took**
+  (item 5131, `docs/RECGAME.md` §37.2): `Sim::pool_army` makes the linked
+  army the record, but the original's unlinked army still lists the index
+  and its `Army::normalize` counts and commands the other army's members;
+  this crate keeps it on the slot with an empty list.
 
 ## 14. Second reading — landed, and applied
 
