@@ -1170,7 +1170,10 @@ fn an_ally_lends_its_sight_only_from_its_own_turn_in_the_meeting_loop() {
         !sim.has_met(1, 0),
         "seat 1 asks seat 0 holding its own bit alone"
     );
-    assert_eq!(sim.ai.ai[1].census.ally_mask, 0b1010, "ally 3 joins at i = 3");
+    assert_eq!(
+        sim.ai.ai[1].census.ally_mask, 0b1010,
+        "ally 3 joins at i = 3"
+    );
 
     sim.census_ally_mask(3);
     sim.census_meet(3);
