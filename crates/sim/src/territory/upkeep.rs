@@ -314,6 +314,21 @@ impl Sim {
             {
                 self.note_attrition_arm(self.units[i].owner, frame);
             }
+            // **The arms' meeting** (`Unit::process_attrition@005e11a0:251`,
+            // `:283`, `:315`; item 5138): past every exemption, the peace
+            // arm, the assassin arm and the generic arm under
+            // `get_attrition() != 0` each call `Leader::meet(owner, ground)`
+            // unless `treaties[ground] & 1` is already set. A bleed on
+            // another player's ground is first contact (run2265's seats 6
+            // and 7 on 5956).
+            if let crate::territory::attrition::Outcome::Period { .. } = outcome
+                && let Some(o) = self.world.owner_at(self.units[i].pos).player()
+            {
+                let owner = self.units[i].owner;
+                if o != owner && !self.has_met(owner, o as usize) {
+                    self.meet(owner, o);
+                }
+            }
             let unit = &mut self.units[i];
             // `Unit::process@00610bc0:453`, the refresh's clear of the
             // veto's mark (item 4554).
