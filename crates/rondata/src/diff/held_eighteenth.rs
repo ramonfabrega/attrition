@@ -1536,17 +1536,20 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // first parting 0 -> 3503 (world). Item 5111 (`docs/RECGAME.md`
         // §33), a city's close re-masking every other city whole: world
         // 4,211 -> 8,788, the first parting 3503 (world) -> 6979 (groups).
+        // Item 5120 (§37), a building pushed again onto an army's emptied
+        // slot equals its record: groups 6,979 -> 8,787, units 7,030 ->
+        // 8,726, the first parting 6979 (groups) -> 8631 (leaders).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                7030, 8727, 24001, 8897, 8786, 6979, 8757, 8756, 8796, 14855, 8879, 8788,
+                8726, 8727, 24001, 8897, 8786, 8787, 8757, 8756, 8796, 14855, 8879, 8788,
             ],
             first: &[
-                ("units", (7030, Some(2093272202), 229493905)),
+                ("units", (8726, Some(4088151871), 3549836538)),
                 ("builds", (8727, Some(364489780), 149531120)),
                 ("ammo", (8757, Some(2061775125), 1873486246)),
                 ("deaths", (8786, Some(626096012), 528316299)),
-                ("groups", (6979, Some(305559799), 2888464810)),
+                ("groups", (8787, Some(4047277664), 3235024391)),
                 ("guys", (8757, Some(3457123278), 1034917260)),
                 ("leaders", (8631, Some(2521170127), 3699441960)),
                 ("cities", (8796, Some(4100719093), 3687842290)),
@@ -1585,25 +1588,13 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // sortie's air-defense search on `circle_radius[3]` cells; ours is
         // no longer over before the original's close on 13013. Item 5123:
         // 8772 -> 8890 (units, leaders), the collision scan's whole chain,
-        // a wreck in its place (units agreeing 8,887 -> 8,890).
+        // a wreck in its place (units agreeing 8,887 -> 8,890). Item 5127:
+        // 8890 -> whole (13,014 of 13,014 on all twelve lines), a bribed
+        // decoy's closed slot is no decoy, so its round in flight strikes.
         moved: Some(super::held_out::Score {
             states: 13014,
-            agreed: [
-                8890, 8903, 13014, 8896, 8899, 8916, 8892, 8890, 8910, 10117, 9962, 8897,
-            ],
-            first: &[
-                ("units", (8890, Some(4058958843), 3849702515)),
-                ("builds", (8903, Some(2121272591), 2029587724)),
-                ("ammo", (8896, Some(3379990034), 2849935708)),
-                ("deaths", (8899, Some(4036601184), 4168787297)),
-                ("groups", (8916, Some(2355794127), 3001523570)),
-                ("guys", (8892, Some(3248303746), 1280126290)),
-                ("leaders", (8890, Some(3368455542), 3117256056)),
-                ("cities", (8907, Some(3192113363), 3904096469)),
-                ("items", (10117, Some(1045824682), 1040057510)),
-                ("goods", (9962, Some(1972791579), 680945819)),
-                ("world", (8897, Some(811890465), 4051335131)),
-            ],
+            agreed: [13014; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1638,14 +1629,19 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // Item 5118: builds 3,109 -> 3,464, the first parting 3109 -> 3153
         // (builds); `Wall::process`'s territory reveal (`docs/RECGAME.md`
         // §35.1) gives seat 1's city 2044 on seat 5's land `ever_seen` 234.
+        // Item 5128: builds 3,464 -> 3,465, the first parting 3153 -> 3465
+        // (units, builds, ammo, guys, world); `do_damage`'s dock arm
+        // (`docs/COMBAT.md` §7.5, `docs/RECGAME.md` §35.4) gives seat 5's
+        // Shipyard 2028, struck by the dead Mig 1/117's crash round,
+        // `build_masks` 0x5030 on 3153.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                3465, 3464, 11846, 3465, 3476, 3475, 3465, 3465, 3512, 8930, 3546, 3465,
+                3465, 3465, 11846, 3465, 3476, 3475, 3465, 3465, 3512, 8930, 3546, 3465,
             ],
             first: &[
                 ("units", (3465, Some(655459898), 1591790991)),
-                ("builds", (3153, Some(3410455255), 639068951)),
+                ("builds", (3465, Some(3875447888), 4122584369)),
                 ("ammo", (3465, Some(4202046580), 2137793033)),
                 ("deaths", (3476, Some(163191632), 187243345)),
                 ("groups", (3472, Some(725749458), 2045578946)),
@@ -1683,8 +1679,9 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// row 72 whole (the muster's enemy search keeps the last of a tie,
 /// `docs/RECGAME.md` §32.2). Item 5114: (4, 8) -> (5, 8), row 12 whole (a
 /// computer's units-only search walks buildings too, `docs/RECGAME.md`
-/// §36).
-pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (5, 8);
+/// §36). Item 5127: (5, 8) -> (6, 8), row 112 whole (a bribed decoy's
+/// closed slot is no decoy, `docs/RECGAME.md` §34.4).
+pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (6, 8);
 
 /// **The eighteenth battery** (item 5103; DECISIONS 178 §5), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
@@ -2240,6 +2237,78 @@ mod tests {
         );
     }
 
+    /// **Row 112's 8890 (item 5127, `docs/RECGAME.md` §34.4): a bribed
+    /// decoy's round in flight is a real blow.** On 8889 who=5 bribes
+    /// who=2's decoy Light Tank `2/130` (run2266's packet:
+    /// `SpellType::cast_bribe+0x385` calls `Unit::swap_team`, whose
+    /// `Unit::close+0xbe5` writes the old slot's `unit_masks` 0x51005 →
+    /// 0x51004). Its round, slot 13, lands on `5/122` in the same tick's
+    /// `Objects::inc_time`, and `Object::do_damage`'s decoy head reads the
+    /// closed slot's bit clear: 12 dealt, `damage_frame` 8889,
+    /// `damage_o` 130. Every units and leaders range on 8889 and 8890
+    /// against run2236's, and the three fields by name.
+    #[test]
+    fn row_112_s_bribed_decoy_s_round_strikes_5_122_on_run2236() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(5) else {
+            eprintln!("skipping: row 112's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2236/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2236's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 112's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        for state in 8889..=8890 {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let set = record.first_of(state - 1).expect("the state's set").clone();
+            let all = record.ranges(&set).expect("the set's ranges");
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            for (li, name) in [(0u8, "units"), (7, "leaders")] {
+                let ours = lines[usize::from(li)].as_ref().expect(name);
+                let theirs: Vec<_> = all.iter().filter(|r| r.line == li).collect();
+                assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on {state}");
+                for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                    assert_eq!(
+                        a.bytes, b.bytes,
+                        "{name} range {k} on {state}, record {} {}",
+                        a.record, a.field
+                    );
+                }
+            }
+        }
+        let sim = &built.sim;
+        let old = sim
+            .units
+            .iter()
+            .rposition(|u| u.owner == 2 && u.index == 130)
+            .expect("2/130");
+        assert!(!sim.units[old].alive(), "2/130 is closed by the bribe");
+        assert!(!sim.units[old].decoy, "a closed slot is no decoy");
+        let aa = sim.unit_by_o(5, 122).expect("5/122");
+        let c = &sim.units[aa].combat;
+        assert_eq!(
+            (c.damage_frame, c.damage_o, c.damage_who),
+            (8889, 130, 2),
+            "5/122's overkill record names the bribed decoy's round"
+        );
+    }
+
     /// **Row 132's struck city is struck by a dead Mig's crash on 3152**
     /// (item 5124, `docs/RECGAME.md` §35.3). On 3153 seat 5's Small City
     /// `5/2028` reads `build_masks` `0x5030` in run2246's builds range
@@ -2249,10 +2318,19 @@ mod tests {
     /// takes 2 of 5,304 off the city. run2246's ammo line agrees on 3152,
     /// the round's `owner` and `o` with it, so theirs' blow is the same
     /// round. The attacker is no Flamethrower (`0x83`), so
-    /// `do_damage@0064a480:953`'s arm cannot set the bit, and the city is
-    /// no dock (`is_dock`, `is(0x1b0)`), so `:1136`'s cannot either.
+    /// `do_damage@0064a480:953`'s arm cannot set the bit.
+    ///
+    /// **And `5/2028` is no city: it is seat 5's Shipyard** (item 5128,
+    /// run2268's packet at logger frame 3152: the object's `+0x18` is
+    /// `TypeIndex` 434, `SHIPYARD`, `is_list` DOCK, ANCHORAGE, SHIPYARD).
+    /// `step4.py --watch` over tick 3152 names the writer: `take_damage`
+    /// stores `0x1030`, then `eject_contents(1, -1, 0, 1)` from
+    /// `do_damage+0x1c8c` stores `0x5030` — `:1136`'s arm, the target
+    /// `is(DOCK)` and the attacker's `domain` air
+    /// ([`sim::Sim::dock_struck_from_the_air`]). A mutation that drops the
+    /// arm turns the last assertion red.
     #[test]
-    fn row_132_s_city_5_2028_is_struck_by_the_mig_1_117_s_crash_on_3152() {
+    fn row_132_s_shipyard_5_2028_defers_its_ejection_under_the_mig_1_117_s_crash_on_3152() {
         let Some(inst) = crate::testenv::install() else {
             return;
         };
@@ -2291,6 +2369,20 @@ mod tests {
             .building_by_o(5, 2028)
             .expect("5/2028 stands on 3152");
         assert_eq!(built.sim.buildings[b].damage, 0, "5/2028 whole on 3152");
+        let ty = built.sim.buildings[b].ty.expect("5/2028 has a type");
+        let types = &built.sim.tables.build_types;
+        assert_eq!(
+            (
+                sim::cities::build::is(types, ty, sim::cities::build::Ident::Dock),
+                sim::cities::build::is(types, ty, sim::cities::build::Ident::Village),
+            ),
+            (true, false),
+            "5/2028 is of the Dock's line (theirs' Shipyard, 434), no city"
+        );
+        assert!(
+            !built.sim.buildings[b].eject_pending,
+            "5/2028 holds no ejection on 3152"
+        );
         stream.apply(built.sim.frame as i32, &mut built);
         built.tick();
         assert!(
@@ -2307,6 +2399,11 @@ mod tests {
             (bd.damage, bd.construct_hits),
             (2, 5304),
             "5/2028 on 3153: struck for 2, far from `hits(0)`"
+        );
+        assert!(
+            bd.eject_pending,
+            "5/2028 on 3153: `build_masks` 0x5030 in run2246, the dock's \
+             ejection deferred by an air attacker's blow"
         );
     }
 }

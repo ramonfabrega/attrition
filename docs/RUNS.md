@@ -48909,3 +48909,62 @@ The take: item 5103's line with `~/ron-golden/run2265`, waited on with `waitrun.
   1,111,176,480 bytes, SHA-256 `3e134b56c2cbaa85f8a136a94b0a1571ceeefd095568f1f1cef2503d1f1ea444`.
 
 **What it holds**: `diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_rows_120_and_140`, `NINETEENTH_SCORES[7]`: walls alone whole on 24,001 states; leaders first parts on 5957 (leaders ours 1708855651, theirs 3136491877), units 6433, builds 6433, guys 6433, world 6438, ammo 6442, groups 6469, goods 6584, deaths 6666, cities 6708, items 6794, to 24,000.
+## run2268 — parity held out, eighteenth, row 132's file to 3,158, a packet at logger frame 3152 (2026-12-08, item 5128, `att-5128`)
+
+`docs/journal/2026-12-08-item-5128.md`, `docs/RECGAME.md` §35.4. **What the disk could not answer**: run2246's ranges
+print `5/2028`'s `build_masks` `0x5030` on 3153 and not what set it, and item 5124's reading found no writer that fits.
+The state first parts on 3153, so the tick that writes it is trace tick 3152 and the packet is logger frame 3152
+(`docs/EMULATOR.md` §8; the brief's 3151 would have left two ticks to emulate). The take: `TMPDIR=<fresh>
+RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2268 --recording
+~/ron-golden/recordings/item5103-row132-24000.rcx --end-frame 3158 --cover cover=1 --log-window 3146 3156 --detail
+end:MISC --timeout 3600 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=3152
+--tracer-def FS_MS=30000u --tracer-def 'RON_STATE_PLAN="<item 597's plan.h>"'`, waited on with `waitrun.sh` in the
+background. `tools/gamelog/away.sh` exited 0 before the launch. Disk 228 GB free before.
+
+- **The run**: pool lane 1, launched 12:13:07 −05:00, exited 12:18:43 (335 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 3158, seed 12345, map 18. The recording is `5f05e5b1…`.
+- **The packet**: `frame-snapshot.bin`, 997,401,964 bytes, SHA-256
+  `587bfba7acc47e390008ce13d2562d31672d3e309aa70bf1ebcf165600f5ea4b`. `unitaddr.py` at (66048, 26112) finds one
+  object, `0x15125e5c`: who 5, `o` 2028, `+0x60` `0x1000`, its type data `+0x18` `0x36c10e4`, `TypeIndex` 434
+  (`SHIPYARD`), `is_list` 432, 433, 434.
+- **`step4.py --entry 65dce0 --then 65db70 --watch 0x15125e5c+0x60:2`** with the three pokes: 7,199,049 instructions
+  to the return. Four writes: `Wall::process+0x3ff` and `+0x41b` (`0x1000`), `take_damage+0x4c9` (`0x1030`), and
+  `eject_contents+0x8a` (`0x5030`). `--hook 64cd20` shows `eject_contents(1, -1, 0, 1)` on the object, returning to
+  `do_damage+0x1c8c`; `--hook 64c0a2/64c0a8/64c0dd`: vtable `b42b94`'s slot `+0x108` (the PE: `0x472a70`,
+  `is_dock`) answers 1, and the attacker's `TypeIndex` is `0x12b` (`MIG`). Scratch: `$CLAUDE_JOB_DIR/tmp` (not kept).
+- Filed with `filerun.py run2268 heldout18-row132-packet3152` (linked).
+
+**What it holds**: the writer of row 132's 3153 word, `do_damage:1136`'s dock arm. The rule is built (item 5128,
+`Sim::dock_struck_from_the_air`); no test reads the packet. Run 2269 was reserved for a second packet and not taken.
+## run2266 — parity held out, eighteenth, row 112's file to 8,895, a packet at logger frame 8889 (2026-12-08, item 5127, `att-5127`)
+
+`docs/RECGAME.md` §34.4. **What the disk could not answer**: run2236's ranges show `2/130`'s round strike `5/122` on
+8889 in theirs and the shooter's dumped `unit_masks` decoy bit set, and no dump prints what `Object::do_damage`'s
+decoy head reads. The blow's tick is `game->frame` 8889 (`damage_frame`), so the packet is logger frame 8889, not
+the 8888 item 5125 named (EMULATOR §8: a packet at logger frame N runs tick N). The take: `TMPDIR=<fresh>
+RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2266 --recording
+~/ron-golden/recordings/item5103-row112-24000.rcx --end-frame 8895 --cover cover=1 --log-window 8883 8893 --detail
+end:MISC --timeout 3600 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=8889
+--tracer-def FS_MS=30000u --tracer-def 'RON_STATE_PLAN="<item 597's plan.h>"'`, waited on with `waitrun.sh` in the
+background. The console was idle 2,085 s (`tools/gamelog/away.sh`). Disk 228 GB free before.
+
+- **The run**: pool lane 2, launched 12:13:47 −05:00, exited 12:24:29 (642.5 s), exit 0, `success`, no page fault,
+  no relaunch, `last_frame` 8895, seed 12345, map 14. The recording's SHA-256 is `d69cbc03…`.
+- **The packet**: `frame-snapshot.bin`, 1,004,201,236 bytes, SHA-256
+  `429e3008b3ca1769c1b366fca3f74f29bf024083f94303c427e46dc8c2fa7c28`, frame 8889. `units[2][130]` and
+  `objects[2][130]` are one object, `0x151140b4` (who 2, o 130, `unit_masks` `0x51005`); `5/122` at `0x16b8e8bc`
+  (`damage_frame` 8837).
+- **`step4.py --entry 65db70`** (`Objects::inc_time` alone) refuses `2/130`'s blow at the head (`64a4dc` to
+  `64c86b`). **`--entry 65dce0 --then 65db70`** faults in `PathFinder::find_upath` on `fs:0x2c` (`683403`): unicorn
+  could not map the TEB range, so the TLS pointer reads 0. `--poke 7ffc202c=40351100` writes back the packet's own
+  TLS pointer for TEB `7ffc2000` (its guard word `[+8]` equals the epoch `[0xee14fc]` 0x80000035); with it and
+  `--poke 97fb30=31C0C3 --poke 63c580=31C0C21800` the tick runs whole, 14,383,762 instructions. `--watch
+  0x151140b4+0x68:4`: `Unit::close+0xbe5` (`0060fa35`) writes 0x51005 → 0x51004 at instruction 6,902,355, inside
+  `process_all`; `--watch 0x16b8e8bc+0x4c:4`: `do_damage+0x197` stamps 8889 in `inc_time`. `--hook 60ee50` and
+  `--hook 6118d0`: the close is `Unit::swap_team+0x762`'s, and `swap_team(5)` is
+  `SpellType::cast_bribe+0x385`'s. Scratch: `$CLAUDE_JOB_DIR/tmp` (not kept).
+- Filed with `filerun.py run2266 heldout18-row112-packet8889` (linked).
+
+**What it holds**: who=5 bribes who=2's decoy Light Tank `2/130` on 8889, and the old slot's decoy bit is cleared by
+the close. The rule is built (item 5127, `Sim::unit_swap_team`); no test reads the packet. Run 2267 was reserved and
+not taken.

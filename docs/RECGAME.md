@@ -7078,6 +7078,42 @@ and `Group::action_unitmask@006fcb90` (sets or clears `param_1`). The next act i
 `RON_STATE_FRAME=8888`, hooked at `64a4d8` on the slot 13 landing. It reads `eax`, `[eax+0x68]` and `objects[2][130]`,
 which tells whether the bit reads 0 there or the pointer is not `2/130`'s.
 
+### 34.4 Row 112 from 8890: a bribed decoy's closed slot is no decoy (item 5127)
+
+**The packet.** run2266 (`docs/RUNS.md`) at logger frame 8889, the blow's own tick (`damage_frame` 8889; a packet
+at logger frame N runs tick N, so 34.3's 8888 would have left two ticks). On it `units[2][130]` and
+`objects[2][130]` are one object, `unit_masks` 0x51005. `Objects::inc_time` alone refuses the round at
+`do_damage`'s head (`64a4dc`). The whole tick (`process_all`, then `inc_time`; the TEB's TLS pointer poked back,
+`docs/RUNS.md`) strikes: `Unit::close+0xbe5` (`0060fa35`) writes `2/130`'s `unit_masks` 0x51005 → 0x51004 inside
+`process_all`, through `Unit::swap_team+0x762`, which `SpellType::cast_bribe+0x385` calls with who=5. Then
+`do_damage+0x197` stamps `5/122`'s `damage_frame` 8889.
+
+**The direction and the rule.** Both sides bribe `2/130` on 8889 (its record and the copy's agree). The predicate the
+head reads is the shooter slot's own bit 0, and `Unit::close`'s last statement clears it on every path, the bribe's
+included (COMBAT §7.1). Ours' `Sim::unit_swap_team` (`crates/sim/src/spells/bribe.rs`) closed the old squad without
+`clear_decoy_at_close`, which every other close path calls, so the closed `2/130` still read as a decoy and its round
+in flight struck nothing. It now clears it. The new unit keeps bit 0 on both sides (`swap_team` copies every mask
+but `0x40000`), so the bribed decoy stays a decoy under who=5.
+
+**The value diff.** On 8890, units record 122 (`5/122`): `damage` ours 69 → 81, theirs 81; `damage_frame` 8837 →
+8889; `damage_o` 74 → 130. Leaders 2 and 5, bytes 2644 and 2646 (the blow's counters): 0x17 → 0x18 and 0x15 → 0x16,
+theirs'.
+
+**The score.** Row 112 (run2210, 13,014 states): **whole**, all twelve lines 13,014 of 13,014 (units and leaders
+8,890, builds 8,903, ammo 8,896, deaths 8,899, groups 8,916, guys 8,892, cities 8,910, items 10,117, goods 9,962,
+world 8,897 → 13,014). The first parting 8890 → none. `EIGHTEENTH_LINE` (5, 8) → (6, 8)
+on the merged tree (item 5114 took row 12 whole beside it). Rows 92 and 132 did not
+move.
+
+**Tests.** `diff::held_eighteenth::tests::row_112_s_bribed_decoy_s_round_strikes_5_122_on_run2236` (rondata): every
+units and leaders range on 8889 and 8890 against run2236's, the closed `2/130` no decoy, and `5/122`'s
+`(damage_frame, damage_o, damage_who)` (8889, 130, 2). Red on the base on units range 27623 (record 122, `damage`
+69 against 81); `tools/mutate.py` dropping the new `clear_decoy_at_close` turns it red the same way (`zsh exited
+101`). The pin is `EIGHTEENTH_SCORES[5].moved`.
+
+**What is not established.** Which of who=5's units cast the bribe, and why on 8889: both sides agree, so it was not
+read.
+
 ## 35. Parity held out, eighteenth: row 132 from 1134 (item 5113)
 
 **The word.** Row 132 (run2211's sums: East Indies, age 8, the Huge map, eight seats in four teams of two; 11,846
@@ -7192,7 +7228,9 @@ On 3153 one range parts: builds range 8939, record 2028, `build_masks`, ours 414
 
 **Whose city** (a probe in the solve walk, reverted whole). Every seat holds an `o` 2028, a city. On 3153 only seat
 5's, `5/2028` (`b174`, hits 5304, at (66048, 26112)), holds `under_attack` 3 (`0x30`): it takes 2 damage on 3152 and
-is marked. Seat 7's (`b215`) reads `0x1000`. So the record is seat 5's, not seat 7's as §35.1 read it.
+is marked. Seat 7's (`b215`) reads `0x1000`. So the record is seat 5's, not seat 7's as §35.1 read it. **And it
+is seat 5's Shipyard (`TypeIndex` 434), not a city** (item 5128's packet, §35.4): every reading below that calls it
+the city is of the wrong type.
 
 | state | record | field | ours | theirs |
 |---|---|---|---|---|
@@ -7267,15 +7305,50 @@ The city takes 2 of 5,304. No other round lands near the city on 3152. The only 
 So the premise has a hole: an input this reading takes as agreeing does not agree, or a writer this grep misses
 exists. Its next step is a packet, not a further reading.
 
-**The assertion.** `row_132_s_city_5_2028_is_struck_by_the_mig_1_117_s_crash_on_3152` (rondata, `held_eighteenth`):
+**The assertion.** `row_132_s_city_5_2028_is_struck_by_the_mig_1_117_s_crash_on_3152` (rondata, `held_eighteenth`;
+renamed by item 5128 to `row_132_s_shipyard_5_2028_defers_its_ejection_under_the_mig_1_117_s_crash_on_3152`):
 the round's shooter is the dead `1/117` with `TI` 299, the city is whole on 3152, and it reads damage 2 and
 `construct_hits` 5,304 on 3153.
 
 **What is not established.**
-- Which function writes theirs' `0x4000` on hook frame 3152. A packet at `RON_STATE_FRAME=3151`, with `step4.py
-  --watch` on `5/2028`'s `+0x60` over `Objects::process_all`, names it.
-- Whether theirs' Mig record at `objects[1][117]` still reads `MIG` on 3152. A unit born into a freed slot would change
-  `this`, but ours holds no live `1/117`, and the units line agrees.
+- ~~Which function writes theirs' `0x4000` on hook frame 3152. A packet at `RON_STATE_FRAME=3151`, with `step4.py
+  --watch` on `5/2028`'s `+0x60` over `Objects::process_all`, names it.~~ `do_damage:1136`'s dock arm: `5/2028` is a
+  Shipyard, not a city, so `is_dock` holds (§35.4).
+- ~~Whether theirs' Mig record at `objects[1][117]` still reads `MIG` on 3152.~~ It does: the packet's hook at
+  `64c0dd` reads the attacker's `TypeIndex` `0x12b` (§35.4).
+
+## 35.4 Row 132 from 3465: a dock struck from the air defers its ejection (item 5128)
+
+**The packet** (run2268, logger frame 3152, `docs/RUNS.md`). The state first parts on 3153, so the tick that writes
+it is trace tick 3152 and the packet is logger frame 3152 (`docs/EMULATOR.md` §8), not the 3151 the booking named.
+`unitaddr.py` at (66048, 26112) finds one object, who 5, `o` 2028, `build_masks` `0x1000`. Its type data (`+0x18`)
+is `TypeIndex` 434, **`SHIPYARD`**, `is_list` DOCK, ANCHORAGE, SHIPYARD. §35.2 and §35.3 read it as a Small City.
+
+**The writer.** `step4.py --entry 65dce0 --then 65db70 --watch 0x15125e5c+0x60:2` over tick 3152 records four
+writes: `Wall::process` twice (`0x1000`), `Object::take_damage+0x4c9` (`0x1030`, the blow's `under_attack`), and
+`Object::eject_contents+0x8a` (`0x5030`). The last is `eject_contents(1, -1, 0, 1)` called from
+`do_damage+0x1c8c`, the `:1136`–`:1154` arm §35.3 ruled out on the city's type. Hooks: vtable `b42b94`'s slot
+`+0x108` (`BuildTypeData::is_dock@00472a70`, the PE) answers 1 on the Shipyard's type, and the attacker's
+`TypeIndex` is `0x12b`, the Mig, so the arm's air test (`domain`, `+0x218` == 2) decides it. The rule is
+`docs/COMBAT.md` §7.5.
+
+| state | record | field | ours (base) | ours (5128) | theirs |
+|---|---|---|---|---|---|
+| 3153 | builds `5/2028` (seat 5's Shipyard, struck by `1/117`'s crash round on 3152) | `build_masks` | `0x1030` | `0x5030` | `0x5030` |
+
+**The build.** `Sim::dock_struck_from_the_air` (`crates/sim/src/combat/fight/dock.rs`), called from `deliver` on a
+Build-proper hit that did not kill, after `sunkawakan_pay` and ahead of the capture check. Red first:
+`row_132_s_shipyard_5_2028_defers_its_ejection_under_the_mig_1_117_s_crash_on_3152` failed on its last assertion
+(`eject_pending` on 3153) on the base. A mutation through `tools/mutate.py` that drops the air test turns it red
+(`mutation: held`).
+
+**The score.** Row 132's builds line agreed 3,464 of 11,846 states, parting on 3153 alone. With the arm it agrees
+3,465. The row's first parting moves **3153 → 3465**, where units, builds, ammo, guys and world part together
+(`EIGHTEENTH_SCORES[6].moved`, re-pinned by `repin_held.py`).
+
+**What is not established.**
+- The Fire Raft and Heavy Fire Raft arm: no capture shows it.
+- Row 132's parting on 3465: not read.
 
 ## 36. Parity held out, eighteenth: row 12 from 12280 (item 5114)
 
@@ -7302,6 +7375,46 @@ every other line to its end. Row 12 is whole. Test: `a_computer_s_units_only_sea
 
 **What is not established.** The arm's semaphore term is not modelled (`docs/COMBAT.md` §33.5). Which of who 2's
 buildings `2/2009` is was not read. Ours' slot is `Building(96)`, `valid_target` true and unarmed.
+
+## 37. Parity held out, eighteenth: row 92 from 6979 (item 5120)
+
+**The word.** Row 92 (run2209's sums, East Indies, age 6) parts first on groups on 6979: ours 305559799, theirs
+2888464810, on this item's base as pinned (`score_recording`, every line at its pin). The driver's solve fitted one
+byte, record 417's `id..march[48]` 0 → 179, the low byte of `role` (`+0x34`) on a cleared slot of seat 6. Ours'
+record 417 reads `Groups::clear`'s image on 6977 to 6980 and changes on none of them, so the fit was noise.
+
+**The direction.** Of the eleven records ours changes on 6979, record 463 (seat 7, slot 15) is new: a one-building
+group, `num` 1, `buildings` 1, `list[0]` 2000, `stamp` 6978, with `last_group[7]` moving 456 → 463. **Theirs' sum is
+ours with record 463 and `last_group[7]` both held at 6978**, an exact fit (a probe reverting every subset of the
+changed records against theirs' sum; one subset fits). So theirs wrote no group on that tick. The two other
+hypotheses tested, the same group in another of seat 7's free slots and another building in it (1900 to 2399), fit
+nowhere.
+
+| state | record | field | ours (base) | theirs | ours (this tree) |
+|---|---|---|---|---|---|
+| 6979 | groups 463 (seat 7, slot 15) | `num`, `stamp`, `buildings`, `list` | 1, 6978, 1, [2000] | 0, 6902, 0, none | 0, 6902, 0, none |
+| 6979 | groups −1 | `last_group[7]` | 463 | 456 | 456 |
+
+**The rule.** Record 456 (seat 7, slot 8) holds, from 6942, the building group `[7/2000]` pushed onto army 7/2's
+emptied slot. Its `army` is 2, which `copy_group@006fa690` leaves. Army 7/2 is still valid and names slot 8, with no
+member. On 6978 the AI pushes `[7/2000]` again. `Groups::push_group@0070f9e0` asks
+`Group::equals_group@00708000` of `last_group`'s record: `who`, the count after `normalize` on both, `buildings`
+(`+0x49`) and the list, member by member. It asks nothing of an army. The record equals the push, so the slot is
+reused and nothing is written. Ours' `push_buildings_group` refused equality whenever a valid army named the slot.
+It now refuses only an army with a member left. That is the case in which `group_slot_image` prints the army's
+record, not the pushed one.
+
+**The score.** Row 92: groups agree 6,979 → 8,787 states, units 7,030 → 8,726, and the first parting moves 6979
+(groups) → 8631 (leaders). Every other line holds its pin. Test: `a_building_pushed_again_onto_an_army_s_emptied_slot_reuses_it`
+(sim). `tools/mutate.py` restoring the army refusal exits 101, and the killer goes red on `equals_group reuses the
+army's slot`.
+
+**What is not established.**
+- The caller of either push of `[7/2000]` (6942, 6978) was not read in theirs. Ours seats both through
+  `push_buildings_group`, and theirs' sum agrees on 6942's record.
+- When an army with members names the slot, ours still refuses equality. The record there is the army's own units
+  group, whose `buildings` byte is 0, so `equals_group` refuses it in theirs too. This holds unless an army's group
+  carries a building, which no take shows.
 
 ## 38. Parity held out, nineteenth: the Huge map with eight seats (item 5126)
 
@@ -7341,7 +7454,7 @@ parting, ours then theirs:
   agree on every line to 3584 or later.
 - **Row 80 is the nearest whole**: nine lines whole, and its three parted lines agree on all but one to four of
   7,261 states (ammo 7,257, units 7,260, leaders 7,260).
-- **The game's end** (`GAME_END` (68, 70) → (70, 74), `ENDS` with the four closed rows): rows 80 and 100 end on the
+- **The game's end** (`GAME_END` (69, 70) → (71, 74), `ENDS` with the four closed rows): rows 80 and 100 end on the
   original's tick, row 60 one state early (6062 against 6063, parted on 5815), row 40 early (9671 against 15334).
 - **The strata** (`AS_FOUND_BY_START_AGE`): first-age (26, 43) → (26, 47), none of rows 0, 20, 120 and 140 whole;
   later-age (14, 45) → (15, 49), row 100 whole.
