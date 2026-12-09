@@ -3741,6 +3741,24 @@ is what every shot did before run109.
 `dz` is recorded because the record prints it and nothing reads it: the flight
 time is a plan distance.
 
+**Where the exact rotation and the original's singles land on different units**
+(item 5136, `launch::BAY_FLOAT_LANDS`). A `Bay` row is turned in integers at
+2^30 and each axis truncated; `get_position` turns the model's vector in singles
+and `execute_game_events` truncates the same way (`(int)local_2c.v[1]`). Where
+the single product falls a hair under a whole unit, the two truncate apart, and no
+lattice point reproduces that heading with the key's other 360. Such a heading is
+pinned at the sweep's own answer, keyed `(piece, node, anim, starttime, release
+heading)`; every other heading stays the centroid's. One row: the Carrack's node
+2, `CHAR_ATTACK2` frame 24, heading 283, where item 4625's sweep reads
+`(-127.17808, 70.99998)` and lands at `(-127, 70)` and the centroid turns to
+`(-127, 71)`. Row 40 of the nineteenth held-out battery fires it on 4134 (who=7's
+`7/107` at (44952, 17640), angle 1,232,994,304): ammo record 27's `launch_y`
+17711 ours, 17710 theirs, before the row. **Diff-backed**: run2278's ranges on
+4134, and both sweep tests (`the_carrack_s_release_agrees_at_every_heading`,
+`every_held_bay_arm_key_agrees_at_every_heading`, 2,079 of 2,079 keys at 361 of
+361). **Not established**: whether a heading the sweeps do not hold (a key no
+sweep covers) lands apart the same way; the table holds only what a sweep shows.
+
 ### 22.4 What it moved, and what it did not
 
 **Great Lakes' long-capture word: 9451 → 9510.** With the offset live, all

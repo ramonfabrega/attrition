@@ -4844,8 +4844,9 @@ bear from the hull's square; `every_pivot_release_has_its_first_turret_s_node` n
 five since item 5043 read its row off run2031's packet (§25.3).
 
 **The held rows, parked 4663a** (`launch::tests::every_held_bay_arm_key_agrees_at_every_heading`): every key the
-lister finds held on the bay arm, 2,079, swept the same way. **2,078 agree at 361 of 361.** The one off is the
-Carrack's known float landing (292, node 2, `CHAR_ATTACK2` 24, heading 283; item 4625). The sweep found the three
+lister finds held on the bay arm, 2,079, swept the same way. **2,078 agree at 361 of 361.** ~~The one off is the
+Carrack's known float landing (292, node 2, `CHAR_ATTACK2` 24, heading 283; item 4625).~~ Pinned in
+`launch::BAY_FLOAT_LANDS` by item 5136 (§38.3): 2,079 of 2,079. The sweep found the three
 planar `MEASURED` rows of piece 472, chapter two's bowmen (`BOWMEN` Arab, `TypeIndex` 170), two or three degrees off
 the original's bearing at every heading. They are `BAYS` rows now (regions of 221, 277 and 124 points), and run112's
 own `AMMO` records move with them:
