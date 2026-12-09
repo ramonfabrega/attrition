@@ -6396,3 +6396,50 @@ fn a_closed_army_s_record_holds_the_index_an_unlinked_army_lists() {
     assert_ne!(q, p, "the held slot is not open");
     assert_eq!(s.units[b].group_ptr, Some(p), "and its member keeps it");
 }
+
+/// **An unlinked army's disband send takes the index's orphan** (item
+/// 5150, `docs/RECGAME.md` §40, "4577, built"). `Army::send_here@006f98a0`
+/// writes the army's id into the record at each index whose `num` is not
+/// 0 and moves it, and `Army::close@006f8ea0` then writes −1 on the record
+/// that names the army and halts it. Army `old`, unlinked, lists the index
+/// whose one record is `new`'s, left there when `new` closed (item 5143),
+/// so `old`'s disband moves `new`'s member. Row 40's who=7 army 2 sends
+/// the Supply Wagon `7/93` (record 453) toward the capital (46944, 7776) on
+/// 4576 (run2301's 453 on 4577: `ox`, `oy` (46944, 7776), `army` −1).
+///
+/// **Made to fail on purpose**: with `send_here` moving `old`'s own empty
+/// list, the record keeps `ox`, `oy` 0 and the order count it had.
+#[test]
+fn an_unlinked_army_s_disband_send_takes_the_index_s_orphan() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1400, 0x1000));
+    let old = s.init_army(1, None);
+    s.army_add_unit(1, old, a);
+    let new = s.init_army(1, None);
+    s.army_add_unit(1, new, b);
+    let p = s.ai.armies[1].list[old].group.pool.expect("old's slot");
+    s.ai.armies[1].list[old].units.clear();
+    s.ai.armies[1].list[old].group.unlinked = true;
+    s.ai.armies[1].list[old].group.stamp = 10;
+    s.units[a].group_ptr = None;
+    s.ai.armies[1].list[new].group.pool = Some(p);
+    s.ai.armies[1].list[new].group.unlinked = false;
+    s.ai.armies[1].list[new].group.stamp = 20;
+    s.units[b].group_ptr = Some(p);
+    s.close_army(1, new);
+    assert_eq!(s.pool_army(1, p), None, "the orphan holds the index");
+    let before = s.pool_record(1, p).1.order_num;
+    let home = Pos::new(0x4000, 0x2000);
+    s.send_here(1, old, home, MoveKind::MoveTo);
+    assert_eq!(s.pool_army(1, p), Some(old), "the send links the record");
+    assert_eq!(s.ai.armies[1].list[old].units, vec![b], "old moves b");
+    s.close_army(1, old);
+    assert_eq!(s.pool_army(1, p), None, "the close writes it -1 again");
+    assert_eq!(s.pool_members(1, p), vec![b], "and leaves its member");
+    let (_, st) = s.pool_record(1, p);
+    assert_eq!(st.o, home, "the record's point is the send's");
+    assert_eq!(st.order_num, before + 1, "one order more");
+    assert_eq!(s.units[b].group_ptr, Some(p));
+}

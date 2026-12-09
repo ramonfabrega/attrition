@@ -26,7 +26,10 @@ impl Sim {
             a.muster = p.cell();
         }
         // `send_here@006f98a0:48`: each populated group's record takes the
-        // army's id before the move ([`Army::adopted`]).
+        // army's id before the move ([`Army::adopted`]) — the index's
+        // record, which may be a closed army's orphan
+        // ([`Self::army_adopt_orphan`]).
+        self.army_adopt_orphan(who, slot);
         if !self.ai.armies[w].list[slot].units.is_empty() {
             self.army_claim_record(who, slot);
         }
@@ -49,9 +52,50 @@ impl Sim {
     ///
     /// [`GroupState::unlinked`]: crate::groups::group::GroupState::unlinked
     pub(crate) fn army_claim_record(&mut self, who: Player, slot: usize) {
+        self.army_adopt_orphan(who, slot);
         let a = &mut self.ai.armies[who as usize].list[slot];
         a.adopted = false;
         a.group.unlinked = false;
+    }
+
+    /// **The claim takes the index's populated orphan** (item 5150,
+    /// `docs/RECGAME.md` §40, "4577, built"). The original has one record
+    /// per index, and `send_here@006f98a0`'s loop (like `do_forming`'s and
+    /// `march_to_target`'s) writes the army's id into the record at each
+    /// index whose `num` (`+0xc`) is not 0, whichever army wrote it last.
+    /// An unlinked army whose index holds a newer record a closed army left
+    /// ([`Self::pool_army`] answers none, item 5143) therefore takes that
+    /// record: its list and state become the army's, and the orphan's
+    /// [`crate::groups::group::Pushed`] entry is freed. Row 40's who=7 army
+    /// 2 (unlinked on slot 5 since 4459, army 6's orphan record 453 holding
+    /// the Supply Wagon `7/93` since 4569) disbands on its 4576 tick:
+    /// `send_here(46944, 7776, MOVE_TO)` moves 453 toward the capital, and
+    /// `Army::close` writes it −1 again (run2301's 453 on 4577: `ox`, `oy`
+    /// (46944, 7776), `order_num` 7). Returns whether it took one.
+    pub(crate) fn army_adopt_orphan(&mut self, who: Player, slot: usize) -> bool {
+        let a = &self.ai.armies[who as usize].list[slot];
+        let Some(s) = a.group.pool.filter(|_| a.valid && a.group.unlinked) else {
+            return false;
+        };
+        if self.pool_army(who, s).is_some() {
+            return false;
+        }
+        let Some(e) = self
+            .orders
+            .pushed
+            .iter()
+            .position(|x| x.who == who && x.state.pool == Some(s) && !x.list.is_empty())
+        else {
+            return false;
+        };
+        let list = self.orders.pushed[e].list.clone();
+        let state = self.orders.pushed[e].state.clone();
+        self.retire_pushed_on(who, s);
+        let a = &mut self.ai.armies[who as usize].list[slot];
+        a.units = list;
+        a.group = state;
+        a.group.pool = Some(s);
+        true
     }
 
     /// `Army::charge(o, who)`: a siege unit under attack drags its army
