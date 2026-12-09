@@ -536,6 +536,25 @@ impl Sim {
         // walk's last figure is listed. Chapter 128's `1/6..1/8` rejoin
         // army 0 on 642 as `[8]` (run1555's `GROUPDATA 64`), not `[6 7 8]`
         // (item 4000, `docs/GOLDEN.md` §190).
+        if std::env::var("RON_PROBE_5131").is_ok_and(|v| v.parse::<i64>().ok() == Some(self.frame)) {
+            let g = &self.ai.armies[w].list[slot].group;
+            eprintln!(
+                "P5131 f{} add_unit army {who}/{slot} u {}/{} pool {:?} unlinked {} units {:?}\n{}",
+                self.frame,
+                self.units[u].owner,
+                self.units[u].index,
+                g.pool,
+                g.unlinked,
+                self.ai.armies[w].list[slot].units.iter().map(|&m| self.units[m].index).collect::<Vec<_>>(),
+                std::backtrace::Backtrace::force_capture()
+                    .to_string()
+                    .lines()
+                    .filter(|l| l.contains("sim::"))
+                    .take(12)
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            );
+        }
         let live = self.ai.armies[w].list[slot]
             .units
             .iter()
