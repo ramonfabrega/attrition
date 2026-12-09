@@ -8124,6 +8124,28 @@ the orphan's list and state become the army's, and `retire_pushed_on` frees the 
 record is populated as well as when the army's own list is. `close_army` then halts it and re-seats it as an orphan.
 `do_forming` and `march_to_target` claim through the same helper, as `+0x8` writes do in the original.
 
+**4577, taken by item 5147; 5138, read (item 5150; the first act, no build).** The rule above was built
+(`Sim::army_adopt_orphan` in `send_here`'s claim, `2066dbc4d`), and `print_ranges … run2301/map-18 4576 4710` read
+0 ranges. But item 5147's `Sim::army_take_index_record` (§39.1) reaches the same record earlier: at the head of
+army 7/2's 4576 tick, `Army::normalize@006f9b50` counts index 5's record 453, and the existing claim then moves it.
+The build is reverted (`de1ee7ab9`), and row 40 reads **5138 (units, builds, ammo)** on 5147's tree. The solve
+names no field there (builds one one-byte fit among 63 two-byte fits; ammo four births and five deaths; units no
+fit). The take, run2313 (5134 to 5388, every line's ranges; `docs/RUNS.md`): 5135 to 5137 agree, and on 5138 one
+shot parts. Who=4's building record 2000 (`attack_whom` 2) picks a different unit:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| builds 2000 | `attack_ox` | 68 | 28 |
+| ammo 37 | `land_x`, `land_y` | 6473, 23644 | 6988, 23499 |
+| ammo 37 | `ez`, `total_time`, `accuracy` | 396, 17, 306 | 586, 14, 303 |
+| units `2/68` (TI 64), `2/28` (TI 84) | `targeted` | 1, 0 | 0, 1 |
+
+`2/28` stands at (6984, 23496) and `2/68` at (6469, 23641); the shot is launched from (7206, 22201). Both sides
+fire on 5138 and pick different targets. Not read: the building's type, whether 5138 is a retarget or the shot's
+first pick, and the candidate list each side scanned. The next word is the building's target choice on 5137 to
+5138, read from `attack_ox`'s writers (`seams.py --field attack_ox`) with `RON_DEBUG_BUILDS` and `RON_STACKS` on the
+solve walk.
+
 ## 41. Parity held out, nineteenth: row 140 from 5957, a bleed on another's ground is first contact (item 5138)
 
 **Row 140 goes from 1 line whole to 10 of 12** (`score_recording` on run2265, 24,001 states). Leaders, builds,
