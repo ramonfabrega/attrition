@@ -7660,7 +7660,8 @@ in `Sim::pick_trade_partner`: the candidates in owner order, the array's order w
 `print_ranges … run2282/map-7 5813 6062` on this tree: **0 ranges differ**, to the original's close on 6062. The
 score (`the_nineteenth_held_out_games_score_as_pinned_rows_40_to_100`): row 60 every line 6,063 of 6,063, the game
 whole, from three lines whole and a first parting on 5815; ours' end 6062 → none. The nineteenth reads **2 of 8
-whole** (`NINETEENTH_LINE` (1, 8) → (2, 8)).
+whole** (`NINETEENTH_LINE` (1, 8) → (2, 8)) and joins `SPENT` at this leaf. Row 60 is over on 6063, the original's
+tick (6062 before): `GAME_END` (71, 74) → (72, 74), `ENDS` unchanged.
 Test: `a_tied_partner_goes_to_the_lower_leader_s_city` (sim; `tools/mutate.py` removing the owner sort: `mutation:
 held — zsh exited 101`).
 
