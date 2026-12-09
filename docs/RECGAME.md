@@ -7657,9 +7657,28 @@ Test: `an_unlinked_army_s_join_lands_in_the_index_s_record` (sim, `groups::group
 the arm off (`.filter(|_| group.unlinked && false)`): `mutation: held — zsh exited 101`, that test red.
 
 **What is not established.**
-- Which writer moves `5/67` in ours and pushes the squad as 339 in theirs. That is the next leaf.
+- ~~Which writer moves `5/67` in ours and pushes the squad as 339 in theirs. That is the next leaf.~~ Theirs'
+  `Unit::add_to_army` walk; ours moved none of the three on this tree: §37.4.
 - Army 0's own membership: the original's army counts the record's members (`5/1`, `5/71` too); ours keeps army 0's
   list as it was.
+
+### 37.4 Row 92 on 10439: an unlinked army's joiner walks to the index's record (item 5141)
+
+**The direction.** Theirs acted (`docs/journal/2026-12-09-item-5141.md`, run2270). `Unit::add_to_army@005f7740`
+normalizes the army it found and sends the joiner `go_to_unit` toward `ArmyData::get_unit(0)@006f9df0`; both read the
+record at the army's index. Army 0, unlinked on 334, reads army 4's `[1, 71]`: `5/67` walks to `5/1`, and theirs
+pushes the squad `[64, 65, 67]` as 339. Ours read army 0's empty list and ordered none of the three.
+
+**The rule.** `Sim::army_walk_target` (`groups/group/pool.rs`): an unlinked army on another army's index
+([`Sim::pool_army`]) walks its joiner to that record's first live member.
+
+**The value diff, on 10439**: `5/64`, `5/65`, `5/67` `orders_x`/`orders_y` ours (base) (38974, 25754), (39000,
+25848), (38940, 25640), theirs and this tree (56232, 23784), (56280, 23640), (56280, 23928); groups 339 `num` 0 → 3;
+`last_group[5]` 338 → 339. The score test: the first parting **10439 → 10469** (units, groups, guys, world). Test:
+`an_unlinked_army_s_joiner_walks_to_the_index_s_first_member`; its mutation held (exit 101).
+
+**What is not established.** Army 0's own counts, which ours writes from its list; who fills 334 with 43 units on
+10468, the next leaf.
 
 ## 38. Parity held out, nineteenth: the Huge map with eight seats (item 5126)
 
