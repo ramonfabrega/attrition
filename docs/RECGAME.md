@@ -7422,10 +7422,23 @@ boat)` put the unit aboard. On 1, the boat takes `die(0, −1, 0)` and the unit 
 Ours built, as theirs: `6/247`, TI 322 (`TRANSPORTFREIGHTER`), at (34200, 8136), `damage` 118 (`same_damage` of the
 Citizen's 78 of 85); `6/36` aboard it; `6/2031` empty.
 
-**The score.** SCORE_PENDING
+**The chain's stale words.** With the arm alone, units still parted on 3465 by two words: `6/36`'s `down_who` (range
+23478) ours 0, theirs 6, and the Citizen `6/135`'s `up_who` (range 26233), at (31512, 8616), ours 4, theirs 6.
+`remove_from_inside@006480f0` ends in `add_to_world`, on the point the unit went in at, (32254, 9080), so `6/36`
+heads that cell's chain for a moment over `6/135`; `insert_inside` then opens on `remove_from_world`, and both words
+stay stale, the same splice [`Sim::boat_dies_into`] leaves (item 4530). Built as `chain_add` then `chain_remove` on
+the unit. `print_ranges … run2246/map-18 3464 3470` reads 0 ranges.
+
+**The score.** Row 132 (run2211, 11,846 states): units 3,465 → 4,327, and the first parting 3465 → 3831, on ammo.
+Every line moves: builds 4,351, ammo 4,213, deaths 4,345, groups 4,338, guys 4,328, leaders 4,348, cities 4,364,
+items 5,521, goods 4,767, world 4,331; ours' game ends on 11773. `repin_held.py --row 132 --write`.
 
 **Tests.** `row_132_s_citizen_6_36_leaves_the_oil_platform_aboard_a_new_freighter_on_3464` (rondata,
-`held_eighteenth`): red on the base at "6/247 born on 3464", green built. MUTATION_PENDING
+`held_eighteenth`): red on the base at "6/247 born on 3464", green built. `tools/mutate.py`: `host_is(0x1a6)` answering no for a land unit (the base's rule) holds at "6/247
+born on 3464"; dropping the `chain_add` holds at the chain words, `(0, 4)` against `(6, 6)`.
+
+**The next word.** Ammo on 3831, record 64: the round's `launch_x` ours 51208, theirs 51207, and its spline after
+it (`print_ranges … run2246/map-18 3829 3831`).
 
 **What is not established.**
 - A squad (`uber_size > 1`) leaving a platform this way: the listing moves `this` aboard alone, and what becomes of
