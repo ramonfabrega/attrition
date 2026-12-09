@@ -1662,25 +1662,29 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // (units, guys, world); piece 280's `float_lands` (`docs/RECGAME.md`
         // §35.7) put seat 4's Missile Cruiser 140's node-3 missile at
         // launch_x 51207 on 3831, the original's float, not the exact 51208.
+        // Item 5146: units 4,328 -> 4,873, the first parting 4328 -> 4873
+        // (units), ours' game no longer over on 11773; `set_type`'s
+        // `set_new_location` (`docs/RECGAME.md` §35.8) seats re-typed
+        // Senator 153's guy 0 on seat 4's unit point, (13674, 26949), on 4328.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                4328, 4351, 11846, 4337, 4345, 4338, 4328, 4349, 4364, 5521, 4767, 4331,
+                4873, 4907, 11846, 4893, 4898, 4922, 4874, 4901, 4937, 9162, 5234, 4874,
             ],
             first: &[
-                ("units", (4328, Some(2683995576), 1220052470)),
-                ("builds", (4348, Some(3980992905), 589439790)),
-                ("ammo", (4337, Some(1229551751), 2812704465)),
-                ("deaths", (4345, Some(4242329595), 4237938682)),
-                ("groups", (4338, Some(3479305989), 3041853186)),
-                ("guys", (4328, Some(1409830486), 973950612)),
-                ("leaders", (4347, Some(2344719712), 3277362532)),
-                ("cities", (4364, Some(3989534620), 1133410118)),
-                ("items", (4727, Some(1165952196), 3616934152)),
-                ("goods", (4621, Some(3185723419), 602032123)),
-                ("world", (4328, Some(3964076551), 44826771)),
+                ("units", (4873, Some(1535336706), 665871493)),
+                ("builds", (4903, Some(3282243217), 996805988)),
+                ("ammo", (4893, Some(241754964), 3303602635)),
+                ("deaths", (4898, Some(1714682178), 1773140291)),
+                ("groups", (4908, Some(4179741325), 520342128)),
+                ("guys", (4874, Some(4090465722), 2879164666)),
+                ("leaders", (4901, Some(4184512146), 3691681429)),
+                ("cities", (4937, Some(1037860838), 3365896000)),
+                ("items", (5453, Some(1177486540), 1165952196)),
+                ("goods", (5234, Some(467356547), 750603059)),
+                ("world", (4874, Some(3023841821), 1509567053)),
             ],
-            over: Some(11773),
+            over: None,
         }),
     }),
     // run2212: row 152
@@ -2568,6 +2572,45 @@ mod tests {
             launches,
             vec![(51195, 20953, 100), (51207, 20887, 101)],
             "4/140's two missiles of 3831, run2246's ammo records 61 and 64"
+        );
+    }
+
+    /// **Row 132's Senator, re-typed The President, stands on its point**
+    /// (item 5146, `docs/RECGAME.md` §35.8). On 4328 seat 4's Senate
+    /// finishes Democracy and `senate_gov_hero` re-types The Senator
+    /// `4/153` (`TypeIndex` 353, land, three figures) into The President
+    /// (355) on the frame it stepped to (13674, 26949). `Unit::set_type`'s
+    /// `Guy::set_new_location(guy 0, x, y, 1)` puts the figure on the
+    /// unit's point; it had trailed at (13656, 26904). run2246 on 4328:
+    /// units range 17627 and guys range 4640, the figure at (13674, 26949,
+    /// z 26).
+    #[test]
+    fn row_132_s_senator_4_153_re_typed_the_president_stands_on_its_point_on_4328() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(6) else {
+            eprintln!("skipping: row 132's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 132's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame <= 4327 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        let hero = built.sim.unit_by_o(4, 153).expect("4/153 on 4328");
+        let unit = &built.sim.units[hero];
+        assert_eq!(unit.type_index, 355, "4/153 is The President on 4328");
+        assert_eq!(
+            (
+                (unit.pos.x, unit.pos.y),
+                (unit.movement.body.pos.x, unit.movement.body.pos.y)
+            ),
+            ((13674, 26949), (13674, 26949)),
+            "4/153's point and its figure's on 4328, run2246's units range 17627"
         );
     }
 }
