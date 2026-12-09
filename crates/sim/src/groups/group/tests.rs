@@ -6239,6 +6239,51 @@ fn a_slot_two_armies_list_is_the_linked_army_s_record() {
     assert_eq!(s.units[b].group_ptr, Some(p), "and its member keeps it");
 }
 
+/// **A push onto an index a linked army lists unlinks that army** (item
+/// 5144, `docs/RECGAME.md` §38.4). Army `old`'s member died: its list is
+/// pruned and its record still names it (`Group::normalize` writes no
+/// link). `get_open_slot` hands `new`'s push that emptied index, and
+/// `Army::add_group` writes `new`'s number into the one record, so the
+/// record is `new`'s and `old` only lists it. Row 40's who=7 army 6 pushes
+/// the Supply Wagon `7/93` onto army 2's slot 5 on 4459 (run2301's record
+/// 453 on 4460: `army` 6, `num` 1, `stamp` 4459).
+///
+/// **Made to fail on purpose**: without the unlink, `pool_army` answers
+/// `old`, the first army on the index, and the record is its empty one.
+#[test]
+fn a_push_onto_an_index_a_linked_army_lists_takes_its_record() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let m = spawn(&mut s, 1, t, Pos::new(0x1400, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1800, 0x1000));
+    let old = s.init_army(1, None);
+    s.army_add_unit(1, old, a);
+    let p = s.ai.armies[1].list[old].group.pool.expect("old's slot");
+    // A second push moves `last_group` off `old`'s index.
+    let mid = s.init_army(1, None);
+    s.army_add_unit(1, mid, m);
+    assert_ne!(s.ai.armies[1].list[mid].group.pool, Some(p));
+    // `old`'s member is gone and pruned; its record still names it.
+    s.ai.armies[1].list[old].units.clear();
+    s.units[a].group_ptr = None;
+    assert!(!s.ai.armies[1].list[old].group.unlinked);
+    let new = s.init_army(1, None);
+    assert!(old < new, "the emptied army is the first on the index");
+    s.army_add_unit(1, new, b);
+    assert_eq!(
+        s.ai.armies[1].list[new].group.pool,
+        Some(p),
+        "the push takes the emptied index"
+    );
+    assert_eq!(s.pool_army(1, p), Some(new), "the record is new's");
+    assert!(
+        s.ai.armies[1].list[old].group.unlinked,
+        "old lists an index whose record does not name it"
+    );
+    assert_eq!(s.pool_list(1, p), vec![s.units[b].index]);
+}
+
 /// **An unlinked army's join lands in the index's record** (item 5133,
 /// `docs/RECGAME.md` §37.3). `Army::add_unit@006f9f40` adds through
 /// `Group::add` on `groups[+0x54]`, the one record at the army's first

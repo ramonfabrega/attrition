@@ -573,6 +573,21 @@ impl Sim {
             self.retire_pushed_on(who, s);
             // `Army::add_group` writes the record's `army` back.
             self.ai.armies[w].list[slot].adopted = false;
+            // **And so the record names no other army** (item 5144,
+            // `docs/RECGAME.md` §38.4): an army whose members died still
+            // lists the index — `Group::normalize` prunes and writes no
+            // link, and `remove_group` waits on its own `normalize` — and
+            // `get_open_slot` hands the emptied index to this push. Its
+            // `army` is now this army's number, so the other lists an
+            // index whose record does not name it, as one `Group::kill`
+            // unlinked does. Row 40's who=7 army 2 (emptied, `stamp`
+            // 2500) and army 6's push of the Supply Wagon `7/93` onto
+            // slot 5 on 4459: run2301's record 453 reads `army` 6, `[93]`.
+            for (i, a) in self.ai.armies[w].list.iter_mut().enumerate() {
+                if i != slot && a.valid && a.group.pool == Some(s) {
+                    a.group.unlinked = true;
+                }
+            }
             self.ai.armies[w].list[slot].group = if equal {
                 crate::groups::group::GroupState {
                     pool: Some(s),

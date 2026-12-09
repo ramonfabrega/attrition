@@ -1453,14 +1453,11 @@ impl Sim {
     /// harness; nothing in the simulation calls it.
     pub fn pool_list(&self, who: Player, s: u8) -> Vec<i16> {
         let w = who as usize;
+        // The index's record, as [`Self::pool_army`] answers it: the linked
+        // army where two list it (item 5144).
         let army = self
-            .ai
-            .armies
-            .get(w)
-            .into_iter()
-            .flat_map(|x| x.list.iter())
-            .find(|a| a.valid && a.group.pool == Some(s))
-            .map(|a| a.units.clone());
+            .pool_army(who, s)
+            .map(|a| self.ai.armies[w].list[a].units.clone());
         let list = army.or_else(|| {
             self.orders
                 .pushed
