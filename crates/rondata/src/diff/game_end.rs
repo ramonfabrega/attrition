@@ -137,7 +137,9 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2207, 0, 1, -1, 0),
     (2208, 0, 1, -1, 0),
     (2210, 0, 1, -1, 0),
-    (2211, 0, 0, -1, -1),
+    // Item 5132: row 132 is first over on 11773 in ours (no end before),
+    // 72 states short of the original's 11845; its first parting is 3831.
+    (2211, 10, 245, 1, 5),
     (2212, 0, 1, -1, 0),
     (2260, 0, 1, -1, 0),
     (2261, 0, 1, -1, 0),
