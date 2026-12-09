@@ -7637,7 +7637,7 @@ is `5/1`, at (56520, 24024). `go_to_unit` pushes the captain's squad as 339 with
 `equals_group` normalizes the last record, 338, which is where its `role` and `speed` come from. Ours' walk read army
 0's own list, empty: no target, no push.
 
-**The rule.** `Sim::army_walk_target` (`ai/army.rs`): an army whose group is unlinked, on an index another army's
+**The rule.** `Sim::army_walk_target` (`groups/group/pool.rs`): an army whose group is unlinked, on an index another army's
 linked record holds ([`Sim::pool_army`]), takes that record's first live member as the walk's target; any other army
 takes `get_unit(0)` of its own list when `num_units` is not 0, as before.
 

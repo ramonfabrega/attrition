@@ -630,6 +630,37 @@ impl Sim {
         s
     }
 
+    /// `Unit::add_to_army@005f7740`'s walk target: after `Army::normalize`,
+    /// `num_units != 0` and `ArmyData::get_unit(0)`, a live unit.
+    ///
+    /// **An unlinked army reads the linked army's record on its index**
+    /// (item 5141, `docs/RECGAME.md` §37.4): `Army::normalize@006f9b50`
+    /// counts the record at each index and `get_unit(0)@006f9df0` walks
+    /// that record's `list`, so an army whose group `Group::kill` unlinked
+    /// counts the members of the army whose push took its index
+    /// ([`Self::pool_army`]). Row 92's who=5 army 0 reads army 4's record
+    /// 334 (`[1, 71]`) on 10438: `5/67` walks to `5/1`, and `go_to_unit`
+    /// pushes the squad `[64, 65, 67]` as record 339 (run2270).
+    pub(crate) fn army_walk_target(&self, who: Player, slot: usize) -> Option<usize> {
+        let w = who as usize;
+        let index = self.ai.armies[w].list[slot].group.pool;
+        let linked = index
+            .filter(|_| self.ai.armies[w].list[slot].group.unlinked)
+            .and_then(|s| self.pool_army(who, s))
+            .filter(|&o| o != slot);
+        match linked {
+            Some(o) => self.ai.armies[w].list[o]
+                .units
+                .iter()
+                .copied()
+                .find(|&m| self.units[m].alive() && self.units[m].group_ptr == index),
+            None => (self.ai.armies[w].list[slot].num_units != 0)
+                .then(|| self.army_get_unit(who, slot, 0))
+                .flatten()
+                .filter(|&f| self.units[f].alive()),
+        }
+    }
+
     /// Whether the pool slot a pushed group sits in still names a live army
     /// in its `army` field (`GroupData +0x8`).
     ///
