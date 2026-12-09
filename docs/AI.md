@@ -170,7 +170,11 @@ ocean is 65) and are stored `% 0x3f` in the 63-entry arrays.
 6. **Meeting** (only with `ALLY_LOS` or `reveal_map`): for every other
    computer leader, `ally_mask |= bit` if allied both ways; and if not yet
    met, its first building or wall that is `is_seen(who)` meets both
-   ways, inline. `Sim::census_meet`; GOLDEN §149.4.
+   ways, inline. `Sim::census_meet`; GOLDEN §149.4. **The mask grows in
+   the loop** (item 5137): `is_seen` reads the stored mask, so an ally
+   numbered above the leader tested has not yet lent its sight.
+   Diff-backed by row 20 of the nineteenth (run2281, 8375: seat 1 met seat
+   0 through ally 3's `ever_seen` bit in ours; `docs/RECGAME.md` §38.4).
    **Two other writers re-add a seated ally between censuses** (item
    4529): `Leader::gain_tech@006dcb60:437`, on gaining `ALLY_LOS`'s
    prerequisite (`bonustypes +0xac0`, Mathematics), and
