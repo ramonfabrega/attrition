@@ -7348,7 +7348,57 @@ Build-proper hit that did not kill, after `sunkawakan_pay` and ahead of the capt
 
 **What is not established.**
 - The Fire Raft and Heavy Fire Raft arm: no capture shows it.
-- Row 132's parting on 3465: not read.
+- ~~Row 132's parting on 3465: not read.~~ Read: §35.5.
+
+## 35.5 Row 132 on 3465: a Citizen leaves an Oil Platform aboard a new Freighter (item 5130)
+
+**The print** (`print_ranges … run2246/map-18 3461 3465`; 3461 to 3464 agree on every line). On 3465 the original
+holds one unit more: who=6's `6/247`, uid 321, `TypeIndex` 322 (`TRANSPORTFREIGHTER`, sea), at (34200, 8136),
+`damage` 118, `inside_down` 36. Units range 31463 onward: ours' record there is the next unit, who=7's `7/0`, so every
+later units and guys record shifts by one, and the rest of the units, guys, builds, ammo, world and leaders rows on 3465
+follow from that one birth. The cast, by `TypeIndex` (the dump's `type` is `type_index`):
+
+| object | type | 3464, both sides | 3465, ours | 3465, original |
+|---|---|---|---|---|
+| `6/36` | 50 `PEASANTS`, land; `damage` 78 of 85 | `inside_up` 2031, `down_who` 0 | unchanged | `inside_up` 247, `down_who` 6 |
+| `6/2031` | 422 `OILPLATFORM`, (34176, 7296), whole | `inside_down` 36, `up_who` −1 | unchanged | `inside_down` −1, `up_who` 6 |
+| `6/247` | 322 `TRANSPORTFREIGHTER` | absent | absent | born, `inside_down` 36, `damage` 118 |
+
+Leader 6's `flags` gains `0x800000` (`Unit::init`'s score bit) and four bytes at 2592 read `0xff`: effects of the
+birth. Over 3466 to 3471 the Freighter sails from (34200, 8136) to (34124, 8208) with the Citizen aboard.
+
+**The draws** (`report.py … run2246 rontrace.log draws 3464`): 2 of the tick's draws are `Guy::init_real+0x52 <
+Unit::init+0xb97 < Objects::init_unit+0xbd` (indices 74 and 75, seeds `47a3570b` and `747bc0ee`), between a run of
+`Unit::do_move` set-anim draws (66 to 73) and the `inc_time` draws (76 on): the birth sits in `Objects::process_all`,
+after the units that moved.
+
+**The original's arm** (`Unit::come_out@00617c10`, `617e35`–`617fb5`, the listing): a unit inside a container whose
+type `is(0x1a6, 0)` (`OILPLATFORM`, vslot `+0xb8`, the lineage test `+0x60`), and whose own type's `+0x218` is 0,
+does not walk out. It takes `LeaderData::current_upgrade(who, TRANSPORTBARGE 0x140)` (the barge itself when that is
+negative) and `Objects::init_unit(who, it, platform x, platform y, −1, −1, −1)`; on a refusal it returns 1. Then
+`Unit::same_damage@005f9400(boat, o, who)`, `Object::insert_inside@00647e90(boat, o, who)` (the boat goes to the
+bottom of the unit's chain, inside the platform), and `come_out(boat, 0)`. `come_out` returns **0 on success**: then
+`Object::remove_from_inside@006480f0(unit)` and `insert_inside(unit, boat, who)` put the unit aboard, and the call
+returns 0. On a refusal (1) the boat takes `Unit::die@0060eda0` (vslot `+0x158`, the direct call
+`Object::die@00647080(0, −1, 0)`), and the call returns 1. This crate's [`Sim::come_out`] carries no such arm: from an
+Oil Platform it sweeps the land ring and refuses. The `damage` 118 is `same_damage`'s 78 of 85 carried onto the
+Freighter's hits.
+
+**Not the caller.** `Unit::process@00610bc0:561`'s inside arm runs on `(who + frame) & 31 == 0` (14 here);
+`Build::process_ejection@006201e0` needs `build_masks & 0x4000` (`6/2031` reads `0x3000`); `Wall::process`'s oil
+platform arm runs on `(frame + o) & 0x7f == 0` (119 here); `Leader::eject_my_shit_from_his_ass@006d0220` has the one
+caller `Leader::set_diplo`. Still open: `Group::action_eject_all@00710b40` (from `Unit::move_step` and
+`Unit::think_carry_civilian`), `Object::eject_contents` (from `think_carry`, `think_carry_military`,
+`set_new_location`, `take_damage`), `Unit::do_cast` and `CommandPackage::process`.
+
+**The packet** (run2272, logger frame 3464, `docs/RUNS.md`). The emulated tick stops in `PathFinder::find_upath`
+before the watched `inside_up` is written; the caller is the next lane's first act.
+
+**What is not established.**
+- Which caller asks the Citizen's `come_out` on 3464, and so why ours does not.
+- What the unit type's `+0x218` is (zero for a Citizen, non-zero for a boat, by the arm's use).
+- `come_out(boat, 0)`'s spot for a Freighter leaving a platform: (34200, 8136) is the platform's point plus
+  (24, 840).
 
 ## 36. Parity held out, eighteenth: row 12 from 12280 (item 5114)
 

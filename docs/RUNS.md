@@ -48784,6 +48784,30 @@ background. `tools/gamelog/away.sh` exited 0 before the launch. Disk 228 GB free
 
 **What it holds**: the writer of row 132's 3153 word, `do_damage:1136`'s dock arm. The rule is built (item 5128,
 `Sim::dock_struck_from_the_air`); no test reads the packet. Run 2269 was reserved for a second packet and not taken.
+## run2272 — parity held out, eighteenth, row 132's file to 3,470, a packet at logger frame 3464 (2026-12-08, item 5130, `att-5130`)
+
+`docs/journal/2026-12-08-item-5130.md`, `docs/RECGAME.md` §35.5. **What the disk could not answer**: run2246's ranges
+print the original's birth of who=6's Freighter `6/247` on 3465, holding the Citizen `6/36` out of the Oil Platform
+`6/2031`, and not which caller asked the Citizen's `Unit::come_out`. The state parts on 3465, so the packet is logger
+frame 3464 (`docs/EMULATOR.md` §8). The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh
+tools/explore/golden_capture.sh ~/ron-golden/run2272 --recording ~/ron-golden/recordings/item5103-row132-24000.rcx
+--end-frame 3470 --cover cover=1 --log-window 3458 3468 --detail end:MISC --timeout 3600 --stall-seconds 120
+--tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=3464 --tracer-def FS_MS=30000u --tracer-def
+'RON_STATE_PLAN="<item 597's plan.h>"'`, waited on with `waitrun.sh` in the background. `tools/gamelog/away.sh`
+exited 0 before the launch. Disk 200 GB free before.
+
+- **The run**: pool lane 1, launched 19:18:55 −05:00, exited 19:23:48 (292 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 3470, seed 12345, map 18. The recording is `5f05e5b1…`.
+- **The packet**: `frame-snapshot.bin`, 1,032,529,352 bytes, SHA-256
+  `d8df5c11c04991ad7d8cf032fe8bf2eb938f335c4fe180712a0c225858c6189e`. `unitaddr.py` at (32254, 9080) finds the
+  Citizen at `0x16f1c854`; at the platform's (34176, 7296) two objects, `0x16e96f7c` and `0x17a5b0ec` (not told apart).
+- **`step4.py --entry 65dce0 --then 65db70 --watch 0x16f1c854+0x82:2`** with the three pokes stops at 888,889
+  instructions inside `PathFinder::find_upath@00682f30` (a read of address 0 from `00683414`), before any write to the
+  watched field. Scratch: `$CLAUDE_JOB_DIR/tmp` (not kept).
+- Filed with `filerun.py run2272 heldout18-row132-packet-3464` (linked).
+
+**What it holds**: the state the tick that writes row 132's 3465 word starts from. Its writer is not yet named: the
+emulated tick must pass `find_upath` first (a poke, or `--entry` at the Citizen's caller). Run 2273 is reserved.
 ## run2266 — parity held out, eighteenth, row 112's file to 8,895, a packet at logger frame 8889 (2026-12-08, item 5127, `att-5127`)
 
 `docs/RECGAME.md` §34.4. **What the disk could not answer**: run2236's ranges show `2/130`'s round strike `5/122` on
