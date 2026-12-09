@@ -11584,6 +11584,11 @@ pub fn launch_point(
             // SEAM: no row measures this key, so the round leaves the
             // figure's square (`docs/COMBAT.md` §55; items 4559, 4574).
             crate::seam!("fallback");
+            if std::env::var_os("RON_PROBE_5134").is_some() {
+                eprintln!(
+                    "PROBE5134 fallback piece {gpiece} anim {anim} start {starttime} node {node} pos {pos:?} facing {facing:?}"
+                );
+            }
             pos
         }
     }

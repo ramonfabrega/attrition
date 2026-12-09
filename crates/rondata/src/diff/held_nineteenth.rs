@@ -1580,6 +1580,28 @@ mod tests {
         super::super::held_out::tests::paths(&NINETEENTH, k)
     }
 
+    /// PROBE (item 5134, reverted whole): row 80 to `RON_PROBE_5134`,
+    /// the frame before each tick and `RON_DEBUG_UNIT`'s lines.
+    #[test]
+    fn probe_5134() {
+        let Ok(to) = std::env::var("RON_PROBE_5134") else { return };
+        let to: i64 = to.parse().unwrap();
+        let Some(inst) = crate::testenv::install() else { return };
+        let (Some(rcx), _) = paths(4) else { panic!("row 80's file") };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("file");
+        let loaded = crate::load::load(&inst).expect("install");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < to {
+            crate::diff::harness::debug_watch(&built, built.sim.frame);
+            if built.sim.frame >= to - 3 {
+                eprintln!("PROBE5134 tick from f{}", built.sim.frame);
+            }
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+    }
+
     /// Row `k`'s recording's name.
     fn file_name(k: usize) -> String {
         format!(
