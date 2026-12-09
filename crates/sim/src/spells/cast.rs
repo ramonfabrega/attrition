@@ -967,12 +967,10 @@ impl Sim {
             // seat 3's on 4873).
             let pos = self.units[u].pos;
             let (mut flags, mut visible) = (0u8, self.units[u].visible);
-            let reveal = crate::combat::fight::attacking_bits(
-                &mut flags,
-                &mut visible,
-                whom,
-                || self.world_sees(pos, whom),
-            );
+            let reveal =
+                crate::combat::fight::attacking_bits(&mut flags, &mut visible, whom, || {
+                    self.world_sees(pos, whom)
+                });
             self.units[u].attacking |= flags & 0x80 != 0;
             self.units[u].visible = visible;
             if reveal {
