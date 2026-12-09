@@ -569,16 +569,38 @@ impl Sim {
             .pushed
             .iter()
             .position(|x| x.who == who && x.state.pool == Some(s));
-        let army = self.ai.armies.get(who as usize).and_then(|x| {
-            x.list
-                .iter()
-                .find(|a| a.valid && a.group.pool == Some(s))
-                .map(|a| a.group.clone())
-        });
+        let army = self
+            .pool_army(who, s)
+            .map(|a| self.ai.armies[who as usize].list[a].group.clone());
         let prev = army
             .or_else(|| entry.map(|i| self.orders.pushed[i].state.clone()))
             .unwrap_or_default();
         (entry, prev)
+    }
+
+    /// **The army whose record pool slot `s` of `who` is** (item 5131,
+    /// `docs/RECGAME.md` §37.2). The original has one record per index, and
+    /// its `army` (`+0x8`) names the army `Army::add_group@006f8c00` wrote
+    /// last; an army whose record `Group::kill`'s `clear(-1)` unlinked still
+    /// lists the index (`Army::remove_group@006f8b50` asks the record to
+    /// name it), so when `Army::add_unit@006f9f40`'s push hands that index
+    /// to another army, this crate holds two armies on it. The linked one is
+    /// the record; the unlinked one only lists it. Row 92's who=5: army 0's
+    /// group 334 emptied of `5/64`, `5/65`, `5/67` by 10437, army 4's push
+    /// of the Howitzer `5/1` took it on 10437 with the AA Battery `5/71`,
+    /// and the Special Forces `5/90`'s move push finds 334 held and takes
+    /// 337 (run2270).
+    pub(crate) fn pool_army(&self, who: Player, s: u8) -> Option<usize> {
+        let list = &self.ai.armies.get(who as usize)?.list;
+        let on = |i: &usize| list[*i].valid && list[*i].group.pool == Some(s);
+        let mut on_s = (0..list.len()).filter(on);
+        let first = on_s.next()?;
+        Some(
+            std::iter::once(first)
+                .chain(on_s)
+                .find(|&i| !list[i].group.unlinked)
+                .unwrap_or(first),
+        )
     }
 
     /// Whether the pool slot a pushed group sits in still names a live army
@@ -616,12 +638,7 @@ impl Sim {
     /// The seat whose record pool slot `s` of `who` is — the army whose
     /// group sits on it, else the [`Pushed`] entry that names it.
     pub(super) fn pool_seat(&self, who: Player, s: u8) -> Option<Seat> {
-        let w = who as usize;
-        if let Some(a) = self.ai.armies.get(w).and_then(|x| {
-            x.list
-                .iter()
-                .position(|a| a.valid && a.group.pool == Some(s))
-        }) {
+        if let Some(a) = self.pool_army(who, s) {
             return Some(Seat::Army(who, a));
         }
         self.orders
