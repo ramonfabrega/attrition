@@ -590,17 +590,31 @@ impl Sim {
     /// of the Howitzer `5/1` took it on 10437 with the AA Battery `5/71`,
     /// and the Special Forces `5/90`'s move push finds 334 held and takes
     /// 337 (run2270).
+    ///
+    /// **An unlinked army defers to a newer record on its index** (item
+    /// 5143, `docs/RECGAME.md` §39): when the army whose push took the
+    /// index closes, `Army::close@006f8ea0` writes the record's `army` −1
+    /// and leaves its list and every member's `+0x80`, so the index's one
+    /// record is that army's, seated here as a [`Pushed`] orphan
+    /// ([`Self::seat_closed_group`]). The unlinked army still lists the
+    /// index, but its own state is older than the orphan. Row 92's who=5
+    /// army 4 closes on 10468 with 43 members on 334; theirs' 334 keeps
+    /// them, and the next push takes 335 (run2270).
     pub(crate) fn pool_army(&self, who: Player, s: u8) -> Option<usize> {
         let list = &self.ai.armies.get(who as usize)?.list;
         let on = |i: &usize| list[*i].valid && list[*i].group.pool == Some(s);
         let mut on_s = (0..list.len()).filter(on);
         let first = on_s.next()?;
-        Some(
-            std::iter::once(first)
-                .chain(on_s)
-                .find(|&i| !list[i].group.unlinked)
-                .unwrap_or(first),
-        )
+        if let Some(linked) = std::iter::once(first)
+            .chain(on_s)
+            .find(|&i| !list[i].group.unlinked)
+        {
+            return Some(linked);
+        }
+        let newer = self.orders.pushed.iter().any(|p| {
+            p.who == who && p.state.pool == Some(s) && p.state.stamp > list[first].group.stamp
+        });
+        (!newer).then_some(first)
     }
 
     /// `Army::add_unit@006f9f40`'s seated arm: `Group::add` on
