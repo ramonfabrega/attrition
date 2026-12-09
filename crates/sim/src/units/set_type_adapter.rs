@@ -231,6 +231,22 @@ impl UnitSetTypeView for SimSetType<'_> {
         // it walked ends it with `last` on its point, not one step behind
         // (run1597, frame 11884: the Hoplites `1/56..1/58` to Phalanx).
         let Ok(i) = usize::try_from(i) else { return };
+        // **Guy 0 stands on the unit's point** (item 5146, `docs/RECGAME.md`
+        // §35.8): `set_new_location` writes the figure's `x`/`y` (`+0xc`,
+        // `+0x10`) from its arguments, the unit's own, and its `z` from the
+        // ground for a land type (`005d86f0:23`–`50`), after
+        // `CollCheck::move_unit` carries the disc. Guy 0 trails the unit by
+        // one `Guy::move`, so a unit re-typed on a frame it stepped had its
+        // figure behind: row 132's Senator `4/153` (TI 353 → 355) on 4328,
+        // the unit at (13674, 26949), the figure at (13656, 26904). The
+        // speeds (`+0x80`, `+0x84`) are not written.
+        if i == 0 {
+            let from = self.sim.units[self.u].movement.body.pos;
+            let pos = self.sim.units[self.u].pos;
+            self.sim.units[self.u].movement.body.pos = pos;
+            self.sim.coll_follow(self.u);
+            self.sim.coll_follow_off_map(self.u, from);
+        }
         let unit = &mut self.sim.units[self.u];
         let (pos, facing) = (unit.pos, unit.movement.facing);
         if let Some(g) = unit.guys.get_mut(i) {
