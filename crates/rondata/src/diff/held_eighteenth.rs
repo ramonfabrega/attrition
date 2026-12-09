@@ -2492,5 +2492,17 @@ mod tests {
             built.sim.buildings[p].garrison.is_empty(),
             "6/2031 holds no one on 3465"
         );
+        // `remove_from_inside`'s `add_to_world` on the Citizen's old point,
+        // then `insert_inside`'s `remove_from_world`: the stale words.
+        let head = built.sim.unit_by_o(6, 135).expect("6/135 on 3465");
+        assert_eq!(
+            (
+                built.sim.units[c].chain.down_who,
+                built.sim.units[head].chain.up_who
+            ),
+            (6, 6),
+            "6/36's down_who and 6/135's up_who on 3465, run2246's units ranges \
+             23478 and 26233"
+        );
     }
 }

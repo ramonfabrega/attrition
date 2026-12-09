@@ -680,6 +680,17 @@ impl Sim {
             // on the map, is no building, so the second moves none.
             self.buildings[b].garrison.retain(|&c| c != unit);
             self.track_garrison(unit, -1);
+            // **The unit heads its old cell for a moment**:
+            // `remove_from_inside@006480f0` ends in `add_to_world` on the
+            // point the unit went in at, and `insert_inside` opens on
+            // `remove_from_world`. Off the map neither paints a disc, so
+            // what is left is the chain's stale words — the unit's own
+            // `down_who` and the head's `up_who`, as [`Sim::
+            // boat_dies_into`]'s splice leaves them. run2246's 3465:
+            // `6/36` (at (32254, 9080)) reads `down_who` 6, and the
+            // Citizen `6/135` that heads that cell `up_who` 6.
+            self.chain_add(unit);
+            self.chain_remove(unit);
             let boarded = self.board_stamp(boat);
             let u = &mut self.units[unit];
             u.inside = None;
