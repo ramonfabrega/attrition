@@ -48934,6 +48934,9 @@ minutes waited on another lane.
 - **Read by item 5141** (`docs/RECGAME.md` §37.4): on 10439 theirs pushes the squad `[64, 65, 67]` as groups record
   339 from `Unit::add_to_army`'s walk to army 4's `5/1`; with the walk built, `print_ranges … 10437 10800` agrees to
   10468 and parts on 10469, record 334 holding 43 of who=5's units in theirs. Runs 2293 and 2294 reserved, not taken.
+- **Read by item 5143** (`docs/RECGAME.md` §39): on 10469 theirs' record 334 keeps its 43 members with `army` −1, and
+  the tick's push takes 335; with the unlinked army deferring to that record, `print_ranges … 10466 10700` agrees to
+  10476 and parts on 10477, `stance` on the 43 members. Runs 2299 and 2300 reserved, not taken.
 
 Run 2271 was reserved for a packet and not taken.
 ## run2268 — parity held out, eighteenth, row 132's file to 3,158, a packet at logger frame 3152 (2026-12-08, item 5128, `att-5128`)
