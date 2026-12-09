@@ -1645,25 +1645,28 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // (`docs/COMBAT.md` §7.5, `docs/RECGAME.md` §35.4) gives seat 5's
         // Shipyard 2028, struck by the dead Mig 1/117's crash round,
         // `build_masks` 0x5030 on 3153.
+        // Item 5132: units 3,465 -> 4,327, the first parting 3465 -> 3831
+        // (ammo); `come_out`'s Oil Platform arm (`docs/RECGAME.md` §35.6)
+        // puts seat 6's Citizen 36 aboard a new Freighter 247 on 3465.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                3465, 3465, 11846, 3465, 3476, 3475, 3465, 3465, 3512, 8930, 3546, 3465,
+                4327, 4351, 11846, 4213, 4345, 4338, 4328, 4348, 4364, 5521, 4767, 4331,
             ],
             first: &[
-                ("units", (3465, Some(655459898), 1591790991)),
-                ("builds", (3465, Some(3875447888), 4122584369)),
-                ("ammo", (3465, Some(4202046580), 2137793033)),
-                ("deaths", (3476, Some(163191632), 187243345)),
-                ("groups", (3472, Some(725749458), 2045578946)),
-                ("guys", (3465, Some(567117219), 1945737259)),
-                ("leaders", (3465, Some(1249179157), 4046912145)),
-                ("cities", (3512, Some(2088264976), 3259589849)),
-                ("items", (3590, Some(1590432382), 1567363702)),
-                ("goods", (3546, Some(3785376456), 269959890)),
-                ("world", (3465, Some(4029890903), 1013794515)),
+                ("units", (4232, Some(1874798281), 1404380861)),
+                ("builds", (4348, Some(3980992905), 589439790)),
+                ("ammo", (3831, Some(1319898688), 3746105663)),
+                ("deaths", (4345, Some(4242329595), 4237938682)),
+                ("groups", (4338, Some(3479305989), 3041853186)),
+                ("guys", (4328, Some(1409830486), 973950612)),
+                ("leaders", (4232, Some(940091434), 2623252520)),
+                ("cities", (4364, Some(3989534620), 1133410118)),
+                ("items", (4727, Some(1165952196), 3616934152)),
+                ("goods", (4621, Some(3185723419), 602032123)),
+                ("world", (4328, Some(3964076551), 44826771)),
             ],
-            over: None,
+            over: Some(11773),
         }),
     }),
     // run2212: row 152
