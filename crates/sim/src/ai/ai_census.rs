@@ -427,6 +427,17 @@ impl Sim {
     /// SEAM: the `ALLY_LOS` preq (`0x2b0`) is not read; the arm runs under
     /// `reveal_map` alone.
     fn census_meet(&mut self, who: Player) {
+        let ally_los = self.tables.tech_tree.roles.ally_los_preq;
+        if std::env::var("RON_PROBE_5138").is_ok() && (who == 6 || who == 7) {
+            eprintln!(
+                "P5138 entry frame {} who {who} reveal {} ally_los {:?} holds {} met67 {}",
+                self.frame,
+                self.ai.lobby.reveal_map,
+                ally_los,
+                self.holds_bonus(who, ally_los),
+                self.has_met(6, 7)
+            );
+        }
         if self.ai.lobby.reveal_map == 0 {
             return;
         }
