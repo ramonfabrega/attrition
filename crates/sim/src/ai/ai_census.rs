@@ -391,28 +391,13 @@ impl Sim {
         cs.min_other_team_terr = min_other;
     }
 
-    /// Step 5, and step 6's one surviving effect: the mask is my own bit
-    /// plus every leader allied with me both ways. The meeting pass itself
-    /// is a seam.
+    /// Step 5: `filled_gather_slots` cleared and `ally_mask = 1 << who`.
+    /// Step 6 ors in the allies one leader at a time ([`Sim::census_meet`]).
     fn census_ally_mask(&mut self, who: Player) {
         let w = who as usize;
-        let mut mask = 1u32 << (w & 0x1f);
-        // `plan_strategy@006b9620:204`–`:218`: the loop runs under
-        // `has_preq(ALLY_LOS) || reveal_map` and tests `leader_flags & 2`
-        // and both `diplos` — no `human` test (item 4388: run1645's French,
-        // allied with the person at 903, keep `ally_mask` 3 at 1001).
-        let reveal = self.ai.lobby.reveal_map != 0;
-        for i in 0..self.territory.players.len() {
-            if i == w || self.leaders.defeated[i] || !reveal {
-                continue;
-            }
-            if self.diplo_ally(w, i) && self.diplo_ally(i, w) {
-                mask |= 1 << (i & 0x1f);
-            }
-        }
         let cs = &mut self.ai.ai[w].census;
         cs.filled_gather_slots = [0; RESOURCES];
-        cs.ally_mask = mask;
+        cs.ally_mask = 1u32 << (w & 0x1f);
     }
 
     /// **Step 6, the meeting** (`plan_strategy@006b9620:205`–`265`, item
@@ -430,6 +415,15 @@ impl Sim {
     /// meets in `check_ever_seen` first. The melee's meeting is a strike's
     /// ([`Sim::set_attacking`]).
     ///
+    /// **The ally mask grows inside the same loop** (item 5137,
+    /// `plan_strategy@006b9620:212`–`218`): leader `i`'s ally bit is ored
+    /// into `ally_mask` (`+0x6929`, allied both ways in `diplos`) before
+    /// `i`'s buildings are asked, and `is_seen` reads the stored mask — so
+    /// an ally with a higher number has not yet lent its sight when a
+    /// lower leader is tested. Run2281's seat 1 asks seat 0 at `i = 0`
+    /// holding its own bit alone; building 67's `ever_seen` 0x29 carries
+    /// ally 3's bit and not 1's, and the two do not meet on 8375.
+    ///
     /// SEAM: the `ALLY_LOS` preq (`0x2b0`) is not read; the arm runs under
     /// `reveal_map` alone.
     fn census_meet(&mut self, who: Player) {
@@ -437,8 +431,18 @@ impl Sim {
             return;
         }
         let w = who as usize;
-        for i in 0..self.territory.players.len().min(8) {
-            if i == w || self.leaders.defeated[i] || self.has_met(who, i) {
+        // `plan_strategy@006b9620:204`–`:218`: the loop runs under
+        // `has_preq(ALLY_LOS) || reveal_map` and tests `leader_flags & 2`
+        // and both `diplos` — no `human` test (item 4388: run1645's French,
+        // allied with the person at 903, keep `ally_mask` 3 at 1001).
+        for i in 0..self.territory.players.len() {
+            if i == w || self.leaders.defeated[i] {
+                continue;
+            }
+            if self.diplo_ally(w, i) && self.diplo_ally(i, w) {
+                self.ai.ai[w].census.ally_mask |= 1 << (i & 0x1f);
+            }
+            if i >= 8 || self.has_met(who, i) {
                 continue;
             }
             let o = i as Player;

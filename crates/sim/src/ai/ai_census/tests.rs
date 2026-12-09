@@ -1137,3 +1137,44 @@ fn the_census_counts_the_rare_mask_into_resources_controlled() {
         "rewritten, not kept"
     );
 }
+
+/// **Step 6's ally mask grows inside the meeting loop** (item 5137,
+/// `plan_strategy@006b9620:212`–`218`, run2281's 8375): leader `i`'s ally
+/// bit is ored in before `i`'s buildings are asked `is_seen`, so an ally
+/// numbered above the leader tested has not yet lent its sight, and one
+/// numbered below it has. Seats 1 and 3 are allied; a building of seat 0's
+/// carries seat 3's `ever_seen` bit and a building of seat 2's seat 1's.
+/// Seat 1 does not meet seat 0 (ally 3 comes after 0); seat 3 meets seat
+/// 2 through ally 1's bit (1 comes before 2). Made to fail with the whole
+/// mask built before the loop.
+#[test]
+fn an_ally_lends_its_sight_only_from_its_own_turn_in_the_meeting_loop() {
+    let mut world = World::new(40, 40);
+    world.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(39, 39));
+    assert!(world.set_fog(vec![0; 80 * 80]));
+    let mut sim = Sim::new(Tuning::RON, world, 4);
+    sim.ai.lobby.reveal_map = 1;
+    sim.make_allies(1, 3);
+    let t = sim.add_build_type(bt(Ident::Woodcutter, None, "ga", 3, 3));
+    let b0 = sim.add_building(0, tile_pos(4, 4), 0);
+    let b2 = sim.add_building(2, tile_pos(30, 30), 0);
+    for (b, seen) in [(b0, 0b1001u8), (b2, 0b0110)] {
+        sim.buildings[b].ty = Some(t);
+        sim.buildings[b].started = true;
+        sim.buildings[b].ever_seen = seen;
+    }
+
+    sim.census_ally_mask(1);
+    sim.census_meet(1);
+    assert!(
+        !sim.has_met(1, 0),
+        "seat 1 asks seat 0 holding its own bit alone"
+    );
+    assert_eq!(sim.ai.ai[1].census.ally_mask, 0b1010, "ally 3 joins at i = 3");
+
+    sim.census_ally_mask(3);
+    sim.census_meet(3);
+    assert!(sim.has_met(3, 2), "ally 1's bit is in by i = 2");
+    assert!(sim.has_met(2, 3), "the met bit is set both ways");
+    assert!(!sim.has_met(3, 0), "seat 0's building holds 3's own bit");
+}
