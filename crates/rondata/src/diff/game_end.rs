@@ -54,8 +54,12 @@
 /// decoy, and row 112 (run2210) is over on 13014, its tick (not over by
 /// the original's close before). `ENDS`: run2210 (0, 0, -1, -1) -> (0, 1,
 /// -1, 0), seat 1 defeated on the tick as in the original's receipt.
+/// Item 5126, the nineteenth's four closed rows: (69, 70) -> (71, 74).
+/// Rows 80 and 100 are over on their ticks (7261 and 5281; run2262,
+/// run2263); row 60 one state early, on 6062 against 6063 (run2261, parted
+/// on 5815); row 40 early, on 9671 against 15334 (run2260, parted on 4134).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (69, 70);
+pub(crate) const GAME_END: (usize, usize) = (71, 74);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -135,6 +139,10 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2210, 0, 1, -1, 0),
     (2211, 0, 0, -1, -1),
     (2212, 0, 1, -1, 0),
+    (2260, 0, 1, -1, 0),
+    (2261, 0, 1, -1, 0),
+    (2262, 0, 1, -1, 0),
+    (2263, 0, 1, -1, 0),
 ];
 
 #[cfg(test)]

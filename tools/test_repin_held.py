@@ -14,7 +14,9 @@ A two-entry table in a temporary file, rows 13 and 33 of a sixth battery, and lo
     `moved` read back as the values it holds; only the newest battery may hold a row no take
     has scored (the tenth's six, the pass of 2026-12-01, third);
 (h) residue 7 is the sixteenth's, in its own file and spelling its types by path: a row's
-    `moved` is written there as `super::held_out::Score` (item 5093).
+    `moved` is written there as `super::held_out::Score` (item 5093);
+(i) a residue played again at another map size is found by run: row 0 as run2258 is the
+    nineteenth's, as any other run the first's, and a log scoring both keeps both (item 5126).
 """
 import contextlib
 import io
@@ -150,16 +152,33 @@ class RepinHeld(unittest.TestCase):
         self.assertNotIn('Some(Score {', text)
         self.assertEqual(rh.FILES[rh.BATTERIES[7]].name, 'held_sixteenth.rs')
 
+    def test_a_replayed_residue_s_row_is_found_by_its_run(self):
+        self.assertEqual(rh.battery_of(0, '2258'), 'NINETEENTH_SCORES')
+        self.assertEqual(rh.battery_of(140, '2265'), 'NINETEENTH_SCORES')
+        self.assertEqual(rh.battery_of(0, '1462'), 'SCORES')
+        self.assertEqual(rh.battery_of(0, '2266'), 'SCORES')
+        self.assertEqual(rh.battery_of(12, '2258'), 'EIGHTEENTH_SCORES')
+        self.assertEqual(rh.FILES[rh.battery_of(0, '2258')].name, 'held_nineteenth.rs')
+        log = LOG_33.replace('row 33 run1789', 'row 0 run1462') + LOG_33.replace('row 33 run1789', 'row 0 run2258')
+        self.assertEqual(sorted(rh.parse(log)), [(0, '1462'), (0, '2258')])
+        table = (TABLE.replace('SCORES_SIXTH', 'NINETEENTH_SCORES').replace('row 13', 'row 0')
+                 .replace('row 33', 'row 20'))
+        log = LOG_33.replace('row 33 run1789', 'row 20 run2259').replace('[12001, 12001,', '[11000, 12001,')
+        code, text, out, err = self.run_tool(table, log, '--write')
+        self.assertEqual(code, 0, err)
+        self.assertIn('row 20 (NINETEENTH_SCORES[1].moved): units agreeing 12,001 -> 11,000', out)
+
     def test_the_real_table_parses(self):
         seen = 0
         untaken = []
-        for residue, const in rh.BATTERIES.items():
+        tables = list(rh.BATTERIES.items()) + [(r, c) for c, (r, _) in rh.REPLAYED.items()]
+        for residue, const in tables:
             text = rh.FILES.get(const, rh.HELD).read_text()
             if f'const {const}:' not in text:
                 continue
             for k in range(8):
                 try:
-                    start, end, named = rh.entry_span(text, residue + 20 * k)
+                    start, end, named = rh.entry_span(text, residue + 20 * k, const)
                 except ValueError as e:
                     # A battery declared and not all taken holds a bare `None,` for a row no
                     # take has scored, under no comment (the tenth's six, 2026-12-01); one
@@ -183,7 +202,7 @@ class RepinHeld(unittest.TestCase):
                 seen += 1
         self.assertGreaterEqual(seen, 56)
         # Only the newest battery may hold a row no take has scored.
-        self.assertLessEqual({c for c, _ in untaken}, {list(rh.BATTERIES.values())[-1]})
+        self.assertLessEqual({c for c, _ in untaken}, {rh.NEWEST})
         # And a battery none of whose eight rows is found under its residue is keyed to the
         # wrong one, unless no take has scored any: the fourteenth was declared on residue
         # 19, taken on 14, and every row's re-pin was refused until the pass of 2026-12-05.

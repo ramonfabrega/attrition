@@ -165,6 +165,8 @@ mod harness;
 #[cfg(test)]
 mod held_eighteenth;
 #[cfg(test)]
+mod held_nineteenth;
+#[cfg(test)]
 mod held_out;
 #[cfg(test)]
 mod held_probe;
