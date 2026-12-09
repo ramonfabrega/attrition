@@ -7484,6 +7484,40 @@ _launches_from_the_float_s_cell_on_3831` (rondata, `held_eighteenth`): `tools/mu
 - Piece 300's (Advanced Battleship) twelve `float_lands`, the other half of parked 3849c: the same sweep on the same
   packet, `pivot 300 <node> <anim> <time> <restrictions>`; no word has named them.
 
+### 35.8 Row 132 from 4328: a re-typed patriot's figure stands on its point (item 5146)
+
+**The unit** (`print_ranges … run2246/map-18 4324 4328 --rec units:153 --all`, no take). `4/153` is The Senator
+(TI 353, land, three figures) to 4327 and The President (355, one figure) on 4328, on both sides: seat 4's Senate
+re-types its patriot ([`Sim::senate_gov_hero`]). Both put the unit on (13674, 26949), the point it stepped to that
+frame, and both write the figure's `des` and `last` there. Only guy 0's `x`, `y`, `z` part: ours (13656, 26904, 27),
+the point 4327's figure held; theirs (13674, 26949, 26). World records 3077 and 3167 are its collision disc.
+
+**The rule** (`Unit::set_type@00612fa0:303`–`310`, `Guy::set_new_location@005d86f0`). The `NORMAL` tail calls
+`set_new_location(guy i, x, y, 1)` for `i < guy_mark`; it carries the disc by `CollCheck::move_unit` (not air, a
+squad figure), writes `+0xc`/`+0x10` from its arguments and `+0x14` from the ground for a land type, then `last`.
+Guy 0 trails its unit by one `Guy::move`, so on a frame the unit stepped the figure stood behind it. Ours' seat wrote
+`last` alone. Built: `seat_guy(0)` puts `movement.body` on the unit's point, then [`Sim::coll_follow`] and
+`coll_follow_off_map` carry the disc as a step's do. The speeds are not written.
+
+**The value diff** (run2246, 4328). Units range 17627 and guys range 4640, `4/153` guy 0: `x` ours 13656 → 13674,
+`y` 26904 → 26949, `z` 27 → 26, theirs 13674, 26949, 26; world 3077 bytes 23, 25, 27 `0xfe` → `0x7e` and 3167 bytes
+22, 24, 26 `0x23`/`0x3b` → `0x27`/`0x3f`, theirs. `print_ranges … 4326 4340` reads 0 ranges.
+
+**The score.** Row 132 (run2211, 11,846 states): units 4,328 → 4,873, the first parting 4328 → 4873 (units); every
+line moves (guys and world 4,874, ammo 4,893, items 9,162), and ours is over on 11846, the original's tick (11773
+before): `GAME_END` 72 → 73 of 74. `repin_held.py --row 132 --write`.
+
+**Tests.** `row_132_s_senator_4_153_re_typed_the_president_stands_on_its_point_on_4328` (rondata, `held_eighteenth`):
+`tools/mutate.py` dropping the body's seat holds, `((13674, 26949), (13656, 26904))`.
+
+**The next word.** 4873, units record 0: who=0's `0/0` (TI 77, at (24168, 63336)) holds one order in theirs, none
+in ours (`orders.count` 0|1; theirs' ranges 12 to 16 alone, call sites `0x4860c3`..`0x4860df`, `0x7303be`,
+`0x46df67`); `print_ranges … run2246/map-18 4869 4873`.
+
+**What is not established.**
+- A squad figure past guy 0 below `guy_mark`: the loop seats it on the unit's point too; ours' `seat_guys` seats the
+  followers by their tracks. No word has walked a re-type with `guy_mark > 1`.
+
 ## 36. Parity held out, eighteenth: row 12 from 12280 (item 5114)
 
 **The leaf, both sides** (row 12, Nile Delta, age 0, Huge, eight seats; run2205's sums, run2227's ranges from 12276
@@ -8038,7 +8072,32 @@ Which army orders the group in theirs is not read.
 **What is not established.**
 - The army 2 an unlink leaves keeps its own stale record beside the index; its later normalize, join and walk read
   the linked army's (§37.3, §37.4), and no game on file has shown army 2 act again on this index.
-- Whether ours' army 7/6 closing on 4569 is the original's; the lines agree to 4576.
+- ~~Whether ours' army 7/6 closing on 4569 is the original's; the lines agree to 4576.~~ It is: record 453 reads
+  `army` −1 on both sides from 4569 and its `ox`, `oy` stay put to 4576; 4577 is army 7/2's tick, below.
+
+**4577, read (item 5148; the first act, no build).** `print_ranges … run2301/map-18 4576 4577 --all` on `85efe371d`:
+4576 whole, three ranges on 4577, and record 453 reads `army` −1 **on both sides**. The order's point is who=7's
+capital: army 4/1 targets `build 7/2000` at (46944, 7776) (`RON_DEBUG_ARMIES` on the solve walk). The frame is army
+7/2's 256-frame tick, (4576 + (2 + 7·2)·2) mod 256 = 0. Ours' army 7/2 (status 18, `units` 0, `std` 0, pool 5,
+unlinked since 4459, and deferring to army 6's newer orphan since 4569, §39) closes there and moves nothing.
+**Theirs acted**: `Army::process@006f93d0`'s disband arm (`num_standard < 1`, valid, no `MUSTERING` bit) calls
+`send_here(46944, 7776, MOVE_TO)` on the first live city. `Army::send_here@006f98a0` writes army 2's id into every
+populated record at its indices (`+0xc != 0` → `+0x8`) and moves it. Index 5's record is 453, holding the wagon, and
+`Army::close@006f8ea0` then writes −1 on that record and halts it. `Army::normalize@006f9b50` at the tick's head
+counts that record too (one unit, one captain, the wagon off the standard line), so `num_standard` is 0 on both sides.
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| groups 453 | `army` | −1 | −1 |
+| groups 453 | `ox`, `oy` | 0, 0 | 46944, 7776 |
+| groups 453 | `order_num`, `form_num` | 6, 7 | 7, 1 |
+| units `7/93` | `unit_masks`, `form_mod`, `path.size` | 8650752, −1, 10 | 8650754, 50, 20 |
+
+**The rule to build.** `send_here`'s write is the link (item 4906, `Sim::army_claim_record`, `ai/army/send.rs`). An
+unlinked army whose index holds a newer populated orphan (`pool_army` answers none) takes that record when it claims:
+the orphan's list and state become the army's, and `retire_pushed_on` frees the entry. `send_here` claims when that
+record is populated as well as when the army's own list is. `close_army` then halts it and re-seats it as an orphan.
+`do_forming` and `march_to_target` claim through the same helper, as `+0x8` writes do in the original.
 
 ## 41. Parity held out, nineteenth: row 140 from 5957, a bleed on another's ground is first contact (item 5138)
 
@@ -8094,9 +8153,8 @@ and no reading has been done on them.~~ (Answered by §42: an upgrade seats the 
 
 **Row 140 is whole: 24,001 of 24,001 states on all twelve lines** (`score_recording` on run2265). Units and guys
 go from 23,994 to 24,001, and the first parting from 9055 to none. The nineteenth reads **5 of 8 whole**
-(`NINETEENTH_LINE` (4, 8) → (5, 8)). The same rule moves row 132 of the eighteenth (run2211): units 4,328 →
-4,873, the first parting 4328 → 4873 (units), and ours' end 11773 → none, over on 11846, its tick (`GAME_END`
-(72, 74) → (73, 74)). Lane 5146 had named the same site on that row (a Senator, `TypeIndex` 353 → 355).
+(`NINETEENTH_LINE` (4, 8) → (5, 8)). Item 5146 built the same site for row 132 of the eighteenth (§35.8, a
+Senator) and landed first. Its implementation is the tree's; this row is the second game the rule closes.
 
 **The solve** (`tools/adler_solve.py … run2265/map-18 units,guys 9055`): units and guys part with the same
 `Δa` 19, and the joint solve places the change inside one record's guys run alone, key (53, 3): seat 4's unit
@@ -8119,12 +8177,13 @@ step leaves it at (2328, 43987) towards the unit's point (2349, 43985).
 squad with the unit's point. `Guy::set_new_location@005d86f0` stores the point into `+0xc`/`+0x10` unconditionally,
 and off air (`+0x218 != 2`), with `guy_num` under the squad, first moves the occupancy disc with
 `CollCheck::move_unit` when the cell changes; `param_3` then copies the point into `last_x`/`last_y`. Ours'
-adapter (`units/set_type_adapter.rs`, `seat_guy`) wrote `last` alone (item 4263), which agreed for every land unit
-because its guy 0 already stands on its point. It now writes guy 0's body onto the point and, off air, follows
-with `Sim::coll_follow`.
+adapter (`units/set_type_adapter.rs`, `seat_guy`) wrote `last` alone (item 4263). Item 5146's `seat_guy(0)` now
+writes guy 0's body onto the point and follows with the disc (§35.8); on row 140 it is a ship's body, which
+chases its point, that stood elsewhere.
 
 **Tests.** `a_set_type_seats_guy_0_s_body_on_the_unit_s_point` (sim, `cities_tests.rs`): a body left 21 units
 behind its point stands on it after the type change, and the disc with it.
 
 **What is not established.** The fit is a pair of fields against two sums, not a dump. The whole game agreeing
-from 9055 on is the check that it was the only change. The air arm (no disc move) is read, not reached by a row.
+from 9055 on is the check that it was the only change. `005d86f0` skips `CollCheck::move_unit` for an air type
+(`+0x218 == 2`); the tree's `seat_guy(0)` follows the disc for every domain, and no row has reached that arm.

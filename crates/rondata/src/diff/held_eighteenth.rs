@@ -1668,11 +1668,10 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // (units, guys, world); piece 280's `float_lands` (`docs/RECGAME.md`
         // §35.7) put seat 4's Missile Cruiser 140's node-3 missile at
         // launch_x 51207 on 3831, the original's float, not the exact 51208.
-        // Item 5149: units 4,328 -> 4,873, the first parting 4328 -> 4873
-        // (units), and ours' end 11773 -> none (over on 11846, its tick);
-        // an upgrade seats guy 0 on its point (`docs/RECGAME.md` §42), the
-        // rule row 140 of the nineteenth was built for. Lane 5146 named the
-        // same site on this row (a Senator, TypeIndex 353 -> 355).
+        // Item 5146: units 4,328 -> 4,873, the first parting 4328 -> 4873
+        // (units), ours' game no longer over on 11773; `set_type`'s
+        // `set_new_location` (`docs/RECGAME.md` §35.8) seats re-typed
+        // Senator 153's guy 0 on seat 4's unit point, (13674, 26949), on 4328.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
@@ -2579,6 +2578,45 @@ mod tests {
             launches,
             vec![(51195, 20953, 100), (51207, 20887, 101)],
             "4/140's two missiles of 3831, run2246's ammo records 61 and 64"
+        );
+    }
+
+    /// **Row 132's Senator, re-typed The President, stands on its point**
+    /// (item 5146, `docs/RECGAME.md` §35.8). On 4328 seat 4's Senate
+    /// finishes Democracy and `senate_gov_hero` re-types The Senator
+    /// `4/153` (`TypeIndex` 353, land, three figures) into The President
+    /// (355) on the frame it stepped to (13674, 26949). `Unit::set_type`'s
+    /// `Guy::set_new_location(guy 0, x, y, 1)` puts the figure on the
+    /// unit's point; it had trailed at (13656, 26904). run2246 on 4328:
+    /// units range 17627 and guys range 4640, the figure at (13674, 26949,
+    /// z 26).
+    #[test]
+    fn row_132_s_senator_4_153_re_typed_the_president_stands_on_its_point_on_4328() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(6) else {
+            eprintln!("skipping: row 132's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 132's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame <= 4327 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        let hero = built.sim.unit_by_o(4, 153).expect("4/153 on 4328");
+        let unit = &built.sim.units[hero];
+        assert_eq!(unit.type_index, 355, "4/153 is The President on 4328");
+        assert_eq!(
+            (
+                (unit.pos.x, unit.pos.y),
+                (unit.movement.body.pos.x, unit.movement.body.pos.y)
+            ),
+            ((13674, 26949), (13674, 26949)),
+            "4/153's point and its figure's on 4328, run2246's units range 17627"
         );
     }
 }
