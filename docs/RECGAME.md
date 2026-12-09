@@ -7619,57 +7619,21 @@ the arm off (`.filter(|_| group.unlinked && false)`): `mutation: held — zsh ex
 
 ### 37.4 Row 92 on 10439: an unlinked army's joiner walks to the index's record (item 5141)
 
-**The first act, no take.** `print_ranges … run2270/map-18 10437 10439` on the base: 10437 and 10438 agree, and on
-10439 the squad parts, the captain `5/67` and its figures `5/64`, `5/65` (TI 102, land; units records 67, 64, 65).
-Theirs gives all three a 23-node path toward army 4's ground; ours gives `5/64` and `5/67` no order (`orders.count`
-0, `5/67` `idle` 1) and leaves `5/65` its old move to (39000, 25848). **§37.3's table read `5/67` moved on its tree;
-on this base it is not**, so ours writes no order for the squad on 10438 at all. Groups: both sides push record 338
-(`[26]`, a move to (32640, 47232)); theirs then holds 338 with `role` 262400 and `speed` 21 (ours 0, 0) and pushes 339,
-`[64, 65, 67]`, `form` 0, `form_num` 3, `order_num` 6, `ox`/`oy` (56232, 23784), `stamp` 10438; `last_group[5]` 339
-theirs, 338 ours. Army 4's own `5/1` and `5/71` agree on every field over the window.
+**The direction.** Theirs acted (`docs/journal/2026-12-09-item-5141.md`, run2270). `Unit::add_to_army@005f7740`
+normalizes the army it found and sends the joiner `go_to_unit` toward `ArmyData::get_unit(0)@006f9df0`; both read the
+record at the army's index. Army 0, unlinked on 334, reads army 4's `[1, 71]`: `5/67` walks to `5/1`, and theirs
+pushes the squad `[64, 65, 67]` as 339. Ours read army 0's empty list and ordered none of the three.
 
-**The direction.** Theirs acted, through the join §37.3 built. `Unit::add_to_army@005f7740` finds the army, calls
-`Army::normalize@006f9b50` on it, and when its `num_units` is not 0 sends the joiner `go_to_unit` toward
-`ArmyData::get_unit(0)@006f9df0`, before `Army::add_unit`. `normalize` counts the record at each of the army's
-indices (`Group::normalize`, then `+0x10 += num`), and `get_unit(k)` walks the same records' `list`. Army 0,
-unlinked, lists index 334, whose record is army 4's `[1, 71]` since 10437 (§37.2): the count is 2 and `get_unit(0)`
-is `5/1`, at (56520, 24024). `go_to_unit` pushes the captain's squad as 339 with its move near `5/1`, and the push's
-`equals_group` normalizes the last record, 338, which is where its `role` and `speed` come from. Ours' walk read army
-0's own list, empty: no target, no push.
+**The rule.** `Sim::army_walk_target` (`groups/group/pool.rs`): an unlinked army on another army's index
+([`Sim::pool_army`]) walks its joiner to that record's first live member.
 
-**The rule.** `Sim::army_walk_target` (`groups/group/pool.rs`): an army whose group is unlinked, on an index another army's
-linked record holds ([`Sim::pool_army`]), takes that record's first live member as the walk's target; any other army
-takes `get_unit(0)` of its own list when `num_units` is not 0, as before.
+**The value diff, on 10439**: `5/64`, `5/65`, `5/67` `orders_x`/`orders_y` ours (base) (38974, 25754), (39000,
+25848), (38940, 25640), theirs and this tree (56232, 23784), (56280, 23640), (56280, 23928); groups 339 `num` 0 → 3;
+`last_group[5]` 338 → 339. The score test: the first parting **10439 → 10469** (units, groups, guys, world). Test:
+`an_unlinked_army_s_joiner_walks_to_the_index_s_first_member`; its mutation held (exit 101).
 
-**The value diff, on 10439** (`print_ranges … 10437 10800` on this tree):
-
-| record | field | ours (base) | theirs | ours (this tree) |
-|---|---|---|---|---|
-| units `5/64` | `orders_x`, `orders_y`, `path.length` | 38974, 25754, 0 | 56232, 23784, 23 | 56232, 23784, 23 |
-| units `5/65` | `orders_x`, `orders_y`, `path.length` | 39000, 25848, 1 | 56280, 23640, 23 | 56280, 23640, 23 |
-| units `5/67` | `orders_x`, `orders_y`, `idle` | 38940, 25640, 1 | 56280, 23928, 0 | 56280, 23928, 0 |
-| groups 339 | `num`, `stamp`, `ox`, `oy`, `form_num` | 0, 8019, 8832, 61056, 1 | 3, 10438, 56232, 23784, 3 | the same as theirs |
-| groups 338 | `role`, `speed` | 0, 0 | 262400, 21 | 262400, 21 |
-| groups −1 | `last_group[5]` | 338 | 339 | 339 |
-
-**The frame moves 10439 → 10469.** 10437 to 10468 agree on units and groups. On 10469 theirs' record 334 holds 43 of
-who=5's units (`think_frame` 10466, `stamp` 10468), and 45 of who=5's units read `group` 334 theirs, −1 ours (among them
-TI 282, 131, 54 and 139); theirs holds one more groups record from 335 on, and the squad `5/64`, `5/65` walks at
-`last_speed` 30 theirs, 41 ours.
-
-**The score** (`the_eighteenth_held_out_games_score_as_pinned_row_92`, its print re-pinned by `repin_held.py --row
-92 --write`): units, groups and guys agree 10,439 → 10,469 states, world 10,439 → 10,474, builds 10,464 → 10,477,
-leaders 10,449 → 10,478, deaths 10,446 → 10,492, cities 10,476 → 10,501; ammo 10,563 → 10,531 and goods 11,054 →
-10,785 agree fewer, each first parting later (ammo 10442 → 10476) or earlier (goods 11054 → 10785). The row's first
-parting moves **10439 → 10469** (units, groups, guys, world).
-
-Test: `an_unlinked_army_s_joiner_walks_to_the_index_s_first_member` (sim, `groups::group::tests`); `tools/mutate.py`
-answering no linked army (`.filter(|&o| o != slot && false)`): `mutation: held — zsh exited 101`, that test red.
-
-**What is not established.**
-- Army 0's own counts: the original's `normalize` writes army 0's `num_units`, captains and standard line from record
-  334; ours writes them from army 0's list, and reads the record only for the walk.
-- Who fills record 334 with 43 units on 10468. That is the next leaf.
+**What is not established.** Army 0's own counts, which ours writes from its list; who fills 334 with 43 units on
+10468, the next leaf.
 
 ## 38. Parity held out, nineteenth: the Huge map with eight seats (item 5126)
 
