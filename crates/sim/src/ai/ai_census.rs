@@ -446,6 +446,33 @@ impl Sim {
                 continue;
             }
             let o = i as Player;
+            if std::env::var("RON_PROBE_5138").is_ok()
+                && (5900..=5960).contains(&self.frame)
+                && (w == 6 || w == 7)
+                && (i == 6 || i == 7)
+            {
+                eprintln!(
+                    "P5138 census frame {} who {w} i {i} reveal {} mask {:#x}",
+                    self.frame,
+                    self.ai.lobby.reveal_map,
+                    self.ai.ai[w].census.ally_mask
+                );
+                for b in 0..self.buildings.len() {
+                    let bd = &self.buildings[b];
+                    if bd.owner == o && bd.alive {
+                        eprintln!(
+                            "P5138   b {b} ty {:?} pos ({},{}) started {} es {:#x} vis {:#x} seen {}",
+                            bd.ty,
+                            bd.pos.x,
+                            bd.pos.y,
+                            bd.started,
+                            bd.ever_seen,
+                            bd.visible,
+                            self.target_seen_by(who, Obj::Building(b))
+                        );
+                    }
+                }
+            }
             let seen = (0..self.buildings.len()).any(|b| {
                 self.buildings[b].owner == o
                     && self.buildings[b].alive

@@ -922,6 +922,20 @@ impl Sim {
             self.buildings[b].ever_seen_completed = ec;
         }
         let now = self.buildings[b].ever_seen;
+        if std::env::var("RON_PROBE_5138").is_ok()
+            && (5900..=5960).contains(&self.frame)
+            && (who == 6 || who == 7)
+            && (old != now || force)
+        {
+            eprintln!(
+                "P5138 ever_seen frame {} b {b} owner {who} {:#x} -> {:#x} masks6 {:#x} masks7 {:#x}",
+                self.frame,
+                old,
+                now,
+                self.stored_ally_mask(6),
+                self.stored_ally_mask(7)
+            );
+        }
         if old == now && !force {
             return;
         }
