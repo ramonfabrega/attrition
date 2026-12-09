@@ -2428,4 +2428,69 @@ mod tests {
              ejection deferred by an air attacker's blow"
         );
     }
+
+    /// **Row 132's Citizen leaves its Oil Platform aboard a new Freighter
+    /// on 3464** (item 5132, `docs/RECGAME.md` §35.6). On tick 3464
+    /// `Group::action_alarm` ejects seat 6's Citizens from ten of its
+    /// buildings; the Oil Platform `6/2031` (`TypeIndex` 422) holds the
+    /// Citizen `6/36` (50, land). `Unit::come_out@00617c10`'s `617e35`
+    /// arm births `current_upgrade(TRANSPORTBARGE)` at the platform —
+    /// seat 6's Transport Freighter (322) — gives it the Citizen's
+    /// damage (`same_damage`), sweeps it out onto the sea ring, and puts
+    /// the Citizen aboard. run2246 on 3465: `6/247` at (34200, 8136),
+    /// `damage` 118, `inside_down` 36; `6/36` `inside_up` 247. A mutation
+    /// that refuses the arm keeps `6/36` inside and turns this red.
+    #[test]
+    fn row_132_s_citizen_6_36_leaves_the_oil_platform_aboard_a_new_freighter_on_3464() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(6) else {
+            eprintln!("skipping: row 132's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 132's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 3464 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        let c = built.sim.unit_by_o(6, 36).expect("6/36 on 3464");
+        let p = built.sim.building_by_o(6, 2031).expect("6/2031 on 3464");
+        let types = &built.sim.tables.build_types;
+        let pty = built.sim.buildings[p].ty.expect("6/2031 has a type");
+        assert!(
+            sim::cities::build::is(types, pty, sim::cities::build::Ident::OilPlatform),
+            "6/2031 is an Oil Platform"
+        );
+        assert_eq!(built.sim.units[c].type_index, 50, "6/36 is a Citizen");
+        assert_eq!(
+            built.sim.units[c].inside,
+            Some(p),
+            "6/36 inside 6/2031 on 3464"
+        );
+        assert!(built.sim.unit_by_o(6, 247).is_none(), "no 6/247 on 3464");
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.tick();
+        let boat = built.sim.unit_by_o(6, 247).expect("6/247 born on 3464");
+        let b = &built.sim.units[boat];
+        assert_eq!(
+            (b.type_index, b.pos.x, b.pos.y, b.max_health - b.health),
+            (322, 34200, 8136, 118),
+            "6/247 is a Transport Freighter on the platform's sea ring, \
+             as damaged as its Citizen"
+        );
+        assert_eq!(b.inside, None, "6/247 is out of the platform");
+        assert_eq!(
+            (built.sim.units[c].inside, built.sim.units[c].inside_unit),
+            (None, Some(boat)),
+            "6/36 aboard 6/247 on 3465"
+        );
+        assert!(
+            built.sim.buildings[p].garrison.is_empty(),
+            "6/2031 holds no one on 3465"
+        );
+    }
 }
