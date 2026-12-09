@@ -1538,7 +1538,7 @@ of the item that found it, under `## Parked`, as `- **<item><letter>. title**`
 - (3847d) The Aircraft Carrier, `add`ed at sea, never moves
 - (3849a) A guided round keeps a dead target.
 - (3849b) Answered by item 3855
-- (3849c) The 24 pivot rows' `float_lands` are unmeasured.
+- (3849c) The 24 pivot rows' `float_lands` are unmeasured. Piece 280's twelve answered by item 5142 (`docs/RECGAME.md` §35.7); piece 300's twelve stand.
 - (3965b) The unit arm's `0x4000000` is gated on the type's vslot `+0x60`.
 - (3851a) The step 7 tail arms East Indies' walk cannot part
 - (3854a) `healing` (`UnitData +0x38`) is not carried.

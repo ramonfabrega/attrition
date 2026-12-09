@@ -1658,19 +1658,23 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // Item 5132: units 3,465 -> 4,327, the first parting 3465 -> 3831
         // (ammo); `come_out`'s Oil Platform arm (`docs/RECGAME.md` §35.6)
         // puts seat 6's Citizen 36 aboard a new Freighter 247 on 3465.
+        // Item 5142: ammo 4,213 -> 4,337, the first parting 3831 -> 4328
+        // (units, guys, world); piece 280's `float_lands` (`docs/RECGAME.md`
+        // §35.7) put seat 4's Missile Cruiser 140's node-3 missile at
+        // launch_x 51207 on 3831, the original's float, not the exact 51208.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                4327, 4351, 11846, 4213, 4345, 4338, 4328, 4348, 4364, 5521, 4767, 4331,
+                4328, 4351, 11846, 4337, 4345, 4338, 4328, 4349, 4364, 5521, 4767, 4331,
             ],
             first: &[
-                ("units", (4232, Some(1874798281), 1404380861)),
+                ("units", (4328, Some(2683995576), 1220052470)),
                 ("builds", (4348, Some(3980992905), 589439790)),
-                ("ammo", (3831, Some(1319898688), 3746105663)),
+                ("ammo", (4337, Some(1229551751), 2812704465)),
                 ("deaths", (4345, Some(4242329595), 4237938682)),
                 ("groups", (4338, Some(3479305989), 3041853186)),
                 ("guys", (4328, Some(1409830486), 973950612)),
-                ("leaders", (4232, Some(940091434), 2623252520)),
+                ("leaders", (4347, Some(2344719712), 3277362532)),
                 ("cities", (4364, Some(3989534620), 1133410118)),
                 ("items", (4727, Some(1165952196), 3616934152)),
                 ("goods", (4621, Some(3185723419), 602032123)),
@@ -2516,6 +2520,54 @@ mod tests {
             (6, 6),
             "6/36's down_who and 6/135's up_who on 3465, run2246's units ranges \
              23478 and 26233"
+        );
+    }
+
+    /// **Row 132's Missile Cruiser round leaves where the original's float
+    /// lands** (item 5142, `docs/RECGAME.md` §35.7). On 3831 seat 4's
+    /// Missile Cruiser `4/140` (`TypeIndex` 330, sea; piece 280) fires two
+    /// missiles at `5/78` on `CHAR_ATTACK`'s frame 14: launch cells 2 and
+    /// 3, the aft turrets at 70° (`turret_angles[2]` 846200832), the hull
+    /// at 211° (`angle` 370933760). Cell 3 at `(211, 70)` is one of piece
+    /// 280's 92 `float_lands`: the exact form's (187, −316) off the figure's
+    /// (51021, 21203) is the original's (186, −316). run2246 on 3831: ammo
+    /// records 61 at (51195, 20953) and 64 at (51207, 20887). A mutation
+    /// that empties piece 280's lists turns this red at 51208.
+    #[test]
+    fn row_132_s_missile_cruiser_4_140_launches_from_the_float_s_cell_on_3831() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(6) else {
+            eprintln!("skipping: row 132's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 132's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame <= 3830 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        let ship = built.sim.unit_by_o(4, 140).expect("4/140 on 3831");
+        assert_eq!(
+            built.sim.units[ship].type_index, 330,
+            "4/140 is a Missile Cruiser"
+        );
+        let mut launches: Vec<_> = built
+            .sim
+            .combat
+            .projectiles
+            .iter()
+            .filter(|p| p.shooter == sim::combat::Obj::Unit(ship) && p.cur_time == 1)
+            .map(|p| (p.launch.x, p.launch.y, p.sz))
+            .collect();
+        launches.sort_unstable();
+        assert_eq!(
+            launches,
+            vec![(51195, 20953, 100), (51207, 20887, 101)],
+            "4/140's two missiles of 3831, run2246's ammo records 61 and 64"
         );
     }
 }
