@@ -8144,7 +8144,8 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
     // centroid kept (109 to 4,321 lattice points), but for node 2's
     // `CHAR_ATTACK2` frame 24: **no point reproduces all 361 headings**,
     // and the row is the point that misses one, heading 283 (sweep
-    // `(-127, 70)`, ours `(-127, 71)`). The heights are the sweep's.
+    // `(-127, 70)`, ours `(-127, 71)`), pinned in [`BAY_FLOAT_LANDS`]
+    // since item 5136. The heights are the sweep's.
     (
         292,
         crate::units::anim::ATTACK1,
@@ -11497,6 +11498,53 @@ const SAME_AS: &[(i32, i32)] = &[
 /// none has a node-`-1` event.
 const NO_NODE: i8 = -1;
 
+/// **The original's float landings on the bay arm** (item 5136,
+/// `docs/COMBAT.md` §22): `(piece, node, anim, starttime, rotation, x, y)`,
+/// where [`Bay::offset`]'s exact integer rotation and the original's
+/// single-precision one truncate to different units. `get_position` turns
+/// the model's vector in singles and `execute_game_events` truncates each
+/// axis (`(int)local_2c.v[1]`), so a product that lands a hair under a whole
+/// unit drops to the unit below, where the exact rotation reaches it.
+///
+/// `rotation` is the sweep's heading, [`crate::data::pivot::release_rotation`]
+/// of the figure's angle (`0..=360`). Each row is a `get_position.py` sweep's
+/// own answer at the one heading no lattice point holds with the other 360
+/// (`fit_bay.py`); every other heading of the key is the centroid's.
+///
+/// - **The Carrack's node 2, `CHAR_ATTACK2` frame 24, heading 283** (item
+///   4625's sweep `sweep-292-2-12-24.txt`, run1579's packet): the original
+///   reads `(-127.17808, 70.99998)` and lands at `(-127, 70)`; the centroid
+///   turns to `(-127, 71)`. Row 40 of the nineteenth held-out battery fires
+///   it: who=7's Carrack `7/107` (TI 342) at (44952, 17640), angle
+///   1,232,994,304, on 4134, ammo record 27's `launch_y` 17710 (run2278).
+const BAY_FLOAT_LANDS: &[(i32, i8, i8, u32, i32, i64, i64)] =
+    &[(292, 2, crate::units::anim::ATTACK2, 24, 283, -127, 70)];
+
+/// The bay's offset at the sweep heading `rotation`
+/// ([`crate::data::pivot::release_rotation`] of the figure's angle): a
+/// [`BAY_FLOAT_LANDS`] row where the original's singles land apart from the
+/// exact rotation, else the bay's own [`Bay::offset`]; `None` when no bay
+/// holds the key.
+pub fn bay_offset(
+    gpiece: i32,
+    anim: i8,
+    starttime: u32,
+    node: i8,
+    rotation: i32,
+) -> Option<(i64, i64)> {
+    let b = bay(gpiece, anim, starttime, node)?;
+    let rows = rows_of(gpiece);
+    Some(
+        BAY_FLOAT_LANDS
+            .iter()
+            .find(|l| (l.0, l.1, l.2, l.3, l.4) == (rows, node, anim, starttime, rotation))
+            .map_or_else(
+                || b.offset(i64::from((rotation + 180) % 360)),
+                |l| (l.5, l.6),
+            ),
+    )
+}
+
 /// The piece whose rows `gpiece` reads: [`SAME_AS`]'s, or its own.
 fn rows_of(gpiece: i32) -> i32 {
     SAME_AS
@@ -11575,8 +11623,9 @@ pub fn launch_point(
     starttime: u32,
     node: i8,
 ) -> Pos {
-    if let Some(b) = bay(gpiece, anim, starttime, node) {
-        return b.point(pos, facing);
+    let rotation = crate::data::pivot::release_rotation(facing);
+    if let Some((x, y)) = bay_offset(gpiece, anim, starttime, node, rotation) {
+        return Pos::new(pos.x + x as i32, pos.y + y as i32);
     }
     match self::node(gpiece, anim, starttime) {
         Some(n) => point(pos, facing, n),
