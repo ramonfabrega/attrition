@@ -326,14 +326,6 @@ impl Sim {
             {
                 let owner = self.units[i].owner;
                 if o != owner && !self.has_met(owner, o as usize) {
-                    if std::env::var("RON_PROBE_5138").is_ok() {
-                        let u = &self.units[i];
-                        eprintln!(
-                            "P5138 arm frame {frame} unit {i} owner {owner} ground {o} ty {:?} domain {:?} pos ({},{}) outcome {:?} at_war {} uid {:?}",
-                            u.ty, u.kind.domain, u.pos.x, u.pos.y, outcome,
-                            self.leaders.at_war[owner as usize][o as usize], u.uid
-                        );
-                    }
                     self.meet(owner, o);
                 }
             }
