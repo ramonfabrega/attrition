@@ -461,11 +461,14 @@ impl Sim {
         // ring in the order the listing runs them; the captain first, then
         // the chain, each member searching for itself (`00617c10:535`,
         // [`Sim::come_out_unit_host_spot`]).
-        let (spot, gather) = {
+        let (spot, gather, barge) = {
             let mut view = crate::units::come_out_view::SimComeOut::building(self, captain, b);
             let spot = view.run();
-            (spot, view.gather)
+            (spot, view.gather, view.barge)
         };
+        if let Some(boat) = barge {
+            return self.come_out_by_barge(captain, b, boat);
+        }
         let Some(spot) = spot else {
             return false;
         };
@@ -626,6 +629,80 @@ impl Sim {
         // `Build::train`, which is what run54's two `+0x25b0` draws are.
         self.come_out_join_army(captain);
         true
+    }
+
+    /// **`Unit::come_out@00617c10`'s Oil Platform arm, past the boat's
+    /// birth** (`617e83`..`617fb5`; item 5132, `docs/RECGAME.md` §35.6): a
+    /// unit whose type's domain is land (`+0x218 == 0`) does not walk out of
+    /// a host that `is(OILPLATFORM)`; it leaves aboard `boat`, the
+    /// `current_upgrade(TRANSPORTBARGE)` [`SimComeOut`]'s `barge` leaf has
+    /// just born on the platform's point.
+    ///
+    /// ```text
+    /// same_damage(boat, unit)          the boat as damaged as the unit
+    /// insert_inside(boat, unit, who)   under the unit's chain, so the
+    ///                                  boat's get_inside is the platform
+    /// if come_out(boat, 0) == 0:       the boat's own sea ring
+    ///     remove_from_inside(unit); insert_inside(unit, boat, who)
+    ///     return 0
+    /// boat->die(0, −1, 0); return 1    (vslot +0x158, Object::die)
+    /// ```
+    ///
+    /// run2246, 3465: who=6's Citizen `6/36` (TI 50, `damage` 78 of 85)
+    /// leaves the Oil Platform `6/2031` (TI 422) under `Group::
+    /// action_alarm`'s ejection; the Transport Freighter `6/247` (TI 322)
+    /// is born, comes out at (34200, 8136) with `damage` 118, and holds it.
+    ///
+    /// SEAM: a squad (`uber_size > 1`) leaving a platform this way — the
+    /// listing moves `this` aboard alone, and what becomes of its `o_down`
+    /// figures is not read; row 132's Citizen is one figure.
+    pub(crate) fn come_out_by_barge(&mut self, unit: usize, b: usize, boat: usize) -> bool {
+        self.same_damage(boat, unit);
+        // `Object::insert_inside(boat, unit, who)`: `remove_from_world`,
+        // and the boat at the bottom of the unit's chain — here, the
+        // garrison list right behind the unit.
+        self.coll_remove(boat);
+        self.chain_remove(boat);
+        {
+            let x = &mut self.units[boat];
+            x.inside = Some(b);
+            x.on_map = false;
+        }
+        let k = self.buildings[b]
+            .garrison
+            .iter()
+            .position(|&c| c == unit)
+            .map_or(self.buildings[b].garrison.len(), |k| k + 1);
+        self.buildings[b].garrison.insert(k, boat);
+        if self.come_out(boat) {
+            // `remove_from_inside(unit)`, then `insert_inside(unit, boat)`:
+            // the unit's peasant count leaves the building, and the boat,
+            // on the map, is no building, so the second moves none.
+            self.buildings[b].garrison.retain(|&c| c != unit);
+            self.track_garrison(unit, -1);
+            // **The unit heads its old cell for a moment**:
+            // `remove_from_inside@006480f0` ends in `add_to_world` on the
+            // point the unit went in at, and `insert_inside` opens on
+            // `remove_from_world`. Off the map neither paints a disc, so
+            // what is left is the chain's stale words — the unit's own
+            // `down_who` and the head's `up_who`, as [`Sim::
+            // boat_dies_into`]'s splice leaves them. run2246's 3465:
+            // `6/36` (at (32254, 9080)) reads `down_who` 6, and the
+            // Citizen `6/135` that heads that cell `up_who` 6.
+            self.chain_add(unit);
+            self.chain_remove(unit);
+            let boarded = self.board_stamp(boat);
+            let u = &mut self.units[unit];
+            u.inside = None;
+            u.inside_unit = Some(boat);
+            u.boarded = boarded;
+            u.on_map = false;
+            return true;
+        }
+        self.buildings[b].garrison.retain(|&c| c != boat);
+        self.units[boat].inside = None;
+        self.die_quietly(boat);
+        false
     }
 
     /// `CommandPackage::process_group@0094a0c0`'s push of a player's
