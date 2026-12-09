@@ -8018,6 +8018,12 @@ Items 23,993 → 24,001, whole. Test: `an_unlinked_army_s_normalize_takes_the_cl
 `groups::group::tests`). `tools/mutate.py` turning the take off (`if true || …`): `mutation: held — zsh exited 101`,
 that test red on `old counts the record's member`.
 
+**The nineteenth's row 40 moves too** (merged with item 5144, §40): who=7's army 7/6 closes on 4569, and army 2,
+unlinked on slot 5, takes record 453 at its normalize, which ordered the group toward (46944, 7776) in theirs on 4576
+(§40's next word). The first parting moves **4577 → 5138** (units, builds, ammo): units 4,632 → 5,140 states, groups
+5,151 → 5,154. `print_ranges … run2301/map-18 4575 4710` on the merged tree reads 0 ranges on every line. Re-pinned
+with `repin_held.py --row 40`.
+
 **The next word, 10983.** `print_ranges … 10981 10983` on this tree: 10981 and 10982 agree. On 10983 one range parts:
 units record 58 (who=6, TI 121, unit slot 3509, at (3720, 36168)), `unit_masks` 8720524 (`0x85108c`) in ours and
 42274956 (`0x285108c`) in theirs. Theirs carries bit `0x2000000`. Its writer was not read. run2270 holds the ranges,
