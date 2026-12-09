@@ -244,6 +244,14 @@ a start lane gates on its own filters since DECISIONS 132 §6 (`--lane
 need for the queue lane again is a steer, never a lane's redirect** (item
 3485, DECISIONS 89).
 
+**A brief carries the tranche's own `For the Loop` lines** (DECISIONS 180
+§4): `tools/brief.py` reads the journals added since the newest pass
+record and pastes each line, newest first, to 3,000 characters. A journal
+is read by the pass a day later, and a lane briefed an hour after a
+landing read none: item 5130's emulated tick stopped where item 5127 had
+written the way round, and item 5124 found again the print prefix item
+5122 had spent two runs on.
+
 **A builder's brief is not composed from the frame.** The driver writes it:
 the goal, the score, what is ruled out, where to read, the machine facts,
 red first, what to hand back, and the lane's depth row (`python3
@@ -278,9 +286,13 @@ lane sat 86 minutes for want of this (parked 1315; ccc 0.1.38). **A
 `Base moved:` whose every shared path is a row list on the base's side
 lands on the gate's verdict** (Loop 3694, the sixtieth pass): the
 line names them — a row list's added rows, a document, a capture's
-row, the census pin, and the held-out pins (`held_out.rs`) where git merges
-them clean (item 4598: their tests hold a row's whole lines and first
-parting and print the rest as drift) — and the lane updates with `--keep-conflicts`,
+row, the census pin, and the held-out pins where git merges them clean
+(`held_out.rs`, item 4598: their tests hold a row's whole lines and first
+parting and print the rest as drift; **and each battery's own
+`held_<ordinal>.rs`**, DECISIONS 180 §2: the rule named one file, the
+batteries from the sixteenth pin their rows in their own, and ten of the
+twenty-one landings of 2026-12-08 name a gate refused or voided on
+`held_eighteenth.rs`, four after its release step had run) — and the lane updates with `--keep-conflicts`,
 keeps both sides' rows, re-pins, runs `tools/guard.sh` and lands,
 saying which base the gate ran on; the booking gate is the check on
 every merge. A removed row or any other path is still an update and a
@@ -378,7 +390,11 @@ Of nine red verdicts in the 43 gate logs of 2026-11-11 to 11-13 none was a
 test a scoped gate skips, and the verifiers caught nothing: 20.0 minutes
 against 33.0, by the medians. **A lane's own gate runs its brief's filters,
 the paperwork guards and whatever the timings file has never timed**
-(§6): the rest is the booking gate's, on the merged tree. A red at the
+(§6): the rest is the booking gate's, on the merged tree. **Its guard step
+runs the lane's own cheap pins before the release step** (DECISIONS 180
+§3: the packets' wiring, the corpus pins and the lister of raw opens, ten
+test-seconds; three landings of 2026-12-08 named a packet their take had
+filed only after a release step of 34 to 48 minutes). A red at the
 booking gate names its test; the fix is its owner's second commit, and a
 merge whose fix is not in hand is reverted (`git revert -m 1`) and lands
 again with it.
@@ -584,9 +600,12 @@ them** (DECISIONS 154 §6). **A row's ranges take
 keeps the lines its score parts on**, by the arguments `score_recording`
 prints, never all twelve: the disk is the limit, and a whole take reads
 9 GB while it runs (DECISIONS 148 §4). **A take past 12,000 keeps the
-lines of the row's first parting alone** (DECISIONS 170 §5: every parted
-line to 24,000 is about 27 GB raw, 1.14 GB a thousand frames on run1949,
-and the units line 0.12). **It runs to the row's last state
+lines of the row's first parting and the next two lines to part**
+(DECISIONS 170 §5: every parted line to 24,000 is about 27 GB raw, 1.14 GB
+a thousand frames on run1949, and the units line 0.12; 180 §7: the first
+parting's alone left out the line row 92's next word fell on, and a brief
+that asked every line of run2270 asked about 60 GB raw of a disk over its
+budget). **It runs to the row's last state
 and is taken once** (DECISIONS 158 §2): an item books a take only for a
 row with no ranges record to its last state, and a window is a packet's
 or a log's. Row 88 took six window takes for six words, 1,558 s of game

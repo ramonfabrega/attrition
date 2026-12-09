@@ -1962,19 +1962,30 @@ mod tests {
     /// [`held_verdict`](super::super::held_out::held_verdict). A take with
     /// no pin is red, unless it is in flight or another tree's.
     ///
-    /// Two tests, each about half the states (item 5103): rows 12, 32, 52,
-    /// 72 and 152 walk 47,037, rows 92, 112 and 132 48,861. The eight in one
-    /// walked 1,735 s, past the isolated runner's 1800 s under a gate.
+    /// Three tests (item 5103 made two, each about half the states: rows
+    /// 12, 32, 52, 72 and 152 walk 47,037, rows 92, 112 and 132 48,861; the
+    /// eight in one walked 1,735 s, past the isolated runner's 1800 s under
+    /// a gate). The states were halves and the seconds were not: the second
+    /// half timed 1,265 s alone against the first's 353, its three games in
+    /// their fifth to eighth ages, and item 5111's lane ran it out at 1,438
+    /// s under a loaded gate. The pass of 2026-12-08 (DECISIONS 180 §3) gave
+    /// row 92, the one of the three that runs to 24,000, a test of its own.
     #[test]
     fn the_eighteenth_held_out_games_score_as_pinned_rows_12_to_72_and_152() {
         super::super::held_out::tests::games_score_rows_as_pinned(&EIGHTEENTH, &[0, 1, 2, 3, 7]);
     }
 
-    /// The other half of [`the_eighteenth_held_out_games_score_as_pinned_rows_12_to_72_and_152`]:
-    /// rows 92, 112 and 132.
+    /// Row 92 alone, of the other half of
+    /// [`the_eighteenth_held_out_games_score_as_pinned_rows_12_to_72_and_152`].
     #[test]
-    fn the_eighteenth_held_out_games_score_as_pinned_rows_92_to_132() {
-        super::super::held_out::tests::games_score_rows_as_pinned(&EIGHTEENTH, &[4, 5, 6]);
+    fn the_eighteenth_held_out_games_score_as_pinned_row_92() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&EIGHTEENTH, &[4]);
+    }
+
+    /// Rows 112 and 132, the rest of that half.
+    #[test]
+    fn the_eighteenth_held_out_games_score_as_pinned_rows_112_and_132() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&EIGHTEENTH, &[5, 6]);
     }
 
     /// **Row 72's Greyhound finds itself when its target has gone** (item

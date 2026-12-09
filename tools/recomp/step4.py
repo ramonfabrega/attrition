@@ -33,7 +33,7 @@ sys.path.insert(0, HERE)
 import callfn  # noqa: E402
 from difftest import IMPORT_STUBS, STUBS, EmuMachine, load_into_unicorn  # noqa: E402
 from image import Functions, Image  # noqa: E402
-from snapshot import Snapshot  # noqa: E402
+from snapshot import Snapshot, seat_page  # noqa: E402
 
 # the lifter (capstone) is imported where it is used, so difftest.py — which
 # declares only unicorn — can import this module's guest helpers
@@ -229,6 +229,9 @@ def main(argv):
     else:
         set_fs(uc, teb)
         print(f"fs: -> TEB {teb:08x} (thread {tid})")
+        how = seat_page(uc, snap, teb, skipped)
+        if how:
+            print(f"  TEB page {teb & ~0xFFF:08x} {how} from the snapshot: its range is one unicorn could not map")
     for base, size, why in skipped:
         print(f"  unicorn could not map {base:08x}+{size:x}: {why}")
     uc.mem_map(FRAME_STACK, FRAME_STACK_SIZE)

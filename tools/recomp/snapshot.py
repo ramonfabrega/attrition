@@ -74,3 +74,32 @@ class Snapshot:
                 n = min(CHUNK, size - done)
                 write(base + done, self.f.read(n))
                 done += n
+
+
+def seat_page(uc, snap, va, skipped):
+    """The snapshot's 4 KiB page at `va` into machine `uc`, when the range
+    that holds it is one the machine could not map (`skipped`, as
+    `difftest.load_into_unicorn` returns it). `'mapped'`, `'written'` (the
+    machine already had a page there) or None when the page was loaded
+    with its range.
+
+    The pass of 2026-12-08 (DECISIONS 180 §4; parked 5127a): a packet's
+    thread blocks sit in one 2 MiB range that overlaps a page the machine
+    maps for itself, so the whole range was refused and the chosen TEB
+    read as zeros. `fs:0x2c`, the thread's TLS array, was then null, and
+    MSVC's guard for a function's static stopped the tick at its first
+    such function: `--poke 704990` since item 4792, a second poke in item
+    5127, and item 5130's tick stopped in `PathFinder::find_upath` with
+    neither. The page is the thread's own state at the frame, so it is
+    seated whole."""
+    page = va & ~0xFFF
+    if not any(base <= page < base + size for base, size, _ in skipped):
+        return None
+    data = snap.read(page, 0x1000)
+    try:
+        uc.mem_map(page, 0x1000)
+        how = 'mapped'
+    except Exception:  # unicorn's UcError: the machine has a page there
+        how = 'written'
+    uc.mem_write(page, data)
+    return how

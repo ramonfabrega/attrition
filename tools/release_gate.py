@@ -245,6 +245,14 @@ COMMANDERS_LINES = (
     # whole, moves where its item stands, and the paragraph is the
     # commander's to move at the booking.
     'the_handoff_s_unseated_rows_stand_in_the_seats_order',
+    # The two that read the queue for the next battery's item (the pass of
+    # 2026-12-08, DECISIONS 180 §6): a landing that takes the newest
+    # battery to its trigger, or leaves fewer open rows than seats, turns
+    # one red until the driver mints or seats that item. Item 5114 closed
+    # row 12, the eighteenth read 4 of 8, and its lane landed on a
+    # `red on the worker's own (1)`; item 5127's third red was the other.
+    'a_battery_past_its_trigger_has_its_successor_in_the_queue',
+    'a_free_seat_takes_the_successor',
     # Parity's own line (the pass of 2026-11-20, second; DECISIONS 147 §5).
     'the_handoff_s_parity_line_is_the_pinned_sample',
     # The rubric's line (the forty-ninth pass, Ramon's: the steer's pin).
@@ -929,7 +937,16 @@ ROW_LIST_CENSUS = 'crates/rondata/src/census.rs'
 # so a merge git makes clean of it is a row list's merge: the lane lands on
 # its verdict and the booking gate measures the merged pins. A conflict in it
 # still refuses.
-HELD_OUT_PINS = 'crates/rondata/src/diff/held_out.rs'
+# The pass of 2026-12-08 (DECISIONS 180 §2): the rule named one file, and a
+# battery since the sixteenth pins its rows in a module of its own. Ten of
+# the twenty-one landings of the tranche of 2026-12-08 name a lane gate
+# refused or voided on a moved base whose shared path was
+# `held_eighteenth.rs`, thirteen gates, four of them after the release step
+# had run (items 5120, 5124, 5127, 5129). Every battery's module scores through
+# `held_out::tests::games_score_rows_as_pinned`, so the reason is the same
+# one: the pin modules are named by their shape, the first table's file and
+# each ordinal's. The probe and the seam walk beside them are not pins.
+HELD_OUT_PINS = re.compile(r'^crates/rondata/src/diff/held_(?:out|[a-z_]+(?:st|nd|rd|th))\.rs$')
 
 
 def merges_clean(base, path, run=subprocess.run):
@@ -967,7 +984,7 @@ def row_list_overlap(base, overlap, run=subprocess.run):
         if path.startswith('docs/') and path.endswith('.md'):
             found.append(path)
             continue
-        if path == HELD_OUT_PINS:
+        if HELD_OUT_PINS.match(path):
             if merges_clean(base, path, run=run):
                 found.append(path)
             continue

@@ -49016,3 +49016,100 @@ background. The console was idle 2,085 s (`tools/gamelog/away.sh`). Disk 228 GB 
 **What it holds**: who=5 bribes who=2's decoy Light Tank `2/130` on 8889, and the old slot's decoy bit is cleared by
 the close. The rule is built (item 5127, `Sim::unit_swap_team`); no test reads the packet. Run 2267 was reserved and
 not taken.
+## run2276 — parity held out, nineteenth, row 80's file from 3559 to 3813 with every line's ranges (2026-12-09, the pass of 2026-12-08)
+
+`docs/audit/2026-12-08-fable-pass-nineteenth.md`. **What the disk could not answer**: run2262 holds row 80's sums
+alone (Great Lakes, age 4, the Huge map with eight seats), and its ammo part first on 3563. The take: `zsh
+tools/pass_takes.sh ~/Library/Caches/attrition/pass-1208 --wait 1800`, the launch line `pass_takes.sh`'s own
+(`--end-frame 3813 --allow-early-end`, `RNG_FROM=3559`, `RNG_MASK=0xfff`). Pool lane 1, 23:33:13 to 23:38:14 (−05:00), exit 0,
+receipt `last_frame` 3813, not ended early, no relaunch, no page fault. The console was idle 1,771 s before the launch
+(`tools/gamelog/away.sh`). Disk 242 GB free before, 241 after. Map 14, seed 12345.
+
+- `rontrace.ranges` 833,013,176 bytes, SHA-256 `c33f75bd2322c20f63ce4a9f9b63d964599c70c413514e01af4c64e5fabb6bc4`;
+  `rontrace.log` 465,559,648 bytes, SHA-256 `1aa01f61f6cefbb7cc83b0e294db0ed208e0e43407c69cfa5cbc4b56bf85ef8b`, and its
+  sums file 19,569,440. Filed with `filerun.py run2276 heldout19-row080-ranges-3813` (linked).
+- **Printed** (`print_ranges … run2276/map-14 3561 3563`): 3561 and 3562 agree on every line. On 3563 one range parts, ammo record 6 (owner 7, `o` 28, `whom` 4): `launch_x` 32851 ours, 32709 theirs; `launch_y` 62721 and 62719; `sz` 36 and 245; `angle`, `v1z` and `dx` with them. `land_x`, `land_y` and `total_time` agree.
+
+## run2277 — parity held out, nineteenth, row 0's file from 3581 to 3835 with every line's ranges (2026-12-09, the pass of 2026-12-08)
+
+`docs/audit/2026-12-08-fable-pass-nineteenth.md`. **What the disk could not answer**: run2258 holds row 0's sums
+alone (East Indies, age 0, the Huge map with eight seats), and its units and groups part first on 3585. The take: `zsh
+tools/pass_takes.sh ~/Library/Caches/attrition/pass-1208 --wait 1800`, the launch line `pass_takes.sh`'s own
+(`--end-frame 3835 --allow-early-end`, `RNG_FROM=3581`, `RNG_MASK=0xfff`). Pool lane 1, 23:50:15 to 23:55:15 (−05:00), exit 0,
+receipt `last_frame` 3835, not ended early, no relaunch, no page fault. The console was idle 957 s before the launch
+(`tools/gamelog/away.sh`). Disk 241 GB free before, 240 after. Map 18, seed 424242.
+
+- `rontrace.ranges` 463,398,808 bytes, SHA-256 `e4c2e9fccb95c9d2cb50ee1abb050e7056b3ade5f2fc71bf7e72da7ae1423e6f`;
+  `rontrace.log` 49,995,168 bytes, SHA-256 `c91467014f86e55679d6058119828009776855f4184822ab96a89d78a8f58102`, and its
+  sums file 20,000,320. Filed with `filerun.py run2277 heldout19-row000-ranges-3835` (linked).
+- **Printed** (`print_ranges … run2277/map-18 3583 3585`): 3583 and 3584 agree on every line. On 3585 twelve ranges part, eleven of them one unit: who 3's unit slot 19 (type 69, record 0, at (33504, 14304)): `orders_x` 29592 ours, 35736 theirs; `orders_y` 19608 and 20376; `path.length` 7 and 8, every `path[k]` another point, `path.tolerance` 0 and 384, `path.flags` 4 and 0; the move order's `dest_x`, `dest_y`, `orig_x`, `orig_y` with them. The twelfth is groups record 194: `ox` 29568 and 35712, `oy` 19584 and 20352, `o_angle`.
+
+## run2278 — parity held out, nineteenth, row 40's file from 4130 to 4384 with every line's ranges (2026-12-09, the pass of 2026-12-08)
+
+`docs/audit/2026-12-08-fable-pass-nineteenth.md`. **What the disk could not answer**: run2260 holds row 40's sums
+alone (East Indies, age 2, the Huge map with eight seats), and its ammo part first on 4134. The take: `zsh
+tools/pass_takes.sh ~/Library/Caches/attrition/pass-1208 --wait 1800`, the launch line `pass_takes.sh`'s own
+(`--end-frame 4384 --allow-early-end`, `RNG_FROM=4130`, `RNG_MASK=0xfff`). Pool lane 1, 23:55:15 to 00:00:56 (−05:00), exit 0,
+receipt `last_frame` 4384, not ended early, no relaunch, no page fault. The console was idle 1,258 s before the launch
+(`tools/gamelog/away.sh`). Disk 240 GB free before, 239 after. Map 18, seed 12345.
+
+- `rontrace.ranges` 904,924,620 bytes, SHA-256 `c6b0d4016c320152be4bcf2e0fd6cdfc32d42f23b32304d924646389f1a5ece3`;
+  `rontrace.log` 930,916,480 bytes, SHA-256 `d9b2492095ab896bbb4de8b6fab63e649aaf55463faee0827bb45a39cfb72616`, and its
+  sums file 20,167,840. Filed with `filerun.py run2278 heldout19-row040-ranges-4384` (linked).
+- **Printed** (`print_ranges … run2278/map-18 4132 4134`): 4132 and 4133 agree on every line. On 4134 one range parts, ammo record 27 (owner 7, `o` 107, `whom` 2, `ox` 85): `launch_y` 17711 ours, 17710 theirs, with `angle` and `dx`; `launch_x` 44825, `sz` 36, `land_x`, `land_y` and `total_time` 18 agree.
+
+## run2279 — parity held out, nineteenth, row 120's file from 4848 to 5102 with every line's ranges (2026-12-09, the pass of 2026-12-08)
+
+`docs/audit/2026-12-08-fable-pass-nineteenth.md`. **What the disk could not answer**: run2264 holds row 120's sums
+alone (East Indies, age 0, the Huge map with eight seats), and its units and groups part first on 4852. The take: `zsh
+tools/pass_takes.sh ~/Library/Caches/attrition/pass-1208 --wait 1800`, the launch line `pass_takes.sh`'s own
+(`--end-frame 5102 --allow-early-end`, `RNG_FROM=4848`, `RNG_MASK=0xfff`). Pool lane 1, 00:14:57 to 00:21:17 (−05:00), exit 0,
+receipt `last_frame` 5102, not ended early, no relaunch, no page fault. The console was idle 934 s before the launch
+(`tools/gamelog/away.sh`). Disk 238 GB free before, 237 after. Map 18, seed 12345.
+
+- `rontrace.ranges` 518,222,392 bytes, SHA-256 `9d96267d628e217cd179ea3a49c9ba9c43cbaacaee879b393cf7b5668826aa3e`;
+  `rontrace.log` 101,338,368 bytes, SHA-256 `a92e2ea219bcf67ad727b389aa84fb20886ee5afecacb908ffa552befefa5009`, and its
+  sums file 20,272,064. Filed with `filerun.py run2279 heldout19-row120-ranges-5102` (linked).
+- **Printed** (`print_ranges … run2279/map-18 4850 4852`): 4850 and 4851 agree on every line. On 4852 thirteen ranges part. Groups: record 388's `list[0]` 2007 ours, 2015 theirs; record 389 is a building's group in ours (`list[0]` 2015, `buildings` 1, `form` −1) and a formed unit's in theirs (`list[0]` 13, `form` 9, `ox` 29088, `oy` 7392, `order_num` 1, `role` 262912, `speed` 25); `last_group[0]` 389 and 388. Units, who 6's Citizens (type 50): slot 377 (record 13) `group` −1 ours, 389 theirs, its move order's `orig_x` −1 and 29088; slot 532 (record 26) holds an order in ours, to (29112, 7416), and none in theirs.
+
+## run2280 — parity held out, nineteenth, row 140's file from 5953 to 6207 with every line's ranges (2026-12-09, the pass of 2026-12-08)
+
+`docs/audit/2026-12-08-fable-pass-nineteenth.md`. **What the disk could not answer**: run2265 holds row 140's sums
+alone (East Indies, age 0, the Huge map with eight seats), and its leaders part first on 5957. The take: `zsh
+tools/pass_takes.sh ~/Library/Caches/attrition/pass-1208 --wait 1800`, the launch line `pass_takes.sh`'s own
+(`--end-frame 6207 --allow-early-end`, `RNG_FROM=5953`, `RNG_MASK=0xfff`). Pool lane 1, 00:21:17 to 00:28:58 (−05:00), exit 0,
+receipt `last_frame` 6207, not ended early, no relaunch, no page fault. The console was idle 1,315 s before the launch
+(`tools/gamelog/away.sh`). Disk 237 GB free before, 237 after. Map 18, seed 12345.
+
+- `rontrace.ranges` 546,348,120 bytes, SHA-256 `4067d3906b6371d1173994790f27eaf9622f1db87a8b5db75694bee816d45caa`;
+  `rontrace.log` 158,776,416 bytes, SHA-256 `1d915ae0525227da7a088a998e73ab7e35178f6d208f22c26104bc4c768024ea`, and its
+  sums file 20,459,616. Filed with `filerun.py run2280 heldout19-row140-ranges-6207` (linked).
+- **Printed** (`print_ranges … run2280/map-18 5955 5957`): 5955 and 5956 agree on every line. On 5957 two ranges part, both `who..ally_mask`: leaders record 6's byte 168, 0x00 ours and 0x01 theirs, and record 7's byte 164, 0x00 and 0x01. The bytes are four apart a player from 140, so each of the two holds the other's word.
+
+## run2281 — parity held out, nineteenth, row 20's file from 8372 to 8626 with every line's ranges (2026-12-09, the pass of 2026-12-08)
+
+`docs/audit/2026-12-08-fable-pass-nineteenth.md`. **What the disk could not answer**: run2259 holds row 20's sums
+alone (New World, age 0, the Huge map with eight seats), and its leaders part first on 8376. The take: `zsh
+tools/pass_takes.sh ~/Library/Caches/attrition/pass-1208 --wait 1800`, the launch line `pass_takes.sh`'s own
+(`--end-frame 8626 --allow-early-end`, `RNG_FROM=8372`, `RNG_MASK=0xfff`). Pool lane 1, 00:28:58 to 00:39:40 (−05:00), exit 0,
+receipt `last_frame` 8626, not ended early, no relaunch, no page fault. The console was idle 1,776 s before the launch
+(`tools/gamelog/away.sh`). Disk 237 GB free before, 235 after. Map 16, seed 12345.
+
+- `rontrace.ranges` 571,851,748 bytes, SHA-256 `74ce025a86179f43cc0689c5acf73d87358196266bde98a2531ce416b945c690`;
+  `rontrace.log` 146,368,832 bytes, SHA-256 `d7dc23ac8a8172946b5d02c24a3e02e6295182ce23c6619a2efcbccf2658db9e`, and its
+  sums file 26,416,768. Filed with `filerun.py run2281 heldout19-row020-ranges-8626` (linked).
+- **Printed** (`print_ranges … run2281/map-16 8374 8376`): 8374 and 8375 agree on every line. On 8376 two ranges part, both `who..ally_mask`: leaders record 0's byte 144, 0x01 ours and 0x00 theirs, and record 1's byte 140, 0x01 and 0x00, with its byte 2468, 0x03 and 0x02. Row 140's pair of bytes on 5957 (run2280), the other way round.
+
+## run2282 — parity held out, nineteenth, row 60's file from 5811 to 6063 with every line's ranges (2026-12-09, the pass of 2026-12-08)
+
+`docs/audit/2026-12-08-fable-pass-nineteenth.md`. **What the disk could not answer**: run2261 holds row 60's sums
+alone (Great Sahara, age 3, the Huge map with eight seats), and its units, ammo, guys, leaders and cities part first on 5815. The take: `zsh
+tools/pass_takes.sh ~/Library/Caches/attrition/pass-1208 --wait 1800`, the launch line `pass_takes.sh`'s own
+(`--end-frame 6063 --allow-early-end`, `RNG_FROM=5811`, `RNG_MASK=0xfff`). Pool lane 1, 00:39:40 to 00:47:21 (−05:00), exit 0,
+receipt `last_frame` 6062, the original's own close on 6062 (`ended_early`), a state short of the end frame asked, no relaunch, no page fault. The console was idle 2,418 s before the launch
+(`tools/gamelog/away.sh`). Disk 235 GB free before, 233 after. Map 7, seed 12345.
+
+- `rontrace.ranges` 1,041,653,616 bytes, SHA-256 `d95f3b1da4409c33b3e3621bfb9ad8aba6e7e92fa367dc3f7b9eb16b73293fc7`;
+  `rontrace.log` 1,202,762,400 bytes, SHA-256 `b3756154c11ab838413301c5e4f8a84bc1c12bcb2ef8f3f9c0b0515917709c57`, and its
+  sums file 19,347,744. Filed with `filerun.py run2282 heldout19-row060-ranges-6063` (linked).
+- **Printed** (`print_ranges … run2282/map-7 5813 5815`): 5813 and 5814 agree on every line. On 5815 thirty-eight ranges part at once. A caravan's order (units record 42, `order.trade`): `oxx` 2000 ours, 2013 theirs; `whose` 7 and 5; `uid2` 0 and 28. Cities record 13's `trade_val` 504 and 512 and its `vans.length` 3 and 4; record 5's `vans.length` 7 and 6. Leaders record 5's `flags` byte 3, 0x00 and 0x02. Beside them what a moved draw leaves: `cur_anim` on eight guys, three rounds' `land_x` and `land_y` (records 24, 40, 45), and three move orders' `off_x` and `off_y` (120 ours; 696, 504 theirs).

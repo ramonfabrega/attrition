@@ -29,6 +29,13 @@ parted with the same `Δa`, names the record whose run carries the change.
 names as a line's first parting. The walk runs through `tools/check.sh`,
 under the host budget, and prints the test's `SOLVE` lines.
 
+**Only a line that starts `SOLVE` is printed.** A probe added to the walk
+prints `SOLVE …` or nothing reaches you (item 5122 spent two runs on it),
+and the walk's `RON_DEBUG_*` prints are read by running the tool's own
+`check.sh` line with its `RON_ADLER_SOLVE*` variables and the debug variable
+set, stderr whole (item 5124). The walk prints units, ammo, armies and
+leaders that way (`RON_DEBUG_UNIT`, `RON_DEBUG_AMMO`; items 5109, 5117).
+
 Its tests are the module's (`zsh tools/check.sh test --release -p rondata
 adler_solve`).
 """

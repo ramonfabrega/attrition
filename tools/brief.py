@@ -473,8 +473,69 @@ def note_gates_run(note):
                              'with --lane --whole (Loop 3489)')
 
 
+# What the tranche's own lanes wrote under `## For the Loop` (the pass of
+# 2026-12-08, DECISIONS 180 §4). A journal is read by the pass, a day later;
+# a lane briefed an hour after a landing reads none of them. Item 5127 wrote
+# the poke that takes `step4.py` past `find_upath`'s static guard at 17:07
+# and item 5130's tick stopped there at 19:30, its landing a first act; item
+# 5122 spent two runs on `adler_solve.py`'s `SOLVE` prefix and item 5124
+# found it again. The lines ride every brief until the next pass, newest
+# first, held to a size.
+LOOP_NOTES_CHARS = 3000
+LOOP_SECTION = re.compile(r'^## For the Loop[^\n]*\n(.*?)(?=^## |\Z)', re.S | re.M)
+NOTHING = re.compile(r'^[-*\s]*none\.?$', re.I)
+
+
+def loop_notes(journals):
+    """`[(item, line)]`, newest item first: each bullet or paragraph a
+    journal wrote under `## For the Loop`, on one line. `journals` is
+    `{file name: text}`; a section that says `none` gives nothing."""
+    out = []
+    for name, text in journals.items():
+        m, n = LOOP_SECTION.search(text), re.search(r'item-(\d+)\.md$', name)
+        if not (m and n):
+            continue
+        entries, current = [], []
+        for line in m.group(1).splitlines() + ['']:
+            if not line.strip() or line.startswith('- '):
+                if current:
+                    entries.append(' '.join(current))
+                current = [line[2:].strip()] if line.startswith('- ') else []
+            else:
+                current.append(line.strip())
+        out += [(int(n.group(1)), e) for e in entries if e and not NOTHING.match(e)]
+    return sorted(out, key=lambda row: -row[0])
+
+
+def tranche_journals(root=ROOT):
+    """`{file name: text}` for the journals added since the newest pass
+    record's commit: the tranche's own. Empty when no record was added."""
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import handover
+    _, sha = handover.landings_since_pass(cwd=root)
+    if not sha:
+        return {}
+    names = subprocess.run(['git', 'diff', '--name-only', '--diff-filter=A', sha, 'HEAD', '--', 'docs/journal'],
+                           cwd=root, capture_output=True, text=True).stdout.split()
+    return {Path(n).name: (Path(root) / n).read_text() for n in names if (Path(root) / n).is_file()}
+
+
+def loop_lines(notes, ceiling=LOOP_NOTES_CHARS):
+    """The section's bullets, newest first, cut at `ceiling` characters with
+    the count left out named."""
+    lines, used = [], 0
+    for k, (item, text) in enumerate(notes):
+        line = f'- {item}: {text}'
+        if lines and used + len(line) > ceiling:
+            lines.append(f'- … {len(notes) - k} older line(s), in the journals of the items before {item}')
+            break
+        lines.append(line)
+        used += len(line)
+    return lines
+
+
 def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read, note, tests=(),
-            park=None, seams=None, briefs=None, filed=(), ledger=None):
+            park=None, seams=None, briefs=None, filed=(), ledger=None, loop=None):
     if kind not in KINDS:
         raise ValueError(f'no such kind of brief: {kind}; one of {sorted(KINDS)}')
     reserved_once(item, runs, note, briefs, filed)
@@ -565,6 +626,13 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
                 'listing**; a landing that builds one names the row in its journal.', '', '```']
         out += ledger()
         out += ['```']
+    notes = [row for row in (loop() if loop is not None else []) if row[0] != item]
+    if notes:
+        out += ['', '## For the Loop, this tranche', '',
+                'What the lanes landed since the last pass wrote under `For the Loop`, newest first: a '
+                "tool's stop and its way round, read before you meet it. A line is another lane's reading; "
+                'its journal is `docs/journal/*-item-<N>.md`.', '']
+        out += loop_lines(notes)
     titles = {'before-reading': 'Before any reading', 'reading': 'Reading the original',
               'capture': 'A capture or a packet', 'chapter': 'A chapter', 'sweep': 'The sweep',
               'reading-item': 'A reading item', 'coverage-item': 'A coverage capture',
@@ -629,7 +697,7 @@ def main():
                        tests=args.tests, park=args.park,
                        seams=None if args.no_seams else run_seams, briefs=briefs,
                        filed=filed_runs((ROOT / 'docs/RUNS.md').read_text()),
-                       ledger=readings.desk)
+                       ledger=readings.desk, loop=lambda: loop_notes(tranche_journals()))
     except ValueError as e:
         print(f'brief.py: {e}', file=sys.stderr)
         sys.exit(2)

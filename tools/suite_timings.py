@@ -167,13 +167,19 @@ def stale_only(names, text):
     return [(b, n) for b, n in names if n not in known]
 
 
-def merged(text, rows, when, tree):
+def merged(text, rows, when, tree, live=None):
     """The timings file's text with `rows` (`(seconds, name)`) merged under
     the kept ones — a re-timed test's new row wins — rendered whole. The
     thirty-sixth pass: ten tests were untimed one tranche after the suite
     was re-timed whole (849 tests, 59 minutes, the loop held the while), so
-    `--stale-only` times the untimed alone and merges them here."""
+    `--stale-only` times the untimed alone and merges them here. **A test
+    the suite no longer lists leaves the file** when `live` names the suite
+    (the pass of 2026-12-08, DECISIONS 180 §9: the pass split a 1,265 s
+    test in two, the merge kept the old row beside the two new ones, and
+    the file's sum read 15,628 s where the suite is 14,363)."""
     kept = timed(text)
+    if live is not None:
+        kept = {n: s for n, s in kept.items() if n in live}
     for secs, name in rows:
         kept[name] = secs
     return render([(s, n) for n, s in kept.items()], when, tree, '; --stale-only merged')
@@ -219,6 +225,7 @@ def main(argv=None):
     env = dict(os.environ, RON_INSTALL=str(Path(args.install).resolve()))
     tree = subprocess.run(['git', 'rev-parse', '--short=8', 'HEAD'], cwd=ROOT,
                           capture_output=True, text=True, check=True).stdout.strip()
+    live = {n for _, n in names}
     if args.stale_only:
         names = stale_only(names, timings.read_text())
         print(f'{len(names)} untimed test(s) to time', file=sys.stderr)
@@ -237,7 +244,7 @@ def main(argv=None):
     wall = time.monotonic() - t0
     load = f"; the host's load {load0:.1f} at the start and {os.getloadavg()[0]:.1f} at the end"
     if args.stale_only:
-        text = merged(timings.read_text(), rows, date.today().isoformat(), tree)
+        text = merged(timings.read_text(), rows, date.today().isoformat(), tree, live)
     else:
         text = render(rows, date.today().isoformat(), tree, f'; the run {wall / 60:.0f} min wall')
     if args.out or args.stale_only:
@@ -249,7 +256,7 @@ def main(argv=None):
                        (l.split('\t') for l in mem_out.read_text().splitlines() if not l.startswith('#')))}
             for mib, n in mem:
                 old_mem[n] = mib
-            mem = [(m, n) for n, m in old_mem.items()]
+            mem = [(m, n) for n, m in old_mem.items() if n in live]
         mem_out.write_text(render_memory(mem, date.today().isoformat(), tree))
         cpu_out = out.with_name(out.name.replace('-suite-timings', '-suite-cpu'))
         if args.stale_only and cpu_out.exists():
@@ -257,7 +264,7 @@ def main(argv=None):
                        (l.split('\t') for l in cpu_out.read_text().splitlines() if not l.startswith('#'))}
             for used, instructions, n in cpu:
                 old_cpu[n] = (used, instructions)
-            cpu = [(c, i, n) for n, (c, i) in old_cpu.items()]
+            cpu = [(c, i, n) for n, (c, i) in old_cpu.items() if n in live]
         cpu_out.write_text(render_cpu(cpu, date.today().isoformat(), tree, load))
         print(f'wrote {out} ({len(timed(text))} tests, {sum(timed(text).values()):,.0f} s), {mem_out} and {cpu_out}')
     else:

@@ -31,6 +31,52 @@ def stream(ranges, total=None, footer=True):
     return out
 
 
+class FakeMachine:
+    """`mem_map` refuses a page it already holds, as unicorn does."""
+
+    def __init__(self, held=()):
+        self.pages = {p: bytes(0x1000) for p in held}
+
+    def mem_map(self, base, size):
+        if any(p in self.pages for p in range(base, base + size, 0x1000)):
+            raise RuntimeError('Invalid memory mapping (UC_ERR_MAP)')
+        for p in range(base, base + size, 0x1000):
+            self.pages[p] = bytes(0x1000)
+
+    def mem_write(self, base, data):
+        self.pages[base] = bytes(data)
+
+
+class ATebInARangeTheMachineRefused(unittest.TestCase):
+    """The pass of 2026-12-08 (parked 5127a): the chosen TEB's page is
+    seated from the packet when its range could not be mapped."""
+
+    def packet(self, d):
+        teb = bytes(0x2c) + struct.pack('<I', 0x40351100) + bytes(0x1000 - 0x30)
+        p = Path(d) / 'frame-snapshot.bin'
+        p.write_bytes(stream([(0x400000, b'abcd' * 4), (0x7ffc0000, bytes(0x2000) + teb + bytes(0x1000))]))
+        return snapshot.Snapshot(str(p))
+
+    def test_a_page_the_machine_holds_is_written_and_a_free_one_mapped(self):
+        with tempfile.TemporaryDirectory() as d:
+            s = self.packet(d)
+            skipped = [(0x7ffc0000, 0x4000, 'Invalid memory mapping (UC_ERR_MAP)')]
+            held = FakeMachine(held=[0x7ffc2000])
+            self.assertEqual(snapshot.seat_page(held, s, 0x7ffc2000, skipped), 'written')
+            self.assertEqual(struct.unpack_from('<I', held.pages[0x7ffc2000], 0x2c)[0], 0x40351100)
+            free = FakeMachine()
+            self.assertEqual(snapshot.seat_page(free, s, 0x7ffc2018, skipped), 'mapped')
+            self.assertEqual(struct.unpack_from('<I', free.pages[0x7ffc2000], 0x2c)[0], 0x40351100)
+
+    def test_a_page_loaded_with_its_range_is_left(self):
+        with tempfile.TemporaryDirectory() as d:
+            s = self.packet(d)
+            m = FakeMachine(held=[0x7ffc2000])
+            self.assertIsNone(snapshot.seat_page(m, s, 0x7ffc2000, []))
+            self.assertIsNone(snapshot.seat_page(m, s, 0x7ffc2000, [(0x7ffe0000, 0x1000, 'x')]))
+            self.assertEqual(m.pages[0x7ffc2000], bytes(0x1000))
+
+
 class AFooterlessPacket(unittest.TestCase):
     def test_whole_ranges_load_without_their_footer(self):
         with tempfile.TemporaryDirectory() as d:

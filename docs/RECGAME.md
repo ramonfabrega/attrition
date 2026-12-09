@@ -7151,7 +7151,7 @@ walls follow every leader's buildings, and here each leader's walls follow its o
 deployed boats of two allied seats are created as seat 1's object 14, seat 1's object 3, and seat 0's object 7,
 each over its own rare. The resync gives both lists `[seat 0's, seat 1's object 3, seat 1's object 14]`.
 `tools/mutate.py`, dropping the unit sort, turns it red with the creation order `[0, 1, 2]` (exit 101). The pin is
-`EIGHTEENTH_SCORES[6].moved`, held by `the_eighteenth_held_out_games_score_as_pinned_rows_92_to_132`.
+`EIGHTEENTH_SCORES[6].moved`, held by `the_eighteenth_held_out_games_score_as_pinned_rows_112_and_132`.
 
 **What is not established.**
 - The building loop's order is built from the listing, and no test or walk holds it. Its first loop's vslots

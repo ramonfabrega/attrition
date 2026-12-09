@@ -890,6 +890,24 @@ garbage line
         # a lane, like the queue's lines.
         self.assertIn('the_census_s_simulation_share_is_pinned', gate.COMMANDERS_LINES)
 
+    def test_the_next_battery_s_queue_guards_are_the_commander_s_lines(self):
+        # The pass of 2026-12-08 (DECISIONS 180 §6): both read `docs/QUEUE.md`
+        # for an item a worker may not mint, and a landing that closes a row
+        # is what trips them. Item 5114's lane gate read `red on the worker's
+        # own (1)` on the first, and item 5127's on the second.
+        root=Path(__file__).resolve().parents[2]
+        held=(root/'crates/rondata/src/diff/held_out.rs').read_text()
+        for name in ('a_battery_past_its_trigger_has_its_successor_in_the_queue',
+                     'a_free_seat_takes_the_successor'):
+            self.assertIn(name, gate.COMMANDERS_LINES)
+            body=held[held.index(f'fn {name}()'):][:6000]
+            self.assertIn('QUEUE.md', body, f'{name} reads the queue')
+        ok, line = gate.lane_verdict([
+            'rondata::diff::held_out::tests::a_battery_past_its_trigger_has_its_successor_in_the_queue',
+            'rondata::diff::held_out::tests::a_free_seat_takes_the_successor'])
+        self.assertTrue(ok, line)
+        self.assertIn("red only on the commander's lines (2)", line)
+
     # Loop 4030 (the seventy-fifth pass): 3995 wired a port-backed function,
     # its lane gate ran the census pin (0.72 s, under the lane budget) and
     # forgave its red as the commander's line, and the verdict named the
@@ -1850,6 +1868,50 @@ garbage line
             self.assertEqual(calls, [])
             self.assertIn('launch.rs', str(refused.exception))
             self.assertNotIn('held_out.rs', str(refused.exception))
+
+    def test_a_battery_s_own_pin_module_merged_clean_lands_as_the_first_table_s_does(self):
+        # The pass of 2026-12-08 (DECISIONS 180 §2): the rule above named
+        # `held_out.rs` alone, the batteries from the sixteenth on pin their
+        # rows in `held_<ordinal>.rs`, and ten of twenty-one landings of one
+        # tranche name a gate refused or voided on `held_eighteenth.rs`.
+        commits = ['ed8184dda Book 5131', 'c9d2b6589 Merge worktree-att-5131 (11 commits)']
+        for name in ('held_sixteenth', 'held_eighteenth', 'held_nineteenth', 'held_twenty_first',
+                     'held_twenty_second', 'held_twenty_third'):
+            held = f'crates/rondata/src/diff/{name}.rs'
+            with tempfile.TemporaryDirectory() as tmp:
+                path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
+                calls, run = self.lane_run(RELEASE_LOG)
+                with patch('builtins.print') as printed:
+                    gate.gate(path, report_dir=path/'report', run=run, lane=True, tests=WORD,
+                              git=git_fixture(commits=commits, theirs=[held, 'docs/QUEUE.md'],
+                                              ours=[held, 'crates/sim/src/data/launch.rs'], conflicts=[]))
+                said='\n'.join(str(c.args[0]) for c in printed.call_args_list if c.args)
+                self.assertEqual(len(calls), 7, name)
+                self.assertIn('land on this verdict', said)
+                policy = json.loads((path/'report'/'gate-policy.json').read_text())
+                self.assertEqual(policy['lane']['base_overlap'],
+                                 {'blocking': [], 'row_lists': [held], 'paperwork': []})
+            # A conflict in it still refuses, before the offline step.
+            with tempfile.TemporaryDirectory() as tmp:
+                path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
+                calls, run = self.lane_run(RELEASE_LOG)
+                with patch('builtins.print'), self.assertRaises(ValueError) as refused:
+                    gate.gate(path, report_dir=path/'report', run=run, lane=True, tests=WORD,
+                              git=git_fixture(commits=commits, theirs=[held], ours=[held], conflicts=[held]))
+                self.assertEqual(calls, [])
+                self.assertIn(f'{name}.rs', str(refused.exception))
+        # The probe, the seam walk and the game-end count beside them are not
+        # row pins: a clean merge of one still refuses.
+        for other in ('held_probe', 'held_seams', 'game_end'):
+            path_ = f'crates/rondata/src/diff/{other}.rs'
+            with tempfile.TemporaryDirectory() as tmp:
+                path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
+                calls, run = self.lane_run(RELEASE_LOG)
+                with patch('builtins.print'), self.assertRaises(ValueError) as refused:
+                    gate.gate(path, report_dir=path/'report', run=run, lane=True, tests=WORD,
+                              git=git_fixture(commits=commits, theirs=[path_], ours=[path_], conflicts=[]))
+                self.assertEqual(calls, [])
+                self.assertIn(f'{other}.rs', str(refused.exception))
 
     # Item 3373: `writers::a_field_the_sim_writes_is_read_by_something` timed
     # at 1.08 s, over the lane budget, so `--lane --no-widen` left it to the

@@ -75,16 +75,6 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 
 Earlier passes' paragraphs, 2026-11-22 to 2026-12-02, are in their records under `docs/audit/` and in entries 152 to 170.
 
-**At the pass of 2026-12-03** (entry 172): **checksum** — parity 88 of 88, every battery closed: fifteen landings bought seven games
-(the tenth's rows 56, 76, 156, 136 and 96, the ninth's row 86, the eighth's row 98) and 39,036 states on twelve rules, none met before,
-seven of them a computer's decision and two the launch table (items 4990 to 5006); row 96 was one game and six rules, its eight landings
-in a line while three seats stood empty beside the queued eleventh, 24 of 52 seat-hours, so a booked battery waits on no word and a
-guard holds a free seat to it (`a_free_seat_takes_the_successor`); the eleventh takes the chain's seat as booked (item 4998), and the
-seats that find no row take instruments that need no game: the launch table whole, 699 install keys with no row (item 5007),
-`produce_building`'s candidates on the packets, opening on a cell theirs scores and ours refuses (item 5008), and our walk's coverage,
-the sim's lines no whole game executes (item 5009); **renderer** — nothing drawn and no seat, the client's next step still put to
-Ramon; **the loop** — fourteen booking gates took fifteen landings, 369.6 minutes against 137.6, one landing a gate on a line of one.
-
 **At the pass of 2026-12-03, second** (entry 173): **checksum** — parity 101 of 104: the eleventh declared and taken, 3 of 8 whole as
 found and 7 of 8 now (rows 1, 101, 61 and 41: thirteen row landings, 41,457 states, four games; items 5014 to 5027), its row 81 on world
 from 7683 (item 5028); the twelfth declared and taken, 5 of 8 as found and 6 on the merged rules, rows 91 and 131 open (items 5029, 5030);
@@ -153,6 +143,17 @@ nothing drawn and no seat; **the loop** — the watcher's first firing was false
 `/clear` had left behind, and three things hold it; the seam table names a battery whose walk wrote no file, after the eighteenth's
 outran its runner; three booking gates took seven landings, 132.4 minutes; the whole gate's release step read 33.7, 55.3 and 38.6
 minutes on three tips, so the eighteenth costs it about five.
+
+**At the pass of 2026-12-08** (entry 180): **checksum** — parity 150 of 152, held out 142 of 144: twenty-one landings took the
+eighteenth from 1 to 6 of 8 (rows 32, 72, 52, 12 and 112 whole; rows 92 and 132 open, from 10439 and 3465; items 5109 to 5131), and the
+nineteenth, residue 0 on the Huge map with eight seats, was declared and pinned as found, 1 of 8 (item 5126); the pass took its seven
+open rows (runs 2276 to 2282): five leaves, two of them launch points, rows 20 and 140 one word of a leader's record, and row 80's named
+by the seam walk as well (items 5134 to 5140); rows 160 to 163 of the lobbies stand outside every battery, by the rule's eight; **start**
+— whole, no item stands; **renderer** — nothing drawn and no seat; **the loop** — the gate bound the tranche: a lane waited 192.3
+minutes a landing on 13.5 of work, 103.6 of them on its own gate, every row lane's gate running every timed test (14,363 s alone over
+3,027 tests); a clean merge of a battery's own pin module now lands on its verdict, a lane's guard step runs its cheap pins first, and
+a brief carries the tranche's own `For the Loop` lines; `step4.py` seats the TEB from the packet; the readings' ledger reads 2 open;
+eighteen booking gates took twenty-one landings, 1,027.0 minutes.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

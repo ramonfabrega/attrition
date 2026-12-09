@@ -128,5 +128,50 @@ class TheGuardStep(unittest.TestCase):
         self.assertEqual(debug_library_lines(dropped), [])
 
 
+def lane_pin_lines(script=None):
+    """The filters of each line of `tools/guard.sh` that runs a lane's own
+    pins: under `--built` and `RON_LANE` both, on the release profile."""
+    text = (script if script is not None else GUARD.read_text())
+    out = []
+    for line in text.splitlines():
+        m = re.match(r'if \[ -n "\$BUILT" \] && \[ -n "\$RON_LANE" \]; then cargo test -q --release -p rondata --lib -- (.*?); fi$', line)
+        if m:
+            out.append(m.group(1).split())
+    return out
+
+
+class ALaneSOwnPins(unittest.TestCase):
+    """The pass of 2026-12-08 (DECISIONS 180 §3): a lane's gate runs its own
+    cheap pins in the guard step, before the release step's half hour.
+    Three landings of one tranche named a packet only after that step."""
+
+    def gate(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('release_gate', ROOT / 'tools/release_gate.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def test_the_guard_step_runs_the_lane_pins_less_the_driver_s(self):
+        gate = self.gate()
+        lines = lane_pin_lines()
+        self.assertEqual(len(lines), 1, 'one lane-pins line in tools/guard.sh')
+        drivers = {'diff::floors::', gate.CENSUS_PIN}
+        want = [p for p in gate.LANE_PINS if p not in drivers]
+        self.assertEqual(sorted(lines[0]), sorted(want))
+        self.assertGreaterEqual(len(want), 5)
+        # None of them is forgiven on a lane: a red here is the worker's.
+        for name in want:
+            self.assertNotIn(name.rsplit('::', 1)[-1], gate.COMMANDERS_LINES)
+
+    def test_a_dropped_pin_or_an_ungated_line_is_named(self):
+        text = GUARD.read_text()
+        dropped = text.replace(' every_packet_is_wired_to_its_game_or_named', '')
+        self.assertNotIn('every_packet_is_wired_to_its_game_or_named', lane_pin_lines(dropped)[0])
+        ungated = text.replace('if [ -n "$BUILT" ] && [ -n "$RON_LANE" ]; then cargo test -q --release',
+                               'if [ -n "$BUILT" ]; then cargo test -q --release')
+        self.assertEqual(lane_pin_lines(ungated), [])
+
+
 if __name__ == '__main__':
     unittest.main()

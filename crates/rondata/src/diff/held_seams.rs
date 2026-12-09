@@ -271,6 +271,13 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// battery was declared with an empty pin that no gate builds the feature
 /// to hold; item 5056 measures the six.
 ///
+/// **The nineteenth's row 80 at the pass of 2026-12-08** (DECISIONS 180
+/// §9): two rounds, both on 3563, the state its ammo line first parts on
+/// (record 6's launch, ours (32851, 62721, 36) against (32709, 62719,
+/// 245), on run2276). Item 5126 declared the battery with an empty pin it
+/// could not walk inside the runner's clock (parked 5126a); item 5134
+/// measures the two.
+///
 /// **Item 5056: six rounds → 0.** All six are the Armed Caravan `2/32`'s
 /// (`TypeIndex` 60, land) on piece 2122's `CHAR_ATTACKWALK` at start 12,
 /// node 0, the key parked 5007b; run2031's packet answers it, and its
@@ -294,7 +301,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 19] = [
     ("sixteenth", &[]),
     ("seventeenth", &[]),
     ("eighteenth", &[]),
-    ("nineteenth", &[]),
+    ("nineteenth", &[(80, 2)]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {

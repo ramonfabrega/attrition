@@ -1,10 +1,12 @@
-# Every rondata release test's peak resident set alone, 2026-12-07, tools/suite_timings.py (tree 5d71125a).
+# Every rondata release test's peak resident set alone, 2026-12-09, tools/suite_timings.py (tree cf29c512).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
-8794	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_rows_92_to_132
+8761	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_rows_112_and_132
 5304	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
+4761	diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_rows_40_to_100
 3662	diff::start::tests::every_lobby_s_start_built_from_its_choices
 3481	diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned
 3397	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
+3320	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_92
 2826	free::ages::the_draw_list_across_the_ages_resolves
 2805	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
 2261	lobby::tests::the_page_starts_every_lobby_on_disk
@@ -108,6 +110,7 @@
 1352	diff::harness::tests::great_lakes_8186_sends_the_probe_s_six_where_the_original_does
 1351	diff::harness::tests::great_lakes_8186_snaps_the_probe_s_walkers_onto_their_cell_centres
 1348	diff::harness::tests::great_lakes_8186_plans_the_chase_and_8187_delays_the_blocked_one
+1347	diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_rows_120_and_140
 1343	diff::harness::tests::great_lakes_8186_plans_the_probe_s_route_the_original_s_way
 1340	diff::held_out::tests::the_eighth_held_out_games_score_as_pinned
 1334	diff::harness::tests::run57_s_four_thousand_frames_stand_where_the_original_s_do
@@ -312,6 +315,7 @@
 749	diff::lakota_pair::run848_s_word_frame_is_widened_whole
 746	diff::order::tests::the_recorded_order_stream_drives_the_units_it_names
 746	diff::roman_medieval_pair::roman_medieval_pair_s_road_search_on_3607_holds_node_for_node
+746	diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_rows_0_and_20
 745	diff::lakota_pair::run849_s_word_frame_is_widened_whole
 744	diff::audit::lakota_pair_corrections_change_nothing
 743	diff::mongol_classical_pair::mongol_classical_pair_first_parting
@@ -822,6 +826,7 @@
 499	diff::chinese_enlightenment_pair::chinese_enlightenment_pair_run1350_s_closing_state
 499	diff::german_word::german_word_first_parting
 499	diff::indian_sahara_word::indian_sahara_word_first_parting
+499	diff::held_eighteenth::tests::row_132_s_shipyard_5_2028_defers_its_ejection_under_the_mig_1_117_s_crash_on_3152
 498	diff::chinese_industrial_pair::chinese_industrial_pair_first_parting
 498	diff::german_ancient_pair::german_ancient_pair_first_parting
 497	diff::golden::chapter_eighteen_s_word_frame_is_widened_whole
@@ -1927,6 +1932,7 @@
 214	diff::minted::the_original_s_playback_of_the_garrisoned_file_walks_in_lockstep
 214	diff::minted::the_original_s_playback_of_the_followed_file_walks_in_lockstep
 214	diff::minted::the_marketed_minted_script_s_effects_on_our_walk
+214	diff::held_eighteenth::tests::row_72_s_muster_keeps_the_last_of_a_tied_enemy_on_5611
 213	diff::minted::the_marketed_script_against_the_paused_playback
 213	diff::unit::tests::run56_s_figures_stand_where_the_original_s_do
 213	diff::minted::the_original_s_playback_of_the_main_view_clicked_file_walks_in_lockstep
@@ -1943,6 +1949,7 @@
 195	diff::harness::tests::run84_says_great_lakes_6994_belongs_to_the_second_squad
 195	load::tests::every_nation_s_graft_table_is_run3_s
 195	diff::checksum_lines::packets::turkish_enlightenment_pair_packets
+189	diff::held_eighteenth::tests::row_72_s_greyhound_finds_itself_when_its_target_has_gone_on_5253
 188	diff::checksum_lines::every_building_s_recharging_is_the_original_s_on_every_frame_of_the_playback
 188	diff::minted::our_walk_with_one_order_withheld_parts_at_that_order_s_frame
 184	diff::minted::the_minimap_s_clicked_file_against_the_main_view_playback
@@ -2107,6 +2114,7 @@
 93	diff::japanese_gunpowder_pair::japanese_gunpowder_pair_is_no_other_lobby
 89	diff::start_walk::recording::the_demand_s_game_is_whole_on_run1683
 88	diff::start::by_size::tests::each_standard_file_is_the_census_s_lobby
+85	diff::held_eighteenth::tests::row_112_s_a7v_names_the_wreck_above_its_neighbour_on_the_whole_chain_on_run2236
 85	diff::checksum_frames::the_world_is_the_original_s_on_the_start_by_section
 83	diff::held_out::tests::the_ordering_rule_is_the_script_and_a_closed_square_on_run53_s_start
 82	diff::sample::tests::the_sample_s_ranges_to_4130_name_each_first_parting
@@ -2116,9 +2124,12 @@
 80	diff::held_out::tests::the_script_rule_gives_run53_s_lobby_the_minted_script
 80	writers::a_field_the_sim_writes_is_read_by_something
 80	diff::start::by_size::tests::the_tiny_size_s_takes_score_as_pinned
+79	diff::held_eighteenth::tests::row_112_s_bribed_decoy_s_round_strikes_5_122_on_run2236
 79	diff::build::tests::a_british_barracks_pays_one_bowmen_as_three_chained_units
+78	diff::held_eighteenth::tests::row_112_s_airbase_skips_a_wonder_an_air_defense_gun_three_cells_off_guards_on_run2236
 77	diff::turkish_enlightenment_pair::turkish_enlightenment_pair_is_no_other_lobby
 76	diff::setup::tests::a_leader_s_opening_units_are_its_own_nation_s
+76	diff::held_nineteenth::tests::the_nineteenth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 75	input::tests::the_order_kinds_on_disk
 75	recgame::tests::what_our_file_borrows_is_constant_for_one_lobby_s_options
 74	rules_section::tests::the_types_stretch_walks_by_index
@@ -2515,6 +2526,7 @@
 9	diff::held_sixteenth::tests::the_sixteenth_s_files_carry_the_declared_lobby_and_orders
 9	diff::held_seventeenth::tests::the_seventeenth_s_files_carry_the_declared_lobby_and_orders
 9	diff::held_eighteenth::tests::the_eighteenth_s_files_carry_the_declared_lobby_and_orders
+9	diff::held_nineteenth::tests::the_nineteenth_s_files_carry_the_declared_lobby_and_orders
 8	diff::held_out::tests::an_unpinned_take_this_tree_does_not_head_is_another_tree_s_to_pin
 8	diff::held_out::tests::the_tenth_s_files_carry_the_declared_seats_team_and_orders
 8	diff::held_out::tests::the_ninth_s_files_carry_the_declared_seats_team_and_orders
@@ -2591,6 +2603,9 @@
 6	trace::ranges::tests::a_record_s_readers_write_the_lister_s_rows
 6	diff::held_out::tests::no_two_batteries_play_one_row_at_one_map_size
 6	diff::held_out::tests::a_battery_s_rows_are_the_row_rule_s
+5	diff::held_nineteenth::tests::residue_0_s_eight_are_the_nineteenth_s_rows
+5	diff::held_nineteenth::tests::the_nineteenth_s_files_are_minted
+5	diff::held_nineteenth::tests::the_nineteenth_held_out_line_reads_as_pinned
 5	diff::held_eighteenth::tests::residue_12_is_the_eighteenth_s_rows
 5	diff::held_eighteenth::tests::the_eighteenth_held_out_line_reads_as_pinned
 5	diff::held_eighteenth::tests::the_eighteenth_s_files_are_minted

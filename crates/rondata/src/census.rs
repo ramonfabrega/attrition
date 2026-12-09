@@ -368,9 +368,11 @@ pub const RUBRIC_GROUPS: usize = 112;
 // landings and left these and the queue's line as they stood, and
 // `the_territory_s_pins_are_the_rubric_record_s_last_row` now holds them to
 // the record (`docs/DECISIONS.md` entry 178 §8).
-pub const RUBRIC_TERRITORY_PORTED: usize = 747;
+// 747 → 748 ported and 562 → 561 open at the pass of 2026-12-08
+// (`tools/rubric.py --record`, after item 5129's Armageddon count).
+pub const RUBRIC_TERRITORY_PORTED: usize = 748;
 pub const RUBRIC_TERRITORY_REPLACED: usize = 331;
-pub const RUBRIC_TERRITORY_OPEN: usize = 562;
+pub const RUBRIC_TERRITORY_OPEN: usize = 561;
 /// **Lockstep since the fifty-first pass** (Ramon, 2026-10-22: the rubric
 /// answers how close the port is to a 1:1 sim). The ages and the unit types
 /// below are read from the dumps of **lockstep games** only — a game whose

@@ -524,6 +524,58 @@ camera states in register, K of the sweep, every point within one pixel. Needs n
 ## How to maintain this file""")
 
 
+class TheTrancheSLoopLinesRideTheBrief(unittest.TestCase):
+    """The pass of 2026-12-08 (DECISIONS 180 §4): what a lane wrote under
+    `## For the Loop` reaches the lanes briefed after it, not only the pass.
+    Item 5130's tick stopped where item 5127 had written the way round."""
+
+    JOURNALS = {
+        '2026-12-08-item-5127.md': '# Item 5127\n\n## Parked\n\n- **5127a. The TEB**: parked.\n\n'
+                                   '## For the Loop\n\n- The `fs:0x2c` poke lets `--entry 65dce0` run a whole\n'
+                                   '  tick on a packet.\n- A second line.\n',
+        '2026-12-08-item-5129.md': '# Item 5129\n\n## For the Loop\n\nA take to 24,000 is better sized as the\n'
+                                   'first parting\'s line and the next two.\n\n## Parked\n\nnone.\n',
+        '2026-12-08-item-5131.md': '# Item 5131\n\n## For the Loop\n\nnone.\n\n## Parked\n\nnone.\n',
+        '2026-12-08-item-5123.md': '# Item 5123\n\n## For the Loop\n\n- none\n',
+        '2026-12-08-item-5114.md': '# Item 5114\n\n## Parked\n\nNone.\n',
+    }
+
+    def test_bullets_and_paragraphs_are_lines_and_none_is_nothing(self):
+        notes = brief.loop_notes(self.JOURNALS)
+        self.assertEqual([n for n, _ in notes], [5129, 5127, 5127])
+        self.assertEqual(notes[0][1], "A take to 24,000 is better sized as the first parting's line and the next two.")
+        self.assertEqual(notes[1][1], 'The `fs:0x2c` poke lets `--entry 65dce0` run a whole tick on a packet.')
+        self.assertEqual(notes[2][1], 'A second line.')
+        self.assertNotIn('parked', ' '.join(t for _, t in notes))
+
+    def test_a_brief_carries_the_lines_less_its_own_item_s(self):
+        compose = ABriefIsComposed().compose
+        text = compose(1131, loop=lambda: brief.loop_notes(self.JOURNALS) + [(1131, 'my own line')])
+        self.assertIn('## For the Loop, this tranche', text)
+        self.assertIn('- 5127: The `fs:0x2c` poke lets', text)
+        self.assertNotIn('my own line', text)
+        self.assertLess(text.index('## For the Loop, this tranche'), text.index('## Landing'))
+        # No tranche line, no section; and no reader, no section.
+        self.assertNotIn('For the Loop, this tranche', compose(1131, loop=lambda: []))
+        self.assertNotIn('For the Loop, this tranche', compose(1131))
+
+    def test_the_section_is_held_to_its_size_and_says_what_it_left(self):
+        notes = [(5200 - k, 'x' * 400) for k in range(12)]
+        lines = brief.loop_lines(notes)
+        self.assertLessEqual(sum(len(l) for l in lines[:-1]), brief.LOOP_NOTES_CHARS)
+        self.assertLess(len(lines), 12)
+        self.assertRegex(lines[-1], r'^- … \d+ older line\(s\), in the journals of the items before \d+$')
+        self.assertEqual(len(lines) - 1 + int(re.search(r'… (\d+)', lines[-1]).group(1)), 12)
+        self.assertEqual(len(brief.loop_lines(notes[:3])), 3)
+
+    def test_the_tree_s_own_journals_parse(self):
+        # The live tree: whatever the tranche holds reads as (item, one line).
+        for item, line in brief.loop_notes(brief.tranche_journals()):
+            self.assertIsInstance(item, int)
+            self.assertNotIn('\n', line)
+            self.assertTrue(line.strip())
+
+
 class AStructureOrRenderItemHasItsKind(unittest.TestCase):
     """Loop 4022 (the seventy-fourth pass, DECISIONS 114 §4): `KINDS` knew
     residue, chapter, sweep, reading and coverage only, so the commander

@@ -15,9 +15,9 @@ item is **{item}**, on {track}. I am `commander`, the driver, on `worktree-repla
 before's hypothesis** — a mechanism, **the direction**: which side
 acted (778, 1076), which made a record, with the record that shows it. **A type or object a booking names is a
 supposition too** (1213): the arm's predicate says what enters.
-**Name each unit a booking names by `TypeIndex` and domain before
-reading its chain** (1267): `RON_DEBUG_UNIT` prints `TI`, `TY` and the
-name (1846).
+**Name each unit or building a booking names by `TypeIndex` and
+domain first** (1267): `RON_DEBUG_UNIT` (1846), or a packet's
+`+0x18 → +4` (5128).
 
 ## lanes
 

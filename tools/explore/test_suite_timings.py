@@ -32,6 +32,17 @@ class StaleOnly(unittest.TestCase):
         # Slowest first, as the whole file is written.
         self.assertLess(text.index('diff::golden::a'), text.index('diff::golden::c'))
 
+    def test_a_test_the_suite_no_longer_lists_leaves_the_file(self):
+        # The pass of 2026-12-08: a test split in two left its old row
+        # beside the two new ones, 1,265 s the suite does not run.
+        text = suite_timings.merged(OLD, [(2.5, 'diff::golden::c')], '2026-10-16', 'abcd1234',
+                                    live={'diff::golden::b', 'diff::golden::c'})
+        self.assertEqual(suite_timings.timed(text), {'diff::golden::b': 3.0, 'diff::golden::c': 2.5})
+        self.assertIn('over 2 tests', text)
+        # With no suite named, every kept row stands, as before.
+        kept = suite_timings.merged(OLD, [], '2026-10-16', 'abcd1234')
+        self.assertIn('diff::golden::a', suite_timings.timed(kept))
+
     def test_the_stale_names_are_the_untimed_ones(self):
         names = [('bin', 'diff::golden::a'), ('bin', 'diff::golden::c'), ('bin', 'x::y')]
         self.assertEqual(suite_timings.stale_only(names, OLD),
