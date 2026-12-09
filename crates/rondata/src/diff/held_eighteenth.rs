@@ -1550,6 +1550,10 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // army's record: units and groups 10,438 -> 10,439, leaders 10,447
         // -> 10,449, world 10,440 -> 10,439; the first parting 10438 (units,
         // groups) -> 10439 (units, groups, guys, world).
+        // Item 5133 (§37.3), an unlinked army's join lands in the index's
+        // record: the first parting stays 10439; past it builds 10,460 ->
+        // 10,464, ammo 10,608 -> 10,563, deaths 11,274 -> 10,446, cities
+        // 10,503 -> 10,476, items 23,997 -> 23,992, goods 10,865 -> 11,054.
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
