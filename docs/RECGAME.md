@@ -7742,3 +7742,41 @@ two at 7 and one at 21. `pivot::tests::the_original_s_release_agrees_on_every_ce
 
 **What is not established.** The walk's second fallback round is taken to be the frame-21 key. The probe printed
 only the first (frame 7, on 3563), and the seam walk's empty pin holds only the count.
+
+### 38.4 Row 20 from 8376: the census's meeting reads the ally mask as it grows (item 5137)
+
+**Row 20 is whole: 12 of 12 lines, 24,001 of 24,001 states** (`score_recording` on run2259). Its first parting goes
+from 8376 (leaders; units and deaths on 8583) to none, and `NINETEENTH_LINE` (3, 8) → (4, 8).
+
+**The word.** The leaders range starts at `who` (+0x8), so byte 140 + 4 × k is `LeaderData` +0x94 + 4 × k, which is
+`treaties[k]`, the met bit, and byte 2468 is +0x9ac, `wars`. On 8376 ours set seat 0's `treaties[1]` and seat 1's
+`treaties[0]`, and theirs set neither through the take's last state (8626). `wars` follows from the met bit.
+
+**The direction is ours, by probe** (`RON_PROBE_5137`, committed and reverted whole). `RON_DEBUG_MEET` prints `MEET
+frame 8375 1 0`, and no `check_ever_seen` meeting stands on that frame. The meeting is step 6 of the census
+(`Sim::census_meet`; the lobby's `reveal_map` is 1), with seat 1 testing seat 0. The building that answered is seat 0's
+building 67 (type 3, at (26496, 6720)), with `ever_seen` 0x29 (bits 0, 3 and 5). It carries no bit of seat 1's. It
+carries seat 3's, and seats 1 and 3 are allied (stored masks 10 and 10). On 8325 seat 3 met seat 0 off the same
+building on both sides.
+
+**The rule.** `plan_strategy@006b9620:204`–`265` is one loop over the leaders in order. At leader `i` it ors `i`'s ally
+bit into `ally_mask` (+0x6929) when the two are allied both ways, and only then asks `i`'s buildings `is_seen(who,
+0)`. `BuildData::is_seen` reads the stored mask, so an ally numbered above `i` has not yet lent its sight. Ours built
+the whole mask before the meeting loop (`census_ally_mask`). Step 5 now seeds the own bit alone, and
+`census_meet` ors each ally in at its own turn.
+
+| row 20, 8376 | field | ours before | theirs | ours now |
+|---|---|---|---|---|
+| leaders record 0 (seat 0) | `treaties[1]` (+0x98) | 1 | 0 | 0 |
+| leaders record 1 (seat 1) | `treaties[0]` (+0x94) | 1 | 0 | 0 |
+| ″ | `wars` (+0x9ac) | 3 | 2 | 2 |
+
+`print_ranges … run2281/map-16 8372 8626` on the built tree reads **0 ranges differ** over the take's whole window.
+
+**Tests.** `ai::ai_census::tests::an_ally_lends_its_sight_only_from_its_own_turn_in_the_meeting_loop` (sim) has two
+cases. Seat 1 does not meet seat 0 through ally 3's bit. Seat 3 meets seat 2 through ally 1's bit, which is in by
+`i = 2`.
+
+**What is not established.** The census's `ALLY_LOS` arm is still unread (the step's `SEAM`). The original's object
+walk also asks `obj_base[2]`'s list, which ours does not walk. Row 140's leaf (item 5138, 5957) is the same met-bit pair
+the other way round: there theirs set it and ours did not, and this rule only removes meetings. It was not scored here.
