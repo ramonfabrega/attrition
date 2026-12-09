@@ -6312,3 +6312,42 @@ fn an_unlinked_army_s_joiner_walks_to_the_index_s_first_member() {
     s.ai.armies[1].list[old].group.unlinked = false;
     assert_eq!(s.army_walk_target(1, old), None, "old's own list is empty");
 }
+
+/// **An unlinked army defers to the newer record a closed army leaves on
+/// its index** (item 5143, `docs/RECGAME.md` §39). `Army::close@006f8ea0`
+/// writes the record's `army` −1 and leaves its list and its members'
+/// `+0x80`, so the index still holds `new`'s record; `old`, unlinked
+/// before `new`'s push took the index, still lists it, and its own state
+/// is older. Row 92's who=5 army 4 closes on 10468 with 43 members on 334:
+/// run2270's 334 keeps them (`num` 43, `army` −1) and the next push takes
+/// 335.
+///
+/// **Made to fail on purpose**: with `old` answering the index, its empty
+/// list reads the slot open, and the push takes it and clears `b`.
+#[test]
+fn a_closed_army_s_record_holds_the_index_an_unlinked_army_lists() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1400, 0x1000));
+    let c = spawn(&mut s, 1, t, Pos::new(0x1800, 0x1000));
+    let old = s.init_army(1, None);
+    s.army_add_unit(1, old, a);
+    let new = s.init_army(1, None);
+    s.army_add_unit(1, new, b);
+    let p = s.ai.armies[1].list[old].group.pool.expect("old's slot");
+    s.ai.armies[1].list[old].units.clear();
+    s.ai.armies[1].list[old].group.unlinked = true;
+    s.ai.armies[1].list[old].group.stamp = 10;
+    s.units[a].group_ptr = None;
+    s.ai.armies[1].list[new].group.pool = Some(p);
+    s.ai.armies[1].list[new].group.unlinked = false;
+    s.ai.armies[1].list[new].group.stamp = 20;
+    s.units[b].group_ptr = Some(p);
+    s.close_army(1, new);
+    assert_eq!(s.pool_army(1, p), None, "old does not answer the index");
+    assert_eq!(s.pool_members(1, p), vec![b], "new's record holds it");
+    let q = s.pool_slot_for(1, &[c]);
+    assert_ne!(q, p, "the held slot is not open");
+    assert_eq!(s.units[b].group_ptr, Some(p), "and its member keeps it");
+}
