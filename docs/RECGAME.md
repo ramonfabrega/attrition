@@ -8038,7 +8038,32 @@ Which army orders the group in theirs is not read.
 **What is not established.**
 - The army 2 an unlink leaves keeps its own stale record beside the index; its later normalize, join and walk read
   the linked army's (§37.3, §37.4), and no game on file has shown army 2 act again on this index.
-- Whether ours' army 7/6 closing on 4569 is the original's; the lines agree to 4576.
+- ~~Whether ours' army 7/6 closing on 4569 is the original's; the lines agree to 4576.~~ It is: record 453 reads
+  `army` −1 on both sides from 4569 and its `ox`, `oy` stay put to 4576; 4577 is army 7/2's tick, below.
+
+**4577, read (item 5148; the first act, no build).** `print_ranges … run2301/map-18 4576 4577 --all` on `85efe371d`:
+4576 whole, three ranges on 4577, and record 453 reads `army` −1 **on both sides**. The order's point is who=7's
+capital: army 4/1 targets `build 7/2000` at (46944, 7776) (`RON_DEBUG_ARMIES` on the solve walk). The frame is army
+7/2's 256-frame tick, (4576 + (2 + 7·2)·2) mod 256 = 0. Ours' army 7/2 (status 18, `units` 0, `std` 0, pool 5,
+unlinked since 4459, and deferring to army 6's newer orphan since 4569, §39) closes there and moves nothing.
+**Theirs acted**: `Army::process@006f93d0`'s disband arm (`num_standard < 1`, valid, no `MUSTERING` bit) calls
+`send_here(46944, 7776, MOVE_TO)` on the first live city. `Army::send_here@006f98a0` writes army 2's id into every
+populated record at its indices (`+0xc != 0` → `+0x8`) and moves it. Index 5's record is 453, holding the wagon, and
+`Army::close@006f8ea0` then writes −1 on that record and halts it. `Army::normalize@006f9b50` at the tick's head
+counts that record too (one unit, one captain, the wagon off the standard line), so `num_standard` is 0 on both sides.
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| groups 453 | `army` | −1 | −1 |
+| groups 453 | `ox`, `oy` | 0, 0 | 46944, 7776 |
+| groups 453 | `order_num`, `form_num` | 6, 7 | 7, 1 |
+| units `7/93` | `unit_masks`, `form_mod`, `path.size` | 8650752, −1, 10 | 8650754, 50, 20 |
+
+**The rule to build.** `send_here`'s write is the link (item 4906, `Sim::army_claim_record`, `ai/army/send.rs`). An
+unlinked army whose index holds a newer populated orphan (`pool_army` answers none) takes that record when it claims:
+the orphan's list and state become the army's, and `retire_pushed_on` frees the entry. `send_here` claims when that
+record is populated as well as when the army's own list is. `close_army` then halts it and re-seats it as an orphan.
+`do_forming` and `march_to_target` claim through the same helper, as `+0x8` writes do in the original.
 
 ## 41. Parity held out, nineteenth: row 140 from 5957, a bleed on another's ground is first contact (item 5138)
 
