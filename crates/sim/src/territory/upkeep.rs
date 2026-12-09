@@ -330,7 +330,7 @@ impl Sim {
                         let u = &self.units[i];
                         eprintln!(
                             "P5138 arm frame {frame} unit {i} owner {owner} ground {o} ty {:?} domain {:?} pos ({},{}) outcome {:?} at_war {} uid {:?}",
-                            u.ty.map(|t| self.tables.unit_types[t].type_index), u.kind.domain, u.pos.x, u.pos.y, outcome,
+                            u.ty.map(|t| self.unit_types[t].type_index), u.kind.domain, u.pos.x, u.pos.y, outcome,
                             self.leaders.at_war[owner as usize][o as usize], u.uid
                         );
                     }
