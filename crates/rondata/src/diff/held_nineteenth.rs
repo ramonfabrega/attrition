@@ -1352,17 +1352,203 @@ pub(crate) const NINETEENTH_HUMANS: [Builds; 8] = [
     },
 ];
 
-/// **The nineteenth's pins**, row for row with [`NINETEENTH_ROWS`]: `None`
-/// while a row is untaken (item 5126's declaration). The `// runNNNN: row R`
-/// line over each entry is what `repin_held.py` keys on, by its run
-/// (`REPLAYED`): the first battery's table holds the same row numbers.
-pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
-    [None, None, None, None, None, None, None, None];
+/// **The nineteenth's pins**, row for row with [`NINETEENTH_ROWS`]: item
+/// 5126, as found (runs 2258 to 2265, 2026-12-08), each row's score against
+/// its run's take to its last state. The `// runNNNN: row R` line over each
+/// entry is what `repin_held.py` keys on, by its run (`REPLAYED`): the
+/// first battery's table holds the same row numbers. The original closed
+/// rows 40, 60, 80 and 100 early (on 15333, 6062, 7260 and 5280); rows 0,
+/// 20, 120 and 140 ran to 24,000. **One of eight whole as found**: row 100
+/// (Great Lakes) agrees on all twelve lines on every state. Row 80 holds
+/// nine lines whole and parts on ammo on 3563, units and leaders on 3578.
+/// The other six part between 3585 and 8376: row 0 on units and groups on
+/// 3585, row 20 on leaders on 8376, row 40 on ammo on 4134, row 60 on five
+/// lines on 5815, row 120 on units and groups on 4852, row 140 on leaders
+/// on 5957. Ours' game is over before the original's close on row 40
+/// (9671, the original 15333).
+pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
+    // run2258: row 0
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                3585, 3668, 24001, 9365, 16090, 3585, 3586, 3664, 3701, 16252, 3651, 3586,
+            ],
+            first: &[
+                ("units", (3585, Some(2358939318), 1327862479)),
+                ("builds", (3640, Some(797611493), 4088829913)),
+                ("ammo", (8110, Some(1), 51579920)),
+                ("deaths", (8523, Some(1), 2801933528)),
+                ("groups", (3585, Some(1825702610), 1463485251)),
+                ("guys", (3586, Some(4207211516), 180417462)),
+                ("leaders", (3598, Some(3182418229), 3269646773)),
+                ("cities", (3701, Some(1272668303), 1217880206)),
+                ("items", (3824, Some(4072875778), 4075759364)),
+                ("goods", (3651, Some(2143485657), 1705180881)),
+                ("world", (3586, Some(3192501404), 3186996380)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2259: row 20
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                8583, 8605, 24001, 17982, 19086, 8603, 8584, 8376, 8701, 22314, 8697, 8585,
+            ],
+            first: &[
+                ("units", (8583, Some(1225491555), 4081287815)),
+                ("builds", (8605, Some(1920797312), 2122188924)),
+                ("ammo", (8587, Some(1085088368), 3584106978)),
+                ("deaths", (8583, Some(889592359), 885201446)),
+                ("groups", (8603, Some(3054643907), 3168152252)),
+                ("guys", (8584, Some(656102905), 2923189294)),
+                ("leaders", (8376, Some(653464053), 1640174066)),
+                ("cities", (8701, Some(710705454), 656507181)),
+                ("items", (9408, Some(3262778630), 3427010731)),
+                ("goods", (8697, Some(164215133), 368949599)),
+                ("world", (8585, Some(1419364646), 1312671702)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2260: row 40
+    Some(super::held_out::FirstScore {
+        last: Some(15333),
+        found: super::held_out::Score {
+            states: 15334,
+            agreed: [
+                4476, 4483, 15334, 4416, 4483, 4460, 4477, 4481, 4486, 13534, 4600, 4477,
+            ],
+            first: &[
+                ("units", (4476, Some(1197878210), 1767909904)),
+                ("builds", (4483, Some(824335105), 3117177594)),
+                ("ammo", (4134, Some(2422455903), 3603414672)),
+                ("deaths", (4483, Some(2139509756), 2910540799)),
+                ("groups", (4460, Some(3278569108), 3083402792)),
+                ("guys", (4477, Some(3345496416), 1961638835)),
+                ("leaders", (4481, Some(3600184363), 3745936607)),
+                ("cities", (4486, Some(1809249623), 1752102231)),
+                ("items", (4636, Some(3892448621), 3915517301)),
+                ("goods", (4557, Some(2572363874), 1458645154)),
+                ("world", (4477, Some(3042622985), 124698214)),
+            ],
+            over: Some(9671),
+        },
+        moved: None,
+    }),
+    // run2261: row 60
+    Some(super::held_out::FirstScore {
+        last: Some(6062),
+        found: super::held_out::Score {
+            states: 6063,
+            agreed: [
+                5815, 5819, 6063, 5815, 5817, 5822, 5815, 5815, 5815, 6063, 6063, 5816,
+            ],
+            first: &[
+                ("units", (5815, Some(3746579952), 300967629)),
+                ("builds", (5819, Some(1836715569), 2859994672)),
+                ("ammo", (5815, Some(4173856992), 1498153387)),
+                ("deaths", (5817, Some(280463757), 687901070)),
+                ("groups", (5822, Some(2544364280), 3304123155)),
+                ("guys", (5815, Some(2003120661), 2781950532)),
+                ("leaders", (5815, Some(1363187006), 5084480)),
+                ("cities", (5815, Some(747338197), 884635870)),
+                ("world", (5816, Some(2864462623), 6830972)),
+            ],
+            over: Some(6062),
+        },
+        moved: None,
+    }),
+    // run2262: row 80
+    Some(super::held_out::FirstScore {
+        last: Some(7260),
+        found: super::held_out::Score {
+            states: 7261,
+            agreed: [
+                7260, 7261, 7261, 7257, 7261, 7261, 7261, 7260, 7261, 7261, 7261, 7261,
+            ],
+            first: &[
+                ("units", (3578, Some(3244619428), 637662880)),
+                ("ammo", (3563, Some(3336263149), 2684377186)),
+                ("leaders", (3578, Some(3080007132), 3722325470)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2263: row 100
+    Some(super::held_out::FirstScore {
+        last: Some(5280),
+        found: super::held_out::Score {
+            states: 5281,
+            agreed: [5281; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2264: row 120
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                4852, 5037, 24001, 8340, 10544, 4852, 5011, 5037, 5153, 5789, 5334, 5012,
+            ],
+            first: &[
+                ("units", (4852, Some(4136562601), 2622342448)),
+                ("builds", (5012, Some(2781370180), 2069452605)),
+                ("ammo", (5402, Some(3574795112), 583538280)),
+                ("deaths", (5907, Some(1), 2135956088)),
+                ("groups", (4852, Some(216074938), 2383415641)),
+                ("guys", (5011, Some(2585516879), 4039891780)),
+                ("leaders", (5012, Some(2733430816), 2164512792)),
+                ("cities", (5153, Some(59282195), 1418433554)),
+                ("items", (5789, Some(960172338), 965939510)),
+                ("goods", (5334, Some(1223759154), 2429752562)),
+                ("world", (5012, Some(2460778845), 2458026333)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2265: row 140
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                6433, 6433, 24001, 13090, 11319, 6469, 6433, 5957, 6708, 8397, 6660, 6438,
+            ],
+            first: &[
+                ("units", (6433, Some(3521969329), 1816001702)),
+                ("builds", (6433, Some(4175318254), 1702776042)),
+                ("ammo", (6442, Some(2171472500), 2996046617)),
+                ("deaths", (6666, Some(581504243), 1)),
+                ("groups", (6469, Some(3553932979), 3053696643)),
+                ("guys", (6433, Some(247199261), 1621358098)),
+                ("leaders", (5957, Some(1708855651), 3136491877)),
+                ("cities", (6708, Some(2346624917), 2346755989)),
+                ("items", (6794, Some(13637038), 7869866)),
+                ("goods", (6584, Some(4242478905), 3654227765)),
+                ("world", (6438, Some(457949045), 140820258)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+];
 
 /// **The nineteenth's line**: the games whole of those taken, and the
-/// games taken, from [`NINETEENTH_SCORES`] alone. Item 5126's declaration:
-/// (0, 0).
-pub(crate) const NINETEENTH_LINE: (usize, usize) = (0, 0);
+/// games taken, from [`NINETEENTH_SCORES`] alone. Item 5126: (0, 0) ->
+/// (1, 8), all eight taken and pinned as found.
+pub(crate) const NINETEENTH_LINE: (usize, usize) = (1, 8);
 
 /// **The nineteenth battery** (item 5126; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
@@ -1639,18 +1825,26 @@ mod tests {
     /// [`held_verdict`](super::super::held_out::held_verdict). A take with
     /// no pin is red, unless it is in flight or another tree's.
     ///
-    /// Two tests from the declaration, four rows each, as the eighteenth's
-    /// eight in one walked past the isolated runner's 1800 s (item 5103).
+    /// Three tests, as the eighteenth's eight in one walked past the
+    /// isolated runner's 1800 s (item 5103): rows 0 and 20 walk 48,002
+    /// states, rows 40 to 100 33,939, rows 120 and 140 48,002 (item 5126).
     #[test]
-    fn the_nineteenth_held_out_games_score_as_pinned_rows_0_to_60() {
-        super::super::held_out::tests::games_score_rows_as_pinned(&NINETEENTH, &[0, 1, 2, 3]);
+    fn the_nineteenth_held_out_games_score_as_pinned_rows_0_and_20() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&NINETEENTH, &[0, 1]);
     }
 
-    /// The other half of [`the_nineteenth_held_out_games_score_as_pinned_rows_0_to_60`]:
-    /// rows 80 to 140.
+    /// The second third of [`the_nineteenth_held_out_games_score_as_pinned_rows_0_and_20`]:
+    /// rows 40 to 100.
     #[test]
-    fn the_nineteenth_held_out_games_score_as_pinned_rows_80_to_140() {
-        super::super::held_out::tests::games_score_rows_as_pinned(&NINETEENTH, &[4, 5, 6, 7]);
+    fn the_nineteenth_held_out_games_score_as_pinned_rows_40_to_100() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&NINETEENTH, &[2, 3, 4, 5]);
+    }
+
+    /// The last third of [`the_nineteenth_held_out_games_score_as_pinned_rows_0_and_20`]:
+    /// rows 120 and 140.
+    #[test]
+    fn the_nineteenth_held_out_games_score_as_pinned_rows_120_and_140() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&NINETEENTH, &[6, 7]);
     }
 
     /// **The nineteenth's line, from its pins alone**: the games whole now

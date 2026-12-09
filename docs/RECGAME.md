@@ -7302,3 +7302,58 @@ every other line to its end. Row 12 is whole. Test: `a_computer_s_units_only_sea
 
 **What is not established.** The arm's semaphore term is not modelled (`docs/COMBAT.md` §33.5). Which of who 2's
 buildings `2/2009` is was not read. Ours' slot is `Building(96)`, `valid_target` true and unarmed.
+
+## 38. Parity held out, nineteenth: the Huge map with eight seats (item 5126)
+
+**The rule** (DECISIONS 179 §4, the row rule's second form: a battery is a residue and a map size): residue 0's eight
+rows, the first battery's (rows 0, 20, …, 140: four East Indies, one New World, one Great Sahara, two Great Lakes by
+`MAP_STYLE`), again on `MAP_SIZE` 5 with the eighteenth's recipe (§31): eight seats, the lobby's own two and the six
+nations of item 5100's Huge lobbies, four teams of two by place (0, 1, 0, 1, 2, 3, 2, 3), to 24,000 with the
+fifteenth's human. The first battery played these lobbies at their own size with two seats; the original had not
+played any of them at the Huge size with eight. Row 160, the ninth of residue 0 now that `Start:` counts 164, is past
+the rule's eight rows a battery and in neither.
+
+**The declaration is item 5126's first commit** (`d97d417e2`, pushed before any file): `held_nineteenth.rs`,
+`NINETEENTH_EIGHTS` (the eighteenth's), `HELD_OUT_NINETEENTH` and `NINETEENTH_HUMANS`, printed by
+`RON_HELD_OUT_PRINT=19` and held by `the_nineteenth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats`. Every row's
+lobby holds two seats of its own and gives the rule a human; none refuses. Every row builds at 90 by 90 but row 20,
+whose New World (`MAP_STYLE` 16) `Game::init` widens by eleven tenths to 100 (`docs/START.md` §2, step 1). The
+battery `NINETEENTH` is `run2258 + k`, on `BATTERIES`, off `SPENT`, with its seam walk and an empty `FALLBACK` row;
+`a_battery_s_rows_are_the_row_rule_s` holds it to residue 0 at the Huge size, and the Huge map's next is residue 10.
+Its rows are the first battery's numbers, so `repin_held.py` finds them by run (`REPLAYED`) and keys its log by row
+and run. `ORDINALS` names the twentieth.
+
+**As found, 1 of 8 whole** (`NINETEENTH_LINE` (0, 0) → (1, 8); runs 2258 to 2265, `docs/RUNS.md`). Each row's first
+parting, ours then theirs:
+
+| row | map, start age | run | states | whole | first parting |
+|---|---|---|---|---|---|
+| 0 | East Indies, 0 | 2258 | 24,001 | 1 | units, groups 3585 (2358939318, 1327862479; 1825702610, 1463485251) |
+| 20 | New World, 0 | 2259 | 24,001 | 1 | leaders 8376 (653464053, 1640174066) |
+| 40 | East Indies, 2 | 2260 | 15,334 (closed on 15333) | 1 | ammo 4134 (2422455903, 3603414672) |
+| 60 | Great Sahara, 3 | 2261 | 6,063 (closed on 6062) | 3 | units, ammo, guys, leaders, cities 5815 (units 3746579952, 300967629) |
+| 80 | Great Lakes, 4 | 2262 | 7,261 (closed on 7260) | 9 | ammo 3563 (3336263149, 2684377186); units, leaders 3578 |
+| 100 | Great Lakes, 7 | 2263 | 5,281 (closed on 5280) | 12 | none |
+| 120 | East Indies, 0 | 2264 | 24,001 | 1 | units, groups 4852 (4136562601, 2622342448; 216074938, 2383415641) |
+| 140 | East Indies, 0 | 2265 | 24,001 | 1 | leaders 5957 (1708855651, 3136491877) |
+
+- **No East Indies row parts at state 0**, where three of the eighteenth's did before item 5101: the four here
+  agree on every line to 3584 or later.
+- **Row 80 is the nearest whole**: nine lines whole, and its three parted lines agree on all but one to four of
+  7,261 states (ammo 7,257, units 7,260, leaders 7,260).
+- **The game's end** (`GAME_END` (68, 70) → (70, 74), `ENDS` with the four closed rows): rows 80 and 100 end on the
+  original's tick, row 60 one state early (6062 against 6063, parted on 5815), row 40 early (9671 against 15334).
+- **The strata** (`AS_FOUND_BY_START_AGE`): first-age (26, 43) → (26, 47), none of rows 0, 20, 120 and 140 whole;
+  later-age (14, 45) → (15, 49), row 100 whole.
+- **The takes' length and size.** Run2258 to run2265 ran 15:04 to 18:14 −05:00 on 2026-12-08, one at a time on lane
+  1, every filed one `success`. Run2259 relaunched once on a page fault after 4.1 s, the one run2259 and run2261's
+  first take share (a read of 0x4ECD at 0x7BF21139). **Row 60 took three tries**: two dead takes (an exit 5 before
+  frame 0 and a page fault, then an exit 9 and two stalls at the 120 s limit) were moved aside whole
+  (`~/ron-golden/run2261-dead1`, `-dead2`), row 80 played on the lane between them, and the third take ran with
+  `--stall-seconds 600` and no relaunch. The four that ran to 24,000 took 1,717 to 2,120 s. The take directories hold
+  10 GiB together by `du`, 356 MiB to 3.5 GiB (run2260).
+
+**What is not established.** Whether row 60's two dead takes were the lane's or the row's: the third ran clean with
+a longer stall limit, and nothing in their logs names a cause. Whether the seven parted rows part on one rule or
+several: no leaf is read before the last pin (DECISIONS 170 §4). The solves are in item 5126's journal. The seam
+walk (`held_seams`) was not run: 129,943 states in one test, past the 1,800 s clock (parked 5103b's ground).
