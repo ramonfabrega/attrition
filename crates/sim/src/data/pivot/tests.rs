@@ -1133,6 +1133,59 @@ fn the_original_s_release_agrees_on_every_cell_for_piece_189() {
     assert!(off.is_empty(), "{} cells disagree: {off:?}", off.len());
 }
 
+/// **The original's pivot branch on every cell, for piece 280** (item
+/// 5142, parked 3849c): `tools/recomp/get_position.py … pivot 280 <node>
+/// <anim> <time> 4` on run1484's packet, one sweep a row — the Missile
+/// Cruiser's four launch cells, nodes 0 and 1 at frame 10 and 2 and 3 at
+/// 14 of anims 10, 11 and 12, the twelve rows item 3849 read off the
+/// same packet's entries. `$RON_RELEASE_TABLE_280` is the directory
+/// holding `pivot-280-n<node>-a<anim>-t<time>.txt`, outside git
+/// (`~/ron-data/lab-experiments/2026-12-09-item-5142/sweeps/`).
+/// `RON_RELEASE_PRINT=280` prints each row's disagreeing cells as its
+/// `float_lands` list.
+#[test]
+fn the_original_s_release_agrees_on_every_cell_for_piece_280() {
+    let Ok(dir) = std::env::var("RON_RELEASE_TABLE_280") else {
+        eprintln!("skipping: set RON_RELEASE_TABLE_280 (item 5142's oracle, run1484)");
+        return;
+    };
+    let print = std::env::var("RON_RELEASE_PRINT").is_ok_and(|v| v == "280");
+    let (mut rows, mut off) = (0, Vec::new());
+    for slot in [10, crate::units::anim::ATTACK1, crate::units::anim::ATTACK2] {
+        for (node, time) in [(0, 10), (1, 10), (2, 14), (3, 14)] {
+            let path = format!("{dir}/pivot-280-n{node}-a{slot}-t{time}.txt");
+            let table = std::fs::read_to_string(&path).expect("RON_RELEASE_TABLE_280");
+            let r = release_node(280, slot, time, node).expect("the row");
+            assert_eq!(r.node, i32::from(node));
+            let mut lands = Vec::new();
+            for line in table.lines() {
+                let f: Vec<i32> = line
+                    .split_whitespace()
+                    .take(6)
+                    .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+                    .collect();
+                if release_offset_at(&r, f[0], f[2]) != (f[3], f[4], f[5]) {
+                    off.push(format!(
+                        "a{slot} n{node} ({}, {}, {}, {}) z {}",
+                        f[0], f[2], f[3], f[4], f[5]
+                    ));
+                    lands.push((f[0], f[2], f[3], f[4]));
+                }
+                rows += 1;
+            }
+            if print {
+                lands.sort_unstable();
+                lands.dedup();
+                println!(
+                    "const FLOAT_LANDS_280_A{slot}_N{node}: &[(i32, i32, i32, i32)] = &{lands:?};"
+                );
+            }
+        }
+    }
+    assert!(rows >= 12 * 92_000, "{dir}: {rows} rows");
+    assert!(off.is_empty(), "{} cells disagree: {off:?}", off.len());
+}
+
 /// **The original's pivot branch on every cell, for piece 279** (item
 /// 3519): `tools/recomp/get_position.py … pivot 279 <node> 10 <time> 3`
 /// on run1165's packet, one sweep a turret (the three anims' entries

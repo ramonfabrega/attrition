@@ -6239,6 +6239,51 @@ fn a_slot_two_armies_list_is_the_linked_army_s_record() {
     assert_eq!(s.units[b].group_ptr, Some(p), "and its member keeps it");
 }
 
+/// **A push onto an index a linked army lists unlinks that army** (item
+/// 5144, `docs/RECGAME.md` §40). Army `old`'s member died: its list is
+/// pruned and its record still names it (`Group::normalize` writes no
+/// link). `get_open_slot` hands `new`'s push that emptied index, and
+/// `Army::add_group` writes `new`'s number into the one record, so the
+/// record is `new`'s and `old` only lists it. Row 40's who=7 army 6 pushes
+/// the Supply Wagon `7/93` onto army 2's slot 5 on 4459 (run2301's record
+/// 453 on 4460: `army` 6, `num` 1, `stamp` 4459).
+///
+/// **Made to fail on purpose**: without the unlink, `pool_army` answers
+/// `old`, the first army on the index, and the record is its empty one.
+#[test]
+fn a_push_onto_an_index_a_linked_army_lists_takes_its_record() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let m = spawn(&mut s, 1, t, Pos::new(0x1400, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1800, 0x1000));
+    let old = s.init_army(1, None);
+    s.army_add_unit(1, old, a);
+    let p = s.ai.armies[1].list[old].group.pool.expect("old's slot");
+    // A second push moves `last_group` off `old`'s index.
+    let mid = s.init_army(1, None);
+    s.army_add_unit(1, mid, m);
+    assert_ne!(s.ai.armies[1].list[mid].group.pool, Some(p));
+    // `old`'s member is gone and pruned; its record still names it.
+    s.ai.armies[1].list[old].units.clear();
+    s.units[a].group_ptr = None;
+    assert!(!s.ai.armies[1].list[old].group.unlinked);
+    let new = s.init_army(1, None);
+    assert!(old < new, "the emptied army is the first on the index");
+    s.army_add_unit(1, new, b);
+    assert_eq!(
+        s.ai.armies[1].list[new].group.pool,
+        Some(p),
+        "the push takes the emptied index"
+    );
+    assert_eq!(s.pool_army(1, p), Some(new), "the record is new's");
+    assert!(
+        s.ai.armies[1].list[old].group.unlinked,
+        "old lists an index whose record does not name it"
+    );
+    assert_eq!(s.pool_list(1, p), vec![s.units[b].index]);
+}
+
 /// **An unlinked army's join lands in the index's record** (item 5133,
 /// `docs/RECGAME.md` §37.3). `Army::add_unit@006f9f40` adds through
 /// `Group::add` on `groups[+0x54]`, the one record at the army's first
@@ -6311,4 +6356,43 @@ fn an_unlinked_army_s_joiner_walks_to_the_index_s_first_member() {
     // A linked army reads its own list.
     s.ai.armies[1].list[old].group.unlinked = false;
     assert_eq!(s.army_walk_target(1, old), None, "old's own list is empty");
+}
+
+/// **An unlinked army defers to the newer record a closed army leaves on
+/// its index** (item 5143, `docs/RECGAME.md` §39). `Army::close@006f8ea0`
+/// writes the record's `army` −1 and leaves its list and its members'
+/// `+0x80`, so the index still holds `new`'s record; `old`, unlinked
+/// before `new`'s push took the index, still lists it, and its own state
+/// is older. Row 92's who=5 army 4 closes on 10468 with 43 members on 334:
+/// run2270's 334 keeps them (`num` 43, `army` −1) and the next push takes
+/// 335.
+///
+/// **Made to fail on purpose**: with `old` answering the index, its empty
+/// list reads the slot open, and the push takes it and clears `b`.
+#[test]
+fn a_closed_army_s_record_holds_the_index_an_unlinked_army_lists() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1400, 0x1000));
+    let c = spawn(&mut s, 1, t, Pos::new(0x1800, 0x1000));
+    let old = s.init_army(1, None);
+    s.army_add_unit(1, old, a);
+    let new = s.init_army(1, None);
+    s.army_add_unit(1, new, b);
+    let p = s.ai.armies[1].list[old].group.pool.expect("old's slot");
+    s.ai.armies[1].list[old].units.clear();
+    s.ai.armies[1].list[old].group.unlinked = true;
+    s.ai.armies[1].list[old].group.stamp = 10;
+    s.units[a].group_ptr = None;
+    s.ai.armies[1].list[new].group.pool = Some(p);
+    s.ai.armies[1].list[new].group.unlinked = false;
+    s.ai.armies[1].list[new].group.stamp = 20;
+    s.units[b].group_ptr = Some(p);
+    s.close_army(1, new);
+    assert_eq!(s.pool_army(1, p), None, "old does not answer the index");
+    assert_eq!(s.pool_members(1, p), vec![b], "new's record holds it");
+    let q = s.pool_slot_for(1, &[c]);
+    assert_ne!(q, p, "the held slot is not open");
+    assert_eq!(s.units[b].group_ptr, Some(p), "and its member keeps it");
 }

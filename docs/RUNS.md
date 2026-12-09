@@ -48934,6 +48934,9 @@ minutes waited on another lane.
 - **Read by item 5141** (`docs/RECGAME.md` §37.4): on 10439 theirs pushes the squad `[64, 65, 67]` as groups record
   339 from `Unit::add_to_army`'s walk to army 4's `5/1`; with the walk built, `print_ranges … 10437 10800` agrees to
   10468 and parts on 10469, record 334 holding 43 of who=5's units in theirs. Runs 2293 and 2294 reserved, not taken.
+- **Read by item 5143** (`docs/RECGAME.md` §39): on 10469 theirs' record 334 keeps its 43 members with `army` −1, and
+  the tick's push takes 335; with the unlinked army deferring to that record, `print_ranges … 10466 10700` agrees to
+  10476 and parts on 10477, `stance` on the 43 members. Runs 2299 and 2300 reserved, not taken.
 
 Run 2271 was reserved for a packet and not taken.
 ## run2268 — parity held out, eighteenth, row 132's file to 3,158, a packet at logger frame 3152 (2026-12-08, item 5128, `att-5128`)
@@ -49141,3 +49144,23 @@ with `waitrun.sh` in the background. The console was idle 9,234 s before the lau
   −1.8126, 32.5835)` and `(0, 10, 7)` `(−7.5596, −27.7354, 11.0143)`; `(4, 10, 21)` `(0.3874, −1.9154, 32.7431)` and
   `(0, 10, 21)` `(5.5937, −25.9065, 11.5591)`. `get_position.py … pivot 148 0 10 <7|21> 1` on it: 92,416 cells each,
   under `~/ron-data/lab-experiments/2026-12-09-item-5134/pivots/`.
+
+## run2301 — parity held out, nineteenth, row 40's file from 4456 to 4710 with every line's ranges (2026-12-09, item 5144, `att-5144`)
+
+`docs/RECGAME.md` §40. **What the disk could not answer**: run2260 holds row 40's sums alone, run2278's ranges end on
+4384, and the groups line parts first on 4460, where `tools/adler_solve.py` named no field (no one-byte, drop or
+revert fit). The take: `zsh tools/pass_takes.sh ~/Library/Caches/attrition/lane-5144 --wait 1800` on a one-line
+`takes.tsv` (`run2301`, `item5126-row040-24000.rcx`, end 4710, word 4460), the launch line `pass_takes.sh`'s own
+(`--end-frame 4710 --allow-early-end`, `RNG_FROM=4456`, `RNG_MASK=0xfff`). Pool lane 1, 10:16:09 to 10:22:50
+(−05:00), `waitrun.sh` exit 0, receipt `last_frame` 4710, no relaunch, no page fault. The console was idle 4,447 s
+before the launch (`tools/gamelog/away.sh`). Disk 220 GB free before, 214 after. Map 18, seed 12345.
+
+- `rontrace.ranges` 902,164,748 bytes, SHA-256 `d3e046a9c6e43e6ba324a41aa36aef92e2fb8db9237d41410f383f8d123f4c3f`;
+  `rontrace.log` 1,040,724,672 bytes, SHA-256 `3dffe205273a687d9c39c895b643bc6f463da54543b994cfb0ff0efb6babdd56`, and
+  its sums file 20,221,440. Filed with `filerun.py run2301 heldout19-row040-ranges-4710` (linked).
+- **Printed** (`print_ranges … run2301/map-18 4457 4460 --all`): 4457 to 4459 agree. On 4460 one range parts and six
+  stand in the original alone: who=7's group record 453 (slot 5), `army` ours 2, theirs 6, `num` 0 and 1, `stamp`
+  2500 and 4459, `o_dist` 180 and 0, `role` 0 and 262400, `new_speed` and `speed` 0 and 25; theirs' list `[93]`, the
+  Supply Wagon `7/93` (TI 63), whose own `group` reads −1 → 453 on both sides. On the built tree (`a828a874c`) 4457
+  to 4576 agree; 4577 parts on record 453's `ox`, `oy` (ours (0, 0), theirs (46944, 7776)), `order_num` (6, 7) and
+  `form_num` (7, 1), with `7/93`'s `unit_masks` (8650752, 8650754), `form_mod` (−1, 50) and `path.size` (10, 20).

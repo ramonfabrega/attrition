@@ -590,17 +590,48 @@ impl Sim {
     /// of the Howitzer `5/1` took it on 10437 with the AA Battery `5/71`,
     /// and the Special Forces `5/90`'s move push finds 334 held and takes
     /// 337 (run2270).
+    ///
+    /// **An unlinked army defers to a newer record on its index** (item
+    /// 5143, `docs/RECGAME.md` §39): when the army whose push took the
+    /// index closes, `Army::close@006f8ea0` writes the record's `army` −1
+    /// and leaves its list and every member's `+0x80`, so the index's one
+    /// record is that army's, seated here as a [`Pushed`] orphan
+    /// ([`Self::seat_closed_group`]). The unlinked army still lists the
+    /// index, but its own state is older than the orphan. Row 92's who=5
+    /// army 4 closes on 10468 with 43 members on 334; theirs' 334 keeps
+    /// them, and the next push takes 335 (run2270).
     pub(crate) fn pool_army(&self, who: Player, s: u8) -> Option<usize> {
         let list = &self.ai.armies.get(who as usize)?.list;
         let on = |i: &usize| list[*i].valid && list[*i].group.pool == Some(s);
         let mut on_s = (0..list.len()).filter(on);
         let first = on_s.next()?;
-        Some(
-            std::iter::once(first)
-                .chain(on_s)
-                .find(|&i| !list[i].group.unlinked)
-                .unwrap_or(first),
-        )
+        if let Some(linked) = std::iter::once(first)
+            .chain(on_s)
+            .find(|&i| !list[i].group.unlinked)
+        {
+            return Some(linked);
+        }
+        let newer = self.orders.pushed.iter().any(|p| {
+            p.who == who && p.state.pool == Some(s) && p.state.stamp > list[first].group.stamp
+        });
+        (!newer).then_some(first)
+    }
+
+    /// **A push's `Army::add_group@006f8c00` unlinks every other army on
+    /// its index** (item 5144, `docs/RECGAME.md` §40): it writes army
+    /// `slot`'s number into index `s`'s one record, so an army that still
+    /// lists `s` — its members died, `Group::normalize` pruned them and
+    /// wrote no link, and `remove_group` waits on its own `normalize` —
+    /// lists a record that does not name it, as one `Group::kill`
+    /// unlinked does. Row 40's who=7 army 6 pushes the Supply Wagon `7/93`
+    /// onto army 2's emptied slot 5 on 4459: run2301's record 453 reads
+    /// `army` 6, `[93]`, `stamp` 4459, where army 2's empty record stood.
+    pub(crate) fn unlink_others_on(&mut self, who: Player, slot: usize, s: u8) {
+        for (i, a) in self.ai.armies[who as usize].list.iter_mut().enumerate() {
+            if i != slot && a.valid && a.group.pool == Some(s) {
+                a.group.unlinked = true;
+            }
+        }
     }
 
     /// `Army::add_unit@006f9f40`'s seated arm: `Group::add` on
@@ -1453,14 +1484,11 @@ impl Sim {
     /// harness; nothing in the simulation calls it.
     pub fn pool_list(&self, who: Player, s: u8) -> Vec<i16> {
         let w = who as usize;
+        // The index's record, as [`Self::pool_army`] answers it: the linked
+        // army where two list it (item 5144).
         let army = self
-            .ai
-            .armies
-            .get(w)
-            .into_iter()
-            .flat_map(|x| x.list.iter())
-            .find(|a| a.valid && a.group.pool == Some(s))
-            .map(|a| a.units.clone());
+            .pool_army(who, s)
+            .map(|a| self.ai.armies[w].list[a].units.clone());
         let list = army.or_else(|| {
             self.orders
                 .pushed
