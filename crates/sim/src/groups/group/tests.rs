@@ -6382,15 +6382,32 @@ fn an_unlinked_army_s_normalize_takes_the_closed_record_on_its_index() {
     s.ai.armies[1].list[new].group.stamp = 20;
     s.units[b].group_ptr = Some(p);
     s.close_army(1, new);
-    assert_eq!(s.pool_army(1, p), None, "before the normalize, the record answers");
+    assert_eq!(
+        s.pool_army(1, p),
+        None,
+        "before the normalize, the record answers"
+    );
     s.army_normalize_as(1, old, true);
-    assert_eq!(s.ai.armies[1].list[old].units, vec![b], "old counts the record's member");
+    assert_eq!(
+        s.ai.armies[1].list[old].units,
+        vec![b],
+        "old counts the record's member"
+    );
     assert_eq!(s.ai.armies[1].list[old].num_units, 1);
-    assert!(s.ai.armies[1].list[old].group.unlinked, "the record still names no army");
-    assert_eq!(s.ai.armies[1].list[old].group.stamp, 20, "the record is the closed army's");
+    assert!(
+        s.ai.armies[1].list[old].group.unlinked,
+        "the record still names no army"
+    );
+    assert_eq!(
+        s.ai.armies[1].list[old].group.stamp, 20,
+        "the record is the closed army's"
+    );
     assert_eq!(s.pool_army(1, p), Some(old));
     assert!(
-        !s.orders.pushed.iter().any(|x| x.who == 1 && x.state.pool == Some(p)),
+        !s.orders
+            .pushed
+            .iter()
+            .any(|x| x.who == 1 && x.state.pool == Some(p)),
         "one record on the index"
     );
     assert_eq!(s.pool_members(1, p), vec![b]);
