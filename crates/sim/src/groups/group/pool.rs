@@ -603,6 +603,33 @@ impl Sim {
         )
     }
 
+    /// `Army::add_unit@006f9f40`'s seated arm: `Group::add` on
+    /// `groups[+0x54]`, then the army's own counts (`+0x10` by the record's
+    /// change, `+0x14` by one). Returns the index the unit is set to.
+    ///
+    /// **The record is the index's, not the army's** (item 5133,
+    /// `docs/RECGAME.md` §37.3): an army whose group `Group::kill`
+    /// unlinked still lists its index after another army's push took it,
+    /// so its join lands in the linked army's record ([`Self::pool_army`]);
+    /// the counts stay this army's. Row 92's who=5 army 0 puts the captain
+    /// `5/67` into army 4's record 334 on 10438 (run2270: `[1, 71, 67]`).
+    pub(crate) fn army_join_record(&mut self, who: Player, slot: usize, u: usize) -> u8 {
+        let w = who as usize;
+        let group = &self.ai.armies[w].list[slot].group;
+        let s = group.pool.expect("a live group has a slot");
+        let into = self
+            .pool_army(who, s)
+            .filter(|_| group.unlinked)
+            .unwrap_or(slot);
+        let before = self.ai.armies[w].list[into].units.len() as i32;
+        self.seat_add(Seat::Army(who, into), u, false, false);
+        let grew = self.ai.armies[w].list[into].units.len() as i32 - before;
+        let a = &mut self.ai.armies[w].list[slot];
+        a.num_units += grew;
+        a.num_captains += 1;
+        s
+    }
+
     /// Whether the pool slot a pushed group sits in still names a live army
     /// in its `army` field (`GroupData +0x8`).
     ///

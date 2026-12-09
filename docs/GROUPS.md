@@ -2450,7 +2450,9 @@ Closed by the second reading, struck here and answered where they belong:
   (item 5131, `docs/RECGAME.md` §37.2): `Sim::pool_army` makes the linked
   army the record, but the original's unlinked army still lists the index
   and its `Army::normalize` counts and commands the other army's members;
-  this crate keeps it on the slot with an empty list.
+  this crate keeps it on the slot with an empty list. Its `Army::add_unit`
+  join lands in the linked army's record (item 5133, `docs/RECGAME.md`
+  §37.3); its normalize and its orders are still its own.
 
 ## 14. Second reading — landed, and applied
 

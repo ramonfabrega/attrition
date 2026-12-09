@@ -174,6 +174,79 @@ fn the_arrival_bonus_is_paid_once_and_doubles_for_a_foreigner() {
     );
 }
 
+/// **The partner loop walks leader by leader** (item 5135,
+/// `do_trade@005ed270`, `005ed4c0`..`005ed6c0`): the outer loop steps
+/// `leaders.list` from leader 0 and the inner one each leader's own city
+/// list, and the first strict maximum is kept. The global city array mixes
+/// owners, so on a tie the walk order is the answer. Row 60 of the
+/// nineteenth at 5814: who=7's caravan homed on who=7's city 3 had who=7's
+/// city 0 (global record 5) and who=5's city 1 (record 13) at one value,
+/// and theirs took who=5's.
+///
+/// Here leader 1's caravan, homed on leader 1's city (global 0), has two
+/// partners at one value, leader 1's (global 1) ahead of leader 0's
+/// (global 2) in the array; leader 0's is walked first and kept.
+#[test]
+fn a_tied_partner_goes_to_the_lower_leader_s_city() {
+    let mut sim = bare();
+    sim.ai.lobby.reveal_map = 2;
+    for a in 0..2 {
+        for b in 0..2 {
+            sim.leaders.allied[a][b] = true;
+        }
+    }
+    let city = |owner: crate::world::Player| crate::cities::city::City {
+        alive: true,
+        owner,
+        race: Some(owner),
+        founder: owner,
+        building: 0,
+        members: Vec::new(),
+        reg: None,
+        pos: Pos::new(960, 960),
+        capital: false,
+        founding_capital: false,
+        was_founding_capital: false,
+        unassimilated: false,
+        no_heal: false,
+        attacking: false,
+        ever_attacked: false,
+        alarm: false,
+        no_muster: false,
+        was_capital: 0,
+        capture_stamp: 0,
+        assimilation_timer: 0,
+        attack_stamp: 0,
+        reduce_stamp: 0,
+        raid_stamp: 0,
+        scouted: 0,
+        capture_strength: 0,
+        pop: 0,
+        source: None,
+        trade_val: 0,
+        traded_with: [0; 8],
+    };
+    for owner in [1, 1, 0] {
+        let b = sim.add_building(owner, Pos::new(960, 960), 1);
+        sim.cities.cities.push(crate::cities::city::City {
+            building: b,
+            ..city(owner)
+        });
+    }
+    // Leader 1's partner holds one building more, against leader 0's half
+    // again for a foreigner: (1 + 2) and (1 + 1) · 3 / 2.
+    let m = sim.add_building(1, Pos::new(960, 960), 1);
+    sim.cities.cities[1].members.push(m);
+    let u = sim.add_unit(crate::Unit::new(1, 14, Pos::new(960, 960), 10));
+    assert_eq!(sim.trade_value(0, 1), 3);
+    assert_eq!(sim.trade_value(0, 2), 3, "a tie");
+    assert_eq!(
+        sim.pick_trade_partner(u, 0),
+        Some(2),
+        "leader 0's city is walked first"
+    );
+}
+
 /// **`do_move`'s road check** (§10): a waypoint the road was laid on
 /// asks only when its tile is no longer road *and* is built on or
 /// blocked. Then the route is verified — a built-on tile of the road

@@ -7616,10 +7616,50 @@ Test: `a_slot_two_armies_list_is_the_linked_army_s_record` (sim, `groups::group:
 the first army (`&& false` on the linked arm): `mutation: held — zsh exited 101`, that test red.
 
 **What is not established.**
-- Army 0 still lists 334 in the original, so its `normalize` counts `5/1` and `5/71` as its own and its orders reach
+- ~~Army 0 still lists 334 in the original, so its `normalize` counts `5/1` and `5/71` as its own and its orders reach
   them; this crate keeps army 0 on slot 14 with an empty list. The next parting, `5/64`'s move on 10439, is army 0's
-  member and may be that sharing.
+  member and may be that sharing.~~ Its join is: §37.3.
 - Two linked armies on one index are not handled; no game on file was seen to hold them.
+
+### 37.3 Row 92 on 10439: an unlinked army's join lands in the index's record (item 5133)
+
+**The first act, no take.** `print_ranges … run2270/map-18 10435 10439 --rec units:64` (the record is `o`, printed for
+every `who`): 10435 to 10438 agree. On 10439 both sides write `group` 334 on army 0's old squad, the captain `5/67`
+and its figures `5/64`, `5/65` (TI 102), out of every group since 10437. Theirs' record 334 (army 4's since 10437)
+reads `num` 3, `list [1, 71, 67]`, `stamp` 10438, `role` 1379328; ours' reads `num` 2, `[1, 71]`, `stamp` 10437,
+`role` 328704. Theirs gives the squad moves toward army 4's target ((56232, 23784), (56280, 23640), (56280, 23928));
+ours gives `5/64` none and leaves `5/65` its old move to (39000, 25848).
+
+**The direction.** Ours' armies on the tick (`RON_DEBUG_ARMIES`, a probe reverted whole): army 0, emptied and unlinked
+on pool 14 (index 334), re-joins `5/67` into **its own** list (`[67]`) while army 4 keeps `[1, 71]`. The single append
+is the same on both sides (`Group::add`'s `get_num` normalize leaves the captain alone, GROUPS §23); the record it
+lands in is not. `Army::add_unit@006f9f40` calls `Group::add` (vslot `+0xc`) on `groups[+0x54]`, the one record at the
+army's first index, and moves the army's own `+0x10`/`+0x14` by the record's change. Army 0's first index is 334,
+which army 4's push took on 10437 (§37.2), so the original's append is army 4's member.
+
+**The rule.** `army_add_unit`'s seated arm adds through the seat [`Sim::pool_army`] names when the army's group is
+unlinked; the counts stay the caller's.
+
+**The value diff, on 10439** (`print_ranges … 10437 10800` on this tree):
+
+| record | field | ours (base) | theirs | ours (this tree) |
+|---|---|---|---|---|
+| groups 334 | `num`, `list` | 2, `[1, 71]` | 3, `[1, 71, 67]` | 3, `[1, 71, 67]` |
+| groups 334 | `stamp`, `role` | 10437, 328704 | 10438, 1379328 | 10438, 1379328 |
+| units `5/67` | `orders_x`, `orders_y` | 38940, 25640 | 56280, 23928 | 56280, 23928 |
+
+**The frame stays 10439.** Theirs also pushes record 339 holding `[64, 65, 67]`, `num` 3, `ox`/`oy` (56232, 23784),
+`stamp` 10438, `form_num` 3, and `last_group` reads 339 (ours 338); `5/64` and `5/65` take its formation moves. Ours
+pushes nothing for the squad on 10437 to 10439 (a probe on `push_group` and `group_action_move_near`, reverted whole)
+and moves `5/67` alone.
+
+Test: `an_unlinked_army_s_join_lands_in_the_index_s_record` (sim, `groups::group::tests`); `tools/mutate.py` turning
+the arm off (`.filter(|_| group.unlinked && false)`): `mutation: held — zsh exited 101`, that test red.
+
+**What is not established.**
+- Which writer moves `5/67` in ours and pushes the squad as 339 in theirs. That is the next leaf.
+- Army 0's own membership: the original's army counts the record's members (`5/1`, `5/71` too); ours keeps army 0's
+  list as it was.
 
 ## 38. Parity held out, nineteenth: the Huge map with eight seats (item 5126)
 
@@ -7675,3 +7715,75 @@ parting, ours then theirs:
 a longer stall limit, and nothing in their logs names a cause. Whether the seven parted rows part on one rule or
 several: no leaf is read before the last pin (DECISIONS 170 §4). The solves are in item 5126's journal. The seam
 walk (`held_seams`) was not run: 129,943 states in one test, past the 1,800 s clock (parked 5103b's ground).
+
+### 38.1 Row 60 from 5815: the caravan's partner walk goes leader by leader (item 5135)
+
+**The frame.** `print_ranges … run2282/map-7 5813 5815`: 5813 and 5814 agree; on 5815 thirty-eight ranges part. The
+first is who=7's Caravan `7/2319` (TI 59, land), units record 42, `order.trade`: `oxx` 2000 ours, 2013 theirs;
+`whose` 7 and 5; `uid2` 0 and 28. The cities' `vans[k]` entries are `(caravan slot, leader)`: the caravan is who=7's
+slot 5, homed on who=7's city 3 (record 25, `o` 2032), which takes `(5, 7)` on both sides. Ours links it to who=7's
+city 0 (record 5, `o` 2000; `vans.length` 6 → 7), theirs to who=5's city 1 (record 13, `o` 2013; `vans.length` 3 →
+4, `trade_val` 504 → 512, its recompute). Leaders record 5's `flags` byte 3, 0x00 and 0x02, is who=5's ledger
+`dirty` (§20) off that recompute. Theirs' 3,355 `PathFinder::calc_road_cost` draws on trace frame 5814 are the
+road search the link starts.
+
+**The rule.** `Unit::do_trade@005ed270`'s partner loop steps `leaders.list` by `0x6eec` from leader 0 and, inside,
+each leader's own `num_cities` (`+0x408`), replacing the best only on `local_40 < iVar8`. This crate walked the
+global city array, which mixes owners. The two partners tied, and theirs reached who=5's city before who=7's. Built
+in `Sim::pick_trade_partner`: the candidates in owner order, the array's order within an owner (`docs/CARAVAN.md`
+§4).
+
+**The value diff, on 5815**:
+
+| record | field | ours (base) | theirs | ours (this tree) |
+|---|---|---|---|---|
+| units 42 (`7/2319`) | `order.trade` `oxx`, `whose`, `uid2` | 2000, 7, 0 | 2013, 5, 28 | 2013, 5, 28 |
+| cities 13 (who=5's city 1) | `trade_val`, `vans.length` | 504, 3 | 512, 4 | 512, 4 |
+| cities 5 (who=7's city 0) | `vans.length` | 7 | 6 | 6 |
+| leaders 5 | `flags` byte 3 | 0x00 | 0x02 | 0x02 |
+
+`print_ranges … run2282/map-7 5813 6062` on this tree: **0 ranges differ**, to the original's close on 6062. The
+score (`the_nineteenth_held_out_games_score_as_pinned_rows_40_to_100`): row 60 every line 6,063 of 6,063, the game
+whole, from three lines whole and a first parting on 5815; ours' end 6062 → none. The nineteenth reads **2 of 8
+whole** (`NINETEENTH_LINE` (1, 8) → (2, 8)) and joins `SPENT` at this leaf. Row 60 is over on 6063, the original's
+tick (6062 before): `GAME_END` (71, 74) → (72, 74), `ENDS` unchanged.
+Test: `a_tied_partner_goes_to_the_lower_leader_s_city` (sim; `tools/mutate.py` removing the owner sort: `mutation:
+held — zsh exited 101`).
+
+**What is not established.** The two partners' values were not printed: the tie is inferred from the listing's
+strict compare and the diff closing, not measured. Ties in `find_trade_city` and `city_can_trade`
+(`Search::valid_filter`'s arm) still walk the array; neither is in this row's frame.
+
+### 38.2 Row 80 from 3563: the Royal Mameluke's walking release (item 5134)
+
+**Row 80 is whole: 9 → 12 of 12 lines, 7,261 of 7,261 states to the original's close on 7260** (`score_recording`
+on run2262). Its first parting goes from 3563 (ammo; units and leaders on 3578) to none, and `NINETEENTH_LINE`
+(2, 8) → (3, 8), after §38.1's row 60. The seam walk's fallback on the nineteenth goes from `(80, 2)` to none.
+
+**The key, by probe** (`RON_PROBE_5134`, committed and reverted whole): on 3563 `launch::launch_point`'s fallback
+fires for who=7's `7/28`, the **Royal Mameluke** (unit type 148, `TypeIndex` 198, land), on piece 148, `CHAR_ATTACKWALK`
+(anim 10) at start 7, node 0, from its own square (32851, 62721). The direction is ours: our walk took the fallback,
+and the original's round left the pivot's release node. Piece 148 is a `<RESTRICTION node="4">` pivot piece, so the
+round is a `pivot::RELEASES` row's. Item 4559 had built its six `CHAR_ATTACK1`..`3` rows by `init_position` on
+run1579's packet and parked its two `CHAR_ATTACKWALK` keys, frames 7 and 21 (4559a), because no packet stored the
+piece and `init_position` faulted for want of the walk.
+
+**The measure.** No packet of the 201 on disk stores piece 148, so run2283 is a packet on row 80's own file at
+logger frame 3562 (`docs/RUNS.md`). It stores seventeen entries. Its `(4, 0, 0)` is `(0.0, −1.48, 31.05)`, which is
+the `NODES` row 4559 assumed, and the six attack keys match the rows bit for bit. The walk's two keys are new, and
+their pivot node moves with the frame, as no attack frame's does: `(0.4555, −1.8126, 32.5835)` at 7 and `(0.3874,
+−1.9154, 32.7431)` at 21. Each row is the entry pair in millionths. Its `float_lands` are the cells where
+`get_position`'s pivot arm on the packet (361 facings × 256 turret steps) truncates differently from the exact form:
+two at 7 and one at 21. `pivot::tests::the_original_s_release_agrees_on_every_cell_for_item_5134` reads the sweeps
+(`$RON_RELEASE_TABLE_5134`) and was red with three cells before they were entered.
+
+| row 80, 3563 | field | ours before | theirs | ours now |
+|---|---|---|---|---|
+| ammo record 6 (`7/28`'s round, `gpiece` 60162, `whom` 4) | `launch_x, launch_y` | 32851, 62721 | 32709, 62719 | 32709, 62719 |
+| ″ | `sz` | 36 | 245 | 245 |
+| ″ | `angle`, `v1z`, `dx` | with the launch | | theirs' |
+
+`print_ranges … run2276/map-14 3559 3813` on the built tree: **0 ranges differ** over the take's whole window.
+
+**What is not established.** The walk's second fallback round is taken to be the frame-21 key. The probe printed
+only the first (frame 7, on 3563), and the seam walk's empty pin holds only the count.

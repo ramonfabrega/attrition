@@ -1550,22 +1550,26 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // army's record: units and groups 10,438 -> 10,439, leaders 10,447
         // -> 10,449, world 10,440 -> 10,439; the first parting 10438 (units,
         // groups) -> 10439 (units, groups, guys, world).
+        // Item 5133 (§37.3), an unlinked army's join lands in the index's
+        // record: the first parting stays 10439; past it builds 10,460 ->
+        // 10,464, ammo 10,608 -> 10,563, deaths 11,274 -> 10,446, cities
+        // 10,503 -> 10,476, items 23,997 -> 23,992, goods 10,865 -> 11,054.
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                10439, 10460, 24001, 10608, 11274, 10439, 10439, 10449, 10503, 23997, 10865, 10439,
+                10439, 10464, 24001, 10563, 10446, 10439, 10439, 10449, 10476, 23992, 11054, 10439,
             ],
             first: &[
                 ("units", (10439, Some(2441850093), 2450169415)),
                 ("builds", (10444, Some(2191260039), 2860972424)),
                 ("ammo", (10442, Some(3950328030), 3399497740)),
                 ("deaths", (10446, Some(2231800223), 2241630623)),
-                ("groups", (10439, Some(77251184), 3527134395)),
+                ("groups", (10439, Some(1702150861), 3527134395)),
                 ("guys", (10439, Some(154302512), 1981381138)),
                 ("leaders", (10448, Some(743162559), 3314074301)),
-                ("cities", (10454, Some(3553957837), 1473583037)),
-                ("items", (11599, Some(1134232750), 3757246770)),
-                ("goods", (10865, Some(4289483035), 1287344427)),
+                ("cities", (10455, Some(3814004687), 1473583037)),
+                ("items", (11081, Some(59641432), 13504072)),
+                ("goods", (11054, Some(2160742763), 1274499515)),
                 ("world", (10439, Some(1106149169), 1247641765)),
             ],
             over: None,

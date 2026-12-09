@@ -6238,3 +6238,43 @@ fn a_slot_two_armies_list_is_the_linked_army_s_record() {
     assert_ne!(q, p, "the held slot is not open");
     assert_eq!(s.units[b].group_ptr, Some(p), "and its member keeps it");
 }
+
+/// **An unlinked army's join lands in the index's record** (item 5133,
+/// `docs/RECGAME.md` §37.3). `Army::add_unit@006f9f40` adds through
+/// `Group::add` on `groups[+0x54]`, the one record at the army's first
+/// index. Army `old`, emptied and unlinked, still lists the index army
+/// `new` holds, so `old`'s join is `new`'s member, as row 92's who=5 army 0
+/// puts the captain `5/67` into army 4's record 334 on 10438 (run2270's
+/// record 334 on 10439: `[1, 71, 67]`, `num` 3).
+///
+/// **Made to fail on purpose**: with the add on `old`'s own list, `new`'s
+/// record keeps `[b]`.
+#[test]
+fn an_unlinked_army_s_join_lands_in_the_index_s_record() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1400, 0x1000));
+    let c = spawn(&mut s, 1, t, Pos::new(0x1800, 0x1000));
+    let old = s.init_army(1, None);
+    s.army_add_unit(1, old, a);
+    let new = s.init_army(1, None);
+    s.army_add_unit(1, new, b);
+    let p = s.ai.armies[1].list[old].group.pool.expect("old's slot");
+    s.ai.armies[1].list[old].units.clear();
+    s.ai.armies[1].list[old].group.unlinked = true;
+    s.units[a].group_ptr = None;
+    s.ai.armies[1].list[new].group.pool = Some(p);
+    s.ai.armies[1].list[new].group.unlinked = false;
+    s.units[b].group_ptr = Some(p);
+    let counted = s.ai.armies[1].list[old].num_units;
+    s.army_add_unit(1, old, c);
+    assert_eq!(s.ai.armies[1].list[new].units, vec![b, c], "new's record");
+    assert_eq!(s.units[c].group_ptr, Some(p), "c names the index");
+    assert_eq!(
+        s.ai.armies[1].list[old].num_units,
+        counted + 1,
+        "the count is old's"
+    );
+    assert_eq!(s.ai.armies[1].list[new].num_units, 1, "new's count stands");
+}
