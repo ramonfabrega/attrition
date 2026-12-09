@@ -7415,3 +7415,68 @@ army's slot`.
 - When an army with members names the slot, ours still refuses equality. The record there is the army's own units
   group, whose `buildings` byte is 0, so `equals_group` refuses it in theirs too. This holds unless an army's group
   carries a building, which no take shows.
+
+### 37.1 Row 92 from 8631: the Armageddon count shuts the nuke two short of the end (item 5129)
+
+**The word.** Row 92 (run2209's sums, East Indies, age 6, eight seats on four teams, `STARTING_RESOURCES` 7) parts
+first on leaders on 8631: ours 2521170127, theirs 3699441960. The driver's solve fitted one byte three times (leaders
+records 1, 4 and 6, each 0 → 89) and 302 two-byte fits, and settled nothing.
+
+**The take.** Run2270, the row's file from 8627 to 24,000 with the ranges of units, groups and leaders
+(`RNG_MASK=0xa1`; DECISIONS 170 §5: every line's ranges to 24,000 ran about 60 GB raw at run2236's rate, against a
+project already past its budget). `print_ranges … run2270/map-18 8627 8631`: 8627 to 8630 agree, and on 8631 one
+record parts, leaders record 7, two ranges of its `make_list`.
+
+**The value diff, on 8631** (leaders record 7, `make_list`, `--rec leaders:7`; `MakeObject` `t`, `val`, `cat`):
+
+| slot | ours | theirs |
+|---|---|---|
+| 0 | Sub (TI 338) 9,999,999, cat 6 | the same |
+| 1 | Battleship (TI 349) 6,982,784, cat 6 | the same |
+| 2 | **Nuclear Missile (TI 315, `0x13b`) 1,920,000, cat 6, escrow 1** | Cruiser (TI 329) 1,693,800, cat 6 |
+| 3 | Cruiser (TI 329) 1,693,800 | Fishermen (TI 317) 156,000, cat 4 |
+| 4 (cat 4's) | Fishermen 156,000 | the same |
+
+Both cleared the list on 8630, and `make_me` ranks slots 0 to 3 alone, the rest being each category's best. So theirs
+offered no nuke at 1,920,000 or above 156,000, where ours did. **The direction**: theirs refused; ours offered.
+A probe (`RON_PROBE_5129`, four commits from `5188c378e`, reverted whole) printed ours' nuke arm for who=7 on every
+sweep from 7833: `missile_value` 2,400,000, one nuke queued and none held, two silos, six wars, every enemy open
+(no shield held or queued), difficulty 4; the tail's `want` 4 over 5 gives 1,920,000. The same offer stood on
+8430, where the line agreed.
+
+**The rule.** `create_units@006c40a0:526`–`:532`: the nuke arm, past `get_diff() > 1`, asks
+`get_nukes() + game->armageddon < Game::get_armageddon@00594020() − 1` before its leader census. `Game::armageddon`
+(`+0x6e0`) is the world's count: `Nuke::do_damage@0092bc80:118`–`:125` adds one for each effect on its 110th frame
+(`(t − 1) / 110 < 1 ≤ t / 110`), unless `STARTING_RESOURCES` is 8, when the game has more than one nation (or
+`semaphore[0] & 4`). `gain_tech@006dcb60:505`–`:513` takes two off when a leader gains the Missile Shield, the
+prerequisite of the bonus "Armageddon clock turned back by 2", floored at 0. `get_armageddon` is
+`ARMAGEDDON_PER_TEAM × num_sides + ARMAGEDDON_PER_NATION × num_nations + ARMAGEDDON` (2, 1, 4 in `rules.xml`), tripled
+under `STARTING_RESOURCES` 7: `(2 × 4 + 1 × 8 + 4) × 3` = **60** on this lobby. `Object::do_launch@0064f3b0:445`
+shuts a silo whose head is a nuke at `armageddon ≥ get_armageddon() − 2`. Ours carried none of it: the gate and the
+silo read it as open (AI §158, "What is not established").
+
+Ours' walk lands 59 nukes by 8619. The count is 57 on 8430's sweep (landings to 8320) and 58 on 8630's (to 8520, the
+58th being who=2's of 8366): `1 + 57 < 59` offers the nuke, `1 + 58 < 59` does not, as theirs. The limit is
+derived from the lobby and the constants, not fitted to the two sweeps.
+
+**Built** (`combat/nuke.rs`): `Nukes::armageddon`, moved in `Sim::nuke_do_damage`; `Sim::get_armageddon`, with
+`num_sides` as `Game::init_teams@0058ae70` counts it (the occupied teams 0 to 3, and each seat on none);
+`Sim::nuke_arm_open`, read by `missile_value`; `Sim::silo_may_launch`, read by `silo_strike`;
+`Sim::armageddon_turned_back`, called by `Sim::gain_tech`; `ARMAGEDDON`, `_PER_NATION` and `_PER_TEAM` in `Tuning`;
+the embargo's world term (`NUKE_EMBARGO_WORLD × armageddon`, shipped 0).
+
+**The score.** `print_ranges … run2270/map-18 8627 8800` reads **0 ranges** (units, groups, leaders). Row 92 against
+run2209's sums: leaders 8,756 → 10,447 states, units 8,726 → 10,438, groups 8,787 → 10,438, builds 8,727 → 10,473,
+world 8,788 → 10,440, and the first parting moves 8631 (leaders) → 8801 (builds, first parted on 8727 before). With item
+5128's dock arm merged (§35.4), builds agrees 10,476 and first parts on 10456, so the row's first parting is **10438
+(units and groups)**, lines run2270 holds, a line run2270 does not hold. Tests:
+`row_92_s_armageddon_is_sixty`, `the_count_moves_on_an_effect_s_110th_frame_and_shuts_the_nuke`,
+`the_missile_shield_turns_the_clock_back_two` (sim, `combat::nuke::tests`). `tools/mutate.py` opening the nuke arm's
+call site exits 101: row 92's leaders part on 8631 again.
+
+**What is not established.**
+- `semaphore[0] & 4`, the other half of the count's `or`, is not carried; every game on file has more than one nation.
+- The world's end at the count (`Game::check_victory@005926b0`, every score part but one zeroed) is not built: the
+  silos stop two short of it, and no game on file reaches it.
+- `get_nukes`' in-flight subtraction is still zero here (AI §158).
+- `num_nations` is read as the seats; `Game::num_nations`' writer was not read.

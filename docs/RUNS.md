@@ -48757,6 +48757,30 @@ Disk 222 GB free before, 227 after (other lanes' traffic between).
 
 Run 2243 was reserved for a packet and not taken.
 
+## run2270 — parity held out, eighteenth, row 92's file from 8627 to 24000 with the ranges of units, groups and leaders (2026-12-08, item 5129, `att-5129`)
+
+`docs/RECGAME.md` §37.1. **What the disk could not answer**: run2223's ranges stop at 3753, and row 92 parted first on
+8631 (leaders) after item 5120. The take: `~/Library/Caches/attrition/gates/item-5129/take.sh`, run2236's line with
+`--end-frame 24000 --allow-early-end`, `RNG_FROM=8627`, **`RNG_MASK=0xa1`** (units, groups, leaders: the first
+parting's line and the two that parted next; DECISIONS 170 §5, every line to 24,000 being about 60 GB raw beside a
+project past its budget) and `--timeout 7200`, launched with `RON_LANE_WAIT=3600` through `viadriver.sh
+golden_capture.sh`, waited on with `waitrun.sh` in the background. Pool lane 2, 15:56:07 to 16:32:16 (−05:00), exit 0,
+receipt `last_frame` 24000, not ended early, no relaunch, no page fault. The console was idle 12,982 s before the launch
+(`tools/gamelog/away.sh`). Disk 209 GB free before, 186 after the take, 198 after the filing. Map 18, seed 12345. No
+minutes waited on another lane.
+
+- `rontrace.ranges` 16,872,672,796 bytes in 16 pieces, SHA-256
+  `1b79c0fe80137550a06927c1af085d5926531c1977062896d602986b6a73d189` (15.72 GiB on disk before compression, 2.27 GiB
+  after); `rontrace.log` 3,364,945,696 bytes, SHA-256
+  `46394d4a8758ff1afe4bfff3b14f9f7966e825b0cd3ef8747f8599166e1bb3aa`, and its sums file 23,322,240. Filed with
+  `filerun.py run2270 heldout18-row092-ranges-24000` (linked). **`rontrace.log` is past 2^31 bytes** and stands raw.
+- **Printed** (`print_ranges … run2270/map-18 8627 8631` on the base): 8627 to 8630 agree. On 8631 leaders record 7
+  (who=7) parts in two ranges of its `make_list` (993, 994): ours' slot 2 is a Nuclear Missile at 1,920,000, theirs
+  the Cruiser ours holds in slot 3.
+- **Read by item 5129** (`docs/RECGAME.md` §37.1): with the Armageddon count carried, `print_ranges … 8627 8800` reads
+  0 ranges. The row's next parting, 8801, is builds, which this record does not hold.
+
+Run 2271 was reserved for a packet and not taken.
 ## run2268 — parity held out, eighteenth, row 132's file to 3,158, a packet at logger frame 3152 (2026-12-08, item 5128, `att-5128`)
 
 `docs/journal/2026-12-08-item-5128.md`, `docs/RECGAME.md` §35.4. **What the disk could not answer**: run2246's ranges
