@@ -4892,10 +4892,11 @@ fn the_carrack_s_round_leaves_its_starboard_battery() {
 /// sweep 292 <node> <anim> <time>` on run1579's packet, one file a key,
 /// under `$RON_BAY_SWEEPS_4625`
 /// (`~/ron-data/lab-experiments/2026-11-23-item-4625/sweeps/`, outside
-/// git). Every heading agrees but one: node 2's `CHAR_ATTACK2` frame 24 at
-/// heading 283, which no lattice point reproduces with the other 360.
+/// git). Every heading agrees: node 2's `CHAR_ATTACK2` frame 24 at heading
+/// 283, which no lattice point reproduces with the other 360, is
+/// [`BAY_FLOAT_LANDS`]' row since item 5136.
 #[test]
-fn the_carrack_s_release_agrees_at_every_heading_but_one() {
+fn the_carrack_s_release_agrees_at_every_heading() {
     let Ok(dir) = std::env::var("RON_BAY_SWEEPS_4625") else {
         eprintln!("skipping: set RON_BAY_SWEEPS_4625 (item 4625's oracle)");
         return;
@@ -4924,7 +4925,7 @@ fn the_carrack_s_release_agrees_at_every_heading_but_one() {
                 .take(5)
                 .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
                 .collect();
-            let (x, y) = b.offset((c[0] + 180) % 360);
+            let (x, y) = bay_offset(piece, anim, time, node, c[0] as i32).expect("the bay");
             if (x, y, i64::from(b.dz)) != (c[2], c[3], c[4]) {
                 off.push(format!("{name} deg {}", c[0]));
             }
@@ -4934,7 +4935,35 @@ fn the_carrack_s_release_agrees_at_every_heading_but_one() {
     }
     assert_eq!(files, 9, "{dir}");
     assert_eq!(rows, 9 * 361, "{dir}");
-    assert_eq!(off, ["sweep-292-2-12-24.txt deg 283"]);
+    assert_eq!(off, Vec::<String>::new());
+}
+
+/// **The Carrack's float landing at heading 283** (item 5136): row 40 of
+/// the nineteenth held-out battery, who=7's Carrack `7/107` (TI 342, piece
+/// 292) at (44952, 17640), angle 1,232,994,304 (release heading 283), fires
+/// node 2's `CHAR_ATTACK2` event at frame 24 on 4134, and run2278's ammo
+/// record 27 prints `launch_x, launch_y` (44825, 17710): the original's
+/// `(-127.17808, 70.99998)` truncated. Red without [`BAY_FLOAT_LANDS`]: the
+/// exact rotation reaches 71, and the round leaves from 17711.
+#[test]
+fn the_carrack_s_float_landing_holds_at_heading_283() {
+    let at = Pos::new(44952, 17640);
+    let facing = Angle(1_232_994_304);
+    assert_eq!(crate::data::pivot::release_rotation(facing), 283);
+    assert_eq!(
+        launch_point(at, facing, 292, crate::units::anim::ATTACK2, 24, 2),
+        Pos::new(44825, 17710)
+    );
+    // The bay's own rotation, the centroid's unit, is the one it replaces.
+    let b = bay(292, crate::units::anim::ATTACK2, 24, 2).expect("the bay");
+    assert_eq!(b.offset(103), (-127, 71));
+    // One heading either side is the centroid's.
+    for r in [282, 284] {
+        assert_eq!(
+            bay_offset(292, crate::units::anim::ATTACK2, 24, 2, r),
+            Some(b.offset(i64::from((r + 180) % 360)))
+        );
+    }
 }
 
 /// **A piece that reads another's bays holds none of its own** (item 4651):
@@ -5136,7 +5165,7 @@ fn every_held_bay_arm_key_agrees_at_every_heading() {
                 let (x, y, z) = crate::data::pivot::release_offset_at(&alone, c[0] as i32, 0);
                 (i64::from(x), i64::from(y), i64::from(z))
             } else if let Some(b) = bay(piece, anim, time, node) {
-                let (x, y) = b.offset((c[0] + 180) % 360);
+                let (x, y) = bay_offset(piece, anim, time, node, c[0] as i32).expect("the bay");
                 (x, y, i64::from(b.dz))
             } else {
                 let n = self::node(piece, anim, time)
@@ -5166,10 +5195,11 @@ fn every_held_bay_arm_key_agrees_at_every_heading() {
 /// and the Armed Supply Wagon's four node-`-1` keys, run1591's).
 const HELD_KEYS_SWEPT: usize = 2079;
 /// The held keys whose sweep parts somewhere, with the headings it parts:
-/// the Carrack's one float landing (item 4625: heading 283, the original's
-/// `70.99998` truncated to 70, which no lattice point holds with the other
-/// 360). 2,078 of 2,079 agree at 361 of 361.
-const HELD_KEYS_OFF: &[&str] = &["sweep-292-2-12-24.txt: 1"];
+/// none since item 5136 pinned the Carrack's one float landing (item 4625:
+/// heading 283, the original's `70.99998` truncated to 70, which no lattice
+/// point holds with the other 360) in [`BAY_FLOAT_LANDS`]. 2,079 of 2,079
+/// agree at 361 of 361.
+const HELD_KEYS_OFF: &[&str] = &[];
 
 /// **The Explorer throws its dagger from its hand** (item 4878,
 /// `docs/RECGAME.md` §14.4): row 88's who=1 Explorer `1/106` (unit type

@@ -1415,7 +1415,15 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5137: 8376 → none, every line 24,001 of 24,001; the census's
+        // meeting ors each ally's bit in at its own turn of the loop
+        // (`plan_strategy@006b9620:212`–`218`, `docs/RECGAME.md` §38.4).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2260: row 40
     Some(super::held_out::FirstScore {
@@ -1440,7 +1448,30 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: Some(9671),
         },
-        moved: None,
+        // Item 5136 (`docs/RECGAME.md` §38.3, `launch::BAY_FLOAT_LANDS`):
+        // the Carrack's round at heading 283 leaves from the original's
+        // truncated single; ammo 4,416 -> 4,478, the first parting 4134
+        // (ammo) -> 4460 (groups).
+        moved: Some(super::held_out::Score {
+            states: 15334,
+            agreed: [
+                4476, 4483, 15334, 4478, 4483, 4460, 4477, 4481, 4486, 13534, 4600, 4477,
+            ],
+            first: &[
+                ("units", (4476, Some(1197878210), 1767909904)),
+                ("builds", (4483, Some(824335105), 3117177594)),
+                ("ammo", (4478, Some(2435472744), 203317763)),
+                ("deaths", (4483, Some(2139509756), 2910540799)),
+                ("groups", (4460, Some(3278569108), 3083402792)),
+                ("guys", (4477, Some(3345496416), 1961638835)),
+                ("leaders", (4481, Some(3600184363), 3745936607)),
+                ("cities", (4486, Some(1809249623), 1752102231)),
+                ("items", (4636, Some(3892448621), 3915517301)),
+                ("goods", (4557, Some(2572363874), 1458645154)),
+                ("world", (4477, Some(3042622985), 124698214)),
+            ],
+            over: Some(9671),
+        }),
     }),
     // run2261: row 60
     Some(super::held_out::FirstScore {
@@ -1567,8 +1598,10 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// (1, 8), all eight taken and pinned as found. Item 5135: (1, 8) ->
 /// (2, 8), row 60 whole (the caravan's partner walk goes leader by
 /// leader, `docs/RECGAME.md` §38.1). Item 5134: (2, 8) -> (3, 8), row 80
-/// whole (the Royal Mameluke's walking release, §38.2).
-pub(crate) const NINETEENTH_LINE: (usize, usize) = (3, 8);
+/// whole (the Royal Mameluke's walking release, §38.2). Item 5137: (3, 8)
+/// -> (4, 8), row 20 whole (the census's meeting reads the ally mask as it
+/// grows, §38.4).
+pub(crate) const NINETEENTH_LINE: (usize, usize) = (4, 8);
 
 /// **The nineteenth battery** (item 5126; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
