@@ -4844,8 +4844,9 @@ bear from the hull's square; `every_pivot_release_has_its_first_turret_s_node` n
 five since item 5043 read its row off run2031's packet (§25.3).
 
 **The held rows, parked 4663a** (`launch::tests::every_held_bay_arm_key_agrees_at_every_heading`): every key the
-lister finds held on the bay arm, 2,079, swept the same way. **2,078 agree at 361 of 361.** The one off is the
-Carrack's known float landing (292, node 2, `CHAR_ATTACK2` 24, heading 283; item 4625). The sweep found the three
+lister finds held on the bay arm, 2,079, swept the same way. **2,078 agree at 361 of 361.** ~~The one off is the
+Carrack's known float landing (292, node 2, `CHAR_ATTACK2` 24, heading 283; item 4625).~~ Pinned in
+`launch::BAY_FLOAT_LANDS` by item 5136 (§38.3): 2,079 of 2,079. The sweep found the three
 planar `MEASURED` rows of piece 472, chapter two's bowmen (`BOWMEN` Arab, `TypeIndex` 170), two or three degrees off
 the original's bearing at every heading. They are `BAYS` rows now (regions of 221, 277 and 124 points), and run112's
 own `AMMO` records move with them:
@@ -7695,9 +7696,28 @@ Test: `an_unlinked_army_s_join_lands_in_the_index_s_record` (sim, `groups::group
 the arm off (`.filter(|_| group.unlinked && false)`): `mutation: held — zsh exited 101`, that test red.
 
 **What is not established.**
-- Which writer moves `5/67` in ours and pushes the squad as 339 in theirs. That is the next leaf.
+- ~~Which writer moves `5/67` in ours and pushes the squad as 339 in theirs. That is the next leaf.~~ Theirs'
+  `Unit::add_to_army` walk; ours moved none of the three on this tree: §37.4.
 - Army 0's own membership: the original's army counts the record's members (`5/1`, `5/71` too); ours keeps army 0's
   list as it was.
+
+### 37.4 Row 92 on 10439: an unlinked army's joiner walks to the index's record (item 5141)
+
+**The direction.** Theirs acted (`docs/journal/2026-12-09-item-5141.md`, run2270). `Unit::add_to_army@005f7740`
+normalizes the army it found and sends the joiner `go_to_unit` toward `ArmyData::get_unit(0)@006f9df0`; both read the
+record at the army's index. Army 0, unlinked on 334, reads army 4's `[1, 71]`: `5/67` walks to `5/1`, and theirs
+pushes the squad `[64, 65, 67]` as 339. Ours read army 0's empty list and ordered none of the three.
+
+**The rule.** `Sim::army_walk_target` (`groups/group/pool.rs`): an unlinked army on another army's index
+([`Sim::pool_army`]) walks its joiner to that record's first live member.
+
+**The value diff, on 10439**: `5/64`, `5/65`, `5/67` `orders_x`/`orders_y` ours (base) (38974, 25754), (39000,
+25848), (38940, 25640), theirs and this tree (56232, 23784), (56280, 23640), (56280, 23928); groups 339 `num` 0 → 3;
+`last_group[5]` 338 → 339. The score test: the first parting **10439 → 10469** (units, groups, guys, world). Test:
+`an_unlinked_army_s_joiner_walks_to_the_index_s_first_member`; its mutation held (exit 101).
+
+**What is not established.** Army 0's own counts, which ours writes from its list; who fills 334 with 43 units on
+10468, the next leaf.
 
 ## 38. Parity held out, nineteenth: the Huge map with eight seats (item 5126)
 
@@ -7825,3 +7845,75 @@ two at 7 and one at 21. `pivot::tests::the_original_s_release_agrees_on_every_ce
 
 **What is not established.** The walk's second fallback round is taken to be the frame-21 key. The probe printed
 only the first (frame 7, on 3563), and the seam walk's empty pin holds only the count.
+
+### 38.3 Row 40 from 4134: the Carrack's float landing at heading 283 (item 5136)
+
+**The frame.** run2278's ranges (`print_ranges … run2278/map-18 4133 4134 --rec ammo:27 --all`): on 4134 one range
+parts, ammo record 27, who=7's `7/107`'s round at `2/85` (`whom` 2, `ox` 85): `launch_y` ours 17711, theirs 17710,
+with `angle` (ours −1,503,592,448, theirs −1,503,854,592, 2^18 apart) and `dx` (1,124,246,180 against 1,124,246,489),
+both read off the launch point; `launch_x` 44825, `sz` 36, `land_x`, `land_y` (42482, 17910) and `total_time` 18 agree.
+
+**The unit, named.** `RON_DEBUG_UNIT=7/107@4120-4134` through the solve walk (`the_sample_s_line_solved_on_a_frame`
+with `RON_ADLER_SOLVE_GAME`/`_TAKE`): `TY` 292 Carrack, `TI` 342, sea, standing at (44952, 17640), angle
+1,232,994,304, attacking `2/85`; its figure plays piece 292, `CHAR_ATTACK2` (`a12`), and releases node 2's frame-24
+event on 4134. `release_rotation` of the angle is **283**.
+
+**The direction: ours rounds.** Both sides add `get_position`'s vector to the figure's integer point and truncate each
+axis (`execute_game_events@008e48e0`, `(int)local_2c.v[1]`). Item 4625's sweep of the key
+(`sweep-292-2-12-24.txt`, run1579's packet) reads `(-127.17808, 70.99998)` at heading 283: the original's single
+lands a hair under 71 and truncates to 70. Ours turns the fitted centroid exactly and reaches `(-127, 71)`. Item 4625
+had found it: `fit_bay.py` admits no point that holds this heading with the key's other 360, and the held-key sweep
+(`every_held_bay_arm_key_agrees_at_every_heading`) pinned it as its one off key.
+
+**The build.** `launch::BAY_FLOAT_LANDS`, `(piece, node, anim, starttime, heading, x, y)`, one row: the sweep's own
+`(-127, 70)` at 283 (`docs/COMBAT.md` §22.3). `launch::bay_offset` reads it ahead of the bay's rotation, and
+`launch_point` and both sweep tests read `bay_offset`, so the held keys read 2,079 of 2,079 at 361 of 361
+(`HELD_KEYS_OFF` empty) and the Carrack's nine keys agree at every heading. Held by
+`the_carrack_s_float_landing_holds_at_heading_283`.
+
+**The value diff, on 4134.** Ammo record 27: `launch_y` ours 17711 → 17710, theirs 17710, and `angle` and `dx` with it.
+Row 40 (run2260, 15,334 states): ammo agreeing 4,416 → 4,478, its first parting 4134 → 4478; the row's first parting
+**4134 (ammo) → 4460 (groups)**, units on 4476; every other line unchanged. The nineteenth stays 1 of 8 whole.
+`print_ranges … run2278/map-18 4130 4384` on the built tree: 0 ranges differ on 4131 to 4384 (4130 holds no set).
+
+**What is not established.** Whether a key no sweep covers lands apart at some heading: the table holds only what a
+sweep shows, and the held-key sweep covers every key the lister finds held. The next word, groups on 4460, is past
+run2278's ranges (4130 to 4384); run2260 holds its sums alone.
+
+### 38.4 Row 20 from 8376: the census's meeting reads the ally mask as it grows (item 5137)
+
+**Row 20 is whole: 12 of 12 lines, 24,001 of 24,001 states** (`score_recording` on run2259). Its first parting goes
+from 8376 (leaders; units and deaths on 8583) to none, and `NINETEENTH_LINE` (3, 8) → (4, 8).
+
+**The word.** The leaders range starts at `who` (+0x8), so byte 140 + 4 × k is `LeaderData` +0x94 + 4 × k, which is
+`treaties[k]`, the met bit, and byte 2468 is +0x9ac, `wars`. On 8376 ours set seat 0's `treaties[1]` and seat 1's
+`treaties[0]`, and theirs set neither through the take's last state (8626). `wars` follows from the met bit.
+
+**The direction is ours, by probe** (`RON_PROBE_5137`, committed and reverted whole). `RON_DEBUG_MEET` prints `MEET
+frame 8375 1 0`, and no `check_ever_seen` meeting stands on that frame. The meeting is step 6 of the census
+(`Sim::census_meet`; the lobby's `reveal_map` is 1), with seat 1 testing seat 0. The building that answered is seat 0's
+building 67 (type 3, at (26496, 6720)), with `ever_seen` 0x29 (bits 0, 3 and 5). It carries no bit of seat 1's. It
+carries seat 3's, and seats 1 and 3 are allied (stored masks 10 and 10). On 8325 seat 3 met seat 0 off the same
+building on both sides.
+
+**The rule.** `plan_strategy@006b9620:204`–`265` is one loop over the leaders in order. At leader `i` it ors `i`'s ally
+bit into `ally_mask` (+0x6929) when the two are allied both ways, and only then asks `i`'s buildings `is_seen(who,
+0)`. `BuildData::is_seen` reads the stored mask, so an ally numbered above `i` has not yet lent its sight. Ours built
+the whole mask before the meeting loop (`census_ally_mask`). Step 5 now seeds the own bit alone, and
+`census_meet` ors each ally in at its own turn.
+
+| row 20, 8376 | field | ours before | theirs | ours now |
+|---|---|---|---|---|
+| leaders record 0 (seat 0) | `treaties[1]` (+0x98) | 1 | 0 | 0 |
+| leaders record 1 (seat 1) | `treaties[0]` (+0x94) | 1 | 0 | 0 |
+| ″ | `wars` (+0x9ac) | 3 | 2 | 2 |
+
+`print_ranges … run2281/map-16 8372 8626` on the built tree reads **0 ranges differ** over the take's whole window.
+
+**Tests.** `ai::ai_census::tests::an_ally_lends_its_sight_only_from_its_own_turn_in_the_meeting_loop` (sim) has two
+cases. Seat 1 does not meet seat 0 through ally 3's bit. Seat 3 meets seat 2 through ally 1's bit, which is in by
+`i = 2`.
+
+**What is not established.** The census's `ALLY_LOS` arm is still unread (the step's `SEAM`). The original's object
+walk also asks `obj_base[2]`'s list, which ours does not walk. Row 140's leaf (item 5138, 5957) is the same met-bit pair
+the other way round: there theirs set it and ours did not, and this rule only removes meetings. It was not scored here.
