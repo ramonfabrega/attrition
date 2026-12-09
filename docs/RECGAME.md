@@ -7442,7 +7442,7 @@ it (`print_ranges … run2246/map-18 3829 3831`).
 
 **What is not established.**
 - A squad (`uber_size > 1`) leaving a platform this way: the listing moves `this` aboard alone, and what becomes of
-  its `o_down` figures is not read. No capture has one (the SEAM on [`Sim::come_out_by_barge`]).
+  its `o_down` figures is not read; row 132's Citizen is one figure (the SEAM on [`Sim::come_out_by_barge`]).
 - The refusal arm (no free unit slot, or no spot on the sea ring) is built from the listing and walked by no capture.
 
 ## 36. Parity held out, eighteenth: row 12 from 12280 (item 5114)

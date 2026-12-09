@@ -655,7 +655,7 @@ impl Sim {
     ///
     /// SEAM: a squad (`uber_size > 1`) leaving a platform this way — the
     /// listing moves `this` aboard alone, and what becomes of its `o_down`
-    /// figures is not read. No capture has one.
+    /// figures is not read; row 132's Citizen is one figure.
     pub(crate) fn come_out_by_barge(&mut self, unit: usize, b: usize, boat: usize) -> bool {
         self.same_damage(boat, unit);
         // `Object::insert_inside(boat, unit, who)`: `remove_from_world`,
