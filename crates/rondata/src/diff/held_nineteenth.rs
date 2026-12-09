@@ -1691,7 +1691,7 @@ mod tests {
     fn residue_0_s_eight_are_the_nineteenth_s_rows() {
         let rule: Vec<usize> = (0..8).map(|j| 20 * j).collect();
         assert_eq!(NINETEENTH_ROWS.to_vec(), rule);
-        assert!(crate::diff::START_LOBBIES > 160, "row 160 stands");
+        const { assert!(crate::diff::START_LOBBIES > 160, "row 160 stands") };
         for (k, h) in HELD_OUT_NINETEENTH.iter().enumerate() {
             assert_eq!(h.row, NINETEENTH_ROWS[k], "table row {k}");
             assert_eq!(
