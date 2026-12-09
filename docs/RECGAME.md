@@ -7692,7 +7692,8 @@ the first army (`&& false` on the linked arm): `mutation: held — zsh exited 10
 - ~~Army 0 still lists 334 in the original, so its `normalize` counts `5/1` and `5/71` as its own and its orders reach
   them; this crate keeps army 0 on slot 14 with an empty list. The next parting, `5/64`'s move on 10439, is army 0's
   member and may be that sharing.~~ Its join is: §37.3.
-- Two linked armies on one index are not handled; no game on file was seen to hold them.
+- ~~Two linked armies on one index are not handled; no game on file was seen to hold them.~~ Row 40's who=7 holds
+  them on 4459: §40.
 
 ### 37.3 Row 92 on 10439: an unlinked army's join lands in the index's record (item 5133)
 
@@ -7750,8 +7751,8 @@ pushes the squad `[64, 65, 67]` as 339. Ours read army 0's empty list and ordere
 `last_group[5]` 338 → 339. The score test: the first parting **10439 → 10469** (units, groups, guys, world). Test:
 `an_unlinked_army_s_joiner_walks_to_the_index_s_first_member`; its mutation held (exit 101).
 
-**What is not established.** Army 0's own counts, which ours writes from its list; who fills 334 with 43 units on
-10468, the next leaf.
+**What is not established.** Army 0's own counts, which ours writes from its list; ~~who fills 334 with 43 units on 10468, the next leaf~~:
+the 43 are what army 4's close leaves, §39.
 
 ## 38. Parity held out, nineteenth: the Huge map with eight seats (item 5126)
 
@@ -7951,3 +7952,199 @@ cases. Seat 1 does not meet seat 0 through ally 3's bit. Seat 3 meets seat 2 thr
 **What is not established.** The census's `ALLY_LOS` arm is still unread (the step's `SEAM`). The original's object
 walk also asks `obj_base[2]`'s list, which ours does not walk. Row 140's leaf (item 5138, 5957) is the same met-bit pair
 the other way round: there theirs set it and ours did not, and this rule only removes meetings. It was not scored here.
+
+## 39. Parity held out, eighteenth: row 92 from 10469 (item 5143)
+
+**The frame.** `print_ranges … run2270/map-18 10466 10469` on the base: 10466 to 10468 agree. On 10468 both sides'
+record 334 is army 4's (`army` 4, `num` 61, `stamp` 10467). On 10469 the groups line parts on the records at index 334
+and after it. 45 of who=5's units read `group` 334 in theirs and −1 in ours: the 43 members, plus the captain `5/67`'s
+figures `5/64` and `5/65` (TI 102). Among the members are the AA Battery TI 282 and TI 131, 54 and 139.
+
+**The direction.** Both sides move 19 units to army 1's new record (`num` 19, `stamp` 10468,
+`[140, 1, 48, 50, 51, …, 136]`). Theirs then keeps record 334 with the 43 members that are left. Its `army` reads −1,
+`num` 43, `stamp` 10468, `role` 1379586 and `think_frame` 10466, and each member's `+0x80` still names 334. The tick's
+next push (`[136]`'s move to (64584, 20184)) finds 334 held and goes further: theirs pushes 335 and empties it again
+(`num` 0, `stamp` 10468), and puts `[136]` on 341. Ours hands 334 to that push. Its record there reads `num` 0,
+`order_num` 7, `role` 0, the 43 members' `group` is cleared to −1, and `[136]` lands on 335. So theirs kept the record
+and ours cleared it: ours' 334 read open.
+
+**The rule.** `Army::close@006f8ea0` writes the record's `army` to −1 and calls `Group::action_halt`, and does nothing
+else. The list stays, and so does every member's `+0x80`. Ours keeps that record as a pushed orphan on its index
+(`Sim::seat_closed_group`, `docs/ARMY.md` §22). Army 0 is a different army: unlinked on 334 since 10437 (§37.2), it
+still names the index. `Sim::pool_army` answered the index with army 0, the first army naming it when none is linked.
+So `pool_seat` gave `get_open_slot` army 0's empty list, the slot read 0, and the push took it. The original holds one
+record per index, and that record is the one the closed army left. **`pool_army` now gives an unlinked army the index
+only while no pushed record on that index is stamped after the army's own.** The groups line's slot image already read
+the orphan when the army's list was empty (`group_slot_image`); `pool_seat` now agrees with it.
+
+**The value diff, on 10469** (run2270):
+
+| record | field | ours (base) | theirs | ours (this tree) |
+|---|---|---|---|---|
+| groups 334 | `num`, `form`, `order_num` | 0, 0, 7 | 43, −1, 1 | 43, −1, 1 |
+| groups 334 | `role`, `think_frame`, `speed` | 0, 0, 0 | 1379586, 10466, 25 | 1379586, 10466, 25 |
+| units `5/64`, `5/65`, 43 members | `group` | −1 | 334 | 334 |
+| units `5/64` | guy `last_speed`, `x` | 41, 39700 | 30, 39689 | 30, 39689 |
+| groups 335 | `num`, `list` | 1, `[136]` | 0, none | 0, none |
+
+**The score** (`the_eighteenth_held_out_games_score_as_pinned_row_92`, re-pinned with `repin_held.py --row 92`): the
+first parting moves **10469 → 10477** (ammo, groups, guys, units). Units, groups and guys agree 10,469 → 10,477
+states, world 10,474 → 10,480, builds 10,477 → 10,480, deaths 10,492 → 10,707, goods 10,785 → 10,924. Test:
+`a_closed_army_s_record_holds_the_index_an_unlinked_army_lists` (sim, `groups::group::tests`). `tools/mutate.py` letting the unlinked army answer (`(!newer || true)`): `mutation: held — zsh exited
+101`, that test red on `old does not answer the index`.
+
+**The next word, 10477.** `print_ranges … 10466 10700` on this tree: 10469 to 10476 agree. On 10477 the same 43
+members of record 334 read `stance` 1 in ours and 0 in theirs, for example units record 16 (who=5, TI 282). The writer was not read.
+
+**What is not established.**
+- Army 0's own counts and walk once army 4 has closed. In the original, `Army::normalize` on army 0 reads record 334,
+  43 members and `army` −1, so it counts them. `get_unit(0)` walks the same record, and a later `Army::add_unit` on
+  army 0 adds to it. Here army 0 falls back to its own empty list (`army_join_record` and `army_walk_target` both read
+  `pool_army`). No state on file shows a join to army 0 after 10468.
+- Theirs' writer of 334's `army` −1 on 10468 was not read. `Army::close` and `Army::remove_group` both write only
+  that field, and the armies probe was stopped before it printed. Ours' record reached the pushed seat, and that seat
+  is what the rule reads.
+- The tie rule. A pushed record stamped on the same tick as the unlinked army's record leaves the army answering. No
+  take shows such a tie.
+
+## 40. Parity held out, nineteenth: row 40 from 4460, a push onto an index a linked army lists unlinks that army (item 5144)
+
+**The frame.** `tools/adler_solve.py … run2260/map-18 groups 4460` named no field: no one-byte fit, no drop, revert or
+range-revert fit (twelve adjacent-byte fits, all `255 → x` across unrelated records). The take, run2301 (from 4456 to
+4710, every line's ranges; `docs/RUNS.md`): `print_ranges … run2301/map-18 4457 4460 --all` reads 4457 to 4459
+whole, and on 4460 one range parts, who=7's group record 453 (pool slot 5), with six ranges in the original alone:
+
+| field | ours | theirs |
+|---|---|---|
+| `army` | 2 | 6 |
+| `num`, `list` | 0, `[]` | 1, `[93]` |
+| `stamp` | 2500 | 4459 |
+| `o_dist` | 180 | 0 |
+| `role` | 0 | 262400 (`0x40100`) |
+| `new_speed`, `speed` | 0, 0 | 25, 25 |
+
+`ox`, `oy` go to 0 on both sides (the push's `equals_group` normalize), and `order_num` 6, `form_num` 7 and `facing`
+1 agree: theirs' record is a copy onto army 2's old one. The member is the Supply Wagon `7/93` (TI 63, land), whose own
+`group` reads −1 → 453 and `idle` 0 → 1 on both sides: no draw, one record.
+
+**The direction: both sides pushed; ours reads the wrong army's record.** `RON_DEBUG_ARMIES=4457-4461` on the solve
+walk: ours' army 7/6 (status 1, muster (61, 11)) takes `7/93` on 4459 by `Army::add_unit@006f9f40`'s push arm, and
+`get_open_slot` hands it slot 5, which army 7/2 still names with an empty list (`units` 3, not yet recounted;
+`stamp` 2500). Army 2's members died: `Group::normalize` pruned them and wrote no link, so army 2 is not `unlinked`,
+and `Sim::pool_army` (§37.2) answers the first linked army on the index, army 2. The record the groups line, the
+seat and `pool_record` read is army 2's empty one.
+
+**The rule.** The original has one record per index. `copy_group` writes the push into it and
+`Army::add_group@006f8c00` then writes the pushing army's number into its `army` (`+0x8`). An army that still lists
+the index — it waits on its own `Army::normalize@006f9b50`, whose `remove_group@006f8b50` asks the record to name it —
+lists a record that names another army, which is what `unlinked` stands for here, as for one `Group::kill` cut
+(§37.2 to §37.4). So the push arm (`Sim::army_add_unit`, `crates/sim/src/ai/army.rs`) marks every other valid army on
+the index `unlinked` when it seats its own; `pool_army` then answers the pushing army, and `pool_list`, the diff
+harness's reader of a slot's members, reads the index through `pool_army` as `pool_seat`, `pool_record` and the slot
+image already did. §37.2's open line, two linked armies on one index, is this case.
+
+**The value diff, on 4460** (run2301, groups record 453):
+
+| field | ours (base) | theirs | ours (this tree) |
+|---|---|---|---|
+| `army` | 2 | 6 | 6 |
+| `num`, `list` | 0, `[]` | 1, `[93]` | 1, `[93]` |
+| `stamp` | 2500 | 4459 | 4459 |
+| `o_dist` | 180 | 0 | 0 |
+| `role` | 0 | 262400 | 262400 |
+| `new_speed`, `speed` | 0, 0 | 25, 25 | 25, 25 |
+
+`print_ranges … run2301/map-18 4457 4710` on the built tree reads 4457 to 4576 whole. Row 40 (run2260, 15,334
+states, `the_nineteenth_held_out_games_score_as_pinned_rows_40_to_100`, 775 s): **the first parting 4460 (groups) →
+4577 (units and groups)**; groups agreeing 4,460 → 5,151, units 4,476 → 4,632, and every other line later too
+(builds and ammo 5138, leaders 5151, guys 5154, deaths and world 5211, cities 5243, goods 5377, items 5887). Rows 60,
+80 and 100 unchanged; row 40 is not whole, so the nineteenth's line does not move.
+
+Test: `a_push_onto_an_index_a_linked_army_lists_takes_its_record` (sim, `groups::group::tests`); `tools/mutate.py`
+dropping the unlink: `mutation: held — zsh exited 101`, that test red on `pool_army`.
+
+**The next word, 4577.** Record 453's `ox`, `oy` ours (0, 0), theirs (46944, 7776), `order_num` 6 and 7, `form_num` 7
+and 1; `7/93`'s `unit_masks` 8650752 and 8650754, `form_mod` −1 and 50, `path.size` 10 and 20. Theirs orders the
+group toward (46944, 7776), 768 short of army 6's `pos` (46944, 8544), on 4576. Ours' army 7/6 holds `[7/93]` at
+status 1 through 4568 and is not printed from 4569 (`RON_DEBUG_ARMIES=4460-4574`); army 7/2 still names slot 5.
+Which army orders the group in theirs is not read.
+
+**What is not established.**
+- The army 2 an unlink leaves keeps its own stale record beside the index; its later normalize, join and walk read
+  the linked army's (§37.3, §37.4), and no game on file has shown army 2 act again on this index.
+- ~~Whether ours' army 7/6 closing on 4569 is the original's; the lines agree to 4576.~~ It is: record 453 reads
+  `army` −1 on both sides from 4569 and its `ox`, `oy` stay put to 4576; 4577 is army 7/2's tick, below.
+
+**4577, read (item 5148; the first act, no build).** `print_ranges … run2301/map-18 4576 4577 --all` on `85efe371d`:
+4576 whole, three ranges on 4577, and record 453 reads `army` −1 **on both sides**. The order's point is who=7's
+capital: army 4/1 targets `build 7/2000` at (46944, 7776) (`RON_DEBUG_ARMIES` on the solve walk). The frame is army
+7/2's 256-frame tick, (4576 + (2 + 7·2)·2) mod 256 = 0. Ours' army 7/2 (status 18, `units` 0, `std` 0, pool 5,
+unlinked since 4459, and deferring to army 6's newer orphan since 4569, §39) closes there and moves nothing.
+**Theirs acted**: `Army::process@006f93d0`'s disband arm (`num_standard < 1`, valid, no `MUSTERING` bit) calls
+`send_here(46944, 7776, MOVE_TO)` on the first live city. `Army::send_here@006f98a0` writes army 2's id into every
+populated record at its indices (`+0xc != 0` → `+0x8`) and moves it. Index 5's record is 453, holding the wagon, and
+`Army::close@006f8ea0` then writes −1 on that record and halts it. `Army::normalize@006f9b50` at the tick's head
+counts that record too (one unit, one captain, the wagon off the standard line), so `num_standard` is 0 on both sides.
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| groups 453 | `army` | −1 | −1 |
+| groups 453 | `ox`, `oy` | 0, 0 | 46944, 7776 |
+| groups 453 | `order_num`, `form_num` | 6, 7 | 7, 1 |
+| units `7/93` | `unit_masks`, `form_mod`, `path.size` | 8650752, −1, 10 | 8650754, 50, 20 |
+
+**The rule to build.** `send_here`'s write is the link (item 4906, `Sim::army_claim_record`, `ai/army/send.rs`). An
+unlinked army whose index holds a newer populated orphan (`pool_army` answers none) takes that record when it claims:
+the orphan's list and state become the army's, and `retire_pushed_on` frees the entry. `send_here` claims when that
+record is populated as well as when the army's own list is. `close_army` then halts it and re-seats it as an orphan.
+`do_forming` and `march_to_target` claim through the same helper, as `+0x8` writes do in the original.
+
+## 41. Parity held out, nineteenth: row 140 from 5957, a bleed on another's ground is first contact (item 5138)
+
+**Row 140 goes from 1 line whole to 10 of 12** (`score_recording` on run2265, 24,001 states). Leaders, builds,
+ammo, deaths, groups, cities, items, goods and world go to 24,001 of 24,001; walls was already whole. Units and
+guys agree on 23,994 of 24,001 and first part on 9055 (units ours 570272963, theirs 2717887702; guys 4048876691,
+1965749414). As found, the first parting was leaders on 5957, and units, builds and guys on 6433.
+
+**The word.** The leaders range starts at `who` (+0x8), so byte 140 + 4 × k is `treaties[k]`, the met bit
+(§38.4). On 5957 (`print_ranges … run2280/map-18 5953 5960`) theirs set record 6's byte 168 (`treaties[7]`) and
+record 7's byte 164 (`treaties[6]`), and ours set neither through the take's last state (6207). Seats 6 and 7 are
+on teams 2 and 3, at war, and had not met.
+
+**The direction is theirs, and three paths were ruled out first** (`RON_PROBE_5138`, four commits reverted whole):
+
+- **Not the census.** This lobby's `reveal_map` is 1, so step 6's gate is open. Its `ALLY_LOS` half (the step's
+  `SEAM`, built and scored) moved nothing. Seats 6 and 7 run `plan_strategy` on 5850 and 5825 and every 200
+  frames after, never on 5956.
+- **Not the fog.** `check_ever_seen` printed no change to any seat 6 or 7 building's `ever_seen` from 5900 to
+  5960. The builds line carries `ever_seen` (+0x62) and agrees through 6432.
+- **Not a strike.** `set_attacking` writes the attacker's `visible` and its 0x80 latch, and the units line agrees
+  through 6432. `Object::do_damage` ors bit 2, not the met bit.
+
+The met bit's other writers are `Leader::meet`'s callers: `Wall::check_ever_seen`, the console, and
+`Unit::process_attrition@005e11a0` at three sites, which ours had never wired (`docs/VISION.md` §6.2).
+
+**The rule.** Past every exemption, `process_attrition`'s peace arm (`:251`), assassin arm (`:283`) and generic
+arm under `get_attrition() != 0` (`:315`) each call `Leader::meet(owner, ground)` unless the owner's
+`treaties[ground] & 1` is set. Ours now does the same in `Sim::process_attrition`'s refresh, for every
+`Outcome::Period` on ground a player owns. The unit is seat 7's Citizen (`TypeIndex` 0x32, `PEASANTS`, land;
+index 540, uid 50), at (32651, 20109) on seat 6's ground, at war, on the generic arm with a period of 48.
+`RON_DEBUG_MEET` prints `MEET frame 5956 7 6` and no other new meeting before it.
+
+| row 140, 5957 | field | ours before | theirs | ours now |
+|---|---|---|---|---|
+| leaders record 6 (seat 6) | `treaties[7]` (+0xb0) | 0 | 1 | 1 |
+| leaders record 7 (seat 7) | `treaties[6]` (+0xac) | 0 | 1 | 1 |
+
+`print_ranges … run2280/map-18 5953 6207` on the built tree reads **0 ranges differ** over the take's whole
+window.
+
+**Tests.** `a_bleed_on_another_player_s_ground_is_first_contact` (sim, `harness_tests.rs`) has four cases. A war
+bleed meets on the first refresh, both ways. Unowned ground does not meet. A peace bleed meets. An ally's ground
+is exempt and does not meet. `tools/mutate.py` gave the arm a false guard (`frame < 0`): `mutation: held — zsh
+exited 101`, the test red at its first case.
+
+**What is not established.** The peace arm meets even inside the war grace, where it returns 0, and ours'
+`in_war_grace` is never set. A unit on unowned ground under a non-zero `neutral_attrition` reaches `Leader::meet`
+with `ground` −1 (its body on −1 not read); ours does not call it. Units and guys on 9055 are the next word,
+and no reading has been done on them.
