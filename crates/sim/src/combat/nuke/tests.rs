@@ -376,3 +376,106 @@ fn the_building_arm_strikes_outward_from_the_point_s_cell() {
         [centre, newer, older, far].map(Obj::Building).to_vec()
     );
 }
+
+fn eight_seats() -> Sim {
+    let mut s = Sim::new(
+        crate::core::tuning::Tuning::RON,
+        crate::world::World::new(60, 60),
+        8,
+    );
+    s.leaders.team = vec![0, 1, 0, 1, 2, 3, 2, 3];
+    s.ai.lobby.starting_resources = 7;
+    s
+}
+
+/// **`Game::get_armageddon@00594020` on row 92's lobby is 60** (item 5129,
+/// `docs/RECGAME.md` §37.1): eight seats on four teams under
+/// `STARTING_RESOURCES` 7, `(2 × 4 + 1 × 8 + 4) × 3`. A seat on no team is a
+/// side of its own (`Game::init_teams@0058ae70:147`), 5 doubles and 8 floors
+/// the count at 100. Made to fail with the sides counted as the seats.
+#[test]
+fn row_92_s_armageddon_is_sixty() {
+    let mut s = eight_seats();
+    assert_eq!(s.get_armageddon(), 60);
+    s.leaders.team = vec![0, 8, 0, 8, 2, 3, 2, 3];
+    assert_eq!(
+        s.get_armageddon(),
+        (2 * 5 + 8 + 4) * 3,
+        "two seats on no team"
+    );
+    s.ai.lobby.starting_resources = 5;
+    assert_eq!(s.get_armageddon(), (2 * 5 + 8 + 4) * 2);
+    s.ai.lobby.starting_resources = 8;
+    assert_eq!(s.get_armageddon(), 100);
+    s.ai.lobby.starting_resources = 1;
+    assert_eq!(s.get_armageddon(), 22);
+}
+
+/// **The count takes one on an effect's 110th frame, once, and the gates
+/// close at the limit less one and less two** (`Nuke::do_damage@0092bc80:118`,
+/// `create_units@006c40a0:530`, `Object::do_launch@0064f3b0:445`; item 5129).
+/// Row 92's who=7 on 8630: one nuke queued and 58 counted against 60, so its
+/// nuke arm is shut, where on 8430 (57) it was open. Made to fail with the
+/// count moved on the landing frame, and with each gate's bound off by one.
+#[test]
+fn the_count_moves_on_an_effect_s_110th_frame_and_shuts_the_nuke() {
+    let mut s = eight_seats();
+    s.combat.nukes.blasts.push(Blast {
+        at: Pos::new(0, 0),
+        min: RING_MIN,
+        max: 10 * RING_PER_SPLASH,
+        start: 1000,
+        who: 1,
+        shooter: Obj::Unit(0),
+        struck: Vec::new(),
+    });
+    for f in [1100, 1109] {
+        s.nuke_do_damage(f);
+        assert_eq!(s.combat.nukes.armageddon, 0, "frame {f}");
+    }
+    s.nuke_do_damage(1110);
+    assert_eq!(s.combat.nukes.armageddon, 1, "the 110th frame");
+    s.nuke_do_damage(1111);
+    assert_eq!(s.combat.nukes.armageddon, 1, "once");
+    s.combat.nukes.armageddon = 57;
+    assert!(s.nuke_arm_open(1), "8430: 1 + 57 < 59");
+    assert!(s.silo_may_launch(), "57 < 58");
+    s.combat.nukes.armageddon = 58;
+    assert!(!s.nuke_arm_open(1), "8630: 1 + 58 is not under 59");
+    assert!(s.nuke_arm_open(0));
+    assert!(!s.silo_may_launch(), "58 is not under 58");
+    // `STARTING_RESOURCES` 8 counts nothing.
+    let mut u = eight_seats();
+    u.ai.lobby.starting_resources = 8;
+    u.combat.nukes.blasts = s.combat.nukes.blasts.clone();
+    u.nuke_do_damage(1110);
+    assert_eq!(u.combat.nukes.armageddon, 0, "resources unlimited");
+}
+
+/// **The Missile Shield turns the clock back by two, floored at 0**
+/// (`gain_tech@006dcb60:505`–`:513`, `rules.xml`'s "Armageddon clock turned
+/// back by 2" under the Missile Shield; item 5129). Made to fail with the
+/// arm dropped from `Sim::gain_tech`.
+#[test]
+fn the_missile_shield_turns_the_clock_back_two() {
+    let mut s = eight_seats();
+    let mut tree = crate::tech::TechTree::new();
+    let shield = tree.add(crate::tech::TypeDef::new(
+        "Missile Shield",
+        crate::tech::Kind::Final,
+    ));
+    let other = tree.add(crate::tech::TypeDef::new(
+        "Satellites",
+        crate::tech::Kind::Final,
+    ));
+    tree.finalize();
+    s.set_tech_tree(tree);
+    s.combat.nukes.armageddon = 5;
+    s.gain_tech(3, other);
+    assert_eq!(s.combat.nukes.armageddon, 5);
+    s.gain_tech(3, shield);
+    assert_eq!(s.combat.nukes.armageddon, 3);
+    s.combat.nukes.armageddon = 1;
+    s.armageddon_turned_back(shield);
+    assert_eq!(s.combat.nukes.armageddon, 0, "floored");
+}
