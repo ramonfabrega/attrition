@@ -7727,3 +7727,37 @@ held — zsh exited 101`).
 **What is not established.** The two partners' values were not printed: the tie is inferred from the listing's
 strict compare and the diff closing, not measured. Ties in `find_trade_city` and `city_can_trade`
 (`Search::valid_filter`'s arm) still walk the array; neither is in this row's frame.
+
+### 38.2 Row 80 from 3563: the Royal Mameluke's walking release (item 5134)
+
+**Row 80 is whole: 9 → 12 of 12 lines, 7,261 of 7,261 states to the original's close on 7260** (`score_recording`
+on run2262). Its first parting goes from 3563 (ammo; units and leaders on 3578) to none, and `NINETEENTH_LINE`
+(2, 8) → (3, 8), after §38.1's row 60. The seam walk's fallback on the nineteenth goes from `(80, 2)` to none.
+
+**The key, by probe** (`RON_PROBE_5134`, committed and reverted whole): on 3563 `launch::launch_point`'s fallback
+fires for who=7's `7/28`, the **Royal Mameluke** (unit type 148, `TypeIndex` 198, land), on piece 148, `CHAR_ATTACKWALK`
+(anim 10) at start 7, node 0, from its own square (32851, 62721). The direction is ours: our walk took the fallback,
+and the original's round left the pivot's release node. Piece 148 is a `<RESTRICTION node="4">` pivot piece, so the
+round is a `pivot::RELEASES` row's. Item 4559 had built its six `CHAR_ATTACK1`..`3` rows by `init_position` on
+run1579's packet and parked its two `CHAR_ATTACKWALK` keys, frames 7 and 21 (4559a), because no packet stored the
+piece and `init_position` faulted for want of the walk.
+
+**The measure.** No packet of the 201 on disk stores piece 148, so run2283 is a packet on row 80's own file at
+logger frame 3562 (`docs/RUNS.md`). It stores seventeen entries. Its `(4, 0, 0)` is `(0.0, −1.48, 31.05)`, which is
+the `NODES` row 4559 assumed, and the six attack keys match the rows bit for bit. The walk's two keys are new, and
+their pivot node moves with the frame, as no attack frame's does: `(0.4555, −1.8126, 32.5835)` at 7 and `(0.3874,
+−1.9154, 32.7431)` at 21. Each row is the entry pair in millionths. Its `float_lands` are the cells where
+`get_position`'s pivot arm on the packet (361 facings × 256 turret steps) truncates differently from the exact form:
+two at 7 and one at 21. `pivot::tests::the_original_s_release_agrees_on_every_cell_for_item_5134` reads the sweeps
+(`$RON_RELEASE_TABLE_5134`) and was red with three cells before they were entered.
+
+| row 80, 3563 | field | ours before | theirs | ours now |
+|---|---|---|---|---|
+| ammo record 6 (`7/28`'s round, `gpiece` 60162, `whom` 4) | `launch_x, launch_y` | 32851, 62721 | 32709, 62719 | 32709, 62719 |
+| ″ | `sz` | 36 | 245 | 245 |
+| ″ | `angle`, `v1z`, `dx` | with the launch | | theirs' |
+
+`print_ranges … run2276/map-14 3559 3813` on the built tree: **0 ranges differ** over the take's whole window.
+
+**What is not established.** The walk's second fallback round is taken to be the frame-21 key. The probe printed
+only the first (frame 7, on 3563), and the seam walk's empty pin holds only the count.

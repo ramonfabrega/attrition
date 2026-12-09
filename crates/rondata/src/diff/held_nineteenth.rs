@@ -1489,7 +1489,15 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5134: the Royal Mameluke's two `CHAR_ATTACKWALK` pivot rows
+        // (run2283's packet; parked 4559a) take ammo record 6's launch on
+        // 3563 to theirs, and every line agrees to the original's close.
+        moved: Some(super::held_out::Score {
+            states: 7261,
+            agreed: [7261; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2263: row 100
     Some(super::held_out::FirstScore {
@@ -1558,8 +1566,9 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// games taken, from [`NINETEENTH_SCORES`] alone. Item 5126: (0, 0) ->
 /// (1, 8), all eight taken and pinned as found. Item 5135: (1, 8) ->
 /// (2, 8), row 60 whole (the caravan's partner walk goes leader by
-/// leader, `docs/RECGAME.md` §38.1).
-pub(crate) const NINETEENTH_LINE: (usize, usize) = (2, 8);
+/// leader, `docs/RECGAME.md` §38.1). Item 5134: (2, 8) -> (3, 8), row 80
+/// whole (the Royal Mameluke's walking release, §38.2).
+pub(crate) const NINETEENTH_LINE: (usize, usize) = (3, 8);
 
 /// **The nineteenth battery** (item 5126; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the

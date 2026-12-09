@@ -49116,3 +49116,28 @@ receipt `last_frame` 6062, the original's own close on 6062 (`ended_early`), a s
   `rontrace.log` 1,202,762,400 bytes, SHA-256 `b3756154c11ab838413301c5e4f8a84bc1c12bcb2ef8f3f9c0b0515917709c57`, and its
   sums file 19,347,744. Filed with `filerun.py run2282 heldout19-row060-ranges-6063` (linked).
 - **Printed** (`print_ranges … run2282/map-7 5813 5815`): 5813 and 5814 agree on every line. On 5815 thirty-eight ranges part at once. A caravan's order (units record 42, `order.trade`): `oxx` 2000 ours, 2013 theirs; `whose` 7 and 5; `uid2` 0 and 28. Cities record 13's `trade_val` 504 and 512 and its `vans.length` 3 and 4; record 5's `vans.length` 7 and 6. Leaders record 5's `flags` byte 3, 0x00 and 0x02. Beside them what a moved draw leaves: `cur_anim` on eight guys, three rounds' `land_x` and `land_y` (records 24, 40, 45), and three move orders' `off_x` and `off_y` (120 ours; 696, 504 theirs).
+
+## run2283 — parity held out, nineteenth, row 80's file to 3570, a packet at logger frame 3562 (2026-12-09, item 5134, `att-5134`)
+
+`docs/RECGAME.md` §38.2. **What the disk could not answer**: piece 148's `CHAR_ATTACKWALK` entries, the Royal
+Mameluke's walking release (parked 4559a), which the launch fallback answers on row 80's first parting (3563). No
+packet of the 201 on disk stores piece 148 (`pos_num` 0 on 196; five are short files). The take: `TMPDIR=<fresh>
+RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2283 --recording
+~/ron-golden/recordings/item5126-row080-24000.rcx --end-frame 3570 --cover cover=1 --log-window 3557 3567 --detail
+end:MISC --timeout 3600 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=3562
+--tracer-def "RON_STATE_PLAN=\"$P/plan.h\""`, `P=~/ron-data/lab-experiments/2026-09-23-item-597/plan`, waited on
+with `waitrun.sh` in the background. The console was idle 9,234 s before the launch (`tools/gamelog/away.sh`).
+
+- **The run**: pool lane 1, launched 03:20:44 −05:00, exited 03:25:07 (263 s), exit 0, `success`, seed 12345, map 14,
+  `last_frame` 3570, not ended early. One relaunch: an exit 5 before frame 0 after 12.1 s. No page fault, no wait on
+  another lane. Disk 246 GB free before.
+- **The packet**: `frame_snapshot.py ~/ron-golden/run2283/map-14 $P/plan.json` verified frame 3562 and its 8 anchors,
+  the logger return and the completion receipt. `map-14/frame-snapshot.bin`, 997,332,216 bytes, SHA-256
+  `95dec43ec0ebc7a6ce3adaa538fd1031e531a5b3ddb2747b805ebed78c1cec19`.
+- Filed with `filerun.py run2283 heldout19-row080-packet-3562` (linked): `rontrace-run2283.log` 408,166,432 bytes and
+  its sums file 19,531,040.
+- **Read off it**: `get_position.py … entries 148`: seventeen rows, `RData +0x88` 1.0. `(4, 0, 0)` `(0.0, −1.48,
+  31.05)`; the six `CHAR_ATTACK1`..`3` keys as `pivot::RELEASES` held them, bit for bit; `(4, 10, 7)` `(0.4555,
+  −1.8126, 32.5835)` and `(0, 10, 7)` `(−7.5596, −27.7354, 11.0143)`; `(4, 10, 21)` `(0.3874, −1.9154, 32.7431)` and
+  `(0, 10, 21)` `(5.5937, −25.9065, 11.5591)`. `get_position.py … pivot 148 0 10 <7|21> 1` on it: 92,416 cells each,
+  under `~/ron-data/lab-experiments/2026-12-09-item-5134/pivots/`.
