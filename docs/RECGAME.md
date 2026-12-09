@@ -7445,6 +7445,44 @@ it (`print_ranges … run2246/map-18 3829 3831`).
   its `o_down` figures is not read; row 132's Citizen is one figure (the SEAM on [`Sim::come_out_by_barge`]).
 - The refusal arm (no free unit slot, or no spot on the sea ring) is built from the listing and walked by no capture.
 
+### 35.7 Row 132 from 3831: the Missile Cruiser's launch cell lands on the float (item 5142)
+
+**The round and its owner** (run2246's ranges, 3827 to 3831, no take). Ammo record 64 is born on 3831 (`cur_time`
+1): `owner` 4, `o` 140, at `5/78`, `gpiece` 60192, `traj` 2. Its shooter `4/140` is `TypeIndex` 330, the Missile
+Cruiser (sea; piece 280), and agrees on both sides on 3830 and 3831: the figure at (51021, 21203), `angle` 370933760,
+`turret_angles[2]` and `[3]` 846200832, `cur_anim` 10 at `cur_time` 14. Frame 14 of anim 10 releases launch cells 2
+and 3 (the aft turrets, item 3849's [`pivot::RELEASES`] rows), records 61 and 64. Record 61 agrees.
+
+**The rounding at its facing.** [`pivot::release_rotation`] of the hull reads 211 and [`pivot::fast_degrees`] of
+the turret 70. At cell `(211, 70)` the exact integer form of node 3 gives (187, −316); theirs is (186, −316), as
+`launch_x` 51207 = 51021 + 186 says. Every other word of the record (`dx`, `control_verts`, the spline) follows from
+that one unit. Piece 280's twelve [`Release::float_lands`] lists were empty, never measured (parked 3849c).
+
+**The measurement.** `get_position.py … pivot 280 <node> <anim> <time> 4` on run1484's packet (item 3849's), the
+twelve rows, 92,416 cells each: **92 of 1,108,992 cells** disagree with the exact form, and `(211, 70, 186, −316)`
+is node 3's. `CHAR_ATTACK2`'s lists are anim 10's, whose entries are the same bits. Written into `pivot.rs`; the
+sweeps are `~/ron-data/lab-experiments/2026-12-09-item-5142/sweeps/`, outside git.
+
+**The value diff** (run2246, 3831). Ammo record 64: `launch_x` ours 51208 → 51207, theirs 51207; `dx` 1116905461 →
+1116916721, theirs 1116916721; `control_verts[0]` and `[1]`, `spline.type..depth` and the spline's verts and normals
+with them. `print_ranges … run2246/map-18 3827 3840` reads 0 ranges.
+
+**The score.** Row 132 (run2211, 11,846 states): ammo 4,213 → 4,337, units 4,327 → 4,328, leaders 4,348 → 4,349;
+the first parting 3831 → 4328 (units, guys, world). `repin_held.py --row 132 --write`.
+
+**Tests.** `the_original_s_release_agrees_on_every_cell_for_piece_280` (sim, `pivot::tests`, on
+`$RON_RELEASE_TABLE_280`): red on the base, "92 cells disagree"; green built. `row_132_s_missile_cruiser_4_140
+_launches_from_the_float_s_cell_on_3831` (rondata, `held_eighteenth`): `tools/mutate.py` with
+`release_offset_at` ignoring piece 280's lists holds, `(51208, 20887, 101)` against `(51207, 20887, 101)`.
+
+**The next word.** 4328, units record 153: `4/153` (`TypeIndex` 355), its figure at (13656, 26904, z 27) ours,
+(13674, 26949, z 26) theirs; guys range 4640 the same; world records 3077 and 3167 beside it
+(`print_ranges … run2246/map-18 4326 4328`).
+
+**What is not established.**
+- Piece 300's (Advanced Battleship) twelve `float_lands`, the other half of parked 3849c: the same sweep on the same
+  packet, `pivot 300 <node> <anim> <time> <restrictions>`; no word has named them.
+
 ## 36. Parity held out, eighteenth: row 12 from 12280 (item 5114)
 
 **The leaf, both sides** (row 12, Nile Delta, age 0, Huge, eight seats; run2205's sums, run2227's ranges from 12276
