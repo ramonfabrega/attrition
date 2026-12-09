@@ -7670,3 +7670,41 @@ parting, ours then theirs:
 a longer stall limit, and nothing in their logs names a cause. Whether the seven parted rows part on one rule or
 several: no leaf is read before the last pin (DECISIONS 170 §4). The solves are in item 5126's journal. The seam
 walk (`held_seams`) was not run: 129,943 states in one test, past the 1,800 s clock (parked 5103b's ground).
+
+### 38.1 Row 60 from 5815: the caravan's partner walk goes leader by leader (item 5135)
+
+**The frame.** `print_ranges … run2282/map-7 5813 5815`: 5813 and 5814 agree; on 5815 thirty-eight ranges part. The
+first is who=7's Caravan `7/2319` (TI 59, land), units record 42, `order.trade`: `oxx` 2000 ours, 2013 theirs;
+`whose` 7 and 5; `uid2` 0 and 28. The cities' `vans[k]` entries are `(caravan slot, leader)`: the caravan is who=7's
+slot 5, homed on who=7's city 3 (record 25, `o` 2032), which takes `(5, 7)` on both sides. Ours links it to who=7's
+city 0 (record 5, `o` 2000; `vans.length` 6 → 7), theirs to who=5's city 1 (record 13, `o` 2013; `vans.length` 3 →
+4, `trade_val` 504 → 512, its recompute). Leaders record 5's `flags` byte 3, 0x00 and 0x02, is who=5's ledger
+`dirty` (§20) off that recompute. Theirs' 3,355 `PathFinder::calc_road_cost` draws on trace frame 5814 are the
+road search the link starts.
+
+**The rule.** `Unit::do_trade@005ed270`'s partner loop steps `leaders.list` by `0x6eec` from leader 0 and, inside,
+each leader's own `num_cities` (`+0x408`), replacing the best only on `local_40 < iVar8`. This crate walked the
+global city array, which mixes owners. The two partners tied, and theirs reached who=5's city before who=7's. Built
+in `Sim::pick_trade_partner`: the candidates in owner order, the array's order within an owner (`docs/CARAVAN.md`
+§4).
+
+**The value diff, on 5815**:
+
+| record | field | ours (base) | theirs | ours (this tree) |
+|---|---|---|---|---|
+| units 42 (`7/2319`) | `order.trade` `oxx`, `whose`, `uid2` | 2000, 7, 0 | 2013, 5, 28 | 2013, 5, 28 |
+| cities 13 (who=5's city 1) | `trade_val`, `vans.length` | 504, 3 | 512, 4 | 512, 4 |
+| cities 5 (who=7's city 0) | `vans.length` | 7 | 6 | 6 |
+| leaders 5 | `flags` byte 3 | 0x00 | 0x02 | 0x02 |
+
+`print_ranges … run2282/map-7 5813 6062` on this tree: **0 ranges differ**, to the original's close on 6062. The
+score (`the_nineteenth_held_out_games_score_as_pinned_rows_40_to_100`): row 60 every line 6,063 of 6,063, the game
+whole, from three lines whole and a first parting on 5815; ours' end 6062 → none. The nineteenth reads **2 of 8
+whole** (`NINETEENTH_LINE` (1, 8) → (2, 8)) and joins `SPENT` at this leaf. Row 60 is over on 6063, the original's
+tick (6062 before): `GAME_END` (71, 74) → (72, 74), `ENDS` unchanged.
+Test: `a_tied_partner_goes_to_the_lower_leader_s_city` (sim; `tools/mutate.py` removing the owner sort: `mutation:
+held — zsh exited 101`).
+
+**What is not established.** The two partners' values were not printed: the tie is inferred from the listing's
+strict compare and the diff closing, not measured. Ties in `find_trade_city` and `city_can_trade`
+(`Search::valid_filter`'s arm) still walk the array; neither is in this row's frame.

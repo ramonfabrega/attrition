@@ -1463,7 +1463,16 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: Some(6062),
         },
-        moved: None,
+        // Item 5135 (the caravan's partner walk goes leader by leader,
+        // `docs/RECGAME.md` §38.1): every line 6,063 of 6,063, the game
+        // whole; the first parting 5815 (units, ammo, guys, leaders,
+        // cities) -> none, and ours' end 6062 -> none.
+        moved: Some(super::held_out::Score {
+            states: 6063,
+            agreed: [6063; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2262: row 80
     Some(super::held_out::FirstScore {
@@ -1547,8 +1556,10 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 
 /// **The nineteenth's line**: the games whole of those taken, and the
 /// games taken, from [`NINETEENTH_SCORES`] alone. Item 5126: (0, 0) ->
-/// (1, 8), all eight taken and pinned as found.
-pub(crate) const NINETEENTH_LINE: (usize, usize) = (1, 8);
+/// (1, 8), all eight taken and pinned as found. Item 5135: (1, 8) ->
+/// (2, 8), row 60 whole (the caravan's partner walk goes leader by
+/// leader, `docs/RECGAME.md` §38.1).
+pub(crate) const NINETEENTH_LINE: (usize, usize) = (2, 8);
 
 /// **The nineteenth battery** (item 5126; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
