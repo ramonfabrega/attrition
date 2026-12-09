@@ -8092,7 +8092,9 @@ and no reading has been done on them.~~ (Answered by §42: an upgrade seats the 
 
 ## 42. Parity held out, nineteenth: row 140 from 9055, an upgrade seats the figure on its point (item 5149)
 
-Score: pending.
+**Row 140 is whole: 24,001 of 24,001 states on all twelve lines** (`score_recording` on run2265). Units and guys
+go from 23,994 to 24,001, and the first parting from 9055 to none. The nineteenth reads **5 of 8 whole**
+(`NINETEENTH_LINE` (4, 8) → (5, 8)).
 
 **The solve** (`tools/adler_solve.py … run2265/map-18 units,guys 9055`): units and guys part with the same
 `Δa` 19, and the joint solve places the change inside one record's guys run alone, key (53, 3): seat 4's unit
@@ -8122,5 +8124,5 @@ with `Sim::coll_follow`.
 **Tests.** `a_set_type_seats_guy_0_s_body_on_the_unit_s_point` (sim, `cities_tests.rs`): a body left 21 units
 behind its point stands on it after the type change, and the disc with it.
 
-**What is not established.** The solve's fit is a pair of fields against two sums, not a dump; the score is the
-check that it was the only change. The air arm (no disc move) is read, not reached by a row.
+**What is not established.** The fit is a pair of fields against two sums, not a dump. The whole game agreeing
+from 9055 on is the check that it was the only change. The air arm (no disc move) is read, not reached by a row.
