@@ -2035,33 +2035,6 @@ mod tests {
         );
     }
 
-    /// Probe 5133 (reverted whole): row 92 walked to 10440 with
-    /// `RON_DEBUG_ARMIES` and `RON_DEBUG_UNIT` read on the way.
-    #[test]
-    fn probe_5133_row_92_to_10440() {
-        if std::env::var("RON_PROBE_5133").is_err() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(4) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 92's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame < 10440 {
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
-            crate::diff::harness::debug_armies(&built, built.sim.frame);
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.tick();
-        }
-        crate::diff::harness::debug_watch(&built, built.sim.frame);
-        crate::diff::harness::debug_armies(&built, built.sim.frame);
-    }
-
     /// **Row 72's muster keeps the last of a tie** (item 5121,
     /// `docs/RECGAME.md` §32.2). On the 5611 tick who=5's armies 2 and 4
     /// form on `5/2024`, and `Army::find_muster_spot@006f5cc0` musters at
