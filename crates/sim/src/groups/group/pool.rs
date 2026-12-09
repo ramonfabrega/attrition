@@ -659,6 +659,23 @@ impl Sim {
         };
     }
 
+    /// **A push's `Army::add_group@006f8c00` unlinks every other army on
+    /// its index** (item 5144, `docs/RECGAME.md` §40): it writes army
+    /// `slot`'s number into index `s`'s one record, so an army that still
+    /// lists `s` — its members died, `Group::normalize` pruned them and
+    /// wrote no link, and `remove_group` waits on its own `normalize` —
+    /// lists a record that does not name it, as one `Group::kill`
+    /// unlinked does. Row 40's who=7 army 6 pushes the Supply Wagon `7/93`
+    /// onto army 2's emptied slot 5 on 4459: run2301's record 453 reads
+    /// `army` 6, `[93]`, `stamp` 4459, where army 2's empty record stood.
+    pub(crate) fn unlink_others_on(&mut self, who: Player, slot: usize, s: u8) {
+        for (i, a) in self.ai.armies[who as usize].list.iter_mut().enumerate() {
+            if i != slot && a.valid && a.group.pool == Some(s) {
+                a.group.unlinked = true;
+            }
+        }
+    }
+
     /// `Army::add_unit@006f9f40`'s seated arm: `Group::add` on
     /// `groups[+0x54]`, then the army's own counts (`+0x10` by the record's
     /// change, `+0x14` by one). Returns the index the unit is set to.
@@ -1509,14 +1526,11 @@ impl Sim {
     /// harness; nothing in the simulation calls it.
     pub fn pool_list(&self, who: Player, s: u8) -> Vec<i16> {
         let w = who as usize;
+        // The index's record, as [`Self::pool_army`] answers it: the linked
+        // army where two list it (item 5144).
         let army = self
-            .ai
-            .armies
-            .get(w)
-            .into_iter()
-            .flat_map(|x| x.list.iter())
-            .find(|a| a.valid && a.group.pool == Some(s))
-            .map(|a| a.units.clone());
+            .pool_army(who, s)
+            .map(|a| self.ai.armies[w].list[a].units.clone());
         let list = army.or_else(|| {
             self.orders
                 .pushed

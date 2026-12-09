@@ -574,6 +574,8 @@ impl Sim {
             self.retire_pushed_on(who, s);
             // `Army::add_group` writes the record's `army` back.
             self.ai.armies[w].list[slot].adopted = false;
+            // And so the record names no other army (item 5144).
+            self.unlink_others_on(who, slot, s);
             self.ai.armies[w].list[slot].group = if equal {
                 crate::groups::group::GroupState {
                     pool: Some(s),
