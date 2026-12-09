@@ -231,6 +231,21 @@ impl UnitSetTypeView for SimSetType<'_> {
         // it walked ends it with `last` on its point, not one step behind
         // (run1597, frame 11884: the Hoplites `1/56..1/58` to Phalanx).
         let Ok(i) = usize::try_from(i) else { return };
+        // **And it writes the figure's `x`/`y`** (item 5149, `docs/RECGAME.md`
+        // §42): `005d86f0` stores the point into `+0xc`/`+0x10` before the
+        // `param_3` copy, and off air (`+0x218 != 2`) moves the occupancy
+        // disc with `CollCheck::move_unit` first. A land unit's guy 0 snaps
+        // onto its point every step, so only a body that chases its point —
+        // a ship's — stands elsewhere when the upgrade lands (row 140's
+        // Galley `4/53` to Carrack on 9055: ours (2328, 43987), theirs
+        // (2349, 43985), the unit's point).
+        if i == 0 {
+            let unit = &mut self.sim.units[self.u];
+            unit.movement.body.pos = unit.pos;
+            if unit.kind.domain != crate::territory::attrition::Domain::Air {
+                self.sim.coll_follow(self.u);
+            }
+        }
         let unit = &mut self.sim.units[self.u];
         let (pos, facing) = (unit.pos, unit.movement.facing);
         if let Some(g) = unit.guys.get_mut(i) {
