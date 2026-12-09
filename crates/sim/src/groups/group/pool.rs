@@ -617,6 +617,48 @@ impl Sim {
         (!newer).then_some(first)
     }
 
+    /// **An unlinked army's normalize takes the record on its index**
+    /// (item 5147, `docs/RECGAME.md` §39.1). `Army::normalize@006f9b50`
+    /// walks the army's group slots into the groups table and counts the
+    /// record it finds there; it never asks the record's `army`. When the
+    /// army whose push took the index has closed, that record is the
+    /// closed army's ([`Self::seat_closed_group`]), and this army, which
+    /// still lists the index, counts its members as its own: every later
+    /// `Army::set_stance@006f8750` and order reaches them. Here the record
+    /// moves from its [`crate::groups::group::Pushed`] seat to the army's,
+    /// still unlinked, so the groups line images it as before (`army` −1).
+    /// Only when [`Self::pool_army`] defers to that record, and never a
+    /// building group, which `normalize` removes from the army instead.
+    /// Row 92's who=5 army 0 (index 14, record 334) ticks on 10477 and
+    /// stamps stance 0 on army 4's 39 members (run2270).
+    pub(crate) fn army_take_index_record(&mut self, who: Player, slot: usize) {
+        let w = who as usize;
+        let a = &self.ai.armies[w].list[slot];
+        let Some(s) = a.group.pool else { return };
+        if !a.valid || !a.group.unlinked || self.pool_army(who, s).is_some() {
+            return;
+        }
+        let Some(i) = self
+            .orders
+            .pushed
+            .iter()
+            .position(|p| p.who == who && p.state.pool == Some(s))
+        else {
+            return;
+        };
+        let p = &self.orders.pushed[i];
+        if p.state.buildings || !p.builds.is_empty() || p.state.stamp <= a.group.stamp {
+            return;
+        }
+        let p = self.orders.pushed.remove(i);
+        let a = &mut self.ai.armies[w].list[slot];
+        a.units = p.list;
+        a.group = crate::groups::group::GroupState {
+            unlinked: true,
+            ..p.state
+        };
+    }
+
     /// `Army::add_unit@006f9f40`'s seated arm: `Group::add` on
     /// `groups[+0x54]`, then the army's own counts (`+0x10` by the record's
     /// change, `+0x14` by one). Returns the index the unit is set to.

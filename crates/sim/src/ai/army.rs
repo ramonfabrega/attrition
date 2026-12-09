@@ -385,6 +385,7 @@ impl Sim {
     /// and the standard line — captains less casters, supply wagons, decoys and AA guns.
     pub(crate) fn army_normalize_as(&mut self, who: Player, slot: usize, prune: bool) {
         let w = who as usize;
+        self.army_take_index_record(who, slot);
         // `Group::normalize` on the group first (§3.3): the dead, and a
         // member whose `+0x80` no longer names the group (`docs/GROUPS.md`
         // §23) — `1/64` once the sort of 11512 has cleared it.
