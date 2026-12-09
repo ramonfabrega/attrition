@@ -426,7 +426,9 @@ not the treasure.
 The remaining bulk of the function is diplomacy bookkeeping and the throttled
 on-screen warning — `ally_to_war_delay` and `ally_to_war_grace` windows, a
 900-frame message throttle, `Leader::meet` to reveal a previously unmet player,
-and `S_ATTRITION_WARNING`. None of it changes the damage.
+and `S_ATTRITION_WARNING`. None of it changes the damage. The meeting is
+ported (item 5138; `docs/VISION.md` §6.2, `docs/RECGAME.md` §41): it sets the
+met bit both ways, and the census's war loop reads that bit.
 
 ---
 

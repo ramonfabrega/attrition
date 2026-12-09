@@ -1592,7 +1592,20 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5138: the attrition arms meet the ground's owner (seat 7's
+        // Citizen on seat 6's ground, 5956); leaders 5957 -> whole, ten
+        // lines whole, units and guys part on 9055.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                23994, 24001, 24001, 24001, 24001, 24001, 23994, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[
+                ("units", (9055, Some(570272963), 2717887702)),
+                ("guys", (9055, Some(4048876691), 1965749414)),
+            ],
+            over: None,
+        }),
     }),
 ];
 

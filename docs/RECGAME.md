@@ -8064,3 +8064,53 @@ unlinked army whose index holds a newer populated orphan (`pool_army` answers no
 the orphan's list and state become the army's, and `retire_pushed_on` frees the entry. `send_here` claims when that
 record is populated as well as when the army's own list is. `close_army` then halts it and re-seats it as an orphan.
 `do_forming` and `march_to_target` claim through the same helper, as `+0x8` writes do in the original.
+
+## 41. Parity held out, nineteenth: row 140 from 5957, a bleed on another's ground is first contact (item 5138)
+
+**Row 140 goes from 1 line whole to 10 of 12** (`score_recording` on run2265, 24,001 states). Leaders, builds,
+ammo, deaths, groups, cities, items, goods and world go to 24,001 of 24,001; walls was already whole. Units and
+guys agree on 23,994 of 24,001 and first part on 9055 (units ours 570272963, theirs 2717887702; guys 4048876691,
+1965749414). As found, the first parting was leaders on 5957, and units, builds and guys on 6433.
+
+**The word.** The leaders range starts at `who` (+0x8), so byte 140 + 4 × k is `treaties[k]`, the met bit
+(§38.4). On 5957 (`print_ranges … run2280/map-18 5953 5960`) theirs set record 6's byte 168 (`treaties[7]`) and
+record 7's byte 164 (`treaties[6]`), and ours set neither through the take's last state (6207). Seats 6 and 7 are
+on teams 2 and 3, at war, and had not met.
+
+**The direction is theirs, and three paths were ruled out first** (`RON_PROBE_5138`, four commits reverted whole):
+
+- **Not the census.** This lobby's `reveal_map` is 1, so step 6's gate is open. Its `ALLY_LOS` half (the step's
+  `SEAM`, built and scored) moved nothing. Seats 6 and 7 run `plan_strategy` on 5850 and 5825 and every 200
+  frames after, never on 5956.
+- **Not the fog.** `check_ever_seen` printed no change to any seat 6 or 7 building's `ever_seen` from 5900 to
+  5960. The builds line carries `ever_seen` (+0x62) and agrees through 6432.
+- **Not a strike.** `set_attacking` writes the attacker's `visible` and its 0x80 latch, and the units line agrees
+  through 6432. `Object::do_damage` ors bit 2, not the met bit.
+
+The met bit's other writers are `Leader::meet`'s callers: `Wall::check_ever_seen`, the console, and
+`Unit::process_attrition@005e11a0` at three sites, which ours had never wired (`docs/VISION.md` §6.2).
+
+**The rule.** Past every exemption, `process_attrition`'s peace arm (`:251`), assassin arm (`:283`) and generic
+arm under `get_attrition() != 0` (`:315`) each call `Leader::meet(owner, ground)` unless the owner's
+`treaties[ground] & 1` is set. Ours now does the same in `Sim::process_attrition`'s refresh, for every
+`Outcome::Period` on ground a player owns. The unit is seat 7's Citizen (`TypeIndex` 0x32, `PEASANTS`, land;
+index 540, uid 50), at (32651, 20109) on seat 6's ground, at war, on the generic arm with a period of 48.
+`RON_DEBUG_MEET` prints `MEET frame 5956 7 6` and no other new meeting before it.
+
+| row 140, 5957 | field | ours before | theirs | ours now |
+|---|---|---|---|---|
+| leaders record 6 (seat 6) | `treaties[7]` (+0xb0) | 0 | 1 | 1 |
+| leaders record 7 (seat 7) | `treaties[6]` (+0xac) | 0 | 1 | 1 |
+
+`print_ranges … run2280/map-18 5953 6207` on the built tree reads **0 ranges differ** over the take's whole
+window.
+
+**Tests.** `a_bleed_on_another_player_s_ground_is_first_contact` (sim, `harness_tests.rs`) has four cases. A war
+bleed meets on the first refresh, both ways. Unowned ground does not meet. A peace bleed meets. An ally's ground
+is exempt and does not meet. `tools/mutate.py` gave the arm a false guard (`frame < 0`): `mutation: held — zsh
+exited 101`, the test red at its first case.
+
+**What is not established.** The peace arm meets even inside the war grace, where it returns 0, and ours'
+`in_war_grace` is never set. A unit on unowned ground under a non-zero `neutral_attrition` reaches `Leader::meet`
+with `ground` −1 (its body on −1 not read); ours does not call it. Units and guys on 9055 are the next word,
+and no reading has been done on them.
