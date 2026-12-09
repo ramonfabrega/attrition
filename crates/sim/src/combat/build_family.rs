@@ -22,9 +22,13 @@
 //! block only — the city flag (`flags & 0x20`, [`build::is_city`]) with a
 //! city.
 //!
-//! SEAM: `tribe_can_type(General)` is taken as yes, so a nation whose
-//! General the tribe mask refuses counts the General line and not the type
-//! its slot `+0x68` names.
+//! **The General each of them counts is the owner's graft** (item 5153,
+//! `docs/RECGAME.md` §40): `attack` and both of `max_range`'s blocks take
+//! `types[GENERAL]` (`+0xd8`) and, when `LeaderData::tribe_can_type`
+//! refuses it, its vslot `+0x68` on the leader's `who`,
+//! `UnitTypeData::type_graft` — the nation's replacement
+//! ([`Sim::general_type_of`]). The Goths' is `0x39`, so a unit of the
+//! General line `0x36` inside their capital adds nothing.
 
 use crate::cities::build;
 use crate::combat::Obj;
@@ -64,23 +68,10 @@ impl BuildAttackView for SimBuildAttack<'_> {
         self.sim.buildings[self.b].city.map_or(-1, |c| c as i16)
     }
     fn tribe_can_type(&mut self) -> bool {
-        crate::seam!(
-            "general_refused",
-            self.sim
-                .tech
-                .get(self.sim.buildings[self.b].owner as usize)
-                .is_some_and(|p| {
-                    self.sim
-                        .tables
-                        .tech_tree
-                        .tribe_can_type(&self.sim.tables.setup, p, GENERAL)
-                        == 0
-                })
-        );
-        true
+        self.sim.general_type_of(self.sim.buildings[self.b].owner) == GENERAL as i32
     }
     fn type_slot_68_who(&mut self) -> i32 {
-        GENERAL as i32
+        self.sim.general_type_of(self.sim.buildings[self.b].owner)
     }
     fn count_inside(&mut self, kind: i32, ty: i32) -> i32 {
         self.sim.count_inside_type(self.b, kind, ty)
@@ -173,14 +164,40 @@ impl Sim {
         build_attack_steps(&mut SimBuildAttack { sim: self, b })
     }
 
-    /// `count_inside(COUNT_TYPE, GENERAL) != 0` — `max_range`'s question,
-    /// asked of both its blocks.
+    /// `count_inside(COUNT_TYPE, general) != 0` — `max_range`'s question,
+    /// asked of both its blocks (`0062e470:29`–`37`, `:59`–`67`), of the
+    /// owner's General ([`Sim::general_type_of`]).
     fn holds_general(&self, b: usize) -> bool {
         self.count_inside_type(
             b,
             crate::combat::build_attack_view::COUNT_TYPE,
-            GENERAL as i32,
+            self.general_type_of(self.buildings[b].owner),
         ) != 0
+    }
+
+    /// **The General a building of `who` counts inside** (item 5153,
+    /// `docs/RECGAME.md` §40): `types[GENERAL]` when
+    /// `LeaderData::tribe_can_type` answers yes, else the type's vslot
+    /// `+0x68` on `who`, `UnitTypeData::type_graft` — the tribe's
+    /// replacement ([`crate::tech::TechTree::get_graft`]).
+    /// `BuildData::attack@0062e610` (`62e668`–`62e6a5`) and
+    /// `BuildData::max_range@0062e470` both ask it. run2319's packet (row
+    /// 40, logger frame 5137): who=4's (the Goths') capital `4/2000` pushes
+    /// `0x39`, and the TI 353 `4/23` inside is not of that line, so its
+    /// attack stays 90 where the General line `0x36` made it 100.
+    ///
+    /// A tree that does not carry the General (a hand-built fixture) or a
+    /// player with no tech record answers the type itself.
+    pub(crate) fn general_type_of(&self, who: Player) -> i32 {
+        let tree = &self.tables.tech_tree;
+        let Some(p) = self.tech.get(who as usize) else {
+            return GENERAL as i32;
+        };
+        if tree.types.get(GENERAL).is_none() || p.tribe >= tree.tribes.len() {
+            return GENERAL as i32;
+        }
+        tree.get_graft(&self.tables.setup, p, Some(GENERAL))
+            .map_or(GENERAL as i32, |t| t as i32)
     }
 
     /// `BuildTypeData::get_building_range@00639990` and

@@ -14691,6 +14691,64 @@ fn an_obsidian_holder_s_tower_hits_harder() {
     assert_eq!(sim.build_attack_terms(barracks), 0, "not garrison-class");
 }
 
+/// **A General inside counts as the owner's General, grafted** (item 5153,
+/// `docs/RECGAME.md` §40): `BuildData::attack@0062e610` asks
+/// `count_inside(COUNT_TYPE, g)` with `g` the General (`0x36`) when the
+/// tribe can make it and the type's vslot `+0x68`, `type_graft(who)`,
+/// when it cannot. run2319's packet: the Goths' capital `4/2000` counts
+/// `0x39` and holds a TI 353 of the `0x36` line, and its attack is 90, not
+/// 100. Here the tribe refuses the General and grafts it to `0x39`: a unit
+/// of the `0x36` line inside adds nothing, one of the graft's adds
+/// `GENERAL_BUILDING_ATTACK × 10`, and with the tribe let in the `0x36`
+/// line's adds it again.
+///
+/// Made to fail by the old seam (`tribe_can_type` answered yes): the first
+/// assertion reads 10.
+#[test]
+fn a_general_inside_is_the_owner_s_grafted_general() {
+    use crate::tech::{TechTree, TypeDef, UnitTraits};
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    city_at(&mut sim, &t, 0, 32, 32);
+    let tower = sim.place_building(0, t.tower, tile_pos(40, 40)).unwrap();
+    finish(&mut sim, tower);
+    let traits = UnitTraits::default();
+    let mut tree = TechTree::new();
+    while tree.types.len() < 0x36 {
+        tree.add(TypeDef::unit("filler", traits));
+    }
+    let general = tree.add(TypeDef::unit("General", traits).tribes(!1));
+    let marshal = tree.add(TypeDef::unit("Marshal", traits).from(general));
+    tree.add(TypeDef::unit("filler", traits));
+    let graft = tree.add(TypeDef::unit("Nation's General", traits));
+    assert_eq!((general, graft), (0x36, 0x39));
+    tree.tribes[0].graft = vec![None; 0x3a];
+    tree.tribes[0].graft[general] = Some(graft);
+    tree.finalize();
+    sim.set_tech_tree(tree);
+    assert_eq!(sim.general_type_of(0), 0x39, "the tribe refuses 0x36");
+    let typed = |sim: &mut Sim, tree_t| {
+        let mut ty = citizen_type(t.village);
+        ty.tree = Some(tree_t);
+        sim.add_unit_type(ty)
+    };
+    let marshal_rec = typed(&mut sim, marshal);
+    let graft_rec = typed(&mut sim, graft);
+    let u = spawn(&mut sim, 0, marshal_rec, tile_pos(44, 44));
+    sim.buildings[tower].garrison.push(u);
+    sim.units[u].on_map = false;
+    sim.units[u].inside = Some(tower);
+    let bonus = sim.tables.tuning.general_building_attack * 10;
+    assert_ne!(bonus, 0);
+    assert_eq!(sim.build_attack_terms(tower), 0, "0x36's line is not 0x39");
+    sim.units[u].ty = Some(graft_rec);
+    assert_eq!(sim.build_attack_terms(tower), bonus, "the graft counts");
+    sim.units[u].ty = Some(marshal_rec);
+    sim.tables.tech_tree.types[general].tribe_mask = u32::MAX;
+    assert_eq!(sim.general_type_of(0), 0x36, "the tribe makes 0x36");
+    assert_eq!(sim.build_attack_terms(tower), bonus, "0x36's line counts");
+}
+
 /// **A second library's own Disband is cancelled where it stands** (item
 /// 3989, `docs/GOLDEN.md` §182; adjudication 2 row 31).
 /// `Build::action_unqueue@00620280` and `Build::unqueue@006207c0` forward a
