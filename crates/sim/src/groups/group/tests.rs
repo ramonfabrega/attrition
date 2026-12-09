@@ -6278,3 +6278,37 @@ fn an_unlinked_army_s_join_lands_in_the_index_s_record() {
     );
     assert_eq!(s.ai.armies[1].list[new].num_units, 1, "new's count stands");
 }
+
+/// **An unlinked army's joiner walks to the index's record's first member**
+/// (item 5141, `docs/RECGAME.md` §37.4): `Unit::add_to_army@005f7740`
+/// normalizes the army it found and sends the joiner `go_to_unit` toward
+/// `ArmyData::get_unit(0)`, both of which read the record at the army's
+/// index. Row 92's who=5 army 0, unlinked on index 334, reads army 4's
+/// `[1, 71]` on 10438, and `5/67` walks to `5/1` (run2270: the squad's
+/// record 339, `ox`/`oy` (56232, 23784)).
+///
+/// **Made to fail on purpose**: answering `old`'s own list, the walk has
+/// no target.
+#[test]
+fn an_unlinked_army_s_joiner_walks_to_the_index_s_first_member() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1400, 0x1000));
+    let old = s.init_army(1, None);
+    s.army_add_unit(1, old, a);
+    let new = s.init_army(1, None);
+    s.army_add_unit(1, new, b);
+    let p = s.ai.armies[1].list[old].group.pool.expect("old's slot");
+    s.ai.armies[1].list[old].units.clear();
+    s.ai.armies[1].list[old].num_units = 0;
+    s.ai.armies[1].list[old].group.unlinked = true;
+    s.units[a].group_ptr = None;
+    s.ai.armies[1].list[new].group.pool = Some(p);
+    s.ai.armies[1].list[new].group.unlinked = false;
+    s.units[b].group_ptr = Some(p);
+    assert_eq!(s.army_walk_target(1, old), Some(b), "the index's record");
+    // A linked army reads its own list.
+    s.ai.armies[1].list[old].group.unlinked = false;
+    assert_eq!(s.army_walk_target(1, old), None, "old's own list is empty");
+}
