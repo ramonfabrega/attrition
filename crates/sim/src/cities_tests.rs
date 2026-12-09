@@ -11464,6 +11464,35 @@ fn a_set_type_writes_each_figure_s_last_on_its_point() {
     );
 }
 
+/// **A type change seats guy 0's body on the unit's point** (item 5149,
+/// `docs/RECGAME.md` §42): `Guy::set_new_location@005d86f0` stores its
+/// point into `x`/`y` (`+0xc`/`+0x10`) before the `param_3` copy into
+/// `last_*`. A ship's guy 0 chases its point, so row 140's Galley `4/53`,
+/// upgraded to a Carrack on 9055 mid-step, printed its body (2328, 43987)
+/// in ours and the point (2349, 43985) in theirs (the Adler solve of the
+/// units and guys lines: Δa 19, moment 410).
+///
+/// Made to fail with the adapter's body write dropped.
+#[test]
+fn a_set_type_seats_guy_0_s_body_on_the_unit_s_point() {
+    let (mut sim, [_, militia, _, foot], _) = untargeted_sim();
+    let d = sim.init_unit(0, foot, tile_pos(30, 30));
+    let pos = sim.units[d].pos;
+    let behind = crate::Pos::new(pos.x - 21, pos.y + 2);
+    sim.units[d].movement.body.pos = behind;
+    sim.unit_set_type(d, militia);
+    assert_eq!(sim.units[d].ty, Some(militia));
+    assert_eq!(
+        sim.units[d].movement.body.pos, pos,
+        "guy 0's x/y: the unit's point"
+    );
+    assert_eq!(
+        sim.units[d].coll_at,
+        Some(pos),
+        "the occupancy disc follows guy 0 (CollCheck::move_unit)"
+    );
+}
+
 /// **A type change puts each kept figure's turret at the new type's rest**
 /// (item 4899, `docs/RECGAME.md` §7.1): `Guy::init_real@005db6b0(g, 1)`
 /// zeroes `turret_angles` and `des_turret_angles` (`:140`–`147`) and its
