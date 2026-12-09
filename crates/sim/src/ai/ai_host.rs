@@ -1109,6 +1109,26 @@ impl ScriptHost<'_> {
                 b
             }
         };
+        if let Ok(v) = std::env::var("RON_PROBE_5139")
+            && let Some((lo, hi)) = v.split_once('-')
+            && lo.parse::<i64>().is_ok_and(|lo| lo <= self.sim.frame)
+            && hi.parse::<i64>().is_ok_and(|hi| self.sim.frame <= hi)
+        {
+            let lap: Vec<(i16, bool, bool, String, usize)> = self
+                .lap_builds(w, 0)
+                .filter_map(|o| {
+                    let b = self.sim.building_by_o(w, o)?;
+                    let bd = &self.sim.buildings[b];
+                    Some((o, bd.alive, bd.active, bd.ty.map_or_else(String::new, |t| format!("{:?}", self.sim.tables.build_types[t].ident)), bd.queue.items.len()))
+                })
+                .collect();
+            eprintln!(
+                "P5139 train frame {} who {} num {} ty {} at {:?} t {} afford {} cursor-now {} b {} o {} q {} builds {:?}",
+                self.sim.frame, who, num, ty, at, t, self.affordable(w, t),
+                self.sim.ai.script_env.find_counters[counter::TRAIN_PRODUCER],
+                b, self.sim.buildings[b].index, self.sim.buildings[b].queue.items.len(), lap
+            );
+        }
         self.action_queue_up(w, b, QueueType::Unit(rec, t), num);
         int(i32::from(self.sim.buildings[b].index))
     }
