@@ -273,6 +273,7 @@ impl Sim {
             frame,
         );
         self.pay_arriving_goods(who, &had_preq, &events);
+        self.armageddon_turned_back(t);
         // **The Civic-4 eager arm** (item 4990, `docs/RECGAME.md` §19.3,
         // `docs/LEADERS.md` §5.2): `gain_tech@006dcb60:427`–`:436`
         // (`6dd38d`–`6dd3db`), at the function's top level, past the
