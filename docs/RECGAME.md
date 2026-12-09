@@ -7671,3 +7671,37 @@ parting, ours then theirs:
 a longer stall limit, and nothing in their logs names a cause. Whether the seven parted rows part on one rule or
 several: no leaf is read before the last pin (DECISIONS 170 §4). The solves are in item 5126's journal. The seam
 walk (`held_seams`) was not run: 129,943 states in one test, past the 1,800 s clock (parked 5103b's ground).
+
+### 38.3 Row 40 from 4134: the Carrack's float landing at heading 283 (item 5136)
+
+**The frame.** run2278's ranges (`print_ranges … run2278/map-18 4133 4134 --rec ammo:27 --all`): on 4134 one range
+parts, ammo record 27, who=7's `7/107`'s round at `2/85` (`whom` 2, `ox` 85): `launch_y` ours 17711, theirs 17710,
+with `angle` (ours −1,503,592,448, theirs −1,503,854,592, 2^18 apart) and `dx` (1,124,246,180 against 1,124,246,489),
+both read off the launch point; `launch_x` 44825, `sz` 36, `land_x`, `land_y` (42482, 17910) and `total_time` 18 agree.
+
+**The unit, named.** `RON_DEBUG_UNIT=7/107@4120-4134` through the solve walk (`the_sample_s_line_solved_on_a_frame`
+with `RON_ADLER_SOLVE_GAME`/`_TAKE`): `TY` 292 Carrack, `TI` 342, sea, standing at (44952, 17640), angle
+1,232,994,304, attacking `2/85`; its figure plays piece 292, `CHAR_ATTACK2` (`a12`), and releases node 2's frame-24
+event on 4134. `release_rotation` of the angle is **283**.
+
+**The direction: ours rounds.** Both sides add `get_position`'s vector to the figure's integer point and truncate each
+axis (`execute_game_events@008e48e0`, `(int)local_2c.v[1]`). Item 4625's sweep of the key
+(`sweep-292-2-12-24.txt`, run1579's packet) reads `(-127.17808, 70.99998)` at heading 283: the original's single
+lands a hair under 71 and truncates to 70. Ours turns the fitted centroid exactly and reaches `(-127, 71)`. Item 4625
+had found it: `fit_bay.py` admits no point that holds this heading with the key's other 360, and the held-key sweep
+(`every_held_bay_arm_key_agrees_at_every_heading`) pinned it as its one off key.
+
+**The build.** `launch::BAY_FLOAT_LANDS`, `(piece, node, anim, starttime, heading, x, y)`, one row: the sweep's own
+`(-127, 70)` at 283 (`docs/COMBAT.md` §22.3). `launch::bay_offset` reads it ahead of the bay's rotation, and
+`launch_point` and both sweep tests read `bay_offset`, so the held keys read 2,079 of 2,079 at 361 of 361
+(`HELD_KEYS_OFF` empty) and the Carrack's nine keys agree at every heading. Held by
+`the_carrack_s_float_landing_holds_at_heading_283`.
+
+**The value diff, on 4134.** Ammo record 27: `launch_y` ours 17711 → 17710, theirs 17710, and `angle` and `dx` with it.
+Row 40 (run2260, 15,334 states): ammo agreeing 4,416 → 4,478, its first parting 4134 → 4478; the row's first parting
+**4134 (ammo) → 4460 (groups)**, units on 4476; every other line unchanged. The nineteenth stays 1 of 8 whole.
+`print_ranges … run2278/map-18 4130 4384` on the built tree: 0 ranges differ on 4131 to 4384 (4130 holds no set).
+
+**What is not established.** Whether a key no sweep covers lands apart at some heading: the table holds only what a
+sweep shows, and the held-key sweep covers every key the lister finds held. The next word, groups on 4460, is past
+run2278's ranges (4130 to 4384); run2260 holds its sums alone.

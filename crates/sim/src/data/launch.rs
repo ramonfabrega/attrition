@@ -8144,7 +8144,8 @@ const BAYS: &[(i32, i8, u32, Bay)] = &[
     // centroid kept (109 to 4,321 lattice points), but for node 2's
     // `CHAR_ATTACK2` frame 24: **no point reproduces all 361 headings**,
     // and the row is the point that misses one, heading 283 (sweep
-    // `(-127, 70)`, ours `(-127, 71)`). The heights are the sweep's.
+    // `(-127, 70)`, ours `(-127, 71)`), pinned in [`BAY_FLOAT_LANDS`]
+    // since item 5136. The heights are the sweep's.
     (
         292,
         crate::units::anim::ATTACK1,
