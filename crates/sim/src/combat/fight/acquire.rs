@@ -1774,6 +1774,20 @@ impl Sim {
                 &self.mods_of(self.owner_of(attacker) as usize),
             )
         };
+        if std::env::var("RON_PROBE_5153").is_ok()
+            && (5130..=5140).contains(&self.frame)
+            && let Obj::Building(pb) = attacker
+            && self.buildings[pb].owner == 4
+            && self.buildings[pb].index == 2000
+            && let Obj::Unit(u) = target
+        {
+            eprintln!(
+                "P5153v frame {} cand {} cost {} t_attack {} type_attack {} left {} health {} max {} moving {} supply {} dmg {} v_before_dmg {} ai {} order {:?} armor {:?}",
+                self.frame, self.units[u].index, tp.cost, t_attack, tp.attack, left, self.units[u].health, self.units[u].max_health,
+                self.is_moving(u), tp.is(role::IS_SUPPLY), dmg, v, ai, self.current_order(u).map(|o| format!("{:?}", o.body)),
+                self.armor_of(target)
+            );
+        }
         // **`0064ef4b`, both arms.** A human multiplies; a computer
         // leader on the lobby's own difficulty divides, and a candidate it
         // cannot hurt at all scores zero rather than dividing by nothing.
