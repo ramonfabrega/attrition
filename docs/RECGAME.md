@@ -7350,7 +7350,7 @@ Build-proper hit that did not kill, after `sunkawakan_pay` and ahead of the capt
 - The Fire Raft and Heavy Fire Raft arm: no capture shows it.
 - ~~Row 132's parting on 3465: not read.~~ Read: §35.5.
 
-## 35.5 Row 132 on 3465: a Citizen leaves an Oil Platform aboard a new Freighter (item 5130)
+### 35.5 Row 132 on 3465: a Citizen leaves an Oil Platform aboard a new Freighter (item 5130)
 
 **The print** (`print_ranges … run2246/map-18 3461 3465`; 3461 to 3464 agree on every line). On 3465 the original
 holds one unit more: who=6's `6/247`, uid 321, `TypeIndex` 322 (`TRANSPORTFREIGHTER`, sea), at (34200, 8136),
