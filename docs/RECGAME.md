@@ -7571,10 +7571,50 @@ Test: `a_slot_two_armies_list_is_the_linked_army_s_record` (sim, `groups::group:
 the first army (`&& false` on the linked arm): `mutation: held — zsh exited 101`, that test red.
 
 **What is not established.**
-- Army 0 still lists 334 in the original, so its `normalize` counts `5/1` and `5/71` as its own and its orders reach
+- ~~Army 0 still lists 334 in the original, so its `normalize` counts `5/1` and `5/71` as its own and its orders reach
   them; this crate keeps army 0 on slot 14 with an empty list. The next parting, `5/64`'s move on 10439, is army 0's
-  member and may be that sharing.
+  member and may be that sharing.~~ Its join is: §37.3.
 - Two linked armies on one index are not handled; no game on file was seen to hold them.
+
+### 37.3 Row 92 on 10439: an unlinked army's join lands in the index's record (item 5133)
+
+**The first act, no take.** `print_ranges … run2270/map-18 10435 10439 --rec units:64` (the record is `o`, printed for
+every `who`): 10435 to 10438 agree. On 10439 both sides write `group` 334 on army 0's old squad, the captain `5/67`
+and its figures `5/64`, `5/65` (TI 102), out of every group since 10437. Theirs' record 334 (army 4's since 10437)
+reads `num` 3, `list [1, 71, 67]`, `stamp` 10438, `role` 1379328; ours' reads `num` 2, `[1, 71]`, `stamp` 10437,
+`role` 328704. Theirs gives the squad moves toward army 4's target ((56232, 23784), (56280, 23640), (56280, 23928));
+ours gives `5/64` none and leaves `5/65` its old move to (39000, 25848).
+
+**The direction.** Ours' armies on the tick (`RON_DEBUG_ARMIES`, a probe reverted whole): army 0, emptied and unlinked
+on pool 14 (index 334), re-joins `5/67` into **its own** list (`[67]`) while army 4 keeps `[1, 71]`. The single append
+is the same on both sides (`Group::add`'s `get_num` normalize leaves the captain alone, GROUPS §23); the record it
+lands in is not. `Army::add_unit@006f9f40` calls `Group::add` (vslot `+0xc`) on `groups[+0x54]`, the one record at the
+army's first index, and moves the army's own `+0x10`/`+0x14` by the record's change. Army 0's first index is 334,
+which army 4's push took on 10437 (§37.2), so the original's append is army 4's member.
+
+**The rule.** `army_add_unit`'s seated arm adds through the seat [`Sim::pool_army`] names when the army's group is
+unlinked; the counts stay the caller's.
+
+**The value diff, on 10439** (`print_ranges … 10437 10800` on this tree):
+
+| record | field | ours (base) | theirs | ours (this tree) |
+|---|---|---|---|---|
+| groups 334 | `num`, `list` | 2, `[1, 71]` | 3, `[1, 71, 67]` | 3, `[1, 71, 67]` |
+| groups 334 | `stamp`, `role` | 10437, 328704 | 10438, 1379328 | 10438, 1379328 |
+| units `5/67` | `orders_x`, `orders_y` | 38940, 25640 | 56280, 23928 | 56280, 23928 |
+
+**The frame stays 10439.** Theirs also pushes record 339 holding `[64, 65, 67]`, `num` 3, `ox`/`oy` (56232, 23784),
+`stamp` 10438, `form_num` 3, and `last_group` reads 339 (ours 338); `5/64` and `5/65` take its formation moves. Ours
+pushes nothing for the squad on 10437 to 10439 (a probe on `push_group` and `group_action_move_near`, reverted whole)
+and moves `5/67` alone.
+
+Test: `an_unlinked_army_s_join_lands_in_the_index_s_record` (sim, `groups::group::tests`); `tools/mutate.py` turning
+the arm off (`.filter(|_| group.unlinked && false)`): `mutation: held — zsh exited 101`, that test red.
+
+**What is not established.**
+- Which writer moves `5/67` in ours and pushes the squad as 339 in theirs. That is the next leaf.
+- Army 0's own membership: the original's army counts the record's members (`5/1`, `5/71` too); ours keeps army 0's
+  list as it was.
 
 ## 38. Parity held out, nineteenth: the Huge map with eight seats (item 5126)
 
