@@ -21,9 +21,10 @@
 //!   [`Sim::come_out_own_point`], a starting citizen's step off its building
 //!   (item 4063, `crate::units::starting`).
 //! - **the barge** (`617e5d`..`617f97`): a host that `is(0x1a6)` for a land
-//!   unit spawns a transport barge. Only its refusal (`init_unit < 0`,
-//!   `return 1`) is modelled; the success arm recurses into `come_out` and
-//!   is [`Exit::Barge`], unmodelled.
+//!   unit spawns a transport barge. A refusal (`init_unit < 0`) is
+//!   `return 1`; a boat born is [`Exit::Barge`], and the rest of the arm —
+//!   `same_damage`, the boat's own `come_out`, the unit aboard or the boat's
+//!   death — is [`Sim::come_out`]'s (item 5132).
 //! - **a missile** (`617fc7`): the host's own point, the figure's `+0x40` the
 //!   float 90.0.
 //! - **everything else** (`61800f`..`618657`): the captain redirect, the
@@ -93,7 +94,8 @@ pub enum Exit {
     /// The function returned `1` before placing (a refused sweep, a refused
     /// barge).
     Ret(i32),
-    /// The barge was made (`init_unit >= 0`): recurses and dies. Not walked.
+    /// The barge was made (`init_unit >= 0`): the boat's own `come_out`
+    /// and the unit's boarding follow, outside the walk.
     Barge,
     /// `set_new_location(this, x, y, 1, 1)` is reached.
     Place { x: i32, y: i32 },
@@ -409,10 +411,10 @@ const UNIT_HOST: i32 = 1 << 30;
 /// member or a passenger is seated round ([`SimComeOut::unit_host`]), the
 /// listing's arm after the captain redirect.
 ///
-/// Not modelled, each a leaf the port has no state for: the figures' `+0xd0` word,
-/// the figure's `+0x40` 90.0 for a missile, the barge a land unit leaving an
-/// Oil Platform gets (`host_is(0x1a6)` is false for a land unit here). The
-/// leader's `0x2000000` flag is (item 4817). The placement itself — `set_pos`, `find_tcoord_z`,
+/// Not modelled, each a leaf the port has no state for: the figures' `+0xd0`
+/// word. The leader's `0x2000000` flag is (item 4817); the barge a land unit
+/// leaving an Oil Platform gets is born by [`ComeOutView::barge`] and kept
+/// in [`SimComeOut::barge`] (item 5132). The placement itself — `set_pos`, `find_tcoord_z`,
 /// `remove_from_inside` — is [`Sim::come_out_place`]'s, after the walk.
 pub(crate) struct SimComeOut<'a> {
     pub(crate) sim: &'a mut Sim,
@@ -420,6 +422,8 @@ pub(crate) struct SimComeOut<'a> {
     host: i32,
     /// The gather block's spot and the bearing it turned the unit to.
     pub(crate) gather: Option<(Pos, Angle)>,
+    /// The boat [`ComeOutView::barge`] made, on the walk's [`Exit::Barge`].
+    pub(crate) barge: Option<usize>,
 }
 
 impl<'a> SimComeOut<'a> {
@@ -430,6 +434,7 @@ impl<'a> SimComeOut<'a> {
             unit,
             host: b as i32,
             gather: None,
+            barge: None,
         }
     }
 
@@ -442,6 +447,7 @@ impl<'a> SimComeOut<'a> {
             unit,
             host: -1,
             gather: None,
+            barge: None,
         }
     }
 
@@ -452,6 +458,7 @@ impl<'a> SimComeOut<'a> {
             unit,
             host: UNIT_HOST | host as i32,
             gather: None,
+            barge: None,
         }
     }
 
@@ -576,13 +583,38 @@ impl ComeOutView for SimComeOut<'_> {
         }
         let ident = match id {
             IS_A4 => Ident::University,
-            IS_A6 if self.domain() != 0 => Ident::OilPlatform,
+            IS_A6 => Ident::OilPlatform,
             _ => return false,
         };
         self.sim.building_is(self.building_of(h), ident)
     }
-    fn barge(&mut self, _player: i32, _h: i32) -> i32 {
-        -1
+    /// **`617e83`..`617ed0`: the boat a land unit leaves an Oil Platform
+    /// in** (item 5132, `docs/RECGAME.md` §35.6). `LeaderData::
+    /// current_upgrade(who, TRANSPORTBARGE)` (the barge itself when that is
+    /// negative) and `Objects::init_unit(who, it, the platform's point, −1,
+    /// −1, −1)`; its index, or −1 when the list is full.
+    fn barge(&mut self, _player: i32, h: i32) -> i32 {
+        let who = self.sim.units[self.unit].owner;
+        let base = crate::ids::ty::TRANSPORTBARGE;
+        let id = self.sim.current_upgrade_id(who as usize, base);
+        let rec = |id: usize| {
+            self.sim
+                .tables
+                .unit_types
+                .iter()
+                .position(|t| t.tree == Some(id))
+        };
+        let Some(ty) = rec(id).or_else(|| rec(base)) else {
+            return -1;
+        };
+        let at = self.sim.buildings[self.building_of(h)].pos;
+        match self.sim.transport_boat(who, ty, at) {
+            Some(boat) => {
+                self.barge = Some(boat);
+                boat as i32
+            }
+            None => -1,
+        }
     }
     fn object_pos(&self, _player: i32, h: i32) -> (i32, i32) {
         let p = if h & UNIT_HOST != 0 {

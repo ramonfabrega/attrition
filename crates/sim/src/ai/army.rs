@@ -785,10 +785,7 @@ impl Sim {
         // jumps straight to the add (`005f7891`). `ArmyData::get_unit(0)`
         // is the army's first member — the unit every later joiner is sent
         // to stand beside.
-        if self.ai.armies[who as usize].list[slot].num_units != 0
-            && let Some(first) = self.army_get_unit(who, slot, 0)
-            && self.units[first].alive()
-        {
+        if let Some(first) = self.army_walk_target(who, slot) {
             self.go_to_unit(u, first);
         }
         self.army_add_unit(who, slot, u);

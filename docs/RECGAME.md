@@ -4844,8 +4844,9 @@ bear from the hull's square; `every_pivot_release_has_its_first_turret_s_node` n
 five since item 5043 read its row off run2031's packet (§25.3).
 
 **The held rows, parked 4663a** (`launch::tests::every_held_bay_arm_key_agrees_at_every_heading`): every key the
-lister finds held on the bay arm, 2,079, swept the same way. **2,078 agree at 361 of 361.** The one off is the
-Carrack's known float landing (292, node 2, `CHAR_ATTACK2` 24, heading 283; item 4625). The sweep found the three
+lister finds held on the bay arm, 2,079, swept the same way. **2,078 agree at 361 of 361.** ~~The one off is the
+Carrack's known float landing (292, node 2, `CHAR_ATTACK2` 24, heading 283; item 4625).~~ Pinned in
+`launch::BAY_FLOAT_LANDS` by item 5136 (§38.3): 2,079 of 2,079. The sweep found the three
 planar `MEASURED` rows of piece 472, chapter two's bowmen (`BOWMEN` Arab, `TypeIndex` 170), two or three degrees off
 the original's bearing at every heading. They are `BAYS` rows now (regions of 221, 277 and 124 points), and run112's
 own `AMMO` records move with them:
@@ -7395,10 +7396,55 @@ caller `Leader::set_diplo`. Still open: `Group::action_eject_all@00710b40` (from
 before the watched `inside_up` is written; the caller is the next lane's first act.
 
 **What is not established.**
-- Which caller asks the Citizen's `come_out` on 3464, and so why ours does not.
+- ~~Which caller asks the Citizen's `come_out` on 3464, and so why ours does not.~~ `Group::action_alarm`'s
+  `eject_contents(0, PEASANTS, 0, 0)`, which ours reaches too; ours refused at the arm (§35.6).
 - What the unit type's `+0x218` is (zero for a Citizen, non-zero for a boat, by the arm's use).
-- `come_out(boat, 0)`'s spot for a Freighter leaving a platform: (34200, 8136) is the platform's point plus
-  (24, 840).
+- ~~`come_out(boat, 0)`'s spot for a Freighter leaving a platform: (34200, 8136) is the platform's point plus
+  (24, 840).~~ The boat's own `come_out` sweeps the sea ring round the platform and finds it (§35.6).
+
+### 35.6 Row 132 from 3465: a Citizen leaves an Oil Platform aboard a new Freighter, built (item 5132)
+
+**The caller, ours' side.** On tick 3464 ours' `Group::action_alarm` reaches who=6's Oil Platform `6/2031` as
+theirs does (run2272's packet, DECISIONS 180 §4): [`Sim::eject_citizens_now`] is `eject_contents(0, PEASANTS, 0,
+0)`, and it asked `come_out(6/36)`. Ours' [`Sim::come_out`] then answered `host_is(0x1a6)` no for a land unit and swept
+the land ring round a platform at sea, which refused; `come_out` failing ends the walk, so `6/36` stayed inside.
+Nothing upstream of the arm was missing.
+
+**The arm, built** (`Unit::come_out@00617c10`, `617e35`–`617fb5`, the decompile and §35.5's listing read). The
+view's `host_is(0x1a6)` now answers by lineage for every unit, and its `barge` leaf births
+`current_upgrade(who, TRANSPORTBARGE)` (the barge itself when that is negative) on the platform's point through
+[`Sim::transport_boat`], `Objects::init_unit`'s port. [`Sim::come_out_by_barge`] runs the rest in the listing's
+order: `same_damage(boat, unit)`; `insert_inside(boat, unit)`, which hangs the boat under the unit, so the boat's
+`get_inside` (`ObjectData::get_inside@00651a80` climbs unit hosts to the first building) is the platform; and
+`come_out(boat, 0)`, the sea arm round the platform. On 0, `remove_from_inside(unit)` and `insert_inside(unit,
+boat)` put the unit aboard. On 1, the boat takes `die(0, −1, 0)` and the unit stays.
+
+**The value diff** (run2246, 3465). Ours on the base: no `6/247`; `6/36` `inside_up` 2031; `6/2031` `inside_down` 36.
+Ours built, as theirs: `6/247`, TI 322 (`TRANSPORTFREIGHTER`), at (34200, 8136), `damage` 118 (`same_damage` of the
+Citizen's 78 of 85); `6/36` aboard it; `6/2031` empty.
+
+**The chain's stale words.** With the arm alone, units still parted on 3465 by two words: `6/36`'s `down_who` (range
+23478) ours 0, theirs 6, and the Citizen `6/135`'s `up_who` (range 26233), at (31512, 8616), ours 4, theirs 6.
+`remove_from_inside@006480f0` ends in `add_to_world`, on the point the unit went in at, (32254, 9080), so `6/36`
+heads that cell's chain for a moment over `6/135`; `insert_inside` then opens on `remove_from_world`, and both words
+stay stale, the same splice [`Sim::boat_dies_into`] leaves (item 4530). Built as `chain_add` then `chain_remove` on
+the unit. `print_ranges … run2246/map-18 3464 3470` reads 0 ranges.
+
+**The score.** Row 132 (run2211, 11,846 states): units 3,465 → 4,327, and the first parting 3465 → 3831, on ammo.
+Every line moves: builds 4,351, ammo 4,213, deaths 4,345, groups 4,338, guys 4,328, leaders 4,348, cities 4,364,
+items 5,521, goods 4,767, world 4,331; ours' game ends on 11773. `repin_held.py --row 132 --write`.
+
+**Tests.** `row_132_s_citizen_6_36_leaves_the_oil_platform_aboard_a_new_freighter_on_3464` (rondata,
+`held_eighteenth`): red on the base at "6/247 born on 3464", green built. `tools/mutate.py`: `host_is(0x1a6)` answering no for a land unit (the base's rule) holds at "6/247
+born on 3464"; dropping the `chain_add` holds at the chain words, `(0, 4)` against `(6, 6)`.
+
+**The next word.** Ammo on 3831, record 64: the round's `launch_x` ours 51208, theirs 51207, and its spline after
+it (`print_ranges … run2246/map-18 3829 3831`).
+
+**What is not established.**
+- A squad (`uber_size > 1`) leaving a platform this way: the listing moves `this` aboard alone, and what becomes of
+  its `o_down` figures is not read; row 132's Citizen is one figure (the SEAM on [`Sim::come_out_by_barge`]).
+- The refusal arm (no free unit slot, or no spot on the sea ring) is built from the listing and walked by no capture.
 
 ## 36. Parity held out, eighteenth: row 12 from 12280 (item 5114)
 
@@ -7612,9 +7658,28 @@ Test: `an_unlinked_army_s_join_lands_in_the_index_s_record` (sim, `groups::group
 the arm off (`.filter(|_| group.unlinked && false)`): `mutation: held — zsh exited 101`, that test red.
 
 **What is not established.**
-- Which writer moves `5/67` in ours and pushes the squad as 339 in theirs. That is the next leaf.
+- ~~Which writer moves `5/67` in ours and pushes the squad as 339 in theirs. That is the next leaf.~~ Theirs'
+  `Unit::add_to_army` walk; ours moved none of the three on this tree: §37.4.
 - Army 0's own membership: the original's army counts the record's members (`5/1`, `5/71` too); ours keeps army 0's
   list as it was.
+
+### 37.4 Row 92 on 10439: an unlinked army's joiner walks to the index's record (item 5141)
+
+**The direction.** Theirs acted (`docs/journal/2026-12-09-item-5141.md`, run2270). `Unit::add_to_army@005f7740`
+normalizes the army it found and sends the joiner `go_to_unit` toward `ArmyData::get_unit(0)@006f9df0`; both read the
+record at the army's index. Army 0, unlinked on 334, reads army 4's `[1, 71]`: `5/67` walks to `5/1`, and theirs
+pushes the squad `[64, 65, 67]` as 339. Ours read army 0's empty list and ordered none of the three.
+
+**The rule.** `Sim::army_walk_target` (`groups/group/pool.rs`): an unlinked army on another army's index
+([`Sim::pool_army`]) walks its joiner to that record's first live member.
+
+**The value diff, on 10439**: `5/64`, `5/65`, `5/67` `orders_x`/`orders_y` ours (base) (38974, 25754), (39000,
+25848), (38940, 25640), theirs and this tree (56232, 23784), (56280, 23640), (56280, 23928); groups 339 `num` 0 → 3;
+`last_group[5]` 338 → 339. The score test: the first parting **10439 → 10469** (units, groups, guys, world). Test:
+`an_unlinked_army_s_joiner_walks_to_the_index_s_first_member`; its mutation held (exit 101).
+
+**What is not established.** Army 0's own counts, which ours writes from its list; who fills 334 with 43 units on
+10468, the next leaf.
 
 ## 38. Parity held out, nineteenth: the Huge map with eight seats (item 5126)
 
@@ -7742,6 +7807,40 @@ two at 7 and one at 21. `pivot::tests::the_original_s_release_agrees_on_every_ce
 
 **What is not established.** The walk's second fallback round is taken to be the frame-21 key. The probe printed
 only the first (frame 7, on 3563), and the seam walk's empty pin holds only the count.
+
+### 38.3 Row 40 from 4134: the Carrack's float landing at heading 283 (item 5136)
+
+**The frame.** run2278's ranges (`print_ranges … run2278/map-18 4133 4134 --rec ammo:27 --all`): on 4134 one range
+parts, ammo record 27, who=7's `7/107`'s round at `2/85` (`whom` 2, `ox` 85): `launch_y` ours 17711, theirs 17710,
+with `angle` (ours −1,503,592,448, theirs −1,503,854,592, 2^18 apart) and `dx` (1,124,246,180 against 1,124,246,489),
+both read off the launch point; `launch_x` 44825, `sz` 36, `land_x`, `land_y` (42482, 17910) and `total_time` 18 agree.
+
+**The unit, named.** `RON_DEBUG_UNIT=7/107@4120-4134` through the solve walk (`the_sample_s_line_solved_on_a_frame`
+with `RON_ADLER_SOLVE_GAME`/`_TAKE`): `TY` 292 Carrack, `TI` 342, sea, standing at (44952, 17640), angle
+1,232,994,304, attacking `2/85`; its figure plays piece 292, `CHAR_ATTACK2` (`a12`), and releases node 2's frame-24
+event on 4134. `release_rotation` of the angle is **283**.
+
+**The direction: ours rounds.** Both sides add `get_position`'s vector to the figure's integer point and truncate each
+axis (`execute_game_events@008e48e0`, `(int)local_2c.v[1]`). Item 4625's sweep of the key
+(`sweep-292-2-12-24.txt`, run1579's packet) reads `(-127.17808, 70.99998)` at heading 283: the original's single
+lands a hair under 71 and truncates to 70. Ours turns the fitted centroid exactly and reaches `(-127, 71)`. Item 4625
+had found it: `fit_bay.py` admits no point that holds this heading with the key's other 360, and the held-key sweep
+(`every_held_bay_arm_key_agrees_at_every_heading`) pinned it as its one off key.
+
+**The build.** `launch::BAY_FLOAT_LANDS`, `(piece, node, anim, starttime, heading, x, y)`, one row: the sweep's own
+`(-127, 70)` at 283 (`docs/COMBAT.md` §22.3). `launch::bay_offset` reads it ahead of the bay's rotation, and
+`launch_point` and both sweep tests read `bay_offset`, so the held keys read 2,079 of 2,079 at 361 of 361
+(`HELD_KEYS_OFF` empty) and the Carrack's nine keys agree at every heading. Held by
+`the_carrack_s_float_landing_holds_at_heading_283`.
+
+**The value diff, on 4134.** Ammo record 27: `launch_y` ours 17711 → 17710, theirs 17710, and `angle` and `dx` with it.
+Row 40 (run2260, 15,334 states): ammo agreeing 4,416 → 4,478, its first parting 4134 → 4478; the row's first parting
+**4134 (ammo) → 4460 (groups)**, units on 4476; every other line unchanged. The nineteenth stays 1 of 8 whole.
+`print_ranges … run2278/map-18 4130 4384` on the built tree: 0 ranges differ on 4131 to 4384 (4130 holds no set).
+
+**What is not established.** Whether a key no sweep covers lands apart at some heading: the table holds only what a
+sweep shows, and the held-key sweep covers every key the lister finds held. The next word, groups on 4460, is past
+run2278's ranges (4130 to 4384); run2260 holds its sums alone.
 
 ### 38.4 Row 20 from 8376: the census's meeting reads the ally mask as it grows (item 5137)
 

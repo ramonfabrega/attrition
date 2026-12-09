@@ -1554,23 +1554,29 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // record: the first parting stays 10439; past it builds 10,460 ->
         // 10,464, ammo 10,608 -> 10,563, deaths 11,274 -> 10,446, cities
         // 10,503 -> 10,476, items 23,997 -> 23,992, goods 10,865 -> 11,054.
+        // Item 5141 (§37.4), an unlinked army's joiner walks to the index's
+        // record's first member: units, groups and guys 10,439 -> 10,469,
+        // world 10,439 -> 10,474, builds 10,464 -> 10,477, ammo 10,563 ->
+        // 10,531, deaths 10,446 -> 10,492, leaders 10,449 -> 10,478, cities
+        // 10,476 -> 10,501, goods 11,054 -> 10,785; the first parting 10439
+        // -> 10469 (units, groups, guys, world).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                10439, 10464, 24001, 10563, 10446, 10439, 10439, 10449, 10476, 23992, 11054, 10439,
+                10469, 10477, 24001, 10531, 10492, 10469, 10469, 10478, 10501, 23992, 10785, 10474,
             ],
             first: &[
-                ("units", (10439, Some(2441850093), 2450169415)),
-                ("builds", (10444, Some(2191260039), 2860972424)),
-                ("ammo", (10442, Some(3950328030), 3399497740)),
-                ("deaths", (10446, Some(2231800223), 2241630623)),
-                ("groups", (10439, Some(1702150861), 3527134395)),
-                ("guys", (10439, Some(154302512), 1981381138)),
-                ("leaders", (10448, Some(743162559), 3314074301)),
-                ("cities", (10455, Some(3814004687), 1473583037)),
+                ("units", (10469, Some(3104630475), 979213013)),
+                ("builds", (10477, Some(2126184487), 1639841811)),
+                ("ammo", (10476, Some(2991952713), 2607585912)),
+                ("deaths", (10492, Some(1794674684), 1985847774)),
+                ("groups", (10469, Some(2105837163), 3129579937)),
+                ("guys", (10469, Some(1671014234), 3442910990)),
+                ("leaders", (10476, Some(1468711580), 1006027292)),
+                ("cities", (10477, Some(412490075), 1065818431)),
                 ("items", (11081, Some(59641432), 13504072)),
-                ("goods", (11054, Some(2160742763), 1274499515)),
-                ("world", (10439, Some(1106149169), 1247641765)),
+                ("goods", (10785, Some(4246556859), 390877387)),
+                ("world", (10469, Some(798189620), 886270004)),
             ],
             over: None,
         }),
@@ -1649,25 +1655,28 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // (`docs/COMBAT.md` §7.5, `docs/RECGAME.md` §35.4) gives seat 5's
         // Shipyard 2028, struck by the dead Mig 1/117's crash round,
         // `build_masks` 0x5030 on 3153.
+        // Item 5132: units 3,465 -> 4,327, the first parting 3465 -> 3831
+        // (ammo); `come_out`'s Oil Platform arm (`docs/RECGAME.md` §35.6)
+        // puts seat 6's Citizen 36 aboard a new Freighter 247 on 3465.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                3465, 3465, 11846, 3465, 3476, 3475, 3465, 3465, 3512, 8930, 3546, 3465,
+                4327, 4351, 11846, 4213, 4345, 4338, 4328, 4348, 4364, 5521, 4767, 4331,
             ],
             first: &[
-                ("units", (3465, Some(655459898), 1591790991)),
-                ("builds", (3465, Some(3875447888), 4122584369)),
-                ("ammo", (3465, Some(4202046580), 2137793033)),
-                ("deaths", (3476, Some(163191632), 187243345)),
-                ("groups", (3472, Some(725749458), 2045578946)),
-                ("guys", (3465, Some(567117219), 1945737259)),
-                ("leaders", (3465, Some(1249179157), 4046912145)),
-                ("cities", (3512, Some(2088264976), 3259589849)),
-                ("items", (3590, Some(1590432382), 1567363702)),
-                ("goods", (3546, Some(3785376456), 269959890)),
-                ("world", (3465, Some(4029890903), 1013794515)),
+                ("units", (4232, Some(1874798281), 1404380861)),
+                ("builds", (4348, Some(3980992905), 589439790)),
+                ("ammo", (3831, Some(1319898688), 3746105663)),
+                ("deaths", (4345, Some(4242329595), 4237938682)),
+                ("groups", (4338, Some(3479305989), 3041853186)),
+                ("guys", (4328, Some(1409830486), 973950612)),
+                ("leaders", (4232, Some(940091434), 2623252520)),
+                ("cities", (4364, Some(3989534620), 1133410118)),
+                ("items", (4727, Some(1165952196), 3616934152)),
+                ("goods", (4621, Some(3185723419), 602032123)),
+                ("world", (4328, Some(3964076551), 44826771)),
             ],
-            over: None,
+            over: Some(11773),
         }),
     }),
     // run2212: row 152
@@ -2430,6 +2439,83 @@ mod tests {
             bd.eject_pending,
             "5/2028 on 3153: `build_masks` 0x5030 in run2246, the dock's \
              ejection deferred by an air attacker's blow"
+        );
+    }
+
+    /// **Row 132's Citizen leaves its Oil Platform aboard a new Freighter
+    /// on 3464** (item 5132, `docs/RECGAME.md` §35.6). On tick 3464
+    /// `Group::action_alarm` ejects seat 6's Citizens from ten of its
+    /// buildings; the Oil Platform `6/2031` (`TypeIndex` 422) holds the
+    /// Citizen `6/36` (50, land). `Unit::come_out@00617c10`'s `617e35`
+    /// arm births `current_upgrade(TRANSPORTBARGE)` at the platform —
+    /// seat 6's Transport Freighter (322) — gives it the Citizen's
+    /// damage (`same_damage`), sweeps it out onto the sea ring, and puts
+    /// the Citizen aboard. run2246 on 3465: `6/247` at (34200, 8136),
+    /// `damage` 118, `inside_down` 36; `6/36` `inside_up` 247. A mutation
+    /// that refuses the arm keeps `6/36` inside and turns this red.
+    #[test]
+    fn row_132_s_citizen_6_36_leaves_the_oil_platform_aboard_a_new_freighter_on_3464() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(6) else {
+            eprintln!("skipping: row 132's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 132's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 3464 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        let c = built.sim.unit_by_o(6, 36).expect("6/36 on 3464");
+        let p = built.sim.building_by_o(6, 2031).expect("6/2031 on 3464");
+        let types = &built.sim.tables.build_types;
+        let pty = built.sim.buildings[p].ty.expect("6/2031 has a type");
+        assert!(
+            sim::cities::build::is(types, pty, sim::cities::build::Ident::OilPlatform),
+            "6/2031 is an Oil Platform"
+        );
+        assert_eq!(built.sim.units[c].type_index, 50, "6/36 is a Citizen");
+        assert_eq!(
+            built.sim.units[c].inside,
+            Some(p),
+            "6/36 inside 6/2031 on 3464"
+        );
+        assert!(built.sim.unit_by_o(6, 247).is_none(), "no 6/247 on 3464");
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.tick();
+        let boat = built.sim.unit_by_o(6, 247).expect("6/247 born on 3464");
+        let b = &built.sim.units[boat];
+        assert_eq!(
+            (b.type_index, b.pos.x, b.pos.y, b.max_health - b.health),
+            (322, 34200, 8136, 118),
+            "6/247 is a Transport Freighter on the platform's sea ring, \
+             as damaged as its Citizen"
+        );
+        assert_eq!(b.inside, None, "6/247 is out of the platform");
+        assert_eq!(
+            (built.sim.units[c].inside, built.sim.units[c].inside_unit),
+            (None, Some(boat)),
+            "6/36 aboard 6/247 on 3465"
+        );
+        assert!(
+            built.sim.buildings[p].garrison.is_empty(),
+            "6/2031 holds no one on 3465"
+        );
+        // `remove_from_inside`'s `add_to_world` on the Citizen's old point,
+        // then `insert_inside`'s `remove_from_world`: the stale words.
+        let head = built.sim.unit_by_o(6, 135).expect("6/135 on 3465");
+        assert_eq!(
+            (
+                built.sim.units[c].chain.down_who,
+                built.sim.units[head].chain.up_who
+            ),
+            (6, 6),
+            "6/36's down_who and 6/135's up_who on 3465, run2246's units ranges \
+             23478 and 26233"
         );
     }
 }
