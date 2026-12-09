@@ -7531,6 +7531,51 @@ call site exits 101: row 92's leaders part on 8631 again.
 - `get_nukes`' in-flight subtraction is still zero here (AI §158).
 - `num_nations` is read as the seats; `Game::num_nations`' writer was not read.
 
+### 37.2 Row 92 from 10438: a pool slot two armies list is the linked army's record (item 5131)
+
+**The first act, no take.** `print_ranges … run2270/map-18 10434 10438`: 10434 to 10437 agree. On 10438 three of
+who=5's units part on `group` alone: the Howitzer `5/1` (TI 271, land) and the AA Battery `5/71` (TI 282, land), ours
+−1, theirs 334; the Special Forces `5/90` (TI 75, land), ours 334, theirs 337. All three left army 1's group 323 on
+that tick (66 → 62 members, with `5/146`, alike on both sides); both sides gave `5/1` and `5/71` the same orders and
+`5/90` the same move to (56472, 45720). `--rec groups:-1` (added here: every record of a line) over 10436 to 10438:
+on 10437 record 334 still lists army 0's `5/64`, `5/65`, `5/67` (`num` 3, `army` −1), whose own `group` reads −1 on
+both sides; on 10438 theirs' 334 is `army` 4, `num` 2, `[1, 71]`, `stamp` 10437, and `5/90` sits alone in 337.
+
+**The direction.** `RON_DEBUG_ARMIES=10436-10438` on the solve walk: ours' army 5/4 takes `5/1` and `5/71` on 10437
+and its group is pool slot 14 (334), and army 5/0, emptied and unlinked, still names slot 14 too. A probe
+(`RON_PROBE_5131`, `f9fa97980`, reverted whole as `865757f3d`) printed the two joins on 10437, both from
+`add_to_army < work < process_unit`: `5/1` by the push arm (no group), `5/71` into slot 14. `5/90`'s move push then
+asked `get_open_slot`, whose seat for slot 14 was army 0 (the first valid army naming it, its list empty), so the slot
+read open, its tail cleared `5/1`'s and `5/71`'s `+0x80`, and the push took it.
+
+**The rule.** The original has one record per index. `Army::add_unit@006f9f40` pushes a stack group and
+`Army::add_group@006f8c00` writes the army's number into that record's `army` (`+0x8`); `Army::normalize@006f9b50`
+drops a group only through `Army::remove_group@006f8b50`, which asks the record to name the army. Army 0's record was
+unlinked (`army` −1) before army 4's push took the index, so army 0 still lists 334 and army 4's record is the one there:
+`get_num` reads 2, and `get_open_slot` passes it. `Sim::pool_army` answers the index with the linked army where two
+list it, the first otherwise; `pool_seat`, `pool_record` and the groups line's slot image read it.
+
+**The value diff, on 10438** (run2270, units and groups):
+
+| record | field | ours (base) | theirs | ours (this tree) |
+|---|---|---|---|---|
+| units `5/1` | `group` | −1 | 334 | 334 |
+| units `5/71` | `group` | −1 | 334 | 334 |
+| units `5/90` | `group` | 334 | 337 | 337 |
+| groups 334 | `army`, `num`, `list` | −1, 1, `[90]` | 4, 2, `[1, 71]` | 4, 2, `[1, 71]` |
+
+With the build `print_ranges … 10437 10600` reads 10438 whole; the next parting is 10439, units `5/64` (TI 102), which
+theirs sends toward (56232, 23784) with a 23-node path, and ours leaves standing.
+
+Test: `a_slot_two_armies_list_is_the_linked_army_s_record` (sim, `groups::group::tests`); `tools/mutate.py` answering
+the first army (`&& false` on the linked arm): `mutation: held — zsh exited 101`, that test red.
+
+**What is not established.**
+- Army 0 still lists 334 in the original, so its `normalize` counts `5/1` and `5/71` as its own and its orders reach
+  them; this crate keeps army 0 on slot 14 with an empty list. The next parting, `5/64`'s move on 10439, is army 0's
+  member and may be that sharing.
+- Two linked armies on one index are not handled; no game on file was seen to hold them.
+
 ## 38. Parity held out, nineteenth: the Huge map with eight seats (item 5126)
 
 **The rule** (DECISIONS 179 §4, the row rule's second form: a battery is a residue and a map size): residue 0's eight

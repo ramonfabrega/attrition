@@ -6198,3 +6198,43 @@ fn a_grouped_move_order_follows_the_form_s_leader() {
         assert_eq!(gm.leader, f, "unit {u} follows the Form's leader");
     }
 }
+
+/// **A pool slot two armies list is the linked one's record** (item 5131,
+/// `docs/RECGAME.md` §37.2). Army `old`'s group is emptied and unlinked
+/// (`Group::kill`'s `clear(-1)`) but still lists its index; army `new`'s
+/// push lands on that index. The record is `new`'s: `get_open_slot` finds
+/// it held and hands the next push another slot, as row 92's who=5 Special
+/// Forces `5/90` takes 337 beside army 4's 334 on 10437 (run2270).
+///
+/// **Made to fail on purpose**: with `pool_army` answering the first army
+/// on the index, `old`'s empty list opens the slot and the push takes it.
+#[test]
+fn a_slot_two_armies_list_is_the_linked_army_s_record() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1400, 0x1000));
+    let c = spawn(&mut s, 1, t, Pos::new(0x1800, 0x1000));
+    let old = s.init_army(1, None);
+    s.army_add_unit(1, old, a);
+    let new = s.init_army(1, None);
+    s.army_add_unit(1, new, b);
+    let p = s.ai.armies[1].list[old].group.pool.expect("old's slot");
+    // `old` emptied and unlinked; `new` on its index, linked.
+    s.ai.armies[1].list[old].units.clear();
+    s.ai.armies[1].list[old].group.unlinked = true;
+    s.units[a].group_ptr = None;
+    s.ai.armies[1].list[new].group.pool = Some(p);
+    s.ai.armies[1].list[new].group.unlinked = false;
+    s.units[b].group_ptr = Some(p);
+    assert!(old < new, "the stale army is the first on the index");
+    assert_eq!(
+        s.pool_army(1, p),
+        Some(new),
+        "the linked army is the record"
+    );
+    assert_eq!(s.pool_members(1, p), vec![b]);
+    let q = s.pool_slot_for(1, &[c]);
+    assert_ne!(q, p, "the held slot is not open");
+    assert_eq!(s.units[b].group_ptr, Some(p), "and its member keeps it");
+}

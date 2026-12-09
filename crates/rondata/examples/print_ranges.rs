@@ -7,7 +7,8 @@
 //!
 //! `score_recording` names each line's first leaf; this prints the states
 //! round one. `--rec units:68` prints record 68 of the units line on both
-//! sides on every state of the window, parted or not; `--all` prints every
+//! sides on every state of the window, parted or not (`--rec groups:-1` every
+//! record of the line); `--all` prints every
 //! field of a parted range. Exit 0 when nothing differs, 1 when something
 //! does, 2 on an error.
 use rondata::checksum::playback::{Window, print_ranges};

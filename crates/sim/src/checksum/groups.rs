@@ -129,11 +129,7 @@ impl Sim {
         let who = (id / SLOTS_PER_PLAYER) as Player;
         let s = (id % SLOTS_PER_PLAYER) as u8;
         let w = who as usize;
-        let army = self
-            .ai
-            .armies
-            .get(w)
-            .and_then(|x| x.list.iter().find(|a| a.valid && a.group.pool == Some(s)));
+        let army = self.pool_army(who, s).map(|a| &self.ai.armies[w].list[a]);
         let pushed = self
             .orders
             .pushed
