@@ -186,7 +186,9 @@ pub fn print_ranges(
                         if r.field == "who..y_internal" {
                             who = r.bytes[0];
                         }
-                        let wanted = w.record == Some((*name, r.record));
+                        // `--rec LINE:-1`: every record of the line.
+                        let wanted =
+                            w.record == Some((*name, r.record)) || w.record == Some((*name, -1));
                         let parted = r.bytes != t.bytes;
                         if wanted || (parted && w.all) {
                             for (side, bytes) in [("ours", &r.bytes), ("original", &t.bytes)] {
