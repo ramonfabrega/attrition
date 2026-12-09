@@ -7997,15 +7997,80 @@ states, world 10,474 → 10,480, builds 10,477 → 10,480, deaths 10,492 → 10,
 members of record 334 read `stance` 1 in ours and 0 in theirs, for example units record 16 (who=5, TI 282). The writer was not read.
 
 **What is not established.**
-- Army 0's own counts and walk once army 4 has closed. In the original, `Army::normalize` on army 0 reads record 334,
+- ~~Army 0's own counts and walk once army 4 has closed. In the original, `Army::normalize` on army 0 reads record 334,
   43 members and `army` −1, so it counts them. `get_unit(0)` walks the same record, and a later `Army::add_unit` on
   army 0 adds to it. Here army 0 falls back to its own empty list (`army_join_record` and `army_walk_target` both read
-  `pool_army`). No state on file shows a join to army 0 after 10468.
+  `pool_army`). No state on file shows a join to army 0 after 10468.~~ Answered by §39.1 (item 5147): army 0's
+  normalize on 10477 takes the record, and its stance reaches the 39 members.
 - Theirs' writer of 334's `army` −1 on 10468 was not read. `Army::close` and `Army::remove_group` both write only
   that field, and the armies probe was stopped before it printed. Ours' record reached the pushed seat, and that seat
   is what the rule reads.
 - The tie rule. A pushed record stamped on the same tick as the unlinked army's record leaves the army answering. No
   take shows such a tie.
+
+### 39.1 Row 92 from 10477: an unlinked army's normalize takes the closed record on its index (item 5147)
+
+**The frame.** `print_ranges … run2270/map-18 10475 10477` on the base: 10475 and 10476 agree. On 10477 the 39 members
+left on record 334 read `stance` 1 in ours and 0 in theirs, for example units record 16 (who=5, TI 282). With
+`--rec units:16` over 10474 to 10477, both sides read 1 through 10476, and on 10477 theirs reads 0. So **theirs acted**.
+In the same state, record 334's `role` is 1379586 in ours and 1379330 in theirs: theirs re-ran `find_role` and lost
+`0x100` (`ROLE_CIVILIAN`). `num` (39), `stamp` (10475) and the list agree. Also parted on 10477, and gone with the
+rule: three members' guy `end_time`/`cur_anim` (records 2, 38, 108), and who=7's planes 52 and 68 (`cruising_alt`,
+68's `x`).
+
+**The writer.** A unit's `+0xb1` stance takes a group's write in `Group::action_stance@0070d440`, which opens with
+the group's normalize (vslot `+0x14`), so `find_role` re-runs before the stance lands. `Army::set_stance@006f8750`
+reaches it for each group slot `+0x54` whose record's `num` is non-zero. `RON_DEBUG_ARMIES=10474-10477` on the solve
+walk (`RON_ADLER_SOLVE=groups:10477`) names the army: who=5's army 0, on pool index 14 (record 334 = 5·64 + 14),
+status 17 (`MUSTERING | FORMING`), list empty. It ticks on 10477: its counts go from 1 unit to 0 in ours, and
+`Army::process@006f93d0`'s dispatch then calls `set_stance(1)` for mustering and runs `do_forming`, whose arm calls
+`set_stance(0)`. Army 0 has been unlinked from 334 since 10437 (§37.2), and army 4's record has been the index's since
+army 4 closed on 10468 (§39).
+
+**The rule.** `Army::normalize@006f9b50` walks the army's group slots into the groups table and counts the record it
+finds. It never asks the record's `army`. `Army::remove_group@006f8b50` is the only reader of that field there, and it
+runs only on an empty or building record. So in the original, army 0 counts army 4's 39 members as its own, and its
+`set_stance` reaches them. **`Sim::army_take_index_record`, run at the head of `army_normalize_as`: when an unlinked
+army's index holds a newer pushed record (`pool_army` defers to it) that is not a building group, the record moves
+from its `Pushed` seat to the army's and stays unlinked.** The groups line still images it with `army` −1, and from
+then on `pool_army` answers that army on the index.
+
+**The value diff, on 10477** (run2270):
+
+| record | field | ours (base) | theirs | ours (this tree) |
+|---|---|---|---|---|
+| units, 39 members of 334 (e.g. 16, who=5, TI 282) | `stance` | 1 | 0 | 0 |
+| groups 334 | `role` | 1379586 | 1379330 | 1379330 |
+| units 52, 68 (who=7) | `cruising_alt` | 1500, 1900 | 1900, 1400 | 1900, 1400 |
+
+`print_ranges … 10476 10700` on this tree reads 0 ranges.
+
+**The score** (`the_eighteenth_held_out_games_score_as_pinned_row_92`, re-pinned with `repin_held.py --row 92`):
+the first parting moves **10477 → 10983** (units). Units 10,477 → 11,257 states, groups → 11,570, guys → 11,489,
+world → 11,525, builds → 11,539, ammo → 11,602, deaths → 11,705, leaders → 11,526, cities → 11,566, goods → 11,681.
+Items 23,993 → 24,001, whole. Test: `an_unlinked_army_s_normalize_takes_the_closed_record_on_its_index` (sim,
+`groups::group::tests`). `tools/mutate.py` turning the take off (`if true || …`): `mutation: held — zsh exited 101`,
+that test red on `old counts the record's member`.
+
+**The nineteenth's row 40 moves too** (merged with item 5144, §40): who=7's army 7/6 closes on 4569, and army 2,
+unlinked on slot 5, takes record 453 at its normalize, which ordered the group toward (46944, 7776) in theirs on 4576
+(§40's next word). The first parting moves **4577 → 5138** (units, builds, ammo): units 4,632 → 5,140 states, groups
+5,151 → 5,154. `print_ranges … run2301/map-18 4575 4710` on the merged tree reads 0 ranges on every line. Re-pinned
+with `repin_held.py --row 40`.
+
+**The next word, 10983.** `print_ranges … 10981 10983` on this tree: 10981 and 10982 agree. On 10983 one range parts:
+units record 58 (who=6, TI 121, unit slot 3509, at (3720, 36168)), `unit_masks` 8720524 (`0x85108c`) in ours and
+42274956 (`0x285108c`) in theirs. Theirs carries bit `0x2000000`. Its writer was not read. run2270 holds the ranges,
+so no take is needed.
+
+**What is not established.**
+- Which arm of army 0's tick wrote the 0. `do_forming`'s Aggressive arm is the read; the mustering arm's
+  `set_stance(1)` before it changes nothing. No probe split the two, and the state agrees either way.
+- The take runs at the army's normalize, not when the other army closes. Between 10468 and 10477 the record stood as
+  a pushed orphan. Any other army-0 reader in that window (`army_join_record`, `army_walk_target`) still read its
+  own list, and no state on file shows one.
+- An empty record or a building record on the index is not taken. `remove_group` leaves the army listing the index
+  in both cases, and here the army keeps its own list.
 
 ## 40. Parity held out, nineteenth: row 40 from 4460, a push onto an index a linked army lists unlinks that army (item 5144)
 
@@ -8099,6 +8164,28 @@ the orphan's list and state become the army's, and `retire_pushed_on` frees the 
 record is populated as well as when the army's own list is. `close_army` then halts it and re-seats it as an orphan.
 `do_forming` and `march_to_target` claim through the same helper, as `+0x8` writes do in the original.
 
+**4577, taken by item 5147; 5138, read (item 5150; the first act, no build).** The rule above was built
+(`Sim::army_adopt_orphan` in `send_here`'s claim, `2066dbc4d`), and `print_ranges … run2301/map-18 4576 4710` read
+0 ranges. But item 5147's `Sim::army_take_index_record` (§39.1) reaches the same record earlier: at the head of
+army 7/2's 4576 tick, `Army::normalize@006f9b50` counts index 5's record 453, and the existing claim then moves it.
+The build is reverted (`de1ee7ab9`), and row 40 reads **5138 (units, builds, ammo)** on 5147's tree. The solve
+names no field there (builds one one-byte fit among 63 two-byte fits; ammo four births and five deaths; units no
+fit). The take, run2313 (5134 to 5388, every line's ranges; `docs/RUNS.md`): 5135 to 5137 agree, and on 5138 one
+shot parts. Who=4's building record 2000 (`attack_whom` 2) picks a different unit:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| builds 2000 | `attack_ox` | 68 | 28 |
+| ammo 37 | `land_x`, `land_y` | 6473, 23644 | 6988, 23499 |
+| ammo 37 | `ez`, `total_time`, `accuracy` | 396, 17, 306 | 586, 14, 303 |
+| units `2/68` (TI 64), `2/28` (TI 84) | `targeted` | 1, 0 | 0, 1 |
+
+`2/28` stands at (6984, 23496) and `2/68` at (6469, 23641); the shot is launched from (7206, 22201). Both sides
+fire on 5138 and pick different targets. Not read: the building's type, whether 5138 is a retarget or the shot's
+first pick, and the candidate list each side scanned. The next word is the building's target choice on 5137 to
+5138, read from `attack_ox`'s writers (`seams.py --field attack_ox`) with `RON_DEBUG_BUILDS` and `RON_STACKS` on the
+solve walk.
+
 ## 41. Parity held out, nineteenth: row 140 from 5957, a bleed on another's ground is first contact (item 5138)
 
 **Row 140 goes from 1 line whole to 10 of 12** (`score_recording` on run2265, 24,001 states). Leaders, builds,
@@ -8146,6 +8233,48 @@ exited 101`, the test red at its first case.
 
 **What is not established.** The peace arm meets even inside the war grace, where it returns 0, and ours'
 `in_war_grace` is never set. A unit on unowned ground under a non-zero `neutral_attrition` reaches `Leader::meet`
+with `ground` −1 (its body on −1 not read); ours does not call it. ~~Units and guys on 9055 are the next word,
+and no reading has been done on them.~~ (Answered by §42: an upgrade seats the figure on its point.)
+
+## 42. Parity held out, nineteenth: row 140 from 9055, an upgrade seats the figure on its point (item 5149)
+
+**Row 140 is whole: 24,001 of 24,001 states on all twelve lines** (`score_recording` on run2265). Units and guys
+go from 23,994 to 24,001, and the first parting from 9055 to none. The nineteenth reads **5 of 8 whole**
+(`NINETEENTH_LINE` (4, 8) → (5, 8)). Item 5146 built the same site for row 132 of the eighteenth (§35.8, a
+Senator) and landed first. Its implementation is the tree's; this row is the second game the rule closes.
+
+**The solve** (`tools/adler_solve.py … run2265/map-18 units,guys 9055`): units and guys part with the same
+`Δa` 19, and the joint solve places the change inside one record's guys run alone, key (53, 3): seat 4's unit
+53, one figure, moment 410 from the record's start. No one-byte or adjacent-pair fit lands in it; a pair of
+fields does. The record's guy 0 has `x` at record offset 22 and `y` at 26 (18 bytes of array header, then
+`+0x8`'s `type`): `x + 21` and `y − 2`, no carry, give `Δa` 21 − 2 = 19 and moment 22 × 21 − 26 × 2 = 410,
+both exactly.
+
+**The unit** (`RON_DEBUG_UNIT=4/53@9040-9070` through the solve walk): seat 4's Galley (`TypeIndex` 341, sea; index
+53) under a `MoveTo`, **upgraded to a Carrack (342) on 9055**, hits 210 → 250. A ship's guy 0 chases its point
+rather than snapping onto it: on 9054 its body is (2320, 43991) towards (2352, 43990), and on 9055 the frame's
+step leaves it at (2328, 43987) towards the unit's point (2349, 43985).
+
+| row 140, 9055 | field | ours before | theirs (solved) | ours now |
+|---|---|---|---|---|
+| guys, seat 4 unit 53, guy 0 | `x` (+0xc) | 2328 | 2349 | 2349 |
+| guys, seat 4 unit 53, guy 0 | `y` (+0x10) | 43987 | 43985 | 43985 |
+
+**The rule.** `Unit::set_type@00612fa0`'s `NORMAL` tail calls `Guy::set_new_location(guy i, x, y, 1)` over the
+squad with the unit's point. `Guy::set_new_location@005d86f0` stores the point into `+0xc`/`+0x10` unconditionally,
+and off air (`+0x218 != 2`), with `guy_num` under the squad, first moves the occupancy disc with
+`CollCheck::move_unit` when the cell changes; `param_3` then copies the point into `last_x`/`last_y`. Ours'
+adapter (`units/set_type_adapter.rs`, `seat_guy`) wrote `last` alone (item 4263). Item 5146's `seat_guy(0)` now
+writes guy 0's body onto the point and follows with the disc (§35.8); on row 140 it is a ship's body, which
+chases its point, that stood elsewhere.
+
+**Tests.** `a_set_type_seats_guy_0_s_body_on_the_unit_s_point` (sim, `cities_tests.rs`): a body left 21 units
+behind its point stands on it after the type change, and the disc with it.
+
+**What is not established.** The fit is a pair of fields against two sums, not a dump. The whole game agreeing
+from 9055 on is the check that it was the only change. `005d86f0` skips `CollCheck::move_unit` for an air type
+(`+0x218 == 2`); the tree's `seat_guy(0)` follows the disc for every domain, and no row has reached that arm.
+
 with `ground` −1 (its body on −1 not read); ours does not call it. Units and guys on 9055 are the next word,
 and no reading has been done on them.
 

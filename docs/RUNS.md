@@ -48937,6 +48937,9 @@ minutes waited on another lane.
 - **Read by item 5143** (`docs/RECGAME.md` §39): on 10469 theirs' record 334 keeps its 43 members with `army` −1, and
   the tick's push takes 335; with the unlinked army deferring to that record, `print_ranges … 10466 10700` agrees to
   10476 and parts on 10477, `stance` on the 43 members. Runs 2299 and 2300 reserved, not taken.
+- **Read by item 5147** (`docs/RECGAME.md` §39.1): on 10477 theirs' who=5 army 0, unlinked on index 14, ticks and
+  writes stance 0 on record 334's 39 members (`--rec units:16`: 1 on both sides through 10476). With army 0's
+  normalize taking that record, `print_ranges … 10476 10700` reads 0 ranges. Runs 2307 and 2308 reserved, not taken.
 
 Run 2271 was reserved for a packet and not taken.
 ## run2268 — parity held out, eighteenth, row 132's file to 3,158, a packet at logger frame 3152 (2026-12-08, item 5128, `att-5128`)
@@ -49164,3 +49167,22 @@ before the launch (`tools/gamelog/away.sh`). Disk 220 GB free before, 214 after.
   Supply Wagon `7/93` (TI 63), whose own `group` reads −1 → 453 on both sides. On the built tree (`a828a874c`) 4457
   to 4576 agree; 4577 parts on record 453's `ox`, `oy` (ours (0, 0), theirs (46944, 7776)), `order_num` (6, 7) and
   `form_num` (7, 1), with `7/93`'s `unit_masks` (8650752, 8650754), `form_mod` (−1, 50) and `path.size` (10, 20).
+
+## run2313 — parity held out, nineteenth, row 40's file from 5134 to 5388 with every line's ranges (2026-12-09, item 5150, `att-5150`)
+
+`docs/RECGAME.md` §40, "5138, read". **What the disk could not answer**: run2260 holds row 40's sums alone and
+run2301's ranges end on 4710. On item 5147's tree row 40 parts first on 5138 (units, builds, ammo), where
+`tools/adler_solve.py` named no field: builds one one-byte fit (record 2000, 68 → 28) among 63 two-byte fits,
+ammo four births and five deaths, units no fit. The take: `zsh tools/pass_takes.sh
+~/Library/Caches/attrition/lane-5150 --wait 3600` on a one-line `takes.tsv` (`run2313`,
+`item5126-row040-24000.rcx`, end 5388, word 5138), launched through RonDriver.app at 15:35:17, `waitrun.sh` exit 0
+at 15:42:38 (−05:00), receipt `last_frame` 5388, no relaunch. The console was 366 s idle at the first ask and
+915 s at the launch (`tools/gamelog/away.sh`). Disk 203 GB free before, 201 after. Map 18, seed 12345.
+
+- `rontrace.ranges` 944,931,784 bytes, SHA-256 `06489b3ea3fddcd178d726dd3dfae943b013d0fd0c4d3c01bc56bc6f2050dade`;
+  `rontrace.log` 1,248,000,128 bytes, SHA-256 `4979f27ad1418202801fe7074b47f70e19e105d0ade2ebb46a82904c106f010e`,
+  and its sums file 20,334,080. Filed with `filerun.py run2313 heldout19-row040-ranges-5388` (linked).
+- **Printed** (`print_ranges … run2313/map-18 5134 5138 --all` on `99dd80726`): 5135 to 5137 agree. On 5138 four
+  ranges part, all from one shot: builds record 2000 (`founder` 4, `attack_whom` 2) `attack_ox` ours 68, theirs
+  28; ammo record 37 (launched from (7206, 22201)) lands at ours (6473, 23644), theirs (6988, 23499); and units
+  `2/68` (TI 64) and `2/28` (TI 84) swap `targeted`, 1 and 0 against 0 and 1.
