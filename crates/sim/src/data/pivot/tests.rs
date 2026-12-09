@@ -2995,6 +2995,61 @@ fn the_original_s_release_agrees_on_every_cell_for_item_4559() {
     assert!(off.is_empty(), "{} cells disagree", off.len());
 }
 
+/// **The Royal Mameluke's walk agrees with the original on every cell**
+/// (item 5134, parked 4559a): `$RON_RELEASE_TABLE_5134` is the directory
+/// holding `pivot-148-n0-a10-t7.txt` and `…-t21.txt` (`deg i t x y z`, every
+/// facing degree × every turret step), outside git
+/// (`~/ron-data/lab-experiments/2026-12-09-item-5134/pivots/`), written by
+/// `get_position.py … pivot 148 0 10 <time> 1` on run2283's packet, the
+/// first on disk to store piece 148. Red with no rows (`no row for`).
+#[test]
+fn the_original_s_release_agrees_on_every_cell_for_item_5134() {
+    let Ok(dir) = std::env::var("RON_RELEASE_TABLE_5134") else {
+        eprintln!("skipping: set RON_RELEASE_TABLE_5134 (item 5134's oracle)");
+        return;
+    };
+    let mut names: Vec<_> = std::fs::read_dir(&dir)
+        .expect("RON_RELEASE_TABLE_5134")
+        .map(|e| e.expect("entry").file_name().into_string().expect("utf-8"))
+        .filter(|n| n.starts_with("pivot-") && n.ends_with(".txt"))
+        .collect();
+    names.sort();
+    let (mut files, mut rows, mut off) = (0, 0, Vec::new());
+    for name in names {
+        // `pivot-<piece>-n<node>-a<anim>-t<time>.txt`
+        let f: Vec<&str> = name[..name.len() - ".txt".len()].split('-').collect();
+        let piece: i32 = f[1].parse().expect("piece");
+        let node: i8 = f[2][1..].parse().expect("node");
+        let anim: i8 = f[3][1..].parse().expect("anim");
+        let time: u32 = f[4][1..].parse().expect("time");
+        let r =
+            release_node(piece, anim, time, node).unwrap_or_else(|| panic!("no row for {name}"));
+        assert_eq!((r.piece, r.node), (piece, i32::from(node)), "{name}");
+        let table = std::fs::read_to_string(format!("{dir}/{name}")).expect("table");
+        for line in table.lines() {
+            let c: Vec<i32> = line
+                .split_whitespace()
+                .take(6)
+                .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+                .collect();
+            let got = release_offset_at(&r, c[0], c[2]);
+            if got != (c[3], c[4], c[5]) {
+                off.push(format!(
+                    "LAND a{anim} t{time} ({}, {}, {}, {}) ours {got:?} z {}",
+                    c[0], c[2], c[3], c[4], c[5]
+                ));
+            }
+            rows += 1;
+        }
+        files += 1;
+    }
+    for o in &off {
+        eprintln!("{o}");
+    }
+    assert_eq!((files, rows), (2, 2 * 256 * 361), "{dir}");
+    assert!(off.is_empty(), "{} cells disagree", off.len());
+}
+
 /// **Item 4574's pivot rows agree with the original on every cell**
 /// (`docs/COMBAT.md` §55): `$RON_RELEASE_TABLE_4574` is the directory
 /// holding `pivot-<piece>-n<node>-a<anim>-t<time>.txt` (`deg i t x y z`,

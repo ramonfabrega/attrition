@@ -10635,10 +10635,9 @@ stays idle. Nothing is named for it.
 - **`ATTACK_GROUND`**: `set_all_pivots` bears on the order's point. This
   crate writes nothing for it.
 - **`des_node_flags`** is not carried: nothing in the simulation reads it.
-- **The Royal Mameluke's (piece 148) `CHAR_ATTACKWALK` rows and `(4, 0, 0)`
-  pivot** (item 4559, parked 4559a): no packet of the 145 on disk serves
-  either, so its two walking keys (frames 7 and 21) still leave from the
-  figure's square, and its `NODES` row is its `CHAR_ATTACK1` pivot entry.
+- ~~**The Royal Mameluke's (piece 148) `CHAR_ATTACKWALK` rows and `(4, 0,
+  0)` pivot**~~ (4559a): run2283's packet stores both (item 5134,
+  `docs/RECGAME.md` §38.2).
 - **A row copied from a packet is not swept until a table checks it**
   (item 4574): the French Dragoon's (piece 139) `CHAR_ATTACKWALK` release
   row had carried no `float_lands` since item 3359, and the original's pivot

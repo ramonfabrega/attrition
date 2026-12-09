@@ -5180,7 +5180,8 @@ const RELEASES: &[(i32, i8, u32, Release)] = &[
     // for its six `CHAR_ATTACK1`..`3` events (frames 8, 21; 5, 18; 12, 16).
     // run1579's `--init` writes 198's, 231's `CHAR_ATTACK2` and 1193's three
     // attack keys as the stored rows bit for bit. 148's two
-    // `CHAR_ATTACKWALK` events (frames 7 and 21) are on no packet (4559a).
+    // `CHAR_ATTACKWALK` events (frames 7 and 21) were on no packet (4559a)
+    // until run2283's (item 5134, below).
     // `float_lands` from `get_position`'s pivot arm under unicorn on the
     // same packets at every cell
     // (`tests::the_original_s_release_agrees_on_every_cell_for_item_4559`).
@@ -5306,6 +5307,36 @@ const RELEASES: &[(i32, i8, u32, Release)] = &[
             pivot: [-60_000, -1_480_000, 32_630_001],
             at: [3_391_179, -16_833_715, 14_928_272],
             float_lands: &[(129, 155, 77, 0), (219, 155, 0, 77), (309, 155, -77, 0)],
+        },
+    ),
+    // **The Royal Mameluke's two `CHAR_ATTACKWALK` events** (item 5134,
+    // parked 4559a; `docs/RECGAME.md` §38.2): run2283's packet (row 80 of
+    // the nineteenth at logger frame 3562, who=7's `7/28` fielded) stores
+    // piece 148's seventeen entries, its six attack rows above bit for bit
+    // and its `(4, 0, 0)` `(0.0, −1.48, 31.05)`, `NODES`' row. The walk's
+    // pivot node moves with the frame, as no attack frame's does.
+    (
+        148,
+        crate::units::anim::ATTACKWALK,
+        7,
+        Release {
+            piece: 148,
+            node: 0,
+            pivot: [455_474, -1_812_552, 32_583_481],
+            at: [-7_559_564, -27_735_373, 11_014_309],
+            float_lands: &[(255, 340, 137, -50), (358, 300, 102, 103)],
+        },
+    ),
+    (
+        148,
+        crate::units::anim::ATTACKWALK,
+        21,
+        Release {
+            piece: 148,
+            node: 0,
+            pivot: [387_448, -1_915_404, 32_743_061],
+            at: [5_593_696, -25_906_538, 11_559_067],
+            float_lands: &[(268, 236, -85, -87)],
         },
     ),
     (

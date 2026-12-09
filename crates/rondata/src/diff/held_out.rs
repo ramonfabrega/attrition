@@ -23567,7 +23567,9 @@ pub(crate) const FIFTH: Battery = Battery {
 /// leaf (who=3's six Citizens' heights over a nuke's crater on 6701), all
 /// eight pinned as found by item 5094. The nineteenth joined when item
 /// 5135 read row 60's leaf (who=7's caravan's partner walk, leader by
-/// leader, on 5814), all eight pinned as found by item 5126.
+/// leader, on 5814), all eight pinned as found by item 5126; item 5134,
+/// landing beside it, read row 80's (the Royal Mameluke `7/28`'s walking
+/// release on 3563).
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
