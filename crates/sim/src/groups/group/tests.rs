@@ -6396,3 +6396,68 @@ fn a_closed_army_s_record_holds_the_index_an_unlinked_army_lists() {
     assert_ne!(q, p, "the held slot is not open");
     assert_eq!(s.units[b].group_ptr, Some(p), "and its member keeps it");
 }
+
+/// **An unlinked army's normalize takes the record on its index** (item
+/// 5147, `docs/RECGAME.md` §39.1). `Army::normalize@006f9b50` counts the
+/// record its group slot names and never asks its `army`. Once the army
+/// whose push took the index has closed, the army still listing the index
+/// counts that record's members, and its stance reaches them. Row 92's
+/// who=5 army 0 (record 334) ticks on 10477, and run2270's 39 members of
+/// army 4's closed record read stance 0 where ours kept 1.
+///
+/// **Made to fail on purpose**: without the take, `old`'s normalize
+/// counts its own empty list and the record stays a pushed orphan.
+#[test]
+fn an_unlinked_army_s_normalize_takes_the_closed_record_on_its_index() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1400, 0x1000));
+    let old = s.init_army(1, None);
+    s.army_add_unit(1, old, a);
+    let new = s.init_army(1, None);
+    s.army_add_unit(1, new, b);
+    let p = s.ai.armies[1].list[old].group.pool.expect("old's slot");
+    s.ai.armies[1].list[old].units.clear();
+    s.ai.armies[1].list[old].group.unlinked = true;
+    s.ai.armies[1].list[old].group.stamp = 10;
+    s.units[a].group_ptr = None;
+    s.ai.armies[1].list[new].group.pool = Some(p);
+    s.ai.armies[1].list[new].group.unlinked = false;
+    s.ai.armies[1].list[new].group.stamp = 20;
+    s.units[b].group_ptr = Some(p);
+    s.close_army(1, new);
+    assert_eq!(
+        s.pool_army(1, p),
+        None,
+        "before the normalize, the record answers"
+    );
+    s.army_normalize_as(1, old, true);
+    assert_eq!(
+        s.ai.armies[1].list[old].units,
+        vec![b],
+        "old counts the record's member"
+    );
+    assert_eq!(s.ai.armies[1].list[old].num_units, 1);
+    assert!(
+        s.ai.armies[1].list[old].group.unlinked,
+        "the record still names no army"
+    );
+    assert_eq!(
+        s.ai.armies[1].list[old].group.stamp, 20,
+        "the record is the closed army's"
+    );
+    assert_eq!(s.pool_army(1, p), Some(old));
+    assert!(
+        !s.orders
+            .pushed
+            .iter()
+            .any(|x| x.who == 1 && x.state.pool == Some(p)),
+        "one record on the index"
+    );
+    assert_eq!(s.pool_members(1, p), vec![b]);
+    s.units[b].stance = 1;
+    let g = s.army_group(1, old);
+    s.group_action_stance(&g, 0);
+    assert_eq!(s.units[b].stance, 0, "the army's stance reaches the member");
+}

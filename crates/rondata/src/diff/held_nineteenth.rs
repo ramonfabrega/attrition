@@ -1454,18 +1454,23 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // (ammo) -> 4460 (groups). Item 5144 (`docs/RECGAME.md` §40):
         // who=7 army 6's push onto army 2's emptied slot 5 unlinks army 2,
         // so record 453 is army 6's; groups 4,460 -> 5,151 agreeing, the
-        // first parting 4460 (groups) -> 4577 (units and groups).
+        // first parting 4460 (groups) -> 4577 (units and groups). Item 5147
+        // (`docs/RECGAME.md` §39.1), merged with 5144: army 7/6 closes on
+        // 4569 and army 2, unlinked on slot 5, takes record 453 at its
+        // normalize; units 4,632 -> 5,140, groups 5,151 -> 5,154 agreeing,
+        // the first parting 4577 (units and groups) -> 5138 (units, builds,
+        // ammo).
         moved: Some(super::held_out::Score {
             states: 15334,
             agreed: [
-                4632, 5138, 15334, 5152, 5211, 5151, 5184, 5151, 5243, 14350, 5377, 5211,
+                5140, 5138, 15334, 5152, 5211, 5154, 5184, 5151, 5243, 14350, 5377, 5211,
             ],
             first: &[
-                ("units", (4577, Some(325715429), 1707279652)),
+                ("units", (5138, Some(3537950850), 120182914)),
                 ("builds", (5138, Some(781806323), 3385748171)),
                 ("ammo", (5138, Some(3803346681), 826373909)),
                 ("deaths", (5211, Some(1581012844), 2868667263)),
-                ("groups", (4577, Some(2788704341), 3300737509)),
+                ("groups", (5154, Some(1942739132), 31054066)),
                 ("guys", (5154, Some(2549763423), 1017138495)),
                 ("leaders", (5151, Some(4123743482), 3805762912)),
                 ("cities", (5243, Some(1500254566), 2865107255)),
