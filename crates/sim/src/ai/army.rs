@@ -595,13 +595,7 @@ impl Sim {
             self.army_add_group_get_num_cap(who, slot, &chain, s);
             s
         } else {
-            let seat = crate::groups::group::Seat::Army(who, slot);
-            let before = self.ai.armies[w].list[slot].units.len() as i32;
-            self.seat_add(seat, u, false, false);
-            let a = &mut self.ai.armies[w].list[slot];
-            a.num_units += a.units.len() as i32 - before;
-            a.num_captains += 1;
-            a.group.pool.expect("a live group has a slot")
+            self.army_join_record(who, slot, u)
         };
         self.set_group(u, Some(pool));
     } // absorbs Army::member

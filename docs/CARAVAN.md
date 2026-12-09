@@ -154,6 +154,19 @@ and every city `c` of that leader:
 The score is `Caravan::trade_value@0073d9d0`, **quadrupled** when the home
 city is the caravan owner's own, and the highest wins:
 
+**The walk is leader by leader, and a tie goes to the first** (item 5135,
+off the listing and a diff). The outer loop steps `leaders.list` by
+`0x6eec` from leader 0 to its end (`0xe71ef8`), the inner one each leader's
+own `num_cities` (`+0x408`), and a candidate replaces the best only on
+`local_40 < iVar8`, strictly. The global city array mixes owners, so this
+crate's walk of it in array order answered a tie the other way. Row 60 of
+the nineteenth at 5814: who=7's Caravan `7/2319` (TI 59), homed on who=7's
+city 3, had who=7's city 0 (global record 5) and who=5's city 1 (record
+13) at one value; theirs took who=5's (`whose` 5, `oxx` 2013, record 13's
+`vans` 3 → 4), ours who=7's. *Diff-backed*: run2282's ranges read 0
+parted from 5813 to the game's close on 6062 with the walk in leader
+order (`a_tied_partner_goes_to_the_lower_leader_s_city`).
+
 ```
 v = get_trade_value(a) + get_trade_value(b)
 d = distance band                                (0 under ¼ the map's width,
