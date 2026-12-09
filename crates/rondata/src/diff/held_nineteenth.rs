@@ -1443,26 +1443,29 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // Item 5136 (`docs/RECGAME.md` §38.3, `launch::BAY_FLOAT_LANDS`):
         // the Carrack's round at heading 283 leaves from the original's
         // truncated single; ammo 4,416 -> 4,478, the first parting 4134
-        // (ammo) -> 4460 (groups).
+        // (ammo) -> 4460 (groups). Item 5144 (`docs/RECGAME.md` §40):
+        // who=7 army 6's push onto army 2's emptied slot 5 unlinks army 2,
+        // so record 453 is army 6's; groups 4,460 -> 5,151 agreeing, the
+        // first parting 4460 (groups) -> 4577 (units and groups).
         moved: Some(super::held_out::Score {
             states: 15334,
             agreed: [
-                4476, 4483, 15334, 4478, 4483, 4460, 4477, 4481, 4486, 13534, 4600, 4477,
+                4632, 5138, 15334, 5152, 5211, 5151, 5184, 5151, 5243, 14350, 5377, 5211,
             ],
             first: &[
-                ("units", (4476, Some(1197878210), 1767909904)),
-                ("builds", (4483, Some(824335105), 3117177594)),
-                ("ammo", (4478, Some(2435472744), 203317763)),
-                ("deaths", (4483, Some(2139509756), 2910540799)),
-                ("groups", (4460, Some(3278569108), 3083402792)),
-                ("guys", (4477, Some(3345496416), 1961638835)),
-                ("leaders", (4481, Some(3600184363), 3745936607)),
-                ("cities", (4486, Some(1809249623), 1752102231)),
-                ("items", (4636, Some(3892448621), 3915517301)),
-                ("goods", (4557, Some(2572363874), 1458645154)),
-                ("world", (4477, Some(3042622985), 124698214)),
+                ("units", (4577, Some(325715429), 1707279652)),
+                ("builds", (5138, Some(781806323), 3385748171)),
+                ("ammo", (5138, Some(3803346681), 826373909)),
+                ("deaths", (5211, Some(1581012844), 2868667263)),
+                ("groups", (4577, Some(2788704341), 3300737509)),
+                ("guys", (5154, Some(2549763423), 1017138495)),
+                ("leaders", (5151, Some(4123743482), 3805762912)),
+                ("cities", (5243, Some(1500254566), 2865107255)),
+                ("items", (5887, Some(4222552501), 4211018157)),
+                ("goods", (5377, Some(3725603186), 4272828850)),
+                ("world", (5211, Some(545218161), 2511036191)),
             ],
-            over: Some(9671),
+            over: Some(8590),
         }),
     }),
     // run2261: row 60

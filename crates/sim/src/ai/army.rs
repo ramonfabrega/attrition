@@ -574,7 +574,7 @@ impl Sim {
             // `Army::add_group` writes the record's `army` back.
             self.ai.armies[w].list[slot].adopted = false;
             // **And so the record names no other army** (item 5144,
-            // `docs/RECGAME.md` §38.4): an army whose members died still
+            // `docs/RECGAME.md` §40): an army whose members died still
             // lists the index — `Group::normalize` prunes and writes no
             // link, and `remove_group` waits on its own `normalize` — and
             // `get_open_slot` hands the emptied index to this push. Its

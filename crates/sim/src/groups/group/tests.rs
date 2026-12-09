@@ -6240,7 +6240,7 @@ fn a_slot_two_armies_list_is_the_linked_army_s_record() {
 }
 
 /// **A push onto an index a linked army lists unlinks that army** (item
-/// 5144, `docs/RECGAME.md` §38.4). Army `old`'s member died: its list is
+/// 5144, `docs/RECGAME.md` §40). Army `old`'s member died: its list is
 /// pruned and its record still names it (`Group::normalize` writes no
 /// link). `get_open_slot` hands `new`'s push that emptied index, and
 /// `Army::add_group` writes `new`'s number into the one record, so the
