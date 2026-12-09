@@ -162,5 +162,13 @@ both archives. The pass before it is
 ## The gate
 
 `gate-pass-1209.log`, whole with `--require-fixtures`, on the pass's
-commit. Its verdict is the log's last line and the handover's check; this
-record was written before it ran.
+commit `ecef6edf4`. **The pass did not run it.** Its row read 462 k at the
+gate and `tools/gate_run.sh` refused, exit 94, past the 450 k ceiling: the
+pass had held its context through the acts, seven takes and nine items
+without asking its depth. It handed over ungated (`handover.py to
+commander --opener-file … --ungated`), and the fresh `commander` row
+gates the commit whole and pushes it. Before the commit the pass ran
+`tools/guard.sh`, `tools/offline_tests.py` and 84 release pins green on
+the tree (`pass-1208/guard-4.log`, `offline2.log`, `pins.log`); the timed
+suite it did not run. A pass asks `python3 tools/ctx.py` after its acts,
+as a builder's brief asks of a builder.
