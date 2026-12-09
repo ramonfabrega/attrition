@@ -7504,8 +7504,8 @@ Guy 0 trails its unit by one `Guy::move`, so on a frame the unit stepped the fig
 22, 24, 26 `0x23`/`0x3b` → `0x27`/`0x3f`, theirs. `print_ranges … 4326 4340` reads 0 ranges.
 
 **The score.** Row 132 (run2211, 11,846 states): units 4,328 → 4,873, the first parting 4328 → 4873 (units); every
-line moves (guys and world 4,874, ammo 4,893, items 9,162), and ours no longer ends on 11773. `repin_held.py --row
-132 --write`.
+line moves (guys and world 4,874, ammo 4,893, items 9,162), and ours is over on 11846, the original's tick (11773
+before): `GAME_END` 72 → 73 of 74. `repin_held.py --row 132 --write`.
 
 **Tests.** `row_132_s_senator_4_153_re_typed_the_president_stands_on_its_point_on_4328` (rondata, `held_eighteenth`):
 `tools/mutate.py` dropping the body's seat holds, `((13674, 26949), (13656, 26904))`.
