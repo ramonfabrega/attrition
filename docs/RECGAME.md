@@ -7962,12 +7962,71 @@ states, world 10,474 → 10,480, builds 10,477 → 10,480, deaths 10,492 → 10,
 members of record 334 read `stance` 1 in ours and 0 in theirs, for example units record 16 (who=5, TI 282). The writer was not read.
 
 **What is not established.**
-- Army 0's own counts and walk once army 4 has closed. In the original, `Army::normalize` on army 0 reads record 334,
+- ~~Army 0's own counts and walk once army 4 has closed. In the original, `Army::normalize` on army 0 reads record 334,
   43 members and `army` −1, so it counts them. `get_unit(0)` walks the same record, and a later `Army::add_unit` on
   army 0 adds to it. Here army 0 falls back to its own empty list (`army_join_record` and `army_walk_target` both read
-  `pool_army`). No state on file shows a join to army 0 after 10468.
+  `pool_army`). No state on file shows a join to army 0 after 10468.~~ Answered by §39.1 (item 5147): army 0's
+  normalize on 10477 takes the record, and its stance reaches the 39 members.
 - Theirs' writer of 334's `army` −1 on 10468 was not read. `Army::close` and `Army::remove_group` both write only
   that field, and the armies probe was stopped before it printed. Ours' record reached the pushed seat, and that seat
   is what the rule reads.
 - The tie rule. A pushed record stamped on the same tick as the unlinked army's record leaves the army answering. No
   take shows such a tie.
+
+### 39.1 Row 92 from 10477: an unlinked army's normalize takes the closed record on its index (item 5147)
+
+**The frame.** `print_ranges … run2270/map-18 10475 10477` on the base: 10475 and 10476 agree. On 10477 the 39 members
+left on record 334 read `stance` 1 in ours and 0 in theirs, for example units record 16 (who=5, TI 282). With
+`--rec units:16` over 10474 to 10477, both sides read 1 through 10476, and on 10477 theirs reads 0. So **theirs acted**.
+In the same state, record 334's `role` is 1379586 in ours and 1379330 in theirs: theirs re-ran `find_role` and lost
+`0x100` (`ROLE_CIVILIAN`). `num` (39), `stamp` (10475) and the list agree. Also parted on 10477, and gone with the
+rule: three members' guy `end_time`/`cur_anim` (records 2, 38, 108), and who=7's planes 52 and 68 (`cruising_alt`,
+68's `x`).
+
+**The writer.** A unit's `+0xb1` stance takes a group's write in `Group::action_stance@0070d440`, which opens with
+the group's normalize (vslot `+0x14`), so `find_role` re-runs before the stance lands. `Army::set_stance@006f8750`
+reaches it for each group slot `+0x54` whose record's `num` is non-zero. `RON_DEBUG_ARMIES=10474-10477` on the solve
+walk (`RON_ADLER_SOLVE=groups:10477`) names the army: who=5's army 0, on pool index 14 (record 334 = 5·64 + 14),
+status 17 (`MUSTERING | FORMING`), list empty. It ticks on 10477: its counts go from 1 unit to 0 in ours, and
+`Army::process@006f93d0`'s dispatch then calls `set_stance(1)` for mustering and runs `do_forming`, whose arm calls
+`set_stance(0)`. Army 0 has been unlinked from 334 since 10437 (§37.2), and army 4's record has been the index's since
+army 4 closed on 10468 (§39).
+
+**The rule.** `Army::normalize@006f9b50` walks the army's group slots into the groups table and counts the record it
+finds. It never asks the record's `army`. `Army::remove_group@006f8b50` is the only reader of that field there, and it
+runs only on an empty or building record. So in the original, army 0 counts army 4's 39 members as its own, and its
+`set_stance` reaches them. **`Sim::army_take_index_record`, run at the head of `army_normalize_as`: when an unlinked
+army's index holds a newer pushed record (`pool_army` defers to it) that is not a building group, the record moves
+from its `Pushed` seat to the army's and stays unlinked.** The groups line still images it with `army` −1, and from
+then on `pool_army` answers that army on the index.
+
+**The value diff, on 10477** (run2270):
+
+| record | field | ours (base) | theirs | ours (this tree) |
+|---|---|---|---|---|
+| units, 39 members of 334 (e.g. 16, who=5, TI 282) | `stance` | 1 | 0 | 0 |
+| groups 334 | `role` | 1379586 | 1379330 | 1379330 |
+| units 52, 68 (who=7) | `cruising_alt` | 1500, 1900 | 1900, 1400 | 1900, 1400 |
+
+`print_ranges … 10476 10700` on this tree reads 0 ranges.
+
+**The score** (`the_eighteenth_held_out_games_score_as_pinned_row_92`, re-pinned with `repin_held.py --row 92`):
+the first parting moves **10477 → 10983** (units). Units 10,477 → 11,257 states, groups → 11,570, guys → 11,489,
+world → 11,525, builds → 11,539, ammo → 11,602, deaths → 11,705, leaders → 11,526, cities → 11,566, goods → 11,681.
+Items 23,993 → 24,001, whole. Test: `an_unlinked_army_s_normalize_takes_the_closed_record_on_its_index` (sim,
+`groups::group::tests`). `tools/mutate.py` turning the take off (`if true || …`): `mutation: held — zsh exited 101`,
+that test red on `old counts the record's member`.
+
+**The next word, 10983.** `print_ranges … 10981 10983` on this tree: 10981 and 10982 agree. On 10983 one range parts:
+units record 58 (who=6, TI 121, unit slot 3509, at (3720, 36168)), `unit_masks` 8720524 (`0x85108c`) in ours and
+42274956 (`0x285108c`) in theirs. Theirs carries bit `0x2000000`. Its writer was not read. run2270 holds the ranges,
+so no take is needed.
+
+**What is not established.**
+- Which arm of army 0's tick wrote the 0. `do_forming`'s Aggressive arm is the read; the mustering arm's
+  `set_stance(1)` before it changes nothing. No probe split the two, and the state agrees either way.
+- The take runs at the army's normalize, not when the other army closes. Between 10468 and 10477 the record stood as
+  a pushed orphan. Any other army-0 reader in that window (`army_join_record`, `army_walk_target`) still read its
+  own list, and no state on file shows one.
+- An empty record or a building record on the index is not taken. `remove_group` leaves the army listing the index
+  in both cases, and here the army keeps its own list.

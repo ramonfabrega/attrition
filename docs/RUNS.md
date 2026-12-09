@@ -48937,6 +48937,9 @@ minutes waited on another lane.
 - **Read by item 5143** (`docs/RECGAME.md` §39): on 10469 theirs' record 334 keeps its 43 members with `army` −1, and
   the tick's push takes 335; with the unlinked army deferring to that record, `print_ranges … 10466 10700` agrees to
   10476 and parts on 10477, `stance` on the 43 members. Runs 2299 and 2300 reserved, not taken.
+- **Read by item 5147** (`docs/RECGAME.md` §39.1): on 10477 theirs' who=5 army 0, unlinked on index 14, ticks and
+  writes stance 0 on record 334's 39 members (`--rec units:16`: 1 on both sides through 10476). With army 0's
+  normalize taking that record, `print_ranges … 10476 10700` reads 0 ranges. Runs 2307 and 2308 reserved, not taken.
 
 Run 2271 was reserved for a packet and not taken.
 ## run2268 — parity held out, eighteenth, row 132's file to 3,158, a packet at logger frame 3152 (2026-12-08, item 5128, `att-5128`)
