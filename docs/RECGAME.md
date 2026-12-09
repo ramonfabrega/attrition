@@ -7657,7 +7657,14 @@ who=5's units (`think_frame` 10466, `stamp` 10468), and 45 of who=5's units read
 TI 282, 131, 54 and 139); theirs holds one more groups record from 335 on, and the squad `5/64`, `5/65` walks at
 `last_speed` 30 theirs, 41 ours.
 
-Test: `an_unlinked_army_s_joiner_walks_to_the_index_s_first_member` (sim, `groups::group::tests`).
+**The score** (`the_eighteenth_held_out_games_score_as_pinned_row_92`, its print re-pinned by `repin_held.py --row
+92 --write`): units, groups and guys agree 10,439 → 10,469 states, world 10,439 → 10,474, builds 10,464 → 10,477,
+leaders 10,449 → 10,478, deaths 10,446 → 10,492, cities 10,476 → 10,501; ammo 10,563 → 10,531 and goods 11,054 →
+10,785 agree fewer, each first parting later (ammo 10442 → 10476) or earlier (goods 11054 → 10785). The row's first
+parting moves **10439 → 10469** (units, groups, guys, world).
+
+Test: `an_unlinked_army_s_joiner_walks_to_the_index_s_first_member` (sim, `groups::group::tests`); `tools/mutate.py`
+answering no linked army (`.filter(|&o| o != slot && false)`): `mutation: held — zsh exited 101`, that test red.
 
 **What is not established.**
 - Army 0's own counts: the original's `normalize` writes army 0's `num_units`, captains and standard line from record
