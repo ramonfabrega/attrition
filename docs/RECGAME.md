@@ -8087,5 +8087,40 @@ exited 101`, the test red at its first case.
 
 **What is not established.** The peace arm meets even inside the war grace, where it returns 0, and ours'
 `in_war_grace` is never set. A unit on unowned ground under a non-zero `neutral_attrition` reaches `Leader::meet`
-with `ground` −1 (its body on −1 not read); ours does not call it. Units and guys on 9055 are the next word,
-and no reading has been done on them.
+with `ground` −1 (its body on −1 not read); ours does not call it. ~~Units and guys on 9055 are the next word,
+and no reading has been done on them.~~ (Answered by §42: an upgrade seats the figure on its point.)
+
+## 42. Parity held out, nineteenth: row 140 from 9055, an upgrade seats the figure on its point (item 5149)
+
+Score: pending.
+
+**The solve** (`tools/adler_solve.py … run2265/map-18 units,guys 9055`): units and guys part with the same
+`Δa` 19, and the joint solve places the change inside one record's guys run alone, key (53, 3): seat 4's unit
+53, one figure, moment 410 from the record's start. No one-byte or adjacent-pair fit lands in it; a pair of
+fields does. The record's guy 0 has `x` at record offset 22 and `y` at 26 (18 bytes of array header, then
+`+0x8`'s `type`): `x + 21` and `y − 2`, no carry, give `Δa` 21 − 2 = 19 and moment 22 × 21 − 26 × 2 = 410,
+both exactly.
+
+**The unit** (`RON_DEBUG_UNIT=4/53@9040-9070` through the solve walk): seat 4's Galley (`TypeIndex` 341, sea; index
+53) under a `MoveTo`, **upgraded to a Carrack (342) on 9055**, hits 210 → 250. A ship's guy 0 chases its point
+rather than snapping onto it: on 9054 its body is (2320, 43991) towards (2352, 43990), and on 9055 the frame's
+step leaves it at (2328, 43987) towards the unit's point (2349, 43985).
+
+| row 140, 9055 | field | ours before | theirs (solved) | ours now |
+|---|---|---|---|---|
+| guys, seat 4 unit 53, guy 0 | `x` (+0xc) | 2328 | 2349 | 2349 |
+| guys, seat 4 unit 53, guy 0 | `y` (+0x10) | 43987 | 43985 | 43985 |
+
+**The rule.** `Unit::set_type@00612fa0`'s `NORMAL` tail calls `Guy::set_new_location(guy i, x, y, 1)` over the
+squad with the unit's point. `Guy::set_new_location@005d86f0` stores the point into `+0xc`/`+0x10` unconditionally,
+and off air (`+0x218 != 2`), with `guy_num` under the squad, first moves the occupancy disc with
+`CollCheck::move_unit` when the cell changes; `param_3` then copies the point into `last_x`/`last_y`. Ours'
+adapter (`units/set_type_adapter.rs`, `seat_guy`) wrote `last` alone (item 4263), which agreed for every land unit
+because its guy 0 already stands on its point. It now writes guy 0's body onto the point and, off air, follows
+with `Sim::coll_follow`.
+
+**Tests.** `a_set_type_seats_guy_0_s_body_on_the_unit_s_point` (sim, `cities_tests.rs`): a body left 21 units
+behind its point stands on it after the type change, and the disc with it.
+
+**What is not established.** The solve's fit is a pair of fields against two sums, not a dump; the score is the
+check that it was the only change. The air arm (no disc move) is read, not reached by a row.
