@@ -442,11 +442,25 @@ impl Sim {
                 continue;
             }
             let o = i as Player;
-            let seen = (0..self.buildings.len()).any(|b| {
+            let first = (0..self.buildings.len()).find(|&b| {
                 self.buildings[b].owner == o
                     && self.buildings[b].alive
                     && self.target_seen_by(who, Obj::Building(b))
             });
+            let seen = first.is_some();
+            if let (Some(b), true) = (first, std::env::var("RON_PROBE_5137").is_ok()) {
+                eprintln!(
+                    "PROBE5137 census frame {} who {who} o {o} b {b} ty {:?} pos ({},{}) ever_seen {:#x} started {} active {} reveal_map {}",
+                    self.frame,
+                    self.buildings[b].ty,
+                    self.buildings[b].pos.x,
+                    self.buildings[b].pos.y,
+                    self.buildings[b].ever_seen,
+                    self.buildings[b].started,
+                    self.buildings[b].active,
+                    self.ai.lobby.reveal_map
+                );
+            }
             if seen {
                 self.meet(who, o);
             }
