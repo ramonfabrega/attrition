@@ -1790,14 +1790,6 @@ impl Sim {
                 ap.attack
             );
             eprintln!(
-                "P5153g ct36 {} ct39 {} obsidian {} garrison {:?} can_type {}",
-                self.count_inside_type(pb, crate::combat::build_attack_view::COUNT_TYPE, 0x36),
-                self.count_inside_type(pb, crate::combat::build_attack_view::COUNT_TYPE, 0x39),
-                self.has_rare(self.buildings[pb].owner, crate::economy::OBSIDIAN),
-                self.buildings[pb].garrison.iter().map(|&g| (self.units[g].index, self.units[g].type_index, self.units[g].inside == Some(pb), self.unit_line_is(g, 0x36), self.unit_line_is(g, 0x39))).collect::<Vec<_>>(),
-                self.tech.get(self.buildings[pb].owner as usize).map(|p| self.tables.tech_tree.tribe_can_type(&self.tables.setup, p, 0x36)).unwrap_or(-9),
-            );
-            eprintln!(
                 "P5153v frame {} cand {} cost {} t_attack {} type_attack {} left {} health {} max {} moving {} supply {} dmg {} v_before_dmg {} ai {} order {:?} armor {:?}",
                 self.frame, self.units[u].index, tp.cost, t_attack, tp.attack, left, self.units[u].health, self.units[u].max_health,
                 self.is_moving(u), tp.is(role::IS_SUPPLY), dmg, v, ai, self.current_order(u).map(|o| format!("{:?}", o.body)),
