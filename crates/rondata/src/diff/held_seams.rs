@@ -282,6 +282,12 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// (`TypeIndex` 60, land) on piece 2122's `CHAR_ATTACKWALK` at start 12,
 /// node 0, the key parked 5007b; run2031's packet answers it, and its
 /// `pivot::RELEASES` row agrees with the original on every cell.
+///
+/// **Item 5134: two rounds → 0.** The first is who=7's Royal Mameluke
+/// `7/28` (`TypeIndex` 198, land) on piece 148's `CHAR_ATTACKWALK` at start
+/// 7, node 0, one of the two keys parked 4559a; run2283's packet (row 80
+/// at logger frame 3562) stores both, and their `pivot::RELEASES` rows
+/// agree with the original on every cell.
 const FALLBACK: [(&str, &[(usize, u64)]); 19] = [
     ("first", &[]),
     ("second", &[]),
@@ -301,7 +307,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 19] = [
     ("sixteenth", &[]),
     ("seventeenth", &[]),
     ("eighteenth", &[]),
-    ("nineteenth", &[(80, 2)]),
+    ("nineteenth", &[]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {

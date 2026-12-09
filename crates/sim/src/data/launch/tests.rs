@@ -4452,11 +4452,9 @@ fn every_key_the_held_out_games_fired_from_the_figure_s_square_has_its_row() {
         })
         .copied()
         .collect();
-    let unread = [
-        (148, crate::units::anim::ATTACKWALK, 7, 0),
-        (148, crate::units::anim::ATTACKWALK, 21, 0),
-    ];
-    assert_eq!(missing, unread, "{} keys fall back", missing.len());
+    // 148's two walking keys were the two left (4559a) until run2283's
+    // packet stored them (item 5134).
+    assert_eq!(missing, [], "{} keys fall back", missing.len());
 }
 
 /// **Every key the sixth held-out battery fired from the figure's square has

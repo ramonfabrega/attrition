@@ -830,7 +830,17 @@ impl Sim {
         // (`docs/CARAVAN.md` §4); my own enter whatever the home.
         let foreign_open = mine && self.ally_caravan_preq_held(who);
         let mut best: Option<(usize, i32)> = None;
-        for other in 0..self.cities.cities.len() {
+        // **Leader by leader, each leader's cities in its own list**
+        // (`005ed4c0`..`005ed6c0`: the outer loop steps `leaders.list` by
+        // `0x6eec` from leader 0, the inner one the leader's `num_cities`
+        // at `+0x408`), keeping the first strict maximum (`local_40 <
+        // iVar8`). The global city array mixes owners, so on a tie the walk
+        // order is the answer: row 60 of the nineteenth at 5814, who=7's
+        // Caravan `7/2319` (TI 59) homed on who=7's city 3, two partners at
+        // one value, who=5's city 1 ahead of who=7's city 0 (item 5135).
+        let mut order: Vec<usize> = (0..self.cities.cities.len()).collect();
+        order.sort_by_key(|&c| self.cities.cities[c].owner);
+        for other in order {
             if other == home || !self.trade_pair_free(who, home, other) {
                 continue;
             }

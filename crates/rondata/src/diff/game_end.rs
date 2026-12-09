@@ -58,8 +58,11 @@
 /// Rows 80 and 100 are over on their ticks (7261 and 5281; run2262,
 /// run2263); row 60 one state early, on 6062 against 6063 (run2261, parted
 /// on 5815); row 40 early, on 9671 against 15334 (run2260, parted on 4134).
+/// Item 5135: (71, 74) -> (72, 74): the caravan's partner walk goes leader
+/// by leader, and row 60 (run2261) is over on 6063, its tick (6062 before).
+/// `ENDS` unchanged.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (71, 74);
+pub(crate) const GAME_END: (usize, usize) = (72, 74);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
