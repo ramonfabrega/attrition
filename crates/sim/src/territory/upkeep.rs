@@ -315,17 +315,24 @@ impl Sim {
                 self.note_attrition_arm(self.units[i].owner, frame);
             }
             // **The arms' meeting** (`Unit::process_attrition@005e11a0:251`,
-            // `:283`, `:315`; item 5138): past every exemption, the peace
-            // arm, the assassin arm and the generic arm under
-            // `get_attrition() != 0` each call `Leader::meet(owner, ground)`
-            // unless `treaties[ground] & 1` is already set. A bleed on
-            // another player's ground is first contact (run2265's seats 6
-            // and 7 on 5956).
+            // `:283`, `:315`; item 5138, `docs/VISION.md` §6.2): past every
+            // exemption, the peace arm, the assassin arm and the generic arm
+            // under `get_attrition() != 0` each call `Leader::meet(owner,
+            // ground)` unless the owner's `treaties[ground] & 1` is already
+            // set — the raw bit, with no defeated test. A bleed on another
+            // player's ground is first contact (run2265: seat 7's Citizen
+            // on seat 6's ground on 5956).
             if let crate::territory::attrition::Outcome::Period { .. } = outcome
                 && let Some(o) = self.world.owner_at(self.units[i].pos).player()
             {
                 let owner = self.units[i].owner;
-                if o != owner && !self.has_met(owner, o as usize) {
+                let met = self
+                    .leaders
+                    .treaties
+                    .get(owner as usize)
+                    .and_then(|r| r.get(o as usize))
+                    .is_some_and(|t| t & 1 != 0);
+                if o != owner && !met {
                     self.meet(owner, o);
                 }
             }
