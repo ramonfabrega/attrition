@@ -3505,13 +3505,15 @@ mod tests {
         // whose walk no packet on disk holds, so `init_position` refuses it
         // everywhere. Any other key with no row fails here. 30 → 29 (item
         // 5056): piece 2122's walk, read off run2031's packet, the six
-        // rounds row 57's Armed Caravan fires on the march.
+        // rounds row 57's Armed Caravan fires on the march. 29 → 27 (item
+        // 5134): the Royal Mameluke's two (piece 148, frames 7 and 21),
+        // read off run2283's packet, row 80 of the nineteenth's.
         missing.sort();
         missing.dedup();
         let walks = missing.iter().filter(|m| m.contains(" pivot 10/")).count();
         assert_eq!(
             (missing.len(), walks),
-            (29, 29),
+            (27, 27),
             "keys with no row: {:?}",
             &missing[..missing.len().min(40)]
         );

@@ -23565,7 +23565,9 @@ pub(crate) const FIFTH: Battery = Battery {
 /// list behind a shim of its own until item 5093 made it a battery
 /// (DECISIONS 177 §2). The seventeenth joined when item 5104 read row 29's
 /// leaf (who=3's six Citizens' heights over a nuke's crater on 6701), all
-/// eight pinned as found by item 5094.
+/// eight pinned as found by item 5094. The nineteenth joined when item 5134
+/// read row 80's leaf (the Royal Mameluke `7/28`'s walking release on
+/// 3563, the row whole after it), all eight pinned as found by item 5126.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -23585,6 +23587,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_sixteenth::SIXTEENTH,
     &super::held_seventeenth::SEVENTEENTH,
     &super::held_eighteenth::EIGHTEENTH,
+    &super::held_nineteenth::NINETEENTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176
