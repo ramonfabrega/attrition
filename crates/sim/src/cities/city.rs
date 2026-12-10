@@ -1964,36 +1964,7 @@ impl Sim {
         };
         self.buildings[b].started = true;
         let corner = self.tile_corner(ty, self.buildings[b].pos);
-        // `kill_competing_buildings`: every other not-started building on a
-        // double-placed footprint tile goes back, refunded in full.
-        let tiles = self.footprint(ty, corner);
-        let mut victims = Vec::new();
-        for t in &tiles {
-            if self.world.tile_mask(*t) & tile::PLACED_TWICE == 0 {
-                continue;
-            }
-            for o in 0..self.buildings.len() {
-                if o == b || !self.buildings[o].alive || self.buildings[o].started {
-                    continue;
-                }
-                let Some(oty) = self.buildings[o].ty else {
-                    continue;
-                };
-                let oc = self.tile_corner(oty, self.buildings[o].pos);
-                let ot = &self.tables.build_types[oty];
-                if t.x >= oc.x
-                    && t.x < oc.x + ot.x_size
-                    && t.y >= oc.y
-                    && t.y < oc.y + ot.y_size
-                    && !victims.contains(&o)
-                {
-                    victims.push(o);
-                }
-            }
-        }
-        for o in victims {
-            self.disband_building(o, true);
-        }
+        self.kill_competing_buildings(b, ty, corner);
         // **The flattening is not here.** `Wall::start@0063e810`'s own
         // statement at this point is `Terrain::object_placed@00850c40`,
         // which moves no height; the terraform belongs to

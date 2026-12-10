@@ -1599,13 +1599,16 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // `5/2018` at 5530 and keeps the Citizen `5/5` it ties on 15732;
         // units, guys, ammo, deaths, groups, leaders, cities, goods and
         // world whole (24,001), builds 15,741 -> 23,123; the first parting
-        // 15733 -> 21792 (builds).
+        // 15733 -> 21792 (builds). Item 5170 (`docs/RECGAME.md` §58):
+        // `kill_at_tile` takes a double-placed tile's sites in the chain's
+        // order, head first, so who=4's Village `4/2044` keeps the `up_who`
+        // 3 that `3/2002` left it on 21791 (ours took `3/2002` first and
+        // left 2); builds 23,123 -> 24,001, every line 24,001 of 24,001,
+        // the game whole.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                24001, 23123, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
-            ],
-            first: &[("builds", (21792, Some(417281465), 251868602))],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1758,8 +1761,10 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// `docs/RECGAME.md` §32.2). Item 5114: (4, 8) -> (5, 8), row 12 whole (a
 /// computer's units-only search walks buildings too, `docs/RECGAME.md`
 /// §36). Item 5127: (5, 8) -> (6, 8), row 112 whole (a bribed decoy's
-/// closed slot is no decoy, `docs/RECGAME.md` §34.4).
-pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (6, 8);
+/// closed slot is no decoy, `docs/RECGAME.md` §34.4). Item 5170: (6, 8)
+/// -> (7, 8), row 92 whole (a double-placed tile's sites are killed in
+/// the chain's order, `docs/RECGAME.md` §58).
+pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (7, 8);
 
 /// **The eighteenth battery** (item 5103; DECISIONS 178 §5), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the

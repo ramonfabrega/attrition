@@ -8866,7 +8866,8 @@ landing does not test it separately.
 **The next word, 21792**: builds alone. Builds range 6823, record 2044, is who=4's Village `4/2044` (TI 414, uid
 487) at (3936, 62304). Its `up_who` reads ours 2, theirs 3, with `up` −1 on both sides. That is the `who` byte of
 a chain pointer whose object neither side holds. The first act is to find each side's last writer of `up_who`
-before 21792.
+before 21792. **Built by item 5170 (§58)**: `kill_at_tile` takes a double-placed tile's sites in the chain's order,
+and row 92 is whole.
 
 ## 54. Parity held out, nineteenth: row 120 from 23930, a re-type clears the push's turn (item 5167)
 
@@ -9053,3 +9054,70 @@ row 0's `moved`, agreed 24,001 on every line but leaders, 4526.
 - `colonise = 1` calls read the same band, so a citizen's tie moves with this as well. No state on disk shows one.
 - Where a slot and a number differ (a gap in the original's numbering), nothing in `think_civilian_transport` reads
   the slot as a number. A gap would matter only to a reader that indexes a per-number array by slot.
+
+## 58. Parity held out, eighteenth: row 92 whole, a double-placed tile's sites go in the chain's order (item 5170)
+
+**Row 92 is whole: 21792 → 24,001 of 24,001 states on every line.** East Indies, age 6, run2209. The word was builds
+on 21792, record 2044: who=4's Village `4/2044` (TI 414, uid 487) at (3936, 62304), `up_who` ours 2, theirs 3, `up`
+−1 on both.
+
+**The direction.** `print_ranges … run2327/map-18 21788 21793 --rec builds:2044` and `--rec builds:2002`, on the base
+`cb98fe16d`. Three Village sites stand at (3936, 62304), all unstarted (`myhits` 1200, `construct_hits` 1,
+`frame_started` −1). The cell's chain is `2/2002` (head, uid 547), `3/2002` (uid 553), `4/2044` (uid 487, the
+bottom). Every field agrees to 21791. On 21792 `2/2002` and `3/2002` are gone on both sides. `4/2044` has `up` −1
+on both, and `up_who` 3 theirs, 2 ours. The site that went last left its owner: theirs took `3/2002` last, ours
+`2/2002`.
+
+**Ours' writer, by probe** (`6a8da2705`, behind `RON_PROBE_5170`, reverted whole in `18613dcc5`; `git diff
+cb98fe16d` empty after). On 21791, `Sim::object_chain_remove` takes `3/2002` first, as the middle link, so `4/2044`
+gets `up` 2002 and `up_who` 2 from it. Then it takes `2/2002` as the head, which writes `up` −1 and leaves `up_who`.
+Both come from one stack: `Sim::process_unit` → `work` → `do_build` → `do_construct_steps` → `build_start_steps` →
+`Sim::wall_start` → `disband_steps` → `close_building_for`. A builder starts who=4's site, and `wall_start`'s
+competing-site kill disbands the two above it. The kill collected victims by slot (538, then 541).
+
+**Theirs, by the listing.** `Wall::kill_competing_buildings@0063d3a0` walks the footprint x outer, y inner
+(`+0x234`, then `+0x238`). It passes each on-map tile to `Wall::kill_at_tile@0063d440`, which reads the tile's `0x40`.
+`kill_at_tile` then loops on `ObjectsData::find_building_placed_at(t, −1, o, who)@00658c80`:
+- That function answers the **first** object on the nine cells' chains (`move_x`/`move_y`, each chain from `WData
+  +8/+10` down `+0x2c/+0x2e`). The object must be below eight, a building (vslot `+0xc`), not the starter by `(o,
+  who)`, and its footprint must cover the tile.
+- If the answer's vslot `+0x50`, `WallData::is_started`, is set, the tile's search ends (`return`).
+- Otherwise the answer is `Object::disband(1)` and the search runs again.
+
+So the head goes first. `3/2002` becomes the head with `up` −1 and its own `up_who` 2. When it goes, `4/2044` gets
+`up` −1 and keeps the `up_who` 3 it already held.
+
+**The rule, built** (`Sim::kill_competing_buildings` and `Sim::building_placed_at_any`,
+`crates/sim/src/cities/place.rs`, called from `Sim::wall_start`). The footprint is walked x outer, y inner, on the map. Each tile placed twice asks
+[`Sim::buildings_round_tile`]'s chain order for the first live building of any owner below eight, other than the
+starter, that covers the tile. The tile also passes `is_built_at` first. A started one ends that tile's search, and
+any other is disbanded and the search runs again. The base walked every slot, skipped a started rival rather than
+stopping at it, and disbanded after collecting.
+
+| state | record | field | ours (base) | ours (5170) | theirs |
+|---|---|---|---|---|---|
+| 21792 | builds 2044 (`4/2044`) | `up_who` | 2 | 3 | 3 |
+
+**The score.** Row 92 is whole: every line agrees on all 24,001 states. Before, builds agreed 23,123 and the rest
+24,001. `print_ranges … 21788 24000` reads 0 ranges on run2327 (world, builds, guys) and on run2270 (units,
+groups, leaders). `EIGHTEENTH_SCORES[4].moved` is re-pinned (`tools/repin_held.py --row 92 --write`). The
+eighteenth's line goes (6, 8) → (7, 8).
+
+**Tests** (sim, `cities_tests.rs`):
+- `a_started_site_kills_the_sites_over_it_head_first`: three players' Village sites stacked at one point. The
+  bottom one starts, both above it go, and it keeps `up_who` 1, the middle site's owner. The mutation answering in
+  slot order turns it red.
+- `a_started_site_at_the_head_spares_the_sites_below_it`: the head of the stack is started. The unstarted site
+  below it survives the bottom-but-one's start. The mutation skipping a started site turns it red.
+
+Both mutations ran through `tools/mutate.py` and read `mutation: held`. The held score test is the end-to-end
+killer.
+
+**Diff-backed**: the chain order, by the value diff and the score. **Listing-backed**: the stop at a started site,
+the x-outer walk and the `(o, who)` exclusion. No capture parts on any of the three.
+
+**Not established.**
+- The stop at a started site is from the listing alone. No window on disk is known to reach a started building
+  over a double-placed tile at another site's start.
+- `kill_at_tile`'s console-only sound draws from `SoundGlobal::random`, which no state checksum reads; ours draws
+  nothing.
