@@ -309,6 +309,18 @@ impl Sim {
         form: i32,
         width: i32,
     ) {
+        if std::env::var("RON_PROBE_5173").is_ok() && self.frame == 7744 && g.who == 3 {
+            eprintln!(
+                "PROBE5173 move_formed who {} army {:?} list {:?} to ({},{}) kind {:?}\n{}",
+                g.who,
+                g.army,
+                g.list.iter().map(|&u| self.units[u].index).collect::<Vec<_>>(),
+                to.x,
+                to.y,
+                kind,
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         self.group_action_move_near(g, to, 0, queue, set_angle, angle, kind, action, form, width);
     }
 
