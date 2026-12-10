@@ -370,7 +370,9 @@ class TheLiveTree(unittest.TestCase):
     # built `do_group_move`'s follower attack hand-off
     # (`Sim::follower_attack_hand_off`), and the SEAM in
     # `group_move_follower`'s step 10 that called it unmodelled is gone.
-    DOORS = 12
+    # 12 → 11: item 5151 wired `think_spellcaster` from the human block
+    # (`orders/think.rs`), parked 4351a's wiring, and its SEAM is gone.
+    DOORS = 11
 
     def test_the_seams_a_door_outlived_are_the_pinned_count(self):
         self.assertEqual(len(seams.doors()), self.DOORS)

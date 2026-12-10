@@ -958,8 +958,24 @@ impl Sim {
                 self.kill_current_order(u);
                 return;
             }
-            self.units[u].attacking = true;
-            self.units[u].visible |= Self::who_bit(whom);
+            // `Unit::do_cast@005ebfe0:543`–`557`, `set_attacking`'s
+            // idiom without its treaty writes: the latch, then `whom`'s
+            // `visible` bit, and when `WorldData::is_seen` says `whom`
+            // does not see the caster's half-cell, `update_local_seen`
+            // (vslot `+0x164`) lights the caster's disc into `whom`'s fog
+            // (item 5151, `docs/RECGAME.md` §43: row 132's `0/0` into
+            // seat 3's on 4873).
+            let pos = self.units[u].pos;
+            let (mut flags, mut visible) = (0u8, self.units[u].visible);
+            let reveal =
+                crate::combat::fight::attacking_bits(&mut flags, &mut visible, whom, || {
+                    self.world_sees(pos, whom)
+                });
+            self.units[u].attacking |= flags & 0x80 != 0;
+            self.units[u].visible = visible;
+            if reveal {
+                self.update_local_seen_unit(u);
+            }
             let there = self.pos_of(t);
             let angle = crate::movement::find_angle(there.x - here.x, there.y - here.y);
             // `Unit::set_angle(angle, target, 1)`: the third argument is
