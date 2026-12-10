@@ -3444,16 +3444,6 @@ impl Sim {
             self.kill_garrison(b);
         }
         self.eject_contents(b, true);
-        if std::env::var_os("RON_PROBE_5169").is_some() && (8030..8045).contains(&self.frame) {
-            eprintln!(
-                "PROBE5169 frame {} swap {}/{} alive {} eject {}",
-                self.frame,
-                self.buildings[b].owner,
-                self.buildings[b].index,
-                self.buildings[b].alive,
-                self.buildings[b].eject_pending
-            );
-        }
         if !self.buildings[b].is_library {
             let who = self.buildings[b].owner;
             let mut ledger = std::mem::take(&mut self.economy.ledgers[who as usize]);
