@@ -2787,6 +2787,62 @@ fn a_computer_s_raiding_ship_weighs_a_finished_building_at_zero() {
     );
 }
 
+/// **A raiding computer siege ship's `× 5000` is a dock's alone**
+/// (`compare_target@0064e5c0`'s military-trainer rung, the target type's
+/// vslot `+0x108`, `ObjectTypeData::is_dock`; item 5166,
+/// `docs/RECGAME.md` §53). Row 92's raiding Battleship `4/79` (TI 349)
+/// weighs who=5's Auto Plant `5/2018` (TI 429) at `× 3`, not `× 15000`;
+/// a Dock still takes `× 15000`, and a ship off the raid stance, or
+/// without SIEGE, takes `× 3` on both.
+#[test]
+fn a_raiding_siege_ship_s_five_thousand_is_a_dock_s_alone() {
+    use crate::cities::build::{BuildType, Ident, flags};
+    let weight = |ident: Ident, raid: bool, siege: bool| {
+        let (mut sim, ty) = at_war();
+        sim.cities.nation[0].human = false;
+        let mut at = sim.tables.unit_types[ty].clone();
+        at.combat.domain = Domain::Sea;
+        at.kind.domain = Domain::Sea;
+        if siege {
+            at.combat.obj_masks |= crate::combat::mask::SIEGE;
+        }
+        let at = sim.add_unit_type(at);
+        let b = sim.add_building(1, Pos::new(3000, 3000), 0);
+        sim.buildings[b].started = true;
+        sim.buildings[b].active = true;
+        let bt = sim.add_build_type(BuildType {
+            ident,
+            flags: flags::MILITARY_TRAINER,
+            x_size: 2,
+            y_size: 2,
+            ..BuildType::default()
+        });
+        sim.buildings[b].ty = Some(bt);
+        let me = put(&mut sim, 0, at, Pos::new(3600, 3000));
+        if raid {
+            sim.units[me].combat.stance = Stance::Raid;
+        }
+        sim.building_class_weight(Obj::Unit(me), b, false, false)
+            .map(|w| w(480))
+    };
+    assert_eq!(
+        weight(Ident::AutoPlant, true, true),
+        Some(1440),
+        "the Auto Plant"
+    );
+    assert_eq!(weight(Ident::Dock, true, true), Some(7_200_000), "a Dock");
+    assert_eq!(
+        weight(Ident::Dock, false, true),
+        Some(1440),
+        "off the raid stance"
+    );
+    assert_eq!(
+        weight(Ident::Dock, true, false),
+        Some(1440),
+        "without SIEGE"
+    );
+}
+
 /// **An idle captain off the search's phase takes its cached nearest**
 /// (`think@005f6e40:104`–`135`, `docs/AI.md` §205): `near_o` a city
 /// building at its ceiling (health 0, still standing), in range, idle

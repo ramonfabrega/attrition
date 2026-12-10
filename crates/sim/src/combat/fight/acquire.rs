@@ -1439,8 +1439,13 @@ impl Sim {
     ///     `queued` (`BuildData +0x82`) non-zero or something inside
     ///     (`inside_down`, `+0x28`, `>= 0`) is `× 15`; and a raiding
     ///     (`bVar3`, `bVar16`) computer ship with SIEGE (`0x148(0x40000)`)
-    ///     takes `× 5000` more (the type's `+0x108`, `is_build_type`, is
-    ///     every building's);
+    ///     takes `× 5000` more **on a dock alone** — the target type's
+    ///     vslot `+0x108` is `ObjectTypeData::is_dock` (vftable offset
+    ///     264 in `rise.pdb`'s field list, item 3642), not
+    ///     `is_build_type` (item 5166, `docs/RECGAME.md` §53). Row 92's
+    ///     raiding Battleship `4/79` (TI 349) on 15732 weighs who=5's
+    ///     Auto Plant `5/2018` (TI 429) at 480 × 3 × 384 → 5530, where
+    ///     `× 5000` wrapped the product to the ceiling 100,000.
     ///   - a **training building** (`BuildTypeData::is_training_building`):
     ///     `× 2`.
     ///
@@ -1490,6 +1495,7 @@ impl Sim {
                     && self.unit_ai_bit(self.units[i].owner)
                     && matches!(self.profile(attacker).domain, Domain::Sea)
                     && self.profile(attacker).has(mask::SIEGE)
+                    && ty.is_some_and(|t| crate::cities::build::is_dock(types, t))
                 {
                     class *= 5000;
                 }
