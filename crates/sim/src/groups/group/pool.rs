@@ -683,12 +683,14 @@ impl Sim {
     ///
     /// [`GroupState::names`]: crate::groups::group::GroupState::names
     ///
-    /// **At the army's own 256-frame tick only**: that tick is what acts on
-    /// the counted record and can write `+0x8`. Taken at every normalize
-    /// (the 128-frame one too), it moved row 40's wagon record off army
-    /// 7/6 on 4478, before that army's own close, and parted row 40 on
-    /// 4577 and row 132 on 5339.
-    pub(crate) fn army_take_held_at_tick(&mut self, who: Player, slot: usize) {
+    /// **At the claim alone, the `+0x8` write** ([`Self::army_claim_record`]):
+    /// before it the army counts and stances the record in place (item
+    /// 5158's [`Self::record_group`]). Taken at every normalize, it moved
+    /// row 40's wagon record off army 7/6 on 4478 and parted row 40 on 4577;
+    /// taken at the tick's head, it moved row 132's who=6 army 7's three on
+    /// 5338, where run2332's packet shows the original reading army 10's
+    /// record in place and writing no group.
+    pub(crate) fn army_take_held_at_claim(&mut self, who: Player, slot: usize) {
         let a = &self.ai.armies[who as usize].list[slot];
         let Some(s) = a.group.pool else { return };
         if !a.valid || !a.group.unlinked {

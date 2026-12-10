@@ -6403,10 +6403,10 @@ fn a_closed_army_s_record_holds_the_index_an_unlinked_army_lists() {
 /// army that still lists an index another army's push took counts that
 /// army's members. Row 120's who=5 army 2 takes army 5's `[79, 105, 106]`
 /// on its 11496 tick and marches them; record 320 names army 5 until the
-/// march's write, and army 2 after it (run2331). The take is the tick's
-/// alone: a normalize outside it moves nothing (row 40's 4478, row 132).
+/// march's write, and army 2 after it (run2331). The take is the claim's
+/// alone: a normalize moves nothing (row 40's 4478, row 132's 5338).
 #[test]
-fn an_unlinked_army_s_tick_takes_the_record_another_army_holds() {
+fn an_unlinked_army_s_claim_takes_the_record_another_army_holds() {
     let mut s = sim();
     let t = fighter(&mut s);
     let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
@@ -6433,9 +6433,9 @@ fn an_unlinked_army_s_tick_takes_the_record_another_army_holds() {
     s.army_normalize_as(1, old, true);
     assert!(
         s.ai.armies[1].list[old].units.is_empty(),
-        "a normalize outside the tick takes nothing"
+        "a normalize takes nothing"
     );
-    s.army_take_held_at_tick(1, old);
+    s.army_take_held_at_claim(1, old);
     s.army_normalize_as(1, old, true);
     assert_eq!(
         s.ai.armies[1].list[old].units,
@@ -6461,11 +6461,11 @@ fn an_unlinked_army_s_tick_takes_the_record_another_army_holds() {
         Some(old),
         "the claim writes the taker's number"
     );
-    s.army_take_held_at_tick(1, new);
+    s.army_take_held_at_claim(1, new);
     assert_eq!(
         s.ai.armies[1].list[new].units,
         vec![b],
-        "the other army takes it back at its own tick"
+        "the other army takes it back at its own claim"
     );
     assert_eq!(s.army_of(b), Some(old));
 }

@@ -49,6 +49,9 @@ impl Sim {
     ///
     /// [`GroupState::unlinked`]: crate::groups::group::GroupState::unlinked
     pub(crate) fn army_claim_record(&mut self, who: Player, slot: usize) {
+        // A record another army holds on this army's index becomes this
+        // army's at the write (item 5157, `docs/RECGAME.md` §45).
+        self.army_take_held_at_claim(who, slot);
         let a = &mut self.ai.armies[who as usize].list[slot];
         a.adopted = false;
         a.group.unlinked = false;

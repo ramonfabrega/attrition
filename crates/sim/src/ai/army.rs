@@ -1555,7 +1555,7 @@ impl Sim {
         let mut n = 0;
         let mut sx = 0;
         let mut sy = 0;
-        for &u in &a.units {
+        for &u in &self.army_counted(who, slot, a.units.clone()) {
             if self.units[u].alive() && self.units[u].on_map {
                 let c = self.units[u].pos.cell();
                 sx += c.x;
@@ -1578,9 +1578,17 @@ impl Sim {
     pub fn army_is_engaged(&mut self, who: Player, slot: usize) -> bool {
         self.army_normalize(who, slot);
         let w = who as usize;
+        // The record the army counts (item 5158's reader): an army that
+        // lists none of its index's members reads the one another seat
+        // holds, as `Army::is_engaged@006f56d0`'s `get_unit` walk does
+        // (item 5157).
         let (units, pos, n) = {
             let a = &self.ai.armies[w].list[slot];
-            (a.units.clone(), a.pos, a.num_units)
+            (
+                self.army_counted(who, slot, a.units.clone()),
+                a.pos,
+                a.num_units,
+            )
         };
         if n <= 0 {
             return false;
@@ -3008,8 +3016,10 @@ impl MarchToView for MarchToSim<'_> {
             Obj::Unit(_) => None,
         }
     }
+    /// The record the army counts, its own or the one another seat holds
+    /// on its index (items 5158, 5157).
     fn group_count(&self) -> i32 {
-        self.army().num_groups()
+        i32::from(!self.sim.army_record(self.who, self.slot).list.is_empty())
     }
     fn group_id(&self, i: i32) -> i32 {
         i
@@ -3599,9 +3609,6 @@ impl crate::ai::army::army_process_view::ArmyProcessView for SimProcess<'_> {
     }
     fn normalize(&mut self) {
         self.s.army_normalize(self.who, self.slot);
-    }
-    fn take_held(&mut self) {
-        self.s.army_take_held_at_tick(self.who, self.slot);
     }
     fn count_type(&mut self, ty: i32) -> i32 {
         use crate::ai::army::army_process_view::{COUNT_GENERAL, COUNT_SPY};
