@@ -1963,6 +1963,7 @@ Checks, cheapest first (`rondata::diff`, `army_tests`):
 
 ## 18. What is not established
 
+- **An army that lists none of its pool index's members** (item 5158, `docs/RECGAME.md` §46): its recount and its stance read the record another seat holds ([`Sim::record_group`]); `count`, the forming, the marching and `send_here` still read the army's own list.
 - **The pushers on an army's emptied record** (4906a, item 4906's journal; `docs/RECGAME.md` §9.5): a push onto
   the slot of an army's group `Group::kill` emptied writes that record, and the army's list becomes the pushers. No
   capture yet shows the army's next order to them (run1914 agrees to 8,500).
