@@ -547,6 +547,23 @@ impl Sim {
         group: Option<GroupMove>,
         orig: Option<Pos>,
     ) {
+        if let Ok(v) = std::env::var("RON_PROBE_5139")
+            && let Some((lo, hi)) = v.split_once('-')
+            && lo.parse::<i64>().is_ok_and(|lo| lo <= self.frame)
+            && hi.parse::<i64>().is_ok_and(|hi| self.frame <= hi)
+            && self.units[u].owner == 6
+        {
+            eprintln!(
+                "P5139 move frame {} unit 6/{} to {:?} kind {:?} group {} orig {:?}\n{}",
+                self.frame,
+                self.units[u].index,
+                to,
+                kind,
+                group.is_some(),
+                orig,
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         let mode = i32::from(match kind {
             MoveKind::MoveTo => index::MOVE_TO,
             MoveKind::AttackTo => index::ATTACK_TO,
