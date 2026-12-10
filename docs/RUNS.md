@@ -49425,3 +49425,25 @@ before, 217 after. Map 18, seed 12345.
   records 113 and 122. These are who=2's Elite Javelineers `2/113` and `2/122` (TI 84, land), re-typed to
   Arquebusiers (TI 98) on that frame. `guy_flags` reads 18 in ours and 16 in theirs: ours carries `0x2`. The solve's
   one-byte fit (record 14) was not the parting. On item 5167's tree the same window reads 0 ranges.
+
+## run2355 — parity held out, nineteenth, row 0's file from 4522 to 12,000 with every line's ranges (2026-12-10, item 5171, `att-5171`)
+
+`docs/RECGAME.md` §60. **What the disk could not answer**: run2258 holds row 0's sums alone, and run2277's ranges
+end on 3835. On the base (`71344d42c`) row 0 parts first on 4526 (leaders), where the driver's solve fits one byte on
+three records (2, 4, 6) and names none. The take: the line `pass_takes.sh` builds for a row, launched by hand with
+`--end-frame 12000` and `--timeout 7200` (`RNG_FROM=4522`, `RNG_MASK=0xfff`, `--allow-early-end`, `--cover cover=1
+--log-window 0 31 --detail end:MISC`). It takes every line because it stops at 12,000 (DECISIONS 180 §7 keeps three
+past it). The console was idle 1,421 s at the launch (`tools/gamelog/away.sh`). Launched through RonDriver.app at
+14:54:09 with `RON_LANE_WAIT=3600`, pool lane 2, 14:54:18 to 15:09:20 (−05:00; 902 s), `waitrun.sh` exit 0. Receipt:
+`last_frame` 12000, not ended early, no relaunch, no page fault. Disk 214 GB free before, 195 after the take, 200
+after the filing. Map 18, seed 424242.
+
+- `rontrace.ranges` 14,901,295,848 bytes in 14 pieces, SHA-256
+  `597d53a9f0b8209f3812975e5a43977e98cd2f3da83daf10d56d12322fa837a0` (13.88 GiB on disk before compression, 1.22 GiB
+  after). `rontrace.log` 178,519,840 bytes, SHA-256 `a87378d13c3567a116f31715030de6e3624f1116cef1736d7cc50be3539d9682`,
+  and its sums file 21,315,584. `gamelog_p.txt` 5,061 bytes, SHA-256
+  `84b66cec40c18420e0870bd47be4fb33ade32045fb94741b4a9f2aef2afe8d37`. Filed with `filerun.py run2355
+  heldout19-row000-ranges-12000` (linked).
+- **Printed** (`zsh tools/check.sh probe print_ranges … run2355/map-18 4523 4526` on the base): 4523 to 4525 agree on
+  every line. On 4526 **one range parts**: leaders range 436, record 3 (who=3), `sites[k]`, a new site of `val` 0.
+  Ours holds (8, 12) in region 2 and theirs (43, 18) in region 3. On item 5171's tree `4523 12000` reads 0 ranges.

@@ -9049,7 +9049,52 @@ sort removed: `mutation: held — zsh exited 101`, the scout at (11, 2) against 
 row 0's `moved`, agreed 24,001 on every line but leaders, 4526.
 
 **What is not established.**
-- Leaders' parting on 4526 has no ranges on disk: run2277 ends at 3835 and run2258 holds sums alone.
+- ~~Leaders' parting on 4526 has no ranges on disk: run2277 ends at 3835 and run2258 holds sums alone.~~ run2355
+  holds them; the leaf is who=3's site sweep, §60.
 - `colonise = 1` calls read the same band, so a citizen's tie moves with this as well. No state on disk shows one.
 - Where a slot and a number differ (a gap in the original's numbering), nothing in `think_civilian_transport` reads
   the slot as a number. A gap would matter only to a reader that indexes a per-number array by slot.
+
+## 60. Parity held out, nineteenth: row 0 whole, the site sweep walks the regions by number (item 5171)
+
+**Row 0 moves 4526 → whole: 24,001 of 24,001 states on all twelve lines.** The word was leaders on 4526, ours
+`3661945615`, theirs `1193859897`; now theirs' on both. The nineteenth reads **8 of 8 whole** (`NINETEENTH_LINE`
+(7, 8) → (8, 8)).
+
+**The take.** run2355 (`docs/RUNS.md`): row 0's file, every line's ranges from 4522 to 12,000. Every line rather
+than three because the take stops at 12,000 (DECISIONS 180 §7 is the rule past it). The driver's solve fitted one
+byte, +42 on a zero byte of `who..ally_mask`, on records 2, 4 and 6. None of them is the leaf.
+
+**The frame.** `print_ranges … run2355/map-18 4523 4526`: one range parts, leaders range 436, **record 3** (who=3),
+`sites[k]`. A site is `wx, wy, val, reg, dist, rank`; this crate prints `reg` as the original's region number.
+
+| state | slot | ours | theirs |
+|---|---|---|---|
+| 4525 | the five live sites | (33, 14, 0, 3, 0, 7), (46, 10, 574, 3, 392, 9), (40, 18, 0, 3, 0, 7), (35, 10, 728, 3, 392, 10), (34, 10, 64, 3, 512, 8) | the same |
+| 4526 | the new site | **(8, 12, 0, 2, 0, 7)** | **(43, 18, 0, 3, 0, 7)** |
+
+The other three live sites agree on 4526.
+
+**The direction.** Both new sites score 0. Under `compute_sites`' insertion (`docs/AI.md` §2.7), a candidate of
+`val` 0 finds no positive slot it may displace and takes the **last empty slot**. Each zero-scoring candidate
+overwrites the one before it, so the slot keeps the last zero-scoring cell the sweep visits. Ours visited a region-2
+cell last, and theirs a region-3 cell. `Leader::compute_sites@006cc950` walks `Regions`' records by its own number,
+0 to 0x3f (`local_10 += 0x88` to `0x2200`), and stores that number as the site's `reg`. Ours walked
+`0..region_count()`, a loader's order, in which the original's region 3 comes before its region 2. Item 5090 found
+this order in `check_borders` and item 5140 found it in the island search (§57).
+
+**Built** (`crates/sim/src/ai/ai_sites.rs`, `crates/sim/src/world.rs`): `compute_sites` walks
+`World::regions_by_number`, every region sorted by `region_number`. Water regions are included, and a water region
+has no peasants, so the census skips it. `land_regions_by_number` now filters that list. `print_ranges …
+run2355/map-18 4523 12000`: 0 ranges differ, every line. The sums scorer: row 0 agrees 24,001 on every line.
+
+**Tests**: `the_site_sweep_walks_the_regions_by_the_original_s_number` (sim, `ai::ai_sites::tests`). Two 64-cell land
+regions are declared in one order and numbered in the other. On a flat world every cell scores 0, so the last
+slot must hold a cell of the region numbered last. `tools/mutate.py` with the index walk restored: `mutation: held —
+zsh exited 101`. Also the nineteenth's score: row 0's `moved` whole.
+
+**What is not established.**
+- Within a region the sweep still visits cells in row-major order, not the region's own coordinate list (the
+  seam in `ai_sites.rs`'s header). Here the last zero-scoring cell agrees, so this game does not part on that order.
+- The take ends at 12,000. Past it, row 0 rests on the sums alone, which agree on every line to 24,001.
+
