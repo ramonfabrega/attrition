@@ -8164,6 +8164,28 @@ the orphan's list and state become the army's, and `retire_pushed_on` frees the 
 record is populated as well as when the army's own list is. `close_army` then halts it and re-seats it as an orphan.
 `do_forming` and `march_to_target` claim through the same helper, as `+0x8` writes do in the original.
 
+**4577, taken by item 5147; 5138, read (item 5150; the first act, no build).** The rule above was built
+(`Sim::army_adopt_orphan` in `send_here`'s claim, `2066dbc4d`), and `print_ranges … run2301/map-18 4576 4710` read
+0 ranges. But item 5147's `Sim::army_take_index_record` (§39.1) reaches the same record earlier: at the head of
+army 7/2's 4576 tick, `Army::normalize@006f9b50` counts index 5's record 453, and the existing claim then moves it.
+The build is reverted (`de1ee7ab9`), and row 40 reads **5138 (units, builds, ammo)** on 5147's tree. The solve
+names no field there (builds one one-byte fit among 63 two-byte fits; ammo four births and five deaths; units no
+fit). The take, run2313 (5134 to 5388, every line's ranges; `docs/RUNS.md`): 5135 to 5137 agree, and on 5138 one
+shot parts. Who=4's building record 2000 (`attack_whom` 2) picks a different unit:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| builds 2000 | `attack_ox` | 68 | 28 |
+| ammo 37 | `land_x`, `land_y` | 6473, 23644 | 6988, 23499 |
+| ammo 37 | `ez`, `total_time`, `accuracy` | 396, 17, 306 | 586, 14, 303 |
+| units `2/68` (TI 64), `2/28` (TI 84) | `targeted` | 1, 0 | 0, 1 |
+
+`2/28` stands at (6984, 23496) and `2/68` at (6469, 23641); the shot is launched from (7206, 22201). Both sides
+fire on 5138 and pick different targets. Not read: the building's type, whether 5138 is a retarget or the shot's
+first pick, and the candidate list each side scanned. The next word is the building's target choice on 5137 to
+5138, read from `attack_ox`'s writers (`seams.py --field attack_ox`) with `RON_DEBUG_BUILDS` and `RON_STACKS` on the
+solve walk.
+
 ## 41. Parity held out, nineteenth: row 140 from 5957, a bleed on another's ground is first contact (item 5138)
 
 **Row 140 goes from 1 line whole to 10 of 12** (`score_recording` on run2265, 24,001 states). Leaders, builds,
@@ -8211,5 +8233,44 @@ exited 101`, the test red at its first case.
 
 **What is not established.** The peace arm meets even inside the war grace, where it returns 0, and ours'
 `in_war_grace` is never set. A unit on unowned ground under a non-zero `neutral_attrition` reaches `Leader::meet`
-with `ground` −1 (its body on −1 not read); ours does not call it. Units and guys on 9055 are the next word,
-and no reading has been done on them.
+with `ground` −1 (its body on −1 not read); ours does not call it. ~~Units and guys on 9055 are the next word,
+and no reading has been done on them.~~ (Answered by §42: an upgrade seats the figure on its point.)
+
+## 42. Parity held out, nineteenth: row 140 from 9055, an upgrade seats the figure on its point (item 5149)
+
+**Row 140 is whole: 24,001 of 24,001 states on all twelve lines** (`score_recording` on run2265). Units and guys
+go from 23,994 to 24,001, and the first parting from 9055 to none. The nineteenth reads **5 of 8 whole**
+(`NINETEENTH_LINE` (4, 8) → (5, 8)). Item 5146 built the same site for row 132 of the eighteenth (§35.8, a
+Senator) and landed first. Its implementation is the tree's; this row is the second game the rule closes.
+
+**The solve** (`tools/adler_solve.py … run2265/map-18 units,guys 9055`): units and guys part with the same
+`Δa` 19, and the joint solve places the change inside one record's guys run alone, key (53, 3): seat 4's unit
+53, one figure, moment 410 from the record's start. No one-byte or adjacent-pair fit lands in it; a pair of
+fields does. The record's guy 0 has `x` at record offset 22 and `y` at 26 (18 bytes of array header, then
+`+0x8`'s `type`): `x + 21` and `y − 2`, no carry, give `Δa` 21 − 2 = 19 and moment 22 × 21 − 26 × 2 = 410,
+both exactly.
+
+**The unit** (`RON_DEBUG_UNIT=4/53@9040-9070` through the solve walk): seat 4's Galley (`TypeIndex` 341, sea; index
+53) under a `MoveTo`, **upgraded to a Carrack (342) on 9055**, hits 210 → 250. A ship's guy 0 chases its point
+rather than snapping onto it: on 9054 its body is (2320, 43991) towards (2352, 43990), and on 9055 the frame's
+step leaves it at (2328, 43987) towards the unit's point (2349, 43985).
+
+| row 140, 9055 | field | ours before | theirs (solved) | ours now |
+|---|---|---|---|---|
+| guys, seat 4 unit 53, guy 0 | `x` (+0xc) | 2328 | 2349 | 2349 |
+| guys, seat 4 unit 53, guy 0 | `y` (+0x10) | 43987 | 43985 | 43985 |
+
+**The rule.** `Unit::set_type@00612fa0`'s `NORMAL` tail calls `Guy::set_new_location(guy i, x, y, 1)` over the
+squad with the unit's point. `Guy::set_new_location@005d86f0` stores the point into `+0xc`/`+0x10` unconditionally,
+and off air (`+0x218 != 2`), with `guy_num` under the squad, first moves the occupancy disc with
+`CollCheck::move_unit` when the cell changes; `param_3` then copies the point into `last_x`/`last_y`. Ours'
+adapter (`units/set_type_adapter.rs`, `seat_guy`) wrote `last` alone (item 4263). Item 5146's `seat_guy(0)` now
+writes guy 0's body onto the point and follows with the disc (§35.8); on row 140 it is a ship's body, which
+chases its point, that stood elsewhere.
+
+**Tests.** `a_set_type_seats_guy_0_s_body_on_the_unit_s_point` (sim, `cities_tests.rs`): a body left 21 units
+behind its point stands on it after the type change, and the disc with it.
+
+**What is not established.** The fit is a pair of fields against two sums, not a dump. The whole game agreeing
+from 9055 on is the check that it was the only change. `005d86f0` skips `CollCheck::move_unit` for an air type
+(`+0x218 == 2`); the tree's `seat_guy(0)` follows the disc for every domain, and no row has reached that arm.

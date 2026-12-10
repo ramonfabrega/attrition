@@ -1599,16 +1599,14 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         },
         // Item 5138: the attrition arms meet the ground's owner (seat 7's
         // Citizen on seat 6's ground, 5956); leaders 5957 -> whole, ten
-        // lines whole, units and guys part on 9055.
+        // lines whole, units and guys part on 9055. Item 5149: an upgrade
+        // seats guy 0 on its point (seat 4's Galley 4/53 to Carrack on
+        // 9055, `docs/RECGAME.md` §42); units and guys 23,994 -> 24,001,
+        // the game whole.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                23994, 24001, 24001, 24001, 24001, 24001, 23994, 24001, 24001, 24001, 24001, 24001,
-            ],
-            first: &[
-                ("units", (9055, Some(570272963), 2717887702)),
-                ("guys", (9055, Some(4048876691), 1965749414)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1621,8 +1619,9 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// leader, `docs/RECGAME.md` §38.1). Item 5134: (2, 8) -> (3, 8), row 80
 /// whole (the Royal Mameluke's walking release, §38.2). Item 5137: (3, 8)
 /// -> (4, 8), row 20 whole (the census's meeting reads the ally mask as it
-/// grows, §38.4).
-pub(crate) const NINETEENTH_LINE: (usize, usize) = (4, 8);
+/// grows, §38.4). Item 5149: (4, 8) -> (5, 8), row 140 whole (an
+/// upgrade seats the figure on its point, `docs/RECGAME.md` §42).
+pub(crate) const NINETEENTH_LINE: (usize, usize) = (5, 8);
 
 /// **The nineteenth battery** (item 5126; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
