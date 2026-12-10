@@ -8998,7 +8998,7 @@ So the head goes first. `3/2002` becomes the head with `up` −1 and its own `up
 `up` −1 and keeps the `up_who` 3 it already held.
 
 **The rule, built** (`Sim::kill_competing_buildings` and `Sim::building_placed_at_any`,
-`crates/sim/src/cities/city.rs`). The footprint is walked x outer, y inner, on the map. Each tile placed twice asks
+`crates/sim/src/cities/place.rs`, called from `Sim::wall_start`). The footprint is walked x outer, y inner, on the map. Each tile placed twice asks
 [`Sim::buildings_round_tile`]'s chain order for the first live building of any owner below eight, other than the
 starter, that covers the tile. The tile also passes `is_built_at` first. A started one ends that tile's search, and
 any other is disbanded and the search runs again. The base walked every slot, skipped a started rival rather than
