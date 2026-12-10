@@ -748,6 +748,10 @@ reads `Unit::auto_explore`, both arms call `think_scout(1)` (`docs/SCOUT.md`
 Scout `0/0` takes the refusal arm on trace frame 11979 (`docs/RECGAME.md`
 §18.2).
 
+**The slots are walked by region number** (item 5140, `docs/RECGAME.md` §57): a tie between two regions'
+best cells goes to the lower number. This crate's region indices are a loader's order, so `SimCivTransport`
+sorts each band by `World::region_number`. Diff-backed by row 0 of the nineteenth on 3584.
+
 So the census's `xport_peasants` / `reg_xport_peasants` (`docs/AI.md` §2.3
 steps 3, 8, 10) are zeroed by the sweep and **incremented here between
 sweeps** as a running count of citizens already dispatched — the "one
