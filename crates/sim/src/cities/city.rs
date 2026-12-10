@@ -1168,11 +1168,6 @@ impl Sim {
         let holdings = &self.economy.holdings[who as usize];
         let (rare_goods, gypsum) = self.rare_goods_discounts(who);
         let (marble, egyptian_wonders) = self.wonder_tail_discounts(who, wonder);
-        if wonder && std::env::var_os("RON_PROBE_REPAIR").is_some() {
-            let a = self.ai.ai.get(who as usize).map(|a| (a.census.wonder_mark, a.census.wonder_slots.clone()));
-            let mine: Vec<_> = self.buildings.iter().enumerate().filter(|(_, b)| b.alive && b.owner == who && b.ty.is_some_and(|t| self.tables.build_types[t].wonder)).map(|(i, b)| (i, b.ty, b.active)).collect();
-            eprintln!("PROBE_PRICE who {who} ty {ty} of_type {of_type} marble {marble} egypt {egyptian_wonders} rare_goods {rare_goods:?} gypsum {gypsum:?} census {a:?} mine {mine:?}");
-        }
         cost::charges(
             &self.tables.tuning,
             &self.tables.build_types[ty].price,
