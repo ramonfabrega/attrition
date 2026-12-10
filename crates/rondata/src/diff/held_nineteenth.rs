@@ -1470,25 +1470,17 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // `last_angle` at `INITIAL` (5155's build), and a snap writes it
         // on the trackless crew too (row 112 of the eighteenth whole);
         // units and guys 9,056 -> 9,057 agreeing, the first parting 7286
-        // (units, guys) -> 8040 (builds).
+        // (units, guys) -> 8040 (builds). Item 5169 (`docs/RECGAME.md`
+        // §56): a building made mid-walk is reached only ahead of the
+        // cursor, so who=5's `5/2073`, handed to who=1 as `1/2042` on
+        // 8039, keeps the swap's `0x4000` to 8040 (`build_masks` ours
+        // 0x1100 -> 0x5100, theirs 0x5100); every line 15,334 of 15,334
+        // agreeing, the game whole.
         moved: Some(super::held_out::Score {
             states: 15334,
-            agreed: [
-                9057, 9056, 15334, 9057, 9065, 9059, 9057, 9058, 9104, 15334, 9173, 9059,
-            ],
-            first: &[
-                ("units", (9057, Some(2582563607), 322751155)),
-                ("builds", (8040, Some(640506846), 1582390302)),
-                ("ammo", (9057, Some(88400660), 3415270557)),
-                ("deaths", (9065, Some(3527507470), 62094866)),
-                ("groups", (9059, Some(2225214513), 3117344571)),
-                ("guys", (9057, Some(16283588), 3620173664)),
-                ("leaders", (9058, Some(2309725664), 1284347575)),
-                ("cities", (9099, Some(4197861973), 520702551)),
-                ("goods", (9173, Some(4031533390), 3524022602)),
-                ("world", (9059, Some(2742043908), 2168669780)),
-            ],
-            over: Some(11198),
+            agreed: [15334; 12],
+            first: &[],
+            over: None,
         }),
     }),
     // run2261: row 60
@@ -1651,8 +1643,10 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// whole (the Royal Mameluke's walking release, §38.2). Item 5137: (3, 8)
 /// -> (4, 8), row 20 whole (the census's meeting reads the ally mask as it
 /// grows, §38.4). Item 5149: (4, 8) -> (5, 8), row 140 whole (an
-/// upgrade seats the figure on its point, `docs/RECGAME.md` §42).
-pub(crate) const NINETEENTH_LINE: (usize, usize) = (5, 8);
+/// upgrade seats the figure on its point, `docs/RECGAME.md` §42). Item
+/// 5169: (5, 8) -> (6, 8), row 40 whole (a building made mid-walk is
+/// reached only ahead of the cursor, §56).
+pub(crate) const NINETEENTH_LINE: (usize, usize) = (6, 8);
 
 /// **The nineteenth battery** (item 5126; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
