@@ -618,7 +618,12 @@ impl AssimilateView for SimAssimilate<'_> {
         {
             // Without a `mask_me`: the original leaves the radius mask
             // at the old size until the next remask.
+            let before = 2 * self.sim.city_level_of(self.c) - 1;
             self.sim.set_type(b, town);
+            // Nor a pop delta: `Wall::set_type` writes no `+0x95c`,
+            // `+0xe62` or `world_pop`, so the running sum keeps the
+            // Village (item 5163).
+            self.sim.note_unwritten_pop(self.c, before);
         }
     }
     fn raise_economy_flag(&mut self) {
@@ -709,6 +714,39 @@ impl Sim {
             for o in list {
                 self.mask_building(o, true);
             }
+        }
+    }
+}
+
+impl Sim {
+    /// A city building's type changed by a path that writes no
+    /// `LeaderData::pop`, `reg_pop` or `world_pop`: the running sum keeps
+    /// the value it had, `before`, against the recount's (item 5163). The
+    /// region is the city building's cell, the one `City::close@00737550`
+    /// takes the value off.
+    pub(crate) fn note_unwritten_pop(&mut self, c: usize, before: i32) {
+        let now = 2 * self.city_level_of(c) - 1;
+        if now == before {
+            return;
+        }
+        let owner = self.cities.cities[c].owner as usize;
+        let reg = self
+            .world
+            .region_of(self.buildings[self.cities.cities[c].building].pos.cell());
+        let regions = self.world.region_count();
+        let Some(a) = self.ai.ai.get_mut(owner) else {
+            return;
+        };
+        a.census.pop_unwritten -= now - before;
+        if let Some(r) = reg
+            && r < 0x40
+            && (r as usize) < regions
+        {
+            let v = &mut a.census.reg_pop_unwritten;
+            if v.len() < regions {
+                v.resize(regions, 0);
+            }
+            v[r as usize] -= now - before;
         }
     }
 }
