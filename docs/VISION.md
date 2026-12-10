@@ -423,6 +423,20 @@ round (74, 39) in ours alone (run1710; `SAMPLE_LINES` world 1716 → 2921).
 The re-seat's light is a reading: no capture holds a lone re-seat that
 moves the half-cell (`a_lone_captain_s_gather_re_seat_lights_the_disc_where_it_stands`).
 
+**A newborn is counted before its disc** (item 5156). `Unit::init@00612100:73`'s
+`Object::init` reaches `SubObject::init`, whose vslot `+0x84(type, 1)` is
+`Unit::set_type`, and its `+1` block (`Leader::track_unit_type`) counts the
+captain there; `update_seen(0)` comes at `:584`. So a leader's first CEO
+(`0x165`) reads its own count in `UnitData::los`'s CEO term (§3) and lights
+radius 5 where `mylos` 8 alone is 4. This crate counted in `Sim::init_unit`
+after the figure's disc. *Diff-backed*: row 92's who=1 `1/4`, born on 12621
+at (60312, 56232), lit `seen` bit `0x02` on eleven fog cells of the fifth
+ring's south-east arc, (154..160, 149) to (162, 146), and `wcoord_seen` on
+(81, 73) and (80, 74), in theirs alone until the resync on 12634 (run2327;
+`a_leader_s_first_ceo_lights_its_birth_disc_with_its_own_count`). A squad's
+followers, counted there too and handed back after, are still not counted
+here; only a `0x165` count reaches a disc.
+
 **A bribed figure's copy lights its disc where it is set down** (item
 4838). `Unit::swap_team@006118d0` births the copy at the captain's point
 (`init_unit`, whose own disc is lit there). It then moves each live copy

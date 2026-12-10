@@ -1579,10 +1579,14 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // 16,132, groups 11,570 -> 15,778, leaders 11,526 -> 13,756, cities
         // 11,566 -> 15,749, goods 11,681 -> 18,009, world 11,525 -> 14,184;
         // the first parting 10983 -> 12621 (world).
+        // Item 5156 (`docs/VISION.md` §6), a newborn is counted before its
+        // disc: who=1's first CEO `1/4` lights radius 5 on 12621; world
+        // 14,184 -> 14,197; the first parting 12621 (world) -> 13756
+        // (leaders, world).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                15733, 15741, 24001, 15923, 16132, 15778, 15733, 13756, 15749, 24001, 18009, 14184,
+                15733, 15741, 24001, 15923, 16132, 15778, 15733, 13756, 15749, 24001, 18009, 14197,
             ],
             first: &[
                 ("units", (15733, Some(3099321046), 805953021)),
@@ -1594,7 +1598,7 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
                 ("leaders", (13756, Some(1764669988), 884521508)),
                 ("cities", (15749, Some(596318947), 1741101766)),
                 ("goods", (18009, Some(1672373464), 1807574296)),
-                ("world", (12621, Some(217615363), 2941750301)),
+                ("world", (13756, Some(2288012346), 1446399018)),
             ],
             over: None,
         }),
