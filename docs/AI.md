@@ -2092,6 +2092,11 @@ folded back into §2's prose.
 - **Parked 5055a.** `produce_building`'s `GATHER` arm skipping the
   penalty when the target is gone (§2.20) is built from the listing; no
   row on file enters it.
+- **Parked 5139a.** `find_idle_citizen@009ead70` skips a unit whose
+  current order answers its vslot `+0x10`. Ours asks `order_type ==
+  NONE` there, as `find_num_idle_unit@009f3390` does
+  (`docs/RECGAME.md` §44). No row has reached an order on which the two
+  differ.
 
 ## 14. ~~Corrections from the implementation, by module~~ — folded, 2026-08-25
 
