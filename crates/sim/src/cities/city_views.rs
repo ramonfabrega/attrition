@@ -539,12 +539,40 @@ pub fn assimilate_steps<V: AssimilateView>(v: &mut V) {
     }
 }
 
+/// `City::assimilate@00738e90`, run by [`assimilate_steps`] over the live
+/// state ([`Sim::assimilate`]).
+///
+/// **The fix is taken when the call ends** (item 5160, `docs/RECGAME.md`
+/// §47). The original's `Region::fix_borders@00680f60` only puts every
+/// region's cursor back to 0, and the pass reads the cities as they stand
+/// when it reaches a cell; a Chinese owner's Village becomes a Town
+/// (`set_type(0x19f)`) after the fix, so the pass projects the Town.
+/// [`Sim::sync_territory`] computes the target at the fix, so here it runs
+/// after the steps: nothing else the call does moves a source.
+pub(crate) fn assimilate(sim: &mut Sim, c: usize) {
+    let mut chain = vec![sim.cities.cities[c].building];
+    chain.extend(sim.cities.cities[c].members.iter().copied());
+    let mut v = SimAssimilate {
+        sim,
+        c,
+        chain,
+        fixed: false,
+    };
+    assimilate_steps(&mut v);
+    if v.fixed {
+        sim.sync_territory();
+    }
+}
+
 /// [`AssimilateView`] over a [`Sim`]: the chain is the city building and
 /// its `members`, taken when the call starts.
 pub(crate) struct SimAssimilate<'a> {
     pub(crate) sim: &'a mut Sim,
     pub(crate) c: usize,
     pub(crate) chain: Vec<usize>,
+    /// `Region::fix_borders` was called: [`Sim::assimilate`] takes the fix
+    /// when the steps end, the sources as the call leaves them (item 5160).
+    pub(crate) fixed: bool,
 }
 
 impl SimAssimilate<'_> {
@@ -568,8 +596,11 @@ impl AssimilateView for SimAssimilate<'_> {
     fn region_unfixed(&mut self) -> bool {
         true
     }
+    /// Only the cursors' reset is the original's here; the owners it will
+    /// write are the sources' when the pass reads them, so the target is
+    /// taken after `town_up` ([`Sim::assimilate`]).
     fn fix_borders(&mut self) {
-        self.sim.sync_territory();
+        self.fixed = true;
     }
     fn chinese_large_cities(&mut self) -> bool {
         self.sim.cities.nation[self.owner() as usize].chinese

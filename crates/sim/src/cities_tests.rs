@@ -4984,6 +4984,62 @@ fn an_unassimilated_city_s_cells_count_for_nobody_until_it_assimilates() {
     );
 }
 
+/// **A Chinese taker's assimilated Village projects as the Town it becomes**
+/// (item 5160, run2209's who=6 city 27 on 13751). `City::assimilate@00738e90`
+/// calls `Region::fix_borders`, which only resets the regions' cursors, and
+/// then `set_type(0x19f)`; the pass reads the city when it reaches a cell, so
+/// the Town's step and limit are what it writes.
+#[test]
+fn a_chinese_assimilation_s_border_target_is_the_town_s() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (b, _) = city_at(&mut sim, &t, 1, 32, 32);
+    sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
+    let _ = city_at(&mut sim, &t, 1, 8, 8);
+    let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+    let bd = &mut sim.buildings[b];
+    bd.damage = bd.hits;
+    bd.sync_health();
+    sim.frame = 1000;
+    let hs: Vec<usize> = (0..3)
+        .map(|i| spawn(&mut sim, 0, hoplite, tile_pos(36, 32 + i)))
+        .collect();
+    assert!(sim.check_capture(b, hs[2]));
+    let nc = sim
+        .cities
+        .cities
+        .iter()
+        .position(|c| c.alive && c.owner == 0)
+        .expect("player 0 has the city now");
+    sim.settle_borders();
+    sim.cities.nation[0].chinese = true;
+    sim.tables.tuning.chinese_large_cities = 1;
+    let village = sim.city_level_of(nc);
+    sim.in_play = true;
+    sim.assimilate(nc);
+    assert_eq!(sim.city_level_of(nc), village + 1, "the Village is a Town");
+    let pass = sim
+        .territory
+        .border_pass
+        .clone()
+        .expect("the fix starts a pass");
+    let src = sim.cities.cities[nc].source.expect("the city projects");
+    let projected = sim.territory.sources[src];
+    // A fix taken now, with nothing changed since the call: the Town's.
+    let mut now = sim.clone();
+    now.sync_territory();
+    let fresh = now
+        .territory
+        .border_pass
+        .expect("a second fix starts a pass");
+    let town = now.territory.sources[now.cities.cities[nc].source.unwrap()];
+    assert_eq!(projected, town, "the city projects as the Town");
+    assert!(
+        pass.target == fresh.target,
+        "the pass writes the Town's border, not the Village's"
+    );
+}
+
 /// **A captured city's record is `City::init`'s on a transfer, then
 /// `City::capture`'s** (item 2106, Great Sahara's Napata `1/2086` on its
 /// capture frame 4340): all five clocks — `attack_stamp`, `raid_stamp`,
@@ -11461,6 +11517,40 @@ fn a_set_type_writes_each_figure_s_last_on_its_point() {
         sim.units[d].guys[0].last,
         Some((pos, was)),
         "guy 0: the point, its own `last_angle` kept"
+    );
+}
+
+/// **A newborn's figures seat `last` on their point at `INITIAL`** (item
+/// 5155, `docs/RECGAME.md` §40.2): `Unit::init@00612100:549`'s
+/// `set_new_location(x, y, 1, 1)` copies the point into `last_x`/`last_y`
+/// and snaps `last_angle` with the unit's `0x55555555`. Row 40's
+/// Trebuchets `1/35` and `1/95` (TI 266), born on 7285 and turned before
+/// the dump, print 1431655765 on all four figures in run2325; ours printed
+/// the turn.
+///
+/// Made to fail with the seat's `guys_last_on_point` dropped.
+#[test]
+fn a_newborn_s_figures_seat_their_last_angle_at_initial() {
+    let (mut sim, [_, _, _, foot], _) = untargeted_sim();
+    let d = sim.init_unit(0, foot, tile_pos(30, 30));
+    let pos = sim.units[d].pos;
+    assert!(!sim.units[d].guys.is_empty());
+    for (g, guy) in sim.units[d].guys.iter().enumerate() {
+        let at = guy
+            .follow
+            .map_or(sim.units[d].movement.body.pos, |f| f.body.pos);
+        assert_eq!(
+            guy.last,
+            Some((at, crate::movement::Angle::INITIAL)),
+            "guy {g}: the seat and the unit's 0x55555555"
+        );
+    }
+    assert_eq!(sim.units[d].movement.body.pos, pos);
+    // A turn no `Guy::move` head copies leaves the seat's angle.
+    sim.units[d].movement.facing = crate::movement::Angle(1_372_003_669);
+    assert_eq!(
+        sim.units[d].guys[0].last.map(|(_, a)| a),
+        Some(crate::movement::Angle::INITIAL)
     );
 }
 

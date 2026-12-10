@@ -883,7 +883,17 @@ alone backs the rest:
 - the region gate on the wonder's cell;
 - the list of callers above.
 
-`City::check_upgrade`'s, `City::assimilate`'s and `cast_assimilate`'s fixes are not compared against a dump.
+`City::check_upgrade`'s and `cast_assimilate`'s fixes are not compared against a dump.
+
+**A fix resets cursors; the pass reads the sources when it reaches a cell** (item 5160, `docs/RECGAME.md` §47).
+`crates/sim` computes the whole target at the fix (`Sim::sync_territory`) and copies it at the pass's pace, so a
+source that moves after a fix without a fix of its own is missed. `City::assimilate@00738e90` is one such case: it
+fixes, then turns a Chinese owner's Village into a Town (`set_type(0x19f)`). Ours takes that call's fix when the
+call ends. **Diff-backed** on row 92 of the eighteenth: run2209's who=6 city 27 assimilates on 13751, and on 13756
+theirs' pass gives four cells of region 5 to who=6 (`reg_terr[5]` 144 against ours' 140). Pinned by
+`a_chinese_assimilation_s_border_target_is_the_town_s`. **Not established**: any other source that moves between
+a fix and the pass's reaching its cells, across frames (a city's level, temple or owner changing with no fix, a
+civic tech without a fix). Ours would write the fix's owners there, the original the sources' at the pass.
 
 ## The building half
 
