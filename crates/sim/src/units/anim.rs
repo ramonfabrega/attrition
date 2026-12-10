@@ -1420,6 +1420,14 @@ impl Sim {
     /// (`unit_set_type_view`, `set_type_adapter`).
     pub(crate) fn reinit_guys_begin(&mut self, u: usize, ty: usize) -> usize {
         self.units[u].guy_flag_0x20 = false;
+        // **And the push's turn goes with it** (item 5167, `docs/RECGAME.md`
+        // §54): the same zero takes `guy_flags & 2`, and `init_real`
+        // rebuilds `0x100`, `8`, `0x10`, `0x40` and `0x80`, never `2`.
+        // `Unit::set_type@00612fa0` re-inits every figure (the squad from
+        // 0, the crew from the type's `+0x304`), so a figure pushed in
+        // `Objects::process_all` and re-typed by its leader's `gain_tech`
+        // later in the frame ends it with the bit clear.
+        self.units[u].movement.turned = false;
         let count =
             usize::try_from(self.tables.unit_types[ty].combat.crew_size + SQUAD_SIZE as i32)
                 .unwrap_or(0);

@@ -11519,6 +11519,27 @@ fn a_set_type_to_its_own_type_reinitialises_its_guys() {
     assert_ne!(sim.rng.seed, before, "init_real's draw");
 }
 
+/// **A type change clears the push's turn** (item 5167, `docs/RECGAME.md`
+/// §54): `Guy::init_real@005db6b0:161` writes `guy_flags` 0 and rebuilds the
+/// type's bits, never `2`, and `Unit::set_type@00612fa0` re-inits every
+/// figure. Row 120 of the nineteenth: who=2's `2/113` and `2/122`, pushed by
+/// `2/149` on 23929 and re-typed by `Leader::gain_tech` after it, read
+/// `guy_flags` 16 in theirs on 23930 and 18 in ours.
+///
+/// Made to fail with `reinit_guys_begin`'s clear dropped.
+#[test]
+fn a_set_type_clears_the_push_s_turn() {
+    let (mut sim, [_, militia, _, foot], _) = untargeted_sim();
+    let u = sim.init_unit(0, militia, tile_pos(30, 30));
+    sim.units[u].movement.turned = true;
+    sim.unit_set_type(u, foot);
+    assert!(!sim.units[u].movement.turned, "init_real's zero takes the bit");
+    // No same-type guard: a re-type to its own type clears it too.
+    sim.units[u].movement.turned = true;
+    sim.unit_set_type(u, foot);
+    assert!(!sim.units[u].movement.turned, "the same type re-inits too");
+}
+
 /// **A type change into a supply type takes a supply slot, and one out of it
 /// gives the slot back** (item 4818, `docs/RECGAME.md` §7.1):
 /// `Unit::set_type@00612fa0`'s `NORMAL` tail, past `game.version >
