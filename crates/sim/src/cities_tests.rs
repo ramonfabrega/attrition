@@ -11480,7 +11480,9 @@ fn a_newborn_s_figures_seat_their_last_angle_at_initial() {
     let pos = sim.units[d].pos;
     assert!(!sim.units[d].guys.is_empty());
     for (g, guy) in sim.units[d].guys.iter().enumerate() {
-        let at = guy.follow.map_or(sim.units[d].movement.body.pos, |f| f.body.pos);
+        let at = guy
+            .follow
+            .map_or(sim.units[d].movement.body.pos, |f| f.body.pos);
         assert_eq!(
             guy.last,
             Some((at, crate::movement::Angle::INITIAL)),

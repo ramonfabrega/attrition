@@ -1466,18 +1466,23 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // 6721 (units). Re-pinned by the driver on the merged tree (161 §2):
         // item 5151's spellcaster rule met 5153's at the merge, units 6,721 ->
         // 9,056 agreeing, the first parting 6721 -> 7286 (units, guys).
+        // Item 5159 (`docs/RECGAME.md` §40.3): a newborn's figures seat
+        // `last_angle` at `INITIAL` (5155's build), and a snap writes it
+        // on the trackless crew too (row 112 of the eighteenth whole);
+        // units and guys 9,056 -> 9,057 agreeing, the first parting 7286
+        // (units, guys) -> 8040 (builds).
         moved: Some(super::held_out::Score {
             states: 15334,
             agreed: [
-                9056, 9056, 15334, 9057, 9065, 9059, 9056, 9058, 9104, 15334, 9173, 9059,
+                9057, 9056, 15334, 9057, 9065, 9059, 9057, 9058, 9104, 15334, 9173, 9059,
             ],
             first: &[
-                ("units", (7286, Some(133874581), 648789913)),
+                ("units", (9057, Some(2582563607), 322751155)),
                 ("builds", (8040, Some(640506846), 1582390302)),
                 ("ammo", (9057, Some(88400660), 3415270557)),
                 ("deaths", (9065, Some(3527507470), 62094866)),
                 ("groups", (9059, Some(2225214513), 3117344571)),
-                ("guys", (7286, Some(3531240298), 2272685934)),
+                ("guys", (9057, Some(16283588), 3620173664)),
                 ("leaders", (9058, Some(2309725664), 1284347575)),
                 ("cities", (9099, Some(4197861973), 520702551)),
                 ("goods", (9173, Some(4031533390), 3524022602)),
