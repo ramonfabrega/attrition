@@ -1032,6 +1032,7 @@ impl Sim {
     /// owner's [`cost::PopBonuses::cities`] — and, on the same walk,
     /// [`Sim::sync_leader_pop`], because the original updates the two
     /// together.
+    #[track_caller]
     pub fn sync_pop_cities(&mut self) {
         for m in &mut self.roster.muster {
             m.bonuses.cities.clear();
@@ -1071,7 +1072,10 @@ impl Sim {
     /// `reg_pop` is written only for a region below `0x40`, which is the
     /// original's own bound on the array; a city off the region table
     /// contributes to `pop` and to no region.
+    #[track_caller]
     pub(crate) fn sync_leader_pop(&mut self) {
+        let probe_before: Vec<i32> = self.ai.ai.iter().map(|a| a.census.pop).collect();
+        let probe_at = std::panic::Location::caller();
         let regions = self.world.region_count();
         for a in &mut self.ai.ai {
             a.census.pop = 0;
@@ -1099,6 +1103,16 @@ impl Sim {
                 && let Some(slot) = a.census.reg_pop.get_mut(r as usize)
             {
                 *slot += value;
+            }
+        }
+        if std::env::var_os("RON_PROBE_5163").is_some() {
+            for (w, a) in self.ai.ai.iter().enumerate() {
+                if probe_before.get(w).is_some_and(|&b| b != a.census.pop) {
+                    eprintln!(
+                        "PROBE5163 frame {} who {} pop {} -> {} at {}",
+                        self.frame, w, probe_before[w], a.census.pop, probe_at
+                    );
+                }
             }
         }
     }
