@@ -1695,23 +1695,29 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // its half-cell (62, 164) into seat 3's fog on 4873. Re-pinned by
         // the driver on the merged tree (161 §2): item 5152's trench rule met
         // 5151's at the merge and moved the first parting 5322 -> 5339.
+        // Item 5158: units 5,339 -> 7,383, the first parting 5339 -> 6405
+        // (leaders); an army that lists none of its pool slot's members
+        // counts and stances the record another seat holds
+        // (`docs/RECGAME.md` §46): seat 6's army 7 shares army 10's group on
+        // 5338, recounts 3 standard, is released and spends find_target's
+        // 11 draws.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                5339, 5354, 11846, 5339, 5339, 5347, 5339, 5349, 5407, 9293, 5865, 5341,
+                7383, 7388, 11846, 7383, 7387, 7392, 7383, 6406, 7402, 9293, 7849, 7385,
             ],
             first: &[
-                ("units", (5339, Some(3453427360), 1557208968)),
-                ("builds", (5352, Some(3844296339), 1128025237)),
-                ("ammo", (5339, Some(1532375693), 282863045)),
-                ("deaths", (5339, Some(296666063), 561562576)),
-                ("groups", (5347, Some(3133212796), 2326266996)),
-                ("guys", (5339, Some(2157018052), 3063576762)),
-                ("leaders", (5348, Some(3705037346), 3480969759)),
-                ("cities", (5383, Some(2045020470), 2030733620)),
+                ("units", (7383, Some(3615821285), 4206494481)),
+                ("builds", (7388, Some(3311981071), 2013057101)),
+                ("ammo", (7383, Some(3506061899), 906182139)),
+                ("deaths", (7387, Some(2083584122), 2127296635)),
+                ("groups", (7392, Some(3582582701), 3604471620)),
+                ("guys", (7383, Some(1726932770), 306308903)),
+                ("leaders", (6405, Some(621557285), 2965059105)),
+                ("cities", (7395, Some(2360057462), 1271504550)),
                 ("items", (9293, Some(1177486540), 1)),
-                ("goods", (5865, Some(3990441029), 3010022461)),
-                ("world", (5341, Some(3826952431), 3182471965)),
+                ("goods", (7849, Some(3317518308), 1607225380)),
+                ("world", (7385, Some(3119413087), 423327541)),
             ],
             over: None,
         }),
