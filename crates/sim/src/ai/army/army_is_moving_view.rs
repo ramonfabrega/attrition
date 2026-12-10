@@ -12,7 +12,9 @@
 //! within `0xf00` of the centre of gravity (asked once, on the first such
 //! unit). More than a sixth of `count` is moving.
 
+use super::{cell_centre, dist};
 use crate::world::Pos;
+use crate::{Player, Sim};
 
 /// What `Army::is_moving` asks of the army, the units and the world.
 pub trait ArmyIsMovingView {
@@ -66,4 +68,57 @@ pub fn army_is_moving<V: ArmyIsMovingView>(v: &mut V) -> bool {
         }
     }
     count / 6 < moving
+}
+
+impl Sim {
+    /// `Army::is_moving@006f5470`: more than a sixth of the units either
+    /// standing outside the region or walking near the centre of gravity
+    /// (the walk is [`army_is_moving`]).
+    pub fn army_is_moving(&self, who: Player, slot: usize) -> bool {
+        army_is_moving(&mut SimIsMoving { s: self, who, slot })
+    } // twin of Army::is_moving
+}
+
+/// [`ArmyIsMovingView`] over one army of the sim (moved from `ai/army.rs`,
+/// item 5157).
+struct SimIsMoving<'a> {
+    s: &'a Sim,
+    who: Player,
+    slot: usize,
+}
+
+impl ArmyIsMovingView for SimIsMoving<'_> {
+    fn count(&self) -> i32 {
+        self.s.ai.armies[self.who as usize].list[self.slot].num_units
+    }
+    /// `ArmyData::get_unit@006f9df0` walks the counted record (item 5157).
+    fn unit(&mut self, i: i32) -> i32 {
+        let a = &self.s.ai.armies[self.who as usize].list[self.slot];
+        self.s
+            .army_counted(self.who, self.slot, a.units.clone())
+            .get(i as usize)
+            .map_or(-1, |&u| u as i32)
+    }
+    fn is_active(&mut self, u: i32) -> bool {
+        self.s.units[u as usize].alive()
+    }
+    fn is_on_map(&mut self, u: i32) -> bool {
+        self.s.units[u as usize].on_map
+    }
+    fn head_is_move(&mut self, u: i32) -> Option<bool> {
+        self.s.units[u as usize]
+            .orders
+            .front()
+            .map(crate::orders::Order::is_move)
+    }
+    fn outside_region(&mut self, u: i32) -> bool {
+        let reg = self.s.ai.armies[self.who as usize].list[self.slot].reg;
+        self.s.world.region_of(self.s.units[u as usize].pos.cell()) != reg
+    }
+    fn centre_of_gravity(&mut self) -> Pos {
+        cell_centre(self.s.army_centre_of_gravity(self.who, self.slot))
+    }
+    fn dist_to(&mut self, u: i32, c: Pos) -> i32 {
+        dist(self.s.units[u as usize].pos, c)
+    }
 }

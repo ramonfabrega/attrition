@@ -940,6 +940,13 @@ impl Sim {
             .unwrap_or_else(|| self.army_group(who, slot))
     }
 
+    /// The group slots `do_forming` and `march_to_target` walk (`+0x96`):
+    /// one when the record the army counts, its own or the one another
+    /// seat holds on its index, lists anyone (items 5158, 5157).
+    pub(crate) fn army_record_groups(&self, who: Player, slot: usize) -> i32 {
+        i32::from(!self.army_record(who, slot).list.is_empty())
+    }
+
     /// The members army `slot`'s `Army::normalize` counts (item 5158): the
     /// live members [`Sim::record_group`] answers, else `own`.
     pub(crate) fn army_counted(&self, who: Player, slot: usize, own: Vec<usize>) -> Vec<usize> {

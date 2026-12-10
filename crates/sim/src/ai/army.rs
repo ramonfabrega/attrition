@@ -1419,7 +1419,7 @@ impl Sim {
     /// `Army::do_forming`: the muster cell's centre, projected a tile per
     /// group, and one order per group. The steps are [`do_forming_steps`]'s
     /// (item 3250's sweep), over this crate's [`FormSim`].
-    fn do_forming(&mut self, who: Player, slot: usize) {
+    pub(crate) fn do_forming(&mut self, who: Player, slot: usize) {
         do_forming_steps(&mut FormSim {
             sim: self,
             who,
@@ -1625,17 +1625,6 @@ impl Sim {
         }
         count != 0 && count > n / 4
     }
-
-    /// `Army::is_moving@006f5470`: more than a sixth of the units either
-    /// standing outside the region or walking near the centre of gravity
-    /// (the walk is [`crate::ai::army::army_is_moving_view::army_is_moving`]).
-    pub fn army_is_moving(&self, who: Player, slot: usize) -> bool {
-        crate::ai::army::army_is_moving_view::army_is_moving(&mut SimIsMoving {
-            s: self,
-            who,
-            slot,
-        })
-    } // twin of Army::is_moving
 
     /// `Army::engagement`'s seed (§11): which member's attack the army
     /// adopts as its target of the moment.
@@ -2679,8 +2668,10 @@ impl FormView for FormSim<'_> {
     fn engaged(&mut self) -> bool {
         self.sim.army_is_engaged(self.who, self.slot)
     }
+    /// The record the army counts, as `march_to_target`'s view reads it
+    /// (item 5157, `docs/RECGAME.md` §45).
     fn group_count(&self) -> i32 {
-        self.sim.ai.armies[self.who as usize].list[self.slot].num_groups()
+        self.sim.army_record_groups(self.who, self.slot)
     }
     fn muster(&self) -> Cell {
         self.sim.ai.armies[self.who as usize].list[self.slot].muster
@@ -3019,10 +3010,9 @@ impl MarchToView for MarchToSim<'_> {
             Obj::Unit(_) => None,
         }
     }
-    /// The record the army counts, its own or the one another seat holds
-    /// on its index (items 5158, 5157).
+    /// The record the army counts (items 5158, 5157).
     fn group_count(&self) -> i32 {
-        i32::from(!self.sim.army_record(self.who, self.slot).list.is_empty())
+        self.sim.army_record_groups(self.who, self.slot)
     }
     fn group_id(&self, i: i32) -> i32 {
         i
@@ -3692,49 +3682,6 @@ impl crate::ai::army::army_process_view::ArmyProcessView for SimProcess<'_> {
     }
     fn do_transporting(&mut self) {
         self.s.do_transporting(self.who, self.slot);
-    }
-}
-
-/// [`crate::ai::army::army_is_moving_view::ArmyIsMovingView`] over one army of the sim.
-struct SimIsMoving<'a> {
-    s: &'a Sim,
-    who: Player,
-    slot: usize,
-}
-
-impl crate::ai::army::army_is_moving_view::ArmyIsMovingView for SimIsMoving<'_> {
-    fn count(&self) -> i32 {
-        self.s.ai.armies[self.who as usize].list[self.slot].num_units
-    }
-    /// `ArmyData::get_unit@006f9df0` walks the counted record (item 5157).
-    fn unit(&mut self, i: i32) -> i32 {
-        let a = &self.s.ai.armies[self.who as usize].list[self.slot];
-        self.s
-            .army_counted(self.who, self.slot, a.units.clone())
-            .get(i as usize)
-            .map_or(-1, |&u| u as i32)
-    }
-    fn is_active(&mut self, u: i32) -> bool {
-        self.s.units[u as usize].alive()
-    }
-    fn is_on_map(&mut self, u: i32) -> bool {
-        self.s.units[u as usize].on_map
-    }
-    fn head_is_move(&mut self, u: i32) -> Option<bool> {
-        self.s.units[u as usize]
-            .orders
-            .front()
-            .map(crate::orders::Order::is_move)
-    }
-    fn outside_region(&mut self, u: i32) -> bool {
-        let reg = self.s.ai.armies[self.who as usize].list[self.slot].reg;
-        self.s.world.region_of(self.s.units[u as usize].pos.cell()) != reg
-    }
-    fn centre_of_gravity(&mut self) -> Pos {
-        cell_centre(self.s.army_centre_of_gravity(self.who, self.slot))
-    }
-    fn dist_to(&mut self, u: i32, c: Pos) -> i32 {
-        dist(self.s.units[u as usize].pos, c)
     }
 }
 
