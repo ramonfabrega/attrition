@@ -49238,6 +49238,10 @@ relaunch, no page fault. Map 18, seed 12345. Disk 214 GB free before, 187 after 
 - **Read by item 5156** (`docs/VISION.md` §6): run2270's units on 12620 → 12621 show one birth, who=1's `1/4`
   (TI 357, `0x165`, the CEO) at (60312, 56232), `mylos` 8, who=1's first. With its count taken before its disc,
   `print_ranges … 12617 13000` reads 0 ranges.
+- **Read by item 5160** (`docs/RECGAME.md` §47): on 13756 seventeen region-5 cells part on `who`/`who2`. That
+  is who=6's city 27, turned into a Town by `City::assimilate` on 13751 after its fix. With the fix taken when
+  the call ends, `print_ranges … 13750 14400` reads 0 ranges; run2270's leaders part next on 13776 (`pop`,
+  `reg_pop[5]`).
 
 Run 2328 was reserved and not taken.
 ## run2325 — parity held out, nineteenth, row 40's file from 7282 to 7536 with every line's ranges (2026-12-09, item 5155, `att-5155`)
