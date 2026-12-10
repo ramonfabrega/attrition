@@ -267,6 +267,19 @@ impl Sim {
                     }
                 }
             }
+            for w in 0..self.territory.borders.len() {
+                if format!("{:?}", self.territory.borders[w]) != format!("{:?}", fresh.territory.borders[w]) {
+                    eprintln!("P5160 frame {} borders[{}] stored {:?}\n    fresh {:?}", self.frame, w, self.territory.borders[w], fresh.territory.borders[w]);
+                }
+            }
+            for (a, b) in self.territory.sources.iter().zip(&fresh.territory.sources) {
+                if format!("{a:?}") != format!("{b:?}") {
+                    eprintln!("P5160 frame {} source stored {:?}\n    fresh {:?}", self.frame, a, b);
+                }
+            }
+            if self.territory.sources.len() != fresh.territory.sources.len() {
+                eprintln!("P5160 sources len {} fresh {}", self.territory.sources.len(), fresh.territory.sources.len());
+            }
             let idx: Vec<_> = pass.index.iter().enumerate().filter(|(_, x)| **x > 0).collect();
             eprintln!("P5160 frame {} index {:?}", self.frame, idx);
         }
