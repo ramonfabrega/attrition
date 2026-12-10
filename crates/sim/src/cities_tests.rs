@@ -16030,3 +16030,61 @@ fn a_city_taken_behind_the_walk_keeps_its_eject_bit_to_the_next_frame() {
         "taken by a higher leader: reached, process_ejection clears it"
     );
 }
+
+/// Three players' sites of one Village type stacked at one point, placed
+/// in the order given (the last placed heads the cell's chain), on a world
+/// with three seats.
+fn stacked_sites(order: [Player; 3]) -> (Sim, [usize; 3]) {
+    let mut w = World::new(16, 16);
+    w.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(15, 15));
+    let mut sim = Sim::new(Tuning::RON, w, 3);
+    let t = install_types(&mut sim);
+    let at = tile_pos(32, 32);
+    let sites = order.map(|who| sim.init_build(who, t.village, at, false));
+    let ty = sim.buildings[sites[0]].ty.unwrap();
+    let corner = sim.tile_corner(ty, at);
+    let both = tile::PLACED | tile::PLACED_TWICE;
+    for p in sim.footprint(ty, corner) {
+        assert_eq!(sim.world.tile_mask(p) & both, both, "{p:?} is placed twice");
+    }
+    (sim, sites)
+}
+
+/// **A double-placed tile's sites go in the chain's order** (item 5170,
+/// `Wall::kill_at_tile@0063d440`): `find_building_placed_at` is asked
+/// again after each disband and answers the chain's head first. run2209's
+/// 21791: who=4's Village `4/2044` under `3/2002` under `2/2002` starts,
+/// the head goes, then `3/2002`, and `4/2044` keeps the `up_who` 3 the
+/// last one above it left. Made to fail by taking the sites in slot
+/// order, which takes the middle one first and leaves the head's owner.
+#[test]
+fn a_started_site_kills_the_sites_over_it_head_first() {
+    // Slots 0, 1, 2 for who=0, 1, 2: who=2's heads the chain, who=0's is
+    // at the bottom and starts.
+    let (mut sim, [bottom, middle, head]) = stacked_sites([0, 1, 2]);
+    assert_eq!(sim.chain_words(Obj::Building(bottom)).up_who, 1);
+    sim.start_building(bottom);
+    assert!(!sim.buildings[middle].alive && !sim.buildings[head].alive);
+    let w = sim.chain_words(Obj::Building(bottom));
+    assert_eq!(
+        (w.up, w.up_who),
+        (-1, 1),
+        "the middle site's owner, left last"
+    );
+}
+
+/// **A started site over the tile ends that tile's search** (item 5170,
+/// `Wall::kill_at_tile@0063d440`, vslot `+0x50` `WallData::is_started`):
+/// the head of the chain is started, so the unstarted site below it is
+/// never reached and stays. Made to fail by skipping a started site.
+#[test]
+fn a_started_site_at_the_head_spares_the_sites_below_it() {
+    let (mut sim, [below, starter, head]) = stacked_sites([2, 0, 1]);
+    sim.buildings[head].started = true;
+    sim.start_building(starter);
+    assert!(
+        sim.buildings[below].alive,
+        "the site under the started one stays"
+    );
+    assert!(sim.buildings[head].alive);
+}
