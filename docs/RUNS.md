@@ -49374,3 +49374,25 @@ background. `tools/gamelog/away.sh` exited 0 (idle 21,200 s) before the launch. 
 
 **What it holds**: the arm of row 132's 5339 word. The rule is built (item 5158: `Sim::record_group`, read by
 `army_normalize_as` and `army_set_stance`). No test reads the packet.
+
+
+## run2341 — parity held out, nineteenth, row 120's file from 23926 to 24000 with every line's ranges (2026-12-10, item 5167, `att-5167`)
+
+`docs/RECGAME.md` §54. **What the disk could not answer**: run2264 holds row 120's sums alone, and run2331's ranges
+end on 11747. On the base (`67ad8ea12`) row 120 parts first on 23930 (units and guys), where `tools/adler_solve.py`
+fits one byte on units record 14 and 410 two-byte pairs. The take: `zsh tools/pass_takes.sh <job dir> --wait 900` on a
+one-line `takes.tsv` (`run2341`, `item5126-row120-24000.rcx`, end 24000, word 23930; checked with
+`RON_PASS_TAKES_DRY=1`), the script's own line (`RNG_FROM=23926`, `RNG_MASK=0xfff`, `--allow-early-end`, `--cover
+cover=1 --log-window 0 31 --detail end:MISC`, `RON_LANE_WAIT=3600`). The console was idle 2,853 s at the launch
+(`tools/gamelog/away.sh`). Launched through RonDriver.app at 09:48:20, pool lane 1, exited 10:20:59 (−05:00; 1,959 s),
+`waitrun.sh` exit 0. Receipt: `last_frame` 24000, not ended early, no relaunch, no page fault. Disk 206 GB free
+before, 217 after. Map 18, seed 12345.
+
+- `rontrace.ranges` 251,567,860 bytes, SHA-256 `da9000d3e0474d613ea9cd6d2acec34c6e430dbb225b3ee52c0d715727717616`;
+  `rontrace.log` 1,292,624,768 bytes, SHA-256 `9ccf1cd107836696dda7f394939aead88eb7f1c8df0c104a5758556b5d08b6aa`,
+  and its sums file 23,315,232. Filed with `filerun.py run2341 heldout19-row120-ranges-24000` (linked).
+- **Printed** (`zsh tools/check.sh probe print_ranges … run2341/map-18 23926 24000` on the base): 23927 to 23929 agree
+  on every line, and so does every state from 23931 to 24000. On 23930 **four ranges part**: units 7068 and 7247 and guys 2196 and 2259, on
+  records 113 and 122. These are who=2's Elite Javelineers `2/113` and `2/122` (TI 84, land), re-typed to
+  Arquebusiers (TI 98) on that frame. `guy_flags` reads 18 in ours and 16 in theirs: ours carries `0x2`. The solve's
+  one-byte fit (record 14) was not the parting. On item 5167's tree the same window reads 0 ranges.
