@@ -65,9 +65,13 @@
 /// Oil Platform arm moved its first parting 3465 -> 3831. Item 5146:
 /// (72, 74) -> (73, 74): row 132 (run2211) is over on 11846, its tick
 /// (11773 before); `set_type` seats a re-typed patriot's guy 0 on its
-/// point, the first parting 4328 -> 4873. `ENDS` unchanged.
+/// point, the first parting 4328 -> 4873. `ENDS` unchanged. Item 5169:
+/// (73, 74) -> (74, 74): row 40 (run2260) is over on 15334, its tick
+/// (11198 before); a building made mid-walk is reached only ahead of the
+/// cursor (`docs/RECGAME.md` §56). Every game the original closes ends on
+/// its tick in ours.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (73, 74);
+pub(crate) const GAME_END: (usize, usize) = (74, 74);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the

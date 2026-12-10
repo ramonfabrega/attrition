@@ -461,12 +461,24 @@ impl Sim {
             let bd = &self.buildings[b];
             (bd.index >= WALL_BASE, bd.owner, bd.index)
         });
-        // A building created mid-pass joins the walk after the rest, as the
-        // `Vec` walk always took it.
+        // **A building created mid-pass joins the walk only ahead of the
+        // cursor** (item 5169, `docs/RECGAME.md` §56): the original walks
+        // leader by leader and reads each leader's count as it goes
+        // (`Objects::process_all@0065dce0`, `iVar5 < piVar4[-10]` re-read
+        // every pass), so a building made for a later leader, or for this
+        // one past the current number, is reached this frame, and one made
+        // behind the cursor (a lower leader, a reused low number) waits for
+        // the next. row 40's 8039: who=5's `5/2073` is taken and handed to
+        // who=1 as `1/2042` inside who=5's band; theirs never reaches it, so
+        // the swap's `eject_pending` (`0x4000`) is still on it at 8040, where
+        // ours ran its `process_ejection` and cleared it.
+        let walk_key =
+            |bd: &crate::cities::building::Building| (bd.index >= WALL_BASE, bd.owner, bd.index);
         let mut known = at_start;
         let mut at = 0;
         while at < order.len() {
             let b = order[at];
+            let cursor = walk_key(&self.buildings[b]);
             at += 1;
             self.buildings[b].gather_bumped = false;
             self.log_building_step(b, "head");
@@ -491,10 +503,15 @@ impl Sim {
                 self.log_building_step(b, "tail");
                 self.process_building_tail(b, frame);
             }
-            if self.buildings.len() > known {
-                order.extend(known..self.buildings.len());
-                known = self.buildings.len();
+            for n in known..self.buildings.len() {
+                let key = walk_key(&self.buildings[n]);
+                if key > cursor {
+                    let slot =
+                        at + order[at..].partition_point(|&r| walk_key(&self.buildings[r]) < key);
+                    order.insert(slot, n);
+                }
             }
+            known = self.buildings.len();
         }
         // A wonder that activated in this pass takes its entry in its
         // leader's wonder list, as `Build::activate` does
