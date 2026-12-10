@@ -2783,31 +2783,6 @@ mod tests {
         );
     }
 
-    /// PROBE 5173: walk row 132 to the tick from 7744 with the armies print.
-    #[test]
-    fn probe_5173_row_132_s_tick_from_7744() {
-        if std::env::var("RON_PROBE_5173").is_err() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(6) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 132's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame <= 7745 {
-            if built.sim.frame >= 7743 {
-                crate::diff::harness::debug_armies(&built, built.sim.frame);
-            }
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.tick();
-        }
-    }
-
     /// **Row 132's who=5 takes Global Prosperity's bonus on 7684** (item
     /// 5172, `docs/RECGAME.md` §61). `VIRTUAL_REALITY_BONUS` (`0x2b7`,
     /// `TECHBONUSES` row 11, `preq0` Global Prosperity) is asked by
