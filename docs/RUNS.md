@@ -49211,3 +49211,32 @@ RON_STATE_FRAME=5137 --tracer-def "RON_STATE_PLAN=\"$P/plan.h\""`, `P=~/ron-data
   ours reads 6, 9, 9, 29, 9, 10, 6, 6; `2/68` values 128,000 (ours 134,400) and `2/28` 103,019 (ours 105,646).
   Hooked at `6441c4` the attacker's `attack` is 90; inside `BuildData::attack@0062e610`, `ObjectData::attack` is
   90, the General's `count_inside` is 0 with type `0x39` pushed at `62e6a5`, and no Obsidian.
+
+## run2327 — parity held out, eighteenth, row 92's file from 12617 to 24000 with the ranges of world, builds and guys (2026-12-09, item 5156, `att-5156`)
+
+`docs/VISION.md` §6, "A newborn is counted before its disc". **What the disk could not answer**: on item 5152's tree
+row 92 parts first on 12621 (world), and run2270's ranges hold units, groups and leaders, not world.
+`tools/adler_solve.py … run2209/map-18/rontrace.log.sums world 12621` named no field: `Δa` 26, `Δb` 41567, 12
+one-byte fits (a cell, the masks, `seen`, `seen3`, `danger`, a block) and 595 two-byte, no drop or revert fit. The
+take: `~/Library/Caches/attrition/gates/item-5156/take.sh`, run2270's line with `RNG_FROM=12617` and
+**`RNG_MASK=0x842`** (world, the first parting's line; builds and guys, the next to part, on 15733, which no take
+holds; units, groups and leaders are run2270's), `--end-frame 24000 --allow-early-end --timeout 7200`, launched
+with `RON_LANE_WAIT=3600` through `viadriver.sh golden_capture.sh`, waited on with `waitrun.sh` in the background.
+`tools/gamelog/away.sh` read 560 s at the first ask (the take parked), and the lane waited for 900; the launch at
+22:19:44 read 958. Pool lane 2, exit 0 at 22:48:49 (−05:00), receipt `last_frame` 24000, not ended early, no
+relaunch, no page fault. Map 18, seed 12345. Disk 214 GB free before, 187 after the take, 200 after the filing.
+
+- `rontrace.ranges` 20,188,878,048 bytes in 19 pieces, SHA-256
+  `621b5b7c885e4b88692397997897801db09533e4785df0fa927a1dad40d6c271` (18.81 GiB on disk before compression, 2.06 GiB
+  after); `rontrace.log` 3,373,280,032 bytes and its sums file 23,322,336. Filed with `filerun.py run2327
+  heldout18-row092-ranges-world-24000` (linked). **`rontrace.log` is past 2^31 bytes** and stands raw.
+- **Printed** (`print_ranges … run2327/map-18 12617 12623` on the base `ebc2df321`): 12617 to 12620 agree. On 12621
+  world range 8125 `seen` reads `0x00` ours, `0x02` theirs on fog cells (162, 146), (161, 147), (162, 147),
+  (160, 148) and (154..160, 149), and range 8128 `wcoord_seen` the same on cells (81, 73) and (80, 74): who=1's
+  bit, in theirs alone. Over 12620 to 12760 the two ranges part on 12621 to 12633 and agree from 12634, the
+  hundredth-frame resync (frame 12633).
+- **Read by item 5156** (`docs/VISION.md` §6): run2270's units on 12620 → 12621 show one birth, who=1's `1/4`
+  (TI 357, `0x165`, the CEO) at (60312, 56232), `mylos` 8, who=1's first. With its count taken before its disc,
+  `print_ranges … 12617 13000` reads 0 ranges.
+
+Run 2328 was reserved and not taken.

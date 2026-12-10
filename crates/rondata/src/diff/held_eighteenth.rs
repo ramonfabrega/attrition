@@ -1692,14 +1692,17 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // (units); `Unit::think`'s human spellcaster turn and `do_cast`'s
         // reveal (`docs/RECGAME.md` §43) give the human's Elite Special
         // Forces 0/0 a Counterintelligence cast on 3/122 on 4872, and light
-        // its half-cell (62, 164) into seat 3's fog on 4873.
+        // its half-cell (62, 164) into seat 3's fog on 4873. Item 5156
+        // (`docs/VISION.md` §6), a newborn is counted before its disc:
+        // units 5,336 -> 5,339, the first parting 5322 (units) -> 5339
+        // (units, ammo, deaths, guys).
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                5336, 5354, 11846, 5339, 5339, 5347, 5339, 5349, 5407, 9293, 5865, 5341,
+                5339, 5354, 11846, 5339, 5339, 5347, 5339, 5349, 5407, 9293, 5865, 5341,
             ],
             first: &[
-                ("units", (5322, Some(110239720), 1963663338)),
+                ("units", (5339, Some(3453427360), 1557208968)),
                 ("builds", (5352, Some(3844296339), 1128025237)),
                 ("ammo", (5339, Some(1532375693), 282863045)),
                 ("deaths", (5339, Some(296666063), 561562576)),
