@@ -91,6 +91,44 @@ fn a_unit_beside_its_own_ceo_sees_two_tiles_further() {
     assert_eq!(s.unit_data_los(u), 8, "a siege unit");
 }
 
+/// **A leader's first CEO lights its birth disc with its own count**
+/// (item 5156, `docs/VISION.md` §6): `Unit::init@00612100` counts the
+/// captain in `set_type(type, 1)`, reached from `Object::init` at `:73`,
+/// before its `update_seen(0)` at `:584`, so `UnitData::los`'s CEO term
+/// already sees a `0x165` in the muster and the disc is radius 5 where
+/// `mylos` 8 alone is 4. Row 92's who=1 `1/4` on 12621: theirs lit the
+/// fifth ring's south-east arc, ours left it dark until the resync on
+/// 12634. Made to fail by counting after `init_figure` again.
+#[test]
+fn a_leader_s_first_ceo_lights_its_birth_disc_with_its_own_count() {
+    let (mut s, _) = fog_sim(2, 0);
+    let ceo = s.add_unit_type(crate::UnitType {
+        hits: 20,
+        moves: 40,
+        los: 8,
+        type_index: 0x165,
+        ..crate::UnitType::default()
+    });
+    s.tables.unit_types[ceo].cols.unit_flags2 |= crate::ai::ai_load::uflags2::FLAG2_GENERAL;
+    s.tables.unit_types[ceo].price.pop = 1;
+    assert_eq!(
+        s.roster.muster[0].by_type[ceo], 0,
+        "no CEO before the birth"
+    );
+    let h = s.init_unit(0, ceo, Pos::new(8 * 0x300 + 0x180, 8 * 0x300 + 0x180));
+    assert_eq!(s.roster.muster[0].by_type[ceo], 1);
+    assert_eq!(s.units[h].mylos, 8);
+    let w = s.seen_sweep(h, false).expect("a disc");
+    assert_eq!(w.radius, 5, "mylos 8 and the CEO's own two tiles");
+    let (cx, cy) = w.centre;
+    assert_eq!(
+        s.world.seen(cx + 5, cy).map(|v| v & 1),
+        Some(1),
+        "the fifth ring is lit at the birth, not at the resync"
+    );
+    assert_eq!(s.world.seen(cx + 6, cy).map(|v| v & 1), Some(0));
+}
+
 /// §2.1: a building's `mylos` is its type's `LOS`, plus the science
 /// term, plus **half its footprint** — the tail
 /// `Wall::update_los@0063eeb0` adds last and the unit's own
