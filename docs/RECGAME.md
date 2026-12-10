@@ -7488,8 +7488,9 @@ _launches_from_the_float_s_cell_on_3831` (rondata, `held_eighteenth`): `tools/mu
 (`print_ranges … run2246/map-18 4326 4328`).
 
 **What is not established.**
-- Piece 300's (Advanced Battleship) twelve `float_lands`, the other half of parked 3849c: the same sweep on the same
-  packet, `pivot 300 <node> <anim> <time> <restrictions>`; no word has named them.
+- ~~Piece 300's (Advanced Battleship) twelve `float_lands`, the other half of parked 3849c: the same sweep on the same
+  packet, `pivot 300 <node> <anim> <time> <restrictions>`; no word has named them.~~ Swept by item 5161 (§62): 40
+  cells on nodes 0 and 8, the rest empty on every cell.
 
 ### 35.8 Row 132 from 4328: a re-typed patriot's figure stands on its point (item 5146)
 
@@ -9218,3 +9219,39 @@ tiers) is read as the role's one `has_tech`; row 11's other two preqs are empty 
 theirs' list leads with record 199. Units: six of who=3's (`TypeIndex` 104, 63 ×3, 77, 131); the first, record 51
 (slot 689, at (49076, 37668)), reads `order.type` ours 2, theirs 12, and `dest_x` 54840 | 49464. Which side acted is
 not read.
+
+## 62. The float lists' sweep: every empty `FLOAT_LANDS_*` list names its sweep (item 5161)
+
+**The booking.** `crates/sim/src/data/pivot.rs` holds 100 `FLOAT_LANDS_*` lists (the queue counted 99), 35 of them
+`&[]`. An empty list has twice meant a sweep never run (parked 3849c, 5142a). The count is the lists with a sweep
+on record, of 35: **23 → 35**.
+
+**The lister.** `every_empty_float_lands_list_names_its_sweep` (`pivot/tests.rs`) reads `pivot.rs`'s own source
+and prints each empty named list as `swept` (the variable its every-cell test reads, and the item that ran it) or
+`never`. It fails on a `never`, on a `SWEPT_EMPTY` row whose list is gone or no longer empty, and on a variable no
+test in the file reads. On the base it printed 23 swept and 12 never, all piece 300's. The 23 are pieces 143,
+170, 189, 190, 200, 201, 204 (the gun rows and item 3760's tracers), 207, 223 and 297. Each test was re-run on
+this tree with its table on disk under `~/ron-data/lab-experiments/`, and all eleven held on every cell.
+
+**The sweep.** Piece 300, the Advanced Battleship (unit type 350), was taken on run1484's packet (item 3849's).
+`get_position.py … entries 300` reads `pos_num` 38 and `+0x92` 1, one restriction. Then `get_position.py … pivot
+300 <node> <anim> <time> 1` ran once per row, for the twelve rows item 3849 read: nodes 0, 3, 1, 8, 2 and 9 at
+frames 19 to 23 of `CHAR_ATTACK1` and 26 to 31 of `CHAR_ATTACK2`. That is 1,108,992 cells. **40 disagree with the
+exact form, all on nodes 0 and 8**, the two the restriction turns on turret 4: 4 on `A11_N0`, 14 on `A11_N8`, 14
+on `A12_N0` and 8 on `A12_N8`. Nodes 1, 2, 3 and 9 read one point at every turret step, the release node alone as
+`release_point` takes it. They agree on every cell, so their eight lists stay empty, now with a sweep behind them.
+`the_original_s_release_agrees_on_every_cell_for_piece_300` (`RON_RELEASE_TABLE_300`, `RON_RELEASE_PRINT=300`)
+read 40 cells disagreeing on the base, and none with the four lists written in.
+
+**Mutations** (`tools/mutate.py`, committed tree; each held, exit 101):
+- `release_offset_at` ignoring piece 300's lists turns the sweep test red, with the 40 cells.
+- Dropping `FLOAT_LANDS_190`'s row turns the lister red ("1 empty lists name no sweep").
+- Misspelling its variable turns the lister red ("no test reads").
+
+**Diff-backed.** None: no word names piece 300's release. The sweep is the original's own `get_position` under
+unicorn on the original's own packet, and the lists are what it printed.
+
+**Not established.**
+- 96 rows of `RELEASES` write `float_lands: &[]` inline across 31 pieces. They have no name for the lister to key
+  on, so it holds their count as a ceiling that may only fall (parked 5161a).
+
