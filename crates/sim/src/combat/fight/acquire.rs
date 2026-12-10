@@ -1190,12 +1190,13 @@ impl Sim {
         let mut unit_candidates = 0;
         let probe = std::env::var("RON_PROBE_5166").is_ok()
             && (15728..=15734).contains(&self.frame)
-            && matches!(attacker, Obj::Unit(i) if self.units[i].owner == 4 && self.units[i].index == 2967);
+            && matches!(attacker, Obj::Unit(i) if self.units[i].owner == 4 && self.pos_of(attacker).x == 55032 && self.pos_of(attacker).y == 29208);
         let pname = |sim: &Self, o: Obj| match o {
             Obj::Unit(u) => format!("u{}/{} ty{:?} at {:?}", sim.units[u].owner, sim.units[u].index, sim.units[u].ty.map(|t| sim.tables.unit_types[t].type_index), sim.pos_of(o)),
             Obj::Building(b) => format!("b{}/{} at {:?}", sim.buildings[b].owner, sim.buildings[b].index, sim.pos_of(o)),
         };
         if probe {
+            if let Obj::Unit(i) = attacker { eprintln!("P5166 unit index {} captain {}", self.units[i].index, self.units[i].captain); }
             eprintln!("P5166 f{} search max_dist {max_dist} flags {flags:#x} rings {rings} must_reach {must_reach} minr {minr} maxr {maxr} ai {ai} duty {duty} guard {}", self.frame, guard.is_some());
         }
         'rings: for r in 0..=rings {
