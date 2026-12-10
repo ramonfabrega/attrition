@@ -8186,6 +8186,34 @@ first pick, and the candidate list each side scanned. The next word is the build
 5138, read from `attack_ox`'s writers (`seams.py --field attack_ox`) with `RON_DEBUG_BUILDS` and `RON_STACKS` on the
 solve walk.
 
+### 40.1 Row 40 from 5138: a building counts its owner's grafted General inside (item 5153)
+
+**The direction.** Both sides search once, on tick 5137, with no held target (`attack_ox` −1 on both). `Build::find_target`
+walks the same eight candidates in the same order. A probe on the solve walk (reverted whole) gave ours' scores: the
+Supply Wagon `2/68` (TI 64; moving, supply, `dmg` 29) values 134,400 at distance 840, so 26,880; `2/28` (TI 84)
+values 105,646 at 744, so 26,411; ours keeps `2/68`. run2319's packet (`docs/RUNS.md`; logger frame 5137) runs the
+original's `Build::find_target@00622c80` on `4/2000`:
+
+| `4/2000`'s search on 5137 | ours before | theirs (run2319) | ours now |
+|---|---|---|---|
+| `get_damage` of the eight, in walk order | 6, 9, 9, 29, 9, 10, 6, 6 | 5, 8, 8, 25, 8, 8, 5, 5 | as theirs |
+| `compare_target`, `2/68` / `2/28` | 134,400 / 105,646 | 128,000 / 103,019 | as theirs |
+| the attacker's `attack` (`get_damage`'s vslot `+0x120`) | 100 | 90 | 90 |
+| `BuildData::attack`'s General term: type counted, count | `0x36`, 1 | `0x39`, 0 | `0x39`, 0 |
+
+**The rule.** `BuildData::attack@0062e610` (`62e668`–`62e6a5`) counts `types[GENERAL]` (`+0xd8`) inside when
+`LeaderData::tribe_can_type` allows it. When the tribe refuses, it counts the type's vslot `+0x68` on the leader's
+`who`, `UnitTypeData::type_graft`: who=4, the Goths, push `0x39`. Ours took the tribe's answer as yes (the seam
+`general_refused`) and counted the General line `0x36`, where the TI 353 `4/23` inside the capital sits, adding
+`GENERAL_BUILDING_ATTACK × 10`. `BuildData::max_range@0062e470` asks the same question in both of its blocks.
+`Sim::general_type_of` (`combat/build_family.rs`) answers both callers through `TechTree::get_graft`, and the seam
+is retired. Only one shipped unit grafts the General, so the rule reaches that one nation's garrisons.
+
+**The value diff.** `print_ranges … run2313/map-18 5134 5388` on the built tree reads **0 ranges differ** over the
+take's whole window (5134 holds no set). On 5138 theirs' `attack_ox` 28, ammo 37's landing (6988, 23499) and `2/28`'s
+`targeted` 1 are now ours. Tests: `a_general_inside_is_the_owner_s_grafted_general` (sim; the seam's answer turns
+it red).
+
 ## 41. Parity held out, nineteenth: row 140 from 5957, a bleed on another's ground is first contact (item 5138)
 
 **Row 140 goes from 1 line whole to 10 of 12** (`score_recording` on run2265, 24,001 states). Leaders, builds,
