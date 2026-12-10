@@ -846,6 +846,15 @@ impl Sim {
     pub fn sync_territory(&mut self) {
         if std::env::var("RON_PROBE_5160").is_ok() {
             eprintln!("P5160 fix frame {}", self.frame);
+            if (13750..=13752).contains(&self.frame) {
+                for c in 0..self.cities.cities.len() {
+                    let city = &self.cities.cities[c];
+                    if city.pos.x == 33120 && city.pos.y == 23904 {
+                        eprintln!("P5160   city {} owner {} race {:?} level {} temple {} building {} ty {:?} alive {}", c, city.owner, city.race, self.city_level_of(c), self.city_has(c, Ident::Temple), city.building, self.buildings[city.building].ty, city.alive);
+                    }
+                }
+                eprintln!("{}", std::backtrace::Backtrace::force_capture());
+            }
         }
         self.fix_borders();
         if !self.in_play && !self.cities.walks_setup {

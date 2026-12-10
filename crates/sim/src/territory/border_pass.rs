@@ -280,6 +280,12 @@ impl Sim {
             if self.territory.sources.len() != fresh.territory.sources.len() {
                 eprintln!("P5160 sources len {} fresh {}", self.territory.sources.len(), fresh.territory.sources.len());
             }
+            for c in 0..self.cities.cities.len() {
+                let city = &self.cities.cities[c];
+                if city.pos.x == 33120 && city.pos.y == 23904 {
+                    eprintln!("P5160   city {} level {} temple {} ty {:?}", c, self.city_level_of(c), self.city_has(c, crate::cities::build::Ident::Temple), self.buildings[city.building].ty);
+                }
+            }
             let idx: Vec<_> = pass.index.iter().enumerate().filter(|(_, x)| **x > 0).collect();
             eprintln!("P5160 frame {} index {:?}", self.frame, idx);
         }
