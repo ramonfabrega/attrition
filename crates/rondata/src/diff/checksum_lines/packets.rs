@@ -1693,6 +1693,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          entries and pivot cells for piece 148, the Royal Mameluke's two CHAR_ATTACKWALK keys \
          (parked 4559a); no word walks it",
     ),
+    (
+        "run2319",
+        5137,
+        "the nineteenth battery's row 40 with a packet at 5137 (item 5153): step4.py over \
+         Build::find_target on who 4's capital 4/2000 reads get_damage's attack 90 and \
+         BuildData::attack's General counted as the Goths' graft 0x39; no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1768,7 +1775,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5128: run2268's packet at 3152 named, not held, (177, …, 67).
 // Item 5130: run2272's packet at 3464 named, not held, (178, …, 68).
 // Item 5134: run2283's packet at 3562 named, not held, (179, …, 69).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (179, 87, 7, 12, 1, 3, 69);
+// Item 5153: run2319's packet at 5137 named, not held, (180, …, 70).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (180, 87, 7, 12, 1, 3, 70);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
