@@ -1188,16 +1188,6 @@ impl Sim {
         // nearest one it saw is inside `0xf00`.
         let mut near: Option<(i32, Obj)> = None;
         let mut unit_candidates = 0;
-        let probe = std::env::var("RON_PROBE_5166").is_ok()
-            && (15728..=15734).contains(&self.frame)
-            && matches!(attacker, Obj::Unit(i) if self.units[i].owner == 4 && self.units[i].index == 2967);
-        let pname = |sim: &Self, o: Obj| match o {
-            Obj::Unit(u) => format!("u{}/{} ty{:?} at {:?}", sim.units[u].owner, sim.units[u].index, sim.units[u].ty.map(|t| sim.tables.unit_types[t].type_index), sim.pos_of(o)),
-            Obj::Building(b) => format!("b{}/{} at {:?}", sim.buildings[b].owner, sim.buildings[b].index, sim.pos_of(o)),
-        };
-        if probe {
-            eprintln!("P5166 f{} search max_dist {max_dist} flags {flags:#x} rings {rings} must_reach {must_reach} minr {minr} maxr {maxr} ai {ai} duty {duty} guard {}", self.frame, guard.is_some());
-        }
         'rings: for r in 0..=rings {
             for dx in -r..=r {
                 for dy in -r..=r {
@@ -1236,13 +1226,11 @@ impl Sim {
                         .collect();
                     for o in here {
                         if !self.valid_target(attacker, o) {
-                            if probe { eprintln!("P5166   r{r} {} invalid", pname(self, o)); }
                             continue;
                         }
                         // **The `flags` filter** (`00649430`–`00649515`),
                         // above `check_target` and so above `near`.
                         if !self.search_admits(o, flags) {
-                            if probe { eprintln!("P5166   r{r} {} flags", pname(self, o)); }
                             continue;
                         }
                         // **`check_target`'s head** (§86): a candidate
@@ -1252,7 +1240,6 @@ impl Sim {
                             && !cavarch
                             && !self.check_target_reaches(i, o, duty)
                         {
-                            if probe { eprintln!("P5166   r{r} {} reaches", pname(self, o)); }
                             continue;
                         }
                         // `check_target`'s guarding arm, above its tail:
@@ -1271,11 +1258,9 @@ impl Sim {
                             && !cavarch
                             && self.poor_target(attacker, o)
                         {
-                            if probe { eprintln!("P5166   r{r} {} poor", pname(self, o)); }
                             continue;
                         }
                         let mut dist = self.attack_dist(attacker, o);
-                        if probe { eprintln!("P5166   r{r} {} dist {dist}", pname(self, o)); }
                         let is_unit = matches!(o, Obj::Unit(_));
                         // `00649527`'s conjunct: one of the two ends has
                         // to be a unit, so a building's search of another
@@ -1396,7 +1381,6 @@ impl Sim {
                         // `jle` (`64987d`): a score of 0 — a candidate
                         // `compare_target` answered 0 for — is never the
                         // winner, even the first (item 2001).
-                        if probe { eprintln!("P5166   r{r} {} value {value} in_range {in_range} dist' {dist} score {score}", pname(self, o)); }
                         if score > best.map_or(0, |(b, _)| b) {
                             best = Some((score, o));
                         }
@@ -1417,7 +1401,6 @@ impl Sim {
         // This crate bumped on the *order* instead, which counted a
         // three-figure squad three times and never let the count fall.
         // `docs/COMBAT.md` §33.
-        if probe { eprintln!("P5166 best {:?}", best.map(|(sc, o)| (sc, pname(self, o)))); }
         if let Some((_, o)) = best {
             self.bump_targeted(o, 1);
         }
