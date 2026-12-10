@@ -2698,4 +2698,61 @@ mod tests {
             "0/0 visible to seat 3, and its half-cell lit in seat 3's fog on 4874, run2246's world range 8125"
         );
     }
+    /// **Row 132 from 5339: an army that lists nobody counts and stances
+    /// the record it shares** (item 5158, `docs/RECGAME.md` §46). On 5338
+    /// who=6's armies 7 and 10 both name one pool slot (the original's
+    /// group 415); army 10's list holds the nine members, army 7's none.
+    /// `Army::process` ticks army 7 (`(5338 + (7 + 12) × 2) % 256 == 0`):
+    /// `Army::set_stance(1)` stances the record's members defensive, and
+    /// `Army::normalize` counts them, `num_standard` 3, so
+    /// `release_mustering` lets the army go and `do_transporting`'s
+    /// `find_target` draws, and closes it. run2332's packet at 5338,
+    /// emulated: `normalize+0x10b` writes 3, `do_mustering+0x76` writes
+    /// `0x40`, `Army::close` writes 0. run2246 on 5339: units range 35199,
+    /// record 156 (`6/156`), `stance` 1.
+    #[test]
+    fn row_132_s_army_6_7_counts_and_stances_army_6_10_s_shared_group_on_5338() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(6) else {
+            eprintln!("skipping: row 132's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 132's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame <= 5337 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        let (seven, ten) = (
+            &built.sim.ai.armies[6].list[7],
+            &built.sim.ai.armies[6].list[10],
+        );
+        assert!(
+            seven.valid && seven.units.is_empty(),
+            "army 6/7 lists nobody on 5338"
+        );
+        assert_eq!(
+            seven.group.pool, ten.group.pool,
+            "6/7 and 6/10 share a pool slot"
+        );
+        let member = built.sim.unit_by_o(6, 156).expect("6/156 on 5338");
+        assert!(ten.units.contains(&member), "6/156 is army 6/10's");
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.tick();
+        let seven = &built.sim.ai.armies[6].list[7];
+        assert_eq!(
+            (seven.valid, seven.num_standard),
+            (false, 3),
+            "army 6/7 counted the shared record's three standard and closed in find_target on 5338"
+        );
+        assert_eq!(
+            built.sim.units[member].combat.stance,
+            sim::combat::Stance::Defensive,
+            "6/156 stanced defensive by army 6/7 on 5338, run2246's units range 35199"
+        );
+    }
 }

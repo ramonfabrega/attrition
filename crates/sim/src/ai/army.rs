@@ -407,12 +407,33 @@ impl Sim {
         // (`COUNT_NON_DECOY_TYPE 0x3f`), the decoys, and the AA guns
         // (`COUNT_NON_DECOY_TYPE 0x119`). run346's army 4 holds six decoy
         // squads from 11637 (item 1302).
+        //
+        // **An army that lists none of its slot's members counts the
+        // record's** (item 5158, `docs/RECGAME.md` §46): the original keeps
+        // one record per pool index and `normalize` counts whatever that
+        // record holds, whichever army's units they are. Two armies of one
+        // leader can name the same index (row 132's who=6 armies 7 and 10,
+        // group 415, on run2332's packet at 5338), and the one whose own
+        // list is empty still counts the other's members: its recount
+        // reads `num_standard` 3, `release_mustering` lets it go, and
+        // `do_transporting`'s `find_target` draws 11. This crate keeps a
+        // record on each seat, so the members are the live list of the
+        // other seat on the index: a pushed group of buildings counts none,
+        // as the original removes that record before it counts.
+        let counted = match self.record_group(who, slot) {
+            Some(g) => g
+                .list
+                .into_iter()
+                .filter(|&u| self.units[u].alive() && self.units[u].group_ptr == pool)
+                .collect(),
+            None => units.clone(),
+        };
         let mut captains = 0;
         let mut casters = 0;
         let mut supply = 0;
         let mut decoys = 0;
         let mut aa = 0;
-        for &u in &units {
+        for &u in &counted {
             let captain = self.is_captain(u);
             captains += i32::from(captain);
             if self.units[u].decoy {
@@ -445,7 +466,7 @@ impl Sim {
         self.seat_normalize_tail(crate::groups::group::Seat::Army(who, slot));
         let a = &mut self.ai.armies[w].list[slot];
         a.role = 0;
-        a.num_units = units.len() as i32;
+        a.num_units = counted.len() as i32;
         a.num_captains = captains;
         a.num_decoys = decoys;
         a.num_standard = captains - casters - supply - decoys - aa;
@@ -473,7 +494,7 @@ impl Sim {
         // army's next normalize drops it; run1978's record 131 reads the
         // building group on 3826 (`num` 1, `stamp` 3825), where the army's
         // emptied record seated there printed `num` 0, `stamp` 1658.
-        if a.units.is_empty() && a.group.pool.is_some() && !a.group.unlinked {
+        if a.units.is_empty() && counted.is_empty() && a.group.pool.is_some() && !a.group.unlinked {
             let state = std::mem::take(&mut a.group);
             // A push, not a stale entry: one stamped before the army's
             // record held the slot before the army took it (row 88's 741,
@@ -491,6 +512,51 @@ impl Sim {
                 self.seat_orphan(who, Vec::new(), state);
             }
         }
+    }
+
+    /// **The record of army `slot`'s pool index, when another seat holds
+    /// it** (item 5158, `docs/RECGAME.md` §46): the original keeps one
+    /// record per index, and an army that names the index reads and acts
+    /// on that record whichever army's units it lists. This crate keeps a
+    /// record on each seat, so when the army's own list holds no live
+    /// member of the index, the record is the other seat's that does:
+    /// another valid army of `who` on the index, else a pushed units group.
+    /// A pushed group of buildings is none (the original's `normalize`
+    /// removes it before it counts). `None`: the army's own group is the
+    /// record.
+    pub(crate) fn record_group(
+        &self,
+        who: Player,
+        slot: usize,
+    ) -> Option<crate::groups::group::Group> {
+        let a = &self.ai.armies[who as usize].list[slot];
+        let s = a.group.pool?;
+        let live = |u: usize| {
+            u < self.units.len() && self.units[u].alive() && self.units[u].group_ptr == Some(s)
+        };
+        if a.units.iter().any(|&u| live(u)) {
+            return None;
+        }
+        let other = self.ai.armies[who as usize]
+            .list
+            .iter()
+            .enumerate()
+            .find(|&(k, x)| {
+                k != slot && x.valid && x.group.pool == Some(s) && x.units.iter().any(|&u| live(u))
+            })
+            .map(|(k, _)| self.army_group(who, k));
+        other.or_else(|| {
+            self.orders
+                .pushed
+                .iter()
+                .position(|x| {
+                    x.who == who
+                        && x.state.pool == Some(s)
+                        && !x.state.buildings
+                        && x.list.iter().any(|&u| live(u))
+                })
+                .and_then(|i| self.pushed_group_at(i))
+        })
     }
 
     /// `Army::add_unit(o)@006f9f40` (§3.2): into the one group, if not
@@ -1442,18 +1508,26 @@ impl Sim {
     /// The steps are [`set_stance_steps`]'s (item 2341's sweep); the army's
     /// group slots collapse to the one group (`num_groups` 1 while it has
     /// members), whose `num` is its member count.
+    ///
+    /// **The group is the index's record** ([`Sim::record_group`], item
+    /// 5158): row 132's who=6 army 7 lists nobody on 5338 and stances army
+    /// 10's members, which share its group 415, to defensive.
     fn army_set_stance(&mut self, who: Player, slot: usize, s: Stance) {
+        let group = |sim: &Sim| {
+            sim.record_group(who, slot)
+                .unwrap_or_else(|| sim.army_group(who, slot))
+        };
         set_stance_steps(
             self,
-            |sim| i16::from(!sim.ai.armies[who as usize].list[slot].units.is_empty()),
+            |sim| i16::from(!group(sim).list.is_empty()),
             |_, _| 0,
-            |sim, _| sim.ai.armies[who as usize].list[slot].units.len() as i32,
+            |sim, _| group(sim).list.len() as i32,
             |sim, _| {
-                let g = sim.army_group(who, slot);
+                let g = group(sim);
                 sim.group_stance_type(&g) == crate::groups::group::StanceType::Combat
             },
             |sim, _, s| {
-                let g = sim.army_group(who, slot);
+                let g = group(sim);
                 sim.group_action_stance(&g, s);
             },
             crate::groups::group::stance_option(s),
