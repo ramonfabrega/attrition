@@ -8804,6 +8804,47 @@ function at that phase on run2339's packet with `--watch 0x15be1684+0x60:2`. `Le
 `Leaders::end_process_all@006ed070` are the first entries to try.~~ Answered by item 5169 (§56): the parted record
 is not the Granary but who=1's `1/2042`, the building the swap made; no later phase writes it.
 
+## 54. Parity held out, nineteenth: row 120 from 23930, a re-type clears the push's turn (item 5167)
+
+**Row 120 is whole: 23930 → 24001 of 24001 states on every line.** The word was units and guys on 23930: units
+`1640348259` ours, `2702359135` theirs, now `2702359135` both (`RON_ADLER_SOLVE=units:23930` on the merged walk).
+
+**The frame.** `print_ranges … run2341/map-18 23926 24000` (RUNS run2341): every state agrees but 23930, where four
+ranges part, units 7068 and 7247 and guys 2196 and 2259:
+
+| record | unit | field | ours (base) | theirs | ours now |
+|---|---|---|---|---|---|
+| units 113, guys 113 | `2/113` (TI 84 → 98, land, at (9133, 48105)) | `guy_flags` | 18 | 16 | 16 |
+| units 122, guys 122 | `2/122` (TI 84 → 98, land, at (8640, 48206)) | `guy_flags` | 18 | 16 | 16 |
+
+Both are who=2's Elite Javelineers (TI 84), re-typed to Arquebusiers (TI 98) on 23929. Ours carries `0x2`, the
+`Guy::do_turn` bit (`Movement::turned`). The driver's one-byte fit (record 14, `collide_frame..play[52]`) was not
+the parting.
+
+**The direction: ours wrote, theirs cleared.** `RON_DEBUG_UNIT` and a probe at `turn_idle` (reverted whole) put a
+push on every frame from 23922 to 23929. The pusher is who=2's Trebuchet `2/149` (TI 266, packs), and the
+pushes are `Unit::detect_boat_collision`'s idle turn. Every frame before 23930 ends with the bit set on both
+sides, so theirs pushes as ours does. Theirs' frame 23929 holds 43 draws from `Guy::init_real < Unit::set_type <
+Leader::gain_tech` (`report.py … sites 23928-23930`). The leader's upgrade re-types the two after the units' walk.
+
+**The rule.** `Guy::init_real@005db6b0:161` writes `guy_flags` (`+0x9a`) 0. It then ORs back `0x100`, `8`,
+`0x10`, `0x40` and `0x80` from the type and the piece, never `2` (lines 172 to 233). `Unit::set_type@00612fa0`
+calls it on every figure: the squad from 0 (line 187) and the crew from the type's `+0x304` (line 201). So a
+figure pushed in `Objects::process_all` and re-typed by `gain_tech` later in the frame ends the frame with the bit
+clear. Ours' `reinit_guys_begin` dropped the `0x20` mark there (item 3287) and kept `turned`.
+
+**Built** (`crates/sim/src/units/anim.rs`): `Sim::reinit_guys_begin` clears `Movement::turned`. `turned` is read
+only by the units and guys lines, so nothing else moves.
+
+**Tests**: `a_set_type_clears_the_push_s_turn` (sim, `cities_tests`); the nineteenth's score (row 120's `moved`
+24001 on every line, `NINETEENTH_LINE` (5, 8) → (6, 8)).
+
+**What is not established.**
+- A push *after* the re-type, inside one frame, sets the bit again in ours. That is right by the same reading, but
+  no state on disk holds one.
+- `init_real`'s zero also takes `0x4` (the `CHAR_ATTACK2` step bit, a `SEAM` in `units/anim.rs`) and `0x1`. This
+  crate carries neither, so the clear has nothing to reach there.
+
 ## 56. Parity held out, nineteenth: row 40 whole, a building made mid-walk is reached only ahead of the cursor (item 5169)
 
 **The word.** Row 40 (run2260) parted first on 8040, `builds` record 2042, `build_masks` ours 4352 (`0x1100`),
@@ -8842,7 +8883,7 @@ left. Otherwise it waits for the next frame. The base appended every new buildin
 **The score.** Row 40 is whole: every line agrees on all 15,334 states, to the original's own end. Before, the lines
 agreed 9,057 (units), 9,056 (builds), 9,065 (deaths), 9,059 (groups and world), 9,058 (leaders), 9,104 (cities) and
 9,173 (goods), and ours ended on 11198. `NINETEENTH_SCORES[2].moved` is re-pinned
-(`tools/repin_held.py --row 40 --write`), and the nineteenth's line goes (5, 8) → (6, 8). Rows 60, 80 and 100 score
+(`tools/repin_held.py --row 40 --write`), and the nineteenth's line goes (6, 8) → (7, 8) on the tree merged with item 5167's row 120. Rows 60, 80 and 100 score
 as pinned on the same run.
 
 **Tests.** `a_city_taken_behind_the_walk_keeps_its_eject_bit_to_the_next_frame` (sim). A city taken by its own
