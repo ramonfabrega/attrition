@@ -8490,7 +8490,7 @@ record's units belong to. `step4.py` runs `Army::process(0)` on army 6/7 on the 
    `close` halts no group, since 415's `army` names another slot.
 
 This crate keeps a record on each seat. Ours counted army 7's own empty list, read 0 standard and kept mustering.
-Built: [`Sim::record_group`], the seat holding the index's live members when the army's own list holds none: another
+Built: [`Sim::record_group`] (`groups/group/pool.rs`), the seat holding the index's live members when the army's own list holds none: another
 valid army of the leader, else a pushed units group; a pushed group of buildings answers none. `army_normalize_as`
 counts it, and its group-removal arm waits until it is empty too. `army_set_stance` stances it.
 
