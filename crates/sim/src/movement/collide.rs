@@ -909,6 +909,18 @@ impl BoatView for SimBoat<'_> {
         self.0.units[o].orders.is_empty()
     }
     fn turn_idle(&mut self, o: usize, bearing: Angle, _by: usize) {
+        if std::env::var("RON_PROBE_PUSH").is_ok_and(|v| {
+            v.split_once('-').is_some_and(|(a, b)| {
+                (a.parse().unwrap_or(0)..=b.parse().unwrap_or(0)).contains(&self.0.frame)
+            })
+        }) {
+            let (u, b) = (&self.0.units[o], &self.0.units[_by]);
+            eprintln!(
+                "PROBE push f{} pushed {}/{} ty {:?} at {:?} facing {:?} <- by {}/{} ty {:?} at {:?} bearing {:?}",
+                self.0.frame, u.owner, u.index, u.ty, u.pos, u.movement.facing,
+                b.owner, b.index, b.ty, b.pos, bearing
+            );
+        }
         self.0.unit_set_angle(o, bearing);
         self.0.push_turn(o, bearing);
     }
