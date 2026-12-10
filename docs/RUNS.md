@@ -49414,7 +49414,7 @@ The take: item 5126's line with `~/ron-golden/run2347` and `--stall-seconds 600`
   `gamelog_p.txt`, 5,040 bytes, SHA-256 `0b65321e8a882d68cc17879d86c8dfd0d24832f67910afb273d15a7a9daf1bc3`; `rontrace.log`,
   4,373,884,384 bytes, SHA-256 `0ca196da9d898ba1f01141c3ff230e5128ab1003f7a141c3125dc6e005380a3d`.
 
-**What it holds**: @HOLDS10@
+**What it holds**: `diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_10_and_30`, `TWENTIETH_SCORES[0]`: walls alone whole on 10,027 states; units first parts on 3535 (units ours 368277522, theirs 1515885612), guys 3536, world 3537, builds 3541, leaders 3548, groups 3583, cities 3658, goods 3740, items 4237, ammo 4503, deaths 4523, to the original's close on 10,026.
 
 ## run2348 — parity held out, twentieth, row 30 on the Huge map with eight seats: the human building, training and researching, closed by the original on 13714 (2026-12-10, item 5145, `att-5145`)
 
@@ -49433,7 +49433,7 @@ The take: item 5126's line with `~/ron-golden/run2348` and `--stall-seconds 600`
   `gamelog_p.txt`, 5,051 bytes, SHA-256 `76bfd63046905492484802a5fcff843edbc778690260861c03b8d7c46a52ffa0`; `rontrace.log`,
   3,063,437,248 bytes, SHA-256 `90ad39dcfcbacb3ad4cc9fb35f44c17e67e93f8ff4e47b33fee92134617e5ece`.
 
-**What it holds**: @HOLDS30@
+**What it holds**: `diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_10_and_30`, `TWENTIETH_SCORES[1]`: walls alone whole on 13,715 states; units, builds, guys, world first part on 4958 (units ours 2403961864, theirs 1555795259, builds ours 712219675, theirs 51486094, guys ours 840839842, theirs 2160733855, world ours 2937229551, theirs 840076953), leaders 4960, ammo 5026, groups 5028, deaths 5042, cities 5046, goods 5134, items 6070, to the original's close on 13,714.
 
 ## run2349 — parity held out, twentieth, row 50 on the Huge map with eight seats: the human building, training and researching, closed by the original on 5415 (2026-12-10, item 5145, `att-5145`)
 
@@ -49452,7 +49452,7 @@ The take: item 5126's line with `~/ron-golden/run2349` and `--stall-seconds 600`
   `gamelog_p.txt`, 5,039 bytes, SHA-256 `dc52a2f5c123a3e9781d3f9914baf74bb9e88329d4433e3aced172b6a71d27f5`; `rontrace.log`,
   1,104,878,976 bytes, SHA-256 `41726f508e33e5bf9a7455013853717b8875a7d35b0ee2df787d8bb5cdd29241`.
 
-**What it holds**: @HOLDS50@
+**What it holds**: `diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_50_and_70`, `TWENTIETH_SCORES[2]`: every line whole on all 5,416 states, to the original's close on 5,415.
 
 ## run2350 — parity held out, twentieth, row 70 on the Huge map with eight seats: the human building, training and researching, closed by the original on 8564 (2026-12-10, item 5145, `att-5145`)
 
@@ -49471,7 +49471,7 @@ The take: item 5126's line with `~/ron-golden/run2350` and `--stall-seconds 600`
   `gamelog_p.txt`, 5,049 bytes, SHA-256 `feefc5c9121bb36c477ef9321f6aae4c733c591480a47727d961ea3c2fbad135`; `rontrace.log`,
   2,633,829,632 bytes, SHA-256 `13148e005ce2aa58b11eccc9185257299c5b990d448ea3b8ec4bc1189506d7e5`.
 
-**What it holds**: @HOLDS70@
+**What it holds**: `diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_50_and_70`, `TWENTIETH_SCORES[3]`: every line whole on all 8,565 states, to the original's close on 8,564.
 
 ## run2351 — parity held out, twentieth, row 90 on the Huge map with eight seats: the human building, training and researching, to 24,000 (2026-12-10, item 5145, `att-5145`)
 
@@ -49490,7 +49490,7 @@ The take: item 5126's line with `~/ron-golden/run2351` and `--stall-seconds 600`
   `gamelog_p.txt`, 5,069 bytes, SHA-256 `08056b009a5f77d5af57e6a2a865ad7d14d85650e2668e072c442adf7689c793`; `rontrace.log`,
   309,833,440 bytes, SHA-256 `603dbeab44ccc8eab6f034a90f1e9c644b0ecaecfd00beefadb968e4a02b8e7f`.
 
-**What it holds**: @HOLDS90@
+**What it holds**: `diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_90_and_110`, `TWENTIETH_SCORES[4]`: every line whole on all 24,001 states, to 24,000.
 
 ## run2352 — parity held out, twentieth, row 110 on the Huge map with eight seats: the human building, training and researching, to 24,000 (2026-12-10, item 5145, `att-5145`)
 
@@ -49508,7 +49508,7 @@ The take: item 5126's line with `~/ron-golden/run2352` and `--stall-seconds 600`
   `gamelog_p.txt`, 5,068 bytes, SHA-256 `ce866d81a1a444b9db637ce0f8751f123da1e147971a57a50f9122a55388f314`; `rontrace.log`,
   3,058,602,048 bytes, SHA-256 `a5994abf576f3780c54ca9a784fecddaf54e92984283e26c5ad6feaa3063e15c`.
 
-**What it holds**: @HOLDS110@
+**What it holds**: `diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_90_and_110`, `TWENTIETH_SCORES[5]`: walls alone whole on 24,001 states; leaders first parts on 5080 (leaders ours 4230963841, theirs 1881760472), units 7836, builds 7836, ammo 7836, guys 7836, cities 7836, world 7836, deaths 7845, groups 7860, goods 8414, items 10443, to 24,000.
 
 ## run2353 — parity held out, twentieth, row 130 on the Huge map with eight seats: the human building, training and researching, closed by the original on 5787 (2026-12-10, item 5145, `att-5145`)
 
@@ -49527,7 +49527,7 @@ The take: item 5126's line with `~/ron-golden/run2353` and `--stall-seconds 600`
   `gamelog_p.txt`, 5,041 bytes, SHA-256 `cb6661d2d4be76842a59b7a289fe135c7ad395a0bced7bc30a36e0068346a7ba`; `rontrace.log`,
   3,417,289,632 bytes, SHA-256 `f91ac3dea3d477773e3535ca4d75b2eb1ae4c9c36ee99cd285fb8f3d69df482d`.
 
-**What it holds**: @HOLDS130@
+**What it holds**: `diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_130_and_150`, `TWENTIETH_SCORES[6]`: walls alone whole on 5,788 states; leaders first parts on 524 (leaders ours 210529183, theirs 2380164003), builds 561, units 759, guys 760, world 761, cities 786, groups 849, goods 898, ammo 1085, deaths 1308, items 1372, to the original's close on 5,787; ours is over on 5,188.
 
 ## run2354 — parity held out, twentieth, row 150 on the Huge map with eight seats: the human building, training and researching, to 24,000 (2026-12-10, item 5145, `att-5145`)
 
@@ -49546,4 +49546,4 @@ The take: item 5126's line with `~/ron-golden/run2354` and `--stall-seconds 600`
   `gamelog_p.txt`, 5,060 bytes, SHA-256 `6bd4834fbb319346fcf85d85eae062dbc720a43d449a96760f0eb2eb9429d2db`; `rontrace.log`,
   754,118,784 bytes, SHA-256 `1428d930b26aa31293882634ee92920e4ccbe83fd7c57e257a4643a547eb14a6`.
 
-**What it holds**: @HOLDS150@
+**What it holds**: `diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_130_and_150`, `TWENTIETH_SCORES[7]`: every line whole on all 24,001 states, to 24,000.
