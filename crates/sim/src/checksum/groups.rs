@@ -164,9 +164,15 @@ impl Sim {
         let num = units.len() + builds.len();
         // `army` (`+0x8`): `Army::add_group@006f8c00` writes the army's
         // number; `Group::clear` −1, and `copy_group` leaves it.
-        let army_no = army
-            .filter(|a| !a.group.unlinked)
-            .map_or(-1, |a| i64::from(a.army));
+        // An unlinked holder's record names the army it was taken from
+        // until a claim writes the holder's (item 5157).
+        let army_no = army.map_or(-1, |a| {
+            if a.group.unlinked {
+                a.group.names.map_or(-1, i64::from)
+            } else {
+                i64::from(a.army)
+            }
+        });
         // `who` (`+0x4a`): `Group::clear` writes 0, `copy_group` and any
         // `Group::add` onto an empty record the owner — so a cleared record
         // reads 0 until a member joins it, and a prune that empties it after

@@ -8469,6 +8469,84 @@ and `unit_move_order` (`top_captain`, `clear_orders`, `set_group(None)`, a one-u
 - `ScenarioData::ignore_orders`, cleared around the move, is not carried; no row sets it.
 - The next word is row 120's 11497 (units, groups, guys and world), not read.
 
+## 45. Parity held out, nineteenth: row 120 from 11497, an unlinked army's forming claims the record another army holds on its index (item 5157)
+
+**Row 120 moves 11497 → 23930**, ten lines whole (units and guys part on 23930). Who=5 army 2 lists nobody
+on index 0 and counts army 5's record there (item 5158's reader). On its 11496 tick `Army::do_forming@006f43c0`
+walks the army's one group slot, claims the record (`+0x8` 5 → 2) and moves it to the muster. Ours' `do_forming`
+read the army's own list for its group count (`Army::num_groups`, 0) and ordered nothing. It now reads the counted
+record (`Sim::army_record_groups`), as `march_to_target`'s view does. On 11497 groups read `1969407993` both sides
+(ours `2402207717` before). The take waits for the claim. A take at the tick's head reached 23930 too, but moved row
+132's who=6 army 7 on 5338, where item 5158's packet (run2332) shows the original writing no group (§46).
+
+**The frame.** `print_ranges … run2331/map-18 11493 11497 --rec groups:320`: record 320 (who 5, pool index 0)
+agrees on 11494 to 11496, `army` 5, `[79, 105, 106]`, `stamp` 11325, `order_num` 25. On 11497:
+
+| record | field | ours (base) | theirs | ours now |
+|---|---|---|---|---|
+| groups 320 | `army` | 5 | 2 | 2 |
+| groups 320 | `ox`, `oy`, `o_angle` | 61009, 19398, −165478400 | 15571, 36394, −756678656 | as theirs |
+| groups 320 | `order_num` | 25 | 26 | 26 |
+| groups 320 | `curr_x[1]`, `curr_x[2]` | −12, 11 | 79, −80 | as theirs |
+| units 79 (TI 84, slot 1205) | `orders_x`, `orders_y` | 61032, 19416 | 15576, 36408 | as theirs |
+| units 79, 105, 106 | `stance` | 1 | 3 | 3 |
+
+**The direction: theirs acted.** `report.py … sites 11495-11497` holds no `Army::` draw: the decision is
+draw-free. `RON_DEBUG_ARMIES=11494-11497` on the solve walk (`RON_ADLER_SOLVE=groups:11497`) names two who-5
+armies on index 0:
+
+- **Army 5**: status 17, no target, `[5/79 5/105 5/106]`, linked. Its push took index 0 on 11325.
+- **Army 2**: status 18, target building `2/2022` at (20064, 37728), its own list empty, unlinked since that push.
+
+11496 is army 2's 256-frame tick: (11496 + (2 + 5·2)·2) mod 256 = 0.
+
+**The rule.** `Army::normalize@006f9b50` counts the record at each listed index and never asks its `army`
+(`+0x8`). `Army::remove_group@006f8b50` asks it, but runs only on an empty or building record. So theirs'
+army 2 counts army 5's three members as its own: 3 units, 1 captain, 1 standard. Status 18 is `FORMING | MARCHING`.
+`do_marching`'s `march_to_target@006f4d80` takes its not-engaged arm: the members stand near (62304, 25440) and
+the army's `pos` is (20064, 38496). Then `Army::do_forming@006f43c0` (not engaged) runs `set_stance(3)` (an enemy
+target, no hurry, before Gunpowder, no siege). For each listed record with members it writes the army's number into
+`+0x8` and orders the record from the muster cell (20, 47), centre (15744, 36480). That write is the `order_num`
+step and the `army` 2; theirs' new origin is (15571, 36394).
+
+§39.1 built the same take for a *closed* army's orphan. Here the record is a *linked* army's, and
+`army_take_index_record` returned when `pool_army` found one.
+
+**Built** (`crates/sim/src/groups/group/pool.rs`, `state.rs`, `ai/army.rs`, `ai/army/send.rs`,
+`checksum/groups.rs`):
+
+- `Sim::army_take_held_at_claim`, from `army_claim_record`: an unlinked army whose own list holds no live member
+  on the index takes the populated unit record another army holds there (members and state). **At the claim
+  alone.** Taken at every normalize, row 40's army 7/2 moved army 7/6's wagon record on 4478 (row 40 4577 from
+  7286). Taken at the tick's head, row 132 parted on 5339.
+- `do_forming`'s and `march_to_target`'s group count read `Sim::army_record_groups`.
+- The army it came from keeps listing the index, unlinked and empty.
+- `GroupState::names` keeps the number `+0x8` still holds until the taker's claim (`army_claim_record`) clears it.
+  The groups line prints it, and `Sim::army_of` (`Object::get_army@00649d70`) answers it. The first build
+  lacked that second read and parted on 11494 (units 79, 105, 106: `order.type` 2 against 21). The three
+  members answered no army after an earlier army-2 normalize; its 128-frame one falls on 11398, though the
+  frame of the take was not printed.
+- `pool_army` prefers that holder among the index's unlinked armies.
+
+**Tests** (sim, `groups::group::tests`): `an_unlinked_army_s_claim_takes_the_record_another_army_holds` and
+`an_unlinked_army_s_forming_claims_and_moves_the_record_it_counts`. `tools/mutate.py`: the take off
+(`.filter(|&h| h != slot && false)`, on the tick build), `held — zsh exited 101`, red on "old counts the other
+army's member"; `army_of` without the names arm, `held`, red on "the record still names the army it came from";
+`FormSim::group_count` back to `num_groups()`, `held — zsh exited 101`, red on "the forming claims the record".
+
+**Row 132 of the eighteenth holds 5158's pin** (6405 on the merged tree); the tick-take's regression is gone.
+
+**The next word, 23930.** Units and guys part on one state, sums `1640348259` against `2702359135` (units). No
+take holds it: run2331 ends on 11747, and run2264 holds sums alone.
+
+**What is not established.**
+- Ours holds one copy: the army whose tick comes takes the members. Theirs' two armies each count the record,
+  and each tick reads it. The take reproduces that only where the two armies' reads do not interleave inside one
+  frame.
+- A building record, or an index where the taker still holds live members, is not taken.
+- `GroupState::names` is cleared by the claim alone. A `Group::kill` or `Group::clear` on a held record goes
+  through `emptied` and `clear`, which reset it.
+
 ## 46. Parity held out, eighteenth: row 132 from 5339, an army counts and stances the record it shares (item 5158)
 
 **The word** (row 132, East Indies, age 8, Huge, eight seats; run2211's sums, run2246's ranges from 3149 to 11845).
