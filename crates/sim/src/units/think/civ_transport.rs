@@ -164,10 +164,6 @@ pub fn think_civilian_transport_steps<V: CivTransportView>(v: &mut V, colonise: 
         } else {
             !v.scouted(slot)
         };
-        let probe = std::env::var("RON_PROBE_5140").is_ok_and(|f| f == v.frame().to_string());
-        if probe {
-            eprintln!("P5140 slot {slot} size {size} g {g} accept {accept} scouted {} reg_cities {}", v.scouted(slot), v.reg_cities(slot));
-        }
         if !accept {
             continue;
         }
@@ -179,9 +175,6 @@ pub fn think_civilian_transport_steps<V: CivTransportView>(v: &mut V, colonise: 
             sea += 1;
         }
         if sea == SEA_LAST + 1 {
-            if probe {
-                eprintln!("P5140   slot {slot} no sea");
-            }
             continue;
         }
         let stride = if size / 0x32 < 0x10 {
@@ -202,9 +195,6 @@ pub fn think_civilian_transport_steps<V: CivTransportView>(v: &mut V, colonise: 
                         let danger = v.danger(c).max(1);
                         let dist = vector_dist((c.x - cx).abs(), (c.y - cy).abs());
                         let score = dist.wrapping_mul(danger);
-                        if probe {
-                            eprintln!("P5140   slot {slot} sea {sea} cell ({}, {}) danger {danger} dist {dist} score {score} best {best}", c.x, c.y);
-                        }
                         if score >= 0 && score < best {
                             best = score;
                             best_slot = slot;
