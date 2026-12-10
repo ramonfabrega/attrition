@@ -1916,6 +1916,53 @@ fn an_upgraded_unit_s_crew_is_fresh_and_seated_on_the_new_pieces() {
     );
 }
 
+/// **A snap writes `last_angle` on the trackless crew too** (item 5159,
+/// `docs/RECGAME.md` §48): `Guy::set_angle@005d9010` with `param_2`
+/// set on guy 0 walks every crew figure from `squad_size`, tracked or not,
+/// and its `set_angle(crew, des_angle, 1)` writes `+0x1c`. Row 112's
+/// German Artillery `7/182` (TI 270), born on 11887 facing 1547173888,
+/// prints that `last_angle` on all four figures in run2236; ours kept the
+/// seat's `INITIAL` on its two trackless ones.
+///
+/// Made to fail with the trackless arm taken out of `crew_des`: guys 1
+/// and 2 keep `INITIAL`.
+#[test]
+fn a_snap_writes_last_angle_on_the_trackless_crew_too() {
+    let mut sim = skirmish(4);
+    let mut gun = citizen_type();
+    gun.combat.crew_size = 3;
+    let gun = sim.add_unit_type(gun);
+    for sub in 0..2 {
+        for n in 0..4u8 {
+            sim.roster
+                .art
+                .pieces
+                .insert((0, gun, sub, n), 200 + i32::from(n));
+        }
+    }
+    sim.roster.art.tracks.insert(203, (-96, 144));
+    let a = sim.init_unit(0, gun, centre_of(Cell::new(5, 0)));
+    assert_eq!(sim.units[a].guys.len(), 4, "a squad of one and three crew");
+    assert!(
+        sim.units[a].guys[1].follow.is_none()
+            && sim.units[a].guys[2].follow.is_none()
+            && sim.units[a].guys[3].follow.is_some(),
+        "two trackless crew and one tracked"
+    );
+    for (g, guy) in sim.units[a].guys.iter().enumerate() {
+        assert_eq!(
+            guy.last.map(|(_, a)| a),
+            Some(movement::Angle::INITIAL),
+            "guy {g}: the seat"
+        );
+    }
+    let angle = movement::Angle(1_547_173_888);
+    sim.guy_set_angle(a, angle, true);
+    for (g, guy) in sim.units[a].guys.iter().enumerate() {
+        assert_eq!(guy.last.map(|(_, a)| a), Some(angle), "guy {g}: the snap");
+    }
+}
+
 /// **An upgrade clears the old disc around each crew figure it kills**
 /// (item 1472, `docs/AI.md` §120). `Unit::set_type`'s second kill loop calls
 /// `Objects::kill_guy` on every figure past the old `squad_size`, and
