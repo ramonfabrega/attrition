@@ -2772,4 +2772,58 @@ mod tests {
             "6/156 stanced defensive by army 6/7 on 5338, run2246's units range 35199"
         );
     }
+
+    /// **Row 132's who=5 takes Global Prosperity's bonus on 7684** (item
+    /// 5172, `docs/RECGAME.md` §61). `VIRTUAL_REALITY_BONUS` (`0x2b7`,
+    /// `TECHBONUSES` row 11, `preq0` Global Prosperity) is asked by
+    /// `Leader::calc_resource_caps@006ce900`, which then writes 999 to
+    /// every slot, and by `LeaderData::calc_resource_bonuses@006db030`,
+    /// which scales every good but knowledge by `GLOBAL_PROSPERITY` (25 %).
+    /// run2246's leaders record 5 (who=5) on 7684, in sixteenths: every
+    /// `resource_cap` 15984, and `resources` 7360 → 9200, 7520 → 9400,
+    /// 10518 → 13147, 5200, 2400 → 3000 and 7724 → 9655. On 7683 both
+    /// sides read the caps 8800, 9600, 8800, 15984, 8800, 8800. who=5's
+    /// purchase is the tick from 7682 on both (food 343 → 10), and
+    /// `Leader::gather`'s caps at the head of the next tick ask the bonus.
+    #[test]
+    fn row_132_s_who_5_takes_global_prosperity_s_caps_and_rates_on_7684() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(6) else {
+            eprintln!("skipping: row 132's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 132's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        // The dump's state N is ours after tick N − 1.
+        while built.sim.frame <= 7682 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        assert_eq!(
+            built.sim.economy.ledgers[5].cap,
+            [8800, 9600, 8800, 15984, 8800, 8800],
+            "who=5's caps on 7683, both sides"
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.tick();
+        let l = &built.sim.economy.ledgers[5];
+        assert_eq!(
+            l.cap, [15984; 6],
+            "who=5's caps on 7684, run2246's leaders record 5"
+        );
+        assert_eq!(
+            l.rate,
+            [9200, 9400, 13147, 5200, 3000, 9655],
+            "who=5's rates on 7684, GLOBAL_PROSPERITY on every good but knowledge"
+        );
+        assert_eq!(
+            l.bucket[..3],
+            [12, 7517, 8528],
+            "who=5's food, timber and wealth on 7684, each one past ours' old walk"
+        );
+    }
 }
