@@ -4984,6 +4984,62 @@ fn an_unassimilated_city_s_cells_count_for_nobody_until_it_assimilates() {
     );
 }
 
+/// **A Chinese taker's assimilated Village projects as the Town it becomes**
+/// (item 5160, run2209's who=6 city 27 on 13751). `City::assimilate@00738e90`
+/// calls `Region::fix_borders`, which only resets the regions' cursors, and
+/// then `set_type(0x19f)`; the pass reads the city when it reaches a cell, so
+/// the Town's step and limit are what it writes.
+#[test]
+fn a_chinese_assimilation_s_border_target_is_the_town_s() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (b, _) = city_at(&mut sim, &t, 1, 32, 32);
+    sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
+    let _ = city_at(&mut sim, &t, 1, 8, 8);
+    let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+    let bd = &mut sim.buildings[b];
+    bd.damage = bd.hits;
+    bd.sync_health();
+    sim.frame = 1000;
+    let hs: Vec<usize> = (0..3)
+        .map(|i| spawn(&mut sim, 0, hoplite, tile_pos(36, 32 + i)))
+        .collect();
+    assert!(sim.check_capture(b, hs[2]));
+    let nc = sim
+        .cities
+        .cities
+        .iter()
+        .position(|c| c.alive && c.owner == 0)
+        .expect("player 0 has the city now");
+    sim.settle_borders();
+    sim.cities.nation[0].chinese = true;
+    sim.tables.tuning.chinese_large_cities = 1;
+    let village = sim.city_level_of(nc);
+    sim.in_play = true;
+    sim.assimilate(nc);
+    assert_eq!(sim.city_level_of(nc), village + 1, "the Village is a Town");
+    let pass = sim
+        .territory
+        .border_pass
+        .clone()
+        .expect("the fix starts a pass");
+    let src = sim.cities.cities[nc].source.expect("the city projects");
+    let projected = sim.territory.sources[src];
+    // A fix taken now, with nothing changed since the call: the Town's.
+    let mut now = sim.clone();
+    now.sync_territory();
+    let fresh = now
+        .territory
+        .border_pass
+        .expect("a second fix starts a pass");
+    let town = now.territory.sources[now.cities.cities[nc].source.unwrap()];
+    assert_eq!(projected, town, "the city projects as the Town");
+    assert!(
+        pass.target == fresh.target,
+        "the pass writes the Town's border, not the Village's"
+    );
+}
+
 /// **A captured city's record is `City::init`'s on a transfer, then
 /// `City::capture`'s** (item 2106, Great Sahara's Napata `1/2086` on its
 /// capture frame 4340): all five clocks — `attack_stamp`, `raid_stamp`,
