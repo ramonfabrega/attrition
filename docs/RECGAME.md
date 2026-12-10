@@ -8801,3 +8801,62 @@ Theirs' 0x4000 most likely rides the same pass that sets `0x100`.
 `regen_roads` on 8039 (a `RON_DEBUG_BUILDS=8039-8040` walk, or a probe on the writer), then the original's
 function at that phase on run2339's packet with `--watch 0x15be1684+0x60:2`. `Leaders::process_all@006ed2a0` and
 `Leaders::end_process_all@006ed070` are the first entries to try.
+
+## 53. Parity held out, eighteenth: row 92 from 15733, a raiding siege ship's `× 5000` is a dock's alone (item 5166)
+
+*Item 5166, Opus 5.5 (`claude-opus-5-5`), worker lane on the client's seat. No take; run2340 was reserved and not
+taken. East Indies, age 6, run2209's file; run2270 (units, groups, leaders) and run2327 (world, builds, guys) hold
+15733.*
+
+**The units.** `4/79` is who=4's **Battleship** (TI 349, sea, units range 7435's slot 2967), at (55032, 29208), a
+captain under the raid stance, its leader a computer. `5/2018` is who=5's **Auto Plant** (TI 429, `flags` 0x17,
+`damage` 2090 of 2244, uid 32) at (60288, 28032). `5/5` is who=5's **Citizen** (TI 50, uid 12), walking past at
+(58181, 30938) on 15732.
+
+**Which side acted.** Theirs. Both sides fire on the plant through 15732 (`order.target` 2018/32 on both,
+`in_range` 1, `recharging` counting 5 → 1). On 15733, the reload's end, ours fires again (`recharging` 40). Theirs
+holds a fresh `ATTACK` on `5/5` (`ox`/`uid` 5/12, `new_ord` 1, `in_range` 0) and carries `unit_masks2` 0x10, with no
+shot. That is `Unit::fight@005fd4d0`'s captain arm, `LAB_005fddf7`: a captain whose target is a building
+re-searches each unrecharged frame (`find_new_target`), and a different find stands with the frozen mark.
+
+**Both sides searched; ours weighed the plant at the ceiling.** A probe (behind `RON_PROBE_5166`, reverted whole)
+put ours on the search on 15732. `find_nearby_target` scored `5/5` at value 2123 (score 212, ring 4) and `5/2018` at
+100000 (score 3846, ring 7). The plant's terms: `cost × 4` = 480, then `building_class_weight` × 15000 (a military
+trainer × 3, a raiding computer siege ship × 5000), then `× dmg` 384, which wraps i32 to −1,530,167,296. The
+`v < 0` arm makes that 9,999,999, which is 100000 after `/ 100`.
+
+**The rule.** `compare_target@0064e5c0`'s military-trainer rung takes `× 5000` only when the target type's vslot
+`+0x108` answers. Item 3615 built that slot as `is_build_type`, which every building answers. Item 3642 read the
+same slot in the arm above as **`ObjectTypeData::is_dock`** (vftable offset 264 in `rise.pdb`'s field list;
+`BuildTypeData::is_dock@00472a70` is `is(DOCK, 0)`), but this rung was left as it stood. With `is_dock` the plant is
+480 × 3 × 384 = 552,960, value 5530. Its distance term is 4938 / 192 + 1 = 26, so its score is 212, the Citizen's
+exactly. `find_nearby_target` takes a new best only on a strictly greater score, so the Citizen, scanned first in
+ring 4, stands. On earlier reloads the Citizen was outside `max_dist` (4800), and the plant was the only candidate,
+which is why both sides fired at it until 15732.
+
+**Built** (`crates/sim/src/combat/fight/acquire.rs`, `Sim::building_class_weight`): the `× 5000` asks
+`build::is_dock` of the target's type.
+- Test: `a_raiding_siege_ship_s_five_thousand_is_a_dock_s_alone` (sim). An Auto Plant weighs 1440, a Dock
+  7,200,000, and a Dock off the raid stance or without SIEGE weighs 1440.
+- Mutation: `tools/mutate.py --edit crates/sim/src/combat/fight/acquire.rs` drops the `is_dock` term.
+
+**The value diff, 15733** (run2270 units, run2327 builds; `print_ranges … 15731 16400` reads 0 ranges on both takes
+after the build):
+
+| record | field | ours (base) | theirs | ours now |
+|---|---|---|---|---|
+| units 79 (`4/79`) | `order.target` `ox`/`uid` | 2018/32 | 5/12 | 5/12 |
+| units 79 (`4/79`) | `unit_masks2` | 0 | 16 | 16 |
+| units 79 (`4/79`) | `recharging` | 40 | 0 | 0 |
+| units 79 (`4/79`) | `in_range`, `ever_in_range`, `new_ord` | 1, 1, 0 | 0, 0, 1 | 0, 0, 1 |
+| units 5 (`5/5`) | `targeted` | 0 | 1 | 1 |
+| builds 2018 (`5/2018`) | `targeted` | 1 | 0 | 0 |
+
+**The score: row 92's first parting 15733 → 21792 (builds).** Units, guys, ammo, deaths, groups, leaders, cities,
+goods and world are whole at 24,001. Builds agrees on 15,741 → 23,123 states. Re-pinned with `repin_held.py --row
+92 --write`.
+
+**Not established.** Whether any other rung of the class arm reads a vslot by an old name; only the military
+trainer's `+0x108` was checked against the PDB here. The tie is exact (212 against 212), so the Citizen's place
+ahead of the plant in the ring walk is what decides it. Ring order is already diff-backed (item 5050), but this
+landing does not test it separately.
