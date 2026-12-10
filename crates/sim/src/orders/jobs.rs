@@ -2140,6 +2140,13 @@ pub fn do_repair_steps<V: DoRepairView>(v: &mut V) {
         if before < after {
             due[g] = 1;
         }
+        if std::env::var_os("RON_PROBE_REPAIR").is_some() {
+            let (f, who, own, dmg) = (v.frame(), v.unit_player(), v.order_owner(), v.site_damage());
+            eprintln!(
+                "PROBE_REPAIR f{f} unit_who {who} site_who {own} dmg {dmg} left {left} amount {amount} good {g} p {p} hits {hits} before {before} after {after} city {} captured {} ct {}",
+                v.is_city(), v.captured(), v.construct_time()
+            );
+        }
         if v.bucket(g) < due[g] {
             v.kill_current_order();
             let frame = v.frame();
