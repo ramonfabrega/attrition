@@ -830,6 +830,9 @@ impl Sim {
     /// wall-stats flag on the next `calc_wall_stats` (item 3336: run967g's
     /// who=1 cities on block 20036, ours 12000 a frame early).
     pub(crate) fn set_type(&mut self, b: usize, ty: usize) {
+        if std::env::var("RON_PROBE_5160").is_ok() && b == 517 {
+            eprintln!("P5160 set_type frame {} b {} ty {:?} -> {}\n{}", self.frame, b, self.buildings[b].ty, ty, std::backtrace::Backtrace::force_capture());
+        }
         self.mil_trainer_set_type(b, ty);
         self.buildings[b].combat = Some(self.tables.build_types[ty].combat.unwrap_or_default());
     }
