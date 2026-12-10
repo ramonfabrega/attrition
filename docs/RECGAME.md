@@ -8469,6 +8469,54 @@ and `unit_move_order` (`top_captain`, `clear_orders`, `set_group(None)`, a one-u
 - `ScenarioData::ignore_orders`, cleared around the move, is not carried; no row sets it.
 - The next word is row 120's 11497 (units, groups, guys and world), not read.
 
+## 46. Parity held out, eighteenth: row 132 from 5339, an army counts and stances the record it shares (item 5158)
+
+**The word** (row 132, East Indies, age 8, Huge, eight seats; run2211's sums, run2246's ranges from 3149 to 11845).
+Item 5154 read it. On the tick from 5338 both sides enter on seed `3e7bcfcf`. Theirs spends 234 draws and ours 225.
+Theirs' first 11 are `Army::find_target+0x7df < Army::do_transporting+0x2af < Army::process+0x45b`. The stream then
+parts on 5339, first at units range 10939 (`2/140` `order.move.pause` 5 ours, 1 theirs).
+
+**The direction.** Theirs acted; ours made no record. Tick 5338 is the army with `army + 2·who = 19`. run2332's
+packet at logger frame 5338 (`docs/RUNS.md`) holds who=6's army 7 mustering at (33120, 23904): status `0x1`, city 3,
+`num_standard` 1, **group 415, which army 10 lists too**. Army 10 holds 9 units and 2 standard. Ours holds the same
+shape: army 6/7 lists nobody, and 6/10's nine members point at the pool slot both armies name (`RON_DEBUG_ARMIES` on
+the solve walk). Who=7's army 5, the other phase-19 slot, has no groups, so its recount empties it.
+
+**The rule** (`Army::normalize@006f9b50`, `Army::set_stance@006f8750`; `docs/ARMY.md` §3.3, §6). The original keeps
+one record per pool index. An army's recount and its stance read the record its slot names, whatever army that
+record's units belong to. `step4.py` runs `Army::process(0)` on army 6/7 on the packet:
+1. `Army::set_stance(1)` enters `Group::action_stance` on 415, which stances army 10's members defensive.
+2. `normalize+0x10b` writes `num_standard` 3, and `release_mustering` answers 1.
+3. `do_mustering+0x76` writes `0x40`, then `do_transporting` → `find_target` draws, and `Army::close` frees the slot.
+   `close` halts no group, since 415's `army` names another slot.
+
+This crate keeps a record on each seat. Ours counted army 7's own empty list, read 0 standard and kept mustering.
+Built: [`Sim::record_group`] (`groups/group/pool.rs`), the seat holding the index's live members when the army's own list holds none: another
+valid army of the leader, else a pushed units group; a pushed group of buildings answers none. `army_normalize_as`
+counts it, and its group-removal arm waits until it is empty too. `army_set_stance` stances it.
+
+**The value diff** (run2246). `print_ranges … 5336 5600` read 223 ranges on 5339 on the base (item 5154). With the
+recount alone, 12 ranges stayed on 5339, all of them army 10's members: `stance` ours 0, theirs 1, and `flags` 1
+against 17 on records 156, 226 and 289 (units range 35199, `6/156`). With the stance as well: **0 ranges differ on
+5336..=5600**.
+
+**The score.** Row 132 (run2211, 11,846 states): units 5,339 → 7,383; **the first parting 5339 → 6405 (leaders)**.
+Builds 5,354 → 7,388, ammo 5,339 → 7,383, deaths 5,339 → 7,387, groups 5,347 → 7,392, guys 5,339 → 7,383, leaders
+5,349 → 6,406, cities 5,407 → 7,402, goods 5,865 → 7,849, world 5,341 → 7,385; items stay 9,293. `repin_held.py --row
+132 --write`. The eighteenth stays 6 of 8.
+
+**Tests.** `row_132_s_army_6_7_counts_and_stances_army_6_10_s_shared_group_on_5338` (rondata, `held_eighteenth`)
+asserts that army 6/7 closes on the tick from 5338 having counted 3 standard, and that `6/156` is defensive.
+`tools/mutate.py` turns it red both ways: the recount off gives `(false, 0)` against `(false, 3)`, and the stance on
+the army's own group gives `Aggressive` against `Defensive` (each exit 101).
+
+**What is not established.**
+- The other readers of an army's group still read the army's own list: `count`, `use_generals`, the forming, the
+  marching and `send_here`. No word on file has had them reach a shared index.
+- The record two armies share is the first seat in slot order with a live member. Two armies that both list live
+  members on one index have no word yet.
+- How two of who=6's armies came to name one index is not walked.
+
 ## 47. Parity held out, eighteenth: row 92 from 13756, an assimilation's fix sees the Town it makes (item 5160)
 
 **Row 92's first parting goes from 13756 to 13776** (leaders), on run2209 (East Indies, age 6, 24,001 states); the
@@ -8551,6 +8599,44 @@ The fix needs only the snap's reach, not its caller. The next word is row 40's 8
 by Δa 64 over 186,303 bytes. `adler_solve … run2260/map-18 builds 8040` finds three one-byte fits on three records
 (2042, 2021, 2058), 234 two-byte fits, and no drop or revert fit. So the solve does not name the record, and no
 take holds 8040's ranges.
+
+## 49. Parity held out, nineteenth: row 40 from 8040, a Granary's `eject_pending` for one frame (item 5162)
+
+**The word.** Row 40 (run2260) parts first on 8040, `builds`, Δa 64 over 186,303 bytes (§48). run2336 holds every
+line's ranges from 8036 to the original's close on 15333 (`docs/RUNS.md`).
+
+**The value diff.** `print_ranges … run2336/map-18 8037 8040 --all` on the base (`27a32bbf3`): 8037 to 8039 agree. On
+8040 one range parts: builds record 2042, who=2's Granary `2/2042` (TI 423, `buildingrules.xml` record 9 at
+`0x19e + 9`; at (7584, 43488)), `build_masks` (`+0x60`) ours 4352 (`0x1100`), theirs 20736 (`0x5100`). The bit is
+`0x4000`, `eject_pending` (`checksum/builds.rs`'s `build_masks_word`). It is the solve's one-byte fit on record 2042
+(`job_counter..demolition[25]` 17 → 81, the high byte of `+0x60`). `8040 8060` reads that range alone: theirs has
+cleared the bit by 8041, as `Build::process_ejection@006201e0` does on an empty building's next `process`. **So
+theirs acted**: something set `0x4000` on the Granary during frame 8039 (state 8040), after its own `process`, and
+ours set nothing.
+
+**The writers.** Two write `+0x60 |= 0x4000` (grepped by offset in the export; `report.py … refs
+Object::eject_contents` for the callers):
+
+- `Object::eject_contents@0064cd20`, only when its type argument is −1, the object is on the map, not
+  in a scenario's pause and not a hangar. Its twelve call sites: `Unit::think_carry_military` (two),
+  `Unit::set_new_location`, `Build::swap_team`, `Wall::update_hits`, `Object::close`, `Object::do_damage` (two:
+  the flamethrower arm and the dock-struck-from-the-air arm), `Object::take_damage`, `Leader::blow_up_units`,
+  `Group::action_alarm`, `Group::action_eject_all`.
+- `Build::check_capture@006276a0`'s last `else`: an eligible building whose `inside_down` (`+0x28`) is not −1.
+
+**What the record rules out.** The Granary's `inside_down` is −1 on both sides on 8039 and 8040, and its `damage`
+0 against `construct_hits` 1320. So `update_hits` (it asks `+0x28 ≥ 0`), `action_eject_all` and `close` (they ask
+`num_inside > 0`) and `check_capture`'s `else` are out, unless a figure went in and came out inside the frame.
+`action_alarm` passes type `0x32`, which never sets the bit. `take_damage`'s ceiling is out. `swap_team` is
+out: `who` is 2 on both frames. Within 2,000 of the Granary stand only who=2's own units, and no round on 8039 or
+8040 aims at it or lands within 14,000, so `do_damage`'s two arms are unlikely. Theirs' draws on 8039 name nothing
+on the Granary.
+
+**Not established.** Which caller set the bit. The candidates left are a garrison that came and went inside the
+frame (then `check_capture`, `update_hits` or `close`), `Leader::blow_up_units`, and a unit caller whose `+0xac`
+record is the Granary's. run2336b was the `cover=1` twin meant to name it, and its window did not arm (`docs/RUNS.md`).
+The next item opens on that twin with `window=` on its own line of `rontrace.cfg`, or on a packet at
+`RON_STATE_FRAME=8039` with `--watch` on the Granary's `+0x60`.
 
 ## 50. Parity held out, eighteenth: row 92 from 13776, a Chinese Town keeps the Village's pop (item 5163)
 

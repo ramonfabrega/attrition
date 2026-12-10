@@ -813,6 +813,72 @@ impl Sim {
             .unwrap_or_default()
     }
 
+    /// **The record of army `slot`'s pool index, when another seat holds
+    /// it** (item 5158, `docs/RECGAME.md` §46). The original keeps one
+    /// record per index, and an army that names the index counts and
+    /// stances that record whichever army's units it lists
+    /// (`Army::normalize@006f9b50`, `Army::set_stance@006f8750`): row 132's
+    /// who=6 armies 7 and 10 name group 415 on run2332's packet at 5338,
+    /// army 7 lists nobody, and its recount reads army 10's 3 standard,
+    /// `release_mustering` lets it go, and `do_transporting`'s
+    /// `find_target` draws 11. This crate keeps a record on each seat, so
+    /// when the army's own list holds no live member of the index, the
+    /// record is the other seat's that does: another valid army of `who`
+    /// on the index, else a pushed units group. A pushed group of
+    /// buildings is none (the original's `normalize` removes it before it
+    /// counts). `None`: the army's own group is the record.
+    pub(crate) fn record_group(&self, who: Player, slot: usize) -> Option<Group> {
+        let a = &self.ai.armies[who as usize].list[slot];
+        let s = a.group.pool?;
+        let live = |u: usize| {
+            u < self.units.len() && self.units[u].alive() && self.units[u].group_ptr == Some(s)
+        };
+        if a.units.iter().any(|&u| live(u)) {
+            return None;
+        }
+        let other = self.ai.armies[who as usize]
+            .list
+            .iter()
+            .enumerate()
+            .find(|&(k, x)| {
+                k != slot && x.valid && x.group.pool == Some(s) && x.units.iter().any(|&u| live(u))
+            })
+            .map(|(k, _)| self.army_group(who, k));
+        other.or_else(|| {
+            self.orders
+                .pushed
+                .iter()
+                .position(|x| {
+                    x.who == who
+                        && x.state.pool == Some(s)
+                        && !x.state.buildings
+                        && x.list.iter().any(|&u| live(u))
+                })
+                .and_then(|i| self.pushed_group_at(i))
+        })
+    }
+
+    /// The group army `slot`'s `Army::set_stance` acts on (item 5158):
+    /// [`Sim::record_group`], else the army's own.
+    pub(crate) fn army_record(&self, who: Player, slot: usize) -> Group {
+        self.record_group(who, slot)
+            .unwrap_or_else(|| self.army_group(who, slot))
+    }
+
+    /// The members army `slot`'s `Army::normalize` counts (item 5158): the
+    /// live members [`Sim::record_group`] answers, else `own`.
+    pub(crate) fn army_counted(&self, who: Player, slot: usize, own: Vec<usize>) -> Vec<usize> {
+        let s = self.ai.armies[who as usize].list[slot].group.pool;
+        match self.record_group(who, slot) {
+            Some(g) => g
+                .list
+                .into_iter()
+                .filter(|&u| self.units[u].alive() && self.units[u].group_ptr == s)
+                .collect(),
+            None => own,
+        }
+    }
+
     /// The seat `u`'s back-pointer names — what the original reaches as
     /// `groups[unit->+0x80]`, and so what every reader of a unit's group
     /// asks (§23).

@@ -407,12 +407,13 @@ impl Sim {
         // (`COUNT_NON_DECOY_TYPE 0x3f`), the decoys, and the AA guns
         // (`COUNT_NON_DECOY_TYPE 0x119`). run346's army 4 holds six decoy
         // squads from 11637 (item 1302).
+        let counted = self.army_counted(who, slot, units.clone());
         let mut captains = 0;
         let mut casters = 0;
         let mut supply = 0;
         let mut decoys = 0;
         let mut aa = 0;
-        for &u in &units {
+        for &u in &counted {
             let captain = self.is_captain(u);
             captains += i32::from(captain);
             if self.units[u].decoy {
@@ -445,7 +446,7 @@ impl Sim {
         self.seat_normalize_tail(crate::groups::group::Seat::Army(who, slot));
         let a = &mut self.ai.armies[w].list[slot];
         a.role = 0;
-        a.num_units = units.len() as i32;
+        a.num_units = counted.len() as i32;
         a.num_captains = captains;
         a.num_decoys = decoys;
         a.num_standard = captains - casters - supply - decoys - aa;
@@ -473,7 +474,7 @@ impl Sim {
         // army's next normalize drops it; run1978's record 131 reads the
         // building group on 3826 (`num` 1, `stamp` 3825), where the army's
         // emptied record seated there printed `num` 0, `stamp` 1658.
-        if a.units.is_empty() && a.group.pool.is_some() && !a.group.unlinked {
+        if a.units.is_empty() && counted.is_empty() && a.group.pool.is_some() && !a.group.unlinked {
             let state = std::mem::take(&mut a.group);
             // A push, not a stale entry: one stamped before the army's
             // record held the slot before the army took it (row 88's 741,
@@ -1445,17 +1446,14 @@ impl Sim {
     fn army_set_stance(&mut self, who: Player, slot: usize, s: Stance) {
         set_stance_steps(
             self,
-            |sim| i16::from(!sim.ai.armies[who as usize].list[slot].units.is_empty()),
+            |sim| i16::from(!sim.army_record(who, slot).list.is_empty()),
             |_, _| 0,
-            |sim, _| sim.ai.armies[who as usize].list[slot].units.len() as i32,
+            |sim, _| sim.army_record(who, slot).list.len() as i32,
             |sim, _| {
-                let g = sim.army_group(who, slot);
+                let g = sim.army_record(who, slot);
                 sim.group_stance_type(&g) == crate::groups::group::StanceType::Combat
             },
-            |sim, _, s| {
-                let g = sim.army_group(who, slot);
-                sim.group_action_stance(&g, s);
-            },
+            |sim, _, s| sim.group_action_stance(&sim.army_record(who, slot), s),
             crate::groups::group::stance_option(s),
         );
     }

@@ -49286,3 +49286,68 @@ receipt `last_frame` 11747, not ended early, no relaunch, no page fault. The con
   sums file 21,341,696. Filed by `pass_takes.sh`.
 - **Printed** (`zsh tools/check.sh probe print_ranges … run2331/map-18 11495 11497`): 11495 and 11496 agree on every line. On 11497, 84 ranges part. Groups record 320: `army` 5 ours, 2 theirs; `ox`, `oy` (61009, 19398) ours, (15571, 36394) theirs; `o_angle` −165478400 and −756678656; `order_num` 25 and 26; `curr_x[1]`, `curr_x[2]` −12, 11 ours and 79, −80 theirs. Units record 79 (who 5, slot 1205, type 84, at (57557, 29436)): `orders_x`, `orders_y` (61032, 19416) ours, (15576, 36408) theirs; `stance` 1 and 3; `unit_masks` 8650760 and 8650762; `path.size` 30 and 60; its path with it; records 105 and 106 beside it. Guys records 79, 105, 106. World records 3494 and 3495. Item 5157.
 
+
+## run2336 — parity held out, nineteenth, row 40's file from 8036 to 15333 with every line's ranges (2026-12-10, item 5162, `att-5162`)
+
+`docs/RECGAME.md` §49. **What the disk could not answer**: run2260 holds row 40's sums alone, and run2325's ranges
+end on 7536. On the base (`27a32bbf3`) row 40 parts first on 8040 (builds), where `tools/adler_solve.py` fits one byte
+on three records (2042, 2021, 2058) and names none. The take: the line `pass_takes.sh` prints for a one-line
+`takes.tsv` (`run2336`, `item5126-row040-24000.rcx`, end 15333, word 8040; checked with `RON_PASS_TAKES_DRY=1`),
+launched by hand with `--timeout 7200` in place of the script's 3600, because 7,300 states of every line is a long take
+(`RNG_FROM=8036`, `RNG_MASK=0xfff`, `--allow-early-end`, `--cover cover=1 --log-window 0 31 --detail end:MISC`).
+The console was idle 27,087 s at the launch (`tools/gamelog/away.sh`). Launched through RonDriver.app at 06:36:47,
+pool lane 1, exited 06:55:48 (−05:00; 1,141 s), `waitrun.sh` exit 0. Receipt: `last_frame` 15333, not ended early, no
+relaunch, no page fault. Disk 238 GB free before, 209 after the take, 224 after the filing. Map 18, seed 12345.
+
+- `rontrace.ranges` 21,472,191,092 bytes in 20 pieces, SHA-256
+  `85a8bda51963590510320d1870a0ab71a61405d6cb75e77f5df31761008cf56c` (20.00 GiB on disk before compression, 2.80 GiB
+  after). `rontrace.log` 3,706,874,368 bytes, SHA-256 `793a04dee6e2c96365a306b0570d6a4e41bd69a74da4fae5c3caf5c73b85457c`,
+  and its sums file 21,932,704. `gamelog_p.txt` 5,059 bytes, SHA-256
+  `c4d60ee98f7286aeb57a6e4ff17a462d4e937bcac5b601cdd7a5a6e969313812`. Filed with `filerun.py run2336
+  heldout19-row040-ranges-15333` (linked). **`rontrace.log` is past 2^31 bytes** and stands raw.
+- **Printed** (`zsh tools/check.sh probe print_ranges … run2336/map-18 8037 8040 --all` on the base): 8037 to 8039
+  agree on every line. On 8040 **one range parts**: builds range 2593, record 2042, who=2's Granary `2/2042` (TI 423,
+  at (7584, 43488)), `build_masks` ours 4352 (`0x1100`), theirs 20736 (`0x5100`): theirs carries `0x4000`,
+  `eject_pending`. `8040 8060` reads that range alone: theirs clears the bit by 8041.
+
+## run2336b — row 40's file to 8043 at `cover=1`, a coverage window that did not arm (2026-12-10, item 5162, `att-5162`)
+
+A twin of run2336 for the arm that set `0x4000`: the same file, `--end-frame 8043 --allow-early-end`,
+`--cover "cover=1 window=8037-8041"`, `RON_CHECKSUMS` alone, through RonDriver.app, pool lane 1, 07:20:21 to 07:34:01
+(−05:00), `waitrun.sh` exit 0, `last_frame` 8043, `success` true. **The window did not arm**: `report.py … summary`
+reads `window -1..-2`, and `coverage 8039` prints nothing. `live_session.py` writes `--cover` as `rontrace.cfg`'s
+first line, and `read_cfg` reads one key a line, so `window=` behind `cover=1` on the same line is never read. The
+first launch, with `--twin ~/ron-golden/run2336/map-18`, refused before staging: the twin's `gamelog_p.txt` reads back
+no lobby lines. Left in place, not filed: it answers nothing.
+## run2332 — parity held out, eighteenth, row 132's file to 5,344, a packet at logger frame 5338 (2026-12-10, item 5158, `att-5158`)
+
+`docs/journal/2026-12-10-item-5158.md`, `docs/RECGAME.md` §46. **What the disk could not answer**: on the tick from
+5338 theirs spends 11 `Army::find_target` draws under `Army::do_transporting` that ours does not, and no dump prints
+`ArmyData` (item 5154). The state parts on 5339, so the tick is trace tick 5338 and the packet is logger frame 5338
+(`docs/EMULATOR.md` §8; the brief's 5337 would have left a tick to emulate). The take: `TMPDIR=<fresh>
+RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2332 --recording
+~/ron-golden/recordings/item5103-row132-24000.rcx --end-frame 5344 --cover cover=1 --log-window 5332 5342 --detail
+end:MISC --timeout 3600 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=5338
+--tracer-def FS_MS=30000u --tracer-def 'RON_STATE_PLAN="<item 597's plan.h>"'`, waited on with `waitrun.sh` in the
+background. `tools/gamelog/away.sh` exited 0 (idle 21,200 s) before the launch. Disk 255 GB free before.
+
+- **The run**: pool lane 1, launched 04:58:24 −05:00, exited 05:05:00 (396 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 5344, seed 12345, map 18. The recording is `5f05e5b1…`. No wait on another lane.
+- **The packet**: `frame_snapshot.py` verified frame 5338, its anchors and the completion receipt.
+  `frame-snapshot.bin`, 1,036,199,492 bytes, SHA-256 `d253b35372044e49dc12cacde1f776b907e49973a04e256b7f9cac81b59a1d5c`.
+- **Read off it**: `armies` is S_GDATA32 `0003:14080`, VA `0xC09700`. Each leader has a `PtrArray<Army>` (`0x1c`, list at
+  `+0x10`). Each `Army` is `ArmyData` at `+0`, with the vbtable at `+0x98`. Who=6's army 7 (`0x15d0fc14`): status `0x1`,
+  reg 5, at (33120, 23904), `num_units` 1, `num_captains` 1, `num_standard` 1, city 3, one group, 415. Army 10 lists
+  the same group 415 (9 units, 3 captains, 2 standard). Who=7's army 5, the other phase-19 slot holding anything, is
+  marching with `num_groups` 0.
+- **`step4.py --entry 6f93d0 --this 15d0fc14 --args 0`** (`Army::process(0)` on army 6/7), with the watches on `+0x4`
+  and `+0x18` and hooks on `release_mustering`, `do_transporting` and `find_target`: 135,181 instructions to the
+  return. `normalize+0x10b` writes `num_standard` 3, `release_mustering` answers 1, and `do_mustering+0x76` writes
+  status `0x40`. Then `do_transporting` → `find_target` → `Army::close` (status 0, no `Group::action_halt`), and
+  `do_transporting+0x281` writes 2. `Group::action_stance` is entered (`Army::set_stance(1)` on group 415). Scratch:
+  `$CLAUDE_JOB_DIR/tmp` (not kept).
+- Filed with `filerun.py run2332 heldout18-row132-packet-5338` (linked): `rontrace-run2332.log` 2,972,146,048 bytes
+  and its sums file 20,343,616.
+
+**What it holds**: the arm of row 132's 5339 word. The rule is built (item 5158: `Sim::record_group`, read by
+`army_normalize_as` and `army_set_stance`). No test reads the packet.
