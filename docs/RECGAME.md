@@ -8677,3 +8677,41 @@ The fix needs only the snap's reach, not its caller. The next word is row 40's 8
 by Δa 64 over 186,303 bytes. `adler_solve … run2260/map-18 builds 8040` finds three one-byte fits on three records
 (2042, 2021, 2058), 234 two-byte fits, and no drop or revert fit. So the solve does not name the record, and no
 take holds 8040's ranges.
+
+## 49. Parity held out, nineteenth: row 40 from 8040, a Granary's `eject_pending` for one frame (item 5162)
+
+**The word.** Row 40 (run2260) parts first on 8040, `builds`, Δa 64 over 186,303 bytes (§48). run2336 holds every
+line's ranges from 8036 to the original's close on 15333 (`docs/RUNS.md`).
+
+**The value diff.** `print_ranges … run2336/map-18 8037 8040 --all` on the base (`27a32bbf3`): 8037 to 8039 agree. On
+8040 one range parts: builds record 2042, who=2's Granary `2/2042` (TI 423, `buildingrules.xml` record 9 at
+`0x19e + 9`; at (7584, 43488)), `build_masks` (`+0x60`) ours 4352 (`0x1100`), theirs 20736 (`0x5100`). The bit is
+`0x4000`, `eject_pending` (`checksum/builds.rs`'s `build_masks_word`). It is the solve's one-byte fit on record 2042
+(`job_counter..demolition[25]` 17 → 81, the high byte of `+0x60`). `8040 8060` reads that range alone: theirs has
+cleared the bit by 8041, as `Build::process_ejection@006201e0` does on an empty building's next `process`. **So
+theirs acted**: something set `0x4000` on the Granary during frame 8039 (state 8040), after its own `process`, and
+ours set nothing.
+
+**The writers.** Two write `+0x60 |= 0x4000` (grepped by offset in the export; `report.py … refs
+Object::eject_contents` for the callers):
+
+- `Object::eject_contents@0064cd20`, only when its type argument is −1, the object is on the map, not
+  in a scenario's pause and not a hangar. Its twelve call sites: `Unit::think_carry_military` (two),
+  `Unit::set_new_location`, `Build::swap_team`, `Wall::update_hits`, `Object::close`, `Object::do_damage` (two:
+  the flamethrower arm and the dock-struck-from-the-air arm), `Object::take_damage`, `Leader::blow_up_units`,
+  `Group::action_alarm`, `Group::action_eject_all`.
+- `Build::check_capture@006276a0`'s last `else`: an eligible building whose `inside_down` (`+0x28`) is not −1.
+
+**What the record rules out.** The Granary's `inside_down` is −1 on both sides on 8039 and 8040, and its `damage`
+0 against `construct_hits` 1320. So `update_hits` (it asks `+0x28 ≥ 0`), `action_eject_all` and `close` (they ask
+`num_inside > 0`) and `check_capture`'s `else` are out, unless a figure went in and came out inside the frame.
+`action_alarm` passes type `0x32`, which never sets the bit. `take_damage`'s ceiling is out. `swap_team` is
+out: `who` is 2 on both frames. Within 2,000 of the Granary stand only who=2's own units, and no round on 8039 or
+8040 aims at it or lands within 14,000, so `do_damage`'s two arms are unlikely. Theirs' draws on 8039 name nothing
+on the Granary.
+
+**Not established.** Which caller set the bit. The candidates left are a garrison that came and went inside the
+frame (then `check_capture`, `update_hits` or `close`), `Leader::blow_up_units`, and a unit caller whose `+0xac`
+record is the Granary's. run2336b was the `cover=1` twin meant to name it, and its window did not arm (`docs/RUNS.md`).
+The next item opens on that twin with `window=` on its own line of `rontrace.cfg`, or on a packet at
+`RON_STATE_FRAME=8039` with `--watch` on the Granary's `+0x60`.
