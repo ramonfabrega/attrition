@@ -1466,7 +1466,7 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // 6721 (units). Re-pinned by the driver on the merged tree (161 §2):
         // item 5151's spellcaster rule met 5153's at the merge, units 6,721 ->
         // 9,056 agreeing, the first parting 6721 -> 7286 (units, guys).
-        // Item 5159 (`docs/RECGAME.md` §40.3): a newborn's figures seat
+        // Item 5159 (`docs/RECGAME.md` §48): a newborn's figures seat
         // `last_angle` at `INITIAL` (5155's build), and a snap writes it
         // on the trackless crew too (row 112 of the eighteenth whole);
         // units and guys 9,056 -> 9,057 agreeing, the first parting 7286

@@ -1917,7 +1917,7 @@ fn an_upgraded_unit_s_crew_is_fresh_and_seated_on_the_new_pieces() {
 }
 
 /// **A snap writes `last_angle` on the trackless crew too** (item 5159,
-/// `docs/RECGAME.md` §40.2): `Guy::set_angle@005d9010` with `param_2`
+/// `docs/RECGAME.md` §48): `Guy::set_angle@005d9010` with `param_2`
 /// set on guy 0 walks every crew figure from `squad_size`, tracked or not,
 /// and its `set_angle(crew, des_angle, 1)` writes `+0x1c`. Row 112's
 /// German Artillery `7/182` (TI 270), born on 11887 facing 1547173888,

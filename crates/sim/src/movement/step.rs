@@ -306,7 +306,7 @@ impl Sim {
         for (g, guy) in self.units[u].guys.iter_mut().enumerate() {
             let Some(f) = &mut guy.follow else {
                 // **A trackless crew figure takes the snap's `last_angle`
-                // too** (item 5159, `docs/RECGAME.md` §40.2): the loop
+                // too** (item 5159, `docs/RECGAME.md` §48): the loop
                 // runs from `squad_size` whatever the track, and its
                 // `set_angle(crew, des_angle, 1)` writes `+0x1c` beside
                 // `+0x18`. Its facing is the unit's here, so nothing else
