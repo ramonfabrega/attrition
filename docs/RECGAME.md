@@ -8863,5 +8863,5 @@ landing does not test it separately.
 
 **The next word, 21792**: builds alone. Builds range 6823, record 2044, is who=4's Village `4/2044` (TI 414, uid
 487) at (3936, 62304). Its `up_who` reads ours 2, theirs 3, with `up` −1 on both sides. That is the `who` byte of
-a cell-chain pointer that neither side has set, so the first act is the last writer of `+0x26` (the `up` pair) on
-each side before 21792.
+a chain pointer whose object neither side holds. The first act is to find each side's last writer of `up_who`
+before 21792.
