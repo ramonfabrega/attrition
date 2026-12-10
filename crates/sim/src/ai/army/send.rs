@@ -52,6 +52,7 @@ impl Sim {
         let a = &mut self.ai.armies[who as usize].list[slot];
         a.adopted = false;
         a.group.unlinked = false;
+        a.group.names = None;
     }
 
     /// `Army::charge(o, who)`: a siege unit under attack drags its army

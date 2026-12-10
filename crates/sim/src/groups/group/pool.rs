@@ -603,14 +603,18 @@ impl Sim {
     pub(crate) fn pool_army(&self, who: Player, s: u8) -> Option<usize> {
         let list = &self.ai.armies.get(who as usize)?.list;
         let on = |i: &usize| list[*i].valid && list[*i].group.pool == Some(s);
-        let mut on_s = (0..list.len()).filter(on);
-        let first = on_s.next()?;
-        if let Some(linked) = std::iter::once(first)
-            .chain(on_s)
-            .find(|&i| !list[i].group.unlinked)
-        {
+        let on_s: Vec<usize> = (0..list.len()).filter(on).collect();
+        let first = *on_s.first()?;
+        if let Some(&linked) = on_s.iter().find(|&&i| !list[i].group.unlinked) {
             return Some(linked);
         }
+        // An unlinked army that took another's record holds the index
+        // (item 5157, [`Self::army_take_index_record`]).
+        let first = on_s
+            .iter()
+            .copied()
+            .find(|&i| list[i].group.names.is_some())
+            .unwrap_or(first);
         let newer = self.orders.pushed.iter().any(|p| {
             p.who == who && p.state.pool == Some(s) && p.state.stamp > list[first].group.stamp
         });
@@ -631,12 +635,26 @@ impl Sim {
     /// building group, which `normalize` removes from the army instead.
     /// Row 92's who=5 army 0 (index 14, record 334) ticks on 10477 and
     /// stamps stance 0 on army 4's 39 members (run2270).
+    ///
+    /// **And an army's record it holds on the index** (item 5157,
+    /// `docs/RECGAME.md` §45): the same `normalize` counts a record that
+    /// names another army as readily, so when the army whose push took
+    /// the index ([`Self::pool_army`]) holds members there, this army takes
+    /// them ([`Self::army_take_held_record`]).
     pub(crate) fn army_take_index_record(&mut self, who: Player, slot: usize) {
         let w = who as usize;
         let a = &self.ai.armies[w].list[slot];
         let Some(s) = a.group.pool else { return };
-        if !a.valid || !a.group.unlinked || self.pool_army(who, s).is_some() {
+        if !a.valid || !a.group.unlinked {
             return;
+        }
+        match self.pool_army(who, s) {
+            Some(held) if held != slot => {
+                self.army_take_held_record(who, slot, held, s);
+                return;
+            }
+            Some(_) => return,
+            None => {}
         }
         let Some(i) = self
             .orders
@@ -656,6 +674,55 @@ impl Sim {
         a.group = crate::groups::group::GroupState {
             unlinked: true,
             ..p.state
+        };
+    }
+
+    /// **An unlinked army takes the record another army holds on its
+    /// index** (item 5157, `docs/RECGAME.md` §45). `Army::normalize@006f9b50`
+    /// counts the record at each listed index whatever its `army` (`+0x8`)
+    /// names, so two armies listing one index both count its members, and
+    /// whichever ticks orders them. This crate holds one copy: the army
+    /// that normalizes takes the members and the record, which still names
+    /// the army it came from ([`GroupState::names`]) until this army's claim
+    /// writes its own number; the other army keeps listing the index,
+    /// unlinked and empty. Only a populated unit record, and only while
+    /// this army's own list holds no live member on the index. Row 120's
+    /// who=5 army 2 (status 18, its own list empty, unlinked since army 5's
+    /// push took index 0 on 11325) ticks on 11496, counts army 5's
+    /// `[79, 105, 106]` and marches them: run2331's record 320 reads
+    /// `army` 2, `order_num` 26 and `(ox, oy)` (15571, 36394) on 11497.
+    ///
+    /// [`GroupState::names`]: crate::groups::group::GroupState::names
+    fn army_take_held_record(&mut self, who: Player, slot: usize, held: usize, s: u8) {
+        let w = who as usize;
+        let list = &self.ai.armies[w].list;
+        let (me, h) = (&list[slot], &list[held]);
+        if h.units.is_empty() || h.group.buildings {
+            return;
+        }
+        if me.units.iter().any(|&u| {
+            u < self.units.len() && self.units[u].alive() && self.units[u].group_ptr == Some(s)
+        }) {
+            return;
+        }
+        let names = if h.group.unlinked {
+            h.group.names
+        } else {
+            Some(h.army)
+        };
+        let units = std::mem::take(&mut self.ai.armies[w].list[held].units);
+        let group = self.ai.armies[w].list[held].group.clone();
+        {
+            let h = &mut self.ai.armies[w].list[held];
+            h.group.unlinked = true;
+            h.group.names = None;
+        }
+        let a = &mut self.ai.armies[w].list[slot];
+        a.units = units;
+        a.group = crate::groups::group::GroupState {
+            unlinked: true,
+            names,
+            ..group
         };
     }
 

@@ -630,9 +630,16 @@ impl Sim {
             .find(|(_, a)| a.group.pool == Some(s) && a.units.contains(&u))
             .filter(|(_, a)| !a.adopted)
             // `get_army` reads the record's `army` only when `>= 0` (item
-            // 4906, `docs/RECGAME.md` §9.5): a `kill`-emptied link is none.
-            .filter(|(_, a)| !a.group.unlinked)
-            .map(|(s, _)| s)
+            // 4906, `docs/RECGAME.md` §9.5): a `kill`-emptied link is none,
+            // and a record another army took still names the army it came
+            // from (item 5157, `GroupState::names`).
+            .and_then(|(s, a)| {
+                if a.group.unlinked {
+                    a.group.names.map(|n| n as usize)
+                } else {
+                    Some(s)
+                }
+            })
     } // absorbs Army::member
 
     fn army_count(&self, who: Player, slot: usize, f: impl Fn(&Sim, usize) -> bool) -> i32 {

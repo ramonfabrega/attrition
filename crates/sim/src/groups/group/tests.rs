@@ -6397,6 +6397,72 @@ fn a_closed_army_s_record_holds_the_index_an_unlinked_army_lists() {
     assert_eq!(s.units[b].group_ptr, Some(p), "and its member keeps it");
 }
 
+/// **An unlinked army's normalize takes the record another army holds on
+/// its index** (item 5157, `docs/RECGAME.md` §45). `Army::normalize@006f9b50`
+/// counts the record at each listed index whatever its `army` names, so an
+/// army that still lists an index another army's push took counts that
+/// army's members. Row 120's who=5 army 2 takes army 5's `[79, 105, 106]`
+/// on its 11496 tick and marches them; record 320 names army 5 until the
+/// march's write, and army 2 after it (run2331).
+#[test]
+fn an_unlinked_army_s_normalize_takes_the_record_another_army_holds() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1400, 0x1000));
+    let old = s.init_army(1, None);
+    s.army_add_unit(1, old, a);
+    let new = s.init_army(1, None);
+    s.army_add_unit(1, new, b);
+    let p = s.ai.armies[1].list[old].group.pool.expect("old's slot");
+    s.ai.armies[1].list[old].units.clear();
+    s.ai.armies[1].list[old].group.unlinked = true;
+    s.ai.armies[1].list[old].group.stamp = 10;
+    s.units[a].group_ptr = None;
+    s.ai.armies[1].list[new].group.pool = Some(p);
+    s.ai.armies[1].list[new].group.unlinked = false;
+    s.ai.armies[1].list[new].group.stamp = 20;
+    s.units[b].group_ptr = Some(p);
+    assert_eq!(
+        s.pool_army(1, p),
+        Some(new),
+        "the linked army holds the index"
+    );
+    assert_eq!(s.army_of(b), Some(new));
+    s.army_normalize_as(1, old, true);
+    assert_eq!(
+        s.ai.armies[1].list[old].units,
+        vec![b],
+        "old counts the other army's member"
+    );
+    assert_eq!(s.ai.armies[1].list[old].num_units, 1);
+    assert_eq!(
+        s.ai.armies[1].list[old].group.stamp, 20,
+        "the record is the other army's"
+    );
+    assert!(s.ai.armies[1].list[new].units.is_empty(), "one copy");
+    assert_eq!(s.pool_army(1, p), Some(old), "the taker holds the index");
+    assert_eq!(s.pool_members(1, p), vec![b]);
+    assert_eq!(
+        s.army_of(b),
+        Some(new),
+        "the record still names the army it came from"
+    );
+    s.army_claim_record(1, old);
+    assert_eq!(
+        s.army_of(b),
+        Some(old),
+        "the claim writes the taker's number"
+    );
+    s.army_normalize_as(1, new, true);
+    assert_eq!(
+        s.ai.armies[1].list[new].units,
+        vec![b],
+        "the other army counts it back at its own normalize"
+    );
+    assert_eq!(s.army_of(b), Some(old));
+}
+
 /// **An unlinked army's normalize takes the record on its index** (item
 /// 5147, `docs/RECGAME.md` §39.1). `Army::normalize@006f9b50` counts the
 /// record its group slot names and never asks its `army`. Once the army
