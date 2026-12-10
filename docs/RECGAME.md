@@ -8467,3 +8467,77 @@ and `unit_move_order` (`top_captain`, `clear_orders`, `set_group(None)`, a one-u
   `valid_unit`.
 - `ScenarioData::ignore_orders`, cleared around the move, is not carried; no row sets it.
 - The next word is row 120's 11497 (units, groups, guys and world), not read.
+
+## 45. Parity held out, nineteenth: row 120 from 11497, an unlinked army takes the record another army holds on its index (item 5157)
+
+**Row 120's first parting goes from 11497 to 11747** (groups; `score_recording` on run2264, 24,001 states).
+Agreeing states: units 11,497 → 16,099, groups 11,497 → 11,900, guys 11,497 → 16,099, world 11,497 → 16,103,
+leaders 11,592 → 16,101, builds 11,575 → 16,143, cities 11,621 → 16,751, ammo 13,367 → 17,896, deaths
+16,910 → 20,624, goods 11,686 → 23,134, items 23,551 → 23,785; walls stay 24,001. `print_ranges … run2331/map-18
+11493 11747` on the built tree: **1 range differs**, on 11747, the take's last state (84 on 11497 on the base).
+
+**The frame.** `print_ranges … run2331/map-18 11493 11497 --rec groups:320`: record 320 (who 5, pool index 0)
+agrees on 11494 to 11496, `army` 5, `[79, 105, 106]`, `stamp` 11325, `order_num` 25. On 11497:
+
+| record | field | ours (base) | theirs | ours now |
+|---|---|---|---|---|
+| groups 320 | `army` | 5 | 2 | 2 |
+| groups 320 | `ox`, `oy`, `o_angle` | 61009, 19398, −165478400 | 15571, 36394, −756678656 | as theirs |
+| groups 320 | `order_num` | 25 | 26 | 26 |
+| groups 320 | `curr_x[1]`, `curr_x[2]` | −12, 11 | 79, −80 | as theirs |
+| units 79 (TI 84, slot 1205) | `orders_x`, `orders_y` | 61032, 19416 | 15576, 36408 | as theirs |
+| units 79, 105, 106 | `stance` | 1 | 3 | 3 |
+
+**The direction: theirs acted.** `report.py … sites 11495-11497` holds no `Army::` draw: the decision is
+draw-free. `RON_DEBUG_ARMIES=11494-11497` on the solve walk (`RON_ADLER_SOLVE=groups:11497`) names two who-5
+armies on index 0:
+
+- **Army 5**: status 17, no target, `[5/79 5/105 5/106]`, linked. Its push took index 0 on 11325.
+- **Army 2**: status 18, target building `2/2022` at (20064, 37728), its own list empty, unlinked since that push.
+
+11496 is army 2's 256-frame tick: (11496 + (2 + 5·2)·2) mod 256 = 0.
+
+**The rule.** `Army::normalize@006f9b50` counts the record at each listed index and never asks its `army`
+(`+0x8`). `Army::remove_group@006f8b50` asks it, but runs only on an empty or building record. So theirs'
+army 2 counts army 5's three members as its own: 3 units, 1 captain, 1 standard. `Army::march_to_target@006f4d80`
+then runs `set_stance(3)` (an enemy target, no hurry, before Gunpowder, no siege). For each listed record with
+members it writes the army's number into `+0x8` and issues `Group::action_move_to(…, ATTACK_TO)`. That write is
+the `order_num` step and the `army` 2.
+
+§39.1 built the same take for a *closed* army's orphan. Here the record is a *linked* army's, and
+`army_take_index_record` returned when `pool_army` found one.
+
+**Built** (`crates/sim/src/groups/group/pool.rs`, `state.rs`, `ai/army.rs`, `ai/army/send.rs`,
+`checksum/groups.rs`):
+
+- `Sim::army_take_held_at_tick`, the head of `Army::process`'s 256-frame tick (`ArmyProcessView::take_held`):
+  an unlinked army whose own list holds no live member on the index takes the populated unit record another
+  army holds there (members and state). **At the tick alone.** The first build took at every normalize. The
+  128-frame normalize of row 40's army 7/2 on 4478 then moved army 7/6's wagon record before 7/6's own close,
+  and row 40 parted on 4577 (from 7286). Row 132 parted on 5339 (groups, from 5347). The tick is what acts on the
+  counted record and can write `+0x8`.
+- The army it came from keeps listing the index, unlinked and empty.
+- `GroupState::names` keeps the number `+0x8` still holds until the taker's claim (`army_claim_record`) clears it.
+  The groups line prints it, and `Sim::army_of` (`Object::get_army@00649d70`) answers it. The first build
+  lacked that second read and parted on 11494 (units 79, 105, 106: `order.type` 2 against 21). The three
+  members answered no army after an earlier army-2 normalize; its 128-frame one falls on 11398, though the
+  frame of the take was not printed.
+- `pool_army` prefers that holder among the index's unlinked armies.
+
+**Test**: `an_unlinked_army_s_normalize_takes_the_record_another_army_holds` (sim, `groups::group::tests`).
+`tools/mutate.py` dropping the take (`held != slot && false`): `mutation: held — zsh exited 101`, red on "old
+counts the other army's member". `army_of` without the names arm (`.filter(|_| false)`): `held — zsh exited 101`,
+red on "the record still names the army it came from".
+
+**The next word, 11747.** One range: groups record 320's `army`, 5 in ours and −1 in theirs. Every other field of
+the record agrees. 11746 is army 5's tick: (11746 + (5 + 5·2)·2) mod 256 = 0. `Army::close@006f8ea0` writes −1
+into a record that names the closing army, and so does `remove_group`. Which arm wrote theirs is not read.
+run2331 ends on 11747, so a later state needs the sums alone or a take.
+
+**What is not established.**
+- Ours holds one copy: whichever army normalizes takes the members. Theirs' two armies each count the record,
+  and each tick reads it. The take reproduces that only where the two armies' reads do not interleave inside one
+  frame.
+- A building record, or an index where the taker still holds live members, is not taken.
+- `GroupState::names` is cleared by the claim alone. A `Group::kill` or `Group::clear` on a held record goes
+  through `emptied` and `clear`, which reset it.
