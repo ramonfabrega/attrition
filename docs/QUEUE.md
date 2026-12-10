@@ -72,7 +72,7 @@ so the caller is not named. First act: a packet at 8039 with `--watch` on `+0x60
 
 5166. **Parity held out, eighteenth: row 92 from 15733, a unit's target** (a rules item, scoped; the client's seat;
 DECISIONS 179 §3, 181 §5). East Indies, age 6, run2209 (24,001 states); run2327 holds 12617 to 24000. Item 5163's
-rule (`City::assimilate`'s `set_type` writes no pop, so `Census::pop_unwritten` carries the Village's gap) moved it
+rule (`City::assimilate`'s `set_type` writes no pop, so ours' census carries the Village's gap) moved it
 from 13776; leaders agree to 15,741 and items are whole. On 15733 units, builds and guys part: units record 79,
 who=4's slot 2967 (type 349) at (55032, 29208), `unit_masks2` ours 0, theirs 16, `recharging` 40 and 0, `order.target`
 `ox`/`uid` 2018/32 and 5/12; builds record 2018's `targeted` 1 and 0. Ours targets building 2018 and theirs does not.
