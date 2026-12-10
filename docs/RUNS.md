@@ -49374,6 +49374,35 @@ background. `tools/gamelog/away.sh` exited 0 (idle 21,200 s) before the launch. 
 
 **What it holds**: the arm of row 132's 5339 word. The rule is built (item 5158: `Sim::record_group`, read by
 `army_normalize_as` and `army_set_stance`). No test reads the packet.
+## run2342 — parity held out, eighteenth, row 132's file to 6,410, a packet at logger frame 6404 (2026-12-10, item 5168, `att-5168`)
+
+`docs/journal/2026-12-10-item-5168.md`, `docs/RECGAME.md` §55. **What the disk could not answer**: who=5's charge for
+repairing its own wonder is 1 food and 1 wealth on other ticks in theirs. Ours prices the wonder at 2240, and theirs'
+crossings fit 2718 to 2720 (item 5164). No dump prints a price or a leader's wonder counts. The state parts on 6405,
+so the packet is logger frame 6404. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh
+tools/explore/golden_capture.sh ~/ron-golden/run2342 --recording ~/ron-golden/recordings/item5103-row132-24000.rcx
+--end-frame 6410 --log-window 6400 6408 --detail end:MISC --timeout 3600 --stall-seconds 120 --tracer-def
+RON_CHECKSUMS --tracer-def RON_STATE_FRAME=6404 --tracer-def FS_MS=30000u --tracer-def 'RON_STATE_PLAN="<item 597's
+plan.h>"'`, waited on with `waitrun.sh` in the background. `tools/gamelog/away.sh` exited 0 (idle 2,860 s) before
+the launch. Disk 206 GB free before.
+
+- **The run**: pool lane 2, launched 09:48:31 −05:00, exited 09:56:21 (470 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 6410, seed 12345, map 18. The recording is `5f05e5b1…`. No wait on another lane.
+- **The packet**: `frame_snapshot.py` verified frame 6404 (trace frame 6403) and its anchors.
+  `frame-snapshot.bin`, 1,023,624,604 bytes, SHA-256 `c190fd344e3c55132e997b1770ff2c585e483393c53053b22c5e50ac1ab70616`.
+- **Read off it**: `leadersc` (cell `0xc061e0`) is `0xe3a390`, and a `Leader` is `0x6eec` bytes. All eight seats
+  are seated (`leader_flags & 1`), with `defeated_by` −1. who=5 and who=7 are mutual allies (`diplos` 2 both ways).
+  `wonder_mark` reads 2 for both. `step4.py` on who=5 and who=7: `get_wonders` 2 and 2, `get_unbuilt_wonders` 0 and
+  0, `get_team_wonders` 4 and 4, `get_team_unbuilt_wonders` 0 and 0. So the team term is 4 − 2 + 0 = 2, as ours.
+  `get_cost(good 0, who 5, −1, −1, 0, 1, −1)` on each wonder (`types` cell `0xe85ddc`): `0x21d` (Supercollider)
+  **2720**. The others read 380 (`0x20e`, `0x210`), 570 (`0x211`, `0x213`), 760 (`0x214`), 1040 (`0x218`), 1320
+  (`0x219`) and 1780 (`0x21a`), and 0 for the rest.
+- Filed with `filerun.py run2342 heldout18-row132-packet-6404` (linked): `rontrace-run2342.log` 3,564,241,056 bytes
+  and its sums file 20,360,032.
+
+**What it holds**: the term of row 132's 6405 word. `has_unbuilt_wonder` answers `has_wonder` first, so a held
+Supercollider enters `get_cost`'s race arm. That is built in item 5168 (`Sim::wonder_ramp_count`). No test reads the
+packet.
 
 
 ## run2341 — parity held out, nineteenth, row 120's file from 23926 to 24000 with every line's ranges (2026-12-10, item 5167, `att-5167`)

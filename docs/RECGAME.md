@@ -8910,6 +8910,49 @@ only by the units and guys lines, so nothing else moves.
 - `init_real`'s zero also takes `0x4` (the `CHAR_ATTACK2` step bit, a `SEAM` in `units/anim.rs`) and `0x1`. This
   crate carries neither, so the clear has nothing to reach there.
 
+## 55. Parity held out, eighteenth: row 132 from 6405, a held Supercollider is the space race's own site (item 5168)
+
+**Row 132's first parting moves from 6405 to 7684** (leaders), on run2211 (East Indies, age 8, closed by the original
+on 11845). From the score test's print on this branch: units agree 7,383 → 7,745, leaders 6,406 → 7,684, items 9,293
+→ 11,824, and every other line moves past 7,684. The eighteenth stays 6 of 8 whole. The other numbers are in
+`docs/journal/2026-12-10-item-5168.md`.
+
+**The value diff, 6405**, leaders record 5 (who=5), ours (base) | theirs | ours now. On run2246, `print_ranges`
+reads 3 ranges over 6402..6405 on the base and 0 now.
+
+| field | ours (base) | theirs | ours now |
+|---|---|---|---|
+| `escrow[0]` (`+0x468`) | 31 | 30 | 30 |
+| `escrow[3]` (`+0x474`) | 757 | 756 | 756 |
+| `bucket[0]` | 728 | 727 | 727 |
+| `bucket[3]` | 5838 | 5837 | 5837 |
+
+**Which side acted.** Both sides charge who=5's repair of its own Supercollider (building 288) 1 food and 1 wealth,
+through `Unit::do_repair@005ee420` (`docs/CITIES.md` §9.3), at a spacing set by the wonder's price (item 5164).
+
+**The price.** run2342's packet on 6404, under `step4.py`:
+- `TypeData::get_cost@00664090` on `0x21d` with the repair's arguments answers **2720**. Ours priced it 2240.
+- who=5's four wonder counters are those ours reads: held 2, unbuilt 0, team 4 − 2 + 0.
+
+The difference is the space-race arm. `LeaderData::has_unbuilt_wonder@006da470` answers `has_wonder(t)` before it
+looks for a site. So a standing Supercollider is the race's own, and the count is 2 + 2 × (2 + 1) = 8, where ours'
+site-only test counted 6.
+
+**Built**: `Sim::wonder_ramp_count` asks `wonders_held` before the site, for its own leader and for its allies.
+`docs/COSTS.md`'s "A wonder is ramped by every wonder" is amended in place.
+
+- Test: `a_held_supercollider_prices_the_space_race_as_its_own_site` (sim).
+- Mutation: the site-only test, as on the base. Result: `mutation: held — zsh exited 101`.
+
+**The next word, 7684**: 27 ranges, all on leaders record 5 (who=5).
+- `collected[0]`, `[1]`, `[2]` and `[5]` are each one higher in theirs.
+- Its ledger words part, some by one and some by thousands. Range 752 reads ours 5,440 and theirs 80.
+
+That is a spend in theirs on the tick from 7683, about 5,360 of a good, that ours does not make.
+
+**Not established.** `team_has_unbuilt_wonder`'s half, an ally's held race wonder, is from the listing alone: no row
+reaches it. The other wonders' prices on the packet (380 to 1780, and 0 for seven types) were not held against ours.
+
 ## 56. Parity held out, nineteenth: row 40 whole, a building made mid-walk is reached only ahead of the cursor (item 5169)
 
 **The word.** Row 40 (run2260) parted first on 8040, `builds` record 2042, `build_masks` ours 4352 (`0x1100`),
@@ -8964,6 +9007,53 @@ score test is the end-to-end killer.
   walks each leader's buildings and then that leader's walls. A new wall made in a lower leader's building band is
   reached in ours and not in theirs. No window on disk is known to part on it (parked 5169a).
 - The unit band's own mid-walk births are untouched here.
+
+## 57. Parity held out, nineteenth: row 0 from 3585, the island search walks the regions by number (item 5140)
+
+**Row 0 moves 3585 → 4526: eleven of twelve lines whole to 24,001, leaders part on 4526.** The word was units and
+groups on 3585. Groups `1825702610` ours, `1463485251` theirs; now theirs' on both, and every range agrees from 3584
+to 3835 (`print_ranges … run2277/map-18 3584 3835`, 0 ranges).
+
+**The frame.** `print_ranges … run2277/map-18 3581 3585 --rec groups:194` (RUNS run2277). Groups record 194 holds
+the building `2007` to 3584. On 3585 both sides re-make it for who=3's unit record 0 (`stamp` 3584, `order_num` 1,
+`form_num` 1). The unit is `3/0`, `TypeIndex` 69 (`0x45`, `SCOUT`), land, at (33504, 14304), cell (43, 18).
+
+| record | field | ours (base) | theirs | ours now |
+|---|---|---|---|---|
+| groups 194 | `ox`, `oy` | 29568, 19584 | 35712, 20352 | 35712, 20352 |
+| units 0 | `orders_x`, `orders_y` | 29592, 19608 | 35736, 20376 | 35736, 20376 |
+| units 0 | `path.length`, `path.tolerance`, `path.flags` | 7, 0, 4 | 8, 384, 0 | theirs' |
+
+`ox`, `oy` are a cell's centre, `cell × 0x300 + 0x180`: ours cell (38, 25), theirs (46, 26).
+
+**Both sides took the same arm.** Theirs' draws on 3584 (`report.py … sites 3583-3585`, run2277's log) are
+`Unit::think_scout+0x436` ×10, `+0x458` ×6 and `+0x941` ×1. There is no `+0x64c` and no `+0xaba`, so neither the
+rings (`docs/SCOUT.md` §6, §7) nor the region scan (§11) accepted a cell. The tail asks
+`Unit::think_civilian_transport@005f40d0` with `colonise = 0` (`docs/TRANSPORT.md` §7), which draws nothing. The
+world line agrees on 3585, so ours drew the same.
+
+**The direction: the tie.** A probe on ours' scan (`RON_PROBE_5140`, reverted whole) printed two best cells at
+score 8: `vector_dist(5, 7) × 1` at (38, 25) and `vector_dist(3, 8) × 1` at (46, 26). The scan keeps the first
+under a strict `<`. Ours met (38, 25)'s region first. The original walks land slots `1..=0x3f` by **region number**
+(`005f4283`). Ours walked them by this crate's region index, the order a loader first met each number. Item 5090
+found the same order in `check_borders` (`World::land_regions_by_number`, §28.2). With the band in number order,
+the size-381 region precedes the size-142 one and the scout takes (46, 26).
+
+**Built** (`crates/sim/src/units/think/civ_transport.rs`): `SimCivTransport::new` sorts each band by
+`World::region_number`. A slot is a position in that order. It equals the number where the numbers have no gap,
+and only the order decides a tie. Every slot read goes through `region(slot)`, so `go_here`, `is_coast`,
+`coast_here`, `reg_xport` and the coordinate lists follow.
+
+**Tests**: `the_island_search_breaks_a_tie_by_the_original_s_region_number` (sim, `ai::transport::tests`). It has
+two one-cell islands at one distance, declared in one order and numbered in the other. `tools/mutate.py` with the
+sort removed: `mutation: held — zsh exited 101`, the scout at (11, 2) against (11, 4). Also the nineteenth's score:
+row 0's `moved`, agreed 24,001 on every line but leaders, 4526.
+
+**What is not established.**
+- Leaders' parting on 4526 has no ranges on disk: run2277 ends at 3835 and run2258 holds sums alone.
+- `colonise = 1` calls read the same band, so a citizen's tie moves with this as well. No state on disk shows one.
+- Where a slot and a number differ (a gap in the original's numbering), nothing in `think_civilian_transport` reads
+  the slot as a number. A gap would matter only to a reader that indexes a per-number array by slot.
 
 ## 58. Parity held out, eighteenth: row 92 whole, a double-placed tile's sites go in the chain's order (item 5170)
 

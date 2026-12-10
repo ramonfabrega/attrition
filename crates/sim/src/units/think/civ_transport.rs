@@ -10,9 +10,11 @@
 //! Regions are named by **slot**, the original's index into
 //! `GameAccess::regions`: land `1..=63` and sea `0x41..=0x7e`, each walked in
 //! ascending order, which decides a tie (the strict `<` keeps the first). The
-//! crate numbers its regions densely by terrain; [`SimCivTransport`] maps its
-//! land regions onto slots `1..` and its sea regions onto `0x41..` in
-//! ascending order, a stated stand-in for the original's numbering that also
+//! crate indexes its regions in the order a loader met them;
+//! [`SimCivTransport`] maps its land regions onto slots `1..` and its sea
+//! regions onto `0x41..` in ascending order of the original's own number
+//! (`World::region_number`, item 5140), so the walk's order is the
+//! original's; a slot equals the number where the numbers have no gap. It
 //! drops any region past the sixty-third of a kind, as the original's table
 //! has no slot for it.
 
@@ -249,13 +251,21 @@ pub struct SimCivTransport<'a> {
 
 impl<'a> SimCivTransport<'a> {
     pub fn new(sim: &'a mut Sim, u: usize) -> Self {
+        // Each band in the original's own region numbers (item 5140): the
+        // scan walks `Regions`' records by number, and this crate's indices
+        // are the order a loader first met each number
+        // ([`crate::world::World::land_regions_by_number`]). A tie between
+        // two regions' best cells goes to the lower number.
         let band = |t: Terrain| -> Vec<u16> {
-            sim.world
+            let mut rs: Vec<u16> = sim
+                .world
                 .regions()
                 .filter(|&(_, k)| k == t)
                 .map(|(r, _)| r)
-                .take(LAND_SLOTS as usize)
-                .collect()
+                .collect();
+            rs.sort_by_key(|&r| (sim.world.region_number(r), r));
+            rs.truncate(LAND_SLOTS as usize);
+            rs
         };
         let lands = band(Terrain::Land);
         let mut seas = band(Terrain::Sea);
