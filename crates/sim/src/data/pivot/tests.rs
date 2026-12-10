@@ -1186,6 +1186,80 @@ fn the_original_s_release_agrees_on_every_cell_for_piece_280() {
     assert!(off.is_empty(), "{} cells disagree: {off:?}", off.len());
 }
 
+/// **The original's pivot branch on every cell, for piece 300, the
+/// Advanced Battleship** (item 5161, parked 5142a and 3849c's other
+/// half): `tools/recomp/get_position.py … pivot 300 <node> <anim> <time> 1`
+/// on run1484's packet, one sweep a row — the twelve rows item 3849 read
+/// off the same packet's entries, six release nodes on each of
+/// `CHAR_ATTACK1` and `CHAR_ATTACK2`. The piece carries one restriction:
+/// nodes 0 and 8 turn on turret 4, and nodes 1, 2, 3 and 9 are the release
+/// node alone, one point at every turret step ([`release_point`]).
+/// `$RON_RELEASE_TABLE_300` is the directory holding
+/// `pivot-300-n<node>-a<anim>-t<time>.txt`, outside git
+/// (`~/ron-data/lab-experiments/2026-12-10-item-5161/sweeps/`).
+/// `RON_RELEASE_PRINT=300` prints each row's disagreeing cells as its
+/// `float_lands` list.
+#[test]
+fn the_original_s_release_agrees_on_every_cell_for_piece_300() {
+    let Ok(dir) = std::env::var("RON_RELEASE_TABLE_300") else {
+        eprintln!("skipping: set RON_RELEASE_TABLE_300 (item 5161's oracle, run1484)");
+        return;
+    };
+    let print = std::env::var("RON_RELEASE_PRINT").is_ok_and(|v| v == "300");
+    let (mut rows, mut off) = (0, Vec::new());
+    for (slot, cells) in [
+        (
+            crate::units::anim::ATTACK1,
+            [(0, 19), (3, 20), (1, 21), (8, 22), (2, 23), (9, 23)],
+        ),
+        (
+            crate::units::anim::ATTACK2,
+            [(0, 26), (3, 27), (1, 28), (8, 29), (2, 30), (9, 31)],
+        ),
+    ] {
+        for (node, time) in cells {
+            let path = format!("{dir}/pivot-300-n{node}-a{slot}-t{time}.txt");
+            let table = std::fs::read_to_string(&path).expect("RON_RELEASE_TABLE_300");
+            let r = release_node(300, slot, time, node).expect("the row");
+            assert_eq!(r.node, i32::from(node));
+            // One restriction: a node past it reads neither the pivot nor
+            // a turret, as `release_point` takes it.
+            let turned = (node & 3) < 1;
+            let r = if turned {
+                r
+            } else {
+                Release { pivot: [0; 3], ..r }
+            };
+            let mut lands = Vec::new();
+            for line in table.lines() {
+                let f: Vec<i32> = line
+                    .split_whitespace()
+                    .take(6)
+                    .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+                    .collect();
+                let t = if turned { f[2] } else { 0 };
+                if release_offset_at(&r, f[0], t) != (f[3], f[4], f[5]) {
+                    off.push(format!(
+                        "a{slot} n{node} ({}, {t}, {}, {}) z {}",
+                        f[0], f[3], f[4], f[5]
+                    ));
+                    lands.push((f[0], t, f[3], f[4]));
+                }
+                rows += 1;
+            }
+            if print {
+                lands.sort_unstable();
+                lands.dedup();
+                println!(
+                    "const FLOAT_LANDS_300_A{slot}_N{node}: &[(i32, i32, i32, i32)] = &{lands:?};"
+                );
+            }
+        }
+    }
+    assert!(rows >= 12 * 92_000, "{dir}: {rows} rows");
+    assert!(off.is_empty(), "{} cells disagree: {off:?}", off.len());
+}
+
 /// **The original's pivot branch on every cell, for piece 279** (item
 /// 3519): `tools/recomp/get_position.py … pivot 279 <node> 10 <time> 3`
 /// on run1165's packet, one sweep a turret (the three anims' entries
@@ -3637,4 +3711,87 @@ fn the_original_s_release_agrees_on_every_cell_for_item_4946() {
         off.len(),
         &off[..off.len().min(10)]
     );
+}
+
+/// Each empty `FLOAT_LANDS_*` list in `pivot.rs`, and the sweep that found
+/// it empty: the environment variable its every-cell test reads, and the
+/// item that ran it (item 5161). An empty list is a measurement only when
+/// a sweep stands behind it; twice it meant a sweep never run (parked
+/// 3849c, 5142a).
+const SWEPT_EMPTY: &[(&str, &str, u32)] = &[
+    ("FLOAT_LANDS_143_A11", "RON_RELEASE_TABLE_143", 3770),
+    ("FLOAT_LANDS_143_A13", "RON_RELEASE_TABLE_143", 3770),
+    ("FLOAT_LANDS_170_A10_T4", "RON_RELEASE_TABLE_170", 3756),
+    ("FLOAT_LANDS_170_A10_T19", "RON_RELEASE_TABLE_170", 3756),
+    ("FLOAT_LANDS_170_A11_T19", "RON_RELEASE_TABLE_170", 3756),
+    ("FLOAT_LANDS_170_A12_T19", "RON_RELEASE_TABLE_170", 3756),
+    ("FLOAT_LANDS_170_A13_T19", "RON_RELEASE_TABLE_170", 3756),
+    ("FLOAT_LANDS_189_A13", "RON_RELEASE_TABLE_189", 3529),
+    ("FLOAT_LANDS_190", "RON_RELEASE_TABLE_190", 3683),
+    ("FLOAT_LANDS_200_A12", "RON_RELEASE_TABLE_200", 3737),
+    ("FLOAT_LANDS_200_A13", "RON_RELEASE_TABLE_200", 3737),
+    ("FLOAT_LANDS_201_A11", "RON_RELEASE_TABLE_201", 3810),
+    ("FLOAT_LANDS_201_A12", "RON_RELEASE_TABLE_201", 3810),
+    ("FLOAT_LANDS_204_A11_T11", "RON_RELEASE_TABLE_204", 3758),
+    ("FLOAT_LANDS_204_A12_T23", "RON_RELEASE_TABLE_204", 3758),
+    ("FLOAT_LANDS_204_A12_T1", "RON_RELEASE_TABLE_204_TRACERS", 3760),
+    ("FLOAT_LANDS_204_A12_T7", "RON_RELEASE_TABLE_204_TRACERS", 3760),
+    ("FLOAT_LANDS_204_A13_T1", "RON_RELEASE_TABLE_204_TRACERS", 3760),
+    ("FLOAT_LANDS_204_A13_T7", "RON_RELEASE_TABLE_204_TRACERS", 3760),
+    ("FLOAT_LANDS_207_A11", "RON_RELEASE_TABLE_207", 3743),
+    ("FLOAT_LANDS_207_A12", "RON_RELEASE_TABLE_207", 3743),
+    ("FLOAT_LANDS_223", "RON_RELEASE_TABLE_223", 3975),
+    ("FLOAT_LANDS_297_N1", "RON_RELEASE_TABLE_297", 3655),
+];
+
+/// Rows of `RELEASES` whose list is written inline as `float_lands: &[]`,
+/// with no name for this guard to key on: 96 on item 5161's base, across
+/// 31 pieces (parked 5161a). The count may fall, never rise.
+const INLINE_EMPTY_CEILING: usize = 96;
+
+/// **Every empty `float_lands` list names the sweep behind it** (item
+/// 5161): the lister of the named lists in `pivot.rs`, by piece, each
+/// swept or never. An empty list no sweep stands behind fails here, as
+/// does a [`SWEPT_EMPTY`] row whose list is gone or no longer empty, and
+/// one whose variable no test in this file reads. `--nocapture` prints
+/// the list.
+#[test]
+fn every_empty_float_lands_list_names_its_sweep() {
+    let source = include_str!("../pivot.rs");
+    let tests = include_str!("tests.rs");
+    let (mut lists, mut empty, mut never) = (0, Vec::new(), Vec::new());
+    for line in source.lines() {
+        let Some(rest) = line.strip_prefix("const FLOAT_LANDS_") else {
+            continue;
+        };
+        lists += 1;
+        let name = format!("FLOAT_LANDS_{}", &rest[..rest.find(':').expect("a const")]);
+        if !line.trim_end().ends_with("= &[];") {
+            continue;
+        }
+        match SWEPT_EMPTY.iter().find(|s| s.0 == name) {
+            Some(&(_, var, item)) => println!("swept {name} ({var}, item {item})"),
+            None => {
+                println!("never {name}");
+                never.push(name.clone());
+            }
+        }
+        empty.push(name);
+    }
+    println!(
+        "{} of {} empty lists swept, of {lists} lists",
+        empty.len() - never.len(),
+        empty.len()
+    );
+    for &(name, var, _) in SWEPT_EMPTY {
+        assert!(empty.iter().any(|e| e == name), "{name}: gone or no longer empty");
+        assert!(
+            tests.contains(&format!("std::env::var(\"{var}\")")),
+            "{name}: no test reads {var}"
+        );
+    }
+    let inline = source.matches("float_lands: &[],").count();
+    println!("{inline} rows inline as `float_lands: &[]`");
+    assert!(inline <= INLINE_EMPTY_CEILING, "{inline} inline empty rows, ceiling {INLINE_EMPTY_CEILING}");
+    assert!(never.is_empty(), "{} empty lists name no sweep: {never:?}", never.len());
 }
