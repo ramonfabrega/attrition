@@ -1593,15 +1593,16 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // walks the counted record, claims it (`army` 5 → 2) and moves it
         // to the muster (`docs/RECGAME.md` §45); groups 2402207717 →
         // 1969407993 on 11497, theirs' sum.
+        // Item 5167: 23930 → whole, 24,001 of 24,001 on every line.
+        // Who=2's `2/113` and `2/122`, pushed by the Trebuchet `2/149` and
+        // re-typed TI 84 → 98 by `gain_tech` on 23929, read `guy_flags` 16
+        // in theirs, 18 in ours: `Guy::init_real@005db6b0:161` zeroes the
+        // push's `0x2` (`docs/RECGAME.md` §54); units 1640348259 →
+        // 2702359135 on 23930, theirs' sum.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                24000, 24001, 24001, 24001, 24001, 24001, 24000, 24001, 24001, 24001, 24001, 24001,
-            ],
-            first: &[
-                ("units", (23930, Some(1640348259), 2702359135)),
-                ("guys", (23930, Some(4024416590), 822393162)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1651,8 +1652,10 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// whole (the Royal Mameluke's walking release, §38.2). Item 5137: (3, 8)
 /// -> (4, 8), row 20 whole (the census's meeting reads the ally mask as it
 /// grows, §38.4). Item 5149: (4, 8) -> (5, 8), row 140 whole (an
-/// upgrade seats the figure on its point, `docs/RECGAME.md` §42).
-pub(crate) const NINETEENTH_LINE: (usize, usize) = (5, 8);
+/// upgrade seats the figure on its point, `docs/RECGAME.md` §42). Item
+/// 5167: (5, 8) -> (6, 8), row 120 whole (a re-type clears the push's
+/// turn, §54).
+pub(crate) const NINETEENTH_LINE: (usize, usize) = (6, 8);
 
 /// **The nineteenth battery** (item 5126; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the

@@ -11533,7 +11533,10 @@ fn a_set_type_clears_the_push_s_turn() {
     let u = sim.init_unit(0, militia, tile_pos(30, 30));
     sim.units[u].movement.turned = true;
     sim.unit_set_type(u, foot);
-    assert!(!sim.units[u].movement.turned, "init_real's zero takes the bit");
+    assert!(
+        !sim.units[u].movement.turned,
+        "init_real's zero takes the bit"
+    );
     // No same-type guard: a re-type to its own type clears it too.
     sim.units[u].movement.turned = true;
     sim.unit_set_type(u, foot);
