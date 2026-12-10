@@ -99,6 +99,17 @@ class SessionTest(unittest.TestCase):
         module.restore(self.output)
         self.assert_restored()
 
+    def test_a_cover_window_is_staged_on_its_own_line(self):
+        # Item 5165: `read_cfg` reads one key a line, so `window=` behind
+        # `cover=1` on one line armed nothing (item 5162, run2336b).
+        self.args.end_frame = 8043
+        self.args.cover = 'cover=1 window=8037-8041'
+        module.stage(self.args)
+        self.assertEqual((self.output/'rontrace.cfg').read_text(),
+                         'cover=1\nwindow=8037-8041\ncallwin=0-8043\n')
+        module.restore(self.output)
+        self.assert_restored()
+
     def test_a_cursor_is_staged_in_the_tracer_cfg(self):
         # Loop 3432 (item 3477): the pool's resting cursor pinned off the map.
         self.args.end_frame = 720
