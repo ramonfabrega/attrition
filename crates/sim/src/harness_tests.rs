@@ -5490,6 +5490,70 @@ fn an_entrench_digs_in_each_idle_armed_captain_on_friendly_ground() {
     );
 }
 
+/// **Only a Flamethrower's blow breaks a trench** (item 5152,
+/// `docs/COMBAT.md` §7.4; `Object::do_damage@0064a480`, `64bc1b`..`64bc94`):
+/// a false `is(0x83, 0)` on the attacker jumps past the arm. A Hoplite's
+/// blow that does not kill leaves the target entrenched with its two
+/// `unit_masks2` trench bits; a Flamethrower's clears all three. Row 92 of
+/// the eighteenth (run2209, 10983): `6/58`, a Marine Infantry, kept its
+/// trench under `2/58`'s blow in theirs and lost it in ours.
+#[test]
+fn only_a_flamethrower_s_blow_breaks_a_trench() {
+    let mut sim = arena();
+    let hop = sim.add_unit_type(hoplite_type());
+    let mut flame_ty = hoplite_type();
+    flame_ty.combat.roles |= combat::role::IS_FLAMETHROWER;
+    let flame = sim.add_unit_type(flame_ty);
+    let w = movement::Angle::WEST;
+    let target = combatant(&mut sim, 0, hop, Pos::new(2000, 2000), w);
+    let soldier = combatant(&mut sim, 1, hop, Pos::new(2192, 2000), w);
+    let flamer = combatant(&mut sim, 1, flame, Pos::new(2192, 2192), w);
+    let trench = combat::umask2::ANTIPATER_TRENCH | combat::umask2::MARINE_TRENCH;
+    sim.units[target].combat.entrenched = true;
+    sim.units[target].unit_masks2 |= trench;
+    sim.do_damage(
+        Obj::Unit(soldier),
+        Obj::Unit(target),
+        w,
+        false,
+        0x100,
+        false,
+        true,
+        1,
+    );
+    let landed = |sim: &Sim| {
+        sim.combat
+            .hits
+            .iter()
+            .filter(|h| h.target == Obj::Unit(target) && h.dealt.whole > 0 && !h.killed)
+            .count()
+    };
+    assert_eq!(landed(&sim), 1, "the blow lands and does not kill");
+    assert!(sim.units[target].alive());
+    assert!(
+        sim.units[target].combat.entrenched,
+        "a Hoplite's blow leaves the trench"
+    );
+    assert_eq!(sim.units[target].unit_masks2 & trench, trench);
+    sim.do_damage(
+        Obj::Unit(flamer),
+        Obj::Unit(target),
+        w,
+        false,
+        0x100,
+        false,
+        true,
+        2,
+    );
+    assert_eq!(landed(&sim), 2);
+    assert!(sim.units[target].alive());
+    assert!(
+        !sim.units[target].combat.entrenched,
+        "a Flamethrower's blow breaks it"
+    );
+    assert_eq!(sim.units[target].unit_masks2 & trench, 0);
+}
+
 /// **An entrenched squad member re-adds its action's own target**
 /// (`SpellType::cast_entrench@00672820:110`–`:136`, item 5084): the
 /// action's vslot `+0xcc` pair, read before the clear and re-added
