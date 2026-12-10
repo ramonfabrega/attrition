@@ -1695,23 +1695,28 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // its half-cell (62, 164) into seat 3's fog on 4873. Re-pinned by
         // the driver on the merged tree (161 §2): item 5152's trench rule met
         // 5151's at the merge and moved the first parting 5322 -> 5339.
+        // Item 5157, a named regression on the same first parting: army 7's
+        // 5338 tick takes record 401's three members (`docs/RECGAME.md`
+        // §45) that theirs has in army 10's 415 on 5339; groups 5347 ->
+        // 5339, builds 5352 -> 5342, leaders 5348 -> 5347, world 5341 ->
+        // 5339; cities 5383 -> 5446, goods 5865 -> 5945.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                5339, 5354, 11846, 5339, 5339, 5347, 5339, 5349, 5407, 9293, 5865, 5341,
+                5339, 5353, 11846, 5339, 5339, 5339, 5339, 5349, 5446, 9293, 5945, 5339,
             ],
             first: &[
-                ("units", (5339, Some(3453427360), 1557208968)),
-                ("builds", (5352, Some(3844296339), 1128025237)),
-                ("ammo", (5339, Some(1532375693), 282863045)),
+                ("units", (5339, Some(1664368545), 1557208968)),
+                ("builds", (5342, Some(2248559025), 4283845047)),
+                ("ammo", (5339, Some(1037904515), 282863045)),
                 ("deaths", (5339, Some(296666063), 561562576)),
-                ("groups", (5347, Some(3133212796), 2326266996)),
-                ("guys", (5339, Some(2157018052), 3063576762)),
-                ("leaders", (5348, Some(3705037346), 3480969759)),
-                ("cities", (5383, Some(2045020470), 2030733620)),
+                ("groups", (5339, Some(473987494), 2904777136)),
+                ("guys", (5339, Some(2183034830), 3063576762)),
+                ("leaders", (5347, Some(602431334), 4208615268)),
+                ("cities", (5446, Some(3078456997), 4290283050)),
                 ("items", (9293, Some(1177486540), 1)),
-                ("goods", (5865, Some(3990441029), 3010022461)),
-                ("world", (5341, Some(3826952431), 3182471965)),
+                ("goods", (5945, Some(3921235013), 3010022461)),
+                ("world", (5339, Some(756988750), 2268641932)),
             ],
             over: None,
         }),
