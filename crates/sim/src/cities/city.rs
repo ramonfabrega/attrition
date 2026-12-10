@@ -3169,6 +3169,13 @@ impl Sim {
     // ------------------------------------------------------------------
 
     /// `BuildData::check_capture_eligible`: a city building, active, at zero.
+    ///
+    /// The original asks `level > 5` with `flags & 0x20` set and `> 4` with
+    /// it clear. No building passes the lineage test with it clear: the bit
+    /// is set at `SubObject::init` from that same test and never cleared on
+    /// a live building, and 1,528 of 1,528 lineage buildings on the 196
+    /// readable packets hold it (item 5174, ledger A-10, `docs/CITIES.md`
+    /// §7.1). So `> 5` of every lineage building is the whole predicate.
     pub fn capture_eligible(&self, b: usize) -> bool {
         let bd = &self.buildings[b];
         bd.alive

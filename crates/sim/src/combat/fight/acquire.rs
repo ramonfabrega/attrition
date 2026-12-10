@@ -1749,7 +1749,7 @@ impl Sim {
                 false,
                 false,
                 self.frame,
-                &self.mods_of(self.owner_of(attacker) as usize),
+                &self.damage_mods(attacker),
             )
         };
         // **`0064ef4b`, both arms.** A human multiplies; a computer

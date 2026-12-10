@@ -278,7 +278,35 @@ impl Sim {
                 m.japanese_level = Some(p.ages.min(p.epoch[crate::tech::Line::Military.index()]));
             }
             m.russian = bonus(0xd);
+            // **The Gunpowder arm, read live** (item 5174, ledger A-10):
+            // `get_damage@00644130:60`–`:83` asks a fort or city attacker's
+            // leader for `GUNPOWDER_AGE` — `types[0x222]` is a tech, so both
+            // of the listing's type tests fail and it reads the tech bit
+            // `0x222` inline (`tech[0x44] >> 2 & 1`), `has_tech`. The tree
+            // lays the ages out by their place in the ladder, Classical
+            // first, so the Gunpowder Age is the third (item 3509).
+            let tree = &self.tables.tech_tree;
+            m.gunpowder = tree.ages[2].is_some_and(|a| tree.has_tech(&self.tables.setup, p, a));
         }
+        m
+    }
+
+    /// **The damage formula's modifiers for one attacker**: its owner's
+    /// [`Sim::mods_of`], and the one input that is the attacker's own.
+    ///
+    /// **Wellington's arm** (item 5174, ledger A-10;
+    /// `get_damage@00644130:231`–`:241`, `docs/COMBAT.md` §6 step 12): an
+    /// attacking unit whose leader's short `+0x59de` is non-zero — the
+    /// per-type hero count `+0x56fe` at `0x170` (`0x56fe + 2 × 0x170`),
+    /// [`Sim::hero_counted`] — and which stands under him,
+    /// `has_general(unit, 0, 0x170) >= 0` ([`Sim::has_general`]), in that
+    /// order. The formula then asks the target's `where`. Nothing wrote the
+    /// input before, as `russian` until item 5119.
+    pub(crate) fn damage_mods(&self, attacker: Obj) -> combat::Modifiers {
+        let owner = self.owner_of(attacker);
+        let mut m = self.mods_of(owner as usize);
+        m.wellington = matches!(attacker, Obj::Unit(u)
+            if self.hero_counted(owner, 0x170) && self.has_general(u, 0x170));
         m
     }
 
