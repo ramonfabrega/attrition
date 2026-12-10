@@ -9053,3 +9053,56 @@ row 0's `moved`, agreed 24,001 on every line but leaders, 4526.
 - `colonise = 1` calls read the same band, so a citizen's tie moves with this as well. No state on disk shows one.
 - Where a slot and a number differ (a gap in the original's numbering), nothing in `think_civilian_transport` reads
   the slot as a number. A gap would matter only to a reader that indexes a per-number array by slot.
+
+## 61. Parity held out, eighteenth: row 132 from 7684, Global Prosperity lifts every cap (item 5172)
+
+**Row 132's leaders move 7,684 → 7,749, and the first parting 7684 → 7745** (units and groups, where both already
+stood), on run2211 (East Indies, age 8, closed by the original on 11845). Items 11,824 → 9,293 and goods 8,306 →
+8,233, both past 7745. The eighteenth stays 6 of 8 whole. Re-pinned with `repin_held.py --row 132 --write`.
+
+**The value diff, 7684**, leaders record 5 (who=5, the French), run2246, decoded per good from the `encrypt` block
+(`bucket leftover resource_cap over_cap resources support income rate bonus`, in sixteenths). On 7683 every range
+agrees; on 7684, ours (base) | theirs, and ours now reads theirs' on every one (`print_ranges … 7680 7684`: 27
+ranges on the base).
+
+| field | food | timber | wealth | knowledge | metal | oil |
+|---|---|---|---|---|---|---|
+| `resource_cap` | 8800 \| 15984 | 9600 \| 15984 | 8800 \| 15984 | 15984 | 8800 \| 15984 | 8800 \| 15984 |
+| `resources` | 7360 \| 9200 | 7520 \| 9400 | 10518 \| 13147 | 5200 | 2400 \| 3000 | 7724 \| 9655 |
+| `bucket` | 11 \| 12 | 7516 \| 7517 | 8527 \| 8528 | 141 | 197 | 50 \| 51 |
+
+Wealth's `over_cap` 1 | 0, and `collected[0]`, `[1]`, `[2]`, `[5]` one higher in theirs: the same extra unit as the
+bucket. **It was no spend.** The booking's "about 5,360" was `leftover`, the accumulator's remainder.
+
+**Which side acted: theirs.** The purchase is on the tick from 7682 on both (food 343 → 10, knowledge 6739 →
+140), and the tech lists agree. On the next tick theirs' `Leader::gather` asks `has_preq(VIRTUAL_REALITY_BONUS)`
+(`0x2b7`, `TECHBONUSES` row 11, "Raises your Commerce Cap to the maximum allowed, and increases resource
+production by $NUMBER0%", `preq0` Global Prosperity, the final `0x245`).
+- `Leader::calc_resource_caps@006ce900` writes 999 to each of the seven slots after the clamp (`0x1166 ^ 0x1281`).
+- `LeaderData::calc_resource_bonuses@006db030` scales every good but knowledge by `GLOBAL_PROSPERITY` (25 %),
+  after Tikal: 10518 × 125 / 100 = 13147.
+- `Leader::calc_pop_cap@006dc490:80` sets `pop_cap` to the lobby's limit.
+
+Ours named the rate arm a seam (`resource_bonuses`' comment) and carried neither of the others. `PopBonuses::
+virtual_reality` had no writer.
+
+**Built**: `Roles::virtual_reality_preq` (bonus row 11, `load.rs`), `Tuning::global_prosperity` (25, in
+`ron_slots`), `Holdings::virtual_reality` off `Sim::holds_virtual_reality_bonus`, read in `assemble`
+(`economy::global_prosperity`), in `commerce_cap_slot` after the clamp (set every frame beside the republic
+tier), and in `recompute_pop_caps`. `docs/ECONOMY.md` §15.3 is amended in place.
+
+- Tests: `row_132_s_who_5_takes_global_prosperity_s_caps_and_rates_on_7684` (rondata),
+  `global_prosperity_lifts_every_cap_and_a_quarter_on_all_but_knowledge` (sim), and the loader's role check in
+  `the_tree_files_ages_epochs_and_governments`.
+- Mutation: `holds_virtual_reality_bonus` answering false. Result: `mutation: held — zsh exited 101`, 7684's caps
+  `[8800, 9600, 8800, 15984, 8800, 8800]`.
+
+**Not established.** The pop-cap arm is from the listing alone: no row's `pop_cap` has parted on it, and who=5's
+`pop_cap` agreed on 7684 either way. `has_preq`'s generic loop for a bonus type (`special_preq`, the government
+tiers) is read as the role's one `has_tech`; row 11's other two preqs are empty in the shipped file.
+
+**The next word, 7745** (units and groups, where the base already parted). `print_ranges … run2246/map-18 7741
+7745` on this tree: 214 ranges, all on 7745. Groups record 195: `num` ours 11, theirs 12, `order_num` 168 | 161;
+theirs' list leads with record 199. Units: six of who=3's (`TypeIndex` 104, 63 ×3, 77, 131); the first, record 51
+(slot 689, at (49076, 37668)), reads `order.type` ours 2, theirs 12, and `dest_x` 54840 | 49464. Which side acted is
+not read.
