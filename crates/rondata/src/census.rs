@@ -293,7 +293,8 @@ pub const SIMULATION_BACKED: usize = 1457;
 /// 737 → 738 at item 4415's booking: the oil-well stand passes `Unit::set_new_location`'s `param_4`, a backed function `crates/sim` now spells; measured (1457, 738, 3611) at its booking gate's red.
 /// 738 → 739 at item 4541's booking: the special forces jam spells a backed function (`ObjectData::is_jammed`, `sim::combat::jam`), measured (1457, 739, 3611) at its booking gate's red.
 /// 747 → 748 at item 5129's booking: the Armageddon count spells a backed function (`sim::combat::nuke`), measured (1457, 748, 3611) by `tools/census.py --layers`.
-pub const SIMULATION_PORT_BACKED: usize = 748;
+/// 748 → 749 at item 5170's booking: a double-placed tile's sites in the chain's order spell a backed function (`Wall::kill_at_tile`), measured (1457, 749, 3611) on the merged tree.
+pub const SIMULATION_PORT_BACKED: usize = 749;
 /// Simulation-layer functions: those whose PDB line record starts in a
 /// `game\` file the layer rule files under simulation.
 pub const SIMULATION_FUNCTIONS: usize = 3611;

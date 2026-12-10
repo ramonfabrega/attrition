@@ -608,6 +608,65 @@ impl Sim {
         })
     }
 
+    /// **`Wall::kill_competing_buildings@0063d3a0`**, `Wall::start`'s call:
+    /// the footprint walked **x outer, y inner** (`+0x234`, then `+0x238`),
+    /// each tile on the map that was placed twice (`0x40`) handed to
+    /// `Wall::kill_at_tile@0063d440`. That asks
+    /// `find_building_placed_at(t, −1, o, who)@00658c80` again after every
+    /// disband: the **first** building on the nine cells' chains, head
+    /// first ([`Sim::buildings_round_tile`]), of any owner below eight,
+    /// whose footprint covers the tile, other than the starter. A started
+    /// one (vslot `+0x50`, `WallData::is_started`) ends that tile's search;
+    /// any other is `Object::disband(1)`, refunded in full.
+    ///
+    /// The order is the chain's, so on a stack of sites the head goes
+    /// first and the one below keeps the `up_who` the head left it (item
+    /// 5170: run2209's 21791, who=4's Village `4/2044` under `3/2002` under
+    /// `2/2002`, `up_who` 3; this walked slots, took `3/2002` first and
+    /// left 2; `docs/RECGAME.md` §58).
+    pub(crate) fn kill_competing_buildings(&mut self, b: usize, ty: usize, corner: Pos) {
+        let (xs, ys) = {
+            let t = &self.tables.build_types[ty];
+            (t.x_size, t.y_size)
+        };
+        let w = self.world.width() * crate::world::TILES_PER_CELL;
+        let h = self.world.height() * crate::world::TILES_PER_CELL;
+        for x in corner.x..corner.x + xs {
+            for y in corner.y..corner.y + ys {
+                if x < 0 || y < 0 || x >= w || y >= h {
+                    continue;
+                }
+                let t = Pos::new(x, y);
+                if self.world.tile_mask(t) & tile::PLACED_TWICE == 0 {
+                    continue;
+                }
+                while let Some(o) = self.building_placed_at_any(t, b) {
+                    if self.buildings[o].started {
+                        break;
+                    }
+                    self.disband_building(o, true);
+                }
+            }
+        }
+    }
+
+    /// `ObjectsData::find_building_placed_at(t, −1, o, who)@00658c80` as
+    /// `Wall::kill_at_tile` asks it: behind the tile's own gate
+    /// (`is_built_at`), the first building of the nine cells' chains, of
+    /// any owner below eight, started or not (vslot `+0xc` is `is_build`),
+    /// whose footprint covers `t`, other than `exclude`.
+    fn building_placed_at_any(&self, t: Pos, exclude: usize) -> Option<usize> {
+        if !crate::world::is_built_at(self.world.tile_mask(t)) {
+            return None;
+        }
+        self.buildings_round_tile(t).into_iter().find(|&i| {
+            i != exclude
+                && self.buildings[i].alive
+                && self.buildings[i].owner < 8
+                && self.build_covers_tile(i, t)
+        })
+    }
+
     /// `Wall::start_me@0063d790(0)`: release `b`'s reservation. A tile
     /// placed once loses `PLACED`; a tile placed twice keeps both bits while
     /// another building still covers it, and loses both only when none does
