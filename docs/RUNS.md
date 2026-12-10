@@ -49312,6 +49312,29 @@ reads `window -1..-2`, and `coverage 8039` prints nothing. `live_session.py` wri
 first line, and `read_cfg` reads one key a line, so `window=` behind `cover=1` on the same line is never read. The
 first launch, with `--twin ~/ron-golden/run2336/map-18`, refused before staging: the twin's `gamelog_p.txt` reads back
 no lobby lines. Left in place, not filed: it answers nothing.
+## run2339 — row 40's file to 8043 at `cover=1` with a window on 8037–8041 and a packet at 8039 (2026-12-10, item 5165, `att-5165`)
+
+`docs/RECGAME.md` §52. **What the disk could not answer**: run2336 holds every line's ranges from 8036 and names the
+Granary `2/2042`'s `0x4000` on 8040, but not the function that set it, and run2336b's window did not arm. The take:
+`TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2339
+--recording ~/ron-golden/recordings/item5126-row040-24000.rcx --end-frame 8043 --cover "cover=1 window=8037-8041"
+--log-window 8033 8043 --detail end:MISC --timeout 3600 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def
+RON_STATE_FRAME=8039 --tracer-def FS_MS=30000u --tracer-def 'RON_STATE_PLAN="<item 597's plan.h>"'`, on this item's
+`live_session.py`, which writes each `--cover` key on its own line (`rontrace.cfg`: `cover=1`, `window=8037-8041`,
+`callwin=0-8043`, `cursor=1400,1000`). `tools/gamelog/away.sh` exited 1 first (idle 242 s, then 280 s) and the launch waited
+for it to exit 0 (09:16, idle 938 s). Disk 213 GB free before, 210 after.
+
+- **The run**: pool lane 1, launched 09:16:31 −05:00, exited 09:28:04 (693 s), `waitrun.sh` exit 0, `success`, no page
+  fault, no relaunch, `last_frame` 8043, seed 12345, map 18. The recording is `76492bd4…`. No wait on another lane.
+- **The trace**: `report.py … summary` reads `window 8037..8041`, 66,532,886 records. `rontrace.log` 2,129,052,384
+  bytes and its sums file 20,763,840, filed with `filerun.py run2339 heldout19-row040-cover-packet-8039` (linked).
+- **The packet**: `frame-snapshot.bin`, 1,017,127,972 bytes, SHA-256
+  `64cf4a73a53f8e6d8ad9479625e6e48b9660e56660eaed8c5eda255ec43910dc`, frame 8039. `gamelog_p.txt` 5,057 bytes,
+  SHA-256 `c6ee2333144522879847cf180d49983a6181376264a1fb4dd8c6e5f421225543`.
+- **What it said**: coverage enters the city capture on 8039 alone (`Cities::capture_city`, `Build::swap_team`, …):
+  `5/2073` becomes `1/2042`. On the packet, `Build::process` on `5/2073` runs that capture, and
+  `Objects::process_all` as a whole never sets `0x100` or `0x4000` on the Granary (§52).
+
 ## run2332 — parity held out, eighteenth, row 132's file to 5,344, a packet at logger frame 5338 (2026-12-10, item 5158, `att-5158`)
 
 `docs/journal/2026-12-10-item-5158.md`, `docs/RECGAME.md` §46. **What the disk could not answer**: on the tick from
