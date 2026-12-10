@@ -2044,36 +2044,7 @@ impl Sim {
         };
         self.buildings[b].started = true;
         let corner = self.tile_corner(ty, self.buildings[b].pos);
-        // `kill_competing_buildings`: every other not-started building on a
-        // double-placed footprint tile goes back, refunded in full.
-        let tiles = self.footprint(ty, corner);
-        let mut victims = Vec::new();
-        for t in &tiles {
-            if self.world.tile_mask(*t) & tile::PLACED_TWICE == 0 {
-                continue;
-            }
-            for o in 0..self.buildings.len() {
-                if o == b || !self.buildings[o].alive || self.buildings[o].started {
-                    continue;
-                }
-                let Some(oty) = self.buildings[o].ty else {
-                    continue;
-                };
-                let oc = self.tile_corner(oty, self.buildings[o].pos);
-                let ot = &self.tables.build_types[oty];
-                if t.x >= oc.x
-                    && t.x < oc.x + ot.x_size
-                    && t.y >= oc.y
-                    && t.y < oc.y + ot.y_size
-                    && !victims.contains(&o)
-                {
-                    victims.push(o);
-                }
-            }
-        }
-        for o in victims {
-            self.disband_building(o, true);
-        }
+        self.kill_competing_buildings(b, ty, corner);
         // **The flattening is not here.** `Wall::start@0063e810`'s own
         // statement at this point is `Terrain::object_placed@00850c40`,
         // which moves no height; the terraform belongs to
@@ -2127,6 +2098,65 @@ impl Sim {
         // And its last: the tiles the building hides (item 4136).
         self.mark_behind_tiles(b, true);
         false
+    }
+
+    /// **`Wall::kill_competing_buildings@0063d3a0`**, `Wall::start`'s call:
+    /// the footprint walked **x outer, y inner** (`+0x234`, then `+0x238`),
+    /// each tile on the map that was placed twice (`0x40`) handed to
+    /// `Wall::kill_at_tile@0063d440`. That asks
+    /// `find_building_placed_at(t, −1, o, who)@00658c80` again after every
+    /// disband: the **first** building on the nine cells' chains, head
+    /// first ([`Sim::buildings_round_tile`]), of any owner below eight,
+    /// whose footprint covers the tile, other than the starter. A started
+    /// one (vslot `+0x50`, `WallData::is_started`) ends that tile's search;
+    /// any other is `Object::disband(1)`, refunded in full.
+    ///
+    /// The order is the chain's, so on a stack of sites the head goes
+    /// first and the one below keeps the `up_who` the head left it (item
+    /// 5170: run2209's 21791, who=4's Village `4/2044` under `3/2002` under
+    /// `2/2002`, `up_who` 3; this walked slots, took `3/2002` first and
+    /// left 2; `docs/RECGAME.md` §58).
+    fn kill_competing_buildings(&mut self, b: usize, ty: usize, corner: Pos) {
+        let (xs, ys) = {
+            let t = &self.tables.build_types[ty];
+            (t.x_size, t.y_size)
+        };
+        let w = self.world.width() * crate::world::TILES_PER_CELL;
+        let h = self.world.height() * crate::world::TILES_PER_CELL;
+        for x in corner.x..corner.x + xs {
+            for y in corner.y..corner.y + ys {
+                if x < 0 || y < 0 || x >= w || y >= h {
+                    continue;
+                }
+                let t = Pos::new(x, y);
+                if self.world.tile_mask(t) & tile::PLACED_TWICE == 0 {
+                    continue;
+                }
+                while let Some(o) = self.building_placed_at_any(t, b) {
+                    if self.buildings[o].started {
+                        break;
+                    }
+                    self.disband_building(o, true);
+                }
+            }
+        }
+    }
+
+    /// `ObjectsData::find_building_placed_at(t, −1, o, who)@00658c80` as
+    /// `Wall::kill_at_tile` asks it: behind the tile's own gate
+    /// (`is_built_at`), the first building of the nine cells' chains, of
+    /// any owner below eight, started or not (vslot `+0xc` is `is_build`),
+    /// whose footprint covers `t`, other than `exclude`.
+    fn building_placed_at_any(&self, t: Pos, exclude: usize) -> Option<usize> {
+        if !crate::world::is_built_at(self.world.tile_mask(t)) {
+            return None;
+        }
+        self.buildings_round_tile(t).into_iter().find(|&i| {
+            i != exclude
+                && self.buildings[i].alive
+                && self.buildings[i].owner < 8
+                && self.build_covers_tile(i, t)
+        })
     }
 
     /// `Wall::mask_me` → `BuildType::mask_me`: the footprint marked (or
