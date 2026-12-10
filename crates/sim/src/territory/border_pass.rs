@@ -254,41 +254,6 @@ impl Sim {
         let Some(mut pass) = self.territory.border_pass.take() else {
             return;
         };
-        // Probe 5160: on the frame named, the pass's stored target beside a
-        // fix made now, for every cell whose two answers differ.
-        if std::env::var("RON_PROBE_5160").ok().and_then(|v| v.parse::<i64>().ok()).is_some_and(|f| (f - 3..=f).contains(&self.frame)) {
-            let mut fresh = self.clone();
-            fresh.sync_territory();
-            if let Some(fp) = &fresh.territory.border_pass {
-                for (i, (a, b)) in pass.target.iter().zip(&fp.target).enumerate() {
-                    if a != b {
-                        let w = self.world.width();
-                        eprintln!("P5160 frame {} cell ({}, {}) idx {} stored {:?} fresh {:?} now {:?}", self.frame, i as i32 % w, i as i32 / w, i, a, b, self.world.owners()[i]);
-                    }
-                }
-            }
-            for w in 0..self.territory.borders.len() {
-                if format!("{:?}", self.territory.borders[w]) != format!("{:?}", fresh.territory.borders[w]) {
-                    eprintln!("P5160 frame {} borders[{}] stored {:?}\n    fresh {:?}", self.frame, w, self.territory.borders[w], fresh.territory.borders[w]);
-                }
-            }
-            for (a, b) in self.territory.sources.iter().zip(&fresh.territory.sources) {
-                if format!("{a:?}") != format!("{b:?}") {
-                    eprintln!("P5160 frame {} source stored {:?}\n    fresh {:?}", self.frame, a, b);
-                }
-            }
-            if self.territory.sources.len() != fresh.territory.sources.len() {
-                eprintln!("P5160 sources len {} fresh {}", self.territory.sources.len(), fresh.territory.sources.len());
-            }
-            for c in 0..self.cities.cities.len() {
-                let city = &self.cities.cities[c];
-                if city.pos.x == 33120 && city.pos.y == 23904 {
-                    eprintln!("P5160   city {} level {} temple {} ty {:?}", c, self.city_level_of(c), self.city_has(c, crate::cities::build::Ident::Temple), self.buildings[city.building].ty);
-                }
-            }
-            let idx: Vec<_> = pass.index.iter().enumerate().filter(|(_, x)| **x > 0).collect();
-            eprintln!("P5160 frame {} index {:?}", self.frame, idx);
-        }
         let mut budget = 0;
         let mut finished_one = false;
         let lands = self.world.land_regions_by_number();

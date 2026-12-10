@@ -830,9 +830,6 @@ impl Sim {
     /// wall-stats flag on the next `calc_wall_stats` (item 3336: run967g's
     /// who=1 cities on block 20036, ours 12000 a frame early).
     pub(crate) fn set_type(&mut self, b: usize, ty: usize) {
-        if std::env::var("RON_PROBE_5160").is_ok() && b == 517 {
-            eprintln!("P5160 set_type frame {} b {} ty {:?} -> {}\n{}", self.frame, b, self.buildings[b].ty, ty, std::backtrace::Backtrace::force_capture());
-        }
         self.mil_trainer_set_type(b, ty);
         self.buildings[b].combat = Some(self.tables.build_types[ty].combat.unwrap_or_default());
     }
@@ -847,18 +844,6 @@ impl Sim {
     /// the daemon's pace, 256 cells a frame ([`crate::territory::border_pass`], item
     /// 1106); [`Sim::settle_borders`] is setup's wholesale pass.
     pub fn sync_territory(&mut self) {
-        if std::env::var("RON_PROBE_5160").is_ok() {
-            eprintln!("P5160 fix frame {}", self.frame);
-            if (13750..=13752).contains(&self.frame) {
-                for c in 0..self.cities.cities.len() {
-                    let city = &self.cities.cities[c];
-                    if city.pos.x == 33120 && city.pos.y == 23904 {
-                        eprintln!("P5160   city {} owner {} race {:?} level {} temple {} building {} ty {:?} alive {}", c, city.owner, city.race, self.city_level_of(c), self.city_has(c, Ident::Temple), city.building, self.buildings[city.building].ty, city.alive);
-                    }
-                }
-                eprintln!("{}", std::backtrace::Backtrace::force_capture());
-            }
-        }
         self.fix_borders();
         if !self.in_play && !self.cities.walks_setup {
             self.analyze_player_regions();
