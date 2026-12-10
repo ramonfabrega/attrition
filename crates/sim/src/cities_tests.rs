@@ -5040,6 +5040,62 @@ fn a_chinese_assimilation_s_border_target_is_the_town_s() {
     );
 }
 
+/// **A Chinese assimilation's Town keeps the Village's pop** (item 5163,
+/// `docs/RECGAME.md` §50). `City::assimilate@00738e90`'s `set_type(0x19f)`
+/// goes through `Wall::set_type`, which writes no `LeaderData::pop`
+/// (`+0x95c`) or `reg_pop` (`+0xe62`): the running sum keeps the Village's
+/// 1 on every later recount, and `City::close@00737550` takes the Town's 3
+/// off it. Row 92 of the eighteenth: who=6's census on 13775 read 19, theirs
+/// 17.
+#[test]
+fn a_chinese_assimilation_s_town_keeps_the_village_s_pop() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (b, _) = city_at(&mut sim, &t, 1, 32, 32);
+    sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
+    let _ = city_at(&mut sim, &t, 1, 8, 8);
+    let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+    let bd = &mut sim.buildings[b];
+    bd.damage = bd.hits;
+    bd.sync_health();
+    sim.frame = 1000;
+    let hs: Vec<usize> = (0..3)
+        .map(|i| spawn(&mut sim, 0, hoplite, tile_pos(36, 32 + i)))
+        .collect();
+    assert!(sim.check_capture(b, hs[2]));
+    let nc = sim
+        .cities
+        .cities
+        .iter()
+        .position(|c| c.alive && c.owner == 0)
+        .expect("player 0 has the city now");
+    sim.settle_borders();
+    sim.cities.nation[0].chinese = true;
+    sim.tables.tuning.chinese_large_cities = 1;
+    let reg = sim
+        .world
+        .region_of(sim.buildings[sim.cities.cities[nc].building].pos.cell())
+        .expect("the city stands in a region");
+    let pop = |s: &crate::Sim| {
+        (
+            s.ai.ai[0].census.pop,
+            crate::ai::Census::reg(&s.ai.ai[0].census.reg_pop, reg),
+        )
+    };
+    sim.sync_pop_cities();
+    assert_eq!(pop(&sim), (1, 1), "the captured Village is worth one");
+    sim.in_play = true;
+    sim.assimilate(nc);
+    assert_eq!(sim.city_level_of(nc), 2, "the Village is a Town");
+    // The census sweep's recount, the writer that read 19 on 13775.
+    sim.sync_pop_cities();
+    assert_eq!(pop(&sim), (1, 1), "the sum keeps the Village's one");
+    // `City::close` takes the Town's three off the sum.
+    let nb = sim.cities.cities[nc].building;
+    sim.close_building(nb, true);
+    assert_eq!(pop(&sim), (-2, -2), "the close takes three off one");
+}
+
 /// **A captured city's record is `City::init`'s on a transfer, then
 /// `City::capture`'s** (item 2106, Great Sahara's Napata `1/2086` on its
 /// capture frame 4340): all five clocks — `attack_stamp`, `raid_stamp`,
