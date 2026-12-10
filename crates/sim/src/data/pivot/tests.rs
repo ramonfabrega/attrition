@@ -3713,6 +3713,63 @@ fn the_original_s_release_agrees_on_every_cell_for_item_4946() {
     );
 }
 
+/// **Item 5176's pivot rows agree with the original on every cell**: the
+/// seven inline rows no every-cell test read before it, the Tank's (piece
+/// 194, item 3244, run938b's packet) and the Mongol Nomad's (piece 149,
+/// item 3581, run1224b's). `$RON_RELEASE_TABLE_5176` is the directory of
+/// `pivot-<piece>-n<node>-a<anim>-t<time>.txt` (`deg i t x y z`), outside
+/// git (`~/ron-data/lab-experiments/2026-12-10-item-5176/sweeps/`), written
+/// by `get_position.py … pivot <piece> 0 <anim> <time> 1` on the packet each
+/// row was read from; `entries` there gives each row's two points bit for
+/// bit, and one restriction.
+#[test]
+fn the_original_s_release_agrees_on_every_cell_for_item_5176() {
+    let Ok(dir) = std::env::var("RON_RELEASE_TABLE_5176") else {
+        eprintln!("skipping: set RON_RELEASE_TABLE_5176 (item 5176's oracle)");
+        return;
+    };
+    let mut names: Vec<_> = std::fs::read_dir(&dir)
+        .expect("RON_RELEASE_TABLE_5176")
+        .map(|e| e.expect("entry").file_name().into_string().expect("utf-8"))
+        .filter(|n| n.starts_with("pivot-") && n.ends_with(".txt"))
+        .collect();
+    names.sort();
+    let (mut files, mut rows, mut off) = (0, 0, Vec::new());
+    for name in names {
+        // `pivot-<piece>-n<node>-a<anim>-t<time>.txt`
+        let f: Vec<&str> = name[..name.len() - ".txt".len()].split('-').collect();
+        let piece: i32 = f[1].parse().expect("piece");
+        let node: i8 = f[2][1..].parse().expect("node");
+        let anim: i8 = f[3][1..].parse().expect("anim");
+        let time: u32 = f[4][1..].parse().expect("time");
+        let r =
+            release_node(piece, anim, time, node).unwrap_or_else(|| panic!("no row for {name}"));
+        assert_eq!((r.piece, r.node), (piece, i32::from(node)), "{name}");
+        let table = std::fs::read_to_string(format!("{dir}/{name}")).expect("table");
+        for line in table.lines() {
+            let c: Vec<i32> = line
+                .split_whitespace()
+                .take(6)
+                .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+                .collect();
+            let got = release_offset_at(&r, c[0], c[2]);
+            if got != (c[3], c[4], c[5]) {
+                off.push(format!(
+                    "{piece} a{anim} t{time} ({}, {}, {}, {}) ours {got:?} z {}",
+                    c[0], c[2], c[3], c[4], c[5]
+                ));
+            }
+            rows += 1;
+        }
+        files += 1;
+    }
+    for o in &off {
+        eprintln!("LAND {o}");
+    }
+    assert_eq!((files, rows), (7, 7 * 256 * 361), "{dir}");
+    assert!(off.is_empty(), "{} cells disagree", off.len());
+}
+
 /// Each empty `FLOAT_LANDS_*` list in `pivot.rs`, and the sweep that found
 /// it empty: the environment variable its every-cell test reads, and the
 /// item that ran it (item 5161). An empty list is a measurement only when
