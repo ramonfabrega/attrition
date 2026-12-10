@@ -8715,7 +8715,8 @@ frame (then `check_capture`, `update_hits` or `close`), `Leader::blow_up_units`,
 record is the Granary's.~~ Narrowed by item 5165 (§52): a city capture on 8039 hands who=5's `5/2073` to who=1
 as `1/2042`, and the Granary's bit is written after `Objects::process_all`, not inside it. run2336b was the `cover=1` twin meant to name it, and its window did not arm (`docs/RUNS.md`).
 The next item opens on that twin with `window=` on its own line of `rontrace.cfg`, or on a packet at
-`RON_STATE_FRAME=8039` with `--watch` on the Granary's `+0x60`.
+`RON_STATE_FRAME=8039` with `--watch` on the Granary's `+0x60`. **Item 5169 (§56): the parted record is who=1's
+`1/2042`, not the Granary**. Seven leaders share the number, and the caller is `Build::swap_team`.
 
 ## 50. Parity held out, eighteenth: row 92 from 13776, a Chinese Town keeps the Village's pop (item 5163)
 
@@ -8797,10 +8798,75 @@ Ours writes `0x100` there too and not `0x4000`. The candidates among the 8039-on
 `City::regen_roads`, `Region::fix_borders`, `Armies::update_city`, `Leader::lost_a_city`, `Wall::mask_city`.
 Theirs' 0x4000 most likely rides the same pass that sets `0x100`.
 
-**Not established.** The phase and its function. The next word opens on ours' writer of the Granary's
+**Not established.** ~~The phase and its function. The next word opens on ours' writer of the Granary's
 `regen_roads` on 8039 (a `RON_DEBUG_BUILDS=8039-8040` walk, or a probe on the writer), then the original's
 function at that phase on run2339's packet with `--watch 0x15be1684+0x60:2`. `Leaders::process_all@006ed2a0` and
-`Leaders::end_process_all@006ed070` are the first entries to try.
+`Leaders::end_process_all@006ed070` are the first entries to try.~~ Answered by item 5169 (§56): the parted record
+is not the Granary but who=1's `1/2042`, the building the swap made; no later phase writes it.
+
+## 53. Parity held out, eighteenth: row 92 from 15733, a raiding siege ship's `× 5000` is a dock's alone (item 5166)
+
+*Item 5166, Opus 5.5 (`claude-opus-5-5`), worker lane on the client's seat. No take; run2340 was reserved and not
+taken. East Indies, age 6, run2209's file; run2270 (units, groups, leaders) and run2327 (world, builds, guys) hold
+15733.*
+
+**The units.** `4/79` is who=4's **Battleship** (TI 349, sea, units range 7435's slot 2967), at (55032, 29208), a
+captain under the raid stance, its leader a computer. `5/2018` is who=5's **Auto Plant** (TI 429, `flags` 0x17,
+`damage` 2090 of 2244, uid 32) at (60288, 28032). `5/5` is who=5's **Citizen** (TI 50, uid 12), walking past at
+(58181, 30938) on 15732.
+
+**Which side acted.** Theirs. Both sides fire on the plant through 15732 (`order.target` 2018/32 on both,
+`in_range` 1, `recharging` counting 5 → 1). On 15733, the reload's end, ours fires again (`recharging` 40). Theirs
+holds a fresh `ATTACK` on `5/5` (`ox`/`uid` 5/12, `new_ord` 1, `in_range` 0) and carries `unit_masks2` 0x10, with no
+shot. That is `Unit::fight@005fd4d0`'s captain arm, `LAB_005fddf7`: a captain whose target is a building
+re-searches each unrecharged frame (`find_new_target`), and a different find stands with the frozen mark.
+
+**Both sides searched; ours weighed the plant at the ceiling.** A probe (behind `RON_PROBE_5166`, reverted whole)
+put ours on the search on 15732. `find_nearby_target` scored `5/5` at value 2123 (score 212, ring 4) and `5/2018` at
+100000 (score 3846, ring 7). The plant's terms: `cost × 4` = 480, then `building_class_weight` × 15000 (a military
+trainer × 3, a raiding computer siege ship × 5000), then `× dmg` 384, which wraps i32 to −1,530,167,296. The
+`v < 0` arm makes that 9,999,999, which is 100000 after `/ 100`.
+
+**The rule.** `compare_target@0064e5c0`'s military-trainer rung takes `× 5000` only when the target type's vslot
+`+0x108` answers. Item 3615 built that slot as `is_build_type`, which every building answers. Item 3642 read the
+same slot in the arm above as **`ObjectTypeData::is_dock`** (vftable offset 264 in `rise.pdb`'s field list;
+`BuildTypeData::is_dock@00472a70` is `is(DOCK, 0)`), but this rung was left as it stood. With `is_dock` the plant is
+480 × 3 × 384 = 552,960, value 5530. Its distance term is 4938 / 192 + 1 = 26, so its score is 212, the Citizen's
+exactly. `find_nearby_target` takes a new best only on a strictly greater score, so the Citizen, scanned first in
+ring 4, stands. On earlier reloads the Citizen was outside `max_dist` (4800), and the plant was the only candidate,
+which is why both sides fired at it until 15732.
+
+**Built** (`crates/sim/src/combat/fight/acquire.rs`, `Sim::building_class_weight`): the `× 5000` asks
+`build::is_dock` of the target's type.
+- Test: `a_raiding_siege_ship_s_five_thousand_is_a_dock_s_alone` (sim). An Auto Plant weighs 1440, a Dock
+  7,200,000, and a Dock off the raid stance or without SIEGE weighs 1440.
+- Mutation: `tools/mutate.py --edit crates/sim/src/combat/fight/acquire.rs` drops the `is_dock` term.
+
+**The value diff, 15733** (run2270 units, run2327 builds; `print_ranges … 15731 16400` reads 0 ranges on both takes
+after the build):
+
+| record | field | ours (base) | theirs | ours now |
+|---|---|---|---|---|
+| units 79 (`4/79`) | `order.target` `ox`/`uid` | 2018/32 | 5/12 | 5/12 |
+| units 79 (`4/79`) | `unit_masks2` | 0 | 16 | 16 |
+| units 79 (`4/79`) | `recharging` | 40 | 0 | 0 |
+| units 79 (`4/79`) | `in_range`, `ever_in_range`, `new_ord` | 1, 1, 0 | 0, 0, 1 | 0, 0, 1 |
+| units 5 (`5/5`) | `targeted` | 0 | 1 | 1 |
+| builds 2018 (`5/2018`) | `targeted` | 1 | 0 | 0 |
+
+**The score: row 92's first parting 15733 → 21792 (builds).** Units, guys, ammo, deaths, groups, leaders, cities,
+goods and world are whole at 24,001. Builds agrees on 15,741 → 23,123 states. Re-pinned with `repin_held.py --row
+92 --write`.
+
+**Not established.** Whether any other rung of the class arm reads a vslot by an old name; only the military
+trainer's `+0x108` was checked against the PDB here. The tie is exact (212 against 212), so the Citizen's place
+ahead of the plant in the ring walk is what decides it. Ring order is already diff-backed (item 5050), but this
+landing does not test it separately.
+
+**The next word, 21792**: builds alone. Builds range 6823, record 2044, is who=4's Village `4/2044` (TI 414, uid
+487) at (3936, 62304). Its `up_who` reads ours 2, theirs 3, with `up` −1 on both sides. That is the `who` byte of
+a chain pointer whose object neither side holds. The first act is to find each side's last writer of `up_who`
+before 21792.
 
 ## 54. Parity held out, nineteenth: row 120 from 23930, a re-type clears the push's turn (item 5167)
 
@@ -8842,6 +8908,61 @@ only by the units and guys lines, so nothing else moves.
   no state on disk holds one.
 - `init_real`'s zero also takes `0x4` (the `CHAR_ATTACK2` step bit, a `SEAM` in `units/anim.rs`) and `0x1`. This
   crate carries neither, so the clear has nothing to reach there.
+
+## 56. Parity held out, nineteenth: row 40 whole, a building made mid-walk is reached only ahead of the cursor (item 5169)
+
+**The word.** Row 40 (run2260) parted first on 8040, `builds` record 2042, `build_masks` ours 4352 (`0x1100`),
+theirs 20736 (`0x5100`). §49 and §52 read the record as who=2's Granary `2/2042`. **It is not.** Seven leaders hold
+an object numbered 2042, and the builds line prints one record for each under the same number.
+`print_ranges … run2336/map-18 8038 8041 --rec builds:2042` (on `68444bb38`) prints all seven. The one that parts on
+8040 is the first: **who=1's `1/2042` at (36960, 40032), city 4, `founder` 1, `construct_hits` 1320**, the
+building who=5's `5/2073` became on 8039. The Granary `2/2042` reads 4096 (`0x1000`) on both sides on 8038 to 8041.
+On 8041 `1/2042` reads 4352 on both sides.
+
+**Ours' writers, by probe** (two env-guarded commits, reverted whole, `RON_PROBE_5169`). On 8039, `Sim::swap_team`
+on `5/2073` (alive, an empty building) sets `eject_pending` through `eject_contents`, and `swap_team_copy` hands it
+to `1/2042`. `Build::activate`'s `city_regen_roads` (`cities/city.rs`) flags city 32's head `1/2042` with
+`0x100`. Then **the building walk reaches `1/2042` on the same frame**, and its head's `process_ejection` finds no
+garrison and clears `eject_pending` (`process_building`, `cities/city.rs`). Ours prints `0x1100`.
+
+**Theirs, by the listing and the packet.** `Build::swap_team@00628210` calls `Object::eject_contents(1, -1, 0, 1)`
+on the old building. On a `Build` (vslot `+0xbc` answers 1), with every type, on the map, not paused and unable to
+carry `AIR`, that sets `+0x60 |= 0x4000` and returns. `Wall::swap_team` copies `+0x60` whole. Item 5165's packet saw the
+write on `5/2073` (`eject_contents+0x8a`). `Objects::process_all@0065dce0`'s building band walks **leader by
+leader**, `o` from 2000 and then 3000, and reads each leader's count as it goes (`iVar5 < piVar4[-10]`). A
+building made for who=1 while the cursor is in who=5's band is behind it, so theirs does not process `1/2042` until
+8040's tick, and the bit is in the print. On run2339's packet, the whole tick (`step4.py --entry 6ed2a0 --then
+6ed430 --then 732700 --then 6f3b00 --then 65dce0 --then 65db70 --then 6ed070`, 16,131,472 instructions) writes
+nothing to the Granary's `+0x60` (`0x15be1684`) but `Wall::process`'s two `0x1000`s. That is consistent: the
+Granary never parted.
+
+**The rule, built** (`Sim::tick`'s building walk, `crates/sim/src/core/frame.rs`). A building made during the walk
+joins it only when its walk key (`(wall, owner, o)`) sorts after the cursor's, at its sorted place among those
+left. Otherwise it waits for the next frame. The base appended every new building to the end of the walk.
+
+| state | record | field | ours (base) | ours (5169) | theirs |
+|---|---|---|---|---|---|
+| 8040 | builds `1/2042` (who=5's `5/2073` handed to who=1 on 8039) | `build_masks` | `0x1100` | `0x5100` | `0x5100` |
+
+**The score.** Row 40 is whole: every line agrees on all 15,334 states, to the original's own end. Before, the lines
+agreed 9,057 (units), 9,056 (builds), 9,065 (deaths), 9,059 (groups and world), 9,058 (leaders), 9,104 (cities) and
+9,173 (goods), and ours ended on 11198. `NINETEENTH_SCORES[2].moved` is re-pinned
+(`tools/repin_held.py --row 40 --write`), and the nineteenth's line goes (6, 8) → (7, 8) on the tree merged with item 5167's row 120. Rows 60, 80 and 100 score
+as pinned on the same run.
+
+**Tests.** `a_city_taken_behind_the_walk_keeps_its_eject_bit_to_the_next_frame` (sim). A city taken by its own
+re-test inside the walk keeps `eject_pending` when the captor is a lower leader, and has it cleared that frame when
+the captor is higher. `tools/mutate.py` admitting every new building turns it red (`mutation: held`). The held
+score test is the end-to-end killer.
+
+**Diff-backed**: the value diff and the score. **Listing-backed**: the band's order and its live count, and
+`eject_contents`' deferral on a `Build`.
+
+**Not established.**
+- Ours sorts the band by `(wall, owner, o)`, so every leader's buildings come before any leader's walls. Theirs
+  walks each leader's buildings and then that leader's walls. A new wall made in a lower leader's building band is
+  reached in ours and not in theirs. No window on disk is known to part on it (parked 5169a).
+- The unit band's own mid-walk births are untouched here.
 
 ## 57. Parity held out, nineteenth: row 0 from 3585, the island search walks the regions by number (item 5140)
 
