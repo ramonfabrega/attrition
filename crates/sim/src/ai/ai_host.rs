@@ -1123,8 +1123,8 @@ impl ScriptHost<'_> {
                 })
                 .collect();
             eprintln!(
-                "P5139 train frame {} who {} num {} ty {} at {:?} t {} unassim {} avail {} afford {} cursor-now {} b {} o {} q {} builds {:?}",
-                self.sim.frame, who, num, ty, at, t, self.sim.building_unassimilated(b), self.sim.type_avail(w, t), self.affordable(w, t),
+                "P5139 train frame {} who {} num {} ty {} at {:?} t {} afford {} cursor-now {} b {} o {} q {} builds {:?}",
+                self.sim.frame, who, num, ty, at, t, self.affordable(w, t),
                 self.sim.ai.script_env.find_counters[counter::TRAIN_PRODUCER],
                 b, self.sim.buildings[b].index, self.sim.buildings[b].queue.items.len(), lap
             );
