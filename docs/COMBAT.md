@@ -293,7 +293,12 @@ units).
 `BuildData::attack` — the base, then `+ general_building_attack × 10` for a
 general garrisoned (a tower, fort or city building only), `+
 obsidian_archers_attack × 10`, `+ antipater_garrison_attack_bonus × 10` with
-Antipater inside.
+Antipater inside. **The general counted is the owner's** (item 5153,
+`docs/RECGAME.md` §40.1): `count_inside(COUNT_TYPE, g)` with `g` the General
+(`0x36`) when `LeaderData::tribe_can_type` allows it, else its vslot `+0x68`
+on `who`, `UnitTypeData::type_graft` (`62e668`–`62e6a5`); `BuildData::max_range`
+asks the same in both blocks. Diff-backed: run2319's packet, the Goths'
+capital at 90 with a TI 353 of the `0x36` line inside.
 
 ### 4.2 `armor()`
 
