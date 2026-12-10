@@ -1061,8 +1061,18 @@ impl Sim {
 
     /// `Build::process_ejection`: the head squad out, FIFO; a dead building
     /// keeps its slot while it empties.
+    #[track_caller]
     pub fn process_ejection(&mut self, b: usize) {
         let Some(&head) = self.buildings[b].garrison.first() else {
+            if std::env::var_os("RON_PROBE_5169").is_some() && (8030..8045).contains(&self.frame) {
+                eprintln!(
+                    "PROBE5169 frame {} clear eject {}/{} at {}",
+                    self.frame,
+                    self.buildings[b].owner,
+                    self.buildings[b].index,
+                    std::panic::Location::caller()
+                );
+            }
             self.buildings[b].eject_pending = false;
             return;
         };
