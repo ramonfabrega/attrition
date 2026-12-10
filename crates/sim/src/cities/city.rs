@@ -1477,19 +1477,32 @@ impl Sim {
                     && b.ty.and_then(|k| self.tables.build_types[k].tree) == Some(t)
             })
         };
-        // `SUPERCOLLIDER` and `SPACEPROGRAM`: a building's tree id is its
-        // `TypeIndex`.
-        const RACE: [usize; 2] = [0x21d, 0x21e];
-        let space = if !self.tables.build_types[ty]
-            .tree
-            .is_some_and(|t| RACE.contains(&t))
+        // `SUPERCOLLIDER` and `SPACEPROGRAM` (`0x21d`, `0x21e`), as
+        // `wonder_line` positions, the bits [`Sim::wonders_held`] answers.
+        const RACE: [usize; 2] = [
+            crate::tech::wonder::SUPERCOLLIDER,
+            crate::tech::wonder::SPACE_PROGRAM,
+        ];
+        let line = &self.tables.tech_tree.roles.wonder_line;
+        // `LeaderData::has_unbuilt_wonder@006da470`: `has_wonder(t)` first,
+        // then an unbuilt site of `t` — a standing Supercollider or Space
+        // Program is "unbuilt" here too (item 5168, run2342: who=5 holds the
+        // Supercollider it repairs, and `get_cost` prices it 2720, a count
+        // of 8, where a site-only test reads 6 and 2240).
+        let has_unbuilt = |p: Player, k: usize| {
+            self.wonders_held(p) & (1 << k) != 0 || line.get(k).is_some_and(|&t| site_of(p, t))
+        };
+        let priced = self.tables.build_types[ty].tree;
+        let space = if !RACE
+            .iter()
+            .any(|&k| priced.is_some() && line.get(k).copied() == priced)
         {
             cost::SpaceRace::None
-        } else if RACE.iter().any(|&t| site_of(who, t)) {
+        } else if RACE.iter().any(|&k| has_unbuilt(who, k)) {
             cost::SpaceRace::Own
         } else if (0..self.territory.players.len())
             .map(|p| p as Player)
-            .any(|p| p != who && self.is_ally(who, p) && RACE.iter().any(|&t| site_of(p, t)))
+            .any(|p| p != who && self.is_ally(who, p) && RACE.iter().any(|&k| has_unbuilt(p, k)))
         {
             cost::SpaceRace::Team
         } else {
