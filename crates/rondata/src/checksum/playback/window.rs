@@ -120,23 +120,7 @@ pub fn print_ranges(
     for state in w.lo..=w.hi {
         while built.sim.frame < i64::from(state) {
             stream.apply(built.sim.frame as i32, &mut built);
-            // PROBE 5154: ours' seed and phase marks per tick (reverted whole).
-            let probe = std::env::var("RON_PROBE_SEEDS").ok().and_then(|v| {
-                let (a, b) = v.split_once('-')?;
-                Some((a.parse::<i64>().ok()?, b.parse::<i64>().ok()?))
-            });
-            let on = probe.is_some_and(|(a, b)| built.sim.frame >= a && built.sim.frame <= b);
-            if on {
-                built.sim.trace.trace_phases = true;
-                out(format!("PROBE tick from {} seed {:08x}", built.sim.frame, built.sim.rng.seed));
-            }
             built.sim.command().tick();
-            if on {
-                for (m, s) in &built.sim.trace.phase_marks {
-                    out(format!("PROBE  {s:08x} {m}"));
-                }
-                out(format!("PROBE end seed {:08x}", built.sim.rng.seed));
-            }
         }
         // The original tags a state's set with the frame that just ran.
         let Some(set) = record.first_of(i64::from(state) - 1).cloned() else {
