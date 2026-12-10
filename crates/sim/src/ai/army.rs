@@ -1249,13 +1249,6 @@ impl Sim {
         let expand = s & 8 != 0;
         let weak = s & 4 != 0;
         let level = self.transport_level(who) as i32 >= 2;
-        if std::env::var_os("RON_PROBE_TRANS").is_some() {
-            let a = &self.ai.armies[w].list[slot];
-            eprintln!(
-                "PROBE muster f{} army {who}/{slot} released {released} city {:?} alive {:?} reg {reg:?} s {s:#x} navy {navy} captains {captains} level {level} units {} std {} tl {}",
-                self.frame, city, city.map(|c| self.cities.cities[c].alive), a.units.len(), a.num_standard, self.transport_level(who) as i32
-            );
-        }
         let new_status = if !released {
             if let Some(c) = city
                 && self.cities.cities[c].alive
