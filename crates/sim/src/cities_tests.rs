@@ -15978,3 +15978,55 @@ fn a_finished_red_fort_takes_its_free_techs_before_its_sight() {
         "the Red Fort's own sight at the level its grant raised (run1979: 22, not 20)"
     );
 }
+
+/// **A building made mid-walk is reached only ahead of the cursor** (item
+/// 5169, `docs/RECGAME.md` §56). `Objects::process_all@0065dce0` walks the
+/// buildings leader by leader and reads each leader's count as it goes, so
+/// a city taken inside its owner's band by a *lower* leader is handed over
+/// behind the cursor and not processed until the next frame: the swap's
+/// `eject_contents(1, −1, 0, 1)` leaves `0x4000` on the empty new record
+/// through the frame's print (row 40, run2336: who=5's `5/2073` handed to
+/// who=1 as `1/2042` on 8039, theirs `0x5100` on 8040). Taken by a *higher*
+/// leader, the new record is ahead and its `process_ejection` clears the
+/// bit the same frame. Red on the base, which walked every new building.
+#[test]
+fn a_city_taken_behind_the_walk_keeps_its_eject_bit_to_the_next_frame() {
+    let taken = |owner: Player, captor: Player| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let (b, _) = city_at(&mut sim, &t, owner, 32, 32);
+        sim.tech[owner as usize].epoch[tech::Line::Civic as usize] = 1;
+        let _ = city_at(&mut sim, &t, owner, 8, 8);
+        let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+        let bd = &mut sim.buildings[b];
+        bd.damage = bd.hits;
+        bd.sync_health();
+        // The re-test runs where `frame + o` is a multiple of 64.
+        let o = i64::from(sim.buildings[b].index);
+        sim.frame = 1024 - o.rem_euclid(64);
+        // Held fire, so the units' band takes nothing: the hand-over is the
+        // city's own re-test, inside the building walk, as on row 40.
+        for i in 0..4 {
+            let u = spawn(&mut sim, captor, hoplite, tile_pos(36, 32 + i));
+            sim.units[u].combat.stance = combat::Stance::HoldFire;
+        }
+        let pos = sim.buildings[b].pos;
+        sim.tick();
+        let n = (0..sim.buildings.len())
+            .find(|&n| {
+                let bd = &sim.buildings[n];
+                bd.alive && bd.owner == captor && bd.pos == pos
+            })
+            .expect("the city changed hands on the tick");
+        assert!(sim.buildings[n].garrison.is_empty());
+        sim.buildings[n].eject_pending
+    };
+    assert!(
+        taken(1, 0),
+        "taken by a lower leader: behind the cursor, 0x4000 kept"
+    );
+    assert!(
+        !taken(0, 1),
+        "taken by a higher leader: reached, process_ejection clears it"
+    );
+}

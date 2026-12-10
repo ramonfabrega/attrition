@@ -29569,7 +29569,8 @@ to **640 at `64eac1`**, then `× 11` → 71. The doubling is the computer search
 **Built** (`Sim::building_class_weight`, `fight.rs`): for a finished Build-proper target, `× 10` under `ai`; then,
 not raiding and the searcher's leader not human, the first class that answers — a city `× 5` (`return 100` under
 `ai`), defensive and not ANTI_AIR `× 4` (`× 40`), a military trainer `× 3` (a stocked Missile Silo `× 15`; a raiding
-computer siege ship `× 5000`), a training building `× 2`; the wonder's `/ 25` (`64e783`) ahead of it. **And the
+computer siege ship ~~`× 5000`~~ *`× 5000` on a dock alone: the type's vslot `+0x108` is `is_dock`, item 5166,
+`docs/RECGAME.md` §53*), a training building `× 2`; the wonder's `/ 25` (`64e783`) ahead of it. **And the
 armed weight's empty-city gate** (`64f171`, `docs/COMBAT.md` §12.3's old SEAM): a city with `num_inside(0) == 0`
 skips the computer's `× 5` and `+1,000,000`. The two are one change. The city rung alone moved 25 floors, because
 the ungated armed weight already counted a city `× 5` (the packet's empty city is 13935 with the arm alone, 2787
