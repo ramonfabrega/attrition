@@ -129,14 +129,6 @@ pub fn print_ranges(
             if on {
                 built.sim.trace.trace_phases = true;
                 out(format!("PROBE tick from {} seed {:08x}", built.sim.frame, built.sim.rng.seed));
-                for (w, armies) in built.sim.ai.armies.iter().enumerate() {
-                    for (slot, a) in armies.valid() {
-                        out(format!(
-                            "PROBE army {w}/{slot} status {:#x} reg {:?} pos ({},{}) target {:?} units {}",
-                            a.status, a.reg, a.pos.x, a.pos.y, a.target, a.units.len()
-                        ));
-                    }
-                }
             }
             built.sim.command().tick();
             if on {
