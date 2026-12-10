@@ -1079,12 +1079,10 @@ the build, and has all of them now.
 
 - The tribe arm (vslot `0x68`) is not read. Every tribe on file answers
   `tribe_can_type` for the Citizen.
-- **The entrench arm is not built.** The listing shows a false `is(0x83)`
-  jumping to `64beb7`, past both arms, so `do_damage` breaks entrenchment
-  (`64bc61`–`64bc6e`) only for a Flamethrower's blow. The bit's only other
-  writers are `Unit::move_step` and `Unit::close`. This crate breaks it after
-  every hit that does not kill, and no capture has shown the difference
-  (item 4784's journal, parked 4784a).
+- ~~**The entrench arm is not built.**~~ Built by item 5152, diff-backed on
+  row 92 of the eighteenth (run2209's 10983): a false `is(0x83)` jumps to
+  `64beb7`, so only a Flamethrower's blow breaks a trench (`64bc61`–`64bc94`,
+  with the two `0x6c` bits). Test: `only_a_flamethrower_s_blow_breaks_a_trench`.
 - No capture has shown the cap refuse. The second blow in
   `a_flamethrower_burns_stand_in_citizens_out_of_a_garrisoned_city` is a
   hand-built case.
