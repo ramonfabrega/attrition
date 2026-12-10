@@ -16703,7 +16703,7 @@ three arrows of 801 on run1485's 802 whole — `sx sy sz`, `ex ey`, `total_time`
 **The close** (block 2601): 474 → **352** off.
 
 **What is not established**: the Camel Corps `0/14`'s launch point, which no node of piece 144 reaches (parked
-3849b); a guided round keeping a dead target (3849a); the 24 pivot rows' `float_lands` (3849c; piece 280's twelve measured by item 5142, `docs/RECGAME.md` §35.7, piece 300's open). **The next word,
+3849b); a guided round keeping a dead target (3849a); the 24 pivot rows' `float_lands` (3849c; piece 280's twelve measured by item 5142, `docs/RECGAME.md` §35.7, ~~piece 300's open~~ piece 300's by item 5161, §62). **The next word,
 1233**: ours 15 against 14, at index 5 ours spends `Unit::close+0xcb6` where theirs spends `Farms::inc_time+0x1ae` —
 ours acted, a unit dying a frame early; run1483's blocks 1201 and 1301 bracket it. Its widening
 (`sea_melee_run1483_s_word_window_is_widened_whole`, 1201..1483, 3 blocks, 326 keys, 14 rounds parting): on 1201
