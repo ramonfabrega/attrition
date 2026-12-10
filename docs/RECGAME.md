@@ -8469,19 +8469,15 @@ and `unit_move_order` (`top_captain`, `clear_orders`, `set_group(None)`, a one-u
 - `ScenarioData::ignore_orders`, cleared around the move, is not carried; no row sets it.
 - The next word is row 120's 11497 (units, groups, guys and world), not read.
 
-## 45. Parity held out, nineteenth: row 120 from 11497, an unlinked army's claim takes the record another army holds on its index (item 5157)
+## 45. Parity held out, nineteenth: row 120 from 11497, an unlinked army's forming claims the record another army holds on its index (item 5157)
 
-**Row 120 stands at 11497 on the landed tree.** A take at the army's 256-frame tick moved it to 23930 (units and
-guys, one state each; ten lines whole; `print_ranges … run2331/map-18 11493 11747` read 0 ranges). That form moved
-row 132's who=6 army 7's three members on 5338, where item 5158's packet (run2332) shows the original reading army
-10's record in place and writing no group (§46). The take now waits for the claim, the `+0x8` write, on 5158's
-reader: row 132 holds 5158's pin (0 ranges over `run2246/map-18 5336 5600`), and row 120 reads its base 11497.
-**Why row 120's march does not come at the claim is the open word.** On 11496 ours' army 2 counts the three
-(units 3, captains 1, standard 1; `RON_DEBUG_ARMIES=11496-11497`) and stays at status 18. That is
-`march_to_target`'s not-engaged arm. `Sim::army_is_engaged` measures the members against the army's `pos`,
-(20064, 38496), and the members stand near (57557, 29436). The tick-take build answered engaged there; which own-list
-reader of that path made the difference is not read. `army_count`, `is_moving`'s `get_unit`, the centre of gravity
-and `march_to_target`'s group count read the counted record here.
+**Row 120 moves 11497 → 23930**, ten lines whole (units and guys part on 23930). Who=5 army 2 lists nobody
+on index 0 and counts army 5's record there (item 5158's reader). On its 11496 tick `Army::do_forming@006f43c0`
+walks the army's one group slot, claims the record (`+0x8` 5 → 2) and moves it to the muster. Ours' `do_forming`
+read the army's own list for its group count (`Army::num_groups`, 0) and ordered nothing. It now reads the counted
+record (`Sim::army_record_groups`), as `march_to_target`'s view does. On 11497 groups read `1969407993` both sides
+(ours `2402207717` before). The take waits for the claim. A take at the tick's head reached 23930 too, but moved row
+132's who=6 army 7 on 5338, where item 5158's packet (run2332) shows the original writing no group (§46).
 
 **The frame.** `print_ranges … run2331/map-18 11493 11497 --rec groups:320`: record 320 (who 5, pool index 0)
 agrees on 11494 to 11496, `army` 5, `[79, 105, 106]`, `stamp` 11325, `order_num` 25. On 11497:
@@ -8506,10 +8502,12 @@ armies on index 0:
 
 **The rule.** `Army::normalize@006f9b50` counts the record at each listed index and never asks its `army`
 (`+0x8`). `Army::remove_group@006f8b50` asks it, but runs only on an empty or building record. So theirs'
-army 2 counts army 5's three members as its own: 3 units, 1 captain, 1 standard. `Army::march_to_target@006f4d80`
-then runs `set_stance(3)` (an enemy target, no hurry, before Gunpowder, no siege). For each listed record with
-members it writes the army's number into `+0x8` and issues `Group::action_move_to(…, ATTACK_TO)`. That write is
-the `order_num` step and the `army` 2.
+army 2 counts army 5's three members as its own: 3 units, 1 captain, 1 standard. Status 18 is `FORMING | MARCHING`.
+`do_marching`'s `march_to_target@006f4d80` takes its not-engaged arm: the members stand near (62304, 25440) and
+the army's `pos` is (20064, 38496). Then `Army::do_forming@006f43c0` (not engaged) runs `set_stance(3)` (an enemy
+target, no hurry, before Gunpowder, no siege). For each listed record with members it writes the army's number into
+`+0x8` and orders the record from the muster cell (20, 47), centre (15744, 36480). That write is the `order_num`
+step and the `army` 2; theirs' new origin is (15571, 36394).
 
 §39.1 built the same take for a *closed* army's orphan. Here the record is a *linked* army's, and
 `army_take_index_record` returned when `pool_army` found one.
@@ -8517,12 +8515,11 @@ the `order_num` step and the `army` 2.
 **Built** (`crates/sim/src/groups/group/pool.rs`, `state.rs`, `ai/army.rs`, `ai/army/send.rs`,
 `checksum/groups.rs`):
 
-- `Sim::army_take_held_at_tick`, the head of `Army::process`'s 256-frame tick (`ArmyProcessView::take_held`):
-  an unlinked army whose own list holds no live member on the index takes the populated unit record another
-  army holds there (members and state). **At the tick alone.** The first build took at every normalize. The
-  128-frame normalize of row 40's army 7/2 on 4478 then moved army 7/6's wagon record before 7/6's own close,
-  and row 40 parted on 4577 (from 7286). Row 132 parted on 5339 (groups, from 5347). The tick is what acts on the
-  counted record and can write `+0x8`.
+- `Sim::army_take_held_at_claim`, from `army_claim_record`: an unlinked army whose own list holds no live member
+  on the index takes the populated unit record another army holds there (members and state). **At the claim
+  alone.** Taken at every normalize, row 40's army 7/2 moved army 7/6's wagon record on 4478 (row 40 4577 from
+  7286). Taken at the tick's head, row 132 parted on 5339.
+- `do_forming`'s and `march_to_target`'s group count read `Sim::army_record_groups`.
 - The army it came from keeps listing the index, unlinked and empty.
 - `GroupState::names` keeps the number `+0x8` still holds until the taker's claim (`army_claim_record`) clears it.
   The groups line prints it, and `Sim::army_of` (`Object::get_army@00649d70`) answers it. The first build
@@ -8531,20 +8528,13 @@ the `order_num` step and the `army` 2.
   frame of the take was not printed.
 - `pool_army` prefers that holder among the index's unlinked armies.
 
-**Test**: `an_unlinked_army_s_tick_takes_the_record_another_army_holds` (sim, `groups::group::tests`).
-`tools/mutate.py` dropping the take (`.filter(|&h| h != slot && false)`): `mutation: held — zsh exited 101`, red
-on "old counts the other army's member". `army_of` without the names arm (`.filter(|_| false)`, scored on the
-first build): `held — zsh exited 101`, red on "the record still names the army it came from".
+**Tests** (sim, `groups::group::tests`): `an_unlinked_army_s_claim_takes_the_record_another_army_holds` and
+`an_unlinked_army_s_forming_claims_and_moves_the_record_it_counts`. `tools/mutate.py`: the take off
+(`.filter(|&h| h != slot && false)`, on the tick build), `held — zsh exited 101`, red on "old counts the other
+army's member"; `army_of` without the names arm, `held`, red on "the record still names the army it came from";
+`FormSim::group_count` back to `num_groups()`, `held — zsh exited 101`, red on "the forming claims the record".
 
-**A named regression, row 132 of the eighteenth** (`EIGHTEENTH_SCORES[6]`, re-pinned with `repin_held.py --row
-132`). Its first parting stays 5339, the base's units parting. Four of its lines now part earlier on that state:
-groups 5347 → 5339, builds 5352 → 5342, leaders 5348 → 5347, world 5341 → 5339. Two part later: cities
-5383 → 5446, goods 5865 → 5945. With the take off (`tools/mutate.py`) row 132 reads its base pin, `mutation: failed
-nothing`. On 5339 (`print_ranges … run2246/map-18 5300 5339`) theirs' who-6 record 415 (army 10) holds units 156,
-266 and 274 beside its six, and record 401 reads `army` −1, `num` 0. Ours' army 7 ticks on 5338,
-(5338 + (7 + 6·2)·2) mod 256 = 0, and takes 401's three, which then stay out of 415. 5338 is the tick before
-the row's open word, item 5158's transport turn. Which order the original takes on 5338 (the push into 415,
-then army 7's normalize) is not read.
+**Row 132 of the eighteenth holds 5158's pin** (6405 on the merged tree); the tick-take's regression is gone.
 
 **The next word, 23930.** Units and guys part on one state, sums `1640348259` against `2702359135` (units). No
 take holds it: run2331 ends on 11747, and run2264 holds sums alone.

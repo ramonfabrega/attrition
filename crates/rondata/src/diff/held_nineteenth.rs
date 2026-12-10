@@ -1587,26 +1587,20 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // aboard `6/33` is none) and `unit_move_order@009f71a0` moves it in
         // a group of its own (`docs/RECGAME.md` §44); units 4,852 →
         // 11,497 agreeing, walls 24,001, items 5,789 → 23,551.
-        // Item 5157 moved it to 23930 with a take at the army's tick, which
-        // broke row 132; at the claim, on item 5158's reader, it stands at
-        // 11497 (`docs/RECGAME.md` §45).
+        // Item 5157: 11497 → 23930 (ten lines whole; units and guys part
+        // on 23930). Who=5 army 2 lists nobody on index 0 and counts army
+        // 5's `[79, 105, 106]`; its 11496 tick's `Army::do_forming@006f43c0`
+        // walks the counted record, claims it (`army` 5 → 2) and moves it
+        // to the muster (`docs/RECGAME.md` §45); groups 2402207717 →
+        // 1969407993 on 11497, theirs' sum.
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                11497, 11575, 24001, 13367, 16910, 11497, 11497, 11592, 11621, 23551, 11686, 11497,
+                24000, 24001, 24001, 24001, 24001, 24001, 24000, 24001, 24001, 24001, 24001, 24001,
             ],
             first: &[
-                ("units", (11497, Some(1454336155), 991930853)),
-                ("builds", (11571, Some(4163153775), 3705974134)),
-                ("ammo", (11564, Some(3332446143), 368056050)),
-                ("deaths", (11682, Some(565636148), 3627342837)),
-                ("groups", (11497, Some(2402207717), 1969407993)),
-                ("guys", (11497, Some(4265530509), 3662730324)),
-                ("leaders", (11563, Some(3531019591), 2248873415)),
-                ("cities", (11607, Some(2854740781), 2932794158)),
-                ("items", (23551, Some(929498144), 935265316)),
-                ("goods", (11686, Some(1477590465), 1335967233)),
-                ("world", (11497, Some(331465003), 2852831431)),
+                ("units", (23930, Some(1640348259), 2702359135)),
+                ("guys", (23930, Some(4024416590), 822393162)),
             ],
             over: None,
         }),
