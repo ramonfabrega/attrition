@@ -1707,23 +1707,28 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // (`docs/RECGAME.md` §46): seat 6's army 7 shares army 10's group on
         // 5338, recounts 3 standard, is released and spends find_target's
         // 11 draws.
+        // Item 5168: leaders 6,406 -> 7,684, the first parting 6405 -> 7684
+        // (leaders), units 7,383 -> 7,745; `get_cost`'s space-race arm asks
+        // `has_unbuilt_wonder`, which answers a held wonder first
+        // (`docs/RECGAME.md` §55): seat 5's Supercollider repair is priced
+        // 2720, a count of 8, where 2240 charged on other ticks from 6404.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                7383, 7388, 11846, 7383, 7387, 7392, 7383, 6406, 7402, 9293, 7849, 7385,
+                7745, 7757, 11846, 7746, 7750, 7745, 7746, 7684, 7791, 11824, 8306, 7746,
             ],
             first: &[
-                ("units", (7383, Some(3615821285), 4206494481)),
-                ("builds", (7388, Some(3311981071), 2013057101)),
-                ("ammo", (7383, Some(3506061899), 906182139)),
-                ("deaths", (7387, Some(2083584122), 2127296635)),
-                ("groups", (7392, Some(3582582701), 3604471620)),
-                ("guys", (7383, Some(1726932770), 306308903)),
-                ("leaders", (6405, Some(621557285), 2965059105)),
-                ("cities", (7395, Some(2360057462), 1271504550)),
+                ("units", (7745, Some(352234899), 523860702)),
+                ("builds", (7752, Some(498351599), 3324198842)),
+                ("ammo", (7746, Some(2060992517), 500120884)),
+                ("deaths", (7750, Some(2618704915), 2476688402)),
+                ("groups", (7745, Some(2799937657), 685021620)),
+                ("guys", (7746, Some(2803133531), 388721848)),
+                ("leaders", (7684, Some(229384553), 506275410)),
+                ("cities", (7791, Some(3243942326), 4099187051)),
                 ("items", (9293, Some(1177486540), 1)),
-                ("goods", (7849, Some(3317518308), 1607225380)),
-                ("world", (7385, Some(3119413087), 423327541)),
+                ("goods", (8239, Some(885674132), 3034271876)),
+                ("world", (7746, Some(92369567), 4285560521)),
             ],
             over: None,
         }),

@@ -1033,9 +1033,9 @@ count = 0                                    # the team term, teams unlocked;
                                              # locked: allies' standing + unbuilt
 if held > 3: count += held - 3
 if held > 6: count += held - 6
-if type is SUPERCOLLIDER or SPACEPROGRAM:
-    my own site of either   -> held += 1
-    else a teammate's site  -> count += 1
+if type is SUPERCOLLIDER or SPACEPROGRAM:     # has_unbuilt_wonder: has_wonder(t) || a site of t
+    my own, held or a site  -> held += 1
+    else a teammate's       -> count += 1
 count += 2 * held
 term  = amount * BUILD_SUPPORT_FACTOR * count / 2    # per SUPPORT slot, truncating
 ```
@@ -1087,7 +1087,18 @@ and the make-list entry reads 53,400, the original's, where it read 66,750
   (`unbuilt_wonders`, written by the site's placement and by
   `remove_unbuilt_wonder` on activation). The two can differ only on the
   frame a site dies, which no capture has isolated.
-- **Past three, and the space-race arm**: listing only, as above.
+- **Past three**: listing only, as above.
+- ~~**The space-race arm**: listing only.~~ **Its own half is diff-backed**
+  (item 5168, `docs/RECGAME.md` §55). `LeaderData::has_unbuilt_wonder@006da470`
+  answers `has_wonder(t)` first and an unbuilt site of `t` after it, so a
+  *standing* Supercollider or Space Program enters the arm as well as a site.
+  On run2342's packet (East Indies, frame 6404) who=5 holds the Supercollider
+  it repairs, and `step4.py` on `get_cost(0x21d)` answers 2720 for food: held
+  2, team 2, own race, a count of 8. The site-only test read 6 and priced
+  2240, and `Unit::do_repair` charged on other ticks (row 132 of the
+  eighteenth). The teammate's half (`team_has_unbuilt_wonder@006da4f0`, the
+  same test on every seated mutual ally, asked whatever the team style) rests
+  on the listing alone.
 - **The rest of the building branch** is still not built: the military and
   fort escalations and the Indian arm (the open question below).
 

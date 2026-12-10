@@ -701,15 +701,18 @@ pub const fn building_family_count(tree: usize, n: i32) -> i32 {
     v
 }
 
-/// Whether a Supercollider or Space Program is already a site of mine or of
-/// a teammate's — `get_cost`'s last wonder test, asked only when the type
-/// priced is one of the two (`0x21d`, `0x21e`).
+/// Whether a Supercollider or Space Program is already held or a site, of
+/// mine or of a teammate's — `get_cost`'s last wonder test, asked only when
+/// the type priced is one of the two (`0x21d`, `0x21e`).
+/// `LeaderData::has_unbuilt_wonder@006da470` answers `has_wonder(t)` before
+/// it looks for a site (item 5168).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SpaceRace {
     /// Neither, or the type priced is some other wonder.
     #[default]
     None,
-    /// `has_unbuilt_wonder(0x21d || 0x21e)`: my own site counts once more.
+    /// `has_unbuilt_wonder(0x21d || 0x21e)`: my own, held or a site, counts
+    /// once more.
     Own,
     /// `team_has_unbuilt_wonder(…)` and not my own: one step more.
     Team,

@@ -5830,6 +5830,69 @@ fn a_held_kremlin_trains_a_spy_in_five_frames() {
     );
 }
 
+/// **A held Supercollider prices the space race as its own site** (item
+/// 5168, `docs/RECGAME.md` §55): `get_cost`'s race arm asks
+/// `LeaderData::has_unbuilt_wonder@006da470`, which answers `has_wonder(t)`
+/// before it looks for an unbuilt site, so a standing Supercollider or Space
+/// Program adds one held wonder to a race wonder's count, and an ally's adds
+/// the team's step. run2342's packet on 6404: who=5 holds the Supercollider
+/// it repairs, and `get_cost(0x21d)` answers 2720, a count of 8 (held 2, team
+/// 2, own race); a site-only test reads 6 and 2240.
+#[test]
+fn a_held_supercollider_prices_the_space_race_as_its_own_site() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let mut tree = tech::TechTree::new();
+    let line: Vec<tech::TypeId> = (0..17)
+        .map(|i| tree.add(tech::TypeDef::building(&format!("WONDER{i}"))))
+        .collect();
+    tree.roles.wonder_line = line.clone();
+    sim.set_tech_tree(tree);
+    let wonder = |sim: &mut Sim, k: usize| {
+        let mut w = bt(Ident::Temple, None, "jam", 4, 4, 420, 1200, 0);
+        w.ident = Ident::default();
+        w.wonder = true;
+        w.tree = Some(line[k]);
+        w.price = crate::economy::cost::Price {
+            kind: crate::economy::cost::Kind::Building,
+            ..crate::economy::cost::Price::free()
+                .with_base(economy::Resource::Food, 80)
+                .with_base(economy::Resource::Wealth, 80)
+                .with_support(economy::Resource::Food, 48)
+                .with_support(economy::Resource::Wealth, 48)
+        };
+        sim.add_build_type(w)
+    };
+    let collider = wonder(&mut sim, tech::wonder::SUPERCOLLIDER);
+    let space = wonder(&mut sim, tech::wonder::SPACE_PROGRAM);
+    let taj = wonder(&mut sim, tech::wonder::TAJ_MAHAL);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let _ = city_at(&mut sim, &t, 1, 56, 56);
+    let quiet = sim.building_price(0, space);
+    assert_eq!(quiet, sim.building_price(0, taj), "nothing held");
+    let c = sim.init_build(0, collider, tile_pos(32, 25), false);
+    finish(&mut sim, c);
+    assert_ne!(sim.wonders_held(0) & (1 << tech::wonder::SUPERCOLLIDER), 0);
+    let off_race = sim.building_price(0, taj);
+    let race = sim.building_price(0, space);
+    assert!(
+        race[economy::Resource::Food as usize] > off_race[economy::Resource::Food as usize],
+        "a held Supercollider is the race's own site: {race:?} against {off_race:?}"
+    );
+    assert_eq!(
+        sim.building_price(0, collider),
+        race,
+        "the Supercollider prices the same way"
+    );
+    sim.make_allies(0, 1);
+    let ally_off = sim.building_price(1, taj);
+    let ally_race = sim.building_price(1, space);
+    assert!(
+        ally_race[economy::Resource::Food as usize] > ally_off[economy::Resource::Food as usize],
+        "an ally's held Supercollider is the team's step: {ally_race:?} against {ally_off:?}"
+    );
+}
+
 /// **A held Supercollider finishes a research job on its next tick**
 /// (item 2259, `docs/AI.md` §216): `train_time@006508c0`'s tech block sets
 /// the time to zero under `has_wonder(0x21d)`, so the floor answers one and
