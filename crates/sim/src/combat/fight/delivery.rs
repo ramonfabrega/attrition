@@ -408,9 +408,22 @@ impl Sim {
             splash,
             killed,
         });
-        // Step 9: a hit that did not kill breaks entrenchment.
-        if !killed && let Obj::Unit(t) = target {
+        // **Only a Flamethrower's blow breaks a trench** (`docs/COMBAT.md`
+        // §7.4, item 5152): `do_damage@0064a480`'s `is(0x83, 0)` at
+        // `64bc1b`..`64bc3d` jumps past both arms to `64beb7` for any
+        // other attacker; on a unit target (vslot `0x18`) a set
+        // `unit_masks & 0x2000000` is cleared with `unit_masks2 &=
+        // 0xffffefff` and `&= 0xfffdffff` (`64bc61`..`64bc94`). Row 92's
+        // `6/58` (a Marine Infantry entrenched since before 10981) took
+        // `2/58`'s blow on 10982 and kept its trench in theirs.
+        if !killed
+            && let Obj::Unit(t) = target
+            && ap.is(combat::role::IS_FLAMETHROWER)
+            && self.units[t].combat.entrenched
+        {
             self.units[t].combat.entrenched = false;
+            self.units[t].unit_masks2 &=
+                !(combat::umask2::ANTIPATER_TRENCH | combat::umask2::MARINE_TRENCH);
         }
         if !killed && let Obj::Building(b) = target {
             self.spill_onto_builders(attacker, b, angle, source, count, frame);

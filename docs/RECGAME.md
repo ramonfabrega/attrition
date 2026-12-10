@@ -8186,6 +8186,34 @@ first pick, and the candidate list each side scanned. The next word is the build
 5138, read from `attack_ox`'s writers (`seams.py --field attack_ox`) with `RON_DEBUG_BUILDS` and `RON_STACKS` on the
 solve walk.
 
+### 40.1 Row 40 from 5138: a building counts its owner's grafted General inside (item 5153)
+
+**The direction.** Both sides search once, on tick 5137, with no held target (`attack_ox` −1 on both). `Build::find_target`
+walks the same eight candidates in the same order. A probe on the solve walk (reverted whole) gave ours' scores: the
+Supply Wagon `2/68` (TI 64; moving, supply, `dmg` 29) values 134,400 at distance 840, so 26,880; `2/28` (TI 84)
+values 105,646 at 744, so 26,411; ours keeps `2/68`. run2319's packet (`docs/RUNS.md`; logger frame 5137) runs the
+original's `Build::find_target@00622c80` on `4/2000`:
+
+| `4/2000`'s search on 5137 | ours before | theirs (run2319) | ours now |
+|---|---|---|---|
+| `get_damage` of the eight, in walk order | 6, 9, 9, 29, 9, 10, 6, 6 | 5, 8, 8, 25, 8, 8, 5, 5 | as theirs |
+| `compare_target`, `2/68` / `2/28` | 134,400 / 105,646 | 128,000 / 103,019 | as theirs |
+| the attacker's `attack` (`get_damage`'s vslot `+0x120`) | 100 | 90 | 90 |
+| `BuildData::attack`'s General term: type counted, count | `0x36`, 1 | `0x39`, 0 | `0x39`, 0 |
+
+**The rule.** `BuildData::attack@0062e610` (`62e668`–`62e6a5`) counts `types[GENERAL]` (`+0xd8`) inside when
+`LeaderData::tribe_can_type` allows it. When the tribe refuses, it counts the type's vslot `+0x68` on the leader's
+`who`, `UnitTypeData::type_graft`: who=4, the Goths, push `0x39`. Ours took the tribe's answer as yes (the seam
+`general_refused`) and counted the General line `0x36`, where the TI 353 `4/23` inside the capital sits, adding
+`GENERAL_BUILDING_ATTACK × 10`. `BuildData::max_range@0062e470` asks the same question in both of its blocks.
+`Sim::general_type_of` (`combat/build_family.rs`) answers both callers through `TechTree::get_graft`, and the seam
+is retired. Only one shipped unit grafts the General, so the rule reaches that one nation's garrisons.
+
+**The value diff.** `print_ranges … run2313/map-18 5134 5388` on the built tree reads **0 ranges differ** over the
+take's whole window (5134 holds no set). On 5138 theirs' `attack_ox` 28, ammo 37's landing (6988, 23499) and `2/28`'s
+`targeted` 1 are now ours. Tests: `a_general_inside_is_the_owner_s_grafted_general` (sim; the seam's answer turns
+it red).
+
 ## 41. Parity held out, nineteenth: row 140 from 5957, a bleed on another's ground is first contact (item 5138)
 
 **Row 140 goes from 1 line whole to 10 of 12** (`score_recording` on run2265, 24,001 states). Leaders, builds,
@@ -8274,6 +8302,68 @@ behind its point stands on it after the type change, and the disc with it.
 **What is not established.** The fit is a pair of fields against two sums, not a dump. The whole game agreeing
 from 9055 on is the check that it was the only change. `005d86f0` skips `CollCheck::move_unit` for an air type
 (`+0x218 == 2`); the tree's `seat_guy(0)` follows the disc for every domain, and no row has reached that arm.
+
+with `ground` −1 (its body on −1 not read); ours does not call it. Units and guys on 9055 are the next word,
+and no reading has been done on them.
+
+## 43. Parity held out, eighteenth: row 132 from 4873, a human's special unit takes think_spellcaster's turn (item 5151)
+
+**The word** (row 132, East Indies, age 8, Huge, eight seats; run2211's sums, run2246's ranges from 3149 to 11845).
+`print_ranges … run2246/map-18 4870 4874 --rec units:0 --all`, no take. Who=0 is the lobby's human (`flags 7`).
+Its `0/0` is Elite Special Forces (TI 77, land). Through 4872 it holds the same move on both sides. On 4873 ours'
+queue is empty and theirs holds one order: `orders.count` 0|1, plus five ranges in theirs alone. Their call sites
+name the order: `OrderList::walk_data` (`0x7303be`), `CastOrder::walk_data` (`0x4860c3`..`0x4860df`) and
+`PtrArray<Guy>::walk_data` (`0x46df67`). The cast's sixteen bytes read point (24168, 63336) and spell `0x277`,
+`COUNTERINTEL` (the export's enum). The ten bytes before them read target `o` 122, who 3, uid 344. On 4874 theirs'
+`0/0` reads `mana_burn` 500, `spell_time` 1, `cavarch` `3/122` uid 344, `visible` 8, `unit_masks` `+0x20000`, and
+guy 0 `cur_anim` 12, facing the target. World range 8125 (`seen`) gives seat 3's bit (`0x08`) at half-cells
+(62..63, 164) and (61..63, 165), under `0/0` itself. Range 8128 (`wcoord_seen`) gives it at cell (31, 82).
+
+**The direction.** Theirs acted; ours made no record. A human's unit, with no draw on the frame: `think_spellcaster`'s
+human arm, which throws no coin.
+
+**The rule, first half** (`Unit::think@005f6e40:205`–`219`). Inside the block a human leader enters
+(`leader_flags & 4`), a unit without `unit_masks & 0x100` (auto-explore) that `is_special` (`+0x2b8 & 0x10`) runs
+`think_spellcaster` on its first idle frame (`idle == 1`) or on its `(o + frame) & 31 == 0` phase; a `1` ends the
+think (`LAB_005f761a`). The human arm (`Unit::think_spellcaster@005f27a0`, built by item 971 with the searches of item 4675)
+casts Counterintelligence when it is castable and afforded on `find(SEARCH_ALL, range)`'s object. Ours carried the
+arm and the searches, and `orders/think.rs` named the call as a SEAM: "not modelled for a human unit here". Built:
+the call, between the auto-explore arm and item 4351's `explore_queued` clear, as the listing orders them.
+
+**The rule, second half** (`Unit::do_cast@005ebfe0:536`–`557`). A targeted craft (`+0x1c8 & 0xe`) on another
+leader's object that the caster sees (vslot `+0x48`) runs `set_attacking`'s idiom with no treaty writes:
+`flags |= 0x80`; then, when `visible` lacks `whom`'s bit, `WorldData::is_seen` at the caster's half-cell
+(`div_3_table[coord >> 7]`) for `whom`; the bit goes in, and when `whom` does not see the cell, vslot `+0x164`
+(`Unit::update_local_seen`, `vtables.txt`) lights the caster's disc into `whom`'s fog. Ours set the bit alone. Built:
+[`attacking_bits`] and [`Sim::update_local_seen_unit`], which [`Sim::set_attacking`] already uses.
+
+**The value diff** (run2246). On 4873, units range 10, `0/0` `orders.count` ours 0 → 1, theirs 1. Theirs' ranges
+12 to 16 are now both sides'. On 4874, units range 8 (`mana_burn` 0 → 500, `spell_time` 0 → 1, `cavarch_o` −1 → 122,
+`cavarch_who` 0 → 3, `cavarch_uid` 0 → 344, `unit_masks` 4098 → 135170) and range 5 (`visible` 0 → 8). Guys range 6
+moves (`cur_anim` 0 → 12, `angle` 1073741824 → 2027552768). World range 8125 moves: bytes 29582, 29583 and 29761 to
+29763 go `0x01` → `0x09`. Range 8128 moves: byte 7411 `0x01` → `0x09`. Every one of these is theirs.
+`print_ranges … 4872 4900` reads 0 ranges.
+
+**The score.** Row 132 (run2211, 11,846 states): units 4,873 → 5,336; the first parting 4873 → 5322 (units). Every
+line moves: guys 4,874 → 5,339, world 4,874 → 5,341, ammo 4,893 → 5,339, builds 4,907 → 5,354 and items 9,162 →
+9,293. `repin_held.py --row 132 --write`.
+
+**Tests.** `row_132_s_elite_special_forces_0_0_casts_counterintelligence_on_3_122_on_4872` (rondata,
+`held_eighteenth`) asserts the cast on 4873, then the bit and the lit half-cell on 4874. `tools/mutate.py` dropping
+the call turns it red (exit 101, "got None"). Dropping the reveal turns it red (exit 101, `(8, 0)` against `(8, 8)`).
+
+**The next word.** 5322, units range 8890, record 53: `unit_masks` ours `0x84000c`, theirs `0x284000c`; theirs
+alone holds `0x2000000`. The record is who=2's `2/53`, Assault Marines (TI 122), at (5200, 46628), struck on 5321 by its own seat's `2/56`
+(`damage_frame`, `damage_o`, `damage_who`); `print_ranges … run2246/map-18 5318 5322`.
+
+**What is not established.**
+- The human block's other two arms in theirs, `field_0x80`'s group test and the idle message, are as item 4351 left
+  them. No word has walked `think_spellcaster` returning 1 on a unit with `explore_queued`, which would skip the
+  clear.
+- `do_cast`'s reveal is built for a unit caster. A building cast that reaches the same block has no word yet.
+- The SEAM beside the computer block (`ai_driven` standing for both `leader_flags & 4` and `unit_masks & 0x40000`)
+  is unchanged. In theirs, every unit of a human leader without `0x40000` returns at the block's exit; ours returns
+  there only under `ai off`, and the tail's arms refuse a human one by one (parked 5151a).
 
 ## 44. Parity held out, nineteenth: row 120 from 4852, the script's idle Citizen is on the map and moves in a group of its own (item 5139)
 

@@ -1573,22 +1573,28 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // leaders 10,485 -> 11,526, cities 10,503 -> 11,566, items 23,993 ->
         // 24,001 (whole), goods 10,924 -> 11,681; the first parting 10477
         // -> 10983 (units).
+        // Item 5152 (`docs/COMBAT.md` §7.4), only a Flamethrower's blow
+        // breaks a trench: units and guys 11,257 and 11,489 -> 15,733,
+        // builds 11,539 -> 15,741, ammo 11,602 -> 15,923, deaths 11,705 ->
+        // 16,132, groups 11,570 -> 15,778, leaders 11,526 -> 13,756, cities
+        // 11,566 -> 15,749, goods 11,681 -> 18,009, world 11,525 -> 14,184;
+        // the first parting 10983 -> 12621 (world).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                11257, 11539, 24001, 11602, 11705, 11570, 11489, 11526, 11566, 24001, 11681, 11525,
+                15733, 15741, 24001, 15923, 16132, 15778, 15733, 13756, 15749, 24001, 18009, 14184,
             ],
             first: &[
-                ("units", (10983, Some(1679778407), 1619157609)),
-                ("builds", (11538, Some(1385027742), 1345443997)),
-                ("ammo", (11521, Some(3793407009), 2613103367)),
-                ("deaths", (11543, Some(920276071), 2145409658)),
-                ("groups", (11541, Some(2823529092), 2501419651)),
-                ("guys", (11489, Some(1646575251), 1025490534)),
-                ("leaders", (11526, Some(270841664), 1766700858)),
-                ("cities", (11550, Some(858986030), 3494385183)),
-                ("goods", (11681, Some(121983955), 2224444355)),
-                ("world", (11524, Some(273496040), 2348234560)),
+                ("units", (15733, Some(3099321046), 805953021)),
+                ("builds", (15733, Some(2038810095), 3091711470)),
+                ("ammo", (15734, Some(170413959), 615465172)),
+                ("deaths", (15801, Some(466431162), 475147453)),
+                ("groups", (15769, Some(3150986524), 3412933917)),
+                ("guys", (15733, Some(970523269), 1590034093)),
+                ("leaders", (13756, Some(1764669988), 884521508)),
+                ("cities", (15749, Some(596318947), 1741101766)),
+                ("goods", (18009, Some(1672373464), 1807574296)),
+                ("world", (12621, Some(217615363), 2941750301)),
             ],
             over: None,
         }),
@@ -1678,23 +1684,28 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // (units), ours' game no longer over on 11773; `set_type`'s
         // `set_new_location` (`docs/RECGAME.md` §35.8) seats re-typed
         // Senator 153's guy 0 on seat 4's unit point, (13674, 26949), on 4328.
+        // Item 5151: units 4,873 -> 5,336, the first parting 4873 -> 5322
+        // (units); `Unit::think`'s human spellcaster turn and `do_cast`'s
+        // reveal (`docs/RECGAME.md` §43) give the human's Elite Special
+        // Forces 0/0 a Counterintelligence cast on 3/122 on 4872, and light
+        // its half-cell (62, 164) into seat 3's fog on 4873.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                4873, 4907, 11846, 4893, 4898, 4922, 4874, 4901, 4937, 9162, 5234, 4874,
+                5336, 5354, 11846, 5339, 5339, 5347, 5339, 5349, 5407, 9293, 5865, 5341,
             ],
             first: &[
-                ("units", (4873, Some(1535336706), 665871493)),
-                ("builds", (4903, Some(3282243217), 996805988)),
-                ("ammo", (4893, Some(241754964), 3303602635)),
-                ("deaths", (4898, Some(1714682178), 1773140291)),
-                ("groups", (4908, Some(4179741325), 520342128)),
-                ("guys", (4874, Some(4090465722), 2879164666)),
-                ("leaders", (4901, Some(4184512146), 3691681429)),
-                ("cities", (4937, Some(1037860838), 3365896000)),
-                ("items", (5453, Some(1177486540), 1165952196)),
-                ("goods", (5234, Some(467356547), 750603059)),
-                ("world", (4874, Some(3023841821), 1509567053)),
+                ("units", (5322, Some(110239720), 1963663338)),
+                ("builds", (5352, Some(3844296339), 1128025237)),
+                ("ammo", (5339, Some(1532375693), 282863045)),
+                ("deaths", (5339, Some(296666063), 561562576)),
+                ("groups", (5347, Some(3133212796), 2326266996)),
+                ("guys", (5339, Some(2157018052), 3063576762)),
+                ("leaders", (5348, Some(3705037346), 3480969759)),
+                ("cities", (5383, Some(2045020470), 2030733620)),
+                ("items", (9293, Some(1177486540), 1)),
+                ("goods", (5865, Some(3990441029), 3010022461)),
+                ("world", (5341, Some(3826952431), 3182471965)),
             ],
             over: None,
         }),
@@ -2623,6 +2634,62 @@ mod tests {
             ),
             ((13674, 26949), (13674, 26949)),
             "4/153's point and its figure's on 4328, run2246's units range 17627"
+        );
+    }
+
+    /// **Row 132 from 4873: a human's special unit takes
+    /// `think_spellcaster`'s turn** (item 5151, `docs/RECGAME.md` §43).
+    /// The human's Elite Special Forces `0/0` (`TypeIndex` 77, land) stands
+    /// idle at (24168, 63336) on 4872. `Unit::think@005f6e40:208`–`219`
+    /// runs `think_spellcaster`'s human arm, which casts Counterintelligence
+    /// (`0x277`) on seat 3's `3/122` (uid 344). run2246 on 4873: units
+    /// ranges 12 to 16, theirs alone (`OrderList::walk_data`,
+    /// `CastOrder::walk_data`, the cast's target `122`, who 3, uid 344).
+    /// On 4874 `Unit::do_cast@005ebfe0:543`–`557` gives seat 3 the
+    /// caster's `visible` bit, and since seat 3 does not see the half-cell,
+    /// `update_local_seen` lights it: world range 8125, `seen` at (62, 164)
+    /// `0x09`, theirs.
+    #[test]
+    fn row_132_s_elite_special_forces_0_0_casts_counterintelligence_on_3_122_on_4872() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(6) else {
+            eprintln!("skipping: row 132's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 132's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame <= 4872 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        let caster = built.sim.unit_by_o(0, 0).expect("0/0 on 4873");
+        assert_eq!(
+            built.sim.units[caster].type_index, 77,
+            "0/0 is Elite Special Forces"
+        );
+        let foe = built.sim.unit_by_o(3, 122).expect("3/122 on 4873");
+        match built.sim.units[caster].orders.front().map(|o| &o.body) {
+            Some(sim::orders::Body::Cast(c)) => {
+                assert_eq!(c.spell, sim::ids::spell::COUNTERINTEL, "0/0's head cast");
+                assert_eq!(c.target, Some(sim::combat::Obj::Unit(foe)), "its target");
+            }
+            other => panic!(
+                "0/0's head order on 4873 is a cast, run2246's units range 12, got {other:?}"
+            ),
+        }
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.tick();
+        assert_eq!(
+            (
+                built.sim.units[caster].visible & 8,
+                built.sim.world.seen(62, 164).unwrap_or(0) & 8
+            ),
+            (8, 8),
+            "0/0 visible to seat 3, and its half-cell lit in seat 3's fog on 4874, run2246's world range 8125"
         );
     }
 }
