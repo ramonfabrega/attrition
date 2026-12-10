@@ -8364,3 +8364,64 @@ alone holds `0x2000000`. The record is who=2's `2/53`, Assault Marines (TI 122),
 - The SEAM beside the computer block (`ai_driven` standing for both `leader_flags & 4` and `unit_masks & 0x40000`)
   is unchanged. In theirs, every unit of a human leader without `0x40000` returns at the block's exit; ours returns
   there only under `ai off`, and the tail's arms refuse a human one by one (parked 5151a).
+
+## 44. Parity held out, nineteenth: row 120 from 4852, the script's idle Citizen is on the map and moves in a group of its own (item 5139)
+
+**Row 120's first parting goes from 4852 to 11497** (`score_recording` on run2264, 24,001 states). Units and
+groups agree on 4,852 → 11,497 states, guys 5,011 → 11,497, world 5,012 → 11,497 (the four part first on 11497),
+builds 5,037 → 11,575, leaders 5,037 → 11,592, cities 5,153 → 11,621, goods 5,334 → 11,686, ammo 8,340 → 13,367,
+deaths 10,544 → 16,910, items 5,789 → 23,551; walls stay 24,001. `print_ranges … run2279/map-18 4848 5102` on the
+built tree: **0 ranges differ** (thirteen on 4852 on the base). The nineteenth stays 5 of 8 whole.
+
+**The value diff on 4852** (`print_ranges … run2279/map-18 4848 4852 --rec groups:388`, `--rec groups:389`; who 6
+is a computer, seat 0 the human):
+
+| record | field | ours (base) | theirs | ours now |
+|---|---|---|---|---|
+| groups 388 | `list[0]` | 2007 | 2015 | 2015 |
+| groups 389 | `list[0]`, `buildings` | 2015, 1 | 13, 0 | 13, 0 |
+| groups 389 | `form`, `ox`, `oy`, `form_num` | −1, 0, 0, 0 | 9, 29088, 7392, 1 | as theirs |
+| groups 389 | `order_num`, `role`, `speed` | 0, 0, 0 | 1, 262912, 25 | as theirs |
+| groups, who 6 | `last_group` | 389 | 388 | 388 |
+| units, Citizen `6/13` (slot 377) | `group`, `to`, `orig` | −1, (29112, 7416), −1 | 389, (29088, 7392), (29088, 7392) | as theirs |
+| units, Citizen `6/26` (slot 532) | `orders.count`, `orders_x/y` | 1, (29112, 7416) | 0, (32044, 9999) | as theirs |
+
+**The direction: ours made the records.** Backtraces at the group pushes and at who 6's move orders on 4851,
+through the solve walk (`RON_ADLER_SOLVE=groups:4852`, probes behind one env guard, reverted whole), name one
+script run, `production_ai` → `aibestbuildlibrary.bhs`:
+
+1. The worker top-up, `find_num_idle_unit(who, "Citizen")` counted two idle Citizens, so its sums sent
+   `train_unit_at_with_cost` to the second city: ours pushed `[2007]` (the Town) into 388.
+2. `assign_idle`'s loop `for (idle = find_idle_citizen(who); idle > -1; …) unit_move_order(who, idle, x, y)`
+   took Citizen `6/26`, then `6/13`. Each got a bare `add_move_order` to (29112, 7416), the point 48-snapped,
+   and no group.
+3. The Scholar's `train_unit_with_cost` pushed `[2015]` (a University) into 389.
+
+`6/26` stands inside unit `6/33` (`inside_up` 33, `inside_up_who` 6) with its group 385 on both sides. Theirs
+never clears that group, so its move never ran on 26.
+
+**The rule.** `ScenarioFuncSet::find_idle_citizen@009ead70` and `find_num_idle_unit@009f3390` ask vslot
+`+0xbc`, `UnitData::is_on_map@0046ce30`, and vslot `+0xe8`, `UnitData::is_captain`.
+
+- **`is_on_map` is `inside_up < 0`**: a unit aboard a transport is off the map, just as one in a building is.
+  Ours' `idle_captain` tested `inside` (a building) alone, so it counted and found the passenger.
+- **`unit_move_order@009f71a0` moves the captain through a group of its own.** It takes vslot `+0xe4`,
+  `UnitData::get_captain`, then inlines `Unit::clear_orders`, calls `Unit::set_group(-1, 0)` and `Group::add`,
+  and makes `Groups::push_group(who, g, 1)`. It moves the slot with `action_move_near(x·192+96, y·192+96, 0,
+  QUEUE_NEW, 0, 0, MOVE_TO, 1, −1, −1, 0)`, `ignore_orders` cleared around the call.
+
+With the passenger out of the count, the top-up's sums no longer reach 2007. The University's push takes 388,
+and `6/13`'s group takes 389 with `form` 9 and the unsnapped point.
+
+**Built** in `crates/sim/src/ai/ai_host.rs`: `idle_captain` (no `inside`, no `inside_unit`, no `o_up`, no order)
+and `unit_move_order` (`top_captain`, `clear_orders`, `set_group(None)`, a one-unit `push_group(…, true)`,
+`group_action_move_near`). **Test**: `the_script_s_idle_citizen_is_on_the_map_and_moves_in_a_group_of_its_own`
+(sim, `ai/ai_make/tests.rs`).
+
+**What is not established.**
+- `find_idle_citizen` skips a unit whose current order answers its vslot `+0x10`. Ours asks `order_type ==
+  NONE`, as `find_num_idle_unit` does. The two differ for an order whose `+0x10` is 0; no row has reached one.
+- `active_unit_slot@009e3160` admits a unit whose `+8 & 1` is set or whose `o_up` is not negative. Ours keeps
+  `valid_unit`.
+- `ScenarioData::ignore_orders`, cleared around the move, is not carried; no row sets it.
+- The next word is row 120's 11497 (units, groups, guys and world), not read.

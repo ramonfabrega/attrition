@@ -1280,3 +1280,71 @@ fn a_wonder_site_counts_a_rival_ahead_on_the_live_clock_and_pulls_a_gatherer() {
         "the rival ahead on the live clock (0.152 > 0.141): six wanted, the gatherer sent"
     );
 }
+
+/// **The script's idle Citizen stands on the map, and its move is a group of
+/// its own** (item 5139; `docs/RECGAME.md` §44). `find_idle_citizen@009ead70`
+/// and `find_num_idle_unit@009f3390` ask `UnitData::is_on_map` (`inside_up <
+/// 0`), so a Citizen aboard a transport is passed by as one in a building
+/// is: row 120's `6/26`, aboard `6/33` on 4851, is none in the original.
+/// `unit_move_order@009f71a0` pushes the captain alone with `force` 1 and
+/// moves the group with `action_move_near` to the tile's centre unsnapped:
+/// row 120's `6/13` takes record 389, `form` 9, `ox`/`oy` (29088, 7392).
+/// Made to fail by testing `inside` alone in `idle_captain` (the boat's
+/// passenger is found) and by the bare `add_move_order` (no group, the
+/// point 48-snapped to (29112, 7416)'s shape).
+#[test]
+fn the_script_s_idle_citizen_is_on_the_map_and_moves_in_a_group_of_its_own() {
+    use crate::ai::bhs::{Host, Value};
+    let mut f = fx();
+    let s = &mut f.sim;
+    s.frame = 4851;
+    let citizen = |s: &mut Sim, o: i16, at: Pos| {
+        let mut u = crate::Unit::new(1, o, at, 40);
+        u.ty = Some(0);
+        u.on_map = true;
+        s.add_unit(u)
+    };
+    let boat = citizen(s, 0, tile_pos(4, 4));
+    let rider = citizen(s, 1, tile_pos(4, 4));
+    s.units[rider].inside_unit = Some(boat);
+    s.units[rider].on_map = false;
+    // The boat stands idle too; give it an order so the rider is the
+    // only idle candidate besides the walker below.
+    s.units[boat].orders.clear();
+    s.add_move_order(
+        boat,
+        tile_pos(8, 8),
+        crate::orders::MoveKind::MoveTo,
+        crate::orders::QueuePos::New,
+        true,
+    );
+    let call = |s: &mut Sim, name: &str, args: &[i32]| {
+        let args: Vec<Value> = args.iter().map(|&a| Value::Int(a)).collect();
+        crate::ai::ai_host::ScriptHost { sim: s, who: 1 }
+            .call(name, &args)
+            .unwrap()
+    };
+    assert_eq!(
+        call(s, "find_idle_citizen", &[2]),
+        Value::Int(-1),
+        "a Citizen aboard a transport is off the map"
+    );
+    // The walker on the map is found, and moved as a group of one.
+    let walker = citizen(s, 2, tile_pos(2, 2));
+    let o = i32::from(s.units[walker].index);
+    assert_eq!(call(s, "find_idle_citizen", &[2]), Value::Int(o));
+    assert_eq!(call(s, "unit_move_order", &[2, o, 6, 3]), Value::Int(1));
+    let slot = s.units[walker]
+        .group_ptr
+        .expect("the walker is pushed into a slot of its own");
+    assert_eq!(s.orders.last_group[1], slot, "the push is the last group");
+    // The group's move carries the tile's centre unsnapped as the order's
+    // `orig` (theirs' `orig_x`/`orig_y` 29088, 7392 on row 120's 4852);
+    // the bare add left none.
+    let orig = s.current_move(walker).and_then(|m| m.orig);
+    assert_eq!(
+        orig,
+        Some(Pos::new(6 * 192 + 96, 3 * 192 + 96)),
+        "the tile's centre, unsnapped"
+    );
+}

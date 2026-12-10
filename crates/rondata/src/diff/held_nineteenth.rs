@@ -1576,7 +1576,31 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5139: 4852 → 11497 (units, groups, guys and world); the
+        // script's idle Citizen is on the map (`is_on_map`, so `6/26`
+        // aboard `6/33` is none) and `unit_move_order@009f71a0` moves it in
+        // a group of its own (`docs/RECGAME.md` §44); units 4,852 →
+        // 11,497 agreeing, walls 24,001, items 5,789 → 23,551.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                11497, 11575, 24001, 13367, 16910, 11497, 11497, 11592, 11621, 23551, 11686, 11497,
+            ],
+            first: &[
+                ("units", (11497, Some(3786631326), 991930853)),
+                ("builds", (11571, Some(4163153775), 3705974134)),
+                ("ammo", (11564, Some(3332446143), 368056050)),
+                ("deaths", (11682, Some(565636148), 3627342837)),
+                ("groups", (11497, Some(2402207717), 1969407993)),
+                ("guys", (11497, Some(4265530509), 3662730324)),
+                ("leaders", (11563, Some(3531019591), 2248873415)),
+                ("cities", (11607, Some(2854740781), 2932794158)),
+                ("items", (23551, Some(929498144), 935265316)),
+                ("goods", (11686, Some(1477590465), 1335967233)),
+                ("world", (11497, Some(331465003), 2852831431)),
+            ],
+            over: None,
+        }),
     }),
     // run2265: row 140
     Some(super::held_out::FirstScore {
