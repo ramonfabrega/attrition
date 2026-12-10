@@ -545,6 +545,9 @@ pub(crate) struct SimAssimilate<'a> {
     pub(crate) sim: &'a mut Sim,
     pub(crate) c: usize,
     pub(crate) chain: Vec<usize>,
+    /// `Region::fix_borders` was called: [`Sim::assimilate`] takes the fix
+    /// when the steps end, the sources as the call leaves them (item 5160).
+    pub(crate) fixed: bool,
 }
 
 impl SimAssimilate<'_> {
@@ -568,8 +571,11 @@ impl AssimilateView for SimAssimilate<'_> {
     fn region_unfixed(&mut self) -> bool {
         true
     }
+    /// Only the cursors' reset is the original's here; the owners it will
+    /// write are the sources' when the pass reads them, so the target is
+    /// taken after `town_up` ([`Sim::assimilate`]).
     fn fix_borders(&mut self) {
-        self.sim.sync_territory();
+        self.fixed = true;
     }
     fn chinese_large_cities(&mut self) -> bool {
         self.sim.cities.nation[self.owner() as usize].chinese

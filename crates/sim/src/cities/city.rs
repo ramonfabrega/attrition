@@ -3500,14 +3500,27 @@ impl Sim {
 
     /// `City::assimilate@00738e90`, run by [`assimilate_steps`] over the
     /// live state.
+    ///
+    /// **The fix is taken when the call ends** (item 5160, `docs/RECGAME.md`
+    /// §47). The original's `Region::fix_borders@00680f60` only puts every
+    /// region's cursor back to 0, and the pass reads the cities as they
+    /// stand when it reaches a cell; a Chinese owner's Village becomes a
+    /// Town (`set_type(0x19f)`) after the fix, so the pass projects the
+    /// Town. [`Sim::sync_territory`] computes the target at the fix, so here
+    /// it runs after the steps: nothing else the call does moves a source.
     pub fn assimilate(&mut self, c: usize) {
         let mut chain = vec![self.cities.cities[c].building];
         chain.extend(self.cities.cities[c].members.iter().copied());
-        assimilate_steps(&mut SimAssimilate {
+        let mut v = SimAssimilate {
             sim: self,
             c,
             chain,
-        });
+            fixed: false,
+        };
+        assimilate_steps(&mut v);
+        if v.fixed {
+            self.sync_territory();
+        }
     }
 
     /// `Build::plunder(B, o, who)` on a building's death by `killer`.
