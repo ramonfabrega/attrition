@@ -577,6 +577,18 @@ impl Sim {
             af.z += (ground - af.z + 1000).clamp(-30, 30);
             af.last_z = af.z;
         }
+        // **And its figures' `last` is the seat, facing `INITIAL`** (item
+        // 5155, `docs/RECGAME.md` §40.2): the same call's `param_3` hands
+        // each figure to `Guy::set_new_location(…, 1)`, which copies the
+        // point into `last_x`/`last_y` (`005d86f0:66–70`), and `param_4`'s
+        // `Guy::set_angle(guy 0, angle, 1)` writes `last_angle` beside
+        // `angle` with the unit's `0x55555555` (`:79`), recursing into the
+        // crew. A figure no `Guy::move` head has reached since keeps it:
+        // row 40's Trebuchets `1/35` and `1/95` (TI 266), born on 7285,
+        // turn their figures to 1372003669 and 1491307861 before the dump
+        // and print `last_angle` 1431655765 on all four (run2325). Ours'
+        // `last` was empty there and the guys line printed the turn.
+        self.guys_last_on_point(u);
         // `Unit::init@00612100:467`: a government patriot's birth is
         // stamped on its leader, and that stamp is what keeps a
         // Senate from training a second one.
