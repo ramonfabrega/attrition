@@ -2195,6 +2195,12 @@ members, which `Unit::do_attack` uses to stand an unarmed group member off at
    unit, at both `get_damage` callers. Neither is diff-backed: no capture
    on file has a Wellington or a Gunpowder fort's blow on a scored frame,
    and step 1's write is dead in the original too.
+11. **§6 steps 1 and 12's type tests against ours' roles** (item 5174,
+   parked 5174a): step 12 asks `objecttypes[where].is(FACTORY)` (a
+   lineage) where `role::IS_FACTORY_MADE` is `where == factory` exactly;
+   step 1 asks the exact `FORTX`/`CASTLE` where `role::IS_FORT` is the
+   `FORTX` lineage. Step 1's output is dead; step 12's parts only on a
+   `where` that is a Factory upgrade, not checked in the shipped data.
 
 ---
 
