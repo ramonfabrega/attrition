@@ -2045,6 +2045,14 @@ impl Sim {
     /// head there.
     pub(crate) fn object_chain_remove(&mut self, o: Obj) {
         let (_, who, pos) = self.chain_ident(o);
+        if std::env::var_os("RON_PROBE_5170").is_some() && pos.x == 3936 && pos.y == 62304 {
+            let w = *self.chain_words(o);
+            eprintln!(
+                "PROBE5170 frame {} remove {:?} who {} up {} up_who {} down {} down_who {} above {:?} below {:?}\n{}",
+                self.frame, o, who, w.up, w.up_who, w.down, w.down_who, w.above, w.below,
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         if !threads(who) {
             return;
         }
