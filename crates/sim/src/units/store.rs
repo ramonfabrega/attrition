@@ -477,6 +477,9 @@ impl Sim {
                     .is_ok_and(|p| self.wonders_held(p) & (1 << tech::wonder::COLOSSUS) != 0)
             })
             .collect();
+        let vr: Vec<bool> = (0..self.roster.muster.len())
+            .map(|who| u8::try_from(who).is_ok_and(|p| self.holds_virtual_reality_bonus(p)))
+            .collect();
         for (who, m) in self.roster.muster.iter_mut().enumerate() {
             m.bonuses.peacocks = self
                 .economy
@@ -489,6 +492,9 @@ impl Sim {
             // until the Bantu word's block 1 printed who=1's cap at 50
             // against this crate's 25 (run978, `docs/AI.md` §276).
             m.bonuses.bantu = self.cities.nation.get(who).is_some_and(|n| n.bantu);
+            // `:80`: `has_preq(VIRTUAL_REALITY_BONUS)` sets the cap to the
+            // lobby's limit (item 5172).
+            m.bonuses.virtual_reality = vr[who];
             m.cap = crate::economy::cost::pop_cap(
                 &self.tables.tuning,
                 m.military_level,
