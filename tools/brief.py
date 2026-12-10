@@ -382,6 +382,34 @@ def only_in(tests, by_crate, crate):
             and not any(live(c, t) for c in by_crate if c != crate)]
 
 
+# A held-out row's lane (the pass of 2026-12-10, DECISIONS 181 §2). Two
+# lanes each land a rule and the rows part on the merged tree where the rules
+# meet: row 140 turned gate-5148-5146 red after 108 minutes, and the driver
+# re-pinned rows 40 and 132 by hand (`19bab438b`). And a row that comes whole
+# or ends on its own tick moves `GAME_END`, which turned three lane gates red
+# after a whole release step (items 5132, 5146, 5149), and a battery's first
+# leaf moves `SPENT` (`a_battery_with_a_row_s_leaf_test_is_spent`, item
+# 5134). So a row's brief names every battery the scoreboard reads open, the
+# game-end count and the batteries' own list guards, itself.
+ROW_ITEM = re.compile(r'\*\*Parity held out, \w+: row')
+OPEN_LINE = re.compile(r'^Parity held out, (\w+): (\d+) of (\d+) whole', re.M)
+ROW_TESTS = ('game_end::', 'a_battery_')
+
+
+def open_batteries(queue):
+    """The ordinals of the batteries the queue's scoreboard reads open, in
+    the file's order (`Parity held out, eighteenth: 6 of 8 whole`)."""
+    return [o for o, n, m in OPEN_LINE.findall(queue) if int(n) < int(m)]
+
+
+def row_filters(item_text, queue):
+    """What a row's lane gate names beside the driver's own, or nothing for
+    an item that is no row's."""
+    if not ROW_ITEM.search(item_text):
+        return []
+    return [f'held_{o}::' for o in open_batteries(queue)] + list(ROW_TESTS)
+
+
 def filters(kind, tests):
     """The lane gate's `--tests` for a brief: what the commander names,
     and the kind's own always among them (1623: 1611's lane gate never ran
@@ -540,10 +568,11 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
         raise ValueError(f'no such kind of brief: {kind}; one of {sorted(KINDS)}')
     reserved_once(item, runs, note, briefs, filed)
     note_gates_run(note)
-    tests = filters(kind, tests)
     items = open_items_text(queue)
     if item not in items:
         raise ValueError(f'docs/QUEUE.md books no item {item}; its open items are {sorted(items)}')
+    tests = [t for t in (tests or ()) if t]
+    tests = filters(kind, tests + [t for t in row_filters(items[item], queue) if t not in tests])
     body = globals()['sections'](frame)
     missing = [n for n in KINDS[kind] if n not in body]
     if missing:

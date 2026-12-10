@@ -1,6 +1,6 @@
-# Every rondata release test's CPU alone, 2026-12-09, tools/suite_timings.py (tree cf29c512).
+# Every rondata release test's CPU alone, 2026-12-10, tools/suite_timings.py (tree 07fec259).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 15,710 CPU-seconds and 332.08e12 instructions over 3027 tests; the host's load 2.4 at the start and 2.9 at the end.
+# Sum 15,788 CPU-seconds and 333.39e12 instructions over 3025 tests; the host's load 2.8 at the start and 2.1 at the end.
 678.60	11859.81	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 672.72	11560.56	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_rows_112_and_132
 615.10	11501.32	diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_rows_40_to_100
@@ -45,6 +45,7 @@
 33.37	785.24	diff::sample::tests::the_sample_s_ranges_to_8000_name_each_first_parting
 31.78	713.22	diff::start::by_size::tests::each_other_size_s_file_is_the_census_s_lobby
 30.98	712.98	diff::start_walk::recording::the_demand_s_game_is_whole_on_run1683
+28.10	451.76	diff::held_eighteenth::tests::row_132_s_elite_special_forces_0_0_casts_counterintelligence_on_3_122_on_4872
 27.16	494.21	diff::held_out::tests::row_57_s_closed_army_keeps_its_emptied_group_s_stamp_on_run2062
 26.48	492.07	mapgen::tests::east_indies_s_heights_at_894_are_the_start_dump_s_grid
 26.19	491.96	mapgen::tests::east_indies_s_heights_are_the_start_dump_s_grid
@@ -55,6 +56,7 @@
 24.63	603.25	diff::sample::tests::the_sample_s_ranges_to_6400_name_each_first_parting
 22.88	423.74	diff::held_eighteenth::tests::row_72_s_muster_keeps_the_last_of_a_tied_enemy_on_5611
 21.76	463.57	diff::start_walk::the_lobby_walked_from_the_built_start
+21.00	349.67	diff::held_eighteenth::tests::row_132_s_senator_4_153_re_typed_the_president_stands_on_its_point_on_4328
 20.45	398.95	mapgen::tests::great_sahara_s_heights_are_the_start_dump_s_grid
 19.90	462.88	diff::held_out::tests::row_58_s_garrisoned_siege_paints_its_disc_as_it_dies_inside_on_9916
 19.80	376.73	diff::battery::battery_floors_hold
@@ -72,6 +74,7 @@
 17.79	270.47	mapgen::tests::east_indies_s_place_all_is_the_traced_stream_and_7859
 17.34	394.71	diff::held_out::tests::row_54_s_builders_mend_the_camp_when_their_site_is_done_on_run2045
 16.26	376.81	diff::checksum_lines::candidates::word_packets_1
+16.06	277.69	diff::held_eighteenth::tests::row_132_s_missile_cruiser_4_140_launches_from_the_float_s_cell_on_3831
 15.67	344.69	diff::held_out::tests::row_97_s_flamethrower_staggers_off_a_dead_tank_s_slot_on_run2066
 15.34	348.49	diff::checksum_lines::candidates::word_packets_6
 14.93	360.44	diff::held_out::tests::row_58_s_capital_keeps_an_attacker_whose_head_is_no_move_on_8963
@@ -88,6 +91,7 @@
 13.37	209.73	mapgen::tests::great_lakes_s_values_are_the_traced_stream_and_7937_and_7945
 13.21	155.83	diff::russian_modern_pair::russian_modern_pair_s_road_search_on_4207_holds_node_for_node
 13.05	208.37	mapgen::tests::great_lakes_s_place_all_is_the_traced_stream_and_7859
+12.99	231.03	diff::held_eighteenth::tests::row_132_s_citizen_6_36_leaves_the_oil_platform_aboard_a_new_freighter_on_3464
 12.83	204.37	mapgen::tests::great_sahara_s_resources_are_the_traced_stream_and_7927
 12.70	317.90	diff::held_out::tests::row_58_s_trebuchet_walks_to_a_door_spot_that_ignores_the_units_on_8435
 12.59	203.80	mapgen::tests::great_sahara_s_place_all_is_the_traced_stream_and_7859
@@ -2910,24 +2914,18 @@
 0.00	0.03	diff::checksum_lines::packets::packet_first_difference_distinguishes_bytes_ends_and_absent_ranges
 0.00	0.03	diff::start_walk::recording::mint_4387_the_demand_s_game
 0.00	0.03	diff::start_walk::recording::sweep_4382_the_demand_over_style_zero_lobbies
-0.00	0.03	recgame::tests::a_donor_may_differ_in_team_style_alone
 0.00	0.03	checksum::tests::range_values_require_matching_shapes_and_a_known_field
 0.00	0.03	diff::harness::prefix::tests::the_overlap_checkpoint_keeps_the_earlier_start_and_group_boundary
 0.00	0.03	gamelog::tests::indexed_fields_keep_file_order_and_record_only_requested_names
 0.00	0.03	trace::checksums::tests::a_receipted_trace_requires_its_endpoint_checksum_and_detach
 0.00	0.07	diff::checksum_lines::packets::city_names::the_city_names_score_is_the_table
 0.00	0.03	diff::held_out::tests::the_held_out_line_reads_as_pinned
-0.00	0.03	diff::held_out::tests::the_handoff_s_parity_held_out_line_is_the_pinned_scores
-0.00	0.03	diff::held_out::tests::the_handoff_s_parity_held_out_second_line_is_the_pinned_scores
 0.00	0.03	diff::held_out::tests::the_second_held_out_line_reads_as_pinned
 0.00	0.03	diff::sample::tests::the_handoff_s_parity_line_is_the_pinned_sample
-0.00	0.03	diff::held_out::tests::the_handoff_s_parity_held_out_third_line_is_the_pinned_scores
 0.00	0.03	diff::held_out::tests::the_third_held_out_line_reads_as_pinned
 0.00	0.03	checksum::playback::tests::a_joined_take_keeps_the_parted_lines_and_no_others
 0.00	0.03	diff::held_out::tests::the_fourth_held_out_line_reads_as_pinned
-0.00	0.03	diff::held_out::tests::the_handoff_s_parity_held_out_fourth_line_is_the_pinned_scores
 0.00	0.03	diff::held_out::tests::the_fifth_held_out_line_reads_as_pinned
-0.00	0.03	diff::held_out::tests::the_handoff_s_parity_held_out_fifth_line_is_the_pinned_scores
 0.00	0.03	diff::sample::tests::the_fold_counts_the_spent_batteries_whole_rows
 0.00	0.03	recgame::tests::a_donor_may_differ_in_team_style_and_players_alone
 0.00	0.03	recgame::tests::the_borrowed_sections_move_with_neither_team_style_nor_players

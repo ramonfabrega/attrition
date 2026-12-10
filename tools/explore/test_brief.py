@@ -289,6 +289,33 @@ class ABriefIsComposed(unittest.TestCase):
             self.assertIn('Opus 5.5', text)
             self.assertIn(f'item-{item}.md', text)
 
+    def test_a_row_s_brief_names_every_open_battery_and_the_game_end_count(self):
+        # The pass of 2026-12-10 (DECISIONS 181 §2): two rules met at a
+        # merge and moved rows neither lane had scored (row 140 red at
+        # gate-5148-5146, 108 minutes; rows 40 and 132 re-pinned by the
+        # driver), and `GAME_END` turned three lane gates red after a whole
+        # release step (items 5132, 5146, 5149). A row's lane gate names
+        # every battery the scoreboard reads open and the game-end count,
+        # with no `--tests` from the driver.
+        head = "1133. **Great Sahara's word: frame 8, ours 6 draws against 7** (1066),"
+        row = head.replace("Great Sahara's word: frame 8, ours 6 draws against 7",
+                           'Parity held out, eighteenth: row 132 from 5339, a transport turn')
+        board = ('Parity held out, closed: first, second · 16 of 16 whole\n'
+                 'Parity held out, eighteenth: 6 of 8 whole · 8 taken\n'
+                 'Parity held out, seventeenth: 8 of 8 whole · 8 taken\n'
+                 'Parity held out, nineteenth: 5 of 8 whole · 8 taken\n\n**Opener')
+        queue = QUEUE.replace(head, row).replace('**Opener', board)
+        self.assertEqual(brief.open_batteries(queue), ['eighteenth', 'nineteenth'])
+        text = self.compose(1133, queue=queue, tests=[])
+        self.assertIn('--tests held_eighteenth:: held_nineteenth:: game_end:: a_battery_ coverage::', text)
+        # What the driver names stands first and is not said twice.
+        text = self.compose(1133, queue=queue, tests=['held_nineteenth::', 'launch::'])
+        self.assertIn('--tests held_nineteenth:: launch:: held_eighteenth:: game_end:: a_battery_ coverage::', text)
+        # An item that is no row's takes nothing from the scoreboard.
+        self.assertNotIn('held_eighteenth::', self.compose(1133, queue=QUEUE.replace('**Opener', board)))
+        with self.assertRaisesRegex(ValueError, '--tests'):
+            self.compose(1133, queue=QUEUE.replace('**Opener', board), tests=[])
+
     def test_coverage_is_always_among_a_word_s_filters(self):
         # Parked 1623: 1611's lane gate ran `sahara_coverage:: floors::
         # coverage_pair::` and its widening had put run718's window in the

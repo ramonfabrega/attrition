@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-12-09, tools/suite_timings.py (tree cf29c512).
+# Every rondata release test's peak resident set alone, 2026-12-10, tools/suite_timings.py (tree 07fec259).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 8761	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_rows_112_and_132
 5304	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
@@ -506,6 +506,7 @@
 622	diff::inca_classical_pair::inca_classical_pair_run1269_s_word_frame_is_widened_whole
 622	diff::checksum_lines::packets::iroquois_enlightenment_pair_packets
 622	diff::french_enlightenment_pair::french_enlightenment_pair_run1344b_s_word_frame_is_widened_whole
+622	diff::held_eighteenth::tests::row_132_s_elite_special_forces_0_0_casts_counterintelligence_on_3_122_on_4872
 621	diff::japanese_enlightenment_pair::japanese_enlightenment_pair_run1366b_s_closing_frame_is_widened_whole
 621	diff::inca_word::run969b_inca_closing_state
 621	diff::russian_information_pair::russian_information_pair_the_long_s_stride_walks_back_from_the_word
@@ -602,6 +603,7 @@
 578	diff::french_enlightenment_pair::french_enlightenment_pair_run1360_s_closing_window_is_widened_whole
 578	diff::russian_gunpowder_pair::russian_gunpowder_pair_the_long_s_stride_walks_back_from_3711
 578	diff::audit::roman_medieval_pair_corrections_change_nothing
+577	diff::held_eighteenth::tests::row_132_s_senator_4_153_re_typed_the_president_stands_on_its_point_on_4328
 576	free::tests::the_free_run_s_scenes_are_the_harness_s
 576	diff::golden::chapter_twenty_nine_holds_to_the_golden_word
 575	mapgen::tests::new_world_s_troughs_are_894_and_the_start_dump_s_grid
@@ -704,6 +706,7 @@
 536	diff::golden::chapter_seventy_two_s_word_frame_is_widened_whole
 536	diff::japanese_ancient_pair::japanese_ancient_pair_run1264c_s_closing_frame_is_widened_whole
 536	mapgen::tests::new_world_s_resources_are_7877_to_7927
+534	diff::held_eighteenth::tests::row_132_s_missile_cruiser_4_140_launches_from_the_float_s_cell_on_3831
 533	diff::spanish_lakes_word::spanish_lakes_word_first_parting
 533	diff::aztec_alltech_pair::aztec_alltech_pair_first_parting
 532	diff::german_industrial_pair::german_industrial_pair_run1334_s_closing_state
@@ -758,6 +761,7 @@
 517	diff::american_information_pair::american_information_pair_first_parting
 517	diff::checksum_lines::packets::german_word_packets
 517	diff::iroquois_ancient_pair::iroquois_ancient_pair_first_parting
+517	diff::held_eighteenth::tests::row_132_s_citizen_6_36_leaves_the_oil_platform_aboard_a_new_freighter_on_3464
 516	diff::persian_medieval_pair::persian_medieval_pair_the_long_s_stride_walks_back_from_4038
 516	diff::persian_medieval_pair::persian_medieval_pair_first_parting
 515	mapgen::tests::mediterranean_s_place_all_and_tail_are_7859_to_7870
@@ -2809,23 +2813,17 @@
 5	diff::start::tests::a_seat_s_teammates_are_built_at_once_after_it
 5	diff::checksum_lines::packets::packet_first_difference_distinguishes_bytes_ends_and_absent_ranges
 5	diff::checksum_lines::deaths::both_casualty_pivots_match_the_original_at_every_whole_degree
-5	recgame::tests::a_donor_may_differ_in_team_style_alone
 5	diff::start_walk::recording::mint_4387_the_demand_s_game
 5	diff::start_walk::recording::sweep_4382_the_demand_over_style_zero_lobbies
 5	trace::checksums::tests::a_receipted_trace_requires_its_endpoint_checksum_and_detach
 5	checksum::tests::range_values_require_matching_shapes_and_a_known_field
 5	diff::checksum_lines::packets::city_names::the_city_names_score_is_the_table
 5	diff::held_out::tests::the_held_out_line_reads_as_pinned
-5	diff::held_out::tests::the_handoff_s_parity_held_out_line_is_the_pinned_scores
-5	diff::held_out::tests::the_handoff_s_parity_held_out_second_line_is_the_pinned_scores
 5	diff::held_out::tests::the_second_held_out_line_reads_as_pinned
 5	diff::sample::tests::the_handoff_s_parity_line_is_the_pinned_sample
-5	diff::held_out::tests::the_handoff_s_parity_held_out_third_line_is_the_pinned_scores
 5	diff::held_out::tests::the_third_held_out_line_reads_as_pinned
-5	diff::held_out::tests::the_handoff_s_parity_held_out_fourth_line_is_the_pinned_scores
 5	checksum::playback::tests::a_joined_take_keeps_the_parted_lines_and_no_others
 5	diff::held_out::tests::the_fourth_held_out_line_reads_as_pinned
-5	diff::held_out::tests::the_handoff_s_parity_held_out_fifth_line_is_the_pinned_scores
 5	trace::ranges::tests::a_record_in_pieces_reads_as_the_whole_one
 5	recgame::tests::a_donor_may_differ_in_team_style_and_players_alone
 5	diff::sample::tests::the_fold_counts_the_spent_batteries_whole_rows

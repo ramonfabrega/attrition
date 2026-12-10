@@ -511,7 +511,8 @@ lane gate carries every lobby's `first_parting`** (1910, 2000).
   window's first block or the gap's; **a new record kind in a window
   runs the `coverage` tests** (1601).
 - **Your test run is `zsh tools/check.sh test …`** (2763), one filter a
-  run (1551); **kill a gate by `Gate pid:`, never `pkill -f`**
+  run (1551); **a built example is `zsh tools/check.sh probe <name> …`,
+  one slot** (5148); **kill a gate by `Gate pid:`, never `pkill -f`**
   (1527, 1713).
 - **A probe goes in behind one env guard, in one commit reverted
   whole**, never stripped by pattern or `git checkout` (1727, 1717),
@@ -524,8 +525,7 @@ lane gate carries every lobby's `first_parting`** (1910, 2000).
 - **A command the worktree guard refuses runs from
   `$CLAUDE_JOB_DIR/tmp/`**, no `timeout` (1537), a pool script guards
   `__main__` (3886); a `&&`-chain edit is python or `sed -i ''` (2628);
-  **`no verdict (error)` is an outage: a Monitor, five minutes to an
-  hour**; a human's need: one line (1315).
+  a human's need: one line (1315).
 
 ## landing-word
 

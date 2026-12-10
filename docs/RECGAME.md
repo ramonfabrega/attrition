@@ -2348,9 +2348,16 @@ every range that differs over a window of states, against a take that keeps
 ranges:
 
 ```sh
-cargo run --release -p rondata --example print_ranges -- /path/to/install GAME.rcx /path/to/run/map-14 4006 4007
-cargo run --release -p rondata --example print_ranges -- /path/to/install GAME.rcx /path/to/run/map-14 4007 4007 --rec ammo:3
+zsh tools/check.sh probe print_ranges /path/to/install GAME.rcx /path/to/run/map-14 4006 4007
+zsh tools/check.sh probe print_ranges /path/to/install GAME.rcx /path/to/run/map-14 4007 4007 --rec ammo:3
 ```
+
+`probe` runs the built example on one slot of the host's budget (DECISIONS
+181 §3; `zsh tools/check.sh build --release -p rondata --examples` builds
+it, and a binary older than a source is refused). The walk ticks only to
+`HI`: what happens on the tick *from* state N is read with `HI` at N + 1
+or more (item 5154). `RON_DEBUG_*` prints nothing here; those are the solve
+walk's, through `tools/adler_solve.py` (items 5136, 5139).
 
 Each line is a state, a checksum line, ours' range and record, and the fields
 that differ with both values, or the bytes where no decoder names them; a

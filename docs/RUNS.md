@@ -49259,3 +49259,19 @@ take: `RON_LANE_WAIT=3600 zsh tools/pass_takes.sh ~/Library/Caches/attrition/lan
   ranges part, all on one field: who=1's newborn Trebuchets `1/35` (slot 3552) and `1/95` (slot 3554), TI 266, four
   figures each, `last_angle` ours 1372003669 and 1491307861, theirs 1431655765 (`0x55555555`). On the built tree
   (`a67a5eaa4`) **0 ranges differ on states 7283..=7536**.
+
+## run2331 — parity held out, nineteenth, row 120's file from 11493 to 11747 with every line's ranges (2026-12-10, the pass of 2026-12-10)
+
+`docs/audit/2026-12-10-fable-pass-twentieth.md`. **What the disk could not answer**: run2264 holds row 120's sums
+alone past run2279's window (East Indies, age 0, the Huge map with eight seats), its units, groups, guys and world
+part first on 11497, and the solve fits one byte on a line where one fit is nearly free. The take: `zsh
+tools/pass_takes.sh ~/Library/Caches/attrition/pass-1210 --wait 900`, the launch line `pass_takes.sh`'s own
+(`--end-frame 11747 --allow-early-end`, `RNG_FROM=11493`, `RNG_MASK=0xfff`). Pool lane 1, 03:27:17 to 03:41:39 (−05:00), exit 0,
+receipt `last_frame` 11747, not ended early, no relaunch, no page fault. The console was idle 15,746 s before the launch
+(`tools/gamelog/away.sh`). Disk 243 GB free before, 242 after. Map 18, seed 12345.
+
+- `rontrace.ranges` 680,549,588 bytes, SHA-256 `a271a5d4252c930ee41e487941cfe19ea2df714c19080e4c67184339e650d47f`;
+  `rontrace.log` 570,896,640 bytes, SHA-256 `19995cb81f9279201cf23f4507b4e89e6bfa37a4f4660be9fb1d62d33c358f50`, and its
+  sums file 21,341,696. Filed by `pass_takes.sh`.
+- **Printed** (`zsh tools/check.sh probe print_ranges … run2331/map-18 11495 11497`): 11495 and 11496 agree on every line. On 11497, 84 ranges part. Groups record 320: `army` 5 ours, 2 theirs; `ox`, `oy` (61009, 19398) ours, (15571, 36394) theirs; `o_angle` −165478400 and −756678656; `order_num` 25 and 26; `curr_x[1]`, `curr_x[2]` −12, 11 ours and 79, −80 theirs. Units record 79 (who 5, slot 1205, type 84, at (57557, 29436)): `orders_x`, `orders_y` (61032, 19416) ours, (15576, 36408) theirs; `stance` 1 and 3; `unit_masks` 8650760 and 8650762; `path.size` 30 and 60; its path with it; records 105 and 106 beside it. Guys records 79, 105, 106. World records 3494 and 3495. Item 5157.
+

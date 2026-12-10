@@ -85,7 +85,9 @@ twelve minutes later held the row for the rest of the day. **At 400 k it
 banks on that gate and clears; at 450 k `tools/gate_run.sh` refuses the
 gate, exit 94**, and the way out is `python3 tools/handover.py to
 commander --opener-file <file> --ungated`: the tip committed, nothing
-pushed, the fresh row told to gate it first.
+pushed, the fresh row told to gate it first. **A pass asks it after its
+acts and before each fork or take** (`python3 tools/ctx.py`; the pass of
+2026-12-08 read 462 k at its gate and handed over ungated).
 
 **Supply calls the pass, not a count.** `commander` hands over to `steer` when the
 queue holds fewer designed items than the workers it would feed, when the
@@ -394,7 +396,14 @@ the paperwork guards and whatever the timings file has never timed**
 runs the lane's own cheap pins before the release step** (DECISIONS 180
 §3: the packets' wiring, the corpus pins and the lister of raw opens, ten
 test-seconds; three landings of 2026-12-08 named a packet their take had
-filed only after a release step of 34 to 48 minutes). A red at the
+filed only after a release step of 34 to 48 minutes). **A row's item is
+marked scoped, and its brief names every open battery, the game-end
+count and the batteries' list guards itself** (DECISIONS 181 §2: four
+lanes each ran the whole timed suite, 26 release steps in 1,417 minutes,
+and over 43 landings that run caught one test the scoped set leaves out; two booking gates red on
+a test the mark left out put it back to whole). **A built example runs
+as `zsh tools/check.sh probe <name> …`, one slot of the twenty** (181
+§3: a 46 s print waited 2,536 s behind eight). A red at the
 booking gate names its test; the fix is its owner's second commit, and a
 merge whose fix is not in hand is reverted (`git revert -m 1`) and lands
 again with it.

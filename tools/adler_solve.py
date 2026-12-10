@@ -10,7 +10,8 @@
 A recording and a take's directory are its first two arguments, as
 `score_recording` and `print_ranges` take them (DECISIONS 167 §6): the start
 is built as the playback builds it, and the sums are the take's
-`rontrace.log`. With neither, the game is the 2017 sample against run1662.
+`rontrace.log`, or its `rontrace.log.sums` once the freeze has taken the
+log (`take_log`). With neither, the game is the 2017 sample against run1662.
 `--rcx` and `--take` are the same two (item 4904 freed the tool beside item
 4886, one line at a time; its flags are kept).
 
@@ -52,6 +53,19 @@ LINES = ['units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leader
 TEST = 'diff::sample::tests::the_sample_s_line_solved_on_a_frame'
 
 
+def take_log(take):
+    """The path the walk reads a take's sums from. A take the freeze has
+    taken holds `rontrace.log.sums` and `rontrace.log.zst` and no
+    `rontrace.log`, which the walk looks up by name in a directory: item 5156
+    was refused run2209, the take its row's score reads. The sums file is
+    named outright there, and the walk reads it."""
+    take = Path(take).expanduser().resolve()
+    sums = take / 'rontrace.log.sums'
+    if take.is_dir() and not (take / 'rontrace.log').exists() and sums.exists():
+        return sums
+    return take
+
+
 def command(line, state, game=None, take=None):
     """The check.sh line and its environment additions: a game and its take
     together, or neither (the sample)."""
@@ -66,7 +80,7 @@ def command(line, state, game=None, take=None):
             if not Path(path).expanduser().exists():
                 raise SystemExit(f'{path}: no such {what}')
         env['RON_ADLER_SOLVE_GAME'] = str(Path(game).expanduser().resolve())
-        env['RON_ADLER_SOLVE_TAKE'] = str(Path(take).expanduser().resolve())
+        env['RON_ADLER_SOLVE_TAKE'] = str(take_log(take))
     return (['zsh', str(ROOT / 'tools/check.sh'), 'test', '--release', '-p', 'rondata', TEST,
              '--', '--exact', '--nocapture', '--test-threads', '1'], env)
 
@@ -96,6 +110,21 @@ def caution(out):
     return (f'SOLVE note: the line is {size} bytes, under {MODULUS}, so a one-byte fit is nearly free '
             '(item 4953): weigh it by its record and field against the order on that frame, and by '
             "the frame's seed against the trace's stepped seeds, before it is called the leaf")
+
+
+def stale(out):
+    """A line to print under a solve whose every line agrees (item 5155).
+
+    A booked word is the tree's it was scored on. A lane is spawned off the
+    booking commit, before its gate, and a merge that lands two rules can
+    move the row past its word: both sums then read equal on the booked
+    state and there is nothing to solve. The row is scored first."""
+    sums = [l for l in out if l.startswith('SOLVE sums:')]
+    if not sums or not all(re.search(r'; da 0 db 0\s*$', l) for l in sums):
+        return None
+    return ('SOLVE note: ours and theirs agree on this state, so the booked word is stale on this tree '
+            '(a merge moved the row; item 5155): score the row before reading further, `zsh tools/check.sh '
+            'probe score_recording INSTALL GAME.rcx TAKE`')
 
 
 def unsolvable(state):
@@ -149,9 +178,9 @@ def main():
         lines = p.stdout.splitlines()
         out = [l for i, l in enumerate(lines)
                if 'panicked' in l or (i and 'panicked' in lines[i - 1])] + out
-    note = caution(out)
-    if note:
-        out.append(note)
+    for note in (caution(out), stale(out)):
+        if note:
+            out.append(note)
     print('\n'.join(out) if out else p.stdout[-4000:])
     if p.returncode or not any(l.startswith('SOLVE') for l in out):
         sys.exit(p.returncode or 1)

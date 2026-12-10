@@ -285,6 +285,49 @@ class CheckTimeout(unittest.TestCase):
                              ['--cpu', '8', '--memory-mib', '32768', '--',
                               'cargo', 'build', '--jobs', '8', '--release'])
 
+    def test_check_sh_probe_runs_a_built_example_on_one_slot(self):
+        # The pass of 2026-12-10 (DECISIONS 181 §3): `check.sh` reserves
+        # eight slots of twenty for whatever it runs, and a built probe
+        # waited behind four lane gates — 2,536 s for a 46 s `print_ranges`
+        # (item 5148), 1,134 s (5147), 1,094 s (5139). Item 5147 ran the
+        # binary under one slot and 4 GiB in minutes, its peak 1.8 GiB.
+        import os
+        import shutil
+        import subprocess
+        import time
+        root = Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / 'tools').mkdir()
+            shutil.copy(root / 'tools/check.sh', d / 'tools/check.sh')
+            (d / 'tools/resource_budget.py').write_text('import sys\nprint(sys.argv[1:])\n')
+            def run(*args, **env):
+                return subprocess.run(['zsh', str(d / 'tools/check.sh'), *args], capture_output=True,
+                                      text=True, env=dict(os.environ, **env))
+            # No binary: refused, with the build that makes one.
+            none = run('probe', 'print_ranges', 'a', 'b')
+            self.assertEqual(none.returncode, 2)
+            self.assertIn('check.sh build --release -p rondata --examples', none.stderr)
+            binary = d / 'target/release/examples/print_ranges'
+            binary.parent.mkdir(parents=True)
+            binary.write_text('#!/bin/sh\n')
+            binary.chmod(0o755)
+            done = run('probe', 'print_ranges', 'a', 'b')
+            self.assertEqual(eval(done.stdout), ['--cpu', '1', '--memory-mib', '4096', '--',
+                                                 'target/release/examples/print_ranges', 'a', 'b'])
+            self.assertEqual(eval(run('probe', 'print_ranges', RON_PROBE_MIB='8192').stdout)[:4],
+                             ['--cpu', '1', '--memory-mib', '8192'])
+            # A source newer than the binary: the probe would answer for
+            # another tree, and it is refused.
+            source = d / 'crates/sim/src/lib.rs'
+            source.parent.mkdir(parents=True)
+            source.write_text('')
+            later = time.time() + 60
+            os.utime(source, (later, later))
+            stale = run('probe', 'print_ranges')
+            self.assertEqual(stale.returncode, 2)
+            self.assertIn('older than crates/sim/src/lib.rs', stale.stderr)
+
     def test_the_budget_takes_the_scaled_timeout_and_an_explicit_one_wins(self):
         import resource_budget as budget
         seen = {}

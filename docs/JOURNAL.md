@@ -23813,3 +23813,27 @@ open" over seven open rows with exit 0, as the eighth's had a tranche
 long. The table now names a battery whose walk wrote no file.
 
 **DECISIONS 179.** `docs/audit/2026-12-07-fable-pass-eighteenth.md`.
+
+## 2026-12-10 — the pass: every lane was running the whole suite, and nobody had decided that (Fable 5.2, steering)
+
+Twenty-three landings took the Huge map's second battery from one game
+whole to five. A lane worked twelve minutes a landing and waited three
+hours, most of it on its own gate, the same as the tranche before. The
+last pass had cut three things out of that wait and none of them moved it.
+
+The cause was a word in the queue. A row's item was marked whole, a whole
+mark makes a lane run every timed test, and four lanes did that at once on
+a host with room for two. The pass before had looked at the same thing and
+left it, because it could not show what a lane catches before it gates.
+Two tranches of journals now say: the open rows, a count that moves when a
+game ends, and once in forty-three landings a three-second test nobody
+would have guessed. So a row's lane runs those and leaves the rest to the
+booking gate, which runs everything anyway. If that is wrong it will show
+as a red booking gate, twice, and the mark goes back.
+
+The handoff asked for a rule that would have stopped two lanes' rules
+meeting at a merge. There is none to write: neither lane holds the other's
+change until the driver merges them.
+
+**DECISIONS 181.** `docs/audit/2026-12-10-fable-pass-twentieth.md`.
+

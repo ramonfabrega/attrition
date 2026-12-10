@@ -1,7 +1,7 @@
-# Every rondata release test timed alone, 2026-12-09, tools/suite_timings.py (tree cf29c512).
+# Every rondata release test timed alone, 2026-12-10, tools/suite_timings.py (tree 07fec259).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 14,363 s over 3027 tests; --stale-only merged. Top 10 = 4661 s, top 30 = 7880, top 100 = 9457; 1276 tests under 1 s.
-# By module: held_out 4154 s / 312 tests, held_eighteenth 1662 s / 14 tests, held_nineteenth 1283 s / 8 tests, mapgen 687 s / 134 tests, held_seventeenth 523 s / 7 tests.
+# Sum 14,442 s over 3025 tests; --stale-only merged. Top 10 = 4661 s, top 30 = 7880, top 100 = 9494; 1270 tests under 1 s.
+# By module: held_out 4154 s / 307 tests, held_eighteenth 1741 s / 18 tests, held_nineteenth 1283 s / 8 tests, mapgen 687 s / 134 tests, held_seventeenth 523 s / 7 tests.
 672.80	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_rows_112_and_132
 615.42	diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_rows_40_to_100
 581.62	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
@@ -46,6 +46,7 @@
 34.02	diff::sample::tests::the_sample_s_ranges_to_8000_name_each_first_parting
 31.88	diff::start::by_size::tests::each_other_size_s_file_is_the_census_s_lobby
 31.00	diff::start_walk::recording::the_demand_s_game_is_whole_on_run1683
+28.12	diff::held_eighteenth::tests::row_132_s_elite_special_forces_0_0_casts_counterintelligence_on_3_122_on_4872
 27.17	diff::held_out::tests::row_57_s_closed_army_keeps_its_emptied_group_s_stamp_on_run2062
 26.54	diff::sample::tests::the_sample_s_ranges_to_3100_name_each_first_parting
 26.53	mapgen::tests::great_lakes_s_heights_are_the_start_dump_s_grid
@@ -55,6 +56,7 @@
 22.90	diff::held_eighteenth::tests::row_72_s_muster_keeps_the_last_of_a_tied_enemy_on_5611
 22.45	diff::battery::battery_floors_hold
 22.05	diff::start_walk::the_lobby_walked_from_the_built_start
+21.01	diff::held_eighteenth::tests::row_132_s_senator_4_153_re_typed_the_president_stands_on_its_point_on_4328
 20.18	diff::sample::tests::the_sample_s_ranges_to_5350_name_each_first_parting
 19.91	diff::held_out::tests::row_58_s_garrisoned_siege_paints_its_disc_as_it_dies_inside_on_9916
 19.36	diff::held_out::tests::row_57_s_spy_s_bribe_on_a_boarded_figure_is_handed_back_on_run2056
@@ -67,6 +69,7 @@
 17.91	diff::checksum_lines::candidates::word_packets_5
 17.39	diff::held_out::tests::row_54_s_builders_mend_the_camp_when_their_site_is_done_on_run2045
 16.29	diff::checksum_lines::candidates::word_packets_1
+16.08	diff::held_eighteenth::tests::row_132_s_missile_cruiser_4_140_launches_from_the_float_s_cell_on_3831
 15.68	diff::held_out::tests::row_97_s_flamethrower_staggers_off_a_dead_tank_s_slot_on_run2066
 15.43	diff::sample::tests::the_sample_s_ranges_to_4130_name_each_first_parting
 15.41	diff::held_out::tests::row_93_s_dead_fort_keeps_its_region_s_count_on_run1799_s_ranges
@@ -83,6 +86,7 @@
 13.75	diff::roman_word::run899b_s_road_search_on_18026_holds_node_for_node
 13.58	diff::sample::tests::the_sample_s_ranges_from_8001_to_10000_name_each_first_parting
 13.51	diff::russian_modern_pair::russian_modern_pair_s_road_search_on_4207_holds_node_for_node
+13.24	diff::held_eighteenth::tests::row_132_s_citizen_6_36_leaves_the_oil_platform_aboard_a_new_freighter_on_3464
 13.05	diff::sample::tests::the_sample_s_ranges_to_4500_name_each_first_parting
 12.98	diff::greek_classical_pair::greek_classical_pair_the_long_s_stride_walks_back_from_7865
 12.73	diff::unit::tests::the_suspend_s_stamp_is_a_48_grid_manhattan_on_every_capture
@@ -2854,11 +2858,7 @@
 0.01	checksum::tests::range_values_require_matching_shapes_and_a_known_field
 0.01	diff::harness::prefix::tests::the_overlap_checkpoint_keeps_the_earlier_start_and_group_boundary
 0.01	gamelog::tests::indexed_fields_keep_file_order_and_record_only_requested_names
-0.01	diff::held_out::tests::the_handoff_s_parity_held_out_line_is_the_pinned_scores
-0.01	diff::held_out::tests::the_handoff_s_parity_held_out_second_line_is_the_pinned_scores
-0.01	diff::held_out::tests::the_handoff_s_parity_held_out_third_line_is_the_pinned_scores
 0.01	checksum::playback::tests::a_joined_take_keeps_the_parted_lines_and_no_others
-0.01	diff::held_out::tests::the_handoff_s_parity_held_out_fourth_line_is_the_pinned_scores
 0.01	diff::held_out::tests::the_fifth_held_out_line_reads_as_pinned
 0.01	trace::ranges::tests::a_record_in_pieces_reads_as_the_whole_one
 0.01	recgame::tests::a_donor_may_differ_in_team_style_and_players_alone
@@ -2955,13 +2955,11 @@
 0.00	diff::held_out::tests::the_sixth_held_out_line_reads_as_pinned
 0.00	diff::held_out::tests::the_sixth_s_files_are_minted
 0.00	recgame::tests::the_borrowed_sections_move_with_neither_team_style_nor_players
-0.00	diff::held_out::tests::the_handoff_s_parity_held_out_fifth_line_is_the_pinned_scores
 0.00	diff::sample::tests::the_fold_counts_the_spent_batteries_whole_rows
 0.00	diff::held_out::tests::the_third_held_out_line_reads_as_pinned
 0.00	diff::sample::tests::the_handoff_s_parity_line_is_the_pinned_sample
 0.00	diff::held_out::tests::the_held_out_line_reads_as_pinned
 0.00	trace::checksums::tests::a_receipted_trace_requires_its_endpoint_checksum_and_detach
-0.00	recgame::tests::a_donor_may_differ_in_team_style_alone
 0.00	diff::start_walk::recording::sweep_4382_the_demand_over_style_zero_lobbies
 0.00	diff::checksum_lines::packets::packet_first_difference_distinguishes_bytes_ends_and_absent_ranges
 0.00	prefs::tests::the_default_prefs_word_is_default_profile_s

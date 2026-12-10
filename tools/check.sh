@@ -4,11 +4,29 @@
 set -e
 cd "$(dirname "$0")/.."
 case "$1" in
-  test|build|check|clippy|run) ;;
-  *) print -u2 'usage: zsh tools/check.sh {test|build|check|clippy|run} [Cargo arguments]'; exit 2 ;;
+  test|build|check|clippy|run|probe) ;;
+  *) print -u2 'usage: zsh tools/check.sh {test|build|check|clippy|run} [Cargo arguments] | probe <example> [arguments]'; exit 2 ;;
 esac
 CHECK_COMMAND="$1"
 shift
+# `probe`: a built example (`print_ranges`, `score_recording`) on one slot and
+# 4 GiB, where every Cargo line below takes eight slots of the host's twenty.
+# A probe compiles nothing, and behind four lane gates the eight waited 2,536 s
+# for a 46 s print (item 5148; DECISIONS 181 §3); item 5147 measured the binary
+# at 1.8 GiB. The ceiling is enforced: a probe that outgrows it is killed, and
+# `RON_PROBE_MIB` raises it. A binary older than a source is another tree's
+# answer and is refused; `zsh tools/check.sh build --release -p rondata
+# --examples` builds it.
+if [[ "$CHECK_COMMAND" == probe ]]; then
+  name="${1:?usage: zsh tools/check.sh probe <example> [arguments]}"
+  shift
+  binary="target/release/examples/$name"
+  build='zsh tools/check.sh build --release -p rondata --examples'
+  [[ -x "$binary" ]] || { print -u2 "check.sh probe: no $binary; build it once: $build"; exit 2; }
+  newer="$(find crates -name '*.rs' -newer "$binary" -print -quit 2>/dev/null || true)"
+  [[ -z "$newer" ]] || { print -u2 "check.sh probe: $binary is older than $newer; rebuild: $build"; exit 2; }
+  exec python3 tools/resource_budget.py --cpu 1 --memory-mib "${RON_PROBE_MIB:-4096}" -- "$binary" "$@"
+fi
 export CARGO_BUILD_JOBS=8
 export RUST_TEST_THREADS=2
 # `test` scales the execution timeout to the timed tests it selects, 1800 s the
