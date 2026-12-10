@@ -628,19 +628,25 @@ impl Sim {
             let index = self
                 .find_free(who, UNIT_BASE, BUILD_BASE)
                 .unwrap_or(i16::MAX);
+            // `Unit::set_type@00612fa0`'s `+1` block counts the captain
+            // only for a type with population, or one of population 0 that
+            // is `is(FIGHTERBOMBER)` or a governor-hero: the gate
+            // `Unit::close` takes it back behind (item 4159, the residue's
+            // 4187a). A scripted Transport Freighter (`POP` 0) is in no
+            // `num_units`. **It counts before the disc** (item 5156):
+            // `Unit::init@00612100:73`'s `Object::init` reaches
+            // `SubObject::init`'s `set_type(type, 1)` (vslot `+0x84`), and
+            // `update_seen(0)` (`+0x174`) comes at `:584`, so a newborn CEO
+            // (`0x165`) reads its own count in `UnitData::los`'s CEO term
+            // and lights its disc a fog cell wider. Row 92's `1/4`, who=1's
+            // first CEO, on 12621 (`docs/VISION.md` §6).
+            if head.is_none() && self.type_counts_in_muster(ty) {
+                self.track_unit_type(who, ty, 1);
+            }
             let u = self.init_figure(who, ty, index, pos);
             match (head, prev) {
                 (None, _) => {
                     head = Some(u);
-                    // `Unit::set_type@00612fa0`'s `+1` block counts the
-                    // captain only for a type with population, or one of
-                    // population 0 that is `is(FIGHTERBOMBER)` or a
-                    // governor-hero: the gate `Unit::close` takes it back
-                    // behind (item 4159, the residue's 4187a). A scripted
-                    // Transport Freighter (`POP` 0) is in no `num_units`.
-                    if self.type_counts_in_muster(ty) {
-                        self.track_unit_type(who, ty, 1);
-                    }
                 }
                 (Some(h), Some(p)) => {
                     // `Objects::init_unit@0065e0c0:92,174`: a follower's
