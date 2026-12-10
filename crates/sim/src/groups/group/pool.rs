@@ -635,12 +635,6 @@ impl Sim {
     /// building group, which `normalize` removes from the army instead.
     /// Row 92's who=5 army 0 (index 14, record 334) ticks on 10477 and
     /// stamps stance 0 on army 4's 39 members (run2270).
-    ///
-    /// **And an army's record it holds on the index** (item 5157,
-    /// `docs/RECGAME.md` §45): the same `normalize` counts a record that
-    /// names another army as readily, so when the army whose push took
-    /// the index ([`Self::pool_army`]) holds members there, this army takes
-    /// them ([`Self::army_take_held_record`]).
     pub(crate) fn army_take_index_record(&mut self, who: Player, slot: usize) {
         let w = who as usize;
         let a = &self.ai.armies[w].list[slot];
@@ -648,13 +642,8 @@ impl Sim {
         if !a.valid || !a.group.unlinked {
             return;
         }
-        match self.pool_army(who, s) {
-            Some(held) if held != slot => {
-                self.army_take_held_record(who, slot, held, s);
-                return;
-            }
-            Some(_) => return,
-            None => {}
+        if self.pool_army(who, s).is_some() {
+            return;
         }
         let Some(i) = self
             .orders
@@ -693,6 +682,23 @@ impl Sim {
     /// `army` 2, `order_num` 26 and `(ox, oy)` (15571, 36394) on 11497.
     ///
     /// [`GroupState::names`]: crate::groups::group::GroupState::names
+    ///
+    /// **At the army's own 256-frame tick only**: that tick is what acts on
+    /// the counted record and can write `+0x8`. Taken at every normalize
+    /// (the 128-frame one too), it moved row 40's wagon record off army
+    /// 7/6 on 4478, before that army's own close, and parted row 40 on
+    /// 4577 and row 132 on 5339.
+    pub(crate) fn army_take_held_at_tick(&mut self, who: Player, slot: usize) {
+        let a = &self.ai.armies[who as usize].list[slot];
+        let Some(s) = a.group.pool else { return };
+        if !a.valid || !a.group.unlinked {
+            return;
+        }
+        if let Some(held) = self.pool_army(who, s).filter(|&h| h != slot) {
+            self.army_take_held_record(who, slot, held, s);
+        }
+    }
+
     fn army_take_held_record(&mut self, who: Player, slot: usize, held: usize, s: u8) {
         let w = who as usize;
         let list = &self.ai.armies[w].list;

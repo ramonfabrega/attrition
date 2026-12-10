@@ -3602,6 +3602,9 @@ impl crate::ai::army::army_process_view::ArmyProcessView for SimProcess<'_> {
     fn normalize(&mut self) {
         self.s.army_normalize(self.who, self.slot);
     }
+    fn take_held(&mut self) {
+        self.s.army_take_held_at_tick(self.who, self.slot);
+    }
     fn count_type(&mut self, ty: i32) -> i32 {
         use crate::ai::army::army_process_view::{COUNT_GENERAL, COUNT_SPY};
         let line = match ty {

@@ -99,6 +99,9 @@ pub trait ArmyProcessView {
 
     // The callees.
     fn normalize(&mut self);
+    /// The tick's take of another army's record on this army's index
+    /// (item 5157, `Sim::army_take_held_at_tick`); none by default.
+    fn take_held(&mut self) {}
     /// `Army::count(COUNT_NON_DECOY_TYPE, ty)`.
     fn count_type(&mut self, ty: i32) -> i32;
     fn use_generals(&mut self);
@@ -160,6 +163,7 @@ pub fn army_process<V: ArmyProcessView>(v: &mut V, bypass: bool) {
 }
 
 fn tick<V: ArmyProcessView>(v: &mut V) {
+    v.take_held();
     v.normalize();
     // 1. Disband: the survivors walk home, then the slot is freed.
     if v.num_standard() < 1 && v.valid() && v.status() & MUSTERING == 0 {
