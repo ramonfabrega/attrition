@@ -8507,7 +8507,7 @@ turns it red: the source is the Village's (bonuses 0, limit 44), not the Town's 
 **The next word, 13776, leaders record 6**: `pop` (`+0x95c`, byte 2388) ours 19 theirs 17, and `reg_pop[5]`
 (byte 3684) ours 6 theirs 4. A Town's pop value is 3 and a Village's 1. `City::assimilate`'s `set_type` writes no
 `pop`, `reg_pop` or `world_pop`, so theirs' running sum keeps the Village's 1. Ours' `Sim::sync_pop_cities`
-recounts the live cities at its next writer and reads the Town. Read, not built.
+recounts the live cities at its next writer and reads the Town. ~~Read, not built.~~ Built by item 5163 (§50).
 
 **Not established**: a source that moves between a fix and the pass's reaching its cells across frames, with no
 fix of its own. Ours writes the fix's owners there (`docs/ATTRITION.md`, "What restarts the border pass").
@@ -8551,3 +8551,48 @@ The fix needs only the snap's reach, not its caller. The next word is row 40's 8
 by Δa 64 over 186,303 bytes. `adler_solve … run2260/map-18 builds 8040` finds three one-byte fits on three records
 (2042, 2021, 2058), 234 two-byte fits, and no drop or revert fit. So the solve does not name the record, and no
 take holds 8040's ranges.
+
+## 50. Parity held out, eighteenth: row 92 from 13776, a Chinese Town keeps the Village's pop (item 5163)
+
+**Row 92's first parting moves from 13776 to 15733** (builds, guys, units), on run2209 (East Indies, age 6,
+24,001 states). From the score test's print on this branch: leaders agree 13,776 → 15,741, and items agree 23,959
+→ 24,001, whole again. The other ten lines do not move. The eighteenth stays 6 of 8 whole. The other numbers are in
+`docs/journal/2026-12-10-item-5163.md`.
+
+**The value diff, 13776**, leaders record 6 (who=6, Shi Huangdi, Chinese):
+
+| field | byte | ours (base) | theirs | ours now |
+|---|---|---|---|---|
+| `pop` (`+0x95c`) | 2388 | 19 | 17 | 17 |
+| `reg_pop[5]` (`+0xe62 + 10`) | 3684 | 6 | 4 | 4 |
+
+**Which side acted.** Ours. A probe (behind `RON_PROBE_5163`, reverted whole) printed every change to
+`Census::pop` with its caller. In the window, ours' only write is the census sweep's recount
+(`ai_census.rs:512`, `plan_strategy` step 8) for who=6 on frame 13775, 17 → 19. Nothing wrote who=6's `pop` on
+13751: `Sim::assimilate` runs no `sync_pop_cities`. Theirs wrote nothing either. Its sum has no recount; it is the
+running total of five writers.
+
+**The rule.** `City::assimilate@00738e90` makes a Chinese owner's Village a Town with vslot `+0x84`,
+`Wall::set_type@00640da0`: `decrement_stats`, `SubObject::set_type@00662450`, `increment_stats`. None of the three
+writes `+0x95c`, `+0xe62` or `world_pop`. That was checked by grepping for the offsets, and for the raw addresses
+`0xe3acec` and `0xe3b1f2`, which appear only in `City::check_upgrade`. So theirs' sum keeps the Village's 1 for good,
+and `City::close@00737550` later takes the Town's 3 off it. **Built**: `Census::pop_unwritten` and
+`reg_pop_unwritten` carry the delta that no writer saw. `SimAssimilate::town_up` records it through
+`Sim::note_unwritten_pop`, at the city building's cell region below `0x40`, which is the same region `close`
+subtracts at. `Sim::sync_leader_pop`'s recount starts from those values. `docs/AI.md`'s `pop` paragraph is amended
+in place.
+
+- Test: `a_chinese_assimilation_s_town_keeps_the_village_s_pop` (sim). A Chinese taker assimilates a captured
+  Village, and the recount reads (1, 1), not (3, 3). The close then leaves (−2, −2).
+- Mutation: `tools/mutate.py --edit crates/sim/src/cities/city_views.rs` turns `note_unwritten_pop` off.
+  Result: `mutation: held — zsh exited 101`, with left (3, 3) against right (1, 1).
+
+**The next word, 15733**: units, builds and guys part together. Units range 7435, record 79: who=4's unit
+slot 2967 (type 349) at (55032, 29208). Its `unit_masks2` is ours 0, theirs 16, and `recharging` is ours 40,
+theirs 0. Its `order.target` reads `ox` ours 2018, theirs 5. Builds record 2018 reads `targeted` ours 1, theirs 0.
+Guys record 79 reads `cur_time` ours 0, theirs 39. This is one unit's target: ours aims at building 2018 and
+theirs does not.
+
+**Not established.** A dump stood up by `build_sim` carries no unwritten delta. A game that the original played
+through such an assimilation before the dump's frame would recount to the live cities, not to the original's sum.
+No row stands up past one. `world_pop` is not carried, and no line prints it.

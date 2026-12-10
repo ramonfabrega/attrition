@@ -48940,6 +48940,10 @@ minutes waited on another lane.
 - **Read by item 5147** (`docs/RECGAME.md` §39.1): on 10477 theirs' who=5 army 0, unlinked on index 14, ticks and
   writes stance 0 on record 334's 39 members (`--rec units:16`: 1 on both sides through 10476). With army 0's
   normalize taking that record, `print_ranges … 10476 10700` reads 0 ranges. Runs 2307 and 2308 reserved, not taken.
+- **Read by item 5163** (`docs/RECGAME.md` §50): on 13776 leaders record 6 parts on `pop` (ours 19, theirs 17)
+  and `reg_pop[5]` (6, 4). The Town `City::assimilate` made on 13751 kept the Village's pop value in theirs' sum.
+  With that carried, `print_ranges … 13770 16200` agrees on leaders to 15740 and parts on 15741 (record 7's
+  `flags`). Run 2337 reserved, not taken.
 
 Run 2271 was reserved for a packet and not taken.
 ## run2268 — parity held out, eighteenth, row 132's file to 3,158, a packet at logger frame 3152 (2026-12-08, item 5128, `att-5128`)
@@ -49242,6 +49246,9 @@ relaunch, no page fault. Map 18, seed 12345. Disk 214 GB free before, 187 after 
   is who=6's city 27, turned into a Town by `City::assimilate` on 13751 after its fix. With the fix taken when
   the call ends, `print_ranges … 13750 14400` reads 0 ranges; run2270's leaders part next on 13776 (`pop`,
   `reg_pop[5]`).
+- **Read by item 5163** (`docs/RECGAME.md` §50): with the Town keeping the Village's pop, `print_ranges … 13770
+  16200` agrees on world to 15739; builds and guys part first on 15733 (builds record 2018's `targeted` ours 1,
+  theirs 0).
 
 Run 2328 was reserved and not taken.
 ## run2325 — parity held out, nineteenth, row 40's file from 7282 to 7536 with every line's ranges (2026-12-09, item 5155, `att-5155`)
