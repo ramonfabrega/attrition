@@ -1573,10 +1573,6 @@ impl Sim {
         let is_build = matches!(target, Obj::Building(_));
         let aa = is_build && tp.has(mask::ANTI_AIR);
         let mut v: i32 = tp.cost.wrapping_mul(4);
-        let probe = std::env::var("RON_PROBE_5166").is_ok()
-            && (15728..=15734).contains(&self.frame)
-            && matches!(attacker, Obj::Unit(i) if self.units[i].owner == 4 && self.pos_of(attacker) == crate::Pos::new(55032, 29208));
-        if probe { eprintln!("P5166 ct {:?} cost {} v0 {v} tp.attack {} combat_role {} human? ai {ai}", target, tp.cost, tp.attack, tp.combat_role); }
         // **A wonder's worth is a twenty-fifth** (`0064e783`–`0064e799`, the
         // target's vslot `+0x2c`, `BuildData::is_wonder`): `cost × 4 / 25`,
         // signed, ahead of every multiplier below.
@@ -1648,7 +1644,6 @@ impl Sim {
         }
         let t_attack = self.attack_of(target);
         let left = self.hits_left(target);
-        if probe { eprintln!("P5166 ct   after class v {v} t_attack {t_attack} left {left}"); }
         // **The gate is the type record's attack, the factor the object's**
         // (item 5024, `docs/RECGAME.md` §20.4; `64e9f9`: `cmpl $0,
         // 0x1e8(type)`, then `64ea9b`'s `call *0x120`, `UnitData::attack`).
@@ -1772,7 +1767,6 @@ impl Sim {
         // **`0064ef4b`, both arms.** A human multiplies; a computer
         // leader on the lobby's own difficulty divides, and a candidate it
         // cannot hurt at all scores zero rather than dividing by nothing.
-        if probe { eprintln!("P5166 ct   before dmg v {v} dmg {dmg}"); }
         if ai {
             if dmg == 0 {
                 return 0;
@@ -1961,7 +1955,6 @@ impl Sim {
                 v /= i32::from(self.units[u].full) + 1;
             }
         }
-        if probe { eprintln!("P5166 ct   before clamp v {v}"); }
         if v < 0 {
             v = 9_999_999;
         }
