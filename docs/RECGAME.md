@@ -8760,3 +8760,46 @@ theirs does not.
 **Not established.** A dump stood up by `build_sim` carries no unwritten delta. A game that the original played
 through such an assimilation before the dump's frame would recount to the live cities, not to the original's sum.
 No row stands up past one. `world_pop` is not carried, and no line prints it.
+
+## 55. Parity held out, eighteenth: row 132 from 6405, a held Supercollider is the space race's own site (item 5168)
+
+**Row 132's first parting moves from 6405 to 7684** (leaders), on run2211 (East Indies, age 8, closed by the original
+on 11845). From the score test's print on this branch: units agree 7,383 → 7,745, leaders 6,406 → 7,684, items 9,293
+→ 11,824, and every other line moves past 7,684. The eighteenth stays 6 of 8 whole. The other numbers are in
+`docs/journal/2026-12-10-item-5168.md`.
+
+**The value diff, 6405**, leaders record 5 (who=5), ours (base) | theirs | ours now. On run2246, `print_ranges`
+reads 3 ranges over 6402..6405 on the base and 0 now.
+
+| field | ours (base) | theirs | ours now |
+|---|---|---|---|
+| `escrow[0]` (`+0x468`) | 31 | 30 | 30 |
+| `escrow[3]` (`+0x474`) | 757 | 756 | 756 |
+| `bucket[0]` | 728 | 727 | 727 |
+| `bucket[3]` | 5838 | 5837 | 5837 |
+
+**Which side acted.** Both sides charge who=5's repair of its own Supercollider (building 288) 1 food and 1 wealth,
+through `Unit::do_repair@005ee420` (`docs/CITIES.md` §9.3), at a spacing set by the wonder's price (item 5164).
+
+**The price.** run2342's packet on 6404, under `step4.py`:
+- `TypeData::get_cost@00664090` on `0x21d` with the repair's arguments answers **2720**. Ours priced it 2240.
+- who=5's four wonder counters are those ours reads: held 2, unbuilt 0, team 4 − 2 + 0.
+
+The difference is the space-race arm. `LeaderData::has_unbuilt_wonder@006da470` answers `has_wonder(t)` before it
+looks for a site. So a standing Supercollider is the race's own, and the count is 2 + 2 × (2 + 1) = 8, where ours'
+site-only test counted 6.
+
+**Built**: `Sim::wonder_ramp_count` asks `wonders_held` before the site, for its own leader and for its allies.
+`docs/COSTS.md`'s "A wonder is ramped by every wonder" is amended in place.
+
+- Test: `a_held_supercollider_prices_the_space_race_as_its_own_site` (sim).
+- Mutation: the site-only test, as on the base. Result: `mutation: held — zsh exited 101`.
+
+**The next word, 7684**: 27 ranges, all on leaders record 5 (who=5).
+- `collected[0]`, `[1]`, `[2]` and `[5]` are each one higher in theirs.
+- Its ledger words part, some by one and some by thousands. Range 752 reads ours 5,440 and theirs 80.
+
+That is a spend in theirs on the tick from 7683, about 5,360 of a good, that ours does not make.
+
+**Not established.** `team_has_unbuilt_wonder`'s half, an ally's held race wonder, is from the listing alone: no row
+reaches it. The other wonders' prices on the packet (380 to 1780, and 0 for seven types) were not held against ours.
