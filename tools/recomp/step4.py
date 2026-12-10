@@ -188,6 +188,37 @@ class Stubs:
                     self.ret(0, 0)
                     break
                 s += w
+        elif name == "_itow_s":  # cdecl: (value, buf, size, radix) -> 0; a message's number (item 5165)
+            v, buf, size, radix = self.arg(0), self.arg(1), self.arg(2), self.arg(3) or 10
+            v = v - (1 << 32) if v & 0x8000_0000 and radix == 10 else v
+            digits, n = "", abs(v)
+            while True:
+                digits = "0123456789abcdefghijklmnopqrstuvwxyz"[n % radix] + digits
+                n //= radix
+                if not n:
+                    break
+            text = ("-" if v < 0 else "") + digits
+            self.uc.mem_write(buf, (text[: max(size - 1, 0)] + "\0").encode("utf-16-le"))
+            self.ret(0, 0)
+        elif name in ("wcscpy_s", "wcscat_s"):  # cdecl: (dst, size, src) -> 0 (item 5165)
+            dst, src, text = self.arg(0), self.arg(2), b""
+            if name == "wcscat_s":
+                while self.uc.mem_read(dst, 2) != b"\0\0":
+                    dst += 2
+            while (ch := bytes(self.uc.mem_read(src + len(text), 2))) != b"\0\0":
+                text += ch
+            self.uc.mem_write(dst, text + b"\0\0")
+            self.ret(0, 0)
+        elif name == "_wcsnicmp":  # cdecl: (a, b, n) -> <0, 0, >0, case folded (item 5165)
+            a, b, n, r = self.arg(0), self.arg(1), self.arg(2), 0
+            for i in range(n):
+                x = int.from_bytes(self.uc.mem_read(a + 2 * i, 2), "little")
+                y = int.from_bytes(self.uc.mem_read(b + 2 * i, 2), "little")
+                x, y = ord(chr(x).lower()), ord(chr(y).lower())
+                if x != y or not x:
+                    r = (x - y) & 0xFFFF_FFFF
+                    break
+            self.ret(0, r)
         elif name in ("wcslen", "strlen"):  # cdecl: (s) -> its length in characters
             w = 2 if name == "wcslen" else 1
             s, n = self.arg(0), 0
