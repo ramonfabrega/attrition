@@ -8710,9 +8710,10 @@ out: `who` is 2 on both frames. Within 2,000 of the Granary stand only who=2's o
 8040 aims at it or lands within 14,000, so `do_damage`'s two arms are unlikely. Theirs' draws on 8039 name nothing
 on the Granary.
 
-**Not established.** Which caller set the bit. The candidates left are a garrison that came and went inside the
+**Not established.** ~~Which caller set the bit. The candidates left are a garrison that came and went inside the
 frame (then `check_capture`, `update_hits` or `close`), `Leader::blow_up_units`, and a unit caller whose `+0xac`
-record is the Granary's. run2336b was the `cover=1` twin meant to name it, and its window did not arm (`docs/RUNS.md`).
+record is the Granary's.~~ Narrowed by item 5165 (§52): a city capture on 8039 hands who=5's `5/2073` to who=1
+as `1/2042`, and the Granary's bit is written after `Objects::process_all`, not inside it. run2336b was the `cover=1` twin meant to name it, and its window did not arm (`docs/RUNS.md`).
 The next item opens on that twin with `window=` on its own line of `rontrace.cfg`, or on a packet at
 `RON_STATE_FRAME=8039` with `--watch` on the Granary's `+0x60`.
 
@@ -8760,6 +8761,46 @@ theirs does not.
 **Not established.** A dump stood up by `build_sim` carries no unwritten delta. A game that the original played
 through such an assimilation before the dump's frame would recount to the live cities, not to the original's sum.
 No row stands up past one. `world_pop` is not carried, and no line prints it.
+
+## 52. Parity held out, nineteenth: row 40 from 8040, the Granary's `0x4000` comes after the object walk (item 5165)
+
+**The word.** Row 40 (run2260) parts first on 8040, `builds`, who=2's Granary `2/2042` (TI 423, at (7584, 43488)),
+`build_masks` (`+0x60`) ours 4352 (`0x1100`), theirs 20736 (`0x5100`) (§49). No score moved: this is the row's
+first act under DECISIONS 134 §9, and it names the term.
+
+**The take.** run2339 (`docs/RUNS.md`): row 40's file to 8043 at `cover=1` with `window=8037-8041` on its own line
+of `rontrace.cfg` (the window armed: `report.py … summary` reads `window 8037..8041`), and a packet at
+`RON_STATE_FRAME=8039`. `live_session.py` now writes each space-separated `--cover` key on its own line.
+
+**The capture on 8039.** The coverage on 8039 against 8037, 8038, 8040 and 8041 enters 112 functions on that frame
+alone, among them `Cities::capture_city`, `City::capture`, `City::find_buildings`, `Build::check_capture`,
+`Build::swap_team` and `Wall::swap_team`. `print_ranges … run2336/map-18 8039 8040 --rec builds:-1` names the one
+building that changes hands: who=5's `5/2073` (TI 414, city 6, at (36960, 40032)) is gone on 8040 and who=1's
+**`1/2042`** stands in its place. The new record's `o` is the Granary's `o`. Ours agrees on that capture: on 8040
+the Granary's `build_masks` is the only range that parts. Both sides carry `0x100` (`regen_roads`) on the Granary
+from 8040.
+
+**The packet** (`tools/recomp/step4.py` on run2339's `frame-snapshot.bin`, the Granary at `0x15be1684`, `+0x60`
+`0x1000` going in; `5/2073` at `0x150ec72c`):
+
+- `Build::process@0061edf0` on `5/2073` is the capture: `check_capture@006276a0` calls `capture_city(1, 6, 5)`
+  (hooked: `[esp+4..12]` 1, 6, 5; return 1). It writes `0x4000` on `5/2073` (`eject_contents+0x8a`, then
+  `clean_queue+0x39a` keeps it), never on the Granary.
+- `Cities::capture_city(1, 6, 5)` alone (this `0xc09960`, `cities`) returns city 4 and does not write the Granary.
+- **`Objects::process_all@0065dce0`, the whole walk** (14,471,626 instructions, 621 functions, the capture among
+  them) writes the Granary's `+0x60` only from `Wall::process+0x3ff` and `+0x41b`, `0x1000` both times. **Neither
+  `0x100` nor `0x4000` is set inside the walk.**
+- `Game::do_frame` itself stops at its 19th instruction on an unmapped TEB read, as EMULATOR §8 warns.
+
+**So** the Granary's two bits are written after `Objects::process_all` on tick 8039, by a later phase of the frame.
+Ours writes `0x100` there too and not `0x4000`. The candidates among the 8039-only functions are post-walk:
+`City::regen_roads`, `Region::fix_borders`, `Armies::update_city`, `Leader::lost_a_city`, `Wall::mask_city`.
+Theirs' 0x4000 most likely rides the same pass that sets `0x100`.
+
+**Not established.** The phase and its function. The next word opens on ours' writer of the Granary's
+`regen_roads` on 8039 (a `RON_DEBUG_BUILDS=8039-8040` walk, or a probe on the writer), then the original's
+function at that phase on run2339's packet with `--watch 0x15be1684+0x60:2`. `Leaders::process_all@006ed2a0` and
+`Leaders::end_process_all@006ed070` are the first entries to try.
 
 ## 55. Parity held out, eighteenth: row 132 from 6405, a held Supercollider is the space race's own site (item 5168)
 
