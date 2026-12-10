@@ -2,6 +2,10 @@
 
 pub mod flag_reads;
 pub mod frame;
+// Item 5175's lister: every port of a `find_building`, `find_unit` or
+// `find_unit_ordered` call, beside the original's walk.
+#[cfg(test)]
+mod radius_callers;
 pub mod seam;
 // Item 5062's lister: the siblings of nine mended reads, each beside the
 // original's read at its address, held to the source.
