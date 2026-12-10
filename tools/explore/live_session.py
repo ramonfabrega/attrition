@@ -202,7 +202,10 @@ def stage(args):
     full_start = getattr(args, 'dump_all_start', False)
     window = tuple(getattr(args, 'log_window', None) or ((0, 2) if full_start else DEFAULT_WINDOW))
     detail = list(getattr(args, 'detail', None) or DEFAULT_DETAIL)
-    cover = getattr(args, 'cover', None) or 'cover=0'
+    # Item 5165: `--cover "cover=1 window=LO-HI"` once armed no window, because
+    # `tracer.c`'s `read_cfg` reads one key a line (item 5162, run2336b): each
+    # space-separated key is written on its own line.
+    cover = '\n'.join((getattr(args, 'cover', None) or 'cover=0').split())
     callwin = getattr(args, 'callwin', None)
     cmd_file = getattr(args, 'cmd_file', None)
     minute = getattr(args, 'ffwd_minute', None)
@@ -350,7 +353,7 @@ def main():
                    help=f'rise2.ini LogStartFrame/LogEndFrame; default {DEFAULT_WINDOW}')
     s.add_argument('--detail', action='append', metavar='SECTION:CAT[=N],...',
                    help="setlog.py's spelling, repeatable; default " + ' '.join(DEFAULT_DETAIL))
-    s.add_argument('--cover', help="rontrace.cfg's first line; default cover=0")
+    s.add_argument('--cover', help="rontrace.cfg's first lines, one key a word; default cover=0")
     s.add_argument('--cursor', metavar='X,Y',
                    help="rontrace.cfg's cursor=X,Y: the resting cursor pinned there (click.h; Loop 3432)")
     s.add_argument('--hover', action='store_true',
