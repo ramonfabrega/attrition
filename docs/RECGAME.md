@@ -8214,6 +8214,41 @@ take's whole window (5134 holds no set). On 5138 theirs' `attack_ox` 28, ammo 37
 `targeted` 1 are now ours. Tests: `a_general_inside_is_the_owner_s_grafted_general` (sim; the seam's answer turns
 it red).
 
+### 40.2 Row 40 from 7286: a newborn's figures seat their last angle at INITIAL (item 5155)
+
+**The word.** 5153 landed row 40 on 6721. The merge that met 5151's spellcaster rule moved it to 7286 (guys, units),
+re-pinned by the driver at `19bab438b`. `tools/adler_solve.py … run2260/map-18 units,guys 7286` names no field: both
+lines part by the same Δa (64501, −1020), and the joint solve places it in no single record. run2325 (`docs/RUNS.md`)
+holds every line's ranges from 7282 to 7536.
+
+**The direction.** `print_ranges … run2325/map-18 7283 7286 --all`: 7283 to 7285 agree. On 7286, sixteen ranges part,
+the same field on eight figures. Who=1's Trebuchets `1/35` (slot 3552) and `1/95` (slot 3554), TI 266, first stand
+on 7286 (`collide_frame` 7285). Each figure's `last_angle` (`+0x1c`) reads ours 1372003669 and 1491307861 (each
+figure's own `angle`), theirs 1431655765 (`0x55555555`) on all four. `x`, `y`, `angle` and the `last_x`/`last_y` beside
+it agree. Neither figure has taken a `Guy::move` head since it was made: theirs' `last_angle` is the value from birth.
+
+**The rule.** `Unit::init@00612100` writes the unit's `angle` `0x55555555` (`:79`), clears and inits each figure
+(`Guy::clear` zeroes `+0x1c`; `:500`–`540`), and seats the unit with `set_new_location(x, y, 1, 1)` (`:549`).
+`param_3` hands each figure to `Guy::set_new_location(…, 1)`, which copies the point into `last_x`/`last_y`
+(`005d86f0:66–70`). `param_4`'s `Guy::set_angle(guy 0, angle, 1)` writes `last_angle` beside `angle` and recurses
+into the crew (`005d9010:33`). So every newborn carries `last_angle` `0x55555555` until a `Guy::move` head
+(`005d9240:44–50`), `come_out`'s seat or another snap rewrites it. Ours' `Sim::init_unit` ported the seat's
+helicopter half and left each figure's `last` empty, so the guys line (`checksum/guys.rs`, `last.unwrap_or((body.pos,
+facing))`) printed whatever the figure faced at the dump. A unit that comes out (`Unit::come_out:518`) or walks
+rewrites `last` before any dump reads it, which is why no row met this until a unit turned without either.
+
+**The build, parked.** `Sim::init_unit` calling `Sim::guys_last_on_point` at the seat, the facing still `INITIAL`
+(`a67a5eaa4`, with its test `a_newborn_s_figures_seat_their_last_angle_at_initial` at `3908c05dd`; the branch
+`worktree-att-5155-build`). On it `print_ranges … run2325/map-18 7283 7536` reads **0 ranges differ**, and row 40
+moves 7286 → 8040 (builds; units and guys 9,056 → 9,057 agreeing). **It also breaks a whole row**: row 112 of the
+eighteenth (run2210) parts on 11887, units and guys alone, 13,012 of 13,014 states. A floor does not fall to
+land a gain, so the build is reverted on the landing (`docs/RUNS.md` run2325; item 5155's journal). The term stands:
+who=1's newborn Trebuchets `1/35` and `1/95`, guys `last_angle` ours 1372003669 and 1491307861, theirs `0x55555555`.
+
+**Not established.** Which path makes the two Trebuchets on 7285, and which call turns their figures before the dump
+without a `Guy::move` head. What row 112's 11887 is: by the build's reading, a newborn whose `last_angle` theirs
+rewrites by a path ours lacks. run2236 holds that state's ranges, so the next word reads it before the build.
+
 ## 41. Parity held out, nineteenth: row 140 from 5957, a bleed on another's ground is first contact (item 5138)
 
 **Row 140 goes from 1 line whole to 10 of 12** (`score_recording` on run2265, 24,001 states). Leaders, builds,
@@ -8364,3 +8399,64 @@ alone holds `0x2000000`. The record is who=2's `2/53`, Assault Marines (TI 122),
 - The SEAM beside the computer block (`ai_driven` standing for both `leader_flags & 4` and `unit_masks & 0x40000`)
   is unchanged. In theirs, every unit of a human leader without `0x40000` returns at the block's exit; ours returns
   there only under `ai off`, and the tail's arms refuse a human one by one (parked 5151a).
+
+## 44. Parity held out, nineteenth: row 120 from 4852, the script's idle Citizen is on the map and moves in a group of its own (item 5139)
+
+**Row 120's first parting goes from 4852 to 11497** (`score_recording` on run2264, 24,001 states). Units and
+groups agree on 4,852 → 11,497 states, guys 5,011 → 11,497, world 5,012 → 11,497 (the four part first on 11497),
+builds 5,037 → 11,575, leaders 5,037 → 11,592, cities 5,153 → 11,621, goods 5,334 → 11,686, ammo 8,340 → 13,367,
+deaths 10,544 → 16,910, items 5,789 → 23,551; walls stay 24,001. `print_ranges … run2279/map-18 4848 5102` on the
+built tree: **0 ranges differ** (thirteen on 4852 on the base). The nineteenth stays 5 of 8 whole.
+
+**The value diff on 4852** (`print_ranges … run2279/map-18 4848 4852 --rec groups:388`, `--rec groups:389`; who 6
+is a computer, seat 0 the human):
+
+| record | field | ours (base) | theirs | ours now |
+|---|---|---|---|---|
+| groups 388 | `list[0]` | 2007 | 2015 | 2015 |
+| groups 389 | `list[0]`, `buildings` | 2015, 1 | 13, 0 | 13, 0 |
+| groups 389 | `form`, `ox`, `oy`, `form_num` | −1, 0, 0, 0 | 9, 29088, 7392, 1 | as theirs |
+| groups 389 | `order_num`, `role`, `speed` | 0, 0, 0 | 1, 262912, 25 | as theirs |
+| groups, who 6 | `last_group` | 389 | 388 | 388 |
+| units, Citizen `6/13` (slot 377) | `group`, `to`, `orig` | −1, (29112, 7416), −1 | 389, (29088, 7392), (29088, 7392) | as theirs |
+| units, Citizen `6/26` (slot 532) | `orders.count`, `orders_x/y` | 1, (29112, 7416) | 0, (32044, 9999) | as theirs |
+
+**The direction: ours made the records.** Backtraces at the group pushes and at who 6's move orders on 4851,
+through the solve walk (`RON_ADLER_SOLVE=groups:4852`, probes behind one env guard, reverted whole), name one
+script run, `production_ai` → `aibestbuildlibrary.bhs`:
+
+1. The worker top-up, `find_num_idle_unit(who, "Citizen")` counted two idle Citizens, so its sums sent
+   `train_unit_at_with_cost` to the second city: ours pushed `[2007]` (the Town) into 388.
+2. `assign_idle`'s loop `for (idle = find_idle_citizen(who); idle > -1; …) unit_move_order(who, idle, x, y)`
+   took Citizen `6/26`, then `6/13`. Each got a bare `add_move_order` to (29112, 7416), the point 48-snapped,
+   and no group.
+3. The Scholar's `train_unit_with_cost` pushed `[2015]` (a University) into 389.
+
+`6/26` stands inside unit `6/33` (`inside_up` 33, `inside_up_who` 6) with its group 385 on both sides. Theirs
+never clears that group, so its move never ran on 26.
+
+**The rule.** `ScenarioFuncSet::find_idle_citizen@009ead70` and `find_num_idle_unit@009f3390` ask vslot
+`+0xbc`, `UnitData::is_on_map@0046ce30`, and vslot `+0xe8`, `UnitData::is_captain`.
+
+- **`is_on_map` is `inside_up < 0`**: a unit aboard a transport is off the map, just as one in a building is.
+  Ours' `idle_captain` tested `inside` (a building) alone, so it counted and found the passenger.
+- **`unit_move_order@009f71a0` moves the captain through a group of its own.** It takes vslot `+0xe4`,
+  `UnitData::get_captain`, then inlines `Unit::clear_orders`, calls `Unit::set_group(-1, 0)` and `Group::add`,
+  and makes `Groups::push_group(who, g, 1)`. It moves the slot with `action_move_near(x·192+96, y·192+96, 0,
+  QUEUE_NEW, 0, 0, MOVE_TO, 1, −1, −1, 0)`, `ignore_orders` cleared around the call.
+
+With the passenger out of the count, the top-up's sums no longer reach 2007. The University's push takes 388,
+and `6/13`'s group takes 389 with `form` 9 and the unsnapped point.
+
+**Built** in `crates/sim/src/ai/ai_host.rs`: `idle_captain` (no `inside`, no `inside_unit`, no `o_up`, no order)
+and `unit_move_order` (`top_captain`, `clear_orders`, `set_group(None)`, a one-unit `push_group(…, true)`,
+`group_action_move_near`). **Test**: `the_script_s_idle_citizen_is_on_the_map_and_moves_in_a_group_of_its_own`
+(sim, `ai/ai_make/tests.rs`).
+
+**What is not established.**
+- `find_idle_citizen` skips a unit whose current order answers its vslot `+0x10`. Ours asks `order_type ==
+  NONE`, as `find_num_idle_unit` does. The two differ for an order whose `+0x10` is 0; no row has reached one.
+- `active_unit_slot@009e3160` admits a unit whose `+8 & 1` is set or whose `o_up` is not negative. Ours keeps
+  `valid_unit`.
+- `ScenarioData::ignore_orders`, cleared around the move, is not carried; no row sets it.
+- The next word is row 120's 11497 (units, groups, guys and world), not read.

@@ -854,9 +854,20 @@ impl ScriptHost<'_> {
         }
     }
 
-    /// `UnitData::order_type() == NONE` and a captain not inside anything.
+    /// `UnitData::order_type() == NONE`, vslot `+0xbc`
+    /// `UnitData::is_on_map@0046ce30` and vslot `+0xe8`
+    /// `UnitData::is_captain`: `find_num_idle_unit@009f3390` and
+    /// `find_idle_citizen@009ead70` ask both. `is_on_map` is `inside_up <
+    /// 0`, so a unit aboard a transport is off the map as one in a
+    /// building is (item 5139: row 120's Citizen `6/26`, aboard `6/33`, is
+    /// no idle Citizen in the original on 4851), and a squad member is no
+    /// captain.
     fn idle_captain(&self, u: usize) -> bool {
-        self.sim.units[u].inside.is_none() && self.sim.order_type(u) == index::NONE
+        let unit = &self.sim.units[u];
+        unit.inside.is_none()
+            && unit.inside_unit.is_none()
+            && unit.o_up.is_none()
+            && self.sim.order_type(u) == index::NONE
     }
 
     fn find_idle_citizen(&mut self, who: i32) -> Value {
@@ -1220,15 +1231,38 @@ impl ScriptHost<'_> {
         if !self.sim.world.tile_in_bounds(Pos::new(x, y)) {
             return BAD;
         }
-        // The captain of whatever carries it; the simulation's units are
-        // all captains, and a garrisoned one is ordered where it stands.
-        self.sim.clear_orders(u);
+        // `ScenarioFuncSet::unit_move_order@009f71a0` (item 5139): the
+        // unit's captain (vslot `+0xe4`, `UnitData::get_captain`) has its
+        // orders cleared (`Unit::clear_orders` inline) and its group set to
+        // −1, is `Group::add`ed alone and pushed with `force` 1 — a slot of
+        // its own, the formation's record — and the group is moved with
+        // `action_move_near(x·192+96, y·192+96, 0, QUEUE_NEW, 0, 0,
+        // MOVE_TO, 1, −1, −1)`. Row 120's Citizen `6/13` on 4851: theirs'
+        // slot 389, `form` 9, `ox`/`oy` (29088, 7392), the point unsnapped.
+        let c = self.sim.top_captain(u);
+        self.sim.clear_orders(c);
+        self.sim.set_group(c, None);
+        let mut g = crate::groups::group::Group::stack(self.sim.units[c].owner);
+        self.sim.group_add(&mut g, c);
+        if !self.sim.push_group(&mut g, true) {
+            return OK;
+        }
         let dest = Pos::new(
             x * UNITS_PER_TILE + UNITS_PER_TILE / 2,
             y * UNITS_PER_TILE + UNITS_PER_TILE / 2,
         );
-        self.sim
-            .add_move_order(u, dest, MoveKind::MoveTo, QueuePos::New, true);
+        self.sim.group_action_move_near(
+            &g,
+            dest,
+            0,
+            QueuePos::New,
+            false,
+            crate::movement::Angle(0),
+            MoveKind::MoveTo,
+            true,
+            -1,
+            -1,
+        );
         OK
     }
 
