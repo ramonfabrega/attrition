@@ -1594,23 +1594,18 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // 13775 reads 17, not 19; leaders 13,776 -> 15,741, items 23,959 ->
         // 24,001 (whole); the first parting 13776 -> 15733 (builds, guys,
         // units).
+        // Item 5166 (§53), a raiding siege ship's `× 5000` is a dock's
+        // alone: who=4's Battleship `4/79` weighs who=5's Auto Plant
+        // `5/2018` at 5530 and keeps the Citizen `5/5` it ties on 15732;
+        // units, guys, ammo, deaths, groups, leaders, cities, goods and
+        // world whole (24,001), builds 15,741 -> 23,123; the first parting
+        // 15733 -> 21792 (builds).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                15733, 15741, 24001, 15980, 15821, 15778, 15733, 15741, 15749, 24001, 18009, 15740,
+                24001, 23123, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
             ],
-            first: &[
-                ("units", (15733, Some(3099321046), 805953021)),
-                ("builds", (15733, Some(2038810095), 3091711470)),
-                ("ammo", (15734, Some(170413959), 615465172)),
-                ("deaths", (15801, Some(466431162), 475147453)),
-                ("groups", (15769, Some(3150986524), 3412933917)),
-                ("guys", (15733, Some(970523269), 1590034093)),
-                ("leaders", (15741, Some(719632333), 3632183117)),
-                ("cities", (15749, Some(596318947), 1741101766)),
-                ("goods", (18009, Some(1672373464), 1807574296)),
-                ("world", (15740, Some(3823315027), 1594566739)),
-            ],
+            first: &[("builds", (21792, Some(417281465), 251868602))],
             over: None,
         }),
     }),
