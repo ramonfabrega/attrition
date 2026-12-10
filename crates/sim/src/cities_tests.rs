@@ -11520,6 +11520,40 @@ fn a_set_type_writes_each_figure_s_last_on_its_point() {
     );
 }
 
+/// **A newborn's figures seat `last` on their point at `INITIAL`** (item
+/// 5155, `docs/RECGAME.md` §40.2): `Unit::init@00612100:549`'s
+/// `set_new_location(x, y, 1, 1)` copies the point into `last_x`/`last_y`
+/// and snaps `last_angle` with the unit's `0x55555555`. Row 40's
+/// Trebuchets `1/35` and `1/95` (TI 266), born on 7285 and turned before
+/// the dump, print 1431655765 on all four figures in run2325; ours printed
+/// the turn.
+///
+/// Made to fail with the seat's `guys_last_on_point` dropped.
+#[test]
+fn a_newborn_s_figures_seat_their_last_angle_at_initial() {
+    let (mut sim, [_, _, _, foot], _) = untargeted_sim();
+    let d = sim.init_unit(0, foot, tile_pos(30, 30));
+    let pos = sim.units[d].pos;
+    assert!(!sim.units[d].guys.is_empty());
+    for (g, guy) in sim.units[d].guys.iter().enumerate() {
+        let at = guy
+            .follow
+            .map_or(sim.units[d].movement.body.pos, |f| f.body.pos);
+        assert_eq!(
+            guy.last,
+            Some((at, crate::movement::Angle::INITIAL)),
+            "guy {g}: the seat and the unit's 0x55555555"
+        );
+    }
+    assert_eq!(sim.units[d].movement.body.pos, pos);
+    // A turn no `Guy::move` head copies leaves the seat's angle.
+    sim.units[d].movement.facing = crate::movement::Angle(1_372_003_669);
+    assert_eq!(
+        sim.units[d].guys[0].last.map(|(_, a)| a),
+        Some(crate::movement::Angle::INITIAL)
+    );
+}
+
 /// **A type change seats guy 0's body on the unit's point** (item 5149,
 /// `docs/RECGAME.md` §42): `Guy::set_new_location@005d86f0` stores its
 /// point into `x`/`y` (`+0xc`/`+0x10`) before the `param_3` copy into

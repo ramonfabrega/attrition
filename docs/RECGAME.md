@@ -8253,8 +8253,9 @@ land a gain, so the build is reverted on the landing (`docs/RUNS.md` run2325; it
 who=1's newborn Trebuchets `1/35` and `1/95`, guys `last_angle` ours 1372003669 and 1491307861, theirs `0x55555555`.
 
 **Not established.** Which path makes the two Trebuchets on 7285, and which call turns their figures before the dump
-without a `Guy::move` head. What row 112's 11887 is: by the build's reading, a newborn whose `last_angle` theirs
-rewrites by a path ours lacks. run2236 holds that state's ranges, so the next word reads it before the build.
+without a `Guy::move` head. ~~What row 112's 11887 is: by the build's reading, a newborn whose `last_angle` theirs
+rewrites by a path ours lacks. run2236 holds that state's ranges, so the next word reads it before the build.~~
+Answered in §48 (item 5159).
 
 ## 41. Parity held out, nineteenth: row 140 from 5957, a bleed on another's ground is first contact (item 5138)
 
@@ -8510,3 +8511,43 @@ recounts the live cities at its next writer and reads the Town. Read, not built.
 
 **Not established**: a source that moves between a fix and the pass's reaching its cells across frames, with no
 fix of its own. Ours writes the fix's owners there (`docs/ATTRITION.md`, "What restarts the border pass").
+
+## 48. Parity held out, nineteenth: row 40 from 7286 with row 112 whole, a snap writes `last_angle` on the trackless crew too (item 5159)
+
+**The word.** The nineteenth's row 40 from 7286 (§40.2), its build restored (`git revert 025c277c0 77138c83f`).
+On the build, row 112 of the eighteenth parts on 11887.
+
+**The direction.** `print_ranges … run2236/map-14 11886 11887 --rec guys:182 --all` on the build: on 11886, record
+182 is another unit (the slot is recycled). On 11887, who=7's German Artillery `7/182` (TI 270, `ARTILLERYGERMAN`;
+slot 3567, at (28728, 62472)) stands for the first time: `cur_time` 1, `last_time` −1, four figures. Every figure's
+`angle` and `des_angle` is 1547173888 on both sides. Theirs prints `last_angle` 1547173888 on all four. Ours prints
+it on guy 0 and on guy 2, the one with a track (−96, 144), and prints `INITIAL` (1431655765) on guys 1 and 3, which
+have track (0, 0). So the unit is born at 1547173888, not at `0x55555555`. Something snaps its angle after the seat:
+the snap reaches every figure in theirs and only the tracked one in ours.
+
+**The rule.** `Guy::set_angle@005d9010` on guy 0 with `param_2` set writes `+0x18` and `+0x1c`. Then,
+for every crew figure from the type's `+0x304` (`squad_size`, 1) to the unit's `+0xe8`, it writes `des_angle` and
+`des` and recurses `set_angle(crew, des_angle, 1)` and `set_new_location(crew, des, 1)`. A figure's track only adds
+an offset to `des`, so the snap reaches tracked and trackless figures alike. Ours' `Sim::crew_des` is that loop
+(`crates/sim/src/movement/step.rs`). It skipped every figure with no `follow`. Before §40.2's seat a trackless
+figure's `last` was `None`, and the guys line's fallback printed its facing, which is the unit's. Once the seat
+wrote `INITIAL` there, nothing replaced it. `crew_des` now writes the snap's angle into the `last` of a trackless
+figure from `SQUAD_SIZE` up. Its point is the unit's and is not touched.
+
+**Diff-backed.** On the build with the fix:
+
+- `print_ranges … run2236/map-14 11886 11890`: **0 ranges differ**. Before the fix, 4 differed on 11887: units
+  ranges 32488 and 32490, guys 8975 and 8977, `last_angle` ours 1431655765, theirs 1547173888.
+- `print_ranges … run2325/map-18 7283 7536`: **0 ranges differ**. On the base, 16 differed on 7286.
+- Row 40 (run2260): the first parting goes from **7286 (units, guys) to 8040 (builds)**, and units and guys go from
+  9,056 to 9,057 states agreeing. Rows 60, 80 and 100 stay whole.
+- Rows 112 and 132 of the eighteenth pass their score test as pinned, so row 112 is whole.
+
+The test `a_snap_writes_last_angle_on_the_trackless_crew_too` was mutated with the arm taken out, and the mutation
+held: `guy 1: the snap` failed.
+
+**Not established.** Which call snaps `7/182`'s angle after its birth: an exit's turn, a `come_out`, or a set-type.
+The fix needs only the snap's reach, not its caller. The next word is row 40's 8040, `builds`, where the sums part
+by Δa 64 over 186,303 bytes. `adler_solve … run2260/map-18 builds 8040` finds three one-byte fits on three records
+(2042, 2021, 2058), 234 two-byte fits, and no drop or revert fit. So the solve does not name the record, and no
+take holds 8040's ranges.
