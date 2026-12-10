@@ -8860,3 +8860,8 @@ goods and world are whole at 24,001. Builds agrees on 15,741 → 23,123 states. 
 trainer's `+0x108` was checked against the PDB here. The tie is exact (212 against 212), so the Citizen's place
 ahead of the plant in the ring walk is what decides it. Ring order is already diff-backed (item 5050), but this
 landing does not test it separately.
+
+**The next word, 21792**: builds alone. Builds range 6823, record 2044, is who=4's Village `4/2044` (TI 414, uid
+487) at (3936, 62304). Its `up_who` reads ours 2, theirs 3, with `up` −1 on both sides. That is the `who` byte of
+a cell-chain pointer that neither side has set, so the first act is the last writer of `+0x26` (the `up` pair) on
+each side before 21792.
