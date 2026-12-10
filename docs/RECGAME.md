@@ -8236,14 +8236,18 @@ into the crew (`005d9010:33`). So every newborn carries `last_angle` `0x55555555
 helicopter half and left each figure's `last` empty, so the guys line (`checksum/guys.rs`, `last.unwrap_or((body.pos,
 facing))`) printed whatever the figure faced at the dump. A unit that comes out (`Unit::come_out:518`) or walks
 rewrites `last` before any dump reads it, which is why no row met this until a unit turned without either.
-`Sim::init_unit` now calls `Sim::guys_last_on_point` at the seat, the facing still `INITIAL`.
 
-**The value diff.** `print_ranges … run2325/map-18 7283 7536` on the built tree reads **0 ranges differ** over the
-take's whole window. On 7286 the eight figures' `last_angle` is 1431655765 on both sides. Tests:
-`a_newborn_s_figures_seat_their_last_angle_at_initial` (sim; dropping the seat's call turns it red).
+**The build, parked.** `Sim::init_unit` calling `Sim::guys_last_on_point` at the seat, the facing still `INITIAL`
+(`a67a5eaa4`, with its test `a_newborn_s_figures_seat_their_last_angle_at_initial` at `3908c05dd`; the branch
+`worktree-att-5155-build`). On it `print_ranges … run2325/map-18 7283 7536` reads **0 ranges differ**, and row 40
+moves 7286 → 8040 (builds; units and guys 9,056 → 9,057 agreeing). **It also breaks a whole row**: row 112 of the
+eighteenth (run2210) parts on 11887, units and guys alone, 13,012 of 13,014 states. A floor does not fall to
+land a gain, so the build is reverted on the landing (`docs/RUNS.md` run2325; item 5155's journal). The term stands:
+who=1's newborn Trebuchets `1/35` and `1/95`, guys `last_angle` ours 1372003669 and 1491307861, theirs `0x55555555`.
 
 **Not established.** Which path makes the two Trebuchets on 7285, and which call turns their figures before the dump
-without a `Guy::move` head. The ranges agree on both sides, and neither is read.
+without a `Guy::move` head. What row 112's 11887 is: by the build's reading, a newborn whose `last_angle` theirs
+rewrites by a path ours lacks. run2236 holds that state's ranges, so the next word reads it before the build.
 
 ## 41. Parity held out, nineteenth: row 140 from 5957, a bleed on another's ground is first contact (item 5138)
 
