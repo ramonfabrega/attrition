@@ -8469,6 +8469,97 @@ and `unit_move_order` (`top_captain`, `clear_orders`, `set_group(None)`, a one-u
 - `ScenarioData::ignore_orders`, cleared around the move, is not carried; no row sets it.
 - The next word is row 120's 11497 (units, groups, guys and world), not read.
 
+## 46. Parity held out, eighteenth: row 132 from 5339, an army counts and stances the record it shares (item 5158)
+
+**The word** (row 132, East Indies, age 8, Huge, eight seats; run2211's sums, run2246's ranges from 3149 to 11845).
+Item 5154 read it. On the tick from 5338 both sides enter on seed `3e7bcfcf`. Theirs spends 234 draws and ours 225.
+Theirs' first 11 are `Army::find_target+0x7df < Army::do_transporting+0x2af < Army::process+0x45b`. The stream then
+parts on 5339, first at units range 10939 (`2/140` `order.move.pause` 5 ours, 1 theirs).
+
+**The direction.** Theirs acted; ours made no record. Tick 5338 is the army with `army + 2·who = 19`. run2332's
+packet at logger frame 5338 (`docs/RUNS.md`) holds who=6's army 7 mustering at (33120, 23904): status `0x1`, city 3,
+`num_standard` 1, **group 415, which army 10 lists too**. Army 10 holds 9 units and 2 standard. Ours holds the same
+shape: army 6/7 lists nobody, and 6/10's nine members point at the pool slot both armies name (`RON_DEBUG_ARMIES` on
+the solve walk). Who=7's army 5, the other phase-19 slot, has no groups, so its recount empties it.
+
+**The rule** (`Army::normalize@006f9b50`, `Army::set_stance@006f8750`; `docs/ARMY.md` §3.3, §6). The original keeps
+one record per pool index. An army's recount and its stance read the record its slot names, whatever army that
+record's units belong to. `step4.py` runs `Army::process(0)` on army 6/7 on the packet:
+1. `Army::set_stance(1)` enters `Group::action_stance` on 415, which stances army 10's members defensive.
+2. `normalize+0x10b` writes `num_standard` 3, and `release_mustering` answers 1.
+3. `do_mustering+0x76` writes `0x40`, then `do_transporting` → `find_target` draws, and `Army::close` frees the slot.
+   `close` halts no group, since 415's `army` names another slot.
+
+This crate keeps a record on each seat. Ours counted army 7's own empty list, read 0 standard and kept mustering.
+Built: [`Sim::record_group`] (`groups/group/pool.rs`), the seat holding the index's live members when the army's own list holds none: another
+valid army of the leader, else a pushed units group; a pushed group of buildings answers none. `army_normalize_as`
+counts it, and its group-removal arm waits until it is empty too. `army_set_stance` stances it.
+
+**The value diff** (run2246). `print_ranges … 5336 5600` read 223 ranges on 5339 on the base (item 5154). With the
+recount alone, 12 ranges stayed on 5339, all of them army 10's members: `stance` ours 0, theirs 1, and `flags` 1
+against 17 on records 156, 226 and 289 (units range 35199, `6/156`). With the stance as well: **0 ranges differ on
+5336..=5600**.
+
+**The score.** Row 132 (run2211, 11,846 states): units 5,339 → 7,383; **the first parting 5339 → 6405 (leaders)**.
+Builds 5,354 → 7,388, ammo 5,339 → 7,383, deaths 5,339 → 7,387, groups 5,347 → 7,392, guys 5,339 → 7,383, leaders
+5,349 → 6,406, cities 5,407 → 7,402, goods 5,865 → 7,849, world 5,341 → 7,385; items stay 9,293. `repin_held.py --row
+132 --write`. The eighteenth stays 6 of 8.
+
+**Tests.** `row_132_s_army_6_7_counts_and_stances_army_6_10_s_shared_group_on_5338` (rondata, `held_eighteenth`)
+asserts that army 6/7 closes on the tick from 5338 having counted 3 standard, and that `6/156` is defensive.
+`tools/mutate.py` turns it red both ways: the recount off gives `(false, 0)` against `(false, 3)`, and the stance on
+the army's own group gives `Aggressive` against `Defensive` (each exit 101).
+
+**What is not established.**
+- The other readers of an army's group still read the army's own list: `count`, `use_generals`, the forming, the
+  marching and `send_here`. No word on file has had them reach a shared index.
+- The record two armies share is the first seat in slot order with a live member. Two armies that both list live
+  members on one index have no word yet.
+- How two of who=6's armies came to name one index is not walked.
+
+## 47. Parity held out, eighteenth: row 92 from 13756, an assimilation's fix sees the Town it makes (item 5160)
+
+**Row 92's first parting goes from 13756 to 13776** (leaders), on run2209 (East Indies, age 6, 24,001 states); the
+score test's numbers are in `docs/journal/2026-12-10-item-5160.md`. `print_ranges … run2327/map-18 13750 14400` on
+the built tree reads **0 ranges** on world, builds and guys (17 world ranges on 13756 on the base);
+`print_ranges … run2270/map-18 13750 14400` reads leaders whole on 13756 and parting next on 13776.
+
+**The leaf on 13756** (`print_ranges … run2327/map-18 13740 13756 --all` and `run2270`'s leaders): world cells
+of region 5 in a strip, (45..53, 21..30), `who` (cell byte 15) and `who2` (byte 16); leaders records 6 and 7
+on `reg_terr[5]` (byte 5216 of `who..ally_mask`, `+0x1468`), who=6 ours 140 theirs 144, who=7 ours 17 theirs 13.
+On 13755 both sides hold the strip as the old fix left it (cell (52, 28): `who` −2, `who2` 7); on 13756 both
+passes write it. **Both acted; the targets differ**:
+
+| cell | `who`, `who2` ours (base) | theirs | ours now |
+|---|---|---|---|
+| (52, 26) | 7, 7 | 6, 7 | 6, 7 |
+| (52, 27) | 7, 7 | 6, 7 | 6, 7 |
+| (52, 28) | 7, 6 | 6, 7 | 6, 7 |
+| (53, 28) | 7, 7 | 6, 7 | 6, 7 |
+| (53, 27) | 7, 7 | 7, 6 | 7, 6 |
+| (45, 21) and eleven more | 6, 7 | 6, 6 | 6, 6 |
+
+**The object and the rule.** A probe (behind one env guard, reverted whole) set a fix made on each frame beside
+the pass's stored target. The target came from the fix on 13751. A fix made on 13752 gives theirs' values on
+every parted cell, and the one source that moved is who=6's city 27 at (33120, 23904): bonuses 10 → 13, limit
+68 → 72, steps [4, 2] → [4, 3]. Its building `6/517` went from type 0 (Village) to 1 (Town) on 13751. Both the
+fix and the type change are `Sim::assimilate`'s. `City::assimilate@00738e90` sets `race`, calls
+`Region::fix_borders@00680f60`, and for a Chinese owner (`has_tribe_bonus(0xe)`, `CHINESE_LARGE_CITIES`) calls
+`set_type(0x19f, 0)`. That fix is `fix_all_borders`' loop, the 64 cursors back to 0 and no cell written, and
+`compute_reg_territory` reads the cities when the pass reaches a cell. Ours' `sync_territory` computed the whole
+target at the fix, before `town_up`. **Built**: `SimAssimilate::fix_borders` marks the call, and `Sim::assimilate`
+takes the fix when the steps end. Nothing else in the call moves a source. Test:
+`a_chinese_assimilation_s_border_target_is_the_town_s` (sim). Restoring the eager fix through `tools/mutate.py`
+turns it red: the source is the Village's (bonuses 0, limit 44), not the Town's (3, 48).
+
+**The next word, 13776, leaders record 6**: `pop` (`+0x95c`, byte 2388) ours 19 theirs 17, and `reg_pop[5]`
+(byte 3684) ours 6 theirs 4. A Town's pop value is 3 and a Village's 1. `City::assimilate`'s `set_type` writes no
+`pop`, `reg_pop` or `world_pop`, so theirs' running sum keeps the Village's 1. Ours' `Sim::sync_pop_cities`
+recounts the live cities at its next writer and reads the Town. Read, not built.
+
+**Not established**: a source that moves between a fix and the pass's reaching its cells across frames, with no
+fix of its own. Ours writes the fix's owners there (`docs/ATTRITION.md`, "What restarts the border pass").
+
 ## 48. Parity held out, nineteenth: row 40 from 7286 with row 112 whole, a snap writes `last_angle` on the trackless crew too (item 5159)
 
 **The word.** The nineteenth's row 40 from 7286 (§40.2), its build restored (`git revert 025c277c0 77138c83f`).

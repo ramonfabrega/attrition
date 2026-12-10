@@ -1583,10 +1583,16 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // disc: who=1's first CEO `1/4` lights radius 5 on 12621; world
         // 14,184 -> 14,197; the first parting 12621 (world) -> 13756
         // (leaders, world).
+        // Item 5160 (`docs/RECGAME.md` §47), an assimilation's fix sees the
+        // Town it makes: who=6's city 27 projects as a Town on 13756; leaders
+        // 13,756 -> 13,776, world 14,197 -> 15,740, ammo 15,923 -> 15,980;
+        // past the units' 15,733, deaths 16,132 -> 15,821 and items 24,001
+        // (whole) -> 23,959, named falls; the first parting 13756 -> 13776
+        // (leaders).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                15733, 15741, 24001, 15923, 16132, 15778, 15733, 13756, 15749, 24001, 18009, 14197,
+                15733, 15741, 24001, 15980, 15821, 15778, 15733, 13776, 15749, 23959, 18009, 15740,
             ],
             first: &[
                 ("units", (15733, Some(3099321046), 805953021)),
@@ -1595,10 +1601,11 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
                 ("deaths", (15801, Some(466431162), 475147453)),
                 ("groups", (15769, Some(3150986524), 3412933917)),
                 ("guys", (15733, Some(970523269), 1590034093)),
-                ("leaders", (13756, Some(1764669988), 884521508)),
+                ("leaders", (13776, Some(3603349347), 1883357023)),
                 ("cities", (15749, Some(596318947), 1741101766)),
+                ("items", (23959, Some(1180370126), 1134232750)),
                 ("goods", (18009, Some(1672373464), 1807574296)),
-                ("world", (13756, Some(2288012346), 1446399018)),
+                ("world", (15740, Some(3823315027), 1594566739)),
             ],
             over: None,
         }),
@@ -1695,23 +1702,29 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // its half-cell (62, 164) into seat 3's fog on 4873. Re-pinned by
         // the driver on the merged tree (161 §2): item 5152's trench rule met
         // 5151's at the merge and moved the first parting 5322 -> 5339.
+        // Item 5158: units 5,339 -> 7,383, the first parting 5339 -> 6405
+        // (leaders); an army that lists none of its pool slot's members
+        // counts and stances the record another seat holds
+        // (`docs/RECGAME.md` §46): seat 6's army 7 shares army 10's group on
+        // 5338, recounts 3 standard, is released and spends find_target's
+        // 11 draws.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                5339, 5354, 11846, 5339, 5339, 5347, 5339, 5349, 5407, 9293, 5865, 5341,
+                7383, 7388, 11846, 7383, 7387, 7392, 7383, 6406, 7402, 9293, 7849, 7385,
             ],
             first: &[
-                ("units", (5339, Some(3453427360), 1557208968)),
-                ("builds", (5352, Some(3844296339), 1128025237)),
-                ("ammo", (5339, Some(1532375693), 282863045)),
-                ("deaths", (5339, Some(296666063), 561562576)),
-                ("groups", (5347, Some(3133212796), 2326266996)),
-                ("guys", (5339, Some(2157018052), 3063576762)),
-                ("leaders", (5348, Some(3705037346), 3480969759)),
-                ("cities", (5383, Some(2045020470), 2030733620)),
+                ("units", (7383, Some(3615821285), 4206494481)),
+                ("builds", (7388, Some(3311981071), 2013057101)),
+                ("ammo", (7383, Some(3506061899), 906182139)),
+                ("deaths", (7387, Some(2083584122), 2127296635)),
+                ("groups", (7392, Some(3582582701), 3604471620)),
+                ("guys", (7383, Some(1726932770), 306308903)),
+                ("leaders", (6405, Some(621557285), 2965059105)),
+                ("cities", (7395, Some(2360057462), 1271504550)),
                 ("items", (9293, Some(1177486540), 1)),
-                ("goods", (5865, Some(3990441029), 3010022461)),
-                ("world", (5341, Some(3826952431), 3182471965)),
+                ("goods", (7849, Some(3317518308), 1607225380)),
+                ("world", (7385, Some(3119413087), 423327541)),
             ],
             over: None,
         }),
@@ -2696,6 +2709,63 @@ mod tests {
             ),
             (8, 8),
             "0/0 visible to seat 3, and its half-cell lit in seat 3's fog on 4874, run2246's world range 8125"
+        );
+    }
+    /// **Row 132 from 5339: an army that lists nobody counts and stances
+    /// the record it shares** (item 5158, `docs/RECGAME.md` §46). On 5338
+    /// who=6's armies 7 and 10 both name one pool slot (the original's
+    /// group 415); army 10's list holds the nine members, army 7's none.
+    /// `Army::process` ticks army 7 (`(5338 + (7 + 12) × 2) % 256 == 0`):
+    /// `Army::set_stance(1)` stances the record's members defensive, and
+    /// `Army::normalize` counts them, `num_standard` 3, so
+    /// `release_mustering` lets the army go and `do_transporting`'s
+    /// `find_target` draws, and closes it. run2332's packet at 5338,
+    /// emulated: `normalize+0x10b` writes 3, `do_mustering+0x76` writes
+    /// `0x40`, `Army::close` writes 0. run2246 on 5339: units range 35199,
+    /// record 156 (`6/156`), `stance` 1.
+    #[test]
+    fn row_132_s_army_6_7_counts_and_stances_army_6_10_s_shared_group_on_5338() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(6) else {
+            eprintln!("skipping: row 132's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 132's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame <= 5337 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        let (seven, ten) = (
+            &built.sim.ai.armies[6].list[7],
+            &built.sim.ai.armies[6].list[10],
+        );
+        assert!(
+            seven.valid && seven.units.is_empty(),
+            "army 6/7 lists nobody on 5338"
+        );
+        assert_eq!(
+            seven.group.pool, ten.group.pool,
+            "6/7 and 6/10 share a pool slot"
+        );
+        let member = built.sim.unit_by_o(6, 156).expect("6/156 on 5338");
+        assert!(ten.units.contains(&member), "6/156 is army 6/10's");
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.tick();
+        let seven = &built.sim.ai.armies[6].list[7];
+        assert_eq!(
+            (seven.valid, seven.num_standard),
+            (false, 3),
+            "army 6/7 counted the shared record's three standard and closed in find_target on 5338"
+        );
+        assert_eq!(
+            built.sim.units[member].combat.stance,
+            sim::combat::Stance::Defensive,
+            "6/156 stanced defensive by army 6/7 on 5338, run2246's units range 35199"
         );
     }
 }

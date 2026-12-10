@@ -49238,6 +49238,10 @@ relaunch, no page fault. Map 18, seed 12345. Disk 214 GB free before, 187 after 
 - **Read by item 5156** (`docs/VISION.md` §6): run2270's units on 12620 → 12621 show one birth, who=1's `1/4`
   (TI 357, `0x165`, the CEO) at (60312, 56232), `mylos` 8, who=1's first. With its count taken before its disc,
   `print_ranges … 12617 13000` reads 0 ranges.
+- **Read by item 5160** (`docs/RECGAME.md` §47): on 13756 seventeen region-5 cells part on `who`/`who2`. That
+  is who=6's city 27, turned into a Town by `City::assimilate` on 13751 after its fix. With the fix taken when
+  the call ends, `print_ranges … 13750 14400` reads 0 ranges; run2270's leaders part next on 13776 (`pop`,
+  `reg_pop[5]`).
 
 Run 2328 was reserved and not taken.
 ## run2325 — parity held out, nineteenth, row 40's file from 7282 to 7536 with every line's ranges (2026-12-09, item 5155, `att-5155`)
@@ -49308,3 +49312,35 @@ reads `window -1..-2`, and `coverage 8039` prints nothing. `live_session.py` wri
 first line, and `read_cfg` reads one key a line, so `window=` behind `cover=1` on the same line is never read. The
 first launch, with `--twin ~/ron-golden/run2336/map-18`, refused before staging: the twin's `gamelog_p.txt` reads back
 no lobby lines. Left in place, not filed: it answers nothing.
+## run2332 — parity held out, eighteenth, row 132's file to 5,344, a packet at logger frame 5338 (2026-12-10, item 5158, `att-5158`)
+
+`docs/journal/2026-12-10-item-5158.md`, `docs/RECGAME.md` §46. **What the disk could not answer**: on the tick from
+5338 theirs spends 11 `Army::find_target` draws under `Army::do_transporting` that ours does not, and no dump prints
+`ArmyData` (item 5154). The state parts on 5339, so the tick is trace tick 5338 and the packet is logger frame 5338
+(`docs/EMULATOR.md` §8; the brief's 5337 would have left a tick to emulate). The take: `TMPDIR=<fresh>
+RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2332 --recording
+~/ron-golden/recordings/item5103-row132-24000.rcx --end-frame 5344 --cover cover=1 --log-window 5332 5342 --detail
+end:MISC --timeout 3600 --stall-seconds 120 --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=5338
+--tracer-def FS_MS=30000u --tracer-def 'RON_STATE_PLAN="<item 597's plan.h>"'`, waited on with `waitrun.sh` in the
+background. `tools/gamelog/away.sh` exited 0 (idle 21,200 s) before the launch. Disk 255 GB free before.
+
+- **The run**: pool lane 1, launched 04:58:24 −05:00, exited 05:05:00 (396 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 5344, seed 12345, map 18. The recording is `5f05e5b1…`. No wait on another lane.
+- **The packet**: `frame_snapshot.py` verified frame 5338, its anchors and the completion receipt.
+  `frame-snapshot.bin`, 1,036,199,492 bytes, SHA-256 `d253b35372044e49dc12cacde1f776b907e49973a04e256b7f9cac81b59a1d5c`.
+- **Read off it**: `armies` is S_GDATA32 `0003:14080`, VA `0xC09700`. Each leader has a `PtrArray<Army>` (`0x1c`, list at
+  `+0x10`). Each `Army` is `ArmyData` at `+0`, with the vbtable at `+0x98`. Who=6's army 7 (`0x15d0fc14`): status `0x1`,
+  reg 5, at (33120, 23904), `num_units` 1, `num_captains` 1, `num_standard` 1, city 3, one group, 415. Army 10 lists
+  the same group 415 (9 units, 3 captains, 2 standard). Who=7's army 5, the other phase-19 slot holding anything, is
+  marching with `num_groups` 0.
+- **`step4.py --entry 6f93d0 --this 15d0fc14 --args 0`** (`Army::process(0)` on army 6/7), with the watches on `+0x4`
+  and `+0x18` and hooks on `release_mustering`, `do_transporting` and `find_target`: 135,181 instructions to the
+  return. `normalize+0x10b` writes `num_standard` 3, `release_mustering` answers 1, and `do_mustering+0x76` writes
+  status `0x40`. Then `do_transporting` → `find_target` → `Army::close` (status 0, no `Group::action_halt`), and
+  `do_transporting+0x281` writes 2. `Group::action_stance` is entered (`Army::set_stance(1)` on group 415). Scratch:
+  `$CLAUDE_JOB_DIR/tmp` (not kept).
+- Filed with `filerun.py run2332 heldout18-row132-packet-5338` (linked): `rontrace-run2332.log` 2,972,146,048 bytes
+  and its sums file 20,343,616.
+
+**What it holds**: the arm of row 132's 5339 word. The rule is built (item 5158: `Sim::record_group`, read by
+`army_normalize_as` and `army_set_stance`). No test reads the packet.
