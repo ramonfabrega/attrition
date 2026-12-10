@@ -8468,13 +8468,14 @@ and `unit_move_order` (`top_captain`, `clear_orders`, `set_group(None)`, a one-u
 - `ScenarioData::ignore_orders`, cleared around the move, is not carried; no row sets it.
 - The next word is row 120's 11497 (units, groups, guys and world), not read.
 
-## 45. Parity held out, nineteenth: row 120 from 11497, an unlinked army takes the record another army holds on its index (item 5157)
+## 45. Parity held out, nineteenth: row 120 from 11497, an unlinked army's tick takes the record another army holds on its index (item 5157)
 
-**Row 120's first parting goes from 11497 to 11747** (groups; `score_recording` on run2264, 24,001 states).
-Agreeing states: units 11,497 → 16,099, groups 11,497 → 11,900, guys 11,497 → 16,099, world 11,497 → 16,103,
-leaders 11,592 → 16,101, builds 11,575 → 16,143, cities 11,621 → 16,751, ammo 13,367 → 17,896, deaths
-16,910 → 20,624, goods 11,686 → 23,134, items 23,551 → 23,785; walls stay 24,001. `print_ranges … run2331/map-18
-11493 11747` on the built tree: **1 range differs**, on 11747, the take's last state (84 on 11497 on the base).
+**Row 120's first parting goes from 11497 to 23930** (units and guys, one state each;
+`the_nineteenth_held_out_games_score_as_pinned_rows_120_and_140` on run2264, 24,001 states). **Ten of twelve lines
+are whole** (walls alone before): builds, ammo, deaths, groups, leaders, cities, items, goods and world agree on
+24,001 states, and units and guys on 24,000. `print_ranges … run2331/map-18 11493 11747` on the built tree:
+**0 ranges differ** (84 on 11497 on the base). Re-pinned with `repin_held.py --row 120`. The nineteenth stays 5
+of 8 whole.
 
 **The frame.** `print_ranges … run2331/map-18 11493 11497 --rec groups:320`: record 320 (who 5, pool index 0)
 agrees on 11494 to 11496, `army` 5, `[79, 105, 106]`, `stamp` 11325, `order_num` 25. On 11497:
@@ -8524,18 +8525,26 @@ the `order_num` step and the `army` 2.
   frame of the take was not printed.
 - `pool_army` prefers that holder among the index's unlinked armies.
 
-**Test**: `an_unlinked_army_s_normalize_takes_the_record_another_army_holds` (sim, `groups::group::tests`).
-`tools/mutate.py` dropping the take (`held != slot && false`): `mutation: held — zsh exited 101`, red on "old
-counts the other army's member". `army_of` without the names arm (`.filter(|_| false)`): `held — zsh exited 101`,
-red on "the record still names the army it came from".
+**Test**: `an_unlinked_army_s_tick_takes_the_record_another_army_holds` (sim, `groups::group::tests`).
+`tools/mutate.py` dropping the take (`.filter(|&h| h != slot && false)`): `mutation: held — zsh exited 101`, red
+on "old counts the other army's member". `army_of` without the names arm (`.filter(|_| false)`, scored on the
+first build): `held — zsh exited 101`, red on "the record still names the army it came from".
 
-**The next word, 11747.** One range: groups record 320's `army`, 5 in ours and −1 in theirs. Every other field of
-the record agrees. 11746 is army 5's tick: (11746 + (5 + 5·2)·2) mod 256 = 0. `Army::close@006f8ea0` writes −1
-into a record that names the closing army, and so does `remove_group`. Which arm wrote theirs is not read.
-run2331 ends on 11747, so a later state needs the sums alone or a take.
+**A named regression, row 132 of the eighteenth** (`EIGHTEENTH_SCORES[6]`, re-pinned with `repin_held.py --row
+132`). Its first parting stays 5339, the base's units parting. Four of its lines now part earlier on that state:
+groups 5347 → 5339, builds 5352 → 5342, leaders 5348 → 5347, world 5341 → 5339. Two part later: cities
+5383 → 5446, goods 5865 → 5945. With the take off (`tools/mutate.py`) row 132 reads its base pin, `mutation: failed
+nothing`. On 5339 (`print_ranges … run2246/map-18 5300 5339`) theirs' who-6 record 415 (army 10) holds units 156,
+266 and 274 beside its six, and record 401 reads `army` −1, `num` 0. Ours' army 7 ticks on 5338,
+(5338 + (7 + 6·2)·2) mod 256 = 0, and takes 401's three, which then stay out of 415. 5338 is the tick before
+the row's open word, item 5158's transport turn. Which order the original takes on 5338 (the push into 415,
+then army 7's normalize) is not read.
+
+**The next word, 23930.** Units and guys part on one state, sums `1640348259` against `2702359135` (units). No
+take holds it: run2331 ends on 11747, and run2264 holds sums alone.
 
 **What is not established.**
-- Ours holds one copy: whichever army normalizes takes the members. Theirs' two armies each count the record,
+- Ours holds one copy: the army whose tick comes takes the members. Theirs' two armies each count the record,
   and each tick reads it. The take reproduces that only where the two armies' reads do not interleave inside one
   frame.
 - A building record, or an index where the taker still holds live members, is not taken.
