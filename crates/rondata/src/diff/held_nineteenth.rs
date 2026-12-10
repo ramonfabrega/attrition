@@ -1390,7 +1390,22 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5140: 3585 → 4526 (eleven lines whole; leaders part on
+        // 4526). Who=3's Scout `3/0`, its rings and region empty on 3584,
+        // asks `think_civilian_transport`, whose best cells tie at 8:
+        // (38, 25) and (46, 26). The original walks `Regions` by number
+        // and keeps the first, (46, 26); ours walked its loader's order
+        // (`docs/RECGAME.md` §57). Groups record 194's `ox`, `oy` 29568,
+        // 19584 → 35712, 20352, theirs'; groups 1825702610 → 1463485251
+        // on 3585, theirs' sum.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 24001, 24001, 24001, 24001, 24001, 24001, 4526, 24001, 24001, 24001, 24001,
+            ],
+            first: &[("leaders", (4526, Some(3661945615), 1193859897))],
+            over: None,
+        }),
     }),
     // run2259: row 20
     Some(super::held_out::FirstScore {
