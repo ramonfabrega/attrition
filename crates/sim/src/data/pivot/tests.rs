@@ -3734,14 +3734,38 @@ const SWEPT_EMPTY: &[(&str, &str, u32)] = &[
     ("FLOAT_LANDS_201_A12", "RON_RELEASE_TABLE_201", 3810),
     ("FLOAT_LANDS_204_A11_T11", "RON_RELEASE_TABLE_204", 3758),
     ("FLOAT_LANDS_204_A12_T23", "RON_RELEASE_TABLE_204", 3758),
-    ("FLOAT_LANDS_204_A12_T1", "RON_RELEASE_TABLE_204_TRACERS", 3760),
-    ("FLOAT_LANDS_204_A12_T7", "RON_RELEASE_TABLE_204_TRACERS", 3760),
-    ("FLOAT_LANDS_204_A13_T1", "RON_RELEASE_TABLE_204_TRACERS", 3760),
-    ("FLOAT_LANDS_204_A13_T7", "RON_RELEASE_TABLE_204_TRACERS", 3760),
+    (
+        "FLOAT_LANDS_204_A12_T1",
+        "RON_RELEASE_TABLE_204_TRACERS",
+        3760,
+    ),
+    (
+        "FLOAT_LANDS_204_A12_T7",
+        "RON_RELEASE_TABLE_204_TRACERS",
+        3760,
+    ),
+    (
+        "FLOAT_LANDS_204_A13_T1",
+        "RON_RELEASE_TABLE_204_TRACERS",
+        3760,
+    ),
+    (
+        "FLOAT_LANDS_204_A13_T7",
+        "RON_RELEASE_TABLE_204_TRACERS",
+        3760,
+    ),
     ("FLOAT_LANDS_207_A11", "RON_RELEASE_TABLE_207", 3743),
     ("FLOAT_LANDS_207_A12", "RON_RELEASE_TABLE_207", 3743),
     ("FLOAT_LANDS_223", "RON_RELEASE_TABLE_223", 3975),
     ("FLOAT_LANDS_297_N1", "RON_RELEASE_TABLE_297", 3655),
+    ("FLOAT_LANDS_300_A11_N1", "RON_RELEASE_TABLE_300", 5161),
+    ("FLOAT_LANDS_300_A11_N2", "RON_RELEASE_TABLE_300", 5161),
+    ("FLOAT_LANDS_300_A11_N3", "RON_RELEASE_TABLE_300", 5161),
+    ("FLOAT_LANDS_300_A11_N9", "RON_RELEASE_TABLE_300", 5161),
+    ("FLOAT_LANDS_300_A12_N1", "RON_RELEASE_TABLE_300", 5161),
+    ("FLOAT_LANDS_300_A12_N2", "RON_RELEASE_TABLE_300", 5161),
+    ("FLOAT_LANDS_300_A12_N3", "RON_RELEASE_TABLE_300", 5161),
+    ("FLOAT_LANDS_300_A12_N9", "RON_RELEASE_TABLE_300", 5161),
 ];
 
 /// Rows of `RELEASES` whose list is written inline as `float_lands: &[]`,
@@ -3784,7 +3808,10 @@ fn every_empty_float_lands_list_names_its_sweep() {
         empty.len()
     );
     for &(name, var, _) in SWEPT_EMPTY {
-        assert!(empty.iter().any(|e| e == name), "{name}: gone or no longer empty");
+        assert!(
+            empty.iter().any(|e| e == name),
+            "{name}: gone or no longer empty"
+        );
         assert!(
             tests.contains(&format!("std::env::var(\"{var}\")")),
             "{name}: no test reads {var}"
@@ -3792,6 +3819,13 @@ fn every_empty_float_lands_list_names_its_sweep() {
     }
     let inline = source.matches("float_lands: &[],").count();
     println!("{inline} rows inline as `float_lands: &[]`");
-    assert!(inline <= INLINE_EMPTY_CEILING, "{inline} inline empty rows, ceiling {INLINE_EMPTY_CEILING}");
-    assert!(never.is_empty(), "{} empty lists name no sweep: {never:?}", never.len());
+    assert!(
+        inline <= INLINE_EMPTY_CEILING,
+        "{inline} inline empty rows, ceiling {INLINE_EMPTY_CEILING}"
+    );
+    assert!(
+        never.is_empty(),
+        "{} empty lists name no sweep: {never:?}",
+        never.len()
+    );
 }
