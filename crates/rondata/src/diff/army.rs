@@ -856,6 +856,8 @@ mod tests {
                 // `+0x8 army` names this army, or the record would have
                 // been skipped above (item 4000).
                 unlinked: false,
+                // Linked, so it names no other army (item 5157).
+                names: None,
                 // An installed army's record holds members, so a `Group::add`
                 // or `copy_group` wrote its `who` (item 4988).
                 who_zero: false,

@@ -3535,6 +3535,21 @@ instant the sweep can read it, and each of those five is already a call
 site of `Sim::sync_pop_cities`, which is where
 [`Sim::sync_leader_pop`](../crates/sim/src/cities/city.rs) now runs.
 
+**Amended (item 5163, `docs/RECGAME.md` §50): the recount is not the sum
+when a city's type changes outside those five.** `City::assimilate@00738e90`
+turns a Chinese owner's Village into a Town through vslot `+0x84`,
+`Wall::set_type@00640da0` (`decrement_stats`, `SubObject::set_type`,
+`increment_stats`), and none of the three writes `+0x95c`, `+0xe62` or
+`world_pop` (grepped by offset and by the raw addresses `0xe3acec` and
+`0xe3b1f2`). The sum keeps the Village's 1 for good, and a later `close`
+takes the Town's 3 off it. `Census::pop_unwritten` and `reg_pop_unwritten`
+carry that delta, and `sync_leader_pop`'s recount starts from them. Row 92 of
+the eighteenth diffs it: who=6's `pop` 17 and `reg_pop[5]` 4 on 13776, both
+sides. In the listing, `City::capture`'s pair both read `this->field_0x5e`
+after it is set to the captor, so both write the captor's sum and cancel. The
+sentence above says "across the two leaders"; that is a reading only, and no
+score rests on it.
+
 `reg_pop` (`+0xe62`, `ushort[64]`) is the same sum per region, written only
 for a region index below `0x40` — the array's own bound — and `reg_cities`
 (`+0x125e`) sits beside it as the count. The recount is repeated at the
