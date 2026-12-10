@@ -2685,6 +2685,20 @@ the Conquer-the-World rate bonuses. who=1's reassembly on 17087 (dirty,
 `(1 + 17087) % 8 == 0`) reads food **1920** there against 1600: the fifth.
 `sim::economy::resource_bonuses` is the wonder terms.
 
+**Global Prosperity, diff-backed (item 5172).** `VIRTUAL_REALITY_BONUS`
+(`0x2b7`, `TECHBONUSES` row 11, `preq0` Global Prosperity, the final
+`0x245`) is asked in three places: `calc_resource_bonuses` scales every good
+but knowledge by `GLOBAL_PROSPERITY` (25 %), after Tikal;
+`calc_resource_caps` writes 999 to every one of the seven slots after the
+clamp (`0x1166 ^ 0x1281`), every frame; and `calc_pop_cap@006dc490:80`
+sets the cap to the lobby's limit. run2246 (row 132 of the eighteenth),
+who=5 on 7684, the first state after its purchase: every `resource_cap`
+15984 (8800 before), wealth `resources` 10518 → 13147, oil 7724 → 9655,
+knowledge 5200 kept. `Holdings::virtual_reality` is the predicate
+(`Sim::holds_virtual_reality_bonus`); `sim::economy::global_prosperity`
+the rate arm. The pop-cap arm rests on the listing alone: no row's
+`pop_cap` has parted on it.
+
 ### 15.4 `has_wonder`, and why it is read every frame
 
 `LeaderData::has_wonder@006ebc10` walks the player's wonder list up to

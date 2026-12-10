@@ -1712,10 +1712,15 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // `has_unbuilt_wonder`, which answers a held wonder first
         // (`docs/RECGAME.md` §55): seat 5's Supercollider repair is priced
         // 2720, a count of 8, where 2240 charged on other ticks from 6404.
+        // Item 5172: leaders 7,684 -> 7,749, the first parting 7684 -> 7745
+        // (units and groups, where they stood); items 11,824 -> 9,293 and
+        // goods 8,306 -> 8,233, both past 7745. `has_preq(VIRTUAL_REALITY_BONUS)`
+        // (`docs/RECGAME.md` §61): seat 5's Global Prosperity lifts every
+        // cap to 999 and a quarter on all but knowledge from 7684.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                7745, 7757, 11846, 7746, 7750, 7745, 7746, 7684, 7791, 11824, 8306, 7746,
+                7745, 7757, 11846, 7746, 7750, 7745, 7746, 7749, 7791, 9293, 8233, 7746,
             ],
             first: &[
                 ("units", (7745, Some(352234899), 523860702)),
@@ -1724,10 +1729,10 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
                 ("deaths", (7750, Some(2618704915), 2476688402)),
                 ("groups", (7745, Some(2799937657), 685021620)),
                 ("guys", (7746, Some(2803133531), 388721848)),
-                ("leaders", (7684, Some(229384553), 506275410)),
+                ("leaders", (7749, Some(76690772), 2249536854)),
                 ("cities", (7791, Some(3243942326), 4099187051)),
                 ("items", (9293, Some(1177486540), 1)),
-                ("goods", (8239, Some(885674132), 3034271876)),
+                ("goods", (8148, Some(3027849412), 3034271876)),
                 ("world", (7746, Some(92369567), 4285560521)),
             ],
             over: None,
