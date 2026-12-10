@@ -6622,26 +6622,10 @@ const RELEASES: &[(i32, i8, u32, Release)] = &[
 /// pivots and its row is measured.
 pub fn release(piece: i32, anim: i8, time: u32) -> Option<Release> {
     let piece = rows_of(piece);
-    let got = RELEASES
+    RELEASES
         .iter()
         .find(|(p, a, t, _)| (*p, *a, *t) == (piece, anim, time))
-        .map(|&(_, _, _, r)| r);
-    probe_5176(piece, anim, time, got);
-    got
-}
-
-/// Item 5176's probe: which row each test reads. Reverted whole.
-fn probe_5176(piece: i32, anim: i8, time: u32, got: Option<Release>) {
-    if let (Ok(path), Some(r)) = (std::env::var("RON_PROBE_5176"), got) {
-        use std::io::Write;
-        let name = std::thread::current().name().unwrap_or("?").to_string();
-        let mut f = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(path)
-            .expect("probe");
-        writeln!(f, "{piece} {anim} {time} {} {} {name}", r.node, r.float_lands.len()).expect("probe");
-    }
+        .map(|&(_, _, _, r)| r)
 }
 
 /// [`release`] for the event's own `node`: a piece that releases two
@@ -6656,12 +6640,10 @@ pub fn release_node(piece: i32, anim: i8, time: u32, node: i8) -> Option<Release
             .iter()
             .filter(move |(p, a, t, _)| (*p, *a, *t) == (piece, anim, time))
     };
-    let got = rows()
+    rows()
         .find(|(_, _, _, r)| r.node == i32::from(node))
         .or_else(|| rows().next())
-        .map(|&(_, _, _, r)| r);
-    probe_5176(piece, anim, time, got);
-    got
+        .map(|&(_, _, _, r)| r)
 }
 
 /// **`fast_angle_to_degrees@00a28f70`**: a 256-entry table of
