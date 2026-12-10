@@ -1575,13 +1575,27 @@ impl Sim {
             self.think_scout(u);
             return;
         }
+        // **The same block's spellcaster turn** (`think@005f6e40:208`–
+        // `219`, item 5151, `docs/RECGAME.md` §43): a human's special
+        // unit (`+0x2b8 & 0x10`) without `0x100`, on its first idle frame
+        // or on its `(o + frame) & 31 == 0` phase, takes
+        // `think_spellcaster`, whose human arm casts Counterintelligence
+        // on the nearest valid target in range; a `1` ends the think.
+        // Row 132's Elite Special Forces `0/0` is the diff: on 4872 it
+        // casts on seat 3's `3/122`.
+        if self.cities.nation[self.units[u].owner as usize].human
+            && !self.units[u].auto_explore
+            && self.unit_is_special(u)
+            && (self.units[u].idle == 1 || phase & 31 == 0)
+            && self.think_spellcaster(u)
+        {
+            return;
+        }
         // The same block's other arm (`think@005f6e40:231`-`234`, item
         // 4351): a special unit (`+0x2b8 & 0x10`) without `0x100`, on its
         // first idle frame, with no group or a group of one, clears
         // [`crate::Unit::explore_queued`]. The message and `S_SCOUT_IDLE`
-        // beside it are the console's. SEAM: `think_spellcaster`, which the
-        // arm runs first and which ends the think on a `1`, is not
-        // modelled for a human unit here, as before.
+        // beside it are the console's.
         if self.units[u].explore_queued
             && self.cities.nation[self.units[u].owner as usize].human
             && self.unit_is_special(u)
