@@ -1583,10 +1583,16 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // disc: who=1's first CEO `1/4` lights radius 5 on 12621; world
         // 14,184 -> 14,197; the first parting 12621 (world) -> 13756
         // (leaders, world).
+        // Item 5160 (`docs/RECGAME.md` §47), an assimilation's fix sees the
+        // Town it makes: who=6's city 27 projects as a Town on 13756; leaders
+        // 13,756 -> 13,776, world 14,197 -> 15,740, ammo 15,923 -> 15,980;
+        // past the units' 15,733, deaths 16,132 -> 15,821 and items 24,001
+        // (whole) -> 23,959, named falls; the first parting 13756 -> 13776
+        // (leaders).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                15733, 15741, 24001, 15923, 16132, 15778, 15733, 13756, 15749, 24001, 18009, 14197,
+                15733, 15741, 24001, 15980, 15821, 15778, 15733, 13776, 15749, 23959, 18009, 15740,
             ],
             first: &[
                 ("units", (15733, Some(3099321046), 805953021)),
@@ -1595,10 +1601,11 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
                 ("deaths", (15801, Some(466431162), 475147453)),
                 ("groups", (15769, Some(3150986524), 3412933917)),
                 ("guys", (15733, Some(970523269), 1590034093)),
-                ("leaders", (13756, Some(1764669988), 884521508)),
+                ("leaders", (13776, Some(3603349347), 1883357023)),
                 ("cities", (15749, Some(596318947), 1741101766)),
+                ("items", (23959, Some(1180370126), 1134232750)),
                 ("goods", (18009, Some(1672373464), 1807574296)),
-                ("world", (13756, Some(2288012346), 1446399018)),
+                ("world", (15740, Some(3823315027), 1594566739)),
             ],
             over: None,
         }),

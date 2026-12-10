@@ -3498,16 +3498,9 @@ impl Sim {
         }
     }
 
-    /// `City::assimilate@00738e90`, run by [`assimilate_steps`] over the
-    /// live state.
+    /// `City::assimilate@00738e90`: [`crate::cities::city_views::assimilate`].
     pub fn assimilate(&mut self, c: usize) {
-        let mut chain = vec![self.cities.cities[c].building];
-        chain.extend(self.cities.cities[c].members.iter().copied());
-        assimilate_steps(&mut SimAssimilate {
-            sim: self,
-            c,
-            chain,
-        });
+        crate::cities::city_views::assimilate(self, c);
     }
 
     /// `Build::plunder(B, o, who)` on a building's death by `killer`.
@@ -3729,5 +3722,5 @@ pub use crate::cities::city_views::{
     AssimilateView, CheckUpgradeView, FindBuildingsView, NewLibraryView, assimilate_steps,
     check_upgrade_steps, find_buildings_steps, new_library_steps,
 };
-use crate::cities::city_views::{SimAssimilate, SimFind, SimUpgrade, StartSite};
+use crate::cities::city_views::{SimFind, SimUpgrade, StartSite};
 pub(crate) use crate::cities::city_views::{build_start_steps, wall_start_seen_steps};
