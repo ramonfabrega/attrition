@@ -8963,3 +8963,58 @@ score test is the end-to-end killer.
   walks each leader's buildings and then that leader's walls. A new wall made in a lower leader's building band is
   reached in ours and not in theirs. No window on disk is known to part on it (parked 5169a).
 - The unit band's own mid-walk births are untouched here.
+
+## 59. Parity held out, twentieth: residue 10 on the Huge map with eight seats (item 5145)
+
+**The rule** (DECISIONS 179 §4, 181 §6): the row rule's next at the Huge size, residue 10's eight rows, the second
+battery's (rows 10, 30, …, 150: five East Indies, two Great Sahara, one Great Lakes by `MAP_STYLE`), again on
+`MAP_SIZE` 5 with the nineteenth's recipe (§38): eight seats, the lobby's own and the six nations of item 5100's
+Huge lobbies, four teams of two by place (0, 1, 0, 1, 2, 3, 2, 3), to 24,000 with the fifteenth's human. The second
+battery played these lobbies at their own size and seats; the original had not played any of them at the Huge size
+with eight. Residue 10 has no ninth row while `Start:` counts 164.
+
+**The declaration is item 5145's first commit** (`6b53eecbc`, pushed before any file; no word from Ramon changed
+the booked shape): `held_twentieth.rs`, `TWENTIETH_EIGHTS` (the eighteenth's), `HELD_OUT_TWENTIETH` and
+`TWENTIETH_HUMANS`, printed by `RON_HELD_OUT_PRINT=20` and held by
+`the_twentieth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats` (seen red under `tools/mutate.py` with the
+teams `0, 1, 0, 1, 2, 2, 3, 3`: `row 10: the lobby the rule named, seated`). Every row's lobby holds two seats of
+its own but **row 110's melee, three** (`TWENTIETH_OWN`): it takes the additions after the first, as the
+seventeenth's row 109 did (item 5094), and its draft drops `--seat 20`. Every row builds at 90 by 90 (no New
+World) and gives the rule a human; none refuses. The battery `TWENTIETH` is `run2347 + k`, on `BATTERIES`, off
+`SPENT`, with its seam walk and an empty `FALLBACK` row; `a_battery_s_rows_are_the_row_rule_s` holds it to residue
+10 at the Huge size, and the Huge map's next is residue 5. `repin_held.py` finds its rows by run (`REPLAYED`,
+2347 to 2354), as the nineteenth's, and `NEWEST` is the twentieth's table. `ORDINALS` names the twenty-first.
+
+**As found, 4 of 8 whole** (`TWENTIETH_LINE` (0, 0) → (4, 8); runs 2347 to 2354, `docs/RUNS.md`). Each row's first
+parting, ours then theirs:
+
+| row | map, start age | run | states | whole | first parting |
+|---|---|---|---|---|---|
+| 10 | East Indies, 8 | 2347 | 10,027 (closed on 10026) | 1 | units 3535 (368277522, 1515885612) |
+| 30 | East Indies, 5 | 2348 | 13,715 (closed on 13714) | 1 | units, builds, guys, world 4958 (units 2403961864, 1555795259) |
+| 50 | Great Sahara, 3 | 2349 | 5,416 (closed on 5415) | 12 | none |
+| 70 | Great Lakes, 2 | 2350 | 8,565 (closed on 8564) | 12 | none |
+| 90 | East Indies, 0 | 2351 | 24,001 | 12 | none |
+| 110 | East Indies, 7 | 2352 | 24,001 | 1 | leaders 5080 (4230963841, 1881760472) |
+| 130 | East Indies, 8 | 2353 | 5,788 (closed on 5787) | 1 | leaders 524 (210529183, 2380164003) |
+| 150 | Great Sahara, 0 | 2354 | 24,001 | 12 | none |
+
+- **Four rows whole as found**, where the eighteenth and the nineteenth each read 1 of 8 on their takes: rows 50 and
+  70 to the original's close, rows 90 and 150 to 24,000. Lines 52 of 96; reach 65 % of states, 79 % of the first
+  6,001.
+- **Row 130 parts earliest**, the leaders line on 524 and builds on 561, an East Indies game at the last age; every
+  other parted row agrees on every line to 3534 or later.
+- **The game's end** (`GAME_END` (74, 74) → (77, 79), `ENDS` with the five closed rows): rows 10, 50 and 70 end on
+  the original's tick, row 10 won by team 3 (`won` 0xa0, victory type 1); row 30 is not over in ours by the
+  original's close on 13714; row 130 is over in ours on 5188, early against 5788.
+- **The strata** (`AS_FOUND_BY_START_AGE`): first-age (26, 47) → (28, 49), rows 90 and 150 both whole; later-age
+  (15, 49) → (17, 55), rows 50 and 70 whole.
+- **The takes' length and size.** Run2347 to run2354 ran 14:20 to 17:26 −05:00 on 2026-12-10, one at a time on lane
+  1 with a 600 s stall limit, every one `success` at its first launch: no relaunch, no page fault. The first waited
+  seven 300 s steps on `away.sh`. The three that ran to 24,000 took 1,712 to 1,841 s. The take directories hold
+  18 GiB together by `du`, 341 MiB (run2351) to 4.1 GiB (run2347); the disk read 212 GB free at the first launch,
+  190 GB at the last.
+
+**What is not established.** Whether the four parted rows part on one rule or several: no leaf is read before the
+last pin (DECISIONS 170 §4). The solves are in item 5145's journal. The seam walk (`held_seams`) was not run, on
+5126a's ground: one test over 115,514 states, under the `seam-count` feature no gate builds.
