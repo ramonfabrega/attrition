@@ -813,16 +813,6 @@ impl Sim {
         // `find_new_target`.
         // The arm is `recharging == 0`'s alone (`fight@005fd4d0:368`): a
         // recharging melee-and-ranged unit past the gate skips it.
-        if std::env::var("RON_PROBE_5166").is_ok()
-            && (15728..=15734).contains(&self.frame)
-            && self.units[u].owner == 4
-            && self.pos_of(Obj::Unit(u)) == crate::Pos::new(55032, 29208)
-        {
-            eprintln!(
-                "P5166 fight f{} index {} mandatory {mandatory} recharging {} state.captain {} captain {} target {:?} flags {flags:#x}",
-                self.frame, self.units[u].index, state.recharging, state.captain, self.units[u].captain, target
-            );
-        }
         if !mandatory && state.recharging == 0 && state.captain == i32::from(self.units[u].index) {
             let research = match target {
                 Obj::Building(_) => true,
