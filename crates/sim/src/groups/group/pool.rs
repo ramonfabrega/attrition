@@ -190,22 +190,6 @@ impl Sim {
     /// installed group **takes its members out of the group they were
     /// in** (§3.3). Returns whether the group took a slot.
     pub fn push_group(&mut self, g: &mut Group, force: bool) -> bool {
-
-        if let Ok(v) = std::env::var("RON_PROBE_5139")
-            && let Some((lo, hi)) = v.split_once('-')
-            && lo.parse::<i64>().is_ok_and(|lo| lo <= self.frame)
-            && hi.parse::<i64>().is_ok_and(|hi| self.frame <= hi)
-        {
-            eprintln!(
-                "P5139 {} frame {} who {} list {:?} last {:?}\n{}",
-                "units",
-                self.frame,
-                g.who,
-                g.list.iter().map(|&m| self.units[m].index).collect::<Vec<_>>(),
-                self.orders.last_group[g.who as usize],
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
         // The original's own steps, [`push_group_steps`] (swept under the
         // emulator, `sweep::groups_push_group`): the gate's arm writes
         // `+0x80 = −1` on every active member and touches no list — the unit
@@ -1435,22 +1419,6 @@ impl Sim {
     /// first. A building's own `+0x80` is not carried: the member walk
     /// writes a unit's alone (vslot 8).
     pub(crate) fn push_buildings_group(&mut self, who: Player, list: &[usize]) {
-
-        if let Ok(v) = std::env::var("RON_PROBE_5139")
-            && let Some((lo, hi)) = v.split_once('-')
-            && lo.parse::<i64>().is_ok_and(|lo| lo <= self.frame)
-            && hi.parse::<i64>().is_ok_and(|hi| self.frame <= hi)
-        {
-            eprintln!(
-                "P5139 {} frame {} who {} list {:?} last {:?}\n{}",
-                "buildings",
-                self.frame,
-                who,
-                list,
-                self.orders.last_group[who as usize],
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
         let w = who as usize;
         let last = self.orders.last_group[w];
         // `Group::equals_group@00708000` opens by normalizing the last
