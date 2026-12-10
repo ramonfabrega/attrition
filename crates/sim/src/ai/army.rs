@@ -2097,24 +2097,11 @@ impl Sim {
     /// [`do_transporting_steps`]' (item 3259's sweep), over this crate's
     /// [`TransSim`].
     fn do_transporting(&mut self, who: Player, slot: usize) {
-        // PROBE 5154 (reverted whole).
-        let probe = std::env::var_os("RON_PROBE_TRANS").is_some();
-        let (seed0, home) = {
-            let a = &self.ai.armies[who as usize].list[slot];
-            (self.rng.seed, (a.reg, self.world.region_of(a.pos.cell())))
-        };
-        let acted = do_transporting_steps(&mut TransSim {
+        do_transporting_steps(&mut TransSim {
             sim: self,
             who,
             slot,
         });
-        if probe {
-            let a = &self.ai.armies[who as usize].list[slot];
-            eprintln!(
-                "PROBE trans f{} army {who}/{slot} reg/cell {:?} acted {acted} seed {:08x} -> {:08x} status {:#x} reg {:?} target {:?}",
-                self.frame, home, seed0, self.rng.seed, a.status, a.reg, a.target
-            );
-        }
     }
 
     // ---- the Armies queries (§15) ----
