@@ -1708,6 +1708,14 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          shared group 415 to num_standard 3, release_mustering let it go, and do_transporting's \
          find_target draw and close it; no word walks it",
     ),
+    (
+        "run2339",
+        8039,
+        "the nineteenth battery's row 40 with a packet at 8039 (item 5165): step4.py over \
+         Build::process on who 5's 5/2073 runs the city capture that hands it to who 1 as \
+         1/2042, and Objects::process_all never sets the Granary 2/2042's 0x100 or 0x4000; \
+         no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1785,7 +1793,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5134: run2283's packet at 3562 named, not held, (179, …, 69).
 // Item 5153: run2319's packet at 5137 named, not held, (180, …, 70).
 // Item 5158: run2332's packet at 5338 named, not held, (181, …, 71).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (181, 87, 7, 12, 1, 3, 71);
+// Item 5165: run2339's packet at 8039 named, not held, (182, …, 72).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (182, 87, 7, 12, 1, 3, 72);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
