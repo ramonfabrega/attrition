@@ -181,9 +181,28 @@ impl Sim {
     /// `Build::activate` and `Build::remove_from_city`, and it is what puts
     /// the flag on a farm or a city centre, neither of which `place_roads`
     /// would ever flag itself.
+    #[track_caller]
     pub(crate) fn city_regen_roads(&mut self, c: usize) {
         if !self.cities.cities[c].alive {
             return;
+        }
+        if std::env::var_os("RON_PROBE_5169").is_some() && (8030..8045).contains(&self.frame) {
+            let m: Vec<(u8, i16)> = self.cities.cities[c]
+                .members
+                .iter()
+                .map(|&b| (self.buildings[b].owner as u8, self.buildings[b].index))
+                .collect();
+            eprintln!(
+                "PROBE5169 frame {} city {} head {:?} members {:?} at {}",
+                self.frame,
+                c,
+                (
+                    self.buildings[self.cities.cities[c].building].owner as u8,
+                    self.buildings[self.cities.cities[c].building].index
+                ),
+                m,
+                std::panic::Location::caller()
+            );
         }
         let head = self.cities.cities[c].building;
         self.buildings[head].regen_roads = true;
