@@ -63,10 +63,10 @@ ticks 6404, 6410, 6416, 6422, 6429, 6435 in theirs and 6409, 6416, 6424, 6431, 6
 ramp count of 6); theirs' crossings fit only 2718 to 2720, plausibly one wonder more. First act: a packet at
 `RON_STATE_FRAME=6404` (run2338), `step4` on `get_cost` for type 127 and who=5's wonder counts, then the build. Its count is the line.
 
-5169. **Parity held out, nineteenth: row 40 from 8040, a captured Granary's post-walk phase** (a rules item, scoped; the
+5169. **Parity held out, nineteenth: row 40 from 8040, a taken Granary's post-walk phase** (a rules item, scoped; the
 chain's seat, a build first: the line's third landing, after 5162 and 5165 built nothing; DECISIONS 157 §3, 181 §5).
-run2260; run2336 holds 8036 to 15333, run2339 a packet at 8039. Item 5165 read it: a city capture on 8039 hands 5/2073
-to who=1 as 1/2042, the same `o` as the Granary 2/2042; on the packet `Objects::process_all`, the capture included,
+East Indies, run2260; run2336 holds 8036 to 15333, run2339 a packet at 8039. Item 5165 read it: a city taken on 8039 hands 5/2073
+to who=1 as 1/2042, the same `o` as the Granary 2/2042; on the packet `Objects::process_all`, the taking included,
 never sets the Granary's 0x100 or 0x4000, so both come from a phase after the walk on 8039. Ours sets 0x100 there and
 not 0x4000. First act: ours' writer of 0x100 on 8039, then the original's phase on run2339's packet with `--watch
 0x15be1684+0x60:2` (`Leaders::process_all`, `end_process_all` first), then the build. Its count is the line.
