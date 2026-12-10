@@ -8468,14 +8468,19 @@ and `unit_move_order` (`top_captain`, `clear_orders`, `set_group(None)`, a one-u
 - `ScenarioData::ignore_orders`, cleared around the move, is not carried; no row sets it.
 - The next word is row 120's 11497 (units, groups, guys and world), not read.
 
-## 45. Parity held out, nineteenth: row 120 from 11497, an unlinked army's tick takes the record another army holds on its index (item 5157)
+## 45. Parity held out, nineteenth: row 120 from 11497, an unlinked army's claim takes the record another army holds on its index (item 5157)
 
-**Row 120's first parting goes from 11497 to 23930** (units and guys, one state each;
-`the_nineteenth_held_out_games_score_as_pinned_rows_120_and_140` on run2264, 24,001 states). **Ten of twelve lines
-are whole** (walls alone before): builds, ammo, deaths, groups, leaders, cities, items, goods and world agree on
-24,001 states, and units and guys on 24,000. `print_ranges … run2331/map-18 11493 11747` on the built tree:
-**0 ranges differ** (84 on 11497 on the base). Re-pinned with `repin_held.py --row 120`. The nineteenth stays 5
-of 8 whole.
+**Row 120 stands at 11497 on the landed tree.** A take at the army's 256-frame tick moved it to 23930 (units and
+guys, one state each; ten lines whole; `print_ranges … run2331/map-18 11493 11747` read 0 ranges). That form moved
+row 132's who=6 army 7's three members on 5338, where item 5158's packet (run2332) shows the original reading army
+10's record in place and writing no group (§46). The take now waits for the claim, the `+0x8` write, on 5158's
+reader: row 132 holds 5158's pin (0 ranges over `run2246/map-18 5336 5600`), and row 120 reads its base 11497.
+**Why row 120's march does not come at the claim is the open word.** On 11496 ours' army 2 counts the three
+(units 3, captains 1, standard 1; `RON_DEBUG_ARMIES=11496-11497`) and stays at status 18. That is
+`march_to_target`'s not-engaged arm. `Sim::army_is_engaged` measures the members against the army's `pos`,
+(20064, 38496), and the members stand near (57557, 29436). The tick-take build answered engaged there; which own-list
+reader of that path made the difference is not read. `army_count`, `is_moving`'s `get_unit`, the centre of gravity
+and `march_to_target`'s group count read the counted record here.
 
 **The frame.** `print_ranges … run2331/map-18 11493 11497 --rec groups:320`: record 320 (who 5, pool index 0)
 agrees on 11494 to 11496, `army` 5, `[79, 105, 106]`, `stamp` 11325, `order_num` 25. On 11497:

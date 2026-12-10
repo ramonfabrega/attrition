@@ -643,11 +643,14 @@ impl Sim {
             })
     } // absorbs Army::member
 
+    /// `Army::count@006f9120` walks the record at each listed index, so an
+    /// army that lists none of its index's members counts the one another
+    /// seat holds (items 5158, 5157: [`Self::army_counted`]).
     fn army_count(&self, who: Player, slot: usize, f: impl Fn(&Sim, usize) -> bool) -> i32 {
-        self.ai.armies[who as usize].list[slot]
-            .units
-            .iter()
-            .filter(|&&u| self.units[u].alive() && f(self, u))
+        let own = self.ai.armies[who as usize].list[slot].units.clone();
+        self.army_counted(who, slot, own)
+            .into_iter()
+            .filter(|&u| self.units[u].alive() && f(self, u))
             .count() as i32
     }
 
@@ -3703,9 +3706,13 @@ impl crate::ai::army::army_is_moving_view::ArmyIsMovingView for SimIsMoving<'_> 
     fn count(&self) -> i32 {
         self.s.ai.armies[self.who as usize].list[self.slot].num_units
     }
+    /// `ArmyData::get_unit@006f9df0` walks the counted record (item 5157).
     fn unit(&mut self, i: i32) -> i32 {
         let a = &self.s.ai.armies[self.who as usize].list[self.slot];
-        a.units.get(i as usize).map_or(-1, |&u| u as i32)
+        self.s
+            .army_counted(self.who, self.slot, a.units.clone())
+            .get(i as usize)
+            .map_or(-1, |&u| u as i32)
     }
     fn is_active(&mut self, u: i32) -> bool {
         self.s.units[u as usize].alive()
