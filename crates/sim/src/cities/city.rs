@@ -1071,12 +1071,14 @@ impl Sim {
     /// `reg_pop` is written only for a region below `0x40`, which is the
     /// original's own bound on the array; a city off the region table
     /// contributes to `pop` and to no region.
+    /// A type change none of them saw is [`crate::ai::Census::pop_unwritten`].
     pub(crate) fn sync_leader_pop(&mut self) {
         let regions = self.world.region_count();
         for a in &mut self.ai.ai {
-            a.census.pop = 0;
-            a.census.reg_pop.clear();
-            a.census.reg_pop.resize(regions, 0);
+            let c = &mut a.census;
+            c.pop = c.pop_unwritten;
+            c.reg_pop.clone_from(&c.reg_pop_unwritten);
+            c.reg_pop.resize(regions, 0);
         }
         for c in 0..self.cities.cities.len() {
             if !self.cities.cities[c].alive {

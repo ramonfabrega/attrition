@@ -48940,6 +48940,10 @@ minutes waited on another lane.
 - **Read by item 5147** (`docs/RECGAME.md` §39.1): on 10477 theirs' who=5 army 0, unlinked on index 14, ticks and
   writes stance 0 on record 334's 39 members (`--rec units:16`: 1 on both sides through 10476). With army 0's
   normalize taking that record, `print_ranges … 10476 10700` reads 0 ranges. Runs 2307 and 2308 reserved, not taken.
+- **Read by item 5163** (`docs/RECGAME.md` §50): on 13776 leaders record 6 parts on `pop` (ours 19, theirs 17)
+  and `reg_pop[5]` (6, 4). The Town `City::assimilate` made on 13751 kept the Village's pop value in theirs' sum.
+  With that carried, `print_ranges … 13770 16200` agrees on leaders to 15740 and parts on 15741 (record 7's
+  `flags`). Run 2337 reserved, not taken.
 
 Run 2271 was reserved for a packet and not taken.
 ## run2268 — parity held out, eighteenth, row 132's file to 3,158, a packet at logger frame 3152 (2026-12-08, item 5128, `att-5128`)
@@ -49242,6 +49246,9 @@ relaunch, no page fault. Map 18, seed 12345. Disk 214 GB free before, 187 after 
   is who=6's city 27, turned into a Town by `City::assimilate` on 13751 after its fix. With the fix taken when
   the call ends, `print_ranges … 13750 14400` reads 0 ranges; run2270's leaders part next on 13776 (`pop`,
   `reg_pop[5]`).
+- **Read by item 5163** (`docs/RECGAME.md` §50): with the Town keeping the Village's pop, `print_ranges … 13770
+  16200` agrees on world to 15739; builds and guys part first on 15733 (builds record 2018's `targeted` ours 1,
+  theirs 0).
 
 Run 2328 was reserved and not taken.
 ## run2325 — parity held out, nineteenth, row 40's file from 7282 to 7536 with every line's ranges (2026-12-09, item 5155, `att-5155`)
@@ -49280,6 +49287,38 @@ receipt `last_frame` 11747, not ended early, no relaunch, no page fault. The con
 - **Printed** (`zsh tools/check.sh probe print_ranges … run2331/map-18 11495 11497`): 11495 and 11496 agree on every line. On 11497, 84 ranges part. Groups record 320: `army` 5 ours, 2 theirs; `ox`, `oy` (61009, 19398) ours, (15571, 36394) theirs; `o_angle` −165478400 and −756678656; `order_num` 25 and 26; `curr_x[1]`, `curr_x[2]` −12, 11 ours and 79, −80 theirs. Units record 79 (who 5, slot 1205, type 84, at (57557, 29436)): `orders_x`, `orders_y` (61032, 19416) ours, (15576, 36408) theirs; `stance` 1 and 3; `unit_masks` 8650760 and 8650762; `path.size` 30 and 60; its path with it; records 105 and 106 beside it. Guys records 79, 105, 106. World records 3494 and 3495. Item 5157.
 
 
+## run2336 — parity held out, nineteenth, row 40's file from 8036 to 15333 with every line's ranges (2026-12-10, item 5162, `att-5162`)
+
+`docs/RECGAME.md` §49. **What the disk could not answer**: run2260 holds row 40's sums alone, and run2325's ranges
+end on 7536. On the base (`27a32bbf3`) row 40 parts first on 8040 (builds), where `tools/adler_solve.py` fits one byte
+on three records (2042, 2021, 2058) and names none. The take: the line `pass_takes.sh` prints for a one-line
+`takes.tsv` (`run2336`, `item5126-row040-24000.rcx`, end 15333, word 8040; checked with `RON_PASS_TAKES_DRY=1`),
+launched by hand with `--timeout 7200` in place of the script's 3600, because 7,300 states of every line is a long take
+(`RNG_FROM=8036`, `RNG_MASK=0xfff`, `--allow-early-end`, `--cover cover=1 --log-window 0 31 --detail end:MISC`).
+The console was idle 27,087 s at the launch (`tools/gamelog/away.sh`). Launched through RonDriver.app at 06:36:47,
+pool lane 1, exited 06:55:48 (−05:00; 1,141 s), `waitrun.sh` exit 0. Receipt: `last_frame` 15333, not ended early, no
+relaunch, no page fault. Disk 238 GB free before, 209 after the take, 224 after the filing. Map 18, seed 12345.
+
+- `rontrace.ranges` 21,472,191,092 bytes in 20 pieces, SHA-256
+  `85a8bda51963590510320d1870a0ab71a61405d6cb75e77f5df31761008cf56c` (20.00 GiB on disk before compression, 2.80 GiB
+  after). `rontrace.log` 3,706,874,368 bytes, SHA-256 `793a04dee6e2c96365a306b0570d6a4e41bd69a74da4fae5c3caf5c73b85457c`,
+  and its sums file 21,932,704. `gamelog_p.txt` 5,059 bytes, SHA-256
+  `c4d60ee98f7286aeb57a6e4ff17a462d4e937bcac5b601cdd7a5a6e969313812`. Filed with `filerun.py run2336
+  heldout19-row040-ranges-15333` (linked). **`rontrace.log` is past 2^31 bytes** and stands raw.
+- **Printed** (`zsh tools/check.sh probe print_ranges … run2336/map-18 8037 8040 --all` on the base): 8037 to 8039
+  agree on every line. On 8040 **one range parts**: builds range 2593, record 2042, who=2's Granary `2/2042` (TI 423,
+  at (7584, 43488)), `build_masks` ours 4352 (`0x1100`), theirs 20736 (`0x5100`): theirs carries `0x4000`,
+  `eject_pending`. `8040 8060` reads that range alone: theirs clears the bit by 8041.
+
+## run2336b — row 40's file to 8043 at `cover=1`, a coverage window that did not arm (2026-12-10, item 5162, `att-5162`)
+
+A twin of run2336 for the arm that set `0x4000`: the same file, `--end-frame 8043 --allow-early-end`,
+`--cover "cover=1 window=8037-8041"`, `RON_CHECKSUMS` alone, through RonDriver.app, pool lane 1, 07:20:21 to 07:34:01
+(−05:00), `waitrun.sh` exit 0, `last_frame` 8043, `success` true. **The window did not arm**: `report.py … summary`
+reads `window -1..-2`, and `coverage 8039` prints nothing. `live_session.py` writes `--cover` as `rontrace.cfg`'s
+first line, and `read_cfg` reads one key a line, so `window=` behind `cover=1` on the same line is never read. The
+first launch, with `--twin ~/ron-golden/run2336/map-18`, refused before staging: the twin's `gamelog_p.txt` reads back
+no lobby lines. Left in place, not filed: it answers nothing.
 ## run2332 — parity held out, eighteenth, row 132's file to 5,344, a packet at logger frame 5338 (2026-12-10, item 5158, `att-5158`)
 
 `docs/journal/2026-12-10-item-5158.md`, `docs/RECGAME.md` §46. **What the disk could not answer**: on the tick from

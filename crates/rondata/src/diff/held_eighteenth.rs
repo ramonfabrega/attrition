@@ -1589,10 +1589,15 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // past the units' 15,733, deaths 16,132 -> 15,821 and items 24,001
         // (whole) -> 23,959, named falls; the first parting 13756 -> 13776
         // (leaders).
+        // Item 5163 (`docs/RECGAME.md` §50), the Town keeps the Village's
+        // pop: `set_type` writes no `LeaderData::pop`, so who=6's census on
+        // 13775 reads 17, not 19; leaders 13,776 -> 15,741, items 23,959 ->
+        // 24,001 (whole); the first parting 13776 -> 15733 (builds, guys,
+        // units).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                15733, 15741, 24001, 15980, 15821, 15778, 15733, 13776, 15749, 23959, 18009, 15740,
+                15733, 15741, 24001, 15980, 15821, 15778, 15733, 15741, 15749, 24001, 18009, 15740,
             ],
             first: &[
                 ("units", (15733, Some(3099321046), 805953021)),
@@ -1601,9 +1606,8 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
                 ("deaths", (15801, Some(466431162), 475147453)),
                 ("groups", (15769, Some(3150986524), 3412933917)),
                 ("guys", (15733, Some(970523269), 1590034093)),
-                ("leaders", (13776, Some(3603349347), 1883357023)),
+                ("leaders", (15741, Some(719632333), 3632183117)),
                 ("cities", (15749, Some(596318947), 1741101766)),
-                ("items", (23959, Some(1180370126), 1134232750)),
                 ("goods", (18009, Some(1672373464), 1807574296)),
                 ("world", (15740, Some(3823315027), 1594566739)),
             ],

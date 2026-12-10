@@ -341,6 +341,15 @@ pub struct GroupState {
     /// fresh one ([`Sim::army_add_unit`], item 4000). `add_group` writes
     /// the link on every push, so a pushed or copied record starts linked.
     pub unlinked: bool,
+    /// **The army `+0x8` still names while another army holds the
+    /// record** (item 5157, `docs/RECGAME.md` §45): an unlinked army whose
+    /// index holds another army's populated record counts it at its own
+    /// `Army::normalize@006f9b50` and takes it
+    /// ([`Sim::army_take_index_record`]); the record names the army it was
+    /// taken from until a claim (`march_to_target`, `send_here`,
+    /// `do_forming`) writes the taker's number. `None` when the holder is
+    /// linked or the record reads −1.
+    pub names: Option<i16>,
     /// `+0x4a who` **reads 0**: `Group::clear@00713e80` wrote it, and
     /// neither `copy_group` nor a `Group::add@00714350` has written the
     /// owner since. `add` writes `who` whenever its opening `get_num` reads
@@ -405,6 +414,7 @@ impl GroupState {
             curr: vec![Pos::new(0, 0); n],
             angles: vec![0; n],
             unlinked: false,
+            names: None,
             who_zero: false,
             buildings: false,
             ..prev
@@ -452,6 +462,7 @@ impl GroupState {
         self.march = false;
         self.facing = false;
         self.unlinked = true;
+        self.names = None;
         self.who_zero = true;
         self.role = 0;
         self.buildings = false;
@@ -514,6 +525,7 @@ impl Default for GroupState {
             pool: None,
             opportunity: 0,
             unlinked: false,
+            names: None,
             who_zero: false,
             role: 0,
             buildings: false,

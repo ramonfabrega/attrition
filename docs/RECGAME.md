@@ -8469,6 +8469,84 @@ and `unit_move_order` (`top_captain`, `clear_orders`, `set_group(None)`, a one-u
 - `ScenarioData::ignore_orders`, cleared around the move, is not carried; no row sets it.
 - The next word is row 120's 11497 (units, groups, guys and world), not read.
 
+## 45. Parity held out, nineteenth: row 120 from 11497, an unlinked army's forming claims the record another army holds on its index (item 5157)
+
+**Row 120 moves 11497 → 23930**, ten lines whole (units and guys part on 23930). Who=5 army 2 lists nobody
+on index 0 and counts army 5's record there (item 5158's reader). On its 11496 tick `Army::do_forming@006f43c0`
+walks the army's one group slot, claims the record (`+0x8` 5 → 2) and moves it to the muster. Ours' `do_forming`
+read the army's own list for its group count (`Army::num_groups`, 0) and ordered nothing. It now reads the counted
+record (`Sim::army_record_groups`), as `march_to_target`'s view does. On 11497 groups read `1969407993` both sides
+(ours `2402207717` before). The take waits for the claim. A take at the tick's head reached 23930 too, but moved row
+132's who=6 army 7 on 5338, where item 5158's packet (run2332) shows the original writing no group (§46).
+
+**The frame.** `print_ranges … run2331/map-18 11493 11497 --rec groups:320`: record 320 (who 5, pool index 0)
+agrees on 11494 to 11496, `army` 5, `[79, 105, 106]`, `stamp` 11325, `order_num` 25. On 11497:
+
+| record | field | ours (base) | theirs | ours now |
+|---|---|---|---|---|
+| groups 320 | `army` | 5 | 2 | 2 |
+| groups 320 | `ox`, `oy`, `o_angle` | 61009, 19398, −165478400 | 15571, 36394, −756678656 | as theirs |
+| groups 320 | `order_num` | 25 | 26 | 26 |
+| groups 320 | `curr_x[1]`, `curr_x[2]` | −12, 11 | 79, −80 | as theirs |
+| units 79 (TI 84, slot 1205) | `orders_x`, `orders_y` | 61032, 19416 | 15576, 36408 | as theirs |
+| units 79, 105, 106 | `stance` | 1 | 3 | 3 |
+
+**The direction: theirs acted.** `report.py … sites 11495-11497` holds no `Army::` draw: the decision is
+draw-free. `RON_DEBUG_ARMIES=11494-11497` on the solve walk (`RON_ADLER_SOLVE=groups:11497`) names two who-5
+armies on index 0:
+
+- **Army 5**: status 17, no target, `[5/79 5/105 5/106]`, linked. Its push took index 0 on 11325.
+- **Army 2**: status 18, target building `2/2022` at (20064, 37728), its own list empty, unlinked since that push.
+
+11496 is army 2's 256-frame tick: (11496 + (2 + 5·2)·2) mod 256 = 0.
+
+**The rule.** `Army::normalize@006f9b50` counts the record at each listed index and never asks its `army`
+(`+0x8`). `Army::remove_group@006f8b50` asks it, but runs only on an empty or building record. So theirs'
+army 2 counts army 5's three members as its own: 3 units, 1 captain, 1 standard. Status 18 is `FORMING | MARCHING`.
+`do_marching`'s `march_to_target@006f4d80` takes its not-engaged arm: the members stand near (62304, 25440) and
+the army's `pos` is (20064, 38496). Then `Army::do_forming@006f43c0` (not engaged) runs `set_stance(3)` (an enemy
+target, no hurry, before Gunpowder, no siege). For each listed record with members it writes the army's number into
+`+0x8` and orders the record from the muster cell (20, 47), centre (15744, 36480). That write is the `order_num`
+step and the `army` 2; theirs' new origin is (15571, 36394).
+
+§39.1 built the same take for a *closed* army's orphan. Here the record is a *linked* army's, and
+`army_take_index_record` returned when `pool_army` found one.
+
+**Built** (`crates/sim/src/groups/group/pool.rs`, `state.rs`, `ai/army.rs`, `ai/army/send.rs`,
+`checksum/groups.rs`):
+
+- `Sim::army_take_held_at_claim`, from `army_claim_record`: an unlinked army whose own list holds no live member
+  on the index takes the populated unit record another army holds there (members and state). **At the claim
+  alone.** Taken at every normalize, row 40's army 7/2 moved army 7/6's wagon record on 4478 (row 40 4577 from
+  7286). Taken at the tick's head, row 132 parted on 5339.
+- `do_forming`'s and `march_to_target`'s group count read `Sim::army_record_groups`.
+- The army it came from keeps listing the index, unlinked and empty.
+- `GroupState::names` keeps the number `+0x8` still holds until the taker's claim (`army_claim_record`) clears it.
+  The groups line prints it, and `Sim::army_of` (`Object::get_army@00649d70`) answers it. The first build
+  lacked that second read and parted on 11494 (units 79, 105, 106: `order.type` 2 against 21). The three
+  members answered no army after an earlier army-2 normalize; its 128-frame one falls on 11398, though the
+  frame of the take was not printed.
+- `pool_army` prefers that holder among the index's unlinked armies.
+
+**Tests** (sim, `groups::group::tests`): `an_unlinked_army_s_claim_takes_the_record_another_army_holds` and
+`an_unlinked_army_s_forming_claims_and_moves_the_record_it_counts`. `tools/mutate.py`: the take off
+(`.filter(|&h| h != slot && false)`, on the tick build), `held — zsh exited 101`, red on "old counts the other
+army's member"; `army_of` without the names arm, `held`, red on "the record still names the army it came from";
+`FormSim::group_count` back to `num_groups()`, `held — zsh exited 101`, red on "the forming claims the record".
+
+**Row 132 of the eighteenth holds 5158's pin** (6405 on the merged tree); the tick-take's regression is gone.
+
+**The next word, 23930.** Units and guys part on one state, sums `1640348259` against `2702359135` (units). No
+take holds it: run2331 ends on 11747, and run2264 holds sums alone.
+
+**What is not established.**
+- Ours holds one copy: the army whose tick comes takes the members. Theirs' two armies each count the record,
+  and each tick reads it. The take reproduces that only where the two armies' reads do not interleave inside one
+  frame.
+- A building record, or an index where the taker still holds live members, is not taken.
+- `GroupState::names` is cleared by the claim alone. A `Group::kill` or `Group::clear` on a held record goes
+  through `emptied` and `clear`, which reset it.
+
 ## 46. Parity held out, eighteenth: row 132 from 5339, an army counts and stances the record it shares (item 5158)
 
 **The word** (row 132, East Indies, age 8, Huge, eight seats; run2211's sums, run2246's ranges from 3149 to 11845).
@@ -8555,7 +8633,7 @@ turns it red: the source is the Village's (bonuses 0, limit 44), not the Town's 
 **The next word, 13776, leaders record 6**: `pop` (`+0x95c`, byte 2388) ours 19 theirs 17, and `reg_pop[5]`
 (byte 3684) ours 6 theirs 4. A Town's pop value is 3 and a Village's 1. `City::assimilate`'s `set_type` writes no
 `pop`, `reg_pop` or `world_pop`, so theirs' running sum keeps the Village's 1. Ours' `Sim::sync_pop_cities`
-recounts the live cities at its next writer and reads the Town. Read, not built.
+recounts the live cities at its next writer and reads the Town. ~~Read, not built.~~ Built by item 5163 (§50).
 
 **Not established**: a source that moves between a fix and the pass's reaching its cells across frames, with no
 fix of its own. Ours writes the fix's owners there (`docs/ATTRITION.md`, "What restarts the border pass").
@@ -8599,3 +8677,86 @@ The fix needs only the snap's reach, not its caller. The next word is row 40's 8
 by Δa 64 over 186,303 bytes. `adler_solve … run2260/map-18 builds 8040` finds three one-byte fits on three records
 (2042, 2021, 2058), 234 two-byte fits, and no drop or revert fit. So the solve does not name the record, and no
 take holds 8040's ranges.
+
+## 49. Parity held out, nineteenth: row 40 from 8040, a Granary's `eject_pending` for one frame (item 5162)
+
+**The word.** Row 40 (run2260) parts first on 8040, `builds`, Δa 64 over 186,303 bytes (§48). run2336 holds every
+line's ranges from 8036 to the original's close on 15333 (`docs/RUNS.md`).
+
+**The value diff.** `print_ranges … run2336/map-18 8037 8040 --all` on the base (`27a32bbf3`): 8037 to 8039 agree. On
+8040 one range parts: builds record 2042, who=2's Granary `2/2042` (TI 423, `buildingrules.xml` record 9 at
+`0x19e + 9`; at (7584, 43488)), `build_masks` (`+0x60`) ours 4352 (`0x1100`), theirs 20736 (`0x5100`). The bit is
+`0x4000`, `eject_pending` (`checksum/builds.rs`'s `build_masks_word`). It is the solve's one-byte fit on record 2042
+(`job_counter..demolition[25]` 17 → 81, the high byte of `+0x60`). `8040 8060` reads that range alone: theirs has
+cleared the bit by 8041, as `Build::process_ejection@006201e0` does on an empty building's next `process`. **So
+theirs acted**: something set `0x4000` on the Granary during frame 8039 (state 8040), after its own `process`, and
+ours set nothing.
+
+**The writers.** Two write `+0x60 |= 0x4000` (grepped by offset in the export; `report.py … refs
+Object::eject_contents` for the callers):
+
+- `Object::eject_contents@0064cd20`, only when its type argument is −1, the object is on the map, not
+  in a scenario's pause and not a hangar. Its twelve call sites: `Unit::think_carry_military` (two),
+  `Unit::set_new_location`, `Build::swap_team`, `Wall::update_hits`, `Object::close`, `Object::do_damage` (two:
+  the flamethrower arm and the dock-struck-from-the-air arm), `Object::take_damage`, `Leader::blow_up_units`,
+  `Group::action_alarm`, `Group::action_eject_all`.
+- `Build::check_capture@006276a0`'s last `else`: an eligible building whose `inside_down` (`+0x28`) is not −1.
+
+**What the record rules out.** The Granary's `inside_down` is −1 on both sides on 8039 and 8040, and its `damage`
+0 against `construct_hits` 1320. So `update_hits` (it asks `+0x28 ≥ 0`), `action_eject_all` and `close` (they ask
+`num_inside > 0`) and `check_capture`'s `else` are out, unless a figure went in and came out inside the frame.
+`action_alarm` passes type `0x32`, which never sets the bit. `take_damage`'s ceiling is out. `swap_team` is
+out: `who` is 2 on both frames. Within 2,000 of the Granary stand only who=2's own units, and no round on 8039 or
+8040 aims at it or lands within 14,000, so `do_damage`'s two arms are unlikely. Theirs' draws on 8039 name nothing
+on the Granary.
+
+**Not established.** Which caller set the bit. The candidates left are a garrison that came and went inside the
+frame (then `check_capture`, `update_hits` or `close`), `Leader::blow_up_units`, and a unit caller whose `+0xac`
+record is the Granary's. run2336b was the `cover=1` twin meant to name it, and its window did not arm (`docs/RUNS.md`).
+The next item opens on that twin with `window=` on its own line of `rontrace.cfg`, or on a packet at
+`RON_STATE_FRAME=8039` with `--watch` on the Granary's `+0x60`.
+
+## 50. Parity held out, eighteenth: row 92 from 13776, a Chinese Town keeps the Village's pop (item 5163)
+
+**Row 92's first parting moves from 13776 to 15733** (builds, guys, units), on run2209 (East Indies, age 6,
+24,001 states). From the score test's print on this branch: leaders agree 13,776 → 15,741, and items agree 23,959
+→ 24,001, whole again. The other ten lines do not move. The eighteenth stays 6 of 8 whole. The other numbers are in
+`docs/journal/2026-12-10-item-5163.md`.
+
+**The value diff, 13776**, leaders record 6 (who=6, Shi Huangdi, Chinese):
+
+| field | byte | ours (base) | theirs | ours now |
+|---|---|---|---|---|
+| `pop` (`+0x95c`) | 2388 | 19 | 17 | 17 |
+| `reg_pop[5]` (`+0xe62 + 10`) | 3684 | 6 | 4 | 4 |
+
+**Which side acted.** Ours. A probe (behind `RON_PROBE_5163`, reverted whole) printed every change to
+`Census::pop` with its caller. In the window, ours' only write is the census sweep's recount
+(`ai_census.rs:512`, `plan_strategy` step 8) for who=6 on frame 13775, 17 → 19. Nothing wrote who=6's `pop` on
+13751: `Sim::assimilate` runs no `sync_pop_cities`. Theirs wrote nothing either. Its sum has no recount; it is the
+running total of five writers.
+
+**The rule.** `City::assimilate@00738e90` makes a Chinese owner's Village a Town with vslot `+0x84`,
+`Wall::set_type@00640da0`: `decrement_stats`, `SubObject::set_type@00662450`, `increment_stats`. None of the three
+writes `+0x95c`, `+0xe62` or `world_pop`. That was checked by grepping for the offsets, and for the raw addresses
+`0xe3acec` and `0xe3b1f2`, which appear only in `City::check_upgrade`. So theirs' sum keeps the Village's 1 for good,
+and `City::close@00737550` later takes the Town's 3 off it. **Built**: `Census::pop_unwritten` and
+`reg_pop_unwritten` carry the delta that no writer saw. `SimAssimilate::town_up` records it through
+`Sim::note_unwritten_pop`, at the city building's cell region below `0x40`, which is the same region `close`
+subtracts at. `Sim::sync_leader_pop`'s recount starts from those values. `docs/AI.md`'s `pop` paragraph is amended
+in place.
+
+- Test: `a_chinese_assimilation_s_town_keeps_the_village_s_pop` (sim). A Chinese taker assimilates a captured
+  Village, and the recount reads (1, 1), not (3, 3). The close then leaves (−2, −2).
+- Mutation: `tools/mutate.py --edit crates/sim/src/cities/city_views.rs` turns `note_unwritten_pop` off.
+  Result: `mutation: held — zsh exited 101`, with left (3, 3) against right (1, 1).
+
+**The next word, 15733**: units, builds and guys part together. Units range 7435, record 79: who=4's unit
+slot 2967 (type 349) at (55032, 29208). Its `unit_masks2` is ours 0, theirs 16, and `recharging` is ours 40,
+theirs 0. Its `order.target` reads `ox` ours 2018, theirs 5. Builds record 2018 reads `targeted` ours 1, theirs 0.
+Guys record 79 reads `cur_time` ours 0, theirs 39. This is one unit's target: ours aims at building 2018 and
+theirs does not.
+
+**Not established.** A dump stood up by `build_sim` carries no unwritten delta. A game that the original played
+through such an assimilation before the dump's frame would recount to the live cities, not to the original's sum.
+No row stands up past one. `world_pop` is not carried, and no line prints it.
