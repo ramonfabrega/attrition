@@ -1591,6 +1591,9 @@ pub const ENTERED_BY_THE_DLL_ONLY: &[(u32, &str)] = &[
 /// **340 → 341** with item 5012: `docs/RECGAME.md` §22.3 cites `Leader::get_need`, the `w1`
 /// weight of `produce_building`'s gather arm, which no trace enters (run1166's one platform cell
 /// takes the `plenty` arm, the packet's emulated call is no trace); open unchanged.
+/// **341 → 343** with item 5139: `docs/RECGAME.md` §44 cites `ScenarioFuncSet::find_idle_citizen`
+/// and `ScenarioFuncSet::unit_move_order`, the script calls that place row 120's idle Citizen,
+/// which no trace enters (run2264 and run2279 are sums and ranges, not coverage); open 4 → 6.
 #[rustfmt::skip]
 pub const NEVER: &[u32] = &[
     0x0045_2730, 0x0046_cef0, 0x0046_ed60, 0x0046_ed70, 0x0046_f370, 0x0047_03f0, 0x0047_0430,
@@ -1622,7 +1625,7 @@ pub const NEVER: &[u32] = &[
     0x0094_9050, 0x0094_95c0, 0x0094_c1c0, 0x0095_4c60, 0x0095_6470, 0x0095_6ac0, 0x0095_9110, 0x0095_9500, 0x0096_2c70, 0x0099_6ac0, 0x0099_bc20, 0x0099_c750,
     0x009a_0950, 0x009a_1380, 0x009a_3f30, 0x009a_adc0, 0x009a_b9c0, 0x009a_df40, 0x009b_1430, 0x009b_2e40, 0x009b_32f0, 0x009b_3320, 0x009b_3340, 0x009b_3590,
     0x009b_37a0, 0x009b_39e0, 0x009b_4820, 0x009b_4930, 0x009b_4da0, 0x009b_59f0, 0x009b_5d20, 0x009b_5e00, 0x009b_5ec0, 0x009b_5f20, 0x009b_6de0, 0x009b_6fa0,
-    0x009b_7060, 0x009b_71c0, 0x009b_7d30, 0x009b_7de0, 0x009b_8ac0, 0x009f_b2d0, 0x00a4_69f0,
+    0x009b_7060, 0x009b_71c0, 0x009b_7d30, 0x009b_7de0, 0x009b_8ac0, 0x009e_ad70, 0x009f_71a0, 0x009f_b2d0, 0x00a4_69f0,
 ];
 
 /// The blind list's accepted residue: functions on [`NEVER`] that no

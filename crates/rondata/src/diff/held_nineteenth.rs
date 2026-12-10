@@ -1463,26 +1463,27 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // the Goths' grafted General (`0x39`) inside, not the `0x36` line,
         // so its attack is 90 and it takes `2/28` on 5137; units 5,140 ->
         // 6,721 agreeing, the first parting 5138 (units, builds, ammo) ->
-        // 6721 (units).
+        // 6721 (units). Re-pinned by the driver on the merged tree (161 §2):
+        // item 5151's spellcaster rule met 5153's at the merge, units 6,721 ->
+        // 9,056 agreeing, the first parting 6721 -> 7286 (units, guys).
         moved: Some(super::held_out::Score {
             states: 15334,
             agreed: [
-                6721, 6733, 15334, 6730, 6741, 6722, 6722, 6733, 6788, 15028, 7157, 6734,
+                9056, 9056, 15334, 9057, 9065, 9059, 9056, 9058, 9104, 15334, 9173, 9059,
             ],
             first: &[
-                ("units", (6721, Some(695805197), 468658397)),
-                ("builds", (6733, Some(51459128), 3987878968)),
-                ("ammo", (6730, Some(3565462051), 160146138)),
-                ("deaths", (6741, Some(2185537519), 320120807)),
-                ("groups", (6722, Some(880389220), 1688185955)),
-                ("guys", (6722, Some(1768647203), 2462542261)),
-                ("leaders", (6733, Some(1186139371), 310316116)),
-                ("cities", (6754, Some(3521984152), 2165388946)),
-                ("items", (7178, Some(4222552501), 828769283)),
-                ("goods", (6865, Some(1517766234), 2846115546)),
-                ("world", (6734, Some(1426215304), 2648723704)),
+                ("units", (7286, Some(133874581), 648789913)),
+                ("builds", (8040, Some(640506846), 1582390302)),
+                ("ammo", (9057, Some(88400660), 3415270557)),
+                ("deaths", (9065, Some(3527507470), 62094866)),
+                ("groups", (9059, Some(2225214513), 3117344571)),
+                ("guys", (7286, Some(3531240298), 2272685934)),
+                ("leaders", (9058, Some(2309725664), 1284347575)),
+                ("cities", (9099, Some(4197861973), 520702551)),
+                ("goods", (9173, Some(4031533390), 3524022602)),
+                ("world", (9059, Some(2742043908), 2168669780)),
             ],
-            over: Some(10797),
+            over: Some(11198),
         }),
     }),
     // run2261: row 60
@@ -1576,7 +1577,31 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5139: 4852 → 11497 (units, groups, guys and world); the
+        // script's idle Citizen is on the map (`is_on_map`, so `6/26`
+        // aboard `6/33` is none) and `unit_move_order@009f71a0` moves it in
+        // a group of its own (`docs/RECGAME.md` §44); units 4,852 →
+        // 11,497 agreeing, walls 24,001, items 5,789 → 23,551.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                11497, 11575, 24001, 13367, 16910, 11497, 11497, 11592, 11621, 23551, 11686, 11497,
+            ],
+            first: &[
+                ("units", (11497, Some(3786631326), 991930853)),
+                ("builds", (11571, Some(4163153775), 3705974134)),
+                ("ammo", (11564, Some(3332446143), 368056050)),
+                ("deaths", (11682, Some(565636148), 3627342837)),
+                ("groups", (11497, Some(2402207717), 1969407993)),
+                ("guys", (11497, Some(4265530509), 3662730324)),
+                ("leaders", (11563, Some(3531019591), 2248873415)),
+                ("cities", (11607, Some(2854740781), 2932794158)),
+                ("items", (23551, Some(929498144), 935265316)),
+                ("goods", (11686, Some(1477590465), 1335967233)),
+                ("world", (11497, Some(331465003), 2852831431)),
+            ],
+            over: None,
+        }),
     }),
     // run2265: row 140
     Some(super::held_out::FirstScore {

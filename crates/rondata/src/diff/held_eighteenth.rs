@@ -1688,11 +1688,9 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // (units); `Unit::think`'s human spellcaster turn and `do_cast`'s
         // reveal (`docs/RECGAME.md` §43) give the human's Elite Special
         // Forces 0/0 a Counterintelligence cast on 3/122 on 4872, and light
-        // its half-cell (62, 164) into seat 3's fog on 4873.
-        // Item 5154: units 5,336 -> 5,339, the first parting 5322 -> 5339
-        // (units, ammo, deaths, guys); item 5152's trench rule
-        // (`docs/COMBAT.md` §7.4) keeps 0x2000000 on seat 2's Assault
-        // Marines 2/53 under its own Aegis Cruiser 2/56's blow on 5321.
+        // its half-cell (62, 164) into seat 3's fog on 4873. Re-pinned by
+        // the driver on the merged tree (161 §2): item 5152's trench rule met
+        // 5151's at the merge and moved the first parting 5322 -> 5339.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
