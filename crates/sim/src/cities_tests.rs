@@ -5858,6 +5858,8 @@ fn a_held_supercollider_prices_the_space_race_as_its_own_site() {
             ..crate::economy::cost::Price::free()
                 .with_base(economy::Resource::Food, 80)
                 .with_base(economy::Resource::Wealth, 80)
+                .with_support(economy::Resource::Food, 48)
+                .with_support(economy::Resource::Wealth, 48)
         };
         sim.add_build_type(w)
     };
