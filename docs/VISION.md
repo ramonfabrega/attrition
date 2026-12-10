@@ -852,6 +852,10 @@ run240's world pin.
 
 ## 7. What is not established
 
+- **A squad's followers while they are born** (parked 5156a): `Unit::set_type`
+  counts each figure and `Objects::init_unit` hands a follower back after its
+  disc; this crate never counts one. Only a `0x165` count reaches a disc, and no
+  squad is one.
 - **`unit_masks & 1`.** Term 12 clamps `mylos` to 1 and the projection
   branch refuses it. Its writers are not in the decompile's `Unit` bodies
   under a form `grep` finds; its readers (`do_build` returning early,
