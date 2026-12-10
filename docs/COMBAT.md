@@ -698,7 +698,10 @@ tmask  = T.type.obj_masks
 1. **Gunpowder arrows.** If A is a `CASTLE` or `FORTX`, or A's object flag
    `0x20` is set (it is a city building), and A's owner has `GUNPOWDER_AGE`
    (`has_tech`, inlined as `tech[0x44] >> 2 & 1`), clear **ARCHERY** from
-   `amask` for the rest of this call. The castle's arrows are bullets.
+   `amask` and set **GUN** (`and 0xfffdffff` at `6442a6`, `or 0x40` at
+   `6442ab`; the decompile drops the OR) for the rest of this call. The
+   castle's arrows are bullets. Neither bit is read again in the call.
+   Ours reads the owner's Gunpowder Age live, in `Sim::mods_of` (item 5174).
 2. `base = attack * pct / 100`.
 3. If `amask` has **MUSKET_INF**: `armor = armor * 133 / 100`.
 4. If A is Build-proper, `tmask` has **SIEGE**, T is a unit whose type packs
@@ -732,6 +735,9 @@ tmask  = T.type.obj_masks
     (`has_general(0, WELLINGTON) ≥ 0`), and T's type is made `where ==
     FACTORY` (`T.type.where ≥ 0 && objecttypes[where].is(FACTORY)`): `base +=
     wellington_siege_attack` (not ×10; a raw addition to a tenths quantity).
+    "Has a Wellington" is the leader's short `+0x59de`, the per-type hero
+    count `+0x56fe` at `0x170`. Ours reads the leader's count, then
+    `has_general`, per attacking unit in `Sim::damage_mods` (item 5174).
 13. **Japanese**: A is a unit made at a `BARRACKS` and A's owner has tribe
     bonus 0xf: `n = min(ages, epoch[0])`; `j = japanese_damage`; if `j < 0`,
     `j = −(j * n)`; `base = (j + 100) * base / 100`.
@@ -2179,11 +2185,22 @@ members, which `Unit::do_attack` uses to stand an unarmed group member off at
    §12.3 and §18.1 have it, and the constants are now diff-backed as
    well: the run's `attack_dist`, `max_dist` and per-candidate `value` are
    all on the record.
-10. **§6 steps 1 and 12 have no input in this crate** (item 5119, parked
+10. ~~**§6 steps 1 and 12 have no input in this crate** (item 5119, parked
    5119a): `combat::Modifiers::gunpowder` and `::wellington` have no
    writer, so the castle's gunpowder bullets and Wellington's siege
    addition never fire. Step 25's `russian` had none either until item
-   5119 read it live (`docs/RECGAME.md` §33.1).
+   5119 read it live (`docs/RECGAME.md` §33.1).~~ Built by item 5174
+   (ledger A-10): `Sim::mods_of` writes `gunpowder` from the owner's
+   Gunpowder Age, and `Sim::damage_mods` writes `wellington` per attacking
+   unit, at both `get_damage` callers. Neither is diff-backed: no capture
+   on file has a Wellington or a Gunpowder fort's blow on a scored frame,
+   and step 1's write is dead in the original too.
+11. **§6 steps 1 and 12's type tests against ours' roles** (item 5174,
+   parked 5174a): step 12 asks `objecttypes[where].is(FACTORY)` (a
+   lineage) where `role::IS_FACTORY_MADE` is `where == factory` exactly;
+   step 1 asks the exact `FORTX`/`CASTLE` where `role::IS_FORT` is the
+   `FORTX` lineage. Step 1's output is dead; step 12's parts only on a
+   `where` that is a Factory upgrade, not checked in the shipped data.
 
 ---
 
