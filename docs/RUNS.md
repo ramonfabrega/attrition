@@ -49211,3 +49211,23 @@ RON_STATE_FRAME=5137 --tracer-def "RON_STATE_PLAN=\"$P/plan.h\""`, `P=~/ron-data
   ours reads 6, 9, 9, 29, 9, 10, 6, 6; `2/68` values 128,000 (ours 134,400) and `2/28` 103,019 (ours 105,646).
   Hooked at `6441c4` the attacker's `attack` is 90; inside `BuildData::attack@0062e610`, `ObjectData::attack` is
   90, the General's `count_inside` is 0 with type `0x39` pushed at `62e6a5`, and no Obsidian.
+
+## run2325 — parity held out, nineteenth, row 40's file from 7282 to 7536 with every line's ranges (2026-12-09, item 5155, `att-5155`)
+
+`docs/RECGAME.md` §40.2. **What the disk could not answer**: run2260 holds row 40's sums alone, and run2313's ranges
+end on 5388. On the merged tree (`19bab438b`) row 40 parts first on 7286 (guys, units), where `tools/adler_solve.py`
+named no field (no one-byte, two-byte, drop or revert fit; units and guys share Δa 64501, the joint solve empty). The
+take: `RON_LANE_WAIT=3600 zsh tools/pass_takes.sh ~/Library/Caches/attrition/lane-5155 --wait 3600` on a one-line
+`takes.tsv` (`run2325`, `item5126-row040-24000.rcx`, end 7536, word 7286), the launch line `pass_takes.sh`'s own
+(`RNG_FROM=7282`, `RNG_MASK=0xfff`, `--allow-early-end`). The console was idle 908 s at the launch
+(`tools/gamelog/away.sh`). Launched through RonDriver.app at 22:18:55, pool lane 1, `waitrun.sh` exit 0 at 22:32:37
+(−05:00), receipt `last_frame` 7536, no relaunch, no page fault. Disk 214 GB free before, 208 after. Map 18, seed
+12345.
+
+- `rontrace.ranges` 1,114,027,340 bytes, SHA-256 `89ad2a7be7cf41551a9da9fe970a0e34eda45fd0e006df6201d5b7a14f48d5a9`;
+  `rontrace.log` 1,941,367,840 bytes, SHA-256 `d583e8f7933c21211e9242cb5cdd08d830c84217781000b9e926de564a66c747`, and
+  its sums file 20,674,944. Filed with `filerun.py run2325 heldout19-row040-ranges-7536` (linked).
+- **Printed** (`print_ranges … run2325/map-18 7283 7286 --all` on `19bab438b`): 7283 to 7285 agree. On 7286 sixteen
+  ranges part, all on one field: who=1's newborn Trebuchets `1/35` (slot 3552) and `1/95` (slot 3554), TI 266, four
+  figures each, `last_angle` ours 1372003669 and 1491307861, theirs 1431655765 (`0x55555555`). On the built tree
+  (`a67a5eaa4`) **0 ranges differ on states 7283..=7536**.

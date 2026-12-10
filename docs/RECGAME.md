@@ -8214,6 +8214,41 @@ take's whole window (5134 holds no set). On 5138 theirs' `attack_ox` 28, ammo 37
 `targeted` 1 are now ours. Tests: `a_general_inside_is_the_owner_s_grafted_general` (sim; the seam's answer turns
 it red).
 
+### 40.2 Row 40 from 7286: a newborn's figures seat their last angle at INITIAL (item 5155)
+
+**The word.** 5153 landed row 40 on 6721. The merge that met 5151's spellcaster rule moved it to 7286 (guys, units),
+re-pinned by the driver at `19bab438b`. `tools/adler_solve.py … run2260/map-18 units,guys 7286` names no field: both
+lines part by the same Δa (64501, −1020), and the joint solve places it in no single record. run2325 (`docs/RUNS.md`)
+holds every line's ranges from 7282 to 7536.
+
+**The direction.** `print_ranges … run2325/map-18 7283 7286 --all`: 7283 to 7285 agree. On 7286, sixteen ranges part,
+the same field on eight figures. Who=1's Trebuchets `1/35` (slot 3552) and `1/95` (slot 3554), TI 266, first stand
+on 7286 (`collide_frame` 7285). Each figure's `last_angle` (`+0x1c`) reads ours 1372003669 and 1491307861 (each
+figure's own `angle`), theirs 1431655765 (`0x55555555`) on all four. `x`, `y`, `angle` and the `last_x`/`last_y` beside
+it agree. Neither figure has taken a `Guy::move` head since it was made: theirs' `last_angle` is the value from birth.
+
+**The rule.** `Unit::init@00612100` writes the unit's `angle` `0x55555555` (`:79`), clears and inits each figure
+(`Guy::clear` zeroes `+0x1c`; `:500`–`540`), and seats the unit with `set_new_location(x, y, 1, 1)` (`:549`).
+`param_3` hands each figure to `Guy::set_new_location(…, 1)`, which copies the point into `last_x`/`last_y`
+(`005d86f0:66–70`). `param_4`'s `Guy::set_angle(guy 0, angle, 1)` writes `last_angle` beside `angle` and recurses
+into the crew (`005d9010:33`). So every newborn carries `last_angle` `0x55555555` until a `Guy::move` head
+(`005d9240:44–50`), `come_out`'s seat or another snap rewrites it. Ours' `Sim::init_unit` ported the seat's
+helicopter half and left each figure's `last` empty, so the guys line (`checksum/guys.rs`, `last.unwrap_or((body.pos,
+facing))`) printed whatever the figure faced at the dump. A unit that comes out (`Unit::come_out:518`) or walks
+rewrites `last` before any dump reads it, which is why no row met this until a unit turned without either.
+
+**The build, parked.** `Sim::init_unit` calling `Sim::guys_last_on_point` at the seat, the facing still `INITIAL`
+(`a67a5eaa4`, with its test `a_newborn_s_figures_seat_their_last_angle_at_initial` at `3908c05dd`; the branch
+`worktree-att-5155-build`). On it `print_ranges … run2325/map-18 7283 7536` reads **0 ranges differ**, and row 40
+moves 7286 → 8040 (builds; units and guys 9,056 → 9,057 agreeing). **It also breaks a whole row**: row 112 of the
+eighteenth (run2210) parts on 11887, units and guys alone, 13,012 of 13,014 states. A floor does not fall to
+land a gain, so the build is reverted on the landing (`docs/RUNS.md` run2325; item 5155's journal). The term stands:
+who=1's newborn Trebuchets `1/35` and `1/95`, guys `last_angle` ours 1372003669 and 1491307861, theirs `0x55555555`.
+
+**Not established.** Which path makes the two Trebuchets on 7285, and which call turns their figures before the dump
+without a `Guy::move` head. What row 112's 11887 is: by the build's reading, a newborn whose `last_angle` theirs
+rewrites by a path ours lacks. run2236 holds that state's ranges, so the next word reads it before the build.
+
 ## 41. Parity held out, nineteenth: row 140 from 5957, a bleed on another's ground is first contact (item 5138)
 
 **Row 140 goes from 1 line whole to 10 of 12** (`score_recording` on run2265, 24,001 states). Leaders, builds,
