@@ -303,8 +303,20 @@ impl Sim {
             self.world.width() * world::UNITS_PER_CELL,
             self.world.height() * world::UNITS_PER_CELL,
         );
-        for guy in &mut self.units[u].guys {
+        for (g, guy) in self.units[u].guys.iter_mut().enumerate() {
             let Some(f) = &mut guy.follow else {
+                // **A trackless crew figure takes the snap's `last_angle`
+                // too** (item 5159, `docs/RECGAME.md` §40.2): the loop
+                // runs from `squad_size` whatever the track, and its
+                // `set_angle(crew, des_angle, 1)` writes `+0x1c` beside
+                // `+0x18`. Its facing is the unit's here, so nothing else
+                // is held. Row 112's German Artillery `7/182` (TI 270),
+                // born on 11887 facing 1547173888: guys 1 and 3 print
+                // that `last_angle` in theirs (run2236), where ours kept
+                // the seat's `INITIAL`.
+                if snap && g >= crate::units::anim::SQUAD_SIZE {
+                    guy.last = guy.last.map(|(point, _)| (point, angle));
+                }
                 continue;
             };
             let track = f.track;
