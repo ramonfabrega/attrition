@@ -9675,3 +9675,59 @@ record 2013 (`job_counter` 5600 | 0), 2039 (2000 | 0), 2050 (19800 | 0; the next
 across seven players, and ammo on landings and splines. In theirs' trace, 7232 holds `Leader::plan_strategy` →
 `production_ai` → `make_stuff` → `make_this` → `produce_building` draws (19), five `Guy::init_real` births, and one
 `Build::finished` → `Build::train` → `Unit::come_out`. run2360 holds the states to 7979, so no take is needed.
+
+## 71. Parity held out, twentieth: row 10 from 7233, Artificial Intelligence trains every unit in five frames (item 5187)
+
+**Row 10 is whole**: run2347 (East Indies, age 8, closed by the original on 10026) agrees on all twelve lines for
+10,027 of 10,027 states. From item 5185's tree: units, builds, ammo, guys, leaders and world 7,233 → 10,027, groups
+7,234, deaths 7,239, cities 7,246, goods 9,630 → 10,027. Re-pinned with `repin_held.py --row 10 --write`. Row 30
+holds its pin. The twentieth goes from 5 of 8 whole to 6 of 8.
+
+**The value diff, 7233**, run2360 (`print_ranges … run2360/map-18 7232 7233`, on the base 432 ranges). All four
+parted builds records are who=7's. Their head entries climbed 100 a frame on both sides and agreed through 7232. On
+7233 theirs' heads are gone and ours' are not:
+
+| record | head type | `job_counter` on 7232, both | ours on 7233 | theirs on 7233 |
+|---|---|---|---|---|
+| 2013 | 330 | 5500 | 5600, `queued` 1 | 0, `queued` 0 |
+| 2039 | 50 | 1900 | 2000, `queued` 1 | 0, `queued` 0 |
+| 2050 | 350 | 19700 | 19800, `queued` 3 | the next entry (330) at 0, `queued` 2 |
+| 2055 | 350 | 19200 | 19300, `queued` 3 | the next at 0, `queued` 2 |
+
+Records 2050 and 2055 hold the same type and finish at different counters, so no fixed `train_time` explains them.
+who=7's `LeaderData` parts only on counts: `units_built`, `num_units` of types 50, 330 and 350 (+1, +1, +2), their
+`num_queued` (−1, −1, −2) and `last_unit_finished`. No tech bit parts. Ours ran on, 19900 and 20000 on 7234 and 7235,
+under targets of 10,920 (type 330), 12,600 (type 50) and 21,000 (type 350).
+
+**Which side acted: theirs, and ours had no arm.** `Build::do_queue@0061e410` finishes an entry when `train_time ≤
+job_counter`. `ObjectData::train_time@006508c0`'s train block ends with one return: when the type is of the Spy line
+and the leader holds the Kremlin, **or when `LeaderData::has_preq(INSTANT_UNIT_BONUS)`**, it returns `ACCEL_TRAIN × 5
+− 1` (499) from the whole function. `INSTANT_UNIT_BONUS` is `TypeIndex` 0x2b8, the thirteenth `TECHBONUSES` row of
+`rules.xml`, "Units are produced instantly". Its one prerequisite is **Artificial Intelligence**. 499 is below every
+head's counter, so all four finish on the tick. Theirs' 7232 draws show the gain: a `Leader::gain_tech` sound between
+the births. A probe behind `RON_PROBE_5187` (three commits, reverted whole) walked ours to 7233. Ours' who=7 gains
+Artificial Intelligence (tree id 581) on the same tick, through a research entry finishing in the queue loop
+(`Sim::advance_slot_with` → `Sim::gain_tech`). No who=7 queue held that entry when the frame began, so it was queued
+and finished inside the tick. Ours carried the Kremlin half of the return (item 3527) and left this half a SEAM.
+
+**Built**: `tech::Roles::instant_unit_preqs`, loaded from bonus row 0x2b8 (`rondata::load`), and
+`Sim::instant_units_held`, every prerequisite held, as `has_preq` asks. `Sim::unit_train_target` returns
+`ACCEL_TRAIN × 5 − 1` for a trained unit (the availability bit set) of a leader holding it. The return sits after the
+national tail, so the Chinese citizen's earlier `return 1` still wins there. A research job never reaches the block.
+The SEAM comment in `Sim::train_tail` is gone.
+
+- Test: `artificial_intelligence_trains_every_unit_in_five_frames` (sim). Two trained units take their time
+  (14,400) until the leader holds Artificial Intelligence, then 499. Another seat does not hold it, and a research
+  job keeps its time.
+- Mutation: the return's `if` made `false && …` (`tools/mutate.py`, committed tree); its result is in item 5187's
+  journal.
+
+**Diff-backed**: the four heads' finish on 7232 and every line after it (`print_ranges … 7230 7236` reads 0 ranges on
+the built tree; the row whole). **Reading only**: the arm's place after the Chinese citizen's `return 1`. No captured
+Chinese leader has held Artificial Intelligence.
+
+**Not established.**
+- The research entry ours finishes for who=7 on 7232 was not named: the queue print at the frame's start holds none.
+  The tech lands on the same tick on both sides, which is all this row reads.
+- Which queue in theirs finished Artificial Intelligence. Theirs' `gain_tech` caller is beyond the trace's frame
+  chain (a broken `ebp`).
