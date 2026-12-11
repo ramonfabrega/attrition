@@ -20895,7 +20895,8 @@ Parked 2296. The `WIDENINGS` row names it (`WIDENING_MONGOL_CLOSING`), and the c
 **Not established**: the Monarchy arm's second tier against a capture. Both constants are 25, so the tier is
 numerically inert. The unit wonders after the arms (Liberty on land, Porcelain on ships, the Space Program on
 aircraft) and the Kremlin's and `INSTANT_UNIT_BONUS`'s `ACCEL_TRAIN * 5 − 1` return are a `SEAM` in `train_tail`. No
-capture's player holds one.
+capture's player holds one. ~~`INSTANT_UNIT_BONUS`~~: built, item 5187 (`docs/RECGAME.md` §71,
+`Sim::instant_units_held`), diff-backed on run2347's who=7 at 7232.
 
 ## 218. The peace pair: East Indies, the Lakota, five minutes' peace — and its first word at frame 1384 (2026-10-14, item 2320)
 
@@ -21471,7 +21472,7 @@ its handover is refused, on both sides; which refusal (population or the Airbase
 **Built.** `Tuning::liberty_units`, `porcelain_ships` and `space_air_speed` (`ron_slots` 382 → 385);
 `tech::wonder::PORCELAIN_TOWER`. In `Sim::train_tail`, after the Socialism arm, the domain's wonder pushes
 `Faster(k)` when held ([`Sim::wonders_held`]). It replaces that SEAM's first half. The Kremlin's and
-`INSTANT_UNIT_BONUS`'s return stays a SEAM. Test: `cities_tests::a_held_space_program_halves_an_aircraft_s_time` (an
+~~`INSTANT_UNIT_BONUS`'s return stays a SEAM~~ (built, item 5187, `docs/RECGAME.md` §71). Test: `cities_tests::a_held_space_program_halves_an_aircraft_s_time` (an
 aircraft halves; a land unit and a ship keep their time). Two mutations, through `tools/mutate.py` (the arm's `if` made
 `false`), both exit 101:
 - the arm dropped fails the test;

@@ -1395,23 +1395,14 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // sails to its region's first cell; units 3,994 -> 7,233, the
         // first parting 3994 -> 7233 (units, builds, ammo, guys, leaders,
         // world); items whole (5,691 -> 10,027), goods 4,059 -> 9,630.
+        // Item 5187 (§71): `INSTANT_UNIT_BONUS`, Artificial Intelligence
+        // trains every unit in five frames; who=7's four queued heads finish
+        // on 7232. **Row 10 whole**: every line 10,027 of 10,027 (units
+        // 7,233, deaths 7,239, cities 7,246, goods 9,630 -> 10,027).
         moved: Some(super::held_out::Score {
             states: 10027,
-            agreed: [
-                7233, 7233, 10027, 7233, 7239, 7234, 7233, 7233, 7246, 10027, 9630, 7233,
-            ],
-            first: &[
-                ("units", (7233, Some(1922632438), 1405754625)),
-                ("builds", (7233, Some(1018620341), 2295653801)),
-                ("ammo", (7233, Some(1922753301), 1787290599)),
-                ("deaths", (7239, Some(3362345476), 4069085702)),
-                ("groups", (7234, Some(629653230), 1127202721)),
-                ("guys", (7233, Some(1681310972), 3389261344)),
-                ("leaders", (7233, Some(3402328566), 2207148631)),
-                ("cities", (7246, Some(1786731380), 1853710146)),
-                ("goods", (9536, Some(4070664953), 547908349)),
-                ("world", (7233, Some(785651303), 531129369)),
-            ],
+            agreed: [10027; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1608,9 +1599,11 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// (0, 0); item 5145, all eight taken and pinned as found: (0, 0) -> (4,
 /// 8), rows 50, 70, 90 and 150 whole. The drain of 2026-12-10: (4, 8) ->
 /// (5, 8), row 110 whole on item 5168's rule (bisected, DECISIONS 182 §3).
-/// Item 5191: (5, 8) -> (6, 8), row 130 whole against run2377, the third
-/// take that sided with run2359 against run2353 (`docs/RECGAME.md` §72).
-pub(crate) const TWENTIETH_LINE: (usize, usize) = (6, 8);
+/// Item 5187: (5, 8) -> (6, 8), row 10 whole (`INSTANT_UNIT_BONUS`,
+/// `docs/RECGAME.md` §71). Item 5191: (6, 8) -> (7, 8), row 130 whole
+/// against run2377, the third take that sided with run2359 against run2353
+/// (`docs/RECGAME.md` §72).
+pub(crate) const TWENTIETH_LINE: (usize, usize) = (7, 8);
 
 /// **The twentieth battery** (item 5145; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
