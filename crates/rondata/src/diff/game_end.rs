@@ -90,8 +90,15 @@
 /// mended. Row 30 parts on 9769 now and is over on its tick again,
 /// 13715, won by team 3 as theirs (`ENDS`: run2348 (0, 0, -1, -1) ->
 /// (160, 95, 1, 5)).
+/// Item 5178, the twenty-first's five closed rows: (79, 79) -> (81, 84).
+/// Rows 5 and 145 are over on their ticks (8503 and 6877; run2366,
+/// run2373), the human defeated; row 65 is not over in ours by the
+/// original's close on 14510 (run2369, parted on 6583); row 85 early, on
+/// 9909 against 13333 (run2370, parted on 2560); row 105 early, on 16015
+/// against 17338, won by team 3 (`won` 0xa0, seats 5 and 7; victory type
+/// 1; run2371, parted on 6485).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (79, 79);
+pub(crate) const GAME_END: (usize, usize) = (81, 84);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -181,6 +188,11 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2348, 160, 95, 1, 5),
     (2349, 0, 1, -1, 0),
     (2350, 0, 1, -1, 0),
+    (2366, 0, 1, -1, 0),
+    (2369, 0, 0, -1, -1),
+    (2370, 0, 1, -1, 0),
+    (2371, 160, 95, 1, 5),
+    (2373, 0, 1, -1, 0),
     (2377, 0, 1, -1, 0),
 ];
 

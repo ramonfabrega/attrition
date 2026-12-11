@@ -391,8 +391,8 @@ def only_in(tests, by_crate, crate):
 # leaf moves `SPENT` (`a_battery_with_a_row_s_leaf_test_is_spent`, item
 # 5134). So a row's brief names every battery the scoreboard reads open, the
 # game-end count and the batteries' own list guards, itself.
-ROW_ITEM = re.compile(r'\*\*Parity held out, \w+: row')
-OPEN_LINE = re.compile(r'^Parity held out, (\w+): (\d+) of (\d+) whole', re.M)
+ROW_ITEM = re.compile(r'\*\*Parity held out, [\w-]+: row')
+OPEN_LINE = re.compile(r'^Parity held out, ([\w-]+): (\d+) of (\d+) whole', re.M)
 ROW_TESTS = ('game_end::', 'a_battery_')
 
 
@@ -407,7 +407,9 @@ def row_filters(item_text, queue):
     an item that is no row's."""
     if not ROW_ITEM.search(item_text):
         return []
-    return [f'held_{o}::' for o in open_batteries(queue)] + list(ROW_TESTS)
+    # The module's name: `twenty-first` is `held_twenty_first` (the tranche
+    # of 2026-12-11, items 5194 to 5196 refused at the hyphen).
+    return [f"held_{o.replace('-', '_')}::" for o in open_batteries(queue)] + list(ROW_TESTS)
 
 
 def filters(kind, tests):
