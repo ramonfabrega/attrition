@@ -1606,8 +1606,10 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// Item 5187: (5, 8) -> (6, 8), row 10 whole (`INSTANT_UNIT_BONUS`,
 /// `docs/RECGAME.md` §71). Item 5191: (6, 8) -> (7, 8), row 130 whole
 /// against run2377, the third take that sided with run2359 against run2353
-/// (`docs/RECGAME.md` §72).
-pub(crate) const TWENTIETH_LINE: (usize, usize) = (7, 8);
+/// (`docs/RECGAME.md` §72). Item 5199: (7, 8) -> (8, 8), row 30 whole
+/// (`find_repair_spot` reads an ally's find as its own number,
+/// `docs/RECGAME.md` §77).
+pub(crate) const TWENTIETH_LINE: (usize, usize) = (8, 8);
 
 /// **The twentieth battery** (item 5145; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
