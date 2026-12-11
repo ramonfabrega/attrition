@@ -17215,7 +17215,8 @@ run678 (977..1233) holds it whole. Each claim is *diff-backed* unless marked.
 with the site's footprint), and `Sim::barge_type` (`transport.rs`, `current_upgrade(TRANSPORTBARGE)` as a unit type, shared
 with `transport_type_for`). Unit test `transport::tests::a_citizen_swarms_a_sea_site_as_the_barge_once_its_leader_transports`:
 no level, no approach; the civilian level, an `ExploreTo` on the water; a water Dock, the citizen's own ring. `docs/ORDERS.md`
-§5.4 points here.
+§5.4 points here. The land arm (a member carrying citizens, searched as its passenger) is built by item 5180
+(`docs/RECGAME.md` §64).
 
 **The value diff, and the word now.** On block 1183 `1/26` holds `[ExploreTo (42936, 34104), Build 2031]` with the
 original's path of 8, and on 1184 stands at (36502, 34118): it agrees in every compared field through run678's last block,
