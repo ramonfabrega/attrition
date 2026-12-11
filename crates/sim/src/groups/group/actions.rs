@@ -136,11 +136,6 @@ impl Sim {
     /// [`SimInsert`].
     pub(crate) fn group_finish_insert(&mut self, g: &Group, insert: Insert) {
         let Insert { saved } = insert;
-        if std::env::var("RON_PROBE_5200").is_ok() && self.frame == 6582 && g.who == 6 {
-            let leader = self.group_find_leader(g);
-            eprintln!("P5200 finish_insert who 6 army {:?} leader {:?} saved {:?}", g.army, leader,
-                saved.iter().map(|o| (o.index(), o.flags)).collect::<Vec<_>>());
-        }
         let seated = Self::seat_of_group(g).is_some_and(|seat| *self.seat_list(seat) == g.list);
         let mut v = SimInsert {
             sim: self,
@@ -2118,9 +2113,6 @@ impl Sim {
             Obj::Unit(i) => self.units.get(i).is_some_and(|u| u.alive()),
             Obj::Building(_) => self.struck(target),
         };
-        if std::env::var("RON_PROBE_5200").is_ok() && self.frame == 6582 && g.who == 6 {
-            eprintln!("P5200 group_action_attack target {target:?} live {live} mandatory {mandatory} queue {queue:?} ignore {ignore}");
-        }
         if !live {
             return;
         }
