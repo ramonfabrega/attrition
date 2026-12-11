@@ -218,6 +218,10 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
         let Some(Body::Attack(a)) = self.cur.map(|o| o.body) else {
             return;
         };
+        if std::env::var("RON_PROBE_5200").is_ok() && self.sim.frame == 6582 && self.g.who == 6 {
+            eprintln!("P5200 case10 target {:?} holding {:?}", a.target,
+                a.target.and_then(|(ox, whom, _)| self.sim.object_holding(whom, ox)));
+        }
         let Some(t) = a
             .target
             .and_then(|(ox, whom, _)| self.sim.object_holding(whom, ox))
