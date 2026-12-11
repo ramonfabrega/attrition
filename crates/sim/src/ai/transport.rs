@@ -614,17 +614,6 @@ impl Sim {
         } else {
             Vec::new()
         };
-        if std::env::var("RON_PROBE_5185").is_ok() && self.units[u].owner == 3 {
-            eprintln!(
-                "P5185 f{} think_carry u=3/{} riders={:?}",
-                self.frame,
-                self.units[u].index,
-                riders
-                    .iter()
-                    .map(|&i| (self.units[i].index, self.units[i].type_index))
-                    .collect::<Vec<_>>()
-            );
-        }
         let mut v = SimCarry {
             sim: self,
             u,
@@ -675,13 +664,6 @@ impl Sim {
     /// lowest-numbered rider; a boat carries one squad here.
     pub(crate) fn think_carry_army(&mut self, u: usize, head: usize) -> bool {
         let who = self.units[u].owner;
-        if std::env::var("RON_PROBE_5185").is_ok() {
-            let h = &self.units[head];
-            eprintln!(
-                "P5185 f{} carry_army u={}/{} head={}/{} ti={} group={:?}",
-                self.frame, who, self.units[u].index, h.owner, h.index, h.type_index, h.group_ptr
-            );
-        }
         let Some(s) = self.units[head].group_ptr else {
             return false;
         };
@@ -690,17 +672,6 @@ impl Sim {
                 .iter()
                 .position(|a| a.valid && a.group.pool == Some(s))
         });
-        if std::env::var("RON_PROBE_5185").is_ok() {
-            let a = army.map(|a| &self.ai.armies[who as usize].list[a]);
-            eprintln!(
-                "P5185 f{} army={:?} reg={:?} target={:?} live={:?}",
-                self.frame,
-                army,
-                a.map(|a| a.reg),
-                a.map(|a| a.target),
-                a.map(|a| a.target.is_some_and(|t| self.obj_alive(t)))
-            );
-        }
         // An army with no live target sails to the first cell of its
         // region's list (`Region +0x7c`, `coords[0]`) or the cell of its
         // last city there when the strategy cell marks the region `& 4`
