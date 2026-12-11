@@ -9251,7 +9251,31 @@ read 40 cells disagreeing on the base, and none with the four lists written in.
 **Diff-backed.** None: no word names piece 300's release. The sweep is the original's own `get_position` under
 unicorn on the original's own packet, and the lists are what it printed.
 
+**The inline rows (item 5176).** `RELEASES` wrote 96 rows as `float_lands: &[]` inline, across 31 pieces, and the
+lister held their count at a ceiling. **The count is the inline rows with a sweep on record, of 96: 0 → 96.**
+- **The map.** A probe in `release` and `release_node` (one commit, reverted whole) logged each row every
+  `the_original_s_*` test read, run with each test's table on disk: 50 tests, all green. It found 89 of the 96 rows
+  read by a passing every-cell sweep, and each pairing's table file was checked on disk. Item 5007's sweep reaches
+  most of them through `SAME_AS` (pieces 147, 340, 492, 1352, 1576 and 4234 have no other reader).
+- **The seven no sweep read** are piece 194's three (the Tank, item 3244) and piece 149's four (the Mongol Nomad,
+  item 3581). `get_position.py … entries` on the packets they were read from, run938b's and run1224b's, gives each
+  row's two points bit for bit and one restriction (piece 149 is not resident on run1155c's or run1579's, and
+  `--init` there stops on an unmapped read). Then `get_position.py … pivot <piece> 0 <anim> <time> 1` ran for each
+  row, 646,912 cells, written to `~/ron-data/lab-experiments/2026-12-10-item-5176/sweeps/`.
+- **Red first.** `the_original_s_release_agrees_on_every_cell_for_item_5176` (`RON_RELEASE_TABLE_5176`) read 4 cells
+  disagreeing on the base: `(274, 288, 74, -168)` on 194's `CHAR_ATTACK1` frame 4, and `(130, 181, -54, 59)`,
+  `(167, 180, -79, 15)` and `(257, 180, -15, -79)` on 149's `CHAR_ATTACK3` frame 19. Ours read `x` or `y` one
+  lower on each, the float landing on the integer from just below. With the cells written in, it is green, and
+  those two rows' lists are no longer empty.
+- **The lister** now reads `RELEASES`' inline rows off the source by `(piece, anim, time, node)` and requires each
+  to name its sweep in `SWEPT_INLINE` (the variable its test reads, and the item that ran it). It prints "94 of 94
+  inline empty rows swept". It fails on a row that names none, on a `SWEPT_INLINE` row whose list is gone or no
+  longer empty, and on a variable no test reads. The ceiling is retired.
+
 **Not established.**
-- 96 rows of `RELEASES` write `float_lands: &[]` inline across 31 pieces. They have no name for the lister to key
-  on, so it holds their count as a ceiling that may only fall (parked 5161a).
+- ~~96 rows of `RELEASES` write `float_lands: &[]` inline across 31 pieces. They have no name for the lister to key
+  on, so it holds their count as a ceiling that may only fall (parked 5161a).~~ Each names its sweep now, 94 still
+  empty and two written in (item 5176, above).
+- A row read by several sweeps names one in `SWEPT_INLINE`. The lister checks that the test's variable is read, not
+  that the test reads that row: the map behind it is item 5176's probe, which is not kept.
 
