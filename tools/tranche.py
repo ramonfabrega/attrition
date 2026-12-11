@@ -329,8 +329,8 @@ def outside_parentheses(text: str) -> str:
 
 
 def booked_items(subjects: list[str]) -> list[int]:
-    """The items a tranche landed, off its first-parent commit subjects
-    newest first (`git log --first-parent --format=%s <base>..HEAD`): every
+    """The items a tranche landed, off its commit subjects newest first
+    (`subjects_since`): every
     item a `Book N` (or `QUEUE: book N`) commit names — `Book 3674 and 3690` is two landings
     (the fifty-ninth pass: two co-booked lanes, 25.54 USD and 164 waiting
     minutes, were missing from the drain's handoff line) — oldest first. A
@@ -347,6 +347,16 @@ def booked_items(subjects: list[str]) -> list[int]:
             seen.pop(item, None)
             seen[item] = None
     return list(seen)
+
+
+def subjects_since(base: str, cwd: str | None = None) -> list[str]:
+    """Every commit subject after `base`, newest first. Never
+    `--first-parent`: a lane that took the trunk into its branch and was
+    merged as a fast-forward puts the driver's own bookings on the second
+    parent, and the drain of 2026-12-10 read 16 of 23 landings that way
+    (DECISIONS 182 §2). Only the driver writes a `Book N` subject."""
+    return subprocess.run(["git", "log", "--format=%s", f"{base}..HEAD"], cwd=cwd,
+                          capture_output=True, text=True, check=True).stdout.splitlines()
 
 
 def handoff_line(rows: list[dict], deep_k: int) -> str:
@@ -384,8 +394,7 @@ def main() -> int:
     rows = []
     runs_md = RUNS.read_text() if RUNS.exists() else ""
     if args.base:
-        log = subprocess.run(["git", "log", "--first-parent", "--format=%s", f"{args.base}..HEAD"],
-                             capture_output=True, text=True, check=True).stdout.splitlines()
+        log = subjects_since(args.base)
         args.items = booked_items(log) + [i for i in args.items if i not in booked_items(log)]
     for item in args.items:
         sids = sessions_of(item)

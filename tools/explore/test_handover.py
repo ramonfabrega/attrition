@@ -339,7 +339,8 @@ class PathTests(unittest.TestCase):
 
 class LandingsTests(unittest.TestCase):
     """The count's zero is the commit that added the newest pass record, and
-    a landing is a first-parent merge after it: on a repository made here."""
+    a landing is an item whose journal was added after it: on a repository
+    made here."""
 
     def git(self, *argv):
         out = subprocess.run(['git', *argv], cwd=self.dir, capture_output=True, text=True,
@@ -355,11 +356,16 @@ class LandingsTests(unittest.TestCase):
         self.git('add', path)
         self.git('commit', '-q', '-m', f'write {path}')
 
-    def land(self, n):
+    def land(self, n, ff=False):
         self.git('checkout', '-q', '-b', f'lane-{n}')
         self.commit(f'work-{n}.txt')
+        self.commit(f'docs/journal/2026-01-01-item-{n}.md')
+        if ff:
+            # The lane takes the trunk into itself and the driver's merge is
+            # then a fast-forward: the first parent is the lane's commit.
+            self.git('merge', '-q', '--no-ff', '-m', f'Merge trunk into lane-{n}', 'trunk')
         self.git('checkout', '-q', 'trunk')
-        self.git('merge', '-q', '--no-ff', '-m', f'Merge lane-{n}', f'lane-{n}')
+        self.git('merge', '-q', *([] if ff else ['--no-ff', '-m', f'Merge lane-{n}']), f'lane-{n}')
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -374,7 +380,7 @@ class LandingsTests(unittest.TestCase):
         self.land(1)
         self.assertEqual(handover.landings_since_pass(self.dir), (None, None))
 
-    def test_landings_are_the_first_parent_merges_since_the_record_was_added(self):
+    def test_landings_are_the_items_journalled_since_the_record_was_added(self):
         self.land(1)
         self.commit('docs/audit/2026-01-01-fable-pass-first.md')
         self.land(2)
@@ -388,6 +394,27 @@ class LandingsTests(unittest.TestCase):
         self.assertEqual(handover.landings_since_pass(self.dir)[0], 1)
         # A gate is asked about the commit it gates, not the caller's HEAD.
         self.assertEqual(handover.landings_since_pass(self.dir, tip='HEAD~1')[0], 0)
+
+    def test_a_lane_merged_as_a_fast_forward_hides_no_landing(self):
+        # The tranche of 2026-12-10: items 5171 and 5173 each took the trunk
+        # into its branch and were merged as fast-forwards, so the first
+        # parents ran down the lanes, the count read 17 where 23 had landed,
+        # and the backstop of twenty was passed unheard.
+        self.commit('docs/audit/2026-01-01-fable-pass-first.md')
+        self.land(1)
+        self.git('checkout', '-q', '-b', 'lane-3')
+        self.commit('work-3.txt')
+        self.commit('docs/journal/2026-01-01-item-3.md')
+        self.git('checkout', '-q', 'trunk')
+        self.land(2)
+        self.git('checkout', '-q', 'lane-3')
+        self.git('merge', '-q', '--no-ff', '-m', 'Merge trunk into lane-3', 'trunk')
+        self.git('checkout', '-q', 'trunk')
+        self.git('merge', '-q', 'lane-3')
+        self.assertEqual(handover.landings_since_pass(self.dir)[0], 3)
+        # A second journal for one item is one landing.
+        self.commit('docs/journal/2026-01-02-item-3.md')
+        self.assertEqual(handover.landings_since_pass(self.dir)[0], 3)
 
 
 if __name__ == '__main__':

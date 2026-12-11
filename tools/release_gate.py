@@ -799,6 +799,15 @@ MERGE_PINS = (
     'free::ages::the_draw_list_across_the_ages_resolves',
     'free::tests::m_is_counted_from_the_free_run_and_agrees_with_the_lobby_s_dumps',
     'free::tests::the_draw_list_s_frames_are_in_register',
+    # gate-drain-1210b-red (the pass of 2026-12-10, second; release 51.1
+    # minutes to two reds): the driver re-pinned the twentieth's row 110
+    # whole, and its `_LINE` and the spent list stood as they were. The
+    # batteries' lines, their list guards and the handoff's parity lines
+    # read constants and the queue: 28 tests, about a second.
+    'held_out_line_reads_as_pinned',
+    'diff::held_out::tests::a_battery_',
+    'diff::held_out::tests::the_handoff_s_',
+    'diff::sample::tests::the_handoff_s_',
 )
 
 

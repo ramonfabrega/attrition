@@ -1478,12 +1478,15 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        // Re-scored at the drain of 2026-12-10 on the merged tree: a rule
-        // of items 5171 to 5177, merged after item 5145 pinned on its own
-        // base, makes the game whole; leaders 5,080 -> 24,001, every line
-        // 24,001 of 24,001. Not bisected: the solve's shape (three leaders'
-        // `who..ally_mask` byte 0 -> 87) is the one item 5171's region
-        // order mended on the nineteenth's row 0.
+        // Re-scored at the drain of 2026-12-10 on the merged tree: leaders
+        // 5,080 -> 24,001, every line 24,001 of 24,001. The rule is item
+        // 5168's, a wonder ramped by every wonder (`Sim::wonder_ramp_count`,
+        // read off the eighteenth's row 132): the pass of 2026-12-10,
+        // second, scored the row at six trunk commits (DECISIONS 182 §3).
+        // Item 5145 pinned on `cb98fe16d`, where it parts on 5080; with item
+        // 5140 merged it still does; with 5168 merged it is whole. The drain
+        // had named item 5171's region order: the tip with that rule
+        // reverted scores whole too.
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [24001; 12],
@@ -1535,7 +1538,7 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// games taken, from [`TWENTIETH_SCORES`] alone. Item 5145's declaration:
 /// (0, 0); item 5145, all eight taken and pinned as found: (0, 0) -> (4,
 /// 8), rows 50, 70, 90 and 150 whole. The drain of 2026-12-10: (4, 8) ->
-/// (5, 8), row 110 whole on a rule of items 5171 to 5177 (not bisected).
+/// (5, 8), row 110 whole on item 5168's rule (bisected, DECISIONS 182 §3).
 pub(crate) const TWENTIETH_LINE: (usize, usize) = (5, 8);
 
 /// **The twentieth battery** (item 5145; DECISIONS 179 §4), a `Battery`

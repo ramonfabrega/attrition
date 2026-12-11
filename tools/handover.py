@@ -49,7 +49,7 @@ act reaps the old one. No pane is typed into and no row rests.
 The driver's two lines (`docs/DECISIONS.md` entry 135). The tranche of
 2026-11-14 and 15 booked fifty landings without a pass against a backstop
 of twenty, and its driver went from 81 k to 536 k without naming its 400 k
-line: both were prose. A landing is a first-parent merge after the commit
+line: both were prose. A landing is an item's journal added after the commit
 that added the newest pass record (`PASS_RECORDS`); `tools/brief.py`
 refuses a brief at BACKSTOP, and a scoped gate is refused once the count
 passes what the seats could still hold. The depth is `tools/ctx.py`'s.
@@ -57,6 +57,7 @@ passes what the seats could still hold. The depth is `tools/ctx.py`'s.
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -94,6 +95,8 @@ SEATS = 4
 CLEAR_AT_K = 400
 CEILING_K = 450
 PASS_RECORDS = 'docs/audit/*-fable-pass-*.md'
+JOURNALS = 'docs/journal'
+ITEM_JOURNAL = re.compile(r'-item-(\d+)\.md$')
 WAIVER = 'ATTRITION_BACKSTOP_WAIVED'
 
 
@@ -150,21 +153,26 @@ def check_line(rows, cwd):
 
 
 def landings_since_pass(cwd=None, tip='HEAD'):
-    """`(count, sha)`: the first-parent merges on `tip` after the commit
-    that added the newest pass record, and that commit. `(None, None)`
-    where no record was ever added. A record amended later is not a new
-    pass; a merge is a worker's branch, since the driver merges nothing
-    else."""
-    out = subprocess.run(['git', 'log', '--first-parent', '--diff-filter=A', '--format=%H', '-1', tip,
+    """`(count, sha)`: the items whose journal `tip` holds and the commit
+    that added the newest pass record does not, and that commit. `(None,
+    None)` where no record was ever added. A record amended later is not a
+    new pass. A landing writes one `docs/journal/<date>-item-<N>.md`, and
+    the count reads the two trees, never the shape of the history between
+    them: it was the first-parent merges until the tranche of 2026-12-10,
+    where two lanes took the trunk into their branches and were merged as
+    fast-forwards, the first parents ran down the lanes, and the count read
+    17 where 23 had landed, three past the backstop (DECISIONS 182 §2)."""
+    out = subprocess.run(['git', 'log', '--diff-filter=A', '--format=%H', '-1', tip,
                           '--', PASS_RECORDS], cwd=cwd, capture_output=True, text=True)
     sha = out.stdout.strip()
     if out.returncode != 0 or not sha:
         return None, None
-    out = subprocess.run(['git', 'rev-list', '--first-parent', '--merges', '--count', f'{sha}..{tip}'],
+    out = subprocess.run(['git', 'diff', '--diff-filter=A', '--name-only', sha, tip, '--', JOURNALS],
                          cwd=cwd, capture_output=True, text=True)
     if out.returncode != 0:
         return None, None
-    return int(out.stdout.strip()), sha
+    items = {m.group(1) for name in out.stdout.splitlines() if (m := ITEM_JOURNAL.search(name))}
+    return len(items), sha
 
 
 def brief_line(count, waiver=None):

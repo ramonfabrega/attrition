@@ -1,12 +1,16 @@
-# Every rondata release test's peak resident set alone, 2026-12-10, tools/suite_timings.py (tree 07fec259).
+# Every rondata release test's peak resident set alone, 2026-12-11, tools/suite_timings.py (tree 422f69f2).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 8761	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_rows_112_and_132
 5304	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 4761	diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_rows_40_to_100
+4474	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_10_and_30
+4082	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_130_and_150
 3662	diff::start::tests::every_lobby_s_start_built_from_its_choices
+3659	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_50_and_70
 3481	diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned
 3397	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
 3320	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_92
+3294	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_90_and_110
 2826	free::ages::the_draw_list_across_the_ages_resolves
 2805	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
 2261	lobby::tests::the_page_starts_every_lobby_on_disk
@@ -251,6 +255,8 @@
 818	diff::egyptian_classical_pair::egyptian_classical_pair_run1241_walks_the_market_s_queue_back
 817	diff::battery::battery_captures_are_complete_and_say_their_lobby
 817	diff::checksum_lines::packets::spanish_gunpowder_pair_packets
+813	diff::held_eighteenth::tests::row_132_s_army_3_5_does_not_charge_for_its_dead_mlrs_on_7745
+812	diff::held_eighteenth::tests::row_132_s_who_5_takes_global_prosperity_s_caps_and_rates_on_7684
 812	diff::russian_modern_pair::russian_modern_pair_run1162d_s_census_is_widened_whole
 811	diff::checksum_lines::packets::russian_modern_pair_packets
 809	diff::russian_information_pair::russian_information_pair_run1423c_s_closing_frame_is_widened_whole
@@ -463,6 +469,7 @@
 650	diff::persian_medieval_pair::persian_medieval_pair_run1211_s_word_frame_is_widened_whole
 650	diff::bantu_ancient_pair::bantu_ancient_pair_run1238d_s_word_frame_is_widened_whole
 649	diff::mongol_pair::run799_s_word_frame_is_widened_whole
+649	diff::held_eighteenth::tests::row_132_s_army_6_7_counts_and_stances_army_6_10_s_shared_group_on_5338
 648	diff::spanish_word::run958f_s_word_frame_is_widened_whole
 647	diff::checksum_lines::packets::mongol_gunpowder_pair_packets
 646	diff::egyptian_industrial_pair::egyptian_industrial_pair_first_parting
@@ -2138,6 +2145,7 @@
 75	recgame::tests::what_our_file_borrows_is_constant_for_one_lobby_s_options
 74	rules_section::tests::the_types_stretch_walks_by_index
 74	diff::held_out::tests::row_93_s_regrown_infantry_takes_the_captain_s_attrition_mark_on_run1799_s_ranges
+73	diff::held_twentieth::tests::the_twentieth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 73	checksum::playback::tests::the_short_window_game_agrees_through_its_closing_state
 73	diff::held_out::tests::row_53_s_dromon_looses_from_its_figure_s_own_point_on_run1847_s_ranges
 73	diff::held_out::tests::row_133_s_turret_rests_when_its_attack_move_drops_a_helicopter_on_run1797_s_ranges
@@ -2531,6 +2539,7 @@
 9	diff::held_seventeenth::tests::the_seventeenth_s_files_carry_the_declared_lobby_and_orders
 9	diff::held_eighteenth::tests::the_eighteenth_s_files_carry_the_declared_lobby_and_orders
 9	diff::held_nineteenth::tests::the_nineteenth_s_files_carry_the_declared_lobby_and_orders
+9	diff::held_twentieth::tests::the_twentieth_s_files_carry_the_declared_lobby_and_orders
 8	diff::held_out::tests::an_unpinned_take_this_tree_does_not_head_is_another_tree_s_to_pin
 8	diff::held_out::tests::the_tenth_s_files_carry_the_declared_seats_team_and_orders
 8	diff::held_out::tests::the_ninth_s_files_carry_the_declared_seats_team_and_orders
@@ -2607,6 +2616,9 @@
 6	trace::ranges::tests::a_record_s_readers_write_the_lister_s_rows
 6	diff::held_out::tests::no_two_batteries_play_one_row_at_one_map_size
 6	diff::held_out::tests::a_battery_s_rows_are_the_row_rule_s
+5	diff::held_twentieth::tests::the_twentieth_s_files_are_minted
+5	diff::held_twentieth::tests::residue_10_s_eight_are_the_twentieth_s_rows
+5	diff::held_twentieth::tests::the_twentieth_held_out_line_reads_as_pinned
 5	diff::held_nineteenth::tests::residue_0_s_eight_are_the_nineteenth_s_rows
 5	diff::held_nineteenth::tests::the_nineteenth_s_files_are_minted
 5	diff::held_nineteenth::tests::the_nineteenth_held_out_line_reads_as_pinned

@@ -251,6 +251,36 @@ class TheHandoff(unittest.TestCase):
     def test_the_items_are_the_book_commits_oldest_first(self):
         self.assertEqual(tranche.booked_items(self.SUBJECTS), [3573, 3578, 3580])
 
+    def test_a_booking_behind_a_fast_forwarded_lane_is_read(self):
+        # The drain of 2026-12-10: item 5173's branch took the trunk in and
+        # was merged as a fast-forward, so `--first-parent` ran down the lane
+        # and the bookings before it stood on the second parent.
+        import os
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            def git(*argv):
+                out = subprocess.run(['git', *argv], cwd=d, capture_output=True, text=True,
+                                     env={**os.environ, 'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t',
+                                          'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'})
+                self.assertEqual(out.returncode, 0, out.stderr)
+                return out.stdout.strip()
+            git('init', '-q', '-b', 'trunk')
+            git('commit', '-q', '--allow-empty', '-m', 'the pass')
+            base = git('rev-parse', 'HEAD')
+            git('checkout', '-q', '-b', 'lane')
+            git('commit', '-q', '--allow-empty', '-m', 'Item 5173: a rule')
+            git('checkout', '-q', 'trunk')
+            git('commit', '-q', '--allow-empty', '-m', 'Book 5170: row 92 whole')
+            git('checkout', '-q', 'lane')
+            git('merge', '-q', '--no-ff', '-m', 'Merge trunk into lane', 'trunk')
+            git('checkout', '-q', 'trunk')
+            git('merge', '-q', 'lane')
+            git('commit', '-q', '--allow-empty', '-m', 'The drain of 2026-12-10: book 5173')
+            first = git('log', '--first-parent', '--format=%s', f'{base}..HEAD').splitlines()
+            self.assertEqual(tranche.booked_items(first), [5173])
+            self.assertEqual(tranche.booked_items(tranche.subjects_since(base, cwd=d)), [5170, 5173])
+
     def test_a_commit_that_books_two_items_is_two_landings(self):
         # The fifty-ninth pass: `Book 3674 and 3690` and `Book 3677 and 3678`
         # each read as one item, and the drain's handoff line priced 22

@@ -49597,3 +49597,55 @@ after the filing. Map 18, seed 424242.
 - **Printed** (`zsh tools/check.sh probe print_ranges … run2355/map-18 4523 4526` on the base): 4523 to 4525 agree on
   every line. On 4526 **one range parts**: leaders range 436, record 3 (who=3), `sites[k]`, a new site of `val` 0.
   Ours holds (8, 12) in region 2 and theirs (43, 18) in region 3. On item 5171's tree `4523 12000` reads 0 ranges.
+
+## run2358 — parity held out, eighteenth, row 132's file from 11112 to 11844 with every line's ranges (2026-12-10, the pass of 2026-12-10, second)
+
+`docs/audit/2026-12-10-fable-pass-twenty-first.md`. **What the disk could not answer**: run2211 holds row 132's sums and run2246's ranges hold no set at 11110 to 11118 (East Indies, age 8, the Huge map with eight seats); item 5173's rule moved the row from 7745 to leaders on 11116, and the solve fits no one-byte change. The take: `zsh
+tools/pass_takes.sh ~/Library/Caches/attrition/pass-1210b --wait 600`, the launch line `pass_takes.sh`'s own
+(`--end-frame 11847 --allow-early-end`, `RNG_FROM=11112`, `RNG_MASK=0xfff`). Pool lane 1, 23:21:18 to 23:36:20 (−05:00), exit 0,
+receipt `last_frame` 11845, no relaunch; the record runs to the game's last tracer frame. The console was idle 24,655 s before the launch
+(`tools/gamelog/away.sh`). Disk 228 GB free before, 220 after, before compression. Map 18, seed 12345.
+
+- `rontrace.ranges` 3,139,850,472 bytes, SHA-256 `a3827a2166ef4ff8756e2ab3457b2fa3186cdfe2c2106be3a1f58ea06134292d`;
+  `rontrace.log` 5,759,634,720 bytes, SHA-256 `a6dc4f150a1a2c0d998e4cdd224581459f425c2d19693fa3be068f3d2274c29c`, and its
+  sums file 21,388,320. Filed by `pass_takes.sh`; first and last set read off the record's own set headers.
+- **Printed** (`print_ranges … item5103-row132-24000.rcx run2358/map-18 11114 11116`): 11114 and 11115 agree on every line. On 11116 three ranges part, all leaders record 3: `tech.ptr` bytes 36 to 38 read 0x82, 0x00, 0xf3 ours and 0xff, 0x3f, 0xff theirs; `obs_flags.ptr` bytes 36 to 38 0x7f, 0x00, 0x59 and 0xff, 0x1f, 0x5b; `encrypt` byte 0 0x2d and 0x2f. Item 5183's.
+
+## run2359 — parity held out, twentieth, row 130's file from 520 to 5787 with every line's ranges (2026-12-10, the pass of 2026-12-10, second)
+
+`docs/audit/2026-12-10-fable-pass-twenty-first.md`. **What the disk could not answer**: run2353 holds row 130's sums alone (East Indies, age 8, the Huge map with eight seats); leaders part first on 524, and the solve's three one-byte fits are candidates. The take: `zsh
+tools/pass_takes.sh ~/Library/Caches/attrition/pass-1210b --wait 600`, the launch line `pass_takes.sh`'s own
+(`--end-frame 5788 --allow-early-end`, `RNG_FROM=520`, `RNG_MASK=0xfff`). Pool lane 1, 23:36:20 to 23:44:01 (−05:00), exit 0,
+receipt `last_frame` 5788, no relaunch; the record runs to the game's last tracer frame. The console was idle 25,557 s before the launch
+(`tools/gamelog/away.sh`). Disk 220 GB free before, 199 after, before compression. Map 18, seed 12345.
+
+- `rontrace.ranges` 19,058,116,632 bytes, SHA-256 `05b997206b7020909fcc4d18879442d7159331f155ee297a5dfe76037f4636e8`;
+  `rontrace.log` 3,616,947,776 bytes, SHA-256 `664e268eb375d3c465a76eba20a87cd0bccf9eaea05aeeb5f473e99b0a2d5462`, and its
+  sums file 20,396,288. Filed by `pass_takes.sh`; first and last set read off the record's own set headers.
+- **Printed** (`print_ranges … item5145-row130-24000.rcx run2359/map-18 522 524`): 522 and 523 agree on every line. On 524 one range parts: leaders range 266, record 2, `who..ally_mask` bytes 2388 and 3696 (`pop` and `reg_pop[8]` by item 5160's offsets), 6 ours and 8 theirs. The solve's fits named records 2, 4 and 6 at other bytes. Item 5179's.
+
+## run2360 — parity held out, twentieth, row 10's file from 3531 to 7979 with every line's ranges (2026-12-10, the pass of 2026-12-10, second)
+
+`docs/audit/2026-12-10-fable-pass-twenty-first.md`. **What the disk could not answer**: run2347 holds row 10's sums alone (East Indies, age 8, the Huge map with eight seats); units part first on 3535 and the solve fits nothing. The take: `zsh
+tools/pass_takes.sh ~/Library/Caches/attrition/pass-1210b --wait 600`, the launch line `pass_takes.sh`'s own
+(`--end-frame 10027 --allow-early-end`, `RNG_FROM=3531`, `RNG_MASK=0xfff`). Pool lane 1, 23:44:01 to 23:56:42 (−05:00), exit 0,
+receipt `last_frame` 10026, no relaunch; **the tracer's 20 GiB cap (`RON_RANGES_CAP_MB`) ended the record at frame 7979 of 10,026**, 4.8 GB a thousand states. The console was idle 26,018 s before the launch
+(`tools/gamelog/away.sh`). Disk 199 GB free before, 175 after, before compression. Map 18, seed 12345.
+
+- `rontrace.ranges` 21,470,042,364 bytes, SHA-256 `c4574560a5757f74f2820b8ee01f0d34ea77856d4c716335005930fb07e69ffc`;
+  `rontrace.log` 4,374,425,504 bytes, SHA-256 `c973a20cf77e493f0a6fd897cb3ce0d837491dcbd63b872f49091a21f49f7b58`, and its
+  sums file 21,075,904. Filed by `pass_takes.sh`; first and last set read off the record's own set headers.
+- **Printed** (`print_ranges … item5145-row010-24000.rcx run2360/map-18 3533 3535`): 3533 and 3534 agree on every line. On 3535 eleven ranges part, all units record 118 (who 4, slot 1739, type 322, at (16812, 23100) ours): `orders.count` 0 ours, 2 theirs; `guys.length` 1 and 3; `orders_x`, `orders_y` (16812, 23100) and (16200, 24792); `dest_angle` and `unit_masks` (8650752, 8651776); eight ranges stand in the original alone (call sites 0x7303be, 0x482e93, 0x482ea1, 0x7303ac, 0x47f243, 0x47f251, 0x46df67). Units hold 38,657 ranges ours, 38,665 theirs. Item 5180's.
+
+## run2361 — parity held out, twentieth, row 30's file from 4954 to 10295 with every line's ranges (2026-12-10, the pass of 2026-12-10, second)
+
+`docs/audit/2026-12-10-fable-pass-twenty-first.md`. **What the disk could not answer**: run2348 holds row 30's sums alone (East Indies, age 5, the Huge map with eight seats); units, builds, guys and world part on 4958 and the solve fits no one-byte change. The take: `zsh
+tools/pass_takes.sh ~/Library/Caches/attrition/pass-1210b --wait 600`, the launch line `pass_takes.sh`'s own
+(`--end-frame 13715 --allow-early-end`, `RNG_FROM=4954`, `RNG_MASK=0xfff`). Pool lane 1, 23:56:42 to 00:13:25 (−05:00), exit 0,
+receipt `last_frame` 13714, no relaunch; **the 20 GiB cap ended the record at frame 10295 of 13,714**, 4.0 GB a thousand states. The console was idle 26,780 s before the launch
+(`tools/gamelog/away.sh`). Disk 175 GB free before, 152 after, before compression. Map 18, seed 12345.
+
+- `rontrace.ranges` 21,471,247,204 bytes, SHA-256 `e740091182c98595a83dc8a17fa85c6d62ba4aaf470e22cc912e07e0c4890ded`;
+  `rontrace.log` 3,065,900,288 bytes, SHA-256 `275ea0f1f00321f754810ae876310d7a8f3bdd8e6b378e80197ac38d6484d415`, and its
+  sums file 21,659,616. Filed by `pass_takes.sh`; first and last set read off the record's own set headers.
+- **Printed** (`print_ranges … item5145-row030-24000.rcx run2361/map-18 4956 4958`): 4956 and 4957 agree on every line. On 4958 29 ranges part. Builds record 2049 (who 2's new building): `x`, `y` (8256, 41088) ours and (14400, 46464) theirs, `city` 1 and 2, `down` 96 and −1, `down_who` 2 and 0; builds 2020's `city_down` 2049 ours, −1 theirs, and 2048's −1 and 2049. Units record 109 (who 2, slot 1699, type 50): `orders_x`, `orders_y` (8136, 41352) ours and (14136, 46584) theirs, `path.length` 13 and 11; units record 96 (slot 1421, type 131) `up` 2049 ours, −1 theirs. Four world cells follow. Item 5181's.

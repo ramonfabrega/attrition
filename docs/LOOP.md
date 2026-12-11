@@ -95,8 +95,9 @@ track's next step is undesigned, at a milestone, when a finding changes
 the direction or the kill rule trips, or on Ramon's word; twenty landings
 without one of those is also a boundary, as a backstop (DECISIONS 126 §4).
 **The backstop is counted and refused** (DECISIONS 135 §1: fifty landings
-passed it in silence). A landing is a first-parent merge after the commit
-that added the newest pass record; `tools/brief.py` composes no brief at
+passed it in silence). A landing is an item whose journal was added after the commit
+that added the newest pass record, read off the two trees (DECISIONS 182 §2: two lanes merged as
+fast-forwards hid six of 23 from a count of first-parent merges); `tools/brief.py` composes no brief at
 twenty, and `tools/gate_run.sh` refuses a scoped gate, exit 93, past twenty
 and the four seats. The driver books what is out, gates whole and hands
 over to `steer`. **The whole gate runs once, after the last lane out is

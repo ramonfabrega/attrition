@@ -204,7 +204,8 @@ is append-only and amended in place, as it always was.
 ## Index, 180 on
 
 - 180 extended by 181 — The pass of 2026-12-08: twenty-one landings took the eighteenth from 1 to 6 of 8 and declared the nineteenth, 1 of 8 as found, `Parity:` 150 of 152; the gate bound the tranche and three mends cut into it; a brief carries the tranche's `For the Loop` lines; `step4.py` seats the TEB; the ledger 2 open; the nineteenth's seven open rows are five leaves (runs 2276 to 2282)
-- 181 standing — The pass of 2026-12-10: twenty-three landings took the nineteenth from 1 to 5 of 8, `Parity:` 155 of 160; a row's item is marked scoped and its brief names every open battery, the game-end count and the batteries' guards (two booking reds on a test the mark left out put it back to whole); `check.sh probe` runs a built example on one slot; rules that meet at a merge are read at the booking gate; the pass took row 120's ranges (run2331) and read row 92's leaf; item 5161 books the float lists' sweep
+- 181 extended by 182 — The pass of 2026-12-10: twenty-three landings took the nineteenth from 1 to 5 of 8, `Parity:` 155 of 160; a row's item is marked scoped and its brief names every open battery, the game-end count and the batteries' guards (two booking reds on a test the mark left out put it back to whole); `check.sh probe` runs a built example on one slot; rules that meet at a merge are read at the booking gate; the pass took row 120's ranges (run2331) and read row 92's leaf; item 5161 books the float lists' sweep
+- 182 standing — The pass of 2026-12-10, second: twenty-three landings closed the nineteenth and took the eighteenth to 7 of 8, the twentieth 4 of 8 as found and 5 now, `Parity:` 164 of 168; a landing is an item's journal added since the pass's record, read off the trees (two fast-forwarded lanes hid six from a count of first-parent merges and the backstop was passed by three); row 110's rule was item 5168's, bisected, and item 5145 pinned on a base three bookings old; the scoped lane gate held; the batteries' guards run with the merge pins; four rows' takes and leaves (runs 2358 to 2361); a ranges take on the Huge map writes four times the runner's price
 
 ## 1. Fidelity before divergence
 
@@ -21619,3 +21620,189 @@ parting, so it names no leaf.
   at its third reach, by the convention; not yet.
 - **Three lanes passed 300 k** (5139, 5153, 5156) for 0.67 USD of deep
   reads between them. No rule.
+
+## 182. A landing is counted off the trees, row 110's rule was item 5168's, the scoped lane gate held, and the batteries' guards run with the merge pins (2026-12-10, second)
+
+**What happened.** `commander` (Opus 5.5) booked twenty-three landings off
+the pass of 2026-12-10 (`bfdbe4860`), between 06:35 and 20:02 −05:00 on
+2026-12-10, and drained whole (`gate-drain-1210c.log`, exit 0 on
+`422f69f2d`, 59.4 minutes) after one whole gate red on its own re-pin
+(`gate-drain-1210b-red.log`, 60.2). `Parity:` 155 of 160 → 164 of 168 and
+held out 147 of 152 → 156 of 160: the eighteenth 6 → 7 of 8, the nineteenth
+5 → 8 of 8 and closed, the twentieth declared, 4 of 8 as found and 5 now.
+The pass ran from 22:33 with the console idle 21,808 s. The tables are in
+`docs/audit/2026-12-10-fable-pass-twenty-first.md`; `pass-1210b/` is
+`~/Library/Caches/attrition/pass-1210b/`.
+
+**§1. What the seats bought.**
+
+| line | landings | what moved | USD at list |
+|---|---|---|---|
+| the eighteenth's row 92 (5160, 5163, 5166, 5170) | 4 | 13756 → 13776 → 15733 → 21792 → whole | 27.42 |
+| its row 132 (5158, 5164, 5168, 5172, 5173) | 5 | 5339 → 6405 → 7684 → 7745 → 11116, open | 45.85 |
+| the nineteenth's row 40 (5159, 5162, 5165, 5169) | 4 | 7286 → 8040 → whole | 25.15 |
+| its row 120 (5157, 5167) | 2 | 11497 → 23930 → whole | 23.31 |
+| its row 0 (5140, 5171) | 2 | 3585 → 4526 → whole | 9.27 |
+| the twentieth (5145) | 1 | declared, minted, played and pinned, 4 of 8 as found | 10.58 |
+| the instruments (5161, 5174, 5175, 5176, 5177) | 5 | the float lists 35 of 35 and 96 of 96, the ledger 2 → 0, radius callers 24 of 34 | 25.20 |
+
+- **Twenty-four sessions, 166.78 USD at list, 7.25 a landing**, from 8.73.
+  Four games came whole in twelve landings and the five rows moved 56,990
+  states, where the tranche before moved 15,005 and closed four.
+- **Three landings moved no score** (5162, 5164, 5165), 18.89 USD, each a
+  first act under 134 §9 that named its term; five did the tranche before.
+- **Twenty-three landings in 13.5 hours**, where the tranche before took
+  19.2 for as many.
+
+**§2. A landing is counted off the trees.** The drain's gate read 17
+landings since the pass, its handoff 21, and the lanes' table 16. The
+journals added since the pass's record are 23.
+
+- **Two lanes were merged as fast-forwards.** Items 5171 and 5173 each took
+  the trunk into its branch, and the driver's merge added no commit, where
+  the chain's is `ccc merge <ref> --no-ff`. The first parents then ran down
+  the lane, and the driver's own bookings before each stood on a second
+  parent: six landings a count of first-parent merges could not see.
+- **The backstop was passed unheard.** It is twenty (entry 135 §1). The
+  count read 17 at the drain's gate with 23 landed, so no brief was refused.
+- **Built, red first** (`tools/explore/test_handover.py`):
+  `handover.landings_since_pass` counts the items whose journal the tip
+  holds and the pass's record commit does not, off the two trees. It reads
+  23 here. The shape of the history no longer enters it.
+- **Built** (`tools/explore/test_tranche.py`): `tranche.py --base` reads
+  every commit subject after the base. Only the driver writes `Book N`.
+- The chain's `--no-ff` stays as written. Nothing reads it now.
+
+**§3. Row 110's rule was item 5168's, and item 5145 pinned on an old base.**
+The drain found the twentieth's row 110 whole on the merged tree and wrote
+that a rule of items 5171 to 5177 did it, likely 5171's region order, not
+bisected. The pass scored the row at six trunk commits and on the tip with
+5171's rule reverted (`pass-1210b/bisect110-table.txt`).
+
+| tree | leaders |
+|---|---|
+| `cb98fe16d`, item 5145's base (5169 booked) | parts on 5080, as pinned |
+| `dc1d1fe37`, item 5140 merged | parts on 5080 |
+| `71344d42c`, items 5140 and 5168 merged | 24,001 of 24,001 |
+| `c7383d718`, `a911bd68f`, `41640010c` | 24,001 of 24,001 |
+| the tip with `cdb84536e` (5171's rule) reverted | 24,001 of 24,001 |
+
+- **The rule is item 5168's**: a wonder is ramped by every wonder
+  (`Sim::wonder_ramp_count`), read off the eighteenth's row 132. It merged
+  at 14:33; 5171's rule is not needed.
+- **Item 5145 scored its rows on `cb98fe16d`**, the trunk of 13:47, and
+  pinned them at 17:40 without taking the trunk in. On the trunk of that
+  hour the twentieth read 5 of 8 as found.
+- **The `found` column stays as pinned** (entry 144 §2). The record carries
+  both figures, and the twentieth's line reads 4 of 8 as found.
+- **A declaration's lane takes the trunk before its first score.** Item
+  5178 says so. It is prose in an item, and no guard holds it.
+- **The twentieth stays on `SPENT`.** The drain asked whether a battery
+  mended by another item's rule folds. The guard's second key has ruled it
+  since entry 169 §10: a row found parted and whole now spends its battery,
+  wherever its leaf's test stands. Folding lowers the headline's share, 159
+  of 160 to 164 of 168, and three of its rows are seated below.
+- The two places that named 5171 are amended (`held_twentieth.rs`,
+  `docs/audit/queue-ledger.md`).
+
+**§4. The scoped lane gate held.** Entry 181 §2 marked a row's item scoped
+and set a falsifier: two booking gates red on a test the whole mark would
+have run in the lane.
+
+| | the tranche before | this one |
+|---|---|---|
+| a lane's release step, quoted in its journal | 26, mean 54.5 minutes, to 112.4 | 24, mean 25.2, to 54.9 |
+| a lane's clock a session | 200.0 minutes | 123.9 |
+| of it working | 12.4 | 12.5 |
+| of it waiting on its own gate | 106.4 | 46.4 |
+| a green booking gate | 53.4 to 127.0 minutes | 29.7 to 75.4, mean 52.3 |
+| admission waited, summed over the gates | 144,928 s | 59,077 s |
+
+- **No booking gate went red on a test the mark leaves out.** Two went red
+  in 3.1 and 1.9 minutes on the driver's own booking text
+  (`gate-5163-5157-5164`, `gate-5165`), and one whole gate on its re-pin
+  (§5). The mark stays scoped.
+- **The lane count is Ramon's.** Four lanes landed 23 in 13.5 hours with a
+  booking gate at 52 minutes. The pass would keep four.
+
+**§5. The batteries' guards run with the merge pins.** The drain re-pinned
+row 110 whole. The twentieth's `_LINE` pin and the spent list stood as they
+were, and the whole gate named both after 51.1 minutes of its release step.
+
+- **Built**: `MERGE_PINS` takes the batteries' line pins, their list guards
+  and the handoff's parity lines, 28 tests in about a second. A booking
+  gate and a whole gate run them before the release step and stop there.
+- **Not built, a third time**: a battery's `_LINE` derived from its rows
+  (entry 180 §2). Twenty constants and twenty tests would go. The step
+  above makes the miss cost nine minutes.
+
+**§6. The rows.** Four open, each as pinned (`pass-1210b/score-*.txt`). The
+seam walk: 160 walks, 4 open, 20 tests green in 2,629 s, and no hook an
+open row enters that no whole row does. The pass took each row's ranges
+(runs 2358 to 2361, 23:21 to 00:13 −05:00, each exit 0, the console idle
+24,655 s at the first) and read each first parting off its take.
+
+- **Row 132 on 11116** (run2358, 11112 to 11844): leaders record 3,
+  `tech.ptr` bytes 36 to 38 0x82, 0x00, 0xf3 ours and 0xff, 0x3f, 0xff
+  theirs, `obs_flags.ptr` and `encrypt` with them. Item 5183.
+- **Row 130 on 524** (run2359, 520 to 5787): leaders record 2, `pop` and
+  `reg_pop[8]` 6 ours and 8 theirs. The solve's three one-byte fits named
+  other records and other bytes: item 4953's caution a third time. Item
+  5179.
+- **Row 10 on 3535** (run2360, 3531 to 7979): units record 118, who 4's
+  slot 1739, `orders.count` 0 ours and 2 theirs, `guys.length` 1 and 3.
+  Item 5180.
+- **Row 30 on 4958** (run2361, 4954 to 10295): who 2's new building 2049
+  stands in city 1 ours and city 2 theirs, and the Citizen in slot 1699 is
+  ordered there. Item 5181.
+- **Four rows, four leaves**: no two name one field, so each takes a seat.
+- **The takes went before the seam walk was read**, against act 9's order.
+  Each item's first act was its take whatever the walk named, and the walk
+  named nothing.
+
+**§7. A ranges take on the Huge map writes four times the runner's price.**
+
+| take | states kept | `rontrace.ranges` | GB a thousand states |
+|---|---|---|---|
+| run2358 | 733 | 3.14 GB | 4.3 |
+| run2359 | 5,268 | 19.06 GB | 3.6 |
+| run2360 | 4,449 of 6,496 | 21.47 GB, capped | 4.8 |
+| run2361 | 5,342 of 8,761 | 21.47 GB, capped | 4.0 |
+
+- **The runner prices 1.2 GB a thousand** (`RANGES_TENTHS_GB_PER_1000_FRAMES`),
+  measured on two-seat games. The tracer's own cap, 20 GiB a record
+  (`RON_RANGES_CAP_MB`), is what bounds a take, and two of the four met it.
+- **Not built**: the price by seats. A take leaves at most the cap and its
+  log on the disk, and the runner's floor of 30 GB covers that.
+- **A row's item names where its take ends.** Rows 10 and 30 hold ranges to
+  7979 and 10295; past those a lane's next word asks a window from that
+  word (entry 173 §4), not the game again.
+- **The archives stand over their row**: 163.2 GiB against 140 after the
+  compressor and the freeze (5 logs, 3.24 GiB), from 142.2 before the
+  takes, and the project 235.2 against 220. 207.7 GB stand free against a
+  floor of 100, so no seat is held for it. The ranges of rows now whole are
+  what could go, on Ramon's word and a quarantine proof (the record, "For
+  Ramon"); the next freeze takes these four takes' logs.
+- **The drift step timed out** at its 1,800 s under the pass's own bisect
+  and takes. It had printed 159 of 168 rows, every open row among them, and
+  no drift line; `repin_held.py` reads nothing moved. Not run again.
+
+**§8. What rests.**
+
+- **Parked, each naming no score** (5170a, 5174a, 5175a to 5175d, 5176a,
+  5177a): they rest in their journals. 5175a, muster's two searches with no
+  region gate in ours, is the one a row could meet; the seam walk shows no
+  open row alone on that path. 5161a closed with item 5176, and 5145a with
+  this pass's walk, which walked the twentieth with its fallback pin empty.
+- **The readings' ledger reads 0 open**, and the tranche's documents carry
+  no `FABLE:` marker. The blind list stands at 6 open, unmoved, so act 8 was
+  not run (entry 175 §6).
+- **The territory reads 749 · 331 · 560**, from 748 and 561, re-pinned
+  from the rubric's row.
+- **The suite grew to 16,142 test-seconds over 3,037 tests**, from 14,442:
+  the twentieth's score tests. The drain's whole gate ran 59.4 minutes,
+  from 50.7.
+- **The twenty-first's shape is Ramon's to change** (item 5178): residue 5
+  on the Huge map, eight seats, to 24,000. The Huge map's three batteries
+  read 1, 1 and 4 of 8 as found (5 on the trunk of its hour).
+- **Runs 2356 and 2357 were reserved and not taken.**
