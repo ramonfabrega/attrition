@@ -1602,7 +1602,9 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// (0, 0); item 5145, all eight taken and pinned as found: (0, 0) -> (4,
 /// 8), rows 50, 70, 90 and 150 whole. The drain of 2026-12-10: (4, 8) ->
 /// (5, 8), row 110 whole on item 5168's rule (bisected, DECISIONS 182 §3).
-pub(crate) const TWENTIETH_LINE: (usize, usize) = (5, 8);
+/// Item 5187: (5, 8) -> (6, 8), row 10 whole (`INSTANT_UNIT_BONUS`,
+/// `docs/RECGAME.md` §71).
+pub(crate) const TWENTIETH_LINE: (usize, usize) = (6, 8);
 
 /// **The twentieth battery** (item 5145; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
