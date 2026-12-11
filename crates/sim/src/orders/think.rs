@@ -472,6 +472,9 @@ impl Sim {
                 return;
             }
         }
+        if std::env::var("RON_PROBE_5194").is_ok() && (6581..=6582).contains(&self.frame) && self.units[u].owner == 6 {
+            eprintln!("P5194 f{} look-enter 6/{} captain {}", self.frame, self.units[u].index, self.units[u].captain);
+        }
         match self.melee_squad_head(u) {
             SquadHead::Nothing => {}
             SquadHead::Captain(t, mandatory) => {
@@ -481,7 +484,11 @@ impl Sim {
                 if self.take_siege_army_target(u).is_some() {
                     return;
                 }
-                if let Some(t) = self.find_melee_target(u, -1) {
+                let p5194 = self.find_melee_target(u, -1);
+                if std::env::var("RON_PROBE_5194").is_ok() && (6581..=6582).contains(&self.frame) && self.units[u].owner == 6 {
+                    eprintln!("P5194 f{} look 6/{} order {} find {:?}", self.frame, self.units[u].index, self.order_type(u), p5194);
+                }
+                if let Some(t) = p5194 {
                     let _ = self.attack_move_add(u, t);
                 }
             }
