@@ -10061,5 +10061,54 @@ tick again, 13715, won by team 3 as theirs (`ENDS`, run2348: (0, 0, −1, −1) 
 `GAME END row 30 run2348 last 13714 … over Some(13715) won 0xa0 defeated 0x5f victory_type 1 defeat_type 5`). Like
 item 5184's, that end comes on a game parted before it, from 9769.
 
-**The next word, 9769** (units, builds, ammo, guys). run2361's ranges end at 10295, so the next word's widening is on
-disk.
+~~**The next word, 9769** (units, builds, ammo, guys). run2361's ranges end at 10295, so the next word's widening is on
+disk.~~ Answered by §75 (item 5192): a building's range test is the slot's.
+
+## 75. Parity held out, twentieth: row 30 from 9769, a building's range test is the slot's (item 5192)
+
+**Row 30's first parting moves 9769 → 10203** (units and guys; ammo 11820, world 11821, builds and groups 11825,
+leaders and cities 11826, deaths 11835, goods 13334), on run2348 (East Indies, age 5). Items stay whole, 13,715 of
+13,715. Re-pinned with `repin_held.py --row 30 --write`.
+
+**The value diff, 9769** (run2361, `print_ranges … item5145-row030-24000.rcx run2361/map-18 9766 9769 --all`):
+9766 to 9768 agree on every line. On 9769, 31 ranges part. The first is a building: who 2's Fortress `2/2088`
+(TypeIndex 445, `BASE_BUILDTYPES` 414 + 31; at (31968, 42144)) reads `flags` 23 in ours and 151 in theirs (the
+`0x80` latch), `recharging` 0 and 15, `attack_ox` −1 and 2094, `attack_whom` −1 and 3. On 9768 both sides hold
+`attack_ox` 2094, `attack_whom` 3, `recharging` 0 and `flags` 151. Theirs prints 198 ammo ranges to ours' 195: a
+round born at slot 6 (`launch` (32093, 42084), `land` (34186, 40505)) shifts every later record by one. The rest are
+`end_time`/`cur_anim` on six guys of who 3, 6 and 8, the draws the round's spent in theirs.
+
+**The target** is who 3's Refinery `3/2094` (TypeIndex 426, at (34464, 40416)), unfinished (`flags` 19, no `4`),
+`construct_hits` 137 and `damage` 142 on both sides on 9768 and 9769, `targeted` 0 → 1 on both.
+
+**Which side acted: theirs.** Theirs' Fortress fired. Ours' dropped its target and fired nothing.
+
+**Ours' arm.** A probe in `building_do_attack` (env-guarded, committed and reverted whole) on the tick from 9768:
+`find_nearby_target` finds `3/2094` again, `valid_target` true, `is_in_range_struck` true, `is_in_range` false,
+`active` false. The out-of-range arm cleared the target. `is_in_range` asks [`Sim::active`], which wants health left
+(`137 − 142 < 0`).
+
+**The listing.** `Build::do_attack@006228f0:119` (`622b33`) asks `ObjectData::is_in_range@00648d70`, the
+five-argument thunk that passes the attacker's own position into `006486b0` with `param_6` 0. `006486b0`'s head
+tests the target's `flags & 1` and, for a unit, `is_on_map` (vslot `+0xbc`). It asks no health. So a standing site
+past its hit points is in range, as `valid_target_const` already takes it as a target (item 4833).
+
+**Built.** `building_do_attack`'s out-of-range arm asks `is_in_range_struck`
+(`crates/sim/src/combat/fight/projectiles.rs`). Test: `a_building_fires_at_a_standing_site_past_its_hit_points`
+(sim, `air/flak_tests.rs`). A Stockade holds an ordered target on a site at health −5. The slot's test keeps it,
+and one round leaves. Mutation: asking `is_in_range` there clears the target (`left: None`); `tools/mutate.py`,
+`mutation: held — zsh exited 101`.
+
+**After.** `print_ranges … 9766 10295` reads 58 ranges, none before 10203. On 10203 who 7's unit slot 4200 (record
+200, TypeIndex 269) stands at (38280, 25416, z 57) in ours and (38220, 25252, z 66) in theirs, and holds there
+through 10231.
+
+**Diff-backed**: every line through 10202 on row 30, and the Fortress's round on 9769. That the health term is the
+only difference between the two range tests on this call is read from ours' probe and the listing.
+
+**Not established.**
+- The other callers of the health-gated [`Sim::is_in_range`] are not checked against the listing here. The `SEAM` on
+  `is_in_range_struck` (parked 2051) still stands: made `struck` everywhere, the coverage pair parts at 3142.
+- `Build::process`'s near-sighting gate (`61eec4`) still asks `is_in_range`. No row has parted there.
+
+**The next word, 10203** (units, guys). run2361's ranges end at 10295, so the next word's widening is on disk.

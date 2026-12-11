@@ -220,7 +220,15 @@ impl Sim {
                 return;
             }
         }
-        if !self.is_in_range(me, target) {
+        // **The slot, never the health** (item 5192, `docs/RECGAME.md`
+        // §75): `622b33` asks `ObjectData::is_in_range@00648d70`, the
+        // five-argument thunk into `006486b0`, whose head tests the
+        // target's `flags & 1` and, for a unit, `is_on_map` — no health.
+        // Row 30's Fortress `2/2088` (TI 445) held who 3's unfinished
+        // Refinery `3/2094` (TI 426; `construct_hits` 137, `damage` 142) on
+        // run2348's 9768 and fired at it on 9769 in theirs; the
+        // health-gated form dropped it.
+        if !self.is_in_range_struck(me, target) {
             self.buildings[b].target = None;
             self.buildings[b].ordered = false;
             return;

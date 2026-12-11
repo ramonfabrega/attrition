@@ -1441,22 +1441,27 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // 9771, world 9774). The step-away's `find_attack_pos` sweeps with
         // `nocoll`: who 7's Flamethrower `7/81`, struck from the sea by
         // `6/2` on 7137, takes a shore spot and attacks, as theirs.
+        // Item 5192 (§75): 9769 -> 10203 (units, guys; ammo 11820, world
+        // 11821, builds and groups 11825). `Build::do_attack`'s range test
+        // is the slot's, `is_in_range@00648d70`: who 2's Fortress `2/2088`
+        // fires on 9769 at who 3's unfinished Refinery `3/2094` (damage 142
+        // over `construct_hits` 137), as theirs.
         moved: Some(super::held_out::Score {
             states: 13715,
             agreed: [
-                9769, 9769, 13715, 9769, 9786, 9771, 9769, 9779, 9790, 13715, 9953, 9774,
+                11790, 11825, 13715, 11820, 11835, 11834, 11791, 11826, 11826, 13715, 13334, 11821,
             ],
             first: &[
-                ("units", (9769, Some(2286054708), 1209036074)),
-                ("builds", (9769, Some(3488426125), 2416584280)),
-                ("ammo", (9769, Some(1287704163), 1874517182)),
-                ("deaths", (9786, Some(3747871886), 2760244302)),
-                ("groups", (9771, Some(3163883031), 206112174)),
-                ("guys", (9769, Some(51510968), 1601306286)),
-                ("leaders", (9777, Some(1005163906), 3584464256)),
-                ("cities", (9789, Some(1984986011), 1727036313)),
-                ("goods", (9935, Some(3432075017), 3573370635)),
-                ("world", (9774, Some(3674870945), 1374426273)),
+                ("units", (10203, Some(2938578082), 1159669009)),
+                ("builds", (11825, Some(4187121843), 1876322832)),
+                ("ammo", (11820, Some(4255714391), 567872881)),
+                ("deaths", (11835, Some(3590155067), 3424086841)),
+                ("groups", (11825, Some(521687728), 2197770927)),
+                ("guys", (10203, Some(2034831792), 3754562079)),
+                ("leaders", (11826, Some(506486978), 1984848067)),
+                ("cities", (11826, Some(4038692474), 4038758010)),
+                ("goods", (13334, Some(2410697303), 2719240793)),
+                ("world", (11821, Some(3699518996), 2760912397)),
             ],
             over: None,
         }),
