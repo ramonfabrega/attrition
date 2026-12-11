@@ -12,8 +12,7 @@
 //! (item 4814); of the two `last_build_built` tables the head
 //! writes, the leader's (`leaders +0x59f8`, `last_building_finished`) is held
 //! since item 4187 (`docs/LEADERS.md` §19) and
-//! `ScenarioData::last_build_built_o` is not; `Wall::mask_me(1)` on the
-//! converted city is the city arm's own `mask_city`, later.
+//! `ScenarioData::last_build_built_o` is not.
 
 use crate::cities::build::Ident;
 use crate::{Player, Sim};
@@ -133,8 +132,12 @@ impl ActivateHeadView for SimHead<'_> {
                 Some(self.sim.tables.build_types[town].combat.unwrap_or_default());
         }
     }
-    /// SEAM: the city arm's `mask_city` masks the converted centre.
-    fn mask_me(&mut self) {}
+    /// `Wall::mask_me(1, REGEN_NONE)` on the converted Town: its footprint
+    /// and its disk at the leader's radius for the new type (the city
+    /// record is not yet made), and no road (item 5188).
+    fn mask_me(&mut self) {
+        self.sim.mask_building(self.b, true);
+    }
     fn flag_wall_stats(&mut self) {
         self.sim.cities.wall_stats_dirty[self.who as usize] = true;
     }

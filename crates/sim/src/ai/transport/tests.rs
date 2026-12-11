@@ -2452,6 +2452,105 @@ fn a_soldier_barge_with_no_army_sails_for_its_nearest_city() {
     assert_eq!((dest.x, dest.y), (5 * 0x300 + 408, 3 * 0x300 + 408));
 }
 
+/// `think_carry_military`'s army arm with no live target (item 5185;
+/// run2360's Transport Freighter `3/295`, carrying the captain `3/73` of
+/// army 1, takes region 16's first cell on 3993): away from the army's
+/// region the boat sails to the **first cell of the region's list**
+/// (`Region +0x7c`, `rebuild_coords`' row-major order), the cell's middle
+/// snapped to 48; with the strategy cell's `4` on the region, to its
+/// owner's last city there. An army with no region answers no.
+#[test]
+fn a_soldier_boat_whose_army_has_no_target_sails_to_its_region_s_first_cell() {
+    let mut f = fix();
+    let soldier = f.sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        combat: crate::combat::Profile {
+            attack: 10,
+            uber_size: 1,
+            block_radius: 48,
+            ..crate::combat::Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    // The army's region: a block inside the land whose first row-major
+    // cell is (2, 4), not the land's (0, 0).
+    let reg = f
+        .sim
+        .world
+        .fill_region(Terrain::Land, Cell::new(2, 4), Cell::new(6, 6));
+    let boat = unit(&mut f.sim, 1, f.ship, tile_pos(46, 12));
+    f.sim.units[boat].on_map = true;
+    let rider = unit(&mut f.sim, 1, soldier, tile_pos(46, 12));
+    f.sim.units[rider].captain = true;
+    f.sim.units[rider].inside_unit = Some(boat);
+    f.sim.units[rider].on_map = false;
+    let slot = f.sim.init_army(1, None);
+    f.sim.army_add_unit(1, slot, rider);
+    assert!(f.sim.units[rider].group_ptr.is_some(), "the rider's group");
+    assert_eq!(f.sim.ai.armies[1].list[slot].target, None, "no target");
+    let dest = |sim: &Sim| {
+        sim.units[boat]
+            .orders
+            .front()
+            .and_then(|o| o.move_dest())
+            .map(|d| (d.x, d.y))
+    };
+    // No region: the SEAM's refusal.
+    f.sim.ai.armies[1].list[slot].reg = None;
+    assert!(!f.sim.think_carry(boat), "an army with no region: no");
+    assert_eq!(dest(&f.sim), None);
+    f.sim.ai.armies[1].list[slot].reg = Some(reg);
+    assert!(f.sim.think_carry(boat), "the region's first cell");
+    assert_eq!(f.sim.units[rider].inside_unit, Some(boat), "still aboard");
+    assert_eq!(dest(&f.sim), Some((2 * 0x300 + 408, 4 * 0x300 + 408)));
+    // The strategy cell marks the region: the last city of the owner's in
+    // it, not one of another region.
+    let centre = |cx: i32, cy: i32| Pos::new(cx * 0x300 + 0x180, cy * 0x300 + 0x180);
+    for (cx, cy, r) in [(5, 5, reg), (6, 6, reg), (1, 1, f.land)] {
+        let building = f.sim.add_building(1, centre(cx, cy), 4);
+        f.sim.cities.cities.push(crate::cities::city::City {
+            alive: true,
+            owner: 1,
+            race: Some(1),
+            founder: 1,
+            building,
+            members: Vec::new(),
+            reg: Some(r),
+            pos: centre(cx, cy),
+            capital: false,
+            founding_capital: false,
+            was_founding_capital: false,
+            unassimilated: false,
+            no_heal: false,
+            attacking: false,
+            ever_attacked: false,
+            alarm: false,
+            no_muster: false,
+            was_capital: 0,
+            capture_stamp: 0,
+            assimilation_timer: 0,
+            attack_stamp: 0,
+            reduce_stamp: 0,
+            raid_stamp: 0,
+            scouted: 0,
+            capture_strength: 0,
+            pop: 1,
+            source: None,
+            trade_val: 0,
+            traded_with: [0; 8],
+        });
+    }
+    assert!(f.sim.think_carry(boat), "unmarked: the first cell still");
+    assert_eq!(dest(&f.sim), Some((2 * 0x300 + 408, 4 * 0x300 + 408)));
+    let strategy = &mut f.sim.ai.ai[1].census.strategy;
+    if strategy.len() <= reg as usize {
+        strategy.resize(reg as usize + 1, 0);
+    }
+    strategy[reg as usize] = 4;
+    assert!(f.sim.think_carry(boat), "marked: its last city there");
+    assert_eq!(dest(&f.sim), Some((6 * 0x300 + 408, 6 * 0x300 + 408)));
+}
+
 #[test]
 fn needs_transport_reads_the_shore() {
     let f = fix();

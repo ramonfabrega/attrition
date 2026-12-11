@@ -22162,7 +22162,9 @@ counts a rider whose type attacks (`+0x1e8`) and which answers vslot `0xe8`. Thi
    - if any of the boat's nine cells (`move_x`/`move_y`, its own and its eight neighbours) lies in the army's region:
      `eject_contents(0, -1, 0, 1)`, return 1;
    - otherwise, if the target is alive (`+8 & 1`): take its cell, `x / 0x300`;
-   - otherwise: the region's centre, or a city of that region when the leader marks it `& 4`.
+   - otherwise: the region's centre, or a city of that region when the leader marks it `& 4`. The "centre" is the
+     first cell of the region's list (`Region +0x7c` is the list's data, read once: `coords[0]`), and the city is the
+     owner's **last** live city in the region, the first with `flags & 2` ending the scan (item 5185, `docs/RECGAME.md` §68).
 4. A `MOVE_TO` to the cell's centre, the merchant's inlined `add_move_order(…, QUEUE_NEW, 0)`, snapped to 48.
 
 Army 1's target is the human's `0/2000` at (6240, 7008) (`RON_DEBUG_ARMIES`, status 18). Cell (8, 9) has centre (6528, 7296),
@@ -22177,7 +22179,9 @@ crate had no attack arm. `think_carry` answered no, the tail asked nothing of a 
 - **SEAMS**, stated in the code:
   - ~~the eject itself: the boat answers yes and keeps its cargo, as the civilian shore arm does;~~ built, item 3640 (§335.1): the riders come out and an emptied boat dies;
   - ~~the no-army arm~~ (built, item 3995, `docs/GOLDEN.md` §188: at sea the riders stay aboard and the boat sails for its
-    owner's nearest live city) and the dead-target arm: the dead-target arm away from its region answers no;
+    owner's nearest live city) and ~~the dead-target arm: the dead-target arm away from its region answers no~~
+    (built, item 5185, `docs/RECGAME.md` §68: the region's first cell, or its last city when the strategy cell marks
+    it `& 4`; an army with no region, or a region with no cell, still answers no);
   - ~~`think_carry_idle`~~ (built, item 3995, `docs/GOLDEN.md` §188);
   - the rider chain's head is taken as the lowest-numbered rider.
 

@@ -1390,27 +1390,27 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             over: None,
         },
         // Item 5180 (`docs/RECGAME.md` §64): a transport carrying citizens
-        // swarms a land site as its passenger; units 3,535 -> 3,994, the
-        // first parting 3535 -> 3994 (units). Items agree on 5,691 states
-        // where they did on 7,727: its first parting moves 4237 -> 4341,
-        // and the states after it that agreed by chance part now.
+        // swarms a land site as its passenger; units 3,535 -> 3,994.
+        // Item 5185 (§68): a soldier boat whose army has no live target
+        // sails to its region's first cell; units 3,994 -> 7,233, the
+        // first parting 3994 -> 7233 (units, builds, ammo, guys, leaders,
+        // world); items whole (5,691 -> 10,027), goods 4,059 -> 9,630.
         moved: Some(super::held_out::Score {
             states: 10027,
             agreed: [
-                3994, 4024, 10027, 4503, 4525, 4000, 3995, 4026, 4158, 5691, 4059, 3995,
+                7233, 7233, 10027, 7233, 7239, 7234, 7233, 7233, 7246, 10027, 9630, 7233,
             ],
             first: &[
-                ("units", (3994, Some(1589969653), 3477151029)),
-                ("builds", (4024, Some(2423713396), 2110909665)),
-                ("ammo", (4503, Some(2338060996), 5486633)),
-                ("deaths", (4525, Some(1), 2809008072)),
-                ("groups", (4000, Some(2295780631), 1588122832)),
-                ("guys", (3995, Some(2131423344), 1183969405)),
-                ("leaders", (4026, Some(4278108654), 2485109229)),
-                ("cities", (4158, Some(1318850016), 674106845)),
-                ("items", (4341, Some(4148234807), 3963685303)),
-                ("goods", (4059, Some(364142287), 1659199151)),
-                ("world", (3995, Some(1086076932), 3706861763)),
+                ("units", (7233, Some(1922632438), 1405754625)),
+                ("builds", (7233, Some(1018620341), 2295653801)),
+                ("ammo", (7233, Some(1922753301), 1787290599)),
+                ("deaths", (7239, Some(3362345476), 4069085702)),
+                ("groups", (7234, Some(629653230), 1127202721)),
+                ("guys", (7233, Some(1681310972), 3389261344)),
+                ("leaders", (7233, Some(3402328566), 2207148631)),
+                ("cities", (7246, Some(1786731380), 1853710146)),
+                ("goods", (9536, Some(4070664953), 547908349)),
+                ("world", (7233, Some(785651303), 531129369)),
             ],
             over: None,
         }),
@@ -1438,7 +1438,33 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5184 (`docs/RECGAME.md` §66): 4958 -> 6286. An attacked
+        // city's nine-cell walk reads the cell's object chain, a body on it
+        // included: who 2's Air Defense Gun `2/2049` stands at (14400,
+        // 46464) on both sides, refused at (10, 53) for who 4's dead `4/29`.
+        // Item 5188 (§70): 6286 -> 7138 (groups, units; world 7141), items
+        // whole (7,236 -> 13,715). A city that finishes keeps the disk its
+        // site laid: who 1's `1/2044` sets no `CITY_RADIUS` on 6286, the 46
+        // tiles an unmask had cleared stay clear, as theirs.
+        moved: Some(super::held_out::Score {
+            states: 13715,
+            agreed: [
+                7138, 7151, 13715, 7139, 7160, 7138, 7139, 7149, 7159, 13715, 7258, 7141,
+            ],
+            first: &[
+                ("units", (7138, Some(3158673036), 3296951828)),
+                ("builds", (7146, Some(2893102634), 3522903595)),
+                ("ammo", (7139, Some(1318488513), 60459130)),
+                ("deaths", (7160, Some(1760267891), 3865673297)),
+                ("groups", (7138, Some(2632781132), 3493467438)),
+                ("guys", (7139, Some(2420161227), 1478540188)),
+                ("leaders", (7146, Some(3284167530), 118319980)),
+                ("cities", (7147, Some(2224638482), 2176076305)),
+                ("goods", (7234, Some(971655199), 1479165987)),
+                ("world", (7141, Some(3274498492), 3285508540)),
+            ],
+            over: None,
+        }),
     }),
     // run2349: row 50
     Some(super::held_out::FirstScore {
@@ -1543,11 +1569,14 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         },
         // Item 5179 (`docs/RECGAME.md` §65): `check_upgrade`'s nested
         // step counted twice, who=2's `pop` 6 → 8 on 524; the first
-        // parting 524 → 2549, world.
+        // parting 524 → 2549, world. Item 5186 (§69): `find_path`'s
+        // pull-back lights the whole disc, who 2's Missile Cruiser
+        // `2/39` relighting who 7's bit on 2549; world 2549 → 3542, the
+        // first parting 2549 → 3532, units.
         moved: Some(super::held_out::Score {
             states: 5788,
             agreed: [
-                3532, 3544, 5788, 3533, 3559, 3549, 3533, 3534, 3586, 5120, 3636, 2549,
+                3532, 3544, 5788, 3533, 3559, 3549, 3533, 3534, 3586, 5120, 3636, 3542,
             ],
             first: &[
                 ("units", (3532, Some(4038178896), 2052967013)),
@@ -1560,7 +1589,7 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
                 ("cities", (3556, Some(1656883190), 517146603)),
                 ("items", (4304, Some(3898215801), 3932818817)),
                 ("goods", (3636, Some(3614787575), 1808549892)),
-                ("world", (2549, Some(3536962260), 3185827440)),
+                ("world", (3542, Some(3391321177), 3315430489)),
             ],
             over: Some(5670),
         }),

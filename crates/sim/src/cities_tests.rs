@@ -245,6 +245,35 @@ fn the_first_city_is_a_foothold_and_the_second_keeps_its_distance() {
     );
 }
 
+/// **A city that finishes keeps the disk its site laid** (item 5188,
+/// `docs/RECGAME.md` §70): `Build::activate`'s city arm goes from
+/// `Cities::init_city` to `City::find_buildings` and masks nothing, so a
+/// tile an unmask cleared out of the site's disk stays clear. Who 1's
+/// city `1/2044` on run2348's 6286: ours laid its disk again and set 46
+/// tiles theirs left clear.
+#[test]
+fn a_finished_city_keeps_the_disk_its_site_laid() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let b = sim.place_building(0, t.village, tile_pos(32, 32)).unwrap();
+    sim.do_construct(b, 1);
+    assert!(sim.buildings[b].started && !sim.buildings[b].active);
+    let lens = tile_pos(32 + 10, 32).tile();
+    assert!(
+        sim.world.tile_mask(lens) & tile::CITY_RADIUS != 0,
+        "the site laid its disk when it started"
+    );
+    sim.world.clear_tile_bits(lens, tile::CITY_RADIUS);
+    finish(&mut sim, b);
+    assert!(sim.buildings[b].active && sim.buildings[b].city.is_some());
+    assert_eq!(
+        sim.world.tile_mask(lens) & tile::CITY_RADIUS,
+        0,
+        "the finished city lays no disk of its own"
+    );
+    assert!(sim.world.tile_mask(tile_pos(32 + 9, 32).tile()) & tile::CITY_RADIUS != 0);
+}
+
 #[test]
 fn a_finished_city_projects_territory_and_the_radius_mask() {
     let mut sim = world_sim();
@@ -8099,6 +8128,59 @@ fn a_unit_on_a_refusing_tile_is_moved_off_it_and_replans() {
     assert!(grid, "and the call answers plan: the grid draw is spent");
 }
 
+/// **The pull-back lights the whole disc where it sets the unit down**
+/// (item 5186). `find_path@005fb910:74` moves the unit with
+/// `set_new_location(spot, 1, 0)`, and the half-cell test inside
+/// `set_new_location@005f8d20:144` calls `update_seen(param_3 == 0)`, the
+/// whole disc, whose `+0x164` relights `visible` for the players the unit
+/// has attacked. Row 130 of the twentieth: who 2's Missile Cruiser `2/39`
+/// (`visible` `0x80`), pulled back on 2549 from (9096, 50904) to
+/// (9325, 51346), lit who 7's bit round the spot in theirs alone (run2359).
+///
+/// **Made to fail on purpose**: without the reveal in `relocate`, who 1's
+/// bit is never written there.
+#[test]
+fn a_pulled_back_unit_relights_its_visible_disc_where_it_lands() {
+    let mut sim = world_sim();
+    assert!(sim.world.set_fog(vec![0; 32 * 32]));
+    let t = install_types(&mut sim);
+    let mut ty = UnitType {
+        los: 8,
+        ..citizen_type(t.village)
+    };
+    // `CIRCLE_RADIUS`, the index of the `visible` relight's disc.
+    ty.combat.circle_radius = 2;
+    let citizen = sim.add_unit_type(ty);
+    let u = spawn(&mut sim, 0, citizen, tile_pos(20, 20));
+    sim.units[u].visible = 1 << 1;
+    // Off the `(frame + o) % 32` slot that clears `visible` (§9.3).
+    sim.frame = 5;
+    let from = sim.units[u].pos;
+    // A pond three tiles across: the nearest dry spot is past the unit's
+    // half-cell.
+    for ty in 19..=21 {
+        for tx in 19..=21 {
+            sim.world
+                .set_tile_bits(Pos::new(tx, ty), tile::SURFACE_OCEAN);
+        }
+    }
+    sim.order_move(u, tile_pos(40, 20));
+    for _ in 0..8 {
+        sim.tick();
+        if sim.units[u].pos.tile() != from.tile() {
+            break;
+        }
+    }
+    let fog = |p: Pos| (crate::vision::fog_of(p.x), crate::vision::fog_of(p.y));
+    let to = fog(sim.units[u].pos);
+    assert_ne!(to, fog(from), "pulled back across a half-cell");
+    assert!(
+        sim.world.seen(to.0, to.1).is_some_and(|v| v & 0b10 != 0),
+        "who=1's bit on the spot the pull-back set the unit down on: {:?}",
+        sim.world.seen(to.0, to.1)
+    );
+}
+
 /// The other half of the same mechanic: an obstacle the edge walk cannot
 /// get past **gives up**, and giving up is what spends the draw.
 ///
@@ -13932,6 +14014,48 @@ fn an_attacked_city_s_site_keeps_clear_of_the_enemy() {
     assert_ne!(with_unit(1, 0, true), c, "an enemy in the cell");
     assert_ne!(with_unit(1, 1, true), c, "an enemy one cell over");
     assert_eq!(with_unit(1, 2, true), c, "two cells over is past the nine");
+}
+
+/// **A dead enemy still on the map refuses an attacked city's site** (item
+/// 5184, `docs/RECGAME.md` §66): the walk reads each chain link's owner and
+/// `is_enemy` and nothing else (`006e2504`–`006e254e`), so a body still on
+/// its cell's chain refuses the cell, and one taken off it does not. Run2365's
+/// packet at 4957 refuses who 2's Air Defense Gun at (10, 53) on who 4's
+/// body `4/29` (flags 0) in (11, 52); ours read health and passed it.
+///
+/// Made to fail with a liveness test in the walk: the body refuses nothing.
+#[test]
+fn an_attacked_city_s_site_keeps_clear_of_an_enemy_body() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (b0, c0) = city_at(&mut sim, &t, 0, 8, 8);
+    sim.cities.cities[c0].no_heal = true;
+    let place = |sim: &mut Sim| {
+        assert!(sim.produce_building(0, t.granary, b0, Some(c0), false));
+        let g = sim
+            .buildings
+            .iter()
+            .position(|b| b.alive && b.ty == Some(t.granary))
+            .expect("a Granary");
+        sim.buildings[g].pos.cell()
+    };
+    let c = place(&mut sim.clone());
+    let centre = Pos::new(
+        (c.x + 1) * UNITS_PER_CELL + UNITS_PER_CELL / 2,
+        c.y * UNITS_PER_CELL + UNITS_PER_CELL / 2,
+    );
+    let with_body = |on_chain: bool| {
+        let mut s = sim.clone();
+        let u = s.add_unit(Unit::new(1, 0, centre, 40));
+        s.units[u].health = 0;
+        assert!(!s.units[u].alive());
+        if !on_chain {
+            s.chain_remove(u);
+        }
+        place(&mut s)
+    };
+    assert_ne!(with_body(true), c, "a body on the chain one cell over");
+    assert_eq!(with_body(false), c, "a body off the chain is not met");
 }
 
 /// **A Fort's site is scored with the danger of its cell** (item 1716,

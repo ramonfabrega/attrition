@@ -2437,7 +2437,14 @@ impl Sim {
             if counted {
                 self.cities.city_tally[who as usize].built += 1;
             }
-            self.mask_city(c, true);
+            // No `mask_city` here: the city arm goes from `Cities::init_city`
+            // to `City::find_buildings` (`00623e20:482`), and the disk is the
+            // site's own, laid by `Wall::start`'s `mask_me` at its radius
+            // then (`Wall::mask_city`'s callers are `BuildType::mask_me` and
+            // `Leader::gain_tech`'s Civic arm alone). A lens an unmask
+            // cleared out of that disk stays clear when the city finishes:
+            // who 1's city `1/2044` on run2348's 6286 (item 5188,
+            // `docs/RECGAME.md` §70).
             self.find_buildings(c);
             self.sync_pop_cities();
             self.sync_territory();

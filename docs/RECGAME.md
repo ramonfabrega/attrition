@@ -3784,8 +3784,9 @@ and calls `SimHead::mask_me`, which is empty under the SEAM "the city arm's `mas
 
 **Not established.** That the city on (152, 48) is a Chinese leader's and took this arm (players' tribes 4, 15 and
 11 on the run's lobby; the bonus is the nation table's index 14). `mask_me`'s footprint order and the Town's mask
-against the Village's, which decide which tile gains the bit. The build: `SimHead::mask_me` as `BuildType::mask_me`'s
-`set_blocked_at` pass over the Town's footprint, red first on row 96's 2489.
+against the Village's, which decide which tile gains the bit. ~~The build: `SimHead::mask_me` as `BuildType::mask_me`'s
+`set_blocked_at` pass over the Town's footprint, red first on row 96's 2489.~~ Built by item 5188 (§70) as
+`Sim::mask_building(b, true)`, when the city arm's `mask_city` it leaned on was removed.
 
 **The event is the Town's upgrade, not the Chinese arm** (item 5000). No leader of row 96 is Chinese (ours'
 `Nation::chinese` is false on all three seats). The city on (152, 48) is who=1's `1/2012`, a Village on 2488 and a
@@ -9502,6 +9503,52 @@ byte 20 reads 0x1e, 0x1c and 0x0c ours against 0x9e, 0x9c and 0x8c theirs. Bit 0
 `wcoord_seen` 0x08 against 0x0c beside the 0x80s). 2547 and 2548 agree on every line. run2359 holds the ranges to
 5787.
 
+## 66. Parity held out, twentieth: row 30 from 4958, an attacked city's walk meets a body on the chain (item 5184)
+
+**Row 30's first parting moves 4958 → 6286** (world), on run2348 (East Indies, age 5, the Huge map with eight seats,
+closed by the original on 13714). Leaders and cities move to 6376, units, builds, ammo and guys to 6686. Re-pinned with
+`repin_held.py --row 30 --write`; row 10 stands at 3535.
+
+**The value diff, 4958** (run2361, item 5181's print): builds record 2049, who 2's slot-2 Air Defense Gun (TI 523),
+`x`, `y` (8256, 41088) ours on the base and (14400, 46464) theirs; `city` 1 and 2; `down` 96 and −1. Units record 109
+(the builder) `orders_x`, `orders_y` (8136, 41352) and (14136, 46584). With the build the builds line agrees to 6685,
+so 2049 stands at (14400, 46464) on both sides.
+
+**Which side acted: ours, by a refusal it did not make.** Both sides score the spiral alike. On run2365's packet
+(`RON_STATE_FRAME=4957`, `step4.py --entry 6c8af0` on who 2, hooked at `006e23e7` and `006e25a6`), theirs compares
+(10, 56) at 18253, then (18, 60) at 18255 and keeps it, then (10, 53) at 18255. That is item 5181's ours list, tie
+included. On the tie theirs goes on past the `score < best` test into the attacked-city walk (`006e2484`–`006e2575`,
+item 4492). In the fourth of the nine cells, (11, 52), `get_down` hands it the chain (2, 121), (2, 62), (4, 29). On
+(4, 29), `is_enemy` answers yes and the walk leaves at `006e2569` (stride 3, the store skipped). The new best is never
+written, so (18, 60) stands.
+
+**The predicate.** The walk reads each link's owner (`+0x2e`, against 7) and `LeaderData::is_enemy@006ebaa0`, then
+the link's `+0x2c`/`+0x2e`, and nothing else. Who 4's object 29 on the packet: flags 0 (not live), TI 0xf2, at (8664,
+40248), its next link −1. Ours held the same body at health 0, `on_map`, at the same point (a probe, `RON_PROBE_5184`,
+reverted whole). Ours' `enemy_object_in_cell` walked every unit by position and skipped it on `alive()`.
+
+**A first build failed.** With `alive()` dropped but the position walk kept, the row parted on **4761**: ours meets a
+body with `on_map` that theirs' chain no longer holds. So the build is the chain itself.
+
+**Built**: `Sim::enemy_object_in_cell` walks `Sim::object_chain(cell)`, the whole chain held since item 4098
+(`docs/COLLISION.md` §3.2), buildings in their place. A link answers yes when its owner is under 8 and `is_enemy`.
+
+- Test: `an_attacked_city_s_site_keeps_clear_of_an_enemy_body` (sim). A dead enemy on the chain one cell over refuses
+  an attacked city's site; the same body taken off the chain (`chain_remove`) does not.
+- Mutation: a liveness test back in the chain walk (`tools/mutate.py`, committed tree). Result: `mutation: held —
+  zsh exited 101`; the body on the chain refuses nothing.
+
+**Diff-backed**: builds 2049 and units 109 on 4958, and the row's lines to 6285. The chain of (11, 52) and its
+refusal are read off one packet (run2365), not a dump.
+
+**Not established.**
+- The walk's buildings came from a position test (`b.alive`, `pos.cell()`) and come from the chain now. No row has
+  parted on the difference.
+- When the original takes a body off the chain is the chain's own writers' question (`docs/COLLISION.md` §3.2). This
+  build trusts ours' chain, and 4761 says ours' `on_map` is not it.
+
+**The next word, 6286** (world). run2361 holds every line's ranges to 10295.
+
 ## 67. Parity held out, eighteenth: row 132 whole, the Statue of Liberty's free upgrades (item 5183)
 
 **Row 132 is whole: 11,846 of 11,846 on every line** (run2211, East Indies, age 8, closed by the original on 11845).
@@ -9566,3 +9613,176 @@ the domain arm (no land unit's prerequisite is a tech gained here), the graft of
   (`docs/TECH.md`, what is not established).
 - The order of ours' step-13 blocks against the listing's is one reading. Only a gain that two blocks both answer
   could show a difference.
+
+## 68. Parity held out, twentieth: row 10 from 3994, a soldier boat whose army has no target sails to its region's first cell (item 5185)
+
+**Row 10's first parting moves 3994 → 7233** on run2347 (East Indies, age 8, closed by the original on 10026). Six
+lines now part together on 7233. Units 3,994 → 7,233, builds 4,024 → 7,233, ammo 4,503 → 7,233, deaths 4,525 → 7,239,
+groups 4,000 → 7,234, guys 3,995 → 7,233, leaders 4,026 → 7,233, cities 4,158 → 7,246, goods 4,059 → 9,630, world
+3,995 → 7,233 (agreeing states). **Items are whole**: 10,027 of 10,027, where they agreed on 5,691. Re-pinned with
+`repin_held.py --row 10 --write`. Row 30 is unmoved. The twentieth stays 5 of 8 whole.
+
+**The value diff, 3994**, run2360 (`print_ranges … run2360/map-18 3992 3994`, on the base 6 ranges, all units record
+295). The unit is who=3's Transport Freighter `3/295` (`TypeIndex` 322, sea; `RON_DEBUG_UNIT`), at (38367, 64246).
+It carries one rider, `3/73` (`TypeIndex` 273), a captain of army 1 (group 11). That army's region is 16 and its
+target is gone. The freighter's path ended on 3993 at (38376, 64248). On 3994, ours | theirs:
+
+| field | ours (base) | theirs |
+|---|---|---|
+| `orders.count` | 0 | 1 |
+| the order | none | `MOVE_TO` (41880, 54168) |
+
+**Which side acted: theirs, and ours refused.** Theirs' coverage on 3993 enters `Unit::think_carry` and
+`Unit::think_carry_military@005f3260`: the attack-carrier arm (`docs/AI.md` §235). Ours entered the same arm,
+`Sim::think_carry_army`, and met the crate's own SEAM there: "an army with no live target walks to its region's
+centre; this crate carries no region centre, and answers `false`". The boat was not beside region 16, so ours
+queued nothing.
+
+**The arm** (`think_carry_military@005f3260`, the decompile's tail at `LAB_005f363e`'s entries). When the target is
+not alive, the cell is read through `regions.list[r] + 0x7c`, and that pointer is read once: `(*p, p[1])`. `Region
++0x7c` is the data of the region's `Array<TCoordData>` (`+0x6c`, count `+0x70`; `docs/MAPGEN.md`), so the "centre"
+is **`coords[0]`**, the first cell `Regions::rebuild_coords@0067f800`'s row-major sweep lists. Then, when the
+owner's leader marks the region (`LeaderData +0xa68`, a short per region, `& 4`), the owner's cities are walked: each
+live city (`flags & 1`) in the region replaces the cell with its own, and the first with `flags & 2` ends the walk.
+So the city is the **last** live one in the region, unless one with `flags & 2` comes first. The cell's middle,
+`cell × 0x300 + 0x180`, is snapped to 48. Theirs' (41880, 54168) is cell (54, 70): region 16's first cell, unmarked.
+
+**Built**: `Sim::think_carry_army` (`crates/sim/src/ai/transport.rs`) no longer refuses before the steps. The
+steps' own nine-cell shore test is the original's, and it made the crate's `carry_ashore` redundant, so that is
+deleted. `SimCarryMil::region_centre` answers `World::region_coord(r, 0)`, and `region_marked` answers the census's
+`strategy[r] & 4` (`crates/sim/src/units/think/carry_mil.rs`). The leaders line checksums that cell. The SEAM that
+stays: an army with no region, or a region with no cell. There the original reads past its table, and ours answers
+`false` (`seam!("carry_army_no_region")`).
+
+- Test: `a_soldier_boat_whose_army_has_no_target_sails_to_its_region_s_first_cell` (sim). An army with no region
+  answers no. A region whose first row-major cell is (2, 4) takes (2 × 768 + 408, 4 × 768 + 408). Its cities change
+  nothing while the region is unmarked. Marked `4`, the boat takes the last of its two cities there, (6, 6), not
+  the city of another region.
+- Mutation: the arm put back to the SEAM's refusal (`.is_none_or(|_| true)`, `tools/mutate.py`, committed tree).
+  Result: `mutation: held — zsh exited 101`.
+
+**Diff-backed**: the freighter's record on 3994 (run2360; `print_ranges … 3992 3996` reads 0 ranges on the built
+tree) and the row's first partings. **Reading only**: the `& 4` city walk. No captured boat has reached it.
+
+**Not established.**
+- An army whose region is `-1`: the original reads `regions.list[-1]`, and ours refuses.
+- A target index with a negative table (`+0x34 < 0`). In the original it reads the shore loop's last cell. Ours'
+  army view always answers a non-negative table, as before.
+
+**The next word, 7233** (units, builds, ammo, guys, leaders, world). `print_ranges … run2360/map-18 7230 7233` reads
+432 ranges, all on 7233. In the builds line, ours still holds queued jobs part-done where theirs' queues are empty:
+record 2013 (`job_counter` 5600 | 0), 2039 (2000 | 0), 2050 (19800 | 0; the next job's type 350 | 330) and 2055
+(19300 | 0; `up_who` 4 | 7). The original alone holds new units' ranges. Units part on `cur_anim` and `end_time`
+across seven players, and ammo on landings and splines. In theirs' trace, 7232 holds `Leader::plan_strategy` →
+`production_ai` → `make_stuff` → `make_this` → `produce_building` draws (19), five `Guy::init_real` births, and one
+`Build::finished` → `Build::train` → `Unit::come_out`. run2360 holds the states to 7979, so no take is needed.
+
+## 69. Parity held out, twentieth: row 130 from 2549, a pulled-back ship relights its disc (item 5186)
+
+**Row 130's first parting moves 2549 → 3532** (units), on run2353 (East Indies, age 8, closed by the original on
+5787). One line moves: world 2,549 → 3,542. The other lines stand where §65 left them (units 3,532, builds 3,544,
+leaders 3,534); ours' end stays 5670. Re-pinned with `repin_held.py --row 130 --write`.
+
+**The value diff, 2549**, run2359 (`print_ranges … run2359/map-18 2547 2549 --all`; ten ranges on the base). World
+section 5, `cell` byte 20 (`was_seen`, `WData +0x14`), and the fog planes round the same cells:
+
+| range | cells | ours | theirs | ours now |
+|---|---|---|---|---|
+| `cell` byte 20 | 6135, 6224 | 0x1e | 0x9e | 0x9e |
+| `cell` byte 20 | 6310, 6311 | 0x1c | 0x9c | 0x9c |
+| `cell` byte 20 | 6312, 6313 | 0x0c | 0x8c | 0x8c |
+| `seen` | 30 fog cells, (21..32, 130..141) | e.g. 0x04 | 0x84 | 0x84 |
+| `seen2` | 21 fog cells | e.g. 0x1e | 0x9e | 0x9e |
+| `seen3` | 22 fog cells | 0x00 | 0x04 | 0x04 |
+| `wcoord_seen` | 6135, 6136, 6224, 6225, 6310 to 6314 | e.g. 0x04 | 0x84 | 0x84 |
+
+Two players' bits part. who 7's `0x80` reaches `seen`, `seen2`, `wcoord_seen` and `was_seen`, never `seen3`: the
+shape of `World::set_seen2(…, mask, 0)`. who 2's `0x04` reaches `seen` and `seen3`: its own disc through
+`World::set_seen` with the `seen3` cutoff. Every parted fog cell sits 7.6 to 8 fog cells from (24, 133), on the rim
+of one disc.
+
+**The object.** The units line agrees on 2549 on both sides, so no object's state differs; the throw does. No
+object holds `infiltrated` on either side (the Informer's `set_seen2` arm in `Object::update_seen`). who 2's Missile
+Cruiser `2/39` (TI 330, sea, `mylos` 17, `visible` `0x80`) stands at fog (24, 133) on 2549. On 2548 it stood at
+(9096, 50904), stopped; on 2549 it is at (9325, 51346), 498 units off at a step speed of 87, `stopped` 1 → 0, and
+its move order's path is new. Fog (23, 132) → (24, 133).
+
+**Which side acted: theirs lit, ours moved alike and lit nothing.** `Unit::find_path@005fb910` opens on
+`UnitData::invalid_loc` of the unit's own tile; when it refuses, `UnitType::find_nearby_spot` and then
+`set_new_location(spot, 1, 0)` (`:74`). Inside that, a half-cell change calls vslot `+0x174`, `Object::update_seen`,
+with `param_3 == 0`, so 0 (`005f8d20:144`): the whole disc, with the `seen3` cutoff for who 2, and since
+`visible != 0` its `+0x164`, `Unit::update_local_seen@0060e410`, which writes `set_seen2(…, (char)visible, 0)` over
+`circle_radius[type +0x234]` points. Ours' `relocate` (`SimFindPath`, `orders/moving.rs`) called
+`set_new_location` and no reveal; this crate keeps the reveal with the caller (`Sim::moved_to`).
+
+**Built**: `relocate` calls `moved_to(u, here, false)` after the move, the whole disc (`docs/VISION.md` §6).
+
+- Tests: `a_pulled_back_unit_relights_its_visible_disc_where_it_lands` (sim): a unit with `visible` who 1's bit on a
+  three-tile pond is pulled back across a half-cell, and who 1's bit is on the spot it lands on.
+- Mutation: `relocate` without the `moved_to` (`tools/mutate.py`, committed tree). Result: `mutation: held — zsh
+  exited 101`, red on that test.
+
+**Diff-backed**: the world line on 2549 (run2359), and `print_ranges … 2547 2700` reading 0 ranges on the build.
+
+**Not established.**
+- `resolve_unit_collision`'s snap passes `param_3 = 1` as well (`005f9d30:465`), so its half-cell crossing is the
+  whole disc in the original; ours throws the ring (`movement/collide.rs`). No row parts on it (parked 5186a).
+- Why `2/39`'s own tile refused it on 2549 is not read; the units line agrees on both sides.
+
+**The next word, 3532** (units). 3530 and 3531 agree on every line. On 3532 eight ranges part, all units record 92:
+who 3's Caravan `3/92` (TI 59, slot 954) at (40277, 57798). `orders.count` 2 ours, 3 theirs; theirs puts an order
+of type 14 at the head, where ours' head is type 1 (`orders_x`, `orders_y` (35256, 53112) ours, (40277, 57798)
+theirs, the Caravan's own point). Five ranges stand in the original alone (call sites 0x4860c3, 0x4860d1, 0x4860df,
+0x7303ac, 0x7303be). run2359 holds the ranges to 5787.
+
+## 70. Parity held out, twentieth: row 30 from 6286, a city that finishes keeps the disk its site laid (item 5188)
+
+**Row 30's first parting moves 6286 → 7138** (groups and units; ammo and guys 7139, world 7141, builds and leaders
+7146, cities 7147, deaths 7160, goods 7234), on run2348 (East Indies, age 5, the Huge map with eight seats, closed by
+the original on 13714). **Items are whole**, 13,715 of 13,715, where they agreed on 7,236. Re-pinned with
+`repin_held.py --row 30 --write`.
+
+**The value diff, 6286** (run2361, `print_ranges … item5145-row030-24000.rcx run2361/map-18 6283 6286 --all`): one
+range parts, the world line's section 6 `mask` (`TData.mask`, two bytes a tile, 360 × 360 tiles). 46 bytes, every
+one a high byte: bit `0x100`, `CITY_RADIUS`, set in ours and clear in theirs, on tiles (256, 196) to (266, 212),
+cells (64, 49) to (66, 53). On 6285 the two masks agree. From 6285 to 6286 **theirs' mask does not change at all**,
+and ours adds the 46 tiles and nothing else.
+
+**Which side acted: ours.** On 6286 who 1's city `1/2044` (type 414, at (47712, 40032), tile (248, 208)) finishes on
+both sides: `flags` 35 → 39 and `city` −1 → 2. The 46 tiles are inside its disk (the nearest 13.7 tiles from its
+centre, radius about 20), but they were clear on 6285 on both sides. The site's disk was laid when it started, and an
+earlier unmask cleared a lens out of it that no re-lay restored. The lens is bounded by an arc on the east, a
+neighbouring city's rim. Ours' `Sim::activate` city arm called `mask_city(c, true)` after `init_city` and laid the
+disk again. That set the lens.
+
+**The predicate.** `Wall::mask_city@0063e310` is a plain disk (`even_circle_radius[r]` tiles, `| 0x100` or
+`& 0xfeff`, gated on the building's `flags & 0x20`). It has two callers in the export: `BuildType::mask_me@006312a0:253`
+and `Leader::gain_tech@006dcb60:1350` (the Civic arm, ours' `civic_epoch_sweep`). `Build::activate@00623e20`'s city
+arm goes from `Cities::init_city` to `City::find_buildings` (`:482`). Neither `init_city`, `City::init` nor
+`Wall::activate@0063e4b0` reaches `mask_me`. `City::find_buildings@007384c0` calls `mask_me(0)` only on another
+player's building it takes over, and `City::check_upgrade@00738b20` calls `mask_me(1)` only behind
+`ready_to_upgrade`. `activate`'s one `mask_me` is the head's Chinese arm (`:146`): `set_type(0x19f)`, then
+`Wall::mask_me(1, REGEN_NONE)`.
+
+**Built.**
+- `Sim::activate`'s city arm masks nothing. The disk is the site's, from `Wall::start`'s `mask_me`.
+- `SimHead::mask_me`, the Chinese arm's `Wall::mask_me(1, REGEN_NONE)`, was a no-op that leaned on the removed
+  `mask_city`. It is now `Sim::mask_building(b, true)`: the Town's footprint, and its disk at
+  `LeaderData::get_radius` of the new type, because the building has no city record yet. `mask_building` lays no
+  road on the mask, which is what `REGEN_NONE` does.
+- Test: `a_finished_city_keeps_the_disk_its_site_laid` (sim). A site's disk is laid when the site starts. A tile
+  cleared out of it stays clear when the city finishes.
+
+**Diff-backed**: the world line through 7140, and the 46 tiles on 6286 on both sides. That theirs' activation lays
+no disk is read off the export's callers of `mask_city`, and the dump agrees: theirs' mask is the same on 6285 and
+6286.
+
+**Not established.**
+- Which unmask cleared the lens before 6285. Both sides agree on it, so it parts nothing.
+- The Chinese arm's `mask_me` is built from the reading alone. No row has a Chinese city founded since this build.
+
+**A named regression: `GAME_END` (78, 79) → (77, 79).** Row 30 was over on its tick, 13715, won by team 3 (§66).
+That end came on a game parted from 6286. With the parting at 7138, ours is not over by the original's close on
+13714 (`ENDS`, run2348: (160, 95, 1, 5) → (0, 0, −1, −1)). The row's walk from 7138 is the next word's.
+
+**The next word, 7138** (groups and units). run2361 holds every line's ranges to 10295.
