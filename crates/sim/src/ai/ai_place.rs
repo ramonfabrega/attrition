@@ -598,6 +598,17 @@ impl Sim {
         let bt = self.tables.build_types[rec].clone();
         let ident = bt.ident;
         let frame = self.frame;
+        if std::env::var_os("RON_PROBE_5181").is_some() {
+            let nb = &self.buildings[near];
+            eprintln!(
+                "PROBE5181 f{frame} who {who} rec {rec} {:?} near {near} (o {} city {:?} at {:?}) city {city:?} escrow {escrow}\n{}",
+                ident,
+                nb.index,
+                nb.city,
+                nb.pos,
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         // 4.1 The anchor and the permission: an active city building lends
         // its city; anything else only to a type that needs none.
         let city = city.filter(|&c| self.cities.cities[c].alive);
