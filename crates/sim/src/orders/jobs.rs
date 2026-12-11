@@ -781,14 +781,41 @@ impl Sim {
                 best = Some((d, b));
             }
         }
-        let Some((_, b)) = best else {
+        let Some((_, found)) = best else {
             return false;
+        };
+        // **The find is read as my own number** (item 5199, `docs/RECGAME.md`
+        // §77): `find_any_building` keeps an ally's building and records
+        // its owner in `find_who`, but `find_repair_spot@00604320` never
+        // reads `find_who`: the tile test reads `objects[this->who][o]`
+        // and the swarm is `action_swarm_around(o, this->who, …)`. So an
+        // ally's find names my object of the same number. Its slot's last
+        // occupant gives the tile, and `action_swarm_around@0070fbe0`
+        // returns with no order when that object is not alive (`+8 & 1`).
+        // The function still answers 1, so the worker stays idle. SEAM: a
+        // number I never used has no position here; the original reads a
+        // never-initialised slot's, and this answers 1 with no order.
+        let b = if self.buildings[found].owner == who {
+            found
+        } else {
+            let o = self.buildings[found].index;
+            match self
+                .buildings
+                .iter()
+                .rposition(|x| x.owner == who && x.index == o)
+            {
+                Some(mine) => mine,
+                None => return true,
+            }
         };
         if let crate::Owner::Player(p) = self.world.owner_at(self.buildings[b].pos)
             && p != who
             && !self.is_ally(who, p)
         {
             return false;
+        }
+        if !self.buildings[b].alive {
+            return true;
         }
         let kind = MoveKind::MoveTo;
         self.swarm_around_last(u, b, Body::Repair(b), false, kind, QueuePos::Last);
