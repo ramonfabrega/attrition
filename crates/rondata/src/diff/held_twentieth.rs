@@ -1438,7 +1438,30 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5184 (`docs/RECGAME.md` §66): 4958 -> 6286. An attacked
+        // city's nine-cell walk reads the cell's object chain, a body on it
+        // included: who 2's Air Defense Gun `2/2049` stands at (14400,
+        // 46464) on both sides, refused at (10, 53) for who 4's dead `4/29`.
+        moved: Some(super::held_out::Score {
+            states: 13715,
+            agreed: [
+                6686, 6686, 13715, 6686, 6704, 6689, 6686, 6376, 6376, 7236, 7075, 6286,
+            ],
+            first: &[
+                ("units", (6686, Some(2853204165), 1833788936)),
+                ("builds", (6686, Some(3652920766), 2712731101)),
+                ("ammo", (6686, Some(2556104988), 4049342350)),
+                ("deaths", (6704, Some(3653654058), 3708311086)),
+                ("groups", (6687, Some(3458406063), 714938010)),
+                ("guys", (6686, Some(3583402020), 1353670364)),
+                ("leaders", (6376, Some(255479553), 4071575295)),
+                ("cities", (6376, Some(286726002), 3895596911)),
+                ("items", (7236, Some(1165952196), 1)),
+                ("goods", (7000, Some(884885264), 262031112)),
+                ("world", (6286, Some(1366358990), 61602720)),
+            ],
+            over: None,
+        }),
     }),
     // run2349: row 50
     Some(super::held_out::FirstScore {

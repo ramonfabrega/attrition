@@ -9502,6 +9502,52 @@ byte 20 reads 0x1e, 0x1c and 0x0c ours against 0x9e, 0x9c and 0x8c theirs. Bit 0
 `wcoord_seen` 0x08 against 0x0c beside the 0x80s). 2547 and 2548 agree on every line. run2359 holds the ranges to
 5787.
 
+## 66. Parity held out, twentieth: row 30 from 4958, an attacked city's walk meets a body on the chain (item 5184)
+
+**Row 30's first parting moves 4958 → 6286** (world), on run2348 (East Indies, age 5, the Huge map with eight seats,
+closed by the original on 13714). Leaders and cities move to 6376, units, builds, ammo and guys to 6686. Re-pinned with
+`repin_held.py --row 30 --write`; row 10 stands at 3535.
+
+**The value diff, 4958** (run2361, item 5181's print): builds record 2049, who 2's slot-2 Air Defense Gun (TI 523),
+`x`, `y` (8256, 41088) ours on the base and (14400, 46464) theirs; `city` 1 and 2; `down` 96 and −1. Units record 109
+(the builder) `orders_x`, `orders_y` (8136, 41352) and (14136, 46584). With the build the builds line agrees to 6685,
+so 2049 stands at (14400, 46464) on both sides.
+
+**Which side acted: ours, by a refusal it did not make.** Both sides score the spiral alike. On run2365's packet
+(`RON_STATE_FRAME=4957`, `step4.py --entry 6c8af0` on who 2, hooked at `006e23e7` and `006e25a6`), theirs compares
+(10, 56) at 18253, then (18, 60) at 18255 and keeps it, then (10, 53) at 18255. That is item 5181's ours list, tie
+included. On the tie theirs goes on past the `score < best` test into the attacked-city walk (`006e2484`–`006e2575`,
+item 4492). In the fourth of the nine cells, (11, 52), `get_down` hands it the chain (2, 121), (2, 62), (4, 29). On
+(4, 29), `is_enemy` answers yes and the walk leaves at `006e2569` (stride 3, the store skipped). The new best is never
+written, so (18, 60) stands.
+
+**The predicate.** The walk reads each link's owner (`+0x2e`, against 7) and `LeaderData::is_enemy@006ebaa0`, then
+the link's `+0x2c`/`+0x2e`, and nothing else. Who 4's object 29 on the packet: flags 0 (not live), TI 0xf2, at (8664,
+40248), its next link −1. Ours held the same body at health 0, `on_map`, at the same point (a probe, `RON_PROBE_5184`,
+reverted whole). Ours' `enemy_object_in_cell` walked every unit by position and skipped it on `alive()`.
+
+**A first build failed.** With `alive()` dropped but the position walk kept, the row parted on **4761**: ours meets a
+body with `on_map` that theirs' chain no longer holds. So the build is the chain itself.
+
+**Built**: `Sim::enemy_object_in_cell` walks `Sim::object_chain(cell)`, the whole chain held since item 4098
+(`docs/COLLISION.md` §3.2), buildings in their place. A link answers yes when its owner is under 8 and `is_enemy`.
+
+- Test: `an_attacked_city_s_site_keeps_clear_of_an_enemy_body` (sim). A dead enemy on the chain one cell over refuses
+  an attacked city's site; the same body taken off the chain (`chain_remove`) does not.
+- Mutation: a liveness test back in the chain walk (`tools/mutate.py`, committed tree). Result: `mutation: held —
+  zsh exited 101`; the body on the chain refuses nothing.
+
+**Diff-backed**: builds 2049 and units 109 on 4958, and the row's lines to 6285. The chain of (11, 52) and its
+refusal are read off one packet (run2365), not a dump.
+
+**Not established.**
+- The walk's buildings came from a position test (`b.alive`, `pos.cell()`) and come from the chain now. No row has
+  parted on the difference.
+- When the original takes a body off the chain is the chain's own writers' question (`docs/COLLISION.md` §3.2). This
+  build trusts ours' chain, and 4761 says ours' `on_map` is not it.
+
+**The next word, 6286** (world). run2361 holds every line's ranges to 10295.
+
 ## 67. Parity held out, eighteenth: row 132 whole, the Statue of Liberty's free upgrades (item 5183)
 
 **Row 132 is whole: 11,846 of 11,846 on every line** (run2211, East Indies, age 8, closed by the original on 11845).
