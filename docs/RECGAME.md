@@ -10171,7 +10171,8 @@ no point is read from the listing.
 **Row 105's first parting moves 6485 → 7749** (deaths; units, builds, ammo and guys 7974, world 7978, leaders 7980,
 groups 7983, cities 7986, goods 8138, items 10192), on run2371 (East Indies, Modern start, the Huge map with eight
 seats). Ours' game no longer ends on 16015 before the original's close on 17337. Re-pinned with `repin_held.py --row
-105 --write`. Row 85 holds as pinned on the same score.
+105 --write`. Row 85 holds as pinned on the same score. **Row 45 moves 5313 → 7967** on the tree with item 5193 merged
+(units; items whole). Not read there.
 
 **The value diff, 6485** (run2380, the ranges take from 6481; `print_ranges … item5178-row105-24000.rcx
 run2380/map-18 6481 6486`). 6482 to 6484 agree on every line. On 6485 units, ammo and guys part, and nothing of it is

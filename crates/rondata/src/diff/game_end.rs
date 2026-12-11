@@ -97,6 +97,9 @@
 /// 9909 against 13333 (run2370, parted on 2560); row 105 early, on 16015
 /// against 17338, won by team 3 (`won` 0xa0, seats 5 and 7; victory type
 /// 1; run2371, parted on 6485).
+/// Item 5196 (§79): (81, 84) unmoved. Row 105 parts on 7749 now and is
+/// not over in ours by the original's close on 17337, as row 65
+/// (`ENDS`: run2371 (160, 95, 1, 5) -> (0, 0, -1, -1)).
 #[cfg(test)]
 pub(crate) const GAME_END: (usize, usize) = (81, 84);
 
@@ -191,7 +194,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2366, 0, 1, -1, 0),
     (2369, 0, 0, -1, -1),
     (2370, 0, 1, -1, 0),
-    (2371, 160, 95, 1, 5),
+    (2371, 0, 0, -1, -1),
     (2373, 0, 1, -1, 0),
     (2377, 0, 1, -1, 0),
 ];
