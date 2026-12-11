@@ -1107,7 +1107,10 @@ fn the_statue_of_liberty_hands_a_unit_its_gained_prerequisite_opens() {
     assert!(p.tech[fighter], "the Statue hands the fighter over");
     assert_eq!(p.discovered, before + 2, "Herbal Lore and the fighter");
     let (q, before) = run(false);
-    assert!(!q.tech[fighter], "no Statue, no fighter: it is no free unit");
+    assert!(
+        !q.tech[fighter],
+        "no Statue, no fighter: it is no free unit"
+    );
     assert_eq!(q.discovered, before + 1);
     // An owned candidate is gained again (no `has_tech` test), and a
     // gain that is not a first one counts nothing.

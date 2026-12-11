@@ -3997,7 +3997,11 @@ mod tests {
                 == sim::territory::attrition::Domain::Sea
         });
         let sea = sea.expect("a ship");
-        assert!(!liberty[0].candidates.contains(&unit(sea)), "{}", named(sea));
+        assert!(
+            !liberty[0].candidates.contains(&unit(sea)),
+            "{}",
+            named(sea)
+        );
     }
 
     /// **`Leader::gain_tech` step 13's five unit blocks, from the install**
