@@ -420,6 +420,9 @@ impl Sim {
             self.current_order(u).map(|o| o.body),
             Some(Body::Move(m)) if m.kind == MoveKind::AttackTo && m.group.is_none() && m.dest == dest
         );
+        if std::env::var("RON_PROBE_5194").is_ok() && frame == 6582 && self.units[u].owner == 6 {
+            eprintln!("P5194 f6582 same 6/{} {same} dest ({},{}) head {:?}", self.units[u].index, dest.x, dest.y, self.current_order(u).map(|o| o.body));
+        }
         if !same {
             return;
         }
