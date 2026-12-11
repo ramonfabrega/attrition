@@ -1560,6 +1560,12 @@ impl Sim {
     /// [`SITE_TURN_CREW`], the recursion's own chain, and the caller's
     /// label is restored after it so nothing past the turn is relabelled.
     pub(crate) fn do_turn_anim(&mut self, u: usize, was: Angle, to: Angle, heading: Angle) {
+        if crate::combat::PROBE_5196_ON.load(std::sync::atomic::Ordering::Relaxed) {
+            eprintln!(
+                "P5196 do_turn_anim u {u} {}/{} ti {} was {was:?} to {to:?} heading {heading:?}",
+                self.units[u].owner, self.units[u].index, self.units[u].type_index
+            );
+        }
         // `do_turn:31`–`37`: the trackless crew take `angle == des_angle`.
         self.units[u].movement.crew_des = None;
         for g in 0..self.units[u].guys.len() {
@@ -1733,6 +1739,12 @@ impl Sim {
     pub(crate) fn guy_set_anim(&mut self, u: usize, g: usize, anim: i8, force: bool, p3: bool) {
         let frame = self.frame;
         let guy = self.units[u].guys[g];
+        if crate::combat::PROBE_5196_ON.load(std::sync::atomic::Ordering::Relaxed) {
+            eprintln!(
+                "P5196 set_anim u {u} {}/{} ti {} g {g} anim {anim} was {} force {force} p3 {p3} seed {:08x}",
+                self.units[u].owner, self.units[u].index, self.units[u].type_index, guy.anim, self.rng.seed
+            );
+        }
         // **`Guy::set_anim@005da300`'s head** (`docs/GOLDEN.md` §65): a
         // request for `CHAR_ATTACKWALK` from any other animation asks the
         // unit's reload (`UnitData +0xae`) first — under six frames it is
