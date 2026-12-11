@@ -2108,9 +2108,13 @@ impl Sim {
         ignore: i32,
     ) {
         // A city at zero health is still on the map. This order can
-        // enter the capture arm and send the group to its centre.
+        // enter the capture arm and send the group to its centre. **A
+        // dead unit's slot is a target too** (item 5200, `docs/RECGAME.md`
+        // §80): `finish_insert`'s case 10 re-issues a copied attack by its
+        // `(ox, whom)` alone, and the original reads the slot's object
+        // without asking whether it lives.
         let live = match target {
-            Obj::Unit(i) => self.units.get(i).is_some_and(|u| u.alive()),
+            Obj::Unit(i) => i < self.units.len(),
             Obj::Building(_) => self.struck(target),
         };
         if !live {
