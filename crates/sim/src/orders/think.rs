@@ -470,6 +470,14 @@ impl Sim {
             return;
         }
         let who = self.units[u].owner;
+        if std::env::var("RON_PROBE_5194").is_ok() && self.frame == 6582 && who == 6 {
+            let slot = self.army_of(u);
+            let a = slot.and_then(|s| self.ai.armies[6].list.get(s));
+            let c = self.units[u].pos.cell();
+            eprintln!("P5194 f6582 gate 6/{} ai {} army {:?} hurry {:?} cell ({},{}) muster {:?} dist {:?} group_ptr {:?}",
+                self.units[u].index, self.ai_driven(who), slot, a.map(|a| a.hurry), c.x, c.y, a.map(|a| (a.muster.x, a.muster.y)),
+                a.map(|a| crate::world::vector_dist((c.x - a.muster.x).abs(), (c.y - a.muster.y).abs())), self.units[u].group_ptr);
+        }
         if hurry_gate
             && self.ai_driven(who)
             && let Some(slot) = self.army_of(u)
