@@ -1478,7 +1478,18 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Re-scored at the drain of 2026-12-10 on the merged tree: a rule
+        // of items 5171 to 5177, merged after item 5145 pinned on its own
+        // base, makes the game whole; leaders 5,080 -> 24,001, every line
+        // 24,001 of 24,001. Not bisected: the solve's shape (three leaders'
+        // `who..ally_mask` byte 0 -> 87) is the one item 5171's region
+        // order mended on the nineteenth's row 0.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2353: row 130
     Some(super::held_out::FirstScore {
