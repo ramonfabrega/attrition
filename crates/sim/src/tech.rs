@@ -687,6 +687,15 @@ pub enum Shape {
     /// The Roman fort block: [`Shape::PreqMatch`] behind `!has_tech(c)`
     /// (`gain_tech@006dcb60`'s `0x1bb` arm tests it before `has_preq`).
     PreqMatchUnowned,
+    /// **The Statue of Liberty block** (`gain_tech@006dcb60:2220`–`2257`,
+    /// `LIBERTY_FREE_UPGRADES`; item 5183, `docs/TECH.md` §13): `has_preq(c)`
+    /// and some prerequisite `q ≥ 0` of `c` — grafted when `q` is a unit
+    /// type (vslot `+0xc`, `is_unit_type`) — equal to `get_graft(gained)`,
+    /// then `type_eligible(c, 0)`. **No `has_tech` test**: an owned
+    /// candidate is gained again. The candidates (the loader's) are the
+    /// unit types whose `domain` (`+0x218`) is land or whose `where`
+    /// (`+0x40`) is the Airbase (`0x1bf`).
+    Liberty,
 }
 
 /// One of the nation and wonder free-tech blocks at the end of `gain_tech`:
@@ -2189,8 +2198,26 @@ impl TechTree {
                         (q0 == Preq::Of(t) && self.has_tech_p(setup, p, q1))
                             || (q1 == Preq::Of(t) && self.has_tech_p(setup, p, q0))
                     }
+                    Shape::Liberty => {
+                        let gained = self.get_graft(setup, p, Some(t));
+                        self.has_preq(setup, p, c)
+                            && (0..self.num_preq(c)).any(|i| {
+                                let Preq::Of(q) = self.get_preq(setup, Some(p), c, i) else {
+                                    return false;
+                                };
+                                let q = if self.kind(q).is_unit() {
+                                    self.get_graft(setup, p, Some(q))
+                                } else {
+                                    Some(q)
+                                };
+                                q == gained
+                            })
+                    }
                 };
-                if hit && self.type_eligible(setup, p, c, true) != 0 {
+                // The Liberty block asks `type_eligible(c, 0)`; every
+                // other block `type_eligible(c, 1)`.
+                let strict = rule.shape != Shape::Liberty;
+                if hit && self.type_eligible(setup, p, c, strict) != 0 {
                     self.gain(setup, p, c, frame, out, depth + 1);
                 }
             }

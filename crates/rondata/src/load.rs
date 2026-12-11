@@ -1314,6 +1314,33 @@ pub fn load_tables(
                 shape: tech::Shape::PreqMatch,
             });
         }
+        // **The Statue of Liberty block** (item 5183), the Turks' successor
+        // in the listing (`gain_tech@006dcb60:2220`–`2257`): behind
+        // `has_wonder(0x219)` and `liberty_free_upgrades` (1), every unit
+        // type in `BASE_UNITTYPES..0x192` whose `domain` (`UnitTypeData
+        // +0x218`) is land (0) or whose `where` (`+0x40`) is `0x1bf`, the
+        // Airbase; the match is [`tech::Shape::Liberty`]. Its twin under
+        // Conquer the World's semaphore (`:276`) is cut with the mode.
+        if let Some(&statue) = tree.roles.wonder_line.get(tech::wonder::STATUE_OF_LIBERTY) {
+            let airbase = bname("Airbase").map(|i| build_tree[i]);
+            let candidates: Vec<TypeId> = unit_ids
+                .iter()
+                .copied()
+                .enumerate()
+                .filter(|&(i, _)| (i as i32) < 0x192 - BASE_UNITTYPES)
+                .filter(|&(i, t)| {
+                    unit_cols[i].domain == Domain::Land
+                        || (airbase.is_some() && tree.types[t].where_ == airbase)
+                })
+                .map(|(_, t)| t)
+                .collect();
+            tree.free_rules.push(tech::FreeRule {
+                gate: tech::Gate::Wonder(statue),
+                enabled: t.liberty_free_upgrades,
+                candidates,
+                shape: tech::Shape::Liberty,
+            });
+        }
         // **The French Carpentry block** (item 1479), the first **range**
         // block loaded. `Leader::gain_tech@006dcb60`'s listing at
         // `6df93b`–`6df9d8`: `esi` from `0x261` (`CARPENTRY`) while
