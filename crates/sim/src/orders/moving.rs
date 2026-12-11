@@ -2035,7 +2035,14 @@ impl Sim {
         //     `5e8611`, item 4767, `docs/GROUPS.md` §6.9): a follower
         //     blocked by something it may attack hands it to the whole
         //     group — [`Sim::follower_attack_hand_off`].
-        if self.unit_step(u, mo, v) == Did::Nothing && self.still_group_move(u, gm.id) {
+        let p5194 = self.unit_step(u, mo, v);
+        if std::env::var("RON_PROBE_5194").is_ok() && (6580..=6583).contains(&self.frame) && self.units[u].owner == 6 && p5194 == Did::Nothing {
+            let x = &self.units[u];
+            eprintln!("P5194 f{} follower nothing {}/{} still {} collide {} collider {:?} order {} pos ({},{})",
+                self.frame, x.owner, x.index, self.still_group_move(u, gm.id), x.collide,
+                self.collider_of(u).map(|t| (self.units[t].owner, self.units[t].index)), self.order_type(u), x.pos.x, x.pos.y);
+        }
+        if p5194 == Did::Nothing && self.still_group_move(u, gm.id) {
             if self.follower_attack_hand_off(u, g) {
                 return;
             }

@@ -275,7 +275,15 @@ impl GroupMoveView for SimGroupMove<'_> {
         self.sim.do_move(self.u, self.frame) == Did::Something
     }
     fn update_order_is_param(&mut self) -> bool {
-        self.sim.still_group_move(self.u, self.gm.id)
+        let r = self.sim.still_group_move(self.u, self.gm.id);
+        if std::env::var("RON_PROBE_5194").is_ok() && (6580..=6583).contains(&self.sim.frame) && self.sim.units[self.u].owner == 6 {
+            let act = self.action_type_slot();
+            let u = &self.sim.units[self.u];
+            eprintln!("P5194 f{} leader gave up {}/{} param {r} collide {} collider {:?} order {} action {}",
+                self.sim.frame, u.owner, u.index, u.collide, self.sim.collider_of(self.u).map(|t| (self.sim.units[t].owner, self.sim.units[t].index)),
+                self.sim.order_type(self.u), act);
+        }
+        r
     }
     fn leader_speed(&mut self) -> i32 {
         self.sim.get_speed(self.u, 1)
