@@ -1389,7 +1389,31 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5180 (`docs/RECGAME.md` §64): a transport carrying citizens
+        // swarms a land site as its passenger; units 3,535 -> 3,994, the
+        // first parting 3535 -> 3994 (units). Items agree on 5,691 states
+        // where they did on 7,727: its first parting moves 4237 -> 4341,
+        // and the states after it that agreed by chance part now.
+        moved: Some(super::held_out::Score {
+            states: 10027,
+            agreed: [
+                3994, 4024, 10027, 4503, 4525, 4000, 3995, 4026, 4158, 5691, 4059, 3995,
+            ],
+            first: &[
+                ("units", (3994, Some(1589969653), 3477151029)),
+                ("builds", (4024, Some(2423713396), 2110909665)),
+                ("ammo", (4503, Some(2338060996), 5486633)),
+                ("deaths", (4525, Some(1), 2809008072)),
+                ("groups", (4000, Some(2295780631), 1588122832)),
+                ("guys", (3995, Some(2131423344), 1183969405)),
+                ("leaders", (4026, Some(4278108654), 2485109229)),
+                ("cities", (4158, Some(1318850016), 674106845)),
+                ("items", (4341, Some(4148234807), 3963685303)),
+                ("goods", (4059, Some(364142287), 1659199151)),
+                ("world", (3995, Some(1086076932), 3706861763)),
+            ],
+            over: None,
+        }),
     }),
     // run2348: row 30
     Some(super::held_out::FirstScore {
@@ -1540,7 +1564,29 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: Some(5188),
         },
-        moved: None,
+        // Item 5179 (`docs/RECGAME.md` §65): `check_upgrade`'s nested
+        // step counted twice, who=2's `pop` 6 → 8 on 524; the first
+        // parting 524 → 2549, world.
+        moved: Some(super::held_out::Score {
+            states: 5788,
+            agreed: [
+                3532, 3544, 5788, 3533, 3559, 3549, 3533, 3534, 3586, 5120, 3636, 2549,
+            ],
+            first: &[
+                ("units", (3532, Some(4038178896), 2052967013)),
+                ("builds", (3540, Some(3306797591), 70629918)),
+                ("ammo", (3533, Some(1427252497), 1418273750)),
+                ("deaths", (3559, Some(1278172961), 3434507454)),
+                ("groups", (3544, Some(3140858795), 1636873147)),
+                ("guys", (3533, Some(102863187), 1875743143)),
+                ("leaders", (3534, Some(343857825), 1005509357)),
+                ("cities", (3556, Some(1656883190), 517146603)),
+                ("items", (4304, Some(3898215801), 3932818817)),
+                ("goods", (3636, Some(3614787575), 1808549892)),
+                ("world", (2549, Some(3536962260), 3185827440)),
+            ],
+            over: Some(5670),
+        }),
     }),
     // run2354: row 150
     Some(super::held_out::FirstScore {

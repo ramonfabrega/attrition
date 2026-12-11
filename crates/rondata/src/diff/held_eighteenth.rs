@@ -1726,12 +1726,15 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // `GroupData::member(o, who, 1)` refuses a dead number
         // (`docs/RECGAME.md` §63): the dead MLRS 3/199's rocket lands on city
         // 5/2078 on the tick from 7744 and army 3/5 does not charge.
+        // Item 5183: leaders 11,116 -> 11,846, the row whole (11,846 of
+        // 11,846 on every line; first parting 11116 -> none). The Statue of
+        // Liberty's `gain_tech` block (`docs/RECGAME.md` §67): seat 3's
+        // Global Prosperity on 11116 hands the Advanced Fighter and the
+        // Stealth Bomber, `discovered` 45 -> 47.
         moved: Some(super::held_out::Score {
             states: 11846,
-            agreed: [
-                11846, 11846, 11846, 11846, 11846, 11846, 11846, 11116, 11846, 11846, 11846, 11846,
-            ],
-            first: &[("leaders", (11116, Some(4041410109), 2378958760))],
+            agreed: [11846; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1762,8 +1765,10 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// §36). Item 5127: (5, 8) -> (6, 8), row 112 whole (a bribed decoy's
 /// closed slot is no decoy, `docs/RECGAME.md` §34.4). Item 5170: (6, 8)
 /// -> (7, 8), row 92 whole (a double-placed tile's sites are killed in
-/// the chain's order, `docs/RECGAME.md` §58).
-pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (7, 8);
+/// the chain's order, `docs/RECGAME.md` §58). Item 5183: (7, 8) -> (8, 8),
+/// row 132 whole (the Statue of Liberty's free upgrades in `gain_tech`,
+/// `docs/RECGAME.md` §67).
+pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (8, 8);
 
 /// **The eighteenth battery** (item 5103; DECISIONS 178 §5), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the

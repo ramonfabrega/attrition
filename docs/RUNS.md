@@ -49610,6 +49610,7 @@ receipt `last_frame` 11845, no relaunch; the record runs to the game's last trac
   `rontrace.log` 5,759,634,720 bytes, SHA-256 `a6dc4f150a1a2c0d998e4cdd224581459f425c2d19693fa3be068f3d2274c29c`, and its
   sums file 21,388,320. Filed by `pass_takes.sh`; first and last set read off the record's own set headers.
 - **Printed** (`print_ranges … item5103-row132-24000.rcx run2358/map-18 11114 11116`): 11114 and 11115 agree on every line. On 11116 three ranges part, all leaders record 3: `tech.ptr` bytes 36 to 38 read 0x82, 0x00, 0xf3 ours and 0xff, 0x3f, 0xff theirs; `obs_flags.ptr` bytes 36 to 38 0x7f, 0x00, 0x59 and 0xff, 0x1f, 0x5b; `encrypt` byte 0 0x2d and 0x2f. Item 5183's.
+- **Read by item 5183** (`docs/RECGAME.md` §67): `--rec leaders:3` over 11114 to 11116 names the parting as the Statue of Liberty's free upgrades on Global Prosperity (581); with the rule built, `print_ranges … 11115 11140` reads 0 ranges and row 132 is whole to 11,846. Run 2362, reserved for the item, was not taken.
 
 ## run2359 — parity held out, twentieth, row 130's file from 520 to 5787 with every line's ranges (2026-12-10, the pass of 2026-12-10, second)
 
@@ -49635,7 +49636,7 @@ receipt `last_frame` 10026, no relaunch; **the tracer's 20 GiB cap (`RON_RANGES_
 - `rontrace.ranges` 21,470,042,364 bytes, SHA-256 `c4574560a5757f74f2820b8ee01f0d34ea77856d4c716335005930fb07e69ffc`;
   `rontrace.log` 4,374,425,504 bytes, SHA-256 `c973a20cf77e493f0a6fd897cb3ce0d837491dcbd63b872f49091a21f49f7b58`, and its
   sums file 21,075,904. Filed by `pass_takes.sh`; first and last set read off the record's own set headers.
-- **Printed** (`print_ranges … item5145-row010-24000.rcx run2360/map-18 3533 3535`): 3533 and 3534 agree on every line. On 3535 eleven ranges part, all units record 118 (who 4, slot 1739, type 322, at (16812, 23100) ours): `orders.count` 0 ours, 2 theirs; `guys.length` 1 and 3; `orders_x`, `orders_y` (16812, 23100) and (16200, 24792); `dest_angle` and `unit_masks` (8650752, 8651776); eight ranges stand in the original alone (call sites 0x7303be, 0x482e93, 0x482ea1, 0x7303ac, 0x47f243, 0x47f251, 0x46df67). Units hold 38,657 ranges ours, 38,665 theirs. Item 5180's.
+- **Printed** (`print_ranges … item5145-row010-24000.rcx run2360/map-18 3533 3535`): 3533 and 3534 agree on every line. On 3535 eleven ranges part, all units record 118 (who 4, slot 1739, type 322, at (16812, 23100) ours): `orders.count` 0 ours, 2 theirs; `guys.length` 1 and 3; `orders_x`, `orders_y` (16812, 23100) and (16200, 24792); `dest_angle` and `unit_masks` (8650752, 8651776); eight ranges stand in the original alone (call sites 0x7303be, 0x482e93, 0x482ea1, 0x7303ac, 0x47f243, 0x47f251, 0x46df67). Units hold 38,657 ranges ours, 38,665 theirs. Item 5180's: built as a transport's passenger swarm (`docs/RECGAME.md` §64), row 10 3535 → 3994; on 3994 units record 295 (`3/295`, a Transport Freighter) parts, which this record holds.
 
 ## run2361 — parity held out, twentieth, row 30's file from 4954 to 10295 with every line's ranges (2026-12-10, the pass of 2026-12-10, second)
 
