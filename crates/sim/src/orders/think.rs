@@ -410,6 +410,9 @@ impl Sim {
     /// The add's **air refusal** (`+0x218 == 2`, AIR, not the sea) is
     /// [`Sim::nearby_add_refuses_air`] (item 4723).
     pub(crate) fn do_attack_to_tail(&mut self, u: usize, frame: i64, dest: Pos) {
+        if std::env::var("RON_PROBE_5194").is_ok() && frame == 6582 && self.units[u].owner == 6 && (frame + i64::from(self.units[u].index)).rem_euclid(15) == 0 {
+            eprintln!("P5194 f{frame} tail {} 6/{} head {:?}", if "do_att" == "do_att" {"solo"} else {"group"}, self.units[u].index, self.current_order(u).map(|o| o.index()));
+        }
         if (frame + i64::from(self.units[u].index)).rem_euclid(15) != 0 {
             return;
         }
@@ -435,6 +438,9 @@ impl Sim {
     /// handed to the group rather than to the unit when the whole group is
     /// still walking its attack-move ([`Self::attack_move_add`]).
     pub(crate) fn do_group_attack_to_tail(&mut self, u: usize, frame: i64, id: i64) {
+        if std::env::var("RON_PROBE_5194").is_ok() && frame == 6582 && self.units[u].owner == 6 && (frame + i64::from(self.units[u].index)).rem_euclid(15) == 0 {
+            eprintln!("P5194 f{frame} tail {} 6/{} head {:?}", if "do_gro" == "do_att" {"solo"} else {"group"}, self.units[u].index, self.current_order(u).map(|o| o.index()));
+        }
         if (frame + i64::from(self.units[u].index)).rem_euclid(15) != 0 {
             return;
         }
@@ -474,6 +480,12 @@ impl Sim {
         }
         if std::env::var("RON_PROBE_5194").is_ok() && (6581..=6582).contains(&self.frame) && self.units[u].owner == 6 {
             eprintln!("P5194 f{} look-enter 6/{} captain {}", self.frame, self.units[u].index, self.units[u].captain);
+        }
+        if std::env::var("RON_PROBE_5194").is_ok() && self.frame == 6582 && self.units[u].owner == 6 {
+            let cap = self.squad_captain(u);
+            let at = self.action_attack_target(cap);
+            eprintln!("P5194 f6582 squad 6/{} cap 6/{} cap_orders {:?} cap_attack {:?}", self.units[u].index, self.units[cap].index,
+                self.units[cap].orders.iter().map(|o| o.index()).collect::<Vec<_>>(), at);
         }
         match self.melee_squad_head(u) {
             SquadHead::Nothing => {}
