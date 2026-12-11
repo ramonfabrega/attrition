@@ -2250,7 +2250,9 @@ damage 0 [destroyed]; 3218, `0/6` gone [alive]; 3240, `0/8` at 56 and
   §217; Socialism diff-backed on the successor pair's Airbase), the unit
   wonders, ~~the Kremlin~~ (built, item 3527, `docs/AI.md` §304:
   `Sim::kremlin_trains_fast`, diff-backed on the Russian pair's Redoubt)
-  and `INSTANT_UNIT_BONUS`. Each is inert in every capture on disk.
+  and ~~`INSTANT_UNIT_BONUS`~~ (built, item 5187, `docs/RECGAME.md` §71:
+  `Sim::instant_units_held`, Artificial Intelligence, diff-backed on
+  run2347's who=7 at 7232). Each is inert in every capture on disk.
   ~~`TROOPS_FASTER` and the ship/troop/vehicle speed-upgrade counts~~ —
   built, the troops' arm diff-backed (item 1365; "The tail's first
   caller", "The speed-upgrade step"). The Chinese
