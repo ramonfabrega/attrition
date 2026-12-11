@@ -9502,6 +9502,180 @@ byte 20 reads 0x1e, 0x1c and 0x0c ours against 0x9e, 0x9c and 0x8c theirs. Bit 0
 `wcoord_seen` 0x08 against 0x0c beside the 0x80s). 2547 and 2548 agree on every line. run2359 holds the ranges to
 5787.
 
+## 66. Parity held out, twentieth: row 30 from 4958, an attacked city's walk meets a body on the chain (item 5184)
+
+**Row 30's first parting moves 4958 → 6286** (world), on run2348 (East Indies, age 5, the Huge map with eight seats,
+closed by the original on 13714). Leaders and cities move to 6376, units, builds, ammo and guys to 6686. Re-pinned with
+`repin_held.py --row 30 --write`; row 10 stands at 3535.
+
+**The value diff, 4958** (run2361, item 5181's print): builds record 2049, who 2's slot-2 Air Defense Gun (TI 523),
+`x`, `y` (8256, 41088) ours on the base and (14400, 46464) theirs; `city` 1 and 2; `down` 96 and −1. Units record 109
+(the builder) `orders_x`, `orders_y` (8136, 41352) and (14136, 46584). With the build the builds line agrees to 6685,
+so 2049 stands at (14400, 46464) on both sides.
+
+**Which side acted: ours, by a refusal it did not make.** Both sides score the spiral alike. On run2365's packet
+(`RON_STATE_FRAME=4957`, `step4.py --entry 6c8af0` on who 2, hooked at `006e23e7` and `006e25a6`), theirs compares
+(10, 56) at 18253, then (18, 60) at 18255 and keeps it, then (10, 53) at 18255. That is item 5181's ours list, tie
+included. On the tie theirs goes on past the `score < best` test into the attacked-city walk (`006e2484`–`006e2575`,
+item 4492). In the fourth of the nine cells, (11, 52), `get_down` hands it the chain (2, 121), (2, 62), (4, 29). On
+(4, 29), `is_enemy` answers yes and the walk leaves at `006e2569` (stride 3, the store skipped). The new best is never
+written, so (18, 60) stands.
+
+**The predicate.** The walk reads each link's owner (`+0x2e`, against 7) and `LeaderData::is_enemy@006ebaa0`, then
+the link's `+0x2c`/`+0x2e`, and nothing else. Who 4's object 29 on the packet: flags 0 (not live), TI 0xf2, at (8664,
+40248), its next link −1. Ours held the same body at health 0, `on_map`, at the same point (a probe, `RON_PROBE_5184`,
+reverted whole). Ours' `enemy_object_in_cell` walked every unit by position and skipped it on `alive()`.
+
+**A first build failed.** With `alive()` dropped but the position walk kept, the row parted on **4761**: ours meets a
+body with `on_map` that theirs' chain no longer holds. So the build is the chain itself.
+
+**Built**: `Sim::enemy_object_in_cell` walks `Sim::object_chain(cell)`, the whole chain held since item 4098
+(`docs/COLLISION.md` §3.2), buildings in their place. A link answers yes when its owner is under 8 and `is_enemy`.
+
+- Test: `an_attacked_city_s_site_keeps_clear_of_an_enemy_body` (sim). A dead enemy on the chain one cell over refuses
+  an attacked city's site; the same body taken off the chain (`chain_remove`) does not.
+- Mutation: a liveness test back in the chain walk (`tools/mutate.py`, committed tree). Result: `mutation: held —
+  zsh exited 101`; the body on the chain refuses nothing.
+
+**Diff-backed**: builds 2049 and units 109 on 4958, and the row's lines to 6285. The chain of (11, 52) and its
+refusal are read off one packet (run2365), not a dump.
+
+**Not established.**
+- The walk's buildings came from a position test (`b.alive`, `pos.cell()`) and come from the chain now. No row has
+  parted on the difference.
+- When the original takes a body off the chain is the chain's own writers' question (`docs/COLLISION.md` §3.2). This
+  build trusts ours' chain, and 4761 says ours' `on_map` is not it.
+
+**The next word, 6286** (world). run2361 holds every line's ranges to 10295.
+
+## 67. Parity held out, eighteenth: row 132 whole, the Statue of Liberty's free upgrades (item 5183)
+
+**Row 132 is whole: 11,846 of 11,846 on every line** (run2211, East Indies, age 8, closed by the original on 11845).
+Leaders move 11,116 → 11,846 and the first parting 11116 → none. Re-pinned with `repin_held.py --row 132 --write`.
+The eighteenth reads 8 of 8 whole (`EIGHTEENTH_LINE` (7, 8) → (8, 8)).
+
+**The value diff, 11116**, run2358 (`print_ranges … run2358/map-18 11114 11116 --rec leaders:3`). Leaders record 3,
+the base | theirs. Bits are `TypeIndex`; a unit's is `0x32 + TY`, named from `unitrules.xml`:
+
+| field | 11115, both | 11116, base | 11116, theirs |
+|---|---|---|---|
+| `tech` | — | + 581 | + 581, 288, 290 to 294, 296 to 301, 306, 307 |
+| `obs_flags` | — | — | + 295 to 300, 305 |
+| `discovered` (`encrypt`, the last word) | 44 | 45 | 47 |
+
+581 is `0x220 + 37`, **Global Prosperity**. Both sides gain it on 11116, so the first act's question has one answer
+on both sides. Theirs gains two more types as first gains (`discovered` + 2): the **Advanced Fighter** (301) and the
+**Stealth Bomber** (306). Each has `PREQ0` Information Age and `PREQ1` Global Prosperity, and neither is a line's free
+unit (`FLAGS` empty). The rest is `gain_tech`'s unit arm for those two (`docs/TECH.md` §13, step 7). Each
+predecessor and each type whose `JUMP` chain reaches the new type gets its `tech` and `obs_flags` bits: the Biplane
+and Fighter variants (288, 290 to 294), the Jet Fighters (295 to 300), the Strategic Bomber (305) and the Lancaster
+(307).
+
+**Which side acted: theirs, in one block of `Leader::gain_tech@006dcb60`.** Steps 11 and 12 hand neither unit, since
+neither is a building or a free unit. Of the step-13 blocks, one walks unit types without the free flag:
+the Statue of Liberty's (`:2220`–`2257`, behind `has_wonder(0x219)` and `liberty_free_upgrades`, 1 as shipped). Its
+predicate:
+
+- every unit type `u` in `BASE_UNITTYPES..0x192` with `has_preq(u)`;
+- `UnitTypeData +0x218 == 0` (`domain`, land; the field the Dutch and American `get_cost` arms read, `docs/NATIONS.md`)
+  or `+0x40 == 0x1bf` (`where`, the Airbase);
+- some prerequisite `q ≥ 0`, grafted when `q` is a unit type (vslot `+0xc`, `TypeData::is_unit_type`), equal to
+  `get_graft(t)`;
+- `type_eligible(u, 0)`, the only block that asks with `0`, then `gain_tech(u, 0, 0, 0, 1)`.
+
+**It has no `has_tech(u)` test**: an owned candidate is gained again. Its counters skip, and its unit arm runs. Its
+twin at `:276` runs only under Conquer the World's semaphore (`semaphore[2] & 2`). `docs/TECH.md` §13's table had
+named the field `special_upgrade`. The type record names nothing at `+0x218`, and two arms already ported read it as
+the domain. The table is amended.
+
+The loader had never loaded this block. **Built**: `tech::Shape::Liberty` in `TechTree::gain`'s step 13. The loader
+pushes a `Gate::Wonder(STATUE_OF_LIBERTY)` rule after the Turks' block, which is its predecessor in the listing; ours'
+block order is not the listing's elsewhere (the French and range blocks). The candidates are the land units and
+the Airbase's units below `0x192`. The Helicopter line is made at the Airbase and is included.
+
+- Tests: `the_statue_of_liberty_hands_a_unit_its_gained_prerequisite_opens` (sim) and
+  `the_wonder_gated_free_tech_blocks_are_loaded` (rondata, the install: 301, 306, 310 and the MLRS in, a ship and
+  every type past `0x192` out). The row's own test is `the_eighteenth_held_out_games_score_as_pinned_rows_112_and_132`.
+- Mutation: the `Shape::Liberty` match answering `false` (`tools/mutate.py`, the committed tree), scored by the row's
+  test. Result: `mutation: held — zsh exited 101`, row 132 back at leaders 11,116, first parting 11116 with the base's
+  sums (ours 4041410109, theirs 2378958760).
+
+**Diff-backed**: leaders record 3 on 11116 (run2358) and the row's twelve whole lines to 11,846. **Reading alone**:
+the domain arm (no land unit's prerequisite is a tech gained here), the graft of a unit prerequisite, and
+`type_eligible`'s `0`. Every row the free-rule fold walks passes through them, and the batteries stand at their pins
+(the lane gate).
+
+**Not established.**
+- That who 3 holds the Statue is read from the fix, not from a print. `LeaderData::has_wonder(0x219)` is not dumped.
+  Ours' `PlayerTech::wonders` holds it on 11116, or the rule would not fire.
+- `Build::activate@00623e20`'s Liberty arm (lines 1863–1882), which runs on the Statue's finish, is still unbuilt
+  (`docs/TECH.md`, what is not established).
+- The order of ours' step-13 blocks against the listing's is one reading. Only a gain that two blocks both answer
+  could show a difference.
+
+## 68. Parity held out, twentieth: row 10 from 3994, a soldier boat whose army has no target sails to its region's first cell (item 5185)
+
+**Row 10's first parting moves 3994 → 7233** on run2347 (East Indies, age 8, closed by the original on 10026). Six
+lines now part together on 7233. Units 3,994 → 7,233, builds 4,024 → 7,233, ammo 4,503 → 7,233, deaths 4,525 → 7,239,
+groups 4,000 → 7,234, guys 3,995 → 7,233, leaders 4,026 → 7,233, cities 4,158 → 7,246, goods 4,059 → 9,630, world
+3,995 → 7,233 (agreeing states). **Items are whole**: 10,027 of 10,027, where they agreed on 5,691. Re-pinned with
+`repin_held.py --row 10 --write`. Row 30 is unmoved. The twentieth stays 5 of 8 whole.
+
+**The value diff, 3994**, run2360 (`print_ranges … run2360/map-18 3992 3994`, on the base 6 ranges, all units record
+295). The unit is who=3's Transport Freighter `3/295` (`TypeIndex` 322, sea; `RON_DEBUG_UNIT`), at (38367, 64246).
+It carries one rider, `3/73` (`TypeIndex` 273), a captain of army 1 (group 11). That army's region is 16 and its
+target is gone. The freighter's path ended on 3993 at (38376, 64248). On 3994, ours | theirs:
+
+| field | ours (base) | theirs |
+|---|---|---|
+| `orders.count` | 0 | 1 |
+| the order | none | `MOVE_TO` (41880, 54168) |
+
+**Which side acted: theirs, and ours refused.** Theirs' coverage on 3993 enters `Unit::think_carry` and
+`Unit::think_carry_military@005f3260`: the attack-carrier arm (`docs/AI.md` §235). Ours entered the same arm,
+`Sim::think_carry_army`, and met the crate's own SEAM there: "an army with no live target walks to its region's
+centre; this crate carries no region centre, and answers `false`". The boat was not beside region 16, so ours
+queued nothing.
+
+**The arm** (`think_carry_military@005f3260`, the decompile's tail at `LAB_005f363e`'s entries). When the target is
+not alive, the cell is read through `regions.list[r] + 0x7c`, and that pointer is read once: `(*p, p[1])`. `Region
++0x7c` is the data of the region's `Array<TCoordData>` (`+0x6c`, count `+0x70`; `docs/MAPGEN.md`), so the "centre"
+is **`coords[0]`**, the first cell `Regions::rebuild_coords@0067f800`'s row-major sweep lists. Then, when the
+owner's leader marks the region (`LeaderData +0xa68`, a short per region, `& 4`), the owner's cities are walked: each
+live city (`flags & 1`) in the region replaces the cell with its own, and the first with `flags & 2` ends the walk.
+So the city is the **last** live one in the region, unless one with `flags & 2` comes first. The cell's middle,
+`cell × 0x300 + 0x180`, is snapped to 48. Theirs' (41880, 54168) is cell (54, 70): region 16's first cell, unmarked.
+
+**Built**: `Sim::think_carry_army` (`crates/sim/src/ai/transport.rs`) no longer refuses before the steps. The
+steps' own nine-cell shore test is the original's, and it made the crate's `carry_ashore` redundant, so that is
+deleted. `SimCarryMil::region_centre` answers `World::region_coord(r, 0)`, and `region_marked` answers the census's
+`strategy[r] & 4` (`crates/sim/src/units/think/carry_mil.rs`). The leaders line checksums that cell. The SEAM that
+stays: an army with no region, or a region with no cell. There the original reads past its table, and ours answers
+`false` (`seam!("carry_army_no_region")`).
+
+- Test: `a_soldier_boat_whose_army_has_no_target_sails_to_its_region_s_first_cell` (sim). An army with no region
+  answers no. A region whose first row-major cell is (2, 4) takes (2 × 768 + 408, 4 × 768 + 408). Its cities change
+  nothing while the region is unmarked. Marked `4`, the boat takes the last of its two cities there, (6, 6), not
+  the city of another region.
+- Mutation: the arm put back to the SEAM's refusal (`.is_none_or(|_| true)`, `tools/mutate.py`, committed tree).
+  Result: `mutation: held — zsh exited 101`.
+
+**Diff-backed**: the freighter's record on 3994 (run2360; `print_ranges … 3992 3996` reads 0 ranges on the built
+tree) and the row's first partings. **Reading only**: the `& 4` city walk. No captured boat has reached it.
+
+**Not established.**
+- An army whose region is `-1`: the original reads `regions.list[-1]`, and ours refuses.
+- A target index with a negative table (`+0x34 < 0`). In the original it reads the shore loop's last cell. Ours'
+  army view always answers a non-negative table, as before.
+
+**The next word, 7233** (units, builds, ammo, guys, leaders, world). `print_ranges … run2360/map-18 7230 7233` reads
+432 ranges, all on 7233. In the builds line, ours still holds queued jobs part-done where theirs' queues are empty:
+record 2013 (`job_counter` 5600 | 0), 2039 (2000 | 0), 2050 (19800 | 0; the next job's type 350 | 330) and 2055
+(19300 | 0; `up_who` 4 | 7). The original alone holds new units' ranges. Units part on `cur_anim` and `end_time`
+across seven players, and ammo on landings and splines. In theirs' trace, 7232 holds `Leader::plan_strategy` →
+`production_ai` → `make_stuff` → `make_this` → `produce_building` draws (19), five `Guy::init_real` births, and one
+`Build::finished` → `Build::train` → `Unit::come_out`. run2360 holds the states to 7979, so no take is needed.
+
 ## 69. Parity held out, twentieth: row 130 from 2549, a pulled-back ship relights its disc (item 5186)
 
 **Row 130's first parting moves 2549 → 3532** (units), on run2353 (East Indies, age 8, closed by the original on
