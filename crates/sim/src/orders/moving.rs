@@ -3050,6 +3050,11 @@ impl Sim {
         angle: Angle,
         region: Option<u16>,
     ) -> Option<Pos> {
+        if std::env::var_os("RON_PROBE_5190").is_some() && self.units[u].owner == 7 && self.units[u].index == 81 && (7136..=7138).contains(&self.frame) {
+            let a = self.spot_sweep_in(Seeker::Unit(u), centre, min, max, step, angle, None, Coll::Pairwise, false, region);
+            let b = self.spot_sweep_in(Seeker::Unit(u), centre, min, max, step, angle, None, Coll::None, false, region);
+            eprintln!("PROBE5190 sweep frame {} centre {:?} min {} max {} step {} angle {:?} region {:?}: pairwise {:?} none {:?}", self.frame, centre, min, max, step, angle, region, a, b);
+        }
         self.spot_sweep_in(
             Seeker::Unit(u),
             centre,
