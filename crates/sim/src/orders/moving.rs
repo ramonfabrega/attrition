@@ -3134,6 +3134,12 @@ impl crate::movement::find_path_view::FindPathView for SimFindPath<'_> {
             .find_nearby_spot(self.u, here, 0, -1, 0, Angle(0x5555_5555), None)
             .unwrap_or(here);
         self.sim.set_new_location(self.u, spot, true);
+        // `find_path@005fb910:74` passes `param_3 = 1`, so the half-cell
+        // test inside `set_new_location@005f8d20:144` calls
+        // `update_seen(0)`: the **whole** disc at the spot, and through
+        // its `+0x164` the `visible` relight (`docs/VISION.md` §6; item
+        // 5186, row 130's Missile Cruiser `2/39` on 2549).
+        self.sim.moved_to(self.u, here, false);
     }
     fn order_begin(&mut self) {}
     fn cells_apart(&mut self, to: Pos) -> i32 {

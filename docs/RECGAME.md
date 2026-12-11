@@ -9675,3 +9675,61 @@ record 2013 (`job_counter` 5600 | 0), 2039 (2000 | 0), 2050 (19800 | 0; the next
 across seven players, and ammo on landings and splines. In theirs' trace, 7232 holds `Leader::plan_strategy` →
 `production_ai` → `make_stuff` → `make_this` → `produce_building` draws (19), five `Guy::init_real` births, and one
 `Build::finished` → `Build::train` → `Unit::come_out`. run2360 holds the states to 7979, so no take is needed.
+
+## 69. Parity held out, twentieth: row 130 from 2549, a pulled-back ship relights its disc (item 5186)
+
+**Row 130's first parting moves 2549 → 3532** (units), on run2353 (East Indies, age 8, closed by the original on
+5787). One line moves: world 2,549 → 3,542. The other lines stand where §65 left them (units 3,532, builds 3,544,
+leaders 3,534); ours' end stays 5670. Re-pinned with `repin_held.py --row 130 --write`.
+
+**The value diff, 2549**, run2359 (`print_ranges … run2359/map-18 2547 2549 --all`; ten ranges on the base). World
+section 5, `cell` byte 20 (`was_seen`, `WData +0x14`), and the fog planes round the same cells:
+
+| range | cells | ours | theirs | ours now |
+|---|---|---|---|---|
+| `cell` byte 20 | 6135, 6224 | 0x1e | 0x9e | 0x9e |
+| `cell` byte 20 | 6310, 6311 | 0x1c | 0x9c | 0x9c |
+| `cell` byte 20 | 6312, 6313 | 0x0c | 0x8c | 0x8c |
+| `seen` | 30 fog cells, (21..32, 130..141) | e.g. 0x04 | 0x84 | 0x84 |
+| `seen2` | 21 fog cells | e.g. 0x1e | 0x9e | 0x9e |
+| `seen3` | 22 fog cells | 0x00 | 0x04 | 0x04 |
+| `wcoord_seen` | 6135, 6136, 6224, 6225, 6310 to 6314 | e.g. 0x04 | 0x84 | 0x84 |
+
+Two players' bits part. who 7's `0x80` reaches `seen`, `seen2`, `wcoord_seen` and `was_seen`, never `seen3`: the
+shape of `World::set_seen2(…, mask, 0)`. who 2's `0x04` reaches `seen` and `seen3`: its own disc through
+`World::set_seen` with the `seen3` cutoff. Every parted fog cell sits 7.6 to 8 fog cells from (24, 133), on the rim
+of one disc.
+
+**The object.** The units line agrees on 2549 on both sides, so no object's state differs; the throw does. No
+object holds `infiltrated` on either side (the Informer's `set_seen2` arm in `Object::update_seen`). who 2's Missile
+Cruiser `2/39` (TI 330, sea, `mylos` 17, `visible` `0x80`) stands at fog (24, 133) on 2549. On 2548 it stood at
+(9096, 50904), stopped; on 2549 it is at (9325, 51346), 498 units off at a step speed of 87, `stopped` 1 → 0, and
+its move order's path is new. Fog (23, 132) → (24, 133).
+
+**Which side acted: theirs lit, ours moved alike and lit nothing.** `Unit::find_path@005fb910` opens on
+`UnitData::invalid_loc` of the unit's own tile; when it refuses, `UnitType::find_nearby_spot` and then
+`set_new_location(spot, 1, 0)` (`:74`). Inside that, a half-cell change calls vslot `+0x174`, `Object::update_seen`,
+with `param_3 == 0`, so 0 (`005f8d20:144`): the whole disc, with the `seen3` cutoff for who 2, and since
+`visible != 0` its `+0x164`, `Unit::update_local_seen@0060e410`, which writes `set_seen2(…, (char)visible, 0)` over
+`circle_radius[type +0x234]` points. Ours' `relocate` (`SimFindPath`, `orders/moving.rs`) called
+`set_new_location` and no reveal; this crate keeps the reveal with the caller (`Sim::moved_to`).
+
+**Built**: `relocate` calls `moved_to(u, here, false)` after the move, the whole disc (`docs/VISION.md` §6).
+
+- Tests: `a_pulled_back_unit_relights_its_visible_disc_where_it_lands` (sim): a unit with `visible` who 1's bit on a
+  three-tile pond is pulled back across a half-cell, and who 1's bit is on the spot it lands on.
+- Mutation: `relocate` without the `moved_to` (`tools/mutate.py`, committed tree). Result: `mutation: held — zsh
+  exited 101`, red on that test.
+
+**Diff-backed**: the world line on 2549 (run2359), and `print_ranges … 2547 2700` reading 0 ranges on the build.
+
+**Not established.**
+- `resolve_unit_collision`'s snap passes `param_3 = 1` as well (`005f9d30:465`), so its half-cell crossing is the
+  whole disc in the original; ours throws the ring (`movement/collide.rs`). No row parts on it (parked 5186a).
+- Why `2/39`'s own tile refused it on 2549 is not read; the units line agrees on both sides.
+
+**The next word, 3532** (units). 3530 and 3531 agree on every line. On 3532 eight ranges part, all units record 92:
+who 3's Caravan `3/92` (TI 59, slot 954) at (40277, 57798). `orders.count` 2 ours, 3 theirs; theirs puts an order
+of type 14 at the head, where ours' head is type 1 (`orders_x`, `orders_y` (35256, 53112) ours, (40277, 57798)
+theirs, the Caravan's own point). Five ranges stand in the original alone (call sites 0x4860c3, 0x4860d1, 0x4860df,
+0x7303ac, 0x7303be). run2359 holds the ranges to 5787.
