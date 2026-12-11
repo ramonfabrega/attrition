@@ -9723,4 +9723,8 @@ no disk is read off the export's callers of `mask_city`, and the dump agrees: th
 - Which unmask cleared the lens before 6285. Both sides agree on it, so it parts nothing.
 - The Chinese arm's `mask_me` is built from the reading alone. No row has a Chinese city founded since this build.
 
+**A named regression: `GAME_END` (78, 79) → (77, 79).** Row 30 was over on its tick, 13715, won by team 3 (§66).
+That end came on a game parted from 6286. With the parting at 7138, ours is not over by the original's close on
+13714 (`ENDS`, run2348: (160, 95, 1, 5) → (0, 0, −1, −1)). The row's walk from 7138 is the next word's.
+
 **The next word, 7138** (groups and units). run2361 holds every line's ranges to 10295.
