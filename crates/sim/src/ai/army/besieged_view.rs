@@ -170,6 +170,21 @@ pub(crate) struct BesiegedSim<'a> {
     pub(crate) slot: usize,
 }
 
+impl Sim {
+    /// `find_unit(city, SEARCH_ENEMY, who, 0x1200, 0, FILTER_DOMAIN 1)`
+    /// (`Army::find_besieged_city@006f58b0:72`) found one, by
+    /// [`Sim::find_unit_walk`] (item 5177): while `total_units` reaches
+    /// ring 6's count the walk is the ring's cells, and those miss the
+    /// disc's cell (4, 6) off.
+    pub(crate) fn enemy_ship_near(&self, who: Player, at: Pos) -> bool {
+        self.find_unit_walk(at, 0x1200, |i| {
+            let u = &self.units[i];
+            u.alive() && u.on_map && u.kind.domain == Domain::Sea && self.is_enemy(who, u.owner)
+        })
+        .is_some()
+    }
+}
+
 impl BesiegedSim<'_> {
     fn army(&self) -> &Army {
         &self.sim.ai.armies[self.who as usize].list[self.slot]
@@ -248,14 +263,7 @@ impl BesiegedView for BesiegedSim<'_> {
             return false;
         };
         let at = self.sim.cities.cities[c].pos;
-        self.sim.units.iter().any(|u| {
-            u.alive()
-                && u.on_map
-                && !u.is_gaia()
-                && u.kind.domain == Domain::Sea
-                && self.sim.is_enemy(self.who, u.owner)
-                && dist(u.pos, at) <= 0x1200
-        })
+        self.sim.enemy_ship_near(self.who, at)
     }
     fn army_valid(&self, j: i32, s: i32) -> bool {
         self.sim.ai.armies[j as usize].list[s as usize].valid

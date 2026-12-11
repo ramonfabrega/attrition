@@ -220,16 +220,25 @@ impl Sim {
         }) {
             return true;
         }
-        (0..self.units.len()).any(|i| {
+        self.merchant_enemy_near(who, at)
+    }
+
+    /// The third search: `find_unit(good, SEARCH_ENEMY, who, 0xc00, 0,
+    /// FILTER_COMBAT)` (`Unit::think_merchant@005f4740:90`) found one, by
+    /// [`Sim::find_unit_walk`] (item 5177): while `total_units` reaches
+    /// ring 4's count the walk is the ring's cells, and those miss the
+    /// disc's cell (3, 4) off, so an enemy standing there does not refuse
+    /// the good.
+    pub(crate) fn merchant_enemy_near(&self, who: Player, at: Pos) -> bool {
+        self.find_unit_walk(at, ENEMY_RANGE, |i| {
             let x = &self.units[i];
             x.alive()
                 && x.on_map
-                && !x.is_gaia()
                 && self.is_enemy(who, x.owner)
                 && self.attack_of(crate::combat::Obj::Unit(i)) != 0
                 && self.profile(crate::combat::Obj::Unit(i)).combat_role
-                && near(self, i, ENEMY_RANGE)
         })
+        .is_some()
     }
 
     /// The `ever_seen` bit (`GoodData +0x20`) `compute_reg_territory`'s

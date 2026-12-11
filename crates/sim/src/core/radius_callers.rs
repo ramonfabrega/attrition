@@ -59,7 +59,8 @@ pub(crate) enum Mark {
     Walk,
     /// Its own scan; its caller reads nothing the order decides.
     OrderFree,
-    /// Its own scan picks one object: can part.
+    /// Its own scan picks one object: can part. None since item 5177.
+    #[allow(dead_code)]
     Disc,
     /// Not ported.
     Unported,
@@ -103,7 +104,7 @@ const fn call(
     }
 }
 
-use Mark::{Disc, OrderFree, Unported, Walk};
+use Mark::{OrderFree, Unported, Walk};
 use Search::{Building, Unit, UnitOrdered};
 
 /// Every call, by caller. Notes on the rows that need one:
@@ -267,8 +268,8 @@ pub(crate) const CALLS: &[Call] = &[
         Unit,
         0xc00,
         "units/think/merchant.rs",
-        "merchant_refused",
-        Disc,
+        "merchant_enemy_near",
+        Walk,
     ),
     call(
         "Unit::think_spellcaster@005f27a0",
@@ -340,7 +341,7 @@ pub(crate) const CALLS: &[Call] = &[
         0x1200,
         "ai/army/besieged_view.rs",
         "enemy_ship_near",
-        Disc,
+        Walk,
     ),
     call(
         "Leader::compute_sites@006cc950",
@@ -384,8 +385,8 @@ pub(crate) const CALLS: &[Call] = &[
         Unit,
         0xc00,
         "cities/city.rs",
-        "process_building_tail",
-        Disc,
+        "capture_enemy_near",
+        Walk,
     ),
     call(
         "Build::process@0061edf0",
@@ -411,8 +412,8 @@ pub(crate) const CALLS: &[Call] = &[
         Unit,
         -1,
         "cities/queue.rs",
-        "senate_gov_hero",
-        Disc,
+        "senate_patriot_near",
+        Walk,
     ),
     call(
         "SpellType::cast_entrench@00672820",
@@ -454,8 +455,9 @@ pub(crate) const CALLS: &[Call] = &[
 ];
 
 /// The item's count: (on the original's walk, ported). Of the 34 ported,
-/// 10 are order-free and 4 are discs; `Setup::build_units`' is unported.
-const WALK: (usize, usize) = (20, 34);
+/// 10 are order-free; `Setup::build_units`' is unported. Item 5177 took the
+/// four discs through `find_unit_walk` (20 → 24).
+const WALK: (usize, usize) = (24, 34);
 
 /// The classes whose windows v1 cuts (`CLAUDE.md`, "Cut from v1"), and the
 /// searches' own definitions.
@@ -559,9 +561,10 @@ fn every_call_in_the_export_is_a_row() {
 }
 
 /// **A `find_unit` disc holds every point its ring walks** — what makes an
-/// [`Mark::OrderFree`] port of a circle-arm call exact, and, where it does
-/// not, a [`Mark::Disc`]: the radii whose ring misses part of the disc are
-/// exactly the non-walk rows marked a disc. A point `d <= r`
+/// [`Mark::OrderFree`] port of a circle-arm call exact; where it does not,
+/// the port must walk the ring ([`Mark::Walk`]), and the radii whose ring
+/// misses part of the disc are pinned (item 5175 found `0xc00` and `0x1200`
+/// as discs, item 5177 walked them). A point `d <= r`
 /// off in world units lies in a cell at most `ceil(|dx| / 0x300)` and
 /// `ceil(|dy| / 0x300)` off (the point's own offset in its cell at the
 /// worst corner), and `vector_dist` is nondecreasing in each argument, so
@@ -575,10 +578,7 @@ fn a_find_unit_disc_holds_every_point_its_ring_walks() {
     };
     let mut failures = Vec::new();
     let mut short = std::collections::BTreeSet::new();
-    for c in CALLS
-        .iter()
-        .filter(|c| c.search == Unit && c.mark != Walk && c.r >= 0)
-    {
+    for c in CALLS.iter().filter(|c| c.search == Unit && c.r >= 0) {
         let ring = ((c.r + 0x2ff) / 0x300) as usize;
         let reach = ring as i32 + 2;
         for cx in 0..=reach {
@@ -586,7 +586,7 @@ fn a_find_unit_disc_holds_every_point_its_ring_walks() {
                 let near = |n: i32| if n == 0 { 0 } else { (n - 1) * 0x300 + 1 };
                 if vector_dist(near(cx), near(cy)) <= c.r && !in_ring(cx, cy, ring) {
                     short.insert((c.caller, c.line));
-                    if c.mark == OrderFree {
+                    if c.mark != Walk {
                         failures.push(format!(
                             "{}:{} r {:#x}: cell ({cx}, {cy}) is in the disc, past the ring",
                             c.caller, c.line, c.r
@@ -596,14 +596,259 @@ fn a_find_unit_disc_holds_every_point_its_ring_walks() {
             }
         }
     }
-    let discs: std::collections::BTreeSet<_> = CALLS
-        .iter()
-        .filter(|c| c.search == Unit && c.mark == Disc && c.r >= 0)
-        .map(|c| (c.caller, c.line))
-        .collect();
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+    // The radii whose ring is short of the disc, over every row: item 5175
+    // found `0xc00` (cell (3, 4)) and `0x1200` (cell (4, 6)) on the two
+    // discs, and item 5177 walked them; `0x600`, `0xf00` and `0x1e00` are
+    // short too, and each of their callers already walked the ring. Every
+    // row at one of these radii must be a walk (above).
+    let radii: std::collections::BTreeSet<_> = CALLS
+        .iter()
+        .filter(|c| short.contains(&(c.caller, c.line)))
+        .map(|c| c.r)
+        .collect();
     assert_eq!(
-        short, discs,
-        "the rows whose ring misses part of the disc, against the bounded discs"
+        radii,
+        [0x600, 0xc00, 0xf00, 0x1200, 0x1e00].into(),
+        "the radii whose ring misses part of the disc"
     );
+}
+
+// ----------------------------------------------------------------------
+// Item 5177: the four discs, each through `Sim::find_unit_walk`.
+// ----------------------------------------------------------------------
+
+/// A two-player sim at war on a 60-cell world, and a plain land type.
+fn at_war() -> (crate::Sim, usize) {
+    let mut sim = crate::Sim::new(
+        crate::core::tuning::Tuning::RON,
+        crate::world::World::new(60, 60),
+        2,
+    );
+    sim.leaders.at_war[0][1] = true;
+    sim.leaders.at_war[1][0] = true;
+    let ty = sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        ..crate::UnitType::default()
+    });
+    (sim, ty)
+}
+
+/// A unit of `who`'s at `p`, numbered `o`.
+fn put_o(sim: &mut crate::Sim, who: crate::Player, o: i16, ty: usize, p: crate::Pos) -> usize {
+    let hits = sim.tables.unit_types[ty].hits;
+    let mut u = crate::Unit::new(who, o, p, hits);
+    u.ty = Some(ty);
+    u.on_map = true;
+    u.kind = sim.tables.unit_types[ty].kind;
+    sim.add_unit(u)
+}
+
+/// `n` units of `who`'s parked in a row along the world's last cell row,
+/// numbered from `o0`: what lifts `total_units` past a ring's count.
+fn crowd(sim: &mut crate::Sim, who: crate::Player, o0: i16, n: usize, ty: usize) {
+    for k in 0..n {
+        let p = crate::Pos::new(0x180 + 0x300 * (k as i32 % 60), 0x300 * 59 + 0x180);
+        put_o(sim, who, o0 + k as i16, ty, p);
+    }
+}
+
+/// **`find_unit`'s negative range walks every leader's list, unbounded**
+/// (`ObjectsData::find_unit@0065ca80`, `:49` `param_5 < 0 ||` before the
+/// ring's count, and `:102` `param_5 < 0 ||` before the bound). However
+/// many units stand, a negative range never takes the circle, and the
+/// nearest unit `fits` keeps is found at any distance: the last of a tie in
+/// `(who, o)` order.
+///
+/// Made to fail first on the base: `ring_index` clamped `−1` to ring 0 and
+/// `d <= −1` refused every unit.
+#[test]
+fn a_negative_range_walks_the_lists_unbounded() {
+    let (mut sim, ty) = at_war();
+    let at = crate::Pos::new(0x3000, 0x3000);
+    crowd(&mut sim, 0, 100, 200, ty);
+    let circle = crate::ai::ai_place::circle();
+    assert!(sim.total_units() >= circle.radius[crate::Sim::ring_index(-1)]);
+    // Two of who=1's, the same distance off, stored against their `o`.
+    let later = put_o(&mut sim, 1, 9, ty, crate::Pos::new(at.x + 0x1800, at.y));
+    let earlier = put_o(&mut sim, 1, 4, ty, crate::Pos::new(at.x - 0x1800, at.y));
+    assert!(earlier > later, "stored against their numbers");
+    let found = sim.find_unit_walk(at, -1, |u| sim.units[u].owner == 1);
+    assert_eq!(found, Some((0x1800, later)), "the last of the tie by `o`");
+    // The crowd's nearest is farther still, and found when it fits.
+    let found = sim.find_unit_walk(at, -1, |u| sim.units[u].owner == 0);
+    assert!(found.is_some_and(|(_, u)| sim.units[u].owner == 0));
+}
+
+/// **The Senate's standing patriot is the last of a tie in `(who, o)`
+/// order** (`Build::finished@00628490:171`, `find_unit(…, SEARCH_FRIENDLY,
+/// who, −1, 0x20000, FILTER_GOV_HERO)`): the range is `−1`, so the walk is
+/// every leader's list in `o` order and a tie goes to the later number,
+/// wherever the two are stored. A recycled number stores a patriot ahead
+/// of one numbered below it.
+///
+/// Made to fail first: the port scanned storage order and kept the later
+/// slot.
+#[test]
+fn the_senate_s_patriot_is_the_last_of_a_tie_by_o() {
+    use crate::tech::{TechTree, TypeDef, UnitTraits};
+    let (mut sim, ty) = at_war();
+    let mut tree = TechTree::new();
+    let patriot_t = tree.add(TypeDef::unit(
+        "The Despot",
+        UnitTraits {
+            patriot: true,
+            hero: true,
+            ..UnitTraits::default()
+        },
+    ));
+    sim.set_tech_tree(tree);
+    let despot = sim.add_unit_type(crate::UnitType {
+        tree: Some(patriot_t),
+        hits: 100,
+        ..crate::UnitType::default()
+    });
+    let site = crate::Pos::new(0x3000, 0x3000);
+    let _other = put_o(&mut sim, 1, 1, ty, site);
+    let later = put_o(
+        &mut sim,
+        1,
+        9,
+        despot,
+        crate::Pos::new(site.x + 0x900, site.y),
+    );
+    let earlier = put_o(
+        &mut sim,
+        1,
+        4,
+        despot,
+        crate::Pos::new(site.x, site.y - 0x900),
+    );
+    let _enemy = put_o(
+        &mut sim,
+        0,
+        2,
+        despot,
+        crate::Pos::new(site.x + 0x100, site.y),
+    );
+    assert!(earlier > later, "stored against their numbers");
+    assert_eq!(sim.senate_patriot_near(1, site), Some(later));
+}
+
+/// The point at the far corner of cell (20, 20), and the point (3, 4)
+/// cells on whose `vector_dist` from it is 2,817 (`0xc00` is 3,072): in the
+/// disc, outside ring 4's cells (`vector_dist(3, 4)` is 5).
+fn corner_and_past_ring_4() -> (crate::Pos, crate::Pos) {
+    let at = crate::Pos::new(20 * 0x300 + 0x2ff, 20 * 0x300 + 0x2ff);
+    let past = crate::Pos::new(at.x + 1537, at.y + 2305);
+    assert_eq!(past.cell().x - at.cell().x, 3);
+    assert_eq!(past.cell().y - at.cell().y, 4);
+    assert!(vector_dist(1537, 2305) <= 0xc00);
+    (at, past)
+}
+
+/// **The capture re-test's enemy is `find_unit`'s at `0xc00`**
+/// (`Build::process@0061edf0:649`, `find_unit(…, SEARCH_ENEMY, who, 0xc00,
+/// 0, FILTER_DOMAIN 0)`): the last of a tie in walk order, and while
+/// `total_units` reaches ring 4's count, only the ring's cells. An enemy
+/// (3, 4) cells off the building's cell, 2,817 off, is not found.
+///
+/// Made to fail first: the port scanned storage order for the first of a
+/// tie within a plain disc of sixteen tiles.
+#[test]
+fn the_capture_re_test_s_enemy_is_find_unit_s() {
+    let (mut sim, ty) = at_war();
+    let (at, past) = corner_and_past_ring_4();
+    let b = sim.add_building(1, at, 0);
+    let later = put_o(&mut sim, 0, 9, ty, crate::Pos::new(at.x + 0x400, at.y));
+    let earlier = put_o(&mut sim, 0, 4, ty, crate::Pos::new(at.x - 0x400, at.y));
+    let _own = put_o(&mut sim, 1, 1, ty, at);
+    assert!(earlier > later);
+    assert_eq!(
+        sim.capture_enemy_near(b),
+        Some(later),
+        "the last of the tie by `o`"
+    );
+    for u in [later, earlier] {
+        sim.units[u].on_map = false;
+    }
+    let missed = put_o(&mut sim, 0, 20, ty, past);
+    assert_eq!(sim.capture_enemy_near(b), Some(missed), "the lists find it");
+    let circle = crate::ai::ai_place::circle();
+    crowd(&mut sim, 1, 100, circle.radius[4], ty);
+    assert!(sim.total_units() >= circle.radius[crate::Sim::ring_index(0xc00)]);
+    assert_eq!(sim.capture_enemy_near(b), None, "ring 4 misses cell (3, 4)");
+}
+
+/// A land type with an attack and the combat role: what `FILTER_COMBAT`
+/// keeps (`0067debf`).
+fn combat_type(sim: &mut crate::Sim) -> usize {
+    sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        combat: crate::combat::Profile {
+            attack: 15,
+            combat_role: true,
+            ..crate::combat::Profile::default()
+        },
+        ..crate::UnitType::default()
+    })
+}
+
+/// **The merchant's enemy test walks ring 4 like the original's**
+/// (`Unit::think_merchant@005f4740:90`, `find_unit(…, SEARCH_ENEMY, who,
+/// 0xc00, 0, FILTER_COMBAT)`): under ring 4's count the lists find an enemy
+/// soldier 2,817 off, (3, 4) cells from the good's; at the count the ring's
+/// cells do not hold it, and the good is not refused for it.
+///
+/// Made to fail first: the port scanned a plain disc of 3,072.
+#[test]
+fn the_merchant_s_enemy_test_walks_ring_4() {
+    let (mut sim, ty) = at_war();
+    let soldier = combat_type(&mut sim);
+    let (at, past) = corner_and_past_ring_4();
+    put_o(&mut sim, 0, 1, soldier, past);
+    assert!(sim.merchant_enemy_near(1, at), "the lists find it");
+    assert!(!sim.merchant_enemy_near(0, at), "not an enemy of its own");
+    let circle = crate::ai::ai_place::circle();
+    crowd(&mut sim, 1, 100, circle.radius[4], ty);
+    assert!(sim.total_units() >= circle.radius[crate::Sim::ring_index(0xc00)]);
+    assert!(!sim.merchant_enemy_near(1, at), "ring 4 misses cell (3, 4)");
+    // A soldier one cell nearer, in the ring, is found.
+    put_o(
+        &mut sim,
+        0,
+        2,
+        soldier,
+        crate::Pos::new(past.x - 0x300, past.y),
+    );
+    assert!(sim.merchant_enemy_near(1, at));
+}
+
+/// **The besieged city's enemy ship walks ring 6 like the original's**
+/// (`Army::find_besieged_city@006f58b0:72`, `find_unit(…, SEARCH_ENEMY, who,
+/// 0x1200, 0, FILTER_DOMAIN 1)`): a ship (4, 6) cells from the city's,
+/// inside the disc of 4,608, is found by the lists and missed by ring 6's
+/// cells once `total_units` reaches its count.
+///
+/// Made to fail first: the port scanned a plain disc of 4,608.
+#[test]
+fn the_besieged_city_s_enemy_ship_walks_ring_6() {
+    let (mut sim, ty) = at_war();
+    let at = crate::Pos::new(20 * 0x300 + 0x2ff, 20 * 0x300 + 0x2ff);
+    let past = crate::Pos::new(at.x + 3 * 0x300 + 1, at.y + 5 * 0x300 + 1);
+    assert_eq!(
+        (past.cell().x - at.cell().x, past.cell().y - at.cell().y),
+        (4, 6)
+    );
+    assert!(vector_dist(past.x - at.x, past.y - at.y) <= 0x1200);
+    let ship = put_o(&mut sim, 0, 1, ty, past);
+    sim.units[ship].kind.domain = crate::territory::attrition::Domain::Sea;
+    assert!(sim.enemy_ship_near(1, at), "the lists find it");
+    sim.units[ship].kind.domain = crate::territory::attrition::Domain::Land;
+    assert!(!sim.enemy_ship_near(1, at), "a land unit is not a ship");
+    sim.units[ship].kind.domain = crate::territory::attrition::Domain::Sea;
+    let circle = crate::ai::ai_place::circle();
+    crowd(&mut sim, 1, 100, circle.radius[6], ty);
+    assert!(sim.total_units() >= circle.radius[crate::Sim::ring_index(0x1200)]);
+    assert!(!sim.enemy_ship_near(1, at), "ring 6 misses cell (4, 6)");
 }

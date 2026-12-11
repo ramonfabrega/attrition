@@ -1812,7 +1812,7 @@ would-be captor from four places: **`Object::do_damage`** after every hit on
 a capturable building by a non-owner (`docs/COMBAT.md` §7.1 step 9 — every hit
 is a capture attempt); **`Build::process`** every 64 frames phased by `o`,
 when eligible, with the nearest enemy unit within 16 tiles (`find_unit(…,
-SEARCH_ENEMY, 0xc00, FILTER_DOMAIN 0)`) — a zero-hits city is re-tested about
+SEARCH_ENEMY, 0xc00, FILTER_DOMAIN 0)`, item 5177) — a zero-hits city is re-tested about
 twice a second unprompted; **`Group::action_attack`** on a capture-eligible
 target — the attack order becomes a move-to-capture; and **`Object::valid_target`**
 (`docs/COMBAT.md` §12.1), which calls it during target validation unless the
