@@ -3093,6 +3093,51 @@ fn the_age_the_large_city_needs_levels_a_ready_city_up_on_the_gain() {
     assert_eq!(sim.ai.ai[0].census.pop, 3, "and `pop` follows it");
 }
 
+/// **A city ready twice counts its inner step twice** (item 5179): a
+/// building whose completion makes a Village ready for a Town that is
+/// already ready for a Metropolis. `City::check_upgrade@00738b20` takes
+/// `before` ahead of its `set_type` and adds `get_pop_value() − before`
+/// after `find_buildings`, which ends in `check_upgrade` again: the inner
+/// call adds 3 → 5, the outer 1 → 5, and the sum reads 7 over a recount
+/// of 5. Row 130 of the twentieth: who=2's Senate on 524 made its Village
+/// a Metropolis, `pop` 2 → 8 theirs and 2 → 6 ours.
+#[test]
+fn a_city_ready_twice_counts_its_inner_upgrade_twice() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    sim.tables.tuning.city_buildings = 4;
+    sim.tables.tuning.metro_buildings = 4;
+    let (b, c) = city_at(&mut sim, &t, 0, 32, 32);
+    let sites = [
+        (t.barracks, tile_pos(40, 40)),
+        (t.library, tile_pos(24, 40)),
+        (t.market, tile_pos(40, 24)),
+    ];
+    for (ty, pos) in sites {
+        let p = sim.place_building(0, ty, pos).unwrap();
+        finish(&mut sim, p);
+    }
+    assert_eq!(sim.num_kinds(c), 4, "one kind short of both levels");
+    assert_eq!(sim.city_level_of(c), 1);
+    let reg = sim
+        .world
+        .region_of(sim.buildings[b].pos.cell())
+        .expect("the city stands in a region");
+    let pop = |s: &crate::Sim| {
+        (
+            s.ai.ai[0].census.pop,
+            crate::ai::Census::reg(&s.ai.ai[0].census.reg_pop, reg),
+        )
+    };
+    assert_eq!(pop(&sim), (1, 1), "a Village is worth one");
+    let p = sim.place_building(0, t.temple, tile_pos(24, 24)).unwrap();
+    finish(&mut sim, p);
+    assert_eq!(sim.city_level_of(c), 3, "a Town and then a Metropolis");
+    assert_eq!(pop(&sim), (7, 7), "the Town's step to five, twice");
+    sim.sync_pop_cities();
+    assert_eq!(pop(&sim), (7, 7), "and a recount keeps the overlap");
+}
+
 /// **The Spice rare and the caravans' nation power scale a route** —
 /// `Caravan::trade_value@0073d9d0`'s tail, on the leader of the end the
 /// original passes in `ecx`/`edx`, which `compute_trade` makes the city's

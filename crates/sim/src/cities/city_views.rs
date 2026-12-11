@@ -350,6 +350,9 @@ pub(crate) struct SimUpgrade<'a> {
     pub(crate) sim: &'a mut Sim,
     pub(crate) c: usize,
     pub(crate) next: Option<usize>,
+    /// The pop value under the type this call set, before its
+    /// `find_buildings` (item 5179).
+    pub(crate) set: i32,
 }
 
 impl CheckUpgradeView for SimUpgrade<'_> {
@@ -366,6 +369,7 @@ impl CheckUpgradeView for SimUpgrade<'_> {
     fn set_type(&mut self, next: usize) {
         let b = self.sim.cities.cities[self.c].building;
         self.sim.set_type(b, next);
+        self.set = 2 * self.sim.city_level_of(self.c) - 1;
     }
     /// **`Wall::mask_me(1, REGEN_NONE)`, the whole of it** (item 5000,
     /// `docs/RECGAME.md` §19.6): `City::check_upgrade@00738b20:58`–`:65`
@@ -388,9 +392,18 @@ impl CheckUpgradeView for SimUpgrade<'_> {
     fn find_buildings(&mut self) {
         self.sim.find_buildings(self.c);
     }
+    /// **The delta is the whole call's, nested upgrades included** (item
+    /// 5179, `docs/RECGAME.md` §19.7): `City::check_upgrade@00738b20` takes
+    /// `before` ahead of its `set_type` and adds `get_pop_value() − before`
+    /// after its `find_buildings`, which ends in `check_upgrade` again. A
+    /// city ready twice — a Village whose new Senate makes it a Town ready
+    /// for a Metropolis — takes the inner 3 → 5 and then the outer 1 → 5:
+    /// the inner step is counted twice, and the sum stays 2 over the
+    /// recount until a writer takes it off. What the nested calls added
+    /// past this call's own type is that overlap.
     fn repop(&mut self, _before: i32) {
-        // A recount over the live cities is the original's running delta
-        // (`sync_leader_pop`).
+        let now = 2 * self.sim.city_level_of(self.c) - 1;
+        self.sim.offset_pop(self.c, now - self.set);
         self.sim.sync_pop_cities();
     }
     fn fix_borders(&mut self) {
@@ -726,7 +739,14 @@ impl Sim {
     /// takes the value off.
     pub(crate) fn note_unwritten_pop(&mut self, c: usize, before: i32) {
         let now = 2 * self.city_level_of(c) - 1;
-        if now == before {
+        self.offset_pop(c, before - now);
+    }
+
+    /// The running sum moves `delta` off the recount of city `c`'s owner,
+    /// at the city building's region: [`crate::ai::Census::pop_unwritten`]
+    /// and its per-region twin.
+    pub(crate) fn offset_pop(&mut self, c: usize, delta: i32) {
+        if delta == 0 {
             return;
         }
         let owner = self.cities.cities[c].owner as usize;
@@ -737,7 +757,7 @@ impl Sim {
         let Some(a) = self.ai.ai.get_mut(owner) else {
             return;
         };
-        a.census.pop_unwritten -= now - before;
+        a.census.pop_unwritten += delta;
         if let Some(r) = reg
             && r < 0x40
             && (r as usize) < regions
@@ -746,7 +766,7 @@ impl Sim {
             if v.len() < regions {
                 v.resize(regions, 0);
             }
-            v[r as usize] -= now - before;
+            v[r as usize] += delta;
         }
     }
 }
