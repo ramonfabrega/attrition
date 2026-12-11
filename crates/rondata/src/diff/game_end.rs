@@ -77,9 +77,13 @@
 /// 5188 against 5788 (run2353, parted on 524). Item 5184 (`docs/RECGAME.md`
 /// §66): (77, 79) -> (78, 79). Row 30 is over on its tick, 13715 (run2348,
 /// now parted on 6286), won by team 3 as row 10 is (`won` 0xa0, `defeated`
-/// 0x5f, victory type 1, defeat type 5).
+/// 0x5f, victory type 1, defeat type 5). Item 5188 (§70): (78, 79) ->
+/// (77, 79), **a named regression**: row 30 parts on 7138 now (6286
+/// before), and ours is not over by the original's close on 13714 (`ENDS`:
+/// run2348 (160, 95, 1, 5) -> (0, 0, -1, -1)). Its end on 13715 came on a
+/// game parted from 6286; the row's walk from 7138 is the next word's.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (78, 79);
+pub(crate) const GAME_END: (usize, usize) = (77, 79);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -166,7 +170,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2262, 0, 1, -1, 0),
     (2263, 0, 1, -1, 0),
     (2347, 160, 95, 1, 5),
-    (2348, 160, 95, 1, 5),
+    (2348, 0, 0, -1, -1),
     (2349, 0, 1, -1, 0),
     (2350, 0, 1, -1, 0),
     (2353, 0, 1, -1, 0),
