@@ -10163,3 +10163,52 @@ no point is read from the listing.
   on the pieces.
 
 **The next word, 11819** (units). run2361's ranges end at 10295, so the next word needs a ranges take.
+
+## 80. Parity held out, twenty-first: row 65 from 6583, a group attack on a dead unit's slot is issued (item 5200)
+
+**Row 65's first parting moves 6583 → 11124** (units; ammo, deaths and guys 11125, leaders and world 11126, builds and
+cities 11134, groups 11148, goods 11423, items 12798), on run2369 (Great Sahara, age 4, the Huge map with eight
+seats). Row 45 held as pinned. Re-pinned with `repin_held.py --row 65 --write`.
+
+**The value diff, 6583** (run2378, `print_ranges … item5178-row065-24000.rcx run2378/map-7 6580 6583`; item 5194):
+6580 to 6582 agree. On 6583, group 387 (who 6, army 4) has `order_num` 51 ours and 52 theirs. Its 83 live members
+hold four orders ours and five theirs. Theirs' head is an `ATTACK` (10) on each, ours' an `ATTACK_TO` (2) or a
+`GROUP_ATTACK_TO` (21). who 1's `targeted` rises in theirs (record 44, uid 384: 6 → 22).
+
+**Which side acted: theirs.** run2382's packet at logger frame 6582, with `step4.py` running `Objects::process_all`
+and then `Objects::inc_time`, makes one `Group::action_attack@00712490` on group 387 in tick 6582. It is
+`Group::finish_insert@0070e620`'s (`+0x21f`), with `(0x2e, 1, 0, QUEUE_LAST, 0)`, inside army 4's charge
+(`Army::charge@006f9a90`, from `Object::do_damage+0x21d7` under `inc_time`). The charge's `action_move_to` sets the
+leader's action orders aside (`Group::set_up_insert@0070e520`) and re-issues them. Theirs' leader is `6/14` (TI 190,
+`GroupData::find_leader` on the packet). It holds `[ATTACK 1/44 (flags 0x10), ATTACK_TO, ATTACK_TO, ATTACK 1/46
+(flags 4), ATTACK_TO]`, so four copies carry the action bit. The re-issues are `action_move_near` twice, the attack,
+and `action_move_near`: four bumps on top of the charge's one, 47 → 52.
+
+**Ours** (a probe on `group_finish_insert`, reverted whole) saves the same four copies `[(2, 5), (2, 5), (10, 4),
+(2, 5)]` under its leader. Case 10 resolves `(46, 1, uid 323)` to its slot's unit, and `group_action_attack` refused
+it: `live false`. who 1's record 46 is absent from both sides' ranges from 6582. Uid 323 is dead, and the copy in the
+leader's queue still names it.
+
+**The listing.** `Group::action_attack@00712490` asks `GroupData::is_on_map` and `-1 < param_1` (`whom`), and nothing
+of the target's life. It then reads `objects[whom][o]` through its vtable (`+0x18`, `+0x20`, `is_active_build`).
+With `mandatory` 0, the members' retarget gives each one `find_melee_target`'s nearest (§10 of `docs/GROUPS.md`). The
+eight targets theirs' members hold on 6583 are that retarget's. This crate refused a dead unit as its own line, on the
+reading that the original's callers never hand one. `finish_insert`'s case 10 hands one whenever the leader's queued
+attack has died.
+
+**Built.** `Sim::group_action_attack` (`crates/sim/src/groups/group/actions.rs`) takes a unit target whose slot is
+held, alive or not. A building target keeps `struck` (a city at zero health is still on the map).
+
+**Test**: `a_copied_attack_on_a_dead_unit_s_slot_is_issued` (sim, `groups/group/tests.rs`). **Mutation**: the
+liveness test restored fails it at its `ATTACK` assertion; `tools/mutate.py`, `mutation: held — zsh exited 101`.
+
+**After.** `print_ranges … run2378/map-7 6580 6833` reads 0 ranges differ. The score test reads units 6,583 →
+11,124 states agreeing, of 14,511.
+
+**What is not established.**
+- A unit's slot recycled to a new object before the copy is re-issued: ours' `object_holding` answers the slot's
+  current unit and the original reads the slot's object, so they should agree, but no capture reaches it.
+- A dead building target still takes `struck`'s test. No capture hands `finish_insert` a copied attack on a gone
+  building.
+
+**The next word, 11124** (units). run2378's ranges end at 6833, so the next word needs a ranges take.

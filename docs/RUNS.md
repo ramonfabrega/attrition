@@ -49824,3 +49824,33 @@ What the disk could not answer: run2369 holds row 65's sums alone (Great Sahara,
   1,338,802,176 bytes, SHA-256 `4ea7633a784008490bda50f7dda8b03cb8d38065c628fb30407b7e0f363cd550`, and its sums file 19,449,216.
 
 **What it holds**: its type-13 sets equal run2369's on all 27,332 (frame, part) keys to frame 6832, so it is the scored game's own take. `print_ranges … item5178-row065-24000.rcx run2378/map-7 6580 6583`: 6580 to 6582 agree. On 6583, 672 ranges part: units (48,465 ranges ours, 48,880 theirs) and groups record 387 (who 6's army 4, `order_num` 51 ours, 52 theirs). In theirs, all 83 live members of group 387 hold an `ATTACK` (10) at the head, five orders where ours holds four. Their targets are spread over eight who 1 and who 5 units, and who 1's `targeted` rises (record 44, uid 384: 6 → 22). Item 5194's.
+
+## run2382 — parity held out, twenty-first, row 65's file to 6,590, a packet at logger frame 6582 (2026-12-11, item 5200, `att-5200`)
+
+`docs/journal/2026-12-11-item-5200.md`, `docs/RECGAME.md` §80. **What the disk could not answer**: run2378's ranges show
+who 6's group 387 taking one more `order_num` bump and an `ATTACK` at every live member's head on 6583, and no dump
+prints which call issued it. The state parts on 6583, so the packet is logger frame 6582. The take: `TMPDIR=<fresh>
+RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run2382 --recording
+~/ron-golden/recordings/item5178-row065-24000.rcx --end-frame 6590 --allow-early-end --log-window 6578 6586 --detail
+end:MISC --timeout 3600 --stall-seconds 600 --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=6582 --tracer-def
+FS_MS=30000u --tracer-def 'RON_STATE_PLAN="<item 597's plan.h>"'` (`~/Library/Caches/attrition/gates/item-5200/take.sh`),
+waited on with `waitrun.sh` in the background. `tools/gamelog/away.sh` exited 0 before the launch. Disk 111 GB free before.
+
+- **The run**: pool lane 1, launched 17:36:28 −05:00, `waitrun.sh` exit 0 at 17:45:30, `success` true, relaunched:
+  none, page faults 0. Map 7, seed 12345.
+- **The packet**: `frame_snapshot.py` verified frame 6582 (trace frame 6581), the completion receipt checked.
+  `frame-snapshot.bin`, 1,005,208,832 bytes, SHA-256 `cf9bb7125faaafe2c7ef999e6b845223fb5e7a8748fb138670bfe49546293651`.
+- **Read off it**: `groups` (`0xe85f10`) holds its array at `0x08c20020`, `0x9d4` a group; group 387 is
+  `0x08d0db9c`. `step4.py --entry 65dce0 --then 65db70 --poke 97fb30=31C0C3`, 27,876,773 instructions, hooked:
+  `Army::charge@006f9a90` once, from `Object::do_damage+0x21d7` inside `Objects::inc_time`; then on group 387
+  `action_move_to` → `action_move_near` → `set_up_insert` → `finish_insert`, which issues `action_move_near`
+  (`ATTACK_TO`, `(0x1b60, 0x8d60)`) twice, `Group::action_attack(0x2e, 1, 0, QUEUE_LAST, 0)` (`finish_insert+0x21f`),
+  and `action_move_near` (`ATTACK_TO`, `(0x53a, 0x8baf)`). No other `Group::action_attack` runs in the two halves.
+  `GroupData::find_leader` on group 387 answers 14.
+- Filed with `filerun.py run2382 heldout21-row065-packet-6582` (linked): `rontrace-run2382.log` 1,256,683,520 bytes and
+  its sums file 19,262,464.
+
+**What it holds**: the caller of row 65's 6583 word. `finish_insert`'s case 10 re-issues the leader `6/14`'s copied
+`ATTACK` on `1/46` (uid 323), which is gone from both sides' dumps from 6582. `Group::action_attack` asks `whom >= 0`
+and not whether the target lives. Built in item 5200 (`Sim::group_action_attack`). Named in `packets.rs`'s
+`NOT_HELD`; no test reads the packet.

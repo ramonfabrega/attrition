@@ -2092,7 +2092,10 @@ impl Sim {
     /// the crate's view over them ([`crate::groups::attack_view::SimAttack`]).
     ///
     /// The one line that is the crate's own is the target's liveness: the
-    /// original asks only `whom >= 0` (its caller never hands a dead one).
+    /// original asks only `whom >= 0`. **A dead unit's slot is a target**
+    /// (item 5200, `docs/RECGAME.md` §80): `finish_insert`'s case 10 hands
+    /// it a copied attack whose unit has died, and row 65's group 387 takes
+    /// it on 6582. Only a slot past the units held is refused here.
     /// **A unit is live off the map too** (item 4949, `docs/RECGAME.md`
     /// §18.3): `Group::action_attack@00712490` asks the group's
     /// `is_on_map` and `whom >= 0` and nothing of the target's place, so a
