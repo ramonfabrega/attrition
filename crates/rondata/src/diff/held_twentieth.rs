@@ -1446,18 +1446,22 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // is the slot's, `is_in_range@00648d70`: who 2's Fortress `2/2088`
         // fires on 9769 at who 3's unfinished Refinery `3/2094` (damage 142
         // over `construct_hits` 137), as theirs.
+        // Item 5193 (§76): 10203 -> 11819 (units; guys 11820). A crew
+        // figure whose track `Guy::update_gpiece@005d8530` drops keeps its
+        // point: who 7's `4200` (TI 269) guy 2 stands at (38220, 25252)
+        // from 10203 to 10231, as theirs, where ours put it on guy 0.
         moved: Some(super::held_out::Score {
             states: 13715,
             agreed: [
-                11790, 11825, 13715, 11820, 11835, 11834, 11791, 11826, 11826, 13715, 13334, 11821,
+                11819, 11825, 13715, 11820, 11835, 11834, 11820, 11826, 11826, 13715, 13334, 11821,
             ],
             first: &[
-                ("units", (10203, Some(2938578082), 1159669009)),
+                ("units", (11819, Some(2666067347), 2735921070)),
                 ("builds", (11825, Some(4187121843), 1876322832)),
                 ("ammo", (11820, Some(4255714391), 567872881)),
                 ("deaths", (11835, Some(3590155067), 3424086841)),
                 ("groups", (11825, Some(521687728), 2197770927)),
-                ("guys", (10203, Some(2034831792), 3754562079)),
+                ("guys", (11820, Some(2524925407), 224021600)),
                 ("leaders", (11826, Some(506486978), 1984848067)),
                 ("cities", (11826, Some(4038692474), 4038758010)),
                 ("goods", (13334, Some(2410697303), 2719240793)),
