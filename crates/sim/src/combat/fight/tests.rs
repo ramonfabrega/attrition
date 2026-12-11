@@ -9678,7 +9678,7 @@ fn a_land_unit_struck_by_a_ship_it_cannot_reach_steps_away_from_it() {
 }
 
 /// **The step-away's test sweeps with `nocoll`** (item 5190,
-/// `docs/RECGAME.md` §71): `Unit::target_opportunity@005fffc0:423` asks
+/// `docs/RECGAME.md` §74): `Unit::target_opportunity@005fffc0:423` asks
 /// `find_attack_pos(this, o, who, 1, &x, &y, 1)`, and the last `1` is
 /// `UnitType::find_nearby_spot`'s `param_12`, which takes a passable
 /// candidate with no collision test (`0061e334`). Row 30's Flamethrower

@@ -1446,7 +1446,7 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // whole (7,236 -> 13,715). A city that finishes keeps the disk its
         // site laid: who 1's `1/2044` sets no `CITY_RADIUS` on 6286, the 46
         // tiles an unmask had cleared stay clear, as theirs.
-        // Item 5190 (§71): 7138 -> 9769 (units, builds, ammo, guys; groups
+        // Item 5190 (§74): 7138 -> 9769 (units, builds, ammo, guys; groups
         // 9771, world 9774). The step-away's `find_attack_pos` sweeps with
         // `nocoll`: who 7's Flamethrower `7/81`, struck from the sea by
         // `6/2` on 7137, takes a shore spot and attacks, as theirs.

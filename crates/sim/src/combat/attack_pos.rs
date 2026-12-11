@@ -188,7 +188,7 @@ impl crate::Sim {
 
     /// [`Self::find_attack_pos`] with the original's last argument set:
     /// **`nocoll`** (`Unit::find_attack_pos@00601280`'s `param_8`, item
-    /// 5190, `docs/RECGAME.md` §71). It reaches one place, the unit
+    /// 5190, `docs/RECGAME.md` §74). It reaches one place, the unit
     /// target's sweep (`:362`–`:366`, `UnitType::find_nearby_spot`'s
     /// `param_12`), where a passable candidate is taken with no collision
     /// test (`0061e334`: `param_12 != 0` jumps straight to the accept);
