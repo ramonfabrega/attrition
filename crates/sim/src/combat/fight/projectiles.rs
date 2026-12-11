@@ -185,8 +185,21 @@ impl Sim {
         // - out of range (`622b45`): the target is cleared (`622c1c`).
         // `find_target` itself clears the order bit (`& 0xfffb`).
         let radius = (p.x_size.max(p.y_size) + 2 * self.max_range_of(me)) * 0x60;
-        if !bd.ordered {
+        if std::env::var_os("RON_PROBE5192").is_some() && self.obj_o_who(me) == (2088, 2) {
+            let held = self.buildings[b].target;
+            eprintln!("P5192 frame {frame} b {b} ordered {} held {:?} radius {radius} phase {}", self.buildings[b].ordered, held.map(|t| self.obj_o_who(t)), self.buildings[b].phase(frame));
+            if let Some(t) = held {
+                let tb = match t { Obj::Building(x) => Some(x), _ => None };
+                eprintln!("P5192  valid {} struck {} capture {:?} in_range {} in_range_struck {} dist {} active {}",
+                    self.valid_target(me, t), self.struck(t), tb.map(|x| self.capture_eligible(x)),
+                    self.is_in_range(me, t), self.is_in_range_struck(me, t), self.attack_dist(me, t), self.active(t));
+            }
+        }
+        if !self.buildings[b].ordered {
             self.buildings[b].target = self.find_nearby_target(me, radius);
+        }
+        if std::env::var_os("RON_PROBE5192").is_some() && self.obj_o_who(me) == (2088, 2) {
+            eprintln!("P5192  found {:?}", self.buildings[b].target.map(|t| self.obj_o_who(t)));
         }
         let Some(target) = self.buildings[b].target else {
             self.buildings[b].ordered = false;
