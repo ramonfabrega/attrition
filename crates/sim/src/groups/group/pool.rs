@@ -220,9 +220,6 @@ impl Sim {
     /// last pushed slot, else `get_open_slot` and `copy_group` into it —
     /// with the port's own bookkeeping of the record it lands in.
     pub(super) fn push_group_slot(&mut self, g: &mut Group) -> u8 {
-        if std::env::var_os("RON_PROBE_5190").is_some() && g.who == 7 && (7130..=7140).contains(&self.frame) {
-            eprintln!("PROBE5190 push_group frame {} who {} list {:?}\n{}", self.frame, g.who, g.list.iter().map(|&u| self.units[u].index).collect::<Vec<_>>(), std::backtrace::Backtrace::force_capture());
-        }
         let last = self.orders.last_group[g.who as usize];
         // `Group::equals_group@00708000` opens by normalizing each side
         // whose `id` is not −1 — so the last pushed slot is pruned and its
