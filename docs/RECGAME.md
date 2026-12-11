@@ -9787,3 +9787,13 @@ keep). The record shows it on 3532: the caravan is not inside a boat and the cas
 **Not established.**
 - What the caravan does on the frames after, holding a paid cast that never casts. Each frame `do_cast` re-enters
   at `spell_time` 0. No row has parted on it yet.
+- Why the original's two takes of this file part on 4579 (below). run2353 is the scored take; run2359 the ranges
+  take (`cover=1`, `RNG_FROM=520`).
+
+**The next word, 4579** (units), **and it is the original against itself.** `print_ranges … run2359/map-18 4580
+5787` reads 0 ranges on the build, and 3530 to 4579 read 0 as well: ours agrees with run2359's record on every
+line to the original's close. The score reads run2353's sums, and those part from run2359's own sums on the set
+of frame 4578 (state 4579): the units line, run2353 196748257, run2359 1963139553 (ours 1963139553). Every other
+line of that set is equal in both takes. The two takes agree on every set before 4578 (`cmpsums`, a job-dir
+script, over both `rontrace.log.sums`). Which take is the game is not established. Scored against run2359, row
+130 is whole.
