@@ -33,8 +33,9 @@ the eighteenth's, residue 12, in `held_eighteenth.rs` (item 5103).
 **A residue played again at another map size** (DECISIONS 179 §4) is a
 second table for one residue: the nineteenth's, residue 0 on the Huge map,
 in `held_nineteenth.rs` (item 5126); the twentieth's, residue 10 on the
-Huge map, in `held_twentieth.rs` (item 5145). Their rows are the first and
-second batteries' numbers, so the print's run says which table a row is
+Huge map, in `held_twentieth.rs` (item 5145); the twenty-first's, residue 5
+on the Huge map, in `held_twenty_first.rs` (item 5178). Their rows are the
+first, second and third batteries' numbers, so the print's run says which table a row is
 ([`REPLAYED`]), and the log is keyed by row and run: a log scoring both
 holds both.
 """
@@ -57,15 +58,18 @@ FILES = {'SIXTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_sixteenth.rs',
          'SEVENTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_seventeenth.rs',
          'EIGHTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_eighteenth.rs',
          'NINETEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_nineteenth.rs',
-         'TWENTIETH_SCORES': ROOT / 'crates/rondata/src/diff/held_twentieth.rs'}
+         'TWENTIETH_SCORES': ROOT / 'crates/rondata/src/diff/held_twentieth.rs',
+         'TWENTY_FIRST_SCORES': ROOT / 'crates/rondata/src/diff/held_twenty_first.rs'}
 # A battery that plays a residue again at another map size, by its const:
 # the residue and the runs its takes are (item 5126: the nineteenth, residue 0
 # on the Huge map, run2258 + k). Its rows are found by run, the rest by residue.
-# The twentieth (item 5145): residue 10 on the Huge map, run2347 + k.
+# The twentieth (item 5145): residue 10 on the Huge map, run2347 + k; the
+# twenty-first (item 5178): residue 5 on the Huge map, run2366 + k.
 REPLAYED = {'NINETEENTH_SCORES': (0, range(2258, 2266)),
-            'TWENTIETH_SCORES': (10, [*range(2347, 2355), 2377])}
+            'TWENTIETH_SCORES': (10, [*range(2347, 2355), 2377]),
+            'TWENTY_FIRST_SCORES': (5, range(2366, 2374))}
 # The newest battery's table: the only one that may hold a row no take has scored.
-NEWEST = 'TWENTIETH_SCORES'
+NEWEST = 'TWENTY_FIRST_SCORES'
 # How a table outside `held_out.rs` spells the types: by path.
 QUAL = r'(?:super::held_out::)?'
 LINES = ('units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leaders', 'cities',
