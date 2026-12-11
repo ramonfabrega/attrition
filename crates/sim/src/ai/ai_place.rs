@@ -539,22 +539,29 @@ impl Sim {
             .any(|b| b.alive && b.owner < 8 && self.is_enemy(who, b.owner) && near(b.pos))
     }
 
-    /// `WorldData::get_down` walked to its end, answering "any": a live
-    /// object on the map of a seat under 8 that `who` is at war with,
-    /// standing in `cell` — the chain a unit joins at its own cell and a
-    /// building at its centre's (`produce_building@006e1400`, `006e24f9`–
-    /// `006e254e`).
+    /// `WorldData::get_down` walked to its end, answering "any": a link of
+    /// `cell`'s object chain ([`Sim::object_chain`]) owned by a seat under
+    /// 8 that `who` is at war with (`produce_building@006e1400`,
+    /// `006e24f9`–`006e254e`: `get_down`, then each link's `+0x2e` owner
+    /// against 7 and `LeaderData::is_enemy`, then `+0x2c`/`+0x2e` on).
+    ///
+    /// **The chain, not the living** (item 5184, `docs/RECGAME.md` §66): the
+    /// walk reads each link's owner and nothing else, so a body still on
+    /// the chain refuses the cell. Run2365's packet at 4957 holds who 4's
+    /// `4/29` (TI 0xf2, flags 0, at (8664, 40248)) third on cell (11, 52)'s
+    /// chain, and the walk refuses who 2's Air Defense Gun at (10, 53) on it
+    /// (`006e2569`); ours tested health and passed the cell. A body off the
+    /// chain is not met, whatever its `on_map`: a walk of every unit by
+    /// position, health dropped, met one on row 30's 4761 that theirs does
+    /// not.
     pub(crate) fn enemy_object_in_cell(&self, who: Player, cell: Cell) -> bool {
-        self.units.iter().any(|u| {
-            u.alive()
-                && u.on_map
-                && !u.is_gaia()
-                && u.pos.cell() == cell
-                && self.is_enemy(who, u.owner)
-        }) || self
-            .buildings
-            .iter()
-            .any(|b| b.alive && b.owner < 8 && b.pos.cell() == cell && self.is_enemy(who, b.owner))
+        self.object_chain(cell).into_iter().any(|o| {
+            let owner = match o {
+                crate::combat::Obj::Unit(u) => self.units[u].owner,
+                crate::combat::Obj::Building(b) => self.buildings[b].owner,
+            };
+            owner < 8 && self.is_enemy(who, owner)
+        })
     }
 
     /// `produce_building@006e1400:1060-1086`: the chosen builder is sent

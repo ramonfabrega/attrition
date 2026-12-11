@@ -13889,6 +13889,48 @@ fn an_attacked_city_s_site_keeps_clear_of_the_enemy() {
     assert_eq!(with_unit(1, 2, true), c, "two cells over is past the nine");
 }
 
+/// **A dead enemy still on the map refuses an attacked city's site** (item
+/// 5184, `docs/RECGAME.md` §66): the walk reads each chain link's owner and
+/// `is_enemy` and nothing else (`006e2504`–`006e254e`), so a body still on
+/// its cell's chain refuses the cell, and one taken off it does not. Run2365's
+/// packet at 4957 refuses who 2's Air Defense Gun at (10, 53) on who 4's
+/// body `4/29` (flags 0) in (11, 52); ours read health and passed it.
+///
+/// Made to fail with a liveness test in the walk: the body refuses nothing.
+#[test]
+fn an_attacked_city_s_site_keeps_clear_of_an_enemy_body() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (b0, c0) = city_at(&mut sim, &t, 0, 8, 8);
+    sim.cities.cities[c0].no_heal = true;
+    let place = |sim: &mut Sim| {
+        assert!(sim.produce_building(0, t.granary, b0, Some(c0), false));
+        let g = sim
+            .buildings
+            .iter()
+            .position(|b| b.alive && b.ty == Some(t.granary))
+            .expect("a Granary");
+        sim.buildings[g].pos.cell()
+    };
+    let c = place(&mut sim.clone());
+    let centre = Pos::new(
+        (c.x + 1) * UNITS_PER_CELL + UNITS_PER_CELL / 2,
+        c.y * UNITS_PER_CELL + UNITS_PER_CELL / 2,
+    );
+    let with_body = |on_chain: bool| {
+        let mut s = sim.clone();
+        let u = s.add_unit(Unit::new(1, 0, centre, 40));
+        s.units[u].health = 0;
+        assert!(!s.units[u].alive());
+        if !on_chain {
+            s.chain_remove(u);
+        }
+        place(&mut s)
+    };
+    assert_ne!(with_body(true), c, "a body on the chain one cell over");
+    assert_eq!(with_body(false), c, "a body off the chain is not met");
+}
+
 /// **A Fort's site is scored with the danger of its cell** (item 1716,
 /// `docs/AI.md` §187). `Leader::produce_building`'s Fort arm adds
 /// `danger[who][cell / 2] / 4` (`006e2131`–`006e216b`) ahead of the
