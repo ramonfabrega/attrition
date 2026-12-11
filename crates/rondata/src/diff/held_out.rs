@@ -20289,7 +20289,7 @@ pub(crate) mod tests {
     /// [`successor_owed`] has no name to ask the queue for: the list ended
     /// on the tenth, and the tenth's successor was owed by a clause alone
     /// (the pass of 2026-12-02, DECISIONS 171 §5).
-    const ORDINALS: [&str; 21] = [
+    const ORDINALS: [&str; 22] = [
         "first",
         "second",
         "third",
@@ -20311,6 +20311,7 @@ pub(crate) mod tests {
         "nineteenth",
         "twentieth",
         "twenty-first",
+        "twenty-second",
     ];
 
     /// **Every battery has its seam walk** (the pass of 2026-12-01,
@@ -20445,9 +20446,9 @@ pub(crate) mod tests {
     /// battery on the Huge map, on the Standard and on any size not yet
     /// played takes residue 0, and one on the small map residue 7, the
     /// first the small map has not played. The nineteenth (item 5126) is
-    /// the first after them, residue 0 at the Huge size, and the twentieth
-    /// (item 5145) residue 10 there; past it the Huge map's next is
-    /// residue 5.
+    /// the first after them, residue 0 at the Huge size, the twentieth
+    /// (item 5145) residue 10 there and the twenty-first (item 5178)
+    /// residue 5; past it the Huge map's next is residue 15.
     #[test]
     fn a_battery_s_rows_are_the_row_rule_s() {
         let mut played: Vec<(usize, u32)> = Vec::new();
@@ -20475,14 +20476,14 @@ pub(crate) mod tests {
         }
         assert_eq!(
             BATTERIES.len(),
-            20,
-            "the pins below are the twenty-first's; move them with it"
+            21,
+            "the pins below are the twenty-second's; move them with it"
         );
         assert_eq!(
             next_residue(&played, 5),
-            Some(5),
+            Some(15),
             "the Huge map: the eighteenth played residue 12, the nineteenth residue 0, the \
-             twentieth residue 10"
+             twentieth residue 10, the twenty-first residue 5"
         );
         assert_eq!(
             next_residue(&played, 3),
@@ -25080,6 +25081,7 @@ pub(crate) const BATTERIES: &[&Battery] = &[
     &super::held_eighteenth::EIGHTEENTH,
     &super::held_nineteenth::NINETEENTH,
     &super::held_twentieth::TWENTIETH,
+    &super::held_twenty_first::TWENTY_FIRST,
 ];
 
 /// **The seventh's additions** (DECISIONS 154 §7, item 4600), row for row
