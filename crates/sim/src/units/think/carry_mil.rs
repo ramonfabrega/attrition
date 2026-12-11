@@ -5,9 +5,9 @@
 //! order; [`CarryMilView`] is what it reads and the callees it makes, which
 //! `sweep/unit_think_carry_military.rs` answers from the emulated
 //! original's windows. Wired by item 3995 (`docs/GOLDEN.md` §188):
-//! [`crate::Sim::think_carry_army`] runs these steps over [`SimCarryMil`],
-//! except for an army with no live target away from its region, whose
-//! region-centre arm this crate does not carry (a SEAM there).
+//! [`crate::Sim::think_carry_army`] runs these steps over [`SimCarryMil`];
+//! the region-centre arm (an army with no live target away from its region)
+//! by item 5185.
 //!
 //! What the steps say, in order:
 //!
@@ -340,11 +340,29 @@ impl CarryMilView for SimCarryMil<'_> {
             _ => (false, 0, 0),
         }
     }
-    fn region_centre(&mut self, _region: i32) -> (i32, i32) {
-        unreachable!("think_carry_army answers false before the region-centre arm")
+    /// `Region +0x7c`'s first pair: the list's data pointer, read through
+    /// once, is `coords[0]`, the first cell of `rebuild_coords`' row-major
+    /// sweep (item 5185). [`crate::Sim::think_carry_army`] answers before
+    /// this for a region with no cell.
+    fn region_centre(&mut self, region: i32) -> (i32, i32) {
+        let c = u16::try_from(region)
+            .ok()
+            .and_then(|r| self.sim.world.region_coord(r, 0))
+            .expect("think_carry_army answers false for a region with no cell");
+        (c.x, c.y)
     }
-    fn region_marked(&mut self, _who: i32, _region: i32) -> bool {
-        false
+    /// The leader's strategy cell for the region (`LeaderData +0xa68`,
+    /// a short a region) carries `4`.
+    fn region_marked(&mut self, who: i32, region: i32) -> bool {
+        let (Ok(w), Ok(r)) = (usize::try_from(who), usize::try_from(region)) else {
+            return false;
+        };
+        self.sim
+            .ai
+            .ai
+            .get(w)
+            .and_then(|a| a.census.strategy.get(r))
+            .is_some_and(|s| s & 4 != 0)
     }
     fn order_move_to(&mut self, to: Pos, angle: Angle) {
         self.sim.add_move_facing_order(

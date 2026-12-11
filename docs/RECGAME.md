@@ -9612,3 +9612,66 @@ the domain arm (no land unit's prerequisite is a tech gained here), the graft of
   (`docs/TECH.md`, what is not established).
 - The order of ours' step-13 blocks against the listing's is one reading. Only a gain that two blocks both answer
   could show a difference.
+
+## 68. Parity held out, twentieth: row 10 from 3994, a soldier boat whose army has no target sails to its region's first cell (item 5185)
+
+**Row 10's first parting moves 3994 → 7233** on run2347 (East Indies, age 8, closed by the original on 10026). Six
+lines now part together on 7233. Units 3,994 → 7,233, builds 4,024 → 7,233, ammo 4,503 → 7,233, deaths 4,525 → 7,239,
+groups 4,000 → 7,234, guys 3,995 → 7,233, leaders 4,026 → 7,233, cities 4,158 → 7,246, goods 4,059 → 9,630, world
+3,995 → 7,233 (agreeing states). **Items are whole**: 10,027 of 10,027, where they agreed on 5,691. Re-pinned with
+`repin_held.py --row 10 --write`. Row 30 is unmoved. The twentieth stays 5 of 8 whole.
+
+**The value diff, 3994**, run2360 (`print_ranges … run2360/map-18 3992 3994`, on the base 6 ranges, all units record
+295). The unit is who=3's Transport Freighter `3/295` (`TypeIndex` 322, sea; `RON_DEBUG_UNIT`), at (38367, 64246).
+It carries one rider, `3/73` (`TypeIndex` 273), a captain of army 1 (group 11). That army's region is 16 and its
+target is gone. The freighter's path ended on 3993 at (38376, 64248). On 3994, ours | theirs:
+
+| field | ours (base) | theirs |
+|---|---|---|
+| `orders.count` | 0 | 1 |
+| the order | none | `MOVE_TO` (41880, 54168) |
+
+**Which side acted: theirs, and ours refused.** Theirs' coverage on 3993 enters `Unit::think_carry` and
+`Unit::think_carry_military@005f3260`: the attack-carrier arm (`docs/AI.md` §235). Ours entered the same arm,
+`Sim::think_carry_army`, and met the crate's own SEAM there: "an army with no live target walks to its region's
+centre; this crate carries no region centre, and answers `false`". The boat was not beside region 16, so ours
+queued nothing.
+
+**The arm** (`think_carry_military@005f3260`, the decompile's tail at `LAB_005f363e`'s entries). When the target is
+not alive, the cell is read through `regions.list[r] + 0x7c`, and that pointer is read once: `(*p, p[1])`. `Region
++0x7c` is the data of the region's `Array<TCoordData>` (`+0x6c`, count `+0x70`; `docs/MAPGEN.md`), so the "centre"
+is **`coords[0]`**, the first cell `Regions::rebuild_coords@0067f800`'s row-major sweep lists. Then, when the
+owner's leader marks the region (`LeaderData +0xa68`, a short per region, `& 4`), the owner's cities are walked: each
+live city (`flags & 1`) in the region replaces the cell with its own, and the first with `flags & 2` ends the walk.
+So the city is the **last** live one in the region, unless one with `flags & 2` comes first. The cell's middle,
+`cell × 0x300 + 0x180`, is snapped to 48. Theirs' (41880, 54168) is cell (54, 70): region 16's first cell, unmarked.
+
+**Built**: `Sim::think_carry_army` (`crates/sim/src/ai/transport.rs`) no longer refuses before the steps. The
+steps' own nine-cell shore test is the original's, and it made the crate's `carry_ashore` redundant, so that is
+deleted. `SimCarryMil::region_centre` answers `World::region_coord(r, 0)`, and `region_marked` answers the census's
+`strategy[r] & 4` (`crates/sim/src/units/think/carry_mil.rs`). The leaders line checksums that cell. The SEAM that
+stays: an army with no region, or a region with no cell. There the original reads past its table, and ours answers
+`false` (`seam!("carry_army_no_region")`).
+
+- Test: `a_soldier_boat_whose_army_has_no_target_sails_to_its_region_s_first_cell` (sim). An army with no region
+  answers no. A region whose first row-major cell is (2, 4) takes (2 × 768 + 408, 4 × 768 + 408). Its cities change
+  nothing while the region is unmarked. Marked `4`, the boat takes the last of its two cities there, (6, 6), not
+  the city of another region.
+- Mutation: the arm put back to the SEAM's refusal (`.is_none_or(|_| true)`, `tools/mutate.py`, committed tree).
+  Result: `mutation: held — zsh exited 101`.
+
+**Diff-backed**: the freighter's record on 3994 (run2360; `print_ranges … 3992 3996` reads 0 ranges on the built
+tree) and the row's first partings. **Reading only**: the `& 4` city walk. No captured boat has reached it.
+
+**Not established.**
+- An army whose region is `-1`: the original reads `regions.list[-1]`, and ours refuses.
+- A target index with a negative table (`+0x34 < 0`). In the original it reads the shore loop's last cell. Ours'
+  army view always answers a non-negative table, as before.
+
+**The next word, 7233** (units, builds, ammo, guys, leaders, world). `print_ranges … run2360/map-18 7230 7233` reads
+432 ranges, all on 7233. In the builds line, ours still holds queued jobs part-done where theirs' queues are empty:
+record 2013 (`job_counter` 5600 | 0), 2039 (2000 | 0), 2050 (19800 | 0; the next job's type 350 | 330) and 2055
+(19300 | 0; `up_who` 4 | 7). The original alone holds new units' ranges. Units part on `cur_anim` and `end_time`
+across seven players, and ammo on landings and splines. In theirs' trace, 7232 holds `Leader::plan_strategy` →
+`production_ai` → `make_stuff` → `make_this` → `produce_building` draws (19), five `Guy::init_real` births, and one
+`Build::finished` → `Build::train` → `Unit::come_out`. run2360 holds the states to 7979, so no take is needed.

@@ -1390,27 +1390,27 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             over: None,
         },
         // Item 5180 (`docs/RECGAME.md` §64): a transport carrying citizens
-        // swarms a land site as its passenger; units 3,535 -> 3,994, the
-        // first parting 3535 -> 3994 (units). Items agree on 5,691 states
-        // where they did on 7,727: its first parting moves 4237 -> 4341,
-        // and the states after it that agreed by chance part now.
+        // swarms a land site as its passenger; units 3,535 -> 3,994.
+        // Item 5185 (§68): a soldier boat whose army has no live target
+        // sails to its region's first cell; units 3,994 -> 7,233, the
+        // first parting 3994 -> 7233 (units, builds, ammo, guys, leaders,
+        // world); items whole (5,691 -> 10,027), goods 4,059 -> 9,630.
         moved: Some(super::held_out::Score {
             states: 10027,
             agreed: [
-                3994, 4024, 10027, 4503, 4525, 4000, 3995, 4026, 4158, 5691, 4059, 3995,
+                7233, 7233, 10027, 7233, 7239, 7234, 7233, 7233, 7246, 10027, 9630, 7233,
             ],
             first: &[
-                ("units", (3994, Some(1589969653), 3477151029)),
-                ("builds", (4024, Some(2423713396), 2110909665)),
-                ("ammo", (4503, Some(2338060996), 5486633)),
-                ("deaths", (4525, Some(1), 2809008072)),
-                ("groups", (4000, Some(2295780631), 1588122832)),
-                ("guys", (3995, Some(2131423344), 1183969405)),
-                ("leaders", (4026, Some(4278108654), 2485109229)),
-                ("cities", (4158, Some(1318850016), 674106845)),
-                ("items", (4341, Some(4148234807), 3963685303)),
-                ("goods", (4059, Some(364142287), 1659199151)),
-                ("world", (3995, Some(1086076932), 3706861763)),
+                ("units", (7233, Some(1922632438), 1405754625)),
+                ("builds", (7233, Some(1018620341), 2295653801)),
+                ("ammo", (7233, Some(1922753301), 1787290599)),
+                ("deaths", (7239, Some(3362345476), 4069085702)),
+                ("groups", (7234, Some(629653230), 1127202721)),
+                ("guys", (7233, Some(1681310972), 3389261344)),
+                ("leaders", (7233, Some(3402328566), 2207148631)),
+                ("cities", (7246, Some(1786731380), 1853710146)),
+                ("goods", (9536, Some(4070664953), 547908349)),
+                ("world", (7233, Some(785651303), 531129369)),
             ],
             over: None,
         }),

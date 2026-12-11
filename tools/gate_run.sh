@@ -15,6 +15,18 @@
 # last line, which stays `gate exit <code>`; a failed step never changes it.
 export PATH=$HOME/.cargo/bin:$HOME/.bun/bin:/opt/homebrew/bin:$PATH
 if [ $# -lt 2 ]; then echo "usage: gate_run.sh <sha> <log> [gate flags…]" >&2; exit 64; fi
+# **One gate at a time on the gate tree** (the tranche of 2026-12-11): a
+# second gate_run checks out its own commit there and rebuilds `target/`
+# under the first one's test binaries. The 5183 booking gate began at
+# 04:11:27 while the 5180 one (03:23:42) was in its release step; the
+# rebuild replaced `rondata`'s binary at 04:46:46 and nine passing tests read
+# red on `isolated_tests.py`'s stamp check. So the whole run holds a lock on
+# the common git dir, and a second gate waits on it (`lockf`, which frees it
+# when the holder dies) rather than refusing: the driver queues gates.
+if [ -z "${GATE_RUN_LOCKED:-}" ] && [ -z "${GATE_RUN_PRINT_FLAGS:-}" ]; then
+  lock="$(cd "$(dirname "$0")" && cd "$(git rev-parse --git-common-dir)" && pwd)/gate-run.lock" || exit 98
+  GATE_RUN_LOCKED=1 exec /usr/bin/lockf "$lock" /bin/zsh "$0" "$@"
+fi
 sha="$1"; log="$2"; shift 2
 # The commit is named in the caller's tree and gated in the gate's: `HEAD`
 # passed through read as the gate tree's own HEAD, the commit of the gate
