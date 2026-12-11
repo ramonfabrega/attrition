@@ -376,29 +376,6 @@ impl DoCastClock for SimDoCast<'_> {
                 crate::ai::transport::BOARD_BEARING,
             )
         });
-        if std::env::var_os("RON_PROBE_5189").is_some() {
-            let base = self
-                .sim
-                .tables
-                .unit_types
-                .iter()
-                .position(|t| t.tree == Some(crate::ids::ty::TRANSPORTBARGE));
-            let bspot = base.and_then(|b| {
-                self.sim.find_nearby_spot_type(
-                    b,
-                    self.sim.units[u].pos,
-                    0,
-                    self.sim.tables.tuning.unit_board_distance,
-                    0,
-                    crate::ai::transport::BOARD_BEARING,
-                )
-            });
-            eprintln!(
-                "PROBE5189 frame {} u {} owner {} pos {:?} ty {:?} barge {:?} spot {:?} base {:?} bspot {:?}",
-                self.sim.frame, u, self.sim.units[u].owner, self.sim.units[u].pos,
-                self.sim.units[u].type_index, barge, spot, base, bspot
-            );
-        }
         spot.is_none()
     }
     fn unit_type_gate(&mut self) -> bool {
