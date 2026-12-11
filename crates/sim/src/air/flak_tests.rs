@@ -1193,6 +1193,47 @@ fn a_building_at_no_health_counts_down_and_does_not_fire() {
     assert!(!s.combat.projectiles.is_empty(), "one hit left fires");
 }
 
+/// **A building's range test is the slot's, never the health** (item 5192,
+/// `docs/RECGAME.md` §75): `Build::do_attack@006228f0` asks
+/// `ObjectData::is_in_range@00648d70` at `622b33`, and `006486b0`'s head
+/// tests the target's `flags & 1` (and a unit's `is_on_map`), no health.
+/// Row 30's Fortress `2/2088` (TI 445) held who 3's unfinished Refinery
+/// `3/2094` (TI 426; `construct_hits` 137, `damage` 142) on run2348's 9768
+/// and fired on 9769 in theirs; the health-gated test dropped it.
+///
+/// Made to fail by asking [`Sim::is_in_range`] there: the target is
+/// cleared and no round leaves.
+#[test]
+fn a_building_fires_at_a_standing_site_past_its_hit_points() {
+    let mut s = sim();
+    let (b, _) = stockade_and_scout(&mut s);
+    let site = building(
+        &mut s,
+        0,
+        Pos::new(22272 + 6 * 192, 16512),
+        combat::Profile {
+            x_size: 2,
+            y_size: 2,
+            ..combat::Profile::default()
+        },
+    );
+    s.buildings[site].active = false;
+    s.buildings[site].hits = 137;
+    s.buildings[site].damage = 142;
+    s.buildings[site].health = 137 - 142;
+    let me = Obj::Building(b);
+    let t = Obj::Building(site);
+    assert!(s.buildings[site].alive, "the site stands");
+    assert!(!s.is_in_range(me, t), "the health-gated test refuses it");
+    assert!(s.is_in_range_struck(me, t), "the slot's test takes it");
+    s.buildings[b].target = Some(t);
+    s.buildings[b].ordered = true;
+    s.process_building_combat(b, 1);
+    assert_eq!(s.buildings[b].target, Some(t), "the target is held");
+    assert_eq!(s.combat.projectiles.len(), 1, "and a round leaves");
+    assert!(s.buildings[b].recharging > 0, "the reload starts");
+}
+
 /// **A building's search must reach what it takes** (item 4004,
 /// `docs/GOLDEN.md` §192, `find_nearby_target@00648da0`'s `local_24`):
 /// its current target walking out of range is skipped, not kept on its
