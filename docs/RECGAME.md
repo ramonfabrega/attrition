@@ -9964,8 +9964,10 @@ no packet read it.
 - `FILTER_CAN_COLLIDE` and `FILTER_NOT_ME` are taken as one path (`Coll::Pairwise`'s own reading); no capture separates
   them.
 
-**`GAME_END`** stands at (77, 79): row 30 parts on 9769, before the original's close on 13714. The row's walk from 9769
-is the next word's.
+**`GAME_END` (77, 79) → (78, 79)**, item 5188's named regression mended: row 30 parts on 9769 and is over on its
+tick again, 13715, won by team 3 as theirs (`ENDS`, run2348: (0, 0, −1, −1) → (160, 95, 1, 5); the lane gate's
+`GAME END row 30 run2348 last 13714 … over Some(13715) won 0xa0 defeated 0x5f victory_type 1 defeat_type 5`). Like
+item 5184's, that end comes on a game parted before it, from 9769.
 
 **The next word, 9769** (units, builds, ammo, guys). run2361's ranges end at 10295, so the next word's widening is on
 disk.

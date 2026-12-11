@@ -82,8 +82,11 @@
 /// before), and ours is not over by the original's close on 13714 (`ENDS`:
 /// run2348 (160, 95, 1, 5) -> (0, 0, -1, -1)). Its end on 13715 came on a
 /// game parted from 6286; the row's walk from 7138 is the next word's.
+/// Item 5190 (§74): (77, 79) -> (78, 79), the regression mended. Row 30
+/// parts on 9769 now and is over on its tick again, 13715, won by team 3
+/// as theirs (`ENDS`: run2348 (0, 0, -1, -1) -> (160, 95, 1, 5)).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (77, 79);
+pub(crate) const GAME_END: (usize, usize) = (78, 79);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -170,7 +173,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2262, 0, 1, -1, 0),
     (2263, 0, 1, -1, 0),
     (2347, 160, 95, 1, 5),
-    (2348, 0, 0, -1, -1),
+    (2348, 160, 95, 1, 5),
     (2349, 0, 1, -1, 0),
     (2350, 0, 1, -1, 0),
     (2353, 0, 1, -1, 0),
