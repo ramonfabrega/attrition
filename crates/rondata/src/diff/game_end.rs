@@ -97,8 +97,11 @@
 /// 9909 against 13333 (run2370, parted on 2560); row 105 early, on 16015
 /// against 17338, won by team 3 (`won` 0xa0, seats 5 and 7; victory type
 /// 1; run2371, parted on 6485).
+/// Item 5195 (`docs/RECGAME.md` §78): (81, 84) -> (82, 84). Row 85 parts
+/// on 9328 now (2560 before) and is over on its tick, 13333, won by team 3
+/// (`ENDS`: run2370 (0, 1, -1, 0) -> (160, 95, 1, 5)).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (81, 84);
+pub(crate) const GAME_END: (usize, usize) = (82, 84);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -190,7 +193,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2350, 0, 1, -1, 0),
     (2366, 0, 1, -1, 0),
     (2369, 0, 0, -1, -1),
-    (2370, 0, 1, -1, 0),
+    (2370, 160, 95, 1, 5),
     (2371, 160, 95, 1, 5),
     (2373, 0, 1, -1, 0),
     (2377, 0, 1, -1, 0),

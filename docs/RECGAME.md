@@ -10114,8 +10114,9 @@ only difference between the two range tests on this call is read from ours' prob
 
 **Row 85's first parting moves 2560 → 9328** (units and guys; world 9446, cities 9455, ammo 9441, groups 9449,
 builds and leaders 9451, deaths 9458, goods 9879), on run2370 (Great Lakes, Industrial start, the Huge map with
-eight seats). Items become whole, 13,333 of 13,333, beside walls: 2 of 12 lines. Ours is no longer over on 9909;
-the original closes on 13332 and ours is not over by then. Re-pinned with `repin_held.py --row 85 --write`.
+eight seats). Items become whole, 13,333 of 13,333, beside walls: 2 of 12 lines. Ours is no longer over on 9909:
+it is over on 13333, the tick after the original's close on 13332, won by team 3 (`won` 0xa0, `defeated` 0x5f,
+victory type 1, defeat type 5), so `GAME_END` (81, 84) → (82, 84). Re-pinned with `repin_held.py --row 85 --write`.
 
 **The booking's mechanism was not the leaf.** The solve's two-byte fits all named leaders record 0's
 `who..ally_mask` range, which is the whole `LeaderData` image from `who`, not its alliances. The ranges name record
