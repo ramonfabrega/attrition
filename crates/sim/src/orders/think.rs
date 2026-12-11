@@ -410,9 +410,6 @@ impl Sim {
     /// The add's **air refusal** (`+0x218 == 2`, AIR, not the sea) is
     /// [`Sim::nearby_add_refuses_air`] (item 4723).
     pub(crate) fn do_attack_to_tail(&mut self, u: usize, frame: i64, dest: Pos) {
-        if std::env::var("RON_PROBE_5194").is_ok() && frame == 6582 && self.units[u].owner == 6 && (frame + i64::from(self.units[u].index)).rem_euclid(15) == 0 {
-            eprintln!("P5194 f{frame} tail {} 6/{} head {:?}", if "do_att" == "do_att" {"solo"} else {"group"}, self.units[u].index, self.current_order(u).map(|o| o.index()));
-        }
         if (frame + i64::from(self.units[u].index)).rem_euclid(15) != 0 {
             return;
         }
@@ -420,9 +417,6 @@ impl Sim {
             self.current_order(u).map(|o| o.body),
             Some(Body::Move(m)) if m.kind == MoveKind::AttackTo && m.group.is_none() && m.dest == dest
         );
-        if std::env::var("RON_PROBE_5194").is_ok() && frame == 6582 && self.units[u].owner == 6 {
-            eprintln!("P5194 f6582 same 6/{} {same} dest ({},{}) head {:?}", self.units[u].index, dest.x, dest.y, self.current_order(u).map(|o| o.body));
-        }
         if !same {
             return;
         }
@@ -441,9 +435,6 @@ impl Sim {
     /// handed to the group rather than to the unit when the whole group is
     /// still walking its attack-move ([`Self::attack_move_add`]).
     pub(crate) fn do_group_attack_to_tail(&mut self, u: usize, frame: i64, id: i64) {
-        if std::env::var("RON_PROBE_5194").is_ok() && frame == 6582 && self.units[u].owner == 6 && (frame + i64::from(self.units[u].index)).rem_euclid(15) == 0 {
-            eprintln!("P5194 f{frame} tail {} 6/{} head {:?}", if "do_gro" == "do_att" {"solo"} else {"group"}, self.units[u].index, self.current_order(u).map(|o| o.index()));
-        }
         if (frame + i64::from(self.units[u].index)).rem_euclid(15) != 0 {
             return;
         }
@@ -470,14 +461,6 @@ impl Sim {
             return;
         }
         let who = self.units[u].owner;
-        if std::env::var("RON_PROBE_5194").is_ok() && self.frame == 6582 && who == 6 {
-            let slot = self.army_of(u);
-            let a = slot.and_then(|s| self.ai.armies[6].list.get(s));
-            let c = self.units[u].pos.cell();
-            eprintln!("P5194 f6582 gate 6/{} ai {} army {:?} hurry {:?} cell ({},{}) muster {:?} dist {:?} group_ptr {:?}",
-                self.units[u].index, self.ai_driven(who), slot, a.map(|a| a.hurry), c.x, c.y, a.map(|a| (a.muster.x, a.muster.y)),
-                a.map(|a| crate::world::vector_dist((c.x - a.muster.x).abs(), (c.y - a.muster.y).abs())), self.units[u].group_ptr);
-        }
         if hurry_gate
             && self.ai_driven(who)
             && let Some(slot) = self.army_of(u)
@@ -489,15 +472,6 @@ impl Sim {
                 return;
             }
         }
-        if std::env::var("RON_PROBE_5194").is_ok() && (6581..=6582).contains(&self.frame) && self.units[u].owner == 6 {
-            eprintln!("P5194 f{} look-enter 6/{} captain {}", self.frame, self.units[u].index, self.units[u].captain);
-        }
-        if std::env::var("RON_PROBE_5194").is_ok() && self.frame == 6582 && self.units[u].owner == 6 {
-            let cap = self.squad_captain(u);
-            let at = self.action_attack_target(cap);
-            eprintln!("P5194 f6582 squad 6/{} cap 6/{} cap_orders {:?} cap_attack {:?}", self.units[u].index, self.units[cap].index,
-                self.units[cap].orders.iter().map(|o| o.index()).collect::<Vec<_>>(), at);
-        }
         match self.melee_squad_head(u) {
             SquadHead::Nothing => {}
             SquadHead::Captain(t, mandatory) => {
@@ -507,11 +481,7 @@ impl Sim {
                 if self.take_siege_army_target(u).is_some() {
                     return;
                 }
-                let p5194 = self.find_melee_target(u, -1);
-                if std::env::var("RON_PROBE_5194").is_ok() && (6581..=6582).contains(&self.frame) && self.units[u].owner == 6 {
-                    eprintln!("P5194 f{} look 6/{} order {} find {:?}", self.frame, self.units[u].index, self.order_type(u), p5194);
-                }
-                if let Some(t) = p5194 {
+                if let Some(t) = self.find_melee_target(u, -1) {
                     let _ = self.attack_move_add(u, t);
                 }
             }

@@ -821,14 +821,8 @@ impl Sim {
     }
 
     pub(crate) fn bump_order_num(&mut self, g: &Group) {
-        let f = self.frame;
         if let Some(st) = self.gstate_mut(g) {
             st.order_num += 1;
-            if std::env::var("RON_PROBE_5194").is_ok() && f == 6582 && g.who == 6 {
-                let bt = std::backtrace::Backtrace::force_capture().to_string();
-                let names: Vec<&str> = bt.lines().filter(|l| l.contains("sim::") && !l.contains("backtrace")).take(8).map(|l| l.trim()).collect();
-                eprintln!("P5194 f6582 bump who 6 -> {} via {:?}", st.order_num, names);
-            }
         }
     }
 
