@@ -100,6 +100,9 @@
 /// Item 5195 (`docs/RECGAME.md` §78): (81, 84) -> (82, 84). Row 85 parts
 /// on 9328 now (2560 before) and is over on its tick, 13333, won by team 3
 /// (`ENDS`: run2370 (0, 1, -1, 0) -> (160, 95, 1, 5)).
+/// Item 5196 (§79): the count unmoved. Row 105 parts on 7749 now and is
+/// not over in ours by the original's close on 17337, as row 65
+/// (`ENDS`: run2371 (160, 95, 1, 5) -> (0, 0, -1, -1)).
 #[cfg(test)]
 pub(crate) const GAME_END: (usize, usize) = (82, 84);
 
@@ -194,7 +197,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2366, 0, 1, -1, 0),
     (2369, 0, 0, -1, -1),
     (2370, 160, 95, 1, 5),
-    (2371, 160, 95, 1, 5),
+    (2371, 0, 0, -1, -1),
     (2373, 0, 1, -1, 0),
     (2377, 0, 1, -1, 0),
 ];
