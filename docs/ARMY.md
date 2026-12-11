@@ -912,7 +912,7 @@ region** (a land army) or in a region `is_coast` of my sea (a navy), and
 
 ```
 v = 1000 × (TOWN 0x19f → 2 | METROPOLIS 0x1a0, FORBIDDENCITY 0x213 → 3 | else 1)   # the city building's type
-if navy and no enemy unit within 0x1200 of the city (find_unit SEARCH_ENEMY, FILTER_DOMAIN 1): v /= 4
+if navy and no enemy unit within 0x1200 of the city (find_unit SEARCH_ENEMY, FILTER_DOMAIN 1): v /= 4   # ring 6 misses cell (4, 6), item 5177
 if i == who: v ×= 10
 for each valid army of i, other than me, with city == c and num_standard > 4: v /= 4
 v /= vector_dist(|x − c.x|, |y − c.y|) / 0x300 + 1                         # cells from my point

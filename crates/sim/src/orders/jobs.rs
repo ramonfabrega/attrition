@@ -481,6 +481,10 @@ impl Sim {
     /// below eight. `fits` answers the caller's filters (alive and on the
     /// map, the search mode, the filters' arms) and the range test is
     /// here.
+    ///
+    /// **A negative range is the lists, unbounded** (item 5177): `:49`
+    /// takes the list arm on `param_5 < 0` before it reads the ring's
+    /// count, and `:102` drops the bound on the same test.
     pub(crate) fn find_unit_walk(
         &self,
         at: Pos,
@@ -494,13 +498,13 @@ impl Sim {
             }
             let p = self.units[u].pos;
             let d = crate::world::vector_dist((p.x - at.x).abs(), (p.y - at.y).abs());
-            if d <= range && best.is_none_or(|(bd, _)| d <= bd) {
+            if (range < 0 || d <= range) && best.is_none_or(|(bd, _)| d <= bd) {
                 best = Some((d, u));
             }
         };
         let circle = crate::ai::ai_place::circle();
         let ring = Self::ring_index(range);
-        if self.total_units() < circle.radius[ring] {
+        if range < 0 || self.total_units() < circle.radius[ring] {
             let mut all: Vec<usize> = (0..self.units.len()).collect();
             all.sort_by_key(|&u| (self.units[u].owner, self.units[u].index));
             for u in all {

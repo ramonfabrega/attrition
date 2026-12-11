@@ -69,9 +69,14 @@
 /// (73, 74) -> (74, 74): row 40 (run2260) is over on 15334, its tick
 /// (11198 before); a building made mid-walk is reached only ahead of the
 /// cursor (`docs/RECGAME.md` §56). Every game the original closes ends on
-/// its tick in ours.
+/// its tick in ours. Item 5145, the twentieth's five closed rows: (74, 74)
+/// -> (77, 79). Rows 10, 50 and 70 are over on their ticks (10027, 5416
+/// and 8565; run2347, run2349, run2350), row 10 won by team 3 (`won`
+/// 0xa0, seats 5 and 7; victory type 1); row 30 is not over in ours by the
+/// original's close on 13714 (run2348, parted on 4958); row 130 early, on
+/// 5188 against 5788 (run2353, parted on 524).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (74, 74);
+pub(crate) const GAME_END: (usize, usize) = (77, 79);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -157,6 +162,11 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2261, 0, 1, -1, 0),
     (2262, 0, 1, -1, 0),
     (2263, 0, 1, -1, 0),
+    (2347, 160, 95, 1, 5),
+    (2348, 0, 0, -1, -1),
+    (2349, 0, 1, -1, 0),
+    (2350, 0, 1, -1, 0),
+    (2353, 0, 1, -1, 0),
 ];
 
 #[cfg(test)]

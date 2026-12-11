@@ -17,10 +17,14 @@
 //! §7.2). [`SimCapture`] builds the chains for the objects near the building
 //! once a call; the crate keeps no chain for buildings.
 //!
-//! **Not established.** The crate has no counterpart of a building's
-//! `flags & 0x20`, so [`SimCapture::centre`] answers yes for every city and
-//! the village arm (`swap_team`, the console's sound and message, the
-//! hand-over notice) is never entered here; its methods are inert.
+//! **The village arm is the original's dead code** (item 5174, ledger
+//! A-10; `docs/CITIES.md` §7.1). The crate keeps no counterpart of a
+//! building's `flags & 0x20`, so [`SimCapture::centre`] answers yes for
+//! every city. That is the original's answer too: `SubObject::init` sets
+//! the bit from the same lineage test `check_capture_eligible` asks, and
+//! no writer clears it on a live building, so the village arm
+//! (`swap_team`, the console's sound and message, the hand-over notice) is
+//! never entered on either side; its methods are inert.
 
 use std::collections::BTreeMap;
 

@@ -1788,6 +1788,20 @@ i.e. the `VILLAGE` lineage), the building is **active**, and `health_level`
 — `left = clamp(hits − damage, 0, hits)`; 0 at `≥ 90 %`, 1 `≥ 75 %`, 2 `≥
 50 %`, 3 `≥ 25 %`, 4 `≥ 10 %`, 5 `≥ 1`, 6 `< 1` — is **6 for a city building**
 (`flags & 0x20`: zero hits left) or **> 4 for a village** (under a tenth).
+**The village arm is never entered** (item 5174, ledger A-10):
+`SubObject::init@00662300:18`–`:21` sets `flags & 0x20` from the type's
+vslot `+0x64`, the same lineage test this function asks first;
+`Build::close@00628980:77`, `:145`–`:147` restores it across
+`Wall::close`, `Wall::swap_team@00640c00` copies it to the new object, and
+the only clears are `SubObject::close`/`clear`, which end the object. The
+`set_type` callers move a building only within its line (`Build::finished`
+to an upgrade whose `FROM` is the type, `Build::activate` and
+`City::assimilate` to `TOWN` behind a set `0x20`). The shipped `VILLAGE`
+lineage is four types (Small, Large and Major City, Forbidden City), and on
+the 196 readable packets under `~/ron-golden` all 1,528 of them have `0x20`
+set (`tools/recomp/objscan.py`). So `0x20` is the lineage test, and
+`Sim::capture_eligible`'s `> 5` of every lineage building is the
+original's predicate.
 `Object::take_damage` clamps a city at `damage = hits` and flags `0x10`
 (`docs/COMBAT.md` §7.2 step 7); a city never dies, it sits at zero until
 captured. `check_capture_health` is the last line alone, called by nothing in
@@ -1798,7 +1812,7 @@ would-be captor from four places: **`Object::do_damage`** after every hit on
 a capturable building by a non-owner (`docs/COMBAT.md` §7.1 step 9 — every hit
 is a capture attempt); **`Build::process`** every 64 frames phased by `o`,
 when eligible, with the nearest enemy unit within 16 tiles (`find_unit(…,
-SEARCH_ENEMY, 0xc00, FILTER_DOMAIN 0)`) — a zero-hits city is re-tested about
+SEARCH_ENEMY, 0xc00, FILTER_DOMAIN 0)`, item 5177) — a zero-hits city is re-tested about
 twice a second unprompted; **`Group::action_attack`** on a capture-eligible
 target — the attack order becomes a move-to-capture; and **`Object::valid_target`**
 (`docs/COMBAT.md` §12.1), which calls it during target validation unless the
@@ -2630,9 +2644,11 @@ heal, ejection), then the sites' `construct_hits` refresh.
     `inside_down`; `insert_inside` appends at the bottom there too. No
     record has a unit holding another on a scored frame.
 
-17. **`check_capture_eligible`'s level off a centre** (item 5122, parked
+17. ~~**`check_capture_eligible`'s level off a centre** (item 5122, parked
     5122a): the original asks `level > 4` of a building without `flags &
-    0x20`, and `Sim::capture_eligible` asks `> 5` of every building.
+    0x20`, and `Sim::capture_eligible` asks `> 5` of every building.~~
+    Settled by item 5174 (ledger A-10), nothing to build: no building
+    passes the lineage test with `0x20` clear (§7.1).
 
 18. ~~**A dock's deferred ejection on a blow** (item 5122, parked 5122b):
     `do_damage@0064a480:1136`–`:1154` defers `eject_contents` on a dock

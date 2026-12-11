@@ -2556,8 +2556,7 @@ const RELEASES: &[(i32, i8, u32, Release)] = &[
     // lobby) holds piece 194's seven entries — the `(4, 0, 0)` pivot, and for
     // each of its three `<RELEASEEVENT>`s (node 0; `CHAR_ATTACK1` frame 4,
     // `CHAR_ATTACK2` 21, `CHAR_ATTACK3` 1) the pivot node's and the release
-    // node's. `float_lands` is empty: the unicorn sweep of the cells has not
-    // been run for this piece (`tools/recomp/get_position.py … pivot`).
+    // node's. Item 5176 swept its cells on that packet.
     (
         194,
         crate::units::anim::ATTACK1,
@@ -2567,7 +2566,9 @@ const RELEASES: &[(i32, i8, u32, Release)] = &[
             node: 0,
             pivot: [0, -960_000, 31_920_000],
             at: [-350_481, -42_303_066, 1_908_175],
-            float_lands: &[],
+            // Item 5176: the sweep on run938b's packet lands one cell from
+            // just below.
+            float_lands: &[(274, 288, 74, -168)],
         },
     ),
     (
@@ -3474,7 +3475,13 @@ const RELEASES: &[(i32, i8, u32, Release)] = &[
             node: 0,
             pivot: [0, -1_480_000, 32_583_332],
             at: [-16_889_647, -1_001_732, 26_665_501],
-            float_lands: &[],
+            // Item 5176: the sweep on run1224b's packet lands three cells
+            // from just below.
+            float_lands: &[
+                (130, 181, -54, 59),
+                (167, 180, -79, 15),
+                (257, 180, -15, -79),
+            ],
         },
     ),
     // **Piece 150, the Steppe Nomad** (unit type 200, `ELITENOMADS`; item

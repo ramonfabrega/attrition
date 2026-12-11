@@ -9124,6 +9124,61 @@ the x-outer walk and the `(o, who)` exclusion. No capture parts on any of the th
 - `kill_at_tile`'s console-only sound draws from `SoundGlobal::random`, which no state checksum reads; ours draws
   nothing.
 
+## 59. Parity held out, twentieth: residue 10 on the Huge map with eight seats (item 5145)
+
+**The rule** (DECISIONS 179 §4, 181 §6): the row rule's next at the Huge size, residue 10's eight rows, the second
+battery's (rows 10, 30, …, 150: five East Indies, two Great Sahara, one Great Lakes by `MAP_STYLE`), again on
+`MAP_SIZE` 5 with the nineteenth's recipe (§38): eight seats, the lobby's own and the six nations of item 5100's
+Huge lobbies, four teams of two by place (0, 1, 0, 1, 2, 3, 2, 3), to 24,000 with the fifteenth's human. The second
+battery played these lobbies at their own size and seats; the original had not played any of them at the Huge size
+with eight. Residue 10 has no ninth row while `Start:` counts 164.
+
+**The declaration is item 5145's first commit** (`6b53eecbc`, pushed before any file; no word from Ramon changed
+the booked shape): `held_twentieth.rs`, `TWENTIETH_EIGHTS` (the eighteenth's), `HELD_OUT_TWENTIETH` and
+`TWENTIETH_HUMANS`, printed by `RON_HELD_OUT_PRINT=20` and held by
+`the_twentieth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats` (seen red under `tools/mutate.py` with the
+teams `0, 1, 0, 1, 2, 2, 3, 3`: `row 10: the lobby the rule named, seated`). Every row's lobby holds two seats of
+its own but **row 110's melee, three** (`TWENTIETH_OWN`): it takes the additions after the first, as the
+seventeenth's row 109 did (item 5094), and its draft drops `--seat 20`. Every row builds at 90 by 90 (no New
+World) and gives the rule a human; none refuses. The battery `TWENTIETH` is `run2347 + k`, on `BATTERIES`, off
+`SPENT`, with its seam walk and an empty `FALLBACK` row; `a_battery_s_rows_are_the_row_rule_s` holds it to residue
+10 at the Huge size, and the Huge map's next is residue 5. `repin_held.py` finds its rows by run (`REPLAYED`,
+2347 to 2354), as the nineteenth's, and `NEWEST` is the twentieth's table. `ORDINALS` names the twenty-first.
+
+**As found, 4 of 8 whole** (`TWENTIETH_LINE` (0, 0) → (4, 8); runs 2347 to 2354, `docs/RUNS.md`). Each row's first
+parting, ours then theirs:
+
+| row | map, start age | run | states | whole | first parting |
+|---|---|---|---|---|---|
+| 10 | East Indies, 8 | 2347 | 10,027 (closed on 10026) | 1 | units 3535 (368277522, 1515885612) |
+| 30 | East Indies, 5 | 2348 | 13,715 (closed on 13714) | 1 | units, builds, guys, world 4958 (units 2403961864, 1555795259) |
+| 50 | Great Sahara, 3 | 2349 | 5,416 (closed on 5415) | 12 | none |
+| 70 | Great Lakes, 2 | 2350 | 8,565 (closed on 8564) | 12 | none |
+| 90 | East Indies, 0 | 2351 | 24,001 | 12 | none |
+| 110 | East Indies, 7 | 2352 | 24,001 | 1 | leaders 5080 (4230963841, 1881760472) |
+| 130 | East Indies, 8 | 2353 | 5,788 (closed on 5787) | 1 | leaders 524 (210529183, 2380164003) |
+| 150 | Great Sahara, 0 | 2354 | 24,001 | 12 | none |
+
+- **Four rows whole as found**, where the eighteenth and the nineteenth each read 1 of 8 on their takes: rows 50 and
+  70 to the original's close, rows 90 and 150 to 24,000. Lines 52 of 96; reach 65 % of states, 79 % of the first
+  6,001.
+- **Row 130 parts earliest**, the leaders line on 524 and builds on 561, an East Indies game at the last age; every
+  other parted row agrees on every line to 3534 or later.
+- **The game's end** (`GAME_END` (74, 74) → (77, 79), `ENDS` with the five closed rows): rows 10, 50 and 70 end on
+  the original's tick, row 10 won by team 3 (`won` 0xa0, victory type 1); row 30 is not over in ours by the
+  original's close on 13714; row 130 is over in ours on 5188, early against 5788.
+- **The strata** (`AS_FOUND_BY_START_AGE`): first-age (26, 47) → (28, 49), rows 90 and 150 both whole; later-age
+  (15, 49) → (17, 55), rows 50 and 70 whole.
+- **The takes' length and size.** Run2347 to run2354 ran 14:20 to 17:26 −05:00 on 2026-12-10, one at a time on lane
+  1 with a 600 s stall limit, every one `success` at its first launch: no relaunch, no page fault. The first waited
+  seven 300 s steps on `away.sh`. The three that ran to 24,000 took 1,712 to 1,841 s. The take directories hold
+  18 GiB together by `du`, 341 MiB (run2351) to 4.1 GiB (run2347); the disk read 212 GB free at the first launch,
+  190 GB at the last.
+
+**What is not established.** Whether the four parted rows part on one rule or several: no leaf is read before the
+last pin (DECISIONS 170 §4). The solves are in item 5145's journal. The seam walk (`held_seams`) was not run, on
+5126a's ground: one test over 115,514 states, under the `seam-count` feature no gate builds.
+
 ## 60. Parity held out, nineteenth: row 0 whole, the site sweep walks the regions by number (item 5171)
 
 **Row 0 moves 4526 → whole: 24,001 of 24,001 states on all twelve lines.** The word was leaders on 4526, ours
@@ -9251,9 +9306,33 @@ read 40 cells disagreeing on the base, and none with the four lists written in.
 **Diff-backed.** None: no word names piece 300's release. The sweep is the original's own `get_position` under
 unicorn on the original's own packet, and the lists are what it printed.
 
+**The inline rows (item 5176).** `RELEASES` wrote 96 rows as `float_lands: &[]` inline, across 31 pieces, and the
+lister held their count at a ceiling. **The count is the inline rows with a sweep on record, of 96: 0 → 96.**
+- **The map.** A probe in `release` and `release_node` (one commit, reverted whole) logged each row every
+  `the_original_s_*` test read, run with each test's table on disk: 50 tests, all green. It found 89 of the 96 rows
+  read by a passing every-cell sweep, and each pairing's table file was checked on disk. Item 5007's sweep reaches
+  most of them through `SAME_AS` (pieces 147, 340, 492, 1352, 1576 and 4234 have no other reader).
+- **The seven no sweep read** are piece 194's three (the Tank, item 3244) and piece 149's four (the Mongol Nomad,
+  item 3581). `get_position.py … entries` on the packets they were read from, run938b's and run1224b's, gives each
+  row's two points bit for bit and one restriction (piece 149 is not resident on run1155c's or run1579's, and
+  `--init` there stops on an unmapped read). Then `get_position.py … pivot <piece> 0 <anim> <time> 1` ran for each
+  row, 646,912 cells, written to `~/ron-data/lab-experiments/2026-12-10-item-5176/sweeps/`.
+- **Red first.** `the_original_s_release_agrees_on_every_cell_for_item_5176` (`RON_RELEASE_TABLE_5176`) read 4 cells
+  disagreeing on the base: `(274, 288, 74, -168)` on 194's `CHAR_ATTACK1` frame 4, and `(130, 181, -54, 59)`,
+  `(167, 180, -79, 15)` and `(257, 180, -15, -79)` on 149's `CHAR_ATTACK3` frame 19. Ours read `x` or `y` one
+  lower on each, the float landing on the integer from just below. With the cells written in, it is green, and
+  those two rows' lists are no longer empty.
+- **The lister** now reads `RELEASES`' inline rows off the source by `(piece, anim, time, node)` and requires each
+  to name its sweep in `SWEPT_INLINE` (the variable its test reads, and the item that ran it). It prints "94 of 94
+  inline empty rows swept". It fails on a row that names none, on a `SWEPT_INLINE` row whose list is gone or no
+  longer empty, and on a variable no test reads. The ceiling is retired.
+
 **Not established.**
-- 96 rows of `RELEASES` write `float_lands: &[]` inline across 31 pieces. They have no name for the lister to key
-  on, so it holds their count as a ceiling that may only fall (parked 5161a).
+- ~~96 rows of `RELEASES` write `float_lands: &[]` inline across 31 pieces. They have no name for the lister to key
+  on, so it holds their count as a ceiling that may only fall (parked 5161a).~~ Each names its sweep now, 94 still
+  empty and two written in (item 5176, above).
+- A row read by several sweeps names one in `SWEPT_INLINE`. The lister checks that the test's variable is read, not
+  that the test reads that row: the map behind it is item 5176's probe, which is not kept.
 
 
 ## 63. Parity held out, eighteenth: row 132 from 7745, a dead shooter's army does not charge (item 5173)

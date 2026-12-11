@@ -16,7 +16,7 @@ use crate::combat::Obj;
 use crate::economy::RESOURCES;
 use crate::economy::cost;
 use crate::territory;
-use crate::world::{Pos, UNITS_PER_TILE, cell, tile, vector_dist};
+use crate::world::{Pos, UNITS_PER_TILE, cell, tile};
 use crate::{Building, Player, Sim};
 
 /// `TypeIndex` 0x163, `THEPRESIDENT` — what The Senator becomes
@@ -3062,7 +3062,6 @@ impl Sim {
     /// heal — and the road replan, the function's last statement.
     pub(crate) fn process_building_tail(&mut self, b: usize, frame: i64) {
         const CITY_ATTACK_DECAY: i64 = 200;
-        let who = self.buildings[b].owner;
         let phase = self.buildings[b].phase(frame);
         if !self.buildings[b].alive {
             return;
@@ -3084,27 +3083,12 @@ impl Sim {
             }
         }
         // The capture re-test, twice a second, with the nearest enemy land
-        // unit within sixteen tiles.
+        // unit `find_unit` walks to within sixteen tiles.
         let mut enemy_near = false;
         if phase & 63 == 0 && self.capture_eligible(b) {
-            let pos = self.buildings[b].pos;
-            let mut best: Option<(i32, usize)> = None;
-            for (i, u) in self.units.iter().enumerate() {
-                // A `find_unit`, so gaia is out of its space
-                // (`world::PLAYER_SLOTS`) — and a sheep cannot capture.
-                if !u.alive() || !u.on_map || u.is_gaia() || !self.is_enemy(who, u.owner) {
-                    continue;
-                }
-                if !matches!(u.kind.domain, crate::territory::attrition::Domain::Land) {
-                    continue;
-                }
-                let d = vector_dist(u.pos.x - pos.x, u.pos.y - pos.y);
-                if d <= 16 * UNITS_PER_TILE && best.is_none_or(|(bd, _)| d < bd) {
-                    best = Some((d, i));
-                }
-            }
+            let best = self.capture_enemy_near(b);
             enemy_near = best.is_some();
-            if let Some((_, u)) = best
+            if let Some(u) = best
                 && self.check_capture(b, u)
             {
                 return;
@@ -3168,7 +3152,33 @@ impl Sim {
     // Capture
     // ------------------------------------------------------------------
 
+    /// The capture re-test's search (`Build::process@0061edf0:649`):
+    /// `find_unit(building, SEARCH_ENEMY, who, 0xc00, 0, FILTER_DOMAIN 0)`,
+    /// the nearest enemy land unit by [`Sim::find_unit_walk`] (item 5177):
+    /// the last of a tie in walk order, and while `total_units` reaches
+    /// ring 4's count, only the ring's cells, which miss the disc's cell
+    /// (3, 4) off. Gaia is out of `find_unit`'s space, so a sheep cannot
+    /// capture.
+    pub(crate) fn capture_enemy_near(&self, b: usize) -> Option<usize> {
+        let who = self.buildings[b].owner;
+        self.find_unit_walk(self.buildings[b].pos, 16 * UNITS_PER_TILE, |i| {
+            let u = &self.units[i];
+            u.alive()
+                && u.on_map
+                && self.is_enemy(who, u.owner)
+                && matches!(u.kind.domain, crate::territory::attrition::Domain::Land)
+        })
+        .map(|(_, u)| u)
+    }
+
     /// `BuildData::check_capture_eligible`: a city building, active, at zero.
+    ///
+    /// The original asks `level > 5` with `flags & 0x20` set and `> 4` with
+    /// it clear. No building passes the lineage test with it clear: the bit
+    /// is set at `SubObject::init` from that same test and never cleared on
+    /// a live building, and 1,528 of 1,528 lineage buildings on the 196
+    /// readable packets hold it (item 5174, ledger A-10, `docs/CITIES.md`
+    /// §7.1). So `> 5` of every lineage building is the whole predicate.
     pub fn capture_eligible(&self, b: usize) -> bool {
         let bd = &self.buildings[b];
         bd.alive

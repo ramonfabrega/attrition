@@ -1132,8 +1132,9 @@ run192's block 14983 (Great Lakes) and by both long words.*
 Build::finished, after its gain_tech:
   if the building is(SENATE) and (h = get_gov_hero()) >= 0:
     if gov_hero_frame < 0: train(h)                  -- no queue, no pop test
-    else: the own FILTER_GOV_HERO unit within 0x20000 of the Senate
-          is set_type(h)                             -- SEAM
+    else: the own FILTER_GOV_HERO unit nearest the Senate, anywhere
+          (range −1, flags 0x20000; the last of a tie by (who, o),
+          item 5177) is set_type(h)                  -- SEAM
 get_gov_hero: none under leader_flags2 & 0x1000; else the first unit type
   below 0x192 whose unit_flags carry 0x4000000 (FLAGS digit 1, the six
   patriots) and one of whose three get_preq(i, −1) is get_gov()

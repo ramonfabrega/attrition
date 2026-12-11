@@ -165,6 +165,9 @@ pub fn get_damage_steps<F: DamageFacts>(
     // 1. Gunpowder arrows. **The write is dead**: nothing after this reads the
     // archery bit it clears (the sweep, item 3356, mutated the Gunpowder test's
     // answer and no row parted), so only the calls the test makes are observable.
+    // The listing is `and 0xfffdffff` at `6442a6`, then `or 0x40` (`GUN`) at
+    // `6442ab`, which the decompile drops (item 5174, which wired the input
+    // from the live leader).
     if f.attacker_fort_or_city() && f.gunpowder() {
         amask = (amask & !mask::ARCHERY) | mask::GUN;
     }

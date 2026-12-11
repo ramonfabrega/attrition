@@ -1885,34 +1885,31 @@ impl Sim {
             return;
         };
         if p.gov_hero_frame >= 0 {
-            let site = self.buildings[at].pos;
-            let mut best: Option<(i32, usize)> = None;
-            for u in 0..self.units.len() {
-                if !self.units[u].alive() || self.units[u].owner != who {
-                    continue;
-                }
-                let is_patriot = self.unit_tree(u).is_some_and(|t| {
-                    self.tables
-                        .tech_tree
-                        .kind(t)
-                        .unit()
-                        .is_some_and(|x| x.patriot)
-                });
-                if !is_patriot {
-                    continue;
-                }
-                let pos = self.units[u].pos;
-                let d = world::vector_dist(pos.x - site.x, pos.y - site.y);
-                if best.is_none_or(|(b, _)| d <= b) {
-                    best = Some((d, u));
-                }
-            }
-            if let Some((_, u)) = best {
+            if let Some(u) = self.senate_patriot_near(who, self.buildings[at].pos) {
                 self.unit_set_type(u, rec);
             }
             return;
         }
         self.build_train(at, rec);
+    }
+
+    /// The other arm's search: `find_unit(site, SEARCH_FRIENDLY, who, −1,
+    /// 0x20000, FILTER_GOV_HERO)`, the nearest of `who`'s own patriots by
+    /// [`Sim::find_unit_walk`]'s list arm (`−1`): every unit in `(who, o)`
+    /// order, the last of a tie, and no `on_map` test (`0x20000`, `:62`).
+    pub(crate) fn senate_patriot_near(&self, who: Player, site: world::Pos) -> Option<usize> {
+        self.find_unit_walk(site, -1, |u| {
+            self.units[u].alive()
+                && self.units[u].owner == who
+                && self.unit_tree(u).is_some_and(|t| {
+                    self.tables
+                        .tech_tree
+                        .kind(t)
+                        .unit()
+                        .is_some_and(|x| x.patriot)
+                })
+        })
+        .map(|(_, u)| u)
     }
 
     /// `Build::train@0062f9b0` — a unit born at a building.
