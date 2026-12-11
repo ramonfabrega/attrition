@@ -1535,9 +1535,9 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             over: None,
         }),
     }),
-    // run2353: row 130
+    // run2377: row 130 (run2353 the take `found` scored; item 5191)
     Some(super::held_out::FirstScore {
-        last: Some(5787),
+        last: Some(5847),
         found: super::held_out::Score {
             states: 5788,
             agreed: [
@@ -1567,25 +1567,15 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // shore test asks with the base barge, so who 3's Caravan `3/92`
         // keeps its paid cast on 3532; the first parting 3532 → 4579,
         // units, every line moved, and ours plays to the close (5670 →
-        // none).
+        // none). Item 5191 (§72): 4579 was the original against itself.
+        // run2377, a third take on run2353's own line, agrees with run2359
+        // on every set they share and parts from run2353 on frame 4578's
+        // (units 1963139553 against 196748257); the row is scored against
+        // run2377, to its close on 5847: every line 5,848 of 5,848, whole.
         moved: Some(super::held_out::Score {
-            states: 5788,
-            agreed: [
-                4579, 4602, 5788, 4590, 4591, 4607, 4590, 4609, 4673, 5738, 4982, 4591,
-            ],
-            first: &[
-                ("units", (4579, Some(1963139553), 196748257)),
-                ("builds", (4598, Some(3561130572), 2690419782)),
-                ("ammo", (4590, Some(2769718274), 1147374130)),
-                ("deaths", (4591, Some(3044026818), 3019975105)),
-                ("groups", (4607, Some(367144911), 790835152)),
-                ("guys", (4590, Some(2253840992), 1458954521)),
-                ("leaders", (4597, Some(4096777909), 3407666867)),
-                ("cities", (4658, Some(2105092480), 2333288835)),
-                ("items", (5028, Some(881329233), 3894479231)),
-                ("goods", (4982, Some(2949991996), 2928365115)),
-                ("world", (4591, Some(3288315679), 1638184847)),
-            ],
+            states: 5848,
+            agreed: [5848; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1610,19 +1600,24 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// 8), rows 50, 70, 90 and 150 whole. The drain of 2026-12-10: (4, 8) ->
 /// (5, 8), row 110 whole on item 5168's rule (bisected, DECISIONS 182 §3).
 /// Item 5187: (5, 8) -> (6, 8), row 10 whole (`INSTANT_UNIT_BONUS`,
-/// `docs/RECGAME.md` §71).
-pub(crate) const TWENTIETH_LINE: (usize, usize) = (6, 8);
+/// `docs/RECGAME.md` §71). Item 5191: (6, 8) -> (7, 8), row 130 whole
+/// against run2377, the third take that sided with run2359 against run2353
+/// (`docs/RECGAME.md` §72).
+pub(crate) const TWENTIETH_LINE: (usize, usize) = (7, 8);
 
 /// **The twentieth battery** (item 5145; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
 /// as-found strata, the open line and `tools/repin_held.py` (residue 10 by
 /// run) read it as they read the nineteen. Item 5145 mints every file; row
-/// `k` is `run2347 + k`.
+/// `k` is `run2347 + k`, row 130 excepted (run2377, item 5191).
 pub(crate) const TWENTIETH: super::held_out::Battery = super::held_out::Battery {
     label: "Parity held out, twentieth",
     item: 5145,
     run: 2347,
-    runs: &[],
+    // Row 130 is run2377, a third take on run2353's line (item 5191):
+    // run2353 parts from run2359 and run2377 on frame 4578's set, and those
+    // two agree on every set they share.
+    runs: &[2347, 2348, 2349, 2350, 2351, 2352, 2377, 2354],
     items: &[],
     table: &HELD_OUT_TWENTIETH,
     scores: &TWENTIETH_SCORES,
