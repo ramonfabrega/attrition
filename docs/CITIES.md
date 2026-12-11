@@ -2503,6 +2503,10 @@ heal, ejection), then the sites' `construct_hits` refresh.
 - **`Build::activate`'s Chinese arm's `Wall::mask_me(1, REGEN_NONE)`** (item 5000, parked 5000a): the
   conversion to the Town re-types the building and ours' `SimHead::mask_me` re-masks nothing;
   `City::check_upgrade`'s same call is built (`docs/RECGAME.md` §19.6). No diff reaches the Chinese arm yet.
+- **`Build::finished@00628490`'s city arm counts a nested upgrade twice too** (item 5179, parked 5179a): it
+  reads `get_pop_value` before its `set_type`, calls `find_buildings` (which ends in `check_upgrade`) and adds
+  the difference after, as `City::check_upgrade` does (`docs/RECGAME.md` §65). This crate ports no queued city
+  type, so it carries no overlap there. No row parts on it.
 - **A hangar's transfer: the plane's strafe order and a refused exit**
   (item 4873, §6.6): the emulator on run1853's packet shows the chain walk
   reach `come_out`; the strafe order (`0064cd20:196`) and the dead squad's
