@@ -9677,6 +9677,83 @@ fn a_land_unit_struck_by_a_ship_it_cannot_reach_steps_away_from_it() {
     let _ = foe;
 }
 
+/// **The step-away's test sweeps with `nocoll`** (item 5190,
+/// `docs/RECGAME.md` §71): `Unit::target_opportunity@005fffc0:423` asks
+/// `find_attack_pos(this, o, who, 1, &x, &y, 1)`, and the last `1` is
+/// `UnitType::find_nearby_spot`'s `param_12`, which takes a passable
+/// candidate with no collision test (`0061e334`). Row 30's Flamethrower
+/// `7/81` (TI 131, land), struck from the sea by `6/2` (TI 348) on 7137,
+/// found a spot on the shore round the ship and attacked it in theirs,
+/// where ours swept pairwise, found every shore candidate taken, and
+/// stepped away. Here the ship's one land tile within the sweep is held
+/// by a blocker: pairwise refuses it, `nocoll` takes it, and the hit is
+/// answered with an `ATTACK`.
+#[test]
+fn the_step_away_s_sweep_takes_an_occupied_shore_spot() {
+    use crate::orders::Body;
+    let (mut sim, shooter) = at_war();
+    let mut short = sim.tables.unit_types[shooter].clone();
+    short.combat.max_range = 1;
+    short.combat.block_radius = 48;
+    short.combat.domain = Domain::Land;
+    short.kind.domain = Domain::Land;
+    let short = sim.add_unit_type(short);
+    let mut ship = sim.tables.unit_types[shooter].clone();
+    ship.combat.max_range = 10;
+    ship.combat.domain = Domain::Sea;
+    ship.kind.domain = Domain::Sea;
+    let ship = sim.add_unit_type(ship);
+    let mut wall = sim.tables.unit_types[shooter].clone();
+    wall.combat.block_radius = 0x180;
+    wall.combat.big_radius = 0x180;
+    let wall = sim.add_unit_type(wall);
+    let at = Pos::new(0x6000, 0x6000);
+    let t = at.tile();
+    for dx in -20..=20 {
+        for dy in -20..=20 {
+            sim.world.set_tile_mask(Pos::new(t.x + dx, t.y + dy), 0x20);
+        }
+    }
+    let foe = put(&mut sim, 1, ship, at);
+    let me = put(&mut sim, 0, short, Pos::new(at.x, at.y - 14 * 0xc0));
+    // The far arm's ring (`local_2c`): `(range + 2) · 0xc0` past both radii.
+    let ring =
+        sim.profile(Obj::Unit(foe)).big_radius + sim.profile(Obj::Unit(me)).big_radius + 3 * 0xc0
+            - 0x60;
+    let shore = Pos::new(at.x, at.y - ring);
+    let st = shore.tile();
+    for dx in -1..=1 {
+        sim.world.set_tile_mask(Pos::new(st.x + dx, st.y), 0);
+    }
+    // Each blocker's bits seated (`CollCheck`), which the land asker's
+    // pairwise test reads through `collide_here`.
+    for dx in [-0xc0, 0, 0xc0] {
+        let w = put(&mut sim, 1, wall, Pos::new(shore.x + dx, shore.y));
+        sim.coll_add(w);
+    }
+    sim.frame = 7137;
+    let here = sim.units[me].pos;
+    let site = super::SITE_ATTACK_POS_OPPORTUNITY;
+    assert_eq!(
+        sim.find_attack_pos(me, Obj::Unit(foe), here, site),
+        None,
+        "every shore spot is taken pairwise (shore {shore:?}, ring {ring:#x}, me {here:?})"
+    );
+    let spot = sim
+        .find_attack_pos_nocoll(me, Obj::Unit(foe), here, site)
+        .expect("nocoll takes the passable spot");
+    assert_eq!(spot.tile().y, st.y, "on the shore: {spot:?}");
+    sim.target_opportunity(me, Obj::Unit(foe), 7137);
+    assert!(
+        matches!(
+            sim.units[me].orders.front().map(|o| o.body),
+            Some(Body::Attack(_))
+        ),
+        "it attacks, not steps away: {:?}",
+        sim.units[me].orders.front().map(|o| o.body)
+    );
+}
+
 /// **A lethal turn's crew clears its disc where the turn laid it** (item
 /// 4972, `docs/RECGAME.md` §17.4). `Object::take_damage@00652020`'s turn
 /// arm runs before `Unit::close@0060ee50`, and `Guy::set_new_location`
