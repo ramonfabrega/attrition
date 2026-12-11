@@ -784,6 +784,21 @@ impl Sim {
         let Some((_, b)) = best else {
             return false;
         };
+        if std::env::var("RON_PROBE_5199").is_ok() && i64::from(who) == 7 {
+            let bd = &self.buildings[b];
+            eprintln!(
+                "PROBE5199 frs f{} u{} found b{} owner {} index {} pos {:?} damage {}",
+                self.frame, u, b, bd.owner, bd.index, bd.pos, bd.damage
+            );
+            for (k, m) in self.buildings.iter().enumerate() {
+                if m.owner == who && m.index == bd.index {
+                    eprintln!(
+                        "PROBE5199 mine b{} alive {} active {} pos {:?} damage {}",
+                        k, m.alive, m.active, m.pos, m.damage
+                    );
+                }
+            }
+        }
         if let crate::Owner::Player(p) = self.world.owner_at(self.buildings[b].pos)
             && p != who
             && !self.is_ally(who, p)
