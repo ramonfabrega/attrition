@@ -16,7 +16,8 @@ A two-entry table in a temporary file, rows 13 and 33 of a sixth battery, and lo
 (h) residue 7 is the sixteenth's, in its own file and spelling its types by path: a row's
     `moved` is written there as `super::held_out::Score` (item 5093);
 (i) a residue played again at another map size is found by run: row 0 as run2258 is the
-    nineteenth's, as any other run the first's, and a log scoring both keeps both (item 5126).
+    nineteenth's, as any other run the first's, and a log scoring both keeps both (item 5126;
+    row 10 as run2347 is the twentieth's, as any other run the second's (item 5145).
 """
 import contextlib
 import io
@@ -159,6 +160,13 @@ class RepinHeld(unittest.TestCase):
         self.assertEqual(rh.battery_of(0, '2266'), 'SCORES')
         self.assertEqual(rh.battery_of(12, '2258'), 'EIGHTEENTH_SCORES')
         self.assertEqual(rh.FILES[rh.battery_of(0, '2258')].name, 'held_nineteenth.rs')
+        # The twentieth replays residue 10, the second battery's, by its runs (item 5145).
+        self.assertEqual(rh.battery_of(10, '2347'), 'TWENTIETH_SCORES')
+        self.assertEqual(rh.battery_of(150, '2354'), 'TWENTIETH_SCORES')
+        self.assertEqual(rh.battery_of(10, '1730'), 'SCORES_SECOND')
+        self.assertEqual(rh.battery_of(10, '2355'), 'SCORES_SECOND')
+        self.assertEqual(rh.battery_of(0, '2347'), 'SCORES')
+        self.assertEqual(rh.FILES[rh.battery_of(10, '2347')].name, 'held_twentieth.rs')
         log = LOG_33.replace('row 33 run1789', 'row 0 run1462') + LOG_33.replace('row 33 run1789', 'row 0 run2258')
         self.assertEqual(sorted(rh.parse(log)), [(0, '1462'), (0, '2258')])
         table = (TABLE.replace('SCORES_SIXTH', 'NINETEENTH_SCORES').replace('row 13', 'row 0')
