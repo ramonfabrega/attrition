@@ -10109,3 +10109,58 @@ only difference between the two range tests on this call is read from ours' prob
 - `Build::process`'s near-sighting gate (`61eec4`) still asks `is_in_range`. No row has parted there.
 
 **The next word, 10203** (units, guys). run2361's ranges end at 10295, so the next word's widening is on disk.
+
+## 78. Parity held out, twenty-first: row 85 from 2560, a rival's wonder quarter is of its live clock (item 5195)
+
+**Row 85's first parting moves 2560 → 9328** (units and guys; world 9446, cities 9455, ammo 9441, groups 9449,
+builds and leaders 9451, deaths 9458, goods 9879), on run2370 (Great Lakes, Industrial start, the Huge map with
+eight seats). Items become whole, 13,333 of 13,333, beside walls: 2 of 12 lines. Ours is no longer over on 9909;
+the original closes on 13332 and ours is not over by then. Re-pinned with `repin_held.py --row 85 --write`.
+
+**The booking's mechanism was not the leaf.** The solve's two-byte fits all named leaders record 0's
+`who..ally_mask` range, which is the whole `LeaderData` image from `who`, not its alliances. The ranges name record
+2's `make_list`.
+
+**The value diff, 2560** (run2379, `print_ranges … item5178-row085-24000.rcx run2379/map-14 2558 2560 --all`):
+2558 and 2559 agree on every line. On 2560 three ranges part, all leaders record 2 (who 2, the American computer,
+team 0), `make_list[k]` 307 to 309, as (`t`, `val`):
+
+| k | ours | theirs |
+|---|---|---|
+| 307 | 536 Versailles, 228,571 | 535 Angkor Wat, 228,571 |
+| 308 | 535 Angkor Wat, 228,571 | 533 Porcelain Tower, 152,380 |
+| 309 | 533 Porcelain Tower, 152,380 | 530 Colosseum, 152,380 |
+
+Every other field of the three entries agrees (`escrow` 1, `city` 2, `cat` 8). Theirs' list is ours' without
+Versailles (TypeIndex 536, `BASE_BUILDTYPES` 414 + 122 in `buildingrules.xml`). The values agree wherever both hold
+an entry, so the difference is a predicate, not a price.
+
+**The sites.** `--rec builds:-1` on 2560 holds two Versailles sites, equal on both sides: who 1's `1/2034` (unstarted,
+`job_counter` 0, `frame_started` −1) and who 5's `5/2028` (`job_counter` 156,328, `constr_time` 700,000, 22 %). Who
+1 and who 5 are rivals of who 2 (teams 0, 1, 0, 1, 2, 3, 2, 3). Who 5 is French (tribe 10).
+
+**The listing.** `Leader::create_buildings@006c1be0`'s wonder branch walks every seated leader. A rival with the
+type queued drops it when a site's `job_counter (+0x48) / vslot +0x18c(0)` passes `0.25`. Build vslot `+0x18c` is
+`BuildData::construct_time@0062d5c0` (`vtables.txt`): the live clock, the stored `+0x50` with the American first
+wonder, the Hanging Gardens, the President near and the Iroquois senate applied. For a French wonder only the
+President arm can apply: `700,000 · 100 / (THEPRESIDENT_BUILDING_SPEED 33 + 100)` = 526,315, and 4 · 156,328 =
+625,312 is past it. Ours divided by the stored 700,000, under it, and kept the offer.
+
+**Built.** `wonder_value`'s rival arm divides by [`Sim::construct_time_of`], the clock `rival_wonders` already reads
+(item 5106), cross-multiplied in `i64` (`crates/sim/src/ai/ai_build.rs`). Test:
+`a_rival_s_quarter_is_of_its_live_clock_with_its_president_near` (sim, `ai/ai_build/tests.rs`): a rival's site 22 %
+through its stored clock keeps the offer, and its President beside it drops the offer. Mutation: the divisor back at
+`constr_time` turns it red on the second assert; `tools/mutate.py`, `mutation: held — zsh exited 101`.
+
+**After.** `print_ranges … 2558 13333` reads 0 ranges: the record holds sets to 8370, where the tracer's 20 GiB
+cap ended it, so every line agrees on 2558 to 8370. The next word, **9328** (units, guys), lies past the record.
+
+**Diff-backed**: every line through 9327 on row 85, and the make-list on 2560. That the President arm is the one that
+applied to `5/2028` is read from the listing (the only arm a French wonder reaches) and the closed print, not from a
+probe of ours' clock on that site.
+
+**Not established.**
+- The original's compare is `float` (`__real_3e800000 < (float)job / (float)time`). Ours is the exact rational. The
+  two part only where the quotient's rounding lands on the other side of 0.25 (the same `SEAM` as `rival_wonders`).
+- The ally arm (`num_queued[t]` of an ally, the type dropped whatever the progress) is unchanged and was not read
+  against the listing here.
