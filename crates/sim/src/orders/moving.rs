@@ -3050,6 +3050,22 @@ impl Sim {
         angle: Angle,
         region: Option<u16>,
     ) -> Option<Pos> {
+        self.find_nearby_spot_in_region_coll(u, centre, (min, max, step), angle, region, false)
+    }
+
+    /// [`Self::find_nearby_spot_in_region`] with the original's `nocoll`
+    /// (`find_nearby_spot`'s `param_12`), which `find_attack_pos`'s unit
+    /// sweep passes through from its caller (item 5190): set, a passable
+    /// candidate is taken with no collision test ([`Coll::None`]).
+    pub(crate) fn find_nearby_spot_in_region_coll(
+        &self,
+        u: usize,
+        centre: Pos,
+        (min, max, step): (i32, i32, i32),
+        angle: Angle,
+        region: Option<u16>,
+        nocoll: bool,
+    ) -> Option<Pos> {
         self.spot_sweep_in(
             Seeker::Unit(u),
             centre,
@@ -3058,7 +3074,7 @@ impl Sim {
             step,
             angle,
             None,
-            Coll::Pairwise,
+            if nocoll { Coll::None } else { Coll::Pairwise },
             false,
             region,
         )

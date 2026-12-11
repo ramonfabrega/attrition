@@ -823,14 +823,14 @@ fn a_land_asker_sweeps_only_its_own_region_for_a_sea_target() {
     attack(&mut sim, far_ship);
     assert_eq!(sim.attack_pos_region(a, Obj::Unit(far_ship)), Some(west));
     assert_eq!(
-        sim.chase_spot(a, Obj::Unit(far_ship), from, 1000, true),
+        sim.chase_spot(a, Obj::Unit(far_ship), from, 1000, true, false),
         None,
         "no spot across the line for a land asker's sea target"
     );
     // The ship by the line: the ring's west arc is the asker's.
     attack(&mut sim, near_ship);
     let p = sim
-        .chase_spot(a, Obj::Unit(near_ship), from, 1000, true)
+        .chase_spot(a, Obj::Unit(near_ship), from, 1000, true, false)
         .expect("a spot on the asker's side");
     assert_eq!(
         region_at(&sim, p),
@@ -841,14 +841,14 @@ fn a_land_asker_sweeps_only_its_own_region_for_a_sea_target() {
     attack(&mut sim, far_soldier);
     assert_eq!(sim.attack_pos_region(a, Obj::Unit(far_soldier)), None);
     let p = sim
-        .chase_spot(a, Obj::Unit(far_soldier), from, 1000, true)
+        .chase_spot(a, Obj::Unit(far_soldier), from, 1000, true, false)
         .expect("a land target's ring is open");
     assert_eq!(region_at(&sim, p), Some(east));
     // No `ATTACK` at the head: no region, the far ship's ring answers.
     sim.units[a].orders.clear();
     assert_eq!(sim.attack_pos_region(a, Obj::Unit(far_ship)), None);
     assert!(
-        sim.chase_spot(a, Obj::Unit(far_ship), from, 1000, true)
+        sim.chase_spot(a, Obj::Unit(far_ship), from, 1000, true, false)
             .is_some(),
         "an asker with no attack order sweeps every region"
     );
