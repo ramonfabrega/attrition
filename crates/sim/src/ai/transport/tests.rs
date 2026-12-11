@@ -857,6 +857,9 @@ fn a_merchant_fleet_is_counted_at_sea_and_a_barge_never_is() {
 #[test]
 fn a_caravan_s_route_slot_goes_with_it_onto_the_fleet_and_back() {
     let mut f = fix();
+    // `do_cast`'s shore test asks with the base barge whatever the caster
+    // (item 5189), and the original's tree always carries one.
+    barge(&mut f.sim);
     let mut fleet_t = UnitType {
         hits: 50,
         moves: 25,
