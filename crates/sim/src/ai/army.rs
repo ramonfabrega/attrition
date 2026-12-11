@@ -1194,6 +1194,11 @@ impl Sim {
     /// `Army::process@006f93d0` (§5–§6): the walk of
     /// [`crate::ai::army::army_process_view::army_process`] over this army's slot.
     pub fn army_process(&mut self, who: Player, slot: usize, bypass: bool) {
+        if std::env::var("RON_PROBE_5194").is_ok() && (6578..=6583).contains(&self.frame) && who == 6 {
+            let a = &self.ai.armies[6].list[slot];
+            eprintln!("P5194 f{} process who 6 slot {slot} bypass {bypass} status {:#x} num {} units {} pos ({},{}) target {:?}",
+                self.frame, a.status, a.num_units, a.units.len(), a.pos.x, a.pos.y, a.target);
+        }
         crate::ai::army::army_process_view::army_process(
             &mut SimProcess { s: self, who, slot },
             bypass,
@@ -1634,6 +1639,15 @@ impl Sim {
             if dist(self.units[u].pos, c) <= 0xc00 {
                 count += 1;
             }
+        }
+        if std::env::var("RON_PROBE_5194").is_ok() && (6578..=6583).contains(&self.frame) && who == 6 {
+            let a = &self.ai.armies[6].list[slot];
+            let mut att = 0; let mut near = 0;
+            for &u in &a.units.clone() {
+                let k = self.action_of(u).and_then(|i| self.units[u].orders.get(i)).map(|o| o.index());
+                if k == Some(10) { att += 1; if dist(self.units[u].pos, a.pos) < 0xc00 { near += 1; } }
+            }
+            eprintln!("P5194 f{} engaged? who 6 slot {slot} count {count} n {n} attacking {att} near_pos {near}", self.frame);
         }
         count != 0 && count > n / 4
     }
