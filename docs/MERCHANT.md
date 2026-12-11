@@ -118,6 +118,9 @@ Six things worth saying about that:
   who=1's Merchant `1/156` (TI 61) takes good 25 with who=2's Citizens
   `2/3`, `2/40` and `2/83` inside `0xc00` of its cell
   (`diff::held_out::tests::row_133_s_merchant_is_not_kept_off_a_good_by_citizens_on_run1797`).
+  The search is `find_unit`'s walk (item 5177): while `total_units`
+  reaches ring 4's count, the ring's cells, which miss the disc's cell
+  (3, 4) off, so an enemy there does not refuse the good.
 - **The floor is 1, and it is only reachable through danger.** With
   `base ≥ 200 − 10·(list length)` and the bonus non-negative, the `max(·,
   1)` matters exactly where the danger map is large — which is the war
