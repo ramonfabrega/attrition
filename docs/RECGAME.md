@@ -9939,9 +9939,6 @@ the built DLL's bytes differ from take to take, so a build artifact is not ruled
 same (pool lane 1) and the paces differed (4.9 frames a second at 60 s in run2353, 9.9 in run2377). A fourth take
 or a ranges take of run2353's line would say whether a take parts this way again.
 
-script, over both `rontrace.log.sums`). Which take is the game is not established. Scored against run2359, row
-130 is whole.
-
 ## 73. Parity held out, twenty-first: residue 5 on the Huge map with eight seats (item 5178)
 
 **The rule** (DECISIONS 179 §4, 182 §3): the row rule's next at the Huge size, residue 5's eight rows, the third
