@@ -262,10 +262,15 @@ impl Sim {
             None => {
                 let m = unit.movement;
                 let open = m.crew_des == Some(self.frame - 1) && m.facing != m.heading;
+                // A parked figure's own point and `des` (item 5193,
+                // [`crate::units::anim::Guy::parked`]).
+                let (at, des) = guy
+                    .parked
+                    .map_or((m.body.pos, m.body.pos), |p| (p.at, p.des));
                 (
-                    m.body,
+                    crate::movement::Body { pos: at, ..m.body },
                     m.facing,
-                    m.body.pos,
+                    des,
                     if open { m.heading } else { m.facing },
                 )
             }

@@ -467,6 +467,17 @@ pub struct Guy {
     /// it, so it has none either (`Guy::do_turn@005d97a0:37` recurses only
     /// into the trackless crew).
     pub follow: Option<Follow>,
+    /// **A trackless crew figure's own point while it stands off its
+    /// leader** (item 5193, `docs/RECGAME.md` §76). `None` is the rule:
+    /// a trackless crew figure stands on guy 0's body. A figure whose
+    /// piece loses its track keeps its `x`/`y` and `des` at that moment,
+    /// because `Guy::update_gpiece@005d8530:66–68` zeroes the track and
+    /// writes no point. It stays until guy 0's crew loop tells it guy 0's
+    /// point ([`Sim::crew_des`]) and its own `Guy::move` snaps it there
+    /// (`005d9240`, `LAB_005d96cb`: a figure with no track goes straight to
+    /// `des`). Row 30's who 7 `4200` (TI 269) on 10203: guy 2 holds
+    /// (38220, 25252) through 10231 in theirs.
+    pub parked: Option<Parked>,
     /// A pivot figure's turret (`docs/COMBAT.md` §55): zero on every
     /// figure whose piece has no `<RESTRICTION>` row.
     pub turret: Turret,
@@ -562,6 +573,42 @@ impl Turret {
     }
 }
 
+/// A trackless crew figure's own `x`/`y` (`+0xc`/`+0x10`) and `des`
+/// (`+0x5c`/`+0x60`) while they are not guy 0's ([`Guy::parked`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Parked {
+    /// Where the figure stands.
+    pub at: Pos,
+    /// Where its leader last told it to be.
+    pub des: Pos,
+}
+
+impl Guy {
+    /// The point this figure stands on, with `lead` guy 0's body point:
+    /// a tracked figure's own body, a parked one's point, else the
+    /// leader's.
+    pub fn point(&self, lead: Pos) -> Pos {
+        match (self.follow, self.parked) {
+            (Some(f), _) => f.body.pos,
+            (None, Some(p)) => p.at,
+            (None, None) => lead,
+        }
+    }
+
+    /// `Guy::move@005d9240`'s trackless arm for a parked figure, after its
+    /// head copied the point into `last`: a figure off its `des` goes
+    /// straight there (`LAB_005d96cb`), and one that lands on `lead`, guy
+    /// 0's point, is the leader's again.
+    pub fn parked_move(&mut self, lead: Pos) {
+        if let Some(p) = &mut self.parked {
+            p.at = p.des;
+            if p.at == lead {
+                self.parked = None;
+            }
+        }
+    }
+}
+
 /// A crew guy's own body — `GuyData`'s second half, for the guys
 /// `Guy::move`'s third branch walks.
 ///
@@ -633,6 +680,7 @@ impl Guy {
             queued_attack: 0,
             aim: None,
             follow: None,
+            parked: None,
             turret: Turret::ZERO,
             last: None,
             z_held: None,
@@ -1106,16 +1154,30 @@ impl Sim {
             }
             let track = self.roster.art.tracks.get(&piece).copied();
             let guy = &mut self.units[u].guys[n];
+            // `:66–68` write the track and no point: a figure that loses
+            // its track stands where it stood ([`Guy::parked`], item 5193),
+            // and one that gains a track starts its body from that point.
+            let own = guy.parked.map_or((at, at), |p| (p.at, p.des));
             guy.follow = match (guy.follow, track) {
                 (Some(f), Some(track)) => Some(Follow { track, ..f }),
-                (None, Some(track)) => Some(Follow {
-                    body: crate::movement::Body::at(at),
-                    des: at,
-                    facing,
-                    des_angle: facing,
-                    track,
-                }),
-                (_, None) => None,
+                (None, Some(track)) => {
+                    guy.parked = None;
+                    Some(Follow {
+                        body: crate::movement::Body::at(own.0),
+                        des: own.1,
+                        facing,
+                        des_angle: facing,
+                        track,
+                    })
+                }
+                (Some(f), None) => {
+                    guy.parked = (f.body.pos != at || f.des != at).then_some(Parked {
+                        at: f.body.pos,
+                        des: f.des,
+                    });
+                    None
+                }
+                (None, None) => None,
             };
         }
     }
@@ -2652,6 +2714,7 @@ impl Sim {
                     crew.last = Some((f.des, angle));
                     crew.seat_heights();
                 } else {
+                    crew.parked = None;
                     let angle = crew.last.map_or(facing, |(_, a)| a);
                     crew.last = Some((seat, angle));
                     crew.seat_heights();
@@ -3150,13 +3213,14 @@ impl Sim {
         // The body a crew figure walks and the point and facing its last
         // `Guy::move` began from (`Guy::last`) are the walk's, not the
         // clock's: a dumped clock carries neither.
-        let (follow, last) = (guys[g].follow, guys[g].last);
+        let (follow, last, parked) = (guys[g].follow, guys[g].last, guys[g].parked);
         // `turret_inc` is the walk's as well: no reader parses the dump's
         // `*((dword*) &turret_inc)` (item 4420).
         let inc = guys[g].turret.inc;
         guys[g] = Guy {
             follow,
             last,
+            parked,
             turret: Turret { inc, ..guy.turret },
             ..guy
         };
@@ -3205,6 +3269,7 @@ impl Sim {
                 }
             });
             self.units[u].guys[g].follow = follow;
+            self.units[u].guys[g].parked = None;
         }
     }
 }

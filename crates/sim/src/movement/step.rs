@@ -92,9 +92,12 @@ impl Sim {
             }
             guy.last = Some(match guy.follow {
                 Some(f) => (f.body.pos, f.facing),
-                None => (m.body.pos, m.facing),
+                None => (guy.point(m.body.pos), m.facing),
             });
             guy.move_head_heights();
+            if guy.follow.is_none() {
+                guy.parked_move(m.body.pos);
+            }
         }
         // `Guy::move:55`'s `des_angle == angle` — the heading against the
         // facing, read before this frame's turn. It decides both the
@@ -191,8 +194,12 @@ impl Sim {
         unit.movement.facing = follow.facing;
         // The trackless crew's heads, after guy 0's turn (above).
         for g in late {
-            unit.guys[g].last = Some((m.body.pos, follow.facing));
-            unit.guys[g].move_head_heights();
+            let guy = &mut unit.guys[g];
+            guy.last = Some((guy.point(m.body.pos), follow.facing));
+            guy.move_head_heights();
+            // A parked figure's own `Guy::move` (item 5193): to the `des`
+            // guy 0's crew loop wrote above, which is guy 0's point.
+            guy.parked_move(pos);
         }
         // **`guy_flags & 2` is cleared here, after `Guy::move`**
         // (`Guy::process@005e0230:28`), not at the head of the unit's
@@ -317,6 +324,14 @@ impl Sim {
             self.world.height() * world::UNITS_PER_CELL,
         );
         for (g, guy) in self.units[u].guys.iter_mut().enumerate() {
+            // A parked trackless figure is told guy 0's point (`:81–82`,
+            // a zero track) and, on a snap, put there (item 5193).
+            if let Some(p) = &mut guy.parked {
+                p.des = from;
+                if snap && g >= crate::units::anim::SQUAD_SIZE {
+                    guy.parked = None;
+                }
+            }
             let Some(f) = &mut guy.follow else {
                 // **A trackless crew figure takes the snap's `last_angle`
                 // too** (item 5159, `docs/RECGAME.md` §48): the loop
@@ -359,6 +374,7 @@ impl Sim {
     pub(crate) fn guys_last_on_point(&mut self, u: usize) {
         let m = self.units[u].movement;
         for g in &mut self.units[u].guys {
+            g.parked = None;
             let (at, facing) = g
                 .follow
                 .map_or((m.body.pos, m.facing), |f| (f.body.pos, f.facing));

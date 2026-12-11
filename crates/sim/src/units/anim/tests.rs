@@ -70,6 +70,77 @@ fn an_unpack_puts_a_trackless_crew_figure_on_its_leader() {
     );
 }
 
+/// **A crew figure whose track is dropped without a re-seat keeps its
+/// point** (item 5193, `docs/RECGAME.md` §76): `Guy::update_gpiece@005d8530`
+/// writes `gpiece` and the track and no point, so the figure stands where
+/// its tracked body stood, `des` there too, until guy 0's crew loop tells
+/// it guy 0's point and its own `Guy::move` goes straight there
+/// (`LAB_005d96cb`). Row 30's who 7 `4200` (TI 269) guy 2 on 10203 to
+/// 10231. Made to fail with `update_gpiece` dropping the point.
+#[test]
+fn a_crew_figure_whose_track_is_dropped_keeps_its_point() {
+    let mut s = sim_at(1);
+    let ty = s.add_unit_type(UnitType {
+        hits: 100,
+        ..UnitType::default()
+    });
+    s.tables.unit_types[ty].combat.packs = true;
+    s.tables.unit_types[ty].combat.crew_size = 1;
+    s.tables.unit_types[ty].type_index = 0x7f;
+    let piece = |guy: i32, gender: bool| {
+        0x7f - 0x32
+            + FIRST_UNIT_PIECE
+            + PIECES_PER_CREW * guy
+            + if gender { PIECES_PER_GENDER } else { 0 }
+    };
+    for guy in 0..2 {
+        for gender in [false, true] {
+            s.roster
+                .art
+                .piece_lengths
+                .insert(piece(guy, gender), BTreeMap::new());
+        }
+    }
+    s.roster.art.tracks.insert(piece(1, true), (-96, 144));
+    let at = Pos::new(0x4000, 0x4000);
+    let mut unit = Unit::new(1, 3, at, 100);
+    unit.ty = Some(ty);
+    unit.on_map = true;
+    let u = s.add_unit(unit);
+    s.units[u].guys = vec![Guy::fresh(-1), Guy::fresh(-1)];
+    s.units[u].movement.body.pos = at;
+    s.units[u].combat.packed = true;
+    s.update_gpiece(u);
+    s.set_new_location(u, at, true);
+    let offset = s.units[u].guys[1].follow.expect("tracked").body.pos;
+    assert_ne!(offset, at);
+    // The piece swaps with no re-seat.
+    s.units[u].combat.packed = false;
+    s.update_gpiece(u);
+    let guy = s.units[u].guys[1];
+    assert_eq!(guy.follow, None, "the piece names no track");
+    assert_eq!(
+        guy.parked,
+        Some(Parked {
+            at: offset,
+            des: offset
+        }),
+        "the figure stands where it stood"
+    );
+    let record = s.guy_record(u, 1);
+    let word = |k: usize| i32::from_le_bytes(record[k - 8..k - 4].try_into().unwrap());
+    assert_eq!(
+        (word(0xc), word(0x10), word(0x5c), word(0x60)),
+        (offset.x, offset.y, offset.x, offset.y),
+        "the guys line prints its own x, y and des"
+    );
+    // Guy 0's crew loop tells it guy 0's point; its own move goes there.
+    let facing = s.units[u].movement.facing;
+    s.crew_des(u, at, facing, false);
+    s.units[u].guys[1].parked_move(at);
+    assert_eq!(s.units[u].guys[1].parked, None, "on its leader again");
+}
+
 /// **The unpack's re-seat** (`cast_unpack@006709c0:60`–`:63`, item
 /// 1608): a crew figure whose unpacked piece still tracks, at another
 /// offset, is put on the new offset the frame it unpacks rather than
@@ -194,6 +265,7 @@ fn animal(s: &mut Sim, who: Player, o: i16, piece: i32, anim: i8, cur: u32, end:
         queued_attack: 0,
         aim: None,
         follow: None,
+        parked: None,
         turret: Turret::ZERO,
         last: None,
         z_held: None,
@@ -794,6 +866,7 @@ fn the_mirror() {
         queued_attack: 0,
         aim: None,
         follow: None,
+        parked: None,
         turret: Turret::ZERO,
         last: None,
         z_held: None,
@@ -950,6 +1023,7 @@ fn a_wander_onto_an_occupied_cell_is_not_ordered() {
             queued_attack: 0,
             aim: None,
             follow: None,
+            parked: None,
             turret: Turret::ZERO,
             last: None,
             z_held: None,
@@ -1034,6 +1108,7 @@ fn university(anims: &[i8]) -> (Sim, usize, Vec<usize>) {
             queued_attack: 0,
             aim: None,
             follow: None,
+            parked: None,
             turret: Turret::ZERO,
             last: None,
             z_held: None,
