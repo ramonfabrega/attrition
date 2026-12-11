@@ -1437,22 +1437,26 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // whole (7,236 -> 13,715). A city that finishes keeps the disk its
         // site laid: who 1's `1/2044` sets no `CITY_RADIUS` on 6286, the 46
         // tiles an unmask had cleared stay clear, as theirs.
+        // Item 5190 (§74): 7138 -> 9769 (units, builds, ammo, guys; groups
+        // 9771, world 9774). The step-away's `find_attack_pos` sweeps with
+        // `nocoll`: who 7's Flamethrower `7/81`, struck from the sea by
+        // `6/2` on 7137, takes a shore spot and attacks, as theirs.
         moved: Some(super::held_out::Score {
             states: 13715,
             agreed: [
-                7138, 7151, 13715, 7139, 7160, 7138, 7139, 7149, 7159, 13715, 7258, 7141,
+                9769, 9769, 13715, 9769, 9786, 9771, 9769, 9779, 9790, 13715, 9953, 9774,
             ],
             first: &[
-                ("units", (7138, Some(3158673036), 3296951828)),
-                ("builds", (7146, Some(2893102634), 3522903595)),
-                ("ammo", (7139, Some(1318488513), 60459130)),
-                ("deaths", (7160, Some(1760267891), 3865673297)),
-                ("groups", (7138, Some(2632781132), 3493467438)),
-                ("guys", (7139, Some(2420161227), 1478540188)),
-                ("leaders", (7146, Some(3284167530), 118319980)),
-                ("cities", (7147, Some(2224638482), 2176076305)),
-                ("goods", (7234, Some(971655199), 1479165987)),
-                ("world", (7141, Some(3274498492), 3285508540)),
+                ("units", (9769, Some(2286054708), 1209036074)),
+                ("builds", (9769, Some(3488426125), 2416584280)),
+                ("ammo", (9769, Some(1287704163), 1874517182)),
+                ("deaths", (9786, Some(3747871886), 2760244302)),
+                ("groups", (9771, Some(3163883031), 206112174)),
+                ("guys", (9769, Some(51510968), 1601306286)),
+                ("leaders", (9777, Some(1005163906), 3584464256)),
+                ("cities", (9789, Some(1984986011), 1727036313)),
+                ("goods", (9935, Some(3432075017), 3573370635)),
+                ("world", (9774, Some(3674870945), 1374426273)),
             ],
             over: None,
         }),

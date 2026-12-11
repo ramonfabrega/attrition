@@ -9938,3 +9938,71 @@ close. **Not established**: why run2353 parted. The tracer and executable are th
 the built DLL's bytes differ from take to take, so a build artifact is not ruled out by hash), the lane was the
 same (pool lane 1) and the paces differed (4.9 frames a second at 60 s in run2353, 9.9 in run2377). A fourth take
 or a ranges take of run2353's line would say whether a take parts this way again.
+
+script, over both `rontrace.log.sums`). Which take is the game is not established. Scored against run2359, row
+130 is whole.
+
+## 74. Parity held out, twentieth: row 30 from 7138, the step-away sweeps with nocoll (item 5190)
+
+**Row 30's first parting moves 7138 → 9769** (units, builds, ammo and guys; groups 9771, world 9774, leaders 9777,
+deaths 9786, cities 9789, goods 9935), on run2348 (East Indies, age 5). Items stay whole, 13,715 of 13,715.
+Re-pinned with `repin_held.py --row 30 --write`.
+
+**The value diff, 7138** (run2361, `print_ranges … item5145-row030-24000.rcx run2361/map-18 7135 7138 --all`):
+7135 to 7137 agree on every line. On 7138, 18 ranges part, every one on who 7's Flamethrower `7/81` (TypeIndex 131,
+land; unit slot 1160, at (45600, 10534), `z` 55) or on the groups it moved between. Units record 81: `orders_x`,
+`orders_y` (47112, 10440) ours and (45600, 10534) theirs, `dest_angle` 1034813440 and −2053111808, `group` 450 and
+469, `path.length` 1 and 0. The order: ours holds one `MOVE_TO` (1) to (47112, 10440). Theirs holds one `ATTACK`
+(10). Read by position, theirs' ranges are count 1, type 10, node 0, and the target (`o` 2, who 6, uid 311). Groups:
+ours empties 469, takes slot 2 (450, building `7/2043`'s group, open because `get_open_slot` takes a building group)
+for the Flamethrower, and zeroes the emptied last slot 451's `ox`/`oy` (`push_equals_last`). `last_group` is 450
+in ours and 451 in theirs. Theirs changes none of the three groups.
+
+**Which side acted: both, differently.** On 7137 the sea unit `6/2` (TypeIndex 348, at (40968, 10776), on an
+`ATTACK` on `7/81`) strikes the Flamethrower on both sides: `damage` 13 → 19, `damage_who` 6, `damage_o` 2. Theirs
+answers it with `add_attack_order` on the ship. Ours' answer was `Sim::step_away_from_sea`: a probe's backtrace on
+ours' `push_group` reads `target_opportunity` → `target_opportunity_in` → `step_away_from_sea` → `push_group`.
+
+**The predicate.** `Unit::target_opportunity@005fffc0:417`–`:452` steps a responder with no order away from a sea
+attacker when its `max_range` is below the attacker's, the attacker is sea, it is land, and `find_attack_pos(this,
+o, who, 1, &x, &y, 1)` returns 0. The seven-argument thunk `@00602e60` passes its last argument through as
+`find_attack_pos@00601280`'s `param_8`. That function hands `param_8` to one place, the unit target's
+`UnitType::find_nearby_spot` (`:362`–`:366`), as its `param_12`. `find_nearby_spot@0061de70` jumps a passable
+candidate (land: not water, `0x30 != 0x20`) to `LAB_0061e334`, and there `param_12 != 0` accepts it with no
+`find_collision` (`:179`). The mandatory fallback's sweep (`:904`) passes 0. Of `find_attack_pos`'s callers only
+`target_opportunity` passes 1 here; `Unit::fight` (`:533`, `:1059`) and `check_target_path` (`:147`) pass 0, and
+`Unit::do_attack` (`:93`, `:101`) retries with 1 after a 0. `param_3` (1 here) makes the sweep's filter
+`FILTER_CAN_COLLIDE` (5) where 0 makes it `FILTER_NOT_ME` (3) (`:266`), and `Coll::Pairwise` takes both on one path.
+Ours' `find_attack_pos` carried no `nocoll` and swept pairwise.
+
+**The measurement.** A probe on ours' sweep on 7137 (centre the ship, radii 1728 to 1920, step 96, no region): pairwise
+finds none, `nocoll` finds (42888, 10680). The far arm (`local_2c`, the ship more than `(range + 8)` tiles off) takes
+the sweep's spot unconditionally. So theirs' call returns 1, the step-away does not fire, and the tail adds the
+attack.
+
+**Built.**
+- `Sim::find_attack_pos_nocoll` (`crates/sim/src/combat/attack_pos.rs`): `find_attack_pos` with `param_8` set. It
+  reaches `chase_spot`'s sweep alone, through `find_nearby_spot_in_region_coll` (`crates/sim/src/orders/moving.rs`),
+  as `Coll::None`.
+- `Sim::step_away_from_sea` asks it.
+- Test: `the_step_away_s_sweep_takes_an_occupied_shore_spot` (sim). The ship's one shore within the sweep is held by
+  blockers with their bits seated: pairwise finds nothing, `nocoll` takes the shore, and the hit is answered with an
+  `ATTACK`. Mutation: the step-away asking the plain `find_attack_pos` fails it (the unit steps away, `MOVE_TO` to
+  (24600, 20376)); `tools/mutate.py`, `mutation: held — zsh exited 101`.
+
+**Diff-backed**: every line through 9768 on row 30, and the Flamethrower's `ATTACK` on 7138. The probe's sweep numbers
+are ours' own. That theirs' sweep found a spot is inferred from the dump (no step-away, the attack) and the listing;
+no packet read it.
+
+**Not established.**
+- `Unit::do_attack`'s retry with `nocoll` after a 0 (`:101`) is not checked against ours' `do_attack`.
+- `FILTER_CAN_COLLIDE` and `FILTER_NOT_ME` are taken as one path (`Coll::Pairwise`'s own reading); no capture separates
+  them.
+
+**`GAME_END` (78, 79) → (79, 79)** on the merged tree (item 5191's row 130 took it from (77, 79) first), item 5188's named regression mended: row 30 parts on 9769 and is over on its
+tick again, 13715, won by team 3 as theirs (`ENDS`, run2348: (0, 0, −1, −1) → (160, 95, 1, 5); the lane gate's
+`GAME END row 30 run2348 last 13714 … over Some(13715) won 0xa0 defeated 0x5f victory_type 1 defeat_type 5`). Like
+item 5184's, that end comes on a game parted before it, from 9769.
+
+**The next word, 9769** (units, builds, ammo, guys). run2361's ranges end at 10295, so the next word's widening is on
+disk.
