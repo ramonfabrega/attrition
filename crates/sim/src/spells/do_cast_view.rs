@@ -372,7 +372,7 @@ impl DoCastClock for SimDoCast<'_> {
         // §6.1, step 3). run2359, frame 3531: who 3's Caravan `3/92` (TI 59)
         // finds water for the barge and none for its fleet, so theirs pays
         // and keeps the cast at the head, which `cast_transport` then spends
-        // doing nothing (`docs/RECGAME.md` §70).
+        // doing nothing (`docs/RECGAME.md` §72).
         let barge = self
             .sim
             .tables

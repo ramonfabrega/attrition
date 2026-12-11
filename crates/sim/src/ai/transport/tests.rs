@@ -2794,7 +2794,7 @@ fn a_boat_s_damage_comes_ashore_on_its_squad_s_tail() {
 }
 
 /// **The shore test asks with the base barge, whatever the caster**
-/// (item 5189, `docs/RECGAME.md` §70; `docs/TRANSPORT.md` §6.1 step 3):
+/// (item 5189, `docs/RECGAME.md` §72; `docs/TRANSPORT.md` §6.1 step 3):
 /// `Unit::do_cast@005ebfe0`'s first-frame test is `find_nearby_spot` on
 /// `unittypes[0x140]`, `TRANSPORTBARGE` itself; only `cast_transport`
 /// picks a caravan's `MERCHANTFLEET`. So a caravan whose fleet has no
