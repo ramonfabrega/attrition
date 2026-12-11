@@ -1517,7 +1517,29 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: Some(5188),
         },
-        moved: None,
+        // Item 5179 (`docs/RECGAME.md` §65): `check_upgrade`'s nested
+        // step counted twice, who=2's `pop` 6 → 8 on 524; the first
+        // parting 524 → 2549, world.
+        moved: Some(super::held_out::Score {
+            states: 5788,
+            agreed: [
+                3532, 3544, 5788, 3533, 3559, 3549, 3533, 3534, 3586, 5120, 3636, 2549,
+            ],
+            first: &[
+                ("units", (3532, Some(4038178896), 2052967013)),
+                ("builds", (3540, Some(3306797591), 70629918)),
+                ("ammo", (3533, Some(1427252497), 1418273750)),
+                ("deaths", (3559, Some(1278172961), 3434507454)),
+                ("groups", (3544, Some(3140858795), 1636873147)),
+                ("guys", (3533, Some(102863187), 1875743143)),
+                ("leaders", (3534, Some(343857825), 1005509357)),
+                ("cities", (3556, Some(1656883190), 517146603)),
+                ("items", (4304, Some(3898215801), 3932818817)),
+                ("goods", (3636, Some(3614787575), 1808549892)),
+                ("world", (2549, Some(3536962260), 3185827440)),
+            ],
+            over: Some(5670),
+        }),
     }),
     // run2354: row 150
     Some(super::held_out::FirstScore {

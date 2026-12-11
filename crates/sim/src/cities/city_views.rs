@@ -393,7 +393,7 @@ impl CheckUpgradeView for SimUpgrade<'_> {
         self.sim.find_buildings(self.c);
     }
     /// **The delta is the whole call's, nested upgrades included** (item
-    /// 5179, `docs/RECGAME.md` §19.7): `City::check_upgrade@00738b20` takes
+    /// 5179, `docs/RECGAME.md` §65): `City::check_upgrade@00738b20` takes
     /// `before` ahead of its `set_type` and adds `get_pop_value() − before`
     /// after its `find_buildings`, which ends in `check_upgrade` again. A
     /// city ready twice — a Village whose new Senate makes it a Town ready
