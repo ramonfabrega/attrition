@@ -9298,6 +9298,8 @@ reads it. Every other caller asks it of a living unit.
 
 - Tests: `row_132_s_army_3_5_does_not_charge_for_its_dead_mlrs_on_7745` (rondata) and `a_dead_member_is_in_no_army`
   (sim).
+- Mutation: `army_of` without the liveness test (`tools/mutate.py`, committed tree). Result: `mutation: held — zsh
+  exited 101`, the list on 7745 `[118 184 160 195 168 …]` against the pinned `[… 195 199 168 …]`.
 
 **Diff-backed**: groups record 195 and the six members on 7745 (run2246), and the row's eleven whole lines.
 
