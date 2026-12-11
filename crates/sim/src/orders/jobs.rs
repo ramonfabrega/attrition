@@ -122,14 +122,23 @@ impl Sim {
     /// the ring's first water point in the original and stood in ours
     /// (`docs/AI.md` §151).
     ///
-    /// SEAM: the arm after it (`007102d6`–`0071039e`) — a member carrying
-    /// citizens (`count_inside(PEASANTS)`) swarming a **land** building is
-    /// searched as its `inside_down` passenger's type. No member of a
-    /// swarm here carries anyone.
+    /// **The arm after it** (`007102d6`–`0071039e`, item 5180): a member
+    /// carrying citizens (`ObjectData::count_inside(COUNT_PEASANTS, 0)`
+    /// non-zero) swarming a **land** building (its type's `+0x218` 0) is
+    /// searched as its `inside_down` passenger's type (`+0x3e` the owner,
+    /// `+0x28` the index; its own type while the index is negative). The
+    /// passenger is the head of the chain, citizen or not
+    /// ([`Self::cargo_chain`]). Row 10 of the twentieth (run2360, state
+    /// 3535): who=4's Transport Freighter `4/118` (`TypeIndex` 322, sea)
+    /// carries the Citizen `4/2`, and its `do_build` re-swarm of the site
+    /// `4/2043` finds a land spot as the Citizen, (16200, 24792), where the
+    /// ring asked as a ship found none and the build was dropped.
     pub(super) fn swarm_seeker_type(&self, u: usize, b: usize) -> Option<usize> {
         let t = self.buildings[b].ty?;
-        if self.tables.build_types[t].domain() != crate::cities::build::BuildDomain::Water
-            || crate::cities::build::is_dock(&self.tables.build_types, t)
+        if self.tables.build_types[t].domain() != crate::cities::build::BuildDomain::Water {
+            return self.passenger_seeker_type(u);
+        }
+        if crate::cities::build::is_dock(&self.tables.build_types, t)
             || !self.is_peasant(u)
             || self.transport_level(self.units[u].owner)
                 < crate::ai::transport::TransportType::Civilian
@@ -137,6 +146,26 @@ impl Sim {
             return None;
         }
         self.barge_type(self.units[u].owner)
+    }
+
+    /// `007102d6`–`0071039e`'s land arm of [`Self::swarm_seeker_type`]: the
+    /// type of the passenger at the head of `u`'s chain when `u` carries a
+    /// citizen, else `None` (the member's own type).
+    fn passenger_seeker_type(&self, u: usize) -> Option<usize> {
+        let chain = self.cargo_chain(u);
+        if !chain.iter().any(|&x| self.is_peasant(x)) {
+            return None;
+        }
+        chain.first().and_then(|&x| self.units[x].ty)
+    }
+
+    /// `ObjectData::count_inside(u, COUNT_PEASANTS, 0)` of a unit host: the
+    /// citizens aboard ([`Self::cargo_chain`]).
+    pub(crate) fn peasants_aboard(&self, u: usize) -> usize {
+        self.cargo_chain(u)
+            .into_iter()
+            .filter(|&x| self.is_peasant(x))
+            .count()
     }
 
     /// One ring query of `Group::action_swarm_around`'s member arm

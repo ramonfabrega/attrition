@@ -415,7 +415,7 @@ fn seeker_type<V: SwarmView>(v: &mut V, p: i32, m: i32, b: i32, who: i32) -> i32
 /// - The busy test is the crate's own (item 3988): a pack or unpack at the
 ///   head, its entering/exiting half a SEAM where it is defined.
 /// - SEAM: the idle-citizens filter (the site's type's slot `+0x90` is not carried, so
-///   `idle` stays 0), a unit carrying citizens (the inside count) and the
+///   `idle` stays 0) and the
 ///   `GATHER` arm's predicate (`is(0x1a4)`; this crate swarms `Build` and
 ///   `Repair` only) answer no; the report of an illegal order is not
 ///   modelled. `BUILD_AT`'s clear of the site's `+0x60 & 0x2000` is
@@ -628,8 +628,8 @@ impl SwarmView for SimSwarm<'_> {
             0x7fff
         }
     }
-    fn m_count_inside(&mut self, _p: i32, _m: i32) -> i32 {
-        0
+    fn m_count_inside(&mut self, _p: i32, m: i32) -> i32 {
+        self.sim.peasants_aboard(m as usize) as i32
     }
     fn m_castable(&mut self, _p: i32, m: i32) -> bool {
         self.sim
@@ -655,11 +655,17 @@ impl SwarmView for SimSwarm<'_> {
             .barge_type(p as crate::world::Player)
             .map_or(-1, |t| t as i32)
     }
-    fn m_inside(&self, _p: i32, _m: i32) -> (i32, i32) {
-        (0, -1)
+    fn m_inside(&self, _p: i32, m: i32) -> (i32, i32) {
+        // The chain's head as a unit index (this view's member numbering),
+        // with its owner.
+        self.sim.cargo_chain(m as usize).first().map_or((0, -1), |&x| {
+            (i32::from(self.sim.units[x].owner), x as i32)
+        })
     }
-    fn unit_type_of(&self, _owner: i32, _idx: i32) -> i32 {
-        0x7fff
+    fn unit_type_of(&self, _owner: i32, idx: i32) -> i32 {
+        // The crate's unit-type index, the space `current_upgrade` answers
+        // in; the ring helper rebuilds the seeker from the member itself.
+        self.sim.units[idx as usize].ty.map_or(0x7fff, |t| t as i32)
     }
     fn find_nearby_spot(
         &mut self,
