@@ -1442,23 +1442,26 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // city's nine-cell walk reads the cell's object chain, a body on it
         // included: who 2's Air Defense Gun `2/2049` stands at (14400,
         // 46464) on both sides, refused at (10, 53) for who 4's dead `4/29`.
+        // Item 5188 (§70): 6286 -> 7138 (groups, units; world 7141), items
+        // whole (7,236 -> 13,715). A city that finishes keeps the disk its
+        // site laid: who 1's `1/2044` sets no `CITY_RADIUS` on 6286, the 46
+        // tiles an unmask had cleared stay clear, as theirs.
         moved: Some(super::held_out::Score {
             states: 13715,
             agreed: [
-                6686, 6686, 13715, 6686, 6704, 6689, 6686, 6376, 6376, 7236, 7075, 6286,
+                7138, 7151, 13715, 7139, 7160, 7138, 7139, 7149, 7159, 13715, 7258, 7141,
             ],
             first: &[
-                ("units", (6686, Some(2853204165), 1833788936)),
-                ("builds", (6686, Some(3652920766), 2712731101)),
-                ("ammo", (6686, Some(2556104988), 4049342350)),
-                ("deaths", (6704, Some(3653654058), 3708311086)),
-                ("groups", (6687, Some(3458406063), 714938010)),
-                ("guys", (6686, Some(3583402020), 1353670364)),
-                ("leaders", (6376, Some(255479553), 4071575295)),
-                ("cities", (6376, Some(286726002), 3895596911)),
-                ("items", (7236, Some(1165952196), 1)),
-                ("goods", (7000, Some(884885264), 262031112)),
-                ("world", (6286, Some(1366358990), 61602720)),
+                ("units", (7138, Some(3158673036), 3296951828)),
+                ("builds", (7146, Some(2893102634), 3522903595)),
+                ("ammo", (7139, Some(1318488513), 60459130)),
+                ("deaths", (7160, Some(1760267891), 3865673297)),
+                ("groups", (7138, Some(2632781132), 3493467438)),
+                ("guys", (7139, Some(2420161227), 1478540188)),
+                ("leaders", (7146, Some(3284167530), 118319980)),
+                ("cities", (7147, Some(2224638482), 2176076305)),
+                ("goods", (7234, Some(971655199), 1479165987)),
+                ("world", (7141, Some(3274498492), 3285508540)),
             ],
             over: None,
         }),

@@ -3784,8 +3784,9 @@ and calls `SimHead::mask_me`, which is empty under the SEAM "the city arm's `mas
 
 **Not established.** That the city on (152, 48) is a Chinese leader's and took this arm (players' tribes 4, 15 and
 11 on the run's lobby; the bonus is the nation table's index 14). `mask_me`'s footprint order and the Town's mask
-against the Village's, which decide which tile gains the bit. The build: `SimHead::mask_me` as `BuildType::mask_me`'s
-`set_blocked_at` pass over the Town's footprint, red first on row 96's 2489.
+against the Village's, which decide which tile gains the bit. ~~The build: `SimHead::mask_me` as `BuildType::mask_me`'s
+`set_blocked_at` pass over the Town's footprint, red first on row 96's 2489.~~ Built by item 5188 (§70) as
+`Sim::mask_building(b, true)`, when the city arm's `mask_city` it leaned on was removed.
 
 **The event is the Town's upgrade, not the Chinese arm** (item 5000). No leader of row 96 is Chinese (ours'
 `Nation::chinese` is false on all three seats). The city on (152, 48) is who=1's `1/2012`, a Village on 2488 and a
@@ -9733,3 +9734,55 @@ who 3's Caravan `3/92` (TI 59, slot 954) at (40277, 57798). `orders.count` 2 our
 of type 14 at the head, where ours' head is type 1 (`orders_x`, `orders_y` (35256, 53112) ours, (40277, 57798)
 theirs, the Caravan's own point). Five ranges stand in the original alone (call sites 0x4860c3, 0x4860d1, 0x4860df,
 0x7303ac, 0x7303be). run2359 holds the ranges to 5787.
+
+## 70. Parity held out, twentieth: row 30 from 6286, a city that finishes keeps the disk its site laid (item 5188)
+
+**Row 30's first parting moves 6286 → 7138** (groups and units; ammo and guys 7139, world 7141, builds and leaders
+7146, cities 7147, deaths 7160, goods 7234), on run2348 (East Indies, age 5, the Huge map with eight seats, closed by
+the original on 13714). **Items are whole**, 13,715 of 13,715, where they agreed on 7,236. Re-pinned with
+`repin_held.py --row 30 --write`.
+
+**The value diff, 6286** (run2361, `print_ranges … item5145-row030-24000.rcx run2361/map-18 6283 6286 --all`): one
+range parts, the world line's section 6 `mask` (`TData.mask`, two bytes a tile, 360 × 360 tiles). 46 bytes, every
+one a high byte: bit `0x100`, `CITY_RADIUS`, set in ours and clear in theirs, on tiles (256, 196) to (266, 212),
+cells (64, 49) to (66, 53). On 6285 the two masks agree. From 6285 to 6286 **theirs' mask does not change at all**,
+and ours adds the 46 tiles and nothing else.
+
+**Which side acted: ours.** On 6286 who 1's city `1/2044` (type 414, at (47712, 40032), tile (248, 208)) finishes on
+both sides: `flags` 35 → 39 and `city` −1 → 2. The 46 tiles are inside its disk (the nearest 13.7 tiles from its
+centre, radius about 20), but they were clear on 6285 on both sides. The site's disk was laid when it started, and an
+earlier unmask cleared a lens out of it that no re-lay restored. The lens is bounded by an arc on the east, a
+neighbouring city's rim. Ours' `Sim::activate` city arm called `mask_city(c, true)` after `init_city` and laid the
+disk again. That set the lens.
+
+**The predicate.** `Wall::mask_city@0063e310` is a plain disk (`even_circle_radius[r]` tiles, `| 0x100` or
+`& 0xfeff`, gated on the building's `flags & 0x20`). It has two callers in the export: `BuildType::mask_me@006312a0:253`
+and `Leader::gain_tech@006dcb60:1350` (the Civic arm, ours' `civic_epoch_sweep`). `Build::activate@00623e20`'s city
+arm goes from `Cities::init_city` to `City::find_buildings` (`:482`). Neither `init_city`, `City::init` nor
+`Wall::activate@0063e4b0` reaches `mask_me`. `City::find_buildings@007384c0` calls `mask_me(0)` only on another
+player's building it takes over, and `City::check_upgrade@00738b20` calls `mask_me(1)` only behind
+`ready_to_upgrade`. `activate`'s one `mask_me` is the head's Chinese arm (`:146`): `set_type(0x19f)`, then
+`Wall::mask_me(1, REGEN_NONE)`.
+
+**Built.**
+- `Sim::activate`'s city arm masks nothing. The disk is the site's, from `Wall::start`'s `mask_me`.
+- `SimHead::mask_me`, the Chinese arm's `Wall::mask_me(1, REGEN_NONE)`, was a no-op that leaned on the removed
+  `mask_city`. It is now `Sim::mask_building(b, true)`: the Town's footprint, and its disk at
+  `LeaderData::get_radius` of the new type, because the building has no city record yet. `mask_building` lays no
+  road on the mask, which is what `REGEN_NONE` does.
+- Test: `a_finished_city_keeps_the_disk_its_site_laid` (sim). A site's disk is laid when the site starts. A tile
+  cleared out of it stays clear when the city finishes.
+
+**Diff-backed**: the world line through 7140, and the 46 tiles on 6286 on both sides. That theirs' activation lays
+no disk is read off the export's callers of `mask_city`, and the dump agrees: theirs' mask is the same on 6285 and
+6286.
+
+**Not established.**
+- Which unmask cleared the lens before 6285. Both sides agree on it, so it parts nothing.
+- The Chinese arm's `mask_me` is built from the reading alone. No row has a Chinese city founded since this build.
+
+**A named regression: `GAME_END` (78, 79) → (77, 79).** Row 30 was over on its tick, 13715, won by team 3 (§66).
+That end came on a game parted from 6286. With the parting at 7138, ours is not over by the original's close on
+13714 (`ENDS`, run2348: (160, 95, 1, 5) → (0, 0, −1, −1)). The row's walk from 7138 is the next word's.
+
+**The next word, 7138** (groups and units). run2361 holds every line's ranges to 10295.
