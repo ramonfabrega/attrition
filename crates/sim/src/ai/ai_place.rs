@@ -959,6 +959,13 @@ impl Sim {
                     score = score.wrapping_add(plenty).wrapping_mul(w1);
                 }
                 compares::push(cell.x, cell.y, score);
+                if std::env::var_os("RON_PROBE_5181").is_some() && frame == 4957 && ident == Ident::AirDefense {
+                    let f = self.find_friends(rec, cell, city, who);
+                    eprintln!(
+                        "CAND idx {idx} cell ({}, {}) d {d} f {f} val {} sp {sp} score {score} best {best} nocity {nocity} tower {tower} fort {is_fort} rings {rings}",
+                        cell.x, cell.y, self.world.cell_data(cell).val
+                    );
+                }
                 if score < best {
                     break 'cand;
                 }
