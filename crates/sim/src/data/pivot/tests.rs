@@ -3825,17 +3825,162 @@ const SWEPT_EMPTY: &[(&str, &str, u32)] = &[
     ("FLOAT_LANDS_300_A12_N9", "RON_RELEASE_TABLE_300", 5161),
 ];
 
-/// Rows of `RELEASES` whose list is written inline as `float_lands: &[]`,
-/// with no name for this guard to key on: 96 on item 5161's base, across
-/// 31 pieces (parked 5161a). The count may fall, never rise.
-const INLINE_EMPTY_CEILING: usize = 96;
+/// Each row of `RELEASES` whose list is written inline as `float_lands:
+/// &[]`, keyed as the source writes it — `(piece, anim, time, node)` — and
+/// the every-cell test that read it and found the list empty: its
+/// variable, and the item that ran it (item 5176; parked 5161a). Item
+/// 5176 mapped the 96 rows item 5161 counted by a probe in `release` and
+/// `release_node` over every `the_original_s_*` test, each with its table
+/// on disk: 89 were read by a passing sweep, and the other seven, pieces
+/// 194's and 149's, were swept by item 5176, two of them into lists. A row
+/// read by several sweeps names its piece's own, else one that reads it.
+const SWEPT_INLINE: &[(i32, &str, u32, i32, &str, &str)] = &[
+    (139, "ATTACK2", 13, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (139, "ATTACK3", 18, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (194, "ATTACK2", 21, 0, "RON_RELEASE_TABLE_5176", "5176"),
+    (194, "ATTACK3", 1, 0, "RON_RELEASE_TABLE_5176", "5176"),
+    (166, "ATTACKWALK", 3, 0, "RON_RELEASE_TABLE_166", "3511"),
+    (166, "ATTACKWALK", 9, 0, "RON_RELEASE_TABLE_166", "3511"),
+    (166, "ATTACKWALK", 17, 0, "RON_RELEASE_TABLE_166", "3511"),
+    (166, "ATTACKWALK", 29, 0, "RON_RELEASE_TABLE_166", "3511"),
+    (166, "ATTACK1", 3, 0, "RON_RELEASE_TABLE_166", "3511"),
+    (166, "ATTACK1", 9, 0, "RON_RELEASE_TABLE_166", "3511"),
+    (166, "ATTACK1", 12, 0, "RON_RELEASE_TABLE_166", "3511"),
+    (166, "ATTACK1", 17, 0, "RON_RELEASE_TABLE_166", "3511"),
+    (166, "ATTACK1", 29, 0, "RON_RELEASE_TABLE_166", "3511"),
+    (166, "ATTACK2", 9, 0, "RON_RELEASE_TABLE_166", "3511"),
+    (166, "ATTACK3", 3, 0, "RON_RELEASE_TABLE_166", "3511"),
+    (166, "ATTACK3", 20, 0, "RON_RELEASE_TABLE_166", "3511"),
+    (166, "ATTACK3", 24, 0, "RON_RELEASE_TABLE_166", "3511"),
+    (166, "ATTACK3", 29, 0, "RON_RELEASE_TABLE_166", "3511"),
+    (168, "ATTACK1", 1, 0, "RON_RELEASE_TABLE_168", "3518"),
+    (137, "ATTACKWALK", 18, 0, "RON_RELEASE_TABLE_137", "2997"),
+    (137, "ATTACK1", 18, 0, "RON_RELEASE_TABLE_137", "2997"),
+    (137, "ATTACK2", 16, 0, "RON_RELEASE_TABLE_137", "2997"),
+    (138, "ATTACKWALK", 18, 0, "RON_RELEASE_TABLE_138", "3633"),
+    (138, "ATTACK1", 18, 0, "RON_RELEASE_TABLE_138", "3633"),
+    (138, "ATTACK2", 16, 0, "RON_RELEASE_TABLE_138", "3633"),
+    (138, "ATTACK3", 20, 0, "RON_RELEASE_TABLE_138", "3633"),
+    (149, "ATTACKWALK", 18, 0, "RON_RELEASE_TABLE_5176", "5176"),
+    (149, "ATTACK1", 18, 0, "RON_RELEASE_TABLE_5176", "5176"),
+    (149, "ATTACK2", 16, 0, "RON_RELEASE_TABLE_5176", "5176"),
+    (150, "ATTACKWALK", 18, 0, "RON_RELEASE_TABLE_150", "3714"),
+    (150, "ATTACK1", 18, 0, "RON_RELEASE_TABLE_150", "3714"),
+    (150, "ATTACK2", 16, 0, "RON_RELEASE_TABLE_150", "3714"),
+    (169, "ATTACKWALK", 12, 0, "RON_RELEASE_TABLE_169", "3738"),
+    (169, "ATTACKWALK", 20, 0, "RON_RELEASE_TABLE_169", "3738"),
+    (169, "ATTACK2", 9, 0, "RON_RELEASE_TABLE_169", "3738"),
+    (169, "ATTACK2", 20, 0, "RON_RELEASE_TABLE_169", "3738"),
+    (169, "ATTACK2", 22, 0, "RON_RELEASE_TABLE_169", "3738"),
+    (169, "ATTACK2", 24, 0, "RON_RELEASE_TABLE_169", "3738"),
+    (145, "ATTACK1", 18, 0, "RON_RELEASE_TABLE", "602"),
+    (296, "ATTACK1", 3, 0, "RON_RELEASE_TABLE_296", "1257"),
+    (296, "ATTACK2", 3, 0, "RON_RELEASE_TABLE_296", "1257"),
+    (296, "ATTACK3", 3, 0, "RON_RELEASE_TABLE_296", "1257"),
+    (491, "ATTACK2", 13, 0, "RON_RELEASE_TABLE_491", "1776"),
+    (491, "ATTACK3", 18, 0, "RON_RELEASE_TABLE_491", "1776"),
+    (1898, "ATTACKWALK", 18, 0, "RON_RELEASE_TABLE_1898", "3383"),
+    (1898, "ATTACK1", 18, 0, "RON_RELEASE_TABLE_1898", "3383"),
+    (1898, "ATTACK2", 16, 0, "RON_RELEASE_TABLE_1898", "3383"),
+    (1898, "ATTACK3", 20, 0, "RON_RELEASE_TABLE_1898", "3383"),
+    (157, "ATTACK1", 12, 0, "RON_RELEASE_TABLE_157", "3645"),
+    (157, "ATTACK2", 13, 0, "RON_RELEASE_TABLE_157", "3645"),
+    (156, "ATTACKWALK", 18, 0, "RON_RELEASE_TABLE_156", "3588"),
+    (156, "ATTACK1", 18, 0, "RON_RELEASE_TABLE_156", "3588"),
+    (156, "ATTACK2", 16, 0, "RON_RELEASE_TABLE_156", "3588"),
+    (153, "ATTACKWALK", 18, 0, "RON_RELEASE_TABLE_153", "3632"),
+    (153, "ATTACK1", 18, 0, "RON_RELEASE_TABLE_153", "3632"),
+    (153, "ATTACK2", 16, 0, "RON_RELEASE_TABLE_153", "3632"),
+    (232, "ATTACK2", 4, 0, "RON_RELEASE_TABLE_4159R5", "4159r5"),
+    (844, "ATTACK1", 12, 0, "RON_RELEASE_TABLE_4159R5", "4159r5"),
+    (844, "ATTACK2", 13, 0, "RON_RELEASE_TABLE_4159R5", "4159r5"),
+    (844, "ATTACK3", 18, 0, "RON_RELEASE_TABLE_4159R5", "4159r5"),
+    (198, "ATTACK2", 21, 0, "RON_RELEASE_TABLE_4559", "4559"),
+    (198, "ATTACK3", 1, 0, "RON_RELEASE_TABLE_4559", "4559"),
+    (231, "ATTACKWALK", 5, 0, "RON_RELEASE_TABLE_4559", "4559"),
+    (148, "ATTACK1", 8, 0, "RON_RELEASE_TABLE_4559", "4559"),
+    (148, "ATTACK2", 18, 0, "RON_RELEASE_TABLE_4559", "4559"),
+    (148, "ATTACK3", 12, 0, "RON_RELEASE_TABLE_4559", "4559"),
+    (148, "ATTACK3", 16, 0, "RON_RELEASE_TABLE_4559", "4559"),
+    (233, "ATTACKWALK", 12, 0, "RON_RELEASE_TABLE_4574", "4574"),
+    (233, "ATTACK2", 4, 0, "RON_RELEASE_TABLE_4574", "4574"),
+    (234, "ATTACKWALK", 4, 0, "RON_RELEASE_TABLE_4574", "4574"),
+    (234, "ATTACK1", 4, 0, "RON_RELEASE_TABLE_4574", "4574"),
+    (234, "ATTACK3", 4, 0, "RON_RELEASE_TABLE_4574", "4574"),
+    (147, "ATTACK1", 8, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (147, "ATTACK2", 18, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (147, "ATTACK3", 12, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (147, "ATTACK3", 16, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (340, "ATTACK2", 11, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (492, "ATTACK2", 13, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (492, "ATTACK3", 18, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (1352, "ATTACK1", 3, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (1352, "ATTACK3", 3, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (1576, "ATTACK2", 9, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (1576, "ATTACK2", 12, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (1576, "ATTACK2", 20, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (1576, "ATTACK2", 22, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (4234, "ATTACK1", 3, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (4234, "ATTACK1", 9, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (4234, "ATTACK1", 17, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (4234, "ATTACK2", 12, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (4234, "ATTACK2", 17, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (4234, "ATTACK2", 29, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (4234, "ATTACK3", 17, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (4234, "ATTACK3", 22, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (4234, "ATTACK3", 24, 0, "RON_RELEASE_TABLE_5007", "5007"),
+];
 
-/// **Every empty `float_lands` list names the sweep behind it** (item
-/// 5161): the lister of the named lists in `pivot.rs`, by piece, each
-/// swept or never. An empty list no sweep stands behind fails here, as
-/// does a [`SWEPT_EMPTY`] row whose list is gone or no longer empty, and
-/// one whose variable no test in this file reads. `--nocapture` prints
-/// the list.
+/// The `(piece, anim, time, node)` of each row of `RELEASES` written inline
+/// as `float_lands: &[]`, read off `pivot.rs`'s own source: a row opens on
+/// a bare `(` and its next three lines are the piece, the anim (by name,
+/// or by its number, which is read back to the name) and the time.
+fn inline_empty_rows(source: &str) -> Vec<(i32, String, u32, i32)> {
+    let start = source.find("\nconst RELEASES: ").expect("RELEASES");
+    let body = &source[start..];
+    let body = &body[..body.find("\n];\n").expect("RELEASES' end")];
+    let (mut lines, mut head, mut node, mut out) =
+        (body.lines().map(str::trim), None, None, Vec::new());
+    while let Some(line) = lines.next() {
+        if line == "(" {
+            let mut next = || lines.next().and_then(|l| l.strip_suffix(',')).unwrap_or("");
+            let (piece, anim, time) = (next(), next(), next());
+            head = Some((
+                piece.parse().unwrap_or_else(|_| panic!("a piece: {piece}")),
+                match anim {
+                    "10" => "ATTACKWALK",
+                    "11" => "ATTACK1",
+                    "12" => "ATTACK2",
+                    "13" => "ATTACK3",
+                    "14" => "ATTACKSPECIAL",
+                    _ => anim
+                        .strip_prefix("crate::units::anim::")
+                        .unwrap_or_else(|| panic!("an anim: {anim}")),
+                }
+                .to_string(),
+                time.parse().unwrap_or_else(|_| panic!("a time: {time}")),
+            ));
+            node = None;
+        } else if let Some(n) = line
+            .strip_prefix("node: ")
+            .and_then(|l| l.strip_suffix(','))
+        {
+            node = Some(n.parse().expect("a node"));
+        } else if line == "float_lands: &[]," {
+            let (piece, anim, time) = head.clone().expect("a row's head");
+            out.push((piece, anim, time, node.expect("a node")));
+        }
+    }
+    out
+}
+
+/// **Every empty `float_lands` list names the sweep behind it** (items
+/// 5161, 5176): the lister of the named lists in `pivot.rs`, by piece, and
+/// of the `RELEASES` rows written `&[]` inline, by key, each swept or
+/// never. An empty list no sweep stands behind fails here, as does a
+/// [`SWEPT_EMPTY`] or [`SWEPT_INLINE`] row whose list is gone or no longer
+/// empty, and one whose variable no test in this file reads. `--nocapture`
+/// prints the list.
 #[test]
 fn every_empty_float_lands_list_names_its_sweep() {
     let source = include_str!("../pivot.rs");
@@ -3874,11 +4019,50 @@ fn every_empty_float_lands_list_names_its_sweep() {
             "{name}: no test reads {var}"
         );
     }
-    let inline = source.matches("float_lands: &[],").count();
-    println!("{inline} rows inline as `float_lands: &[]`");
+    let inline = inline_empty_rows(source);
+    assert_eq!(
+        inline.len(),
+        source.matches("float_lands: &[],").count(),
+        "an inline empty list outside a `RELEASES` row this reads"
+    );
+    let mut unswept = Vec::new();
+    for (piece, anim, time, node) in &inline {
+        let swept: Vec<_> = SWEPT_INLINE
+            .iter()
+            .filter(|s| (s.0, s.1, s.2, s.3) == (*piece, anim.as_str(), *time, *node))
+            .collect();
+        match swept[..] {
+            [&(.., var, item)] => {
+                println!("swept {piece} {anim} {time} n{node} ({var}, item {item})")
+            }
+            [] => {
+                println!("never {piece} {anim} {time} n{node}");
+                unswept.push(format!("{piece} {anim} {time} n{node}"));
+            }
+            _ => panic!("{piece} {anim} {time} n{node}: named twice"),
+        }
+    }
+    println!(
+        "{} of {} inline empty rows swept",
+        inline.len() - unswept.len(),
+        inline.len()
+    );
+    for &(piece, anim, time, node, var, _) in SWEPT_INLINE {
+        assert!(
+            inline
+                .iter()
+                .any(|r| (r.0, r.1.as_str(), r.2, r.3) == (piece, anim, time, node)),
+            "{piece} {anim} {time} n{node}: gone or no longer empty"
+        );
+        assert!(
+            tests.contains(&format!("std::env::var(\"{var}\")")),
+            "{piece} {anim} {time} n{node}: no test reads {var}"
+        );
+    }
     assert!(
-        inline <= INLINE_EMPTY_CEILING,
-        "{inline} inline empty rows, ceiling {INLINE_EMPTY_CEILING}"
+        unswept.is_empty(),
+        "{} inline empty rows name no sweep: {unswept:?}",
+        unswept.len()
     );
     assert!(
         never.is_empty(),

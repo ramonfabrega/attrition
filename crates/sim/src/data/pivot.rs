@@ -3477,7 +3477,11 @@ const RELEASES: &[(i32, i8, u32, Release)] = &[
             at: [-16_889_647, -1_001_732, 26_665_501],
             // Item 5176: the sweep on run1224b's packet lands three cells
             // from just below.
-            float_lands: &[(130, 181, -54, 59), (167, 180, -79, 15), (257, 180, -15, -79)],
+            float_lands: &[
+                (130, 181, -54, 59),
+                (167, 180, -79, 15),
+                (257, 180, -15, -79),
+            ],
         },
     ),
     // **Piece 150, the Steppe Nomad** (unit type 200, `ELITENOMADS`; item
