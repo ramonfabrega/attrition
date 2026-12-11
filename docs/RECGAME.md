@@ -10162,4 +10162,54 @@ no point is read from the listing.
 - What swapped the pieces on 10203 (the unit's `unit_masks & 0x80000` did not change) is not read. Both sides agree
   on the pieces.
 
-**The next word, 11819** (units). run2361's ranges end at 10295, so the next word needs a ranges take.
+~~**The next word, 11819** (units). run2361's ranges end at 10295, so the next word needs a ranges take.~~ Taken
+(run2381) and built: §77, row 30 whole.
+
+## 77. Parity held out, twentieth: row 30 from 11819, a repair find on an ally's building is read as my own number (item 5199)
+
+**Row 30 is whole: 13,715 of 13,715 states on all twelve lines**, on run2348 (East Indies, age 5). Before this it
+parted on 11819 (units; guys and ammo 11820, world 11821, builds and groups 11825, leaders and cities 11826, deaths
+11835, goods 13334). Row 10 held as pinned. Re-pinned with `repin_held.py --row 30 --write`.
+
+**The value diff, 11819** (run2381, `print_ranges … item5145-row030-24000.rcx run2381/map-18 11815 11820 --all`):
+11816 to 11818 agree on every line. On 11819 units record 161 parts. That is who 7's Citizen in slot 3648
+(TypeIndex 50, land, uid 466), standing at (48408, 32184). It finished its walk on 11818 with `orders.count` 0 on
+both sides. On 11819 ours has `orders.count` 2: a move to `orders_x`/`orders_y` (48072, 33960) and an order with a
+target. Ours also has `unit_masks` 8651784 (theirs 8650760, `0x400` in ours alone) and a new `dest_angle`. Theirs has
+0 orders and stays at (48408, 32184). It prints `idle` 4 and takes its first order on 11855.
+
+**Which side acted: ours.** A probe behind `RON_PROBE_5199`, committed and reverted whole, caught the enqueue. On
+the tick that makes state 11819, `work → do_idle → think_peasant → find_repair_spot → swarm_around_last` queues
+`Repair` on who 5's `5/2100` (our slot 579, at (48000, 34368), `damage` 49). The same probe printed every one of who
+7's repair finds in the game. The first 51 are all its own buildings, and this one on 11818 is the first that is
+an ally's.
+
+**The listing.** `ObjectsData::find_any_building@00659ca0` with `SEARCH_FRIENDLY` keeps an ally's building. It
+returns the object number and leaves the owner in `this->find_who`. `Unit::find_repair_spot@00604320` never reads
+`find_who`. The tile test reads `objects[this->who][o]` (`field_0x14 + who × 0x1c`, then `+0x10`/`+0x14`), and the
+swarm is `action_swarm_around(o, this->who, QUEUE_LAST, REPAIR, 0)`. So an ally's find names my own object of that
+number. `Group::action_swarm_around@0070fbe0` returns with no order when that object's `+8 & 1` is clear.
+`find_repair_spot` still returns 1, so `think_peasant`'s AI arm stops there (§5.10 of `docs/ORDERS.md`: `find_build_spot
+or find_repair_spot or find_gather_spot`), and the citizen stands idle. Who 7 has no building numbered 2100.
+
+**Built.** `Sim::find_repair_spot` (`crates/sim/src/orders/jobs.rs`) keeps the search as it was. When the nearest find
+is not mine, it takes my building of that number: the last occupant of my number's slot. The tile test reads that
+building's position. A dead occupant answers `true` with no order. A number I never used answers `true` with no
+order (a `SEAM`: the original reads a never-initialised slot's position).
+
+**Test**: `an_ally_s_damaged_building_is_read_as_my_own_number` (sim, `orders/all_gathering_tests.rs`). **Mutation**:
+repairing the find itself (`if true`) fails it on its no-order assert; `tools/mutate.py`, `mutation: held — zsh
+exited 101`.
+
+**After.** `print_ranges … 11816 13714` reads 0 ranges. The score test reads 13,715 of 13,715 on every line.
+
+**Diff-backed**: the idle citizen on 11819 to 11854, on row 30, and the whole row to the original's close. The
+listing alone backs the swarm on my own live building of the same number, which no row has reached.
+
+**Not established.**
+- What a never-used number's slot holds. The original reads its position for the tile test without crashing, so
+  the slot holds an object. If its tile failed the test, the answer would be 0 and `find_gather_spot` would run.
+  Here theirs stayed idle, which fits 1.
+- What gave theirs' citizen its order on 11855 is not read. Both sides agree from there to the close.
+- Other callers of `find_any_building` that pass `SEARCH_FRIENDLY` and then read the number under their own `who`
+  have not been listed.
