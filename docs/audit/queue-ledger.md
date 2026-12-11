@@ -179,3 +179,9 @@ file; each one is a ten-minute read of the code the row names.
   find the round's own shooter (`00678d90`), which was row 72's leaf on 5254 and row 32's on 3670;
   row 32 agrees on all twelve lines for 4,680 of 4,680 states on the merged tree (the eighteenth's
   line 1 -> 2 of 8, `gate-tranche-1208b`'s rerun), the headline 144 -> 146 of 152.
+- **5182** dropped at the drain of 2026-12-10, unbuilt: its row came whole on another item's rule. It
+  was the twentieth's row 110 from leaders 5080, pinned by item 5145 on its own base. On the merged
+  tree (items 5171 to 5177 in) row 110 agrees on all twelve lines for 24,001 of 24,001 states
+  (`rescore2`, the drain's re-score; re-pinned in `held_twentieth.rs`); the rule is not bisected, and
+  the solve's shape (three leaders' `who..ally_mask` 0 -> 87) is the one item 5171's region order
+  mended on the nineteenth's row 0. The twentieth's lines 52 -> 63 of 96.
