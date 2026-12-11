@@ -20327,7 +20327,10 @@ pub(crate) mod tests {
         let src = include_str!("held_seams.rs");
         for (k, b) in BATTERIES.iter().enumerate() {
             let ordinal = ORDINALS[k];
-            let walked = format!("count_battery(&{}, \"{ordinal}\")", ordinal.to_uppercase());
+            // The const spells a hyphenated ordinal with an underscore
+            // (`TWENTY_FIRST`, item 5178).
+            let konst = ordinal.to_uppercase().replace('-', "_");
+            let walked = format!("count_battery(&{konst}, \"{ordinal}\")");
             assert!(
                 src.contains(&walked),
                 "{}: `diff/held_seams.rs` has no test that walks it (`{walked}`); the pass's seam \
