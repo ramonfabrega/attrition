@@ -9786,3 +9786,123 @@ That end came on a game parted from 6286. With the parting at 7138, ours is not 
 13714 (`ENDS`, run2348: (160, 95, 1, 5) → (0, 0, −1, −1)). The row's walk from 7138 is the next word's.
 
 **The next word, 7138** (groups and units). run2361 holds every line's ranges to 10295.
+
+## 71. Parity held out, twentieth: row 10 from 7233, Artificial Intelligence trains every unit in five frames (item 5187)
+
+**Row 10 is whole**: run2347 (East Indies, age 8, closed by the original on 10026) agrees on all twelve lines for
+10,027 of 10,027 states. From item 5185's tree: units, builds, ammo, guys, leaders and world 7,233 → 10,027, groups
+7,234, deaths 7,239, cities 7,246, goods 9,630 → 10,027. Re-pinned with `repin_held.py --row 10 --write`. Row 30
+holds its pin. The twentieth goes from 5 of 8 whole to 6 of 8.
+
+**The value diff, 7233**, run2360 (`print_ranges … run2360/map-18 7232 7233`, on the base 432 ranges). All four
+parted builds records are who=7's. Their head entries climbed 100 a frame on both sides and agreed through 7232. On
+7233 theirs' heads are gone and ours' are not:
+
+| record | head type | `job_counter` on 7232, both | ours on 7233 | theirs on 7233 |
+|---|---|---|---|---|
+| 2013 | 330 | 5500 | 5600, `queued` 1 | 0, `queued` 0 |
+| 2039 | 50 | 1900 | 2000, `queued` 1 | 0, `queued` 0 |
+| 2050 | 350 | 19700 | 19800, `queued` 3 | the next entry (330) at 0, `queued` 2 |
+| 2055 | 350 | 19200 | 19300, `queued` 3 | the next at 0, `queued` 2 |
+
+Records 2050 and 2055 hold the same type and finish at different counters, so no fixed `train_time` explains them.
+who=7's `LeaderData` parts only on counts: `units_built`, `num_units` of types 50, 330 and 350 (+1, +1, +2), their
+`num_queued` (−1, −1, −2) and `last_unit_finished`. No tech bit parts. Ours ran on, 19900 and 20000 on 7234 and 7235,
+under targets of 10,920 (type 330), 12,600 (type 50) and 21,000 (type 350).
+
+**Which side acted: theirs, and ours had no arm.** `Build::do_queue@0061e410` finishes an entry when `train_time ≤
+job_counter`. `ObjectData::train_time@006508c0`'s train block ends with one return: when the type is of the Spy line
+and the leader holds the Kremlin, **or when `LeaderData::has_preq(INSTANT_UNIT_BONUS)`**, it returns `ACCEL_TRAIN × 5
+− 1` (499) from the whole function. `INSTANT_UNIT_BONUS` is `TypeIndex` 0x2b8, the thirteenth `TECHBONUSES` row of
+`rules.xml`, "Units are produced instantly". Its one prerequisite is **Artificial Intelligence**. 499 is below every
+head's counter, so all four finish on the tick. Theirs' 7232 draws show the gain: a `Leader::gain_tech` sound between
+the births. A probe behind `RON_PROBE_5187` (three commits, reverted whole) walked ours to 7233. Ours' who=7 gains
+Artificial Intelligence (tree id 581) on the same tick, through a research entry finishing in the queue loop
+(`Sim::advance_slot_with` → `Sim::gain_tech`). No who=7 queue held that entry when the frame began, so it was queued
+and finished inside the tick. Ours carried the Kremlin half of the return (item 3527) and left this half a SEAM.
+
+**Built**: `tech::Roles::instant_unit_preqs`, loaded from bonus row 0x2b8 (`rondata::load`), and
+`Sim::instant_units_held`, every prerequisite held, as `has_preq` asks. `Sim::unit_train_target` returns
+`ACCEL_TRAIN × 5 − 1` for a trained unit (the availability bit set) of a leader holding it. The return sits after the
+national tail, so the Chinese citizen's earlier `return 1` still wins there. A research job never reaches the block.
+The SEAM comment in `Sim::train_tail` is gone.
+
+- Test: `artificial_intelligence_trains_every_unit_in_five_frames` (sim). Two trained units take their time
+  (14,400) until the leader holds Artificial Intelligence, then 499. Another seat does not hold it, and a research
+  job keeps its time.
+- Mutation: the return's `if` made `false && …` (`tools/mutate.py`, committed tree); its result is in item 5187's
+  journal.
+
+**Diff-backed**: the four heads' finish on 7232 and every line after it (`print_ranges … 7230 7236` reads 0 ranges on
+the built tree; the row whole). **Reading only**: the arm's place after the Chinese citizen's `return 1`. No captured
+Chinese leader has held Artificial Intelligence.
+
+**Not established.**
+- The research entry ours finishes for who=7 on 7232 was not named: the queue print at the frame's start holds none.
+  The tech lands on the same tick on both sides, which is all this row reads.
+- Which queue in theirs finished Artificial Intelligence. Theirs' `gain_tech` caller is beyond the trace's frame
+  chain (a broken `ebp`).
+
+## 72. Parity held out, twentieth: row 130 from 3532, a caravan's shore test asks with the base barge (item 5189)
+
+**Row 130's first parting moves 3532 → 4579** (units), on run2353 (East Indies, age 8, closed by the original on
+5787). Every line moves: units 3,532 → 4,579, builds 3,544 → 4,602, ammo 3,533 → 4,590, deaths 3,559 → 4,591,
+groups 3,549 → 4,607, guys 3,533 → 4,590, leaders 3,534 → 4,609, cities 3,586 → 4,673, items 5,120 → 5,738, goods
+3,636 → 4,982, world 3,542 → 4,591 (agreeing states); walls stay whole. Ours now plays to the original's close
+(ours' end 5670 → none). Re-pinned with `repin_held.py --row 130 --write`. The twentieth stays 5 of 8 whole.
+
+**The value diff, 3532**, run2359 (`print_ranges … 3530 3532`; eight ranges on the base, all units record 92).
+The unit is who 3's Caravan `3/92` (`TypeIndex` 59, land, slot 954) at (40277, 57798). On 3531 both sides hold
+three orders, a `CAST_SPELL` (type 14, spell `0x28a`, the transport) at the head, in front of a move (type 1) to
+(35256, 53112) and a type-15 order. On 3532, ours | theirs:
+
+| field | ours (base) | theirs | ours now |
+|---|---|---|---|
+| `orders.count` | 2 | 3 | 3 |
+| head `order.type` | 1 | 14 | 14 |
+| the cast's `paid` | (killed) | 1 | 1 |
+| `orders_x`, `orders_y` | (35256, 53112) | (40277, 57798) | (40277, 57798) |
+| `dest_angle` | −504233984 | −529727488 | −529727488 |
+
+**Which side acted: ours killed the cast, theirs paid and kept it.** The cast came from the shore step on 3530
+(`Unit::set_new_location` answered 0 at (40258, 57780) in theirs' trace; both sides queued it, and 3531 agrees).
+On 3531 `Unit::do_cast@005ebfe0` runs it. On its first frame it asks `UnitType::find_nearby_spot` of
+`unittypes[0x140]` within `unit_board_distance` (`005ebfe0`, `:240`–`:246`; the operand is `+0x500`, so the type
+is `TRANSPORTBARGE` itself) and kills the order when that answers non-zero, which is no spot
+(`find_nearby_spot@0061de70` returns `!found`). Ours' `board_spot_blocked` (`spells/do_cast_view.rs`) asked with
+`transport_type_for(u)`: the leader's upgraded barge, or for a caravan the upgraded `MERCHANTFLEET`. That is
+`cast_transport@00670db0`'s choice of the boat it builds, not this test's. A probe on 3531 (reverted whole) read,
+for slot 954: the fleet (unit type 269) finds no spot, and the base barge (270) finds (40008, 57288). So theirs
+passes the test, pays, steps the clock (`JOB_TIME` 0), casts, and `cast_transport` finds no water for the fleet and
+does nothing. `0x28a` is not killed at `do_cast`'s tail, so the cast stays at the head, paid, the clock at 0. In
+the probe's last lines (3460 to 3531, seventeen casters), two other caravans cast (who 4's slot 1032 on 3482, who
+1's slot 496 on 3525). Each found a spot with both types, so the test's answer was the same; the spot itself is
+not used. Every other caster's upgraded barge (272) and base barge found the same spot.
+
+`docs/TRANSPORT.md` §6.1 step 3 already read `unittypes[TRANSPORTBARGE]`. The code had not followed it.
+
+**Built**: `board_spot_blocked` asks with the base `TRANSPORTBARGE` unit type, whatever the caster.
+
+- Test: `a_caravan_s_shore_test_asks_with_the_base_barge_not_its_fleet` (sim, `ai/transport/tests.rs`). The
+  caravan's fleet type is blocked at every spot in reach by the caster's own disc, and the barge is not. The cast
+  stays at the head, paid, `spell_time` 0, no boat built, two orders.
+- Mutation: the test asked of `transport_type_for(u)` again (`tools/mutate.py`, committed tree). Result: `mutation:
+  held — zsh exited 101`, red on that test.
+
+**Diff-backed**: units record 92 on 3532 (run2359), and `print_ranges … 3530 3800` reading 0 ranges on the build.
+**Reading only**: what `cast_transport` does with no fleet spot (no boat, and a console message ours does not
+keep). The record shows it on 3532: the caravan is not inside a boat and the cast is still at its head.
+
+**Not established.**
+- What the caravan does on the frames after, holding a paid cast that never casts. Each frame `do_cast` re-enters
+  at `spell_time` 0. No row has parted on it yet.
+- Why the original's two takes of this file part on 4579 (below). run2353 is the scored take; run2359 the ranges
+  take (`cover=1`, `RNG_FROM=520`).
+
+**The next word, 4579** (units), **and it is the original against itself.** `print_ranges … run2359/map-18 4580
+5787` reads 0 ranges on the build, and 3530 to 4579 read 0 as well: ours agrees with run2359's record on every
+line to the original's close. The score reads run2353's sums, and those part from run2359's own sums on the set
+of frame 4578 (state 4579): the units line, run2353 196748257, run2359 1963139553 (ours 1963139553). Every other
+line of that set is equal in both takes. The two takes agree on every set before 4578 (`cmpsums`, a job-dir
+script, over both `rontrace.log.sums`). Which take is the game is not established. Scored against run2359, row
+130 is whole.

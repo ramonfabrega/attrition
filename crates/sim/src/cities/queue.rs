@@ -1098,6 +1098,24 @@ impl Sim {
                 ));
             }
             tail.extend(self.train_tail(who, ty));
+            // **`INSTANT_UNIT_BONUS`** (`train_time@006508c0:344`–`349`'s
+            // second arm, the train block's last step; item 5187,
+            // `docs/RECGAME.md` §71): `has_preq(INSTANT_UNIT_BONUS)` —
+            // Artificial Intelligence as shipped — returns `ACCEL_TRAIN × 5
+            // − 1` from the whole function for any trained unit, as the
+            // Kremlin's Spy does above. The Chinese citizen's `return 1` is
+            // earlier in the block, so it still wins ([`Self::train_tail`]
+            // answers `[Scale(0)]` there). run2347's who=7 takes Artificial
+            // Intelligence on 7232 and its four queued heads, at 1900, 5500,
+            // 19200 and 19700, all finish on that tick.
+            if self.instant_units_held(who)
+                && !matches!(
+                    tail.last(),
+                    Some(crate::cities::production::Adjust::Scale(0))
+                )
+            {
+                return self.tables.tuning.accel_train * 5 - 1;
+            }
             tail
         } else {
             self.research_tail(who, self.tables.unit_types[ty].tree)
@@ -1455,16 +1473,32 @@ impl Sim {
         if held & (1 << wonder.0) != 0 {
             tail.push(crate::cities::production::Adjust::Faster(wonder.1));
         }
-        // The Kremlin's `ACCEL_TRAIN * 5 - 1` return after it is
-        // [`Self::kremlin_trains_fast`], taken in [`Self::queue_target`]. SEAM: its
-        // other arm, `has_preq(INSTANT_UNIT_BONUS)` for any unit, is read in
-        // `docs/PRODUCTION.md` and not built (`docs/AI.md` §217.4).
+        // The `ACCEL_TRAIN * 5 - 1` return after it is taken in
+        // [`Self::unit_train_target`]: the Kremlin's Spy
+        // ([`Self::kremlin_trains_fast`]) and `has_preq(INSTANT_UNIT_BONUS)`
+        // ([`Self::instant_units_held`], item 5187).
         tail
     }
 
-    /// `train_time@006508c0:344`–`349`'s first arm: `is(0x3a, 1)` of the
-    /// type — the Spy, by equality first — and `has_wonder(0x21a)`, the
-    /// Kremlin, of its leader.
+    /// `train_time@006508c0:344`–`349`'s second arm:
+    /// `LeaderData::has_preq@006db810(INSTANT_UNIT_BONUS)`, every one of the
+    /// bonus's prerequisites held ([`tech::Roles::instant_unit_preqs`]).
+    pub(crate) fn instant_units_held(&self, who: Player) -> bool {
+        let p = &self.tech[who as usize];
+        self.tables
+            .tech_tree
+            .roles
+            .instant_unit_preqs
+            .is_some_and(|qs| {
+                qs.iter()
+                    .all(|&q| self.tables.tech_tree.has_tech_p(&self.tables.setup, p, q))
+            })
+    }
+
+    /// `train_time@006508c0:344`–`349`'s first arm, beside
+    /// [`Self::instant_units_held`]: `is(0x3a, 1)` of the type — the Spy,
+    /// by equality first — and `has_wonder(0x21a)`, the Kremlin, of its
+    /// leader.
     pub(crate) fn kremlin_trains_fast(&self, who: Player, ty: usize) -> bool {
         const SPY: tech::TypeId = 0x3a;
         self.tables.unit_types[ty]

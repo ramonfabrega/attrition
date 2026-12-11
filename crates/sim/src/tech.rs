@@ -432,6 +432,13 @@ pub struct Roles {
     /// Full prerequisites of `SOCIALISM_1` (`0x324`): `train_time`'s
     /// Siege Factory, Airbase and Dock arm (`docs/AI.md` §217).
     pub socialism_preqs: Option<[Preq; 3]>,
+    /// Full prerequisites of `INSTANT_UNIT_BONUS` (`0x2b8`, the thirteenth
+    /// `TECHBONUSES` row, "Units are produced instantly"; **Artificial
+    /// Intelligence** in the shipped file): `train_time@006508c0`'s last
+    /// arm returns `ACCEL_TRAIN × 5 − 1` for every trained unit of a leader
+    /// holding them (item 5187, `docs/RECGAME.md` §71). `None` leaves the
+    /// bonus unheld.
+    pub instant_unit_preqs: Option<[Preq; 3]>,
     /// `FISHERMEN1`–`FISHERMEN3`' prerequisites, in level order — the
     /// twentieth, twenty-first and twenty-second of `rules.xml`'s
     /// `TECHBONUSES` (`0x2bf`–`0x2c1`; Agriculture, Crop Rotation and Food

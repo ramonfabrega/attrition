@@ -430,7 +430,12 @@ row is empty of `FLAGS`, `COST`, `COST2` and `MANA`, and its `JOB_TIME` is
    ..UnitData+0xe8`), so a scout and its dog spend two;
 3. still on that frame, `find_nearby_spot` on `unittypes[TRANSPORTBARGE]`
    within `constants.unit_board_distance` (`UNIT_BOARD_DISTANCE`, `3/1
-   tile` = 576) — nothing → `kill_current_order`. Both this call and
+   tile` = 576) — nothing → `kill_current_order`. **The type is the base
+   barge for every caster**, a caravan included: `cast_transport`'s fleet
+   is not asked here, so a caravan with water for a barge and none for its
+   fleet pays, casts nothing and keeps the cast at its head (item 5189,
+   `docs/RECGAME.md` §72; this crate had asked with the boat's type).
+   Both this call and
    `cast_transport`'s pass `FILTER_NOT_ME` with `not_o = not_who = -1`, and
    **that pair is what decides which collision test the sweep makes**: the
    pairwise `find_collision`/`find_ordered_collision` needs both to be

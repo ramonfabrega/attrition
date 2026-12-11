@@ -5904,6 +5904,77 @@ fn a_held_kremlin_trains_a_spy_in_five_frames() {
     );
 }
 
+/// **Artificial Intelligence trains every unit in five frames** (item 5187,
+/// `docs/RECGAME.md` §71): `train_time@006508c0:344`–`349`'s second arm,
+/// `has_preq(INSTANT_UNIT_BONUS)`, returns `ACCEL_TRAIN × 5 − 1` from the
+/// whole function for any trained unit, not the Spy alone. run2347's who=7
+/// takes Artificial Intelligence on 7232 and its four queued heads (1900,
+/// 5500, 19200, 19700) all finish on that tick. Before the bonus a unit keeps
+/// its time, and a research job (the availability bit clear) keeps it after.
+#[test]
+fn artificial_intelligence_trains_every_unit_in_five_frames() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let mut tree = tech::TechTree::new();
+    let ai = tree.add(tech::TypeDef::new(
+        "Artificial Intelligence",
+        tech::Kind::Final,
+    ));
+    tree.roles.instant_unit_preqs = Some([tech::Preq::Of(ai), tech::Preq::None, tech::Preq::None]);
+    sim.set_tech_tree(tree);
+    for p in &mut sim.tech {
+        p.tech.resize(ai + 1, false);
+    }
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let b = sim.init_build(0, t.barracks, tile_pos(40, 32), false);
+    finish(&mut sim, b);
+    let times = crate::cities::production::Times {
+        job_time: 120,
+        research_premium_time: 2,
+        job_extra_time: 10,
+    };
+    let c = [0; crate::economy::RESOURCES];
+    let mut base = Vec::new();
+    for researched in [true, true, false] {
+        let ty = sim.add_unit_type(UnitType {
+            hits: 90,
+            times,
+            ..UnitType::default()
+        });
+        sim.roster.muster[0].researched[ty] = researched;
+        sim.buildings[b]
+            .queue
+            .items
+            .push(crate::cities::production::Item::queued(ty, &c));
+        base.push(sim.queue_target(b, base.len()));
+    }
+    assert!(
+        base[..2].iter().all(|&x| x > 499),
+        "every trained unit takes its time: {base:?}"
+    );
+    sim.tech[0].tech[ai] = true;
+    assert!(
+        sim.instant_units_held(0),
+        "Artificial Intelligence is the bonus"
+    );
+    assert!(
+        !sim.instant_units_held(1),
+        "and another seat does not hold it"
+    );
+    assert_eq!(sim.tables.tuning.accel_train, 100);
+    assert_eq!(
+        sim.queue_target(b, 0),
+        499,
+        "a trained unit: ACCEL_TRAIN × 5 − 1"
+    );
+    assert_eq!(sim.queue_target(b, 1), 499, "and any other");
+    assert_eq!(
+        sim.queue_target(b, 2),
+        base[2],
+        "a research job keeps its time"
+    );
+}
+
 /// **A held Supercollider prices the space race as its own site** (item
 /// 5168, `docs/RECGAME.md` §55): `get_cost`'s race arm asks
 /// `LeaderData::has_unbuilt_wonder@006da470`, which answers `has_wonder(t)`

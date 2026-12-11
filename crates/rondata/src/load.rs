@@ -2184,6 +2184,8 @@ pub fn load_tables(
         bonus_preqs.get(0x321 - 0x2ac).copied(),
     ];
     tree.roles.socialism_preqs = bonus_preqs.get(0x324 - 0x2ac).copied();
+    // `INSTANT_UNIT_BONUS` (`0x2b8`): `train_time`'s last return (item 5187).
+    tree.roles.instant_unit_preqs = bonus_preqs.get(0x2b8 - 0x2ac).copied();
     tree.roles.fishermen_preq = [bonus_at(19), bonus_at(20), bonus_at(21)];
     tree.roles.merchants_preq = [bonus_at(99), bonus_at(100), bonus_at(101), bonus_at(102)];
     // `REPUBLIC_1..3` (`0x31d`–`0x31f`): the commerce cap's republic term
