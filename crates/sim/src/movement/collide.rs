@@ -1484,6 +1484,9 @@ impl Sim {
         ) >> 1;
         let was = m.facing;
         let (out, _) = crate::movement::turn_towards(was, bearing, rate);
+        if o == 1321 && std::env::var("RON_PROBE_5196").is_ok() {
+            eprintln!("P5196 push_turn tick {} was {was:?} out {out:?} bearing {bearing:?} frame_facing {:?}", self.frame, m.frame_facing);
+        }
         if out != was {
             self.units[o].movement.turned = true;
             let outer = self

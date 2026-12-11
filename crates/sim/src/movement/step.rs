@@ -48,6 +48,13 @@ impl Sim {
     /// [`Sim::process_movement`] on the figures `Guy::process` runs on, in
     /// [`anim::process_walk`]'s order.
     pub(crate) fn process_movement_on(&mut self, i: usize, walk: &[usize]) {
+        if i == 1321 && std::env::var("RON_PROBE_5196").is_ok() {
+            let m = self.units[i].movement;
+            eprintln!(
+                "P5196 pmo head tick {} facing {:?} frame_facing {:?} heading {:?} turned {} body {:?} pos {:?}",
+                self.frame, m.facing, m.frame_facing, m.heading, m.turned, m.body.pos, self.units[i].pos
+            );
+        }
         // `Guy::process@005e0230:28`'s `guy_flags & 0xfffd`, after
         // `Guy::move`: the head stands for it because nothing in this
         // walk sets [`Movement::turned`] (item 4453).
@@ -156,6 +163,9 @@ impl Sim {
         if !was_at_des || (!facing_settled && !turned) {
             let pos = self.units[i].pos;
             self.crew_des(i, pos, follow.facing, false);
+        }
+        if i == 1321 && std::env::var("RON_PROBE_5196").is_ok() {
+            eprintln!("P5196 pmo gate tick {} was_at_des {was_at_des} turned {turned} facing_settled {facing_settled} turn {turn:?}", self.frame);
         }
         self.guys_follow_on(i, walk, was_at_des, &mut turn);
         // A helicopter's figure height (item 1048): `Guy::move:47`'s
