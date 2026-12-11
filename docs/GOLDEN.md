@@ -19735,8 +19735,9 @@ think_carry_military, a group with no army:
   an alive, active Dock on the city's chain (`count_buildings`); the spot `find_nearby_spot_type_for(type, boat, city
   pos, 0xf00, -1, 0x55555555)`; the order `add_move_facing_order(QUEUE_NEW)`.
 - `units/think/carry_mil.rs`: `SimCarryMil`; `Sim::think_carry_army` now runs `think_carry_military_steps` over it,
-  replacing the namesake's army-only arm. **SEAM**, answering false: an army with no live target, away from its
-  region — this crate carries no region centre (`Region +0x7c`). `eject_riders` and `transport_dies` are
+  replacing the namesake's army-only arm. ~~**SEAM**, answering false: an army with no live target, away from its
+  region — this crate carries no region centre (`Region +0x7c`).~~ Built by item 5185 (`docs/RECGAME.md` §68): the
+  first cell of the region's list. `eject_riders` and `transport_dies` are
   `pub(crate)`.
 - **The barge is formed once** (`ai/scenario_add.rs`, `g.list.dedup()` after `add_unit`'s host swap; parked
   3917a). Before it, the barge's point parted on 641: ours (34728, 17496), theirs (34872, 17256) — the −144/+240
