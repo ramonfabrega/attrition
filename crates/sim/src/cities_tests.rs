@@ -245,6 +245,35 @@ fn the_first_city_is_a_foothold_and_the_second_keeps_its_distance() {
     );
 }
 
+/// **A city that finishes keeps the disk its site laid** (item 5188,
+/// `docs/RECGAME.md` §70): `Build::activate`'s city arm goes from
+/// `Cities::init_city` to `City::find_buildings` and masks nothing, so a
+/// tile an unmask cleared out of the site's disk stays clear. Who 1's
+/// city `1/2044` on run2348's 6286: ours laid its disk again and set 46
+/// tiles theirs left clear.
+#[test]
+fn a_finished_city_keeps_the_disk_its_site_laid() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let b = sim.place_building(0, t.village, tile_pos(32, 32)).unwrap();
+    sim.do_construct(b, 1);
+    assert!(sim.buildings[b].started && !sim.buildings[b].active);
+    let lens = tile_pos(32 + 10, 32).tile();
+    assert!(
+        sim.world.tile_mask(lens) & tile::CITY_RADIUS != 0,
+        "the site laid its disk when it started"
+    );
+    sim.world.clear_tile_bits(lens, tile::CITY_RADIUS);
+    finish(&mut sim, b);
+    assert!(sim.buildings[b].active && sim.buildings[b].city.is_some());
+    assert_eq!(
+        sim.world.tile_mask(lens) & tile::CITY_RADIUS,
+        0,
+        "the finished city lays no disk of its own"
+    );
+    assert!(sim.world.tile_mask(tile_pos(32 + 9, 32).tile()) & tile::CITY_RADIUS != 0);
+}
+
 #[test]
 fn a_finished_city_projects_territory_and_the_radius_mask() {
     let mut sim = world_sim();
