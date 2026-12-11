@@ -9255,3 +9255,57 @@ unicorn on the original's own packet, and the lists are what it printed.
 - 96 rows of `RELEASES` write `float_lands: &[]` inline across 31 pieces. They have no name for the lister to key
   on, so it holds their count as a ceiling that may only fall (parked 5161a).
 
+
+## 63. Parity held out, eighteenth: row 132 from 7745, a dead shooter's army does not charge (item 5173)
+
+**Row 132's first parting moves 7745 → 11116** (leaders), on run2211 (East Indies, age 8, closed by the original on
+11845). Units, builds, ammo, deaths, groups, guys, cities, items, goods and world are whole, 11,846 of 11,846. Leaders
+move 7,749 → 11,116. Re-pinned with `repin_held.py --row 132 --write`.
+
+**The value diff, 7745**, run2246 (`print_ranges … run2246/map-18 7741 7745 --all`, 214 ranges on the base, all on
+7745). Groups record 195 (who=3, army 5), ours (base) | theirs:
+
+| field | base | theirs |
+|---|---|---|
+| `num`, `form_num` | 11 | 12 |
+| `form` | 0 | −1 |
+| `order_num` | 168 | 161 |
+| `list` | `118 184 160 195 168 218 149 151 182 183 51` | `118 184 160 195 199 168 218 149 151 182 183 51` |
+
+The booking's "theirs' list leads with 199" was a misreading. 199 is fifth, where both sides held it on 7744. Six
+members part on the units line. `3/51` (`MECHINFANTRY`, `TypeIndex` 104) reads `order.type` 2 | 12. Its leg to
+(49464, 37752) is gone in ours and kept in theirs, over a `GUARD` on `ox 199 whom 3 uid 443`, `dx −432 dy 336`,
+post (56136, 39048). `3/149`, `3/151`, `3/182` and `3/183` read 21 | 12 at their guard slot.
+
+**Which side acted: ours.** Theirs' record 195 on 7745 equals 7744's but for `speed`. Both sides held every member
+under `[ATTACK_TO legs, GUARD 3/199]` from an earlier `Group::action_siege_attack_to` (§9 of `docs/GROUPS.md`). The
+anchor was the MLRS `3/199` (`TypeIndex` 273). Deaths record 33 on 7743 has it dead on 7742 at (56136, 39048), and
+both units lines drop it from 7743. The list keeps the number, because `Unit::close` calls no `Group::kill`. A probe
+(`RON_PROBE_5173`, reverted whole) backtraced ours' group moves on the tick from 7744 to
+`land → splash_strike → do_damage_round → city_reduced → army_charge`: the dead MLRS's rocket lands on city
+`5/2078`, the army's target, and brings it to its ceiling.
+
+**The predicate.** `Ammo::do_damage@00678060` strikes as the shooter's own object, `objects[+0x3c][+0x40]`, which
+for a dead shooter is the held slot (`docs/COMBAT.md` §59.3). `Object::do_damage@0064a480:1356`–`1373` then charges
+when the attacker's `o >= 0`, its leader is a computer, it is siege, its `unit_masks & 0x40000` is set and
+`get_army >= 0`. `Object::get_army@00649d70` asks `GroupData::member(o, who, 1)@0070f8f0`. That function's third
+argument returns 0 for a slot whose `flags & 1` is clear, and the dead MLRS's is clear: the units line, which walks
+`flags & 1` (`docs/CHECKSUM.md` §16), drops it from 7743. So a dead shooter is in no army, and theirs' army 3/5 does not charge. Ours' `army_of`, the twin of `get_army`, tested the
+army's list and the group pointer, not the slot.
+
+**Built**: `Sim::army_of` answers `None` for a unit that is not `alive()`, the crate's `flags & 1` as `do_guard`
+reads it. Every other caller asks it of a living unit.
+
+- Tests: `row_132_s_army_3_5_does_not_charge_for_its_dead_mlrs_on_7745` (rondata) and `a_dead_member_is_in_no_army`
+  (sim).
+
+**Diff-backed**: groups record 195 and the six members on 7745 (run2246), and the row's eleven whole lines.
+
+**Not established.**
+- `get_army` reads `units[who][o]`, the number's latest occupant. A held number that a new unit has taken would
+  answer the newcomer's army. Ours answers `None` for the dead unit. No row has parted on that case.
+- Which close writer clears the dead MLRS's `flags & 1` is not read. The dump shows the bit clear from 7743.
+- `army_charge`'s other caller (`orders/attack.rs`) asks `army_of` of the unit that is attacking, which is alive.
+
+**The next word, 11116** (leaders). run2246's ranges hold no set at 8500, 9800 or 11110–11118, so the word asks a
+take. Its leaders checksum reads ours 4041410109 against theirs 2378958760.

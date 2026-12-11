@@ -1720,24 +1720,18 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // goods 8,306 -> 8,233, both past 7745. `has_preq(VIRTUAL_REALITY_BONUS)`
         // (`docs/RECGAME.md` §61): seat 5's Global Prosperity lifts every
         // cap to 999 and a quarter on all but knowledge from 7684.
+        // Item 5173: units, builds, ammo, deaths, groups, guys, cities,
+        // items, goods and world whole (11,846 of 11,846), leaders 7,749 ->
+        // 11,116; the first parting 7745 -> 11116 (leaders). `get_army`'s
+        // `GroupData::member(o, who, 1)` refuses a dead number
+        // (`docs/RECGAME.md` §63): the dead MLRS 3/199's rocket lands on city
+        // 5/2078 on the tick from 7744 and army 3/5 does not charge.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                7745, 7757, 11846, 7746, 7750, 7745, 7746, 7749, 7791, 9293, 8233, 7746,
+                11846, 11846, 11846, 11846, 11846, 11846, 11846, 11116, 11846, 11846, 11846, 11846,
             ],
-            first: &[
-                ("units", (7745, Some(352234899), 523860702)),
-                ("builds", (7752, Some(498351599), 3324198842)),
-                ("ammo", (7746, Some(2060992517), 500120884)),
-                ("deaths", (7750, Some(2618704915), 2476688402)),
-                ("groups", (7745, Some(2799937657), 685021620)),
-                ("guys", (7746, Some(2803133531), 388721848)),
-                ("leaders", (7749, Some(76690772), 2249536854)),
-                ("cities", (7791, Some(3243942326), 4099187051)),
-                ("items", (9293, Some(1177486540), 1)),
-                ("goods", (8148, Some(3027849412), 3034271876)),
-                ("world", (7746, Some(92369567), 4285560521)),
-            ],
+            first: &[("leaders", (11116, Some(4041410109), 2378958760))],
             over: None,
         }),
     }),
@@ -2834,6 +2828,58 @@ mod tests {
             l.bucket[..3],
             [12, 7517, 8528],
             "who=5's food, timber and wealth on 7684, each one past ours' old walk"
+        );
+    }
+
+    /// **Row 132's army 3/5 does not charge for its dead MLRS** (item 5173,
+    /// `docs/RECGAME.md` §63). The MLRS `3/199` (`TypeIndex` 273) dies on
+    /// 7742; its rocket lands on city `5/2078` on the tick from 7744, and
+    /// `Object::do_damage`'s siege-charge arm asks `get_army` of the dead
+    /// shooter, whose `GroupData::member(o, who, 1)` refuses the slot.
+    /// run2246 on 7745: groups record 195 (who=3, army 5) `num` 12, `form`
+    /// −1, `order_num` 161, its list `[118 184 160 195 199 168 218 149 151
+    /// 182 183 51]`; `3/51` (`MECHINFANTRY`, `TypeIndex` 104) keeps its leg
+    /// to (49464, 37752) over its `GUARD` on 3/199. Ours charged: `num` 11,
+    /// `form` 0, `order_num` 168, 199 normalized out.
+    #[test]
+    fn row_132_s_army_3_5_does_not_charge_for_its_dead_mlrs_on_7745() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(6) else {
+            eprintln!("skipping: row 132's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 132's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        // The dump's state N is ours after tick N − 1: this reads 7745.
+        while built.sim.frame <= 7744 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        let sim = &built.sim;
+        let g = sim.army_group(3, 5);
+        let list: Vec<i16> = g.list.iter().map(|&u| sim.units[u].index).collect();
+        assert_eq!(
+            list,
+            [118, 184, 160, 195, 199, 168, 218, 149, 151, 182, 183, 51],
+            "groups record 195 on 7745, run2246: the dead 3/199 still listed"
+        );
+        let m = sim.unit_by_o(3, 51).expect("3/51 lives");
+        assert_eq!(
+            sim.order_type(m),
+            sim::orders::index::ATTACK_TO,
+            "3/51's head on 7745 is its leg, not a charge"
+        );
+        assert_eq!(
+            (
+                sim.units[m].orders.len(),
+                sim.units[m].orders.back().map(|o| o.index())
+            ),
+            (7, Some(12)),
+            "3/51 holds its legs over its GUARD on 3/199 on 7745, run2246"
         );
     }
 }

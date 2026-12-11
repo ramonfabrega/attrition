@@ -621,7 +621,19 @@ impl Sim {
     /// **list** it, and that group must be an army's. A unit its army's
     /// list holds but whose pointer names nothing — Great Lakes' `1/64`
     /// after 11512 — is in no army (`docs/GROUPS.md` §23).
+    ///
+    /// **And the unit must be an object still** (item 5173,
+    /// `docs/RECGAME.md` §63): `get_army` asks `GroupData::member(o, who,
+    /// 1)@0070f8f0`, whose third argument refuses a number whose slot's
+    /// `flags & 1` is clear. A dead shooter's round in flight is struck as
+    /// the dead object's (`Ammo::do_damage@00678060`), so `Object::do_damage`'s
+    /// siege-charge arm asks this of a dead unit: row 132's MLRS `3/199`,
+    /// dead on 7742, has a rocket land on city `5/2078` on the tick from
+    /// 7744, and the original's army 3/5 does not charge.
     pub fn army_of(&self, u: usize) -> Option<usize> {
+        if !self.units[u].alive() {
+            return None;
+        }
         let s = self.units[u].group_ptr?;
         let who = self.units[u].owner as usize;
         self.ai

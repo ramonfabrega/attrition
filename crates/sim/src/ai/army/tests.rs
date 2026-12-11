@@ -1519,6 +1519,23 @@ fn charge_drags_the_army_onto_the_attacker() {
     assert_eq!(sim.order_type(a), crate::orders::index::ATTACK_TO);
 }
 
+/// **A dead member is in no army** (item 5173, `docs/RECGAME.md` §63):
+/// `Object::get_army@00649d70` asks `GroupData::member(o, who, 1)`, which
+/// refuses a slot whose `flags & 1` is clear, though the army and its group
+/// still list the number.
+#[test]
+fn a_dead_member_is_in_no_army() {
+    let (mut sim, c) = sim_with_city();
+    let t = soldier_type(&mut sim);
+    let slot = sim.init_army(1, Some(c));
+    let a = put(&mut sim, 1, t, Pos::new(0x1000, 0x1000));
+    sim.army_add_unit(1, slot, a);
+    assert_eq!(sim.army_of(a), Some(slot));
+    sim.units[a].health = 0;
+    assert!(sim.ai.armies[1].list[slot].units.contains(&a));
+    assert_eq!(sim.army_of(a), None, "the dead number is no member");
+}
+
 #[test]
 fn init_army_takes_the_first_free_slot_then_evicts_the_smallest() {
     let (mut sim, c) = sim_with_city();
