@@ -525,6 +525,7 @@ impl Sim {
             // `airframe.last_z`: the air arm's climb is not ported here.
             let m = self.units[u].movement;
             for g in &mut self.units[u].guys {
+                g.parked = None;
                 let at = g.follow.map_or(m.body.pos, |f| f.body.pos);
                 g.last = Some((at, angle));
                 g.seat_heights();

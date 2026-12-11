@@ -1871,6 +1871,7 @@ impl Sim {
         // (30849, 41470, −37, −1553072128) on ours before this.
         let m = self.units[r].movement;
         for g in &mut self.units[r].guys {
+            g.parked = None;
             let at = g.follow.map_or(m.body.pos, |f| f.body.pos);
             g.last = Some((at, m.heading));
             g.seat_heights();

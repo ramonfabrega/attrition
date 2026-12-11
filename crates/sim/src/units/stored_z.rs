@@ -67,7 +67,7 @@ impl Sim {
     pub(crate) fn guy_points(&self, u: usize, g: usize) -> (Pos, Pos) {
         let unit = &self.units[u];
         let guy = unit.guys[g];
-        let body = guy.follow.map_or(unit.movement.body.pos, |f| f.body.pos);
+        let body = guy.point(unit.movement.body.pos);
         let last = guy.last.map_or(body, |(at, _)| at);
         (body, last)
     }
