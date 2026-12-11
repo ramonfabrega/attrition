@@ -183,11 +183,41 @@ impl crate::Sim {
         from: Pos,
         site: &'static str,
     ) -> Option<Pos> {
+        self.find_attack_pos_with(u, target, from, site, false)
+    }
+
+    /// [`Self::find_attack_pos`] with the original's last argument set:
+    /// **`nocoll`** (`Unit::find_attack_pos@00601280`'s `param_8`, item
+    /// 5190, `docs/RECGAME.md` §71). It reaches one place, the unit
+    /// target's sweep (`:362`–`:366`, `UnitType::find_nearby_spot`'s
+    /// `param_12`), where a passable candidate is taken with no collision
+    /// test (`0061e334`: `param_12 != 0` jumps straight to the accept);
+    /// the mandatory fallback's sweep (`:904`) passes 0 whatever the
+    /// caller's. `Unit::target_opportunity@005fffc0:423` is the caller
+    /// that sets it, in the step-away's test ([`Sim::step_away_from_sea`]).
+    pub(crate) fn find_attack_pos_nocoll(
+        &mut self,
+        u: usize,
+        target: Obj,
+        from: Pos,
+        site: &'static str,
+    ) -> Option<Pos> {
+        self.find_attack_pos_with(u, target, from, site, true)
+    }
+
+    fn find_attack_pos_with(
+        &mut self,
+        u: usize,
+        target: Obj,
+        from: Pos,
+        site: &'static str,
+        nocoll: bool,
+    ) -> Option<Pos> {
         if let Some(p) = self.attack_pos_delegate(u) {
-            return self.find_attack_pos(p, target, from, site);
+            return self.find_attack_pos_with(p, target, from, site, nocoll);
         }
         let held = std::mem::replace(&mut self.units[u].auto_transport, false);
-        let (spot, restore) = self.find_attack_pos_grounded(u, target, from, site, held);
+        let (spot, restore) = self.find_attack_pos_grounded(u, target, from, site, held, nocoll);
         if restore {
             self.units[u].auto_transport |= held;
         }
@@ -251,6 +281,7 @@ impl crate::Sim {
         from: Pos,
         site: &'static str,
         held: bool,
+        nocoll: bool,
     ) -> (Option<Pos>, bool) {
         let me = Obj::Unit(u);
         let p = self.profile(me);
@@ -333,7 +364,7 @@ impl crate::Sim {
 
         if let Obj::Unit(_) = target {
             let spot = self
-                .chase_spot(u, target, from, stand, far)
+                .chase_spot(u, target, from, stand, far, nocoll)
                 .or_else(|| self.mandatory_far_tail(u, target));
             return (spot, true);
         }
@@ -618,6 +649,7 @@ impl crate::Sim {
         from: Pos,
         stand: i32,
         far: bool,
+        nocoll: bool,
     ) -> Option<Pos> {
         let me = Obj::Unit(u);
         let t = self.pos_of(target);
@@ -634,8 +666,14 @@ impl crate::Sim {
             Lead::None => None,
         };
         let region = self.attack_pos_region(u, target);
-        let p =
-            self.find_nearby_spot_in_region(u, centre.unwrap_or(t), min, max, step, angle, region)?;
+        let p = self.find_nearby_spot_in_region_coll(
+            u,
+            centre.unwrap_or(t),
+            (min, max, step),
+            angle,
+            region,
+            nocoll,
+        )?;
         (far || centre.is_some() || self.is_in_range_at(me, p, target)).then_some(p)
     }
 

@@ -307,8 +307,10 @@ impl Sim {
             return false;
         }
         let here = self.units[r].pos;
+        // `find_attack_pos(this, o, who, 1, &x, &y, 1)`: the last `1` is
+        // `nocoll` (item 5190, `docs/RECGAME.md` §71).
         if self
-            .find_attack_pos(r, attacker, here, super::SITE_ATTACK_POS_OPPORTUNITY)
+            .find_attack_pos_nocoll(r, attacker, here, super::SITE_ATTACK_POS_OPPORTUNITY)
             .is_some()
             || !self.attack_pos_refused(r, attacker)
         {
