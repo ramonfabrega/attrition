@@ -233,6 +233,12 @@ impl Sim {
     /// `docs/TECH.md`, "`gain_tech`: owning it".
     pub fn gain_tech(&mut self, who: Player, t: tech::TypeId) -> Vec<tech::Gained> {
         let frame = self.frame;
+        if std::env::var_os("RON_PROBE_5187").is_some() && t == 581 {
+            eprintln!(
+                "PROBE gain_tech f{frame} who{who} t{t}\n{}",
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         // `Leader::gain_tech@006dcb60` line 189, *before* the epoch counter
         // it is about to raise: a Science level re-prices every technology
         // waiting in the player's first library.
