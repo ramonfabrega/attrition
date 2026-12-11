@@ -451,6 +451,19 @@ theirs lights who=3's bit along that disc's west edge. On 17237, range
 `0c0c0c0c`|`0c0c0c0c` after (`SAMPLE_LINES` world 17237 → 17344;
 `a_bribed_figure_s_copy_lights_its_disc_where_it_is_set_down`).
 
+**`find_path`'s pull-back lights the whole disc where it sets the unit
+down** (item 5186). `Unit::find_path@005fb910:74` moves a unit whose own
+tile is `invalid_loc` to `find_nearby_spot`'s answer with
+`set_new_location(spot, 1, 0)`, and the half-cell test inside that call
+(`005f8d20:144`) makes it `update_seen(0)`: the whole disc, and through
+`+0x164` the `visible` relight. Ours' `relocate` moved the unit and lit
+nothing. *Diff-backed*: row 130 of the twentieth (run2359). On 2549 who 2's
+Missile Cruiser `2/39` (TI 330, sea, `visible` `0x80`) is pulled back from
+(9096, 50904) to (9325, 51346), fog (23, 132) → (24, 133). Theirs lights
+who 7's bit in `seen`, `seen2`, `wcoord_seen` and `was_seen` round the
+spot, and who 2's own in `seen` and `seen3`, in theirs alone (`docs/RECGAME.md`
+§69; `a_pulled_back_unit_relights_its_visible_disc_where_it_lands`).
+
 **Every hundredth frame.** `GameDaemon::process_all@00732700` calls
 `update_all_seen` when `frame % 100 == 0x21` — frames 33, 133, 233 — and
 it is the fourth thing that function does, after `process_victory` and
@@ -1610,7 +1623,9 @@ fails without the line.
   across half-cells (91, 117) → (90, 116) on 2614, lit the half-cell
   (87, 117) the Dromon `1/50`'s region scan refused on 2616; the Greek word
   moved 2616 → 4341. The snap at `resolve_unit_collision` already threw
-  its disc.
+  its disc, but as the ring: `005f9d30:465` passes `param_3 = 1`, so the
+  original's is the whole disc (parked 5186a). **`find_path`'s pull-back
+  is built** (item 5186, §6).
   Not built: none of them sits on the word's frame. A capture that holds
   one crossing a half-cell, on a frame whose fog a later read reaches,
   would settle each of them.

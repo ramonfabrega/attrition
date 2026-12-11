@@ -1569,11 +1569,14 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         },
         // Item 5179 (`docs/RECGAME.md` §65): `check_upgrade`'s nested
         // step counted twice, who=2's `pop` 6 → 8 on 524; the first
-        // parting 524 → 2549, world.
+        // parting 524 → 2549, world. Item 5186 (§69): `find_path`'s
+        // pull-back lights the whole disc, who 2's Missile Cruiser
+        // `2/39` relighting who 7's bit on 2549; world 2549 → 3542, the
+        // first parting 2549 → 3532, units.
         moved: Some(super::held_out::Score {
             states: 5788,
             agreed: [
-                3532, 3544, 5788, 3533, 3559, 3549, 3533, 3534, 3586, 5120, 3636, 2549,
+                3532, 3544, 5788, 3533, 3559, 3549, 3533, 3534, 3586, 5120, 3636, 3542,
             ],
             first: &[
                 ("units", (3532, Some(4038178896), 2052967013)),
@@ -1586,7 +1589,7 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
                 ("cities", (3556, Some(1656883190), 517146603)),
                 ("items", (4304, Some(3898215801), 3932818817)),
                 ("goods", (3636, Some(3614787575), 1808549892)),
-                ("world", (2549, Some(3536962260), 3185827440)),
+                ("world", (3542, Some(3391321177), 3315430489)),
             ],
             over: Some(5670),
         }),

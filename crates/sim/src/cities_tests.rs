@@ -8128,6 +8128,59 @@ fn a_unit_on_a_refusing_tile_is_moved_off_it_and_replans() {
     assert!(grid, "and the call answers plan: the grid draw is spent");
 }
 
+/// **The pull-back lights the whole disc where it sets the unit down**
+/// (item 5186). `find_path@005fb910:74` moves the unit with
+/// `set_new_location(spot, 1, 0)`, and the half-cell test inside
+/// `set_new_location@005f8d20:144` calls `update_seen(param_3 == 0)`, the
+/// whole disc, whose `+0x164` relights `visible` for the players the unit
+/// has attacked. Row 130 of the twentieth: who 2's Missile Cruiser `2/39`
+/// (`visible` `0x80`), pulled back on 2549 from (9096, 50904) to
+/// (9325, 51346), lit who 7's bit round the spot in theirs alone (run2359).
+///
+/// **Made to fail on purpose**: without the reveal in `relocate`, who 1's
+/// bit is never written there.
+#[test]
+fn a_pulled_back_unit_relights_its_visible_disc_where_it_lands() {
+    let mut sim = world_sim();
+    assert!(sim.world.set_fog(vec![0; 32 * 32]));
+    let t = install_types(&mut sim);
+    let mut ty = UnitType {
+        los: 8,
+        ..citizen_type(t.village)
+    };
+    // `CIRCLE_RADIUS`, the index of the `visible` relight's disc.
+    ty.combat.circle_radius = 2;
+    let citizen = sim.add_unit_type(ty);
+    let u = spawn(&mut sim, 0, citizen, tile_pos(20, 20));
+    sim.units[u].visible = 1 << 1;
+    // Off the `(frame + o) % 32` slot that clears `visible` (§9.3).
+    sim.frame = 5;
+    let from = sim.units[u].pos;
+    // A pond three tiles across: the nearest dry spot is past the unit's
+    // half-cell.
+    for ty in 19..=21 {
+        for tx in 19..=21 {
+            sim.world
+                .set_tile_bits(Pos::new(tx, ty), tile::SURFACE_OCEAN);
+        }
+    }
+    sim.order_move(u, tile_pos(40, 20));
+    for _ in 0..8 {
+        sim.tick();
+        if sim.units[u].pos.tile() != from.tile() {
+            break;
+        }
+    }
+    let fog = |p: Pos| (crate::vision::fog_of(p.x), crate::vision::fog_of(p.y));
+    let to = fog(sim.units[u].pos);
+    assert_ne!(to, fog(from), "pulled back across a half-cell");
+    assert!(
+        sim.world.seen(to.0, to.1).is_some_and(|v| v & 0b10 != 0),
+        "who=1's bit on the spot the pull-back set the unit down on: {:?}",
+        sim.world.seen(to.0, to.1)
+    );
+}
+
 /// The other half of the same mechanic: an obstacle the edge walk cannot
 /// get past **gives up**, and giving up is what spends the draw.
 ///
