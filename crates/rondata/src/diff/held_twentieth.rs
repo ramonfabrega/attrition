@@ -1939,21 +1939,9 @@ mod tests {
         let loaded = crate::load::load(&inst).expect("the install loads");
         let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
         let mut stream = crate::input::Stream::pump(&rec);
-        let from: i64 = std::env::var("RON_PROBE_5187_FROM").map_or(7229, |v| v.parse().unwrap());
         while built.sim.frame <= end {
             let f = built.sim.frame;
-            if f >= from {
-                let tt = &built.sim.tables.tech_tree;
-                let ai = tt.types.iter().position(|d| d.name == "Artificial Intelligence");
-                let held: Vec<bool> = (0..built.sim.tech.len())
-                    .map(|w| ai.is_some_and(|a| tt.has_tech(&built.sim.tables.setup, &built.sim.tech[w], a)))
-                    .collect();
-                eprintln!("  f{f} AI {ai:?} held {held:?}");
-                if f < 7229 {
-                    stream.apply(f as i32, &mut built);
-                    built.sim.command().tick();
-                    continue;
-                }
+            if f >= 7229 {
                 crate::diff::harness::debug_builds(&built, f);
                 for (h, u) in built.sim.units.iter().enumerate() {
                     if u.type_index == 0x163 {
