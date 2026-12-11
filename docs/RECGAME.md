@@ -9423,7 +9423,8 @@ body with `on_map` that theirs' chain no longer holds. So the build is the chain
 
 - Test: `an_attacked_city_s_site_keeps_clear_of_an_enemy_body` (sim). A dead enemy on the chain one cell over refuses
   an attacked city's site; the same body taken off the chain (`chain_remove`) does not.
-- Mutation: the result is in `docs/journal/2026-12-11-item-5184.md`.
+- Mutation: a liveness test back in the chain walk (`tools/mutate.py`, committed tree). Result: `mutation: held —
+  zsh exited 101`; the body on the chain refuses nothing.
 
 **Diff-backed**: builds 2049 and units 109 on 4958, and the row's lines to 6285. The chain of (11, 52) and its
 refusal are read off one packet (run2365), not a dump.
