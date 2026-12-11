@@ -63,7 +63,7 @@ FILES = {'SIXTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_sixteenth.rs',
 # on the Huge map, run2258 + k). Its rows are found by run, the rest by residue.
 # The twentieth (item 5145): residue 10 on the Huge map, run2347 + k.
 REPLAYED = {'NINETEENTH_SCORES': (0, range(2258, 2266)),
-            'TWENTIETH_SCORES': (10, range(2347, 2355))}
+            'TWENTIETH_SCORES': (10, [*range(2347, 2355), 2377])}
 # The newest battery's table: the only one that may hold a row no take has scored.
 NEWEST = 'TWENTIETH_SCORES'
 # How a table outside `held_out.rs` spells the types: by path.

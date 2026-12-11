@@ -9840,13 +9840,45 @@ keep). The record shows it on 3532: the caravan is not inside a boat and the cas
 **Not established.**
 - What the caravan does on the frames after, holding a paid cast that never casts. Each frame `do_cast` re-enters
   at `spell_time` 0. No row has parted on it yet.
-- Why the original's two takes of this file part on 4579 (below). run2353 is the scored take; run2359 the ranges
-  take (`cover=1`, `RNG_FROM=520`).
+- ~~Why the original's two takes of this file part on 4579 (below). run2353 is the scored take; run2359 the ranges
+  take (`cover=1`, `RNG_FROM=520`).~~ Which take is the game: run2359's, by a third take (item 5191, below). Why
+  run2353 parted is still not established (item 5191's journal, 5191a).
 
 **The next word, 4579** (units), **and it is the original against itself.** `print_ranges … run2359/map-18 4580
 5787` reads 0 ranges on the build, and 3530 to 4579 read 0 as well: ours agrees with run2359's record on every
 line to the original's close. The score reads run2353's sums, and those part from run2359's own sums on the set
 of frame 4578 (state 4579): the units line, run2353 196748257, run2359 1963139553 (ours 1963139553). Every other
 line of that set is equal in both takes. The two takes agree on every set before 4578 (`cmpsums`, a job-dir
-script, over both `rontrace.log.sums`). Which take is the game is not established. Scored against run2359, row
-130 is whole.
+script, over both `rontrace.log.sums`). ~~Which take is the game is not established.~~ Answered below (item 5191).
+Scored against run2359, row 130 is whole.
+
+**Which take is the original's: run2359's, two takes of three (item 5191, 2026-12-11).** run2377 replays the file
+on run2353's own line: the same file, the same tracer source and defines (`RON_AUTOSTART RON_REPLAY
+RON_CHECKSUMS`, no ranges), `cover=1`, `callwin=0-24000`, `37 !ffwd 27`, `24000 !quit` (`docs/RUNS.md`, run2377).
+Its sums equal run2359's on all 23,156 sets the two share, to frame 5788, and part from run2353's on frame 4578's
+set. So the settings run2353 and run2359 differ in (fast-forward, call window, the ranges hook) are not what parts
+them: run2353 is the odd take on its own line. On that set, by take:
+
+| take | settings | units sum, frame 4578's set | part 3's second word | the original closes on |
+|---|---|---|---|---|
+| run2353 (the score's take to item 5191) | `ffwd 27`, `callwin 0-24000`, no ranges | 196748257 | 3694141196 | 5787 |
+| run2359 | `ffwd 7`, `callwin 0-5788`, ranges from 520 | 1963139553 | 1165565196 | (cut at 5788) |
+| run2377 | run2353's | 1963139553 | 1165565196 | 5847 |
+| ours | | 1963139553 | | over on 5848 |
+
+The two takes past 4578 are two games: by the close every line but walls has parted between run2353 and run2359.
+The units sums differ by `0x200` in their low half on frame 4578's set; the parted unit is not named, because
+run2353 keeps no ranges.
+
+**The score is re-pointed, not re-read**: `TWENTIETH.runs` names run2377 for row 130 (`held_twentieth.rs`), `last`
+5787 → 5847, and `found` stands as scored against run2353 (DECISIONS 144 §2). The score test reads every line
+whole on all 5,848 states (`moved`: units 4,579 → 5,848, every line 5,848 of 5,848; re-pinned with `repin_held.py
+--row 130 --write`, whose twentieth's runs now hold 2377). The twentieth reads **6 of 8 whole**
+(`TWENTIETH_LINE` (5, 8) → (6, 8)). The game's end: ours is over on 5848, the original's tick (`GAME_END` (77, 79)
+→ (78, 79), `ENDS` run2353 → run2377, `(0, 1, -1, 0)`).
+
+**Diff-backed**: run2377's and run2359's sums against each other, and ours against run2377 on every line to the
+close. **Not established**: why run2353 parted. The tracer and executable are the same (DLL source `1981dc6f…`;
+the built DLL's bytes differ from take to take, so a build artifact is not ruled out by hash), the lane was the
+same (pool lane 1) and the paces differed (4.9 frames a second at 60 s in run2353, 9.9 in run2377). A fourth take
+or a ranges take of run2353's line would say whether a take parts this way again.
