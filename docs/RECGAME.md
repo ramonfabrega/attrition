@@ -10109,3 +10109,56 @@ only difference between the two range tests on this call is read from ours' prob
 - `Build::process`'s near-sighting gate (`61eec4`) still asks `is_in_range`. No row has parted there.
 
 **The next word, 10203** (units, guys). run2361's ranges end at 10295, so the next word's widening is on disk.
+
+## 79. Parity held out, twenty-first: row 105 from 6485, two pushes that cancel still take the body's turn (item 5196)
+
+**Row 105's first parting moves 6485 → 7749** (deaths; units, builds, ammo and guys 7974, world 7978, leaders 7980,
+groups 7983, cities 7986, goods 8138, items 10192), on run2371 (East Indies, Modern start, the Huge map with eight
+seats). Ours' game no longer ends on 16015 before the original's close on 17337. Re-pinned with `repin_held.py --row
+105 --write`. Row 85 holds as pinned on the same score.
+
+**The value diff, 6485** (run2380, the ranges take from 6481; `print_ranges … item5178-row105-24000.rcx
+run2380/map-18 6481 6486`). 6482 to 6484 agree on every line. On 6485 units, ammo and guys part, and nothing of it is
+the solve's two fits:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| `2/2167`, `2/1650` (TI 294, air) | `order.air.cruising_alt` | 1700, 1500 | 1600, 1700 |
+| `4/0`, slot 1321 (TI 272, land) | guy `angle`, `cur_anim` | 123348992, 0 | 505123840, 8 |
+| `7/849` (TI 245) | `order.move.pause` | 3 | 1 |
+| ammo 3 to 27 | `land_x`, `land_y`, the spline | … | … |
+
+**The direction: ours drew once more, early in the tick.** Theirs' draws on trace frame 6484 (`report.py … draws 6484`,
+run2380) are 182 on the game's generator. Ours' are 185 (a probe on `Rng::get` behind `RON_PROBE_5196`, committed and
+reverted whole). The seed entering the tick is `fb1f3487` on both sides. The sites line up one for one through
+`GameDaemon::calc_market`'s three. Then ours spends one draw theirs does not:
+`guy_set_anim < do_turn_anim < guys_follow_on < process_movement_on` for `4/0`. Every later draw is one value off.
+The three aircraft's `cruising_alt` and the scatter's landings are those draws. Two gaia birds' walk coins (`9/16`,
+`9/18`, TI 402) then roll the other way and spend two more `walk_variant` draws, which is the 185.
+
+**Why ours turned.** On 6484 both dumps hold `4/0` idle on its point, no order, `collide_frame` 6483 with `4/93`, and
+the guy's `angle` 505123840 against its `des_angle` −515964928. **Both print `guy_flags` 10, bit 2 set.**
+`Guy::move@005d9240`'s at-des arm reaches `turn_towards` only behind `guy_flags & 2` clear (`LAB_005d9362`), so theirs'
+body stands. Ours gated on the facing against `frame_facing`. A probe on `push_turn` named what set the bit on 6483,
+after `4/0`'s own walk. Two boat-collision pushes (`detect_boat_collision → turn_idle`) turned the guy 505123840 →
+696011264 on a bearing of 1618804736, then 696011264 → 505123840 on −515964928. Each `Guy::do_turn` moved the angle,
+so each set the bit (`Movement::turned`). The pair left the facing back on `frame_facing`, so ours read no turn.
+
+**Built.** `process_movement_on` reads `Movement::turned` before its head clears it. The gate is now the facing off
+`frame_facing` **or** a push since the last clear (`crates/sim/src/movement/step.rs`). Test:
+`two_pushes_that_cancel_still_take_the_body_s_turn` (sim, `movement/collide/tests.rs`). A standing unit pushed away
+and back keeps its facing for one walk and turns on the next. Mutation: dropping the push half (`pushed && false`)
+turns the body to 894784853 (`tools/mutate.py`, `mutation: held — zsh exited 101`).
+
+**Diff-backed**: every line through 7748 on row 105; both dumps' `guy_flags` 10 on 6484; the 182 seeds against ours'
+first 182. Read from ours' probe alone: the two pushes and their angles. Theirs' pushers are not named; the bit's
+being set is the dump's.
+
+**Not established.**
+- Which units pushed `4/0` on 6483 in either walk. The probe named the arm (`turn_idle`), not the pusher.
+- Whether any other reader of the facing against `frame_facing` stands for `guy_flags & 2`. `body_follow`'s
+  `turned_this_frame` takes the new value. No other reader was found.
+
+**The next word, 7749** (deaths). `print_ranges … run2380/map-18 7745 7750`: 7745 to 7748 agree. On 7749 two
+records part, deaths 71 and 74, at bytes 8, 12 and 16 of `first_frame..unit_crew`: ours `0xb4`, `0x1e`, `0xa2`,
+theirs `0x9d`, `0x16`, `0xa1`. The same on 7750. Units part on 7974. run2380's ranges cover both.

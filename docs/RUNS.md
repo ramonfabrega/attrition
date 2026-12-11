@@ -49814,3 +49814,26 @@ The take: item 5145's line with `~/ron-golden/run2373` and `--stall-seconds 600`
   3,651,421,888 bytes, SHA-256 `d38370bbf6fc8a913da17bcacda0e6b8ce9ca73ee703e9cb31fae46a00fe2769`, and its sums file 20,412,384.
 
 **What it holds**: its type-13 sets (`rontrace.log.sums`) equal run2359's on every set the two share (23,156, to frame 5788), and part from run2353's on frame 4578's, units first (196748257 run2353, 1963139553 run2377 and run2359), every line but walls parting by the close. Two takes of three agree, so run2377 is the original's and run2353 the odd take. `diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_130_and_150`, `TWENTIETH_SCORES[6]` (row 130 re-pointed to run2377, `TWENTIETH.runs`): every line whole on all 5,848 states, to the original's close on 5,847.
+
+## run2380 — parity held out, twenty-first, row 105's file from 6481 with every line's ranges, closed by the original on 17337 (2026-12-11, item 5196, `att-5196`)
+
+**What the disk could not answer**: run2371 holds row 105's sums alone (East Indies, Modern start, the Huge map with
+eight seats); units, ammo and guys part first on 6485, and the solve's two one-byte fits are candidates. The take:
+`~/Library/Caches/attrition/gates/item-5196/take.sh`, item 5156's line on row 105's file
+(`~/ron-golden/recordings/item5178-row105-24000.rcx`), `--end-frame 24000 --allow-early-end --cover cover=1
+--log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff
+--tracer-def RNG_FROM=6481 --stall-seconds 600`, waited on with `waitrun.sh` in the background. The console was idle
+2,708 s before the launch (`tools/gamelog/away.sh`). Pool lane 3, launched 15:11:33 −05:00, exited 15:34:02 (1,341 s
+launch to exit), exit 0, `success` true, no relaunch, page faults 0; `last_frame` 17337, `ended_early`. Disk 177 GB free
+before, 121 after the take, 138 after compression.
+
+- Filed with `filerun.py run2380 heldout21-row105-ranges` (linked). `rontrace.log` 3,856,656,960 bytes, SHA-256
+  `018ce4d0d0a5f17fd7cf29c716f69738599c60a98629a4f48f24f318ed67c340`, and its sums file 22,258,208;
+  `rontrace.ranges` 21,474,123,560 bytes in 20 pieces (the tracer's 20 GiB), SHA-256
+  `ccea311392cbbf2a34413e1c637787a6faff36c5548b5f13f630a2ca51665d74`, 2.70 GiB on disk after compression.
+- **The same game as run2371**: the type-13 sets of the two sums files are equal on all 69,352 (word 7 the frame,
+  `r[1] & 0xff` the part).
+- **Printed** (`print_ranges … item5178-row105-24000.rcx run2380/map-18 6481 6486`): 6482 to 6484 agree on every
+  line. On 6485 units, ammo and guys part: three aircraft's `cruising_alt` (`2/2167`, `2/1650`, TI 294), `7/849`'s
+  `order.move.pause`, `4/0`'s guy `angle` and `cur_anim`, and the ammo's landing points. Neither solve fit is among
+  them. Item 5196 read the cause off the draws (RECGAME §79).
