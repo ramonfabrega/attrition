@@ -49558,6 +49558,8 @@ The take: item 5126's line with `~/ron-golden/run2353` and `--stall-seconds 600`
 
 **What it holds**: `diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_130_and_150`, `TWENTIETH_SCORES[6]`: walls alone whole on 5,788 states; leaders first parts on 524 (leaders ours 210529183, theirs 2380164003), builds 561, units 759, guys 760, world 761, cities 786, groups 849, goods 898, ammo 1085, deaths 1308, items 1372, to the original's close on 5,787; ours is over on 5,188.
 
+**The odd take** (item 5191): its sets part on frame 4578's (units 196748257) from run2359's and from run2377's, a third take on this run's own line, which agree with each other (1963139553) and close the game on 5,847, not 5,787. Row 130 is scored against run2377 since (`TWENTIETH.runs`); why this take parted is not established (5191a).
+
 ## run2354 — parity held out, twentieth, row 150 on the Huge map with eight seats: the human building, training and researching, to 24,000 (2026-12-10, item 5145, `att-5145`)
 
 DECISIONS 179 §4; item 5145 declared residue 10's eight rows again at the Huge size, before any file (`6b53eecbc`). The file:
@@ -49802,3 +49804,13 @@ The take: item 5145's line with `~/ron-golden/run2373` and `--stall-seconds 600`
   131,435,744 bytes, SHA-256 `38e42957a03f0f415aa3397a21be68bcde9bd5781a65618a2dec8e790d7aacd8`.
 
 **What it holds**: `diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_rows_125_and_145`, `TWENTY_FIRST_SCORES[7]`: all twelve lines whole on 6,877 states, to the original's close on 6,876.
+## run2377 — parity held out, twentieth, row 130's file a third time on run2353's own line, closed by the original on 5847 (2026-12-11, item 5191, `att-5191`)
+
+`docs/RECGAME.md` §72. **What the disk could not answer**: run2353 (the scored take) and run2359 (the ranges take) part from each other on frame 4578's set, units only (196748257 against 1963139553), and ours is run2359's; the takes differ in fast-forward (27, 7), call window and the ranges hook, so neither could say which is the game. The file: `~/ron-golden/recordings/item5145-row130-24000.rcx` (run2353's, SHA-256 `db1766ee…`, unchanged). The take: item 5145's `take.sh` line with `~/ron-golden/run2377` (`--end-frame 24000 --allow-early-end --cover cover=1 --log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --timeout 7200 --stall-seconds 600`), launched through RonDriver.app with `RON_LANE_WAIT=3600` (`$CLAUDE_JOB_DIR/tmp/take2377.sh`), waited on with `waitrun.sh` in the background. Staged as run2353 was: `rontrace.cfg` `cover=1`, `callwin=0-24000`; `rontrace.cmd` `37 !ffwd 27`, `24000 !quit`; the DLL from tracer source `1981dc6f…` (run2353's and run2359's) with `-DRON_AUTOSTART -DRON_REPLAY -DRON_CHECKSUMS`. The DLL's own hash is `465ffefc…` (run2353's `7da10550…`): the build is not byte-reproducible.
+- **The run**: pool lane 1, launched 09:33:19 −05:00, exited 09:40:42 (443 s), exit 0, `success` true, relaunched: none, page faults 0.
+  5,848 frames, to 5,847 (`ended_early`, `--allow-early-end`). Map 18 (East Indies), seed 12345. The console was idle 1,874 s before the launch (`tools/gamelog/away.sh`). Disk 168 GB free before.
+- Filed with `filerun.py run2377 heldout20-row130-24000-take3` (linked). In place, `~/ron-golden/run2377/map-18/`:
+  `gamelog_p.txt`, 5,041 bytes, SHA-256 `2b26a4e171aa074813375c07bba3defdc57ad599525ee1448c0ec8204198588a`; `rontrace.log`,
+  3,651,421,888 bytes, SHA-256 `d38370bbf6fc8a913da17bcacda0e6b8ce9ca73ee703e9cb31fae46a00fe2769`, and its sums file 20,412,384.
+
+**What it holds**: its type-13 sets (`rontrace.log.sums`) equal run2359's on every set the two share (23,156, to frame 5788), and part from run2353's on frame 4578's, units first (196748257 run2353, 1963139553 run2377 and run2359), every line but walls parting by the close. Two takes of three agree, so run2377 is the original's and run2353 the odd take. `diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_130_and_150`, `TWENTIETH_SCORES[6]` (row 130 re-pointed to run2377, `TWENTIETH.runs`): every line whole on all 5,848 states, to the original's close on 5,847.

@@ -82,7 +82,11 @@
 /// before), and ours is not over by the original's close on 13714 (`ENDS`:
 /// run2348 (160, 95, 1, 5) -> (0, 0, -1, -1)). Its end on 13715 came on a
 /// game parted from 6286; the row's walk from 7138 is the next word's.
-/// Item 5178, the twenty-first's five closed rows: (77, 79) -> (79, 84).
+/// Item 5191 (§72): (77, 79) -> (78, 79). Row 130 is scored against
+/// run2377, a third take on run2353's line that sides with run2359; the
+/// original closes it on 5847 (5787 in run2353, the odd take), and ours is
+/// over on 5848, its tick (`ENDS`: run2353 -> run2377, (0, 1, -1, 0)).
+/// Item 5178, the twenty-first's five closed rows: (78, 79) -> (80, 84).
 /// Rows 5 and 145 are over on their ticks (8503 and 6877; run2366,
 /// run2373), the human defeated; row 65 is not over in ours by the
 /// original's close on 14510 (run2369, parted on 6583); row 85 early, on
@@ -90,7 +94,7 @@
 /// against 17338, won by team 3 (`won` 0xa0, seats 5 and 7; victory type
 /// 1; run2371, parted on 6485).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (79, 84);
+pub(crate) const GAME_END: (usize, usize) = (80, 84);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -180,12 +184,12 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2348, 0, 0, -1, -1),
     (2349, 0, 1, -1, 0),
     (2350, 0, 1, -1, 0),
-    (2353, 0, 1, -1, 0),
     (2366, 0, 1, -1, 0),
     (2369, 0, 0, -1, -1),
     (2370, 0, 1, -1, 0),
     (2371, 160, 95, 1, 5),
     (2373, 0, 1, -1, 0),
+    (2377, 0, 1, -1, 0),
 ];
 
 #[cfg(test)]

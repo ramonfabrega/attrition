@@ -66,7 +66,7 @@ FILES = {'SIXTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_sixteenth.rs',
 # The twentieth (item 5145): residue 10 on the Huge map, run2347 + k; the
 # twenty-first (item 5178): residue 5 on the Huge map, run2366 + k.
 REPLAYED = {'NINETEENTH_SCORES': (0, range(2258, 2266)),
-            'TWENTIETH_SCORES': (10, range(2347, 2355)),
+            'TWENTIETH_SCORES': (10, [*range(2347, 2355), 2377]),
             'TWENTY_FIRST_SCORES': (5, range(2366, 2374))}
 # The newest battery's table: the only one that may hold a row no take has scored.
 NEWEST = 'TWENTY_FIRST_SCORES'
