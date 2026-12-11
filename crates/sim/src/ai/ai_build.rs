@@ -1267,7 +1267,13 @@ impl Sim {
         // its unfinished sites — a wonder already standing is somebody
         // else's problem. The original's `job_counter / construct_time >
         // 0.25` is a compare of two integers widened to a float; `4 · job >
-        // time` is the same verdict without one.
+        // time` is the same verdict without one. The divisor is Build vslot
+        // `+0x18c(0)` (`006c1be0`'s rival loop), `BuildData::construct_time
+        // @0062d5c0`: the live clock, not the stored `+0x50` (item 5195,
+        // `docs/RECGAME.md` §78). Row 85's 2560: who 5's Versailles `5/2028`
+        // at 156,328 of a stored 700,000 is under the quarter and over it on
+        // its live clock, and who 2's offer of it drops in the original.
+        // SEAM: the float quotient's rounding at the bound is not carried.
         for p in 0..self.territory.players.len() {
             let other = p as Player;
             if self.leaders.defeated.get(p).copied().unwrap_or(false) {
@@ -1287,8 +1293,8 @@ impl Sim {
                 continue;
             }
             for b in sites {
-                let bd = &self.buildings[b];
-                if bd.job_counter.wrapping_mul(4) > bd.constr_time {
+                let job = i64::from(self.buildings[b].job_counter);
+                if job * 4 > i64::from(self.construct_time_of(b)) {
                     return None;
                 }
             }

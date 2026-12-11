@@ -1160,6 +1160,48 @@ fn a_wonder_a_rival_is_a_quarter_through_is_abandoned() {
     assert!(value(&mut sim, 0, c, t.wonder).is_none());
 }
 
+/// Item 5195 (`docs/RECGAME.md` §78): the rival's quarter is of its live
+/// clock, `BuildData::construct_time(0)` (Build vslot `+0x18c`), not the
+/// stored `+0x50`. Row 85's 2560: French who 5's Versailles at 156,328 of a
+/// stored 700,000 (22 %) with its President near reads 700,000 · 100 / 133
+/// = 526,315 (30 %), and American who 2's offer of Versailles drops.
+///
+/// Made to fail with the divisor back at `constr_time`.
+#[test]
+fn a_rival_s_quarter_is_of_its_live_clock_with_its_president_near() {
+    let (mut sim, t) = sim();
+    let c = city(&mut sim, &t, 0, 40, 40);
+    let _c2 = city(&mut sim, &t, 1, 80, 40);
+    sim.ai.lobby.difficulty = 3;
+    sim.tables.tuning.thepresident_building_speed = 33;
+    let b = sim
+        .place_building(1, t.wonder, tile_pos(74, 40))
+        .expect("the rival's wonder places");
+    let stored = sim.buildings[b].constr_time;
+    // 22 % of the stored clock, as row 85's `5/2028`.
+    sim.buildings[b].job_counter = stored * 22 / 100;
+    assert!(
+        value(&mut sim, 0, c, t.wonder).is_some(),
+        "under a quarter of the stored clock, no President"
+    );
+    let president = sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        type_index: 0x163,
+        cols: crate::ai::ai_load::UnitCols {
+            unit_flags2: crate::ai::ai_load::uflags2::FLAG2_GENERAL,
+            ..crate::ai::ai_load::UnitCols::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let at = sim.buildings[b].pos;
+    let _ = sim.init_unit(1, president, at);
+    assert_eq!(sim.construct_time_of(b), stored * 100 / 133);
+    assert!(
+        value(&mut sim, 0, c, t.wonder).is_none(),
+        "over a quarter of the live clock: the rival is ahead"
+    );
+}
+
 #[test]
 fn my_own_site_blocks_the_wonder_however_far_along_it_is() {
     let (mut sim, t) = sim();

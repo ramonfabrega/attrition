@@ -1466,7 +1466,32 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: Some(9909),
         },
-        moved: None,
+        // Item 5195 (`docs/RECGAME.md` §78): `wonder_value`'s rival quarter
+        // reads the live clock, `construct_time(0)`. On 2560 French who 5's
+        // Versailles `5/2028` (156,328 of a stored 700,000) with its President
+        // near is past the quarter of 526,315, and American who 2's
+        // make-list offer of Versailles drops, as theirs: leaders 2560 ->
+        // 9451, the first parting units and guys 9328; items whole; ours no
+        // longer over on 9909.
+        moved: Some(super::held_out::Score {
+            states: 13333,
+            agreed: [
+                9440, 9451, 13333, 9441, 9458, 9449, 9440, 9451, 9457, 13333, 10119, 9446,
+            ],
+            first: &[
+                ("units", (9328, Some(2896534112), 3834092048)),
+                ("builds", (9451, Some(3656382325), 2500786305)),
+                ("ammo", (9441, Some(1409189518), 3614279163)),
+                ("deaths", (9458, Some(1803468240), 829468548)),
+                ("groups", (9449, Some(763457712), 2883416235)),
+                ("guys", (9328, Some(4076187904), 4232622256)),
+                ("leaders", (9451, Some(2392182525), 1120587408)),
+                ("cities", (9455, Some(1499969847), 3164256535)),
+                ("goods", (9879, Some(530409157), 864904909)),
+                ("world", (9446, Some(1082216736), 1936478124)),
+            ],
+            over: None,
+        }),
     }),
     // run2371: row 105
     Some(super::held_out::FirstScore {
