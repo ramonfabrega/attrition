@@ -1395,23 +1395,14 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // sails to its region's first cell; units 3,994 -> 7,233, the
         // first parting 3994 -> 7233 (units, builds, ammo, guys, leaders,
         // world); items whole (5,691 -> 10,027), goods 4,059 -> 9,630.
+        // Item 5187 (§71): `INSTANT_UNIT_BONUS`, Artificial Intelligence
+        // trains every unit in five frames; who=7's four queued heads finish
+        // on 7232. **Row 10 whole**: every line 10,027 of 10,027 (units
+        // 7,233, deaths 7,239, cities 7,246, goods 9,630 -> 10,027).
         moved: Some(super::held_out::Score {
             states: 10027,
-            agreed: [
-                7233, 7233, 10027, 7233, 7239, 7234, 7233, 7233, 7246, 10027, 9630, 7233,
-            ],
-            first: &[
-                ("units", (7233, Some(1922632438), 1405754625)),
-                ("builds", (7233, Some(1018620341), 2295653801)),
-                ("ammo", (7233, Some(1922753301), 1787290599)),
-                ("deaths", (7239, Some(3362345476), 4069085702)),
-                ("groups", (7234, Some(629653230), 1127202721)),
-                ("guys", (7233, Some(1681310972), 3389261344)),
-                ("leaders", (7233, Some(3402328566), 2207148631)),
-                ("cities", (7246, Some(1786731380), 1853710146)),
-                ("goods", (9536, Some(4070664953), 547908349)),
-                ("world", (7233, Some(785651303), 531129369)),
-            ],
+            agreed: [10027; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1576,26 +1567,30 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // parting 524 → 2549, world. Item 5186 (§69): `find_path`'s
         // pull-back lights the whole disc, who 2's Missile Cruiser
         // `2/39` relighting who 7's bit on 2549; world 2549 → 3542, the
-        // first parting 2549 → 3532, units.
+        // first parting 2549 → 3532, units. Item 5189 (§72): `do_cast`'s
+        // shore test asks with the base barge, so who 3's Caravan `3/92`
+        // keeps its paid cast on 3532; the first parting 3532 → 4579,
+        // units, every line moved, and ours plays to the close (5670 →
+        // none).
         moved: Some(super::held_out::Score {
             states: 5788,
             agreed: [
-                3532, 3544, 5788, 3533, 3559, 3549, 3533, 3534, 3586, 5120, 3636, 3542,
+                4579, 4602, 5788, 4590, 4591, 4607, 4590, 4609, 4673, 5738, 4982, 4591,
             ],
             first: &[
-                ("units", (3532, Some(4038178896), 2052967013)),
-                ("builds", (3540, Some(3306797591), 70629918)),
-                ("ammo", (3533, Some(1427252497), 1418273750)),
-                ("deaths", (3559, Some(1278172961), 3434507454)),
-                ("groups", (3544, Some(3140858795), 1636873147)),
-                ("guys", (3533, Some(102863187), 1875743143)),
-                ("leaders", (3534, Some(343857825), 1005509357)),
-                ("cities", (3556, Some(1656883190), 517146603)),
-                ("items", (4304, Some(3898215801), 3932818817)),
-                ("goods", (3636, Some(3614787575), 1808549892)),
-                ("world", (3542, Some(3391321177), 3315430489)),
+                ("units", (4579, Some(1963139553), 196748257)),
+                ("builds", (4598, Some(3561130572), 2690419782)),
+                ("ammo", (4590, Some(2769718274), 1147374130)),
+                ("deaths", (4591, Some(3044026818), 3019975105)),
+                ("groups", (4607, Some(367144911), 790835152)),
+                ("guys", (4590, Some(2253840992), 1458954521)),
+                ("leaders", (4597, Some(4096777909), 3407666867)),
+                ("cities", (4658, Some(2105092480), 2333288835)),
+                ("items", (5028, Some(881329233), 3894479231)),
+                ("goods", (4982, Some(2949991996), 2928365115)),
+                ("world", (4591, Some(3288315679), 1638184847)),
             ],
-            over: Some(5670),
+            over: None,
         }),
     }),
     // run2354: row 150
@@ -1618,7 +1613,9 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// (0, 0); item 5145, all eight taken and pinned as found: (0, 0) -> (4,
 /// 8), rows 50, 70, 90 and 150 whole. The drain of 2026-12-10: (4, 8) ->
 /// (5, 8), row 110 whole on item 5168's rule (bisected, DECISIONS 182 §3).
-pub(crate) const TWENTIETH_LINE: (usize, usize) = (5, 8);
+/// Item 5187: (5, 8) -> (6, 8), row 10 whole (`INSTANT_UNIT_BONUS`,
+/// `docs/RECGAME.md` §71).
+pub(crate) const TWENTIETH_LINE: (usize, usize) = (6, 8);
 
 /// **The twentieth battery** (item 5145; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
