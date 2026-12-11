@@ -32,9 +32,11 @@ the eighteenth's, residue 12, in `held_eighteenth.rs` (item 5103).
 
 **A residue played again at another map size** (DECISIONS 179 §4) is a
 second table for one residue: the nineteenth's, residue 0 on the Huge map,
-in `held_nineteenth.rs` (item 5126). Its rows are the first battery's
-numbers, so the print's run says which table a row is ([`REPLAYED`]), and
-the log is keyed by row and run: a log scoring both holds both.
+in `held_nineteenth.rs` (item 5126); the twentieth's, residue 10 on the
+Huge map, in `held_twentieth.rs` (item 5145). Their rows are the first and
+second batteries' numbers, so the print's run says which table a row is
+([`REPLAYED`]), and the log is keyed by row and run: a log scoring both
+holds both.
 """
 import argparse
 import re
@@ -54,13 +56,16 @@ BATTERIES = {0: 'SCORES', 10: 'SCORES_SECOND', 5: 'SCORES_THIRD', 15: 'SCORES_FO
 FILES = {'SIXTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_sixteenth.rs',
          'SEVENTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_seventeenth.rs',
          'EIGHTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_eighteenth.rs',
-         'NINETEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_nineteenth.rs'}
+         'NINETEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_nineteenth.rs',
+         'TWENTIETH_SCORES': ROOT / 'crates/rondata/src/diff/held_twentieth.rs'}
 # A battery that plays a residue again at another map size, by its const:
 # the residue and the runs its takes are (item 5126: the nineteenth, residue 0
 # on the Huge map, run2258 + k). Its rows are found by run, the rest by residue.
-REPLAYED = {'NINETEENTH_SCORES': (0, range(2258, 2266))}
+# The twentieth (item 5145): residue 10 on the Huge map, run2347 + k.
+REPLAYED = {'NINETEENTH_SCORES': (0, range(2258, 2266)),
+            'TWENTIETH_SCORES': (10, range(2347, 2355))}
 # The newest battery's table: the only one that may hold a row no take has scored.
-NEWEST = 'NINETEENTH_SCORES'
+NEWEST = 'TWENTIETH_SCORES'
 # How a table outside `held_out.rs` spells the types: by path.
 QUAL = r'(?:super::held_out::)?'
 LINES = ('units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leaders', 'cities',
