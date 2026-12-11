@@ -1105,26 +1105,7 @@ impl Sim {
         // the buildings' — because the sprout's `% empty` draw is spent by
         // whichever farm the walk reaches first (`docs/SYNC.md` §4.1).
         let order = self.cities.farm_order.clone();
-        let probe = std::env::var("RON_PROBE_5196")
-            .ok()
-            .and_then(|v| v.parse::<i64>().ok())
-            .is_some_and(|f| self.frame + 2 >= f && self.frame <= f);
         for b in order {
-            if probe {
-                let (who, o) = (self.buildings[b].owner, self.buildings[b].index);
-                let at = self.buildings.iter().rposition(|x| x.owner == who && x.index == o);
-                eprintln!(
-                    "P5196 farm tick {} b {b} who {who:?} o {o} ty {:?} ft {} alive {} active {} ident_farm {} complete {} at {at:?} empty_before {}",
-                    self.frame,
-                    self.buildings[b].ty,
-                    self.buildings[b].farm.farm_type,
-                    self.buildings[b].alive,
-                    self.buildings[b].active,
-                    self.building_ident(b) == crate::cities::build::Ident::Farm,
-                    self.farm_record_slot_complete(b),
-                    self.buildings[b].farm.state.iter().filter(|&&s| s == 0).count(),
-                );
-            }
             let bd = &self.buildings[b];
             if bd.farm.farm_type == ANIMAL_FARM {
                 continue;
