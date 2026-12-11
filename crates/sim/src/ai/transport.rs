@@ -14,7 +14,6 @@
 //! the gull's angle, on the sync stream, in the order the original takes it
 //! (§5.2).
 
-use crate::ai::ai_place::{MOVE_X, MOVE_Y};
 use crate::cities::build;
 use crate::combat::Obj;
 use crate::orders::Worker;
@@ -662,11 +661,18 @@ impl Sim {
     ///    `1/10` takes (38040, 16536) for who=1's added city on its birth
     ///    frame.
     ///
+    /// 4. **an army with no live target** away from its region (item 5185):
+    ///    a `MOVE_TO` to the first cell of the region's list (`Region
+    ///    +0x7c`, `coords[0]`), or to the cell of its owner's last city in
+    ///    the region when the strategy cell marks it `& 4`: run2360's
+    ///    Transport Freighter `3/295`, carrying the captain `3/73` of army 1
+    ///    whose target is gone, takes (41880, 54168), region 16's cell
+    ///    (54, 70), on 3993.
+    ///
     /// The steps are [`crate::units::think::carry_mil`]'s, swept against the
-    /// original (item 3411). SEAM, answering `false`: the army with no live
-    /// target away from its region (its region's centre, or a city of the
-    /// region its leader marks `& 4`). The rider chain's head is taken as
-    /// the lowest-numbered rider; a boat carries one squad here.
+    /// original (item 3411). SEAM, answering `false`: an army with no region
+    /// or a region with no cell. The rider chain's head is taken as the
+    /// lowest-numbered rider; a boat carries one squad here.
     pub(crate) fn think_carry_army(&mut self, u: usize, head: usize) -> bool {
         let who = self.units[u].owner;
         if std::env::var("RON_PROBE_5185").is_ok() {
@@ -695,19 +701,21 @@ impl Sim {
                 a.map(|a| a.target.is_some_and(|t| self.obj_alive(t)))
             );
         }
-        // SEAM: an army with no live target walks to its region's centre
-        // (`Region +0x7c`) or a city of a region its leader marks `& 4`;
-        // this crate carries no region centre, and answers `false` there.
+        // An army with no live target sails to the first cell of its
+        // region's list (`Region +0x7c`, `coords[0]`) or the cell of its
+        // last city there when the strategy cell marks the region `& 4`
+        // (item 5185). SEAM: an army with no region, or a region with no
+        // cell, reads past the original's table; this crate answers `false`.
         if let Some(a) = army
             && !self.ai.armies[who as usize].list[a]
                 .target
                 .is_some_and(|t| self.obj_alive(t))
+            && self.ai.armies[who as usize].list[a]
+                .reg
+                .is_none_or(|r| self.world.region_coord(r, 0).is_none())
         {
-            let reg = self.ai.armies[who as usize].list[a].reg;
-            if !self.carry_ashore(u, reg) {
-                crate::seam!("carry_ashore_refused");
-                return false;
-            }
+            crate::seam!("carry_army_no_region");
+            return false;
         }
         let cities = (0..self.cities.cities.len())
             .filter(|&c| self.cities.cities[c].alive && self.cities.cities[c].owner == who)
@@ -720,21 +728,6 @@ impl Sim {
             cities,
         };
         crate::units::think::carry_mil::think_carry_military_steps(&mut v) != 0
-    }
-
-    /// Whether any of the boat's nine cells (its own and its eight
-    /// neighbours) lies in `reg` — `think_carry_military`'s ashore test.
-    fn carry_ashore(&self, u: usize, reg: Option<u16>) -> bool {
-        let my_cell = self.units[u].pos.cell();
-        let (width, height) = (self.world.width(), self.world.height());
-        (0..9).any(|k| {
-            let c = Cell::new(my_cell.x + MOVE_X[k], my_cell.y + MOVE_Y[k]);
-            c.x >= 0
-                && c.y >= 0
-                && c.x < width
-                && c.y < height
-                && self.world.region_of(c).map_or(-1, i32::from) == reg.map_or(-1, i32::from)
-        })
     }
 
     /// `Unit::think_carry_civilian(workers)@005f37c0` (`docs/AI.md` §195): a
