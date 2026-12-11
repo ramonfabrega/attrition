@@ -316,6 +316,22 @@ class ABriefIsComposed(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '--tests'):
             self.compose(1133, queue=QUEUE.replace('**Opener', board), tests=[])
 
+    def test_a_hyphenated_battery_s_row_is_a_row(self):
+        # The tranche of 2026-12-11: the twenty-first's rows (items 5194 to
+        # 5196) were refused, exit 2, "a word's brief names its lane gate's
+        # filters": `\w+` stopped at the hyphen, so the item read as no row
+        # and the open line as no battery. The filter is the module's name,
+        # `held_twenty_first::`.
+        head = "1133. **Great Sahara's word: frame 8, ours 6 draws against 7** (1066),"
+        row = head.replace("Great Sahara's word: frame 8, ours 6 draws against 7",
+                           'Parity held out, twenty-first: row 65 from 6583, units and groups')
+        board = ('Parity held out, twentieth: 7 of 8 whole · 8 taken\n'
+                 'Parity held out, twenty-first: 4 of 8 whole · 8 taken\n\n**Opener')
+        queue = QUEUE.replace(head, row).replace('**Opener', board)
+        self.assertEqual(brief.open_batteries(queue), ['twentieth', 'twenty-first'])
+        text = self.compose(1133, queue=queue, tests=[])
+        self.assertIn('--tests held_twentieth:: held_twenty_first:: game_end:: a_battery_ coverage::', text)
+
     def test_coverage_is_always_among_a_word_s_filters(self):
         # Parked 1623: 1611's lane gate ran `sahara_coverage:: floors::
         # coverage_pair::` and its widening had put run718's window in the
