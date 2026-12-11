@@ -2038,13 +2038,19 @@ impl World {
     /// follow its region 3 in that scan, and a pass walked by index gave
     /// region 3's cells a frame early (`docs/RECGAME.md` §28.2).
     pub fn land_regions_by_number(&self) -> Vec<u16> {
-        let mut lands: Vec<u16> = self
-            .regions()
-            .filter(|&(_, t)| t == Terrain::Land)
-            .map(|(r, _)| r)
-            .collect();
-        lands.sort_by_key(|&r| (self.region_number(r), r));
-        lands
+        self.regions_by_number()
+            .into_iter()
+            .filter(|&r| self.regions[r as usize] == Terrain::Land)
+            .collect()
+    }
+
+    /// **Every region in the original's slot order**, land and water: the
+    /// walk `Leader::compute_sites@006cc950` makes over `Regions`' records,
+    /// 0 to 0x3f, storing the slot as the site's region (item 5171).
+    pub fn regions_by_number(&self) -> Vec<u16> {
+        let mut all: Vec<u16> = self.regions().map(|(r, _)| r).collect();
+        all.sort_by_key(|&r| (self.region_number(r), r));
+        all
     }
 
     /// Puts a cell in a region, replacing any previous membership.

@@ -2060,6 +2060,13 @@ pub fn load_tables(
         Some([Preq::Of(t), ..]) => Some(*t),
         _ => None,
     };
+    // `VIRTUAL_REALITY_BONUS` is the twelfth (`0x2b7`), and Global
+    // Prosperity is its `preq0` in the shipped file — the 999 caps, the
+    // `GLOBAL_PROSPERITY` rate and the full pop cap (item 5172).
+    tree.roles.virtual_reality_preq = match bonus_preqs.get(11) {
+        Some([Preq::Of(t), ..]) => Some(*t),
+        _ => None,
+    };
     // `CARAVAN_ATTACK_BONUS` is the 15th (`0x2ba`, the argument `ObjectData::attack@006469f0`
     // pushes to `has_preq`, read off the swept original's calls in item 3387).
     tree.roles.caravan_attack_preq = match bonus_preqs.get(14) {
@@ -3895,6 +3902,11 @@ mod tests {
         );
         assert_eq!(t.roles.fort_line.len(), 8);
         assert_eq!(t.roles.final_needs.len(), 5);
+        // Item 5172: `VIRTUAL_REALITY_BONUS` asks the final `0x245`,
+        // Global Prosperity in the shipped file.
+        let prosperity = l.tech_tree[l.tech_named("Global Prosperity").unwrap()];
+        assert_eq!(t.roles.virtual_reality_preq, Some(prosperity));
+        assert_eq!(l.type_index(prosperity), 0x245);
         assert_eq!(t.roles.german_industry.len(), 9);
         assert_eq!(t.tribes.len(), 24);
         // The Barracks needs The Art of War, and the tree id maps back.

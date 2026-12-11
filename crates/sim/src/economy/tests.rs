@@ -453,6 +453,29 @@ fn the_pyramids_pay_a_fifth_more_food() {
     assert_eq!(out, [1920, 2560, 1024, 1840, 1120, 0]);
 }
 
+/// Item 5172: `has_preq(VIRTUAL_REALITY_BONUS)` writes 999 to every cap
+/// slot after the clamp (`calc_resource_caps@006ce900`), the seventh
+/// too, and `calc_resource_bonuses@006db030` scales every good but
+/// knowledge by `GLOBAL_PROSPERITY`. Row 132's who=5 (run2246, 7684):
+/// caps 8800 → 15984, wealth 10518 → 13147 (the half truncated), oil
+/// 7724 → 9655, knowledge 5200 kept.
+#[test]
+fn global_prosperity_lifts_every_cap_and_a_quarter_on_all_but_knowledge() {
+    let t = Tuning::RON;
+    let mut h = Holdings::new();
+    h.commerce = 2;
+    let low = commerce_cap(&t, &h, Resource::Food);
+    assert!(low < CAP_CEILING * RATE_SCALE);
+    h.virtual_reality = true;
+    for r in Resource::ALL {
+        assert_eq!(commerce_cap(&t, &h, r), CAP_CEILING * RATE_SCALE, "{r:?}");
+    }
+    assert_eq!(commerce_cap_seventh(&t, &h), CAP_CEILING * RATE_SCALE);
+    let mut out = [7360, 7520, 10518, 5200, 2400, 7724];
+    global_prosperity(&t, &mut out);
+    assert_eq!(out, [9200, 9400, 13147, 5200, 3000, 9655]);
+}
+
 /// `calc_resource_bonuses@006db030`'s first term: a Russian leader's oil
 /// rate is `(RUSSIAN_OIL + 100) * oil / 100`, before every wonder term.
 #[test]

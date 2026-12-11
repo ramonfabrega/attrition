@@ -919,8 +919,12 @@ impl Sim {
             return;
         }
 
-        for r in 0..self.world.region_count() {
-            let reg = r as u16;
+        // The original walks `Regions`' records by its own number, 0 to
+        // 0x3f; this crate's indices are a loader's order (item 5171, as
+        // 5140 found for the island search). A zero-scoring candidate takes
+        // the last empty slot, so the last region walked keeps it.
+        for reg in self.world.regions_by_number() {
+            let r = usize::from(reg);
             if Census::reg(&self.ai.ai[w].census.reg_peasants, reg) == 0 {
                 continue;
             }

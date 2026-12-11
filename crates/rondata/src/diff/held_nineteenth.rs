@@ -1390,7 +1390,26 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5140: 3585 → 4526 (eleven lines whole; leaders part on
+        // 4526). Who=3's Scout `3/0`, its rings and region empty on 3584,
+        // asks `think_civilian_transport`, whose best cells tie at 8:
+        // (38, 25) and (46, 26). The original walks `Regions` by number
+        // and keeps the first, (46, 26); ours walked its loader's order
+        // (`docs/RECGAME.md` §57). Groups record 194's `ox`, `oy` 29568,
+        // 19584 → 35712, 20352, theirs'; groups 1825702610 → 1463485251
+        // on 3585, theirs' sum. Item 5171: 4526 → whole, 24,001 of 24,001
+        // on every line. `Leader::compute_sites` walks `Regions` by number
+        // and a zero-scoring candidate takes the last empty slot: who=3's
+        // new site on 4526 is region 3's (43, 18), theirs', where ours'
+        // index walk left region 2's (8, 12) (run2355, leaders range 436,
+        // record 3; `docs/RECGAME.md` §60); leaders 3661945615 →
+        // 1193859897 on 4526, theirs' sum.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2259: row 20
     Some(super::held_out::FirstScore {
@@ -1647,8 +1666,10 @@ pub(crate) const NINETEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// upgrade seats the figure on its point, `docs/RECGAME.md` §42). Item
 /// 5167: (5, 8) -> (6, 8), row 120 whole (a re-type clears the push's
 /// turn, §54). Item 5169: (6, 8) -> (7, 8), row 40 whole (a building made
-/// mid-walk is reached only ahead of the cursor, §56).
-pub(crate) const NINETEENTH_LINE: (usize, usize) = (7, 8);
+/// mid-walk is reached only ahead of the cursor, §56). Item 5171: (7, 8)
+/// -> (8, 8), row 0 whole (the site sweep walks the regions by number,
+/// §60).
+pub(crate) const NINETEENTH_LINE: (usize, usize) = (8, 8);
 
 /// **The nineteenth battery** (item 5126; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the

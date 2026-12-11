@@ -226,7 +226,7 @@ impl Sim {
             angle,
             splash,
             frame,
-            &self.mods_of(owner),
+            &self.damage_mods(attacker),
         );
         // Step 2: the target's captain reacts, and the overkill record.
         if let Obj::Unit(t) = target

@@ -360,6 +360,15 @@ pub struct Roles {
     /// (`docs/PRODUCTION.md`, "The missile's other arms"). `None` leaves
     /// the bonus unheld: a tree that does not know the shield raises none.
     pub missile_defense_preq: Option<TypeId>,
+    /// `VIRTUAL_REALITY_BONUS`'s one prerequisite — the twelfth of
+    /// `rules.xml`'s `TECHBONUSES` (`0x2b7`), **Global Prosperity** in the
+    /// shipped file (the final `VIRTUAL_REALITY`, `0x245`): "Raises your
+    /// Commerce Cap to the maximum allowed, and increases resource
+    /// production by $NUMBER0%". `Leader::calc_resource_caps@006ce900`,
+    /// `LeaderData::calc_resource_bonuses@006db030` and
+    /// `Leader::calc_pop_cap@006dc490` each ask it (item 5172,
+    /// `docs/ECONOMY.md` §15.3). `None` leaves the bonus unheld.
+    pub virtual_reality_preq: Option<TypeId>,
     /// `CARAVAN_ATTACK_BONUS`'s one prerequisite — the technology whose
     /// ownership is `has_preq(CARAVAN_ATTACK_BONUS)` (`0x2ba`, the 15th of
     /// `rules.xml`'s `TECHBONUSES`): the gate on `ObjectData::attack`'s

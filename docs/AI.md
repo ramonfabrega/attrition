@@ -533,7 +533,10 @@ Read whole (308 lines). `sites` (`+0x6e34`, `Array<Site>`, list at
 re-scored in place (`compute_site_stats` with `keep = 0`, which may move
 `wx, wy`) and the rest are cleared. Then, for a computer leader (or when
 called with `1`, as `ScenarioFuncSet::place_city_with_cost` does): for
-every region where I have peasants (`reg_peasants[r] != 0`): the reference
+every region where I have peasants (`reg_peasants[r] != 0`), **walked by
+the original's region number, `Regions`' records 0 to 0x3f (stride
+`0x88`), the number stored as the site's `reg`** (item 5171, diff-backed
+on run2355's 4526, `docs/RECGAME.md` §60): the reference
 city is the nearest friendly city within `0x200` of the region's first
 listed tile (or, with no city of mine there, the nearest citizen); the
 region's tile list (`Region+0x7c`, `size` at `+0x14`) is sampled with

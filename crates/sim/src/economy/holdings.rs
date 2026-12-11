@@ -881,6 +881,7 @@ impl Sim {
         };
         let starting = std::array::from_fn(|g| self.starting_good(who, g));
         let capitalism = self.holds_capitalism_bonus(who);
+        let virtual_reality = self.holds_virtual_reality_bonus(who);
         let lakota_units = if lakota {
             self.lakota_food_units(who)
         } else {
@@ -904,6 +905,7 @@ impl Sim {
         h.americans = americans;
         h.american_units = american_units;
         h.capitalism = capitalism;
+        h.virtual_reality = virtual_reality;
         h.romans = self.cities.nation[w].romans;
         h.germans = self.cities.nation[w].germans;
         h.egyptians = self.cities.nation[w].egyptians;
@@ -932,6 +934,20 @@ impl Sim {
                     .iter()
                     .all(|&q| self.tables.tech_tree.has_tech_p(&self.tables.setup, p, q))
             })
+    }
+
+    /// `has_preq(VIRTUAL_REALITY_BONUS)` (`0x2b7`): the bonus's one
+    /// prerequisite, Global Prosperity in the shipped file
+    /// ([`crate::tech::Roles::virtual_reality_preq`]). The caps, the rate
+    /// and the pop cap each ask it (item 5172). A tree without the role
+    /// holds no bonus.
+    pub(crate) fn holds_virtual_reality_bonus(&self, who: Player) -> bool {
+        let tree = &self.tables.tech_tree;
+        self.tech.get(who as usize).is_some_and(|p| {
+            tree.roles
+                .virtual_reality_preq
+                .is_some_and(|t| tree.has_tech(&self.tables.setup, p, t))
+        })
     }
 
     /// The count `Leader::calc_gather@006ceee0:116`'s Lakota arm multiplies:

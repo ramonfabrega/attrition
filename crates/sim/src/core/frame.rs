@@ -146,6 +146,11 @@ impl Sim {
                 // (item 4444, run1722).
                 self.economy.holdings[who].republic =
                     self.government_bonus_level(player, &self.tables.tech_tree.roles.republic_preq);
+                // And `has_preq(VIRTUAL_REALITY_BONUS)` after the clamp, every
+                // frame: row 132's who=5 reads all seven caps 999 on 7684
+                // (item 5172, run2246).
+                self.economy.holdings[who].virtual_reality =
+                    self.holds_virtual_reality_bonus(player);
                 // `do_gather`'s escrow arm reads `escrow_rate` on every frame,
                 // and a human never escrows (`docs/AI.md` §98).
                 self.economy.holdings[who].escrow_rate = if self.cities.nation[who].human {

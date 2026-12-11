@@ -650,6 +650,11 @@ pub struct Holdings {
     /// prerequisite is the Capitalism government — which adds
     /// `CAPITALISM_OIL_PROD × 16` to oil (`docs/ECONOMY.md` step 8).
     pub capitalism: bool,
+    /// `has_preq(VIRTUAL_REALITY_BONUS)` (`0x2b7`, Global Prosperity in the
+    /// shipped file): every commerce cap at 999 and `GLOBAL_PROSPERITY` on
+    /// every good but knowledge (item 5172; [`commerce_cap`],
+    /// [`resource_bonuses`]).
+    pub virtual_reality: bool,
     pub lakota_units: i32,
     /// `has_tribe_bonus(0x14)` and the count the Americans' term multiplies
     /// ([`american_barracks_gather`]): `barracks_units − barracks_garr`,
@@ -1019,7 +1024,25 @@ pub fn assemble(t: &Tuning, h: &Holdings) -> [i32; RESOURCES] {
     out[Resource::Wealth.index()] += territory_tax(t, h);
     out[Resource::Food.index()] += mongol_nomadic_food(t, h);
     resource_bonuses(t, h.wonders, h.russians, &mut out);
+    // The listing's next arm, after Tikal: `has_preq(VIRTUAL_REALITY_BONUS)`
+    // scales every good but knowledge by `GLOBAL_PROSPERITY` (`006db030`,
+    // item 5172).
+    if h.virtual_reality {
+        global_prosperity(t, &mut out);
+    }
     out
+}
+
+/// `calc_resource_bonuses@006db030`'s Virtual Reality arm:
+/// `(GLOBAL_PROSPERITY + 100) × r / 100` on every good but knowledge
+/// (index 3), each truncating. Row 132's who=5 (run2246, 7684): wealth
+/// 10518 → 13147, oil 7724 → 9655, knowledge 5200 kept.
+pub fn global_prosperity(t: &Tuning, out: &mut [i32; RESOURCES]) {
+    for (i, v) in out.iter_mut().enumerate() {
+        if i != Resource::Knowledge.index() {
+            *v = (t.global_prosperity + 100) * *v / 100;
+        }
+    }
 }
 
 /// **The Iroquois' food from the woods** — `BuildTypeData::calc_gather@00639e40`'s
@@ -1084,9 +1107,9 @@ fn nation_city_gather(t: &Tuning, h: &Holdings, out: &mut [i32; RESOURCES]) {
 /// capture has reached: Great Lakes' who=1 reads food 1920 on 17087's
 /// reassembly against 1600 without it.
 ///
-/// **Seams**, stated rather than built: Virtual Reality's
-/// `GLOBAL_PROSPERITY` and the Conquer-the-World rate bonuses. No capture
-/// holds a Russian player or reaches either of the others.
+/// Virtual Reality's `GLOBAL_PROSPERITY` follows in [`assemble`]
+/// ([`global_prosperity`], item 5172). **Seam**, stated rather than
+/// built: the Conquer-the-World rate bonuses, cut from v1.
 pub fn resource_bonuses(t: &Tuning, wonders: u32, russians: bool, out: &mut [i32; RESOURCES]) {
     use crate::tech::wonder;
     let has = |w: usize| wonders & (1 << w) != 0;
@@ -1339,6 +1362,12 @@ fn commerce_cap_slot(t: &Tuning, h: &Holdings, good: Option<Resource>) -> i32 {
         cap += bonus;
     }
     let cap = cap + good.map_or(0, |r| h.bonus_cap[r.index()]);
+    // `has_preq(VIRTUAL_REALITY_BONUS)` after the clamp writes 999 to the
+    // slot (`0x1166 ^ 0x1281`), on all seven (item 5172: row 132's who=5,
+    // every `resource_cap` 15984 on 7684).
+    if h.virtual_reality {
+        return CAP_CEILING * RATE_SCALE;
+    }
     cap.clamp(0, CAP_CEILING) * RATE_SCALE
 }
 

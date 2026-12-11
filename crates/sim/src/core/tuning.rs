@@ -603,6 +603,10 @@ pub struct Tuning {
     pub taj_wealth: i32,
     pub eiffel_oil: i32,
     pub tikal_timber: i32,
+    /// `GLOBAL_PROSPERITY` (`Constants +0x424`), 25 %: what
+    /// `calc_resource_bonuses@006db030` scales every good but knowledge by
+    /// while `has_preq(VIRTUAL_REALITY_BONUS)` holds (item 5172).
+    pub global_prosperity: i32,
     /// What finishing a farm pays, once per gather slot the player has never
     /// held before — `Build::activate`'s tail through `Build::do_bonus`.
     /// A flat amount, not per slot.
@@ -1739,6 +1743,7 @@ impl Tuning {
         taj_wealth: 100,
         eiffel_oil: 100,
         tikal_timber: 50,
+        global_prosperity: 25,
         food_bonus_for_farm: 20,
         timber_bonus_per_wood_slot: 5,
         knowledge_bonus_for_university: 25,
@@ -2397,6 +2402,7 @@ impl Tuning {
             ("TAJ_WEALTH", Slot::Value(T.taj_wealth)),
             ("EIFFEL_OIL", Slot::Value(T.eiffel_oil)),
             ("TIKAL_TIMBER", Slot::Value(T.tikal_timber)),
+            ("GLOBAL_PROSPERITY", Slot::Value(T.global_prosperity)),
             ("FOOD_BONUS_FOR_FARM", Slot::Value(T.food_bonus_for_farm)),
             (
                 "TIMBER_BONUS_PER_WOOD_SLOT",

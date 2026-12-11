@@ -29,6 +29,84 @@ fn a_russian_owner_s_blow_carries_the_cossack_bonus() {
     assert!(!sim.mods_of(9).russian, "a gaia owner");
 }
 
+/// **The Gunpowder arm is the leader's own, read on the blow** (item 5174,
+/// ledger A-10; `get_damage@00644130:60`–`:83`, `docs/COMBAT.md` §6 step
+/// 1): a fort or city attacker's owner holding `GUNPOWDER_AGE` — the tech
+/// bit `0x222`, `tech[0x44] >> 2 & 1` inlined, the third of the ladder
+/// here — clears `ARCHERY` from the attack mask for the call. Nothing wrote
+/// [`combat::Modifiers::gunpowder`] before, as `russian` until item 5119.
+#[test]
+fn a_leader_in_the_gunpowder_age_holds_the_gunpowder_arm() {
+    use crate::tech::{PlayerTech, TechTree, Tribe, TypeDef};
+    let mut sim = Sim::new(crate::core::tuning::Tuning::RON, World::new(8, 8), 2);
+    let mut tree = TechTree::new();
+    let names = ["Classical Age", "Medieval Age", "Gunpowder Age"];
+    let ages: Vec<_> = (0u8..3)
+        .map(|i| tree.add(TypeDef::age(names[usize::from(i)], i)))
+        .collect();
+    for (i, &a) in ages.iter().enumerate() {
+        tree.ages[i] = Some(a);
+    }
+    tree.add_tribe(Tribe::default());
+    tree.finalize();
+    sim.tables.tech_tree = tree;
+    for w in 0..sim.tech.len() {
+        sim.tech[w] = PlayerTech::new(&sim.tables.tech_tree);
+    }
+    assert!(!sim.mods_of(1).gunpowder, "no age, no arm");
+    sim.tech[1].tech[ages[1]] = true;
+    assert!(!sim.mods_of(1).gunpowder, "the Medieval Age is not it");
+    sim.tech[1].tech[ages[2]] = true;
+    assert!(sim.mods_of(1).gunpowder, "the Gunpowder Age");
+    assert!(!sim.mods_of(0).gunpowder, "the other player");
+    assert!(!sim.mods_of(9).gunpowder, "a gaia owner");
+}
+
+/// **Wellington's arm is the attacking unit's, read on the blow** (item
+/// 5174, ledger A-10; `get_damage@00644130:231`–`:241`, `docs/COMBAT.md`
+/// §6 step 12): a unit whose owner counts a Wellington (the leader's
+/// `+0x59de`, `+0x56fe`'s count at `0x170`) and which stands under him
+/// (`has_general(unit, 0, 0x170) >= 0`). A building attacker, a hero the
+/// leader does not count, one out of reach and another player's do not.
+/// Nothing wrote [`combat::Modifiers::wellington`] before.
+#[test]
+fn a_unit_under_its_owner_s_wellington_holds_his_arm() {
+    use crate::ai::ai_load::uflags2;
+    use crate::{Unit, UnitType};
+    let mut s = Sim::new(crate::core::tuning::Tuning::RON, World::new(60, 60), 2);
+    let soldier = s.add_unit_type(UnitType::default());
+    let mut duke = UnitType {
+        type_index: 0x170,
+        ..UnitType::default()
+    };
+    duke.cols.unit_flags2 = uflags2::FLAG2_GENERAL;
+    let duke = s.add_unit_type(duke);
+    let place = |s: &mut Sim, who: u8, ty: usize, x: i32| {
+        let mut u = Unit::new(who, 0, Pos::new(x, 9000), 50);
+        u.ty = Some(ty);
+        u.type_index = s.tables.unit_types[ty].type_index;
+        u.on_map = true;
+        s.add_unit(u)
+    };
+    let gun = place(&mut s, 1, soldier, 9000);
+    let arm = |s: &Sim| s.damage_mods(Obj::Unit(gun)).wellington;
+    assert!(!arm(&s), "no Wellington");
+    let hero = place(&mut s, 1, duke, 9000);
+    assert!(!arm(&s), "a Wellington the leader does not count");
+    s.roster.muster[1].by_type[duke] = 1;
+    assert!(arm(&s), "under him");
+    assert!(
+        !s.mods_of(1).wellington,
+        "the leader alone does not hold it"
+    );
+    s.units[hero].pos.x += 40_000;
+    assert!(!arm(&s), "out of his reach");
+    s.units[hero].pos.x -= 40_000;
+    s.units[hero].owner = 0;
+    s.roster.muster[0].by_type[duke] = 1;
+    assert!(!arm(&s), "another player's Wellington");
+}
+
 /// **The Japanese level is the leader's own, read on the blow** (item
 /// 3590, `get_damage@00644130:243`–`262`): `min(ages, epoch[0])` for an
 /// owner with tribe bonus `0xf`, nothing for another nation. run1208d's

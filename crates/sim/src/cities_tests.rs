@@ -5830,6 +5830,69 @@ fn a_held_kremlin_trains_a_spy_in_five_frames() {
     );
 }
 
+/// **A held Supercollider prices the space race as its own site** (item
+/// 5168, `docs/RECGAME.md` §55): `get_cost`'s race arm asks
+/// `LeaderData::has_unbuilt_wonder@006da470`, which answers `has_wonder(t)`
+/// before it looks for an unbuilt site, so a standing Supercollider or Space
+/// Program adds one held wonder to a race wonder's count, and an ally's adds
+/// the team's step. run2342's packet on 6404: who=5 holds the Supercollider
+/// it repairs, and `get_cost(0x21d)` answers 2720, a count of 8 (held 2, team
+/// 2, own race); a site-only test reads 6 and 2240.
+#[test]
+fn a_held_supercollider_prices_the_space_race_as_its_own_site() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let mut tree = tech::TechTree::new();
+    let line: Vec<tech::TypeId> = (0..17)
+        .map(|i| tree.add(tech::TypeDef::building(&format!("WONDER{i}"))))
+        .collect();
+    tree.roles.wonder_line = line.clone();
+    sim.set_tech_tree(tree);
+    let wonder = |sim: &mut Sim, k: usize| {
+        let mut w = bt(Ident::Temple, None, "jam", 4, 4, 420, 1200, 0);
+        w.ident = Ident::default();
+        w.wonder = true;
+        w.tree = Some(line[k]);
+        w.price = crate::economy::cost::Price {
+            kind: crate::economy::cost::Kind::Building,
+            ..crate::economy::cost::Price::free()
+                .with_base(economy::Resource::Food, 80)
+                .with_base(economy::Resource::Wealth, 80)
+                .with_support(economy::Resource::Food, 48)
+                .with_support(economy::Resource::Wealth, 48)
+        };
+        sim.add_build_type(w)
+    };
+    let collider = wonder(&mut sim, tech::wonder::SUPERCOLLIDER);
+    let space = wonder(&mut sim, tech::wonder::SPACE_PROGRAM);
+    let taj = wonder(&mut sim, tech::wonder::TAJ_MAHAL);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let _ = city_at(&mut sim, &t, 1, 56, 56);
+    let quiet = sim.building_price(0, space);
+    assert_eq!(quiet, sim.building_price(0, taj), "nothing held");
+    let c = sim.init_build(0, collider, tile_pos(32, 25), false);
+    finish(&mut sim, c);
+    assert_ne!(sim.wonders_held(0) & (1 << tech::wonder::SUPERCOLLIDER), 0);
+    let off_race = sim.building_price(0, taj);
+    let race = sim.building_price(0, space);
+    assert!(
+        race[economy::Resource::Food as usize] > off_race[economy::Resource::Food as usize],
+        "a held Supercollider is the race's own site: {race:?} against {off_race:?}"
+    );
+    assert_eq!(
+        sim.building_price(0, collider),
+        race,
+        "the Supercollider prices the same way"
+    );
+    sim.make_allies(0, 1);
+    let ally_off = sim.building_price(1, taj);
+    let ally_race = sim.building_price(1, space);
+    assert!(
+        ally_race[economy::Resource::Food as usize] > ally_off[economy::Resource::Food as usize],
+        "an ally's held Supercollider is the team's step: {ally_race:?} against {ally_off:?}"
+    );
+}
+
 /// **A held Supercollider finishes a research job on its next tick**
 /// (item 2259, `docs/AI.md` §216): `train_time@006508c0`'s tech block sets
 /// the time to zero under `has_wonder(0x21d)`, so the floor answers one and
@@ -15966,4 +16029,62 @@ fn a_city_taken_behind_the_walk_keeps_its_eject_bit_to_the_next_frame() {
         !taken(0, 1),
         "taken by a higher leader: reached, process_ejection clears it"
     );
+}
+
+/// Three players' sites of one Village type stacked at one point, placed
+/// in the order given (the last placed heads the cell's chain), on a world
+/// with three seats.
+fn stacked_sites(order: [Player; 3]) -> (Sim, [usize; 3]) {
+    let mut w = World::new(16, 16);
+    w.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(15, 15));
+    let mut sim = Sim::new(Tuning::RON, w, 3);
+    let t = install_types(&mut sim);
+    let at = tile_pos(32, 32);
+    let sites = order.map(|who| sim.init_build(who, t.village, at, false));
+    let ty = sim.buildings[sites[0]].ty.unwrap();
+    let corner = sim.tile_corner(ty, at);
+    let both = tile::PLACED | tile::PLACED_TWICE;
+    for p in sim.footprint(ty, corner) {
+        assert_eq!(sim.world.tile_mask(p) & both, both, "{p:?} is placed twice");
+    }
+    (sim, sites)
+}
+
+/// **A double-placed tile's sites go in the chain's order** (item 5170,
+/// `Wall::kill_at_tile@0063d440`): `find_building_placed_at` is asked
+/// again after each disband and answers the chain's head first. run2209's
+/// 21791: who=4's Village `4/2044` under `3/2002` under `2/2002` starts,
+/// the head goes, then `3/2002`, and `4/2044` keeps the `up_who` 3 the
+/// last one above it left. Made to fail by taking the sites in slot
+/// order, which takes the middle one first and leaves the head's owner.
+#[test]
+fn a_started_site_kills_the_sites_over_it_head_first() {
+    // Slots 0, 1, 2 for who=0, 1, 2: who=2's heads the chain, who=0's is
+    // at the bottom and starts.
+    let (mut sim, [bottom, middle, head]) = stacked_sites([0, 1, 2]);
+    assert_eq!(sim.chain_words(Obj::Building(bottom)).up_who, 1);
+    sim.start_building(bottom);
+    assert!(!sim.buildings[middle].alive && !sim.buildings[head].alive);
+    let w = sim.chain_words(Obj::Building(bottom));
+    assert_eq!(
+        (w.up, w.up_who),
+        (-1, 1),
+        "the middle site's owner, left last"
+    );
+}
+
+/// **A started site over the tile ends that tile's search** (item 5170,
+/// `Wall::kill_at_tile@0063d440`, vslot `+0x50` `WallData::is_started`):
+/// the head of the chain is started, so the unstarted site below it is
+/// never reached and stays. Made to fail by skipping a started site.
+#[test]
+fn a_started_site_at_the_head_spares_the_sites_below_it() {
+    let (mut sim, [below, starter, head]) = stacked_sites([2, 0, 1]);
+    sim.buildings[head].started = true;
+    sim.start_building(starter);
+    assert!(
+        sim.buildings[below].alive,
+        "the site under the started one stays"
+    );
+    assert!(sim.buildings[head].alive);
 }

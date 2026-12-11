@@ -7488,8 +7488,9 @@ _launches_from_the_float_s_cell_on_3831` (rondata, `held_eighteenth`): `tools/mu
 (`print_ranges … run2246/map-18 4326 4328`).
 
 **What is not established.**
-- Piece 300's (Advanced Battleship) twelve `float_lands`, the other half of parked 3849c: the same sweep on the same
-  packet, `pivot 300 <node> <anim> <time> <restrictions>`; no word has named them.
+- ~~Piece 300's (Advanced Battleship) twelve `float_lands`, the other half of parked 3849c: the same sweep on the same
+  packet, `pivot 300 <node> <anim> <time> <restrictions>`; no word has named them.~~ Swept by item 5161 (§62): 40
+  cells on nodes 0 and 8, the rest empty on every cell.
 
 ### 35.8 Row 132 from 4328: a re-typed patriot's figure stands on its point (item 5146)
 
@@ -8866,7 +8867,8 @@ landing does not test it separately.
 **The next word, 21792**: builds alone. Builds range 6823, record 2044, is who=4's Village `4/2044` (TI 414, uid
 487) at (3936, 62304). Its `up_who` reads ours 2, theirs 3, with `up` −1 on both sides. That is the `who` byte of
 a chain pointer whose object neither side holds. The first act is to find each side's last writer of `up_who`
-before 21792.
+before 21792. **Built by item 5170 (§58)**: `kill_at_tile` takes a double-placed tile's sites in the chain's order,
+and row 92 is whole.
 
 ## 54. Parity held out, nineteenth: row 120 from 23930, a re-type clears the push's turn (item 5167)
 
@@ -8908,6 +8910,49 @@ only by the units and guys lines, so nothing else moves.
   no state on disk holds one.
 - `init_real`'s zero also takes `0x4` (the `CHAR_ATTACK2` step bit, a `SEAM` in `units/anim.rs`) and `0x1`. This
   crate carries neither, so the clear has nothing to reach there.
+
+## 55. Parity held out, eighteenth: row 132 from 6405, a held Supercollider is the space race's own site (item 5168)
+
+**Row 132's first parting moves from 6405 to 7684** (leaders), on run2211 (East Indies, age 8, closed by the original
+on 11845). From the score test's print on this branch: units agree 7,383 → 7,745, leaders 6,406 → 7,684, items 9,293
+→ 11,824, and every other line moves past 7,684. The eighteenth stays 6 of 8 whole. The other numbers are in
+`docs/journal/2026-12-10-item-5168.md`.
+
+**The value diff, 6405**, leaders record 5 (who=5), ours (base) | theirs | ours now. On run2246, `print_ranges`
+reads 3 ranges over 6402..6405 on the base and 0 now.
+
+| field | ours (base) | theirs | ours now |
+|---|---|---|---|
+| `escrow[0]` (`+0x468`) | 31 | 30 | 30 |
+| `escrow[3]` (`+0x474`) | 757 | 756 | 756 |
+| `bucket[0]` | 728 | 727 | 727 |
+| `bucket[3]` | 5838 | 5837 | 5837 |
+
+**Which side acted.** Both sides charge who=5's repair of its own Supercollider (building 288) 1 food and 1 wealth,
+through `Unit::do_repair@005ee420` (`docs/CITIES.md` §9.3), at a spacing set by the wonder's price (item 5164).
+
+**The price.** run2342's packet on 6404, under `step4.py`:
+- `TypeData::get_cost@00664090` on `0x21d` with the repair's arguments answers **2720**. Ours priced it 2240.
+- who=5's four wonder counters are those ours reads: held 2, unbuilt 0, team 4 − 2 + 0.
+
+The difference is the space-race arm. `LeaderData::has_unbuilt_wonder@006da470` answers `has_wonder(t)` before it
+looks for a site. So a standing Supercollider is the race's own, and the count is 2 + 2 × (2 + 1) = 8, where ours'
+site-only test counted 6.
+
+**Built**: `Sim::wonder_ramp_count` asks `wonders_held` before the site, for its own leader and for its allies.
+`docs/COSTS.md`'s "A wonder is ramped by every wonder" is amended in place.
+
+- Test: `a_held_supercollider_prices_the_space_race_as_its_own_site` (sim).
+- Mutation: the site-only test, as on the base. Result: `mutation: held — zsh exited 101`.
+
+**The next word, 7684**: 27 ranges, all on leaders record 5 (who=5).
+- `collected[0]`, `[1]`, `[2]` and `[5]` are each one higher in theirs.
+- Its ledger words part, some by one and some by thousands. Range 752 reads ours 5,440 and theirs 80.
+
+That is a spend in theirs on the tick from 7683, about 5,360 of a good, that ours does not make.
+
+**Not established.** `team_has_unbuilt_wonder`'s half, an ally's held race wonder, is from the listing alone: no row
+reaches it. The other wonders' prices on the packet (380 to 1780, and 0 for seven types) were not held against ours.
 
 ## 56. Parity held out, nineteenth: row 40 whole, a building made mid-walk is reached only ahead of the cursor (item 5169)
 
@@ -8964,6 +9009,121 @@ score test is the end-to-end killer.
   reached in ours and not in theirs. No window on disk is known to part on it (parked 5169a).
 - The unit band's own mid-walk births are untouched here.
 
+## 57. Parity held out, nineteenth: row 0 from 3585, the island search walks the regions by number (item 5140)
+
+**Row 0 moves 3585 → 4526: eleven of twelve lines whole to 24,001, leaders part on 4526.** The word was units and
+groups on 3585. Groups `1825702610` ours, `1463485251` theirs; now theirs' on both, and every range agrees from 3584
+to 3835 (`print_ranges … run2277/map-18 3584 3835`, 0 ranges).
+
+**The frame.** `print_ranges … run2277/map-18 3581 3585 --rec groups:194` (RUNS run2277). Groups record 194 holds
+the building `2007` to 3584. On 3585 both sides re-make it for who=3's unit record 0 (`stamp` 3584, `order_num` 1,
+`form_num` 1). The unit is `3/0`, `TypeIndex` 69 (`0x45`, `SCOUT`), land, at (33504, 14304), cell (43, 18).
+
+| record | field | ours (base) | theirs | ours now |
+|---|---|---|---|---|
+| groups 194 | `ox`, `oy` | 29568, 19584 | 35712, 20352 | 35712, 20352 |
+| units 0 | `orders_x`, `orders_y` | 29592, 19608 | 35736, 20376 | 35736, 20376 |
+| units 0 | `path.length`, `path.tolerance`, `path.flags` | 7, 0, 4 | 8, 384, 0 | theirs' |
+
+`ox`, `oy` are a cell's centre, `cell × 0x300 + 0x180`: ours cell (38, 25), theirs (46, 26).
+
+**Both sides took the same arm.** Theirs' draws on 3584 (`report.py … sites 3583-3585`, run2277's log) are
+`Unit::think_scout+0x436` ×10, `+0x458` ×6 and `+0x941` ×1. There is no `+0x64c` and no `+0xaba`, so neither the
+rings (`docs/SCOUT.md` §6, §7) nor the region scan (§11) accepted a cell. The tail asks
+`Unit::think_civilian_transport@005f40d0` with `colonise = 0` (`docs/TRANSPORT.md` §7), which draws nothing. The
+world line agrees on 3585, so ours drew the same.
+
+**The direction: the tie.** A probe on ours' scan (`RON_PROBE_5140`, reverted whole) printed two best cells at
+score 8: `vector_dist(5, 7) × 1` at (38, 25) and `vector_dist(3, 8) × 1` at (46, 26). The scan keeps the first
+under a strict `<`. Ours met (38, 25)'s region first. The original walks land slots `1..=0x3f` by **region number**
+(`005f4283`). Ours walked them by this crate's region index, the order a loader first met each number. Item 5090
+found the same order in `check_borders` (`World::land_regions_by_number`, §28.2). With the band in number order,
+the size-381 region precedes the size-142 one and the scout takes (46, 26).
+
+**Built** (`crates/sim/src/units/think/civ_transport.rs`): `SimCivTransport::new` sorts each band by
+`World::region_number`. A slot is a position in that order. It equals the number where the numbers have no gap,
+and only the order decides a tie. Every slot read goes through `region(slot)`, so `go_here`, `is_coast`,
+`coast_here`, `reg_xport` and the coordinate lists follow.
+
+**Tests**: `the_island_search_breaks_a_tie_by_the_original_s_region_number` (sim, `ai::transport::tests`). It has
+two one-cell islands at one distance, declared in one order and numbered in the other. `tools/mutate.py` with the
+sort removed: `mutation: held — zsh exited 101`, the scout at (11, 2) against (11, 4). Also the nineteenth's score:
+row 0's `moved`, agreed 24,001 on every line but leaders, 4526.
+
+**What is not established.**
+- ~~Leaders' parting on 4526 has no ranges on disk: run2277 ends at 3835 and run2258 holds sums alone.~~ run2355
+  holds them; the leaf is who=3's site sweep, §60.
+- `colonise = 1` calls read the same band, so a citizen's tie moves with this as well. No state on disk shows one.
+- Where a slot and a number differ (a gap in the original's numbering), nothing in `think_civilian_transport` reads
+  the slot as a number. A gap would matter only to a reader that indexes a per-number array by slot.
+
+## 58. Parity held out, eighteenth: row 92 whole, a double-placed tile's sites go in the chain's order (item 5170)
+
+**Row 92 is whole: 21792 → 24,001 of 24,001 states on every line.** East Indies, age 6, run2209. The word was builds
+on 21792, record 2044: who=4's Village `4/2044` (TI 414, uid 487) at (3936, 62304), `up_who` ours 2, theirs 3, `up`
+−1 on both.
+
+**The direction.** `print_ranges … run2327/map-18 21788 21793 --rec builds:2044` and `--rec builds:2002`, on the base
+`cb98fe16d`. Three Village sites stand at (3936, 62304), all unstarted (`myhits` 1200, `construct_hits` 1,
+`frame_started` −1). The cell's chain is `2/2002` (head, uid 547), `3/2002` (uid 553), `4/2044` (uid 487, the
+bottom). Every field agrees to 21791. On 21792 `2/2002` and `3/2002` are gone on both sides. `4/2044` has `up` −1
+on both, and `up_who` 3 theirs, 2 ours. The site that went last left its owner: theirs took `3/2002` last, ours
+`2/2002`.
+
+**Ours' writer, by probe** (`6a8da2705`, behind `RON_PROBE_5170`, reverted whole in `18613dcc5`; `git diff
+cb98fe16d` empty after). On 21791, `Sim::object_chain_remove` takes `3/2002` first, as the middle link, so `4/2044`
+gets `up` 2002 and `up_who` 2 from it. Then it takes `2/2002` as the head, which writes `up` −1 and leaves `up_who`.
+Both come from one stack: `Sim::process_unit` → `work` → `do_build` → `do_construct_steps` → `build_start_steps` →
+`Sim::wall_start` → `disband_steps` → `close_building_for`. A builder starts who=4's site, and `wall_start`'s
+competing-site kill disbands the two above it. The kill collected victims by slot (538, then 541).
+
+**Theirs, by the listing.** `Wall::kill_competing_buildings@0063d3a0` walks the footprint x outer, y inner
+(`+0x234`, then `+0x238`). It passes each on-map tile to `Wall::kill_at_tile@0063d440`, which reads the tile's `0x40`.
+`kill_at_tile` then loops on `ObjectsData::find_building_placed_at(t, −1, o, who)@00658c80`:
+- That function answers the **first** object on the nine cells' chains (`move_x`/`move_y`, each chain from `WData
+  +8/+10` down `+0x2c/+0x2e`). The object must be below eight, a building (vslot `+0xc`), not the starter by `(o,
+  who)`, and its footprint must cover the tile.
+- If the answer's vslot `+0x50`, `WallData::is_started`, is set, the tile's search ends (`return`).
+- Otherwise the answer is `Object::disband(1)` and the search runs again.
+
+So the head goes first. `3/2002` becomes the head with `up` −1 and its own `up_who` 2. When it goes, `4/2044` gets
+`up` −1 and keeps the `up_who` 3 it already held.
+
+**The rule, built** (`Sim::kill_competing_buildings` and `Sim::building_placed_at_any`,
+`crates/sim/src/cities/place.rs`, called from `Sim::wall_start`). The footprint is walked x outer, y inner, on the map. Each tile placed twice asks
+[`Sim::buildings_round_tile`]'s chain order for the first live building of any owner below eight, other than the
+starter, that covers the tile. The tile also passes `is_built_at` first. A started one ends that tile's search, and
+any other is disbanded and the search runs again. The base walked every slot, skipped a started rival rather than
+stopping at it, and disbanded after collecting.
+
+| state | record | field | ours (base) | ours (5170) | theirs |
+|---|---|---|---|---|---|
+| 21792 | builds 2044 (`4/2044`) | `up_who` | 2 | 3 | 3 |
+
+**The score.** Row 92 is whole: every line agrees on all 24,001 states. Before, builds agreed 23,123 and the rest
+24,001. `print_ranges … 21788 24000` reads 0 ranges on run2327 (world, builds, guys) and on run2270 (units,
+groups, leaders). `EIGHTEENTH_SCORES[4].moved` is re-pinned (`tools/repin_held.py --row 92 --write`). The
+eighteenth's line goes (6, 8) → (7, 8).
+
+**Tests** (sim, `cities_tests.rs`):
+- `a_started_site_kills_the_sites_over_it_head_first`: three players' Village sites stacked at one point. The
+  bottom one starts, both above it go, and it keeps `up_who` 1, the middle site's owner. The mutation answering in
+  slot order turns it red.
+- `a_started_site_at_the_head_spares_the_sites_below_it`: the head of the stack is started. The unstarted site
+  below it survives the bottom-but-one's start. The mutation skipping a started site turns it red.
+
+Both mutations ran through `tools/mutate.py` and read `mutation: held`. The held score test is the end-to-end
+killer.
+
+**Diff-backed**: the chain order, by the value diff and the score. **Listing-backed**: the stop at a started site,
+the x-outer walk and the `(o, who)` exclusion. No capture parts on any of the three.
+
+**Not established.**
+- The stop at a started site is from the listing alone. No window on disk is known to reach a started building
+  over a double-placed tile at another site's start.
+- `kill_at_tile`'s console-only sound draws from `SoundGlobal::random`, which no state checksum reads; ours draws
+  nothing.
+
 ## 59. Parity held out, twentieth: residue 10 on the Huge map with eight seats (item 5145)
 
 **The rule** (DECISIONS 179 §4, 181 §6): the row rule's next at the Huge size, residue 10's eight rows, the second
@@ -9018,3 +9178,135 @@ parting, ours then theirs:
 **What is not established.** Whether the four parted rows part on one rule or several: no leaf is read before the
 last pin (DECISIONS 170 §4). The solves are in item 5145's journal. The seam walk (`held_seams`) was not run, on
 5126a's ground: one test over 115,514 states, under the `seam-count` feature no gate builds.
+
+## 60. Parity held out, nineteenth: row 0 whole, the site sweep walks the regions by number (item 5171)
+
+**Row 0 moves 4526 → whole: 24,001 of 24,001 states on all twelve lines.** The word was leaders on 4526, ours
+`3661945615`, theirs `1193859897`; now theirs' on both. The nineteenth reads **8 of 8 whole** (`NINETEENTH_LINE`
+(7, 8) → (8, 8)).
+
+**The take.** run2355 (`docs/RUNS.md`): row 0's file, every line's ranges from 4522 to 12,000. Every line rather
+than three because the take stops at 12,000 (DECISIONS 180 §7 is the rule past it). The driver's solve fitted one
+byte, +42 on a zero byte of `who..ally_mask`, on records 2, 4 and 6. None of them is the leaf.
+
+**The frame.** `print_ranges … run2355/map-18 4523 4526`: one range parts, leaders range 436, **record 3** (who=3),
+`sites[k]`. A site is `wx, wy, val, reg, dist, rank`; this crate prints `reg` as the original's region number.
+
+| state | slot | ours | theirs |
+|---|---|---|---|
+| 4525 | the five live sites | (33, 14, 0, 3, 0, 7), (46, 10, 574, 3, 392, 9), (40, 18, 0, 3, 0, 7), (35, 10, 728, 3, 392, 10), (34, 10, 64, 3, 512, 8) | the same |
+| 4526 | the new site | **(8, 12, 0, 2, 0, 7)** | **(43, 18, 0, 3, 0, 7)** |
+
+The other three live sites agree on 4526.
+
+**The direction.** Both new sites score 0. Under `compute_sites`' insertion (`docs/AI.md` §2.7), a candidate of
+`val` 0 finds no positive slot it may displace and takes the **last empty slot**. Each zero-scoring candidate
+overwrites the one before it, so the slot keeps the last zero-scoring cell the sweep visits. Ours visited a region-2
+cell last, and theirs a region-3 cell. `Leader::compute_sites@006cc950` walks `Regions`' records by its own number,
+0 to 0x3f (`local_10 += 0x88` to `0x2200`), and stores that number as the site's `reg`. Ours walked
+`0..region_count()`, a loader's order, in which the original's region 3 comes before its region 2. Item 5090 found
+this order in `check_borders` and item 5140 found it in the island search (§57).
+
+**Built** (`crates/sim/src/ai/ai_sites.rs`, `crates/sim/src/world.rs`): `compute_sites` walks
+`World::regions_by_number`, every region sorted by `region_number`. Water regions are included, and a water region
+has no peasants, so the census skips it. `land_regions_by_number` now filters that list. `print_ranges …
+run2355/map-18 4523 12000`: 0 ranges differ, every line. The sums scorer: row 0 agrees 24,001 on every line.
+
+**Tests**: `the_site_sweep_walks_the_regions_by_the_original_s_number` (sim, `ai::ai_sites::tests`). Two 64-cell land
+regions are declared in one order and numbered in the other. On a flat world every cell scores 0, so the last
+slot must hold a cell of the region numbered last. `tools/mutate.py` with the index walk restored: `mutation: held —
+zsh exited 101`. Also the nineteenth's score: row 0's `moved` whole.
+
+**What is not established.**
+- Within a region the sweep still visits cells in row-major order, not the region's own coordinate list (the
+  seam in `ai_sites.rs`'s header). Here the last zero-scoring cell agrees, so this game does not part on that order.
+- The take ends at 12,000. Past it, row 0 rests on the sums alone, which agree on every line to 24,001.
+
+## 61. Parity held out, eighteenth: row 132 from 7684, Global Prosperity lifts every cap (item 5172)
+
+**Row 132's leaders move 7,684 → 7,749, and the first parting 7684 → 7745** (units and groups, where both already
+stood), on run2211 (East Indies, age 8, closed by the original on 11845). Items 11,824 → 9,293 and goods 8,306 →
+8,233, both past 7745. The eighteenth stays 6 of 8 whole. Re-pinned with `repin_held.py --row 132 --write`.
+
+**The value diff, 7684**, leaders record 5 (who=5, the French), run2246, decoded per good from the `encrypt` block
+(`bucket leftover resource_cap over_cap resources support income rate bonus`, in sixteenths). On 7683 every range
+agrees; on 7684, ours (base) | theirs, and ours now reads theirs' on every one (`print_ranges … 7680 7684`: 27
+ranges on the base).
+
+| field | food | timber | wealth | knowledge | metal | oil |
+|---|---|---|---|---|---|---|
+| `resource_cap` | 8800 \| 15984 | 9600 \| 15984 | 8800 \| 15984 | 15984 | 8800 \| 15984 | 8800 \| 15984 |
+| `resources` | 7360 \| 9200 | 7520 \| 9400 | 10518 \| 13147 | 5200 | 2400 \| 3000 | 7724 \| 9655 |
+| `bucket` | 11 \| 12 | 7516 \| 7517 | 8527 \| 8528 | 141 | 197 | 50 \| 51 |
+
+Wealth's `over_cap` 1 | 0, and `collected[0]`, `[1]`, `[2]`, `[5]` one higher in theirs: the same extra unit as the
+bucket. **It was no spend.** The booking's "about 5,360" was `leftover`, the accumulator's remainder.
+
+**Which side acted: theirs.** The purchase is on the tick from 7682 on both (food 343 → 10, knowledge 6739 →
+140), and the tech lists agree. On the next tick theirs' `Leader::gather` asks `has_preq(VIRTUAL_REALITY_BONUS)`
+(`0x2b7`, `TECHBONUSES` row 11, "Raises your Commerce Cap to the maximum allowed, and increases resource
+production by $NUMBER0%", `preq0` Global Prosperity, the final `0x245`).
+- `Leader::calc_resource_caps@006ce900` writes 999 to each of the seven slots after the clamp (`0x1166 ^ 0x1281`).
+- `LeaderData::calc_resource_bonuses@006db030` scales every good but knowledge by `GLOBAL_PROSPERITY` (25 %),
+  after Tikal: 10518 × 125 / 100 = 13147.
+- `Leader::calc_pop_cap@006dc490:80` sets `pop_cap` to the lobby's limit.
+
+Ours named the rate arm a seam (`resource_bonuses`' comment) and carried neither of the others. `PopBonuses::
+virtual_reality` had no writer.
+
+**Built**: `Roles::virtual_reality_preq` (bonus row 11, `load.rs`), `Tuning::global_prosperity` (25, in
+`ron_slots`), `Holdings::virtual_reality` off `Sim::holds_virtual_reality_bonus`, read in `assemble`
+(`economy::global_prosperity`), in `commerce_cap_slot` after the clamp (set every frame beside the republic
+tier), and in `recompute_pop_caps`. `docs/ECONOMY.md` §15.3 is amended in place.
+
+- Tests: `row_132_s_who_5_takes_global_prosperity_s_caps_and_rates_on_7684` (rondata),
+  `global_prosperity_lifts_every_cap_and_a_quarter_on_all_but_knowledge` (sim), and the loader's role check in
+  `the_tree_files_ages_epochs_and_governments`.
+- Mutation: `holds_virtual_reality_bonus` answering false. Result: `mutation: held — zsh exited 101`, 7684's caps
+  `[8800, 9600, 8800, 15984, 8800, 8800]`.
+
+**Not established.** The pop-cap arm is from the listing alone: no row's `pop_cap` has parted on it, and who=5's
+`pop_cap` agreed on 7684 either way. `has_preq`'s generic loop for a bonus type (`special_preq`, the government
+tiers) is read as the role's one `has_tech`; row 11's other two preqs are empty in the shipped file.
+
+**The next word, 7745** (units and groups, where the base already parted). `print_ranges … run2246/map-18 7741
+7745` on this tree: 214 ranges, all on 7745. Groups record 195: `num` ours 11, theirs 12, `order_num` 168 | 161;
+theirs' list leads with record 199. Units: six of who=3's (`TypeIndex` 104, 63 ×3, 77, 131); the first, record 51
+(slot 689, at (49076, 37668)), reads `order.type` ours 2, theirs 12, and `dest_x` 54840 | 49464. Which side acted is
+not read.
+
+## 62. The float lists' sweep: every empty `FLOAT_LANDS_*` list names its sweep (item 5161)
+
+**The booking.** `crates/sim/src/data/pivot.rs` holds 100 `FLOAT_LANDS_*` lists (the queue counted 99), 35 of them
+`&[]`. An empty list has twice meant a sweep never run (parked 3849c, 5142a). The count is the lists with a sweep
+on record, of 35: **23 → 35**.
+
+**The lister.** `every_empty_float_lands_list_names_its_sweep` (`pivot/tests.rs`) reads `pivot.rs`'s own source
+and prints each empty named list as `swept` (the variable its every-cell test reads, and the item that ran it) or
+`never`. It fails on a `never`, on a `SWEPT_EMPTY` row whose list is gone or no longer empty, and on a variable no
+test in the file reads. On the base it printed 23 swept and 12 never, all piece 300's. The 23 are pieces 143,
+170, 189, 190, 200, 201, 204 (the gun rows and item 3760's tracers), 207, 223 and 297. Each test was re-run on
+this tree with its table on disk under `~/ron-data/lab-experiments/`, and all eleven held on every cell.
+
+**The sweep.** Piece 300, the Advanced Battleship (unit type 350), was taken on run1484's packet (item 3849's).
+`get_position.py … entries 300` reads `pos_num` 38 and `+0x92` 1, one restriction. Then `get_position.py … pivot
+300 <node> <anim> <time> 1` ran once per row, for the twelve rows item 3849 read: nodes 0, 3, 1, 8, 2 and 9 at
+frames 19 to 23 of `CHAR_ATTACK1` and 26 to 31 of `CHAR_ATTACK2`. That is 1,108,992 cells. **40 disagree with the
+exact form, all on nodes 0 and 8**, the two the restriction turns on turret 4: 4 on `A11_N0`, 14 on `A11_N8`, 14
+on `A12_N0` and 8 on `A12_N8`. Nodes 1, 2, 3 and 9 read one point at every turret step, the release node alone as
+`release_point` takes it. They agree on every cell, so their eight lists stay empty, now with a sweep behind them.
+`the_original_s_release_agrees_on_every_cell_for_piece_300` (`RON_RELEASE_TABLE_300`, `RON_RELEASE_PRINT=300`)
+read 40 cells disagreeing on the base, and none with the four lists written in.
+
+**Mutations** (`tools/mutate.py`, committed tree; each held, exit 101):
+- `release_offset_at` ignoring piece 300's lists turns the sweep test red, with the 40 cells.
+- Dropping `FLOAT_LANDS_190`'s row turns the lister red ("1 empty lists name no sweep").
+- Misspelling its variable turns the lister red ("no test reads").
+
+**Diff-backed.** None: no word names piece 300's release. The sweep is the original's own `get_position` under
+unicorn on the original's own packet, and the lists are what it printed.
+
+**Not established.**
+- 96 rows of `RELEASES` write `float_lands: &[]` inline across 31 pieces. They have no name for the lister to key
+  on, so it holds their count as a ceiling that may only fall (parked 5161a).
+

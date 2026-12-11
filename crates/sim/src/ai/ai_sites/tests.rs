@@ -424,6 +424,34 @@ fn a_large_region_strides_by_the_two_draws_and_a_small_one_by_two() {
     assert_eq!(small.ai.ai[1].site_mark, 16, "and site_mark does not move");
 }
 
+/// **The sweep walks the regions by the original's number** (item 5171):
+/// `Leader::compute_sites@006cc950` steps `Regions`' records 0 to 0x3f,
+/// and a zero-scoring candidate takes the last empty slot, so the region
+/// walked last keeps it. Here region index 0 is the original's number 1
+/// and index 1 its number 0: the last slot holds a cell of index 0. On
+/// run2355's 4526 who=3's new site is the original's region 3 at (43, 18),
+/// where a walk by index left region 2's (8, 12).
+#[test]
+fn the_site_sweep_walks_the_regions_by_the_original_s_number() {
+    let (mut sim, _) = kit(16, 8, 2);
+    let right = sim
+        .world
+        .fill_region(Terrain::Land, Cell::new(8, 0), Cell::new(15, 7));
+    assert_eq!(right, 1);
+    sim.world.set_region_number(0, 1);
+    sim.world.set_region_number(1, 0);
+    sim.frame = 1;
+    sim.cities.nation[1].human = false;
+    sim.ai.ai[1].census.reg_peasants[0] = 1;
+    sim.ai.ai[1].census.reg_peasants[1] = 1;
+
+    sim.compute_sites(1, true);
+    let last = sim.ai.ai[1].sites[SITE_SLOTS - 1];
+    assert_eq!(last.val, 0, "every cell of a flat world scores 0");
+    assert_eq!(last.reg, 0, "the region numbered last is walked last");
+    assert!(last.wx < 8, "a cell of the left half: {last:?}");
+}
+
 /// A human leader takes neither the draws nor the ranking unless the
 /// call is forced.
 #[test]

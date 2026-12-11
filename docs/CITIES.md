@@ -1788,6 +1788,20 @@ i.e. the `VILLAGE` lineage), the building is **active**, and `health_level`
 — `left = clamp(hits − damage, 0, hits)`; 0 at `≥ 90 %`, 1 `≥ 75 %`, 2 `≥
 50 %`, 3 `≥ 25 %`, 4 `≥ 10 %`, 5 `≥ 1`, 6 `< 1` — is **6 for a city building**
 (`flags & 0x20`: zero hits left) or **> 4 for a village** (under a tenth).
+**The village arm is never entered** (item 5174, ledger A-10):
+`SubObject::init@00662300:18`–`:21` sets `flags & 0x20` from the type's
+vslot `+0x64`, the same lineage test this function asks first;
+`Build::close@00628980:77`, `:145`–`:147` restores it across
+`Wall::close`, `Wall::swap_team@00640c00` copies it to the new object, and
+the only clears are `SubObject::close`/`clear`, which end the object. The
+`set_type` callers move a building only within its line (`Build::finished`
+to an upgrade whose `FROM` is the type, `Build::activate` and
+`City::assimilate` to `TOWN` behind a set `0x20`). The shipped `VILLAGE`
+lineage is four types (Small, Large and Major City, Forbidden City), and on
+the 196 readable packets under `~/ron-golden` all 1,528 of them have `0x20`
+set (`tools/recomp/objscan.py`). So `0x20` is the lineage test, and
+`Sim::capture_eligible`'s `> 5` of every lineage building is the
+original's predicate.
 `Object::take_damage` clamps a city at `damage = hits` and flags `0x10`
 (`docs/COMBAT.md` §7.2 step 7); a city never dies, it sits at zero until
 captured. `check_capture_health` is the last line alone, called by nothing in
@@ -2263,6 +2277,18 @@ Two players (or one player twice) may place on the same tiles; the first
 `Wall::start` disbands every other not-started building on a double-placed
 tile with a full refund. A started one stops the sweep.
 
+**The order and the stop, read and built** (item 5170, `docs/RECGAME.md`
+§58). `Wall::kill_competing_buildings@0063d3a0` walks the footprint x
+outer, y inner. For each on-map tile carrying `0x40`,
+`Wall::kill_at_tile@0063d440` asks
+`find_building_placed_at(t, −1, o, who)@00658c80` again after every
+disband. That answers the first building on the nine cells' chains, head
+first, of any owner below eight, other than the starter. A started answer
+(vslot `+0x50`, `WallData::is_started`) ends **that tile's** search, so the
+sites under it on the chain stay. A stack of sites therefore goes head
+first, and the one left keeps the `up_who` the last site above it left.
+Diff-backed by run2209's 21792 (row 92 of the eighteenth).
+
 ### 9.5 A building in enemy territory bleeds
 
 `Wall::process`, on the 16-frame phase by `o`, owner's
@@ -2472,6 +2498,8 @@ heal, ejection), then the sites' `construct_hits` refresh.
   `buildings_by_number`), but `find_building_placed_at@00658c80` asks no `!started`, admits any owner on
   `who < 0` and excludes by `(o, who)`, where ours asks `!started` and `who` exactly; and both tile lookups
   open on the tile's mask (`& 3 == 3 || & 0x80`), which ours does not read. No capture on disk parts on either.
+  `Wall::kill_at_tile`'s form, `who` −1, now asks the original's predicates and the tile's gate
+  (`Sim::building_placed_at_any`, item 5170, §9.4); `place.rs`'s `who`-exact form does not.
 - **`Build::activate`'s Chinese arm's `Wall::mask_me(1, REGEN_NONE)`** (item 5000, parked 5000a): the
   conversion to the Town re-types the building and ours' `SimHead::mask_me` re-masks nothing;
   `City::check_upgrade`'s same call is built (`docs/RECGAME.md` §19.6). No diff reaches the Chinese arm yet.
@@ -2616,9 +2644,11 @@ heal, ejection), then the sites' `construct_hits` refresh.
     `inside_down`; `insert_inside` appends at the bottom there too. No
     record has a unit holding another on a scored frame.
 
-17. **`check_capture_eligible`'s level off a centre** (item 5122, parked
+17. ~~**`check_capture_eligible`'s level off a centre** (item 5122, parked
     5122a): the original asks `level > 4` of a building without `flags &
-    0x20`, and `Sim::capture_eligible` asks `> 5` of every building.
+    0x20`, and `Sim::capture_eligible` asks `> 5` of every building.~~
+    Settled by item 5174 (ledger A-10), nothing to build: no building
+    passes the lineage test with `0x20` clear (§7.1).
 
 18. ~~**A dock's deferred ejection on a blow** (item 5122, parked 5122b):
     `do_damage@0064a480:1136`–`:1154` defers `eject_contents` on a dock
@@ -2707,8 +2737,9 @@ Five rows the reader marked `UNSURE:` are left marked, each naming what
 would settle it: the plunder gate's `capture_stamp != 0` term, the Despot
 cut on the first-capital payment, `check_capture`'s village-radius arm,
 `City::close`'s ordering of `lost_a_city` against the members re-homing, and
-`kill_competing_buildings` skipping a started rival where the document stops
-at it.
+~~`kill_competing_buildings` skipping a started rival where the document stops
+at it~~ (settled by item 5170 from `kill_at_tile@0063d440`'s listing: a
+started rival ends the tile's search, §9.4).
 
 ## 13. Second reading — landed
 

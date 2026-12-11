@@ -1418,86 +1418,6 @@ impl Sim {
         [colosseum, roman]
     }
 
-    /// `get_cost`'s wonder count for pricing wonder `ty` ([`cost::wonder_count`]):
-    /// `LeaderData::get_wonders@006db680`, the in-use entries under the
-    /// leader's `wonder_mark` ([`Sim::note_wonders`]), plus
-    /// `get_unbuilt_wonders@006da290`, its unbuilt wonder sites — every
-    /// wonder of the leader's, standing or not, not only `ty`'s own
-    /// (`docs/COSTS.md`, "A wonder is ramped by every wonder"). A leader with no census entry counts its
-    /// active wonders instead. With teams locked (`Game::teams_locked`: a
-    /// `team_style` other than 0, 8 and 11) the mutual allies' two counts
-    /// are the team term (item 4542, run1782: who=1's Colosseum).
-    fn wonder_ramp_count(&self, who: Player, ty: usize) -> i32 {
-        let is_wonder = |b: &crate::Building, p: Player| {
-            b.alive && b.owner == p && b.ty.is_some_and(|t| self.tables.build_types[t].wonder)
-        };
-        let standing = |p: Player| {
-            self.ai.ai.get(p as usize).map_or_else(
-                || {
-                    self.buildings
-                        .iter()
-                        .filter(|b| is_wonder(b, p) && b.active)
-                        .count() as i32
-                },
-                |a| {
-                    let mark = usize::try_from(a.census.wonder_mark).unwrap_or(0);
-                    a.census.wonder_slots.iter().take(mark).flatten().count() as i32
-                },
-            )
-        };
-        let unbuilt = |p: Player| {
-            self.buildings
-                .iter()
-                .filter(|b| is_wonder(b, p) && !b.active)
-                .count() as i32
-        };
-        let team = if matches!(self.ai.lobby.team_style, 0 | 8 | 0xb) {
-            0
-        } else {
-            (0..self.territory.players.len())
-                .map(|p| p as Player)
-                .filter(|&p| {
-                    p != who
-                        && !self
-                            .leaders
-                            .defeated
-                            .get(p as usize)
-                            .copied()
-                            .unwrap_or(true)
-                        && self.is_ally(who, p)
-                })
-                .map(|p| standing(p) + unbuilt(p))
-                .sum()
-        };
-        let site_of = |p: Player, t: usize| {
-            self.buildings.iter().any(|b| {
-                b.alive
-                    && !b.active
-                    && b.owner == p
-                    && b.ty.and_then(|k| self.tables.build_types[k].tree) == Some(t)
-            })
-        };
-        // `SUPERCOLLIDER` and `SPACEPROGRAM`: a building's tree id is its
-        // `TypeIndex`.
-        const RACE: [usize; 2] = [0x21d, 0x21e];
-        let space = if !self.tables.build_types[ty]
-            .tree
-            .is_some_and(|t| RACE.contains(&t))
-        {
-            cost::SpaceRace::None
-        } else if RACE.iter().any(|&t| site_of(who, t)) {
-            cost::SpaceRace::Own
-        } else if (0..self.territory.players.len())
-            .map(|p| p as Player)
-            .any(|p| p != who && self.is_ally(who, p) && RACE.iter().any(|&t| site_of(p, t)))
-        {
-            cost::SpaceRace::Team
-        } else {
-            cost::SpaceRace::None
-        };
-        cost::wonder_count(standing(who) + unbuilt(who), team, space)
-    }
-
     /// `Group::action_build`: the player's order — the site, the city limit,
     /// the price, then the building. Returns its index.
     pub fn place_building(&mut self, who: Player, ty: usize, pos: Pos) -> Result<usize, PlaceFail> {
@@ -2044,36 +1964,7 @@ impl Sim {
         };
         self.buildings[b].started = true;
         let corner = self.tile_corner(ty, self.buildings[b].pos);
-        // `kill_competing_buildings`: every other not-started building on a
-        // double-placed footprint tile goes back, refunded in full.
-        let tiles = self.footprint(ty, corner);
-        let mut victims = Vec::new();
-        for t in &tiles {
-            if self.world.tile_mask(*t) & tile::PLACED_TWICE == 0 {
-                continue;
-            }
-            for o in 0..self.buildings.len() {
-                if o == b || !self.buildings[o].alive || self.buildings[o].started {
-                    continue;
-                }
-                let Some(oty) = self.buildings[o].ty else {
-                    continue;
-                };
-                let oc = self.tile_corner(oty, self.buildings[o].pos);
-                let ot = &self.tables.build_types[oty];
-                if t.x >= oc.x
-                    && t.x < oc.x + ot.x_size
-                    && t.y >= oc.y
-                    && t.y < oc.y + ot.y_size
-                    && !victims.contains(&o)
-                {
-                    victims.push(o);
-                }
-            }
-        }
-        for o in victims {
-            self.disband_building(o, true);
-        }
+        self.kill_competing_buildings(b, ty, corner);
         // **The flattening is not here.** `Wall::start@0063e810`'s own
         // statement at this point is `Terrain::object_placed@00850c40`,
         // which moves no height; the terraform belongs to
@@ -3278,6 +3169,13 @@ impl Sim {
     // ------------------------------------------------------------------
 
     /// `BuildData::check_capture_eligible`: a city building, active, at zero.
+    ///
+    /// The original asks `level > 5` with `flags & 0x20` set and `> 4` with
+    /// it clear. No building passes the lineage test with it clear: the bit
+    /// is set at `SubObject::init` from that same test and never cleared on
+    /// a live building, and 1,528 of 1,528 lineage buildings on the 196
+    /// readable packets hold it (item 5174, ledger A-10, `docs/CITIES.md`
+    /// §7.1). So `> 5` of every lineage building is the whole predicate.
     pub fn capture_eligible(&self, b: usize) -> bool {
         let bd = &self.buildings[b];
         bd.alive

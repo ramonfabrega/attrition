@@ -1924,6 +1924,68 @@ fn the_island_search_sends_a_scout_to_another_region_s_shore() {
     );
 }
 
+/// §7's tie goes to the lower region **number** (item 5140,
+/// `docs/RECGAME.md` §57): the original walks `Regions`' records by number
+/// and keeps the first of two equal scores, and this crate's region indices
+/// are the order a loader met them. Row 0 of the nineteenth: who 3's Scout
+/// `3/0` on 3584 scores 8 at cell (38, 25) and at (46, 26); the original
+/// sends it to (46, 26), whose region it numbers first.
+///
+/// Two one-cell islands across the sea, each the same distance from the
+/// scout, declared in one order and numbered in the other. Made to fail
+/// with the band sorted by index: the scout goes to the island declared
+/// first.
+#[test]
+fn the_island_search_breaks_a_tie_by_the_original_s_region_number() {
+    let mut f = fix();
+    barge(&mut f.sim);
+    let u = unit(&mut f.sim, 1, f.scout, tile_pos(10, 14));
+    let cy = f.sim.units[u].pos.y.div_euclid(0x300);
+    assert!((1..7).contains(&cy), "both rows on the map");
+    let mut island = |y: i32| {
+        let r = f
+            .sim
+            .world
+            .fill_region(Terrain::Land, Cell::new(11, y), Cell::new(11, y));
+        let c = Cell::new(11, y);
+        let mut d = f.sim.world.cell_data(c);
+        d.land = 0;
+        d.flags |= 0x100;
+        d.region2 = Some(f.sea);
+        f.sim.world.set_cell_data(c, d);
+        for tx in 44..48 {
+            for ty in y * 4..y * 4 + 4 {
+                f.sim
+                    .world
+                    .set_tile_field(Pos::new(tx, ty), tile::SURFACE, 0);
+            }
+        }
+        f.sim.world.set_region_flags(r, 8);
+        r
+    };
+    let first = island(cy - 1);
+    let second = island(cy + 1);
+    f.sim.world.rebuild_coasts();
+    // The original numbers the island met second below the one met first.
+    f.sim.world.set_region_number(first, 9);
+    f.sim.world.set_region_number(second, 8);
+    f.sim.units[u].auto_transport = true;
+    f.sim.units[u].type_index = ty::SCOUT as i32;
+    f.sim.ai.transport.resize_with(2, LeaderTransport::default);
+    f.sim.ai.transport[1].set_all();
+    assert!(
+        f.sim.think_civilian_transport(u, false),
+        "two resource regions across the water"
+    );
+    let dest = f.sim.units[u].orders.front().and_then(|o| o.move_dest());
+    let cell = dest.expect("a move order").cell();
+    assert_eq!(
+        cell,
+        Cell::new(11, cy + 1),
+        "the tie goes to region number 8, the island declared second"
+    );
+}
+
 /// `Unit::think_carry` (`docs/AI.md` §195): a boat with a worker aboard
 /// walks to the shore of a free land region; with nothing aboard it
 /// does nothing here.

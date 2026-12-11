@@ -49374,6 +49374,35 @@ background. `tools/gamelog/away.sh` exited 0 (idle 21,200 s) before the launch. 
 
 **What it holds**: the arm of row 132's 5339 word. The rule is built (item 5158: `Sim::record_group`, read by
 `army_normalize_as` and `army_set_stance`). No test reads the packet.
+## run2342 — parity held out, eighteenth, row 132's file to 6,410, a packet at logger frame 6404 (2026-12-10, item 5168, `att-5168`)
+
+`docs/journal/2026-12-10-item-5168.md`, `docs/RECGAME.md` §55. **What the disk could not answer**: who=5's charge for
+repairing its own wonder is 1 food and 1 wealth on other ticks in theirs. Ours prices the wonder at 2240, and theirs'
+crossings fit 2718 to 2720 (item 5164). No dump prints a price or a leader's wonder counts. The state parts on 6405,
+so the packet is logger frame 6404. The take: `TMPDIR=<fresh> RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh
+tools/explore/golden_capture.sh ~/ron-golden/run2342 --recording ~/ron-golden/recordings/item5103-row132-24000.rcx
+--end-frame 6410 --log-window 6400 6408 --detail end:MISC --timeout 3600 --stall-seconds 120 --tracer-def
+RON_CHECKSUMS --tracer-def RON_STATE_FRAME=6404 --tracer-def FS_MS=30000u --tracer-def 'RON_STATE_PLAN="<item 597's
+plan.h>"'`, waited on with `waitrun.sh` in the background. `tools/gamelog/away.sh` exited 0 (idle 2,860 s) before
+the launch. Disk 206 GB free before.
+
+- **The run**: pool lane 2, launched 09:48:31 −05:00, exited 09:56:21 (470 s), exit 0, `success`, no page fault, no
+  relaunch, `last_frame` 6410, seed 12345, map 18. The recording is `5f05e5b1…`. No wait on another lane.
+- **The packet**: `frame_snapshot.py` verified frame 6404 (trace frame 6403) and its anchors.
+  `frame-snapshot.bin`, 1,023,624,604 bytes, SHA-256 `c190fd344e3c55132e997b1770ff2c585e483393c53053b22c5e50ac1ab70616`.
+- **Read off it**: `leadersc` (cell `0xc061e0`) is `0xe3a390`, and a `Leader` is `0x6eec` bytes. All eight seats
+  are seated (`leader_flags & 1`), with `defeated_by` −1. who=5 and who=7 are mutual allies (`diplos` 2 both ways).
+  `wonder_mark` reads 2 for both. `step4.py` on who=5 and who=7: `get_wonders` 2 and 2, `get_unbuilt_wonders` 0 and
+  0, `get_team_wonders` 4 and 4, `get_team_unbuilt_wonders` 0 and 0. So the team term is 4 − 2 + 0 = 2, as ours.
+  `get_cost(good 0, who 5, −1, −1, 0, 1, −1)` on each wonder (`types` cell `0xe85ddc`): `0x21d` (Supercollider)
+  **2720**. The others read 380 (`0x20e`, `0x210`), 570 (`0x211`, `0x213`), 760 (`0x214`), 1040 (`0x218`), 1320
+  (`0x219`) and 1780 (`0x21a`), and 0 for the rest.
+- Filed with `filerun.py run2342 heldout18-row132-packet-6404` (linked): `rontrace-run2342.log` 3,564,241,056 bytes
+  and its sums file 20,360,032.
+
+**What it holds**: the term of row 132's 6405 word. `has_unbuilt_wonder` answers `has_wonder` first, so a held
+Supercollider enters `get_cost`'s race arm. That is built in item 5168 (`Sim::wonder_ramp_count`). No test reads the
+packet.
 
 
 ## run2341 — parity held out, nineteenth, row 120's file from 23926 to 24000 with every line's ranges (2026-12-10, item 5167, `att-5167`)
@@ -49547,3 +49576,24 @@ The take: item 5126's line with `~/ron-golden/run2354` and `--stall-seconds 600`
   754,118,784 bytes, SHA-256 `1428d930b26aa31293882634ee92920e4ccbe83fd7c57e257a4643a547eb14a6`.
 
 **What it holds**: `diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_130_and_150`, `TWENTIETH_SCORES[7]`: every line whole on all 24,001 states, to 24,000.
+## run2355 — parity held out, nineteenth, row 0's file from 4522 to 12,000 with every line's ranges (2026-12-10, item 5171, `att-5171`)
+
+`docs/RECGAME.md` §60. **What the disk could not answer**: run2258 holds row 0's sums alone, and run2277's ranges
+end on 3835. On the base (`71344d42c`) row 0 parts first on 4526 (leaders), where the driver's solve fits one byte on
+three records (2, 4, 6) and names none. The take: the line `pass_takes.sh` builds for a row, launched by hand with
+`--end-frame 12000` and `--timeout 7200` (`RNG_FROM=4522`, `RNG_MASK=0xfff`, `--allow-early-end`, `--cover cover=1
+--log-window 0 31 --detail end:MISC`). It takes every line because it stops at 12,000 (DECISIONS 180 §7 keeps three
+past it). The console was idle 1,421 s at the launch (`tools/gamelog/away.sh`). Launched through RonDriver.app at
+14:54:09 with `RON_LANE_WAIT=3600`, pool lane 2, 14:54:18 to 15:09:20 (−05:00; 902 s), `waitrun.sh` exit 0. Receipt:
+`last_frame` 12000, not ended early, no relaunch, no page fault. Disk 214 GB free before, 195 after the take, 200
+after the filing. Map 18, seed 424242.
+
+- `rontrace.ranges` 14,901,295,848 bytes in 14 pieces, SHA-256
+  `597d53a9f0b8209f3812975e5a43977e98cd2f3da83daf10d56d12322fa837a0` (13.88 GiB on disk before compression, 1.22 GiB
+  after). `rontrace.log` 178,519,840 bytes, SHA-256 `a87378d13c3567a116f31715030de6e3624f1116cef1736d7cc50be3539d9682`,
+  and its sums file 21,315,584. `gamelog_p.txt` 5,061 bytes, SHA-256
+  `84b66cec40c18420e0870bd47be4fb33ade32045fb94741b4a9f2aef2afe8d37`. Filed with `filerun.py run2355
+  heldout19-row000-ranges-12000` (linked).
+- **Printed** (`zsh tools/check.sh probe print_ranges … run2355/map-18 4523 4526` on the base): 4523 to 4525 agree on
+  every line. On 4526 **one range parts**: leaders range 436, record 3 (who=3), `sites[k]`, a new site of `val` 0.
+  Ours holds (8, 12) in region 2 and theirs (43, 18) in region 3. On item 5171's tree `4523 12000` reads 0 ranges.

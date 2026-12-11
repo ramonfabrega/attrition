@@ -1599,13 +1599,16 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // `5/2018` at 5530 and keeps the Citizen `5/5` it ties on 15732;
         // units, guys, ammo, deaths, groups, leaders, cities, goods and
         // world whole (24,001), builds 15,741 -> 23,123; the first parting
-        // 15733 -> 21792 (builds).
+        // 15733 -> 21792 (builds). Item 5170 (`docs/RECGAME.md` §58):
+        // `kill_at_tile` takes a double-placed tile's sites in the chain's
+        // order, head first, so who=4's Village `4/2044` keeps the `up_who`
+        // 3 that `3/2002` left it on 21791 (ours took `3/2002` first and
+        // left 2); builds 23,123 -> 24,001, every line 24,001 of 24,001,
+        // the game whole.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                24001, 23123, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
-            ],
-            first: &[("builds", (21792, Some(417281465), 251868602))],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1707,23 +1710,33 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // (`docs/RECGAME.md` §46): seat 6's army 7 shares army 10's group on
         // 5338, recounts 3 standard, is released and spends find_target's
         // 11 draws.
+        // Item 5168: leaders 6,406 -> 7,684, the first parting 6405 -> 7684
+        // (leaders), units 7,383 -> 7,745; `get_cost`'s space-race arm asks
+        // `has_unbuilt_wonder`, which answers a held wonder first
+        // (`docs/RECGAME.md` §55): seat 5's Supercollider repair is priced
+        // 2720, a count of 8, where 2240 charged on other ticks from 6404.
+        // Item 5172: leaders 7,684 -> 7,749, the first parting 7684 -> 7745
+        // (units and groups, where they stood); items 11,824 -> 9,293 and
+        // goods 8,306 -> 8,233, both past 7745. `has_preq(VIRTUAL_REALITY_BONUS)`
+        // (`docs/RECGAME.md` §61): seat 5's Global Prosperity lifts every
+        // cap to 999 and a quarter on all but knowledge from 7684.
         moved: Some(super::held_out::Score {
             states: 11846,
             agreed: [
-                7383, 7388, 11846, 7383, 7387, 7392, 7383, 6406, 7402, 9293, 7849, 7385,
+                7745, 7757, 11846, 7746, 7750, 7745, 7746, 7749, 7791, 9293, 8233, 7746,
             ],
             first: &[
-                ("units", (7383, Some(3615821285), 4206494481)),
-                ("builds", (7388, Some(3311981071), 2013057101)),
-                ("ammo", (7383, Some(3506061899), 906182139)),
-                ("deaths", (7387, Some(2083584122), 2127296635)),
-                ("groups", (7392, Some(3582582701), 3604471620)),
-                ("guys", (7383, Some(1726932770), 306308903)),
-                ("leaders", (6405, Some(621557285), 2965059105)),
-                ("cities", (7395, Some(2360057462), 1271504550)),
+                ("units", (7745, Some(352234899), 523860702)),
+                ("builds", (7752, Some(498351599), 3324198842)),
+                ("ammo", (7746, Some(2060992517), 500120884)),
+                ("deaths", (7750, Some(2618704915), 2476688402)),
+                ("groups", (7745, Some(2799937657), 685021620)),
+                ("guys", (7746, Some(2803133531), 388721848)),
+                ("leaders", (7749, Some(76690772), 2249536854)),
+                ("cities", (7791, Some(3243942326), 4099187051)),
                 ("items", (9293, Some(1177486540), 1)),
-                ("goods", (7849, Some(3317518308), 1607225380)),
-                ("world", (7385, Some(3119413087), 423327541)),
+                ("goods", (8148, Some(3027849412), 3034271876)),
+                ("world", (7746, Some(92369567), 4285560521)),
             ],
             over: None,
         }),
@@ -1753,8 +1766,10 @@ pub(crate) const EIGHTEENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// `docs/RECGAME.md` §32.2). Item 5114: (4, 8) -> (5, 8), row 12 whole (a
 /// computer's units-only search walks buildings too, `docs/RECGAME.md`
 /// §36). Item 5127: (5, 8) -> (6, 8), row 112 whole (a bribed decoy's
-/// closed slot is no decoy, `docs/RECGAME.md` §34.4).
-pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (6, 8);
+/// closed slot is no decoy, `docs/RECGAME.md` §34.4). Item 5170: (6, 8)
+/// -> (7, 8), row 92 whole (a double-placed tile's sites are killed in
+/// the chain's order, `docs/RECGAME.md` §58).
+pub(crate) const EIGHTEENTH_LINE: (usize, usize) = (7, 8);
 
 /// **The eighteenth battery** (item 5103; DECISIONS 178 §5), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
@@ -2765,6 +2780,60 @@ mod tests {
             built.sim.units[member].combat.stance,
             sim::combat::Stance::Defensive,
             "6/156 stanced defensive by army 6/7 on 5338, run2246's units range 35199"
+        );
+    }
+
+    /// **Row 132's who=5 takes Global Prosperity's bonus on 7684** (item
+    /// 5172, `docs/RECGAME.md` §61). `VIRTUAL_REALITY_BONUS` (`0x2b7`,
+    /// `TECHBONUSES` row 11, `preq0` Global Prosperity) is asked by
+    /// `Leader::calc_resource_caps@006ce900`, which then writes 999 to
+    /// every slot, and by `LeaderData::calc_resource_bonuses@006db030`,
+    /// which scales every good but knowledge by `GLOBAL_PROSPERITY` (25 %).
+    /// run2246's leaders record 5 (who=5) on 7684, in sixteenths: every
+    /// `resource_cap` 15984, and `resources` 7360 → 9200, 7520 → 9400,
+    /// 10518 → 13147, 5200, 2400 → 3000 and 7724 → 9655. On 7683 both
+    /// sides read the caps 8800, 9600, 8800, 15984, 8800, 8800. who=5's
+    /// purchase is the tick from 7682 on both (food 343 → 10), and
+    /// `Leader::gather`'s caps at the head of the next tick ask the bonus.
+    #[test]
+    fn row_132_s_who_5_takes_global_prosperity_s_caps_and_rates_on_7684() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = paths(6) else {
+            eprintln!("skipping: row 132's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 132's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        // The dump's state N is ours after tick N − 1.
+        while built.sim.frame <= 7682 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.tick();
+        }
+        assert_eq!(
+            built.sim.economy.ledgers[5].cap,
+            [8800, 9600, 8800, 15984, 8800, 8800],
+            "who=5's caps on 7683, both sides"
+        );
+        stream.apply(built.sim.frame as i32, &mut built);
+        built.tick();
+        let l = &built.sim.economy.ledgers[5];
+        assert_eq!(
+            l.cap, [15984; 6],
+            "who=5's caps on 7684, run2246's leaders record 5"
+        );
+        assert_eq!(
+            l.rate,
+            [9200, 9400, 13147, 5200, 3000, 9655],
+            "who=5's rates on 7684, GLOBAL_PROSPERITY on every good but knowledge"
+        );
+        assert_eq!(
+            l.bucket[..3],
+            [12, 7517, 8528],
+            "who=5's food, timber and wealth on 7684, each one past ours' old walk"
         );
     }
 }
