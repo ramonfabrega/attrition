@@ -658,9 +658,10 @@ impl SwarmView for SimSwarm<'_> {
     fn m_inside(&self, _p: i32, m: i32) -> (i32, i32) {
         // The chain's head as a unit index (this view's member numbering),
         // with its owner.
-        self.sim.cargo_chain(m as usize).first().map_or((0, -1), |&x| {
-            (i32::from(self.sim.units[x].owner), x as i32)
-        })
+        self.sim
+            .cargo_chain(m as usize)
+            .first()
+            .map_or((0, -1), |&x| (i32::from(self.sim.units[x].owner), x as i32))
     }
     fn unit_type_of(&self, _owner: i32, idx: i32) -> i32 {
         // The crate's unit-type index, the space `current_upgrade` answers

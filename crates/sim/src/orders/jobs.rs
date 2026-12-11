@@ -134,9 +134,14 @@ impl Sim {
     /// `4/2043` finds a land spot as the Citizen, (16200, 24792), where the
     /// ring asked as a ship found none and the build was dropped.
     pub(super) fn swarm_seeker_type(&self, u: usize, b: usize) -> Option<usize> {
+        use crate::cities::build::BuildDomain;
         let t = self.buildings[b].ty?;
-        if self.tables.build_types[t].domain() != crate::cities::build::BuildDomain::Water {
-            return self.passenger_seeker_type(u);
+        // `+0x218` is asked for 1 by the barge arm and for 0 by the
+        // passenger arm; domain 2 (no shipped building) takes neither.
+        match self.tables.build_types[t].domain() {
+            BuildDomain::Land => return self.passenger_seeker_type(u),
+            BuildDomain::Both => return None,
+            BuildDomain::Water => {}
         }
         if crate::cities::build::is_dock(&self.tables.build_types, t)
             || !self.is_peasant(u)

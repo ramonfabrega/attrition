@@ -1861,9 +1861,13 @@ mod tests {
     /// `RON_DEBUG_UNIT` each frame.
     #[test]
     fn probe_5180() {
-        let Ok(end) = std::env::var("RON_PROBE_5180") else { return };
+        let Ok(end) = std::env::var("RON_PROBE_5180") else {
+            return;
+        };
         let end: i64 = end.parse().unwrap();
-        let Some(inst) = crate::testenv::install() else { return };
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
         let (Some(rcx), _) = paths(0) else { return };
         let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 10's file");
         let loaded = crate::load::load(&inst).expect("the install loads");
