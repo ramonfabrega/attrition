@@ -9391,6 +9391,117 @@ reads it. Every other caller asks it of a living unit.
 **The next word, 11116** (leaders). run2246's ranges hold no set at 8500, 9800 or 11110–11118, so the word asks a
 take. Its leaders checksum reads ours 4041410109 against theirs 2378958760.
 
+## 64. Parity held out, twentieth: row 10 from 3535, a transport carrying citizens swarms a land site as its passenger (item 5180)
+
+**Row 10's first parting moves 3535 → 3994** (units), on run2347 (East Indies, age 8, closed by the original on
+10026). Every line parts later: units 3,535 → 3,994, builds 3,544 → 4,024, groups 3,583 → 4,000, guys 3,536 → 3,995,
+leaders 3,581 → 4,026, cities 3,658 → 4,158, goods 3,740 → 4,059, world 3,537 → 3,995 (agreeing states). Items'
+first parting moves 4237 → 4341, but it agrees on 5,691 states where it agreed on 7,727: the later states that
+agreed by chance part now. Re-pinned with `repin_held.py --row 10 --write`. Row 30 is unmoved.
+
+**The value diff, 3535**, run2360 (`print_ranges … run2360/map-18 3534 3535 --rec units:118 --all`). The unit is
+who=4's Transport Freighter `4/118` (`TypeIndex` 322, sea; `RON_DEBUG_UNIT`), at (16812, 23100), with
+`inside_down` 2. It carries the Citizen `4/2`. On 3534 both sides hold one order, `BUILD_AT` the site `4/2043`
+(`ox 2043 whom 4 uid 147`, type 431, unbuilt, at (15744, 24960)), flags 0, with an empty path. Its transit
+`EXPLORE_TO` (15288, 24792), cast with the boat on 3426, ended on 3534 where the water stops. On 3535, ours | theirs:
+
+| field | ours | theirs |
+|---|---|---|
+| `orders.count` | 0 | 2 |
+| first order's type | none | 3 (`EXPLORE_TO`) |
+| `orders_x`, `orders_y` | (16812, 23100) | (16200, 24792) |
+| `dest_angle` | 1073741824 | −1270743040 |
+| `unit_masks` | 8650752 | 8651776 (`\| 0x400`) |
+
+Theirs' eight extra ranges are the `EXPLORE_TO` (`AttackToOrder::walk_data`'s `MoveOrder` at `0x482ea1`) and the
+`BUILD_AT` behind it (`0x7303ac` type 6, `TargetOrder::walk_data` at `0x47f251`, the same target).
+
+**Which side acted: both, and ours dropped the order.** `Unit::do_build@005eebf0` finds the site out of reach. It
+kills the order and re-swarms through a one-member `Group::action_swarm_around@0070fbe0` at `QUEUE_FIRST` (§5.2 of
+`docs/ORDERS.md`). Theirs' ring finds (16200, 24792) and queues `[EXPLORE_TO, BUILD_AT]` with the builder's
+`0x400`. Ours' ring, asked as the freighter, found no water round an inland site, so nothing was queued.
+
+**The predicate** (`0070fbe0`, the listing `007102d6`–`0071039e`). After the barge arm (§151 of `docs/AI.md`), a
+member swarming a site whose `is_wallbuild` (vslot `+0x1c`) answers, whose type's domain (`+0x218`) is **0**, and
+whose `ObjectData::count_inside(COUNT_PEASANTS, 0)` is non-zero, takes the type of its `inside_down` passenger:
+owner `+0x3e`, index `+0x28`, its own type while the index is negative. The passenger is the chain's head, whether
+or not it is a citizen. Both `find_nearby_spot` calls use that type, with the member still `FILTER_NOT_ME`'s pair.
+
+**Built**: `Sim::swarm_seeker_type` (`crates/sim/src/orders/jobs.rs`) takes the land arm, through
+`passenger_seeker_type` and `peasants_aboard` over `cargo_chain`. Domain 2 takes neither arm.
+`SimSwarm::m_count_inside`, `m_inside` and `unit_type_of` (`crates/sim/src/groups/swarm_around_view.rs`) were
+stubs (0, none, `0x7fff`) and now answer from the chain. So a group's `BUILD_AT` or `REPAIR` swarm keeps a boat
+carrying citizens out of the scratch group, as the member walk's `BUILD_AT`/`REPAIR` filter does in the original
+(a non-citizen with no citizen inside and no Civilian to cast is the scratch group's).
+
+- Test: `a_boat_carrying_a_citizen_swarms_a_land_site_as_its_passenger` (sim). An empty boat and a boat carrying a
+  Scout queue nothing toward an inland site. With a Citizen aboard, the boat queues `[EXPLORE_TO` on land,
+  `BUILD_AT]` and the `0x400`.
+- Mutation: the land arm answering `None` (`tools/mutate.py`, committed tree). Result: `mutation: held — zsh exited
+  101`.
+
+**Diff-backed**: the freighter's record on 3535 (run2360; 0 ranges on 3533–3540 on the built tree) and the row's
+first partings. The group path's filter change is not diffed by any row.
+
+**Not established.**
+- `count_inside` counts `TypeIndex` 0x32 and 0x33. Ours counts `is_peasant` (`Worker::Citizen`), and the two have
+  not been compared type by type.
+- `is_wallbuild` is taken as true for every building, as the barge arm takes it.
+
+**The next word, 3994** (units). `print_ranges … run2360/map-18 3992 3994` shows 6 ranges, all on units record 295.
+That record is who=3's Transport Freighter `3/295` (`TypeIndex` 322, sea), at (38367, 64246). It holds no order
+in ours. Theirs holds one, a move to (41880, 54168) (`orders_x/y`; the `MoveOrder` at `0x482ea1`). run2360 holds
+the states to 7979.
+
+## 65. Parity held out, twentieth: row 130 from 524, a city ready twice counts its inner upgrade twice (item 5179)
+
+**Row 130's first parting moves 524 → 2549** (world), on run2353 (East Indies, age 8, closed by the original on
+5787). Every line moves: leaders 524 → 3,534, builds 561 → 3,544, units 759 → 3,532, guys 760 → 3,533, cities 786 →
+3,586, groups 849 → 3,549, goods 898 → 3,636, ammo 1,237 → 3,533, deaths 1,380 → 3,559, items 1,372 → 5,120, world
+761 → 2,549; walls stay whole; ours' end 5188 → 5670. Re-pinned with `repin_held.py --row 130 --write`.
+
+**The value diff, 524**, run2359 (`print_ranges … run2359/map-18 522 524`; one range on the base). Leaders record 2
+(who=2), `who..ally_mask`, a byte offset `+8` from the struct's (`types.txt`, `LeaderData`):
+
+| byte | field | 523, both | 524 base | 524 theirs | 524 now |
+|---|---|---|---|---|---|
+| 2388 | `pop` (`+0x95c`) | 2 | 6 | 8 | 8 |
+| 3696 | `reg_pop[11]` (`+0xe78`) | 2 | 6 | 8 | 8 |
+
+Every other byte record 2 moves on 524 moves alike on both sides: `senates_built` 0 → 1; `reg_buildings[11]` VILLAGE
+2 → 1, METROPOLIS 0 → 1, SENATE (`0x1b6`) 0 → 1; `num_buildings` the same three. who=2's Senate came up in region 11,
+and the Village there went to a Metropolis on the same tick. The recount is Village 1 + Metropolis 5 = 6.
+
+**Which side acted: both, and the sum differs.** `City::check_upgrade@00738b20` reads `before = get_pop_value()`
+ahead of its `set_type(upgrades_to())`, calls `find_buildings`, and only then adds `get_pop_value() − before` to
+`+0x95c`, `world_pop` and `reg_pop[r]`. `City::find_buildings@007384c0:245` ends in `check_upgrade(this)`. The
+Senate's kind leaves the Village ready for a Town, and the Town is already ready for a Metropolis. The inner call
+adds 3 → 5 (+2) and the outer 1 → 5 (+4), so the sum takes 2 + 6 = 8: the Town's step is counted twice. Ours' repop
+recounted the live cities (`sync_leader_pop`).
+
+**Built**: `SimUpgrade` keeps `set`, the pop value under the type the call set, before its `find_buildings`.
+`repop` books `now − set` (what the nested calls added past this call's own step) to `Census::pop_unwritten` and its
+region twin through `Sim::offset_pop`. That field is item 5163's (§50): the running sum less the recount. The inner
+call's `set` is its own `now` and books nothing. `note_unwritten_pop` now delegates to `offset_pop`.
+
+- Tests: `a_city_ready_twice_counts_its_inner_upgrade_twice` (sim): `city_buildings` and `metro_buildings` 4, a
+  Village holding four kinds, a fifth finished. Level 3, (`pop`, `reg_pop`) (7, 7), kept by a recount.
+- Mutation: `repop` without the `offset_pop` (`tools/mutate.py`, committed tree). Result: `mutation: held — zsh
+  exited 101`, (5, 5) against (7, 7).
+
+**Diff-backed**: leaders record 2 on 524 (run2359), and `print_ranges … 522 600` reading 0 ranges on the build.
+
+**Not established.**
+- `Build::finished@00628490`'s city arm has the same before-and-after around `find_buildings`. This crate ports no
+  queued city type, so it carries no overlap there (`docs/CITIES.md` §12).
+- `world_pop` (`Game +0x6cc`) takes the same double count. This crate does not carry it, and no line compares it.
+
+**The next word, 2549** (world). Ten ranges part on 2549. Among them are world cells 6135, 6224 and 6310 to 6313:
+byte 20 reads 0x1e, 0x1c and 0x0c ours against 0x9e, 0x9c and 0x8c theirs. Bit 0x80 is set in theirs alone. The
+`seen`, `seen2`, `seen3` and `wcoord_seen` layers part round the same cells (`seen3` 0x00 against 0x04,
+`wcoord_seen` 0x08 against 0x0c beside the 0x80s). 2547 and 2548 agree on every line. run2359 holds the ranges to
+5787.
+
 ## 67. Parity held out, eighteenth: row 132 whole, the Statue of Liberty's free upgrades (item 5183)
 
 **Row 132 is whole: 11,846 of 11,846 on every line** (run2211, East Indies, age 8, closed by the original on 11845).

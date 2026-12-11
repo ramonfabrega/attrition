@@ -468,6 +468,76 @@ fn a_citizen_swarms_a_sea_site_as_the_barge_once_its_leader_transports() {
     );
 }
 
+/// **A boat carrying a citizen swarms a land site as its passenger**
+/// (`Group::action_swarm_around@0070fbe0`, `007102d6`–`0071039e`, item
+/// 5180): a member whose `count_inside(COUNT_PEASANTS)` is non-zero,
+/// swarming a site of domain 0, searches the ring as its `inside_down`
+/// passenger's type, so a boat's approach to a land site inland is a point
+/// on the land. Empty, or carrying no citizen, the ring is the boat's own
+/// and finds no water round the site, and nothing is queued. Row 10 of the
+/// twentieth, state 3535: who=4's Transport Freighter `4/118` carrying
+/// the Citizen `4/2` re-swarms the site `4/2043` from `do_build`, theirs
+/// `[EXPLORE_TO (16200, 24792), BUILD_AT 4/2043]`, ours none.
+///
+/// Made to fail with the land arm taken out of `swarm_seeker_type`: the
+/// loaded boat queues nothing.
+#[test]
+fn a_boat_carrying_a_citizen_swarms_a_land_site_as_its_passenger() {
+    use crate::orders::{Body, MoveKind};
+    let mut f = fix();
+    let b = barge(&mut f.sim);
+    let house = f.sim.add_build_type(BuildType {
+        ident: Ident::Other,
+        x_size: 4,
+        y_size: 4,
+        flags: flags::parse("a"),
+        hits: 500,
+        ..BuildType::default()
+    });
+    let site = place_dock(&mut f.sim, 1, house, tile_pos(16, 16));
+    let boat = unit(&mut f.sim, 1, b, tile_pos(40, 16));
+    let land =
+        |sim: &Sim, p: Pos| sim.world.tile_mask(p.tile()) & tile::SURFACE != tile::SURFACE_OCEAN;
+
+    // Empty: the boat's own ring, and no water round an inland site.
+    f.sim.swarm_around(boat, site, Body::Build(site), true);
+    assert!(
+        f.sim.units[boat].orders.is_empty(),
+        "{:?}",
+        f.sim.units[boat].orders
+    );
+
+    // A scout aboard is no citizen: `count_inside` 0, still the boat's.
+    let scout = unit(&mut f.sim, 1, f.scout, tile_pos(30, 16));
+    f.sim.board(scout, boat);
+    f.sim.swarm_around(boat, site, Body::Build(site), true);
+    assert!(
+        f.sim.units[boat].orders.is_empty(),
+        "{:?}",
+        f.sim.units[boat].orders
+    );
+
+    // A citizen aboard: the head of the chain (the scout, a land type)
+    // is what the ring is asked as, and its answer is land.
+    let c = unit(&mut f.sim, 1, f.citizen, tile_pos(30, 18));
+    f.sim.board(c, boat);
+    assert_eq!(f.sim.peasants_aboard(boat), 1);
+    f.sim.swarm_around(boat, site, Body::Build(site), true);
+    assert_eq!(
+        f.sim.units[boat].orders.len(),
+        2,
+        "{:?}",
+        f.sim.units[boat].orders
+    );
+    let Body::Move(m) = f.sim.units[boat].orders[0].body else {
+        panic!("an approach first: {:?}", f.sim.units[boat].orders);
+    };
+    assert_eq!(m.kind, MoveKind::ExploreTo, "a computer's builder explores");
+    assert!(land(&f.sim, m.dest), "the approach stands on the land");
+    assert!(matches!(f.sim.units[boat].orders[1].body, Body::Build(x) if x == site));
+    assert!(f.sim.units[boat].was_builder, "add_build_order's 0x400");
+}
+
 /// **A `QUEUE_NEW` swarm clears only once the ring finds a spot** (item
 /// 4300's fourth act): `check_orphaned_buildings`, `produce_building`'s
 /// `QUEUE_NEW` arm and `produce_city` call `Group::action_swarm_around`

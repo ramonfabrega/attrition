@@ -820,6 +820,7 @@ impl Sim {
             sim: self,
             c,
             next: None,
+            set: 0,
         });
     }
 
