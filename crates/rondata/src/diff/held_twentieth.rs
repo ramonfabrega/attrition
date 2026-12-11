@@ -1880,27 +1880,4 @@ mod tests {
     fn the_twentieth_held_out_line_reads_as_pinned() {
         super::super::held_out::tests::line_reads_as_pinned(&TWENTIETH);
     }
-
-    /// PROBE 5180: row 10 walked to `RON_PROBE_5180` (the last frame),
-    /// `RON_DEBUG_UNIT` each frame.
-    #[test]
-    fn probe_5180() {
-        let Ok(end) = std::env::var("RON_PROBE_5180") else {
-            return;
-        };
-        let end: i64 = end.parse().unwrap();
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(0) else { return };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 10's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame <= end {
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-    }
 }
