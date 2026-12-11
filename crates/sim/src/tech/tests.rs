@@ -1067,3 +1067,53 @@ fn every_gain_raises_the_score_s_tech_bit() {
         .gain_tech(&Setup::STANDARD, &mut p, f.epochs[0][0], 1);
     assert!(p.score_dirty);
 }
+
+/// **The Statue of Liberty block** (item 5183, `gain_tech@006dcb60:2220`):
+/// a held Statue hands over a unit that is no line's free unit when the
+/// tech gained is one of its prerequisites, and re-gains an owned one
+/// without counting it twice. Row 132 of the eighteenth, 11116: who 3's
+/// Global Prosperity brings the Advanced Fighter and the Stealth Bomber.
+#[test]
+fn the_statue_of_liberty_hands_a_unit_its_gained_prerequisite_opens() {
+    let f = fixture();
+    let s = Setup::STANDARD;
+    let mut t = f.tree.clone();
+    let fighter = t.add(
+        TypeDef::unit("Advanced Fighter", J)
+            .needs(0, f.ages[0])
+            .needs(1, f.herbal_lore),
+    );
+    let statue = f.catapult; // any type id stands for the wonder here
+    t.free_rules.push(FreeRule {
+        gate: Gate::Wonder(statue),
+        enabled: 1,
+        candidates: vec![fighter],
+        shape: Shape::Liberty,
+    });
+    let sci = f.epochs[Line::Science.index()][0];
+    let run = |held: bool| {
+        let mut p = PlayerTech::new(&t);
+        if held {
+            p.wonders.push(statue);
+        }
+        t.start(&s, &Tuning::RON, &mut p);
+        age_up(&f, &mut p, 0);
+        t.gain_tech(&s, &mut p, sci, 1);
+        let before = p.discovered;
+        t.gain_tech(&s, &mut p, f.herbal_lore, 2);
+        (p, before)
+    };
+    let (p, before) = run(true);
+    assert!(p.tech[fighter], "the Statue hands the fighter over");
+    assert_eq!(p.discovered, before + 2, "Herbal Lore and the fighter");
+    let (q, before) = run(false);
+    assert!(!q.tech[fighter], "no Statue, no fighter: it is no free unit");
+    assert_eq!(q.discovered, before + 1);
+    // An owned candidate is gained again (no `has_tech` test), and a
+    // gain that is not a first one counts nothing.
+    let mut r = p.clone();
+    let d = r.discovered;
+    t.gain_tech(&s, &mut r, f.herbal_lore, 3);
+    assert_eq!(r.discovered, d);
+    assert!(r.tech[fighter]);
+}

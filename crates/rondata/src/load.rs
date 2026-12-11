@@ -3973,6 +3973,31 @@ mod tests {
             on(sim::tech::wonder::TIKAL)[0].candidates.len() == 3
                 && on(sim::tech::wonder::TIKAL)[0].enabled == 0
         );
+        // The Statue of Liberty (item 5183): land units and the Airbase's
+        // aircraft, below `0x192`, on by `LIBERTY_FREE_UPGRADES` (1). The
+        // Advanced Fighter (301) and the Stealth Bomber (306) are run2358's
+        // 11116, and the Helicopter (310) is the Airbase's too; a ship and
+        // the types past `0x192` are not.
+        let liberty = on(sim::tech::wonder::STATUE_OF_LIBERTY);
+        assert_eq!(liberty.len(), 1);
+        assert_eq!(liberty[0].shape, sim::tech::Shape::Liberty);
+        assert_eq!(liberty[0].enabled, 1);
+        let unit = |ti: i32| l.unit_tree[(ti - BASE_UNITTYPES) as usize];
+        let named = |ti: i32| t.types[unit(ti)].name.clone();
+        assert_eq!(named(301), "Advanced Fighter");
+        assert_eq!(named(306), "Stealth Bomber");
+        for ti in [301, 306, 310, 273] {
+            assert!(liberty[0].candidates.contains(&unit(ti)), "{}", named(ti));
+        }
+        for ti in 0x192..BASE_BUILDTYPES {
+            assert!(!liberty[0].candidates.contains(&unit(ti)), "{}", named(ti));
+        }
+        let sea = (BASE_UNITTYPES..0x192).find(|&ti| {
+            l.unit_types[(ti - BASE_UNITTYPES) as usize].kind.domain
+                == sim::territory::attrition::Domain::Sea
+        });
+        let sea = sea.expect("a ship");
+        assert!(!liberty[0].candidates.contains(&unit(sea)), "{}", named(sea));
     }
 
     /// **`Leader::gain_tech` step 13's five unit blocks, from the install**
@@ -3986,8 +4011,8 @@ mod tests {
         let t = &l.tree;
         assert_eq!(
             t.free_rules.len(),
-            27,
-            "the five predicate blocks, the French range block, item 3113's three, item 3124's eleven and item 3194's seven wonder blocks"
+            28,
+            "the five predicate blocks, the French range block, item 3113's three, item 3124's eleven, item 3194's seven wonder blocks and item 5183's Statue of Liberty"
         );
         let by_gate = |power: usize| {
             t.free_rules

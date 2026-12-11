@@ -660,12 +660,29 @@ cascade below call it with `upgrade_units = 1`; the cascades pass
     | British (11) | `BRITISH_ARCHER_UPGRADES` (1) | Barracks units `is(BOWMEN, 0)` |
     | Spanish (9) | `SPANISH_SCOUT_UPGRADES` (1) | units `is(SCOUT, 0)` |
     | Turks (8) | `TURK_FREE_SIEGE_UPGRADES` (1) | units `is(CATAPULT, 0)` |
-    | Statue of Liberty | `LIBERTY_FREE_UPGRADES` (1) | units with no `special_upgrade` or trained at the Airbase |
+    | Statue of Liberty | `LIBERTY_FREE_UPGRADES` (1) | units whose `domain` (`+0x218`) is land or whose `where` is the Airbase (`0x1bf`); **built, item 5183** (below) |
     | Colosseum | `COLOSSEUM_FORT_UPGRADES` (0) | `FORTIFICATION …` |
     | Tikal | `TIKAL_TEMPLE_UPGRADES` (0) | `RELIGION …` |
 
     The Statue of Liberty's block also runs earlier, under the Conquer the
     World semaphore, over every unit type.
+
+    **The Statue of Liberty block, built (item 5183, `docs/RECGAME.md`
+    §67).** `gain_tech@006dcb60:2220`–`2257`, behind `has_wonder(0x219)`
+    and `liberty_free_upgrades`: for every unit type in
+    `BASE_UNITTYPES..0x192`, `has_preq(u)`, then `UnitTypeData +0x218 == 0`
+    (`domain`, land; the table's earlier "no `special_upgrade`" named the
+    field wrongly) or `+0x40 == 0x1bf` (`where`, the Airbase), then for each
+    prerequisite `q ≥ 0` — grafted when `q` is a unit type (vslot `+0xc`,
+    `is_unit_type`) — `q == get_graft(t)`: `type_eligible(u, 0)` (not `1`)
+    and `gain_tech(u, 0, 0, 0, 1)`. **There is no `has_tech(u)` test**, so
+    an owned unit is gained again (its counters skip; its upgrade arm runs).
+    `tech::Shape::Liberty`, loaded after the Turks' block, its predecessor
+    in the listing. Diff-backed: run2358's who 3 gains Global Prosperity on
+    11116 and theirs hands the Advanced Fighter and the Stealth Bomber
+    (`discovered` 45 → 47, `tech` 288 to 307, `obs_flags` 295 to 305). The
+    Conquer the World twin (`:276`, `semaphore[2] & 2`) is cut with the
+    mode.
 14. `leader_flags |= 0xc000000` (the interface's "rebuild" bits); the Rush
     Rules war-warning message when the age named by `rush_rules` is reached;
     an age refreshes every unit's and wall's graphics; `TerrainOil::gain_tech`.
@@ -1298,7 +1315,7 @@ load is not established) and the never-cleared claim are a reading.
   free-tech arms are not built** (item 5021). Their Colosseum, Red Fort and Tikal siblings are
   (`Sim::wonder_activation_grants`; the Red Fort's diff-backed by run1979 18685, `docs/RECGAME.md` §20.3.1).
   Liberty ships on (`LIBERTY_FREE_UPGRADES` 1): a finished Statue gains no unit upgrades in ours until its
-  `gain_tech` rule fires on a later gain. The Red Fort's second gate, `LeaderData +0x6d75 & 1`
+  `gain_tech` rule (built by item 5183, `tech::Shape::Liberty`) fires on a later gain. The Red Fort's second gate, `LeaderData +0x6d75 & 1`
   (`conquest_wonders`, Conquer the World), is not carried.
 - **`Wonder::init@0073c5e0` is dead (item 3414, reading alone).** `report.py <exe> refs` finds no `call`, `jmp`
   or `jcc` to it, and no copy of its address or RVA anywhere in the image. The byte before it is the `ret` of
