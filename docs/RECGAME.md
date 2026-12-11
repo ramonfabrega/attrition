@@ -9390,3 +9390,68 @@ reads it. Every other caller asks it of a living unit.
 
 **The next word, 11116** (leaders). run2246's ranges hold no set at 8500, 9800 or 11110–11118, so the word asks a
 take. Its leaders checksum reads ours 4041410109 against theirs 2378958760.
+
+## 67. Parity held out, eighteenth: row 132 whole, the Statue of Liberty's free upgrades (item 5183)
+
+**Row 132 is whole: 11,846 of 11,846 on every line** (run2211, East Indies, age 8, closed by the original on 11845).
+Leaders move 11,116 → 11,846 and the first parting 11116 → none. Re-pinned with `repin_held.py --row 132 --write`.
+The eighteenth reads 8 of 8 whole (`EIGHTEENTH_LINE` (7, 8) → (8, 8)).
+
+**The value diff, 11116**, run2358 (`print_ranges … run2358/map-18 11114 11116 --rec leaders:3`). Leaders record 3,
+the base | theirs. Bits are `TypeIndex`; a unit's is `0x32 + TY`, named from `unitrules.xml`:
+
+| field | 11115, both | 11116, base | 11116, theirs |
+|---|---|---|---|
+| `tech` | — | + 581 | + 581, 288, 290 to 294, 296 to 301, 306, 307 |
+| `obs_flags` | — | — | + 295 to 300, 305 |
+| `discovered` (`encrypt`, the last word) | 44 | 45 | 47 |
+
+581 is `0x220 + 37`, **Global Prosperity**. Both sides gain it on 11116, so the first act's question has one answer
+on both sides. Theirs gains two more types as first gains (`discovered` + 2): the **Advanced Fighter** (301) and the
+**Stealth Bomber** (306). Each has `PREQ0` Information Age and `PREQ1` Global Prosperity, and neither is a line's free
+unit (`FLAGS` empty). The rest is `gain_tech`'s unit arm for those two (`docs/TECH.md` §13, step 7). Each
+predecessor and each type whose `JUMP` chain reaches the new type gets its `tech` and `obs_flags` bits: the Biplane
+and Fighter variants (288, 290 to 294), the Jet Fighters (295 to 300), the Strategic Bomber (305) and the Lancaster
+(307).
+
+**Which side acted: theirs, in one block of `Leader::gain_tech@006dcb60`.** Steps 11 and 12 hand neither unit, since
+neither is a building or a free unit. Of the step-13 blocks, one walks unit types without the free flag:
+the Statue of Liberty's (`:2220`–`2257`, behind `has_wonder(0x219)` and `liberty_free_upgrades`, 1 as shipped). Its
+predicate:
+
+- every unit type `u` in `BASE_UNITTYPES..0x192` with `has_preq(u)`;
+- `UnitTypeData +0x218 == 0` (`domain`, land; the field the Dutch and American `get_cost` arms read, `docs/NATIONS.md`)
+  or `+0x40 == 0x1bf` (`where`, the Airbase);
+- some prerequisite `q ≥ 0`, grafted when `q` is a unit type (vslot `+0xc`, `TypeData::is_unit_type`), equal to
+  `get_graft(t)`;
+- `type_eligible(u, 0)`, the only block that asks with `0`, then `gain_tech(u, 0, 0, 0, 1)`.
+
+**It has no `has_tech(u)` test**: an owned candidate is gained again. Its counters skip, and its unit arm runs. Its
+twin at `:276` runs only under Conquer the World's semaphore (`semaphore[2] & 2`). `docs/TECH.md` §13's table had
+named the field `special_upgrade`. The type record names nothing at `+0x218`, and two arms already ported read it as
+the domain. The table is amended.
+
+The loader had never loaded this block. **Built**: `tech::Shape::Liberty` in `TechTree::gain`'s step 13. The loader
+pushes a `Gate::Wonder(STATUE_OF_LIBERTY)` rule after the Turks' block, which is its predecessor in the listing; ours'
+block order is not the listing's elsewhere (the French and range blocks). The candidates are the land units and
+the Airbase's units below `0x192`. The Helicopter line is made at the Airbase and is included.
+
+- Tests: `the_statue_of_liberty_hands_a_unit_its_gained_prerequisite_opens` (sim) and
+  `the_wonder_gated_free_tech_blocks_are_loaded` (rondata, the install: 301, 306, 310 and the MLRS in, a ship and
+  every type past `0x192` out). The row's own test is `the_eighteenth_held_out_games_score_as_pinned_rows_112_and_132`.
+- Mutation: the `Shape::Liberty` match answering `false` (`tools/mutate.py`, the committed tree), scored by the row's
+  test. Result: `mutation: held — zsh exited 101`, row 132 back at leaders 11,116, first parting 11116 with the base's
+  sums (ours 4041410109, theirs 2378958760).
+
+**Diff-backed**: leaders record 3 on 11116 (run2358) and the row's twelve whole lines to 11,846. **Reading alone**:
+the domain arm (no land unit's prerequisite is a tech gained here), the graft of a unit prerequisite, and
+`type_eligible`'s `0`. Every row the free-rule fold walks passes through them, and the batteries stand at their pins
+(the lane gate).
+
+**Not established.**
+- That who 3 holds the Statue is read from the fix, not from a print. `LeaderData::has_wonder(0x219)` is not dumped.
+  Ours' `PlayerTech::wonders` holds it on 11116, or the rule would not fire.
+- `Build::activate@00623e20`'s Liberty arm (lines 1863–1882), which runs on the Statue's finish, is still unbuilt
+  (`docs/TECH.md`, what is not established).
+- The order of ours' step-13 blocks against the listing's is one reading. Only a gain that two blocks both answer
+  could show a difference.

@@ -49610,6 +49610,7 @@ receipt `last_frame` 11845, no relaunch; the record runs to the game's last trac
   `rontrace.log` 5,759,634,720 bytes, SHA-256 `a6dc4f150a1a2c0d998e4cdd224581459f425c2d19693fa3be068f3d2274c29c`, and its
   sums file 21,388,320. Filed by `pass_takes.sh`; first and last set read off the record's own set headers.
 - **Printed** (`print_ranges … item5103-row132-24000.rcx run2358/map-18 11114 11116`): 11114 and 11115 agree on every line. On 11116 three ranges part, all leaders record 3: `tech.ptr` bytes 36 to 38 read 0x82, 0x00, 0xf3 ours and 0xff, 0x3f, 0xff theirs; `obs_flags.ptr` bytes 36 to 38 0x7f, 0x00, 0x59 and 0xff, 0x1f, 0x5b; `encrypt` byte 0 0x2d and 0x2f. Item 5183's.
+- **Read by item 5183** (`docs/RECGAME.md` §67): `--rec leaders:3` over 11114 to 11116 names the parting as the Statue of Liberty's free upgrades on Global Prosperity (581); with the rule built, `print_ranges … 11115 11140` reads 0 ranges and row 132 is whole to 11,846. Run 2362, reserved for the item, was not taken.
 
 ## run2359 — parity held out, twentieth, row 130's file from 520 to 5787 with every line's ranges (2026-12-10, the pass of 2026-12-10, second)
 
