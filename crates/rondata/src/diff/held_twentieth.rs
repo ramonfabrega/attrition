@@ -1534,8 +1534,9 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// **The twentieth's line**: the games whole of those taken, and the
 /// games taken, from [`TWENTIETH_SCORES`] alone. Item 5145's declaration:
 /// (0, 0); item 5145, all eight taken and pinned as found: (0, 0) -> (4,
-/// 8), rows 50, 70, 90 and 150 whole.
-pub(crate) const TWENTIETH_LINE: (usize, usize) = (4, 8);
+/// 8), rows 50, 70, 90 and 150 whole. The drain of 2026-12-10: (4, 8) ->
+/// (5, 8), row 110 whole on a rule of items 5171 to 5177 (not bisected).
+pub(crate) const TWENTIETH_LINE: (usize, usize) = (5, 8);
 
 /// **The twentieth battery** (item 5145; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
