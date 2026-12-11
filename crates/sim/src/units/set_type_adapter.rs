@@ -256,6 +256,7 @@ impl UnitSetTypeView for SimSetType<'_> {
         }
         if i == 0 {
             for g in unit.guys.iter_mut().skip(SQUAD_SIZE) {
+                g.parked = None;
                 let at = g.follow.map_or(pos, |f| f.body.pos);
                 g.last = Some((at, facing));
                 g.seat_heights();
@@ -337,7 +338,7 @@ impl Sim {
     /// `docs/COLLISION.md` §2).
     pub(crate) fn coll_kill_guy(&mut self, u: usize, i: usize) {
         let body = self.units[u].movement.body.pos;
-        let at = self.units[u].guys[i].follow.map_or(body, |f| f.body.pos);
+        let at = self.units[u].guys[i].point(body);
         self.coll_kill_at(u, at);
     }
 

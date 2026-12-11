@@ -10108,6 +10108,62 @@ only difference between the two range tests on this call is read from ours' prob
   `is_in_range_struck` (parked 2051) still stands: made `struck` everywhere, the coverage pair parts at 3142.
 - `Build::process`'s near-sighting gate (`61eec4`) still asks `is_in_range`. No row has parted there.
 
+~~**The next word, 10203** (units, guys). run2361's ranges end at 10295, so the next word's widening is on disk.~~ Answered by item 5193, §76.
+
+## 76. Parity held out, twentieth: row 30 from 10203, a crew figure whose track is dropped keeps its point (item 5193)
+
+**Row 30's first parting moves 10203 → 11819** (units; guys 11820, ammo 11820, world 11821, builds and groups 11825,
+leaders and cities 11826, deaths 11835, goods 13334), on run2348 (East Indies, age 5). Items stay whole. Row 10 held
+as pinned. Re-pinned with `repin_held.py --row 30 --write`.
+
+**The value diff, 10203** (run2361, `print_ranges … item5145-row030-24000.rcx run2361/map-18 10200 10203 --all`):
+10200 to 10202 agree on every line. On 10203 two ranges part, the units line's and the guys line's copy of one
+figure. It is guy 2 of who 7's unit slot 4200 (record 200, TypeIndex 269, land, four figures), which is casting
+(order 14, spell 651) over a move. Ours has `x`, `y`, `z` (38280, 25416, 57), and `des` and `last` there too. Theirs
+has (38220, 25252, 66) for all of them. `track_dx`/`track_dy` are (0, 0) on both sides.
+
+**What happened on 10203, on both sides.** Guys 1 to 3 change `gpiece` by −6336 (19227 → 12891, 31899 → 25563,
+44571 → 38235). Guy 1's track goes (0, 0) → (72, 216). Guy 2's goes (−96, 144) → (0, 0). The unit's move is
+re-aimed to (41112, 22152) (`order.flags` 5, `path.length` 13 → 1). Nothing re-seats the figures. Guy 1 stays on
+guy 0's point on both sides. On 10232 the pieces swap back (`gpiece` 31899, track (−96, 144)), and guy 2 is on its
+offset (38220, 25252) on both sides.
+
+**Which side acted: ours.** Ours moved guy 2 onto its leader. Theirs left it where its tracked body stood.
+
+**The listing.** `Guy::update_gpiece@005d8530` writes `gpiece` (`:47`) and, for a crew figure, `track_dx`/`track_dy`
+and `+0xd0` (`:60`–`:68`). It writes nothing else: a piece with no track zeroes the track and leaves `x`/`y` and
+`des`. Then, for a figure with no track, `Guy::move@005d9240` goes straight to `des` (`LAB_005d96cb`,
+`set_new_location(des, 0)`). Only guy 0's crew loop writes that `des`, to guy 0's point: `Guy::set_new_location@005d86f0`
+`:81`–`:82`, and `Guy::set_angle`'s twin. So the figure stands off its leader until guy 0 moves or turns. This crate
+modelled a trackless crew figure as always standing on guy 0's body. That is true from a seating, and false after a
+swap with no re-seat.
+
+**Built.** [`Guy::parked`] (`crates/sim/src/units/anim.rs`) holds a trackless crew figure's own point and `des`
+while they are not guy 0's. `Sim::update_gpiece`'s tracked → trackless arm sets it from the dropped body, and its
+trackless → tracked arm starts the new body there. `Sim::crew_des` writes its `des` and clears it on a snap. The
+movement step's figure heads take `last` from it and then make `Guy::move`'s trackless arm
+([`Guy::parked_move`]): straight to `des`, and back on the leader there. The placements clear it: `seat_guys`,
+`guys_last_on_point`, the age snap, the type change, the transport's unload and the lethal seat. The guys line,
+`guy_points` and `coll_kill_guy` read it through [`Guy::point`].
+
+**Test**: `a_crew_figure_whose_track_is_dropped_keeps_its_point` (sim, `units/anim/tests.rs`). **Mutation**:
+`update_gpiece` parking nothing fails it on `parked`; `tools/mutate.py`, `mutation: held — zsh exited 101`.
+
+**After.** `print_ranges … 10200 10295` reads 0 ranges. The score test reads units 11,790 → 11,819 states agreeing.
+
+**Diff-backed**: guy 2's point from 10203 to 10231 and its re-track on 10232, on row 30. That `update_gpiece` writes
+no point is read from the listing.
+
+**Not established.**
+- A parked figure prints the unit's `last_speed`/`avg_speed`. Theirs' figure has its own (`+0x80`/`+0x84`). The two
+  were 0 on both sides here, with the unit standing.
+- When the crew loop runs outside the movement step (an order's `set_angle(…, 0)`), ours snaps the parked figure at
+  its next head, one frame later than the original would if its `Guy::move` came after. No row has reached it.
+- What swapped the pieces on 10203 (the unit's `unit_masks & 0x80000` did not change) is not read. Both sides agree
+  on the pieces.
+
+**The next word, 11819** (units). run2361's ranges end at 10295, so the next word needs a ranges take.
+
 **The next word, 10203** (units, guys). run2361's ranges end at 10295, so the next word's widening is on disk.
 
 ## 78. Parity held out, twenty-first: row 85 from 2560, a rival's wonder quarter is of its live clock (item 5195)
