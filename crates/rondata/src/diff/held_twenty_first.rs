@@ -1491,7 +1491,31 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: Some(16015),
         },
-        moved: None,
+        // Item 5196: 6485 -> 7749 (deaths; units, ammo and guys 7974). Who
+        // 4's `4/0` (TI 272, land) is pushed twice after its walk on 6483,
+        // 505123840 -> 696011264 -> 505123840: the facing is back on
+        // `frame_facing` and `guy_flags & 2` stands (10 on both dumps of
+        // 6484), so `Guy::move`'s standing turn is skipped, as theirs.
+        moved: Some(super::held_out::Score {
+            states: 17338,
+            agreed: [
+                7974, 7981, 17338, 7976, 7854, 7985, 7974, 7980, 7998, 15712, 8138, 7978,
+            ],
+            first: &[
+                ("units", (7974, Some(719474684), 1429099766)),
+                ("builds", (7974, Some(2503348921), 1682051769)),
+                ("ammo", (7974, Some(3280849412), 2683029933)),
+                ("deaths", (7749, Some(3036578557), 2305721021)),
+                ("groups", (7983, Some(2945684980), 1345623541)),
+                ("guys", (7974, Some(1051235834), 2137299458)),
+                ("leaders", (7980, Some(498589532), 2541870930)),
+                ("cities", (7986, Some(90518083), 1391538765)),
+                ("items", (10192, Some(1), 975635520)),
+                ("goods", (8138, Some(3746912849), 3753335313)),
+                ("world", (7978, Some(660203924), 3079203837)),
+            ],
+            over: None,
+        }),
     }),
     // run2372: row 125
     Some(super::held_out::FirstScore {
