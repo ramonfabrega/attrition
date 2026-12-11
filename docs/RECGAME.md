@@ -9906,3 +9906,59 @@ of frame 4578 (state 4579): the units line, run2353 196748257, run2359 196313955
 line of that set is equal in both takes. The two takes agree on every set before 4578 (`cmpsums`, a job-dir
 script, over both `rontrace.log.sums`). Which take is the game is not established. Scored against run2359, row
 130 is whole.
+
+## 73. Parity held out, twenty-first: residue 5 on the Huge map with eight seats (item 5178)
+
+**The rule** (DECISIONS 179 §4, 182 §3): the row rule's next at the Huge size, residue 5's eight rows, the third
+battery's (rows 5, 25, …, 145: three Great Sahara, two Great Lakes, two East Indies, one Himalayas by `MAP_STYLE`),
+again on `MAP_SIZE` 5 with the nineteenth's recipe (§38): eight seats, the lobby's own and the six nations of item
+5100's Huge lobbies, four teams of two by place (0, 1, 0, 1, 2, 3, 2, 3), to 24,000 with the fifteenth's human. The
+third battery played these lobbies on the small map with two seats; the original had not played any of them at the
+Huge size with eight. Residue 5 has no ninth row while `Start:` counts 164.
+
+**The declaration is item 5178's first commit** (`711dc6f1d`, pushed before any file; no word from Ramon changed
+the booked shape): `held_twenty_first.rs`, `TWENTY_FIRST_EIGHTS` (the eighteenth's), `HELD_OUT_TWENTY_FIRST` and
+`TWENTY_FIRST_HUMANS`, printed by `RON_HELD_OUT_PRINT=21` and held by
+`the_twenty_first_rows_are_the_rule_s_on_the_huge_map_with_eight_seats` (seen red under `tools/mutate.py` with the
+teams `0, 1, 0, 1, 2, 2, 3, 3`: `row 5: the lobby the rule named, seated`). Every row's lobby holds two seats of its
+own (`TWENTY_FIRST_OWN`) and takes all six additions; every row builds at 90 by 90 (no New World) and gives the rule
+a human; none refuses. Row 5 seats two Americans (Lincoln, Washington) and row 125 two French (Napoleon, Louis XIV).
+The battery `TWENTY_FIRST` is `run2366 + k`, on `BATTERIES`, off `SPENT`, with its seam walk and an empty
+`FALLBACK` row; `a_battery_s_rows_are_the_row_rule_s` holds it to residue 5 at the Huge size, and the Huge map's
+next is residue 15. `repin_held.py` finds its rows by run (`REPLAYED`, 2366 to 2373), and `NEWEST` is the
+twenty-first's table. `ORDINALS` names the twenty-second.
+
+**As found, 4 of 8 whole** (`TWENTY_FIRST_LINE` (0, 0) → (4, 8); runs 2366 to 2373, `docs/RUNS.md`; scored on the
+trunk of the hour, `52de9aaf5`, and again after the next update). Each row's first parting, ours then theirs:
+
+| row | map, start age | run | states | whole | first parting |
+|---|---|---|---|---|---|
+| 5 | Great Lakes, 0 | 2366 | 8,503 (closed on 8502) | 12 | none |
+| 25 | Himalayas, 0 | 2367 | 24,001 | 12 | none |
+| 45 | Great Sahara, 1 | 2368 | 24,001 | 1 | units, guys 5313 (units 184379706, 3467863494) |
+| 65 | Great Sahara, 4 | 2369 | 14,511 (closed on 14510) | 1 | units, groups 6583 (units 668473630, 165604442) |
+| 85 | Great Lakes, 5 | 2370 | 13,333 (closed on 13332) | 1 | leaders 2560 (2269725595, 1900823244); builds 2561 |
+| 105 | East Indies, 6 | 2371 | 17,338 (closed on 17337) | 1 | units, ammo, guys 6485 (units 500588264, 4215561886) |
+| 125 | East Indies, 0 | 2372 | 24,001 | 12 | none |
+| 145 | Great Sahara, 0 | 2373 | 6,877 (closed on 6876) | 12 | none |
+
+- **Four rows whole as found**, as the twentieth read: rows 5 and 145 to the original's close, rows 25 and 125 to
+  24,000. **The strata split clean**: every first-age row is whole and every later-age row parts. Lines 52 of 96;
+  reach 63 % of states, 91 % of the first 6,001.
+- **Row 85 parts earliest**, the leaders line on 2560 and builds on 2561, a Great Lakes game from the fifth age;
+  every other parted row agrees on every line to 5312 or later.
+- **The game's end** (`GAME_END` (77, 79) → (79, 84), `ENDS` with the five closed rows): rows 5 and 145 end on the
+  original's tick, the human defeated; row 65 is not over in ours by the original's close on 14510; row 85 is over
+  in ours on 9909, early against 13333; row 105 on 16015, early against 17338, won by team 3 (`won` 0xa0, victory
+  type 1).
+- **The strata** (`AS_FOUND_BY_START_AGE`): first-age (28, 49) → (32, 53), rows 5, 25, 125 and 145, all whole;
+  later-age (17, 55) → (17, 59), rows 45, 65, 85 and 105, none whole.
+- **The takes' length and size.** Run2366 to run2373 ran 05:44 to 08:41 −05:00 on 2026-12-11, one at a time on lane
+  1 with a 600 s stall limit, every one `success`, no page fault; run2371 relaunched once, an exit before frame
+  zero after 11.5 s. The three that ran to 24,000 took 1,720 to 2,043 s. The take directories hold 15 GiB together
+  by `du`, 168 MiB (run2373) to 3.6 GiB (run2368, run2371); the disk read 177 GB free at the first launch, 164 GB
+  at the last.
+
+**What is not established.** Whether the four parted rows part on one rule or several: no leaf is read before the
+last pin (DECISIONS 170 §4). The solves are in item 5178's journal. The seam walk (`held_seams`) was not run, on
+5126a's ground.
