@@ -1103,6 +1103,11 @@ impl Sim {
     /// [`Sim::crew_des`]'s snap, which writes the facing and not the
     /// crew's `last_angle` (item 4253, parked 4253a: no walk parts on it).
     pub(crate) fn guy_set_angle(&mut self, u: usize, angle: Angle, snap: bool) {
+        if u == 1321 && std::env::var("RON_PROBE_5196").is_ok() {
+            let m = self.units[u].movement;
+            eprintln!("P5196 guy_set_angle tick {} angle {angle:?} snap {snap} facing {:?} frame_facing {:?} turned {}", self.frame, m.facing, m.frame_facing, m.turned);
+            eprintln!("P5196 bt {}", std::backtrace::Backtrace::force_capture().to_string().lines().filter(|l| !l.trim_start().starts_with("at ")).skip(1).take(8).map(str::trim).collect::<Vec<_>>().join(" < "));
+        }
         if snap {
             let m = &mut self.units[u].movement;
             m.facing = angle;
