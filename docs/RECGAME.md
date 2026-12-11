@@ -9390,3 +9390,52 @@ reads it. Every other caller asks it of a living unit.
 
 **The next word, 11116** (leaders). run2246's ranges hold no set at 8500, 9800 or 11110–11118, so the word asks a
 take. Its leaders checksum reads ours 4041410109 against theirs 2378958760.
+
+## 65. Parity held out, twentieth: row 130 from 524, a city ready twice counts its inner upgrade twice (item 5179)
+
+**Row 130's first parting moves 524 → 2549** (world), on run2353 (East Indies, age 8, closed by the original on
+5787). Every line moves: leaders 524 → 3,534, builds 561 → 3,544, units 759 → 3,532, guys 760 → 3,533, cities 786 →
+3,586, groups 849 → 3,549, goods 898 → 3,636, ammo 1,237 → 3,533, deaths 1,380 → 3,559, items 1,372 → 5,120, world
+761 → 2,549; walls stay whole; ours' end 5188 → 5670. Re-pinned with `repin_held.py --row 130 --write`.
+
+**The value diff, 524**, run2359 (`print_ranges … run2359/map-18 522 524`; one range on the base). Leaders record 2
+(who=2), `who..ally_mask`, a byte offset `+8` from the struct's (`types.txt`, `LeaderData`):
+
+| byte | field | 523, both | 524 base | 524 theirs | 524 now |
+|---|---|---|---|---|---|
+| 2388 | `pop` (`+0x95c`) | 2 | 6 | 8 | 8 |
+| 3696 | `reg_pop[11]` (`+0xe78`) | 2 | 6 | 8 | 8 |
+
+Every other byte record 2 moves on 524 moves alike on both sides: `senates_built` 0 → 1; `reg_buildings[11]` VILLAGE
+2 → 1, METROPOLIS 0 → 1, SENATE (`0x1b6`) 0 → 1; `num_buildings` the same three. who=2's Senate came up in region 11,
+and the Village there went to a Metropolis on the same tick. The recount is Village 1 + Metropolis 5 = 6.
+
+**Which side acted: both, and the sum differs.** `City::check_upgrade@00738b20` reads `before = get_pop_value()`
+ahead of its `set_type(upgrades_to())`, calls `find_buildings`, and only then adds `get_pop_value() − before` to
+`+0x95c`, `world_pop` and `reg_pop[r]`. `City::find_buildings@007384c0:245` ends in `check_upgrade(this)`. The
+Senate's kind leaves the Village ready for a Town, and the Town is already ready for a Metropolis. The inner call
+adds 3 → 5 (+2) and the outer 1 → 5 (+4), so the sum takes 2 + 6 = 8: the Town's step is counted twice. Ours' repop
+recounted the live cities (`sync_leader_pop`).
+
+**Built**: `SimUpgrade` keeps `set`, the pop value under the type the call set, before its `find_buildings`.
+`repop` books `now − set` (what the nested calls added past this call's own step) to `Census::pop_unwritten` and its
+region twin through `Sim::offset_pop`. That field is item 5163's (§50): the running sum less the recount. The inner
+call's `set` is its own `now` and books nothing. `note_unwritten_pop` now delegates to `offset_pop`.
+
+- Tests: `a_city_ready_twice_counts_its_inner_upgrade_twice` (sim): `city_buildings` and `metro_buildings` 4, a
+  Village holding four kinds, a fifth finished. Level 3, (`pop`, `reg_pop`) (7, 7), kept by a recount.
+- Mutation: `repop` without the `offset_pop` (`tools/mutate.py`, committed tree). Result: `mutation: held — zsh
+  exited 101`, (5, 5) against (7, 7).
+
+**Diff-backed**: leaders record 2 on 524 (run2359), and `print_ranges … 522 600` reading 0 ranges on the build.
+
+**Not established.**
+- `Build::finished@00628490`'s city arm has the same before-and-after around `find_buildings`. This crate ports no
+  queued city type, so it carries no overlap there (`docs/CITIES.md` §12).
+- `world_pop` (`Game +0x6cc`) takes the same double count. This crate does not carry it, and no line compares it.
+
+**The next word, 2549** (world). Ten ranges part on 2549. Among them are world cells 6135, 6224 and 6310 to 6313:
+byte 20 reads 0x1e, 0x1c and 0x0c ours against 0x9e, 0x9c and 0x8c theirs. Bit 0x80 is set in theirs alone. The
+`seen`, `seen2`, `seen3` and `wcoord_seen` layers part round the same cells (`seen3` 0x00 against 0x04,
+`wcoord_seen` 0x08 against 0x0c beside the 0x80s). 2547 and 2548 agree on every line. run2359 holds the ranges to
+5787.
