@@ -1580,53 +1580,6 @@ mod tests {
         )
     }
 
-    /// Probe 5181: row 30 walked to 4957, the tick to 4958 printed.
-    #[test]
-    fn probe_5181_row_30() {
-        if std::env::var_os("RON_PROBE_5181").is_none() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(1) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 30's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        let stop: i64 = std::env::var("RON_PROBE_STOP").ok().and_then(|v| v.parse().ok()).unwrap_or(4957);
-        while built.sim.frame < stop {
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-        let s = &built.sim;
-        eprintln!("frame {}", s.frame);
-        for (c, city) in s.cities.cities.iter().enumerate() {
-            if city.alive && city.owner == 2 {
-                let b = &s.buildings[city.building];
-                eprintln!("city {c}: centre {} o {} at {:?}", city.building, b.index, b.pos);
-            }
-        }
-        for (k, m) in s.ai.ai[2].make_list.list.iter().enumerate() {
-            eprintln!("make[{k}] {m:?}");
-        }
-        for o in [2020i16, 2048] {
-            if let Some(b) = s.buildings.iter().position(|b| b.alive && b.owner == 2 && b.index == o) {
-                let bb = &s.buildings[b];
-                eprintln!("2/{o}: slot {b} ty {:?} city {:?} at {:?}", bb.ty.map(|t| s.tables.build_types[t].ident), bb.city, bb.pos);
-            }
-        }
-        stream.apply(built.sim.frame as i32, &mut built);
-        built.sim.command().tick();
-        let s = &built.sim;
-        if let Some(b) = s.buildings.iter().position(|b| b.alive && b.owner == 2 && b.index == 2049) {
-            let bb = &s.buildings[b];
-            eprintln!("2/2049 after: slot {b} ty {:?} city {:?} at {:?}", bb.ty.map(|t| s.tables.build_types[t].ident), bb.city, bb.pos);
-        }
-    }
-
     /// **The twentieth declaration** (item 5145's first act, before any
     /// file): each row of [`TWENTIETH_ROWS`] with [`TWENTIETH_EIGHTS`]
     /// on the page, from its own two seats, holds `MAP_SIZE 5` and eight

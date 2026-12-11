@@ -598,17 +598,6 @@ impl Sim {
         let bt = self.tables.build_types[rec].clone();
         let ident = bt.ident;
         let frame = self.frame;
-        if std::env::var_os("RON_PROBE_5181").is_some() {
-            let nb = &self.buildings[near];
-            eprintln!(
-                "PROBE5181 f{frame} who {who} rec {rec} {:?} near {near} (o {} city {:?} at {:?}) city {city:?} escrow {escrow}\n{}",
-                ident,
-                nb.index,
-                nb.city,
-                nb.pos,
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
         // 4.1 The anchor and the permission: an active city building lends
         // its city; anything else only to a type that needs none.
         let city = city.filter(|&c| self.cities.cities[c].alive);
@@ -959,24 +948,6 @@ impl Sim {
                     score = score.wrapping_add(plenty).wrapping_mul(w1);
                 }
                 compares::push(cell.x, cell.y, score);
-                if std::env::var_os("RON_PROBE_5181").is_some() && frame == 4957 && ident == Ident::AirDefense && score >= best {
-                    let wd = self.world.cell_data(cell);
-                    let centre = Pos::new(cell.x * UNITS_PER_CELL + UNITS_PER_CELL / 2, cell.y * UNITS_PER_CELL + UNITS_PER_CELL / 2);
-                    eprintln!("  flags {:#x} closed {} enemy_within {} no_heal {:?}", wd.flags, wd.flags & cell::CLOSED != 0, self.enemy_object_within(who, centre, 0xf00), city.map(|c| self.cities.cities[c].no_heal));
-                    for u in self.units.iter().filter(|u| u.alive() && u.owner != who && vector_dist(u.pos.x - centre.x, u.pos.y - centre.y) <= 0x1200) {
-                        eprintln!("    unit {}/{} at {:?} on_map {} gaia {} enemy {} d {}", u.owner, u.index, u.pos, u.on_map, u.is_gaia(), u.owner < 8 && self.is_enemy(who, u.owner), vector_dist(u.pos.x - centre.x, u.pos.y - centre.y));
-                    }
-                    for b in self.buildings.iter().filter(|b| b.alive && b.owner != who && vector_dist(b.pos.x - centre.x, b.pos.y - centre.y) <= 0x1200) {
-                        eprintln!("    bld {}/{} at {:?} enemy {} d {}", b.owner, b.index, b.pos, b.owner < 8 && self.is_enemy(who, b.owner), vector_dist(b.pos.x - centre.x, b.pos.y - centre.y));
-                    }
-                }
-                if std::env::var_os("RON_PROBE_5181").is_some() && frame == 4957 && ident == Ident::AirDefense {
-                    let f = self.find_friends(rec, cell, city, who);
-                    eprintln!(
-                        "CAND idx {idx} cell ({}, {}) d {d} f {f} val {} sp {sp} score {score} best {best} nocity {nocity} tower {tower} fort {is_fort} rings {rings}",
-                        cell.x, cell.y, self.world.cell_data(cell).val
-                    );
-                }
                 if score < best {
                     break 'cand;
                 }
