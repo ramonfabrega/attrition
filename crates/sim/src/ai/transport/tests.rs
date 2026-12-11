@@ -857,6 +857,9 @@ fn a_merchant_fleet_is_counted_at_sea_and_a_barge_never_is() {
 #[test]
 fn a_caravan_s_route_slot_goes_with_it_onto_the_fleet_and_back() {
     let mut f = fix();
+    // `do_cast`'s shore test asks with the base barge whatever the caster
+    // (item 5189), and the original's tree always carries one.
+    barge(&mut f.sim);
     let mut fleet_t = UnitType {
         hits: 50,
         moves: 25,
@@ -2791,4 +2794,103 @@ fn a_boat_s_damage_comes_ashore_on_its_squad_s_tail() {
     let boat = unit(&mut f.sim, 1, b, tile_pos(32, 16));
     f.sim.same_damage(boat, s[0]);
     assert_eq!(f.sim.units[boat].health, 45);
+}
+
+/// **The shore test asks with the base barge, whatever the caster**
+/// (item 5189, `docs/RECGAME.md` §72; `docs/TRANSPORT.md` §6.1 step 3):
+/// `Unit::do_cast@005ebfe0`'s first-frame test is `find_nearby_spot` on
+/// `unittypes[0x140]`, `TRANSPORTBARGE` itself; only `cast_transport`
+/// picks a caravan's `MERCHANTFLEET`. So a caravan whose fleet has no
+/// water in reach, where the barge has, passes the test, pays, and casts
+/// nothing: the cast stays at the head with its clock at 0. run2359,
+/// frame 3531: who 3's Caravan `3/92` (TI 59) held it on 3532 in theirs.
+///
+/// Made to fail with the test asked of `transport_type_for(u)`: the
+/// fleet finds no spot and the cast is killed, one order left.
+#[test]
+fn a_caravan_s_shore_test_asks_with_the_base_barge_not_its_fleet() {
+    let mut f = fix();
+    let b = barge(&mut f.sim);
+    // A fleet whose own disc the caster's covers at every spot in reach:
+    // the sweep asks `find_unit_with_radius` with the type's radius, and
+    // the caster itself is not exempt (`not_o = not_who = -1`).
+    let mut fleet_t = UnitType {
+        hits: 50,
+        moves: 25,
+        ..UnitType::default()
+    };
+    fleet_t.combat.domain = Domain::Sea;
+    fleet_t.combat.block_radius = 2000;
+    let fleet = f.sim.add_unit_type(fleet_t);
+    f.sim.tables.unit_types[fleet].tree = Some(ty::MERCHANTFLEET);
+    f.sim.tables.unit_types[fleet].type_index = ty::MERCHANTFLEET as i32;
+    let caravan = f.sim.add_unit_type(UnitType {
+        hits: 145,
+        ..UnitType::default()
+    });
+    f.sim.tables.unit_types[caravan].tree = Some(ty::CARAVAN);
+    f.sim.tables.unit_types[caravan].type_index = ty::CARAVAN as i32;
+    let u = unit(&mut f.sim, 1, caravan, tile_pos(30, 14));
+    f.sim.init_guys(u, Some(caravan));
+    f.sim.units[u].auto_transport = true;
+    assert_eq!(f.sim.transport_type_for(u), Some(fleet), "a caravan's boat");
+    assert!(
+        f.sim
+            .find_nearby_spot_type(
+                fleet,
+                f.sim.units[u].pos,
+                0,
+                f.sim.tables.tuning.unit_board_distance,
+                0,
+                BOARD_BEARING,
+            )
+            .is_none(),
+        "no water for the fleet"
+    );
+    assert!(
+        f.sim
+            .find_nearby_spot_type(
+                b,
+                f.sim.units[u].pos,
+                0,
+                f.sim.tables.tuning.unit_board_distance,
+                0,
+                BOARD_BEARING,
+            )
+            .is_some(),
+        "water for the barge"
+    );
+    f.sim.add_move_order(
+        u,
+        tile_pos(40, 14),
+        crate::orders::MoveKind::MoveTo,
+        crate::orders::QueuePos::New,
+        false,
+    );
+    f.sim.add_cast_order_at(
+        u,
+        crate::orders::spell::TRANSPORT,
+        crate::orders::QueuePos::First,
+    );
+    assert_eq!(f.sim.units[u].orders.len(), 2);
+
+    let units_before = f.sim.units.len();
+    f.sim.work(u, 1);
+    assert_eq!(f.sim.units.len(), units_before, "no fleet is built");
+    assert_eq!(
+        f.sim.units[u].orders.len(),
+        2,
+        "{:?}",
+        f.sim.units[u].orders
+    );
+    assert!(
+        matches!(
+            f.sim.units[u].orders.front().map(|o| o.body),
+            Some(crate::orders::Body::Cast(c))
+                if c.spell == crate::orders::spell::TRANSPORT && c.paid
+        ),
+        "the cast stays at the head, paid"
+    );
+    assert_eq!(f.sim.units[u].spell_time, 0, "its clock back at 0");
+    assert_eq!(f.sim.units[u].inside_unit, None);
 }

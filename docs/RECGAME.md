@@ -9842,3 +9842,67 @@ Chinese leader has held Artificial Intelligence.
   The tech lands on the same tick on both sides, which is all this row reads.
 - Which queue in theirs finished Artificial Intelligence. Theirs' `gain_tech` caller is beyond the trace's frame
   chain (a broken `ebp`).
+
+## 72. Parity held out, twentieth: row 130 from 3532, a caravan's shore test asks with the base barge (item 5189)
+
+**Row 130's first parting moves 3532 → 4579** (units), on run2353 (East Indies, age 8, closed by the original on
+5787). Every line moves: units 3,532 → 4,579, builds 3,544 → 4,602, ammo 3,533 → 4,590, deaths 3,559 → 4,591,
+groups 3,549 → 4,607, guys 3,533 → 4,590, leaders 3,534 → 4,609, cities 3,586 → 4,673, items 5,120 → 5,738, goods
+3,636 → 4,982, world 3,542 → 4,591 (agreeing states); walls stay whole. Ours now plays to the original's close
+(ours' end 5670 → none). Re-pinned with `repin_held.py --row 130 --write`. The twentieth stays 5 of 8 whole.
+
+**The value diff, 3532**, run2359 (`print_ranges … 3530 3532`; eight ranges on the base, all units record 92).
+The unit is who 3's Caravan `3/92` (`TypeIndex` 59, land, slot 954) at (40277, 57798). On 3531 both sides hold
+three orders, a `CAST_SPELL` (type 14, spell `0x28a`, the transport) at the head, in front of a move (type 1) to
+(35256, 53112) and a type-15 order. On 3532, ours | theirs:
+
+| field | ours (base) | theirs | ours now |
+|---|---|---|---|
+| `orders.count` | 2 | 3 | 3 |
+| head `order.type` | 1 | 14 | 14 |
+| the cast's `paid` | (killed) | 1 | 1 |
+| `orders_x`, `orders_y` | (35256, 53112) | (40277, 57798) | (40277, 57798) |
+| `dest_angle` | −504233984 | −529727488 | −529727488 |
+
+**Which side acted: ours killed the cast, theirs paid and kept it.** The cast came from the shore step on 3530
+(`Unit::set_new_location` answered 0 at (40258, 57780) in theirs' trace; both sides queued it, and 3531 agrees).
+On 3531 `Unit::do_cast@005ebfe0` runs it. On its first frame it asks `UnitType::find_nearby_spot` of
+`unittypes[0x140]` within `unit_board_distance` (`005ebfe0`, `:240`–`:246`; the operand is `+0x500`, so the type
+is `TRANSPORTBARGE` itself) and kills the order when that answers non-zero, which is no spot
+(`find_nearby_spot@0061de70` returns `!found`). Ours' `board_spot_blocked` (`spells/do_cast_view.rs`) asked with
+`transport_type_for(u)`: the leader's upgraded barge, or for a caravan the upgraded `MERCHANTFLEET`. That is
+`cast_transport@00670db0`'s choice of the boat it builds, not this test's. A probe on 3531 (reverted whole) read,
+for slot 954: the fleet (unit type 269) finds no spot, and the base barge (270) finds (40008, 57288). So theirs
+passes the test, pays, steps the clock (`JOB_TIME` 0), casts, and `cast_transport` finds no water for the fleet and
+does nothing. `0x28a` is not killed at `do_cast`'s tail, so the cast stays at the head, paid, the clock at 0. In
+the probe's last lines (3460 to 3531, seventeen casters), two other caravans cast (who 4's slot 1032 on 3482, who
+1's slot 496 on 3525). Each found a spot with both types, so the test's answer was the same; the spot itself is
+not used. Every other caster's upgraded barge (272) and base barge found the same spot.
+
+`docs/TRANSPORT.md` §6.1 step 3 already read `unittypes[TRANSPORTBARGE]`. The code had not followed it.
+
+**Built**: `board_spot_blocked` asks with the base `TRANSPORTBARGE` unit type, whatever the caster.
+
+- Test: `a_caravan_s_shore_test_asks_with_the_base_barge_not_its_fleet` (sim, `ai/transport/tests.rs`). The
+  caravan's fleet type is blocked at every spot in reach by the caster's own disc, and the barge is not. The cast
+  stays at the head, paid, `spell_time` 0, no boat built, two orders.
+- Mutation: the test asked of `transport_type_for(u)` again (`tools/mutate.py`, committed tree). Result: `mutation:
+  held — zsh exited 101`, red on that test.
+
+**Diff-backed**: units record 92 on 3532 (run2359), and `print_ranges … 3530 3800` reading 0 ranges on the build.
+**Reading only**: what `cast_transport` does with no fleet spot (no boat, and a console message ours does not
+keep). The record shows it on 3532: the caravan is not inside a boat and the cast is still at its head.
+
+**Not established.**
+- What the caravan does on the frames after, holding a paid cast that never casts. Each frame `do_cast` re-enters
+  at `spell_time` 0. No row has parted on it yet.
+- Why the original's two takes of this file part on 4579 (below). run2353 is the scored take; run2359 the ranges
+  take (`cover=1`, `RNG_FROM=520`).
+
+**The next word, 4579** (units), **and it is the original against itself.** `print_ranges … run2359/map-18 4580
+5787` reads 0 ranges on the build, and 3530 to 4579 read 0 as well: ours agrees with run2359's record on every
+line to the original's close. The score reads run2353's sums, and those part from run2359's own sums on the set
+of frame 4578 (state 4579): the units line, run2353 196748257, run2359 1963139553 (ours 1963139553). Every other
+line of that set is equal in both takes. The two takes agree on every set before 4578 (`cmpsums`, a job-dir
+script, over both `rontrace.log.sums`). Which take is the game is not established. Scored against run2359, row
+130 is whole.

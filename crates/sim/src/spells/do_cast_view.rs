@@ -112,8 +112,8 @@ pub trait DoCastClock: DoCastHead {
     /// `SoundGlobal::play(S_INVALID_ORDER)`, the message `msg` of the
     /// locale, `MessageWin::add_feedback` red.
     fn feedback(&mut self, msg: i32);
-    /// `UnitType::find_nearby_spot` for the transport's berth answers
-    /// nonzero: no place to board.
+    /// `UnitType::find_nearby_spot` on the base `TRANSPORTBARGE` type,
+    /// whatever the caster, answers nonzero: no place to board.
     fn board_spot_blocked(&mut self) -> bool;
     /// The unit type's slot `+0x10c`.
     fn unit_type_gate(&mut self) -> bool;
@@ -365,7 +365,20 @@ impl DoCastClock for SimDoCast<'_> {
     fn feedback(&mut self, _msg: i32) {}
     fn board_spot_blocked(&mut self) -> bool {
         let u = self.u;
-        let barge = self.sim.transport_type_for(u);
+        // **The base barge, for every caster** (item 5189): `005ebfe0`'s
+        // test reads `unittypes[0x140]` — `TRANSPORTBARGE` itself, no
+        // `current_upgrade` and no caravan's `MERCHANTFLEET`; only
+        // `cast_transport` picks the boat it builds (`docs/TRANSPORT.md`
+        // §6.1, step 3). run2359, frame 3531: who 3's Caravan `3/92` (TI 59)
+        // finds water for the barge and none for its fleet, so theirs pays
+        // and keeps the cast at the head, which `cast_transport` then spends
+        // doing nothing (`docs/RECGAME.md` §72).
+        let barge = self
+            .sim
+            .tables
+            .unit_types
+            .iter()
+            .position(|t| t.tree == Some(crate::ids::ty::TRANSPORTBARGE));
         let spot = barge.and_then(|b| {
             self.sim.find_nearby_spot_type(
                 b,
