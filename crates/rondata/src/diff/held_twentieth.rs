@@ -1580,41 +1580,6 @@ mod tests {
         )
     }
 
-    /// Probe 5184: row 30 at 4957, who 4's 29 and cell (11, 52) on ours.
-    #[test]
-    fn probe_5184_row_30() {
-        if std::env::var_os("RON_PROBE_5184").is_none() {
-            return;
-        }
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(1) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 30's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        let from: i64 = std::env::var("RON_PROBE_FROM").ok().and_then(|v| v.parse().ok()).unwrap_or(4957);
-        while built.sim.frame <= 4958 {
-            if built.sim.frame >= from {
-                let s = &built.sim;
-                for (k, u) in s.units.iter().enumerate() {
-                    let c = u.pos.cell();
-                    if (u.owner == 4 && u.index == 29) || (c.x == 11 && c.y == 52) {
-                        eprintln!(
-                            "f {} slot {k} {}/{} ty {:?} hp {} on_map {} at {:?}",
-                            s.frame, u.owner, u.index, u.ty, u.health, u.on_map, u.pos
-                        );
-                    }
-                }
-            }
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-    }
-
     /// **The twentieth declaration** (item 5145's first act, before any
     /// file): each row of [`TWENTIETH_ROWS`] with [`TWENTIETH_EIGHTS`]
     /// on the page, from its own two seats, holds `MAP_SIZE 5` and eight
