@@ -1455,7 +1455,18 @@ pub(crate) const TWENTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5211: units and guys 3988 -> whole, the game 24,001 of 24,001
+        // on every line: an age's snap is no turn (`Guy::set_angle` writes
+        // no `guy_flags`), so who 7's Citizen `7/7` (TI 50), snapped by its
+        // age after the units on 3986 and turned by its gather on 3987,
+        // faces the gather on 3988, where ours read the snap as a turn and
+        // stood a frame (RECGAME §91).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2400: row 135
     Some(super::held_out::FirstScore {
