@@ -1474,20 +1474,9 @@ impl Sim {
     /// group, and past it the "UH OH, NEED MORE GROUPS!" pass — are not
     /// modelled; they need 46 live groups at once, and no capture has more
     /// than four. A full pool answers slot 45.
-    #[track_caller]
     pub(crate) fn pool_slot_for(&mut self, who: Player, list: &[usize]) -> u8 {
         let w = who as usize;
         let last = self.orders.last_group[w];
-        if std::env::var_os("RON_PROBE_5217").is_some() && (2495..2505).contains(&self.frame) {
-            eprintln!(
-                "P5217 pool_slot_for frame {} who {} n {} last {} from {}",
-                self.frame,
-                who,
-                list.len(),
-                last,
-                std::panic::Location::caller()
-            );
-        }
         let s = if !list.is_empty() && self.pool_members(who, last) == list {
             last
         } else {
@@ -1565,7 +1554,6 @@ impl Sim {
     /// scripts' `train_unit*` and `research_tech_with_cost` build before
     /// `Group::action_queue_up` (§28.4): [`Sim::push_buildings_group`] of
     /// one building.
-    #[track_caller]
     pub(crate) fn push_building_group(&mut self, who: Player, b: usize) {
         self.push_buildings_group(who, &[b]);
     }
@@ -1578,21 +1566,9 @@ impl Sim {
     /// and `copy_group` seat it, and it takes every later push's slot
     /// first. A building's own `+0x80` is not carried: the member walk
     /// writes a unit's alone (vslot 8).
-    #[track_caller]
     pub(crate) fn push_buildings_group(&mut self, who: Player, list: &[usize]) {
         let w = who as usize;
         let last = self.orders.last_group[w];
-        if std::env::var_os("RON_PROBE_5217").is_some() && (2495..2505).contains(&self.frame) {
-            let names: Vec<i16> = list.iter().map(|&b| self.units[b].index).collect();
-            eprintln!(
-                "P5217 push_buildings frame {} who {} list {:?} last {} from {}",
-                self.frame,
-                who,
-                names,
-                last,
-                std::panic::Location::caller()
-            );
-        }
         // `Group::equals_group@00708000` opens by normalizing the last
         // pushed slot (its `id` is never −1), equal or not, as
         // [`Sim::push_group_slot`] does for a group of units: so a building

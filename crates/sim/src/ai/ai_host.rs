@@ -1195,20 +1195,7 @@ impl ScriptHost<'_> {
     /// an owned unit type, the research path (once, and only when not
     /// already researching) for everything else. A refused `queue_up` is
     /// silent, as it is in the original.
-    #[track_caller]
     fn action_queue_up(&mut self, w: Player, b: usize, what: QueueType, num: i32) {
-        if std::env::var_os("RON_PROBE_5217").is_some() && (2495..2505).contains(&self.sim.frame) {
-            eprintln!(
-                "P5217 action_queue_up frame {} who {} b {} what {:?} num {} queue {} from {}",
-                self.sim.frame,
-                w,
-                self.sim.buildings[b].index,
-                what,
-                num,
-                self.sim.buildings[b].queue.has_room(),
-                std::panic::Location::caller()
-            );
-        }
         // The building group every caller pushes first (`009f4595`,
         // `009ee881`, …; `docs/GROUPS.md` §28.4): it takes a pool slot.
         self.sim.push_building_group(w, b);
@@ -1320,7 +1307,7 @@ impl ScriptHost<'_> {
 }
 
 /// What `action_queue_up` is asked to queue.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 enum QueueType {
     /// A unit record and its tree id.
     Unit(usize, TypeId),
