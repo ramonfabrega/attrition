@@ -41633,6 +41633,11 @@ there is run1662's hook's; without the arm it parts on 2888.
 slot 0, a building group, which is not `last_group` (slot 1): groups' `stamp` 2701|2887, `list[0]`
 2009|2000 and `last_group[4]` 257|256 agree, and groups move 2888 → 3053 (`docs/RECGAME.md` §7).
 
+**A killing blow's Citizen holds its own place (item 5213, `docs/RECGAME.md` §93).** The bell's cell walk
+asks vslot `+0x8` (`is_active@0046cda0`, `flags & 1`), which the kill arm's `close` clears only after the
+bell. So a Citizen the blow kills still counts against the garrison limit. Both callers here write a
+killing blow's health after `peasant_alarm`: `take_damage_typed` and `SimSuffer::hurt`.
+
 ### 416.3 The score, and the value diff
 
 - On block 2073 `1/3`, `1/5`, `1/60` read `damage_frac` 0 and `order:kind` 26 (GARRISON) on both sides,

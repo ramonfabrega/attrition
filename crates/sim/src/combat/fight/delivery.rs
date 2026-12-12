@@ -799,17 +799,29 @@ impl Sim {
                 let lost = match taken {
                     Taken::Alive { lost } | Taken::Died { lost, .. } => lost,
                 };
+                let dies = matches!(taken, Taken::Died { .. });
                 let u = &mut self.units[i];
                 u.damage_frac = frac;
-                u.health -= lost;
+                let after = u.health - lost;
+                if !dies {
+                    u.health = after;
+                }
                 // `take_damage@00652020:619`: the whole points past the
                 // figure's share, read before `die` — what a decoy's death
                 // hands on to its captain below.
-                let overflow = u.max_health - u.health - share;
+                let overflow = u.max_health - after - share;
                 let decoy = u.decoy;
                 // `take_damage@00652020:176`-`:214`: a Citizen struck rings
-                // its city's bell before the kill arm (item 3984).
+                // its city's bell before the kill arm (item 3984). **A
+                // killing blow's victim is open through the bell** (item
+                // 5213, `docs/RECGAME.md` §93): the bell's walk asks each
+                // object on a cell for vslot `+0x8`, `SubObjectData::
+                // is_active@0046cda0`, `flags & 1`, which only the kill
+                // arm's `close` clears, so the struck Citizen takes its
+                // own room. This crate reads that bit as `health > 0`, so
+                // the health is written after the bell.
                 self.peasant_alarm(i);
+                self.units[i].health = after;
                 if matches!(taken, Taken::Alive { .. }) {
                     self.struck_alive(i);
                 }
