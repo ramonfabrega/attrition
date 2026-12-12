@@ -1427,13 +1427,15 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // 22114 (groups alone; eleven lines whole 24,001 of 24,001): the
         // captain re-search's find is written over the head `ATTACK`, so
         // who 5's `5/235` and `5/236` take `2/40` (uid 67) on 9707, not
-        // their group add's `2/82` (RECGAME §87).
+        // their group add's `2/82` (RECGAME §87). Item 5209's rule: 22114
+        // -> whole (groups 23,968 -> 24,001): a find normalizes the record
+        // its unit's `+0x80` names whatever its members, so who 2's `2/22`
+        // prunes the dead `2/26` from record 130 on 22113, `num` 0 and
+        // `role` 0 on 22114 (RECGAME §88).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                24001, 24001, 24001, 24001, 24001, 23968, 24001, 24001, 24001, 24001, 24001, 24001,
-            ],
-            first: &[("groups", (22114, Some(1770014439), 267273916))],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
