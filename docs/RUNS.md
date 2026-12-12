@@ -50012,6 +50012,8 @@ The take: item 5178's line with `~/ron-golden/run2394` and `--stall-seconds 600`
   `gamelog_p.txt`, 5,069 bytes, SHA-256 `1f963ca406770c30d3aa7f5cae19de062974ebcd636bfe00bffb9e7f4af258f1`; `rontrace.log`,
   353,436,384 bytes, SHA-256 `ae3299d4f1f331505e7c18dce4a316fabc8067ac6ac784aab891e0cbfd43be35`.
 
+**What it holds**: `diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_15_and_35`, `TWENTY_SECOND_SCORES[0]`: all twelve lines whole on 24,001 states, to 24,000.
+
 ## run2395 — parity held out, twenty-second, row 35 on the Huge map with eight seats: the human building, training and researching, to 24,000 (2026-12-12, item 5198, `att-5198`)
 
 DECISIONS 179 §4; item 5198 declared residue 15's eight rows again at the Huge size, before any file (`9e1f1b86f`). The file:
@@ -50028,6 +50030,8 @@ The take: item 5178's line with `~/ron-golden/run2395` and `--stall-seconds 600`
 - Filed with `filerun.py run2395 heldout22-row035-24000` (linked). In place, `~/ron-golden/run2395/map-7/`:
   `gamelog_p.txt`, 5,068 bytes, SHA-256 `7aeeb8f1975a9c1561d3fff17c6c595ca8dc0f977d767ec3e25be9f12a899b00`; `rontrace.log`,
   4,471,466,144 bytes, SHA-256 `d2975006f7f01b8902840ce93df843a7a981763d84be7705e601c7b5484b6a9d`.
+
+**What it holds**: `diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_15_and_35`, `TWENTY_SECOND_SCORES[1]`: all twelve lines whole on 24,001 states, to 24,000.
 
 ## run2396 — parity held out, twenty-second, row 55 on the Huge map with eight seats: the human building, training and researching, closed by the original on 5188 (2026-12-12, item 5198, `att-5198`)
 
@@ -50046,6 +50050,8 @@ The take: item 5178's line with `~/ron-golden/run2396` and `--stall-seconds 600`
   `gamelog_p.txt`, 5,052 bytes, SHA-256 `59bfc259a5fd8bc52f8a6907717844a60dd54e910b240af320100ba98606a788`; `rontrace.log`,
   1,163,559,328 bytes, SHA-256 `742125c0072751751336a247372f3df69fa99ae5debf0c44345a5f067b62bec5`.
 
+**What it holds**: `diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_55_and_75`, `TWENTY_SECOND_SCORES[2]`: all twelve lines whole on 5,189 states, to the original's close on 5188.
+
 ## run2397 — parity held out, twenty-second, row 75 on the Huge map with eight seats: the human building, training and researching, closed by the original on 4219 (2026-12-12, item 5198, `att-5198`)
 
 DECISIONS 179 §4; item 5198 declared residue 15's eight rows again at the Huge size, before any file (`9e1f1b86f`). The file:
@@ -50062,6 +50068,8 @@ The take: item 5178's line with `~/ron-golden/run2397` and `--stall-seconds 600`
 - Filed with `filerun.py run2397 heldout22-row075-24000` (linked). In place, `~/ron-golden/run2397/map-14/`:
   `gamelog_p.txt`, 5,048 bytes, SHA-256 `986ba41997617e9850b21a2aa71bb5a734e5216f5897f8cb1c1e1a51dfa979ac`; `rontrace.log`,
   562,442,176 bytes, SHA-256 `8f3c7d47ac789b1740b59436ffdf14cd887d488bfb1c5ffaf58e368212e6cc17`.
+
+**What it holds**: `diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_55_and_75`, `TWENTY_SECOND_SCORES[3]`: all twelve lines whole on 4,220 states, to the original's close on 4219.
 
 ## run2398 — parity held out, twenty-second, row 95 on the Huge map with eight seats: the human building, training and researching, closed by the original on 4336 (2026-12-12, item 5198, `att-5198`)
 
@@ -50080,6 +50088,8 @@ The take: item 5178's line with `~/ron-golden/run2398` and `--stall-seconds 600`
   `gamelog_p.txt`, 5,048 bytes, SHA-256 `2ca9188c1caa7ec0c31479d29905567eb42d465009d9c54872a424d82cbf5337`; `rontrace.log`,
   628,344,288 bytes, SHA-256 `1be39203653abfb3e5e044471f5e8291c4a482cae78b61cfdd626c9e516146c9`.
 
+**What it holds**: `diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_95_and_115`, `TWENTY_SECOND_SCORES[4]`: seven lines whole on 4,337 states, to the original's close on 4336; the leaders line parts first, on 3421 (ours 2268440802, theirs 2570823651), units on 4171, guys and world on 4172, deaths on 4173.
+
 ## run2399 — parity held out, twenty-second, row 115 on the Huge map with eight seats: the human building, training and researching, to 24,000 (2026-12-12, item 5198, `att-5198`)
 
 DECISIONS 179 §4; item 5198 declared residue 15's eight rows again at the Huge size, before any file (`9e1f1b86f`). The file:
@@ -50096,6 +50106,8 @@ The take: item 5178's line with `~/ron-golden/run2399` and `--stall-seconds 600`
 - Filed with `filerun.py run2399 heldout22-row115-24000` (linked). In place, `~/ron-golden/run2399/map-10/`:
   `gamelog_p.txt`, 5,059 bytes, SHA-256 `e1c6306d028109893a39443f0777ac9c9fcd4b211ba84703a3bb15ddbe303d77`; `rontrace.log`,
   407,751,104 bytes, SHA-256 `969dbff29d6c6e70d3950bd5d55e37ef17e0c52becbdc6607ecea5c63f7b244c`.
+
+**What it holds**: `diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_95_and_115`, `TWENTY_SECOND_SCORES[5]`: walls alone whole on 24,001 states; units and guys part first, on 3988 (units ours 397424978, theirs 1453668675).
 
 ## run2400 — parity held out, twenty-second, row 135 on the Huge map with eight seats: the human building, training and researching, to 24,000 (2026-12-12, item 5198, `att-5198`)
 
@@ -50114,6 +50126,8 @@ The take: item 5178's line with `~/ron-golden/run2400` and `--stall-seconds 600`
   `gamelog_p.txt`, 5,063 bytes, SHA-256 `b6ce7a6c40ae2a43aad31d19e1123a22b7ca99719f8769b82d021e3fc9f380d3`; `rontrace.log`,
   460,368,416 bytes, SHA-256 `1bee14f0e98fd87fcb11675f04816c9e6382332bda0c042943ce38d61dce0722`.
 
+**What it holds**: `diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_135_and_155`, `TWENTY_SECOND_SCORES[6]`: all twelve lines whole on 24,001 states, to 24,000.
+
 ## run2401 — parity held out, twenty-second, row 155 on the Huge map with eight seats: the human building, training and researching, to 24,000 (2026-12-12, item 5198, `att-5198`)
 
 DECISIONS 179 §4; item 5198 declared residue 15's eight rows again at the Huge size, before any file (`9e1f1b86f`). The file:
@@ -50130,6 +50144,9 @@ The take: item 5178's line with `~/ron-golden/run2401` and `--stall-seconds 600`
 - Filed with `filerun.py run2401 heldout22-row155-24000` (linked). In place, `~/ron-golden/run2401/map-7/`:
   `gamelog_p.txt`, 5,059 bytes, SHA-256 `277918b86ad0de2dd7a4c07a9c6d8addba625d94db5c85a6f0346fda73aa7c67`; `rontrace.log`,
   499,721,408 bytes, SHA-256 `b3220714f1736d372c86c1f01ef34353ff58ce9674b95d49c925712968ac8610`.
+
+**What it holds**: `diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_135_and_155`, `TWENTY_SECOND_SCORES[7]`: all twelve lines whole on 24,001 states, to 24,000.
+
 ## run2393 — parity held out, twenty-first, row 45's file to 9,714, a packet at logger frame 9706 (2026-12-12, item 5208, `att-5208`)
 
 `docs/journal/2026-12-12-item-5208.md`, `docs/RECGAME.md` §87. **What the disk could not answer**: run2384's ranges
