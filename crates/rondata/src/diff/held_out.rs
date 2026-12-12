@@ -23601,7 +23601,9 @@ pub(crate) const FIFTH: Battery = Battery {
 /// `make_list` Versailles offer, a rival's wonder quarter of its live
 /// clock, on 2560), all eight pinned as found by item 5178; item 5196,
 /// landing beside it, read row 105's (two pushes that cancel still take
-/// the body's turn, on 6485).
+/// the body's turn, on 6485). The twenty-second joined when item 5211 read
+/// row 115's leaf (an age's snap is not a turn: who=7's Citizen `7/7`
+/// faces its gather on 3988), all eight pinned as found by item 5198.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -23624,6 +23626,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_nineteenth::NINETEENTH,
     &super::held_twentieth::TWENTIETH,
     &super::held_twenty_first::TWENTY_FIRST,
+    &super::held_twenty_second::TWENTY_SECOND,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176
