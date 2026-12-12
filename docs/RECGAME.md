@@ -10884,3 +10884,55 @@ Every game the crate plays is the Extended Edition's, as `version_newer` answers
 **What is not established.** That the capture on 3421 is who 5's of who 1's capital is read from the payment, not
 from a printed capture (the cities line is in no ranges take). `Build::plunder@00623660`'s Russian arm has no
 version test, and is left as it stands. **The next word is units on 4171**, who 7's record 7, on run2403's ranges.
+
+## 93. Parity held out, twenty-second, row 95 from 4171: the dying Citizen holds its place in the bell's ten (item 5213)
+
+**The word**: row 95 (East Indies from the eighth age, run2398, closed by the original on 4336) parted on units
+on 4171 after §90's build. **The take**: run2403 (`RUNS.md`), every line's ranges from 3417; no take was owed.
+
+**The value diff on 4171** (`print_ranges … item5198-row095-24000.rcx run2403/map-18 4165 4172 --all`): 4165 to
+4170 agree. On 4171 one unit parts: who 7's Citizen `7/7` (slot 45, `TypeIndex` 50, land) at (49368, 9880).
+
+| field | ours | theirs |
+|---|---|---|
+| `orders.count` | 3 | 2 |
+| head `order.type` | 26 (`GARRISON`, flags 4, `search` 1, into city 16's `7/2023`) | 3 (`EXPLORE_TO`) |
+| `dest_angle` | 1102184448 | 1879703552 |
+| `orders_x`, `orders_y` | 49368, 9880 | 50856, 11448 |
+
+Guys and world part on 4172 and deaths on 4173, all from `7/7`'s walk.
+
+**Which side acted.** Ours: a backtrace on the push names `Nuke::do_damage` → `take_damage_typed` →
+`peasant_alarm` → `action_alarm` (the bell) → `action_garrison`. On 4170 the nuke at (46944, 7776) kills who 7's
+Citizen `7/36` inside city 16, whose bell is clear, and the bell rings. Theirs rang it too: city 16's
+`city_flags` read 1 on 4170 and 79 on 4171 on both sides. The eight other Citizens the bell sends agree
+(`7/11`, `7/34`, `7/54`, `7/64`, `7/72`, `7/81`, `7/84`, `7/97`), so the two sides differ only in which
+Citizens the bell takes.
+
+**The rule, read.** The bell's walk (`Group::action_alarm@0070ec30`'s `0x40`-clear arm, `bell` in
+`crates/sim/src/groups/alarm_view.rs`) takes Citizens cell by cell until `room` reaches the city's garrison
+`limit`, 10 here. For each object on a cell it asks vslot `+0x8`, which on `Unit::vftable@00b417d0` is
+`SubObjectData::is_active@0046cda0`, `flags & 1`. `Object::take_damage@00652020` calls the bell (`:176`–`:214`)
+after the accumulate and before the kill arm, whose `close` clears that bit. So the Citizen being killed is
+still active when the bell walks. This crate reads the bit as `health > 0` (`SimAlarm::obj_alive`,
+`Sim::group_add`), and the dying Citizen read closed.
+
+Ours took slots 679, 49, 1075, 1331, 904, 1274, 1461, 603, 846 and 45 (`7/7`, the tenth). Theirs counts
+`7/36` (slot 1215, on the cell the walk reaches fifth). Its ten then fill on `7/64` (slot 846), and `7/7` is
+never reached.
+
+**The build**: `take_damage_typed` (`crates/sim/src/combat/fight/delivery.rs`) and `SimSuffer::hurt`
+(`crates/sim/src/territory/suffer_view.rs`) write a killing blow's health after `peasant_alarm`, so the
+victim is open through the bell. A blow that does not kill writes it first, as before.
+
+- `print_ranges … run2403/map-18 4165 4336`: **0 ranges differ**. The row is whole to the original's close.
+- **Test** `a_killing_blow_s_citizen_takes_its_own_place_in_the_bell_s_ten` (sim, `cities_tests.rs`), on the
+  blow and on the attrition tick. **Mutations** (`tools/mutate.py`): either caller's health written before the
+  bell, `mutation: held — zsh exited 101`.
+- **Score**: row 95 units 4,334, guys 4,335, world 4,335 and deaths 4,173 → 4,337 of 4,337; every line whole.
+  Re-pinned with `repin_held.py --row 95 --write`.
+
+**What is not established.** The attrition caller is built by the same rule from the same reading. No capture
+holds a Citizen killed by attrition inside its city with a bell to ring. Other readers of the bit inside the
+bell's call (`garrison_view`'s `obj_alive`) see the victim open only because its health is unwritten; nothing
+else in that call is known to read its hit points.
