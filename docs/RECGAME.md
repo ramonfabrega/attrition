@@ -10883,7 +10883,8 @@ Every game the crate plays is the Extended Edition's, as `version_newer` answers
 
 **What is not established.** That the capture on 3421 is who 5's of who 1's capital is read from the payment, not
 from a printed capture (the cities line is in no ranges take). `Build::plunder@00623660`'s Russian arm has no
-version test, and is left as it stands. **The next word is units on 4171**, who 7's record 7, on run2403's ranges.
+version test, and is left as it stands. ~~**The next word is units on 4171**, who 7's record 7, on run2403's ranges.~~
+Answered by item 5213 (§93): the dying Citizen holds its place in the bell's ten, and row 95 is whole.
 
 ## 93. Parity held out, twenty-second, row 95 from 4171: the dying Citizen holds its place in the bell's ten (item 5213)
 
