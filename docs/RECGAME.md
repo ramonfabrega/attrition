@@ -10260,7 +10260,8 @@ through its stored clock keeps the offer, and its President beside it drops the 
 `constr_time` turns it red on the second assert; `tools/mutate.py`, `mutation: held — zsh exited 101`.
 
 **After.** `print_ranges … 2558 13333` reads 0 ranges: the record holds sets to 8370, where the tracer's 20 GiB
-cap ended it, so every line agrees on 2558 to 8370. The next word, **9328** (units, guys), lies past the record.
+cap ended it, so every line agrees on 2558 to 8370. ~~The next word, **9328** (units, guys), lies past the record.~~
+Taken (run2383, the pass) and built: §81, row 85 to 9441.
 
 **Diff-backed**: every line through 9327 on row 85, and the make-list on 2560. That the President arm is the one that
 applied to `5/2028` is read from the listing (the only arm a French wonder reaches) and the closed print, not from a
@@ -10425,3 +10426,65 @@ refuses the dead unit, `group_action_attack_slot` issues it. **Mutation**: case 
   building.
 
 **The next word, 11124** (units). run2378's ranges end at 6833, so the next word needs a ranges take.
+
+## 81. Parity held out, twenty-first: row 85 from 9328, a bribed unit's trackless crew face the unit's angle (item 5201)
+
+**Row 85's first parting moves 9328 → 9441** (units, guys and ammo; world 9446, groups 9449, builds and leaders 9451,
+cities 9455, deaths 9458, goods 9879, items and walls whole), on run2370 (Great Lakes, Industrial start, the Huge map
+with eight seats). Row 105 held as pinned. Re-pinned with `repin_held.py --row 85 --write`.
+
+**The value diff, 9328** (run2383, `print_ranges … item5178-row085-24000.rcx run2383/map-14 9326 9328 --all`): 9326
+and 9327 agree on every line. On 9328 four ranges part, the units line's and the guys line's copies of two figures of
+who 1's unit record 88 (TypeIndex 269, land, four figures, at (641, 38567)), which neither side prints on 9327. Guys 1
+and 3 have no track (`gpiece` 19227 and 44571). Ours has their `angle` and `des_angle` −2029096344; theirs has
+1927872512 for both, with `last_angle` 1927872512 on both sides. Guy 0 reads `angle` −2029096344, `last_angle` and
+`des_angle` 1927872512 on both sides; guy 2 (track (−96, 144)) reads 1927872512 on both. The unit's `angle` (`+0x50`)
+is 1927872512 and `dest_angle` 1431655765 on both.
+
+`--rec units:88` over 9324 to 9340: from 9329 guy 0 turns (2146566760, then 2027262568) and the trackless crew turn
+with it on both sides. Every field of the unit agrees from 9329.
+
+**Which side acted: ours.** A probe behind `RON_PROBE_5201`, committed and reverted whole, put a backtrace in
+`guy_set_angle` and `do_turn_anim` for who 1's 88. It fired once, on the tick from 9327: `work → do_cast →
+do_cast_targeted → cast_bribe_unit → unit_swap_team → copy_figure → set_new_location_turning → guy_set_angle`, the
+angle 1927872512 with the snap. Unit 88 is the copy who 1's Bribe made, and its birth is why 9327 prints no record 88
+of who 1.
+
+**The listing.** `Unit::swap_team@006118d0` sets the copy down with `set_new_location(…, 1, 1)`. Its `param_4` arm
+calls `Guy::set_angle(guy 0, angle, 1)`, and `Guy::set_angle@005d9010:64` snaps every crew figure from the type's
+`+0x304` up to the same angle, `angle` and `last_angle` both (`set_angle(crew, des_angle, 1)`), with `des_angle`
+written at `:28`. The per-guy loop that follows (`006118d0:81`–`105`) copies the old figure's `angle` (`+0x18`) back
+onto the squad alone, `0 .. guy_mark`, which is guy 0. Nothing turns the crew to it. `Guy::do_turn@005d97a0:37`
+turns a trackless crew figure with guy 0 on guy 0's next turn, which `Guy::move`'s standing arm makes on the next
+frame because guy 0's `des_angle` is not its `angle`. This crate printed a trackless crew figure with guy 0's
+facing always (`guy_record_bytes`), which is true from any turn or snap of guy 0 and false between the copy and the
+next turn.
+
+**Built.** [`Guy::own_angle`] (`crates/sim/src/units/anim.rs`) holds a trackless crew figure's own `angle` while it is
+not guy 0's. `copy_figure` (`crates/sim/src/spells/bribe.rs`) sets it to the unit's `angle` on the live arm when that
+differs from the copied facing. The guys line prints it as `angle` and `des_angle`. It is cleared by guy 0's
+`do_turn` (`Sim::do_turn_anim`), by the movement step when guy 0's facing moved (the trackless crew's late heads),
+by a snapping crew loop (`Sim::crew_des`) and by `seat_guys`. The heads take `last_angle` from it while it stands,
+and `update_gpiece`'s trackless → tracked arm starts the new body facing it.
+
+**Test**: `a_bribed_unit_s_trackless_crew_face_the_unit_s_angle` (sim, `spells/cast/tests.rs`). **Mutation**: the
+copy's crew left with no own angle fails it on guy 1's `angle`; `tools/mutate.py`, `mutation: held — zsh exited 101`.
+
+**After.** `print_ranges … run2383/map-14 9326 9445` reads nothing on 9328 to 9440. The score test reads units and
+guys 9,440 → 9,441 states agreeing, of 13,333.
+
+**Diff-backed**: guys 1 and 3's `angle` and `des_angle` on 9328, and the turn with guy 0 from 9329, on row 85. That
+the crew loop snaps before the squad's copy is read from the listing.
+
+**Not established.**
+- A copy whose guy 0 does not turn on its next frame (its `guy_flags & 2` set by a push, say): the crew would keep
+  their own angle into a second frame, and ours clears it only on guy 0's turn or a snap. No row has reached it.
+- A tracked crew figure that loses its track keeps its own `angle` in the original (`Guy::update_gpiece@005d8530`
+  writes none). Ours' `update_gpiece` tracked → trackless arm does not carry it (§76 carries only the point).
+- The bribe's target's owner, and why who 1's caster cast on 9327, are not read. Both sides agree on the cast.
+
+**The next word, 9441** (units, guys, ammo). On 9441 `print_ranges … 9326 9445` parts who 1's record 24 (slot 447,
+TypeIndex 100, at (1128, 35832)) on guy 0's `cur_anim` (ours 12, theirs 13), who 5's record 164 (slot 1817,
+TypeIndex 137, at (62664, 32952)) on `end_time` (ours 44, theirs 34) and `cur_anim` (1, 0), who 5's record 181 (slot
+2137, TypeIndex 100) on `cur_anim` (11, 13), and ammo record 4's landing (`land_x`/`land_y` (63933, 29950) ours,
+(63925, 29956) theirs). run2383's ranges cover it.

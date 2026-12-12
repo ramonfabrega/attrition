@@ -92,7 +92,7 @@ impl Sim {
             }
             guy.last = Some(match guy.follow {
                 Some(f) => (f.body.pos, f.facing),
-                None => (guy.point(m.body.pos), m.facing),
+                None => (guy.point(m.body.pos), guy.own_angle.unwrap_or(m.facing)),
             });
             guy.move_head_heights();
             if guy.follow.is_none() {
@@ -192,10 +192,17 @@ impl Sim {
         }
         let unit = &mut self.units[i];
         unit.movement.facing = follow.facing;
-        // The trackless crew's heads, after guy 0's turn (above).
+        // The trackless crew's heads, after guy 0's turn (above). A turn
+        // of guy 0's turned them with it (`Guy::do_turn@005d97a0:37`); a
+        // figure guy 0 did not turn keeps its own angle (item 5201).
+        let lead_turned = follow.facing != facing;
         for g in late {
             let guy = &mut unit.guys[g];
-            guy.last = Some((guy.point(m.body.pos), follow.facing));
+            if lead_turned {
+                guy.own_angle = None;
+            }
+            let angle = guy.own_angle.unwrap_or(follow.facing);
+            guy.last = Some((guy.point(m.body.pos), angle));
             guy.move_head_heights();
             // A parked figure's own `Guy::move` (item 5193): to the `des`
             // guy 0's crew loop wrote above, which is guy 0's point.
@@ -344,6 +351,9 @@ impl Sim {
                 // the seat's `INITIAL`.
                 if snap && g >= crate::units::anim::SQUAD_SIZE {
                     guy.last = guy.last.map(|(point, _)| (point, angle));
+                    // `set_angle(crew, des_angle, 1)` writes its `+0x18`
+                    // (item 5201).
+                    guy.own_angle = None;
                 }
                 continue;
             };
