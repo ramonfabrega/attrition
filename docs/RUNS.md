@@ -50185,3 +50185,23 @@ through `viadriver.sh golden_capture.sh` and waited on with `waitrun.sh` in the 
   On 22114 groups record 130 (who 2, pool slot 2, `army` −1) parts: `num` 1 ours and 0 theirs, `role` 329731
   (`0x50803`) ours and 0 theirs, and the member arrays (`list[0]` 26) in ours alone. Item 5209's.
 - Filed with `filerun.py run2402 heldout21-row045-ranges-22106` (linked).
+## run2404 — parity held out, twenty-second, row 115's file from 3984 to 4238 with every line's ranges (2026-12-12, item 5211, `att-5211`)
+
+`docs/journal/2026-12-12-item-5211.md`, `docs/RECGAME.md` §91. **What the disk could not answer**: run2399 holds row
+115's sums alone (Southwest Mesa, the first age, the Huge map with eight seats); units and guys part on 3988, and the
+solve's one one-byte fit is a candidate. The take: `zsh tools/pass_takes.sh ~/Library/Caches/attrition/gates/item-5211
+--wait 600`, with `takes.tsv` holding `run2404 item5198-row115-24000.rcx 4238 3988`; the launch line is
+`pass_takes.sh`'s own (`--end-frame 4238 --allow-early-end`, `cover=1`, `RNG_FROM=3984`, `RNG_MASK=0xfff`).
+
+- **The run**: pool lane 2, launched 12:58:26 −05:00, exited 13:03:40 (314 s launch to exit), `waitrun.sh` exit 0,
+  `success` true, `last_frame` 4238, `ended_early` false, relaunched: none, page faults 0. Map 10, seed 12345. The
+  console was idle 76,509 s before the launch (`away.sh`). Disk 169 GB free before, 165 after.
+- **The same game as run2399**: `takes_agree.py` over 4,239 shared frames, to 4237, agrees on every one.
+- `rontrace.ranges` 396,151,972 bytes, SHA-256
+  `5e2ec670f1d13343d199560f436ebf0c3ab4883dc9b4d6d24a8489f174afb243`; `rontrace.log` 64,346,592 bytes, SHA-256
+  `d741b84d1fd3e9ef1fe0830a5080f4e13f53623ef2b31f9a2da784bb407bed1b`, and its sums file 19,171,296.
+- **Printed** (`print_ranges … item5198-row115-24000.rcx run2404/map-10 3984 3989`): 3985 to 3987 agree. On 3988 one
+  record parts on units and guys: who 7's Citizen `7/7` (TI 50), guy 0's `angle`, −659292160 ours and −727121920
+  theirs; on 3989 its `last_angle`, `end_time` (15, 32), `cur_anim` (26, 27) and `stopped` (0, 1). The solve's fit
+  (record 13's `myhits..launch_frames`) is not among them. Item 5211's; with its build, 3984 to 4238 print 0 ranges.
+- Filed with `filerun.py run2404 heldout22-row115-ranges-3984-4238` (linked).

@@ -10841,3 +10841,39 @@ trunk of the hour, `64606cbb3`). Each row's first parting, ours then theirs:
 **What is not established.** Whether the two parted rows part on one rule or two: no leaf is read before the last
 pin (DECISIONS 170 §4). The solves are in item 5198's journal. The seam walk (`held_seams`) was not run, on 5126a's
 ground.
+
+## 91. Parity held out, twenty-second: row 115 from 3988, an age's snap is not a turn (item 5211)
+
+**Row 115's first parting moves 3988 → whole** (units and guys, then builds 6353 and the rest; walls alone were whole):
+all twelve lines agree on all 24,001 states of run2399 (Southwest Mesa, the first age, the Huge map with eight
+seats). Read on run2404's ranges from 3984 to 4238.
+
+**The value diff, 3988** (`print_ranges … item5198-row115-24000.rcx run2404/map-10 3984 3989`): 3985 to 3987 agree.
+On 3988 one record parts, who 7's Citizen `7/7` (TI 50, land, order `GATHER` on `7/2001`): guy 0's `angle`,
+−659292160 ours and −727121920 theirs. Both sides hold the unit's `angle` (`+0x50`) −727121920, `dest_angle`
+−659292160, guy 0's `des_angle` −727121920, `last_angle` −659292160, and the walk restarted (`cur_anim` 26, `1/15`).
+On 3989 theirs plays the gather's `27 1/32`, `stopped` 1; ours turns then, a frame late. The solve's one-byte fit
+(record 13's `myhits..launch_frames`) is not the parting.
+
+**Which side acted: ours skipped the standing turn.** On the tick that makes 3987 the unit arrives from a move, and
+who 7 enters an age after the units; `Sim::age_snap_units` snaps the figure to its heading, the move's angle
+−659292160. On the tick that makes 3988 the gather turns the unit to −727121920 with `Unit::set_angle(a, a, 0)`, and
+the figure, on its point, is owed the turn. `Guy::move@005d9240:108` takes it when `guy_flags & 2` is clear, at once
+for a standing foot figure (`turn_speed` instant on `last_speed` 0). Ours (probe `RON_PROBE_5211`, reverted whole)
+read the bit as `facing != frame_facing`, −659292160 against −834011136, the facing its own step left before the
+age: the snap had moved `facing` and not `frame_facing`. In the original only `Guy::do_turn@005d97a0:15` sets the
+bit, `Guy::process@005e0230:28` clears it after each `Guy::move`, and `Guy::set_angle@005d9010` (the age's snap,
+`set_angle(guy, +0x50, 1)`) writes `+0x64`, `+0x18` and `+0x1c` and no `guy_flags`. So theirs' bit was clear.
+
+**Built.** `Sim::age_snap_units` (`crates/sim/src/tech/gain.rs`) writes `frame_facing` with the facing, as
+`Sim::guy_set_angle`'s snap arm does. `print_ranges … run2404/map-10 3984 4238` reads 0 ranges differ, and the score
+test reads row 115 whole to 24,001; row 95 is unmoved.
+
+**Test**: `an_age_s_snap_leaves_the_next_standing_turn_to_the_figure` (sim, `harness_tests.rs`). **Mutation**: the
+`frame_facing` write dropped; `tools/mutate.py`, `mutation: held — zsh exited 101`.
+
+**What is not established.**
+- Rows 15 and 115 are one map, seed and human order stream, and row 15 is whole. Whether who 7 meets the same
+  arrival, age and gather in row 15 was not read.
+- The other snaps that write `facing` without `frame_facing` (`Sim::plane_snap_angle`, `ai::transport`'s unload,
+  `garrison.rs:966`'s `last`) were not checked against this bit; no row reaches one at a parting.
