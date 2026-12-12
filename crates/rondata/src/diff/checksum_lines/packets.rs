@@ -1732,6 +1732,15 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          group 387's one Group::action_attack, finish_insert's re-issue of its leader 6/14's \
          copied ATTACK on 1/46 (uid 323, dead); no word walks it",
     ),
+    (
+        "run2365",
+        4957,
+        "the twentieth battery's row 30 with a packet at 4957, who 2's site refused (item \
+         5184): step4.py with a hook at 006e250c reads enemy_object_in_cell walking cell \
+         (11, 52)'s object chain to who 4's dead 4/29; the lane filed it with no section in \
+         docs/RUNS.md, so no tree counted it until the pass of 2026-12-11 headed it \
+         (DECISIONS 183 §7); no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1812,7 +1821,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5165: run2339's packet at 8039 named, not held, (182, …, 72).
 // Item 5168: run2342's packet at 6404 named, not held, (183, …, 73).
 // Item 5200: run2382's packet at 6582 named, not held, (184, …, 74).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (184, 87, 7, 12, 1, 3, 74);
+// The pass of 2026-12-11: item 5184's run2365 packet at 4957 named, not held, (185, …, 75).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (185, 87, 7, 12, 1, 3, 75);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.

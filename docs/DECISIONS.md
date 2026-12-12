@@ -22014,7 +22014,10 @@ frame (`pass-1211/takes.log`).
 - **run2365 had no section in `docs/RUNS.md`.** Item 5184 took it, read it
   and cited it in `docs/RECGAME.md` §66. No test reads its packet, so no
   score rested on an unlisted capture. The pass headed it from the journal
-  and the receipt. Runs 2362 to 2364 and 2374 to 2376 were reserved and not
+  and the receipt, and the packets' wiring pin then counted it for the
+  first time and turned the pass's first gate red: the packet is named,
+  `CENSUS` (184, …, 74) → (185, …, 75), `Checksum:` packets 107 of 185. A
+  capture with no section is invisible to every pin that would ask for it. Runs 2362 to 2364 and 2374 to 2376 were reserved and not
   taken.
 - **The seam walk**: 168 walks, 4 open, 21 tests green in 2,951 s, and no
   hook an open row enters that no whole row does.

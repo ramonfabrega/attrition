@@ -123,6 +123,9 @@ before it is `2026-12-10-fable-pass-twenty-first.md`.*
 
 ## The gate
 
-`gate-pass-1211.log`, whole with `--require-fixtures`, on the pass's commit. Its verdict is the log's last line,
-which `handover.py push` reads before anything is pushed. Before the commit the pass ran `tools/guard.sh` and the
+`gate-pass-1211.log`, whole with `--require-fixtures`, on the pass's commit, was red at its merge pins in 7.5
+minutes on `every_packet_is_wired_to_its_game_or_named`: heading run2365 in `docs/RUNS.md` made its packet this
+tree's for the first time, and no list named it. The second commit names it, `CENSUS` (184, …, 74) → (185, …, 75)
+and `Checksum:` packets 107 of 184 → 185. `gate-pass-1211b.log` is that commit's whole gate. Its verdict is the
+log's last line, which `handover.py push` reads before anything is pushed. Before the commit the pass ran `tools/guard.sh` and the
 tools' own tests green on the tree.
