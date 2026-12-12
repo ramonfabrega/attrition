@@ -1841,5 +1841,9 @@ mod tests {
             built.sim.command().tick();
         }
         crate::diff::harness::debug_watch(&built, built.sim.frame);
+        for s in [679usize, 49, 1075, 1331, 904, 1274, 1461, 603, 846, 45] {
+            let u = &built.sim.units[s];
+            eprintln!("PROBE5213 slot {s} = {}/{} TI {} alive {} hp {} pos {:?} orders {:?}", u.owner, u.index, u.type_index, u.alive(), u.health, u.pos, u.orders.iter().map(|o| o.index()).collect::<Vec<_>>());
+        }
     }
 }
