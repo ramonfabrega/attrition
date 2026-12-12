@@ -2027,14 +2027,6 @@ impl Sim {
         let Some(ty) = self.buildings[b].ty else {
             return;
         };
-        if std::env::var_os("RON_PROBE_5216").is_some() && (4400..=4416).contains(&self.frame) {
-            let bb = &self.buildings[b];
-            eprintln!(
-                "P5216 f{} mask_building b {} on {} owner {} index {} ty {} {} pos {:?} corner {:?} alive {} started {} dock {}",
-                self.frame, b, on, bb.owner, bb.index, ty, "", bb.pos,
-                self.tile_corner(ty, bb.pos), bb.alive, bb.started, build::is_dock(&self.tables.build_types, ty)
-            );
-        }
         // `mask_me@006312a0`'s **first** write, before the footprint walk:
         // the flag on the cell holding the building's own position
         // (`cells[y / 0x300 * xs + x / 0x300].flags |= 0x4000`, and
@@ -2167,13 +2159,6 @@ impl Sim {
             self.tables.build_types[ty].x_size,
             self.tables.build_types[ty].y_size,
         );
-        if std::env::var_os("RON_PROBE_5216").is_some() {
-            let bb = &self.buildings[b];
-            eprintln!(
-                "P5216 f{} mask_dock_water b {} on {} owner {} index {} corner {:?} size {:?} alive {} started {}",
-                self.frame, b, on, bb.owner, bb.index, corner, (xs, ys), bb.alive, bb.started
-            );
-        }
         for dx in -3..xs + 3 {
             for dy in -3..ys + 3 {
                 let t = Pos::new(corner.x + dx, corner.y + dy);
