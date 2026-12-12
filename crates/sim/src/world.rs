@@ -2220,6 +2220,19 @@ impl World {
         let c = Self::cell_of_tile(t);
         let mut d = self.cell_data(c);
         let (mask, bad) = bad_path_step(self.tiles[i], d.bad, on);
+        if std::env::var_os("RON_PROBE_5216").is_some()
+            && t.y == 219
+            && (56..=58).contains(&t.x)
+            && bad != d.bad
+        {
+            let bt = std::backtrace::Backtrace::force_capture().to_string();
+            let names: Vec<&str> = bt
+                .lines()
+                .filter(|l| !l.trim_start().starts_with("at "))
+                .take(14)
+                .collect();
+            eprintln!("P5216 tile {:?} on {} bad {} -> {} :: {}", t, on, d.bad, bad, names.join(" | "));
+        }
         if bad != d.bad {
             d.bad = bad;
             self.set_cell_data(c, d);
