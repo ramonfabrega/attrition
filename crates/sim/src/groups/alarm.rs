@@ -122,6 +122,11 @@ impl Sim {
     /// `find_city_at` accepts for its own city 10.
     pub(crate) fn peasant_alarm(&mut self, u: usize) {
         let who = self.units[u].owner;
+        if std::env::var("RON_PROBE_5213").is_ok() && who == 7 {
+            let c = self.find_city_at(who, self.units[u].pos, None);
+            let cb = c.map(|c| (c, self.cities.cities[c].building, self.cities.cities[c].alarm, self.buildings[self.cities.cities[c].building].alive, self.buildings[self.cities.cities[c].building].active, self.buildings[self.cities.cities[c].building].index));
+            eprintln!("PROBE5213 alarm f{} 7/{} human {} diff {} peasant {} hp {} city {cb:?}", self.frame, self.units[u].index, self.cities.nation[who as usize].human, self.ai_difficulty(), self.is_peasant(u), self.units[u].health);
+        }
         if self.cities.nation[who as usize].human || self.ai_difficulty() < 2 || !self.is_peasant(u)
         {
             return;
