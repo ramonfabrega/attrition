@@ -503,9 +503,6 @@ impl Sim {
     /// `init_real` took ([`crate::units::anim::Guy::flag_piece`]); `docs/TECH.md`,
     /// "The piece moves with the age".
     pub(crate) fn age_snap_units(&mut self, who: Player) {
-        if std::env::var_os("RON_PROBE_5211").is_some() && (3980..=3990).contains(&self.frame) {
-            eprintln!("P5211A f{} age_snap_units who {:?} 7/7 {:?}", self.frame, who, self.units.iter().find(|u| u.owner == 7 && u.index == 7).map(|u| (u.movement.facing.0, u.movement.frame_facing.0, u.movement.heading.0)));
-        }
         for u in 0..self.units.len() {
             if !self.units[u].alive() || self.units[u].owner != who {
                 continue;
