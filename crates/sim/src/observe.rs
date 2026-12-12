@@ -598,6 +598,19 @@ impl Sim {
             .collect()
     }
 
+    /// **What a building's piece is chosen by**, besides its type: the
+    /// nation of its founder (0 for a founder with no seat) and the age it
+    /// is drawn at ([`Sim::build_max_age`]) — [`BuildingScene::tribe`] and
+    /// [`BuildingScene::age`], read here so that a reader wanting only the
+    /// piece need not build the whole [`Scene`] (item 5204).
+    pub fn building_look(&self, i: usize) -> (usize, i32) {
+        let b = &self.buildings[i];
+        (
+            self.tech.get(b.founder as usize).map_or(0, |p| p.tribe),
+            self.build_max_age(i) as i32,
+        )
+    }
+
     /// This tick's drawable state as `viewer` sees it, or everything when
     /// `viewer` is `None`. Reads only; see the module note.
     pub fn observe(&self, viewer: Option<Player>) -> Scene {
@@ -712,8 +725,8 @@ impl Sim {
                 orig_ty: b.orig_ty,
                 job_counter: b.job_counter,
                 construct_time: self.construct_time_of(i),
-                tribe: self.tech.get(b.founder as usize).map_or(0, |p| p.tribe),
-                age: self.build_max_age(i) as i32,
+                tribe: self.building_look(i).0,
+                age: self.building_look(i).1,
                 // A record in the list — `farm.valid` is `Farms::add`'s,
                 // and a farm the harness stood up from a dump joins the
                 // list without it.
@@ -856,15 +869,27 @@ impl Sim {
     /// **Guy `k`'s own point and facing** (`GuyData` `x`, `y`, `angle`):
     /// a crew body's where it follows one; guy 0's own body
     /// (`Movement::body`, `GuyData +0xc`), which a push that does not move
-    /// the guys leaves behind its unit's `pos` (item 4027); otherwise the
-    /// unit's. The door draws a figure here, and a death record lies here
-    /// (item 4191, [`crate::combat::Lie`]).
+    /// the guys leaves behind its unit's `pos` (item 4027); and a
+    /// trackless crew figure's guy 0's body too, or its own parked point
+    /// ([`crate::units::anim::Guy::parked`]), as the guys line prints it
+    /// (item 4460, `docs/CHECKSUM.md` §23.12). The door draws a figure
+    /// here, and a death record lies here (item 4191,
+    /// [`crate::combat::Lie`]). **Never the unit's `pos` for a crew
+    /// figure** (item 5202, `docs/RECGAME.md` §79): row 105's Supply Wagon
+    /// `1/55` (TI 63) dies on 7748 a step behind its `pos`, and theirs'
+    /// two crew records lie on guy 0's point, (60573, 46870).
     pub(crate) fn figure_point(&self, i: usize, k: usize) -> (Pos, Angle) {
         let u = &self.units[i];
-        let own = if k == 0 { u.movement.body.pos } else { u.pos };
-        match u.guys.get(k).and_then(|g| g.follow) {
+        let guy = u.guys.get(k);
+        match guy.and_then(|g| g.follow) {
             Some(f) => (f.body.pos, f.facing),
-            None => (own, u.movement.facing),
+            None => {
+                let parked = guy.and_then(|g| g.parked).filter(|_| k != 0);
+                (
+                    parked.map_or(u.movement.body.pos, |p| p.at),
+                    u.movement.facing,
+                )
+            }
         }
     }
 

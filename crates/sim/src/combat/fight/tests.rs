@@ -9961,3 +9961,39 @@ fn a_captain_s_near_is_the_holder_of_its_number_not_the_dead_slot() {
     sim.units[me].near = None;
     assert_eq!(sim.near_holding(me), None, "no near, no holder");
 }
+
+/// **A trackless crew figure's death record lies on guy 0's body, never on
+/// the unit's `pos`** (item 5202, `docs/RECGAME.md` §79). Row 105's Supply
+/// Wagon `1/55` (TI 63, three figures, no track) dies on 7748 with its
+/// `pos` a step ahead of guy 0's body: theirs' three records lie on
+/// (60573, 46870), guy 0's point; ours laid the two crew records on the
+/// `pos`, (60596, 46878).
+#[test]
+fn a_trackless_crew_figure_s_record_lies_on_guy_zero_s_body() {
+    let (mut sim, ty) = at_war();
+    let body = Pos::new(60573, 46870);
+    let ahead = Pos::new(60596, 46878);
+    let u = put(&mut sim, 1, ty, ahead);
+    sim.units[u].pos = ahead;
+    sim.units[u].movement.body.pos = body;
+    for piece in [4237, 16909, 29581] {
+        sim.units[u]
+            .guys
+            .push(crate::units::anim::Guy::fresh(piece));
+    }
+    sim.seat_guys(u);
+    assert!(
+        sim.units[u].guys.iter().all(|g| g.follow.is_none()),
+        "no figure has a track"
+    );
+    sim.units[u].health = 0;
+    sim.close_unit(u, 3, 7748, Some(CasualtyPose::Unarmed));
+    let d = sim.combat.deaths.last().expect("a record");
+    assert_eq!(d.figures.n, 3, "one record a figure");
+    for k in 0..3 {
+        assert_eq!(
+            d.figures.place[k].pos, body,
+            "figure {k}'s record lies on guy 0's body"
+        );
+    }
+}

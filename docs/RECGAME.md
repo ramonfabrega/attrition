@@ -10326,6 +10326,49 @@ being set is the dump's.
 records part, deaths 71 and 74, at bytes 8, 12 and 16 of `first_frame..unit_crew`: ours `0xb4`, `0x1e`, `0xa2`,
 theirs `0x9d`, `0x16`, `0xa1`. The same on 7750. Units part on 7974. run2380's ranges cover both.
 
+
+**Row 105 from 7749: a trackless crew figure's record lies on guy 0's body (item 5202).** The first parting moves
+7749 → 7974 (units, builds, ammo and guys; deaths 7749 → 7991, 7,854 → 7,991 states agreeing; groups 7983, leaders
+7980, world 7978, cities 7986, goods 8138, items 10192, as before). Re-pinned with `repin_held.py --row 105 --write`;
+row 85 holds as pinned on the same score.
+
+*The value diff, 7749* (`print_ranges … run2380/map-18 7747 7750 --rec deaths:-1`). Who 1's Supply Wagon `1/55` (TI
+63, land, three figures, pieces 4237, 16909 and 29581, no track on any: `track_dx`/`track_dy` 0 on both dumps) dies
+on sim frame 7748, `cur_anim` 19 (dtype 3, a direct blow; the type is neither foot nor mounted, so no lethal turn
+re-lays the crew), ammo −1. Three records: 69 (guy 0) agrees on both sides at (60573, 46870, z 161). Records 71 and 74,
+the two crew figures, part at bytes 8, 12 and 16 of `first_frame..unit_crew`, the record's `x`, `y` and `z`:
+
+| record | figure | ours `x`, `y`, `z` | theirs `x`, `y`, `z` |
+|---|---|---|---|
+| 71 | 1 (16909) | 60596, 46878, 162 | 60573, 46870, 161 |
+| 74 | 2 (29581) | 60596, 46878, 162 | 60573, 46870, 161 |
+
+*The direction: ours laid the crew on the unit's `pos`.* On 7748's dump the unit's `x`/`y` is (60573, 46870) and every
+figure's body (60536, 46864): the unit's point runs a step ahead of the guys'. `Sim::figure_point`, which
+`death_lie` reads, took guy 0's own body for figure 0 and the unit's `pos` for a crew figure with no `Follow`. The guys
+line has printed a trackless crew figure on guy 0's body since item 4460 (CHECKSUM §23.12), and theirs' records lie
+there. A probe on `relay_crew_on_turn` (committed and reverted whole) printed no line for `1/55`: the lethal turn is
+not the path.
+
+**Built.** `figure_point` lays a trackless crew figure on guy 0's body, or on its own parked point
+(`Guy::parked`, item 5193), as the guys line does (`crates/sim/src/observe.rs`). Test:
+`a_trackless_crew_figure_s_record_lies_on_guy_zero_s_body` (sim, `combat/fight/tests.rs`). Mutation: the crew back on
+the unit's `pos` (`tools/mutate.py`) turns it red, figure 1 at (60596, 46878): `mutation: held — zsh exited 101`.
+After: `print_ranges … 7745 7980` reads no deaths range; units, builds, ammo and guys part first on 7974.
+
+**Diff-backed**: every line through 7973 on row 105, records 69, 71 and 74 on 7749 and 7750. Read from ours' code
+alone: that the unit's `pos` was (60596, 46878) on 7748's tick; the dumps print only the state after it.
+
+**Not established.**
+- The `figure_point` change moves where the door draws a trackless crew figure too (`observe.rs`, the door's
+  figures). No renderer pin was run in the lane.
+
+**The next word, 7974** (units, builds, ammo, guys). `print_ranges … 7745 7980`: who 1's `1/34` (slot 2367, TI 329)
+targets `ox` 2006 in ours and 2037 in theirs (`order.target` `uid` 261 against 231; `order.attack` `in_range` 0 against
+1, `new_ord` 1 against 0), and builds 2006 and 2037 swap `targeted`. Also on 7974: `2/115`'s (TI 294) `cruising_alt`
+1600 against 1800, `3/28`'s (TI 131) guy `end_time` and `cur_anim`, `7/22`'s (TI 245) `cur_anim`. run2380's ranges
+cover it.
+
 ## 80. Parity held out, twenty-first: row 65 from 6583, a group attack on a dead unit's slot is issued (item 5200)
 
 **Row 65's first parting moves 6583 → 11124** (units; ammo, deaths and guys 11125, leaders and world 11126, builds and
