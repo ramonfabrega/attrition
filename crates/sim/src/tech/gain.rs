@@ -511,6 +511,17 @@ impl Sim {
             let pos = self.units[u].pos;
             let angle = self.units[u].movement.heading;
             self.units[u].movement.facing = angle;
+            // **The snap is not a turn** (item 5211, `docs/RECGAME.md` §91):
+            // `Guy::set_angle@005d9010` writes `+0x64`, `+0x18` and `+0x1c`
+            // and no `guy_flags` (`+0x9a`); only `Guy::do_turn@005d97a0:15`
+            // sets its `2`. So the facing the next `Guy::move` measures its
+            // turns from moves with it ([`crate::Movement::frame_facing`], as
+            // [`Sim::guy_set_angle`]'s snap arm), and a standing figure takes
+            // its turn the next frame (`Guy::move@005d9240:108`). Row 115's
+            // Citizen `7/7` (TI 50): its age snaps it to its move's angle
+            // after the units on 3986, its gather turns it on 3987, and
+            // ours read the snap as a turn and stood a frame.
+            self.units[u].movement.frame_facing = angle;
             self.units[u].movement.body.pos = pos;
             self.coll_follow(u);
             self.crew_des(u, pos, angle, true);

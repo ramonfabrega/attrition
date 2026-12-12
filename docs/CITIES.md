@@ -2099,7 +2099,13 @@ walk runs `BASE_GOODTYPES` while `< 6` and skips `KNOWLEDGE`; the first
 strictly under a 999999 seed, Food when none is; item 4533, diff-backed by
 the 2017 sample's 5485, where the crate paid Knowledge and the original
 Metal); **a Russian victim with `RUSSIAN_PLUNDER_STEAL` receives the
-plunder of its own city** and the captor only the hero cut. **The first
+plunder of its own city** and the captor only the hero cut, **unless the
+city is its capital** (`:471`–`:495`: on a game newer than
+`xpack_rtm_version`, every Extended Edition game, the steal is `local_30 ==
+0`, the city's `flags & 0x10` read at `:151`; older games steal every city;
+item 5210, *diff-backed* by row 95 of the twenty-second, run2403's 3421,
+where the French took the Russian capital and the original paid the French
+500 of each good but Knowledge). **The first
 capital loss**: `O.leader_flags |= 0x400000`; `base = max(base,
 CAPITAL_PLUNDER (500))` (team styles 1, 2, 9: `CAPITAL_PLUNDER_ASSASSIN ×
 max(1, nations − eliminated)`), paid into **every** usable good, Knowledge
