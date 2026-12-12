@@ -350,9 +350,6 @@ impl Sim {
             return false;
         };
         let me = Obj::Unit(u);
-        if std::env::var("RON_PROBE_5205").ok().and_then(|v| v.parse::<i64>().ok()).is_some_and(|f| self.frame + 1 >= f && self.frame <= f) {
-            eprintln!("P5205 do_attack_fight f{} u{} {}/{} ti {} order {:?} rech {}", self.frame, u, self.units[u].owner, self.units[u].index, self.units[u].type_index, a, self.units[u].combat.recharging);
-        }
         // **`fight`'s arguments, as `do_attack` passed them**: the order's
         // `(ox, whom)` at entry. `Unit::fight@005fd4d0` copies them at
         // `5fd4ec`/`5fd4ef` to `-0x1c`/`-0x20(%ebp)`, which the follower's
@@ -627,19 +624,6 @@ impl Sim {
             }
         };
         let mut capturable = 0;
-        if self.units[u].owner == 1 && self.units[u].index == 34 && std::env::var("RON_PROBE_5205").ok().and_then(|v| v.parse::<i64>().ok()).is_some_and(|f| self.frame + 1 >= f && self.frame <= f) {
-            if let Some(t) = target {
-                let (mw, tw) = (self.owner_of(me), self.owner_of(t));
-                let (fr, c, st, se, w1, w2) = (self.frame, self.valid_target_const(me, t), self.struck(t), self.target_is_seen(me, t), self.at_war_with(mw, tw), self.at_war_with(tw, mw));
-                let ce = matches!(t, Obj::Building(b) if self.capture_eligible(b));
-                let vt = self.valid_target(me, t);
-                eprintln!("P5205 vt f{fr} target {t:?} const {c} struck {st} seen {se} war {w1} {w2} cap_elig {ce} vt {vt}");
-                if let Obj::Building(b) = t {
-                    let bd = &self.buildings[b];
-                    eprintln!("P5205 bld b{} {}/{} alive {} active {} ty {:?} damage {:?}", b, bd.owner, bd.index, bd.alive, bd.active, bd.ty, bd.damage);
-                }
-            } else { eprintln!("P5205 vt f{} no target", self.frame); }
-        }
         if target.is_none_or(|t| !self.valid_target_out(me, t, Some(&mut capturable))) {
             // **The capture approach** (item 3528, `docs/ORDERS.md` §7.2):
             // `Unit::fight@005fd4d0`, `005fd8d1`–`005fda9b`, the first arm

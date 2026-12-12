@@ -1114,15 +1114,9 @@ impl Sim {
                 continue;
             }
             if !self.farm_record_slot_complete(b) {
-                if std::env::var("RON_PROBE_5205").ok().and_then(|v| v.parse::<i64>().ok()).is_some_and(|f| self.frame + 3 >= f && self.frame <= f) {
-                    eprintln!("P5205 farm f{} b{} {}/{} incomplete", self.frame, b, self.buildings[b].owner, self.buildings[b].index);
-                }
                 continue;
             }
             let empty = self.buildings[b].farm.advance();
-            if std::env::var("RON_PROBE_5205").ok().and_then(|v| v.parse::<i64>().ok()).is_some_and(|f| self.frame + 3 >= f && self.frame <= f) {
-                eprintln!("P5205 farm f{} b{} {}/{} empty {} state {:?} adds {:?}", self.frame, b, self.buildings[b].owner, self.buildings[b].index, empty, self.buildings[b].farm.state, self.buildings[b].farm.adds);
-            }
             let chance = if empty >= 12 {
                 20
             } else if empty >= 5 {

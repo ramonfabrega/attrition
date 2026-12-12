@@ -1218,21 +1218,6 @@ impl Sim {
                     // above who 2's `2/248` and `2/17`, and the search of
                     // who 1's `1/236` stops at `2/17`, its eleventh unit;
                     // theirs scored the building and took it.
-                    let p5205 = matches!(attacker, Obj::Unit(ui) if self.units[ui].owner == 1 && self.units[ui].index == 34) && std::env::var("RON_PROBE_5205").ok().and_then(|v| v.parse::<i64>().ok()).is_some_and(|f| self.frame == f);
-                    if p5205 {
-                        for o in self.object_chain(cell) {
-                            if o == Obj::Building(370) || o == Obj::Building(402) {
-                                let bow = building_on_walk(self, o);
-                                let vt = self.valid_target(attacker, o);
-                                let sa = self.search_admits(o, flags);
-                                let ctr = if let Obj::Unit(i) = attacker { self.check_target_reaches(i, o, duty) } else { true };
-                                let poor = self.poor_target(attacker, o);
-                                let d = self.attack_dist(attacker, o);
-                                let ir = self.is_in_range_struck(attacker, o);
-                                eprintln!("P5205 chain r{r} cell {cell:?} {o:?} on_walk {bow} vt {vt} admits {sa} reaches {ctr} poor {poor} dist {d} max {max_dist} must_reach {must_reach} in_range {ir} rings {rings} flags {flags:#x}");
-                            }
-                        }
-                    }
                     let here: Vec<Obj> = self
                         .object_chain(cell)
                         .into_iter()
@@ -1393,10 +1378,6 @@ impl Sim {
                         }
                         if score == 0 && value != 0 {
                             score = 1;
-                        }
-                        if matches!(attacker, Obj::Unit(ui) if self.units[ui].owner == 1 && self.units[ui].index == 34) && std::env::var("RON_PROBE_5205").ok().and_then(|v| v.parse::<i64>().ok()).is_some_and(|f| self.frame == f) {
-                            let (oo, ow) = self.obj_o_who(o);
-                            eprintln!("P5205 cand o{oo} w{ow} {o:?} dist {dist} raw {} targeted {targeted} value {value} in_range {in_range} score {score} ring {r}", self.attack_dist(attacker, o));
                         }
                         // `local_70`, seeded at 0 (`find_nearby_target@00648da0:232`) and taken past
                         // `jle` (`64987d`): a score of 0 — a candidate

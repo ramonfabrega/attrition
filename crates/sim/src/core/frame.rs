@@ -73,12 +73,6 @@ impl Sim {
     pub fn tick(&mut self) -> Vec<Tick> {
         self.in_play = true;
         let frame = self.frame;
-        if let Some(f) = std::env::var("RON_PROBE_5196").ok().and_then(|v| v.parse::<i64>().ok()) {
-            if frame + 3 >= f && frame <= f + 1 {
-                eprintln!("P5196 tick {frame} seed {:08x}", self.rng.seed);
-            }
-            crate::combat::PROBE_5196_ON.store(frame == f, std::sync::atomic::Ordering::Relaxed);
-        }
         let mut events = Vec::new();
         // The staged input's marks, taken before the clear and put back at
         // the head of the frame's own — `do_frame`'s entry, which is where
